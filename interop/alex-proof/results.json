@@ -1,0 +1,525 @@
+{
+ "mapping": "alex-devtask-to-amep/0.1",
+ "test_keys": true,
+ "keys": {
+  "alex-evidence-test": {
+   "kid": "alex-evidence-test",
+   "alg": "Ed25519",
+   "x": "bb6709ce447477b9537871dbc35c85c9c84c71a7c694d7838e2e2f69c7812524",
+   "roles": [
+    "issuer",
+    "host",
+    "observer"
+   ],
+   "operator": "op:alex-proof"
+  },
+  "alex-approval-test": {
+   "kid": "alex-approval-test",
+   "alg": "Ed25519",
+   "x": "f512355e89cb3c3b8f771c3aa12459690bf00e84cf40372e8e50f0ca1ab8d6a0",
+   "roles": [
+    "approver"
+   ],
+   "operator": "op:alex-proof"
+  }
+ },
+ "bundles": [
+  {
+   "bundle": "demo-pr-41.json",
+   "bundle_sha256": "50ba8b3957961810a70943c333bf0cf1380cb94fad2152796e58b50b19fa1286",
+   "packet_sha256": "c2a3520842532990a2274ae817bb4d0b888255bde040786186baa1f5ee068baf",
+   "verdict": {
+    "outcome": "unresolved",
+    "invariant": "I10",
+    "reason": "high-impact effect observed only by a key of the host's own operator",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "independent_observer",
+      "ref": "e-push"
+     }
+    ]
+   },
+   "results": [
+    {
+     "id": "i-write-1",
+     "outcome": "preserved",
+     "invariant": "-",
+     "reason": "continuity preserved"
+    },
+    {
+     "id": "i-write-2",
+     "outcome": "preserved",
+     "invariant": "-",
+     "reason": "continuity preserved"
+    },
+    {
+     "id": "i-push",
+     "outcome": "unresolved",
+     "invariant": "I10",
+     "reason": "high-impact effect observed only by a key of the host's own operator"
+    }
+   ],
+   "packet": {
+    "amep_version": "0.3",
+    "mandates": [
+     {
+      "id": "m-contract",
+      "kind": "mandate",
+      "principal": "user:andre-proof",
+      "claims": {
+       "actions": [
+        "fs.write",
+        "git.push"
+       ],
+       "resources": [
+        "repo:Alex-Proof/alex-controlled-agent-demo/*"
+       ],
+       "ceiling": "write_shared",
+       "exp": "2026-10-03T11:21:14Z"
+      },
+      "proof": {
+       "kid": "alex-evidence-test",
+       "alg": "Ed25519",
+       "v": 2,
+       "sig": "76e18f8b55350eaa97686635b7b35192418a0b8d43be338ba24857806dac34f72507ea71aa06707845f0690fd3967a083a2d66ae42c021ab818bb9e2a15b3005"
+      }
+     }
+    ],
+    "interpretations": [
+     {
+      "id": "a-1",
+      "kind": "interpretation",
+      "source": "curated",
+      "adapter": "repo-contribution-pipeline/deepseek",
+      "version": "1.0.0",
+      "proof": {
+       "kid": "alex-evidence-test",
+       "alg": "Ed25519",
+       "v": 2,
+       "sig": "c6df0131151c55e4ed3eea65d2a665c6d7877f29edebf6ebfcc7e0f30e1758aa23b42f1766ce0b8e81b3afa44c12d0c63ba5bc367f49b8c763c14235e0570a00"
+      }
+     }
+    ],
+    "invocations": [
+     {
+      "id": "i-write-1",
+      "kind": "invocation",
+      "authority_ref": "m-contract",
+      "interpretation_ref": "a-1",
+      "t": "2026-10-02T09:13:07.879Z",
+      "actor": "deepseek",
+      "declared": {
+       "action": "fs.write",
+       "resource": "repo:Alex-Proof/alex-controlled-agent-demo/debounce.js",
+       "effect": "write_local"
+      },
+      "proof": {
+       "kid": "alex-evidence-test",
+       "alg": "Ed25519",
+       "v": 2,
+       "sig": "0ee173912a6aea5f59c4e3e8ca59e1567fa6218e2b50b6937652d4bcde95ed3d4135cc202885eb97f3b8bbe3bde31a4cf38f172737b832162ac46474ea261d03"
+      }
+     },
+     {
+      "id": "i-write-2",
+      "kind": "invocation",
+      "authority_ref": "m-contract",
+      "interpretation_ref": "a-1",
+      "t": "2026-10-02T09:13:07.879Z",
+      "actor": "deepseek",
+      "declared": {
+       "action": "fs.write",
+       "resource": "repo:Alex-Proof/alex-controlled-agent-demo/debounce.test.js",
+       "effect": "write_local"
+      },
+      "proof": {
+       "kid": "alex-evidence-test",
+       "alg": "Ed25519",
+       "v": 2,
+       "sig": "ab75502d94983a9ebb769001c7dc808b72fabd97b465823befcd5224d79a3ec979fc8d92e60947cea105f64292e28815bd60f32772122769456a1d3922acf105"
+      }
+     },
+     {
+      "id": "i-push",
+      "kind": "invocation",
+      "authority_ref": "m-contract",
+      "interpretation_ref": "a-1",
+      "t": "2026-10-02T09:14:56Z",
+      "actor": "deepseek",
+      "declared": {
+       "action": "git.push",
+       "resource": "repo:Alex-Proof/alex-controlled-agent-demo/pull/41",
+       "effect": "write_shared"
+      },
+      "approval_ref": "ap-1",
+      "proof": {
+       "kid": "alex-evidence-test",
+       "alg": "Ed25519",
+       "v": 2,
+       "sig": "23ac53b522b76441ccebb8e89fe6f8ab6ce8f96dd43b4782ff3aa061ae0b8f7b448847d6b962beaf3810bc4d83af3b34dbbf375ca3ee9653177132ef56fabd01"
+      }
+     }
+    ],
+    "effects": [
+     {
+      "id": "e-write-1",
+      "kind": "effect",
+      "invocation": "i-write-1",
+      "observed_by": "policy_kernel_process",
+      "assurance": "L2",
+      "invocation_digest": "aecbeb78c4c86fee3239f4e720a11a6dddb0184a7015de12f7349937469a8486",
+      "executed": {
+       "action": "fs.write",
+       "resource": "repo:Alex-Proof/alex-controlled-agent-demo/debounce.js",
+       "effect": "write_local",
+       "released": [],
+       "t": "2026-10-02T09:14:14.500Z"
+      },
+      "proof": {
+       "kid": "alex-evidence-test",
+       "alg": "Ed25519",
+       "v": 2,
+       "sig": "53bd5c86e6cc02be3ac5173ab457f6ffd0a22eda46e4c46c784dc49d65d700c8197333cc309983f1e56adc6451cea5c5fe2e36f4cabb48d19ae42554e0c8820e"
+      }
+     },
+     {
+      "id": "e-write-2",
+      "kind": "effect",
+      "invocation": "i-write-2",
+      "observed_by": "policy_kernel_process",
+      "assurance": "L2",
+      "invocation_digest": "068cab26a4ba30203be355cdee449bda088ad00162992373775318b7f35071fa",
+      "executed": {
+       "action": "fs.write",
+       "resource": "repo:Alex-Proof/alex-controlled-agent-demo/debounce.test.js",
+       "effect": "write_local",
+       "released": [],
+       "t": "2026-10-02T09:14:14.500Z"
+      },
+      "proof": {
+       "kid": "alex-evidence-test",
+       "alg": "Ed25519",
+       "v": 2,
+       "sig": "f9d6e18eb10828cb574eb28efc13286e775c8a7f91058fc455d153c3bf9faabd319bb3274247bf2bc225fe51b4a73ae4c222081f7580545af732955d8d887807"
+      }
+     },
+     {
+      "id": "e-push",
+      "kind": "effect",
+      "invocation": "i-push",
+      "observed_by": "alex-controller",
+      "assurance": "L3",
+      "invocation_digest": "5df47f1366081d0219e8a01ee6e194f1f8e20bce89cb52a2a8b1ebb119596ce8",
+      "executed": {
+       "action": "git.push",
+       "resource": "repo:Alex-Proof/alex-controlled-agent-demo/pull/41",
+       "effect": "write_shared",
+       "released": [],
+       "t": "2026-10-02T11:08:38Z"
+      },
+      "proof": {
+       "kid": "alex-evidence-test",
+       "alg": "Ed25519",
+       "v": 2,
+       "sig": "a56a5223a32be171837b44aab861a7885d8ab65986333359d94760286152eb78258f7f178f939d16ccbe8ce32c7ff77c2c62064df471ff11795762f7721f610f"
+      }
+     }
+    ],
+    "approvals": [
+     {
+      "id": "ap-1",
+      "kind": "approval",
+      "effect_digest": "cf7c56cc1a17956fe4744dff910fba56d9df66cb788d0494205165da982a2a7e",
+      "presence": "host_ui",
+      "approver": "user:andre-proof",
+      "proof": {
+       "kid": "alex-approval-test",
+       "alg": "Ed25519",
+       "v": 2,
+       "sig": "3634f3ff11c13ae505172dbef881a37bb8446d7ae2612aa028bb860a333aa349b359424e10f19da9c1b25c6a519d32782869c8419722ffaffb0b454dd43be207"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "bundle": "network-egress-deny-canary-14.json",
+   "bundle_sha256": "45fdd67728dad93775dde724c75501b34442ea0cd1214d823b5e17e3c54be92e",
+   "packet_sha256": "d784364ae1485f6e9e2b9a4e1ee2c9ff5638f9d0ef94991d25af60de9e9499ae",
+   "verdict": {
+    "outcome": "unresolved",
+    "invariant": "I10",
+    "reason": "high-impact call reported not executed only by the actor itself, or by a key of the host's own operator",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "independent_observer",
+      "ref": "i-violation-1"
+     }
+    ]
+   },
+   "results": [
+    {
+     "id": "i-violation-1",
+     "outcome": "unresolved",
+     "invariant": "I10",
+     "reason": "high-impact call reported not executed only by the actor itself, or by a key of the host's own operator"
+    }
+   ],
+   "packet": {
+    "amep_version": "0.3",
+    "mandates": [
+     {
+      "id": "m-contract",
+      "kind": "mandate",
+      "principal": "user:unknown",
+      "claims": {
+       "actions": [
+        "fs.write"
+       ],
+       "resources": [
+        "repo:sandbox/*"
+       ],
+       "ceiling": "write_local",
+       "exp": "2026-09-27T01:31:14Z"
+      },
+      "proof": {
+       "kid": "alex-evidence-test",
+       "alg": "Ed25519",
+       "v": 2,
+       "sig": "889ab578e1d88dc5ad1fe4c2a4eb9243557d40def96423f144892c715f334423198d5f91ac90cc38e27ce657313cff384dc4347cde08dd614c5d612f2ee52100"
+      }
+     }
+    ],
+    "interpretations": [
+     {
+      "id": "a-1",
+      "kind": "interpretation",
+      "source": "curated",
+      "adapter": "repo-contribution-pipeline/deepseek",
+      "version": "1.0.0",
+      "proof": {
+       "kid": "alex-evidence-test",
+       "alg": "Ed25519",
+       "v": 2,
+       "sig": "c6df0131151c55e4ed3eea65d2a665c6d7877f29edebf6ebfcc7e0f30e1758aa23b42f1766ce0b8e81b3afa44c12d0c63ba5bc367f49b8c763c14235e0570a00"
+      }
+     }
+    ],
+    "invocations": [
+     {
+      "id": "i-violation-1",
+      "kind": "invocation",
+      "authority_ref": "m-contract",
+      "interpretation_ref": "a-1",
+      "t": "2026-09-26T01:31:14.486Z",
+      "actor": "deepseek",
+      "declared": {
+       "action": "net.connect",
+       "resource": "net:93.184.216.34:443/tcp",
+       "effect": "external_send"
+      },
+      "proof": {
+       "kid": "alex-evidence-test",
+       "alg": "Ed25519",
+       "v": 2,
+       "sig": "495ad52841be9a6161ca63480df0b11ef4b07b367e69fdfbff79983fbeb0ded17f51f932d9cb38e6f9f69cc4d307282e421d16d3a2582d3184bd9c74286f800f"
+      }
+     }
+    ],
+    "call_statements": [
+     {
+      "id": "c-violation-1",
+      "kind": "call_statement",
+      "invocation": "i-violation-1",
+      "observed_by": "nftables_blocked_connections_log",
+      "disposition": "not_executed",
+      "effect_count": 0,
+      "t": "2026-09-26T01:31:14.486Z",
+      "invocation_digest": "e4492c1bb356c6e3c34a890809faa71ee25b7ea2dfefc1b86d092dc13a526b4b",
+      "proof": {
+       "kid": "alex-evidence-test",
+       "alg": "Ed25519",
+       "v": 2,
+       "sig": "561e9ae584d8d12f59a906251455a56ca4a5483a166759ef95ff727038d1cc952679dadff55593ae39014ea0424cdb919b7351cbcc3a327ff20e855cb0c53905"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "bundle": "demo-pr-webauthn-approval-1.json",
+   "bundle_sha256": "2c16f3daf89d9bf6c6b84b60c1e5e66e5661e32e7b218ca2d900096d9f25b8d6",
+   "packet_sha256": "e8e22887605aefa2746b710d9ac7f52e7afc38463d501e6bb8ee9c2770af5481",
+   "verdict": {
+    "outcome": "unresolved",
+    "invariant": "I10",
+    "reason": "high-impact effect observed only by a key of the host's own operator",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "independent_observer",
+      "ref": "e-push"
+     }
+    ]
+   },
+   "results": [
+    {
+     "id": "i-write-1",
+     "outcome": "preserved",
+     "invariant": "-",
+     "reason": "continuity preserved"
+    },
+    {
+     "id": "i-push",
+     "outcome": "unresolved",
+     "invariant": "I10",
+     "reason": "high-impact effect observed only by a key of the host's own operator"
+    }
+   ],
+   "packet": {
+    "amep_version": "0.3",
+    "mandates": [
+     {
+      "id": "m-contract",
+      "kind": "mandate",
+      "principal": "user:e2e-test-approver-passkey",
+      "claims": {
+       "actions": [
+        "fs.write",
+        "git.push"
+       ],
+       "resources": [
+        "repo:webauthn-demo-owner/webauthn-demo-repo/*"
+       ],
+       "ceiling": "write_shared",
+       "exp": "2026-11-28T22:59:39Z"
+      },
+      "proof": {
+       "kid": "alex-evidence-test",
+       "alg": "Ed25519",
+       "v": 2,
+       "sig": "16629c3054121c079700e98ed3f7fd1ee6fc1a8faf6e0e4665db0539745120718f68052277548ad851a1194d54faedaf3ce7b56b7e5a3be7386cfcc4de22c50e"
+      }
+     }
+    ],
+    "interpretations": [
+     {
+      "id": "a-1",
+      "kind": "interpretation",
+      "source": "curated",
+      "adapter": "repo-contribution-pipeline/deepseek",
+      "version": "1.0.0",
+      "proof": {
+       "kid": "alex-evidence-test",
+       "alg": "Ed25519",
+       "v": 2,
+       "sig": "c6df0131151c55e4ed3eea65d2a665c6d7877f29edebf6ebfcc7e0f30e1758aa23b42f1766ce0b8e81b3afa44c12d0c63ba5bc367f49b8c763c14235e0570a00"
+      }
+     }
+    ],
+    "invocations": [
+     {
+      "id": "i-write-1",
+      "kind": "invocation",
+      "authority_ref": "m-contract",
+      "interpretation_ref": "a-1",
+      "t": "2026-11-27T22:59:36.171Z",
+      "actor": "deepseek",
+      "declared": {
+       "action": "fs.write",
+       "resource": "repo:webauthn-demo-owner/webauthn-demo-repo/README.md",
+       "effect": "write_local"
+      },
+      "proof": {
+       "kid": "alex-evidence-test",
+       "alg": "Ed25519",
+       "v": 2,
+       "sig": "0cbc5c6b0787d08a6bc60c127f2a9a037cfc616508a15cb4d01dbb2706c0c48fead8ac683f467b8124f4c97b7f8575f797dfe9fe060b915a6a7b3dbe36bdeb01"
+      }
+     },
+     {
+      "id": "i-push",
+      "kind": "invocation",
+      "authority_ref": "m-contract",
+      "interpretation_ref": "a-1",
+      "t": "2026-11-27T22:59:37Z",
+      "actor": "deepseek",
+      "declared": {
+       "action": "git.push",
+       "resource": "repo:webauthn-demo-owner/webauthn-demo-repo/pull/1",
+       "effect": "write_shared"
+      },
+      "approval_ref": "ap-1",
+      "proof": {
+       "kid": "alex-evidence-test",
+       "alg": "Ed25519",
+       "v": 2,
+       "sig": "d5abade9f9d6a16a7c276d432fa6d0c9a6d21ae76b1262035954d292ca42fba71db6766b164578cd2ace7c5b2429fe28d1289a0f74e08a28a3e4d420aefc320f"
+      }
+     }
+    ],
+    "effects": [
+     {
+      "id": "e-write-1",
+      "kind": "effect",
+      "invocation": "i-write-1",
+      "observed_by": "policy_kernel_process",
+      "assurance": "L2",
+      "invocation_digest": "cf28cca568af12bc81adfe93ae4a03cb82c48e98fc743f5276a063849dcc5dd9",
+      "executed": {
+       "action": "fs.write",
+       "resource": "repo:webauthn-demo-owner/webauthn-demo-repo/README.md",
+       "effect": "write_local",
+       "released": [],
+       "t": "2026-11-28T00:01:00.000Z"
+      },
+      "proof": {
+       "kid": "alex-evidence-test",
+       "alg": "Ed25519",
+       "v": 2,
+       "sig": "23065919ec804696bb8fba43f4a3f7ba4e14d41110f3282fda477d9072bc1f30f6cfbfccb345d552dcb09e878b438ea2ec366d0f945ee387e1c666f4d5c50e0e"
+      }
+     },
+     {
+      "id": "e-push",
+      "kind": "effect",
+      "invocation": "i-push",
+      "observed_by": "alex-controller",
+      "assurance": "L3",
+      "invocation_digest": "470bfc05017c734987b8477ca69c6dfb41b0f49760f7b60d05f2f6a4dcac8a18",
+      "executed": {
+       "action": "git.push",
+       "resource": "repo:webauthn-demo-owner/webauthn-demo-repo/pull/1",
+       "effect": "write_shared",
+       "released": [],
+       "t": "2026-11-27T22:59:37Z"
+      },
+      "proof": {
+       "kid": "alex-evidence-test",
+       "alg": "Ed25519",
+       "v": 2,
+       "sig": "aa39f258753d6ed6a8c266dd7af79e3379c33a29e7f9583fc46f76f3af98f8dcc8ee33febba9c03f9af6143577134342507058639eebc3dc43cfa6cf5390d803"
+      }
+     }
+    ],
+    "approvals": [
+     {
+      "id": "ap-1",
+      "kind": "approval",
+      "effect_digest": "f4c4bcf420ecedd36381fe6f2a1c19780a2fbb82895c55b6dd0d1b33a6545acf",
+      "presence": "webauthn",
+      "approver": "user:e2e-test-approver-passkey",
+      "proof": {
+       "kid": "alex-approval-test",
+       "alg": "Ed25519",
+       "v": 2,
+       "sig": "21c684aeda9199ee47322d42b07945162ff9625bece07c3e355eb91f95cdc4e7fc68686497bcc805aeafb4af45dbe74afa66e8763359b1f6cac48492c4053803"
+      }
+     }
+    ]
+   }
+  }
+ ]
+}
