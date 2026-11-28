@@ -36,9 +36,18 @@ export const isGuardrail = (res, extra = []) => {
 
 // ---- time (spec 5.1.1) ----
 const RFC3339 = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?(Z|[+-]\d{2}:\d{2})$/;
+// spec 5.1.1: every field must name a real calendar instant. Date.parse rolls 30 February over to 2 March and hour
+// 24 to the next day, where the Python verifier refuses both: found with Agent Receipts' grounded-tier corpus.
+const daysIn = (y, m) => [31, (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0 ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][m - 1];
+function realInstant(v) {
+  const [Y, M, D, h, mi, s] = [v.slice(0, 4), v.slice(5, 7), v.slice(8, 10), v.slice(11, 13), v.slice(14, 16), v.slice(17, 19)].map(Number);
+  const off = /([+-])(\d{2}):(\d{2})$/.exec(v);
+  return Y >= 1 && M >= 1 && M <= 12 && D >= 1 && D <= daysIn(Y, M) && h <= 23 && mi <= 59 && s <= 59
+    && (!off || (Number(off[2]) <= 23 && Number(off[3]) <= 59));
+}
 export function toTime(v) {
   if (typeof v === "number" && Number.isFinite(v)) return v;
-  if (typeof v === "string" && RFC3339.test(v)) { const ms = Date.parse(v); if (!Number.isNaN(ms)) return ms / 1000; }
+  if (typeof v === "string" && RFC3339.test(v) && realInstant(v)) { const ms = Date.parse(v); if (!Number.isNaN(ms)) return ms / 1000; }
   throw new Malformed(`malformed time ${JSON.stringify(v)}`);
 }
 

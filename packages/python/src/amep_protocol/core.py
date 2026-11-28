@@ -58,7 +58,10 @@ def to_time(v) -> float:
     if isinstance(v, (int, float)):
         return v
     if isinstance(v, str) and RFC3339.match(v):
-        return datetime.fromisoformat(v.replace("Z", "+00:00")).timestamp()
+        try:   # spec 5.1.1: every field must name a real calendar instant (30 February and hour 24 do not)
+            return datetime.fromisoformat(v.replace("Z", "+00:00")).timestamp()
+        except ValueError:
+            pass
     raise Malformed(f"malformed time {v!r}")
 
 

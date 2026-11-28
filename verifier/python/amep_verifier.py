@@ -289,6 +289,12 @@ def vectors():
     add("RFC 3339 timestamps", ("preserved", "-"), lambda p, I, H, O, X: rfc3339(p, I, H, O))
     add("RFC 3339 effect after expiry", ("violated", "I2"), lambda p, I, H, O, X: rfc3339(p, I, H, O, effect_t=95))
     add("malformed timestamp", ("unresolved", "I7"), lambda p, I, H, O, X: p.update(invocations=[H.sign({**p["invocations"][0], "t": "2026-01-01 00:00:10"})]))
+    # Times in the right form that name no real instant (spec 5.1.1). The JavaScript verifier rolled them over to a real
+    # date while the Python verifier refused them: found running Agent Receipts' grounded-tier corpus (spec 0.7.0 §7.9).
+    for label, t in (("30 February", "2026-02-30T12:30:00Z"), ("hour 24", "2026-03-01T24:00:00Z"),
+                     ("29 February in a common year", "2026-02-29T12:00:00Z")):
+        add(f"timestamp on {label}", ("unresolved", "I7"),
+            lambda p, I, H, O, X, t=t: p.update(invocations=[H.sign({**p["invocations"][0], "t": t})]))
     # 8. RFC 8785: UTF-16 key order and ECMAScript number form
     add("JCS canonical form (unicode keys, floats)", ("preserved", "-"), lambda p, I, H, O, X: p.update(invocations=[H.sign({**p["invocations"][0],
         "x-note": "café ☕", "x-é": 1, "x-z": 0.1, "x-｡": "halfwidth", "x-\U0001F600": "astral", "x-big": 1e15, "x-small": 1.5e-7, "x-whole": 100.0, "x-neg": -2.5})]))
