@@ -351,7 +351,7 @@
   {
    "bundle": "demo-pr-webauthn-approval-1.json",
    "bundle_sha256": "2c16f3daf89d9bf6c6b84b60c1e5e66e5661e32e7b218ca2d900096d9f25b8d6",
-   "packet_sha256": "e8e22887605aefa2746b710d9ac7f52e7afc38463d501e6bb8ee9c2770af5481",
+   "packet_sha256": "27515c45c5bdbddaf3cd81120b2e9a4012cf2d4a82e5cc0898babadb5798bba0",
    "verdict": {
     "outcome": "unresolved",
     "invariant": "I10",
@@ -509,13 +509,13 @@
       "id": "ap-1",
       "kind": "approval",
       "effect_digest": "f4c4bcf420ecedd36381fe6f2a1c19780a2fbb82895c55b6dd0d1b33a6545acf",
-      "presence": "webauthn",
+      "presence": "host_ui",
       "approver": "user:e2e-test-approver-passkey",
       "proof": {
        "kid": "alex-approval-test",
        "alg": "Ed25519",
        "v": 2,
-       "sig": "21c684aeda9199ee47322d42b07945162ff9625bece07c3e355eb91f95cdc4e7fc68686497bcc805aeafb4af45dbe74afa66e8763359b1f6cac48492c4053803"
+       "sig": "6a2195bbc3654a7d786d34347e47304b846e035eb1a68b2f28f1e8bead711920f469c325d7920ad97fc5150a35a8c68a09dcdc4dde98cc7091299ed3dbf4a80d"
       }
      }
     ]

@@ -2,7 +2,7 @@
 
 [ALEX Proof](https://alexproof.de) (Bewusst.KI, André Neumann) records each agent run as a signed evidence bundle (`devtask.execution@1.0`), with its own offline verifier ([alex-mrtb-verify-bundle](https://github.com/Alex-Proof/alex-mrtb-verify-bundle)). This exporter turns a bundle into an AMEP evidence packet, signed with ALEX's own keys. An auditor can then recheck a run with any AMEP verifier, needing nothing from ALEX beyond the bundle, the packet and ALEX's published public keys.
 
-It was written with ALEX's agreement, and shared with André Neumann for review before publication. It's offered as an open adapter (Apache-2.0) that ALEX can fork or own.
+It was written with ALEX's agreement, and reviewed by André Neumann before publication. His review fixed the bundle checks (fields ALEX attaches after signing) and the reading of WebAuthn approvals. It's offered as an open adapter (Apache-2.0) that ALEX can fork or own.
 
 ## Use
 
@@ -34,7 +34,7 @@ It was written with ALEX's agreement, and shared with André Neumann for review 
 | `execution_context.adapter_version` | an interpretation (curated) | the evidence key |
 | each changed file (`repository_state`) | an invocation and an effect receipt, `write_local`, observed by the policy kernel | the evidence key |
 | the push to the pull request (`result_reference`) | an invocation and an effect receipt, `write_shared` | the evidence key |
-| the human approval | an approval bound to the push's effect digest. Presence is `webauthn` when the bundle carries a WebAuthn assertion, else `host_ui` | the approval key |
+| the human approval | an approval bound to the push's effect digest. Presence is `webauthn` only for a `webauthn-approval-assertion@2.x`, whose challenge is derived from the contract, base commit and diff. A v1 assertion (random challenge), or a bearer-token approval, is `host_ui`. `export.json` names which | the approval key |
 | a scope violation the sandbox blocked | the attempted call (`net.connect`), and a `not_executed` statement from the sandbox | the evidence key |
 
 **Choices the bundle doesn't settle, stated so they can be checked:**
@@ -48,11 +48,12 @@ It was written with ALEX's agreement, and shared with André Neumann for review 
 |---|---|---|
 | `demo-pr-41` | `unresolved` (I10) | The sandbox writes are `preserved`. The push is a shared write recorded only under ALEX's own operator. AMEP asks for a record of it from outside, such as the git host's |
 | `network-egress-deny-canary-14` | `unresolved` (I10) | The connection to 93.184.216.34:443 was outside the contract and blocked, but only ALEX records that nothing went out |
-| `demo-pr-webauthn-approval-1` | `unresolved` (I10) | As demo-pr-41. The approval is read as `webauthn` |
+| `demo-pr-webauthn-approval-1` | `unresolved` (I10) | As demo-pr-41. Its assertion is v1, so the approval is read as `host_ui` |
 
 The exporter's own check of ALEX's signatures passed on all three bundles, and both AMEP reference verifiers (Python and JavaScript) agree on all three verdicts. `results.json` holds every packet and result.
 
 ## What it doesn't yet carry
 
-- **What a WebAuthn approval covers.** ALEX's WebAuthn assertion verifies against the approver's device key. But its challenge isn't derived from the change approved (`webauthn-approval-assertion@1.0` leaves the challenge out of scope), so AMEP can record the approval's presence, not that the passkey approved this change. A challenge derived from the contract, base commit and diff would close this.
-- **The observer's own signature.** ALEX is adding signed observer receipts. Even so, an observer under ALEX's operator isn't independent of ALEX in AMEP's sense. A record of the push from outside ALEX, such as the git host's, would make demo-pr-41 `preserved`.
+- **What a WebAuthn approval covers.** ALEX's v1 assertion verified against the approver's device key, but its challenge was random. ALEX's v2 derives the challenge from the contract snapshot, base commit and diff hash, so an assertion verifies only for the change it approves. The exporter reads only v2 as `webauthn`. AMEP doesn't yet re-derive the challenge itself, so for now it relies on ALEX's verifier for that binding.
+- **The observer's own signature.** ALEX's observer now signs its receipts with its own key. Even so, an observer under ALEX's operator isn't independent of ALEX in AMEP's sense.
+- **A record of the push from outside ALEX.** ALEX's `verify.ts` already cross-checks the pull request's diff against the git host. Carried into the packet as the git host's record of the push, it would make demo-pr-41 `preserved`. That's the next step.

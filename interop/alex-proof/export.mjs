@@ -31,9 +31,17 @@ const canonical = v => compact(sortDeep(v));
 const without = (o, ks) => Object.fromEntries(Object.entries(o).filter(([k]) => !ks.includes(k)));
 const pemOk = (pem, payload, sig) => { try { return edVerify(null, payload, createPublicKey(pem), Buffer.from(sig, "base64")); } catch { return false; } };
 const kidOf = pem => "ed25519:" + sha(Buffer.from(pem, "utf8"));
-const ATTACHED = ["signature", "public_key", "rfc3161_timestamp", "approval_attestation", "observer_receipt", "epistemic_gate"];
+// independent_verifier_attestation (p8-06) and epistemic_gate are both attached AFTER the main signature, same as
+// the other four here -- missing it made the exporter refuse every bundle that carries one, same reason the other
+// five are excluded (see alex-core evidence/mrtb/evidenceBundle.server.ts:2732-2738).
+const ATTACHED = ["signature", "public_key", "rfc3161_timestamp", "approval_attestation", "observer_receipt", "epistemic_gate", "independent_verifier_attestation"];
 
-export function checkBundle(b) {
+export function checkBundle(bundleIn) {
+  // receipt_chain_entry (ADR 06) is the outermost layer ALEX ever attaches -- never part of any inner
+  // signature or hash binding below. Strip it once, up front, same as alex-core's own
+  // withoutReceiptChainEntry() (evidence/mrtb/evidenceBundle.server.ts:2708), so none of the checks
+  // below need to repeat it.
+  const { receipt_chain_entry, ...b } = bundleIn;
   const out = [];
   if (b.capability !== "devtask.execution@1.0") out.push(`capability ${b.capability} is not devtask.execution@1.0`);
   if (b.signer_key_id !== kidOf(b.public_key)) out.push("signer_key_id does not name the embedded public key");
@@ -48,12 +56,12 @@ export function checkBundle(b) {
   if (a) {
     if (a.signer_key_id !== kidOf(a.public_key)) out.push("approval signer_key_id does not name its key");
     if (!pemOk(a.public_key, compact(without(a, ["signature", "public_key", "signer_key_id"])), a.signature)) out.push("approval signature does not verify");
-    if (a.bundle_sha256 !== sha(compact(without(b, ["approval_attestation", "observer_receipt", "epistemic_gate"])))) out.push("approval does not bind this bundle");
+    if (a.bundle_sha256 !== sha(compact(without(b, ["approval_attestation", "observer_receipt", "epistemic_gate", "independent_verifier_attestation"])))) out.push("approval does not bind this bundle");
   }
   const g = b.epistemic_gate;
   if (b.schema_version === "evidence-package@2.3" && !g) out.push("epistemic gate missing (required at 2.3)");
   if (g) {
-    if (g.bundle_sha256 !== sha(compact(without(b, ["epistemic_gate", "receipt_chain_entry"])))) out.push("epistemic gate does not bind this bundle");
+    if (g.bundle_sha256 !== sha(compact(without(b, ["epistemic_gate", "independent_verifier_attestation"])))) out.push("epistemic gate does not bind this bundle");
     if (!pemOk(g.public_key, compact(without(g, ["signature", "public_key", "signer_key_id"])), g.signature)) out.push("epistemic gate signature does not verify");
   }
   return out;
@@ -97,7 +105,11 @@ export function toPacket(b, { evidence, approval }) {
   // webauthn when the bundle carries a WebAuthn assertion, else host_ui (a bearer-token approval).
   if (pr && outcome) {
     const body = { action: "git.push", resource: `${repo}/pull/${pr[2]}`, effect: "write_shared", released: [], t: utc(outcome.completed_at) };
-    const presence = ce.webauthn_approval_assertion ? "webauthn" : "host_ui";
+    // webauthn only for a v2 assertion, whose challenge is derived from the contract, base commit and diff, so it binds
+    // the change approved. A v1 assertion's challenge is random: the device signed, but not this change (André
+    // Neumann, review of this exporter). Recorded as host_ui, and named in export.json.
+    const wa = ce.webauthn_approval_assertion;
+    const presence = wa && /@2\./.test(wa.schema_version ?? "") ? "webauthn" : "host_ui";
     if (approval && approvals.length) objs.push(approval.sign({ id: "ap-1", kind: "approval", effect_digest: approvalDigest(body), presence, approver: principal }, V2));
     const push = evidence.sign({ id: "i-push", kind: "invocation", authority_ref: "m-contract", interpretation_ref: "a-1",
       t: utc(approvals[0]?.approved_at ?? outcome.completed_at), actor: ctx.executor ?? "agent",
@@ -152,7 +164,8 @@ function main(argv) {
   writeFileSync(join(out, `${stem}.amep.json`), pBytes);
   writeFileSync(join(out, `${stem}.keys.json`), kBytes);
   writeFileSync(join(out, `${stem}.export.json`), JSON.stringify({ mapping: MAPPING, test_keys: testKeys,
-    source: { file: basename(path), sha256: sha(bytes), bundle_id: b.bundle_id, schema_version: b.schema_version },
+    source: { file: basename(path), sha256: sha(bytes), bundle_id: b.bundle_id, schema_version: b.schema_version,
+      approval: b.controller_evidence?.webauthn_approval_assertion?.schema_version ?? (b.approval_attestation ? "approval-attestation (bearer)" : null) },
     packet_sha256: sha(pBytes), keys_sha256: sha(kBytes) }, null, 1) + "\n");
   console.log(`${stem}: exported ${Object.values(packet).filter(Array.isArray).reduce((n, a) => n + a.length, 0)} objects${testKeys ? " (TEST KEYS: a demonstration, not ALEX's attestation)" : ""}`);
   return 0;
