@@ -63,6 +63,7 @@ These check whether an AMEP import profile reads the other project's records cor
 |---|---|---|
 | Agent Receipts maintainers | Reviewed the Agent Receipts profile and report at `1700014` against their spec; three wording changes made | Done. [agent-receipts/obsigna#1204](https://github.com/agent-receipts/obsigna/issues/1204), [#37](https://github.com/stafordtituss/amep/pull/37) |
 | Tom Farley (ScopeBlind) | Checked the protect-mcp fixtures against the published issuer key; requested binding and phase changes | Changes made; re-review pending. [#20](https://github.com/stafordtituss/amep/pull/20) |
+| OWASP Agentic Evidence: syedDS (maintainer) and AngeYobo (scenario author) | Reviewed AMEP's reading of authorization-to-outcome scenarios A to E. The scenario author checked the expected outcomes against #2 and #21 and corrected one cell | Merged into the project as [`docs/research/authorization-to-outcome-with-an-external-verifier.md`](https://github.com/OWASP/Agentic-Evidence/blob/main/docs/research/authorization-to-outcome-with-an-external-verifier.md), 28 November 2026 ([OWASP/Agentic-Evidence#22](https://github.com/OWASP/Agentic-Evidence/pull/22)) |
 | yuzhou (Teleport) | Checked two readings of the Teleport mapping against pinned Teleport source | Mapping corrected. [gravitational/teleport#70011](https://github.com/gravitational/teleport/discussions/70011) |
 
 ## 5. AMEP's own checks (not independent)
@@ -90,7 +91,7 @@ Agent Receipts is an open format for signed receipts of agent actions, with SDKs
    - It cites AMEP as prior art and adopts those time semantics, and says the citation is not an endorsement.
    - It does not adopt AMEP's carrier, the grant inside the signed record. The grant stays behind `grant_ref` and a resolver, which now returns historical grant state.
    - It adds three-valued revocation (`not_revoked`, `revoked`, `unknown`) and reports results "at the issuer-asserted action time".
-5. **In their specification ([#1221](https://github.com/agent-receipts/obsigna/pull/1221), merged 27 November).** ADR-0041 is Accepted, and draft spec 0.7.0 §7.9 now states the checks:
+5. **In their specification and SDKs.** ADR-0041 is Accepted, and spec 0.7.0 §7.9 states the checks ([#1221](https://github.com/agent-receipts/obsigna/pull/1221)). 0.7.0 is released, and the three SDKs implement it ([#1231](https://github.com/agent-receipts/obsigna/pull/1231), 28 November):
    - validity at the action's time, with a clock-skew bound;
    - scope containment;
    - the outcomes `GRANT_NOT_VALID_AT_ACTION_TIME`, `GRANT_VALIDITY_UNRESOLVED` and `GRANT_SCOPE_EXCEEDED`.
@@ -98,9 +99,9 @@ Agent Receipts is an open format for signed receipts of agent actions, with SDKs
 **Before:** a grounded-tier receipt showed that a real grant existed for the named principal. **After:** it shows that the action fell inside that grant's scopes and validity window, or says why that can't be established.
 
 **What this does and doesn't show:**
-- The change is in Agent Receipts' draft specification (0.7.0, untagged). Their SDKs implement it in a follow-up, which hasn't landed.
+- The change is in Agent Receipts' released specification (0.7.0) and its Go, TypeScript and Python SDKs (#1231).
 - AMEP contributed the time semantics. The scope check, the resolver contract and the carrier decision are the maintainer's own.
-- **Next:** the maintainer plans a test corpus, generated from their resolver contract, in `cross-sdk-tests/`, and has invited an AMEP profile run against it, on the terms of #1204.
+- **Next:** the maintainer's own test corpus, 83 cases generated from their resolver contract, is in `cross-sdk-tests/grounded_tier_vectors.json`. AMEP's profile run against it is invited on the terms of #1204, and not yet done.
 
 ## What has not been checked yet
 
