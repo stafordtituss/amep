@@ -3,6 +3,11 @@
 Specification drafts, conformance-suite versions and package versions are listed together. Package versions follow PEP 440 (Python) and SemVer (npm).
 
 
+## Times that name no real instant (unreleased)
+
+- **The bug, found running Agent Receipts' grounded-tier corpus (agent-receipts/obsigna, spec 0.7.0 §7.9):** the two reference verifiers disagreed on times in the right form that name no real instant. The JavaScript verifier read `2026-02-30` as 2 March, `2026-02-29` as 1 March and hour `24` as the next day. The Python verifier refused all three. The conformance suite had no such vector.
+- **Now (spec 5.1.1, suite v0.3.8):** every field must name a real instant, and both verifiers refuse the rest as malformed (`unresolved`, I7). There are 3 new must-reject vectors, which the old JavaScript verifier fails, 314 in all.
+
 ## A default clock bound between named operators (unreleased)
 
 - **The gap (#60), raised by Jon Odalen (Weaveframe) on OWASP/Agentic-Evidence#21:** a key that declared no `clock_skew` counted as 0. So a revocation and an action signed by two different operators were ordered as if one clock had produced both, and a verdict on a close pair rested on an agreement neither operator had stated.
