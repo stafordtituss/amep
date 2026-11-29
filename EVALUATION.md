@@ -101,13 +101,13 @@ Agent Receipts is an open format for signed receipts of agent actions, with SDKs
 **What this does and doesn't show:**
 - The change is in Agent Receipts' released specification (0.7.0) and its Go, TypeScript and Python SDKs (#1231).
 - AMEP contributed the time semantics. The scope check, the resolver contract and the carrier decision are the maintainer's own.
-- **Next:** the maintainer's own test corpus, 83 cases generated from their resolver contract, is in `cross-sdk-tests/grounded_tier_vectors.json`. AMEP's profile run against it is invited on the terms of #1204, and not yet done.
+- **The maintainer's own corpus:** 83 cases generated from their resolver contract (`cross-sdk-tests/grounded_tier_vectors.json`, at `617c22c`). AMEP's reading is in [`interop/agent-receipts/grounded-tier/`](interop/agent-receipts/grounded-tier/): 51 of 83 give the same class of answer, and 6 are outside AMEP's model. It found one AMEP bug, fixed in #64, and two AMEP gaps, #67 and #68. It was posted for the maintainers' review on the terms of #1204 (agent-receipts/obsigna#1207). **They have not yet reviewed it.**
 
 ## What has not been checked yet
 
-- **The current suite:** no independent implementation has run suite v0.3.3 to v0.3.6. Brennan Zambo's results are against the core suite as of 24 November.
+- **The current suite:** no independent implementation has run suite v0.3.3 to v0.3.8. Brennan Zambo's results are against the core suite as of 24 November.
 - **The interop suites** (approval-path attacks, delegation continuity) have no outside run.
-- **The 0.3.1 to 0.3.4 rule changes,** apart from tclancy's review of his own findings. The 0.3.2 changes came from AMEP's own mapping of the OWASP Agentic Evidence scenarios (OWASP/Agentic-Evidence#22), which their author has not yet reviewed.
+- **The 0.3.1 to 0.3.4 rule changes,** apart from tclancy's review of his own findings. The 0.3.2 changes came from AMEP's own mapping of the OWASP Agentic Evidence scenarios (OWASP/Agentic-Evidence#22). That project's scenario author reviewed the expected outcomes and corrected one cell. Nobody outside has checked AMEP's mapping of the scenarios into packets, or the rule changes that came from it.
 - **Production use:** nothing here shows AMEP in a production deployment.
 
 To add a row, run the suites against your implementation (`amep-conformance verify`) and open an [implementation report](https://github.com/stafordtituss/amep/issues/new?template=implementation-report.yml).
