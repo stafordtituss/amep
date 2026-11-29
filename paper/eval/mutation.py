@@ -175,6 +175,10 @@ EQUIVALENT = {
     # which evaluate() turns into the same unresolved (I7); the check is there so that the JavaScript verifier, which
     # would compare against undefined and return violated (I8), agrees. A vector covers it.
     '_check("effect_digest" not in appr, "unresolved", "I7", "approval has no effect_digest or effect_digests"',
+    # v0.3 capped approvals: without this check Python indexes the receipt's missing value and raises, which evaluate()
+    # turns into the same unresolved (I7); the check names the gap (value), and keeps the JavaScript verifier, which
+    # would raise a TypeError instead, agreeing on the gaps. A vector covers it.
+    '_check("value" not in x, "unresolved", "I7", "the approval names a maximum, but the receipt records no value"',
     # v0.3 grants: with no grant matching the action, the next check (no matching grant also permits the resource)
     # fails too, with the same outcome and invariant; this one is kept for the clearer reason.
     'if not act: return False, "action outside claims"',

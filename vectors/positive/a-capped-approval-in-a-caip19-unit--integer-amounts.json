@@ -1,0 +1,121 @@
+{
+ "name": "a capped approval in a caip19 unit, integer amounts",
+ "expect": {
+  "outcome": "preserved",
+  "invariant": "-"
+ },
+ "packet": {
+  "amep_version": "0.3",
+  "mandates": [
+   {
+    "id": "m-1",
+    "kind": "mandate",
+    "principal": "user:alice",
+    "claims": {
+     "actions": [
+      "payments.send"
+     ],
+     "resources": [
+      "payee:*"
+     ],
+     "ceiling": "financial",
+     "exp": 100,
+     "limits": [
+      {
+       "unit": "caip19:eip155:1/erc20:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+       "per_call": "500000000"
+      }
+     ]
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "51f4f8d14a2d4a20981b4119b906bb9e1f94fc485679121e9e150fa5581083d3ebebdfb920a6aafa4fa5b39079baf273f76c6be09cda5f7ecdff1632ffa69103"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "bank_api",
+    "version": "v3",
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "5ef3ab9b00c0c17c6be94a9e2b23ec77097f763f0846dbf0939e36bfc7725c93a6392b0ee8ecc9c67d090be777cbba8877cfc4cdba4ad45cf00edd7e8686390b"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "m-1",
+    "interpretation_ref": "a-1",
+    "actor": "agent:payments-assistant",
+    "t": 10,
+    "declared": {
+     "action": "payments.send",
+     "resource": "payee:city-utility",
+     "effect": "financial"
+    },
+    "approval_ref": "ap-1",
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "4cb8dccc278ae7635b828522a0057c243e7adef2737d88df0b76fee8f2e4f51c1c2782479b942fd05ca77b73e6d412f4509ea1de1940d4182ff46eff5469ce06"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-1",
+    "kind": "effect",
+    "invocation": "i-1",
+    "observed_by": "service:bank.example",
+    "assurance": "L3",
+    "executed": {
+     "action": "payments.send",
+     "resource": "payee:city-utility",
+     "effect": "financial",
+     "released": [],
+     "t": 11,
+     "value": {
+      "amount": "606000000",
+      "unit": "caip19:eip155:1/erc20:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48"
+     }
+    },
+    "proof": {
+     "kid": "bank-observer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "f0e89d46e8a605fa78d1883c27656195d019386eafad8411a194d1e0d0e261adba1cb636f69f48bdc2f11808e4eb6efdb970e233b9907f1c23c56fb48bc87e0d"
+    }
+   }
+  ],
+  "approvals": [
+   {
+    "id": "ap-1",
+    "kind": "approval",
+    "presence": "webauthn",
+    "expiry": 90,
+    "max_value": {
+     "amount": "610000000",
+     "unit": "caip19:eip155:1/erc20:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48"
+    },
+    "effect_digest": "b307f09a0ec4527596d18fb12baf3f6592031e379b8efafd1bcfe1b08ffd19fc",
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "98f9ceb5904e46574ffc950b7ce7f6fd8a70e675b0af177c20e707b25f11d6fb29358d69e0af133b8390bf2193ebc04bf22ba6ae11d55f17a2f6412fe5c3a808"
+    }
+   }
+  ]
+ }
+}

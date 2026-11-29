@@ -3,6 +3,13 @@
 Specification drafts, conformance-suite versions and package versions are listed together. Package versions follow PEP 440 (Python) and SemVer (npm).
 
 
+## Capped approvals (unreleased)
+
+- **From #31, written by Carlos Vendrell Felici (Zealynx Security) in #73:** an approval may name a maximum, `max_value: {amount, unit}`, beside `effect_digest`. The digest then covers the body without `t`, `value.period_spent` and `value.amount`. It covers one effect whose unit is the maximum's and whose debit is at most the maximum (exact decimals; integers for `caip19:`), and it is single use. The debit, not the maximum, counts toward period limits.
+- **Spec 5.10 and 10.2 step 15, the schemas and the CDDL.**
+- **Suite v0.3.11:** 17 new core vectors (6 positive, 11 must-reject), 340 in all.
+- **Compatibility:** only approvals that carry `max_value` are affected.
+
 ## Importing a window that excludes its end time (unreleased)
 
 - **Section 7.4, no normative change:** says that `exp` is the last valid instant, and that an adapter importing a format whose window excludes its end time (a JWT's `exp`, RFC 7519 Section 4.1.4; Agent Receipts' `expires_at`) sets `exp` 1 ms earlier. From Otto Jongerius's review of AMEP's Agent Receipts profile (agent-receipts/obsigna#1207), which made the same mistake. That profile now agrees on 63 of 83 cases.

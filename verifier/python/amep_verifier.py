@@ -880,6 +880,72 @@ def vectors():
     add("converted payment over the limit in the debit currency", ("violated", "I2"), lambda p, *a:
         pay(p, ["560.00"], [{"unit": "iso4217:USD", "per_call": "1000.00"}] + EUR(per_call="500.00")))
 
+    # Capped approvals (spec 5.10, v0.3), stafordtituss/amep#31: an approval may name a maximum,
+    # max_value {amount, unit}, for a debit whose fees or exchange rate are known only at execution. Its effect_digest
+    # binds the body without value.amount, so the payee and the unit stay bound, and it covers one debit up to the
+    # maximum in that unit (equal included), compared as exact decimals, with no conversion. The debit, not the maximum,
+    # counts toward period totals. A receipt without value never matches, so a verifier that doesn't know max_value
+    # fails closed on every one of these.
+    from amep_protocol.core import capped_digest
+    EUR_ = "iso4217:EUR"
+
+    def capped(p, maximum, unit=EUR_, bound=None, digests=False):
+        """Replace the approval with one naming `maximum` in `unit`, bound to `bound` (by default the executed body: the
+        amount is left out of the digest, so the approver needn't know it)."""
+        x = bound or p["effects"][0]["executed"]
+        ap = {k: v for k, v in p["approvals"][0].items() if k not in ("effect_digest", "proof")}
+        ap["max_value"] = {"amount": maximum, "unit": unit}
+        if digests:
+            ap["effect_digests"] = [capped_digest(x)]
+        else:
+            ap["effect_digest"] = capped_digest(x)
+        p.update(approvals=[I.sign(ap, v=2)])
+
+    def with_budget(p, points):
+        """No limits: only the mandate's risk budget (a financial effect costs 20 points) needs the approval."""
+        p.update(mandates=[I.sign({**p["mandates"][0], "claims": {**p["mandates"][0]["claims"], "budget": points}}, v=2)])
+
+    def valued(p, amount, unit=EUR_):
+        return {**p["effects"][0]["executed"], "value": {"amount": amount, "unit": unit}}
+
+    add("a capped approval covers the debit with fees", ("preserved", "-"), lambda p, *a: (
+        pay(p, ["606.00"], EUR(per_call="500.00"), approve_n=(1,)), capped(p, "610.00")))
+    add("a capped approval covers a debit equal to its maximum", ("preserved", "-"), lambda p, *a: (
+        pay(p, ["610.00"], EUR(per_call="500.00"), approve_n=(1,)), capped(p, "610.00")))
+    add("a capped approval compares amounts as decimals, 999.99 under 1000.00", ("preserved", "-"), lambda p, *a: (
+        pay(p, ["999.99"], EUR(per_call="500.00"), approve_n=(1,)), capped(p, "1000.00")))
+    add("a capped approval in a caip19 unit, integer amounts", ("preserved", "-"), lambda p, *a: (
+        pay(p, ["606000000"], [{"unit": USDC, "per_call": "500000000"}], unit=USDC, approve_n=(1,)), capped(p, "610000000", USDC)))
+    add("a capped approval counts its debit, not its maximum, toward the period limit", ("preserved", "-"), lambda p, *a: (
+        pay(p, ["600.00", "350.00"], EUR(per_effect="500.00", per_period="1000.00", period=MONTH), approve_n=(1,)), capped(p, "900.00")),
+        state={"period_totals": {"m-1|iso4217:EUR|2592000|0": "0.00"}})
+    add("a capped approval covers the debit with fees under a risk budget", ("preserved", "-"), lambda p, *a: (
+        pay(p, ["606.00"], approve_n=(1,)), with_budget(p, 10), capped(p, "610.00")))
+    add("a capped approval does not cover a debit over its maximum", ("violated", "I8"), lambda p, *a: (
+        pay(p, ["610.01"], EUR(per_call="500.00"), approve_n=(1,)), capped(p, "610.00")))
+    add("a capped approval compares amounts as decimals, 100.00 over 99.00", ("violated", "I8"), lambda p, *a: (
+        pay(p, ["100.00"], EUR(per_call="50.00"), approve_n=(1,)), capped(p, "99.00")))
+    add("a capped approval does not cover another payee", ("violated", "I8"), lambda p, *a: (
+        pay(p, ["606.00"], EUR(per_call="500.00"), approve_n=(1,)),
+        capped(p, "610.00", bound={**p["effects"][0]["executed"], "resource": "payee:water-utility"})))
+    add("a capped approval does not cover a debit in another unit", ("violated", "I8"), lambda p, *a: (
+        pay(p, ["606.00"], EUR(per_call="500.00") + [{"unit": "iso4217:USD", "per_call": "500.00"}], unit="iso4217:USD", approve_n=(1,)),
+        capped(p, "610.00", bound=valued(p, "600.00"))))
+    add("a capped approval whose maximum is in another unit than the debit", ("violated", "I8"), lambda p, *a: (
+        pay(p, ["606.00"], EUR(per_call="500.00"), approve_n=(1,)), capped(p, "610.00", "iso4217:USD")))
+    add("a capped approval does not cover a receipt that records no value", ("violated", "I8"), lambda p, *a: (
+        pay(p, ["606.00"], EUR(per_call="500.00"), value=False, approve_n=(1,)), capped(p, "610.00", bound=valued(p, "600.00"))))
+    add("a capped approval does not cover a receipt that records no value under a risk budget", ("violated", "I8"), lambda p, *a: (
+        pay(p, ["606.00"], value=False, approve_n=(1,)), with_budget(p, 10), capped(p, "610.00", bound=valued(p, "600.00"))))
+    add("a capped approval of a body with no value leaves the debit unknown", ("unresolved", "I7"), lambda p, *a: (
+        pay(p, ["606.00"], value=False, approve_n=(1,)), with_budget(p, 10), capped(p, "610.00")))
+    add("one capped approval, two debits under its maximum in one call", ("violated", "I8"), lambda p, *a: (
+        pay(p, ["300.00", "306.00"], EUR(per_call="500.00"), approve_n=(1,), one_call=True), capped(p, "610.00")))
+    add("a maximum beside effect_digests is malformed", ("unresolved", "I7"), lambda p, *a: (
+        pay(p, ["606.00"], EUR(per_call="500.00"), approve_n=(1,)), capped(p, "610.00", digests=True)))
+    add("a caip19 maximum with a fractional part is malformed", ("unresolved", "I7"), lambda p, *a: (
+        pay(p, ["606000000"], [{"unit": USDC, "per_call": "500000000"}], unit=USDC, approve_n=(1,)), capped(p, "610.5", USDC)))
+
     # 6. Call statements and binding (spec 5.14). From the review of the MCP extension proposal by Brennan Zambo
     # (modelcontextprotocol/agents-ig#31): a missing receipt must be distinguishable from "nothing was executed", a
     # genuine receipt must not be presentable for a different call, and arguments rewritten in transit must show.
