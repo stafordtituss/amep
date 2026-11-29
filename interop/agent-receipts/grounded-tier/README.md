@@ -26,20 +26,23 @@ The outcomes compared:
 
 ## Results
 
-- **51 of 83 cases give the same class of answer.**
+- **54 of 83 cases give the same class of answer** (51 at first; the three precedence cases agree since #68).
 - **6 cases are outside AMEP's model:**
   - the risk tier (2);
   - a verifier option (1);
   - the receipt's claimed principal (3), which AMEP has no member for.
 - **Both AMEP reference verifiers agree on all 83.**
-- **One difference was an AMEP bug, now fixed.** The JavaScript verifier read `2026-02-30` and hour `24` as real times; the Python verifier refused them (stafordtituss/amep#64). The counts above are with the fix.
+- **Two differences led to AMEP fixes:**
+  - **a bug:** the JavaScript verifier read `2026-02-30` and hour `24` as real times, which the Python verifier refused (stafordtituss/amep#64);
+  - **a precedence rule:** a violation now outranks a missing revocation status (stafordtituss/amep#68).
+
+  The counts above are with both fixes.
 
 | Difference | Cases | Where it lies |
 |---|---|---|
 | A malformed grant: Agent Receipts rejects it (`UNGROUNDED_PRINCIPAL`); AMEP reads the grant as given | 11 | Agent Receipts' resolver contract (§7.9.1) has rules AMEP leaves to the issuer |
-| Clock skew at a validity boundary | 4 | AMEP applies a skew bound only to revocation ordering (5.12.2), not to `nbf`/`exp`. **An AMEP gap:** a candidate fix |
+| Clock skew at a validity boundary | 4 | AMEP applies a skew bound only to revocation ordering (5.12.2), not to `nbf`/`exp`. **An AMEP gap,** open as #67 |
 | Time reading: lowercase `t`/`z`, or more than 3 fraction digits | 4 | AMEP's narrower RFC 3339 (5.1.1), by design. Agent Receipts floors to the millisecond |
-| Precedence: the action is outside the validity window and the revocation status is unknown | 3 | AMEP asks for the missing status first (`unresolved`); Agent Receipts reports the window (`violated`). **A candidate AMEP fix:** a definite departure should outrank missing evidence |
 | The expiry instant | 2 | AMEP's `exp` is the last valid instant; Agent Receipts' window `[valid_from, expires_at)` excludes it. A convention: each is stated in its spec |
 | Scope wildcards | 1 | In AMEP's mapping a trailing `*` matches any suffix; Agent Receipts compares scopes as exact strings. A mapping limit |
 | No claimed scope | 1 | AMEP has no call to judge |

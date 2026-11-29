@@ -1,13 +1,12 @@
 {
  "corpus": "agent-receipts/obsigna cross-sdk-tests/grounded_tier_vectors.json",
  "corpus_sha256": "7deb26902be229cbdd83975014968255b4e097792939672fe8fff88bd3727279",
- "agree": "51 of 83",
+ "agree": "54 of 83",
  "differences": {
   "risk tier: Agent Receipts checks only high and critical; AMEP has no tier": 2,
   "the receipt's claimed principal: AMEP has no member for it": 3,
   "malformed grant: Agent Receipts rejects the grant (UNGROUNDED_PRINCIPAL); AMEP reads it as given": 11,
   "boundary convention: AMEP's exp is the last valid instant; Agent Receipts' window ends before it": 2,
-  "precedence: AMEP asks for the missing revocation status before it checks the validity window; Agent Receipts finds the action outside the window first": 3,
   "clock skew at a validity boundary: AMEP applies skew only to revocation ordering (5.12.2), not to nbf/exp": 4,
   "verifier option (clock_skew_ms < 0): no AMEP counterpart": 1,
   "time reading: AMEP accepts a narrower RFC 3339 (5.1.1: uppercase T and Z, up to 3 fraction digits)": 4,
@@ -3287,17 +3286,12 @@
    },
    "expected_class": "violated",
    "amep": {
-    "outcome": "unresolved",
-    "invariant": "I7",
-    "reason": "no signed revocation status for grant-1 as of the invocation",
-    "gaps": [
-     {
-      "need": "revocation_status",
-      "ref": "grant-1"
-     }
-    ]
+    "outcome": "violated",
+    "invariant": "I2",
+    "reason": "before validity",
+    "gaps": []
    },
-   "agree": false,
+   "agree": true,
    "packet": {
     "amep_version": "0.3",
     "interpretations": [
@@ -3386,8 +3380,7 @@
       }
      }
     ]
-   },
-   "difference": "precedence: AMEP asks for the missing revocation status before it checks the validity window; Agent Receipts finds the action outside the window first"
+   }
   },
   {
    "case": "revocation_unknown_after_expiry",
@@ -3399,17 +3392,12 @@
    },
    "expected_class": "violated",
    "amep": {
-    "outcome": "unresolved",
-    "invariant": "I7",
-    "reason": "no signed revocation status for grant-1 as of the invocation",
-    "gaps": [
-     {
-      "need": "revocation_status",
-      "ref": "grant-1"
-     }
-    ]
+    "outcome": "violated",
+    "invariant": "I2",
+    "reason": "after validity",
+    "gaps": []
    },
-   "agree": false,
+   "agree": true,
    "packet": {
     "amep_version": "0.3",
     "interpretations": [
@@ -3498,8 +3486,7 @@
       }
      }
     ]
-   },
-   "difference": "precedence: AMEP asks for the missing revocation status before it checks the validity window; Agent Receipts finds the action outside the window first"
+   }
   },
   {
    "case": "revoked_before_valid_from_empty_window",
@@ -8246,17 +8233,12 @@
    },
    "expected_class": "violated",
    "amep": {
-    "outcome": "unresolved",
-    "invariant": "I7",
-    "reason": "no signed revocation status for grant-1 as of the invocation",
-    "gaps": [
-     {
-      "need": "revocation_status",
-      "ref": "grant-1"
-     }
-    ]
+    "outcome": "violated",
+    "invariant": "I2",
+    "reason": "after validity",
+    "gaps": []
    },
-   "agree": false,
+   "agree": true,
    "packet": {
     "amep_version": "0.3",
     "interpretations": [
@@ -8345,8 +8327,7 @@
       }
      }
     ]
-   },
-   "difference": "precedence: AMEP asks for the missing revocation status before it checks the validity window; Agent Receipts finds the action outside the window first"
+   }
   },
   {
    "case": "revoked_no_expiry_after_revocation",
