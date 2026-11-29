@@ -782,6 +782,32 @@ def evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None = 
         x = operator_of(a)
         return x is not None and x == operator_of(b)
 
+    def source_side(o, inv):
+        # spec 12.5.1 (v0.3.12): a receipt or call statement may name the collector its record was made from (`source`).
+        # A record made from the actor's side is the actor's, whoever signs it. It counts as independent only if its source
+        # is shown to be another party: not the invocation's key, and, where the invocation's key names an operator, a
+        # source whose operator (from the key set, else as stated) is known and different. From Mikhail Sergeev's
+        # shared-collector case for draft-templeman-scitt-measurement-capsule (issue 7): two Issuers, one collector.
+        if not isinstance(o, dict) or "source" not in o:
+            return False
+        s = o["source"]
+        if (not isinstance(s, dict) or not s or set(s) - {"kid", "operator"}
+                or any(not isinstance(s[m], str) or not s[m] for m in s)):
+            return True
+        ik = (inv.get("proof") or {}).get("kid") if isinstance(inv, dict) else None
+        if "kid" in s and s["kid"] == ik:
+            return True
+        iop = operator_of(inv)
+        if iop is None:
+            return False
+        k = keys.get(s["kid"]) if "kid" in s else None
+        sop = k["operator"] if isinstance(k, dict) and isinstance(k.get("operator"), str) else s.get("operator")
+        return sop is None or sop == iop
+
+    def actor_side(o, inv):
+        # I10: a record from the actor's side, by its signing key or operator, or by the source it was made from
+        return same_operator(o, inv) or source_side(o, inv)
+
     def clock_skew(o, fallback=0):
         # spec 5.12.2 (v0.3.4): the clock skew a key's signer declares for the times it reports, in seconds, from the key set
         kid = (o.get("proof") or {}).get("kid") if isinstance(o, dict) else None
@@ -793,7 +819,7 @@ def evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None = 
             raise Malformed(f"key {kid}: clock_skew must be a number of seconds from 0 to 3600")
         return v
 
-    ctx = {"v03": v03, "totals": totals, "prior_windows": prior_windows, "same_operator": same_operator, "operator_of": operator_of, "notes": {}, "windows": {}, "clock_skew": clock_skew,
+    ctx = {"v03": v03, "totals": totals, "prior_windows": prior_windows, "same_operator": same_operator, "actor_side": actor_side, "source_side": source_side, "operator_of": operator_of, "notes": {}, "windows": {}, "clock_skew": clock_skew,
            "held": {d: h for d, h in held_in.items() if d not in present}, "new_held": {}, "first_cause": first_cause,
            # spec 5.10, held approvals (v0.3): approvals held for earlier invocations whose outcome is unknown; one held by an
            # invocation in this packet is set aside, since this packet decides that invocation afresh
@@ -820,7 +846,7 @@ def evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None = 
         hi = effect in CEILING and CEILING.index(effect) >= CEILING.index("write_shared")
 
         def counts(o):
-            return not hi or (bool(inv.get("actor")) and o.get("observed_by") != inv.get("actor") and not same_operator(o, inv))
+            return not hi or (bool(inv.get("actor")) and o.get("observed_by") != inv.get("actor") and not actor_side(o, inv))
         recs = [e for e in effects if isinstance(e, dict) and e.get("invocation") == rid]
         executed = any(vsig(e) and isinstance(e.get("observed_by"), str) and e.get("invocation_digest", d) == d
                        and not (hi and e.get("assurance") == "L0") and counts(e) for e in recs)
@@ -1250,7 +1276,7 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
         # statement must come from a party other than the actor (I10). A statement that fails that test shows nothing, so
         # the outcome stays unknown and the holds stay (v0.3.2, from Brennan Zambo's review of #24).
         hi = CEILING.index(inv["declared"]["effect"]) >= CEILING.index("write_shared")
-        self_only = hi and all(c.get("observed_by") == inv.get("actor") or ctx["same_operator"](c, inv) for c in stmts if c["disposition"] == "not_executed")
+        self_only = hi and all(c.get("observed_by") == inv.get("actor") or ctx["actor_side"](c, inv) for c in stmts if c["disposition"] == "not_executed")
         if self_only:
             hold_unknown()
         _check(self_only, "unresolved", "I10", "high-impact call reported not executed only by the actor itself, or by a key of the host's own operator",
@@ -1288,7 +1314,7 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
 
     def independent(r):
         return (vsig(r) and isinstance(r.get("observed_by"), str) and not ("invocation_digest" in r and r["invocation_digest"] != inv_digest)
-                and r.get("observed_by") != inv.get("actor") and r.get("assurance") != "L0" and not ctx["same_operator"](r, inv))
+                and r.get("observed_by") != inv.get("actor") and r.get("assurance") != "L0" and not ctx["actor_side"](r, inv))
 
     def corroborated(e):
         d = identity_of(e)
@@ -1309,12 +1335,15 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
                f"receipt {e.get('id', '?')} is bound to a different invocation (invocation_digest mismatch)", need="receipt_binding", ref=e.get('id', '?'))
         if high_impact:
             _check(not inv.get("actor"), "unresolved", "I10", "actor not recorded; observer independence cannot be shown", need="actor", ref=rid)
-            if e.get("observed_by") == inv["actor"] or ctx["same_operator"](e, inv):
+            if e.get("observed_by") == inv["actor"] or ctx["actor_side"](e, inv):
                 _admission(e, inv, eff_claims, extra_protected, ctx, chain + ([intent] if intent else []))
             selfish = e.get("observed_by") == inv["actor"] or e.get("assurance") == "L0"
-            corr = (selfish or ctx["same_operator"](e, inv)) and corroborated(e)
+            corr = (selfish or ctx["actor_side"](e, inv)) and corroborated(e)
             _check(not corr and selfish, "unresolved", "I10", "high-impact effect only self-reported", need="independent_observer", ref=e.get('id', '?'))
             _check(not corr and ctx["same_operator"](e, inv), "unresolved", "I10", "high-impact effect observed only by a key of the host's own operator",
+                   need="independent_observer", ref=e.get('id', '?'))
+            _check(not corr and ctx["source_side"](e, inv), "unresolved", "I10",
+                   "high-impact effect recorded from a source on the actor's side, or one not shown to be another party (source)",
                    need="independent_observer", ref=e.get('id', '?'))
         x = e["executed"]
         # liveness at each effect's own time (spec 8 I6, v0.3): authority must still be in force when the effect

@@ -3,6 +3,14 @@
 Specification drafts, conformance-suite versions and package versions are listed together. Package versions follow PEP 440 (Python) and SemVer (npm).
 
 
+## The source a record was made from (unreleased)
+
+- **The gap, from Mikhail Sergeev's shared-collector case (draft-templeman-scitt-measurement-capsule, issue 7):** I10 judged an observer's independence only by the key that signed its receipt. Two observers of different operators could sign receipts built from one collector run by the actor's own operator, and AMEP counted them as independent. Main's verifiers said `preserved` on all 7 new must-reject vectors.
+- **Now (spec 12.5.1, suite v0.3.12):** an effect receipt or call statement may name its `source`, `{kid?, operator?}`. A record whose source is the invocation's key, or, where the invocation's key names an operator, has the same or no known operator, doesn't meet I10. It is treated as the actor's own record: it can show a violation (an admission) but not an effect within authority, and it can't release a hold. A malformed `source` shows nothing.
+- **Schemas and CDDL:** `source` on `effect` and `call_statement`.
+- **Suite v0.3.12:** 10 new core vectors (3 positive, 7 must-reject), 350 in all.
+- **Compatibility:** only records that carry `source` are affected.
+
 ## Capped approvals (unreleased)
 
 - **From #31, written by Carlos Vendrell Felici (Zealynx Security) in #73:** an approval may name a maximum, `max_value: {amount, unit}`, beside `effect_digest`. The digest then covers the body without `t`, `value.period_spent` and `value.amount`. It covers one effect whose unit is the maximum's and whose debit is at most the maximum (exact decimals; integers for `caip19:`), and it is single use. The debit, not the maximum, counts toward period limits.

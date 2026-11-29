@@ -87,6 +87,22 @@
    "type": "string",
    "pattern": "^[a-z][a-z0-9-]{0,31}:[!-~]{1,128}$"
   },
+  "source": {
+   "type": "object",
+   "minProperties": 1,
+   "additionalProperties": false,
+   "description": "spec 12.5.1 (v0.3.12): the collector the record was made from, by key id, operator or both",
+   "properties": {
+    "kid": {
+     "type": "string",
+     "minLength": 1
+    },
+    "operator": {
+     "type": "string",
+     "minLength": 1
+    }
+   }
+  },
   "value": {
    "type": "object",
    "required": [

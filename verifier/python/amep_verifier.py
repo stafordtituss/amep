@@ -1037,6 +1037,41 @@ def vectors():
         by_operator(p, O2))
     add("high-impact effect observed by a key of another operator", ("preserved", "-"), lambda p, I, H, O, X:
         by_operator(p, O3))
+    # The collector a record was made from (spec 12.5.1, v0.3.12). From Mikhail Sergeev's shared-collector case for
+    # draft-templeman-scitt-measurement-capsule (issue 7): two legally separate Issuers can publish capsules built from one
+    # collector the measured party controls. A record made from the actor's side is the actor's, whoever signs it.
+    O4, CX = Signer("observer-4", ["observer"]), Signer("collector-vendor", ["observer"])
+    keys[O4.kid] = {**O4.public(), "operator": "op:second-audit.example"}
+    keys[CX.kid] = {**CX.public(), "operator": "op:sensor-vendor.example"}
+
+    def sourced(p, source, observers=None, host=None):
+        high_impact(p)
+        p["invocations"] = [(host or H2).sign(p["invocations"][0])]
+        e = {k: v for k, v in p["effects"][0].items() if k != "proof"}
+        p["effects"] = [o.sign({**e, "id": f"e-{n + 1}", "observed_by": f"audit:{n + 1}", "source": source})
+                        for n, o in enumerate(observers or [O3])]
+    add("an independent observer's receipt made from the host operator's collector", ("unresolved", "I10"), lambda p, I, H, O, X:
+        sourced(p, {"operator": "op:agent-platform.example"}))
+    add("an independent observer's receipt made from the invocation's own key", ("unresolved", "I10"), lambda p, I, H, O, X:
+        sourced(p, {"kid": "host-2"}))
+    add("an independent observer's receipt made from a collector of an unnamed operator", ("unresolved", "I10"), lambda p, I, H, O, X:
+        sourced(p, {"kid": "collector-unlisted"}))
+    add("a receipt whose source is malformed", ("unresolved", "I10"), lambda p, I, H, O, X:
+        sourced(p, "collector-unlisted"))
+    add("two operators' receipts made from one collector on the host's side", ("unresolved", "I10"), lambda p, I, H, O, X:
+        sourced(p, {"kid": "observer-2"}, observers=[O3, O4]))
+    add("an independent observer's receipt made from a third operator's collector", ("preserved", "-"), lambda p, I, H, O, X:
+        sourced(p, {"kid": "collector-vendor"}))
+    add("an independent observer's receipt naming its collector's operator", ("preserved", "-"), lambda p, I, H, O, X:
+        sourced(p, {"kid": "collector-unlisted", "operator": "op:sensor-vendor.example"}))
+    add("no operators named: a receipt made from the invocation's own key", ("unresolved", "I10"), lambda p, I, H, O, X:
+        sourced(p, {"kid": "host-1"}, observers=[O], host=H))
+    add("no operators named: a receipt made from another collector", ("preserved", "-"), lambda p, I, H, O, X:
+        sourced(p, {"kid": "collector-unlisted"}, observers=[O], host=H))
+    add("high-impact call reported not executed by another operator, from the host's own collector", ("unresolved", "I10"), lambda p, I, H, O, X: (
+        high_impact(p), bound(p, I, H, O), p.update(effects=[]),
+        p.update(invocations=[H2.sign(p["invocations"][0], v=2)]),
+        stmt(p, O, disposition="not_executed", count=0, observed_by="audit:1", signer=O3, source={"operator": "op:agent-platform.example"})))
 
     # Admissions (spec 8, I10, v0.3.2): the actor's own record can't show it stayed within authority, but it can show it
     # didn't. Found in the MasDrift analysis: an agent's own log of a forbidden external send stayed unresolved.

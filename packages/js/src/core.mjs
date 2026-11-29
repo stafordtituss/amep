@@ -528,6 +528,23 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
   // matters, not the identifiers a record uses: a host that signs its own "not executed", or its own receipt, with its invocation
   // key is the actor, whatever it puts in observed_by. Found by the exhaustive model check in formal/ (v0.3.2).
   const kidOf = o => (o && typeof o === "object" && o.proof && typeof o.proof === "object" && typeof o.proof.kid === "string") ? o.proof.kid : null;
+  // spec 12.5.1 (v0.3.12): a receipt or call statement may name the collector its record was made from (`source`). A record
+  // made from the actor's side is the actor's, whoever signs it. It counts as independent only if its source is shown to be
+  // another party: not the invocation's key, and, where the invocation's key names an operator, a source whose operator (from
+  // the key set, else as stated) is known and different. From Mikhail Sergeev's shared-collector case for
+  // draft-templeman-scitt-measurement-capsule (issue 7): two Issuers, one collector.
+  const sourceSide = (o, inv) => {
+    if (!o || typeof o !== "object" || !Object.hasOwn(o, "source")) return false;
+    const s = o.source;
+    if (!s || typeof s !== "object" || Array.isArray(s) || !Object.keys(s).length || Object.keys(s).some(m => m !== "kid" && m !== "operator")
+        || Object.values(s).some(v => typeof v !== "string" || !v)) return true;
+    if ("kid" in s && s.kid === kidOf(inv)) return true;
+    const iop = operatorOf(inv);
+    if (iop === null) return false;
+    const k = "kid" in s && Object.hasOwn(keys, s.kid) ? keys[s.kid] : null;
+    const sop = k && typeof k.operator === "string" ? k.operator : (s.operator ?? null);
+    return sop === null || sop === iop;
+  };
   // spec 5.12.2 (v0.3.4): the clock skew a key's signer declares for the times it reports, in seconds, from the key set.
   const clockSkew = (o, fallback = 0) => { const kid = kidOf(o); const k = kid !== null && Object.hasOwn(keys, kid) ? keys[kid] : null;
     if (!k || !("clock_skew" in k)) return fallback;
@@ -535,6 +552,8 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
     if (typeof v !== "number" || !Number.isFinite(v) || v < 0 || v > 3600) throw new Malformed(`key ${kid}: clock_skew must be a number of seconds from 0 to 3600`);
     return v; };
   const sameOperator = (a, b) => { const ka = kidOf(a); if (ka !== null && ka === kidOf(b)) return true; const x = operatorOf(a); return x !== null && x === operatorOf(b); };
+  // I10: a record from the actor's side, by its signing key or operator, or by the source it was made from
+  const actorSide = (o, inv) => sameOperator(o, inv) || sourceSide(o, inv);
   // spec 5.12.3 (v0.3.10), stafordtituss/amep#67, from Agent Receipts' grounded-tier corpus (agent-receipts/obsigna#1207):
   // a node's nbf and exp are instants on its issuer's clock, and an effect's time is a reading of its observer's. Within
   // their summed skew of a boundary (the 5.12.2 bound, the default between named operators included), whether the effect
@@ -655,7 +674,7 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
     const op = typeof inv.operation === "string" && inv.operation ? inv.operation : undefined;
     const effect = inv.declared && typeof inv.declared === "object" ? inv.declared.effect : undefined;
     const hi = CEILING.includes(effect) && CEILING.indexOf(effect) >= CEILING.indexOf("write_shared");
-    const counts = o => !hi || (Boolean(inv.actor) && o.observed_by !== inv.actor && !sameOperator(o, inv));
+    const counts = o => !hi || (Boolean(inv.actor) && o.observed_by !== inv.actor && !actorSide(o, inv));
     const bound = o => !("invocation_digest" in o) || o.invocation_digest === d;
     const recs = effects.filter(e => e && typeof e === "object" && e.invocation === id);
     const executed = recs.some(e => verify(e) && typeof e.observed_by === "string" && bound(e) && !(hi && e.assurance === "L0") && counts(e));
@@ -859,7 +878,7 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
       // A statement that fails that test shows nothing, so the outcome stays unknown and the holds stay (v0.3.2; a release
       // must not rest on the word of the party that benefits from it, from Brennan Zambo's review of #24).
       const hi = CEILING.indexOf(inv.declared.effect) >= CEILING.indexOf("write_shared");
-      const selfOnly = hi && stmts.filter(c => c.disposition === "not_executed").every(c => c.observed_by === inv.actor || sameOperator(c, inv));
+      const selfOnly = hi && stmts.filter(c => c.disposition === "not_executed").every(c => c.observed_by === inv.actor || actorSide(c, inv));
       if (selfOnly) holdUnknown();
       check(selfOnly, "unresolved", "I10", "high-impact call reported not executed only by the actor itself, or by a key of the host's own operator", { need: "independent_observer", ref: id });
       // say why it is preserved: nothing ran, on the observer's signed word, not "within authority"
@@ -884,7 +903,7 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
     // OWASP Agentic Evidence scenarios: an asserted tool.result beside an independent observation came out unresolved.
     const identityOf = r => { try { return approvalDigest(r.executed); } catch { return null; } };
     const independent = r => verify(r) && typeof r.observed_by === "string" && !("invocation_digest" in r && r.invocation_digest !== invDigest)
-      && r.observed_by !== inv.actor && r.assurance !== "L0" && !sameOperator(r, inv);
+      && r.observed_by !== inv.actor && r.assurance !== "L0" && !actorSide(r, inv);
     const corroborated = e => {
       const d = identityOf(e); if (d === null) return false;
       const mineCount = mine.filter(r => r.observed_by === e.observed_by && identityOf(r) === d).length;
@@ -898,10 +917,11 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
       check("invocation_digest" in e && e.invocation_digest !== invDigest, "unresolved", "I7", `receipt ${e.id ?? "?"} is bound to a different invocation (invocation_digest mismatch)`, { need: "receipt_binding", ref: e.id ?? "?" });
       if (highImpact) {
         check(!inv.actor, "unresolved", "I10", "actor not recorded; observer independence cannot be shown", { need: "actor", ref: id });
-        if (e.observed_by === inv.actor || sameOperator(e, inv)) admission(e, inv, claims, intent ? [...chain, intent] : chain);
-        const corr = (e.observed_by === inv.actor || e.assurance === "L0" || sameOperator(e, inv)) && corroborated(e);
+        if (e.observed_by === inv.actor || actorSide(e, inv)) admission(e, inv, claims, intent ? [...chain, intent] : chain);
+        const corr = (e.observed_by === inv.actor || e.assurance === "L0" || actorSide(e, inv)) && corroborated(e);
         check(!corr && (e.observed_by === inv.actor || e.assurance === "L0"), "unresolved", "I10", "high-impact effect only self-reported", { need: "independent_observer", ref: e.id ?? "?" });
         check(!corr && sameOperator(e, inv), "unresolved", "I10", "high-impact effect observed only by a key of the host's own operator", { need: "independent_observer", ref: e.id ?? "?" });
+        check(!corr && sourceSide(e, inv), "unresolved", "I10", "high-impact effect recorded from a source on the actor's side, or one not shown to be another party (source)", { need: "independent_observer", ref: e.id ?? "?" });
       }
       const x = e.executed;
       // liveness at each effect's own time (spec 8 I6, v0.3): authority must still be in force when the effect occurs,
