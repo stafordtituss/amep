@@ -150,6 +150,24 @@
   ],
   "operator": "op:independent-audit.example"
  },
+ "observer-4": {
+  "kid": "observer-4",
+  "alg": "Ed25519",
+  "x": "40adfd008d249e3e17610609a0fccdd1957038c9139ee507f24eb461169b149c",
+  "roles": [
+   "observer"
+  ],
+  "operator": "op:second-audit.example"
+ },
+ "collector-vendor": {
+  "kid": "collector-vendor",
+  "alg": "Ed25519",
+  "x": "578bb7eeafd9b7af2bb015ede96f811ca016facfc2d34500481c4c5657d33498",
+  "roles": [
+   "observer"
+  ],
+  "operator": "op:sensor-vendor.example"
+ },
  "issuer-revoked": {
   "kid": "issuer-revoked",
   "alg": "Ed25519",

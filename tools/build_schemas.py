@@ -41,6 +41,9 @@ schemas["common"] = {
                    "type": "string", "pattern": "^(0|[1-9][0-9]{0,38})(\\.[0-9]{1,18})?$"},
         "unit": {"description": "Unit of a quantity: iso4217:EUR, caip19:<CAIP-19 id>, count:records, bytes:... (spec 5.9.2).",
                  "type": "string", "pattern": "^[a-z][a-z0-9-]{0,31}:[!-~]{1,128}$"},
+        "source": {"type": "object", "minProperties": 1, "additionalProperties": False,
+                   "description": "spec 12.5.1 (v0.3.12): the collector the record was made from, by key id, operator or both",
+                   "properties": {"kid": {"type": "string", "minLength": 1}, "operator": {"type": "string", "minLength": 1}}},
         "value": {"type": "object", "required": ["amount", "unit"], "additionalProperties": False, "patternProperties": EXT,
                   "properties": {"amount": {"$ref": "#/$defs/amount"}, "unit": {"$ref": "#/$defs/unit"},
                                  "period_spent": {"description": "The observer's own totals, keyed by period length in seconds, each for the window starting at `from` (spec 5.9.2).",
@@ -138,13 +141,13 @@ schemas["invocation"] = obj("invocation", "Invocation (spec 5.8). Signed by role
     "proof": ref("proof")}, "invocation")
 schemas["effect"] = obj("effect", "ExecutedEffectReceipt (spec 5.9). Signed by role observer.", ["id", "invocation", "observed_by", "assurance", "executed"], {
     "id": ref("ref"), "invocation": ref("ref"), "observed_by": {"type": "string"}, "assurance": ref("assurance"),
-    "executed": ref("executed_body"), "backend_receipt": {}, "invocation_digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"}, "proof": ref("proof")}, "effect")
+    "executed": ref("executed_body"), "backend_receipt": {}, "invocation_digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"}, "source": ref("source"), "proof": ref("proof")}, "effect")
 schemas["call_statement"] = obj("call_statement", "CallStatement (spec 5.14). Signed by role observer: the observer's account of one tool call.",
     ["invocation", "observed_by", "disposition", "effect_count", "t"], {
     "id": ref("ref"), "invocation": ref("ref"), "observed_by": {"type": "string"},
     "disposition": {"enum": ["completed", "not_executed", "failed_after_effects"]},
     "effect_count": {"type": "integer", "minimum": 0}, "t": ref("time"),
-    "invocation_digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"}, "args_digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"}, "proof": ref("proof")}, "call_statement")
+    "invocation_digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"}, "args_digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"}, "source": ref("source"), "proof": ref("proof")}, "call_statement")
 schemas["approval"] = obj("approval", "ApprovalBinding (spec 5.10). Signed by role approver. The digest excludes t. Exactly one of effect_digest and effect_digests (an operation approval, v0.3). A max_value (a capped approval, v0.3) goes only beside effect_digest, which then excludes value.amount too.", ["id", "presence"], {
     "id": ref("ref"), "effect_digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
     "effect_digests": {"type": "array", "minItems": 1, "items": {"type": "string", "pattern": "^[0-9a-f]{64}$"}},
