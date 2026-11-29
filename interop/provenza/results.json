@@ -1,9 +1,9 @@
 {
  "vectors": "kironovlaziz-del/provenza sdk/testdata/authority-vectors.json",
- "provenza": "v0.6.0",
- "vectors_sha256": "c772696c264d987db3a0c251b77a49ad824798558433e983d78d81ae1d916850",
- "agree": "34 of 34",
- "reasons": "26 of 26",
+ "provenza": "main at 14fa8ca",
+ "vectors_sha256": "e1a2a4c3474d162a38e7e884baa6b199b985c91a8e68581b64cc0af4b37fe557",
+ "agree": "40 of 40",
+ "reasons": "31 of 31",
  "cases": [
   {
    "case": "authority/task-mcp-signed",
@@ -69,6 +69,15 @@
    "output": "VERIFIED  proof of authority for action 6 (proxy.stripe, allowed) of agent 5"
   },
   {
+   "case": "authority/two-releases",
+   "expect": "verified",
+   "verdict": "verified",
+   "agree": true,
+   "provenza_reason": null,
+   "reason_matches": null,
+   "output": "VERIFIED  proof of authority for action 8 (files.read, allowed) of agent 1"
+  },
+  {
    "case": "authority/release-re-signed-without-pin",
    "expect": "verified",
    "verdict": "verified",
@@ -76,6 +85,51 @@
    "provenza_reason": null,
    "reason_matches": null,
    "output": "VERIFIED, WITH GAPS  proof of authority for action 1 (files.read, allowed) of agent 1\nnot proven: task: the passkey of the person who gave the task is not in the signed manifest"
+  },
+  {
+   "case": "authority/release-signed-by-a-passkey-it-adds",
+   "expect": "not_verified",
+   "verdict": "not_verified",
+   "agree": true,
+   "provenza_reason": "0 valid administrator signature(s); the governing manifest requires 1",
+   "reason_matches": true,
+   "output": "NOT VERIFIED  0 valid administrator signature(s); the governing manifest requires 1"
+  },
+  {
+   "case": "authority/release-history-without-the-first",
+   "expect": "not_verified",
+   "verdict": "not_verified",
+   "agree": true,
+   "provenza_reason": "the releases in the file start at #2 - the history must start at the organization's first release, #1",
+   "reason_matches": true,
+   "output": "NOT VERIFIED  the releases in the file start at #2 - the history must start at the organization's first release, #1"
+  },
+  {
+   "case": "authority/release-governed-by-itself",
+   "expect": "not_verified",
+   "verdict": "not_verified",
+   "agree": true,
+   "provenza_reason": "release #2 is not governed by release #1 before it - the history is broken",
+   "reason_matches": true,
+   "output": "NOT VERIFIED  release #2 is not governed by release #1 before it - the history is broken"
+  },
+  {
+   "case": "authority/release-signed-for-another-site",
+   "expect": "not_verified",
+   "verdict": "not_verified",
+   "agree": true,
+   "provenza_reason": "0 valid administrator signature(s); the governing manifest requires 1 (release signature of user 1: the passkey signed for another relying party than localhost)",
+   "reason_matches": true,
+   "output": "NOT VERIFIED  0 valid administrator signature(s); the governing manifest requires 1 (release signature of user 1: the passkey signed for another relying party than localhost)"
+  },
+  {
+   "case": "authority/approval-made-for-another-site",
+   "expect": "not_verified",
+   "verdict": "not_verified",
+   "agree": true,
+   "provenza_reason": "approval: the passkey signed for another relying party than localhost",
+   "reason_matches": true,
+   "output": "NOT VERIFIED  approval: the passkey signed for another relying party than localhost"
   },
   {
    "case": "authority/release-re-signed-with-pin",
@@ -244,9 +298,9 @@
    "expect": "not_verified",
    "verdict": "not_verified",
    "agree": true,
-   "provenza_reason": "the checkpoint is signed by SHA256:tdrmuyFSXI7RBR3RjGHLjUtTDAo0lHRoC55pp7RFLXg, which you do not trust",
+   "provenza_reason": "the checkpoint is signed by SHA256:8Dfs8n8BdnurhKaC7pvUCjLJNNzcq1ldYcyd1ADLj+E, which you do not trust",
    "reason_matches": true,
-   "output": "NOT VERIFIED  the checkpoint is signed by SHA256:tdrmuyFSXI7RBR3RjGHLjUtTDAo0lHRoC55pp7RFLXg, which you do not trust"
+   "output": "NOT VERIFIED  the checkpoint is signed by SHA256:8Dfs8n8BdnurhKaC7pvUCjLJNNzcq1ldYcyd1ADLj+E, which you do not trust"
   },
   {
    "case": "authority/approval-changed",
@@ -280,9 +334,9 @@
    "expect": "not_verified",
    "verdict": "not_verified",
    "agree": true,
-   "provenza_reason": "witness: signed by proxy key SHA256:1ehYpDZ1H435ueyybFu2wP2GhLogKK4mUawOdc37CtE, not one of the keys you gave",
+   "provenza_reason": "witness: signed by proxy key SHA256:OjoCgZLJNuFCq8gTEojnoYS4N4VmxtQmqCCtbdhg3xQ, not one of the keys you gave",
    "reason_matches": true,
-   "output": "NOT VERIFIED  witness: signed by proxy key SHA256:1ehYpDZ1H435ueyybFu2wP2GhLogKK4mUawOdc37CtE, not one of the keys you gave"
+   "output": "NOT VERIFIED  witness: signed by proxy key SHA256:OjoCgZLJNuFCq8gTEojnoYS4N4VmxtQmqCCtbdhg3xQ, not one of the keys you gave"
   },
   {
    "case": "completeness/action-dropped",

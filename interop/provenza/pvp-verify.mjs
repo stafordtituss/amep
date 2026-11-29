@@ -117,6 +117,16 @@ function webauthn(passkey, assertion, statement, what) {
   return passkeyFingerprint(passkey);
 }
 
+// The relying party (spec section 2): an assertion's rpIdHash is SHA-256 of the rp_id its governing manifest names.
+// A manifest signed before rp_id existed names none: that is a gap, not a failure.
+function relyingParty(manifest, assertion, what, gaps) {
+  const rp = manifest?.rp_id;
+  const GAP = "passkeys: the signed manifest names no relying party (rp_id), so which site the passkeys signed for is not checked";
+  if (rp == null) { if (gaps && !gaps.includes(GAP)) gaps.push(GAP); return; }
+  let ad; try { ad = Buffer.from(assertion.authenticator_data, "base64url"); } catch { fail(`${what}: the passkey assertion is malformed`); }
+  if (ad.length < 32 || !ad.subarray(0, 32).equals(sha(Buffer.from(rp, "ascii")))) fail(`${what}: the passkey signed for another relying party than ${rp}`);
+}
+
 // A statement signed by a session key that a passkey certified (edge.md section 2.2): the session key signs the
 // canonical statement with Ed25519, and the certificate is a WebAuthn assertion over provenza.session.certificate.
 function sessionSigned(block, statement, what) {
@@ -128,7 +138,7 @@ function sessionSigned(block, statement, what) {
   if (!edOk(b64(cert.public_key), Buffer.from(canonical(statement), "utf8"), b64(block.signature ?? ""))) fail(`${what}: the session key's signature does not verify`);
   if (!(cert.not_before <= statement.issued_at && statement.issued_at <= cert.not_after)) fail(`${what}: signed outside the session certificate's validity`);
   const fp = webauthn(block.passkey, block.certificate.assertion, cert, `${what} (session certificate)`);
-  return { fp, user: statement.user_id, credential: block.certificate.credential_id };
+  return { fp, user: statement.user_id, credential: block.certificate.credential_id, assertion: block.certificate.assertion };
 }
 
 // ---- Merkle trees (RFC 9162) ----------------------------------------------------------------------------------------
@@ -266,10 +276,11 @@ function checkManifest(manifest) {
     for (const pk of Object.values(s.passkeys ?? {}))
       if (passkeyFingerprint(pk) !== pk.fingerprint) fail(`the manifest lists a passkey of user ${user} whose fingerprint is not its key's`);
 }
-function releases(list, org, number, bundleSha) {
+function releases(list, org, number, bundleSha, gaps) {
   const byNumber = new Map();
   for (const r of list) byNumber.set(r.release?.number, r);
-  const n = Math.max(...byNumber.keys());
+  const n = Math.max(...byNumber.keys()), first = Math.min(...byNumber.keys());
+  if (first > 1) fail(`the releases in the file start at #${first} - the history must start at the organization's first release, #1`);
   for (let i = 1; i <= n; i++) if (!byNumber.has(i)) fail(`release #${i} is missing: the history must start at release #1`);
   const verified = new Map();
   for (let i = 1; i <= n; i++) {
@@ -281,12 +292,19 @@ function releases(list, org, number, bundleSha) {
     const prev = verified.get(i - 1);
     if (i === 1 ? r.bundle.previous != null : r.bundle.previous !== prev.release.bundle.sha256) fail(`release #${i} does not follow release #${i - 1}`);
     checkManifest(r.manifest);
-    // who may sign: the first release by the quorum of its own manifest; a later one by the release in force before it
-    const gov = i === 1 ? r : (r.governed_by != null ? verified.get(r.governed_by) : prev);
-    if (!gov) fail(`release #${i}: its governing release is not in the file`);
+    // who may sign: the first release by the quorum of its own manifest; a later one by the release before it, which
+    // governed_by names (number, bundle and manifest), so a passkey a release adds counts only from the next one
+    let gov = r;
+    if (i > 1) {
+      const g = r.governed_by;
+      if (!g || g.number !== i - 1 || g.bundle_sha256 !== prev.release.bundle.sha256 || (g.bundle_version != null && g.bundle_version !== prev.release.bundle.version)
+          || (g.manifest_sha256 != null && g.manifest_sha256 !== prev.release.manifest.sha256) || (g.manifest != null && shaHex(g.manifest) !== prev.release.manifest.sha256))
+        fail(`release #${i} is not governed by release #${i - 1} before it - the history is broken`);
+      gov = prev;
+    } else if (r.governed_by != null) fail("release #1 is not governed by release #0 before it - the history is broken");
     const want = { v: 1, type: "provenza.policy.release", org_id: org, release: i, bundle: rel.bundle, manifest: rel.manifest, not_after: rel.not_after };
     const users = new Set(), keys = new Set(), fps = new Set();
-    let valid = 0;
+    let valid = 0, why = null;
     for (const sig of r.signatures ?? []) {
       const st = sig.statement;
       const { user_id, issued_at, ...rest } = st ?? {};
@@ -295,14 +313,16 @@ function releases(list, org, number, bundleSha) {
       if (signer?.role !== "admin") continue;
       const pk = manifestPasskey(gov.manifest, sig.user_id, sig.credential_id);
       if (!pk) continue;
-      try { fps.add(webauthn(pk, sig.assertion, st, `release #${i}`)); } catch (e) { if (e instanceof Fail) continue; throw e; }
+      const what = `release signature of user ${sig.user_id}`;
+      try { relyingParty(gov.manifest, sig.assertion, what, gaps); fps.add(webauthn(pk, sig.assertion, st, what)); }
+      catch (e) { if (e instanceof Fail) { why ??= e.message; continue; } throw e; }
       valid++; users.add(sig.user_id); keys.add(pk.public_key);
       r._signedAt = Math.max(r._signedAt ?? 0, issued_at);
     }
     const quorum = gov.manifest.quorum ?? 1, met = Math.min(users.size, keys.size);
     if (met < quorum) fail(keys.size < users.size
       ? `${valid} valid administrator signature(s) with ${keys.size} distinct passkey(s); the governing manifest requires ${quorum}`
-      : `${valid} valid administrator signature(s); the governing manifest requires ${quorum}`);
+      : `${valid} valid administrator signature(s); the governing manifest requires ${quorum}${why ? ` (${why})` : ""}`);
     r._passkeys = fps;
     verified.set(i, r);
   }
@@ -322,7 +342,7 @@ function authority(doc, o, gaps) {
   let rel = null;
   if (a.release != null) {
     if (!(doc.releases ?? []).length) fail(`the action names signed release #${a.release.number}, but the file carries no releases`);
-    rel = releases(doc.releases, org, a.release.number, a.release.bundle_sha256);
+    rel = releases(doc.releases, org, a.release.number, a.release.bundle_sha256, gaps);
     if (o.passkeys.length && ![...rel._passkeys].some(f => o.passkeys.includes(f))) fail("none of the passkeys you gave signed this release");
     if (allowed) {
       if (!(rel._signedAt <= a.recorded_at)) fail("the release was signed after the action was recorded");
@@ -388,6 +408,7 @@ function authority(doc, o, gaps) {
     const st = m.statement;
     if (st.type !== "provenza.mandate" || st.v !== 1 || st.org_id !== org) fail("task: not a provenza.mandate of this organization");
     const by = sessionSigned(m, st, "task");
+    if (rel) relyingParty(rel.manifest, by.assertion, "task", gaps);
     const listed = rel ? manifestPasskey(rel.manifest, by.user, by.credential) : null;
     if (!listed || listed.public_key !== m.passkey.public_key) gaps.push(`task: the passkey of the person who gave the task is not in the signed manifest`);
     if (allowed) {
@@ -412,6 +433,7 @@ function authority(doc, o, gaps) {
   }
   // approval: the passkey listed in the signed manifest for the approver
   if (rc.approval) {
+    if (rel) relyingParty(rel.manifest, rc.approval.assertion, "approval", gaps);
     const pk = rel ? manifestPasskey(rel.manifest, rc.approval.user, rc.approval.credential) : null;
     if (!pk || passkeyFingerprint(pk) !== rc.approval.fp) fail("approval: the approver's passkey is not the one the signed manifest lists");
   }
