@@ -1,13 +1,12 @@
 {
  "corpus": "agent-receipts/obsigna cross-sdk-tests/grounded_tier_vectors.json",
  "corpus_sha256": "7deb26902be229cbdd83975014968255b4e097792939672fe8fff88bd3727279",
- "agree": "54 of 83",
+ "agree": "57 of 83",
  "differences": {
   "risk tier: Agent Receipts checks only high and critical; AMEP has no tier": 2,
   "the receipt's claimed principal: AMEP has no member for it": 3,
   "malformed grant: Agent Receipts rejects the grant (UNGROUNDED_PRINCIPAL); AMEP reads it as given": 11,
-  "boundary convention: AMEP's exp is the last valid instant; Agent Receipts' window ends before it": 2,
-  "clock skew at a validity boundary: AMEP applies skew only to revocation ordering (5.12.2), not to nbf/exp": 4,
+  "boundary convention: AMEP's exp is the last valid instant; Agent Receipts' window ends before it": 3,
   "verifier option (clock_skew_ms < 0): no AMEP counterpart": 1,
   "time reading: AMEP accepts a narrower RFC 3339 (5.1.1: uppercase T and Z, up to 3 fraction digits)": 4,
   "scope matching: in AMEP a trailing * matches any suffix; Agent Receipts compares scopes as exact strings": 1,
@@ -1783,7 +1782,7 @@
    "amep": {
     "outcome": "unresolved",
     "invariant": "I7",
-    "reason": "malformed evidence: malformed time \"2026-03-01T12:00:00.000600Z\"",
+    "reason": "malformed evidence: malformed time \"2026-03-01T12:00:00.000400Z\"",
     "gaps": [
      {
       "need": "well_formed_evidence",
@@ -3706,6 +3705,33 @@
       }
      }
     ]
+   },
+   "keys": {
+    "authorization-server": {
+     "kid": "authorization-server",
+     "alg": "Ed25519",
+     "x": "9b6651546a30474474fc193e4369bc0ac4790793c821af43452af4d6a5005ccd",
+     "roles": [
+      "issuer"
+     ]
+    },
+    "agent-host": {
+     "kid": "agent-host",
+     "alg": "Ed25519",
+     "x": "3d38550dfd6bc07630eb625e8d16eba589e3311675cfc679e0f9d0810a3cfba5",
+     "roles": [
+      "host"
+     ]
+    },
+    "receipt-signer": {
+     "kid": "receipt-signer",
+     "alg": "Ed25519",
+     "x": "3231735558aa064c7eaff88328461fa949053f2abf0110052a457027e1498d0a",
+     "roles": [
+      "observer"
+     ],
+     "clock_skew": 1
+    }
    }
   },
   {
@@ -3718,12 +3744,17 @@
    },
    "expected_class": "unresolved",
    "amep": {
-    "outcome": "preserved",
-    "invariant": "-",
-    "reason": "continuity preserved",
-    "gaps": []
+    "outcome": "unresolved",
+    "invariant": "I2",
+    "reason": "effect e-1 is within 1s of grant-1's nbf, the clock skew its signers declare: whether it fell inside the validity window is not established",
+    "gaps": [
+     {
+      "need": "ordering",
+      "ref": "grant-1"
+     }
+    ]
    },
-   "agree": false,
+   "agree": true,
    "packet": {
     "amep_version": "0.3",
     "interpretations": [
@@ -3810,7 +3841,33 @@
      }
     ]
    },
-   "difference": "clock skew at a validity boundary: AMEP applies skew only to revocation ordering (5.12.2), not to nbf/exp"
+   "keys": {
+    "authorization-server": {
+     "kid": "authorization-server",
+     "alg": "Ed25519",
+     "x": "9b6651546a30474474fc193e4369bc0ac4790793c821af43452af4d6a5005ccd",
+     "roles": [
+      "issuer"
+     ]
+    },
+    "agent-host": {
+     "kid": "agent-host",
+     "alg": "Ed25519",
+     "x": "3d38550dfd6bc07630eb625e8d16eba589e3311675cfc679e0f9d0810a3cfba5",
+     "roles": [
+      "host"
+     ]
+    },
+    "receipt-signer": {
+     "kid": "receipt-signer",
+     "alg": "Ed25519",
+     "x": "3231735558aa064c7eaff88328461fa949053f2abf0110052a457027e1498d0a",
+     "roles": [
+      "observer"
+     ],
+     "clock_skew": 1
+    }
+   }
   },
   {
    "case": "skew_t_plus_delta_equals_valid_from",
@@ -3822,12 +3879,17 @@
    },
    "expected_class": "unresolved",
    "amep": {
-    "outcome": "violated",
+    "outcome": "unresolved",
     "invariant": "I2",
-    "reason": "before validity",
-    "gaps": []
+    "reason": "effect e-1 is within 1s of grant-1's nbf, the clock skew its signers declare: whether it fell inside the validity window is not established",
+    "gaps": [
+     {
+      "need": "ordering",
+      "ref": "grant-1"
+     }
+    ]
    },
-   "agree": false,
+   "agree": true,
    "packet": {
     "amep_version": "0.3",
     "interpretations": [
@@ -3914,7 +3976,33 @@
      }
     ]
    },
-   "difference": "clock skew at a validity boundary: AMEP applies skew only to revocation ordering (5.12.2), not to nbf/exp"
+   "keys": {
+    "authorization-server": {
+     "kid": "authorization-server",
+     "alg": "Ed25519",
+     "x": "9b6651546a30474474fc193e4369bc0ac4790793c821af43452af4d6a5005ccd",
+     "roles": [
+      "issuer"
+     ]
+    },
+    "agent-host": {
+     "kid": "agent-host",
+     "alg": "Ed25519",
+     "x": "3d38550dfd6bc07630eb625e8d16eba589e3311675cfc679e0f9d0810a3cfba5",
+     "roles": [
+      "host"
+     ]
+    },
+    "receipt-signer": {
+     "kid": "receipt-signer",
+     "alg": "Ed25519",
+     "x": "3231735558aa064c7eaff88328461fa949053f2abf0110052a457027e1498d0a",
+     "roles": [
+      "observer"
+     ],
+     "clock_skew": 1
+    }
+   }
   },
   {
    "case": "skew_t_minus_delta_equals_expiry",
@@ -3926,12 +4014,17 @@
    },
    "expected_class": "violated",
    "amep": {
-    "outcome": "violated",
+    "outcome": "unresolved",
     "invariant": "I2",
-    "reason": "after validity",
-    "gaps": []
+    "reason": "effect e-1 is within 1s of grant-1's exp, the clock skew its signers declare: whether it fell inside the validity window is not established",
+    "gaps": [
+     {
+      "need": "ordering",
+      "ref": "grant-1"
+     }
+    ]
    },
-   "agree": true,
+   "agree": false,
    "packet": {
     "amep_version": "0.3",
     "interpretations": [
@@ -4017,7 +4110,35 @@
       }
      }
     ]
-   }
+   },
+   "keys": {
+    "authorization-server": {
+     "kid": "authorization-server",
+     "alg": "Ed25519",
+     "x": "9b6651546a30474474fc193e4369bc0ac4790793c821af43452af4d6a5005ccd",
+     "roles": [
+      "issuer"
+     ]
+    },
+    "agent-host": {
+     "kid": "agent-host",
+     "alg": "Ed25519",
+     "x": "3d38550dfd6bc07630eb625e8d16eba589e3311675cfc679e0f9d0810a3cfba5",
+     "roles": [
+      "host"
+     ]
+    },
+    "receipt-signer": {
+     "kid": "receipt-signer",
+     "alg": "Ed25519",
+     "x": "3231735558aa064c7eaff88328461fa949053f2abf0110052a457027e1498d0a",
+     "roles": [
+      "observer"
+     ],
+     "clock_skew": 1
+    }
+   },
+   "difference": "boundary convention: AMEP's exp is the last valid instant; Agent Receipts' window ends before it"
   },
   {
    "case": "skew_just_before_expiry",
@@ -4029,12 +4150,17 @@
    },
    "expected_class": "unresolved",
    "amep": {
-    "outcome": "preserved",
-    "invariant": "-",
-    "reason": "continuity preserved",
-    "gaps": []
+    "outcome": "unresolved",
+    "invariant": "I2",
+    "reason": "effect e-1 is within 1s of grant-1's exp, the clock skew its signers declare: whether it fell inside the validity window is not established",
+    "gaps": [
+     {
+      "need": "ordering",
+      "ref": "grant-1"
+     }
+    ]
    },
-   "agree": false,
+   "agree": true,
    "packet": {
     "amep_version": "0.3",
     "interpretations": [
@@ -4121,7 +4247,33 @@
      }
     ]
    },
-   "difference": "clock skew at a validity boundary: AMEP applies skew only to revocation ordering (5.12.2), not to nbf/exp"
+   "keys": {
+    "authorization-server": {
+     "kid": "authorization-server",
+     "alg": "Ed25519",
+     "x": "9b6651546a30474474fc193e4369bc0ac4790793c821af43452af4d6a5005ccd",
+     "roles": [
+      "issuer"
+     ]
+    },
+    "agent-host": {
+     "kid": "agent-host",
+     "alg": "Ed25519",
+     "x": "3d38550dfd6bc07630eb625e8d16eba589e3311675cfc679e0f9d0810a3cfba5",
+     "roles": [
+      "host"
+     ]
+    },
+    "receipt-signer": {
+     "kid": "receipt-signer",
+     "alg": "Ed25519",
+     "x": "3231735558aa064c7eaff88328461fa949053f2abf0110052a457027e1498d0a",
+     "roles": [
+      "observer"
+     ],
+     "clock_skew": 1
+    }
+   }
   },
   {
    "case": "skew_window_shorter_than_two_delta",
@@ -4133,12 +4285,17 @@
    },
    "expected_class": "unresolved",
    "amep": {
-    "outcome": "preserved",
-    "invariant": "-",
-    "reason": "continuity preserved",
-    "gaps": []
+    "outcome": "unresolved",
+    "invariant": "I2",
+    "reason": "effect e-1 is within 1s of grant-1's nbf, the clock skew its signers declare: whether it fell inside the validity window is not established",
+    "gaps": [
+     {
+      "need": "ordering",
+      "ref": "grant-1"
+     }
+    ]
    },
-   "agree": false,
+   "agree": true,
    "packet": {
     "amep_version": "0.3",
     "interpretations": [
@@ -4225,7 +4382,33 @@
      }
     ]
    },
-   "difference": "clock skew at a validity boundary: AMEP applies skew only to revocation ordering (5.12.2), not to nbf/exp"
+   "keys": {
+    "authorization-server": {
+     "kid": "authorization-server",
+     "alg": "Ed25519",
+     "x": "9b6651546a30474474fc193e4369bc0ac4790793c821af43452af4d6a5005ccd",
+     "roles": [
+      "issuer"
+     ]
+    },
+    "agent-host": {
+     "kid": "agent-host",
+     "alg": "Ed25519",
+     "x": "3d38550dfd6bc07630eb625e8d16eba589e3311675cfc679e0f9d0810a3cfba5",
+     "roles": [
+      "host"
+     ]
+    },
+    "receipt-signer": {
+     "kid": "receipt-signer",
+     "alg": "Ed25519",
+     "x": "3231735558aa064c7eaff88328461fa949053f2abf0110052a457027e1498d0a",
+     "roles": [
+      "observer"
+     ],
+     "clock_skew": 1
+    }
+   }
   },
   {
    "case": "negative_skew_is_config_error",
@@ -8104,6 +8287,33 @@
       }
      }
     ]
+   },
+   "keys": {
+    "authorization-server": {
+     "kid": "authorization-server",
+     "alg": "Ed25519",
+     "x": "9b6651546a30474474fc193e4369bc0ac4790793c821af43452af4d6a5005ccd",
+     "roles": [
+      "issuer"
+     ]
+    },
+    "agent-host": {
+     "kid": "agent-host",
+     "alg": "Ed25519",
+     "x": "3d38550dfd6bc07630eb625e8d16eba589e3311675cfc679e0f9d0810a3cfba5",
+     "roles": [
+      "host"
+     ]
+    },
+    "receipt-signer": {
+     "kid": "receipt-signer",
+     "alg": "Ed25519",
+     "x": "3231735558aa064c7eaff88328461fa949053f2abf0110052a457027e1498d0a",
+     "roles": [
+      "observer"
+     ],
+     "clock_skew": 3600
+    }
    }
   },
   {
@@ -8672,6 +8882,33 @@
       }
      }
     ]
+   },
+   "keys": {
+    "authorization-server": {
+     "kid": "authorization-server",
+     "alg": "Ed25519",
+     "x": "9b6651546a30474474fc193e4369bc0ac4790793c821af43452af4d6a5005ccd",
+     "roles": [
+      "issuer"
+     ]
+    },
+    "agent-host": {
+     "kid": "agent-host",
+     "alg": "Ed25519",
+     "x": "3d38550dfd6bc07630eb625e8d16eba589e3311675cfc679e0f9d0810a3cfba5",
+     "roles": [
+      "host"
+     ]
+    },
+    "receipt-signer": {
+     "kid": "receipt-signer",
+     "alg": "Ed25519",
+     "x": "3231735558aa064c7eaff88328461fa949053f2abf0110052a457027e1498d0a",
+     "roles": [
+      "observer"
+     ],
+     "clock_skew": 1
+    }
    }
   },
   {

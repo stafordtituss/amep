@@ -640,6 +640,20 @@ def vectors():
         named(p, 12, 11, OAN))
     add("revoked mid-action, after the propagation window", ("violated", "I6"), lambda p, I, H, O, X: (
         window(p, I, 3), times(p, H, O, eff_t=20), rev(p, I, 15)))
+    # The validity window on the same clocks (spec 5.12.3, v0.3.10), stafordtituss/amep#67, from Agent Receipts'
+    # grounded-tier corpus (agent-receipts/obsigna#1207): nbf and exp are instants on the issuer's clock, an effect's time a
+    # reading of its observer's. Within their summed skew of a boundary, whether the effect fell inside is not established.
+    def at(p, eff_t, observer=OS):
+        p.update(effects=[observer.sign({**p["effects"][0], "executed": {**p["effects"][0]["executed"], "t": eff_t}})])
+    add("effect within the observer's clock skew after exp", ("unresolved", "I2"), lambda p, I, H, O, X: at(p, 91))
+    add("effect within the observer's clock skew before exp", ("unresolved", "I2"), lambda p, I, H, O, X: at(p, 89))
+    add("effect exactly the observer's clock skew before exp", ("preserved", "-"), lambda p, I, H, O, X: at(p, 88))
+    add("effect more than the observer's clock skew after exp", ("violated", "I2"), lambda p, I, H, O, X: at(p, 93))
+    add("effect within the observer's clock skew before nbf", ("unresolved", "I2"), lambda p, I, H, O, X: (
+        p.update(mandates=[I.sign({**p["mandates"][0], "claims": claims_of(p, "mandates", nbf=12)})]),
+        p.update(delegations=[I.sign({**p["delegations"][0], "claims": claims_of(p, "delegations", nbf=12)})]), at(p, 11)))
+    add("different named operators, no skew declared, effect within the default bound after exp", ("unresolved", "I2"), lambda p, I, H, O, X: (
+        p.update(mandates=[IA.sign(p["mandates"][0])]), p.update(delegations=[IA.sign(p["delegations"][0])]), at(p, 93, OBN)))
 
     # 5. Quantities and limits (spec 7.6). A payments review of the MCP extension proposal (vendrell46,
     # modelcontextprotocol/agents-ig#31, 21 Nov 2026) showed that without an approval nothing bounded the amount:

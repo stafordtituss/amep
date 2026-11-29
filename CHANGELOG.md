@@ -3,6 +3,17 @@
 Specification drafts, conformance-suite versions and package versions are listed together. Package versions follow PEP 440 (Python) and SemVer (npm).
 
 
+## Clock skew at the validity window (unreleased)
+
+- **The gap (#67), found running Agent Receipts' grounded-tier corpus (agent-receipts/obsigna#1207):** AMEP applied a clock-skew bound only to ordering a revocation against an effect (5.12.2). An effect just after `exp`, timed by a skewed clock, was `violated`, and one just before it `preserved`, although the clocks couldn't show which side it was on.
+- **Now (spec 5.12.3, suite v0.3.10):** the same bound applies to each node's `nbf` and `exp`: the summed declared skew, with the 5-second default between named operators.
+  - An effect within it of a boundary is `unresolved` (I2, gap `ordering`).
+  - One clearly outside is `violated`, as before.
+  - The actor's own record never convicts on such a boundary alone.
+  - Key sets that declare no skew and name no operators are decided as before.
+- **Suite v0.3.10:** 6 new core vectors (1 positive, 5 must-reject), 323 in all: within the skew after and before `exp`; exactly the skew before it; beyond it; within it before `nbf`; and the named-operator default at `exp`.
+- **The corpus reading** now agrees on 57 of 83, with Agent Receipts' skew cases mapped onto the receipt signer's `clock_skew`. The one skew case that still differs is the `exp`-instant convention.
+
 ## A violation outranks a missing revocation status (unreleased)
 
 - **The gap (#68), found running Agent Receipts' grounded-tier corpus (agent-receipts/obsigna#1207):** when a mandate needed a revocation status the packet didn't carry, AMEP returned `unresolved` (I7) before checking anything else. So an effect plainly after `exp` was reported as missing status. Agent Receipts reports it as outside the grant's window, and that's the better answer: a status can only show authority revoked, never restore it.
