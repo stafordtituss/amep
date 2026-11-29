@@ -1,6 +1,6 @@
 {
  "vectors": "kironovlaziz-del/provenza sdk/testdata/authority-vectors.json",
- "provenza": "main at 14fa8ca",
+ "provenza": "v0.7.0",
  "vectors_sha256": "e1a2a4c3474d162a38e7e884baa6b199b985c91a8e68581b64cc0af4b37fe557",
  "agree": "40 of 40",
  "reasons": "31 of 31",

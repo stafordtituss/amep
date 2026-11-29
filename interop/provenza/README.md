@@ -18,7 +18,7 @@ It shares no code with `tools/provenza_audit.py`, whose source wasn't read. Its 
     python3 tools/audit_vectors.py sdk/testdata/authority-vectors.json --exec "node path/to/pvp-verify.mjs"
     node interop/provenza/run-vectors.mjs path/to/sdk/testdata/authority-vectors.json --json results.json
 
-**Result, on Provenza's main at `14fa8ca`** (40 vectors, file SHA-256 `e1a2a4c3…`):
+**Result, at Provenza v0.7.0** (40 vectors, file SHA-256 `e1a2a4c3…`, the same file as on main at `14fa8ca`):
 - **40 of 40 cases reach Provenza's verdict,** by both `run-vectors.mjs` and Provenza's own `audit_vectors.py --exec`. Of these, 9 must verify and 31 must not.
 - **All 31 failures give Provenza's own reason,** which `run-vectors.mjs` checks case by case (`results.json`).
 - **At v0.6.0** (34 vectors, `c772696c…`) the first version reached 34 of 34, with all 26 reasons. The six new cases test what the review below asked for: a two-release history, and the relying party. The first version got 37 of 40 on them before it was updated to the rules now in Provenza's spec.
@@ -39,7 +39,7 @@ The vectors at v0.6.0 have no `rp_id` in their manifests, so the current version
 
 ## What writing it showed
 
-Each point below is somewhere the documents weren't enough on their own, and the format had to be read from the sample files. None was a disagreement with Provenza's tool. **The maintainer took all six into Provenza's main (kironovlaziz-del/provenza#249):** file schemas in `docs/pvp/schemas/files/`; both fingerprints and the seal's leaf and node hashes defined in spec section 2; a two-release sample and cases; `rp_id` in the signed manifest; and every vector key derived from a published seed, listed in the vectors' `test_keys`.
+Each point below is somewhere the documents weren't enough on their own, and the format had to be read from the sample files. None was a disagreement with Provenza's tool. **The maintainer took all six into Provenza v0.7.0, and its release notes credit the review (kironovlaziz-del/provenza#249):** file schemas in `docs/pvp/schemas/files/`; both fingerprints and the seal's leaf and node hashes defined in spec section 2; a two-release sample and cases; `rp_id` in the signed manifest; and every vector key derived from a published seed, listed in the vectors' `test_keys`.
 
 1. **There's no schema for the files a verifier reads.** `docs/pvp/schemas/` covers the protocol messages, but not the Proof of Authority file, a release with its signatures, or the completeness report. Their members had to be read from the samples:
    - `releases[].signatures[].assertion`;
