@@ -28,6 +28,6 @@ for (const c of vectors.cases) {
 const agree = rows.filter(r => r.agree).length, reasons = rows.filter(r => r.reason_matches !== null), same = reasons.filter(r => r.reason_matches).length;
 console.log(`${agree} of ${rows.length} cases reach Provenza's verdict; ${same} of ${reasons.length} failures give Provenza's reason`);
 const j = process.argv.indexOf("--json");
-if (j > 0) writeFileSync(process.argv[j + 1], JSON.stringify({ vectors: "kironovlaziz-del/provenza sdk/testdata/authority-vectors.json", provenza: "v0.6.0",
+if (j > 0) writeFileSync(process.argv[j + 1], JSON.stringify({ vectors: "kironovlaziz-del/provenza sdk/testdata/authority-vectors.json", provenza: process.env.PROVENZA_REF ?? "unstated",
   vectors_sha256: createHash("sha256").update(readFileSync(file)).digest("hex"), agree: `${agree} of ${rows.length}`, reasons: `${same} of ${reasons.length}`, cases: rows }, null, 1) + "\n");
 process.exit(agree === rows.length ? 0 : 1);
