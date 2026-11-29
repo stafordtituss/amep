@@ -3,7 +3,18 @@
 Specification drafts, conformance-suite versions and package versions are listed together. Package versions follow PEP 440 (Python) and SemVer (npm).
 
 
-## The source a record was made from (unreleased)
+## 0.3.5 (2026-11-29)
+
+`amep-protocol` 0.3.5 on PyPI and `@stafordtituss/amep` 0.3.5 on npm, with suite v0.3.12: 350 core vectors (94 positive, 256 must-reject), 16 approval-path vectors and 20 delegation-continuity vectors, 386 in all, plus seven cross-packet sequences. Most of these changes came from other people's corpora and reviews. In brief:
+- **Clocks of different operators (spec 5.12.2, #60):** a key that declares no skew counts as 5 seconds against a key of another named operator. From Jon Odalen on OWASP/Agentic-Evidence#21, with boundary cases by Brennan Zambo.
+- **Times that name no real instant (spec 5.1.1, #64):** `2026-02-30` and hour `24` are malformed in both verifiers. The JavaScript verifier had read them as real dates. Found running Agent Receipts' grounded-tier corpus.
+- **A violation outranks a missing revocation status (spec 5.12 rule 3, #68)** and **clock skew at the validity window (spec 5.12.3, #67).** Both are from the same corpus, whose maintainer reviewed AMEP's reading of it (agent-receipts/obsigna#1207).
+- **Capped approvals (spec 5.10, #31):** an approval may name a maximum, for debits whose fees or exchange rate aren't known in advance. Written by Carlos Vendrell Felici in #73, with 17 vectors.
+- **The source a record was made from (spec 12.5.1):** a receipt built from a collector on the actor's side doesn't count as independent (I10). From Mikhail Sergeev's shared-collector case for draft-templeman-scitt-measurement-capsule.
+
+**No existing vector's expected outcome changes:** all 309 vector files of suite v0.3.6 keep theirs. The 44 new core vectors pin the new rules. The JSON Schemas and CDDL gain `max_value` on approvals and `source` on effect receipts and call statements.
+
+## The source a record was made from (shipped in 0.3.5; 2026-11-29)
 
 - **The gap, from Mikhail Sergeev's shared-collector case (draft-templeman-scitt-measurement-capsule, issue 7):** I10 judged an observer's independence only by the key that signed its receipt. Two observers of different operators could sign receipts built from one collector run by the actor's own operator, and AMEP counted them as independent. Main's verifiers said `preserved` on all 7 new must-reject vectors.
 - **Now (spec 12.5.1, suite v0.3.12):** an effect receipt or call statement may name its `source`, `{kid?, operator?}`. A record whose source is the invocation's key, or, where the invocation's key names an operator, has the same or no known operator, doesn't meet I10. It is treated as the actor's own record: it can show a violation (an admission) but not an effect within authority, and it can't release a hold. A malformed `source` shows nothing.
@@ -11,19 +22,19 @@ Specification drafts, conformance-suite versions and package versions are listed
 - **Suite v0.3.12:** 10 new core vectors (3 positive, 7 must-reject), 350 in all.
 - **Compatibility:** only records that carry `source` are affected.
 
-## Capped approvals (unreleased)
+## Capped approvals (shipped in 0.3.5; 2026-11-29)
 
 - **From #31, written by Carlos Vendrell Felici (Zealynx Security) in #73:** an approval may name a maximum, `max_value: {amount, unit}`, beside `effect_digest`. The digest then covers the body without `t`, `value.period_spent` and `value.amount`. It covers one effect whose unit is the maximum's and whose debit is at most the maximum (exact decimals; integers for `caip19:`), and it is single use. The debit, not the maximum, counts toward period limits.
 - **Spec 5.10 and 10.2 step 15, the schemas and the CDDL.**
 - **Suite v0.3.11:** 17 new core vectors (6 positive, 11 must-reject), 340 in all.
 - **Compatibility:** only approvals that carry `max_value` are affected.
 
-## Importing a window that excludes its end time (unreleased)
+## Importing a window that excludes its end time (shipped in 0.3.5; 2026-11-29)
 
 - **Section 7.4, no normative change:** says that `exp` is the last valid instant, and that an adapter importing a format whose window excludes its end time (a JWT's `exp`, RFC 7519 Section 4.1.4; Agent Receipts' `expires_at`) sets `exp` 1 ms earlier. From Otto Jongerius's review of AMEP's Agent Receipts profile (agent-receipts/obsigna#1207), which made the same mistake. That profile now agrees on 63 of 83 cases.
 - **Section 13:** the reference verifiers' count (323) and the v0.3.9 and v0.3.10 suite notes are brought up to date.
 
-## Clock skew at the validity window (unreleased)
+## Clock skew at the validity window (shipped in 0.3.5; 2026-11-29)
 
 - **The gap (#67), found running Agent Receipts' grounded-tier corpus (agent-receipts/obsigna#1207):** AMEP applied a clock-skew bound only to ordering a revocation against an effect (5.12.2). An effect just after `exp`, timed by a skewed clock, was `violated`, and one just before it `preserved`, although the clocks couldn't show which side it was on.
 - **Now (spec 5.12.3, suite v0.3.10):** the same bound applies to each node's `nbf` and `exp`: the summed declared skew, with the 5-second default between named operators.
@@ -34,18 +45,18 @@ Specification drafts, conformance-suite versions and package versions are listed
 - **Suite v0.3.10:** 6 new core vectors (1 positive, 5 must-reject), 323 in all: within the skew after and before `exp`; exactly the skew before it; beyond it; within it before `nbf`; and the named-operator default at `exp`.
 - **The corpus reading** now agrees on 57 of 83, with Agent Receipts' skew cases mapped onto the receipt signer's `clock_skew`. The one skew case that still differs is the `exp`-instant convention.
 
-## A violation outranks a missing revocation status (unreleased)
+## A violation outranks a missing revocation status (shipped in 0.3.5; 2026-11-29)
 
 - **The gap (#68), found running Agent Receipts' grounded-tier corpus (agent-receipts/obsigna#1207):** when a mandate needed a revocation status the packet didn't carry, AMEP returned `unresolved` (I7) before checking anything else. So an effect plainly after `exp` was reported as missing status. Agent Receipts reports it as outside the grant's window, and that's the better answer: a status can only show authority revoked, never restore it.
 - **Now (spec 5.12 rule 3, suite v0.3.9):** a missing status doesn't stop the evaluation. A violation the evidence already shows is the result; otherwise the missing status is, also when other evidence is missing too. The invocation is evaluated to the end, so its effects count toward verifier state as any other's do.
 - **Suite v0.3.9:** 3 new must-reject vectors, 317 in all: an effect after expiry and one before `nbf`, each with the status missing (`violated`, I2), which both verifiers on main fail; and no receipt with the status missing (`unresolved`, I7), which pins the unchanged case. In the corpus reading, the three precedence cases now agree: 54 of 83.
 
-## Times that name no real instant (unreleased)
+## Times that name no real instant (shipped in 0.3.5; 2026-11-29)
 
 - **The bug, found running Agent Receipts' grounded-tier corpus (agent-receipts/obsigna, spec 0.7.0 §7.9):** the two reference verifiers disagreed on times in the right form that name no real instant. The JavaScript verifier read `2026-02-30` as 2 March, `2026-02-29` as 1 March and hour `24` as the next day. The Python verifier refused all three. The conformance suite had no such vector.
 - **Now (spec 5.1.1, suite v0.3.8):** every field must name a real instant, and both verifiers refuse the rest as malformed (`unresolved`, I7). There are 3 new must-reject vectors, which the old JavaScript verifier fails, 314 in all.
 
-## A default clock bound between named operators (unreleased)
+## A default clock bound between named operators (shipped in 0.3.5; 2026-11-29)
 
 - **The gap (#60), raised by Jon Odalen (Weaveframe) on OWASP/Agentic-Evidence#21:** a key that declared no `clock_skew` counted as 0. So a revocation and an action signed by two different operators were ordered as if one clock had produced both, and a verdict on a close pair rested on an agreement neither operator had stated.
 - **Now (spec 5.12.2, suite v0.3.7):** where the key set names a different operator for each key, a key that declares no skew counts as 5 seconds, the default of OWASP Agentic Evidence's G-TIME-001. A pair within the bound is `unresolved` (I6, gap `ordering`). A tight declared skew on one side doesn't remove the default on the other. Same-operator pairs, and keys with no named operator, are compared as given, and the spec says so.
