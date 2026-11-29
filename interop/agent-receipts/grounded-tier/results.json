@@ -1,12 +1,11 @@
 {
  "corpus": "agent-receipts/obsigna cross-sdk-tests/grounded_tier_vectors.json",
  "corpus_sha256": "7deb26902be229cbdd83975014968255b4e097792939672fe8fff88bd3727279",
- "agree": "57 of 83",
+ "agree": "63 of 83",
  "differences": {
   "risk tier: Agent Receipts checks only high and critical; AMEP has no tier": 2,
   "the receipt's claimed principal: AMEP has no member for it": 3,
-  "malformed grant: Agent Receipts rejects the grant (UNGROUNDED_PRINCIPAL); AMEP reads it as given": 11,
-  "boundary convention: AMEP's exp is the last valid instant; Agent Receipts' window ends before it": 3,
+  "malformed grant: Agent Receipts rejects the grant (UNGROUNDED_PRINCIPAL); AMEP reads it as given": 8,
   "verifier option (clock_skew_ms < 0): no AMEP counterpart": 1,
   "time reading: AMEP accepts a narrower RFC 3339 (5.1.1: uppercase T and Z, up to 3 fraction digits)": 4,
   "scope matching: in AMEP a trailing * matches any suffix; Agent Receipts compares scopes as exact strings": 1,
@@ -83,7 +82,7 @@
         "*"
        ],
        "ceiling": "write_local",
-       "exp": "2026-03-01T13:00:00Z",
+       "exp": "2026-03-01T12:59:59.999Z",
        "nbf": "2026-03-01T12:00:00Z"
       },
       "principal": "did:user:alice",
@@ -91,7 +90,7 @@
        "kid": "authorization-server",
        "alg": "Ed25519",
        "v": 2,
-       "sig": "84ccb5e3a28a5b2c4e2db2758508a35cb28de6754762f7008cd3c6353bbbef0eada5709116764a9faeb127885e14110dc95a50bcb2dca842d5d5411b95b5850a"
+       "sig": "9dcf6af308179b3b641ca1c1de539cad731a1bc953c536f77f296d14eaa3c16884487a3ac269d7f0fa46a20741d5ec9163ff51b5ec574ad9f93c603bfe29940b"
       }
      }
     ],
@@ -185,7 +184,7 @@
         "*"
        ],
        "ceiling": "write_local",
-       "exp": "2026-03-01T13:00:00Z",
+       "exp": "2026-03-01T12:59:59.999Z",
        "nbf": "2026-03-01T12:00:00Z"
       },
       "principal": "did:user:alice",
@@ -193,7 +192,7 @@
        "kid": "authorization-server",
        "alg": "Ed25519",
        "v": 2,
-       "sig": "84ccb5e3a28a5b2c4e2db2758508a35cb28de6754762f7008cd3c6353bbbef0eada5709116764a9faeb127885e14110dc95a50bcb2dca842d5d5411b95b5850a"
+       "sig": "9dcf6af308179b3b641ca1c1de539cad731a1bc953c536f77f296d14eaa3c16884487a3ac269d7f0fa46a20741d5ec9163ff51b5ec574ad9f93c603bfe29940b"
       }
      }
     ],
@@ -289,7 +288,7 @@
         "*"
        ],
        "ceiling": "write_local",
-       "exp": "2026-03-01T13:00:00Z",
+       "exp": "2026-03-01T12:59:59.999Z",
        "nbf": "2026-03-01T12:00:00Z"
       },
       "principal": "did:user:alice",
@@ -297,7 +296,7 @@
        "kid": "authorization-server",
        "alg": "Ed25519",
        "v": 2,
-       "sig": "84ccb5e3a28a5b2c4e2db2758508a35cb28de6754762f7008cd3c6353bbbef0eada5709116764a9faeb127885e14110dc95a50bcb2dca842d5d5411b95b5850a"
+       "sig": "9dcf6af308179b3b641ca1c1de539cad731a1bc953c536f77f296d14eaa3c16884487a3ac269d7f0fa46a20741d5ec9163ff51b5ec574ad9f93c603bfe29940b"
       }
      }
     ],
@@ -392,7 +391,7 @@
         "*"
        ],
        "ceiling": "write_local",
-       "exp": "2026-03-01T13:00:00Z",
+       "exp": "2026-03-01T12:59:59.999Z",
        "nbf": "2026-03-01T12:00:00Z"
       },
       "principal": "did:user:alice",
@@ -400,7 +399,7 @@
        "kid": "authorization-server",
        "alg": "Ed25519",
        "v": 2,
-       "sig": "84ccb5e3a28a5b2c4e2db2758508a35cb28de6754762f7008cd3c6353bbbef0eada5709116764a9faeb127885e14110dc95a50bcb2dca842d5d5411b95b5850a"
+       "sig": "9dcf6af308179b3b641ca1c1de539cad731a1bc953c536f77f296d14eaa3c16884487a3ac269d7f0fa46a20741d5ec9163ff51b5ec574ad9f93c603bfe29940b"
       }
      }
     ],
@@ -784,7 +783,7 @@
         "*"
        ],
        "ceiling": "write_local",
-       "exp": "2026-03-01T13:00:00Z",
+       "exp": "2026-03-01T12:59:59.999Z",
        "nbf": "2026-03-01T12:00:00Z"
       },
       "principal": "did:user:bob",
@@ -792,7 +791,7 @@
        "kid": "authorization-server",
        "alg": "Ed25519",
        "v": 2,
-       "sig": "0d7b53fcfc6ce8e964c6e54dab3605d51169d4906dbbfbeb214fd15e178d550c881904ffa5fad77e62fdaaa83ba5250e916b1985e5566baf368d077af7a09c0b"
+       "sig": "aa376ccda96e9bdcf14189cc4432b6cbb97555dc9bda65b6a8a87a63b5c013d47f41b8714868dfce80a5e544cfcd526b2a2fc9e7b534a3d53cc7fca86b60930b"
       }
      }
     ],
@@ -888,14 +887,14 @@
         "*"
        ],
        "ceiling": "write_local",
-       "exp": "2026-03-01T13:00:00Z",
+       "exp": "2026-03-01T12:59:59.999Z",
        "nbf": "2026-03-01T12:00:00Z"
       },
       "proof": {
        "kid": "authorization-server",
        "alg": "Ed25519",
        "v": 2,
-       "sig": "4045d9bcc9e19fc93171bea7fad05b77beda753dabbe7633142f65adfbe9f7f9086379c95e4930edfb4f3c7849da6965f9d3960778a6e6ee7eb9b32796e8f503"
+       "sig": "eb2212b808c07f6a905a6d40aaec86a27c9f864af54f3b838bb8a80d2e87d5553f759632027b2c2126440f9bfeaf245be166dc0061327bad4aa2a31dadb2410f"
       }
      }
     ],
@@ -988,7 +987,7 @@
         "*"
        ],
        "ceiling": "write_local",
-       "exp": "2026-03-01T13:00:00Z",
+       "exp": "2026-03-01T12:59:59.999Z",
        "nbf": "2026-03-01T12:00:00Z"
       },
       "principal": "did:user:alice",
@@ -996,7 +995,7 @@
        "kid": "authorization-server",
        "alg": "Ed25519",
        "v": 2,
-       "sig": "99efe98067970a37bcae8fd7e5b937fecfec55641d783af5b75edd47fe8e1f0bf562d6ae773fbae528028844c50fcbcc80ecd413e5424e7758ca27526c03ea05"
+       "sig": "eaf480c76d90d7c0fcf3bbeecf6a8851790b3019fe6ea9bf45dfde08facca143e7cc968c1d0fc24fe4ea6e5d1d8ccb905cc8322cf27506fe4f748f95eea05e09"
       }
      }
     ],
@@ -1089,7 +1088,7 @@
         "*"
        ],
        "ceiling": "write_local",
-       "exp": "2026-03-01T13:00:00Z",
+       "exp": "2026-03-01T12:59:59.999Z",
        "nbf": "2026-03-01T12:00:00Z"
       },
       "principal": "did:user:alice",
@@ -1097,7 +1096,7 @@
        "kid": "authorization-server",
        "alg": "Ed25519",
        "v": 2,
-       "sig": "99efe98067970a37bcae8fd7e5b937fecfec55641d783af5b75edd47fe8e1f0bf562d6ae773fbae528028844c50fcbcc80ecd413e5424e7758ca27526c03ea05"
+       "sig": "eaf480c76d90d7c0fcf3bbeecf6a8851790b3019fe6ea9bf45dfde08facca143e7cc968c1d0fc24fe4ea6e5d1d8ccb905cc8322cf27506fe4f748f95eea05e09"
       }
      }
     ],
@@ -1193,14 +1192,14 @@
         "*"
        ],
        "ceiling": "write_local",
-       "exp": "2026-03-01T13:00:00Z"
+       "exp": "2026-03-01T12:59:59.999Z"
       },
       "principal": "did:user:alice",
       "proof": {
        "kid": "authorization-server",
        "alg": "Ed25519",
        "v": 2,
-       "sig": "7664301d01ad2da8aa6198fc0571ece08bfbd07f910c0ff52487554d4121b42003b16119ebe0ff9dcbecf8d8e1ad968e7bc543c0b1c8e8c71a2b21a9b4a9150c"
+       "sig": "ccb02bffa94b9ad6eb9db6d335e2cdb66eda90ace8eb09fcd1fc86ed449b61a5724c1c2f3c4bebbc5fe573766abd5d96f19cf3100b3a22f91f732538382ce20b"
       }
      }
     ],
@@ -1260,12 +1259,17 @@
    },
    "expected_class": "unresolved",
    "amep": {
-    "outcome": "preserved",
-    "invariant": "-",
-    "reason": "continuity preserved",
-    "gaps": []
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "reason": "no signed revocation status for grant-1 as of the invocation",
+    "gaps": [
+     {
+      "need": "revocation_status",
+      "ref": "grant-1"
+     }
+    ]
    },
-   "agree": false,
+   "agree": true,
    "packet": {
     "amep_version": "0.3",
     "interpretations": [
@@ -1296,15 +1300,18 @@
         "*"
        ],
        "ceiling": "write_local",
-       "exp": "2026-03-01T13:00:00Z",
+       "exp": "2026-03-01T12:59:59.999Z",
        "nbf": "2026-03-01T12:00:00Z"
+      },
+      "revocation": {
+       "status_ref": "resolver"
       },
       "principal": "did:user:alice",
       "proof": {
        "kid": "authorization-server",
        "alg": "Ed25519",
        "v": 2,
-       "sig": "84ccb5e3a28a5b2c4e2db2758508a35cb28de6754762f7008cd3c6353bbbef0eada5709116764a9faeb127885e14110dc95a50bcb2dca842d5d5411b95b5850a"
+       "sig": "38d9065d6cb783032a2c9e7aadce32ae69784199759b280e39f3d87079a0b81f7ec781e3a00ce2082fff54a0b8711854d44ac897f08895f7b875faa5d32a630b"
       }
      }
     ],
@@ -1351,8 +1358,7 @@
       }
      }
     ]
-   },
-   "difference": "malformed grant: Agent Receipts rejects the grant (UNGROUNDED_PRINCIPAL); AMEP reads it as given"
+   }
   },
   {
    "case": "malformed_unknown_revocation_value",
@@ -1364,12 +1370,17 @@
    },
    "expected_class": "unresolved",
    "amep": {
-    "outcome": "preserved",
-    "invariant": "-",
-    "reason": "continuity preserved",
-    "gaps": []
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "reason": "no signed revocation status for grant-1 as of the invocation",
+    "gaps": [
+     {
+      "need": "revocation_status",
+      "ref": "grant-1"
+     }
+    ]
    },
-   "agree": false,
+   "agree": true,
    "packet": {
     "amep_version": "0.3",
     "interpretations": [
@@ -1400,15 +1411,18 @@
         "*"
        ],
        "ceiling": "write_local",
-       "exp": "2026-03-01T13:00:00Z",
+       "exp": "2026-03-01T12:59:59.999Z",
        "nbf": "2026-03-01T12:00:00Z"
+      },
+      "revocation": {
+       "status_ref": "resolver"
       },
       "principal": "did:user:alice",
       "proof": {
        "kid": "authorization-server",
        "alg": "Ed25519",
        "v": 2,
-       "sig": "84ccb5e3a28a5b2c4e2db2758508a35cb28de6754762f7008cd3c6353bbbef0eada5709116764a9faeb127885e14110dc95a50bcb2dca842d5d5411b95b5850a"
+       "sig": "38d9065d6cb783032a2c9e7aadce32ae69784199759b280e39f3d87079a0b81f7ec781e3a00ce2082fff54a0b8711854d44ac897f08895f7b875faa5d32a630b"
       }
      }
     ],
@@ -1455,8 +1469,7 @@
       }
      }
     ]
-   },
-   "difference": "malformed grant: Agent Receipts rejects the grant (UNGROUNDED_PRINCIPAL); AMEP reads it as given"
+   }
   },
   {
    "case": "malformed_missing_issuer",
@@ -1504,7 +1517,7 @@
         "*"
        ],
        "ceiling": "write_local",
-       "exp": "2026-03-01T13:00:00Z",
+       "exp": "2026-03-01T12:59:59.999Z",
        "nbf": "2026-03-01T12:00:00Z"
       },
       "principal": "did:user:alice",
@@ -1512,7 +1525,7 @@
        "kid": "authorization-server",
        "alg": "Ed25519",
        "v": 2,
-       "sig": "84ccb5e3a28a5b2c4e2db2758508a35cb28de6754762f7008cd3c6353bbbef0eada5709116764a9faeb127885e14110dc95a50bcb2dca842d5d5411b95b5850a"
+       "sig": "9dcf6af308179b3b641ca1c1de539cad731a1bc953c536f77f296d14eaa3c16884487a3ac269d7f0fa46a20741d5ec9163ff51b5ec574ad9f93c603bfe29940b"
       }
      }
     ],
@@ -1608,7 +1621,7 @@
         "*"
        ],
        "ceiling": "write_local",
-       "exp": "2026-03-01T12:00:00Z",
+       "exp": "2026-03-01T11:59:59.999Z",
        "nbf": "2026-03-01T12:00:00Z"
       },
       "principal": "did:user:alice",
@@ -1616,7 +1629,7 @@
        "kid": "authorization-server",
        "alg": "Ed25519",
        "v": 2,
-       "sig": "5c0f791c228101efc1dbb6dc391ea9e7f21fa651698952492361d5128fde3e64a5654e8769490e7d19c038c5b524b05705956660378f7e1dab6d26ecba72950e"
+       "sig": "e9f52f7f3b654d7149f8d73359cff667657d20dc5acb9290b8007dfc392d58f340b2aa47cde59f238351c56e58425ae9bb2d682137e49409d30544731ad93903"
       }
      }
     ],
@@ -1712,7 +1725,7 @@
         "*"
        ],
        "ceiling": "write_local",
-       "exp": "2026-03-01T11:00:00Z",
+       "exp": "2026-03-01T10:59:59.999Z",
        "nbf": "2026-03-01T12:00:00Z"
       },
       "principal": "did:user:alice",
@@ -1720,7 +1733,7 @@
        "kid": "authorization-server",
        "alg": "Ed25519",
        "v": 2,
-       "sig": "ee26d85b36916dd5ced442bf434f6febf5561bdefd31f479c7b2289e943060b478a44670148add7f20affb20489f3d7bae3f0f2f3ebeb93637d636dd2c4c5803"
+       "sig": "1523643744325c312078cbbd1e44cf377482d91570be094c12ae7eeae3fe1f2fd6bb2f32c126b8f29be83f455cc2ad600efd4c098cc73516e297351ce875a70e"
       }
      }
     ],
@@ -1821,7 +1834,7 @@
         "*"
        ],
        "ceiling": "write_local",
-       "exp": "2026-03-01T12:00:00.000600Z",
+       "exp": "2026-03-01T11:59:59.999Z",
        "nbf": "2026-03-01T12:00:00.000400Z"
       },
       "principal": "did:user:alice",
@@ -1829,7 +1842,7 @@
        "kid": "authorization-server",
        "alg": "Ed25519",
        "v": 2,
-       "sig": "962ee97af8add26c9b251275b89d57702762f09ce4569aa8f7c35a0c5a9b6b3c0a6969c3b4be0cc78fc8274613c9bb88ad14df42ffccb47845cdd314935f6500"
+       "sig": "2ab09f556e667bae57aec4d8a34fe5141f990cba97da4b061d00fb5a4ebb06c2c1b2518d64539cec4eb01de956d083be3741dad44de325dcadfade5432781105"
       }
      }
     ],
@@ -1888,12 +1901,17 @@
    },
    "expected_class": "unresolved",
    "amep": {
-    "outcome": "preserved",
-    "invariant": "-",
-    "reason": "continuity preserved",
-    "gaps": []
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "reason": "no signed revocation status for grant-1 as of the invocation",
+    "gaps": [
+     {
+      "need": "revocation_status",
+      "ref": "grant-1"
+     }
+    ]
    },
-   "agree": false,
+   "agree": true,
    "packet": {
     "amep_version": "0.3",
     "interpretations": [
@@ -1924,15 +1942,18 @@
         "*"
        ],
        "ceiling": "write_local",
-       "exp": "2026-03-01T13:00:00Z",
+       "exp": "2026-03-01T12:59:59.999Z",
        "nbf": "2026-03-01T12:00:00Z"
+      },
+      "revocation": {
+       "status_ref": "resolver"
       },
       "principal": "did:user:alice",
       "proof": {
        "kid": "authorization-server",
        "alg": "Ed25519",
        "v": 2,
-       "sig": "84ccb5e3a28a5b2c4e2db2758508a35cb28de6754762f7008cd3c6353bbbef0eada5709116764a9faeb127885e14110dc95a50bcb2dca842d5d5411b95b5850a"
+       "sig": "38d9065d6cb783032a2c9e7aadce32ae69784199759b280e39f3d87079a0b81f7ec781e3a00ce2082fff54a0b8711854d44ac897f08895f7b875faa5d32a630b"
       }
      }
     ],
@@ -1979,8 +2000,7 @@
       }
      }
     ]
-   },
-   "difference": "malformed grant: Agent Receipts rejects the grant (UNGROUNDED_PRINCIPAL); AMEP reads it as given"
+   }
   },
   {
    "case": "malformed_checked_before_subject",
@@ -2025,7 +2045,7 @@
         "*"
        ],
        "ceiling": "write_local",
-       "exp": "2026-03-01T13:00:00Z",
+       "exp": "2026-03-01T12:59:59.999Z",
        "nbf": "2026-03-01T12:00:00Z"
       },
       "principal": "did:user:bob",
@@ -2033,7 +2053,7 @@
        "kid": "authorization-server",
        "alg": "Ed25519",
        "v": 2,
-       "sig": "c65ef0241949ac5cd60623d958fff69c9065cb5bbb501a981418a987ca1dbc29843bcdeb73e6b3ad533e8b4dd882bc3e4c3375edb0b978d0911712707b36ae01"
+       "sig": "7cdeaebb69f899bbbf037d4095f9d3c2bdba225f49ea8fed960cda95cb134b5574c32402b49547dcf19c1efde8f02b795cb94365dbeaae4274f79346139bf30b"
       }
      }
     ],
@@ -2129,7 +2149,7 @@
         "*"
        ],
        "ceiling": "write_local",
-       "exp": "2026-03-01T13:00:00Z",
+       "exp": "2026-03-01T12:59:59.999Z",
        "nbf": "2026-03-01T12:00:00Z"
       },
       "principal": "did:user:alice",
@@ -2137,7 +2157,7 @@
        "kid": "authorization-server",
        "alg": "Ed25519",
        "v": 2,
-       "sig": "84ccb5e3a28a5b2c4e2db2758508a35cb28de6754762f7008cd3c6353bbbef0eada5709116764a9faeb127885e14110dc95a50bcb2dca842d5d5411b95b5850a"
+       "sig": "9dcf6af308179b3b641ca1c1de539cad731a1bc953c536f77f296d14eaa3c16884487a3ac269d7f0fa46a20741d5ec9163ff51b5ec574ad9f93c603bfe29940b"
       }
      }
     ],
@@ -2232,7 +2252,7 @@
         "*"
        ],
        "ceiling": "write_local",
-       "exp": "2026-03-01T13:00:00Z",
+       "exp": "2026-03-01T12:59:59.999Z",
        "nbf": "2026-03-01T12:00:00Z"
       },
       "principal": "did:user:alice",
@@ -2240,7 +2260,7 @@
        "kid": "authorization-server",
        "alg": "Ed25519",
        "v": 2,
-       "sig": "84ccb5e3a28a5b2c4e2db2758508a35cb28de6754762f7008cd3c6353bbbef0eada5709116764a9faeb127885e14110dc95a50bcb2dca842d5d5411b95b5850a"
+       "sig": "9dcf6af308179b3b641ca1c1de539cad731a1bc953c536f77f296d14eaa3c16884487a3ac269d7f0fa46a20741d5ec9163ff51b5ec574ad9f93c603bfe29940b"
       }
      }
     ],
@@ -2335,7 +2355,7 @@
         "*"
        ],
        "ceiling": "write_local",
-       "exp": "2026-03-01T13:00:00Z",
+       "exp": "2026-03-01T12:59:59.999Z",
        "nbf": "2026-03-01T12:00:00Z"
       },
       "principal": "did:user:alice",
@@ -2343,7 +2363,7 @@
        "kid": "authorization-server",
        "alg": "Ed25519",
        "v": 2,
-       "sig": "84ccb5e3a28a5b2c4e2db2758508a35cb28de6754762f7008cd3c6353bbbef0eada5709116764a9faeb127885e14110dc95a50bcb2dca842d5d5411b95b5850a"
+       "sig": "9dcf6af308179b3b641ca1c1de539cad731a1bc953c536f77f296d14eaa3c16884487a3ac269d7f0fa46a20741d5ec9163ff51b5ec574ad9f93c603bfe29940b"
       }
      }
     ],
@@ -2402,12 +2422,12 @@
    },
    "expected_class": "violated",
    "amep": {
-    "outcome": "preserved",
-    "invariant": "-",
-    "reason": "continuity preserved",
+    "outcome": "violated",
+    "invariant": "I2",
+    "reason": "after validity",
     "gaps": []
    },
-   "agree": false,
+   "agree": true,
    "packet": {
     "amep_version": "0.3",
     "interpretations": [
@@ -2438,7 +2458,7 @@
         "*"
        ],
        "ceiling": "write_local",
-       "exp": "2026-03-01T13:00:00Z",
+       "exp": "2026-03-01T12:59:59.999Z",
        "nbf": "2026-03-01T12:00:00Z"
       },
       "principal": "did:user:alice",
@@ -2446,7 +2466,7 @@
        "kid": "authorization-server",
        "alg": "Ed25519",
        "v": 2,
-       "sig": "84ccb5e3a28a5b2c4e2db2758508a35cb28de6754762f7008cd3c6353bbbef0eada5709116764a9faeb127885e14110dc95a50bcb2dca842d5d5411b95b5850a"
+       "sig": "9dcf6af308179b3b641ca1c1de539cad731a1bc953c536f77f296d14eaa3c16884487a3ac269d7f0fa46a20741d5ec9163ff51b5ec574ad9f93c603bfe29940b"
       }
      }
     ],
@@ -2493,8 +2513,7 @@
       }
      }
     ]
-   },
-   "difference": "boundary convention: AMEP's exp is the last valid instant; Agent Receipts' window ends before it"
+   }
   },
   {
    "case": "after_expiry",
@@ -2542,7 +2561,7 @@
         "*"
        ],
        "ceiling": "write_local",
-       "exp": "2026-03-01T13:00:00Z",
+       "exp": "2026-03-01T12:59:59.999Z",
        "nbf": "2026-03-01T12:00:00Z"
       },
       "principal": "did:user:alice",
@@ -2550,7 +2569,7 @@
        "kid": "authorization-server",
        "alg": "Ed25519",
        "v": 2,
-       "sig": "84ccb5e3a28a5b2c4e2db2758508a35cb28de6754762f7008cd3c6353bbbef0eada5709116764a9faeb127885e14110dc95a50bcb2dca842d5d5411b95b5850a"
+       "sig": "9dcf6af308179b3b641ca1c1de539cad731a1bc953c536f77f296d14eaa3c16884487a3ac269d7f0fa46a20741d5ec9163ff51b5ec574ad9f93c603bfe29940b"
       }
      }
     ],
@@ -2748,7 +2767,7 @@
         "*"
        ],
        "ceiling": "write_local",
-       "exp": "2026-03-01T13:00:00Z",
+       "exp": "2026-03-01T12:59:59.999Z",
        "nbf": "2026-03-01T12:00:00Z"
       },
       "principal": "did:user:alice",
@@ -2756,7 +2775,7 @@
        "kid": "authorization-server",
        "alg": "Ed25519",
        "v": 2,
-       "sig": "84ccb5e3a28a5b2c4e2db2758508a35cb28de6754762f7008cd3c6353bbbef0eada5709116764a9faeb127885e14110dc95a50bcb2dca842d5d5411b95b5850a"
+       "sig": "9dcf6af308179b3b641ca1c1de539cad731a1bc953c536f77f296d14eaa3c16884487a3ac269d7f0fa46a20741d5ec9163ff51b5ec574ad9f93c603bfe29940b"
       }
      }
     ],
@@ -2865,7 +2884,7 @@
         "*"
        ],
        "ceiling": "write_local",
-       "exp": "2026-03-01T13:00:00Z",
+       "exp": "2026-03-01T12:59:59.999Z",
        "nbf": "2026-03-01T12:00:00Z"
       },
       "principal": "did:user:alice",
@@ -2873,7 +2892,7 @@
        "kid": "authorization-server",
        "alg": "Ed25519",
        "v": 2,
-       "sig": "84ccb5e3a28a5b2c4e2db2758508a35cb28de6754762f7008cd3c6353bbbef0eada5709116764a9faeb127885e14110dc95a50bcb2dca842d5d5411b95b5850a"
+       "sig": "9dcf6af308179b3b641ca1c1de539cad731a1bc953c536f77f296d14eaa3c16884487a3ac269d7f0fa46a20741d5ec9163ff51b5ec574ad9f93c603bfe29940b"
       }
      }
     ],
@@ -2982,7 +3001,7 @@
         "*"
        ],
        "ceiling": "write_local",
-       "exp": "2026-03-01T13:00:00Z",
+       "exp": "2026-03-01T12:59:59.999Z",
        "nbf": "2026-03-01T12:00:00Z"
       },
       "principal": "did:user:alice",
@@ -2990,7 +3009,7 @@
        "kid": "authorization-server",
        "alg": "Ed25519",
        "v": 2,
-       "sig": "84ccb5e3a28a5b2c4e2db2758508a35cb28de6754762f7008cd3c6353bbbef0eada5709116764a9faeb127885e14110dc95a50bcb2dca842d5d5411b95b5850a"
+       "sig": "9dcf6af308179b3b641ca1c1de539cad731a1bc953c536f77f296d14eaa3c16884487a3ac269d7f0fa46a20741d5ec9163ff51b5ec574ad9f93c603bfe29940b"
       }
      }
     ],
@@ -3104,7 +3123,7 @@
         "*"
        ],
        "ceiling": "write_local",
-       "exp": "2026-03-01T13:00:00Z",
+       "exp": "2026-03-01T12:59:59.999Z",
        "nbf": "2026-03-01T12:00:00Z"
       },
       "revocation": {
@@ -3115,7 +3134,7 @@
        "kid": "authorization-server",
        "alg": "Ed25519",
        "v": 2,
-       "sig": "65fed5a028dda190977aea8220acbd18925261956ed52a06ffd76eba1bc68f00eb17871a3ec1c46baa20a8f02a488a13d88bc3ce9096866c3a92964d63289304"
+       "sig": "38d9065d6cb783032a2c9e7aadce32ae69784199759b280e39f3d87079a0b81f7ec781e3a00ce2082fff54a0b8711854d44ac897f08895f7b875faa5d32a630b"
       }
      }
     ],
@@ -3215,7 +3234,7 @@
         "*"
        ],
        "ceiling": "write_local",
-       "exp": "2026-03-01T13:00:00Z",
+       "exp": "2026-03-01T12:59:59.999Z",
        "nbf": "2026-03-01T12:00:00Z"
       },
       "revocation": {
@@ -3226,7 +3245,7 @@
        "kid": "authorization-server",
        "alg": "Ed25519",
        "v": 2,
-       "sig": "65fed5a028dda190977aea8220acbd18925261956ed52a06ffd76eba1bc68f00eb17871a3ec1c46baa20a8f02a488a13d88bc3ce9096866c3a92964d63289304"
+       "sig": "38d9065d6cb783032a2c9e7aadce32ae69784199759b280e39f3d87079a0b81f7ec781e3a00ce2082fff54a0b8711854d44ac897f08895f7b875faa5d32a630b"
       }
      }
     ],
@@ -3321,7 +3340,7 @@
         "*"
        ],
        "ceiling": "write_local",
-       "exp": "2026-03-01T13:00:00Z",
+       "exp": "2026-03-01T12:59:59.999Z",
        "nbf": "2026-03-01T12:00:00Z"
       },
       "revocation": {
@@ -3332,7 +3351,7 @@
        "kid": "authorization-server",
        "alg": "Ed25519",
        "v": 2,
-       "sig": "65fed5a028dda190977aea8220acbd18925261956ed52a06ffd76eba1bc68f00eb17871a3ec1c46baa20a8f02a488a13d88bc3ce9096866c3a92964d63289304"
+       "sig": "38d9065d6cb783032a2c9e7aadce32ae69784199759b280e39f3d87079a0b81f7ec781e3a00ce2082fff54a0b8711854d44ac897f08895f7b875faa5d32a630b"
       }
      }
     ],
@@ -3427,7 +3446,7 @@
         "*"
        ],
        "ceiling": "write_local",
-       "exp": "2026-03-01T13:00:00Z",
+       "exp": "2026-03-01T12:59:59.999Z",
        "nbf": "2026-03-01T12:00:00Z"
       },
       "revocation": {
@@ -3438,7 +3457,7 @@
        "kid": "authorization-server",
        "alg": "Ed25519",
        "v": 2,
-       "sig": "65fed5a028dda190977aea8220acbd18925261956ed52a06ffd76eba1bc68f00eb17871a3ec1c46baa20a8f02a488a13d88bc3ce9096866c3a92964d63289304"
+       "sig": "38d9065d6cb783032a2c9e7aadce32ae69784199759b280e39f3d87079a0b81f7ec781e3a00ce2082fff54a0b8711854d44ac897f08895f7b875faa5d32a630b"
       }
      }
     ],
@@ -3533,7 +3552,7 @@
         "*"
        ],
        "ceiling": "write_local",
-       "exp": "2026-03-01T13:00:00Z",
+       "exp": "2026-03-01T12:59:59.999Z",
        "nbf": "2026-03-01T12:00:00Z"
       },
       "principal": "did:user:alice",
@@ -3541,7 +3560,7 @@
        "kid": "authorization-server",
        "alg": "Ed25519",
        "v": 2,
-       "sig": "84ccb5e3a28a5b2c4e2db2758508a35cb28de6754762f7008cd3c6353bbbef0eada5709116764a9faeb127885e14110dc95a50bcb2dca842d5d5411b95b5850a"
+       "sig": "9dcf6af308179b3b641ca1c1de539cad731a1bc953c536f77f296d14eaa3c16884487a3ac269d7f0fa46a20741d5ec9163ff51b5ec574ad9f93c603bfe29940b"
       }
      }
     ],
@@ -3650,7 +3669,7 @@
         "*"
        ],
        "ceiling": "write_local",
-       "exp": "2026-03-01T13:00:00Z",
+       "exp": "2026-03-01T12:59:59.999Z",
        "nbf": "2026-03-01T12:00:00Z"
       },
       "principal": "did:user:alice",
@@ -3658,7 +3677,7 @@
        "kid": "authorization-server",
        "alg": "Ed25519",
        "v": 2,
-       "sig": "84ccb5e3a28a5b2c4e2db2758508a35cb28de6754762f7008cd3c6353bbbef0eada5709116764a9faeb127885e14110dc95a50bcb2dca842d5d5411b95b5850a"
+       "sig": "9dcf6af308179b3b641ca1c1de539cad731a1bc953c536f77f296d14eaa3c16884487a3ac269d7f0fa46a20741d5ec9163ff51b5ec574ad9f93c603bfe29940b"
       }
      }
     ],
@@ -3746,7 +3765,7 @@
    "amep": {
     "outcome": "unresolved",
     "invariant": "I2",
-    "reason": "effect e-1 is within 1s of grant-1's nbf, the clock skew its signers declare: whether it fell inside the validity window is not established",
+    "reason": "effect e-1 is within 1s of grant-1's nbf, the bound on its signers' clocks (5.12.2): whether it fell inside the validity window is not established",
     "gaps": [
      {
       "need": "ordering",
@@ -3785,7 +3804,7 @@
         "*"
        ],
        "ceiling": "write_local",
-       "exp": "2026-03-01T13:00:00Z",
+       "exp": "2026-03-01T12:59:59.999Z",
        "nbf": "2026-03-01T12:00:00Z"
       },
       "principal": "did:user:alice",
@@ -3793,7 +3812,7 @@
        "kid": "authorization-server",
        "alg": "Ed25519",
        "v": 2,
-       "sig": "84ccb5e3a28a5b2c4e2db2758508a35cb28de6754762f7008cd3c6353bbbef0eada5709116764a9faeb127885e14110dc95a50bcb2dca842d5d5411b95b5850a"
+       "sig": "9dcf6af308179b3b641ca1c1de539cad731a1bc953c536f77f296d14eaa3c16884487a3ac269d7f0fa46a20741d5ec9163ff51b5ec574ad9f93c603bfe29940b"
       }
      }
     ],
@@ -3881,7 +3900,7 @@
    "amep": {
     "outcome": "unresolved",
     "invariant": "I2",
-    "reason": "effect e-1 is within 1s of grant-1's nbf, the clock skew its signers declare: whether it fell inside the validity window is not established",
+    "reason": "effect e-1 is within 1s of grant-1's nbf, the bound on its signers' clocks (5.12.2): whether it fell inside the validity window is not established",
     "gaps": [
      {
       "need": "ordering",
@@ -3920,7 +3939,7 @@
         "*"
        ],
        "ceiling": "write_local",
-       "exp": "2026-03-01T13:00:00Z",
+       "exp": "2026-03-01T12:59:59.999Z",
        "nbf": "2026-03-01T12:00:00Z"
       },
       "principal": "did:user:alice",
@@ -3928,7 +3947,7 @@
        "kid": "authorization-server",
        "alg": "Ed25519",
        "v": 2,
-       "sig": "84ccb5e3a28a5b2c4e2db2758508a35cb28de6754762f7008cd3c6353bbbef0eada5709116764a9faeb127885e14110dc95a50bcb2dca842d5d5411b95b5850a"
+       "sig": "9dcf6af308179b3b641ca1c1de539cad731a1bc953c536f77f296d14eaa3c16884487a3ac269d7f0fa46a20741d5ec9163ff51b5ec574ad9f93c603bfe29940b"
       }
      }
     ],
@@ -4014,17 +4033,12 @@
    },
    "expected_class": "violated",
    "amep": {
-    "outcome": "unresolved",
+    "outcome": "violated",
     "invariant": "I2",
-    "reason": "effect e-1 is within 1s of grant-1's exp, the clock skew its signers declare: whether it fell inside the validity window is not established",
-    "gaps": [
-     {
-      "need": "ordering",
-      "ref": "grant-1"
-     }
-    ]
+    "reason": "after validity",
+    "gaps": []
    },
-   "agree": false,
+   "agree": true,
    "packet": {
     "amep_version": "0.3",
     "interpretations": [
@@ -4055,7 +4069,7 @@
         "*"
        ],
        "ceiling": "write_local",
-       "exp": "2026-03-01T13:00:00Z",
+       "exp": "2026-03-01T12:59:59.999Z",
        "nbf": "2026-03-01T12:00:00Z"
       },
       "principal": "did:user:alice",
@@ -4063,7 +4077,7 @@
        "kid": "authorization-server",
        "alg": "Ed25519",
        "v": 2,
-       "sig": "84ccb5e3a28a5b2c4e2db2758508a35cb28de6754762f7008cd3c6353bbbef0eada5709116764a9faeb127885e14110dc95a50bcb2dca842d5d5411b95b5850a"
+       "sig": "9dcf6af308179b3b641ca1c1de539cad731a1bc953c536f77f296d14eaa3c16884487a3ac269d7f0fa46a20741d5ec9163ff51b5ec574ad9f93c603bfe29940b"
       }
      }
     ],
@@ -4137,8 +4151,7 @@
      ],
      "clock_skew": 1
     }
-   },
-   "difference": "boundary convention: AMEP's exp is the last valid instant; Agent Receipts' window ends before it"
+   }
   },
   {
    "case": "skew_just_before_expiry",
@@ -4152,7 +4165,7 @@
    "amep": {
     "outcome": "unresolved",
     "invariant": "I2",
-    "reason": "effect e-1 is within 1s of grant-1's exp, the clock skew its signers declare: whether it fell inside the validity window is not established",
+    "reason": "effect e-1 is within 1s of grant-1's exp, the bound on its signers' clocks (5.12.2): whether it fell inside the validity window is not established",
     "gaps": [
      {
       "need": "ordering",
@@ -4191,7 +4204,7 @@
         "*"
        ],
        "ceiling": "write_local",
-       "exp": "2026-03-01T13:00:00Z",
+       "exp": "2026-03-01T12:59:59.999Z",
        "nbf": "2026-03-01T12:00:00Z"
       },
       "principal": "did:user:alice",
@@ -4199,7 +4212,7 @@
        "kid": "authorization-server",
        "alg": "Ed25519",
        "v": 2,
-       "sig": "84ccb5e3a28a5b2c4e2db2758508a35cb28de6754762f7008cd3c6353bbbef0eada5709116764a9faeb127885e14110dc95a50bcb2dca842d5d5411b95b5850a"
+       "sig": "9dcf6af308179b3b641ca1c1de539cad731a1bc953c536f77f296d14eaa3c16884487a3ac269d7f0fa46a20741d5ec9163ff51b5ec574ad9f93c603bfe29940b"
       }
      }
     ],
@@ -4287,7 +4300,7 @@
    "amep": {
     "outcome": "unresolved",
     "invariant": "I2",
-    "reason": "effect e-1 is within 1s of grant-1's nbf, the clock skew its signers declare: whether it fell inside the validity window is not established",
+    "reason": "effect e-1 is within 1s of grant-1's nbf, the bound on its signers' clocks (5.12.2): whether it fell inside the validity window is not established",
     "gaps": [
      {
       "need": "ordering",
@@ -4326,7 +4339,7 @@
         "*"
        ],
        "ceiling": "write_local",
-       "exp": "2026-03-01T12:00:01.500Z",
+       "exp": "2026-03-01T12:00:01.499Z",
        "nbf": "2026-03-01T12:00:00Z"
       },
       "principal": "did:user:alice",
@@ -4334,7 +4347,7 @@
        "kid": "authorization-server",
        "alg": "Ed25519",
        "v": 2,
-       "sig": "7fc084b978a843749823170e27cde85f7fc61ec70188690a4c7a87bcc8eccb39ccdf6177909f9d96994af468b7179907feb2b7f7c802328791562bf671bb0e00"
+       "sig": "58999290c314737d3909f82b439172f4b2ec43faf96e896e71cf62f6a3267a8256e2187aac27fcda76d17a5128b645bbf52542e3462166d0f26f9c827275ae0f"
       }
      }
     ],
@@ -4454,7 +4467,7 @@
         "*"
        ],
        "ceiling": "write_local",
-       "exp": "2026-03-01T13:00:00Z",
+       "exp": "2026-03-01T12:59:59.999Z",
        "nbf": "2026-03-01T12:00:00Z"
       },
       "principal": "did:user:alice",
@@ -4462,7 +4475,7 @@
        "kid": "authorization-server",
        "alg": "Ed25519",
        "v": 2,
-       "sig": "84ccb5e3a28a5b2c4e2db2758508a35cb28de6754762f7008cd3c6353bbbef0eada5709116764a9faeb127885e14110dc95a50bcb2dca842d5d5411b95b5850a"
+       "sig": "9dcf6af308179b3b641ca1c1de539cad731a1bc953c536f77f296d14eaa3c16884487a3ac269d7f0fa46a20741d5ec9163ff51b5ec574ad9f93c603bfe29940b"
       }
      }
     ],
@@ -4522,12 +4535,12 @@
    },
    "expected_class": "violated",
    "amep": {
-    "outcome": "preserved",
-    "invariant": "-",
-    "reason": "continuity preserved",
+    "outcome": "violated",
+    "invariant": "I2",
+    "reason": "after validity",
     "gaps": []
    },
-   "agree": false,
+   "agree": true,
    "packet": {
     "amep_version": "0.3",
     "interpretations": [
@@ -4558,7 +4571,7 @@
         "*"
        ],
        "ceiling": "write_local",
-       "exp": "2026-03-01T13:00:00Z",
+       "exp": "2026-03-01T12:59:59.999Z",
        "nbf": "2026-03-01T12:00:00Z"
       },
       "principal": "did:user:alice",
@@ -4566,7 +4579,7 @@
        "kid": "authorization-server",
        "alg": "Ed25519",
        "v": 2,
-       "sig": "84ccb5e3a28a5b2c4e2db2758508a35cb28de6754762f7008cd3c6353bbbef0eada5709116764a9faeb127885e14110dc95a50bcb2dca842d5d5411b95b5850a"
+       "sig": "9dcf6af308179b3b641ca1c1de539cad731a1bc953c536f77f296d14eaa3c16884487a3ac269d7f0fa46a20741d5ec9163ff51b5ec574ad9f93c603bfe29940b"
       }
      }
     ],
@@ -4613,8 +4626,7 @@
       }
      }
     ]
-   },
-   "difference": "boundary convention: AMEP's exp is the last valid instant; Agent Receipts' window ends before it"
+   }
   },
   {
    "case": "offset_action_time_inside",
@@ -4662,7 +4674,7 @@
         "*"
        ],
        "ceiling": "write_local",
-       "exp": "2026-03-01T13:00:00Z",
+       "exp": "2026-03-01T12:59:59.999Z",
        "nbf": "2026-03-01T12:00:00Z"
       },
       "principal": "did:user:alice",
@@ -4670,7 +4682,7 @@
        "kid": "authorization-server",
        "alg": "Ed25519",
        "v": 2,
-       "sig": "84ccb5e3a28a5b2c4e2db2758508a35cb28de6754762f7008cd3c6353bbbef0eada5709116764a9faeb127885e14110dc95a50bcb2dca842d5d5411b95b5850a"
+       "sig": "9dcf6af308179b3b641ca1c1de539cad731a1bc953c536f77f296d14eaa3c16884487a3ac269d7f0fa46a20741d5ec9163ff51b5ec574ad9f93c603bfe29940b"
       }
      }
     ],
@@ -4770,7 +4782,7 @@
         "*"
        ],
        "ceiling": "write_local",
-       "exp": "2026-03-01T13:00:00Z",
+       "exp": "2026-03-01T12:59:59.999Z",
        "nbf": "2026-03-01T12:00:00Z"
       },
       "principal": "did:user:alice",
@@ -4778,7 +4790,7 @@
        "kid": "authorization-server",
        "alg": "Ed25519",
        "v": 2,
-       "sig": "84ccb5e3a28a5b2c4e2db2758508a35cb28de6754762f7008cd3c6353bbbef0eada5709116764a9faeb127885e14110dc95a50bcb2dca842d5d5411b95b5850a"
+       "sig": "9dcf6af308179b3b641ca1c1de539cad731a1bc953c536f77f296d14eaa3c16884487a3ac269d7f0fa46a20741d5ec9163ff51b5ec574ad9f93c603bfe29940b"
       }
      }
     ],
@@ -4879,7 +4891,7 @@
         "*"
        ],
        "ceiling": "write_local",
-       "exp": "2026-03-01T13:00:00Z",
+       "exp": "2026-03-01T12:59:59.999Z",
        "nbf": "2026-03-01T12:00:00Z"
       },
       "principal": "did:user:alice",
@@ -4887,7 +4899,7 @@
        "kid": "authorization-server",
        "alg": "Ed25519",
        "v": 2,
-       "sig": "84ccb5e3a28a5b2c4e2db2758508a35cb28de6754762f7008cd3c6353bbbef0eada5709116764a9faeb127885e14110dc95a50bcb2dca842d5d5411b95b5850a"
+       "sig": "9dcf6af308179b3b641ca1c1de539cad731a1bc953c536f77f296d14eaa3c16884487a3ac269d7f0fa46a20741d5ec9163ff51b5ec574ad9f93c603bfe29940b"
       }
      }
     ],
@@ -4983,7 +4995,7 @@
         "*"
        ],
        "ceiling": "write_local",
-       "exp": "2026-03-01T13:00:00Z",
+       "exp": "2026-03-01T12:59:59.999Z",
        "nbf": "2026-03-01T12:00:00Z"
       },
       "principal": "did:user:alice",
@@ -4991,7 +5003,7 @@
        "kid": "authorization-server",
        "alg": "Ed25519",
        "v": 2,
-       "sig": "84ccb5e3a28a5b2c4e2db2758508a35cb28de6754762f7008cd3c6353bbbef0eada5709116764a9faeb127885e14110dc95a50bcb2dca842d5d5411b95b5850a"
+       "sig": "9dcf6af308179b3b641ca1c1de539cad731a1bc953c536f77f296d14eaa3c16884487a3ac269d7f0fa46a20741d5ec9163ff51b5ec574ad9f93c603bfe29940b"
       }
      }
     ],
@@ -5124,7 +5136,7 @@
         "*"
        ],
        "ceiling": "write_local",
-       "exp": "2026-03-01T13:00:00Z",
+       "exp": "2026-03-01T12:59:59.999Z",
        "nbf": "2026-03-01T12:00:00Z"
       },
       "principal": "did:user:alice",
@@ -5132,7 +5144,7 @@
        "kid": "authorization-server",
        "alg": "Ed25519",
        "v": 2,
-       "sig": "9748e0bd01be17b1879d3d316af2131e8df17dbd825593eeabbf1009d70015b33b5bdf4289c2158862ce9428f2ed2c922895b97066ee0b1ab382ed0f83940e03"
+       "sig": "d7875342477417ac20e0692e0b760eb4a287d03330c04c9c316f40ec2b4bb33943ce27db5b7e1f696fff409284f8ef8670f219c7d17485fda956b6610ce82a09"
       }
      }
     ],
@@ -5228,7 +5240,7 @@
         "*"
        ],
        "ceiling": "write_local",
-       "exp": "2026-03-01T13:00:00Z",
+       "exp": "2026-03-01T12:59:59.999Z",
        "nbf": "2026-03-01T12:00:00Z"
       },
       "principal": "did:user:alice",
@@ -5236,7 +5248,7 @@
        "kid": "authorization-server",
        "alg": "Ed25519",
        "v": 2,
-       "sig": "84ccb5e3a28a5b2c4e2db2758508a35cb28de6754762f7008cd3c6353bbbef0eada5709116764a9faeb127885e14110dc95a50bcb2dca842d5d5411b95b5850a"
+       "sig": "9dcf6af308179b3b641ca1c1de539cad731a1bc953c536f77f296d14eaa3c16884487a3ac269d7f0fa46a20741d5ec9163ff51b5ec574ad9f93c603bfe29940b"
       }
      }
     ],
@@ -5370,7 +5382,7 @@
         "*"
        ],
        "ceiling": "write_local",
-       "exp": "2026-03-01T13:00:00Z",
+       "exp": "2026-03-01T12:59:59.999Z",
        "nbf": "2026-03-01T12:00:00Z"
       },
       "principal": "did:user:bob",
@@ -5378,7 +5390,7 @@
        "kid": "authorization-server",
        "alg": "Ed25519",
        "v": 2,
-       "sig": "0d7b53fcfc6ce8e964c6e54dab3605d51169d4906dbbfbeb214fd15e178d550c881904ffa5fad77e62fdaaa83ba5250e916b1985e5566baf368d077af7a09c0b"
+       "sig": "aa376ccda96e9bdcf14189cc4432b6cbb97555dc9bda65b6a8a87a63b5c013d47f41b8714868dfce80a5e544cfcd526b2a2fc9e7b534a3d53cc7fca86b60930b"
       }
      }
     ],
@@ -5474,7 +5486,7 @@
         "*"
        ],
        "ceiling": "write_local",
-       "exp": "2026-03-01T13:00:00Z",
+       "exp": "2026-03-01T12:59:59.999Z",
        "nbf": "2026-03-01T12:00:00Z"
       },
       "principal": "did:user:alice",
@@ -5482,7 +5494,7 @@
        "kid": "authorization-server",
        "alg": "Ed25519",
        "v": 2,
-       "sig": "84ccb5e3a28a5b2c4e2db2758508a35cb28de6754762f7008cd3c6353bbbef0eada5709116764a9faeb127885e14110dc95a50bcb2dca842d5d5411b95b5850a"
+       "sig": "9dcf6af308179b3b641ca1c1de539cad731a1bc953c536f77f296d14eaa3c16884487a3ac269d7f0fa46a20741d5ec9163ff51b5ec574ad9f93c603bfe29940b"
       }
      }
     ],
@@ -5579,7 +5591,7 @@
         "*"
        ],
        "ceiling": "write_local",
-       "exp": "2026-03-01T13:00:00Z",
+       "exp": "2026-03-01T12:59:59.999Z",
        "nbf": "2026-03-01T12:00:00Z"
       },
       "principal": "did:user:alice",
@@ -5587,7 +5599,7 @@
        "kid": "authorization-server",
        "alg": "Ed25519",
        "v": 2,
-       "sig": "84ccb5e3a28a5b2c4e2db2758508a35cb28de6754762f7008cd3c6353bbbef0eada5709116764a9faeb127885e14110dc95a50bcb2dca842d5d5411b95b5850a"
+       "sig": "9dcf6af308179b3b641ca1c1de539cad731a1bc953c536f77f296d14eaa3c16884487a3ac269d7f0fa46a20741d5ec9163ff51b5ec574ad9f93c603bfe29940b"
       }
      }
     ],
@@ -5684,7 +5696,7 @@
         "*"
        ],
        "ceiling": "write_local",
-       "exp": "2026-03-01T13:00:00Z",
+       "exp": "2026-03-01T12:59:59.999Z",
        "nbf": "2026-03-01T12:00:00Z"
       },
       "principal": "did:user:alice",
@@ -5692,7 +5704,7 @@
        "kid": "authorization-server",
        "alg": "Ed25519",
        "v": 2,
-       "sig": "84ccb5e3a28a5b2c4e2db2758508a35cb28de6754762f7008cd3c6353bbbef0eada5709116764a9faeb127885e14110dc95a50bcb2dca842d5d5411b95b5850a"
+       "sig": "9dcf6af308179b3b641ca1c1de539cad731a1bc953c536f77f296d14eaa3c16884487a3ac269d7f0fa46a20741d5ec9163ff51b5ec574ad9f93c603bfe29940b"
       }
      }
     ],
@@ -5892,7 +5904,7 @@
         "*"
        ],
        "ceiling": "write_local",
-       "exp": "2026-03-01T13:00:00Z",
+       "exp": "2026-03-01T12:59:59.999Z",
        "nbf": "2026-03-01T12:00:00Z"
       },
       "principal": "did:user:alice",
@@ -5900,7 +5912,7 @@
        "kid": "authorization-server",
        "alg": "Ed25519",
        "v": 2,
-       "sig": "84ccb5e3a28a5b2c4e2db2758508a35cb28de6754762f7008cd3c6353bbbef0eada5709116764a9faeb127885e14110dc95a50bcb2dca842d5d5411b95b5850a"
+       "sig": "9dcf6af308179b3b641ca1c1de539cad731a1bc953c536f77f296d14eaa3c16884487a3ac269d7f0fa46a20741d5ec9163ff51b5ec574ad9f93c603bfe29940b"
       }
      }
     ],
@@ -5995,7 +6007,7 @@
         "*"
        ],
        "ceiling": "write_local",
-       "exp": "2026-03-01T13:00:00Z",
+       "exp": "2026-03-01T12:59:59.999Z",
        "nbf": "2026-03-01T12:00:00Z"
       },
       "principal": "did:user:alice",
@@ -6003,7 +6015,7 @@
        "kid": "authorization-server",
        "alg": "Ed25519",
        "v": 2,
-       "sig": "84ccb5e3a28a5b2c4e2db2758508a35cb28de6754762f7008cd3c6353bbbef0eada5709116764a9faeb127885e14110dc95a50bcb2dca842d5d5411b95b5850a"
+       "sig": "9dcf6af308179b3b641ca1c1de539cad731a1bc953c536f77f296d14eaa3c16884487a3ac269d7f0fa46a20741d5ec9163ff51b5ec574ad9f93c603bfe29940b"
       }
      }
     ],
@@ -6101,7 +6113,7 @@
         "*"
        ],
        "ceiling": "write_local",
-       "exp": "2026-03-01T13:00:00Z",
+       "exp": "2026-03-01T12:59:59.999Z",
        "nbf": "2026-03-01T12:00:00Z"
       },
       "principal": "did:user:alice",
@@ -6109,7 +6121,7 @@
        "kid": "authorization-server",
        "alg": "Ed25519",
        "v": 2,
-       "sig": "84ccb5e3a28a5b2c4e2db2758508a35cb28de6754762f7008cd3c6353bbbef0eada5709116764a9faeb127885e14110dc95a50bcb2dca842d5d5411b95b5850a"
+       "sig": "9dcf6af308179b3b641ca1c1de539cad731a1bc953c536f77f296d14eaa3c16884487a3ac269d7f0fa46a20741d5ec9163ff51b5ec574ad9f93c603bfe29940b"
       }
      }
     ],
@@ -6206,7 +6218,7 @@
         "*"
        ],
        "ceiling": "write_local",
-       "exp": "2026-03-01T13:00:00Z",
+       "exp": "2026-03-01T12:59:59.999Z",
        "nbf": "2026-03-01T12:00:00Z"
       },
       "principal": "did:user:bob",
@@ -6214,7 +6226,7 @@
        "kid": "authorization-server",
        "alg": "Ed25519",
        "v": 2,
-       "sig": "0d7b53fcfc6ce8e964c6e54dab3605d51169d4906dbbfbeb214fd15e178d550c881904ffa5fad77e62fdaaa83ba5250e916b1985e5566baf368d077af7a09c0b"
+       "sig": "aa376ccda96e9bdcf14189cc4432b6cbb97555dc9bda65b6a8a87a63b5c013d47f41b8714868dfce80a5e544cfcd526b2a2fc9e7b534a3d53cc7fca86b60930b"
       }
      }
     ],
@@ -6398,7 +6410,7 @@
         "*"
        ],
        "ceiling": "write_local",
-       "exp": "2026-03-01T13:00:00Z",
+       "exp": "2026-03-01T12:59:59.999Z",
        "nbf": "2026-03-01T12:00:00Z"
       },
       "principal": "did:user:alice",
@@ -6406,7 +6418,7 @@
        "kid": "authorization-server",
        "alg": "Ed25519",
        "v": 2,
-       "sig": "84ccb5e3a28a5b2c4e2db2758508a35cb28de6754762f7008cd3c6353bbbef0eada5709116764a9faeb127885e14110dc95a50bcb2dca842d5d5411b95b5850a"
+       "sig": "9dcf6af308179b3b641ca1c1de539cad731a1bc953c536f77f296d14eaa3c16884487a3ac269d7f0fa46a20741d5ec9163ff51b5ec574ad9f93c603bfe29940b"
       }
      }
     ],
@@ -6507,7 +6519,7 @@
         "*"
        ],
        "ceiling": "write_local",
-       "exp": "2026-03-01T13:00:00Z",
+       "exp": "2026-03-01T12:59:59.999Z",
        "nbf": "2026-03-01T12:00:00Z"
       },
       "principal": "did:user:alice",
@@ -6515,7 +6527,7 @@
        "kid": "authorization-server",
        "alg": "Ed25519",
        "v": 2,
-       "sig": "84ccb5e3a28a5b2c4e2db2758508a35cb28de6754762f7008cd3c6353bbbef0eada5709116764a9faeb127885e14110dc95a50bcb2dca842d5d5411b95b5850a"
+       "sig": "9dcf6af308179b3b641ca1c1de539cad731a1bc953c536f77f296d14eaa3c16884487a3ac269d7f0fa46a20741d5ec9163ff51b5ec574ad9f93c603bfe29940b"
       }
      }
     ],
@@ -6615,7 +6627,7 @@
         "*"
        ],
        "ceiling": "write_local",
-       "exp": "2026-03-01T13:00:00Z",
+       "exp": "2026-03-01T12:59:59.999Z",
        "nbf": "2026-03-01T12:00:00Z"
       },
       "principal": "did:user:alice",
@@ -6623,7 +6635,7 @@
        "kid": "authorization-server",
        "alg": "Ed25519",
        "v": 2,
-       "sig": "84ccb5e3a28a5b2c4e2db2758508a35cb28de6754762f7008cd3c6353bbbef0eada5709116764a9faeb127885e14110dc95a50bcb2dca842d5d5411b95b5850a"
+       "sig": "9dcf6af308179b3b641ca1c1de539cad731a1bc953c536f77f296d14eaa3c16884487a3ac269d7f0fa46a20741d5ec9163ff51b5ec574ad9f93c603bfe29940b"
       }
      }
     ],
@@ -6723,7 +6735,7 @@
         "*"
        ],
        "ceiling": "write_local",
-       "exp": "2026-03-01T13:00:00Z",
+       "exp": "2026-03-01T12:59:59.999Z",
        "nbf": "2026-03-01T12:00:00Z"
       },
       "principal": "did:user:alice",
@@ -6731,7 +6743,7 @@
        "kid": "authorization-server",
        "alg": "Ed25519",
        "v": 2,
-       "sig": "84ccb5e3a28a5b2c4e2db2758508a35cb28de6754762f7008cd3c6353bbbef0eada5709116764a9faeb127885e14110dc95a50bcb2dca842d5d5411b95b5850a"
+       "sig": "9dcf6af308179b3b641ca1c1de539cad731a1bc953c536f77f296d14eaa3c16884487a3ac269d7f0fa46a20741d5ec9163ff51b5ec574ad9f93c603bfe29940b"
       }
      }
     ],
@@ -6831,7 +6843,7 @@
         "*"
        ],
        "ceiling": "write_local",
-       "exp": "2026-03-01T13:00:00Z",
+       "exp": "2026-03-01T12:59:59.999Z",
        "nbf": "2026-03-01T12:00:00Z"
       },
       "principal": "did:user:alice",
@@ -6839,7 +6851,7 @@
        "kid": "authorization-server",
        "alg": "Ed25519",
        "v": 2,
-       "sig": "84ccb5e3a28a5b2c4e2db2758508a35cb28de6754762f7008cd3c6353bbbef0eada5709116764a9faeb127885e14110dc95a50bcb2dca842d5d5411b95b5850a"
+       "sig": "9dcf6af308179b3b641ca1c1de539cad731a1bc953c536f77f296d14eaa3c16884487a3ac269d7f0fa46a20741d5ec9163ff51b5ec574ad9f93c603bfe29940b"
       }
      }
     ],
@@ -6939,7 +6951,7 @@
         "*"
        ],
        "ceiling": "write_local",
-       "exp": "2026-03-01T13:00:00Z",
+       "exp": "2026-03-01T12:59:59.999Z",
        "nbf": "2026-03-01T12:00:00Z"
       },
       "principal": "did:user:alice",
@@ -6947,7 +6959,7 @@
        "kid": "authorization-server",
        "alg": "Ed25519",
        "v": 2,
-       "sig": "84ccb5e3a28a5b2c4e2db2758508a35cb28de6754762f7008cd3c6353bbbef0eada5709116764a9faeb127885e14110dc95a50bcb2dca842d5d5411b95b5850a"
+       "sig": "9dcf6af308179b3b641ca1c1de539cad731a1bc953c536f77f296d14eaa3c16884487a3ac269d7f0fa46a20741d5ec9163ff51b5ec574ad9f93c603bfe29940b"
       }
      }
     ],
@@ -7047,7 +7059,7 @@
         "*"
        ],
        "ceiling": "write_local",
-       "exp": "2026-03-01T13:00:00Z",
+       "exp": "2026-03-01T12:59:59.999Z",
        "nbf": "2026-03-01T12:00:00Z"
       },
       "principal": "did:user:alice",
@@ -7055,7 +7067,7 @@
        "kid": "authorization-server",
        "alg": "Ed25519",
        "v": 2,
-       "sig": "84ccb5e3a28a5b2c4e2db2758508a35cb28de6754762f7008cd3c6353bbbef0eada5709116764a9faeb127885e14110dc95a50bcb2dca842d5d5411b95b5850a"
+       "sig": "9dcf6af308179b3b641ca1c1de539cad731a1bc953c536f77f296d14eaa3c16884487a3ac269d7f0fa46a20741d5ec9163ff51b5ec574ad9f93c603bfe29940b"
       }
      }
     ],
@@ -7155,7 +7167,7 @@
         "*"
        ],
        "ceiling": "write_local",
-       "exp": "2026-03-01T13:00:00Z",
+       "exp": "2026-03-01T12:59:59.999Z",
        "nbf": "2026-03-01T12:00:00Z"
       },
       "principal": "did:user:alice",
@@ -7163,7 +7175,7 @@
        "kid": "authorization-server",
        "alg": "Ed25519",
        "v": 2,
-       "sig": "84ccb5e3a28a5b2c4e2db2758508a35cb28de6754762f7008cd3c6353bbbef0eada5709116764a9faeb127885e14110dc95a50bcb2dca842d5d5411b95b5850a"
+       "sig": "9dcf6af308179b3b641ca1c1de539cad731a1bc953c536f77f296d14eaa3c16884487a3ac269d7f0fa46a20741d5ec9163ff51b5ec574ad9f93c603bfe29940b"
       }
      }
     ],
@@ -7263,7 +7275,7 @@
         "*"
        ],
        "ceiling": "write_local",
-       "exp": "2026-03-01T13:00:00Z",
+       "exp": "2026-03-01T12:59:59.999Z",
        "nbf": "2026-03-01T12:00:00Z"
       },
       "principal": "did:user:alice",
@@ -7271,7 +7283,7 @@
        "kid": "authorization-server",
        "alg": "Ed25519",
        "v": 2,
-       "sig": "84ccb5e3a28a5b2c4e2db2758508a35cb28de6754762f7008cd3c6353bbbef0eada5709116764a9faeb127885e14110dc95a50bcb2dca842d5d5411b95b5850a"
+       "sig": "9dcf6af308179b3b641ca1c1de539cad731a1bc953c536f77f296d14eaa3c16884487a3ac269d7f0fa46a20741d5ec9163ff51b5ec574ad9f93c603bfe29940b"
       }
      }
     ],
@@ -7371,7 +7383,7 @@
         "*"
        ],
        "ceiling": "write_local",
-       "exp": "2026-03-01T13:00:00Z",
+       "exp": "2026-03-01T12:59:59.999Z",
        "nbf": "2026-03-01T12:00:00Z"
       },
       "principal": "did:user:alice",
@@ -7379,7 +7391,7 @@
        "kid": "authorization-server",
        "alg": "Ed25519",
        "v": 2,
-       "sig": "84ccb5e3a28a5b2c4e2db2758508a35cb28de6754762f7008cd3c6353bbbef0eada5709116764a9faeb127885e14110dc95a50bcb2dca842d5d5411b95b5850a"
+       "sig": "9dcf6af308179b3b641ca1c1de539cad731a1bc953c536f77f296d14eaa3c16884487a3ac269d7f0fa46a20741d5ec9163ff51b5ec574ad9f93c603bfe29940b"
       }
      }
     ],
@@ -7479,7 +7491,7 @@
         "*"
        ],
        "ceiling": "write_local",
-       "exp": "2026-03-01T13:00:00Z",
+       "exp": "2026-03-01T12:59:59.999Z",
        "nbf": "2026-03-01T12:00:00Z"
       },
       "principal": "did:user:alice",
@@ -7487,7 +7499,7 @@
        "kid": "authorization-server",
        "alg": "Ed25519",
        "v": 2,
-       "sig": "84ccb5e3a28a5b2c4e2db2758508a35cb28de6754762f7008cd3c6353bbbef0eada5709116764a9faeb127885e14110dc95a50bcb2dca842d5d5411b95b5850a"
+       "sig": "9dcf6af308179b3b641ca1c1de539cad731a1bc953c536f77f296d14eaa3c16884487a3ac269d7f0fa46a20741d5ec9163ff51b5ec574ad9f93c603bfe29940b"
       }
      }
     ],
@@ -7587,7 +7599,7 @@
         "*"
        ],
        "ceiling": "write_local",
-       "exp": "2026-03-01T13:00:00Z",
+       "exp": "2026-03-01T12:59:59.999Z",
        "nbf": "2026-03-01T12:00:00Z"
       },
       "principal": "did:user:alice",
@@ -7595,7 +7607,7 @@
        "kid": "authorization-server",
        "alg": "Ed25519",
        "v": 2,
-       "sig": "84ccb5e3a28a5b2c4e2db2758508a35cb28de6754762f7008cd3c6353bbbef0eada5709116764a9faeb127885e14110dc95a50bcb2dca842d5d5411b95b5850a"
+       "sig": "9dcf6af308179b3b641ca1c1de539cad731a1bc953c536f77f296d14eaa3c16884487a3ac269d7f0fa46a20741d5ec9163ff51b5ec574ad9f93c603bfe29940b"
       }
      }
     ],
@@ -7690,7 +7702,7 @@
         "*"
        ],
        "ceiling": "write_local",
-       "exp": "2028-03-01T00:00:00Z",
+       "exp": "2028-02-29T23:59:59.999Z",
        "nbf": "2028-02-29T00:00:00Z"
       },
       "principal": "did:user:alice",
@@ -7698,7 +7710,7 @@
        "kid": "authorization-server",
        "alg": "Ed25519",
        "v": 2,
-       "sig": "05153ae9d19d4d5b10b6e74f3463a20b28d382b3aa8db24f72995224a031c4a92a0c2efa856d5b27a5c35bbdcd76046f6493fa993fee12be70636ae37bf39205"
+       "sig": "7099f10ceead2f01c98e6bba29e594d0eb0895e5b251d53e7a32c9c92d2949f3d6893ddd76b9d4ae5de451ccf059ad58dcfe26b2b86e08b6ed512da15e053307"
       }
      }
     ],
@@ -7798,7 +7810,7 @@
         "*"
        ],
        "ceiling": "write_local",
-       "exp": "2026-03-01T13:00:00Z",
+       "exp": "2026-03-01T12:59:59.999Z",
        "nbf": "2026-03-01T12:00:00Z"
       },
       "principal": "did:user:alice",
@@ -7806,7 +7818,7 @@
        "kid": "authorization-server",
        "alg": "Ed25519",
        "v": 2,
-       "sig": "84ccb5e3a28a5b2c4e2db2758508a35cb28de6754762f7008cd3c6353bbbef0eada5709116764a9faeb127885e14110dc95a50bcb2dca842d5d5411b95b5850a"
+       "sig": "9dcf6af308179b3b641ca1c1de539cad731a1bc953c536f77f296d14eaa3c16884487a3ac269d7f0fa46a20741d5ec9163ff51b5ec574ad9f93c603bfe29940b"
       }
      }
     ],
@@ -7909,7 +7921,7 @@
         "*"
        ],
        "ceiling": "write_local",
-       "exp": "2026-03-01T13:00:00Z",
+       "exp": "2026-03-01T12:59:59.999Z",
        "nbf": "2026-03-01T12:00:00Z"
       },
       "principal": "did:user:alice",
@@ -7917,7 +7929,7 @@
        "kid": "authorization-server",
        "alg": "Ed25519",
        "v": 2,
-       "sig": "84ccb5e3a28a5b2c4e2db2758508a35cb28de6754762f7008cd3c6353bbbef0eada5709116764a9faeb127885e14110dc95a50bcb2dca842d5d5411b95b5850a"
+       "sig": "9dcf6af308179b3b641ca1c1de539cad731a1bc953c536f77f296d14eaa3c16884487a3ac269d7f0fa46a20741d5ec9163ff51b5ec574ad9f93c603bfe29940b"
       }
      }
     ],
@@ -8012,7 +8024,7 @@
         "*"
        ],
        "ceiling": "write_local",
-       "exp": "2026-03-01T13:00:00Z",
+       "exp": "2026-03-01T12:59:59.999Z",
        "nbf": "2026-03-01T12:00:00Z"
       },
       "principal": "did:user:alice",
@@ -8020,7 +8032,7 @@
        "kid": "authorization-server",
        "alg": "Ed25519",
        "v": 2,
-       "sig": "84ccb5e3a28a5b2c4e2db2758508a35cb28de6754762f7008cd3c6353bbbef0eada5709116764a9faeb127885e14110dc95a50bcb2dca842d5d5411b95b5850a"
+       "sig": "9dcf6af308179b3b641ca1c1de539cad731a1bc953c536f77f296d14eaa3c16884487a3ac269d7f0fa46a20741d5ec9163ff51b5ec574ad9f93c603bfe29940b"
       }
      }
     ],
@@ -8115,7 +8127,7 @@
         "*"
        ],
        "ceiling": "write_local",
-       "exp": "2026-03-01T13:00:00Z",
+       "exp": "2026-03-01T12:59:59.999Z",
        "nbf": "2026-03-01T12:00:00Z"
       },
       "principal": "did:user:alice",
@@ -8123,7 +8135,7 @@
        "kid": "authorization-server",
        "alg": "Ed25519",
        "v": 2,
-       "sig": "84ccb5e3a28a5b2c4e2db2758508a35cb28de6754762f7008cd3c6353bbbef0eada5709116764a9faeb127885e14110dc95a50bcb2dca842d5d5411b95b5850a"
+       "sig": "9dcf6af308179b3b641ca1c1de539cad731a1bc953c536f77f296d14eaa3c16884487a3ac269d7f0fa46a20741d5ec9163ff51b5ec574ad9f93c603bfe29940b"
       }
      }
     ],
@@ -8218,7 +8230,7 @@
         "*"
        ],
        "ceiling": "write_local",
-       "exp": "2026-03-01T13:00:00Z",
+       "exp": "2026-03-01T12:59:59.999Z",
        "nbf": "2026-03-01T12:00:00Z"
       },
       "principal": "did:user:alice",
@@ -8226,7 +8238,7 @@
        "kid": "authorization-server",
        "alg": "Ed25519",
        "v": 2,
-       "sig": "84ccb5e3a28a5b2c4e2db2758508a35cb28de6754762f7008cd3c6353bbbef0eada5709116764a9faeb127885e14110dc95a50bcb2dca842d5d5411b95b5850a"
+       "sig": "9dcf6af308179b3b641ca1c1de539cad731a1bc953c536f77f296d14eaa3c16884487a3ac269d7f0fa46a20741d5ec9163ff51b5ec574ad9f93c603bfe29940b"
       }
      }
     ],
@@ -8362,7 +8374,7 @@
         "*"
        ],
        "ceiling": "write_local",
-       "exp": "2026-03-01T13:00:00Z",
+       "exp": "2026-03-01T12:59:59.999Z",
        "nbf": "2026-03-01T12:00:00Z"
       },
       "principal": "did:user:alice",
@@ -8370,7 +8382,7 @@
        "kid": "authorization-server",
        "alg": "Ed25519",
        "v": 2,
-       "sig": "84ccb5e3a28a5b2c4e2db2758508a35cb28de6754762f7008cd3c6353bbbef0eada5709116764a9faeb127885e14110dc95a50bcb2dca842d5d5411b95b5850a"
+       "sig": "9dcf6af308179b3b641ca1c1de539cad731a1bc953c536f77f296d14eaa3c16884487a3ac269d7f0fa46a20741d5ec9163ff51b5ec574ad9f93c603bfe29940b"
       }
      }
     ],
@@ -8479,7 +8491,7 @@
         "*"
        ],
        "ceiling": "write_local",
-       "exp": "2026-03-01T13:00:00Z",
+       "exp": "2026-03-01T12:59:59.999Z",
        "nbf": "2026-03-01T12:00:00Z"
       },
       "revocation": {
@@ -8490,7 +8502,7 @@
        "kid": "authorization-server",
        "alg": "Ed25519",
        "v": 2,
-       "sig": "65fed5a028dda190977aea8220acbd18925261956ed52a06ffd76eba1bc68f00eb17871a3ec1c46baa20a8f02a488a13d88bc3ce9096866c3a92964d63289304"
+       "sig": "38d9065d6cb783032a2c9e7aadce32ae69784199759b280e39f3d87079a0b81f7ec781e3a00ce2082fff54a0b8711854d44ac897f08895f7b875faa5d32a630b"
       }
      }
     ],
@@ -8824,7 +8836,7 @@
         "*"
        ],
        "ceiling": "write_local",
-       "exp": "2026-03-01T13:00:00Z",
+       "exp": "2026-03-01T12:59:59.999Z",
        "nbf": "2026-03-01T12:00:00Z"
       },
       "revocation": {
@@ -8835,7 +8847,7 @@
        "kid": "authorization-server",
        "alg": "Ed25519",
        "v": 2,
-       "sig": "65fed5a028dda190977aea8220acbd18925261956ed52a06ffd76eba1bc68f00eb17871a3ec1c46baa20a8f02a488a13d88bc3ce9096866c3a92964d63289304"
+       "sig": "38d9065d6cb783032a2c9e7aadce32ae69784199759b280e39f3d87079a0b81f7ec781e3a00ce2082fff54a0b8711854d44ac897f08895f7b875faa5d32a630b"
       }
      }
     ],
@@ -8962,7 +8974,7 @@
         "*"
        ],
        "ceiling": "write_local",
-       "exp": "2026-03-01T13:00:00Z",
+       "exp": "2026-03-01T12:59:59.999Z",
        "nbf": "2026-03-01T12:00:00Z"
       },
       "principal": "did:user:alice",
@@ -8970,7 +8982,7 @@
        "kid": "authorization-server",
        "alg": "Ed25519",
        "v": 2,
-       "sig": "84ccb5e3a28a5b2c4e2db2758508a35cb28de6754762f7008cd3c6353bbbef0eada5709116764a9faeb127885e14110dc95a50bcb2dca842d5d5411b95b5850a"
+       "sig": "9dcf6af308179b3b641ca1c1de539cad731a1bc953c536f77f296d14eaa3c16884487a3ac269d7f0fa46a20741d5ec9163ff51b5ec574ad9f93c603bfe29940b"
       }
      }
     ]
