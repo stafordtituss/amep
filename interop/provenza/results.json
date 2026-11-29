@@ -1,0 +1,315 @@
+{
+ "vectors": "kironovlaziz-del/provenza sdk/testdata/authority-vectors.json",
+ "provenza": "v0.6.0",
+ "vectors_sha256": "c772696c264d987db3a0c251b77a49ad824798558433e983d78d81ae1d916850",
+ "agree": "34 of 34",
+ "reasons": "26 of 26",
+ "cases": [
+  {
+   "case": "authority/task-mcp-signed",
+   "expect": "verified",
+   "verdict": "verified",
+   "agree": true,
+   "provenza_reason": null,
+   "reason_matches": null,
+   "output": "VERIFIED  proof of authority for action 1 (files.read, allowed) of agent 1"
+  },
+  {
+   "case": "authority/approved",
+   "expect": "verified",
+   "verdict": "verified",
+   "agree": true,
+   "provenza_reason": null,
+   "reason_matches": null,
+   "output": "VERIFIED  proof of authority for action 4 (payments.charge, allowed) of agent 2"
+  },
+  {
+   "case": "authority/delegated",
+   "expect": "verified",
+   "verdict": "verified",
+   "agree": true,
+   "provenza_reason": null,
+   "reason_matches": null,
+   "output": "VERIFIED  proof of authority for action 5 (db.read, allowed) of agent 4"
+  },
+  {
+   "case": "receipt/proxy-witness",
+   "expect": "verified",
+   "verdict": "verified",
+   "agree": true,
+   "provenza_reason": null,
+   "reason_matches": null,
+   "output": "VERIFIED  receipt"
+  },
+  {
+   "case": "completeness/agent-period",
+   "expect": "verified",
+   "verdict": "verified",
+   "agree": true,
+   "provenza_reason": null,
+   "reason_matches": null,
+   "output": "VERIFIED  completeness of agent 1: 3 action(s) in the period, in an unbroken run of 6 seal(s)"
+  },
+  {
+   "case": "authority/unsigned-call-has-gaps",
+   "expect": "verified",
+   "verdict": "verified",
+   "agree": true,
+   "provenza_reason": null,
+   "reason_matches": null,
+   "output": "VERIFIED, WITH GAPS  proof of authority for action 2 (files.read, allowed) of agent 1\nnot proven: agent: the agent did not sign this call - only its API key identified it to the mcp_gateway"
+  },
+  {
+   "case": "authority/proxy-witness",
+   "expect": "verified",
+   "verdict": "verified",
+   "agree": true,
+   "provenza_reason": null,
+   "reason_matches": null,
+   "output": "VERIFIED  proof of authority for action 6 (proxy.stripe, allowed) of agent 5"
+  },
+  {
+   "case": "authority/release-re-signed-without-pin",
+   "expect": "verified",
+   "verdict": "verified",
+   "agree": true,
+   "provenza_reason": null,
+   "reason_matches": null,
+   "output": "VERIFIED, WITH GAPS  proof of authority for action 1 (files.read, allowed) of agent 1\nnot proven: task: the passkey of the person who gave the task is not in the signed manifest"
+  },
+  {
+   "case": "authority/release-re-signed-with-pin",
+   "expect": "not_verified",
+   "verdict": "not_verified",
+   "agree": true,
+   "provenza_reason": "none of the passkeys you gave signed this release",
+   "reason_matches": true,
+   "output": "NOT VERIFIED  none of the passkeys you gave signed this release"
+  },
+  {
+   "case": "authority/release-re-signed-claiming-the-pinned-passkey",
+   "expect": "not_verified",
+   "verdict": "not_verified",
+   "agree": true,
+   "provenza_reason": "the manifest lists a passkey of user 1 whose fingerprint is not its key's",
+   "reason_matches": true,
+   "output": "NOT VERIFIED  the manifest lists a passkey of user 1 whose fingerprint is not its key's"
+  },
+  {
+   "case": "authority/quorum-of-one-passkey",
+   "expect": "not_verified",
+   "verdict": "not_verified",
+   "agree": true,
+   "provenza_reason": "2 valid administrator signature(s) with 1 distinct passkey(s); the governing manifest requires 2",
+   "reason_matches": true,
+   "output": "NOT VERIFIED  2 valid administrator signature(s) with 1 distinct passkey(s); the governing manifest requires 2"
+  },
+  {
+   "case": "authority/file-names-another-organization",
+   "expect": "not_verified",
+   "verdict": "not_verified",
+   "agree": true,
+   "provenza_reason": "the file names organization 99, but the action is in the audit log of organization 1",
+   "reason_matches": true,
+   "output": "NOT VERIFIED  the file names organization 99, but the action is in the audit log of organization 1"
+  },
+  {
+   "case": "authority/delegation-hop-unsigned",
+   "expect": "not_verified",
+   "verdict": "not_verified",
+   "agree": true,
+   "provenza_reason": "not proven: delegation: hop 1 is not signed - the signed manifest lists a key for agent 3; that it had none when it delegated rests on the server's word",
+   "reason_matches": true,
+   "output": "NOT VERIFIED  (--require-full)\nnot proven: delegation: hop 1 is not signed - the signed manifest lists a key for agent 3; that it had none when it delegated rests on the server's word"
+  },
+  {
+   "case": "authority/delegation-hop-other-chain",
+   "expect": "not_verified",
+   "verdict": "not_verified",
+   "agree": true,
+   "provenza_reason": "delegation hop 1 is in chain 99, not chain 1",
+   "reason_matches": true,
+   "output": "NOT VERIFIED  delegation hop 1 is in chain 99, not chain 1"
+  },
+  {
+   "case": "authority/unsigned-call-require-full",
+   "expect": "not_verified",
+   "verdict": "not_verified",
+   "agree": true,
+   "provenza_reason": "not proven: agent: the agent did not sign this call - only its API key identified it to the mcp_gateway",
+   "reason_matches": true,
+   "output": "NOT VERIFIED  (--require-full)\nnot proven: agent: the agent did not sign this call - only its API key identified it to the mcp_gateway"
+  },
+  {
+   "case": "authority/task-text-changed",
+   "expect": "not_verified",
+   "verdict": "not_verified",
+   "agree": true,
+   "provenza_reason": "task: not the task the action's evidence names",
+   "reason_matches": true,
+   "output": "NOT VERIFIED  task: not the task the action's evidence names"
+  },
+  {
+   "case": "authority/task-signature-changed",
+   "expect": "not_verified",
+   "verdict": "not_verified",
+   "agree": true,
+   "provenza_reason": "task: the session key's signature does not verify",
+   "reason_matches": true,
+   "output": "NOT VERIFIED  task: the session key's signature does not verify"
+  },
+  {
+   "case": "authority/task-missing",
+   "expect": "not_verified",
+   "verdict": "not_verified",
+   "agree": true,
+   "provenza_reason": "the action names task #1, but the file does not carry it",
+   "reason_matches": true,
+   "output": "NOT VERIFIED  the action names task #1, but the file does not carry it"
+  },
+  {
+   "case": "authority/tool-definition-changed",
+   "expect": "not_verified",
+   "verdict": "not_verified",
+   "agree": true,
+   "provenza_reason": "the action is not in its seal - its evidence was altered",
+   "reason_matches": true,
+   "output": "NOT VERIFIED  the action is not in its seal - its evidence was altered"
+  },
+  {
+   "case": "authority/pin-changed-in-release",
+   "expect": "not_verified",
+   "verdict": "not_verified",
+   "agree": true,
+   "provenza_reason": "a document does not hash to what the release names",
+   "reason_matches": true,
+   "output": "NOT VERIFIED  a document does not hash to what the release names"
+  },
+  {
+   "case": "authority/rights-changed-in-release",
+   "expect": "not_verified",
+   "verdict": "not_verified",
+   "agree": true,
+   "provenza_reason": "a document does not hash to what the release names",
+   "reason_matches": true,
+   "output": "NOT VERIFIED  a document does not hash to what the release names"
+  },
+  {
+   "case": "authority/release-signature-removed",
+   "expect": "not_verified",
+   "verdict": "not_verified",
+   "agree": true,
+   "provenza_reason": "0 valid administrator signature(s); the governing manifest requires 1",
+   "reason_matches": true,
+   "output": "NOT VERIFIED  0 valid administrator signature(s); the governing manifest requires 1"
+  },
+  {
+   "case": "authority/releases-missing",
+   "expect": "not_verified",
+   "verdict": "not_verified",
+   "agree": true,
+   "provenza_reason": "the action names signed release #1, but the file carries no releases",
+   "reason_matches": true,
+   "output": "NOT VERIFIED  the action names signed release #1, but the file carries no releases"
+  },
+  {
+   "case": "authority/request-signed-for-other-arguments",
+   "expect": "not_verified",
+   "verdict": "not_verified",
+   "agree": true,
+   "provenza_reason": "the action is not in its seal - its evidence was altered",
+   "reason_matches": true,
+   "output": "NOT VERIFIED  the action is not in its seal - its evidence was altered"
+  },
+  {
+   "case": "authority/untrusted-passkey",
+   "expect": "not_verified",
+   "verdict": "not_verified",
+   "agree": true,
+   "provenza_reason": "none of the passkeys you gave signed this release",
+   "reason_matches": true,
+   "output": "NOT VERIFIED  none of the passkeys you gave signed this release"
+  },
+  {
+   "case": "authority/other-agent-key",
+   "expect": "not_verified",
+   "verdict": "not_verified",
+   "agree": true,
+   "provenza_reason": "the request was signed by another key than the agent fingerprint you gave",
+   "reason_matches": true,
+   "output": "NOT VERIFIED  the request was signed by another key than the agent fingerprint you gave"
+  },
+  {
+   "case": "authority/untrusted-audit-key",
+   "expect": "not_verified",
+   "verdict": "not_verified",
+   "agree": true,
+   "provenza_reason": "the checkpoint is signed by SHA256:tdrmuyFSXI7RBR3RjGHLjUtTDAo0lHRoC55pp7RFLXg, which you do not trust",
+   "reason_matches": true,
+   "output": "NOT VERIFIED  the checkpoint is signed by SHA256:tdrmuyFSXI7RBR3RjGHLjUtTDAo0lHRoC55pp7RFLXg, which you do not trust"
+  },
+  {
+   "case": "authority/approval-changed",
+   "expect": "not_verified",
+   "verdict": "not_verified",
+   "agree": true,
+   "provenza_reason": "approval: it approves another call (input_sha256)",
+   "reason_matches": true,
+   "output": "NOT VERIFIED  approval: it approves another call (input_sha256)"
+  },
+  {
+   "case": "authority/delegation-hop-changed",
+   "expect": "not_verified",
+   "verdict": "not_verified",
+   "agree": true,
+   "provenza_reason": "delegation hop 1: Ed25519 signature does not verify",
+   "reason_matches": true,
+   "output": "NOT VERIFIED  delegation hop 1: Ed25519 signature does not verify"
+  },
+  {
+   "case": "receipt/witness-changed",
+   "expect": "not_verified",
+   "verdict": "not_verified",
+   "agree": true,
+   "provenza_reason": "the action is not in its seal - its evidence was altered",
+   "reason_matches": true,
+   "output": "NOT VERIFIED  the action is not in its seal - its evidence was altered"
+  },
+  {
+   "case": "receipt/other-proxy-key",
+   "expect": "not_verified",
+   "verdict": "not_verified",
+   "agree": true,
+   "provenza_reason": "witness: signed by proxy key SHA256:1ehYpDZ1H435ueyybFu2wP2GhLogKK4mUawOdc37CtE, not one of the keys you gave",
+   "reason_matches": true,
+   "output": "NOT VERIFIED  witness: signed by proxy key SHA256:1ehYpDZ1H435ueyybFu2wP2GhLogKK4mUawOdc37CtE, not one of the keys you gave"
+  },
+  {
+   "case": "completeness/action-dropped",
+   "expect": "not_verified",
+   "verdict": "not_verified",
+   "agree": true,
+   "provenza_reason": "seal 3: 1 actions given, the seal holds 2",
+   "reason_matches": true,
+   "output": "NOT VERIFIED  seal 3: 1 actions given, the seal holds 2"
+  },
+  {
+   "case": "completeness/action-changed",
+   "expect": "not_verified",
+   "verdict": "not_verified",
+   "agree": true,
+   "provenza_reason": "seal 1: the actions given do not hash to its root - one was added, dropped or altered",
+   "reason_matches": true,
+   "output": "NOT VERIFIED  seal 1: the actions given do not hash to its root - one was added, dropped or altered"
+  },
+  {
+   "case": "completeness/seal-dropped",
+   "expect": "not_verified",
+   "verdict": "not_verified",
+   "agree": true,
+   "provenza_reason": "seal 3 does not follow seal 1 - a seal is missing between them",
+   "reason_matches": true,
+   "output": "NOT VERIFIED  seal 3 does not follow seal 1 - a seal is missing between them"
+  }
+ ]
+}
