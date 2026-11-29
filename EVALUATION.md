@@ -101,7 +101,7 @@ Agent Receipts is an open format for signed receipts of agent actions, with SDKs
 **What this does and doesn't show:**
 - The change is in Agent Receipts' released specification (0.7.0) and its Go, TypeScript and Python SDKs (#1231).
 - AMEP contributed the time semantics. The scope check, the resolver contract and the carrier decision are the maintainer's own.
-- **The maintainer's own corpus:** 83 cases generated from their resolver contract (`cross-sdk-tests/grounded_tier_vectors.json`, at `617c22c`). AMEP's reading is in [`interop/agent-receipts/grounded-tier/`](interop/agent-receipts/grounded-tier/): 51 of 83 give the same class of answer, and 6 are outside AMEP's model. It found one AMEP bug, fixed in #64, and two AMEP gaps, #67 and #68. It was posted for the maintainers' review on the terms of #1204 (agent-receipts/obsigna#1207). **They have not yet reviewed it.**
+- **The maintainer's own corpus:** 83 cases generated from their resolver contract (`cross-sdk-tests/grounded_tier_vectors.json`, at `617c22c`). AMEP's reading is in [`interop/agent-receipts/grounded-tier/`](interop/agent-receipts/grounded-tier/): 54 of 83 give the same class of answer, and 6 are outside AMEP's model. It found one AMEP bug, fixed in #64, and two AMEP gaps: #68, fixed (a violation now outranks a missing revocation status), and #67, open. It was posted for the maintainers' review on the terms of #1204 (agent-receipts/obsigna#1207). **They have not yet reviewed it.**
 
 ## What has not been checked yet
 

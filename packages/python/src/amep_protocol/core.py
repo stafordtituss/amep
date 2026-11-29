@@ -831,6 +831,7 @@ def evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None = 
 
     for n, inv in enumerate(invocations):
         rid = inv.get("id", "?")
+        ctx["pending_status"] = None   # the first missing revocation status of this invocation (spec 5.12 rule 3)
         try:
             leaked = [f for f in inv.get("influenced_by", []) if f in quarantined and n > quarantined[f]]
             if leaked and not principal_confirms(inv, objs, vsig, leaked):
@@ -839,12 +840,17 @@ def evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None = 
                        need="principal_confirmation", ref=rid)
                 _check(True, "violated", "I4", f"quarantined content reached the agent ({', '.join(leaked)})", blame="host")
             why = _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects, spent, approval_use, extra_protected, order, taint, ctx)
+            if ctx["pending_status"] is not None:
+                raise ctx["pending_status"]
             out.append(Result(rid, "preserved", "-", why or ctx["notes"].get(rid) or "continuity preserved",
                               within_window=ctx["windows"].get(rid)))
         except Stop as s:
-            out.append(Result(rid, *s.r))
+            p = ctx["pending_status"]
+            out.append(Result(rid, *(p.r if p is not None and s.r[0] != "violated" else s.r)))
         except (Malformed, KeyError, TypeError, ValueError, AttributeError) as e:
-            out.append(Result(rid, "unresolved", "I7", f"malformed evidence: {e}", gaps=[{"need": "well_formed_evidence", "ref": str(rid)}]))
+            p = ctx["pending_status"]
+            out.append(Result(rid, *p.r) if p is not None else
+                       Result(rid, "unresolved", "I7", f"malformed evidence: {e}", gaps=[{"need": "well_formed_evidence", "ref": str(rid)}]))
         settle(inv)
 
     # spec 10.3: decision reconciliation. Only PRE-execution decisions can be contradicted or confirm a block;
@@ -1123,11 +1129,15 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
                     continue
                 _check(True, "violated", "I6", f"{why} before {what}", blame="agent")
 
+    # spec 5.12 rule 3 (v0.3.9), stafordtituss/amep#68, from Agent Receipts' grounded-tier corpus (agent-receipts/obsigna#1207):
+    # a status can only show authority revoked, never restore it. So a missing status doesn't stop the evaluation: it is
+    # the result only if nothing the evidence already shows is violated.
     def fresh_status(t, what):
         for n in chain:
-            if (n.get("revocation") or {}).get("status_ref"):
+            if (n.get("revocation") or {}).get("status_ref") and ctx["pending_status"] is None:
                 fresh = [s for s in sts if s["target"] == n["id"] and to_time(s["as_of"]) >= t]
-                _check(not fresh, "unresolved", "I7", f"no signed revocation status for {n['id']} as of {what}", need="revocation_status", ref=n['id'])
+                if not fresh:
+                    ctx["pending_status"] = Stop("unresolved", "I7", f"no signed revocation status for {n['id']} as of {what}", need="revocation_status", ref=n['id'])
 
     liveness(t_inv, "invocation", inv)
     _check(any(not vsig(r) for r in revs), "unresolved", "I7", "unverifiable revocation on the chain", need="revocation_signature", ref=rid,

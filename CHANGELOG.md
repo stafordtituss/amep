@@ -3,6 +3,12 @@
 Specification drafts, conformance-suite versions and package versions are listed together. Package versions follow PEP 440 (Python) and SemVer (npm).
 
 
+## A violation outranks a missing revocation status (unreleased)
+
+- **The gap (#68), found running Agent Receipts' grounded-tier corpus (agent-receipts/obsigna#1207):** when a mandate needed a revocation status the packet didn't carry, AMEP returned `unresolved` (I7) before checking anything else. So an effect plainly after `exp` was reported as missing status. Agent Receipts reports it as outside the grant's window, and that's the better answer: a status can only show authority revoked, never restore it.
+- **Now (spec 5.12 rule 3, suite v0.3.9):** a missing status doesn't stop the evaluation. A violation the evidence already shows is the result; otherwise the missing status is, also when other evidence is missing too. The invocation is evaluated to the end, so its effects count toward verifier state as any other's do.
+- **Suite v0.3.9:** 3 new must-reject vectors, 317 in all: an effect after expiry and one before `nbf`, each with the status missing (`violated`, I2), which both verifiers on main fail; and no receipt with the status missing (`unresolved`, I7), which pins the unchanged case. In the corpus reading, the three precedence cases now agree: 54 of 83.
+
 ## Times that name no real instant (unreleased)
 
 - **The bug, found running Agent Receipts' grounded-tier corpus (agent-receipts/obsigna, spec 0.7.0 §7.9):** the two reference verifiers disagreed on times in the right form that name no real instant. The JavaScript verifier read `2026-02-30` as 2 March, `2026-02-29` as 1 March and hour `24` as the next day. The Python verifier refused all three. The conformance suite had no such vector.

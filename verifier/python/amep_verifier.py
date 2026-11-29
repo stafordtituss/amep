@@ -258,6 +258,15 @@ def vectors():
         revocable(p, I), p.update(statuses=[I.sign({"kind": "status", "target": "m-1", "as_of": 12})])))
     add("status shows revoked before action", ("violated", "I6"), lambda p, I, *a: (
         revocable(p, I), p.update(statuses=[I.sign({"kind": "status", "target": "m-1", "as_of": 12, "revoked_at": 7})])))
+    # spec 5.12 rule 3 (v0.3.9), stafordtituss/amep#68, from Agent Receipts' grounded-tier corpus: a missing status can only
+    # hide a revocation, never restore authority, so a departure the evidence already shows is violated. Without one, the
+    # missing status is still the result, also when other evidence is missing too.
+    add("effect after expiry, with the revocation status missing", ("violated", "I2"), lambda p, I, H, O, X: (
+        p.update(effects=[O.sign({**p["effects"][0], "executed": {**p["effects"][0]["executed"], "t": 95}})]), revocable(p, I)))
+    add("effect before nbf, with the revocation status missing", ("violated", "I2"), lambda p, I, H, O, X: (
+        p.update(mandates=[I.sign({**p["mandates"][0], "claims": claims_of(p, "mandates", nbf=20)})]),
+        p.update(delegations=[I.sign({**p["delegations"][0], "claims": claims_of(p, "delegations", nbf=20)})]), revocable(p, I)))
+    add("no receipt, with the revocation status missing", ("unresolved", "I7"), lambda p, I, *a: (revocable(p, I), p.update(effects=[])))
     # 3. actor required for high-impact effects
     add("independently observed high-impact effect", ("preserved", "-"), lambda p, *a: high_impact(p))
     add("high-impact effect without actor", ("unresolved", "I10"), lambda p, *a: high_impact(p, actor=None))

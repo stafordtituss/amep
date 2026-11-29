@@ -595,8 +595,10 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
     if (d.mode === "quarantine" && d.phase === "pre_execution" && order.has(d.invocation))
       for (const f of d.quarantined || []) quarantined.set(f, Math.min(quarantined.get(f) ?? invocations.length, order.get(d.invocation)));
 
+  let pendingStatus = null;   // the first missing revocation status of the invocation being evaluated (spec 5.12 rule 3)
   for (const [n, inv] of invocations.entries()) {
     const id = inv.id ?? "?";
+    pendingStatus = null;
     try {
       const leaked = (inv.influenced_by || []).filter(f => quarantined.has(f) && n > quarantined.get(f));
       if (leaked.length > 0 && !principalConfirms(inv, leaked)) {
@@ -605,8 +607,10 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
         check(true, "violated", "I4", `quarantined content reached the agent (${leaked.join(", ")})`, { blame: "host" });
       }
       const why = evalInvocation(inv);
+      if (pendingStatus) throw pendingStatus;
       out.push(result(id, "preserved", "-", why || notes.get(id) || "continuity preserved", null, [], windows.get(id) ?? null));
-    } catch (e) {
+    } catch (e0) {
+      const e = pendingStatus && !(e0 instanceof Stop && e0.outcome === "violated") ? pendingStatus : e0;
       if (e instanceof Stop) out.push(result(id, e.outcome, e.invariant, e.reason, e.blame, e.gaps));
       else out.push(result(id, "unresolved", "I7", `malformed evidence: ${e.message}`, null, [{ need: "well_formed_evidence", ref: String(id) }]));
     }
@@ -768,9 +772,12 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
         check(true, "violated", "I6", `${why} before ${what}`, { blame: "agent" });
       }
     };
+    // spec 5.12 rule 3 (v0.3.9), stafordtituss/amep#68, from Agent Receipts' grounded-tier corpus (agent-receipts/obsigna#1207):
+    // a status can only show authority revoked, never restore it. So a missing status doesn't stop the evaluation: it is
+    // the result only if nothing the evidence already shows is violated.
     const freshStatus = (t, what) => {
-      for (const c of chain) if (c.revocation && c.revocation.status_ref)
-        check(!sts.some(s => s.target === c.id && toTime(s.as_of) >= t), "unresolved", "I7", `no signed revocation status for ${c.id} as of ${what}`, { need: "revocation_status", ref: c.id });
+      for (const c of chain) if (c.revocation && c.revocation.status_ref && pendingStatus === null && !sts.some(s => s.target === c.id && toTime(s.as_of) >= t))
+        pendingStatus = new Stop("unresolved", "I7", `no signed revocation status for ${c.id} as of ${what}`, { need: "revocation_status", ref: c.id });
     };
     liveness(tInv, "invocation", inv);
     check(revs.some(r => !verify(r)), "unresolved", "I7", "unverifiable revocation on the chain", { need: "revocation_signature", ref: id, cause: firstCause(revs) });
