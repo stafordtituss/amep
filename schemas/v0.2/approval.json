@@ -2,7 +2,7 @@
  "$schema": "https://json-schema.org/draft/2020-12/schema",
  "$id": "https://amep.example/schemas/v0.2/approval.json",
  "title": "approval",
- "description": "ApprovalBinding (spec 5.10). Signed by role approver. The digest excludes t. Exactly one of effect_digest and effect_digests (an operation approval, v0.3).",
+ "description": "ApprovalBinding (spec 5.10). Signed by role approver. The digest excludes t. Exactly one of effect_digest and effect_digests (an operation approval, v0.3). A max_value (a capped approval, v0.3) goes only beside effect_digest, which then excludes value.amount too.",
  "type": "object",
  "required": [
   "kind",
@@ -26,6 +26,23 @@
    "items": {
     "type": "string",
     "pattern": "^[0-9a-f]{64}$"
+   }
+  },
+  "max_value": {
+   "description": "The most the approved effect may move, in the unit of its value (spec 5.10, capped approvals; v0.3).",
+   "type": "object",
+   "required": [
+    "amount",
+    "unit"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "amount": {
+     "$ref": "common.json#/$defs/amount"
+    },
+    "unit": {
+     "$ref": "common.json#/$defs/unit"
+    }
    }
   },
   "presence": {
@@ -79,5 +96,10 @@
     "effect_digests"
    ]
   }
- ]
+ ],
+ "dependentRequired": {
+  "max_value": [
+   "effect_digest"
+  ]
+ }
 }

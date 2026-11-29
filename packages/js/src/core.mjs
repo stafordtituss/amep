@@ -235,6 +235,16 @@ export function effectIdentity(x) {
   return out;
 }
 export const approvalDigest = x => digest(effectIdentity(x));
+// spec 5.10, capped approvals (v0.3, amep#31): the effect identity without value.amount as well. Only the amount is left
+// out, so the unit and every other member stay bound, and a body without value never matches an approval issued for one
+// with it.
+export function cappedIdentity(x) {
+  const out = effectIdentity(x);
+  if (out.value && typeof out.value === "object" && !Array.isArray(out.value))
+    out.value = Object.fromEntries(Object.entries(out.value).filter(([k]) => k !== "amount"));
+  return out;
+}
+export const cappedDigest = x => digest(cappedIdentity(x));
 
 // ---- claim algebra (spec 6.3, 7) ----
 const patMatch = (v, p) => p === "*" || v === p || (p.endsWith("*") && v.startsWith(p.slice(0, -1)));
@@ -961,15 +971,36 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
         check(!("effect_digest" in ap), "unresolved", "I7", "approval has no effect_digest or effect_digests",
           { need: "approval", ref: ap.id ?? "?" });
       }
+      // A capped approval (spec 5.10, v0.3, amep#31) names a maximum instead of the exact amount: max_value {amount, unit}
+      // beside effect_digest, which then binds the body without value.amount. From the fees vector of amep#30.
+      const capped = "max_value" in ap;
+      const mv = ap.max_value;
+      let cap = null;
+      if (capped) {
+        check(listed !== null || !mv || typeof mv !== "object" || Array.isArray(mv) || Object.keys(mv).sort().join() !== "amount,unit",
+          "unresolved", "I7", "max_value must be {amount, unit}, beside effect_digest", { need: "approval", ref: ap.id ?? "?" });
+        cap = amountUnits(mv.amount, unitOf(mv.unit));
+        if (listed === null) opUse = "cap:" + ap.effect_digest; // its use is recorded under the approval, not per body
+      }
       for (const [d, x] of bodies) {
         const nExec = effectsOf.filter(([, dd]) => dd === d).length;
-        if (listed === null) {
-          check(ap.effect_digest !== d, "violated", "I8", "approval not bound to the executed effect", { blame: "agent" });
-          check(nExec > 1, "violated", "I8", `one approval, but the approved effect was executed ${nExec} times`, { blame: "agent" });
-        } else {
+        if (listed !== null) {
           const nOk = listed.filter(y => y === d).length;
           check(nExec > nOk, "violated", "I8", nOk === 0 ? "the operation approval does not cover the executed effect"
             : `the operation approval covers this effect ${nOk} time(s), but it was executed ${nExec} times`, { blame: "agent" });
+        } else if (capped) {
+          check(cappedDigest(x) !== ap.effect_digest, "violated", "I8", "approval not bound to the executed effect", { blame: "agent" });
+          check(!("value" in x), "unresolved", "I7", "the approval names a maximum, but the receipt records no value",
+            { need: "value", ref: ap.id });
+          check(x.value.unit !== mv.unit, "violated", "I8", `the debit is in ${x.value.unit}, the approval's maximum in ${mv.unit}`, { blame: "agent" });
+          check(amountUnits(x.value.amount, mv.unit) > cap, "violated", "I8",
+            `the debit of ${x.value.amount} is over the approval's maximum of ${mv.amount}`, { blame: "agent" });
+          // single use: a capped approval covers one effect, whatever its amount, so the count is over every effect it
+          // matches, not per distinct body
+          check(effectsOf.length > 1, "violated", "I8", `one approval, but ${effectsOf.length} effects were executed under its maximum`, { blame: "agent" });
+        } else {
+          check(ap.effect_digest !== d, "violated", "I8", "approval not bound to the executed effect", { blame: "agent" });
+          check(nExec > 1, "violated", "I8", `one approval, but the approved effect was executed ${nExec} times`, { blame: "agent" });
         }
         check(!!ap.consumed, "violated", "I8", "approval already consumed", { blame: "agent" });
         check("expiry" in ap && toTime(ap.expiry) < Math.max(tInv, toTime(x.t)), "violated", "I8", "approval expired", { blame: "agent" });
@@ -977,14 +1008,14 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
       }
       // single use first: an approval another call already used is a violation, whatever holds it (spec 5.10)
       for (const d of bodies.keys()) {
-        const use = listed === null ? d : opUse;
+        const use = listed === null && !capped ? d : opUse;
         const first = approvalUse[ap.id] ?? [id, use];
         check(first[0] !== id || first[1] !== use, "violated", "I8", `approval already used by ${first[0]}`, { blame: "agent" });
       }
       // spec 5.10, held approvals: after every check that decides violated, so a hold never hides a violation (the single-use
       // check used to come after it, so a hold placed after the approval's first use hid a double use; found by formal/)
       // this call's receipts show it used the approval, held or not: record the use first, so a third call is a double use
-      for (const d of bodies.keys()) approvalUse[ap.id] ??= [id, listed === null ? d : opUse];
+      for (const d of bodies.keys()) approvalUse[ap.id] ??= [id, listed === null && !capped ? d : opUse];
       const holder = Object.hasOwn(apprHeld, ap.id) && bodies.size ? apprHeld[ap.id] : null;
       check(holder !== null && holder.invocation !== id, "unresolved", "I7",
         `approval ${ap.id} is held for ${holder?.invocation}, whose outcome is unknown`, { need: "held_outcome", ref: holder?.invocation });

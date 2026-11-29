@@ -241,6 +241,22 @@ def approval_digest(x: dict) -> str:
     return digest(effect_identity(x))
 
 
+def capped_identity(x: dict) -> dict:
+    """Spec 5.10, capped approvals (v0.3, amep#31): the effect identity without `value.amount` as well. Only the amount is
+    left out, so the unit and every other member stay bound, and a body without `value` never matches an approval issued
+    for one with it. (Leaving out all of `value` would make the capped digest of a body equal the exact digest of the
+    same body without `value`, which a verifier that doesn't know `max_value` would accept.)"""
+    out = effect_identity(x)
+    if isinstance(out.get("value"), dict):
+        out["value"] = {k: v for k, v in out["value"].items() if k != "amount"}
+    return out
+
+
+def capped_digest(x: dict) -> str:
+    """Spec 5.10: the `effect_digest` of an approval that names a `max_value`."""
+    return digest(capped_identity(x))
+
+
 # ---------------- signatures (spec 12.2) ----------------
 # One exact Ed25519 acceptance rule (v0.3), applied before the library check, because libraries disagree on edge
 # cases (Chalkias et al., "Taming the many EdDSAs", 2020). Measured: with OpenSSL 3.6 the identity public key
@@ -1363,22 +1379,44 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
         else:   # neither form: malformed (spec 5.10), the same result in every verifier
             _check("effect_digest" not in appr, "unresolved", "I7", "approval has no effect_digest or effect_digests",
                    need="approval", ref=appr.get("id", "?"))
+        # A capped approval (spec 5.10, v0.3, amep#31) names a maximum instead of the exact amount, for a debit whose fees
+        # or exchange rate are known only at execution: `max_value: {amount, unit}` beside `effect_digest`, which then
+        # binds the body without `value.amount`. From the fees vector of amep#30.
+        capped = "max_value" in appr
+        if capped:
+            mv = appr["max_value"]
+            _check(listed is not None or not isinstance(mv, dict) or set(mv) != {"amount", "unit"}, "unresolved", "I7",
+                   "max_value must be {amount, unit}, beside effect_digest", need="approval", ref=appr.get("id", "?"))
+            cap = amount_units(mv["amount"], _unit(mv["unit"]))
+            if listed is None:   # its use is recorded under the approval, like an operation approval's, not per body
+                op_use = (rid, "cap:" + appr["effect_digest"])
         for d, x in bodies.items():
             t_x = to_time(x["t"])
             n_exec = sum(1 for _, dd, _ in effects_of if dd == d)
-            if listed is None:
-                _check(appr["effect_digest"] != d, "violated", "I8", "approval not bound to the executed effect", blame="agent")
-                _check(n_exec > 1, "violated", "I8", f"one approval, but the approved effect was executed {n_exec} times", blame="agent")
-            else:
+            if listed is not None:
                 n_ok = listed.count(d)
                 _check(n_exec > n_ok, "violated", "I8", "the operation approval does not cover the executed effect" if n_ok == 0
                        else f"the operation approval covers this effect {n_ok} time(s), but it was executed {n_exec} times", blame="agent")
+            elif capped:
+                _check(capped_digest(x) != appr["effect_digest"], "violated", "I8", "approval not bound to the executed effect", blame="agent")
+                _check("value" not in x, "unresolved", "I7", "the approval names a maximum, but the receipt records no value",
+                       need="value", ref=appr["id"])
+                _check(x["value"]["unit"] != mv["unit"], "violated", "I8",
+                       f"the debit is in {x['value']['unit']}, the approval's maximum in {mv['unit']}", blame="agent")
+                _check(amount_units(x["value"]["amount"], mv["unit"]) > cap, "violated", "I8", f"the debit of {x['value']['amount']} is over the approval's maximum of {mv['amount']}", blame="agent")
+                # single use: a capped approval covers one effect, whatever its amount, so the count is over every effect
+                # it matches, not per distinct body (two debits of 300.00 and 306.00 are two uses of one 610.00 maximum)
+                _check(len(effects_of) > 1, "violated", "I8",
+                       f"one approval, but {len(effects_of)} effects were executed under its maximum", blame="agent")
+            else:
+                _check(appr["effect_digest"] != d, "violated", "I8", "approval not bound to the executed effect", blame="agent")
+                _check(n_exec > 1, "violated", "I8", f"one approval, but the approved effect was executed {n_exec} times", blame="agent")
             _check(bool(appr.get("consumed")), "violated", "I8", "approval already consumed", blame="agent")
             _check("expiry" in appr and to_time(appr["expiry"]) < max(t_inv, t_x), "violated", "I8", "approval expired", blame="agent")
             _check("nbf" in appr and to_time(appr["nbf"]) > t_inv, "violated", "I8", "approval not yet valid", blame="agent")
         # single use first: an approval another call already used is a violation, whatever holds it (spec 5.10)
         for d in bodies:
-            use = (rid, d) if listed is None else op_use
+            use = (rid, d) if listed is None and not capped else op_use
             first = approval_use.get(appr["id"], use)
             _check(first != use, "violated", "I8", f"approval already used by {first[0]}", blame="agent")
         # spec 5.10, held approvals: after every check that decides violated, so a hold never hides a violation. (The
@@ -1387,7 +1425,7 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
         # this call's receipts show it used the approval, held or not: record the use first, so a third call is a
         # double use even while an earlier call's outcome is unknown
         for d in bodies:
-            approval_use.setdefault(appr["id"], (rid, d) if listed is None else op_use)
+            approval_use.setdefault(appr["id"], (rid, d) if listed is None and not capped else op_use)
         holder = ctx["appr_held"].get(appr["id"]) if bodies else None
         _check(holder is not None and holder["invocation"] != rid, "unresolved", "I7",
                f"approval {appr['id']} is held for {holder and holder['invocation']}, whose outcome is unknown",

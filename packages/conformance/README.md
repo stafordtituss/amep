@@ -33,9 +33,9 @@ node packages/conformance/bin/amep-conformance.mjs verify \
 
 | Verifier | Result |
 |---|---|
-| Python `amep-protocol` | 323/323 |
-| JavaScript `@stafordtituss/amep` | 323/323 |
-| A verifier that answers "preserved" to everything | 85/323: every positive vector, no must-reject vector |
+| Python `amep-protocol` | 340/340 |
+| JavaScript `@stafordtituss/amep` | 340/340 |
+| A verifier that answers "preserved" to everything | 91/340: every positive vector, no must-reject vector |
 
 ## `import`: bring your own records
 

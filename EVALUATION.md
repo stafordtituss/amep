@@ -108,7 +108,7 @@ Agent Receipts is an open format for signed receipts of agent actions, with SDKs
 
 ## What has not been checked yet
 
-- **The current suite:** no independent implementation has run suite v0.3.3 to v0.3.10. Brennan Zambo's results are against the core suite as of 24 November.
+- **The current suite:** no independent implementation has run suite v0.3.3 to v0.3.11. Brennan Zambo's results are against the core suite as of 24 November.
 - **The interop suites** (approval-path attacks, delegation continuity) have no outside run.
 - **The 0.3.1 to 0.3.4 rule changes,** apart from tclancy's review of his own findings. The 0.3.2 changes came from AMEP's own mapping of the OWASP Agentic Evidence scenarios (OWASP/Agentic-Evidence#22). That project's scenario author reviewed the expected outcomes and corrected one cell. Nobody outside has checked AMEP's mapping of the scenarios into packets, or the rule changes that came from it.
 - **Production use:** nothing here shows AMEP in a production deployment.

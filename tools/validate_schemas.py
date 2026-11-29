@@ -33,6 +33,8 @@ EXPECTED_INVALID = {"must-reject/malformed-timestamp.json",
                     "must-reject/operation-approval-that-also-has-effect-digest.json",
                     "must-reject/operation-approval-with-an-empty-list.json",
                     "must-reject/approval-with-neither-effect-digest-nor-effect-digests.json",
+                    # v0.3: a max_value (a capped approval) goes only beside effect_digest
+                    "must-reject/a-maximum-beside-effect-digests-is-malformed.json",
                     # v0.3: grants is exclusive with actions/resources and never empty; an unversioned packet that
                     # carries both keeps v0.2 handling in the verifier, but is not valid against the v0.3 schema
                     "must-reject/grants-beside-actions-and-resources.json", "must-reject/grants--an-empty-list.json",
