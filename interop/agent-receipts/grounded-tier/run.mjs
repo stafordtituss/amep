@@ -11,6 +11,8 @@
 //                           checked (status_ref) and no status in the packet.
 //   resolution failure, or no grant_ref on the receipt -> no mandate in the packet.
 //   the receipt          -> one invocation and one effect receipt per claimed scope, at action_timestamp, as given.
+//   the verifier's clock_skew_ms -> clock_skew on the receipt signer's key, in seconds (spec 5.12.3: a time within the
+//                           skew of nbf or exp is unresolved). A negative skew stays a config error AMEP has no counterpart for.
 // What AMEP has no member for is reported, not mapped: the receipt's claimed principal (PRINCIPAL_GRANT_MISMATCH),
 // the risk tier (checked: false), verifier options (config errors), and the stated-time warnings.
 import { readFileSync, writeFileSync } from "node:fs";
@@ -61,7 +63,7 @@ function why(c, v, expected) {
   if (expected === "not_checked") return "risk tier: Agent Receipts checks only high and critical; AMEP has no tier";
   if (expected === "principal_mismatch") return "the receipt's claimed principal: AMEP has no member for it";
   const t = c.receipt.action_timestamp, g = c.resolver.grant ?? {};
-  if (c.clock_skew_ms > 0) return "clock skew at a validity boundary: AMEP applies skew only to revocation ordering (5.12.2), not to nbf/exp";
+  if (c.clock_skew_ms > 0 && expected === "violated" && t && g.expires_at && Date.parse(t) - c.clock_skew_ms === Date.parse(g.expires_at)) return "boundary convention: AMEP's exp is the last valid instant; Agent Receipts' window ends before it";
   if (expected === "violated" && t && g.expires_at && Date.parse(t) === Date.parse(g.expires_at)) return "boundary convention: AMEP's exp is the last valid instant; Agent Receipts' window ends before it";
   if (/malformed|missing|empty|expires/.test(c.name) && expected === "unresolved") return "malformed grant: Agent Receipts rejects the grant (UNGROUNDED_PRINCIPAL); AMEP reads it as given";
   if (/no signed revocation status/.test(v.reason) && expected === "violated") return "precedence: AMEP asks for the missing revocation status before it checks the validity window; Agent Receipts finds the action outside the window first";
@@ -76,10 +78,12 @@ const corpus = JSON.parse(readFileSync(process.argv[2], "utf8"));
 const rows = [];
 for (const c of corpus.cases) {
   const expected = arClass(c.expected);
-  const pk = toPacket(c), v = verdict(evaluate(pk, keys, sigOk));
+  const ks = c.clock_skew_ms > 0 ? { ...keys, [obs.kid]: { ...keys[obs.kid], clock_skew: c.clock_skew_ms / 1000 } } : keys;
+  const pk = toPacket(c), v = verdict(evaluate(pk, ks, sigOk));
   const agree = expected === v.outcome;
   const row = { case: c.name, spec: c.spec, agent_receipts: c.expected, expected_class: expected,
-    amep: { outcome: v.outcome, invariant: v.invariant, reason: v.reason, gaps: v.gaps ?? [] }, agree, packet: pk };
+    amep: { outcome: v.outcome, invariant: v.invariant, reason: v.reason, gaps: v.gaps ?? [] }, agree, packet: pk,
+    ...(ks !== keys ? { keys: ks } : {}) };
   if (!agree) row.difference = why(c, v, expected);
   rows.push(row);
 }

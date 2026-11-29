@@ -10,6 +10,7 @@ This is AMEP's reading of that corpus, on the terms of [#1204](https://github.co
 
 | Agent Receipts | AMEP |
 |---|---|
+| the verifier's `clock_skew_ms` | `clock_skew` on the receipt signer's key, in seconds (5.12.3) |
 | the resolved grant | a mandate signed by the authorization server: principal = `subject`, actions = `scopes`, resources `*`, `nbf` = `valid_from`, `exp` = `expires_at` (none: no expiry) |
 | `revocation: revoked` with `revoked_at` | a signed revocation at that time |
 | `revocation: unknown`, or `revoked` with no time | a mandate whose revocation status must be checked, with no status in the packet |
@@ -26,7 +27,7 @@ The outcomes compared:
 
 ## Results
 
-- **54 of 83 cases give the same class of answer** (51 at first; the three precedence cases agree since #68).
+- **57 of 83 cases give the same class of answer.** It was 51 at first. The three precedence cases agree since #68, and three of the four clock-skew cases since #67.
 - **6 cases are outside AMEP's model:**
   - the risk tier (2);
   - a verifier option (1);
@@ -34,16 +35,16 @@ The outcomes compared:
 - **Both AMEP reference verifiers agree on all 83.**
 - **Two differences led to AMEP fixes:**
   - **a bug:** the JavaScript verifier read `2026-02-30` and hour `24` as real times, which the Python verifier refused (stafordtituss/amep#64);
-  - **a precedence rule:** a violation now outranks a missing revocation status (stafordtituss/amep#68).
+  - **a precedence rule:** a violation now outranks a missing revocation status (stafordtituss/amep#68);
+  - **clock skew at the window:** a time within the clocks' skew of `nbf` or `exp` is `unresolved` (stafordtituss/amep#67). The verifier's `clock_skew_ms` maps to `clock_skew` on the receipt signer's key.
 
-  The counts above are with both fixes.
+  The counts above are with all three.
 
 | Difference | Cases | Where it lies |
 |---|---|---|
 | A malformed grant: Agent Receipts rejects it (`UNGROUNDED_PRINCIPAL`); AMEP reads the grant as given | 11 | Agent Receipts' resolver contract (§7.9.1) has rules AMEP leaves to the issuer |
-| Clock skew at a validity boundary | 4 | AMEP applies a skew bound only to revocation ordering (5.12.2), not to `nbf`/`exp`. **An AMEP gap,** open as #67 |
 | Time reading: lowercase `t`/`z`, or more than 3 fraction digits | 4 | AMEP's narrower RFC 3339 (5.1.1), by design. Agent Receipts floors to the millisecond |
-| The expiry instant | 2 | AMEP's `exp` is the last valid instant; Agent Receipts' window `[valid_from, expires_at)` excludes it. A convention: each is stated in its spec |
+| The expiry instant | 3 | AMEP's `exp` is the last valid instant; Agent Receipts' window `[valid_from, expires_at)` excludes it. A convention: each is stated in its spec |
 | Scope wildcards | 1 | In AMEP's mapping a trailing `*` matches any suffix; Agent Receipts compares scopes as exact strings. A mapping limit |
 | No claimed scope | 1 | AMEP has no call to judge |
 

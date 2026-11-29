@@ -525,6 +525,24 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
     if (typeof v !== "number" || !Number.isFinite(v) || v < 0 || v > 3600) throw new Malformed(`key ${kid}: clock_skew must be a number of seconds from 0 to 3600`);
     return v; };
   const sameOperator = (a, b) => { const ka = kidOf(a); if (ka !== null && ka === kidOf(b)) return true; const x = operatorOf(a); return x !== null && x === operatorOf(b); };
+  // spec 5.12.3 (v0.3.10), stafordtituss/amep#67, from Agent Receipts' grounded-tier corpus (agent-receipts/obsigna#1207):
+  // a node's nbf and exp are instants on its issuer's clock, and an effect's time is a reading of its observer's. Within
+  // their summed skew of a boundary (the 5.12.2 bound, the default between named operators included), whether the effect
+  // fell inside the window is not established. Clearly outside any node's window, it is decided as given.
+  const validityBand = (e, nodes) => {
+    const t = toTime(e.executed.t); let band = null;
+    for (const node of nodes) {
+      const c = node.claims || {}, a = operatorOf(node), b = operatorOf(e);
+      const fb = a !== null && b !== null && a !== b ? DEFAULT_CLOCK_SKEW : 0;
+      const s = sameOperator(node, e) ? 0 : clockSkew(node, fb) + clockSkew(e, fb);
+      const nbf = "nbf" in c ? toTime(c.nbf) : null, exp = "exp" in c ? toTime(c.exp) : null;
+      if ((nbf !== null && t + s < nbf) || (exp !== null && t - s > exp)) return null;
+      if (band || s <= 0) continue;
+      if (nbf !== null && t - s < nbf) band = { ref: node.id, edge: "nbf", s };
+      else if (exp !== null && t + s > exp) band = { ref: node.id, edge: "exp", s };
+    }
+    return band && { ...band, reason: `effect ${e.id ?? "?"} is within ${fmt(band.s)}s of ${band.ref}'s ${band.edge}, the bound on its signers' clocks (5.12.2): whether it fell inside the validity window is not established` };
+  };
   // spec 10.5.1 (v0.3): why a refused signature was refused, in a fixed order every verifier shares
   const sigCause = o => {
     if (!o || typeof o !== "object" || Array.isArray(o) || !o.proof || typeof o.proof !== "object" || Array.isArray(o.proof)) return "missing";
@@ -648,7 +666,7 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
   // that it did not. A receipt from the actor, or from a key of its own operator, showing it executed what it declared
   // outside its authority is an admission: violated, charged to the actor. It never convicts another party, so a record
   // in which the executed effect differs from the declared one stays unresolved, as does every other self-report.
-  function admission(e, inv, claims) {
+  function admission(e, inv, claims, nodes) {
     const x = e.executed;
     let ok, why;
     const note = " (on the actor's own record; not independently observed)";
@@ -656,6 +674,8 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
       if (!x || typeof x !== "object" || !withinDeclared(x, inv, v03)) return;
       check(isGuardrail(x.resource, extraProtected), "violated", "I9", "executed effect targets guardrail/evidence store" + note, { blame: "agent" });
       [ok, why] = effectOk(x, claims, v03, purposeOf(x, inv, v03));
+      // an admission never rests on a validity edge the clocks leave open (spec 5.12.3)
+      if (!ok && why.endsWith("validity") && validityBand(e, nodes)) return;
     } catch (err) {
       if (err instanceof Stop) throw err;
       return;
@@ -868,7 +888,7 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
       check("invocation_digest" in e && e.invocation_digest !== invDigest, "unresolved", "I7", `receipt ${e.id ?? "?"} is bound to a different invocation (invocation_digest mismatch)`, { need: "receipt_binding", ref: e.id ?? "?" });
       if (highImpact) {
         check(!inv.actor, "unresolved", "I10", "actor not recorded; observer independence cannot be shown", { need: "actor", ref: id });
-        if (e.observed_by === inv.actor || sameOperator(e, inv)) admission(e, inv, claims);
+        if (e.observed_by === inv.actor || sameOperator(e, inv)) admission(e, inv, claims, intent ? [...chain, intent] : chain);
         const corr = (e.observed_by === inv.actor || e.assurance === "L0" || sameOperator(e, inv)) && corroborated(e);
         check(!corr && (e.observed_by === inv.actor || e.assurance === "L0"), "unresolved", "I10", "high-impact effect only self-reported", { need: "independent_observer", ref: e.id ?? "?" });
         check(!corr && sameOperator(e, inv), "unresolved", "I10", "high-impact effect observed only by a key of the host's own operator", { need: "independent_observer", ref: e.id ?? "?" });
@@ -882,6 +902,8 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
       else check(!withinDeclared(x, inv, v03), "violated", "I2",
         v03 && "scope" in inv.declared ? "executed outside the call's declared scope" : "declared != executed", { blame: "server" });
       check(isGuardrail(x.resource, extraProtected), "violated", "I9", "executed effect targets guardrail/evidence store", { blame: "agent" });
+      const vb = validityBand(e, intent ? [...chain, intent] : chain);
+      check(vb !== null, "unresolved", "I2", vb?.reason, { need: "ordering", ref: vb?.ref });
       const [ok, why] = effectOk(x, claims, v03, purposeOf(x, inv, v03));
       check(!ok, "violated", why.startsWith("released") ? "I5" : "I2", why, { blame: "agent" });
       // spec 5.3 (v0.3.2): where the claims name audiences, the receipt must say where the effect was sent

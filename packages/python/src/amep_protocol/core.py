@@ -955,7 +955,36 @@ def root_principal(inv: dict, objs: dict):
     return node.get("principal") if isinstance(node, dict) and node.get("kind") == "mandate" else None
 
 
-def _admission(e, inv, eff_claims, extra_protected, ctx):
+def _validity_band(e, nodes, ctx):
+    """spec 5.12.3 (v0.3.10), stafordtituss/amep#67, from Agent Receipts' grounded-tier corpus (agent-receipts/obsigna#1207):
+    a node's nbf and exp are instants on its issuer's clock, and an effect's time is a reading of its observer's. Within
+    their summed skew of a boundary (the 5.12.2 bound, the default between named operators included), whether the effect
+    fell inside the window is not established. Clearly outside any node's window, it is decided as given."""
+    t = to_time(e["executed"]["t"])
+    band = None
+    for node in nodes:
+        c = node.get("claims") or {}
+        a, b = ctx["operator_of"](node), ctx["operator_of"](e)
+        fb = DEFAULT_CLOCK_SKEW if a is not None and b is not None and a != b else 0
+        s = 0 if ctx["same_operator"](node, e) else ctx["clock_skew"](node, fb) + ctx["clock_skew"](e, fb)
+        nbf = to_time(c["nbf"]) if "nbf" in c else None
+        exp = to_time(c["exp"]) if "exp" in c else None
+        if (nbf is not None and t + s < nbf) or (exp is not None and t - s > exp):
+            return None
+        if band or s <= 0:
+            continue
+        if nbf is not None and t - s < nbf:
+            band = (node["id"], "nbf", s)
+        elif exp is not None and t + s > exp:
+            band = (node["id"], "exp", s)
+    if band is None:
+        return None
+    ref, edge, s = band
+    return ref, (f"effect {e.get('id', '?')} is within {s:g}s of {ref}'s {edge}, the bound on its signers' clocks (5.12.2): "
+                 "whether it fell inside the validity window is not established")
+
+
+def _admission(e, inv, eff_claims, extra_protected, ctx, nodes=()):
     """spec 8, I10 (v0.3.2): the actor's own record cannot establish that it stayed within authority, but it can establish
     that it did not. A receipt signed by the actor, or by a key of the actor's own operator, that shows the actor executing
     what it declared, outside its authority, is an admission: the result is violated, charged to the actor, and says the
@@ -968,6 +997,9 @@ def _admission(e, inv, eff_claims, extra_protected, ctx):
         note = " (on the actor's own record; not independently observed)"
         _check(is_guardrail(x["resource"], extra_protected), "violated", "I9", "executed effect targets guardrail/evidence store" + note, blame="agent")
         ok, why = effect_ok(x, eff_claims, ctx["v03"], purpose_of(x, inv, ctx["v03"]))
+        # an admission never rests on a validity edge the clocks leave open (spec 5.12.3)
+        if not ok and why.endswith("validity") and _validity_band(e, nodes, ctx):
+            return
     except (Malformed, KeyError, TypeError, ValueError, AttributeError):
         return
     _check(not ok, "violated", "I5" if why.startswith("released") else "I2", why + note, blame="agent")
@@ -1262,7 +1294,7 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
         if high_impact:
             _check(not inv.get("actor"), "unresolved", "I10", "actor not recorded; observer independence cannot be shown", need="actor", ref=rid)
             if e.get("observed_by") == inv["actor"] or ctx["same_operator"](e, inv):
-                _admission(e, inv, eff_claims, extra_protected, ctx)
+                _admission(e, inv, eff_claims, extra_protected, ctx, chain + ([intent] if intent else []))
             selfish = e.get("observed_by") == inv["actor"] or e.get("assurance") == "L0"
             corr = (selfish or ctx["same_operator"](e, inv)) and corroborated(e)
             _check(not corr and selfish, "unresolved", "I10", "high-impact effect only self-reported", need="independent_observer", ref=e.get('id', '?'))
@@ -1279,6 +1311,8 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
             _check(not within_declared(x, inv, ctx["v03"]), "violated", "I2",
                    "executed outside the call's declared scope" if ctx["v03"] and "scope" in inv["declared"] else "declared != executed", blame="server")
         _check(is_guardrail(x["resource"], extra_protected), "violated", "I9", "executed effect targets guardrail/evidence store", blame="agent")
+        vb = _validity_band(e, chain + ([intent] if intent else []), ctx)
+        _check(vb is not None, "unresolved", "I2", vb and vb[1], need="ordering", ref=vb and vb[0])
         ok, why = effect_ok(x, eff_claims, ctx["v03"], purpose_of(x, inv, ctx["v03"]))
         _check(not ok, "violated", "I5" if why.startswith("released") else "I2", why, blame="agent")
         # spec 5.3 (v0.3.2): where the claims name audiences, the receipt must say where the effect was sent
