@@ -5,10 +5,12 @@
 // Each case is a receipt, the grant a resolver returned for it, and Agent Receipts' expected outcome. This maps each
 // case to an AMEP packet and evaluates it. The mapping is AMEP's, not Agent Receipts':
 //   resolved grant       -> a mandate signed by the authorization server: principal = subject, actions = scopes,
-//                           resources ["*"], nbf = valid_from, exp = expires_at (absent: no expiry, written as
-//                           9999-12-31T23:59:59Z). revocation "revoked" with revoked_at -> a signed revocation at that
-//                           time; "unknown", or "revoked" with no time -> a mandate whose revocation status must be
-//                           checked (status_ref) and no status in the packet.
+//                           resources ["*"], nbf = valid_from, exp = expires_at - 1 ms (Agent Receipts' window
+//                           [valid_from, expires_at) excludes expires_at; AMEP's exp is the last valid instant; absent:
+//                           no expiry, written as 9999-12-31T23:59:59Z). The revocation status is established only by
+//                           "not_revoked" with no revoked_at, or "revoked" with revoked_at (-> a signed revocation at that
+//                           time). Anything else (absent, "unknown", "revoked" with no time, "not_revoked" with a time)
+//                           -> a mandate whose revocation status must be checked (status_ref) and no status in the packet.
 //   resolution failure, or no grant_ref on the receipt -> no mandate in the packet.
 //   the receipt          -> one invocation and one effect receipt per claimed scope, at action_timestamp, as given.
 //   the verifier's clock_skew_ms -> clock_skew on the receipt signer's key, in seconds (spec 5.12.3: a time within the
@@ -34,9 +36,12 @@ export function toPacket(c) {
   const grantRef = auth && typeof auth.grant_ref === "string" && auth.grant_ref ? auth.grant_ref : null;
   if (grantRef && res.grant) {
     const g = res.grant;
-    const claims = { actions: g.scopes ?? [], resources: ["*"], ceiling: "write_local", exp: g.expires_at ?? FOREVER };
+    const exp = g.expires_at === undefined ? FOREVER : Number.isNaN(Date.parse(g.expires_at)) ? g.expires_at
+      : new Date(Date.parse(g.expires_at) - 1).toISOString();
+    const claims = { actions: g.scopes ?? [], resources: ["*"], ceiling: "write_local", exp };
     if (g.valid_from !== undefined) claims.nbf = g.valid_from;
-    const statusNeeded = g.revocation === "unknown" || (g.revocation === "revoked" && !g.revoked_at);
+    const statusKnown = (g.revocation === "not_revoked" && g.revoked_at == null) || (g.revocation === "revoked" && !!g.revoked_at);
+    const statusNeeded = !statusKnown;
     const m = { id: grantRef, kind: "mandate", claims, ...(statusNeeded ? { revocation: { status_ref: "resolver" } } : {}) };
     if (g.subject !== undefined) m.principal = g.subject;
     objs.push(as.sign(m, V2));
@@ -63,8 +68,6 @@ function why(c, v, expected) {
   if (expected === "not_checked") return "risk tier: Agent Receipts checks only high and critical; AMEP has no tier";
   if (expected === "principal_mismatch") return "the receipt's claimed principal: AMEP has no member for it";
   const t = c.receipt.action_timestamp, g = c.resolver.grant ?? {};
-  if (c.clock_skew_ms > 0 && expected === "violated" && t && g.expires_at && Date.parse(t) - c.clock_skew_ms === Date.parse(g.expires_at)) return "boundary convention: AMEP's exp is the last valid instant; Agent Receipts' window ends before it";
-  if (expected === "violated" && t && g.expires_at && Date.parse(t) === Date.parse(g.expires_at)) return "boundary convention: AMEP's exp is the last valid instant; Agent Receipts' window ends before it";
   if (/malformed|missing|empty|expires/.test(c.name) && expected === "unresolved") return "malformed grant: Agent Receipts rejects the grant (UNGROUNDED_PRINCIPAL); AMEP reads it as given";
   if (/no signed revocation status/.test(v.reason) && expected === "violated") return "precedence: AMEP asks for the missing revocation status before it checks the validity window; Agent Receipts finds the action outside the window first";
   if (expected === "violated" && v.outcome === "preserved" && (g.scopes ?? []).some(x => x.endsWith("*"))) return "scope matching: in AMEP a trailing * matches any suffix; Agent Receipts compares scopes as exact strings";

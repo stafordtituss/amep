@@ -3,6 +3,11 @@
 Specification drafts, conformance-suite versions and package versions are listed together. Package versions follow PEP 440 (Python) and SemVer (npm).
 
 
+## Importing a window that excludes its end time (unreleased)
+
+- **Section 7.4, no normative change:** says that `exp` is the last valid instant, and that an adapter importing a format whose window excludes its end time (a JWT's `exp`, RFC 7519 Section 4.1.4; Agent Receipts' `expires_at`) sets `exp` 1 ms earlier. From Otto Jongerius's review of AMEP's Agent Receipts profile (agent-receipts/obsigna#1207), which made the same mistake. That profile now agrees on 63 of 83 cases.
+- **Section 13:** the reference verifiers' count (323) and the v0.3.9 and v0.3.10 suite notes are brought up to date.
+
 ## Clock skew at the validity window (unreleased)
 
 - **The gap (#67), found running Agent Receipts' grounded-tier corpus (agent-receipts/obsigna#1207):** AMEP applied a clock-skew bound only to ordering a revocation against an effect (5.12.2). An effect just after `exp`, timed by a skewed clock, was `violated`, and one just before it `preserved`, although the clocks couldn't show which side it was on.

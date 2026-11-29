@@ -11,9 +11,10 @@ This is AMEP's reading of that corpus, on the terms of [#1204](https://github.co
 | Agent Receipts | AMEP |
 |---|---|
 | the verifier's `clock_skew_ms` | `clock_skew` on the receipt signer's key, in seconds (5.12.3) |
-| the resolved grant | a mandate signed by the authorization server: principal = `subject`, actions = `scopes`, resources `*`, `nbf` = `valid_from`, `exp` = `expires_at` (none: no expiry) |
+| the resolved grant | a mandate signed by the authorization server: principal = `subject`, actions = `scopes`, resources `*`, `nbf` = `valid_from`, `exp` = `expires_at` − 1 ms (none: no expiry) |
 | `revocation: revoked` with `revoked_at` | a signed revocation at that time |
-| `revocation: unknown`, or `revoked` with no time | a mandate whose revocation status must be checked, with no status in the packet |
+| `revocation: not_revoked` with no `revoked_at` | no revocation |
+| anything else: no `revocation`, `unknown`, an unrecognised value, `revoked` with no time, `not_revoked` with a time | a mandate whose revocation status must be checked, with no status in the packet |
 | a resolution failure, or no `grant_ref` | no mandate |
 | the receipt | one invocation and effect per claimed scope, at `action.timestamp` |
 
@@ -27,7 +28,9 @@ The outcomes compared:
 
 ## Results
 
-- **57 of 83 cases give the same class of answer.** It was 51 at first. The three precedence cases agree since #68, and three of the four clock-skew cases since #67.
+- **63 of 83 cases give the same class of answer.** It was 51 at first. The three precedence cases agree since #68, and three of the four clock-skew cases since #67. The maintainer's review on [#1207](https://github.com/agent-receipts/obsigna/issues/1207) corrected two points in the mapping, which account for the other six:
+  - **The expiry instant:** Agent Receipts' window `[valid_from, expires_at)` excludes `expires_at`, and AMEP's `exp` is the last valid instant, so a faithful mapping is `exp = expires_at − 1 ms`. This was a mapping error, not a difference in convention (3 cases).
+  - **A revocation status that isn't established:** a grant with no `revocation`, an unrecognised value, or `not_revoked` with a `revoked_at` had been mapped to "no revocation", so AMEP said `preserved`. It now maps to a status that must be checked, which AMEP reports as `unresolved` (3 cases).
 - **6 cases are outside AMEP's model:**
   - the risk tier (2);
   - a verifier option (1);
@@ -42,10 +45,9 @@ The outcomes compared:
 
 | Difference | Cases | Where it lies |
 |---|---|---|
-| A malformed grant: Agent Receipts rejects it (`UNGROUNDED_PRINCIPAL`); AMEP reads the grant as given | 11 | Agent Receipts' resolver contract (§7.9.1) has rules AMEP leaves to the issuer |
+| A malformed grant: Agent Receipts rejects it (`UNGROUNDED_PRINCIPAL`); AMEP reads the grant as given | 8 | Agent Receipts' resolver contract (§7.9.1) has rules AMEP leaves to the issuer |
 | Time reading: lowercase `t`/`z`, or more than 3 fraction digits | 4 | AMEP's narrower RFC 3339 (5.1.1), by design. Agent Receipts floors to the millisecond |
-| The expiry instant | 3 | AMEP's `exp` is the last valid instant; Agent Receipts' window `[valid_from, expires_at)` excludes it. A convention: each is stated in its spec |
 | Scope wildcards | 1 | In AMEP's mapping a trailing `*` matches any suffix; Agent Receipts compares scopes as exact strings. A mapping limit |
-| No claimed scope | 1 | AMEP has no call to judge |
+| No claimed scope | 1 | AMEP has no call to judge. The receipt fails Agent Receipts' own schema (`authorization.scopes` needs one item); [#1238](https://github.com/agent-receipts/obsigna/pull/1238) marks it and 14 others `"schema_valid": false` |
 
 Every case, its packet, and both outcomes are in `results.json`.
