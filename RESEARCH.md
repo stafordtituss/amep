@@ -32,7 +32,15 @@ Two verifiers exist (Python and JavaScript), both written by the specification's
 
 ## 4. Mutation analysis beyond the evaluator
 
-`paper/eval/mutation.py` mutates the Python evaluator's checks, algebra rules, bounds and verdict logic, and the suite now kills every non-equivalent mutant. Not covered yet:
+`paper/eval/mutation.py` mutates the Python evaluator's checks, algebra rules, bounds and verdict logic.
+
+**Current state (30 November 2026, main at `9c4f4a3`):** 123 of 134 mutants are killed and 11 survive.
+- **How it was found:** Mikhail Sergeev reported (#82) that `--check` crashed with an `AttributeError`. A wrapped `Result(...)` line in the evaluator put its invariant on the next line. With that fixed, the check runs again.
+- **What it shows:** the suite no longer kills every non-equivalent mutant, as this section said until now.
+- **The survivors:** eight are well-formedness checks added in the 0.3 rules (operation names, declared purpose, audiences, approval values and maxima, recorded values for limits). Two are rejection rules of the claim algebra (delegating from a depth-0 parent; an action outside the claims). One is the `>=` in the high-impact threshold.
+- **Next:** each needs a must-reject vector that kills it, or a written argument that it's equivalent.
+
+Not covered yet:
 
 - canonicalization (RFC 8785) and signature handling;
 - the JavaScript evaluator (`packages/js/src/core.mjs`);

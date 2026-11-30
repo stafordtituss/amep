@@ -83,8 +83,9 @@ def mutants(src):
             inv = re.search(r'"(I\d+)"', l + (lines[i] if i < len(lines) else ""))
             yield ("CHECK", i, inv.group(1) if inv else "?", l.replace("_check(", "(lambda *a, **k: None)(", 1))
         if in_fn(i, "evaluate") and re.search(r'out\.append\(Result\([^)]*"(violated)"', l):
-            inv = re.search(r'"(I\d+)"', l)
-            yield ("CHECK", i, inv.group(1), l.replace("out.append(", "(lambda *a, **k: None)(", 1))
+            # the invariant can sit on the next line when the Result(...) call wraps (found by Mikhail Sergeev, #82)
+            inv = re.search(r'"(I\d+)"', l + (lines[i] if i < len(lines) else ""))
+            yield ("CHECK", i, inv.group(1) if inv else "?", l.replace("out.append(", "(lambda *a, **k: None)(", 1))
     # RULE: rejection rules of the claim algebra and the signer-role rule
     for i, l in enumerate(lines, 1):
         if in_fn(i, "narrower", "effect_ok") and "return False" in l:
