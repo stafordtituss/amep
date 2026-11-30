@@ -1,0 +1,2 @@
+*.cose binary
+*.jsonl text eol=lf
