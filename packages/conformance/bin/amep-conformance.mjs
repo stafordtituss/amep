@@ -61,12 +61,12 @@ async function main(argv) {
       const map = o.map ? load(o.map) : { tools: {} };
       const packet = o.packet ? load(o.packet) : null;
       const out = importRecord(record, { profile: o.profile, map, expectedId: o["expected-id"],
-        invocations: packet?.invocations ?? [], invocationId: o.invocation, issuerKey: o["issuer-key"] });
+        invocations: packet?.invocations ?? [], invocationId: o.invocation, issuerKey: o["issuer-key"], keys: o.keys ? load(o.keys) : undefined });
       console.log(`profile ${out.profile}: format checks ${out.integrity.verdict} (id ${out.integrity.id_verdict})`);
       for (const c of out.integrity.checks) console.log(`  ${c.pass ? "ok  " : "FAIL"} ${c.rule}`);
       if (out.effect) console.log(`mapped to AMEP: ${out.effect.executed.action} ${out.effect.executed.resource} (${out.effect.executed.effect}), assurance ${out.effect.assurance}, binding ${out.mapping.binding}`);
       else console.log(`not imported: ${out.not_imported}`);
-      if (out.decision) console.log(`AMEP decision: ${out.decision.mode} (${out.decision.phase}) for invocation ${out.decision.invocation}, binding ${out.mapping.binding}`);
+      if (out.decision) console.log(`AMEP decision: ${out.decision.mode} (${out.decision.phase}) for invocation ${out.decision.invocation}, binding ${out.mapping.binding}${out.mapping.provisional ? " (provisional: " + out.mapping.provisional + ")" : ""}`);
       else if (out.mapping.no_decision) console.log(`no AMEP decision: ${out.mapping.no_decision}`);
       else if (out.mapping.unbound && out.integrity.verdict === "pass") console.log(`no AMEP decision: not bound (${out.mapping.binding}): ${out.mapping.unbound}`);
       if (out.mapping.conflict) console.log(`warning: ${out.mapping.conflict}`);

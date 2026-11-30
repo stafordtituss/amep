@@ -601,6 +601,34 @@ describe("protect-mcp binding and phase", () => {
     const b = imp("fixtures/1-allow.json", K, cor.invocations);
     assert.deepEqual([b.mapping.binding, b.decision?.invocation], ["digest and request_id", "i-1"]);
   });
+  // ---- second review on #20 ----
+  test("a signed public_key that differs from the trusted issuer key fails the whole check (ACTA s5.4)", () => {
+    const x = imp("fixtures/constructed/7-public-key-mismatch.json", C);
+    assert.equal(x.integrity.checks.find(c => /signature verifies/.test(c.rule)).pass, true);
+    assert.equal(x.integrity.verdict, "verification failed");
+    assert.deepEqual([x.mapping.binding, x.decision], ["not used", null]);
+  });
+  test("a Cedar reason gives the policy result, not its timing: the phase comes from the tool map's integration point", () => {
+    const f = "fixtures/constructed/6-allow-resigned.json";
+    const post = importRecord(J(f), { profile: "protect-mcp", map: J("toolmap-post-tool-use.json"), issuerKey: C, invocations: packet.invocations });
+    assert.deepEqual([post.mapping.phase, post.decision], ["post_execution", null]);
+    assert.match(post.gaps.find(g => /phase/.test(g.need)).detail, /post_tool_use/);
+    const { integration_point, ...undeclared } = map;
+    const none = importRecord(J(f), { profile: "protect-mcp", map: undeclared, issuerKey: C, invocations: packet.invocations });
+    assert.deepEqual([none.mapping.phase, none.decision], ["not established", null]);
+    assert.match(none.gaps.find(g => /phase/.test(g.need)).detail, /not its timing/);
+  });
+  test("a request_id binding is provisional without the key set, confirmed when the invocation verifies, withdrawn when not", () => {
+    const keys = J("fixtures/constructed/keys.json");
+    const cor = J("fixtures/constructed/packet-repeated-correlated.json"), bad = J("fixtures/constructed/packet-repeated-correlated-unverified.json");
+    const run = (pk, k) => importRecord(J("fixtures/1-allow.json"), { profile: "protect-mcp", map, issuerKey: K, invocations: pk.invocations, keys: k });
+    assert.match(run(cor).mapping.provisional, /not verified/);
+    const ok = run(cor, keys);
+    assert.deepEqual([ok.mapping.binding, ok.mapping.provisional, ok.decision?.invocation], ["digest and request_id", undefined, "i-1"]);
+    const no = run(bad, keys);
+    assert.deepEqual([no.mapping.binding, no.decision], ["ambiguous", null]);
+    assert.match(no.mapping.unbound, /does not verify/);
+  });
   test("a digest that matches only a call of another action does not bind", () => {
     const other = packet.invocations.map(i => i.id === "i-1" ? { ...i, declared: { ...i.declared, action: "repo.push" } } : i);
     const x = imp("fixtures/1-allow.json", K, other);

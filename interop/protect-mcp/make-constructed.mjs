@@ -28,6 +28,9 @@ const write = (name, obj) => writeFileSync(join(OUT, name), JSON.stringify(obj, 
 write("4-missing-canonical-marker.json", receipt(p => { delete p.payload_digest.canonical; }));
 write("5-post-execution-receipt.json", receipt(p => { p.reason = "post_execution_receipt"; }));
 write("6-allow-resigned.json", receipt(() => {}));   // control: identical to fixture 1 except the key
+// Second review on #20 (ACTA s5.4): the signed public_key differs from the independently trusted key. The signature
+// verifies under the trusted key, and the receipt must still fail.
+write("7-public-key-mismatch.json", receipt(p => { p.public_key = "deb516bdd67886e150fea0da92946ec1caa9f19d168e349879f02e9695bae78c"; }));
 writeFileSync(join(OUT, "issuer-key.txt"), gwPub + "\n");
 
 // The repeated call: two invocations with the same arguments as the quickstart's Read. The digest establishes the
@@ -42,5 +45,11 @@ const inv = (id, t, correlation) => H.sign(sdk.invocation(id, "m-1", "a-1", t, "
 write("packet-repeated.json", sdk.packet([m, a, inv("i-1", "2026-11-24T15:42:59Z"), inv("i-1b", "2026-11-24T15:43:30Z")], { amepVersion: "0.3" }));
 write("packet-repeated-correlated.json", sdk.packet([m, a,
   inv("i-1", "2026-11-24T15:42:59Z", { tool_use_ref: base.request_id }), inv("i-1b", "2026-11-24T15:43:30Z", { tool_use_ref: "tu-other" })], { amepVersion: "0.3" }));
+// The same correlated packet with i-1's signed tool_use_ref changed after signing: the request_id match must be
+// withdrawn, since it rests on that signature (second review on #20).
+const forged = sdk.packet([m, a,
+  inv("i-1", "2026-11-24T15:42:59Z", { tool_use_ref: "tu-placeholder" }), inv("i-1b", "2026-11-24T15:43:30Z", { tool_use_ref: "tu-other" })], { amepVersion: "0.3" });
+forged.invocations[0].correlation.tool_use_ref = base.request_id;
+write("packet-repeated-correlated-unverified.json", forged);
 write("keys.json", keyset(I, H));
 console.log(`constructed issuer key ${gwPub}`);

@@ -56,11 +56,19 @@ The digest establishes the **arguments**, not the invocation. So the profile now
 - **The signed marker `payload_digest.canonical` is `"jcs"`.** The pinned `protect-mcp@0.32.5` `sign --input` path signs it; other gateway paths can omit the digest or use another serialization.
 - **The receipt's tool maps to the invocation's declared action.**
 - **Exactly one candidate matches.** When two calls have the same arguments, only a trusted identifier tells them apart: the invocation's signed `correlation.tool_use_ref` equal to the receipt's signed `request_id`. Otherwise the receipt stays authenticated but unbound.
+- **A `request_id` match is provisional until the invocation verifies** (second review). The match is only as good as the invocation's signed `tool_use_ref`. Without the key set it's reported as provisional. With it, the match is confirmed only if the invocation verifies under a trusted host key; otherwise it's withdrawn and the receipt stays unbound.
 
-A pre-execution decision is derived only where the **phase is established**. The payload type `protectmcp:decision` also carries receipts signed after execution (`reason: "post_execution_receipt"`), so the type alone can't establish phase:
-- the `cedar_allow` and `cedar_deny` reasons of the `sign --cedar` path count as pre-execution;
-- `post_execution_receipt` counts as post-execution;
-- any other reason leaves the phase not established.
+A pre-execution decision is derived only where the **phase is established**. The payload type `protectmcp:decision` also carries receipts signed after execution (`reason: "post_execution_receipt"`), so the type alone can't establish phase.
+
+**A Cedar reason establishes the policy result, not its timing** (second review). `sign --cedar` evaluates Cedar when it signs, and the same command serves a PostToolUse hook. So the phase comes from where the deployment integrated the signer, which the receipt doesn't carry. The profile takes it only from the tool map, the deployment's declaration that the verifier trusts:
+- `"integration_point": "pre_tool_use"` (or `"gateway"`, a proxy that signs before forwarding): a `cedar_allow` or `cedar_deny` receipt is pre-execution;
+- `"integration_point": "post_tool_use"`: it's post-execution, and no pre-execution decision is derived;
+- **no `integration_point`:** the phase isn't established, and no decision is derived;
+- `post_execution_receipt` is post-execution, whatever the map says.
+
+[`toolmap.json`](toolmap.json) declares `pre_tool_use` for the quickstart, which evaluates the calls without executing them. [`toolmap-post-tool-use.json`](toolmap-post-tool-use.json) is the same map declared as a PostToolUse hook.
+
+**Embedded key** (second review): the signed `public_key` is never a trust anchor. Where it differs from the independently trusted issuer key, the receipt fails the whole check (ACTA §5.4), even though the signature verifies under the trusted key.
 
 The constructed fixtures below are **not ScopeBlind output**. Each is a copy of fixture 1 with one field changed, re-signed in the same wire format with a deterministic test key ([`make-constructed.mjs`](make-constructed.mjs)), so that only the rule under test differs.
 
@@ -70,7 +78,10 @@ The constructed fixtures below are **not ScopeBlind output**. Each is a copy of 
 | [`5-post-execution-receipt.json`](fixtures/constructed/5-post-execution-receipt.json) | `packet.json` | digest, to `i-1` | none: phase is post-execution |
 | [`6-allow-resigned.json`](fixtures/constructed/6-allow-resigned.json) (control) | `packet.json` | digest, to `i-1` | allow, pre-execution, as fixture 1 |
 | `1-allow.json` | [`packet-repeated.json`](fixtures/constructed/packet-repeated.json): two reads of `README.md` | **ambiguous**, `i-1` or `i-1b` | none: authenticated, unbound |
-| `1-allow.json` | [`packet-repeated-correlated.json`](fixtures/constructed/packet-repeated-correlated.json): the same, with `correlation.tool_use_ref` | digest and `request_id`, to `i-1` | allow, pre-execution |
+| `1-allow.json` | [`packet-repeated-correlated.json`](fixtures/constructed/packet-repeated-correlated.json): the same, with `correlation.tool_use_ref` | digest and `request_id`, to `i-1` (confirmed: `i-1` verifies) | allow, pre-execution |
+| `1-allow.json` | [`packet-repeated-correlated-unverified.json`](fixtures/constructed/packet-repeated-correlated-unverified.json): `i-1`'s `tool_use_ref` changed after signing | **withdrawn**: the match rests on a signature that doesn't verify | none: authenticated, unbound |
+| [`6-allow-resigned.json`](fixtures/constructed/6-allow-resigned.json) | `packet.json`, with [`toolmap-post-tool-use.json`](toolmap-post-tool-use.json) | digest, to `i-1` | none: phase is post-execution (PostToolUse hook) |
+| [`7-public-key-mismatch.json`](fixtures/constructed/7-public-key-mismatch.json) | `packet.json` | not used | none: **fails**, signed `public_key` differs from the trusted key (ACTA §5.4) |
 
 All of these, with fixtures 1 to 3: `sh interop/protect-mcp/run-all.sh`.
 
@@ -93,7 +104,8 @@ done
 | Origin authentication | checked | Ed25519 over the RFC 8785 payload, against a key obtained separately. |
 | What was executed | missing | The receipt precedes execution and carries no result. An effect needs a receipt from the tool side (for example an MCP server's signed receipt bound to the same `args_digest`). |
 | Confirmation that a denied call didn't run | missing | Needs a `not_executed` statement from the party that would have executed the call (spec 10.3, 5.14). For a high-impact call it must come from an operator other than the gateway's (spec 12.5, I10). |
-| Binding to the authorizing call | digest | `payload_digest.input_hash` equals AMEP's `args_digest` for the same input. |
+| Binding to the authorizing call | digest | `payload_digest.input_hash` equals AMEP's `args_digest` for the same input. A `request_id` match is provisional until the invocation verifies. |
+| The phase of the decision | from the tool map | A Cedar reason establishes the policy result, not its timing. Pre-execution needs the deployment's declared `integration_point`. |
 | The policy the decision followed from | digest only | `policy_digest` names the policy the gateway says it evaluated. Re-deriving the decision would also need the policy text and the evaluation inputs. |
 | Canonical action, resource and effect class | from the tool map | `tool_name` and the input are protect-mcp's; their AMEP meaning comes from the deployment's [`toolmap.json`](toolmap.json). |
 | Completeness of the receipt log | not established | `previousReceiptHash` detects a removed or reordered link in the supplied chain, not receipts that were never supplied. |

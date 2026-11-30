@@ -39,11 +39,11 @@ function fill(template, fields) {
  * A decision-only profile (protect-mcp) never yields an effect; for a bound record it yields `decision`, an unsigned
  * AMEP pre-execution decision.
  */
-export function importRecord(record, { profile: pid, map = { tools: {} }, expectedId, publicKey, invocations = [], invocationId, issuerKey } = {}) {
+export function importRecord(record, { profile: pid, map = { tools: {} }, expectedId, publicKey, invocations = [], invocationId, issuerKey, keys } = {}) {
   const profile = pid ? PROFILES[pid] : Object.values(PROFILES).find(p => p.detect(record));
   if (!profile) throw new Error(pid ? `unknown profile ${pid}` : "no profile recognizes this record");
   const integrity = profile.check(record, { expectedId, publicKey, issuerKey });
-  const info = profile.extract(record, integrity.committed);
+  const info = profile.extract(record, integrity.committed, { integration: map.integration_point });
   const entry = map.tools?.[info.tool.name];
   const mapping = { mappedFrom: entry ? "map" : "missing", binding: "missing", released: entry?.released ?? null };
   let effect = null, why = null;
@@ -85,8 +85,20 @@ export function importRecord(record, { profile: pid, map = { tools: {} }, expect
   if (profile.decisionOnly) {
     mapping.authenticated = integrity.verdict === "pass";
     // An unauthenticated receipt is not bound to anything: what it says is not the gateway's statement.
-    const b = integrity.verdict === "pass" ? profile.bind(info, entry, invocations)
+    let b = integrity.verdict === "pass" ? profile.bind(info, entry, invocations)
       : { binding: "not used", why: "the receipt failed its own checks, so it is not bound to any invocation" };
+    // A binding that rests on the invocation's own signed identifier holds only once that signature verifies under a
+    // key the verifier trusts with the host role. Without the key set it stays provisional; with it, it is confirmed or
+    // withdrawn, and a withdrawn one leaves the receipt unbound (second review on stafordtituss/amep#20).
+    if (b.provisional) {
+      if (!keys) mapping.provisional = "the request_id match rests on the invocation's signed correlation.tool_use_ref, which is not verified without the key set";
+      else {
+        const k = keys[b.inv.proof?.kid];
+        let ok = false;
+        try { ok = !!k && (k.roles ?? []).includes("host") && sigOk(b.inv, k); } catch { ok = false; }
+        if (!ok) b = { binding: "ambiguous", why: `the request_id match needs ${b.inv.id}'s signed correlation.tool_use_ref, and that signature does not verify under a trusted host key, so the receipt stays unbound` };
+      }
+    }
     mapping.binding = b.binding;
     if (b.why) mapping.unbound = b.why;
     mapping.phase = info.phase ?? "not established";

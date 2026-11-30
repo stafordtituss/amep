@@ -25,12 +25,16 @@ function sigValid(payload, sigHex, keyHex) {
 
 // The payload type is the same for decisions made before execution and for receipts signed after it (reason
 // "post_execution_receipt"), so the type alone does not establish phase (review by Tom Farley on stafordtituss/amep#20).
-// Pre-execution is established only for the reasons the pinned CLI's `sign --cedar` path emits from a policy
-// evaluation: cedar_allow and cedar_deny (with its rule). Any other reason leaves the phase not established.
-function phaseOf(reason) {
+// A cedar_allow or cedar_deny reason establishes the policy result, not its timing: the pinned CLI's `sign --cedar`
+// evaluates Cedar at signing time, and the same command serves a PostToolUse hook (second review on #20). So the phase
+// comes from where the deployment integrated the signer, which the receipt does not carry. It is taken only from the
+// tool map, which the verifier trusts as the deployment's declaration: integration_point "pre_tool_use" (or "gateway",
+// a proxy that signs before forwarding) or "post_tool_use". Without one, a Cedar reason leaves the phase not established.
+export const INTEGRATION_POINTS = { pre_tool_use: "pre_execution", gateway: "pre_execution", post_tool_use: "post_execution" };
+function phaseOf(reason, integration) {
   if (typeof reason !== "string") return null;
   if (reason === "post_execution_receipt") return "post_execution";
-  if (/^cedar_(allow|deny)(:|$)/.test(reason)) return "pre_execution";
+  if (/^cedar_(allow|deny)(:|$)/.test(reason)) return INTEGRATION_POINTS[integration] ?? null;
   return null;
 }
 
@@ -61,15 +65,19 @@ export const protectMcp = {
         const ok = HEX64.test(issuerKey) && sigValid(p, s.sig, issuerKey);
         add("signature verifies under the expected issuer key", ok, ok ? "valid" : "invalid_signature");
         if (!ok) failed = "invalid_signature: the payload was altered, or the key is not the issuer's";
-        // The key inside the payload is signed, but anyone can sign their own key in: it only matters if it differs.
-        if (ok && p.public_key && p.public_key !== issuerKey) add("embedded public_key matches the expected key", false, p.public_key);
+        // The key inside the payload is signed, but anyone can sign their own key in, so it is never a trust anchor.
+        // Where it differs from the independently trusted key, the receipt is invalid (ACTA s5.4; second review on #20).
+        if (ok && p.public_key !== undefined && p.public_key !== issuerKey) {
+          add("embedded public_key matches the expected key (ACTA s5.4)", false, p.public_key);
+          failed = "public_key_mismatch: the signed public_key differs from the independently trusted issuer key (ACTA s5.4)";
+        }
       }
     }
     const verdict = rejected ? `rejected: ${rejected}` : failed ? "verification failed" : "pass";
     return { verdict, id_verdict: verdict === "pass" ? "authenticated" : "unverified", checks, committed: null };
   },
 
-  extract(r) {
+  extract(r, _committed, { integration } = {}) {
     const p = r.payload ?? {};
     return {
       // The receipt's identifier as the gateway defines it: SHA-256 of the whole envelope's RFC 8785 bytes.
@@ -79,7 +87,7 @@ export const protectMcp = {
       input_hash: p.payload_digest?.input_hash ?? null,
       input_hash_layout: p.payload_digest?.canonical === "jcs" ? "rfc8785-jcs-utf8 (payload_digest)" : p.payload_digest?.canonical,
       digest_canonical: p.payload_digest?.canonical ?? null,
-      phase: phaseOf(p.reason),
+      phase: phaseOf(p.reason, integration), integration: integration ?? null,
       decision: p.decision, reason: p.reason, policy_digest: p.policy_digest, mode: p.mode, request_id: p.request_id,
       previous: p.previousReceiptHash ?? null,
       fields: p,
@@ -112,8 +120,10 @@ export const protectMcp = {
     const cands = sameArgs.filter(i => i.declared?.action === entry.action);
     if (!cands.length) return { binding: "missing", why: sameArgs.length ? `args_digest matches only invocations of another action than ${entry.action}` : "no invocation has this args_digest" };
     if (cands.length === 1) return { binding: "digest", inv: cands[0] };
+    // The request_id match is only as good as the invocation's signed tool_use_ref, so it is provisional until the
+    // packet verifies; the CLI confirms it or withdraws it after verification (second review on #20).
     const byRef = cands.filter(i => info.request_id && i.correlation?.tool_use_ref === info.request_id);
-    if (byRef.length === 1) return { binding: "digest and request_id", inv: byRef[0] };
+    if (byRef.length === 1) return { binding: "digest and request_id", provisional: true, inv: byRef[0] };
     return { binding: "ambiguous", why: `${cands.length} invocations of ${entry.action} have these arguments (${cands.map(i => i.id).join(", ")}), and no correlation.tool_use_ref equals the receipt's request_id` };
   },
 
@@ -140,8 +150,10 @@ export const protectMcp = {
       { need: "binding to the authorizing call", status: mapped.binding,
         detail: mapped.unbound ?? "payload_digest.input_hash, marked canonical \"jcs\", is SHA-256 over the RFC 8785 bytes of the tool input, the same construction as AMEP's args_digest; it binds when exactly one invocation of the mapped action has that digest, or when the invocation's correlation.tool_use_ref equals request_id" },
       { need: "the phase of the decision", status: info.phase ?? "not established",
-        detail: info.phase === "pre_execution" ? `reason ${JSON.stringify(info.reason.split(":")[0])} is emitted by a policy evaluation before execution (sign --cedar)`
-          : info.phase === "post_execution" ? "reason post_execution_receipt: signed after execution, so it is not a pre-execution decision, and it carries no result either"
+        detail: info.reason === "post_execution_receipt" ? "reason post_execution_receipt: signed after execution, so it is not a pre-execution decision, and it carries no result either"
+          : /^cedar_(allow|deny)/.test(info.reason ?? "") ? (info.phase
+            ? `reason ${JSON.stringify(info.reason.split(":")[0])} establishes the policy result; the timing (${info.phase}) comes from the tool map's integration_point ${JSON.stringify(info.integration)}, the deployment's declaration, not from the receipt`
+            : `reason ${JSON.stringify(info.reason.split(":")[0])} establishes the policy result but not its timing: sign --cedar also serves a PostToolUse hook. The tool map declares no integration_point, so no pre-execution decision is derived`)
           : "the payload type alone does not establish phase; no pre-execution decision is derived" },
       { need: "the policy the decision followed from", status: "digest only",
         detail: "policy_digest names the policy the gateway says it evaluated; re-deriving the decision would also need that policy text and the evaluation inputs, which the receipt does not carry" },
