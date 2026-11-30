@@ -307,6 +307,13 @@ def vectors():
     # 8. RFC 8785: UTF-16 key order and ECMAScript number form
     add("JCS canonical form (unicode keys, floats)", ("preserved", "-"), lambda p, I, H, O, X: p.update(invocations=[H.sign({**p["invocations"][0],
         "x-note": "café ☕", "x-é": 1, "x-z": 0.1, "x-｡": "halfwidth", "x-\U0001F600": "astral", "x-big": 1e15, "x-small": 1.5e-7, "x-whole": 100.0, "x-neg": -2.5})]))
+    # The rules no positive vector exercised before: escapes, ASCII key case, U+007F and U+2028 left raw, no NFC on
+    # extension strings, -0 as 0, 17 significant digits, and where exponent form starts. One wrong canonicalizer rule
+    # each changes these bytes. From moxclaw's check of 21 wrong canonicalizers on stafordtituss/amep#3: 12 broke no
+    # signature in the suite. Standalone, the object canonicalizes to 132 bytes, SHA-256 51d8e15e...e1171.
+    add("JCS canonical form (escapes, key case, -0, 17 digits, exponent threshold)", ("preserved", "-"), lambda p, I, H, O, X: p.update(invocations=[H.sign({**p["invocations"][0],
+        "x-a": 1, "x-B": 2, "x-esc": "\u0008\t\n\u000c\r\u001f\"\\/\u007f\u2028", "x-nfd": "e\u0301", "x-neg0": -0.0,
+        "x-e5": 0.00001, "x-e7": 1e-7, "x-17": 0.30000000000000004})]))
 
     # ---- draft.3: decision phase, quarantine, deny lists, scenario vectors A1/A3/A6 ----
     # phase (spec 5.13): only pre-execution decisions can confirm a block or be contradicted
