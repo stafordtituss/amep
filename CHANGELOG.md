@@ -3,6 +3,18 @@
 Specification drafts, conformance-suite versions and package versions are listed together. Package versions follow PEP 440 (Python) and SemVer (npm).
 
 
+## Provared import: what was not checked no longer passes (unreleased)
+
+From the review by Provared's author, sealwright, of the import profile at 9c4f4a3 (stafordtituss/amep#86), with Brennan Zambo's comment there.
+
+- **RS256 passkeys (point 1).** A slip or approval whose passkey signature the profile can't check is not used (format 3.9). An unchecked approval is carried without the importer's signature, so AMEP sees an approval it can't accept and nothing is lifted.
+- **Seals (point 2).** All three signatures, the number of lines covered and the RFC 6962 tree root over them are checked (format 21.1). Removing the last stub now breaks the seal, as removing any other did.
+- **Issuer and sealing keys (point 3).** `import-book` takes `--issuer-key` and `--seal-key`. A slip from another key is not used. Without the expected keys, every record is still checked, but no action is preserved.
+- **Gaps reach the verdict (point 4).** Provared's `each` caps, count limits, sliding periods and approval for every action are now evaluated by the profile from the verified stubs, and a stub over one is capped. So is every stub where the book carries a record the profile doesn't handle, such as a cancellation, and every stub that names service terms it falls outside (section 19, now checked). A capped stub is never `preserved`; a violation AMEP finds stands. Caps are listed in the packet (`x-provared-caps`), the report and the exit status.
+- **Book lines.** An empty line, a carriage return, a byte order mark or a space around a line is a fault, not something to skip. A line that isn't a JSON object no longer crashes the profile. Nothing after a broken link in the chain is used, as the README already said.
+- **Provared's own cases as tests.** The conformance tests run 17 of Provared's book cases (`test-vectors/books.json` at 08acf066, reduced copy) and check that no stub the format flags, or couldn't fully check, comes out `preserved`. Over all 53 cases, run separately, 103 stub verdicts were checked and none did.
+- **Smaller points:** COMPARISON.md row 8 is regenerated (`violated`, as the README said). Line 8's `prohibited` finding is listed. The README no longer claims post-quantum signatures on slips and approvals, and lists what is still not covered.
+
 ## RFC 8785 edge cases (unreleased)
 
 - **From moxclaw on #3:** an independent RFC 8785 canonicalizer (JavaScript, no AMEP code) verified all 503 proofs in `vectors/positive`. Then each of 21 wrong canonicalizer rules was swapped in. 12 of them broke no signature: case-insensitive key order, `\b` `\f` `\n` `\r` `\t` `"` and `\\` written as `\u` escapes, uppercase hex in escapes, U+007F or U+2028/2029 escaped, NFC applied to every string, `-0` kept, rounding to 15 significant digits, and exponent form from 1e-5.

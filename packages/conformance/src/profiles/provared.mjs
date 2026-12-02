@@ -3,17 +3,23 @@
 // passkey), the agent's stubs (one per action, each signed by the agent's hybrid Ed25519 + ML-DSA-87 key set), the
 // service's countersignatures, approvals, refusals, terms and seals.
 //
-// The profile does two things, in this order:
-//  1. It checks every record by the format's own rules (sections 3 to 7 and 17 to 19 of the format): the envelope, the
-//     protected-header labels, the canonical form, both hybrid signatures, the passkey signature, fingerprints and the
-//     chain. A record that fails its own checks is not used.
+// The profile does three things, in this order:
+//  1. It checks every record by the format's own rules (sections 3 to 7 and 17 to 21 of the format): the envelope, the
+//     protected-header labels, the canonical form, every signature, the passkey signature, fingerprints, the chain, the
+//     service's terms and the seals. A record that fails its own checks is not used. A record none of whose signatures
+//     could be checked is not used either (format 3.9): "not checked" never counts as checked.
 //  2. It re-expresses what the verified records say as AMEP evidence, signed by the importer: the slip as a mandate, each
 //     stub as an invocation, each stub as an effect (observed by the service if it countersigned, by the agent if not),
 //     and each approval as an AMEP approval. AMEP then gives its verdict.
+//  3. It caps that verdict. Whatever the book says that AMEP cannot express, or that the profile could not establish,
+//     is a cap on the stubs it concerns: such a stub is never `preserved`. Caps are carried in the packet
+//     (`x-provared-caps` on each invocation) and applied by capVerdict(); a definite violation found by AMEP stands.
 // Re-expression is reported, never hidden: the importer's keys sign the AMEP objects, and reconstructed receipts are
 // capped at assurance L1 (spec 5.14, minting). Anything AMEP cannot express faithfully is a gap, not an approximation.
+// From the review by Provared's author (stafordtituss/amep#86): RS256 passkeys, seals, the issuer key, and gaps that
+// did not reach the verdict.
 import { createHash, createPublicKey, verify as cryptoVerify } from "node:crypto";
-import { CEILING, approvalDigest, canon, ed25519StrictOk, parseStrict } from "@stafordtituss/amep/core";
+import { CEILING, approvalDigest, canon, ed25519StrictOk, parseStrict, verdict as amepVerdict } from "@stafordtituss/amep/core";
 
 const b64 = s => Buffer.from(s, "base64url");
 const B64URL = /^[A-Za-z0-9_-]*$/;
@@ -22,6 +28,7 @@ export const fingerprint = payload => createHash("sha256").update(b64(payload)).
 
 const LABEL = (typ, alg) => `{"typ":"vnd.provared.${typ}.v0+json","alg":"${alg}"}`;
 const PASSKEY = "prova.red/webauthn/v0";
+const SEAL_ALGS = ["Ed25519", "ML-DSA-87", "SLH-DSA-SHA2-256s"];
 const HYBRID_KINDS = new Set(["stub", "countersignature", "refusal", "terms"]);
 const PASSKEY_KINDS = new Set(["slip", "approval"]);
 const HANDLED = new Set([...HYBRID_KINDS, ...PASSKEY_KINDS, "seal", "stamps"]);
@@ -43,10 +50,25 @@ export const KIND_OF = {
 export const CLASS_OF_KIND = { reads: "read", changes: "write_shared", destroys: "destructive", sends: "external_send", commits: "financial" };
 
 const amepUnit = u => (/^[A-Z]{3}$/.test(u) ? `iso4217:${u}` : `provared:${u}`);
-const thumb = jwk => {   // RFC 7638 thumbprint, used only to name parties in AMEP identifiers
+/** RFC 7638 thumbprint of a JWK: names the slip's issuer key (as the format's expected results do) and parties in AMEP ids. */
+export const thumb = jwk => {
   const req = jwk.kty === "EC" ? ["crv", "kty", "x", "y"] : jwk.kty === "OKP" ? ["crv", "kty", "x"] : jwk.kty === "RSA" ? ["e", "kty", "n"] : ["alg", "kty", "pub"];
   return createHash("sha256").update(JSON.stringify(Object.fromEntries(req.map(k => [k, jwk[k]])))).digest("base64url");
 };
+/** A seal's key set, named as the format's expected results name it: SHA-256 of its canonical JSON. */
+export const keySetId = keys => createHash("sha256").update(canon(keys)).digest("base64url");
+
+/** RFC 6962 Merkle tree hash over the book's lines, as a seal's root is computed (format 21.1). */
+export function treeRoot(lines) {
+  const h = b => createHash("sha256").update(b).digest();
+  const mth = ls => {
+    if (ls.length === 0) return h(Buffer.alloc(0));
+    if (ls.length === 1) return h(Buffer.concat([Buffer.from([0]), Buffer.from(ls[0], "utf8")]));
+    let k = 1; while (k * 2 < ls.length) k *= 2;
+    return h(Buffer.concat([Buffer.from([1]), mth(ls.slice(0, k)), mth(ls.slice(k))]));
+  };
+  return mth(lines).toString("base64url");
+}
 
 /** Envelope, label and canonical-form checks (sections 3.1 to 3.4). Returns { content, problems }. */
 function envelope(rec, kind) {
@@ -61,25 +83,27 @@ function envelope(rec, kind) {
   return { content, problems };
 }
 
-function hybrid(rec, kind, keys) {
+/** Signatures over `protected.payload`, one per algorithm in order, each under the key at the same position. */
+function multiSig(rec, kind, keys, algs) {
   const problems = [], notChecked = [];
   const sigs = rec.signatures;
-  if (!Array.isArray(sigs) || sigs.length !== 2) return { problems: ["a hybrid record carries exactly two signatures"], notChecked };
-  if (!Array.isArray(keys) || keys.length !== 2 || keys[0].alg !== "Ed25519" || keys[1].alg !== "ML-DSA-87")
-    return { problems: ["the key set is not an Ed25519 key then an ML-DSA-87 key (section 3.9)"], notChecked };
+  if (!Array.isArray(sigs) || sigs.length !== algs.length) return { problems: [algs.length === 2 ? "a hybrid record carries exactly two signatures" : `a ${kind} carries exactly ${algs.length} signatures`], notChecked };
+  if (!Array.isArray(keys) || keys.length !== algs.length || keys.some((k, i) => k?.alg !== algs[i]))
+    return { problems: [`the key set is not ${algs.join(", then ")} (section 3.9)`], notChecked };
   sigs.forEach((s, i) => {
-    const alg = i === 0 ? "Ed25519" : "ML-DSA-87";
-    if (Object.keys(s).sort().join() !== "protected,signature" || !strictB64url(s.protected) || !strictB64url(s.signature)) { problems.push(`${alg} signature entry is malformed`); return; }
+    const alg = algs[i];
+    if (!s || Object.keys(s).sort().join() !== "protected,signature" || !strictB64url(s.protected) || !strictB64url(s.signature)) { problems.push(`${alg} signature entry is malformed`); return; }
     if (b64(s.protected).toString("utf8") !== LABEL(kind, alg)) { problems.push(`${alg} protected header is not the ${kind} label`); return; }
     const sig = b64(s.signature), input = Buffer.from(`${s.protected}.${rec.payload}`, "ascii");
-    if (sig.length !== (alg === "Ed25519" ? 64 : 4627)) { problems.push(`${alg} signature has the wrong length`); return; }
-    if (alg === "Ed25519" && !ed25519StrictOk(b64(keys[0].x).toString("hex"), sig.toString("hex"))) { problems.push("Ed25519 key or signature fails the strict acceptance rule"); return; }
+    if (alg === "Ed25519" && (sig.length !== 64 || !ed25519StrictOk(b64(keys[0].x).toString("hex"), sig.toString("hex")))) { problems.push("Ed25519 key or signature fails the strict acceptance rule"); return; }
+    if (alg === "ML-DSA-87" && sig.length !== 4627) { problems.push("ML-DSA-87 signature has the wrong length"); return; }
     let pub;
     try { pub = createPublicKey({ key: keys[i], format: "jwk" }); } catch { notChecked.push(`${alg} (this runtime cannot load the key)`); return; }
     if (!cryptoVerify(null, input, pub, sig)) problems.push(`${alg} signature does not check`);
   });
   return { problems, notChecked };
 }
+const hybrid = (rec, kind, keys) => multiSig(rec, kind, keys, ["Ed25519", "ML-DSA-87"]);
 
 /** A passkey signature on a slip or an approval (section 4.4, steps 2 to 7), against the slip's issuer. */
 function passkey(rec, kind, issuer) {
@@ -97,7 +121,8 @@ function passkey(rec, kind, issuer) {
   if (ad.length < 37 || !ad.subarray(0, 32).equals(createHash("sha256").update(issuer.rpId).digest())) problems.push("authenticator data does not name the slip's rpId");
   const flags = ad[32];
   if (!(flags & 1) || !(flags & 4) || (flags & 64) || (!(flags & 128) && ad.length !== 37)) problems.push("authenticator flags: user present and verified are required, attested data is not allowed");
-  if (issuer.key?.alg === "RS256") { notChecked.push("RS256 passkey signature (not supported by this profile)"); return { problems, notChecked }; }
+  // The format allows RS256 passkeys (3.8); this profile cannot check them. Such a record is not evidence (3.9).
+  if (issuer.key?.alg === "RS256") { notChecked.push("RS256 passkey signature (not supported by this profile), so the record is not used"); return { problems, notChecked }; }
   try {
     const pub = createPublicKey({ key: issuer.key, format: "jwk" });
     const signed = Buffer.concat([ad, createHash("sha256").update(b64(s.header.clientDataJSON)).digest()]);
@@ -110,19 +135,31 @@ function passkey(rec, kind, issuer) {
  * Check a Provared book and re-express it as AMEP evidence.
  * keys: { issuer, host, observer } AMEP Key objects of the importer (roles issuer+approver, host, observer).
  * map: optional { actions: { "<action name>": "<AMEP effect class>" } } for action names outside the shared list.
- * Returns { lines, packet, keys, state, mapping, gaps }.
+ * trust: optional { issuerKeys: [RFC 7638 thumbprints], sealKeys: [key-set ids] }, the keys the caller expects (format
+ *   4.4). Without them the book can be checked, but no stub of it can be preserved: anyone can sign a book.
+ * Returns { lines, packet, keys, state, mapping, gaps, caps, bookCaps }.
  */
-export function importProvaredBook(text, { keys, map = { actions: {} } } = {}) {
+export function importProvaredBook(text, { keys, map = { actions: {} }, trust = {} } = {}) {
   const lines = [];
   const gaps = new Map();
   const gap = (need, detail) => { if (!gaps.has(need)) gaps.set(need, detail); };
-  const entries = String(text).split("\n").filter(l => l.trim() !== "").map((l, i) => {
-    try { return parseStrict(l); } catch (e) { return { __bad: e.message, __line: i }; }
+  // Section 17: one JSON object per line, each ended by a line feed (the last may lack it). An empty line, a carriage
+  // return, a byte order mark or a space around a line is a fault of the book, not something to skip.
+  const all = String(text).split("\n");
+  const raw = all.length > 1 && all[all.length - 1] === "" ? all.slice(0, -1) : all;
+  const entries = raw.map((l, i) => {
+    if (l === "") return { __bad: "an empty line", __line: i };
+    if (l !== l.trim() || l.includes("\r") || l.charCodeAt(0) === 0xfeff) return { __bad: "a space, carriage return or byte order mark around the line", __line: i };
+    let v;
+    try { v = parseStrict(l); } catch (e) { return { __bad: e.message, __line: i }; }
+    return v && typeof v === "object" && !Array.isArray(v) ? v : { __bad: "the line is not a JSON object", __line: i };
   });
   // the slip comes first: every other record is checked against it
   let slip = null, slipFp = null;
   const ids = new Set();
   const chain = [];
+  let chainBroken = false;   // after a broken link, no later stub of the agent is used (section 7)
+  const terms = new Map();   // fingerprint -> { content, ok, fromService }
   entries.forEach((e, n) => {
     const line = { line: n, kinds: Object.keys(e).filter(k => !k.startsWith("__")), problems: [], notChecked: [], notHandled: [] };
     lines.push(line);
@@ -137,43 +174,73 @@ export function importProvaredBook(text, { keys, map = { actions: {} } } = {}) {
       line.problems.push(...sig.problems.map(p => `${kind}: ${p}`));
       line.notChecked.push(...sig.notChecked.map(p => `${kind}: ${p}`));
       if (env.content.id) { if (ids.has(env.content.id)) line.problems.push(`${kind}: duplicate id`); ids.add(env.content.id); }
-      return { content: env.content, fp: fingerprint(e[kind].payload) };
+      return { content: env.content, fp: fingerprint(e[kind].payload), unchecked: sig.notChecked.length > 0,
+        ok: env.problems.length === 0 && sig.problems.length === 0 && sig.notChecked.length === 0 };
     };
     if ("slip" in e) {
-      const s = take("slip", (rec, c) => passkey(rec, "slip", c.issuer ?? {}));
-      if (s && !line.problems.length) { slip = s.content; slipFp = s.fp; }
       line.role = "slip";
+      const s = take("slip", (rec, c) => passkey(rec, "slip", c.issuer ?? {}));
+      if (!s) return;
+      const key = s.content.issuer?.key;
+      if (key && typeof key === "object") {
+        const tp = thumb(key);
+        if (trust.issuerKeys) {
+          if (!trust.issuerKeys.includes(tp)) line.problems.push(`slip: the issuer key ${tp} is not one of the expected issuer keys (section 4.4)`);
+        } else line.notChecked.push(`slip: the issuer key ${tp} was not compared with a known key (section 4.4), so no stub can be preserved`);
+      }
+      if (!line.problems.length && !s.unchecked) { slip = s.content; slipFp = s.fp; }
       return;
     }
     if (!slip) { line.problems.push("no verified slip before this record"); return; }
     const service = id => (slip.with ?? []).find(w => w.id === id);
-    if ("terms" in e) { take("terms", (rec, c) => hybrid(rec, "terms", c.by?.keys)); line.role = "terms"; }
+    if ("terms" in e) {
+      line.role = "terms";
+      const t = take("terms", (rec, c) => hybrid(rec, "terms", c.by?.keys));
+      if (t) terms.set(t.fp, { content: t.content, ok: t.ok,
+        fromService: (slip.with ?? []).some(w => w.keys && canon(w.keys) === canon(t.content.by?.keys)) });
+    }
     if ("refusal" in e) {
       const r = take("refusal", (rec, c) => hybrid(rec, "refusal", c.by?.keys));
       line.role = "refusal";
       if (r) line.refusal = { action: r.content.action, reason: r.content.reason, by_slip_service: (slip.with ?? []).some(w => w.keys && canon(w.keys) === canon(r.content.by?.keys)) };
     }
-    if ("seal" in e) { line.role = "seal"; line.notChecked.push("seal: signatures and tree root are not checked by this profile"); }
+    if ("seal" in e) {
+      // Section 21.1: a seal covers every line before it. Its size is their number and its root the RFC 6962 tree hash
+      // over them, so removing any line before it, the last included, breaks the seal.
+      line.role = "seal";
+      const sl = take("seal", (rec, c) => multiSig(rec, "seal", c.by?.keys, SEAL_ALGS));
+      if (sl) {
+        if (sl.content.size !== n) line.problems.push(`seal: covers ${sl.content.size} entries, but ${n} come before it (seal-mismatch, section 21.1)`);
+        else if (sl.content.root !== treeRoot(raw.slice(0, n))) line.problems.push("seal: the tree root does not match the entries before it (section 21.1)");
+        const id = keySetId(sl.content.by?.keys ?? null);
+        if (trust.sealKeys) { if (!trust.sealKeys.includes(id)) line.problems.push(`seal: the sealing key set ${id} is not one of the expected ones`); }
+        else line.notChecked.push(`seal: the sealing key set ${id} was not compared with a known one`);
+        line.seal = { size: sl.content.size, ok: !line.problems.some(p => p.startsWith("seal")) };
+      }
+      if ("stamps" in e) line.notChecked.push("stamps: the RFC 3161 time-stamps are not checked by this profile");
+    }
     if ("stub" in e) {
       line.role = "stub";
       const st = take("stub", (rec) => hybrid(rec, "stub", slip.agent?.keys));
       if (!st) return;
       const c = st.content;
       if (c.slip !== slipFp) line.problems.push("stub: names a different slip");
+      if (st.unchecked) line.problems.push("stub: its signatures could not all be checked, so it is not used (section 3.9)");
       if (c.pass) line.notHandled.push("stub under a pass (helper agent, section 25)");
       // the chain (section 7), for the slip's own agent
       const prev = chain[chain.length - 1];
+      if (!c.pass && chainBroken) line.problems.push("stub: comes after a break in the chain, so it is not used");
       if (!c.pass) {
         if (c.seq !== chain.length) line.problems.push(`stub: seq ${c.seq} where ${chain.length} was expected`);
         if (chain.length ? c.previous !== prev.fp : "previous" in c) line.problems.push("stub: previous does not name the stub before");
         if (prev && c.when < prev.content.when) line.problems.push("stub: when goes backwards");
       }
-      const out = { content: c, fp: st.fp, line: n, countersigned: false, approval: null };
+      const out = { content: c, fp: st.fp, line: n, countersigned: false, approval: null, approvalUnchecked: null };
       if ("countersignature" in e) {
         const svc = service(c.with);
         const cs = take("countersignature", (rec) => svc?.keys ? hybrid(rec, "countersignature", svc.keys) : { problems: ["the stub's service has no keys in the slip"], notChecked: [] });
         if (cs && cs.content.stub !== st.fp) line.problems.push("countersignature: names another stub");
-        out.countersigned = !!cs && !line.problems.some(p => p.startsWith("countersignature"));
+        out.countersigned = !!cs && cs.ok && !line.problems.some(p => p.startsWith("countersignature"));
         out.countersignedAt = cs?.content.when;
       }
       if ("approval" in e) {
@@ -183,14 +250,90 @@ export function importProvaredBook(text, { keys, map = { actions: {} } } = {}) {
           for (const k of ["action", "amount", "with", "details"]) if (canon(ap.content[k] ?? null) !== canon(c[k] ?? null)) line.problems.push(`approval: ${k} differs from the stub's`);
           if (ap.content.slip !== slipFp) line.problems.push("approval: names a different slip");
           if (Date.parse(ap.content.when) > Date.parse(c.when) + 300000) line.problems.push("approval: dated more than 300 seconds after the stub");
-          if (!line.problems.some(p => p.startsWith("approval"))) out.approval = ap.content;
+          if (!line.problems.some(p => p.startsWith("approval"))) {
+            // An approval whose signature could not be checked is not evidence (3.9): it is carried, unsigned, so AMEP
+            // sees an approval it cannot accept, and never one that lifts a limit.
+            if (ap.unchecked) out.approvalUnchecked = ap.content; else out.approval = ap.content;
+          }
         }
       } else if (c.approval) line.problems.push("stub: names an approval that is not with it");
       line.stub = { seq: c.seq, action: c.action, countersigned: out.countersigned, approved: !!out.approval };
       if (!line.problems.some(p => p.startsWith("stub"))) chain.push(out);
+      else if (!c.pass) chainBroken = true;
     }
   });
-  if (!slip) return { lines, packet: null, gaps: [...gaps].map(([need, detail]) => ({ need, detail })), mapping: {} };
+  if (!slip) return { lines, packet: null, caps: {}, bookCaps: [], gaps: [...gaps].map(([need, detail]) => ({ need, detail })), mapping: {} };
+
+  // ---- what the book says that the profile could not establish: caps ----
+  const bookCaps = [];
+  const caps = new Map();   // seq -> [{ need, detail }]
+  const cap = (s, need, detail) => { const k = s.content.seq; if (!caps.has(k)) caps.set(k, []); if (!caps.get(k).some(x => x.need === need)) caps.get(k).push({ need, detail }); };
+  if (!trust.issuerKeys) bookCaps.push({ need: "trusted_issuer_key", detail: "the slip's issuer key was not compared with a key the caller expects (section 4.4): a book anyone made up imports the same way" });
+  // The caller may know the book's expected size and top fingerprint (section 21), as a seal held elsewhere would give.
+  if ("expectedSize" in trust && trust.expectedSize !== raw.length) bookCaps.push({ need: "intact_book", detail: `the book has ${raw.length} lines, not the ${trust.expectedSize} expected` });
+  if ("expectedRoot" in trust && trust.expectedRoot !== treeRoot(raw)) bookCaps.push({ need: "intact_book", detail: "the book's tree root is not the one expected" });
+  if (lines.some(l => l.problems.length)) bookCaps.push({ need: "intact_book", detail: "a line of the book fails its own checks (see the lines), so what was left out or changed cannot be ruled out" });
+  const seals = lines.filter(l => l.role === "seal");
+  if (seals.some(l => l.problems.length) && !bookCaps.some(c => c.need === "intact_book")) bookCaps.push({ need: "intact_book", detail: "a seal does not match the lines before it: lines were changed or removed" });
+  else if (seals.length && !trust.sealKeys) bookCaps.push({ need: "trusted_seal_key", detail: "the sealing key set was not compared with one the caller expects" });
+  if (!seals.length) gap("seal", "the book carries no seal: a stub removed from its end cannot be detected (section 21)");
+  const firstUnhandled = lines.find(l => l.notHandled.length);
+  const amountOf = (c, unit) => (c.amount && c.amount.unit === unit ? Number(c.amount.value) : null);
+  for (const s of chain) {
+    const c = s.content, t = Date.parse(c.when);
+    if (s.approvalUnchecked) cap(s, "approval_signature", "the approval's passkey signature could not be checked (RS256), so it is not evidence (section 3.9)");
+    // A record the profile does not handle, a cancellation above all, can change what any stub was allowed: a stub
+    // before a cancellation in the file is only shown to predate it by an outside time-stamp (section 22).
+    if (firstUnhandled)
+      cap(s, "record_not_handled", `line ${firstUnhandled.line} carries a record this profile does not handle (${firstUnhandled.notHandled.join(", ")}), such as a cancellation, which can change what the stubs were allowed`);
+    if ("cancellations" in trust)
+      cap(s, "cancellation", "the caller holds the person's copies of cancellations, which this profile does not evaluate");
+    if (c.terms) {
+      const tm = terms.get(c.terms);
+      if (!tm) cap(s, "service_terms", "the stub names terms that are not in the book");
+      else if (!tm.ok) cap(s, "service_terms", "the terms the stub names did not pass their own checks");
+      else if (!tm.fromService) cap(s, "service_terms", "the terms the stub names are not signed by the stub's service in the slip");
+      else if (!(tm.content.accepts ?? []).includes(c.action)) cap(s, "service_terms", `the service's terms do not accept ${c.action} (section 19)`);
+      else if (t < Date.parse(tm.content.validFrom) || t >= Date.parse(tm.content.validUntil)) cap(s, "service_terms", "the stub falls outside the validity of the service's terms (section 19)");
+    }
+  }
+  // Limits AMEP cannot express are evaluated here, from the verified stubs, by the format's own rules. A stub over one,
+  // or one the profile cannot compare, is capped: AMEP's verdict on it cannot be `preserved`.
+  const ofAction = a => chain.filter(s => !a || s.content.action === a);
+  for (const l of slip.limits ?? []) {
+    if ("each" in l) {
+      gap(`hard per-stub cap (${l.action} each ${l.each} ${l.unit})`, "AMEP limits can all be lifted by an approval that passed I8; a Provared `each` cap cannot. Not mapped into the packet: the importer checks it, and a stub over it is capped (never preserved)");
+      for (const s of ofAction(l.action)) {
+        const v = amountOf(s.content, l.unit);
+        if (v === null) cap(s, "each_cap", `the stub's amount is not in ${l.unit}, so the ${l.each} ${l.unit} cap cannot be checked`);
+        else if (v > l.each) cap(s, "each_cap", `${v} ${l.unit} is over the slip's cap of ${l.each} ${l.unit} per stub, which no approval lifts (over-each-limit)`);
+      }
+    } else if ("count" in l) {
+      gap(`count limit (${l.action} count ${l.count}${l.per ? ` per ${l.per} s` : ""})`, "AMEP limits cap amounts in a unit, not numbers of actions. Not mapped into the packet: the importer counts, and a stub over it is capped (never preserved)");
+      const ss = ofAction(l.action);
+      ss.forEach((s, i) => {
+        const t = Date.parse(s.content.when);
+        const inWindow = ss.slice(0, i + 1).filter(x => !l.per || Date.parse(x.content.when) > t - l.per * 1000).length;
+        if (inWindow > l.count) cap(s, "count_limit", `${inWindow} ${l.action} stubs ${l.per ? `in ${l.per} s` : "under the slip"}, over the count of ${l.count} (over-count-limit)`);
+      });
+    } else if ("per" in l) {
+      gap(`max per sliding period (${l.action} max ${l.max} ${l.unit} per ${l.per} s)`, "Provared counts this period backwards from each stub; AMEP periods are fixed windows from the mandate's nbf. Not mapped into the packet: the importer sums each window, and a stub over it is capped (never preserved)");
+      const ss = ofAction(l.action);
+      ss.forEach((s, i) => {
+        const t = Date.parse(s.content.when);
+        const win = ss.slice(0, i + 1).filter(x => Date.parse(x.content.when) > t - l.per * 1000);
+        if (win.some(x => amountOf(x.content, l.unit) === null)) cap(s, "period_limit", `a stub in the window has no amount in ${l.unit}, so the sliding limit cannot be checked`);
+        else { const sum = win.reduce((a, x) => a + amountOf(x.content, l.unit), 0);
+          if (sum > l.max) cap(s, "period_limit", `${sum} ${l.unit} in ${l.per} s, over the slip's ${l.max} (over-period-limit)`); }
+      });
+    }
+  }
+  for (const r of slip.requires ?? []) {
+    if (r.need === "approval" && !("above" in r)) {
+      gap(`approval for every ${r.action ?? "action"}`, "AMEP requires an approval only above an amount or budget. Not mapped into the packet: a stub without a verified approval is capped (never preserved)");
+      for (const s of ofAction(r.action)) if (!s.approval) cap(s, "approval_required", "the slip requires the person's approval for this action, and none was verified");
+    }
+  }
 
   // ---- re-express as AMEP evidence ----
   const classOf = a => map.actions?.[a] ?? CLASS_OF_KIND[KIND_OF[a]];
@@ -203,20 +346,16 @@ export function importProvaredBook(text, { keys, map = { actions: {} } } = {}) {
   const validity = (Date.parse(slip.validUntil) - Date.parse(slip.validFrom)) / 1000;
   const limits = [], seeded = {};
   for (const l of slip.limits ?? []) {
-    if ("each" in l) gap(`hard per-stub cap (${l.action} each ${l.each} ${l.unit})`, "AMEP limits can all be lifted by an approval that passed I8; a Provared `each` cap cannot. Not mapped; an approved stub above it would be preserved in AMEP but over-limit in Provared");
-    else if ("count" in l) gap(`count limit (${l.action} count ${l.count}${l.per ? ` per ${l.per} s` : ""})`, "AMEP limits cap amounts in a unit, not numbers of actions. Not mapped");
-    else if ("per" in l) gap(`max per sliding period (${l.action} max ${l.max} ${l.unit} per ${l.per} s)`, "Provared counts this period backwards from each stub; AMEP periods are fixed windows from the mandate's nbf. Not mapped, rather than mapped inexactly");
-    else {   // max over the slip's whole life: one AMEP window covering the validity period
-      const unit = amepUnit(l.unit);
-      limits.push({ unit, per_period: String(l.max), period: validity, actions: [l.action] });
-      // The chain starts at seq 0 and every stub names the one before, so no earlier spending under this slip can
-      // have been left out: the importer seeds the window's running total at zero (spec 7.6 rule 5, 10.7).
-      seeded[`m-1|${unit}|${validity}|0|${l.action}`] = "0";
-    }
+    if ("each" in l || "count" in l || "per" in l) continue;   // evaluated above, as caps
+    // max over the slip's whole life: one AMEP window covering the validity period
+    const unit = amepUnit(l.unit);
+    limits.push({ unit, per_period: String(l.max), period: validity, actions: [l.action] });
+    // The chain starts at seq 0 and every stub names the one before, so no earlier spending under this slip can
+    // have been left out: the importer seeds the window's running total at zero (spec 7.6 rule 5, 10.7).
+    seeded[`m-1|${unit}|${validity}|0|${l.action}`] = "0";
   }
   for (const r of slip.requires ?? []) {
     if (r.need === "approval" && "above" in r) limits.push({ unit: amepUnit(r.unit), per_effect: String(r.above), actions: [r.action] });
-    else if (r.need === "approval") gap(`approval for every ${r.action ?? "action"}`, "AMEP requires an approval only above an amount or budget; an approval required for every action has no AMEP equivalent. Not mapped");
     else if (r.need === "countersignature") {
       const low = (r.action ? [r.action] : allowed).filter(a => CEILING.indexOf(classOf(a)) < CEILING.indexOf("write_shared"));
       if (low.length) gap(`countersignature for ${low.join(", ")}`, "AMEP requires an independent observer (I10) for effects of class write_shared and above only; for lower classes a missing countersignature is not a finding in AMEP");
@@ -228,7 +367,7 @@ export function importProvaredBook(text, { keys, map = { actions: {} } } = {}) {
     actions: allowed, resources: [...(slip.with ?? []).map(w => `provared:service/${w.id}`), "provared:no-service"],
     ceiling, nbf: slip.validFrom, exp: slip.validUntil, ...(limits.length ? { limits } : {}) } }, { v: 2 });
   const interp = keys.host.sign({ id: "a-1", kind: "interpretation", source: "curated", adapter: "provared-format", version: "v0" }, { v: 2 });
-  const invocations = [], effects = [], approvals = [], byInvocation = {};
+  const invocations = [], effects = [], approvals = [], byInvocation = {}, capsOut = {};
   for (const s of chain) {
     const c = s.content, cls = classOf(c.action), id = `i-${c.seq}`;
     byInvocation[id] = s.line;
@@ -241,16 +380,40 @@ export function importProvaredBook(text, { keys, map = { actions: {} } } = {}) {
       approvals.push(keys.issuer.sign({ id: `ap-${c.seq}`, kind: "approval", effect_digest: approvalDigest(executed),
         presence: "webauthn", approver: issuerId }, { v: 2 }));
       approvalRef = `ap-${c.seq}`;
+    } else if (s.approvalUnchecked) {
+      // carried without the importer's signature: AMEP cannot accept it (I7), and it lifts nothing
+      approvals.push({ id: `ap-${c.seq}`, kind: "approval", effect_digest: approvalDigest(executed), presence: "webauthn",
+        approver: issuerId, "x-provared-not-checked": "RS256 passkey signature" });
+      approvalRef = `ap-${c.seq}`;
     }
+    const mine = [...bookCaps, ...(caps.get(c.seq) ?? [])];
+    if (mine.length) capsOut[id] = mine;
     invocations.push(keys.host.sign({ id, kind: "invocation", authority_ref: "m-1", interpretation_ref: "a-1", actor: agentId,
-      t: c.when, declared: { action: c.action, resource: resOf(c), effect: cls }, ...(approvalRef ? { approval_ref: approvalRef } : {}) }, { v: 2 }));
+      t: c.when, declared: { action: c.action, resource: resOf(c), effect: cls }, ...(approvalRef ? { approval_ref: approvalRef } : {}),
+      ...(mine.length ? { "x-provared-caps": mine.map(x => x.need) } : {}) }, { v: 2 }));
     effects.push(keys.observer.sign({ id: `e-${c.seq}`, kind: "effect", invocation: id,
       observed_by: s.countersigned ? `provared-service:${c.with}` : agentId, assurance: s.countersigned ? "L1" : "L0", executed }, { v: 2 }));
   }
   const packet = { amep_version: "0.3", mandates: [mandate], delegations: [], interpretations: [interp], invocations, effects,
     ...(approvals.length ? { approvals } : {}) };
   const amepKeys = Object.fromEntries([keys.issuer, keys.host, keys.observer].map(k => [k.kid, k.publicEntry()]));
-  return { lines, packet, keys: amepKeys, state: { period_totals: seeded }, byInvocation,
+  return { lines, packet, keys: amepKeys, state: { period_totals: seeded }, byInvocation, caps: capsOut, bookCaps,
     gaps: [...gaps].map(([need, detail]) => ({ need, detail })),
     mapping: { agent: agentId, issuer: issuerId, ceiling, limits, actions: allowed } };
+}
+
+/**
+ * Apply the import's caps to AMEP's results. A capped invocation that AMEP found `preserved` becomes `unresolved` (I7),
+ * with a gap for each cap: the book says something AMEP could not establish. A definite violation, or an unresolved
+ * result, stands as AMEP gave it. Returns { results, verdict }.
+ */
+export function capVerdict(results, imported) {
+  const out = results.map(r => {
+    const cs = imported.caps?.[r.id];
+    if (!cs?.length || r.outcome !== "preserved") return r;
+    return { ...r, outcome: "unresolved", invariant: "I7", blame: null,
+      reason: `preserved by AMEP, but the book has what the import could not establish: ${cs.map(c => c.detail).join("; ")}`,
+      gaps: cs.map(c => ({ need: c.need, ref: r.id })) };
+  });
+  return { results: out, verdict: amepVerdict(out) };
 }

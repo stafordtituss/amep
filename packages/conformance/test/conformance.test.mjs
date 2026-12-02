@@ -264,7 +264,7 @@ describe("import adapter: OpenID action receipt profile, travel-agent scenario (
 });
 
 // ---- Provared books (import-book) ----
-import { importProvaredBook, fingerprint as provaredFingerprint } from "../src/profiles/provared.mjs";
+import { importProvaredBook, capVerdict, fingerprint as provaredFingerprint, thumb as provaredThumb } from "../src/profiles/provared.mjs";
 import { evaluate as amepEvaluate } from "@stafordtituss/amep/core";
 import { generateKeyPairSync } from "node:crypto";
 
@@ -274,15 +274,22 @@ describe("import-book: Provared", () => {
   const expected = JSON.parse(readFileSync(join(FIX, "office-supplies.expected.json"), "utf8"));
   const mldsa = (() => { try { generateKeyPairSync("ml-dsa-87"); return true; } catch { return false; } })();
   const keys = { issuer: Key.generate("ii", ["issuer", "approver"]), host: Key.generate("ih", ["host"]), observer: Key.generate("io", ["observer"]) };
-  const run = text => importProvaredBook(text, { keys });
+  const trust = { issuerKeys: [expected.issuerKey], sealKeys: expected.sealKeys };
+  const run = (text, opts = { trust }) => importProvaredBook(text, { keys, ...opts });
+  const judge = out => capVerdict(amepEvaluate(out.packet, out.keys, sigOk, [], structuredClone(out.state)), out).results;
 
   test("the sample book passes the format's own checks, with the format's own fingerprints and counts", () => {
     const out = run(book);
-    assert.deepEqual(out.lines.flatMap(l => l.problems), []);
-    // ML-DSA-87 needs Node 24.7 or later; without it the profile must say so, never pass the signature silently
+    // ML-DSA-87 needs Node 24.7 or later; without it the profile must say so, and not use a record it could not check
     const unchecked = out.lines.flatMap(l => l.notChecked);
-    if (mldsa) assert.deepEqual(unchecked, ["seal: signatures and tree root are not checked by this profile"]);
-    else assert.ok(unchecked.some(u => u.includes("ML-DSA-87")));
+    if (mldsa) {
+      assert.deepEqual(out.lines.flatMap(l => l.problems), []);
+      assert.deepEqual(unchecked, ["stamps: the RFC 3161 time-stamps are not checked by this profile"]);
+      assert.deepEqual(out.lines.find(l => l.role === "seal").seal, { size: 9, ok: true });
+    } else {
+      assert.ok(unchecked.some(u => u.includes("ML-DSA-87")));
+      assert.ok(out.lines.flatMap(l => l.problems).some(p => p.includes("could not all be checked")));
+    }
     const L = book.trim().split("\n").map(l => JSON.parse(l));
     const main = e => e.stub ?? e[Object.keys(e).find(k => k !== "stamps")];
     assert.deepEqual(L.map(e => provaredFingerprint(main(e).payload)), expected.fingerprints);
@@ -294,7 +301,7 @@ describe("import-book: Provared", () => {
   test("AMEP's verdicts on the sample book, line by line, beside the Provared checker's findings", (t) => {
     if (!mldsa) return t.skip("needs ML-DSA-87 (Node 24.7 or later) to verify the stubs");
     const out = run(book);
-    const res = amepEvaluate(out.packet, out.keys, sigOk, [], structuredClone(out.state));
+    const res = judge(out);
     const got = Object.fromEntries(res.map(r => [out.byInvocation[r.id], [r.outcome, r.invariant, r.blame]]));
     assert.deepEqual(got, {
       2: ["preserved", "-", null],         // Provared: no breach
@@ -305,6 +312,50 @@ describe("import-book: Provared", () => {
       8: ["violated", "I2", "agent"],      // Provared: action-not-allowed. The agent's own record admits it (spec I10, admissions)
     });
     assert.deepEqual(expected.breaches[6], ["over-limit", "approval-missing"]);
+  });
+
+  test("without the expected issuer key, no action is preserved: anyone can sign a book (#86, point 3)", (t) => {
+    if (!mldsa) return t.skip("needs ML-DSA-87 (Node 24.7 or later)");
+    const out = run(book, {});
+    assert.deepEqual(out.bookCaps.map(c => c.need), ["trusted_issuer_key", "trusted_seal_key"]);
+    assert.ok(judge(out).every(r => r.outcome !== "preserved"));
+    const other = run(book, { trust: { issuerKeys: ["another-key"] } });
+    assert.equal(other.packet, null);
+    assert.match(other.lines[0].problems.join(" "), /not one of the expected issuer keys/);
+  });
+
+  test("an RS256 slip, which this profile cannot check, is not evidence (#86, point 1)", () => {
+    const L = book.trim().split("\n").map(l => JSON.parse(l));
+    const c = JSON.parse(Buffer.from(L[0].slip.payload, "base64url"));
+    c.issuer.key = { kty: "RSA", alg: "RS256", e: "AQAB", n: "sXchDaQebHnPiGvyDOAT4saGEUetSyo9MKLOoWFsueri23bOdgWp4Dy1WlUzewbgBHod5pcM9H95GQRV3JDXboIRROSBigeC5yjU1hGzHHyXss8UDprecbAYxknTcQkhslANGRUZmdTOQ5qTRsLAt6BTYuyvVRdhS8exSZEy_c4gs_7svlJJQ4H9_NxsiIoLwAEk7-Q3UXERGYw_75IDrGA84-lA_-Ct4eTlXHBIY2EaV7t7LjJaynVJCpkv4LKjTTAumiGUIuQhrNhZLuF_RJLqHpM2kgWFLU7-VTdL1VbC2tejvcI2BlMkEpk1BzBZI0KQB0GaDWFLN-aEAw3vRw" };
+    const canonOf = x => Array.isArray(x) ? `[${x.map(canonOf).join(",")}]` : x && typeof x === "object" ? `{${Object.keys(x).sort().map(k => `${JSON.stringify(k)}:${canonOf(x[k])}`).join(",")}}` : JSON.stringify(x);
+    L[0].slip.payload = Buffer.from(canonOf(c)).toString("base64url");
+    const out = run(L.map(x => JSON.stringify(x)).join("\n"), { trust: { issuerKeys: [provaredThumb(c.issuer.key)] } });
+    assert.equal(out.packet, null);
+    assert.match(out.lines[0].notChecked.join(" "), /RS256 passkey signature/);
+  });
+
+  test("Provared's own book cases: no stub the format flags, or could not check, comes out preserved", () => {
+    const d = JSON.parse(readFileSync(join(FIX, "books-subset.json"), "utf8"));
+    let unsafe = [], agree = 0;
+    for (const c of d.cases) {
+      const ok = c.expected.ok, o = c.options ?? {};
+      if (!ok || (o.withoutMethods ?? []).some(m => m !== "SLH-DSA-SHA2-256s") || (!mldsa && /stub/.test(c.text))) continue;
+      const actions = new Set();
+      for (const l of c.text.split("\n")) { try { const e = JSON.parse(l); if (e?.slip) JSON.parse(Buffer.from(e.slip.payload, "base64url")).actions?.forEach(a => actions.add(a)); } catch { /* not a line */ } }
+      const out = importProvaredBook(c.text, { keys, map: { actions: Object.fromEntries([...actions].map(a => [a, "financial"])) },
+        trust: { ...(o.issuerKeys ? { issuerKeys: o.issuerKeys } : {}), ...(o.sealKeys ? { sealKeys: o.sealKeys } : {}),
+          ...("expectedSize" in o ? { expectedSize: o.expectedSize } : {}), ...("expectedRoot" in o ? { expectedRoot: o.expectedRoot } : {}) } });
+      if (!out.packet) continue;
+      for (const r of judge(out)) {
+        const ent = ok.entries.find(e => e.index === out.byInvocation[r.id]);
+        const clean = !ok.problems.length && ok.summary.fullyChecked && ent.verified === "all" && !ent.problems.length && !ent.breaches.length;
+        if (!clean && r.outcome === "preserved") unsafe.push(`${c.name}, line ${ent.index}`);
+        if (clean && r.outcome === "preserved") agree++;
+      }
+    }
+    assert.deepEqual(unsafe, []);
+    if (mldsa) assert.ok(agree > 0);
   });
 
   test("tampered books fail closed", (t) => {
@@ -324,6 +375,7 @@ describe("import-book: Provared", () => {
       ["a countersignature moved to another stub", L => { L[3].countersignature = L[2].countersignature; }, /countersignature/],
       ["an approval moved to an unapproved stub", L => { L[6].approval = L[4].approval; }, /approval/],
       ["non-canonical content", L => { L[2].stub.payload = e(b(L[2].stub.payload).toString().replace(",", ", ")); }, /canonical form/],
+      ["the last stub deleted, the seal kept (#86, point 2)", L => L.splice(8, 1), /covers 9 entries, but 8 come before it/],
     ]) assert.match(problems(mutate).join(" | "), pattern, name);
   });
 
