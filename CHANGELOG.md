@@ -3,6 +3,12 @@
 Specification drafts, conformance-suite versions and package versions are listed together. Package versions follow PEP 440 (Python) and SemVer (npm).
 
 
+## RFC 8785 edge cases (unreleased)
+
+- **From moxclaw on #3:** an independent RFC 8785 canonicalizer (JavaScript, no AMEP code) verified all 503 proofs in `vectors/positive`. Then each of 21 wrong canonicalizer rules was swapped in. 12 of them broke no signature: case-insensitive key order, `\b` `\f` `\n` `\r` `\t` `"` and `\\` written as `\u` escapes, uppercase hex in escapes, U+007F or U+2028/2029 escaped, NFC applied to every string, `-0` kept, rounding to 15 significant digits, and exponent form from 1e-5.
+- **Suite v0.3.13:** 1 new positive vector, `jcs-canonical-form--escapes--key-case---0--17-digits--exponent-threshold`. Its invocation carries moxclaw's extension members, so each of the 12 rules breaks its signature. Standalone, the object canonicalizes to the 132 bytes and SHA-256 (`51d8e15e…e1171`) he published, in both reference verifiers. 351 core vectors in all.
+- **No rule changes,** and no existing vector changes.
+
 ## 0.3.5 (2026-11-29)
 
 `amep-protocol` 0.3.5 on PyPI and `@stafordtituss/amep` 0.3.5 on npm, with suite v0.3.12: 350 core vectors (94 positive, 256 must-reject), 16 approval-path vectors and 20 delegation-continuity vectors, 386 in all, plus seven cross-packet sequences. Most of these changes came from other people's corpora and reviews. In brief:
