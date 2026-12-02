@@ -11,6 +11,8 @@ export const SIGNER_ROLES = {
   interpretation: ["host"], invocation: ["host"], decision: ["host"],
   effect: ["observer"], approval: ["approver"], finding: ["host", "observer"],
   call_statement: ["observer"],
+  // spec 5.8.4 (v0.3.13): the actor's own signature over its invocation, from a key with the agent role
+  "invocation.actor": ["agent"],
 };
 const DISPOSITIONS = ["completed", "not_executed", "failed_after_effects"];
 const COST_BASE = { read: 0, write_local: 1, write_shared: 3, external_send: 5, destructive: 10, financial: 20 };
@@ -253,6 +255,12 @@ const subsumed = (cs, ps) => cs.every(c => ps.some(p => p === "*" || c === p || 
 // actions and resources are one grant. Used only in v0.3 packets; elsewhere the original single-product rules apply.
 const usesGrants = (c, v03) => v03 && "grants" in c;
 const grantsOf = (c, v03) => (usesGrants(c, v03) ? c.grants : [{ actions: c.actions, resources: c.resources }]);
+// spec 5.5 (v0.3.13): the party a mandate or delegation was issued to: a mandate's subject_agent, a delegation's delegate.
+function holderOf(n) {
+  const h = n.kind === "mandate" ? n.subject_agent : n.delegate;
+  return typeof h === "string" && h.length > 0 ? h : null;
+}
+
 function narrower(c, p, v03 = false) {
   if (usesGrants(c, v03) || usesGrants(p, v03)) {
     // every child grant must lie within one parent grant (sound: it never accepts a widening)
@@ -524,6 +532,10 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
   const operatorOf = o => { const kid = o && o.proof ? o.proof.kid : undefined;
     const k = typeof kid === "string" && Object.hasOwn(keys, kid) ? keys[kid] : null;
     return k && typeof k.operator === "string" ? k.operator : null; };
+  // spec 12.5 (v0.3.13): a key may name the party that holds it (`controller`), as the verifier's trusted input
+  const controllerOf = o => { const kid = o && o.proof ? o.proof.kid : undefined;
+    const k = typeof kid === "string" && Object.hasOwn(keys, kid) ? keys[kid] : null;
+    return k && typeof k.controller === "string" && k.controller ? k.controller : null; };
   // one party, for observer independence (I10): the same signing key, or keys of the same named operator (spec 12.5). The key
   // matters, not the identifiers a record uses: a host that signs its own "not executed", or its own receipt, with its invocation
   // key is the actor, whatever it puts in observed_by. Found by the exhaustive model check in formal/ (v0.3.2).
@@ -741,6 +753,8 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
       check("grants" in x.claims, "unresolved", "I7", `${x.id}: grants require amep_version 0.3`, { need: "well_formed_evidence", ref: x.id });
     if (!v03) for (const x of nodes)
       check("audiences" in x.claims, "unresolved", "I7", `${x.id}: audiences require amep_version 0.3`, { need: "well_formed_evidence", ref: x.id });
+    // actor_proof (spec 5.8.4) is an AMEP 0.3 member: ignored, a signature that does not verify would pass unseen.
+    if (!v03) check("actor_proof" in inv, "unresolved", "I7", `${id}: actor_proof requires amep_version 0.3`, { need: "well_formed_evidence", ref: id });
     if (inv.declared && typeof inv.declared === "object" && "scope" in inv.declared) {
       // declared.scope is an AMEP 0.3 member: ignored, it would turn a departure into a match.
       check(!v03, "unresolved", "I7", `${id}: declared.scope requires amep_version 0.3`, { need: "well_formed_evidence", ref: id });
@@ -778,12 +792,41 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
         check(unknown.length > 0, "unresolved", "I7", `${x.id}: limit member not understood (${unknown.join(", ")})`, { need: "verifier_support", ref: x.id });
       }
     }
+    if (v03 && "actor_proof" in inv) {
+      // spec 5.8.4 (v0.3.13), proposed by Matthew Fuchs (X16): the acting agent's own signature over the invocation, beside
+      // the host's proof. It must verify under a key with the agent role, the invocation must name its actor, and where the
+      // key set names the key's controller, that controller must be the actor.
+      const ap = inv.actor_proof;
+      const actorOk = typeof inv.actor === "string" && inv.actor.length > 0;
+      const rest = Object.fromEntries(Object.entries(inv).filter(([k]) => k !== "proof" && k !== "actor_proof"));
+      const pseudo = { ...rest, kind: "invocation.actor", proof: ap };
+      const ok = !!ap && typeof ap === "object" && !Array.isArray(ap) && actorOk && verify(pseudo);
+      const ctl = ok ? controllerOf(pseudo) : null;
+      check(!ok || (ctl !== null && ctl !== inv.actor), "unresolved", "I7", `${id}: actor_proof does not verify, or its key is not the actor's`,
+        { need: "actor_signature", ref: id });
+    }
     check(!interp || !["curated", "customer"].includes(interp.source), "unresolved", "I3", "no approved interpretation", { need: "interpretation", ref: inv.interpretation_ref ?? "-" });
     const pinned = pk.pinned_adapters || {};
     check(Object.keys(pinned).length > 0 && pinned[interp.adapter] !== interp.version, "unresolved", "I3", "adapter revision not approved (pin mismatch)", { need: "interpretation_pin", ref: inv.interpretation_ref ?? "-" });
     for (let i = 1; i < chain.length; i++) {
       const [ok, why] = narrower(chain[i].claims, chain[i - 1].claims, v03); check(!ok, "violated", "I1", `${chain[i].id}: ${why}`, { blame: "delegator" });
       const lw = limitsNarrower(chain[i].claims, chain[i - 1].claims); check(!!lw, "violated", "I1", `${chain[i].id}: ${lw}`, { blame: "delegator" });
+      if (v03) {
+        // spec 5.5 (v0.3.13), from Matthew Fuchs (X15) and Kenne Ives (delegation-continuity, open question 1): only the holder
+        // of the parent, or the root mandate's principal or issuer, may delegate it. Checked where the parent names its holder
+        // and the key set names the controller of the delegation's key.
+        const holder = holderOf(chain[i - 1]), ctl = controllerOf(chain[i]);
+        const allowed = [holder, chain[0].principal, chain[0].issuer];
+        check(holder !== null && ctl !== null && !allowed.includes(ctl), "violated", "I1",
+          `${chain[i].id}: signed by ${ctl}, who holds neither ${chain[i - 1].id} nor the root mandate`, { blame: "delegator" });
+      }
+    }
+    if (v03) {
+      // spec 5.5 (v0.3.13), X16: authority issued to one agent is exercised by that agent. Where the node the call cites names
+      // its holder and the call names its actor, they must be the same.
+      const holder = holderOf(chain[chain.length - 1]);
+      check(holder !== null && typeof inv.actor === "string" && inv.actor !== holder, "violated", "I2",
+        `${id}: actor ${inv.actor} is not ${holder}, to whom ${chain[chain.length - 1].id} was issued`, { blame: "agent" });
     }
     // liveness (spec 5.12), at the invocation and at each effect's own time. A revocation still inside the revoked
     // node's declared propagation window is unresolved, not violated (spec 5.12.1, v0.3).

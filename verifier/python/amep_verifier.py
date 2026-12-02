@@ -1469,6 +1469,77 @@ def vectors():
     add("actor's own record of an effect within the clock skew after exp", ("unresolved", "I10"), lambda p, *a: zambo_self_record(p, 91))
     add("self-reported high-impact effect recorded twice, corroborated once each by two independent observers", ("unresolved", "I10"),
         lambda p, *a: zambo_corroboration(p))
+
+    # 14. Who may delegate, and who may act (spec 5.5, 5.8.4, v0.3.13). Proposed by Matthew Fuchs in his Lean model of the
+    # delegation-continuity use case (extensions X15, X16), and by Kenne Ives on the W3C Agent Identity CG list (open
+    # question 1: a self-issued delegation). A key may name its controller, the party that holds it (spec 12.5).
+    HA = Signer("agent-recruiter-host", ["host"])        # the recruiting agent's side, holder of m-1
+    HB = Signer("agent-scheduler-host", ["host"])        # the scheduling agent's side
+    PA = Signer("principal-alice", ["issuer"])           # the principal herself
+    AB, AO = Signer("agent-scheduler", ["agent"]), Signer("agent-other", ["agent"])
+    keys[HA.kid] = {**HA.public(), "controller": "agent:recruiter"}
+    keys[HB.kid] = {**HB.public(), "controller": "agent:scheduler"}
+    keys[PA.kid] = {**PA.public(), "controller": "user:alice"}
+    keys[AB.kid] = {**AB.public(), "controller": "agent:scheduler"}
+    keys[AO.kid] = {**AO.public(), "controller": "agent:other"}
+
+    def chain_case(p, signer, holder=True, delegate="agent:scheduler", actor="agent:scheduler", actor_key=None,
+                   tamper=False, version="0.3", actor_proof_without_actor=False):
+        rs = lambda o: {x: v for x, v in o.items() if x != "proof"}
+        v = 2 if version == "0.3" else 1
+        m = rs(p["mandates"][0])
+        if holder:
+            m["subject_agent"] = "agent:recruiter"
+        d = {**rs(p["delegations"][0]), "delegate": delegate}
+        p["mandates"], p["delegations"] = [I.sign(m, v=v)], [signer.sign(d, v=v)]
+        p["interpretations"] = [H.sign(rs(p["interpretations"][0]), v=v)]
+        if version == "0.3":
+            p["amep_version"] = "0.3"
+        inv = rs(p["invocations"][0])
+        if actor and not actor_proof_without_actor:
+            inv["actor"] = actor
+        if actor_key is not None:
+            body = {k: v_ for k, v_ in inv.items() if k != "actor_proof"}
+            ap = actor_key.sign({**body, "kind": "invocation.actor"}, v=2)["proof"]
+            if tamper:
+                ap = {**ap, "sig": ap["sig"][:-2] + ("00" if ap["sig"][-2:] != "00" else "11")}
+            inv["actor_proof"] = ap
+        inv = H.sign(inv, v=v)
+        p["invocations"] = [inv]
+        p["effects"] = [O.sign({**rs(p["effects"][0]), "invocation_digest": digest(inv)} if version == "0.3"
+                               else rs(p["effects"][0]), v=v)]
+
+    add("delegation signed by the holder of its parent", ("preserved", "-"), lambda p, *a: chain_case(p, HA))
+    add("delegation signed by the root mandate's principal", ("preserved", "-"), lambda p, *a: chain_case(p, PA))
+    add("delegation issued by its own delegate", ("violated", "I1"), lambda p, *a: chain_case(p, HB))
+    add("delegation signed by another agent, under a parent that names no holder", ("preserved", "-"), lambda p, *a:
+        chain_case(p, HB, holder=False))
+    add("call by an agent other than the one the delegation was issued to", ("violated", "I2"), lambda p, *a:
+        chain_case(p, HA, actor="agent:other"))
+    add("the actor's own signature on the call", ("preserved", "-"), lambda p, *a: chain_case(p, HA, actor_key=AB))
+    add("actor signature by a key that is not the actor's", ("unresolved", "I7"), lambda p, *a: chain_case(p, HA, actor_key=AO))
+    add("actor signature that does not verify", ("unresolved", "I7"), lambda p, *a: chain_case(p, HA, actor_key=AB, tamper=True))
+    add("actor signature on a call that names no actor", ("unresolved", "I7"), lambda p, *a:
+        chain_case(p, HA, actor_key=AB, actor_proof_without_actor=True))
+    add("actor signature in an unversioned packet", ("unresolved", "I7"), lambda p, *a:
+        chain_case(p, HA, actor_key=AB, version=None))
+
+    # 15. Data returned into the calling agent's own context (spec 5.1.2, 19.4, v0.3.13): the recipient class `self`.
+    # From Matthew Fuchs (X11): an agent may cause a send it may not read, and what comes back to it is a release too.
+    def self_case(p, granted):
+        rs = lambda o: {x: v for x, v in o.items() if x != "proof"}
+        flows = ["source->internal", "confidential->self"] if granted else ["source->internal"]
+        p["mandates"] = [I.sign({**rs(p["mandates"][0]), "claims": {**p["mandates"][0]["claims"], "data": flows}}, v=2)]
+        p["delegations"] = [I.sign({**rs(p["delegations"][0]), "claims": {**p["delegations"][0]["claims"], "data": flows}}, v=2)]
+        p["interpretations"] = [H.sign(rs(p["interpretations"][0]), v=2)]
+        p["amep_version"] = "0.3"
+        inv = H.sign(rs(p["invocations"][0]), v=2)
+        p["invocations"] = [inv]
+        x = {**p["effects"][0]["executed"], "released": ["confidential->self"]}
+        p["effects"] = [O.sign({**rs(p["effects"][0]), "executed": x, "invocation_digest": digest(inv)}, v=2)]
+
+    add("confidential data returned to the calling agent, as granted", ("preserved", "-"), lambda p, *a: self_case(p, True))
+    add("confidential data returned to the calling agent without a grant", ("violated", "I5"), lambda p, *a: self_case(p, False))
     return keys, V
 
 

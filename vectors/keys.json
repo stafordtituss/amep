@@ -195,5 +195,50 @@
   ],
   "nbf": 5,
   "exp": 11
+ },
+ "agent-recruiter-host": {
+  "kid": "agent-recruiter-host",
+  "alg": "Ed25519",
+  "x": "cb6bbd176b2b1f46a3fcd14c2afc623463cda51215c69f8787dc70c6b1a62853",
+  "roles": [
+   "host"
+  ],
+  "controller": "agent:recruiter"
+ },
+ "agent-scheduler-host": {
+  "kid": "agent-scheduler-host",
+  "alg": "Ed25519",
+  "x": "0be4aed1ba4873e4416e34dbe550cf854c7f215f1360fde94fdde51e9ae23658",
+  "roles": [
+   "host"
+  ],
+  "controller": "agent:scheduler"
+ },
+ "principal-alice": {
+  "kid": "principal-alice",
+  "alg": "Ed25519",
+  "x": "97b38f60f25dbb9625da76a6cdd8885304726009d891342be8c0176dc87bcf91",
+  "roles": [
+   "issuer"
+  ],
+  "controller": "user:alice"
+ },
+ "agent-scheduler": {
+  "kid": "agent-scheduler",
+  "alg": "Ed25519",
+  "x": "26f4a02e0fcd08353374f3dd94aca439c6e97a496e7c8058141fb99da5af29cc",
+  "roles": [
+   "agent"
+  ],
+  "controller": "agent:scheduler"
+ },
+ "agent-other": {
+  "kid": "agent-other",
+  "alg": "Ed25519",
+  "x": "34ec715049a0837d399fed9875b2988e007f6640dccb9f98025042e936173900",
+  "roles": [
+   "agent"
+  ],
+  "controller": "agent:other"
  }
 }

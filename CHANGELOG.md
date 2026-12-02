@@ -3,6 +3,17 @@
 Specification drafts, conformance-suite versions and package versions are listed together. Package versions follow PEP 440 (Python) and SemVer (npm).
 
 
+## Who may delegate, who may act, and data returned to the caller (unreleased)
+
+From Matthew Fuchs's Lean model of the delegation-continuity use case (mattdfuchs/agent-action-model, extensions X11, X15 and X16), and Kenne Ives's review of the delegation-continuity vectors on the W3C Agent Identity CG list (open question 1: a delegation its own delegate signed).
+
+- **Who may delegate (spec 5.5, X15).** A key may name its `controller`, the party that holds it (spec 12.5). In an AMEP 0.3 packet, where a delegation's parent names its holder (a mandate's `subject_agent`, a delegation's `delegate`), the controller of the key that signed the delegation must be that holder, or the root mandate's principal or issuer. Otherwise `violated` (I1), blamed on the delegator. Not applied where the parent names no holder or the key names no controller.
+- **Authority exercised by its holder (spec 5.5, X16).** Where the node a call cites names its holder and the call names its `actor`, they must be the same. Otherwise `violated` (I2), blamed on the agent.
+- **The actor's own signature (spec 5.8.4, X16).** An invocation may carry `actor_proof`, the acting agent's signature under a key with the new role `agent`. It must verify, the call must name its actor, and a named controller must be that actor; otherwise `unresolved` (I7), gap `actor_signature`. In an unversioned packet it is malformed.
+- **The recipient class `self` (spec 5.1.2, 19.4, X11)** is now defined: the calling agent's own context. Data returned to the caller is a release, checked like any other (I5).
+- **Suite v0.3.15:** 12 new vectors (5 positive, 7 must-reject), 367 core vectors in all (101 positive, 266 must-reject). `keys.json` gains five keys. No existing vector changes outcome.
+- **Schemas, CDDL, the browser page and the MCP bundle** carry `actor_proof`, `controller` and the `agent` role. The browser page now precomputes the signature an `actor_proof` makes.
+
 ## Four vectors from Brennan Zambo, and spec 5.12.3 (unreleased)
 
 - **From Brennan Zambo on #18,** after his independent verifier's 350/350 run: four vectors in the suite format, each built so the two readings of a passage give different verdicts. The packets are byte-identical to the ones he posted, signed with the suite's own test keys.

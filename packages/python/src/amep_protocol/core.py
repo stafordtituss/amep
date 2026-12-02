@@ -31,6 +31,8 @@ SIGNER_ROLES = {
     "interpretation": {"host"}, "invocation": {"host"}, "decision": {"host"},
     "effect": {"observer"}, "approval": {"approver"}, "finding": {"host", "observer"},
     "call_statement": {"observer"},
+    # spec 5.8.4 (v0.3.13): the actor's own signature over its invocation, from a key with the agent role
+    "invocation.actor": {"agent"},
 }
 DISPOSITIONS = ("completed", "not_executed", "failed_after_effects")
 
@@ -771,6 +773,13 @@ def evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None = 
         k = keys.get(kid) if isinstance(kid, str) else None
         return k["operator"] if isinstance(k, dict) and isinstance(k.get("operator"), str) else None
 
+    def controller_of(o):
+        # spec 12.5 (v0.3.13): a key may name the party that holds it (`controller`), as the verifier's trusted input
+        kid = (o.get("proof") or {}).get("kid") if isinstance(o, dict) else None
+        k = keys.get(kid) if isinstance(kid, str) else None
+        c = k.get("controller") if isinstance(k, dict) else None
+        return c if isinstance(c, str) and c else None
+
     def same_operator(a, b):
         # one party, for observer independence (I10): the same signing key, or keys of the same named operator (spec
         # 12.5). The key matters, not the identifiers a record uses: a host that signs its own "not executed", or its
@@ -819,7 +828,7 @@ def evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None = 
             raise Malformed(f"key {kid}: clock_skew must be a number of seconds from 0 to 3600")
         return v
 
-    ctx = {"v03": v03, "totals": totals, "prior_windows": prior_windows, "same_operator": same_operator, "actor_side": actor_side, "source_side": source_side, "operator_of": operator_of, "notes": {}, "windows": {}, "clock_skew": clock_skew,
+    ctx = {"v03": v03, "totals": totals, "prior_windows": prior_windows, "same_operator": same_operator, "actor_side": actor_side, "source_side": source_side, "operator_of": operator_of, "controller_of": controller_of, "notes": {}, "windows": {}, "clock_skew": clock_skew,
            "held": {d: h for d, h in held_in.items() if d not in present}, "new_held": {}, "first_cause": first_cause,
            # spec 5.10, held approvals (v0.3): approvals held for earlier invocations whose outcome is unknown; one held by an
            # invocation in this packet is set aside, since this packet decides that invocation afresh
@@ -1087,6 +1096,12 @@ def _check_limit(n, i, lim, x, v, unit, amt, obs, appr, call_sum, ctx):
     ctx["totals"][key] = total
 
 
+def holder_of(n) -> str | None:
+    """spec 5.5 (v0.3.13): the party a mandate or delegation was issued to: a mandate's subject_agent, a delegation's delegate."""
+    h = n.get("subject_agent") if n.get("kind") == "mandate" else n.get("delegate")
+    return h if isinstance(h, str) and h else None
+
+
 def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects, spent, approval_use, extra_protected, order, taint, ctx):
     rid, t_inv = inv["id"], to_time(inv["t"])
     first_cause = ctx["first_cause"]
@@ -1124,6 +1139,9 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
                    need="well_formed_evidence", ref=n['id'])
             _check("audiences" in n["claims"], "unresolved", "I7", f"{n['id']}: audiences require amep_version 0.3",
                    need="well_formed_evidence", ref=n['id'])
+        # actor_proof (spec 5.8.4) is an AMEP 0.3 member: ignored, a signature that does not verify would pass unseen.
+        _check("actor_proof" in inv, "unresolved", "I7", f"{rid}: actor_proof requires amep_version 0.3",
+               need="well_formed_evidence", ref=rid)
     if "scope" in (inv.get("declared") or {}):
         # declared.scope is an AMEP 0.3 member: ignored, it would turn a departure into a match.
         _check(not ctx["v03"], "unresolved", "I7", f"{rid}: declared.scope requires amep_version 0.3", need="well_formed_evidence", ref=rid)
@@ -1158,6 +1176,17 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
             for lim in n["claims"].get("limits", []):
                 unknown = sorted(k for k in lim if k not in LIMIT_MEMBERS and not is_extension_member(k))
                 _check(bool(unknown), "unresolved", "I7", f"{n['id']}: limit member not understood ({', '.join(unknown)})", need="verifier_support", ref=n['id'])
+    if ctx["v03"] and "actor_proof" in inv:
+        # spec 5.8.4 (v0.3.13), proposed by Matthew Fuchs (X16): the acting agent's own signature over the invocation,
+        # beside the host's proof. It must verify under a key with the agent role, the invocation must name its actor, and
+        # where the key set names the key's controller, that controller must be the actor.
+        ap = inv["actor_proof"]
+        actor_ok = isinstance(inv.get("actor"), str) and bool(inv.get("actor"))
+        pseudo = {**{k: v for k, v in inv.items() if k not in ("proof", "actor_proof")}, "kind": "invocation.actor", "proof": ap}
+        ok = isinstance(ap, dict) and actor_ok and vsig(pseudo)
+        ctl = ctx["controller_of"](pseudo) if ok else None
+        _check(not ok or (ctl is not None and ctl != inv["actor"]), "unresolved", "I7",
+               f"{rid}: actor_proof does not verify, or its key is not the actor's", need="actor_signature", ref=rid)
     # 3-4. interpretation
     _check(not interp or interp.get("source") not in ("curated", "customer"), "unresolved", "I3", "no approved interpretation", need="interpretation", ref=inv.get("interpretation_ref") or "-")
     pinned = packet.get("pinned_adapters", {})
@@ -1168,6 +1197,20 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
         _check(not ok, "violated", "I1", f"{c['id']}: {why}", blame="delegator")
         why = limits_narrower(c["claims"], p["claims"])
         _check(bool(why), "violated", "I1", f"{c['id']}: {why}", blame="delegator")
+        if ctx["v03"]:
+            # spec 5.5 (v0.3.13), from Matthew Fuchs (X15) and Kenne Ives (delegation-continuity, open question 1): only the
+            # holder of the parent, or the root mandate's principal or issuer, may delegate it. Checked where the parent
+            # names its holder and the key set names the controller of the delegation's key.
+            holder, ctl = holder_of(p), ctx["controller_of"](c)
+            allowed = {holder, chain[0].get("principal"), chain[0].get("issuer")}
+            _check(holder is not None and ctl is not None and ctl not in allowed, "violated", "I1",
+                   f"{c['id']}: signed by {ctl}, who holds neither {p['id']} nor the root mandate", blame="delegator")
+    if ctx["v03"]:
+        # spec 5.5 (v0.3.13), X16: authority issued to one agent is exercised by that agent. Where the node the call cites
+        # names its holder and the call names its actor, they must be the same.
+        holder = holder_of(chain[-1])
+        _check(holder is not None and isinstance(inv.get("actor"), str) and inv["actor"] != holder, "violated", "I2",
+               f"{rid}: actor {inv.get('actor')} is not {holder}, to whom {chain[-1]['id']} was issued", blame="agent")
     # 6. liveness at the invocation: signed revocations and signed status assertions (spec 5.12). A revocation
     # still inside the revoked node's declared propagation window is unresolved, not violated (spec 5.12.1, v0.3).
     ids = {n["id"] for n in chain}

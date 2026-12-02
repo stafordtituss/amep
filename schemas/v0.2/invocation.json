@@ -66,6 +66,10 @@
    "type": "string",
    "pattern": "^[0-9a-f]{64}$"
   },
+  "actor_proof": {
+   "description": "The acting agent's own signature over the invocation (spec 5.8.4, v0.3.13).",
+   "$ref": "common.json#/$defs/proof"
+  },
   "operation": {
    "description": "The logical operation this call attempts, the same on every attempt (spec 5.8.1, v0.3.2).",
    "type": "string",
