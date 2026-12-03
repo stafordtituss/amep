@@ -132,6 +132,7 @@ schemas["invocation"] = obj("invocation", "Invocation (spec 5.8). Signed by role
     "derived_from": {"type": "array", "items": ref("ref")},
     "budget_spent": {"type": "integer", "minimum": 0},
     "args_digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "actor_proof": {"description": "The acting agent's own signature over the invocation (spec 5.8.4, v0.3.13).", "$ref": C + "proof"},
     "operation": {"description": "The logical operation this call attempts, the same on every attempt (spec 5.8.1, v0.3.2).",
                   "type": "string", "minLength": 1, "maxLength": 256},
     "reserve": {"description": "The most this call can move in the unit (spec 5.8, 7.6 rule 6; v0.3).", "type": "object",
@@ -194,7 +195,8 @@ schemas["keyset"] = {
         "properties": {"kid": {"type": "string"}, "alg": {"enum": ["Ed25519", "ES256"]}, "x": {"type": "string"},
                        "operator": {"type": "string", "minLength": 1, "description": "Identifier of the organisation that controls this key (spec 12.5). Keys with the same operator are one party for observer independence (I10)."},
                        "clock_skew": {"type": "number", "minimum": 0, "description": "The most, in seconds, by which the times this key's signer reports may differ from true time (spec 5.12.2, v0.3.4). Verifiers refuse a value above 3600 as malformed."},
-                       "roles": {"type": "array", "minItems": 1, "items": {"enum": ["issuer", "host", "observer", "approver"]}},
+                       "controller": {"type": "string", "minLength": 1, "description": "Identifier of the party that holds this key, such as an agent or a person (spec 12.5, v0.3.13). Used to check who may delegate (spec 5.5) and whose signature an actor_proof is (spec 5.8.4)."},
+                       "roles": {"type": "array", "minItems": 1, "items": {"enum": ["issuer", "host", "observer", "approver", "agent"]}},
                        "nbf": {"$ref": C + "time"}, "exp": {"$ref": C + "time"}, "revoked": {"type": "boolean"}}}}
 os.makedirs(out, exist_ok=True)
 for name, s in schemas.items():

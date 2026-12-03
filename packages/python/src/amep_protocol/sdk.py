@@ -17,7 +17,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 from .core import CEILING, DISPOSITIONS, SIGNER_ROLES, approval_digest, canon, digest, signing_input
 
-ROLES = ("issuer", "host", "observer", "approver")
+ROLES = ("issuer", "host", "observer", "approver", "agent")
 ASSURANCE = ("L0", "L1", "L2", "L3")
 SOURCES = ("curated", "customer", "provider_hint", "judge", "none")
 PRESENCE = ("webauthn", "chat_user", "host_ui", "none")

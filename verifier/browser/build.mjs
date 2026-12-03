@@ -113,17 +113,26 @@ const enc = new TextEncoder();
 
 // WebCrypto is async; the core is synchronous. Verify every signed object first, then evaluate.
 async function precompute(packet, keys) {
-  const cache = new WeakMap(), imported = {};
+  // Keyed by what is verified (key id, signature, signing input), not by object identity: the core builds the object
+  // an actor_proof signs (spec 5.8.4) afresh when it evaluates, so it is precomputed here the same way.
+  const cache = new Map(), imported = {};
+  const id = o => { try { return JSON.stringify([o.proof.kid, o.proof.sig, signingInput(o)]); } catch { return null; } };
   const objects = Object.values(packet).filter(Array.isArray).flat().filter(o => o && typeof o === "object" && o.proof);
+  for (const inv of packet.invocations || []) {
+    if (!inv || typeof inv !== "object" || !inv.actor_proof || typeof inv.actor_proof !== "object") continue;
+    const rest = Object.fromEntries(Object.entries(inv).filter(([k]) => k !== "proof" && k !== "actor_proof"));
+    objects.push({ ...rest, kind: "invocation.actor", proof: inv.actor_proof });
+  }
   for (const o of objects) {
+    const key = id(o); if (key === null) continue;
     const k = keys[o.proof.kid];
-    if (!k || k.alg !== "Ed25519" || o.proof.alg !== "Ed25519") { cache.set(o, false); continue; }
+    if (!k || k.alg !== "Ed25519" || o.proof.alg !== "Ed25519") { cache.set(key, false); continue; }
     try {
       imported[k.kid] ??= await crypto.subtle.importKey("raw", hex(k.x), { name: "Ed25519" }, false, ["verify"]);
-      cache.set(o, await crypto.subtle.verify({ name: "Ed25519" }, imported[k.kid], hex(o.proof.sig), enc.encode(signingInput(o))));
-    } catch { cache.set(o, false); }
+      cache.set(key, await crypto.subtle.verify({ name: "Ed25519" }, imported[k.kid], hex(o.proof.sig), enc.encode(signingInput(o))));
+    } catch { cache.set(key, false); }
   }
-  return (o) => cache.get(o) === true;
+  return (o) => { const key = id(o); return key !== null && cache.get(key) === true; };
 }
 async function run(packet, keys, state) { return evaluate(packet, keys, await precompute(packet, keys), [], state ? structuredClone(state) : {}); }
 const pill = o => '<span class="pill ' + o + '">' + o + '</span>';

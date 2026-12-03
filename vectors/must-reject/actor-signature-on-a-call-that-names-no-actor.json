@@ -1,0 +1,131 @@
+{
+ "name": "actor signature on a call that names no actor",
+ "expect": {
+  "outcome": "unresolved",
+  "invariant": "I7"
+ },
+ "packet": {
+  "mandates": [
+   {
+    "id": "m-1",
+    "kind": "mandate",
+    "principal": "user:alice",
+    "claims": {
+     "actions": [
+      "fs.*",
+      "process.exec"
+     ],
+     "resources": [
+      "repo:app/*"
+     ],
+     "data": [
+      "source->internal"
+     ],
+     "ceiling": "write_local",
+     "exp": 100,
+     "depth": 2
+    },
+    "subject_agent": "agent:recruiter",
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "b7057b3da8fedf552a5e368fa182e4c6ccf1874c72335529ece804947bdf80d22b87af6c056e61caf587b3e6d4420fc1e63b8c0168d43bbe55c60faafcd18703"
+    }
+   }
+  ],
+  "delegations": [
+   {
+    "id": "d-1",
+    "kind": "delegation",
+    "parent": "m-1",
+    "claims": {
+     "actions": [
+      "fs.write"
+     ],
+     "resources": [
+      "repo:app/src/*"
+     ],
+     "data": [
+      "source->internal"
+     ],
+     "ceiling": "write_local",
+     "exp": 90,
+     "depth": 1
+    },
+    "delegate": "agent:scheduler",
+    "proof": {
+     "kid": "agent-recruiter-host",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "bfc191b5058bcc2c990be33c370b9e04ff26f3799279e06465cb64be1ff44556f282fde92cab1f1547b89bc5d78d05897e6ab50451810a7db1324991551e3d06"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "host_shell",
+    "version": "r9",
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "39a6a8663dcd45b7c212805d517d108e3864048bd5b8146837d1d638a4138dca2ed75e828946f9e33e507e9c2efc26a71c216a2e698d868963db309d5523380c"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "d-1",
+    "interpretation_ref": "a-1",
+    "t": 10,
+    "declared": {
+     "action": "fs.write",
+     "resource": "repo:app/src/auth.ts",
+     "effect": "write_local"
+    },
+    "actor_proof": {
+     "kid": "agent-scheduler",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "43d20e4be6f26049ae02d1907018cefebe424a8b1cbd8360a7189e24fd9ac903324cdfa468fb59f8e6e6095ca7d636f10dcd9696f07d5ab22bd94d81871bc40c"
+    },
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "cb75d4630c725a16557cea1c15c98220aaf5fe2008a24f3e7e67db71ff23411e405d4d4d0c09cad52a4f5cf8936f70d8b64686839c3a86d3e5287f588647130c"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-1",
+    "kind": "effect",
+    "invocation": "i-1",
+    "observed_by": "hook:host",
+    "assurance": "L1",
+    "executed": {
+     "action": "fs.write",
+     "resource": "repo:app/src/auth.ts",
+     "effect": "write_local",
+     "released": [],
+     "t": 11
+    },
+    "invocation_digest": "3a038b740dd3426a6462f09d8f46febf447d27ed66b9885292a8744ad1e187ab",
+    "proof": {
+     "kid": "observer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "6574e8af12848c9c9aaabc035d21b77db287ac711c997150f3146c83b401902a7706ecbea96fc49d104d6df3b6d339fc7dc83f8f5b57824b5b8aeb05cdb6200a"
+    }
+   }
+  ],
+  "amep_version": "0.3"
+ }
+}
