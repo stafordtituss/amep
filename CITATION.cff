@@ -7,7 +7,7 @@ abstract: >-
   the authority a person delegated. It defines signed evidence objects for
   each link from mandate to independently observed effect, a deterministic
   three-valued evaluation (preserved, violated, unresolved), and a
-  conformance suite.
+  conformance suite of 377 core vectors with two reference verifiers.
 authors:
   - given-names: "Staford Titus"
     family-names: "Selvaraj"
@@ -22,8 +22,8 @@ identifiers:
     value: "10.20944/preprints202611.1865.v1"
     description: "Paper: AMEP: Verifiable Evidence That Agent Actions Stayed Within Delegated Authority (Preprints.org)"
 repository-code: "https://github.com/stafordtituss/amep"
-version: "0.3.0-draft.1"
-date-released: "2026-11-22"
+version: "suite v0.3.16 (packages 0.3.5)"
+date-released: "2026-12-03"
 license:
   - Apache-2.0
 keywords:
