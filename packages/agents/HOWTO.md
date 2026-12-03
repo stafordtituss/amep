@@ -10,6 +10,7 @@ The shared setup is [`examples/_setup.py`](examples/_setup.py):
 | I want to… | Guide | Needs |
 |---|---|---|
 | Record a LangGraph or LangChain agent | [`langgraph_tickets.py`](examples/langgraph_tickets.py) | `amep-agents[langgraph]` |
+| Two LangGraph agents and a human approval: who authorized what | [`langgraph_two_agents.py`](examples/langgraph_two_agents.py) | `amep-agents[langgraph]` |
 | Record an OpenAI Agents SDK agent | [`openai_agents_tickets.py`](examples/openai_agents_tickets.py) | `amep-agents[openai-agents]` |
 | Save the evidence and check it later, anywhere | [`save_and_verify.py`](examples/save_and_verify.py) | nothing extra |
 | Keep the observer key away from the agent | [`separate_observer.py`](examples/separate_observer.py) | nothing extra |

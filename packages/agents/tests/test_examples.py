@@ -36,6 +36,17 @@ class Frameworks(unittest.TestCase):
         self.assertEqual(langgraph_tickets.main("4821"), ("preserved", "-"))
         self.assertEqual(langgraph_tickets.main("9999"), ("violated", "I2"))
 
+    def test_langgraph_two_agents(self):
+        try:
+            import langgraph  # noqa: F401
+        except ImportError:
+            self.skipTest("langgraph not installed")
+        import langgraph_two_agents
+        r = langgraph_two_agents.main()
+        self.assertEqual(r["within"][:2], ("preserved", "-"))
+        self.assertEqual(r["outside"], ("violated", "I2", "agent"))
+        self.assertEqual(r["wider_handoff"], ("violated", "I1", "delegator"))
+
     def test_openai_agents(self):
         try:
             import agents  # noqa: F401
