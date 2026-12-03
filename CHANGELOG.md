@@ -3,6 +3,17 @@
 Specification drafts, conformance-suite versions and package versions are listed together. Package versions follow PEP 440 (Python) and SemVer (npm).
 
 
+## The payee's own figure (unreleased)
+
+From acceptance case 7 of the OpenID AIIM agentic commerce use case (openid/cg-ai-identity-management PR #27): when only the merchant's figure for a charge exists, the result afterwards should be "not established". AMEP judged independence from the agent only, so the merchant's record alone was accepted. Agreed with Steven Mih as a rule in the spec rather than key-set configuration, so that two verifiers with the same keys reach the same verdict.
+
+- **The payee's own figure (spec 8.2, I10).** For a `financial` call in an AMEP 0.3 packet, a record signed by a key whose `controller` is the payee (the party the call's resource names: the resource equals the controller, or starts with it followed by `/`) doesn't meet I10. A payment recorded only by the payee is `unresolved` (I10), need `independent_observer`, and so is one where the payee's figure alone would show an overpayment.
+- **Corroboration.** The payee's figure counts when observers independent of both the agent and the payee recorded the same executed body: the payment provider that moved the money, or the payer's own signed half of the order.
+- **Holds.** A `not_executed` statement signed only by the payee doesn't release a hold.
+- **Not an admission.** Unlike the agent's own record, the payee's record is a claim against another party, so it never establishes a violation on its own.
+- **Suite v0.3.16:** 10 new vectors (6 positive, 4 must-reject), 377 core vectors in all (107 positive, 270 must-reject). `keys.json` gains four keys. No existing vector changes outcome. The 4 must-reject vectors fail on main; the 6 positive ones pin the edges (a controller that is only a prefix of the payee's name, a non-financial effect, an unversioned packet).
+- **Spec 15.2** also corrects the suite history: v0.3.14 is Brennan Zambo's four vectors, and v0.3.15 the twelve for who may delegate and who may act.
+
 ## Who may delegate, who may act, and data returned to the caller (unreleased)
 
 From Matthew Fuchs's Lean model of the delegation-continuity use case (mattdfuchs/agent-action-model, extensions X11, X15 and X16), and Kenne Ives's review of the delegation-continuity vectors on the W3C Agent Identity CG list (open question 1: a delegation its own delegate signed).

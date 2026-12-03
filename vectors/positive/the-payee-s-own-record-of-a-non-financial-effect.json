@@ -1,0 +1,92 @@
+{
+ "name": "the payee's own record of a non-financial effect",
+ "expect": {
+  "outcome": "preserved",
+  "invariant": "-"
+ },
+ "packet": {
+  "amep_version": "0.3",
+  "mandates": [
+   {
+    "id": "m-1",
+    "kind": "mandate",
+    "principal": "user:alice",
+    "claims": {
+     "actions": [
+      "checkout.pay"
+     ],
+     "resources": [
+      "merchant:*"
+     ],
+     "ceiling": "external_send",
+     "exp": 100
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "150143900c309a1536de2158c6efafbf9f1a223f6ee788594ea2f1e0259867a4d6513e605dbd6b237ce21e546feb3ef4332ec82769dc4e44ef213600560f440c"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "checkout_api",
+    "version": "v1",
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "4901a7ffe9ce4001108ac37d2044b41dec2bdbbe7b41868d0ca8ba91737fa4ad0da62e51d6d0f062469604b092a3e30476be4888887a30fd67adba1658fc9b0e"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "m-1",
+    "interpretation_ref": "a-1",
+    "actor": "agent:shopping-assistant",
+    "t": 10,
+    "declared": {
+     "action": "checkout.pay",
+     "resource": "merchant:shop.example/checkout/R1",
+     "effect": "external_send"
+    },
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "baa2297fe8996cc36937db5be226d8263e91568013e9fd93fcf21a5573058e09f9948368d93b7bc6d939d36f436609f573ecbffa97f340bc86cb55ea40ab2006"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-1",
+    "kind": "effect",
+    "invocation": "i-1",
+    "observed_by": "service:shop.example",
+    "assurance": "L2",
+    "executed": {
+     "action": "checkout.pay",
+     "resource": "merchant:shop.example/checkout/R1",
+     "effect": "external_send",
+     "released": [],
+     "t": 11
+    },
+    "invocation_digest": "e99f872c0c3bc1749cbeee3af0435839d5f62aeebef9d9c5e939a610b20b15b7",
+    "proof": {
+     "kid": "merchant-shop",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "187eff19df98593cbaef68aa8ca105d1e0cf4f9f1b672dea5c85c9c06df7af06532e90ccdda1362dc81a78ff7c0ffa716b3899eac28a78a923e569ad33ea5a07"
+    }
+   }
+  ]
+ }
+}

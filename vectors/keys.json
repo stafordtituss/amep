@@ -240,5 +240,45 @@
    "agent"
   ],
   "controller": "agent:other"
+ },
+ "merchant-shop": {
+  "kid": "merchant-shop",
+  "alg": "Ed25519",
+  "x": "46b6e3ad5dcc5795eb0453849dc61c933d7eee65a1fc4a182dac925538e545aa",
+  "roles": [
+   "observer"
+  ],
+  "operator": "op:shop.example",
+  "controller": "merchant:shop.example"
+ },
+ "merchant-shop-prefix": {
+  "kid": "merchant-shop-prefix",
+  "alg": "Ed25519",
+  "x": "d2342744c5db314eecdab72f87a0e79b9b2b459df28b9c492264a6fdbc426914",
+  "roles": [
+   "observer"
+  ],
+  "operator": "op:shop.example",
+  "controller": "merchant:shop"
+ },
+ "payment-provider": {
+  "kid": "payment-provider",
+  "alg": "Ed25519",
+  "x": "d90c40640580bc80bdcd09f40f1b3186e367cebdd2fab78100bd65b2f6d296d9",
+  "roles": [
+   "observer"
+  ],
+  "operator": "op:psp.example",
+  "controller": "psp:psp.example"
+ },
+ "payer-alice": {
+  "kid": "payer-alice",
+  "alg": "Ed25519",
+  "x": "b4f3b3dfca2913d1edcc52e38cdaa586ffbaadb6ea10c9a80b2483ad79abfdee",
+  "roles": [
+   "observer"
+  ],
+  "operator": "op:alice",
+  "controller": "user:alice"
  }
 }

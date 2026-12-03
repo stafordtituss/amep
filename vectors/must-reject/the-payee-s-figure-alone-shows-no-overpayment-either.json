@@ -1,0 +1,102 @@
+{
+ "name": "the payee's figure alone shows no overpayment either",
+ "expect": {
+  "outcome": "unresolved",
+  "invariant": "I10"
+ },
+ "packet": {
+  "amep_version": "0.3",
+  "mandates": [
+   {
+    "id": "m-1",
+    "kind": "mandate",
+    "principal": "user:alice",
+    "claims": {
+     "actions": [
+      "checkout.pay"
+     ],
+     "resources": [
+      "merchant:*"
+     ],
+     "ceiling": "financial",
+     "exp": 100,
+     "limits": [
+      {
+       "unit": "iso4217:GBP",
+       "per_call": "120.00"
+      }
+     ]
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "6be44ca25cf78a97fbd4157ec4decb61bebb4715780f3e323be07b5f667a8c9811726f4780469c245123ee96b51254fd245e2db8ce95690340854274f14d1c08"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "checkout_api",
+    "version": "v1",
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "4901a7ffe9ce4001108ac37d2044b41dec2bdbbe7b41868d0ca8ba91737fa4ad0da62e51d6d0f062469604b092a3e30476be4888887a30fd67adba1658fc9b0e"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "m-1",
+    "interpretation_ref": "a-1",
+    "actor": "agent:shopping-assistant",
+    "t": 10,
+    "declared": {
+     "action": "checkout.pay",
+     "resource": "merchant:shop.example/checkout/R1",
+     "effect": "financial"
+    },
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "4b853b45cb5f109c717d7908ad32265b47ab4fb089e02641910f719546b06a02fa636dd61e69a52ff6431a76247105dce8740be455ff230cfb101cafe1906b07"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-1",
+    "kind": "effect",
+    "invocation": "i-1",
+    "observed_by": "service:shop.example",
+    "assurance": "L2",
+    "executed": {
+     "action": "checkout.pay",
+     "resource": "merchant:shop.example/checkout/R1",
+     "effect": "financial",
+     "released": [],
+     "t": 11,
+     "value": {
+      "amount": "131.00",
+      "unit": "iso4217:GBP"
+     }
+    },
+    "invocation_digest": "ec25ca097bbc8627528039abbfefa6739adcf8eed10d7974c63d97f689565c85",
+    "proof": {
+     "kid": "merchant-shop",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "9aa8d1450590460d6d660f2f0743e21528dabe0763ce6c96bddc4ea257a69e11ed68a9b82e34aa94ff921d814592af9d455cbf25878a49ec93ebf67fbc3dc60a"
+    }
+   }
+  ]
+ }
+}
