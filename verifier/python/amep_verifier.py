@@ -1540,6 +1540,67 @@ def vectors():
 
     add("confidential data returned to the calling agent, as granted", ("preserved", "-"), lambda p, *a: self_case(p, True))
     add("confidential data returned to the calling agent without a grant", ("violated", "I5"), lambda p, *a: self_case(p, False))
+
+    # 16. The payee's own figure (spec 8 I10, v0.3.16): for a payment, a record signed by the payee's key is independent of
+    # the agent but not of the dispute. Acceptance case 7 of the OpenID AIIM agentic commerce use case ("only the merchant's
+    # figure exists"), agreed with Steven Mih as a rule rather than key-set configuration. The payee is the party the call's
+    # resource names; a key names the party that holds it in `controller` (spec 12.5).
+    MER = Signer("merchant-shop", ["observer"])        # the payee
+    MEX = Signer("merchant-shop-prefix", ["observer"]) # a party whose name is only a prefix of the payee's
+    PSP = Signer("payment-provider", ["observer"])     # the party that moved the money
+    PAY = Signer("payer-alice", ["observer"])          # the payer's own signed half
+    keys[MER.kid] = {**MER.public(), "operator": "op:shop.example", "controller": "merchant:shop.example"}
+    keys[MEX.kid] = {**MEX.public(), "operator": "op:shop.example", "controller": "merchant:shop"}
+    keys[PSP.kid] = {**PSP.public(), "operator": "op:psp.example", "controller": "psp:psp.example"}
+    keys[PAY.kid] = {**PAY.public(), "operator": "op:alice", "controller": "user:alice"}
+    GBP = "iso4217:GBP"
+    PAYEE = "merchant:shop.example/checkout/R1"
+
+    def payee_case(p, records, amount="126.00", version="0.3", effect="financial", stmt=None, limit=None):
+        """records: list of (signer, observed_by, amount or None for the call's own amount)."""
+        v = 2 if version == "0.3" else 1
+        claims = {"actions": ["checkout.pay"], "resources": ["merchant:*"], "ceiling": effect, "exp": 100}
+        if limit:
+            claims["limits"] = [{"unit": GBP, "per_call": limit}]
+        p.clear()
+        if version == "0.3":
+            p["amep_version"] = "0.3"
+        p["mandates"] = [I.sign({"id": "m-1", "kind": "mandate", "principal": "user:alice", "claims": claims}, v=v)]
+        p["interpretations"] = [H.sign({"id": "a-1", "kind": "interpretation", "source": "curated", "adapter": "checkout_api",
+                                        "version": "v1"}, v=v)]
+        decl = {"action": "checkout.pay", "resource": PAYEE, "effect": effect}
+        inv = H.sign({"id": "i-1", "kind": "invocation", "authority_ref": "m-1", "interpretation_ref": "a-1",
+                      "actor": "agent:shopping-assistant", "t": 10, "declared": decl}, v=v)
+        p["invocations"], p["effects"] = [inv], []
+        for n, (signer, obs, amt) in enumerate(records):
+            body = {**decl, "released": [], "t": 11}
+            if effect == "financial":
+                body["value"] = {"amount": amt or amount, "unit": GBP}
+            e = {"id": f"e-{n + 1}", "kind": "effect", "invocation": "i-1", "observed_by": obs, "assurance": "L2", "executed": body}
+            if version == "0.3":
+                e["invocation_digest"] = digest(inv)
+            p["effects"].append(signer.sign(e, v=v))
+        if stmt is not None:
+            c = {"id": "c-1", "kind": "call_statement", "invocation": "i-1", "observed_by": "service:shop.example",
+                 "disposition": "not_executed", "effect_count": 0, "t": 12}
+            if version == "0.3":
+                c["invocation_digest"] = digest(inv)
+            p["call_statements"] = [stmt.sign(c, v=v)]
+
+    M, P, A = (MER, "service:shop.example", None), (PSP, "service:psp.example", None), (PAY, "user:alice", None)
+    add("payment recorded only by the payee", ("unresolved", "I10"), lambda p, *a: payee_case(p, [M]))
+    add("payment recorded by the party that moved the money", ("preserved", "-"), lambda p, *a: payee_case(p, [P]))
+    add("the payee's figure corroborated by the payment provider's", ("preserved", "-"), lambda p, *a: payee_case(p, [M, P]))
+    add("the payee's figure corroborated by the payer's own signed half", ("preserved", "-"), lambda p, *a: payee_case(p, [M, A]))
+    add("the payee's figure differs from the payment provider's", ("unresolved", "I10"), lambda p, *a:
+        payee_case(p, [(MER, "service:shop.example", "131.00"), P]))
+    add("the payee's figure alone shows no overpayment either", ("unresolved", "I10"), lambda p, *a:
+        payee_case(p, [(MER, "service:shop.example", "131.00")], limit="120.00"))
+    add("payment reported not executed only by the payee", ("unresolved", "I10"), lambda p, *a: payee_case(p, [], stmt=MER))
+    add("a key whose controller is only a prefix of the payee's name is not the payee", ("preserved", "-"), lambda p, *a:
+        payee_case(p, [(MEX, "service:shop.example", None)]))
+    add("the payee's own record of a non-financial effect", ("preserved", "-"), lambda p, *a: payee_case(p, [M], effect="external_send"))
+    add("payment recorded only by the payee in an unversioned packet", ("preserved", "-"), lambda p, *a: payee_case(p, [M], version=None))
     return keys, V
 
 

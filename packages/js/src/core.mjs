@@ -566,6 +566,17 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
   const sameOperator = (a, b) => { const ka = kidOf(a); if (ka !== null && ka === kidOf(b)) return true; const x = operatorOf(a); return x !== null && x === operatorOf(b); };
   // I10: a record from the actor's side, by its signing key or operator, or by the source it was made from
   const actorSide = (o, inv) => sameOperator(o, inv) || sourceSide(o, inv);
+  // spec 8 I10 (v0.3.16): for a financial call in an AMEP 0.3 packet, a record signed by a key whose controller is the payee is
+  // the counterparty's own figure. The payee is the party the call's declared resource names (spec 5.10): the resource equals
+  // the controller, or starts with it followed by "/". Such a record is independent of the agent but not of the dispute, so it
+  // can't establish the payment or show that nothing was paid. Acceptance case 7 of the OpenID AIIM agentic commerce use case,
+  // agreed with Steven Mih as a rule rather than key-set configuration.
+  const payeeSide = (o, inv) => {
+    if (!v03 || !inv || typeof inv !== "object" || !inv.declared || typeof inv.declared !== "object") return false;
+    if (inv.declared.effect !== "financial") return false;
+    const c = controllerOf(o), res = inv.declared.resource;
+    return c !== null && typeof res === "string" && (res === c || res.startsWith(c + "/"));
+  };
   // spec 5.12.3 (v0.3.10), stafordtituss/amep#67, from Agent Receipts' grounded-tier corpus (agent-receipts/obsigna#1207):
   // a node's nbf and exp are instants on its issuer's clock, and an effect's time is a reading of its observer's. Within
   // their summed skew of a boundary (the 5.12.2 bound, the default between named operators included), whether the effect
@@ -686,7 +697,7 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
     const op = typeof inv.operation === "string" && inv.operation ? inv.operation : undefined;
     const effect = inv.declared && typeof inv.declared === "object" ? inv.declared.effect : undefined;
     const hi = CEILING.includes(effect) && CEILING.indexOf(effect) >= CEILING.indexOf("write_shared");
-    const counts = o => !hi || (Boolean(inv.actor) && o.observed_by !== inv.actor && !actorSide(o, inv));
+    const counts = o => !hi || (Boolean(inv.actor) && o.observed_by !== inv.actor && !actorSide(o, inv) && !payeeSide(o, inv));
     const bound = o => !("invocation_digest" in o) || o.invocation_digest === d;
     const recs = effects.filter(e => e && typeof e === "object" && e.invocation === id);
     const executed = recs.some(e => verify(e) && typeof e.observed_by === "string" && bound(e) && !(hi && e.assurance === "L0") && counts(e));
@@ -921,9 +932,9 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
       // A statement that fails that test shows nothing, so the outcome stays unknown and the holds stay (v0.3.2; a release
       // must not rest on the word of the party that benefits from it, from Brennan Zambo's review of #24).
       const hi = CEILING.indexOf(inv.declared.effect) >= CEILING.indexOf("write_shared");
-      const selfOnly = hi && stmts.filter(c => c.disposition === "not_executed").every(c => c.observed_by === inv.actor || actorSide(c, inv));
+      const selfOnly = hi && stmts.filter(c => c.disposition === "not_executed").every(c => c.observed_by === inv.actor || actorSide(c, inv) || payeeSide(c, inv));
       if (selfOnly) holdUnknown();
-      check(selfOnly, "unresolved", "I10", "high-impact call reported not executed only by the actor itself, or by a key of the host's own operator", { need: "independent_observer", ref: id });
+      check(selfOnly, "unresolved", "I10", "high-impact call reported not executed only by the actor itself, by a key of the host's own operator, or by the payee", { need: "independent_observer", ref: id });
       // say why it is preserved: nothing ran, on the observer's signed word, not "within authority"
       const who = [...new Set(stmts.filter(c => c.disposition === "not_executed").map(c => String(c.observed_by)))].sort().join(", ");
       return `nothing executed: ${who} signed a not_executed call statement`;
@@ -946,7 +957,7 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
     // OWASP Agentic Evidence scenarios: an asserted tool.result beside an independent observation came out unresolved.
     const identityOf = r => { try { return approvalDigest(r.executed); } catch { return null; } };
     const independent = r => verify(r) && typeof r.observed_by === "string" && !("invocation_digest" in r && r.invocation_digest !== invDigest)
-      && r.observed_by !== inv.actor && r.assurance !== "L0" && !actorSide(r, inv);
+      && r.observed_by !== inv.actor && r.assurance !== "L0" && !actorSide(r, inv) && !payeeSide(r, inv);
     const corroborated = e => {
       const d = identityOf(e); if (d === null) return false;
       const mineCount = mine.filter(r => r.observed_by === e.observed_by && identityOf(r) === d).length;
@@ -961,10 +972,11 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
       if (highImpact) {
         check(!inv.actor, "unresolved", "I10", "actor not recorded; observer independence cannot be shown", { need: "actor", ref: id });
         if (e.observed_by === inv.actor || actorSide(e, inv)) admission(e, inv, claims, intent ? [...chain, intent] : chain);
-        const corr = (e.observed_by === inv.actor || e.assurance === "L0" || actorSide(e, inv)) && corroborated(e);
+        const corr = (e.observed_by === inv.actor || e.assurance === "L0" || actorSide(e, inv) || payeeSide(e, inv)) && corroborated(e);
         check(!corr && (e.observed_by === inv.actor || e.assurance === "L0"), "unresolved", "I10", "high-impact effect only self-reported", { need: "independent_observer", ref: e.id ?? "?" });
         check(!corr && sameOperator(e, inv), "unresolved", "I10", "high-impact effect observed only by a key of the host's own operator", { need: "independent_observer", ref: e.id ?? "?" });
         check(!corr && sourceSide(e, inv), "unresolved", "I10", "high-impact effect recorded from a source on the actor's side, or one not shown to be another party (source)", { need: "independent_observer", ref: e.id ?? "?" });
+        check(!corr && payeeSide(e, inv), "unresolved", "I10", "payment recorded only by the payee's own key: a figure from the party that moved the money, or from the payer's side, is needed", { need: "independent_observer", ref: e.id ?? "?" });
       }
       const x = e.executed;
       // liveness at each effect's own time (spec 8 I6, v0.3): authority must still be in force when the effect occurs,
