@@ -1443,6 +1443,32 @@ def vectors():
     add("receipt does not record the audience the claims are bound to", ("unresolved", "I7"), lambda p, *a: aud_case(p, "missing"))
     add("delegation widens its parent's audiences", ("violated", "I1"), lambda p, *a: aud_case(p, "widened"))
     add("audiences in an unversioned packet", ("unresolved", "I7"), lambda p, *a: aud_case(p, "unversioned"))
+
+    # 13. Three passages read two ways (spec 5.8.3, 5.12.3, Section 8), each vector built so the two readings give
+    # different verdicts. Written by Brennan Zambo after his independent verifier's 350/350 run (stafordtituss/amep#18).
+    def zambo_purpose(p, I, H, O, X):
+        p.update(mandates=[I.sign({**p["mandates"][0], "claims": claims_of(p, "mandates", purpose="bugfix")})])
+        p.update(delegations=[I.sign({**p["delegations"][0], "claims": claims_of(p, "delegations", purpose="bugfix")})])
+        p.update(effects=[O.sign({**p["effects"][0], "executed": {**p["effects"][0]["executed"], "purpose": "release"}})])
+
+    def zambo_self_record(p, t):
+        high_impact(p)
+        p.update(effects=[OS.sign({**p["effects"][0], "observed_by": "agent:assistant-1", "assurance": "L0",
+                                   "executed": {**p["effects"][0]["executed"], "t": t}})])
+
+    def zambo_corroboration(p):
+        high_impact(p)
+        e = {k: v for k, v in p["effects"][0].items() if k != "proof"}
+        p.update(effects=[O.sign({**e, "id": "e-1", "observed_by": "proxy:egress", "assurance": "L2"}),
+                          O.sign({**e, "id": "e-self-0", "observed_by": "agent:assistant-1", "assurance": "L1"}),
+                          O.sign({**e, "id": "e-self-1", "observed_by": "agent:assistant-1", "assurance": "L1"}),
+                          O.sign({**e, "id": "e-2", "observed_by": "observer:independent-2", "assurance": "L2"})])
+
+    add("executed purpose in an unversioned packet", ("preserved", "-"), zambo_purpose)
+    add("actor's own record of an effect more than the clock skew after exp", ("violated", "I2"), lambda p, *a: zambo_self_record(p, 93))
+    add("actor's own record of an effect within the clock skew after exp", ("unresolved", "I10"), lambda p, *a: zambo_self_record(p, 91))
+    add("self-reported high-impact effect recorded twice, corroborated once each by two independent observers", ("unresolved", "I10"),
+        lambda p, *a: zambo_corroboration(p))
     return keys, V
 
 

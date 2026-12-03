@@ -17,5 +17,6 @@ The generator, `verifier/python/amep_verifier.py`, carries the same credit in a 
 | Holds for unknown outcomes against period limits | Participants in the FINOS AI Governance Framework discussion | finos/ai-governance-framework#421 |
 | Grants (a union of action and resource products) | The comparison with the Delegation Receipt Protocol | `interop/drp/` |
 | Audience binding | Found with delegation-control-bench, scenario VC-03 | [#16](https://github.com/stafordtituss/amep/issues/16) |
+| Three passages read two ways: purpose at the effect in an unversioned packet, the actor's own record near `exp`, corroboration counted per observer (4 vectors) | Brennan Zambo, as author | [#18](https://github.com/stafordtituss/amep/issues/18) |
 
 **To add a vector of your own:** open an issue with the case. If it turns out to be right, it becomes a vector, credited here.
