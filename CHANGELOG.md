@@ -3,6 +3,13 @@
 Specification drafts, conformance-suite versions and package versions are listed together. Package versions follow PEP 440 (Python) and SemVer (npm).
 
 
+## Four vectors from Brennan Zambo, and spec 5.12.3 (unreleased)
+
+- **From Brennan Zambo on #18,** after his independent verifier's 350/350 run: four vectors in the suite format, each built so the two readings of a passage give different verdicts. The packets are byte-identical to the ones he posted, signed with the suite's own test keys.
+- **One expectation settled in discussion.** For *actor's own record of an effect within the clock skew after exp*, both reference verifiers gave `unresolved` I10; his first expectation was I2, gap `ordering`. He agreed the actor's own record can't carry the ordering fact, so the vector expects I10, gap `independent_observer`.
+- **Spec 5.12.3** now says so: where the actor's own record is the only record of an effect near a boundary, the deciding invariant is I10. With an independent receipt, the too-close-to-call rule applies (I2, gap `ordering`). No verifier change: both already behaved this way.
+- **Suite v0.3.14:** 355 core vectors (96 positive, 259 must-reject). No existing vector changes outcome.
+
 ## Provared import: what was not checked no longer passes (unreleased)
 
 From the review by Provared's author, sealwright, of the import profile at 9c4f4a3 (stafordtituss/amep#86), with Brennan Zambo's comment there.
