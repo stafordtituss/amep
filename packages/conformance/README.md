@@ -70,12 +70,16 @@ Adding a format means adding one profile file to `src/profiles/`. Nothing else c
 Some formats record a whole session as one file: a permission, then every action, with countersignatures and seals. `import-book` checks every record by the format's own rules first, re-expresses the verified records as AMEP evidence signed by the importer, and gives the AMEP verdict for every action:
 
 ```bash
-node packages/conformance/bin/amep-conformance.mjs import-book book.jsonl --json report.json
+node packages/conformance/bin/amep-conformance.mjs import-book book.jsonl --issuer-key THUMBPRINT --seal-key KEYSET_ID --json report.json
 ```
+
+`--issuer-key` is the RFC 7638 thumbprint of the passkey you expect to have signed the slip, and `--seal-key` the id of the sealing key set you expect (SHA-256 of its canonical JSON). Without them, every record is still checked, but no action comes out `preserved`: anyone can sign a book with a passkey of their own.
+
+What the book says that AMEP can't express, or that the profile couldn't establish, *caps* the actions it concerns. A capped action is never `preserved`, though a violation AMEP finds stands. The caps are listed per action in the packet (`x-provared-caps`) and the report, and the printed verdict and exit status include them.
 
 | Profile | Format | Integrity checks |
 |---|---|---|
-| `provared` | Provared books (draft-izmaylov-agent-permission-receipts, github.com/provared/provared) | envelope, protected-header labels, canonical form, both hybrid signatures (Ed25519 under AMEP's strict acceptance rule, and ML-DSA-87), the slip's and approvals' passkey (WebAuthn) signatures, fingerprints, the chain, countersignature and approval binding. ML-DSA-87 needs Node 24.7 or later; on an older runtime the profile reports it as not checked and never passes it. Comparison with the format's own checker on its sample book: [`interop/provared/`](../../interop/provared/README.md) |
+| `provared` | Provared books (draft-izmaylov-agent-permission-receipts, github.com/provared/provared) | envelope, protected-header labels, canonical form, both hybrid signatures (Ed25519 under AMEP's strict acceptance rule, and ML-DSA-87), the slip's and approvals' passkey (WebAuthn) signatures, fingerprints, the chain, countersignature and approval binding, the service's terms, and seals (three signatures, size and RFC 6962 tree root). A record none of whose signatures could be checked (an RS256 passkey, or ML-DSA-87 before Node 24.7) is reported and not used. Comparison with the format's own checker on its sample book: [`interop/provared/`](../../interop/provared/README.md) |
 
 ### The tool map
 

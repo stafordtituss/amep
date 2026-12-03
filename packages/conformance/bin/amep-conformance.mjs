@@ -12,9 +12,12 @@
 //       AMEP needs that the record does not carry. With --packet, signs the mapped effect as the importer and gives
 //       the AMEP verdict for the call.
 //
-//   amep-conformance import-book BOOK.jsonl [--profile provared] [--map MAP.json] [--json FILE]
+//   amep-conformance import-book BOOK.jsonl [--profile provared] [--map MAP.json] [--issuer-key THUMBPRINT ...]
+//                    [--seal-key KEYSET_ID ...] [--json FILE]
 //       Checks a whole book of records (a Provared book) by its format's own rules, re-expresses the verified records
-//       as AMEP evidence signed by the importer, and gives the AMEP verdict for every action.
+//       as AMEP evidence signed by the importer, and gives the AMEP verdict for every action. What the book says that
+//       the import could not establish caps the verdict: such an action is never preserved. Without --issuer-key, no
+//       action is preserved: anyone can sign a book with a passkey of their own (format 4.4).
 //
 //   amep-conformance profiles        lists the import profiles
 // Exit status: verify 0 when every vector agrees; import 0 when the record imports (and, with --packet, the verdict is
@@ -25,7 +28,7 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { evaluate, parseStrict, verdict } from "@stafordtituss/amep/core";
 import { Key, sigOk } from "@stafordtituss/amep";
-import { importProvaredBook } from "../src/profiles/provared.mjs";
+import { importProvaredBook, capVerdict } from "../src/profiles/provared.mjs";
 import { loadSuite, markdownReport, verifyImplementation, TOOL_VERSION } from "../src/verify.mjs";
 import { PROFILES, importRecord, evaluateImported } from "../src/import.mjs";
 
@@ -39,7 +42,7 @@ async function main(argv) {
     cmd: { type: "string" }, suite: { type: "string", multiple: true }, name: { type: "string" }, version: { type: "string" },
     json: { type: "string" }, md: { type: "string" }, map: { type: "string" }, profile: { type: "string" },
     "expected-id": { type: "string" }, packet: { type: "string" }, keys: { type: "string" }, invocation: { type: "string" },
-    quiet: { type: "boolean" } } });
+    quiet: { type: "boolean" }, "issuer-key": { type: "string", multiple: true }, "seal-key": { type: "string", multiple: true } } });
   switch (cmd) {
     case "verify": {
       if (!o.cmd) throw new Usage("verify needs --cmd");
@@ -82,7 +85,8 @@ async function main(argv) {
       if (o.profile && o.profile !== "provared") throw new Usage(`unknown book profile ${o.profile}; books: provared`);
       const keys = { issuer: Key.generate("importer-issuer", ["issuer", "approver"]), host: Key.generate("importer-host", ["host"]),
         observer: Key.generate("importer-observer", ["observer"]) };
-      const out = importProvaredBook(readFileSync(pos[0], "utf8"), { keys, map: o.map ? load(o.map) : { actions: {} } });
+      const trust = { ...(o["issuer-key"]?.length ? { issuerKeys: o["issuer-key"] } : {}), ...(o["seal-key"]?.length ? { sealKeys: o["seal-key"] } : {}) };
+      const out = importProvaredBook(readFileSync(pos[0], "utf8"), { keys, map: o.map ? load(o.map) : { actions: {} }, trust });
       for (const l of out.lines) {
         console.log(`line ${l.line}: ${l.role ?? l.kinds.join("+")}${l.problems.length ? `  ${l.problems.length} problem(s)` : "  checks pass"}`);
         for (const p of l.problems) console.log(`  FAIL ${p}`);
@@ -90,13 +94,15 @@ async function main(argv) {
         for (const p of l.notHandled) console.log(`  not handled: ${p}`);
       }
       if (!out.packet) { console.log("no verified slip: nothing to evaluate"); return 1; }
-      const results = evaluate(out.packet, out.keys, sigOk, [], structuredClone(out.state));
+      const amepResults = evaluate(out.packet, out.keys, sigOk, [], structuredClone(out.state));
+      // The import's caps: what the book says that the import could not establish. A capped action is never preserved.
+      const { results, verdict: v } = capVerdict(amepResults, out);
       for (const r of results) console.log(`AMEP ${r.id} (line ${out.byInvocation[r.id]}): ${r.outcome} ${r.invariant}${r.blame ? ` blame ${r.blame}` : ""}${r.gaps.length ? ` gaps ${r.gaps.map(g => g.need).join(",")}` : ""}: ${r.reason}`);
-      const v = verdict(results);
-      console.log(`AMEP verdict for the book: ${v.outcome} ${v.invariant}`);
+      console.log(`verdict for the book: ${v.outcome} ${v.invariant}`);
+      if (out.bookCaps.length) { console.log("what caps every action of the book:"); for (const c of out.bookCaps) console.log(`  ${c.need}: ${c.detail}`); }
       console.log("what the import could not express:");
       for (const g of out.gaps) console.log(`  ${g.need}: ${g.detail}`);
-      if (o.json) writeFileSync(o.json, JSON.stringify({ ...out, results, verdict: v }, null, 1));
+      if (o.json) writeFileSync(o.json, JSON.stringify({ ...out, amep_results: amepResults, results, verdict: v }, null, 1));
       return out.lines.some(l => l.problems.length) ? 1 : v.outcome === "preserved" ? 0 : 1;
     }
     case "profiles":
