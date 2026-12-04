@@ -3,6 +3,10 @@
 Specification drafts, conformance-suite versions and package versions are listed together. Package versions follow PEP 440 (Python) and SemVer (npm).
 
 
+## An outside run of the reference verifiers (unreleased)
+
+- Jon Odalen and team at Weaveframe ran both reference verifiers against the pinned suite (v0.3.16); both agreed on all 377 core vectors. Listed in the README under "Checked in the open", in the words Jon approved. This is a run of the reference verifiers, not an independent implementation.
+
 ## Links and other resolved names (unreleased)
 
 From Justin Cappos's question at the in-toto community meeting, 4 December 2026, on the AMEP Verdict predicate (in-toto/attestation#625): how does a verifier know which file an agent touched, when a symbolic link inside the grant can lead to a file outside it?
