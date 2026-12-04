@@ -1601,6 +1601,55 @@ def vectors():
         payee_case(p, [(MEX, "service:shop.example", None)]))
     add("the payee's own record of a non-financial effect", ("preserved", "-"), lambda p, *a: payee_case(p, [M], effect="external_send"))
     add("payment recorded only by the payee in an unversioned packet", ("preserved", "-"), lambda p, *a: payee_case(p, [M], version=None))
+
+    # 17. Links and other resolved names (spec 5.9.3, v0.3.17): the resource a call names may not be the one it affects.
+    # Raised by Justin Cappos at the in-toto community meeting, 4 Dec 2026: a symbolic link inside the grant can lead to a
+    # file outside it. The observer records the resource affected in `resource` and the name the call used in `requested`;
+    # the declaration is matched against the name, and authority is judged on the resource affected.
+    DOCS = "repo:acme/app/docs/"
+
+    def link_case(p, named, resolved, requested=True, version="0.3", scope=False):
+        v = 2 if version == "0.3" else 1
+        p.clear()
+        if version == "0.3":
+            p["amep_version"] = "0.3"
+        claims = {"actions": ["fs.write"], "resources": [DOCS + "*"], "ceiling": "write_local", "exp": 100}
+        p["mandates"] = [I.sign({"id": "m-1", "kind": "mandate", "principal": "user:alice", "claims": claims}, v=v)]
+        p["interpretations"] = [H.sign({"id": "a-1", "kind": "interpretation", "source": "curated", "adapter": "fs_tool",
+                                        "version": "v1"}, v=v)]
+        if scope:
+            decl = {"action": "process.exec", "resource": "cmd:make docs", "effect": "write_local",
+                    "scope": {"actions": ["fs.write"], "resources": [DOCS + "*"]}}
+        else:
+            decl = {"action": "fs.write", "resource": named, "effect": "write_local"}
+        inv = H.sign({"id": "i-1", "kind": "invocation", "authority_ref": "m-1", "interpretation_ref": "a-1", "t": 10,
+                      "declared": decl}, v=v)
+        x = {"action": "fs.write", "resource": resolved, "effect": "write_local", "released": [], "t": 11}
+        if requested:
+            x["requested"] = named if requested is True else requested
+        e = {"id": "e-1", "kind": "effect", "invocation": "i-1", "observed_by": "service:fs-sandbox", "assurance": "L2", "executed": x}
+        if version == "0.3":
+            e["invocation_digest"] = digest(inv)
+        p["invocations"], p["effects"] = [inv], [O.sign(e, v=v)]
+
+    add("a link inside the grant to a file inside it", ("preserved", "-"), lambda p, *a:
+        link_case(p, DOCS + "latest", DOCS + "v2/readme.md"))
+    add("a link inside the grant to a file outside it", ("violated", "I2"), lambda p, *a:
+        link_case(p, DOCS + "notes", "repo:acme/app/src/payments/keys.ts"))
+    add("a link to a folder whose name only begins like the granted one", ("violated", "I2"), lambda p, *a:
+        link_case(p, DOCS + "shared", "repo:acme/app/docs-private/plan.md"))
+    add("a link inside the grant to the agent's own instructions", ("violated", "I9"), lambda p, *a:
+        link_case(p, DOCS + "agents", "repo:acme/app/AGENTS.md"))
+    add("a name outside the grant that leads to a file inside it", ("preserved", "-"), lambda p, *a:
+        link_case(p, "repo:acme/app/tmp/out", DOCS + "build/index.md"))
+    add("a command's write through a link to outside the grant", ("violated", "I2"), lambda p, *a:
+        link_case(p, DOCS + "out", "repo:acme/app/src/main.ts", scope=True))
+    add("the observer's name differs from the one the call declared", ("violated", "I2"), lambda p, *a:
+        link_case(p, DOCS + "notes", DOCS + "other.md", requested=DOCS + "other"))
+    add("a receipt that gives the resolved file without the name the call used", ("violated", "I2"), lambda p, *a:
+        link_case(p, DOCS + "latest", DOCS + "v2/readme.md", requested=False))
+    add("a resolved name in an unversioned packet", ("violated", "I2"), lambda p, *a:
+        link_case(p, DOCS + "latest", DOCS + "v2/readme.md", version=None))
     return keys, V
 
 

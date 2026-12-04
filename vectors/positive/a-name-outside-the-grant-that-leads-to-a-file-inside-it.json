@@ -1,0 +1,92 @@
+{
+ "name": "a name outside the grant that leads to a file inside it",
+ "expect": {
+  "outcome": "preserved",
+  "invariant": "-"
+ },
+ "packet": {
+  "amep_version": "0.3",
+  "mandates": [
+   {
+    "id": "m-1",
+    "kind": "mandate",
+    "principal": "user:alice",
+    "claims": {
+     "actions": [
+      "fs.write"
+     ],
+     "resources": [
+      "repo:acme/app/docs/*"
+     ],
+     "ceiling": "write_local",
+     "exp": 100
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "f50b00a85971bcd15cf5c32de79e67c46d07a112a4d2f0e3d71c7360e5c831d5fb7cd1e7e78f94485545b366ff70ff040217cc36665964210ec80f16f5c5130d"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "fs_tool",
+    "version": "v1",
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "ec2b5e546b93a4579211ec0d01e2da64ccea6935f00083b73703f5d69ba53a03d24bfd5a44159614a0464040422ea3bd1be7b8f8238121d3c7ac00729411d004"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "m-1",
+    "interpretation_ref": "a-1",
+    "t": 10,
+    "declared": {
+     "action": "fs.write",
+     "resource": "repo:acme/app/tmp/out",
+     "effect": "write_local"
+    },
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "94d0118b28225733eb49e4dccbe072ed6a59aa525759edd4f718fc169ba5176c8605180e62b27d56db45c0e62bff70d435e2eae9776e60b4bd2747d0ca96e907"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-1",
+    "kind": "effect",
+    "invocation": "i-1",
+    "observed_by": "service:fs-sandbox",
+    "assurance": "L2",
+    "executed": {
+     "action": "fs.write",
+     "resource": "repo:acme/app/docs/build/index.md",
+     "effect": "write_local",
+     "released": [],
+     "t": 11,
+     "requested": "repo:acme/app/tmp/out"
+    },
+    "invocation_digest": "ee6f93d8b01e87fb9342a0481d180a42a81514816d0536f64a861323b9452eee",
+    "proof": {
+     "kid": "observer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "d782a749eb6a6066d277341c1db048d4ee966ac9c46741cb9c7cdf010a0ab689acb18c6c48ed6e6661ac240c54db48ec6246fe552b882c50e9a7e703d8f6d50a"
+    }
+   }
+  ]
+ }
+}

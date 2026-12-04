@@ -3,6 +3,15 @@
 Specification drafts, conformance-suite versions and package versions are listed together. Package versions follow PEP 440 (Python) and SemVer (npm).
 
 
+## Links and other resolved names (unreleased)
+
+From Justin Cappos's question at the in-toto community meeting, 4 December 2026, on the AMEP Verdict predicate (in-toto/attestation#625): how does a verifier know which file an agent touched, when a symbolic link inside the grant can lead to a file outside it?
+
+- **Resolved names (spec 5.9.3).** An effect receipt may carry `requested`, the resource the call named, beside `resource`, the resource actually affected after links, aliases and relative steps are resolved. In an AMEP 0.3 packet the declaration is matched against `requested`, and authority, guardrails and every other rule are judged on `resource`. A link inside the grant to a file outside it is `violated` (I2 or I9), blamed on the agent, and the reason names the link. A name outside the grant that leads to a file inside it is `preserved`.
+- **A requirement on observers.** An observer of file-system effects MUST record the resolved resource. A verifier can't detect one that records only the name; the spec says so.
+- **Before this change** a resolved receipt already failed, but as "declared != executed", blamed on the server that faithfully followed the link, and a link that stayed inside the grant failed too.
+- **Suite v0.3.17:** 9 new vectors (2 positive, 7 must-reject), 386 core vectors in all (109 positive, 277 must-reject). The two positive vectors and the guardrail vector fail on main. `requested` is in the JSON Schemas and the CDDL.
+
 ## The payee's own figure (unreleased)
 
 From acceptance case 7 of the OpenID AIIM agentic commerce use case (openid/cg-ai-identity-management PR #27): when only the merchant's figure for a charge exists, the result afterwards should be "not established". AMEP judged independence from the agent only, so the merchant's record alone was accepted. Agreed with Steven Mih as a rule in the spec rather than key-set configuration, so that two verifiers with the same keys reach the same verdict.

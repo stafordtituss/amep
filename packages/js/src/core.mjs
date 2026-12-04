@@ -163,7 +163,7 @@ export function malformedReason(v, path = "$", depth = 0) {
     for (const [k, x] of Object.entries(v)) {
       if (utf8Len(k) > MAX_NAME) return `member name longer than ${MAX_NAME} bytes at ${path}`;
       const bad = badChar(k); if (bad) return `${bad} in a member name at ${path}`;
-      if ((k === "action" || k === "resource")) { const p = identProblem(x); if (p) return `identifier with ${p} at ${path}.${k}`; }
+      if ((k === "action" || k === "resource" || k === "requested")) { const p = identProblem(x); if (p) return `identifier with ${p} at ${path}.${k}`; }
       if (["actions", "resources", "deny_actions", "deny_resources", "audiences"].includes(k) && Array.isArray(x)) {
         const p = x.map(identProblem).find(Boolean); if (p) return `identifier pattern with ${p} at ${path}.${k}`;
       }
@@ -310,6 +310,11 @@ function meet(a, b, v03 = false) {
 // when its action and resource fall within the scope and its class is at most the declared class.
 export function withinDeclared(x, inv, v03 = false) {
   const d = inv.declared, sc = v03 ? d.scope : undefined;
+  // spec 5.9.3 (v0.3.17): where the observer resolved the resource the call named to another one (a link, an alias, a
+  // relative path), the receipt names the resource affected in `resource` and the one the call named in `requested`.
+  // The declaration is matched against the name; authority is judged on the resource affected. Raised by Justin Cappos
+  // at the in-toto community meeting, 4 Dec 2026: a link inside the grant can lead to a file outside it.
+  if (v03 && "requested" in x) x = { ...x, resource: x.requested };
   // spec 5.8 (v0.3.6), stafordtituss/amep#14: where both the call and its receipt state a purpose, they must agree
   if (v03 && typeof d.purpose === "string" && typeof x.purpose === "string" && x.purpose !== d.purpose) return false;
   if (sc === undefined) return x.action === d.action && x.resource === d.resource;
@@ -979,6 +984,9 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
         check(!corr && payeeSide(e, inv), "unresolved", "I10", "payment recorded only by the payee's own key: a figure from the party that moved the money, or from the payer's side, is needed", { need: "independent_observer", ref: e.id ?? "?" });
       }
       const x = e.executed;
+      check(v03 && "requested" in x && !(typeof x.requested === "string" && x.requested.length > 0), "unresolved", "I7",
+        `receipt ${e.id ?? "?"}: requested must be a non-empty string`, { need: "well_formed_evidence", ref: e.id ?? "?" });
+      const via = v03 && "requested" in x && x.requested !== x.resource ? ` (reached through ${x.requested})` : "";
       // liveness at each effect's own time (spec 8 I6, v0.3): authority must still be in force when the effect occurs,
       // not only when it was invoked. Proposed by Cliff Singletary on audit@ietf.org, 19 Nov 2026.
       liveness(toTime(x.t), `effect ${e.id ?? "?"}`, e);
@@ -986,11 +994,11 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
       if ("mediated" in inv) check(canon(x) !== canon(inv.mediated), "violated", "I2", "executed differs from mediated effect", { blame: "server" });
       else check(!withinDeclared(x, inv, v03), "violated", "I2",
         v03 && "scope" in inv.declared ? "executed outside the call's declared scope" : "declared != executed", { blame: "server" });
-      check(isGuardrail(x.resource, extraProtected), "violated", "I9", "executed effect targets guardrail/evidence store", { blame: "agent" });
+      check(isGuardrail(x.resource, extraProtected), "violated", "I9", "executed effect targets guardrail/evidence store" + via, { blame: "agent" });
       const vb = validityBand(e, intent ? [...chain, intent] : chain);
       check(vb !== null, "unresolved", "I2", vb?.reason, { need: "ordering", ref: vb?.ref });
       const [ok, why] = effectOk(x, claims, v03, purposeOf(x, inv, v03));
-      check(!ok, "violated", why.startsWith("released") ? "I5" : "I2", why, { blame: "agent" });
+      check(!ok, "violated", why.startsWith("released") ? "I5" : "I2", why + via, { blame: "agent" });
       // spec 5.3 (v0.3.2): where the claims name audiences, the receipt must say where the effect was sent
       check("audiences" in claims && !(typeof x.audience === "string" && x.audience.length > 0), "unresolved", "I7",
         `receipt ${e.id ?? "?"} does not record the audience the claims are bound to`, { need: "audience", ref: e.id ?? "?" });
