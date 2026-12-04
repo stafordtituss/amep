@@ -91,6 +91,7 @@ executed-body = {
   ? value: value                               ; quantity moved or touched (spec 5.9.2)
   ? purpose: tstr .size (1..256)               ; v0.3.6: the purpose the effect was carried out for (spec 5.8.3)
   ? audience: tstr .size (1..256)              ; the service the effect was sent to (spec 5.3; v0.3.2)
+  ? requested: tstr .size (1..8192)            ; the resource the call named, where it resolved to another (spec 5.9.3; v0.3.17)
   t: amep-time
   * extension-key => any
 }

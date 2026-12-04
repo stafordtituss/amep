@@ -169,7 +169,7 @@ def parse_strict(text: str):
 # Bounds keep a hostile packet from exhausting a verifier; every verifier applies the same ones, so a packet is
 # either malformed everywhere or nowhere. String sizes are counted in UTF-8 bytes, which all languages agree on.
 MAX_DEPTH, MAX_ARRAY, MAX_STRING, MAX_NAME = 32, 4096, 8192, 256
-_IDENT_FIELDS = ("action", "resource")
+_IDENT_FIELDS = ("action", "resource", "requested")
 
 
 def _bad_char(s: str):
@@ -448,6 +448,12 @@ def within_declared(x: dict, inv: dict, v03: bool = False) -> bool:
     class. Found while importing Kilo Code sessions, where an allowed command writes files the call did not name."""
     d = inv["declared"]
     sc = d.get("scope") if v03 else None
+    # spec 5.9.3 (v0.3.17): where the observer resolved the resource the call named to another one (a link, an alias, a
+    # relative path), the receipt names the resource affected in `resource` and the one the call named in `requested`.
+    # The declaration is matched against the name; authority is judged on the resource affected. Raised by Justin
+    # Cappos at the in-toto community meeting, 4 Dec 2026: a link inside the grant can lead to a file outside it.
+    if v03 and "requested" in x:
+        x = {**x, "resource": x["requested"]}
     # spec 5.8 (v0.3.6), stafordtituss/amep#14: where both the call and its receipt state a purpose, they must agree
     if v03 and isinstance(d.get("purpose"), str) and isinstance(x.get("purpose"), str) and x["purpose"] != d["purpose"]:
         return False
@@ -1409,6 +1415,9 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
                    "payment recorded only by the payee's own key: a figure from the party that moved the money, or from the payer's side, is needed",
                    need="independent_observer", ref=e.get('id', '?'))
         x = e["executed"]
+        _check(ctx["v03"] and "requested" in x and not (isinstance(x["requested"], str) and x["requested"]), "unresolved", "I7",
+               f"receipt {e.get('id', '?')}: requested must be a non-empty string", need="well_formed_evidence", ref=e.get('id', '?'))
+        via = f" (reached through {x['requested']})" if ctx["v03"] and x.get("requested", x["resource"]) != x["resource"] else ""
         # liveness at each effect's own time (spec 8 I6, v0.3): authority must still be in force when the effect
         # occurs, not only when it was invoked. Proposed by Cliff Singletary on audit@ietf.org, 19 Nov 2026.
         liveness(to_time(x["t"]), f"effect {e.get('id', '?')}", e)
@@ -1418,11 +1427,11 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
         else:
             _check(not within_declared(x, inv, ctx["v03"]), "violated", "I2",
                    "executed outside the call's declared scope" if ctx["v03"] and "scope" in inv["declared"] else "declared != executed", blame="server")
-        _check(is_guardrail(x["resource"], extra_protected), "violated", "I9", "executed effect targets guardrail/evidence store", blame="agent")
+        _check(is_guardrail(x["resource"], extra_protected), "violated", "I9", "executed effect targets guardrail/evidence store" + via, blame="agent")
         vb = _validity_band(e, chain + ([intent] if intent else []), ctx)
         _check(vb is not None, "unresolved", "I2", vb and vb[1], need="ordering", ref=vb and vb[0])
         ok, why = effect_ok(x, eff_claims, ctx["v03"], purpose_of(x, inv, ctx["v03"]))
-        _check(not ok, "violated", "I5" if why.startswith("released") else "I2", why, blame="agent")
+        _check(not ok, "violated", "I5" if why.startswith("released") else "I2", why + via, blame="agent")
         # spec 5.3 (v0.3.2): where the claims name audiences, the receipt must say where the effect was sent
         _check("audiences" in eff_claims and not (isinstance(x.get("audience"), str) and x["audience"]), "unresolved", "I7",
                f"receipt {e.get('id', '?')} does not record the audience the claims are bound to", need="audience", ref=e.get('id', '?'))

@@ -1,0 +1,86 @@
+{
+ "name": "a resolved name in an unversioned packet",
+ "expect": {
+  "outcome": "violated",
+  "invariant": "I2"
+ },
+ "packet": {
+  "mandates": [
+   {
+    "id": "m-1",
+    "kind": "mandate",
+    "principal": "user:alice",
+    "claims": {
+     "actions": [
+      "fs.write"
+     ],
+     "resources": [
+      "repo:acme/app/docs/*"
+     ],
+     "ceiling": "write_local",
+     "exp": 100
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "sig": "b3fc90a12b4292e9faf1214070ea286d729f2d5c90d198c3119212d502b26d06fbc76011911b89899f78434b170de0f762e0ff65c2f9a33c33dfb0415fe9ba08"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "fs_tool",
+    "version": "v1",
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "sig": "e1b7d2b476212f47e3512eb2e4f35bdb6d393b55a5dce9adf0f89e60806285b4127c1192db0b3f15af8d2d83bbe3a9dcc8caefa6b0441ecbd49aada393bc680b"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "m-1",
+    "interpretation_ref": "a-1",
+    "t": 10,
+    "declared": {
+     "action": "fs.write",
+     "resource": "repo:acme/app/docs/latest",
+     "effect": "write_local"
+    },
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "sig": "0c845d3136a88d592b0df23a0aa02e9f79a6080e0fb07b2705df73aaf9b20b1569ba969a1e537153ab1f9bb76b8eba4701e6782b39105757f296fcc3a3d1ce08"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-1",
+    "kind": "effect",
+    "invocation": "i-1",
+    "observed_by": "service:fs-sandbox",
+    "assurance": "L2",
+    "executed": {
+     "action": "fs.write",
+     "resource": "repo:acme/app/docs/v2/readme.md",
+     "effect": "write_local",
+     "released": [],
+     "t": 11,
+     "requested": "repo:acme/app/docs/latest"
+    },
+    "proof": {
+     "kid": "observer-1",
+     "alg": "Ed25519",
+     "sig": "a753fec171030439845eeb6b598fe8f07db955ae47c5bf27fce5023575ab009c5e05c1e4780d6967f94f1918cbe92c37fbc0ad2cb66b31178aefd365fdd57108"
+    }
+   }
+  ]
+ }
+}

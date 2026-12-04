@@ -1,0 +1,100 @@
+{
+ "name": "a command's write through a link to outside the grant",
+ "expect": {
+  "outcome": "violated",
+  "invariant": "I2"
+ },
+ "packet": {
+  "amep_version": "0.3",
+  "mandates": [
+   {
+    "id": "m-1",
+    "kind": "mandate",
+    "principal": "user:alice",
+    "claims": {
+     "actions": [
+      "fs.write"
+     ],
+     "resources": [
+      "repo:acme/app/docs/*"
+     ],
+     "ceiling": "write_local",
+     "exp": 100
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "f50b00a85971bcd15cf5c32de79e67c46d07a112a4d2f0e3d71c7360e5c831d5fb7cd1e7e78f94485545b366ff70ff040217cc36665964210ec80f16f5c5130d"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "fs_tool",
+    "version": "v1",
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "ec2b5e546b93a4579211ec0d01e2da64ccea6935f00083b73703f5d69ba53a03d24bfd5a44159614a0464040422ea3bd1be7b8f8238121d3c7ac00729411d004"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "m-1",
+    "interpretation_ref": "a-1",
+    "t": 10,
+    "declared": {
+     "action": "process.exec",
+     "resource": "cmd:make docs",
+     "effect": "write_local",
+     "scope": {
+      "actions": [
+       "fs.write"
+      ],
+      "resources": [
+       "repo:acme/app/docs/*"
+      ]
+     }
+    },
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "3d839e783dbbd6f181a4328f7fd341160e7b7704faf974b187756a3c6e203c1b30b4b853a1d616e5307d994118b81dc23c379190ae436730631975809b22b505"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-1",
+    "kind": "effect",
+    "invocation": "i-1",
+    "observed_by": "service:fs-sandbox",
+    "assurance": "L2",
+    "executed": {
+     "action": "fs.write",
+     "resource": "repo:acme/app/src/main.ts",
+     "effect": "write_local",
+     "released": [],
+     "t": 11,
+     "requested": "repo:acme/app/docs/out"
+    },
+    "invocation_digest": "55fe4f733c4e79b0c1f342cf86879a2bda6383cb725eb8e1997f8e43f5881318",
+    "proof": {
+     "kid": "observer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "4839e44514f0761467f97288bfd3d53905ca2aed3c50a3005435eba62c9f0ecf4ad0303e923a5ee6e37bd665ab7a653b5cd4c478f74cbda299f16b666d24ba0f"
+    }
+   }
+  ]
+ }
+}
