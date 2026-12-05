@@ -79,3 +79,18 @@ AMEP can't yet verify passkey or ML-DSA signatures itself, which is why its obje
 - the seals' RFC 3161 time-stamps.
 
 Lines carrying them are reported as not handled, and they cap every stub of the book: a cancellation, for example, can change what any stub was allowed. The full list of what each limit and condition maps to is in the gap list of [COMPARISON.md](COMPARISON.md).
+
+## Provared's conformance kit
+
+[`kit-adapter.mjs`](kit-adapter.mjs) answers [Provared's conformance kit](https://github.com/provared/provared/tree/main/conformance) with the code this profile itself runs. It answers only the format functions the import uses: strict base64url (`fromBase64url`), the canonical and narrowed form of content (`parseCanonical`), Ed25519 under the strict acceptance rule (`checkEd25519Signature`), and the seal's tree over a book's lines (`sealerTree`). Everything else is skipped. This profile isn't a full Provared checker, and its whole-book result is an AMEP verdict, not Provared's answer.
+
+From a checkout of provared/provared:
+
+    node conformance/run.mjs -- node <amep>/interop/provared/kit-adapter.mjs
+
+**Result at provared/provared 833e439: 152 cases compared, all matched; 14,637 skipped and not tested.** As the kit says, this shows agreement on these cases only.
+
+The first run found 11 cases where this profile accepted what the format refuses. The profile now applies these rules to every record and line of a book it imports:
+- **content narrowed to objects, lists, strings and whole numbers** from 0 to 2^53 − 1, with no fractions, negatives, `true`, `false` or `null`;
+- **well-formed Unicode**, and nesting no deeper than 8 (section 3.4);
+- **lines at most 131,072 bytes**, with no line feed, well-formed Unicode, and not empty (section 9).
