@@ -1,0 +1,59 @@
+# Impact log
+
+What other projects changed because of AMEP's work, with links to each step. Each entry says what was true before, what AMEP contributed, what the other project changed, and why it mattered. It sticks to what the linked records show, and keeps each project's own limits on the claim.
+
+Last updated: 5 December 2026.
+
+## Changes in other projects
+
+### Agent Receipts: grant validity and scope checks in the grounded tier
+
+- **Before.** For high- and critical-risk receipts, Agent Receipts' grounded-principal tier resolved the grant a receipt cites and checked that its subject was the receipt's principal. It never checked that the action fell within the grant's scopes or its validity window. The maintainer's own words: "That proves *a* real grant exists for the named principal. It does not check that the action fell within that grant." ([agent-receipts/obsigna#1207](https://github.com/agent-receipts/obsigna/issues/1207))
+- **AMEP's contribution.** An independent interop and coverage report, asking what a receipt establishes about authority ([#1204](https://github.com/agent-receipts/obsigna/issues/1204), 24 November 2026). AMEP's rules for judging authority at the time of an action (validity windows, revocation as of the action, and ordering under clock skew) are cited as prior art.
+- **What changed.**
+  - [#1207](https://github.com/agent-receipts/obsigna/issues/1207), opened the next day: "This came up while answering an external interop review (agent-receipts/obsigna#1204)."
+  - [ADR-0041](https://github.com/agent-receipts/obsigna/blob/main/docs/adr/0041-grant-validity-and-scope-in-grounded-tier.md), accepted 27 November 2026. It cites AMEP as prior art and adopts its time semantics.
+  - The spec's §7.9 ([#1221](https://github.com/agent-receipts/obsigna/pull/1221)).
+  - Grant validity and scope checks in the SDKs ([#1231](https://github.com/agent-receipts/obsigna/pull/1231)), with an 83-case corpus.
+  - A standing issue for outside runs of that corpus ([#1243](https://github.com/agent-receipts/obsigna/issues/1243)). AMEP's first run is there, pinned to a corpus commit.
+- **Why it matters.** A verifier can now tell whether a high-impact action was inside the grant's scope and validity window at the time it happened, and "cannot tell" is an explicit result, not a pass.
+- **Limits, in the project's own terms.** ADR-0041 adopts AMEP's time semantics, not its carrier (AMEP carries the grant inside the evidence; Agent Receipts resolves it), and says that citing AMEP records prior art, not endorsement.
+
+### Provenza: an independently checkable Proof of Authority
+
+- **Before v0.7.0.** Provenza's Proof of Authority files couldn't be fully checked by an outside verifier:
+  - nothing in the signed key manifest said which site the passkeys belonged to;
+  - the verifier's files had no schemas;
+  - the key and passkey fingerprints and the seal hashes weren't defined exactly;
+  - the sample files were signed with keys an outsider couldn't reproduce.
+- **AMEP's contribution.** A review ([kironovlaziz-del/provenza#249](https://github.com/kironovlaziz-del/provenza/issues/249), from 24 November 2026), and a second verifier for Provenza's files (`pvp-verify.mjs`), which reaches the same verdicts on all 40 published cases.
+- **What changed.**
+  - [v0.6.0](https://github.com/kironovlaziz-del/provenza/releases/tag/v0.6.0) records the tool definition each call ran under, at call time and at approval time, and names its canonical forms.
+  - [v0.7.0](https://github.com/kironovlaziz-del/provenza/releases/tag/v0.7.0) puts the passkeys' relying party in the signed key manifest. It also adds JSON Schemas for the verifier's files, exact definitions of the fingerprints and seal hashes, and samples signed with keys from published seeds. The release notes thank the review in #249.
+- **In the maintainer's words** (quoted with permission, on #249): "The review in issue #249 led to the changes in Provenza v0.7.0 … An independent verifier passing all 40 cases is a check of the format I could not have done on my own."
+- **Why it matters.** Anyone can now check a Provenza Proof of Authority offline, including every passkey signature against its relying party, without asking the Provenza server.
+
+## Independent work built on AMEP
+
+| Who | What | Record |
+|---|---|---|
+| Brennan Zambo | An independent verifier, [zambo-amep-verify](https://github.com/zambodotdev/zambo-amep-verify), written from the specification and vectors alone. It agrees on all 228 single-packet core vectors | [#18](https://github.com/stafordtituss/amep/issues/18), [#19](https://github.com/stafordtituss/amep/issues/19) |
+
+## Outside runs of AMEP's suite
+
+| Who | What | Record |
+|---|---|---|
+| Jon Odalen and team, Weaveframe | Ran both reference verifiers against the pinned suite (v0.3.16); both agreed on all 377 core vectors. Their words, quoted with permission | reported 4 December 2026 |
+
+These are runs of AMEP's own verifiers, not independent implementations.
+
+## AMEP run against other projects' published test files
+
+| Project | Result | Record |
+|---|---|---|
+| Agent Receipts, grounded-tier corpus | 63 of 83 cases give the same class of answer; every difference is explained | [obsigna#1243](https://github.com/agent-receipts/obsigna/issues/1243) |
+| Provared, conformance kit | 152 cases compared, all matched; the rest skipped as outside AMEP's import. The first run found 11 cases AMEP's import accepted and the format refuses, now fixed | [#86](https://github.com/stafordtituss/amep/issues/86), [#99](https://github.com/stafordtituss/amep/pull/99) |
+
+## How to add an entry
+
+An entry belongs here only when another project's own record shows the change, and the change can be traced to AMEP's work. Quote the other project's words where they exist, and keep its limits on the claim. Outside reviews that changed AMEP itself are credited in [REVIEWS.md](../REVIEWS.md) and [CHANGELOG.md](../CHANGELOG.md).
