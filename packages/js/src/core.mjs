@@ -848,9 +848,19 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
     // node's declared propagation window is unresolved, not violated (spec 5.12.1, v0.3).
     const ids = new Set(chain.map(c => c.id)), byId = new Map(chain.map(c => [c.id, c]));
     const revs = revocations.filter(r => ids.has(r.target));
-    const sts = statuses.filter(s => ids.has(s.target) && verify(s));
+    const allSts = statuses.filter(s => ids.has(s.target) && verify(s));
+    // spec 5.12.4 (v0.3.18): the root grantor's own standing to grant. A role removed or an entitlement lapsed ends it with
+    // no revocation, so every record on the chain stays valid. Where the root mandate names a source for it
+    // (standing.status_ref), a status of that standing is required, and an ended standing counts as a revocation of the
+    // mandate at its end time. Raised by Cliff Singletary on audit@ietf.org, 4 Dec 2026.
+    const stand = v03 ? allSts.filter(s => "standing" in s) : [];
+    const sts = allSts.filter(s => !stand.includes(s));
+    for (const s of stand)
+      check(!["in_force", "ended"].includes(s.standing) || (s.standing === "ended") !== (s.ended_at != null), "unresolved", "I7",
+        `status of the root grantor's standing for ${s.target}: standing must be in_force, or ended with ended_at`, { need: "well_formed_evidence", ref: s.id ?? s.target });
     const revokedAt = [...revs.filter(r => verify(r)).map(r => [toTime(r.t), r.target, "ancestor revoked", r]),
-      ...sts.filter(s => s.revoked_at != null).map(s => [toTime(s.revoked_at), s.target, "status shows ancestor revoked", s])]
+      ...sts.filter(s => s.revoked_at != null).map(s => [toTime(s.revoked_at), s.target, "status shows ancestor revoked", s]),
+      ...stand.filter(s => s.standing === "ended").map(s => [toTime(s.ended_at), s.target, "status shows the root grantor's standing ended", s])]
       .sort((a, b) => a[0] - b[0] || (a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0) || (a[2] < b[2] ? -1 : a[2] > b[2] ? 1 : 0));
     const liveness = (t, what, timed) => {
       for (const [rT, target, why, rec] of revokedAt) {
@@ -886,6 +896,10 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
     const freshStatus = (t, what) => {
       for (const c of chain) if (c.revocation && c.revocation.status_ref && pendingStatus === null && !sts.some(s => s.target === c.id && toTime(s.as_of) >= t))
         pendingStatus = new Stop("unresolved", "I7", `no signed revocation status for ${c.id} as of ${what}`, { need: "revocation_status", ref: c.id });
+      for (const c of chain)
+        if (v03 && c.kind === "mandate" && c.standing && typeof c.standing === "object" && c.standing.status_ref && pendingStatus === null
+            && !stand.some(s => s.target === c.id && toTime(s.as_of) >= t))
+          pendingStatus = new Stop("unresolved", "I7", `no signed status of the root grantor's standing for ${c.id} as of ${what}`, { need: "revocation_status", ref: c.id });
     };
     liveness(tInv, "invocation", inv);
     check(revs.some(r => !verify(r)), "unresolved", "I7", "unverifiable revocation on the chain", { need: "revocation_signature", ref: id, cause: firstCause(revs) });

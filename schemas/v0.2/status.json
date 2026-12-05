@@ -25,6 +25,16 @@
   "revoked_at": {
    "$ref": "common.json#/$defs/time"
   },
+  "standing": {
+   "description": "The root grantor's standing (spec 5.12.4, v0.3.18).",
+   "enum": [
+    "in_force",
+    "ended"
+   ]
+  },
+  "ended_at": {
+   "$ref": "common.json#/$defs/time"
+  },
   "proof": {
    "$ref": "common.json#/$defs/proof"
   }

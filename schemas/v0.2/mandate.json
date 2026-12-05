@@ -44,6 +44,19 @@
     }
    }
   },
+  "standing": {
+   "description": "Where the principal's standing to grant can be checked (spec 5.12.4, v0.3.18).",
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "status_ref"
+   ],
+   "properties": {
+    "status_ref": {
+     "type": "string"
+    }
+   }
+  },
   "token": {
    "$ref": "common.json#/$defs/token"
   },

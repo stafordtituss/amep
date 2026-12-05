@@ -117,6 +117,8 @@ schemas["mandate"] = obj("mandate", "PrincipalMandate (spec 5.4). Signed by a ke
     "revocation": {"type": "object", "additionalProperties": False, "minProperties": 1,
                    "properties": {"status_ref": {"type": "string"},
                                   "window": {"description": "Propagation window in seconds (spec 5.12.1).", "type": "number", "minimum": 0}}},
+    "standing": {"description": "Where the principal's standing to grant can be checked (spec 5.12.4, v0.3.18).", "type": "object",
+                 "additionalProperties": False, "required": ["status_ref"], "properties": {"status_ref": {"type": "string"}}},
     "token": ref("token"), "proof": ref("proof")}, "mandate")
 schemas["delegation"] = obj("delegation", "Delegation (spec 5.5). Signed by a key with role issuer or host.", ["id", "parent", "claims"], {
     "id": ref("ref"), "parent": ref("ref"), "delegate": {"type": "string"}, "claims": ref("claims"),
@@ -175,7 +177,9 @@ schemas["finding"] = obj("finding", "ContentFinding (spec 5.11). Counts as trust
 schemas["revocation"] = obj("revocation", "Revocation (spec 5.12). Signed by role issuer; unsigned revocations on a chain make it unresolved.", ["target", "t"], {
     "id": ref("ref"), "target": ref("ref"), "t": ref("time"), "reason": {"type": "string"}, "proof": ref("proof")}, "revocation")
 schemas["status"] = obj("status", "Revocation status assertion (spec 5.12). Signed by role issuer.", ["target", "as_of"], {
-    "id": ref("ref"), "target": ref("ref"), "as_of": ref("time"), "revoked_at": ref("time"), "proof": ref("proof")}, "status")
+    "id": ref("ref"), "target": ref("ref"), "as_of": ref("time"), "revoked_at": ref("time"),
+    "standing": {"description": "The root grantor's standing (spec 5.12.4, v0.3.18).", "enum": ["in_force", "ended"]},
+    "ended_at": ref("time"), "proof": ref("proof")}, "status")
 schemas["decision"] = obj("decision", "ContinuityDecision (spec 5.13). Signed by role host.", ["invocation", "outcome", "phase"], {
     "id": ref("ref"), "invocation": ref("ref"), "outcome": {"enum": ["preserved", "violated", "unresolved"]},
     "invariant": {"enum": ["-", "I1", "I2", "I3", "I4", "I5", "I6", "I7", "I8", "I9", "I10", "I11"]},
