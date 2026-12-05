@@ -12,16 +12,16 @@ Every row links to the public record. The full entries, in the reviewers' own wo
 
 ## The baseline
 
-**Release 0.3.5** (`amep-protocol` 0.3.5 on PyPI, `@stafordtituss/amep` 0.3.5 on npm), conformance suite v0.3.12. Suite digests are as printed by `amep-conformance verify`, SHA-256 over the key set and every vector file:
+**Release 0.3.6** (`amep-protocol` 0.3.6 on PyPI, `@stafordtituss/amep` 0.3.6 on npm), conformance suite v0.3.18. Suite digests are as printed by `amep-conformance verify`, SHA-256 over the key set and every vector file:
 
 | Suite | Vectors | Digest |
 |---|---|---|
-| core (`vectors/`) | 350 (94 positive, 256 must-reject) | `cbd6b1a4337d6dd0803dc775f0004db046a49a3e82cecde9f8754be767ee01f3` |
+| core (`vectors/`) | 396 (112 positive, 284 must-reject) | `dbab611f3c2e08540c1bb8460752696810aada8b6783cf4247d95ec4581f8cd3` |
 | approval-path attacks (`interop/approval-path-attacks/`) | 16 | `371db5321167b1f29f72262399d29b0a2f4fd7c2bdd4a3df96dfa314298a3eb9` |
 | delegation continuity (`interop/w3c-agent-identity/delegation-continuity/`) | 20 | `018ebe703a21f321bdfb1942e4617717074aeb05f19d93b632b2671b2ce1785c` |
 | cross-packet sequences (`vectors/sequences/operation-state.json`) | 7 sequences, 20 steps | file SHA-256 `8e6f4616d763bb80e9ab448c78bda950432d6669f24a642f27a7e96493e90bb4` |
 
-Earlier results below were against earlier suites. Each row says which, and none of them is a claim about 0.3.5 unless it says so.
+Earlier results below were against earlier suites. Each row says which, and none of them is a claim about 0.3.6 unless it says so.
 
 ## 1. Independent implementations
 

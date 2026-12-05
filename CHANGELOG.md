@@ -3,7 +3,18 @@
 Specification drafts, conformance-suite versions and package versions are listed together. Package versions follow PEP 440 (Python) and SemVer (npm).
 
 
-## The root grantor's standing (unreleased)
+## 0.3.6 (2026-12-05)
+
+`amep-protocol` 0.3.6 on PyPI and `@stafordtituss/amep` 0.3.6 on npm, with suite v0.3.18: 396 core vectors (112 positive, 284 must-reject), 16 approval-path vectors and 20 delegation-continuity vectors, 432 in all, plus seven cross-packet sequences. Both reference verifiers agree with every expected outcome. 0.3.5 shipped with suite v0.3.12, so a verifier installed from PyPI or npm at 0.3.5 misses the vectors added since. In brief:
+- **The root grantor's standing (spec 5.12.4):** the principal's own authority to grant can end with no revocation. From Cliff Singletary on the IETF audit list.
+- **Resolved names (spec 5.9.3):** a link inside the grant to a file outside it is `violated`. From Justin Cappos's question on in-toto/attestation#625.
+- **The payee's own figure (spec 8.2, I10):** a payment recorded only by the payee is `unresolved`. From acceptance case 7 of the OpenID AIIM agentic commerce use case, agreed with Steven Mih.
+- **Who may delegate, who may act, and data returned to the caller:** from Matthew Fuchs's Lean model and Kenne Ives's review.
+- **Four vectors from Brennan Zambo, and spec 5.12.3;** **RFC 8785 edge cases** from moxclaw; **the Provared import** after its author's review, now run against Provared's own conformance kit.
+
+**No existing vector's expected outcome changes:** every vector file of suite v0.3.12 keeps its outcome. The 46 new core vectors pin the new rules.
+
+## The root grantor's standing (shipped in 0.3.6; 2026-12-05)
 
 From Cliff Singletary on the IETF audit list, 4 December 2026: the principal's own authority to grant can end (a role removed, an entitlement lapsed) with no revocation, so every record on the chain stays valid and a later effect checks as preserved.
 
@@ -11,11 +22,11 @@ From Cliff Singletary on the IETF audit list, 4 December 2026: the principal's o
 - **Where no source is named,** the spec now says plainly that `preserved` does not establish the root grantor's standing.
 - **Suite v0.3.18:** 10 new vectors (3 positive, 7 must-reject), 396 core vectors in all (112 positive, 284 must-reject). No existing vector changes outcome. `standing`, and the status members `standing` and `ended_at`, are in the JSON Schemas and the CDDL.
 
-## An outside run of the reference verifiers (unreleased)
+## An outside run of the reference verifiers (shipped in 0.3.6; 2026-12-05)
 
 - Jon Odalen and team at Weaveframe ran both reference verifiers against the pinned suite (v0.3.16); both agreed on all 377 core vectors. Listed in the README under "Checked in the open", in the words Jon approved. This is a run of the reference verifiers, not an independent implementation.
 
-## Links and other resolved names (unreleased)
+## Links and other resolved names (shipped in 0.3.6; 2026-12-05)
 
 From Justin Cappos's question at the in-toto community meeting, 4 December 2026, on the AMEP Verdict predicate (in-toto/attestation#625): how does a verifier know which file an agent touched, when a symbolic link inside the grant can lead to a file outside it?
 
@@ -24,7 +35,7 @@ From Justin Cappos's question at the in-toto community meeting, 4 December 2026,
 - **Before this change** a resolved receipt already failed, but as "declared != executed", blamed on the server that faithfully followed the link, and a link that stayed inside the grant failed too.
 - **Suite v0.3.17:** 9 new vectors (2 positive, 7 must-reject), 386 core vectors in all (109 positive, 277 must-reject). The two positive vectors and the guardrail vector fail on main. `requested` is in the JSON Schemas and the CDDL.
 
-## The payee's own figure (unreleased)
+## The payee's own figure (shipped in 0.3.6; 2026-12-05)
 
 From acceptance case 7 of the OpenID AIIM agentic commerce use case (openid/cg-ai-identity-management PR #27): when only the merchant's figure for a charge exists, the result afterwards should be "not established". AMEP judged independence from the agent only, so the merchant's record alone was accepted. Agreed with Steven Mih as a rule in the spec rather than key-set configuration, so that two verifiers with the same keys reach the same verdict.
 
@@ -35,7 +46,7 @@ From acceptance case 7 of the OpenID AIIM agentic commerce use case (openid/cg-a
 - **Suite v0.3.16:** 10 new vectors (6 positive, 4 must-reject), 377 core vectors in all (107 positive, 270 must-reject). `keys.json` gains four keys. No existing vector changes outcome. The 4 must-reject vectors fail on main; the 6 positive ones pin the edges (a controller that is only a prefix of the payee's name, a non-financial effect, an unversioned packet).
 - **Spec 15.2** also corrects the suite history: v0.3.14 is Brennan Zambo's four vectors, and v0.3.15 the twelve for who may delegate and who may act.
 
-## Who may delegate, who may act, and data returned to the caller (unreleased)
+## Who may delegate, who may act, and data returned to the caller (shipped in 0.3.6; 2026-12-05)
 
 From Matthew Fuchs's Lean model of the delegation-continuity use case (mattdfuchs/agent-action-model, extensions X11, X15 and X16), and Kenne Ives's review of the delegation-continuity vectors on the W3C Agent Identity CG list (open question 1: a delegation its own delegate signed).
 
@@ -46,14 +57,14 @@ From Matthew Fuchs's Lean model of the delegation-continuity use case (mattdfuch
 - **Suite v0.3.15:** 12 new vectors (5 positive, 7 must-reject), 367 core vectors in all (101 positive, 266 must-reject). `keys.json` gains five keys. No existing vector changes outcome.
 - **Schemas, CDDL, the browser page and the MCP bundle** carry `actor_proof`, `controller` and the `agent` role. The browser page now precomputes the signature an `actor_proof` makes.
 
-## Four vectors from Brennan Zambo, and spec 5.12.3 (unreleased)
+## Four vectors from Brennan Zambo, and spec 5.12.3 (shipped in 0.3.6; 2026-12-05)
 
 - **From Brennan Zambo on #18,** after his independent verifier's 350/350 run: four vectors in the suite format, each built so the two readings of a passage give different verdicts. The packets are byte-identical to the ones he posted, signed with the suite's own test keys.
 - **One expectation settled in discussion.** For *actor's own record of an effect within the clock skew after exp*, both reference verifiers gave `unresolved` I10; his first expectation was I2, gap `ordering`. He agreed the actor's own record can't carry the ordering fact, so the vector expects I10, gap `independent_observer`.
 - **Spec 5.12.3** now says so: where the actor's own record is the only record of an effect near a boundary, the deciding invariant is I10. With an independent receipt, the too-close-to-call rule applies (I2, gap `ordering`). No verifier change: both already behaved this way.
 - **Suite v0.3.14:** 355 core vectors (96 positive, 259 must-reject). No existing vector changes outcome.
 
-## Provared import: what was not checked no longer passes (unreleased)
+## Provared import: what was not checked no longer passes (shipped in 0.3.6; 2026-12-05)
 
 From the review by Provared's author, sealwright, of the import profile at 9c4f4a3 (stafordtituss/amep#86), with Brennan Zambo's comment there.
 
@@ -65,7 +76,7 @@ From the review by Provared's author, sealwright, of the import profile at 9c4f4
 - **Provared's own cases as tests.** The conformance tests run 17 of Provared's book cases (`test-vectors/books.json` at 08acf066, reduced copy) and check that no stub the format flags, or couldn't fully check, comes out `preserved`. Over all 53 cases, run separately, 103 stub verdicts were checked and none did.
 - **Smaller points:** COMPARISON.md row 8 is regenerated (`violated`, as the README said). Line 8's `prohibited` finding is listed. The README no longer claims post-quantum signatures on slips and approvals, and lists what is still not covered.
 
-## RFC 8785 edge cases (unreleased)
+## RFC 8785 edge cases (shipped in 0.3.6; 2026-12-05)
 
 - **From moxclaw on #3:** an independent RFC 8785 canonicalizer (JavaScript, no AMEP code) verified all 503 proofs in `vectors/positive`. Then each of 21 wrong canonicalizer rules was swapped in. 12 of them broke no signature: case-insensitive key order, `\b` `\f` `\n` `\r` `\t` `"` and `\\` written as `\u` escapes, uppercase hex in escapes, U+007F or U+2028/2029 escaped, NFC applied to every string, `-0` kept, rounding to 15 significant digits, and exponent form from 1e-5.
 - **Suite v0.3.13:** 1 new positive vector, `jcs-canonical-form--escapes--key-case---0--17-digits--exponent-threshold`. Its invocation carries moxclaw's extension members, so each of the 12 rules breaks its signature. Standalone, the object canonicalizes to the 132 bytes and SHA-256 (`51d8e15e…e1171`) he published, in both reference verifiers. 351 core vectors in all.

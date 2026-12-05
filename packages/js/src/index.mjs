@@ -5,5 +5,5 @@ export { evaluate, evaluateText, verdict, canon, digest, approvalDigest, cappedD
 export { sigOk, verifyPacket, Key, keyset, ROLES } from "./node.mjs";
 export * as sdk from "./sdk.mjs";
 export * as verdicts from "./verdict.mjs";
-export const VERSION = "0.3.5";
+export const VERSION = "0.3.6";
 export const SPEC_VERSION = "0.3.0-draft.1";

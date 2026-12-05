@@ -1,7 +1,7 @@
 {
   "title": "AMEP: Agentic Mandate Evidence Protocol",
   "upload_type": "software",
-  "description": "<p>AMEP (Agentic Mandate Evidence Protocol) is an open protocol for checking, after the fact, whether actions taken by AI agents stayed within the authority a person delegated. It defines signed evidence objects for each link from a person's mandate, through delegations between agents, to an independently observed effect, and a deterministic three-valued evaluation: <em>preserved</em>, <em>violated</em> (naming the rule broken and the first party whose own record departed from authority), or <em>unresolved</em> (naming the record that is missing).</p><p>This archive contains the specification (draft v0.3; revisions are published as an IETF individual Internet-Draft), JSON Schemas and CDDL, the conformance suite v0.3.16 (377 core vectors, plus 16 approval-path and 20 delegation-continuity vectors, and seven cross-packet sequences), two reference verifiers (Python and JavaScript, written separately by the same author, which produce byte-identical verdict statements), the reference packages (amep-protocol and @stafordtituss/amep 0.3.5), and import profiles for other projects' evidence formats.</p><p>An implementation by another author, written from the specification and vectors alone, agrees with all 350 core vectors of suite v0.3.12. Several rules came from outside review and other projects' corpora; CHANGELOG.md credits each.</p>",
+  "description": "<p>AMEP (Agentic Mandate Evidence Protocol) is an open protocol for checking, after the fact, whether actions taken by AI agents stayed within the authority a person delegated. It defines signed evidence objects for each link from a person's mandate, through delegations between agents, to an independently observed effect, and a deterministic three-valued evaluation: <em>preserved</em>, <em>violated</em> (naming the rule broken and the first party whose own record departed from authority), or <em>unresolved</em> (naming the record that is missing).</p><p>This archive contains the specification (draft v0.3; revisions are published as an IETF individual Internet-Draft), JSON Schemas and CDDL, the conformance suite v0.3.18 (396 core vectors, plus 16 approval-path and 20 delegation-continuity vectors, and seven cross-packet sequences), two reference verifiers (Python and JavaScript, written separately by the same author, which produce byte-identical verdict statements), the reference packages (amep-protocol and @stafordtituss/amep 0.3.6), and import profiles for other projects' evidence formats.</p><p>An implementation by another author, written from the specification and vectors alone, agrees with all 350 core vectors of suite v0.3.12. Several rules came from outside review and other projects' corpora; CHANGELOG.md credits each.</p>",
   "creators": [
     {
       "name": "Selvaraj, Staford Titus",
@@ -37,5 +37,5 @@
       "resource_type": "publication-preprint"
     }
   ],
-  "version": "suite v0.3.16 (packages 0.3.5)"
+  "version": "suite v0.3.18 (packages 0.3.6)"
 }
