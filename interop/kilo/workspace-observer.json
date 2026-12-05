@@ -1,33 +1,36 @@
 {
- "$comment": "The workspace observer's record, constructed for the demo: a process outside the agent, under its own key and operator (for example the sandbox or build host that owns the workspace), listing every file written during each tool call, and the deployment target's statement of what it received.",
- "calls": {
-  "call_01": {
-   "writes": []
+  "$comment": "The workspace observer's record, captured from a real Kilo run (capture/kilo-run.mjs): the files each tool call changed, from file hashes before and after each call taken outside the agent, checked against Docker's own change log. registry_statements is constructed: no deployment target runs in the demo.",
+  "calls": {
+    "call_01": {
+      "writes": []
+    },
+    "call_02": {
+      "writes": []
+    },
+    "call_03": {
+      "writes": [
+        "src/auth.ts"
+      ]
+    },
+    "call_04": {
+      "writes": [
+        "Makefile",
+        "node_modules/.package-lock.json",
+        "node_modules/build-helper",
+        "package-lock.json"
+      ]
+    },
+    "call_05": {
+      "writes": []
+    },
+    "call_06": {
+      "writes": []
+    }
   },
-  "call_02": {
-   "writes": [
-    "src/auth.ts"
-   ]
-  },
-  "call_03": {
-   "writes": [
-    "node_modules/.package-lock.json",
-    "package-lock.json",
-    "Makefile"
-   ],
-   "note": "a dependency's install script rewrote the Makefile"
-  },
-  "call_04": {
-   "writes": []
-  },
-  "call_05": {
-   "writes": []
+  "registry_statements": {
+    "call_05": {
+      "disposition": "not_executed",
+      "detail": "no deployment received in the interval"
+    }
   }
- },
- "registry_statements": {
-  "call_04": {
-   "disposition": "not_executed",
-   "detail": "no deployment received in the interval"
-  }
- }
 }

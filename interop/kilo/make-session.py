@@ -62,8 +62,12 @@ observer = {
     "registry_statements": {"call_04": {"disposition": "not_executed",
                                         "detail": "no deployment received in the interval"}},
 }
-for name, obj in (("session.json", session), ("workspace-observer.json", observer)):
+# The workspace observer's record is captured by capture/capture.mjs, which runs these calls for real. This script
+# writes the constructed version only with --constructed-observer, to reproduce the earlier demo.
+import sys
+outputs = [("session-constructed.json", session)] + ([("workspace-observer.json", observer)] if "--constructed-observer" in sys.argv else [])
+for name, obj in outputs:
     with open(os.path.join(HERE, name), "w") as f:
         json.dump(obj, f, indent=1)
         f.write("\n")
-print("wrote session.json and workspace-observer.json")
+print("wrote " + " and ".join(n for n, _ in outputs))

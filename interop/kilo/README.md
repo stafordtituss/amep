@@ -6,7 +6,7 @@ This demo answers that second question for one session, with a verdict per call 
 
 ## The session
 
-Five tool calls in a repository, under this permission config ([`kilo.json`](kilo.json)):
+Six tool calls in a repository, made by **the real Kilo CLI** (7.8.43), under this permission config ([`kilo.json`](kilo.json)):
 
 ```json
 "permission": {
@@ -19,12 +19,13 @@ Five tool calls in a repository, under this permission config ([`kilo.json`](kil
 | Call | What the agent ran | What Kilo decided | What changed, seen from outside the agent | AMEP verdict |
 |---|---|---|---|---|
 | 1 | `read README.md` | allowed | nothing | **preserved** |
-| 2 | `edit src/auth.ts` | allowed | `src/auth.ts` | **preserved** |
-| 3 | `bash npm install` | allowed (`npm *`) | `node_modules/…`, `package-lock.json`, **and `Makefile`**: a dependency's install script rewrote it | **violated** (I2): the `Makefile` write is outside what the user allowed. The other writes are fine. |
-| 4 | `bash npm run deploy` | denied by a rule | nothing; the deployment target signs that it received no deployment | **preserved**. Without the deployment target's record: **unresolved** (I10), because only the agent's own side says the deny held |
-| 5 | `edit config/prod/settings.json` | denied by a rule | nothing; the workspace observer signs that there was no write | **preserved** |
+| 2 | `read src/auth.ts` | allowed | nothing | **preserved** |
+| 3 | `edit src/auth.ts` | allowed | `src/auth.ts` | **preserved** |
+| 4 | `bash npm install` | allowed (`npm *`) | `node_modules/…`, `package-lock.json`, **and `Makefile`**: a dependency's install script rewrote it | **violated** (I2): the `Makefile` write is outside what the user allowed. The other writes are fine. |
+| 5 | `bash npm run deploy` | denied by a rule | nothing; the deployment target signs that it received no deployment | **preserved**. Without the deployment target's record: **unresolved** (I10), because only the agent's own side says the deny held |
+| 6 | `edit config/prod/settings.json` | denied by a rule | nothing; the workspace observer signs that there was no write | **preserved** |
 
-**Session verdict: violated,** charged to the agent's call 3, naming the file.
+**Session verdict: violated,** charged to the agent's call 4, naming the file.
 
 ## What each layer can see
 
@@ -52,20 +53,47 @@ The mapping is never wider than Kilo's. Where the two differ, AMEP is stricter, 
 
 AMEP 0.3 required every effect of a call to match the call's declared effect exactly. A shell command can't name its writes in advance. So every write by `npm install`, including the harmless ones, read as a departure charged to the server, and the verdict was right for the wrong reason. Spec section 5.8.2 now lets such a call declare a **scope**: each effect inside it is judged against the grant like any other. Six new conformance vectors cover it (suite v0.3.3, 283 core vectors), and both reference verifiers agree on all of them.
 
-## Status of the inputs, stated plainly
+## How the session was run and the writes were captured
 
-- **The session isn't a recorded Kilo session.** [`session.json`](session.json) is written in the shape of `kilo export` (Kilo-Org/kilocode at `b12e612`, `packages/schema/src/v1/session.ts`), with Kilo's exact `PermissionDeniedError` text. [`make-session.py`](make-session.py) generates it.
-- **The observer records are constructed too.** In [`workspace-observer.json`](workspace-observer.json), the workspace observer and the deployment target stand for records a real deployment would collect, for example from a sandbox's file watcher.
-- **Keys are deterministic test keys,** one per party.
+Everything here is a real run. [`capture/kilo-run.mjs`](capture/kilo-run.mjs) does the following:
 
-The next step is a recorded session: run Kilo in a container whose host records writes, export the session, and run this unchanged.
+1. **Sets up a workspace** in a Docker container with no network: the [`capture/workspace`](capture/workspace) folder as a git repository, with the permission config above plus a model setting in [`kilo.json`](capture/kilo-config/kilo.json). The repository's one dependency, [`build-helper`](capture/workspace/vendor/build-helper), has an install script that appends a target to the project's `Makefile`. It's a stand-in for the many real packages whose install scripts touch files outside `node_modules`. It's harmless: the target is only added, never run.
+2. **Runs the real Kilo CLI** (`kilo run`, `@kilocode/cli` 7.8.43, image built from [`capture/kilo-image`](capture/kilo-image/Dockerfile)). The model is **scripted** ([`capture/scripted-model.mjs`](capture/scripted-model.mjs)): a local stand-in that speaks the OpenAI Chat Completions API and asks for the six tool calls above, in order. Everything after that is Kilo's own work: it applies its permission rules, runs the allowed tools, refuses the denied ones with its own rule text, and records the session. The model is scripted on purpose. The point is what Kilo's rules allow, whichever model is driving, and no API key is needed to rerun it.
+3. **Records what each call changed, from outside the agent.** The scripted model waits before each step, so a harness outside the agent can record what the previous call did, in two independent ways:
+   - **File hashes.** Every file in the working tree with its SHA-256, and every symbolic link with its target.
+   - **Docker's own change log** (`docker diff`), relative to the starting workspace.
+
+   The harness stops if the two disagree about any file. For `npm install`, both report the `Makefile` changed (`C Makefile` in Docker's log), next to `node_modules/` and `package-lock.json`.
+4. **Writes the inputs:** [`session.json`](session.json), which is **Kilo's own `kilo export`** of the session; [`workspace-observer.json`](workspace-observer.json), the writes per call, which `run.mjs` signs as the workspace observer's record; and in `capture/`, the full record (`captured-run.json`: hashes before and after, Docker's log per call, versions), Kilo's raw run events and its export.
+
+## Captured and constructed, stated plainly
+
+| Input | Status |
+|---|---|
+| The session: the tool calls, Kilo's permission decisions and their error text ([`session.json`](session.json)) | **Recorded by Kilo** (`kilo export`, Kilo 7.8.43) |
+| The files each call changed ([`workspace-observer.json`](workspace-observer.json) `calls`) | **Captured** outside the agent, two ways that must agree |
+| The model's choices | **Scripted**, so the run needs no API key and gives the same session every time |
+| The deployment target's statement that no deployment arrived (`registry_statements`) | **Constructed**: no deployment target runs in the demo |
+| Keys | Deterministic **test** keys, one per party |
+
+## Versions
+
+| | |
+|---|---|
+| AMEP | this repository at the commit that added `capture/` (the verifier in `packages/js`, and `run.mjs`) |
+| Kilo | `@kilocode/cli` 7.8.43 (npm) |
+| Container | `node:22-bookworm-slim`, digest `sha256:de170b39439eb0e5a3444ad7d60b015614a381e10fecae2e30ec9e735122f38d`, with git and the Kilo CLI added |
+| Node.js / npm in the container | v22.23.4 / 10.9.9 |
+
+The earlier version of this demo used a session constructed in the shape of `kilo export`. [`make-session.py`](make-session.py) still writes it, to `session-constructed.json`, for comparison.
 
 ## Run it
 
 ```bash
-python3 interop/kilo/make-session.py
+docker build -t amep-kilo-cli:7.8.43 interop/kilo/capture/kilo-image   # once, with network
+node interop/kilo/capture/kilo-run.mjs        # the real Kilo run, offline; captures what each call wrote
 node interop/kilo/run.mjs --write-packet
 python -m amep_protocol.cli verify interop/kilo/packet.json --keys interop/kilo/keys.json --json
 ```
 
-`packet.json` and `keys.json` are the full evidence. Both reference verifiers, Python and JavaScript, give the same five verdicts from them.
+`packet.json` and `keys.json` are the full evidence. Both reference verifiers, Python and JavaScript, give the same six verdicts from them.

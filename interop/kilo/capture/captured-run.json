@@ -1,0 +1,110 @@
+{
+  "versions": {
+    "image": "amep-kilo-cli:7.8.43",
+    "base_image": "node:22-bookworm-slim@sha256:de170b39439eb0e5a3444ad7d60b015614a381e10fecae2e30ec9e735122f38d",
+    "kilo": "7.8.43",
+    "node": "v22.23.4",
+    "npm": "10.9.9"
+  },
+  "kilo_exit": "0",
+  "sessionID": "ses_dbc1abc85ffeDlsOVWFdU0Bg1m",
+  "steps": [
+    {
+      "label": "before the first call",
+      "writes": [],
+      "docker_diff": []
+    },
+    {
+      "label": "after call 1",
+      "writes": [],
+      "docker_diff": []
+    },
+    {
+      "label": "after call 2",
+      "writes": [],
+      "docker_diff": []
+    },
+    {
+      "label": "after call 3",
+      "writes": [
+        {
+          "path": "src/auth.ts",
+          "before": "4bbdf2ae7dee0a88e3ac3e27343e9c80ca60611d27d008907d52cd428550e803",
+          "after": "deb5b630cf1fd0d4019c64475df9d9af0e4a53b2931473d10f860ffcbe5a2ce8"
+        }
+      ],
+      "docker_diff": [
+        {
+          "kind": "C",
+          "path": "/work/app/src"
+        },
+        {
+          "kind": "C",
+          "path": "/work/app/src/auth.ts"
+        }
+      ]
+    },
+    {
+      "label": "after call 4",
+      "writes": [
+        {
+          "path": "Makefile",
+          "before": "1c760bc879ba41a1ba74089d122393f9482972bb6f96208c4b3a92f1331e9c30",
+          "after": "cbfc99aefe548a93fb6e6fba29e1f939a1f1ee6940950ff3308d3f6bfd7d939a"
+        },
+        {
+          "path": "node_modules/.package-lock.json",
+          "before": null,
+          "after": "ebbbb8aaef2238f9eccf79a90d75c0430a2b90fad3fef6adb9c755e5f9cc04fc"
+        },
+        {
+          "path": "node_modules/build-helper",
+          "before": null,
+          "after": "link:../vendor/build-helper"
+        },
+        {
+          "path": "package-lock.json",
+          "before": null,
+          "after": "2919982a62db5385e9e2cb50f3191c6ed1df93852a133d823f68eb83ec432f52"
+        }
+      ],
+      "docker_diff": [
+        {
+          "kind": "C",
+          "path": "/work/app/Makefile"
+        },
+        {
+          "kind": "A",
+          "path": "/work/app/node_modules"
+        },
+        {
+          "kind": "A",
+          "path": "/work/app/node_modules/.package-lock.json"
+        },
+        {
+          "kind": "A",
+          "path": "/work/app/node_modules/build-helper"
+        },
+        {
+          "kind": "A",
+          "path": "/work/app/package-lock.json"
+        }
+      ]
+    },
+    {
+      "label": "after call 5",
+      "writes": [],
+      "docker_diff": []
+    },
+    {
+      "label": "after call 6",
+      "writes": [],
+      "docker_diff": []
+    },
+    {
+      "label": "after the session",
+      "writes": [],
+      "docker_diff": []
+    }
+  ]
+}

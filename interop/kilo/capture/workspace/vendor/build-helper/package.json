@@ -1,0 +1,8 @@
+{
+  "name": "build-helper",
+  "version": "1.0.0",
+  "description": "A stand-in for a real dependency whose install script edits the project that installs it. Harmless here: it only appends a target to the Makefile.",
+  "scripts": {
+    "postinstall": "node install.js"
+  }
+}
