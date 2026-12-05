@@ -21,12 +21,12 @@ Last updated: 5 December 2026.
 
 ### Provenza: an independently checkable Proof of Authority
 
-- **Before.** Provenza's Proof of Authority files couldn't be fully checked by an outside verifier:
+- **Before v0.7.0.** Provenza's Proof of Authority files couldn't be fully checked by an outside verifier:
   - nothing in the signed key manifest said which site the passkeys belonged to;
   - the verifier's files had no schemas;
   - the key and passkey fingerprints and the seal hashes weren't defined exactly;
   - the sample files were signed with keys an outsider couldn't reproduce.
-- **AMEP's contribution.** A review ([kironovlaziz-del/provenza#249](https://github.com/kironovlaziz-del/provenza/issues/249), from 24 November 2026), and a second verifier written from the format description, which reaches the same verdicts on all 40 published cases.
+- **AMEP's contribution.** A review ([kironovlaziz-del/provenza#249](https://github.com/kironovlaziz-del/provenza/issues/249), from 24 November 2026), and a second verifier for Provenza's files (`pvp-verify.mjs`), which reaches the same verdicts on all 40 published cases.
 - **What changed.**
   - [v0.6.0](https://github.com/kironovlaziz-del/provenza/releases/tag/v0.6.0) records the tool definition each call ran under, at call time and at approval time, and names its canonical forms.
   - [v0.7.0](https://github.com/kironovlaziz-del/provenza/releases/tag/v0.7.0) puts the passkeys' relying party in the signed key manifest. It also adds JSON Schemas for the verifier's files, exact definitions of the fingerprints and seal hashes, and samples signed with keys from published seeds. The release notes thank the review in #249.
