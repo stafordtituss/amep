@@ -690,20 +690,28 @@ describe("kilo profile", () => {
     const { differences } = claimsFromConfig({ bash: { "git *": "deny", "git status": "allow" } });
     assert.ok(differences.some(d => /AMEP's deny always wins/.test(d)));
   });
+  // session.json is Kilo's own export of a real run (interop/kilo/capture/kilo-run.mjs); session-constructed.json is the
+  // earlier session, written in the same shape. Both import the same way.
   test("tool parts become invocations; a shell command declares the workspace as its scope; permission errors become denies", () => {
     const { calls } = importSession(J("session.json"), { commandEffects: { "npm run deploy*": "external_send" } });
+    assert.equal(calls.length, 6);
+    assert.equal(calls[2].invocation.declared.resource, "file:src/auth.ts");
+    assert.deepEqual(calls[3].invocation.declared.scope, { actions: ["fs.*"], resources: ["file:*"] });
+    assert.equal(calls[4].invocation.declared.effect, "external_send");
+    assert.deepEqual(calls.filter(c => c.decision).map(c => c.callID), ["call_05", "call_06"]);
+  });
+  test("the constructed session imports the same way", () => {
+    const { calls } = importSession(J("session-constructed.json"), { commandEffects: { "npm run deploy*": "external_send" } });
     assert.equal(calls.length, 5);
-    assert.equal(calls[1].invocation.declared.resource, "file:src/auth.ts");
     assert.deepEqual(calls[2].invocation.declared.scope, { actions: ["fs.*"], resources: ["file:*"] });
-    assert.equal(calls[3].invocation.declared.effect, "external_send");
     assert.deepEqual(calls.filter(c => c.decision).map(c => c.callID), ["call_04", "call_05"]);
   });
   test("the demo's verdicts", () => {
     const out = execFileSync(process.execPath, [join(R, "run.mjs")], { encoding: "utf8" });
-    assert.match(out, /call_03 .*violated I2 - resource outside claims \(blame agent\): file:Makefile/);
-    assert.match(out, /call_04 .*preserved/);
-    assert.match(out, /without the deploy target's record: unresolved I10/);
+    assert.match(out, /call_04 .*violated I2 - resource outside claims \(blame agent\): file:Makefile/);
     assert.match(out, /call_05 .*preserved/);
+    assert.match(out, /without the deploy target's record: unresolved I10/);
+    assert.match(out, /call_06 .*preserved/);
     assert.match(out, /session verdict: violated/);
   });
 });

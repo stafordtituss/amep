@@ -65,7 +65,7 @@ observer = {
 # The workspace observer's record is captured by capture/capture.mjs, which runs these calls for real. This script
 # writes the constructed version only with --constructed-observer, to reproduce the earlier demo.
 import sys
-outputs = [("session.json", session)] + ([("workspace-observer.json", observer)] if "--constructed-observer" in sys.argv else [])
+outputs = [("session-constructed.json", session)] + ([("workspace-observer.json", observer)] if "--constructed-observer" in sys.argv else [])
 for name, obj in outputs:
     with open(os.path.join(HERE, name), "w") as f:
         json.dump(obj, f, indent=1)

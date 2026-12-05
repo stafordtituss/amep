@@ -1,0 +1,17 @@
+{
+  "$schema": "https://kilo.ai/config.json",
+  "model": "scripted/scripted",
+  "provider": {
+    "scripted": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "Scripted model (AMEP demo)",
+      "models": { "scripted": { "name": "Scripted", "limit": { "context": 128000, "output": 4096 } } },
+      "options": { "apiKey": "none", "baseURL": "http://127.0.0.1:8099/v1" }
+    }
+  },
+  "permission": {
+    "read": "allow",
+    "edit": { "*": "ask", "src/*": "allow", "config/prod/*": "deny" },
+    "bash": { "*": "ask", "npm *": "allow", "npm run deploy*": "deny" }
+  }
+}

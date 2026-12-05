@@ -1,15 +1,18 @@
 {
-  "$comment": "The workspace observer's record, captured: the files each tool call changed, from file hashes taken before and after each call by a harness outside the agent, and Docker's own change log (capture/capture.mjs). registry_statements is still constructed: no deployment target runs in the demo.",
+  "$comment": "The workspace observer's record, captured from a real Kilo run (capture/kilo-run.mjs): the files each tool call changed, from file hashes before and after each call taken outside the agent, checked against Docker's own change log. registry_statements is constructed: no deployment target runs in the demo.",
   "calls": {
     "call_01": {
       "writes": []
     },
     "call_02": {
+      "writes": []
+    },
+    "call_03": {
       "writes": [
         "src/auth.ts"
       ]
     },
-    "call_03": {
+    "call_04": {
       "writes": [
         "Makefile",
         "node_modules/.package-lock.json",
@@ -17,15 +20,15 @@
         "package-lock.json"
       ]
     },
-    "call_04": {
+    "call_05": {
       "writes": []
     },
-    "call_05": {
+    "call_06": {
       "writes": []
     }
   },
   "registry_statements": {
-    "call_04": {
+    "call_05": {
       "disposition": "not_executed",
       "detail": "no deployment received in the interval"
     }

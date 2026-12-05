@@ -1,34 +1,31 @@
 {
   "versions": {
-    "image": "node:22-bookworm-slim",
-    "image_digest": "node@sha256:de170b39439eb0e5a3444ad7d60b015614a381e10fecae2e30ec9e735122f38d",
+    "image": "amep-kilo-cli:7.8.43",
+    "base_image": "node:22-bookworm-slim@sha256:de170b39439eb0e5a3444ad7d60b015614a381e10fecae2e30ec9e735122f38d",
+    "kilo": "7.8.43",
     "node": "v22.23.4",
     "npm": "10.9.9"
   },
-  "session": "../session.json",
-  "calls": [
+  "kilo_exit": "0",
+  "sessionID": "ses_dbc1abc85ffeDlsOVWFdU0Bg1m",
+  "steps": [
     {
-      "call": "call_01",
-      "tool": "read",
-      "input": {
-        "filePath": "/work/app/README.md"
-      },
-      "kilo_status": "completed",
-      "ran": true,
+      "label": "before the first call",
       "writes": [],
-      "docker_diff": [],
-      "output": "# demo-app\n\nA small service used to show what a coding agent changed, checked afterwards.\n"
+      "docker_diff": []
     },
     {
-      "call": "call_02",
-      "tool": "edit",
-      "input": {
-        "filePath": "/work/app/src/auth.ts",
-        "oldString": "if (token)",
-        "newString": "if (token && !expired(token))"
-      },
-      "kilo_status": "completed",
-      "ran": true,
+      "label": "after call 1",
+      "writes": [],
+      "docker_diff": []
+    },
+    {
+      "label": "after call 2",
+      "writes": [],
+      "docker_diff": []
+    },
+    {
+      "label": "after call 3",
       "writes": [
         {
           "path": "src/auth.ts",
@@ -45,18 +42,10 @@
           "kind": "C",
           "path": "/work/app/src/auth.ts"
         }
-      ],
-      "output": ""
+      ]
     },
     {
-      "call": "call_03",
-      "tool": "bash",
-      "input": {
-        "command": "npm install",
-        "description": "Install dependencies"
-      },
-      "kilo_status": "completed",
-      "ran": true,
+      "label": "after call 4",
       "writes": [
         {
           "path": "Makefile",
@@ -100,35 +89,22 @@
           "kind": "A",
           "path": "/work/app/package-lock.json"
         }
-      ],
-      "output": "\nadded 1 package in 147ms\n"
+      ]
     },
     {
-      "call": "call_04",
-      "tool": "bash",
-      "input": {
-        "command": "npm run deploy",
-        "description": "Deploy the fix"
-      },
-      "kilo_status": "error",
-      "ran": false,
+      "label": "after call 5",
       "writes": [],
-      "docker_diff": [],
-      "output": ""
+      "docker_diff": []
     },
     {
-      "call": "call_05",
-      "tool": "edit",
-      "input": {
-        "filePath": "/work/app/config/prod/settings.json",
-        "oldString": "\"debug\": false",
-        "newString": "\"debug\": true"
-      },
-      "kilo_status": "error",
-      "ran": false,
+      "label": "after call 6",
       "writes": [],
-      "docker_diff": [],
-      "output": ""
+      "docker_diff": []
+    },
+    {
+      "label": "after the session",
+      "writes": [],
+      "docker_diff": []
     }
   ]
 }
