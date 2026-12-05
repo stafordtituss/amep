@@ -103,6 +103,7 @@ principal-mandate = {                          ; [issuer]
   ? subject_agent: tstr
   claims: claims
   ? revocation: { ? status_ref: tstr, ? window: uint / float }   ; window: propagation window in seconds (spec 5.12.1)
+  ? standing: { status_ref: tstr }                               ; v0.3.18: where the principal's standing to grant can be checked (spec 5.12.4)
   ? token: source-token
   ? proof: proof
   * extension-key => any
@@ -226,6 +227,8 @@ revocation-status = {                          ; [issuer]
   target: ref
   as_of: amep-time
   ? revoked_at: amep-time
+  ? standing: "in_force" / "ended"             ; v0.3.18: the root grantor's standing (spec 5.12.4)
+  ? ended_at: amep-time
   ? proof: proof
 }
 

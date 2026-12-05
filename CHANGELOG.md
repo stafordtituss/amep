@@ -3,6 +3,14 @@
 Specification drafts, conformance-suite versions and package versions are listed together. Package versions follow PEP 440 (Python) and SemVer (npm).
 
 
+## The root grantor's standing (unreleased)
+
+From Cliff Singletary on the IETF audit list, 4 December 2026: the principal's own authority to grant can end (a role removed, an entitlement lapsed) with no revocation, so every record on the chain stays valid and a later effect checks as preserved.
+
+- **The root grantor's standing (spec 5.12.4).** A mandate may name a source for the principal's standing (`standing.status_ref`). In an AMEP 0.3 packet a signed status of that standing is then required as of the invocation and each effect (`unresolved` (I7) without it). An ended standing counts as a revocation of the mandate at `ended_at` (`violated` (I6) after it).
+- **Where no source is named,** the spec now says plainly that `preserved` does not establish the root grantor's standing.
+- **Suite v0.3.18:** 10 new vectors (3 positive, 7 must-reject), 396 core vectors in all (112 positive, 284 must-reject). No existing vector changes outcome. `standing`, and the status members `standing` and `ended_at`, are in the JSON Schemas and the CDDL.
+
 ## An outside run of the reference verifiers (unreleased)
 
 - Jon Odalen and team at Weaveframe ran both reference verifiers against the pinned suite (v0.3.16); both agreed on all 377 core vectors. Listed in the README under "Checked in the open", in the words Jon approved. This is a run of the reference verifiers, not an independent implementation.

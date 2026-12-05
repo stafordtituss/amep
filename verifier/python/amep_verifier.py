@@ -1650,6 +1650,48 @@ def vectors():
         link_case(p, DOCS + "latest", DOCS + "v2/readme.md", requested=False))
     add("a resolved name in an unversioned packet", ("violated", "I2"), lambda p, *a:
         link_case(p, DOCS + "latest", DOCS + "v2/readme.md", version=None))
+
+    # 18. The root grantor's standing (spec 5.12.4, v0.3.18). From Cliff Singletary on audit@ietf.org, 4 Dec 2026: the
+    # principal's own authority to grant can end (a role removed, an entitlement lapsed) with no revocation, so every
+    # record on the chain stays valid and fresh. Where the root mandate names a source for that standing, a status of it
+    # is required as of each effect, and an ended standing counts as a revocation of the mandate at its end time.
+    STANDING = {"status_ref": "https://directory.example/standing/user:alice"}
+
+    def standing_case(p, I, H, O, statuses=(), standing=True, versioned=True, revocation=False, signer=None, late=False):
+        m = {k: v for k, v in p["mandates"][0].items() if k != "proof"}
+        if standing:
+            m["standing"] = STANDING
+        if revocation:
+            m["revocation"] = {"status_ref": "https://issuer.example/status/m-1"}
+        p["mandates"] = [I.sign(m)]
+        if late:
+            p["effects"] = [O.sign({**{k: v for k, v in p["effects"][0].items() if k != "proof"},
+                                    "executed": {**p["effects"][0]["executed"], "t": 95}})]
+        if versioned:
+            v03(p, I, H, O)
+        s_ = signer or I
+        p["statuses"] = [s_.sign({"kind": "status", "target": "m-1", **s}, v=2 if versioned else 1) for s in statuses]
+
+    IN_FORCE = {"as_of": 12, "standing": "in_force"}
+    add("the root grantor's standing in force as of the effect", ("preserved", "-"), lambda p, I, H, O, X:
+        standing_case(p, I, H, O, [IN_FORCE]))
+    add("no status of the root grantor's standing", ("unresolved", "I7"), lambda p, I, H, O, X: standing_case(p, I, H, O))
+    add("a status of the root grantor's standing from before the effect", ("unresolved", "I7"), lambda p, I, H, O, X:
+        standing_case(p, I, H, O, [{"as_of": 10, "standing": "in_force"}]))
+    add("the root grantor's standing ended before the call", ("violated", "I6"), lambda p, I, H, O, X:
+        standing_case(p, I, H, O, [{"as_of": 12, "standing": "ended", "ended_at": 7}]))
+    add("the root grantor's standing ended after the effect", ("preserved", "-"), lambda p, I, H, O, X:
+        standing_case(p, I, H, O, [{"as_of": 40, "standing": "ended", "ended_at": 30}]))
+    add("an ended standing with no end time", ("unresolved", "I7"), lambda p, I, H, O, X:
+        standing_case(p, I, H, O, [{"as_of": 12, "standing": "ended"}]))
+    add("a revocation status does not show the root grantor's standing", ("unresolved", "I7"), lambda p, I, H, O, X:
+        standing_case(p, I, H, O, [{"as_of": 12}], revocation=True))
+    add("a status of the root grantor's standing signed by a key without the issuer role", ("unresolved", "I7"), lambda p, I, H, O, X:
+        standing_case(p, I, H, O, [IN_FORCE], signer=H))
+    add("effect after expiry, with the status of the root grantor's standing missing", ("violated", "I2"), lambda p, I, H, O, X:
+        standing_case(p, I, H, O, late=True))
+    add("a standing source in an unversioned packet", ("preserved", "-"), lambda p, I, H, O, X:
+        standing_case(p, I, H, O, versioned=False))
     return keys, V
 
 

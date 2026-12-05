@@ -1238,8 +1238,19 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
     by_id = {n["id"]: n for n in chain}
     revs = [r for r in revocations if r.get("target") in ids]
     sts = [s for s in statuses if s.get("target") in ids and vsig(s)]
+    # spec 5.12.4 (v0.3.18): the root grantor's own standing to grant. A role removed or an entitlement lapsed ends it with
+    # no revocation, so every record on the chain stays valid. Where the root mandate names a source for it
+    # (standing.status_ref), a status of that standing is required, and an ended standing counts as a revocation of the
+    # mandate at its end time. Raised by Cliff Singletary on audit@ietf.org, 4 Dec 2026.
+    stand = [s for s in sts if "standing" in s] if ctx["v03"] else []
+    sts = [s for s in sts if s not in stand]
+    for s in stand:
+        _check(s.get("standing") not in ("in_force", "ended") or (s.get("standing") == "ended") != (s.get("ended_at") is not None),
+               "unresolved", "I7", f"status of the root grantor's standing for {s['target']}: standing must be in_force, or ended with ended_at",
+               need="well_formed_evidence", ref=s.get("id", s["target"]))
     revoked_at = [(to_time(r["t"]), r["target"], "ancestor revoked", r) for r in revs if vsig(r)] + \
-                 [(to_time(s["revoked_at"]), s["target"], "status shows ancestor revoked", s) for s in sts if s.get("revoked_at") is not None]
+                 [(to_time(s["revoked_at"]), s["target"], "status shows ancestor revoked", s) for s in sts if s.get("revoked_at") is not None] + \
+                 [(to_time(s["ended_at"]), s["target"], "status shows the root grantor's standing ended", s) for s in stand if s.get("standing") == "ended"]
 
     def liveness(t, what, timed):
         for r_t, target, why, rec in sorted(revoked_at, key=lambda x: x[:3]):
@@ -1276,6 +1287,12 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
                 fresh = [s for s in sts if s["target"] == n["id"] and to_time(s["as_of"]) >= t]
                 if not fresh:
                     ctx["pending_status"] = Stop("unresolved", "I7", f"no signed revocation status for {n['id']} as of {what}", need="revocation_status", ref=n['id'])
+            if (ctx["v03"] and n.get("kind") == "mandate" and isinstance(n.get("standing"), dict) and n["standing"].get("status_ref")
+                    and ctx["pending_status"] is None):
+                fresh = [s for s in stand if s["target"] == n["id"] and to_time(s["as_of"]) >= t]
+                if not fresh:
+                    ctx["pending_status"] = Stop("unresolved", "I7", f"no signed status of the root grantor's standing for {n['id']} as of {what}",
+                                                 need="revocation_status", ref=n['id'])
 
     liveness(t_inv, "invocation", inv)
     _check(any(not vsig(r) for r in revs), "unresolved", "I7", "unverifiable revocation on the chain", need="revocation_signature", ref=rid,
