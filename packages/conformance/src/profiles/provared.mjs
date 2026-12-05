@@ -23,7 +23,7 @@ import { CEILING, approvalDigest, canon, ed25519StrictOk, parseStrict, verdict a
 
 const b64 = s => Buffer.from(s, "base64url");
 const B64URL = /^[A-Za-z0-9_-]*$/;
-const strictB64url = s => typeof s === "string" && B64URL.test(s) && s.length % 4 !== 1 && b64(s).toString("base64url") === s;
+export const strictB64url = s => typeof s === "string" && B64URL.test(s) && s.length % 4 !== 1 && b64(s).toString("base64url") === s;
 export const fingerprint = payload => createHash("sha256").update(b64(payload)).digest("base64url");
 
 const LABEL = (typ, alg) => `{"typ":"vnd.provared.${typ}.v0+json","alg":"${alg}"}`;
@@ -58,16 +58,42 @@ export const thumb = jwk => {
 /** A seal's key set, named as the format's expected results name it: SHA-256 of its canonical JSON. */
 export const keySetId = keys => createHash("sha256").update(canon(keys)).digest("base64url");
 
+const sha256 = b => createHash("sha256").update(b).digest();
+/** RFC 6962 leaf hash of one line of a book (format 21.1). */
+export const leafHash = line => sha256(Buffer.concat([Buffer.from([0]), Buffer.from(line, "utf8")]));
+/** RFC 6962 Merkle tree hash over leaf hashes. */
+export function treeHash(leaves) {
+  if (leaves.length === 0) return sha256(Buffer.alloc(0));
+  if (leaves.length === 1) return leaves[0];
+  let k = 1; while (k * 2 < leaves.length) k *= 2;
+  return sha256(Buffer.concat([Buffer.from([1]), treeHash(leaves.slice(0, k)), treeHash(leaves.slice(k))]));
+}
 /** RFC 6962 Merkle tree hash over the book's lines, as a seal's root is computed (format 21.1). */
-export function treeRoot(lines) {
-  const h = b => createHash("sha256").update(b).digest();
-  const mth = ls => {
-    if (ls.length === 0) return h(Buffer.alloc(0));
-    if (ls.length === 1) return h(Buffer.concat([Buffer.from([0]), Buffer.from(ls[0], "utf8")]));
-    let k = 1; while (k * 2 < ls.length) k *= 2;
-    return h(Buffer.concat([Buffer.from([1]), mth(ls.slice(0, k)), mth(ls.slice(k))]));
-  };
-  return mth(lines).toString("base64url");
+export const treeRoot = lines => treeHash(lines.map(leafHash)).toString("base64url");
+
+/** The narrowed content of a record (section 3.4): objects, lists, strings and whole numbers from 0 to 2^53 - 1 only,
+ *  well-formed Unicode, nested no deeper than 8 levels. Returns a problem, or null. Found by running Provared's
+ *  conformance kit against this profile (interop/provared/kit-adapter.mjs). */
+export function contentProblem(v, depth = 0) {
+  if (typeof v === "string") return v.isWellFormed() ? null : "a string is not well-formed Unicode";
+  if (typeof v === "number") return Number.isSafeInteger(v) && v >= 0 ? null : "a number must be a whole number from 0 to 9,007,199,254,740,991";
+  if (v === null || typeof v !== "object") return "only objects, lists, strings and whole numbers are allowed";
+  if (depth >= 8) return "the content nests too deeply";
+  for (const [k, x] of Array.isArray(v) ? v.entries() : Object.entries(v)) {
+    if (typeof k === "string" && !k.isWellFormed()) return "a member name is not well-formed Unicode";
+    const p = contentProblem(x, depth + 1);
+    if (p) return p;
+  }
+  return null;
+}
+/** A line of a book (section 9): text, not empty, no line feed, well-formed Unicode, at most 131,072 bytes. */
+export function lineProblem(l) {
+  if (typeof l !== "string") return "the line is not text";
+  if (l === "") return "an empty line";
+  if (l.includes("\n")) return "a line feed inside the line";
+  if (!l.isWellFormed()) return "the line is not well-formed Unicode";
+  if (Buffer.byteLength(l, "utf8") > 131072) return "the line is longer than 131,072 bytes";
+  return null;
 }
 
 /** Envelope, label and canonical-form checks (sections 3.1 to 3.4). Returns { content, problems }. */
@@ -79,6 +105,8 @@ function envelope(rec, kind) {
   let content;
   try { content = parseStrict(text); } catch (e) { return { problems: [`content is not strict JSON: ${e.message}`] }; }
   if (canon(content) !== text) problems.push("content is not in its canonical form (section 3.4)");
+  const narrowed = contentProblem(content);
+  if (narrowed) problems.push(`content is outside what the format allows (section 3.4): ${narrowed}`);
   if (content?.type !== `provared.${kind}.v0`) problems.push(`content type ${JSON.stringify(content?.type)} does not match a ${kind}`);
   return { content, problems };
 }
@@ -148,7 +176,8 @@ export function importProvaredBook(text, { keys, map = { actions: {} }, trust = 
   const all = String(text).split("\n");
   const raw = all.length > 1 && all[all.length - 1] === "" ? all.slice(0, -1) : all;
   const entries = raw.map((l, i) => {
-    if (l === "") return { __bad: "an empty line", __line: i };
+    const lp = lineProblem(l);
+    if (lp) return { __bad: lp, __line: i };
     if (l !== l.trim() || l.includes("\r") || l.charCodeAt(0) === 0xfeff) return { __bad: "a space, carriage return or byte order mark around the line", __line: i };
     let v;
     try { v = parseStrict(l); } catch (e) { return { __bad: e.message, __line: i }; }

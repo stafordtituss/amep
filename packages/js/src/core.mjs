@@ -183,7 +183,7 @@ const leInt = b => { let n = 0n; for (let i = b.length - 1; i >= 0; i--) n = (n 
 const fromHex = h => Uint8Array.from(h.match(/../g) || [], x => parseInt(x, 16));
 const SMALL_ORDER_Y = new Set([0n, 1n, P25519 - 1n,
   ...["26e8958fc2b227b045c3f489f2ef98f0d5dfac05d3c63339b13802886d53fc05", "c7176a703d4dd84fba3c0b760d10670f2a2053fa2c39ccc64ec7fd7792ac037a"].map(h => leInt(fromHex(h)))]);
-const pointOk = b => { if (b.length !== 32) return false; const y = leInt(b) & ((1n << 255n) - 1n); return y < P25519 && !SMALL_ORDER_Y.has(y); };
+export const pointOk = b => { if (b.length !== 32) return false; const y = leInt(b) & ((1n << 255n) - 1n); return y < P25519 && !SMALL_ORDER_Y.has(y); };
 export const HEX64 = /^[0-9a-f]{64}$/, HEX128 = /^[0-9a-f]{128}$/;
 export function ed25519StrictOk(xHex, sigHex) {
   if (typeof xHex !== "string" || typeof sigHex !== "string" || !HEX64.test(xHex) || !HEX128.test(sigHex)) return false;
