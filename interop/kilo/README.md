@@ -52,18 +52,42 @@ The mapping is never wider than Kilo's. Where the two differ, AMEP is stricter, 
 
 AMEP 0.3 required every effect of a call to match the call's declared effect exactly. A shell command can't name its writes in advance. So every write by `npm install`, including the harmless ones, read as a departure charged to the server, and the verdict was right for the wrong reason. Spec section 5.8.2 now lets such a call declare a **scope**: each effect inside it is judged against the grant like any other. Six new conformance vectors cover it (suite v0.3.3, 283 core vectors), and both reference verifiers agree on all of them.
 
-## Status of the inputs, stated plainly
+## How the writes were captured
 
-- **The session isn't a recorded Kilo session.** [`session.json`](session.json) is written in the shape of `kilo export` (Kilo-Org/kilocode at `b12e612`, `packages/schema/src/v1/session.ts`), with Kilo's exact `PermissionDeniedError` text. [`make-session.py`](make-session.py) generates it.
-- **The observer records are constructed too.** In [`workspace-observer.json`](workspace-observer.json), the workspace observer and the deployment target stand for records a real deployment would collect, for example from a sandbox's file watcher.
-- **Keys are deterministic test keys,** one per party.
+The calls were run for real. [`capture/capture.mjs`](capture/capture.mjs) does the following:
 
-The next step is a recorded session: run Kilo in a container whose host records writes, export the session, and run this unchanged.
+1. **Sets up a workspace** in a Docker container with no network: the [`capture/workspace`](capture/workspace) folder, a small repository whose one dependency, [`build-helper`](capture/workspace/vendor/build-helper), has an install script that appends a target to the project's `Makefile`. It's a stand-in for the many real packages whose install scripts touch files outside `node_modules`. It's harmless: the target is only added, never run.
+2. **Runs each tool call** in [`session.json`](session.json) the way Kilo runs it: a read, an edit as find-and-replace, and `npm install` as a shell command. The two calls Kilo denied aren't run.
+3. **Records what changed, from outside the agent,** in two independent ways, before and after each call:
+   - **File hashes.** The harness lists every file in the workspace with its SHA-256, and every symbolic link with its target.
+   - **Docker's own change log** (`docker diff`), relative to the starting workspace.
+
+   The harness stops if the two disagree about any file. For `npm install`, both report the `Makefile` changed (`C Makefile` in Docker's log), next to `node_modules/` and `package-lock.json`.
+4. **Writes** [`workspace-observer.json`](workspace-observer.json), the writes per call, which `run.mjs` signs as the workspace observer's record, and [`capture/captured.json`](capture/captured.json), the full record: hashes before and after, Docker's log for each call, and the versions used.
+
+## Captured and constructed, stated plainly
+
+| Input | Status |
+|---|---|
+| The files each call changed ([`workspace-observer.json`](workspace-observer.json) `calls`) | **Captured** from the real run above |
+| The tool calls and Kilo's permission decisions ([`session.json`](session.json)) | **Constructed** in the exact shape of `kilo export` (Kilo-Org/kilocode at `b12e612`, `packages/schema/src/v1/session.ts`), with Kilo's exact `PermissionDeniedError` text. The calls were then executed as written. A session recorded by Kilo itself is the next step. |
+| The deployment target's statement that no deployment arrived (`registry_statements`) | **Constructed**: no deployment target runs in the demo |
+| Keys | Deterministic **test** keys, one per party |
+
+## Versions
+
+| | |
+|---|---|
+| AMEP | this repository at the commit that added `capture/` (the verifier in `packages/js`, and `run.mjs`) |
+| Kilo | the `kilo export` session schema at Kilo-Org/kilocode `b12e612` |
+| Container | `node:22-bookworm-slim`, digest `sha256:de170b39439eb0e5a3444ad7d60b015614a381e10fecae2e30ec9e735122f38d` |
+| Node.js / npm in the container | v22.23.4 / 10.9.9 |
 
 ## Run it
 
 ```bash
-python3 interop/kilo/make-session.py
+python3 interop/kilo/make-session.py          # the session, in the shape of `kilo export`
+node interop/kilo/capture/capture.mjs        # run the calls in Docker; capture what each one wrote
 node interop/kilo/run.mjs --write-packet
 python -m amep_protocol.cli verify interop/kilo/packet.json --keys interop/kilo/keys.json --json
 ```

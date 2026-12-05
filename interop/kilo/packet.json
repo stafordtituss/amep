@@ -243,6 +243,27 @@
    "invocation_digest": "95108227710ff6e1243d77a807af18398c793443fa9f00288cf9954e3a937ffc",
    "executed": {
     "action": "fs.write",
+    "resource": "file:Makefile",
+    "effect": "write_local",
+    "released": [],
+    "t": "2026-11-26T00:00:09Z"
+   },
+   "proof": {
+    "kid": "workspace-observer",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "7ab157a364f941781feedda3137a5087043b8a6eb567d59ca5b5def72ae0eecd6ba9f9fb01c11dc86f24fa5c4f190220db80c5294f342511de45422f2468540e"
+   }
+  },
+  {
+   "id": "e-call_03-1",
+   "kind": "effect",
+   "invocation": "call_03",
+   "observed_by": "workspace-observer",
+   "assurance": "L2",
+   "invocation_digest": "95108227710ff6e1243d77a807af18398c793443fa9f00288cf9954e3a937ffc",
+   "executed": {
+    "action": "fs.write",
     "resource": "file:node_modules/.package-lock.json",
     "effect": "write_local",
     "released": [],
@@ -252,11 +273,32 @@
     "kid": "workspace-observer",
     "alg": "Ed25519",
     "v": 2,
-    "sig": "794303eebe0e661afe188cda6d9b4edceb4cfc587a94985d48a34527b29eb0da25935877a0abe23d2cef5bee071965d20985a10d28f37f1a806848f95d3a4f07"
+    "sig": "e078816495cb3e245590a1f8c516dc3a968fc97bfbdd3036285b9a2c166d24fdd3a17567c255f0996c480cd3f0ed6f567a72aab7a09b2ab029138b15964ecd00"
    }
   },
   {
-   "id": "e-call_03-1",
+   "id": "e-call_03-2",
+   "kind": "effect",
+   "invocation": "call_03",
+   "observed_by": "workspace-observer",
+   "assurance": "L2",
+   "invocation_digest": "95108227710ff6e1243d77a807af18398c793443fa9f00288cf9954e3a937ffc",
+   "executed": {
+    "action": "fs.write",
+    "resource": "file:node_modules/build-helper",
+    "effect": "write_local",
+    "released": [],
+    "t": "2026-11-26T00:00:09Z"
+   },
+   "proof": {
+    "kid": "workspace-observer",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "88cd3e25bbf1c2be9b910578ccb8eb37d8e3f598527a84ce271564f2d422baa6a1de71a31c135fa34e18f06315b1568cbc419534312e922112b658fadfdc410a"
+   }
+  },
+  {
+   "id": "e-call_03-3",
    "kind": "effect",
    "invocation": "call_03",
    "observed_by": "workspace-observer",
@@ -273,28 +315,7 @@
     "kid": "workspace-observer",
     "alg": "Ed25519",
     "v": 2,
-    "sig": "48ac410b2980d72397833cf911af2377ffeb6cfcbf37b8d1a4ccfbadba72caa80016695e62c52e3db2f6204bdcb23c92511a980a33d7194d86ede2e9e5ded90b"
-   }
-  },
-  {
-   "id": "e-call_03-2",
-   "kind": "effect",
-   "invocation": "call_03",
-   "observed_by": "workspace-observer",
-   "assurance": "L2",
-   "invocation_digest": "95108227710ff6e1243d77a807af18398c793443fa9f00288cf9954e3a937ffc",
-   "executed": {
-    "action": "fs.write",
-    "resource": "file:Makefile",
-    "effect": "write_local",
-    "released": [],
-    "t": "2026-11-26T00:00:09Z"
-   },
-   "proof": {
-    "kid": "workspace-observer",
-    "alg": "Ed25519",
-    "v": 2,
-    "sig": "2df97a612433296d968f9264a3fa0942e904e0b0c7ccc8f9b446c2980828b9e5e44f5233e4265cbda46229237dc6c0cc5f6cb52b2da4f133333ef26f1acc320e"
+    "sig": "786c6d3cc2daece37298612c90afdc8005c99c231ee30b8df545c8306752a5d88a9adcd196c22a57af203ba774d58a0129409d77beebcd6ffe45aa2ad49f8908"
    }
   }
  ],
