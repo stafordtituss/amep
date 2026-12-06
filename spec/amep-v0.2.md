@@ -740,6 +740,8 @@ Rules (applied in Section 10.2: rules 1 to 5 at step 9a, before the receipts are
 5. With no receipts and a verified `not_executed` statement, the invocation provably had no effect, and its evaluation ends with `preserved`. For a call declared `write_shared` or above, the statement must come from an observer other than the actor: it must not name the actor in `observed_by`, must not be signed by the key that signed the invocation, and, where the key set names operators (Section 12.5), must be signed by a key whose operator differs from that of the invocation's key, and, if it names a `source`, that source must be shown to be another party (Section 12.5.1, v0.3.12), and, for a `financial` call in an AMEP 0.3 packet, it must not be signed by the payee's key (Section 8.2, v0.3.16); otherwise `unresolved` (I10). *(v0.3.2)* The key test applies whatever `observed_by` says: a host key that also has the `observer` role is still the actor.
 6. For each statement, if its observer issued more receipts than `effect_count`, the result is `violated` (I7); if fewer, `unresolved` (I7): a receipt was lost or withheld.
 
+**What a completed statement asserts** *(v0.3.19, clarification)*. A `completed` statement with an `args_digest` asserts that the effects it counts are the ones the arguments describe. Where the observer executed something else, for example a calendar that received a booking for 10:00 and booked 11:00, its receipts MUST report what was executed, not what was asked for, and the statement still carries the digest of the arguments as received. The difference then shows as executed differing from declared (I2). Without this, a statement whose digest matches the arguments could be read as vouching for an effect they don't describe. From Matthew Fuchs's formal model of the delegation-continuity use case (extension X8).
+
 Statements are OPTIONAL in the core; bindings MAY require them. The MCP binding requires them from every server that advertises revision 0.3 of the evidence extension.
 
 **Minting.** Receipts and statements MUST be produced on the execution path: by the code that performs the effect, as it performs it, and before the result is returned. A receipt reconstructed afterwards from logs or traces attests to the logging pipeline, not to the effect, and MUST NOT claim an assurance level above L1. L3 requires a `backend_receipt` from the system that executed the effect.
@@ -1305,6 +1307,17 @@ A valid signature only shows that a key signed an object. It does not show that 
 | `actor_proof` on an invocation | `agent` *(v0.3.13, Section 5.8.4)* |
 
 Deployments SHOULD keep `approver` keys in hardware bound to a person (for example, a WebAuthn authenticator), and SHOULD give `host` and `observer` roles to different keys, so that one compromised key cannot both act and attest.
+
+**A role reaches only what its holder has standing over** *(informative, v0.3.19)*. A role says which kinds of object a key may sign. It doesn't say the key's holder has any say over what a particular object states. Several rules in this specification apply that one principle:
+
+| Rule | The signer must be |
+|---|---|
+| Who may delegate (Section 5.5) | the holder of the delegation's parent, or the root mandate's principal or issuer |
+| The actor's own signature (Section 5.8.4) | the acting agent |
+| The payee's own figure (Section 8.2) | a party other than the payee, for a record to establish a payment |
+| The source a record was made from (Section 12.5.1) | built from readings of a party other than the actor, for the record to meet I10 |
+
+Two places where AMEP checks the role but not yet the standing, so a deployment that relies on them SHOULD constrain its key set: a revocation status (Section 5.12) or a standing status (Section 5.12.4) should be signed only by a key of the service the mandate's `status_ref` names, and a fact a profile relies on only by a party with standing over that fact. A future revision may check these from `controller`. Stated by Kenne Ives on the W3C Agent Identity CG list, on the delegation-continuity vectors ("a role check isn't a check that the signer has any say over the grant"), and generalised by Matthew Fuchs in his formal model of the use case.
 
 **Operators** *(v0.3)*. A key MAY carry `operator`, an identifier of the organisation that controls it. Different keys, and the different identifiers their records use, can still belong to one party. When the key that signed an effect receipt or a `not_executed` statement and the key that signed the invocation both carry `operator` and the values are equal, the observer is not independent of the host, and I10 is not met. A key set that names no operators leaves I10 to the identifiers in the records and to the keys themselves: a record signed by the invocation's own key is the actor's *(v0.3.2)*. Deployments that rely on I10 SHOULD name the operator of every `host` and `observer` key.
 
