@@ -1,0 +1,92 @@
+{
+ "amep_version": "0.3",
+ "mandates": [
+  {
+   "id": "m-1",
+   "kind": "mandate",
+   "principal": "user:planner",
+   "claims": {
+    "actions": [
+     "project.read"
+    ],
+    "resources": [
+     "project:geoproje/*"
+    ],
+    "ceiling": "read",
+    "exp": "2026-12-05T23:59:59Z",
+    "nbf": "2026-12-05T08:00:00Z"
+   },
+   "proof": {
+    "kid": "user",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "19abcba4a3c1e9ed174abe08bddec4acc475ed53405247d145a32a7780c2fe129cec069749bb7ca3d7ecf5532fa0b0945e30db32d63e0fb4a9ea762134fedf0d"
+   }
+  }
+ ],
+ "interpretations": [
+  {
+   "id": "a-1",
+   "kind": "interpretation",
+   "source": "provider_hint",
+   "adapter": "mcp-tool:mcp:geoproje-mcp/proje_getir",
+   "version": "0.8.5/annotations",
+   "x-mcp-tool-set-digest": {
+    "profile": "mcp-tool-set-digest/1#9",
+    "tool": "proje_getir",
+    "package_version": "0.8.5",
+    "contract": "076cccdfabbfc6a17d36deffce1d2d7503a0c5a82395ebc9e4917d308b50e930",
+    "extras": "3fd38dc4656f346e04d024af9b28e3ece27b245633b2ece9ac99f2ec0281970b"
+   },
+   "proof": {
+    "kid": "mcp-host",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "2be09f04301ae95264b8e6a8a1a9e57088d26b89ef3b73b24675ea004628a09a6482e884124697e5ada4dc017f57c0bed1844b5073c286f23ccf47bedc45b60d"
+   }
+  }
+ ],
+ "invocations": [
+  {
+   "id": "i-1",
+   "kind": "invocation",
+   "authority_ref": "m-1",
+   "interpretation_ref": "a-1",
+   "t": "2026-12-05T10:00:00Z",
+   "actor": "agent:planning-assistant",
+   "declared": {
+    "action": "project.read",
+    "resource": "project:geoproje/site-7",
+    "effect": "read"
+   },
+   "proof": {
+    "kid": "mcp-host",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "e80168be584ebac03f494ab586f6f9a1c1eb2da316beda72f8ac5887a31ade92de796a58e4cd550509f16cc0049e9f23984040ad78620cf0f8dfd4890bf0c90c"
+   }
+  }
+ ],
+ "effects": [
+  {
+   "id": "e-1",
+   "kind": "effect",
+   "invocation": "i-1",
+   "observed_by": "fs-observer.example",
+   "assurance": "L2",
+   "executed": {
+    "action": "project.read",
+    "resource": "project:geoproje/site-7",
+    "effect": "read",
+    "released": [],
+    "t": "2026-12-05T10:00:01Z"
+   },
+   "proof": {
+    "kid": "fs-observer",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "d391b9175229c505bf580aa6e7efb03d8a19e5df83f70d72dce081eed3c1a67ccfea5436dd7c255e1b8d05256fb2bafeead0c7cdedf0206674d9e94db0517a0a"
+   }
+  }
+ ]
+}

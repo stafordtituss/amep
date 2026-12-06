@@ -1,0 +1,29 @@
+{
+ "user": {
+  "kid": "user",
+  "alg": "Ed25519",
+  "x": "285a8072736971475c5d2c325cf24f7c181c54a34c161bd7c30e5863af7513d2",
+  "roles": [
+   "issuer"
+  ],
+  "operator": "op:user"
+ },
+ "mcp-host": {
+  "kid": "mcp-host",
+  "alg": "Ed25519",
+  "x": "a662b7da002640aae6736f5d6c726626b69e4129d6e3019df638122dcf125724",
+  "roles": [
+   "host"
+  ],
+  "operator": "op:mcp-host.example"
+ },
+ "fs-observer": {
+  "kid": "fs-observer",
+  "alg": "Ed25519",
+  "x": "8d7c39f8a00af2ef5b7e59142b31ea9c9609170db3323b67b1e87d211ae64894",
+  "roles": [
+   "observer"
+  ],
+  "operator": "op:fs-observer.example"
+ }
+}

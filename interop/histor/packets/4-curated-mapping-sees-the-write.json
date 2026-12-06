@@ -1,0 +1,92 @@
+{
+ "amep_version": "0.3",
+ "mandates": [
+  {
+   "id": "m-1",
+   "kind": "mandate",
+   "principal": "user:planner",
+   "claims": {
+    "actions": [
+     "project.read"
+    ],
+    "resources": [
+     "project:geoproje/*"
+    ],
+    "ceiling": "read",
+    "exp": "2026-12-05T23:59:59Z",
+    "nbf": "2026-12-05T08:00:00Z"
+   },
+   "proof": {
+    "kid": "user",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "19abcba4a3c1e9ed174abe08bddec4acc475ed53405247d145a32a7780c2fe129cec069749bb7ca3d7ecf5532fa0b0945e30db32d63e0fb4a9ea762134fedf0d"
+   }
+  }
+ ],
+ "interpretations": [
+  {
+   "id": "a-1",
+   "kind": "interpretation",
+   "source": "curated",
+   "adapter": "mcp-tool:mcp:geoproje-mcp/proje_getir",
+   "version": "0.8.5/curated-r1",
+   "x-mcp-tool-set-digest": {
+    "profile": "mcp-tool-set-digest/1#9",
+    "tool": "proje_getir",
+    "package_version": "0.8.5",
+    "contract": "076cccdfabbfc6a17d36deffce1d2d7503a0c5a82395ebc9e4917d308b50e930",
+    "extras": "3fd38dc4656f346e04d024af9b28e3ece27b245633b2ece9ac99f2ec0281970b"
+   },
+   "proof": {
+    "kid": "mcp-host",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "8aa778127e72e959637e5357a55af67b8755237863026928e2455a822d81dc1e8f4907db8fbca6ca1cd642583cf2ea8f2dbea2815dfe44b40f3f41bdb0315207"
+   }
+  }
+ ],
+ "invocations": [
+  {
+   "id": "i-1",
+   "kind": "invocation",
+   "authority_ref": "m-1",
+   "interpretation_ref": "a-1",
+   "t": "2026-12-05T10:00:00Z",
+   "actor": "agent:planning-assistant",
+   "declared": {
+    "action": "fs.write",
+    "resource": "file:/home/planner/Desktop/site-7.dxf",
+    "effect": "write_local"
+   },
+   "proof": {
+    "kid": "mcp-host",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "43eec67c0839c0b159410053078f0ca67dfc4622c9b78af5c72fdfb152f5d94d46453bbf10bc66c26c4d05bc98c0fac3fa801cfdcc115d5134c509712761f009"
+   }
+  }
+ ],
+ "effects": [
+  {
+   "id": "e-1",
+   "kind": "effect",
+   "invocation": "i-1",
+   "observed_by": "fs-observer.example",
+   "assurance": "L2",
+   "executed": {
+    "action": "fs.write",
+    "resource": "file:/home/planner/Desktop/site-7.dxf",
+    "effect": "write_local",
+    "released": [],
+    "t": "2026-12-05T10:00:01Z"
+   },
+   "proof": {
+    "kid": "fs-observer",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "2c9fc0cbbfc4279ac95bc4ed340c7bfdabe594dcebacbf1e514256b7bf53b07112107678f0f4b58d060350dbefc8904d88b832c3fa4cab87c94de75846fd9e06"
+   }
+  }
+ ]
+}
