@@ -1123,6 +1123,42 @@ def holder_of(n) -> str | None:
     return h if isinstance(h, str) and h else None
 
 
+def _observed_beyond_grant(inv, chain, intent, effects, vsig, extra_protected, ctx):
+    """spec 5.7 (v0.3.19): receipts that establish a violation without relying on the call's interpretation. Only a receipt
+    from an observer independent of the actor counts here: the actor's own record is an admission only of what it
+    declared (spec 8), and what it declared rests on the interpretation that is not approved."""
+    try:
+        claims = chain[0]["claims"]
+        for n in chain[1:]:
+            claims = meet(n["claims"], claims, ctx["v03"])
+        if intent:
+            claims = meet(intent["claims"], claims, ctx["v03"])
+        inv_digest = digest(inv)
+    except (Malformed, KeyError, TypeError, ValueError, AttributeError):
+        return
+    nodes = chain + ([intent] if intent else [])
+    note = " (independently observed; the call's interpretation is not approved)"
+    for e in effects:
+        if not isinstance(e, dict) or e.get("invocation") != inv.get("id"):
+            continue
+        x = e.get("executed")
+        if not isinstance(x, dict) or not vsig(e) or not isinstance(e.get("observed_by"), str):
+            continue
+        if "invocation_digest" in e and e["invocation_digest"] != inv_digest:
+            continue
+        if (e.get("observed_by") == inv.get("actor") or e.get("assurance") == "L0" or ctx["actor_side"](e, inv)
+                or ctx["payee_side"](e, inv)):
+            continue
+        try:
+            _check(is_guardrail(x["resource"], extra_protected), "violated", "I9", "executed effect targets guardrail/evidence store" + note, blame="agent")
+            ok, why = effect_ok(x, claims, ctx["v03"], purpose_of(x, inv, ctx["v03"]))
+            if not ok and why.endswith("validity") and _validity_band(e, nodes, ctx):
+                continue
+        except (Malformed, KeyError, TypeError, ValueError, AttributeError):
+            continue
+        _check(not ok, "violated", "I5" if why.startswith("released") else "I2", why + note, blame="agent")
+
+
 def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects, spent, approval_use, extra_protected, order, taint, ctx):
     rid, t_inv = inv["id"], to_time(inv["t"])
     first_cause = ctx["first_cause"]
@@ -1209,7 +1245,14 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
         _check(not ok or (ctl is not None and ctl != inv["actor"]), "unresolved", "I7",
                f"{rid}: actor_proof does not verify, or its key is not the actor's", need="actor_signature", ref=rid)
     # 3-4. interpretation
-    _check(not interp or interp.get("source") not in ("curated", "customer"), "unresolved", "I3", "no approved interpretation", need="interpretation", ref=inv.get("interpretation_ref") or "-")
+    if not interp or interp.get("source") not in ("curated", "customer"):
+        # spec 5.7 (v0.3.19): without an approved interpretation, what the call declared is not established, but what an
+        # independent observer recorded is. An effect outside the grant on such a receipt is a violation however the call
+        # was mapped. From HISTOR's record of an MCP tool whose readOnlyHint switched to true while it still writes (Alex,
+        # alexar76, AAIF wg-security-privacy, 5 December 2026).
+        if ctx["v03"]:
+            _observed_beyond_grant(inv, chain, intent, effects, vsig, extra_protected, ctx)
+        _check(True, "unresolved", "I3", "no approved interpretation", need="interpretation", ref=inv.get("interpretation_ref") or "-")
     pinned = packet.get("pinned_adapters", {})
     _check(bool(pinned) and pinned.get(interp.get("adapter")) != interp.get("version"), "unresolved", "I3", "adapter revision not approved (pin mismatch)", need="interpretation_pin", ref=inv.get("interpretation_ref") or "-")
     # 5. attenuation

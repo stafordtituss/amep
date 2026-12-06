@@ -740,6 +740,34 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
     check(!ok, "violated", why.startsWith("released") ? "I5" : "I2", why + note, { blame: "agent" });
   }
 
+  // spec 5.7 (v0.3.19): receipts that establish a violation without relying on the call's interpretation. Only a receipt
+  // from an observer independent of the actor counts here: the actor's own record is an admission only of what it
+  // declared (spec 8), and what it declared rests on the interpretation that is not approved.
+  function observedBeyondGrant(inv, chain, intent) {
+    let claims, invDigest;
+    try {
+      claims = chain[0].claims; for (const c of chain.slice(1)) claims = meet(c.claims, claims, v03);
+      if (intent) claims = meet(intent.claims, claims, v03);
+      invDigest = digest(inv);
+    } catch (e) { if (e instanceof Stop) throw e; return; }
+    const nodes = intent ? [...chain, intent] : chain;
+    const note = " (independently observed; the call's interpretation is not approved)";
+    for (const e of effects) {
+      if (!e || typeof e !== "object" || e.invocation !== inv.id) continue;
+      const x = e.executed;
+      if (!x || typeof x !== "object" || Array.isArray(x) || !verify(e) || typeof e.observed_by !== "string") continue;
+      if ("invocation_digest" in e && e.invocation_digest !== invDigest) continue;
+      if (e.observed_by === inv.actor || e.assurance === "L0" || actorSide(e, inv) || payeeSide(e, inv)) continue;
+      let ok, why;
+      try {
+        check(isGuardrail(x.resource, extraProtected), "violated", "I9", "executed effect targets guardrail/evidence store" + note, { blame: "agent" });
+        [ok, why] = effectOk(x, claims, v03, purposeOf(x, inv, v03));
+        if (!ok && why.endsWith("validity") && validityBand(e, nodes)) continue;
+      } catch (err) { if (err instanceof Stop) throw err; continue; }
+      check(!ok, "violated", why.startsWith("released") ? "I5" : "I2", why + note, { blame: "agent" });
+    }
+  }
+
   function evalInvocation(inv) {
     const id = inv.id, tInv = toTime(inv.t);
     const op = "operation" in inv ? inv.operation : undefined;
@@ -821,7 +849,14 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
       check(!ok || (ctl !== null && ctl !== inv.actor), "unresolved", "I7", `${id}: actor_proof does not verify, or its key is not the actor's`,
         { need: "actor_signature", ref: id });
     }
-    check(!interp || !["curated", "customer"].includes(interp.source), "unresolved", "I3", "no approved interpretation", { need: "interpretation", ref: inv.interpretation_ref ?? "-" });
+    if (!interp || !["curated", "customer"].includes(interp.source)) {
+      // spec 5.7 (v0.3.19): without an approved interpretation, what the call declared is not established, but what an
+      // independent observer recorded is. An effect outside the grant on such a receipt is a violation however the call
+      // was mapped. From HISTOR's record of an MCP tool whose readOnlyHint switched to true while it still writes (Alex,
+      // alexar76, AAIF wg-security-privacy, 5 December 2026).
+      if (v03) observedBeyondGrant(inv, chain, intent);
+      check(true, "unresolved", "I3", "no approved interpretation", { need: "interpretation", ref: inv.interpretation_ref ?? "-" });
+    }
     const pinned = pk.pinned_adapters || {};
     check(Object.keys(pinned).length > 0 && pinned[interp.adapter] !== interp.version, "unresolved", "I3", "adapter revision not approved (pin mismatch)", { need: "interpretation_pin", ref: inv.interpretation_ref ?? "-" });
     for (let i = 1; i < chain.length; i++) {

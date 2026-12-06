@@ -3,6 +3,14 @@
 Specification drafts, conformance-suite versions and package versions are listed together. Package versions follow PEP 440 (Python) and SemVer (npm).
 
 
+## An independent observer's record when the interpretation isn't approved (unreleased)
+
+From Alex (alexar76), maintainer of HISTOR and WARDEN, on the AAIF wg-security-privacy list, 5 December 2026: geoproje-mcp's `proje_getir` switched `readOnlyHint` from false to true in 0.8.5 with its description and schemas unchanged, yet with `kaydet_yolu` it writes a file wherever the caller says.
+
+- **The gap.** A host that maps the call from the annotation (a `provider_hint` interpretation) declares a read. An observer independent of the agent records a write outside the grant. AMEP reported `unresolved` (I3), "no approved interpretation", before looking at the receipt: the same ordering as a missing revocation status before v0.3.9.
+- **Spec 5.7.** Without an approved interpretation, what the call declared is not established, but what an independent observer recorded is. In an AMEP 0.3 packet, a verified receipt bound to the call, from an observer independent of the actor, that records an effect outside the chain's claims (or on a guardrail) makes the result `violated`, blamed on the agent, however the call was mapped. Otherwise it stays `unresolved` (I3). The actor's own record still establishes nothing here, since what it declared rests on the mapping in doubt. Unversioned packets are unchanged.
+- **Suite v0.3.19:** 7 new vectors (all must-reject), 403 core vectors in all (112 positive, 291 must-reject). The two that expect `violated` fail before this change; the other five pin the edges (a write inside the grant, the actor's own record, an L0 record, a receipt bound to another call, an unversioned packet). No existing vector changes outcome.
+
 ## A role reaches only what its holder has standing over, and what a completed statement asserts (unreleased)
 
 From Kenne Ives's review of the delegation-continuity vectors on the W3C Agent Identity CG list, and Matthew Fuchs's formal model of the use case (mattdfuchs/agent-action-model).
