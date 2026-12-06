@@ -49,7 +49,7 @@ class ServerTest(unittest.IsolatedAsyncioTestCase):
 
     async def test_delegation_suite_conforms(self):
         r = await self.call("check_suite", suite="delegation")
-        self.assertEqual((r["vectors"], r["agree"]), (20, 20))
+        self.assertEqual((r["vectors"], r["agree"]), (23, 23))
 
     async def test_approval_path_suite_conforms(self):
         r = await self.call("check_suite", suite="approval-path")
@@ -135,7 +135,7 @@ class StdioTest(unittest.IsolatedAsyncioTestCase):
         params = StdioServerParameters(command=sys.executable, args=["-m", "amep_mcp"], env=env)
         async with Client(params) as client:
             r = data(await client.call_tool("check_suite", {"suite": "delegation"}))
-        self.assertEqual(r["agree"], 20)
+        self.assertEqual(r["agree"], 23)
 
 
 if __name__ == "__main__":

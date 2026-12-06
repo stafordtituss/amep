@@ -3,6 +3,16 @@
 Specification drafts, conformance-suite versions and package versions are listed together. Package versions follow PEP 440 (Python) and SemVer (npm).
 
 
+## Three delegation-continuity vectors with ARIA identities (unreleased)
+
+Proposed at the W3C Agent Identity Registry Protocol CG meeting of 1 December 2026, for the meeting of 15 December. Each key names its operator by the ARIA principal DID of the organisation that runs it, and its controller by the agent's or service's own DID, so independence (I10) and who may delegate (I1) are decided by ARIA identities.
+
+- `aria-receipt-from-another-principal`: the candidate's mail provider, another principal, signs that the invitation was sent: `preserved`.
+- `aria-receipt-from-the-agents-own-principal`: the only record is from the agent's own organisation's mail relay: `unresolved` (I10).
+- `aria-hand-off-widens-scope`: a sub-agent hand-off for every interview, from a delegation for one requisition: `violated` (I1), blamed on the delegator.
+
+The delegation-continuity suite now has 23 vectors (6 positive, 17 must-reject); `keys.json` gains six keys. No existing vector changes. The offline page and the MCP bundle are regenerated.
+
 ## 0.3.7 (2026-12-06)
 
 `amep-protocol` 0.3.7 on PyPI and `@stafordtituss/amep` 0.3.7 on npm, with suite v0.3.19: 403 core vectors (112 positive, 291 must-reject), 16 approval-path vectors and 20 delegation-continuity vectors, 439 in all, plus seven cross-packet sequences. Both reference verifiers agree with every expected outcome. In brief:
