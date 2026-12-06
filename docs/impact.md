@@ -2,7 +2,7 @@
 
 What other projects changed because of AMEP's work, with links to each step. Each entry says what was true before, what AMEP contributed, what the other project changed, and why it mattered. It sticks to what the linked records show, and keeps each project's own limits on the claim.
 
-Last updated: 5 December 2026.
+Last updated: 6 December 2026.
 
 ## Changes in other projects
 
@@ -33,6 +33,13 @@ Last updated: 5 December 2026.
 - **In the maintainer's words** (quoted with permission, on #249): "The review in issue #249 led to the changes in Provenza v0.7.0 … An independent verifier passing all 40 cases is a check of the format I could not have done on my own."
 - **Why it matters.** Anyone can now check a Provenza Proof of Authority offline, including every passkey signature against its relying party, without asking the Provenza server.
 
+### HISTOR: the witnessed log binds the tool's annotations too
+
+- **Before MTL/1.3.** HISTOR's witness-cosigned labels bound only the contract digest of an MCP tool set (name, description, schemas), not the extras digest that covers annotations such as `readOnlyHint`. A hint that switched while the definitions held was not in the witnessed log.
+- **AMEP's contribution.** A question on the AAIF wg-security-privacy list (4 December 2026): which digest would an AMEP interpretation record need to bind, if a host skipped a confirmation because of `readOnlyHint`?
+- **What changed.** HISTOR's profile revision MTL/1.3 ([PROFILE.md, Revision 1.3](https://github.com/alexar76/aicom/blob/main/awr/adoption/mcp-trust-label/PROFILE.md)) adds `toolSet.extras` to every observation and continuity label, `priorExtras` to continuity labels, and a continuity label when a hint moves while the definitions hold. In the maintainer's message to the list (5 December 2026): "Your question made the gap plain, so we closed it."
+- **And back.** The case the maintainer then sent (an MCP tool whose `readOnlyHint` switched to true while it still writes) found a gap in AMEP, fixed in suite v0.3.19 ([#104](https://github.com/stafordtituss/amep/pull/104)).
+
 ## Independent work built on AMEP
 
 | Who | What | Record |
@@ -52,6 +59,7 @@ These are runs of AMEP's own verifiers, not independent implementations.
 | Project | Result | Record |
 |---|---|---|
 | Agent Receipts, grounded-tier corpus | 63 of 83 cases give the same class of answer; every difference is explained | [obsigna#1243](https://github.com/agent-receipts/obsigna/issues/1243) |
+| SAG-CTR (Business Cyber Guardian), a live Trust Withdrawal of 5 December 2026 | A joint SCITT test case with Dick Brooks and Steven Mih: 7 cases, where the deployment time decides the verdict, and the instant the registry's answer carries decides it too. Both reference verifiers agree on every case; published with Dick's consent | [interop/scitt/sag-ctr-trust-withdrawal](../interop/scitt/sag-ctr-trust-withdrawal/) |
 | Provared, conformance kit | 152 cases compared, all matched; the rest skipped as outside AMEP's import. The first run found 11 cases AMEP's import accepted and the format refuses, now fixed | [#86](https://github.com/stafordtituss/amep/issues/86), [#99](https://github.com/stafordtituss/amep/pull/99) |
 
 ## How to add an entry
