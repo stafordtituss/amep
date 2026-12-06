@@ -1,0 +1,101 @@
+{
+ "amep_version": "0.3",
+ "mandates": [
+  {
+   "id": "m-1",
+   "kind": "mandate",
+   "principal": "org:deploying-org",
+   "claims": {
+    "actions": [
+     "software.deploy"
+    ],
+    "resources": [
+     "software:ztdnaid:FBF34DA042B79F36E268124D75747E21803B24DC9F32FBFAFBD18ECA74FE3DBA"
+    ],
+    "ceiling": "write_shared",
+    "exp": "2026-12-05T23:59:59Z",
+    "nbf": "2026-12-05T08:00:00Z"
+   },
+   "revocation": {
+    "status_ref": "https://softwareassuranceguardian.com/labellink/getTrustedProductLabel?ProductID=FBF34DA042B79F36E268124D75747E21803B24DC9F32FBFAFBD18ECA74FE3DBA"
+   },
+   "proof": {
+    "kid": "deploying-org",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "156368ae7b247ddea0a476aa55e8f11f45fac0441f5f1793f046e6dc257667ed6b41d0c38c12d2cae859871d114447ef99e78e9bf04e5ef0887672328e925c0e"
+   }
+  }
+ ],
+ "interpretations": [
+  {
+   "id": "a-1",
+   "kind": "interpretation",
+   "source": "curated",
+   "adapter": "deploy-pipeline",
+   "version": "example-1",
+   "proof": {
+    "kid": "agent-host",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "5562d7ef300251277b6c04d5a862482a26a6c627bec553f433fb121f5e48ef8c3db573e7ac089dc5086b28277e99c261118d4d77fcbeaea7cc38ef9dee50d108"
+   }
+  }
+ ],
+ "invocations": [
+  {
+   "id": "i-1",
+   "kind": "invocation",
+   "authority_ref": "m-1",
+   "interpretation_ref": "a-1",
+   "t": "2026-12-05T14:00:00Z",
+   "actor": "agent:release-agent",
+   "declared": {
+    "action": "software.deploy",
+    "resource": "software:ztdnaid:FBF34DA042B79F36E268124D75747E21803B24DC9F32FBFAFBD18ECA74FE3DBA",
+    "effect": "write_shared"
+   },
+   "proof": {
+    "kid": "agent-host",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "3218f2a90581311577fdfcb845138967e244c465dc194049693188a81b4abb95b17d8e5a7ea0cd0dbda3de45879ace8db8a745956f4a36c38488a801aa89eb0e"
+   }
+  }
+ ],
+ "effects": [
+  {
+   "id": "e-1",
+   "kind": "effect",
+   "invocation": "i-1",
+   "observed_by": "deploy-target.example",
+   "assurance": "L3",
+   "executed": {
+    "action": "software.deploy",
+    "resource": "software:ztdnaid:FBF34DA042B79F36E268124D75747E21803B24DC9F32FBFAFBD18ECA74FE3DBA",
+    "effect": "write_shared",
+    "released": [],
+    "t": "2026-12-05T14:00:05Z"
+   },
+   "proof": {
+    "kid": "deploy-target",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "6af40b1c52bb31ed25de6f93fe4757a16ec42343446d4aeb4df6d3cd36db24205effc66d04c064b7245dbcada361d1f935a7fd05b2ca069cbc5127685b55e907"
+   }
+  }
+ ],
+ "statuses": [
+  {
+   "kind": "status",
+   "target": "m-1",
+   "as_of": "2026-12-05T14:01:00Z",
+   "proof": {
+    "kid": "sag-ctr",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "6a4544b56c0cf0e42207bcb55ccee27510798d76de8b1ce936097d35326dcbb664b02c6c35b7167e7916ffff6a469823db09bd402c4ca1dee55a40f92d18750f"
+   }
+  }
+ ]
+}

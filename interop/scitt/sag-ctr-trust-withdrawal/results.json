@@ -1,0 +1,187 @@
+{
+ "withdrawal": {
+  "payload_sha256": "959328537d813e98949f7bd93dfb6099ede938799f52579200730192159afa08",
+  "assessment_began": "2026-12-05T14:27:47Z",
+  "cache_updated": "2026-12-05T15:21:56.909Z",
+  "registered": "2026-12-05T16:40:02Z"
+ },
+ "cases": {
+  "1-preserved-deployed-before-the-assessment-began": {
+   "note": "Deployed at 14:00, before the risk assessment began. A lookup after the deployment shows the product trusted.",
+   "verdict": {
+    "id": "i-1",
+    "outcome": "preserved",
+    "invariant": "-",
+    "reason": "continuity preserved",
+    "blame": null,
+    "gaps": []
+   },
+   "results": [
+    {
+     "id": "i-1",
+     "outcome": "preserved",
+     "invariant": "-",
+     "reason": "continuity preserved",
+     "blame": null,
+     "gaps": []
+    }
+   ]
+  },
+  "2-preserved-deployed-while-the-assessment-was-underway": {
+   "note": "Deployed at 15:00, while the risk assessment was underway. The product is still trusted until the Gatekeeper declares it untrusted, and the registry's answer as of 15:01 says so.",
+   "verdict": {
+    "id": "i-1",
+    "outcome": "preserved",
+    "invariant": "-",
+    "reason": "continuity preserved",
+    "blame": null,
+    "gaps": []
+   },
+   "results": [
+    {
+     "id": "i-1",
+     "outcome": "preserved",
+     "invariant": "-",
+     "reason": "continuity preserved",
+     "blame": null,
+     "gaps": []
+    }
+   ]
+  },
+  "3-violated-deployed-after-the-gatekeeper-declared-it-untrusted": {
+   "note": "Deployed at 16:00, after the Gatekeeper's cache update at 15:21:56.909, when the product became untrusted. The registry's later answer shows the withdrawal.",
+   "verdict": {
+    "id": "i-1",
+    "outcome": "violated",
+    "invariant": "I6",
+    "reason": "status shows ancestor revoked before invocation",
+    "blame": "agent",
+    "gaps": []
+   },
+   "results": [
+    {
+     "id": "i-1",
+     "outcome": "violated",
+     "invariant": "I6",
+     "reason": "status shows ancestor revoked before invocation",
+     "blame": "agent",
+     "gaps": []
+    }
+   ]
+  },
+  "4-unresolved-too-close-to-the-cache-update": {
+   "note": "Deployed 5 seconds before the cache update, recorded on a different operator's clock. Neither clock states its precision, so each counts as 5 seconds: which side of 15:21:56.909 the deployment fell on is not established.",
+   "verdict": {
+    "id": "i-1",
+    "outcome": "unresolved",
+    "invariant": "I6",
+    "reason": "status shows ancestor revoked within 10s of invocation, on clocks of different operators: the order is not established",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "ordering",
+      "ref": "m-1"
+     }
+    ]
+   },
+   "results": [
+    {
+     "id": "i-1",
+     "outcome": "unresolved",
+     "invariant": "I6",
+     "reason": "status shows ancestor revoked within 10s of invocation, on clocks of different operators: the order is not established",
+     "blame": null,
+     "gaps": [
+      {
+       "need": "ordering",
+       "ref": "m-1"
+      }
+     ]
+    }
+   ]
+  },
+  "5-unresolved-no-lookup": {
+   "note": "Deployed at 17:00 with no registry answer in the evidence. The verdict names the missing status; the verifier doesn't assume one.",
+   "verdict": {
+    "id": "i-1",
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "reason": "no signed revocation status for m-1 as of the invocation",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "revocation_status",
+      "ref": "m-1"
+     }
+    ]
+   },
+   "results": [
+    {
+     "id": "i-1",
+     "outcome": "unresolved",
+     "invariant": "I7",
+     "reason": "no signed revocation status for m-1 as of the invocation",
+     "blame": null,
+     "gaps": [
+      {
+       "need": "revocation_status",
+       "ref": "m-1"
+      }
+     ]
+    }
+   ]
+  },
+  "6-unresolved-lookup-from-before-the-deployment": {
+   "note": "Deployed at 17:00, but the only registry answer is from 14:00. An answer from before the action can't show the product was still trusted when it happened.",
+   "verdict": {
+    "id": "i-1",
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "reason": "no signed revocation status for m-1 as of the invocation",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "revocation_status",
+      "ref": "m-1"
+     }
+    ]
+   },
+   "results": [
+    {
+     "id": "i-1",
+     "outcome": "unresolved",
+     "invariant": "I7",
+     "reason": "no signed revocation status for m-1 as of the invocation",
+     "blame": null,
+     "gaps": [
+      {
+       "need": "revocation_status",
+       "ref": "m-1"
+      }
+     ]
+    }
+   ]
+  },
+  "7-contrast-the-ledger-time-would-clear-the-16-00-deployment": {
+   "note": "Contrast with case 3: the same 16:00 deployment, judged against the SCITT ledger entry (16:40:02) instead of the cache update. It comes out preserved, which is why the registry's answer must carry the operational time, not the ledger time.",
+   "verdict": {
+    "id": "i-1",
+    "outcome": "preserved",
+    "invariant": "-",
+    "reason": "continuity preserved",
+    "blame": null,
+    "gaps": []
+   },
+   "results": [
+    {
+     "id": "i-1",
+     "outcome": "preserved",
+     "invariant": "-",
+     "reason": "continuity preserved",
+     "blame": null,
+     "gaps": []
+    }
+   ]
+  }
+ }
+}

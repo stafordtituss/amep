@@ -1,0 +1,38 @@
+{
+ "deploying-org": {
+  "kid": "deploying-org",
+  "alg": "Ed25519",
+  "x": "8e19c6373f7d9127703c8d39ccdbf8c74e563c44cf65c72fdc5415cc38453950",
+  "roles": [
+   "issuer"
+  ],
+  "operator": "op:deploying-org.example"
+ },
+ "agent-host": {
+  "kid": "agent-host",
+  "alg": "Ed25519",
+  "x": "c73af704b829116864afbd378ab378dc3e08ece057321b68a41bb6045d612234",
+  "roles": [
+   "host"
+  ],
+  "operator": "op:agent-host.example"
+ },
+ "sag-ctr": {
+  "kid": "sag-ctr",
+  "alg": "Ed25519",
+  "x": "89e9281a086c77497eacdbec64f419b9240726e4c664fc2d898042064d618e37",
+  "roles": [
+   "issuer"
+  ],
+  "operator": "op:softwareassuranceguardian.com"
+ },
+ "deploy-target": {
+  "kid": "deploy-target",
+  "alg": "Ed25519",
+  "x": "38fd0433b776e11d7b9a839310920a576f8cb22aca76dd237514342f471dc9be",
+  "roles": [
+   "observer"
+  ],
+  "operator": "op:deploy-target.example"
+ }
+}

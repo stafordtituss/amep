@@ -3,6 +3,10 @@
 Specification drafts, conformance-suite versions and package versions are listed together. Package versions follow PEP 440 (Python) and SemVer (npm).
 
 
+## A live SAG-CTR Trust Withdrawal as a joint SCITT test case (unreleased)
+
+- **`interop/scitt/sag-ctr-trust-withdrawal`:** a real Trust Withdrawal from SAG-CTR (5 December 2026), with Dick Brooks (Business Cyber Guardian) and Steven Mih (Action State Group), published with Dick's consent. A grant to deploy a product names the SAG-CTR label as its status source; seven deployments at different times give preserved, violated (I6), unresolved (I6, ordering; I7, no lookup or a stale one), and a contrast case: judged on the SCITT ledger time instead of the Gatekeeper's cache update, a deployment after the withdrawal would be wrongly cleared.
+- **Real and constructed, stated plainly:** the payload, product, label and times are SAG-CTR's; the registry's signed answers are re-signed stand-ins with test keys.
 ## Three delegation-continuity vectors with ARIA identities (unreleased)
 
 Proposed at the W3C Agent Identity Registry Protocol CG meeting of 1 December 2026, for the meeting of 15 December. Each key names its operator by the ARIA principal DID of the organisation that runs it, and its controller by the agent's or service's own DID, so independence (I10) and who may delegate (I1) are decided by ARIA identities.
