@@ -3,6 +3,10 @@
 Specification drafts, conformance-suite versions and package versions are listed together. Package versions follow PEP 440 (Python) and SemVer (npm).
 
 
+## A readOnlyHint that switched while the tool still writes (unreleased)
+
+- **`interop/histor`:** four packets for geoproje-mcp's `proje_getir`, whose `readOnlyHint` switched from false to true while, with `kaydet_yolu`, it still writes a file. The host's interpretation binds the definition by both per-tool digests (mcp-tool-set-digest/1, section 9). Verdicts: a write outside the grant independently observed, `violated` however the call was mapped (the case behind suite v0.3.19); the same hint and only a read, `unresolved` (I3); the host's own mapping, `preserved` for a read and `violated` for the write. HISTOR's labels are referenced by ID, before and after its MTL/1.3 revision, with its checking scripts. Case contributed by Alex (alexar76), HISTOR.
+
 ## A live SAG-CTR Trust Withdrawal as a joint SCITT test case (unreleased)
 
 - **`interop/scitt/sag-ctr-trust-withdrawal`:** a real Trust Withdrawal from SAG-CTR (5 December 2026), with Dick Brooks (Business Cyber Guardian) and Steven Mih (Action State Group), published with Dick's consent. A grant to deploy a product names the SAG-CTR label as its status source; seven deployments at different times give preserved, violated (I6), unresolved (I6, ordering; I7, no lookup or a stale one), and a contrast case: judged on the SCITT ledger time instead of the Gatekeeper's cache update, a deployment after the withdrawal would be wrongly cleared.

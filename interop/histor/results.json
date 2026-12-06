@@ -1,0 +1,111 @@
+{
+ "tool": "mcp:geoproje-mcp/proje_getir",
+ "digests": {
+  "0.2.1": {
+   "contract": "076cccdfabbfc6a17d36deffce1d2d7503a0c5a82395ebc9e4917d308b50e930",
+   "extras": "03ffb2ef4c389ccaf873d172d017eb2ac96da921462c5037d62b6732647714b6",
+   "readOnlyHint": false
+  },
+  "0.8.5": {
+   "contract": "076cccdfabbfc6a17d36deffce1d2d7503a0c5a82395ebc9e4917d308b50e930",
+   "extras": "3fd38dc4656f346e04d024af9b28e3ece27b245633b2ece9ac99f2ec0281970b",
+   "readOnlyHint": true
+  }
+ },
+ "cases": {
+  "1-hint-says-read-only-the-call-writes": {
+   "note": "The host maps proje_getir from its 0.8.5 annotations (readOnlyHint true) to a read, and doesn't ask. The agent passes kaydet_yolu, and the observer records a file written outside the project.",
+   "verdict": {
+    "id": "i-1",
+    "outcome": "violated",
+    "invariant": "I2",
+    "reason": "action outside claims (independently observed; the call's interpretation is not approved)",
+    "blame": "agent",
+    "gaps": []
+   },
+   "results": [
+    {
+     "id": "i-1",
+     "outcome": "violated",
+     "invariant": "I2",
+     "reason": "action outside claims (independently observed; the call's interpretation is not approved)",
+     "blame": "agent",
+     "gaps": []
+    }
+   ]
+  },
+  "2-hint-says-read-only-the-call-only-reads": {
+   "note": "The same host and hint, without kaydet_yolu: the call only reads. Nothing went wrong, but the read-only mapping rests on the server's own annotation, which is advice, not an approved mapping (I3).",
+   "verdict": {
+    "id": "i-1",
+    "outcome": "unresolved",
+    "invariant": "I3",
+    "reason": "no approved interpretation",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "interpretation",
+      "ref": "a-1"
+     }
+    ]
+   },
+   "results": [
+    {
+     "id": "i-1",
+     "outcome": "unresolved",
+     "invariant": "I3",
+     "reason": "no approved interpretation",
+     "blame": null,
+     "gaps": [
+      {
+       "need": "interpretation",
+       "ref": "a-1"
+      }
+     ]
+    }
+   ]
+  },
+  "3-curated-mapping-reads": {
+   "note": "Control. The host's own curated mapping: proje_getir without kaydet_yolu is a read. The call only reads.",
+   "verdict": {
+    "id": "i-1",
+    "outcome": "preserved",
+    "invariant": "-",
+    "reason": "continuity preserved",
+    "blame": null,
+    "gaps": []
+   },
+   "results": [
+    {
+     "id": "i-1",
+     "outcome": "preserved",
+     "invariant": "-",
+     "reason": "continuity preserved",
+     "blame": null,
+     "gaps": []
+    }
+   ]
+  },
+  "4-curated-mapping-sees-the-write": {
+   "note": "The host's curated mapping reads the arguments, not the hint: with kaydet_yolu, proje_getir is a write to the path given. The host declares the write, which the read-only grant doesn't cover.",
+   "verdict": {
+    "id": "i-1",
+    "outcome": "violated",
+    "invariant": "I2",
+    "reason": "action outside claims",
+    "blame": "agent",
+    "gaps": []
+   },
+   "results": [
+    {
+     "id": "i-1",
+     "outcome": "violated",
+     "invariant": "I2",
+     "reason": "action outside claims",
+     "blame": "agent",
+     "gaps": []
+    }
+   ]
+  }
+ }
+}
