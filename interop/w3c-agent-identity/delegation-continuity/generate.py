@@ -26,7 +26,7 @@ sys.path.insert(0, os.path.join(ROOT, "verifier", "python"))
 sys.path.insert(0, os.path.join(ROOT, "packages", "python", "src"))
 
 from amep_verifier import Signer  # noqa: E402
-from amep_protocol.core import approval_digest, evaluate, verdict  # noqa: E402
+from amep_protocol.core import approval_digest, digest, evaluate, verdict  # noqa: E402
 
 H_DID = "did:web:acme.example:people:hr-lead"
 A_DID = "did:aria:acme.example:hiring-agent"
@@ -155,6 +155,75 @@ def build():
     add("approval-replayed", "An approval already consumed is presented again.", ("violated", "I8"),
         "hitlRequired: single use",
         lambda p: (p.update(approvals=[approve(p, "ap-3", expiry=50, consumed=True)]), set_inv(p, approval_ref="ap-3")))
+
+    # ---- with ARIA identities (proposed at the CG meeting of 1 December 2026, for 15 December) ----
+    # AMEP 0.3 packets. The key set takes each key's operator from the ARIA principal DID of the organisation that runs it,
+    # and its controller from the agent's or service's own DID, so independence (I10) and who may delegate (I1) are
+    # decided by ARIA identities rather than by key names.
+    ACME = "did:aria:acme.example:org"
+    HA = Signer("aria-hiring-agent-host", ["host"])          # Acme runs the hiring agent
+    HB = Signer("aria-scheduling-agent-host", ["host"])      # and the scheduling agent
+    HC = Signer("aria-reminder-agent-host", ["host"])        # and the reminder agent
+    MAIL = Signer("aria-mail-provider", ["observer"])        # the candidate's mail provider, another principal
+    RELAY = Signer("aria-acme-mail-relay", ["observer"])     # Acme's own outbound mail relay
+    CAL = Signer("aria-calendar-service", ["observer"])      # the calendar service, another principal
+    for k, op, ctl in ((HA, ACME, A_DID), (HB, ACME, B_DID), (HC, ACME, C_DID),
+                       (MAIL, "did:aria:mail.example:org", "service:mail.example"),
+                       (RELAY, ACME, "service:relay.acme.example"),
+                       (CAL, "did:aria:calendar-saas.example:org", T_ID)):
+        keys[k.kid] = {**k.public(), "operator": op, "controller": ctl}
+
+    def mandate_for_a():
+        return I.sign({"id": "m-1", "kind": "mandate", "principal": H_DID, "subject_agent": A_DID, "claims": {
+            "actions": ["hiring.read", "calendar.write", "communication.send"],
+            "resources": ["hiring:candidate/*", "calendar:interview/*", "communication:candidate/*"],
+            "deny_resources": EXEC_DENY, "data": ["candidate_pii->internal"], "ceiling": "external_send", "exp": 100, "depth": 2}}, v=2)
+
+    def invite(p, observer, observed_by):
+        # A sends the candidate an interview invitation, under H's mandate directly.
+        p.clear()
+        p["amep_version"] = "0.3"
+        p["mandates"] = [mandate_for_a()]
+        p["interpretations"] = [HA.sign({"id": "a-1", "kind": "interpretation", "source": "curated", "adapter": "mail_api", "version": "v2"}, v=2)]
+        body = {"action": "communication.send", "resource": "communication:candidate/c-77/invitation", "effect": "external_send"}
+        inv = HA.sign({"id": "i-1", "kind": "invocation", "authority_ref": "m-1", "interpretation_ref": "a-1", "actor": A_DID, "t": 10,
+                       "declared": body}, v=2)
+        p["invocations"] = [inv]
+        p["effects"] = [observer.sign({"id": "e-1", "kind": "effect", "invocation": "i-1", "observed_by": observed_by, "assurance": "L3",
+                                       "invocation_digest": digest(inv), "executed": {**body, "released": [], "t": 11}}, v=2)]
+
+    def hand_off(p):
+        # A delegates scheduling to B; B hands reminders on to C, but for every interview, not only requisition 1042.
+        p.clear()
+        p["amep_version"] = "0.3"
+        p["mandates"] = [mandate_for_a()]
+        d1 = HA.sign({"id": "d-1", "kind": "delegation", "parent": "m-1", "delegate": B_DID, "claims": {
+            "actions": ["calendar.write"], "resources": ["calendar:interview/req-1042/*"], "deny_resources": EXEC_DENY,
+            "data": ["candidate_pii->internal"], "ceiling": "write_shared", "exp": 90, "depth": 1}}, v=2)
+        d2 = HB.sign({"id": "d-2", "kind": "delegation", "parent": "d-1", "delegate": C_DID, "claims": {
+            "actions": ["calendar.write"], "resources": ["calendar:interview/*"], "deny_resources": EXEC_DENY,
+            "data": ["candidate_pii->internal"], "ceiling": "write_shared", "exp": 80, "depth": 0}}, v=2)
+        p["delegations"] = [d1, d2]
+        p["interpretations"] = [HC.sign({"id": "a-1", "kind": "interpretation", "source": "curated", "adapter": "calendar_api", "version": "v3"}, v=2)]
+        body = {"action": "calendar.write", "resource": "calendar:interview/req-1042/slot-3/reminder", "effect": "write_shared"}
+        inv = HC.sign({"id": "i-1", "kind": "invocation", "authority_ref": "d-2", "interpretation_ref": "a-1", "actor": C_DID, "t": 10,
+                       "declared": body}, v=2)
+        p["invocations"] = [inv]
+        p["effects"] = [CAL.sign({"id": "e-1", "kind": "effect", "invocation": "i-1", "observed_by": T_ID, "assurance": "L3",
+                                  "invocation_digest": digest(inv), "executed": {**body, "released": [], "reversible": True, "t": 11}}, v=2)]
+
+    add("aria-receipt-from-another-principal",
+        "The candidate's mail provider, a different ARIA principal from Acme, signs that the invitation was sent.", ("preserved", "-"),
+        "§8 aria-ap-receipt/1: the receiver signs; the principal DIDs show it is not the agent's own organisation",
+        lambda p: invite(p, MAIL, "service:mail.example"))
+    add("aria-receipt-from-the-agents-own-principal",
+        "The only record that the invitation was sent is from Acme's own mail relay, the same ARIA principal as the agent.", ("unresolved", "I10"),
+        "§2, §4 principal DID: a receipt from the agent's own organisation is not independent",
+        lambda p: invite(p, RELAY, "service:relay.acme.example"))
+    add("aria-hand-off-widens-scope",
+        "The scheduling agent hands reminders on to another agent for every interview, not only the requisition it was delegated.", ("violated", "I1"),
+        "§6 scope can only narrow; planned sub-agent issuance",
+        hand_off)
     return keys, V
 
 

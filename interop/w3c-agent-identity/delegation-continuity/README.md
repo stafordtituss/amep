@@ -31,7 +31,15 @@ The scenario extends the group's hiring use case by one delegation hop. Each vec
 
 Three further vectors cover required human approval: `approval-bound-to-effect`, `approval-for-a-different-effect` and `approval-replayed`.
 
-There are 20 vectors: 5 in `positive/` and 15 in `must-reject/`. Each file has `name`, `question`, `aria` (the ARIA section or rule it exercises), `expect` and `packet`. `keys.json` holds the public test keys.
+Three more use **ARIA identities** in the key set (proposed at the CG meeting of 1 December 2026). Each key names its operator by the ARIA principal DID of the organisation that runs it (`did:aria:acme.example:org`), and its controller by the agent's or service's own DID, so independence and who may delegate are decided by ARIA identities rather than key names. They are AMEP 0.3 packets.
+
+| Vector | What happens | Expected |
+|---|---|---|
+| `aria-receipt-from-another-principal` | The candidate's mail provider, a different ARIA principal from Acme, signs that A's invitation was sent | `preserved` |
+| `aria-receipt-from-the-agents-own-principal` | The only record is from Acme's own mail relay, the agent's own principal | `unresolved` (I10): not independent |
+| `aria-hand-off-widens-scope` | B, holding a delegation for requisition 1042, hands reminders on to C for every interview | `violated` (I1), blamed on the delegator |
+
+There are 23 vectors: 6 in `positive/` and 17 in `must-reject/`. Each file has `name`, `question`, `aria` (the ARIA section or rule it exercises), `expect` and `packet`. `keys.json` holds the public test keys.
 
 ## Relation to ARIA
 
@@ -42,11 +50,11 @@ ARIA identifies agents and their principals. These materials test the authority 
 The evidence format is AMEP (Agentic Mandate Evidence Protocol), an open specification with an IETF Internet-Draft ([draft-stafordtituss-agentic-mandate-evidence](https://datatracker.ietf.org/doc/draft-stafordtituss-agentic-mandate-evidence/)) and two reference verifiers by the same author, `amep-protocol` on PyPI and `@stafordtituss/amep` on npm. From this folder:
 
 ```
-npx --package @stafordtituss/amep@0.2.0-alpha.5 amep-protocol check-suite .
+npx --package @stafordtituss/amep@0.3.7 amep-protocol check-suite .
 ```
 
-Or, with no install and no network, open [`verify.html`](verify.html) in a current browser and click "Run all vectors". It embeds the 20 vectors and the JavaScript verifier, and checks signatures with the browser's WebCrypto.
+Or, with no install and no network, open [`verify.html`](verify.html) in a current browser and click "Run all vectors". It embeds the 23 vectors and the JavaScript verifier, and checks signatures with the browser's WebCrypto.
 
-Both verifiers agree with the expected outcome on all 20 vectors. `generate.py` regenerates them from a checkout of https://github.com/stafordtituss/amep.
+Both verifiers agree with the expected outcome on all 23 vectors. `generate.py` regenerates them from a checkout of https://github.com/stafordtituss/amep.
 
 The keys are deterministic **test** keys derived from public labels. They protect nothing and must not be reused. The folder contains no personal data: every identifier is fictitious.
