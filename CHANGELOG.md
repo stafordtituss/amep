@@ -3,7 +3,15 @@
 Specification drafts, conformance-suite versions and package versions are listed together. Package versions follow PEP 440 (Python) and SemVer (npm).
 
 
-## An independent observer's record when the interpretation isn't approved (unreleased)
+## 0.3.7 (2026-12-06)
+
+`amep-protocol` 0.3.7 on PyPI and `@stafordtituss/amep` 0.3.7 on npm, with suite v0.3.19: 403 core vectors (112 positive, 291 must-reject), 16 approval-path vectors and 20 delegation-continuity vectors, 439 in all, plus seven cross-packet sequences. Both reference verifiers agree with every expected outcome. In brief:
+- **An independent observer's record when the interpretation isn't approved (spec 5.7):** a write outside the grant, recorded by an observer independent of the agent, is `violated` however the call was mapped, instead of `unresolved` (I3). From Alex (alexar76), HISTOR and WARDEN, on an MCP tool whose `readOnlyHint` switched to true while it still writes.
+- **A role reaches only what its holder has standing over (spec 12.5, informative)** and **what a completed statement asserts (spec 5.14, clarification):** from Kenne Ives and Matthew Fuchs.
+
+**No existing vector's expected outcome changes:** every vector file of suite v0.3.18 keeps its outcome. The 7 new core vectors pin the new rule.
+
+## An independent observer's record when the interpretation isn't approved (shipped in 0.3.7; 2026-12-06)
 
 From Alex (alexar76), maintainer of HISTOR and WARDEN, on the AAIF wg-security-privacy list, 5 December 2026: geoproje-mcp's `proje_getir` switched `readOnlyHint` from false to true in 0.8.5 with its description and schemas unchanged, yet with `kaydet_yolu` it writes a file wherever the caller says.
 
@@ -11,7 +19,7 @@ From Alex (alexar76), maintainer of HISTOR and WARDEN, on the AAIF wg-security-p
 - **Spec 5.7.** Without an approved interpretation, what the call declared is not established, but what an independent observer recorded is. In an AMEP 0.3 packet, a verified receipt bound to the call, from an observer independent of the actor, that records an effect outside the chain's claims (or on a guardrail) makes the result `violated`, blamed on the agent, however the call was mapped. Otherwise it stays `unresolved` (I3). The actor's own record still establishes nothing here, since what it declared rests on the mapping in doubt. Unversioned packets are unchanged.
 - **Suite v0.3.19:** 7 new vectors (all must-reject), 403 core vectors in all (112 positive, 291 must-reject). The two that expect `violated` fail before this change; the other five pin the edges (a write inside the grant, the actor's own record, an L0 record, a receipt bound to another call, an unversioned packet). No existing vector changes outcome.
 
-## A role reaches only what its holder has standing over, and what a completed statement asserts (unreleased)
+## A role reaches only what its holder has standing over, and what a completed statement asserts (shipped in 0.3.7; 2026-12-06)
 
 From Kenne Ives's review of the delegation-continuity vectors on the W3C Agent Identity CG list, and Matthew Fuchs's formal model of the use case (mattdfuchs/agent-action-model).
 
