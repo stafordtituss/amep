@@ -1692,6 +1692,47 @@ def vectors():
         standing_case(p, I, H, O, late=True))
     add("a standing source in an unversioned packet", ("preserved", "-"), lambda p, I, H, O, X:
         standing_case(p, I, H, O, versioned=False))
+
+    # 19. What an independent observer recorded, when the call's interpretation is not approved (spec 5.7, v0.3.19).
+    # From HISTOR's record of an MCP tool whose readOnlyHint switched from false to true while the tool still writes
+    # (Alex, alexar76, AAIF wg-security-privacy, 5 Dec 2026): the host maps the call from the tool's own annotation, a
+    # provider hint, and declares a read; an observer independent of the agent records a write outside the grant.
+    def hint_case(p, I, H, O, source="provider_hint", resource="repo:app/.env", actor=None, observed_by=None,
+                  assurance=None, versioned=True, bound=None):
+        rs = lambda o: {k: v for k, v in o.items() if k != "proof"}
+        p["interpretations"] = [{**rs(p["interpretations"][0]), "source": source}]
+        inv = {**rs(p["invocations"][0]), "declared": {"action": "fs.read", "resource": "repo:app/src/auth.ts", "effect": "read"}}
+        if actor:
+            inv["actor"] = actor
+        p["invocations"] = [inv]
+        e = {**rs(p["effects"][0]), "executed": {**p["effects"][0]["executed"], "resource": resource}}
+        if observed_by:
+            e["observed_by"] = observed_by
+        if assurance:
+            e["assurance"] = assurance
+        p["effects"] = [e]
+        if versioned:
+            v03(p, I, H, O)
+        else:
+            p.update(interpretations=[H.sign(p["interpretations"][0])], invocations=[H.sign(p["invocations"][0])],
+                     effects=[O.sign(p["effects"][0])])
+        if bound is not None:
+            p["effects"] = [O.sign({**rs(p["effects"][0]), "invocation_digest": bound}, v=2)]
+
+    add("a write outside the grant, independently observed, on a call mapped from a provider hint", ("violated", "I2"),
+        lambda p, I, H, O, X: hint_case(p, I, H, O))
+    add("a write outside the grant, independently observed, on a call mapped by a judge", ("violated", "I2"),
+        lambda p, I, H, O, X: hint_case(p, I, H, O, source="judge"))
+    add("a write inside the grant on a call mapped from a provider hint", ("unresolved", "I3"),
+        lambda p, I, H, O, X: hint_case(p, I, H, O, resource="repo:app/src/auth.ts"))
+    add("a write outside the grant on the actor's own record, on a call mapped from a provider hint", ("unresolved", "I3"),
+        lambda p, I, H, O, X: hint_case(p, I, H, O, actor="agent:assistant-1", observed_by="agent:assistant-1"))
+    add("a write outside the grant on an L0 record, on a call mapped from a provider hint", ("unresolved", "I3"),
+        lambda p, I, H, O, X: hint_case(p, I, H, O, assurance="L0"))
+    add("a write outside the grant on a receipt bound to another call, on a call mapped from a provider hint", ("unresolved", "I3"),
+        lambda p, I, H, O, X: hint_case(p, I, H, O, bound="0" * 64))
+    add("a write outside the grant on a call mapped from a provider hint, in an unversioned packet", ("unresolved", "I3"),
+        lambda p, I, H, O, X: hint_case(p, I, H, O, versioned=False))
     return keys, V
 
 
