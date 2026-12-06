@@ -3,6 +3,14 @@
 Specification drafts, conformance-suite versions and package versions are listed together. Package versions follow PEP 440 (Python) and SemVer (npm).
 
 
+## A role reaches only what its holder has standing over, and what a completed statement asserts (unreleased)
+
+From Kenne Ives's review of the delegation-continuity vectors on the W3C Agent Identity CG list, and Matthew Fuchs's formal model of the use case (mattdfuchs/agent-action-model).
+
+- **Spec 12.5** states once the principle behind several existing rules: a key's role says which kinds of object it may sign, not that its holder has any say over what a particular object states. It lists the rules that apply it (who may delegate, the actor's own signature, the payee's own figure, a record's source), and the two places where AMEP checks the role but not yet the standing (revocation and standing statuses, and facts in profiles), with what a deployment should do there. Informative: no verifier change.
+- **Spec 5.14** clarifies what a `completed` call statement with an `args_digest` asserts: the effects it counts are the ones the arguments describe, and where the observer executed something else, its receipts report what was executed. From Matthew's extension X8.
+- **No suite change.** No vector changes outcome.
+
 ## 0.3.6 (2026-12-05)
 
 `amep-protocol` 0.3.6 on PyPI and `@stafordtituss/amep` 0.3.6 on npm, with suite v0.3.18: 396 core vectors (112 positive, 284 must-reject), 16 approval-path vectors and 20 delegation-continuity vectors, 432 in all, plus seven cross-packet sequences. Both reference verifiers agree with every expected outcome. 0.3.5 shipped with suite v0.3.12, so a verifier installed from PyPI or npm at 0.3.5 misses the vectors added since. In brief:
