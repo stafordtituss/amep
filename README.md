@@ -132,6 +132,8 @@ amep-protocol check-suite vectors/
   <img alt="V. Standards: where AMEP fits" src="docs/assets/readme/h-standards-light.svg" width="100%">
 </picture>
 
+**Where it has been applied:** healthcare (FHIR orders), research labs (a self-driving lab campaign), payments, coding agents, MCP tools and software supply chain. See the [index by sector and standard](interop/README.md).
+
 AMEP isn't an identity provider, a policy engine or a prompt-injection detector. It checks, afterwards, what those systems decided and what then happened, and composes with them:
 
 | With | How | Notes |
@@ -203,7 +205,7 @@ What AMEP can't show is written down, and each limit is pinned by a vector or a 
 | [`packages/agents/`](packages/agents/) | Evidence for every tool call in OpenAI Agents SDK and LangGraph agents |
 | [`packages/conformance/`](packages/conformance/) | Runs the suites against any verifier, and imports other formats (AER-1, OpenID action receipts, Provared, Observed Effect) with a gap report |
 | [`verifier/browser/`](verifier/browser/) | The offline browser verifier |
-| [`interop/`](interop/) | Mappings and runs against other work. [COVERAGE.md](interop/COVERAGE.md) shows which parts of AMEP's question each format can settle |
+| [`interop/`](interop/) | Worked examples, mappings and runs against other work, indexed by sector, standard and evidence format in [interop/README.md](interop/README.md). [COVERAGE.md](interop/COVERAGE.md) shows which parts of AMEP's question each format can settle |
 | [`proposals/`](proposals/) | Proposed changes: evaluation records, accountable owners, selective disclosure |
 | [`ietf/`](ietf/) | The Internet-Draft, in Markdown with rendered XML, text and HTML |
 | [`formal/`](formal/) | A TLA+ model of the hold and single-use rules, with an explorer that checks it against the verifier |

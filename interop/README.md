@@ -1,0 +1,90 @@
+# Where AMEP has been applied
+
+AMEP asks one question: **did what an agent actually executed stay within the authority it was delegated?** This page lists every worked example, mapping and import profile in this folder, by sector, by standard and by evidence format.
+
+Each entry says whether its data is **synthetic** (constructed for the example), **real** (taken from a live system or a published record), or another project's **published vectors**. Outside involvement is named only where the example's own README documents it. Every packet can be rechecked offline with either reference verifier; most folders have a one-line command.
+
+[COVERAGE.md](COVERAGE.md) shows, for each evidence format with an import profile, which parts of the question its records can settle.
+
+## By sector
+
+### Healthcare
+| Example | What it shows | Data |
+|---|---|---|
+| [fhir](fhir/) | A clinical agent writing FHIR medication orders. The grant is a SMART on FHIR launch, the approval is the clinician's passkey sign-off on the exact order, and the receipt is the EHR's own record, pointing at its IHE BALP AuditEvent. Ten cases: wrong patient (agent or EHR at fault), a changed dose, unit or code, privileges ended with nothing revoked, a false completion, and missing records. The README maps the fault categories of a clinical fault-injection study (arXiv:2611.33012) onto what signed records settle. | synthetic |
+
+### Research laboratories
+| Example | What it shows | Data |
+|---|---|---|
+| [sdl](sdl/) | A self-driving lab campaign: a researcher's approved campaign bounds wells, method and injections, and the instrument records and counts what it ran. Includes a limit raised in the campaign record only, against the same raise through a signed amendment. Modelled on a limitation reported in arXiv:2611.25043. | synthetic |
+
+### Payments and commerce
+| Example | What it shows | Data |
+|---|---|---|
+| [approval-path-attacks](approval-path-attacks/) | Attacks on step-up approvals (substitution, replay, splitting under a threshold and others) from arXiv:2610.21063, with the attacks evidence can't show listed separately. Draft, sent to the paper's authors for review. | synthetic |
+| [ap2](ap2/) | Agent Payments Protocol mandates, checked afterwards against the settled payment | synthetic |
+| [x402](x402/NOTES.md) | HTTP 402 payments as observed effects | notes |
+| [finos-aigf](finos-aigf/MAPPING.md) | FINOS AI Governance Framework agentic risks and mitigations, with a family-office case | synthetic |
+
+### Software development and coding agents
+| Example | What it shows | Data |
+|---|---|---|
+| [kilo](kilo/) | A Kilo Code session run with the real Kilo CLI: `npm install` was allowed, and a dependency's install script changed the Makefile. AMEP names that write as the one outside the user's permission config. | real session, constructed project |
+| [owasp-agentic-evidence](owasp-agentic-evidence/) | OWASP Agentic Evidence scenarios (A1–E2) as defined by their author | synthetic, from the scenarios |
+
+### Tools and MCP servers
+| Example | What it shows | Data |
+|---|---|---|
+| [histor](histor/) | An MCP tool whose `readOnlyHint` switched to true while the tool still writes. The host's interpretation binds the definition by its per-tool digests (MCP binding 4.1). The case is from HISTOR's witnessed log, contributed by Alex (alexar76). | real tool data, constructed calls |
+| [teleport](teleport/MAPPING.md) | Teleport's MCP access audit events as AMEP evidence, pinned to 18.11.10 | Teleport fixtures |
+
+### Software supply chain and trust status
+| Example | What it shows | Data |
+|---|---|---|
+| [scitt/sag-ctr-trust-withdrawal](scitt/sag-ctr-trust-withdrawal/) | A live SAG-CTR Trust Withdrawal: deployments before, during and after it, judged on the time the withdrawal took effect. A joint SCITT test case with Dick Brooks and Steven Mih, published with consent. | real withdrawal, constructed deployments |
+| [in-toto](in-toto/) | Signed verdicts as an attestation predicate, and completeness from Observed Effect records | Observed Effect corpus vectors |
+
+## By standard or framework
+
+| Body | Example |
+|---|---|
+| IETF WIMSE (agent identity) | [ietf/WIMSE-AIMS.md](ietf/WIMSE-AIMS.md) |
+| IETF SCITT | [ietf/SCITT.md](ietf/SCITT.md), [scitt/](scitt/) |
+| W3C Agent Identity Registry Protocol CG | [w3c-agent-identity/delegation-continuity](w3c-agent-identity/delegation-continuity/), [w3c-agent-identity/aria-ap-bridge](w3c-agent-identity/aria-ap-bridge/) |
+| OpenID Foundation | [oidf-delegated-authorization](oidf-delegated-authorization/MAPPING.md); AuthZEN receipt cases in [authzen-receipts](authzen-receipts/) |
+| HL7 FHIR and IHE BALP | [fhir](fhir/) |
+| OWASP | [owasp-agentic-evidence](owasp-agentic-evidence/), [owasp-agentic-top10](owasp-agentic-top10/MAPPING.md) |
+| NIST | [nist/AGENT-IDENTITY-TENETS.md](nist/AGENT-IDENTITY-TENETS.md) |
+| EU AI Act, Article 12 | [eu-ai-act/ARTICLE-12.md](eu-ai-act/ARTICLE-12.md) |
+| FINOS | [finos-aigf](finos-aigf/MAPPING.md) |
+| OpenSSF AI/ML Security WG | [openssf/TEST-SCENARIOS.md](openssf/TEST-SCENARIOS.md) |
+| in-toto | [in-toto](in-toto/) |
+| OpenTelemetry GenAI | [otel-genai/MAPPING.md](otel-genai/MAPPING.md) |
+| Model Context Protocol | [histor](histor/), and the MCP binding in [`spec/bindings/mcp.md`](../spec/bindings/mcp.md) |
+
+## Other evidence formats
+
+Import profiles and comparisons with other projects' receipts. Each states what that format's records can and can't settle.
+
+| Format | Folder | Notes from the folder |
+|---|---|---|
+| Agent Receipts | [agent-receipts](agent-receipts/REPORT.md) | Profile over its cross-SDK tests; its maintainers reviewed the profile's reading of their receipts |
+| AER-1 | [aer1-fixtures](aer1-fixtures/) | Expected results written before either side ran the fixtures |
+| VATE (AuthZEN receipt vectors) | [authzen-receipts](authzen-receipts/) | Takao Sato's cases 1 to 3 |
+| Provared | [provared](provared/) | Books as AMEP evidence |
+| Provenza | [provenza](provenza/) | Gap report, revised after the maintainer's review |
+| ALEX Proof | [alex-proof](alex-proof/) | Exporter written with ALEX's agreement, reviewed before publication |
+| Delegation Receipt Protocol | [drp](drp/) | Profile over the SDK's published vectors |
+| EMILIA Protocol | [ep](ep/) | Profile over two of EP's published suites |
+| Verdict records | [verdict-record](verdict-record/) | AMEP verdicts in draft-wright-verdict-record form |
+| "Auditable Claims about AI Agents" | [auditable-claims](auditable-claims/) | The paper's evidence states as packets (arXiv:2610.07459) |
+
+## Adding a sector
+
+A good worked example follows the same shape as the ones above:
+- name the grant, the approval and the record from a party other than the agent, as that sector already keeps them;
+- include at least one case the sector's own records can't settle, which AMEP reports as `unresolved`, never as fine;
+- use synthetic data;
+- have both reference verifiers agree.
+
+Proposals are welcome as issues.
