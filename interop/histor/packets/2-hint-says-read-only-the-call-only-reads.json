@@ -29,20 +29,25 @@
    "id": "a-1",
    "kind": "interpretation",
    "source": "provider_hint",
-   "adapter": "mcp-tool:mcp:geoproje-mcp/proje_getir",
-   "version": "0.8.5/annotations",
+   "adapter": "mcp:geoproje-mcp/proje_getir",
+   "version": "076cccdfabbfc6a17d36deffce1d2d7503a0c5a82395ebc9e4917d308b50e930:3fd38dc4656f346e04d024af9b28e3ece27b245633b2ece9ac99f2ec0281970b/annotations",
    "x-mcp-tool-set-digest": {
     "profile": "mcp-tool-set-digest/1#9",
     "tool": "proje_getir",
+    "server": "geoproje-mcp",
     "package_version": "0.8.5",
-    "contract": "076cccdfabbfc6a17d36deffce1d2d7503a0c5a82395ebc9e4917d308b50e930",
-    "extras": "3fd38dc4656f346e04d024af9b28e3ece27b245633b2ece9ac99f2ec0281970b"
+    "contract": {
+     "hex": "076cccdfabbfc6a17d36deffce1d2d7503a0c5a82395ebc9e4917d308b50e930"
+    },
+    "extras": {
+     "hex": "3fd38dc4656f346e04d024af9b28e3ece27b245633b2ece9ac99f2ec0281970b"
+    }
    },
    "proof": {
     "kid": "mcp-host",
     "alg": "Ed25519",
     "v": 2,
-    "sig": "2be09f04301ae95264b8e6a8a1a9e57088d26b89ef3b73b24675ea004628a09a6482e884124697e5ada4dc017f57c0bed1844b5073c286f23ccf47bedc45b60d"
+    "sig": "37bd7708b8f5a355704ec8f3f65db5fe314af5edaede45b9703e5f6efe1c32baab731d1ed3042730d44d9132b772952c83d03b879aec9df57153a557ec71ad01"
    }
   }
  ],
