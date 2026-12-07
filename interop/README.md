@@ -68,6 +68,7 @@ Import profiles and comparisons with other projects' receipts. Each states what 
 
 | Format | Folder | Notes from the folder |
 |---|---|---|
+| Pipelock receipt v3 | [pipelock](pipelock/) | Mediator-signed DSSE records mapped onto AMEP; synthetic records written from the specification alone |
 | Agent Receipts | [agent-receipts](agent-receipts/REPORT.md) | Profile over its cross-SDK tests; its maintainers reviewed the profile's reading of their receipts |
 | AER-1 | [aer1-fixtures](aer1-fixtures/) | Expected results written before either side ran the fixtures |
 | VATE (AuthZEN receipt vectors) | [authzen-receipts](authzen-receipts/) | Takao Sato's cases 1 to 3 |

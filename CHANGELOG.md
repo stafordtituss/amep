@@ -4,6 +4,11 @@ Specification drafts, conformance-suite versions and package versions are listed
 
 
 
+
+## Pipelock receipt v3 import profile (unreleased)
+
+- **`amep-conformance import` profile `pipelock`, and `interop/pipelock`:** Pipelock's receipt v3 records (DSSE, RFC 8785, Ed25519 by the mediator) mapped onto AMEP evidence. Layout, canonical payload, signature under the pinned mediator key and stream links are checked; `completed` and `failed_after_attempt` outcomes become effects at L2, and `attempt_unknown`, `not_released` and `failed_before_attempt` are reported, not imported. Five cases on synthetic records written from Pipelock's specification alone; both reference verifiers agree.
+- **Fix, `amep-conformance import`:** members a record doesn't carry were left `undefined` in the imported effect, covered by the in-memory signature but dropped when written as JSON, so a verifier reading the file saw a different object. Absent members are now dropped before signing, for every profile.
 ## Verdict records for the whole suite (unreleased)
 
 - **`interop/verdict-record/suite/`:** a verdict record (draft-wright-verdict-record, kind `check-run`) for every single-packet vector of AMEP's three suites, 442 in all, with the expected results published before any outside checker runs them. The held rule now evaluates vectors given as exact text and vectors that carry verifier state, as AMEP's check-suite command does. The hand-picked records were regenerated for the current verifier build, and a new one (an03) separates an `unresolved` result from a check that did not run.

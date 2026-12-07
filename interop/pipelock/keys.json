@@ -1,0 +1,28 @@
+{
+ "dev-lead": {
+  "kid": "dev-lead",
+  "alg": "Ed25519",
+  "x": "a3d8c94cbc803f49c16dbc5a2f1e597293d60de19868db0eb9ca5c049d15d3bf",
+  "roles": [
+   "issuer"
+  ]
+ },
+ "agent-host": {
+  "kid": "agent-host",
+  "alg": "Ed25519",
+  "x": "e4312ce048b9924f8f67561af33e7afebdec83e8ca85735a9b76537403cba9a4",
+  "roles": [
+   "host"
+  ],
+  "operator": "op:agent-vendor.example"
+ },
+ "pipelock-importer": {
+  "kid": "pipelock-importer",
+  "alg": "Ed25519",
+  "x": "415b3eba0d048bbecdae631012910fbc40fb085ef639437c49b9637bbe860936",
+  "roles": [
+   "observer"
+  ],
+  "operator": "op:security-team.example"
+ }
+}
