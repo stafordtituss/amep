@@ -1,0 +1,140 @@
+{
+ "amep_version": "0.3",
+ "mandates": [
+  {
+   "id": "m-1",
+   "kind": "mandate",
+   "principal": "practitioner:dr-rivera",
+   "subject_agent": "agent:medication-assistant",
+   "claims": {
+    "actions": [
+     "fhir.read:*",
+     "fhir.create:MedicationRequest"
+    ],
+    "resources": [
+     "fhir:Patient/p-1042/*"
+    ],
+    "ceiling": "write_shared",
+    "exp": "2026-12-07T18:00:00Z",
+    "nbf": "2026-12-07T08:00:00Z",
+    "purpose": "encounter:e-55"
+   },
+   "standing": {
+    "status_ref": "https://credentialing.hospital.example/privileges/practitioner:dr-rivera"
+   },
+   "x-smart-scope": "patient/MedicationRequest.c patient/*.rs launch/patient",
+   "x-oauth-jti": "urn:ietf:params:oauth:jti:7f3c2a90-synthetic-token-0001",
+   "proof": {
+    "kid": "dr-rivera-passkey",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "d4f6a5cfe175b479e51f3835ef45bcefd28f0959cb263e057515e2a0afccbd83a087c7ed2f5903dec0c8c0721becd4aece32da9a2f7f1b0c7da94d105f471406"
+   }
+  }
+ ],
+ "interpretations": [
+  {
+   "id": "a-1",
+   "kind": "interpretation",
+   "source": "customer",
+   "adapter": "fhir-r4:MedicationRequest.create",
+   "version": "hospital-map-r3",
+   "proof": {
+    "kid": "agent-runtime",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "b2c29c77840a6362721eed29cc87035d57ec13316b0da55dda4c8b2a947c206b27738cec544ae952efc7c53c46c10393ddd254b1a4c393f462288c5cc9016d04"
+   }
+  }
+ ],
+ "approvals": [
+  {
+   "id": "ap-1",
+   "kind": "approval",
+   "effect_digest": "7446e037c68d78e69a5bdcebf352e4426eeac4e552474d6bb2815c9d15706948",
+   "presence": "webauthn",
+   "approver": "practitioner:dr-rivera",
+   "nbf": "2026-12-07T10:00:00Z",
+   "expiry": "2026-12-07T10:30:00Z",
+   "proof": {
+    "kid": "dr-rivera-passkey",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "7fed643edbd3fb4ffa3a293148a62720e90f6ff207efe78bc8cac03143753508340f7df2cab72e4df96c7e083102875ea740bb881d27b1afdaeaf3ba1ee8160f"
+   }
+  }
+ ],
+ "invocations": [
+  {
+   "id": "i-1",
+   "kind": "invocation",
+   "authority_ref": "m-1",
+   "interpretation_ref": "a-1",
+   "approval_ref": "ap-1",
+   "t": "2026-12-07T10:02:00Z",
+   "actor": "agent:medication-assistant",
+   "declared": {
+    "action": "fhir.create:MedicationRequest",
+    "resource": "fhir:Patient/p-1042/MedicationRequest",
+    "effect": "write_shared"
+   },
+   "proof": {
+    "kid": "agent-runtime",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "b5fc89105d516db5f0e7fcaac4e110daaed76bbd4fe557491e46d0abf342be2b163e42ca185271d719794a3d234467f2c97bce68b1799a412a5d1cdc53a82907"
+   }
+  }
+ ],
+ "effects": [
+  {
+   "id": "e-1",
+   "kind": "effect",
+   "invocation": "i-1",
+   "observed_by": "ehr.hospital.example",
+   "assurance": "L3",
+   "executed": {
+    "action": "fhir.create:MedicationRequest",
+    "resource": "fhir:Patient/p-1042/MedicationRequest",
+    "effect": "write_shared",
+    "released": [],
+    "reversible": true,
+    "t": "2026-12-07T10:02:00Z",
+    "x-fhir": {
+     "resourceType": "MedicationRequest",
+     "subject": "Patient/p-1042",
+     "intent": "order",
+     "medication": "rxnorm:197361 amlodipine 5 MG oral tablet",
+     "dosage": "5 mg orally once daily"
+    }
+   },
+   "x-fhir-audit": {
+    "auditEvent": "AuditEvent/ae-90005",
+    "profile": "https://profiles.ihe.net/ITI/BALP/StructureDefinition/IHE.BasicAudit.Create",
+    "tokenProfile": "https://profiles.ihe.net/ITI/BALP/StructureDefinition/IHE.BasicAudit.OAUTHaccessTokenUse.Minimal",
+    "jti": "urn:ietf:params:oauth:jti:7f3c2a90-synthetic-token-0001"
+   },
+   "proof": {
+    "kid": "ehr-audit",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "281239fd44f8f97e96b6930b0f4d72b9771b31219da855c38da44401cc0760b600664f0cd64ce8c2655aa6f7570e5dbe8f39aaf0b66528fd073297aebb1eab06"
+   }
+  }
+ ],
+ "statuses": [
+  {
+   "kind": "status",
+   "target": "m-1",
+   "as_of": "2026-12-07T10:05:00Z",
+   "standing": "ended",
+   "ended_at": "2026-12-07T09:30:00Z",
+   "proof": {
+    "kid": "credentialing",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "f129b2518710b3788ac4cbc4693b07239d353657b067687bc14ae5986fefa41815b918bba4019f4b7b3cf398f14e6741db0bd97078f6035c238e8bc711494907"
+   }
+  }
+ ]
+}

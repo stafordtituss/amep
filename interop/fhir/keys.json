@@ -1,0 +1,48 @@
+{
+ "dr-rivera-passkey": {
+  "kid": "dr-rivera-passkey",
+  "alg": "Ed25519",
+  "x": "ec6f8fcdd190c3b8fb7e4f4897fe97222af201167e8ef120642adb21c810224d",
+  "roles": [
+   "issuer",
+   "approver"
+  ],
+  "operator": "op:hospital.example/clinicians"
+ },
+ "credentialing": {
+  "kid": "credentialing",
+  "alg": "Ed25519",
+  "x": "ebea2052767e11ced9b6987d9b0a05140b7aaeac8d2831fedad3bfb938c2b28a",
+  "roles": [
+   "issuer"
+  ],
+  "operator": "op:hospital.example/medical-staff-office"
+ },
+ "agent-runtime": {
+  "kid": "agent-runtime",
+  "alg": "Ed25519",
+  "x": "76925043dd1016f59d66da109a35188faff8fd997aceedf9f861e9c74c3b9a36",
+  "roles": [
+   "host"
+  ],
+  "operator": "op:agent-vendor.example"
+ },
+ "ehr-audit": {
+  "kid": "ehr-audit",
+  "alg": "Ed25519",
+  "x": "33499daa3b7147abd82deef936fb6b849b28b2474ca1ef28a19fbb49292bd80e",
+  "roles": [
+   "observer"
+  ],
+  "operator": "op:hospital.example/ehr"
+ },
+ "agent-activity-log": {
+  "kid": "agent-activity-log",
+  "alg": "Ed25519",
+  "x": "c0d3660fbabf8318901292b969b2de58e63a6787d779b51b11b60f6e2e91a080",
+  "roles": [
+   "observer"
+  ],
+  "operator": "op:agent-vendor.example"
+ }
+}
