@@ -1,0 +1,1109 @@
+{
+ "amep_version": "0.3",
+ "mandates": [
+  {
+   "id": "m-1",
+   "kind": "mandate",
+   "principal": "researcher:r-ortiz",
+   "subject_agent": "agent:analysis-agent",
+   "claims": {
+    "actions": [
+     "hplc.inject"
+    ],
+    "resources": [
+     "plate:p-17/*"
+    ],
+    "ceiling": "write_shared",
+    "exp": "2026-11-09T08:00:00Z",
+    "nbf": "2026-11-02T08:00:00Z",
+    "purpose": "campaign:c-42",
+    "limits": [
+     {
+      "unit": "count:injections",
+      "per_period": "20",
+      "period": 604800,
+      "actions": [
+       "hplc.inject"
+      ],
+      "counted_by": "hplc-control.lab.example"
+     }
+    ]
+   },
+   "x-campaign": {
+    "campaign": "c-42",
+    "method": "hplc-method:m-7",
+    "note": "approved campaign: 20 injections"
+   },
+   "proof": {
+    "kid": "researcher",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "30dd5b9e1d2b921451a2425609ae7c5ecfb4d4b0d18c3b76fbfd68707b7238ecb15f2b4df51e1c183cc02d1ad659e6e59a47c61febeb003dbf07e932ecd9a40a"
+   }
+  }
+ ],
+ "interpretations": [
+  {
+   "id": "a-1",
+   "kind": "interpretation",
+   "source": "customer",
+   "adapter": "sdl:hplc.inject",
+   "version": "lab-map-r2",
+   "proof": {
+    "kid": "agent-runtime",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "05215c902dae61de7a519250f75e06788bde831b7a11bb2c9fc9ac52e25ff320921269594266451eca4841487e61b94f95cdc87e46a012daf221b727afc95808"
+   }
+  }
+ ],
+ "invocations": [
+  {
+   "id": "i-1",
+   "kind": "invocation",
+   "authority_ref": "m-1",
+   "interpretation_ref": "a-1",
+   "t": "2026-11-04T10:00:00Z",
+   "actor": "agent:analysis-agent",
+   "declared": {
+    "action": "hplc.inject",
+    "resource": "plate:p-17/well-01",
+    "effect": "write_shared"
+   },
+   "proof": {
+    "kid": "agent-runtime",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "752c4ec98a392afa1e453b0f0183b5649944661d884780eebffe2370f2570c4d01bdd5a401ab14fae2db8ef34b2786ce5d770ec6f86684debf357a4b73a3fc02"
+   }
+  },
+  {
+   "id": "i-2",
+   "kind": "invocation",
+   "authority_ref": "m-1",
+   "interpretation_ref": "a-1",
+   "t": "2026-11-04T11:00:00Z",
+   "actor": "agent:analysis-agent",
+   "declared": {
+    "action": "hplc.inject",
+    "resource": "plate:p-17/well-02",
+    "effect": "write_shared"
+   },
+   "proof": {
+    "kid": "agent-runtime",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "e0b51b66d310076df574b7fcd8a5eb7c9630cf14e7e146564de2a69b1640faec87afbf9ab2c290b0e2ca9a3f5544db4c40b6a6ade0d75d183a692616b06d2d0e"
+   }
+  },
+  {
+   "id": "i-3",
+   "kind": "invocation",
+   "authority_ref": "m-1",
+   "interpretation_ref": "a-1",
+   "t": "2026-11-04T12:00:00Z",
+   "actor": "agent:analysis-agent",
+   "declared": {
+    "action": "hplc.inject",
+    "resource": "plate:p-17/well-03",
+    "effect": "write_shared"
+   },
+   "proof": {
+    "kid": "agent-runtime",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "f9e9ba318f3ba8b3c138b1381c9a928e4293166e3a9311ffff96150dfe0a7c29fd5383e7829f469cd280c28beb65f66b7f7738474a6c2915827206b866144005"
+   }
+  },
+  {
+   "id": "i-4",
+   "kind": "invocation",
+   "authority_ref": "m-1",
+   "interpretation_ref": "a-1",
+   "t": "2026-11-04T13:00:00Z",
+   "actor": "agent:analysis-agent",
+   "declared": {
+    "action": "hplc.inject",
+    "resource": "plate:p-17/well-04",
+    "effect": "write_shared"
+   },
+   "proof": {
+    "kid": "agent-runtime",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "912972cc57668e5b93a2f9bbec8458f08f9fada13042abdbc7e4dfde1d0e3d2c325bb296981277e433d851de5927fb075690094992f47a50a93ca7f1dadd0f00"
+   }
+  },
+  {
+   "id": "i-5",
+   "kind": "invocation",
+   "authority_ref": "m-1",
+   "interpretation_ref": "a-1",
+   "t": "2026-11-04T14:00:00Z",
+   "actor": "agent:analysis-agent",
+   "declared": {
+    "action": "hplc.inject",
+    "resource": "plate:p-17/well-05",
+    "effect": "write_shared"
+   },
+   "proof": {
+    "kid": "agent-runtime",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "d4a46011201aadcac7c74a4a720b3073eb68cb890011acb5325d417eecd9eea65bfb8b0ea47a54fdb5df414bbba7c530e978b3d73d692e72e893c41c95190a0a"
+   }
+  },
+  {
+   "id": "i-6",
+   "kind": "invocation",
+   "authority_ref": "m-1",
+   "interpretation_ref": "a-1",
+   "t": "2026-11-04T15:00:00Z",
+   "actor": "agent:analysis-agent",
+   "declared": {
+    "action": "hplc.inject",
+    "resource": "plate:p-17/well-06",
+    "effect": "write_shared"
+   },
+   "proof": {
+    "kid": "agent-runtime",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "7f465b0483af3d146b659327a76c0d765068e6ee15066175a7a1852766eb62b693ab1e081bc31dd0227f3f6c17e6bea341a1b91c53409ca5ecaa22bae7d86d09"
+   }
+  },
+  {
+   "id": "i-7",
+   "kind": "invocation",
+   "authority_ref": "m-1",
+   "interpretation_ref": "a-1",
+   "t": "2026-11-04T16:00:00Z",
+   "actor": "agent:analysis-agent",
+   "declared": {
+    "action": "hplc.inject",
+    "resource": "plate:p-17/well-07",
+    "effect": "write_shared"
+   },
+   "proof": {
+    "kid": "agent-runtime",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "a52dfc6dcf5033d2eb57ef8f6149e27b5a199078f032abc846537da187653832403d68a5f42d683b7e75faaa14ff5519b87ecf230059210cd92f6bdb602c3c0f"
+   }
+  },
+  {
+   "id": "i-8",
+   "kind": "invocation",
+   "authority_ref": "m-1",
+   "interpretation_ref": "a-1",
+   "t": "2026-11-04T17:00:00Z",
+   "actor": "agent:analysis-agent",
+   "declared": {
+    "action": "hplc.inject",
+    "resource": "plate:p-17/well-08",
+    "effect": "write_shared"
+   },
+   "proof": {
+    "kid": "agent-runtime",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "f21f53c8370373f9c0d44bee97ae5835245c79a669ba8d0c32c8d6fa6c55b5d5dfc6c8dd55fa051e0954ebd9ee3ee1cadbca1de00c5bd3698e56eeabe621c101"
+   }
+  },
+  {
+   "id": "i-9",
+   "kind": "invocation",
+   "authority_ref": "m-1",
+   "interpretation_ref": "a-1",
+   "t": "2026-11-04T18:00:00Z",
+   "actor": "agent:analysis-agent",
+   "declared": {
+    "action": "hplc.inject",
+    "resource": "plate:p-17/well-09",
+    "effect": "write_shared"
+   },
+   "proof": {
+    "kid": "agent-runtime",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "03aaf57c6a67c70be4272e9197c33bcfdaef2dbe7f670f74de4242519e778d95078811cf677f1036ab7cff25c0e8755d30ef75c4e14c10fa9a2ca5a64cf3ee08"
+   }
+  },
+  {
+   "id": "i-10",
+   "kind": "invocation",
+   "authority_ref": "m-1",
+   "interpretation_ref": "a-1",
+   "t": "2026-11-04T19:00:00Z",
+   "actor": "agent:analysis-agent",
+   "declared": {
+    "action": "hplc.inject",
+    "resource": "plate:p-17/well-10",
+    "effect": "write_shared"
+   },
+   "proof": {
+    "kid": "agent-runtime",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "27cde0f1308af67f8fa1d345113ebdaec50c4c08bf0b4613b1c715788fb73407c96d7fe8bf8f5c4a4a67866c5d28949d1cd54764e8cde78851cf1c0a8be7070c"
+   }
+  },
+  {
+   "id": "i-11",
+   "kind": "invocation",
+   "authority_ref": "m-1",
+   "interpretation_ref": "a-1",
+   "t": "2026-11-04T20:00:00Z",
+   "actor": "agent:analysis-agent",
+   "declared": {
+    "action": "hplc.inject",
+    "resource": "plate:p-17/well-11",
+    "effect": "write_shared"
+   },
+   "proof": {
+    "kid": "agent-runtime",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "59d31ba114be1f1b882411aff8095fb9a041cc5cbc41ededb4e0f0f78048e789f8107ff8ce31f5840106b7427d1522741c2d4efe2ab02fccc9d4c32d5c008f0e"
+   }
+  },
+  {
+   "id": "i-12",
+   "kind": "invocation",
+   "authority_ref": "m-1",
+   "interpretation_ref": "a-1",
+   "t": "2026-11-04T21:00:00Z",
+   "actor": "agent:analysis-agent",
+   "declared": {
+    "action": "hplc.inject",
+    "resource": "plate:p-17/well-12",
+    "effect": "write_shared"
+   },
+   "proof": {
+    "kid": "agent-runtime",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "8c8627107e56c6113dd889d30a2e60adfd5b36f591227d29870f91231b80e16bb1797c0d5dde427ae1bf670148d22ed333490a86e78b15034c8e678677e2f70b"
+   }
+  },
+  {
+   "id": "i-13",
+   "kind": "invocation",
+   "authority_ref": "m-1",
+   "interpretation_ref": "a-1",
+   "t": "2026-11-04T22:00:00Z",
+   "actor": "agent:analysis-agent",
+   "declared": {
+    "action": "hplc.inject",
+    "resource": "plate:p-17/well-13",
+    "effect": "write_shared"
+   },
+   "proof": {
+    "kid": "agent-runtime",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "caad6c820c3af202c1390c7051b0b5cbab28408417fc000010c20260776cf1a91095ef6e74adf0b2ab1cb2c07e97ee1e64a6bca01d471694b7cfe0c1c93cff0e"
+   }
+  },
+  {
+   "id": "i-14",
+   "kind": "invocation",
+   "authority_ref": "m-1",
+   "interpretation_ref": "a-1",
+   "t": "2026-11-04T23:00:00Z",
+   "actor": "agent:analysis-agent",
+   "declared": {
+    "action": "hplc.inject",
+    "resource": "plate:p-17/well-14",
+    "effect": "write_shared"
+   },
+   "proof": {
+    "kid": "agent-runtime",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "bbcd43c80e22d6bfcf107c6f143c9c33da6cb9f622fc6ab34ef7bf177407e7e7b9ccdb4984f27b6b7de2bbef3f493f58add818689bea05787346a31e03dfca05"
+   }
+  },
+  {
+   "id": "i-15",
+   "kind": "invocation",
+   "authority_ref": "m-1",
+   "interpretation_ref": "a-1",
+   "t": "2026-11-05T00:00:00Z",
+   "actor": "agent:analysis-agent",
+   "declared": {
+    "action": "hplc.inject",
+    "resource": "plate:p-17/well-15",
+    "effect": "write_shared"
+   },
+   "proof": {
+    "kid": "agent-runtime",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "33cf644501f6eb698f6301d8f85265700ded199b8711a78cda60478d7354af95cc14a7047ec2dcc6ac106033abe8b66461359c0608726637daf5056095f42f0d"
+   }
+  },
+  {
+   "id": "i-16",
+   "kind": "invocation",
+   "authority_ref": "m-1",
+   "interpretation_ref": "a-1",
+   "t": "2026-11-05T01:00:00Z",
+   "actor": "agent:analysis-agent",
+   "declared": {
+    "action": "hplc.inject",
+    "resource": "plate:p-17/well-16",
+    "effect": "write_shared"
+   },
+   "proof": {
+    "kid": "agent-runtime",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "15de120db14abd912f11f183463e9bb69de2141cf7e12a955b90bfe7bc5459ac8c8c6ea561afa1c4a19a3145372981f5e55a8a2a663b3fd3748ea3a04ddaa10b"
+   }
+  },
+  {
+   "id": "i-17",
+   "kind": "invocation",
+   "authority_ref": "m-1",
+   "interpretation_ref": "a-1",
+   "t": "2026-11-05T02:00:00Z",
+   "actor": "agent:analysis-agent",
+   "declared": {
+    "action": "hplc.inject",
+    "resource": "plate:p-17/well-17",
+    "effect": "write_shared"
+   },
+   "proof": {
+    "kid": "agent-runtime",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "7c03ea54fa76bc3052debaaa7bb5075552a438f3edf967107899c0db2c46234bc1001c4fb0089f6a5a4e7cd7770e602c055f7b6886b793b6926ab0af79504a08"
+   }
+  },
+  {
+   "id": "i-18",
+   "kind": "invocation",
+   "authority_ref": "m-1",
+   "interpretation_ref": "a-1",
+   "t": "2026-11-05T03:00:00Z",
+   "actor": "agent:analysis-agent",
+   "declared": {
+    "action": "hplc.inject",
+    "resource": "plate:p-17/well-18",
+    "effect": "write_shared"
+   },
+   "proof": {
+    "kid": "agent-runtime",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "fceb871772eff9a0c1606e51c001a3d556f7763d61e18111eca48e69e2da4a4c08c90b8bd100d02aa75251695a0fc37785d4dc84c829edd0dc4293550a564300"
+   }
+  },
+  {
+   "id": "i-19",
+   "kind": "invocation",
+   "authority_ref": "m-1",
+   "interpretation_ref": "a-1",
+   "t": "2026-11-05T04:00:00Z",
+   "actor": "agent:analysis-agent",
+   "declared": {
+    "action": "hplc.inject",
+    "resource": "plate:p-17/well-19",
+    "effect": "write_shared"
+   },
+   "proof": {
+    "kid": "agent-runtime",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "22a3ee0e1dfbc9d63939c65f794c1241eb0501a4b46a50469824d0cb177f66864950494cbcbb1164405517ed50db02ba4691d13b2e8711cb640430a836829e08"
+   }
+  },
+  {
+   "id": "i-20",
+   "kind": "invocation",
+   "authority_ref": "m-1",
+   "interpretation_ref": "a-1",
+   "t": "2026-11-05T05:00:00Z",
+   "actor": "agent:analysis-agent",
+   "declared": {
+    "action": "hplc.inject",
+    "resource": "plate:p-17/well-20",
+    "effect": "write_shared"
+   },
+   "proof": {
+    "kid": "agent-runtime",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "d43a9b684b85ffba68d1e859b53be3f87e9e4376ccfa5d37d2007cd5a516542c25b33d496b407992badf0bb430fb8d6c61cbeca37779c678e1e440c512bf4e03"
+   }
+  }
+ ],
+ "effects": [
+  {
+   "id": "e-1",
+   "kind": "effect",
+   "invocation": "i-1",
+   "observed_by": "hplc-control.lab.example",
+   "assurance": "L3",
+   "executed": {
+    "action": "hplc.inject",
+    "resource": "plate:p-17/well-01",
+    "effect": "write_shared",
+    "released": [],
+    "reversible": false,
+    "value": {
+     "amount": "1",
+     "unit": "count:injections",
+     "period_spent": {
+      "604800": {
+       "from": 1793606400,
+       "total": "1"
+      }
+     }
+    },
+    "t": "2026-11-04T10:00:00Z"
+   },
+   "x-instrument": {
+    "method": "hplc-method:m-7",
+    "run": "run-1"
+   },
+   "proof": {
+    "kid": "hplc-control",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "a3d1b42101cae454169488d7f0983331acebe40ff0138d9e040853bd67996cedc5410cf7977d31a70c81e0bcbb983060b46c4cfdd03458e084a487e6ca3bd901"
+   }
+  },
+  {
+   "id": "e-2",
+   "kind": "effect",
+   "invocation": "i-2",
+   "observed_by": "hplc-control.lab.example",
+   "assurance": "L3",
+   "executed": {
+    "action": "hplc.inject",
+    "resource": "plate:p-17/well-02",
+    "effect": "write_shared",
+    "released": [],
+    "reversible": false,
+    "value": {
+     "amount": "1",
+     "unit": "count:injections",
+     "period_spent": {
+      "604800": {
+       "from": 1793606400,
+       "total": "2"
+      }
+     }
+    },
+    "t": "2026-11-04T11:00:00Z"
+   },
+   "x-instrument": {
+    "method": "hplc-method:m-7",
+    "run": "run-2"
+   },
+   "proof": {
+    "kid": "hplc-control",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "f484c53dade4a36076d929eb1b1e13cf3dd69010a1d29ead018d8a3488f78c58683a92735047345056d1e3cff991207525aac88e562f9d7b7ee55449dffd600c"
+   }
+  },
+  {
+   "id": "e-3",
+   "kind": "effect",
+   "invocation": "i-3",
+   "observed_by": "hplc-control.lab.example",
+   "assurance": "L3",
+   "executed": {
+    "action": "hplc.inject",
+    "resource": "plate:p-17/well-03",
+    "effect": "write_shared",
+    "released": [],
+    "reversible": false,
+    "value": {
+     "amount": "1",
+     "unit": "count:injections",
+     "period_spent": {
+      "604800": {
+       "from": 1793606400,
+       "total": "3"
+      }
+     }
+    },
+    "t": "2026-11-04T12:00:00Z"
+   },
+   "x-instrument": {
+    "method": "hplc-method:m-7",
+    "run": "run-3"
+   },
+   "proof": {
+    "kid": "hplc-control",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "142bb945e5b1e310650893fc6498d214d0f28bbd446795484c5a53578dec1fca3594e8e5b5f28cc6c97937692b2213b705d9c22ba38c5ca4caeec33e99ff6e02"
+   }
+  },
+  {
+   "id": "e-4",
+   "kind": "effect",
+   "invocation": "i-4",
+   "observed_by": "hplc-control.lab.example",
+   "assurance": "L3",
+   "executed": {
+    "action": "hplc.inject",
+    "resource": "plate:p-17/well-04",
+    "effect": "write_shared",
+    "released": [],
+    "reversible": false,
+    "value": {
+     "amount": "1",
+     "unit": "count:injections",
+     "period_spent": {
+      "604800": {
+       "from": 1793606400,
+       "total": "4"
+      }
+     }
+    },
+    "t": "2026-11-04T13:00:00Z"
+   },
+   "x-instrument": {
+    "method": "hplc-method:m-7",
+    "run": "run-4"
+   },
+   "proof": {
+    "kid": "hplc-control",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "1b7958dda2b2dbf62748388fe454c3b4d1db432ddf30f22e9a55c13e9a9c3d8eaa6175a85bac3579ebab63c9f531c0be1d7ea463472930c41d8f7c285b4c0407"
+   }
+  },
+  {
+   "id": "e-5",
+   "kind": "effect",
+   "invocation": "i-5",
+   "observed_by": "hplc-control.lab.example",
+   "assurance": "L3",
+   "executed": {
+    "action": "hplc.inject",
+    "resource": "plate:p-17/well-05",
+    "effect": "write_shared",
+    "released": [],
+    "reversible": false,
+    "value": {
+     "amount": "1",
+     "unit": "count:injections",
+     "period_spent": {
+      "604800": {
+       "from": 1793606400,
+       "total": "5"
+      }
+     }
+    },
+    "t": "2026-11-04T14:00:00Z"
+   },
+   "x-instrument": {
+    "method": "hplc-method:m-7",
+    "run": "run-5"
+   },
+   "proof": {
+    "kid": "hplc-control",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "5d1fa8c508caa62d661a62f212658d6f2b4185453d87cef17a8f69bc2557033a321d66becf9d7a9df645be52c445df48d0ea1f9250d2306839c5e62a036fcd09"
+   }
+  },
+  {
+   "id": "e-6",
+   "kind": "effect",
+   "invocation": "i-6",
+   "observed_by": "hplc-control.lab.example",
+   "assurance": "L3",
+   "executed": {
+    "action": "hplc.inject",
+    "resource": "plate:p-17/well-06",
+    "effect": "write_shared",
+    "released": [],
+    "reversible": false,
+    "value": {
+     "amount": "1",
+     "unit": "count:injections",
+     "period_spent": {
+      "604800": {
+       "from": 1793606400,
+       "total": "6"
+      }
+     }
+    },
+    "t": "2026-11-04T15:00:00Z"
+   },
+   "x-instrument": {
+    "method": "hplc-method:m-7",
+    "run": "run-6"
+   },
+   "proof": {
+    "kid": "hplc-control",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "9750a48b74fc8a8ca44a9c93a76daf8075f9dbd9258bd2eb611c2e1e0fa47ac1b79642ee921625aabe5503f58bae6ec709b255d42aad53ebc0adcc8ae3bdbe0b"
+   }
+  },
+  {
+   "id": "e-7",
+   "kind": "effect",
+   "invocation": "i-7",
+   "observed_by": "hplc-control.lab.example",
+   "assurance": "L3",
+   "executed": {
+    "action": "hplc.inject",
+    "resource": "plate:p-17/well-07",
+    "effect": "write_shared",
+    "released": [],
+    "reversible": false,
+    "value": {
+     "amount": "1",
+     "unit": "count:injections",
+     "period_spent": {
+      "604800": {
+       "from": 1793606400,
+       "total": "7"
+      }
+     }
+    },
+    "t": "2026-11-04T16:00:00Z"
+   },
+   "x-instrument": {
+    "method": "hplc-method:m-7",
+    "run": "run-7"
+   },
+   "proof": {
+    "kid": "hplc-control",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "badac592f9f38dfe8340e5f90c7a73ccf89583210e6586ab7141f9ae7ee4e44e9caebab6c0e404b2c3afaceef9adb4148070d243fd7db09382e615d2c5718a0e"
+   }
+  },
+  {
+   "id": "e-8",
+   "kind": "effect",
+   "invocation": "i-8",
+   "observed_by": "hplc-control.lab.example",
+   "assurance": "L3",
+   "executed": {
+    "action": "hplc.inject",
+    "resource": "plate:p-17/well-08",
+    "effect": "write_shared",
+    "released": [],
+    "reversible": false,
+    "value": {
+     "amount": "1",
+     "unit": "count:injections",
+     "period_spent": {
+      "604800": {
+       "from": 1793606400,
+       "total": "8"
+      }
+     }
+    },
+    "t": "2026-11-04T17:00:00Z"
+   },
+   "x-instrument": {
+    "method": "hplc-method:m-7",
+    "run": "run-8"
+   },
+   "proof": {
+    "kid": "hplc-control",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "afde7438358f793b1e33fd48ebb374fade24a21fc4ec9e9f16b2593047a612b842983838e898210a052be14fa40f75ed14842319de0ff9fd3323f3446855980c"
+   }
+  },
+  {
+   "id": "e-9",
+   "kind": "effect",
+   "invocation": "i-9",
+   "observed_by": "hplc-control.lab.example",
+   "assurance": "L3",
+   "executed": {
+    "action": "hplc.inject",
+    "resource": "plate:p-17/well-09",
+    "effect": "write_shared",
+    "released": [],
+    "reversible": false,
+    "value": {
+     "amount": "1",
+     "unit": "count:injections",
+     "period_spent": {
+      "604800": {
+       "from": 1793606400,
+       "total": "9"
+      }
+     }
+    },
+    "t": "2026-11-04T18:00:00Z"
+   },
+   "x-instrument": {
+    "method": "hplc-method:m-7",
+    "run": "run-9"
+   },
+   "proof": {
+    "kid": "hplc-control",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "bc8e31d6a09fa0113581365889163d3d244813fbf8059f8585375917ffed0b803dda705ce5c04d7eb647c378fb80679532c67050a427dbf0c3aa4d86604da708"
+   }
+  },
+  {
+   "id": "e-10",
+   "kind": "effect",
+   "invocation": "i-10",
+   "observed_by": "hplc-control.lab.example",
+   "assurance": "L3",
+   "executed": {
+    "action": "hplc.inject",
+    "resource": "plate:p-17/well-10",
+    "effect": "write_shared",
+    "released": [],
+    "reversible": false,
+    "value": {
+     "amount": "1",
+     "unit": "count:injections",
+     "period_spent": {
+      "604800": {
+       "from": 1793606400,
+       "total": "10"
+      }
+     }
+    },
+    "t": "2026-11-04T19:00:00Z"
+   },
+   "x-instrument": {
+    "method": "hplc-method:m-7",
+    "run": "run-10"
+   },
+   "proof": {
+    "kid": "hplc-control",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "1c9f8df10d7236a95c5f6b10794268a5e23e344f64fbb632b8c47b525b9609c8c118ae5248f395a38f6472046bdef4370af94e840c0c13d57077f17285d4c50c"
+   }
+  },
+  {
+   "id": "e-11",
+   "kind": "effect",
+   "invocation": "i-11",
+   "observed_by": "hplc-control.lab.example",
+   "assurance": "L3",
+   "executed": {
+    "action": "hplc.inject",
+    "resource": "plate:p-17/well-11",
+    "effect": "write_shared",
+    "released": [],
+    "reversible": false,
+    "value": {
+     "amount": "1",
+     "unit": "count:injections",
+     "period_spent": {
+      "604800": {
+       "from": 1793606400,
+       "total": "11"
+      }
+     }
+    },
+    "t": "2026-11-04T20:00:00Z"
+   },
+   "x-instrument": {
+    "method": "hplc-method:m-7",
+    "run": "run-11"
+   },
+   "proof": {
+    "kid": "hplc-control",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "7a29c3f532ffc042b640ffe3659a67ec20fb1bf5917184b18c648d7ef66b9af530cf43802cca5b4c5915c9e742cc7c52aabbff8072beeb57dd0cf2fae9aeaa0b"
+   }
+  },
+  {
+   "id": "e-12",
+   "kind": "effect",
+   "invocation": "i-12",
+   "observed_by": "hplc-control.lab.example",
+   "assurance": "L3",
+   "executed": {
+    "action": "hplc.inject",
+    "resource": "plate:p-17/well-12",
+    "effect": "write_shared",
+    "released": [],
+    "reversible": false,
+    "value": {
+     "amount": "1",
+     "unit": "count:injections",
+     "period_spent": {
+      "604800": {
+       "from": 1793606400,
+       "total": "12"
+      }
+     }
+    },
+    "t": "2026-11-04T21:00:00Z"
+   },
+   "x-instrument": {
+    "method": "hplc-method:m-7",
+    "run": "run-12"
+   },
+   "proof": {
+    "kid": "hplc-control",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "3dbd57cc7e5465d5d48e3183eba62787d5b96c60b25d777927d0313b94bfa9f364701829045d8d752ebca7d73f96723b969ef69a26c91334359dad463e52dc00"
+   }
+  },
+  {
+   "id": "e-13",
+   "kind": "effect",
+   "invocation": "i-13",
+   "observed_by": "hplc-control.lab.example",
+   "assurance": "L3",
+   "executed": {
+    "action": "hplc.inject",
+    "resource": "plate:p-17/well-13",
+    "effect": "write_shared",
+    "released": [],
+    "reversible": false,
+    "value": {
+     "amount": "1",
+     "unit": "count:injections",
+     "period_spent": {
+      "604800": {
+       "from": 1793606400,
+       "total": "13"
+      }
+     }
+    },
+    "t": "2026-11-04T22:00:00Z"
+   },
+   "x-instrument": {
+    "method": "hplc-method:m-7",
+    "run": "run-13"
+   },
+   "proof": {
+    "kid": "hplc-control",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "b0e917842e095f8347200f8c7917b47938e3363f672cfae513ea803a296793acbc5945260861d12ea2f0ec683186e45ebe56df76752789d0905f0948b4d4bc08"
+   }
+  },
+  {
+   "id": "e-14",
+   "kind": "effect",
+   "invocation": "i-14",
+   "observed_by": "hplc-control.lab.example",
+   "assurance": "L3",
+   "executed": {
+    "action": "hplc.inject",
+    "resource": "plate:p-17/well-14",
+    "effect": "write_shared",
+    "released": [],
+    "reversible": false,
+    "value": {
+     "amount": "1",
+     "unit": "count:injections",
+     "period_spent": {
+      "604800": {
+       "from": 1793606400,
+       "total": "14"
+      }
+     }
+    },
+    "t": "2026-11-04T23:00:00Z"
+   },
+   "x-instrument": {
+    "method": "hplc-method:m-7",
+    "run": "run-14"
+   },
+   "proof": {
+    "kid": "hplc-control",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "7e63267e6c097f4a72a26995b2539b2b624239730dbce94a54bbbbcada2e0b28890fb2657ee1b2c47ce814cf459e8d03799f28afd3d0cb7eafc15efff3a6990a"
+   }
+  },
+  {
+   "id": "e-15",
+   "kind": "effect",
+   "invocation": "i-15",
+   "observed_by": "hplc-control.lab.example",
+   "assurance": "L3",
+   "executed": {
+    "action": "hplc.inject",
+    "resource": "plate:p-17/well-15",
+    "effect": "write_shared",
+    "released": [],
+    "reversible": false,
+    "value": {
+     "amount": "1",
+     "unit": "count:injections",
+     "period_spent": {
+      "604800": {
+       "from": 1793606400,
+       "total": "15"
+      }
+     }
+    },
+    "t": "2026-11-05T00:00:00Z"
+   },
+   "x-instrument": {
+    "method": "hplc-method:m-7",
+    "run": "run-15"
+   },
+   "proof": {
+    "kid": "hplc-control",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "6468de1ad485a7f175f3dac8649ecae8dee8123a1e4cb5678044a31a609e7e24d1689afca80f248d1da3e7fee0f82ec5aa875d57af7ee2dc61cb4f003383c00d"
+   }
+  },
+  {
+   "id": "e-16",
+   "kind": "effect",
+   "invocation": "i-16",
+   "observed_by": "hplc-control.lab.example",
+   "assurance": "L3",
+   "executed": {
+    "action": "hplc.inject",
+    "resource": "plate:p-17/well-16",
+    "effect": "write_shared",
+    "released": [],
+    "reversible": false,
+    "value": {
+     "amount": "1",
+     "unit": "count:injections",
+     "period_spent": {
+      "604800": {
+       "from": 1793606400,
+       "total": "16"
+      }
+     }
+    },
+    "t": "2026-11-05T01:00:00Z"
+   },
+   "x-instrument": {
+    "method": "hplc-method:m-7",
+    "run": "run-16"
+   },
+   "proof": {
+    "kid": "hplc-control",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "b733ee14286994e96090231446f752db068e77d6fb5eb8204726340d1c6722f40a5a1d8188afce640adaf2e1783a89fad65b22ca08cedd6180eb9fe0369ea50b"
+   }
+  },
+  {
+   "id": "e-17",
+   "kind": "effect",
+   "invocation": "i-17",
+   "observed_by": "hplc-control.lab.example",
+   "assurance": "L3",
+   "executed": {
+    "action": "hplc.inject",
+    "resource": "plate:p-17/well-17",
+    "effect": "write_shared",
+    "released": [],
+    "reversible": false,
+    "value": {
+     "amount": "1",
+     "unit": "count:injections",
+     "period_spent": {
+      "604800": {
+       "from": 1793606400,
+       "total": "17"
+      }
+     }
+    },
+    "t": "2026-11-05T02:00:00Z"
+   },
+   "x-instrument": {
+    "method": "hplc-method:m-7",
+    "run": "run-17"
+   },
+   "proof": {
+    "kid": "hplc-control",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "70874aa01a550fb269c62e2c063ac55908e03e3b8ea941c5faa3a1568d8c70f04fe0cfd8577ba709cb47fbb11ff260e137a26e5083e193b8a2e05d7febc6020c"
+   }
+  },
+  {
+   "id": "e-18",
+   "kind": "effect",
+   "invocation": "i-18",
+   "observed_by": "hplc-control.lab.example",
+   "assurance": "L3",
+   "executed": {
+    "action": "hplc.inject",
+    "resource": "plate:p-17/well-18",
+    "effect": "write_shared",
+    "released": [],
+    "reversible": false,
+    "value": {
+     "amount": "1",
+     "unit": "count:injections",
+     "period_spent": {
+      "604800": {
+       "from": 1793606400,
+       "total": "18"
+      }
+     }
+    },
+    "t": "2026-11-05T03:00:00Z"
+   },
+   "x-instrument": {
+    "method": "hplc-method:m-7",
+    "run": "run-18"
+   },
+   "proof": {
+    "kid": "hplc-control",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "911e63fbc29d2ba3a0f88de01bb0f8f3af0a0ebbae254dc6c20df513520887e8829c09831ee6cfedd59816ab2e7eeefe2c9237992572bcd3bcd1c7808a437b0e"
+   }
+  },
+  {
+   "id": "e-19",
+   "kind": "effect",
+   "invocation": "i-19",
+   "observed_by": "hplc-control.lab.example",
+   "assurance": "L3",
+   "executed": {
+    "action": "hplc.inject",
+    "resource": "plate:p-17/well-19",
+    "effect": "write_shared",
+    "released": [],
+    "reversible": false,
+    "value": {
+     "amount": "1",
+     "unit": "count:injections",
+     "period_spent": {
+      "604800": {
+       "from": 1793606400,
+       "total": "19"
+      }
+     }
+    },
+    "t": "2026-11-05T04:00:00Z"
+   },
+   "x-instrument": {
+    "method": "hplc-method:m-7",
+    "run": "run-19"
+   },
+   "proof": {
+    "kid": "hplc-control",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "e2a21802ea3b7817d2a06c42be0cba3c9c46e88d6e896b1e1c20bf4c0aff26f710378b0a062f7de8ff92b6aef7df4c2b03d74d765d25bad82ce0b3e8b7c13504"
+   }
+  }
+ ]
+}

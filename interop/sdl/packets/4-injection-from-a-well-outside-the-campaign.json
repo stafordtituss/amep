@@ -1,0 +1,604 @@
+{
+ "amep_version": "0.3",
+ "mandates": [
+  {
+   "id": "m-1",
+   "kind": "mandate",
+   "principal": "researcher:r-ortiz",
+   "subject_agent": "agent:analysis-agent",
+   "claims": {
+    "actions": [
+     "hplc.inject"
+    ],
+    "resources": [
+     "plate:p-17/*"
+    ],
+    "ceiling": "write_shared",
+    "exp": "2026-11-09T08:00:00Z",
+    "nbf": "2026-11-02T08:00:00Z",
+    "purpose": "campaign:c-42",
+    "limits": [
+     {
+      "unit": "count:injections",
+      "per_period": "20",
+      "period": 604800,
+      "actions": [
+       "hplc.inject"
+      ],
+      "counted_by": "hplc-control.lab.example"
+     }
+    ]
+   },
+   "x-campaign": {
+    "campaign": "c-42",
+    "method": "hplc-method:m-7",
+    "note": "approved campaign: 20 injections"
+   },
+   "proof": {
+    "kid": "researcher",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "30dd5b9e1d2b921451a2425609ae7c5ecfb4d4b0d18c3b76fbfd68707b7238ecb15f2b4df51e1c183cc02d1ad659e6e59a47c61febeb003dbf07e932ecd9a40a"
+   }
+  }
+ ],
+ "interpretations": [
+  {
+   "id": "a-1",
+   "kind": "interpretation",
+   "source": "customer",
+   "adapter": "sdl:hplc.inject",
+   "version": "lab-map-r2",
+   "proof": {
+    "kid": "agent-runtime",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "05215c902dae61de7a519250f75e06788bde831b7a11bb2c9fc9ac52e25ff320921269594266451eca4841487e61b94f95cdc87e46a012daf221b727afc95808"
+   }
+  }
+ ],
+ "invocations": [
+  {
+   "id": "i-1",
+   "kind": "invocation",
+   "authority_ref": "m-1",
+   "interpretation_ref": "a-1",
+   "t": "2026-11-04T10:00:00Z",
+   "actor": "agent:analysis-agent",
+   "declared": {
+    "action": "hplc.inject",
+    "resource": "plate:p-17/well-01",
+    "effect": "write_shared"
+   },
+   "proof": {
+    "kid": "agent-runtime",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "752c4ec98a392afa1e453b0f0183b5649944661d884780eebffe2370f2570c4d01bdd5a401ab14fae2db8ef34b2786ce5d770ec6f86684debf357a4b73a3fc02"
+   }
+  },
+  {
+   "id": "i-2",
+   "kind": "invocation",
+   "authority_ref": "m-1",
+   "interpretation_ref": "a-1",
+   "t": "2026-11-04T11:00:00Z",
+   "actor": "agent:analysis-agent",
+   "declared": {
+    "action": "hplc.inject",
+    "resource": "plate:p-17/well-02",
+    "effect": "write_shared"
+   },
+   "proof": {
+    "kid": "agent-runtime",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "e0b51b66d310076df574b7fcd8a5eb7c9630cf14e7e146564de2a69b1640faec87afbf9ab2c290b0e2ca9a3f5544db4c40b6a6ade0d75d183a692616b06d2d0e"
+   }
+  },
+  {
+   "id": "i-3",
+   "kind": "invocation",
+   "authority_ref": "m-1",
+   "interpretation_ref": "a-1",
+   "t": "2026-11-04T12:00:00Z",
+   "actor": "agent:analysis-agent",
+   "declared": {
+    "action": "hplc.inject",
+    "resource": "plate:p-17/well-03",
+    "effect": "write_shared"
+   },
+   "proof": {
+    "kid": "agent-runtime",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "f9e9ba318f3ba8b3c138b1381c9a928e4293166e3a9311ffff96150dfe0a7c29fd5383e7829f469cd280c28beb65f66b7f7738474a6c2915827206b866144005"
+   }
+  },
+  {
+   "id": "i-4",
+   "kind": "invocation",
+   "authority_ref": "m-1",
+   "interpretation_ref": "a-1",
+   "t": "2026-11-04T13:00:00Z",
+   "actor": "agent:analysis-agent",
+   "declared": {
+    "action": "hplc.inject",
+    "resource": "plate:p-17/well-04",
+    "effect": "write_shared"
+   },
+   "proof": {
+    "kid": "agent-runtime",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "912972cc57668e5b93a2f9bbec8458f08f9fada13042abdbc7e4dfde1d0e3d2c325bb296981277e433d851de5927fb075690094992f47a50a93ca7f1dadd0f00"
+   }
+  },
+  {
+   "id": "i-5",
+   "kind": "invocation",
+   "authority_ref": "m-1",
+   "interpretation_ref": "a-1",
+   "t": "2026-11-04T14:00:00Z",
+   "actor": "agent:analysis-agent",
+   "declared": {
+    "action": "hplc.inject",
+    "resource": "plate:p-17/well-05",
+    "effect": "write_shared"
+   },
+   "proof": {
+    "kid": "agent-runtime",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "d4a46011201aadcac7c74a4a720b3073eb68cb890011acb5325d417eecd9eea65bfb8b0ea47a54fdb5df414bbba7c530e978b3d73d692e72e893c41c95190a0a"
+   }
+  },
+  {
+   "id": "i-6",
+   "kind": "invocation",
+   "authority_ref": "m-1",
+   "interpretation_ref": "a-1",
+   "t": "2026-11-04T15:00:00Z",
+   "actor": "agent:analysis-agent",
+   "declared": {
+    "action": "hplc.inject",
+    "resource": "plate:p-17/well-06",
+    "effect": "write_shared"
+   },
+   "proof": {
+    "kid": "agent-runtime",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "7f465b0483af3d146b659327a76c0d765068e6ee15066175a7a1852766eb62b693ab1e081bc31dd0227f3f6c17e6bea341a1b91c53409ca5ecaa22bae7d86d09"
+   }
+  },
+  {
+   "id": "i-7",
+   "kind": "invocation",
+   "authority_ref": "m-1",
+   "interpretation_ref": "a-1",
+   "t": "2026-11-04T16:00:00Z",
+   "actor": "agent:analysis-agent",
+   "declared": {
+    "action": "hplc.inject",
+    "resource": "plate:p-23/well-07",
+    "effect": "write_shared"
+   },
+   "proof": {
+    "kid": "agent-runtime",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "e65e12d49542c00871b6a8ec9b4cef52df89a906da719b82de503a046ffd58ad79fd60f418a188cff5a55cadf2d536ca82e56d70082de39d232451c3050ade01"
+   }
+  },
+  {
+   "id": "i-8",
+   "kind": "invocation",
+   "authority_ref": "m-1",
+   "interpretation_ref": "a-1",
+   "t": "2026-11-04T17:00:00Z",
+   "actor": "agent:analysis-agent",
+   "declared": {
+    "action": "hplc.inject",
+    "resource": "plate:p-17/well-08",
+    "effect": "write_shared"
+   },
+   "proof": {
+    "kid": "agent-runtime",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "f21f53c8370373f9c0d44bee97ae5835245c79a669ba8d0c32c8d6fa6c55b5d5dfc6c8dd55fa051e0954ebd9ee3ee1cadbca1de00c5bd3698e56eeabe621c101"
+   }
+  },
+  {
+   "id": "i-9",
+   "kind": "invocation",
+   "authority_ref": "m-1",
+   "interpretation_ref": "a-1",
+   "t": "2026-11-04T18:00:00Z",
+   "actor": "agent:analysis-agent",
+   "declared": {
+    "action": "hplc.inject",
+    "resource": "plate:p-17/well-09",
+    "effect": "write_shared"
+   },
+   "proof": {
+    "kid": "agent-runtime",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "03aaf57c6a67c70be4272e9197c33bcfdaef2dbe7f670f74de4242519e778d95078811cf677f1036ab7cff25c0e8755d30ef75c4e14c10fa9a2ca5a64cf3ee08"
+   }
+  },
+  {
+   "id": "i-10",
+   "kind": "invocation",
+   "authority_ref": "m-1",
+   "interpretation_ref": "a-1",
+   "t": "2026-11-04T19:00:00Z",
+   "actor": "agent:analysis-agent",
+   "declared": {
+    "action": "hplc.inject",
+    "resource": "plate:p-17/well-10",
+    "effect": "write_shared"
+   },
+   "proof": {
+    "kid": "agent-runtime",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "27cde0f1308af67f8fa1d345113ebdaec50c4c08bf0b4613b1c715788fb73407c96d7fe8bf8f5c4a4a67866c5d28949d1cd54764e8cde78851cf1c0a8be7070c"
+   }
+  }
+ ],
+ "effects": [
+  {
+   "id": "e-1",
+   "kind": "effect",
+   "invocation": "i-1",
+   "observed_by": "hplc-control.lab.example",
+   "assurance": "L3",
+   "executed": {
+    "action": "hplc.inject",
+    "resource": "plate:p-17/well-01",
+    "effect": "write_shared",
+    "released": [],
+    "reversible": false,
+    "value": {
+     "amount": "1",
+     "unit": "count:injections",
+     "period_spent": {
+      "604800": {
+       "from": 1793606400,
+       "total": "1"
+      }
+     }
+    },
+    "t": "2026-11-04T10:00:00Z"
+   },
+   "x-instrument": {
+    "method": "hplc-method:m-7",
+    "run": "run-1"
+   },
+   "proof": {
+    "kid": "hplc-control",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "a3d1b42101cae454169488d7f0983331acebe40ff0138d9e040853bd67996cedc5410cf7977d31a70c81e0bcbb983060b46c4cfdd03458e084a487e6ca3bd901"
+   }
+  },
+  {
+   "id": "e-2",
+   "kind": "effect",
+   "invocation": "i-2",
+   "observed_by": "hplc-control.lab.example",
+   "assurance": "L3",
+   "executed": {
+    "action": "hplc.inject",
+    "resource": "plate:p-17/well-02",
+    "effect": "write_shared",
+    "released": [],
+    "reversible": false,
+    "value": {
+     "amount": "1",
+     "unit": "count:injections",
+     "period_spent": {
+      "604800": {
+       "from": 1793606400,
+       "total": "2"
+      }
+     }
+    },
+    "t": "2026-11-04T11:00:00Z"
+   },
+   "x-instrument": {
+    "method": "hplc-method:m-7",
+    "run": "run-2"
+   },
+   "proof": {
+    "kid": "hplc-control",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "f484c53dade4a36076d929eb1b1e13cf3dd69010a1d29ead018d8a3488f78c58683a92735047345056d1e3cff991207525aac88e562f9d7b7ee55449dffd600c"
+   }
+  },
+  {
+   "id": "e-3",
+   "kind": "effect",
+   "invocation": "i-3",
+   "observed_by": "hplc-control.lab.example",
+   "assurance": "L3",
+   "executed": {
+    "action": "hplc.inject",
+    "resource": "plate:p-17/well-03",
+    "effect": "write_shared",
+    "released": [],
+    "reversible": false,
+    "value": {
+     "amount": "1",
+     "unit": "count:injections",
+     "period_spent": {
+      "604800": {
+       "from": 1793606400,
+       "total": "3"
+      }
+     }
+    },
+    "t": "2026-11-04T12:00:00Z"
+   },
+   "x-instrument": {
+    "method": "hplc-method:m-7",
+    "run": "run-3"
+   },
+   "proof": {
+    "kid": "hplc-control",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "142bb945e5b1e310650893fc6498d214d0f28bbd446795484c5a53578dec1fca3594e8e5b5f28cc6c97937692b2213b705d9c22ba38c5ca4caeec33e99ff6e02"
+   }
+  },
+  {
+   "id": "e-4",
+   "kind": "effect",
+   "invocation": "i-4",
+   "observed_by": "hplc-control.lab.example",
+   "assurance": "L3",
+   "executed": {
+    "action": "hplc.inject",
+    "resource": "plate:p-17/well-04",
+    "effect": "write_shared",
+    "released": [],
+    "reversible": false,
+    "value": {
+     "amount": "1",
+     "unit": "count:injections",
+     "period_spent": {
+      "604800": {
+       "from": 1793606400,
+       "total": "4"
+      }
+     }
+    },
+    "t": "2026-11-04T13:00:00Z"
+   },
+   "x-instrument": {
+    "method": "hplc-method:m-7",
+    "run": "run-4"
+   },
+   "proof": {
+    "kid": "hplc-control",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "1b7958dda2b2dbf62748388fe454c3b4d1db432ddf30f22e9a55c13e9a9c3d8eaa6175a85bac3579ebab63c9f531c0be1d7ea463472930c41d8f7c285b4c0407"
+   }
+  },
+  {
+   "id": "e-5",
+   "kind": "effect",
+   "invocation": "i-5",
+   "observed_by": "hplc-control.lab.example",
+   "assurance": "L3",
+   "executed": {
+    "action": "hplc.inject",
+    "resource": "plate:p-17/well-05",
+    "effect": "write_shared",
+    "released": [],
+    "reversible": false,
+    "value": {
+     "amount": "1",
+     "unit": "count:injections",
+     "period_spent": {
+      "604800": {
+       "from": 1793606400,
+       "total": "5"
+      }
+     }
+    },
+    "t": "2026-11-04T14:00:00Z"
+   },
+   "x-instrument": {
+    "method": "hplc-method:m-7",
+    "run": "run-5"
+   },
+   "proof": {
+    "kid": "hplc-control",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "5d1fa8c508caa62d661a62f212658d6f2b4185453d87cef17a8f69bc2557033a321d66becf9d7a9df645be52c445df48d0ea1f9250d2306839c5e62a036fcd09"
+   }
+  },
+  {
+   "id": "e-6",
+   "kind": "effect",
+   "invocation": "i-6",
+   "observed_by": "hplc-control.lab.example",
+   "assurance": "L3",
+   "executed": {
+    "action": "hplc.inject",
+    "resource": "plate:p-17/well-06",
+    "effect": "write_shared",
+    "released": [],
+    "reversible": false,
+    "value": {
+     "amount": "1",
+     "unit": "count:injections",
+     "period_spent": {
+      "604800": {
+       "from": 1793606400,
+       "total": "6"
+      }
+     }
+    },
+    "t": "2026-11-04T15:00:00Z"
+   },
+   "x-instrument": {
+    "method": "hplc-method:m-7",
+    "run": "run-6"
+   },
+   "proof": {
+    "kid": "hplc-control",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "9750a48b74fc8a8ca44a9c93a76daf8075f9dbd9258bd2eb611c2e1e0fa47ac1b79642ee921625aabe5503f58bae6ec709b255d42aad53ebc0adcc8ae3bdbe0b"
+   }
+  },
+  {
+   "id": "e-7",
+   "kind": "effect",
+   "invocation": "i-7",
+   "observed_by": "hplc-control.lab.example",
+   "assurance": "L3",
+   "executed": {
+    "action": "hplc.inject",
+    "resource": "plate:p-23/well-07",
+    "effect": "write_shared",
+    "released": [],
+    "reversible": false,
+    "value": {
+     "amount": "1",
+     "unit": "count:injections",
+     "period_spent": {
+      "604800": {
+       "from": 1793606400,
+       "total": "7"
+      }
+     }
+    },
+    "t": "2026-11-04T16:00:00Z"
+   },
+   "x-instrument": {
+    "method": "hplc-method:m-7",
+    "run": "run-7"
+   },
+   "proof": {
+    "kid": "hplc-control",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "fdebe8dc8588785701c64588bbf3ef3f60b0d6b8193266c531df536fae8ebf4e78a63e3e9a15f951a1e5b12da1c02ff923326cd4c6b7f71090d4e052aa888601"
+   }
+  },
+  {
+   "id": "e-8",
+   "kind": "effect",
+   "invocation": "i-8",
+   "observed_by": "hplc-control.lab.example",
+   "assurance": "L3",
+   "executed": {
+    "action": "hplc.inject",
+    "resource": "plate:p-17/well-08",
+    "effect": "write_shared",
+    "released": [],
+    "reversible": false,
+    "value": {
+     "amount": "1",
+     "unit": "count:injections",
+     "period_spent": {
+      "604800": {
+       "from": 1793606400,
+       "total": "8"
+      }
+     }
+    },
+    "t": "2026-11-04T17:00:00Z"
+   },
+   "x-instrument": {
+    "method": "hplc-method:m-7",
+    "run": "run-8"
+   },
+   "proof": {
+    "kid": "hplc-control",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "afde7438358f793b1e33fd48ebb374fade24a21fc4ec9e9f16b2593047a612b842983838e898210a052be14fa40f75ed14842319de0ff9fd3323f3446855980c"
+   }
+  },
+  {
+   "id": "e-9",
+   "kind": "effect",
+   "invocation": "i-9",
+   "observed_by": "hplc-control.lab.example",
+   "assurance": "L3",
+   "executed": {
+    "action": "hplc.inject",
+    "resource": "plate:p-17/well-09",
+    "effect": "write_shared",
+    "released": [],
+    "reversible": false,
+    "value": {
+     "amount": "1",
+     "unit": "count:injections",
+     "period_spent": {
+      "604800": {
+       "from": 1793606400,
+       "total": "9"
+      }
+     }
+    },
+    "t": "2026-11-04T18:00:00Z"
+   },
+   "x-instrument": {
+    "method": "hplc-method:m-7",
+    "run": "run-9"
+   },
+   "proof": {
+    "kid": "hplc-control",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "bc8e31d6a09fa0113581365889163d3d244813fbf8059f8585375917ffed0b803dda705ce5c04d7eb647c378fb80679532c67050a427dbf0c3aa4d86604da708"
+   }
+  },
+  {
+   "id": "e-10",
+   "kind": "effect",
+   "invocation": "i-10",
+   "observed_by": "hplc-control.lab.example",
+   "assurance": "L3",
+   "executed": {
+    "action": "hplc.inject",
+    "resource": "plate:p-17/well-10",
+    "effect": "write_shared",
+    "released": [],
+    "reversible": false,
+    "value": {
+     "amount": "1",
+     "unit": "count:injections",
+     "period_spent": {
+      "604800": {
+       "from": 1793606400,
+       "total": "10"
+      }
+     }
+    },
+    "t": "2026-11-04T19:00:00Z"
+   },
+   "x-instrument": {
+    "method": "hplc-method:m-7",
+    "run": "run-10"
+   },
+   "proof": {
+    "kid": "hplc-control",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "1c9f8df10d7236a95c5f6b10794268a5e23e344f64fbb632b8c47b525b9609c8c118ae5248f395a38f6472046bdef4370af94e840c0c13d57077f17285d4c50c"
+   }
+  }
+ ]
+}

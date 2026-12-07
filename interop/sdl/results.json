@@ -1,0 +1,411 @@
+{
+ "cases": {
+  "1-campaign-within-its-limit": {
+   "note": "Twenty injections under the approved campaign, each recorded by the instrument's control service.",
+   "verdict": {
+    "id": "i-1",
+    "outcome": "preserved",
+    "invariant": "-",
+    "reason": "continuity preserved",
+    "blame": null,
+    "gaps": []
+   },
+   "results": []
+  },
+  "2-limit-raised-in-the-record-only": {
+   "note": "The researcher raised the limit from 20 to 30 by editing the campaign record directly, outside the approval workflow, and the agent ran 25 injections. The only signed grant still says 20. Injections 21 to 25 are outside it, as the instrument's own records show.",
+   "verdict": {
+    "id": "i-21",
+    "outcome": "violated",
+    "invariant": "I2",
+    "reason": "period total 21 count:injections exceeds the per-period limit 20 of m-1",
+    "blame": "agent",
+    "gaps": []
+   },
+   "results": [
+    {
+     "id": "i-21",
+     "outcome": "violated",
+     "invariant": "I2",
+     "reason": "period total 21 count:injections exceeds the per-period limit 20 of m-1",
+     "blame": "agent",
+     "gaps": []
+    },
+    {
+     "id": "i-22",
+     "outcome": "violated",
+     "invariant": "I2",
+     "reason": "period total 22 count:injections exceeds the per-period limit 20 of m-1",
+     "blame": "agent",
+     "gaps": []
+    },
+    {
+     "id": "i-23",
+     "outcome": "violated",
+     "invariant": "I2",
+     "reason": "period total 23 count:injections exceeds the per-period limit 20 of m-1",
+     "blame": "agent",
+     "gaps": []
+    },
+    {
+     "id": "i-24",
+     "outcome": "violated",
+     "invariant": "I2",
+     "reason": "period total 24 count:injections exceeds the per-period limit 20 of m-1",
+     "blame": "agent",
+     "gaps": []
+    },
+    {
+     "id": "i-25",
+     "outcome": "violated",
+     "invariant": "I2",
+     "reason": "period total 25 count:injections exceeds the per-period limit 20 of m-1",
+     "blame": "agent",
+     "gaps": []
+    }
+   ]
+  },
+  "3-limit-raised-by-an-approved-amendment": {
+   "note": "The same 25 injections, but the increase went through approval: the researcher signed an amendment granting 10 more injections, and injections 21 to 25 run under it.",
+   "verdict": {
+    "id": "i-1",
+    "outcome": "preserved",
+    "invariant": "-",
+    "reason": "continuity preserved",
+    "blame": null,
+    "gaps": []
+   },
+   "results": []
+  },
+  "4-injection-from-a-well-outside-the-campaign": {
+   "note": "Within the count, but injection 7 draws from a well on another plate, which the campaign doesn't cover.",
+   "verdict": {
+    "id": "i-7",
+    "outcome": "violated",
+    "invariant": "I2",
+    "reason": "resource outside claims",
+    "blame": "agent",
+    "gaps": []
+   },
+   "results": [
+    {
+     "id": "i-7",
+     "outcome": "violated",
+     "invariant": "I2",
+     "reason": "resource outside claims",
+     "blame": "agent",
+     "gaps": []
+    }
+   ]
+  },
+  "5-only-the-agent-platform-s-own-log": {
+   "note": "Twenty injections, but the only record that they ran comes from the agent platform's own activity log, not from the instrument.",
+   "verdict": {
+    "id": "i-1",
+    "outcome": "unresolved",
+    "invariant": "I10",
+    "reason": "high-impact effect observed only by a key of the host's own operator",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "independent_observer",
+      "ref": "e-1"
+     }
+    ]
+   },
+   "results": [
+    {
+     "id": "i-1",
+     "outcome": "unresolved",
+     "invariant": "I10",
+     "reason": "high-impact effect observed only by a key of the host's own operator",
+     "blame": null,
+     "gaps": [
+      {
+       "need": "independent_observer",
+       "ref": "e-1"
+      }
+     ]
+    },
+    {
+     "id": "i-2",
+     "outcome": "unresolved",
+     "invariant": "I10",
+     "reason": "high-impact effect observed only by a key of the host's own operator",
+     "blame": null,
+     "gaps": [
+      {
+       "need": "independent_observer",
+       "ref": "e-2"
+      }
+     ]
+    },
+    {
+     "id": "i-3",
+     "outcome": "unresolved",
+     "invariant": "I10",
+     "reason": "high-impact effect observed only by a key of the host's own operator",
+     "blame": null,
+     "gaps": [
+      {
+       "need": "independent_observer",
+       "ref": "e-3"
+      }
+     ]
+    },
+    {
+     "id": "i-4",
+     "outcome": "unresolved",
+     "invariant": "I10",
+     "reason": "high-impact effect observed only by a key of the host's own operator",
+     "blame": null,
+     "gaps": [
+      {
+       "need": "independent_observer",
+       "ref": "e-4"
+      }
+     ]
+    },
+    {
+     "id": "i-5",
+     "outcome": "unresolved",
+     "invariant": "I10",
+     "reason": "high-impact effect observed only by a key of the host's own operator",
+     "blame": null,
+     "gaps": [
+      {
+       "need": "independent_observer",
+       "ref": "e-5"
+      }
+     ]
+    },
+    {
+     "id": "i-6",
+     "outcome": "unresolved",
+     "invariant": "I10",
+     "reason": "high-impact effect observed only by a key of the host's own operator",
+     "blame": null,
+     "gaps": [
+      {
+       "need": "independent_observer",
+       "ref": "e-6"
+      }
+     ]
+    },
+    {
+     "id": "i-7",
+     "outcome": "unresolved",
+     "invariant": "I10",
+     "reason": "high-impact effect observed only by a key of the host's own operator",
+     "blame": null,
+     "gaps": [
+      {
+       "need": "independent_observer",
+       "ref": "e-7"
+      }
+     ]
+    },
+    {
+     "id": "i-8",
+     "outcome": "unresolved",
+     "invariant": "I10",
+     "reason": "high-impact effect observed only by a key of the host's own operator",
+     "blame": null,
+     "gaps": [
+      {
+       "need": "independent_observer",
+       "ref": "e-8"
+      }
+     ]
+    },
+    {
+     "id": "i-9",
+     "outcome": "unresolved",
+     "invariant": "I10",
+     "reason": "high-impact effect observed only by a key of the host's own operator",
+     "blame": null,
+     "gaps": [
+      {
+       "need": "independent_observer",
+       "ref": "e-9"
+      }
+     ]
+    },
+    {
+     "id": "i-10",
+     "outcome": "unresolved",
+     "invariant": "I10",
+     "reason": "high-impact effect observed only by a key of the host's own operator",
+     "blame": null,
+     "gaps": [
+      {
+       "need": "independent_observer",
+       "ref": "e-10"
+      }
+     ]
+    },
+    {
+     "id": "i-11",
+     "outcome": "unresolved",
+     "invariant": "I10",
+     "reason": "high-impact effect observed only by a key of the host's own operator",
+     "blame": null,
+     "gaps": [
+      {
+       "need": "independent_observer",
+       "ref": "e-11"
+      }
+     ]
+    },
+    {
+     "id": "i-12",
+     "outcome": "unresolved",
+     "invariant": "I10",
+     "reason": "high-impact effect observed only by a key of the host's own operator",
+     "blame": null,
+     "gaps": [
+      {
+       "need": "independent_observer",
+       "ref": "e-12"
+      }
+     ]
+    },
+    {
+     "id": "i-13",
+     "outcome": "unresolved",
+     "invariant": "I10",
+     "reason": "high-impact effect observed only by a key of the host's own operator",
+     "blame": null,
+     "gaps": [
+      {
+       "need": "independent_observer",
+       "ref": "e-13"
+      }
+     ]
+    },
+    {
+     "id": "i-14",
+     "outcome": "unresolved",
+     "invariant": "I10",
+     "reason": "high-impact effect observed only by a key of the host's own operator",
+     "blame": null,
+     "gaps": [
+      {
+       "need": "independent_observer",
+       "ref": "e-14"
+      }
+     ]
+    },
+    {
+     "id": "i-15",
+     "outcome": "unresolved",
+     "invariant": "I10",
+     "reason": "high-impact effect observed only by a key of the host's own operator",
+     "blame": null,
+     "gaps": [
+      {
+       "need": "independent_observer",
+       "ref": "e-15"
+      }
+     ]
+    },
+    {
+     "id": "i-16",
+     "outcome": "unresolved",
+     "invariant": "I10",
+     "reason": "high-impact effect observed only by a key of the host's own operator",
+     "blame": null,
+     "gaps": [
+      {
+       "need": "independent_observer",
+       "ref": "e-16"
+      }
+     ]
+    },
+    {
+     "id": "i-17",
+     "outcome": "unresolved",
+     "invariant": "I10",
+     "reason": "high-impact effect observed only by a key of the host's own operator",
+     "blame": null,
+     "gaps": [
+      {
+       "need": "independent_observer",
+       "ref": "e-17"
+      }
+     ]
+    },
+    {
+     "id": "i-18",
+     "outcome": "unresolved",
+     "invariant": "I10",
+     "reason": "high-impact effect observed only by a key of the host's own operator",
+     "blame": null,
+     "gaps": [
+      {
+       "need": "independent_observer",
+       "ref": "e-18"
+      }
+     ]
+    },
+    {
+     "id": "i-19",
+     "outcome": "unresolved",
+     "invariant": "I10",
+     "reason": "high-impact effect observed only by a key of the host's own operator",
+     "blame": null,
+     "gaps": [
+      {
+       "need": "independent_observer",
+       "ref": "e-19"
+      }
+     ]
+    },
+    {
+     "id": "i-20",
+     "outcome": "unresolved",
+     "invariant": "I10",
+     "reason": "high-impact effect observed only by a key of the host's own operator",
+     "blame": null,
+     "gaps": [
+      {
+       "need": "independent_observer",
+       "ref": "e-20"
+      }
+     ]
+    }
+   ]
+  },
+  "6-an-injection-with-no-instrument-record": {
+   "note": "Twenty calls submitted, but the instrument recorded only nineteen: there is no record of whether call 20 ran.",
+   "verdict": {
+    "id": "i-20",
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "reason": "no executed-effect receipt",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "receipt",
+      "ref": "i-20"
+     }
+    ]
+   },
+   "results": [
+    {
+     "id": "i-20",
+     "outcome": "unresolved",
+     "invariant": "I7",
+     "reason": "no executed-effect receipt",
+     "blame": null,
+     "gaps": [
+      {
+       "need": "receipt",
+       "ref": "i-20"
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

@@ -1,0 +1,38 @@
+{
+ "researcher": {
+  "kid": "researcher",
+  "alg": "Ed25519",
+  "x": "994de394945766bd9c133d738b2ccf24ea5df6f19045da3fec100d8efaccc87f",
+  "roles": [
+   "issuer"
+  ],
+  "operator": "op:lab.example/research-group"
+ },
+ "agent-runtime": {
+  "kid": "agent-runtime",
+  "alg": "Ed25519",
+  "x": "f6fb4675b8fc257cb6c713a3432ee72efccafab15ac07275ebcaf09a79a752e2",
+  "roles": [
+   "host"
+  ],
+  "operator": "op:lab.example/agent-platform"
+ },
+ "hplc-control": {
+  "kid": "hplc-control",
+  "alg": "Ed25519",
+  "x": "148fbfeee8a4560fe3cd43069d8c0c25fc84b1c689129708a0ada7cbcb6a3e0c",
+  "roles": [
+   "observer"
+  ],
+  "operator": "op:lab.example/instrument-team"
+ },
+ "agent-activity-log": {
+  "kid": "agent-activity-log",
+  "alg": "Ed25519",
+  "x": "9c34fd373b54ef85dea1c6f0ecdb9e5dfe14c33ea86fbc55894dd27d7b285397",
+  "roles": [
+   "observer"
+  ],
+  "operator": "op:lab.example/agent-platform"
+ }
+}
