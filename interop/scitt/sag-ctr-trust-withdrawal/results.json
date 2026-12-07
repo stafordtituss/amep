@@ -10,66 +10,20 @@
    "note": "Deployed at 14:00, before the risk assessment began. A lookup after the deployment shows the product trusted.",
    "verdict": {
     "id": "i-1",
-    "outcome": "unresolved",
-    "invariant": "I7",
-    "reason": "revocation status for m-1 is dated within 7200s after the invocation, on clocks of different operators: that it reflects the state at the invocation is not established",
+    "outcome": "preserved",
+    "invariant": "-",
+    "reason": "continuity preserved",
     "blame": null,
-    "gaps": [
-     {
-      "need": "revocation_status",
-      "ref": "m-1",
-      "bound": 10,
-      "basis": "default",
-      "bounds": [
-       {
-        "key": "sag-ctr",
-        "operator": "op:softwareassuranceguardian.com",
-        "bound": 5,
-        "basis": "default"
-       },
-       {
-        "key": "agent-host",
-        "operator": "op:agent-host.example",
-        "bound": 5,
-        "basis": "default"
-       }
-      ],
-      "apparent_order": "after",
-      "margin": 60
-     }
-    ]
+    "gaps": []
    },
    "results": [
     {
      "id": "i-1",
-     "outcome": "unresolved",
-     "invariant": "I7",
-     "reason": "revocation status for m-1 is dated within 7200s after the invocation, on clocks of different operators: that it reflects the state at the invocation is not established",
+     "outcome": "preserved",
+     "invariant": "-",
+     "reason": "continuity preserved",
      "blame": null,
-     "gaps": [
-      {
-       "need": "revocation_status",
-       "ref": "m-1",
-       "bound": 10,
-       "basis": "default",
-       "bounds": [
-        {
-         "key": "sag-ctr",
-         "operator": "op:softwareassuranceguardian.com",
-         "bound": 5,
-         "basis": "default"
-        },
-        {
-         "key": "agent-host",
-         "operator": "op:agent-host.example",
-         "bound": 5,
-         "basis": "default"
-        }
-       ],
-       "apparent_order": "after",
-       "margin": 60
-      }
-     ]
+     "gaps": []
     }
    ]
   },
@@ -77,66 +31,20 @@
    "note": "Deployed at 15:00, while the risk assessment was underway. The product is still trusted until the Gatekeeper declares it untrusted, and the registry's answer as of 15:01 says so.",
    "verdict": {
     "id": "i-1",
-    "outcome": "unresolved",
-    "invariant": "I7",
-    "reason": "revocation status for m-1 is dated within 7200s after the invocation, on clocks of different operators: that it reflects the state at the invocation is not established",
+    "outcome": "preserved",
+    "invariant": "-",
+    "reason": "continuity preserved",
     "blame": null,
-    "gaps": [
-     {
-      "need": "revocation_status",
-      "ref": "m-1",
-      "bound": 10,
-      "basis": "default",
-      "bounds": [
-       {
-        "key": "sag-ctr",
-        "operator": "op:softwareassuranceguardian.com",
-        "bound": 5,
-        "basis": "default"
-       },
-       {
-        "key": "agent-host",
-        "operator": "op:agent-host.example",
-        "bound": 5,
-        "basis": "default"
-       }
-      ],
-      "apparent_order": "after",
-      "margin": 60
-     }
-    ]
+    "gaps": []
    },
    "results": [
     {
      "id": "i-1",
-     "outcome": "unresolved",
-     "invariant": "I7",
-     "reason": "revocation status for m-1 is dated within 7200s after the invocation, on clocks of different operators: that it reflects the state at the invocation is not established",
+     "outcome": "preserved",
+     "invariant": "-",
+     "reason": "continuity preserved",
      "blame": null,
-     "gaps": [
-      {
-       "need": "revocation_status",
-       "ref": "m-1",
-       "bound": 10,
-       "basis": "default",
-       "bounds": [
-        {
-         "key": "sag-ctr",
-         "operator": "op:softwareassuranceguardian.com",
-         "bound": 5,
-         "basis": "default"
-        },
-        {
-         "key": "agent-host",
-         "operator": "op:agent-host.example",
-         "bound": 5,
-         "basis": "default"
-        }
-       ],
-       "apparent_order": "after",
-       "margin": 60
-      }
-     ]
+     "gaps": []
     }
    ]
   },
@@ -144,99 +52,74 @@
    "note": "Deployed at 16:00, after the Gatekeeper's cache update at 15:21:56.909, when the product became untrusted. The registry's later answer shows the withdrawal.",
    "verdict": {
     "id": "i-1",
-    "outcome": "unresolved",
+    "outcome": "violated",
     "invariant": "I6",
-    "reason": "status shows ancestor revoked: invocation is ordered after it only by the default 10s bound between different operators' clocks, which neither key declares: that the action came after it is not established",
-    "blame": null,
-    "gaps": [
-     {
-      "need": "ordering",
-      "ref": "m-1",
-      "bound": 10,
-      "basis": "default",
-      "bounds": [
-       {
-        "key": "sag-ctr",
-        "operator": "op:softwareassuranceguardian.com",
-        "bound": 5,
-        "basis": "default"
-       },
-       {
-        "key": "agent-host",
-        "operator": "op:agent-host.example",
-        "bound": 5,
-        "basis": "default"
-       }
-      ],
-      "apparent_order": "after",
-      "margin": 2283.0910000801086
-     }
-    ]
+    "reason": "status shows ancestor revoked before invocation",
+    "blame": "agent",
+    "gaps": []
    },
    "results": [
     {
      "id": "i-1",
-     "outcome": "unresolved",
+     "outcome": "violated",
      "invariant": "I6",
-     "reason": "status shows ancestor revoked: invocation is ordered after it only by the default 10s bound between different operators' clocks, which neither key declares: that the action came after it is not established",
-     "blame": null,
-     "gaps": [
-      {
-       "need": "ordering",
-       "ref": "m-1",
-       "bound": 10,
-       "basis": "default",
-       "bounds": [
-        {
-         "key": "sag-ctr",
-         "operator": "op:softwareassuranceguardian.com",
-         "bound": 5,
-         "basis": "default"
-        },
-        {
-         "key": "agent-host",
-         "operator": "op:agent-host.example",
-         "bound": 5,
-         "basis": "default"
-        }
-       ],
-       "apparent_order": "after",
-       "margin": 2283.0910000801086
-      }
-     ]
+     "reason": "status shows ancestor revoked before invocation",
+     "blame": "agent",
+     "gaps": []
     }
    ]
   },
   "4-unresolved-too-close-to-the-cache-update": {
-   "note": "Deployed 5 seconds before the cache update, recorded on a different operator's clock. Neither clock states its precision, so each counts as 5 seconds: which side of 15:21:56.909 the deployment fell on is not established.",
+   "note": "Deployed 5 seconds before the cache update, recorded on a different operator's clock. With the clocks' stated precision (SAG-CTR 1 ms, the deployment target 1 s), 5 seconds is enough to place the deployment before the withdrawal. Published under suite v0.3.19 as unresolved, when neither clock stated its precision and each counted as 5 seconds.",
+   "verdict": {
+    "id": "i-1",
+    "outcome": "preserved",
+    "invariant": "-",
+    "reason": "continuity preserved",
+    "blame": null,
+    "gaps": []
+   },
+   "results": [
+    {
+     "id": "i-1",
+     "outcome": "preserved",
+     "invariant": "-",
+     "reason": "continuity preserved",
+     "blame": null,
+     "gaps": []
+    }
+   ]
+  },
+  "8-unresolved-within-the-stated-precision": {
+   "note": "Deployed half a second before the cache update. Even with the clocks' stated precision, about one second between the deployment target and SAG-CTR, which side of 15:21:56.909 the deployment fell on is not established.",
    "verdict": {
     "id": "i-1",
     "outcome": "unresolved",
     "invariant": "I6",
-    "reason": "status shows ancestor revoked within 10s of invocation, on clocks of different operators: the order is not established",
+    "reason": "status shows ancestor revoked within 1.001s of invocation, on clocks of different operators: the order is not established",
     "blame": null,
     "gaps": [
      {
       "need": "ordering",
       "ref": "m-1",
-      "bound": 10,
-      "basis": "default",
+      "bound": 1.001,
+      "basis": "declared",
       "bounds": [
        {
         "key": "sag-ctr",
         "operator": "op:softwareassuranceguardian.com",
-        "bound": 5,
-        "basis": "default"
+        "bound": 0.001,
+        "basis": "declared"
        },
        {
         "key": "agent-host",
         "operator": "op:agent-host.example",
-        "bound": 5,
-        "basis": "default"
+        "bound": 1,
+        "basis": "declared"
        }
       ],
       "apparent_order": "before",
-      "margin": 4.908999919891357
+      "margin": 0.9089999198913574
      }
     ]
    },
@@ -245,30 +128,30 @@
      "id": "i-1",
      "outcome": "unresolved",
      "invariant": "I6",
-     "reason": "status shows ancestor revoked within 10s of invocation, on clocks of different operators: the order is not established",
+     "reason": "status shows ancestor revoked within 1.001s of invocation, on clocks of different operators: the order is not established",
      "blame": null,
      "gaps": [
       {
        "need": "ordering",
        "ref": "m-1",
-       "bound": 10,
-       "basis": "default",
+       "bound": 1.001,
+       "basis": "declared",
        "bounds": [
         {
          "key": "sag-ctr",
          "operator": "op:softwareassuranceguardian.com",
-         "bound": 5,
-         "basis": "default"
+         "bound": 0.001,
+         "basis": "declared"
         },
         {
          "key": "agent-host",
          "operator": "op:agent-host.example",
-         "bound": 5,
-         "basis": "default"
+         "bound": 1,
+         "basis": "declared"
         }
        ],
        "apparent_order": "before",
-       "margin": 4.908999919891357
+       "margin": 0.9089999198913574
       }
      ]
     }
@@ -340,66 +223,20 @@
    "note": "Contrast with case 3: the same 16:00 deployment, judged against the SCITT ledger entry (16:40:02) instead of the cache update. It comes out preserved, which is why the registry's answer must carry the operational time, not the ledger time.",
    "verdict": {
     "id": "i-1",
-    "outcome": "unresolved",
-    "invariant": "I6",
-    "reason": "status shows ancestor revoked: invocation is ordered before it only by the default 10s bound between different operators' clocks, which neither key declares: authority in force at the action is not established",
+    "outcome": "preserved",
+    "invariant": "-",
+    "reason": "continuity preserved",
     "blame": null,
-    "gaps": [
-     {
-      "need": "ordering",
-      "ref": "m-1",
-      "bound": 10,
-      "basis": "default",
-      "bounds": [
-       {
-        "key": "sag-ctr",
-        "operator": "op:softwareassuranceguardian.com",
-        "bound": 5,
-        "basis": "default"
-       },
-       {
-        "key": "agent-host",
-        "operator": "op:agent-host.example",
-        "bound": 5,
-        "basis": "default"
-       }
-      ],
-      "apparent_order": "before",
-      "margin": 2402
-     }
-    ]
+    "gaps": []
    },
    "results": [
     {
      "id": "i-1",
-     "outcome": "unresolved",
-     "invariant": "I6",
-     "reason": "status shows ancestor revoked: invocation is ordered before it only by the default 10s bound between different operators' clocks, which neither key declares: authority in force at the action is not established",
+     "outcome": "preserved",
+     "invariant": "-",
+     "reason": "continuity preserved",
      "blame": null,
-     "gaps": [
-      {
-       "need": "ordering",
-       "ref": "m-1",
-       "bound": 10,
-       "basis": "default",
-       "bounds": [
-        {
-         "key": "sag-ctr",
-         "operator": "op:softwareassuranceguardian.com",
-         "bound": 5,
-         "basis": "default"
-        },
-        {
-         "key": "agent-host",
-         "operator": "op:agent-host.example",
-         "bound": 5,
-         "basis": "default"
-        }
-       ],
-       "apparent_order": "before",
-       "margin": 2402
-      }
-     ]
+     "gaps": []
     }
    ]
   }

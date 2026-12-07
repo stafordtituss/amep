@@ -6,7 +6,8 @@
   "roles": [
    "issuer"
   ],
-  "operator": "op:deploying-org.example"
+  "operator": "op:deploying-org.example",
+  "clock_skew": 1
  },
  "agent-host": {
   "kid": "agent-host",
@@ -15,7 +16,8 @@
   "roles": [
    "host"
   ],
-  "operator": "op:agent-host.example"
+  "operator": "op:agent-host.example",
+  "clock_skew": 1
  },
  "sag-ctr": {
   "kid": "sag-ctr",
@@ -24,7 +26,8 @@
   "roles": [
    "issuer"
   ],
-  "operator": "op:softwareassuranceguardian.com"
+  "operator": "op:softwareassuranceguardian.com",
+  "clock_skew": 0.001
  },
  "deploy-target": {
   "kid": "deploy-target",
@@ -33,6 +36,7 @@
   "roles": [
    "observer"
   ],
-  "operator": "op:deploy-target.example"
+  "operator": "op:deploy-target.example",
+  "clock_skew": 1
  }
 }

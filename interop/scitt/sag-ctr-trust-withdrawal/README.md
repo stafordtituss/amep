@@ -29,7 +29,7 @@ The withdrawal payload ([`trust-withdrawal-payload.json`](trust-withdrawal-paylo
 
 Both AMEP reference verifiers (Python and JavaScript, suite v0.3.19) give the same verdict on every packet.
 
-The table gives the verdicts as published, under suite v0.3.19. Suite v0.3.20 changes four of them; see "Under suite v0.3.20" below. `results.json` holds the current verifier's output.
+The table gives the verdicts as published, under suite v0.3.19. For suite v0.3.20, with each clock's precision stated, see "Clock precision, and what it settles" below. `results.json` holds the current verifier's output.
 
 | # | Deployment | Registry's answer in the evidence | Verdict |
 |---|---|---|---|
@@ -43,18 +43,19 @@ The table gives the verdicts as published, under suite v0.3.19. Suite v0.3.20 ch
 
 **Case 7 is the point of Dick's answer.** The same deployment is a violation or not depending on which instant the registry's answer carries. For an audit, that instant has to be the operational one, the cache update, even though the ledger entry is what's registered for audit. So a registry answer used as evidence should state the time the status took effect, not only the time it reached the ledger.
 
-**Under suite v0.3.20: what changes, and what would settle it.** Suite v0.3.20 (stafordtituss/amep#118) no longer decides an order between two operators' clocks on the 5-second default alone, in either direction, while a clock precision the operators could still state would reverse it. It also no longer counts a registry answer as current at the deployment unless it is dated after it by more than the two clocks' bound. That follows ETSI EN 319 102-1's rule for revocation and signing time (OWASP/Agentic-Evidence#53). No key in this example states its clock's precision, so:
+**Clock precision, and what it settles (suite v0.3.20).** Suite v0.3.20 (stafordtituss/amep#118) no longer orders two operators' records on a guessed clock tolerance, following ETSI EN 319 102-1's rule for revocation and signing time (OWASP/Agentic-Evidence#53). So the case now records each clock's precision:
+- **SAG-CTR:** its server synchronises with chronyd to the AWS Time Sync Service, with an estimated error of ±437 µs (from `chronyc sources`, sent by Dick Brooks on 8 December). This is recorded as 1 ms, rounded up.
+- **The other parties:** the deployment target, agent host and deploying organisation are constructed, and are given 1 s.
 
-| # | v0.3.19 | v0.3.20 | Why |
+With those statements, the verdicts are:
+
+| # | Published (v0.3.19, no precision stated) | v0.3.20, precision stated | Why |
 |---|---|---|---|
-| 1, 2 | preserved | **unresolved** (I7) | The registry's answer is dated a minute after the deployment, on another operator's clock whose precision nobody stated. That it reflects the state at the deployment is not established. |
-| 3 | violated (I6) | **unresolved** (I6) | The deployment is 38 minutes after the withdrawal by the reported times, but that order rests on clocks nobody has described. The gap records the apparent order (`after`) and its margin (2,283 s). |
-| 7 | preserved | **unresolved** (I6) | The same deployment judged on the ledger time is no longer cleared either: the verifier declines to conclude on the default in both directions. |
-| 4, 5, 6 | unchanged | unchanged | |
+| 1, 2, 3, 5, 6, 7 | as in the table above | **unchanged** | |
+| 4 | unresolved (I6) | **preserved** | 5 s before the cache update is more than the two clocks can differ (about 1 s), so the deployment is placed before the withdrawal. Stating the precision is what settles it. |
+| 8 *(new)* | — | **unresolved** (I6) | Deployed half a second before the cache update: within the stated precision, so which side it fell on is still not established. |
 
-**What settles it** is each operator stating its clock's precision in the key set (`clock_skew`), as SAG-CTR could for its registry. Checked by running the example with every operator stating 1 second:
-- cases 1, 2, 3 and 7 return to their v0.3.19 verdicts;
-- case 4, 5 seconds before the cache update, comes out `preserved`, since a 2-second bound is enough to order it. These verdicts are pending review by Dick Brooks and Steven Mih before #118 merges.
+Without the precision statements, v0.3.20 would leave cases 1, 2, 3 and 7 unresolved as well. A registry answer a minute after the deployment, on a clock nobody described, isn't shown to be current at it. This is the practical point for SCITT registries: stating the precision of the times a registry signs is what lets a verifier rely on them.
 
 **Who may withdraw.** The Gatekeeper accepts a withdrawal only from a risk assessor credentialed by the Registration Policy Owner. That is the same principle AMEP states for its own records (spec 12.5): a signer's role reaches only what its holder has standing over. In this example the registry's answer is signed by SAG-CTR's key; the next step is for the answer to carry, or point to, the assessor's credential, so a verifier can check that the withdrawal came from someone with standing to make it.
 
