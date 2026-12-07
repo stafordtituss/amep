@@ -665,6 +665,37 @@ def vectors():
         p.update(effects=[OBN.sign({**p["effects"][0], "executed": {**p["effects"][0]["executed"], "resource": "repo:app/.env"}})])))
     add("different named operators, no skew declared, effect after the revocation beyond the default bound", ("violated", "I6"), lambda p, I, H, O, X:
         named(p, 0, 11, OBN))
+    # Both directions, and freshness (spec 5.12.2 and 5.12 rule 3, v0.3.20), OWASP/Agentic-Evidence#53, after ETSI EN 319
+    # 102-1 (REVOKED_NO_POE): an order resting only on the default decides nothing either way while a declarable skew could
+    # reverse it, and a status dated just after the action on another operator's clock is not shown to be current at it.
+    # Every key here names its operator, so no order is decided on an assumed single clock.
+    HN = Signer("host-operator-c", ["host"])
+    keys[HN.kid] = {**HN.public(), "operator": "op:agent-runtime-c.example"}
+    def named_all(p, I, rev_t, inv_t, eff_t, exp=None):
+        if exp is not None:
+            p.update(mandates=[I.sign({**p["mandates"][0], "claims": claims_of(p, "mandates", exp=exp)})])
+            p.update(delegations=[I.sign({**p["delegations"][0], "claims": claims_of(p, "delegations", exp=exp)})])
+        p.update(revocations=[IA.sign({"kind": "revocation", "target": "m-1", "t": rev_t})])
+        rs = lambda o: {k: v for k, v in o.items() if k != "proof"}
+        p.update(invocations=[HN.sign({**rs(p["invocations"][0]), "t": inv_t})])
+        p.update(effects=[OBN.sign({**rs(p["effects"][0]), "executed": {**p["effects"][0]["executed"], "t": eff_t}})])
+    add("every key on a named operator, none declares skew: action after the revocation only by the default bound", ("unresolved", "I6"),
+        lambda p, I, H, O, X: named_all(p, I, 0, 15, 16))
+    add("every key on a named operator, none declares skew: action after the revocation beyond any declarable skew", ("violated", "I6"),
+        lambda p, I, H, O, X: named_all(p, I, 0, 7210, 7211, exp=9000))
+    def stated(p, I, signer, as_of, observer):
+        revocable(p, I)
+        p.update(statuses=[signer.sign({"kind": "status", "target": "m-1", "as_of": as_of})])
+        rs = lambda o: {k: v for k, v in o.items() if k != "proof"}
+        p.update(effects=[observer.sign({**rs(p["effects"][0]), "executed": {**p["effects"][0]["executed"], "t": 11}})])
+    add("status from another named operator dated just after the effect, no skew declared", ("unresolved", "I7"),
+        lambda p, I, H, O, X: stated(p, I, IA, 13, OBN))
+    add("status from another named operator dated after the effect beyond any declarable skew", ("preserved", "-"),
+        lambda p, I, H, O, X: stated(p, I, IA, 7212, OBN))
+    add("status dated within the declared skews after the effect", ("unresolved", "I7"),
+        lambda p, I, H, O, X: stated(p, I, IS, 13, OS))
+    add("status dated exactly the declared skews after the effect", ("preserved", "-"),
+        lambda p, I, H, O, X: stated(p, I, IS, 15, OS))
     add("revoked mid-action, after the propagation window", ("violated", "I6"), lambda p, I, H, O, X: (
         window(p, I, 3), times(p, H, O, eff_t=20), rev(p, I, 15)))
     # The validity window on the same clocks (spec 5.12.3, v0.3.10), stafordtituss/amep#67, from Agent Receipts'

@@ -5,13 +5,23 @@ Specification drafts, conformance-suite versions and package versions are listed
 
 
 
-## The default clock bound: its provenance, and a cap on what rests on it (suite v0.3.20, unreleased)
+## Ordering on two clocks: provenance, both directions, freshness (suite v0.3.20, unreleased)
 
-From Jon Odalen (Weaveframe) on OWASP/Agentic-Evidence#21, supported by Brennan Zambo; stafordtituss/amep#116.
+From Jon Odalen (Weaveframe) on OWASP/Agentic-Evidence#21 and #53, supported by Brennan Zambo and Mayur021; stafordtituss/amep#116. The rule follows ETSI EN 319 102-1's treatment of revocation and signing time (REVOKED_NO_POE).
 
-- **Spec 5.12.2 and 5.12.3, provenance:** every `ordering` gap now names the bound it turned on (`bound`, in seconds) and its `basis`: `declared` where both keys declare `clock_skew`, `default` where at least one side counts the 5-second default. A `violated` result ordered across a default bound says so in its reason.
-- **Spec 5.12.2, the cap:** an action ordered before a revocation (or an ended standing) only by the default bound is `unresolved` (I6, gap `ordering`, basis `default`) while a skew the key set could still declare would reverse the order: up to 3600 seconds for each key that declares none. Decided last, like a missing revocation status, so a violation shown elsewhere still decides. A `violated` result on a default bound keeps its outcome. The validity window records the basis but is not capped; that question stays open on #116.
-- **Suite v0.3.20:** 409 vectors (113 positive, 296 must-reject). 6 new vectors, and 1 changes its expected outcome: `different named operators, no skew declared, just outside the default bound` is now `unresolved` (I6), was `preserved`. Both reference verifiers agree on all 448 vectors, including gaps. `interop/verdict-record/suite/` regenerated for the new core (448 records).
+- **Spec 5.12.2, what an ordering gap records:** `bound`, `basis`, a `bounds` entry per source (`key`, `operator`, `bound`, `basis`), `apparent_order` (`before`, `after` or `at`) and `margin` (seconds).
+  - A source's basis is `declared` (its key declares `clock_skew`), `default` (the 5-second default between named operators) or `assumed` (no operator named: the times are compared as if one clock made both).
+  - The same members appear on validity-window gaps and on status-freshness gaps.
+- **Spec 5.12.2, both directions:** an order that rests only on the default bound is `unresolved` (I6) while a skew the key set could still declare (up to 3600 s per undeclared key) would reverse it. This holds whether the times put the action before the revocation or after it.
+  - It is decided last, so a violation shown elsewhere still decides.
+  - Beyond that reach, the order stands.
+- **Spec 5.12 rule 3, freshness on two clocks:** a status is current at the action only if its `as_of` is later by more than the two keys' bound (by more than the reach, where the bound is the default). Otherwise the result is `unresolved` (I7). Before, freshness compared the two clocks' numbers directly. The same applies to standing statuses.
+- **Suite v0.3.20:** 415 vectors (115 positive, 300 must-reject).
+  - 12 new vectors.
+  - 1 changes its expected outcome: `different named operators, no skew declared, just outside the default bound` is now `unresolved` (I6), was `preserved`.
+  - `keys.json` gains one key.
+  - Both reference verifiers agree on all 454 vectors, gaps included.
+  - `interop/verdict-record/suite/` is regenerated for the new core (454 records).
 
 ## Pipelock receipt v3 import profile (unreleased)
 
