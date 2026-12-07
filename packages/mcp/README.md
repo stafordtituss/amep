@@ -34,7 +34,7 @@ The server runs over stdio. With [uv](https://docs.astral.sh/uv/):
 }
 ```
 
-Or install it with `pip install --pre amep-mcp` and use `"command": "amep-mcp"`.
+Or install it with `pip install amep-mcp` and use `"command": "amep-mcp"`.
 
 ## Try it
 
