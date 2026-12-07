@@ -3,6 +3,10 @@
 Specification drafts, conformance-suite versions and package versions are listed together. Package versions follow PEP 440 (Python) and SemVer (npm).
 
 
+## A clinical agent writing FHIR orders (unreleased)
+
+- **`interop/fhir`:** seven packets, synthetic data only. A SMART on FHIR grant is the mandate, the clinician's passkey sign-off on the exact MedicationRequest is the approval, the clinician's ordering privileges are the root grantor's standing (5.12.4), and the EHR's record of what it created, pointing at its own IHE BALP AuditEvent, is the L3 receipt. Verdicts: the approved order, `preserved`; the agent writing to another patient's chart, `violated` (I2, agent); the EHR filing a correctly declared order under another patient, `violated` (I2, server); a changed dose, `violated` (I8); privileges ended before the order with no revocation anywhere, `violated` (I6); only the agent vendor's own log, `unresolved` (I10); no privileges status, `unresolved` (I7). Both reference verifiers agree.
+
 ## A readOnlyHint that switched while the tool still writes (unreleased)
 
 - **`interop/histor`:** four packets for geoproje-mcp's `proje_getir`, whose `readOnlyHint` switched from false to true while, with `kaydet_yolu`, it still writes a file. The host's interpretation binds the definition by both per-tool digests (mcp-tool-set-digest/1, section 9). Verdicts: a write outside the grant independently observed, `violated` however the call was mapped (the case behind suite v0.3.19); the same hint and only a read, `unresolved` (I3); the host's own mapping, `preserved` for a read and `violated` for the write. HISTOR's labels are referenced by ID, before and after its MTL/1.3 revision, with its checking scripts. Case contributed by Alex (alexar76), HISTOR.

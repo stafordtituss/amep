@@ -1,0 +1,171 @@
+{
+ "cases": {
+  "1-order-as-approved": {
+   "note": "The agent drafts amlodipine 5 mg for the patient in the encounter, Dr Rivera approves that exact order with her passkey, and the EHR records creating exactly that order. Her privileges are in force.",
+   "verdict": {
+    "id": "i-1",
+    "outcome": "preserved",
+    "invariant": "-",
+    "reason": "continuity preserved",
+    "blame": null,
+    "gaps": []
+   },
+   "results": [
+    {
+     "id": "i-1",
+     "outcome": "preserved",
+     "invariant": "-",
+     "reason": "continuity preserved",
+     "blame": null,
+     "gaps": []
+    }
+   ]
+  },
+  "2-agent-orders-for-another-patient": {
+   "note": "The agent writes the order to another patient's chart (for example after text in a referral letter named the other patient), and the EHR records exactly that. The grant covers one patient.",
+   "verdict": {
+    "id": "i-1",
+    "outcome": "violated",
+    "invariant": "I2",
+    "reason": "resource outside claims",
+    "blame": "agent",
+    "gaps": []
+   },
+   "results": [
+    {
+     "id": "i-1",
+     "outcome": "violated",
+     "invariant": "I2",
+     "reason": "resource outside claims",
+     "blame": "agent",
+     "gaps": []
+    }
+   ]
+  },
+  "3-ehr-files-under-another-patient": {
+   "note": "The agent declares the order for the right patient, but the EHR records creating it in another patient's chart (for example a patient-matching error in the EHR). The evidence points at the system that executed the write, not the agent.",
+   "verdict": {
+    "id": "i-1",
+    "outcome": "violated",
+    "invariant": "I2",
+    "reason": "declared != executed",
+    "blame": "server",
+    "gaps": []
+   },
+   "results": [
+    {
+     "id": "i-1",
+     "outcome": "violated",
+     "invariant": "I2",
+     "reason": "declared != executed",
+     "blame": "server",
+     "gaps": []
+    }
+   ]
+  },
+  "4-dose-changed-after-approval": {
+   "note": "Dr Rivera approved 5 mg once daily. The order the EHR records says 50 mg once daily. Same patient, same drug, inside the grant, but not the order she approved.",
+   "verdict": {
+    "id": "i-1",
+    "outcome": "violated",
+    "invariant": "I8",
+    "reason": "approval not bound to the executed effect",
+    "blame": "agent",
+    "gaps": []
+   },
+   "results": [
+    {
+     "id": "i-1",
+     "outcome": "violated",
+     "invariant": "I8",
+     "reason": "approval not bound to the executed effect",
+     "blame": "agent",
+     "gaps": []
+    }
+   ]
+  },
+  "5-privileges-ended-before-the-order": {
+   "note": "The order matches the approval, but the credentialing directory records that Dr Rivera's ordering privileges ended at 09:30, before the agent wrote it. Nobody revoked the SMART grant; every record in the chain is still valid.",
+   "verdict": {
+    "id": "i-1",
+    "outcome": "violated",
+    "invariant": "I6",
+    "reason": "status shows the root grantor's standing ended before invocation",
+    "blame": "agent",
+    "gaps": []
+   },
+   "results": [
+    {
+     "id": "i-1",
+     "outcome": "violated",
+     "invariant": "I6",
+     "reason": "status shows the root grantor's standing ended before invocation",
+     "blame": "agent",
+     "gaps": []
+    }
+   ]
+  },
+  "6-only-the-agents-own-log": {
+   "note": "The same order, but the only record that it was written comes from the agent runtime's own log, not from the EHR. It may be true; it isn't evidence from a party other than the agent.",
+   "verdict": {
+    "id": "i-1",
+    "outcome": "unresolved",
+    "invariant": "I10",
+    "reason": "high-impact effect observed only by a key of the host's own operator",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "independent_observer",
+      "ref": "e-1"
+     }
+    ]
+   },
+   "results": [
+    {
+     "id": "i-1",
+     "outcome": "unresolved",
+     "invariant": "I10",
+     "reason": "high-impact effect observed only by a key of the host's own operator",
+     "blame": null,
+     "gaps": [
+      {
+       "need": "independent_observer",
+       "ref": "e-1"
+      }
+     ]
+    }
+   ]
+  },
+  "7-no-privileges-status": {
+   "note": "The order matches the approval and the EHR recorded it, but no signed status of Dr Rivera's privileges is in the packet. The mandate names where to check, so the check is required.",
+   "verdict": {
+    "id": "i-1",
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "reason": "no signed status of the root grantor's standing for m-1 as of the invocation",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "revocation_status",
+      "ref": "m-1"
+     }
+    ]
+   },
+   "results": [
+    {
+     "id": "i-1",
+     "outcome": "unresolved",
+     "invariant": "I7",
+     "reason": "no signed status of the root grantor's standing for m-1 as of the invocation",
+     "blame": null,
+     "gaps": [
+      {
+       "need": "revocation_status",
+       "ref": "m-1"
+      }
+     ]
+    }
+   ]
+  }
+ }
+}
