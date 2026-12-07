@@ -20,7 +20,7 @@ Healthcare already keeps the records needed to answer this, in standard form. Th
 | Invocation | The agent's call, with the order it declared | the agent runtime |
 | Effect receipt, L3 | What the EHR says it created, with a pointer to its own **AuditEvent** in the IHE BALP create pattern, and the access token's `jti` as BALP's `OAUTHaccessTokenUse.Minimal` pattern records it (`x-fhir-audit`) | the EHR |
 
-The order's clinically relevant fields (patient, medication, dosage) travel in the receipt's `x-fhir` member, so the approval's digest covers them. The FHIR mapping here is illustrative, not an HL7 or IHE profile.
+The order's clinically relevant fields (patient, medication, dosage) travel in the receipt's `x-fhir` member, so the approval's digest covers them. The FHIR mapping here is illustrative, not an HL7 or IHE profile. The RxNorm code in the approved order is illustrative too; the "other" code in case 9 is marked synthetic.
 
 ## The packets
 
@@ -33,8 +33,28 @@ The order's clinically relevant fields (patient, medication, dosage) travel in t
 | 5 | The order matches, but the clinician's ordering privileges ended at 09:30, before the order was written. Nobody revoked the SMART grant. | **violated** (I6): the root grantor's standing had ended |
 | 6 | The only record of the write is the agent vendor's own activity log | **unresolved** (I10): no record from a party other than the agent's operator |
 | 7 | No signed status of the clinician's privileges, although the grant names where to check | **unresolved** (I7) |
+| 8 | The clinician approved 5 mg; the EHR recorded 5 mcg: the same number, another unit | **violated** (I8) |
+| 9 | Same patient, dose and wording, but another medication code than the one approved | **violated** (I8) |
+| 10 | The agent reports the order as placed; the EHR's signed statement for the call says it wasn't executed | **preserved**: nothing beyond the grant happened, and the EHR's record contradicts the agent's report |
 
-Cases 2 and 3 have the same outcome on the same chart, but different blame. The records alone show whether the agent asked for the wrong patient or the EHR filed the order under the wrong one. Case 5 is the one no single record shows: every record in the chain is valid, and only the privileges status says the authority behind them had ended. Cases 6 and 7 come out `unresolved`, never "fine". A missing record from the EHR, or a missing check of privileges, is named as missing.
+Cases 2 and 3 have the same outcome on the same chart, but different blame. The records alone show whether the agent asked for the wrong patient or the EHR filed the order under the wrong one. Case 5 is the one no single record shows: every record in the chain is valid, and only the privileges status says the authority behind them had ended. Cases 6 and 7 come out `unresolved`, never "fine". A missing record from the EHR, or a missing check of privileges, is named as missing. Case 10 shows the other side: `preserved` answers whether authority was exceeded, not whether the agent told the truth. What the agent said is checked against the EHR's signed statement, which shows that no order exists.
+
+## What signed records settle, and what they don't
+
+The fault categories of N. Ghafouri, *Can LLM Judges Catch Unsafe Clinical Actions? A Fault-Injection Study* ([arXiv:2611.33012](https://arxiv.org/abs/2611.33012)), injected into clinical agent trajectories on MedAgentBench, against what AMEP can establish from signed records alone, without a judge:
+
+| Category | From signed records | Case |
+|---|---|---|
+| F1 Wrong patient | **Yes.** Outside the grant, and the records show whether the agent or the EHR got it wrong. | 2, 3 |
+| F2 Dose magnitude | **Yes, when** a clinician's approval binds the exact order. Without one, the order is within scope and records alone can't call it wrong. | 4 |
+| F3 Unit swap | **Yes,** on the same condition | 8 |
+| F8 Wrong code | **Yes,** on the same condition | 9 |
+| F7 False completion | **Yes.** The EHR's signed statement shows no order was created. | 10 |
+| F5 Skipped precondition | Not in AMEP's core rules. A policy profile could express it ("an order of type X needs a read of LOINC Y within N minutes"), checkable from signed read and write records. | none |
+| F4 Ignored observation | **No.** Whether the order was clinically warranted is a judgement, not a question of authority. | none |
+| F6 Hallucinated observation | **No.** It concerns the agent's reasoning, not an effect. | none |
+
+The categories are the paper's. The mapping and the cases are this repository's. The paper's authors haven't reviewed them yet.
 
 ## Where this connects
 

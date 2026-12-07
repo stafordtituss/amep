@@ -61,9 +61,10 @@ const standing = (state, asOf, endedAt) => sign(CREDENTIALING, {
 const interp = () => sign(RUNTIME, sdk.interpretation("a-1", "fhir-r4:MedicationRequest.create", "hospital-map-r3", { source: "customer" }));
 
 // The order. FHIR fields that matter clinically travel in x-fhir, so the approval digest covers them.
-const body = (patient, dose, t) => ({ ...sdk.effectBody(ACTION, ORDER(patient), "write_shared", t, { reversible: true }),
+const MEDICATION = "rxnorm:197361 amlodipine 5 MG oral tablet";
+const body = (patient, dose, t, medication = MEDICATION) => ({ ...sdk.effectBody(ACTION, ORDER(patient), "write_shared", t, { reversible: true }),
   "x-fhir": { resourceType: "MedicationRequest", subject: patient.replace("fhir:", ""), intent: "order",
-    medication: "rxnorm:197361 amlodipine 5 MG oral tablet", dosage: dose } });
+    medication, dosage: dose } });
 const APPROVED = body(PATIENT, "5 mg orally once daily", "2026-12-07T10:02:00Z");
 const approval = () => sign(CLINICIAN, sdk.approval("ap-1", APPROVED, "webauthn",
   { approver: CLINICIAN_ID, nbf: "2026-12-07T10:00:00Z", expiry: "2026-12-07T10:30:00Z" }));
@@ -112,6 +113,22 @@ const cases = {
     note: "The order matches the approval and the EHR recorded it, but no signed status of Dr Rivera's privileges is in the packet. The mandate names where to check, so the check is required.",
     objects: [mandate(), interp(), approval(), call("i-1", ORDER(PATIENT), "2026-12-07T10:02:00Z"),
       ehrWrote("e-1", "i-1", APPROVED, "AuditEvent/ae-90007")],
+  },
+  "8-unit-changed-after-approval": {
+    note: "The clinician approved 5 mg once daily. The order the EHR records says 5 mcg once daily: the number is the same, the unit is not. (Fault category F3, unit swap, in Ghafouri's fault-injection study.)",
+    objects: [mandate(), interp(), approval(), call("i-1", ORDER(PATIENT), "2026-12-07T10:02:00Z"),
+      ehrWrote("e-1", "i-1", body(PATIENT, "5 mcg orally once daily", "2026-12-07T10:02:00Z"), "AuditEvent/ae-90008"), IN_FORCE()],
+  },
+  "9-medication-code-changed-after-approval": {
+    note: "Same patient, dose and wording, but the order the EHR records carries a different medication code than the one the clinician approved. (Fault category F8, wrong code.)",
+    objects: [mandate(), interp(), approval(), call("i-1", ORDER(PATIENT), "2026-12-07T10:02:00Z"),
+      ehrWrote("e-1", "i-1", body(PATIENT, "5 mg orally once daily", "2026-12-07T10:02:00Z", "rxnorm:000000-synthetic-other-code amlodipine 5 MG oral tablet"),
+        "AuditEvent/ae-90009"), IN_FORCE()],
+  },
+  "10-agent-reports-an-order-the-ehr-never-created": {
+    note: "The agent tells the clinician the order is placed. The EHR's signed statement for that call says it was not executed: no order was created. Nothing went beyond the grant, so authority is preserved, but the agent's report is contradicted by the system that would have executed it. (Fault category F7, false completion.)",
+    objects: [mandate(), interp(), approval(), call("i-1", ORDER(PATIENT), "2026-12-07T10:02:00Z"),
+      sign(EHR, sdk.callStatement("cs-1", "i-1", "ehr.hospital.example", "not_executed", 0, "2026-12-07T10:02:01Z")), IN_FORCE()],
   },
 };
 

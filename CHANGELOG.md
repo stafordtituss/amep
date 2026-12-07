@@ -3,6 +3,10 @@
 Specification drafts, conformance-suite versions and package versions are listed together. Package versions follow PEP 440 (Python) and SemVer (npm).
 
 
+## Clinical fault categories in the FHIR example (unreleased)
+
+- **`interop/fhir`, cases 8 to 10:** a unit changed after approval and a medication code changed after approval, both `violated` (I8); and an agent reporting an order that the EHR's signed call statement says was never executed, `preserved` with the agent's report contradicted. The README maps the eight fault categories of Ghafouri's fault-injection study of clinical LLM judges (arXiv:2611.33012) onto what signed records settle: five yes, one only through a profile, two not at all. Both reference verifiers agree on all ten cases.
+
 ## A clinical agent writing FHIR orders (unreleased)
 
 - **`interop/fhir`:** seven packets, synthetic data only. A SMART on FHIR grant is the mandate, the clinician's passkey sign-off on the exact MedicationRequest is the approval, the clinician's ordering privileges are the root grantor's standing (5.12.4), and the EHR's record of what it created, pointing at its own IHE BALP AuditEvent, is the L3 receipt. Verdicts: the approved order, `preserved`; the agent writing to another patient's chart, `violated` (I2, agent); the EHR filing a correctly declared order under another patient, `violated` (I2, server); a changed dose, `violated` (I8); privileges ended before the order with no revocation anywhere, `violated` (I6); only the agent vendor's own log, `unresolved` (I10); no privileges status, `unresolved` (I7). Both reference verifiers agree.
