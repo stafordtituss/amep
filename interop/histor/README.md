@@ -10,7 +10,7 @@ HISTOR's per-tool digests (mcp-tool-set-digest/1, section 9): the **contract** d
 
 ## The packets
 
-The grant: read this user's stored project files, nothing else. The host signs the interpretation it relied on, binding the 0.8.5 definition by both digests (`x-mcp-tool-set-digest`). An observer of the file system, independent of the agent, records what was written.
+The grant: read this user's stored project files, nothing else. The host signs the interpretation it relied on, binding the 0.8.5 definition by both digests (`x-mcp-tool-set-digest`, as in the MCP binding's Section 4.1; adapter `mcp:geoproje-mcp/proje_getir`). An observer of the file system, independent of the agent, records what was written.
 
 | # | How the host mapped the call | What the observer recorded | Verdict (both reference verifiers) |
 |---|---|---|---|
@@ -42,6 +42,17 @@ python3 pair_in_label.py --digest-lib mcp-tool-set-digest/implementations/python
   076cccdfabbfc6a17d36deffce1d2d7503a0c5a82395ebc9e4917d308b50e930 \
   3fd38dc4656f346e04d024af9b28e3ece27b245633b2ece9ac99f2ec0281970b
 ```
+
+**For a call at a given time, without knowing the label.** Section 4.1, rule 3 of the MCP binding says the label that speaks for a call is the latest one observed at or before the call's time. Since 7 December 2026, HISTOR answers that directly: `/api/v1/servers/<id>?at=<time>` returns `labelsAt`, with the labels of the latest read at or before the time and of the first read after it. `pair_in_label.py` takes `--server` and `--at` in place of a label id:
+
+```bash
+python3 pair_in_label.py --digest-lib mcp-tool-set-digest/implementations/python \
+  --server ccbc458711f6a91d --at 2026-12-06T12:00:00Z proje_getir \
+  076cccdfabbfc6a17d36deffce1d2d7503a0c5a82395ebc9e4917d308b50e930 \
+  3fd38dc4656f346e04d024af9b28e3ece27b245633b2ece9ac99f2ec0281970b
+```
+
+At 2026-12-06T12:00:00Z the label is `bea1d2c6`, the read at 06:18:50 that morning, and the pair is the tool's row (exit 0). At 2026-12-05T12:00:00Z the label that speaks is the read of 2 December, from before MTL/1.3, so the script reports that it cannot tell which hint the tool carried (exit 2). A later label never stands in for an earlier time. Run and reported by Alex (alexar76), 7 December 2026.
 
 It answers "found" (exit 0) for this label and pair; "not found" (exit 1) for the 0.2.1 pair, with `readOnlyHint` false; and, for a label from before MTL/1.3, that the label can't say which hint the tool carried (exit 2). With `--recorded`, it runs offline on saved answers. The script, `verify.py` (which recomputes every digest and checks the labels' inclusion proofs), and the full definitions are at https://github.com/alexar76/aicom/tree/main/artifacts/amep-worked-example-2026-12-04.
 

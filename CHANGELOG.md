@@ -3,6 +3,11 @@
 Specification drafts, conformance-suite versions and package versions are listed together. Package versions follow PEP 440 (Python) and SemVer (npm).
 
 
+## MCP binding: the definition an interpretation relied on (unreleased)
+
+- **`spec/bindings/mcp.md` 0.2.0-draft.5, Section 4.1:** an MCP AdapterInterpretation names the tool definition it relied on by the two per-tool digests of mcp-tool-set-digest/1 (section 9), in the extension member `x-mcp-tool-set-digest`, with the values exactly as in that specification's `perTool` vectors (`{hex}` or `{error}`, extras `null` when absent). The adapter id is `mcp:<server>/<tool>`, the server named by package name first, then `serverInfo.name`. The member is required where the host relied on an annotation; digests are of the definition as served; the HISTOR label that speaks for a call is the latest observed at or before its `t`, and a gap is reported, never resolved. The member never changes the verdict. Also: `source` for a firewall or gateway, and how a WARDEN call record maps onto the member. Written with Alex (alexar76), HISTOR and WARDEN.
+- **`interop/histor`:** regenerated to the binding's adapter id (`mcp:geoproje-mcp/proje_getir`), the per-tool value shape and a version that changes with either digest. Verdicts unchanged.
+
 ## A self-driving lab campaign (unreleased)
 
 - **`interop/sdl`:** six packets, synthetic data only. A researcher's approved campaign is the mandate, with a per-period limit on injections (`count:injections`) counted by the instrument's control service (`counted_by`, `period_spent`). Verdicts: within the limit, `preserved`; the limit raised only in the campaign record, `violated` (I2) for the injections beyond the signed limit; the same raise through an approved amendment, `preserved`; an injection from a well outside the campaign, `violated` (I2); only the agent platform's own log, `unresolved` (I10); a call with no instrument record, `unresolved` (I7). Modelled on a limitation reported in arXiv:2611.25043. Both reference verifiers agree.

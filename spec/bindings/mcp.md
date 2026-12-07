@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Document** | `amep-binding-mcp` |
-| **Version** | 0.2.0-draft.4 |
+| **Version** | 0.2.0-draft.5 |
 | **Status** | Public Draft. Companion to `spec/amep-v0.2.md` (the "core"). |
 
 This binding lets MCP clients, gateways and servers exchange AMEP references, so that a tool call made through MCP can be linked to its mandate, and so that a server can return an effect receipt at assurance L3 (the receiving system confirms what it did).
@@ -69,7 +69,51 @@ A client or gateway MAY derive an AdapterInterpretation (core 5.7) for an MCP to
 | `openWorldHint: true`, for a write | `external_send` |
 | otherwise | `write_shared` |
 
-To reach `curated` or `customer`, a deployment reviews the mapping and pins it. The adapter id is `mcp:<server-name>`, and the version is a digest of the tool's name, input schema and annotations as listed. If any of these changes after review, the version changes, the pin no longer matches, and evaluation returns `unresolved` (I3) until someone reviews the new definition.
+To reach `curated` or `customer`, a deployment reviews the mapping and pins it. The adapter id is `mcp:<server>/<tool>`, where `<server>` is the server's package name when it is known (for example the npm or PyPI name it was installed from), otherwise `serverInfo.name` from `initialize`, and the name the user gave the server in the client's configuration only as a last resort, since that name differs from host to host and would make `pinned_adapters` mean different things on two hosts. The version identifies the exact definition that was reviewed, including its annotations: a version that changes whenever either per-tool digest of Section 4.1 changes meets this, for example the two digests joined as `<contract>:<extras>`, with `-` for a tool that has no extras. If the definition changes after review, the version changes, the pin no longer matches, and evaluation returns `unresolved` (I3) until someone reviews the new definition.
+
+### 4.1 The definition an interpretation relied on
+
+An AdapterInterpretation for an MCP tool SHOULD say which definition of the tool it relied on, by the tool's two per-tool digests from [mcp-tool-set-digest/1](https://github.com/alexar76/mcp-tool-set-digest), section 9:
+
+- the **contract** digest, over the tool's name, description, input schema and output schema: what the model read and what a call has to satisfy;
+- the **extras** digest, over every other member of the tool, annotations such as `readOnlyHint` included.
+
+They are carried in the interpretation's extension member `x-mcp-tool-set-digest`:
+
+| Member | Req. | Meaning |
+|---|---|---|
+| `profile` | **yes** | `"mcp-tool-set-digest/1#9"` |
+| `tool` | **yes** | The tool's name, as listed. |
+| `contract` | **yes** | The contract digest, as a section 9 per-tool value: `{"hex": "<64 lowercase hexadecimal characters>"}`, or `{"error": "<TSD code>"}` when the part cannot be digested. |
+| `extras` | **yes** | The extras digest, in the same form, or `null` when the tool carries no member outside its contract. |
+| `server` | no | The server's name, chosen as for the adapter id above. |
+| `package_version` | no | The version of the package that was installed, when known; otherwise `serverInfo.version`, which is what the server says about itself and can differ from the installed package. Left out when neither is known. The digests, not the version, identify the definition. |
+
+The values are exactly those of the `perTool` rows in mcp-tool-set-digest/1's vectors, so a record can be checked against the vectors without translation.
+
+Rules:
+
+1. Where the host's decision relied on an annotation, for example when it skipped a confirmation because the tool said `readOnlyHint: true`, the interpretation MUST carry the member. A contract digest alone would leave a changed hint invisible, since a hint moves only the extras digest.
+2. The digests are computed from the definition as the server sent it, before any defaults are filled in (mcp-tool-set-digest/1, section 3, item 6; its vector `input-schema-client-default` covers the common mistake of digesting a client's copy with a default `inputSchema` added). A part that cannot be digested carries its `{error}` code, as in the specification's vectors, never a partial or substitute value.
+3. The member never changes the outcome of evaluation (core Section 16). A Verifier that implements this binding MAY compare the digests with an independent record of what the server served at the time, such as a witness-cosigned label in HISTOR. The label that speaks for a call is the latest label for that server observed at or before the invocation's `t`, and only a label from HISTOR's profile MTL/1.3 or later says anything about the extras digest. A label observed after `t` says what was served then, not at `t`, and between two observations the log says nothing: where the nearest label before `t` and the first after it differ, the Verifier reports the gap rather than choosing one. A mismatch, a gap, or a label that cannot say which hint the tool carried is reported beside the verdict, and the verdict stays as core evaluation gives it.
+4. The member carries names and digests only, never the tool's text.
+5. **`source` for a firewall or gateway.** A component that maps a call from the user's own policy (for example rules over tool names) records `customer`. One that only guesses from the tool's name and arguments records `none`. Only a mapping taken from the tool's annotations is `provider_hint`. Where a policy decided the mapping, `version` SHOULD be the policy's own version and `integrity_hash` the SHA-256 of the policy file as loaded, which is also the policy identifier and version a policy decision record needs.
+6. **Time.** An interpretation has no time of its own: the time the definition was relied on is the invocation's `t`. A component that also keeps its own log line keeps its timestamp there.
+
+**From a WARDEN call record.** WARDEN (`warden wrap --call-record FILE`) writes, for every call it lets through, a `warden-call-record/1` with the same per-tool values, of the definition as served, and `amepToolDigest(record)` gives the member directly:
+
+| `warden-call-record/1` | AdapterInterpretation |
+|---|---|
+| `tool`, and `serverInfo.name` where the package name is not known | `adapter`: `mcp:<server>/<tool>`; members `server`, `tool` |
+| `serverInfo.version`, where the installed package's version is not known | member `package_version` |
+| `digests.contract`, `digests.extras` | members `contract`, `extras`, unchanged |
+| `digests.profile` | member `profile` |
+| `at` | when the host relied on the definition; the invocation's `t` |
+| `server` (the local name), `session` | stay with the call record |
+
+**Worked example.** `interop/histor`: a tool whose `readOnlyHint` switched from false to true while it still writes, with the member in each interpretation and HISTOR's labels from before and after MTL/1.3.
+
+*Section 4.1 was written with Alex (alexar76), maintainer of HISTOR and WARDEN, December 2026.*
 
 ## 5. Gateways
 

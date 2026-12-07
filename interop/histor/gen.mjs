@@ -38,10 +38,12 @@ const DIGESTS = {
 };
 // The interpretation the host relied on, binding the tool definition it was served by both digests. The extras
 // digest is the one that covers readOnlyHint; the contract digest alone would not show the switch.
+// Adapter id and member as in AMEP's MCP binding, Section 4.1: `mcp:<server>/<tool>`, the version changes with either
+// digest, and each digest is a section 9 per-tool value ({hex}).
 const interp = (id, source, version, mapping) => sign(HOST, {
-  ...sdk.interpretation(id, `mcp-tool:${TOOL}`, `${version}/${mapping}`, { source }),
-  "x-mcp-tool-set-digest": { profile: "mcp-tool-set-digest/1#9", tool: "proje_getir", package_version: version,
-    contract: DIGESTS[version].contract, extras: DIGESTS[version].extras },
+  ...sdk.interpretation(id, TOOL, `${DIGESTS[version].contract}:${DIGESTS[version].extras}/${mapping}`, { source }),
+  "x-mcp-tool-set-digest": { profile: "mcp-tool-set-digest/1#9", tool: "proje_getir", server: "geoproje-mcp",
+    package_version: version, contract: { hex: DIGESTS[version].contract }, extras: { hex: DIGESTS[version].extras } },
 });
 
 // The grant: read this user's stored project files. Nothing else.
