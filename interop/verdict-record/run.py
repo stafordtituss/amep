@@ -2,6 +2,7 @@
 
     git clone https://github.com/diggertydog/verdict-record-test-vectors vrtv
     VRTV=vrtv python3 -I interop/verdict-record/run.py      # writes results.json; exit 0 when every vector agrees
+    VECTORS=DIR RESULTS=suite-results.json VRTV=vrtv python3 -I interop/verdict-record/run.py   # the full suite, after suite.py --emit DIR
 
 Needs the cryptography package (AMEP's verifier imports it). Nothing else is installed or fetched.
 """
@@ -26,7 +27,7 @@ def named(got):
 
 
 def main():
-    vectors = sorted((HERE / "vectors").glob("*.json"))
+    vectors = sorted(Path(os.environ.get("VECTORS", HERE / "vectors")).glob("*.json"))
     out = subprocess.run([sys.executable, "-I", str(VRTV / "vrcheck.py"), "--hold", str(HERE / "held" / "amep_evaluate.py"),
                           *map(str, vectors)], cwd=VRTV, capture_output=True, text=True, check=True,
                          env={**os.environ, "AMEP_REPO": str(HERE.parents[1])}).stdout
@@ -42,7 +43,7 @@ def main():
                      "steps": got["steps"], "named": named(got), "re_run_result": got.get("re_run_result"),
                      "agrees": same})
         print(("ok  " if same else "DIFF"), v["name"], got["state"], named(got))
-    (HERE / "results.json").write_text(json.dumps({"checker": "vrcheck.py", "checker_commit": commit,
+    (Path(os.environ.get("RESULTS", HERE / "results.json"))).write_text(json.dumps({"checker": "vrcheck.py", "checker_commit": commit,
                                                     "agree": f"{ok} of {len(rows)}", "vectors": rows}, indent=1) + "\n")
     print(f"{ok} of {len(rows)} as expected")
     return 0 if ok == len(rows) else 1

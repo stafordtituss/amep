@@ -3,6 +3,10 @@
 Specification drafts, conformance-suite versions and package versions are listed together. Package versions follow PEP 440 (Python) and SemVer (npm).
 
 
+
+## Verdict records for the whole suite (unreleased)
+
+- **`interop/verdict-record/suite/`:** a verdict record (draft-wright-verdict-record, kind `check-run`) for every single-packet vector of AMEP's three suites, 442 in all, with the expected results published before any outside checker runs them. The held rule now evaluates vectors given as exact text and vectors that carry verifier state, as AMEP's check-suite command does. The hand-picked records were regenerated for the current verifier build, and a new one (an03) separates an `unresolved` result from a check that did not run.
 ## amep-mcp 0.1.0 (MCP server)
 
 - **First stable release of `amep-mcp`**, the MCP server that checks AMEP evidence locally (`verify_packet`, `explain_invariant`, `list_vectors`, `get_vector`, `check_suite`). It bundles the 403-vector core suite (v0.3.19), the 23-vector W3C delegation-continuity suite and the 16-vector approval-path suite, and requires `amep-protocol` 0.3.7 or later, whose verifier is unchanged since that release. `uvx amep-mcp` and `pip install amep-mcp` now work without pre-release flags.

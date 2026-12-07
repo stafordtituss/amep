@@ -14,7 +14,7 @@ import os
 import sys
 from pathlib import Path
 
-CORE_SHA256 = "82ec3ca3437f083e3336ba88fd029d3ad7725585f288189ba8f4ce249bb8a448"
+CORE_SHA256 = "4b207802216aa66bbe3a1c53734be773363dcdf4ef98cc22febf12c8331b9c5c"
 RULE_NAME = "urn:amep:rule:evaluate:core-sha256:" + CORE_SHA256
 VECTOR_FORMAT = "urn:amep:format:conformance-vector"
 KEYSET_FORMAT = "urn:amep:format:keyset"
@@ -36,16 +36,18 @@ if core_digest(ROOT) != CORE_SHA256:
     raise ImportError(f"{ROOT} does not hold the AMEP verifier this rule names ({CORE_SHA256}); refusing to load")
 
 sys.path.insert(0, str(ROOT / "packages" / "python" / "src"))
-from amep_protocol.core import evaluate, verdict  # noqa: E402
+from amep_protocol.core import evaluate, evaluate_text, verdict  # noqa: E402
 
 
 class AmepEvaluate:
     """Inputs, exactly: vector and keys, each bound to its evidence item without pointer, so the input is the item's
     digest and the rule reads the exact held bytes. vector is an AMEP conformance vector (a JSON object with
     "packet"); keys is AMEP's key set (vectors/keys.json). Both are read with Python's json module, as the verifier
-    reads them. The result is the packet verdict of AMEP Section 10.5: {"outcome", "invariant", "blame", "gaps"},
-    plus "within_window" when the verdict carries it (Section 5.12.1). A vector with packet_text or carried state is
-    outside this rule; an input that is not a held item's digest, or bytes that aren't the stated format, FAIL step 3."""
+    reads them. The vector is evaluated exactly as AMEP's own check-suite command does: a vector given as packet_text
+    is parsed strictly from that exact text (duplicate member names are caught), and a vector that carries "state"
+    (verifier state from earlier packets, Section 10.7) is evaluated with it. The result is the packet verdict of AMEP
+    Section 10.5: {"outcome", "invariant", "blame", "gaps"}, plus "within_window" when the verdict carries it
+    (Section 5.12.1). An input that is not a held item's digest, or bytes that aren't the stated format, FAIL step 3."""
     NAME = RULE_NAME
     INPUTS = ["keys", "vector"]
 
@@ -61,9 +63,12 @@ class AmepEvaluate:
         items = ctx["items"]
         vector = json.loads(items[values["vector"]]["bytes"].decode("utf-8"))
         keys = json.loads(items[values["keys"]]["bytes"].decode("utf-8"))
-        if "packet" not in vector or "state" in vector:
-            raise ValueError("the rule covers single-packet vectors without carried state")
-        v = verdict(evaluate(vector["packet"], keys))
+        if "packet_text" in vector:
+            v = verdict(evaluate_text(vector["packet_text"], keys, state=vector.get("state")))
+        elif "packet" in vector:
+            v = verdict(evaluate(vector["packet"], keys, state=vector.get("state")))
+        else:
+            raise ValueError("not a single-packet AMEP conformance vector")
         out = {"outcome": v.outcome, "invariant": v.invariant, "blame": v.blame, "gaps": list(v.gaps)}
         if getattr(v, "within_window", None):
             out["within_window"] = dict(v.within_window)
