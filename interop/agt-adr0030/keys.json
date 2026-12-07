@@ -1,0 +1,33 @@
+{
+ "finance-owner": {
+  "kid": "finance-owner",
+  "alg": "Ed25519",
+  "x": "00f8a9b91e1ccde9dd1b76a9e20065e797dada653ca1862c03836730a8e1361f",
+  "roles": [
+   "issuer",
+   "approver"
+  ],
+  "operator": "op:finance.example",
+  "clock_skew": 1
+ },
+ "agent-host": {
+  "kid": "agent-host",
+  "alg": "Ed25519",
+  "x": "195f691d87d5e1a382353e654b99b5dbc4dc6cd43456e9ffbec3bd12652fa50b",
+  "roles": [
+   "host"
+  ],
+  "operator": "op:agent-platform.example",
+  "clock_skew": 1
+ },
+ "payment-provider": {
+  "kid": "payment-provider",
+  "alg": "Ed25519",
+  "x": "f88fa6dd7e5c6fcb686bfb2fe362f5809940db04d38c5272ceae1efbc3fea2ab",
+  "roles": [
+   "observer"
+  ],
+  "operator": "op:payments.example",
+  "clock_skew": 1
+ }
+}
