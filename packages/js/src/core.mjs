@@ -22,9 +22,12 @@ class Malformed extends Error {}
 // spec 10.5 (v0.3): a violation names the party whose own signed record departs from authority; an unresolved result
 // names the one piece of evidence that would let the evaluation continue
 class Stop {
-  constructor(outcome, invariant, reason, { blame, need, ref, cause } = {}) {
+  constructor(outcome, invariant, reason, { blame, need, ref, cause, bound, basis } = {}) {
+    // bound and basis (v0.3.20, spec 5.12.2): on an ordering gap, the clock bound the order turned on and whether it was
+    // declared by both keys or supplied as the default
     Object.assign(this, { outcome, invariant, reason, blame: outcome === "violated" ? blame ?? null : null,
-      gaps: outcome === "unresolved" && need ? [{ need, ref: String(ref), ...(cause ? { cause } : {}) }] : [] });
+      gaps: outcome === "unresolved" && need ? [{ need, ref: String(ref), ...(cause ? { cause } : {}),
+        ...(basis ? { bound, basis } : {}) }] : [] });
   }
 }
 const check = (cond, outcome, invariant, reason, tags) => { if (cond) throw new Stop(outcome, invariant, reason, tags); };
@@ -568,6 +571,14 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
     const v = k.clock_skew;
     if (typeof v !== "number" || !Number.isFinite(v) || v < 0 || v > 3600) throw new Malformed(`key ${kid}: clock_skew must be a number of seconds from 0 to 3600`);
     return v; };
+  // spec 5.12.2 (v0.3.20), stafordtituss/amep#116, from Jon Odalen (OWASP/Agentic-Evidence#21) and Brennan Zambo: an
+  // order between two operators' clocks turns on a bound, and the bound is either declared by both keys or the default
+  // AMEP supplies for a key that declares none. Which one is part of the conclusion.
+  const declaresSkew = o => { const kid = kidOf(o); return kid !== null && Object.hasOwn(keys, kid) && "clock_skew" in keys[kid]; };
+  const skewBasis = (a, b, fallback) => fallback > 0 && !(declaresSkew(a) && declaresSkew(b)) ? "default" : "declared";
+  // How far an order resting on the default could still be reversed: each key's declared skew, or for a key that declares
+  // none, the most it could declare (3600 seconds, Section 12.4)
+  const skewReach = (a, b) => clockSkew(a, 3600) + clockSkew(b, 3600);
   const sameOperator = (a, b) => { const ka = kidOf(a); if (ka !== null && ka === kidOf(b)) return true; const x = operatorOf(a); return x !== null && x === operatorOf(b); };
   // I10: a record from the actor's side, by its signing key or operator, or by the source it was made from
   const actorSide = (o, inv) => sameOperator(o, inv) || sourceSide(o, inv);
@@ -595,8 +606,9 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
       const nbf = "nbf" in c ? toTime(c.nbf) : null, exp = "exp" in c ? toTime(c.exp) : null;
       if ((nbf !== null && t + s < nbf) || (exp !== null && t - s > exp)) return null;
       if (band || s <= 0) continue;
-      if (nbf !== null && t - s < nbf) band = { ref: node.id, edge: "nbf", s };
-      else if (exp !== null && t + s > exp) band = { ref: node.id, edge: "exp", s };
+      const basis = skewBasis(node, e, fb);
+      if (nbf !== null && t - s < nbf) band = { ref: node.id, edge: "nbf", s, basis };
+      else if (exp !== null && t + s > exp) band = { ref: node.id, edge: "exp", s, basis };
     }
     return band && { ...band, reason: `effect ${e.id ?? "?"} is within ${fmt(band.s)}s of ${band.ref}'s ${band.edge}, the bound on its signers' clocks (5.12.2): whether it fell inside the validity window is not established` };
   };
@@ -909,8 +921,17 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
         const ra = operatorOf(rec), ta = operatorOf(timed);
         const fallback = ra !== null && ta !== null && ra !== ta ? DEFAULT_CLOCK_SKEW : 0;
         const skew = clockSkew(rec, fallback) + clockSkew(timed, fallback);
-        check(skew > 0 && !sameOperator(rec, timed) && Math.abs(t - (rT + w)) <= skew, "unresolved", "I6",
-          `${why} within ${fmt(skew)}s of ${what}, on clocks of different operators: the order is not established`, { need: "ordering", ref: target });
+        const separate = skew > 0 && !sameOperator(rec, timed), basis = skewBasis(rec, timed, fallback);
+        check(separate && Math.abs(t - (rT + w)) <= skew, "unresolved", "I6",
+          `${why} within ${fmt(skew)}s of ${what}, on clocks of different operators: the order is not established`,
+          { need: "ordering", ref: target, bound: skew, basis });
+        // spec 5.12.2 (v0.3.20), stafordtituss/amep#116: authority in force at the action, where the order rests only on
+        // the default bound, is not established. Deferred like a missing status (spec 5.12 rule 3), so a violation the
+        // evidence shows elsewhere still decides.
+        if (separate && basis === "default" && t < rT + w && rT + w - t <= skewReach(rec, timed) && pendingStatus === null)
+          pendingStatus = new Stop("unresolved", "I6", `${why}: ${what} is ordered before it only by the default ${fmt(skew)}s bound `
+            + "between different operators' clocks, which neither key declares: authority in force at the action is not established",
+            { need: "ordering", ref: target, bound: skew, basis });
         if (rT > t) continue;
         // spec 5.12.1 (v0.3.3), from stafordtituss/amep#35: the window is part of the signed grant, so an action inside it
         // is within the authority as granted. Nothing is missing, so the result isn't unresolved; the revocation is
@@ -922,7 +943,7 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
           if (!windows.has(id)) windows.set(id, { ref: target, revoked_at: why === "ancestor revoked" ? rec.t : rec.revoked_at, window: w });
           continue;
         }
-        check(true, "violated", "I6", `${why} before ${what}`, { blame: "agent" });
+        check(true, "violated", "I6", `${why} before ${what}` + (separate && basis === "default" ? ` (ordered by the default ${fmt(skew)}s clock bound)` : ""), { blame: "agent" });
       }
     };
     // spec 5.12 rule 3 (v0.3.9), stafordtituss/amep#68, from Agent Receipts' grounded-tier corpus (agent-receipts/obsigna#1207):
@@ -1045,7 +1066,7 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
         v03 && "scope" in inv.declared ? "executed outside the call's declared scope" : "declared != executed", { blame: "server" });
       check(isGuardrail(x.resource, extraProtected), "violated", "I9", "executed effect targets guardrail/evidence store" + via, { blame: "agent" });
       const vb = validityBand(e, intent ? [...chain, intent] : chain);
-      check(vb !== null, "unresolved", "I2", vb?.reason, { need: "ordering", ref: vb?.ref });
+      check(vb !== null, "unresolved", "I2", vb?.reason, { need: "ordering", ref: vb?.ref, bound: vb?.s, basis: vb?.basis });
       const [ok, why] = effectOk(x, claims, v03, purposeOf(x, inv, v03));
       check(!ok, "violated", why.startsWith("released") ? "I5" : "I2", why + via, { blame: "agent" });
       // spec 5.3 (v0.3.2): where the claims name audiences, the receipt must say where the effect was sent

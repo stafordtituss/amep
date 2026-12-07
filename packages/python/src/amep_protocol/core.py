@@ -679,17 +679,20 @@ class Result:
 
 
 class Stop(Exception):
-    def __init__(self, outcome, invariant, reason, blame=None, need=None, ref=None, cause=None):
+    def __init__(self, outcome, invariant, reason, blame=None, need=None, ref=None, cause=None, bound=None, basis=None):
         # spec 10.5 (v0.3): a violation names the party whose own signed record departs from authority; an
-        # unresolved result names the one piece of evidence that would let the evaluation continue
+        # unresolved result names the one piece of evidence that would let the evaluation continue. bound and basis
+        # (v0.3.20, spec 5.12.2): on an ordering gap, the clock bound the order turned on and whether it was declared
+        # by both keys or supplied as the default
         self.r = (outcome, invariant, reason, blame if outcome == "violated" else None,
-                  [dict({"need": need, "ref": str(ref)}, **({"cause": cause} if cause else {}))]
+                  [dict({"need": need, "ref": str(ref)}, **({"cause": cause} if cause else {}),
+                        **({"bound": bound, "basis": basis} if basis else {}))]
                   if outcome == "unresolved" and need else [])
 
 
-def _check(cond, outcome, invariant, reason, blame=None, need=None, ref=None, cause=None):
+def _check(cond, outcome, invariant, reason, blame=None, need=None, ref=None, cause=None, bound=None, basis=None):
     if cond:
-        raise Stop(outcome, invariant, reason, blame, need, ref, cause)
+        raise Stop(outcome, invariant, reason, blame, need, ref, cause, bound, basis)
 
 
 SUPPORTED_VERSIONS = (None, "0.2", "0.3")
@@ -848,7 +851,21 @@ def evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None = 
             raise Malformed(f"key {kid}: clock_skew must be a number of seconds from 0 to 3600")
         return v
 
-    ctx = {"v03": v03, "totals": totals, "prior_windows": prior_windows, "same_operator": same_operator, "actor_side": actor_side, "source_side": source_side, "payee_side": payee_side, "operator_of": operator_of, "controller_of": controller_of, "notes": {}, "windows": {}, "clock_skew": clock_skew,
+    def skew_basis(a, b, fallback):
+        # spec 5.12.2 (v0.3.20), stafordtituss/amep#116, from Jon Odalen (OWASP/Agentic-Evidence#21) and Brennan Zambo:
+        # an order between two operators' clocks turns on a bound, declared by both keys or the default AMEP supplies
+        def declares(o):
+            kid = (o.get("proof") or {}).get("kid") if isinstance(o, dict) else None
+            k = keys.get(kid) if isinstance(kid, str) else None
+            return isinstance(k, dict) and "clock_skew" in k
+        return "default" if fallback > 0 and not (declares(a) and declares(b)) else "declared"
+
+    def skew_reach(a, b):
+        # how far an order resting on the default could still be reversed: each key's declared skew, or for a key that
+        # declares none, the most it could declare (3600 seconds, Section 12.4)
+        return ctx["clock_skew"](a, 3600) + ctx["clock_skew"](b, 3600)
+
+    ctx = {"skew_reach": skew_reach, "skew_basis": skew_basis, "v03": v03, "totals": totals, "prior_windows": prior_windows, "same_operator": same_operator, "actor_side": actor_side, "source_side": source_side, "payee_side": payee_side, "operator_of": operator_of, "controller_of": controller_of, "notes": {}, "windows": {}, "clock_skew": clock_skew,
            "held": {d: h for d, h in held_in.items() if d not in present}, "new_held": {}, "first_cause": first_cause,
            # spec 5.10, held approvals (v0.3): approvals held for earlier invocations whose outcome is unknown; one held by an
            # invocation in this packet is set aside, since this packet decides that invocation afresh
@@ -1045,15 +1062,16 @@ def _validity_band(e, nodes, ctx):
             return None
         if band or s <= 0:
             continue
+        basis = ctx["skew_basis"](node, e, fb)
         if nbf is not None and t - s < nbf:
-            band = (node["id"], "nbf", s)
+            band = (node["id"], "nbf", s, basis)
         elif exp is not None and t + s > exp:
-            band = (node["id"], "exp", s)
+            band = (node["id"], "exp", s, basis)
     if band is None:
         return None
-    ref, edge, s = band
+    ref, edge, s, basis = band
     return ref, (f"effect {e.get('id', '?')} is within {s:g}s of {ref}'s {edge}, the bound on its signers' clocks (5.12.2): "
-                 "whether it fell inside the validity window is not established")
+                 "whether it fell inside the validity window is not established"), s, basis
 
 
 def _admission(e, inv, eff_claims, extra_protected, ctx, nodes=()):
@@ -1307,8 +1325,17 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
             ra, ta = ctx["operator_of"](rec), ctx["operator_of"](timed)
             fallback = DEFAULT_CLOCK_SKEW if ra is not None and ta is not None and ra != ta else 0
             skew = ctx["clock_skew"](rec, fallback) + ctx["clock_skew"](timed, fallback)
-            _check(skew > 0 and not ctx["same_operator"](rec, timed) and abs(t - (r_t + w)) <= skew, "unresolved", "I6",
-                   f"{why} within {skew:g}s of {what}, on clocks of different operators: the order is not established", need="ordering", ref=target)
+            separate, basis = skew > 0 and not ctx["same_operator"](rec, timed), ctx["skew_basis"](rec, timed, fallback)
+            _check(separate and abs(t - (r_t + w)) <= skew, "unresolved", "I6",
+                   f"{why} within {skew:g}s of {what}, on clocks of different operators: the order is not established",
+                   need="ordering", ref=target, bound=skew, basis=basis)
+            # spec 5.12.2 (v0.3.20), stafordtituss/amep#116: authority in force at the action, where the order rests only
+            # on the default bound, is not established. Deferred like a missing status (spec 5.12 rule 3), so a violation
+            # the evidence shows elsewhere still decides.
+            if separate and basis == "default" and t < r_t + w and r_t + w - t <= ctx["skew_reach"](rec, timed) and ctx["pending_status"] is None:
+                ctx["pending_status"] = Stop("unresolved", "I6", f"{why}: {what} is ordered before it only by the default {skew:g}s bound "
+                                             "between different operators' clocks, which neither key declares: authority in force at the action is not established",
+                                             need="ordering", ref=target, bound=skew, basis=basis)
             if r_t <= t:
                 # spec 5.12.1 (v0.3.3), from stafordtituss/amep#35: the window is part of the signed grant, so an action
                 # inside it is within the authority as granted. Nothing is missing, so the result isn't unresolved; the
@@ -1319,7 +1346,7 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
                     # count these results apart from effects before any revocation without parsing the reason
                     ctx["windows"].setdefault(rid, {"ref": target, "revoked_at": rec["t"] if why == "ancestor revoked" else rec["revoked_at"], "window": w})
                     continue
-                _check(True, "violated", "I6", f"{why} before {what}", blame="agent")
+                _check(True, "violated", "I6", f"{why} before {what}" + (f" (ordered by the default {skew:g}s clock bound)" if separate and basis == "default" else ""), blame="agent")
 
     # spec 5.12 rule 3 (v0.3.9), stafordtituss/amep#68, from Agent Receipts' grounded-tier corpus (agent-receipts/obsigna#1207):
     # a status can only show authority revoked, never restore it. So a missing status doesn't stop the evaluation: it is
@@ -1489,7 +1516,7 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
                    "executed outside the call's declared scope" if ctx["v03"] and "scope" in inv["declared"] else "declared != executed", blame="server")
         _check(is_guardrail(x["resource"], extra_protected), "violated", "I9", "executed effect targets guardrail/evidence store" + via, blame="agent")
         vb = _validity_band(e, chain + ([intent] if intent else []), ctx)
-        _check(vb is not None, "unresolved", "I2", vb and vb[1], need="ordering", ref=vb and vb[0])
+        _check(vb is not None, "unresolved", "I2", vb and vb[1], need="ordering", ref=vb and vb[0], bound=vb and vb[2], basis=vb and vb[3])
         ok, why = effect_ok(x, eff_claims, ctx["v03"], purpose_of(x, inv, ctx["v03"]))
         _check(not ok, "violated", "I5" if why.startswith("released") else "I2", why + via, blame="agent")
         # spec 5.3 (v0.3.2): where the claims name audiences, the receipt must say where the effect was sent

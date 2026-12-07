@@ -5,6 +5,14 @@ Specification drafts, conformance-suite versions and package versions are listed
 
 
 
+## The default clock bound: its provenance, and a cap on what rests on it (suite v0.3.20, unreleased)
+
+From Jon Odalen (Weaveframe) on OWASP/Agentic-Evidence#21, supported by Brennan Zambo; stafordtituss/amep#116.
+
+- **Spec 5.12.2 and 5.12.3, provenance:** every `ordering` gap now names the bound it turned on (`bound`, in seconds) and its `basis`: `declared` where both keys declare `clock_skew`, `default` where at least one side counts the 5-second default. A `violated` result ordered across a default bound says so in its reason.
+- **Spec 5.12.2, the cap:** an action ordered before a revocation (or an ended standing) only by the default bound is `unresolved` (I6, gap `ordering`, basis `default`) while a skew the key set could still declare would reverse the order: up to 3600 seconds for each key that declares none. Decided last, like a missing revocation status, so a violation shown elsewhere still decides. A `violated` result on a default bound keeps its outcome. The validity window records the basis but is not capped; that question stays open on #116.
+- **Suite v0.3.20:** 409 vectors (113 positive, 296 must-reject). 6 new vectors, and 1 changes its expected outcome: `different named operators, no skew declared, just outside the default bound` is now `unresolved` (I6), was `preserved`. Both reference verifiers agree on all 448 vectors, including gaps. `interop/verdict-record/suite/` regenerated for the new core (448 records).
+
 ## Pipelock receipt v3 import profile (unreleased)
 
 - **`amep-conformance import` profile `pipelock`, and `interop/pipelock`:** Pipelock's receipt v3 records (DSSE, RFC 8785, Ed25519 by the mediator) mapped onto AMEP evidence. Layout, canonical payload, signature under the pinned mediator key and stream links are checked; `completed` and `failed_after_attempt` outcomes become effects at L2, and `attempt_unknown`, `not_released` and `failed_before_attempt` are reported, not imported. Five cases on synthetic records written from Pipelock's specification alone; both reference verifiers agree.
