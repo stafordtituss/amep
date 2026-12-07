@@ -106,6 +106,17 @@ def main():
                 path, canon(record(path, vec, vbytes, result_of(vec), "amep-other-build", rule_name=other)), vbytes,
                 {"state": "held", "named": "NOT RUN at step 3"}))
 
+    # an03: the same unresolved vector as av03, but the record names a build the checker doesn't hold. Side by side with
+    # av03 it separates the two answers: av03's check RAN and found the evidence insufficient (released, PASS, with the
+    # result unresolved); an03's check DID NOT RUN (held, NOT RUN). An unresolved verdict is a result, never a NOT RUN.
+    path = SOURCES[2][0]
+    vbytes = (ROOT / "vectors" / path).read_bytes()
+    vec = json.loads(vbytes)
+    out.append(("an03-unresolved-is-not-not-run", "held: same vector as av03, but the rule names a build the checker doesn't hold; "
+                "av03's check ran and found the evidence insufficient, this one did not run", path,
+                canon(record(path, vec, vbytes, result_of(vec), "amep-unresolved-other-build", rule_name=other)), vbytes,
+                {"state": "held", "named": "NOT RUN at step 3"}))
+
     vdir = HERE / "vectors"
     vdir.mkdir(exist_ok=True)
     for f in vdir.glob("*.json"):
