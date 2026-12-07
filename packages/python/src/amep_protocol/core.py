@@ -1394,7 +1394,7 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
         fallback = DEFAULT_CLOCK_SKEW if sa is not None and ta is not None and sa != ta else 0
         skew = ctx["clock_skew"](s, fallback) + ctx["clock_skew"](timed, fallback)
         need = ctx["skew_reach"](s, timed) if ctx["skew_basis"](s, timed, fallback) == "default" else skew
-        return {"ok": a >= t + need, "near": a >= t, "order": ctx["order_of"](s, timed, fallback, a, t) if skew > 0 else None, "need": need}
+        return {"ok": a > t + need if need > 0 else a >= t, "near": a >= t, "order": ctx["order_of"](s, timed, fallback, a, t) if skew > 0 else None, "need": need}
 
     def fresh_status(t, what, timed):
         def look(lst, n, label):

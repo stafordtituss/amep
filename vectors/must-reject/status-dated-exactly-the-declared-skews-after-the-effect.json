@@ -1,8 +1,8 @@
 {
  "name": "status dated exactly the declared skews after the effect",
  "expect": {
-  "outcome": "preserved",
-  "invariant": "-"
+  "outcome": "unresolved",
+  "invariant": "I7"
  },
  "packet": {
   "mandates": [

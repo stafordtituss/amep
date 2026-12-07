@@ -694,8 +694,12 @@ def vectors():
         lambda p, I, H, O, X: stated(p, I, IA, 7212, OBN))
     add("status dated within the declared skews after the effect", ("unresolved", "I7"),
         lambda p, I, H, O, X: stated(p, I, IS, 13, OS))
-    add("status dated exactly the declared skews after the effect", ("preserved", "-"),
+    # At exactly the bound the order is not established, as at an ordering boundary (spec 5.12.2): from Brennan Zambo's
+    # second review of #118, which found the text and the code disagreeing at equality.
+    add("status dated exactly the declared skews after the effect", ("unresolved", "I7"),
         lambda p, I, H, O, X: stated(p, I, IS, 15, OS))
+    add("status dated just past the declared skews after the effect", ("preserved", "-"),
+        lambda p, I, H, O, X: stated(p, I, IS, 16, OS))
     # The validity window on the default bound (spec 5.12.3, v0.3.20): the same rule at nbf and exp, as Brennan Zambo
     # answered on stafordtituss/amep#116. The grant is signed by one named operator and the effect recorded by another.
     def windowed(p, eff_t, exp=None, resource=None):

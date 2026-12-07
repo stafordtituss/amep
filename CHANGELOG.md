@@ -17,12 +17,12 @@ From Jon Odalen (Weaveframe) on OWASP/Agentic-Evidence#21 and #53, supported by 
   - Beyond that reach, the order stands.
 - **Spec 5.12.3, the validity window:** the same rule at `nbf` and `exp`. Where the bound is the default, an effect within reach of a window edge is `unresolved` (I2), whether it is reported inside or outside the window; this is deferred, as above. Answered by Brennan Zambo on #116.
 - **Spec 5.12 rule 3, freshness on two clocks:** a status is current at the action only if its `as_of` is later by more than the two keys' bound (by more than the reach, where the bound is the default). Otherwise the result is `unresolved` (I7). Before, freshness compared the two clocks' numbers directly. The same applies to standing statuses.
-- **Suite v0.3.20:** 420 vectors (116 positive, 304 must-reject).
-  - 17 new vectors.
+- **Suite v0.3.20:** 421 vectors (116 positive, 305 must-reject).
+  - 18 new vectors.
   - 1 changes its expected outcome: `different named operators, no skew declared, just outside the default bound` is now `unresolved` (I6), was `preserved`.
   - `keys.json` gains one key.
-  - Both reference verifiers agree on all 459 vectors, gaps included.
-  - `interop/verdict-record/suite/` is regenerated for the new core (459 records).
+  - Both reference verifiers agree on all 460 vectors, gaps included.
+  - `interop/verdict-record/suite/` is regenerated for the new core (460 records).
 
 ## Pipelock receipt v3 import profile (unreleased)
 

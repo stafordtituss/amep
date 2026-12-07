@@ -979,7 +979,7 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
       const sa = operatorOf(s), ta = operatorOf(timed), fallback = sa !== null && ta !== null && sa !== ta ? DEFAULT_CLOCK_SKEW : 0;
       const skew = clockSkew(s, fallback) + clockSkew(timed, fallback);
       const need = skewBasis(s, timed, fallback) === "default" ? skewReach(s, timed) : skew;
-      return { ok: a >= t + need, near: a >= t, order: skew > 0 ? orderOf(s, timed, fallback, a, t) : null, need };
+      return { ok: need > 0 ? a > t + need : a >= t, near: a >= t, order: skew > 0 ? orderOf(s, timed, fallback, a, t) : null, need };
     };
     const freshStatus = (t, what, timed) => {
       const look = (list, c, label) => {
