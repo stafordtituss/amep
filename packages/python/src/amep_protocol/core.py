@@ -1074,21 +1074,27 @@ def _validity_band(e, nodes, ctx):
         a, b = ctx["operator_of"](node), ctx["operator_of"](e)
         fb = DEFAULT_CLOCK_SKEW if a is not None and b is not None and a != b else 0
         s = 0 if ctx["same_operator"](node, e) else ctx["clock_skew"](node, fb) + ctx["clock_skew"](e, fb)
+        # spec 5.12.3 (v0.3.20), stafordtituss/amep#116, answered by Brennan Zambo: where the bound is the default, a window
+        # edge decides nothing, either way, while a skew the keys could still declare would move the effect across it
+        r = ctx["skew_reach"](node, e) if s > 0 and ctx["skew_basis"](node, e, fb) == "default" else s
         nbf = to_time(c["nbf"]) if "nbf" in c else None
         exp = to_time(c["exp"]) if "exp" in c else None
-        if (nbf is not None and t + s < nbf) or (exp is not None and t - s > exp):
+        if (nbf is not None and t + r < nbf) or (exp is not None and t - r > exp):
             return None
-        if band or s <= 0:
+        if band or r <= 0:
             continue
-        if nbf is not None and t - s < nbf:
-            band = (node["id"], "nbf", s, ctx["order_of"](node, e, fb, t, nbf))
-        elif exp is not None and t + s > exp:
-            band = (node["id"], "exp", s, ctx["order_of"](node, e, fb, t, exp))
+        edge = ("nbf", nbf) if nbf is not None and t - r < nbf else ("exp", exp) if exp is not None and t + r > exp else None
+        if edge:
+            band = (node["id"], edge[0], s, abs(t - edge[1]) > s, ctx["order_of"](node, e, fb, t, edge[1]))
     if band is None:
         return None
-    ref, edge, s, order = band
+    ref, edge, s, held, order = band
+    if held:
+        side = "before" if order["apparent_order"] == "before" else "after"
+        return ref, (f"effect {e.get('id', '?')} is {side} {ref}'s {edge} only by the default {s:g}s bound between different operators' clocks, "
+                     "which neither key declares: whether it fell inside the validity window is not established"), order, True
     return ref, (f"effect {e.get('id', '?')} is within {s:g}s of {ref}'s {edge}, the bound on its signers' clocks (5.12.2): "
-                 "whether it fell inside the validity window is not established"), order
+                 "whether it fell inside the validity window is not established"), order, False
 
 
 def _admission(e, inv, eff_claims, extra_protected, ctx, nodes=()):
@@ -1561,9 +1567,13 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
                    "executed outside the call's declared scope" if ctx["v03"] and "scope" in inv["declared"] else "declared != executed", blame="server")
         _check(is_guardrail(x["resource"], extra_protected), "violated", "I9", "executed effect targets guardrail/evidence store" + via, blame="agent")
         vb = _validity_band(e, chain + ([intent] if intent else []), ctx)
-        _check(vb is not None, "unresolved", "I2", vb and vb[1], need="ordering", ref=vb and vb[0], order=vb and vb[2])
+        held = bool(vb and vb[3])
+        _check(vb is not None and not held, "unresolved", "I2", vb and vb[1], need="ordering", ref=vb and vb[0], order=vb and vb[2])
+        # deferred like an order resting only on the default (spec 5.12.2), so a violation shown elsewhere still decides
+        if held and ctx["pending_status"] is None:
+            ctx["pending_status"] = Stop("unresolved", "I2", vb[1], need="ordering", ref=vb[0], order=vb[2])
         ok, why = effect_ok(x, eff_claims, ctx["v03"], purpose_of(x, inv, ctx["v03"]))
-        _check(not ok, "violated", "I5" if why.startswith("released") else "I2", why + via, blame="agent")
+        _check(not ok and not (held and why.endswith("validity")), "violated", "I5" if why.startswith("released") else "I2", why + via, blame="agent")
         # spec 5.3 (v0.3.2): where the claims name audiences, the receipt must say where the effect was sent
         _check("audiences" in eff_claims and not (isinstance(x.get("audience"), str) and x["audience"]), "unresolved", "I7",
                f"receipt {e.get('id', '?')} does not record the audience the claims are bound to", need="audience", ref=e.get('id', '?'))

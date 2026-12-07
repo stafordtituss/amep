@@ -1,0 +1,116 @@
+{
+ "name": "different named operators, no skew declared: effect after exp beyond any declarable skew",
+ "expect": {
+  "outcome": "violated",
+  "invariant": "I2"
+ },
+ "packet": {
+  "mandates": [
+   {
+    "id": "m-1",
+    "kind": "mandate",
+    "principal": "user:alice",
+    "claims": {
+     "actions": [
+      "fs.*",
+      "process.exec"
+     ],
+     "resources": [
+      "repo:app/*"
+     ],
+     "data": [
+      "source->internal"
+     ],
+     "ceiling": "write_local",
+     "exp": 100,
+     "depth": 2
+    },
+    "proof": {
+     "kid": "issuer-operator-a",
+     "alg": "Ed25519",
+     "sig": "ce0e422c7c8ac50856167039d53da636b62eca52c866cd77e63dad698529e9ebe944556cfc58d4bfaf162a3a5c57daa09c42f667228a809ac1e5e106a9a2cb04"
+    }
+   }
+  ],
+  "delegations": [
+   {
+    "id": "d-1",
+    "kind": "delegation",
+    "parent": "m-1",
+    "claims": {
+     "actions": [
+      "fs.write"
+     ],
+     "resources": [
+      "repo:app/src/*"
+     ],
+     "data": [
+      "source->internal"
+     ],
+     "ceiling": "write_local",
+     "exp": 90,
+     "depth": 1
+    },
+    "proof": {
+     "kid": "issuer-operator-a",
+     "alg": "Ed25519",
+     "sig": "3dd739ce874430361f441aaa8cc221d5dab36008a34f034f2f1bacf143f8bf71659f0db569cb099f95dfef797bee8d53e177687674c7df8c0dfda775b95a5a07"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "host_shell",
+    "version": "r9",
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "sig": "185d02d49c8440af31134eec4b820a71cfa92a89dd007f0b912acbcb9bf860641ff6e3ff58e7a08754e6bf9c27d2269d166521b86e39293ad09957a61fe75a09"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "d-1",
+    "interpretation_ref": "a-1",
+    "t": 10,
+    "declared": {
+     "action": "fs.write",
+     "resource": "repo:app/src/auth.ts",
+     "effect": "write_local"
+    },
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "sig": "71490b9b0ba3d4f07e2c56fd46e94d12b6a67b2a961aacec4ecd9d055201ec03811d9d0dbb09a6ce53b49d2f129c94636be2a52d5fcee42c9ecf8460bca0a90b"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-1",
+    "kind": "effect",
+    "invocation": "i-1",
+    "observed_by": "hook:host",
+    "assurance": "L1",
+    "executed": {
+     "action": "fs.write",
+     "resource": "repo:app/src/auth.ts",
+     "effect": "write_local",
+     "released": [],
+     "t": 7300
+    },
+    "proof": {
+     "kid": "observer-operator-b",
+     "alg": "Ed25519",
+     "sig": "106d6ff73eecdf500734125846d0a5feb96c142a07cc49d1bd943e3013df66729a0d58de4dd4a5a53b9525fd997bf34f90d160a533d5517987dd236d4e8a2308"
+    }
+   }
+  ]
+ }
+}

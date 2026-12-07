@@ -696,6 +696,27 @@ def vectors():
         lambda p, I, H, O, X: stated(p, I, IS, 13, OS))
     add("status dated exactly the declared skews after the effect", ("preserved", "-"),
         lambda p, I, H, O, X: stated(p, I, IS, 15, OS))
+    # The validity window on the default bound (spec 5.12.3, v0.3.20): the same rule at nbf and exp, as Brennan Zambo
+    # answered on stafordtituss/amep#116. The grant is signed by one named operator and the effect recorded by another.
+    def windowed(p, eff_t, exp=None, resource=None):
+        if exp is not None:
+            p.update(mandates=[I_.sign({**p["mandates"][0], "claims": claims_of(p, "mandates", exp=exp)})])
+            p.update(delegations=[I_.sign({**p["delegations"][0], "claims": claims_of(p, "delegations", exp=exp)})])
+        p.update(mandates=[IA.sign({k: v for k, v in p["mandates"][0].items() if k != "proof"})])
+        p.update(delegations=[IA.sign({k: v for k, v in p["delegations"][0].items() if k != "proof"})])
+        ex = {**p["effects"][0]["executed"], "t": eff_t, **({"resource": resource} if resource else {})}
+        p.update(effects=[OBN.sign({**{k: v for k, v in p["effects"][0].items() if k != "proof"}, "executed": ex})])
+    I_ = IA
+    add("different named operators, no skew declared: effect inside the window only by the default bound", ("unresolved", "I2"),
+        lambda p, I, H, O, X: windowed(p, 70))
+    add("different named operators, no skew declared: effect after exp only by the default bound", ("unresolved", "I2"),
+        lambda p, I, H, O, X: windowed(p, 130))
+    add("different named operators, no skew declared: effect after exp beyond any declarable skew", ("violated", "I2"),
+        lambda p, I, H, O, X: windowed(p, 7300))
+    add("different named operators, no skew declared: effect inside the window beyond any declarable skew", ("preserved", "-"),
+        lambda p, I, H, O, X: windowed(p, 11, exp=9000))
+    add("a violation elsewhere outranks a window edge resting on the default bound", ("violated", "I2"),
+        lambda p, I, H, O, X: windowed(p, 70, resource="repo:app/.env"))
     add("revoked mid-action, after the propagation window", ("violated", "I6"), lambda p, I, H, O, X: (
         window(p, I, 3), times(p, H, O, eff_t=20), rev(p, I, 15)))
     # The validity window on the same clocks (spec 5.12.3, v0.3.10), stafordtituss/amep#67, from Agent Receipts'

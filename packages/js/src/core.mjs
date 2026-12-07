@@ -615,13 +615,18 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
       const c = node.claims || {}, a = operatorOf(node), b = operatorOf(e);
       const fb = a !== null && b !== null && a !== b ? DEFAULT_CLOCK_SKEW : 0;
       const s = sameOperator(node, e) ? 0 : clockSkew(node, fb) + clockSkew(e, fb);
+      // spec 5.12.3 (v0.3.20), stafordtituss/amep#116, answered by Brennan Zambo: where the bound is the default, a window
+      // edge decides nothing, either way, while a skew the keys could still declare would move the effect across it
+      const r = s > 0 && skewBasis(node, e, fb) === "default" ? skewReach(node, e) : s;
       const nbf = "nbf" in c ? toTime(c.nbf) : null, exp = "exp" in c ? toTime(c.exp) : null;
-      if ((nbf !== null && t + s < nbf) || (exp !== null && t - s > exp)) return null;
-      if (band || s <= 0) continue;
-      if (nbf !== null && t - s < nbf) band = { ref: node.id, edge: "nbf", s, order: orderOf(node, e, fb, t, nbf) };
-      else if (exp !== null && t + s > exp) band = { ref: node.id, edge: "exp", s, order: orderOf(node, e, fb, t, exp) };
+      if ((nbf !== null && t + r < nbf) || (exp !== null && t - r > exp)) return null;
+      if (band || r <= 0) continue;
+      const edge = nbf !== null && t - r < nbf ? ["nbf", nbf] : exp !== null && t + r > exp ? ["exp", exp] : null;
+      if (edge) band = { ref: node.id, edge: edge[0], s, held: Math.abs(t - edge[1]) > s, order: orderOf(node, e, fb, t, edge[1]) };
     }
-    return band && { ...band, reason: `effect ${e.id ?? "?"} is within ${fmt(band.s)}s of ${band.ref}'s ${band.edge}, the bound on its signers' clocks (5.12.2): whether it fell inside the validity window is not established` };
+    return band && { ...band, reason: band.held
+      ? `effect ${e.id ?? "?"} is ${band.order.apparent_order === "before" ? "before" : "after"} ${band.ref}'s ${band.edge} only by the default ${fmt(band.s)}s bound between different operators' clocks, which neither key declares: whether it fell inside the validity window is not established`
+      : `effect ${e.id ?? "?"} is within ${fmt(band.s)}s of ${band.ref}'s ${band.edge}, the bound on its signers' clocks (5.12.2): whether it fell inside the validity window is not established` };
   };
   // spec 10.5.1 (v0.3): why a refused signature was refused, in a fixed order every verifier shares
   const sigCause = o => {
@@ -1100,9 +1105,11 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
         v03 && "scope" in inv.declared ? "executed outside the call's declared scope" : "declared != executed", { blame: "server" });
       check(isGuardrail(x.resource, extraProtected), "violated", "I9", "executed effect targets guardrail/evidence store" + via, { blame: "agent" });
       const vb = validityBand(e, intent ? [...chain, intent] : chain);
-      check(vb !== null, "unresolved", "I2", vb?.reason, { need: "ordering", ref: vb?.ref, order: vb?.order });
+      check(vb !== null && !vb.held, "unresolved", "I2", vb?.reason, { need: "ordering", ref: vb?.ref, order: vb?.order });
+      // deferred like an order resting only on the default (spec 5.12.2), so a violation shown elsewhere still decides
+      if (vb?.held && pendingStatus === null) pendingStatus = new Stop("unresolved", "I2", vb.reason, { need: "ordering", ref: vb.ref, order: vb.order });
       const [ok, why] = effectOk(x, claims, v03, purposeOf(x, inv, v03));
-      check(!ok, "violated", why.startsWith("released") ? "I5" : "I2", why + via, { blame: "agent" });
+      check(!ok && !(vb?.held && why.endsWith("validity")), "violated", why.startsWith("released") ? "I5" : "I2", why + via, { blame: "agent" });
       // spec 5.3 (v0.3.2): where the claims name audiences, the receipt must say where the effect was sent
       check("audiences" in claims && !(typeof x.audience === "string" && x.audience.length > 0), "unresolved", "I7",
         `receipt ${e.id ?? "?"} does not record the audience the claims are bound to`, { need: "audience", ref: e.id ?? "?" });
