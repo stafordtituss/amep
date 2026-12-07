@@ -23,11 +23,12 @@
     "status_ref": "https://credentialing.hospital.example/privileges/practitioner:dr-rivera"
    },
    "x-smart-scope": "patient/MedicationRequest.c patient/*.rs launch/patient",
+   "x-oauth-jti": "urn:ietf:params:oauth:jti:7f3c2a90-synthetic-token-0001",
    "proof": {
     "kid": "dr-rivera-passkey",
     "alg": "Ed25519",
     "v": 2,
-    "sig": "ef136778b67e12072b445a7ed86250dd4cde564d8cd99a9f591e4eada8b78b263650b466a4fedc7ab16110c620e44f4c203f1739813975f9b829094ad0efbc0a"
+    "sig": "d4f6a5cfe175b479e51f3835ef45bcefd28f0959cb263e057515e2a0afccbd83a087c7ed2f5903dec0c8c0721becd4aece32da9a2f7f1b0c7da94d105f471406"
    }
   }
  ],
@@ -109,13 +110,15 @@
    },
    "x-fhir-audit": {
     "auditEvent": "AuditEvent/ae-90007",
-    "profile": "https://profiles.ihe.net/ITI/BALP/StructureDefinition/IHE.BasicAudit.Create"
+    "profile": "https://profiles.ihe.net/ITI/BALP/StructureDefinition/IHE.BasicAudit.Create",
+    "tokenProfile": "https://profiles.ihe.net/ITI/BALP/StructureDefinition/IHE.BasicAudit.OAUTHaccessTokenUse.Minimal",
+    "jti": "urn:ietf:params:oauth:jti:7f3c2a90-synthetic-token-0001"
    },
    "proof": {
     "kid": "ehr-audit",
     "alg": "Ed25519",
     "v": 2,
-    "sig": "3c2a25119a91fcef4304ab07b65852d62dd5d9d06702717dc065e27399cc4a55368b6fa1498b96110e1ca184ea810be367fd0dfe1418d137400a66edebb71f09"
+    "sig": "8c42cba2306a737acbe88f7b0df05bb459d584b5aad3cb5e09dc6f0c1ff2ad9d53f8cccb5a77d6cec0f5924e401e0cc84f3b9c554ad2e4b8e6fd9f455f5fa00f"
    }
   }
  ]

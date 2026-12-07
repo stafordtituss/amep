@@ -41,6 +41,9 @@ const PATIENT = "fhir:Patient/p-1042";                    // synthetic, MedAgent
 const OTHER_PATIENT = "fhir:Patient/p-2077";              // synthetic
 const ORDER = p => `${p}/MedicationRequest`;
 const ACTION = "fhir.create:MedicationRequest";
+// The access token's identifier, as IHE BALP's OAUTHaccessTokenUse.Minimal pattern records it in the AuditEvent.
+// The grant carries the same identifier, so a third party can tie what the EHR recorded to what was granted.
+const JTI = "urn:ietf:params:oauth:jti:7f3c2a90-synthetic-token-0001";
 
 // The grant, from the SMART on FHIR launch: read this patient's chart and create medication orders for this patient,
 // during this encounter. The clinician's own standing to order (hospital privileges) is checked at the directory.
@@ -49,6 +52,7 @@ const mandate = () => sign(CLINICIAN, {
     "2026-12-07T18:00:00Z", { nbf: "2026-12-07T08:00:00Z", purpose: "encounter:e-55" }), { subjectAgent: AGENT }),
   standing: { status_ref: "https://credentialing.hospital.example/privileges/practitioner:dr-rivera" },
   "x-smart-scope": "patient/MedicationRequest.c patient/*.rs launch/patient",
+  "x-oauth-jti": JTI,
 });
 const standing = (state, asOf, endedAt) => sign(CREDENTIALING, {
   kind: "status", target: "m-1", as_of: asOf, standing: state, ...(endedAt ? { ended_at: endedAt } : {}),
@@ -69,7 +73,8 @@ const call = (id, resource, t, approvalRef = "ap-1") => sign(RUNTIME, sdk.invoca
 // The EHR's receipt of the write it executed, carrying a pointer to its own AuditEvent (BALP create pattern).
 const ehrWrote = (id, inv, executed, auditEvent, signer = EHR, observedBy = "ehr.hospital.example") =>
   sign(signer, { ...sdk.effect(id, inv, observedBy, "L3", executed),
-    "x-fhir-audit": { auditEvent, profile: "https://profiles.ihe.net/ITI/BALP/StructureDefinition/IHE.BasicAudit.Create" } });
+    "x-fhir-audit": { auditEvent, profile: "https://profiles.ihe.net/ITI/BALP/StructureDefinition/IHE.BasicAudit.Create",
+      tokenProfile: "https://profiles.ihe.net/ITI/BALP/StructureDefinition/IHE.BasicAudit.OAUTHaccessTokenUse.Minimal", jti: JTI } });
 
 const IN_FORCE = () => standing("in_force", "2026-12-07T10:05:00Z");
 const cases = {

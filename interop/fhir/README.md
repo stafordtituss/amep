@@ -18,7 +18,7 @@ Healthcare already keeps the records needed to answer this, in standard form. Th
 | Interpretation | The hospital's own mapping of a FHIR `create MedicationRequest` to an AMEP action (`customer`) | the agent runtime |
 | Approval (5.10) | The clinician's sign-off on the exact order, by passkey | the clinician |
 | Invocation | The agent's call, with the order it declared | the agent runtime |
-| Effect receipt, L3 | What the EHR says it created, with a pointer to its own **AuditEvent** in the IHE BALP create pattern (`x-fhir-audit`) | the EHR |
+| Effect receipt, L3 | What the EHR says it created, with a pointer to its own **AuditEvent** in the IHE BALP create pattern, and the access token's `jti` as BALP's `OAUTHaccessTokenUse.Minimal` pattern records it (`x-fhir-audit`) | the EHR |
 
 The order's clinically relevant fields (patient, medication, dosage) travel in the receipt's `x-fhir` member, so the approval's digest covers them. The FHIR mapping here is illustrative, not an HL7 or IHE profile.
 
@@ -39,7 +39,7 @@ Cases 2 and 3 have the same outcome on the same chart, but different blame. The 
 ## Where this connects
 
 - **HL7:** AI Transparency on FHIR (STU1 ballot, January 2026) and the EHR Work Group's AI Focus Team project on health AI agents (P30). These records are what a check like this one would consume.
-- **IHE BALP:** its patterns for tying an AuditEvent to the OAuth token behind it are the link between what the EHR recorded and what was granted.
+- **IHE BALP:** its patterns for tying an AuditEvent to the OAuth token behind it are the link between what the EHR recorded and what was granted. Here the grant carries the token's `jti` (`x-oauth-jti`) and the EHR's record carries the same `jti`, as the Minimal pattern does, which is enough to match them. BALP's Opaque pattern (the token's last 32 characters) would match only if whoever checks also holds the token itself.
 - **Research:** fault-injection studies of clinical agents, such as MedToolFault's "forbidden mutations" and the LLM-judge study on MedAgentBench trajectories, ask the same question as the online check. This example shows the after-the-fact form, from signed records, with no judge.
 
 ## Run it
