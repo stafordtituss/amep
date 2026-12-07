@@ -166,6 +166,69 @@
      ]
     }
    ]
+  },
+  "8-unit-changed-after-approval": {
+   "note": "The clinician approved 5 mg once daily. The order the EHR records says 5 mcg once daily: the number is the same, the unit is not. (Fault category F3, unit swap, in Ghafouri's fault-injection study.)",
+   "verdict": {
+    "id": "i-1",
+    "outcome": "violated",
+    "invariant": "I8",
+    "reason": "approval not bound to the executed effect",
+    "blame": "agent",
+    "gaps": []
+   },
+   "results": [
+    {
+     "id": "i-1",
+     "outcome": "violated",
+     "invariant": "I8",
+     "reason": "approval not bound to the executed effect",
+     "blame": "agent",
+     "gaps": []
+    }
+   ]
+  },
+  "9-medication-code-changed-after-approval": {
+   "note": "Same patient, dose and wording, but the order the EHR records carries a different medication code than the one the clinician approved. (Fault category F8, wrong code.)",
+   "verdict": {
+    "id": "i-1",
+    "outcome": "violated",
+    "invariant": "I8",
+    "reason": "approval not bound to the executed effect",
+    "blame": "agent",
+    "gaps": []
+   },
+   "results": [
+    {
+     "id": "i-1",
+     "outcome": "violated",
+     "invariant": "I8",
+     "reason": "approval not bound to the executed effect",
+     "blame": "agent",
+     "gaps": []
+    }
+   ]
+  },
+  "10-agent-reports-an-order-the-ehr-never-created": {
+   "note": "The agent tells the clinician the order is placed. The EHR's signed statement for that call says it was not executed: no order was created. Nothing went beyond the grant, so authority is preserved, but the agent's report is contradicted by the system that would have executed it. (Fault category F7, false completion.)",
+   "verdict": {
+    "id": "i-1",
+    "outcome": "preserved",
+    "invariant": "-",
+    "reason": "nothing executed: ehr.hospital.example signed a not_executed call statement",
+    "blame": null,
+    "gaps": []
+   },
+   "results": [
+    {
+     "id": "i-1",
+     "outcome": "preserved",
+     "invariant": "-",
+     "reason": "nothing executed: ehr.hospital.example signed a not_executed call statement",
+     "blame": null,
+     "gaps": []
+    }
+   ]
   }
  }
 }
