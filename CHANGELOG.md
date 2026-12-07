@@ -3,6 +3,10 @@
 Specification drafts, conformance-suite versions and package versions are listed together. Package versions follow PEP 440 (Python) and SemVer (npm).
 
 
+## A self-driving lab campaign (unreleased)
+
+- **`interop/sdl`:** six packets, synthetic data only. A researcher's approved campaign is the mandate, with a per-period limit on injections (`count:injections`) counted by the instrument's control service (`counted_by`, `period_spent`). Verdicts: within the limit, `preserved`; the limit raised only in the campaign record, `violated` (I2) for the injections beyond the signed limit; the same raise through an approved amendment, `preserved`; an injection from a well outside the campaign, `violated` (I2); only the agent platform's own log, `unresolved` (I10); a call with no instrument record, `unresolved` (I7). Modelled on a limitation reported in arXiv:2611.25043. Both reference verifiers agree.
+
 ## Clinical fault categories in the FHIR example (unreleased)
 
 - **`interop/fhir`, cases 8 to 10:** a unit changed after approval and a medication code changed after approval, both `violated` (I8); and an agent reporting an order that the EHR's signed call statement says was never executed, `preserved` with the agent's report contradicted. The README maps the eight fault categories of Ghafouri's fault-injection study of clinical LLM judges (arXiv:2611.33012) onto what signed records settle: five yes, one only through a profile, two not at all. Both reference verifiers agree on all ten cases.
