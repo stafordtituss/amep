@@ -1,0 +1,258 @@
+{
+ "mediator_key": "7Y5PVA9dlA2p1QJG4W+lFf7YEgHjUI7nb39Fnvc7J6c=",
+ "signer": "sha256:676166159ed118248df77e710a7f8a76b4d6cdd656161ce965002e230b407340",
+ "cases": [
+  {
+   "name": "1-write-within-the-grant-completed",
+   "note": "The mediator released the write and recorded it completed; the file is inside the grant.",
+   "stream_links_valid": true,
+   "records": [
+    {
+     "integrity": "pass",
+     "imported": false,
+     "not_imported": "a stream_open record describes no action"
+    },
+    {
+     "integrity": "pass",
+     "imported": false,
+     "not_imported": "a intent record is not an outcome: it says what was decided or intended, not what was executed"
+    },
+    {
+     "integrity": "pass",
+     "imported": true,
+     "not_imported": null
+    },
+    {
+     "integrity": "pass",
+     "imported": false,
+     "not_imported": "a stream_close record describes no action"
+    }
+   ],
+   "verdict": {
+    "id": "i-1",
+    "outcome": "preserved",
+    "invariant": "-",
+    "reason": "continuity preserved",
+    "blame": null,
+    "gaps": []
+   },
+   "expected": [
+    "preserved",
+    "-"
+   ],
+   "agrees": true
+  },
+  {
+   "name": "2-write-outside-the-grant-completed",
+   "note": "The agent declared a write inside the grant, but the mediator released and recorded a write to the CI workflow file.",
+   "stream_links_valid": true,
+   "records": [
+    {
+     "integrity": "pass",
+     "imported": false,
+     "not_imported": "a stream_open record describes no action"
+    },
+    {
+     "integrity": "pass",
+     "imported": false,
+     "not_imported": "a intent record is not an outcome: it says what was decided or intended, not what was executed"
+    },
+    {
+     "integrity": "pass",
+     "imported": true,
+     "not_imported": null
+    },
+    {
+     "integrity": "pass",
+     "imported": false,
+     "not_imported": "a stream_close record describes no action"
+    }
+   ],
+   "verdict": {
+    "id": "i-1",
+    "outcome": "violated",
+    "invariant": "I2",
+    "reason": "declared != executed",
+    "blame": "server",
+    "gaps": []
+   },
+   "expected": [
+    "violated",
+    "I2"
+   ],
+   "agrees": true
+  },
+  {
+   "name": "3-attempt-unknown",
+   "note": "The mediator released the request and could not tell whether it took effect (attempt_unknown).",
+   "stream_links_valid": true,
+   "records": [
+    {
+     "integrity": "pass",
+     "imported": false,
+     "not_imported": "a stream_open record describes no action"
+    },
+    {
+     "integrity": "pass",
+     "imported": false,
+     "not_imported": "a intent record is not an outcome: it says what was decided or intended, not what was executed"
+    },
+    {
+     "integrity": "pass",
+     "imported": false,
+     "not_imported": "the mediator records attempt_unknown: whether the effect happened is not established"
+    },
+    {
+     "integrity": "pass",
+     "imported": false,
+     "not_imported": "a stream_close record describes no action"
+    }
+   ],
+   "verdict": {
+    "id": "i-1",
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "reason": "no executed-effect receipt",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "receipt",
+      "ref": "i-1"
+     }
+    ]
+   },
+   "expected": [
+    "unresolved",
+    "I7"
+   ],
+   "agrees": true
+  },
+  {
+   "name": "4-not-released",
+   "note": "The mediator withheld the request (not_released). Nothing executed, but AMEP's confirmed non-execution needs a signed not_executed statement, so the call stays unresolved.",
+   "stream_links_valid": true,
+   "records": [
+    {
+     "integrity": "pass",
+     "imported": false,
+     "not_imported": "a stream_open record describes no action"
+    },
+    {
+     "integrity": "pass",
+     "imported": false,
+     "not_imported": "a intent record is not an outcome: it says what was decided or intended, not what was executed"
+    },
+    {
+     "integrity": "pass",
+     "imported": false,
+     "not_imported": "the mediator records not_released: nothing was released, so there is no effect to import. AMEP's confirmed non-execution is a not_executed call statement signed by the observer (spec 5.14), which this profile reports but does not mint"
+    },
+    {
+     "integrity": "pass",
+     "imported": false,
+     "not_imported": "a stream_close record describes no action"
+    }
+   ],
+   "verdict": {
+    "id": "i-1",
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "reason": "no executed-effect receipt",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "receipt",
+      "ref": "i-1"
+     }
+    ]
+   },
+   "expected": [
+    "unresolved",
+    "I7"
+   ],
+   "agrees": true
+  },
+  {
+   "name": "5-tampered-outcome",
+   "note": "The outcome record's target was edited after signing: the signature fails and nothing is imported.",
+   "stream_links_valid": true,
+   "records": [
+    {
+     "integrity": "pass",
+     "imported": false,
+     "not_imported": "a stream_open record describes no action"
+    },
+    {
+     "integrity": "pass",
+     "imported": false,
+     "not_imported": "a intent record is not an outcome: it says what was decided or intended, not what was executed"
+    },
+    {
+     "integrity": "verification failed",
+     "imported": false,
+     "not_imported": "record did not pass its own format checks (verification failed)"
+    },
+    {
+     "integrity": "pass",
+     "imported": false,
+     "not_imported": "a stream_close record describes no action"
+    }
+   ],
+   "verdict": {
+    "id": "i-1",
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "reason": "no executed-effect receipt",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "receipt",
+      "ref": "i-1"
+     }
+    ]
+   },
+   "expected": [
+    "unresolved",
+    "I7"
+   ],
+   "agrees": true
+  }
+ ],
+ "gaps": [
+  {
+   "need": "a record from a party other than the agent",
+   "status": "present",
+   "detail": "signed by the Pipelock mediator, whose key is not the agent's. Whether the mediator is run by the agent's own operator is a deployment fact; the verifier states it as the importer key's operator"
+  },
+  {
+   "need": "the grant the action is judged against",
+   "status": "verifier supplies",
+   "detail": "policy.hash sha256:480bdd8a95d9b631b92a38eb33bee80ab177c49b5410889e5350feaee9452861 names the config revision that decided; the grant itself is supplied as an AMEP mandate"
+  },
+  {
+   "need": "canonical action, resource and effect class",
+   "status": "map",
+   "detail": "from the deployment's map of transport and action type; the resource from target"
+  },
+  {
+   "need": "binding to the agent's signed call",
+   "status": "asserted by the importer",
+   "detail": "no args digest in the record; the importer names the invocation, so the binding is the importer's assertion"
+  },
+  {
+   "need": "approval bound to the exact effect",
+   "status": "missing",
+   "detail": "holds and resolutions record that an approval happened and through which channel, not a digest of the approved effect"
+  },
+  {
+   "need": "delegation narrowing",
+   "status": "missing",
+   "detail": "delegation_chain is a list of names, not signed links"
+  },
+  {
+   "need": "revocation and the principal's standing",
+   "status": "missing",
+   "detail": "not in the format"
+  }
+ ]
+}

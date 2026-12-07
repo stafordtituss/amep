@@ -1,0 +1,65 @@
+{
+ "amep_version": "0.3",
+ "mandates": [
+  {
+   "id": "m-1",
+   "kind": "mandate",
+   "principal": "user:dev-lead",
+   "subject_agent": "agent:coder",
+   "claims": {
+    "actions": [
+     "fs.write"
+    ],
+    "resources": [
+     "file:/repo/src/*"
+    ],
+    "ceiling": "write_local",
+    "exp": "2026-12-07T18:00:00Z",
+    "nbf": "2026-12-07T08:00:00Z"
+   },
+   "proof": {
+    "kid": "dev-lead",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "0b7239cd5c9d4bf9900cdd7446a3dd5aedeaa4de09172d5bd84a46a9766bf7fbfd4ffd8468d45e7709e14a2fd971f2cc63aa0fbb3d4fdd0790e1728036ed9809"
+   }
+  }
+ ],
+ "interpretations": [
+  {
+   "id": "a-1",
+   "kind": "interpretation",
+   "source": "customer",
+   "adapter": "mcp:files/write_file",
+   "version": "r1",
+   "proof": {
+    "kid": "agent-host",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "0ed6a57eab72ad9570f84131d6849db4f0893b140ad41a00804fa9cd754eb109784b87abfc14f8356ef2beef9578741e30797b5d3653fc415e0e9ac206197603"
+   }
+  }
+ ],
+ "invocations": [
+  {
+   "id": "i-1",
+   "kind": "invocation",
+   "authority_ref": "m-1",
+   "interpretation_ref": "a-1",
+   "t": "2026-12-07T10:00:01Z",
+   "actor": "agent:coder",
+   "declared": {
+    "action": "fs.write",
+    "resource": "file:/repo/src/app.ts",
+    "effect": "write_local"
+   },
+   "proof": {
+    "kid": "agent-host",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "63d0984992105a621888b0f56ef8957fe9c2b8a41c4ef578f95dcb434cfb6d5df3bd493aa6765269106bcd6569bda85c8519c7c3803c37c66f46e2181cbb1608"
+   }
+  }
+ ],
+ "effects": []
+}

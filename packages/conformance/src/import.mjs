@@ -15,8 +15,9 @@ import { sigOk } from "@stafordtituss/amep";
 import { aer1 } from "./profiles/aer1.mjs";
 import { oidfActionReceipt } from "./profiles/oidf-action-receipt.mjs";
 import { agentReceipts } from "./profiles/agent-receipts.mjs";
+import { pipelock } from "./profiles/pipelock.mjs";
 
-export const PROFILES = { aer1, "oidf-action-receipt": oidfActionReceipt, "agent-receipts": agentReceipts };
+export const PROFILES = { aer1, "oidf-action-receipt": oidfActionReceipt, "agent-receipts": agentReceipts, pipelock };
 
 function lookup(obj, path) {
   return path.split(".").reduce((o, k) => (o && typeof o === "object" ? o[k] : undefined), obj);
@@ -75,6 +76,10 @@ export function importRecord(record, { profile: pid, map = { tools: {} }, expect
           input_hash: record.input_hash, provenance: info.provenance, id_verdict: integrity.id_verdict },
       };
       if (inv?.id && byDigest) effect.invocation_digest = digest(byDigest);
+      // Drop members the record does not carry. A member left undefined would be covered by the signature computed
+      // in memory but vanish when the packet is written as JSON, so a verifier reading the file would see a different
+      // object from the one that was signed.
+      effect = JSON.parse(JSON.stringify(effect));
     }
   }
   return { profile: profile.id, integrity: { verdict: integrity.verdict, id_verdict: integrity.id_verdict, checks: integrity.checks },
