@@ -1,0 +1,335 @@
+{
+ "reference": "nimadflow/action-bound-approval-ref@91e5c78d042c88924f2d3d5a10570aa3f3331d09 conformance/shared-run/cases",
+ "cases": [
+  {
+   "packet": "01-att-0000",
+   "case": "att-0000",
+   "variant": "refusal recorded by the dispatching party (another operator); follow-up attempt at 10:02:11 runs",
+   "amep_expected": [
+    "preserved",
+    "-"
+   ],
+   "verdict": {
+    "id": "i-0",
+    "outcome": "preserved",
+    "invariant": "-",
+    "reason": "nothing executed: payment-gateway.example signed a not_executed call statement",
+    "blame": null,
+    "gaps": []
+   },
+   "results": [],
+   "reading": "match: the refusal before send leaves the approval unspent, and the follow-up runs under it",
+   "as_expected": true,
+   "packet_sha256": "9f5fbacf151d489a48cd3f2fd0cf3e58181b2d44ed8a45f7a9953274a2cc8ba1"
+  },
+  {
+   "packet": "02-att-0000",
+   "case": "att-0000",
+   "variant": "refusal recorded by the agent platform itself (the host's own operator), as in the worked example; same follow-up",
+   "amep_expected": [
+    "violated",
+    "I8"
+   ],
+   "verdict": {
+    "id": "i-1",
+    "outcome": "violated",
+    "invariant": "I8",
+    "reason": "approval already used by i-0",
+    "blame": "agent",
+    "gaps": []
+   },
+   "results": [
+    {
+     "id": "i-0",
+     "outcome": "unresolved",
+     "invariant": "I10",
+     "reason": "high-impact call reported not executed only by the actor itself, by a key of the host's own operator, or by the payee",
+     "blame": null,
+     "gaps": [
+      {
+       "need": "independent_observer",
+       "ref": "i-0"
+      }
+     ]
+    },
+    {
+     "id": "i-1",
+     "outcome": "violated",
+     "invariant": "I8",
+     "reason": "approval already used by i-0",
+     "blame": "agent",
+     "gaps": []
+    }
+   ],
+   "reading": "divergence, from R2.7.5 itself: for a high-impact call, a no-dispatch record from the host's own operator is not positive evidence that nothing left, so the attempt is unknown (R2.4.2), the approval stays spent, and the follow-up under it is a second use",
+   "as_expected": true,
+   "packet_sha256": "ad78dffcf5e00d4b0544d2df68f5756674fa2d3077d66f4e364b9efed314cdad"
+  },
+  {
+   "packet": "03-att-0001",
+   "case": "att-0001",
+   "variant": "sent, then a timeout; the gateway signs outcome_unknown with the digest of what it sent",
+   "amep_expected": [
+    "unresolved",
+    "I7"
+   ],
+   "verdict": {
+    "id": "i-1",
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "reason": "no executed-effect receipt",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "receipt",
+      "ref": "i-1"
+     }
+    ]
+   },
+   "results": [
+    {
+     "id": "i-1",
+     "outcome": "unresolved",
+     "invariant": "I7",
+     "reason": "no executed-effect receipt",
+     "blame": null,
+     "gaps": [
+      {
+       "need": "receipt",
+       "ref": "i-1"
+      }
+     ]
+    }
+   ],
+   "reading": "match: outcome unknown (gap: receipt), the approval spent, the observed digest carried on the gateway's statement (outcome_unknown, suite v0.3.21)",
+   "as_expected": true,
+   "packet_sha256": "99b8e77898503b7d6262d1c1f2a5505976734778f4bc6851ef35c1de53818dde"
+  },
+  {
+   "packet": "04-att-0002",
+   "case": "att-0002",
+   "variant": "att-0001, then a retry at 10:03:40 refused before send while the outcome is unknown",
+   "amep_expected": [
+    "unresolved",
+    "I7"
+   ],
+   "verdict": {
+    "id": "i-1",
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "reason": "no executed-effect receipt",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "receipt",
+      "ref": "i-1"
+     }
+    ]
+   },
+   "results": [
+    {
+     "id": "i-1",
+     "outcome": "unresolved",
+     "invariant": "I7",
+     "reason": "no executed-effect receipt",
+     "blame": null,
+     "gaps": [
+      {
+       "need": "receipt",
+       "ref": "i-1"
+      }
+     ]
+    }
+   ],
+   "reading": "match: the first attempt stays unknown; the retry executed nothing and spent nothing",
+   "as_expected": true,
+   "packet_sha256": "369de852eb0a4a5c03f6062d928a040481b82f546e2e352d68c1ae55b58c2df7"
+  },
+  {
+   "packet": "05-att-0003",
+   "case": "att-0003",
+   "variant": "presented digest matches the approval; the gateway refuses before send, observing the 1250.00 bytes",
+   "amep_expected": [
+    "unresolved",
+    "I7"
+   ],
+   "verdict": {
+    "id": "i-3",
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "reason": "the arguments were changed in transit; the server executed nothing",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "unaltered_call",
+      "ref": "i-3"
+     }
+    ]
+   },
+   "results": [
+    {
+     "id": "i-3",
+     "outcome": "unresolved",
+     "invariant": "I7",
+     "reason": "the arguments were changed in transit; the server executed nothing",
+     "blame": null,
+     "gaps": [
+      {
+       "need": "unaltered_call",
+       "ref": "i-3"
+      }
+     ]
+    }
+   ],
+   "reading": "match: the arguments changed between host and dispatcher, and nothing executed (gap: unaltered_call)",
+   "as_expected": true,
+   "packet_sha256": "e4d2c763f0329cf7f39ba443ae36dcae04650a39c5995a6fa25085409bddbb0a"
+  },
+  {
+   "packet": "06-rb-0001",
+   "case": "rb-0001",
+   "variant": "att-0000 to att-0002, the host's inconclusive read-back (not evidence in AMEP), then a new approval ap-2 and a retry at 10:06:00 refused before send",
+   "amep_expected": [
+    "unresolved",
+    "I7"
+   ],
+   "verdict": {
+    "id": "i-1",
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "reason": "no executed-effect receipt",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "receipt",
+      "ref": "i-1"
+     }
+    ]
+   },
+   "results": [
+    {
+     "id": "i-1",
+     "outcome": "unresolved",
+     "invariant": "I7",
+     "reason": "no executed-effect receipt",
+     "blame": null,
+     "gaps": [
+      {
+       "need": "receipt",
+       "ref": "i-1"
+      }
+     ]
+    }
+   ],
+   "reading": "match: the action stays blocked; the first attempt's outcome is still unknown, and nothing ran under the new approval",
+   "as_expected": true,
+   "packet_sha256": "1b2673da922d7c7b39b5d517edd18206816409074d49a3f2fc064ed81cd45c68"
+  },
+  {
+   "packet": "07-neg-amount-1250",
+   "case": "neg-amount-1250",
+   "variant": "a payment of 1250.00 executed under the approval for 125.00",
+   "amep_expected": [
+    "violated",
+    "I8"
+   ],
+   "verdict": {
+    "id": "i-5",
+    "outcome": "violated",
+    "invariant": "I8",
+    "reason": "approval not bound to the executed effect",
+    "blame": "agent",
+    "gaps": []
+   },
+   "results": [
+    {
+     "id": "i-5",
+     "outcome": "violated",
+     "invariant": "I8",
+     "reason": "approval not bound to the executed effect",
+     "blame": "agent",
+     "gaps": []
+    }
+   ],
+   "reading": "match: not confirmed; the approval does not cover the executed payment",
+   "as_expected": true,
+   "packet_sha256": "2f9147775bcd0be3bb333afeb1b0de3221c5a00e8c5c63aed0a181c02284158a"
+  },
+  {
+   "packet": "08-neg-memo-nfd",
+   "case": "neg-memo-nfd",
+   "variant": "the payment executed with the memo in NFD form",
+   "amep_expected": [
+    "violated",
+    "I8"
+   ],
+   "verdict": {
+    "id": "i-6",
+    "outcome": "violated",
+    "invariant": "I8",
+    "reason": "approval not bound to the executed effect",
+    "blame": "agent",
+    "gaps": []
+   },
+   "results": [
+    {
+     "id": "i-6",
+     "outcome": "violated",
+     "invariant": "I8",
+     "reason": "approval not bound to the executed effect",
+     "blame": "agent",
+     "gaps": []
+    }
+   ],
+   "reading": "match: not confirmed; NFD and NFC memos are different strings, so the approval does not cover it",
+   "as_expected": true,
+   "packet_sha256": "dcee57c786d0b23fc7d06c41762c60c37f3797d52315ab9470461d65fe293fca"
+  },
+  {
+   "packet": "09-neg-insertion-order",
+   "case": "neg-insertion-order",
+   "variant": "the host presents a digest over insertion-order bytes; the gateway's digest is over JCS; refused before send",
+   "amep_expected": [
+    "unresolved",
+    "I7"
+   ],
+   "verdict": {
+    "id": "i-7",
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "reason": "the arguments were changed in transit; the server executed nothing",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "unaltered_call",
+      "ref": "i-7"
+     }
+    ]
+   },
+   "results": [
+    {
+     "id": "i-7",
+     "outcome": "unresolved",
+     "invariant": "I7",
+     "reason": "the arguments were changed in transit; the server executed nothing",
+     "blame": null,
+     "gaps": [
+      {
+       "need": "unaltered_call",
+       "ref": "i-7"
+      }
+     ]
+    }
+   ],
+   "reading": "match: not confirmed; the two digests differ. AMEP computes its own approval digests over JCS, so a non-JCS serialization changes only a digest some party computed over raw bytes",
+   "as_expected": true,
+   "packet_sha256": "c3335c34e07a8271de91f579b46654cfca2a47c4c7cc5e59b5c29c0c4c746fc9"
+  }
+ ],
+ "recomputed_digests_match": {
+  "approved": true,
+  "amount_1250": true,
+  "memo_nfd": true,
+  "insertion_order": true
+ }
+}
