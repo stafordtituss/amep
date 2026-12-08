@@ -1,0 +1,44 @@
+{
+ "nti-site": {
+  "kid": "nti-site",
+  "alg": "Ed25519",
+  "x": "bb1cd3bdb762d4a77209d3674b473631e58c6fbca07046cc75da11e9205b29e9",
+  "roles": [
+   "issuer"
+  ],
+  "operator": "org:example-lab",
+  "clock_skew": 0
+ },
+ "agent-host": {
+  "kid": "agent-host",
+  "alg": "Ed25519",
+  "x": "428eaa70d61a35d7a2659df1e508640b60ea9b3a63529bbb8f361e4de3c7644b",
+  "roles": [
+   "host"
+  ],
+  "operator": "org:example-lab",
+  "clock_skew": 0
+ },
+ "nti-gate-external-assessor": {
+  "kid": "nti-gate-external-assessor",
+  "alg": "Ed25519",
+  "x": "24c1a31aecbd579b03754ee5a69789d74ef7ae383e8ebf487b97fcb0f7ce55d6",
+  "roles": [
+   "host",
+   "issuer"
+  ],
+  "operator": "org:external-assessor",
+  "clock_skew": 0
+ },
+ "nti-gate-example-lab": {
+  "kid": "nti-gate-example-lab",
+  "alg": "Ed25519",
+  "x": "412ce180d68b63db841859288999a2c343de49071c0c56625f9736303a55056a",
+  "roles": [
+   "host",
+   "issuer"
+  ],
+  "operator": "org:example-lab",
+  "clock_skew": 0
+ }
+}

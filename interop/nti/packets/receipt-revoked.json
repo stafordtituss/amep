@@ -1,0 +1,139 @@
+{
+ "amep_version": "0.3",
+ "mandates": [
+  {
+   "id": "parent-grant",
+   "kind": "mandate",
+   "principal": "org:example-lab",
+   "claims": {
+    "actions": [
+     "submit_purchase_order"
+    ],
+    "resources": [
+     "vendor:acme"
+    ],
+    "ceiling": "financial",
+    "exp": 1796720400,
+    "depth": 1
+   },
+   "revocation": {
+    "status_ref": "nti:parent-grant"
+   },
+   "proof": {
+    "kid": "nti-site",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "00d3cdf42f74b2c4e36428745dc57d2bf11b06642994c754b92fdd0a972ca90ecb861071f8bfe6c3b729153511325f3ca429ca5b36075007523e65da26075708"
+   }
+  }
+ ],
+ "delegations": [
+  {
+   "id": "del-7f3a91",
+   "kind": "delegation",
+   "parent": "parent-grant",
+   "delegate": "agent:browser-01",
+   "claims": {
+    "actions": [
+     "submit_purchase_order"
+    ],
+    "resources": [
+     "vendor:acme"
+    ],
+    "ceiling": "financial",
+    "exp": 1796637600,
+    "depth": 0
+   },
+   "proof": {
+    "kid": "nti-site",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "606cbd6f099bae73465b5f7a41c2150ae32f99a7623d829653ae38c467f92aec064d571090f9e7e2ce3ffb242786eadb32b9a6ce34f643b300302bf757061802"
+   }
+  }
+ ],
+ "interpretations": [
+  {
+   "id": "a-1",
+   "kind": "interpretation",
+   "source": "curated",
+   "adapter": "nti:submit_purchase_order",
+   "version": "1",
+   "proof": {
+    "kid": "agent-host",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "98e001374cb5e63f27dfa84e7b27327d8d12281afc4369107df1e39963f58d4aff989667a7cd4244ff41a2f63416eb86c163f46911f4dc53815f4bc40f574401"
+   }
+  }
+ ],
+ "invocations": [
+  {
+   "id": "i-1",
+   "kind": "invocation",
+   "authority_ref": "del-7f3a91",
+   "interpretation_ref": "a-1",
+   "t": 1796634000,
+   "actor": "agent:browser-01",
+   "declared": {
+    "action": "submit_purchase_order",
+    "resource": "vendor:acme",
+    "effect": "financial"
+   },
+   "args_digest": "dc9f303a990d7b7b33b29d115b47ac4a29cf457e495fc36cea9040c8b241f40a",
+   "x-nti": {
+    "correlation_id": "amep-interop-receipt-revoked",
+    "receipt_sha256": "686aed4acfa07842bdabe57be8f6d228c4c35e54b10745ea0d08664fbf30297e",
+    "merkle_root": "4f08e35d0a9a28d3ba173911f02251506351ce645853845a6b8cd3ca577aeffb"
+   },
+   "proof": {
+    "kid": "agent-host",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "61e14527a4dc1e6365ea42540ca8e6335e82fbba123e3684e6c2513219b6e75b731bfbda8455ab1770bdcc5f357aeb851e742c7ba3f68f3e8194d47cac8cfa0a"
+   }
+  }
+ ],
+ "decisions": [
+  {
+   "id": "g-1",
+   "kind": "decision",
+   "invocation": "i-1",
+   "outcome": "violated",
+   "invariant": "I6",
+   "mode": "deny",
+   "phase": "pre_execution",
+   "reason": "grant revoked",
+   "x-nti": {
+    "correlation_id": "amep-interop-receipt-revoked",
+    "receipt_sha256": "686aed4acfa07842bdabe57be8f6d228c4c35e54b10745ea0d08664fbf30297e",
+    "merkle_root": "4f08e35d0a9a28d3ba173911f02251506351ce645853845a6b8cd3ca577aeffb"
+   },
+   "proof": {
+    "kid": "nti-gate-external-assessor",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "9a64d23f1bb7009acb3cdafe3865217ed2c8e37646cf847e1b5b4f44825d7b12de40fdfacbf1d1764dbc56e7ce8a8a2de862928256993edd3a80160ad7d0930d"
+   }
+  }
+ ],
+ "statuses": [
+  {
+   "kind": "status",
+   "target": "parent-grant",
+   "as_of": 1796634000,
+   "revoked_at": 1796634000,
+   "x-nti": {
+    "correlation_id": "amep-interop-receipt-revoked",
+    "receipt_sha256": "686aed4acfa07842bdabe57be8f6d228c4c35e54b10745ea0d08664fbf30297e",
+    "merkle_root": "4f08e35d0a9a28d3ba173911f02251506351ce645853845a6b8cd3ca577aeffb"
+   },
+   "proof": {
+    "kid": "nti-gate-external-assessor",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "34901fbc318c77bc0e45f1b96e3b55f28ff99b1d221e30da97b76089d56d475ef5f4a45919fa8b2fdbfe3abcc72eaf6225281c2020673439547ff7c23d429402"
+   }
+  }
+ ]
+}

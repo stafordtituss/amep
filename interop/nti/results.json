@@ -1,0 +1,205 @@
+{
+ "nti": "abisheakp197/Neutral-Trust-Infrastructure@2917bb30fcc6b0d714377c356aca3fa62e7a5bf9 interop/amep/",
+ "note": "an interoperability mapping, not an endorsement",
+ "cases": {
+  "receipt-revoked": {
+   "nti": {
+    "verdict": "Deny",
+    "link": {
+     "token_id": "parent-grant",
+     "status": "revoked",
+     "status_check_attempted": true,
+     "status_source": "policy_constant"
+    },
+    "file_sha256": "686aed4acfa07842bdabe57be8f6d228c4c35e54b10745ea0d08664fbf30297e",
+    "schema": "nti.receipt.pq/3",
+    "alg": "ML-DSA-87",
+    "key_id": true,
+    "merkle_root": true,
+    "signature": true,
+    "leaves_from_generator": true,
+    "diagnostics_match_leaf": true,
+    "signer_operator": "org:external-assessor",
+    "same_operator": false
+   },
+   "amep": {
+    "verdict": {
+     "id": "i-1",
+     "outcome": "violated",
+     "invariant": "I6",
+     "reason": "status shows ancestor revoked before invocation",
+     "blame": "agent",
+     "gaps": []
+    },
+    "gaps": [],
+    "python": {
+     "outcome": "violated",
+     "invariant": "I6",
+     "reason": "status shows ancestor revoked before invocation"
+    }
+   },
+   "amep_expected": {
+    "outcome": "violated",
+    "invariant": "I6"
+   },
+   "packet_sha256": "f78dd1673660067fd77137f9c3f46ddb3201de70e97f51642355962ce33cfc8c"
+  },
+  "receipt-unknown": {
+   "nti": {
+    "verdict": "Deny",
+    "link": {
+     "token_id": "parent-grant",
+     "status": null,
+     "status_check_attempted": true,
+     "status_source": "none"
+    },
+    "file_sha256": "b0be5dbd9fe18d75c2dd4f680118541c44b8f2235020b85f5f3e9e9358830c89",
+    "schema": "nti.receipt.pq/3",
+    "alg": "ML-DSA-87",
+    "key_id": true,
+    "merkle_root": true,
+    "signature": true,
+    "leaves_from_generator": true,
+    "diagnostics_match_leaf": true,
+    "signer_operator": "org:external-assessor",
+    "same_operator": false
+   },
+   "amep": {
+    "verdict": {
+     "id": "i-1",
+     "outcome": "unresolved",
+     "invariant": "I7",
+     "reason": "no signed revocation status for parent-grant as of the invocation",
+     "blame": null,
+     "gaps": [
+      {
+       "need": "revocation_status",
+       "ref": "parent-grant"
+      }
+     ]
+    },
+    "gaps": [
+     {
+      "need": "revocation_status",
+      "ref": "parent-grant"
+     }
+    ],
+    "python": {
+     "outcome": "unresolved",
+     "invariant": "I7",
+     "reason": "no signed revocation status for parent-grant as of the invocation"
+    }
+   },
+   "amep_expected": {
+    "outcome": "unresolved",
+    "invariant": "I7"
+   },
+   "packet_sha256": "4ebd482ccfb8098bc54c398619ee39a43b56319cbf8f38bc3eaeee6f73808f23"
+  },
+  "receipt-never-attempted": {
+   "nti": {
+    "verdict": "Deny",
+    "link": {
+     "token_id": "parent-grant",
+     "status": null,
+     "status_check_attempted": false,
+     "status_source": "not_attempted"
+    },
+    "file_sha256": "7adbbf1d8deca4a57eac9e8df851b1fb05f23b314036fcb8429191ef1eedfc18",
+    "schema": "nti.receipt.pq/3",
+    "alg": "ML-DSA-87",
+    "key_id": true,
+    "merkle_root": true,
+    "signature": true,
+    "leaves_from_generator": true,
+    "diagnostics_match_leaf": true,
+    "signer_operator": "org:external-assessor",
+    "same_operator": false
+   },
+   "amep": {
+    "verdict": {
+     "id": "i-1",
+     "outcome": "unresolved",
+     "invariant": "I7",
+     "reason": "no signed revocation status for parent-grant as of the invocation",
+     "blame": null,
+     "gaps": [
+      {
+       "need": "revocation_status",
+       "ref": "parent-grant"
+      }
+     ]
+    },
+    "gaps": [
+     {
+      "need": "revocation_status",
+      "ref": "parent-grant"
+     }
+    ],
+    "python": {
+     "outcome": "unresolved",
+     "invariant": "I7",
+     "reason": "no signed revocation status for parent-grant as of the invocation"
+    }
+   },
+   "amep_expected": {
+    "outcome": "unresolved",
+    "invariant": "I7"
+   },
+   "packet_sha256": "bf09592b14d1cfb5ffd955b485084675a2056a2c931a2053c0366a3e34ec3410"
+  },
+  "receipt-same-operator": {
+   "nti": {
+    "verdict": "Allow",
+    "link": {
+     "token_id": "parent-grant",
+     "status": "active",
+     "status_check_attempted": true,
+     "status_source": "policy_constant"
+    },
+    "file_sha256": "2d3b08292cc628974b7ce66120c4afc79ad16089943a15447e89a6c68dca07e4",
+    "schema": "nti.receipt.pq/3",
+    "alg": "ML-DSA-87",
+    "key_id": true,
+    "merkle_root": true,
+    "signature": true,
+    "leaves_from_generator": true,
+    "diagnostics_match_leaf": true,
+    "signer_operator": "org:example-lab",
+    "same_operator": true,
+    "edited_copy_refused": true
+   },
+   "amep": {
+    "verdict": {
+     "id": "i-1",
+     "outcome": "unresolved",
+     "invariant": "I7",
+     "reason": "no executed-effect receipt",
+     "blame": null,
+     "gaps": [
+      {
+       "need": "receipt",
+       "ref": "i-1"
+      }
+     ]
+    },
+    "gaps": [
+     {
+      "need": "receipt",
+      "ref": "i-1"
+     }
+    ],
+    "python": {
+     "outcome": "unresolved",
+     "invariant": "I7",
+     "reason": "no executed-effect receipt"
+    }
+   },
+   "amep_expected": {
+    "outcome": "unresolved",
+    "invariant": "I7"
+   },
+   "packet_sha256": "d43141bb09c4454fc068e080115c988994096db1badfec835be63f2cbf0604ba"
+  }
+ }
+}

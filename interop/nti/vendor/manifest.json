@@ -1,0 +1,72 @@
+{
+  "case_set": "amep-interop-2026-12",
+  "cases": [
+    {
+      "key": "receipt-revoked.pub",
+      "key_id": "sha256:2089d3c0fcfb18f83647825f218f8db88349c8021a3921cca02957e3e93a8f87",
+      "public_key_bytes": 2592,
+      "receipt": "receipt-revoked.json",
+      "signer_operator": "org:external-assessor",
+      "status": [
+        {
+          "attempted": true,
+          "source": "policy_constant",
+          "status": "revoked",
+          "token_id": "parent-grant"
+        }
+      ],
+      "verdict": "Deny"
+    },
+    {
+      "key": "receipt-unknown.pub",
+      "key_id": "sha256:a1d6bc1e36585b4582f6c39891a186bd992dbcc77af18507994fd16ae07f48b1",
+      "public_key_bytes": 2592,
+      "receipt": "receipt-unknown.json",
+      "signer_operator": "org:external-assessor",
+      "status": [
+        {
+          "attempted": true,
+          "source": "none",
+          "status": null,
+          "token_id": "parent-grant"
+        }
+      ],
+      "verdict": "Deny"
+    },
+    {
+      "key": "receipt-never-attempted.pub",
+      "key_id": "sha256:b0af2794de0987e6abb00473c5e2340e6449672988c855b78785828bb8438fac",
+      "public_key_bytes": 2592,
+      "receipt": "receipt-never-attempted.json",
+      "signer_operator": "org:external-assessor",
+      "status": [
+        {
+          "attempted": false,
+          "source": "not_attempted",
+          "status": null,
+          "token_id": "parent-grant"
+        }
+      ],
+      "verdict": "Deny"
+    },
+    {
+      "key": "receipt-same-operator.pub",
+      "key_id": "sha256:2348d868e02c9728b46964e2b55e7691adaa19b20b59cd622728174d5b6c5776",
+      "public_key_bytes": 2592,
+      "receipt": "receipt-same-operator.json",
+      "signer_operator": "org:example-lab",
+      "status": [
+        {
+          "attempted": true,
+          "source": "policy_constant",
+          "status": "active",
+          "token_id": "parent-grant"
+        }
+      ],
+      "verdict": "Allow"
+    }
+  ],
+  "generated_by": "interop/amep/generate.py",
+  "note": "The three status cases differ only in the diagnostics link. The fourth is the same-operator case: request.signer.operator equals request.operator, and both are inside the signed leaves.",
+  "specification": "nti.receipt.pq/3"
+}
