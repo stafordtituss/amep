@@ -56,5 +56,8 @@ jobs:
       - name: Spec Appendix B matches the suite
         run: python -I tools/vector_index.py --check
 
+      - name: Site pages and the rendered specification are up to date
+        run: python -I tools/build_site.py --check
+
       - name: No AI or tool attribution
         run: python -I tools/attribution_check.py

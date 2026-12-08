@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>About AMEP: authorship, licence, governance and contributing</title>
+<meta name="description" content="The Agentic Mandate Evidence Protocol (AMEP) was created by Staford Titus Selvaraj. Who maintains it, how it is licensed, how changes are decided, how to contribute, and what it can&#x27;t show.">
+<meta name="author" content="Staford Titus Selvaraj">
+<link rel="canonical" href="https://stafordtituss.github.io/amep/about/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Agentic Mandate Evidence Protocol (AMEP)">
+<meta property="og:title" content="About AMEP: authorship, licence, governance and contributing">
+<meta property="og:description" content="The Agentic Mandate Evidence Protocol (AMEP) was created by Staford Titus Selvaraj. Who maintains it, how it is licensed, how changes are decided, how to contribute, and what it can&#x27;t show.">
+<meta property="og:url" content="https://stafordtituss.github.io/amep/about/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@500;700;900&family=Instrument+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;500;700&family=Newsreader:ital,opsz,wght@1,6..72,400&display=swap">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<header class="site">
+  <div class="wrap">
+    <a class="mark" href="../"><b>AMEP</b><span>Agentic Mandate Evidence Protocol</span></a>
+    <nav class="main" aria-label="Main">
+      <a href="../how-it-works/">How it works</a>
+      <a href="../spec/">Specification</a>
+      <a href="../implementations/">Implementations</a>
+      <a href="../evidence/">Evidence</a>
+      <a href="../case-studies/">Case studies</a>
+      <a href="../research/">Research</a>
+      <a href="../about/" aria-current="page">About</a>
+      <a href="../verify/">Verifier</a>
+      <a href="https://github.com/stafordtituss/amep">GitHub</a>
+    </nav>
+  </div>
+</header>
+<main>
+<section class="page-head"><div class="wrap">
+  <span class="kicker">About · <b>authorship and governance</b></span>
+  <h1>Who makes it, <em>and how it changes.</em></h1>
+  <p class="lede">The Agentic Mandate Evidence Protocol (AMEP) was created by <b>Staford Titus Selvaraj</b>, who writes and edits the specification and maintains the repository. It is an open-source project, not a working group of a standards body.</p>
+</div></section>
+<section class="prose"><div class="wrap"><div class="col">
+
+<h2 id="authorship">Authorship</h2>
+<ul>
+  <li><b>Creator, author and editor:</b> Staford Titus Selvaraj (independent), <a href="https://orcid.org/0009-0004-8227-7595">ORCID 0009-0004-8227-7595</a>.</li>
+  <li><b>Contributors:</b> many rules came from outside review, other projects' test corpora and independent runs. <a href="https://github.com/stafordtituss/amep/blob/main/CONTRIBUTORS.md">CONTRIBUTORS.md</a> names each person and what they contributed, and <a href="https://github.com/stafordtituss/amep/blob/main/CHANGELOG.md">CHANGELOG.md</a> credits each change to where it came from.</li>
+  <li><b>Reviews:</b> every review, implementation and citation by others is logged as written, critical ones included, with the reviewer's stated relationship to the author, in <a href="https://github.com/stafordtituss/amep/blob/main/REVIEWS.md">REVIEWS.md</a>.</li>
+</ul>
+
+<h2 id="licence">Licence</h2>
+<div class="table-scroll"><table>
+<thead><tr><th>What</th><th>Licence</th></tr></thead>
+<tbody>
+<tr><td>Specification text</td><td>Community Specification License 1.0 (<a href="https://github.com/stafordtituss/amep/blob/main/LICENSE-SPEC.md"><code>LICENSE-SPEC.md</code></a>)</td></tr>
+<tr><td>Code, schemas and test vectors</td><td>Apache License 2.0 (<a href="https://github.com/stafordtituss/amep/blob/main/LICENSE-CODE"><code>LICENSE-CODE</code></a>)</td></tr>
+<tr><td>The names "AMEP", "Agentic Mandate Evidence Protocol" and "AMEP Conformant"</td><td>Not covered by either licence; see the draft trademark policy, <a href="https://github.com/stafordtituss/amep/blob/main/TRADEMARKS.md"><code>TRADEMARKS.md</code></a>. Forks are welcome under a different name.</td></tr>
+</tbody></table></div>
+<p>Anyone may read, implement and build products on AMEP, free of charge. An implementation may call itself "AMEP Conformant" only if it passes the conformance suite (spec Section 15).</p>
+
+<h2 id="governance">Governance</h2>
+<p>The project's <a href="https://github.com/stafordtituss/amep/blob/main/Scope.md">Scope</a> defines what it develops and what it doesn't, and makes the project the "Working Group" under the Community Specification License. The maintainer decides what is merged and released. Three rules bind every change, and CI checks them:</p>
+<ol>
+  <li><b>Every normative change adds vectors:</b> at least one positive and one must-reject vector that tell the new behaviour from the old (spec 15.3).</li>
+  <li><b>Both reference verifiers must agree</b> on every vector, on the outcome and the deciding invariant.</li>
+  <li><b>The suite is generated, not edited by hand.</b> Test keys are deterministic, so regeneration is reproducible byte for byte.</li>
+</ol>
+<p>Larger changes go through an <code>AMEP-Proposal-N</code> document in <a href="https://github.com/stafordtituss/amep/tree/main/proposals"><code>proposals/</code></a>. Releases are tagged on GitHub and archived on Zenodo; see the <a href="https://github.com/stafordtituss/amep/releases">release list</a>.</p>
+
+<h2 id="contribute">Contributing</h2>
+<p>Contributions of every size are welcome. In order of usefulness to AMEP:</p>
+<ul>
+  <li><b>Implement it.</b> A verifier or producer in another language, run against <code>vectors/</code>, with results published in your own repository and an <a href="https://github.com/stafordtituss/amep/issues/new?template=implementation-report.yml">implementation report</a>.</li>
+  <li><b>Review it.</b> Open an <a href="https://github.com/stafordtituss/amep/issues/new?template=independent-review.yml">independent technical review</a>. Critical findings are as welcome as positive ones.</li>
+  <li><b>Report an ambiguity.</b> If two readings of the specification are possible, open an issue quoting the text. Ambiguities are bugs.</li>
+  <li><b>Add a vector, or cite AMEP</b> in your own draft or paper, with a note on where the approaches differ.</li>
+</ul>
+<p>The checks to run before a pull request, and the code of conduct, are in <a href="https://github.com/stafordtituss/amep/blob/main/CONTRIBUTING.md">CONTRIBUTING.md</a>.</p>
+
+<h2 id="limits">What AMEP can't show</h2>
+<p>AMEP decides afterwards whether what an agent did stayed within the authority it was delegated. <a href="https://github.com/stafordtituss/amep/blob/main/LIMITS.md">LIMITS.md</a> lists where that answer stops, each entry pinned by a conformance vector or test. In brief:</p>
+<ul>
+  <li><b>True of any evidence system:</b> a signer is trusted for what it signs; a record that was never produced can't be read; an effect nobody recorded can't be seen. AMEP narrows these (contradictions are caught, gaps are <code>unresolved</code>, never <code>preserved</code>) but can't remove them.</li>
+  <li><b>Closed by a record AMEP already defines:</b> for example a signed "not executed" statement, a counting observer for period limits, or operators named on keys. Without the record, the answer is <code>unresolved</code>.</li>
+  <li><b>Open gaps:</b> some constraints have no field in the evidence yet, and both reference verifiers share an author, a gap partly closed by one independent implementation.</li>
+</ul>
+
+<h2 id="site">About this site</h2>
+<p>This site is built from the repository: the homepage is hand-written, the inner pages are generated by <code>tools/build_site.py</code> from <code>site/pages/</code> and the specification, and the <a href="../verify/">verifier</a> is generated from the JavaScript reference verifier. The canonical address is <a href="https://stafordtituss.github.io/amep/">stafordtituss.github.io/amep</a>.</p>
+</div></div></section>
+</main>
+<footer class="site">
+  <div class="wrap">
+    <span>Agentic Mandate Evidence Protocol (AMEP) · created and edited by Staford Titus Selvaraj · <a href="https://orcid.org/0009-0004-8227-7595">ORCID</a> · <a href="https://doi.org/10.5281/zenodo.24317758">Zenodo DOI</a></span>
+    <span>Specification: Community Specification License 1.0 · code, schemas and vectors: Apache-2.0 · <a href="https://github.com/stafordtituss/amep">stafordtituss/amep</a></span>
+  </div>
+</footer>
+</body>
+</html>

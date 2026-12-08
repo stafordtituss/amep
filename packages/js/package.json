@@ -34,9 +34,15 @@
     "evidence",
     "amep"
   ],
-  "author": "Staford Titus Selvaraj",
+  "author": {
+    "name": "Staford Titus Selvaraj",
+    "url": "https://orcid.org/0009-0004-8227-7595"
+  },
   "license": "Apache-2.0",
-  "homepage": "https://github.com/stafordtituss/amep",
+  "homepage": "https://stafordtituss.github.io/amep/",
+  "bugs": {
+    "url": "https://github.com/stafordtituss/amep/issues"
+  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/stafordtituss/amep.git",

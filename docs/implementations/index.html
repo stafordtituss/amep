@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AMEP implementations and integrations, with their status</title>
+<meta name="description" content="Every AMEP verifier, package and import profile, each with a precise status: released, merged, proposed, independently reproduced, or AMEP-side only. Facts from the repository&#x27;s EVALUATION, REVIEWS, CHANGELOG and interop records.">
+<meta name="author" content="Staford Titus Selvaraj">
+<link rel="canonical" href="https://stafordtituss.github.io/amep/implementations/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Agentic Mandate Evidence Protocol (AMEP)">
+<meta property="og:title" content="AMEP implementations and integrations, with their status">
+<meta property="og:description" content="Every AMEP verifier, package and import profile, each with a precise status: released, merged, proposed, independently reproduced, or AMEP-side only. Facts from the repository&#x27;s EVALUATION, REVIEWS, CHANGELOG and interop records.">
+<meta property="og:url" content="https://stafordtituss.github.io/amep/implementations/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@500;700;900&family=Instrument+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;500;700&family=Newsreader:ital,opsz,wght@1,6..72,400&display=swap">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<header class="site">
+  <div class="wrap">
+    <a class="mark" href="../"><b>AMEP</b><span>Agentic Mandate Evidence Protocol</span></a>
+    <nav class="main" aria-label="Main">
+      <a href="../how-it-works/">How it works</a>
+      <a href="../spec/">Specification</a>
+      <a href="../implementations/" aria-current="page">Implementations</a>
+      <a href="../evidence/">Evidence</a>
+      <a href="../case-studies/">Case studies</a>
+      <a href="../research/">Research</a>
+      <a href="../about/">About</a>
+      <a href="../verify/">Verifier</a>
+      <a href="https://github.com/stafordtituss/amep">GitHub</a>
+    </nav>
+  </div>
+</header>
+<main>
+<section class="page-head"><div class="wrap">
+  <span class="kicker">Implementations · <b>as of 8 December 2026</b></span>
+  <h1>What runs AMEP, <em>and who wrote it.</em></h1>
+  <p class="lede">Each entry has one status label, chosen narrowly. <b>A mapping AMEP's author wrote for another project's format is not that project's adoption of AMEP</b>, and is labelled as such. For changes other projects made, see the <a href="../evidence/">evidence page</a>.</p>
+</div></section>
+<section class="prose"><div class="wrap"><div class="col">
+
+<div class="legend" aria-label="Status labels">
+  <div><span class="status released">Released</span><span>Published as a versioned release that anyone can install or cite.</span></div>
+  <div><span class="status merged">Merged</span><span>Merged into a project's main branch, not yet (or not separately) released.</span></div>
+  <div><span class="status proposed">Proposed</span><span>Open for review: an open pull request, an RFC under review, or work on a branch that is not merged.</span></div>
+  <div><span class="status reproduced">Independently reproduced</span><span>Someone other than AMEP's author re-ran or re-implemented it and published the result.</span></div>
+  <div><span class="status amep-side">AMEP-side only</span><span>Written and run by AMEP's author against another project's published files. The other project has not adopted it.</span></div>
+</div>
+
+<h2 id="packages">Packages and verifiers</h2>
+<p>All by AMEP's author unless stated. The two reference verifiers were written separately (Python and JavaScript) and agree on every vector, but because they share an author, their agreement shows consistency, not independence.</p>
+<div class="table-scroll"><table>
+<thead><tr><th>What</th><th>Status</th><th>Detail</th></tr></thead>
+<tbody>
+<tr><td><a href="https://pypi.org/project/amep-protocol/"><code>amep-protocol</code></a> (Python)</td><td><span class="status released">Released</span></td><td>0.3.8 on PyPI, with conformance suite v0.3.22. <code>pip install amep-protocol</code>. Verifier, producer SDK and the <code>amep-protocol</code> command.</td></tr>
+<tr><td><a href="https://www.npmjs.com/package/@stafordtituss/amep"><code>@stafordtituss/amep</code></a> (JavaScript)</td><td><span class="status released">Released</span></td><td>0.3.8 on npm. <code>npm i @stafordtituss/amep</code>. The same command-line tool; Node.js 20 or later. npm refused the unscoped name <code>amep</code>, so the package is scoped.</td></tr>
+<tr><td><a href="https://pypi.org/project/amep-mcp/"><code>amep-mcp</code></a></td><td><span class="status released">Released</span></td><td>0.1.0 on PyPI: an MCP server that checks AMEP evidence packets and returns the verdict.</td></tr>
+<tr><td><a href="https://pypi.org/project/amep-agents/"><code>amep-agents</code></a></td><td><span class="status released">Released</span> <span class="dim">pre-release</span></td><td>0.1.0a1 on PyPI (<code>pip install --pre amep-agents</code>): records evidence from agent frameworks, through a tracing processor and a LangGraph and LangChain callback handler.</td></tr>
+<tr><td><a href="../verify/">Browser verifier</a></td><td><span class="status released">Released</span></td><td>The JavaScript core with WebCrypto, served on this site. Runs the full suite or a pasted packet, offline.</td></tr>
+<tr><td><code>amep-conformance</code></td><td><span class="status merged">Merged</span></td><td>In the repository (<code>packages/conformance</code>), not published. Runs the suites against an implementation (<code>amep-conformance verify</code>) and imports other formats (<code>amep-conformance import</code>).</td></tr>
+<tr><td><code>@stafordtituss/amep-mcp-evidence</code></td><td><span class="status merged">Merged</span></td><td>In the repository (<code>packages/mcp-evidence</code>, 0.1.0-alpha.1), not published on npm.</td></tr>
+</tbody></table></div>
+
+<h2 id="independent">Independent implementations and reproductions</h2>
+<div class="table-scroll"><table>
+<thead><tr><th>Who and what</th><th>Status</th><th>Against</th><th>Result</th></tr></thead>
+<tbody>
+<tr><td>Brennan Zambo, <a href="https://github.com/zambodotdev/zambo-amep-verify">zambo-amep-verify</a> 0.2.0. Written from the specification text and vectors only, without reading the reference verifiers</td><td><span class="status reproduced">Independently reproduced</span></td><td>Release 0.3.5, core suite v0.3.12</td><td>350 of 350 core vectors on outcome and invariant. Cross-packet state is supplied by the suite, not built by his verifier. <a href="https://github.com/stafordtituss/amep/issues/18">#18</a></td></tr>
+<tr><td>nmatt1 (paymnts), APAF-1: their own verdict engine over AMEP's AP2 payment fixtures</td><td><span class="status reproduced">Independently reproduced</span></td><td>AMEP's pinned AP2 fixture sets (22 rows, then 33)</td><td>Matches AMEP's column row by row; found a missing <code>payment.reference</code>, fixed. Covers the AP2 profile's fixtures only. <a href="https://github.com/google-agentic-commerce/AP2/issues/402">AP2 #402</a></td></tr>
+<tr><td>Andrii Akhtanin (Radiolaria): reran the carried-state sequences in both reference verifiers</td><td><span class="status reproduced">Independently reproduced</span></td><td>Release 0.3.0</td><td>All 17 steps passed; asked for a seventh sequence, added in <a href="https://github.com/stafordtituss/amep/pull/40">#40</a>. A rerun of AMEP's code, not a separate implementation.</td></tr>
+<tr><td>André Neumann (ALEX Proof): reran AMEP's mapping of two ALEX evidence bundles</td><td><span class="status reproduced">Independently reproduced</span></td><td>AMEP <code>main</code> at release 0.3.3</td><td>Byte-identical results. A rerun of AMEP's code.</td></tr>
+<tr><td>Takao Sato (VATE): reproduced AMEP's verdicts on three reference cases and checked their signatures</td><td><span class="status merged">Merged</span> <span class="status reproduced">Independently reproduced</span></td><td>VATE reference cases 1 to 3</td><td>Merged into VATE's comparison: <a href="https://github.com/Poke-nushi/Verifiable-Agent-Trust-Envelope/pull/138">#138</a>, <a href="https://github.com/Poke-nushi/Verifiable-Agent-Trust-Envelope/pull/139">#139</a>, <a href="https://github.com/Poke-nushi/Verifiable-Agent-Trust-Envelope/pull/142">#142</a></td></tr>
+</tbody></table></div>
+<p class="dim">Not yet checked by anyone outside: a second independent implementation of the whole current suite, and the interop suites on an independent implementation. Nothing in the repository shows AMEP in a production deployment. Source: <a href="https://github.com/stafordtituss/amep/blob/main/EVALUATION.md">EVALUATION.md</a>.</p>
+
+<h2 id="integrations">Integrations and import profiles</h2>
+<p>An import profile reads another project's evidence format as AMEP evidence and says what those records can and can't settle. All were written by AMEP's author. Where the other project's people reviewed the reading, it says so.</p>
+<div class="table-scroll"><table>
+<thead><tr><th>Format</th><th>Status</th><th>What exists</th></tr></thead>
+<tbody>
+<tr><td>Agent Receipts (obsigna)</td><td><span class="status merged">Merged</span></td><td>Profile and report in <a href="https://github.com/stafordtituss/amep/tree/main/interop/agent-receipts"><code>interop/agent-receipts</code></a>; the maintainers reviewed its reading of their receipts (<a href="https://github.com/agent-receipts/obsigna/issues/1204">obsigna#1204</a>), and of their 83-case grounded-tier corpus: 63 of 83 give the same class of answer.</td></tr>
+<tr><td>Provenza Proof of Authority</td><td><span class="status merged">Merged</span></td><td>A second verifier for Provenza's files (<code>interop/provenza</code>); reaches Provenza's verdict on 40 of 40 vectors at v0.7.0. The maintainer confirmed the two inferences it made (<a href="https://github.com/kironovlaziz-del/provenza/issues/249">provenza#249</a>).</td></tr>
+<tr><td>Agent Passport System (draft-pidlisnyi-aps-04)</td><td><span class="status amep-side">AMEP-side only</span></td><td>Runs of the LF Decentralized Trust lab's corpus families in <code>interop/aps</code> and <code>interop/aps-key-rotation</code>: "Mode B, author-produced" in the corpus's terms. 18 of 18 outcomes agree on two families; 5 key-rotation cases explained.</td></tr>
+<tr><td>CoSAI WS4 action-bound approval RFC</td><td><span class="status amep-side">AMEP-side only</span></td><td>The AMEP column of the RFC's shared conformance run (<code>interop/cosai-401</code>): 9 cases, all matching the RFC's expected records. The RFC itself is <span class="status proposed">Proposed</span> (open, under review).</td></tr>
+<tr><td>HISTOR (MCP tool definitions)</td><td><span class="status merged">Merged</span></td><td>The <code>readOnlyHint</code> case in <code>interop/histor</code>, with case data contributed by HISTOR's maintainer; the MCP binding's Section 4.1 was written with them.</td></tr>
+<tr><td>Neutral Trust Infrastructure (NTI) receipts</td><td><span class="status proposed">Proposed</span></td><td>The mapping of NTI's four synthetic exchange receipts is on the <code>interop-nti</code> branch, not merged. The specification changes it led to are merged (suite v0.3.24, unreleased).</td></tr>
+<tr><td>OWASP Agentic Evidence scenarios</td><td><span class="status merged">Merged</span></td><td>AMEP's reading of scenarios A to E in <code>interop/owasp-agentic-evidence</code>. The scenario author checked the expected outcomes and corrected one cell.</td></tr>
+<tr><td>ScopeBlind protect-mcp</td><td><span class="status proposed">Proposed</span></td><td>Import profile in open pull request <a href="https://github.com/stafordtituss/amep/pull/20">#20</a>; changes requested by Tom Farley were made, re-review pending.</td></tr>
+<tr><td>Teleport MCP access audit events</td><td><span class="status merged">Merged</span></td><td>Mapping in <code>interop/teleport</code>, pinned to Teleport 18.11.10; two readings corrected after review in <a href="https://github.com/gravitational/teleport/discussions/70011">teleport discussion #70011</a>. The reviewer did not review or endorse the rest.</td></tr>
+<tr><td>AP2, AER-1, Pipelock, Provared, ALEX Proof, Delegation Receipt Protocol, EMILIA, AIVS, verdict records, in-toto</td><td><span class="status merged">Merged</span></td><td>Profiles and worked examples in <a href="https://github.com/stafordtituss/amep/tree/main/interop"><code>interop/</code></a>; each folder's README says whether its data is synthetic, real or published vectors, and names outside involvement only where it is documented.</td></tr>
+</tbody></table></div>
+<p class="dim">"Merged" here means merged into AMEP's repository. It says nothing about the other project. What the other projects themselves changed is on the <a href="../evidence/">evidence page</a>.</p>
+
+<h2 id="add">Add yours</h2>
+<p>Run the suites against your implementation with <code>amep-conformance verify</code>, publish the result in your own repository, and open an <a href="https://github.com/stafordtituss/amep/issues/new?template=implementation-report.yml">implementation report</a>. Disagreements with an expected outcome are as welcome as agreement.</p>
+</div></div></section>
+</main>
+<footer class="site">
+  <div class="wrap">
+    <span>Agentic Mandate Evidence Protocol (AMEP) · created and edited by Staford Titus Selvaraj · <a href="https://orcid.org/0009-0004-8227-7595">ORCID</a> · <a href="https://doi.org/10.5281/zenodo.24317758">Zenodo DOI</a></span>
+    <span>Specification: Community Specification License 1.0 · code, schemas and vectors: Apache-2.0 · <a href="https://github.com/stafordtituss/amep">stafordtituss/amep</a></span>
+  </div>
+</footer>
+</body>
+</html>
