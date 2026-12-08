@@ -1,0 +1,168 @@
+{
+ "name": "time: a beacon round that is not a non-negative integer (malformed)",
+ "expect": {
+  "outcome": "unresolved",
+  "invariant": "I7",
+  "basis": null,
+  "with_notice": null
+ },
+ "packet": {
+  "mandates": [
+   {
+    "id": "m-1",
+    "kind": "mandate",
+    "principal": "user:alice",
+    "claims": {
+     "actions": [
+      "fs.*",
+      "process.exec"
+     ],
+     "resources": [
+      "repo:app/*"
+     ],
+     "data": [
+      "source->internal"
+     ],
+     "ceiling": "write_local",
+     "exp": 100,
+     "depth": 2
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "71a1c45384cea9f9903c7a93ce5a8b27af9bd96ad5f52fe6b02bcf9e97951fc417f4e2e532b3926490b6fa7f2c38ea4cd916693bc4d8f275ba75556d580daa06"
+    }
+   }
+  ],
+  "delegations": [
+   {
+    "id": "d-1",
+    "kind": "delegation",
+    "parent": "m-1",
+    "claims": {
+     "actions": [
+      "fs.write"
+     ],
+     "resources": [
+      "repo:app/src/*"
+     ],
+     "data": [
+      "source->internal"
+     ],
+     "ceiling": "write_local",
+     "exp": 90,
+     "depth": 1
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "957c8193fb37d4e3a104139fa1df83d17357076aec57015ae4de7e1d32b9da0cc61f3e84a75853d9e288193baefb4122d3ad6c1c60e35cf2542935d7a364c20f"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "host_shell",
+    "version": "r9",
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "39a6a8663dcd45b7c212805d517d108e3864048bd5b8146837d1d638a4138dca2ed75e828946f9e33e507e9c2efc26a71c216a2e698d868963db309d5523380c"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "d-1",
+    "interpretation_ref": "a-1",
+    "t": 10,
+    "declared": {
+     "action": "fs.write",
+     "resource": "repo:app/src/auth.ts",
+     "effect": "write_local"
+    },
+    "proof": {
+     "kid": "time-host",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "095ae4639bb9d5cc57918717c506423ad04048385b41741a588fad975e2831a154f2183edc41c7cdf3b0f042a5c58dcfd5e74c562ee914c2c1ee617c37762808"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-1",
+    "kind": "effect",
+    "invocation": "i-1",
+    "observed_by": "hook:host",
+    "assurance": "L1",
+    "executed": {
+     "action": "fs.write",
+     "resource": "repo:app/src/auth.ts",
+     "effect": "write_local",
+     "released": [],
+     "t": 11
+    },
+    "proof": {
+     "kid": "observer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "a52e8758e9b5fd07fc230f023e0043dcc5245277c08cb9003d85367e16a5036e0bee966f2f794a0d65ac0e8aeb68c57d477f5a9a217fe2cd27f550d7d4ee9302"
+    }
+   }
+  ],
+  "amep_version": "0.3",
+  "timestamps": [
+   {
+    "kind": "timestamp",
+    "digest": "941efb8694833fc0a271ec794c845e059bd39ab0c04c0c50372a72cd377b54fb",
+    "t": 11,
+    "accuracy": 1,
+    "proof": {
+     "kid": "tsa-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "3ff9c0bd7ba6360c06061107dfee60aabc4edc10592907b6bbf9a759ad8f34b7d356e977d6565f910beb20df51356ce9469a43dfc6c2c9249b6b39c0241b9701"
+    }
+   }
+  ],
+  "beacons": [
+   {
+    "kind": "beacon",
+    "source": "drand:quicknet",
+    "round": -1,
+    "value": "8a8ec3acb5f7445cfb889c6141432f1712bca4640b8f148f979d1e439414cd9a",
+    "t": 20,
+    "proof": {
+     "kid": "beacon-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "2332a39231ccd098aed67804e1afa5f2548f7d8464ffe092dd18084e3a75369bf7d49a2ee07b563bb4a4d9d823c17c680722c5195fc652c08e11443a3dbd7b0a"
+    }
+   }
+  ],
+  "revocations": [
+   {
+    "id": "r-1",
+    "kind": "revocation",
+    "target": "m-1",
+    "t": 11,
+    "fresh": "1f674c7195c829303c6f19e756981ed87000c6a38add58910b495ac137d7afa1",
+    "proof": {
+     "kid": "time-revoker",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "71e967ba6b58843b5b9544cd245394f10d6106b32c9f6147bac3aa20c1d667a2bbcf5bf2105e18365818337059ba351fcfc58d93632adbd86067dea7e097ea0f"
+    }
+   }
+  ]
+ }
+}

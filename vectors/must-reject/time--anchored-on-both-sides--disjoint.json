@@ -1,0 +1,168 @@
+{
+ "name": "time: anchored on both sides, disjoint",
+ "expect": {
+  "outcome": "violated",
+  "invariant": "I6",
+  "basis": [
+   "timestamp_honest:tsa-1",
+   "timestamp_honest:tsa-2"
+  ],
+  "with_notice": null
+ },
+ "packet": {
+  "mandates": [
+   {
+    "id": "m-1",
+    "kind": "mandate",
+    "principal": "user:alice",
+    "claims": {
+     "actions": [
+      "fs.*",
+      "process.exec"
+     ],
+     "resources": [
+      "repo:app/*"
+     ],
+     "data": [
+      "source->internal"
+     ],
+     "ceiling": "write_local",
+     "exp": 100,
+     "depth": 2
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "71a1c45384cea9f9903c7a93ce5a8b27af9bd96ad5f52fe6b02bcf9e97951fc417f4e2e532b3926490b6fa7f2c38ea4cd916693bc4d8f275ba75556d580daa06"
+    }
+   }
+  ],
+  "delegations": [
+   {
+    "id": "d-1",
+    "kind": "delegation",
+    "parent": "m-1",
+    "claims": {
+     "actions": [
+      "fs.write"
+     ],
+     "resources": [
+      "repo:app/src/*"
+     ],
+     "data": [
+      "source->internal"
+     ],
+     "ceiling": "write_local",
+     "exp": 90,
+     "depth": 1
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "957c8193fb37d4e3a104139fa1df83d17357076aec57015ae4de7e1d32b9da0cc61f3e84a75853d9e288193baefb4122d3ad6c1c60e35cf2542935d7a364c20f"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "host_shell",
+    "version": "r9",
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "39a6a8663dcd45b7c212805d517d108e3864048bd5b8146837d1d638a4138dca2ed75e828946f9e33e507e9c2efc26a71c216a2e698d868963db309d5523380c"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "d-1",
+    "interpretation_ref": "a-1",
+    "t": 10,
+    "declared": {
+     "action": "fs.write",
+     "resource": "repo:app/src/auth.ts",
+     "effect": "write_local"
+    },
+    "fresh": "dde8be3f992a2a43727bf239a855e24d5e9674bfa45c765b1c2e5d685f6b4700",
+    "proof": {
+     "kid": "time-host",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "6edc8f48d44220f37b4d3252137a89071bb466b4eb80cd13b0d2de9af067f9ca076f81dc6021e634728e348dd8030e16aac0b003c6c018b9f25ac1569d370f0d"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-1",
+    "kind": "effect",
+    "invocation": "i-1",
+    "observed_by": "hook:authority",
+    "assurance": "L1",
+    "executed": {
+     "action": "fs.write",
+     "resource": "repo:app/src/auth.ts",
+     "effect": "write_local",
+     "released": [],
+     "t": 20
+    },
+    "proof": {
+     "kid": "time-revoker-observer",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "a15c4878d458636ad8696da618bd7a5c647390f2f6ba612572a100fce1b65506b556eb88a90d0c99705dae50bca16919ebd889c1ee499f3a97224ccdb6f97f02"
+    }
+   }
+  ],
+  "amep_version": "0.3",
+  "revocations": [
+   {
+    "id": "r-1",
+    "kind": "revocation",
+    "target": "m-1",
+    "t": 15,
+    "proof": {
+     "kid": "time-revoker",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "a6825a49b352677bbb61ef02ba037486ea8aea2b016ab4ca13ad97592c85bf1800d885a5e13fed40c8869468033ef782f5f884e48c47d075b3599480140b3005"
+    }
+   }
+  ],
+  "timestamps": [
+   {
+    "kind": "timestamp",
+    "digest": "11f90a98e5e11dce2c1ec35a230797d3d8f8debefbf0e7c96e7a8a3996cbf8d0",
+    "t": 20,
+    "accuracy": 1,
+    "proof": {
+     "kid": "tsa-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "84124a2eddb13398085502495088832a892488ace3ec5a3816e437a51d052c434ffae37fa47a0cd6229ac22d0f8f46bc6c3176149e7a2bf9fccad52cb4e53d03"
+    }
+   },
+   {
+    "kind": "timestamp",
+    "digest": "b9a78b4efba46c4d3580a8cffa2d52437e6e84ba96c798ebc500308b2e5760fd",
+    "t": 15,
+    "accuracy": 0.5,
+    "proof": {
+     "kid": "tsa-2",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "7d3593e048fa9d8430a5d06bf3906191b28fe804d2cb19b1d19bb5abb7bd5e3ab0f81153692bb1f14c5e77e33e860846647a94f97d25f36b04c169688a079f08"
+    }
+   }
+  ]
+ }
+}

@@ -93,6 +93,18 @@
     "$ref": "inclusion.json"
    }
   },
+  "timestamps": {
+   "type": "array",
+   "items": {
+    "$ref": "timestamp.json"
+   }
+  },
+  "beacons": {
+   "type": "array",
+   "items": {
+    "$ref": "beacon.json"
+   }
+  },
   "pinned_adapters": {
    "type": "object",
    "additionalProperties": {

@@ -148,6 +148,7 @@ schemas["invocation"] = obj("invocation", "Invocation (spec 5.8). Signed by role
     "budget_spent": {"type": "integer", "minimum": 0},
     "args_digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
     "pre_checkpoint": {"description": "Digest of the revocation-log checkpoint seen before executing (spec 5.12.7, v0.3.24).", "type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "fresh": {"description": "Digest of a beacon round or timestamp this record commits to: it was made no earlier than that time (spec 5.12.8, v0.3.25).", "type": "string", "pattern": "^[0-9a-f]{64}$"},
     "authority_digest": {"description": "Digest of the exact grant the call relies on (spec 12.4.1, v0.3.22): a citation that it existed.", "type": "string", "pattern": "^[0-9a-f]{64}$"},
     "actor_proof": {"description": "The acting agent's own signature over the invocation (spec 5.8.4, v0.3.13).", "$ref": C + "proof"},
     "operation": {"description": "The logical operation this call attempts, the same on every attempt (spec 5.8.1, v0.3.2).",
@@ -162,6 +163,8 @@ schemas["effect"] = obj("effect", "ExecutedEffectReceipt (spec 5.9). Signed by r
     "executed": ref("executed_body"), "backend_receipt": {}, "invocation_digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"}, "source": ref("source"),
     "decision_ref": {"description": "The gate decision under which the resource executed the call (spec 5.13.2, v0.3.24).", "type": "string"},
     "post_checkpoint": {"description": "Digest of a revocation-log checkpoint seen after the effect (spec 5.12.7, v0.3.24).", "type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "pre_checkpoint": {"description": "Digest of a revocation-log checkpoint the observer saw before the effect (spec 5.12.8, v0.3.25).", "type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "fresh": {"description": "Digest of a beacon round or timestamp this record commits to: it was made no earlier than that time (spec 5.12.8, v0.3.25).", "type": "string", "pattern": "^[0-9a-f]{64}$"},
     "proof": ref("proof")}, "effect")
 schemas["call_statement"] = obj("call_statement", "CallStatement (spec 5.14). Signed by role observer: the observer's account of one tool call.",
     ["invocation", "observed_by", "disposition", "effect_count", "t"], {
@@ -193,7 +196,9 @@ schemas["finding"] = obj("finding", "ContentFinding (spec 5.11). Counts as trust
     "requested": {"type": "object", "properties": {"action": {"type": "string"}, "object": {"type": "string"}, "recipient": {"type": "string"}}, "additionalProperties": False},
     "proof": ref("proof")}, "finding")
 schemas["revocation"] = obj("revocation", "Revocation (spec 5.12). Signed by role issuer; unsigned revocations on a chain make it unresolved.", ["target", "t"], {
-    "id": ref("ref"), "target": ref("ref"), "t": ref("time"), "reason": {"type": "string"}, "signer": {"description": "The group that signs this record as a body, with proofs (spec 12.5.2, v0.3.23).", "type": "string"},
+    "id": ref("ref"), "target": ref("ref"), "t": ref("time"), "reason": {"type": "string"},
+    "fresh": {"description": "Digest of a beacon round or timestamp this record commits to: it was made no earlier than that time (spec 5.12.8, v0.3.25).", "type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "signer": {"description": "The group that signs this record as a body, with proofs (spec 12.5.2, v0.3.23).", "type": "string"},
     "proofs": {"description": "A proof set: one version-2 proof per member of the signer group (spec 12.5.2, v0.3.23).", "type": "array", "minItems": 1, "items": ref("proof")}, "proof": ref("proof")}, "revocation")
 schemas["status"] = obj("status", "Revocation status assertion (spec 5.12). Signed by role issuer.", ["target", "as_of"], {
     "id": ref("ref"), "target": ref("ref"), "as_of": ref("time"), "revoked_at": ref("time"),
@@ -225,12 +230,22 @@ schemas["inclusion"] = {"$schema": "https://json-schema.org/draft/2020-12/schema
     "type": "object", "required": ["log", "digest", "index", "size", "path"], "additionalProperties": False,
     "properties": {"log": {"type": "string"}, "digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"}, "index": {"type": "integer", "minimum": 0},
                    "size": {"type": "integer", "minimum": 1}, "path": {"type": "array", "items": {"type": "string", "pattern": "^[0-9a-f]{64}$"}}}}
+schemas["timestamp"] = obj("timestamp", "A signed statement that a record existed by a time (spec 5.12.8, v0.3.25), mapped by an adapter from an RFC 3161 token or a Roughtime response. Signed by role timestamp.",
+    ["digest", "t", "accuracy"], {
+    "digest": {"description": "Digest of the record it stamps.", "type": "string", "pattern": "^[0-9a-f]{64}$"}, "t": ref("time"),
+    "accuracy": {"description": "Seconds either side of t (RFC 3161 accuracy, Roughtime radius).", "type": "number", "minimum": 0, "maximum": 3600},
+    "proof": ref("proof")}, "timestamp")
+schemas["beacon"] = obj("beacon", "A public randomness beacon round (spec 5.12.8, v0.3.25), mapped by an adapter from drand or a NIST Interoperable Randomness Beacon pulse. Signed by role beacon.",
+    ["source", "round", "value", "t"], {
+    "source": {"type": "string", "minLength": 1}, "round": {"type": "integer", "minimum": 0},
+    "value": {"type": "string", "pattern": "^[0-9a-f]{64,128}$"}, "t": ref("time"), "proof": ref("proof")}, "beacon")
 arr = lambda n: {"type": "array", "items": {"$ref": n + ".json"}}
 schemas["packet"] = obj("packet", "A packet of AMEP objects submitted for evaluation (spec 5.2).", [], {
     "amep_version": {"type": "string"}, "mandates": arr("mandate"), "delegations": arr("delegation"), "intents": arr("intent"),
     "interpretations": arr("interpretation"), "invocations": arr("invocation"), "effects": arr("effect"),
     "approvals": arr("approval"), "revocations": arr("revocation"), "statuses": arr("status"), "findings": arr("finding"),
-    "decisions": arr("decision"), "call_statements": arr("call_statement"), "checkpoints": arr("checkpoint"), "inclusions": arr("inclusion"), "pinned_adapters": {"type": "object", "additionalProperties": {"type": "string"}}})
+    "decisions": arr("decision"), "call_statements": arr("call_statement"), "checkpoints": arr("checkpoint"), "inclusions": arr("inclusion"),
+    "timestamps": arr("timestamp"), "beacons": arr("beacon"), "pinned_adapters": {"type": "object", "additionalProperties": {"type": "string"}}})
 schemas["keyset"] = {
     "$schema": "https://json-schema.org/draft/2020-12/schema", "$id": BASE + "keyset.json", "title": "keyset",
     "description": "Key set served at /.well-known/amep-keys.json (spec 12.4, 12.5).", "type": "object",
@@ -241,7 +256,8 @@ schemas["keyset"] = {
                        "operator": {"type": "string", "minLength": 1, "description": "Identifier of the organisation that controls this key (spec 12.5). Keys with the same operator are one party for observer independence (I10)."},
                        "clock_skew": {"type": "number", "minimum": 0, "description": "The most, in seconds, by which the times this key's signer reports may differ from true time (spec 5.12.2, v0.3.4). Verifiers refuse a value above 3600 as malformed."},
                        "controller": {"type": "string", "minLength": 1, "description": "Identifier of the party that holds this key, such as an agent or a person (spec 12.5, v0.3.13). Used to check who may delegate (spec 5.5) and whose signature an actor_proof is (spec 5.8.4)."},
-                       "roles": {"type": "array", "minItems": 1, "items": {"enum": ["issuer", "host", "observer", "approver", "agent", "log", "witness"]}},
+                       "roles": {"type": "array", "minItems": 1, "items": {"enum": ["issuer", "host", "observer", "approver", "agent", "log", "witness", "timestamp", "beacon"]}},
+                       "accuracy": {"type": "number", "minimum": 0, "maximum": 3600, "description": "For a key with role beacon: seconds either side of a round's t (spec 5.12.8, v0.3.25)."},
                        "nbf": {"$ref": C + "time"}, "exp": {"$ref": C + "time"}, "revoked": {"type": "boolean"},
                        "revoked_at": {"description": "The instant from which this key signs nothing (spec 12.4, v0.3.22).", "$ref": C + "time"},
                        "retirement": {"description": "Grants this key signed before its interval ended, by digest (spec 12.4.1, v0.3.22).", "type": "object",

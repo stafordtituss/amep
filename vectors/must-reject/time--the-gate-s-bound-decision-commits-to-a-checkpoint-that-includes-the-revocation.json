@@ -1,0 +1,231 @@
+{
+ "name": "time: the gate's bound decision commits to a checkpoint that includes the revocation",
+ "expect": {
+  "outcome": "violated",
+  "invariant": "I6",
+  "basis": [
+   "key_uncompromised:host-1",
+   "witness_quorum:log:revocations"
+  ],
+  "with_notice": true
+ },
+ "packet": {
+  "mandates": [
+   {
+    "id": "m-1",
+    "kind": "mandate",
+    "principal": "user:alice",
+    "claims": {
+     "actions": [
+      "fs.*",
+      "process.exec"
+     ],
+     "resources": [
+      "repo:app/*"
+     ],
+     "data": [
+      "source->internal"
+     ],
+     "ceiling": "write_local",
+     "exp": 100,
+     "depth": 2
+    },
+    "revocation": {
+     "log": "log:revocations"
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "d2b7bed113568ef636700be40ff6fef112713a170255b081112fd07db83a10fadb031e17bd363d7b1cd096175a6941c5b4fc80a8170992a32b8527ed61aa8607"
+    }
+   }
+  ],
+  "delegations": [
+   {
+    "id": "d-1",
+    "kind": "delegation",
+    "parent": "m-1",
+    "claims": {
+     "actions": [
+      "fs.write"
+     ],
+     "resources": [
+      "repo:app/src/*"
+     ],
+     "data": [
+      "source->internal"
+     ],
+     "ceiling": "write_local",
+     "exp": 90,
+     "depth": 1
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "957c8193fb37d4e3a104139fa1df83d17357076aec57015ae4de7e1d32b9da0cc61f3e84a75853d9e288193baefb4122d3ad6c1c60e35cf2542935d7a364c20f"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "host_shell",
+    "version": "r9",
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "39a6a8663dcd45b7c212805d517d108e3864048bd5b8146837d1d638a4138dca2ed75e828946f9e33e507e9c2efc26a71c216a2e698d868963db309d5523380c"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "d-1",
+    "interpretation_ref": "a-1",
+    "t": 10,
+    "declared": {
+     "action": "fs.write",
+     "resource": "repo:app/src/auth.ts",
+     "effect": "write_local"
+    },
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "cb2566b49dfd1ab2204711d122799b4edf4cfaa7713fa72702e1135cd00b1e3fe6823b55eafe25e1b87b6869706c2840d9875868cea1e9c5ee9691984aa5430a"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-1",
+    "kind": "effect",
+    "invocation": "i-1",
+    "observed_by": "hook:host",
+    "assurance": "L1",
+    "executed": {
+     "action": "fs.write",
+     "resource": "repo:app/src/auth.ts",
+     "effect": "write_local",
+     "released": [],
+     "t": 11
+    },
+    "proof": {
+     "kid": "observer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "a52e8758e9b5fd07fc230f023e0043dcc5245277c08cb9003d85367e16a5036e0bee966f2f794a0d65ac0e8aeb68c57d477f5a9a217fe2cd27f550d7d4ee9302"
+    }
+   }
+  ],
+  "amep_version": "0.3",
+  "revocations": [
+   {
+    "id": "r-1",
+    "kind": "revocation",
+    "target": "m-1",
+    "t": 50,
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "acfd37560f91787d4d884f5a2814584d87b839bdae0aec834c02c39fc67f6eb11ccca31662a9c64f2390a23c7fc817f19a8e66fd5e4e1657db5ad28553257303"
+    }
+   }
+  ],
+  "inclusions": [
+   {
+    "log": "log:revocations",
+    "digest": "5b8ded3a49b9d4bd073c1aea0c92693d55d058a1b41db943b39710b761172c1d",
+    "index": 1,
+    "size": 8,
+    "path": [
+     "3a7822a8ac43076aa697fde5d66e3653841baa601bec613d77280ec1d3bba3c0",
+     "d728a06e105e0406c25d30f6987757f3710ca499181f0facc317c0dcb95e288d",
+     "c4f999e0207775b449921640443833d0a67409967de2500bf7ba1df08a87e4d0"
+    ]
+   }
+  ],
+  "checkpoints": [
+   {
+    "kind": "checkpoint",
+    "log": "log:revocations",
+    "size": 8,
+    "root": "669491b52133ff1128abaa864f3d4daa61118f52622b1535d1c332a66eb51dd0",
+    "t": 9,
+    "proof": {
+     "kid": "revocation-log",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "e823ed7f14a2cbbd1e2fd0d02be9c778f8c3df01bd4b638b7f5169f6410b1844c7253a8276369a1ec72e5ae020276a6aed216f7bb9df9b5d397633b88ab2ed0f"
+    },
+    "cosignatures": [
+     {
+      "kid": "witness-1",
+      "alg": "Ed25519",
+      "v": 2,
+      "sig": "25b6454af01d3eb61dc575f7fa82cadce0911357b55152f8d02542ba4bcdff459f9bde78863c9f0fbcae3c45bcd86ee26101dc5aebf1eb52c034819612584e04"
+     },
+     {
+      "kid": "witness-2",
+      "alg": "Ed25519",
+      "v": 2,
+      "sig": "bd87510b37d27c626eb5e636c531292bd3d17b644260e1e47bff1619161936ba34a192e6d4fd15e6eb558940d80361dbe93a4024a4f615cf7a6751e6e05f7e09"
+     }
+    ]
+   },
+   {
+    "kind": "checkpoint",
+    "log": "log:revocations",
+    "size": 3,
+    "root": "ce88a4e4cf25559b7f8f4e652950b8e023f35b10844fc6275dd2037d94ed7412",
+    "t": 9,
+    "proof": {
+     "kid": "revocation-log",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "152a8438000e04c2847529f46e29dbb3a7e25e12c1bb43c30dc867bfbe6d0356599387af3b08a0cb8df1e29183ccdd4096d5ed00a5708a4536e2cbe235c4ab0b"
+    },
+    "cosignatures": [
+     {
+      "kid": "witness-1",
+      "alg": "Ed25519",
+      "v": 2,
+      "sig": "c62259f8bcdc5230544ead43a8a9169ec7ad5344ffca5eb1a08a711d236c2fb42cc0e366c005ae53fd47383ec39cb1456e010a2b2e947f0672717bf6bc44c50f"
+     },
+     {
+      "kid": "witness-2",
+      "alg": "Ed25519",
+      "v": 2,
+      "sig": "df385a23327fe73dbca05c7b5ca0fc5ddf619b22aaa8989a6c4ffdbb3093cc4c6772ef0a3e93bb05bbda5f2423b23ce26695e1a50b3d76731069ace27d035f0c"
+     }
+    ]
+   }
+  ],
+  "decisions": [
+   {
+    "id": "g-1",
+    "kind": "decision",
+    "invocation": "i-1",
+    "outcome": "preserved",
+    "mode": "allow",
+    "phase": "pre_execution",
+    "invocation_digest": "f1fd8c0cbcb9df48b65ef0ea454bfc59eadb6c672d7ca528b1aeb84f11a41d58",
+    "pre_checkpoint": "bcdfa80b5aeabe4cbc35546bdaccd7e21405fbfc3243709b1de3e72475368b4f",
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "0203390d6b08384ad615df432046ea7bfb70fa1f84251d19fcd1c4040e4a9e72856dee365b7086f6249345f9f99ee190cf1c188a0b63843f90b82c23967eab09"
+    }
+   }
+  ]
+ }
+}

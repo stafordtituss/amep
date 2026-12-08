@@ -30,6 +30,10 @@ def _result(r) -> dict:
     out = {"id": r.invocation, "outcome": r.outcome, "invariant": r.invariant, "blame": r.blame, "gaps": list(r.gaps)}
     if r.within_window:
         out["within_window"] = dict(r.within_window)
+    if r.basis:   # spec 5.12.8 (v0.3.25)
+        out["basis"] = list(r.basis)
+    if r.with_notice:
+        out["with_notice"] = True
     return out
 
 

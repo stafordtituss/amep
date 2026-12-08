@@ -8,6 +8,7 @@ const NAMES = ["AGENTS.md", "CLAUDE.md", ".mcp.json", ".zshrc", ".bashrc"];
 export const SIGNER_ROLES = {
   mandate: ["issuer"], revocation: ["issuer"], status: ["issuer", "host"],   // a host signs only status attempts (spec 5.12.6)
   checkpoint: ["log"],                                                         // spec 5.12.7 (v0.3.24)
+  timestamp: ["timestamp"], beacon: ["beacon"],                                // spec 5.12.8 (v0.3.25)
   delegation: ["issuer", "host"], intent: ["issuer", "host"],
   interpretation: ["host"], invocation: ["host"], decision: ["host"],
   effect: ["observer"], approval: ["approver"], finding: ["host", "observer"],
@@ -23,16 +24,44 @@ class Malformed extends Error {}
 // spec 10.5 (v0.3): a violation names the party whose own signed record departs from authority; an unresolved result
 // names the one piece of evidence that would let the evaluation continue
 class Stop {
-  constructor(outcome, invariant, reason, { blame, need, ref, cause, order } = {}) {
+  constructor(outcome, invariant, reason, { blame, need, ref, cause, order, basis, notice } = {}) {
     // order (v0.3.20, spec 5.12.2): on a gap that rests on the order of two clocks, the bound it turned on, its basis, the
     // bound and basis of each source, and the order the times suggest with its margin
     Object.assign(this, { outcome, invariant, reason, blame: outcome === "violated" ? blame ?? null : null,
       gaps: outcome === "unresolved" && need ? [{ need, ref: String(ref), ...(cause ? { cause } : {}), ...(order ?? {}) }] : [] });
+    // spec 5.12.8 (v0.3.25): the trust basis of an ordering decided on time evidence, and notice
+    this.basis = basis && basis.length ? [...new Set(basis)].sort() : null;
+    this.notice = notice && outcome === "violated" ? true : null;
   }
 }
 const check = (cond, outcome, invariant, reason, tags) => { if (cond) throw new Stop(outcome, invariant, reason, tags); };
-const result = (id, outcome, invariant, reason, blame = null, gaps = [], withinWindow = null, ignored = null) =>
-  ({ id, outcome, invariant, reason, blame, gaps, ...(withinWindow ? { within_window: withinWindow } : {}), ...(ignored && ignored.length ? { ignored } : {}) });
+const result = (id, outcome, invariant, reason, blame = null, gaps = [], withinWindow = null, ignored = null, basis = null, withNotice = null) =>
+  ({ id, outcome, invariant, reason, blame, gaps, ...(withinWindow ? { within_window: withinWindow } : {}), ...(ignored && ignored.length ? { ignored } : {}),
+     ...(basis && basis.length ? { basis } : {}), ...(withNotice ? { with_notice: true } : {}) });
+
+// spec 5.12.8 (v0.3.25): timestamps and beacons in an AMEP 0.3 packet must be well formed, or the packet is malformed
+const MAX_ACCURACY = 3600;
+const secondsOk = v => typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= MAX_ACCURACY;
+function timeEvidenceProblem(pk) {
+  for (const [member, kind] of [["timestamps", "timestamp"], ["beacons", "beacon"]]) {
+    const lst = pk[member] === undefined ? [] : pk[member];
+    if (!Array.isArray(lst)) return `${member} must be a list`;
+    for (const [n, x] of lst.entries()) {
+      const where = `${member}[${n}]`;
+      if (!x || typeof x !== "object" || Array.isArray(x) || x.kind !== kind) return `${where} is not a ${kind}`;
+      try { toTime(x.t); } catch { return `${where}: t must be a time`; }
+      if (kind === "timestamp") {
+        if (typeof x.digest !== "string" || !/^[0-9a-f]{64}$/.test(x.digest)) return `${where}: digest must be 64 lowercase hex digits`;
+        if (!secondsOk(x.accuracy)) return `${where}: accuracy must be a number of seconds from 0 to ${MAX_ACCURACY}`;
+      } else {
+        if (typeof x.source !== "string" || !x.source) return `${where}: source must be a non-empty string`;
+        if (!Number.isInteger(x.round) || x.round < 0) return `${where}: round must be a non-negative integer`;
+        if (typeof x.value !== "string" || !/^[0-9a-f]{64,128}$/.test(x.value)) return `${where}: value must be 64 to 128 lowercase hex digits`;
+      }
+    }
+  }
+  return null;
+}
 
 export const isGuardrail = (res, extra = []) => {
   const r = "/" + res.replace("~", "home").replace(/^\/+/, "");
@@ -501,6 +530,7 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
   const version = pk.amep_version ?? null;
   if (![null, "0.2", "0.3"].includes(version)) return allUnresolved(pk, `unsupported amep_version ${JSON.stringify(version)}`); // spec 16
   const v03 = version === "0.3";
+  if (v03) { const te = timeEvidenceProblem(pk); if (te) return allUnresolved(pk, `malformed packet: ${te}`); }
   // Object ids are unique within a packet (spec 5.2, v0.3): two objects with one id would let a receipt or a
   // statement be read as evidence for the wrong one.
   const seenIds = new Set();
@@ -773,6 +803,68 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
   };
   const sameKey = (a, b) => { const x = kidOf(a); return x !== null && x === kidOf(b); };
   const actorSide = (o, inv) => sameKey(o, inv) || (sameOperator(o, inv) && !attestedIndependent(o, inv)) || sourceSide(o, inv);
+
+  // spec 5.12.8 (v0.3.25): time evidence. A timestamp bounds the record whose digest it carries from above (it existed by
+  // t + accuracy); a beacon round or timestamp a record commits to (`fresh`) bounds it from below (made no earlier than
+  // t - accuracy). An instrument counts only if it verifies and its key's operator, where named, is neither party's.
+  const tsList = v03 ? (pk.timestamps || []).filter(x => x && typeof x === "object" && !Array.isArray(x)) : [];
+  const teList = [...tsList, ...(v03 ? (pk.beacons || []).filter(x => x && typeof x === "object" && !Array.isArray(x)) : [])];
+  const teAccuracy = x => {
+    if (x.kind === "timestamp") return x.accuracy;
+    const k = keyOfObj(x), a = k && "accuracy" in k ? k.accuracy : 0;
+    if (!secondsOk(a)) throw new Malformed(`key ${kidOf(x)}: accuracy must be a number of seconds from 0 to ${MAX_ACCURACY}`);
+    return a;
+  };
+  const teLabel = x => (x.kind === "timestamp" ? "timestamp_honest:" : "beacon_unpredictable:") + String(kidOf(x));
+  const teCounts = (x, parties) => verify(x) && !parties.includes(operatorOf(x));
+  const anchorsOf = (rec, parties) => {
+    const nb = [], na = [];
+    if (!v03 || !rec || typeof rec !== "object") return [nb, na];
+    if (Object.hasOwn(rec, "fresh")) {
+      const f = rec.fresh;
+      if (typeof f !== "string" || !/^[0-9a-f]{64}$/.test(f)) throw new Malformed(`${rec.id ?? rec.kind}: fresh must be the digest of a beacon or a timestamp`);
+      for (const x of teList) if (digest(x) === f && teCounts(x, parties)) nb.push([toTime(x.t) - teAccuracy(x), teLabel(x)]);
+    }
+    if (tsList.length) {
+      const d = digest(rec);
+      for (const x of tsList) if (x.digest === d && teCounts(x, parties)) na.push([toTime(x.t) + teAccuracy(x), teLabel(x)]);
+    }
+    return [nb, na];
+  };
+  const ownSkew = o => { const k = keyOfObj(o); return k && "clock_skew" in k ? clockSkew(o) : operatorOf(o) !== null ? DEFAULT_CLOCK_SKEW : 0; };
+  const actorOwn = (o, inv) => o === inv || sameKey(o, inv) || actorSide(o, inv)
+    || (typeof inv.actor === "string" && !!inv.actor && o.observed_by === inv.actor);
+  const revokerSide = (o, rec) => { const op = operatorOf(rec); return op !== null && operatorOf(o) === op; };
+  const ownLabel = (o, inv) => actorOwn(o, inv) ? `key_uncompromised:${kidOf(o)}` : `supplier_honest:${operatorOf(o) ?? kidOf(o)}`;
+  const clockBasis = (o, rec, inv) => {
+    // spec 5.12.8: an order between two named operators' clocks rests on the action's supplier and the revoker's key
+    const a = operatorOf(o), r = operatorOf(rec);
+    return !v03 || a === null || r === null || a === r ? null : [ownLabel(o, inv), `key_uncompromised:${kidOf(rec)}`];
+  };
+  const cmpLabel = (x, y) => x < y ? -1 : x > y ? 1 : 0;
+  const best = (cands, low) => cands.length ? [...cands].sort((x, y) => (low ? y[0] - x[0] : x[0] - y[0]) || cmpLabel(x[1], y[1]))[0] : null;
+  const anchoredOrder = (t, timed, rec, rT, w, inv) => {
+    if (!v03) return null;
+    const parties = [operatorOf(inv), operatorOf(rec)].filter(p => p !== null);
+    const [aNb, aNa] = anchorsOf(timed, parties);
+    const [rNb, rNa] = rec.kind === "revocation" ? anchorsOf(rec, parties) : [[], []];
+    if (!(aNb.length || aNa.length || rNb.length || rNa.length)) return null;
+    const s = ownSkew(timed);
+    if (!revokerSide(timed, rec)) aNb.push([t - s, ownLabel(timed, inv)]);
+    if (!actorOwn(timed, inv)) aNa.push([t + s, ownLabel(timed, inv)]);
+    const sr = ownSkew(rec), rl = `key_uncompromised:${kidOf(rec)}`;
+    const backdated = rNb.length > 0 && Math.max(...rNb.map(c => c[0])) > rT + sr;
+    rNb.push([rT - sr, rl]);
+    if (!backdated) rNa.push([rT + sr, rl]);
+    const anb = best(aNb, true), ana = best(aNa, false), rnb = best(rNb, true), rna = best(rNa, false);
+    if (anb && rna && anb[0] > rna[0] + w) return ["violated", [anb[1], rna[1]], null];
+    if (ana && rnb && ana[0] < rnb[0] + w) return ["before", [ana[1], rnb[1]], null];
+    const side = (ref, nb, na) => ({ ref: String(ref), not_before: nb ? nb[0] : null, not_before_by: nb ? nb[1] : null,
+      not_after: na ? na[0] : null, not_after_by: na ? na[1] : null });
+    const gap = { action: side(timed.id ?? "?", anb, ana), revocation: side(rec.id ?? rec.target, rnb, rna), ...(w ? { window: w } : {}) };
+    return ["unresolved", [anb, ana, rnb, rna].filter(Boolean).map(x => x[1]), gap];
+  };
+  const bases = new Map();   // per invocation: the basis of orderings a preserved result rests on (spec 5.12.8)
   // spec 8 I10 (v0.3.16): for a financial call in an AMEP 0.3 packet, a record signed by a key whose controller is the payee is
   // the counterparty's own figure. The payee is the party the call's declared resource names (spec 5.10): the resource equals
   // the controller, or starts with it followed by "/". Such a record is independent of the agent but not of the dispute, so it
@@ -891,10 +983,11 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
       }
       const why = evalInvocation(inv);
       if (pendingStatus) throw pendingStatus;
-      out.push(result(id, "preserved", "-", why || notes.get(id) || "continuity preserved", null, [], windows.get(id) ?? null, ignoredOf.get(id)));
+      out.push(result(id, "preserved", "-", why || notes.get(id) || "continuity preserved", null, [], windows.get(id) ?? null, ignoredOf.get(id),
+        bases.get(id) ? [...bases.get(id)].sort() : null));
     } catch (e0) {
       const e = pendingStatus && !(e0 instanceof Stop && e0.outcome === "violated") ? pendingStatus : e0;
-      if (e instanceof Stop) out.push(result(id, e.outcome, e.invariant, e.reason, e.blame, e.gaps, null, ignoredOf.get(id)));
+      if (e instanceof Stop) out.push(result(id, e.outcome, e.invariant, e.reason, e.blame, e.gaps, null, ignoredOf.get(id), e.basis, e.notice));
       else out.push(result(id, "unresolved", "I7", `malformed evidence: ${e.message}`, null, [{ need: "well_formed_evidence", ref: String(id) }], null, ignoredOf.get(id)));
     }
     settle(inv);
@@ -1139,6 +1232,17 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
     const liveness = (t, what, timed) => {
       for (const [rT, target, why, rec] of revokedAt) {
         const w = revocationWindow(byId.get(target));
+        // spec 5.12.8 (v0.3.25): where either side carries time evidence, the order is decided on intervals
+        const dec = anchoredOrder(t, timed, rec, rT, w, inv);
+        if (dec) {
+          const [res, basis, gap] = dec;
+          check(res === "violated", "violated", "I6", `${why} before ${what}, on time evidence`, { blame: "agent", basis });
+          if (res === "before") { if (!bases.has(id)) bases.set(id, new Set()); for (const b of basis) bases.get(id).add(b); }
+          else if (pendingStatus === null)
+            pendingStatus = new Stop("unresolved", "I6", `${why}: the time evidence leaves ${what} and the revocation overlapping, so the order is not established`,
+              { need: "ordering", ref: target, order: gap, basis });
+          continue;
+        }
         // spec 5.12.2 (v0.3.4), stafordtituss/amep#43, from OWASP/Agentic-Evidence#21 (unordered-revocation): a revocation
         // and an action timed by different operators' clocks can't be ordered more finely than their declared skew. Where
         // the action falls within that skew of the boundary that decides the verdict (the revocation, plus any window),
@@ -1175,7 +1279,18 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
           continue;
         }
         if (held) continue;
-        check(true, "violated", "I6", `${why} before ${what}`, { blame: "agent" });
+        // spec 5.12.8 (v0.3.25): an order that rests only on a time from the revoker's own operator, which gains from a later
+        // action, is not established. The actor's own record of a later time is an admission and still decides.
+        if (v03 && revokerSide(timed, rec) && !actorOwn(timed, inv)) {
+          if (pendingStatus === null) {
+            const op = operatorOf(rec);
+            pendingStatus = new Stop("unresolved", "I7", `${why} before ${what} only on the time of a key of ${op}, the revoker's own operator, `
+              + "which gains from a later action: a time from an instrument independent of it is needed",
+              { need: "witnessed_time", ref: target, order: { supplier: op }, basis: [`supplier_honest:${op}`] });
+          }
+          continue;
+        }
+        check(true, "violated", "I6", `${why} before ${what}`, { blame: "agent", basis: clockBasis(timed, rec, inv) });
       }
     };
     // spec 5.12 rule 3 (v0.3.9), stafordtituss/amep#68, from Agent Receipts' grounded-tier corpus (agent-receipts/obsigna#1207):
@@ -1285,6 +1400,16 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
       const posts = effects.filter(e => e && e.invocation === id && verify(e) && !actorSide(e, inv) && typeof e.post_checkpoint === "string")
         .map(e => cpByDigest(e.post_checkpoint)).filter(x => x && x.log === L && witnessed(x, inv)).sort((a, b) => a.size - b.size);
       const post = posts[0] ?? null;
+      // spec 5.12.8 (v0.3.25): an effect receipt that commits to a checkpoint seen before the effect (`pre_checkpoint`) whose
+      // tree includes the revocation shows the revocation came first. It is not the actor's record, so it shows no notice.
+      const seen = effects.filter(e => e && typeof e === "object" && e.invocation === id && typeof e.pre_checkpoint === "string" && verify(e))
+        .map(e => [e, cpByDigest(e.pre_checkpoint)]).filter(([, x]) => x && x.log === L && witnessed(x, inv));
+      const effectSaw = r => {
+        const i = at.get(r), hit = seen.find(([, x]) => i < x.size);
+        check(!!hit, "violated", "I6", `${c.id} revoked at log index ${i}, inside the checkpoint (size ${hit ? hit[1].size : null}) an effect receipt saw before the effect`,
+          { blame: "agent", basis: hit ? [`witness_quorum:${L}`, `key_uncompromised:${kidOf(hit[0])}`] : null });
+      };
+      if (!pre) for (const r of seq) effectSaw(r);
       if (!pre) { if (pendingStatus === null) pendingStatus = new Stop("unresolved", "I7", `the call cites no witnessed checkpoint of log ${L}, so revocations of ${c.id} can't be ordered against it`,
         { need: "checkpoint", ref: c.id }); continue; }
       const lag = c.revocation.max_lag;
@@ -1292,7 +1417,12 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
         `the checkpoint the call cited is ${post ? post.size - pre.size : 0} entries behind the one after it, more than the ${lag} ${c.id} allows`, { need: "fresh_checkpoint", ref: c.id });
       for (const r of seq) {
         const i = at.get(r);
-        check(i < pre.size, "violated", "I6", `${c.id} revoked at log index ${i}, before the checkpoint the call cited (size ${pre.size})`, { blame: "agent" });
+        // spec 5.12.8 (v0.3.25): the call's own signed record (or its bound decision) commits to a tree that includes the
+        // revocation, so the actor had seen it: with_notice
+        const preBy = typeof inv.pre_checkpoint === "string" ? inv : bd;
+        check(i < pre.size, "violated", "I6", `${c.id} revoked at log index ${i}, before the checkpoint the call cited (size ${pre.size})`,
+          { blame: "agent", basis: [`witness_quorum:${L}`, `key_uncompromised:${kidOf(preBy)}`], notice: true });
+        effectSaw(r);
         if (post && i >= post.size) continue;
         if (pendingStatus === null) pendingStatus = new Stop("unresolved", "I6",
           `${c.id} revoked at log index ${i}, between the checkpoint the call cited (size ${pre.size}) and ${post ? `the one its effect cited (size ${post.size})` : "any checkpoint after it"}: the order is not established`,

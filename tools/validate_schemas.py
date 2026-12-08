@@ -42,7 +42,10 @@ EXPECTED_INVALID = {"must-reject/malformed-timestamp.json",
                     # v0.3: grants is exclusive with actions/resources and never empty; an unversioned packet that
                     # carries both keeps v0.2 handling in the verifier, but is not valid against the v0.3 schema
                     "must-reject/grants-beside-actions-and-resources.json", "must-reject/grants--an-empty-list.json",
-                    "must-reject/unversioned-packet-with-grants.json"}
+                    "must-reject/unversioned-packet-with-grants.json",
+                    # v0.3.25: a malformed timestamp or beacon (spec 5.12.8)
+                    "must-reject/time--a-timestamp-with-a-negative-accuracy--malformed.json",
+                    "must-reject/time--a-beacon-round-that-is-not-a-non-negative-integer--malformed.json"}
 
 def _no_dups(pairs):
     if len({k for k, _ in pairs}) != len(pairs):

@@ -71,6 +71,11 @@
    "type": "string",
    "pattern": "^[0-9a-f]{64}$"
   },
+  "fresh": {
+   "description": "Digest of a beacon round or timestamp this record commits to: it was made no earlier than that time (spec 5.12.8, v0.3.25).",
+   "type": "string",
+   "pattern": "^[0-9a-f]{64}$"
+  },
   "authority_digest": {
    "description": "Digest of the exact grant the call relies on (spec 12.4.1, v0.3.22): a citation that it existed.",
    "type": "string",

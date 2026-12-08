@@ -130,6 +130,10 @@ async function precompute(packet, keys) {
       const bare = Object.fromEntries(Object.entries(o).filter(([k]) => k !== "proofs"));
       for (const p of o.proofs) if (p && typeof p === "object") objects.push({ ...bare, proof: p });
     }
+  // spec 5.12.8 (v0.3.25): timestamps and beacons carry one ordinary proof over the whole record, so the packet's
+  // top-level lists above already include them
+  for (const x of [...(packet.timestamps || []), ...(packet.beacons || [])])
+    if (x && typeof x === "object" && x.proof && !objects.includes(x)) objects.push(x);
   // spec 5.12.7 (v0.3.24): a checkpoint is signed by its log without its cosignatures, and each witness cosigns it
   // without the log's proof
   for (const c of packet.checkpoints || [])
