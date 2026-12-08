@@ -26,6 +26,15 @@
   "claims": {
    "$ref": "common.json#/$defs/claims"
   },
+  "issued_at": {
+   "description": "The issuer's claimed time of signing (spec 12.4, v0.3.22).",
+   "$ref": "common.json#/$defs/time"
+  },
+  "parent_digest": {
+   "description": "Digest of the exact parent grant (spec 12.4.1, v0.3.22): a citation that it existed.",
+   "type": "string",
+   "pattern": "^[0-9a-f]{64}$"
+  },
   "token": {
    "$ref": "common.json#/$defs/token"
   },

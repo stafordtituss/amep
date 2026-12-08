@@ -104,6 +104,7 @@ principal-mandate = {                          ; [issuer]
   claims: claims
   ? revocation: { ? status_ref: tstr, ? window: uint / float }   ; window: propagation window in seconds (spec 5.12.1)
   ? standing: { status_ref: tstr }                               ; v0.3.18: where the principal's standing to grant can be checked (spec 5.12.4)
+  ? issued_at: amep-time                       ; v0.3.22: the issuer's claimed time of signing (spec 12.4)
   ? token: source-token
   ? proof: proof
   * extension-key => any
@@ -114,6 +115,8 @@ delegation = {                                 ; [issuer, host]
   parent: ref
   ? delegate: tstr
   claims: claims                               ; MUST be narrower-or-equal to the parent (I1)
+  ? issued_at: amep-time                       ; v0.3.22: the issuer's claimed time of signing (spec 12.4)
+  ? parent_digest: hex-digest                  ; v0.3.22: a citation of the exact parent grant (spec 12.4.1)
   ? token: source-token
   ? proof: proof
   * extension-key => any
@@ -141,6 +144,7 @@ interpretation = {                             ; [host]
 invocation = {                                 ; [host]
   id: ref, kind: "invocation"
   authority_ref: ref
+  ? authority_digest: hex-digest               ; v0.3.22: a citation of the exact grant relied on (spec 12.4.1)
   interpretation_ref: ref
   ? intent_ref: ref
   ? approval_ref: ref
@@ -283,4 +287,6 @@ key-entry = {
   ? nbf: amep-time
   ? exp: amep-time
   ? revoked: bool
+  ? revoked_at: amep-time            ; spec 12.4: signs nothing from this instant (v0.3.22)
+  ? retirement: { grants: [* hex-digest] }   ; spec 12.4.1: grants signed before the interval ended (v0.3.22)
 }

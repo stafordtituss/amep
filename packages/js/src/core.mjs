@@ -512,15 +512,22 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
   // Ed25519 acceptance rule; AMEP 0.3 packets must use domain-separated (version 2) proofs
   // spec 12.4: a key marked revoked, or used outside its nbf-exp interval, signs nothing. An object is placed in the
   // key's interval by its own time (t, or executed.t); an object with no time of its own is checked for revocation only.
+  // spec 12.4 (v0.3.22, stafordtituss/amep#125): a grant (mandate or delegation) is placed by its signer's claimed
+  // issued_at, and a key may carry revoked_at, the instant from which it signs nothing. A claim that puts the grant outside
+  // the interval is the signer's own word against it; a claim inside it, where the interval ends, still needs proof of
+  // existence (spec 12.4.1).
+  const ownTime = o => o.t !== undefined ? o.t : o.executed && typeof o.executed === "object" && o.executed.t !== undefined ? o.executed.t
+    : (o.kind === "mandate" || o.kind === "delegation") ? o.issued_at : undefined;
   const keyStatusOk = (k, o) => {
     if ("revoked" in k && k.revoked !== false) return false;
-    if (!("nbf" in k) && !("exp" in k)) return true;
-    const own = o.t !== undefined ? o.t : o.executed && typeof o.executed === "object" ? o.executed.t : undefined;
+    if (!("nbf" in k) && !("exp" in k) && !("revoked_at" in k)) return true;
+    const own = ownTime(o);
     if (own === undefined) return true;
     try {
       const t = toTime(own);
       if ("nbf" in k && t < toTime(k.nbf)) return false;
       if ("exp" in k && t >= toTime(k.exp)) return false;
+      if ("revoked_at" in k && t >= toTime(k.revoked_at)) return false;
       return true;
     } catch { return false; }
   };
@@ -590,6 +597,40 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
     const basis = bounds.some(x => x.basis === "default") ? "default" : bounds.some(x => x.basis === "assumed") ? "assumed" : "declared";
     return { bound: bounds[0].bound + bounds[1].bound, basis, bounds,
       apparent_order: t < boundary ? "before" : t > boundary ? "after" : "at", margin: Math.abs(t - boundary) };
+  };
+  // spec 12.4.1 (v0.3.22): where a grant's key stops signing (exp, revoked_at), and whether the grant provably existed
+  // before. Proof is a retirement manifest in the trusted key set, or a citation: a record of another operator that
+  // commits to the grant's digest (an invocation's authority_digest, a child's parent_digest, or a receipt or statement
+  // bound to such an invocation), timed before the end by more than the two clocks' bound (spec 5.12.2).
+  const keyOfObj = o => { const kid = kidOf(o); return kid !== null && Object.hasOwn(keys, kid) ? keys[kid] : null; };
+  const grantKeyEnd = g => {
+    const k = keyOfObj(g); if (!k) return null;
+    try {
+      const ends = ["exp", "revoked_at"].filter(f => f in k).map(f => toTime(k[f]));
+      return ends.length ? Math.min(...ends) : null;
+    } catch { return -Infinity; }
+  };
+  const existedBefore = (g, end) => {
+    const k = keyOfObj(g), d = digest(g);
+    if (k && k.retirement && Array.isArray(k.retirement.grants) && k.retirement.grants.includes(d)) return true;
+    const citers = [];
+    for (const i of pk.invocations || []) if (i && i.authority_digest === d) {
+      citers.push(i);
+      const di = digest(i);
+      for (const e of pk.effects || []) if (e && e.invocation_digest === di) citers.push(e);
+      for (const c of pk.call_statements || []) if (c && c.invocation_digest === di) citers.push(c);
+    }
+    for (const x of pk.delegations || []) if (x && x.parent_digest === d) citers.push(x);
+    return citers.some(c => {
+      if (!verify(c) || sameOperator(c, g)) return false;
+      const own = ownTime(c); if (own === undefined) return false;
+      try {
+        const t = toTime(own), ga = operatorOf(g), ca = operatorOf(c);
+        const fb = ga !== null && ca !== null && ga !== ca ? DEFAULT_CLOCK_SKEW : 0;
+        const need = skewBasis(g, c, fb) === "default" ? skewReach(g, c) : clockSkew(g, fb) + clockSkew(c, fb);
+        return t + need < end;
+      } catch { return false; }
+    });
   };
   const sameOperator = (a, b) => { const ka = kidOf(a); if (ka !== null && ka === kidOf(b)) return true; const x = operatorOf(a); return x !== null && x === operatorOf(b); };
   // I10: a record from the actor's side, by its signing key or operator, or by the source it was made from
@@ -813,6 +854,15 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
       needed.push(intent);
     }
     check(needed.some(o => !verify(o)), "unresolved", "I7", "missing or invalid signature, or signer lacks the role", { need: "signature", ref: id, cause: firstCause(needed) });
+    // spec 12.4.1 (v0.3.22, stafordtituss/amep#125, from the APS key-rotation-historical family; after ETSI EN 319 102-1's
+    // proof of existence): a grant signed by a key whose interval ends (exp or revoked_at) counts only if something other
+    // than its signer's claim shows it existed before that end. Without that, whoever holds the key later could backdate.
+    if (v03) for (const g of chain) {
+      const end = grantKeyEnd(g);
+      check(end !== null && !existedBefore(g, end), "unresolved", "I7",
+        `grant ${g.id} is signed by a key whose validity ends, and nothing but its signer's claim shows it existed before then`,
+        { need: "proof_of_existence", ref: g.id });
+    }
     check((inv.derived_from || []).some(j => (order.get(j) ?? order.get(id)) >= order.get(id)), "unresolved", "I7", "lineage reference not found among earlier invocations", { need: "lineage", ref: id });
     // claim members (spec 16, v0.3): an unknown claim member may be a constraint this verifier cannot enforce, so it
     // is never ignored. Limits are validated wherever they appear.

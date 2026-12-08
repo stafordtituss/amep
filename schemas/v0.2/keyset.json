@@ -62,6 +62,27 @@
    },
    "revoked": {
     "type": "boolean"
+   },
+   "revoked_at": {
+    "description": "The instant from which this key signs nothing (spec 12.4, v0.3.22).",
+    "$ref": "common.json#/$defs/time"
+   },
+   "retirement": {
+    "description": "Grants this key signed before its interval ended, by digest (spec 12.4.1, v0.3.22).",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "grants"
+    ],
+    "properties": {
+     "grants": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "pattern": "^[0-9a-f]{64}$"
+      }
+     }
+    }
    }
   }
  }

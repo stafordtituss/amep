@@ -205,6 +205,65 @@
   "nbf": 5,
   "exp": 11
  },
+ "issuer-retiring": {
+  "kid": "issuer-retiring",
+  "alg": "Ed25519",
+  "x": "90b7a9a9d3320c4c3f74f2f8e6651bf2d10110463c09dd6ead6eba6003ff09e6",
+  "roles": [
+   "issuer"
+  ],
+  "operator": "op:authority-r.example",
+  "clock_skew": 1,
+  "exp": 50
+ },
+ "issuer-next": {
+  "kid": "issuer-next",
+  "alg": "Ed25519",
+  "x": "bb23522b8203d9c365aeacf473bb781dd2712f9d0e844dee3fccf80e69168920",
+  "roles": [
+   "issuer"
+  ],
+  "operator": "op:authority-r.example",
+  "clock_skew": 1,
+  "nbf": 3
+ },
+ "issuer-revoked-at": {
+  "kid": "issuer-revoked-at",
+  "alg": "Ed25519",
+  "x": "afb424771dc6a3369753ee2f43c4b9dd1378c51d7dc714bb98069f75eb2f3b9d",
+  "roles": [
+   "issuer"
+  ],
+  "operator": "op:authority-v.example",
+  "clock_skew": 1,
+  "revoked_at": 50
+ },
+ "issuer-retired-with-manifest": {
+  "kid": "issuer-retired-with-manifest",
+  "alg": "Ed25519",
+  "x": "7a6e65a232d806bded608ebd29f050e2311a58fc66891238a168214a0ae7129f",
+  "roles": [
+   "issuer"
+  ],
+  "operator": "op:authority-m.example",
+  "clock_skew": 1,
+  "exp": 50,
+  "retirement": {
+   "grants": [
+    "d3360c3029bf02feafccbcf55b3b67601d80fc514abd1d68b3c788df6c3b6fc0"
+   ]
+  }
+ },
+ "issuer-retiring-sibling": {
+  "kid": "issuer-retiring-sibling",
+  "alg": "Ed25519",
+  "x": "36d02de8f19093539df27471184ae13889aa21ea1d25e0e392a4c94173798557",
+  "roles": [
+   "issuer"
+  ],
+  "operator": "op:authority-r.example",
+  "clock_skew": 1
+ },
  "agent-recruiter-host": {
   "kid": "agent-recruiter-host",
   "alg": "Ed25519",
