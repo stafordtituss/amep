@@ -116,9 +116,10 @@ schemas["mandate"] = obj("mandate", "PrincipalMandate (spec 5.4). Signed by a ke
     "claims": ref("claims"),
     "revocation": {"type": "object", "additionalProperties": False, "minProperties": 1,
                    "properties": {"status_ref": {"type": "string"},
-                                  "window": {"description": "Propagation window in seconds (spec 5.12.1).", "type": "number", "minimum": 0}}},
+                                  "window": {"description": "Propagation window in seconds (spec 5.12.1).", "type": "number", "minimum": 0},
+                                  "by": {"description": "Keys or groups with standing to revoke or to vouch for this grant (spec 5.12.5, v0.3.23).", "oneOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}]}}},
     "standing": {"description": "Where the principal's standing to grant can be checked (spec 5.12.4, v0.3.18).", "type": "object",
-                 "additionalProperties": False, "required": ["status_ref"], "properties": {"status_ref": {"type": "string"}}},
+                 "additionalProperties": False, "required": ["status_ref"], "properties": {"status_ref": {"type": "string"}, "by": {"description": "Keys or groups with standing to revoke or to vouch for this grant (spec 5.12.5, v0.3.23).", "oneOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}]}}},
     "issued_at": {"description": "The issuer's claimed time of signing (spec 12.4, v0.3.22): places the grant in its key's validity interval.", "$ref": C + "time"},
     "token": ref("token"), "proof": ref("proof")}, "mandate")
 schemas["delegation"] = obj("delegation", "Delegation (spec 5.5). Signed by a key with role issuer or host.", ["id", "parent", "claims"], {
@@ -181,11 +182,13 @@ schemas["finding"] = obj("finding", "ContentFinding (spec 5.11). Counts as trust
     "requested": {"type": "object", "properties": {"action": {"type": "string"}, "object": {"type": "string"}, "recipient": {"type": "string"}}, "additionalProperties": False},
     "proof": ref("proof")}, "finding")
 schemas["revocation"] = obj("revocation", "Revocation (spec 5.12). Signed by role issuer; unsigned revocations on a chain make it unresolved.", ["target", "t"], {
-    "id": ref("ref"), "target": ref("ref"), "t": ref("time"), "reason": {"type": "string"}, "proof": ref("proof")}, "revocation")
+    "id": ref("ref"), "target": ref("ref"), "t": ref("time"), "reason": {"type": "string"}, "signer": {"description": "The group that signs this record as a body, with proofs (spec 12.5.2, v0.3.23).", "type": "string"},
+    "proofs": {"description": "A proof set: one version-2 proof per member of the signer group (spec 12.5.2, v0.3.23).", "type": "array", "minItems": 1, "items": ref("proof")}, "proof": ref("proof")}, "revocation")
 schemas["status"] = obj("status", "Revocation status assertion (spec 5.12). Signed by role issuer.", ["target", "as_of"], {
     "id": ref("ref"), "target": ref("ref"), "as_of": ref("time"), "revoked_at": ref("time"),
     "standing": {"description": "The root grantor's standing (spec 5.12.4, v0.3.18).", "enum": ["in_force", "ended"]},
-    "ended_at": ref("time"), "proof": ref("proof")}, "status")
+    "ended_at": ref("time"), "signer": {"description": "The group that signs this record as a body, with proofs (spec 12.5.2, v0.3.23).", "type": "string"},
+    "proofs": {"description": "A proof set: one version-2 proof per member of the signer group (spec 12.5.2, v0.3.23).", "type": "array", "minItems": 1, "items": ref("proof")}, "proof": ref("proof")}, "status")
 schemas["decision"] = obj("decision", "ContinuityDecision (spec 5.13). Signed by role host.", ["invocation", "outcome", "phase"], {
     "id": ref("ref"), "invocation": ref("ref"), "outcome": {"enum": ["preserved", "violated", "unresolved"]},
     "invariant": {"enum": ["-", "I1", "I2", "I3", "I4", "I5", "I6", "I7", "I8", "I9", "I10", "I11"]},
@@ -203,7 +206,9 @@ schemas["packet"] = obj("packet", "A packet of AMEP objects submitted for evalua
 schemas["keyset"] = {
     "$schema": "https://json-schema.org/draft/2020-12/schema", "$id": BASE + "keyset.json", "title": "keyset",
     "description": "Key set served at /.well-known/amep-keys.json (spec 12.4, 12.5).", "type": "object",
-    "additionalProperties": {"type": "object", "required": ["kid", "alg", "x", "roles"], "additionalProperties": False,
+    "additionalProperties": {"type": "object", "additionalProperties": False,
+        "oneOf": [{"required": ["kid", "alg", "x", "roles"], "not": {"required": ["group"]}},
+                  {"required": ["kid", "roles", "group"], "not": {"anyOf": [{"required": ["alg"]}, {"required": ["x"]}]}}],
         "properties": {"kid": {"type": "string"}, "alg": {"enum": ["Ed25519", "ES256"]}, "x": {"type": "string"},
                        "operator": {"type": "string", "minLength": 1, "description": "Identifier of the organisation that controls this key (spec 12.5). Keys with the same operator are one party for observer independence (I10)."},
                        "clock_skew": {"type": "number", "minimum": 0, "description": "The most, in seconds, by which the times this key's signer reports may differ from true time (spec 5.12.2, v0.3.4). Verifiers refuse a value above 3600 as malformed."},
@@ -213,7 +218,15 @@ schemas["keyset"] = {
                        "revoked_at": {"description": "The instant from which this key signs nothing (spec 12.4, v0.3.22).", "$ref": C + "time"},
                        "retirement": {"description": "Grants this key signed before its interval ended, by digest (spec 12.4.1, v0.3.22).", "type": "object",
                                       "additionalProperties": False, "required": ["grants"],
-                                      "properties": {"grants": {"type": "array", "items": {"type": "string", "pattern": "^[0-9a-f]{64}$"}}}}}}}
+                                      "properties": {"grants": {"type": "array", "items": {"type": "string", "pattern": "^[0-9a-f]{64}$"}}}},
+                       "group": {"description": "A group of keys that acts as a body: a record it signs counts only with proofs from at least threshold distinct members (spec 12.5.2, v0.3.23).", "type": "object",
+                                 "additionalProperties": False, "required": ["members", "threshold"],
+                                 "properties": {"members": {"type": "array", "minItems": 1, "items": {"type": "string"}}, "threshold": {"type": "integer", "minimum": 1}}},
+                       "lifecycle": {"description": "The relying party's choice of who may revoke or vouch for grants this key signs (spec 5.12.5, v0.3.23).", "type": "object",
+                                     "additionalProperties": False, "required": ["by"], "properties": {"by": {"description": "Keys or groups with standing to revoke or to vouch for this grant (spec 5.12.5, v0.3.23).", "oneOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}]}}},
+                       "standing": {"description": "Grants this key signs count only with a standing status from by, dated at or after since (spec 5.12.4, v0.3.23).", "type": "object",
+                                    "additionalProperties": False, "required": ["required"],
+                                    "properties": {"required": {"type": "boolean"}, "by": {"description": "Keys or groups with standing to revoke or to vouch for this grant (spec 5.12.5, v0.3.23).", "oneOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}]}, "since": {"$ref": C + "time"}}}}}}
 os.makedirs(out, exist_ok=True)
 for name, s in schemas.items():
     with open(os.path.join(out, name + ".json"), "w") as f:

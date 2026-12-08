@@ -5,6 +5,20 @@ Specification drafts, conformance-suite versions and package versions are listed
 
 
 
+## Standing to revoke or to vouch, bodies with thresholds, and standing the key set requires (suite v0.3.23, unreleased)
+
+Found by running the Agent Passport System's lifecycle-outside-the-chain-standing family (Agent-Authority-Conformance/aps-conformance-suite, corpus `a282797`) as AMEP evidence: 14 of 33 per-chain verdicts agreed (`interop/aps-outside-standing`). AMEP checked that a revocation's signer held the `issuer` role, not that it had any say over the grant it revoked, so `violated` (I6) could rest on a revocation from a party with no authority over it. Spec 12.5 already named this as open, from Kenne Ives and Matthew Fuchs.
+
+- **Spec 5.12.5, standing to revoke or to vouch.** In an AMEP 0.3 packet, a revocation or a status counts only if its signer has standing over the target:
+  - a grantor: a key whose `controller` is the controller of a key on the chain at or above the target, or the root mandate's principal;
+  - a key or group the target names in `revocation.by` or `standing.by`;
+  - a key or group the target's key-set entry names in `lifecycle.by`, as a relying party's local trust.
+  
+  A record without standing doesn't count and is listed in the result's new `ignored` member, with cause `no_standing`. Where nothing names a controller or a `by`, behaviour is unchanged. After RFC 5280 (`cRLIssuer`, Section 4.2.1.13) and RFC 6960 (authorized responders, Section 4.2.2.2).
+- **Spec 12.5.2, a body's record.** A key-set entry may define a group (`members`, `threshold`). A revocation or a status may be signed by it with `signer` and `proofs`, one proof per member. Every proof must verify. Fewer than `threshold` distinct members is not a body action: it is ignored with cause `below_threshold`, and non-members and repeated members don't count. After TUF's role thresholds, RFC 7515 Section 7.2.1 and RFC 9052 Section 4.1. Threshold signatures (RFC 9591) are not used, because they hide who signed.
+- **Spec 5.12.4, standing the key set requires.** An issuer key's entry may carry `standing` (`required`, `by`, `since`). Its mandates must then name a standing source, or the result is `unresolved` (I7), need `issuer_standing`. Only a status from `by`, dated at or after `since`, counts. This is how a relying party makes an issuer's grants depend on a registry, or parks a disputed root with a forum.
+- **Suite v0.3.23:** 464 core vectors (130 positive, 334 must-reject), 18 new and none changed in outcome. With 16 approval-path and 23 delegation-continuity vectors, 503 in all. Both reference verifiers agree on all 503, including the new `ignored` member. The schemas and CDDL gain `revocation.by`, `standing.by`, `signer`, `proofs`, and the key-set `group`, `lifecycle` and `standing`. The verdict-record export (`interop/verdict-record/suite/`) covers all 503.
+
 ## 0.3.8 (2026-12-08)
 
 `amep-protocol` 0.3.8 on PyPI and `@stafordtituss/amep` 0.3.8 on npm, with suite v0.3.22: 446 core vectors (123 positive, 323 must-reject), 16 approval-path vectors and 23 delegation-continuity vectors, 485 in all, plus seven cross-packet sequences. Both reference verifiers agree with every expected outcome. In brief:

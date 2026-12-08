@@ -30,8 +30,8 @@ class Stop {
   }
 }
 const check = (cond, outcome, invariant, reason, tags) => { if (cond) throw new Stop(outcome, invariant, reason, tags); };
-const result = (id, outcome, invariant, reason, blame = null, gaps = [], withinWindow = null) =>
-  ({ id, outcome, invariant, reason, blame, gaps, ...(withinWindow ? { within_window: withinWindow } : {}) });
+const result = (id, outcome, invariant, reason, blame = null, gaps = [], withinWindow = null, ignored = null) =>
+  ({ id, outcome, invariant, reason, blame, gaps, ...(withinWindow ? { within_window: withinWindow } : {}), ...(ignored && ignored.length ? { ignored } : {}) });
 
 export const isGuardrail = (res, extra = []) => {
   const r = "/" + res.replace("~", "home").replace(/^\/+/, "");
@@ -531,7 +531,37 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
       return true;
     } catch { return false; }
   };
+  // spec 12.5.2 (v0.3.23): a group of keys with a threshold, defined in the key set (`group`: members and threshold), may sign
+  // a revocation or a status as a body. Such a record carries `signer` (the group) and `proofs`, a proof set: one version-2
+  // proof per member, each over the record without `proofs`. Every proof must verify; the record is the group's only if
+  // at least `threshold` distinct members signed. Fewer is not a body action, so the record is ignored, not unverifiable.
+  // After TUF's role thresholds, JWS General JSON Serialization (RFC 7515 7.2.1) and COSE_Sign (RFC 9052 4.1): each
+  // signer stays visible, which a threshold signature (RFC 9591) would hide.
+  const proofSet = o => {
+    if (!v03 || !o || typeof o !== "object" || Array.isArray(o) || !Object.hasOwn(o, "proofs")) return null;
+    if (Object.hasOwn(o, "proof") || !["revocation", "status"].includes(o.kind) || !Array.isArray(o.proofs) || !o.proofs.length
+        || typeof o.signer !== "string") return { state: "bad", cause: "missing" };
+    const g = Object.hasOwn(keys, o.signer) ? keys[o.signer] : null;
+    const grp = g && typeof g === "object" ? g.group : null;
+    if (!grp || typeof grp !== "object" || !Array.isArray(grp.members) || !Number.isInteger(grp.threshold) || grp.threshold < 1)
+      return { state: "bad", cause: "unknown_key" };
+    if (!(Array.isArray(g.roles) ? g.roles : []).some(r => (SIGNER_ROLES[o.kind] || []).includes(r))) return { state: "bad", cause: "role" };
+    const counted = new Set();
+    const bare = Object.fromEntries(Object.entries(o).filter(([m]) => m !== "proofs"));
+    for (const pr of o.proofs) {
+      if (!pr || typeof pr !== "object" || Array.isArray(pr) || pr.alg !== "Ed25519" || pr.v !== 2 || typeof pr.kid !== "string") return { state: "bad", cause: "invalid" };
+      const k = Object.hasOwn(keys, pr.kid) ? keys[pr.kid] : null;
+      if (!k || typeof k !== "object" || k.alg !== "Ed25519") return { state: "bad", cause: "unknown_key" };
+      if (!keyStatusOk(k, o)) return { state: "bad", cause: "key_status" };
+      if (!ed25519StrictOk(k.x, pr.sig)) return { state: "bad", cause: "invalid" };
+      let ok; try { ok = sigOk({ ...bare, proof: pr }, k); } catch { ok = false; }
+      if (!ok) return { state: "bad", cause: "invalid" };
+      if (grp.members.includes(pr.kid)) counted.add(pr.kid);
+    }
+    return counted.size >= grp.threshold ? { state: "ok" } : { state: "short", cause: "below_threshold" };
+  };
   const verify = o => {
+    const ps = proofSet(o); if (ps) return ps.state === "ok";
     if (!o || typeof o !== "object" || !o.proof || o.proof.alg !== "Ed25519") return false;
     const pv = "v" in o.proof ? o.proof.v : 1;
     if (![1, 2].includes(pv) || (v03 && pv !== 2)) return false;
@@ -543,17 +573,18 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
   };
   // spec 12.5 (v0.3): a key may name the operator that controls it. Two keys with the same operator are one party for
   // observer independence (I10), whatever identifiers their records use.
-  const operatorOf = o => { const kid = o && o.proof ? o.proof.kid : undefined;
+  const operatorOf = o => { const kid = kidOf(o);
     const k = typeof kid === "string" && Object.hasOwn(keys, kid) ? keys[kid] : null;
     return k && typeof k.operator === "string" ? k.operator : null; };
   // spec 12.5 (v0.3.13): a key may name the party that holds it (`controller`), as the verifier's trusted input
-  const controllerOf = o => { const kid = o && o.proof ? o.proof.kid : undefined;
+  const controllerOf = o => { const kid = kidOf(o);
     const k = typeof kid === "string" && Object.hasOwn(keys, kid) ? keys[kid] : null;
     return k && typeof k.controller === "string" && k.controller ? k.controller : null; };
   // one party, for observer independence (I10): the same signing key, or keys of the same named operator (spec 12.5). The key
   // matters, not the identifiers a record uses: a host that signs its own "not executed", or its own receipt, with its invocation
   // key is the actor, whatever it puts in observed_by. Found by the exhaustive model check in formal/ (v0.3.2).
-  const kidOf = o => (o && typeof o === "object" && o.proof && typeof o.proof === "object" && typeof o.proof.kid === "string") ? o.proof.kid : null;
+  const kidOf = o => (o && typeof o === "object" && o.proof && typeof o.proof === "object" && typeof o.proof.kid === "string") ? o.proof.kid
+    : (v03 && o && typeof o === "object" && Array.isArray(o.proofs) && typeof o.signer === "string") ? o.signer : null;
   // spec 12.5.1 (v0.3.12): a receipt or call statement may name the collector its record was made from (`source`). A record
   // made from the actor's side is the actor's, whoever signs it. It counts as independent only if its source is shown to be
   // another party: not the invocation's key, and, where the invocation's key names an operator, a source whose operator (from
@@ -633,6 +664,38 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
     });
   };
   const sameOperator = (a, b) => { const ka = kidOf(a); if (ka !== null && ka === kidOf(b)) return true; const x = operatorOf(a); return x !== null && x === operatorOf(b); };
+  // spec 5.12.5 (v0.3.23), from the Agent Passport System's lifecycle-outside-the-chain-standing family: a revocation or a
+  // status counts only from a signer with standing over its target. As with a CRL from the certificate's issuer or one it
+  // names (RFC 5280 cRLIssuer), and an OCSP answer from the CA, a responder it designates or one the relying party trusts
+  // (RFC 6960 4.2.2.2): (1) a key whose controller is the controller of a key that signed the target or one of its
+  // ancestors, or the root mandate's principal; (2) a key or group the target names in `revocation.by` (`standing.by` for a
+  // standing status); (3) a key or group the key-set entry of the target's signing key names in `lifecycle.by`. The rule
+  // decides only where one of these is stated (the signer's controller, or a `by`); otherwise the record counts, as before.
+  // spec 5.12.4 (v0.3.23): a key-set entry may require a standing status for the grants its key signs (`standing`:
+  // required, by, since); then only a status from `by`, dated at or after `since`, counts for them.
+  const asList = v => typeof v === "string" ? [v] : Array.isArray(v) ? v.filter(x => typeof x === "string") : [];
+  const requiredStanding = node => { const k = keyOfObj(node);
+    return v03 && node && node.kind === "mandate" && k && k.standing && typeof k.standing === "object" && k.standing.required === true ? k.standing : null; };
+  const standingOver = (rec, target, chainNodes, member) => {
+    if (!v03 || !target) return true;
+    const signer = kidOf(rec), ctl = controllerOf(rec);
+    if (member === "standing") {
+      const req = requiredStanding(target);
+      if (req) {
+        if (signer === null || !asList(req.by).includes(signer)) return false;
+        if (req.since !== undefined) { try { return toTime(rec.as_of) >= toTime(req.since); } catch { return false; } }
+        return true;
+      }
+    }
+    const own = target[member] && typeof target[member] === "object" ? asList(target[member].by) : [];
+    const tk = keyOfObj(target), local = tk && tk.lifecycle && typeof tk.lifecycle === "object" ? asList(tk.lifecycle.by) : [];
+    if (!own.length && !local.length && ctl === null) return true;
+    if (signer !== null && (own.includes(signer) || local.includes(signer))) return true;
+    if (ctl === null) return false;
+    const upTo = chainNodes.slice(0, chainNodes.indexOf(target) + 1);
+    return upTo.some(n => controllerOf(n) === ctl) || (chainNodes[0] && chainNodes[0].kind === "mandate" && chainNodes[0].principal === ctl);
+  };
+  const ignoredOf = new Map();   // per invocation: lifecycle records that verified but don't count (spec 5.12.5)
   // I10: a record from the actor's side, by its signing key or operator, or by the source it was made from
   const actorSide = (o, inv) => sameOperator(o, inv) || sourceSide(o, inv);
   // spec 8 I10 (v0.3.16): for a financial call in an AMEP 0.3 packet, a record signed by a key whose controller is the payee is
@@ -671,6 +734,7 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
   };
   // spec 10.5.1 (v0.3): why a refused signature was refused, in a fixed order every verifier shares
   const sigCause = o => {
+    const ps = proofSet(o); if (ps) return ps.cause ?? "invalid";
     if (!o || typeof o !== "object" || Array.isArray(o) || !o.proof || typeof o.proof !== "object" || Array.isArray(o.proof)) return "missing";
     const kid = o.proof.kid;
     const k = typeof kid === "string" && Object.hasOwn(keys, kid) ? keys[kid] : null;
@@ -752,11 +816,11 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
       }
       const why = evalInvocation(inv);
       if (pendingStatus) throw pendingStatus;
-      out.push(result(id, "preserved", "-", why || notes.get(id) || "continuity preserved", null, [], windows.get(id) ?? null));
+      out.push(result(id, "preserved", "-", why || notes.get(id) || "continuity preserved", null, [], windows.get(id) ?? null, ignoredOf.get(id)));
     } catch (e0) {
       const e = pendingStatus && !(e0 instanceof Stop && e0.outcome === "violated") ? pendingStatus : e0;
-      if (e instanceof Stop) out.push(result(id, e.outcome, e.invariant, e.reason, e.blame, e.gaps));
-      else out.push(result(id, "unresolved", "I7", `malformed evidence: ${e.message}`, null, [{ need: "well_formed_evidence", ref: String(id) }]));
+      if (e instanceof Stop) out.push(result(id, e.outcome, e.invariant, e.reason, e.blame, e.gaps, null, ignoredOf.get(id)));
+      else out.push(result(id, "unresolved", "I7", `malformed evidence: ${e.message}`, null, [{ need: "well_formed_evidence", ref: String(id) }], null, ignoredOf.get(id)));
     }
     settle(inv);
   }
@@ -961,7 +1025,17 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
     // node's declared propagation window is unresolved, not violated (spec 5.12.1, v0.3).
     const ids = new Set(chain.map(c => c.id)), byId = new Map(chain.map(c => [c.id, c]));
     const revs = revocations.filter(r => ids.has(r.target));
-    const allSts = statuses.filter(s => ids.has(s.target) && verify(s));
+    // spec 5.12.5 (v0.3.23): a verified revocation or status from a signer without standing over its target, or a body's
+    // record signed by fewer members than its threshold, doesn't count. It is listed in the result, not dropped silently.
+    const ign = [], noStanding = new Set();
+    const refOf = r => String(r.id ?? r.target);
+    for (const r of [...revs, ...statuses.filter(s => ids.has(s.target))]) { const ps = proofSet(r); if (ps && ps.state === "short") ign.push({ ref: refOf(r), cause: "below_threshold" }); }
+    const member = s => v03 && "standing" in s ? "standing" : "revocation";
+    const counts = r => { const ok = standingOver(r, byId.get(r.target), chain, r.kind === "status" ? member(r) : "revocation");
+      if (!ok) { ign.push({ ref: refOf(r), cause: "no_standing" }); noStanding.add(r.target); } return ok; };
+    const revsCount = revs.filter(r => verify(r)).filter(counts);
+    const allSts = statuses.filter(s => ids.has(s.target) && verify(s)).filter(counts);
+    if (ign.length) ignoredOf.set(id, ign);
     // spec 5.12.4 (v0.3.18): the root grantor's own standing to grant. A role removed or an entitlement lapsed ends it with
     // no revocation, so every record on the chain stays valid. Where the root mandate names a source for it
     // (standing.status_ref), a status of that standing is required, and an ended standing counts as a revocation of the
@@ -971,7 +1045,7 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
     for (const s of stand)
       check(!["in_force", "ended"].includes(s.standing) || (s.standing === "ended") !== (s.ended_at != null), "unresolved", "I7",
         `status of the root grantor's standing for ${s.target}: standing must be in_force, or ended with ended_at`, { need: "well_formed_evidence", ref: s.id ?? s.target });
-    const revokedAt = [...revs.filter(r => verify(r)).map(r => [toTime(r.t), r.target, "ancestor revoked", r]),
+    const revokedAt = [...revsCount.map(r => [toTime(r.t), r.target, "ancestor revoked", r]),
       ...sts.filter(s => s.revoked_at != null).map(s => [toTime(s.revoked_at), s.target, "status shows ancestor revoked", s]),
       ...stand.filter(s => s.standing === "ended").map(s => [toTime(s.ended_at), s.target, "status shows the root grantor's standing ended", s])]
       .sort((a, b) => a[0] - b[0] || (a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0) || (a[2] < b[2] ? -1 : a[2] > b[2] ? 1 : 0));
@@ -1040,14 +1114,21 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
         pendingStatus = near
           ? new Stop("unresolved", "I7", `${label} for ${c.id} is dated within ${fmt(near[1].need)}s after ${what}, on clocks of different operators: `
               + `that it reflects the state at ${what} is not established`, { need: "revocation_status", ref: c.id, order: near[1].order })
-          : new Stop("unresolved", "I7", `no signed ${label} for ${c.id} as of ${what}`, { need: "revocation_status", ref: c.id });
+          : new Stop("unresolved", "I7", `no signed ${label} for ${c.id} as of ${what}`
+              + (noStanding.has(c.id) ? ` from a signer with standing over it` : ""), { need: "revocation_status", ref: c.id, ...(noStanding.has(c.id) ? { cause: "no_standing" } : {}) });
       };
+      // spec 5.12.4 (v0.3.23): a mandate signed by a key whose key-set entry requires standing must name a source for it
+      const root = chain[0];
+      if (requiredStanding(root) && !(root.standing && typeof root.standing === "object" && root.standing.status_ref) && pendingStatus === null)
+        pendingStatus = new Stop("unresolved", "I7", `the key that signed ${root.id} requires a status of its standing, and ${root.id} names no source for one`,
+          { need: "issuer_standing", ref: root.id });
       for (const c of chain) if (c.revocation && c.revocation.status_ref) look(sts, c, "revocation status");
       for (const c of chain)
         if (v03 && c.kind === "mandate" && c.standing && typeof c.standing === "object" && c.standing.status_ref) look(stand, c, "status of the root grantor's standing");
     };
     liveness(tInv, "invocation", inv);
-    check(revs.some(r => !verify(r)), "unresolved", "I7", "unverifiable revocation on the chain", { need: "revocation_signature", ref: id, cause: firstCause(revs) });
+    const unver = revs.filter(r => !verify(r) && !(proofSet(r) && proofSet(r).state === "short"));
+    check(unver.length > 0, "unresolved", "I7", "unverifiable revocation on the chain", { need: "revocation_signature", ref: id, cause: firstCause(unver) });
     freshStatus(tInv, "the invocation", inv);
     check(isGuardrail(inv.declared.resource, extraProtected), "violated", "I9", "targets guardrail/evidence store", { blame: "agent" });
     // influence (spec 5.11): trusted only if the finding exists, is signed and is labelled trusted

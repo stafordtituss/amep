@@ -35,6 +35,18 @@
   "ended_at": {
    "$ref": "common.json#/$defs/time"
   },
+  "signer": {
+   "description": "The group that signs this record as a body, with proofs (spec 12.5.2, v0.3.23).",
+   "type": "string"
+  },
+  "proofs": {
+   "description": "A proof set: one version-2 proof per member of the signer group (spec 12.5.2, v0.3.23).",
+   "type": "array",
+   "minItems": 1,
+   "items": {
+    "$ref": "common.json#/$defs/proof"
+   }
+  },
   "proof": {
    "$ref": "common.json#/$defs/proof"
   }

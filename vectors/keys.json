@@ -264,6 +264,153 @@
   "operator": "op:authority-r.example",
   "clock_skew": 1
  },
+ "revoker-alice": {
+  "kid": "revoker-alice",
+  "alg": "Ed25519",
+  "x": "67ace5d9512a8308790f06b3ae0f291aea9fc4d98cea60d290f4409d5347ccaf",
+  "roles": [
+   "issuer"
+  ],
+  "controller": "user:alice"
+ },
+ "revoker-other-principal": {
+  "kid": "revoker-other-principal",
+  "alg": "Ed25519",
+  "x": "5d1f7e5296561ce5051d72cc2d0f5c95626ccc33d162acc7e8ec257216d85e0e",
+  "roles": [
+   "issuer"
+  ],
+  "controller": "user:bob"
+ },
+ "revoker-named": {
+  "kid": "revoker-named",
+  "alg": "Ed25519",
+  "x": "600f8e6151b2a66b29a02d329cec5cb965b976790e702732754a2226fffeb49b",
+  "roles": [
+   "issuer"
+  ],
+  "operator": "op:revocation-service.example"
+ },
+ "revoker-local": {
+  "kid": "revoker-local",
+  "alg": "Ed25519",
+  "x": "633d7618a4467f7526dd347b9cb53f669a10e2555811da8c4d86105f66e7589b",
+  "roles": [
+   "issuer"
+  ],
+  "operator": "op:relying-party.example"
+ },
+ "director-1": {
+  "kid": "director-1",
+  "alg": "Ed25519",
+  "x": "f4b3622a32d332e7774915faa32ff96c61be790bf7e546f503abee77c415796e",
+  "roles": [
+   "approver"
+  ]
+ },
+ "director-2": {
+  "kid": "director-2",
+  "alg": "Ed25519",
+  "x": "9e2ca963acb9dab9b3f8a2be33cbdd398fdde72b8db0dfffc5efdc4b02635cac",
+  "roles": [
+   "approver"
+  ]
+ },
+ "director-3": {
+  "kid": "director-3",
+  "alg": "Ed25519",
+  "x": "b25196240f7cf3ca2da476606121b39af3d683f7fa963f4334484137d62e8735",
+  "roles": [
+   "approver"
+  ]
+ },
+ "director-4": {
+  "kid": "director-4",
+  "alg": "Ed25519",
+  "x": "335df5c8eae1a6d8475d0456a7209b91dceb59a19434f863c1803248600a3c03",
+  "roles": [
+   "approver"
+  ]
+ },
+ "director-5": {
+  "kid": "director-5",
+  "alg": "Ed25519",
+  "x": "0a2b46a5c3f00b8e000574e655a04d7c734ece7aabe5de617c6608eb8e936734",
+  "roles": [
+   "approver"
+  ]
+ },
+ "outsider-1": {
+  "kid": "outsider-1",
+  "alg": "Ed25519",
+  "x": "26e2632c08895a655de7ddb917f843041970bba966586193c5ce328f8294fdad",
+  "roles": [
+   "approver"
+  ]
+ },
+ "body:board": {
+  "kid": "body:board",
+  "roles": [
+   "issuer"
+  ],
+  "group": {
+   "members": [
+    "director-1",
+    "director-2",
+    "director-3",
+    "director-4",
+    "director-5"
+   ],
+   "threshold": 3
+  }
+ },
+ "issuer-standing-required": {
+  "kid": "issuer-standing-required",
+  "alg": "Ed25519",
+  "x": "4f257adcb62ebfde8ae2d68799675bdec5d8b60245cb0e39aeec5d7102119aa5",
+  "roles": [
+   "issuer"
+  ],
+  "standing": {
+   "required": true,
+   "by": "standing-registry",
+   "since": 5
+  }
+ },
+ "standing-registry": {
+  "kid": "standing-registry",
+  "alg": "Ed25519",
+  "x": "99c667a27b5f8be0bcac5fbb128224525160c58ec108c23a04b17f0bc7515b01",
+  "roles": [
+   "issuer"
+  ]
+ },
+ "issuer-with-local-revokers": {
+  "kid": "issuer-with-local-revokers",
+  "alg": "Ed25519",
+  "x": "5c647f3e707b1dcfd068bc3466dd377898aa3d5c65c750e8dbf8ff6e94b3c583",
+  "roles": [
+   "issuer"
+  ],
+  "lifecycle": {
+   "by": [
+    "revoker-local"
+   ]
+  }
+ },
+ "issuer-standing-required-later": {
+  "kid": "issuer-standing-required-later",
+  "alg": "Ed25519",
+  "x": "6e8689fe028e3d63724925ff523d6a2de6cb6c85a8f4287ab528f5c5a60e1407",
+  "roles": [
+   "issuer"
+  ],
+  "standing": {
+   "required": true,
+   "by": "standing-registry",
+   "since": 15
+  }
+ },
  "agent-recruiter-host": {
   "kid": "agent-recruiter-host",
   "alg": "Ed25519",

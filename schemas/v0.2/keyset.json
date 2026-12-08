@@ -6,13 +6,43 @@
  "type": "object",
  "additionalProperties": {
   "type": "object",
-  "required": [
-   "kid",
-   "alg",
-   "x",
-   "roles"
-  ],
   "additionalProperties": false,
+  "oneOf": [
+   {
+    "required": [
+     "kid",
+     "alg",
+     "x",
+     "roles"
+    ],
+    "not": {
+     "required": [
+      "group"
+     ]
+    }
+   },
+   {
+    "required": [
+     "kid",
+     "roles",
+     "group"
+    ],
+    "not": {
+     "anyOf": [
+      {
+       "required": [
+        "alg"
+       ]
+      },
+      {
+       "required": [
+        "x"
+       ]
+      }
+     ]
+    }
+   }
+  ],
   "properties": {
    "kid": {
     "type": "string"
@@ -81,6 +111,82 @@
        "type": "string",
        "pattern": "^[0-9a-f]{64}$"
       }
+     }
+    }
+   },
+   "group": {
+    "description": "A group of keys that acts as a body: a record it signs counts only with proofs from at least threshold distinct members (spec 12.5.2, v0.3.23).",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "members",
+     "threshold"
+    ],
+    "properties": {
+     "members": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+       "type": "string"
+      }
+     },
+     "threshold": {
+      "type": "integer",
+      "minimum": 1
+     }
+    }
+   },
+   "lifecycle": {
+    "description": "The relying party's choice of who may revoke or vouch for grants this key signs (spec 5.12.5, v0.3.23).",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "by"
+    ],
+    "properties": {
+     "by": {
+      "description": "Keys or groups with standing to revoke or to vouch for this grant (spec 5.12.5, v0.3.23).",
+      "oneOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       }
+      ]
+     }
+    }
+   },
+   "standing": {
+    "description": "Grants this key signs count only with a standing status from by, dated at or after since (spec 5.12.4, v0.3.23).",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "required"
+    ],
+    "properties": {
+     "required": {
+      "type": "boolean"
+     },
+     "by": {
+      "description": "Keys or groups with standing to revoke or to vouch for this grant (spec 5.12.5, v0.3.23).",
+      "oneOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       }
+      ]
+     },
+     "since": {
+      "$ref": "common.json#/$defs/time"
      }
     }
    }
