@@ -12,16 +12,16 @@ Every row links to the public record. The full entries, in the reviewers' own wo
 
 ## The baseline
 
-**Release 0.3.7** (`amep-protocol` 0.3.7 on PyPI, `@stafordtituss/amep` 0.3.7 on npm), conformance suite v0.3.19. Suite digests are as printed by `amep-conformance verify`, SHA-256 over the key set and every vector file:
+**Release 0.3.8** (`amep-protocol` 0.3.8 on PyPI, `@stafordtituss/amep` 0.3.8 on npm), conformance suite v0.3.22. Suite digests are as printed by `amep-conformance verify`, SHA-256 over the key set and every vector file:
 
 | Suite | Vectors | Digest |
 |---|---|---|
-| core (`vectors/`) | 403 (112 positive, 291 must-reject) | `d4f91625fe1d69486a9a4e8eb0cfe536eeecfab0a0518cd21217695598211395` |
+| core (`vectors/`) | 446 (123 positive, 323 must-reject) | `848504f03f2521b4af3d4a1539fd1340ff677d6b490fcfe05c61052b33cd1dfd` |
 | approval-path attacks (`interop/approval-path-attacks/`) | 16 | `371db5321167b1f29f72262399d29b0a2f4fd7c2bdd4a3df96dfa314298a3eb9` |
-| delegation continuity (`interop/w3c-agent-identity/delegation-continuity/`) | 20 | `018ebe703a21f321bdfb1942e4617717074aeb05f19d93b632b2671b2ce1785c` |
+| delegation continuity (`interop/w3c-agent-identity/delegation-continuity/`) | 23 | `8117e7e2f1d53de8722f5657dbea8a76a3a1187ef32ab3e642b2cb37ed038f05` |
 | cross-packet sequences (`vectors/sequences/operation-state.json`) | 7 sequences, 20 steps | file SHA-256 `8e6f4616d763bb80e9ab448c78bda950432d6669f24a642f27a7e96493e90bb4` |
 
-Earlier results below were against earlier suites. Each row says which, and none of them is a claim about 0.3.7 unless it says so.
+Earlier results below were against earlier suites. Each row says which, and none of them is a claim about 0.3.8 unless it says so.
 
 ## 1. Independent implementations
 
