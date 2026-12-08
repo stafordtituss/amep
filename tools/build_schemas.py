@@ -150,7 +150,7 @@ schemas["effect"] = obj("effect", "ExecutedEffectReceipt (spec 5.9). Signed by r
 schemas["call_statement"] = obj("call_statement", "CallStatement (spec 5.14). Signed by role observer: the observer's account of one tool call.",
     ["invocation", "observed_by", "disposition", "effect_count", "t"], {
     "id": ref("ref"), "invocation": ref("ref"), "observed_by": {"type": "string"},
-    "disposition": {"enum": ["completed", "not_executed", "failed_after_effects"]},
+    "disposition": {"enum": ["completed", "not_executed", "failed_after_effects", "outcome_unknown"]},
     "effect_count": {"type": "integer", "minimum": 0}, "t": ref("time"),
     "dispatched": {"description": "Whether the call left the party that dispatches it (spec 5.14, v0.3.21). false only with not_executed.", "type": "boolean"},
     "invocation_digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"}, "args_digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"}, "source": ref("source"), "proof": ref("proof")}, "call_statement")

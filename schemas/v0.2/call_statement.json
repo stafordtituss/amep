@@ -29,7 +29,8 @@
    "enum": [
     "completed",
     "not_executed",
-    "failed_after_effects"
+    "failed_after_effects",
+    "outcome_unknown"
    ]
   },
   "effect_count": {

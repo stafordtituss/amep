@@ -34,7 +34,7 @@ SIGNER_ROLES = {
     # spec 5.8.4 (v0.3.13): the actor's own signature over its invocation, from a key with the agent role
     "invocation.actor": {"agent"},
 }
-DISPOSITIONS = ("completed", "not_executed", "failed_after_effects")
+DISPOSITIONS = ("completed", "not_executed", "failed_after_effects", "outcome_unknown")
 
 COST_BASE = {"read": 0, "write_local": 1, "write_shared": 3, "external_send": 5, "destructive": 10, "financial": 20}
 DATA_MULT = {"public": 1, "internal": 1, "source": 1, "confidential": 2, "secret": 5, "phi": 5, "pci": 5}
@@ -1442,6 +1442,9 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
         _check(isinstance(n_eff, bool) or not isinstance(n_eff, (int, float)) or n_eff != int(n_eff) or n_eff < 0,
                "unresolved", "I7", "call statement effect_count must be a non-negative integer", need="call_statement", ref=c.get('id', '?'))
         _check(c["disposition"] == "not_executed" and n_eff != 0, "unresolved", "I7", "call statement says not executed but counts effects", need="call_statement", ref=c.get('id', '?'))
+        # spec 5.14 (v0.3.21): outcome_unknown is the dispatching party's account of a call it sent and has no outcome for;
+        # it counts no receipts, since any that come later aren't a contradiction
+        _check(c["disposition"] == "outcome_unknown" and n_eff != 0, "unresolved", "I7", "call statement says the outcome is unknown but counts effects", need="call_statement", ref=c.get('id', '?'))
         _check("invocation_digest" in c and c["invocation_digest"] != inv_digest, "unresolved", "I7",
                "call statement is bound to a different invocation (invocation_digest mismatch)", need="call_statement_binding", ref=c.get('id', '?'))
         # spec 5.14 (v0.3.20): whether the call left the party that dispatches it. A call that was never sent executed nothing.
@@ -1623,6 +1626,8 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
            f"operation {op} already took effect under {op_prev['invocation'] if op_prev else None}: executed twice", blame="agent")
     # every receipt a statement promises must be present, and no more (spec 5.14)
     for c in stmts:
+        if c["disposition"] == "outcome_unknown":
+            continue   # promises no count (spec 5.14, v0.3.21)
         k = sum(1 for e in mine if e.get("observed_by") == c.get("observed_by"))
         _check(k > c["effect_count"], "violated", "I7", f"{k} receipts from {c.get('observed_by')} but its call statement counts {c['effect_count']}", blame="server")
         _check(k < c["effect_count"], "unresolved", "I7", f"call statement promises {c['effect_count']} receipts from {c.get('observed_by')}, {k} present (lost or withheld)", need="receipt", ref=rid)
