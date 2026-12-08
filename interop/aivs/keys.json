@@ -1,0 +1,32 @@
+{
+ "user": {
+  "kid": "user",
+  "alg": "Ed25519",
+  "x": "a4249b52cd17abacbe3f9f0e298541663b366680267761457152a3344cbb3201",
+  "roles": [
+   "issuer"
+  ],
+  "operator": "op:user.example",
+  "clock_skew": 1
+ },
+ "agent-runtime": {
+  "kid": "agent-runtime",
+  "alg": "Ed25519",
+  "x": "307c50b53c19f58ba7ac8915d5f1772969feaeec85690645a4083cf835bbf50b",
+  "roles": [
+   "host"
+  ],
+  "operator": "op:agent-runtime.example",
+  "clock_skew": 1
+ },
+ "agent-runtime-log": {
+  "kid": "agent-runtime-log",
+  "alg": "Ed25519",
+  "x": "9acbf0ce087924b74dbec953d3d6c3e2e014df8685c1539ecee45376cb437bc9",
+  "roles": [
+   "observer"
+  ],
+  "operator": "op:agent-runtime.example",
+  "clock_skew": 1
+ }
+}
