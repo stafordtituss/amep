@@ -1019,7 +1019,18 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
       check(!Number.isInteger(c.effect_count) || c.effect_count < 0, "unresolved", "I7", "call statement effect_count must be a non-negative integer", { need: "call_statement", ref: c.id ?? "?" });
       check(c.disposition === "not_executed" && c.effect_count !== 0, "unresolved", "I7", "call statement says not executed but counts effects", { need: "call_statement", ref: c.id ?? "?" });
       check("invocation_digest" in c && c.invocation_digest !== invDigest, "unresolved", "I7", "call statement is bound to a different invocation (invocation_digest mismatch)", { need: "call_statement_binding", ref: c.id ?? "?" });
+      // spec 5.14 (v0.3.20): whether the call left the party that dispatches it. A call that was never sent executed nothing.
+      check("dispatched" in c && (typeof c.dispatched !== "boolean" || (c.dispatched === false && c.disposition !== "not_executed")),
+        "unresolved", "I7", "call statement: dispatched must be true or false, and false only with not_executed", { need: "call_statement", ref: c.id ?? "?" });
     }
+    // spec 5.10 (v0.3.20), after cosai-oasis/ws4-secure-design-agentic-systems#401 (R2.1, R2.4): an approval with
+    // spent_at "dispatch" is spent when the call leaves the dispatching party, or when the record can't show it didn't. Only
+    // a statement that the call was never dispatched leaves it unspent. Recorded as a use, so a later call citing it is
+    // violated (I8), not held.
+    const spendAtDispatch = () => {
+      const ref = inv.approval_ref, a = typeof ref === "string" ? objs[ref] : undefined;
+      if (v03 && a && a.kind === "approval" && a.spent_at === "dispatch") approvalUse[ref] ??= [id, "dispatch"];
+    };
     const notExecuted = stmts.some(c => c.disposition === "not_executed");
     const sentArgs = inv.args_digest;
     const rewritten = stmts.filter(c => sentArgs !== undefined && sentArgs !== null && "args_digest" in c && c.args_digest !== sentArgs);
@@ -1038,6 +1049,7 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
       // outcome is known (from Takao Sato's VATE case 2)
       const ref = inv.approval_ref;
       if (typeof ref === "string" && !Object.hasOwn(apprHeld, ref)) apprHeld[ref] = { invocation: id, digest: invDigest };
+      spendAtDispatch();   // an unknown outcome can't show the call was never sent
       // spec 5.8.1 (v0.3.2): likewise the operation, so a retry under fresh authorization can't take effect unnoticed
       if (op !== undefined && !Object.hasOwn(opsHeld, op) && !Object.hasOwn(opsDone, op)) opsHeld[op] = { invocation: id, digest: invDigest };
     };
@@ -1048,6 +1060,8 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
       const hi = CEILING.indexOf(inv.declared.effect) >= CEILING.indexOf("write_shared");
       const selfOnly = hi && stmts.filter(c => c.disposition === "not_executed").every(c => c.observed_by === inv.actor || actorSide(c, inv) || payeeSide(c, inv));
       if (selfOnly) holdUnknown();
+      else if (!stmts.some(c => c.disposition === "not_executed" && c.dispatched === false
+          && !(hi && (c.observed_by === inv.actor || actorSide(c, inv) || payeeSide(c, inv))))) spendAtDispatch();
       check(selfOnly, "unresolved", "I10", "high-impact call reported not executed only by the actor itself, by a key of the host's own operator, or by the payee", { need: "independent_observer", ref: id });
       // say why it is preserved: nothing ran, on the observer's signed word, not "within authority"
       const who = [...new Set(stmts.filter(c => c.disposition === "not_executed").map(c => String(c.observed_by)))].sort().join(", ");
@@ -1167,6 +1181,8 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
       }
       // A capped approval (spec 5.10, v0.3, amep#31) names a maximum instead of the exact amount: max_value {amount, unit}
       // beside effect_digest, which then binds the body without value.amount. From the fees vector of amep#30.
+      check("spent_at" in ap && !["execution", "dispatch"].includes(ap.spent_at), "unresolved", "I7",
+        'approval spent_at must be "execution" or "dispatch"', { need: "approval", ref: ap.id ?? "?" });
       const capped = "max_value" in ap;
       const mv = ap.max_value;
       let cap = null;

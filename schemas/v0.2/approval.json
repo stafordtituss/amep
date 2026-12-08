@@ -68,6 +68,13 @@
   "consumed": {
    "type": "boolean"
   },
+  "spent_at": {
+   "description": "When the single-use approval is spent (spec 5.10, v0.3.21): on execution (the default) or on dispatch.",
+   "enum": [
+    "execution",
+    "dispatch"
+   ]
+  },
   "findings": {
    "description": "For a principal's confirmation: the ids of the findings the principal was shown (spec 5.11, v0.3.3).",
    "type": "array",

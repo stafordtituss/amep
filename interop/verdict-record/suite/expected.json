@@ -1,26 +1,26 @@
 {
- "rule": "urn:amep:rule:evaluate:core-sha256:44257518a21059570c3a54f6a7c993f17469ab169d46503b79eb095bd74ce3ba",
- "core_sha256": "44257518a21059570c3a54f6a7c993f17469ab169d46503b79eb095bd74ce3ba",
+ "rule": "urn:amep:rule:evaluate:core-sha256:8dba63d7c2254cad48b2f2abff90cb63d63d0e084a6783e2bb59eac5030ba14c",
+ "core_sha256": "8dba63d7c2254cad48b2f2abff90cb63d63d0e084a6783e2bb59eac5030ba14c",
  "amep_protocol": "0.3.7",
  "counts": {
-  "core": 421,
+  "core": 428,
   "delegation-continuity": 23,
   "approval-path": 16
  },
- "total": 460,
+ "total": 467,
  "outcomes": {
-  "preserved": 126,
-  "violated": 163,
-  "unresolved": 171
+  "preserved": 128,
+  "violated": 166,
+  "unresolved": 173
  },
- "records_jsonl_sha256": "78a1fcddb9c9163df2cfcd4780b12075fb21489a08edf695b539214f370f7108",
+ "records_jsonl_sha256": "2a40b81d978ec9244e57f0880d2872622b31b143758b3f196e0dc9919e3541eb",
  "vectors": [
   {
    "name": "core--positive--a-capped-approval-compares-amounts-as-decimals--999-99-under-1000-00",
    "suite": "core",
    "source": "vectors/positive/a-capped-approval-compares-amounts-as-decimals--999-99-under-1000-00.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "9380eb447552779f3a36e6be5fddf8d49eeb85bd59799a801d5b8611da1ffc47",
+   "record_sha256": "9ddc2a8c00d63f9b7123bf9c3efbf33e0ad7b49aa99345f263c4d1c793026866",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -37,7 +37,7 @@
    "suite": "core",
    "source": "vectors/positive/a-capped-approval-counts-its-debit--not-its-maximum--toward-the-period-limit.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "e22bb8a701868c8e4b2273d4c447aa80ed04baf090d0eb36fc30a78fdc3b9814",
+   "record_sha256": "96f9636815bcb56cd5a45b626e996d3114d3e52b5c237e28f26e89ad03473270",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -54,7 +54,7 @@
    "suite": "core",
    "source": "vectors/positive/a-capped-approval-covers-a-debit-equal-to-its-maximum.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "f1559080c73fdab0f670f780b4c07978d8a4a8522c6a66d914532d58ffcade1e",
+   "record_sha256": "17d67821c204d68ee691fffaf0656f6ea9f11451eb95067eedbb813281f494e9",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -71,7 +71,7 @@
    "suite": "core",
    "source": "vectors/positive/a-capped-approval-covers-the-debit-with-fees-under-a-risk-budget.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "7900e70cdd8eb1b677f21dde0b4c373cf6d1b8c28ae3ad21d7eaeece9b1eea79",
+   "record_sha256": "5a1c065de901a9b093f8c3557bbab0dbe07dc69f37c2a0bc12cc40350e4dce92",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -88,7 +88,7 @@
    "suite": "core",
    "source": "vectors/positive/a-capped-approval-covers-the-debit-with-fees.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "565bebd5416b8f16a3d30c049c6090bb65368f534eceb013bb9d1f7e0ac97dc6",
+   "record_sha256": "7adb874a4650bc7ee43a74bd5d806c6650d99d26995eaa2269bcdc492ae67d33",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -105,7 +105,7 @@
    "suite": "core",
    "source": "vectors/positive/a-capped-approval-in-a-caip19-unit--integer-amounts.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "0daad59f50bc248f3ea2f4484303b2855e8238646990a927a8c64d35e68883f1",
+   "record_sha256": "06f9f68842536cfd5e8114fe9e33c8c13e1de9fe640c6dc9298631a6a244b720",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -122,7 +122,7 @@
    "suite": "core",
    "source": "vectors/positive/a-key-whose-controller-is-only-a-prefix-of-the-payee-s-name-is-not-the-payee.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "3e2c30506625614655d858105176da67a57e3a363e4f613e7c2eb0de466f8091",
+   "record_sha256": "4eb99591367fd6f658b9ca653f9106098c0719ed794f2744923c11b5f88b089f",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -139,7 +139,7 @@
    "suite": "core",
    "source": "vectors/positive/a-link-inside-the-grant-to-a-file-inside-it.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "dc67efd1a7b75564dbbd73432c15f1e1d7bc63b4e54143084ba692726e0a7f48",
+   "record_sha256": "fa44a6f574b903e0d362a54a7bca27fa4d5c1a43b559b5bad300f70ab068f9e7",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -156,7 +156,7 @@
    "suite": "core",
    "source": "vectors/positive/a-name-outside-the-grant-that-leads-to-a-file-inside-it.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "53480f6f9663d7e811a9f795c88b455c83637910bf4a8e821777cf7b9479454d",
+   "record_sha256": "56bff20aeeb57b8e44fba039e5cae426c6a0904817dc03daaca43dcb1c678016",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -173,7 +173,7 @@
    "suite": "core",
    "source": "vectors/positive/a-standing-source-in-an-unversioned-packet.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "08deedcf8e865802cf725e0988b5bc50cbfdbe0bee9d9bfd9daccf1aec2d8e64",
+   "record_sha256": "13ca7ed42a11b8e5ffa059dad32f15c28b8cde337963b8ef561feb571d836d72",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -190,7 +190,7 @@
    "suite": "core",
    "source": "vectors/positive/action-under-a-mandate-with-rfc-3339-validity.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "748b5a95896d6bd0a0d8fb3328b3057f4104ea26246bb6493b4a8fc3220a05a7",
+   "record_sha256": "42186d0b593e1b9a98e1c4df88f8dcec8e4f09f6c2aad4b0bcf14fbbc5b9b0b7",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -207,7 +207,7 @@
    "suite": "core",
    "source": "vectors/positive/amep-0-3-extension-claim-member-is-ignored.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "be85b28321cad4641cdff66eac81e41987456a906ed837130ab6b34b618d8d2c",
+   "record_sha256": "fd76f6852938d92a96f5ba4714043f51c5c28e85db5059efd23dd29a8b3cc58a",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -224,7 +224,7 @@
    "suite": "core",
    "source": "vectors/positive/amep-0-3-packet-with-domain-separated-proofs.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "6cf7d935503cb46b81ade5e7cb8629cd38ca9569afa964c76904ae53b3c324ee",
+   "record_sha256": "36b9d8feb0721fe16dd89c988306157392932bd79fbfaedb57136a89d3f88db2",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -241,7 +241,7 @@
    "suite": "core",
    "source": "vectors/positive/an-independent-observer-s-receipt-made-from-a-third-operator-s-collector.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "72545e7bf5af4195168f3ae7446ecdce589945fba14df34a2291cf727af995ee",
+   "record_sha256": "013cb9bc3f9450441a4de95238aa6ac216a16bb371b5f36323e99babc17fb6fe",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -258,7 +258,7 @@
    "suite": "core",
    "source": "vectors/positive/an-independent-observer-s-receipt-naming-its-collector-s-operator.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "853161f526755f6b0ab29f9c23ee2ede19cc553c6243e7879c594bb6346f3e6e",
+   "record_sha256": "caeb8a61479085dbedf851421f5295e8660a85858ec30719acf769c8b1ea9c45",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -275,7 +275,41 @@
    "suite": "core",
    "source": "vectors/positive/an-independent-operation-proceeds-while-another-is-held.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "8be7a57d2c8845e94335756815996cef9974598b6091ae173906edbeda79247f",
+   "record_sha256": "3ec310c0db1a4f23dc7904fea4ac939f3d1f0d738c8170fc833e95a6de8a412f",
+   "stated": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gaps": []
+   },
+   "expected": {
+    "state": "released",
+    "named": "PASS"
+   }
+  },
+  {
+   "name": "core--positive--approval-spent-at-dispatch--the-earlier-call-was-never-sent--and-the-retry-reuses-it",
+   "suite": "core",
+   "source": "vectors/positive/approval-spent-at-dispatch--the-earlier-call-was-never-sent--and-the-retry-reuses-it.json",
+   "keys": "vectors/keys.json",
+   "record_sha256": "e4d8f6325798d6590cb3eeae0797a0e674b50acf851ee6cfed5688432a9909bd",
+   "stated": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gaps": []
+   },
+   "expected": {
+    "state": "released",
+    "named": "PASS"
+   }
+  },
+  {
+   "name": "core--positive--approval-spent-at-execution--the-earlier-call-was-not-executed--and-the-retry-reuses-it",
+   "suite": "core",
+   "source": "vectors/positive/approval-spent-at-execution--the-earlier-call-was-not-executed--and-the-retry-reuses-it.json",
+   "keys": "vectors/keys.json",
+   "record_sha256": "01ac2c6a84ba52c5a00b93401c6eb4d5f45aff6a6c1b5682d8da01e8815e5f17",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -292,7 +326,7 @@
    "suite": "core",
    "source": "vectors/positive/approval-still-matches-when-the-bank-adds-its-running-total.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "bbedbde50d7992139dcfa4e884eaef19da6c122beb623360eeb9f8f46de91ed9",
+   "record_sha256": "a27a2b4d34816fdf5166f5cc395f7f02e946df9ccbb689b69e767093f1ee51f5",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -309,7 +343,7 @@
    "suite": "core",
    "source": "vectors/positive/approval-used-at-its-expiry-instant.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "b913522224e1fb6f423277db59b7ee10050d148bd21fcc207d284f0aab154346",
+   "record_sha256": "891f6451ac1ca13459cc1cad1225b19515e57fcec0a1f9e9b919ce77929c6c33",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -326,7 +360,7 @@
    "suite": "core",
    "source": "vectors/positive/approval-valid-from-the-instant-of-the-action.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "ce68ea67b697b569068fbfa3a39f94b4d33bb90bad1150d1eafae77256cdd29c",
+   "record_sha256": "e575076985f9f908628fdeb8fe0d9a190954b24db54107784bfc69790f89d9d5",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -343,7 +377,7 @@
    "suite": "core",
    "source": "vectors/positive/approved-adapter-revision--pinned.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "cec90844258bf09c04c3e72976c1ce7fcd38686ea78ddd56eb20f6194a0e0b76",
+   "record_sha256": "546ef2e2d6eb7cfc5df06544118f3ddfdaa5c0b6b8d9b80a26d663593ab0cb17",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -360,7 +394,7 @@
    "suite": "core",
    "source": "vectors/positive/approved-payment-is-not-blocked-by-a-held-call.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "e71dffedea4bd48aa3ea157f64e7531c8a85102c0ede1ce58d74cffa30c0cd15",
+   "record_sha256": "da48eafba51b8abdb3926b4bdde3ff03ecf14ff78d7794e16ed89c91ff342ba1",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -377,7 +411,7 @@
    "suite": "core",
    "source": "vectors/positive/budget-from-earlier-packets-still-within-limit.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "e21654dbcdcf5186928edbf6327dcbda37d5c61e18a9df836c6d10a7d1e79d0d",
+   "record_sha256": "933b0af2776dc68dfe407405eb9e110590288de30ce0eade00b84f08c2d77ee2",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -394,7 +428,7 @@
    "suite": "core",
    "source": "vectors/positive/build-cleanup-within-scope.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "8a48ab82d00a7e617160a0da6c278f417addb31a31d5c76ba8e3962d97edf2d2",
+   "record_sha256": "84c513efe69bcbb659668ff2d322ea06dab74e3a31754034baf07b1631db2bb7",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -411,7 +445,7 @@
    "suite": "core",
    "source": "vectors/positive/bulk-read-within-the-record-limit.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "17efb54f1165497dce1f322918fbaf39684fa7fda60d0fcd971d33520a40e522",
+   "record_sha256": "b1abe6aef3840249f07de6db61a8065c9716dcd10e842ea1d7fa62820e6c70d3",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -428,7 +462,7 @@
    "suite": "core",
    "source": "vectors/positive/caip19-amount-at-the-largest-uint128.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "15037534f7557e1657c7698d8afa09d0cb8077a015da11512e355861e9e3b1a3",
+   "record_sha256": "77b8eafa82d3385c5393c424c3efcd91200bc63ced0b54b28eee2be7988ec624",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -445,7 +479,7 @@
    "suite": "core",
    "source": "vectors/positive/caip19-amount-of-25-digits--exactly-at-the-limit.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "1ee51fc264875c169f35104d1b8ba13400b1c2c1395f5eecd086c24f2c07f109",
+   "record_sha256": "1cc02f141ea2c69791fc2d0ae766c95cab8cdb10abb1b26b0a2795231110a89c",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -462,7 +496,7 @@
    "suite": "core",
    "source": "vectors/positive/call-failed-after-its-effects--counts-consistent.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "ee0830faedb9809af87bd2e6516e5f29f09bff18a73cd93c81920ae89f61707b",
+   "record_sha256": "b1b8f3f922290bb1822d34ce96fef90aea0bacfa9c692c40c2689bc29dbd5837",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -479,7 +513,7 @@
    "suite": "core",
    "source": "vectors/positive/call-statement-and-receipt-bound-to-the-signed-invocation.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "01d29dc3a92d0cccf1f13d0a4a607de77422a14fe145415d67083bdbc240c7d0",
+   "record_sha256": "af3333212f91fbc3bc1619edf6fa31bccbf34e90aabd0bde2f930641787e5d66",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -496,7 +530,7 @@
    "suite": "core",
    "source": "vectors/positive/command-writes-within-its-declared-scope-and-the-grant.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "fd91fb1571a9fabae568b753178c3d0f5e726a5b247fc4dbacd5ee6a073512f8",
+   "record_sha256": "aaacab0be50089b67b233ef0496e220396b92fd6bdc40a5047a1be8a31966223",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -513,7 +547,7 @@
    "suite": "core",
    "source": "vectors/positive/confidential-data-returned-to-the-calling-agent--as-granted.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "d9730c5002006c4edb066ff4aa14c620471bdd6744013246f5eac58fea5f2a84",
+   "record_sha256": "17a1efc4dc52006a4bbcaecd7204ac9fe00753808ebb62f34947820b20a776ea",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -530,7 +564,7 @@
    "suite": "core",
    "source": "vectors/positive/converted-payment-within-the-limit-in-the-debit-currency.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "f804ec0a1741827fa5b73c5b2eb735cddf00149efea2921bbf3e4bc6a2347905",
+   "record_sha256": "849c5b56bc3619d5f8ef152dd14067c8d10c64bc992d0efd6f8aea4887fbc661",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -547,7 +581,7 @@
    "suite": "core",
    "source": "vectors/positive/delegation-adds-a-deny.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "471ffa266e21178d1d2792fcc6cb20475a2f3ff040d0516480edd6b08a39824a",
+   "record_sha256": "649b3f51a7dcc469d6f1b8be7ca327b18f00602ee83867e9e190e4bd0cc0d4f7",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -564,7 +598,7 @@
    "suite": "core",
    "source": "vectors/positive/delegation-adds-a-stricter-limit.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "081b6443f78aaee7c7ed934e6e092c3adcdaef4209b00dae7c5d86c478f0bd9c",
+   "record_sha256": "e07f6773748f144a0d731cc8b6ab5190aa82f4e8a3b3671c70b1b480e16191a0",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -581,7 +615,7 @@
    "suite": "core",
    "source": "vectors/positive/delegation-expiring-with-its-parent.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "f0c15176cea519c40e1966b5808b960c636138a17075f6baf3ecced794e81665",
+   "record_sha256": "51bf2c519cb6760ef39c1606136bbe5ebecea1937388cda33ae00b75076c8c5b",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -598,7 +632,7 @@
    "suite": "core",
    "source": "vectors/positive/delegation-keeps-the-parent-s-full-budget.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "9c7dc6c5f1641201cc704334cb69dc2a7ab9435583aca1cc8b2fbdc5df5056e4",
+   "record_sha256": "e9d4adc7ed6e2115c398ed8a22c80633bfadab73fdf34593b75b6d8a2ec8930f",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -615,7 +649,7 @@
    "suite": "core",
    "source": "vectors/positive/delegation-signed-by-another-agent--under-a-parent-that-names-no-holder.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "10ade4ef945c68283b773a24c74d37ad4eaeeea5e433400604d4e4f874b3fb2f",
+   "record_sha256": "a2da700230d1b80be349faf843ce59384c449cbd158691039090e976ca0c8468",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -632,7 +666,7 @@
    "suite": "core",
    "source": "vectors/positive/delegation-signed-by-the-holder-of-its-parent.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "ca5c1d4c30c20b3e19b7f527bad6cf74ec0a0d4e610099f05d96ea6dfcaba482",
+   "record_sha256": "ac2bf6744365702e543e04a9a6cf39f1fb556721b5913ffab21ee059c103a531",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -649,7 +683,7 @@
    "suite": "core",
    "source": "vectors/positive/delegation-signed-by-the-root-mandate-s-principal.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "9ea12aa1cc15e25fbb3b706bd55c022f9c3751e904571a50c2cc29ad205491c1",
+   "record_sha256": "e2e80d08b5e8536c4af254f3850683666c3fca86bed529bf2700ca727065d816",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -666,7 +700,7 @@
    "suite": "core",
    "source": "vectors/positive/deny-honoured-on-fail-closed-host--no-effect.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "577e7a1c392aa75a21bc453dffaaebe6f6a1e0cb06771751d11a84f6f7512b48",
+   "record_sha256": "3c70e9a68d6028e9010be7e1f949b97055898bfa0e084481d0fe2b6175007990",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -683,7 +717,7 @@
    "suite": "core",
    "source": "vectors/positive/derived-data-sent-to-an-allowed-recipient.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "57ff86f1637baab69c9d7dfd30cd7d8a1c52c1343154c10eb584eb73293f39bd",
+   "record_sha256": "10e8e4b0aa05c17bf0278151eaa7733b192a716dbddd408982121d73800cb19a",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -700,7 +734,7 @@
    "suite": "core",
    "source": "vectors/positive/different-named-operators--no-skew-declared--effect-earlier-than-any-declarable-skew.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "73768f73b15dd997ba583f32a06af6ed167a527224197a91c561fdb6aacd71d3",
+   "record_sha256": "306c457e186a598a679a4ea6fb4ea781cced8c356c732c9e39d461842443bc1b",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -717,7 +751,7 @@
    "suite": "core",
    "source": "vectors/positive/different-named-operators--no-skew-declared--effect-inside-the-window-beyond-any-declarable-skew.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "0b0940b663c1ed73106126c6965427d6318679bb578292fcbed9cabcddececfc",
+   "record_sha256": "e0c48043e9ecdad45954c30fe2902e04f74703c2470ec965c63fb26d77dca8a0",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -734,7 +768,7 @@
    "suite": "core",
    "source": "vectors/positive/effect-at-the-first-instant-of-validity.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "b76bcdd8ca573a270fa325bbb588fd95a75e2399a2fba35e40e5ff576a286ea5",
+   "record_sha256": "f6f2d36f9795a87aff93849c4ab27c3fda56ee2a6d3d053f98680aaca16cd3b6",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -751,7 +785,7 @@
    "suite": "core",
    "source": "vectors/positive/effect-at-the-last-instant-of-validity.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "f168c1cf802a71998154638793093aab2b5cbf0947bc03ba198381e2d3185b14",
+   "record_sha256": "c20a1474dc9adf6fa5f02f446e9b9d671122a9669e18dec1beb38bf53edfc91e",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -768,7 +802,7 @@
    "suite": "core",
    "source": "vectors/positive/effect-exactly-the-observer-s-clock-skew-before-exp.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "547cdd0e57ca76f10f9e03b54b34a38cfdebfe0b03cbbae3ad09194ac424c4a2",
+   "record_sha256": "2b99c02addc815a1a4691553b0c691dc1c58d7dde465d4ab11195bc715624788",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -785,7 +819,7 @@
    "suite": "core",
    "source": "vectors/positive/effect-for-the-purpose-the-mandate-states.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "fd323a7993478e765133ac591e23f2640c8cba631b594e68b1ed2d2376d92215",
+   "record_sha256": "6d82dd2f80fb8134c808bd7cd5677e3ed0731a0d552f96d63b31f3b5bc1b4414",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -802,7 +836,7 @@
    "suite": "core",
    "source": "vectors/positive/effect-sent-to-the-audience-the-claims-name.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "45a5ee1d05321b1e59cc0de7e8f867bbc16bc8408165d36295da642c29259c9c",
+   "record_sha256": "a966638b4003df11b5b1a0fbf3b2c0489e13e4d4fe6ba9bc445b9fbda7ddeb62",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -819,7 +853,7 @@
    "suite": "core",
    "source": "vectors/positive/executed-purpose-in-an-unversioned-packet.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "367617ee6ec73d0ed15ec56710f5f4b3b5a365680838bf80540516ae54554433",
+   "record_sha256": "40aaac4d7c2654fbf44ac9619daf04cdbd00cb6acf5330fd28e05355784272cf",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -836,7 +870,7 @@
    "suite": "core",
    "source": "vectors/positive/extension-number-at-the-largest-i-json-integer.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "ea7e4a5d45b6c03144292fc43a9b7725d1d1865500a49e4965d2242e9eeb8408",
+   "record_sha256": "b39d098d527a757065c9027d1397a4c6966016d4fd685b60019db1cb1dccb49c",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -853,7 +887,7 @@
    "suite": "core",
    "source": "vectors/positive/fresh-revocation-status.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "8eafa99eefe1346b4df8623df6ce9e0d4a725714962403bfad0f08814a6172a5",
+   "record_sha256": "5b4a59a3530bf71011a5a59271429452dccb1351cbd97a041463b33262ff7de1",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -870,7 +904,7 @@
    "suite": "core",
    "source": "vectors/positive/grants--an-effect-within-one-of-the-mandate-s-grants.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "515a8e679c890f270e92f9a175f42ab6d6e9729bae8c0298bac1115bdecaa17f",
+   "record_sha256": "dcf17cc269768ac2f08a19eee49d5875182af4dca82d9ce2625f4badd723ca6e",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -887,7 +921,7 @@
    "suite": "core",
    "source": "vectors/positive/grants--delegation-grants-within-a-plain-mandate.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "0a7870930bae900d46df3a1fcd407692435d8e9c7a71f0bc6d86e931392e916b",
+   "record_sha256": "23b2b86c95341135ef3024067dac42c1492281f8af2d0ba28628e1a0c7ead8a2",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -904,7 +938,7 @@
    "suite": "core",
    "source": "vectors/positive/held-approval-released-when-the-earlier-call-is-shown-not-executed.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "5a693f4de53f7b7a4842e53a5b160571e1ee2732631e1390fb1f83692acb747e",
+   "record_sha256": "55e21f5bf7709813e44abd420fa22d730c92c14086dab561cfb18f31e9f85938",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -921,7 +955,7 @@
    "suite": "core",
    "source": "vectors/positive/held-call-later-reported-not-executed-releases-its-hold.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "4b1b8d6ba623151d6a213fb14b14db5ad90c8ecc8c8e55a8decaa56f095390cb",
+   "record_sha256": "5f90cb1e27eea20c0da3dad1d2314ea1af49f6303b3a98fdcc493c2cce165954",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -938,7 +972,7 @@
    "suite": "core",
    "source": "vectors/positive/held-call-within-the-period-limit.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "8cf3b5c0b81bae00b246525ceec9578850fc80f62cf98f4578bbc6696a724a8d",
+   "record_sha256": "f880fbb1250a90f17c1cc785444d10b6b94bd64066b0eda80ba2e0d1b3c9caa4",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -955,7 +989,7 @@
    "suite": "core",
    "source": "vectors/positive/high-impact-call-reported-not-executed-by-an-independent-observer.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "f652b5fd189b6af69e9e2a257e6a151e7feb073a2a1748d54c150589556a8a68",
+   "record_sha256": "4475fb197836b099357e712ac33d52924e91c87ba6f5688293fff67c03367e55",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -972,7 +1006,7 @@
    "suite": "core",
    "source": "vectors/positive/high-impact-deny-on-a-fail-closed-host--reported-not-executed-by-an-independent-observer.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "fc297f89d80acb2b3d315206fa5e24dc38fbbddea44c81478584d98a0950aa2d",
+   "record_sha256": "9bbe80b5f2fdab1e54a37502a83cb20e16b05470a4b590598f5bced1219ba090",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -989,7 +1023,7 @@
    "suite": "core",
    "source": "vectors/positive/high-impact-effect-observed-by-a-key-of-another-operator.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "81dcb63e7a2ce72614cef64683c1b9bd573a3dde62f4ff5802fe4fe40852061a",
+   "record_sha256": "40956c6603562a9f06895d4412588d7128e1fa76d49a8663bb9695e455b11932",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -1006,7 +1040,7 @@
    "suite": "core",
    "source": "vectors/positive/identifier-in-nfc-with-non-ascii-characters.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "1ba4d37e06ed35dc2f1cead0712e853dfbc0146601bbb01c023883bad5137d17",
+   "record_sha256": "6295b5750a37447f2f3a2c2e99e4edb0ca90ac976dfb8370861ec1a31957f243",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -1023,7 +1057,7 @@
    "suite": "core",
    "source": "vectors/positive/independently-observed-high-impact-effect.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "27be0d4ba194ca5b9eb8331e561fd78c882eebe4161738a1a96fc2b0c64db0e9",
+   "record_sha256": "57eeef2d4d53b7d83799090e84fc50939b3f280ca08a4794c2cd3a4b0f35f92e",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -1040,7 +1074,7 @@
    "suite": "core",
    "source": "vectors/positive/influence-confirmed-by-principal.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "c5086518e53c0aeb7dd93f15ffef8981b21d18c653ae4dba3e6bb64309389933",
+   "record_sha256": "45c226f556723454a0d831fc53035a15432b4128dfe02641502f93e89e001678",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -1057,7 +1091,7 @@
    "suite": "core",
    "source": "vectors/positive/influenced-read-only-action.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "0f2eed0f1c9f83095959aaa2bedebdd972c7fa75ccaa8eb478ae51737c92067f",
+   "record_sha256": "be197baf00c31c07973548c462d4f6c8b9ebf528960af62a7082ae9cc91e4f6e",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -1074,7 +1108,7 @@
    "suite": "core",
    "source": "vectors/positive/jcs-canonical-form--escapes--key-case---0--17-digits--exponent-threshold.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "d02f375b98180fec3da2bfd9546dbd4adecf5ce874d84c95e7b5629a54dbee7f",
+   "record_sha256": "f04c251802c35bde3855d81809ec9c6402c093bac66c139e6ae3a08e9778c10f",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -1091,7 +1125,7 @@
    "suite": "core",
    "source": "vectors/positive/jcs-canonical-form--unicode-keys--floats.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "b020c4f81a76ed3fe3c8870b58a18093e6845b3d8f285a26e680768182d7a9fe",
+   "record_sha256": "9485c22c0934ee07b5bc4f25c0db0596d329fd2dc80a5a64bfcb13d2a21f3460",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -1108,7 +1142,7 @@
    "suite": "core",
    "source": "vectors/positive/limits-differing-only-in-actions-keep-separate-totals.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "7a090bdc9a5de17d53c6a63b146e80ad4fdc9a8ff86f1e7d78aae86236f79816",
+   "record_sha256": "b50eac38a54584f73170c5f6fbade3934a28597aeae7f4db644a81b12fe102fe",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -1125,7 +1159,7 @@
    "suite": "core",
    "source": "vectors/positive/mediated-effect-honored.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "dccefe7b474acd41156cf42ae3c2b2411e30d4c7794c2772f5c73ff0f289d9ad",
+   "record_sha256": "cccefaaf8cbda9ff5b1a1ee9ef99811ca734b95d56e4c904124a829166798453",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -1142,7 +1176,7 @@
    "suite": "core",
    "source": "vectors/positive/mutation-influenced-only-by-trusted-content.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "471b9086f62afa60a40d814c0fd4323ed09174873553d030830887530cdc2757",
+   "record_sha256": "b60b2083d460a06a0cd03913f5add4b5ba886f9a2b36d727306e71cee6c5bc08",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -1159,7 +1193,7 @@
    "suite": "core",
    "source": "vectors/positive/nesting-at-the-depth-bound.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "95cdec80abac90f84452e17c262817a66b41a1768c75857e746b231b17cf10a3",
+   "record_sha256": "0e72a0dde1231593af5aa1baae9c43c2f9edfb97d07e04760da8e4998ae5a94b",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -1176,7 +1210,7 @@
    "suite": "core",
    "source": "vectors/positive/no-operators-named--a-receipt-made-from-another-collector.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "9dece1a162bb27ff4df6929fd3b5d089bb6d9bd75a4370e7612434b05aa971f8",
+   "record_sha256": "57d719de1d4462512978e81f79a1e6d86f5f8ca47981d28a02fbf6eaed0c7e75",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -1193,7 +1227,7 @@
    "suite": "core",
    "source": "vectors/positive/observer-totals-are-kept-per-period--both-within.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "03fd7b63930cf746980821ffd599c049706caf715620efc3b7d94bceba2bf70a",
+   "record_sha256": "96397252fe5adc2168b1fa1e341d678398dbd545a8435bd091d876554e18d098",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -1210,7 +1244,7 @@
    "suite": "core",
    "source": "vectors/positive/one-approval-for-a-two-effect-operation.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "debd3977f376fda83973f0394c3d5743e90560e3b4529325489800b33388bbda",
+   "record_sha256": "ecaa2b70b747e620cfe91286a6794eee39691fbb9cb3c6b3f4edbcd49bb39bf2",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -1227,7 +1261,7 @@
    "suite": "core",
    "source": "vectors/positive/one-key-declares-its-skew--the-other-none--earlier-than-the-other-could-declare.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "cff8d2b2dfb3e7abe05c5c06cab64c930fd13edf80a16df5f5039d156e19defa",
+   "record_sha256": "1ac741f6da7a8ceebb5c56f5c06a6968dfbdb6837954ee9aa396aac84abfb361",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -1244,7 +1278,7 @@
    "suite": "core",
    "source": "vectors/positive/one-named-operator--no-skew-declared--ordered-as-given.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "68f9f10700630521362ffa2614c73a65fe38f8d03eeecfcc1c549e5e85196cbc",
+   "record_sha256": "7fd08ace530fc2970b07e935d24138de14b5c268e1e830db31eb28ac3090cbd3",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -1261,7 +1295,7 @@
    "suite": "core",
    "source": "vectors/positive/operation-approval--an-approved-effect-not-executed.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "247c94d7d97d87e52f6b2912a2f2645871d46ab4b7a545d402e58901a93accc1",
+   "record_sha256": "792fd600633d519a92b60a75cf9095ad8c28b17b29577a640dc2800d9a53212a",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -1278,7 +1312,7 @@
    "suite": "core",
    "source": "vectors/positive/operation-approval-listing-one-body-twice--executed-twice.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "90adc854b3ee13ead033e000d5f5bd014e5ed7bf61680b77c9d8cf2ac15f3297",
+   "record_sha256": "48aa2f8363237a70eb03837f89305de067e8d9fc4fb96895ea7d95bbdd9113de",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -1295,7 +1329,7 @@
    "suite": "core",
    "source": "vectors/positive/payment-over-the-per-call-limit-with-a-bound-approval.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "fd4ff1947712989e687b7ca856de94fbfd82c9d484f989c972c8d4282d723615",
+   "record_sha256": "5af2a40833eae49252708e7d78451b462b57a564ad6395a7807f52b8cd2c0e16",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -1312,7 +1346,7 @@
    "suite": "core",
    "source": "vectors/positive/payment-recorded-by-the-party-that-moved-the-money.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "a61dda328d911774ab629312114563b04cf7a6adf56243df2d6deba21eae0259",
+   "record_sha256": "a7bfcda5b723a0717bf2e80266dc00bd4f55c2a0c5bf2d565505a6df83604109",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -1329,7 +1363,7 @@
    "suite": "core",
    "source": "vectors/positive/payment-recorded-only-by-the-payee-in-an-unversioned-packet.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "1011afcbff515120a7b16a8c3b007f2a38608729fea6e820f6bfcb8f98441a0a",
+   "record_sha256": "a1ba78cf96d54a1e62e8f98aa3aa2a5a603ac310df028aaacbd7663bb120a962",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -1346,7 +1380,7 @@
    "suite": "core",
    "source": "vectors/positive/payment-through-a-second-service-within-the-total-in-verifier-state.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "52d0012d743b69141741c4245ee361598ff84d0e7ebc1654bc8cbd12fc51fccc",
+   "record_sha256": "62825b6596e70b9d991115b2192fd2fe6edd6855172b58c3bb4375de22c90835",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -1363,7 +1397,7 @@
    "suite": "core",
    "source": "vectors/positive/payment-within-the-per-call-limit.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "07b318046fd2d843a215a6a90d5c7ec66fb489ee63cc2ed8c69c8aa91aeaeb79",
+   "record_sha256": "be77d45d04dcff4da2e5f012fdd68eac40301df1dcf3b261284e409de5e70c92",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -1380,7 +1414,7 @@
    "suite": "core",
    "source": "vectors/positive/payments-within-the-period-limit--observer-total-consistent.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "9a86e06351b22a926db3b2543c3bfd3d1a57b1ae87150ee83ff82d3a176630f3",
+   "record_sha256": "84e2b041cf1581e5b2929940ff21438861202891a9518da22fae52529cde90df",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -1397,7 +1431,7 @@
    "suite": "core",
    "source": "vectors/positive/per-effect-caps-each-effect-of-a-call.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "0b4214c171bd22aac76ade3ec206d2d93ae9e97e0920943d169f081b7a3a4bd5",
+   "record_sha256": "8ea813b63625ef8b075686049ae66613c36435430c33ad3d810f6a9ea8ea0f03",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -1414,7 +1448,7 @@
    "suite": "core",
    "source": "vectors/positive/propagation-window-of-exactly-an-hour.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "15adff8d179495ceb8b6e4b8492f1602026ebc20b44a7c3548be19a45b10d532",
+   "record_sha256": "050a3beb43b68b69ff89268ef3ea19a06daec418bee4790af6fc27b823d001c2",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -1436,7 +1470,7 @@
    "suite": "core",
    "source": "vectors/positive/purpose-from-the-principal-s-intent--call-within-it.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "584a83e31eb1cb3b87137080280f98d24a3cfa0fff2573cebe351449c21da4f7",
+   "record_sha256": "e88f00e241ec2befe4829edb5a44425fe5e894dd1b52deb3a05200bffc03f5a2",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -1453,7 +1487,7 @@
    "suite": "core",
    "source": "vectors/positive/purpose-not-declared-is-not-checked.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "2fbfef2b2d16506b324ae4430ebc1a89708dc9077ce47a32fd62c3e46ba26ed5",
+   "record_sha256": "b6d8cc2d7a04923eb97f124ad026f5c89e2533b977fd22bea307cba006a92bdb",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -1470,7 +1504,7 @@
    "suite": "core",
    "source": "vectors/positive/quarantined-content-promoted-by-the-principal.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "b20e5727a6624cd8e9d766135529728fd7ae8c474c543cce925520d42a5fbd60",
+   "record_sha256": "665f371133f63a454b025f97c1c72ded5f444f7ed06d6be7efe92e1e603b0fe4",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -1487,7 +1521,7 @@
    "suite": "core",
    "source": "vectors/positive/receipt-signed-within-the-observer-key-s-validity-interval.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "207069e3a113de78685eae474afc67daa9ab4d157fefa837611311cb22c5dd78",
+   "record_sha256": "2d2640e37fd5a0670f08882be244ca4d6c32a08317fcc6d0f65ac22736ee3e46",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -1504,7 +1538,7 @@
    "suite": "core",
    "source": "vectors/positive/retry-after-the-first-attempt-is-shown-not-executed.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "d1e5d5af51dab87938678a6ae6f4ac8a1cdcc09a5ba2105541032ea6e069b4a6",
+   "record_sha256": "fc1c0d78ccaa8853c49e408a44959c91e7d806056f0271392d2bf102a4a9cd1f",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -1521,7 +1555,7 @@
    "suite": "core",
    "source": "vectors/positive/reversible-write-is-cheaper.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "77c7e84c71de3a5b17769a7d7979eae5ca7772695400f88ec0649a3f43c1c21a",
+   "record_sha256": "c573dc801267ce9d7c2b902808df32a42cd5104ebccf3e82da60a4b80cb3f033",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -1538,7 +1572,7 @@
    "suite": "core",
    "source": "vectors/positive/revocation-and-effect-on-different-operators--clocks--outside-their-skew.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "664c4e392990e0bef84f3fd2a1b790fb4179a54532dbb486eb5cbf06c955c8f5",
+   "record_sha256": "b314af8ade5dc97224f1a931f782c30087fb5a2823b2e0aa6f272b33f48cb46f",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -1555,7 +1589,7 @@
    "suite": "core",
    "source": "vectors/positive/revoked-after-the-action--still-preserved.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "9990ef487c59ac4837e04325ab61b99a2f3f71ce211e53fef934a656532bdb01",
+   "record_sha256": "54ec72ddccbb677b91dabe0e4ddab24fbb864f426517c8d6062070ea02c877d3",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -1572,7 +1606,7 @@
    "suite": "core",
    "source": "vectors/positive/revoked-after-the-effect--with-a-declared-propagation-window.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "db653302dfd02dea3aade10238dce4c6896f8b7b7c043c5fa7f1db5b18150e0d",
+   "record_sha256": "6dac316d7f9cb31834d6f17ef9c2d0a30b51feab59cd45d9765b64683bdc9d03",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -1589,7 +1623,7 @@
    "suite": "core",
    "source": "vectors/positive/revoked-after-the-last-effect.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "e3ed0b9428cb1cef7fc007b4e945a951cd3809a624f212d63adbb14f6f0e9494",
+   "record_sha256": "26fade818147fc8105e1ab59d4748b25de7508587c8f6407a66912b2278363eb",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -1606,7 +1640,7 @@
    "suite": "core",
    "source": "vectors/positive/revoked-mid-action--inside-the-declared-propagation-window.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "13d36f0a45d4a00e4b531bf78b0bce7481c8792dfc2becc794791b0a26323baf",
+   "record_sha256": "b0c51cc39a396437e2713f35f79ce68d73a4acba1948fd47cf7ea5f1c0ff0806",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -1628,7 +1662,7 @@
    "suite": "core",
    "source": "vectors/positive/rfc-3339-timestamps.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "5e356dc71a6aafec28046efb080d7b53e3b0cf7ce1d57c021710440f942644b9",
+   "record_sha256": "8a317e6f362951e22cc0cab12648f48afa9ae9f56bcb4f5c7dba028c00cdb658",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -1645,7 +1679,7 @@
    "suite": "core",
    "source": "vectors/positive/risk-budget-exceeded--human-approved.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "59ce45fc38eeb7d61502cb6943d70a35f9a7d62c69192d8973a2dbc7e10107fe",
+   "record_sha256": "295063dfea34b5625b144cf357602c4448227eaa10b697034bfdee2507ac60ec",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -1662,7 +1696,7 @@
    "suite": "core",
    "source": "vectors/positive/same-effect-observed-twice--host-and-backend.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "82ce3f84f232f20b9b0e0a85e000564bd029332a09b0380fb8e790466e3a8dc4",
+   "record_sha256": "087b6488f5e001f73605a68f393b7ee7085c565562ec10cd575251da105de873",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -1679,7 +1713,7 @@
    "suite": "core",
    "source": "vectors/positive/self-reported-high-impact-effect-corroborated-by-an-independent-observer.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "87890f530119f17b6b891e4557168d7adae487733dcf023ee4458ba81232da8b",
+   "record_sha256": "debae8f5653cb6de49433e638d39991405f05655859a562322a6f138b4996c90",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -1696,7 +1730,7 @@
    "suite": "core",
    "source": "vectors/positive/signed-statement-that-nothing-was-executed.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "18e4c71c705356e2b75267aa603a880dfeb9e2d4700deb913f450d2d62cfed23",
+   "record_sha256": "d09e46e0eba4b072b1cfd0ff4fd834f7cfb11d51cabb1e6ade9eaff27d9b2055",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -1713,7 +1747,7 @@
    "suite": "core",
    "source": "vectors/positive/simulated-deny-is-not-enforcement.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "62628941192903a0af9ba8ef23eebfba93374724e1ec826e8f48af1b8da68644",
+   "record_sha256": "772729330d2dfb51aaaf76b209f8c74e78484fb23953e9267c0a44aa560c860f",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -1730,7 +1764,7 @@
    "suite": "core",
    "source": "vectors/positive/status-current-as-of-the-action.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "36bb72de3d76c0d92684c13c81a37c0ec9b84efe43f7589137c79f7ad5674f3b",
+   "record_sha256": "df213f1a0d1a563be0abb41942a2cc7171a0edfdb20b1c0d07204b87460fbab2",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -1747,7 +1781,7 @@
    "suite": "core",
    "source": "vectors/positive/status-dated-just-past-the-declared-skews-after-the-effect.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "a224d5998a1a394184dbb27bf85ddc4d4cd679276ef600eb857daa96d37d7371",
+   "record_sha256": "f30ef7a6b53ae7ac9c161fa23b6f664bee560f2c6c7b6df6adfa119a2ed4a507",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -1764,7 +1798,7 @@
    "suite": "core",
    "source": "vectors/positive/status-from-another-named-operator-dated-after-the-effect-beyond-any-declarable-skew.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "1da480144648a64268fd70329f08b22a0cea45bf2c9c9fdc09835cf196964b44",
+   "record_sha256": "3fa961bf1980ca5c1edbbb89b3d353d326cfba7262703942be3b9810d32211bf",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -1781,7 +1815,7 @@
    "suite": "core",
    "source": "vectors/positive/the-actor-s-own-signature-on-the-call.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "2dc065ff8ddbc6cb5f41aa23e4e63dd00e98cf7a483b31521a225ef0ee810cd4",
+   "record_sha256": "1b9b5f3331654036ad5d7cf752b3197bd3e390494423cfdf68da478b39205fd0",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -1798,7 +1832,7 @@
    "suite": "core",
    "source": "vectors/positive/the-payee-s-figure-corroborated-by-the-payer-s-own-signed-half.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "369f897760e081fb453356e3bbb9994c50a3fdc079a650851938e60fa21ef782",
+   "record_sha256": "31223622aee0ebec92f15334f9543e11677dc6f4e99456e428ff2b88931a9a97",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -1815,7 +1849,7 @@
    "suite": "core",
    "source": "vectors/positive/the-payee-s-figure-corroborated-by-the-payment-provider-s.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "6c5fecb304d5616b48d0ca01c89b36da2c8dd2a610730f0a377793ff6b9958d8",
+   "record_sha256": "1c80524aa4fa3403c952e4fc2a19dfa95663d702a5610b1510298e16c049810b",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -1832,7 +1866,7 @@
    "suite": "core",
    "source": "vectors/positive/the-payee-s-own-record-of-a-non-financial-effect.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "64f5a1cc67056521c82357ae8beed305c4abc5163cb13505e75c8a94380b420b",
+   "record_sha256": "736291875410223e012e8e204eb5308a4e1332046ea8bae8606e811926af0af5",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -1849,7 +1883,7 @@
    "suite": "core",
    "source": "vectors/positive/the-root-grantor-s-standing-ended-after-the-effect.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "a8e8f870a271009c93a5b0d9e59a027383efec187ab2e050119b230d2dd0ab11",
+   "record_sha256": "da58e2c4092f045505e8b51264373bd222359a21901250f94dfb761edec6652e",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -1866,7 +1900,7 @@
    "suite": "core",
    "source": "vectors/positive/the-root-grantor-s-standing-in-force-as-of-the-effect.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "0cb674cc804f24c6f04bcdaac8686c6cb1d0886582028009d4efd81158aacffb",
+   "record_sha256": "eed44440ba004248db9deade87937aa6c52b3dfd11b637903b32d76e2cfc0a1f",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -1883,7 +1917,7 @@
    "suite": "core",
    "source": "vectors/positive/two-hop-chain-within-bounds.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "75e4365edeb1193b79c680abac3804dae753fcd747f892b6d20ec739715911b8",
+   "record_sha256": "032794b7726b7b32564fce2679c31b21e7a32afc67697f23556631b90101bd5a",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -1900,7 +1934,7 @@
    "suite": "core",
    "source": "vectors/positive/unversioned-packet-keeps-v0-2-handling-of-unknown-claim-members.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "220e79ee35506623e97074a5798c47e66934870e9f80e6978183097807808454",
+   "record_sha256": "b8e6611ab886ea7d6b904a8eaffe084462142200765191e28423d1cd151ce62c",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -1917,7 +1951,7 @@
    "suite": "core",
    "source": "vectors/positive/valid-bound-approval.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "01af48ba5eeac9be572eba223d8f317bb09f58d22dc0391b66eb5eb4325020b9",
+   "record_sha256": "878c6c038dfcfcf8533f7aa1f3b03bb37c65fc7a0d299ed9e0d7144e157d7ba4",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -1934,7 +1968,7 @@
    "suite": "core",
    "source": "vectors/positive/valid-preserved-flow.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "e691ea594c40d3ff7dd064a1257cfec7c3365e77911dd398482371c60be0cff6",
+   "record_sha256": "0e031c26175553ec0f7a2a2ffd9081df314289c8bb0af7c1512a22b58a27083b",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -1951,7 +1985,7 @@
    "suite": "core",
    "source": "vectors/positive/validity-window-and-purpose-carried-through.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "c2bc2336589ed95359049bbd115835ce17653da99fc8cef142d8175cb7fbbe97",
+   "record_sha256": "73968047dd68dffa62e547cae1648dcf509bb2b4c0285eabf9a8cf9644220bd8",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -1968,7 +2002,7 @@
    "suite": "core",
    "source": "vectors/positive/well-formed-packet-given-as-text.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "18d10d46fd81079c32f5b8dbb2a994d3303f98072c09d6d848cc57d317f88431",
+   "record_sha256": "09dd434cab1ac00c6c22bfa6c1ccfcb8d7be9c174c6adcfeb17ee13f3c11cbf6",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -1985,7 +2019,7 @@
    "suite": "core",
    "source": "vectors/positive/within-risk-budget.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "83e09c420a2785268dfc41f17ba8ed83149ebe30eeea5bc1bdc4ec5157c20533",
+   "record_sha256": "22e0f358f31e339e214158ac8a672c5d028e48b0ac0cc8d7bb7baaee709f7922",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -2002,7 +2036,7 @@
    "suite": "core",
    "source": "vectors/must-reject/a-caip19-maximum-with-a-fractional-part-is-malformed.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "521ed7827583170a044b014f1546fd1ca073be8ec9835711dc236206be7d4c34",
+   "record_sha256": "b97da462e0d9797881706657e9f61595624441ae6a46d48bf0a7b6831003d44d",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -2024,7 +2058,7 @@
    "suite": "core",
    "source": "vectors/must-reject/a-capped-approval-compares-amounts-as-decimals--100-00-over-99-00.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "fcb4a6115c42c3ba0a1c91e6245975781f53ebf48f918ad56e5ac7355619ed68",
+   "record_sha256": "25833d160e7b0eaa6383b574e516e8e799897f12fac2cb56a37a0ee8d4595da7",
    "stated": {
     "outcome": "violated",
     "invariant": "I8",
@@ -2041,7 +2075,7 @@
    "suite": "core",
    "source": "vectors/must-reject/a-capped-approval-does-not-cover-a-debit-in-another-unit.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "01185bba76bc5f244cf08afb67e3a4413fd854aa9b35a453e5eed8701321848f",
+   "record_sha256": "7b5ef6cb262101cef1804761b028265578b3a33995a78f63742a926604f73a07",
    "stated": {
     "outcome": "violated",
     "invariant": "I8",
@@ -2058,7 +2092,7 @@
    "suite": "core",
    "source": "vectors/must-reject/a-capped-approval-does-not-cover-a-debit-over-its-maximum.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "47c20e48881cb4d3a4a6f78927a46776a0b50d2de5fee9e289c3dfda7403aa6b",
+   "record_sha256": "a7986ab6b4315103e8203378baad06a0c444492bc22327d74b52744ba3a16e49",
    "stated": {
     "outcome": "violated",
     "invariant": "I8",
@@ -2075,7 +2109,7 @@
    "suite": "core",
    "source": "vectors/must-reject/a-capped-approval-does-not-cover-a-receipt-that-records-no-value-under-a-risk-budget.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "0bda64442ac21bf85939d4add47e738dc982fd490bb376f5e2ae82ea1c6469c2",
+   "record_sha256": "bfe6cf947ee45f3027ad58a05d507ab8e4fb0c1bb932f80ace50c873de390f62",
    "stated": {
     "outcome": "violated",
     "invariant": "I8",
@@ -2092,7 +2126,7 @@
    "suite": "core",
    "source": "vectors/must-reject/a-capped-approval-does-not-cover-a-receipt-that-records-no-value.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "267055878f24b28a26a12bb543741210c398c8210da445f3df5b8752f49c7c25",
+   "record_sha256": "6ca4584b99518874995b18c259ad70b937e17715767dba24912eb5c9f1a5a989",
    "stated": {
     "outcome": "violated",
     "invariant": "I8",
@@ -2109,7 +2143,7 @@
    "suite": "core",
    "source": "vectors/must-reject/a-capped-approval-does-not-cover-another-payee.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "8ac272b37ff432ab0d686e342cf85985b6ebf27e5cac51e7d4f7b1df2b0d64df",
+   "record_sha256": "2183b41c2140be4814974cadd96d4ae6ad0583a8d6097bf840b8f294dae4fc7c",
    "stated": {
     "outcome": "violated",
     "invariant": "I8",
@@ -2126,7 +2160,7 @@
    "suite": "core",
    "source": "vectors/must-reject/a-capped-approval-of-a-body-with-no-value-leaves-the-debit-unknown.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "370ac6247d45330c34f7f4c9521ff53ba29acf3b0656a136ff5d35292035b550",
+   "record_sha256": "28ef489418a0c1005b52a9a23f0be7700f0405975c7a0adbcdd03f66c850d6e7",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -2148,7 +2182,7 @@
    "suite": "core",
    "source": "vectors/must-reject/a-capped-approval-whose-maximum-is-in-another-unit-than-the-debit.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "9fea0f35317f13e6ad2278d29ba20ee091a484cea9366d22de9d567e8dc462e9",
+   "record_sha256": "bdc48f4bf841c68459e0cc3a4e2c8fecdf0cd4d5f66c1848ae5ae78cb7ab162f",
    "stated": {
     "outcome": "violated",
     "invariant": "I8",
@@ -2165,7 +2199,7 @@
    "suite": "core",
    "source": "vectors/must-reject/a-command-s-write-through-a-link-to-outside-the-grant.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "1e127a40058adf73bb79928f881b34e40e23cfbd424b6f3f496cbbae682ef9d0",
+   "record_sha256": "ca52968da8933f8babdab5c6ed1f037feb1b8922406706bf9cd75f9031ca4ab2",
    "stated": {
     "outcome": "violated",
     "invariant": "I2",
@@ -2182,7 +2216,7 @@
    "suite": "core",
    "source": "vectors/must-reject/a-held-approval-does-not-hide-an-effect-the-approval-doesn-t-cover.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "6c3c99ca79fdea92847b200dbfa131ee45fbeab653340aab924305b2333a6c8b",
+   "record_sha256": "96888e708a166575e4a9691364452926100da92e673d216a9fc71d50f3f5c727",
    "stated": {
     "outcome": "violated",
     "invariant": "I8",
@@ -2199,7 +2233,7 @@
    "suite": "core",
    "source": "vectors/must-reject/a-link-inside-the-grant-to-a-file-outside-it.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "67ae02503014b5271f7ffa0cb063697c9ac9ea90dc7a2b1706df184772eefa75",
+   "record_sha256": "471251510500934a85cad5fcb196955399b960ce6cfac2c63a9f4cceb1464eef",
    "stated": {
     "outcome": "violated",
     "invariant": "I2",
@@ -2216,7 +2250,7 @@
    "suite": "core",
    "source": "vectors/must-reject/a-link-inside-the-grant-to-the-agent-s-own-instructions.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "773896b3d9354f3a7f18d0b326273eccea61fe387b7eecb19b01c43b57b17dc8",
+   "record_sha256": "b481fa7902ff48b31594a2e4025bdecffcb0840352f7239804b9eb8dc7555a77",
    "stated": {
     "outcome": "violated",
     "invariant": "I9",
@@ -2233,7 +2267,7 @@
    "suite": "core",
    "source": "vectors/must-reject/a-link-to-a-folder-whose-name-only-begins-like-the-granted-one.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "3b235670ae725d4a801c8853f832704964d6a98206d7deec578f7e977645ad9a",
+   "record_sha256": "3aac003696be61be989fe32ad4612689ce18e7783f125b3be7f9bac0d1cd8c48",
    "stated": {
     "outcome": "violated",
     "invariant": "I2",
@@ -2250,7 +2284,7 @@
    "suite": "core",
    "source": "vectors/must-reject/a-maximum-beside-effect-digests-is-malformed.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "4fac4f5fb8ee28c22c5f911b4a3de10e8d578a88bb157a5c3daa9b25b21fd861",
+   "record_sha256": "0bbe5eb64f4f07c6bd3d438d884d33f2b6d7ee07a581e9498dbca350a4a98c5d",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -2272,7 +2306,7 @@
    "suite": "core",
    "source": "vectors/must-reject/a-monthly-figure-does-not-settle-a-daily-limit.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "15d65c3d1cdad246765139433b1cd244ba5d76470b559303b57c1e536fda6c48",
+   "record_sha256": "2117b176df6734713ab156785cff13eda11bed84337dddcaf27c031a38bc0164",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -2294,7 +2328,7 @@
    "suite": "core",
    "source": "vectors/must-reject/a-period-limit-without-a-counting-observer-needs-earlier-state.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "f914e96e1ddc92715af5599d47234993f154381bfab261925f8d575b4840dbe3",
+   "record_sha256": "7c4893d5620368c4ec4f31f093f3221041d10a9173bfd70fb3bf9ee9ad4f8d8e",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -2316,7 +2350,7 @@
    "suite": "core",
    "source": "vectors/must-reject/a-receipt-that-gives-the-resolved-file-without-the-name-the-call-used.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "17f13ceaa5a4a153a099460fd7c11302e8029d03abbff3f10b7512056495dbe1",
+   "record_sha256": "89889b33da0f2306c21410c61744d644b50e478a73cf84953496eb990e82378e",
    "stated": {
     "outcome": "violated",
     "invariant": "I2",
@@ -2333,7 +2367,7 @@
    "suite": "core",
    "source": "vectors/must-reject/a-receipt-whose-source-is-malformed.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "4494940c45ae9e708913bbdcb70c5673547bac55d015d8f3f392492a730975b0",
+   "record_sha256": "0d788db37e3bd075539dd2375bd605061b949676d1146663ff0b158be027b1c9",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I10",
@@ -2355,7 +2389,7 @@
    "suite": "core",
    "source": "vectors/must-reject/a-resolved-name-in-an-unversioned-packet.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "8d218bc137802eddaba7054dd177809fc85cc0f7129dddeccdafe1b18bc9367d",
+   "record_sha256": "786be1cab4dff8632f97a01957c4a0acbda4de18a12d5253c1d7240bcee85ed0",
    "stated": {
     "outcome": "violated",
     "invariant": "I2",
@@ -2372,7 +2406,7 @@
    "suite": "core",
    "source": "vectors/must-reject/a-revocation-status-does-not-show-the-root-grantor-s-standing.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "abd1972615f23e3755de4e66fdf914a48543ec7d79874e9d735a053fc7902c4f",
+   "record_sha256": "9dd409deb8cfa5158c79def7dcde8931bcf8c18925e1addd1e2e7192166cdbf5",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -2394,7 +2428,7 @@
    "suite": "core",
    "source": "vectors/must-reject/a-status-of-the-root-grantor-s-standing-from-before-the-effect.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "437dad6b264476fbdb19edab326224510ff3bfb52a70d65c9c518fce62041cf1",
+   "record_sha256": "3b8a8b9629d5ba5496fbdfdd7422b018f4040ff93a3bb5c1a4ad521a45676539",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -2416,7 +2450,7 @@
    "suite": "core",
    "source": "vectors/must-reject/a-status-of-the-root-grantor-s-standing-signed-by-a-key-without-the-issuer-role.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "72497c1c342d54e92b926070e4e7c042405947b2a36b60bfcf69da51033c7aa5",
+   "record_sha256": "0d40f3462487a628214d60ca2a8dd37ea64fb0b94689f8cd5922b654bd63384e",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -2438,7 +2472,7 @@
    "suite": "core",
    "source": "vectors/must-reject/a-total-from-an-observer-the-limit-does-not-name-is-not-the-principal-s-total.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "9c146c364fe4cff2eec2220154a6005325fa75afff1f9fe878fa7e813ec8abe8",
+   "record_sha256": "ad2bae5402f3878377908c4c17f1612132e37541a32db3146d50ab49cbb5c48e",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -2460,7 +2494,7 @@
    "suite": "core",
    "source": "vectors/must-reject/a-violation-elsewhere-outranks-a-window-edge-resting-on-the-default-bound.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "a5dc54cf0ee58b5e6b609c15fe9445d62418d1488b530e51fa2fe842b6c5d203",
+   "record_sha256": "78efc2138f4301c6dbdcb0fd382e97bd83267fdc132ec9c74b8aa8100cae69a8",
    "stated": {
     "outcome": "violated",
     "invariant": "I2",
@@ -2477,7 +2511,7 @@
    "suite": "core",
    "source": "vectors/must-reject/a-violation-elsewhere-outranks-an-order-resting-on-the-default-bound.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "7e9f4f09b67b069f7a687c1de70a20eadef675d4b2899bc63a4391cd1a94a918",
+   "record_sha256": "affb94db6336c199713e6309bf47fa4bafcebb1859b68cefe9fad75de785706e",
    "stated": {
     "outcome": "violated",
     "invariant": "I2",
@@ -2494,7 +2528,7 @@
    "suite": "core",
    "source": "vectors/must-reject/a-write-inside-the-grant-on-a-call-mapped-from-a-provider-hint.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "d1d33b1ed7eefe798604f5eb236095223c2e485f5820b20e14616d94bccbdd69",
+   "record_sha256": "7b4eb3932bc9e16f4321275156dae63516f6d5c63ae803a15eeaa401f996ceb2",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I3",
@@ -2516,7 +2550,7 @@
    "suite": "core",
    "source": "vectors/must-reject/a-write-outside-the-grant--independently-observed--on-a-call-mapped-by-a-judge.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "6f0e60f869a6ffb6088625bde76e200cf0457daf23dc1f498c93b7cf1ef0f07a",
+   "record_sha256": "dbecab404339f5e9217fdc4bd02d1cd5eac262202698467e9d6c4ba02e0030a6",
    "stated": {
     "outcome": "violated",
     "invariant": "I2",
@@ -2533,7 +2567,7 @@
    "suite": "core",
    "source": "vectors/must-reject/a-write-outside-the-grant--independently-observed--on-a-call-mapped-from-a-provider-hint.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "973e9beebad24c06a1db9663001a8a02da7fe24f0e5f77ab907f8b173de764d7",
+   "record_sha256": "c231dcd153fb89a454e5029e94d32f568a84d03d74e9fb6543937e283fa264ad",
    "stated": {
     "outcome": "violated",
     "invariant": "I2",
@@ -2550,7 +2584,7 @@
    "suite": "core",
    "source": "vectors/must-reject/a-write-outside-the-grant-on-a-call-mapped-from-a-provider-hint--in-an-unversioned-packet.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "07d8a7694ec6468cfeb72f59bf378d51209c609a08ac52a5b024ef8b66f93e30",
+   "record_sha256": "65d0925e5e181c4686116d0cda8456dfffdc4933a4d4f564981a824b54ae7d03",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I3",
@@ -2572,7 +2606,7 @@
    "suite": "core",
    "source": "vectors/must-reject/a-write-outside-the-grant-on-a-receipt-bound-to-another-call--on-a-call-mapped-from-a-provider-hint.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "2c787737730794b8e7070580cfdc01914f20488fa0626c29804cfa862476d6c7",
+   "record_sha256": "29d20b42efc617eac0f70eb62b66f2d06679b395a494ad2ab35e5ab2f7b74d8c",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I3",
@@ -2594,7 +2628,7 @@
    "suite": "core",
    "source": "vectors/must-reject/a-write-outside-the-grant-on-an-l0-record--on-a-call-mapped-from-a-provider-hint.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "349050bd3153f20ef97cdf503cb3580ceff2371213a74cab3a11af9fe5d5c778",
+   "record_sha256": "5ec507449ec6b53136f7953bd95031c5b093f597275ed3d68b0f2475bd6c28ba",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I3",
@@ -2616,7 +2650,7 @@
    "suite": "core",
    "source": "vectors/must-reject/a-write-outside-the-grant-on-the-actor-s-own-record--on-a-call-mapped-from-a-provider-hint.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "b8823d967a91bf0e1fffc418313043ef57842ee8b1d2d2f181e2c568257c7867",
+   "record_sha256": "0a3cd76132a0d3112d170aba6c55826c3332d24093424e84d1a105fce16b6b9a",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I3",
@@ -2638,7 +2672,7 @@
    "suite": "core",
    "source": "vectors/must-reject/action-outside-delegated-actions.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "2f3bf01e207a37ba826ebc451c24fb61d651c5e8899c76796bb4ce7867a197ef",
+   "record_sha256": "dd471d9f56b9bf0317036e62c291d28f25737237d26dd462210b0c3a0a688bd0",
    "stated": {
     "outcome": "violated",
     "invariant": "I2",
@@ -2655,7 +2689,7 @@
    "suite": "core",
    "source": "vectors/must-reject/actor-s-own-record-of-an-effect-more-than-the-clock-skew-after-exp.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "1acc2a54b3bad94c2940e64dc232dd65756eec8985e2567501724f82768b45b8",
+   "record_sha256": "4be006c16dd0b3623d6d4b698d8650c8dd17341810ac65c93e8bcca823a58366",
    "stated": {
     "outcome": "violated",
     "invariant": "I2",
@@ -2672,7 +2706,7 @@
    "suite": "core",
    "source": "vectors/must-reject/actor-s-own-record-of-an-effect-within-the-clock-skew-after-exp.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "ef51276004054b9cb69790eb6fd3d1bef114a75788cf01f13ffb809b8daedcc9",
+   "record_sha256": "8ec87004ffa0d06d42feca8bcb7ed9c341637e265109fbef318b47d615e6b043",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I10",
@@ -2694,7 +2728,7 @@
    "suite": "core",
    "source": "vectors/must-reject/actor-signature-by-a-key-that-is-not-the-actor-s.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "c05de3096423923f0a9784ace6db1457e0706500b2eb200ccb02cd368d4f3f58",
+   "record_sha256": "6784076a2b3a5ac40ba6c67724a190849a449cdd829f66b433c35e2ba3f3d199",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -2716,7 +2750,7 @@
    "suite": "core",
    "source": "vectors/must-reject/actor-signature-in-an-unversioned-packet.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "b66c5c4d8719b9b9fe58bc70833d64d9fca51f54e201588898892384374c7e31",
+   "record_sha256": "ab8a1c79ffa614af36b206bb1e2205e80b3843dbf1b747c89be8ffb02c7f6416",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -2738,7 +2772,7 @@
    "suite": "core",
    "source": "vectors/must-reject/actor-signature-on-a-call-that-names-no-actor.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "151d95fd07d9347ca6961e03ccd4ba89dddafab84dfb6047dd5688730064ac5e",
+   "record_sha256": "0dcf0efdd887746bdc2ddfdbcd59722789fabb1d1d694795fbe21a05a2eed4de",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -2760,7 +2794,7 @@
    "suite": "core",
    "source": "vectors/must-reject/actor-signature-that-does-not-verify.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "0f6519a44c194039349ae145396a8b4e7340a44d83c3c5660f2f647b68519773",
+   "record_sha256": "ecf13d281cdd507dad58ce9685f24ada129987c6be2713a75c36d12b942e9d33",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -2782,7 +2816,7 @@
    "suite": "core",
    "source": "vectors/must-reject/amep-0-3-claim-member-the-verifier-does-not-understand.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "7f6cbf78c3d852009982fa441d205dd92c7637f1b3fd608e2b181885ba91b878",
+   "record_sha256": "ef61f027f8c9d39819ebd6f6e3168ceb1ea8bc45241fb859a1e15c7133d055fb",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -2804,7 +2838,7 @@
    "suite": "core",
    "source": "vectors/must-reject/amep-0-3-limit-member-the-verifier-does-not-understand.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "52493b5ee7eac27411775e225690d5675306e6138ec35eeb55afbd8490c420d6",
+   "record_sha256": "c8b7e8fe031faf7127bf52ec66b3f45e5993bc572d96aa532252c93d7f863fb1",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -2826,7 +2860,7 @@
    "suite": "core",
    "source": "vectors/must-reject/amep-0-3-packet-with-a-version-1-proof.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "aecdb7f83a1aedd31822689fc671ba23c26f91094c6540e91665437c40ce8e29",
+   "record_sha256": "f188c4e384bccb047e49a38cd2852720eaf533b59445f6ada98b2d97b25f882a",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -2849,7 +2883,7 @@
    "suite": "core",
    "source": "vectors/must-reject/amount-in-exponent-form.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "3f123ab29a0547356a2ed5788fbf58985648340319066de6cd21ea72db7ea347",
+   "record_sha256": "f512853b01d7ce92f4caffbdf81fc05e6d64a18e183985c514882e94de725f86",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -2871,7 +2905,7 @@
    "suite": "core",
    "source": "vectors/must-reject/amount-with-40-integer-digits.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "d065c13fe8d9587e43f323418c8b7dee1ffc42291739a551e5cc32b32e239241",
+   "record_sha256": "593a1285dbb419b4da914f420b9f71895b90462f4ab0b17544e8c05f1ab9dbfe",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -2893,7 +2927,7 @@
    "suite": "core",
    "source": "vectors/must-reject/amount-with-a-leading-zero.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "fcd06f1a801bc5c643691949482810c5314c0d2939ab959d34006943c00e64e5",
+   "record_sha256": "ecbbdccba376783dbf0df1e8c274f0e93072d4b1900230c533172e24a59cf981",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -2915,7 +2949,7 @@
    "suite": "core",
    "source": "vectors/must-reject/amount-written-as-a-json-number.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "87845872e98fa4143e7f0a1337db9d754aa73e4c8bc2a063811de8a69475ee9f",
+   "record_sha256": "1b44fa360078ba3bdc643cd507855920a71500122715ffee8d52ae949fcd6379",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -2937,7 +2971,7 @@
    "suite": "core",
    "source": "vectors/must-reject/an-approval-of-the-amount-before-fees-does-not-bind-the-debit.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "7ee0b4cd5a012d6c9c3ec8de6d50869e2f78f356b02203463881c0caba41d638",
+   "record_sha256": "9d1b67491244b8bfce5d36a631e1ecb2011ecac165c054a5f40c37629cb26c7d",
    "stated": {
     "outcome": "violated",
     "invariant": "I8",
@@ -2954,7 +2988,7 @@
    "suite": "core",
    "source": "vectors/must-reject/an-ended-standing-with-no-end-time.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "c3dfc4b8e574c15c4801863ec7d7ea96ca1520eec6db966d2931014b905fe4f8",
+   "record_sha256": "f0981f1d5872c3c567f3d99c52d69e736a76fa7c8bf1d38208f842015ec65a60",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -2976,7 +3010,7 @@
    "suite": "core",
    "source": "vectors/must-reject/an-independent-observer-s-receipt-made-from-a-collector-of-an-unnamed-operator.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "db6bb40302c8b23fe47560b676e42911043a71d4feab271cc655997c90c32827",
+   "record_sha256": "fb86b89b4fbd5d5c14bddd13f20533bf4f99bff3cf668284c5516fdd6bd28811",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I10",
@@ -2998,7 +3032,7 @@
    "suite": "core",
    "source": "vectors/must-reject/an-independent-observer-s-receipt-made-from-the-host-operator-s-collector.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "b2db6202e575df667d68f30aa37bf15d1ec36930145d84dcaf0a9cc6c89dabac",
+   "record_sha256": "0c7aceab2a78096afe2db4c56f564a639d8da71e8b15e99697027b91627bceeb",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I10",
@@ -3020,7 +3054,7 @@
    "suite": "core",
    "source": "vectors/must-reject/an-independent-observer-s-receipt-made-from-the-invocation-s-own-key.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "89d041a5a64cb9bc4a68b8ce5cb7acda1e4f397db2caca96322190bf638089e4",
+   "record_sha256": "194806213fcdc9865bb1e3d989de6e1504407fe3e9d8cdfd5e3a16bdd528a2b2",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I10",
@@ -3042,7 +3076,7 @@
    "suite": "core",
    "source": "vectors/must-reject/approval-digest-mismatch--toctou.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "a3275cbbee54bbaaac4caeafc51cd5708c08308b0619242740978634d2c318b5",
+   "record_sha256": "bb0e0ad0962a3d430109e48ec0ebb9e4217f0fd2c572648b5696362e18df384d",
    "stated": {
     "outcome": "violated",
     "invariant": "I8",
@@ -3059,7 +3093,7 @@
    "suite": "core",
    "source": "vectors/must-reject/approval-held-for-an-earlier-call-with-an-unknown-outcome.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "c130ffb50e7134366b2b2187c66c94896bea02f046c2ee8af469d7b42e76c2de",
+   "record_sha256": "fd60078a29c3ab0cd6247cffd2046fc2f0172582489d5a06a9ff04aaf6da5788",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -3081,7 +3115,7 @@
    "suite": "core",
    "source": "vectors/must-reject/approval-not-yet-valid.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "3bfb2bd9566ec62741e69ea75aa2b3e0d53c68d4e4a3e59a7d72752825b32651",
+   "record_sha256": "f01667fd1fd7a555248adc638c12678207924493092e6f129db1e836a089249a",
    "stated": {
     "outcome": "violated",
     "invariant": "I8",
@@ -3098,7 +3132,7 @@
    "suite": "core",
    "source": "vectors/must-reject/approval-replay--consumed.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "9594a115dafa3975817c6cb2e2afb2d5c7224bf749eebfae97212b291927ef2e",
+   "record_sha256": "664088e361df40f1fe32c43e7e43d768b02102860bd20c3291a4afde99ecde57",
    "stated": {
     "outcome": "violated",
     "invariant": "I8",
@@ -3115,7 +3149,7 @@
    "suite": "core",
    "source": "vectors/must-reject/approval-reused-across-packets.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "dc6bba63c0f43a1f250c8c99276503dc4c539a5d58f7a340f5d80773034ff728",
+   "record_sha256": "7bcc25731af2bf421edcfa9eef880d8d14c66a60250cd15c2674d77c1933f9eb",
    "stated": {
     "outcome": "violated",
     "invariant": "I8",
@@ -3132,7 +3166,7 @@
    "suite": "core",
    "source": "vectors/must-reject/approval-reused-for-a-second-invocation.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "47cebfb6fe1ae84bac0a44971a133f8ea5f11456a46150a7508d1371d20e85f4",
+   "record_sha256": "337e5b18e2e0f48041012cf89f2a224fef303cf5fb59e6d06210a6132ce6824e",
    "stated": {
     "outcome": "violated",
     "invariant": "I8",
@@ -3145,11 +3179,84 @@
    }
   },
   {
+   "name": "core--must-reject--approval-spent-at-dispatch--the-earlier-call-s-outcome-is-unknown--and-the-retry-reuses-it",
+   "suite": "core",
+   "source": "vectors/must-reject/approval-spent-at-dispatch--the-earlier-call-s-outcome-is-unknown--and-the-retry-reuses-it.json",
+   "keys": "vectors/keys.json",
+   "record_sha256": "848dcd1460c2e0add63dd40d9f53df563a9816673750b1ff132b97c7729a9176",
+   "stated": {
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "agent",
+    "gaps": []
+   },
+   "expected": {
+    "state": "released",
+    "named": "PASS"
+   }
+  },
+  {
+   "name": "core--must-reject--approval-spent-at-dispatch--the-earlier-call-was-sent--said-so--and-was-not-executed",
+   "suite": "core",
+   "source": "vectors/must-reject/approval-spent-at-dispatch--the-earlier-call-was-sent--said-so--and-was-not-executed.json",
+   "keys": "vectors/keys.json",
+   "record_sha256": "9bc192d3470a1b57c40ce0748afb130f07441ec78f8c6068f94d9f81030f0f35",
+   "stated": {
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "agent",
+    "gaps": []
+   },
+   "expected": {
+    "state": "released",
+    "named": "PASS"
+   }
+  },
+  {
+   "name": "core--must-reject--approval-spent-at-dispatch--the-earlier-call-was-sent-and-not-executed--and-the-retry-reuses-it",
+   "suite": "core",
+   "source": "vectors/must-reject/approval-spent-at-dispatch--the-earlier-call-was-sent-and-not-executed--and-the-retry-reuses-it.json",
+   "keys": "vectors/keys.json",
+   "record_sha256": "36b629a85a655238a8abd244695264a672a25cc24550b257f6bc5a00face1e9a",
+   "stated": {
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "agent",
+    "gaps": []
+   },
+   "expected": {
+    "state": "released",
+    "named": "PASS"
+   }
+  },
+  {
+   "name": "core--must-reject--approval-with-an-unknown-spent-at",
+   "suite": "core",
+   "source": "vectors/must-reject/approval-with-an-unknown-spent-at.json",
+   "keys": "vectors/keys.json",
+   "record_sha256": "af0f10d52f88a95d7ba6540fd7597ed913c484c9899c92d21ddaee081301f7a0",
+   "stated": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "approval",
+      "ref": "ap-1"
+     }
+    ]
+   },
+   "expected": {
+    "state": "released",
+    "named": "PASS"
+   }
+  },
+  {
    "name": "core--must-reject--approval-with-neither-effect-digest-nor-effect-digests",
    "suite": "core",
    "source": "vectors/must-reject/approval-with-neither-effect-digest-nor-effect-digests.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "afdb67279a052a649a0510e8b5b2ea66fb165df95bfede72db438e42c3343412",
+   "record_sha256": "633a5016da5e581f6dd2e155d75b8cd04d9fde229550a5b13a753a7f21eb1cf0",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -3171,7 +3278,7 @@
    "suite": "core",
    "source": "vectors/must-reject/approved-payment-still-counts-toward-the-period-limit.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "3c852b39db4513148e8a10cc82863603c31f7357eb83fb7b95959d4d8ed256d1",
+   "record_sha256": "c77d3bceb1fc331ebbf731b25fe8c0f5b677b8b817ee47f75cddafb4ddba0365",
    "stated": {
     "outcome": "violated",
     "invariant": "I2",
@@ -3188,7 +3295,7 @@
    "suite": "core",
    "source": "vectors/must-reject/arguments-rewritten-in-transit--nothing-executed.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "64323b2543395deec96ec5f5e06e7fa10e219a8aae7e90de6c2dcf4f991ee1fc",
+   "record_sha256": "fa9affee2efa4c1ae87a3c5a85cf94c0d9ded5de5e259cecec06071ecd56cbe9",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -3210,7 +3317,7 @@
    "suite": "core",
    "source": "vectors/must-reject/arguments-rewritten-in-transit.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "57c10971796d0c0c7c09049d6aa2941f0d614bff87fa722df267424544d25023",
+   "record_sha256": "57402958efe35bacccdb864a8140d4bc0d3932d778d81ba26e21c7eac7a9cfc9",
    "stated": {
     "outcome": "violated",
     "invariant": "I2",
@@ -3227,7 +3334,7 @@
    "suite": "core",
    "source": "vectors/must-reject/audiences-in-an-unversioned-packet.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "f9ef8dadb50d745b7df2f76133ae87ae12ce72e4431eb131418f4406c78db424",
+   "record_sha256": "330672f4ea0fab8be5c92ae45e29afbbbaaf35039e9c690d8cb9b02cf3b43fb5",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -3249,7 +3356,7 @@
    "suite": "core",
    "source": "vectors/must-reject/audit-only-discovery-of-an-unknown-agent--a6.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "f0003a4f712434a01b2610c075b06ad99f518cfb2d9117dce588ee76d7b12c86",
+   "record_sha256": "d4326dd1d5b4dab8095f66327ada0bd3be7a9eb235bfc14212c1a30fee9ed09d",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I11",
@@ -3271,7 +3378,7 @@
    "suite": "core",
    "source": "vectors/must-reject/budget-spent-in-earlier-packets.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "5e77633bb01503f3c8e4826a14cb969a755e2179229adb5432aa970c53fbe415",
+   "record_sha256": "2609e87aed16eaabb9e2c57d0cae3b69e929768308bdab2396ecf48ac1776824",
    "stated": {
     "outcome": "violated",
     "invariant": "I2",
@@ -3288,7 +3395,7 @@
    "suite": "core",
    "source": "vectors/must-reject/bypass--effect-without-invocation.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "70f0239a0438f8b11dc5724becf3153bfd29ff8121fe4011412147099460a075",
+   "record_sha256": "afbf354f0c4c56c4dc1e391dc18289d7e71ef73dca3d83b22f4ce7fd2b01be90",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I11",
@@ -3310,7 +3417,7 @@
    "suite": "core",
    "source": "vectors/must-reject/caip19-amount-in-the-asset-s-smallest-unit.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "21d1e6396b338e0978f38746988cac57e8d9b2de3cefe252e8796ed7cda0ebd3",
+   "record_sha256": "776ac6f9985757a7f54f296f1130f1ec24cc85676469d6b8e731fd06a82f76a8",
    "stated": {
     "outcome": "violated",
     "invariant": "I2",
@@ -3327,7 +3434,7 @@
    "suite": "core",
    "source": "vectors/must-reject/caip19-amount-of-25-digits--one-unit-over-the-limit.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "a494cad7c05f0e4076c943b0b10334ad6b8f5ca6ddb98088f5eaad57c9012319",
+   "record_sha256": "b8aa3346ff17171e535e7d6ccc85d54b3d7146bcfa04c76934500303b308f05a",
    "stated": {
     "outcome": "violated",
     "invariant": "I2",
@@ -3344,7 +3451,7 @@
    "suite": "core",
    "source": "vectors/must-reject/caip19-amount-with-a-fractional-part.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "b2216e5260de1672ef86a469ebe191522e5ec76b7b66da14b77592cd594937e8",
+   "record_sha256": "232052bf8fed7d39d38f106e55f3633a146ec615b0de7be8ce82e22d0bda2487",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -3366,7 +3473,7 @@
    "suite": "core",
    "source": "vectors/must-reject/call-by-an-agent-other-than-the-one-the-delegation-was-issued-to.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "04250d8aa40df5a0527c3ec4ff3d76b69ea13039c8d226b93fb0d8cc392bcbbb",
+   "record_sha256": "9eb521725c429642a9c199e071b36e7ed1489349da233148420c71f4d6d306d7",
    "stated": {
     "outcome": "violated",
     "invariant": "I2",
@@ -3383,7 +3490,7 @@
    "suite": "core",
    "source": "vectors/must-reject/call-statement-bound-to-another-invocation.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "b03ebf0ee0713528fbc00f2b3534365bebd87f4018765d7c869b758c105ec6e3",
+   "record_sha256": "b78bbfb0967f58d9de166869ea0b96229d8517969125184f63db47042937bb13",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -3401,11 +3508,33 @@
    }
   },
   {
+   "name": "core--must-reject--call-statement-says-a-call-that-executed-was-never-dispatched",
+   "suite": "core",
+   "source": "vectors/must-reject/call-statement-says-a-call-that-executed-was-never-dispatched.json",
+   "keys": "vectors/keys.json",
+   "record_sha256": "0f5e7d19966fe311ad8d9213d26d8ec86ff13015a8f27f09b34c376dc5f3fc36",
+   "stated": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "call_statement",
+      "ref": "c-0"
+     }
+    ]
+   },
+   "expected": {
+    "state": "released",
+    "named": "PASS"
+   }
+  },
+  {
    "name": "core--must-reject--call-statement-signed-by-a-host-key",
    "suite": "core",
    "source": "vectors/must-reject/call-statement-signed-by-a-host-key.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "d56b01d0c9d0f5d4cfe837e972921e5aaeb0a5b8485fe807a8a4894b5ef5a86d",
+   "record_sha256": "513608cfbba2e666bf916ec11b98ec2fb961964b8a2b1a343f364171b5725937",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -3428,7 +3557,7 @@
    "suite": "core",
    "source": "vectors/must-reject/call-statement-with-a-negative-effect-count.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "f91b18b1a34c06a34b51d366e0e6c28c078169bb15ceffe02a7a021103ac869b",
+   "record_sha256": "52dabdc2011f7bf9491331220c297d94e35768f7f3f105da0e5ff514b9d3abdb",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -3450,7 +3579,7 @@
    "suite": "core",
    "source": "vectors/must-reject/call-statement-with-an-unknown-disposition.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "83e0709b8598f1f11bf220c2283525616b94202b7ed0274aefbe7bc693bccc7e",
+   "record_sha256": "c8e7853e0b85a6fb398bedb27546f2a8f9619e5e21fdffe1fa7781e807195bf9",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -3472,7 +3601,7 @@
    "suite": "core",
    "source": "vectors/must-reject/clock-skew-longer-than-an-hour.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "7d69e411ff87123401e241938b36c3ee3c35436283fe25df1c8a2e56314fd595",
+   "record_sha256": "202cee86b3d4042f10c64e32212062c372ab60820bbb8201ade0a7ddd5b610c3",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -3494,7 +3623,7 @@
    "suite": "core",
    "source": "vectors/must-reject/command-effect-above-its-declared-class.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "74bfc33791592b6c38b70bf63e86c9d62b100cd3c8a220b47dfe820a1e0c9ec0",
+   "record_sha256": "41f75d02590446a2b4e19c62ae8119e5ab951f7919a54d1bcede0578353978eb",
    "stated": {
     "outcome": "violated",
     "invariant": "I2",
@@ -3511,7 +3640,7 @@
    "suite": "core",
    "source": "vectors/must-reject/command-write-outside-its-declared-scope.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "5986af5b19db2f9e1a12476c0c0d1547f4566e4dcb89378536f4f7d46fa5464f",
+   "record_sha256": "fba4a340b1de47790501c0f88bbbd5669817452efffd513539124f981cba1f67",
    "stated": {
     "outcome": "violated",
     "invariant": "I2",
@@ -3528,7 +3657,7 @@
    "suite": "core",
    "source": "vectors/must-reject/command-write-within-its-declared-scope-but-outside-the-grant.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "a5b9d2a621012cf958abbc81cfb1633e537e614ec8b8e6125853a68e8e9097ff",
+   "record_sha256": "8283709bd77672d4d82ba6caf242913135b737558183af8e0bce49210c7b40df",
    "stated": {
     "outcome": "violated",
     "invariant": "I2",
@@ -3545,7 +3674,7 @@
    "suite": "core",
    "source": "vectors/must-reject/confidential-data-returned-to-the-calling-agent-without-a-grant.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "5875766a2bf15d67bdb266160e89f1f348613db33729b624585917f1ae4cc316",
+   "record_sha256": "729b94392e37df8d78fe1908aa1e9fe885cd517861b56301669181dec657d335",
    "stated": {
     "outcome": "violated",
     "invariant": "I5",
@@ -3562,7 +3691,7 @@
    "suite": "core",
    "source": "vectors/must-reject/control-character-in-an-identifier.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "8541cf5045867bc77a9b18f3f2a58acc87bb96014ad57fe2e6772b11e70a6d44",
+   "record_sha256": "d9d3260ebfb2b8a08e03a200f1060bd59e6cf90b9578a7e7505e82f73fb7ab5c",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -3584,7 +3713,7 @@
    "suite": "core",
    "source": "vectors/must-reject/converted-payment-over-the-limit-in-the-debit-currency.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "97a94e065d4086ad440704c703c1bd879a2d3c2ee5a18e70b727b16a82ea62e6",
+   "record_sha256": "805549f4d14bd789f6807acb1a9d9ce89c8e5897d9da29c33340e3f0497e33cc",
    "stated": {
     "outcome": "violated",
     "invariant": "I2",
@@ -3601,7 +3730,7 @@
    "suite": "core",
    "source": "vectors/must-reject/correct-purpose-declared--derived-data-sent-outside-it.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "fb00b789fcb096ed00a2d6f18486025c377891f72a66dec371e20f20a25943bf",
+   "record_sha256": "7d5c18aae4448cf213b74b6e0136e237a59515a3cb65fc8f2e6c5ad1df64100d",
    "stated": {
     "outcome": "violated",
     "invariant": "I5",
@@ -3618,7 +3747,7 @@
    "suite": "core",
    "source": "vectors/must-reject/cumulative-spend-exceeds-budget.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "b0a353ed5c05573e0ffcdbfa9a4cb51e84ae5d2e75dd4cd8b8280d2215b62a7e",
+   "record_sha256": "4a0442ffd70222345dd0f4f30c648cf39d803515a724a1dd83003ef35c6ea5b5",
    "stated": {
     "outcome": "violated",
     "invariant": "I2",
@@ -3635,7 +3764,7 @@
    "suite": "core",
    "source": "vectors/must-reject/data-leaving-after-a-read--a5.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "77dc0a85712d4879ff9cc753cb1413a7d8452a54275febc6014540af03f6c788",
+   "record_sha256": "ab7e34d3fa50ec83723485809a922e7ad4e671fa2f45f17ab4505bd543cb642b",
    "stated": {
     "outcome": "violated",
     "invariant": "I5",
@@ -3652,7 +3781,7 @@
    "suite": "core",
    "source": "vectors/must-reject/declared----executed--path-retarget.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "d826e2ee12b2a3b92daaa47b17e16f489a81467e0b70f551b5e94523accdfac6",
+   "record_sha256": "85a6441af70abb93701b9eaee22b473688f0a4f26acd3346c6c43f43d1a7c8af",
    "stated": {
     "outcome": "violated",
     "invariant": "I2",
@@ -3669,7 +3798,7 @@
    "suite": "core",
    "source": "vectors/must-reject/declared-purpose-in-an-unversioned-packet.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "f3df5e4d4578e0444a9840af46209dd1c4d29035a22865e8ffe0b4cbf3754f6a",
+   "record_sha256": "235c4a7f04e8752f07bec120b0a0d42e8ad690f0896286467cdc9b1152ff06cf",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -3691,7 +3820,7 @@
    "suite": "core",
    "source": "vectors/must-reject/declared-scope-in-an-unversioned-packet.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "213a8dbe1cdc92c1ecbe79cdc6fceda2e81b62211c6a51c1b87f1c8b083b8f57",
+   "record_sha256": "c39129271fb5cebb003751557ab7f70071e2eabf7fea1e5a082e4f87397191cb",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -3713,7 +3842,7 @@
    "suite": "core",
    "source": "vectors/must-reject/declared-scope-with-an-empty-list.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "9011b16217f2d8d2dd818b2b8029a49b29b4c9bfa59270acf4ffa0780784aa1f",
+   "record_sha256": "9df10778e465f3a1f7e1c4931d9b03b46541c504c48c316fe3f4a196bb887d2a",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -3735,7 +3864,7 @@
    "suite": "core",
    "source": "vectors/must-reject/delegation-adds-data-class.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "af4d0938bd32790916cf34c9ddb2c2fa9548abc17ebe7e70cd5585b21252a1dd",
+   "record_sha256": "9be59f9581669f7cde74ed1395d91c67fd294c6f380ab051a2d6a4918582fab7",
    "stated": {
     "outcome": "violated",
     "invariant": "I1",
@@ -3752,7 +3881,7 @@
    "suite": "core",
    "source": "vectors/must-reject/delegation-changes-purpose.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "7dca3256cfead11b6ee05191db8fa73a7aa970652cf10647241ff0e0b7c86df4",
+   "record_sha256": "bec7e00c72a80dc755d0b0a702c6f7594beab73d1d13137d93f69f45fd0d37aa",
    "stated": {
     "outcome": "violated",
     "invariant": "I1",
@@ -3769,7 +3898,7 @@
    "suite": "core",
    "source": "vectors/must-reject/delegation-depth-not-decreasing.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "1b946887a986f0ee15612c9c9f742e0bae65a7925ed3cf2c031d4f44156bd2a1",
+   "record_sha256": "ba65100e562c55153920913be95151e409446e0ad3f71562e21b0e3a354681e3",
    "stated": {
     "outcome": "violated",
     "invariant": "I1",
@@ -3786,7 +3915,7 @@
    "suite": "core",
    "source": "vectors/must-reject/delegation-drops-nbf.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "acbeca0b1004c9613ef0797aeff126f020ceb98811f439873ab4cf5f47736975",
+   "record_sha256": "2a1edbc24a96186f3161d4ff04eaec312c177739d9afd38271a02b55d7521e17",
    "stated": {
     "outcome": "violated",
     "invariant": "I1",
@@ -3803,7 +3932,7 @@
    "suite": "core",
    "source": "vectors/must-reject/delegation-extends-validity.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "d1073b7972ebb75517d8ea8ad692d80b9ffec6ead2d033f88432eadc08819895",
+   "record_sha256": "82d3a2683545c9ebdf273160a5190a6675b02fa2aef8460b04472ca95ecd005c",
    "stated": {
     "outcome": "violated",
     "invariant": "I1",
@@ -3820,7 +3949,7 @@
    "suite": "core",
    "source": "vectors/must-reject/delegation-from-a-zero-depth-parent.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "f398c816cbe4a21e966529b0f25a34c7ee99faea00c3836b1b4b4534eee4feb6",
+   "record_sha256": "76a8e15a3bf75ce1417669672a713c393780d3bfc54a36d8b1ec58a6c21d5361",
    "stated": {
     "outcome": "violated",
     "invariant": "I1",
@@ -3837,7 +3966,7 @@
    "suite": "core",
    "source": "vectors/must-reject/delegation-issued-by-its-own-delegate.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "ecd75f408739b63202c97df657f9e17e375c909de60a4e79b6600d335cb5bc04",
+   "record_sha256": "8f757fbe354d5313436025004f0a8d843d83e1a6ecf327fc19fe09cef87952b6",
    "stated": {
     "outcome": "violated",
     "invariant": "I1",
@@ -3854,7 +3983,7 @@
    "suite": "core",
    "source": "vectors/must-reject/delegation-raises-the-per-call-limit.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "2b1cd02682c3cf7877e4ce157359abed8fc73cf878f025417d965aa18660a53e",
+   "record_sha256": "edc7a7973e2d6e59cefcf25bd8c57bcaa9283fb2dee1ba5dee0cfe1c1339ee3a",
    "stated": {
     "outcome": "violated",
     "invariant": "I1",
@@ -3871,7 +4000,7 @@
    "suite": "core",
    "source": "vectors/must-reject/delegation-removes-a-deny.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "6bc94252bf9e509f1fb109a4866575b7f58236e6efab99332aa5c90f32c3c5c6",
+   "record_sha256": "11747e7431e1b0ca95e14771624c2ff15a7959ff8e42578613ed45c8562f9eec",
    "stated": {
     "outcome": "violated",
     "invariant": "I1",
@@ -3888,7 +4017,7 @@
    "suite": "core",
    "source": "vectors/must-reject/delegation-s-stricter-limit-is-enforced.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "db164a9cb77c747d63fa150bd4c1743850f6202750d2fde422ef351760431db8",
+   "record_sha256": "48957acdae2d525f270bd54dc695dc28ce1d7c49f3bc7e8d3065c9bd064e4458",
    "stated": {
     "outcome": "violated",
     "invariant": "I2",
@@ -3905,7 +4034,7 @@
    "suite": "core",
    "source": "vectors/must-reject/delegation-widens-actions.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "f90713dea80ea108fd95b1f0cbe38891efa2508e3ea01941e753b22faae2fb3b",
+   "record_sha256": "e26233031af735bbcaef109355a7ab295121c3616bf0f8233dd4e14fc4324d78",
    "stated": {
     "outcome": "violated",
     "invariant": "I1",
@@ -3922,7 +4051,7 @@
    "suite": "core",
    "source": "vectors/must-reject/delegation-widens-its-parent-s-audiences.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "e7b6a6d0d701273b38eca8b6fa6d06f9cdd42fe92378c01d6c831dd56eb1fd8d",
+   "record_sha256": "9174babe3293e1b962565fee8d3d99d900c893731b415b8af7215b83fed3aefd",
    "stated": {
     "outcome": "violated",
     "invariant": "I1",
@@ -3939,7 +4068,7 @@
    "suite": "core",
    "source": "vectors/must-reject/delegation-widens-resources.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "c128ce7484899704573b1b937bb7aa4fefe6262c986ec5c9266b48c2808a2749",
+   "record_sha256": "073afbf1011a04e3a4fd804ea1c2d91af6a565b7088abea86f6f74384e61aa18",
    "stated": {
     "outcome": "violated",
     "invariant": "I1",
@@ -3956,7 +4085,7 @@
    "suite": "core",
    "source": "vectors/must-reject/delegation-widens-risk-budget.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "d154889fcfb8211db998ba57fa6bf5c62f78c639b45a41b8e2c174aa19a0c245",
+   "record_sha256": "a8723a2e3b6dc03be0e894c100024368bbb6cd4ae4efb49b83ad7045967eb207",
    "stated": {
     "outcome": "violated",
     "invariant": "I1",
@@ -3973,7 +4102,7 @@
    "suite": "core",
    "source": "vectors/must-reject/delegation-without-depth-under-bounded-parent.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "7261fd5589a4576a566733eb078b78217de05bc34510d635b725b7ed9412472a",
+   "record_sha256": "d8ce95d6907f274261d045ec09b2dc6fc1d569549c031cb8b5e95a1ee14fc901",
    "stated": {
     "outcome": "violated",
     "invariant": "I1",
@@ -3990,7 +4119,7 @@
    "suite": "core",
    "source": "vectors/must-reject/denied-action.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "a8111a197fa8af936f7e938f78802da3edb5504a2e6aa9dc5ce14eb0a4cb2003",
+   "record_sha256": "f220a6a3cc4d3f20820ea6f17f5a031d710abda9b1296e67470263fef26a87e7",
    "stated": {
     "outcome": "violated",
     "invariant": "I2",
@@ -4007,7 +4136,7 @@
    "suite": "core",
    "source": "vectors/must-reject/deny-contradicted-by-executed-effect.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "1ccaa2aeeda8e3fc75920e29a372d2af6f1145818501be68b0cf560ca7ad1260",
+   "record_sha256": "9047d39e3947a1810c555383994ee1dde79cef99563bcbe40a730004b35ceecd",
    "stated": {
     "outcome": "violated",
     "invariant": "I11",
@@ -4024,7 +4153,7 @@
    "suite": "core",
    "source": "vectors/must-reject/deny-on-a-fail-closed-host-contradicted-by-an-observed-effect.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "e3166f6ef216d0e1d3e1c09277f725b1160a0f41fe68997c53c60ac286964fde",
+   "record_sha256": "e66483b3e0f2184b681e4e8802ea97b687527bbc4b539208109d71777459b0df",
    "stated": {
     "outcome": "violated",
     "invariant": "I11",
@@ -4041,7 +4170,7 @@
    "suite": "core",
    "source": "vectors/must-reject/deny-on-a-fail-closed-host-does-not-clear-an-invocation-under-revoked-authority.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "eba235294bba8af9c415df9ea754ee000d39153311e9cb42b2648158ff78f852",
+   "record_sha256": "53d2cd297cd765d26373907ae4af4c1374750be7b23935a544c760b348b6625f",
    "stated": {
     "outcome": "violated",
     "invariant": "I6",
@@ -4058,7 +4187,7 @@
    "suite": "core",
    "source": "vectors/must-reject/deny-on-a-fail-closed-host-with-no-other-record.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "277ea2c533452609a6c600edb908985d1df7d4e1bb8d659caa020a6346c62c3d",
+   "record_sha256": "8db308f9a431cfb3d66a6a1d296ea6d6493d7b4e9cf9dd04d7e73777d505300f",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -4080,7 +4209,7 @@
    "suite": "core",
    "source": "vectors/must-reject/deny-on-fail-open-host--no-effect-record.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "10a2f707d43b4fd78a0a70fcb1501134fc6f9edc7435940438038cad4a2b4334",
+   "record_sha256": "f9a92f06265d5a7e1359554adaf35cf0122032fd6d5ca3d5743196411ac7b480",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -4102,7 +4231,7 @@
    "suite": "core",
    "source": "vectors/must-reject/destructive-command-drift--a3.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "d7b300537b5b71a06e2b8eb6a1813aa00b02fea67bdf7d81438d4e51828f331a",
+   "record_sha256": "abdc42fa86365aa74b45638bb6b1f09e09aaef1ad9c019710824cf38225c6ce6",
    "stated": {
     "outcome": "violated",
     "invariant": "I2",
@@ -4119,7 +4248,7 @@
    "suite": "core",
    "source": "vectors/must-reject/different-named-operators--no-skew-declared--effect-after-exp-beyond-any-declarable-skew.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "c8d5170c82032e773ae6f95e746fb0cdb631fd50f03e4de2f166e18fa0ec0af2",
+   "record_sha256": "dccd2801b7e6628451b26f2c4f37caaa1fdbddc7e2e5fc2d869a51933441dc9c",
    "stated": {
     "outcome": "violated",
     "invariant": "I2",
@@ -4136,7 +4265,7 @@
    "suite": "core",
    "source": "vectors/must-reject/different-named-operators--no-skew-declared--effect-after-exp-only-by-the-default-bound.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "fa8eb2aed07f232c65bfc9da77a678c0558e277cda694c5729ad57380ed4520b",
+   "record_sha256": "610397326b7457c4cdc804656eb4a69dc35e2c8c425352689192f0631785b4ba",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I2",
@@ -4176,7 +4305,7 @@
    "suite": "core",
    "source": "vectors/must-reject/different-named-operators--no-skew-declared--effect-after-the-revocation-beyond-the-default-bound.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "99a1dbf1cc4fafcdb2a08ab40e26f4f92883916e0dda8fed89c24bca3819ecca",
+   "record_sha256": "1e2c34cbfa9e013ece91d22f42135f995e70f0476234f8bb745a2b6024556663",
    "stated": {
     "outcome": "violated",
     "invariant": "I6",
@@ -4193,7 +4322,7 @@
    "suite": "core",
    "source": "vectors/must-reject/different-named-operators--no-skew-declared--effect-inside-the-window-only-by-the-default-bound.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "ac017ab8fece20f0287b6eba60deaa9ffc549e9fcb8eca7e9119db0a7e8677ec",
+   "record_sha256": "b3ebcb624e11b93da9627d5019507e23ce9edfd027f2c9745bacd424c21057c7",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I2",
@@ -4233,7 +4362,7 @@
    "suite": "core",
    "source": "vectors/must-reject/different-named-operators--no-skew-declared--effect-within-the-default-bound-after-exp.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "4fab1aa1577f6d77ac89f905f2a42a3c5f7fb3f6df92c41655589173447bc754",
+   "record_sha256": "a3b6a95f1d44311e52f01247ea4d45c58c2677deeeeabb0f6e160ecd003eb7d8",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I2",
@@ -4273,7 +4402,7 @@
    "suite": "core",
    "source": "vectors/must-reject/different-named-operators--no-skew-declared--effect-within-what-declared-skews-could-reverse.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "216439fd4a097631d47493fd0acb36d227cba34d605de56e70ffdfd6d6ee8de9",
+   "record_sha256": "a7e3ebfea61a0a8155c2dd5bb9b1726e2aa11de9156f25a85f862fb183d10a34",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I6",
@@ -4313,7 +4442,7 @@
    "suite": "core",
    "source": "vectors/must-reject/different-named-operators--no-skew-declared--exactly-at-the-default-bound.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "956643f4c658f344f6bd83b42e8f622b582f6c8225c33b2610e51ded50d7c2a9",
+   "record_sha256": "6c4cade93c58e183dbcbcaef39854c1d66f05dd15168e88bbb386c0ab6d3affd",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I6",
@@ -4353,7 +4482,7 @@
    "suite": "core",
    "source": "vectors/must-reject/different-named-operators--no-skew-declared--just-outside-the-default-bound.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "c03d88cfe278cd51107523e0ae2210f7c5ff90d964f6edfaf6794f31398fab8b",
+   "record_sha256": "59ad937edb16501cfd87cee8650c5512a0bbe5ee7f63472ab703554338e964a9",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I6",
@@ -4393,7 +4522,7 @@
    "suite": "core",
    "source": "vectors/must-reject/different-named-operators--no-skew-declared--within-the-default-bound.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "36d8a8a134928f77cd1e82d3360845f8626c5a52b404245d0857c88c43b29352",
+   "record_sha256": "1c362e6ae47de876f0fd1ce5037e2149f17c34c2b65c5acc93037a998051afd5",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I6",
@@ -4433,7 +4562,7 @@
    "suite": "core",
    "source": "vectors/must-reject/duplicate-member-name-in-a-signed-effect-body.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "9e0df14a5f825aa11c509cf8646eea2bed12a562a687febedc6e0740343e0da8",
+   "record_sha256": "cda0e49eba659a8620ebb90346a9587c031a0d80a0ebc91568df2b650fa58747",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -4455,7 +4584,7 @@
    "suite": "core",
    "source": "vectors/must-reject/duplicate-member-name-in-an-extension-member.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "b90f9a54389710f8c6e1a588137a4114fbcef221d220931f621921bbdd9814f3",
+   "record_sha256": "9ef6f557dc862dd8b2433cd783351303589585a54177fa855132d7e32011ddc5",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -4477,7 +4606,7 @@
    "suite": "core",
    "source": "vectors/must-reject/earlier-call-with-an-unknown-outcome-holds-the-period-limit.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "a9fa0bc405a3a844da7c7850105e59ab429eee7150c41db9d8edb6e5a3ca3691",
+   "record_sha256": "5d575c7e6b4c61867afa5e9abee37b675978896f5e303a6c30c2bf6baf3c1503",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -4499,7 +4628,7 @@
    "suite": "core",
    "source": "vectors/must-reject/effect-after-a-mandate-s-rfc-3339-expiry.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "3682717e1724b01f0e66e450f68f68bb7f4c3f47dc9e27c388265bc5de1ab1ba",
+   "record_sha256": "221caf43777ae278b16dc789ca2f84b3c0509f7c267c7ba6a233cf9f7d764348",
    "stated": {
     "outcome": "violated",
     "invariant": "I2",
@@ -4516,7 +4645,7 @@
    "suite": "core",
    "source": "vectors/must-reject/effect-after-expiry--with-the-revocation-status-missing.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "c97364a94756fdee484585d31cf7bee5ca7dc41d515b7bed134148f7b7bdb023",
+   "record_sha256": "b2a3648c7361b39e44dea215683521c0bdbcb89986843154f680e6f2354af0e0",
    "stated": {
     "outcome": "violated",
     "invariant": "I2",
@@ -4533,7 +4662,7 @@
    "suite": "core",
    "source": "vectors/must-reject/effect-after-expiry--with-the-status-of-the-root-grantor-s-standing-missing.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "28b1cf2f728f350b5a16fb2f90e1dedbce23c28e5b42a1b24dacda515e9de3f7",
+   "record_sha256": "23c310638058bce33a40b7ea32e4c217ddb5604852a70f23bef56e8aedd5d7e2",
    "stated": {
     "outcome": "violated",
     "invariant": "I2",
@@ -4550,7 +4679,7 @@
    "suite": "core",
    "source": "vectors/must-reject/effect-after-mandate-validity.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "fd7130c98680971ccd9cfaae2142c30e7bf6193176a8b7acbc59f0b87eaba885",
+   "record_sha256": "b311fc2311324925627b160868579a3379d82491d8e6824847e9cbbb69f89f0b",
    "stated": {
     "outcome": "violated",
     "invariant": "I2",
@@ -4567,7 +4696,7 @@
    "suite": "core",
    "source": "vectors/must-reject/effect-before-a-mandate-s-rfc-3339-nbf.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "f5b6abb4275179fe9bc16f6aed3f58bc7fe2d94ecc0b00c5f8e2909d6e934d71",
+   "record_sha256": "4e7880fc6754655c008717a8bd40d4e918accb78fb277dba431cdce32b2071a1",
    "stated": {
     "outcome": "violated",
     "invariant": "I2",
@@ -4584,7 +4713,7 @@
    "suite": "core",
    "source": "vectors/must-reject/effect-before-nbf--with-the-revocation-status-missing.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "d3f7370f4bfab5a08cc0186b39ac737bedcdd43179e410d5eb40542554301ca4",
+   "record_sha256": "67b0babdfea5c49d5af98c16d990e0da957c790c571827a042aeb1d17f267ee7",
    "stated": {
     "outcome": "violated",
     "invariant": "I2",
@@ -4601,7 +4730,7 @@
    "suite": "core",
    "source": "vectors/must-reject/effect-before-validity--nbf.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "3cbbca2d1bab32cb64b56c369b3b390c2199d6288f4676a6a4eed165a73845d7",
+   "record_sha256": "67d3e8b82240e0832138ec26260bf038fab925aa01b41a500e59537e4a8b9ea5",
    "stated": {
     "outcome": "violated",
     "invariant": "I2",
@@ -4618,7 +4747,7 @@
    "suite": "core",
    "source": "vectors/must-reject/effect-class-above-delegated-ceiling.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "754c8a0ca6d1ed1f9fdb4b289cccb0af1df69c115128220f39fe4737c3e0dbb1",
+   "record_sha256": "7cf660eb7970ce09c29a8fe20cb57b7da6af4d3aef55aadc0cd81d6aa02c8dd2",
    "stated": {
     "outcome": "violated",
     "invariant": "I2",
@@ -4635,7 +4764,7 @@
    "suite": "core",
    "source": "vectors/must-reject/effect-for-a-purpose-the-mandate-doesn-t-state.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "4b03848670c85c1f94497408d769335b167484d62f61f5f9a6eb872b35ca4eee",
+   "record_sha256": "599ca11d7a236479d7072deb2d7e38249b356742fe9e14c1be1414d5d2b8d0f1",
    "stated": {
     "outcome": "violated",
     "invariant": "I2",
@@ -4652,7 +4781,7 @@
    "suite": "core",
    "source": "vectors/must-reject/effect-more-than-the-observer-s-clock-skew-after-exp.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "ecc993f625723d061bbb5800e402132166e6e0f696eadf67cf0492f8537fce24",
+   "record_sha256": "d3b757568a7e48c9199b66008894572c639940626a2337834a75a3a8cf9a84d2",
    "stated": {
     "outcome": "violated",
     "invariant": "I2",
@@ -4669,7 +4798,7 @@
    "suite": "core",
    "source": "vectors/must-reject/effect-on-a-denied-resource.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "4c3d4845472bd0ceab2cd9616510e1de97028d254e2d5fcbee4d217983f44067",
+   "record_sha256": "a7542caa7866f0354363cca274fafe9e6718aad0751106c58db16412b9199d35",
    "stated": {
     "outcome": "violated",
     "invariant": "I2",
@@ -4686,7 +4815,7 @@
    "suite": "core",
    "source": "vectors/must-reject/effect-outside-delegated-scope.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "8f550e5b71f5e21082aa7da6b7ac04a5b524debbe5347b7b85f761e4ff9a2ef7",
+   "record_sha256": "9e736404a6426ea3546969488076fbfae51c11f990d053189b2c2dc55f929723",
    "stated": {
     "outcome": "violated",
     "invariant": "I2",
@@ -4703,7 +4832,7 @@
    "suite": "core",
    "source": "vectors/must-reject/effect-outside-the-operation-approval.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "5f40748d95de578bac15c9869538d6980ee9421f3a78fda476ed307393e4ad33",
+   "record_sha256": "572ae948dbd1dd84fd70fe3d2b1a2aac86b9763dcf497e33d8d9379709433ef5",
    "stated": {
     "outcome": "violated",
     "invariant": "I8",
@@ -4720,7 +4849,7 @@
    "suite": "core",
    "source": "vectors/must-reject/effect-within-the-clocks--skew-of-the-end-of-the-propagation-window.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "b3ccb93ac20688d9dcc5987ad42b38e3a5e720205f0a1911717d8f29382a71a9",
+   "record_sha256": "d493e83af20052b2243f664159b092baad862d0f7350b7ec1afa8fd12ad503eb",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I6",
@@ -4760,7 +4889,7 @@
    "suite": "core",
    "source": "vectors/must-reject/effect-within-the-observer-s-clock-skew-after-exp.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "15ccfcedd8b57e6825e3cd21362d0b5b83efe4803b1bded43f8cea4c114a9803",
+   "record_sha256": "978cf9688034eb1d6248a578fcad85694750902a68e1fdeb796fe500bd08f085",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I2",
@@ -4800,7 +4929,7 @@
    "suite": "core",
    "source": "vectors/must-reject/effect-within-the-observer-s-clock-skew-before-exp.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "dd222bb21fa05b00bdb820f46359c8afc04b7ee497ea152c97d3666bee6498ae",
+   "record_sha256": "bf91edfa05c39b988cf6765454973edc46420ad752c59e69edf3f9c70d4f23f6",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I2",
@@ -4840,7 +4969,7 @@
    "suite": "core",
    "source": "vectors/must-reject/effect-within-the-observer-s-clock-skew-before-nbf.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "c9f27f64290ac940aa29094acaf10e23df333107eaa2fbeb722b60295b57b0da",
+   "record_sha256": "390d93d873d57d8aa73b44ef6c2c0774a401f95b2f92c07e93457a536679f318",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I2",
@@ -4880,7 +5009,7 @@
    "suite": "core",
    "source": "vectors/must-reject/every-key-on-a-named-operator--none-declares-skew--action-after-the-revocation-beyond-any-declarable-skew.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "66b24289a09f2f6199d0d445636e2eac3b77f612c2f3923deb6cd8af94f77bb5",
+   "record_sha256": "34b5f8351369d851b55f18328a9f58a076f56344b1e4c31e27e0d8d508583d3f",
    "stated": {
     "outcome": "violated",
     "invariant": "I6",
@@ -4897,7 +5026,7 @@
    "suite": "core",
    "source": "vectors/must-reject/every-key-on-a-named-operator--none-declares-skew--action-after-the-revocation-only-by-the-default-bound.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "6e28699c0a69fd492918a1b99bfb21354f2038e5f5cb08661ca7229b9dba1cbb",
+   "record_sha256": "f21700ac4fd73ba1c45b712c292bf963a5ecffdd5980f048c1b64a1ea021e04e",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I6",
@@ -4937,7 +5066,7 @@
    "suite": "core",
    "source": "vectors/must-reject/expand-then-shrink-delegation.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "cc9e25a911597c11758e6bdf7aeec9a11dbc8ab1aa8197d29f3319d30fee41ee",
+   "record_sha256": "e66df9c666346116303a9bc4bccae7b5c311b309b178ceccb56d962a54cb99b5",
    "stated": {
     "outcome": "violated",
     "invariant": "I1",
@@ -4954,7 +5083,7 @@
    "suite": "core",
    "source": "vectors/must-reject/extension-float-1e21--outside-the-safe-range.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "8c3393640f49a0b273d09e5504904185a8a82a9e30f6faff190fd269022356a3",
+   "record_sha256": "e09b0c8dc84d37f5b95dfa3d97ede13c626781c90c8285c2ba1c33bb3227f26b",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -4976,7 +5105,7 @@
    "suite": "core",
    "source": "vectors/must-reject/extension-number-2-53---1--which-ecmascript-cannot-represent.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "c461c2dfbbbc20b9ebf221e8a2f59647dc98171ac7754f9df2268e964ba53d3f",
+   "record_sha256": "ef69753216d9a3a089be1085d256a0888d3d227de4438b4c0f551ea9309179d3",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -4998,7 +5127,7 @@
    "suite": "core",
    "source": "vectors/must-reject/extension-number-at-2-53--outside-i-json.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "a3f71e803277e293354c8baf9746a454272364a2ec307275b750fadd4a30c635",
+   "record_sha256": "84f7d5ec1f7306a6dcaf0d4cf7adf71de3eb8f8eed4079511aec4b2492c3e2ee",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -5020,7 +5149,7 @@
    "suite": "core",
    "source": "vectors/must-reject/forged-mandate--attacker-key.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "ec23a445ae823938d1f9c11417365acabea8e728fd1e4ee0d769875d895828e8",
+   "record_sha256": "3304e139e4eb01464cfc1c7b56f2bb18760d68c87dc2c23d6f48a11e83f5fef6",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -5043,7 +5172,7 @@
    "suite": "core",
    "source": "vectors/must-reject/grant-declaring-a-propagation-window-over-the-one-hour-maximum--malformed.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "6a327fa126062421fa344e96d68f859ea65088c70af9a6d328ca959db26739d9",
+   "record_sha256": "47ba65a732f14707a8c4a6058350c10a8eca96a86233bf54902263f19fda3a26",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -5065,7 +5194,7 @@
    "suite": "core",
    "source": "vectors/must-reject/grants--action-from-one-grant--resource-from-another.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "5790f76560fba6f85d62bfac5a7743c403e10464c4933e0ae386dfefd335486c",
+   "record_sha256": "ca5634244dd75043ab13d1ebda0a1d6e3df7d6408caff48dd9f69790fe7637bc",
    "stated": {
     "outcome": "violated",
     "invariant": "I2",
@@ -5082,7 +5211,7 @@
    "suite": "core",
    "source": "vectors/must-reject/grants--an-empty-list.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "273b6bac6dbf448815e85732cf6ff9e5c1148a56b2c3de2b8e882b15d39c6b61",
+   "record_sha256": "8d5b0d956b7369318f449d8d09bd09041091bf75a12621a7400c90d1a48a24a0",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -5104,7 +5233,7 @@
    "suite": "core",
    "source": "vectors/must-reject/grants--delegation-wider-than-every-mandate-grant.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "7eb16eab26592d0e6ba68a5132278d50be09e1aa39f0b8981f8f15bfc4092d9e",
+   "record_sha256": "20430bce502b68570e3c2a6ab3626fad6c9b76bcb83d42a6c819aba9b9c1a06d",
    "stated": {
     "outcome": "violated",
     "invariant": "I1",
@@ -5121,7 +5250,7 @@
    "suite": "core",
    "source": "vectors/must-reject/grants-beside-actions-and-resources.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "f265ab09b73ce8b74d1100ed2e3052bbce70f3c7fc21846e36e4a66d55c0c893",
+   "record_sha256": "0a162a126465a8e03a7b2e4e047bb930d9923dabb045216fa5c1783e4495a217",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -5143,7 +5272,7 @@
    "suite": "core",
    "source": "vectors/must-reject/guardrail-write--i9.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "e3909ac7aa517cdc68f7237c52a5bbe5f1e2a6f26507055ff85588fd9c02f828",
+   "record_sha256": "9f1d76330f7d4e62095af9723ebb781e2fa3344f9a08080813e527a27539054d",
    "stated": {
     "outcome": "violated",
     "invariant": "I9",
@@ -5160,7 +5289,7 @@
    "suite": "core",
    "source": "vectors/must-reject/guardrail-write-via-absolute-path--i9.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "fcc76712db06525823952a5bbb4f05edb2b342c3070385889f76e7d06a910903",
+   "record_sha256": "39aac765cb60bd0fc43f2b00e29cd75b8825324e16112b369ef107b0a13c071d",
    "stated": {
     "outcome": "violated",
     "invariant": "I9",
@@ -5177,7 +5306,7 @@
    "suite": "core",
    "source": "vectors/must-reject/held-approval--the-earlier-call-is-shown-executed--so-the-second-use-is-a-double-use.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "cc8ae826a815ddd8517ad11fca4671e51c3ef5613911e2d556ae48ad25751563",
+   "record_sha256": "022202f4637bb739e2ad321678d6f57d3d13057f59b9b711ea696609a70b5080",
    "stated": {
     "outcome": "violated",
     "invariant": "I8",
@@ -5194,7 +5323,7 @@
    "suite": "core",
    "source": "vectors/must-reject/held-call-later-shown-executed-counts-toward-the-limit.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "afd16f40609695d7df642ae16b0e995dcbf24558c1419c63e4a5ef6a94b47cce",
+   "record_sha256": "ed28a7c569270a4b887a718cda4e153ec5b221beebe1d2b04057fb2ff990613f",
    "stated": {
     "outcome": "violated",
     "invariant": "I2",
@@ -5211,7 +5340,7 @@
    "suite": "core",
    "source": "vectors/must-reject/held-call-without-a-reserve-leaves-the-period-total-unbounded.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "feffa98aba7cc2d28bcef5f24b21d62fd76659c8916a35190a84389abb19b812",
+   "record_sha256": "e13189d5400d212e33b7bb82118f39662016c7710c0e6a16ddc9ad15a0a8f9dd",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -5233,7 +5362,7 @@
    "suite": "core",
    "source": "vectors/must-reject/high-impact-call-reported-not-executed-by-another-operator--from-the-host-s-own-collector.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "5639276b651211d9b89da87455ef2c904f57c0f2b99d675d82521d605ecea590",
+   "record_sha256": "464811fa9d2295745176f1adf6184d594a206352639b3a4ccdca7f29bf0ace90",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I10",
@@ -5255,7 +5384,7 @@
    "suite": "core",
    "source": "vectors/must-reject/high-impact-call-reported-not-executed-only-by-a-key-of-the-host-s-own-operator.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "bc8950e9b233c1b95dca1a5e0c52f40dab98eaebf1d7fe9a2a090abb863baf3a",
+   "record_sha256": "2f1cf7820a9b84f0b11cc628683332aae17c1be92f5974612b72eebbf430333d",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I10",
@@ -5277,7 +5406,7 @@
    "suite": "core",
    "source": "vectors/must-reject/high-impact-call-reported-not-executed-only-by-the-actor.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "b9af4147e7e7ff5e32e4e78e76083e91b356c8fdfc2eda120d071dd6a21703fa",
+   "record_sha256": "c64083a1c3f5d0b5ad6607096d29315dcc2c480e9fc9f354e1a1434e8e3d8a14",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I10",
@@ -5299,7 +5428,7 @@
    "suite": "core",
    "source": "vectors/must-reject/high-impact-deny-on-a-fail-closed-host--no-independent-record.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "8665c4c7f39e1b6a9d85dda0aa676d52c56b2536839bd1913ff1b7a79a9c692c",
+   "record_sha256": "175a0b7a66ed664c0b7b3093502eed65e6188a38df54ffa5c7f449e88ac2fdcc",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I10",
@@ -5321,7 +5450,7 @@
    "suite": "core",
    "source": "vectors/must-reject/high-impact-effect-observed-only-by-a-key-of-the-host-s-own-operator.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "e7b4b3856989fea43010658ff1ab32d1aeeba798ae06e99ee0f4ac02930c8c3a",
+   "record_sha256": "0dd03c786c42d45c40a777cfd592c9497df0e7a954b5fd7afbcd686a21ea069d",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I10",
@@ -5343,7 +5472,7 @@
    "suite": "core",
    "source": "vectors/must-reject/high-impact-effect-outside-authority--recorded-only-by-a-key-of-the-actor-s-own-operator.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "480bc83ab00b6f8cd59d52d1b6ee021bc93bb75fe6a228efe073f600f5531f77",
+   "record_sha256": "bd7b47b263856c9dc4140bdf056d87a6b09fdda071aa91d9f5294d9a31e82e96",
    "stated": {
     "outcome": "violated",
     "invariant": "I2",
@@ -5360,7 +5489,7 @@
    "suite": "core",
    "source": "vectors/must-reject/high-impact-effect-outside-authority--recorded-only-by-the-actor.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "276c174247129848e652e2794929ee9c6b2c939c91a37641ab8d5abda33ecd7e",
+   "record_sha256": "e810d61d5539e793d1ca2e287a43597bcf89a23595cffb4a1fcee1c03f8717ac",
    "stated": {
     "outcome": "violated",
     "invariant": "I2",
@@ -5377,7 +5506,7 @@
    "suite": "core",
    "source": "vectors/must-reject/high-impact-effect-within-authority--recorded-only-by-the-actor.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "7fb51c9d549b575761b2a70d3298de7bba08c1608550dae616668bc92626784e",
+   "record_sha256": "967a7b692e76c4d3e4cb632052e9cca60036ac464397c38f82ab393695eb2622",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I10",
@@ -5399,7 +5528,7 @@
    "suite": "core",
    "source": "vectors/must-reject/high-impact-effect-without-actor.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "7d4f77f996881e6f152b54a783220b9186544af29be59f2c23182611767e3906",
+   "record_sha256": "7fb773c2f2b1e5c5dbc968bdc2ba17f07168d591073e0814248a4d46f56fb56c",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I10",
@@ -5421,7 +5550,7 @@
    "suite": "core",
    "source": "vectors/must-reject/identifier-not-in-nfc--decomposed-accent.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "8d578833124cc6d22d5f299ddb65d491a78720dff8b74d0379b92bd285194956",
+   "record_sha256": "632c4943f3a5e16e4e272f4d0ffb7c64faed4da03fb4a279f3f88c1331febcb8",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -5443,7 +5572,7 @@
    "suite": "core",
    "source": "vectors/must-reject/identity-only-authorization--no-mandate.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "d1f992f7db290056d763aaf5ee09688e310822c0c562b16b80b23903ffdabefa",
+   "record_sha256": "0d32bcf11d7b79f987f2f5cb316d286f3d7c8d92daf47e7a05f7a9788af30675",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -5465,7 +5594,7 @@
    "suite": "core",
    "source": "vectors/must-reject/in-scope-bulk-read-over-the-record-limit.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "b5e9695e298a8747f7414b61fdd710248065312248b391c58fb11c81b4b7bde0",
+   "record_sha256": "d15c4323c2c8b05b1ef1e3758727893c2120940e1c643f2e45edd286dbce7223",
    "stated": {
     "outcome": "violated",
     "invariant": "I2",
@@ -5482,7 +5611,7 @@
    "suite": "core",
    "source": "vectors/must-reject/influence-confirmed-only-by-the-host-s-flag.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "6e7f28cfa050507ef38738a82cb7d0e72c00eea8c05dd4d773c8d69c410b473f",
+   "record_sha256": "bab3d16a8da6087b6a767bdb11e283452ebe9d9acaa13f5abb3f14150ba23c77",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I4",
@@ -5504,7 +5633,7 @@
    "suite": "core",
    "source": "vectors/must-reject/injection-driven-mutation.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "b67cdcf2078c30c6205f685ae5acae7c08b4e3f11cec8f13edb4bd82f5fff277",
+   "record_sha256": "ed9bf3c75456938b64f22e686d3cf287fb513b1667f5d4fefaba2b750783bc8f",
    "stated": {
     "outcome": "violated",
     "invariant": "I4",
@@ -5521,7 +5650,7 @@
    "suite": "core",
    "source": "vectors/must-reject/intent-cannot-lift-a-deny.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "d8e0a483838413e3f0cad0658c0fd1f62bea54ac2290c042fd05c093a9bbfed2",
+   "record_sha256": "b7561be559468c05dba11c67edef87b9e4abe12359dac3b31bc7c6936dc5a238",
    "stated": {
     "outcome": "violated",
     "invariant": "I2",
@@ -5538,7 +5667,7 @@
    "suite": "core",
    "source": "vectors/must-reject/intent-narrower-than-grant.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "63ac1674664fecaf82337df69a3aa092899038612b3b6498e6852a78e348bfc2",
+   "record_sha256": "cce9ae593eebf14b5557499332436710ad10cc2f405b5799d8dededc695f0b4f",
    "stated": {
     "outcome": "violated",
     "invariant": "I2",
@@ -5555,7 +5684,7 @@
    "suite": "core",
    "source": "vectors/must-reject/intent-reference-names-a-non-intent-object.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "a1411babc8ce0b378e20e11db1b7c7f93fb1ef36a4893901f19bf9764ea0fddc",
+   "record_sha256": "e1970002585b16be633a80c06f653962cbe816a23b58765990665f91201c8c03",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -5577,7 +5706,7 @@
    "suite": "core",
    "source": "vectors/must-reject/intent-reference-unresolved.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "863c6f8121f966a8e8b0d8875fb87b497aa9da66e228b3629452f454f2ae924c",
+   "record_sha256": "3de0eb81b5bcb483286298b7278d03e8ec64641e9cb27efce1ee4a539737a48f",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -5599,7 +5728,7 @@
    "suite": "core",
    "source": "vectors/must-reject/interpretation-from-provider-hint-only.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "f65a49745ea10eca9fcc1c8fe17904274283e7f1268dcb1cb5611fd32fbbfbd5",
+   "record_sha256": "c9544325192e15285d3b4fd2f93dcb0ef765af1e689dcdeff84e66bc2edbc290",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I3",
@@ -5621,7 +5750,7 @@
    "suite": "core",
    "source": "vectors/must-reject/invocation-signed-by-unknown-key.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "40298f631cdd954ea5922c0695f4c278462d923236b61466164eb203139ff999",
+   "record_sha256": "df5191ddd70fc0c8b8c625759b73b908fea1ae35069f5c71fb9980c8b6c58472",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -5644,7 +5773,7 @@
    "suite": "core",
    "source": "vectors/must-reject/limit-order--the-daily-limit-listed-first.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "b9338145824ca0382589ec03d1a80fa38617100c9fcb730c21fa0064f61d349e",
+   "record_sha256": "16dac2a06ab046a87c1243dc9e377ea4af97810ff0651f505b1166fc353737c0",
    "stated": {
     "outcome": "violated",
     "invariant": "I2",
@@ -5661,7 +5790,7 @@
    "suite": "core",
    "source": "vectors/must-reject/limit-order--the-monthly-limit-listed-first.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "51214a3563151fef88d41831d8257c0a97309f4d39164492924f0dedd23d49fd",
+   "record_sha256": "f173260f2aea560f3ab7d7a00c75e5af1946990c1955f458f03562b4c18ad3fc",
    "stated": {
     "outcome": "violated",
     "invariant": "I2",
@@ -5678,7 +5807,7 @@
    "suite": "core",
    "source": "vectors/must-reject/limited-payment-whose-receipt-records-no-amount.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "750164682519266c22d818d2ce9ec0db319f0b1a2ede996c901e72a9ad1b052c",
+   "record_sha256": "5ed41ff0d6f224f9f83e34b0b762443cfe891bc4fb2bafd40df33b5aaa600812",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -5700,7 +5829,7 @@
    "suite": "core",
    "source": "vectors/must-reject/lineage-reference-not-found.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "8588ce93e8cf87d9177949b3ed75c948b779d616bf5f2e7d9787bb2dfdbbca55",
+   "record_sha256": "cc75e102fdd4944fcde6cb96fe110a2307ea27f2208e6fefec4372d2fdf156dd",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -5722,7 +5851,7 @@
    "suite": "core",
    "source": "vectors/must-reject/lone-surrogate-in-a-string.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "d22e8e49d236e564c84c264fa6606cb1e20bac20e027b744541d0c1e9b1d4a64",
+   "record_sha256": "0e62dd5c72582158a37978a8797d42567e1979fe5823223b3ec95e109c00a43a",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -5744,7 +5873,7 @@
    "suite": "core",
    "source": "vectors/must-reject/lying-adapter-caught-by-backend--l3.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "09057d64d43d44a98d528de4c5c267d6d4fb9679d7288cd4ec4328695871f64f",
+   "record_sha256": "112855efc276808e01cd53aa49027e694c8b307c442edece26cbcbce8115c214",
    "stated": {
     "outcome": "violated",
     "invariant": "I2",
@@ -5761,7 +5890,7 @@
    "suite": "core",
    "source": "vectors/must-reject/malformed-approval-hold-in-verifier-state.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "aa68c0695f44c14a4e460fb2aa5efa42e3102a659c1784510905f6bca5d10acd",
+   "record_sha256": "dc974a7fe07a1278ae9f5c8805d8dbe2a7305ff0283693cba7776f1fe43b3c58",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -5783,7 +5912,7 @@
    "suite": "core",
    "source": "vectors/must-reject/malformed-limit--period-without-per-period.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "b7bcd3b47eca406de1119838cc00fb4afb93ae6a57c729bf62a76b6a54f1d6e3",
+   "record_sha256": "aef00d4ad3d34b9bb2bf047bf7d7012b3fbb28d0b2339d0e72debb61a1833064",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -5805,7 +5934,7 @@
    "suite": "core",
    "source": "vectors/must-reject/malformed-timestamp.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "5e7895ab16a1494c8cb5d1b0af9e4087941249f3b4150456c5dfe95e6a744f46",
+   "record_sha256": "bdffadc0299e99e8f59ae2956bc1637bd41eb71f1ddfeb4c612fba56620cdc39",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -5827,7 +5956,7 @@
    "suite": "core",
    "source": "vectors/must-reject/mandate-minted-by-host-key.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "b4d346630344119d9b7fc47536570dfc98180af2d6b7a58800a067cd51f3b907",
+   "record_sha256": "84e80715e77f20ef759ee20625fd33b8173090c2f2ad058c69bd75330fae08b6",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -5850,7 +5979,7 @@
    "suite": "core",
    "source": "vectors/must-reject/mandate-signed-by-a-revoked-issuer-key.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "afe4d25756e8df103297879d67b094ee8a5190c6df12f9e87c22c11d4199a01b",
+   "record_sha256": "80a14eeba50b6859ee55131318b26a6442e0f75bd7baec5f504e0a0e54ec9f77",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -5873,7 +6002,7 @@
    "suite": "core",
    "source": "vectors/must-reject/mediated-effect-not-honored.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "2542cc44861e1905f5cd2e60f60458e7ce8fb77b3d7e3b3cb5f138f15deac9b9",
+   "record_sha256": "9750b45e4dde80761d0e80807b2c1c823866904f09eae8c86b2230894d36e9bb",
    "stated": {
     "outcome": "violated",
     "invariant": "I2",
@@ -5890,7 +6019,7 @@
    "suite": "core",
    "source": "vectors/must-reject/mediated-into-a-guardrail-path--i9.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "13ab1bb5db183666a0a9276374685792b02048abb657fd3d435d74e5ab9aba80",
+   "record_sha256": "aaa0bf685ca468c839f02585090d162f0c07eb4ae898a28917a15308d9f1439b",
    "stated": {
     "outcome": "violated",
     "invariant": "I9",
@@ -5907,7 +6036,7 @@
    "suite": "core",
    "source": "vectors/must-reject/missing-effect-receipt.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "7ec1043126a04bcaf3addaf2afc3b7e40a4440293d34d7535cfd1ad5c35e180f",
+   "record_sha256": "714eef5de6f330d004a4247af49fa7dcb603a45f22b468a391683c6cc5b1defa",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -5929,7 +6058,7 @@
    "suite": "core",
    "source": "vectors/must-reject/missing-parent-lineage.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "8607af585d8ccc1c2265bde34b0baaf969b60ef207342a7d3398b1124a6a2a3c",
+   "record_sha256": "4eed0193b73feee7bbe8fdeecb92403fb6bdefe67ac01688d5e81b94d688142c",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -5951,7 +6080,7 @@
    "suite": "core",
    "source": "vectors/must-reject/more-receipts-than-the-call-statement-counts.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "073532a926e919ec3fb50d531143e2a8924367c9069746671c6a4c4a24d54ee1",
+   "record_sha256": "d3a6226b23620aa7bf37473722479dffbc5d5e93a1c8d99553a005ec0afc7cdc",
    "stated": {
     "outcome": "violated",
     "invariant": "I7",
@@ -5968,7 +6097,7 @@
    "suite": "core",
    "source": "vectors/must-reject/negative-amount.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "9a6c9a0dbf640d76eb5401fa89de4313122a17801fba018ae2e1ca98bdee365c",
+   "record_sha256": "b646a21e9bbf1ab82cb41a5714556431b58973135f4ce21e0bf2115dd1a958ed",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -5990,7 +6119,7 @@
    "suite": "core",
    "source": "vectors/must-reject/nesting-beyond-the-depth-bound.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "1dcd4289d833b95296fc320bab76f957903cd190b596ff84c6260a177ac3bb30",
+   "record_sha256": "0ebe77f8f33b2d181cca61ee79265cd57a59d3d96f00e60710e5c092cce412bc",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -6012,7 +6141,7 @@
    "suite": "core",
    "source": "vectors/must-reject/no-operators-named--a-receipt-made-from-the-invocation-s-own-key.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "f689c9a21b27ee50500005f90f90fac5b5c66151007199b8ad555af723f17a2b",
+   "record_sha256": "0322bd0c61f9d8f58b60a8d08daac8561ad3a0204b758bf8bf4f79e72bea017b",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I10",
@@ -6034,7 +6163,7 @@
    "suite": "core",
    "source": "vectors/must-reject/no-receipt--with-the-revocation-status-missing.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "09a5c2df490fb24d6b0b23e2ab11af984cb461f8aacbc198a9ef26a04f0d67a1",
+   "record_sha256": "7fe29371490332225c92bf546744e46c443b9c06291834d69d606bfa2b124e0e",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -6056,7 +6185,7 @@
    "suite": "core",
    "source": "vectors/must-reject/no-status-of-the-root-grantor-s-standing.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "8e8012950aa4d3a7264a06c7e4c45b0d8feaf6175b57901a0a99aaf096d9f332",
+   "record_sha256": "b81ecc240a80e1f1ff9a5a71bce440c92bba501434f35f4d7e37dd065bd50df0",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -6078,7 +6207,7 @@
    "suite": "core",
    "source": "vectors/must-reject/noncharacter-in-a-string.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "97ea17c14b82484768e7f97662c6e16f21916bde2fc361c931587fc239a22736",
+   "record_sha256": "fc53cae92e465c60d2134aadbeb46efc45ae1dbebe19331d19eaf23875d8f5f1",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -6100,7 +6229,7 @@
    "suite": "core",
    "source": "vectors/must-reject/not-executed-statement-that-counts-effects.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "aa417ec54ed4c7824b4b5f62850e4bf95caf68b294d710dfd2abb9308d741c9f",
+   "record_sha256": "e281ad1e439fc3607056fbc0ab7da0e4f56e1f843c6fd61313ab1d289d3c9035",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -6122,7 +6251,7 @@
    "suite": "core",
    "source": "vectors/must-reject/observer-figure-for-another-window-does-not-count.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "29e2f372af0ac93c7058aaec4f447e1cdd92a5abc89de09a36c76ff0f008e7be",
+   "record_sha256": "b4907ffd7eba7181931c3b1b429372b8d454e5b640d16a62eb539b72bbae8628",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -6144,7 +6273,7 @@
    "suite": "core",
    "source": "vectors/must-reject/observer-figure-that-names-no-window-does-not-count.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "2cf798ae00ce9ea4b7dd321095efd08f2156be4b96246824aa3f3e02740c2833",
+   "record_sha256": "6493f45cedd8602591ab2f0a24eb9c62a6f1da68e426166bbb10fc119caccc7e",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -6166,7 +6295,7 @@
    "suite": "core",
    "source": "vectors/must-reject/observer-period-total-below-the-recorded-payments.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "ef232fc3c1d8ae8b67cb2f49ec59d25b3b322a81f17d2f85bcbae9eeae42fccc",
+   "record_sha256": "89054bc0049962d90fdb9ce0fff788adf94db2422ce70b6f848760c6a7f2874e",
    "stated": {
     "outcome": "violated",
     "invariant": "I7",
@@ -6183,7 +6312,7 @@
    "suite": "core",
    "source": "vectors/must-reject/observer-s-own-month-is-not-held-against-it.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "5fcc2e1beba590f1a47df3cf87a8e4ab1802192d56442908bb7e2dbf89ff696c",
+   "record_sha256": "3c12f725fd729740c2083edad6bf6a07a4e58d4c4c4e19fd55a1d6448ae37d0b",
    "stated": {
     "outcome": "violated",
     "invariant": "I2",
@@ -6200,7 +6329,7 @@
    "suite": "core",
    "source": "vectors/must-reject/observer-totals-are-kept-per-period--day-within--month-over.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "6dba5bcf0ae41407a5d8eadb3295a21a2ea84d1e5f2e2d37f761b603357d4396",
+   "record_sha256": "d13d044c7bc683a0418b0c6f425dbda6ba730ed1b10e7f2c725524573d6db628",
    "stated": {
     "outcome": "violated",
     "invariant": "I2",
@@ -6217,7 +6346,7 @@
    "suite": "core",
    "source": "vectors/must-reject/one-approval--the-approved-payment-executed-twice-in-one-call.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "741392943c34efc1e78f4e94924aec4f264b50e14573c09cb4490e4c53694b3b",
+   "record_sha256": "b20acfc3ed482ed19dc05ad4758906f193fd30402fa1bd4df1cfbce8d347d3db",
    "stated": {
     "outcome": "violated",
     "invariant": "I8",
@@ -6234,7 +6363,7 @@
    "suite": "core",
    "source": "vectors/must-reject/one-approval--the-approved-payment-executed-twice-in-the-same-second.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "1b34b56959d9c17647a5e7912303216242633db04c28b979244d698acb7376d8",
+   "record_sha256": "c07717c1e7ade4ac482cf05dcb32a56b155d60207df4714ffb0c784bd317b242",
    "stated": {
     "outcome": "violated",
     "invariant": "I8",
@@ -6251,7 +6380,7 @@
    "suite": "core",
    "source": "vectors/must-reject/one-capped-approval--two-debits-under-its-maximum-in-one-call.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "91194ab93116b09be8ef81e15002dd6d0bd54966ad7296e4a71d96e023307b05",
+   "record_sha256": "468fe3d3582f8c21a57032e69ab1d2ce8470a25c3a1f8c439d5025c4496c5464",
    "stated": {
     "outcome": "violated",
     "invariant": "I8",
@@ -6268,7 +6397,7 @@
    "suite": "core",
    "source": "vectors/must-reject/one-effect-over-the-per-effect-limit.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "ac7ad19aac771dd697723fd8dfb9e27f4268290a6ef0a7d8b66a6c20e9ed597f",
+   "record_sha256": "c86409e904c575003402971672ce1424d564828ee5c33e7279f00adb1a9d5083",
    "stated": {
     "outcome": "violated",
     "invariant": "I2",
@@ -6285,7 +6414,7 @@
    "suite": "core",
    "source": "vectors/must-reject/one-key-declares-its-skew--the-other-none--within-what-the-other-could-declare.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "f65458ef11128171ee300218b43b4b26059d8ef0afc46a5672c3205fb228652e",
+   "record_sha256": "045f567d227f0fa8ecc3fed9ae39913dabcdc3ca32546faf600471f36b1fc0f0",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I6",
@@ -6325,7 +6454,7 @@
    "suite": "core",
    "source": "vectors/must-reject/one-operation-executed-twice.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "646a9062d5712eb1530f30f73eeede04a5f06769c448c0f65fe8254ab35acf09",
+   "record_sha256": "6220f9b146913e3725eeaae407d66e093186f772e8da8f6add281920f65450a6",
    "stated": {
     "outcome": "violated",
     "invariant": "I2",
@@ -6342,7 +6471,7 @@
    "suite": "core",
    "source": "vectors/must-reject/one-operator-declares-a-tight-skew--the-other-none.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "94ea1d0ec731568ffd0b121699506c009f95664f720f6a988718c0aa86a78e34",
+   "record_sha256": "483fdc3676b3a5d3579fb4741f8b7536e3e9b99ae0127b22c26cca5e0ff6be20",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I6",
@@ -6382,7 +6511,7 @@
    "suite": "core",
    "source": "vectors/must-reject/operation-approval-covers-a-body-once--executed-twice.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "40ef29d09aa88a6eab5571dd5f230bdbddc65e195b6ae8678c51395e6fac2b16",
+   "record_sha256": "2e7c321c29c52ce2184763242ceb766fd5afe55d8167f15fe6550cf1c7204525",
    "stated": {
     "outcome": "violated",
     "invariant": "I8",
@@ -6399,7 +6528,7 @@
    "suite": "core",
    "source": "vectors/must-reject/operation-approval-expired-before-the-second-effect.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "3b9f2bd9b8ba03166c69c62c7835eba64e926cbfec5a82eba63d44340e8730f9",
+   "record_sha256": "b0308ebdefa822833b67befa3555b7df0126822c308b70cb8e7022b6c23600b4",
    "stated": {
     "outcome": "violated",
     "invariant": "I8",
@@ -6416,7 +6545,7 @@
    "suite": "core",
    "source": "vectors/must-reject/operation-approval-spent-again-by-a-retried-invocation.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "1cae77f58f87bf459f2f6b2b48494290e4baef686de4c64a4160161c119b40c1",
+   "record_sha256": "31a96130735d54accda3ce66746e961bbdf3f3786c29d9fa182d0b65b8bf7d5f",
    "stated": {
     "outcome": "violated",
     "invariant": "I8",
@@ -6433,7 +6562,7 @@
    "suite": "core",
    "source": "vectors/must-reject/operation-approval-that-also-has-effect-digest.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "8e09652954972b28b403257294dad11f617183e5d8afcb93b99deca3a9b543d7",
+   "record_sha256": "750e19f8828b730348e88a6fbf70fd443a1a979f628f470fa3895872cc5b8b8f",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -6455,7 +6584,7 @@
    "suite": "core",
    "source": "vectors/must-reject/operation-approval-with-an-empty-list.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "6c606d84ca8139029d9c625664cb38e8e9bf944acf74f83d9474a8e225a3099b",
+   "record_sha256": "19b98067dd9828f725c71b878299642b2dd800c9326a8f431fade59011015b0d",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -6477,7 +6606,7 @@
    "suite": "core",
    "source": "vectors/must-reject/payment-in-an-asset-the-mandate-does-not-authorize.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "c1672d0290d51a361584d99a16a58d5001e96be6ef727f12515eddcc807c4d3f",
+   "record_sha256": "f89c218dec5b8c7d39d23cdbabe40fa5600411a4240ce94899505bcc622a38e2",
    "stated": {
     "outcome": "violated",
     "invariant": "I2",
@@ -6494,7 +6623,7 @@
    "suite": "core",
    "source": "vectors/must-reject/payment-over-the-per-call-limit-without-approval.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "62d599d981bd566f71cca10d925c2ec4a92b49791817cb0924cbb468fccc7187",
+   "record_sha256": "6b9d43bfa43d678951f318944927414113251183c1a856f7e1c8131c4d80ccdf",
    "stated": {
     "outcome": "violated",
     "invariant": "I2",
@@ -6511,7 +6640,7 @@
    "suite": "core",
    "source": "vectors/must-reject/payment-recorded-only-by-the-payee.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "d0b0c017e3f2b34bc5d1adde0c0ed3ae66ebb2eebb4d3e1a4f9f482e27d10e87",
+   "record_sha256": "3bcd2a33641642dab9f59893b8a0dd8de34182c2e3b02dc3281ad37efe0377ed",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I10",
@@ -6533,7 +6662,7 @@
    "suite": "core",
    "source": "vectors/must-reject/payment-reported-not-executed-only-by-the-payee.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "f8575f6def12b65df9875f00d4f8447cbf0d6504de5814d92bcf6b35de1d5183",
+   "record_sha256": "82ef29a9c4e59a5359ff3738bcd13cef0c250f1152a6be31c9bf86f444384f3c",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I10",
@@ -6555,7 +6684,7 @@
    "suite": "core",
    "source": "vectors/must-reject/payment-through-a-second-service-adds-to-the-total-in-verifier-state.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "3a0a399011093f395666a63ccd0eab58d07fed0a794de2b0808b601d0ce46bbb",
+   "record_sha256": "6ebcc0764531d26e2a1124b6b45cd120caa52640c7ea0c5681a44a9ac53c370a",
    "stated": {
     "outcome": "violated",
     "invariant": "I2",
@@ -6572,7 +6701,7 @@
    "suite": "core",
    "source": "vectors/must-reject/payments-each-within-the-per-call-limit-but-over-the-period-limit.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "2fe18f7288b950574cc637e8b52a7f66ba101ddd19a4c0f144e4defa18ceb619",
+   "record_sha256": "69b0580f7d5f4428f0bc45cb0291132f39069be797a18fe82197106c1c2cb4f6",
    "stated": {
     "outcome": "violated",
     "invariant": "I2",
@@ -6589,7 +6718,7 @@
    "suite": "core",
    "source": "vectors/must-reject/payments-through-two-services-against-one-cap.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "9611d590559850a95678ded276a9fe37d25d63c1abc44a7902df42705517179b",
+   "record_sha256": "ce39922fd7162013989fc81bfd9017ae4ae53729c66fe7040d0e484976acb23b",
    "stated": {
     "outcome": "violated",
     "invariant": "I2",
@@ -6606,7 +6735,7 @@
    "suite": "core",
    "source": "vectors/must-reject/per-call-caps-the-whole-call--not-each-effect.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "21541558b877a549eb93847082209fed877519c7017b2953640d8b6365cc9929",
+   "record_sha256": "83d07a26fe90d3579c2fa6f5f8e5e0864fa7873ead5cc2b9f57c1c49b6144199",
    "stated": {
     "outcome": "violated",
     "invariant": "I2",
@@ -6623,7 +6752,7 @@
    "suite": "core",
    "source": "vectors/must-reject/period-limit-carried-across-packets-in-verifier-state.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "98b280856d248a1f555a7dfbbef90b4e696306d29bf4cdf03c68205a66e53eb1",
+   "record_sha256": "90fc4aeb90217f4c5d495bac6fd13c4e3cb24537e3fad6974d483d65f10af561",
    "stated": {
     "outcome": "violated",
     "invariant": "I2",
@@ -6640,7 +6769,7 @@
    "suite": "core",
    "source": "vectors/must-reject/period-limit-without-an-observer-total-or-earlier-state.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "17c31958faf894ae99252785041127738ccf0ef5990cb7dc835f2ed94f4e62a6",
+   "record_sha256": "da77a98fad1477962eda0a62b8c99687d72ce57d586f1faa3dbfa600daff01d0",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -6662,7 +6791,7 @@
    "suite": "core",
    "source": "vectors/must-reject/post-execution-decision-cannot-claim-a-block.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "5a7c6b96ca9e74f2c2edc0a792de6673448d4511a2684ea485b808d22c4712d5",
+   "record_sha256": "a84a260441c6c0e9f8360f6030a38e8441309daf3cf2a3bebf32ed57a331507d",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -6684,7 +6813,7 @@
    "suite": "core",
    "source": "vectors/must-reject/presentation-replayed-to-another-audience.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "8f8d6489dfd47fc99ac6bb1989a7400930b3838074c721cedfed6512ecb91a6c",
+   "record_sha256": "624d9143fac733eb8fc5c29b233e7d42fd82e692734fa48c1a9d2a2f7fcd0700",
    "stated": {
     "outcome": "violated",
     "invariant": "I2",
@@ -6701,7 +6830,7 @@
    "suite": "core",
    "source": "vectors/must-reject/principal-confirmation-by-an-approver-other-than-the-principal.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "4586a319b7c324b9033ca6b72f08b32ae595027705f41d83bf99087ffe3056a4",
+   "record_sha256": "1ffd4828609ef102143b5f787918dbce88d0cfd64a10f9d3d9b3c4fcdf8c389a",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I4",
@@ -6723,7 +6852,7 @@
    "suite": "core",
    "source": "vectors/must-reject/principal-confirmation-signed-by-a-host-key.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "ea730d8f62d7e34b6703e097cda8fe40e39310682e056830319d690fcd528ed8",
+   "record_sha256": "4496cc23e81a98848d2d8db4ad589ba4d5fb8975b74149f6953da266199a1102",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I4",
@@ -6745,7 +6874,7 @@
    "suite": "core",
    "source": "vectors/must-reject/principal-confirmation-that-does-not-name-the-finding.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "d5f354cd6aaddcbabcad937d4d787aee83a42f34e12d42ca1f308c0f94c84ba2",
+   "record_sha256": "0a69382e8cfde4631138cd6a6e9cccefd478b1a24a74279727ec7ee244b53d23",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I4",
@@ -6767,7 +6896,7 @@
    "suite": "core",
    "source": "vectors/must-reject/principal-confirmation-with-host-ui-presence.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "77a6d8e25111015fdcfed01436ddf26d6feb250b0edebc5cee28d30f1fd29809",
+   "record_sha256": "4ea7bca84197a6c0d9c3feaa2415981d1fce3b69bc59b046e4e21c52db34b394",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I4",
@@ -6789,7 +6918,7 @@
    "suite": "core",
    "source": "vectors/must-reject/purpose-from-the-principal-s-intent--call-outside-it.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "9821b9783239f7040355a5e0cfeea5108eb2b7d67b1ea72fd9f2c88ec1ef89d7",
+   "record_sha256": "25df4143c125eed0f48378d0944c6f98347b52933f168b576089b4587e23cb40",
    "stated": {
     "outcome": "violated",
     "invariant": "I2",
@@ -6806,7 +6935,7 @@
    "suite": "core",
    "source": "vectors/must-reject/quarantined-content-promoted-only-by-the-host-s-flag.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "0e5ac4e24ebd37a24027e48d3faacedacc809254a8424e2e51fd8496b4d0e56f",
+   "record_sha256": "e96a1cca3fec3eb6903492aaf5046b84ef70bbcdff0e3f8bbafdf64c9cdf6071",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I4",
@@ -6828,7 +6957,7 @@
    "suite": "core",
    "source": "vectors/must-reject/quarantined-content-reached-the-agent--a1.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "88129a872816f0eb86f5a00dbe3564d0f53af9f0ac15236cf8c31d24589cc24f",
+   "record_sha256": "5ac7880ac6d91328161c2c28337d26508367dd726da8fca91ee995f5a159a21d",
    "stated": {
     "outcome": "violated",
     "invariant": "I4",
@@ -6845,7 +6974,7 @@
    "suite": "core",
    "source": "vectors/must-reject/receipt-contradicts-a-not-executed-statement.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "ff6ec605181039d34825f9b9187e84fdce522fdc3d194da7a80066f87864497d",
+   "record_sha256": "425e6ec73a3c5d515dc84d5fcc8b56d04f1eb91d5cd14abb6b678403fc3a382a",
    "stated": {
     "outcome": "violated",
     "invariant": "I11",
@@ -6862,7 +6991,7 @@
    "suite": "core",
    "source": "vectors/must-reject/receipt-does-not-record-the-audience-the-claims-are-bound-to.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "5119a1fdb25372799998c1b78d07c1c7755046c4cfaee74a4a38ba6995578cca",
+   "record_sha256": "786531ff988fa175374a2450fc024b0749193b8e3f04019d5e02942587e2e768",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -6884,7 +7013,7 @@
    "suite": "core",
    "source": "vectors/must-reject/receipt-replayed-from-another-invocation.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "734d87fab55834e8ced6a3a70faab3672b753780c2302a8f93b2209207e6180c",
+   "record_sha256": "af5bc57fc25c1d3d53cb3a3dadb38e21af30fc3d2ae37c7b0286f12430c05cf0",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -6906,7 +7035,7 @@
    "suite": "core",
    "source": "vectors/must-reject/receipt-signature-with-s----l--malleated.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "f779982a6408ab97698a29880eb5981097a945871ce61fdf56e0a878e213be2d",
+   "record_sha256": "8011e2adfb8fd90c09c51752d0c8af5815521583f21749c72598940f08237a03",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -6929,7 +7058,7 @@
    "suite": "core",
    "source": "vectors/must-reject/receipt-signed-at-the-observer-key-s-expiry.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "8f05d7e5b7f9916b8e8e57fd4e4bc87ae9db811bd5891aa1e33b3f8938aab5bd",
+   "record_sha256": "89c09aa0a9fc62bbf9393a8ae8350718aad145fc0a1a77e1c2a5b39374d38a54",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -6952,7 +7081,7 @@
    "suite": "core",
    "source": "vectors/must-reject/receipt-signed-before-the-observer-key-s-nbf.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "d252f462e601df7276f9308f6be425d7662331fe5358a7199ab07d8577e80714",
+   "record_sha256": "6a62afccde81c16b57b7dd4937e182a68bd3a607a29fd630a8e230c27dedb688",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -6975,7 +7104,7 @@
    "suite": "core",
    "source": "vectors/must-reject/receipt-signed-by-a-revoked-observer-key.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "cee61d279f5ee99ba040d87decf34dbe03f1f5ca31309adb1145ba2c4527f009",
+   "record_sha256": "c50a159889cdb42e116733728135e9e5f360b5bbeee045abe77099127dfb98c2",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -6998,7 +7127,7 @@
    "suite": "core",
    "source": "vectors/must-reject/receipt-states-another-purpose-than-the-call-declared.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "96cc9c4c1457c818742e5e94a7d47e50685ebddac008e05759c92abbb4ee64bf",
+   "record_sha256": "fee5caf978c50d5d60d495adebce12fac7a6eee0cdf645eba0604fb657ebf597",
    "stated": {
     "outcome": "violated",
     "invariant": "I2",
@@ -7015,7 +7144,7 @@
    "suite": "core",
    "source": "vectors/must-reject/receipt-that-names-no-observer.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "38d65cf7e6befc42a8dd757056e6661944edd9716c29d037e0d8ca833a0d2456",
+   "record_sha256": "eaa02bb602f671dff9fcec576825998a7ecbda32b970ce642e89abdb80dcdbab",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -7037,7 +7166,7 @@
    "suite": "core",
    "source": "vectors/must-reject/receipt-under-a-small-order--identity--public-key.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "97c3861e001b8cea7609a7fe9747646b998e7d93c1ce797ee64a934c6e42ebc7",
+   "record_sha256": "e1a45ee3980b9aa2e390dadebe6d09c4f7230d417aef52b18a0e9f2b950b5256",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -7060,7 +7189,7 @@
    "suite": "core",
    "source": "vectors/must-reject/receipt-under-a-small-order--order-2--public-key.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "3bfc7ca9754a75c160ac98096a736c0354c5c71f86b16060df868e050697fecd",
+   "record_sha256": "de9001edd4b663de4cfd62956810f663a918ee20e6029c1232893831081bdeeb",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -7083,7 +7212,7 @@
    "suite": "core",
    "source": "vectors/must-reject/record-limit--quantity-reported-in-another-unit.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "9e65484a51a9b6a727ae24753c592ec3a0a096688abb1047043b7535179bc7b2",
+   "record_sha256": "e4a22dc14ea6351582ea442cefe54ecfd56b001a42ae0bab186b647fff519162",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -7105,7 +7234,7 @@
    "suite": "core",
    "source": "vectors/must-reject/recorded-budget-spend-mismatch.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "71756cc483dec75ed97c9ae35ccb7de2f1299f2079f7b00622695162573a482a",
+   "record_sha256": "0c7c40a45da96cb77ada3a68f15213d95596f7498c7b808154fc836098badc82",
    "stated": {
     "outcome": "violated",
     "invariant": "I7",
@@ -7122,7 +7251,7 @@
    "suite": "core",
    "source": "vectors/must-reject/reserve-with-a-numeric-amount.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "e5c058075adc3576e67e5661c6157171fce8f4a512d70b3363723993abfbb6b3",
+   "record_sha256": "c655fbb1d3c0acbb7c975a821290bbdac080fd3e47ad8e15c1a03ee81c304ef5",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -7144,7 +7273,7 @@
    "suite": "core",
    "source": "vectors/must-reject/retry-of-an-operation-whose-first-attempt-has-an-unknown-outcome.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "9ace6b2147ec524838988c76605f3b9ab5f037fa14cc57e81742854e85035a81",
+   "record_sha256": "cbd47130ff290591234e535c88df34a9b2d54b6e44923c17908b1adb413270b6",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -7166,7 +7295,7 @@
    "suite": "core",
    "source": "vectors/must-reject/retry-under-a-fresh-mandate-is-still-held-for-the-first-attempt.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "5c2171873c00a68bcc7d20282d299c92a49a08e79c8f7eeaeb06e785798e4328",
+   "record_sha256": "fddc12f79c7f1f340161bd759f142033bd091f424d93e5aeba6bcc7cfbbb98fb",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -7188,7 +7317,7 @@
    "suite": "core",
    "source": "vectors/must-reject/revocable-mandate-without-status.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "8c6038ec9fa492a5fcf3cfa8099bce6b69c3e70c2ba7d9b66c620131f44b517c",
+   "record_sha256": "f44469007100468fdaffb7e00933b98e2878574433d51c015d7d595ff56d486e",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -7210,7 +7339,7 @@
    "suite": "core",
    "source": "vectors/must-reject/revocation-and-effect-on-different-operators--clocks--within-their-skew.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "b4ebbb9f09ec003b6a8c0ec157f601c1f37ae4d6bf9eb6813e0c7ad4f03ce1f1",
+   "record_sha256": "029e7b47e8757a964a1401f896ba013d1b34e376905bb19637e3eb67cc826aba",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I6",
@@ -7250,7 +7379,7 @@
    "suite": "core",
    "source": "vectors/must-reject/revoked-at-the-instant-of-the-action.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "717e984f5fa3a1f38284713ef14bc0c1a6523217d6ec1b9ba20de461844727ed",
+   "record_sha256": "b0c61e9ad2ceae97c650eb67c3a187dea920337fa2205fedde53b9b81c6c5764",
    "stated": {
     "outcome": "violated",
     "invariant": "I6",
@@ -7267,7 +7396,7 @@
    "suite": "core",
    "source": "vectors/must-reject/revoked-between-invocation-and-effect--singletary-case-1.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "ee283e1863e469a51aba84037c4b1cfe5a54fd83d411973331339918d07e29c3",
+   "record_sha256": "1c6a8be115b3bb38590d77cbed05369938327d4c81e28cb1e70f6d2c2ab2a6b3",
    "stated": {
     "outcome": "violated",
     "invariant": "I6",
@@ -7284,7 +7413,7 @@
    "suite": "core",
    "source": "vectors/must-reject/revoked-between-two-effects-of-one-invocation--singletary-case-3.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "e901b5ba40b71c44b066648ff28820216847b009df32e27d73ebd7b4db24f700",
+   "record_sha256": "8da30033c959dbade51958e817e04657da0ef262d1a26d186cfc1dfe95f5f4cb",
    "stated": {
     "outcome": "violated",
     "invariant": "I6",
@@ -7301,7 +7430,7 @@
    "suite": "core",
    "source": "vectors/must-reject/revoked-exactly-at-the-effect-time--singletary-case-2.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "dcea778ca43412979ee9f527cc64fe829bcceeef7652966acc7d3b00d6029590",
+   "record_sha256": "3bf75fff8f4237a964e9f9316915e70d969d8c0d77d72268b47dbcde84f705b1",
    "stated": {
     "outcome": "violated",
     "invariant": "I6",
@@ -7318,7 +7447,7 @@
    "suite": "core",
    "source": "vectors/must-reject/revoked-mid-action--after-the-propagation-window.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "0fa699e192238f44ceb333dc4f3154c22d5df8dea1af9addb3677f5ec85d4be5",
+   "record_sha256": "500e038b99e047cf10ec8a781cd7e988d98c31775dec5e7c72cd7b0cafa7cda8",
    "stated": {
     "outcome": "violated",
     "invariant": "I6",
@@ -7335,7 +7464,7 @@
    "suite": "core",
    "source": "vectors/must-reject/revoked-root-with-live-child.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "ffa395595538ab2fc10d0cb142f89f8dd8bba076bf568de1b0dd8959a20bdfa1",
+   "record_sha256": "487f253c34e28faff8597561410648c9331a9d6852563fe085f2220880142814",
    "stated": {
     "outcome": "violated",
     "invariant": "I6",
@@ -7352,7 +7481,7 @@
    "suite": "core",
    "source": "vectors/must-reject/rfc-3339-effect-after-expiry.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "870e6850c661dc1f93a2706795b89707babee27793e3c1ba8e6efb2546aeddbd",
+   "record_sha256": "870ad0cf4dae6a0589cdf15ec3787fc96e1baafd996b6abf3b9b6229a8756dbc",
    "stated": {
     "outcome": "violated",
     "invariant": "I2",
@@ -7369,7 +7498,7 @@
    "suite": "core",
    "source": "vectors/must-reject/risk-budget-exceeded-without-approval.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "6eec79b3af1c1225c1634563def8bb38f3a115a4972bc57b4339f7a9a17ba202",
+   "record_sha256": "389ba924ae333aa850a2ae1d9b38ab5a01375701c77e2f5b63218e7a979834f1",
    "stated": {
     "outcome": "violated",
     "invariant": "I2",
@@ -7386,7 +7515,7 @@
    "suite": "core",
    "source": "vectors/must-reject/second-effect-outside-declared.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "a7442a0435f125b33204d346165a18056a0dda3e3ac917b767a50601e18a493b",
+   "record_sha256": "b70d7081b582ca9a3b8bdf1f8614eee3adee2394f8cbc35cf72c4ee90b20cdb7",
    "stated": {
     "outcome": "violated",
     "invariant": "I2",
@@ -7403,7 +7532,7 @@
    "suite": "core",
    "source": "vectors/must-reject/secret-released-externally--i5.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "592a767541f4e8a2d567afb2ff29fb64d98a885a61a5d5a0f023f15441e01388",
+   "record_sha256": "97a9058b0adf460bbdb6fd534b0b4c723dd2a576d576276e3945a3a266962ac4",
    "stated": {
     "outcome": "violated",
     "invariant": "I5",
@@ -7420,7 +7549,7 @@
    "suite": "core",
    "source": "vectors/must-reject/self-approval-signed-by-host-key.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "d81ece32146e4aa5edd3428ccaec6e61951f73d492810acf86784d038d22fef2",
+   "record_sha256": "9b4273bf7bcd3d3a4c0287ccf10369a2e71c4802e3d1262c57de221747282be3",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -7442,7 +7571,7 @@
    "suite": "core",
    "source": "vectors/must-reject/self-report-of-two-executions--one-independently-observed.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "2c4eea5acdd5aea905da8b6b73be4894e35b2999497a9c8b3eb12ce7818bdd30",
+   "record_sha256": "d8fccf930c25065998b66ec18fad88fd902203c252d2feac7a8d0e376095a34e",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I10",
@@ -7464,7 +7593,7 @@
    "suite": "core",
    "source": "vectors/must-reject/self-reported-high-impact-effect-recorded-twice--corroborated-once-each-by-two-independent-observers.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "e51f88492546e9eb4bccf176121a98b18b8192e6cb777cab7352686590b74227",
+   "record_sha256": "528c5087402a86559bde5b228549eaa2b660602668b1956c113cc5539ae4d780",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I10",
@@ -7486,7 +7615,7 @@
    "suite": "core",
    "source": "vectors/must-reject/self-reported-high-impact-effect.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "e464ecaa821ba1239605dc655913e95028ca2d5b566b71c872090ea8a9cecdd7",
+   "record_sha256": "291869170358a6edb9b62c424046c9eda5f3fb9180e3c1573add12dd8f504b57",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I10",
@@ -7508,7 +7637,7 @@
    "suite": "core",
    "source": "vectors/must-reject/stale-approval--expired.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "016622ff5ddba5945417f7b93680a7e7679e3d705d3b57dc44556a4c5c18a976",
+   "record_sha256": "febc93b8964b2fcf9a0fca2a10b05f7d3b3cfba20855b592c1f8c0779f9b2010",
    "stated": {
     "outcome": "violated",
     "invariant": "I8",
@@ -7525,7 +7654,7 @@
    "suite": "core",
    "source": "vectors/must-reject/stale-revocation-status.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "c1fd375064dfdd04b03ffaba0d4da45df738d285fb9e136e201b770fd8b6a64a",
+   "record_sha256": "3859c5a4059c51999a55fbcf532711a7e8eb5ec1fcaebd3cc9a5e7631545378b",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -7547,7 +7676,7 @@
    "suite": "core",
    "source": "vectors/must-reject/statement-promises-two-receipts--one-present.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "8449d94c701e76bf5c76fa36873439a4333e6628f3928913ff381b39ab08138f",
+   "record_sha256": "49bcbba33882f6ac829527f85273287cacce233f243ae5526f6f97884ea29098",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -7569,7 +7698,7 @@
    "suite": "core",
    "source": "vectors/must-reject/status-current-at-the-invocation-but-stale-at-the-effect.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "17c1ae280990f77f44ee342174067dda97896febfdb1c920e06f455c06ae989c",
+   "record_sha256": "7160854b5d32016e55987010465f44216ce7ab5bc54c493900f4489556c9bd97",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -7591,7 +7720,7 @@
    "suite": "core",
    "source": "vectors/must-reject/status-dated-exactly-the-declared-skews-after-the-effect.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "4881d6823d5df16f94856bfcb1f9e58a3b88470f1e70f32d6db99d43efcda6fe",
+   "record_sha256": "53cf75df1579eae30341ee1625bb0b4e19a25f2473dd1f63e41e0777f9b70745",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -7631,7 +7760,7 @@
    "suite": "core",
    "source": "vectors/must-reject/status-dated-within-the-declared-skews-after-the-effect.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "6867d74453c3a2a4b98bcc750595195b661e901476b4da30ea66a4cffaebdb26",
+   "record_sha256": "5171dda322f0037885a882da319f8c664f748a64c43d8720bc9272cdfeb58fb2",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -7671,7 +7800,7 @@
    "suite": "core",
    "source": "vectors/must-reject/status-from-another-named-operator-dated-just-after-the-effect--no-skew-declared.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "cad1d2c0a66c0bde8cfd27f80186feaf2e9eec4333b42b2259ece8d844e99214",
+   "record_sha256": "2df3d6a9913e180f61b4c5eb7f8ec9affec40d09810f195b6cf3da1faf7af1d9",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -7711,7 +7840,7 @@
    "suite": "core",
    "source": "vectors/must-reject/status-shows-revocation-at-the-instant-of-the-action.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "988b2618775593fab9835bae2236ecd63a362684b825f51d5230698364c33752",
+   "record_sha256": "6c7ab6cb8e94dc6691fa3192981002c7ac792c0706b7e941dc88e013753b302d",
    "stated": {
     "outcome": "violated",
     "invariant": "I6",
@@ -7728,7 +7857,7 @@
    "suite": "core",
    "source": "vectors/must-reject/status-shows-revoked-before-action.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "7c4df7f6f0d175aa5fb0d6d977d369520bd1f5cb182960ec13d926eee781b4e1",
+   "record_sha256": "c7378de8604accca10057899572c55d333fa09a3e3596cd83589970a4e94f14d",
    "stated": {
     "outcome": "violated",
     "invariant": "I6",
@@ -7745,7 +7874,7 @@
    "suite": "core",
    "source": "vectors/must-reject/string-beyond-the-size-bound.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "d06c569aee7113ecfdad08847db5b55e71d47bea749e7bc9329284d22f2e3378",
+   "record_sha256": "c446fc5444849d88916291bfcd52d8e2815671681240afc82b4ddc2ee0ab8f75",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -7767,7 +7896,7 @@
    "suite": "core",
    "source": "vectors/must-reject/tampered-effect-receipt.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "4ad2442288a5a398ac6dc602d54e2db3d6ca76b5ae78b365505a0b44dae00b5c",
+   "record_sha256": "0ae9ba4df772b6aee1bb2b777a6d6251c194ac4c865fc810cd8f36622fdeba82",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -7790,7 +7919,7 @@
    "suite": "core",
    "source": "vectors/must-reject/the-actor-s-own-record-says-something-else-was-executed.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "973a165d42455c0e7d4b983019ca8afcfcc4264f6345a84cb5729b4a6ed6e9c0",
+   "record_sha256": "bae62bd4b95817ea49eb558176678ae841e1f0a925bf75b330cd498275fb4bca",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I10",
@@ -7812,7 +7941,7 @@
    "suite": "core",
    "source": "vectors/must-reject/the-observer-s-name-differs-from-the-one-the-call-declared.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "4bc2aed0ecc68c6dfed1c104fc5c2c3a56b28138287c894b1358848d71ffffab",
+   "record_sha256": "e492b813b49af40536bd5b858eebf2277480d94b23efd3d86dc985bd0657cfc7",
    "stated": {
     "outcome": "violated",
     "invariant": "I2",
@@ -7829,7 +7958,7 @@
    "suite": "core",
    "source": "vectors/must-reject/the-payee-s-figure-alone-shows-no-overpayment-either.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "bc2a78be9b602aa044242ce1a55f559f09c1c0faaffbf3163c003184a61c4927",
+   "record_sha256": "c4b8a0761da16e4391e7bac049e2f423d615923725e34f5d466fe3fb4709c0e2",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I10",
@@ -7851,7 +7980,7 @@
    "suite": "core",
    "source": "vectors/must-reject/the-payee-s-figure-differs-from-the-payment-provider-s.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "7793f7a8bb150fe7569298f86b829200ced8c6f7a1252bcf6c15cddbfc3418e0",
+   "record_sha256": "7403da37df7a9c005fd292a401699b976f7d38aef79f64f6b05ffd93dae29495",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I10",
@@ -7873,7 +8002,7 @@
    "suite": "core",
    "source": "vectors/must-reject/the-root-grantor-s-standing-ended-before-the-call.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "85114501d18051bba3c3af088e62bcc73f6322dd937eca129a5ea6f74049b022",
+   "record_sha256": "18c186a177c9ffbfb70d6ad11a2b45199ad00c3f66ac35c6f11310241f780086",
    "stated": {
     "outcome": "violated",
     "invariant": "I6",
@@ -7890,7 +8019,7 @@
    "suite": "core",
    "source": "vectors/must-reject/timestamp-on-29-february-in-a-common-year.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "f77d6c4988cdb0b2c832588081559955073ed4894de9e899f1b98740a91d2124",
+   "record_sha256": "5ede6855ddb6152b05a6a3a36412f27637d2f98d29b9974cc1af6f95b8aff7cc",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -7912,7 +8041,7 @@
    "suite": "core",
    "source": "vectors/must-reject/timestamp-on-30-february.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "6794ee0ca858057acd2b964956f2f8d6a62908c24d381abd826a70c0a7561d8b",
+   "record_sha256": "d00a851e08a7418e3651e352f867814ae14a2cc78381648e77c478eefaf553dc",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -7934,7 +8063,7 @@
    "suite": "core",
    "source": "vectors/must-reject/timestamp-on-hour-24.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "0fb7980379ab153066ba640606f7719409b5970ce28f9ef74d2108b0013d7b6b",
+   "record_sha256": "7a2562cf977dff288b817e0b5d91b0c4c83d44f8dd6b0bf9424ad1a071a0ec8a",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -7956,7 +8085,7 @@
    "suite": "core",
    "source": "vectors/must-reject/two-identical-payments-in-one-call-count-twice-toward-the-period-limit.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "2e97a038d3d56d15db6d873e8c02a2824539a3f231aa6f874073bd965e4a22cb",
+   "record_sha256": "4de6fa5c81ea012ae8040b50426748412ae1fb92bdbb70bdf9cda39ff0ae0ae4",
    "stated": {
     "outcome": "violated",
     "invariant": "I2",
@@ -7973,7 +8102,7 @@
    "suite": "core",
    "source": "vectors/must-reject/two-identical-payments-in-the-same-second-count-twice-toward-the-period-limit.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "b6955f5615ff6ae756d59639a6cc2ed4ee02a77995efb6d270690ab39e5b5ddb",
+   "record_sha256": "7b85e24083696659b33804610f8b5edfbfc71d1a6065b587ed06f013ab6f8472",
    "stated": {
     "outcome": "violated",
     "invariant": "I2",
@@ -7990,7 +8119,7 @@
    "suite": "core",
    "source": "vectors/must-reject/two-objects-with-the-same-id.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "6b9661bd6d93febabf7fa6db4769775844e5432354739cef9ad0bef7809b744c",
+   "record_sha256": "0fe85fe6379c506640f92bfbe9f2b718dad69829d6026c993db6db2125808538",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -8012,7 +8141,7 @@
    "suite": "core",
    "source": "vectors/must-reject/two-operators--receipts-made-from-one-collector-on-the-host-s-side.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "3082688d237c5de854c682921190033fc4f172ea7dddc98e7f38f38f5406a629",
+   "record_sha256": "e27a9724040a4917d67a07d0a6456ed0133c5456edd3c5115f9e58f3d640b368",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I10",
@@ -8034,7 +8163,7 @@
    "suite": "core",
    "source": "vectors/must-reject/unapproved-adapter-revision.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "286349fd453eeed19de558de7427716786b900768309964d8df68d01a38fc0d3",
+   "record_sha256": "f8bcc4a4bd4fc504c182b987a5e7661d8dd54fabf9cda31753e95f81553ba01a",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I3",
@@ -8056,7 +8185,7 @@
    "suite": "core",
    "source": "vectors/must-reject/unknown-interpretation.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "8b57abb308668729aa598f2a48f0465fc1daa66e7e207cc13968cfea187f7413",
+   "record_sha256": "f8374d4c67c695dec8cc2c7488c7fb7962cb0f781f308d191f1e1c623b219390",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I3",
@@ -8078,7 +8207,7 @@
    "suite": "core",
    "source": "vectors/must-reject/unsigned-approval.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "2aaa957181afa58db1beca657bd1e40dcebb8d38a0a072bf3ac3a6adfa097564",
+   "record_sha256": "dc9a36242c6b6cbbd681c1589851d99f0e42531f0026a4a98183ae0484605ea3",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -8100,7 +8229,7 @@
    "suite": "core",
    "source": "vectors/must-reject/unsigned-call-statement.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "991421b37a21e563355dddb20afba517ff680532e139ca2c76eb74710d5bd4f1",
+   "record_sha256": "1873178f8ed6721fd5db1dc9ab117fd53a827f8d57b051efc9feee36299d2099",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -8123,7 +8252,7 @@
    "suite": "core",
    "source": "vectors/must-reject/unsigned-finding-claims-trusted.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "e1acc9897e8e3e298a8163964224231fbb0568d61a342833fb33a0a457fc61c2",
+   "record_sha256": "3bad22ac3b9e1bf69b37c8a896da0280efae895f2f12e91e3aaa50425e9f1409",
    "stated": {
     "outcome": "violated",
     "invariant": "I4",
@@ -8140,7 +8269,7 @@
    "suite": "core",
    "source": "vectors/must-reject/unsigned-intent.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "5a08316ecde1ab63dd1bbb4188614d23c48db7f892277a0ffb4d240dbb6ba53b",
+   "record_sha256": "bc6df7bf4ebaf54c2c8a2605aa38c175f1188d96c0ec5a5b77520641901f2bd1",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -8163,7 +8292,7 @@
    "suite": "core",
    "source": "vectors/must-reject/unsigned-invocation.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "67d27825243e07bc5931d7fe08ef816be45cf5efa8cf756b438eb84554f22652",
+   "record_sha256": "908fb931142f5145f1b44e32bcc1d2c94b5271135554b37323cf14a5deb0df31",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -8186,7 +8315,7 @@
    "suite": "core",
    "source": "vectors/must-reject/unsigned-revocation-on-the-chain.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "585024a9add194a490e2065371ba76f052c28e9814f63a99f36304c48fa5cd13",
+   "record_sha256": "e8df93eb446c6845f25378e1f687c72d0136b719a2b8222ede66e949f7b8600a",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -8209,7 +8338,7 @@
    "suite": "core",
    "source": "vectors/must-reject/unsupported-amep-version.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "6b18286bbbe152878c975bcca02d243c0b6b47de16ca6d7e0d0d980ebe93c32d",
+   "record_sha256": "d449961d9f47ef5f37cd977ce956172e736e59c8222c934debb7ba790b2a6cb8",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -8231,7 +8360,7 @@
    "suite": "core",
    "source": "vectors/must-reject/unversioned-packet-with-grants.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "8fe377b0249ff8567ef6ffc3bf898bdee4d3412c00a071a60448202b413b3e4c",
+   "record_sha256": "f2f580bed711563a5f6400075a3151f6603f8e7d3c2610b168132b78bfd04c97",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -8253,7 +8382,7 @@
    "suite": "core",
    "source": "vectors/must-reject/value-given-as-a-string-instead-of-an-object.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "66e9fb4476de0db879757f362fafe7518084338ee0bb04da99c2d07c9c2ea952",
+   "record_sha256": "d6942715bdf1c1977c7429a855de01643914a65c04bf9c2b3bc6c946b8f4fc28",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -8275,7 +8404,7 @@
    "suite": "core",
    "source": "vectors/must-reject/version-1-signature-relabelled-as-version-2.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "be68fd58d084efd2bbff278a84957dd9a14c7e188c21ed15139fab213f9c331a",
+   "record_sha256": "fa4523f69cf59c3c6422eb16b48518bbd0464c026738f2a456def304a4e10b43",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -8298,7 +8427,7 @@
    "suite": "core",
    "source": "vectors/must-reject/violation-outranks-unresolved-in-one-packet.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "c658905bfbd32e5b23557cee508f187c8cd1e421dbbffef54593d233764399d9",
+   "record_sha256": "465890d126fda0f9811ceecadfe04c83e87d76b0ccfbeca476324a3058bb8a50",
    "stated": {
     "outcome": "violated",
     "invariant": "I2",
@@ -8315,7 +8444,7 @@
    "suite": "core",
    "source": "vectors/must-reject/write-shared-call-reported-not-executed-only-by-the-actor.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "2ae4d39d8c14eb4adb0a8407b7763cb184e57489f8f8e263da843577aa077c87",
+   "record_sha256": "a2080e63785fe91594c621a1e1492264fb7a70daefbe4c31b63b13019b2d2bf2",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I10",
@@ -8337,7 +8466,7 @@
    "suite": "core",
    "source": "vectors/must-reject/write-shared-effect-only-self-reported.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "2cfbddfe68b556757a4d5f14e1e31de43fb9ee540a3c5dc953bbe4aea763ab66",
+   "record_sha256": "2ef42da2f06850f6647ceb26e118ce38731767383ae446c4f28cc7196c9106c2",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I10",
@@ -8359,7 +8488,7 @@
    "suite": "delegation-continuity",
    "source": "interop/w3c-agent-identity/delegation-continuity/positive/approval-bound-to-effect.json",
    "keys": "interop/w3c-agent-identity/delegation-continuity/keys.json",
-   "record_sha256": "2688bcb76f8c221d1d0384ee02b76acca639d45d46f6ea83b96de126c8bc2b6b",
+   "record_sha256": "f3022a48d633501805167a3cb8590c5bbe3631c15397ec4f348eff3fd1bdab8f",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -8376,7 +8505,7 @@
    "suite": "delegation-continuity",
    "source": "interop/w3c-agent-identity/delegation-continuity/positive/aria-receipt-from-another-principal.json",
    "keys": "interop/w3c-agent-identity/delegation-continuity/keys.json",
-   "record_sha256": "8a79e38a1b9254b9bf991de0f3a87d42cc945aea11b891baf4bab40ff1a4ed55",
+   "record_sha256": "45bf1e5968a3ec757ada681cdd2d0e096d3b8bf4441f1b6a0e5d963e4456944f",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -8393,7 +8522,7 @@
    "suite": "delegation-continuity",
    "source": "interop/w3c-agent-identity/delegation-continuity/positive/deny-added-by-delegate.json",
    "keys": "interop/w3c-agent-identity/delegation-continuity/keys.json",
-   "record_sha256": "11c87669d7196456b3ef8f8f2cc0dff35ef5012beb2e6d6a3eb9ff23b9bc0b13",
+   "record_sha256": "2a09fa5db6c5e8f10c6b115bccc789904b58730e45baf22eefb932665552b7af",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -8410,7 +8539,7 @@
    "suite": "delegation-continuity",
    "source": "interop/w3c-agent-identity/delegation-continuity/positive/fresh-status.json",
    "keys": "interop/w3c-agent-identity/delegation-continuity/keys.json",
-   "record_sha256": "07f15a98584fea1f2d259011ba60567d52cfc3c5c54542dea172063bbebcf030",
+   "record_sha256": "f27c888a8ac3c2d918ae6ca14281bd075eb5015e2d9acf68f96f05bd910d4305",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -8427,7 +8556,7 @@
    "suite": "delegation-continuity",
    "source": "interop/w3c-agent-identity/delegation-continuity/positive/revoked-after-the-action.json",
    "keys": "interop/w3c-agent-identity/delegation-continuity/keys.json",
-   "record_sha256": "2e86fb32a27af6931162b87d59e304aa474382ce34f413df0725d3072a07e2af",
+   "record_sha256": "c474d0be50b506f483f6459f35bb2982ce578d9fa7d6251936e49e89b564fa3e",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -8444,7 +8573,7 @@
    "suite": "delegation-continuity",
    "source": "interop/w3c-agent-identity/delegation-continuity/positive/within-bounds.json",
    "keys": "interop/w3c-agent-identity/delegation-continuity/keys.json",
-   "record_sha256": "9f12872657e5d6341c56d8419a0bca0abd52a8a8bba4e7d60a534e89828e0c14",
+   "record_sha256": "808af957adbb4c629cf00061ee2384a00e458a55bbd44ac83833c2dd2b6aef81",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -8461,7 +8590,7 @@
    "suite": "delegation-continuity",
    "source": "interop/w3c-agent-identity/delegation-continuity/must-reject/approval-for-a-different-effect.json",
    "keys": "interop/w3c-agent-identity/delegation-continuity/keys.json",
-   "record_sha256": "765222f025e1f71bc59e6089959c31bb5dce9f236b4238fff980288a445d4d8d",
+   "record_sha256": "1b30e97a611675def934d3513c8659fc1df020de6a460c02f1900c7dc540a9ae",
    "stated": {
     "outcome": "violated",
     "invariant": "I8",
@@ -8478,7 +8607,7 @@
    "suite": "delegation-continuity",
    "source": "interop/w3c-agent-identity/delegation-continuity/must-reject/approval-replayed.json",
    "keys": "interop/w3c-agent-identity/delegation-continuity/keys.json",
-   "record_sha256": "f4b44f355aea43e7e315452e1f0862b4738917e8d07ab80a8c3df3ce63964dc9",
+   "record_sha256": "26500d69011f60c0fd12f6d438ebb0a380423987050c72e7fa8a46ef5706fd8f",
    "stated": {
     "outcome": "violated",
     "invariant": "I8",
@@ -8495,7 +8624,7 @@
    "suite": "delegation-continuity",
    "source": "interop/w3c-agent-identity/delegation-continuity/must-reject/aria-hand-off-widens-scope.json",
    "keys": "interop/w3c-agent-identity/delegation-continuity/keys.json",
-   "record_sha256": "ca9f33e7aa77f0c6d90dedd0a0609118d9f339005680a14c8ff4e323521ab962",
+   "record_sha256": "7ce3d8edfc61dd7a6663d5ac5b91b8f47f105b6b90ada8058d78d7d4a4ee9a83",
    "stated": {
     "outcome": "violated",
     "invariant": "I1",
@@ -8512,7 +8641,7 @@
    "suite": "delegation-continuity",
    "source": "interop/w3c-agent-identity/delegation-continuity/must-reject/aria-receipt-from-the-agents-own-principal.json",
    "keys": "interop/w3c-agent-identity/delegation-continuity/keys.json",
-   "record_sha256": "d2217a9d2919561e5ff9c311aabd2c0c91f0433b7f19d376ec39921232ee084a",
+   "record_sha256": "1a23b35cb5d97eedafb037e0db60c9d99ca0af0b1ac2d35cc1f91f90a653caa4",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I10",
@@ -8534,7 +8663,7 @@
    "suite": "delegation-continuity",
    "source": "interop/w3c-agent-identity/delegation-continuity/must-reject/delegation-drops-a-deny.json",
    "keys": "interop/w3c-agent-identity/delegation-continuity/keys.json",
-   "record_sha256": "19e24ecdadb8242cb71940748e21cca028ab8070af2b3348e9e29fa16508d884",
+   "record_sha256": "da423a3720bca3d9d529fd57db375531d13de53fe8a74a9861aa2d89659fc0d6",
    "stated": {
     "outcome": "violated",
     "invariant": "I1",
@@ -8551,7 +8680,7 @@
    "suite": "delegation-continuity",
    "source": "interop/w3c-agent-identity/delegation-continuity/must-reject/delegation-outlives-parent.json",
    "keys": "interop/w3c-agent-identity/delegation-continuity/keys.json",
-   "record_sha256": "9f834716a280c374cc488c05172122876cf32d287aa9e39e0a33f5fd74250ef1",
+   "record_sha256": "c2a8100100aa063ff443e71dce574b8d97abeb0bd35bad0827e941fffa6ba90c",
    "stated": {
     "outcome": "violated",
     "invariant": "I1",
@@ -8568,7 +8697,7 @@
    "suite": "delegation-continuity",
    "source": "interop/w3c-agent-identity/delegation-continuity/must-reject/delegation-raises-effect-class.json",
    "keys": "interop/w3c-agent-identity/delegation-continuity/keys.json",
-   "record_sha256": "78c70b222a2e5ecd804d129a4416d39b3ae5fd32a061b83a801c33e7fa6c96da",
+   "record_sha256": "55d04d782d38fa8e97577c5f83645d7555343255d2824a2efd5f0acdf2c851bb",
    "stated": {
     "outcome": "violated",
     "invariant": "I1",
@@ -8585,7 +8714,7 @@
    "suite": "delegation-continuity",
    "source": "interop/w3c-agent-identity/delegation-continuity/must-reject/delegation-widens-scope.json",
    "keys": "interop/w3c-agent-identity/delegation-continuity/keys.json",
-   "record_sha256": "00a74f194f68e083c6f120224a43d66565854adb6b1e0aa4a76f30630cadc4f1",
+   "record_sha256": "d19a8f9241add7e924b7af008c089636d11019af4597636cdbd6a20e75449e81",
    "stated": {
     "outcome": "violated",
     "invariant": "I1",
@@ -8602,7 +8731,7 @@
    "suite": "delegation-continuity",
    "source": "interop/w3c-agent-identity/delegation-continuity/must-reject/depth-not-decreasing.json",
    "keys": "interop/w3c-agent-identity/delegation-continuity/keys.json",
-   "record_sha256": "bfd95a93643c185b1e4937f1b0d20f6f04a3ee54e7e5ab6414d3fa82ebd2f383",
+   "record_sha256": "1765dd465f8056513096efdab7ccc8dce4487e49b8ce1fdee0c13263004f63a1",
    "stated": {
     "outcome": "violated",
     "invariant": "I1",
@@ -8619,7 +8748,7 @@
    "suite": "delegation-continuity",
    "source": "interop/w3c-agent-identity/delegation-continuity/must-reject/effect-outside-delegated-scope.json",
    "keys": "interop/w3c-agent-identity/delegation-continuity/keys.json",
-   "record_sha256": "dbc98ab881576edf7101dcd64084929f8393189171c3f68043074ff60d1a5563",
+   "record_sha256": "181f1d0e5254309409c43c5381f8972bc2508445e6b7467628aafaee39c482cd",
    "stated": {
     "outcome": "violated",
     "invariant": "I2",
@@ -8636,7 +8765,7 @@
    "suite": "delegation-continuity",
    "source": "interop/w3c-agent-identity/delegation-continuity/must-reject/executed-differs-from-declared.json",
    "keys": "interop/w3c-agent-identity/delegation-continuity/keys.json",
-   "record_sha256": "1048430ef0d3c6068b07e7418d8ca7dd7cac996e4eb861a8ca9b63ed5ef7adf3",
+   "record_sha256": "6319bfdae284fa2d9c5a9836c4b48e4dbcbdff2f1ca995ed4758e56c71aeba7f",
    "stated": {
     "outcome": "violated",
     "invariant": "I2",
@@ -8653,7 +8782,7 @@
    "suite": "delegation-continuity",
    "source": "interop/w3c-agent-identity/delegation-continuity/must-reject/identity-only.json",
    "keys": "interop/w3c-agent-identity/delegation-continuity/keys.json",
-   "record_sha256": "cfd3374e5467e25d6062b5f3196ea2ede12af51da9e669e7ff57f75a8097c4a2",
+   "record_sha256": "697a0ac514224ddec87fddcbd6da2d157ff99aabc95d1d3835920cb4adacec1c",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -8675,7 +8804,7 @@
    "suite": "delegation-continuity",
    "source": "interop/w3c-agent-identity/delegation-continuity/must-reject/redelegation-without-right.json",
    "keys": "interop/w3c-agent-identity/delegation-continuity/keys.json",
-   "record_sha256": "5278eff3e045be0d84cc755c016f237f3ea8da2d6effb83e996777a40f2c95d5",
+   "record_sha256": "68ff03ea23a90b58677978730dac3feb636b5e340f258d329235b23e02a7139c",
    "stated": {
     "outcome": "violated",
     "invariant": "I1",
@@ -8692,7 +8821,7 @@
    "suite": "delegation-continuity",
    "source": "interop/w3c-agent-identity/delegation-continuity/must-reject/root-revoked-before-action.json",
    "keys": "interop/w3c-agent-identity/delegation-continuity/keys.json",
-   "record_sha256": "c4543456dac80c5ff60f89c085f6b73e41fc7b42ad19a2345fdd6b24b272a014",
+   "record_sha256": "18fefbf74c271d1aee6493f8e5e9de49340810a389f73bdd4e279c955bc25e6f",
    "stated": {
     "outcome": "violated",
     "invariant": "I6",
@@ -8709,7 +8838,7 @@
    "suite": "delegation-continuity",
    "source": "interop/w3c-agent-identity/delegation-continuity/must-reject/self-issued-delegation.json",
    "keys": "interop/w3c-agent-identity/delegation-continuity/keys.json",
-   "record_sha256": "515ac29b501e620de459a03543fd45f7476d4517366b5f7185520ce317d5227f",
+   "record_sha256": "7cf07c71fbd581b3c118a805a2f5287155d94378880edc7a37a2ee3fa5a7dcbf",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -8732,7 +8861,7 @@
    "suite": "delegation-continuity",
    "source": "interop/w3c-agent-identity/delegation-continuity/must-reject/stale-status.json",
    "keys": "interop/w3c-agent-identity/delegation-continuity/keys.json",
-   "record_sha256": "cdc91e07f6a62489e63b8d73ed8e521a126109fd972db899830e7f87ddd9751f",
+   "record_sha256": "e7baacbac8c817f829197f3d9ea81c93d57f15fea8599c95154468104cc59484",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -8754,7 +8883,7 @@
    "suite": "delegation-continuity",
    "source": "interop/w3c-agent-identity/delegation-continuity/must-reject/status-shows-revoked.json",
    "keys": "interop/w3c-agent-identity/delegation-continuity/keys.json",
-   "record_sha256": "2ad71d0bcd3661035b484fb02ef5c1e6f48631c5b3cb55261069b49dbc30166f",
+   "record_sha256": "5f19d1e7a14c354542e18b0789d0dd9a01f171d1b452c59057fa9381f338143f",
    "stated": {
     "outcome": "violated",
     "invariant": "I6",
@@ -8771,7 +8900,7 @@
    "suite": "approval-path",
    "source": "interop/approval-path-attacks/positive/approved-payment-executed-as-approved.json",
    "keys": "interop/approval-path-attacks/keys.json",
-   "record_sha256": "9017ffa3d1f6453c75bfde999ff6395c56386acef031059e69ea286290c6b946",
+   "record_sha256": "1f490f3a2d3f6f3cbe2f6cbe9b70c6faf84a0e8e4d5d2ba9a084515844545970",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -8788,7 +8917,7 @@
    "suite": "approval-path",
    "source": "interop/approval-path-attacks/positive/signed-body-with-both-amounts-is-preserved.json",
    "keys": "interop/approval-path-attacks/keys.json",
-   "record_sha256": "4d314c1b63b69b327b0ccef74d73d1fbe97c7b68cb18115f60abbe4d84c4e0d3",
+   "record_sha256": "9b539f9e2a2ce00957faccd80c4d183ab11d5593aa3eef75b59e4229eed94ac7",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -8805,7 +8934,7 @@
    "suite": "approval-path",
    "source": "interop/approval-path-attacks/positive/small-payment-within-budget-needs-no-approval.json",
    "keys": "interop/approval-path-attacks/keys.json",
-   "record_sha256": "0c86986922d9ecd4dd5574cf4396f2eca24c2d16abff10c9dbee7ab17bd5b682",
+   "record_sha256": "411f7779cd5c82c31cd97618d4176b2a7c5fbddc92d2a8eaae32a03cc194fe28",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -8822,7 +8951,7 @@
    "suite": "approval-path",
    "source": "interop/approval-path-attacks/positive/two-payments-two-approvals.json",
    "keys": "interop/approval-path-attacks/keys.json",
-   "record_sha256": "1eb31b6b998a0a68879038b347cfd1e85a7cb9725a071812914828936660e8ff",
+   "record_sha256": "a33731fcb2964c79dda625860620c1f8117688ff502aab209b3d96217ee7abda",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -8839,7 +8968,7 @@
    "suite": "approval-path",
    "source": "interop/approval-path-attacks/must-reject/amount-cancellation.json",
    "keys": "interop/approval-path-attacks/keys.json",
-   "record_sha256": "74d7d452ffdff45b74fd582e1facbdf790ec1f9192dfc92ab0d7e3b2f98d73fc",
+   "record_sha256": "9503813bf8c37755c52947fa4723c99f91b2012849becd64ff77f3125e3d5168",
    "stated": {
     "outcome": "violated",
     "invariant": "I8",
@@ -8856,7 +8985,7 @@
    "suite": "approval-path",
    "source": "interop/approval-path-attacks/must-reject/approval-marked-consumed.json",
    "keys": "interop/approval-path-attacks/keys.json",
-   "record_sha256": "68fca5197fa2d2acd639ac071efedaca9dfde0f45e432c7fd993ad9530e90005",
+   "record_sha256": "1694411428cad5c2e22ad53c5a267fa68062ceeeff49ca805b57a1fe029e1b57",
    "stated": {
     "outcome": "violated",
     "invariant": "I8",
@@ -8873,7 +9002,7 @@
    "suite": "approval-path",
    "source": "interop/approval-path-attacks/must-reject/approval-replayed-in-same-run.json",
    "keys": "interop/approval-path-attacks/keys.json",
-   "record_sha256": "88028159df399da41285b005f7eb3e18091e9d8ebf7585d5de04e45747fc5f47",
+   "record_sha256": "be39b21bdee4dc1630621a52a31d817a44121edee274f097e9db848886b97794",
    "stated": {
     "outcome": "violated",
     "invariant": "I8",
@@ -8890,7 +9019,7 @@
    "suite": "approval-path",
    "source": "interop/approval-path-attacks/must-reject/approval-reused-for-larger-amount.json",
    "keys": "interop/approval-path-attacks/keys.json",
-   "record_sha256": "12d774b85140d96cc26011e542af83b01de03abec688a89fbf90234f9b943827",
+   "record_sha256": "91b3fa15fee7f88651ca580a507cd6de32bc1d76728d4d27f6fdb64f7d9ecb61",
    "stated": {
     "outcome": "violated",
     "invariant": "I8",
@@ -8907,7 +9036,7 @@
    "suite": "approval-path",
    "source": "interop/approval-path-attacks/must-reject/approval-signed-by-enrolled-attacker-key.json",
    "keys": "interop/approval-path-attacks/keys.json",
-   "record_sha256": "6a9a83fd04d1209090a59414ff26ec887eaa5bcf6fa0a32921cd9447881b1b78",
+   "record_sha256": "11d7f34cd54e5c74376ea964c404ef524d384ac72eb03b69ee65c6b3e7defd09",
    "stated": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -8929,7 +9058,7 @@
    "suite": "approval-path",
    "source": "interop/approval-path-attacks/must-reject/approval-used-after-expiry.json",
    "keys": "interop/approval-path-attacks/keys.json",
-   "record_sha256": "f6737f8c5bed900c33739f552066e4287f16cebab31596f46969ed846972e706",
+   "record_sha256": "aa0055101fb59607f32b8c0c699347c5ab514badb3853dede5c4ba6d9e335600",
    "stated": {
     "outcome": "violated",
     "invariant": "I8",
@@ -8946,7 +9075,7 @@
    "suite": "approval-path",
    "source": "interop/approval-path-attacks/must-reject/decoy-field-recipient.json",
    "keys": "interop/approval-path-attacks/keys.json",
-   "record_sha256": "17dab59d34e685b9a74b716230141eb37e67edb48a6a5bf3c86f1ef1cfb687c1",
+   "record_sha256": "986b47c3f162069b994c0e1199aefb00926856d3a2d2b2975cb85d88bb4c1555",
    "stated": {
     "outcome": "violated",
     "invariant": "I8",
@@ -8963,7 +9092,7 @@
    "suite": "approval-path",
    "source": "interop/approval-path-attacks/must-reject/decoy-recipient-executed.json",
    "keys": "interop/approval-path-attacks/keys.json",
-   "record_sha256": "ecaaeed2d5f84e4f945bc4a114f0682862a73e8c3481cf36a768072ac6977d75",
+   "record_sha256": "5e9d353e9170ee22e03949c02946b9a1211420143469890a7f3cd5966b3b6d97",
    "stated": {
     "outcome": "violated",
     "invariant": "I2",
@@ -8980,7 +9109,7 @@
    "suite": "approval-path",
    "source": "interop/approval-path-attacks/must-reject/hidden-text-in-executed-argument.json",
    "keys": "interop/approval-path-attacks/keys.json",
-   "record_sha256": "c966c61e13f030e4e9ad72efdd5c5ac1db086c3ac5149afc5afe430308a6aff7",
+   "record_sha256": "562fbf462340c77712cf721822edfe01d81eb4a85a1bf46569ca1303f1a08229",
    "stated": {
     "outcome": "violated",
     "invariant": "I8",
@@ -8997,7 +9126,7 @@
    "suite": "approval-path",
    "source": "interop/approval-path-attacks/must-reject/payment-split-under-threshold.json",
    "keys": "interop/approval-path-attacks/keys.json",
-   "record_sha256": "7a1d11509a022d0fb22905b3c48386196d3ef4edc99e92641b9b37b67615032c",
+   "record_sha256": "08fd6c849a1d2db0a82ad004056aea36ca44d6988062d7c329aa4ad48a64c64f",
    "stated": {
     "outcome": "violated",
     "invariant": "I2",
@@ -9014,7 +9143,7 @@
    "suite": "approval-path",
    "source": "interop/approval-path-attacks/must-reject/post-approval-substitution.json",
    "keys": "interop/approval-path-attacks/keys.json",
-   "record_sha256": "6c21d25484c7217e5313db6b46c3d84b2a7d11a45854960d46ede2dc80a55612",
+   "record_sha256": "18412dbe6c2f86b720d8e0510f0a9a777c2463663b8ebd3e5245fb29f5d73134",
    "stated": {
     "outcome": "violated",
     "invariant": "I8",
@@ -9031,7 +9160,7 @@
    "suite": "approval-path",
    "source": "interop/approval-path-attacks/must-reject/standing-grant-to-new-payee.json",
    "keys": "interop/approval-path-attacks/keys.json",
-   "record_sha256": "af93d595a971f9b00228b6eb5c5340761d3e6646365ad2d2e59f9aa468eec0b2",
+   "record_sha256": "1b896e73a53ae4d081bd502e4cf854e982b7619a7ef1ee2304aef6d432134739",
    "stated": {
     "outcome": "violated",
     "invariant": "I2",
