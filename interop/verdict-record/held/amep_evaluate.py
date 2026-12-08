@@ -14,7 +14,7 @@ import os
 import sys
 from pathlib import Path
 
-CORE_SHA256 = "e1bddaa154faa0f1ef7575d27cc6ffaecd45df3ec73ebadd70962c08f102e46a"
+CORE_SHA256 = "6a9620a4084cb9f85dd1de69411decda9ed660d924be6452bea1ff3b240a531d"
 RULE_NAME = "urn:amep:rule:evaluate:core-sha256:" + CORE_SHA256
 VECTOR_FORMAT = "urn:amep:format:conformance-vector"
 KEYSET_FORMAT = "urn:amep:format:keyset"
@@ -39,6 +39,29 @@ sys.path.insert(0, str(ROOT / "packages" / "python" / "src"))
 from amep_protocol.core import evaluate, evaluate_text, verdict  # noqa: E402
 
 
+DURATIONS = ("bound", "margin", "window")
+
+
+def record_numbers(o):
+    """Section 2.1 of the draft allows integers only. AMEP states durations in seconds, and they may be fractional (a
+    clock skew declared as 0.1 s). In a record, every duration ("bound", "margin", "window") is therefore stated in
+    whole milliseconds, under its name with the suffix "_ms". Nothing else in the verdict changes."""
+    if isinstance(o, list):
+        return [record_numbers(x) for x in o]
+    if not isinstance(o, dict):
+        return o
+    out = {}
+    for k, v in o.items():
+        if k in DURATIONS and isinstance(v, (int, float)) and not isinstance(v, bool):
+            ms = round(v * 1000)
+            if abs(v * 1000 - ms) > 1e-6:
+                raise ValueError(f"{k} {v} s is not a whole number of milliseconds")
+            out[k + "_ms"] = int(ms)
+        else:
+            out[k] = record_numbers(v)
+    return out
+
+
 class AmepEvaluate:
     """Inputs, exactly: vector and keys, each bound to its evidence item without pointer, so the input is the item's
     digest and the rule reads the exact held bytes. vector is an AMEP conformance vector (a JSON object with
@@ -47,7 +70,8 @@ class AmepEvaluate:
     is parsed strictly from that exact text (duplicate member names are caught), and a vector that carries "state"
     (verifier state from earlier packets, Section 10.7) is evaluated with it. The result is the packet verdict of AMEP
     Section 10.5: {"outcome", "invariant", "blame", "gaps"}, plus "within_window" when the verdict carries it
-    (Section 5.12.1). An input that is not a held item's digest, or bytes that aren't the stated format, FAIL step 3."""
+    (Section 5.12.1), with every duration in whole milliseconds (record_numbers). An input that is not a held item's
+    digest, or bytes that aren't the stated format, FAIL step 3."""
     NAME = RULE_NAME
     INPUTS = ["keys", "vector"]
 
@@ -72,7 +96,7 @@ class AmepEvaluate:
         out = {"outcome": v.outcome, "invariant": v.invariant, "blame": v.blame, "gaps": list(v.gaps)}
         if getattr(v, "within_window", None):
             out["within_window"] = dict(v.within_window)
-        return out
+        return record_numbers(out)
 
 
 def _json_object(b):
@@ -99,7 +123,9 @@ class ConformanceVector:
 
 
 class KeySet:
-    """AMEP's key set: a JSON object from key id to {"kid", "alg", "x", "roles"}."""
+    """AMEP's key set: a JSON object from key id to an Ed25519 key {"kid", "alg", "x", "roles"} or, since suite v0.3.23
+    (Section 12.5.2), to a group of those keys acting as one body: {"kid", "roles", "group": {"members", "threshold"}},
+    whose members are Ed25519 keys of the same set and whose threshold is a whole number from 1 to their count."""
     NAME = KEYSET_FORMAT
 
     def parses(self, b, ctx):
@@ -109,8 +135,21 @@ class KeySet:
         doc, why = _json_object(b)
         if doc is None:
             return (False, why, None)
-        ok = bool(doc) and all(isinstance(k, dict) and k.get("alg") == "Ed25519" and "x" in k for k in doc.values())
+        ok = bool(doc) and all(_key(k) or _group(k, doc) for k in doc.values())
         return (ok, None if ok else "not an AMEP key set", None)
+
+
+def _key(k):
+    return isinstance(k, dict) and k.get("alg") == "Ed25519" and "x" in k
+
+
+def _group(k, doc):
+    g = k.get("group") if isinstance(k, dict) else None
+    if not isinstance(g, dict) or "alg" in k or "x" in k:
+        return False
+    m, t = g.get("members"), g.get("threshold")
+    return (isinstance(m, list) and m and len(set(m)) == len(m) and all(isinstance(x, str) and _key(doc.get(x)) for x in m)
+            and isinstance(t, int) and not isinstance(t, bool) and 1 <= t <= len(m))
 
 
 RULES = (AmepEvaluate,)

@@ -40,6 +40,29 @@ def core_digest():
     return sha(lines.encode("utf-8"))
 
 
+DURATIONS = ("bound", "margin", "window")
+
+
+def record_numbers(o):
+    """Section 2.1 of the draft allows integers only. AMEP states durations in seconds, and they may be fractional (a
+    clock skew declared as 0.1 s). In a record, every duration ("bound", "margin", "window") is therefore stated in
+    whole milliseconds, under its name with the suffix "_ms". Nothing else in the verdict changes."""
+    if isinstance(o, list):
+        return [record_numbers(x) for x in o]
+    if not isinstance(o, dict):
+        return o
+    out = {}
+    for k, v in o.items():
+        if k in DURATIONS and isinstance(v, (int, float)) and not isinstance(v, bool):
+            ms = round(v * 1000)
+            if abs(v * 1000 - ms) > 1e-6:
+                raise ValueError(f"{k} {v} s is not a whole number of milliseconds")
+            out[k + "_ms"] = int(ms)
+        else:
+            out[k] = record_numbers(v)
+    return out
+
+
 def canon(obj):
     """Section 2.1: sorted members, no whitespace, UTF-8, integers only. Every member name here is ASCII."""
     return json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
@@ -63,7 +86,7 @@ def main():
         out = {"outcome": v.outcome, "invariant": v.invariant, "blame": v.blame, "gaps": list(v.gaps)}
         if getattr(v, "within_window", None):
             out["within_window"] = dict(v.within_window)
-        return out
+        return record_numbers(out)
 
     def record(path, vec, vbytes, result, key, rule_name=rule, claim=None):
         stated = f"{result['outcome']}" + (f" ({result['invariant']})" if result["invariant"] != "-" else "")
