@@ -29,7 +29,8 @@
    "enum": [
     "completed",
     "not_executed",
-    "failed_after_effects"
+    "failed_after_effects",
+    "outcome_unknown"
    ]
   },
   "effect_count": {
@@ -38,6 +39,10 @@
   },
   "t": {
    "$ref": "common.json#/$defs/time"
+  },
+  "dispatched": {
+   "description": "Whether the call left the party that dispatches it (spec 5.14, v0.3.21). false only with not_executed.",
+   "type": "boolean"
   },
   "invocation_digest": {
    "type": "string",

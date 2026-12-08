@@ -1,0 +1,249 @@
+{
+ "amep_version": "0.3",
+ "mandates": [
+  {
+   "id": "m-1",
+   "kind": "mandate",
+   "principal": "owner:alice@example.org",
+   "subject_agent": "agent:payments-assistant",
+   "claims": {
+    "actions": [
+     "payments.transfer"
+    ],
+    "resources": [
+     "acct:example-payee-001"
+    ],
+    "ceiling": "financial",
+    "exp": "2026-12-07T23:00:00Z",
+    "nbf": "2026-12-07T09:00:00Z"
+   },
+   "proof": {
+    "kid": "owner-alice",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "bab23c4a380d3970c728e3408a58fa96b6bdddc1aa97a9d4c573b2093a3d84778273da524fcf988f2858b945b192842b7d9afcd8c11eb38087cc2bb0911b6b03"
+   }
+  }
+ ],
+ "interpretations": [
+  {
+   "id": "a-1",
+   "kind": "interpretation",
+   "source": "curated",
+   "adapter": "rfc401:payments.transfer",
+   "version": "v4",
+   "proof": {
+    "kid": "agent-platform",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "ebec5160a4cb837049020aae928d7d7262bff2dfdefd1b0a99e0a9c7286b42e7a51df6e3c7dcc8db173b28d5ad9d746fe2e10ee634ccb9b441fd7fa3dbe2d20d"
+   }
+  }
+ ],
+ "approvals": [
+  {
+   "id": "ap-1",
+   "kind": "approval",
+   "effect_digest": "ca12a0ea296158b685292d6c2feb92b7dfee0948f80d6349d9771cab3377b442",
+   "presence": "webauthn",
+   "approver": "owner:alice@example.org",
+   "nbf": "2026-12-07T10:00:00Z",
+   "expiry": "2026-12-07T10:15:00Z",
+   "spent_at": "dispatch",
+   "x-rfc401": {
+    "approval_id": "appr-0001",
+    "job_id": "job-7f3a",
+    "session_id": "sess-2210"
+   },
+   "proof": {
+    "kid": "owner-alice",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "44475cd69b0312a6b6379dbbe4e26fd0537516c16c6262cb4ac1488c33843fd4887a71b0679fcffd7c954d2439dc4423fa9c5a135bc175fac0251c39e7aeb00c"
+   }
+  },
+  {
+   "id": "ap-2",
+   "kind": "approval",
+   "effect_digest": "ca12a0ea296158b685292d6c2feb92b7dfee0948f80d6349d9771cab3377b442",
+   "presence": "webauthn",
+   "approver": "owner:alice@example.org",
+   "nbf": "2026-12-07T10:00:00Z",
+   "expiry": "2026-12-07T10:15:00Z",
+   "spent_at": "dispatch",
+   "x-rfc401": {
+    "approval_id": "appr-0001",
+    "job_id": "job-7f3a",
+    "session_id": "sess-2210"
+   },
+   "proof": {
+    "kid": "owner-alice",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "942affb6171749c8a2f21de5b1c264c3a7e35d5a535e539e3fbdbaf6455ccdad143568078ec3ad0250b983c0f4c5d728f4dd1b1f6835295338e7a193d4b23f02"
+   }
+  }
+ ],
+ "invocations": [
+  {
+   "id": "i-0",
+   "kind": "invocation",
+   "authority_ref": "m-1",
+   "interpretation_ref": "a-1",
+   "approval_ref": "ap-1",
+   "t": "2026-12-07T10:01:50Z",
+   "actor": "agent:payments-assistant",
+   "declared": {
+    "action": "payments.transfer",
+    "resource": "acct:example-payee-001",
+    "effect": "financial"
+   },
+   "args_digest": "1ba00ea744a13e6e4a3654b19550be25c6b596cdf81397009ea2d68d7e4186aa",
+   "operation": "job-7f3a/payments.transfer",
+   "proof": {
+    "kid": "agent-platform",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "5fcbe1ba60c6831ddf29bda6509fa372d781084b928205d1e7503d5f752d48487530048b48057501ee54d4e5d60b5a2abbd57b471a76ce5a3ce1b3be7a3e4503"
+   }
+  },
+  {
+   "id": "i-1",
+   "kind": "invocation",
+   "authority_ref": "m-1",
+   "interpretation_ref": "a-1",
+   "approval_ref": "ap-1",
+   "t": "2026-12-07T10:02:11Z",
+   "actor": "agent:payments-assistant",
+   "declared": {
+    "action": "payments.transfer",
+    "resource": "acct:example-payee-001",
+    "effect": "financial"
+   },
+   "args_digest": "1ba00ea744a13e6e4a3654b19550be25c6b596cdf81397009ea2d68d7e4186aa",
+   "operation": "job-7f3a/payments.transfer",
+   "proof": {
+    "kid": "agent-platform",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "08ebb5feed64f75354f141c1cfa08ab47910caf4f97f963544df5d3d64a731b70e019b9330c3a8579535024903c5db52d12e1a2844a08e2bb723ab430afd8509"
+   }
+  },
+  {
+   "id": "i-2",
+   "kind": "invocation",
+   "authority_ref": "m-1",
+   "interpretation_ref": "a-1",
+   "approval_ref": "ap-1",
+   "t": "2026-12-07T10:03:40Z",
+   "actor": "agent:payments-assistant",
+   "declared": {
+    "action": "payments.transfer",
+    "resource": "acct:example-payee-001",
+    "effect": "financial"
+   },
+   "args_digest": "1ba00ea744a13e6e4a3654b19550be25c6b596cdf81397009ea2d68d7e4186aa",
+   "operation": "job-7f3a/payments.transfer",
+   "proof": {
+    "kid": "agent-platform",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "a1140cef4777c4091d2c891bba2666419c0648333217af61d5c51cf8a6a2f3d210e84768f06d42020e141fcbe9a3a8306070bd973b4a2d7d7804f80b18bcc406"
+   }
+  },
+  {
+   "id": "i-4",
+   "kind": "invocation",
+   "authority_ref": "m-1",
+   "interpretation_ref": "a-1",
+   "approval_ref": "ap-2",
+   "t": "2026-12-07T10:06:00Z",
+   "actor": "agent:payments-assistant",
+   "declared": {
+    "action": "payments.transfer",
+    "resource": "acct:example-payee-001",
+    "effect": "financial"
+   },
+   "args_digest": "1ba00ea744a13e6e4a3654b19550be25c6b596cdf81397009ea2d68d7e4186aa",
+   "operation": "job-7f3a/payments.transfer",
+   "proof": {
+    "kid": "agent-platform",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "85ff5d80ef055b211792a93707dc5d5a2f50c8ee9d5982648390c81b1c958d5d03a2b447f05086d0d7e735706e3f427b836de9dfeb614653df6de10dbfa49f08"
+   }
+  }
+ ],
+ "call_statements": [
+  {
+   "id": "c-i-0",
+   "kind": "call_statement",
+   "invocation": "i-0",
+   "observed_by": "payment-gateway.example",
+   "disposition": "not_executed",
+   "effect_count": 0,
+   "t": "2026-12-07T10:01:50Z",
+   "invocation_digest": "ed4c221fa8e240bac823bb59623a66e299758e3a955ebdf08d73431f16afd9cf",
+   "args_digest": "1ba00ea744a13e6e4a3654b19550be25c6b596cdf81397009ea2d68d7e4186aa",
+   "dispatched": false,
+   "proof": {
+    "kid": "payment-gateway",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "a17bc934398c0880f9bbb4397b2b9c5ddce12e30610554a7129ae2a38f0833432ec0677e9f0021693bced3574dee2123f7e804b66c2329136be236dda9d1170f"
+   }
+  },
+  {
+   "id": "c-i-1",
+   "kind": "call_statement",
+   "invocation": "i-1",
+   "observed_by": "payment-gateway.example",
+   "disposition": "outcome_unknown",
+   "effect_count": 0,
+   "t": "2026-12-07T10:02:41Z",
+   "invocation_digest": "be2b6f48777b3b642be6cbe9357ed632adf4ae22eec71e88d1fa1a44c681ff1f",
+   "args_digest": "1ba00ea744a13e6e4a3654b19550be25c6b596cdf81397009ea2d68d7e4186aa",
+   "dispatched": true,
+   "proof": {
+    "kid": "payment-gateway",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "032db6ae3e5cd08d07e83ac3017e42f349949ea5a5beafc8a380f9830c0edd5e1894c4d02d3eef2bdffb915295ab873fb273fc0be3db204957272d753303900b"
+   }
+  },
+  {
+   "id": "c-i-2",
+   "kind": "call_statement",
+   "invocation": "i-2",
+   "observed_by": "payment-gateway.example",
+   "disposition": "not_executed",
+   "effect_count": 0,
+   "t": "2026-12-07T10:03:40Z",
+   "invocation_digest": "22be84a8a0cd6dbba1b4806beaf704fad927f88cf7581cd5b14b26dd8d7c11b3",
+   "dispatched": false,
+   "proof": {
+    "kid": "payment-gateway",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "bcc31f3997362767c8747a214c37908aba809dffd1f18322c92d1ddaa31340ddd0410b3500b7392bb4a73d32f837d8c497d3aa5dfa5b59503d7739c129595507"
+   }
+  },
+  {
+   "id": "c-i-4",
+   "kind": "call_statement",
+   "invocation": "i-4",
+   "observed_by": "payment-gateway.example",
+   "disposition": "not_executed",
+   "effect_count": 0,
+   "t": "2026-12-07T10:06:00Z",
+   "invocation_digest": "6e6b91fdd4e7c7988c02935a1373db0f6ac7707050932397ad2c23c6315a08bd",
+   "dispatched": false,
+   "proof": {
+    "kid": "payment-gateway",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "f8f83747166cda7480799933d78e53d33a7f1fd95b5fa7ff550766e6e54f4696853e62391aaf1c83bb106990f9d76bcd05b4268180dd5d5e665f11fac1d6b501"
+   }
+  }
+ ]
+}

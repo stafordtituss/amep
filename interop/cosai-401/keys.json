@@ -1,0 +1,43 @@
+{
+ "owner-alice": {
+  "kid": "owner-alice",
+  "alg": "Ed25519",
+  "x": "9efe03caa9284926f66f929a9616b1706c7f4a1cd013b786d686a6aa92dad0b2",
+  "roles": [
+   "issuer",
+   "approver"
+  ],
+  "operator": "op:owner.example",
+  "clock_skew": 1
+ },
+ "agent-platform": {
+  "kid": "agent-platform",
+  "alg": "Ed25519",
+  "x": "67ff0f705dab9177376fed4dcc953108172e34450ad05791d7c6d6fdcdd5b25c",
+  "roles": [
+   "host"
+  ],
+  "operator": "op:agent-platform.example",
+  "clock_skew": 1
+ },
+ "agent-platform-gate": {
+  "kid": "agent-platform-gate",
+  "alg": "Ed25519",
+  "x": "e0c2696281cb74593b227aa361b3b30c85e1fd2a3e425c3c556ca645eceb2382",
+  "roles": [
+   "observer"
+  ],
+  "operator": "op:agent-platform.example",
+  "clock_skew": 1
+ },
+ "payment-gateway": {
+  "kid": "payment-gateway",
+  "alg": "Ed25519",
+  "x": "bc917f5a361fb19df1f58432d40bd8e248fb155ea10fe8ade2886e6d89892e62",
+  "roles": [
+   "observer"
+  ],
+  "operator": "op:payment-gateway.example",
+  "clock_skew": 1
+ }
+}

@@ -34,7 +34,7 @@ SIGNER_ROLES = {
     # spec 5.8.4 (v0.3.13): the actor's own signature over its invocation, from a key with the agent role
     "invocation.actor": {"agent"},
 }
-DISPOSITIONS = ("completed", "not_executed", "failed_after_effects")
+DISPOSITIONS = ("completed", "not_executed", "failed_after_effects", "outcome_unknown")
 
 COST_BASE = {"read": 0, "write_local": 1, "write_shared": 3, "external_send": 5, "destructive": 10, "financial": 20}
 DATA_MULT = {"public": 1, "internal": 1, "source": 1, "confidential": 2, "secret": 5, "phi": 5, "pci": 5}
@@ -1442,8 +1442,24 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
         _check(isinstance(n_eff, bool) or not isinstance(n_eff, (int, float)) or n_eff != int(n_eff) or n_eff < 0,
                "unresolved", "I7", "call statement effect_count must be a non-negative integer", need="call_statement", ref=c.get('id', '?'))
         _check(c["disposition"] == "not_executed" and n_eff != 0, "unresolved", "I7", "call statement says not executed but counts effects", need="call_statement", ref=c.get('id', '?'))
+        # spec 5.14 (v0.3.21): outcome_unknown is the dispatching party's account of a call it sent and has no outcome for;
+        # it counts no receipts, since any that come later aren't a contradiction
+        _check(c["disposition"] == "outcome_unknown" and n_eff != 0, "unresolved", "I7", "call statement says the outcome is unknown but counts effects", need="call_statement", ref=c.get('id', '?'))
         _check("invocation_digest" in c and c["invocation_digest"] != inv_digest, "unresolved", "I7",
                "call statement is bound to a different invocation (invocation_digest mismatch)", need="call_statement_binding", ref=c.get('id', '?'))
+        # spec 5.14 (v0.3.20): whether the call left the party that dispatches it. A call that was never sent executed nothing.
+        _check("dispatched" in c and (not isinstance(c["dispatched"], bool) or (c["dispatched"] is False and c["disposition"] != "not_executed")),
+               "unresolved", "I7", "call statement: dispatched must be true or false, and false only with not_executed", need="call_statement", ref=c.get('id', '?'))
+
+    # spec 5.10 (v0.3.20), after cosai-oasis/ws4-secure-design-agentic-systems#401 (R2.1, R2.4): an approval with spent_at
+    # "dispatch" is spent when the call leaves the dispatching party, or when the record can't show it didn't. Only a
+    # statement that the call was never dispatched leaves it unspent. Recorded as a use, so a later call citing it is
+    # violated (I8), not held.
+    def spend_at_dispatch():
+        ref = inv.get("approval_ref")
+        a = objs.get(ref) if isinstance(ref, str) else None
+        if ctx["v03"] and isinstance(a, dict) and a.get("kind") == "approval" and a.get("spent_at") == "dispatch":
+            approval_use.setdefault(ref, (rid, "dispatch"))
     not_executed = any(c["disposition"] == "not_executed" for c in stmts)
     sent_args = inv.get("args_digest")
     rewritten = [c for c in stmts if sent_args is not None and "args_digest" in c and c["args_digest"] != sent_args]
@@ -1469,6 +1485,7 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
         ref = inv.get("approval_ref")
         if isinstance(ref, str) and ref not in ctx["appr_held"]:
             ctx["appr_held"][ref] = {"invocation": rid, "digest": inv_digest}
+        spend_at_dispatch()   # an unknown outcome can't show the call was never sent
         # spec 5.8.1 (v0.3.2): likewise the operation, so a retry under fresh authorization can't take effect unnoticed
         if op is not None and op not in ctx["ops_held"] and op not in ctx["ops_done"]:
             ctx["ops_held"][op] = {"invocation": rid, "digest": inv_digest}
@@ -1482,6 +1499,10 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
                                for c in stmts if c["disposition"] == "not_executed")
         if self_only:
             hold_unknown()
+        elif not any(c["disposition"] == "not_executed" and c.get("dispatched") is False
+                     and not (hi and (c.get("observed_by") == inv.get("actor") or ctx["actor_side"](c, inv) or ctx["payee_side"](c, inv)))
+                     for c in stmts):
+            spend_at_dispatch()
         _check(self_only, "unresolved", "I10", "high-impact call reported not executed only by the actor itself, by a key of the host's own operator, or by the payee",
                need="independent_observer", ref=rid)
         # say why it is preserved: nothing ran, on the observer's signed word, not "within authority"
@@ -1605,6 +1626,8 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
            f"operation {op} already took effect under {op_prev['invocation'] if op_prev else None}: executed twice", blame="agent")
     # every receipt a statement promises must be present, and no more (spec 5.14)
     for c in stmts:
+        if c["disposition"] == "outcome_unknown":
+            continue   # promises no count (spec 5.14, v0.3.21)
         k = sum(1 for e in mine if e.get("observed_by") == c.get("observed_by"))
         _check(k > c["effect_count"], "violated", "I7", f"{k} receipts from {c.get('observed_by')} but its call statement counts {c['effect_count']}", blame="server")
         _check(k < c["effect_count"], "unresolved", "I7", f"call statement promises {c['effect_count']} receipts from {c.get('observed_by')}, {k} present (lost or withheld)", need="receipt", ref=rid)
@@ -1625,6 +1648,8 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
         # A capped approval (spec 5.10, v0.3, amep#31) names a maximum instead of the exact amount, for a debit whose fees
         # or exchange rate are known only at execution: `max_value: {amount, unit}` beside `effect_digest`, which then
         # binds the body without `value.amount`. From the fees vector of amep#30.
+        _check("spent_at" in appr and appr["spent_at"] not in ("execution", "dispatch"), "unresolved", "I7",
+               'approval spent_at must be "execution" or "dispatch"', need="approval", ref=appr.get("id", "?"))
         capped = "max_value" in appr
         if capped:
             mv = appr["max_value"]

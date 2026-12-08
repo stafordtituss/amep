@@ -5,6 +5,18 @@ Specification drafts, conformance-suite versions and package versions are listed
 
 
 
+## When an approval is spent (suite v0.3.21, unreleased)
+
+From CoSAI WS4's action-bound one-time approval RFC (cosai-oasis/ws4-secure-design-agentic-systems#401, v4, by SangHyun Hwang), whose R2.7.5 adopts AMEP §5.14 rule 5, and from microsoft/agent-governance-toolkit#4617 (Salah Eddine Makboul).
+
+- **Spec 5.10, `spent_at`:** an approval may say when its single use is spent.
+  - `execution`, the default and unchanged: an effect that never happened leaves it unused.
+  - `dispatch`, the RFC's rule: it is spent once the call leaves the dispatching party, or once the record can't show it didn't. A later call citing it is then `violated` (I8), not held.
+- **Spec 5.14, `dispatched`:** a call statement may say whether the call was sent. `false` goes only with `not_executed`, for a call refused before anything left, and only that releases an approval spent on dispatch.
+- **Spec 5.14, `outcome_unknown`:** a fourth disposition, for the dispatching party's signed account of a call it sent and has no outcome for (the RFC's att-0001: sent, then a timeout). It carries the digest of what was sent, never shows the call didn't run, never releases a hold, counts no receipts, and a digest that differs from the host's is `violated` (changed in transit).
+- **Spec 5.8.1, wording:** the text now states the order the verifiers use. "Executed twice" is checked before the approval rules, so a retry that both runs twice and reuses an approval is `violated` (I2). The earlier sentence said every operation rule came last.
+- **Suite v0.3.21:** 434 vectors (119 positive, 315 must-reject), 13 new, one of them the RFC's fourth negative vector with its own published digests (recomputed here). No existing vector changes outcome. The JSON Schemas and CDDL gain the two optional members.
+
 ## Ordering on two clocks: provenance, both directions, freshness (suite v0.3.20, unreleased)
 
 From Jon Odalen (Weaveframe) on OWASP/Agentic-Evidence#21 and #53, supported by Brennan Zambo and Mayur021; stafordtituss/amep#116. The rule follows ETSI EN 319 102-1's treatment of revocation and signing time (REVOKED_NO_POE).

@@ -1451,6 +1451,87 @@ def vectors():
     held_appr("a held approval does not hide an effect the approval doesn't cover", ("violated", "I8"), other_body=True)
     held_appr("malformed approval hold in verifier state", ("unresolved", "I7"), bad_state=True)
 
+    # When an approval is spent (spec 5.10 and 5.14, v0.3.21), after cosai-oasis/ws4-secure-design-agentic-systems#401
+    # (SangHyun Hwang's action-bound one-time approval RFC, v4, R2.1 and R2.4) and microsoft/agent-governance-toolkit#4617:
+    # by default an approval is spent on execution, so a signed not_executed releases it; with spent_at "dispatch" it is
+    # spent once the call leaves the dispatching party, and only a statement that it was never dispatched releases it.
+    def dispatch_case(p, spent_at=None, earlier="not_executed", dispatched=None, completed_undispatched=False):
+        for kind in ("mandates", "delegations", "interpretations"):
+            p[kind] = [I.sign({k: v for k, v in o.items() if k != "proof"}, v=2) if kind != "interpretations"
+                       else H.sign({k: v for k, v in o.items() if k != "proof"}, v=2) for o in p[kind]]
+        p["amep_version"] = "0.3"
+        body = {"action": "fs.write", "resource": "repo:app/src/auth.ts", "effect": "write_local", "released": [], "t": 11}
+        ap = {"id": "ap-1", "kind": "approval", "effect_digest": approval_digest(body), "presence": "webauthn", "expiry": 50}
+        if spent_at is not None:
+            ap["spent_at"] = spent_at
+        p["approvals"] = [I.sign(ap, v=2)]
+        decl = {"action": "fs.write", "resource": "repo:app/src/auth.ts", "effect": "write_local"}
+        i0 = H.sign({"id": "i-0", "kind": "invocation", "authority_ref": "d-1", "interpretation_ref": "a-1", "t": 5,
+                     "declared": decl, "approval_ref": "ap-1"}, v=2)
+        i1 = H.sign({"id": "i-1", "kind": "invocation", "authority_ref": "d-1", "interpretation_ref": "a-1", "t": 10,
+                     "declared": decl, "approval_ref": "ap-1"}, v=2)
+        e1 = O.sign({"id": "e-1", "kind": "effect", "invocation": "i-1", "observed_by": "hook:host", "assurance": "L1",
+                     "invocation_digest": digest(i1), "executed": body}, v=2)
+        p["invocations"], p["effects"] = [i0, i1], [e1]
+        if earlier == "not_executed":
+            st = {"id": "c-0", "kind": "call_statement", "invocation": "i-0", "observed_by": "hook:host",
+                  "disposition": "completed" if completed_undispatched else "not_executed", "effect_count": 0, "t": 8, "invocation_digest": digest(i0)}
+            if dispatched is not None:
+                st["dispatched"] = dispatched
+            p["call_statements"] = [O.sign(st, v=2)]
+    add("approval spent at dispatch: the earlier call was sent and not executed, and the retry reuses it", ("violated", "I8"),
+        lambda p, *a: dispatch_case(p, spent_at="dispatch"))
+    add("approval spent at dispatch: the earlier call was sent, said so, and was not executed", ("violated", "I8"),
+        lambda p, *a: dispatch_case(p, spent_at="dispatch", dispatched=True))
+    add("approval spent at dispatch: the earlier call was never sent, and the retry reuses it", ("preserved", "-"),
+        lambda p, *a: dispatch_case(p, spent_at="dispatch", dispatched=False))
+    add("approval spent at dispatch: the earlier call's outcome is unknown, and the retry reuses it", ("violated", "I8"),
+        lambda p, *a: dispatch_case(p, spent_at="dispatch", earlier=None))
+    add("approval spent at execution: the earlier call was not executed, and the retry reuses it", ("preserved", "-"),
+        lambda p, *a: dispatch_case(p, spent_at="execution"))
+    add("call statement says a call that executed was never dispatched", ("unresolved", "I7"),
+        lambda p, *a: dispatch_case(p, dispatched=False, completed_undispatched=True))
+    add("approval with an unknown spent_at", ("unresolved", "I7"),
+        lambda p, *a: dispatch_case(p, spent_at="settlement", dispatched=False))
+    # The RFC's fourth negative vector (#401 v4, R2.7, proposed by Jeff Leva): the host presents the approved invocation's
+    # digest, the dispatching party computes the digest of the bytes it was about to send ("amount":"1250.00") and refuses
+    # before send. The two args digests are the RFC's own published values, recomputed here from its canonical bytes.
+    def rfc401_fourth(p, *a):
+        dispatch_case(p, spent_at="dispatch", dispatched=False)
+        rs = lambda o: {k: v for k, v in o.items() if k != "proof"}
+        i0 = H.sign({**rs(p["invocations"][0]), "args_digest": "1ba00ea744a13e6e4a3654b19550be25c6b596cdf81397009ea2d68d7e4186aa"}, v=2)
+        p["invocations"] = [i0]
+        p["effects"] = []
+        p["call_statements"] = [O.sign({**rs(p["call_statements"][0]), "invocation_digest": digest(i0),
+                                        "args_digest": "5ee5bdc98f4dcdb6cca936375754cf8826529e36c912ac1801170b2605039a81"}, v=2)]
+    add("approved digest presented, other bytes about to be sent, refused before send (CoSAI WS4 RFC #401, fourth vector)", ("unresolved", "I7"), rfc401_fourth)
+    # A call that was sent and whose outcome the dispatching party doesn't know (spec 5.14, v0.3.21): outcome_unknown. From
+    # the CoSAI WS4 RFC's att-0001 (dispatched, then upstream_timeout): before it, the dispatcher had no way to sign what it
+    # sent without claiming an outcome.
+    def unknown_case(p, sent_args=None, then=None, count=0, spent_at=None, retry=False):
+        dispatch_case(p, spent_at=spent_at, earlier=None)
+        rs = lambda o: {k: v for k, v in o.items() if k != "proof"}
+        i0 = H.sign({**rs(p["invocations"][0]), "args_digest": "1ba00ea744a13e6e4a3654b19550be25c6b596cdf81397009ea2d68d7e4186aa"}, v=2)
+        st = {"id": "c-0", "kind": "call_statement", "invocation": "i-0", "observed_by": "hook:host", "disposition": "outcome_unknown",
+              "effect_count": count, "t": 8, "dispatched": True, "invocation_digest": digest(i0),
+              "args_digest": sent_args or "1ba00ea744a13e6e4a3654b19550be25c6b596cdf81397009ea2d68d7e4186aa"}
+        p["call_statements"] = [O.sign(st, v=2)]
+        body = {"action": "fs.write", "resource": "repo:app/src/auth.ts", "effect": "write_local", "released": [], "t": 11}
+        if then == "receipt":
+            p["invocations"], p["effects"] = [i0], [O.sign({"id": "e-0", "kind": "effect", "invocation": "i-0", "observed_by": "hook:host",
+                                                            "assurance": "L1", "invocation_digest": digest(i0), "executed": body}, v=2)]
+        elif retry:
+            p["invocations"] = [i0, p["invocations"][1]]
+        else:
+            p["invocations"], p["effects"] = [i0], []
+    add("dispatcher signs that it sent the call and the outcome is unknown", ("unresolved", "I7"), lambda p, *a: unknown_case(p))
+    add("dispatcher sent different arguments, outcome unknown", ("violated", "I2"),
+        lambda p, *a: unknown_case(p, sent_args="5ee5bdc98f4dcdb6cca936375754cf8826529e36c912ac1801170b2605039a81"))
+    add("outcome unknown at first, then the receipt arrives", ("preserved", "-"), lambda p, *a: unknown_case(p, then="receipt"))
+    add("call statement says the outcome is unknown but counts effects", ("unresolved", "I7"), lambda p, *a: unknown_case(p, count=1))
+    add("approval spent at dispatch: the dispatcher says the outcome is unknown, and the retry reuses it", ("violated", "I8"),
+        lambda p, *a: unknown_case(p, spent_at="dispatch", retry=True))
+
     # 11. Operation identity (spec 5.8.1, v0.3.2). From Andrii's review (Radiolaria) on openid-aiim, 24 Nov 2026: an
     # attempt (i-0) whose outcome is unknown, then a retry (i-1) of the same logical operation. Without an operation
     # identifier, a retry under fresh authorization started clean, and a double execution went unnoticed.
