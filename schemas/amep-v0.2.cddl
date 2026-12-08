@@ -183,7 +183,7 @@ call-statement = {                             ; [observer] (spec 5.14, AMEP 0.3
   ? id: ref, kind: "call_statement"
   invocation: ref
   observed_by: tstr
-  disposition: "completed" / "not_executed" / "failed_after_effects"
+  disposition: "completed" / "not_executed" / "failed_after_effects" / "outcome_unknown"
   effect_count: uint
   t: amep-time
   ? dispatched: bool                           ; whether the call left the dispatching party (v0.3.21); false only with not_executed

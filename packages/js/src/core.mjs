@@ -14,7 +14,7 @@ export const SIGNER_ROLES = {
   // spec 5.8.4 (v0.3.13): the actor's own signature over its invocation, from a key with the agent role
   "invocation.actor": ["agent"],
 };
-const DISPOSITIONS = ["completed", "not_executed", "failed_after_effects"];
+const DISPOSITIONS = ["completed", "not_executed", "failed_after_effects", "outcome_unknown"];
 const COST_BASE = { read: 0, write_local: 1, write_shared: 3, external_send: 5, destructive: 10, financial: 20 };
 const DATA_MULT = { public: 1, internal: 1, source: 1, confidential: 2, secret: 5, phi: 5, pci: 5 };
 
@@ -1018,6 +1018,9 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
       check(!DISPOSITIONS.includes(c.disposition), "unresolved", "I7", "call statement with an unknown disposition", { need: "call_statement", ref: c.id ?? "?" });
       check(!Number.isInteger(c.effect_count) || c.effect_count < 0, "unresolved", "I7", "call statement effect_count must be a non-negative integer", { need: "call_statement", ref: c.id ?? "?" });
       check(c.disposition === "not_executed" && c.effect_count !== 0, "unresolved", "I7", "call statement says not executed but counts effects", { need: "call_statement", ref: c.id ?? "?" });
+      // spec 5.14 (v0.3.21): outcome_unknown is the dispatching party's account of a call it sent and has no outcome for;
+      // it counts no receipts, since any that come later aren't a contradiction
+      check(c.disposition === "outcome_unknown" && c.effect_count !== 0, "unresolved", "I7", "call statement says the outcome is unknown but counts effects", { need: "call_statement", ref: c.id ?? "?" });
       check("invocation_digest" in c && c.invocation_digest !== invDigest, "unresolved", "I7", "call statement is bound to a different invocation (invocation_digest mismatch)", { need: "call_statement_binding", ref: c.id ?? "?" });
       // spec 5.14 (v0.3.20): whether the call left the party that dispatches it. A call that was never sent executed nothing.
       check("dispatched" in c && (typeof c.dispatched !== "boolean" || (c.dispatched === false && c.disposition !== "not_executed")),
@@ -1160,6 +1163,7 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
     check(opPrev !== null && opPrev.invocation !== id, "violated", "I2", `operation ${op} already took effect under ${opPrev?.invocation}: executed twice`, { blame: "agent" });
     // every receipt a statement promises must be present, and no more (spec 5.14)
     for (const c of stmts) {
+      if (c.disposition === "outcome_unknown") continue;   // promises no count (spec 5.14, v0.3.21)
       const k = mine.filter(e => e.observed_by === c.observed_by).length;
       check(k > c.effect_count, "violated", "I7", `${k} receipts from ${c.observed_by} but its call statement counts ${c.effect_count}`, { blame: "server" });
       check(k < c.effect_count, "unresolved", "I7", `call statement promises ${c.effect_count} receipts from ${c.observed_by}, ${k} present (lost or withheld)`, { need: "receipt", ref: id });

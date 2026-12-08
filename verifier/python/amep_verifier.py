@@ -1505,6 +1505,32 @@ def vectors():
         p["call_statements"] = [O.sign({**rs(p["call_statements"][0]), "invocation_digest": digest(i0),
                                         "args_digest": "5ee5bdc98f4dcdb6cca936375754cf8826529e36c912ac1801170b2605039a81"}, v=2)]
     add("approved digest presented, other bytes about to be sent, refused before send (CoSAI WS4 RFC #401, fourth vector)", ("unresolved", "I7"), rfc401_fourth)
+    # A call that was sent and whose outcome the dispatching party doesn't know (spec 5.14, v0.3.21): outcome_unknown. From
+    # the CoSAI WS4 RFC's att-0001 (dispatched, then upstream_timeout): before it, the dispatcher had no way to sign what it
+    # sent without claiming an outcome.
+    def unknown_case(p, sent_args=None, then=None, count=0, spent_at=None, retry=False):
+        dispatch_case(p, spent_at=spent_at, earlier=None)
+        rs = lambda o: {k: v for k, v in o.items() if k != "proof"}
+        i0 = H.sign({**rs(p["invocations"][0]), "args_digest": "1ba00ea744a13e6e4a3654b19550be25c6b596cdf81397009ea2d68d7e4186aa"}, v=2)
+        st = {"id": "c-0", "kind": "call_statement", "invocation": "i-0", "observed_by": "hook:host", "disposition": "outcome_unknown",
+              "effect_count": count, "t": 8, "dispatched": True, "invocation_digest": digest(i0),
+              "args_digest": sent_args or "1ba00ea744a13e6e4a3654b19550be25c6b596cdf81397009ea2d68d7e4186aa"}
+        p["call_statements"] = [O.sign(st, v=2)]
+        body = {"action": "fs.write", "resource": "repo:app/src/auth.ts", "effect": "write_local", "released": [], "t": 11}
+        if then == "receipt":
+            p["invocations"], p["effects"] = [i0], [O.sign({"id": "e-0", "kind": "effect", "invocation": "i-0", "observed_by": "hook:host",
+                                                            "assurance": "L1", "invocation_digest": digest(i0), "executed": body}, v=2)]
+        elif retry:
+            p["invocations"] = [i0, p["invocations"][1]]
+        else:
+            p["invocations"], p["effects"] = [i0], []
+    add("dispatcher signs that it sent the call and the outcome is unknown", ("unresolved", "I7"), lambda p, *a: unknown_case(p))
+    add("dispatcher sent different arguments, outcome unknown", ("violated", "I2"),
+        lambda p, *a: unknown_case(p, sent_args="5ee5bdc98f4dcdb6cca936375754cf8826529e36c912ac1801170b2605039a81"))
+    add("outcome unknown at first, then the receipt arrives", ("preserved", "-"), lambda p, *a: unknown_case(p, then="receipt"))
+    add("call statement says the outcome is unknown but counts effects", ("unresolved", "I7"), lambda p, *a: unknown_case(p, count=1))
+    add("approval spent at dispatch: the dispatcher says the outcome is unknown, and the retry reuses it", ("violated", "I8"),
+        lambda p, *a: unknown_case(p, spent_at="dispatch", retry=True))
 
     # 11. Operation identity (spec 5.8.1, v0.3.2). From Andrii's review (Radiolaria) on openid-aiim, 24 Nov 2026: an
     # attempt (i-0) whose outcome is unknown, then a retry (i-1) of the same logical operation. Without an operation
