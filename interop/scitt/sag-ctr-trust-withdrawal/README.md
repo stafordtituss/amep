@@ -57,20 +57,20 @@ With those statements, the verdicts are:
 
 Without the precision statements, v0.3.20 would leave cases 1, 2, 3 and 7 unresolved as well. A registry answer a minute after the deployment, on a clock nobody described, isn't shown to be current at it. This is the practical point for SCITT registries: stating the precision of the times a registry signs is what lets a verifier rely on them.
 
-**An effective time in the payload, and the ledger as the order (8 December).** Dick Brooks suggested that the Trust Withdrawal payload carry an **effective timestamp**: the time the SAG-CTR cache was updated, which is when trust was in fact withdrawn. The SCITT ledger entry follows later, as the audit record. That gives a verifier two separate facts:
-- **`effective_at`** (15:21:56.909): the operational time. It is the registry's own signed claim, and the time an enforcement point acts on. In AMEP it is the `revoked_at` of the registry's answer, as in cases 3, 4 and 8.
+**An effective time in the payload, and the ledger as the order (8 December).** Dick Brooks suggested that the Trust Withdrawal payload carry an **effective timestamp**: the time the SAG-CTR cache was updated, which is when trust was in fact withdrawn. **SAG-CTR shipped it the same day:** since 8 December, the Trust Withdrawal statement in production carries `Statement.EffectiveUTC`, for example `"EffectiveUTC": "2026-12-08T19:44:02.874914+00:00"` (sent by Dick Brooks, 8 December 2026). The SCITT ledger entry follows later, as the audit record. That gives a verifier two separate facts:
+- **`EffectiveUTC`** (here 15:21:56.909): the operational time. It is the registry's own signed claim, and the time an enforcement point acts on. In AMEP it is the `revoked_at` of the registry's answer, as in cases 3, 4 and 8.
 - **The ledger entry** (16:40:02): checkable by anyone, and an upper bound. The withdrawal existed no later than that.
 
 AMEP 0.3.9 can make the ledger itself the order. A grant names the ledger as its revocation log (spec 5.12.7). The withdrawal then takes effect at its position in the ledger, proven by an RFC 9162 inclusion proof against witnessed checkpoints. The call cites the checkpoint it saw before executing, and the deployment target cites one seen after. No clock is consulted, and the time can't be backdated. Three cases show what that settles, and what it leaves to the effective time:
 
 | # | Deployment | What the records cite | Verdict |
 |---|---|---|---|
-| 9 | 16:00: after the cache update, before the ledger entry | The call and the deployment target both saw the ledger at 5 entries; the withdrawal is entry 5 | **preserved** on the ledger's order. By the registry's own `effective_at` it was already withdrawn (case 3), but the ledger can prove that only from its entry onwards. |
+| 9 | 16:00: after the cache update, before the ledger entry | The call and the deployment target both saw the ledger at 5 entries; the withdrawal is entry 5 | **preserved** on the ledger's order. By the registry's own effective time it was already withdrawn (case 3), but the ledger can prove that only from its entry onwards. |
 | 10 | 17:00 | The call saw the ledger at 6 entries, which include the withdrawal | **violated** (I6). The order comes from the ledger, with no clock, and the call itself cited a ledger state that contained the withdrawal. |
 | 11 | 16:30 | The call saw 5 entries; nothing after the deployment cites the ledger | **unresolved** (I6): need `ordering`, naming the ledger and the range [5, –] |
 
 Cases 3 and 9 are the same deployment and give opposite verdicts, which is Dick's point in two packets. The operational time decides enforcement, and the ledger decides what a third party can prove without trusting the registry's clock. So the payload should carry both:
-- `effective_at`, for the operational fact;
+- `EffectiveUTC`, for the operational fact (in production since 8 December);
 - the ledger entry, for the bound.
 
 A verifier that is told which one a grant relies on gives a verdict that says so.
@@ -105,4 +105,4 @@ done
 1. Replace the constructed answers with SAG-CTR's signed answers and their SCITT receipts, so the times come from the registry itself.
 2. Carry the assessor's credential, or a reference to it, so the verifier can check standing.
 3. Add the case where a withdrawal claims an effective time before anyone checking the registry could have seen it.
-4. Carry `effective_at` in SAG-CTR's Trust Withdrawal payload itself, as Dick suggested, so the registry's signed statement names the operational time and the ledger receipt bounds it.
+4. ~~Carry the effective time in SAG-CTR's Trust Withdrawal payload itself.~~ Done by SAG-CTR on 8 December (`Statement.EffectiveUTC`). Next, replace the constructed answers with a production statement that carries it, and its receipt.

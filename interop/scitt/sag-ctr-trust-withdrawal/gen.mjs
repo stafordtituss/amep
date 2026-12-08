@@ -75,7 +75,7 @@ const deploy = (t, tEffect) => [
 const lookup = (asOf, revokedAt) => sign(REGISTRY, sdk.status("m-1", asOf, revokedAt ? { revokedAt } : {}));
 
 // Variant: the grant names the SCITT ledger as its revocation log (spec 5.12.7). The withdrawal then takes effect at its
-// position in the ledger, not at any party's clock: the operational time (effective_at, the cache update) stays the
+// position in the ledger, not at any party's clock: the operational time (EffectiveUTC in the payload, the cache update) stays the
 // registry's own signed claim, and the ledger entry bounds it from above. A deployment between the two is revoked by the
 // registry's account, but provable from the ledger only once the entry is there. Suggested by Dick Brooks, 8 December 2026.
 const H0 = b => createHash("sha256").update(Buffer.concat([Buffer.from([0]), b])).digest();
@@ -157,7 +157,7 @@ const cases = {
     objects: [mandate(), interp(), ...deploy("2026-12-05T16:00:00Z", "2026-12-05T16:00:05Z"), lookup("2026-12-05T17:01:00Z", REGISTERED)],
   },
   "9-preserved-on-the-ledger-deployed-between-the-cache-update-and-the-ledger-entry": {
-    note: "Variant with the SCITT ledger as the grant's revocation log. Deployed at 16:00, after the cache update (effective_at 15:21:56.909) but before the ledger entry (16:40:02). The call saw the ledger at 5 entries, and the deployment target's record cites the ledger at 5 entries too, both without the withdrawal (entry 5). By the ledger's order the deployment came first. The registry's own effective_at says otherwise (case 3), but that time is its claim; the ledger can only prove the withdrawal from its entry onwards. This is the gap an effective-time field makes visible.",
+    note: "Variant with the SCITT ledger as the grant's revocation log. Deployed at 16:00, after the cache update (EffectiveUTC 15:21:56.909) but before the ledger entry (16:40:02). The call saw the ledger at 5 entries, and the deployment target's record cites the ledger at 5 entries too, both without the withdrawal (entry 5). By the ledger's order the deployment came first. The registry's own EffectiveUTC says otherwise (case 3), but that time is its claim; the ledger can only prove the withdrawal from its entry onwards. This is the gap an effective-time field makes visible.",
     ...logged("2026-12-05T16:00:00Z", "2026-12-05T16:00:05Z", { size: 5, t: "2026-12-05T15:59:00Z" }, { size: 5, t: "2026-12-05T16:01:00Z" }),
   },
   "10-violated-on-the-ledger-deployed-after-the-ledger-entry": {

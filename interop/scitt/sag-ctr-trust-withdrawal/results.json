@@ -241,7 +241,7 @@
    ]
   },
   "9-preserved-on-the-ledger-deployed-between-the-cache-update-and-the-ledger-entry": {
-   "note": "Variant with the SCITT ledger as the grant's revocation log. Deployed at 16:00, after the cache update (effective_at 15:21:56.909) but before the ledger entry (16:40:02). The call saw the ledger at 5 entries, and the deployment target's record cites the ledger at 5 entries too, both without the withdrawal (entry 5). By the ledger's order the deployment came first. The registry's own effective_at says otherwise (case 3), but that time is its claim; the ledger can only prove the withdrawal from its entry onwards. This is the gap an effective-time field makes visible.",
+   "note": "Variant with the SCITT ledger as the grant's revocation log. Deployed at 16:00, after the cache update (EffectiveUTC 15:21:56.909) but before the ledger entry (16:40:02). The call saw the ledger at 5 entries, and the deployment target's record cites the ledger at 5 entries too, both without the withdrawal (entry 5). By the ledger's order the deployment came first. The registry's own EffectiveUTC says otherwise (case 3), but that time is its claim; the ledger can only prove the withdrawal from its entry onwards. This is the gap an effective-time field makes visible.",
    "verdict": {
     "id": "i-1",
     "outcome": "preserved",
