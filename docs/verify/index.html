@@ -1592,6 +1592,13 @@ async function precompute(packet, keys) {
     const rest = Object.fromEntries(Object.entries(inv).filter(([k]) => k !== "proof" && k !== "actor_proof"));
     objects.push({ ...rest, kind: "invocation.actor", proof: inv.actor_proof });
   }
+  // spec 12.5.2 (v0.3.23): a record signed by a group carries a proof set; the core checks each member proof on the
+  // record without proofs, so each is precomputed the same way
+  for (const o of Object.values(packet).filter(Array.isArray).flat())
+    if (o && typeof o === "object" && Array.isArray(o.proofs)) {
+      const bare = Object.fromEntries(Object.entries(o).filter(([k]) => k !== "proofs"));
+      for (const p of o.proofs) if (p && typeof p === "object") objects.push({ ...bare, proof: p });
+    }
   for (const o of objects) {
     const key = id(o); if (key === null) continue;
     const k = keys[o.proof.kid];
