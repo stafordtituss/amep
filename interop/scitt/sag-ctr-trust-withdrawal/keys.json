@@ -38,5 +38,43 @@
   ],
   "operator": "op:deploy-target.example",
   "clock_skew": 1
+ },
+ "sag-ctr-ledger": {
+  "kid": "sag-ctr-ledger",
+  "alg": "Ed25519",
+  "x": "fa90dae0eec7487849f996b60de050459aa410331d19efc947518cfca74ac5b0",
+  "roles": [
+   "log"
+  ],
+  "operator": "op:softwareassuranceguardian.com",
+  "log": {
+   "id": "log:sag-ctr-scitt-ledger",
+   "witnesses": [
+    "ledger-witness-1",
+    "ledger-witness-2"
+   ],
+   "quorum": 2
+  },
+  "clock_skew": 1
+ },
+ "ledger-witness-1": {
+  "kid": "ledger-witness-1",
+  "alg": "Ed25519",
+  "x": "64dc23a867055af7429afcd37c69e555794c201ddb44e5c94432150c70303e62",
+  "roles": [
+   "witness"
+  ],
+  "operator": "op:ledger-witness-1.example",
+  "clock_skew": 1
+ },
+ "ledger-witness-2": {
+  "kid": "ledger-witness-2",
+  "alg": "Ed25519",
+  "x": "0e7e89fc9fa890902f8520eda434ffacc4a142625e4a8ae2260cee5beeb62c9d",
+  "roles": [
+   "witness"
+  ],
+  "operator": "op:ledger-witness-2.example",
+  "clock_skew": 1
  }
 }
