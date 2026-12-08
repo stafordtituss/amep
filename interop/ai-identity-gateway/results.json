@@ -1,0 +1,189 @@
+{
+ "file": "gateway-grant-epoch-slice.ocsf.ndjson",
+ "events": 18,
+ "all_ok": true,
+ "rows": [
+  {
+   "seq": 100,
+   "agent": "ceo-agent",
+   "call": "POST /api/v1/briefings",
+   "decision": "Denied",
+   "policy_version": 22,
+   "result": "ok"
+  },
+  {
+   "seq": 101,
+   "agent": "cto-agent",
+   "call": "POST /api/v1/briefings",
+   "decision": "Denied",
+   "policy_version": 23,
+   "result": "ok"
+  },
+  {
+   "seq": 102,
+   "agent": "pm-agent",
+   "call": "POST /api/v1/briefings",
+   "decision": "Denied",
+   "policy_version": 24,
+   "result": "ok"
+  },
+  {
+   "seq": 103,
+   "agent": "security-agent",
+   "call": "POST /api/v1/briefings",
+   "decision": "Denied",
+   "policy_version": 25,
+   "result": "ok"
+  },
+  {
+   "seq": 104,
+   "agent": "marketing-agent",
+   "call": "POST /api/v1/briefings",
+   "decision": "Denied",
+   "policy_version": 26,
+   "result": "ok"
+  },
+  {
+   "seq": 105,
+   "agent": "sales-agent",
+   "call": "POST /api/v1/briefings",
+   "decision": "Denied",
+   "policy_version": 27,
+   "result": "ok"
+  },
+  {
+   "seq": 106,
+   "agent": "webhook-receiver",
+   "call": "POST /api/v1/briefings",
+   "decision": "Denied",
+   "policy_version": 28,
+   "result": "ok"
+  },
+  {
+   "seq": 107,
+   "agent": "ceo-agent",
+   "call": "POST /api/v1/agents",
+   "decision": "Denied",
+   "policy_version": null,
+   "result": "ok"
+  },
+  {
+   "seq": 108,
+   "agent": "cto-agent",
+   "call": "POST /api/v1/agents",
+   "decision": "Denied",
+   "policy_version": null,
+   "result": "ok"
+  },
+  {
+   "seq": 109,
+   "agent": "cto-agent",
+   "call": "POST /api/v1/foo",
+   "decision": "Denied",
+   "policy_version": 23,
+   "result": "ok"
+  },
+  {
+   "seq": 110,
+   "agent": "cto-agent",
+   "call": "POST /api/v1/briefings",
+   "decision": "Denied",
+   "policy_version": 23,
+   "result": "ok"
+  },
+  {
+   "seq": 111,
+   "agent": "ceo-agent",
+   "call": "POST /api/v1/briefings",
+   "decision": "Allowed",
+   "policy_version": 29,
+   "result": "ok"
+  },
+  {
+   "seq": 112,
+   "agent": "cto-agent",
+   "call": "POST /api/v1/briefings",
+   "decision": "Allowed",
+   "policy_version": 30,
+   "result": "ok"
+  },
+  {
+   "seq": 113,
+   "agent": "pm-agent",
+   "call": "POST /api/v1/briefings",
+   "decision": "Allowed",
+   "policy_version": 31,
+   "result": "ok"
+  },
+  {
+   "seq": 114,
+   "agent": "security-agent",
+   "call": "POST /api/v1/briefings",
+   "decision": "Allowed",
+   "policy_version": 32,
+   "result": "ok"
+  },
+  {
+   "seq": 115,
+   "agent": "marketing-agent",
+   "call": "POST /api/v1/briefings",
+   "decision": "Allowed",
+   "policy_version": 33,
+   "result": "ok"
+  },
+  {
+   "seq": 116,
+   "agent": "sales-agent",
+   "call": "POST /api/v1/briefings",
+   "decision": "Allowed",
+   "policy_version": 34,
+   "result": "ok"
+  },
+  {
+   "seq": 117,
+   "agent": "webhook-receiver",
+   "call": "POST /api/v1/briefings",
+   "decision": "Allowed",
+   "policy_version": 35,
+   "result": "ok"
+  }
+ ],
+ "selftest": [
+  {
+   "case": "published events unchanged",
+   "expected": "pass",
+   "got": "pass",
+   "as_expected": true
+  },
+  {
+   "case": "seq 112 signature byte flipped",
+   "expected": "fail",
+   "got": "fail",
+   "as_expected": true
+  },
+  {
+   "case": "seq 112 chain hash replaced",
+   "expected": "fail",
+   "got": "fail",
+   "as_expected": true
+  },
+  {
+   "case": "seq 111 removed from the run",
+   "expected": "fail",
+   "got": "fail",
+   "as_expected": true
+  },
+  {
+   "case": "seq 110 decision edited Denied -> Allowed (public check cannot see this)",
+   "expected": "pass",
+   "got": "pass",
+   "as_expected": true
+  },
+  {
+   "case": "seq 112 policy_version edited 30 -> 23 (public check cannot see this)",
+   "expected": "pass",
+   "got": "pass",
+   "as_expected": true
+  }
+ ]
+}
