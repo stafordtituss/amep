@@ -21,8 +21,11 @@ classifiers = [
 dependencies = ["cryptography>=41"]
 
 [project.urls]
-Homepage = "https://github.com/stafordtituss/amep"
-Specification = "https://github.com/stafordtituss/amep/blob/main/spec/amep-v0.2.md"
+Homepage = "https://stafordtituss.github.io/amep/"
+Repository = "https://github.com/stafordtituss/amep"
+Specification = "https://stafordtituss.github.io/amep/spec/"
+Changelog = "https://github.com/stafordtituss/amep/blob/main/CHANGELOG.md"
+Issues = "https://github.com/stafordtituss/amep/issues"
 
 [project.scripts]
 amep-protocol = "amep_protocol.cli:main"

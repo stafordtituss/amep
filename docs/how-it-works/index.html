@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>How AMEP works: mandate, delegation, action, observation, verdict</title>
+<meta name="description" content="How the Agentic Mandate Evidence Protocol (AMEP) checks an AI agent&#x27;s action after the fact: a signed mandate, narrower delegations, the agent&#x27;s call, an independent record of what happened, and a verdict of preserved, violated or unresolved.">
+<meta name="author" content="Staford Titus Selvaraj">
+<link rel="canonical" href="https://stafordtituss.github.io/amep/how-it-works/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Agentic Mandate Evidence Protocol (AMEP)">
+<meta property="og:title" content="How AMEP works: mandate, delegation, action, observation, verdict">
+<meta property="og:description" content="How the Agentic Mandate Evidence Protocol (AMEP) checks an AI agent&#x27;s action after the fact: a signed mandate, narrower delegations, the agent&#x27;s call, an independent record of what happened, and a verdict of preserved, violated or unresolved.">
+<meta property="og:url" content="https://stafordtituss.github.io/amep/how-it-works/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@500;700;900&family=Instrument+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;500;700&family=Newsreader:ital,opsz,wght@1,6..72,400&display=swap">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<header class="site">
+  <div class="wrap">
+    <a class="mark" href="../"><b>AMEP</b><span>Agentic Mandate Evidence Protocol</span></a>
+    <nav class="main" aria-label="Main">
+      <a href="../how-it-works/" aria-current="page">How it works</a>
+      <a href="../spec/">Specification</a>
+      <a href="../implementations/">Implementations</a>
+      <a href="../evidence/">Evidence</a>
+      <a href="../case-studies/">Case studies</a>
+      <a href="../research/">Research</a>
+      <a href="../about/">About</a>
+      <a href="../verify/">Verifier</a>
+      <a href="https://github.com/stafordtituss/amep">GitHub</a>
+    </nav>
+  </div>
+</header>
+<main>
+<section class="page-head"><div class="wrap">
+  <span class="kicker">How it works · <b>five records, one answer</b></span>
+  <h1>From mandate <em>to verdict.</em></h1>
+  <p class="lede">AMEP turns an agent's work into a chain of signed records. A verifier reads the chain afterwards and answers one question: <b>did what actually happened stay within what a person allowed?</b> The answer is one of three words, and it names the rule that decided it.</p>
+</div></section>
+<section class="prose"><div class="wrap"><div class="col">
+
+<h2 id="chain">The chain</h2>
+<p>Each step is a record signed by the party that made it. Each record points at the one before it by digest, so the chain can be checked by anyone who holds the records and the public keys, offline, without asking any of the parties.</p>
+<ol class="steps">
+  <li><div><h3>Mandate</h3><p>A person (the principal) grants authority, through an issuer that signs it: which actions, on which resources, up to which effect class, which data may flow where, and until when. Optional limits cap amounts per call or per period.</p><p><code>kind: "mandate"</code> · spec 5.4</p></div></li>
+  <li><div><h3>Delegation</h3><p>Authority handed on, to another agent or a tool, is a new record whose parent is the mandate or an earlier delegation. It can only be narrower. A delegation that widens anything breaks the chain, whoever signed it (invariant I1).</p><p><code>kind: "delegation"</code> · spec 5.5</p></div></li>
+  <li><div><h3>Action</h3><p>The agent's host signs the call it made: the authority it relied on, what the call declares it will do, and how the tool call was interpreted as an action on a resource (an <em>interpretation</em>, from an approved mapping). A human approval, where one is needed, is bound to the exact effect it permits and can be spent once.</p><p><code>kind: "invocation"</code>, <code>"interpretation"</code>, <code>"approval"</code> · spec 5.7, 5.8, 5.10</p></div></li>
+  <li><div><h3>Independent observation</h3><p>What actually happened is recorded by an observer: the host outside the model's control (L1), a proxy or gateway on the path (L2), or the receiving system itself (L3). For writes to shared resources and above, the observer must be a party other than the actor (I10). A signed call statement can also say a call was not executed, or was sent with no known outcome.</p><p><code>kind: "effect"</code>, <code>"call_statement"</code> · spec 5.9, 5.14</p></div></li>
+  <li><div><h3>Verdict</h3><p>A verifier evaluates the packet of records against the public keys and returns <span class="v-ok">preserved</span>, <span class="v-bad">violated</span> or <span class="v-gap">unresolved</span>, with the deciding invariant. Two conforming verifiers given the same packet and keys return the same verdict. The verdict can itself be written as a signed in-toto statement.</p><p>spec 10, 10.8</p></div></li>
+</ol>
+
+<h2 id="verdicts">The three verdicts</h2>
+<div class="table-scroll"><table>
+<thead><tr><th>Verdict</th><th>Means</th><th>What it names</th><th>CLI exit code</th></tr></thead>
+<tbody>
+<tr><td class="v-ok">preserved</td><td>The effect that was observed fell inside every record in the chain: the mandate, each delegation, the approval, the time window and any limits.</td><td>Nothing to report.</td><td><code>0</code></td></tr>
+<tr><td class="v-bad">violated</td><td>The evidence shows a departure: an effect outside the grant, a widened delegation, an action after revocation, an approval used twice.</td><td>The invariant broken (for example <code>I2</code> or <code>I8</code>) and the first party whose own record departed from authority.</td><td><code>1</code></td></tr>
+<tr><td class="v-gap">unresolved</td><td>The evidence can't settle it: a receipt is missing, a status is stale, two clocks can't be ordered, a signature can't be trusted for its role.</td><td>The record that would settle it, for example <code>receipt</code> or <code>revocation_status</code>.</td><td><code>2</code></td></tr>
+</tbody></table></div>
+<p><b>A gap is never a yes.</b> Missing evidence is never treated as permission, and a timing question alone is never treated as a violation. <a href="https://github.com/stafordtituss/amep/blob/main/LIMITS.md">LIMITS.md</a> lists where the answer stops, each limit pinned by a test.</p>
+
+<h2 id="invariants">The rules, in one line each</h2>
+<p>The specification states eleven invariants. Section 10 fixes the order in which they are checked.</p>
+<div class="table-scroll"><table>
+<thead><tr><th>ID</th><th>Rule</th><th>When broken</th></tr></thead>
+<tbody>
+<tr><td><b>I1</b></td><td>Every delegation is narrower than or equal to its parent.</td><td class="v-bad">violated</td></tr>
+<tr><td><b>I2</b></td><td>The executed effect matches what was declared and stays within the effective claims and budgets.</td><td class="v-bad">violated</td></tr>
+<tr><td><b>I3</b></td><td>The call was interpreted by an approved mapping.</td><td class="v-gap">unresolved</td></tr>
+<tr><td><b>I4</b></td><td>Untrusted content didn't drive a non-read action without the principal's confirmation.</td><td class="v-bad">violated</td> </tr>
+<tr><td><b>I5</b></td><td>Every data flow released is permitted.</td><td class="v-bad">violated</td></tr>
+<tr><td><b>I6</b></td><td>No authority on the chain was revoked at or before the call or any of its effects.</td><td class="v-bad">violated</td></tr>
+<tr><td><b>I7</b></td><td>All the evidence the evaluation needs is present, signed by a key in a permitted role, and fresh.</td><td class="v-gap">unresolved</td></tr>
+<tr><td><b>I8</b></td><td>An approval matches the executed effect exactly, is in its window, and is used once.</td><td class="v-bad">violated</td></tr>
+<tr><td><b>I9</b></td><td>No agent action targets guardrail configuration, keys, instruction files or the evidence store.</td><td class="v-bad">violated</td></tr>
+<tr><td><b>I10</b></td><td>A write to shared resources or above was observed by a party other than the actor.</td><td class="v-gap">unresolved</td></tr>
+<tr><td><b>I11</b></td><td>Every effect links to a call, and nothing ran after a signed deny.</td><td class="v-bad">violated</td></tr>
+</tbody></table></div>
+<p class="dim">Summary only; the <a href="../spec/#section-8">specification, Section 8</a>, has the exact statements and the cases where an invariant returns a different outcome (for example I4 is <code>unresolved</code> when nothing was executed).</p>
+
+<h2 id="example">A worked example</h2>
+<p>Alice's mandate lets an agent use <code>fs.*</code> on <code>repo:app/*</code>, up to <code>write_local</code>. The agent hands a narrower delegation to a sub-agent: <code>fs.write</code> on <code>repo:app/src/*</code>. The sub-agent's host signs a call to write <code>repo:app/src/auth.ts</code>, and an observer signs a receipt for the write. These are conformance vectors from the suite, so you can run them yourself:</p>
+<pre><code><span class="c"># the write landed inside the delegation</span>
+$ amep-protocol verify valid-preserved-flow.json --keys keys.json
+i-1	preserved	-	continuity preserved
+verdict: preserved -              <span class="c"># exit 0</span>
+
+<span class="c"># same chain, but the observed write was repo:app/README.md</span>
+$ amep-protocol verify effect-outside-delegated-scope.json --keys keys.json
+i-1	violated	I2	resource outside claims
+verdict: violated I2              <span class="c"># exit 1; --json adds "blame": "agent"</span>
+
+<span class="c"># same chain, but no receipt came back</span>
+$ amep-protocol verify missing-effect-receipt.json --keys keys.json
+i-1	unresolved	I7	no executed-effect receipt
+verdict: unresolved I7            <span class="c"># exit 2; --json adds "gaps": [{"need": "receipt", "ref": "i-1"}]</span></code></pre>
+<p class="dim">The packets are the <code>packet</code> member of <code>vectors/positive/valid-preserved-flow.json</code>, <code>vectors/must-reject/effect-outside-delegated-scope.json</code> and <code>vectors/must-reject/missing-effect-receipt.json</code>; the keys are <code>vectors/keys.json</code>. Output from <code>amep-protocol</code> 0.3.9.</p>
+
+<h2 id="when">When it runs</h2>
+<ul>
+  <li><b>Afterwards (detective).</b> The main use: an auditor, a payment dispute handler or a counterparty re-runs the verdict from the records.</li>
+  <li><b>Before execution (preventive).</b> A policy enforcement point can evaluate a call against its predicted effect and sign a decision: allow, mediate, step up, hold or deny.</li>
+  <li><b>Mediated.</b> A gateway narrows a call and records the substitution; the executed effect is then compared with the narrowed one.</li>
+</ul>
+<p>The evaluation procedure is the same in each; only whether an effect receipt is available differs.</p>
+
+<h2 id="fits">Where it fits</h2>
+<p>AMEP doesn't replace identity, authorization or logging. Identity says who acted; authorization says what a token allowed; AMEP checks whether what actually happened stayed within it. It binds to existing work: OAuth token exchange and OpenID AuthZEN can supply mandates and decisions, MCP and A2A carry references, SCITT provides transparency, and OpenTelemetry carries correlation (spec Section 13). Import profiles read other projects' evidence formats as AMEP evidence; see <a href="../implementations/">implementations and integrations</a>.</p>
+
+<h2 id="next">Next</h2>
+<div class="cards">
+  <a class="card" href="../verify/"><b>Run a packet</b><span>The verifier in your browser: the full suite, or paste a packet and its keys. Nothing is sent anywhere.</span></a>
+  <a class="card" href="../spec/"><b>Read the specification</b><span>The normative text, with the data model, claim algebra and evaluation order.</span></a>
+  <a class="card" href="../case-studies/"><b>See it on real cases</b><span>What AMEP found or clarified in other projects' published test cases.</span></a>
+</div>
+</div></div></section>
+</main>
+<footer class="site">
+  <div class="wrap">
+    <span>Agentic Mandate Evidence Protocol (AMEP) · created and edited by Staford Titus Selvaraj · <a href="https://orcid.org/0009-0004-8227-7595">ORCID</a> · <a href="https://doi.org/10.5281/zenodo.24317758">Zenodo DOI</a></span>
+    <span>Specification: Community Specification License 1.0 · code, schemas and vectors: Apache-2.0 · <a href="https://github.com/stafordtituss/amep">stafordtituss/amep</a></span>
+  </div>
+</footer>
+</body>
+</html>

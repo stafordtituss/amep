@@ -30,6 +30,7 @@ node verifier/browser/build.mjs && node verifier/browser/test_page.mjs
 python tools/validate_schemas.py
 python -I tools/vector_index.py --check
 python -I paper/eval/mutation.py --check
+python -I tools/build_site.py --check   # after changing the spec or site/pages/, run it without --check
 ```
 
 For the MCP server: `PYTHONPATH=packages/python/src:packages/mcp/src python -m unittest discover -s packages/mcp/tests`.
