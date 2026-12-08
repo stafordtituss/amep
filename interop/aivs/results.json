@@ -1,0 +1,177 @@
+{
+ "aivs_spec": "swarmsync-ai/aivs-spec@3feb32e430216c1e547a71c40faf88665edd6c97 examples/",
+ "layer1": {
+  "published": {
+   "ok": true,
+   "chain_hash": "7a98cea38daa6b38541bac9c5be28a0b9b60021eb9e14b2226ad5b5537f9a568"
+  },
+  "manifest_chain_hash": "7a98cea38daa6b38541bac9c5be28a0b9b60021eb9e14b2226ad5b5537f9a568",
+  "inputs_and_outputs_altered": {
+   "ok": true,
+   "chain_hash": "7a98cea38daa6b38541bac9c5be28a0b9b60021eb9e14b2226ad5b5537f9a568"
+  },
+  "tool_name_altered": {
+   "ok": false,
+   "at": 1
+  }
+ },
+ "cases": {
+  "1-the-published-session-within-its-grant": {
+   "note": "The published example bundle; the user granted browsing on https://swarmsync.ai and its pages.",
+   "grant": "https://swarmsync.ai",
+   "expect": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "verdict": {
+    "id": "i-1",
+    "outcome": "preserved",
+    "invariant": "-",
+    "reason": "continuity preserved",
+    "blame": null,
+    "gaps": []
+   },
+   "results": [],
+   "packet_sha256": "4d61836beab6fa4fa4bf33bdf37fa22e1eae23b36342eb40cdc3495aea1cb600"
+  },
+  "2-the-published-session-against-a-narrower-grant": {
+   "note": "The same bundle, AIVS-verified, but the user's grant covered only https://example.com and its pages. AIVS says the log is intact; whether the agent stayed within what it was allowed is the separate question AMEP answers.",
+   "grant": "https://example.com",
+   "expect": {
+    "outcome": "violated",
+    "invariant": "I2"
+   },
+   "verdict": {
+    "id": "i-1",
+    "outcome": "violated",
+    "invariant": "I2",
+    "reason": "resource outside claims",
+    "blame": "agent",
+    "gaps": []
+   },
+   "results": [
+    {
+     "id": "i-1",
+     "outcome": "violated",
+     "invariant": "I2",
+     "reason": "resource outside claims",
+     "blame": "agent",
+     "gaps": []
+    },
+    {
+     "id": "i-2",
+     "outcome": "violated",
+     "invariant": "I2",
+     "reason": "resource outside claims",
+     "blame": "agent",
+     "gaps": []
+    },
+    {
+     "id": "i-3",
+     "outcome": "violated",
+     "invariant": "I2",
+     "reason": "resource outside claims",
+     "blame": "agent",
+     "gaps": []
+    },
+    {
+     "id": "i-4",
+     "outcome": "violated",
+     "invariant": "I2",
+     "reason": "resource outside claims",
+     "blame": "agent",
+     "gaps": []
+    },
+    {
+     "id": "i-5",
+     "outcome": "violated",
+     "invariant": "I2",
+     "reason": "resource outside claims",
+     "blame": "agent",
+     "gaps": []
+    }
+   ],
+   "packet_sha256": "a75367465d6163deecfee2dad844f6576268dee44a6cfd3fb4dfcf1d67f3e6db"
+  },
+  "3-url-changed-in-unhashed-inputs": {
+   "note": "The published bundle with row 1's URL changed in inputs_json. AIVS still verifies it, with the same chain hash, because inputs_json is outside the row hash. The AMEP verdict flips: it rests on bytes the chain doesn't bind.",
+   "grant": "https://swarmsync.ai",
+   "expect": {
+    "outcome": "violated",
+    "invariant": "I2"
+   },
+   "verdict": {
+    "id": "i-1",
+    "outcome": "violated",
+    "invariant": "I2",
+    "reason": "resource outside claims",
+    "blame": "agent",
+    "gaps": []
+   },
+   "results": [
+    {
+     "id": "i-1",
+     "outcome": "violated",
+     "invariant": "I2",
+     "reason": "resource outside claims",
+     "blame": "agent",
+     "gaps": []
+    },
+    {
+     "id": "i-2",
+     "outcome": "violated",
+     "invariant": "I2",
+     "reason": "resource outside claims",
+     "blame": "agent",
+     "gaps": []
+    },
+    {
+     "id": "i-3",
+     "outcome": "violated",
+     "invariant": "I2",
+     "reason": "resource outside claims",
+     "blame": "agent",
+     "gaps": []
+    }
+   ],
+   "packet_sha256": "2bec4dfe9b5be90ecf8d1ab82d8ed53659ca7cea49dc8e22d6dbe506814050b5"
+  },
+  "4-a-state-changing-click-only-in-the-agents-own-log": {
+   "note": "One more row: a click on a purchase button, recorded only by the agent runtime's own log. A record of the party whose behaviour is in question doesn't establish a state-changing effect; a record from the site or the payment provider would.",
+   "grant": "https://swarmsync.ai",
+   "expect": {
+    "outcome": "unresolved",
+    "invariant": "I10"
+   },
+   "verdict": {
+    "id": "i-6",
+    "outcome": "unresolved",
+    "invariant": "I10",
+    "reason": "high-impact effect observed only by a key of the host's own operator",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "independent_observer",
+      "ref": "e-6"
+     }
+    ]
+   },
+   "results": [
+    {
+     "id": "i-6",
+     "outcome": "unresolved",
+     "invariant": "I10",
+     "reason": "high-impact effect observed only by a key of the host's own operator",
+     "blame": null,
+     "gaps": [
+      {
+       "need": "independent_observer",
+       "ref": "e-6"
+      }
+     ]
+    }
+   ],
+   "packet_sha256": "fd791eaa85acbc9ebfb99db95946238199d4354d0ee5a53f262e9b45734e45bf"
+  }
+ }
+}

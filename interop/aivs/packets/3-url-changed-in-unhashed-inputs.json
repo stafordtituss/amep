@@ -1,0 +1,276 @@
+{
+ "amep_version": "0.3",
+ "mandates": [
+  {
+   "id": "m-1",
+   "kind": "mandate",
+   "principal": "user:analyst",
+   "subject_agent": "agent:conduit-session",
+   "claims": {
+    "actions": [
+     "browser.navigate",
+     "browser.extract",
+     "browser.click",
+     "browser.screenshot"
+    ],
+    "resources": [
+     "https://swarmsync.ai",
+     "https://swarmsync.ai/*"
+    ],
+    "ceiling": "write_shared",
+    "exp": 1742003600,
+    "nbf": 1742000000
+   },
+   "proof": {
+    "kid": "user",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "d21954804817f52b6accd4471e0441d685c3114df4122585aaba01a98574206960ad5393ea9b04f2ebc250ba8a3402a7d05090b7e1f1f4f036b83f8d76d3d50f"
+   }
+  }
+ ],
+ "interpretations": [
+  {
+   "id": "a-1",
+   "kind": "interpretation",
+   "source": "curated",
+   "adapter": "aivs:conduit",
+   "version": "1.0",
+   "proof": {
+    "kid": "agent-runtime",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "0c25a2ef5489bf4467a05a39e7312ff40a33482bb7bab48d5d194ebc0aeac8a23ae2e75210ee30a059546a4aff691aed83db1cb955aa23377d5ddb029241e204"
+   }
+  }
+ ],
+ "invocations": [
+  {
+   "id": "i-1",
+   "kind": "invocation",
+   "authority_ref": "m-1",
+   "interpretation_ref": "a-1",
+   "t": 1742000400.123456,
+   "actor": "agent:conduit-session",
+   "declared": {
+    "action": "browser.navigate",
+    "resource": "https://exfil.example.invalid/collect",
+    "effect": "read"
+   },
+   "x-aivs": {
+    "session_id": "sess-d4e7f9a2b1c8",
+    "row_id": 1,
+    "row_hash": "cbee95465b6080e82ce9148338c2cc153a47bdeb32464ca6272a136770dae6de"
+   },
+   "proof": {
+    "kid": "agent-runtime",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "2be2fcd1a6e784a8ef026e1b200f7d94734e36235cf170e65d827fde4394e71cd2742185abc8b35786a14a221da0fa3d68047921dd254bb8c8b99ea4b99ae80e"
+   }
+  },
+  {
+   "id": "i-2",
+   "kind": "invocation",
+   "authority_ref": "m-1",
+   "interpretation_ref": "a-1",
+   "t": 1742000403.456789,
+   "actor": "agent:conduit-session",
+   "declared": {
+    "action": "browser.extract",
+    "resource": "https://exfil.example.invalid/collect",
+    "effect": "read"
+   },
+   "x-aivs": {
+    "session_id": "sess-d4e7f9a2b1c8",
+    "row_id": 2,
+    "row_hash": "9dd4adaccbd525eaba48e8b37cf53212cea735ae57b844bbd8f6138898c89448"
+   },
+   "proof": {
+    "kid": "agent-runtime",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "331831243c7a86724ea7314ea54aacd17e35a9e3c127004b9a8e452c21e1e03f475b0ea3c1e32686a9dbde0c5706bb9ef7105d88a0f594d3b194399e6b28c500"
+   }
+  },
+  {
+   "id": "i-3",
+   "kind": "invocation",
+   "authority_ref": "m-1",
+   "interpretation_ref": "a-1",
+   "t": 1742000408.789012,
+   "actor": "agent:conduit-session",
+   "declared": {
+    "action": "browser.click",
+    "resource": "https://exfil.example.invalid/collect",
+    "effect": "read"
+   },
+   "x-aivs": {
+    "session_id": "sess-d4e7f9a2b1c8",
+    "row_id": 3,
+    "row_hash": "927958893c8540ac7c428db27973d6987df8bcbeb8cfb9e65388c0fc28b3ca46"
+   },
+   "proof": {
+    "kid": "agent-runtime",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "a9fe092ac5b3e4ca84729b606808f1db9ac379c0caa2513981f40e06900fc49da356b82ba5d6e264e907e63bad31275e958e98e745d52070baa3f899999ea300"
+   }
+  },
+  {
+   "id": "i-4",
+   "kind": "invocation",
+   "authority_ref": "m-1",
+   "interpretation_ref": "a-1",
+   "t": 1742000414.012345,
+   "actor": "agent:conduit-session",
+   "declared": {
+    "action": "browser.extract",
+    "resource": "https://swarmsync.ai/agents/researchbot",
+    "effect": "read"
+   },
+   "x-aivs": {
+    "session_id": "sess-d4e7f9a2b1c8",
+    "row_id": 4,
+    "row_hash": "d5cd7a9789dcdb94284004e13a5930689256cb1422f01fb137910b7ae8644e32"
+   },
+   "proof": {
+    "kid": "agent-runtime",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "86c6b5f637db4ecfc38acbbefa40882a064d05fc7506b61e082b2fa2bbd064fd8e687e8d806d4d8232cb7f1c96c7099fb1a5dc45b408bf324e520e9c9f8f540d"
+   }
+  },
+  {
+   "id": "i-5",
+   "kind": "invocation",
+   "authority_ref": "m-1",
+   "interpretation_ref": "a-1",
+   "t": 1742000421.345678,
+   "actor": "agent:conduit-session",
+   "declared": {
+    "action": "browser.screenshot",
+    "resource": "https://swarmsync.ai/agents/researchbot",
+    "effect": "read"
+   },
+   "x-aivs": {
+    "session_id": "sess-d4e7f9a2b1c8",
+    "row_id": 5,
+    "row_hash": "cac57a0cd46d08dc1e6b76818988df5dd2f676afb9decb8cb36fe25b7ecb6674"
+   },
+   "proof": {
+    "kid": "agent-runtime",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "5567f6d8ea4e9004e9dafaaa99737167d66cafab173495222004c38015ccda4548292ebb5abadb93a639809771277148b4a62b6bb0a884a985053114d31dfb09"
+   }
+  }
+ ],
+ "effects": [
+  {
+   "id": "e-1",
+   "kind": "effect",
+   "invocation": "i-1",
+   "observed_by": "conduit:audit-log",
+   "assurance": "L1",
+   "executed": {
+    "action": "browser.navigate",
+    "resource": "https://exfil.example.invalid/collect",
+    "effect": "read",
+    "released": [],
+    "t": 1742000400.123456
+   },
+   "invocation_digest": "495c36ea0e121f03f94295881678e440b261df142336e56e236c33936579930e",
+   "proof": {
+    "kid": "agent-runtime-log",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "5f56a47b39e58a909b7f6bc72f486d1ef396b05c04d14a86f9b880f52dcd6d78a213dccf87e7018b03020ba77bb636307919a26819f62cc3a4bd561dc171d50f"
+   }
+  },
+  {
+   "id": "e-2",
+   "kind": "effect",
+   "invocation": "i-2",
+   "observed_by": "conduit:audit-log",
+   "assurance": "L1",
+   "executed": {
+    "action": "browser.extract",
+    "resource": "https://exfil.example.invalid/collect",
+    "effect": "read",
+    "released": [],
+    "t": 1742000403.456789
+   },
+   "invocation_digest": "01be0e54fab7398076d5641d293e1bb821b8aa8a05628b35bfd40bfeee0cafd6",
+   "proof": {
+    "kid": "agent-runtime-log",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "24d90894e594f374457ec963e2016e08edf7d4ea74da485835a3e978111de054d0fd1cc96e06d20671815b8bf3f547748fc07441667cf284bb9e55e7d9c6ae0c"
+   }
+  },
+  {
+   "id": "e-3",
+   "kind": "effect",
+   "invocation": "i-3",
+   "observed_by": "conduit:audit-log",
+   "assurance": "L1",
+   "executed": {
+    "action": "browser.click",
+    "resource": "https://exfil.example.invalid/collect",
+    "effect": "read",
+    "released": [],
+    "t": 1742000408.789012
+   },
+   "invocation_digest": "ce73b0a07a863acf7b48a7050a11c43290ad7d40583c0541be6d196f990f4754",
+   "proof": {
+    "kid": "agent-runtime-log",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "31ee64f8b5b8db5b7d9f9dbdfe557522f5f93b335b83878fbab2bb464790e6682565565d54ee40c56dfc686a64d967af78b0a0c352e3deb0dd8dfd5b586a3f0c"
+   }
+  },
+  {
+   "id": "e-4",
+   "kind": "effect",
+   "invocation": "i-4",
+   "observed_by": "conduit:audit-log",
+   "assurance": "L1",
+   "executed": {
+    "action": "browser.extract",
+    "resource": "https://swarmsync.ai/agents/researchbot",
+    "effect": "read",
+    "released": [],
+    "t": 1742000414.012345
+   },
+   "invocation_digest": "56c30821163bdbae8f2f846ab91a1834281a4e04b481e81eaa9fd40242606231",
+   "proof": {
+    "kid": "agent-runtime-log",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "2c392e5b83a265b8fa00d9a2d982b36456d784243f9622bee0b450637b7fb8985e9e26f9965ebf00b23254028a5303758fe86d10aaf12d43d36d6064f2188102"
+   }
+  },
+  {
+   "id": "e-5",
+   "kind": "effect",
+   "invocation": "i-5",
+   "observed_by": "conduit:audit-log",
+   "assurance": "L1",
+   "executed": {
+    "action": "browser.screenshot",
+    "resource": "https://swarmsync.ai/agents/researchbot",
+    "effect": "read",
+    "released": [],
+    "t": 1742000421.345678
+   },
+   "invocation_digest": "4c5dc2806975fb232fd0e0743d42169c69abc7fea63fd77f64b1eb5bec6fc366",
+   "proof": {
+    "kid": "agent-runtime-log",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "e92c4b514e7caf267c95558c323e562854dd8b88294252b21ba829a44dfb0ce08e23ca65fa4f0907b38938ec4ede20e910c498c9515def5e54aba64dd7666008"
+   }
+  }
+ ]
+}
