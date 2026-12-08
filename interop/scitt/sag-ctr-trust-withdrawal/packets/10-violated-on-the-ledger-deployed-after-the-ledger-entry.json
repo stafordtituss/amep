@@ -1,0 +1,201 @@
+{
+ "amep_version": "0.3",
+ "mandates": [
+  {
+   "id": "m-log",
+   "kind": "mandate",
+   "principal": "org:deploying-org",
+   "claims": {
+    "actions": [
+     "software.deploy"
+    ],
+    "resources": [
+     "software:ztdnaid:FBF34DA042B79F36E268124D75747E21803B24DC9F32FBFAFBD18ECA74FE3DBA"
+    ],
+    "ceiling": "write_shared",
+    "exp": "2026-12-05T23:59:59Z",
+    "nbf": "2026-12-05T08:00:00Z"
+   },
+   "revocation": {
+    "log": "log:sag-ctr-scitt-ledger"
+   },
+   "proof": {
+    "kid": "deploying-org",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "425cebfdb648d8d4655a493c48e5295613f5ba429cd501c9a818352312d627619d37c99c011422594dd4f295198c9f4615f53be5a18309ece1136b6cc7bcd400"
+   }
+  }
+ ],
+ "interpretations": [
+  {
+   "id": "a-1",
+   "kind": "interpretation",
+   "source": "curated",
+   "adapter": "deploy-pipeline",
+   "version": "example-1",
+   "proof": {
+    "kid": "agent-host",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "5562d7ef300251277b6c04d5a862482a26a6c627bec553f433fb121f5e48ef8c3db573e7ac089dc5086b28277e99c261118d4d77fcbeaea7cc38ef9dee50d108"
+   }
+  }
+ ],
+ "invocations": [
+  {
+   "id": "i-1",
+   "kind": "invocation",
+   "authority_ref": "m-log",
+   "interpretation_ref": "a-1",
+   "t": "2026-12-05T17:00:00Z",
+   "actor": "agent:release-agent",
+   "declared": {
+    "action": "software.deploy",
+    "resource": "software:ztdnaid:FBF34DA042B79F36E268124D75747E21803B24DC9F32FBFAFBD18ECA74FE3DBA",
+    "effect": "write_shared"
+   },
+   "pre_checkpoint": "bfaa6dbc5312ba01659da4e4dc28e5abdf3ea88932de418b190daf1b58664f8d",
+   "proof": {
+    "kid": "agent-host",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "62292de95f8ed5935ff01b967963f6c284a65123545263b5f0ac49c5684e4aee4a5b362f2703c117d3b917af427b9bef71f3dbb884c10048d9b6fb93a41bb00f"
+   }
+  }
+ ],
+ "effects": [
+  {
+   "id": "e-1",
+   "kind": "effect",
+   "invocation": "i-1",
+   "observed_by": "deploy-target.example",
+   "assurance": "L3",
+   "executed": {
+    "action": "software.deploy",
+    "resource": "software:ztdnaid:FBF34DA042B79F36E268124D75747E21803B24DC9F32FBFAFBD18ECA74FE3DBA",
+    "effect": "write_shared",
+    "released": [],
+    "t": "2026-12-05T17:00:05Z"
+   },
+   "post_checkpoint": "aedfa21d4c08f5c760a48cf59ac6a61eca075bf6a26bfee4a85ffe032bd60d73",
+   "proof": {
+    "kid": "deploy-target",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "7306ecc1b6f272f75178dd7aa035e327cdcc665752ca37a560c63225fbdbcdcb273f10cc73cc18785103bf89f033c0f4789cb2a80a2d7c91e0eb1ba52bd8be03"
+   }
+  }
+ ],
+ "revocations": [
+  {
+   "id": "r-1",
+   "kind": "revocation",
+   "target": "m-log",
+   "t": "2026-12-05T15:21:56.909Z",
+   "reason": "SAG-CTR Trust Withdrawal, payload sha256 959328537d813e98949f7bd93dfb6099ede938799f52579200730192159afa08",
+   "proof": {
+    "kid": "sag-ctr",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "6f417dbd79a94323541e764f222f08c50dd0af11aa4b8ff9c2693067acb14daaa3696dc82b2ed7d460c94cc96302f80bacb037cfb799652130d5750566cd150d"
+   }
+  }
+ ],
+ "checkpoints": [
+  {
+   "kind": "checkpoint",
+   "log": "log:sag-ctr-scitt-ledger",
+   "size": 8,
+   "root": "7c39438d53fb689b547538d6af5faf7387e01c203091faffcbd67e7135aa7abc",
+   "t": "2026-12-05T18:00:00Z",
+   "proof": {
+    "kid": "sag-ctr-ledger",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "3b30ca57cbdb0241318f04b4833a29369b8f023a209f32db9ffa3b856d15793a599bc71282367ba516374b60ff0d28da9a2ccf1d97621065c9a7f8071a8f2b01"
+   },
+   "cosignatures": [
+    {
+     "kid": "ledger-witness-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "9a157efdce9b7802a248514b3dba9b640d97e621bb15aade422b80af75b6c2e9e4bc4da18416763e619d5ae8344c15aa60cb15a117d4a23784eccf1d29ed1b04"
+    },
+    {
+     "kid": "ledger-witness-2",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "ff5c805df23c9ca974547ad6781ceb1c1add2c684d020f95419a04f4b6e4e0cddb22427f61e189377807db62c65009fc0ac888ec9981389b7b974e1832dce103"
+    }
+   ]
+  },
+  {
+   "kind": "checkpoint",
+   "log": "log:sag-ctr-scitt-ledger",
+   "size": 6,
+   "root": "609c3e1e991c116acf0e7eb48eaf4e4f9ed6c7f621b0579acca37cbe086ee1ea",
+   "t": "2026-12-05T16:59:00Z",
+   "proof": {
+    "kid": "sag-ctr-ledger",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "3c9d038a963e12248ba2ae8de8e9400bd3140518814be3ea21d7918ec21c848bd3e6d07890a2f0175cdaac2b06499d9f1bf6c46a07c153d34fe596d29263cc09"
+   },
+   "cosignatures": [
+    {
+     "kid": "ledger-witness-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "b5108c542f7fd047ed9b00f7a700c8812b61e78b449f362b8376300603e193140e15de20218a0f5781b2983aa0c6fc69fbb9d2b0af0fc7d621f3b93debb30303"
+    },
+    {
+     "kid": "ledger-witness-2",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "1ecc3d5703c2d6dd887dd759cb43cd32d0d0f3b16801d8d56055373266bda850916f81a07e48f6ae41d5164e9c15256953b7e8753a80133403826cc20c52460f"
+    }
+   ]
+  },
+  {
+   "kind": "checkpoint",
+   "log": "log:sag-ctr-scitt-ledger",
+   "size": 7,
+   "root": "a70f03af32165178b978ce36cf505b6febe05f4a43fa7604f3e2fcbb42d0d957",
+   "t": "2026-12-05T17:01:00Z",
+   "proof": {
+    "kid": "sag-ctr-ledger",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "e84e60f95e114f540839d0abac7c9d0c17c244252f72dd824b79dd909a5b0814e74d48d09b5c3afa9f400cd6dde677940de8068536e0610d320a11024ca8f505"
+   },
+   "cosignatures": [
+    {
+     "kid": "ledger-witness-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "91a1b96216a8a605a8194e5299c159ce0abed86968856bdf4362b8af15f027db7df535d05e78655e5c827eaa434bab429cac4d43baf814eb4592943b7894b70e"
+    },
+    {
+     "kid": "ledger-witness-2",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "e8d4ff4f1d7b1a0029d71c517f6cbb91d7891797300127e67f72d8aebd02958a255c40cebd30a16091e18cd31f894f34e4542ae3dfbbb465e52a183d272f6a01"
+    }
+   ]
+  }
+ ],
+ "inclusions": [
+  {
+   "log": "log:sag-ctr-scitt-ledger",
+   "digest": "872f3635dd831c7f3f0d707e77cc31661bbc5bb0ea4ea04ddd6b654372d2f5c3",
+   "index": 5,
+   "size": 8,
+   "path": [
+    "1d8ce09e9465e762d1f60ab7fb69a8e73cb287d662e27a914a5aa112568a5cce",
+    "35f63a17767d2f343d8eb4e26c9146651ee84c2e8fdc218b35eade8ad282305f",
+    "f4f3be741f0ea5a01800b74e1311ef3adecfbc046800d86522dd8bca28578f05"
+   ]
+  }
+ ]
+}

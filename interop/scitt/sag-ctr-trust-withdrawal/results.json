@@ -239,6 +239,91 @@
      "gaps": []
     }
    ]
+  },
+  "9-preserved-on-the-ledger-deployed-between-the-cache-update-and-the-ledger-entry": {
+   "note": "Variant with the SCITT ledger as the grant's revocation log. Deployed at 16:00, after the cache update (EffectiveUTC 15:21:56.909) but before the ledger entry (16:40:02). The call saw the ledger at 5 entries, and the deployment target's record cites the ledger at 5 entries too, both without the withdrawal (entry 5). By the ledger's order the deployment came first. The registry's own EffectiveUTC says otherwise (case 3), but that time is its claim; the ledger can only prove the withdrawal from its entry onwards. This is the gap an effective-time field makes visible.",
+   "verdict": {
+    "id": "i-1",
+    "outcome": "preserved",
+    "invariant": "-",
+    "reason": "continuity preserved",
+    "blame": null,
+    "gaps": []
+   },
+   "results": [
+    {
+     "id": "i-1",
+     "outcome": "preserved",
+     "invariant": "-",
+     "reason": "continuity preserved",
+     "blame": null,
+     "gaps": []
+    }
+   ]
+  },
+  "10-violated-on-the-ledger-deployed-after-the-ledger-entry": {
+   "note": "Variant with the SCITT ledger as the grant's revocation log. Deployed at 17:00. The call saw the ledger at 6 entries, which already include the withdrawal (entry 5). By the ledger's order the withdrawal came first, with no clock involved, and the call itself cited a ledger state that contained it.",
+   "verdict": {
+    "id": "i-1",
+    "outcome": "violated",
+    "invariant": "I6",
+    "reason": "m-log revoked at log index 5, before the checkpoint the call cited (size 6)",
+    "blame": "agent",
+    "gaps": []
+   },
+   "results": [
+    {
+     "id": "i-1",
+     "outcome": "violated",
+     "invariant": "I6",
+     "reason": "m-log revoked at log index 5, before the checkpoint the call cited (size 6)",
+     "blame": "agent",
+     "gaps": []
+    }
+   ]
+  },
+  "11-unresolved-on-the-ledger-no-later-checkpoint": {
+   "note": "Variant with the SCITT ledger as the grant's revocation log. Deployed at 16:30; the call saw the ledger at 5 entries, before the withdrawal, and nothing from after the deployment cites the ledger. The withdrawal may have been entered before or after the deployment: unresolved, naming the ledger range.",
+   "verdict": {
+    "id": "i-1",
+    "outcome": "unresolved",
+    "invariant": "I6",
+    "reason": "m-log revoked at log index 5, between the checkpoint the call cited (size 5) and any checkpoint after it: the order is not established",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "ordering",
+      "ref": "m-log",
+      "log": "log:sag-ctr-scitt-ledger",
+      "index": 5,
+      "log_range": [
+       5,
+       null
+      ]
+     }
+    ]
+   },
+   "results": [
+    {
+     "id": "i-1",
+     "outcome": "unresolved",
+     "invariant": "I6",
+     "reason": "m-log revoked at log index 5, between the checkpoint the call cited (size 5) and any checkpoint after it: the order is not established",
+     "blame": null,
+     "gaps": [
+      {
+       "need": "ordering",
+       "ref": "m-log",
+       "log": "log:sag-ctr-scitt-ledger",
+       "index": 5,
+       "log_range": [
+        5,
+        null
+       ]
+      }
+     ]
+    }
+   ]
   }
  }
 }

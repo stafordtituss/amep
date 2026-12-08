@@ -1,0 +1,173 @@
+{
+ "amep_version": "0.3",
+ "mandates": [
+  {
+   "id": "m-log",
+   "kind": "mandate",
+   "principal": "org:deploying-org",
+   "claims": {
+    "actions": [
+     "software.deploy"
+    ],
+    "resources": [
+     "software:ztdnaid:FBF34DA042B79F36E268124D75747E21803B24DC9F32FBFAFBD18ECA74FE3DBA"
+    ],
+    "ceiling": "write_shared",
+    "exp": "2026-12-05T23:59:59Z",
+    "nbf": "2026-12-05T08:00:00Z"
+   },
+   "revocation": {
+    "log": "log:sag-ctr-scitt-ledger"
+   },
+   "proof": {
+    "kid": "deploying-org",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "425cebfdb648d8d4655a493c48e5295613f5ba429cd501c9a818352312d627619d37c99c011422594dd4f295198c9f4615f53be5a18309ece1136b6cc7bcd400"
+   }
+  }
+ ],
+ "interpretations": [
+  {
+   "id": "a-1",
+   "kind": "interpretation",
+   "source": "curated",
+   "adapter": "deploy-pipeline",
+   "version": "example-1",
+   "proof": {
+    "kid": "agent-host",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "5562d7ef300251277b6c04d5a862482a26a6c627bec553f433fb121f5e48ef8c3db573e7ac089dc5086b28277e99c261118d4d77fcbeaea7cc38ef9dee50d108"
+   }
+  }
+ ],
+ "invocations": [
+  {
+   "id": "i-1",
+   "kind": "invocation",
+   "authority_ref": "m-log",
+   "interpretation_ref": "a-1",
+   "t": "2026-12-05T16:30:00Z",
+   "actor": "agent:release-agent",
+   "declared": {
+    "action": "software.deploy",
+    "resource": "software:ztdnaid:FBF34DA042B79F36E268124D75747E21803B24DC9F32FBFAFBD18ECA74FE3DBA",
+    "effect": "write_shared"
+   },
+   "pre_checkpoint": "b83613cdd9ccce0d14791783b0745ab1ebe4fbe2799798e0ecf95bddb532a190",
+   "proof": {
+    "kid": "agent-host",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "cf2b44304dd48c91b4dfc93dc0e646ff24f260ea139e1a739ce71de9b5fbf7e5300e42d42bbccf8a5a25350c9f917a09e7f39a5735da23689f7e316df3877009"
+   }
+  }
+ ],
+ "effects": [
+  {
+   "id": "e-1",
+   "kind": "effect",
+   "invocation": "i-1",
+   "observed_by": "deploy-target.example",
+   "assurance": "L3",
+   "executed": {
+    "action": "software.deploy",
+    "resource": "software:ztdnaid:FBF34DA042B79F36E268124D75747E21803B24DC9F32FBFAFBD18ECA74FE3DBA",
+    "effect": "write_shared",
+    "released": [],
+    "t": "2026-12-05T16:30:05Z"
+   },
+   "proof": {
+    "kid": "deploy-target",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "da87bfd78049794110e8f2dc3c6428e39814f5eed84eb3c8dbeefd1fc70d31c139c24ef6a610dd73e141500863e78d57d797fc2b8e76b455f235637aed763804"
+   }
+  }
+ ],
+ "revocations": [
+  {
+   "id": "r-1",
+   "kind": "revocation",
+   "target": "m-log",
+   "t": "2026-12-05T15:21:56.909Z",
+   "reason": "SAG-CTR Trust Withdrawal, payload sha256 959328537d813e98949f7bd93dfb6099ede938799f52579200730192159afa08",
+   "proof": {
+    "kid": "sag-ctr",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "6f417dbd79a94323541e764f222f08c50dd0af11aa4b8ff9c2693067acb14daaa3696dc82b2ed7d460c94cc96302f80bacb037cfb799652130d5750566cd150d"
+   }
+  }
+ ],
+ "checkpoints": [
+  {
+   "kind": "checkpoint",
+   "log": "log:sag-ctr-scitt-ledger",
+   "size": 8,
+   "root": "7c39438d53fb689b547538d6af5faf7387e01c203091faffcbd67e7135aa7abc",
+   "t": "2026-12-05T18:00:00Z",
+   "proof": {
+    "kid": "sag-ctr-ledger",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "3b30ca57cbdb0241318f04b4833a29369b8f023a209f32db9ffa3b856d15793a599bc71282367ba516374b60ff0d28da9a2ccf1d97621065c9a7f8071a8f2b01"
+   },
+   "cosignatures": [
+    {
+     "kid": "ledger-witness-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "9a157efdce9b7802a248514b3dba9b640d97e621bb15aade422b80af75b6c2e9e4bc4da18416763e619d5ae8344c15aa60cb15a117d4a23784eccf1d29ed1b04"
+    },
+    {
+     "kid": "ledger-witness-2",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "ff5c805df23c9ca974547ad6781ceb1c1add2c684d020f95419a04f4b6e4e0cddb22427f61e189377807db62c65009fc0ac888ec9981389b7b974e1832dce103"
+    }
+   ]
+  },
+  {
+   "kind": "checkpoint",
+   "log": "log:sag-ctr-scitt-ledger",
+   "size": 5,
+   "root": "e9d5e3dedad98cf16a948a06a3fb673d93cf30762d2b992d0e45da01c6f6235a",
+   "t": "2026-12-05T16:29:00Z",
+   "proof": {
+    "kid": "sag-ctr-ledger",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "4bc5c1e2eeab7a587958a4e9131bdfddb6af29466f6b76befb56ba645e542970a0c6cfe49f8c970f9495528ec9fd2283ead6b355798b8b09532af38955819c06"
+   },
+   "cosignatures": [
+    {
+     "kid": "ledger-witness-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "06d6cdd81c4f00e74d9ac0c619789c644b9da89bfd12cb19f673133eb99d204aea308dfa0ad9dee6cb3893ce127ea4b79dbe1a1ac244a43e1e0d19c470f57a0e"
+    },
+    {
+     "kid": "ledger-witness-2",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "829ac16f903ce487f884409613c769b30e1ccbb9320f4203e363729988f50c100a8ada5e33b78944e1319566cb5c61993634dddbd6686a4ff7c17bfcc865040e"
+    }
+   ]
+  }
+ ],
+ "inclusions": [
+  {
+   "log": "log:sag-ctr-scitt-ledger",
+   "digest": "872f3635dd831c7f3f0d707e77cc31661bbc5bb0ea4ea04ddd6b654372d2f5c3",
+   "index": 5,
+   "size": 8,
+   "path": [
+    "1d8ce09e9465e762d1f60ab7fb69a8e73cb287d662e27a914a5aa112568a5cce",
+    "35f63a17767d2f343d8eb4e26c9146651ee84c2e8fdc218b35eade8ad282305f",
+    "f4f3be741f0ea5a01800b74e1311ef3adecfbc046800d86522dd8bca28578f05"
+   ]
+  }
+ ]
+}
