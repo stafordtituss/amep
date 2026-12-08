@@ -41,9 +41,9 @@ Every key names its operator and states a 1-second clock precision.
 
 With both, cases 4, 5 and 8 are decidable, and case 6 holds instead of guessing.
 
-**Two things to settle, stated rather than resolved here.**
-- **Case 9: when is an approval spent?** AMEP spends it on execution, so a `not_executed` statement releases it and a retry may cite the same yes (spec 5.10). CoSAI WS4's action-bound approval RFC (cosai-oasis/ws4-secure-design-agentic-systems#401, v4 R2.1) spends it at dispatch instead, so a dispatched call that didn't execute still needs a new yes. Both are defensible, and ADR-0030 will have to pick one.
-- **Case 10: which rule is reported first.** Two rules apply: the operation took effect twice (I2), and the single-use approval was used twice (I8). AMEP reports the operation rule. Which a verifier should report first is open.
+**Two rules worth naming.**
+- **Case 9: when an approval is spent.** These cases use AMEP's default: an approval is spent on execution, so a signed `not_executed` releases it and a retry may cite the same yes (spec 5.10). CoSAI WS4's action-bound approval RFC (cosai-oasis/ws4-secure-design-agentic-systems#401, v4 R2.1) spends it at dispatch instead, so a call that was sent and then shown not executed still needs a new yes. From suite v0.3.21 (stafordtituss/amep#120), an approval can state which rule it follows (`spent_at: "dispatch"`), and a call statement can say the call was never sent (`dispatched: false`). A verifier then checks either rule. ADR-0030 will have to pick one.
+- **Case 10: which violation is reported.** Two rules apply: the operation took effect twice (I2), and the single-use approval was used twice (I8). AMEP reports "executed twice", because it checks that as soon as the receipts verify, so no hold can hide a second effect. Suite v0.3.21 states that order in the spec text.
 
 ## Run it
 

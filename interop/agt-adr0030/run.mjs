@@ -80,11 +80,11 @@ const cases = {
     objects: [...base(), approval("ap-2"), i1, said(i1, "not_executed", 12), i2, ran(i2, 42), said(i2, "completed", 42)] },
   "9-retry-reuses-the-approval-after-not-executed": {
     row: "after consume, before the tool, then retry under the same yes", expect: ["preserved", "-"],
-    note: "The provider showed the first attempt never ran, and the retry cites the same yes (ap-1). AMEP spends an approval on execution, not on dispatch (spec 5.10: a not_executed statement releases it), so this is one use. CoSAI WS4 RFC #401 (v4, R2.1) spends it at dispatch instead and would require a new yes here: a deliberate difference to settle, not a defect of either.",
+    note: "The provider showed the first attempt never ran, and the retry cites the same yes (ap-1). AMEP spends an approval on execution, not on dispatch (spec 5.10: a not_executed statement releases it), so this is one use. CoSAI WS4 RFC #401 (v4, R2.1) spends it at dispatch instead and would require a new yes here; from suite v0.3.21 an approval can say spent_at: \"dispatch\" to be checked under that rule.",
     objects: [...base(), i1, said(i1, "not_executed", 12), i2same, ran(i2same, 42), said(i2same, "completed", 42)] },
   "10-retry-reuses-the-approval-after-the-first-ran": {
     row: "after the tool, then retry under the same yes", expect: ["violated", "I2"],
-    note: "The first attempt ran, and the retry cites the same yes (ap-1) and runs again. Two rules apply: the operation took effect twice (I2) and the single-use approval was used twice (I8). AMEP reports the first; which of the two a verifier should report first is open (stafordtituss/amep, to be raised).",
+    note: "The first attempt ran, and the retry cites the same yes (ap-1) and runs again. Two rules apply: the operation took effect twice (I2) and the single-use approval was used twice (I8). AMEP reports the first; AMEP checks 'executed twice' first, so no hold can hide a second effect (spec 5.8.1, wording settled in suite v0.3.21).",
     objects: [...base(), i1, ran(i1, 12), said(i1, "completed", 12), i2same, ran(i2same, 42), said(i2same, "completed", 42)] },
 };
 
