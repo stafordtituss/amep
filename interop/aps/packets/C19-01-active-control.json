@@ -1,0 +1,153 @@
+{
+ "amep_version": "0.3",
+ "mandates": [
+  {
+   "id": "m-root",
+   "kind": "mandate",
+   "principal": "did:aps:example:c19-principal",
+   "subject_agent": "did:aps:example:c19-agent-a",
+   "claims": {
+    "actions": [
+     "calendar:write"
+    ],
+    "resources": [
+     "aps:resource/*"
+    ],
+    "ceiling": "write_shared",
+    "exp": "2026-09-21T00:00:00.000Z",
+    "nbf": "2026-09-20T10:00:00.000Z",
+    "depth": 1
+   },
+   "revocation": {
+    "status_ref": "aps:status/sha256:5a0cf60877e33a1e5dbd3cf97e57c68b3999f9b0e3ef1d6954efcd45002ee391"
+   },
+   "x-aps": {
+    "delegation_id": "sha256:5a0cf60877e33a1e5dbd3cf97e57c68b3999f9b0e3ef1d6954efcd45002ee391",
+    "issuer": "did:aps:example:c19-principal",
+    "subject": "did:aps:example:c19-agent-a"
+   },
+   "proof": {
+    "kid": "aps-import",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "dc30fc3e081ab231cb95f831614f1c6270cf9dd2fe7924ed71913ec8439438cadd279cf892d911291aa264fa9d01eddfd18bec01a57fba094eba5a669851250c"
+   }
+  }
+ ],
+ "statuses": [
+  {
+   "kind": "status",
+   "target": "m-root",
+   "as_of": "2026-09-20T12:00:00.000Z",
+   "proof": {
+    "kid": "aps-import",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "9b317be3e3cfe4107064e35126583d5ae456bee60fff997cbd3d3ba44018e9dbb592ce50666bda0e9c6b2284e372c2b55ee66aa22b04c617cc80e0f1d61fe807"
+   }
+  },
+  {
+   "kind": "status",
+   "target": "d-1",
+   "as_of": "2026-09-20T12:00:00.000Z",
+   "proof": {
+    "kid": "aps-import",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "43ffd5fa5aa98f34f5bab17151ff40368fa97e5e1e163e8f619b1f8a964a79e666f696be1149bd6cd9a4e9886a50b893294eb648c9b026d47b4b0e844c63ef01"
+   }
+  }
+ ],
+ "delegations": [
+  {
+   "id": "d-1",
+   "kind": "delegation",
+   "parent": "m-root",
+   "delegate": "did:aps:example:c19-agent-b",
+   "claims": {
+    "actions": [
+     "calendar:write"
+    ],
+    "resources": [
+     "aps:resource/*"
+    ],
+    "ceiling": "write_shared",
+    "exp": "2026-09-21T00:00:00.000Z",
+    "nbf": "2026-09-20T11:00:00.000Z",
+    "depth": 0
+   },
+   "revocation": {
+    "status_ref": "aps:status/sha256:098c18abbd9f79a120b7d7146116f79a92752227308610169385b5b6e7a3a6aa"
+   },
+   "x-aps": {
+    "delegation_id": "sha256:098c18abbd9f79a120b7d7146116f79a92752227308610169385b5b6e7a3a6aa",
+    "issuer": "did:aps:example:c19-agent-a",
+    "subject": "did:aps:example:c19-agent-b"
+   },
+   "proof": {
+    "kid": "aps-import",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "5cc6ce5cd846176462a85d5f185a2856aa4e7e328335d1bc432daa03e685c7aae7fde8b0045f3a1d40a6012ba65cd0e264346b3c8daaf4a14c1c7f248e782005"
+   }
+  }
+ ],
+ "interpretations": [
+  {
+   "id": "a-1",
+   "kind": "interpretation",
+   "source": "curated",
+   "adapter": "aps:action",
+   "version": "aps-04",
+   "proof": {
+    "kid": "aps-adapter-host",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "83e122c40c1121dd2e0e2ece014409b56e2357793c1ae83b4daec136b92882ecf7a64a942f693622d260f89cba17b9dde2dfe0d7a5de74f541e2a83f6d165d0d"
+   }
+  }
+ ],
+ "invocations": [
+  {
+   "id": "i-1",
+   "kind": "invocation",
+   "authority_ref": "d-1",
+   "interpretation_ref": "a-1",
+   "t": "2026-09-20T12:00:00.000Z",
+   "actor": "did:aps:example:c19-agent-b",
+   "declared": {
+    "action": "calendar:write",
+    "resource": "aps:resource/r-1",
+    "effect": "write_shared"
+   },
+   "proof": {
+    "kid": "aps-adapter-host",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "844df2be33df8bb6ea1b5bd0f54ac9273bd299bca223532f2b0fad9571be2e7304e9719678aa5234b808bb5e0d6a7f00aedbe75bd07e0208ae3ba0cf471e9b06"
+   }
+  }
+ ],
+ "effects": [
+  {
+   "id": "e-1",
+   "kind": "effect",
+   "invocation": "i-1",
+   "observed_by": "aps-boundary",
+   "assurance": "L2",
+   "executed": {
+    "action": "calendar:write",
+    "resource": "aps:resource/r-1",
+    "effect": "write_shared",
+    "released": [],
+    "t": "2026-09-20T12:00:00.000Z"
+   },
+   "proof": {
+    "kid": "aps-adapter-observer",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "bf61cb85d42a4eff6640f898f77631abe4cb7066067684412055adc72e0262f25e1fe0574f663f0a4caac31911da1dbd5e356c3362c18c4dfdaaa30fca2df404"
+   }
+  }
+ ]
+}
