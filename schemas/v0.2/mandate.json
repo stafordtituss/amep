@@ -57,6 +57,10 @@
     }
    }
   },
+  "issued_at": {
+   "description": "The issuer's claimed time of signing (spec 12.4, v0.3.22): places the grant in its key's validity interval.",
+   "$ref": "common.json#/$defs/time"
+  },
   "token": {
    "$ref": "common.json#/$defs/token"
   },

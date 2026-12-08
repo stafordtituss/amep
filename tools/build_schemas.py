@@ -119,9 +119,12 @@ schemas["mandate"] = obj("mandate", "PrincipalMandate (spec 5.4). Signed by a ke
                                   "window": {"description": "Propagation window in seconds (spec 5.12.1).", "type": "number", "minimum": 0}}},
     "standing": {"description": "Where the principal's standing to grant can be checked (spec 5.12.4, v0.3.18).", "type": "object",
                  "additionalProperties": False, "required": ["status_ref"], "properties": {"status_ref": {"type": "string"}}},
+    "issued_at": {"description": "The issuer's claimed time of signing (spec 12.4, v0.3.22): places the grant in its key's validity interval.", "$ref": C + "time"},
     "token": ref("token"), "proof": ref("proof")}, "mandate")
 schemas["delegation"] = obj("delegation", "Delegation (spec 5.5). Signed by a key with role issuer or host.", ["id", "parent", "claims"], {
     "id": ref("ref"), "parent": ref("ref"), "delegate": {"type": "string"}, "claims": ref("claims"),
+    "issued_at": {"description": "The issuer's claimed time of signing (spec 12.4, v0.3.22).", "$ref": C + "time"},
+    "parent_digest": {"description": "Digest of the exact parent grant (spec 12.4.1, v0.3.22): a citation that it existed.", "type": "string", "pattern": "^[0-9a-f]{64}$"},
     "token": ref("token"), "proof": ref("proof")}, "delegation")
 schemas["intent"] = obj("intent", "IntentCertificate (spec 5.6).", ["id", "claims"], {
     "id": ref("ref"), "prompt_ref": ref("ref"), "claims": ref("claims"),
@@ -136,6 +139,7 @@ schemas["invocation"] = obj("invocation", "Invocation (spec 5.8). Signed by role
     "derived_from": {"type": "array", "items": ref("ref")},
     "budget_spent": {"type": "integer", "minimum": 0},
     "args_digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "authority_digest": {"description": "Digest of the exact grant the call relies on (spec 12.4.1, v0.3.22): a citation that it existed.", "type": "string", "pattern": "^[0-9a-f]{64}$"},
     "actor_proof": {"description": "The acting agent's own signature over the invocation (spec 5.8.4, v0.3.13).", "$ref": C + "proof"},
     "operation": {"description": "The logical operation this call attempts, the same on every attempt (spec 5.8.1, v0.3.2).",
                   "type": "string", "minLength": 1, "maxLength": 256},
@@ -205,7 +209,11 @@ schemas["keyset"] = {
                        "clock_skew": {"type": "number", "minimum": 0, "description": "The most, in seconds, by which the times this key's signer reports may differ from true time (spec 5.12.2, v0.3.4). Verifiers refuse a value above 3600 as malformed."},
                        "controller": {"type": "string", "minLength": 1, "description": "Identifier of the party that holds this key, such as an agent or a person (spec 12.5, v0.3.13). Used to check who may delegate (spec 5.5) and whose signature an actor_proof is (spec 5.8.4)."},
                        "roles": {"type": "array", "minItems": 1, "items": {"enum": ["issuer", "host", "observer", "approver", "agent"]}},
-                       "nbf": {"$ref": C + "time"}, "exp": {"$ref": C + "time"}, "revoked": {"type": "boolean"}}}}
+                       "nbf": {"$ref": C + "time"}, "exp": {"$ref": C + "time"}, "revoked": {"type": "boolean"},
+                       "revoked_at": {"description": "The instant from which this key signs nothing (spec 12.4, v0.3.22).", "$ref": C + "time"},
+                       "retirement": {"description": "Grants this key signed before its interval ended, by digest (spec 12.4.1, v0.3.22).", "type": "object",
+                                      "additionalProperties": False, "required": ["grants"],
+                                      "properties": {"grants": {"type": "array", "items": {"type": "string", "pattern": "^[0-9a-f]{64}$"}}}}}}}
 os.makedirs(out, exist_ok=True)
 for name, s in schemas.items():
     with open(os.path.join(out, name + ".json"), "w") as f:

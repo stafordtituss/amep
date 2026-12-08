@@ -1532,6 +1532,51 @@ def vectors():
     add("approval spent at dispatch: the dispatcher says the outcome is unknown, and the retry reuses it", ("violated", "I8"),
         lambda p, *a: unknown_case(p, spent_at="dispatch", retry=True))
 
+    # A grant's issuance time and its key's validity (spec 12.4 and 12.4.1, v0.3.22), stafordtituss/amep#125, from the Agent
+    # Passport System's key-rotation-historical family (Agent-Authority-Conformance/aps-conformance-suite): a grant is
+    # placed in its key's interval by its claimed issued_at; where the key's interval ends, proof that the grant existed
+    # before the end is needed: a retirement manifest in the key set, or a citation by another operator's record.
+    KR = Signer("issuer-retiring", ["issuer"])            # retired: signs nothing from t = 50
+    KN = Signer("issuer-next", ["issuer"])                # its successor: signs from t = 3
+    KV = Signer("issuer-revoked-at", ["issuer"])          # revoked from t = 50
+    KM = Signer("issuer-retired-with-manifest", ["issuer"])
+    KS = Signer("issuer-retiring-sibling", ["issuer"])    # another key of the retiring key's own operator
+    keys[KR.kid] = {**KR.public(), "operator": "op:authority-r.example", "clock_skew": 1, "exp": 50}
+    keys[KN.kid] = {**KN.public(), "operator": "op:authority-r.example", "clock_skew": 1, "nbf": 3}
+    keys[KV.kid] = {**KV.public(), "operator": "op:authority-v.example", "clock_skew": 1, "revoked_at": 50}
+    keys[KM.kid] = {**KM.public(), "operator": "op:authority-m.example", "clock_skew": 1, "exp": 50}
+    keys[KS.kid] = {**KS.public(), "operator": "op:authority-r.example", "clock_skew": 1}
+    rs = lambda o: {k: v for k, v in o.items() if k != "proof"}
+    def issued(p, signer, at=None, cite=None, cite_signer=None):
+        m = rs(p["mandates"][0])
+        if at is not None:
+            m["issued_at"] = at
+        p["mandates"] = [signer.sign(m, v=2)]
+        p["amep_version"] = "0.3"
+        dl = rs(p["delegations"][0])
+        if cite is not None:
+            dl.update(issued_at=cite, parent_digest=digest(p["mandates"][0]))
+        p["delegations"] = [(cite_signer or I).sign(dl, v=2)]
+        p["interpretations"] = [H.sign(rs(o), v=2) for o in p["interpretations"]]
+        p["invocations"] = [H.sign(rs(o), v=2) for o in p["invocations"]]
+        p["effects"] = [O.sign(rs(o), v=2) for o in p["effects"]]
+        return p["mandates"][0]
+    add("grant by a key with no end, issued after its start", ("preserved", "-"), lambda p, *a: issued(p, KN, at=5))
+    add("grant claims issuance after its key's end", ("unresolved", "I7"), lambda p, *a: issued(p, KR, at=55))
+    add("grant claims issuance before its key's start", ("unresolved", "I7"), lambda p, *a: issued(p, KN, at=2))
+    add("grant claims issuance before its key's end, with nothing to show it", ("unresolved", "I7"), lambda p, *a: issued(p, KR, at=4))
+    add("grant by a key whose interval ends, with no issuance time at all", ("unresolved", "I7"), lambda p, *a: issued(p, KR))
+    add("grant cited by another operator's delegation before its key's end", ("preserved", "-"), lambda p, *a: issued(p, KR, at=4, cite=6))
+    add("grant cited by another operator's delegation, but only after its key's end", ("unresolved", "I7"), lambda p, *a: issued(p, KR, at=4, cite=60))
+    add("grant cited only by a key of its own signer's operator", ("unresolved", "I7"), lambda p, *a: issued(p, KR, at=4, cite=6, cite_signer=KS))
+    def manifest(p, *a):
+        g = issued(p, KM, at=4)
+        keys[KM.kid]["retirement"] = {"grants": sorted(set(keys[KM.kid].get("retirement", {}).get("grants", []) + [digest(g)]))}
+    add("grant listed in its retired key's retirement manifest", ("preserved", "-"), manifest)
+    add("grant claims issuance before its key's revocation, with nothing to show it", ("unresolved", "I7"), lambda p, *a: issued(p, KV, at=4))
+    add("grant claims issuance after its key's revocation", ("unresolved", "I7"), lambda p, *a: issued(p, KV, at=52))
+    add("grant by a revoked-at key, cited by another operator before the revocation", ("preserved", "-"), lambda p, *a: issued(p, KV, at=4, cite=6))
+
     # 11. Operation identity (spec 5.8.1, v0.3.2). From Andrii's review (Radiolaria) on openid-aiim, 24 Nov 2026: an
     # attempt (i-0) whose outcome is unknown, then a retry (i-1) of the same logical operation. Without an operation
     # identifier, a retry under fresh authorization started clean, and a double execution went unnoticed.
