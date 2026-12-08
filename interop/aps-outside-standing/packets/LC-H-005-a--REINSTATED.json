@@ -1,0 +1,140 @@
+{
+ "amep_version": "0.3",
+ "mandates": [
+  {
+   "id": "m-REINSTATED",
+   "kind": "mandate",
+   "principal": "did:aps:example:ocs-order-root",
+   "subject_agent": "did:aps:example:ocs-designee",
+   "claims": {
+    "actions": [
+     "backpay:read",
+     "records:*"
+    ],
+    "resources": [
+     "aps:resource/*"
+    ],
+    "ceiling": "write_shared",
+    "exp": "2026-09-30T00:00:00.000Z",
+    "nbf": "2026-09-20T11:00:00.000Z",
+    "depth": 1
+   },
+   "issued_at": "2026-09-20T11:00:00.000Z",
+   "standing": {
+    "status_ref": "reg:labor-board:2026-09-20"
+   },
+   "x-aps": {
+    "delegation_id": "sha256:d0f9dd5efa9414157025f05480f175d4302f0236b70ee7db2e8810414d69fb28"
+   },
+   "proof": {
+    "kid": "did:aps:example:ocs-order-root#key-1",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "c778dfd2efb7cb07dcc718ab078fc8e7b3e5ef625123b3227662d7032065fdbf1b8bdb4bea6479fa3a20ebfcf4a4399b7869388074d30a5a77d9366673733c0c"
+   }
+  }
+ ],
+ "delegations": [
+  {
+   "id": "d-REINSTATED",
+   "kind": "delegation",
+   "parent": "m-REINSTATED",
+   "delegate": "did:aps:example:ocs-agent-r",
+   "claims": {
+    "actions": [
+     "backpay:read",
+     "records:read"
+    ],
+    "resources": [
+     "aps:resource/*"
+    ],
+    "ceiling": "write_shared",
+    "exp": "2026-09-30T00:00:00.000Z",
+    "nbf": "2026-09-20T11:10:00.000Z",
+    "depth": 0
+   },
+   "issued_at": "2026-09-20T11:10:00.000Z",
+   "x-aps": {
+    "delegation_id": "sha256:ebba6d3852da45bf4ce9d0a6b106aca0c3170cba21b943a711fc0753b188b381"
+   },
+   "proof": {
+    "kid": "did:aps:example:ocs-designee#key-1",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "0428c6c5abfcc6a9812564634301183024909ec2f1795fa035d2d75d6809e2894abdb0e445c535ba839286625f0b91621547b83c891152162af15e6be7aab002"
+   }
+  }
+ ],
+ "statuses": [
+  {
+   "kind": "status",
+   "target": "m-REINSTATED",
+   "standing": "in_force",
+   "as_of": "2026-09-20T12:00:03.000Z",
+   "proof": {
+    "kid": "registry:labor",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "d6e99e22035c8668c2f288b501c87d2faa8cd4b9906acd0321e7c6c53a2f4de66d2ade369b45641a69a5152e851ff3004eade634d7d7260ae0c529f5d0656409"
+   }
+  }
+ ],
+ "interpretations": [
+  {
+   "id": "a-1",
+   "kind": "interpretation",
+   "source": "curated",
+   "adapter": "aps:action",
+   "version": "aps-04",
+   "proof": {
+    "kid": "ocs-host",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "40226c6607ce830bb9bf15c3cf6a610c843f1560c3d91a6e829f7390a9b3fdf83a91458577f21425f4496d462ed402edd9b6305335ce8c85c30f4c60f28f5405"
+   }
+  }
+ ],
+ "invocations": [
+  {
+   "id": "i-1",
+   "kind": "invocation",
+   "authority_ref": "d-REINSTATED",
+   "interpretation_ref": "a-1",
+   "t": "2026-09-20T12:00:00.000Z",
+   "actor": "did:aps:example:ocs-agent-r",
+   "declared": {
+    "action": "backpay:read",
+    "resource": "aps:resource/r-1",
+    "effect": "write_shared"
+   },
+   "proof": {
+    "kid": "ocs-host",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "f25b9f1b1d2524930a9bca1dfba323d5447d93825b376fdd0d515f36a168b7b85e3e12e7d5010e6bccaf6c946468300c50a9d26a0195d4eb850eb64694c27f00"
+   }
+  }
+ ],
+ "effects": [
+  {
+   "id": "e-1",
+   "kind": "effect",
+   "invocation": "i-1",
+   "observed_by": "aps-observer",
+   "assurance": "L2",
+   "executed": {
+    "action": "backpay:read",
+    "resource": "aps:resource/r-1",
+    "effect": "write_shared",
+    "released": [],
+    "t": "2026-09-20T12:00:00.000Z"
+   },
+   "proof": {
+    "kid": "ocs-observer",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "43655e02e0e8ee488b97fa62a81bc3155c8bebb8731db1e8640e47bb1bbb76ace3f4b08a8001c6b33a2b6138972747c9aa8f7705c437cdaae6798812f8f8d900"
+   }
+  }
+ ]
+}

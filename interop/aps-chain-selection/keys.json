@@ -1,0 +1,42 @@
+{
+ "csnu-import": {
+  "kid": "csnu-import",
+  "alg": "Ed25519",
+  "x": "d507b4c58c3bdd0517021f368ff55ef41234a6f784f6ac411786302bb331fbd0",
+  "roles": [
+   "issuer"
+  ],
+  "operator": "op:aps-boundary.example",
+  "clock_skew": 1
+ },
+ "csnu-host": {
+  "kid": "csnu-host",
+  "alg": "Ed25519",
+  "x": "0513c2e24211d2ea92cfff4963af440fcd4f621d7c2fd11e7a6ace1f12066547",
+  "roles": [
+   "host"
+  ],
+  "operator": "op:aps-boundary.example",
+  "clock_skew": 1
+ },
+ "csnu-observer": {
+  "kid": "csnu-observer",
+  "alg": "Ed25519",
+  "x": "7b70ff7972789b7556cf37267bfd6c02f36aa2caa739fc16e5cda18041bb46ff",
+  "roles": [
+   "observer"
+  ],
+  "operator": "op:aps-observer.example",
+  "clock_skew": 1
+ },
+ "csnu-principal-2-import": {
+  "kid": "csnu-principal-2-import",
+  "alg": "Ed25519",
+  "x": "ecc509db5257e83ce4d2467f22206cdd4a746dcc548d61648e2f3e1726f18455",
+  "roles": [
+   "issuer"
+  ],
+  "operator": "op:principal-2.example",
+  "clock_skew": 1
+ }
+}

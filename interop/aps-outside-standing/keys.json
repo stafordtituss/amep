@@ -1,0 +1,286 @@
+{
+ "did:aps:example:ocs-agent-d#key-1": {
+  "kid": "did:aps:example:ocs-agent-d#key-1",
+  "alg": "Ed25519",
+  "x": "5ee7a1509b6be842096f8a2ff5c67b9046b74fef6bf1e092754562af2fea9b3f",
+  "roles": [
+   "issuer"
+  ],
+  "operator": "op:agent-d.example",
+  "controller": "did:aps:example:ocs-agent-d",
+  "clock_skew": 1
+ },
+ "did:aps:example:ocs-agent-o#key-1": {
+  "kid": "did:aps:example:ocs-agent-o#key-1",
+  "alg": "Ed25519",
+  "x": "70848e7481a95ad6d5121ddbd5b3b98b4c4a6e37364e4270d13db851788fc1f1",
+  "roles": [
+   "issuer"
+  ],
+  "operator": "op:agent-o.example",
+  "controller": "did:aps:example:ocs-agent-o",
+  "clock_skew": 1
+ },
+ "did:aps:example:ocs-agent-r#key-1": {
+  "kid": "did:aps:example:ocs-agent-r#key-1",
+  "alg": "Ed25519",
+  "x": "16f3ac11deafda8dcd166148c18e3bf893b83ccfda31840691374a8816d57866",
+  "roles": [
+   "issuer"
+  ],
+  "operator": "op:agent-r.example",
+  "controller": "did:aps:example:ocs-agent-r",
+  "clock_skew": 1
+ },
+ "did:aps:example:ocs-body#key-1": {
+  "kid": "did:aps:example:ocs-body#key-1",
+  "alg": "Ed25519",
+  "x": "b7f1731192cef854e8aecb9a637d5ab66f0d8bd1fbe851e8c5c1f2378dd33d59",
+  "roles": [
+   "issuer"
+  ],
+  "operator": "op:body.example",
+  "controller": "did:aps:example:ocs-body",
+  "clock_skew": 1
+ },
+ "did:aps:example:ocs-claimant-p#key-1": {
+  "kid": "did:aps:example:ocs-claimant-p#key-1",
+  "alg": "Ed25519",
+  "x": "35fc5de4ca8918550ccd1f3ed648b4ebbbdc25bebd5c1da6ad714625c8a393ce",
+  "roles": [
+   "issuer"
+  ],
+  "operator": "op:claimant-p.example",
+  "controller": "did:aps:example:ocs-claimant-p",
+  "clock_skew": 1
+ },
+ "did:aps:example:ocs-claimant-q#key-1": {
+  "kid": "did:aps:example:ocs-claimant-q#key-1",
+  "alg": "Ed25519",
+  "x": "dea40fb8a67d669dcb09600c8341f9ec2fcb0497ab1408585124289d70f01069",
+  "roles": [
+   "issuer"
+  ],
+  "operator": "op:claimant-q.example",
+  "controller": "did:aps:example:ocs-claimant-q",
+  "clock_skew": 1
+ },
+ "did:aps:example:ocs-designee#key-1": {
+  "kid": "did:aps:example:ocs-designee#key-1",
+  "alg": "Ed25519",
+  "x": "55aa7a793a1c364bed0accb7f2568e548f1b58f2ecfbddebb162db0ca425d35e",
+  "roles": [
+   "issuer"
+  ],
+  "operator": "op:designee.example",
+  "controller": "did:aps:example:ocs-designee",
+  "clock_skew": 1
+ },
+ "did:aps:example:ocs-employer#key-1": {
+  "kid": "did:aps:example:ocs-employer#key-1",
+  "alg": "Ed25519",
+  "x": "3cba87f1739d8e0bdabccb44a6982a764066cf1848eb5b9dc52e04c37c5eeb68",
+  "roles": [
+   "issuer"
+  ],
+  "operator": "op:employer.example",
+  "controller": "did:aps:example:ocs-employer",
+  "clock_skew": 1
+ },
+ "did:aps:example:ocs-employer-hr#key-1": {
+  "kid": "did:aps:example:ocs-employer-hr#key-1",
+  "alg": "Ed25519",
+  "x": "ac87f34a278058f6c2ec4a1b2397cb3326b29d31f4354b19ea07718bd2fac005",
+  "roles": [
+   "issuer"
+  ],
+  "operator": "op:employer-hr.example",
+  "controller": "did:aps:example:ocs-employer-hr",
+  "clock_skew": 1
+ },
+ "did:aps:example:ocs-officer#key-1": {
+  "kid": "did:aps:example:ocs-officer#key-1",
+  "alg": "Ed25519",
+  "x": "e2f765756dab3af289b30de8d07b710274322855f7d236c039edd1b1e7f00274",
+  "roles": [
+   "issuer"
+  ],
+  "operator": "op:officer.example",
+  "controller": "did:aps:example:ocs-officer",
+  "clock_skew": 1
+ },
+ "did:aps:example:ocs-order-root#key-1": {
+  "kid": "did:aps:example:ocs-order-root#key-1",
+  "alg": "Ed25519",
+  "x": "ca3935379d17eecc72b09e088c0c82ba4ebeba7cead18bac1a77d5ae081d2a71",
+  "roles": [
+   "issuer"
+  ],
+  "operator": "op:order-root.example",
+  "controller": "did:aps:example:ocs-order-root",
+  "clock_skew": 1
+ },
+ "did:aps:example:ocs-p-ops#key-1": {
+  "kid": "did:aps:example:ocs-p-ops#key-1",
+  "alg": "Ed25519",
+  "x": "b9242fc5247ba1ac4bf7946b0db9c102a330ef9d2b56957ba2cc8c0b1a37c0f4",
+  "roles": [
+   "issuer"
+  ],
+  "operator": "op:p-ops.example",
+  "controller": "did:aps:example:ocs-p-ops",
+  "clock_skew": 1
+ },
+ "did:aps:example:ocs-q-ops#key-1": {
+  "kid": "did:aps:example:ocs-q-ops#key-1",
+  "alg": "Ed25519",
+  "x": "6cc4bd78d882e0046aba40595c3c87c85378dc92a2c65e5d718ef1e01882b6e8",
+  "roles": [
+   "issuer"
+  ],
+  "operator": "op:q-ops.example",
+  "controller": "did:aps:example:ocs-q-ops",
+  "clock_skew": 1
+ },
+ "board:dir-1": {
+  "kid": "board:dir-1",
+  "alg": "Ed25519",
+  "x": "a48b2346665631b89a072d4dcfdcfa7f7b9cfb18d9457f5a7adb7a6e03a2b974",
+  "roles": [
+   "issuer"
+  ],
+  "operator": "op:board.example",
+  "controller": "body:board/dir-1",
+  "clock_skew": 1
+ },
+ "board:dir-2": {
+  "kid": "board:dir-2",
+  "alg": "Ed25519",
+  "x": "570b56908c8c112dfc9c171a33f1ac4497a187b7133ed011160637b37b8bde4a",
+  "roles": [
+   "issuer"
+  ],
+  "operator": "op:board.example",
+  "controller": "body:board/dir-2",
+  "clock_skew": 1
+ },
+ "board:dir-3": {
+  "kid": "board:dir-3",
+  "alg": "Ed25519",
+  "x": "a350899a47a1da0b3e9203cc72c3adc5c2e0ffcd1a5895cb140c7772b35e86ce",
+  "roles": [
+   "issuer"
+  ],
+  "operator": "op:board.example",
+  "controller": "body:board/dir-3",
+  "clock_skew": 1
+ },
+ "board:dir-4": {
+  "kid": "board:dir-4",
+  "alg": "Ed25519",
+  "x": "df34d9bd4e7aaefa57b0aba730b2d253c898b18ed4628e2540a63e762ef72468",
+  "roles": [
+   "issuer"
+  ],
+  "operator": "op:board.example",
+  "controller": "body:board/dir-4",
+  "clock_skew": 1
+ },
+ "board:dir-5": {
+  "kid": "board:dir-5",
+  "alg": "Ed25519",
+  "x": "59d4e28295df3f5de1e3aae284deabd015bb0765904dff5d04cf999f5a781b5e",
+  "roles": [
+   "issuer"
+  ],
+  "operator": "op:board.example",
+  "controller": "body:board/dir-5",
+  "clock_skew": 1
+ },
+ "board:dir-6": {
+  "kid": "board:dir-6",
+  "alg": "Ed25519",
+  "x": "683b7c06639486d97e738777e0814c4b67c76c1b05f0bfee4eff11f1b8550019",
+  "roles": [
+   "issuer"
+  ],
+  "operator": "op:board.example",
+  "controller": "body:board/dir-6",
+  "clock_skew": 1
+ },
+ "board:dir-7": {
+  "kid": "board:dir-7",
+  "alg": "Ed25519",
+  "x": "064d70e30573bc9c9e6cb98b9e12c89fcfcbcbfd2ac228681ded3fc7c2db969a",
+  "roles": [
+   "issuer"
+  ],
+  "operator": "op:board.example",
+  "controller": "body:board/dir-7",
+  "clock_skew": 1
+ },
+ "board:observer-1": {
+  "kid": "board:observer-1",
+  "alg": "Ed25519",
+  "x": "861b211914c5cd15492c86af6e83501a1f764467c0400f89b5d11dec01873697",
+  "roles": [
+   "issuer"
+  ],
+  "operator": "op:board.example",
+  "controller": "body:board/observer-1",
+  "clock_skew": 1
+ },
+ "registry:labor": {
+  "kid": "registry:labor",
+  "alg": "Ed25519",
+  "x": "5d61a61835361fe828428280b9fd74ee7aadab04ab52ae0b6635c393148ef57b",
+  "roles": [
+   "issuer"
+  ],
+  "operator": "op:registry.example",
+  "controller": "registry:labor",
+  "clock_skew": 1
+ },
+ "forum:court-1": {
+  "kid": "forum:court-1",
+  "alg": "Ed25519",
+  "x": "2e6c638511463506c3d05b5ba7ab9cd6611c669a8bab94abec7e681c368e6836",
+  "roles": [
+   "issuer"
+  ],
+  "operator": "op:court-1.example",
+  "controller": "forum:court-1",
+  "clock_skew": 1
+ },
+ "forum:other": {
+  "kid": "forum:other",
+  "alg": "Ed25519",
+  "x": "b0044d7e04e6d6b42bf8753ddc63449da66e61d89f1d96cbcfd09723ac1abde7",
+  "roles": [
+   "issuer"
+  ],
+  "operator": "op:other.example",
+  "controller": "forum:other",
+  "clock_skew": 1
+ },
+ "ocs-host": {
+  "kid": "ocs-host",
+  "alg": "Ed25519",
+  "x": "f0d1c38243c3e3ab6d8ba1eeb548ec85d0dd3aff8f3a45924bbec7b684d0b74c",
+  "roles": [
+   "host"
+  ],
+  "operator": "op:aps-boundary.example",
+  "clock_skew": 1
+ },
+ "ocs-observer": {
+  "kid": "ocs-observer",
+  "alg": "Ed25519",
+  "x": "3b67f851dd6564b4769b3e334d4f42b713fd659e996ef1730acd44f6ef9017dc",
+  "roles": [
+   "observer"
+  ],
+  "operator": "op:aps-observer.example",
+  "clock_skew": 1
+ }
+}

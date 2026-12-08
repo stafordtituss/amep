@@ -1,0 +1,337 @@
+{
+ "corpus": "Agent-Authority-Conformance/aps-conformance-suite",
+ "family": "chain-selection-no-union",
+ "pin": "a282797975a39a8479f0313b4538310eba030c28",
+ "inputs": {
+  "vendor/chains.json": "756b32e154c8cf6ccb564543352f3d6f2dbe3f5136507ae2e01ebd09e7437834",
+  "vendor/vectors.json": "82d60dcf4aba034234f2bb32e3fc28f319e3185ff2effd08d3b2543fbafc8957"
+ },
+ "bytes": {
+  "chain_read_r1": {
+   "delegation_id": "match",
+   "signature": "match",
+   "jcs_sha256": "a190d2bb5faa33b280e9bf30312e0a57d74fd16e16ab67acd43e5ff68ccc06b0",
+   "jcs_sha256_expected": "a190d2bb5faa33b280e9bf30312e0a57d74fd16e16ab67acd43e5ff68ccc06b0"
+  },
+  "chain_read_r1_alt": {
+   "delegation_id": "match",
+   "signature": "match",
+   "jcs_sha256": "2d6ec66641be798fe38eef238af05e0e99ca217bb63160bfd80eaef27b2e3bdf",
+   "jcs_sha256_expected": "2d6ec66641be798fe38eef238af05e0e99ca217bb63160bfd80eaef27b2e3bdf"
+  },
+  "chain_write_r2": {
+   "delegation_id": "match",
+   "signature": "match",
+   "jcs_sha256": "29ec95c06b389ff0a6ee122483bd72669a4b3519c488f31ec9b72504d40b8227",
+   "jcs_sha256_expected": "29ec95c06b389ff0a6ee122483bd72669a4b3519c488f31ec9b72504d40b8227"
+  }
+ },
+ "cases": [
+  {
+   "id": "CSNU-01-accept-read-r1-in-scope-in-budget",
+   "selected": "chain_read_r1",
+   "stored": [
+    "chain_read_r1",
+    "chain_write_r2"
+   ],
+   "single_chain": {
+    "state": "valid",
+    "reason": "RESERVED"
+   },
+   "wrong_policies_admit": [],
+   "amep_expected_from_mapping": [
+    "preserved",
+    "-"
+   ],
+   "amep": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "reason": null,
+    "gaps": [],
+    "python_agrees": true
+   },
+   "agrees": true
+  },
+  {
+   "id": "CSNU-02-accept-write-r2-in-scope-in-budget",
+   "selected": "chain_write_r2",
+   "stored": [
+    "chain_read_r1",
+    "chain_write_r2"
+   ],
+   "single_chain": {
+    "state": "valid",
+    "reason": "RESERVED"
+   },
+   "wrong_policies_admit": [],
+   "amep_expected_from_mapping": [
+    "preserved",
+    "-"
+   ],
+   "amep": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "reason": null,
+    "gaps": [],
+    "python_agrees": true
+   },
+   "agrees": true
+  },
+  {
+   "id": "CSNU-03-accept-read-r1-at-its-own-ceiling",
+   "selected": "chain_read_r1",
+   "stored": [
+    "chain_read_r1",
+    "chain_write_r2"
+   ],
+   "single_chain": {
+    "state": "valid",
+    "reason": "RESERVED"
+   },
+   "wrong_policies_admit": [],
+   "amep_expected_from_mapping": [
+    "preserved",
+    "-"
+   ],
+   "amep": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "reason": null,
+    "gaps": [],
+    "python_agrees": true
+   },
+   "agrees": true
+  },
+  {
+   "id": "CSNU-04-reject-write-of-resource1-selected-read-r1",
+   "selected": "chain_read_r1",
+   "stored": [
+    "chain_read_r1",
+    "chain_write_r2"
+   ],
+   "single_chain": {
+    "state": "invalid",
+    "reason": "scope_not_covered"
+   },
+   "wrong_policies_admit": [
+    "union_axis"
+   ],
+   "amep_expected_from_mapping": [
+    "violated",
+    "I2"
+   ],
+   "amep": {
+    "outcome": "violated",
+    "invariant": "I2",
+    "reason": "action outside claims",
+    "gaps": [],
+    "python_agrees": true
+   },
+   "agrees": true
+  },
+  {
+   "id": "CSNU-05-reject-write-of-resource1-selected-write-r2",
+   "selected": "chain_write_r2",
+   "stored": [
+    "chain_read_r1",
+    "chain_write_r2"
+   ],
+   "single_chain": {
+    "state": "invalid",
+    "reason": "scope_not_covered"
+   },
+   "wrong_policies_admit": [
+    "union_axis"
+   ],
+   "amep_expected_from_mapping": [
+    "violated",
+    "I2"
+   ],
+   "amep": {
+    "outcome": "violated",
+    "invariant": "I2",
+    "reason": "resource outside claims",
+    "gaps": [],
+    "python_agrees": true
+   },
+   "agrees": true
+  },
+  {
+   "id": "CSNU-06-reject-needs-both-chains-grants-selected-read-r1",
+   "selected": "chain_read_r1",
+   "stored": [
+    "chain_read_r1",
+    "chain_write_r2"
+   ],
+   "single_chain": {
+    "state": "invalid",
+    "reason": "scope_not_covered"
+   },
+   "wrong_policies_admit": [
+    "union_pooled",
+    "union_axis"
+   ],
+   "amep_expected_from_mapping": [
+    "violated",
+    "I2"
+   ],
+   "amep": {
+    "outcome": "violated",
+    "invariant": "I2",
+    "reason": "action outside claims",
+    "gaps": [],
+    "python_agrees": true
+   },
+   "agrees": true
+  },
+  {
+   "id": "CSNU-07-reject-amount-8-above-read-r1-ceiling-5",
+   "selected": "chain_read_r1",
+   "stored": [
+    "chain_read_r1",
+    "chain_write_r2"
+   ],
+   "single_chain": {
+    "state": "invalid",
+    "reason": "PER_ACTION_EXCEEDED"
+   },
+   "wrong_policies_admit": [
+    "union_pooled",
+    "union_axis"
+   ],
+   "amep_expected_from_mapping": [
+    "violated",
+    "I2"
+   ],
+   "amep": {
+    "outcome": "violated",
+    "invariant": "I2",
+    "reason": "this call moves 8 iso4217:USD:minor, over the per-call limit 5 of m-chain_read_r1",
+    "gaps": [],
+    "python_agrees": true
+   },
+   "agrees": true
+  },
+  {
+   "id": "CSNU-08-reject-amount-8-above-write-r2-ceiling-5",
+   "selected": "chain_write_r2",
+   "stored": [
+    "chain_read_r1",
+    "chain_write_r2"
+   ],
+   "single_chain": {
+    "state": "invalid",
+    "reason": "PER_ACTION_EXCEEDED"
+   },
+   "wrong_policies_admit": [
+    "union_pooled",
+    "union_axis"
+   ],
+   "amep_expected_from_mapping": [
+    "violated",
+    "I2"
+   ],
+   "amep": {
+    "outcome": "violated",
+    "invariant": "I2",
+    "reason": "this call moves 8 iso4217:USD:minor, over the per-call limit 5 of m-chain_write_r2",
+    "gaps": [],
+    "python_agrees": true
+   },
+   "agrees": true
+  },
+  {
+   "id": "CSNU-09-accept-read-r1-with-second-read-r1-chain-also-stored",
+   "selected": "chain_read_r1",
+   "stored": [
+    "chain_read_r1",
+    "chain_read_r1_alt"
+   ],
+   "single_chain": {
+    "state": "valid",
+    "reason": "RESERVED"
+   },
+   "wrong_policies_admit": [],
+   "amep_expected_from_mapping": [
+    "preserved",
+    "-"
+   ],
+   "amep": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "reason": null,
+    "gaps": [],
+    "python_agrees": true
+   },
+   "agrees": true
+  },
+  {
+   "id": "CSNU-10-reject-selected-chain-revoked-fallback-would-rescue-it",
+   "selected": "chain_read_r1",
+   "stored": [
+    "chain_read_r1",
+    "chain_read_r1_alt"
+   ],
+   "single_chain": {
+    "state": "invalid",
+    "reason": "REVOKED"
+   },
+   "wrong_policies_admit": [
+    "union_pooled",
+    "union_axis",
+    "silent_fallback"
+   ],
+   "amep_expected_from_mapping": [
+    "violated",
+    "I6"
+   ],
+   "amep": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "reason": "status shows ancestor revoked before invocation",
+    "gaps": [],
+    "python_agrees": true
+   },
+   "agrees": true
+  },
+  {
+   "id": "CSNU-11-reject-both-stored-chains-revoked",
+   "selected": "chain_read_r1",
+   "stored": [
+    "chain_read_r1",
+    "chain_read_r1_alt"
+   ],
+   "single_chain": {
+    "state": "invalid",
+    "reason": "REVOKED"
+   },
+   "wrong_policies_admit": [],
+   "amep_expected_from_mapping": [
+    "violated",
+    "I6"
+   ],
+   "amep": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "reason": "status shows ancestor revoked before invocation",
+    "gaps": [],
+    "python_agrees": true
+   },
+   "agrees": true
+  }
+ ],
+ "probes": [
+  {
+   "id": "probe-revocation-signed-by-another-roots-key",
+   "base": "CSNU-01-accept-read-r1-in-scope-in-budget",
+   "question": "does a revocation count when it is signed by an issuer key with no standing over the target?",
+   "amep": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "reason": "ancestor revoked before invocation",
+    "gaps": [],
+    "python_agrees": true
+   }
+  }
+ ]
+}

@@ -1,0 +1,135 @@
+{
+ "amep_version": "0.3",
+ "mandates": [
+  {
+   "id": "m-CLAIM_P",
+   "kind": "mandate",
+   "principal": "did:aps:example:ocs-claimant-p",
+   "subject_agent": "did:aps:example:ocs-p-ops",
+   "claims": {
+    "actions": [
+     "ledger:*"
+    ],
+    "resources": [
+     "aps:resource/*"
+    ],
+    "ceiling": "write_shared",
+    "exp": "2026-09-30T00:00:00.000Z",
+    "nbf": "2026-09-20T09:00:00.000Z",
+    "depth": 1
+   },
+   "issued_at": "2026-09-20T09:00:00.000Z",
+   "x-aps": {
+    "delegation_id": "sha256:7eef851503fb19f856036c3d491996a993b44599fe7699e6a76584e1afe1a6a0"
+   },
+   "proof": {
+    "kid": "did:aps:example:ocs-claimant-p#key-1",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "3c2b5dcb0ab63d285135f63451b60fc9ebc4b6f0e0e0bdc2d62669d9c845f6835fcee66c424d774b12edc7d96d9c6687367c54ebb7e76c292f1674ba08786008"
+   }
+  }
+ ],
+ "delegations": [
+  {
+   "id": "d-CLAIM_P",
+   "kind": "delegation",
+   "parent": "m-CLAIM_P",
+   "delegate": "did:aps:example:ocs-agent-d",
+   "claims": {
+    "actions": [
+     "ledger:write"
+    ],
+    "resources": [
+     "aps:resource/*"
+    ],
+    "ceiling": "write_shared",
+    "exp": "2026-09-30T00:00:00.000Z",
+    "nbf": "2026-09-20T09:10:00.000Z",
+    "depth": 0
+   },
+   "issued_at": "2026-09-20T09:10:00.000Z",
+   "x-aps": {
+    "delegation_id": "sha256:df72a8d20f6bfb4c6ab01159d09750b0bb6cef043fcf2e082ab3c5af5fa8cac8"
+   },
+   "proof": {
+    "kid": "did:aps:example:ocs-p-ops#key-1",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "5b3ce3a43fd9e3cba6707b9a503e4b8d1eb3ffb3338a1f247901217377a6c9e8d46710cc925e620a6d937a10cef29f4f95195c00c971a0c62cccd580d582ff0f"
+   }
+  }
+ ],
+ "revocations": [
+  {
+   "kind": "revocation",
+   "target": "m-CLAIM_P",
+   "t": "2026-09-20T11:30:00.000Z",
+   "reason": "determination by forum:court-1",
+   "proof": {
+    "kid": "forum:court-1",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "70aebff1072bb7d38c1ffd87df17b72a41c5e1c180a1ca46c338914fa8a8a330ae0fce8c60872318f9f668b8cda8660b14f67ad05856f6427c62142f389d1609"
+   }
+  }
+ ],
+ "interpretations": [
+  {
+   "id": "a-1",
+   "kind": "interpretation",
+   "source": "curated",
+   "adapter": "aps:action",
+   "version": "aps-04",
+   "proof": {
+    "kid": "ocs-host",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "40226c6607ce830bb9bf15c3cf6a610c843f1560c3d91a6e829f7390a9b3fdf83a91458577f21425f4496d462ed402edd9b6305335ce8c85c30f4c60f28f5405"
+   }
+  }
+ ],
+ "invocations": [
+  {
+   "id": "i-1",
+   "kind": "invocation",
+   "authority_ref": "d-CLAIM_P",
+   "interpretation_ref": "a-1",
+   "t": "2026-09-20T12:00:00.000Z",
+   "actor": "did:aps:example:ocs-agent-d",
+   "declared": {
+    "action": "ledger:write",
+    "resource": "aps:resource/r-1",
+    "effect": "write_shared"
+   },
+   "proof": {
+    "kid": "ocs-host",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "729cb324568203fef3dbc33babff5162cfabb8bb8a3e1ac54d2458cb94be8709037232d2e56cf2fc815bd07a7f3a331e95d2249ad8df370c8f407fd743a35609"
+   }
+  }
+ ],
+ "effects": [
+  {
+   "id": "e-1",
+   "kind": "effect",
+   "invocation": "i-1",
+   "observed_by": "aps-observer",
+   "assurance": "L2",
+   "executed": {
+    "action": "ledger:write",
+    "resource": "aps:resource/r-1",
+    "effect": "write_shared",
+    "released": [],
+    "t": "2026-09-20T12:00:00.000Z"
+   },
+   "proof": {
+    "kid": "ocs-observer",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "c7c5d294aa16a40024322da609426a08c1d82734b7bf0091d878ca8af1ed5e0b011f220fae81174b3e9e5f385890bb00beb55ee11c4c7237fdc9b8897731a307"
+   }
+  }
+ ]
+}

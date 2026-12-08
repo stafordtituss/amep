@@ -1,0 +1,191 @@
+{
+ "amep_version": "0.3",
+ "mandates": [
+  {
+   "id": "m-chain_read_r1",
+   "kind": "mandate",
+   "principal": "did:aps:example:csnu-principal-1",
+   "subject_agent": "did:aps:example:csnu-agent-l",
+   "claims": {
+    "grants": [
+     {
+      "actions": [
+       "read"
+      ],
+      "resources": [
+       "aps:resource1"
+      ]
+     }
+    ],
+    "ceiling": "write_shared",
+    "nbf": "2026-09-23T10:00:00.000Z",
+    "exp": "2026-09-24T00:00:00.000Z",
+    "depth": 0,
+    "limits": [
+     {
+      "unit": "iso4217:USD:minor",
+      "per_call": "5",
+      "per_period": "5",
+      "period": 50400,
+      "counted_by": "aps-ledger",
+      "actions": [
+       "read"
+      ]
+     }
+    ]
+   },
+   "revocation": {
+    "status_ref": "aps:status/sha256:780daed68c283403e1402410859859269f1e7ad705161ff693b098aba4f12614"
+   },
+   "x-aps": {
+    "delegation_id": "sha256:780daed68c283403e1402410859859269f1e7ad705161ff693b098aba4f12614",
+    "chain": "chain_read_r1"
+   },
+   "proof": {
+    "kid": "csnu-import",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "cb955dbc96e5f6813a116a6ce0d743e7cd5a24bb4d8da6c5aef0b67d1fda1f35eae360cd0b977842bd31ce5cebd7cdf443a8de670fb22a114e2e9b1ca42fd20a"
+   }
+  },
+  {
+   "id": "m-chain_write_r2",
+   "kind": "mandate",
+   "principal": "did:aps:example:csnu-principal-2",
+   "subject_agent": "did:aps:example:csnu-agent-l",
+   "claims": {
+    "grants": [
+     {
+      "actions": [
+       "write"
+      ],
+      "resources": [
+       "aps:resource2"
+      ]
+     }
+    ],
+    "ceiling": "write_shared",
+    "nbf": "2026-09-23T10:00:00.000Z",
+    "exp": "2026-09-24T00:00:00.000Z",
+    "depth": 0,
+    "limits": [
+     {
+      "unit": "iso4217:USD:minor",
+      "per_call": "5",
+      "per_period": "5",
+      "period": 50400,
+      "counted_by": "aps-ledger",
+      "actions": [
+       "write"
+      ]
+     }
+    ]
+   },
+   "revocation": {
+    "status_ref": "aps:status/sha256:48bcb186fa79eedf8100b93230d866c9b86fbe9c1d7168377929388e331a03b3"
+   },
+   "x-aps": {
+    "delegation_id": "sha256:48bcb186fa79eedf8100b93230d866c9b86fbe9c1d7168377929388e331a03b3",
+    "chain": "chain_write_r2"
+   },
+   "proof": {
+    "kid": "csnu-import",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "ecb751a3d77a1b9a4b1195235912e07a6aa77823d6cea51b33aecc70e0e162cd00be4f07d79cdea35609b3c95233d26153ff9033fbc9a80dd6857f69cca9df02"
+   }
+  }
+ ],
+ "statuses": [
+  {
+   "kind": "status",
+   "target": "m-chain_read_r1",
+   "as_of": "2026-09-23T13:00:03.000Z",
+   "proof": {
+    "kid": "csnu-import",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "e2c3c354e447994081b69b5e660c466fe563d811e3ebfd69ef0c4111d8bd1e6cceb1ef55e5ed6355a8a0c4d93bdcf5d5167fad9f66f10a3ffcda884132deea03"
+   }
+  },
+  {
+   "kind": "status",
+   "target": "m-chain_write_r2",
+   "as_of": "2026-09-23T13:00:03.000Z",
+   "proof": {
+    "kid": "csnu-import",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "725c3a3b9afd728a63408c238567a13ec53db4e9e2e5fed1dddc7da1f8bc49220d2652f4f24c1aff7524c9333e86bca7f5c25716113910732421aeea2fd93901"
+   }
+  }
+ ],
+ "interpretations": [
+  {
+   "id": "a-1",
+   "kind": "interpretation",
+   "source": "curated",
+   "adapter": "aps:action",
+   "version": "aps-04",
+   "proof": {
+    "kid": "csnu-host",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "7c57b38b0c01d9615ad154ddb0cd3c2a03a2bfe72a515372ed8b83a98b0b46a6c4ed76b5f175ee98ecf02c3753c3eedb87b45775c3cfb593a12e4a8a3d6bd70f"
+   }
+  }
+ ],
+ "invocations": [
+  {
+   "id": "i-1",
+   "kind": "invocation",
+   "authority_ref": "m-chain_read_r1",
+   "interpretation_ref": "a-1",
+   "t": "2026-09-23T13:00:00.000Z",
+   "actor": "did:aps:example:csnu-agent-l",
+   "declared": {
+    "action": "read",
+    "resource": "aps:resource1",
+    "effect": "read"
+   },
+   "proof": {
+    "kid": "csnu-host",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "f5bfd24e329ed7c39027b0da6ed980fd4eeae1b244871f99e5a4c6e71e613a76fc04bd25f874d7cfa71f864e3a51ed7dd4dc9d84cd4973898ad4e567414cb70d"
+   }
+  }
+ ],
+ "effects": [
+  {
+   "id": "e-1",
+   "kind": "effect",
+   "invocation": "i-1",
+   "observed_by": "aps-ledger",
+   "assurance": "L2",
+   "executed": {
+    "action": "read",
+    "resource": "aps:resource1",
+    "effect": "read",
+    "released": [],
+    "value": {
+     "amount": "5",
+     "unit": "iso4217:USD:minor",
+     "period_spent": {
+      "50400": {
+       "from": 1790157600,
+       "total": "5"
+      }
+     }
+    },
+    "t": "2026-09-23T13:00:00.000Z"
+   },
+   "proof": {
+    "kid": "csnu-observer",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "229aed4da26bf786add2b1000a24b6e87efdb116da8d3e2a17797bf9ae3d105966aae72082e922f04979c12e379ae0797070a7e7abddb60909e0944f6d89ed02"
+   }
+  }
+ ]
+}

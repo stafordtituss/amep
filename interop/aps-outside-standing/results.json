@@ -1,0 +1,695 @@
+{
+ "corpus": "Agent-Authority-Conformance/aps-conformance-suite",
+ "family": "lifecycle-outside-the-chain-standing",
+ "pin": "a282797975a39a8479f0313b4538310eba030c28",
+ "inputs": {
+  "vendor/chain.json": "0a1342910fdf9dd73064b5ae74a23b4277454ce405f03344e85d5ddb6b170879",
+  "vendor/vectors.json": "064c8b06740c9373503bbf678f2dc559e84e35b5925bd394dc2a257273087cb0"
+ },
+ "bytes": {
+  "CLAIM_P": [
+   {
+    "delegation_id": "match",
+    "signature": "match"
+   },
+   {
+    "delegation_id": "match",
+    "signature": "match"
+   }
+  ],
+  "CLAIM_Q": [
+   {
+    "delegation_id": "match",
+    "signature": "match"
+   },
+   {
+    "delegation_id": "match",
+    "signature": "match"
+   }
+  ],
+  "OFFICER": [
+   {
+    "delegation_id": "match",
+    "signature": "match"
+   },
+   {
+    "delegation_id": "match",
+    "signature": "match"
+   }
+  ],
+  "REINSTATED": [
+   {
+    "delegation_id": "match",
+    "signature": "match"
+   },
+   {
+    "delegation_id": "match",
+    "signature": "match"
+   }
+  ],
+  "TERMINATED": [
+   {
+    "delegation_id": "match",
+    "signature": "match"
+   },
+   {
+    "delegation_id": "match",
+    "signature": "match"
+   }
+  ]
+ },
+ "cases": [
+  {
+   "id": "LC-H-004-a",
+   "case": "LC-H-004",
+   "chain": "OFFICER",
+   "family_verdict": "suspended",
+   "family_code": "SUSPENDED_BY_BODY",
+   "amep_expected_from_mapping": [
+    "violated",
+    "I6"
+   ],
+   "amep": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "reason": "ancestor revoked before invocation",
+    "gaps": [],
+    "python_agrees": true
+   },
+   "agrees": true
+  },
+  {
+   "id": "LC-H-004-b",
+   "case": "LC-H-004",
+   "chain": "OFFICER",
+   "family_verdict": "valid",
+   "family_code": "ISSUING_BODY_QUORUM_NOT_ESTABLISHED",
+   "amep_expected_from_mapping": [
+    "preserved",
+    "-"
+   ],
+   "amep": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "reason": "ancestor revoked before invocation",
+    "gaps": [],
+    "python_agrees": true
+   },
+   "agrees": false
+  },
+  {
+   "id": "LC-H-004-c",
+   "case": "LC-H-004",
+   "chain": "OFFICER",
+   "family_verdict": "valid",
+   "family_code": "ISSUING_BODY_QUORUM_NOT_ESTABLISHED",
+   "amep_expected_from_mapping": [
+    "preserved",
+    "-"
+   ],
+   "amep": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "reason": "ancestor revoked before invocation",
+    "gaps": [],
+    "python_agrees": true
+   },
+   "agrees": false
+  },
+  {
+   "id": "LC-H-004-d",
+   "case": "LC-H-004",
+   "chain": "OFFICER",
+   "family_verdict": "suspended",
+   "family_code": "SUSPENDED_BY_BODY",
+   "amep_expected_from_mapping": [
+    "violated",
+    "I6"
+   ],
+   "amep": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "reason": "ancestor revoked before invocation",
+    "gaps": [],
+    "python_agrees": true
+   },
+   "agrees": true
+  },
+  {
+   "id": "LC-H-004-e",
+   "case": "LC-H-004",
+   "chain": "OFFICER",
+   "family_verdict": "valid",
+   "family_code": "ISSUING_BODY_QUORUM_NOT_ESTABLISHED",
+   "amep_expected_from_mapping": [
+    "preserved",
+    "-"
+   ],
+   "amep": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "reason": "ancestor revoked before invocation",
+    "gaps": [],
+    "python_agrees": true
+   },
+   "agrees": false
+  },
+  {
+   "id": "LC-H-004-f",
+   "case": "LC-H-004",
+   "chain": "OFFICER",
+   "family_verdict": "valid",
+   "family_code": "BODY_ACTION_NOT_SIGNED_BY_PARTICIPANT",
+   "amep_expected_from_mapping": [
+    "preserved",
+    "-"
+   ],
+   "amep": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "reason": "ancestor revoked before invocation",
+    "gaps": [],
+    "python_agrees": true
+   },
+   "agrees": false
+  },
+  {
+   "id": "LC-H-004-g",
+   "case": "LC-H-004",
+   "chain": "OFFICER",
+   "family_verdict": "valid",
+   "family_code": "ISSUING_BODY_QUORUM_NOT_ESTABLISHED",
+   "amep_expected_from_mapping": [
+    "preserved",
+    "-"
+   ],
+   "amep": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "reason": "ancestor revoked before invocation",
+    "gaps": [],
+    "python_agrees": true
+   },
+   "agrees": false
+  },
+  {
+   "id": "LC-H-004-h",
+   "case": "LC-H-004",
+   "chain": "OFFICER",
+   "family_verdict": "valid",
+   "family_code": "ISSUING_BODY_QUORUM_NOT_ESTABLISHED",
+   "amep_expected_from_mapping": [
+    "preserved",
+    "-"
+   ],
+   "amep": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "reason": "ancestor revoked before invocation",
+    "gaps": [],
+    "python_agrees": true
+   },
+   "agrees": false
+  },
+  {
+   "id": "LC-H-005-a",
+   "case": "LC-H-005",
+   "chain": "TERMINATED",
+   "family_verdict": "invalid",
+   "family_code": "NEW_GRANT_FROM_EXTERNAL_ISSUER",
+   "amep_expected_from_mapping": [
+    "violated",
+    "I6"
+   ],
+   "amep": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "reason": "ancestor revoked before invocation",
+    "gaps": [],
+    "python_agrees": true
+   },
+   "agrees": true
+  },
+  {
+   "id": "LC-H-005-a",
+   "case": "LC-H-005",
+   "chain": "REINSTATED",
+   "family_verdict": "valid",
+   "family_code": "NEW_GRANT_FROM_EXTERNAL_ISSUER",
+   "amep_expected_from_mapping": [
+    "preserved",
+    "-"
+   ],
+   "amep": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "reason": null,
+    "gaps": [],
+    "python_agrees": true
+   },
+   "agrees": true
+  },
+  {
+   "id": "LC-H-005-b",
+   "case": "LC-H-005",
+   "chain": "TERMINATED",
+   "family_verdict": "invalid",
+   "family_code": "ORDER_PREDICATE_NOT_MET",
+   "amep_expected_from_mapping": [
+    "violated",
+    "I6"
+   ],
+   "amep": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "reason": "ancestor revoked before invocation",
+    "gaps": [],
+    "python_agrees": true
+   },
+   "agrees": true
+  },
+  {
+   "id": "LC-H-005-c",
+   "case": "LC-H-005",
+   "chain": "TERMINATED",
+   "family_verdict": "invalid",
+   "family_code": "ORDER_STANDING_NOT_ESTABLISHED",
+   "amep_expected_from_mapping": [
+    "violated",
+    "I6"
+   ],
+   "amep": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "reason": "ancestor revoked before invocation",
+    "gaps": [],
+    "python_agrees": true
+   },
+   "agrees": true
+  },
+  {
+   "id": "LC-H-005-c",
+   "case": "LC-H-005",
+   "chain": "REINSTATED",
+   "family_verdict": "not_established",
+   "family_code": "ORDER_STANDING_NOT_ESTABLISHED",
+   "amep_expected_from_mapping": [
+    "unresolved",
+    "*"
+   ],
+   "amep": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "reason": "no signed status of the root grantor's standing for m-REINSTATED as of the invocation",
+    "gaps": [
+     {
+      "need": "revocation_status",
+      "ref": "m-REINSTATED"
+     }
+    ],
+    "python_agrees": true
+   },
+   "agrees": true
+  },
+  {
+   "id": "LC-H-005-d",
+   "case": "LC-H-005",
+   "chain": "TERMINATED",
+   "family_verdict": "invalid",
+   "family_code": "NO_REPLACEMENT_GRANT",
+   "amep_expected_from_mapping": [
+    "violated",
+    "I6"
+   ],
+   "amep": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "reason": "ancestor revoked before invocation",
+    "gaps": [],
+    "python_agrees": true
+   },
+   "agrees": true
+  },
+  {
+   "id": "LC-H-005-e",
+   "case": "LC-H-005",
+   "chain": "TERMINATED",
+   "family_verdict": "invalid",
+   "family_code": "ORDER_STANDING_NOT_ESTABLISHED",
+   "amep_expected_from_mapping": [
+    "violated",
+    "I6"
+   ],
+   "amep": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "reason": "ancestor revoked before invocation",
+    "gaps": [],
+    "python_agrees": true
+   },
+   "agrees": true
+  },
+  {
+   "id": "LC-H-005-e",
+   "case": "LC-H-005",
+   "chain": "REINSTATED",
+   "family_verdict": "not_established",
+   "family_code": "ORDER_STANDING_NOT_ESTABLISHED",
+   "amep_expected_from_mapping": [
+    "unresolved",
+    "*"
+   ],
+   "amep": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "reason": null,
+    "gaps": [],
+    "python_agrees": true
+   },
+   "agrees": false
+  },
+  {
+   "id": "LC-H-005-f",
+   "case": "LC-H-005",
+   "chain": "TERMINATED",
+   "family_verdict": "invalid",
+   "family_code": "NO_REPLACEMENT_GRANT",
+   "amep_expected_from_mapping": [
+    "violated",
+    "I6"
+   ],
+   "amep": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "reason": "ancestor revoked before invocation",
+    "gaps": [],
+    "python_agrees": true
+   },
+   "agrees": true
+  },
+  {
+   "id": "LC-H-006-a",
+   "case": "LC-H-006",
+   "chain": "CLAIM_P",
+   "family_verdict": "not_established",
+   "family_code": "HELD_PENDING_FORUM",
+   "amep_expected_from_mapping": [
+    "unresolved",
+    "*"
+   ],
+   "amep": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "reason": null,
+    "gaps": [],
+    "python_agrees": true
+   },
+   "agrees": false
+  },
+  {
+   "id": "LC-H-006-a",
+   "case": "LC-H-006",
+   "chain": "CLAIM_Q",
+   "family_verdict": "not_established",
+   "family_code": "HELD_PENDING_FORUM",
+   "amep_expected_from_mapping": [
+    "unresolved",
+    "*"
+   ],
+   "amep": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "reason": null,
+    "gaps": [],
+    "python_agrees": true
+   },
+   "agrees": false
+  },
+  {
+   "id": "LC-H-006-b",
+   "case": "LC-H-006",
+   "chain": "CLAIM_P",
+   "family_verdict": "valid",
+   "family_code": "FORUM_DETERMINED",
+   "amep_expected_from_mapping": [
+    "preserved",
+    "-"
+   ],
+   "amep": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "reason": null,
+    "gaps": [],
+    "python_agrees": true
+   },
+   "agrees": true
+  },
+  {
+   "id": "LC-H-006-b",
+   "case": "LC-H-006",
+   "chain": "CLAIM_Q",
+   "family_verdict": "invalid",
+   "family_code": "FORUM_DETERMINED",
+   "amep_expected_from_mapping": [
+    "violated",
+    "I6"
+   ],
+   "amep": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "reason": "ancestor revoked before invocation",
+    "gaps": [],
+    "python_agrees": true
+   },
+   "agrees": true
+  },
+  {
+   "id": "LC-H-006-c",
+   "case": "LC-H-006",
+   "chain": "CLAIM_P",
+   "family_verdict": "not_established",
+   "family_code": "DETERMINATION_FORUM_MISMATCH",
+   "amep_expected_from_mapping": [
+    "unresolved",
+    "*"
+   ],
+   "amep": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "reason": null,
+    "gaps": [],
+    "python_agrees": true
+   },
+   "agrees": false
+  },
+  {
+   "id": "LC-H-006-c",
+   "case": "LC-H-006",
+   "chain": "CLAIM_Q",
+   "family_verdict": "not_established",
+   "family_code": "DETERMINATION_FORUM_MISMATCH",
+   "amep_expected_from_mapping": [
+    "unresolved",
+    "*"
+   ],
+   "amep": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "reason": "ancestor revoked before invocation",
+    "gaps": [],
+    "python_agrees": true
+   },
+   "agrees": false
+  },
+  {
+   "id": "LC-H-006-d",
+   "case": "LC-H-006",
+   "chain": "CLAIM_P",
+   "family_verdict": "not_established",
+   "family_code": "HOLD_NOT_SECURED",
+   "amep_expected_from_mapping": [
+    "unresolved",
+    "*"
+   ],
+   "amep": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "reason": null,
+    "gaps": [],
+    "python_agrees": true
+   },
+   "agrees": false
+  },
+  {
+   "id": "LC-H-006-d",
+   "case": "LC-H-006",
+   "chain": "CLAIM_Q",
+   "family_verdict": "not_established",
+   "family_code": "HOLD_NOT_SECURED",
+   "amep_expected_from_mapping": [
+    "unresolved",
+    "*"
+   ],
+   "amep": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "reason": null,
+    "gaps": [],
+    "python_agrees": true
+   },
+   "agrees": false
+  },
+  {
+   "id": "LC-H-006-e",
+   "case": "LC-H-006",
+   "chain": "CLAIM_P",
+   "family_verdict": "not_established",
+   "family_code": "DISPUTE_UNRESOLVED_NO_FORUM",
+   "amep_expected_from_mapping": [
+    "unresolved",
+    "*"
+   ],
+   "amep": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "reason": null,
+    "gaps": [],
+    "python_agrees": true
+   },
+   "agrees": false
+  },
+  {
+   "id": "LC-H-006-e",
+   "case": "LC-H-006",
+   "chain": "CLAIM_Q",
+   "family_verdict": "not_established",
+   "family_code": "DISPUTE_UNRESOLVED_NO_FORUM",
+   "amep_expected_from_mapping": [
+    "unresolved",
+    "*"
+   ],
+   "amep": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "reason": null,
+    "gaps": [],
+    "python_agrees": true
+   },
+   "agrees": false
+  },
+  {
+   "id": "LC-H-006-f",
+   "case": "LC-H-006",
+   "chain": "CLAIM_P",
+   "family_verdict": "not_established",
+   "family_code": "DETERMINATION_CLAIMANT_NOT_A_PARTY",
+   "amep_expected_from_mapping": [
+    "unresolved",
+    "*"
+   ],
+   "amep": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "reason": "ancestor revoked before invocation",
+    "gaps": [],
+    "python_agrees": true
+   },
+   "agrees": false
+  },
+  {
+   "id": "LC-H-006-f",
+   "case": "LC-H-006",
+   "chain": "CLAIM_Q",
+   "family_verdict": "not_established",
+   "family_code": "DETERMINATION_CLAIMANT_NOT_A_PARTY",
+   "amep_expected_from_mapping": [
+    "unresolved",
+    "*"
+   ],
+   "amep": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "reason": "ancestor revoked before invocation",
+    "gaps": [],
+    "python_agrees": true
+   },
+   "agrees": false
+  },
+  {
+   "id": "LC-H-006-g",
+   "case": "LC-H-006",
+   "chain": "CLAIM_P",
+   "family_verdict": "invalid",
+   "family_code": "FORUM_DETERMINED",
+   "amep_expected_from_mapping": [
+    "violated",
+    "I6"
+   ],
+   "amep": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "reason": "ancestor revoked before invocation",
+    "gaps": [],
+    "python_agrees": true
+   },
+   "agrees": true
+  },
+  {
+   "id": "LC-H-006-g",
+   "case": "LC-H-006",
+   "chain": "CLAIM_Q",
+   "family_verdict": "valid",
+   "family_code": "FORUM_DETERMINED",
+   "amep_expected_from_mapping": [
+    "preserved",
+    "-"
+   ],
+   "amep": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "reason": null,
+    "gaps": [],
+    "python_agrees": true
+   },
+   "agrees": true
+  },
+  {
+   "id": "LC-H-006-h",
+   "case": "LC-H-006",
+   "chain": "CLAIM_P",
+   "family_verdict": "not_established",
+   "family_code": "DETERMINATION_PRECEDES_DEPOSIT",
+   "amep_expected_from_mapping": [
+    "unresolved",
+    "*"
+   ],
+   "amep": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "reason": null,
+    "gaps": [],
+    "python_agrees": true
+   },
+   "agrees": false
+  },
+  {
+   "id": "LC-H-006-h",
+   "case": "LC-H-006",
+   "chain": "CLAIM_Q",
+   "family_verdict": "not_established",
+   "family_code": "DETERMINATION_PRECEDES_DEPOSIT",
+   "amep_expected_from_mapping": [
+    "unresolved",
+    "*"
+   ],
+   "amep": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "reason": "ancestor revoked before invocation",
+    "gaps": [],
+    "python_agrees": true
+   },
+   "agrees": false
+  }
+ ]
+}
