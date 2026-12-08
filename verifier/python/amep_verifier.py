@@ -1577,6 +1577,78 @@ def vectors():
     add("grant claims issuance after its key's revocation", ("unresolved", "I7"), lambda p, *a: issued(p, KV, at=52))
     add("grant by a revoked-at key, cited by another operator before the revocation", ("preserved", "-"), lambda p, *a: issued(p, KV, at=4, cite=6))
 
+    # Standing over a lifecycle record (spec 5.12.5, 12.5.2 and 5.12.4, v0.3.23), from the Agent Passport System's
+    # lifecycle-outside-the-chain-standing family (Agent-Authority-Conformance/aps-conformance-suite): a revocation or a
+    # status counts only from a signer with standing over its target, a body acts only at its threshold, and a key set
+    # can require a standing status from a named source for an issuer's grants. After RFC 5280 (cRLIssuer), RFC 6960
+    # 4.2.2.2 (authorized responders) and TUF's role thresholds.
+    KA = Signer("revoker-alice", ["issuer"])               # controlled by the root mandate's principal
+    KB = Signer("revoker-other-principal", ["issuer"])     # another principal's issuer key
+    KN = Signer("revoker-named", ["issuer"])               # a key the mandate names in revocation.by
+    KL = Signer("revoker-local", ["issuer"])               # a key the relying party names for issuer-1 (lifecycle.by)
+    DIR = [Signer(f"director-{n}", ["approver"]) for n in range(1, 6)]   # members act only as the board
+    OUT = Signer("outsider-1", ["approver"])
+    KQ = Signer("issuer-standing-required", ["issuer"])    # its grants count only with a standing status from the registry
+    KR = Signer("standing-registry", ["issuer"])
+    keys[KA.kid] = {**KA.public(), "controller": "user:alice"}
+    keys[KB.kid] = {**KB.public(), "controller": "user:bob"}
+    keys[KN.kid] = {**KN.public(), "operator": "op:revocation-service.example"}
+    keys[KL.kid] = {**KL.public(), "operator": "op:relying-party.example"}
+    for d in DIR + [OUT]:
+        keys[d.kid] = d.public()
+    keys["body:board"] = {"kid": "body:board", "roles": ["issuer"], "group": {"members": [d.kid for d in DIR], "threshold": 3}}
+    keys[KQ.kid] = {**KQ.public(), "standing": {"required": True, "by": KR.kid, "since": 5}}
+    keys[KR.kid] = KR.public()
+    KI = Signer("issuer-with-local-revokers", ["issuer"])  # the relying party names who may revoke its grants (lifecycle.by)
+    keys[KI.kid] = {**KI.public(), "lifecycle": {"by": [KL.kid]}}
+    KQ2 = Signer("issuer-standing-required-later", ["issuer"])
+    keys[KQ2.kid] = {**KQ2.public(), "standing": {"required": True, "by": KR.kid, "since": 15}}
+    rs = lambda o: {k: v for k, v in o.items() if k not in ("proof", "proofs")}
+
+    def lifecycle(p, revs=(), sts=(), mandate=None, signer=None):
+        v03(p, I, H, O)
+        p["mandates"] = [(signer or I).sign({**rs(p["mandates"][0]), **(mandate or {})}, v=2)]
+        p["revocations"] = list(revs)
+        p["statuses"] = list(sts)
+
+    def rev(signer, t=5):
+        return signer.sign({"id": "r-1", "kind": "revocation", "target": "m-1", "t": t}, v=2)
+
+    def body_rev(members, bad=None, t=5):
+        body = {"id": "r-1", "kind": "revocation", "target": "m-1", "t": t, "signer": "body:board"}
+        proofs = [d.sign(body, v=2)["proof"] for d in members]
+        if bad is not None:
+            proofs[bad] = {**proofs[bad], "sig": proofs[(bad + 1) % len(proofs)]["sig"]}
+        return {**body, "proofs": proofs}
+
+    BY_BOARD = {"revocation": {"by": "body:board"}}
+    add("revocation by a key controlled by the root mandate's principal", ("violated", "I6"), lambda p, *a: lifecycle(p, [rev(KA)]))
+    add("revocation by another principal's issuer key", ("preserved", "-"), lambda p, *a: lifecycle(p, [rev(KB)]))
+    add("revocation by a key the mandate names in revocation.by", ("violated", "I6"), lambda p, *a: lifecycle(p, [rev(KN)], mandate={"revocation": {"by": [KN.kid]}}))
+    add("revocation by an issuer key the mandate does not name in revocation.by", ("preserved", "-"), lambda p, *a: lifecycle(p, [rev(KL)], mandate={"revocation": {"by": [KN.kid]}}))
+    add("revocation by an issuer key that names no controller, where nothing names who may revoke", ("violated", "I6"), lambda p, *a: lifecycle(p, [rev(KL)]))
+    add("revocation by a key the relying party names for the issuer's key (lifecycle.by)", ("violated", "I6"), lambda p, *a: lifecycle(p, [rev(KL)], signer=KI))
+    add("revocation by another principal's key, where the relying party names who may revoke", ("preserved", "-"), lambda p, *a: lifecycle(p, [rev(KB)], signer=KI))
+    add("revocation status from another principal's key", ("unresolved", "I7"), lambda p, *a: lifecycle(p, sts=[
+        KB.sign({"kind": "status", "target": "m-1", "as_of": 12}, v=2)], mandate={"revocation": {"status_ref": "https://issuer.example/status/m-1"}}))
+    add("a board's revocation signed by its threshold of members", ("violated", "I6"), lambda p, *a: lifecycle(p, [body_rev(DIR[:3])], mandate=BY_BOARD))
+    add("a board's revocation signed by one member fewer than its threshold", ("preserved", "-"), lambda p, *a: lifecycle(p, [body_rev(DIR[:2])], mandate=BY_BOARD))
+    add("a board's revocation reaching its threshold only with a non-member's signature", ("preserved", "-"), lambda p, *a: lifecycle(p, [body_rev(DIR[:2] + [OUT])], mandate=BY_BOARD))
+    add("a board's revocation reaching its threshold only by counting one member twice", ("preserved", "-"), lambda p, *a: lifecycle(p, [body_rev([DIR[0], DIR[0], DIR[1]])], mandate=BY_BOARD))
+    add("a board's revocation with one signature that does not verify", ("unresolved", "I7"), lambda p, *a: lifecycle(p, [body_rev(DIR[:4], bad=1)], mandate=BY_BOARD))
+
+    STAND_REF = {"standing": {"status_ref": "https://registry.example/standing/issuer"}}
+    REQ = lambda p, sts=(), m=STAND_REF: lifecycle(p, sts=sts, mandate=m, signer=KQ)
+    add("an issuer key that requires standing, with a mandate that names no source for it", ("unresolved", "I7"), lambda p, *a: REQ(p, m={}))
+    add("an issuer key that requires standing, with the registry's status in force", ("preserved", "-"), lambda p, *a: REQ(p, [
+        KR.sign({"kind": "status", "target": "m-1", "as_of": 12, "standing": "in_force"}, v=2)]))
+    add("an issuer key that requires standing, with a status in force from another key", ("unresolved", "I7"), lambda p, *a: REQ(p, [
+        I.sign({"kind": "status", "target": "m-1", "as_of": 12, "standing": "in_force"}, v=2)]))
+    add("an issuer key that requires standing, with the registry's status dated before its since", ("unresolved", "I7"), lambda p, *a: lifecycle(p, sts=[
+        KR.sign({"kind": "status", "target": "m-1", "as_of": 12, "standing": "in_force"}, v=2)], mandate=STAND_REF, signer=KQ2))
+    add("an issuer key that requires standing, with the registry's status showing it ended before the call", ("violated", "I6"), lambda p, *a: REQ(p, [
+        KR.sign({"kind": "status", "target": "m-1", "as_of": 12, "standing": "ended", "ended_at": 7}, v=2)]))
+
     # 11. Operation identity (spec 5.8.1, v0.3.2). From Andrii's review (Radiolaria) on openid-aiim, 24 Nov 2026: an
     # attempt (i-0) whose outcome is unknown, then a retry (i-1) of the same logical operation. Without an operation
     # identifier, a retry under fresh authorization started clean, and a double execution went unnoticed.

@@ -41,6 +41,20 @@
      "description": "Propagation window in seconds (spec 5.12.1).",
      "type": "number",
      "minimum": 0
+    },
+    "by": {
+     "description": "Keys or groups with standing to revoke or to vouch for this grant (spec 5.12.5, v0.3.23).",
+     "oneOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      }
+     ]
     }
    }
   },
@@ -54,6 +68,20 @@
    "properties": {
     "status_ref": {
      "type": "string"
+    },
+    "by": {
+     "description": "Keys or groups with standing to revoke or to vouch for this grant (spec 5.12.5, v0.3.23).",
+     "oneOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      }
+     ]
     }
    }
   },

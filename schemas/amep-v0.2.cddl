@@ -102,8 +102,8 @@ principal-mandate = {                          ; [issuer]
   ? issuer: tstr
   ? subject_agent: tstr
   claims: claims
-  ? revocation: { ? status_ref: tstr, ? window: uint / float }   ; window: propagation window in seconds (spec 5.12.1)
-  ? standing: { status_ref: tstr }                               ; v0.3.18: where the principal's standing to grant can be checked (spec 5.12.4)
+  ? revocation: { ? status_ref: tstr, ? window: uint / float, ? by: lifecycle-signers }   ; window: propagation window in seconds (spec 5.12.1); by: v0.3.23 (spec 5.12.5)
+  ? standing: { status_ref: tstr, ? by: lifecycle-signers }     ; v0.3.18: where the principal's standing to grant can be checked (spec 5.12.4); by: v0.3.23
   ? issued_at: amep-time                       ; v0.3.22: the issuer's claimed time of signing (spec 12.4)
   ? token: source-token
   ? proof: proof
@@ -225,6 +225,7 @@ revocation = {                                 ; [issuer]
   target: ref
   t: amep-time
   ? reason: tstr
+  ? signer: tstr, ? proofs: [+ proof]          ; v0.3.23: signed by a group as a body (spec 12.5.2), instead of proof
   ? proof: proof
 }
 
@@ -235,6 +236,7 @@ revocation-status = {                          ; [issuer]
   ? revoked_at: amep-time
   ? standing: "in_force" / "ended"             ; v0.3.18: the root grantor's standing (spec 5.12.4)
   ? ended_at: amep-time
+  ? signer: tstr, ? proofs: [+ proof]          ; v0.3.23: signed by a group as a body (spec 12.5.2), instead of proof
   ? proof: proof
 }
 
@@ -275,7 +277,16 @@ enforcement = {
 }
 
 ; ---------------- key set (spec 12.4, 12.5) ----------------
-keyset = { * tstr => key-entry }
+keyset = { * tstr => key-entry / group-entry }
+lifecycle-signers = tstr / [* tstr]                   ; keys or groups (spec 5.12.5, v0.3.23)
+group-entry = {                                       ; spec 12.5.2 (v0.3.23): a body of keys with a threshold
+  kid: tstr
+  roles: [+ ("issuer" / "host" / "observer" / "approver" / "agent")]
+  group: { members: [+ tstr], threshold: uint .ge 1 }
+  ? operator: tstr .size (1..1000)
+  ? controller: tstr .size (1..1000)
+  ? clock_skew: number
+}
 key-entry = {
   kid: tstr
   alg: "Ed25519" / "ES256"
@@ -289,4 +300,6 @@ key-entry = {
   ? revoked: bool
   ? revoked_at: amep-time            ; spec 12.4: signs nothing from this instant (v0.3.22)
   ? retirement: { grants: [* hex-digest] }   ; spec 12.4.1: grants signed before the interval ended (v0.3.22)
+  ? lifecycle: { by: lifecycle-signers }     ; spec 5.12.5: who may revoke or vouch for grants this key signs (v0.3.23)
+  ? standing: { required: bool, ? by: lifecycle-signers, ? since: amep-time }   ; spec 5.12.4: grants count only with standing from by (v0.3.23)
 }

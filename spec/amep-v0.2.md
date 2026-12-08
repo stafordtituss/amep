@@ -607,6 +607,7 @@ Whoever assembles a packet could simply leave a revocation out. AMEP therefore t
 | `t` | **yes** | Time of revocation. |
 | `reason` | no | |
 | `proof` | **yes**¹ | Signed by a key with role `issuer`. |
+| `signer`, `proofs` | no | *(v0.3.23)* Signed by a group of keys as a body, in place of `proof` (Section 12.5.2). |
 
 **Revocation status (`kind: "status"`).** A signed assertion, typically fetched from the mandate's `revocation.status_ref`, that states the target's revocation state as of a time.
 
@@ -618,6 +619,7 @@ Whoever assembles a packet could simply leave a revocation out. AMEP therefore t
 | `as_of` | **yes** | The time at which the state was checked. |
 | `revoked_at` | no | Time of revocation, if revoked. Absent means not revoked as of `as_of`. |
 | `proof` | **yes**¹ | Signed by a key with role `issuer`. |
+| `signer`, `proofs` | no | *(v0.3.23)* Signed by a group of keys as a body, in place of `proof` (Section 12.5.2). |
 
 Rules (applied in Section 10.2 step 6):
 
@@ -707,6 +709,30 @@ A mandate MAY name a source for the principal's standing in `standing.status_ref
 3. treats a standing status that is neither `in_force` nor `ended` with an `ended_at`, or `ended` without one, as malformed: `unresolved` (I7).
 
 A revocation status doesn't show standing, and a standing status doesn't show revocation: a mandate with both needs both. **Where a mandate names no standing source, `preserved` does not establish the root grantor's standing,** only that the chain below it held. Profiles for deployments that have a directory or entitlement system SHOULD require `standing`. In an unversioned packet the member is ignored. Raised by Cliff Singletary on audit@ietf.org, 4 December 2026.
+
+**Standing required by the key set** *(v0.3.23)*. A mandate names its own standing source, so an issuer could leave it out. A relying party that accepts an issuer's grants only while a registry or a forum vouches for that issuer says so in the key set: the issuer key's entry carries `standing` with `required: true`, `by` (the keys or groups whose standing statuses count) and, optionally, `since` (the time from which they count). In an AMEP 0.3 packet, for a mandate signed by that key:
+1. **The mandate must name a source.** Without `standing.status_ref`, the result is `unresolved` (I7), need `issuer_standing`, unless the evidence already shows a violation.
+2. **Only `by` counts.** A standing status counts only if signed by a key or group in `by`, and with `as_of` at or after `since`. Others are listed as `ignored` with cause `no_standing` (Section 5.12.5). A determination made before the forum held the matter doesn't decide it.
+3. **The rest is as above.** An `ended` standing is a revocation of the mandate at `ended_at`.
+
+This is how a relying party makes an external issuer's grants depend on a registry, or parks a disputed root with a forum: it requires standing for both claimants' keys, by the forum, since the deposit. From the Agent Passport System's lifecycle-outside-the-chain-standing family (LC-H-005, LC-H-006), after the trusted-list model of ETSI TS 119 612 and OpenID Federation, where an issuer's authority comes from a source the relying party chose, not from its own signature.
+
+#### 5.12.5 Standing to revoke or to vouch *(v0.3.23)*
+
+A role check says a key may sign revocations. It doesn't say the key has any say over the grant it revokes. Until v0.3.23 any `issuer` key could end any chain, so `violated` (I6) could rest on a revocation from a party with no authority over the grant: a false violation, which AMEP otherwise refuses to draw from weak evidence.
+
+In an AMEP 0.3 packet, a verified revocation, revocation status or standing status counts only if its signer has **standing over its target**. That means its key or group is one of the following:
+1. **A grantor.** A key whose `controller` (Section 12.5) is the controller of a key that signed the target or one of its ancestors, or the root mandate's `principal`. Whoever granted can withdraw, as a CRL counts when issued by the certificate's issuer (RFC 5280, Section 6.3.3).
+2. **Named by the target.** A key or group the target names in `revocation.by` (for a revocation or a revocation status) or `standing.by` (for a standing status). This is as a certificate names its CRL issuer in `cRLIssuer` (RFC 5280, Section 4.2.1.13).
+3. **Named by the relying party.** A key or group that the key-set entry of the target's signing key names in `lifecycle.by`. This is as a locally configured OCSP responder (RFC 6960, Section 4.2.2.2).
+
+A record whose signer lacks standing:
+- **A revocation** doesn't count.
+- **A status** doesn't satisfy rule 3. Where it was the only status for a node that names `status_ref`, the gap carries cause `no_standing`.
+
+Either is listed in the result's `ignored` member, `[{ref, cause}]`, so it is visible and never silently dropped. A standing status for a mandate whose key requires standing follows Section 5.12.4 instead.
+
+**Compatibility.** The rule decides only where standing is stated: the signer's key names a `controller`, or the target or the key set names `by`. A record whose key names no controller, for a target nobody has named signers for, counts as before. Deployments SHOULD name controllers for `issuer` keys, or `by` on their grants. Until then, a `preserved` or `violated` result that turns on a revocation does not establish that its signer had any say over the grant. From the Agent Passport System's lifecycle-outside-the-chain-standing family (Agent-Authority-Conformance/aps-conformance-suite), and from the open point Kenne Ives and Matthew Fuchs raised (Section 12.5).
 
 ### 5.13 ContinuityDecision (`kind: "decision"`)
 
@@ -1396,11 +1422,27 @@ Deployments SHOULD keep `approver` keys in hardware bound to a person (for examp
 | The payee's own figure (Section 8.2) | a party other than the payee, for a record to establish a payment |
 | The source a record was made from (Section 12.5.1) | built from readings of a party other than the actor, for the record to meet I10 |
 
-Two places where AMEP checks the role but not yet the standing, so a deployment that relies on them SHOULD constrain its key set: a revocation status (Section 5.12) or a standing status (Section 5.12.4) should be signed only by a key of the service the mandate's `status_ref` names, and a fact a profile relies on only by a party with standing over that fact. A future revision may check these from `controller`. Stated by Kenne Ives on the W3C Agent Identity CG list, on the delegation-continuity vectors ("a role check isn't a check that the signer has any say over the grant"), and generalised by Matthew Fuchs in his formal model of the use case.
+Until v0.3.23, two places checked the role but not the standing: a revocation or revocation status (Section 5.12), and a standing status (Section 5.12.4). Section 5.12.5 now checks standing for both, from `controller` and from `by`. A fact a profile relies on SHOULD still come only from a party with standing over that fact. Stated by Kenne Ives on the W3C Agent Identity CG list, on the delegation-continuity vectors ("a role check isn't a check that the signer has any say over the grant"), and generalised by Matthew Fuchs in his formal model of the use case.
 
 **Operators** *(v0.3)*. A key MAY carry `operator`, an identifier of the organisation that controls it. Different keys, and the different identifiers their records use, can still belong to one party. When the key that signed an effect receipt or a `not_executed` statement and the key that signed the invocation both carry `operator` and the values are equal, the observer is not independent of the host, and I10 is not met. A key set that names no operators leaves I10 to the identifiers in the records and to the keys themselves: a record signed by the invocation's own key is the actor's *(v0.3.2)*. Deployments that rely on I10 SHOULD name the operator of every `host` and `observer` key.
 
 **Controllers** *(v0.3.13)*. A key MAY carry `controller`, an identifier of the party that holds it: an agent, a person or a service, in the identifiers the packet uses for `principal`, `subject_agent`, `delegate` and `actor`. Like `operator`, it is the verifier's trusted input about the key, not something the signer asserts. Section 5.5 uses it to check who may delegate, Section 5.8.4 to check whose signature an `actor_proof` is, and Section 8.2 to tell the payee's own records of a payment *(v0.3.16)*. An operator is an organisation, and one organisation can run many agents, so the two are separate members.
+
+**Groups** *(v0.3.23)*. A key-set entry MAY define a group in place of a key: `kid`, `roles`, and `group` with `members` (key ids) and `threshold` (an integer of at least 1), and no `alg` or `x`. It may also carry `operator` and `controller`. Section 12.5.2 says how a group signs.
+
+#### 12.5.2 A body's record: groups and thresholds *(v0.3.23)*
+
+A board, a committee or a multi-party authority acts only as a body. One member's signature is not the board's decision. In an AMEP 0.3 packet, a revocation or a status MAY be signed by a group (Section 12.5): it then carries `signer`, the group's id, and `proofs`, a proof set, in place of `proof`. Each member of `proofs` is a version-2 proof (Section 12.2) by a member key, over the record without `proofs`, so each signer stays visible.
+
+A Verifier then:
+1. **Checks every proof.** If any proof does not verify, the record is unverifiable: for a revocation, `unresolved` (I7), as Section 5.12 rule 2.
+2. **Counts distinct members.** A key that is not a member of the group doesn't count, and a member that signed twice counts once.
+3. **Accepts at the threshold.** With at least `threshold` distinct members, the record is the group's. The group's `roles` and `controller` apply, as for a key.
+4. **Ignores it below the threshold.** With fewer, the record is not a body action. It is listed in `ignored` with cause `below_threshold` and does not count. Each signature verifies and together they verifiably fall short, so, unlike an unverifiable record, it can be safely set aside.
+
+The threshold is the relying party's statement in the key set. A rule such as "a majority, or more where the bylaws say so" is computed when the key set is written, not by the Verifier.
+
+The design follows The Update Framework's role thresholds (each role lists key ids and a threshold of signatures, specification §4.3), with one signature per signer, as in the JWS General JSON Serialization (RFC 7515, Section 7.2.1) and COSE_Sign (RFC 9052, Section 4.1). A threshold signature scheme such as FROST (RFC 9591) yields one ordinary signature and hides who took part. A Verifier could not then tell a quorum of members from a quorum that included a non-member, so it is not used here.
 
 #### 12.5.1 The source a record was made from *(v0.3.12)*
 
