@@ -30,6 +30,11 @@ KEYS[ORG.kid].operator = "op:deploying-org.example";
 KEYS[AGENT.kid].operator = "op:agent-host.example";
 KEYS[REGISTRY.kid].operator = "op:softwareassuranceguardian.com";
 KEYS[TARGET.kid].operator = "op:deploy-target.example";
+// Clock precision (spec 5.12.2). SAG-CTR's server synchronises with chronyd to the AWS Time Sync Service (169.254.169.123),
+// with an estimated error of +/- 437 microseconds (chronyc sources, sent by Dick Brooks on 8 December 2026); recorded here as
+// 1 ms, rounded up. The other three parties are constructed for this example and are given 1 s.
+KEYS[REGISTRY.kid].clock_skew = 0.001;
+for (const k of [ORG, AGENT, TARGET]) KEYS[k.kid].clock_skew = 1;
 
 const sign = (k, o) => k.sign(o, { v: 2 });
 const withdrawal = JSON.parse(readFileSync(join(here, "trust-withdrawal-payload.json"), "utf8"));
@@ -75,8 +80,12 @@ const cases = {
     objects: [mandate(), interp(), ...deploy("2026-12-05T16:00:00Z", "2026-12-05T16:00:05Z"), lookup("2026-12-05T16:01:00Z", CACHE_UPDATED)],
   },
   "4-unresolved-too-close-to-the-cache-update": {
-    note: "Deployed 5 seconds before the cache update, recorded on a different operator's clock. Neither clock states its precision, so each counts as 5 seconds: which side of 15:21:56.909 the deployment fell on is not established.",
+    note: "Deployed 5 seconds before the cache update, recorded on a different operator's clock. With the clocks' stated precision (SAG-CTR 1 ms, the deployment target 1 s), 5 seconds is enough to place the deployment before the withdrawal. Published under suite v0.3.19 as unresolved, when neither clock stated its precision and each counted as 5 seconds.",
     objects: [mandate(), interp(), ...deploy("2026-12-05T15:21:52Z", "2026-12-05T15:21:54Z"), lookup("2026-12-05T16:01:00Z", CACHE_UPDATED)],
+  },
+  "8-unresolved-within-the-stated-precision": {
+    note: "Deployed half a second before the cache update. Even with the clocks' stated precision, about one second between the deployment target and SAG-CTR, which side of 15:21:56.909 the deployment fell on is not established.",
+    objects: [mandate(), interp(), ...deploy("2026-12-05T15:21:56Z", "2026-12-05T15:21:56.409Z"), lookup("2026-12-05T16:01:00Z", CACHE_UPDATED)],
   },
   "5-unresolved-no-lookup": {
     note: "Deployed at 17:00 with no registry answer in the evidence. The verdict names the missing status; the verifier doesn't assume one.",

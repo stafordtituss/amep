@@ -7,7 +7,8 @@
    "issuer",
    "approver"
   ],
-  "operator": "op:hospital.example/clinicians"
+  "operator": "op:hospital.example/clinicians",
+  "clock_skew": 1
  },
  "credentialing": {
   "kid": "credentialing",
@@ -16,7 +17,8 @@
   "roles": [
    "issuer"
   ],
-  "operator": "op:hospital.example/medical-staff-office"
+  "operator": "op:hospital.example/medical-staff-office",
+  "clock_skew": 1
  },
  "agent-runtime": {
   "kid": "agent-runtime",
@@ -25,7 +27,8 @@
   "roles": [
    "host"
   ],
-  "operator": "op:agent-vendor.example"
+  "operator": "op:agent-vendor.example",
+  "clock_skew": 1
  },
  "ehr-audit": {
   "kid": "ehr-audit",
@@ -34,7 +37,8 @@
   "roles": [
    "observer"
   ],
-  "operator": "op:hospital.example/ehr"
+  "operator": "op:hospital.example/ehr",
+  "clock_skew": 1
  },
  "agent-activity-log": {
   "kid": "agent-activity-log",
@@ -43,6 +47,7 @@
   "roles": [
    "observer"
   ],
-  "operator": "op:agent-vendor.example"
+  "operator": "op:agent-vendor.example",
+  "clock_skew": 1
  }
 }

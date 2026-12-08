@@ -33,6 +33,10 @@ KEYS[CREDENTIALING.kid].operator = "op:hospital.example/medical-staff-office";
 KEYS[RUNTIME.kid].operator = "op:agent-vendor.example";
 KEYS[EHR.kid].operator = "op:hospital.example/ehr";
 KEYS[AGENT_LOG.kid].operator = "op:agent-vendor.example";
+// Each operator declares how far its clock may be from true time (spec 5.12.2): the hospital's systems and the agent
+// vendor's runtime are NTP-synchronised to within a second. Without these declarations, AMEP from suite v0.3.20 won't
+// order a status or an ended standing against an order on another operator's clock by the 5-second default alone.
+for (const k of [CLINICIAN, CREDENTIALING, RUNTIME, EHR, AGENT_LOG]) KEYS[k.kid].clock_skew = 1;
 const sign = (k, o) => k.sign(o, { v: 2 });
 
 const CLINICIAN_ID = "practitioner:dr-rivera";           // synthetic

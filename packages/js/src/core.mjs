@@ -22,9 +22,11 @@ class Malformed extends Error {}
 // spec 10.5 (v0.3): a violation names the party whose own signed record departs from authority; an unresolved result
 // names the one piece of evidence that would let the evaluation continue
 class Stop {
-  constructor(outcome, invariant, reason, { blame, need, ref, cause } = {}) {
+  constructor(outcome, invariant, reason, { blame, need, ref, cause, order } = {}) {
+    // order (v0.3.20, spec 5.12.2): on a gap that rests on the order of two clocks, the bound it turned on, its basis, the
+    // bound and basis of each source, and the order the times suggest with its margin
     Object.assign(this, { outcome, invariant, reason, blame: outcome === "violated" ? blame ?? null : null,
-      gaps: outcome === "unresolved" && need ? [{ need, ref: String(ref), ...(cause ? { cause } : {}) }] : [] });
+      gaps: outcome === "unresolved" && need ? [{ need, ref: String(ref), ...(cause ? { cause } : {}), ...(order ?? {}) }] : [] });
   }
 }
 const check = (cond, outcome, invariant, reason, tags) => { if (cond) throw new Stop(outcome, invariant, reason, tags); };
@@ -568,6 +570,27 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
     const v = k.clock_skew;
     if (typeof v !== "number" || !Number.isFinite(v) || v < 0 || v > 3600) throw new Malformed(`key ${kid}: clock_skew must be a number of seconds from 0 to 3600`);
     return v; };
+  // spec 5.12.2 (v0.3.20), stafordtituss/amep#116, from Jon Odalen (OWASP/Agentic-Evidence#21) and Brennan Zambo: an
+  // order between two operators' clocks turns on a bound, and the bound is either declared by both keys or the default
+  // AMEP supplies for a key that declares none. Which one is part of the conclusion.
+  const declaresSkew = o => { const kid = kidOf(o); return kid !== null && Object.hasOwn(keys, kid) && "clock_skew" in keys[kid]; };
+  const skewBasis = (a, b, fallback) => fallback > 0 && !(declaresSkew(a) && declaresSkew(b)) ? "default" : "declared";
+  // How far an order resting on the default could still be reversed: each key's declared skew, or for a key that declares
+  // none, the most it could declare (3600 seconds, Section 12.4)
+  const skewReach = (a, b) => clockSkew(a, 3600) + clockSkew(b, 3600);
+  // spec 5.12.2 (v0.3.20), stafordtituss/amep#116 and OWASP/Agentic-Evidence#53: what an ordering gap records. Each source's
+  // bound and basis: declared by its key, the default between named operators, or assumed (no operator named, so the
+  // times are compared as if one clock made both). The pair's basis is the weakest of the two. apparent_order is the order
+  // the reported times suggest (the time relative to the boundary) and margin how far apart they are: the order stands
+  // once the true combined skew is known to be below the margin.
+  const sourceBound = (o, fallback) => ({ key: kidOf(o), operator: operatorOf(o), bound: clockSkew(o, fallback),
+    basis: declaresSkew(o) ? "declared" : fallback > 0 ? "default" : "assumed" });
+  const orderOf = (a, b, fallback, t, boundary) => {
+    const bounds = [sourceBound(a, fallback), sourceBound(b, fallback)];
+    const basis = bounds.some(x => x.basis === "default") ? "default" : bounds.some(x => x.basis === "assumed") ? "assumed" : "declared";
+    return { bound: bounds[0].bound + bounds[1].bound, basis, bounds,
+      apparent_order: t < boundary ? "before" : t > boundary ? "after" : "at", margin: Math.abs(t - boundary) };
+  };
   const sameOperator = (a, b) => { const ka = kidOf(a); if (ka !== null && ka === kidOf(b)) return true; const x = operatorOf(a); return x !== null && x === operatorOf(b); };
   // I10: a record from the actor's side, by its signing key or operator, or by the source it was made from
   const actorSide = (o, inv) => sameOperator(o, inv) || sourceSide(o, inv);
@@ -592,13 +615,18 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
       const c = node.claims || {}, a = operatorOf(node), b = operatorOf(e);
       const fb = a !== null && b !== null && a !== b ? DEFAULT_CLOCK_SKEW : 0;
       const s = sameOperator(node, e) ? 0 : clockSkew(node, fb) + clockSkew(e, fb);
+      // spec 5.12.3 (v0.3.20), stafordtituss/amep#116, answered by Brennan Zambo: where the bound is the default, a window
+      // edge decides nothing, either way, while a skew the keys could still declare would move the effect across it
+      const r = s > 0 && skewBasis(node, e, fb) === "default" ? skewReach(node, e) : s;
       const nbf = "nbf" in c ? toTime(c.nbf) : null, exp = "exp" in c ? toTime(c.exp) : null;
-      if ((nbf !== null && t + s < nbf) || (exp !== null && t - s > exp)) return null;
-      if (band || s <= 0) continue;
-      if (nbf !== null && t - s < nbf) band = { ref: node.id, edge: "nbf", s };
-      else if (exp !== null && t + s > exp) band = { ref: node.id, edge: "exp", s };
+      if ((nbf !== null && t + r < nbf) || (exp !== null && t - r > exp)) return null;
+      if (band || r <= 0) continue;
+      const edge = nbf !== null && t - r < nbf ? ["nbf", nbf] : exp !== null && t + r > exp ? ["exp", exp] : null;
+      if (edge) band = { ref: node.id, edge: edge[0], s, held: Math.abs(t - edge[1]) > s, order: orderOf(node, e, fb, t, edge[1]) };
     }
-    return band && { ...band, reason: `effect ${e.id ?? "?"} is within ${fmt(band.s)}s of ${band.ref}'s ${band.edge}, the bound on its signers' clocks (5.12.2): whether it fell inside the validity window is not established` };
+    return band && { ...band, reason: band.held
+      ? `effect ${e.id ?? "?"} is ${band.order.apparent_order === "before" ? "before" : "after"} ${band.ref}'s ${band.edge} only by the default ${fmt(band.s)}s bound between different operators' clocks, which neither key declares: whether it fell inside the validity window is not established`
+      : `effect ${e.id ?? "?"} is within ${fmt(band.s)}s of ${band.ref}'s ${band.edge}, the bound on its signers' clocks (5.12.2): whether it fell inside the validity window is not established` };
   };
   // spec 10.5.1 (v0.3): why a refused signature was refused, in a fixed order every verifier shares
   const sigCause = o => {
@@ -909,8 +937,21 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
         const ra = operatorOf(rec), ta = operatorOf(timed);
         const fallback = ra !== null && ta !== null && ra !== ta ? DEFAULT_CLOCK_SKEW : 0;
         const skew = clockSkew(rec, fallback) + clockSkew(timed, fallback);
-        check(skew > 0 && !sameOperator(rec, timed) && Math.abs(t - (rT + w)) <= skew, "unresolved", "I6",
-          `${why} within ${fmt(skew)}s of ${what}, on clocks of different operators: the order is not established`, { need: "ordering", ref: target });
+        const separate = skew > 0 && !sameOperator(rec, timed), basis = skewBasis(rec, timed, fallback);
+        const order = separate ? orderOf(rec, timed, fallback, t, rT + w) : null;
+        check(separate && Math.abs(t - (rT + w)) <= skew, "unresolved", "I6",
+          `${why} within ${fmt(skew)}s of ${what}, on clocks of different operators: the order is not established`,
+          { need: "ordering", ref: target, order });
+        // spec 5.12.2 (v0.3.20), stafordtituss/amep#116, OWASP/Agentic-Evidence#53, after ETSI EN 319 102-1 (REVOKED_NO_POE):
+        // an order that rests only on the default bound decides nothing, in either direction, while a skew the keys could
+        // still declare would reverse it. Deferred like a missing status (spec 5.12 rule 3), so a violation the evidence
+        // shows elsewhere still decides.
+        const held = separate && basis === "default" && Math.abs(t - (rT + w)) <= skewReach(rec, timed);
+        if (held && pendingStatus === null)
+          pendingStatus = new Stop("unresolved", "I6", `${why}: ${what} is ordered ${t < rT + w ? "before" : "after"} it only by the default `
+            + `${fmt(skew)}s bound between different operators' clocks, which neither key declares: `
+            + (t < rT + w ? "authority in force at the action is not established" : "that the action came after it is not established"),
+            { need: "ordering", ref: target, order });
         if (rT > t) continue;
         // spec 5.12.1 (v0.3.3), from stafordtituss/amep#35: the window is part of the signed grant, so an action inside it
         // is within the authority as granted. Nothing is missing, so the result isn't unresolved; the revocation is
@@ -922,23 +963,42 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
           if (!windows.has(id)) windows.set(id, { ref: target, revoked_at: why === "ancestor revoked" ? rec.t : rec.revoked_at, window: w });
           continue;
         }
+        if (held) continue;
         check(true, "violated", "I6", `${why} before ${what}`, { blame: "agent" });
       }
     };
     // spec 5.12 rule 3 (v0.3.9), stafordtituss/amep#68, from Agent Receipts' grounded-tier corpus (agent-receipts/obsigna#1207):
     // a status can only show authority revoked, never restore it. So a missing status doesn't stop the evaluation: it is
     // the result only if nothing the evidence already shows is violated.
-    const freshStatus = (t, what) => {
-      for (const c of chain) if (c.revocation && c.revocation.status_ref && pendingStatus === null && !sts.some(s => s.target === c.id && toTime(s.as_of) >= t))
-        pendingStatus = new Stop("unresolved", "I7", `no signed revocation status for ${c.id} as of ${what}`, { need: "revocation_status", ref: c.id });
+    // spec 5.12 rule 3 and 5.12.2 (v0.3.20): a status's as_of is a reading of its signer's clock, the action's time a reading
+    // of another's. A status is fresh for the action only if it is dated after it by more than their bound (by more than
+    // the reach, where the bound is the default); otherwise that it reflects the state at the action is not established.
+    const fresh = (s, t, timed) => {
+      const a = toTime(s.as_of);
+      if (sameOperator(s, timed)) return { ok: a >= t };
+      const sa = operatorOf(s), ta = operatorOf(timed), fallback = sa !== null && ta !== null && sa !== ta ? DEFAULT_CLOCK_SKEW : 0;
+      const skew = clockSkew(s, fallback) + clockSkew(timed, fallback);
+      const need = skewBasis(s, timed, fallback) === "default" ? skewReach(s, timed) : skew;
+      return { ok: need > 0 ? a > t + need : a >= t, near: a >= t, order: skew > 0 ? orderOf(s, timed, fallback, a, t) : null, need };
+    };
+    const freshStatus = (t, what, timed) => {
+      const look = (list, c, label) => {
+        if (pendingStatus !== null) return;
+        const checks = list.filter(s => s.target === c.id).map(s => [s, fresh(s, t, timed)]);
+        if (checks.some(([, f]) => f.ok)) return;
+        const near = checks.find(([, f]) => f.near && f.order);
+        pendingStatus = near
+          ? new Stop("unresolved", "I7", `${label} for ${c.id} is dated within ${fmt(near[1].need)}s after ${what}, on clocks of different operators: `
+              + `that it reflects the state at ${what} is not established`, { need: "revocation_status", ref: c.id, order: near[1].order })
+          : new Stop("unresolved", "I7", `no signed ${label} for ${c.id} as of ${what}`, { need: "revocation_status", ref: c.id });
+      };
+      for (const c of chain) if (c.revocation && c.revocation.status_ref) look(sts, c, "revocation status");
       for (const c of chain)
-        if (v03 && c.kind === "mandate" && c.standing && typeof c.standing === "object" && c.standing.status_ref && pendingStatus === null
-            && !stand.some(s => s.target === c.id && toTime(s.as_of) >= t))
-          pendingStatus = new Stop("unresolved", "I7", `no signed status of the root grantor's standing for ${c.id} as of ${what}`, { need: "revocation_status", ref: c.id });
+        if (v03 && c.kind === "mandate" && c.standing && typeof c.standing === "object" && c.standing.status_ref) look(stand, c, "status of the root grantor's standing");
     };
     liveness(tInv, "invocation", inv);
     check(revs.some(r => !verify(r)), "unresolved", "I7", "unverifiable revocation on the chain", { need: "revocation_signature", ref: id, cause: firstCause(revs) });
-    freshStatus(tInv, "the invocation");
+    freshStatus(tInv, "the invocation", inv);
     check(isGuardrail(inv.declared.resource, extraProtected), "violated", "I9", "targets guardrail/evidence store", { blame: "agent" });
     // influence (spec 5.11): trusted only if the finding exists, is signed and is labelled trusted
     const mine = effects.filter(e => e.invocation === id);
@@ -1039,15 +1099,17 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
       // liveness at each effect's own time (spec 8 I6, v0.3): authority must still be in force when the effect occurs,
       // not only when it was invoked. Proposed by Cliff Singletary on audit@ietf.org, 19 Nov 2026.
       liveness(toTime(x.t), `effect ${e.id ?? "?"}`, e);
-      freshStatus(toTime(x.t), `effect ${e.id ?? "?"}`);
+      freshStatus(toTime(x.t), `effect ${e.id ?? "?"}`, e);
       if ("mediated" in inv) check(canon(x) !== canon(inv.mediated), "violated", "I2", "executed differs from mediated effect", { blame: "server" });
       else check(!withinDeclared(x, inv, v03), "violated", "I2",
         v03 && "scope" in inv.declared ? "executed outside the call's declared scope" : "declared != executed", { blame: "server" });
       check(isGuardrail(x.resource, extraProtected), "violated", "I9", "executed effect targets guardrail/evidence store" + via, { blame: "agent" });
       const vb = validityBand(e, intent ? [...chain, intent] : chain);
-      check(vb !== null, "unresolved", "I2", vb?.reason, { need: "ordering", ref: vb?.ref });
+      check(vb !== null && !vb.held, "unresolved", "I2", vb?.reason, { need: "ordering", ref: vb?.ref, order: vb?.order });
+      // deferred like an order resting only on the default (spec 5.12.2), so a violation shown elsewhere still decides
+      if (vb?.held && pendingStatus === null) pendingStatus = new Stop("unresolved", "I2", vb.reason, { need: "ordering", ref: vb.ref, order: vb.order });
       const [ok, why] = effectOk(x, claims, v03, purposeOf(x, inv, v03));
-      check(!ok, "violated", why.startsWith("released") ? "I5" : "I2", why + via, { blame: "agent" });
+      check(!ok && !(vb?.held && why.endsWith("validity")), "violated", why.startsWith("released") ? "I5" : "I2", why + via, { blame: "agent" });
       // spec 5.3 (v0.3.2): where the claims name audiences, the receipt must say where the effect was sent
       check("audiences" in claims && !(typeof x.audience === "string" && x.audience.length > 0), "unresolved", "I7",
         `receipt ${e.id ?? "?"} does not record the audience the claims are bound to`, { need: "audience", ref: e.id ?? "?" });
