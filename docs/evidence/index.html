@@ -81,7 +81,7 @@
 <p><span class="status amep-side">AMEP-side only</span> Nothing in the APS corpus or specification changed because of AMEP.</p>
 <ul>
   <li><b>What AMEP did.</b> Ran families of the APS conformance corpus (<a href="https://github.com/Agent-Authority-Conformance/aps-conformance-suite">Agent-Authority-Conformance/aps-conformance-suite</a>, an LF Decentralized Trust lab) with AMEP's own code. In the corpus's terms this is "Mode B, author-produced". Two chain families: every delegation id and signature recomputed from draft-pidlisnyi-aps-04, and 18 of 18 outcomes agree (<code>interop/aps</code>). In 4 cases AMEP doesn't report which member was revoked, a gap in AMEP's output.</li>
-  <li><b>What AMEP changed.</b> The key-rotation-historical family found a gap AMEP closed with a grant's issuance time and proof of existence (suite v0.3.22, released in 0.3.8; <code>interop/aps-key-rotation</code>, <a href="https://github.com/stafordtituss/amep/issues/125">#125</a>). A further family led to standing to revoke or vouch (suite v0.3.23, merged, unreleased).</li>
+  <li><b>What AMEP changed.</b> The key-rotation-historical family found a gap AMEP closed with a grant's issuance time and proof of existence (suite v0.3.22, released in 0.3.8; <code>interop/aps-key-rotation</code>, <a href="https://github.com/stafordtituss/amep/issues/125">#125</a>). A further family led to standing to revoke or vouch (suite v0.3.23, released in 0.3.9).</li>
 </ul>
 
 <h2 id="histor">HISTOR and WARDEN (MCP tool definitions)</h2>
@@ -96,7 +96,7 @@
 <p><span class="status proposed">Proposed</span> AMEP's mapping of NTI's receipts is on the <code>interop-nti</code> branch of AMEP's repository, not merged.</p>
 <ul>
   <li><b>What NTI did.</b> Published four synthetic receipts for the exchange in its own repository (<code>abisheakp197/Neutral-Trust-Infrastructure</code>, <code>interop/amep/</code>). The mapping is described in both repositories as an interoperability mapping, not an endorsement in either direction.</li>
-  <li><b>What AMEP did.</b> Recomputed NTI's own format for all four receipts, then read each as AMEP evidence: 3 agree, and 1 answers a different question (a gate's Allow is about authority, not the executed action). The mapping's three findings led to AMEP's suite v0.3.24 (status lookups and staples, revocation logs, decisions bound to the call), merged, unreleased.</li>
+  <li><b>What AMEP did.</b> Recomputed NTI's own format for all four receipts, then read each as AMEP evidence: 3 agree, and 1 answers a different question (a gate's Allow is about authority, not the executed action). The mapping's three findings led to AMEP's suite v0.3.24 (status lookups and staples, revocation logs, decisions bound to the call), released in 0.3.9.</li>
 </ul>
 
 <h2 id="owasp">OWASP Agentic Evidence</h2>
