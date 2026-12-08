@@ -1,5 +1,5 @@
 """Verdict records (draft-wright-verdict-record, kind check-run) for every single-packet AMEP conformance vector:
-the 403-vector core suite, the 23-vector W3C delegation-continuity suite and the 16-vector approval-path suite.
+the core suite, the 23-vector W3C delegation-continuity suite and the 16-vector approval-path suite.
 
     python3 -I interop/verdict-record/suite.py                 # writes suite/records.jsonl and suite/expected.json
     python3 -I interop/verdict-record/suite.py --emit DIR      # also writes DIR/*.json in the reference vector format
@@ -18,7 +18,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE))
-from gen import ACT, KEYSET_FORMAT, UPPER, VECTOR_FORMAT, canon, core_digest, sha  # noqa: E402
+from gen import ACT, KEYSET_FORMAT, UPPER, VECTOR_FORMAT, canon, core_digest, record_numbers, sha  # noqa: E402
 
 SUITES = [  # (suite id, folder holding keys.json, positive/ and must-reject/)
     ("core", "vectors"),
@@ -53,6 +53,7 @@ def main(argv):
                 res = {"outcome": v.outcome, "invariant": v.invariant, "blame": v.blame, "gaps": list(v.gaps)}
                 if getattr(v, "within_window", None):
                     res["within_window"] = dict(v.within_window)
+                res = record_numbers(res)
                 src = f.relative_to(ROOT).as_posix()
                 stated = res["outcome"] + (f" ({res['invariant']})" if res["invariant"] != "-" else "")
                 rec = {"v": "verdict-record/1", "kind": "check-run", "key": f"amep-{suite}-{f.stem}", "version": 1,

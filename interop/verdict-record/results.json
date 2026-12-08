@@ -1,7 +1,7 @@
 {
  "checker": "vrcheck.py",
  "checker_commit": "ba9ea217610b3960fc5c7d1dfe692e581aeb43e2",
- "agree": "7 of 7",
+ "agree": "8 of 8",
  "vectors": [
   {
    "vector": "an01-verdict-not-reproduced",
@@ -28,6 +28,23 @@
   {
    "vector": "an02-verifier-build-not-held",
    "source": "vectors/positive/valid-preserved-flow.json",
+   "expected": {
+    "state": "held",
+    "named": "NOT RUN at step 3"
+   },
+   "state": "held",
+   "steps": {
+    "1": "PASS",
+    "2": "PASS",
+    "3": "NOT RUN"
+   },
+   "named": "NOT RUN at step 3",
+   "re_run_result": null,
+   "agrees": true
+  },
+  {
+   "vector": "an03-unresolved-is-not-not-run",
+   "source": "vectors/must-reject/self-reported-high-impact-effect.json",
    "expected": {
     "state": "held",
     "named": "NOT RUN at step 3"
@@ -157,7 +174,7 @@
     "within_window": {
      "ref": "m-1",
      "revoked_at": 15,
-     "window": 10
+     "window_ms": 10000
     }
    },
    "agrees": true

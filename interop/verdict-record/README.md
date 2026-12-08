@@ -1,6 +1,6 @@
 # AMEP verdicts as verdict records (draft-wright-verdict-record)
 
-Verdict records of kind `check-run`, each stating AMEP's verdict on one of AMEP's own conformance vectors: eight hand-picked cases in `vectors/`, and **every single-packet vector of AMEP's three suites (442) in `suite/`**. They're in the vector format of [verdict-record-test-vectors](https://github.com/diggertydog/verdict-record-test-vectors), with a held module for its reference checker. They were written for the SCITT list thread "Reviewers wanted: draft-wright-verdict-record", 27 November 2026.
+Verdict records of kind `check-run`, each stating AMEP's verdict on one of AMEP's own conformance vectors: eight hand-picked cases in `vectors/`, and **every single-packet vector of AMEP's three suites (535) in `suite/`**. They're in the vector format of [verdict-record-test-vectors](https://github.com/diggertydog/verdict-record-test-vectors), with a held module for its reference checker. They were written for the SCITT list thread "Reviewers wanted: draft-wright-verdict-record", 27 November 2026.
 
 ## What a record says
 
@@ -17,7 +17,7 @@ Verdict records of kind `check-run`, each stating AMEP's verdict on one of AMEP'
 - The rule is software, so its name binds the implementation: the SHA-256 over the Python reference verifier's source files (`packages/python/src/amep_protocol/*.py`, sorted, one line "`<sha256>  <path>`" each). The held module refuses to load against other sources.
 - **Inputs:** both are bound without a pointer, so the rule reads the exact held bytes and parses them as AMEP's verifier does. The checker's own JSON number reading never reaches the rule, so the number question Gravit raised can't arise here.
 
-**Result:** AMEP's packet verdict (Section 10.5): `outcome`, `invariant`, `blame`, `gaps`, plus `within_window` when the verdict carries it.
+**Result:** AMEP's packet verdict (Section 10.5): `outcome`, `invariant`, `blame`, `gaps`, plus `within_window` when the verdict carries it. The draft allows integers only (Section 2.1), and AMEP states durations in seconds, which may be fractional. So in a record every duration is in whole milliseconds, under its name with `_ms`: `bound_ms`, `margin_ms`, `window_ms`. Nothing else in the verdict changes.
 
 ## Vectors and results
 
@@ -32,7 +32,7 @@ Verdict records of kind `check-run`, each stating AMEP's verdict on one of AMEP'
 | an02 | names an AMEP verifier build the checker doesn't hold | held; NOT RUN at step 3 |
 | an03 | av03's unresolved vector, under a build the checker doesn't hold | held; NOT RUN at step 3 |
 
-The first seven ran on the reference checker `vrcheck.py` at commit `ba9ea21`, 7 of 7 as expected, on 27 November; the reports are in `results.json`. The records have since been regenerated for the current verifier build (suites v0.3.18 and v0.3.19 changed it), and an03 was added; they are to be rerun.
+The first seven ran on the reference checker `vrcheck.py` at commit `ba9ea21`, 7 of 7 as expected, on 27 November. On 8 December, regenerated for amep-protocol 0.3.9, all eight ran 8 of 8 as expected, both at `ba9ea21` and at the checker's main (`61c4828`); the reports are in `results.json`.
 
 **av03 and an03 side by side** separate two answers a reader could confuse. av03's check ran and found the evidence insufficient: released, PASS, with the result `unresolved`. an03's check did not run: held, NOT RUN. An `unresolved` verdict is a result the re-run reproduces; it is never a NOT RUN. No record was changed to make the checker agree. The records are regenerated, and rerun, whenever AMEP's Python verifier changes, since each one names the exact build.
 
@@ -41,11 +41,20 @@ The first seven ran on the reference checker `vrcheck.py` at commit `ba9ea21`, 7
 `suite.py` writes one record per single-packet vector of AMEP's three suites: the core suite (496), the W3C delegation-continuity suite (23) and the approval-path suite (16). Each record cites its vector and that suite's own key set by SHA-256, under the same rule as above.
 
 - `suite/records.jsonl`: the 535 records, one canonical record per line.
-- `suite/expected.json`: for each, its source, its record digest, the stated result, and the expected checker outcome (released, PASS). The stated results are 133 preserved, 168 violated and 184 unresolved.
+- `suite/expected.json`: for each, its source, its record digest, the stated result, and the expected checker outcome (released, PASS). The stated results are 145 preserved, 182 violated and 208 unresolved.
+- `suite/results.json`: the reference checker's run over all 535 at `ba9ea21`, 8 December: 535 of 535 as expected (the same at `61c4828`).
 
 These are published before any outside checker runs them. `suite.py --emit DIR` writes them in the reference vector format for `vrcheck.py`, and `run.py` with `VECTORS=DIR` runs them. Locally, the held rule reproduces all 535 stated results from each record's own evidence. That is a consistency check of this repository, not a run of the reference checker.
 
 The multi-packet sequences (`vectors/sequences/`) are outside the rule, which takes one vector and one key set.
+
+## Found by the checker's author, 8 December
+
+Darren Wright ran the reference checker over all 543 records at `36c37a5`, against expected results published first. 39 agreed; the other 504 traced to two faults in this folder, not in the vectors or the verifier. Both are fixed:
+1. **Key groups.** Suite v0.3.23 added a group entry to `vectors/keys.json` (`body:board`, Section 12.5.2), but the held module's key-set format still accepted Ed25519 keys only. So it refused AMEP's own key set, and 503 records were held at step 2. The format now also accepts a group whose members are Ed25519 keys of the same set, with a whole-number threshold from 1 to their count.
+2. **A fractional number.** One record (`one-operator-declares-a-tight-skew--the-other-none`) stated a bound of 5.1 s and a declared skew of 0.1 s, and the draft allows integers only. Durations are now stated in whole milliseconds (`bound_ms`), as he suggested.
+
+On the records from just before #128, his checker agreed on 492 of 493.
 
 ## Two notes for the draft
 
