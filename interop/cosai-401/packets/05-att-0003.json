@@ -1,0 +1,110 @@
+{
+ "amep_version": "0.3",
+ "mandates": [
+  {
+   "id": "m-1",
+   "kind": "mandate",
+   "principal": "owner:alice@example.org",
+   "subject_agent": "agent:payments-assistant",
+   "claims": {
+    "actions": [
+     "payments.transfer"
+    ],
+    "resources": [
+     "acct:example-payee-001"
+    ],
+    "ceiling": "financial",
+    "exp": "2026-12-07T23:00:00Z",
+    "nbf": "2026-12-07T09:00:00Z"
+   },
+   "proof": {
+    "kid": "owner-alice",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "bab23c4a380d3970c728e3408a58fa96b6bdddc1aa97a9d4c573b2093a3d84778273da524fcf988f2858b945b192842b7d9afcd8c11eb38087cc2bb0911b6b03"
+   }
+  }
+ ],
+ "interpretations": [
+  {
+   "id": "a-1",
+   "kind": "interpretation",
+   "source": "curated",
+   "adapter": "rfc401:payments.transfer",
+   "version": "v4",
+   "proof": {
+    "kid": "agent-platform",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "ebec5160a4cb837049020aae928d7d7262bff2dfdefd1b0a99e0a9c7286b42e7a51df6e3c7dcc8db173b28d5ad9d746fe2e10ee634ccb9b441fd7fa3dbe2d20d"
+   }
+  }
+ ],
+ "approvals": [
+  {
+   "id": "ap-1",
+   "kind": "approval",
+   "effect_digest": "ca12a0ea296158b685292d6c2feb92b7dfee0948f80d6349d9771cab3377b442",
+   "presence": "webauthn",
+   "approver": "owner:alice@example.org",
+   "nbf": "2026-12-07T10:00:00Z",
+   "expiry": "2026-12-07T10:15:00Z",
+   "spent_at": "dispatch",
+   "x-rfc401": {
+    "approval_id": "appr-0001",
+    "job_id": "job-7f3a",
+    "session_id": "sess-2210"
+   },
+   "proof": {
+    "kid": "owner-alice",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "44475cd69b0312a6b6379dbbe4e26fd0537516c16c6262cb4ac1488c33843fd4887a71b0679fcffd7c954d2439dc4423fa9c5a135bc175fac0251c39e7aeb00c"
+   }
+  }
+ ],
+ "invocations": [
+  {
+   "id": "i-3",
+   "kind": "invocation",
+   "authority_ref": "m-1",
+   "interpretation_ref": "a-1",
+   "approval_ref": "ap-1",
+   "t": "2026-12-07T10:01:20Z",
+   "actor": "agent:payments-assistant",
+   "declared": {
+    "action": "payments.transfer",
+    "resource": "acct:example-payee-001",
+    "effect": "financial"
+   },
+   "args_digest": "1ba00ea744a13e6e4a3654b19550be25c6b596cdf81397009ea2d68d7e4186aa",
+   "operation": "job-7f3a/payments.transfer",
+   "proof": {
+    "kid": "agent-platform",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "1c8565260e44b4bc23f57c3129db345aab4bcc848f6f5a15d42e54c6adbcf5d1e54684a62ec4289e15477133d4e3e6d128e9f98503bdf5f09ec38d7db9dd9304"
+   }
+  }
+ ],
+ "call_statements": [
+  {
+   "id": "c-i-3",
+   "kind": "call_statement",
+   "invocation": "i-3",
+   "observed_by": "payment-gateway.example",
+   "disposition": "not_executed",
+   "effect_count": 0,
+   "t": "2026-12-07T10:01:20Z",
+   "invocation_digest": "cee2bd21920cced12c1cb62613c69aff66d249b6b0bb2a8d8c80bcbf6eb8999d",
+   "args_digest": "5ee5bdc98f4dcdb6cca936375754cf8826529e36c912ac1801170b2605039a81",
+   "dispatched": false,
+   "proof": {
+    "kid": "payment-gateway",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "94c4e6c7e8c3f7da522122858a31cb51ea9cbe3644174cf0ac285e66380b55718fac2ca3ebd89a29187a10e5eb2412c626649b10e5ba397165c53e81c2b0b705"
+   }
+  }
+ ]
+}
