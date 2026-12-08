@@ -42,6 +42,19 @@
      "type": "number",
      "minimum": 0
     },
+    "log": {
+     "description": "The revocation log whose order decides when a revocation of this grant takes effect (spec 5.12.7, v0.3.24).",
+     "type": "string"
+    },
+    "max_lag": {
+     "description": "How many entries the call's checkpoint may trail the effect's (spec 5.12.7, v0.3.24).",
+     "type": "integer",
+     "minimum": 0
+    },
+    "staple": {
+     "description": "The gate must staple a valid signed status of this grant (spec 5.12.6, v0.3.24).",
+     "type": "boolean"
+    },
     "by": {
      "description": "Keys or groups with standing to revoke or to vouch for this grant (spec 5.12.5, v0.3.23).",
      "oneOf": [
@@ -88,6 +101,22 @@
   "issued_at": {
    "description": "The issuer's claimed time of signing (spec 12.4, v0.3.22): places the grant in its key's validity interval.",
    "$ref": "common.json#/$defs/time"
+  },
+  "gate": {
+   "description": "This grant is exercised only through a gate (spec 5.13.2, v0.3.24).",
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "required"
+   ],
+   "properties": {
+    "required": {
+     "type": "boolean"
+    },
+    "policy_digest": {
+     "type": "string"
+    }
+   }
   },
   "token": {
    "$ref": "common.json#/$defs/token"

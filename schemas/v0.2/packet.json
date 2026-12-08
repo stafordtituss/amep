@@ -81,6 +81,18 @@
     "$ref": "call_statement.json"
    }
   },
+  "checkpoints": {
+   "type": "array",
+   "items": {
+    "$ref": "checkpoint.json"
+   }
+  },
+  "inclusions": {
+   "type": "array",
+   "items": {
+    "$ref": "inclusion.json"
+   }
+  },
   "pinned_adapters": {
    "type": "object",
    "additionalProperties": {

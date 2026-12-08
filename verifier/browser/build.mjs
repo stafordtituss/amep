@@ -130,6 +130,15 @@ async function precompute(packet, keys) {
       const bare = Object.fromEntries(Object.entries(o).filter(([k]) => k !== "proofs"));
       for (const p of o.proofs) if (p && typeof p === "object") objects.push({ ...bare, proof: p });
     }
+  // spec 5.12.7 (v0.3.24): a checkpoint is signed by its log without its cosignatures, and each witness cosigns it
+  // without the log's proof
+  for (const c of packet.checkpoints || [])
+    if (c && typeof c === "object" && !Array.isArray(c)) {
+      const bare = Object.fromEntries(Object.entries(c).filter(([k]) => k !== "cosignatures"));
+      if (bare.proof) objects.push(bare);
+      const unsigned = Object.fromEntries(Object.entries(bare).filter(([k]) => k !== "proof"));
+      for (const cs of Array.isArray(c.cosignatures) ? c.cosignatures : []) if (cs && typeof cs === "object") objects.push({ ...unsigned, proof: cs });
+    }
   for (const o of objects) {
     const key = id(o); if (key === null) continue;
     const k = keys[o.proof.kid];

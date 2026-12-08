@@ -39,6 +39,15 @@
   "source": {
    "$ref": "common.json#/$defs/source"
   },
+  "decision_ref": {
+   "description": "The gate decision under which the resource executed the call (spec 5.13.2, v0.3.24).",
+   "type": "string"
+  },
+  "post_checkpoint": {
+   "description": "Digest of a revocation-log checkpoint seen after the effect (spec 5.12.7, v0.3.24).",
+   "type": "string",
+   "pattern": "^[0-9a-f]{64}$"
+  },
   "proof": {
    "$ref": "common.json#/$defs/proof"
   }

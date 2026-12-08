@@ -80,7 +80,9 @@
       "host",
       "observer",
       "approver",
-      "agent"
+      "agent",
+      "log",
+      "witness"
      ]
     }
    },
@@ -111,6 +113,67 @@
        "type": "string",
        "pattern": "^[0-9a-f]{64}$"
       }
+     }
+    }
+   },
+   "log": {
+    "description": "For a key with role log: the log it signs checkpoints for, its witnesses and their quorum (spec 5.12.7, v0.3.24).",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "id"
+    ],
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "witnesses": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "quorum": {
+      "type": "integer",
+      "minimum": 0
+     }
+    }
+   },
+   "attested": {
+    "description": "The relying party's record of an attestation result for this key (spec 12.5.3, v0.3.24; RFC 9334).",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "measurement",
+     "policy_digest",
+     "tcb",
+     "tcb_min",
+     "evidence_t",
+     "max_age"
+    ],
+    "properties": {
+     "measurement": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64,128}$"
+     },
+     "policy_digest": {
+      "type": "string"
+     },
+     "tcb": {
+      "type": "integer"
+     },
+     "tcb_min": {
+      "type": "integer"
+     },
+     "evidence_t": {
+      "$ref": "common.json#/$defs/time"
+     },
+     "max_age": {
+      "type": "number",
+      "minimum": 0
+     },
+     "verifier": {
+      "type": "string"
      }
     }
    },

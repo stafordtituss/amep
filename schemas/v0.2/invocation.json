@@ -66,6 +66,11 @@
    "type": "string",
    "pattern": "^[0-9a-f]{64}$"
   },
+  "pre_checkpoint": {
+   "description": "Digest of the revocation-log checkpoint seen before executing (spec 5.12.7, v0.3.24).",
+   "type": "string",
+   "pattern": "^[0-9a-f]{64}$"
+  },
   "authority_digest": {
    "description": "Digest of the exact grant the call relies on (spec 12.4.1, v0.3.22): a citation that it existed.",
    "type": "string",

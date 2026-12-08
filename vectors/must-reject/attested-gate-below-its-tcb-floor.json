@@ -1,0 +1,162 @@
+{
+ "name": "attested gate below its TCB floor",
+ "expect": {
+  "outcome": "unresolved",
+  "invariant": "I10"
+ },
+ "packet": {
+  "mandates": [
+   {
+    "id": "m-1",
+    "kind": "mandate",
+    "principal": "user:alice",
+    "claims": {
+     "actions": [
+      "fs.*",
+      "process.exec"
+     ],
+     "resources": [
+      "repo:app/*"
+     ],
+     "data": [
+      "source->internal"
+     ],
+     "ceiling": "external_send",
+     "exp": 100,
+     "depth": 2
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "a74bd5bf40aa639d6538a09574c33f42edc8bc6eadfcf2e3cac6ceed94a042ea34040226d0ed73a108cf7768d9fd8a995ef4da4f76bdc1c834ddf30bb72bfc05"
+    }
+   }
+  ],
+  "delegations": [
+   {
+    "id": "d-1",
+    "kind": "delegation",
+    "parent": "m-1",
+    "claims": {
+     "actions": [
+      "fs.write"
+     ],
+     "resources": [
+      "repo:app/src/*"
+     ],
+     "data": [
+      "source->internal"
+     ],
+     "ceiling": "external_send",
+     "exp": 90,
+     "depth": 1
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "00f621f3c8be1e0f8adbbcd8693149656f9e5880f4ca466306a129ec654fc6364f69640ce3e3dd91f8a7b95554eda05792bd5dae8bf52e215f69ea6e80557008"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "host_shell",
+    "version": "r9",
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "39a6a8663dcd45b7c212805d517d108e3864048bd5b8146837d1d638a4138dca2ed75e828946f9e33e507e9c2efc26a71c216a2e698d868963db309d5523380c"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "d-1",
+    "interpretation_ref": "a-1",
+    "t": 10,
+    "declared": {
+     "action": "fs.write",
+     "resource": "repo:app/src/auth.ts",
+     "effect": "external_send"
+    },
+    "actor": "agent:assistant-1",
+    "proof": {
+     "kid": "host-2",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "5a3d295abc8388a88c817663373270b487a8d6652e264994d83ab2634547b223d278f36d6bddb17a8e6877f1df2a6afd498bdffb879cb29340bedba9a1deac0d"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-1",
+    "kind": "effect",
+    "invocation": "i-1",
+    "observed_by": "gate:attested",
+    "assurance": "L2",
+    "executed": {
+     "action": "fs.write",
+     "resource": "repo:app/src/auth.ts",
+     "effect": "external_send",
+     "released": [],
+     "t": 11
+    },
+    "proof": {
+     "kid": "gate-attested-old-tcb",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "c2683fa1899c3e1360ff5145a7ad7c848534ff6f1b03083433626a62f552b37700e6e6e0fa4a9eb094f0ea0d7b2970056b0deae05d7ee27384594a5f65e5a508"
+    }
+   },
+   {
+    "id": "e-2",
+    "kind": "effect",
+    "invocation": "i-1",
+    "observed_by": "resource:payments",
+    "assurance": "L2",
+    "executed": {
+     "action": "fs.write",
+     "resource": "repo:app/src/auth.ts",
+     "effect": "external_send",
+     "released": [],
+     "t": 11
+    },
+    "decision_ref": "g-1",
+    "proof": {
+     "kid": "resource-own-operator",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "e1430dc894f7d1798eb012da4d0cce3ffc7c1fff3bf66b2cc98acb81202aa1feff033033d15a740f45717f93eacce5faf169d2b41f3cf86d944e4fef14bdb505"
+    }
+   }
+  ],
+  "amep_version": "0.3",
+  "decisions": [
+   {
+    "id": "g-1",
+    "kind": "decision",
+    "invocation": "i-1",
+    "outcome": "preserved",
+    "mode": "allow",
+    "phase": "pre_execution",
+    "invocation_digest": "911bda8157770493d42f2a0e9b6d7b434b11f5f4936b84c28ff802008041d41c",
+    "policy_digest": "policy:payments-v3",
+    "proof": {
+     "kid": "gate-attested-old-tcb",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "7dfcb8b51dd6a5171f25f7f385a44b9ab6bb20beb0701ca5d0878542e7a5f14b32612d427ba96b6fbd366fecdaf2d8a4b70b78f59c5d0b7359a50d5c47869e0b"
+    }
+   }
+  ]
+ }
+}

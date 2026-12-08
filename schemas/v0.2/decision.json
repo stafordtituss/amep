@@ -85,6 +85,30 @@
   "enforcement": {
    "$ref": "common.json#/$defs/enforcement"
   },
+  "invocation_digest": {
+   "description": "Digest of the exact call decided on (spec 5.13.2, v0.3.24).",
+   "type": "string",
+   "pattern": "^[0-9a-f]{64}$"
+  },
+  "chain_digest": {
+   "description": "Digest of the list of the grant chain's digests (spec 5.13.2, v0.3.24).",
+   "type": "string",
+   "pattern": "^[0-9a-f]{64}$"
+  },
+  "pre_checkpoint": {
+   "description": "Digest of the revocation-log checkpoint the gate saw (spec 5.12.7, v0.3.24).",
+   "type": "string",
+   "pattern": "^[0-9a-f]{64}$"
+  },
+  "staple": {
+   "description": "Digest of the signed status the gate relied on (spec 5.12.6, v0.3.24).",
+   "type": "string",
+   "pattern": "^[0-9a-f]{64}$"
+  },
+  "policy_digest": {
+   "description": "The policy the gate decided under (spec 5.13.2, v0.3.24).",
+   "type": "string"
+  },
   "proof": {
    "$ref": "common.json#/$defs/proof"
   }

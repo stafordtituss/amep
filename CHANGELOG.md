@@ -5,6 +5,32 @@ Specification drafts, conformance-suite versions and package versions are listed
 
 
 
+## Status lookups and staples, revocation logs, bound gate decisions, attested independence (suite v0.3.24, unreleased)
+
+Found by mapping Neutral Trust Infrastructure's receipts onto AMEP (`interop/nti`). The mapping showed three gaps:
+- a status lookup that gave no answer and one never made were the same gap;
+- a gate's Allow said nothing of the call that executed;
+- a revocation had no time of effect but the issuer's own clock.
+
+Research into OCSP, must-staple, Certificate Transparency, C2SP checkpoints and witnesses, TUF, RATS and SCITT then showed where each obvious fix could be gamed. The rules below close those gaps.
+
+- **Spec 5.12.6, status lookups and staples.**
+  - **Lookup records:** a `status` with `lookup` `unavailable` or `not_attempted` is a signed account of a lookup. A missing status then carries `cause` (`not_available` or `not_attempted`), and `resolvable_after` from `retry_after`, after OCSP's `nextUpdate`.
+  - **Must-staple:** a grant with `revocation.staple: true` needs the gate's bound decision to carry a signed status of it whose `exp` covers the call, after RFC 7633. A last-known-good staple holds while a lookup is unavailable.
+  - **Admission:** a gate that allowed the call without a valid staple, for a call that executed, admits it in its own signed decision: `violated` (I11). The record counts against its own operator.
+- **Spec 5.12.7, revocation logs.** A grant can name a revocation log (`revocation.log`). A revocation then takes effect at its log index, proven by an RFC 9162 inclusion proof against a checkpoint that a quorum of independent witnesses cosigned.
+  - **Bracketing:** the call cites a checkpoint before (`pre_checkpoint`) and an effect receipt one after (`post_checkpoint`). The order is decided without clocks, and backdating is impossible: before is `violated` (I6), after doesn't apply, in between is `unresolved` with the index range.
+  - **Defences:** split views are caught by witness cosignatures, an equivocating log is shown by its own signatures, and a stale checkpoint is refused through `max_lag`.
+- **Spec 5.13.2, decisions bound to the call, and gates.** A pre-execution decision may commit to the call, the grant chain, the checkpoint and staple it saw, and its policy.
+  - **Substitution:** a different call executed, or a different chain, is `violated` (I11).
+  - **Gate required:** under `gate.required`, the resource's receipt must echo the decision (`decision_ref`). An ungated execution, a decision for another call, or another policy is `violated` (I11).
+- **Spec 12.5.3, attested independence.** A key the key set binds to an attestation result (`attested`: measurement, policy, TCB and its floor, evidence time and maximum age) counts as independent of its operator (I10) only with fresh evidence, the TCB floor met, and enforcement shown on the resource's side. Otherwise its records are advisory.
+- **New members:**
+  - key roles `log` and `witness`;
+  - packet members `checkpoints` and `inclusions`;
+  - schemas and CDDL updated to match.
+- **Suite v0.3.24:** 496 core vectors (135 positive, 361 must-reject), 32 new, no outcome changes; 535 in all. Both reference verifiers agree on all 535.
+
 ## Standing to revoke or to vouch, bodies with thresholds, and standing the key set requires (suite v0.3.23, unreleased)
 
 Found by running the Agent Passport System's lifecycle-outside-the-chain-standing family (Agent-Authority-Conformance/aps-conformance-suite, corpus `a282797`) as AMEP evidence: 14 of 33 per-chain verdicts agreed (`interop/aps-outside-standing`). AMEP checked that a revocation's signer held the `issuer` role, not that it had any say over the grant it revoked, so `violated` (I6) could rest on a revocation from a party with no authority over it. Spec 12.5 already named this as open, from Kenne Ives and Matthew Fuchs.

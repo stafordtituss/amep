@@ -117,14 +117,21 @@ schemas["mandate"] = obj("mandate", "PrincipalMandate (spec 5.4). Signed by a ke
     "revocation": {"type": "object", "additionalProperties": False, "minProperties": 1,
                    "properties": {"status_ref": {"type": "string"},
                                   "window": {"description": "Propagation window in seconds (spec 5.12.1).", "type": "number", "minimum": 0},
+                                  "log": {"description": "The revocation log whose order decides when a revocation of this grant takes effect (spec 5.12.7, v0.3.24).", "type": "string"},
+                                  "max_lag": {"description": "How many entries the call's checkpoint may trail the effect's (spec 5.12.7, v0.3.24).", "type": "integer", "minimum": 0},
+                                  "staple": {"description": "The gate must staple a valid signed status of this grant (spec 5.12.6, v0.3.24).", "type": "boolean"},
                                   "by": {"description": "Keys or groups with standing to revoke or to vouch for this grant (spec 5.12.5, v0.3.23).", "oneOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}]}}},
     "standing": {"description": "Where the principal's standing to grant can be checked (spec 5.12.4, v0.3.18).", "type": "object",
                  "additionalProperties": False, "required": ["status_ref"], "properties": {"status_ref": {"type": "string"}, "by": {"description": "Keys or groups with standing to revoke or to vouch for this grant (spec 5.12.5, v0.3.23).", "oneOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}]}}},
     "issued_at": {"description": "The issuer's claimed time of signing (spec 12.4, v0.3.22): places the grant in its key's validity interval.", "$ref": C + "time"},
+    "gate": {"description": "This grant is exercised only through a gate (spec 5.13.2, v0.3.24).", "type": "object", "additionalProperties": False,
+             "required": ["required"], "properties": {"required": {"type": "boolean"}, "policy_digest": {"type": "string"}}},
     "token": ref("token"), "proof": ref("proof")}, "mandate")
 schemas["delegation"] = obj("delegation", "Delegation (spec 5.5). Signed by a key with role issuer or host.", ["id", "parent", "claims"], {
     "id": ref("ref"), "parent": ref("ref"), "delegate": {"type": "string"}, "claims": ref("claims"),
     "issued_at": {"description": "The issuer's claimed time of signing (spec 12.4, v0.3.22).", "$ref": C + "time"},
+    "gate": {"description": "This grant is exercised only through a gate (spec 5.13.2, v0.3.24).", "type": "object", "additionalProperties": False,
+             "required": ["required"], "properties": {"required": {"type": "boolean"}, "policy_digest": {"type": "string"}}},
     "parent_digest": {"description": "Digest of the exact parent grant (spec 12.4.1, v0.3.22): a citation that it existed.", "type": "string", "pattern": "^[0-9a-f]{64}$"},
     "token": ref("token"), "proof": ref("proof")}, "delegation")
 schemas["intent"] = obj("intent", "IntentCertificate (spec 5.6).", ["id", "claims"], {
@@ -140,6 +147,7 @@ schemas["invocation"] = obj("invocation", "Invocation (spec 5.8). Signed by role
     "derived_from": {"type": "array", "items": ref("ref")},
     "budget_spent": {"type": "integer", "minimum": 0},
     "args_digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "pre_checkpoint": {"description": "Digest of the revocation-log checkpoint seen before executing (spec 5.12.7, v0.3.24).", "type": "string", "pattern": "^[0-9a-f]{64}$"},
     "authority_digest": {"description": "Digest of the exact grant the call relies on (spec 12.4.1, v0.3.22): a citation that it existed.", "type": "string", "pattern": "^[0-9a-f]{64}$"},
     "actor_proof": {"description": "The acting agent's own signature over the invocation (spec 5.8.4, v0.3.13).", "$ref": C + "proof"},
     "operation": {"description": "The logical operation this call attempts, the same on every attempt (spec 5.8.1, v0.3.2).",
@@ -151,7 +159,10 @@ schemas["invocation"] = obj("invocation", "Invocation (spec 5.8). Signed by role
     "proof": ref("proof")}, "invocation")
 schemas["effect"] = obj("effect", "ExecutedEffectReceipt (spec 5.9). Signed by role observer.", ["id", "invocation", "observed_by", "assurance", "executed"], {
     "id": ref("ref"), "invocation": ref("ref"), "observed_by": {"type": "string"}, "assurance": ref("assurance"),
-    "executed": ref("executed_body"), "backend_receipt": {}, "invocation_digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"}, "source": ref("source"), "proof": ref("proof")}, "effect")
+    "executed": ref("executed_body"), "backend_receipt": {}, "invocation_digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"}, "source": ref("source"),
+    "decision_ref": {"description": "The gate decision under which the resource executed the call (spec 5.13.2, v0.3.24).", "type": "string"},
+    "post_checkpoint": {"description": "Digest of a revocation-log checkpoint seen after the effect (spec 5.12.7, v0.3.24).", "type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "proof": ref("proof")}, "effect")
 schemas["call_statement"] = obj("call_statement", "CallStatement (spec 5.14). Signed by role observer: the observer's account of one tool call.",
     ["invocation", "observed_by", "disposition", "effect_count", "t"], {
     "id": ref("ref"), "invocation": ref("ref"), "observed_by": {"type": "string"},
@@ -187,7 +198,10 @@ schemas["revocation"] = obj("revocation", "Revocation (spec 5.12). Signed by rol
 schemas["status"] = obj("status", "Revocation status assertion (spec 5.12). Signed by role issuer.", ["target", "as_of"], {
     "id": ref("ref"), "target": ref("ref"), "as_of": ref("time"), "revoked_at": ref("time"),
     "standing": {"description": "The root grantor's standing (spec 5.12.4, v0.3.18).", "enum": ["in_force", "ended"]},
-    "ended_at": ref("time"), "signer": {"description": "The group that signs this record as a body, with proofs (spec 12.5.2, v0.3.23).", "type": "string"},
+    "ended_at": ref("time"), "exp": {"description": "Until when the status may be relied on, as a staple (spec 5.12.6, v0.3.24).", "$ref": C + "time"},
+    "lookup": {"description": "answered, or a signed account of a lookup that gave no answer or was never made (spec 5.12.6, v0.3.24).", "enum": ["answered", "unavailable", "not_attempted"]},
+    "retry_after": {"description": "When an unavailable lookup can be retried (spec 5.12.6, v0.3.24).", "$ref": C + "time"},
+    "signer": {"description": "The group that signs this record as a body, with proofs (spec 12.5.2, v0.3.23).", "type": "string"},
     "proofs": {"description": "A proof set: one version-2 proof per member of the signer group (spec 12.5.2, v0.3.23).", "type": "array", "minItems": 1, "items": ref("proof")}, "proof": ref("proof")}, "status")
 schemas["decision"] = obj("decision", "ContinuityDecision (spec 5.13). Signed by role host.", ["invocation", "outcome", "phase"], {
     "id": ref("ref"), "invocation": ref("ref"), "outcome": {"enum": ["preserved", "violated", "unresolved"]},
@@ -196,13 +210,27 @@ schemas["decision"] = obj("decision", "ContinuityDecision (spec 5.13). Signed by
     "phase": {"enum": ["pre_execution", "post_execution", "simulation"]},
     "quarantined": {"type": "array", "items": ref("ref")}, "reason": {"type": "string"},
     "safe_alternatives": {"type": "array", "items": ref("executed_body")}, "evidence_refs": {"type": "array", "items": ref("ref")},
-    "enforcement": ref("enforcement"), "proof": ref("proof")}, "decision")
+    "enforcement": ref("enforcement"),
+    "invocation_digest": {"description": "Digest of the exact call decided on (spec 5.13.2, v0.3.24).", "type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "chain_digest": {"description": "Digest of the list of the grant chain's digests (spec 5.13.2, v0.3.24).", "type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "pre_checkpoint": {"description": "Digest of the revocation-log checkpoint the gate saw (spec 5.12.7, v0.3.24).", "type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "staple": {"description": "Digest of the signed status the gate relied on (spec 5.12.6, v0.3.24).", "type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "policy_digest": {"description": "The policy the gate decided under (spec 5.13.2, v0.3.24).", "type": "string"},
+    "proof": ref("proof")}, "decision")
+schemas["checkpoint"] = obj("checkpoint", "A revocation log's signed tree head (spec 5.12.7, v0.3.24). Signed by role log; cosigned by witnesses.", ["log", "size", "root", "t"], {
+    "log": {"type": "string"}, "size": {"type": "integer", "minimum": 0}, "root": {"type": "string", "pattern": "^[0-9a-f]{64}$"}, "t": ref("time"),
+    "cosignatures": {"type": "array", "items": ref("proof")}, "proof": ref("proof")}, "checkpoint")
+schemas["inclusion"] = {"$schema": "https://json-schema.org/draft/2020-12/schema", "$id": BASE + "inclusion.json", "title": "inclusion",
+    "description": "Proof that a revocation is included in a revocation log (spec 5.12.7, v0.3.24; RFC 9162 Section 2.1.3). Unsigned: checked against a checkpoint's root.",
+    "type": "object", "required": ["log", "digest", "index", "size", "path"], "additionalProperties": False,
+    "properties": {"log": {"type": "string"}, "digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"}, "index": {"type": "integer", "minimum": 0},
+                   "size": {"type": "integer", "minimum": 1}, "path": {"type": "array", "items": {"type": "string", "pattern": "^[0-9a-f]{64}$"}}}}
 arr = lambda n: {"type": "array", "items": {"$ref": n + ".json"}}
 schemas["packet"] = obj("packet", "A packet of AMEP objects submitted for evaluation (spec 5.2).", [], {
     "amep_version": {"type": "string"}, "mandates": arr("mandate"), "delegations": arr("delegation"), "intents": arr("intent"),
     "interpretations": arr("interpretation"), "invocations": arr("invocation"), "effects": arr("effect"),
     "approvals": arr("approval"), "revocations": arr("revocation"), "statuses": arr("status"), "findings": arr("finding"),
-    "decisions": arr("decision"), "call_statements": arr("call_statement"), "pinned_adapters": {"type": "object", "additionalProperties": {"type": "string"}}})
+    "decisions": arr("decision"), "call_statements": arr("call_statement"), "checkpoints": arr("checkpoint"), "inclusions": arr("inclusion"), "pinned_adapters": {"type": "object", "additionalProperties": {"type": "string"}}})
 schemas["keyset"] = {
     "$schema": "https://json-schema.org/draft/2020-12/schema", "$id": BASE + "keyset.json", "title": "keyset",
     "description": "Key set served at /.well-known/amep-keys.json (spec 12.4, 12.5).", "type": "object",
@@ -213,12 +241,20 @@ schemas["keyset"] = {
                        "operator": {"type": "string", "minLength": 1, "description": "Identifier of the organisation that controls this key (spec 12.5). Keys with the same operator are one party for observer independence (I10)."},
                        "clock_skew": {"type": "number", "minimum": 0, "description": "The most, in seconds, by which the times this key's signer reports may differ from true time (spec 5.12.2, v0.3.4). Verifiers refuse a value above 3600 as malformed."},
                        "controller": {"type": "string", "minLength": 1, "description": "Identifier of the party that holds this key, such as an agent or a person (spec 12.5, v0.3.13). Used to check who may delegate (spec 5.5) and whose signature an actor_proof is (spec 5.8.4)."},
-                       "roles": {"type": "array", "minItems": 1, "items": {"enum": ["issuer", "host", "observer", "approver", "agent"]}},
+                       "roles": {"type": "array", "minItems": 1, "items": {"enum": ["issuer", "host", "observer", "approver", "agent", "log", "witness"]}},
                        "nbf": {"$ref": C + "time"}, "exp": {"$ref": C + "time"}, "revoked": {"type": "boolean"},
                        "revoked_at": {"description": "The instant from which this key signs nothing (spec 12.4, v0.3.22).", "$ref": C + "time"},
                        "retirement": {"description": "Grants this key signed before its interval ended, by digest (spec 12.4.1, v0.3.22).", "type": "object",
                                       "additionalProperties": False, "required": ["grants"],
                                       "properties": {"grants": {"type": "array", "items": {"type": "string", "pattern": "^[0-9a-f]{64}$"}}}},
+                       "log": {"description": "For a key with role log: the log it signs checkpoints for, its witnesses and their quorum (spec 5.12.7, v0.3.24).", "type": "object",
+                               "additionalProperties": False, "required": ["id"], "properties": {"id": {"type": "string"}, "witnesses": {"type": "array", "items": {"type": "string"}},
+                                                                                                    "quorum": {"type": "integer", "minimum": 0}}},
+                       "attested": {"description": "The relying party's record of an attestation result for this key (spec 12.5.3, v0.3.24; RFC 9334).", "type": "object",
+                                    "additionalProperties": False, "required": ["measurement", "policy_digest", "tcb", "tcb_min", "evidence_t", "max_age"],
+                                    "properties": {"measurement": {"type": "string", "pattern": "^[0-9a-f]{64,128}$"}, "policy_digest": {"type": "string"},
+                                                   "tcb": {"type": "integer"}, "tcb_min": {"type": "integer"}, "evidence_t": {"$ref": C + "time"},
+                                                   "max_age": {"type": "number", "minimum": 0}, "verifier": {"type": "string"}}},
                        "group": {"description": "A group of keys that acts as a body: a record it signs counts only with proofs from at least threshold distinct members (spec 12.5.2, v0.3.23).", "type": "object",
                                  "additionalProperties": False, "required": ["members", "threshold"],
                                  "properties": {"members": {"type": "array", "minItems": 1, "items": {"type": "string"}}, "threshold": {"type": "integer", "minimum": 1}}},

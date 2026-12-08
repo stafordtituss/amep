@@ -411,6 +411,132 @@
    "since": 15
   }
  },
+ "revocation-log": {
+  "kid": "revocation-log",
+  "alg": "Ed25519",
+  "x": "52e35a8ea4b861b3b5577f5dfcaa26d88366e5978ef819465c9b791608ca876f",
+  "roles": [
+   "log"
+  ],
+  "operator": "op:log.example",
+  "log": {
+   "id": "log:revocations",
+   "witnesses": [
+    "witness-1",
+    "witness-2",
+    "witness-3"
+   ],
+   "quorum": 2
+  }
+ },
+ "witness-1": {
+  "kid": "witness-1",
+  "alg": "Ed25519",
+  "x": "64ff80c8de886a582a39fe843bfe9bb351b794c0792fbbdcd0f596296f9c56fc",
+  "roles": [
+   "witness"
+  ],
+  "operator": "op:witness-1.example"
+ },
+ "witness-2": {
+  "kid": "witness-2",
+  "alg": "Ed25519",
+  "x": "ebd0d0501701534f8b50730b75bc2933592d35ffcc8d08f835d4cd56dcdfcb64",
+  "roles": [
+   "witness"
+  ],
+  "operator": "op:witness-2.example"
+ },
+ "witness-3": {
+  "kid": "witness-3",
+  "alg": "Ed25519",
+  "x": "778c74d484539d74d82ffb4f5ad015d7931cf623c47e433ee9911d432c0df94a",
+  "roles": [
+   "witness"
+  ],
+  "operator": "op:log.example"
+ },
+ "gate-attested-echoed": {
+  "kid": "gate-attested-echoed",
+  "alg": "Ed25519",
+  "x": "27c759c015d0ca1d24493bfa6c375cf1a00595909ec792a347f62ab4bf57e26f",
+  "roles": [
+   "host",
+   "observer"
+  ],
+  "operator": "op:agent-platform.example",
+  "attested": {
+   "measurement": "a858d2e222e2aa57ffbdcd316cef8a337919e918331384ca727dfba530af0f35",
+   "policy_digest": "policy:payments-v3",
+   "tcb": 7,
+   "tcb_min": 7,
+   "evidence_t": 5,
+   "max_age": 60
+  }
+ },
+ "resource-own-operator": {
+  "kid": "resource-own-operator",
+  "alg": "Ed25519",
+  "x": "fee7fc336b7b46e589985149f91039e0756791cbc7b5a4e2f705d7859b8c3360",
+  "roles": [
+   "observer"
+  ],
+  "operator": "op:agent-platform.example"
+ },
+ "gate-attested-old-tcb": {
+  "kid": "gate-attested-old-tcb",
+  "alg": "Ed25519",
+  "x": "790a398c1d5d259fdf22516d878e5b318d20e06dfe9fd200009589f4186a8aa0",
+  "roles": [
+   "host",
+   "observer"
+  ],
+  "operator": "op:agent-platform.example",
+  "attested": {
+   "measurement": "a858d2e222e2aa57ffbdcd316cef8a337919e918331384ca727dfba530af0f35",
+   "policy_digest": "policy:payments-v3",
+   "tcb": 6,
+   "tcb_min": 7,
+   "evidence_t": 5,
+   "max_age": 60
+  }
+ },
+ "gate-attested-stale": {
+  "kid": "gate-attested-stale",
+  "alg": "Ed25519",
+  "x": "d14dbbad15c21c1f7e67c462a6aa63c23344beaa0306b21713bb153d0f701d29",
+  "roles": [
+   "host",
+   "observer"
+  ],
+  "operator": "op:agent-platform.example",
+  "attested": {
+   "measurement": "a858d2e222e2aa57ffbdcd316cef8a337919e918331384ca727dfba530af0f35",
+   "policy_digest": "policy:payments-v3",
+   "tcb": 7,
+   "tcb_min": 7,
+   "evidence_t": -100,
+   "max_age": 60
+  }
+ },
+ "gate-attested-no-echo": {
+  "kid": "gate-attested-no-echo",
+  "alg": "Ed25519",
+  "x": "e684f50c25cd4cfc490c1f45e352b53040b5849932f0d3987b2925eecb2c65d4",
+  "roles": [
+   "host",
+   "observer"
+  ],
+  "operator": "op:agent-platform.example",
+  "attested": {
+   "measurement": "a858d2e222e2aa57ffbdcd316cef8a337919e918331384ca727dfba530af0f35",
+   "policy_digest": "policy:payments-v3",
+   "tcb": 7,
+   "tcb_min": 7,
+   "evidence_t": 5,
+   "max_age": 60
+  }
+ },
  "agent-recruiter-host": {
   "kid": "agent-recruiter-host",
   "alg": "Ed25519",

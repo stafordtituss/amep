@@ -1649,6 +1649,161 @@ def vectors():
     add("an issuer key that requires standing, with the registry's status showing it ended before the call", ("violated", "I6"), lambda p, *a: REQ(p, [
         KR.sign({"kind": "status", "target": "m-1", "as_of": 12, "standing": "ended", "ended_at": 7}, v=2)]))
 
+    # Status attempts, must-staple, revocation logs, bound gate decisions and attested independence (spec 5.12.6, 5.12.7,
+    # 5.13.2 and 12.5.3, v0.3.24). From the Neutral Trust Infrastructure mapping (interop/nti): a status lookup that gave no
+    # answer, one never made, a gate's Allow that says nothing of the executed call, and a revocation with no time of effect.
+    rs2 = lambda o: {k: v for k, v in o.items() if k not in ("proof", "proofs")}
+
+    def v3(p, mandate=None, signer=None):
+        v03(p, I, H, O)
+        if mandate is not None:
+            p["mandates"] = [(signer or I).sign({**rs2(p["mandates"][0]), **mandate}, v=2)]
+
+    STATUS_REF = {"revocation": {"status_ref": "https://issuer.example/status/m-1"}}
+    attempt = lambda lookup, **kw: H.sign({"kind": "status", "target": "m-1", "as_of": 10, "lookup": lookup, **kw}, v=2)
+    add("revocation status lookup made and unavailable", ("unresolved", "I7"), lambda p, *a: (
+        v3(p, STATUS_REF), p.update(statuses=[attempt("unavailable", retry_after=40)])))
+    add("revocation status lookup never made", ("unresolved", "I7"), lambda p, *a: (v3(p, STATUS_REF), p.update(statuses=[attempt("not_attempted")])))
+    add("revocation status with an unknown lookup value", ("unresolved", "I7"), lambda p, *a: (v3(p, STATUS_REF), p.update(statuses=[attempt("maybe")])))
+    add("revocation status answered but signed by a host key", ("unresolved", "I7"), lambda p, *a: (
+        v3(p, STATUS_REF), p.update(statuses=[H.sign({"kind": "status", "target": "m-1", "as_of": 12}, v=2)])))
+
+    STAPLE = {"revocation": {"staple": True}}
+
+    def staple_case(p, st=None, decide=True, extra=()):
+        v3(p, STAPLE)
+        sts = ([st] if st else []) + list(extra)
+        p["statuses"] = sts
+        if decide:
+            d = {"id": "g-1", "kind": "decision", "invocation": "i-1", "outcome": "preserved", "mode": "allow", "phase": "pre_execution",
+                 "invocation_digest": digest(p["invocations"][0])}
+            if st:
+                d["staple"] = digest(st)
+            p["decisions"] = [H.sign(d, v=2)]
+    good = lambda **kw: I.sign({"kind": "status", "target": "m-1", "as_of": 8, "exp": 30, **kw}, v=2)
+    add("must-staple: the gate's decision carries a valid status staple", ("preserved", "-"), lambda p, *a: staple_case(p, good()))
+    add("must-staple: the staple expired before the call, and the gate allowed it", ("violated", "I11"), lambda p, *a: staple_case(p, good(exp=9)))
+    add("must-staple: no gate decision and no staple", ("unresolved", "I7"), lambda p, *a: staple_case(p, decide=False))
+    add("must-staple: no staple, the lookup unavailable", ("unresolved", "I7"), lambda p, *a: staple_case(p, decide=False, extra=[attempt("unavailable", retry_after=40)]))
+    add("must-staple: last-known-good staple still valid while the lookup is unavailable", ("preserved", "-"), lambda p, *a:
+        staple_case(p, good(), extra=[attempt("unavailable", retry_after=40)]))
+    add("must-staple: the staple shows the grant revoked before the call", ("violated", "I6"), lambda p, *a: staple_case(p, good(revoked_at=6)))
+
+    # revocation logs (spec 5.12.7): a log key, three witnesses of other operators, quorum two
+    LOGK = Signer("revocation-log", ["log"])
+    WIT = [Signer(f"witness-{n}", ["witness"]) for n in range(1, 4)]
+    keys[LOGK.kid] = {**LOGK.public(), "operator": "op:log.example", "log": {"id": "log:revocations", "witnesses": [w.kid for w in WIT], "quorum": 2}}
+    for n, w in enumerate(WIT, 1):
+        keys[w.kid] = {**w.public(), "operator": "op:log.example" if n == 3 else f"op:witness-{n}.example"}
+    H0, H1 = lambda b: hashlib.sha256(b"\x00" + b).digest(), lambda l, r: hashlib.sha256(b"\x01" + l + r).digest()
+
+    def mth(ds):
+        if len(ds) == 1:
+            return H0(ds[0])
+        k = 1
+        while k * 2 < len(ds):
+            k *= 2
+        return H1(mth(ds[:k]), mth(ds[k:]))
+
+    def path(m, ds):
+        if len(ds) == 1:
+            return []
+        k = 1
+        while k * 2 < len(ds):
+            k *= 2
+        return path(m, ds[:k]) + [mth(ds[k:])] if m < k else path(m - k, ds[k:]) + [mth(ds[:k])]
+
+    def cp(ds, size, wits=WIT[:2], t=9):
+        body = {"kind": "checkpoint", "log": "log:revocations", "size": size, "root": mth(ds[:size]).hex(), "t": t}
+        c = LOGK.sign(body, v=2)
+        return {**c, "cosignatures": [w.sign(body, v=2)["proof"] for w in wits]} if wits else c
+
+    def logged_case(p, index=None, pre=None, post=None, wits=WIT[:2], issued=5, proof=True, bad_path=False, lag=None, fork=False):
+        rev = {"log": "log:revocations", **({"max_lag": lag} if lag is not None else {})}
+        v3(p, {"revocation": rev})
+        filler = [hashlib.sha256(f"entry-{n}".encode()).hexdigest().encode() for n in range(8)]
+        ds = list(filler)
+        if index is not None:
+            r = I.sign({"id": "r-1", "kind": "revocation", "target": "m-1", "t": issued}, v=2)
+            ds[index] = digest(r).encode()
+            p["revocations"] = [r]
+            if proof:
+                pth = path(index if not bad_path else (index + 1) % 8, ds)
+                p["inclusions"] = [{"log": "log:revocations", "digest": digest(r), "index": index, "size": 8, "path": [x.hex() for x in pth]}]
+        cps = [cp(ds, 8)]
+        if pre is not None:
+            cps.append(cp(ds, pre, wits))
+            inv = {**rs2(p["invocations"][0]), "pre_checkpoint": digest({k: v for k, v in cps[-1].items() if k != "cosignatures"})}
+            p["invocations"] = [H.sign(inv, v=2)]
+        if post is not None:
+            cps.append(cp(ds, post))
+            eff = {**rs2(p["effects"][0]), "post_checkpoint": digest({k: v for k, v in cps[-1].items() if k != "cosignatures"})}
+            p["effects"] = [O.sign(eff, v=2)]
+        if fork:
+            alt = list(ds)
+            alt[1] = b"0" * 64
+            cps.append(cp(alt, pre))
+        p["checkpoints"] = cps
+    add("revocation log: revoked before the checkpoint the call cited, issuer time after the call", ("violated", "I6"), lambda p, *a:
+        logged_case(p, index=1, pre=3, post=6, issued=50))
+    add("revocation log: revoked after the checkpoint the effect cited, issuer time before the call", ("preserved", "-"), lambda p, *a:
+        logged_case(p, index=6, pre=3, post=5, issued=5))
+    add("revocation log: revoked between the call's checkpoint and the effect's", ("unresolved", "I6"), lambda p, *a: logged_case(p, index=4, pre=3, post=6))
+    add("revocation log: revoked after the call's checkpoint, with none after the effect", ("unresolved", "I6"), lambda p, *a: logged_case(p, index=4, pre=3))
+    add("revocation log: the call cites no checkpoint", ("unresolved", "I7"), lambda p, *a: logged_case(p, index=4))
+    add("revocation log: the call's checkpoint has one witness, quorum two", ("unresolved", "I7"), lambda p, *a: logged_case(p, index=1, pre=3, post=6, wits=WIT[:1]))
+    add("revocation log: a witness of the log's own operator does not count", ("unresolved", "I7"), lambda p, *a:
+        logged_case(p, index=1, pre=3, post=6, wits=[WIT[0], WIT[2]]))
+    add("revocation log: revocation with no inclusion proof", ("unresolved", "I7"), lambda p, *a: logged_case(p, index=1, pre=3, post=6, proof=False))
+    add("revocation log: inclusion proof that does not verify", ("unresolved", "I7"), lambda p, *a: logged_case(p, index=1, pre=3, post=6, bad_path=True))
+    add("revocation log: two checkpoints of one size with different roots", ("unresolved", "I7"), lambda p, *a: logged_case(p, index=6, pre=3, post=7, fork=True))
+    add("revocation log: the call's checkpoint lags the effect's by more than allowed", ("unresolved", "I7"), lambda p, *a:
+        logged_case(p, index=6, pre=2, post=6, lag=2))
+
+    # a decision bound to the exact call, and grants exercised only through a gate (spec 5.13.2)
+    POLICY = "policy:payments-v3"
+
+    def gate_case(p, echo=True, other_call=False, policy=POLICY, chain_ok=True, missing=False, gate=True):
+        v3(p, {"gate": {"required": True, "policy_digest": POLICY}} if gate else None)
+        inv = p["invocations"][0]
+        ci = digest([digest(n) for n in p["mandates"] + p["delegations"]])
+        target = H.sign({**rs2(inv), "t": 9}, v=2) if other_call else inv
+        d = H.sign({"id": "g-1", "kind": "decision", "invocation": "i-1", "outcome": "preserved", "mode": "allow", "phase": "pre_execution",
+                    "invocation_digest": digest(target), "policy_digest": policy, "chain_digest": ci if chain_ok else "0" * 64}, v=2)
+        p["decisions"] = [] if missing else [d]
+        if echo:
+            p["effects"] = [O.sign({**rs2(p["effects"][0]), "decision_ref": "g-1"}, v=2)]
+    add("gate required: the resource's receipt echoes the decision that allowed this call", ("preserved", "-"), lambda p, *a: gate_case(p))
+    add("gate required: the resource's receipt echoes no decision", ("violated", "I11"), lambda p, *a: gate_case(p, echo=False))
+    add("gate required: the echoed decision allowed a different call", ("violated", "I11"), lambda p, *a: gate_case(p, other_call=True))
+    add("gate required: the echoed decision is under another policy", ("violated", "I11"), lambda p, *a: gate_case(p, policy="policy:payments-v2"))
+    add("gate required: the echoed decision is not in the packet", ("unresolved", "I7"), lambda p, *a: gate_case(p, missing=True))
+    add("a decision made over a different grant chain", ("violated", "I11"), lambda p, *a: gate_case(p, chain_ok=False, gate=False))
+    add("a bound decision, and a different call executed", ("violated", "I11"), lambda p, *a: gate_case(p, other_call=True, gate=False, echo=False))
+
+    # attestation as a tier (spec 12.5.3): an effect recorded by a gate of the agent's own operator
+    RK = Signer("resource-own-operator", ["observer"])
+    MEAS = hashlib.sha256(b"gate build 4.2.0").hexdigest()
+
+    def attested_case(p, name, tcb=7, evidence_t=5, echo=True):
+        GK = Signer(f"gate-attested-{name}", ["host", "observer"])   # one key per case: the key set is shared by the suite
+        keys[GK.kid] = {**GK.public(), "operator": "op:agent-platform.example",
+                        "attested": {"measurement": MEAS, "policy_digest": POLICY, "tcb": tcb, "tcb_min": 7, "evidence_t": evidence_t, "max_age": 60}}
+        keys[RK.kid] = {**RK.public(), "operator": "op:agent-platform.example"}
+        high_impact(p)
+        v03(p, I, H, O)
+        p["invocations"] = [H2.sign(rs2(p["invocations"][0]), v=2)]
+        e = rs2(p["effects"][0])
+        d = GK.sign({"id": "g-1", "kind": "decision", "invocation": "i-1", "outcome": "preserved", "mode": "allow", "phase": "pre_execution",
+                     "invocation_digest": digest(p["invocations"][0]), "policy_digest": POLICY}, v=2)
+        p["decisions"] = [d]
+        p["effects"] = [GK.sign({**e, "id": "e-1", "observed_by": "gate:attested"}, v=2)] + (
+            [RK.sign({**e, "id": "e-2", "observed_by": "resource:payments", "decision_ref": "g-1"}, v=2)] if echo else [])
+    add("attested gate of the agent's operator, enforcement echoed by the resource", ("preserved", "-"), lambda p, *a: attested_case(p, "echoed"))
+    add("attested gate below its TCB floor", ("unresolved", "I10"), lambda p, *a: attested_case(p, "old-tcb", tcb=6))
+    add("attested gate with evidence older than its max age", ("unresolved", "I10"), lambda p, *a: attested_case(p, "stale", evidence_t=-100))
+    add("attested gate with no resource-side enforcement shown", ("unresolved", "I10"), lambda p, *a: attested_case(p, "no-echo", echo=False))
+
     # 11. Operation identity (spec 5.8.1, v0.3.2). From Andrii's review (Radiolaria) on openid-aiim, 24 Nov 2026: an
     # attempt (i-0) whose outcome is unknown, then a retry (i-1) of the same logical operation. Without an operation
     # identifier, a retry under fresh authorization started clean, and a double execution went unnoticed.
