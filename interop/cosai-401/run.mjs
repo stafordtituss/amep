@@ -2,7 +2,7 @@
 // The AMEP column of the shared conformance run for CoSAI WS4's action-bound one-time approval RFC
 // (cosai-oasis/ws4-secure-design-agentic-systems#401, v4). The cases and their expected verdicts are SangHyun Hwang's,
 // published in nimadflow/action-bound-approval-ref conformance/shared-run/cases/ (Apache-2.0) and vendored unchanged in
-// vendor/cases/ from commit 91e5c78. Each case is mapped to a signed AMEP packet and evaluated by AMEP's verifier; AMEP's
+// vendor/cases/ from commit dfc7242 (the v5 worked example). Each case is mapped to a signed AMEP packet and evaluated by AMEP's verifier; AMEP's
 // expected verdict for each mapping is stated below, before the run.
 //   node interop/cosai-401/run.mjs   (from the repository root) writes keys.json, results.json, RESULTS.md and packets/
 // No code from the reference repository is run.
@@ -56,21 +56,21 @@ const executed = (inv, t, x = APPROVED) => sign(GATEWAY, sdk.effect(`e-${inv.id}
 
 const T = CASES;
 const att0 = (signer) => { const i = call("i-0", T["att-0000"].inputs.action.attempted_at, APPROVED_DIGEST);
-  return [i, statement(signer, i, "not_executed", T["att-0000"].inputs.action.attempted_at, { dispatched: false })]; };
+  return [i, statement(signer, i, "not_executed", T["att-0000"].inputs.action.attempted_at, { dispatched: false, observed: signer === GATEWAY ? APPROVED_DIGEST : undefined })]; };
 const i1 = call("i-1", "2026-12-07T10:02:11Z", APPROVED_DIGEST);
 const att1 = () => [i1, statement(GATEWAY, i1, "outcome_unknown", "2026-12-07T10:02:41Z", { dispatched: true, observed: APPROVED_DIGEST })];
 const i2 = call("i-2", "2026-12-07T10:03:40Z", APPROVED_DIGEST);
 const att2 = () => [i2, statement(GATEWAY, i2, "not_executed", "2026-12-07T10:03:40Z", { dispatched: false })];
 
 const cases = [
-  { id: "att-0000", variant: "refusal recorded by the dispatching party (another operator); follow-up attempt at 10:02:11 runs",
+  { id: "att-0000", variant: "v5: refusal recorded by the dispatching party (another operator) over the bytes it was about to send; follow-up attempt at 10:02:11 runs",
     objects: () => { const [i0, s0] = att0(GATEWAY); const f = call("i-1", "2026-12-07T10:02:11Z", APPROVED_DIGEST);
       return [approval("ap-1"), i0, s0, f, executed(f, "2026-12-07T10:02:12Z"), statement(GATEWAY, f, "completed", "2026-12-07T10:02:12Z", { dispatched: true, observed: APPROVED_DIGEST })]; },
     amep_expected: ["preserved", "-"], reading: "match: the refusal before send leaves the approval unspent, and the follow-up runs under it" },
-  { id: "att-0000", variant: "refusal recorded by the agent platform itself (the host's own operator), as in the worked example; same follow-up",
+  { id: "att-0000 (v4 record)", variant: "v4: refusal recorded by the agent platform itself (the host's own operator); same follow-up. Kept to show why v5 moved the refusal to the dispatcher",
     objects: () => { const [i0, s0] = att0(PLATFORM); const f = call("i-1", "2026-12-07T10:02:11Z", APPROVED_DIGEST);
       return [approval("ap-1"), i0, s0, f, executed(f, "2026-12-07T10:02:12Z"), statement(GATEWAY, f, "completed", "2026-12-07T10:02:12Z", { dispatched: true, observed: APPROVED_DIGEST })]; },
-    amep_expected: ["violated", "I8"], reading: "divergence, from R2.7.5 itself: for a high-impact call, a no-dispatch record from the host's own operator is not positive evidence that nothing left, so the attempt is unknown (R2.4.2), the approval stays spent, and the follow-up under it is a second use" },
+    amep_expected: ["violated", "I8"], reading: "as R2.7.5 requires: a high-impact no-dispatch record from the host's own operator is not positive evidence that nothing left, so the attempt is unknown (R2.4.2), the approval stays spent, and the follow-up under it is a second use. The v4 worked example expected otherwise; v5 changed the example, not the rule" },
   { id: "att-0001", variant: "sent, then a timeout; the gateway signs outcome_unknown with the digest of what it sent",
     objects: () => [approval("ap-1"), ...att1()], amep_expected: ["unresolved", "I7"],
     reading: "match: outcome unknown (gap: receipt), the approval spent, the observed digest carried on the gateway's statement (outcome_unknown, suite v0.3.21)" },
@@ -101,7 +101,7 @@ const cases = [
 ];
 
 mkdirSync(join(here, "packets"), { recursive: true });
-const rows = [], out = { reference: "nimadflow/action-bound-approval-ref@91e5c78d042c88924f2d3d5a10570aa3f3331d09 conformance/shared-run/cases", cases: [] };
+const rows = [], out = { reference: "nimadflow/action-bound-approval-ref@dfc7242a1410038af2c4be3d460757a5ba3942b9 conformance/shared-run/cases (v5)", cases: [] };
 // The published digests, recomputed from the published bytes.
 const recomputed = {
   approved: sha(T["att-0000"].inputs.approved_invocation_canonical_utf8) === APPROVED_DIGEST,
@@ -112,7 +112,7 @@ const recomputed = {
 out.recomputed_digests_match = recomputed;
 for (const [n, c] of cases.entries()) {
   const p = sdk.packet([mandate(), interp(), ...c.objects()], { amepVersion: "0.3" });
-  const name = `${String(n + 1).padStart(2, "0")}-${c.id}`;
+  const name = `${String(n + 1).padStart(2, "0")}-${c.id.replace(/ \(v4 record\)/, "-v4-record")}`;
   writeFileSync(join(here, "packets", `${name}.json`), JSON.stringify(p, null, 1) + "\n");
   const { verdict, results } = verifyPacket(p, KEYS);
   const pass = verdict.outcome === c.amep_expected[0] && (verdict.invariant ?? "-") === c.amep_expected[1];

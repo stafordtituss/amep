@@ -119,12 +119,13 @@
    "effect_count": 0,
    "t": "2026-12-07T10:01:50Z",
    "invocation_digest": "ed4c221fa8e240bac823bb59623a66e299758e3a955ebdf08d73431f16afd9cf",
+   "args_digest": "1ba00ea744a13e6e4a3654b19550be25c6b596cdf81397009ea2d68d7e4186aa",
    "dispatched": false,
    "proof": {
     "kid": "payment-gateway",
     "alg": "Ed25519",
     "v": 2,
-    "sig": "09763c2a4d138b6a4d3d9d6205421f891e2fb5c2010e0a7a3af8e1be97edd7c42eec01c4f73c7505af5ece68d26617c9ae86dbb4b347a4f97b2ff579e1d0b605"
+    "sig": "a17bc934398c0880f9bbb4397b2b9c5ddce12e30610554a7129ae2a38f0833432ec0677e9f0021693bced3574dee2123f7e804b66c2329136be236dda9d1170f"
    }
   },
   {
