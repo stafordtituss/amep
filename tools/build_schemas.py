@@ -152,6 +152,7 @@ schemas["call_statement"] = obj("call_statement", "CallStatement (spec 5.14). Si
     "id": ref("ref"), "invocation": ref("ref"), "observed_by": {"type": "string"},
     "disposition": {"enum": ["completed", "not_executed", "failed_after_effects"]},
     "effect_count": {"type": "integer", "minimum": 0}, "t": ref("time"),
+    "dispatched": {"description": "Whether the call left the party that dispatches it (spec 5.14, v0.3.21). false only with not_executed.", "type": "boolean"},
     "invocation_digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"}, "args_digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"}, "source": ref("source"), "proof": ref("proof")}, "call_statement")
 schemas["approval"] = obj("approval", "ApprovalBinding (spec 5.10). Signed by role approver. The digest excludes t. Exactly one of effect_digest and effect_digests (an operation approval, v0.3). A max_value (a capped approval, v0.3) goes only beside effect_digest, which then excludes value.amount too.", ["id", "presence"], {
     "id": ref("ref"), "effect_digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
@@ -161,6 +162,7 @@ schemas["approval"] = obj("approval", "ApprovalBinding (spec 5.10). Signed by ro
                   "properties": {"amount": ref("amount"), "unit": ref("unit")}},
     "presence": {"enum": ["webauthn", "chat_user", "host_ui", "none"]}, "approver": {"type": "string"},
     "resource_version": {"type": "string"}, "nbf": ref("time"), "expiry": ref("time"), "consumed": {"type": "boolean"},
+    "spent_at": {"description": "When the single-use approval is spent (spec 5.10, v0.3.21): on execution (the default) or on dispatch.", "enum": ["execution", "dispatch"]},
     "findings": {"description": "For a principal's confirmation: the ids of the findings the principal was shown (spec 5.11, v0.3.3).",
                  "type": "array", "minItems": 1, "items": ref("ref")},
     "proof": ref("proof")}, "approval")

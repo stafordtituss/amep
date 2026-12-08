@@ -36,14 +36,14 @@ The first seven ran on the reference checker `vrcheck.py` at commit `ba9ea21`, 7
 
 **av03 and an03 side by side** separate two answers a reader could confuse. av03's check ran and found the evidence insufficient: released, PASS, with the result `unresolved`. an03's check did not run: held, NOT RUN. An `unresolved` verdict is a result the re-run reproduces; it is never a NOT RUN. No record was changed to make the checker agree. The records are regenerated, and rerun, whenever AMEP's Python verifier changes, since each one names the exact build.
 
-## The full suite: 460 records, expected results published first
+## The full suite: 467 records, expected results published first
 
-`suite.py` writes one record per single-packet vector of AMEP's three suites: the core suite (421), the W3C delegation-continuity suite (23) and the approval-path suite (16). Each record cites its vector and that suite's own key set by SHA-256, under the same rule as above.
+`suite.py` writes one record per single-packet vector of AMEP's three suites: the core suite (428), the W3C delegation-continuity suite (23) and the approval-path suite (16). Each record cites its vector and that suite's own key set by SHA-256, under the same rule as above.
 
-- `suite/records.jsonl`: the 460 records, one canonical record per line.
-- `suite/expected.json`: for each, its source, its record digest, the stated result, and the expected checker outcome (released, PASS). The stated results are 126 preserved, 163 violated and 171 unresolved.
+- `suite/records.jsonl`: the 467 records, one canonical record per line.
+- `suite/expected.json`: for each, its source, its record digest, the stated result, and the expected checker outcome (released, PASS). The stated results are 128 preserved, 166 violated and 173 unresolved.
 
-These are published before any outside checker runs them. `suite.py --emit DIR` writes them in the reference vector format for `vrcheck.py`, and `run.py` with `VECTORS=DIR` runs them. Locally, the held rule reproduces all 460 stated results from each record's own evidence. That is a consistency check of this repository, not a run of the reference checker.
+These are published before any outside checker runs them. `suite.py --emit DIR` writes them in the reference vector format for `vrcheck.py`, and `run.py` with `VECTORS=DIR` runs them. Locally, the held rule reproduces all 467 stated results from each record's own evidence. That is a consistency check of this repository, not a run of the reference checker.
 
 The multi-packet sequences (`vectors/sequences/`) are outside the rule, which takes one vector and one key set.
 
@@ -60,7 +60,7 @@ The multi-packet sequences (`vectors/sequences/`) are outside the rule, which ta
     git clone https://github.com/diggertydog/verdict-record-test-vectors vrtv && git -C vrtv checkout ba9ea217610b3960fc5c7d1dfe692e581aeb43e2
     python3 -I interop/verdict-record/gen.py                   # regenerate (pins the verifier digest)
     VRTV=vrtv python3 -I interop/verdict-record/run.py         # the hand set; writes results.json
-    python3 -I interop/verdict-record/suite.py --emit /tmp/amep-suite-vectors   # the 460, in the reference format
+    python3 -I interop/verdict-record/suite.py --emit /tmp/amep-suite-vectors   # the 467, in the reference format
     VECTORS=/tmp/amep-suite-vectors RESULTS=suite-results.json VRTV=vrtv python3 -I interop/verdict-record/run.py
 
 `gen.py` refuses to write a record whose verdict differs from the vector's own expectation. Changing AMEP's Python verifier changes the digest, so `gen.py` must be rerun, and the old records then name a build the checker no longer holds, as an02 shows. As in the reference vectors, no container is included, and each vector supplies the record's upper time bound directly.
