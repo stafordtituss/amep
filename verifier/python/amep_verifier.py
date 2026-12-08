@@ -1493,6 +1493,18 @@ def vectors():
         lambda p, *a: dispatch_case(p, dispatched=False, completed_undispatched=True))
     add("approval with an unknown spent_at", ("unresolved", "I7"),
         lambda p, *a: dispatch_case(p, spent_at="settlement", dispatched=False))
+    # The RFC's fourth negative vector (#401 v4, R2.7, proposed by Jeff Leva): the host presents the approved invocation's
+    # digest, the dispatching party computes the digest of the bytes it was about to send ("amount":"1250.00") and refuses
+    # before send. The two args digests are the RFC's own published values, recomputed here from its canonical bytes.
+    def rfc401_fourth(p, *a):
+        dispatch_case(p, spent_at="dispatch", dispatched=False)
+        rs = lambda o: {k: v for k, v in o.items() if k != "proof"}
+        i0 = H.sign({**rs(p["invocations"][0]), "args_digest": "1ba00ea744a13e6e4a3654b19550be25c6b596cdf81397009ea2d68d7e4186aa"}, v=2)
+        p["invocations"] = [i0]
+        p["effects"] = []
+        p["call_statements"] = [O.sign({**rs(p["call_statements"][0]), "invocation_digest": digest(i0),
+                                        "args_digest": "5ee5bdc98f4dcdb6cca936375754cf8826529e36c912ac1801170b2605039a81"}, v=2)]
+    add("approved digest presented, other bytes about to be sent, refused before send (CoSAI WS4 RFC #401, fourth vector)", ("unresolved", "I7"), rfc401_fourth)
 
     # 11. Operation identity (spec 5.8.1, v0.3.2). From Andrii's review (Radiolaria) on openid-aiim, 24 Nov 2026: an
     # attempt (i-0) whose outcome is unknown, then a retry (i-1) of the same logical operation. Without an operation

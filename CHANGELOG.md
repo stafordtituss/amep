@@ -14,7 +14,7 @@ From CoSAI WS4's action-bound one-time approval RFC (cosai-oasis/ws4-secure-desi
   - `dispatch`, the RFC's rule: it is spent once the call leaves the dispatching party, or once the record can't show it didn't. A later call citing it is then `violated` (I8), not held.
 - **Spec 5.14, `dispatched`:** a call statement may say whether the call was sent. `false` goes only with `not_executed`, for a call refused before anything left, and only that releases an approval spent on dispatch.
 - **Spec 5.8.1, wording:** the text now states the order the verifiers use. "Executed twice" is checked before the approval rules, so a retry that both runs twice and reuses an approval is `violated` (I2). The earlier sentence said every operation rule came last.
-- **Suite v0.3.21:** 428 vectors (118 positive, 310 must-reject), 7 new. No existing vector changes outcome. The JSON Schemas and CDDL gain the two optional members.
+- **Suite v0.3.21:** 429 vectors (118 positive, 311 must-reject), 8 new, one of them the RFC's fourth negative vector with its own published digests (recomputed here). No existing vector changes outcome. The JSON Schemas and CDDL gain the two optional members.
 
 ## Ordering on two clocks: provenance, both directions, freshness (suite v0.3.20, unreleased)
 

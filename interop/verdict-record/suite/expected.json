@@ -3,17 +3,17 @@
  "core_sha256": "8dba63d7c2254cad48b2f2abff90cb63d63d0e084a6783e2bb59eac5030ba14c",
  "amep_protocol": "0.3.7",
  "counts": {
-  "core": 428,
+  "core": 429,
   "delegation-continuity": 23,
   "approval-path": 16
  },
- "total": 467,
+ "total": 468,
  "outcomes": {
   "preserved": 128,
   "violated": 166,
-  "unresolved": 173
+  "unresolved": 174
  },
- "records_jsonl_sha256": "2a40b81d978ec9244e57f0880d2872622b31b143758b3f196e0dc9919e3541eb",
+ "records_jsonl_sha256": "513de807f305d01a8799579cd7a673860a5603063ba26e475a62e302ff94cbd8",
  "vectors": [
   {
    "name": "core--positive--a-capped-approval-compares-amounts-as-decimals--999-99-under-1000-00",
@@ -3265,6 +3265,28 @@
      {
       "need": "approval",
       "ref": "ap-x"
+     }
+    ]
+   },
+   "expected": {
+    "state": "released",
+    "named": "PASS"
+   }
+  },
+  {
+   "name": "core--must-reject--approved-digest-presented--other-bytes-about-to-be-sent--refused-before-send--cosai-ws4-rfc--401--fou",
+   "suite": "core",
+   "source": "vectors/must-reject/approved-digest-presented--other-bytes-about-to-be-sent--refused-before-send--cosai-ws4-rfc--401--fourth-vector.json",
+   "keys": "vectors/keys.json",
+   "record_sha256": "46d86bb6c4b87780bfadacef6f1067a2b8994efb8d8adba2c727b91fbdda9f0f",
+   "stated": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "unaltered_call",
+      "ref": "i-0"
      }
     ]
    },
