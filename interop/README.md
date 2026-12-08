@@ -21,6 +21,7 @@ Each entry says whether its data is **synthetic** (constructed for the example),
 ### Payments and commerce
 | Example | What it shows | Data |
 |---|---|---|
+| [agt-adr0030](agt-adr0030/) | Approval-gated payments after a crash (microsoft/agent-governance-toolkit#4617): ten kill points as signed packets. A lost outcome after "consumed" is the same bytes whether the payment ran or not; with an attempt identity and the provider's own outcome record, each case is decidable. | synthetic |
 | [approval-path-attacks](approval-path-attacks/) | Attacks on step-up approvals (substitution, replay, splitting under a threshold and others) from arXiv:2610.21063, with the attacks evidence can't show listed separately. Draft, sent to the paper's authors for review. | synthetic |
 | [ap2](ap2/) | Agent Payments Protocol mandates, checked afterwards against the settled payment | synthetic |
 | [x402](x402/NOTES.md) | HTTP 402 payments as observed effects | notes |

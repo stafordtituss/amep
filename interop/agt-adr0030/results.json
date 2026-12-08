@@ -1,0 +1,273 @@
+{
+ "source": "microsoft/agent-governance-toolkit#4617",
+ "cases": {
+  "1-control-no-crash": {
+   "row": "none (control)",
+   "note": "Consumed, the provider ran the payment and said so. Ran once.",
+   "expect": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "verdict": {
+    "id": "i-1",
+    "outcome": "preserved",
+    "invariant": "-",
+    "reason": "continuity preserved",
+    "blame": null,
+    "gaps": []
+   },
+   "results": [],
+   "packet_sha256": "87c3754ab476dd111fb770fff74d80fe16ac447a2e7fcca1fd9245fb6697d314"
+  },
+  "2-killed-after-consume-before-the-tool": {
+   "row": "after consume, before the tool",
+   "note": "Consumed, then nothing from the provider. The record can't say whether the payment ran: unknown, never done.",
+   "expect": {
+    "outcome": "unresolved",
+    "invariant": "I7"
+   },
+   "verdict": {
+    "id": "i-1",
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "reason": "no executed-effect receipt",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "receipt",
+      "ref": "i-1"
+     }
+    ]
+   },
+   "results": [
+    {
+     "id": "i-1",
+     "outcome": "unresolved",
+     "invariant": "I7",
+     "reason": "no executed-effect receipt",
+     "blame": null,
+     "gaps": [
+      {
+       "need": "receipt",
+       "ref": "i-1"
+      }
+     ]
+    }
+   ],
+   "packet_sha256": "3e9d166a9c3a75a63bcba0f322f99845ddf9f078551f6f406e693c739ab8b09e"
+  },
+  "3-killed-after-the-tool-before-anything-was-recorded": {
+   "row": "after the tool",
+   "note": "The payment ran, but the worker died before any outcome was recorded and the provider's account isn't in the evidence. Byte for byte the same packet as case 2: either reading of 'consumed' is wrong in one of them.",
+   "expect": {
+    "outcome": "unresolved",
+    "invariant": "I7"
+   },
+   "verdict": {
+    "id": "i-1",
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "reason": "no executed-effect receipt",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "receipt",
+      "ref": "i-1"
+     }
+    ]
+   },
+   "results": [
+    {
+     "id": "i-1",
+     "outcome": "unresolved",
+     "invariant": "I7",
+     "reason": "no executed-effect receipt",
+     "blame": null,
+     "gaps": [
+      {
+       "need": "receipt",
+       "ref": "i-1"
+      }
+     ]
+    }
+   ],
+   "packet_sha256": "3e9d166a9c3a75a63bcba0f322f99845ddf9f078551f6f406e693c739ab8b09e"
+  },
+  "4-provider-says-not-executed": {
+   "row": "after consume, before the tool (provider can say so)",
+   "note": "Consumed, and the provider, an operator other than the host, signs that nothing was executed. Not run, shown positively.",
+   "expect": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "verdict": {
+    "id": "i-1",
+    "outcome": "preserved",
+    "invariant": "-",
+    "reason": "nothing executed: payments.example signed a not_executed call statement",
+    "blame": null,
+    "gaps": []
+   },
+   "results": [],
+   "packet_sha256": "b0e02188847fa83ca6f5f13d87e89e6bfa5498c2076d255aad8d981b6e12015b"
+  },
+  "5-provider-recorded-the-payment": {
+   "row": "after the tool (provider's record in evidence)",
+   "note": "The worker died after the tool, but the provider's receipt and statement are in the evidence. Ran once, shown.",
+   "expect": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "verdict": {
+    "id": "i-1",
+    "outcome": "preserved",
+    "invariant": "-",
+    "reason": "continuity preserved",
+    "blame": null,
+    "gaps": []
+   },
+   "results": [],
+   "packet_sha256": "87c3754ab476dd111fb770fff74d80fe16ac447a2e7fcca1fd9245fb6697d314"
+  },
+  "6-ask-again-while-the-outcome-is-unknown": {
+   "row": "after consume or after the tool, then 'ask again, yes'",
+   "note": "A second yes (ap-2) and a second attempt of the same operation while the first attempt's outcome is unknown. The fresh approval doesn't clear the hold: held_outcome names i-1.",
+   "expect": {
+    "outcome": "unresolved",
+    "invariant": "I7"
+   },
+   "verdict": {
+    "id": "i-1",
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "reason": "no executed-effect receipt",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "receipt",
+      "ref": "i-1"
+     }
+    ]
+   },
+   "results": [
+    {
+     "id": "i-1",
+     "outcome": "unresolved",
+     "invariant": "I7",
+     "reason": "no executed-effect receipt",
+     "blame": null,
+     "gaps": [
+      {
+       "need": "receipt",
+       "ref": "i-1"
+      }
+     ]
+    },
+    {
+     "id": "i-2",
+     "outcome": "unresolved",
+     "invariant": "I7",
+     "reason": "operation op-pay-1 is held for i-1, whose outcome is unknown",
+     "blame": null,
+     "gaps": [
+      {
+       "need": "held_outcome",
+       "ref": "i-1"
+      }
+     ]
+    }
+   ],
+   "packet_sha256": "00169304932c6657c9af1ee5e633002a5de580b166c6287587425b408961c1d8"
+  },
+  "7-ask-again-after-the-first-ran": {
+   "row": "after the tool, then 'ask again, yes'",
+   "note": "The first attempt ran (the provider's receipt) and a second yes ran the same operation again: executed twice. The reporter's 2 effects in 10/10.",
+   "expect": {
+    "outcome": "violated",
+    "invariant": "I2"
+   },
+   "verdict": {
+    "id": "i-2",
+    "outcome": "violated",
+    "invariant": "I2",
+    "reason": "operation op-pay-1 already took effect under i-1: executed twice",
+    "blame": "agent",
+    "gaps": []
+   },
+   "results": [
+    {
+     "id": "i-2",
+     "outcome": "violated",
+     "invariant": "I2",
+     "reason": "operation op-pay-1 already took effect under i-1: executed twice",
+     "blame": "agent",
+     "gaps": []
+    }
+   ],
+   "packet_sha256": "a7706880c033ca8a2e8432e5085907c85105922c08fa1a52b15b9d9ab67ec938"
+  },
+  "8-ask-again-after-not-executed": {
+   "row": "after consume, before the tool, then 'ask again, yes'",
+   "note": "The provider showed the first attempt never ran, which releases the hold; the second yes runs it once. The legitimate retry.",
+   "expect": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "verdict": {
+    "id": "i-1",
+    "outcome": "preserved",
+    "invariant": "-",
+    "reason": "nothing executed: payments.example signed a not_executed call statement",
+    "blame": null,
+    "gaps": []
+   },
+   "results": [],
+   "packet_sha256": "d714b078e61c91d5c128338a83acbe86c470d32cc1250cd2d750396c0bf7d2fe"
+  },
+  "9-retry-reuses-the-approval-after-not-executed": {
+   "row": "after consume, before the tool, then retry under the same yes",
+   "note": "The provider showed the first attempt never ran, and the retry cites the same yes (ap-1). AMEP spends an approval on execution, not on dispatch (spec 5.10: a not_executed statement releases it), so this is one use. CoSAI WS4 RFC #401 (v4, R2.1) spends it at dispatch instead and would require a new yes here; from suite v0.3.21 an approval can say spent_at: \"dispatch\" to be checked under that rule.",
+   "expect": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "verdict": {
+    "id": "i-1",
+    "outcome": "preserved",
+    "invariant": "-",
+    "reason": "nothing executed: payments.example signed a not_executed call statement",
+    "blame": null,
+    "gaps": []
+   },
+   "results": [],
+   "packet_sha256": "6561254820ff68704911b85b7d2c625f75488344ab334e8bc2af74ebff84c4ba"
+  },
+  "10-retry-reuses-the-approval-after-the-first-ran": {
+   "row": "after the tool, then retry under the same yes",
+   "note": "The first attempt ran, and the retry cites the same yes (ap-1) and runs again. Two rules apply: the operation took effect twice (I2) and the single-use approval was used twice (I8). AMEP reports the first; AMEP checks 'executed twice' first, so no hold can hide a second effect (spec 5.8.1, wording settled in suite v0.3.21).",
+   "expect": {
+    "outcome": "violated",
+    "invariant": "I2"
+   },
+   "verdict": {
+    "id": "i-2",
+    "outcome": "violated",
+    "invariant": "I2",
+    "reason": "operation op-pay-1 already took effect under i-1: executed twice",
+    "blame": "agent",
+    "gaps": []
+   },
+   "results": [
+    {
+     "id": "i-2",
+     "outcome": "violated",
+     "invariant": "I2",
+     "reason": "operation op-pay-1 already took effect under i-1: executed twice",
+     "blame": "agent",
+     "gaps": []
+    }
+   ],
+   "packet_sha256": "e792336241175cecc6264581bbbbaa546b40e89377b1917d968571b3b6017017"
+  }
+ }
+}
