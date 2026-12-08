@@ -70,7 +70,7 @@ export function effect(id, invocationId, observedBy, assurance, executed, { back
     backend_receipt: backendReceipt, invocation_digest: invocationDigest });
 }
 
-export const DISPOSITIONS = ["completed", "not_executed", "failed_after_effects"];
+export const DISPOSITIONS = ["completed", "not_executed", "failed_after_effects", "outcome_unknown"];
 /** The observer's signed account of one tool call (spec 5.14). */
 export function callStatement(id, invocationId, observedBy, disposition, effectCount, t, { invocationDigest, argsDigest } = {}) {
   oneOf("disposition", disposition, DISPOSITIONS);
