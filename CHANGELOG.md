@@ -5,6 +5,18 @@ Specification drafts, conformance-suite versions and package versions are listed
 
 
 
+## A grant's issuance time, and proof that it existed before its key's interval ended (suite v0.3.22, unreleased)
+
+Found by running the Agent Passport System's key-rotation-historical family (Agent-Authority-Conformance/aps-conformance-suite) against AMEP: stafordtituss/amep#125. The design follows ETSI EN 319 102-1 (claimed signing time vs proof of existence) and DID Core §9.8 (backdating with a retired key).
+
+- **Spec 12.4:** mandates and delegations may carry `issued_at`, the issuer's claimed time of signing, which places them in their key's validity interval. Keys may carry `revoked_at`.
+- **Spec 12.4.1:** a grant signed by a key whose interval ends counts only with proof it existed before the end; otherwise it is `unresolved` (I7, need `proof_of_existence`). Leaving `issued_at` out doesn't avoid this. There are two proof routes:
+  - a retirement manifest in the trusted key set (`retirement.grants`, by digest);
+  - a citation: another operator's record committing to the grant's digest (`parent_digest`, `authority_digest`, or a receipt or statement bound to such a call), timed before the end beyond the clocks' bound.
+  
+  Trusted time-stamps and transparency-log receipts are the planned third route (#124). A claimed time outside the interval is refused as `key_status`. Timing alone is never `violated`.
+- **Suite v0.3.22:** 446 vectors (123 positive, 323 must-reject), 12 new, no outcome changes. Schemas and CDDL gain the new members.
+
 ## When an approval is spent (suite v0.3.21, unreleased)
 
 From CoSAI WS4's action-bound one-time approval RFC (cosai-oasis/ws4-secure-design-agentic-systems#401, v4, by SangHyun Hwang), whose R2.7.5 adopts AMEP §5.14 rule 5, and from microsoft/agent-governance-toolkit#4617 (Salah Eddine Makboul).
