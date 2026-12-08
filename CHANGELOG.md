@@ -5,7 +5,27 @@ Specification drafts, conformance-suite versions and package versions are listed
 
 
 
-## Status lookups and staples, revocation logs, bound gate decisions, attested independence (suite v0.3.24, unreleased)
+## 0.3.9 (2026-12-08)
+
+`amep-protocol` 0.3.9 on PyPI and `@stafordtituss/amep` 0.3.9 on npm, with suite v0.3.24: 496 core vectors (135 positive, 361 must-reject), 16 approval-path vectors and 23 delegation-continuity vectors, 535 in all, plus seven cross-packet sequences. Both reference verifiers agree with every expected outcome. In brief:
+- **Standing to revoke or to vouch (spec 5.12.5, 12.5.2, 5.12.4; suite v0.3.23):**
+  - a revocation or status counts only from a signer with a say over the grant;
+  - boards act only at their threshold, with each signer visible;
+  - a key set can require a standing status from a named registry or forum.
+
+  From the Agent Passport System's lifecycle-outside-the-chain-standing family.
+- **Status lookups, staples, revocation logs, bound gate decisions and attested independence (spec 5.12.6, 5.12.7, 5.13.2, 12.5.3; suite v0.3.24):**
+  - status gaps say whether a lookup was unavailable or never made, and when they can be resolved;
+  - must-staple grants;
+  - revocations ordered by position in a witnessed log, with no clocks;
+  - gate decisions bound to the exact call, and echoed by the resource;
+  - attestation as a tier for independence.
+
+  From the Neutral Trust Infrastructure mapping.
+
+**No existing vector changes outcome** in either suite. 50 new core vectors pin the new rules. Results gain an `ignored` member, listing verified lifecycle records that don't count.
+
+## Status lookups and staples, revocation logs, bound gate decisions, attested independence (suite v0.3.24; shipped in 0.3.9, 2026-12-08)
 
 Found by mapping Neutral Trust Infrastructure's receipts onto AMEP (`interop/nti`). The mapping showed three gaps:
 - a status lookup that gave no answer and one never made were the same gap;
@@ -31,7 +51,7 @@ Research into OCSP, must-staple, Certificate Transparency, C2SP checkpoints and 
   - schemas and CDDL updated to match.
 - **Suite v0.3.24:** 496 core vectors (135 positive, 361 must-reject), 32 new, no outcome changes; 535 in all. Both reference verifiers agree on all 535.
 
-## Standing to revoke or to vouch, bodies with thresholds, and standing the key set requires (suite v0.3.23, unreleased)
+## Standing to revoke or to vouch, bodies with thresholds, and standing the key set requires (suite v0.3.23; shipped in 0.3.9, 2026-12-08)
 
 Found by running the Agent Passport System's lifecycle-outside-the-chain-standing family (Agent-Authority-Conformance/aps-conformance-suite, corpus `a282797`) as AMEP evidence: 14 of 33 per-chain verdicts agreed (`interop/aps-outside-standing`). AMEP checked that a revocation's signer held the `issuer` role, not that it had any say over the grant it revoked, so `violated` (I6) could rest on a revocation from a party with no authority over it. Spec 12.5 already named this as open, from Kenne Ives and Matthew Fuchs.
 
