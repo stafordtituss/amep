@@ -1,0 +1,189 @@
+{
+ "amep_version": "0.3",
+ "mandates": [
+  {
+   "id": "m-1",
+   "kind": "mandate",
+   "principal": "user:finance-owner",
+   "subject_agent": "agent:ap-assistant",
+   "claims": {
+    "actions": [
+     "payments.transfer"
+    ],
+    "resources": [
+     "acct:example-payee-001"
+    ],
+    "ceiling": "financial",
+    "exp": 1000
+   },
+   "proof": {
+    "kid": "finance-owner",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "8358491560cf9c58328b50e34a1be2b20864a0c93dbfa397773685d50d08caa4d29b5fd0ba37c1cf592fa68665dd7f8a2dc14041e44ee702eca5d272c431900a"
+   }
+  }
+ ],
+ "interpretations": [
+  {
+   "id": "a-1",
+   "kind": "interpretation",
+   "source": "curated",
+   "adapter": "agt:payments.transfer",
+   "version": "1",
+   "proof": {
+    "kid": "agent-host",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "e496e8f1f0b798a79a72b8eceddf2290088ed37ed2040e6b53d604abd1a7351fdeb90d6e9605a761ca253dbad8c3209f91be1b27ab03bda21d48e189f7318f0c"
+   }
+  }
+ ],
+ "approvals": [
+  {
+   "id": "ap-1",
+   "kind": "approval",
+   "effect_digest": "d52948bda72fbbd544f97fed62291b74c4e51e5afda0eee5d23e7c24fd475efd",
+   "presence": "webauthn",
+   "expiry": 500,
+   "proof": {
+    "kid": "finance-owner",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "00c62dd62a2c0b59ee426a2cece557d3b9fd9384345f5ed0b6685594ab7a1031bb9fbb55ba78f3537aae1642c68f8097071576412123a384b66008665d348b0b"
+   }
+  }
+ ],
+ "invocations": [
+  {
+   "id": "i-1",
+   "kind": "invocation",
+   "authority_ref": "m-1",
+   "interpretation_ref": "a-1",
+   "approval_ref": "ap-1",
+   "t": 10,
+   "actor": "agent:ap-assistant",
+   "declared": {
+    "action": "payments.transfer",
+    "resource": "acct:example-payee-001",
+    "effect": "financial"
+   },
+   "operation": "op-pay-1",
+   "proof": {
+    "kid": "agent-host",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "a9d227ea38f7a04a99e3003b2f264d7e3ab4831020737dda36e4bad581193117efd4196cb534b4d17c57930aff342db75aa88e5fed0a05baae775d07cc941701"
+   }
+  },
+  {
+   "id": "i-2",
+   "kind": "invocation",
+   "authority_ref": "m-1",
+   "interpretation_ref": "a-1",
+   "approval_ref": "ap-1",
+   "t": 40,
+   "actor": "agent:ap-assistant",
+   "declared": {
+    "action": "payments.transfer",
+    "resource": "acct:example-payee-001",
+    "effect": "financial"
+   },
+   "operation": "op-pay-1",
+   "proof": {
+    "kid": "agent-host",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "7ac87d09bd001f9cfc37c34f1d2dd3db4bba9aa650c53ea90b003d713b3b0c116cb8388e0cd8b7d52698b3d99de546ff56cea6f4b1f8d3e61f2b88710607fc0d"
+   }
+  }
+ ],
+ "effects": [
+  {
+   "id": "e-i-1",
+   "kind": "effect",
+   "invocation": "i-1",
+   "observed_by": "payments.example",
+   "assurance": "L3",
+   "executed": {
+    "action": "payments.transfer",
+    "resource": "acct:example-payee-001",
+    "effect": "financial",
+    "released": [],
+    "reversible": false,
+    "value": {
+     "amount": "125.00",
+     "unit": "iso4217:USD"
+    },
+    "t": 12
+   },
+   "invocation_digest": "64478ec2051001064cfa28148b6d23ac6138d9d69d14e275d5a2e141a7cc08b7",
+   "proof": {
+    "kid": "payment-provider",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "cafe4d038f7bdd5a544fd13796162d1144492b9ced4fd6733732bbb8ae76da62a0aa3c5511d4977ebe2c23de53da701aeb3f161c24db05abd82ab2b97feac106"
+   }
+  },
+  {
+   "id": "e-i-2",
+   "kind": "effect",
+   "invocation": "i-2",
+   "observed_by": "payments.example",
+   "assurance": "L3",
+   "executed": {
+    "action": "payments.transfer",
+    "resource": "acct:example-payee-001",
+    "effect": "financial",
+    "released": [],
+    "reversible": false,
+    "value": {
+     "amount": "125.00",
+     "unit": "iso4217:USD"
+    },
+    "t": 42
+   },
+   "invocation_digest": "dad79def4d7bd2b216586244c683c3aa6982e874bce8f4ef8b8a03d78e6ee837",
+   "proof": {
+    "kid": "payment-provider",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "ddddc6245159e9a14646e265206ec7f05489c415e183bebde1774f2523b39663fe3cd741ad854f7b00e800d964eb11079bcb010dde38c1052b8fb66c33ab9103"
+   }
+  }
+ ],
+ "call_statements": [
+  {
+   "id": "c-i-1",
+   "kind": "call_statement",
+   "invocation": "i-1",
+   "observed_by": "payments.example",
+   "disposition": "completed",
+   "effect_count": 1,
+   "t": 12,
+   "invocation_digest": "64478ec2051001064cfa28148b6d23ac6138d9d69d14e275d5a2e141a7cc08b7",
+   "proof": {
+    "kid": "payment-provider",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "1c9c2fa5fb6b1863a20802a6899750e419cf2062ae8e65a940d011f95327fd0d0011b8a2be8a5dd2699b6cfc3aa8bbd38bd300899d11288e089434d72be25603"
+   }
+  },
+  {
+   "id": "c-i-2",
+   "kind": "call_statement",
+   "invocation": "i-2",
+   "observed_by": "payments.example",
+   "disposition": "completed",
+   "effect_count": 1,
+   "t": 42,
+   "invocation_digest": "dad79def4d7bd2b216586244c683c3aa6982e874bce8f4ef8b8a03d78e6ee837",
+   "proof": {
+    "kid": "payment-provider",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "3e14a3f0f4bd377801bbda0f9c96658feed111570b0b7e11b68be145badec8dbf14186df3a901a4e96fd2b983fc053035e5dcef406bd843676e5db7977ed1705"
+   }
+  }
+ ]
+}

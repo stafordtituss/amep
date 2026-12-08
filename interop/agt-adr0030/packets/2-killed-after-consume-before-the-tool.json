@@ -1,0 +1,80 @@
+{
+ "amep_version": "0.3",
+ "mandates": [
+  {
+   "id": "m-1",
+   "kind": "mandate",
+   "principal": "user:finance-owner",
+   "subject_agent": "agent:ap-assistant",
+   "claims": {
+    "actions": [
+     "payments.transfer"
+    ],
+    "resources": [
+     "acct:example-payee-001"
+    ],
+    "ceiling": "financial",
+    "exp": 1000
+   },
+   "proof": {
+    "kid": "finance-owner",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "8358491560cf9c58328b50e34a1be2b20864a0c93dbfa397773685d50d08caa4d29b5fd0ba37c1cf592fa68665dd7f8a2dc14041e44ee702eca5d272c431900a"
+   }
+  }
+ ],
+ "interpretations": [
+  {
+   "id": "a-1",
+   "kind": "interpretation",
+   "source": "curated",
+   "adapter": "agt:payments.transfer",
+   "version": "1",
+   "proof": {
+    "kid": "agent-host",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "e496e8f1f0b798a79a72b8eceddf2290088ed37ed2040e6b53d604abd1a7351fdeb90d6e9605a761ca253dbad8c3209f91be1b27ab03bda21d48e189f7318f0c"
+   }
+  }
+ ],
+ "approvals": [
+  {
+   "id": "ap-1",
+   "kind": "approval",
+   "effect_digest": "d52948bda72fbbd544f97fed62291b74c4e51e5afda0eee5d23e7c24fd475efd",
+   "presence": "webauthn",
+   "expiry": 500,
+   "proof": {
+    "kid": "finance-owner",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "00c62dd62a2c0b59ee426a2cece557d3b9fd9384345f5ed0b6685594ab7a1031bb9fbb55ba78f3537aae1642c68f8097071576412123a384b66008665d348b0b"
+   }
+  }
+ ],
+ "invocations": [
+  {
+   "id": "i-1",
+   "kind": "invocation",
+   "authority_ref": "m-1",
+   "interpretation_ref": "a-1",
+   "approval_ref": "ap-1",
+   "t": 10,
+   "actor": "agent:ap-assistant",
+   "declared": {
+    "action": "payments.transfer",
+    "resource": "acct:example-payee-001",
+    "effect": "financial"
+   },
+   "operation": "op-pay-1",
+   "proof": {
+    "kid": "agent-host",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "a9d227ea38f7a04a99e3003b2f264d7e3ab4831020737dda36e4bad581193117efd4196cb534b4d17c57930aff342db75aa88e5fed0a05baae775d07cc941701"
+   }
+  }
+ ]
+}
