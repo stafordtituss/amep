@@ -35,6 +35,22 @@
   "ended_at": {
    "$ref": "common.json#/$defs/time"
   },
+  "exp": {
+   "description": "Until when the status may be relied on, as a staple (spec 5.12.6, v0.3.24).",
+   "$ref": "common.json#/$defs/time"
+  },
+  "lookup": {
+   "description": "answered, or a signed account of a lookup that gave no answer or was never made (spec 5.12.6, v0.3.24).",
+   "enum": [
+    "answered",
+    "unavailable",
+    "not_attempted"
+   ]
+  },
+  "retry_after": {
+   "description": "When an unavailable lookup can be retried (spec 5.12.6, v0.3.24).",
+   "$ref": "common.json#/$defs/time"
+  },
   "signer": {
    "description": "The group that signs this record as a body, with proofs (spec 12.5.2, v0.3.23).",
    "type": "string"

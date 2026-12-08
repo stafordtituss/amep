@@ -1,0 +1,47 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://amep.example/schemas/v0.2/checkpoint.json",
+ "title": "checkpoint",
+ "description": "A revocation log's signed tree head (spec 5.12.7, v0.3.24). Signed by role log; cosigned by witnesses.",
+ "type": "object",
+ "required": [
+  "kind",
+  "log",
+  "size",
+  "root",
+  "t"
+ ],
+ "properties": {
+  "kind": {
+   "const": "checkpoint"
+  },
+  "log": {
+   "type": "string"
+  },
+  "size": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "root": {
+   "type": "string",
+   "pattern": "^[0-9a-f]{64}$"
+  },
+  "t": {
+   "$ref": "common.json#/$defs/time"
+  },
+  "cosignatures": {
+   "type": "array",
+   "items": {
+    "$ref": "common.json#/$defs/proof"
+   }
+  },
+  "proof": {
+   "$ref": "common.json#/$defs/proof"
+  }
+ },
+ "patternProperties": {
+  "^x-": {},
+  "\\.": {}
+ },
+ "additionalProperties": false
+}

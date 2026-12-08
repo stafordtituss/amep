@@ -30,6 +30,22 @@
    "description": "The issuer's claimed time of signing (spec 12.4, v0.3.22).",
    "$ref": "common.json#/$defs/time"
   },
+  "gate": {
+   "description": "This grant is exercised only through a gate (spec 5.13.2, v0.3.24).",
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "required"
+   ],
+   "properties": {
+    "required": {
+     "type": "boolean"
+    },
+    "policy_digest": {
+     "type": "string"
+    }
+   }
+  },
   "parent_digest": {
    "description": "Digest of the exact parent grant (spec 12.4.1, v0.3.22): a citation that it existed.",
    "type": "string",

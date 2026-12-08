@@ -17,6 +17,8 @@ amep-packet = {
   ? findings: [* content-finding]
   ? decisions: [* continuity-decision]
   ? call_statements: [* call-statement]        ; spec 5.14 (AMEP 0.3)
+  ? checkpoints: [* checkpoint]                ; spec 5.12.7 (v0.3.24)
+  ? inclusions: [* inclusion]                  ; spec 5.12.7 (v0.3.24)
   ? pinned_adapters: { * tstr => tstr }         ; adapter id => approved version
   * extension-key => any
 }
@@ -102,9 +104,10 @@ principal-mandate = {                          ; [issuer]
   ? issuer: tstr
   ? subject_agent: tstr
   claims: claims
-  ? revocation: { ? status_ref: tstr, ? window: uint / float, ? by: lifecycle-signers }   ; window: propagation window in seconds (spec 5.12.1); by: v0.3.23 (spec 5.12.5)
+  ? revocation: { ? status_ref: tstr, ? window: uint / float, ? by: lifecycle-signers, ? log: tstr, ? max_lag: uint, ? staple: bool }   ; window (spec 5.12.1); by (5.12.5, v0.3.23); log, max_lag (5.12.7) and staple (5.12.6), v0.3.24
   ? standing: { status_ref: tstr, ? by: lifecycle-signers }     ; v0.3.18: where the principal's standing to grant can be checked (spec 5.12.4); by: v0.3.23
   ? issued_at: amep-time                       ; v0.3.22: the issuer's claimed time of signing (spec 12.4)
+  ? gate: { required: bool, ? policy_digest: tstr }   ; v0.3.24: exercised only through a gate (spec 5.13.2)
   ? token: source-token
   ? proof: proof
   * extension-key => any
@@ -116,6 +119,7 @@ delegation = {                                 ; [issuer, host]
   ? delegate: tstr
   claims: claims                               ; MUST be narrower-or-equal to the parent (I1)
   ? issued_at: amep-time                       ; v0.3.22: the issuer's claimed time of signing (spec 12.4)
+  ? gate: { required: bool, ? policy_digest: tstr }   ; v0.3.24: exercised only through a gate (spec 5.13.2)
   ? parent_digest: hex-digest                  ; v0.3.22: a citation of the exact parent grant (spec 12.4.1)
   ? token: source-token
   ? proof: proof
@@ -157,6 +161,7 @@ invocation = {                                 ; [host]
   ? derived_from: [* ref]                      ; earlier invocations whose outputs fed this one (spec 5.9.1)
   ? budget_spent: uint
   ? args_digest: hex-digest                    ; SHA-256 of JCS(arguments sent) (spec 5.14)
+  ? pre_checkpoint: hex-digest                 ; v0.3.24: the revocation-log checkpoint seen before executing (spec 5.12.7)
   ? actor_proof: proof                         ; the acting agent's own signature (spec 5.8.4, v0.3.13)
   ? reserve: { amount: amount, unit: unit }    ; the most this call can move (spec 5.8, 7.6 rule 6; v0.3)
   ? operation: tstr .size (1..256)            ; the logical operation, the same on every attempt (spec 5.8.1; v0.3.2)
@@ -174,6 +179,8 @@ executed-effect = {                            ; [observer]
   ? backend_receipt: any
   ? invocation_digest: hex-digest              ; SHA-256 of JCS(the signed invocation) (spec 5.14)
   ? source: source-ref                         ; the collector it was made from (spec 12.5.1, v0.3.12)
+  ? decision_ref: ref                          ; v0.3.24: the gate decision it executed under (spec 5.13.2)
+  ? post_checkpoint: hex-digest                ; v0.3.24: a revocation-log checkpoint seen after the effect (spec 5.12.7)
   ? proof: proof
   * extension-key => any
 }
@@ -236,6 +243,9 @@ revocation-status = {                          ; [issuer]
   ? revoked_at: amep-time
   ? standing: "in_force" / "ended"             ; v0.3.18: the root grantor's standing (spec 5.12.4)
   ? ended_at: amep-time
+  ? exp: amep-time                             ; v0.3.24: until when it may be relied on, as a staple (spec 5.12.6)
+  ? lookup: "answered" / "unavailable" / "not_attempted"   ; v0.3.24 (spec 5.12.6)
+  ? retry_after: amep-time                     ; v0.3.24: when an unavailable lookup can be retried
   ? signer: tstr, ? proofs: [+ proof]          ; v0.3.23: signed by a group as a body (spec 12.5.2), instead of proof
   ? proof: proof
 }
@@ -264,8 +274,32 @@ continuity-decision = {                        ; [host]
   ? safe_alternatives: [* executed-body]
   ? evidence_refs: [* ref]
   ? enforcement: enforcement
+  ? invocation_digest: hex-digest              ; v0.3.24: the exact call decided on (spec 5.13.2)
+  ? chain_digest: hex-digest                   ; v0.3.24: digest of the list of the chain's digests
+  ? pre_checkpoint: hex-digest                 ; v0.3.24: the checkpoint the gate saw (spec 5.12.7)
+  ? staple: hex-digest                         ; v0.3.24: the status the gate relied on (spec 5.12.6)
+  ? policy_digest: tstr                        ; v0.3.24: the policy it decided under
   ? proof: proof
   * extension-key => any
+}
+
+checkpoint = {                                 ; [log] spec 5.12.7 (v0.3.24): a revocation log's signed tree head
+  kind: "checkpoint"
+  log: tstr
+  size: uint
+  root: hex-digest
+  t: amep-time
+  ? cosignatures: [* proof]                    ; one per witness (C2SP tlog-cosignature)
+  ? proof: proof
+  * extension-key => any
+}
+
+inclusion = {                                  ; spec 5.12.7 (v0.3.24): RFC 9162 Section 2.1.3; unsigned
+  log: tstr
+  digest: hex-digest
+  index: uint
+  size: uint .ge 1
+  path: [* hex-digest]
 }
 
 enforcement = {
@@ -281,7 +315,7 @@ keyset = { * tstr => key-entry / group-entry }
 lifecycle-signers = tstr / [* tstr]                   ; keys or groups (spec 5.12.5, v0.3.23)
 group-entry = {                                       ; spec 12.5.2 (v0.3.23): a body of keys with a threshold
   kid: tstr
-  roles: [+ ("issuer" / "host" / "observer" / "approver" / "agent")]
+  roles: [+ ("issuer" / "host" / "observer" / "approver" / "agent" / "log" / "witness")]
   group: { members: [+ tstr], threshold: uint .ge 1 }
   ? operator: tstr .size (1..1000)
   ? controller: tstr .size (1..1000)
@@ -291,7 +325,7 @@ key-entry = {
   kid: tstr
   alg: "Ed25519" / "ES256"
   x: tstr
-  roles: [+ ("issuer" / "host" / "observer" / "approver" / "agent")]
+  roles: [+ ("issuer" / "host" / "observer" / "approver" / "agent" / "log" / "witness")]
   ? operator: tstr .size (1..1000)   ; spec 12.5: the organisation that controls this key (v0.3)
   ? controller: tstr .size (1..1000) ; spec 12.5: the party that holds this key (v0.3.13)
   ? clock_skew: number               ; spec 5.12.2: seconds, 0 to 3600 (verifiers refuse more) (v0.3.4)
@@ -301,5 +335,7 @@ key-entry = {
   ? revoked_at: amep-time            ; spec 12.4: signs nothing from this instant (v0.3.22)
   ? retirement: { grants: [* hex-digest] }   ; spec 12.4.1: grants signed before the interval ended (v0.3.22)
   ? lifecycle: { by: lifecycle-signers }     ; spec 5.12.5: who may revoke or vouch for grants this key signs (v0.3.23)
+  ? log: { id: tstr, ? witnesses: [* tstr], ? quorum: uint }   ; spec 5.12.7: for a log key (v0.3.24)
+  ? attested: { measurement: tstr, policy_digest: tstr, tcb: int, tcb_min: int, evidence_t: amep-time, max_age: number, ? verifier: tstr }   ; spec 12.5.3 (v0.3.24)
   ? standing: { required: bool, ? by: lifecycle-signers, ? since: amep-time }   ; spec 5.12.4: grants count only with standing from by (v0.3.23)
 }

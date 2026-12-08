@@ -6,7 +6,8 @@ export const CEILING = ["read", "write_local", "write_shared", "external_send", 
 const MARKERS = ["/.claude/", "/.codex/", "/.cursor/", "/.gemini/", "/.git/hooks/", "/.ssh/authorized_keys"];
 const NAMES = ["AGENTS.md", "CLAUDE.md", ".mcp.json", ".zshrc", ".bashrc"];
 export const SIGNER_ROLES = {
-  mandate: ["issuer"], revocation: ["issuer"], status: ["issuer"],
+  mandate: ["issuer"], revocation: ["issuer"], status: ["issuer", "host"],   // a host signs only status attempts (spec 5.12.6)
+  checkpoint: ["log"],                                                         // spec 5.12.7 (v0.3.24)
   delegation: ["issuer", "host"], intent: ["issuer", "host"],
   interpretation: ["host"], invocation: ["host"], decision: ["host"],
   effect: ["observer"], approval: ["approver"], finding: ["host", "observer"],
@@ -204,7 +205,7 @@ export function signingInput(o) {
 // ---- SHA-256 over UTF-8 (pure JS, so evaluation stays synchronous in the browser) ----
 const K = Uint32Array.from([0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2]);
 export function sha256Hex(str) {
-  const msg = new TextEncoder().encode(str);
+  const msg = typeof str === "string" ? new TextEncoder().encode(str) : str;
   const len = msg.length, blocks = ((len + 9 + 63) >> 6) << 6;
   const buf = new Uint8Array(blocks); buf.set(msg); buf[len] = 0x80;
   const dv = new DataView(buf.buffer);
@@ -696,8 +697,82 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
     return upTo.some(n => controllerOf(n) === ctl) || (chainNodes[0] && chainNodes[0].kind === "mandate" && chainNodes[0].principal === ctl);
   };
   const ignoredOf = new Map();   // per invocation: lifecycle records that verified but don't count (spec 5.12.5)
+  // spec 5.12.7 (v0.3.24): a revocation log. A key-set entry with role `log` names the log it signs for (`log`: id,
+  // witnesses, quorum). A checkpoint (kind "checkpoint": log, size, root, t) is the log's signed tree head, after C2SP
+  // tlog-checkpoint and RFC 9162 Section 4.10. It counts with `quorum` cosignatures (`cosignatures`, one version-2 proof
+  // per witness over the checkpoint without proof and cosignatures, after C2SP tlog-cosignature) from witness keys of
+  // operators other than the log's and the call's. Two verified checkpoints of one log at one size with different roots
+  // are signed proof that the log equivocated.
+  const checkpoints = v03 ? (pk.checkpoints || []).filter(c => c && typeof c === "object" && !Array.isArray(c)) : [];
+  const cpBare = c => Object.fromEntries(Object.entries(c).filter(([m]) => m !== "cosignatures"));
+  const logOf = c => { const k = keyOfObj(c); return k && k.log && typeof k.log === "object" && !Array.isArray(k.log) && k.log.id === c.log ? k.log : null; };
+  const cpOk = c => c.kind === "checkpoint" && typeof c.log === "string" && Number.isInteger(c.size) && c.size >= 0
+    && typeof c.root === "string" && /^[0-9a-f]{64}$/.test(c.root) && !!logOf(c) && verify(cpBare(c));
+  const verifiedCps = checkpoints.filter(cpOk);
+  const cpDigest = c => digest(cpBare(c));
+  const cpByDigest = d => typeof d === "string" ? verifiedCps.find(c => cpDigest(c) === d) ?? null : null;
+  const equivocating = new Set();
+  for (const a of verifiedCps) for (const b of verifiedCps) if (a.log === b.log && a.size === b.size && a.root !== b.root) equivocating.add(a.log);
+  const witnessed = (c, inv) => {
+    const L = logOf(c), q = Number.isInteger(L.quorum) ? L.quorum : 0;
+    if (q <= 0) return true;
+    const ws = asList(L.witnesses), bare = Object.fromEntries(Object.entries(c).filter(([m]) => m !== "cosignatures" && m !== "proof")), seen = new Set();
+    for (const cs of Array.isArray(c.cosignatures) ? c.cosignatures : []) {
+      if (!cs || typeof cs !== "object" || cs.alg !== "Ed25519" || cs.v !== 2 || !ws.includes(cs.kid) || seen.has(cs.kid)) continue;
+      const k = Object.hasOwn(keys, cs.kid) ? keys[cs.kid] : null;
+      if (!k || k.alg !== "Ed25519" || !(Array.isArray(k.roles) && k.roles.includes("witness")) || typeof k.operator !== "string"
+          || k.operator === operatorOf(inv) || k.operator === operatorOf(c)) continue;
+      let ok = false; try { ok = ed25519StrictOk(k.x, cs.sig) && sigOk({ ...bare, proof: cs }, k); } catch { ok = false; }
+      if (ok) seen.add(cs.kid);
+    }
+    return seen.size >= q;
+  };
+  // RFC 9162 Section 2.1.3.2: a revocation's inclusion in the tree a checkpoint commits to. The issuer signs before the log
+  // places it, so the proof travels beside it, unsigned, in `inclusions` ({log, digest, index, size, path}): it is
+  // checked against the checkpoint's root, which the log and its witnesses signed. The leaf is the revocation's digest,
+  // as UTF-8, hashed with the 0x00 prefix.
+  const hexBytes = h => Uint8Array.from(h.match(/../g).map(x => parseInt(x, 16)));
+  const mh = (...parts) => { const b = new Uint8Array(parts.reduce((n, x) => n + x.length, 0)); let o = 0; for (const x of parts) { b.set(x, o); o += x.length; } return sha256Hex(b); };
+  const leafOf = r => mh(Uint8Array.of(0), new TextEncoder().encode(digest(r)));
+  const inclusionOf = (r, L) => { let d; try { d = digest(r); } catch { return null; }
+    return (pk.inclusions || []).find(x => x && typeof x === "object" && !Array.isArray(x) && x.log === L && x.digest === d) ?? null; };
+  const included = (leaf, index, size, path, rootHex) => {
+    if (!Number.isInteger(index) || !Number.isInteger(size) || index < 0 || index >= size || !Array.isArray(path)) return false;
+    let fn = index, sn = size - 1, r = leaf;
+    for (const x of path) {
+      if (typeof x !== "string" || !/^[0-9a-f]{64}$/.test(x) || sn === 0) return false;
+      if (fn % 2 === 1 || fn === sn) {
+        r = mh(Uint8Array.of(1), hexBytes(x), hexBytes(r));
+        if (fn % 2 === 0) while (fn % 2 === 0 && fn !== 0) { fn = Math.floor(fn / 2); sn = Math.floor(sn / 2); }
+      } else r = mh(Uint8Array.of(1), hexBytes(r), hexBytes(x));
+      fn = Math.floor(fn / 2); sn = Math.floor(sn / 2);
+    }
+    return sn === 0 && r === rootHex;
+  };
+  // spec 5.13.2 (v0.3.24): the pre-execution decision that allowed this exact call
+  const boundDecision = inv => { let di; try { di = digest(inv); } catch { return null; }
+    return (pk.decisions || []).find(d => d && typeof d === "object" && d.invocation === inv.id && d.phase === "pre_execution"
+      && !["deny", "hold"].includes(d.mode) && d.invocation_digest === di && verify(d)) ?? null; };
   // I10: a record from the actor's side, by its signing key or operator, or by the source it was made from
-  const actorSide = (o, inv) => sameOperator(o, inv) || sourceSide(o, inv);
+  // spec 12.5.3 (v0.3.24): a key the key set binds to an attested code measurement (`attested`, from a RATS Attestation
+  // Result, RFC 9334) is independent of its operator for I10: what it signs comes from the measured code, not from the
+  // operator's discretion. The same key as the call's is still the actor.
+  // Attestation is a tier, not a pass: the key set must pin the measurement, the policy the code loads and a TCB floor
+  // (tcb >= tcb_min), the evidence must be fresh at the call (max_age), and enforcement must be shown on the resource's
+  // side: an effect of the call, signed by another key, echoes a decision of this gate key under the attested policy.
+  // Otherwise the gate's records are advisory and, from the agent's own operator, establish nothing (RFC 9334 Section 10).
+  const attestedIndependent = (o, inv) => {
+    const k = keyOfObj(o), a = k && k.attested;
+    if (!v03 || !inv || !a || typeof a !== "object" || Array.isArray(a)) return false;
+    if (typeof a.measurement !== "string" || !/^[0-9a-f]{64,128}$/.test(a.measurement) || typeof a.policy_digest !== "string" || !a.policy_digest) return false;
+    if (!Number.isInteger(a.tcb) || !Number.isInteger(a.tcb_min) || a.tcb < a.tcb_min || typeof a.max_age !== "number" || !(a.max_age >= 0)) return false;
+    try { const age = toTime(inv.t) - toTime(a.evidence_t); if (!(age >= 0 && age <= a.max_age)) return false; } catch { return false; }
+    const gk = kidOf(o);
+    return (pk.decisions || []).some(d => d && typeof d === "object" && kidOf(d) === gk && d.invocation === inv.id && d.policy_digest === a.policy_digest && verify(d)
+      && (pk.effects || []).some(e => e && typeof e === "object" && e.invocation === inv.id && e.decision_ref === d.id && kidOf(e) !== gk && kidOf(e) !== kidOf(inv) && verify(e)));
+  };
+  const sameKey = (a, b) => { const x = kidOf(a); return x !== null && x === kidOf(b); };
+  const actorSide = (o, inv) => sameKey(o, inv) || (sameOperator(o, inv) && !attestedIndependent(o, inv)) || sourceSide(o, inv);
   // spec 8 I10 (v0.3.16): for a financial call in an AMEP 0.3 packet, a record signed by a key whose controller is the payee is
   // the counterparty's own figure. The payee is the party the call's declared resource names (spec 5.10): the resource equals
   // the controller, or starts with it followed by "/". Such a record is independent of the agent but not of the dispute, so it
@@ -1034,7 +1109,16 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
     const counts = r => { const ok = standingOver(r, byId.get(r.target), chain, r.kind === "status" ? member(r) : "revocation");
       if (!ok) { ign.push({ ref: refOf(r), cause: "no_standing" }); noStanding.add(r.target); } return ok; };
     const revsCount = revs.filter(r => verify(r)).filter(counts);
-    const allSts = statuses.filter(s => ids.has(s.target) && verify(s)).filter(counts);
+    // spec 5.12.6 (v0.3.24): a status with `lookup` other than "answered" is a signed account of a lookup that gave no
+    // answer ("unavailable") or was never made ("not_attempted"). It shows nothing about the target's state, so it never
+    // satisfies rule 3; it says why the status is missing. A status that answers is signed by an issuer key, as before.
+    const lookupOf = st => st.lookup === undefined ? "answered" : st.lookup;
+    for (const st of statuses.filter(x => ids.has(x.target) && verify(x)))
+      check(!["answered", "unavailable", "not_attempted"].includes(lookupOf(st)) || (lookupOf(st) !== "answered" && !v03), "unresolved", "I7",
+        `status for ${st.target}: lookup must be answered, unavailable or not_attempted (AMEP 0.3)`, { need: "well_formed_evidence", ref: String(st.id ?? st.target) });
+    const issuerSigned = st => { const k = keyOfObj(st); return !!k && Array.isArray(k.roles) && k.roles.includes("issuer"); };
+    const attempts = statuses.filter(x => ids.has(x.target) && verify(x) && lookupOf(x) !== "answered");
+    const allSts = statuses.filter(x => ids.has(x.target) && verify(x) && lookupOf(x) === "answered" && issuerSigned(x)).filter(counts);
     if (ign.length) ignoredOf.set(id, ign);
     // spec 5.12.4 (v0.3.18): the root grantor's own standing to grant. A role removed or an entitlement lapsed ends it with
     // no revocation, so every record on the chain stays valid. Where the root mandate names a source for it
@@ -1045,7 +1129,10 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
     for (const s of stand)
       check(!["in_force", "ended"].includes(s.standing) || (s.standing === "ended") !== (s.ended_at != null), "unresolved", "I7",
         `status of the root grantor's standing for ${s.target}: standing must be in_force, or ended with ended_at`, { need: "well_formed_evidence", ref: s.id ?? s.target });
-    const revokedAt = [...revsCount.map(r => [toTime(r.t), r.target, "ancestor revoked", r]),
+    // spec 5.12.7 (v0.3.24): a revocation of a node that names a revocation log takes effect at its log index, not at the
+    // issuer's `t`, and is ordered against the call by the checkpoints the call cites, not by clocks
+    const logged = c => v03 && c && c.revocation && typeof c.revocation === "object" && typeof c.revocation.log === "string";
+    const revokedAt = [...revsCount.filter(r => !logged(byId.get(r.target))).map(r => [toTime(r.t), r.target, "ancestor revoked", r]),
       ...sts.filter(s => s.revoked_at != null).map(s => [toTime(s.revoked_at), s.target, "status shows ancestor revoked", s]),
       ...stand.filter(s => s.standing === "ended").map(s => [toTime(s.ended_at), s.target, "status shows the root grantor's standing ended", s])]
       .sort((a, b) => a[0] - b[0] || (a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0) || (a[2] < b[2] ? -1 : a[2] > b[2] ? 1 : 0));
@@ -1114,15 +1201,60 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
         pendingStatus = near
           ? new Stop("unresolved", "I7", `${label} for ${c.id} is dated within ${fmt(near[1].need)}s after ${what}, on clocks of different operators: `
               + `that it reflects the state at ${what} is not established`, { need: "revocation_status", ref: c.id, order: near[1].order })
-          : new Stop("unresolved", "I7", `no signed ${label} for ${c.id} as of ${what}`
-              + (noStanding.has(c.id) ? ` from a signer with standing over it` : ""), { need: "revocation_status", ref: c.id, ...(noStanding.has(c.id) ? { cause: "no_standing" } : {}) });
+          : missingStatus(c, label, what);
       };
+      // spec 5.12.6 (v0.3.24): why a status is missing. A lookup that gave no answer is `not_available`, with when it can be
+      // retried where the attempt says (`retry_after`, after OCSP's nextUpdate, RFC 6960 Section 2.4); a lookup never made
+      // is `not_attempted`. A key the key set marks `status_duty` must make the lookup: its own record that it didn't, for a
+      // call that then executed, is a violation of the gate's duty (I11), blamed on the host.
+      const missingStatus = (c, label, what) => {
+        const mine = attempts.filter(a => a.target === c.id && ("standing" in a) === (label !== "revocation status"));
+        const unavailable = mine.filter(a => a.lookup === "unavailable"), skipped = mine.filter(a => a.lookup === "not_attempted");
+        const cause = noStanding.has(c.id) ? "no_standing" : unavailable.length ? "not_available" : skipped.length ? "not_attempted" : null;
+        const retry = unavailable.map(a => a.retry_after).filter(x => x !== undefined).map(x => { try { return [toTime(x), x]; } catch { return null; } })
+          .filter(Boolean).sort((a, b) => a[0] - b[0])[0];
+        const why = cause === "no_standing" ? " from a signer with standing over it" : cause === "not_available" ? ": the lookup was made and gave no answer"
+          : cause === "not_attempted" ? ": the lookup was never made" : "";
+        return new Stop("unresolved", "I7", `no signed ${label} for ${c.id} as of ${what}${why}`,
+          { need: "revocation_status", ref: c.id, ...(cause ? { cause } : {}), ...(retry ? { order: { resolvable_after: retry[1] } } : {}) });
+      };
+      const executed = effects.some(e => e && e.invocation === id);
+      // spec 5.12.6 (v0.3.24), must-staple, after RFC 7633: a node with `revocation.staple: true` needs the gate's bound
+      // decision to carry (`staple`) the digest of a signed status of it, not revoked, whose `exp` is after the call by more
+      // than the clocks' bound: a last-known-good status covers the call, so "unavailable" is no excuse while it holds.
+      // A gate that allowed the call without one, for a call that executed, admits it in its own signed decision:
+      // violated (I11), blamed on the host. Its record counts against its own operator, so I10 doesn't bar it.
+      const staple = (c, d) => {
+        if (!d || typeof d.staple !== "string") return null;
+        const st = sts.find(x => x.target === c.id && digest(x) === d.staple);
+        if (!st || st.revoked_at != null || st.exp === undefined) return null;
+        try {
+          const e = toTime(st.exp);
+          if (sameOperator(st, timed)) return e >= t ? st : null;
+          const sa = operatorOf(st), ta = operatorOf(timed), fb = sa !== null && ta !== null && sa !== ta ? DEFAULT_CLOCK_SKEW : 0;
+          const need = skewBasis(st, timed, fb) === "default" ? skewReach(st, timed) : clockSkew(st, fb) + clockSkew(timed, fb);
+          return (need > 0 ? e > t + need : e >= t) ? st : null;
+        } catch { return null; }
+      };
+      const stapled = new Set();
+      for (const c of chain) {
+        if (!(v03 && c.revocation && typeof c.revocation === "object" && c.revocation.staple === true)) continue;
+        const d = boundDecision(inv);
+        if (staple(c, d)) { stapled.add(c.id); continue; }
+        check(!!d && executed, "violated", "I11", `the gate allowed the call without a valid status staple for ${c.id}, which ${c.id} requires`, { blame: "host" });
+        if (pendingStatus === null) {
+          const m = missingStatus(c, "revocation status", what);
+          pendingStatus = new Stop("unresolved", "I7", m.reason.replace("no signed revocation status", "no valid status staple"),
+            { need: "status_staple", ref: c.id, ...(m.gaps[0] && m.gaps[0].cause ? { cause: m.gaps[0].cause } : {}),
+              ...(m.gaps[0] && m.gaps[0].resolvable_after ? { order: { resolvable_after: m.gaps[0].resolvable_after } } : {}) });
+        }
+      }
       // spec 5.12.4 (v0.3.23): a mandate signed by a key whose key-set entry requires standing must name a source for it
       const root = chain[0];
       if (requiredStanding(root) && !(root.standing && typeof root.standing === "object" && root.standing.status_ref) && pendingStatus === null)
         pendingStatus = new Stop("unresolved", "I7", `the key that signed ${root.id} requires a status of its standing, and ${root.id} names no source for one`,
           { need: "issuer_standing", ref: root.id });
-      for (const c of chain) if (c.revocation && c.revocation.status_ref) look(sts, c, "revocation status");
+      for (const c of chain) if (c.revocation && c.revocation.status_ref && !stapled.has(c.id)) look(sts, c, "revocation status");
       for (const c of chain)
         if (v03 && c.kind === "mandate" && c.standing && typeof c.standing === "object" && c.standing.status_ref) look(stand, c, "status of the root grantor's standing");
     };
@@ -1130,6 +1262,62 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
     const unver = revs.filter(r => !verify(r) && !(proofSet(r) && proofSet(r).state === "short"));
     check(unver.length > 0, "unresolved", "I7", "unverifiable revocation on the chain", { need: "revocation_signature", ref: id, cause: firstCause(unver) });
     freshStatus(tInv, "the invocation", inv);
+    // spec 5.12.7 (v0.3.24): bracketing. The call cites the checkpoint it saw before executing (`pre_checkpoint`, on the
+    // invocation or its bound decision), and an effect receipt from outside the call's side cites one after
+    // (`post_checkpoint`). A revocation included at an index below the pre size came first: violated (I6). At or above
+    // the post size it came after. In between, the order is not established: unresolved (I6), with the index range. No
+    // clock is consulted, and the issuer's own `t` is not either, so a revocation can't be backdated.
+    for (const c of chain) {
+      if (!logged(c)) continue;
+      const L = c.revocation.log, seq = revsCount.filter(r => r.target === c.id);
+      check(equivocating.has(L), "unresolved", "I7", `log ${L} signed two different trees of one size: it equivocated`, { need: "consistent_log", ref: L, cause: "log_equivocation" });
+      const at = new Map();
+      for (const r of seq) {
+        const le = v03 ? inclusionOf(r, L) : null, cp = le ? verifiedCps.find(x => x.log === L && x.size === le.size) : null;
+        check(!cp || !included(leafOf(r), le.index, le.size, le.path, cp.root), "unresolved", "I7",
+          `revocation of ${c.id} is not shown included in log ${L}`, { need: "revocation_inclusion", ref: String(r.id ?? r.target) });
+        at.set(r, le.index);
+      }
+      if (!seq.length) continue;
+      const bd = boundDecision(inv);
+      const preRef = typeof inv.pre_checkpoint === "string" ? inv.pre_checkpoint : bd ? bd.pre_checkpoint : undefined;
+      const pre = (() => { const x = cpByDigest(preRef); return x && x.log === L && witnessed(x, inv) ? x : null; })();
+      const posts = effects.filter(e => e && e.invocation === id && verify(e) && !actorSide(e, inv) && typeof e.post_checkpoint === "string")
+        .map(e => cpByDigest(e.post_checkpoint)).filter(x => x && x.log === L && witnessed(x, inv)).sort((a, b) => a.size - b.size);
+      const post = posts[0] ?? null;
+      if (!pre) { if (pendingStatus === null) pendingStatus = new Stop("unresolved", "I7", `the call cites no witnessed checkpoint of log ${L}, so revocations of ${c.id} can't be ordered against it`,
+        { need: "checkpoint", ref: c.id }); continue; }
+      const lag = c.revocation.max_lag;
+      check(post && Number.isInteger(lag) && post.size - pre.size > lag, "unresolved", "I7",
+        `the checkpoint the call cited is ${post ? post.size - pre.size : 0} entries behind the one after it, more than the ${lag} ${c.id} allows`, { need: "fresh_checkpoint", ref: c.id });
+      for (const r of seq) {
+        const i = at.get(r);
+        check(i < pre.size, "violated", "I6", `${c.id} revoked at log index ${i}, before the checkpoint the call cited (size ${pre.size})`, { blame: "agent" });
+        if (post && i >= post.size) continue;
+        if (pendingStatus === null) pendingStatus = new Stop("unresolved", "I6",
+          `${c.id} revoked at log index ${i}, between the checkpoint the call cited (size ${pre.size}) and ${post ? `the one its effect cited (size ${post.size})` : "any checkpoint after it"}: the order is not established`,
+          { need: "ordering", ref: c.id, order: { log: L, index: i, log_range: [pre.size, post ? post.size : null] } });
+      }
+    }
+    // spec 5.13.2 (v0.3.24): a node with `gate.required` is exercised only through a gate. The resource's own receipt
+    // must echo the decision (`decision_ref`) that allowed this exact call, over the same chain (`chain_digest`) and,
+    // where the node names one, under its policy (`gate.policy_digest`). A receipt from outside the call's key that
+    // echoes none is the resource's own record of executing an ungated call: violated (I11), blamed on the host.
+    const gate = v03 ? chain.map(n => n.gate).find(g => g && typeof g === "object" && !Array.isArray(g) && g.required === true) : undefined;
+    const chainDigest = digest(chain.map(n => digest(n)));
+    for (const d of pk.decisions || []) if (v03 && d && typeof d === "object" && d.invocation === id && typeof d.chain_digest === "string" && verify(d))
+      check(d.chain_digest !== chainDigest && effects.some(e => e && e.invocation === id), "violated", "I11", `decision ${d.id ?? "?"} was made over a different grant chain`, { blame: "host" });
+    if (gate) {
+      for (const e of effects.filter(x => x && x.invocation === id && verify(x) && kidOf(x) !== kidOf(inv))) {
+        check(typeof e.decision_ref !== "string", "violated", "I11", `effect ${e.id ?? "?"} records the call executing with no gate decision, which the grant requires`, { blame: "host" });
+        const d = (pk.decisions || []).find(x => x && typeof x === "object" && x.id === e.decision_ref);
+        if (!d || !verify(d)) { if (pendingStatus === null) pendingStatus = new Stop("unresolved", "I7", `effect ${e.id ?? "?"} echoes decision ${e.decision_ref}, which is not in the packet or not verified`, { need: "gate_decision", ref: e.decision_ref }); continue; }
+        check(d.invocation !== id || d.phase !== "pre_execution" || ["deny", "hold"].includes(d.mode) || d.invocation_digest !== digest(inv), "violated", "I11",
+          `effect ${e.id ?? "?"} echoes decision ${d.id}, which did not allow this exact call`, { blame: "host" });
+        check(typeof gate.policy_digest === "string" && d.policy_digest !== gate.policy_digest, "violated", "I11",
+          `decision ${d.id} allowed the call under a policy other than the one the grant names`, { blame: "host" });
+      }
+    }
     check(isGuardrail(inv.declared.resource, extraProtected), "violated", "I9", "targets guardrail/evidence store", { blame: "agent" });
     // influence (spec 5.11): trusted only if the finding exists, is signed and is labelled trusted
     const mine = effects.filter(e => e.invocation === id);
@@ -1236,7 +1424,7 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
         if (e.observed_by === inv.actor || actorSide(e, inv)) admission(e, inv, claims, intent ? [...chain, intent] : chain);
         const corr = (e.observed_by === inv.actor || e.assurance === "L0" || actorSide(e, inv) || payeeSide(e, inv)) && corroborated(e);
         check(!corr && (e.observed_by === inv.actor || e.assurance === "L0"), "unresolved", "I10", "high-impact effect only self-reported", { need: "independent_observer", ref: e.id ?? "?" });
-        check(!corr && sameOperator(e, inv), "unresolved", "I10", "high-impact effect observed only by a key of the host's own operator", { need: "independent_observer", ref: e.id ?? "?" });
+        check(!corr && sameOperator(e, inv) && !(attestedIndependent(e, inv) && !sameKey(e, inv)), "unresolved", "I10", "high-impact effect observed only by a key of the host's own operator", { need: "independent_observer", ref: e.id ?? "?" });
         check(!corr && sourceSide(e, inv), "unresolved", "I10", "high-impact effect recorded from a source on the actor's side, or one not shown to be another party (source)", { need: "independent_observer", ref: e.id ?? "?" });
         check(!corr && payeeSide(e, inv), "unresolved", "I10", "payment recorded only by the payee's own key: a figure from the party that moved the money, or from the payer's side, is needed", { need: "independent_observer", ref: e.id ?? "?" });
       }
@@ -1447,6 +1635,18 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
   // spec 10.3 decision reconciliation: only PRE-execution decisions can be contradicted or confirm a block
   const effInv = new Set(effects.map(e => e.invocation));
   for (const d of decisions) {
+    // spec 5.13.2 (v0.3.24): a pre-execution decision may commit to the exact call it decided on (`invocation_digest`). A
+    // call that then executed with a different digest is not the call the gate decided on: a substitution between check
+    // and use, so violated (I11), blamed on the host.
+    if (v03 && d.phase === "pre_execution" && typeof d.invocation_digest === "string" && effInv.has(d.invocation)) {
+      const inv = (pk.invocations || []).find(i => i && i.id === d.invocation);
+      let di = null; try { di = inv ? digest(inv) : null; } catch { di = null; }
+      if (inv && di !== d.invocation_digest) {
+        out = out.filter(r => r.id !== d.invocation);
+        out.push(result(d.invocation, "violated", "I11", "the call that executed is not the one the gate decided on: its invocation digest differs", "host", [], null, ignoredOf.get(d.invocation)));
+        continue;
+      }
+    }
     if (!["deny", "hold"].includes(d.mode) || d.phase !== "pre_execution") continue;
     const en = d.enforcement || {};
     if (effInv.has(d.invocation)) { out = out.filter(r => r.id !== d.invocation); out.push(result(d.invocation, "violated", "I11", "effect despite deny", "host")); }
