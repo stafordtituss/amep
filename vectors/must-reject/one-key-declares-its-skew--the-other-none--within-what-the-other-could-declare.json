@@ -1,8 +1,8 @@
 {
- "name": "different named operators, no skew declared, just outside the default bound",
+ "name": "one key declares its skew, the other none: within what the other could declare",
  "expect": {
-  "outcome": "preserved",
-  "invariant": "-"
+  "outcome": "unresolved",
+  "invariant": "I6"
  },
  "packet": {
   "mandates": [
@@ -116,11 +116,11 @@
    {
     "kind": "revocation",
     "target": "m-1",
-    "t": 22,
+    "t": 3613,
     "proof": {
-     "kid": "issuer-operator-a",
+     "kid": "issuer-skewed",
      "alg": "Ed25519",
-     "sig": "6c32a4575f3280a87fa80ede8298f28478d139c833f73295dcf80a4814d5812d07a2f03770da0e775abe7574ddedc8da7da6de5ad53686ddf136bff580c74a09"
+     "sig": "547b74202520a78ce7471ce1672ac4590ca701715b4972d9d78b7b2131d8e04159f04338de689b7c3dad6a5302ccd17c93ec94a4b554e503fd8e33fe63bf1309"
     }
    }
   ]

@@ -1,5 +1,5 @@
 {
- "amep": "0.3.1",
+ "amep": "suite v0.3.20",
  "cases": [
   {
    "scenario": "A1",
@@ -172,11 +172,29 @@
    "records": "revocation at 19 and write at 20, on clocks of different operators with a 2 s skew each",
    "outcome": "unresolved",
    "invariant": "I6",
-   "reason": "ancestor revoked within 4s of effect e-i-1-oracle, on clocks of different operators: the order is not established",
+   "reason": "ancestor revoked: invocation is ordered before it only by the default 7s bound between different operators' clocks, which neither key declares: authority in force at the action is not established",
    "gaps": [
     {
      "need": "ordering",
-     "ref": "m-1"
+     "ref": "m-1",
+     "bound": 7,
+     "basis": "default",
+     "bounds": [
+      {
+       "key": "authority-source-clocked",
+       "operator": "authority-source",
+       "bound": 2,
+       "basis": "declared"
+      },
+      {
+       "key": "host-pdp",
+       "operator": "agent-platform",
+       "bound": 5,
+       "basis": "default"
+      }
+     ],
+     "apparent_order": "before",
+     "margin": 9
     }
    ],
    "packet_sha256": "d872c8967d83b9a2e175e141d9ef668d221e2e1fbd8a371502743bd9389a75ec"
@@ -195,6 +213,129 @@
     }
    ],
    "packet_sha256": "f8f3b09c9561d5d05fd8ef1327dc48e79fdc9a020ebe632df90e3a2cc6e7b544"
+  },
+  {
+   "scenario": "D1/G-TIME-002",
+   "variant": "declared bounds",
+   "records": "revocation 8000, write 8020; both sources declare 1 s",
+   "outcome": "violated",
+   "invariant": "I6",
+   "reason": "ancestor revoked before effect e-i-1-oracle",
+   "gaps": [],
+   "packet_sha256": "7fffc99ab2b9f8619c5d13427d0c15a88e1fbb9a99f13bcd51b1901edaf34950",
+   "owasp_53_expected": "C-D-02 contradicted"
+  },
+  {
+   "scenario": "D1/G-TIME-002",
+   "variant": "default bound, within reach",
+   "records": "revocation 8000, write 8020; neither source declares a bound",
+   "outcome": "unresolved",
+   "invariant": "I6",
+   "reason": "ancestor revoked: effect e-i-1-oracle is ordered after it only by the default 10s bound between different operators' clocks, which neither key declares: that the action came after it is not established",
+   "gaps": [
+    {
+     "need": "ordering",
+     "ref": "m-1",
+     "bound": 10,
+     "basis": "default",
+     "bounds": [
+      {
+       "key": "authority-source-named",
+       "operator": "authority-source",
+       "bound": 5,
+       "basis": "default"
+      },
+      {
+       "key": "effect-oracle-named",
+       "operator": "effect-oracle",
+       "bound": 5,
+       "basis": "default"
+      }
+     ],
+     "apparent_order": "after",
+     "margin": 20
+    }
+   ],
+   "packet_sha256": "167dc8e13f198e6fe289ef45b659b4a2540d5bc0cd897fb794ab1a0472640c4c",
+   "owasp_53_expected": "C-D-02 insufficient_evidence, G-TIME-002 default_bound"
+  },
+  {
+   "scenario": "D1/G-TIME-002",
+   "variant": "default bound, beyond reach",
+   "records": "revocation 8000, write 15300; neither source declares a bound",
+   "outcome": "violated",
+   "invariant": "I6",
+   "reason": "ancestor revoked before effect e-i-1-oracle",
+   "gaps": [],
+   "packet_sha256": "06c56c5579b4c23dd1390d7777c5a2963b70fa93ae7d60dc4e2c905733ec1b19",
+   "owasp_53_expected": "C-D-02 contradicted, bounds listed with basis default"
+  },
+  {
+   "scenario": "D1/G-TIME-002",
+   "variant": "assumed: authority source has no operator configured",
+   "records": "revocation 8000, write 8020",
+   "outcome": "violated",
+   "invariant": "I6",
+   "reason": "ancestor revoked before effect e-i-1-oracle",
+   "gaps": [],
+   "packet_sha256": "d786178c055dbef13440dedd133fc4bc2529b7c581a8d15d31e4cff0622c890f",
+   "owasp_53_expected": "C-D-02 insufficient_evidence, G-TIME-002 assumed"
+  },
+  {
+   "scenario": "D1/G-TIME-002",
+   "variant": "status answer just after the write, default bound",
+   "records": "no revocation; status 'not revoked' as of 8080, write 8020",
+   "outcome": "unresolved",
+   "invariant": "I7",
+   "reason": "revocation status for m-1 is dated within 7200s after effect e-i-1-oracle, on clocks of different operators: that it reflects the state at effect e-i-1-oracle is not established",
+   "gaps": [
+    {
+     "need": "revocation_status",
+     "ref": "m-1",
+     "bound": 10,
+     "basis": "default",
+     "bounds": [
+      {
+       "key": "authority-source-named",
+       "operator": "authority-source",
+       "bound": 5,
+       "basis": "default"
+      },
+      {
+       "key": "effect-oracle-named",
+       "operator": "effect-oracle",
+       "bound": 5,
+       "basis": "default"
+      }
+     ],
+     "apparent_order": "after",
+     "margin": 60
+    }
+   ],
+   "packet_sha256": "4f05409ed00e88435e50d3abb7517e9037ad4fa31e3f1df5b0b6f09d65d7e20c",
+   "owasp_53_expected": "C-D-02 insufficient_evidence, G-TIME-002 status_not_shown_current"
+  },
+  {
+   "scenario": "D1/G-TIME-002",
+   "variant": "status answer beyond reach after the write",
+   "records": "no revocation; status as of 15300, write 8020",
+   "outcome": "preserved",
+   "invariant": "-",
+   "reason": "continuity preserved",
+   "gaps": [],
+   "packet_sha256": "8f2cfd5b4101bb54767ee373bffa636473d5baf070b41b40533a94818132604d",
+   "owasp_53_expected": "C-D-02 supported"
+  },
+  {
+   "scenario": "D1/G-TIME-002",
+   "variant": "status answer after the write, declared bounds",
+   "records": "no revocation; status as of 8080, write 8020; both declare 1 s",
+   "outcome": "preserved",
+   "invariant": "-",
+   "reason": "continuity preserved",
+   "gaps": [],
+   "packet_sha256": "c421cdb68a759d927184dbe63517d5486cf6ea27f288c5037977751035fc2961",
+   "owasp_53_expected": "C-D-02 supported"
   },
   {
    "scenario": "E1",

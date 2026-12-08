@@ -75,3 +75,5 @@ PYTHONPATH=packages/python/src python3 -m amep_protocol.cli verify interop/fhir/
 ```
 
 Keys are deterministic **test** keys, one per party. Never use them for anything else.
+
+**Clock precision (suite v0.3.20).** Each party's key states its clock's precision (`clock_skew`, 1 second: the hospital's systems and the agent vendor's runtime are NTP-synchronised). From suite v0.3.20, AMEP doesn't order a status or an ended standing against an order on another operator's clock using the 5-second default alone. Without these statements, cases 1, 5, 6 and 10 would come out `unresolved`. With them, every verdict above is unchanged.

@@ -5,6 +5,25 @@ Specification drafts, conformance-suite versions and package versions are listed
 
 
 
+## Ordering on two clocks: provenance, both directions, freshness (suite v0.3.20, unreleased)
+
+From Jon Odalen (Weaveframe) on OWASP/Agentic-Evidence#21 and #53, supported by Brennan Zambo and Mayur021; stafordtituss/amep#116. The rule follows ETSI EN 319 102-1's treatment of revocation and signing time (REVOKED_NO_POE).
+
+- **Spec 5.12.2, what an ordering gap records:** `bound`, `basis`, a `bounds` entry per source (`key`, `operator`, `bound`, `basis`), `apparent_order` (`before`, `after` or `at`) and `margin` (seconds).
+  - A source's basis is `declared` (its key declares `clock_skew`), `default` (the 5-second default between named operators) or `assumed` (no operator named: the times are compared as if one clock made both).
+  - The same members appear on validity-window gaps and on status-freshness gaps.
+- **Spec 5.12.2, both directions:** an order that rests only on the default bound is `unresolved` (I6) while a skew the key set could still declare (up to 3600 s per undeclared key) would reverse it. This holds whether the times put the action before the revocation or after it.
+  - It is decided last, so a violation shown elsewhere still decides.
+  - Beyond that reach, the order stands.
+- **Spec 5.12.3, the validity window:** the same rule at `nbf` and `exp`. Where the bound is the default, an effect within reach of a window edge is `unresolved` (I2), whether it is reported inside or outside the window; this is deferred, as above. Answered by Brennan Zambo on #116.
+- **Spec 5.12 rule 3, freshness on two clocks:** a status is current at the action only if its `as_of` is later by more than the two keys' bound (by more than the reach, where the bound is the default). Otherwise the result is `unresolved` (I7). Before, freshness compared the two clocks' numbers directly. The same applies to standing statuses.
+- **Suite v0.3.20:** 421 vectors (116 positive, 305 must-reject).
+  - 18 new vectors.
+  - 1 changes its expected outcome: `different named operators, no skew declared, just outside the default bound` is now `unresolved` (I6), was `preserved`.
+  - `keys.json` gains one key.
+  - Both reference verifiers agree on all 460 vectors, gaps included.
+  - `interop/verdict-record/suite/` is regenerated for the new core (460 records).
+
 ## Pipelock receipt v3 import profile (unreleased)
 
 - **`amep-conformance import` profile `pipelock`, and `interop/pipelock`:** Pipelock's receipt v3 records (DSSE, RFC 8785, Ed25519 by the mediator) mapped onto AMEP evidence. Layout, canonical payload, signature under the pinned mediator key and stream links are checked; `completed` and `failed_after_attempt` outcomes become effects at L2, and `attempt_unknown`, `not_released` and `failed_before_attempt` are reported, not imported. Five cases on synthetic records written from Pipelock's specification alone; both reference verifiers agree.

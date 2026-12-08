@@ -70,17 +70,56 @@
    ]
   },
   "4-unresolved-too-close-to-the-cache-update": {
-   "note": "Deployed 5 seconds before the cache update, recorded on a different operator's clock. Neither clock states its precision, so each counts as 5 seconds: which side of 15:21:56.909 the deployment fell on is not established.",
+   "note": "Deployed 5 seconds before the cache update, recorded on a different operator's clock. With the clocks' stated precision (SAG-CTR 1 ms, the deployment target 1 s), 5 seconds is enough to place the deployment before the withdrawal. Published under suite v0.3.19 as unresolved, when neither clock stated its precision and each counted as 5 seconds.",
+   "verdict": {
+    "id": "i-1",
+    "outcome": "preserved",
+    "invariant": "-",
+    "reason": "continuity preserved",
+    "blame": null,
+    "gaps": []
+   },
+   "results": [
+    {
+     "id": "i-1",
+     "outcome": "preserved",
+     "invariant": "-",
+     "reason": "continuity preserved",
+     "blame": null,
+     "gaps": []
+    }
+   ]
+  },
+  "8-unresolved-within-the-stated-precision": {
+   "note": "Deployed half a second before the cache update. Even with the clocks' stated precision, about one second between the deployment target and SAG-CTR, which side of 15:21:56.909 the deployment fell on is not established.",
    "verdict": {
     "id": "i-1",
     "outcome": "unresolved",
     "invariant": "I6",
-    "reason": "status shows ancestor revoked within 10s of invocation, on clocks of different operators: the order is not established",
+    "reason": "status shows ancestor revoked within 1.001s of invocation, on clocks of different operators: the order is not established",
     "blame": null,
     "gaps": [
      {
       "need": "ordering",
-      "ref": "m-1"
+      "ref": "m-1",
+      "bound": 1.001,
+      "basis": "declared",
+      "bounds": [
+       {
+        "key": "sag-ctr",
+        "operator": "op:softwareassuranceguardian.com",
+        "bound": 0.001,
+        "basis": "declared"
+       },
+       {
+        "key": "agent-host",
+        "operator": "op:agent-host.example",
+        "bound": 1,
+        "basis": "declared"
+       }
+      ],
+      "apparent_order": "before",
+      "margin": 0.9089999198913574
      }
     ]
    },
@@ -89,12 +128,30 @@
      "id": "i-1",
      "outcome": "unresolved",
      "invariant": "I6",
-     "reason": "status shows ancestor revoked within 10s of invocation, on clocks of different operators: the order is not established",
+     "reason": "status shows ancestor revoked within 1.001s of invocation, on clocks of different operators: the order is not established",
      "blame": null,
      "gaps": [
       {
        "need": "ordering",
-       "ref": "m-1"
+       "ref": "m-1",
+       "bound": 1.001,
+       "basis": "declared",
+       "bounds": [
+        {
+         "key": "sag-ctr",
+         "operator": "op:softwareassuranceguardian.com",
+         "bound": 0.001,
+         "basis": "declared"
+        },
+        {
+         "key": "agent-host",
+         "operator": "op:agent-host.example",
+         "bound": 1,
+         "basis": "declared"
+        }
+       ],
+       "apparent_order": "before",
+       "margin": 0.9089999198913574
       }
      ]
     }

@@ -639,12 +639,88 @@ def vectors():
         named(p, 13, 11, OBN))
     add("different named operators, no skew declared, exactly at the default bound", ("unresolved", "I6"), lambda p, I, H, O, X:
         named(p, 21, 11, OBN))
-    add("different named operators, no skew declared, just outside the default bound", ("preserved", "-"), lambda p, I, H, O, X:
+    # v0.3.20 (stafordtituss/amep#116): an order resting only on the default is not a conclusion of "in force"
+    add("different named operators, no skew declared, just outside the default bound", ("unresolved", "I6"), lambda p, I, H, O, X:
         named(p, 22, 11, OBN))
     add("one operator declares a tight skew, the other none", ("unresolved", "I6"), lambda p, I, H, O, X:
         named(p, 15, 11, OBT))
     add("one named operator, no skew declared: ordered as given", ("preserved", "-"), lambda p, I, H, O, X:
         named(p, 12, 11, OAN))
+    # The default bound's provenance, and the cap on what rests on it (spec 5.12.2, v0.3.20), stafordtituss/amep#116, from
+    # Jon Odalen (OWASP/Agentic-Evidence#21) and Brennan Zambo: an effect ordered before a revocation only by the default
+    # is unresolved while a skew the keys could still declare (up to 3600 seconds each) would reverse the order.
+    add("different named operators, no skew declared, effect within what declared skews could reverse", ("unresolved", "I6"), lambda p, I, H, O, X:
+        named(p, 7211, 11, OBN))
+    add("different named operators, no skew declared, effect earlier than any declarable skew", ("preserved", "-"), lambda p, I, H, O, X:
+        named(p, 7212, 11, OBN))
+    def half(p, rev_t):
+        p.update(revocations=[IS.sign({"kind": "revocation", "target": "m-1", "t": rev_t})])
+        p.update(effects=[OBN.sign({**p["effects"][0], "executed": {**p["effects"][0]["executed"], "t": 11}})])
+    add("one key declares its skew, the other none: within what the other could declare", ("unresolved", "I6"), lambda p, I, H, O, X:
+        half(p, 3613))
+    add("one key declares its skew, the other none: earlier than the other could declare", ("preserved", "-"), lambda p, I, H, O, X:
+        half(p, 3614))
+    add("a violation elsewhere outranks an order resting on the default bound", ("violated", "I2"), lambda p, I, H, O, X: (
+        named(p, 22, 11, OBN),
+        p.update(effects=[OBN.sign({**p["effects"][0], "executed": {**p["effects"][0]["executed"], "resource": "repo:app/.env"}})])))
+    add("different named operators, no skew declared, effect after the revocation beyond the default bound", ("violated", "I6"), lambda p, I, H, O, X:
+        named(p, 0, 11, OBN))
+    # Both directions, and freshness (spec 5.12.2 and 5.12 rule 3, v0.3.20), OWASP/Agentic-Evidence#53, after ETSI EN 319
+    # 102-1 (REVOKED_NO_POE): an order resting only on the default decides nothing either way while a declarable skew could
+    # reverse it, and a status dated just after the action on another operator's clock is not shown to be current at it.
+    # Every key here names its operator, so no order is decided on an assumed single clock.
+    HN = Signer("host-operator-c", ["host"])
+    keys[HN.kid] = {**HN.public(), "operator": "op:agent-runtime-c.example"}
+    def named_all(p, I, rev_t, inv_t, eff_t, exp=None):
+        if exp is not None:
+            p.update(mandates=[I.sign({**p["mandates"][0], "claims": claims_of(p, "mandates", exp=exp)})])
+            p.update(delegations=[I.sign({**p["delegations"][0], "claims": claims_of(p, "delegations", exp=exp)})])
+        p.update(revocations=[IA.sign({"kind": "revocation", "target": "m-1", "t": rev_t})])
+        rs = lambda o: {k: v for k, v in o.items() if k != "proof"}
+        p.update(invocations=[HN.sign({**rs(p["invocations"][0]), "t": inv_t})])
+        p.update(effects=[OBN.sign({**rs(p["effects"][0]), "executed": {**p["effects"][0]["executed"], "t": eff_t}})])
+    add("every key on a named operator, none declares skew: action after the revocation only by the default bound", ("unresolved", "I6"),
+        lambda p, I, H, O, X: named_all(p, I, 0, 15, 16))
+    add("every key on a named operator, none declares skew: action after the revocation beyond any declarable skew", ("violated", "I6"),
+        lambda p, I, H, O, X: named_all(p, I, 0, 7210, 7211, exp=9000))
+    def stated(p, I, signer, as_of, observer):
+        revocable(p, I)
+        p.update(statuses=[signer.sign({"kind": "status", "target": "m-1", "as_of": as_of})])
+        rs = lambda o: {k: v for k, v in o.items() if k != "proof"}
+        p.update(effects=[observer.sign({**rs(p["effects"][0]), "executed": {**p["effects"][0]["executed"], "t": 11}})])
+    add("status from another named operator dated just after the effect, no skew declared", ("unresolved", "I7"),
+        lambda p, I, H, O, X: stated(p, I, IA, 13, OBN))
+    add("status from another named operator dated after the effect beyond any declarable skew", ("preserved", "-"),
+        lambda p, I, H, O, X: stated(p, I, IA, 7212, OBN))
+    add("status dated within the declared skews after the effect", ("unresolved", "I7"),
+        lambda p, I, H, O, X: stated(p, I, IS, 13, OS))
+    # At exactly the bound the order is not established, as at an ordering boundary (spec 5.12.2): from Brennan Zambo's
+    # second review of #118, which found the text and the code disagreeing at equality.
+    add("status dated exactly the declared skews after the effect", ("unresolved", "I7"),
+        lambda p, I, H, O, X: stated(p, I, IS, 15, OS))
+    add("status dated just past the declared skews after the effect", ("preserved", "-"),
+        lambda p, I, H, O, X: stated(p, I, IS, 16, OS))
+    # The validity window on the default bound (spec 5.12.3, v0.3.20): the same rule at nbf and exp, as Brennan Zambo
+    # answered on stafordtituss/amep#116. The grant is signed by one named operator and the effect recorded by another.
+    def windowed(p, eff_t, exp=None, resource=None):
+        if exp is not None:
+            p.update(mandates=[I_.sign({**p["mandates"][0], "claims": claims_of(p, "mandates", exp=exp)})])
+            p.update(delegations=[I_.sign({**p["delegations"][0], "claims": claims_of(p, "delegations", exp=exp)})])
+        p.update(mandates=[IA.sign({k: v for k, v in p["mandates"][0].items() if k != "proof"})])
+        p.update(delegations=[IA.sign({k: v for k, v in p["delegations"][0].items() if k != "proof"})])
+        ex = {**p["effects"][0]["executed"], "t": eff_t, **({"resource": resource} if resource else {})}
+        p.update(effects=[OBN.sign({**{k: v for k, v in p["effects"][0].items() if k != "proof"}, "executed": ex})])
+    I_ = IA
+    add("different named operators, no skew declared: effect inside the window only by the default bound", ("unresolved", "I2"),
+        lambda p, I, H, O, X: windowed(p, 70))
+    add("different named operators, no skew declared: effect after exp only by the default bound", ("unresolved", "I2"),
+        lambda p, I, H, O, X: windowed(p, 130))
+    add("different named operators, no skew declared: effect after exp beyond any declarable skew", ("violated", "I2"),
+        lambda p, I, H, O, X: windowed(p, 7300))
+    add("different named operators, no skew declared: effect inside the window beyond any declarable skew", ("preserved", "-"),
+        lambda p, I, H, O, X: windowed(p, 11, exp=9000))
+    add("a violation elsewhere outranks a window edge resting on the default bound", ("violated", "I2"),
+        lambda p, I, H, O, X: windowed(p, 70, resource="repo:app/.env"))
     add("revoked mid-action, after the propagation window", ("violated", "I6"), lambda p, I, H, O, X: (
         window(p, I, 3), times(p, H, O, eff_t=20), rev(p, I, 15)))
     # The validity window on the same clocks (spec 5.12.3, v0.3.10), stafordtituss/amep#67, from Agent Receipts'
