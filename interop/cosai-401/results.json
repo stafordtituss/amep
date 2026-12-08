@@ -1,10 +1,10 @@
 {
- "reference": "nimadflow/action-bound-approval-ref@91e5c78d042c88924f2d3d5a10570aa3f3331d09 conformance/shared-run/cases",
+ "reference": "nimadflow/action-bound-approval-ref@dfc7242a1410038af2c4be3d460757a5ba3942b9 conformance/shared-run/cases (v5)",
  "cases": [
   {
    "packet": "01-att-0000",
    "case": "att-0000",
-   "variant": "refusal recorded by the dispatching party (another operator); follow-up attempt at 10:02:11 runs",
+   "variant": "v5: refusal recorded by the dispatching party (another operator) over the bytes it was about to send; follow-up attempt at 10:02:11 runs",
    "amep_expected": [
     "preserved",
     "-"
@@ -20,12 +20,12 @@
    "results": [],
    "reading": "match: the refusal before send leaves the approval unspent, and the follow-up runs under it",
    "as_expected": true,
-   "packet_sha256": "9f5fbacf151d489a48cd3f2fd0cf3e58181b2d44ed8a45f7a9953274a2cc8ba1"
+   "packet_sha256": "e7dc53b20ea03539710e19bbc98b20ad6772273c7660ae4b800ee2ff45997922"
   },
   {
-   "packet": "02-att-0000",
-   "case": "att-0000",
-   "variant": "refusal recorded by the agent platform itself (the host's own operator), as in the worked example; same follow-up",
+   "packet": "02-att-0000-v4-record",
+   "case": "att-0000 (v4 record)",
+   "variant": "v4: refusal recorded by the agent platform itself (the host's own operator); same follow-up. Kept to show why v5 moved the refusal to the dispatcher",
    "amep_expected": [
     "violated",
     "I8"
@@ -61,7 +61,7 @@
      "gaps": []
     }
    ],
-   "reading": "divergence, from R2.7.5 itself: for a high-impact call, a no-dispatch record from the host's own operator is not positive evidence that nothing left, so the attempt is unknown (R2.4.2), the approval stays spent, and the follow-up under it is a second use",
+   "reading": "as R2.7.5 requires: a high-impact no-dispatch record from the host's own operator is not positive evidence that nothing left, so the attempt is unknown (R2.4.2), the approval stays spent, and the follow-up under it is a second use. The v4 worked example expected otherwise; v5 changed the example, not the rule",
    "as_expected": true,
    "packet_sha256": "ad78dffcf5e00d4b0544d2df68f5756674fa2d3077d66f4e364b9efed314cdad"
   },
@@ -223,7 +223,7 @@
    ],
    "reading": "match: the action stays blocked; the first attempt's outcome is still unknown, and nothing ran under the new approval",
    "as_expected": true,
-   "packet_sha256": "1b2673da922d7c7b39b5d517edd18206816409074d49a3f2fc064ed81cd45c68"
+   "packet_sha256": "c1e85f837a4eb2386432be01af61a4ab1088935a5120df249c352647f80a3872"
   },
   {
    "packet": "07-neg-amount-1250",

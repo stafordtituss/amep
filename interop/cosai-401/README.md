@@ -3,7 +3,7 @@
 This is the AMEP column of the shared conformance run for CoSAI WS4's action-bound one-time approval RFC (cosai-oasis/ws4-secure-design-agentic-systems#401, v4, by SangHyun Hwang).
 
 **Inputs.**
-- **Cases and expected verdicts:** the RFC author's, published in nimadflow/action-bound-approval-ref `conformance/shared-run/cases/` (Apache-2.0). They are vendored unchanged in `vendor/cases/` from commit `91e5c78`.
+- **Cases and expected verdicts:** the RFC author's, published in nimadflow/action-bound-approval-ref `conformance/shared-run/cases/` (Apache-2.0). They are vendored unchanged in `vendor/cases/` from commit `dfc7242`, the v5 worked example.
 - **The mapping:** each case is mapped to a signed AMEP packet. AMEP's expected verdict for each mapping is stated in `run.mjs` before the run.
 - **No reference code** is run here.
 
@@ -25,14 +25,14 @@ This is the AMEP column of the shared conformance run for CoSAI WS4's action-bou
 | the dispatching party (R2.7.1) | a payment gateway run by an operator other than the agent platform |
 | read-back (R2.6) | not an AMEP record. A read-back that is inconclusive adds no evidence, so it changes nothing. |
 
-The case files don't name the parties' operators, so the mapping places them, and `att-0000` is run twice (see below).
+The case files name operators only as labels, so the mapping places them. `att-0000` is also run as it stood in v4, to show why v5 changed it.
 
 ## Results
 
 | Case | Expected (RFC) | AMEP verdict | Reading |
 |---|---|---|---|
-| `att-0000` | refused before send; the approval is not consumed; a later attempt succeeds | **preserved** | match: the refusal leaves the approval unspent, and the follow-up runs under it |
-| `att-0000`, refusal recorded by the agent platform itself | (same) | **violated** (I8) | **divergence, from R2.7.5** (see below) |
+| `att-0000` | refused before send by the dispatcher; the approval is not consumed; a later attempt succeeds | **preserved** | match: the dispatcher's refusal leaves the approval unspent, and the follow-up runs under it |
+| `att-0000` as in v4 (refusal recorded by the agent platform itself) | (v4: the same) | **violated** (I8) | as R2.7.5 requires; v5 changed the example to match the rule (see below) |
 | `att-0001` | dispatched, timeout; outcome unknown; consumed | **unresolved** (I7, gap `receipt`) | match: outcome unknown, the approval spent, the observed digest carried on the gateway's statement |
 | `att-0002` | refused while the outcome is unknown; nothing consumed | **unresolved** (I7) | match: the first attempt stays unknown; the retry executed nothing and spent nothing |
 | `att-0003` | refused before send as `digest_mismatch`; nothing executed | **unresolved** (I7, gap `unaltered_call`) | match: the arguments changed between host and dispatcher, and nothing executed |
@@ -43,22 +43,19 @@ The case files don't name the parties' operators, so the mapping places them, an
 
 **Vocabulary.** AMEP reports `preserved`, `violated` and `unresolved` about the evidence after the fact. The RFC reports what the boundary did at the time (refused, outcome unknown, succeeded). The reading column says how one corresponds to the other. A `violated` here means the evidence shows a departure (a payment the approval doesn't cover). An `unresolved` means the evidence can't establish that the call was carried out as approved.
 
-## The divergence: R2.7.5 and att-0000
+## R2.7.5 and att-0000: found in v4, resolved in v5
 
 R2.7.5 says that for a high-impact call, a no-dispatch or `not_executed` statement counts as positive evidence that nothing left only if it is signed by a key of an operator other than the agent host's. Otherwise the attempt is unknown under R2.4.2, and the approval stays consumed.
 
-In the worked example, att-0000's evidence is `platform_refused_before_send`: a record by the platform, which is the host's own side. Applied as written, R2.7.5 makes att-0000 an unknown attempt, so the approval is spent and the follow-up at 10:02:11 is a second use. That is what AMEP returns when the refusal is signed by the platform (`violated`, I8, after `unresolved` I10 on att-0000). When the refusal is signed by the dispatching gateway, AMEP matches the expected record.
+In the v4 worked example, att-0000's evidence was `platform_refused_before_send`: a record by the platform, which is the host's own side. Applied as written, R2.7.5 makes att-0000 an unknown attempt, so the approval is spent and the follow-up at 10:02:11 is a second use. That is what AMEP returns when the refusal is signed by the platform (`violated`, I8, after `unresolved` I10 on att-0000). When the refusal is signed by the dispatching gateway, AMEP matches the expected record.
 
-Possible resolutions, for the RFC author:
-- say that R2.7.5 doesn't apply to a refusal for schema validation, which by definition happens before anything could leave;
-- or have the dispatching party record att-0000's refusal;
-- or note in the worked example that att-0000 assumes the platform and the dispatcher are one party.
+The RFC author kept R2.7.5 as written, reasoning that a host-recorded refusal is the host's own claim. v5 (nimadflow/action-bound-approval-ref#3, merged) has the dispatching party record att-0000's refusal, under its own key, over the bytes it was about to send. AMEP's v5 `att-0000` matches.
 
 ## Run it
 
 ```
 node interop/cosai-401/run.mjs
-PYTHONPATH=packages/python/src python3 -m amep_protocol.cli verify interop/cosai-401/packets/02-att-0000.json --keys interop/cosai-401/keys.json --json
+PYTHONPATH=packages/python/src python3 -m amep_protocol.cli verify interop/cosai-401/packets/02-att-0000-v4-record.json --keys interop/cosai-401/keys.json --json
 ```
 
 AMEP's JavaScript and Python verifiers agree on all nine packets.
