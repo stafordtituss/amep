@@ -645,6 +645,8 @@ The 3600-second bound is the most any grant may declare. A profile (Section 14) 
 
 Profiles that need high assurance SHOULD require `revocation.status_ref` on every mandate.
 
+**Choosing a window** *(informative)*. A window ties prevention to detection. Let *L* bound how long a revocation takes to reach the enforcement point, and let ε₁ and ε₂ be the declared clock skews (Section 5.12.2) of the revoker's key and the actor's key. If every key declares its skew and the window exceeds *L* + 2(ε₁ + ε₂), then a run in which every party is honest leaves evidence that is neither `violated` nor `unresolved` on I6. That holds even when the revocation arrives while a call is in flight. The factor 2 is needed, and the bound is tight: a smaller window lets an honest run fall outside it. A deployment can therefore derive its window from its measured propagation latency and its declared skews, rather than guess it. Proved by Matthew Fuchs in a Lean model of delegated agent action (github.com/mattdfuchs/agent-action-model, commit `5a37c0b`), which also checks its runs against AMEP's reference verifiers.
+
 
 #### 5.12.2 Clocks of different operators *(v0.3.4)*
 
