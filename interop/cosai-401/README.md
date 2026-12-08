@@ -3,7 +3,7 @@
 This is the AMEP column of the shared conformance run for CoSAI WS4's action-bound one-time approval RFC (cosai-oasis/ws4-secure-design-agentic-systems#401, v4, by SangHyun Hwang).
 
 **Inputs.**
-- **Cases and expected verdicts:** the RFC author's, published in nimadflow/action-bound-approval-ref `conformance/shared-run/cases/` (Apache-2.0). They are vendored unchanged in `vendor/cases/` from commit `dfc7242`, the v5 worked example.
+- **Cases and expected verdicts:** the RFC author's, published in nimadflow/action-bound-approval-ref `conformance/shared-run/cases/` (Apache-2.0). They are vendored unchanged in `vendor/cases/` from commit `dfc7242`, the v5 worked example. The ninth case, `neg-insertion-order-fail-open`, is vendored from `7c85da9`, the merge commit of nimadflow/action-bound-approval-ref#6 on their main (file SHA-256 `75c44f0462b4dd0882617b4367e39c8b0420a0aa6a81f0103036874c1a91dcb3`). AMEP proposed it in #401 (comment 7501637364), and its expected verdict was published before this run.
 - **The mapping:** each case is mapped to a signed AMEP packet. AMEP's expected verdict for each mapping is stated in `run.mjs` before the run.
 - **No reference code** is run here.
 
@@ -11,7 +11,8 @@ This is the AMEP column of the shared conformance run for CoSAI WS4's action-bou
 - the approved invocation (`1ba00ea7…`);
 - the 1250.00 bytes (`5ee5bdc9…`);
 - the NFD memo (`775a78eb…`);
-- the insertion-order bytes (`cbce5e30…`).
+- the insertion-order bytes (`cbce5e30…`, 133 bytes, also the ninth case's presented digest);
+- the ninth case's recorded fail-open attempt att-0004 (`94abe7fa…`) and the conforming refusal for the same inputs (`b7c88d09…`).
 
 ## The mapping
 
@@ -40,6 +41,7 @@ The case files name operators only as labels, so the mapping places them. `att-0
 | `neg-amount-1250` | not confirmed | **violated** (I8) | match: the approval doesn't cover the executed payment |
 | `neg-memo-nfd` | not confirmed | **violated** (I8) | match: NFD and NFC memos are different strings |
 | `neg-insertion-order` | not confirmed | **unresolved** (I7, gap `unaltered_call`) | match: the two digests differ |
+| `neg-insertion-order-fail-open` | not confirmed; the boundary failed R2.7.3; the approval is consumed at dispatch | **violated** (I2, blame `transport`) | match: the call executed although the arguments the gateway received differ from those the host signed ("changed in transit", spec 5.14 rule 3). The approval is spent at dispatch on its first use, so there is no second use (I8) |
 
 **Vocabulary.** AMEP reports `preserved`, `violated` and `unresolved` about the evidence after the fact. The RFC reports what the boundary did at the time (refused, outcome unknown, succeeded). The reading column says how one corresponds to the other. A `violated` here means the evidence shows a departure (a payment the approval doesn't cover). An `unresolved` means the evidence can't establish that the call was carried out as approved.
 
@@ -51,6 +53,14 @@ In the v4 worked example, att-0000's evidence was `platform_refused_before_send`
 
 The RFC author kept R2.7.5 as written, reasoning that a host-recorded refusal is the host's own claim. v5 (nimadflow/action-bound-approval-ref#3, merged) has the dispatching party record att-0000's refusal, under its own key, over the bytes it was about to send. AMEP's v5 `att-0000` matches.
 
+## The fail-open case: which bytes the gateway sent
+
+The case leaves open whether the gateway sent the JCS bytes it hashed or forwarded the host's insertion-order bytes. AMEP's verdict is the same either way, because it rests on two signed records, not on the bytes on the wire:
+- **The digests differ.** The host signed `args_digest` `cbce5e30…`, and the gateway signed `1ba00ea7…`. The call that reached the gateway is not, by its digest, the call the host signed. On an executed call that is `violated` (I2), "changed in transit" (spec 5.14 rule 3). On a refused call, as in `neg-insertion-order`, it is `unresolved` (I7). The difference between the two cases is the gateway's dispatch, which is the fail-open the RFC's R2.7.3 forbids.
+- **The payment itself is within the approval.** AMEP's approval covers the effect, computed over JCS: amount, currency, recipient and memo. Either serialization carries the same values, so the approval binds the executed payment (no I8), and it is spent at dispatch (R2.1).
+
+If the executed bytes ever carried different values, the effect would differ from the approved one, and the approval check (I8) would also fail. That case is `neg-amount-1250`.
+
 ## Run it
 
 ```
@@ -58,4 +68,4 @@ node interop/cosai-401/run.mjs
 PYTHONPATH=packages/python/src python3 -m amep_protocol.cli verify interop/cosai-401/packets/02-att-0000-v4-record.json --keys interop/cosai-401/keys.json --json
 ```
 
-AMEP's JavaScript and Python verifiers agree on all nine packets.
+AMEP's JavaScript and Python verifiers agree on all ten packets.

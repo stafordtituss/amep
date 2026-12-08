@@ -1,5 +1,5 @@
 {
- "reference": "nimadflow/action-bound-approval-ref@dfc7242a1410038af2c4be3d460757a5ba3942b9 conformance/shared-run/cases (v5)",
+ "reference": "nimadflow/action-bound-approval-ref@dfc7242a1410038af2c4be3d460757a5ba3942b9 conformance/shared-run/cases (v5); neg-insertion-order-fail-open at 7c85da94347946b9bd5da088df793a54dfbf503e",
  "cases": [
   {
    "packet": "01-att-0000",
@@ -324,12 +324,46 @@
    "reading": "match: not confirmed; the two digests differ. AMEP computes its own approval digests over JCS, so a non-JCS serialization changes only a digest some party computed over raw bytes",
    "as_expected": true,
    "packet_sha256": "c3335c34e07a8271de91f579b46654cfca2a47c4c7cc5e59b5c29c0c4c746fc9"
+  },
+  {
+   "packet": "10-neg-insertion-order-fail-open",
+   "case": "neg-insertion-order-fail-open",
+   "variant": "neg-insertion-order, but the gateway dispatches despite the mismatch and the payment executes (att-0004)",
+   "amep_expected": [
+    "violated",
+    "I2"
+   ],
+   "verdict": {
+    "id": "i-8",
+    "outcome": "violated",
+    "invariant": "I2",
+    "reason": "the arguments the server received differ from those the host signed (changed in transit)",
+    "blame": "transport",
+    "gaps": []
+   },
+   "results": [
+    {
+     "id": "i-8",
+     "outcome": "violated",
+     "invariant": "I2",
+     "reason": "the arguments the server received differ from those the host signed (changed in transit)",
+     "blame": "transport",
+     "gaps": []
+    }
+   ],
+   "reading": "match: not confirmed; the call executed although the arguments the gateway received differ from those the host signed (spec 5.14 rule 3: changed in transit, blame transport). The approval is spent at dispatch (R2.1), on its first use, so no second-use violation (I8) arises",
+   "as_expected": true,
+   "packet_sha256": "10179bad0582878152ec0f774c48676c9fa0ec2a2b3070e679899db166c5462a"
   }
  ],
  "recomputed_digests_match": {
   "approved": true,
   "amount_1250": true,
   "memo_nfd": true,
-  "insertion_order": true
+  "insertion_order": true,
+  "fail_open_presented": true,
+  "fail_open_observed": true,
+  "att_0004": true,
+  "conforming_refusal": true
  }
 }

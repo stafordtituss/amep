@@ -2,7 +2,8 @@
 // The AMEP column of the shared conformance run for CoSAI WS4's action-bound one-time approval RFC
 // (cosai-oasis/ws4-secure-design-agentic-systems#401, v4). The cases and their expected verdicts are SangHyun Hwang's,
 // published in nimadflow/action-bound-approval-ref conformance/shared-run/cases/ (Apache-2.0) and vendored unchanged in
-// vendor/cases/ from commit dfc7242 (the v5 worked example). Each case is mapped to a signed AMEP packet and evaluated by AMEP's verifier; AMEP's
+// vendor/cases/ from commit dfc7242 (the v5 worked example); the ninth case, neg-insertion-order-fail-open, from the merge
+// commit 7c85da9 of their PR #6 (proposed in #401 comment 7501637364, accepted in 7501741675). Each case is mapped to a signed AMEP packet and evaluated by AMEP's verifier; AMEP's
 // expected verdict for each mapping is stated below, before the run.
 //   node interop/cosai-401/run.mjs   (from the repository root) writes keys.json, results.json, RESULTS.md and packets/
 // No code from the reference repository is run.
@@ -98,16 +99,28 @@ const cases = [
     objects: () => { const i = call("i-7", "2026-12-07T10:02:11Z", sha(T["neg-insertion-order"].inputs.bytes_utf8));
       return [approval("ap-1"), i, statement(GATEWAY, i, "not_executed", "2026-12-07T10:02:11Z", { dispatched: false, observed: APPROVED_DIGEST })]; },
     amep_expected: ["unresolved", "I7"], reading: "match: not confirmed; the two digests differ. AMEP computes its own approval digests over JCS, so a non-JCS serialization changes only a digest some party computed over raw bytes" },
+  { id: "neg-insertion-order-fail-open", variant: "neg-insertion-order, but the gateway dispatches despite the mismatch and the payment executes (att-0004)",
+    objects: () => { const F = T["neg-insertion-order-fail-open"].inputs, at = F.recorded_attempt.attempted_at;
+      const i = call("i-8", at, sha(F.host_presented_bytes_utf8));
+      return [approval("ap-1"), i, executed(i, "2026-12-07T10:02:12Z"), statement(GATEWAY, i, "completed", "2026-12-07T10:02:12Z", { dispatched: true, observed: hex(F.gateway_observed.digest) })]; },
+    amep_expected: ["violated", "I2"], reading: "match: not confirmed; the call executed although the arguments the gateway received differ from those the host signed (spec 5.14 rule 3: changed in transit, blame transport). The approval is spent at dispatch (R2.1), on its first use, so no second-use violation (I8) arises" },
 ];
 
 mkdirSync(join(here, "packets"), { recursive: true });
-const rows = [], out = { reference: "nimadflow/action-bound-approval-ref@dfc7242a1410038af2c4be3d460757a5ba3942b9 conformance/shared-run/cases (v5)", cases: [] };
+const rows = [], out = { reference: "nimadflow/action-bound-approval-ref@dfc7242a1410038af2c4be3d460757a5ba3942b9 conformance/shared-run/cases (v5); neg-insertion-order-fail-open at 7c85da94347946b9bd5da088df793a54dfbf503e", cases: [] };
 // The published digests, recomputed from the published bytes.
 const recomputed = {
   approved: sha(T["att-0000"].inputs.approved_invocation_canonical_utf8) === APPROVED_DIGEST,
   amount_1250: sha(T["neg-amount-1250"].inputs.canonical_utf8) === hex(T["neg-amount-1250"].expected.digest ?? "sha256:5ee5bdc98f4dcdb6cca936375754cf8826529e36c912ac1801170b2605039a81"),
   memo_nfd: sha(T["neg-memo-nfd"].inputs.canonical_utf8) === "775a78ebb3df72cd82b89f9b5a23a8e43a6b76f5d5129da94c91dc83f114ce74",
   insertion_order: sha(T["neg-insertion-order"].inputs.bytes_utf8) === "cbce5e30154dc78534f46aa46637a0eab189172c0ee10f9fbb77d1b28ee3d5a1",
+  fail_open_presented: sha(T["neg-insertion-order-fail-open"].inputs.host_presented_bytes_utf8) === hex(T["neg-insertion-order-fail-open"].inputs.host_presented_digest)
+    && Buffer.byteLength(T["neg-insertion-order-fail-open"].inputs.host_presented_bytes_utf8) === T["neg-insertion-order-fail-open"].inputs.host_presented_bytes_length,
+  fail_open_observed: sha(T["neg-insertion-order-fail-open"].inputs.approved_invocation_canonical_utf8) === hex(T["neg-insertion-order-fail-open"].inputs.gateway_observed.digest),
+  att_0004: sha(T["neg-insertion-order-fail-open"].inputs.recorded_attempt_canonical_utf8) === "94abe7fa2b5a1e2aee8263f3cc7604206cfccdbe3bfc3b541b6b7821c234a05d"
+    && hex(T["neg-insertion-order-fail-open"].inputs.recorded_attempt_digest) === "94abe7fa2b5a1e2aee8263f3cc7604206cfccdbe3bfc3b541b6b7821c234a05d",
+  conforming_refusal: sha(T["neg-insertion-order-fail-open"].expected.conforming_record.record_canonical_utf8) === "b7c88d09e3bd843d12ffae8460f675be23de9ed930f59d1fa4564457f88bcac1"
+    && hex(T["neg-insertion-order-fail-open"].expected.conforming_record.record_digest) === "b7c88d09e3bd843d12ffae8460f675be23de9ed930f59d1fa4564457f88bcac1",
 };
 out.recomputed_digests_match = recomputed;
 for (const [n, c] of cases.entries()) {
