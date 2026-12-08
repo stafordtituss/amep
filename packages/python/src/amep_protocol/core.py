@@ -301,21 +301,36 @@ def signing_input(obj: dict) -> bytes:
     return body
 
 
+def own_time(obj):
+    """An object's own time: t, executed.t, or for a grant (mandate or delegation) its claimed issued_at (v0.3.22)."""
+    if "t" in obj:
+        return obj["t"]
+    if isinstance(obj.get("executed"), dict) and "t" in obj["executed"]:
+        return obj["executed"]["t"]
+    if obj.get("kind") in ("mandate", "delegation") and "issued_at" in obj:
+        return obj["issued_at"]
+    return None
+
+
 def key_status_ok(k: dict, obj: dict) -> bool:
     """Spec 12.4: a key marked revoked, or used outside its nbf-exp interval, signs nothing. An object is placed in the
     key's interval by its own time (t, or executed.t); an object with no time of its own is checked for revocation only."""
+    # v0.3.22 (stafordtituss/amep#125): a grant is placed by its signer's claimed issued_at, and a key may carry
+    # revoked_at, the instant from which it signs nothing
     if "revoked" in k and k["revoked"] is not False:
         return False
-    if "nbf" not in k and "exp" not in k:
+    if "nbf" not in k and "exp" not in k and "revoked_at" not in k:
         return True
-    own = obj.get("t") if "t" in obj else (obj["executed"].get("t") if isinstance(obj.get("executed"), dict) and "t" in obj["executed"] else None)
-    if own is None and not ("t" in obj or (isinstance(obj.get("executed"), dict) and "t" in obj["executed"])):
+    own = own_time(obj)
+    if own is None:
         return True
     try:
         t = to_time(own)
         if "nbf" in k and t < to_time(k["nbf"]):
             return False
         if "exp" in k and t >= to_time(k["exp"]):
+            return False
+        if "revoked_at" in k and t >= to_time(k["revoked_at"]):
             return False
         return True
     except (Malformed, TypeError, ValueError):
@@ -883,7 +898,54 @@ def evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None = 
         return {"bound": bounds[0]["bound"] + bounds[1]["bound"], "basis": basis, "bounds": bounds,
                 "apparent_order": "before" if t < boundary else "after" if t > boundary else "at", "margin": abs(t - boundary)}
 
-    ctx = {"order_of": order_of, "skew_reach": skew_reach, "skew_basis": skew_basis, "v03": v03, "totals": totals, "prior_windows": prior_windows, "same_operator": same_operator, "actor_side": actor_side, "source_side": source_side, "payee_side": payee_side, "operator_of": operator_of, "controller_of": controller_of, "notes": {}, "windows": {}, "clock_skew": clock_skew,
+    def key_of_obj(o):
+        kid = (o.get("proof") or {}).get("kid") if isinstance(o, dict) else None
+        k = keys.get(kid) if isinstance(kid, str) else None
+        return k if isinstance(k, dict) else None
+
+    def grant_key_end(g):
+        # spec 12.4.1 (v0.3.22): where a grant's key stops signing (exp, revoked_at)
+        k = key_of_obj(g)
+        if k is None:
+            return None
+        try:
+            ends = [to_time(k[f]) for f in ("exp", "revoked_at") if f in k]
+        except (Malformed, TypeError, ValueError):
+            return float("-inf")
+        return min(ends) if ends else None
+
+    def existed_before(g, end, packet, vsig):
+        # spec 12.4.1 (v0.3.22): a retirement manifest in the trusted key set, or a citation: a record of another operator
+        # that commits to the grant's digest, timed before the end by more than the two clocks' bound (spec 5.12.2)
+        k, d = key_of_obj(g), digest(g)
+        if k and isinstance(k.get("retirement"), dict) and isinstance(k["retirement"].get("grants"), list) and d in k["retirement"]["grants"]:
+            return True
+        citers = []
+        for i in packet.get("invocations", []):
+            if isinstance(i, dict) and i.get("authority_digest") == d:
+                citers.append(i)
+                di = digest(i)
+                citers += [e for e in packet.get("effects", []) if isinstance(e, dict) and e.get("invocation_digest") == di]
+                citers += [c for c in packet.get("call_statements", []) if isinstance(c, dict) and c.get("invocation_digest") == di]
+        citers += [x for x in packet.get("delegations", []) if isinstance(x, dict) and x.get("parent_digest") == d]
+        for c in citers:
+            if not vsig(c) or same_operator(c, g):
+                continue
+            own = own_time(c)
+            if own is None:
+                continue
+            try:
+                t = to_time(own)
+            except (Malformed, TypeError, ValueError):
+                continue
+            ga, ca = operator_of(g), operator_of(c)
+            fb = DEFAULT_CLOCK_SKEW if ga is not None and ca is not None and ga != ca else 0
+            need = skew_reach(g, c) if skew_basis(g, c, fb) == "default" else clock_skew(g, fb) + clock_skew(c, fb)
+            if t + need < end:
+                return True
+        return False
+
+    ctx = {"grant_key_end": grant_key_end, "existed_before": existed_before, "order_of": order_of, "skew_reach": skew_reach, "skew_basis": skew_basis, "v03": v03, "totals": totals, "prior_windows": prior_windows, "same_operator": same_operator, "actor_side": actor_side, "source_side": source_side, "payee_side": payee_side, "operator_of": operator_of, "controller_of": controller_of, "notes": {}, "windows": {}, "clock_skew": clock_skew,
            "held": {d: h for d, h in held_in.items() if d not in present}, "new_held": {}, "first_cause": first_cause,
            # spec 5.10, held approvals (v0.3): approvals held for earlier invocations whose outcome is unknown; one held by an
            # invocation in this packet is set aside, since this packet decides that invocation afresh
@@ -1222,6 +1284,15 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
         needed.append(intent)
     _check(any(not vsig(o) for o in needed), "unresolved", "I7", "missing or invalid signature, or signer lacks the role", need="signature", ref=rid,
            cause=first_cause(needed))
+    # spec 12.4.1 (v0.3.22, stafordtituss/amep#125, from the APS key-rotation-historical family; after ETSI EN 319 102-1's
+    # proof of existence): a grant signed by a key whose interval ends counts only if something other than its signer's
+    # claim shows it existed before that end
+    if ctx["v03"]:
+        for g in chain:
+            end = ctx["grant_key_end"](g)
+            _check(end is not None and not ctx["existed_before"](g, end, packet, vsig), "unresolved", "I7",
+                   f"grant {g.get('id')} is signed by a key whose validity ends, and nothing but its signer's claim shows it existed before then",
+                   need="proof_of_existence", ref=g.get("id"))
     _check(any(order.get(j, order[rid]) >= order[rid] for j in inv.get("derived_from", [])),
            "unresolved", "I7", "lineage reference not found among earlier invocations", need="lineage", ref=rid)
     # claim members (spec 16, v0.3): an unknown claim member may be a constraint this verifier cannot enforce, so

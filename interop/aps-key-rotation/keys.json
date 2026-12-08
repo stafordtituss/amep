@@ -1,0 +1,49 @@
+{
+ "krh-key-1": {
+  "kid": "krh-key-1",
+  "alg": "Ed25519",
+  "x": "0b00ee93711de6012552141b92c437e1a9234d6665c3cee981acea33d50c06f0",
+  "roles": [
+   "issuer"
+  ],
+  "operator": "op:krh-principal.example",
+  "clock_skew": 1,
+  "exp": "2026-09-20T12:00:00.000Z",
+  "retirement": {
+   "grants": [
+    "aa6f88f2c98ba021793d877df8d4741eeac6aa9af6331a4afa81846f1695debb"
+   ]
+  }
+ },
+ "krh-key-2": {
+  "kid": "krh-key-2",
+  "alg": "Ed25519",
+  "x": "bb33dae70fc831314db533ca3adf5ebbda09d392f5e75b223822dfd957dd3644",
+  "roles": [
+   "issuer"
+  ],
+  "operator": "op:krh-principal.example",
+  "clock_skew": 1,
+  "nbf": "2026-09-20T12:00:00.000Z"
+ },
+ "krh-agent-host": {
+  "kid": "krh-agent-host",
+  "alg": "Ed25519",
+  "x": "35ebb4364846ca2f7b78b10ec1d4f8a9a60bb7d6cb92427733a63a30b83be552",
+  "roles": [
+   "host"
+  ],
+  "operator": "op:agent-host.example",
+  "clock_skew": 1
+ },
+ "krh-observer": {
+  "kid": "krh-observer",
+  "alg": "Ed25519",
+  "x": "9edcddab3a63bdd3f5e264e4dd9cec97014843b5fb25cf504521da1ff796c12d",
+  "roles": [
+   "observer"
+  ],
+  "operator": "op:observer.example",
+  "clock_skew": 1
+ }
+}
