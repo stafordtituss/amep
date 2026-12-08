@@ -5,7 +5,16 @@ Specification drafts, conformance-suite versions and package versions are listed
 
 
 
-## A grant's issuance time, and proof that it existed before its key's interval ended (suite v0.3.22, unreleased)
+## 0.3.8 (2026-12-08)
+
+`amep-protocol` 0.3.8 on PyPI and `@stafordtituss/amep` 0.3.8 on npm, with suite v0.3.22: 446 core vectors (123 positive, 323 must-reject), 16 approval-path vectors and 23 delegation-continuity vectors, 485 in all, plus seven cross-packet sequences. Both reference verifiers agree with every expected outcome. In brief:
+- **Ordering on two clocks (spec 5.12.2, 5.12.3, 5.12 rule 3; suite v0.3.20):** ordering gaps record their clock bound, its basis and each source's bound. An order resting only on the default bound is `unresolved` while a skew the key set could still declare would reverse it, in both directions, at validity-window edges, and for status freshness. From Jon Odalen on OWASP/Agentic-Evidence#21 and #53, with Brennan Zambo, who reviewed it twice from fresh clones.
+- **When an approval is spent (spec 5.10, 5.14; suite v0.3.21):** `spent_at` (`execution` or `dispatch`), `dispatched` on call statements, and the `outcome_unknown` disposition. From CoSAI WS4's action-bound one-time approval RFC (cosai-oasis/ws4-secure-design-agentic-systems#401) and microsoft/agent-governance-toolkit#4617.
+- **A grant's issuance time (spec 12.4, 12.4.1; suite v0.3.22):** `issued_at` places a grant in its key's interval, and a grant signed by a key whose interval ends needs proof it existed before the end (a retirement manifest or another operator's citation). Found by the Agent Passport System's key-rotation-historical family.
+
+**One expected outcome changes:** `different named operators, no skew declared, just outside the default bound` is now `unresolved` (I6), was `preserved` (suite v0.3.20). Every other vector of suite v0.3.19 keeps its outcome; 43 new core vectors and 3 new delegation-continuity vectors (with ARIA identities) pin the new rules. The verdict-record export (`interop/verdict-record/suite/`) now covers all 485 vectors.
+
+## A grant's issuance time, and proof that it existed before its key's interval ended (suite v0.3.22; shipped in 0.3.8, 2026-12-08)
 
 Found by running the Agent Passport System's key-rotation-historical family (Agent-Authority-Conformance/aps-conformance-suite) against AMEP: stafordtituss/amep#125. The design follows ETSI EN 319 102-1 (claimed signing time vs proof of existence) and DID Core §9.8 (backdating with a retired key).
 
@@ -17,7 +26,7 @@ Found by running the Agent Passport System's key-rotation-historical family (Age
   Trusted time-stamps and transparency-log receipts are the planned third route (#124). A claimed time outside the interval is refused as `key_status`. Timing alone is never `violated`.
 - **Suite v0.3.22:** 446 vectors (123 positive, 323 must-reject), 12 new, no outcome changes. Schemas and CDDL gain the new members.
 
-## When an approval is spent (suite v0.3.21, unreleased)
+## When an approval is spent (suite v0.3.21; shipped in 0.3.8, 2026-12-08)
 
 From CoSAI WS4's action-bound one-time approval RFC (cosai-oasis/ws4-secure-design-agentic-systems#401, v4, by SangHyun Hwang), whose R2.7.5 adopts AMEP §5.14 rule 5, and from microsoft/agent-governance-toolkit#4617 (Salah Eddine Makboul).
 
@@ -29,7 +38,7 @@ From CoSAI WS4's action-bound one-time approval RFC (cosai-oasis/ws4-secure-desi
 - **Spec 5.8.1, wording:** the text now states the order the verifiers use. "Executed twice" is checked before the approval rules, so a retry that both runs twice and reuses an approval is `violated` (I2). The earlier sentence said every operation rule came last.
 - **Suite v0.3.21:** 434 vectors (119 positive, 315 must-reject), 13 new, one of them the RFC's fourth negative vector with its own published digests (recomputed here). No existing vector changes outcome. The JSON Schemas and CDDL gain the two optional members.
 
-## Ordering on two clocks: provenance, both directions, freshness (suite v0.3.20, unreleased)
+## Ordering on two clocks: provenance, both directions, freshness (suite v0.3.20; shipped in 0.3.8, 2026-12-08)
 
 From Jon Odalen (Weaveframe) on OWASP/Agentic-Evidence#21 and #53, supported by Brennan Zambo and Mayur021; stafordtituss/amep#116. The rule follows ETSI EN 319 102-1's treatment of revocation and signing time (REVOKED_NO_POE).
 
@@ -84,7 +93,7 @@ From Jon Odalen (Weaveframe) on OWASP/Agentic-Evidence#21 and #53, supported by 
 
 - **`interop/scitt/sag-ctr-trust-withdrawal`:** a real Trust Withdrawal from SAG-CTR (5 December 2026), with Dick Brooks (Business Cyber Guardian) and Steven Mih (Action State Group), published with Dick's consent. A grant to deploy a product names the SAG-CTR label as its status source; seven deployments at different times give preserved, violated (I6), unresolved (I6, ordering; I7, no lookup or a stale one), and a contrast case: judged on the SCITT ledger time instead of the Gatekeeper's cache update, a deployment after the withdrawal would be wrongly cleared.
 - **Real and constructed, stated plainly:** the payload, product, label and times are SAG-CTR's; the registry's signed answers are re-signed stand-ins with test keys.
-## Three delegation-continuity vectors with ARIA identities (unreleased)
+## Three delegation-continuity vectors with ARIA identities (shipped in 0.3.8; 2026-12-08)
 
 Proposed at the W3C Agent Identity Registry Protocol CG meeting of 1 December 2026, for the meeting of 15 December. Each key names its operator by the ARIA principal DID of the organisation that runs it, and its controller by the agent's or service's own DID, so independence (I10) and who may delegate (I1) are decided by ARIA identities.
 
