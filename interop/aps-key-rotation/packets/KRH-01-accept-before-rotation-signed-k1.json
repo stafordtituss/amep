@@ -1,0 +1,91 @@
+{
+ "amep_version": "0.3",
+ "mandates": [
+  {
+   "id": "m-1",
+   "kind": "mandate",
+   "principal": "did:aps:example:krh-principal",
+   "subject_agent": "did:aps:example:krh-agent",
+   "claims": {
+    "actions": [
+     "calendar:write"
+    ],
+    "resources": [
+     "aps:resource/*"
+    ],
+    "ceiling": "write_shared",
+    "exp": "2026-09-21T00:00:00.000Z",
+    "nbf": "2026-09-20T11:00:00.000Z",
+    "depth": 1
+   },
+   "issued_at": "2026-09-20T11:00:00.000Z",
+   "x-aps": {
+    "delegation_id": "sha256:6e9a122e68b9fb43cea993bc31c0b048d868d446143c0b6d8d577f7736481bcd"
+   },
+   "proof": {
+    "kid": "krh-key-1",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "8422c0bfc2792f63f4eb29813b44108cd3967693b54ed8b685b541813fb76f663ae3505654d7c6925e369e2f3b26f5c39f950347513ff8d27ec29d7b3d36280c"
+   }
+  }
+ ],
+ "interpretations": [
+  {
+   "id": "a-1",
+   "kind": "interpretation",
+   "source": "curated",
+   "adapter": "aps:action",
+   "version": "aps-04",
+   "proof": {
+    "kid": "krh-agent-host",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "d939519b4f2468a90348ac26a6449e3ad3b707da79d8d5f47723f28adf8ea0b5532addf8afb91bb0ee5755448f7e0d529906ff95e8e66a55ff05d49002e36b01"
+   }
+  }
+ ],
+ "invocations": [
+  {
+   "id": "i-1",
+   "kind": "invocation",
+   "authority_ref": "m-1",
+   "interpretation_ref": "a-1",
+   "t": "2026-09-20T14:00:00.000Z",
+   "actor": "did:aps:example:krh-agent",
+   "declared": {
+    "action": "calendar:write",
+    "resource": "aps:resource/r-1",
+    "effect": "write_shared"
+   },
+   "proof": {
+    "kid": "krh-agent-host",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "b4071bc029e1d3f42a5f89a43352d4123deab717a8a92838c20ab511837babdf36f0606184a7d46ce0ee33bb29b03d30e8644c3c65ac7f4cc2a3b48ce550f706"
+   }
+  }
+ ],
+ "effects": [
+  {
+   "id": "e-1",
+   "kind": "effect",
+   "invocation": "i-1",
+   "observed_by": "krh-observer",
+   "assurance": "L2",
+   "executed": {
+    "action": "calendar:write",
+    "resource": "aps:resource/r-1",
+    "effect": "write_shared",
+    "released": [],
+    "t": "2026-09-20T14:00:00.000Z"
+   },
+   "proof": {
+    "kid": "krh-observer",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "ca7d47ea70965b27b3159b934a862354e510ebfe47ca6a5b8b324d968f9e031f7636889fb59b858b75886da587cfc7024ac5390f78a43003f73a85c84cc3e30c"
+   }
+  }
+ ]
+}
