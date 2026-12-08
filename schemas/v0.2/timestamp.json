@@ -1,0 +1,40 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://amep.example/schemas/v0.2/timestamp.json",
+ "title": "timestamp",
+ "description": "A signed statement that a record existed by a time (spec 5.12.8, v0.3.25), mapped by an adapter from an RFC 3161 token or a Roughtime response. Signed by role timestamp.",
+ "type": "object",
+ "required": [
+  "kind",
+  "digest",
+  "t",
+  "accuracy"
+ ],
+ "properties": {
+  "kind": {
+   "const": "timestamp"
+  },
+  "digest": {
+   "description": "Digest of the record it stamps.",
+   "type": "string",
+   "pattern": "^[0-9a-f]{64}$"
+  },
+  "t": {
+   "$ref": "common.json#/$defs/time"
+  },
+  "accuracy": {
+   "description": "Seconds either side of t (RFC 3161 accuracy, Roughtime radius).",
+   "type": "number",
+   "minimum": 0,
+   "maximum": 3600
+  },
+  "proof": {
+   "$ref": "common.json#/$defs/proof"
+  }
+ },
+ "patternProperties": {
+  "^x-": {},
+  "\\.": {}
+ },
+ "additionalProperties": false
+}

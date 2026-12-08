@@ -53,6 +53,10 @@ def main(argv):
                 res = {"outcome": v.outcome, "invariant": v.invariant, "blame": v.blame, "gaps": list(v.gaps)}
                 if getattr(v, "within_window", None):
                     res["within_window"] = dict(v.within_window)
+                if getattr(v, "basis", None):
+                    res["basis"] = list(v.basis)
+                if getattr(v, "with_notice", None):
+                    res["with_notice"] = True
                 res = record_numbers(res)
                 src = f.relative_to(ROOT).as_posix()
                 stated = res["outcome"] + (f" ({res['invariant']})" if res["invariant"] != "-" else "")

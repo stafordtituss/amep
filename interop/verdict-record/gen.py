@@ -41,19 +41,23 @@ def core_digest():
 
 
 DURATIONS = ("bound", "margin", "window")
+INSTANTS = ("not_before", "not_after")   # AMEP 5.12.8 (v0.3.25): the bounds of an interval, which may be unbounded (null)
 
 
 def record_numbers(o):
     """Section 2.1 of the draft allows integers only. AMEP states durations in seconds, and they may be fractional (a
     clock skew declared as 0.1 s). In a record, every duration ("bound", "margin", "window") is therefore stated in
-    whole milliseconds, under its name with the suffix "_ms". Nothing else in the verdict changes."""
+    whole milliseconds, under its name with the suffix "_ms". So is each bound of a time interval ("not_before",
+    "not_after", AMEP 5.12.8), or null where nothing bounds it. Nothing else in the verdict changes."""
     if isinstance(o, list):
         return [record_numbers(x) for x in o]
     if not isinstance(o, dict):
         return o
     out = {}
     for k, v in o.items():
-        if k in DURATIONS and isinstance(v, (int, float)) and not isinstance(v, bool):
+        if k in INSTANTS and v is None:
+            out[k + "_ms"] = None
+        elif k in DURATIONS + INSTANTS and isinstance(v, (int, float)) and not isinstance(v, bool):
             ms = round(v * 1000)
             if abs(v * 1000 - ms) > 1e-6:
                 raise ValueError(f"{k} {v} s is not a whole number of milliseconds")
@@ -86,6 +90,10 @@ def main():
         out = {"outcome": v.outcome, "invariant": v.invariant, "blame": v.blame, "gaps": list(v.gaps)}
         if getattr(v, "within_window", None):
             out["within_window"] = dict(v.within_window)
+        if getattr(v, "basis", None):
+            out["basis"] = list(v.basis)
+        if getattr(v, "with_notice", None):
+            out["with_notice"] = True
         return record_numbers(out)
 
     def record(path, vec, vbytes, result, key, rule_name=rule, claim=None):

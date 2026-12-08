@@ -17,7 +17,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 from .core import CEILING, DISPOSITIONS, SIGNER_ROLES, approval_digest, canon, digest, signing_input
 
-ROLES = ("issuer", "host", "observer", "approver", "agent", "log", "witness")
+ROLES = ("issuer", "host", "observer", "approver", "agent", "log", "witness", "timestamp", "beacon")
 ASSURANCE = ("L0", "L1", "L2", "L3")
 SOURCES = ("curated", "customer", "provider_hint", "judge", "none")
 PRESENCE = ("webauthn", "chat_user", "host_ui", "none")
@@ -233,7 +233,8 @@ def packet(*objects, pinned_adapters=None, amep_version="0.2") -> dict:
     member = {"mandate": "mandates", "delegation": "delegations", "intent": "intents",
               "interpretation": "interpretations", "invocation": "invocations", "effect": "effects",
               "approval": "approvals", "revocation": "revocations", "status": "statuses", "finding": "findings",
-              "decision": "decisions", "call_statement": "call_statements"}
+              "decision": "decisions", "call_statement": "call_statements", "checkpoint": "checkpoints",
+              "timestamp": "timestamps", "beacon": "beacons"}
     out: dict = {"amep_version": amep_version}
     for o in objects:
         m = member.get(o.get("kind"))

@@ -5,6 +5,22 @@ Specification drafts, conformance-suite versions and package versions are listed
 
 
 
+## Time evidence, notice and trust basis for orderings (suite v0.3.25, unreleased)
+
+From the W3C Agent Declaration and Assurance CG's first worked case (public-adacg, 8 December 2026), stafordtituss/amep#133. Bae (iLands) asked who supplies an action's time, and whether they gain from the order; Michael Barbosa and Stephen D. Smith worked the case with him. A revocation the authority signs settles when it took effect. The action's time was still taken from whichever record carried it, even a record from the authority's own side, which gains if the action lands after its revocation.
+
+- **Spec 5.12.8, time evidence.** Two new records, mapped by an adapter from real instruments: a `timestamp` (`digest`, `t`, `accuracy`; role `timestamp`), from an RFC 3161 token or a Roughtime response, and a `beacon` (`source`, `round`, `value`, `t`; role `beacon`), from drand or a NIST Interoperable Randomness Beacon pulse.
+  - A timestamp shows the record it stamps existed by `t + accuracy`.
+  - A record that commits to a beacon round or a timestamp (`fresh`) was made no earlier than `t - accuracy`.
+  - An instrument of the revoker's or the actor's own operator doesn't count.
+- **Ordering by intervals.** Where an action or a revocation carries time evidence, each gets an interval, and the order is decided on them. A time from the actor's own record bounds it only from below, as an admission. `violated` (I6) needs the action's earliest time after the revocation's latest. The mirror decides that the revocation doesn't reach the action. Overlap is `unresolved` (I6), need `ordering`, with both intervals and the instrument behind each bound. Without time evidence the clock rules of 5.12.2 apply unchanged.
+- **Supplier interest.** Without time evidence, a `violated` (I6) that rests only on a time from a key of the revoker's own operator is now `unresolved` (I7), need `witnessed_time`. The actor's own later time is an admission against interest and still decides.
+- **Notice.** Where the call's own record, or its bound decision, cites a checkpoint whose tree includes the revocation, the `violated` result carries `with_notice: true`. An effect receipt that cites such a checkpoint, seen before the effect (`pre_checkpoint` on the effect), shows the order without notice.
+- **Trust basis.** A result decided by these rules carries `basis`: the assumptions it rests on, such as `timestamp_honest:<kid>`, `beacon_unpredictable:<kid>`, `witness_quorum:<log>`, `key_uncompromised:<kid>` and `supplier_honest:<operator>`. Verdict records carry `basis` and `with_notice` where present, and `tools/compare_verifiers.py` compares both.
+- **Prior art:** RFC 3161; Roughtime (draft-ietf-ntp-roughtime); drand and the NIST Interoperable Randomness Beacons; RFC 9162; Lamport (1978); Haber and Stornetta (1991).
+- **New members:** key roles `timestamp` and `beacon`, and `accuracy` on a beacon key; packet members `timestamps` and `beacons`; `fresh` on invocations, effects and revocations; `pre_checkpoint` on effects. The schemas and CDDL are updated to match, and the SDKs' `packet()` now place checkpoints too.
+- **Suite v0.3.25:** 510 core vectors (136 positive, 374 must-reject), 14 new, a ladder in which each rung adds one piece of evidence; with 16 approval-path and 23 delegation-continuity vectors, 549 in all. **No existing vector changes outcome.** The new vectors also pin `basis` and `with_notice`. One existing result gains members: `revocation-log--revoked-before-the-checkpoint-the-call-cited--issuer-time-after-the-call` now carries `with_notice` and `basis`. Both reference verifiers agree on all 549, and the verdict-record suite is regenerated for them.
+
 ## 0.3.9 (2026-12-08)
 
 `amep-protocol` 0.3.9 on PyPI and `@stafordtituss/amep` 0.3.9 on npm, with suite v0.3.24: 496 core vectors (135 positive, 361 must-reject), 16 approval-path vectors and 23 delegation-continuity vectors, 535 in all, plus seven cross-packet sequences. Both reference verifiers agree with every expected outcome. In brief:

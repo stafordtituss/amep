@@ -19,6 +19,8 @@ amep-packet = {
   ? call_statements: [* call-statement]        ; spec 5.14 (AMEP 0.3)
   ? checkpoints: [* checkpoint]                ; spec 5.12.7 (v0.3.24)
   ? inclusions: [* inclusion]                  ; spec 5.12.7 (v0.3.24)
+  ? timestamps: [* timestamp]                  ; spec 5.12.8 (v0.3.25)
+  ? beacons: [* beacon]                        ; spec 5.12.8 (v0.3.25)
   ? pinned_adapters: { * tstr => tstr }         ; adapter id => approved version
   * extension-key => any
 }
@@ -162,6 +164,7 @@ invocation = {                                 ; [host]
   ? budget_spent: uint
   ? args_digest: hex-digest                    ; SHA-256 of JCS(arguments sent) (spec 5.14)
   ? pre_checkpoint: hex-digest                 ; v0.3.24: the revocation-log checkpoint seen before executing (spec 5.12.7)
+  ? fresh: hex-digest                          ; v0.3.25: a beacon round or timestamp it commits to (spec 5.12.8)
   ? actor_proof: proof                         ; the acting agent's own signature (spec 5.8.4, v0.3.13)
   ? reserve: { amount: amount, unit: unit }    ; the most this call can move (spec 5.8, 7.6 rule 6; v0.3)
   ? operation: tstr .size (1..256)            ; the logical operation, the same on every attempt (spec 5.8.1; v0.3.2)
@@ -181,6 +184,8 @@ executed-effect = {                            ; [observer]
   ? source: source-ref                         ; the collector it was made from (spec 12.5.1, v0.3.12)
   ? decision_ref: ref                          ; v0.3.24: the gate decision it executed under (spec 5.13.2)
   ? post_checkpoint: hex-digest                ; v0.3.24: a revocation-log checkpoint seen after the effect (spec 5.12.7)
+  ? pre_checkpoint: hex-digest                 ; v0.3.25: a checkpoint the observer saw before the effect (spec 5.12.8)
+  ? fresh: hex-digest                          ; v0.3.25: a beacon round or timestamp it commits to (spec 5.12.8)
   ? proof: proof
   * extension-key => any
 }
@@ -232,6 +237,7 @@ revocation = {                                 ; [issuer]
   target: ref
   t: amep-time
   ? reason: tstr
+  ? fresh: hex-digest                          ; v0.3.25: a beacon round or timestamp it commits to (spec 5.12.8)
   ? signer: tstr, ? proofs: [+ proof]          ; v0.3.23: signed by a group as a body (spec 12.5.2), instead of proof
   ? proof: proof
 }
@@ -294,6 +300,25 @@ checkpoint = {                                 ; [log] spec 5.12.7 (v0.3.24): a 
   * extension-key => any
 }
 
+timestamp = {                                  ; [timestamp] spec 5.12.8 (v0.3.25): the record with this digest existed by t + accuracy
+  kind: "timestamp"
+  digest: hex-digest
+  t: amep-time
+  accuracy: (0..3600) / (0.0..3600.0)          ; seconds (RFC 3161 accuracy, Roughtime radius)
+  ? proof: proof
+  * extension-key => any
+}
+
+beacon = {                                     ; [beacon] spec 5.12.8 (v0.3.25): a public randomness round, unpredictable before t
+  kind: "beacon"
+  source: tstr .size (1..1000)
+  round: uint
+  value: tstr .regexp "[0-9a-f]{64,128}"
+  t: amep-time
+  ? proof: proof
+  * extension-key => any
+}
+
 inclusion = {                                  ; spec 5.12.7 (v0.3.24): RFC 9162 Section 2.1.3; unsigned
   log: tstr
   digest: hex-digest
@@ -315,7 +340,7 @@ keyset = { * tstr => key-entry / group-entry }
 lifecycle-signers = tstr / [* tstr]                   ; keys or groups (spec 5.12.5, v0.3.23)
 group-entry = {                                       ; spec 12.5.2 (v0.3.23): a body of keys with a threshold
   kid: tstr
-  roles: [+ ("issuer" / "host" / "observer" / "approver" / "agent" / "log" / "witness")]
+  roles: [+ ("issuer" / "host" / "observer" / "approver" / "agent" / "log" / "witness" / "timestamp" / "beacon")]
   group: { members: [+ tstr], threshold: uint .ge 1 }
   ? operator: tstr .size (1..1000)
   ? controller: tstr .size (1..1000)
@@ -325,7 +350,7 @@ key-entry = {
   kid: tstr
   alg: "Ed25519" / "ES256"
   x: tstr
-  roles: [+ ("issuer" / "host" / "observer" / "approver" / "agent" / "log" / "witness")]
+  roles: [+ ("issuer" / "host" / "observer" / "approver" / "agent" / "log" / "witness" / "timestamp" / "beacon")]
   ? operator: tstr .size (1..1000)   ; spec 12.5: the organisation that controls this key (v0.3)
   ? controller: tstr .size (1..1000) ; spec 12.5: the party that holds this key (v0.3.13)
   ? clock_skew: number               ; spec 5.12.2: seconds, 0 to 3600 (verifiers refuse more) (v0.3.4)
@@ -336,6 +361,7 @@ key-entry = {
   ? retirement: { grants: [* hex-digest] }   ; spec 12.4.1: grants signed before the interval ended (v0.3.22)
   ? lifecycle: { by: lifecycle-signers }     ; spec 5.12.5: who may revoke or vouch for grants this key signs (v0.3.23)
   ? log: { id: tstr, ? witnesses: [* tstr], ? quorum: uint }   ; spec 5.12.7: for a log key (v0.3.24)
+  ? accuracy: number                 ; spec 5.12.8: for a beacon key, seconds either side of a round's t (v0.3.25)
   ? attested: { measurement: tstr, policy_digest: tstr, tcb: int, tcb_min: int, evidence_t: amep-time, max_age: number, ? verifier: tstr }   ; spec 12.5.3 (v0.3.24)
   ? standing: { required: bool, ? by: lifecycle-signers, ? since: amep-time }   ; spec 5.12.4: grants count only with standing from by (v0.3.23)
 }

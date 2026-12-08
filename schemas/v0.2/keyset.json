@@ -82,9 +82,17 @@
       "approver",
       "agent",
       "log",
-      "witness"
+      "witness",
+      "timestamp",
+      "beacon"
      ]
     }
+   },
+   "accuracy": {
+    "type": "number",
+    "minimum": 0,
+    "maximum": 3600,
+    "description": "For a key with role beacon: seconds either side of a round's t (spec 5.12.8, v0.3.25)."
    },
    "nbf": {
     "$ref": "common.json#/$defs/time"

@@ -1,0 +1,42 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://amep.example/schemas/v0.2/beacon.json",
+ "title": "beacon",
+ "description": "A public randomness beacon round (spec 5.12.8, v0.3.25), mapped by an adapter from drand or a NIST Interoperable Randomness Beacon pulse. Signed by role beacon.",
+ "type": "object",
+ "required": [
+  "kind",
+  "source",
+  "round",
+  "value",
+  "t"
+ ],
+ "properties": {
+  "kind": {
+   "const": "beacon"
+  },
+  "source": {
+   "type": "string",
+   "minLength": 1
+  },
+  "round": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "value": {
+   "type": "string",
+   "pattern": "^[0-9a-f]{64,128}$"
+  },
+  "t": {
+   "$ref": "common.json#/$defs/time"
+  },
+  "proof": {
+   "$ref": "common.json#/$defs/proof"
+  }
+ },
+ "patternProperties": {
+  "^x-": {},
+  "\\.": {}
+ },
+ "additionalProperties": false
+}

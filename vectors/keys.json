@@ -537,6 +537,102 @@
    "max_age": 60
   }
  },
+ "time-revoker": {
+  "kid": "time-revoker",
+  "alg": "Ed25519",
+  "x": "5a6182e9f5c792fb71258802a295904dce5012fb6232e8b8444bac6821cd2685",
+  "roles": [
+   "issuer"
+  ],
+  "operator": "op:authority-t.example",
+  "clock_skew": 2
+ },
+ "time-host": {
+  "kid": "time-host",
+  "alg": "Ed25519",
+  "x": "3caf765c0bd2c38dddedaf05dc31d903329bf40b9f565f598e984f95186bd48e",
+  "roles": [
+   "host"
+  ],
+  "operator": "op:agent-t.example",
+  "clock_skew": 1
+ },
+ "time-revoker-observer": {
+  "kid": "time-revoker-observer",
+  "alg": "Ed25519",
+  "x": "11072be9ed4ba2921675b62c03599840c2d78009a71fcdafa7038b87cdbfe81f",
+  "roles": [
+   "observer"
+  ],
+  "operator": "op:authority-t.example"
+ },
+ "time-actor-receipt-unstated": {
+  "kid": "time-actor-receipt-unstated",
+  "alg": "Ed25519",
+  "x": "ba1071eff6712f0924526d9bfe6571430c0fc1f3406ef3108f8aacf89ed6361e",
+  "roles": [
+   "observer"
+  ],
+  "operator": "op:agent-t.example"
+ },
+ "time-actor-receipt": {
+  "kid": "time-actor-receipt",
+  "alg": "Ed25519",
+  "x": "e44f535b994df3b0bec947373351dd722a4283d1dcc75f69a2d4767f4eeb3d34",
+  "roles": [
+   "observer"
+  ],
+  "operator": "op:agent-t.example",
+  "clock_skew": 1
+ },
+ "time-actor-receipt-compromised": {
+  "kid": "time-actor-receipt-compromised",
+  "alg": "Ed25519",
+  "x": "a9b6105ce322599697fc6eddfb4a004d43e80e17b71ce7733ef7630c9b36423f",
+  "roles": [
+   "observer"
+  ],
+  "operator": "op:agent-t.example",
+  "clock_skew": 1,
+  "revoked_at": 18
+ },
+ "tsa-1": {
+  "kid": "tsa-1",
+  "alg": "Ed25519",
+  "x": "e25e6b1d84503f31065eaacae5755c7fffc249a74d6b688ceed0001c5a7c241e",
+  "roles": [
+   "timestamp"
+  ],
+  "operator": "op:tsa-1.example"
+ },
+ "tsa-2": {
+  "kid": "tsa-2",
+  "alg": "Ed25519",
+  "x": "8e5dd1be52fa3df766fdc324277f5567aae5508461f53c2522acea9e1ad0ee7a",
+  "roles": [
+   "timestamp"
+  ],
+  "operator": "op:tsa-2.example"
+ },
+ "tsa-revoker-operator": {
+  "kid": "tsa-revoker-operator",
+  "alg": "Ed25519",
+  "x": "fcd9dae3bedfad08bab2a117d1264ff4c7a60d955d4110e1fc0d6024ea2e13bd",
+  "roles": [
+   "timestamp"
+  ],
+  "operator": "op:authority-t.example"
+ },
+ "beacon-1": {
+  "kid": "beacon-1",
+  "alg": "Ed25519",
+  "x": "f4b02a96e8dd24d2496f49b812a09b4261400e96b0fa0011d8745e02dce4cc4d",
+  "roles": [
+   "beacon"
+  ],
+  "operator": "op:beacon.example",
+  "accuracy": 1
+ },
  "agent-recruiter-host": {
   "kid": "agent-recruiter-host",
   "alg": "Ed25519",

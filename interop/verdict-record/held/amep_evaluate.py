@@ -14,7 +14,7 @@ import os
 import sys
 from pathlib import Path
 
-CORE_SHA256 = "6a9620a4084cb9f85dd1de69411decda9ed660d924be6452bea1ff3b240a531d"
+CORE_SHA256 = "628c087c7b4117e69f5ac5f4e56f046aa5d40cfd659f74ec95a9ad322c6a8dd5"
 RULE_NAME = "urn:amep:rule:evaluate:core-sha256:" + CORE_SHA256
 VECTOR_FORMAT = "urn:amep:format:conformance-vector"
 KEYSET_FORMAT = "urn:amep:format:keyset"
@@ -40,19 +40,23 @@ from amep_protocol.core import evaluate, evaluate_text, verdict  # noqa: E402
 
 
 DURATIONS = ("bound", "margin", "window")
+INSTANTS = ("not_before", "not_after")   # AMEP 5.12.8 (v0.3.25): the bounds of an interval, which may be unbounded (null)
 
 
 def record_numbers(o):
     """Section 2.1 of the draft allows integers only. AMEP states durations in seconds, and they may be fractional (a
     clock skew declared as 0.1 s). In a record, every duration ("bound", "margin", "window") is therefore stated in
-    whole milliseconds, under its name with the suffix "_ms". Nothing else in the verdict changes."""
+    whole milliseconds, under its name with the suffix "_ms". So is each bound of a time interval ("not_before",
+    "not_after", AMEP 5.12.8), or null where nothing bounds it. Nothing else in the verdict changes."""
     if isinstance(o, list):
         return [record_numbers(x) for x in o]
     if not isinstance(o, dict):
         return o
     out = {}
     for k, v in o.items():
-        if k in DURATIONS and isinstance(v, (int, float)) and not isinstance(v, bool):
+        if k in INSTANTS and v is None:
+            out[k + "_ms"] = None
+        elif k in DURATIONS + INSTANTS and isinstance(v, (int, float)) and not isinstance(v, bool):
             ms = round(v * 1000)
             if abs(v * 1000 - ms) > 1e-6:
                 raise ValueError(f"{k} {v} s is not a whole number of milliseconds")
@@ -70,7 +74,8 @@ class AmepEvaluate:
     is parsed strictly from that exact text (duplicate member names are caught), and a vector that carries "state"
     (verifier state from earlier packets, Section 10.7) is evaluated with it. The result is the packet verdict of AMEP
     Section 10.5: {"outcome", "invariant", "blame", "gaps"}, plus "within_window" when the verdict carries it
-    (Section 5.12.1), with every duration in whole milliseconds (record_numbers). An input that is not a held item's
+    (Section 5.12.1), and "basis" and "with_notice" when it carries them (Section 5.12.8), with every duration in whole
+    milliseconds (record_numbers). An input that is not a held item's
     digest, or bytes that aren't the stated format, FAIL step 3."""
     NAME = RULE_NAME
     INPUTS = ["keys", "vector"]
@@ -96,6 +101,10 @@ class AmepEvaluate:
         out = {"outcome": v.outcome, "invariant": v.invariant, "blame": v.blame, "gaps": list(v.gaps)}
         if getattr(v, "within_window", None):
             out["within_window"] = dict(v.within_window)
+        if getattr(v, "basis", None):
+            out["basis"] = list(v.basis)
+        if getattr(v, "with_notice", None):
+            out["with_notice"] = True
         return record_numbers(out)
 
 

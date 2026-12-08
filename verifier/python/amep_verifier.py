@@ -71,15 +71,24 @@ def base(issuer: Signer, host: Signer, observer: Signer):
     return {"mandates": [root], "delegations": [dele], "interpretations": [interp], "invocations": [inv], "effects": [eff]}
 
 
+FACTS: dict = {}   # vector name -> expected verdict basis and with_notice (spec 5.12.8)
+
+
+def facts_ok(r, expect) -> bool:
+    return all(getattr(r, m) == expect[m] for m in ("basis", "with_notice") if m in expect)
+
+
 def vectors():
     I, H, O, X = Signer("issuer-1", ["issuer", "approver"]), Signer("host-1", ["host"]), Signer("observer-1", ["observer"]), Signer("attacker")
     keys = {s.kid: s.public() for s in (I, H, O)}
     V = []
 
-    def add(name, expect, mutate, state=None):
+    def add(name, expect, mutate, state=None, facts=None):
         p = base(I, H, O)
         mutate(p, I, H, O, X)
         V.append((name, expect, p, state))
+        if facts is not None:   # spec 5.12.8 (v0.3.25): the verdict's basis and with_notice, checked where given
+            FACTS[name] = facts
 
     def claims_of(p, which, **kw):
         return {**p[which][0]["claims"], **kw}
@@ -1804,6 +1813,111 @@ def vectors():
     add("attested gate with evidence older than its max age", ("unresolved", "I10"), lambda p, *a: attested_case(p, "stale", evidence_t=-100))
     add("attested gate with no resource-side enforcement shown", ("unresolved", "I10"), lambda p, *a: attested_case(p, "no-echo", echo=False))
 
+    # Time evidence, notice and trust basis (spec 5.12.8, v0.3.25), stafordtituss/amep#133. From the W3C Agent Declaration
+    # and Assurance CG's first worked case (Bae of iLands; Michael Barbosa and Stephen D. Smith): who supplied the action's
+    # time, and whether they gain from the order. A ladder, each rung one piece of evidence more than the one below.
+    REVT = Signer("time-revoker", ["issuer"])                     # the revoking authority, op:authority-t
+    HT = Signer("time-host", ["host"])                            # the acting side, op:agent-t
+    AOBS = Signer("time-revoker-observer", ["observer"])          # a receipt key of the revoker's own operator
+    ACT_U = Signer("time-actor-receipt-unstated", ["observer"])   # the acting side's receipt key, no clock bound stated
+    ACT_S = Signer("time-actor-receipt", ["observer"])            # the acting side's receipt key, clock bound stated
+    ACT_L = Signer("time-actor-receipt-compromised", ["observer"])   # as ACT_S, its compromise recorded at 18
+    TSA1, TSA2 = Signer("tsa-1", ["timestamp"]), Signer("tsa-2", ["timestamp"])
+    TSA_R = Signer("tsa-revoker-operator", ["timestamp"])         # a time-stamping key of the revoker's own operator
+    BEA = Signer("beacon-1", ["beacon"])
+    OP_A, OP_G = "op:authority-t.example", "op:agent-t.example"
+    keys[REVT.kid] = {**REVT.public(), "operator": OP_A, "clock_skew": 2}
+    keys[HT.kid] = {**HT.public(), "operator": OP_G, "clock_skew": 1}
+    keys[AOBS.kid] = {**AOBS.public(), "operator": OP_A}
+    keys[ACT_U.kid] = {**ACT_U.public(), "operator": OP_G}
+    keys[ACT_S.kid] = {**ACT_S.public(), "operator": OP_G, "clock_skew": 1}
+    keys[ACT_L.kid] = {**ACT_L.public(), "operator": OP_G, "clock_skew": 1, "revoked_at": 18}
+    keys[TSA1.kid] = {**TSA1.public(), "operator": "op:tsa-1.example"}
+    keys[TSA2.kid] = {**TSA2.public(), "operator": "op:tsa-2.example"}
+    keys[TSA_R.kid] = {**TSA_R.public(), "operator": OP_A}
+    keys[BEA.kid] = {**BEA.public(), "operator": "op:beacon.example", "accuracy": 1}
+    NONCE = hashlib.sha256(b"roughtime nonce 133").hexdigest()
+
+    def token(signer, t, accuracy=1, d=NONCE):
+        return signer.sign({"kind": "timestamp", "digest": d, "t": t, "accuracy": accuracy}, v=2)
+
+    def beacon(t, rnd=1000):
+        return BEA.sign({"kind": "beacon", "source": "drand:quicknet", "round": rnd, "value": hashlib.sha256(f"round {rnd}".encode()).hexdigest(), "t": t}, v=2)
+
+    def time_case(p, actor=None, fresh=None, rev_stamp=None):
+        """The call at 10 by the acting side; the revoker's own receipt key records the effect at 20; revoked at 15."""
+        v3(p)
+        inv = {**rs2(p["invocations"][0])}
+        ts = []
+        if fresh is not None:
+            inv["fresh"] = digest(fresh)
+            ts.append(fresh)
+        p["invocations"] = [HT.sign(inv, v=2)]
+        e = rs2(p["effects"][0])
+        effs = [AOBS.sign({**e, "observed_by": "hook:authority", "executed": {**e["executed"], "t": 20}}, v=2)]
+        if actor is not None:   # the acting side's own receipt of the same effect at 20, first
+            effs.insert(0, actor.sign({**e, "id": "e-2", "observed_by": "agent:assistant-1", "executed": {**e["executed"], "t": 20}}, v=2))
+        p["effects"] = effs
+        r = REVT.sign({"id": "r-1", "kind": "revocation", "target": "m-1", "t": 15}, v=2)
+        p["revocations"] = [r]
+        if rev_stamp is not None:
+            ts.append(token(TSA2, rev_stamp, 0.5, digest(r)))
+        if ts:
+            p["timestamps"] = ts
+
+    def tfacts(basis=None, notice=None):
+        return {"basis": sorted(basis) if basis else None, "with_notice": notice}
+    AUTH_ONLY = tfacts([f"supplier_honest:{OP_A}"])
+    add("time: the action's time only from the revoker's own operator", ("unresolved", "I7"), lambda p, *a: time_case(p), facts=AUTH_ONLY)
+    add("time: the actor's own receipt after the revocation, no clock bound stated", ("unresolved", "I6"), lambda p, *a: time_case(p, ACT_U), facts=tfacts())
+    add("time: the actor's own receipt after the revocation, its clock bound stated", ("violated", "I6"), lambda p, *a: time_case(p, ACT_S),
+        facts=tfacts([f"key_uncompromised:{ACT_S.kid}", f"key_uncompromised:{REVT.kid}"]))
+    add("time: the actor's receipt signed by a key whose compromise is recorded before it", ("unresolved", "I7"), lambda p, *a: time_case(p, ACT_L), facts=tfacts())
+    add("time: the call commits to an independent timestamp issued after the revocation", ("violated", "I6"), lambda p, *a: time_case(p, fresh=token(TSA1, 20)),
+        facts=tfacts([f"timestamp_honest:{TSA1.kid}", f"key_uncompromised:{REVT.kid}"]))
+    add("time: the call's timestamp is from the revoker's own operator", ("unresolved", "I7"), lambda p, *a: time_case(p, fresh=token(TSA_R, 20)), facts=AUTH_ONLY)
+    add("time: anchored on both sides, disjoint", ("violated", "I6"), lambda p, *a: time_case(p, fresh=token(TSA1, 20), rev_stamp=15),
+        facts=tfacts([f"timestamp_honest:{TSA1.kid}", f"timestamp_honest:{TSA2.kid}"]))
+    add("time: anchored on both sides, overlapping", ("unresolved", "I6"), lambda p, *a: time_case(p, fresh=token(TSA1, 15), rev_stamp=15),
+        facts=tfacts([f"key_uncompromised:{REVT.kid}", f"timestamp_honest:{TSA1.kid}", f"timestamp_honest:{TSA2.kid}"]))
+
+    def mirror_case(p, rev_beacon=True, bad_round=False):
+        """The call at 10, stamped by 12; the revocation says 11 but commits to a beacon round of 20."""
+        v3(p)
+        inv = HT.sign(rs2(p["invocations"][0]), v=2)
+        p["invocations"] = [inv]
+        r = {"id": "r-1", "kind": "revocation", "target": "m-1", "t": 11}
+        p["timestamps"] = [token(TSA1, 11, 1, digest(inv))]
+        if rev_beacon:
+            b = beacon(20, -1 if bad_round else 1000)
+            r["fresh"] = digest(b)
+            p["beacons"] = [b]
+        p["revocations"] = [REVT.sign(r, v=2)]
+    add("time: the call stamped before a revocation made after a later beacon round, inside the grant", ("preserved", "-"), lambda p, *a: mirror_case(p),
+        facts=tfacts([f"beacon_unpredictable:{BEA.kid}", f"supplier_honest:{O.kid}", f"timestamp_honest:{TSA1.kid}"]))
+    add("time: the call stamped, the revocation with no beacon round", ("unresolved", "I6"), lambda p, *a: mirror_case(p, rev_beacon=False),
+        facts=tfacts([f"key_uncompromised:{HT.kid}", f"key_uncompromised:{REVT.kid}", f"timestamp_honest:{TSA1.kid}"]))
+    add("time: a timestamp with a negative accuracy (malformed)", ("unresolved", "I7"), lambda p, *a: time_case(p, fresh=token(TSA1, 20, -1)), facts=tfacts())
+    add("time: a beacon round that is not a non-negative integer (malformed)", ("unresolved", "I7"), lambda p, *a: mirror_case(p, bad_round=True), facts=tfacts())
+
+    # notice (spec 5.12.8): the call's own record commits to a checkpoint whose tree includes the revocation
+    def notice_case(p, on_effect=False):
+        logged_case(p, index=1, issued=50)
+        ds = [hashlib.sha256(f"entry-{n}".encode()).hexdigest().encode() for n in range(8)]
+        ds[1] = digest(p["revocations"][0]).encode()
+        c3 = cp(ds, 3)
+        p["checkpoints"].append(c3)
+        d3 = digest({k: v for k, v in c3.items() if k != "cosignatures"})
+        if on_effect:
+            p["effects"] = [O.sign({**rs2(p["effects"][0]), "pre_checkpoint": d3}, v=2)]
+        else:
+            p["decisions"] = [H.sign({"id": "g-1", "kind": "decision", "invocation": "i-1", "outcome": "preserved", "mode": "allow", "phase": "pre_execution",
+                                      "invocation_digest": digest(p["invocations"][0]), "pre_checkpoint": d3}, v=2)]
+    add("time: the gate's bound decision commits to a checkpoint that includes the revocation", ("violated", "I6"), lambda p, *a: notice_case(p),
+        facts=tfacts([f"key_uncompromised:{H.kid}", "witness_quorum:log:revocations"], True))
+    add("time: only the effect's receipt commits to a checkpoint that includes the revocation", ("violated", "I6"), lambda p, *a: notice_case(p, on_effect=True),
+        facts=tfacts([f"key_uncompromised:{O.kid}", "witness_quorum:log:revocations"]))
+
     # 11. Operation identity (spec 5.8.1, v0.3.2). From Andrii's review (Radiolaria) on openid-aiim, 24 Nov 2026: an
     # attempt (i-0) whose outcome is unknown, then a retry (i-1) of the same logical operation. Without an operation
     # identifier, a retry under fresh authorization started clean, and a double execution went unnoticed.
@@ -2179,7 +2293,7 @@ def check_dir(d: str) -> int:
                 r = verdict(evaluate(v["packet"], keys, state=v.get("state")))
             n += 1
             if (r.outcome, r.invariant) == (v["expect"]["outcome"], v["expect"]["invariant"]) and \
-                    ("within_window" not in v["expect"] or r.within_window == v["expect"]["within_window"]):
+                    ("within_window" not in v["expect"] or r.within_window == v["expect"]["within_window"]) and facts_ok(r, v["expect"]):
                 ok += 1
             else:
                 print(f"FAIL {sub}/{f}: got {r.outcome}/{r.invariant} ({r.reason})")
@@ -2336,6 +2450,7 @@ if __name__ == "__main__":
         doc = {"name": name, "expect": {"outcome": exp_out, "invariant": exp_inv}}
         if len(expect) > 2:   # spec 5.12.1: the verdict's within_window member, or null where it must be absent
             doc["expect"]["within_window"] = expect[2]
+        doc["expect"].update(FACTS.get(name, {}))
         if "__text__" in packet:
             doc["packet_text"] = packet["__text__"]
         else:
@@ -2347,10 +2462,10 @@ if __name__ == "__main__":
         slug = "".join(ch if ch.isalnum() else "-" for ch in name.lower()).strip("-")
         folder = "positive" if exp_out == "preserved" else "must-reject"
         json.dump(doc, open(f"{out_dir}/{folder}/{slug}.json", "w", encoding="utf-8"), indent=1, ensure_ascii=False)
-        ok = (r.outcome, r.invariant) == (exp_out, exp_inv) and (len(expect) < 3 or r.within_window == expect[2])
+        ok = (r.outcome, r.invariant) == (exp_out, exp_inv) and (len(expect) < 3 or r.within_window == expect[2]) and facts_ok(r, FACTS.get(name, {}))
         passed += ok
         if not ok:
-            print(f"FAIL  {name:45} -> {r.outcome:10} {r.invariant:3} {r.reason}   (expected {exp_out}/{exp_inv})")
+            print(f"FAIL  {name:45} -> {r.outcome:10} {r.invariant:3} {r.reason} {r.basis} {r.with_notice}  (expected {exp_out}/{exp_inv} {FACTS.get(name)})")
     skeys, seqs = sequences()
     os.makedirs(f"{out_dir}/sequences", exist_ok=True)
     doc = {"note": "Cross-packet sequences: replay the steps in order, carrying verifier state; each step gives its verdict "
