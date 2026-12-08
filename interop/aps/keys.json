@@ -1,0 +1,29 @@
+{
+ "aps-import": {
+  "kid": "aps-import",
+  "alg": "Ed25519",
+  "x": "c163f04dea3ed16a6eec9de4a2d2f9ba11b1ac902df9a59d6394d845fe64c156",
+  "roles": [
+   "issuer"
+  ],
+  "operator": "op:aps-boundary.example"
+ },
+ "aps-adapter-host": {
+  "kid": "aps-adapter-host",
+  "alg": "Ed25519",
+  "x": "d7d4f51daf8c14f29220e61305dd38d68ee6a13d8848d6f01680a2ed8fff1f77",
+  "roles": [
+   "host"
+  ],
+  "operator": "op:aps-boundary.example"
+ },
+ "aps-adapter-observer": {
+  "kid": "aps-adapter-observer",
+  "alg": "Ed25519",
+  "x": "c066b2fb3efaae945ce19ec58e6eb5f4321ee4103fbaec4a1e65eb5b749be195",
+  "roles": [
+   "observer"
+  ],
+  "operator": "op:aps-observer.example"
+ }
+}

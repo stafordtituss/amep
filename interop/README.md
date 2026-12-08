@@ -68,6 +68,7 @@ Import profiles and comparisons with other projects' receipts. Each states what 
 
 | Format | Folder | Notes from the folder |
 |---|---|---|
+| Agent Passport System (draft-pidlisnyi-aps-04) | [aps](aps/) | A Mode B run of two chain families from its LF Decentralized Trust conformance corpus: delegation ids and signatures recomputed, 18/18 outcomes agree |
 | Pipelock receipt v3 | [pipelock](pipelock/) | Mediator-signed DSSE records mapped onto AMEP; synthetic records written from the specification alone |
 | Agent Receipts | [agent-receipts](agent-receipts/REPORT.md) | Profile over its cross-SDK tests; its maintainers reviewed the profile's reading of their receipts |
 | AER-1 | [aer1-fixtures](aer1-fixtures/) | Expected results written before either side ran the fixtures |

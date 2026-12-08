@@ -1,0 +1,197 @@
+{
+ "amep_version": "0.3",
+ "mandates": [
+  {
+   "id": "m-root",
+   "kind": "mandate",
+   "principal": "did:aps:example:aac-principal",
+   "subject_agent": "did:aps:example:aac-agent-a",
+   "claims": {
+    "actions": [
+     "calendar:write"
+    ],
+    "resources": [
+     "aps:resource/*"
+    ],
+    "ceiling": "write_shared",
+    "exp": "2026-09-21T00:00:00.000Z",
+    "nbf": "2026-09-20T10:00:00.000Z",
+    "depth": 2
+   },
+   "revocation": {
+    "status_ref": "aps:status/sha256:5bae4956be297c8a6c72bb0a3860050b23713becd910ed7ea784d7c2b45e4a79"
+   },
+   "x-aps": {
+    "delegation_id": "sha256:5bae4956be297c8a6c72bb0a3860050b23713becd910ed7ea784d7c2b45e4a79",
+    "issuer": "did:aps:example:aac-principal",
+    "subject": "did:aps:example:aac-agent-a"
+   },
+   "proof": {
+    "kid": "aps-import",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "4c068d9dae9173989cc7b43a542d35c22585fd06fc86f37b51220299630656fd3144bda157e1d07a4ac3558c2de57d8ba3671372ea74cb137c410a56513f940a"
+   }
+  }
+ ],
+ "statuses": [
+  {
+   "kind": "status",
+   "target": "m-root",
+   "as_of": "2026-09-20T13:00:00.000Z",
+   "proof": {
+    "kid": "aps-import",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "b6b800972e10784ee71437f52fb9c46df70531bf9041acd637625e38a14cff85d225877815aa6f07027c4d3f9480654f22e869a184042f72519c70b9adfffd0e"
+   }
+  },
+  {
+   "kind": "status",
+   "target": "d-1",
+   "as_of": "2026-09-20T13:00:00.000Z",
+   "revoked_at": "2026-09-20T13:00:00.000Z",
+   "proof": {
+    "kid": "aps-import",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "f066d72889146f3a80a6217ddd51626a3e51c8f4dd194f925665df1246f7811c1a6a4d6f4d642babd2766015717e1fabdc8c1c904d859110824e48a709d34f04"
+   }
+  },
+  {
+   "kind": "status",
+   "target": "d-2",
+   "as_of": "2026-09-20T13:00:00.000Z",
+   "proof": {
+    "kid": "aps-import",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "60e2a6726e6140df04e4979ef9b2dbae9a3ac83cb0a7ae83c716111865103537441fa230455232ea95d97d75b5b1bdba32301a54ba4ddfe758cf58c2cc46b00f"
+   }
+  }
+ ],
+ "delegations": [
+  {
+   "id": "d-1",
+   "kind": "delegation",
+   "parent": "m-root",
+   "delegate": "did:aps:example:aac-agent-b",
+   "claims": {
+    "actions": [
+     "calendar:write"
+    ],
+    "resources": [
+     "aps:resource/*"
+    ],
+    "ceiling": "write_shared",
+    "exp": "2026-09-21T00:00:00.000Z",
+    "nbf": "2026-09-20T11:00:00.000Z",
+    "depth": 1
+   },
+   "revocation": {
+    "status_ref": "aps:status/sha256:00d8e046fcb357598749b437e983c44040bb7c2e72309a04a9e3d73cdf4cae06"
+   },
+   "x-aps": {
+    "delegation_id": "sha256:00d8e046fcb357598749b437e983c44040bb7c2e72309a04a9e3d73cdf4cae06",
+    "issuer": "did:aps:example:aac-agent-a",
+    "subject": "did:aps:example:aac-agent-b"
+   },
+   "proof": {
+    "kid": "aps-import",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "7d558c26434706a8342e79b49cea0fb007b4ec7a9fa615847f2038742abec7fc3a62a70a6fa9251692c2a3d776e144c7242611aefe170bc7f0ee2d8024021b09"
+   }
+  },
+  {
+   "id": "d-2",
+   "kind": "delegation",
+   "parent": "d-1",
+   "delegate": "did:aps:example:aac-agent-l",
+   "claims": {
+    "actions": [
+     "calendar:write"
+    ],
+    "resources": [
+     "aps:resource/*"
+    ],
+    "ceiling": "write_shared",
+    "exp": "2026-09-21T00:00:00.000Z",
+    "nbf": "2026-09-20T12:00:00.000Z",
+    "depth": 0
+   },
+   "revocation": {
+    "status_ref": "aps:status/sha256:e086a4413843d66dc6636bc83a7152eb6c90a518ce6a650ef31179b803ec8573"
+   },
+   "x-aps": {
+    "delegation_id": "sha256:e086a4413843d66dc6636bc83a7152eb6c90a518ce6a650ef31179b803ec8573",
+    "issuer": "did:aps:example:aac-agent-b",
+    "subject": "did:aps:example:aac-agent-l"
+   },
+   "proof": {
+    "kid": "aps-import",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "0b343597dcbe5959f838267738fedb827d2f965ef67e14d96f8f20e5ec96f3e78eff21af6f000ee76c59c18dfb049ee19b19ff2baa895047b91411e08417c008"
+   }
+  }
+ ],
+ "interpretations": [
+  {
+   "id": "a-1",
+   "kind": "interpretation",
+   "source": "curated",
+   "adapter": "aps:action",
+   "version": "aps-04",
+   "proof": {
+    "kid": "aps-adapter-host",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "83e122c40c1121dd2e0e2ece014409b56e2357793c1ae83b4daec136b92882ecf7a64a942f693622d260f89cba17b9dde2dfe0d7a5de74f541e2a83f6d165d0d"
+   }
+  }
+ ],
+ "invocations": [
+  {
+   "id": "i-1",
+   "kind": "invocation",
+   "authority_ref": "d-2",
+   "interpretation_ref": "a-1",
+   "t": "2026-09-20T13:00:00.000Z",
+   "actor": "did:aps:example:aac-agent-l",
+   "declared": {
+    "action": "calendar:write",
+    "resource": "aps:resource/r-1",
+    "effect": "write_shared"
+   },
+   "proof": {
+    "kid": "aps-adapter-host",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "55251ea10116cb9067464889bf4540f9a1400d4e0b3520a9681983b8283ef14b1a325057006c9121a23257fa42578bdb82e9b68ea2c2684fa4d247995061950e"
+   }
+  }
+ ],
+ "effects": [
+  {
+   "id": "e-1",
+   "kind": "effect",
+   "invocation": "i-1",
+   "observed_by": "aps-boundary",
+   "assurance": "L2",
+   "executed": {
+    "action": "calendar:write",
+    "resource": "aps:resource/r-1",
+    "effect": "write_shared",
+    "released": [],
+    "t": "2026-09-20T13:00:00.000Z"
+   },
+   "proof": {
+    "kid": "aps-adapter-observer",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "9c30ad4f68bf0913829af552f1d76d061891f226de9e266fd84bfa328be39027a40908a1a0d36b4821b53a4a20fd022f9003e85f3bb114a29f624e638687340b"
+   }
+  }
+ ]
+}
