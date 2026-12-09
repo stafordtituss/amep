@@ -1,0 +1,228 @@
+{
+ "name": "approval withdrawal: logged, the call's checkpoint further behind the effect's than the approval allows",
+ "expect": {
+  "outcome": "unresolved",
+  "invariant": "I7"
+ },
+ "packet": {
+  "amep_version": "0.3",
+  "mandates": [
+   {
+    "id": "m-1",
+    "kind": "mandate",
+    "principal": "user:alice",
+    "claims": {
+     "actions": [
+      "mail.*",
+      "http.*",
+      "crm.*",
+      "pay.*"
+     ],
+     "resources": [
+      "*"
+     ],
+     "ceiling": "financial",
+     "exp": 100,
+     "budget": 10
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "9c0baa21b8cb7c239f80699b73f84254a291fe9b26df325a305fb7c4413bb5de0656fabdc0ad7aecd07c220b35ddeb4d2c18a8be7717a105d4dd2543c1d34807"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "mcp",
+    "version": "r1",
+    "proof": {
+     "kid": "g14-host",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "9ada6097caea694d7041916468202ebb5687b6e5342c67f3b2bf4da3e5d95f71c388a3f0ba7a0b870e2bdd2574e0953604c4e366a4f9d8a85620d1ac2c1ac409"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "m-1",
+    "interpretation_ref": "a-1",
+    "t": 10,
+    "actor": "agent:a",
+    "declared": {
+     "action": "pay.send",
+     "resource": "merchant:shop.example/order-1",
+     "effect": "financial"
+    },
+    "approval_ref": "ap-1",
+    "pre_checkpoint": "35fbf04cff76b9b5abfc36430008525481da003235008bbb19a3163e3d92b529",
+    "proof": {
+     "kid": "g14-host",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "a7e7fb62040cc6cdbb7b91cc988369ec5a3f7107d68f411ab898966c300872567a5baca7a176b80e185337b751ef1ca7e385886569a182d51074c998327a290a"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-1",
+    "kind": "effect",
+    "invocation": "i-1",
+    "observed_by": "proxy:egress",
+    "assurance": "L2",
+    "executed": {
+     "action": "pay.send",
+     "resource": "merchant:shop.example/order-1",
+     "effect": "financial",
+     "t": 11
+    },
+    "post_checkpoint": "a5ce94267b6708c0b0ef81ead6508942e7f98b0cfb8f771f7d833b4c77101dbf",
+    "proof": {
+     "kid": "g14-egress",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "a3597f10652bb7a643ebfaf285e6ba19eb730186439cbed702aca43de4120d8fb3ba6c77b8a907fd91762a8d52448dc490ff62a02dac9f28b1b1d527d7068906"
+    }
+   }
+  ],
+  "approvals": [
+   {
+    "id": "ap-1",
+    "kind": "approval",
+    "effect_digest": "db1a2bc7d72e6ca5635ea320c924362d80a6fb261189da956601aa1bbbe4da08",
+    "presence": "webauthn",
+    "approver": "user:alice",
+    "expiry": 90,
+    "revocation": {
+     "log": "log:revocations",
+     "max_lag": 2
+    },
+    "proof": {
+     "kid": "g14-approver-alice",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "d86cefffc470cff826194703b81cde86bd318b3497e6f3278ea2ef43148626428b9d943aa70fb8da852836618746421bdb7d5f0b331f0232b3400e661b0c640a"
+    }
+   }
+  ],
+  "revocations": [
+   {
+    "id": "r-1",
+    "kind": "revocation",
+    "target": "ap-1",
+    "t": 5,
+    "reason": "approval-withdrawn",
+    "proof": {
+     "kid": "g14-approver-alice",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "ef1539bae06974e4ae500a4f45d3c92804ae38e594c95bf1049b71624f87477e8ccf9b01334eb6b4f9ddad240884b9cc1bd4afff0cfcc6bc75e332bfd94cf508"
+    }
+   }
+  ],
+  "checkpoints": [
+   {
+    "kind": "checkpoint",
+    "log": "log:revocations",
+    "size": 8,
+    "root": "c138fb95f935deaff2bb41b90e6f1f450265a5f13904e1b85990bda1bdb3025e",
+    "t": 9,
+    "proof": {
+     "kid": "revocation-log",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "7b2ebcfd4dd27d9a6884d35b492a9b3b6a95d30398bd24d35cc43ef77b21a5eb835bd7a9e4d9c1b3350f3f97f0ce5412f80f92ad7c22b946c980ba7ce8daff0a"
+    },
+    "cosignatures": [
+     {
+      "kid": "witness-1",
+      "alg": "Ed25519",
+      "v": 2,
+      "sig": "3737574b06568c17478d18b8eb374c4fccb8b74090f9ab409f3523f3b63dce367e685ec56fdeddec32dca6e2b492b20857b42dfe681d506efb62694f1bce7006"
+     },
+     {
+      "kid": "witness-2",
+      "alg": "Ed25519",
+      "v": 2,
+      "sig": "cffdfacd03d09892a128090f8feb6f4474adc2ebabdbf9881b7f6183af79018bfb65ac80116533694bdb92117bfbdcda22a0f3fe46c48aa3a992aee21b17df03"
+     }
+    ]
+   },
+   {
+    "kind": "checkpoint",
+    "log": "log:revocations",
+    "size": 3,
+    "root": "f22234abad722bfac9dc0757bb7d3bb734c1d1c9018b7b894c8600a131124c90",
+    "t": 9,
+    "proof": {
+     "kid": "revocation-log",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "6130a259e8bfaf4be3fbd20ddaa62906043eafc33e6c9d369323888a44e372f234a5a9eab9de1059a6f65fcf8e092b45d5c30f7317a5ae447b4466e72188ad0a"
+    },
+    "cosignatures": [
+     {
+      "kid": "witness-1",
+      "alg": "Ed25519",
+      "v": 2,
+      "sig": "a8ee3154dbb20e25f13328dab2ecc286ca2661c289aa0dd639e342a3943defe5e5911327262f65a6fd9557ee4bf327f8d97fb7a6e0172e717f2a846ec6e0150a"
+     },
+     {
+      "kid": "witness-2",
+      "alg": "Ed25519",
+      "v": 2,
+      "sig": "1a255c839982af9dc936784b6ade1e7db7b28f88f4df8da4a2dcd80864ffca949829baf5c5ee4d4b454901758f595924dbc0943453098bc79134042a81801201"
+     }
+    ]
+   },
+   {
+    "kind": "checkpoint",
+    "log": "log:revocations",
+    "size": 7,
+    "root": "3fd71d09ca7219c58126b9fa7096892bc069712f531a18e6d473a7cfb2ef158f",
+    "t": 9,
+    "proof": {
+     "kid": "revocation-log",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "a9c52c7baa0c7a6f2e3369a0cf8ae82f6c896dd93bf8e495baf771083b4f1dc7ee51cc4c7ee24bebd41d396ba2ddcdd10ff8c9cc360834fd77f277fb231a120a"
+    },
+    "cosignatures": [
+     {
+      "kid": "witness-1",
+      "alg": "Ed25519",
+      "v": 2,
+      "sig": "79deee7c79200936b12cf7bba346b0497ae1a0d148a5dd5d2d5a7c95f888443bca6fbae7de3616e79e1465a44a7c5f0700aaff4da48e272b1dfd9e498f8ddd03"
+     },
+     {
+      "kid": "witness-2",
+      "alg": "Ed25519",
+      "v": 2,
+      "sig": "779eab33a26e9b809d6b4e51f4758382176860006ff21346c1f96ed3210a49ff6ffe1c407313cc73f82b54f1c5e9e771da4314631aed1563abd485dcc295f50c"
+     }
+    ]
+   }
+  ],
+  "inclusions": [
+   {
+    "log": "log:revocations",
+    "digest": "ad841fba3ad46613f26c6b373f01303d3aae692be355207cb33497f5eb51ab09",
+    "index": 6,
+    "size": 8,
+    "path": [
+     "2fd08fa74271b016096b667529666dee700c6267b185a123fb0fa17e7f70ce9c",
+     "fb3a4c4f484bf77c348079e11cde66f4bb638f6b1561766061fb2db441f9347f",
+     "bb6bebc2804fe68184f62838caf4011748365b7ab2de798ecf4a10d65cf31911"
+    ]
+   }
+  ]
+ }
+}

@@ -1,0 +1,107 @@
+{
+ "name": "proof of existence: a receipt by a key retired at 50, time-stamped no earlier than the end",
+ "expect": {
+  "outcome": "unresolved",
+  "invariant": "I7"
+ },
+ "packet": {
+  "amep_version": "0.3",
+  "mandates": [
+   {
+    "id": "m-1",
+    "kind": "mandate",
+    "principal": "user:alice",
+    "claims": {
+     "actions": [
+      "mail.*",
+      "http.*",
+      "crm.*",
+      "pay.*"
+     ],
+     "resources": [
+      "*"
+     ],
+     "ceiling": "financial",
+     "exp": 100
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "aa177205b9403c151ffc9e0b4f5d7ba9a300defc11cbbfcaab4f076bb801eaec221a5d94c2946b7bf5c2ef28f9ae113707fdf11bfe9335120783202e8d3d9307"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "mcp",
+    "version": "r1",
+    "proof": {
+     "kid": "g14-host",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "9ada6097caea694d7041916468202ebb5687b6e5342c67f3b2bf4da3e5d95f71c388a3f0ba7a0b870e2bdd2574e0953604c4e366a4f9d8a85620d1ac2c1ac409"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "m-1",
+    "interpretation_ref": "a-1",
+    "t": 10,
+    "actor": "agent:a",
+    "declared": {
+     "action": "mail.send",
+     "resource": "mailbox:alice/outbox/msg-1",
+     "effect": "external_send"
+    },
+    "proof": {
+     "kid": "g14-host",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "c18d5dd46550457da56b1da887e7a63eb97e9cfd1cf515095157991bdd4831c7dc881e2a04f6714bd2a988165cd565179d81ba03a2bda30e3667d59fe979d803"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-1",
+    "kind": "effect",
+    "invocation": "i-1",
+    "observed_by": "proxy:egress",
+    "assurance": "L2",
+    "executed": {
+     "action": "mail.send",
+     "resource": "mailbox:alice/outbox/msg-1",
+     "effect": "external_send",
+     "t": 11
+    },
+    "proof": {
+     "kid": "g14-egress-retiring",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "8d772c0ba0b232cef11ddd7e14ff1fc94479731d70634ff93fd4c40c2b6405751bb53df984737796194b07201cf0a55344eefa1542fc1a67c0e19b5c0fbdfb0b"
+    }
+   }
+  ],
+  "timestamps": [
+   {
+    "kind": "timestamp",
+    "digest": "6d79de7f2a25d92fba908a41206deb6df5a352a84892d792094f7d5b96711959",
+    "t": 49,
+    "accuracy": 1,
+    "proof": {
+     "kid": "tsa-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "7ef9d8a4c1c1a7c24cdafdd4c86c9450ee49ddf25f10564d152f646d32b0e58bb90bc1a5a9bdc3e28f6706e1990af5efcd378d3e427bef3b67fb2d80ea73eb0f"
+    }
+   }
+  ]
+ }
+}

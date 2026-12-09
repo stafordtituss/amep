@@ -762,5 +762,151 @@
    ],
    "quorum": 2
   }
+ },
+ "g14-host": {
+  "kid": "g14-host",
+  "alg": "Ed25519",
+  "x": "7c8efbd0d8fccd29cee2810a21344e5c75a18a7d649eaaf5d0f57af7f5e275ff",
+  "roles": [
+   "host"
+  ],
+  "operator": "op:g14-agent.example"
+ },
+ "g14-egress": {
+  "kid": "g14-egress",
+  "alg": "Ed25519",
+  "x": "87bd83bd3418624a7a996b6285e713c9e2f646dca7f0d419adb7fd22c874b2d2",
+  "roles": [
+   "observer"
+  ],
+  "operator": "op:g14-egress.example"
+ },
+ "g14-agent-receipt": {
+  "kid": "g14-agent-receipt",
+  "alg": "Ed25519",
+  "x": "f7343e1b2422aa86ecf3b044e6970bca0f2773df8294e9290812683855d0ebfd",
+  "roles": [
+   "observer"
+  ],
+  "operator": "op:g14-agent.example"
+ },
+ "g14-approver-alice": {
+  "kid": "g14-approver-alice",
+  "alg": "Ed25519",
+  "x": "57cfc373b5406f7719ecac7fcacf5696961819d824686c356760ef633859d7da",
+  "roles": [
+   "approver"
+  ],
+  "controller": "user:alice"
+ },
+ "g14-approver-agent": {
+  "kid": "g14-approver-agent",
+  "alg": "Ed25519",
+  "x": "be971ac55bb8451ddaa1fe37786190f2cc7587f45e9a082057a89d4a75b19385",
+  "roles": [
+   "approver"
+  ],
+  "controller": "agent:a"
+ },
+ "g14-approver-plain": {
+  "kid": "g14-approver-plain",
+  "alg": "Ed25519",
+  "x": "4f3f976c37e05ff20dabb5b52da0dbe71422e7adf2232ebcd127552fc665efad",
+  "roles": [
+   "approver"
+  ]
+ },
+ "g14-approver-revoked": {
+  "kid": "g14-approver-revoked",
+  "alg": "Ed25519",
+  "x": "eace2a1ac2c72188c697792ff043bbb51395384acab81cb915f7d64f52f612eb",
+  "roles": [
+   "approver"
+  ],
+  "controller": "user:alice",
+  "revoked_at": 5
+ },
+ "g14-approver-suspect": {
+  "kid": "g14-approver-suspect",
+  "alg": "Ed25519",
+  "x": "aaac4cc20b5c24df3ea151970761310fd622b33f0e5adf55ccee70949a1ee8a8",
+  "roles": [
+   "approver"
+  ],
+  "controller": "user:alice",
+  "suspect_from": 5,
+  "revoked_at": 20
+ },
+ "g14-approver-agent-revoked": {
+  "kid": "g14-approver-agent-revoked",
+  "alg": "Ed25519",
+  "x": "8ec4b941c17ca703393961b311beff0f9f96ff05e885334728c658a5f79484ac",
+  "roles": [
+   "approver"
+  ],
+  "controller": "agent:a",
+  "revoked_at": 5
+ },
+ "g14-egress-retiring": {
+  "kid": "g14-egress-retiring",
+  "alg": "Ed25519",
+  "x": "fa816df4a5f1e8e83e8f0ec5a609ff667bc6d4109d4d7ec3df123f35b394c8c5",
+  "roles": [
+   "observer"
+  ],
+  "operator": "op:g14-egress-2.example",
+  "exp": 50
+ },
+ "g14-approver-alice-skewed": {
+  "kid": "g14-approver-alice-skewed",
+  "alg": "Ed25519",
+  "x": "405a52a60a5011a5259c43f807e2723ce89bbb5e39581a83fb8a0dd301b5585d",
+  "roles": [
+   "approver"
+  ],
+  "controller": "user:alice",
+  "operator": "op:alice.example",
+  "clock_skew": 3
+ },
+ "a2a-principal": {
+  "kid": "a2a-principal",
+  "alg": "Ed25519",
+  "x": "b9e2dcff679b7f02d90ce695617f9c1685c7cd9c2261ff7551713624c5a04a28",
+  "roles": [
+   "issuer"
+  ],
+  "operator": "principal-org",
+  "clock_skew": 2
+ },
+ "a2a-client": {
+  "kid": "a2a-client",
+  "alg": "Ed25519",
+  "x": "30d68b68dd6f63053a4c41a1801df22332a034f9fe7e2f745d9990aeb4fbcfdc",
+  "roles": [
+   "host"
+  ],
+  "operator": "client-org",
+  "clock_skew": 2
+ },
+ "a2a-gate": {
+  "kid": "a2a-gate",
+  "alg": "Ed25519",
+  "x": "c4b602cb8204b690a4a5c2025b91be5660bce2cc1a7854acee1a13b95fff335d",
+  "roles": [
+   "observer"
+  ],
+  "operator": "gate-operator",
+  "clock_skew": 2
+ },
+ "a2a-principal-approver": {
+  "kid": "a2a-principal-approver",
+  "alg": "Ed25519",
+  "x": "b63bed8139b0a16ee99614c34bc614eef469c3a99f2edb0510d83db387e9b4a2",
+  "roles": [
+   "approver"
+  ],
+  "operator": "principal-org",
+  "clock_skew": 2,
+  "controller": "org:synthetic-principal"
  }
 }

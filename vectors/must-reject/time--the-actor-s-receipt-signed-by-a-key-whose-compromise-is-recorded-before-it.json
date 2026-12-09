@@ -99,7 +99,7 @@
   ],
   "effects": [
    {
-    "id": "e-2",
+    "id": "e-0",
     "kind": "effect",
     "invocation": "i-1",
     "observed_by": "agent:assistant-1",
@@ -115,7 +115,7 @@
      "kid": "time-actor-receipt-compromised",
      "alg": "Ed25519",
      "v": 2,
-     "sig": "8a6594a8e80e15c5e7b69201632b923be85bdc392c8b58c66e96fbde03a585b9dd72c6c6aee9151959b4b9fbe59ed722e82f7441f5b40c9758fc0583feb8ba0a"
+     "sig": "6ba2b029c8595be0f4bee960cbff4536121574ca45b1613b02dcfd9e08f5c058dd1d83cebfdf37b5db7de98f916a0435d5542e52622b20fd9848008c037ef609"
     }
    },
    {

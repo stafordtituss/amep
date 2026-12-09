@@ -47,7 +47,13 @@ EXPECTED_INVALID = {"must-reject/malformed-timestamp.json",
                     "must-reject/time--a-timestamp-with-a-negative-accuracy--malformed.json",
                     "must-reject/time--a-beacon-round-that-is-not-a-non-negative-integer--malformed.json",
                     # v0.3.26: a closure's vantage is egress or receiver (spec 5.16)
-                    "must-reject/effect-closure--with-an-unknown-vantage.json"}
+                    "must-reject/effect-closure--with-an-unknown-vantage.json",
+                    # v0.3.28: a grant's class floor names a class that doesn't exist (spec 5.1.3.1)
+                    "must-reject/effect-class--a-malformed-floor-on-a-grant.json",
+                    # v0.3.28: an approval's revocation member with an unknown member (spec 5.10.2), and an empty content
+                    # hash on a receipt (spec 5.9.4)
+                    "must-reject/approval-withdrawal--an-approval-s-revocation-member-that-is-malformed.json",
+                    "must-reject/integrity--a-content-hash-that-is-not-a-non-empty-string.json"}
 
 def _no_dups(pairs):
     if len({k for k, _ in pairs}) != len(pairs):

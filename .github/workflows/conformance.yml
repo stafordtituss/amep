@@ -38,6 +38,9 @@ jobs:
       - name: JavaScript verifier (Node.js)
         run: node verifier/typescript/amep_verifier.mjs vectors
 
+      - name: Verdicts don't depend on the order of a packet's arrays (spec 10.2.1)
+        run: python -I tools/permutation_check.py
+
       - name: Browser verifier is up to date and passes
         run: |
           node verifier/browser/build.mjs

@@ -1,0 +1,101 @@
+{
+ "name": "effect class: a grant's floor makes the actor's own receipt insufficient",
+ "expect": {
+  "outcome": "unresolved",
+  "invariant": "I10"
+ },
+ "packet": {
+  "amep_version": "0.3",
+  "mandates": [
+   {
+    "id": "m-1",
+    "kind": "mandate",
+    "principal": "user:alice",
+    "claims": {
+     "actions": [
+      "mail.*",
+      "http.*",
+      "crm.*",
+      "pay.*"
+     ],
+     "resources": [
+      "*"
+     ],
+     "ceiling": "financial",
+     "exp": 100
+    },
+    "floors": [
+     {
+      "actions": [
+       "crm.export"
+      ],
+      "effect": "external_send"
+     }
+    ],
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "263e926defb2226fa9bd27355ebd8df7787809b36c58ca0cc1935c806726f147e5c416dce56ee82998f4c6a1416a367a62336b10a00f3ae290840befca06150c"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "mcp",
+    "version": "r1",
+    "proof": {
+     "kid": "g14-host",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "9ada6097caea694d7041916468202ebb5687b6e5342c67f3b2bf4da3e5d95f71c388a3f0ba7a0b870e2bdd2574e0953604c4e366a4f9d8a85620d1ac2c1ac409"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "m-1",
+    "interpretation_ref": "a-1",
+    "t": 10,
+    "actor": "agent:a",
+    "declared": {
+     "action": "crm.export",
+     "resource": "crm:contacts/42",
+     "effect": "write_local"
+    },
+    "proof": {
+     "kid": "g14-host",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "8587401abea0ce1eac904a05677755ae822e95d448e7d151ce6e2ddfc8a96f8fefde5e14e7706cb35e4fd4e115d2341f6fdd856bd72fa949f966b773fdc3f30b"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-1",
+    "kind": "effect",
+    "invocation": "i-1",
+    "observed_by": "agent:a",
+    "assurance": "L1",
+    "executed": {
+     "action": "crm.export",
+     "resource": "crm:contacts/42",
+     "effect": "write_local",
+     "t": 11
+    },
+    "proof": {
+     "kid": "g14-agent-receipt",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "5c6e14ff045beb1745ea8b1da8a3b6ca6927c50df75754e33fe03b78da3194d55c6ba86ea2b017039486ed77b4829e3e0fa593a130437780eb1df890d0343302"
+    }
+   }
+  ]
+ }
+}

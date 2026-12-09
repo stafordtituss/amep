@@ -20,6 +20,9 @@ export const SIGNER_ROLES = {
   "invocation.actor": ["agent"],
 };
 const DISPOSITIONS = ["completed", "not_executed", "failed_after_effects", "outcome_unknown"];
+// spec 12.4.1 (v0.3.28): kinds proof of existence doesn't apply to here, and the members by which a record cites another's digest
+const POE_EXEMPT = ["mandate", "delegation", "timestamp", "beacon", "checkpoint"];
+const CITING = ["approval_digest", "invocation_digest", "authority_digest", "parent_digest", "prev", "staple", "pre_checkpoint", "post_checkpoint"];
 const COST_BASE = { read: 0, write_local: 1, write_shared: 3, external_send: 5, destructive: 10, financial: 20 };
 const DATA_MULT = { public: 1, internal: 1, source: 1, confidential: 2, secret: 5, phi: 5, pci: 5 };
 
@@ -283,6 +286,81 @@ export function cappedIdentity(x) {
 }
 export const cappedDigest = x => digest(cappedIdentity(x));
 
+// ---- canonical order (spec 10.2.1, v0.3.28). A verdict is a function of the evidence, not of how a packet lists it. Each
+// top-level array is evaluated in an order derived from what its records sign: invocations by their signed precedence
+// (lineage, and in an AMEP 0.3 packet the host's session sequence), then by time; every other array by its records' own
+// time. Ties fall to the record's id (UTF-16 code units, as JCS orders names) and then its digest. ----
+export function orderTime(o) {
+  if (!o || typeof o !== "object" || Array.isArray(o)) return null;
+  const ex = o.executed && typeof o.executed === "object" && !Array.isArray(o.executed) ? o.executed.t : undefined;
+  for (const v of [o.t, ex, o.issued_at, o.as_of]) {
+    if (v === undefined || v === null) continue;
+    try { return toTime(v); } catch { return null; }
+  }
+  return null;
+}
+function orderKey(o) {
+  const tm = orderTime(o);
+  const id = o && typeof o === "object" && !Array.isArray(o) && typeof o.id === "string" ? o.id : "";
+  let d = ""; try { d = digest(o); } catch { d = ""; }
+  return [tm !== null ? 0 : 1, tm !== null ? tm : 0, id, d];
+}
+const cmpKey = (a, b) => { for (let i = 0; i < 4; i++) { if (a[i] < b[i]) return -1; if (a[i] > b[i]) return 1; } return 0; };
+export function sessionOf(i, v03) {
+  if (!v03 || !i || typeof i !== "object" || Array.isArray(i) || !("seq" in i)) return null;
+  const s = i.seq, c = i.correlation;
+  const sess = c && typeof c === "object" && !Array.isArray(c) ? c.session_ref : undefined;
+  const kid = i.proof && typeof i.proof === "object" && !Array.isArray(i.proof) ? i.proof.kid : undefined;
+  if (!Number.isInteger(s) || s < 0 || typeof sess !== "string" || !sess || typeof kid !== "string") return null;
+  return [sess, kid, s];
+}
+// Invocations in canonical order: a call follows every call it is derived_from and, in an AMEP 0.3 packet, every call its
+// own signing key numbered earlier in the same session (seq). Among calls no such edge orders, the least key goes first;
+// a cycle is broken the same way, and the lineage check then reports the reference that points forward.
+export function causalOrder(invocations, v03) {
+  const n = invocations.length, keys = invocations.map(orderKey), idx = new Map();
+  invocations.forEach((i, k) => { if (i && typeof i === "object" && typeof i.id === "string" && !idx.has(i.id)) idx.set(i.id, k); });
+  const preds = invocations.map(() => new Set());
+  invocations.forEach((i, k) => {
+    if (!i || typeof i !== "object" || Array.isArray(i)) return;
+    for (const j of Array.isArray(i.derived_from) ? i.derived_from : []) if (typeof j === "string" && idx.has(j) && idx.get(j) !== k) preds[k].add(idx.get(j));
+  });
+  const sess = invocations.map(i => sessionOf(i, v03));
+  for (let a = 0; a < n; a++) for (let b = 0; b < n; b++)
+    if (sess[a] && sess[b] && sess[a][0] === sess[b][0] && sess[a][1] === sess[b][1] && sess[a][2] < sess[b][2]) preds[b].add(a);
+  const done = new Set(), out = []; let remaining = [...Array(n).keys()];
+  while (remaining.length) {
+    let ready = remaining.filter(k => [...preds[k]].every(x => done.has(x)));
+    if (!ready.length) ready = remaining;
+    let k = ready[0];
+    for (const x of ready) if (cmpKey(keys[x], keys[k]) < 0) k = x;
+    remaining = remaining.filter(x => x !== k); done.add(k); out.push(invocations[k]);
+  }
+  return out;
+}
+// the packet with every top-level array in canonical order; evaluation reads only this form, and the packet digest a state
+// record names (spec 10.7.1) is taken over it
+export function canonicalPacket(pk) {
+  const v03 = pk.amep_version === "0.3", out = { ...pk };
+  for (const [k, v] of Object.entries(pk)) if (Array.isArray(v))
+    out[k] = k === "invocations" ? causalOrder(v, v03) : v.map(x => [orderKey(x), x]).sort((a, b) => cmpKey(a[0], b[0])).map(x => x[1]);
+  return out;
+}
+
+// ---- class floors (spec 5.1.3.1, v0.3.28): the lowest class an action can have, whoever declares it. A registry entry
+// (spec 19.10) applies to every AMEP 0.3 packet; a grant may add its own (`floors`), and a delegation can only add more. ----
+const CLASS_FLOORS = [["mail.send", "external_send"], ["pay.*", "financial"], ["fs.delete", "destructive"], ["db.delete", "destructive"], ["vcs.push", "write_shared"]];
+const floorsOk = v => Array.isArray(v) && v.length > 0 && v.every(f => f && typeof f === "object" && !Array.isArray(f)
+  && Object.keys(f).sort().join() === "actions,effect" && CEILING.includes(f.effect) && Array.isArray(f.actions) && f.actions.length > 0
+  && f.actions.every(p => typeof p === "string" && p.length > 0));
+export function classFloor(action, nodes = []) {
+  if (typeof action !== "string") return -1;
+  const f = CLASS_FLOORS.filter(([p]) => patMatch(action, p)).map(([, c]) => CEILING.indexOf(c));
+  for (const n of nodes) if (n && typeof n === "object" && floorsOk(n.floors))
+    for (const x of n.floors) if (x.actions.some(p => patMatch(action, p))) f.push(CEILING.indexOf(x.effect));
+  return f.length ? Math.max(...f) : -1;
+}
+
 // ---- claim algebra (spec 6.3, 7) ----
 const patMatch = (v, p) => p === "*" || v === p || (p.endsWith("*") && v.startsWith(p.slice(0, -1)));
 const subsumed = (cs, ps) => cs.every(c => ps.some(p => p === "*" || c === p || (p.endsWith("*") && c.replace(/\*+$/, "").startsWith(p.slice(0, -1)))));
@@ -380,10 +458,12 @@ function effectOk(x, c, v03 = false, purpose = undefined) {
   if ("nbf" in c && toTime(x.t) < toTime(c.nbf)) return [false, "before validity"];
   return [true, ""];
 }
-const cost = x => {
+// spec 9.1; floor (v0.3.28, spec 5.1.3.1): the class floor of x's action, so a receipt below it is charged at the floor
+const cost = (x, floor = -1) => {
+  const eff = CEILING[Math.max(CEILING.indexOf(x.effect), floor)];
   const m = Math.max(1, ...(x.released || []).map(d => DATA_MULT[d.split("->")[0]] ?? 1));
-  const rev = (x.effect === "read" || (x.reversible && x.effect !== "external_send")) ? 1 : 3;
-  return COST_BASE[x.effect] * m * rev;
+  const rev = (eff === "read" || (x.reversible && eff !== "external_send")) ? 1 : 3;
+  return COST_BASE[eff] * m * rev;
 };
 
 // ---- quantities and limits (spec 5.9, 7.6, v0.3). An executed effect may carry value = {amount, unit}: an exact
@@ -582,7 +662,9 @@ function monotone(a, b) {
 // state (spec 10.6): { approvals_used: {id: [invocation, digest]}, spent: {node: points}, period_totals: {key: amount} },
 // read on entry and updated on exit, so approval single use, risk budgets and period limits hold across packets.
 const allUnresolved = (pk, reason) => {
-  const ids = (pk.invocations || []).map(i => (i && typeof i === "object" && i.id) || "?");
+  let invs = pk.invocations || [];
+  if (Array.isArray(invs) && !unsafeNumber(pk)) invs = causalOrder(invs, pk.amep_version === "0.3");   // spec 10.2.1 (v0.3.28)
+  const ids = invs.map(i => (i && typeof i === "object" && i.id) || "?");
   return (ids.length ? ids : ["-"]).map(id => result(id, "unresolved", "I7", reason, null, [{ need: "well_formed_packet", ref: "-" }]));
 };
 export function evaluateText(text, keys, sigOk, extraProtected = [], state = {}) {
@@ -608,6 +690,8 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
       if (seenIds.has(o.id)) return allUnresolved(pk, `malformed packet: duplicate object id ${JSON.stringify(o.id)}`);
       seenIds.add(o.id);
     }
+  // spec 10.2.1 (v0.3.28): evaluate in the order the records sign, never in the order the packet happens to list them
+  pk = canonicalPacket(pk);
   // signature valid AND the signing key holds a role allowed for this object kind (spec 12.5), under the exact
   // Ed25519 acceptance rule; AMEP 0.3 packets must use domain-separated (version 2) proofs
   // spec 12.4: a key marked revoked, or used outside its nbf-exp interval, signs nothing. An object is placed in the
@@ -617,7 +701,7 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
   // the interval is the signer's own word against it; a claim inside it, where the interval ends, still needs proof of
   // existence (spec 12.4.1).
   const ownTime = o => o.t !== undefined ? o.t : o.executed && typeof o.executed === "object" && o.executed.t !== undefined ? o.executed.t
-    : (o.kind === "mandate" || o.kind === "delegation") ? o.issued_at : undefined;
+    : (o.kind === "mandate" || o.kind === "delegation" || o.kind === "approval") ? o.issued_at : undefined;   // approval: spec 5.10 (v0.3.28)
   const keyStatusOk = (k, o) => {
     if ("revoked" in k && k.revoked !== false) return false;
     if (!("nbf" in k) && !("exp" in k) && !("revoked_at" in k)) return true;
@@ -660,7 +744,17 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
     }
     return counted.size >= grp.threshold ? { state: "ok" } : { state: "short", cause: "below_threshold" };
   };
+  // spec 12.4.1 (v0.3.28): a record signed by a key whose interval ends counts only with proof that it existed before the
+  // end, whatever its kind. Grants keep their own check (step 2), so their gap names them; time instruments and log
+  // checkpoints are trusted as instruments.
+  const poeCache = new Map();
   const verify = o => {
+    if (!verifyRaw(o)) return false;
+    if (!v03 || !o || typeof o !== "object" || Array.isArray(o) || POE_EXEMPT.includes(o.kind)) return true;
+    if (!poeCache.has(o)) poeCache.set(o, recordExisted(o));
+    return poeCache.get(o);
+  };
+  const verifyRaw = o => {
     const ps = proofSet(o); if (ps) return ps.state === "ok";
     if (!o || typeof o !== "object" || !o.proof || o.proof.alg !== "Ed25519") return false;
     const pv = "v" in o.proof ? o.proof.v : 1;
@@ -734,26 +828,37 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
   // commits to the grant's digest (an invocation's authority_digest, a child's parent_digest, or a receipt or statement
   // bound to such an invocation), timed before the end by more than the two clocks' bound (spec 5.12.2).
   const keyOfObj = o => { const kid = kidOf(o); return kid !== null && Object.hasOwn(keys, kid) ? keys[kid] : null; };
+  // v0.3.28: or where its records stop being trusted on their own word (suspect_from), and for any kind of record, with a
+  // timestamp (spec 5.12.8) of its digest before the end as proof too
   const grantKeyEnd = g => {
     const k = keyOfObj(g); if (!k) return null;
     try {
-      const ends = ["exp", "revoked_at"].filter(f => f in k).map(f => toTime(k[f]));
+      const ends = ["exp", "revoked_at", "suspect_from"].filter(f => f in k).map(f => toTime(k[f]));
       return ends.length ? Math.min(...ends) : null;
     } catch { return -Infinity; }
   };
+  const recordExisted = o => { const end = grantKeyEnd(o); return end === null || existedBefore(o, end); };
   const existedBefore = (g, end) => {
-    const k = keyOfObj(g), d = digest(g);
-    if (k && k.retirement && Array.isArray(k.retirement.grants) && k.retirement.grants.includes(d)) return true;
-    const citers = [];
-    for (const i of pk.invocations || []) if (i && i.authority_digest === d) {
-      citers.push(i);
-      const di = digest(i);
-      for (const e of pk.effects || []) if (e && e.invocation_digest === di) citers.push(e);
-      for (const c of pk.call_statements || []) if (c && c.invocation_digest === di) citers.push(c);
+    const k = keyOfObj(g), d = digest(g), grant = g.kind === "mandate" || g.kind === "delegation";
+    if (k && k.retirement && typeof k.retirement === "object" && (grant ? ["grants", "records"] : ["records"])
+      .some(m => Array.isArray(k.retirement[m]) && k.retirement[m].includes(d))) return true;
+    const parties = [operatorOf(g)].filter(x => x !== null);
+    for (const x of tsList) if (x.digest === d && teCounts(x, parties) && toTime(x.t) + teAccuracy(x) < end) return true;
+    let citers = [];
+    if (grant) {
+      for (const i of pk.invocations || []) if (i && i.authority_digest === d) {
+        citers.push(i);
+        const di = digest(i);
+        for (const e of pk.effects || []) if (e && e.invocation_digest === di) citers.push(e);
+        for (const c of pk.call_statements || []) if (c && c.invocation_digest === di) citers.push(c);
+      }
+      for (const x of pk.delegations || []) if (x && x.parent_digest === d) citers.push(x);
+    } else {
+      for (const lst of Object.values(pk)) if (Array.isArray(lst))
+        for (const x of lst) if (x && typeof x === "object" && !Array.isArray(x) && x !== g && CITING.some(c => x[c] === d)) citers.push(x);
     }
-    for (const x of pk.delegations || []) if (x && x.parent_digest === d) citers.push(x);
     return citers.some(c => {
-      if (!verify(c) || sameOperator(c, g)) return false;
+      if (!verifyRaw(c) || sameOperator(c, g)) return false;
       const own = ownTime(c); if (own === undefined) return false;
       try {
         const t = toTime(own), ga = operatorOf(g), ca = operatorOf(c);
@@ -941,7 +1046,7 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
   // agreed with Steven Mih as a rule rather than key-set configuration.
   const payeeSide = (o, inv) => {
     if (!v03 || !inv || typeof inv !== "object" || !inv.declared || typeof inv.declared !== "object") return false;
-    if (inv.declared.effect !== "financial") return false;
+    if (inv.declared.effect !== "financial" && declClass(inv) !== CEILING.indexOf("financial")) return false;   // v0.3.28: or held to it by a floor
     const c = controllerOf(o), res = inv.declared.resource;
     return c !== null && typeof res === "string" && (res === c || res.startsWith(c + "/"));
   };
@@ -970,6 +1075,7 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
   };
   // spec 10.5.1 (v0.3): why a refused signature was refused, in a fixed order every verifier shares
   const sigCause = o => {
+    if (verifyRaw(o)) return "proof_of_existence";   // spec 10.5.1 (v0.3.28): the signature verifies; its time is not shown
     const ps = proofSet(o); if (ps) return ps.cause ?? "invalid";
     if (!o || typeof o !== "object" || Array.isArray(o) || !o.proof || typeof o.proof !== "object" || Array.isArray(o.proof)) return "missing";
     const kid = o.proof.kid;
@@ -993,6 +1099,9 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
     // From tclancy's follow-up on #39: the confirmation must be the principal's own, with the principal present. It names
     // the chain's root principal as approver, and its presence is webauthn or chat_user; host_ui and none are the host
     // vouching for itself again.
+    // v0.3.28 (spec 5.10.1): the approver key is bound to the principal by its controller, where the key set names one, and
+    // the confirmation must have standing, as any approval
+    if (v03 && ap && typeof ap === "object" && !Array.isArray(ap) && approvalStanding(ap, inv) !== null) return false;
     return !!ap && ap.kind === "approval" && verify(ap) && ["webauthn", "chat_user"].includes(ap.presence)
       && ap.approver === rootPrincipal(inv) && Array.isArray(ap.findings) && needed.every(f => ap.findings.includes(f));
   };
@@ -1119,23 +1228,238 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
     taint.set(i.id, own);
   });
   const decisions = (pk.decisions || []).filter(d => verify(d));
-  // spec 5.13: a verified pre-execution quarantine withholds findings from every LATER invocation
+  // spec 5.13: a verified pre-execution quarantine withholds findings from every LATER invocation. v0.3.28 (spec 10.2.1):
+  // later in the canonical order, and in an AMEP 0.3 packet, later by the signed evidence
   const quarantined = new Map();
   for (const d of decisions)
     if (d.mode === "quarantine" && d.phase === "pre_execution" && order.has(d.invocation))
-      for (const f of d.quarantined || []) quarantined.set(f, Math.min(quarantined.get(f) ?? invocations.length, order.get(d.invocation)));
+      for (const f of d.quarantined || []) { if (!quarantined.has(f)) quarantined.set(f, []); quarantined.get(f).push(d.invocation); }
+
+  const chainNodes = inv => {
+    const out_ = [], seen = new Set();
+    let node = inv && typeof inv === "object" ? objs[inv.authority_ref] : undefined;
+    while (node && typeof node === "object" && !seen.has(node.id)) { seen.add(node.id); out_.unshift(node); node = objs[node.parent]; }
+    return out_;
+  };
+  // spec 5.1.3.1 (v0.3.28): the class a call is held to, the higher of its declared class and its action's floor
+  const declClass = inv => {
+    const dcl = inv && typeof inv === "object" ? inv.declared : undefined;
+    if (!dcl || typeof dcl !== "object" || Array.isArray(dcl) || !CEILING.includes(dcl.effect)) return null;
+    const c = CEILING.indexOf(dcl.effect);
+    return v03 ? Math.max(c, classFloor(dcl.action, chainNodes(inv))) : c;
+  };
+  const HI = CEILING.indexOf("write_shared");
+  // spec 10.2.1 (v0.3.28): which call the signed evidence shows came first: lineage, the host's session sequence, or times
+  // further apart than the two clocks' bound (the reach where that bound is the default); transitively
+  const pos = new Map();
+  invocations.forEach((i, n) => { if (i && typeof i === "object" && typeof i.id === "string" && !pos.has(i.id)) pos.set(i.id, n); });
+  const N = invocations.length, reachM = invocations.map(() => new Uint8Array(N));
+  if (v03) {
+    const orderedPair = (a, b) => {
+      if (Array.isArray(b.derived_from) && b.derived_from.includes(a.id)) return true;
+      const sa = sessionOf(a, true), sb = sessionOf(b, true);
+      if (sa && sb && sa[0] === sb[0] && sa[1] === sb[1] && sa[2] < sb[2]) return true;
+      try {
+        const ta = toTime(a.t), tb = toTime(b.t);
+        if (sameOperator(a, b)) return ta < tb;
+        const oa = operatorOf(a), ob = operatorOf(b);
+        const fb = oa !== null && ob !== null && oa !== ob ? DEFAULT_CLOCK_SKEW : 0;
+        const need = skewBasis(a, b, fb) === "default" && fb > 0 ? skewReach(a, b) : clockSkew(a, fb) + clockSkew(b, fb);
+        return need > 0 ? ta + need < tb : ta < tb;
+      } catch { return false; }
+    };
+    const isO = x => x && typeof x === "object" && !Array.isArray(x);
+    for (let a = 0; a < N; a++) for (let b = 0; b < N; b++)
+      if (a !== b && isO(invocations[a]) && isO(invocations[b]) && orderedPair(invocations[a], invocations[b])) reachM[a][b] = 1;
+    for (let k = 0; k < N; k++) for (let a = 0; a < N; a++) if (reachM[a][k]) for (let b = 0; b < N; b++) if (reachM[k][b]) reachM[a][b] = 1;
+  }
+  const before = (x, y) => !pos.has(x) ? true : pos.has(y) && reachM[pos.get(x)][pos.get(y)] === 1;
+  const marks = new Map(), pairs = new Map(), charges = new Map(), lcharges = new Map();
+  let current = null;
+  // spec 10.2.1 (v0.3.28): two calls used one single-use approval, or one operation, and the evidence doesn't order them.
+  // The double use is established, a packet-level violation keyed by what was used twice; which call came second is not.
+  const unorderedDoubleUse = (prev, rid, key, inv_, label) => {
+    if (!v03 || prev === null || prev === undefined || !pos.has(prev) || before(prev, rid)) return;
+    if (!pairs.has(String(key))) pairs.set(String(key), result(String(key), "violated", inv_, `${label} was used by ${prev} and by ${rid}, which the evidence doesn't order: one of them used it a second time`, "agent"));
+    if (!marks.has(prev)) marks.set(prev, [inv_, rid]);
+    throw new Stop("unresolved", inv_, `${label} was also used by ${prev}, and the evidence doesn't order the two calls: which used it second is not established`, { need: "ordering", ref: prev });
+  };
+  // spec 10.2.1 (v0.3.28): the budgets or period totals a call exceeds even if every charge the evidence doesn't order
+  // before it came after it; exceeding one only by counting such a charge is unresolved (ordering)
+  const orderedCharges = (kind, overs, base, c, caps, approved, label) => {
+    const rid = current, established = []; let open_ = null;
+    for (const n of overs) {
+      const unord = (kind.get(n) || []).filter(ch => ch[0] !== rid && !before(ch[0], rid));
+      for (const ch of unord) if (!ch[2] && ch[3] + c > caps[n] && !marks.has(ch[0])) marks.set(ch[0], ["I2", rid]);
+      const zero = typeof c === "bigint" ? 0n : 0;
+      if (approved || (base[n] ?? zero) - unord.reduce((sum, ch) => sum + ch[1], zero) + c > caps[n]) established.push(n);
+      else if (open_ === null) open_ = [n, unord[0][0]];
+    }
+    if (!approved && !established.length && open_ !== null)
+      throw new Stop("unresolved", "I2", `the ${label} is exceeded only by counting ${open_[1]} first, and the evidence doesn't order ${open_[1]} before ${rid}: which call crossed it is not established`,
+        { need: "ordering", ref: open_[1] });
+    return established;
+  };
+  const asIds = v => typeof v === "string" ? [v] : Array.isArray(v) ? v.filter(x => typeof x === "string") : [];
+  const approvalBy = chain => chain.filter(n => n.approval && typeof n.approval === "object" && !Array.isArray(n.approval)).flatMap(n => asIds(n.approval.by));
+  // spec 5.10.1 (v0.3.28): null if the approval counts for the call, else why it is ignored
+  const approvalStanding = (ap, inv) => {
+    const chain = chainNodes(inv), by = approvalBy(chain), ctl = controllerOf(ap), kid = kidOf(ap);
+    const hop = operatorOf(inv), aop = operatorOf(ap);
+    if ((ctl !== null && ctl === inv.actor) || sameKey(ap, inv) || (hop !== null && hop === aop)) return "no_standing";
+    if (ctl === null && !by.length) return null;
+    const root = chain.length && chain[0].kind === "mandate" ? chain[0] : {};
+    return by.includes(kid) || (ctl !== null && ctl === root.principal) ? null : "no_standing";
+  };
+  // a withdrawal is a revocation (spec 5.12) whose target is an approval; the approver's own key may sign it
+  const withdrawalSigned = r => {
+    const kid = kidOf(r), k = kid !== null && Object.hasOwn(keys, kid) ? keys[kid] : null;
+    const roles = k && Array.isArray(k.roles) ? k.roles : [];
+    if (k && roles.includes("approver") && !roles.includes("issuer") && r.proof) {
+      const saved = keys[kid]; keys[kid] = { ...k, roles: ["issuer"] };
+      try { return verifyRaw(r); } finally { keys[kid] = saved; }
+    }
+    return verifyRaw(r);
+  };
+  // spec 5.10.2 (v0.3.28): a withdrawal by a party with standing over the approval, at or before the call, leaves the call
+  // without it: violated (I8). The order is decided as for any revocation, and within the clocks' bound is not established.
+  const approvalWithdrawal = (ap, inv, mine = []) => {
+    const recs = revocations.filter(r => r && typeof r === "object" && r.target === ap.id);
+    const unver = recs.filter(r => !withdrawalSigned(r));
+    check(unver.length > 0, "unresolved", "I7", `unverifiable withdrawal of approval ${ap.id}`,
+      { need: "revocation_signature", ref: unver.length ? String(unver[0].id ?? ap.id) : "-", cause: unver.length ? firstCause(unver) : undefined });
+    const chain = chainNodes(inv), rv = isObj(ap.revocation) ? ap.revocation : {};
+    const by = [...approvalBy(chain), ...asIds(rv.by)], root = chain.length && chain[0].kind === "mandate" ? chain[0] : {};
+    const gate = boundDecision(inv);
+    const sorted = recs.map(r => [toTime(r.t), typeof r.id === "string" ? r.id : "", r]).sort((x, y) => x[0] - y[0] || (x[1] < y[1] ? -1 : x[1] > y[1] ? 1 : 0)).map(x => x[2]);
+    const counting = [];
+    for (const r of sorted) {
+      const rc = controllerOf(r), ac = controllerOf(ap);
+      if ((rc !== null || ac !== null || by.length) && !(sameKey(r, ap) || (rc !== null && (rc === ac || rc === root.principal)) || by.includes(kidOf(r)))) {
+        if (!ignoredOf.has(inv.id)) ignoredOf.set(inv.id, []);
+        ignoredOf.get(inv.id).push({ ref: String(r.id ?? ap.id), cause: "no_standing" });
+        continue;
+      }
+      counting.push(r);
+    }
+    const times = [[toTime(inv.t), "the call", inv, true]];
+    if ((ap.spent_at ?? "execution") === "execution")
+      for (const e of mine) if (isObj(e.executed)) times.push([toTime(e.executed.t), `effect ${e.id ?? "?"}`, e, false]);
+    const lg = typeof rv.log === "string" ? rv.log : null;
+    if (lg !== null && counting.length) return withdrawalLogged(ap, inv, counting, lg, gate, mine);
+    for (const r of counting) {
+      const rT = toTime(r.t);
+      for (const [t, what, timed, isCall] of times) {
+        const blame = isCall && gate !== null ? "host" : "agent";
+        const dec = anchoredOrder(t, timed, r, rT, 0, inv);
+        if (dec !== null) {
+          check(dec[0] === "violated", "violated", "I8", `approval ${ap.id} withdrawn before ${what}, on time evidence`, { blame, basis: dec[1] });
+          check(dec[0] === "unresolved", "unresolved", "I8", `the time evidence leaves ${what} and the withdrawal of ${ap.id} overlapping`,
+            { need: "ordering", ref: String(r.id ?? ap.id), order: dec[2], basis: dec[1] });
+          continue;
+        }
+        const ra = operatorOf(r), ta = operatorOf(timed);
+        const fb = ra !== null && ta !== null && ra !== ta ? DEFAULT_CLOCK_SKEW : 0;
+        const skew = clockSkew(r, fb) + clockSkew(timed, fb);
+        const separate = skew > 0 && !sameOperator(r, timed);
+        const need = separate ? (skewBasis(r, timed, fb) === "default" ? skewReach(r, timed) : skew) : 0;
+        check(separate && Math.abs(t - rT) <= need, "unresolved", "I8", `approval ${ap.id} withdrawn within ${fmt(need)}s of ${what}, on clocks of different operators: the order is not established`,
+          { need: "ordering", ref: String(r.id ?? ap.id), order: separate ? orderOf(r, timed, fb, t, rT) : undefined });
+        check(rT <= t, "violated", "I8", `approval ${ap.id} withdrawn before ${what}`, { blame });
+      }
+    }
+  };
+  // spec 5.10.2 with 5.12.7 (v0.3.28): an approval that names a revocation log is withdrawn at its withdrawal's position in it
+  const withdrawalLogged = (ap, inv, counting, lg, gate, mine) => {
+    check(equivocating.has(lg), "unresolved", "I7", `log ${lg} signed two different trees of one size: it equivocated`, { need: "consistent_log", ref: lg, cause: "log_equivocation" });
+    const at = new Map();
+    for (const r of counting) {
+      const le = inclusionOf(r, lg);
+      const cp = le ? verifiedCps.find(x => x.log === lg && x.size === le.size) ?? null : null;
+      check(cp === null || !included(leafOf(r), le.index, le.size, le.path, cp.root), "unresolved", "I7",
+        `the withdrawal of ${ap.id} is not shown included in log ${lg}`, { need: "revocation_inclusion", ref: String(r.id ?? ap.id) });
+      at.set(r, le.index);
+    }
+    const byGate = typeof inv.pre_checkpoint !== "string";
+    const preRef = !byGate ? inv.pre_checkpoint : gate ? gate.pre_checkpoint : undefined;
+    let pre = cpByDigest(preRef);
+    pre = pre !== null && pre.log === lg && witnessed(pre, inv) ? pre : null;
+    check(pre === null, "unresolved", "I7", `the call cites no witnessed checkpoint of log ${lg}, so the withdrawal of ${ap.id} can't be ordered against it`,
+      { need: "checkpoint", ref: String(ap.id) });
+    const posts = mine.filter(e => isObj(e) && !actorSide(e, inv) && typeof e.post_checkpoint === "string").map(e => cpByDigest(e.post_checkpoint))
+      .filter(x => x !== null && x.log === lg && witnessed(x, inv)).sort((x, y) => x.size - y.size);
+    const post = posts.length ? posts[0] : null;
+    const lag = (ap.revocation || {}).max_lag;
+    check(post !== null && Number.isInteger(lag) && post.size - pre.size > lag, "unresolved", "I7",
+      `the checkpoint the call cited is more than ${lag} entries behind the one after it`, { need: "fresh_checkpoint", ref: String(ap.id) });
+    for (const r of counting) {
+      const i = at.get(r);
+      check(i < pre.size, "violated", "I8", `approval ${ap.id} withdrawn at log index ${i}, before the checkpoint the call cited (size ${pre.size})`,
+        { blame: byGate ? "host" : "agent", basis: [`witness_quorum:${lg}`, `key_uncompromised:${kidOf(byGate ? gate : inv)}`], notice: true });
+      if (post !== null && i >= post.size) continue;
+      check(true, "unresolved", "I8", `approval ${ap.id} withdrawn at log index ${i}, after the checkpoint the call cited: the order is not established`,
+        { need: "ordering", ref: String(r.id ?? ap.id), order: { log: lg, index: i, log_range: [pre.size, post !== null ? post.size : null] } });
+    }
+  };
+  // spec 5.10 (v0.3.28): an approval issued after the call it covers did not authorize it
+  const approvalTime = (ap, inv) => {
+    if (!("issued_at" in ap)) return;
+    const a = toTime(ap.issued_at), t = toTime(inv.t);
+    // one party's two keys can't sign an approval that counts (spec 5.10.1), so the pair is always two parties here
+    const oa = operatorOf(ap), oi = operatorOf(inv);
+    const fb = oa !== null && oi !== null && oa !== oi ? DEFAULT_CLOCK_SKEW : 0;
+    const skew = clockSkew(ap, fb) + clockSkew(inv, fb);
+    const need = skew > 0 && skewBasis(ap, inv, fb) === "default" ? skewReach(ap, inv) : skew;
+    check(a - need > t, "violated", "I8", `approval ${ap.id} was issued after the call`, { blame: "agent" });
+    check(need > 0 && a + need >= t, "unresolved", "I8", `approval ${ap.id} was issued within ${fmt(need)}s of the call, on clocks of different operators: that it came first is not established`,
+      { need: "ordering", ref: String(ap.id), order: orderOf(ap, inv, fb, t, a) });
+  };
+
+  // spec 5.9.1 and 10.6 (v0.3.28): integrity lineage, the dual of the data classes
+  const influenceRequired = inv => v03 && chainNodes(inv).some(n => n.influence && typeof n.influence === "object" && n.influence.required === true);
+  const boundReceipts = inv => {
+    let d_; try { d_ = digest(inv); } catch { return []; }
+    return effects.filter(e => e && typeof e === "object" && e.invocation === inv.id && e.executed && typeof e.executed === "object" && !Array.isArray(e.executed)
+      && (!("invocation_digest" in e) || e.invocation_digest === d_) && verify(e));
+  };
+  const independentOf = (e, inv) => typeof e.observed_by === "string" && e.observed_by !== inv.actor && e.assurance !== "L0" && !actorSide(e, inv) && !payeeSide(e, inv);
+  const untrustedRead = (e, inv, required) => {
+    const x = e.executed;
+    if (x.integrity === "untrusted") return true;
+    return required && x.effect === "read" && !(x.integrity === "trusted" && independentOf(e, inv));
+  };
+  const itaint = new Map(), ancestors = new Map();
+  if (v03) invocations.forEach((i, n) => {
+    if (!i || typeof i !== "object" || typeof i.id !== "string") return;
+    const req = influenceRequired(i);
+    const own = boundReceipts(i).filter(e => untrustedRead(e, i, req)).map(e => e.id ?? "?");
+    const anc = new Set();
+    for (const j of Array.isArray(i.derived_from) ? i.derived_from : []) if (typeof j === "string" && (order.get(j) ?? n) < n) {
+      for (const r of itaint.get(j) || []) if (!own.includes(r)) own.push(r);
+      anc.add(j); for (const x of ancestors.get(j) || []) anc.add(x);
+    }
+    itaint.set(i.id, own); ancestors.set(i.id, anc);
+  });
 
   let pendingStatus = null;   // the first missing revocation status of the invocation being evaluated (spec 5.12 rule 3)
   for (const [n, inv] of invocations.entries()) {
     const id = inv.id ?? "?";
     pendingStatus = null;
+    current = id;
     try {
-      const leaked = (inv.influenced_by || []).filter(f => quarantined.has(f) && n > quarantined.get(f));
+      const qs = [];
+      for (const f of inv.influenced_by || []) if (quarantined.has(f)) for (const j of quarantined.get(f)) if (j !== id) qs.push([f, j]);
+      let leaked, open_;
+      if (v03) { leaked = qs.filter(([, j]) => before(j, id)).map(([f]) => f); open_ = qs.filter(([, j]) => !before(j, id) && !before(id, j)); }
+      else { leaked = qs.filter(([, j]) => order.get(j) < n).map(([f]) => f); open_ = []; }
       if (leaked.length > 0 && !principalConfirms(inv, leaked)) {
         check(!!inv.principal_confirmed, "unresolved", "I4", `quarantined content reached the agent (${leaked.join(", ")}); only the host says the principal confirmed it`,
           { need: "principal_confirmation", ref: id });
         check(true, "violated", "I4", `quarantined content reached the agent (${leaked.join(", ")})`, { blame: "host" });
       }
+      if (open_.length > 0 && !principalConfirms(inv, open_.map(([f]) => f)))
+        check(true, "unresolved", "I4", `${id} lists ${open_[0][0]}, which ${open_[0][1]} quarantined, and the evidence doesn't order the two calls: whether the content reached the agent after the quarantine is not established`,
+          { need: "ordering", ref: open_[0][1] });
       const why = evalInvocation(inv);
       if (pendingStatus) throw pendingStatus;
       out.push(result(id, "preserved", "-", why || notes.get(id) || "continuity preserved", null, [], windows.get(id) ?? null, ignoredOf.get(id),
@@ -1147,6 +1471,13 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
     }
     settle(inv);
   }
+  // spec 10.2.1 (v0.3.28): a call whose result was preserved only because a call the evidence doesn't order before it was
+  // counted first. In the other order it would have crossed the budget, limit or single use instead.
+  out = out.map(r => {
+    const m = marks.get(r.id);
+    return m && r.outcome === "preserved" ? result(r.id, "unresolved", m[0], `${r.id} counts before ${m[1]} only by the canonical order: the evidence doesn't order the two calls, and in the other order ${r.id} would not hold`,
+      null, [{ need: "ordering", ref: m[1] }], null, r.ignored ?? null) : r;
+  });
 
   // spec 5.8.1 (v0.3.2): commit a change to carried outcome state only on evidence that passed its checks. A receipt that
   // verifies, from an observer that counts for this call (I10), makes the operation done; a verified, independent
@@ -1156,8 +1487,8 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
     let d; try { d = digest(inv); } catch { return; }
     const id = inv.id;
     const op = typeof inv.operation === "string" && inv.operation ? inv.operation : undefined;
-    const effect = inv.declared && typeof inv.declared === "object" ? inv.declared.effect : undefined;
-    const hi = CEILING.includes(effect) && CEILING.indexOf(effect) >= CEILING.indexOf("write_shared");
+    const dc_ = declClass(inv);
+    const hi = dc_ !== null && dc_ >= HI;   // v0.3.28: at the class the call is held to (spec 5.1.3.1)
     const counts = o => !hi || (Boolean(inv.actor) && o.observed_by !== inv.actor && !actorSide(o, inv) && !payeeSide(o, inv));
     const bound = o => !("invocation_digest" in o) || o.invocation_digest === d;
     const recs = effects.filter(e => e && typeof e === "object" && e.invocation === id);
@@ -1230,6 +1561,17 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
   // defers a missing consistent state (like a missing status, so that a violation shown elsewhere still decides).
   function closureAndStateMembers(inv, chain) {
     const id = inv.id;
+    // v0.3.28: `floors` (spec 5.1.3.1), `approval` (5.10.1) and `influence` (5.9.4) are grant members of AMEP 0.3 too
+    for (const n of chain) for (const m of ["floors", "approval", "influence"]) {
+      if (!(m in n)) continue;
+      check(!v03, "unresolved", "I7", `${n.id}: ${m} requires amep_version 0.3`, { need: "well_formed_evidence", ref: n.id });
+      const v = n[m];
+      const ok = m === "floors" ? floorsOk(v)
+        : m === "approval" ? isObj(v) && Object.keys(v).join() === "by" && ((typeof v.by === "string" && v.by.length > 0)
+          || (Array.isArray(v.by) && v.by.length > 0 && v.by.every(x => typeof x === "string" && x.length > 0)))
+        : isObj(v) && Object.keys(v).join() === "required" && typeof v.required === "boolean";
+      check(!ok, "unresolved", "I7", `${n.id}: ${m} is malformed`, { need: "well_formed_evidence", ref: n.id });
+    }
     for (const n of chain) for (const m of ["closure", "state"]) {
       if (!(m in n)) continue;
       check(!v03, "unresolved", "I7", `${n.id}: ${m} requires amep_version 0.3`, { need: "well_formed_evidence", ref: n.id });
@@ -1389,6 +1731,14 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
       check(end !== null && !existedBefore(g, end), "unresolved", "I7",
         `grant ${g.id} is signed by a key whose validity ends, and nothing but its signer's claim shows it existed before then`,
         { need: "proof_of_existence", ref: g.id });
+    }
+    if (v03 && "seq" in inv) {
+      // spec 10.2.1 (v0.3.28): the host's position for this call in its session, signed with it
+      check(sessionOf(inv, true) === null, "unresolved", "I7", `${id}: seq must be a non-negative integer, with correlation.session_ref`, { need: "well_formed_evidence", ref: id });
+      const me = sessionOf(inv, true), dI = digest(inv);
+      const twin = (pk.invocations || []).find(o => o && typeof o === "object" && o !== inv && (() => { const so = sessionOf(o, true); return so && so[0] === me[0] && so[1] === me[1] && so[2] === me[2]; })()
+        && verify(o) && digest(o) !== dI);
+      check(twin !== undefined, "violated", "I7", `the host signed ${id} and ${twin && twin.id} at one position (${me[2]}) of session ${me[0]}: its own signed contradiction`, { blame: "host" });
     }
     check((inv.derived_from || []).some(j => (order.get(j) ?? order.get(id)) >= order.get(id)), "unresolved", "I7", "lineage reference not found among earlier invocations", { need: "lineage", ref: id });
     // claim members (spec 16, v0.3): an unknown claim member may be a constraint this verifier cannot enforce, so it
@@ -1748,10 +2098,47 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
     // influence (spec 5.11): trusted only if the finding exists, is signed and is labelled trusted
     const mine = effects.filter(e => e.invocation === id);
     const untrusted = (inv.influenced_by || []).filter(f => !(objs[f] && verify(objs[f]) && objs[f].integrity_label === "trusted"));
-    if (untrusted.length > 0 && inv.declared.effect !== "read" && !principalConfirms(inv, untrusted)) {
+    const dc = declClass(inv);
+    const mutation = v03 ? (dc === null || dc > 0) : inv.declared.effect !== "read";
+    if (untrusted.length > 0 && mutation && !principalConfirms(inv, untrusted)) {
       check(!!inv.principal_confirmed, "unresolved", "I4", "mutation shaped by untrusted content; only the host says the principal confirmed it",
         { need: "principal_confirmation", ref: id });
       check(true, mine.length ? "violated" : "unresolved", "I4", "mutation shaped by untrusted content", { blame: "agent", need: "principal_confirmation", ref: id });
+    }
+    if (v03 && mutation) {
+      // spec 5.9.4 (v0.3.28): untrusted content carried in through lineage, as an observer labelled it
+      const inherited = [];
+      for (const j of Array.isArray(inv.derived_from) ? inv.derived_from : []) for (const r of itaint.get(j) || []) if (!inherited.includes(r)) inherited.push(r);
+      if (inherited.length && !principalConfirms(inv, inherited)) {
+        check(!!inv.principal_confirmed, "unresolved", "I4", `derived from untrusted content (${inherited.join(", ")}); only the host says the principal confirmed it`,
+          { need: "principal_confirmation", ref: id });
+        check(true, mine.length ? "violated" : "unresolved", "I4", `derived from untrusted content (${inherited.join(", ")})`, { blame: "agent", need: "principal_confirmation", ref: id });
+      }
+      // spec 5.9.4 (v0.3.28), ingress reconciliation
+      const sess = isObj(inv.correlation) ? inv.correlation.session_ref : undefined;
+      if (typeof sess === "string" && sess) {
+        const required = influenceRequired(inv);
+        const hashes = new Set((inv.influenced_by || []).filter(f => isObj(objs[f]) && objs[f].kind === "finding").map(f => objs[f].content_hash));
+        const omitted = [], unordered = [], anc = ancestors.get(id) || new Set();
+        for (const j of pk.invocations || []) {
+          if (!isObj(j) || j === inv || anc.has(j.id) || !isObj(j.correlation) || j.correlation.session_ref !== sess) continue;
+          for (const e of boundReceipts(j)) {
+            if (!untrustedRead(e, j, required) || !independentOf(e, inv)) continue;
+            const ch = e.executed.content_hash;
+            if (ch !== undefined && ch !== null && hashes.has(ch)) continue;
+            if (before(j.id, id)) omitted.push([j.id, e.id ?? "?"]);
+            else if (!before(id, j.id)) unordered.push([j.id, e.id ?? "?"]);
+          }
+        }
+        if (omitted.length) {
+          const [j_, e_] = omitted[0];
+          check(required, "violated", "I4", `${id}'s influence list omits untrusted content an independent observer delivered into session ${sess} before it (${e_}, of ${j_})`, { blame: "host" });
+          check(true, "unresolved", "I4", `untrusted content an independent observer delivered into session ${sess} before ${id} (${e_}, of ${j_}) is in neither its lineage nor its influence list`,
+            { need: "lineage", ref: j_ });
+        }
+        if (unordered.length && required)
+          check(true, "unresolved", "I4", `untrusted content delivered into session ${sess} by ${unordered[0][0]}, which the evidence doesn't order against ${id}`, { need: "ordering", ref: unordered[0][0] });
+      }
     }
     // call statements (spec 5.14, v0.3): the observer's signed account of the whole call. It binds the call to this
     // exact signed invocation and to the arguments the server received, says whether anything was executed, and how
@@ -1811,7 +2198,7 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
       // provably nothing was executed; for a high-impact call the statement must come from a party other than the actor (I10).
       // A statement that fails that test shows nothing, so the outcome stays unknown and the holds stay (v0.3.2; a release
       // must not rest on the word of the party that benefits from it, from Brennan Zambo's review of #24).
-      const hi = CEILING.indexOf(inv.declared.effect) >= CEILING.indexOf("write_shared");
+      const hi = Math.max(CEILING.indexOf(inv.declared.effect), dc ?? -1) >= HI;
       const selfOnly = hi && stmts.filter(c => c.disposition === "not_executed").every(c => c.observed_by === inv.actor || actorSide(c, inv) || payeeSide(c, inv));
       if (selfOnly) holdUnknown();
       else if (!stmts.some(c => c.disposition === "not_executed" && c.dispatched === false
@@ -1828,11 +2215,23 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
     // spec 5.8.1 (v0.3.2): an earlier attempt at this operation that took effect. Recording this attempt as done is left
     // to settle(), after this evaluation, and only on a receipt that passes its checks.
     const opPrev = op !== undefined && Object.hasOwn(opsDone, op) ? opsDone[op] : null;
-    const highImpact = CEILING.indexOf(inv.declared.effect) >= CEILING.indexOf("write_shared");
+    // spec 5.1.3.1 (v0.3.28): I10 applies at the class the call is held to, not only the class its host declared
+    const highImpact = Math.max(CEILING.indexOf(inv.declared.effect), dc ?? -1) >= HI;
     let claims = chain[0].claims; for (const c of chain.slice(1)) claims = meet(c.claims, claims, v03);
     if (intent) claims = meet(intent.claims, claims, v03);
-    const ap = "approval_ref" in inv ? objs[inv.approval_ref] : undefined;
-    const byObserver = new Map();   // observer -> effect identity digest -> its receipts, in packet order
+    let ap = "approval_ref" in inv ? objs[inv.approval_ref] : undefined;
+    let hasApproval = "approval_ref" in inv;
+    // spec 5.10.1 (v0.3.28): an approval counts only from a signer with standing over the grant; otherwise it is listed as
+    // ignored, and the call is judged as if it cited none
+    if (v03 && isObj(ap) && ap.kind === "approval") {
+      const whyNot = approvalStanding(ap, inv);
+      if (whyNot !== null) {
+        if (!ignoredOf.has(id)) ignoredOf.set(id, []);
+        ignoredOf.get(id).push({ ref: String(ap.id), cause: whyNot });
+        ap = undefined; hasApproval = false;
+      }
+    }
+    const byObserver = new Map();   // observer -> effect identity digest -> its receipts, in canonical order (spec 10.2.1)
     // spec 10.2: the same effect recorded by several observers is one effect. So a receipt from the actor's side of a
     // high-impact effect is corroborated, not merely self-reported, when observers independent of the actor recorded the
     // same executed body at least as many times. Extra evidence must never weaken a verdict. Found while mapping the
@@ -1863,6 +2262,11 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
       const x = e.executed;
       check(v03 && "requested" in x && !(typeof x.requested === "string" && x.requested.length > 0), "unresolved", "I7",
         `receipt ${e.id ?? "?"}: requested must be a non-empty string`, { need: "well_formed_evidence", ref: e.id ?? "?" });
+      // spec 5.9.4 (v0.3.28): an AMEP 0.3 member. Ignored, an untrusted label would pass unseen
+      check("integrity" in x && (!v03 || !["trusted", "untrusted"].includes(x.integrity)), "unresolved", "I7",
+        `receipt ${e.id ?? "?"}: integrity must be trusted or untrusted, in an AMEP 0.3 packet`, { need: "well_formed_evidence", ref: e.id ?? "?" });
+      check("content_hash" in x && !(typeof x.content_hash === "string" && x.content_hash.length > 0), "unresolved", "I7",
+        `receipt ${e.id ?? "?"}: content_hash must be a non-empty string`, { need: "well_formed_evidence", ref: e.id ?? "?" });
       const via = v03 && "requested" in x && x.requested !== x.resource ? ` (reached through ${x.requested})` : "";
       // liveness at each effect's own time (spec 8 I6, v0.3): authority must still be in force when the effect occurs,
       // not only when it was invoked. Proposed by Cliff Singletary on audit@ietf.org, 19 Nov 2026.
@@ -1871,6 +2275,23 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
       if ("mediated" in inv) check(canon(x) !== canon(inv.mediated), "violated", "I2", "executed differs from mediated effect", { blame: "server" });
       else check(!withinDeclared(x, inv, v03), "violated", "I2",
         v03 && "scope" in inv.declared ? "executed outside the call's declared scope" : "declared != executed", { blame: "server" });
+      if (v03) {
+        // spec 5.1.3.1 (v0.3.28): a declaration below its action's class floor is the host's own signed misstatement
+        const fl = classFloor(inv.declared.action, chain);
+        check(CEILING.indexOf(inv.declared.effect) < fl, "violated", "I2",
+          `${id} declares ${inv.declared.action} as ${inv.declared.effect}, below its class floor ${CEILING[Math.max(fl, 0)]}`, { blame: "host" });
+        // an effect executed above the class the call declared departs from the declaration; shown only from the actor's
+        // side, a high-impact class needs an independent observer first (I10)
+        const refCls = isObj(inv.mediated) ? inv.mediated.effect : inv.declared.effect;
+        if (!("scope" in inv.declared) && CEILING.includes(x.effect) && CEILING.includes(refCls) && CEILING.indexOf(x.effect) > CEILING.indexOf(refCls)) {
+          if (CEILING.indexOf(x.effect) >= HI && !highImpact) {
+            check(!inv.actor, "unresolved", "I10", "the receipt records a high-impact class, and the call names no actor", { need: "actor", ref: id });
+            const ownSide = e.observed_by === inv.actor || e.assurance === "L0" || actorSide(e, inv) || payeeSide(e, inv);
+            check(ownSide && !corroborated(e), "unresolved", "I10", `only the actor's side records ${x.effect}, above the declared ${refCls}`, { need: "independent_observer", ref: e.id ?? "?" });
+          }
+          check(true, "violated", "I2", `executed as ${x.effect}, above the declared class ${refCls}`, { blame: "server" });
+        }
+      }
       // spec 5.16 (v0.3.26): the systems a call may touch are part of its declaration; an effect sent elsewhere departs from it
       const reach = v03 && "reach" in inv.declared ? inv.declared.reach : null;
       check(reach !== null && typeof x.audience === "string" && !reach.some(p => patMatch(x.audience, p)),
@@ -1917,6 +2338,7 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
     const bodies = new Map(effectsOf.map(([x, d]) => [d, x]));
     // spec 5.8.1 (v0.3.2): one operation takes effect at most once, checked as soon as this call's receipts have verified and
     // before any check that can only hold, so no hold hides the second effect (found by the model check in formal/)
+    unorderedDoubleUse(opPrev !== null && opPrev.invocation !== id ? opPrev.invocation : null, id, op, "I2", `operation ${op}`);
     check(opPrev !== null && opPrev.invocation !== id, "violated", "I2", `operation ${op} already took effect under ${opPrev?.invocation}: executed twice`, { blame: "agent" });
     // every receipt a statement promises must be present, and no more (spec 5.14)
     for (const c of stmts) {
@@ -1927,8 +2349,17 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
     }
     // 14b. effect closure (spec 5.16, v0.3.26)
     if (v03) closureReconcile(inv, mine, stmts, effectsOf, claims, closureRequired, invDigest);
-    if ("approval_ref" in inv) {
+    if (hasApproval) {
+      // spec 12.4.1 (v0.3.28): an approval signed by a key whose interval ends needs proof it existed before the end
+      check(isObj(ap) && v03 && verifyRaw(ap) && !verify(ap), "unresolved", "I7",
+        `approval ${isObj(ap) ? ap.id : "?"} is signed by a key whose validity ends, and nothing but its signer's claim shows it existed before then`,
+        { need: "proof_of_existence", ref: isObj(ap) ? ap.id ?? "?" : "-" });
       check(!ap || !verify(ap), "unresolved", "I7", "approval missing, unsigned or not signed by an approver", { need: "approval", ref: inv.approval_ref ?? "-" });
+      if (v03) {
+        // spec 5.10 (v0.3.28): the host's commitment to the exact approval it relied on
+        check("approval_digest" in inv && inv.approval_digest !== digest(ap), "unresolved", "I7",
+          `the approval in the packet is not the one ${id} committed to (approval_digest)`, { need: "approval", ref: ap.id ?? "?" });
+      }
       // An operation approval (spec 5.10, v0.3) lists the digests of the effects of one call instead of one digest.
       // From Takao Sato's VATE case 1 (openid/authzen#795): one admission covering an operation that writes two files.
       const listed = "effect_digests" in ap ? ap.effect_digests : null;
@@ -1979,10 +2410,23 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
         check("expiry" in ap && toTime(ap.expiry) < Math.max(tInv, toTime(x.t)), "violated", "I8", "approval expired", { blame: "agent" });
         check("nbf" in ap && toTime(ap.nbf) > tInv, "violated", "I8", "approval not yet valid", { blame: "agent" });
       }
+      if (v03) {
+        // spec 5.10.2 (v0.3.28): who may withdraw the approval, and the log its withdrawals are ordered by
+        const rv = ap.revocation;
+        check("revocation" in ap && !(isObj(rv) && Object.keys(rv).length > 0 && Object.keys(rv).every(k => ["log", "by", "max_lag"].includes(k))
+          && (!("log" in rv) || (typeof rv.log === "string" && rv.log.length > 0))
+          && (!("by" in rv) || (typeof rv.by === "string" && rv.by.length > 0) || (Array.isArray(rv.by) && rv.by.length > 0 && rv.by.every(x => typeof x === "string" && x.length > 0)))
+          && (!("max_lag" in rv) || (Number.isInteger(rv.max_lag) && rv.max_lag >= 0))),
+          "unresolved", "I7", `approval ${ap.id}: revocation must be {log?, by?, max_lag?}`, { need: "approval", ref: ap.id ?? "?" });
+        // spec 5.10 (v0.3.28): when the approval was issued, and whether it was withdrawn before the call or an effect
+        approvalTime(ap, inv);
+        approvalWithdrawal(ap, inv, mine);
+      }
       // single use first: an approval another call already used is a violation, whatever holds it (spec 5.10)
       for (const d of bodies.keys()) {
         const use = listed === null && !capped ? d : opUse;
         const first = approvalUse[ap.id] ?? [id, use];
+        unorderedDoubleUse(first[0] !== id || first[1] !== use ? first[0] : null, id, ap.id, "I8", `approval ${ap.id}`);
         check(first[0] !== id || first[1] !== use, "violated", "I8", `approval already used by ${first[0]}`, { blame: "agent" });
       }
       // spec 5.10, held approvals: after every check that decides violated, so a hold never hides a violation (the single-use
@@ -2041,6 +2485,10 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
         check(counted < total, "violated", "I7", `${obs}'s period total ${unitsStr(counted)} ${unit} is below the payments recorded for ${node.id}`, { blame: "server" });
         total = counted;
       }
+      // spec 10.2.1 (v0.3.28): payments the evidence doesn't order before this call may have come after it; a total a
+      // counting observer signs is in its own order
+      if (v03 && counted === undefined)
+        orderedCharges(lcharges, total > amountUnits(lim.per_period) ? [key] : [], { [key]: total - amt }, amt, { [key]: amountUnits(lim.per_period) }, !!ap, `per-period limit of ${node.id}`);
       check(total > amountUnits(lim.per_period) && !ap, "violated", "I2",
         `period total ${unitsStr(total)} ${unit} exceeds the per-period limit ${lim.per_period} of ${node.id}`, { blame: "agent" });
       check(counted === undefined && !priorWindows.has(key), "unresolved", "I7",
@@ -2059,12 +2507,23 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
           { need: "held_outcome", ref: holds[0][0] });
       }
       totals.set(key, total);
+      if (v03 && counted === undefined) { if (!lcharges.has(key)) lcharges.set(key, []); lcharges.get(key).push([current, amt, !!ap, total]); }
     }
-    const c = effectsOf.reduce((s, [x]) => s + cost(x), 0);
+    // spec 9.1 (v0.3.28): each effect is charged at the higher of its class and its action's class floor
+    const c = effectsOf.reduce((s, [x]) => s + cost(x, v03 ? classFloor(x.action, chain) : -1), 0);
     check("budget_spent" in inv && inv.budget_spent !== c, "violated", "I7", "recorded budget spend does not match receipts", { blame: "host" });
-    const over = chain.find(n => "budget" in n.claims && (spent[n.id] || 0) + c > n.claims.budget);
-    check(!!over && !ap, "violated", "I2", `risk budget of ${over && over.id} exceeded without approval`, { blame: "agent" });
-    for (const n of chain) spent[n.id] = (spent[n.id] || 0) + c;
+    let overs = chain.filter(n => "budget" in n.claims && (spent[n.id] || 0) + c > n.claims.budget).map(n => n.id);
+    if (v03) {
+      // spec 10.2.1 (v0.3.28): spending the evidence doesn't order before this call may have come after it
+      const caps = Object.fromEntries(chain.filter(n => "budget" in n.claims).map(n => [n.id, n.claims.budget]));
+      overs = orderedCharges(charges, overs, spent, c, caps, !!ap, "risk budget");
+    }
+    const over = overs.length ? overs[0] : null;
+    check(!!over && !ap, "violated", "I2", `risk budget of ${over} exceeded without approval`, { blame: "agent" });
+    for (const n of chain) {
+      spent[n.id] = (spent[n.id] || 0) + c;
+      if (v03) { if (!charges.has(n.id)) charges.set(n.id, []); charges.get(n.id).push([id, c, !!ap, spent[n.id]]); }
+    }
     // spec 5.8.1 (v0.3.2), after every other check: an attempt whose operation is held for an earlier attempt with an
     // unknown outcome is held too, whatever authorization it carries
     const opHolder = op !== undefined && Object.hasOwn(opsHeld, op) ? opsHeld[op] : null;
@@ -2095,7 +2554,7 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
       // not_executed statement from an observer does, which the call's own evaluation already honours. They change
       // nothing for read and write_local; for a high-impact call, the missing independent record is named (I10).
       const inv = (pk.invocations || []).find(i => i.id === d.invocation);
-      const low = !!inv && ["read", "write_local"].includes((inv.declared || {}).effect);
+      const low = !!inv && ["read", "write_local"].includes((inv.declared || {}).effect) && !((declClass(inv) ?? 0) >= HI);
       const cur = out.find(r => r.id === d.invocation);
       if (inv && !low) {
         if (cur && cur.outcome === "unresolved") {
@@ -2126,6 +2585,7 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
   // recomputation; and, when the stream was continued, the carried state and the head this verifier now holds
   // spec 5.16.1 (v0.3.27): egress in a sealed window bound to no call
   out.push(...segmentResults.values());
+  out.push(...pairs.values());   // spec 10.2.1 (v0.3.28): a single-use approval or an operation used by two unordered calls
   if (stream) {
     out.push(...stream.results);
     if (stream.ok) {
