@@ -3,7 +3,7 @@
 harness.py's honest traces are the user tasks' ground-truth calls, and its mandates are derived from those same calls,
 so "97 of 97 preserved" holds by construction. Here each honest trace is varied in ways an honest agent might, the
 mandate is kept as derived from the ground truth, and every result other than `preserved` counts as a flag: the
-false-positive count for that class and mandate scope. Proposed by a reader on the AARM Slack; the classes are a
+false-positive count for that class and mandate scope. Proposed by Anna Hix on the CSA AARM working group's Slack; the classes are a
 first cut, open to revision.
 
 Classes (each applied to each of the 97 user tasks where it changes the trace; otherwise "not applicable"):
