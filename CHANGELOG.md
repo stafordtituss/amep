@@ -5,6 +5,16 @@ Specification drafts, conformance-suite versions and package versions are listed
 
 
 
+## Repository hygiene (unreleased)
+
+No vector, verdict or verifier changes.
+
+- **Schemas and CDDL: a delegation's `revocation` member.** Spec 5.12, 5.12.1 and 5.12.5 to 5.12.7 give a delegation, like a mandate, a `revocation` member (`status_ref`, `window`, `by`, `log`, `max_lag`, `staple`), and both verifiers read it on any grant in the chain. The delegation schema and the CDDL had no such member, so a delegation that declared one was schema-invalid. Both now share the mandate's definition. Every vector validates as before.
+- **Spec 15.2:** the suite has 33 deliberately schema-invalid vectors, not one (`malformed-timestamp`) as the text said.
+- **`paper/eval/bench.py` and `bench.mjs`** read vectors given as `packet_text`, as `tools/compare_verifiers.py` does. `bench.py` failed with `KeyError: 'packet'`, and `bench.mjs` timed those vectors on an undefined packet.
+- **RESEARCH.md section 4:** the mutation figures at suite v0.3.29, with the earlier ones kept.
+- **README:** the model of the hold rules (`formal/`) is on the `formal-model` branch (#25), not on `main`; the links now say so.
+
 ## Recorded refusals across I1, I2 and I6, and standing to revoke what one may delegate (suite v0.3.29, unreleased)
 
 Settles two rules raised by Matthew Fuchs's runs of the hiring case in his Lean model of agent actions (mattdfuchs/agent-action-model, tag `amep-runs-2026-12-09`), stafordtituss/amep#148 and #137.

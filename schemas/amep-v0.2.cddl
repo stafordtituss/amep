@@ -112,7 +112,7 @@ principal-mandate = {                          ; [issuer]
   ? issuer: tstr
   ? subject_agent: tstr
   claims: claims
-  ? revocation: { ? status_ref: tstr, ? window: uint / float, ? by: lifecycle-signers, ? log: tstr, ? max_lag: uint, ? staple: bool }   ; window (spec 5.12.1); by (5.12.5, v0.3.23); log, max_lag (5.12.7) and staple (5.12.6), v0.3.24
+  ? revocation: grant-revocation
   ? standing: { status_ref: tstr, ? by: lifecycle-signers }     ; v0.3.18: where the principal's standing to grant can be checked (spec 5.12.4); by: v0.3.23
   ? issued_at: amep-time                       ; v0.3.22: the issuer's claimed time of signing (spec 12.4)
   ? gate: { required: bool, ? policy_digest: tstr }   ; v0.3.24: exercised only through a gate (spec 5.13.2)
@@ -126,11 +126,16 @@ principal-mandate = {                          ; [issuer]
   * extension-key => any
 }
 
+grant-revocation = {                           ; on a mandate or a delegation (spec 5.12)
+  ? status_ref: tstr, ? window: uint / float, ? by: lifecycle-signers, ? log: tstr, ? max_lag: uint, ? staple: bool
+}                                              ; window (spec 5.12.1); by (5.12.5, v0.3.23); log, max_lag (5.12.7) and staple (5.12.6), v0.3.24
+
 delegation = {                                 ; [issuer, host]
   id: ref, kind: "delegation"
   parent: ref
   ? delegate: tstr
   claims: claims                               ; MUST be narrower-or-equal to the parent (I1)
+  ? revocation: grant-revocation               ; as for a mandate (spec 5.12)
   ? issued_at: amep-time                       ; v0.3.22: the issuer's claimed time of signing (spec 12.4)
   ? gate: { required: bool, ? policy_digest: tstr }   ; v0.3.24: exercised only through a gate (spec 5.13.2)
   ? parent_digest: hex-digest                  ; v0.3.22: a citation of the exact parent grant (spec 12.4.1)

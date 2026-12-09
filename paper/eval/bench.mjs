@@ -2,7 +2,7 @@
 // Run from the repository root: node paper/eval/bench.mjs
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { verifyPacket } from "../../packages/js/src/index.mjs";
+import { evaluate, evaluateText, verdict, sigOk } from "../../packages/js/src/index.mjs";
 
 const median = a => { const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
 for (const [name, dir] of [["core", "vectors"], ["delegation", "interop/w3c-agent-identity/delegation-continuity"]]) {
@@ -11,7 +11,11 @@ for (const [name, dir] of [["core", "vectors"], ["delegation", "interop/w3c-agen
   for (const sub of ["positive", "must-reject"])
     for (const f of readdirSync(join(dir, sub)).filter(f => f.endsWith(".json")).sort()) {
       const v = JSON.parse(readFileSync(join(dir, sub, f), "utf8"));
-      const run = () => verifyPacket(v.packet, keys, { state: v.state ? structuredClone(v.state) : {} }).verdict;
+      // A vector carries its packet as `packet` (JSON) or `packet_text` (exact bytes), as in tools/js_results.mjs.
+      const run = () => {
+        const st = v.state ? structuredClone(v.state) : {};
+        return verdict(v.packet_text !== undefined ? evaluateText(v.packet_text, keys, sigOk, [], st) : evaluate(v.packet, keys, sigOk, [], st));
+      };
       run();
       const ts = [];
       for (let i = 0; i < 50; i++) { const t = performance.now(); run(); ts.push(performance.now() - t); }
