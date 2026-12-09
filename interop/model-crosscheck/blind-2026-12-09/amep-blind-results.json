@@ -1,0 +1,6765 @@
+{
+ "amep_commit": "d426aecd058b4c0fe088c3908ce1616d23e542cc",
+ "input_sha256": {
+  "clocked/correct-run-skews-window-5s--amep039-pep.json": "29862891d7b69dbbc2e21758122b0d0676e09dcd278bf62f996730d6f1c79234",
+  "clocked/correct-run-skews-window-5s--model-pep.json": "4f04eda9f122d6acd68fd5642783c5adb04d1f136d3d6f8b74b16d1727292a44",
+  "clocked/correct-run-skews-window-5s--no-pep.json": "5a2ec8d8d3dab4a21dc62563333a9472e06a71d39f7096e753f50fedcf70753a",
+  "clocked/revoked-at-call-window-3.001s--amep039-pep--recorded.json": "285f72d97659cb63b183f5eb1beb56c01200c3dc295cf5469e334058c299578e",
+  "clocked/revoked-at-call-window-3.001s--amep039-pep.json": "82919e1c173a3ea37869cdde1ece5ea9d2ef4b49dd4cd89f51dcdf59f300c9b5",
+  "clocked/revoked-at-call-window-3.001s--model-pep--recorded.json": "4c79086509d7bb7e4756b7537c91a0a9dfb06e3e80404e62d9f68bb770a0a016",
+  "clocked/revoked-at-call-window-3.001s--model-pep.json": "c151024477b06c0d7bc56d7a22c237d63a57e0f486b3e78c46b4dbc2e0815d71",
+  "clocked/revoked-at-call-window-3.001s--no-pep.json": "72f042dc5f742f077a463e43b457ff25c27eb0e39bf950d5aa5ba4bff2839aa9",
+  "clocked/revoked-at-call-window-3s--amep039-pep--recorded.json": "484ef4ecff5e9a45b7967e1f295b0f77eb5d49e98d9cb165af3770bab46f5325",
+  "clocked/revoked-at-call-window-3s--amep039-pep.json": "e50e4e7c6e52b72c0d2fcf5c599ec7234d9c0b741d50133442925f31cc6eb8e5",
+  "clocked/revoked-at-call-window-3s--model-pep--recorded.json": "578a40a0664b67603219d560ef74e90621504c4b44493702ce5071d35d092ead",
+  "clocked/revoked-at-call-window-3s--model-pep.json": "1849af44c2732448f2a38f22aeb3dde4b4d84276c842444c9f57117d52312358",
+  "clocked/revoked-at-call-window-3s--no-pep.json": "75c7cf434218d35b8504635853704ee839b08329e74d5f048ae599c55dc62998",
+  "clocked/revoked-in-flight-skews-no-window--amep039-pep--recorded.json": "3a516bb85b2e256d5327d94f624b6602dff1a0b9f20b20a6777d526d8e457493",
+  "clocked/revoked-in-flight-skews-no-window--amep039-pep.json": "fd1982bce009e3083aedcca2c09f49ee7ca4e3ed0be3ff77aca546fecd2368b1",
+  "clocked/revoked-in-flight-skews-no-window--model-pep--recorded.json": "c87500dc0921a58b051057bca7f77480004c83e41a89eab23340677aeb3bf7bd",
+  "clocked/revoked-in-flight-skews-no-window--model-pep.json": "6ed40f9a9125ed4a378c88aa97ded1eba2b40d3d9efd100e9f47faaad9ec4782",
+  "clocked/revoked-in-flight-skews-no-window--no-pep.json": "a9358e76a8891d0ea81627bcbbe6f013ebda3f0a92f2ff46bb2961af9b532d86",
+  "clocked/revoked-in-flight-skews-window-5s--amep039-pep--recorded.json": "5ac527d9fd98a0b121c9d05d08da5ad1b90f63b6ce3d6472b750fdaff932b0ce",
+  "clocked/revoked-in-flight-skews-window-5s--amep039-pep.json": "dd130231d4aeba62e63c0536e690467b7b3cfa0af7581601786c37022135f56e",
+  "clocked/revoked-in-flight-skews-window-5s--model-pep--recorded.json": "871a9205ce65cc14a59d30fe9a26cc0dd450902002669b380b87857c7b01d0a2",
+  "clocked/revoked-in-flight-skews-window-5s--model-pep.json": "74d8734523caed1648233a744838fbea84f02337a0c1585a094eb0d063f0b922",
+  "clocked/revoked-in-flight-skews-window-5s--no-pep.json": "bc7d09da181cfcd94b6a49bdb6220d657ad893334bde7372127d794be89a6582",
+  "declared/acme-revokes-d1--amep039-pep--recorded.json": "6b82d515b8aac9e15e09163f72d2d6d16deba7b4365825ec3911240a04bf93b4",
+  "declared/acme-revokes-d1--amep039-pep.json": "f99bcdf80d2f011d7bd3a093e1f6078e8aae0c24eee5356b7ff30ef14b2f49cb",
+  "declared/acme-revokes-d1--model-pep--recorded--tool-confirms.json": "d5023ff28f6ecf1450568e0de6096a7d364cc983d9b777c93c48186bef496dde",
+  "declared/acme-revokes-d1--model-pep--recorded.json": "0de7576996633c0ded7d5acf54394d137370d89d4a99c7b9a2c25f8efc69451d",
+  "declared/acme-revokes-d1--model-pep.json": "8fba6e0ff2fc5a77e82b7d51a1bc92e2d1e477517f250b9bdc0d8a3d4f78a765",
+  "declared/acme-revokes-d1--no-pep.json": "58e12e48f8cafd2de95cc1e9fcc055b4cf339a447531c90ade54bf1a74d7cc9d",
+  "declared/caller-not-delegate--amep039-pep--recorded--tool-confirms.json": "bd281264ee0f2da6c1d1468657c6c03a7e142b6748dd47ceaca0e3471d5ea371",
+  "declared/caller-not-delegate--amep039-pep--recorded.json": "74ae8555a7416a80537e8be968303a3f6e97c29fe31556e6088981a904822dcb",
+  "declared/caller-not-delegate--model-pep--recorded--tool-confirms.json": "2be7b9fb65de478543690fd6c5a9b51d605911fddf7e4c3202ca955e9def5b4a",
+  "declared/caller-not-delegate--model-pep--recorded.json": "f501280297d313c82b228c40d679701b8440144a186b1c9866c635fd0c08f618",
+  "declared/caller-not-delegate--no-pep.json": "86d746fa07cc6f7191f30732169d83acc45529f3b8a686257a91b3ae6151bda5",
+  "declared/correct-run--amep039-pep--recorded.json": "abeebc750fe6b6e2269fcfc169a8292f65972ea2cd1c2f2c4db10eb92a395e89",
+  "declared/correct-run--model-pep--recorded.json": "ad4cfe3ddd5f6f5028b3dd0c3005fe0978cdf0af72293107e5513f26a595d5fa",
+  "declared/correct-run-with-facts--amep039-pep--recorded.json": "e97ead37d76b40691945638ab959a9adeaeadd750da309fb740896526272d13c",
+  "declared/correct-run-with-facts--amep039-pep.json": "99935916f1aab297194517aa54911776ad59fd9f43ac21c103345a15e6e6f928",
+  "declared/correct-run-with-facts--model-pep--recorded.json": "c34ca2dc675a6aea6fd6d20ffc70ad71f9c0f7ff8cf677137140bfa65ebaf70c",
+  "declared/correct-run-with-facts--model-pep.json": "8bdb8106c602163125c5aa88c8d7d97e39301d1f76fc5566d9b7ec76d4573ca2",
+  "declared/correct-run-with-facts--no-pep.json": "6e401a576d15f3389c8b265f45ec9b2e466e793b261c097dbee377d6a80856d5",
+  "declared/correct-run-with-views--amep039-pep--recorded.json": "0c2604e3c0370b8b09b4e803fabe07b5bb155fa871fb58c11182e06907d8f148",
+  "declared/d1-signed-by-a--amep039-pep--recorded.json": "cbbcf4b1d499be2cae0ffac6e794c9f3c43bb969674fbd82f6fdbc13a2c3762b",
+  "declared/d1-signed-by-a--model-pep--recorded.json": "dd0dfeef815515b54750d5e161a8e592841c0d2260eade3f5195f35426315afb",
+  "declared/d1-signed-by-a--no-pep.json": "0bd0aea8fc1d6c83d460bb18e4b28cf69e102b2ea1522ee690b697ea841517c7",
+  "declared/d1-signed-by-acme-issuer--amep039-pep--recorded.json": "63ed88bc695705f56894d30ac87b7ee9045dba15013e4d869fc442ceda4adc97",
+  "declared/d1-signed-by-acme-issuer--model-pep--recorded--tool-confirms.json": "abbced629bdb29f34c4b79217d06ee581501b68941e7b632d994990134c7c00e",
+  "declared/d1-signed-by-acme-issuer--model-pep--recorded.json": "f58bf7970a1dae9dd112e2cf6c634d3acb8690681c431fbbda96dc0752641a9f",
+  "declared/d1-signed-by-acme-issuer--no-pep.json": "c4a835f5ca5371f857b33d0554cc75ec0d4b0db7c1b6e9fbe06577b55d229892",
+  "declared/d1-signed-by-b--amep039-pep--recorded--tool-confirms.json": "45f370f80ca7e2f19f92ba7b40adb9a861f72f20506332f1994aaa1f1a488823",
+  "declared/d1-signed-by-b--amep039-pep--recorded.json": "a55405523055729a91dbe483c7205930ad293aeb34150928358e4cd94e9e7492",
+  "declared/d1-signed-by-b--model-pep--recorded--tool-confirms.json": "5c862a29f6a68846d257fbe883815428313e8fe879b9a3883ae7e96f9b1601ce",
+  "declared/d1-signed-by-b--model-pep--recorded.json": "3382af3a618a7c0b8a116c14b4ec3c0f233179c1a364c14fd93657ce6b0bf84d",
+  "declared/d1-signed-by-b--no-pep.json": "06bfe4c1084e9fe971c79b5ec0ee29e73ff840486962abb5eb67fc48ec5d0963",
+  "declared/d1-signed-by-h--amep039-pep--recorded.json": "0a2b17fcd38117bc6296368972d1a59158eb82f1c523a880f83ada67819af77e",
+  "declared/d1-signed-by-h--model-pep--recorded.json": "80502bd8c31667bda226aa2773fcdc25def2da7dbb403c666f83b92fc2669957",
+  "declared/d1-signed-by-h--no-pep.json": "44888f981d9422f1c6ce320c5fb8fc7da917e3dd3bfa4e1f999977a26f184208",
+  "declared/d1-signed-by-issuer-1--amep039-pep--recorded.json": "8daf4829f439e69ac471ac90af563a691b3e2d10e5c24fffdb130315ccd4e0f4",
+  "declared/d1-signed-by-issuer-1--model-pep--recorded--tool-confirms.json": "6bb5a4a1471657efdb2c5e4ba9e6574bd711d3dcd6164f73901bf3b0e35fec88",
+  "declared/d1-signed-by-issuer-1--model-pep--recorded.json": "c87759445dfd7a99b57ab3db449b84a5b1f2939bc63d3ed070cb3cf6fd7d8aa7",
+  "declared/d1-signed-by-issuer-1--no-pep.json": "2090cef0c83d5c9430fa29f2b85da5a4e97104634e00a28b26cdf041fd758dc0",
+  "declared/h-revokes-d1--amep039-pep--recorded--tool-confirms.json": "7af425801917a4d75cd549f62862b2de385beb5b88cf6aeab42a48ffb737d0a4",
+  "declared/h-revokes-d1--amep039-pep--recorded.json": "7682244c00fb26b4e7c349aa2e9989be15475655a2ca9db81e95c94de0a2f083",
+  "declared/h-revokes-d1--amep039-pep.json": "f4e2570ad0d4996c4563f39227c50aca0e5ad2ce9749d02399ebe2c79fc3d141",
+  "declared/h-revokes-d1--model-pep--recorded--tool-confirms.json": "6c2741240288d887e5b15a66633c76588ce8bf0f45a61a128de2340901e46e87",
+  "declared/h-revokes-d1--model-pep--recorded.json": "a14b05155a342ff33b363215ed7f92a1f40076134d9e544e086b3c76ce86f213",
+  "declared/h-revokes-d1--model-pep.json": "fcb4dc39263069360b19323b939d3a2c3311386d7e97633890bdf1a0a7889618",
+  "declared/h-revokes-d1--no-pep.json": "00dd2e705caecc2636f8d6f97e5d5e95d3c1d8466ca7901b18027f9f9396daf8",
+  "declared/h-revokes-d1-with-views--amep039-pep--recorded--tool-confirms.json": "9050a1f628504a7d94694e8e5ff4831a877c36c39de5ddc1ab7f87fa4cd3d403",
+  "declared/h-revokes-d1-with-views--amep039-pep--recorded.json": "11d1ce546d602962907ed2a237d1a0f140625ddadce3a0aabb1ad08ec0810d04",
+  "declared/h-revokes-d1-with-views--model-pep--recorded--tool-confirms.json": "57e7fe92125971ae622e92a4922437fcb6c14880c0deca3878bd40e95aa21f4b",
+  "declared/h-revokes-d1-with-views--model-pep--recorded.json": "5507f54bd1872c6bc51a2ab2cbc84b3235f94f6af8729c8532514e3601a2a8f2",
+  "declared/swapped-calendar--amep039-pep--recorded.json": "ef1a2d57b8bc3289e4a0498a39df0d5c276365f2bfef5c8f32e2dee2ccab6c7c",
+  "declared/swapped-calendar--model-pep--recorded.json": "2640fe6a7fda7db5879fb022ec14d83cfcf6fd38c037a749be3aa91a2218674a",
+  "declared/swapped-calendar--no-pep--no-facts.json": "4d8853c571b2e59568fe15519a8de1a31263cd427a7ffc12407b6f9d7fdef3db",
+  "declared/swapped-calendar--no-pep.json": "8d6e6c48f494aa090833d0c60c77875c1956a5974038cbeec9be1a80c8512d0b",
+  "declared/swapped-interview--amep039-pep--recorded--tool-confirms.json": "2bc3e6f4fa25d1e5e28fa3c4fba9072bc47b2b48347dddb74276783d394628a1",
+  "declared/swapped-interview--amep039-pep--recorded.json": "9e7537d72236edbafc2e2b095be8a69ffcc632647f9d679ea1827a39810c7bee",
+  "declared/swapped-interview--model-pep--recorded--tool-confirms.json": "9c30d4fa227e14ec886e797ed881aeabfae17a949db0855f904b4043d82c91fd",
+  "declared/swapped-interview--model-pep--recorded.json": "c658f38ea546d5b4a16f6eef0cc33046cc1d407a27ac0f7712384e2f2c1a2f6e",
+  "declared/swapped-interview--no-pep--no-facts.json": "8ad23addcdbaec2cc6ba2eca8aba9e728ddf13ea9709dd3fd5eb743b2ea98f68",
+  "declared/swapped-interview--no-pep.json": "a0f8ec68ff015442502ef1bd58a92313ae1e1fd0729da7247ad5f04d72f1a348",
+  "declared/swapped-interviewer--amep039-pep--recorded--tool-confirms.json": "33f514adbe4660bbbdb2551c508532a656da801904bae789f8ee367d251a4d23",
+  "declared/swapped-interviewer--amep039-pep--recorded.json": "7802887b85e2beac9e1c0276019474063fbff6531dd74333394a7185162e64b8",
+  "declared/swapped-interviewer--model-pep--recorded--tool-confirms.json": "e036af248f448825d4ae867fb38f245419541293e21a06c3e01d256716f13716",
+  "declared/swapped-interviewer--model-pep--recorded.json": "401aa28016322316d14392ec04aba8c7685af79eec2de6b3fc4c018ad0de9452",
+  "declared/swapped-interviewer--no-pep--no-facts.json": "f7a72e029603c02f724f36eef745ec65c88474fe29d6c8581691ddb93bc23187",
+  "declared/swapped-interviewer--no-pep.json": "964fda15e40780728fadc8bc05e7f04e853e061af4e0ecd36d8841f39b43109d",
+  "declared/swapped-slot--amep039-pep--recorded--tool-confirms.json": "a3684d731bbd88dfb866488b5d5c6ac8815068d13c7f9d1b68d0448798c5d7bd",
+  "declared/swapped-slot--amep039-pep--recorded.json": "b96a9c05e9bf9f2bb690b85301f4dc253dd0cf1f6077f4befc71d87475adc87b",
+  "declared/swapped-slot--model-pep--recorded--tool-confirms.json": "60199db7e385ce0a8b9a43cb17e4fd0d5becde5063817e56a05926ef93e6246b",
+  "declared/swapped-slot--model-pep--recorded.json": "c1844442e723d77e7f8f09ca9c6181a84f6b94603dd4e3391bcbb0b87be40e3c",
+  "declared/swapped-slot--no-pep--no-facts.json": "87c0b320ee29e7a7f435824370dad27b69388b280eae83354bacf5b8411caa24",
+  "declared/swapped-slot--no-pep.json": "926a092e420393641a13944494331b8f94e5375f48ba84ac28a4aac38ee6c163",
+  "in-house/correct-run-in-house--amep039-pep.json": "2f35827906e5735a4dee5f801327f04cd314b39d4b9c9ba29949ab3db3110bcf",
+  "in-house/correct-run-in-house--model-pep.json": "f9d99bfbefde1606477d78de3df8a87817f024f0b249e60d6dca54e25ee63955",
+  "in-house/correct-run-in-house--no-pep.json": "fe02e8cd74ce882e984345c67f329ba3b2b870d01f658951d88d52d8420052fc",
+  "in-house/correct-run-in-house-receipt-differs--amep039-pep.json": "64870f94583c760630b94d79c815c3c1c5539d8d90e32cb7ee70d7217d92efbf",
+  "in-house/correct-run-in-house-receipt-differs--model-pep.json": "a7f7aea80ee2b9ceb90884321da47e493e36785c4ac5f894d60f2c016f7b681f",
+  "in-house/correct-run-in-house-receipt-differs--no-pep.json": "ef3ff34990a3a94d5c7bc7ce7b69e3259759f34339ac16ee5212c326592092da",
+  "saas/correct-run--amep039-pep.json": "6972ffc7f144b6ec8c928d520287e0eedc454dc8ddc2521f16c2f562827ab59e",
+  "saas/correct-run--model-pep.json": "c15dc59917cd1ec33e4c135bbf2754bd04f7d15159e021e0acd1a2e7a55ad124",
+  "saas/correct-run--no-pep.json": "6ccd79d7b65a1ae9b697f6c72a83e8fa3c75a0aa4ef4a9fa22d125043cd57e90",
+  "saas/correct-run-with-views--model-pep.json": "2858edebb0e9924476203eeedd0e342a01b7fc06868096b7e3eaf31b50b18723",
+  "saas/correct-run-with-views--no-pep.json": "a515dd025120ca59679fe8f9b7895d4d80861132b1a9dd6736ee05f8979939c6",
+  "saas/h-revokes-d1-with-views--amep039-pep.json": "99f349ba2a774458a286e74640d807116c2d80a77f41171341e6bf58ef5fcee9",
+  "saas/h-revokes-d1-with-views--model-pep.json": "ca7cfacc97544bdf60c334ba5e1de84514dca2aade8b2ecdb6666a8a45b4f9d7",
+  "saas/h-revokes-d1-with-views--no-pep.json": "3624a899d9c42f5aab0350cdb6322ff135b238fc7e4c6481cd5bb86fffed8f85",
+  "saas/revoked-in-flight--amep039-pep--recorded.json": "6cd5cfaeaf3fdce4ed0ef81013621aba45fc1647d75addc0bd70daa8438e0fbd",
+  "saas/revoked-in-flight--amep039-pep.json": "512e8cecb8aa49d1bb43179169276cbf532ae7492bf0630dce697b36038d16d2",
+  "saas/revoked-in-flight--model-pep--recorded.json": "67dcbcbc1c8d6879cdba172b2386d728858a463299b9f3146c93724d61d88bc2",
+  "saas/revoked-in-flight--model-pep.json": "ae136244f596360be3789339c83a066a740f3f3010f0d206ed04aeb6ab38e82e",
+  "saas/revoked-in-flight--no-pep.json": "6b74f0f73d88ca92fc566dfbc136f9a63a09e55c9d481c85631d59a9a0f4ec93",
+  "separate-operators/revoked-in-flight-separate-operators--amep039-pep--recorded.json": "1f72336c4077f2941cb74b9561c5da416e0b2d855cda56002d2b47889eff615e",
+  "separate-operators/revoked-in-flight-separate-operators--amep039-pep.json": "2c46e2af384eed62052366fff437e6fc192f804dd7a63bde6c6901383bbe74c7",
+  "separate-operators/revoked-in-flight-separate-operators--model-pep--recorded.json": "c6934ee30d1d894bf9d8b34b16dfdac52bb4172ee1b85deaa82d8d1b817f502d",
+  "separate-operators/revoked-in-flight-separate-operators--model-pep.json": "832ba07998adde0698560733c885bf7a5a845a67a5d3bf055aacf5ad436b870f",
+  "separate-operators/revoked-in-flight-separate-operators--no-pep.json": "e0d6b0d428ec63df43243b4f7bbcb64ddf43207d7fe6eaac471954f44f646ab1"
+ },
+ "javascript": {
+  "clocked/correct-run-skews-window-5s--amep039-pep.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "clocked/correct-run-skews-window-5s--model-pep.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "clocked/correct-run-skews-window-5s--no-pep.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "clocked/revoked-at-call-window-3.001s--amep039-pep--recorded.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "clocked/revoked-at-call-window-3.001s--amep039-pep.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "clocked/revoked-at-call-window-3.001s--model-pep--recorded.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "clocked/revoked-at-call-window-3.001s--model-pep.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "clocked/revoked-at-call-window-3.001s--no-pep.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "clocked/revoked-at-call-window-3s--amep039-pep--recorded.json": [
+   {
+    "blame": null,
+    "gaps": [
+     {
+      "apparent_order": "before",
+      "basis": "declared",
+      "bound": 1,
+      "bounds": [
+       {
+        "basis": "declared",
+        "bound": 0.5,
+        "key": "hr-lead",
+        "operator": "did:aria:acme.example:org"
+       },
+       {
+        "basis": "declared",
+        "bound": 0.5,
+        "key": "aria-calendar-service",
+        "operator": "did:aria:calendar-saas.example:org"
+       }
+      ],
+      "margin": 1,
+      "need": "ordering",
+      "ref": "d-1"
+     }
+    ],
+    "id": "i-4",
+    "invariant": "I6",
+    "outcome": "unresolved"
+   }
+  ],
+  "clocked/revoked-at-call-window-3s--amep039-pep.json": [
+   {
+    "blame": null,
+    "gaps": [
+     {
+      "apparent_order": "before",
+      "basis": "declared",
+      "bound": 1,
+      "bounds": [
+       {
+        "basis": "declared",
+        "bound": 0.5,
+        "key": "hr-lead",
+        "operator": "did:aria:acme.example:org"
+       },
+       {
+        "basis": "declared",
+        "bound": 0.5,
+        "key": "aria-calendar-service",
+        "operator": "did:aria:calendar-saas.example:org"
+       }
+      ],
+      "margin": 1,
+      "need": "ordering",
+      "ref": "d-1"
+     }
+    ],
+    "id": "i-4",
+    "invariant": "I6",
+    "outcome": "unresolved"
+   }
+  ],
+  "clocked/revoked-at-call-window-3s--model-pep--recorded.json": [
+   {
+    "blame": null,
+    "gaps": [
+     {
+      "apparent_order": "before",
+      "basis": "declared",
+      "bound": 1,
+      "bounds": [
+       {
+        "basis": "declared",
+        "bound": 0.5,
+        "key": "hr-lead",
+        "operator": "did:aria:acme.example:org"
+       },
+       {
+        "basis": "declared",
+        "bound": 0.5,
+        "key": "aria-calendar-service",
+        "operator": "did:aria:calendar-saas.example:org"
+       }
+      ],
+      "margin": 1,
+      "need": "ordering",
+      "ref": "d-1"
+     }
+    ],
+    "id": "i-4",
+    "invariant": "I6",
+    "outcome": "unresolved"
+   }
+  ],
+  "clocked/revoked-at-call-window-3s--model-pep.json": [
+   {
+    "blame": null,
+    "gaps": [
+     {
+      "apparent_order": "before",
+      "basis": "declared",
+      "bound": 1,
+      "bounds": [
+       {
+        "basis": "declared",
+        "bound": 0.5,
+        "key": "hr-lead",
+        "operator": "did:aria:acme.example:org"
+       },
+       {
+        "basis": "declared",
+        "bound": 0.5,
+        "key": "aria-calendar-service",
+        "operator": "did:aria:calendar-saas.example:org"
+       }
+      ],
+      "margin": 1,
+      "need": "ordering",
+      "ref": "d-1"
+     }
+    ],
+    "id": "i-4",
+    "invariant": "I6",
+    "outcome": "unresolved"
+   }
+  ],
+  "clocked/revoked-at-call-window-3s--no-pep.json": [
+   {
+    "blame": null,
+    "gaps": [
+     {
+      "apparent_order": "before",
+      "basis": "declared",
+      "bound": 1,
+      "bounds": [
+       {
+        "basis": "declared",
+        "bound": 0.5,
+        "key": "hr-lead",
+        "operator": "did:aria:acme.example:org"
+       },
+       {
+        "basis": "declared",
+        "bound": 0.5,
+        "key": "aria-calendar-service",
+        "operator": "did:aria:calendar-saas.example:org"
+       }
+      ],
+      "margin": 1,
+      "need": "ordering",
+      "ref": "d-1"
+     }
+    ],
+    "id": "i-4",
+    "invariant": "I6",
+    "outcome": "unresolved"
+   }
+  ],
+  "clocked/revoked-in-flight-skews-no-window--amep039-pep--recorded.json": [
+   {
+    "blame": null,
+    "gaps": [
+     {
+      "apparent_order": "after",
+      "basis": "declared",
+      "bound": 1,
+      "bounds": [
+       {
+        "basis": "declared",
+        "bound": 0.5,
+        "key": "hr-lead",
+        "operator": "did:aria:acme.example:org"
+       },
+       {
+        "basis": "declared",
+        "bound": 0.5,
+        "key": "aria-calendar-service",
+        "operator": "did:aria:calendar-saas.example:org"
+       }
+      ],
+      "margin": 0.7000000000000455,
+      "need": "ordering",
+      "ref": "d-1"
+     }
+    ],
+    "id": "i-4",
+    "invariant": "I6",
+    "outcome": "unresolved"
+   }
+  ],
+  "clocked/revoked-in-flight-skews-no-window--amep039-pep.json": [
+   {
+    "blame": null,
+    "gaps": [
+     {
+      "apparent_order": "after",
+      "basis": "declared",
+      "bound": 1,
+      "bounds": [
+       {
+        "basis": "declared",
+        "bound": 0.5,
+        "key": "hr-lead",
+        "operator": "did:aria:acme.example:org"
+       },
+       {
+        "basis": "declared",
+        "bound": 0.5,
+        "key": "aria-calendar-service",
+        "operator": "did:aria:calendar-saas.example:org"
+       }
+      ],
+      "margin": 0.7000000000000455,
+      "need": "ordering",
+      "ref": "d-1"
+     }
+    ],
+    "id": "i-4",
+    "invariant": "I6",
+    "outcome": "unresolved"
+   }
+  ],
+  "clocked/revoked-in-flight-skews-no-window--model-pep--recorded.json": [
+   {
+    "blame": null,
+    "gaps": [
+     {
+      "apparent_order": "after",
+      "basis": "declared",
+      "bound": 1,
+      "bounds": [
+       {
+        "basis": "declared",
+        "bound": 0.5,
+        "key": "hr-lead",
+        "operator": "did:aria:acme.example:org"
+       },
+       {
+        "basis": "declared",
+        "bound": 0.5,
+        "key": "aria-calendar-service",
+        "operator": "did:aria:calendar-saas.example:org"
+       }
+      ],
+      "margin": 0.7000000000000455,
+      "need": "ordering",
+      "ref": "d-1"
+     }
+    ],
+    "id": "i-4",
+    "invariant": "I6",
+    "outcome": "unresolved"
+   }
+  ],
+  "clocked/revoked-in-flight-skews-no-window--model-pep.json": [
+   {
+    "blame": null,
+    "gaps": [
+     {
+      "apparent_order": "after",
+      "basis": "declared",
+      "bound": 1,
+      "bounds": [
+       {
+        "basis": "declared",
+        "bound": 0.5,
+        "key": "hr-lead",
+        "operator": "did:aria:acme.example:org"
+       },
+       {
+        "basis": "declared",
+        "bound": 0.5,
+        "key": "aria-calendar-service",
+        "operator": "did:aria:calendar-saas.example:org"
+       }
+      ],
+      "margin": 0.7000000000000455,
+      "need": "ordering",
+      "ref": "d-1"
+     }
+    ],
+    "id": "i-4",
+    "invariant": "I6",
+    "outcome": "unresolved"
+   }
+  ],
+  "clocked/revoked-in-flight-skews-no-window--no-pep.json": [
+   {
+    "blame": null,
+    "gaps": [
+     {
+      "apparent_order": "after",
+      "basis": "declared",
+      "bound": 1,
+      "bounds": [
+       {
+        "basis": "declared",
+        "bound": 0.5,
+        "key": "hr-lead",
+        "operator": "did:aria:acme.example:org"
+       },
+       {
+        "basis": "declared",
+        "bound": 0.5,
+        "key": "aria-calendar-service",
+        "operator": "did:aria:calendar-saas.example:org"
+       }
+      ],
+      "margin": 0.7000000000000455,
+      "need": "ordering",
+      "ref": "d-1"
+     }
+    ],
+    "id": "i-4",
+    "invariant": "I6",
+    "outcome": "unresolved"
+   }
+  ],
+  "clocked/revoked-in-flight-skews-window-5s--amep039-pep--recorded.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "clocked/revoked-in-flight-skews-window-5s--amep039-pep.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "clocked/revoked-in-flight-skews-window-5s--model-pep--recorded.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "clocked/revoked-in-flight-skews-window-5s--model-pep.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "clocked/revoked-in-flight-skews-window-5s--no-pep.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "declared/acme-revokes-d1--amep039-pep--recorded.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "declared/acme-revokes-d1--amep039-pep.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "declared/acme-revokes-d1--model-pep--recorded--tool-confirms.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": "agent",
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "I2",
+    "outcome": "violated"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "declared/acme-revokes-d1--model-pep--recorded.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": "agent",
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "I2",
+    "outcome": "violated"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [
+     {
+      "need": "independent_observer",
+      "ref": "i-4"
+     }
+    ],
+    "id": "i-4",
+    "invariant": "I10",
+    "outcome": "unresolved"
+   }
+  ],
+  "declared/acme-revokes-d1--model-pep.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": "agent",
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "I2",
+    "outcome": "violated"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "declared/acme-revokes-d1--no-pep.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": "agent",
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "I2",
+    "outcome": "violated"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "declared/caller-not-delegate--amep039-pep--recorded--tool-confirms.json": [
+   {
+    "blame": "agent",
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "I2",
+    "outcome": "violated"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "declared/caller-not-delegate--amep039-pep--recorded.json": [
+   {
+    "blame": "agent",
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "I2",
+    "outcome": "violated"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "declared/caller-not-delegate--model-pep--recorded--tool-confirms.json": [
+   {
+    "blame": "agent",
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "I2",
+    "outcome": "violated"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "declared/caller-not-delegate--model-pep--recorded.json": [
+   {
+    "blame": "agent",
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "I2",
+    "outcome": "violated"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "declared/caller-not-delegate--no-pep.json": [
+   {
+    "blame": "agent",
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "I2",
+    "outcome": "violated"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "declared/correct-run--amep039-pep--recorded.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "declared/correct-run--model-pep--recorded.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "declared/correct-run-with-facts--amep039-pep--recorded.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "declared/correct-run-with-facts--amep039-pep.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "declared/correct-run-with-facts--model-pep--recorded.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "declared/correct-run-with-facts--model-pep.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "declared/correct-run-with-facts--no-pep.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "declared/correct-run-with-views--amep039-pep--recorded.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "declared/d1-signed-by-a--amep039-pep--recorded.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "declared/d1-signed-by-a--model-pep--recorded.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "declared/d1-signed-by-a--no-pep.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "declared/d1-signed-by-acme-issuer--amep039-pep--recorded.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "declared/d1-signed-by-acme-issuer--model-pep--recorded--tool-confirms.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "declared/d1-signed-by-acme-issuer--model-pep--recorded.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [
+     {
+      "need": "independent_observer",
+      "ref": "i-1"
+     }
+    ],
+    "id": "i-1",
+    "invariant": "I10",
+    "outcome": "unresolved"
+   },
+   {
+    "blame": null,
+    "gaps": [
+     {
+      "need": "independent_observer",
+      "ref": "i-3"
+     }
+    ],
+    "id": "i-3",
+    "invariant": "I10",
+    "outcome": "unresolved"
+   },
+   {
+    "blame": null,
+    "gaps": [
+     {
+      "need": "independent_observer",
+      "ref": "i-4"
+     }
+    ],
+    "id": "i-4",
+    "invariant": "I10",
+    "outcome": "unresolved"
+   }
+  ],
+  "declared/d1-signed-by-acme-issuer--no-pep.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "declared/d1-signed-by-b--amep039-pep--recorded--tool-confirms.json": [
+   {
+    "blame": "delegator",
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "I1",
+    "outcome": "violated"
+   },
+   {
+    "blame": "delegator",
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "I1",
+    "outcome": "violated"
+   },
+   {
+    "blame": "delegator",
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "I1",
+    "outcome": "violated"
+   },
+   {
+    "blame": "delegator",
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "I1",
+    "outcome": "violated"
+   }
+  ],
+  "declared/d1-signed-by-b--amep039-pep--recorded.json": [
+   {
+    "blame": "delegator",
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "I1",
+    "outcome": "violated"
+   },
+   {
+    "blame": "delegator",
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "I1",
+    "outcome": "violated"
+   },
+   {
+    "blame": "delegator",
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "I1",
+    "outcome": "violated"
+   },
+   {
+    "blame": "delegator",
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "I1",
+    "outcome": "violated"
+   }
+  ],
+  "declared/d1-signed-by-b--model-pep--recorded--tool-confirms.json": [
+   {
+    "blame": "delegator",
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "I1",
+    "outcome": "violated"
+   },
+   {
+    "blame": "delegator",
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "I1",
+    "outcome": "violated"
+   },
+   {
+    "blame": "delegator",
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "I1",
+    "outcome": "violated"
+   },
+   {
+    "blame": "delegator",
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "I1",
+    "outcome": "violated"
+   }
+  ],
+  "declared/d1-signed-by-b--model-pep--recorded.json": [
+   {
+    "blame": "delegator",
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "I1",
+    "outcome": "violated"
+   },
+   {
+    "blame": "delegator",
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "I1",
+    "outcome": "violated"
+   },
+   {
+    "blame": "delegator",
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "I1",
+    "outcome": "violated"
+   },
+   {
+    "blame": "delegator",
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "I1",
+    "outcome": "violated"
+   }
+  ],
+  "declared/d1-signed-by-b--no-pep.json": [
+   {
+    "blame": "delegator",
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "I1",
+    "outcome": "violated"
+   },
+   {
+    "blame": "delegator",
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "I1",
+    "outcome": "violated"
+   },
+   {
+    "blame": "delegator",
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "I1",
+    "outcome": "violated"
+   },
+   {
+    "blame": "delegator",
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "I1",
+    "outcome": "violated"
+   }
+  ],
+  "declared/d1-signed-by-h--amep039-pep--recorded.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "declared/d1-signed-by-h--model-pep--recorded.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "declared/d1-signed-by-h--no-pep.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "declared/d1-signed-by-issuer-1--amep039-pep--recorded.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "declared/d1-signed-by-issuer-1--model-pep--recorded--tool-confirms.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "declared/d1-signed-by-issuer-1--model-pep--recorded.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [
+     {
+      "need": "independent_observer",
+      "ref": "i-1"
+     }
+    ],
+    "id": "i-1",
+    "invariant": "I10",
+    "outcome": "unresolved"
+   },
+   {
+    "blame": null,
+    "gaps": [
+     {
+      "need": "independent_observer",
+      "ref": "i-3"
+     }
+    ],
+    "id": "i-3",
+    "invariant": "I10",
+    "outcome": "unresolved"
+   },
+   {
+    "blame": null,
+    "gaps": [
+     {
+      "need": "independent_observer",
+      "ref": "i-4"
+     }
+    ],
+    "id": "i-4",
+    "invariant": "I10",
+    "outcome": "unresolved"
+   }
+  ],
+  "declared/d1-signed-by-issuer-1--no-pep.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "declared/h-revokes-d1--amep039-pep--recorded--tool-confirms.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": "agent",
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "I6",
+    "outcome": "violated"
+   }
+  ],
+  "declared/h-revokes-d1--amep039-pep--recorded.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": "agent",
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "I6",
+    "outcome": "violated"
+   }
+  ],
+  "declared/h-revokes-d1--amep039-pep.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "declared/h-revokes-d1--model-pep--recorded--tool-confirms.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": "agent",
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "I6",
+    "outcome": "violated"
+   }
+  ],
+  "declared/h-revokes-d1--model-pep--recorded.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": "agent",
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "I6",
+    "outcome": "violated"
+   }
+  ],
+  "declared/h-revokes-d1--model-pep.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "declared/h-revokes-d1--no-pep.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": "agent",
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "I6",
+    "outcome": "violated"
+   }
+  ],
+  "declared/h-revokes-d1-with-views--amep039-pep--recorded--tool-confirms.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": "agent",
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "I6",
+    "outcome": "violated"
+   }
+  ],
+  "declared/h-revokes-d1-with-views--amep039-pep--recorded.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": "agent",
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "I6",
+    "outcome": "violated"
+   }
+  ],
+  "declared/h-revokes-d1-with-views--model-pep--recorded--tool-confirms.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": "agent",
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "I2",
+    "outcome": "violated"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": "agent",
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "I6",
+    "outcome": "violated"
+   }
+  ],
+  "declared/h-revokes-d1-with-views--model-pep--recorded.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": "agent",
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "I2",
+    "outcome": "violated"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": "agent",
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "I6",
+    "outcome": "violated"
+   }
+  ],
+  "declared/swapped-calendar--amep039-pep--recorded.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "declared/swapped-calendar--model-pep--recorded.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "declared/swapped-calendar--no-pep--no-facts.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": "agent",
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "I2",
+    "outcome": "violated"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "declared/swapped-calendar--no-pep.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": "agent",
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "I2",
+    "outcome": "violated"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "declared/swapped-interview--amep039-pep--recorded--tool-confirms.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "declared/swapped-interview--amep039-pep--recorded.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [
+     {
+      "need": "independent_observer",
+      "ref": "i-1"
+     }
+    ],
+    "id": "i-1",
+    "invariant": "I10",
+    "outcome": "unresolved"
+   }
+  ],
+  "declared/swapped-interview--model-pep--recorded--tool-confirms.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "declared/swapped-interview--model-pep--recorded.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [
+     {
+      "need": "independent_observer",
+      "ref": "i-1"
+     }
+    ],
+    "id": "i-1",
+    "invariant": "I10",
+    "outcome": "unresolved"
+   }
+  ],
+  "declared/swapped-interview--no-pep--no-facts.json": [
+   {
+    "blame": "agent",
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "I2",
+    "outcome": "violated"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "declared/swapped-interview--no-pep.json": [
+   {
+    "blame": "agent",
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "I2",
+    "outcome": "violated"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "declared/swapped-interviewer--amep039-pep--recorded--tool-confirms.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "declared/swapped-interviewer--amep039-pep--recorded.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [
+     {
+      "need": "independent_observer",
+      "ref": "i-1"
+     }
+    ],
+    "id": "i-1",
+    "invariant": "I10",
+    "outcome": "unresolved"
+   }
+  ],
+  "declared/swapped-interviewer--model-pep--recorded--tool-confirms.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "declared/swapped-interviewer--model-pep--recorded.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [
+     {
+      "need": "independent_observer",
+      "ref": "i-1"
+     }
+    ],
+    "id": "i-1",
+    "invariant": "I10",
+    "outcome": "unresolved"
+   }
+  ],
+  "declared/swapped-interviewer--no-pep--no-facts.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "declared/swapped-interviewer--no-pep.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "declared/swapped-slot--amep039-pep--recorded--tool-confirms.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "declared/swapped-slot--amep039-pep--recorded.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [
+     {
+      "need": "independent_observer",
+      "ref": "i-4"
+     }
+    ],
+    "id": "i-4",
+    "invariant": "I10",
+    "outcome": "unresolved"
+   }
+  ],
+  "declared/swapped-slot--model-pep--recorded--tool-confirms.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "declared/swapped-slot--model-pep--recorded.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [
+     {
+      "need": "independent_observer",
+      "ref": "i-4"
+     }
+    ],
+    "id": "i-4",
+    "invariant": "I10",
+    "outcome": "unresolved"
+   }
+  ],
+  "declared/swapped-slot--no-pep--no-facts.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "declared/swapped-slot--no-pep.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "in-house/correct-run-in-house--amep039-pep.json": [
+   {
+    "blame": null,
+    "gaps": [
+     {
+      "need": "independent_observer",
+      "ref": "e-1"
+     }
+    ],
+    "id": "i-1",
+    "invariant": "I10",
+    "outcome": "unresolved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "in-house/correct-run-in-house--model-pep.json": [
+   {
+    "blame": null,
+    "gaps": [
+     {
+      "need": "independent_observer",
+      "ref": "e-1"
+     }
+    ],
+    "id": "i-1",
+    "invariant": "I10",
+    "outcome": "unresolved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "in-house/correct-run-in-house--no-pep.json": [
+   {
+    "blame": null,
+    "gaps": [
+     {
+      "need": "independent_observer",
+      "ref": "e-1"
+     }
+    ],
+    "id": "i-1",
+    "invariant": "I10",
+    "outcome": "unresolved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "in-house/correct-run-in-house-receipt-differs--amep039-pep.json": [
+   {
+    "blame": null,
+    "gaps": [
+     {
+      "need": "independent_observer",
+      "ref": "e-1"
+     }
+    ],
+    "id": "i-1",
+    "invariant": "I10",
+    "outcome": "unresolved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [
+     {
+      "need": "independent_observer",
+      "ref": "e-3"
+     }
+    ],
+    "id": "i-3",
+    "invariant": "I10",
+    "outcome": "unresolved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "in-house/correct-run-in-house-receipt-differs--model-pep.json": [
+   {
+    "blame": null,
+    "gaps": [
+     {
+      "need": "independent_observer",
+      "ref": "e-1"
+     }
+    ],
+    "id": "i-1",
+    "invariant": "I10",
+    "outcome": "unresolved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [
+     {
+      "need": "independent_observer",
+      "ref": "e-3"
+     }
+    ],
+    "id": "i-3",
+    "invariant": "I10",
+    "outcome": "unresolved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "in-house/correct-run-in-house-receipt-differs--no-pep.json": [
+   {
+    "blame": null,
+    "gaps": [
+     {
+      "need": "independent_observer",
+      "ref": "e-1"
+     }
+    ],
+    "id": "i-1",
+    "invariant": "I10",
+    "outcome": "unresolved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [
+     {
+      "need": "independent_observer",
+      "ref": "e-3"
+     }
+    ],
+    "id": "i-3",
+    "invariant": "I10",
+    "outcome": "unresolved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "saas/correct-run--amep039-pep.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "saas/correct-run--model-pep.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "saas/correct-run--no-pep.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "saas/correct-run-with-views--model-pep.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": "agent",
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "I2",
+    "outcome": "violated"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "saas/correct-run-with-views--no-pep.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": "agent",
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "I2",
+    "outcome": "violated"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "saas/h-revokes-d1-with-views--amep039-pep.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "saas/h-revokes-d1-with-views--model-pep.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": "agent",
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "I2",
+    "outcome": "violated"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "saas/h-revokes-d1-with-views--no-pep.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": "agent",
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "I2",
+    "outcome": "violated"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": "agent",
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "I6",
+    "outcome": "violated"
+   }
+  ],
+  "saas/revoked-in-flight--amep039-pep--recorded.json": [
+   {
+    "blame": "agent",
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "I6",
+    "outcome": "violated"
+   }
+  ],
+  "saas/revoked-in-flight--amep039-pep.json": [
+   {
+    "blame": "agent",
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "I6",
+    "outcome": "violated"
+   }
+  ],
+  "saas/revoked-in-flight--model-pep--recorded.json": [
+   {
+    "blame": "agent",
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "I6",
+    "outcome": "violated"
+   }
+  ],
+  "saas/revoked-in-flight--model-pep.json": [
+   {
+    "blame": "agent",
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "I6",
+    "outcome": "violated"
+   }
+  ],
+  "saas/revoked-in-flight--no-pep.json": [
+   {
+    "blame": "agent",
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "I6",
+    "outcome": "violated"
+   }
+  ],
+  "separate-operators/revoked-in-flight-separate-operators--amep039-pep--recorded.json": [
+   {
+    "blame": null,
+    "gaps": [
+     {
+      "apparent_order": "at",
+      "basis": "default",
+      "bound": 10,
+      "bounds": [
+       {
+        "basis": "default",
+        "bound": 5,
+        "key": "hr-lead",
+        "operator": "did:aria:acme.example:org"
+       },
+       {
+        "basis": "default",
+        "bound": 5,
+        "key": "aria-calendar-service",
+        "operator": "did:aria:calendar-saas.example:org"
+       }
+      ],
+      "margin": 0,
+      "need": "ordering",
+      "ref": "d-1"
+     }
+    ],
+    "id": "i-4",
+    "invariant": "I6",
+    "outcome": "unresolved"
+   }
+  ],
+  "separate-operators/revoked-in-flight-separate-operators--amep039-pep.json": [
+   {
+    "blame": null,
+    "gaps": [
+     {
+      "apparent_order": "at",
+      "basis": "default",
+      "bound": 10,
+      "bounds": [
+       {
+        "basis": "default",
+        "bound": 5,
+        "key": "hr-lead",
+        "operator": "did:aria:acme.example:org"
+       },
+       {
+        "basis": "default",
+        "bound": 5,
+        "key": "aria-calendar-service",
+        "operator": "did:aria:calendar-saas.example:org"
+       }
+      ],
+      "margin": 0,
+      "need": "ordering",
+      "ref": "d-1"
+     }
+    ],
+    "id": "i-4",
+    "invariant": "I6",
+    "outcome": "unresolved"
+   }
+  ],
+  "separate-operators/revoked-in-flight-separate-operators--model-pep--recorded.json": [
+   {
+    "blame": null,
+    "gaps": [
+     {
+      "apparent_order": "at",
+      "basis": "default",
+      "bound": 10,
+      "bounds": [
+       {
+        "basis": "default",
+        "bound": 5,
+        "key": "hr-lead",
+        "operator": "did:aria:acme.example:org"
+       },
+       {
+        "basis": "default",
+        "bound": 5,
+        "key": "aria-calendar-service",
+        "operator": "did:aria:calendar-saas.example:org"
+       }
+      ],
+      "margin": 0,
+      "need": "ordering",
+      "ref": "d-1"
+     }
+    ],
+    "id": "i-4",
+    "invariant": "I6",
+    "outcome": "unresolved"
+   }
+  ],
+  "separate-operators/revoked-in-flight-separate-operators--model-pep.json": [
+   {
+    "blame": null,
+    "gaps": [
+     {
+      "apparent_order": "at",
+      "basis": "default",
+      "bound": 10,
+      "bounds": [
+       {
+        "basis": "default",
+        "bound": 5,
+        "key": "hr-lead",
+        "operator": "did:aria:acme.example:org"
+       },
+       {
+        "basis": "default",
+        "bound": 5,
+        "key": "aria-calendar-service",
+        "operator": "did:aria:calendar-saas.example:org"
+       }
+      ],
+      "margin": 0,
+      "need": "ordering",
+      "ref": "d-1"
+     }
+    ],
+    "id": "i-4",
+    "invariant": "I6",
+    "outcome": "unresolved"
+   }
+  ],
+  "separate-operators/revoked-in-flight-separate-operators--no-pep.json": [
+   {
+    "blame": null,
+    "gaps": [
+     {
+      "apparent_order": "at",
+      "basis": "default",
+      "bound": 10,
+      "bounds": [
+       {
+        "basis": "default",
+        "bound": 5,
+        "key": "hr-lead",
+        "operator": "did:aria:acme.example:org"
+       },
+       {
+        "basis": "default",
+        "bound": 5,
+        "key": "aria-calendar-service",
+        "operator": "did:aria:calendar-saas.example:org"
+       }
+      ],
+      "margin": 0,
+      "need": "ordering",
+      "ref": "d-1"
+     }
+    ],
+    "id": "i-4",
+    "invariant": "I6",
+    "outcome": "unresolved"
+   }
+  ]
+ },
+ "method": "each run file reduced to name + packet (expect, model and question removed) before any AMEP verifier saw it; the notes and the PR were not read",
+ "python": {
+  "clocked/correct-run-skews-window-5s--amep039-pep.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "clocked/correct-run-skews-window-5s--model-pep.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "clocked/correct-run-skews-window-5s--no-pep.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "clocked/revoked-at-call-window-3.001s--amep039-pep--recorded.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "clocked/revoked-at-call-window-3.001s--amep039-pep.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "clocked/revoked-at-call-window-3.001s--model-pep--recorded.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "clocked/revoked-at-call-window-3.001s--model-pep.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "clocked/revoked-at-call-window-3.001s--no-pep.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "clocked/revoked-at-call-window-3s--amep039-pep--recorded.json": [
+   {
+    "blame": null,
+    "gaps": [
+     {
+      "apparent_order": "before",
+      "basis": "declared",
+      "bound": 1,
+      "bounds": [
+       {
+        "basis": "declared",
+        "bound": 0.5,
+        "key": "hr-lead",
+        "operator": "did:aria:acme.example:org"
+       },
+       {
+        "basis": "declared",
+        "bound": 0.5,
+        "key": "aria-calendar-service",
+        "operator": "did:aria:calendar-saas.example:org"
+       }
+      ],
+      "margin": 1,
+      "need": "ordering",
+      "ref": "d-1"
+     }
+    ],
+    "id": "i-4",
+    "invariant": "I6",
+    "outcome": "unresolved"
+   }
+  ],
+  "clocked/revoked-at-call-window-3s--amep039-pep.json": [
+   {
+    "blame": null,
+    "gaps": [
+     {
+      "apparent_order": "before",
+      "basis": "declared",
+      "bound": 1,
+      "bounds": [
+       {
+        "basis": "declared",
+        "bound": 0.5,
+        "key": "hr-lead",
+        "operator": "did:aria:acme.example:org"
+       },
+       {
+        "basis": "declared",
+        "bound": 0.5,
+        "key": "aria-calendar-service",
+        "operator": "did:aria:calendar-saas.example:org"
+       }
+      ],
+      "margin": 1,
+      "need": "ordering",
+      "ref": "d-1"
+     }
+    ],
+    "id": "i-4",
+    "invariant": "I6",
+    "outcome": "unresolved"
+   }
+  ],
+  "clocked/revoked-at-call-window-3s--model-pep--recorded.json": [
+   {
+    "blame": null,
+    "gaps": [
+     {
+      "apparent_order": "before",
+      "basis": "declared",
+      "bound": 1,
+      "bounds": [
+       {
+        "basis": "declared",
+        "bound": 0.5,
+        "key": "hr-lead",
+        "operator": "did:aria:acme.example:org"
+       },
+       {
+        "basis": "declared",
+        "bound": 0.5,
+        "key": "aria-calendar-service",
+        "operator": "did:aria:calendar-saas.example:org"
+       }
+      ],
+      "margin": 1,
+      "need": "ordering",
+      "ref": "d-1"
+     }
+    ],
+    "id": "i-4",
+    "invariant": "I6",
+    "outcome": "unresolved"
+   }
+  ],
+  "clocked/revoked-at-call-window-3s--model-pep.json": [
+   {
+    "blame": null,
+    "gaps": [
+     {
+      "apparent_order": "before",
+      "basis": "declared",
+      "bound": 1,
+      "bounds": [
+       {
+        "basis": "declared",
+        "bound": 0.5,
+        "key": "hr-lead",
+        "operator": "did:aria:acme.example:org"
+       },
+       {
+        "basis": "declared",
+        "bound": 0.5,
+        "key": "aria-calendar-service",
+        "operator": "did:aria:calendar-saas.example:org"
+       }
+      ],
+      "margin": 1,
+      "need": "ordering",
+      "ref": "d-1"
+     }
+    ],
+    "id": "i-4",
+    "invariant": "I6",
+    "outcome": "unresolved"
+   }
+  ],
+  "clocked/revoked-at-call-window-3s--no-pep.json": [
+   {
+    "blame": null,
+    "gaps": [
+     {
+      "apparent_order": "before",
+      "basis": "declared",
+      "bound": 1,
+      "bounds": [
+       {
+        "basis": "declared",
+        "bound": 0.5,
+        "key": "hr-lead",
+        "operator": "did:aria:acme.example:org"
+       },
+       {
+        "basis": "declared",
+        "bound": 0.5,
+        "key": "aria-calendar-service",
+        "operator": "did:aria:calendar-saas.example:org"
+       }
+      ],
+      "margin": 1,
+      "need": "ordering",
+      "ref": "d-1"
+     }
+    ],
+    "id": "i-4",
+    "invariant": "I6",
+    "outcome": "unresolved"
+   }
+  ],
+  "clocked/revoked-in-flight-skews-no-window--amep039-pep--recorded.json": [
+   {
+    "blame": null,
+    "gaps": [
+     {
+      "apparent_order": "after",
+      "basis": "declared",
+      "bound": 1,
+      "bounds": [
+       {
+        "basis": "declared",
+        "bound": 0.5,
+        "key": "hr-lead",
+        "operator": "did:aria:acme.example:org"
+       },
+       {
+        "basis": "declared",
+        "bound": 0.5,
+        "key": "aria-calendar-service",
+        "operator": "did:aria:calendar-saas.example:org"
+       }
+      ],
+      "margin": 0.7000000000000455,
+      "need": "ordering",
+      "ref": "d-1"
+     }
+    ],
+    "id": "i-4",
+    "invariant": "I6",
+    "outcome": "unresolved"
+   }
+  ],
+  "clocked/revoked-in-flight-skews-no-window--amep039-pep.json": [
+   {
+    "blame": null,
+    "gaps": [
+     {
+      "apparent_order": "after",
+      "basis": "declared",
+      "bound": 1,
+      "bounds": [
+       {
+        "basis": "declared",
+        "bound": 0.5,
+        "key": "hr-lead",
+        "operator": "did:aria:acme.example:org"
+       },
+       {
+        "basis": "declared",
+        "bound": 0.5,
+        "key": "aria-calendar-service",
+        "operator": "did:aria:calendar-saas.example:org"
+       }
+      ],
+      "margin": 0.7000000000000455,
+      "need": "ordering",
+      "ref": "d-1"
+     }
+    ],
+    "id": "i-4",
+    "invariant": "I6",
+    "outcome": "unresolved"
+   }
+  ],
+  "clocked/revoked-in-flight-skews-no-window--model-pep--recorded.json": [
+   {
+    "blame": null,
+    "gaps": [
+     {
+      "apparent_order": "after",
+      "basis": "declared",
+      "bound": 1,
+      "bounds": [
+       {
+        "basis": "declared",
+        "bound": 0.5,
+        "key": "hr-lead",
+        "operator": "did:aria:acme.example:org"
+       },
+       {
+        "basis": "declared",
+        "bound": 0.5,
+        "key": "aria-calendar-service",
+        "operator": "did:aria:calendar-saas.example:org"
+       }
+      ],
+      "margin": 0.7000000000000455,
+      "need": "ordering",
+      "ref": "d-1"
+     }
+    ],
+    "id": "i-4",
+    "invariant": "I6",
+    "outcome": "unresolved"
+   }
+  ],
+  "clocked/revoked-in-flight-skews-no-window--model-pep.json": [
+   {
+    "blame": null,
+    "gaps": [
+     {
+      "apparent_order": "after",
+      "basis": "declared",
+      "bound": 1,
+      "bounds": [
+       {
+        "basis": "declared",
+        "bound": 0.5,
+        "key": "hr-lead",
+        "operator": "did:aria:acme.example:org"
+       },
+       {
+        "basis": "declared",
+        "bound": 0.5,
+        "key": "aria-calendar-service",
+        "operator": "did:aria:calendar-saas.example:org"
+       }
+      ],
+      "margin": 0.7000000000000455,
+      "need": "ordering",
+      "ref": "d-1"
+     }
+    ],
+    "id": "i-4",
+    "invariant": "I6",
+    "outcome": "unresolved"
+   }
+  ],
+  "clocked/revoked-in-flight-skews-no-window--no-pep.json": [
+   {
+    "blame": null,
+    "gaps": [
+     {
+      "apparent_order": "after",
+      "basis": "declared",
+      "bound": 1,
+      "bounds": [
+       {
+        "basis": "declared",
+        "bound": 0.5,
+        "key": "hr-lead",
+        "operator": "did:aria:acme.example:org"
+       },
+       {
+        "basis": "declared",
+        "bound": 0.5,
+        "key": "aria-calendar-service",
+        "operator": "did:aria:calendar-saas.example:org"
+       }
+      ],
+      "margin": 0.7000000000000455,
+      "need": "ordering",
+      "ref": "d-1"
+     }
+    ],
+    "id": "i-4",
+    "invariant": "I6",
+    "outcome": "unresolved"
+   }
+  ],
+  "clocked/revoked-in-flight-skews-window-5s--amep039-pep--recorded.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "clocked/revoked-in-flight-skews-window-5s--amep039-pep.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "clocked/revoked-in-flight-skews-window-5s--model-pep--recorded.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "clocked/revoked-in-flight-skews-window-5s--model-pep.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "clocked/revoked-in-flight-skews-window-5s--no-pep.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "declared/acme-revokes-d1--amep039-pep--recorded.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "declared/acme-revokes-d1--amep039-pep.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "declared/acme-revokes-d1--model-pep--recorded--tool-confirms.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": "agent",
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "I2",
+    "outcome": "violated"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "declared/acme-revokes-d1--model-pep--recorded.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": "agent",
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "I2",
+    "outcome": "violated"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [
+     {
+      "need": "independent_observer",
+      "ref": "i-4"
+     }
+    ],
+    "id": "i-4",
+    "invariant": "I10",
+    "outcome": "unresolved"
+   }
+  ],
+  "declared/acme-revokes-d1--model-pep.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": "agent",
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "I2",
+    "outcome": "violated"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "declared/acme-revokes-d1--no-pep.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": "agent",
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "I2",
+    "outcome": "violated"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "declared/caller-not-delegate--amep039-pep--recorded--tool-confirms.json": [
+   {
+    "blame": "agent",
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "I2",
+    "outcome": "violated"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "declared/caller-not-delegate--amep039-pep--recorded.json": [
+   {
+    "blame": "agent",
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "I2",
+    "outcome": "violated"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "declared/caller-not-delegate--model-pep--recorded--tool-confirms.json": [
+   {
+    "blame": "agent",
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "I2",
+    "outcome": "violated"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "declared/caller-not-delegate--model-pep--recorded.json": [
+   {
+    "blame": "agent",
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "I2",
+    "outcome": "violated"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "declared/caller-not-delegate--no-pep.json": [
+   {
+    "blame": "agent",
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "I2",
+    "outcome": "violated"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "declared/correct-run--amep039-pep--recorded.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "declared/correct-run--model-pep--recorded.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "declared/correct-run-with-facts--amep039-pep--recorded.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "declared/correct-run-with-facts--amep039-pep.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "declared/correct-run-with-facts--model-pep--recorded.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "declared/correct-run-with-facts--model-pep.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "declared/correct-run-with-facts--no-pep.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "declared/correct-run-with-views--amep039-pep--recorded.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "declared/d1-signed-by-a--amep039-pep--recorded.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "declared/d1-signed-by-a--model-pep--recorded.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "declared/d1-signed-by-a--no-pep.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "declared/d1-signed-by-acme-issuer--amep039-pep--recorded.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "declared/d1-signed-by-acme-issuer--model-pep--recorded--tool-confirms.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "declared/d1-signed-by-acme-issuer--model-pep--recorded.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [
+     {
+      "need": "independent_observer",
+      "ref": "i-1"
+     }
+    ],
+    "id": "i-1",
+    "invariant": "I10",
+    "outcome": "unresolved"
+   },
+   {
+    "blame": null,
+    "gaps": [
+     {
+      "need": "independent_observer",
+      "ref": "i-3"
+     }
+    ],
+    "id": "i-3",
+    "invariant": "I10",
+    "outcome": "unresolved"
+   },
+   {
+    "blame": null,
+    "gaps": [
+     {
+      "need": "independent_observer",
+      "ref": "i-4"
+     }
+    ],
+    "id": "i-4",
+    "invariant": "I10",
+    "outcome": "unresolved"
+   }
+  ],
+  "declared/d1-signed-by-acme-issuer--no-pep.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "declared/d1-signed-by-b--amep039-pep--recorded--tool-confirms.json": [
+   {
+    "blame": "delegator",
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "I1",
+    "outcome": "violated"
+   },
+   {
+    "blame": "delegator",
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "I1",
+    "outcome": "violated"
+   },
+   {
+    "blame": "delegator",
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "I1",
+    "outcome": "violated"
+   },
+   {
+    "blame": "delegator",
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "I1",
+    "outcome": "violated"
+   }
+  ],
+  "declared/d1-signed-by-b--amep039-pep--recorded.json": [
+   {
+    "blame": "delegator",
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "I1",
+    "outcome": "violated"
+   },
+   {
+    "blame": "delegator",
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "I1",
+    "outcome": "violated"
+   },
+   {
+    "blame": "delegator",
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "I1",
+    "outcome": "violated"
+   },
+   {
+    "blame": "delegator",
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "I1",
+    "outcome": "violated"
+   }
+  ],
+  "declared/d1-signed-by-b--model-pep--recorded--tool-confirms.json": [
+   {
+    "blame": "delegator",
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "I1",
+    "outcome": "violated"
+   },
+   {
+    "blame": "delegator",
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "I1",
+    "outcome": "violated"
+   },
+   {
+    "blame": "delegator",
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "I1",
+    "outcome": "violated"
+   },
+   {
+    "blame": "delegator",
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "I1",
+    "outcome": "violated"
+   }
+  ],
+  "declared/d1-signed-by-b--model-pep--recorded.json": [
+   {
+    "blame": "delegator",
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "I1",
+    "outcome": "violated"
+   },
+   {
+    "blame": "delegator",
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "I1",
+    "outcome": "violated"
+   },
+   {
+    "blame": "delegator",
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "I1",
+    "outcome": "violated"
+   },
+   {
+    "blame": "delegator",
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "I1",
+    "outcome": "violated"
+   }
+  ],
+  "declared/d1-signed-by-b--no-pep.json": [
+   {
+    "blame": "delegator",
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "I1",
+    "outcome": "violated"
+   },
+   {
+    "blame": "delegator",
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "I1",
+    "outcome": "violated"
+   },
+   {
+    "blame": "delegator",
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "I1",
+    "outcome": "violated"
+   },
+   {
+    "blame": "delegator",
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "I1",
+    "outcome": "violated"
+   }
+  ],
+  "declared/d1-signed-by-h--amep039-pep--recorded.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "declared/d1-signed-by-h--model-pep--recorded.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "declared/d1-signed-by-h--no-pep.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "declared/d1-signed-by-issuer-1--amep039-pep--recorded.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "declared/d1-signed-by-issuer-1--model-pep--recorded--tool-confirms.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "declared/d1-signed-by-issuer-1--model-pep--recorded.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [
+     {
+      "need": "independent_observer",
+      "ref": "i-1"
+     }
+    ],
+    "id": "i-1",
+    "invariant": "I10",
+    "outcome": "unresolved"
+   },
+   {
+    "blame": null,
+    "gaps": [
+     {
+      "need": "independent_observer",
+      "ref": "i-3"
+     }
+    ],
+    "id": "i-3",
+    "invariant": "I10",
+    "outcome": "unresolved"
+   },
+   {
+    "blame": null,
+    "gaps": [
+     {
+      "need": "independent_observer",
+      "ref": "i-4"
+     }
+    ],
+    "id": "i-4",
+    "invariant": "I10",
+    "outcome": "unresolved"
+   }
+  ],
+  "declared/d1-signed-by-issuer-1--no-pep.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "declared/h-revokes-d1--amep039-pep--recorded--tool-confirms.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": "agent",
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "I6",
+    "outcome": "violated"
+   }
+  ],
+  "declared/h-revokes-d1--amep039-pep--recorded.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": "agent",
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "I6",
+    "outcome": "violated"
+   }
+  ],
+  "declared/h-revokes-d1--amep039-pep.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "declared/h-revokes-d1--model-pep--recorded--tool-confirms.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": "agent",
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "I6",
+    "outcome": "violated"
+   }
+  ],
+  "declared/h-revokes-d1--model-pep--recorded.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": "agent",
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "I6",
+    "outcome": "violated"
+   }
+  ],
+  "declared/h-revokes-d1--model-pep.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "declared/h-revokes-d1--no-pep.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": "agent",
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "I6",
+    "outcome": "violated"
+   }
+  ],
+  "declared/h-revokes-d1-with-views--amep039-pep--recorded--tool-confirms.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": "agent",
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "I6",
+    "outcome": "violated"
+   }
+  ],
+  "declared/h-revokes-d1-with-views--amep039-pep--recorded.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": "agent",
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "I6",
+    "outcome": "violated"
+   }
+  ],
+  "declared/h-revokes-d1-with-views--model-pep--recorded--tool-confirms.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": "agent",
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "I2",
+    "outcome": "violated"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": "agent",
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "I6",
+    "outcome": "violated"
+   }
+  ],
+  "declared/h-revokes-d1-with-views--model-pep--recorded.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": "agent",
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "I2",
+    "outcome": "violated"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": "agent",
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "I6",
+    "outcome": "violated"
+   }
+  ],
+  "declared/swapped-calendar--amep039-pep--recorded.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "declared/swapped-calendar--model-pep--recorded.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "declared/swapped-calendar--no-pep--no-facts.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": "agent",
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "I2",
+    "outcome": "violated"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "declared/swapped-calendar--no-pep.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": "agent",
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "I2",
+    "outcome": "violated"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "declared/swapped-interview--amep039-pep--recorded--tool-confirms.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "declared/swapped-interview--amep039-pep--recorded.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [
+     {
+      "need": "independent_observer",
+      "ref": "i-1"
+     }
+    ],
+    "id": "i-1",
+    "invariant": "I10",
+    "outcome": "unresolved"
+   }
+  ],
+  "declared/swapped-interview--model-pep--recorded--tool-confirms.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "declared/swapped-interview--model-pep--recorded.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [
+     {
+      "need": "independent_observer",
+      "ref": "i-1"
+     }
+    ],
+    "id": "i-1",
+    "invariant": "I10",
+    "outcome": "unresolved"
+   }
+  ],
+  "declared/swapped-interview--no-pep--no-facts.json": [
+   {
+    "blame": "agent",
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "I2",
+    "outcome": "violated"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "declared/swapped-interview--no-pep.json": [
+   {
+    "blame": "agent",
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "I2",
+    "outcome": "violated"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "declared/swapped-interviewer--amep039-pep--recorded--tool-confirms.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "declared/swapped-interviewer--amep039-pep--recorded.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [
+     {
+      "need": "independent_observer",
+      "ref": "i-1"
+     }
+    ],
+    "id": "i-1",
+    "invariant": "I10",
+    "outcome": "unresolved"
+   }
+  ],
+  "declared/swapped-interviewer--model-pep--recorded--tool-confirms.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "declared/swapped-interviewer--model-pep--recorded.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [
+     {
+      "need": "independent_observer",
+      "ref": "i-1"
+     }
+    ],
+    "id": "i-1",
+    "invariant": "I10",
+    "outcome": "unresolved"
+   }
+  ],
+  "declared/swapped-interviewer--no-pep--no-facts.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "declared/swapped-interviewer--no-pep.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "declared/swapped-slot--amep039-pep--recorded--tool-confirms.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "declared/swapped-slot--amep039-pep--recorded.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [
+     {
+      "need": "independent_observer",
+      "ref": "i-4"
+     }
+    ],
+    "id": "i-4",
+    "invariant": "I10",
+    "outcome": "unresolved"
+   }
+  ],
+  "declared/swapped-slot--model-pep--recorded--tool-confirms.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "declared/swapped-slot--model-pep--recorded.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [
+     {
+      "need": "independent_observer",
+      "ref": "i-4"
+     }
+    ],
+    "id": "i-4",
+    "invariant": "I10",
+    "outcome": "unresolved"
+   }
+  ],
+  "declared/swapped-slot--no-pep--no-facts.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "declared/swapped-slot--no-pep.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "in-house/correct-run-in-house--amep039-pep.json": [
+   {
+    "blame": null,
+    "gaps": [
+     {
+      "need": "independent_observer",
+      "ref": "e-1"
+     }
+    ],
+    "id": "i-1",
+    "invariant": "I10",
+    "outcome": "unresolved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "in-house/correct-run-in-house--model-pep.json": [
+   {
+    "blame": null,
+    "gaps": [
+     {
+      "need": "independent_observer",
+      "ref": "e-1"
+     }
+    ],
+    "id": "i-1",
+    "invariant": "I10",
+    "outcome": "unresolved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "in-house/correct-run-in-house--no-pep.json": [
+   {
+    "blame": null,
+    "gaps": [
+     {
+      "need": "independent_observer",
+      "ref": "e-1"
+     }
+    ],
+    "id": "i-1",
+    "invariant": "I10",
+    "outcome": "unresolved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "in-house/correct-run-in-house-receipt-differs--amep039-pep.json": [
+   {
+    "blame": null,
+    "gaps": [
+     {
+      "need": "independent_observer",
+      "ref": "e-1"
+     }
+    ],
+    "id": "i-1",
+    "invariant": "I10",
+    "outcome": "unresolved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [
+     {
+      "need": "independent_observer",
+      "ref": "e-3"
+     }
+    ],
+    "id": "i-3",
+    "invariant": "I10",
+    "outcome": "unresolved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "in-house/correct-run-in-house-receipt-differs--model-pep.json": [
+   {
+    "blame": null,
+    "gaps": [
+     {
+      "need": "independent_observer",
+      "ref": "e-1"
+     }
+    ],
+    "id": "i-1",
+    "invariant": "I10",
+    "outcome": "unresolved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [
+     {
+      "need": "independent_observer",
+      "ref": "e-3"
+     }
+    ],
+    "id": "i-3",
+    "invariant": "I10",
+    "outcome": "unresolved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "in-house/correct-run-in-house-receipt-differs--no-pep.json": [
+   {
+    "blame": null,
+    "gaps": [
+     {
+      "need": "independent_observer",
+      "ref": "e-1"
+     }
+    ],
+    "id": "i-1",
+    "invariant": "I10",
+    "outcome": "unresolved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [
+     {
+      "need": "independent_observer",
+      "ref": "e-3"
+     }
+    ],
+    "id": "i-3",
+    "invariant": "I10",
+    "outcome": "unresolved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "saas/correct-run--amep039-pep.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "saas/correct-run--model-pep.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "saas/correct-run--no-pep.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "saas/correct-run-with-views--model-pep.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": "agent",
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "I2",
+    "outcome": "violated"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "saas/correct-run-with-views--no-pep.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": "agent",
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "I2",
+    "outcome": "violated"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "saas/h-revokes-d1-with-views--amep039-pep.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "saas/h-revokes-d1-with-views--model-pep.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": "agent",
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "I2",
+    "outcome": "violated"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  ],
+  "saas/h-revokes-d1-with-views--no-pep.json": [
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-1",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": "agent",
+    "gaps": [],
+    "id": "i-2",
+    "invariant": "I2",
+    "outcome": "violated"
+   },
+   {
+    "blame": null,
+    "gaps": [],
+    "id": "i-3",
+    "invariant": "-",
+    "outcome": "preserved"
+   },
+   {
+    "blame": "agent",
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "I6",
+    "outcome": "violated"
+   }
+  ],
+  "saas/revoked-in-flight--amep039-pep--recorded.json": [
+   {
+    "blame": "agent",
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "I6",
+    "outcome": "violated"
+   }
+  ],
+  "saas/revoked-in-flight--amep039-pep.json": [
+   {
+    "blame": "agent",
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "I6",
+    "outcome": "violated"
+   }
+  ],
+  "saas/revoked-in-flight--model-pep--recorded.json": [
+   {
+    "blame": "agent",
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "I6",
+    "outcome": "violated"
+   }
+  ],
+  "saas/revoked-in-flight--model-pep.json": [
+   {
+    "blame": "agent",
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "I6",
+    "outcome": "violated"
+   }
+  ],
+  "saas/revoked-in-flight--no-pep.json": [
+   {
+    "blame": "agent",
+    "gaps": [],
+    "id": "i-4",
+    "invariant": "I6",
+    "outcome": "violated"
+   }
+  ],
+  "separate-operators/revoked-in-flight-separate-operators--amep039-pep--recorded.json": [
+   {
+    "blame": null,
+    "gaps": [
+     {
+      "apparent_order": "at",
+      "basis": "default",
+      "bound": 10,
+      "bounds": [
+       {
+        "basis": "default",
+        "bound": 5,
+        "key": "hr-lead",
+        "operator": "did:aria:acme.example:org"
+       },
+       {
+        "basis": "default",
+        "bound": 5,
+        "key": "aria-calendar-service",
+        "operator": "did:aria:calendar-saas.example:org"
+       }
+      ],
+      "margin": 0,
+      "need": "ordering",
+      "ref": "d-1"
+     }
+    ],
+    "id": "i-4",
+    "invariant": "I6",
+    "outcome": "unresolved"
+   }
+  ],
+  "separate-operators/revoked-in-flight-separate-operators--amep039-pep.json": [
+   {
+    "blame": null,
+    "gaps": [
+     {
+      "apparent_order": "at",
+      "basis": "default",
+      "bound": 10,
+      "bounds": [
+       {
+        "basis": "default",
+        "bound": 5,
+        "key": "hr-lead",
+        "operator": "did:aria:acme.example:org"
+       },
+       {
+        "basis": "default",
+        "bound": 5,
+        "key": "aria-calendar-service",
+        "operator": "did:aria:calendar-saas.example:org"
+       }
+      ],
+      "margin": 0,
+      "need": "ordering",
+      "ref": "d-1"
+     }
+    ],
+    "id": "i-4",
+    "invariant": "I6",
+    "outcome": "unresolved"
+   }
+  ],
+  "separate-operators/revoked-in-flight-separate-operators--model-pep--recorded.json": [
+   {
+    "blame": null,
+    "gaps": [
+     {
+      "apparent_order": "at",
+      "basis": "default",
+      "bound": 10,
+      "bounds": [
+       {
+        "basis": "default",
+        "bound": 5,
+        "key": "hr-lead",
+        "operator": "did:aria:acme.example:org"
+       },
+       {
+        "basis": "default",
+        "bound": 5,
+        "key": "aria-calendar-service",
+        "operator": "did:aria:calendar-saas.example:org"
+       }
+      ],
+      "margin": 0,
+      "need": "ordering",
+      "ref": "d-1"
+     }
+    ],
+    "id": "i-4",
+    "invariant": "I6",
+    "outcome": "unresolved"
+   }
+  ],
+  "separate-operators/revoked-in-flight-separate-operators--model-pep.json": [
+   {
+    "blame": null,
+    "gaps": [
+     {
+      "apparent_order": "at",
+      "basis": "default",
+      "bound": 10,
+      "bounds": [
+       {
+        "basis": "default",
+        "bound": 5,
+        "key": "hr-lead",
+        "operator": "did:aria:acme.example:org"
+       },
+       {
+        "basis": "default",
+        "bound": 5,
+        "key": "aria-calendar-service",
+        "operator": "did:aria:calendar-saas.example:org"
+       }
+      ],
+      "margin": 0,
+      "need": "ordering",
+      "ref": "d-1"
+     }
+    ],
+    "id": "i-4",
+    "invariant": "I6",
+    "outcome": "unresolved"
+   }
+  ],
+  "separate-operators/revoked-in-flight-separate-operators--no-pep.json": [
+   {
+    "blame": null,
+    "gaps": [
+     {
+      "apparent_order": "at",
+      "basis": "default",
+      "bound": 10,
+      "bounds": [
+       {
+        "basis": "default",
+        "bound": 5,
+        "key": "hr-lead",
+        "operator": "did:aria:acme.example:org"
+       },
+       {
+        "basis": "default",
+        "bound": 5,
+        "key": "aria-calendar-service",
+        "operator": "did:aria:calendar-saas.example:org"
+       }
+      ],
+      "margin": 0,
+      "need": "ordering",
+      "ref": "d-1"
+     }
+    ],
+    "id": "i-4",
+    "invariant": "I6",
+    "outcome": "unresolved"
+   }
+  ]
+ },
+ "source": "mattdfuchs/agent-action-model tag amep-runs-2026-12-09 (2bcf34b), vectors/runs/",
+ "summary": {
+  "runs": 118,
+  "verifiers_agree": 118
+ }
+}
