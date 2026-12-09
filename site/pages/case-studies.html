@@ -26,6 +26,7 @@
 <p><b>The case.</b> A product's trust was withdrawn in SAG-CTR's live registry. The Gatekeeper updated its cache at 15:21:56.909 UTC; the entry reached the SCITT ledger at 16:40:02. An agent deployed the product at some time that day. Was it still authorised?</p>
 <p><b>What AMEP clarified.</b> Seven deployments, before, during and after the withdrawal. A deployment at 16:00 is <span class="v-bad">violated</span> (I6) when judged on the cache update, and <span class="v-ok">preserved</span> when judged on the ledger time. A deployment 5 seconds before the cache update is <span class="v-gap">unresolved</span>: on two operators' clocks, the order isn't established. With no registry answer, or one dated before the action, it is unresolved and names the missing answer.</p>
 <p><b>What it means.</b> A registry answer used as audit evidence should state when the status took effect, not only when it reached the ledger. Both reference verifiers agree on every case. The withdrawal and its times are Dick Brooks's, published with his consent.</p>
+<p class="dim">More on judging authority at the action's time: <a href="../articles/expired-grant/">Why an expired grant does not prove an earlier action was unauthorized</a>.</p>
 
 <h2 id="nti">4. "Unknown" and "never checked" are not the same</h2>
 <p class="dim">Neutral Trust Infrastructure exchange receipts · <code>interop/nti</code> on the <code>interop-nti</code> branch · <span class="status proposed">Proposed</span></p>
@@ -42,4 +43,5 @@
 <h2 id="agent-receipts">6. Checking a grant at the time of the action</h2>
 <p class="dim">Agent Receipts' grounded tier · <a href="https://github.com/stafordtituss/amep/tree/main/interop/agent-receipts"><code>interop/agent-receipts</code></a> · see the <a href="../evidence/#agent-receipts">evidence page</a></p>
 <p>AMEP's coverage report asked what a receipt establishes about authority. Agent Receipts' maintainer found that a high-risk receipt could pass while claiming scopes the grant never conferred, or describing an action outside the grant's validity window, and changed the specification and SDKs to check both at the action's time. Running their 83-case corpus then found one bug and two gaps in AMEP, all fixed.</p>
+<p class="dim">The article <a href="../articles/expired-grant/">Why an expired grant does not prove an earlier action was unauthorized</a> walks through these rules with the vectors that test them.</p>
 </div></div></section>
