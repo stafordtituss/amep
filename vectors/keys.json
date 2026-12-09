@@ -908,5 +908,87 @@
   "operator": "principal-org",
   "clock_skew": 2,
   "controller": "org:synthetic-principal"
+ },
+ "r29-gateway": {
+  "kid": "r29-gateway",
+  "alg": "Ed25519",
+  "x": "90a564673412247e75124ba6a9d3108659e5bfe7c33ef5af1bab1bff3226f40c",
+  "roles": [
+   "observer"
+  ],
+  "operator": "op:r29-agent.example"
+ },
+ "r29-host": {
+  "kid": "r29-host",
+  "alg": "Ed25519",
+  "x": "f643fd78f7849866a9b358808d92aeced85a6058068041e6145951e4ed585d02",
+  "roles": [
+   "host"
+  ],
+  "operator": "op:r29-agent.example"
+ },
+ "r29-tool-operator": {
+  "kid": "r29-tool-operator",
+  "alg": "Ed25519",
+  "x": "6e184793b5da12feefaf7d699c3dcdedf111825ec7113e9ce3c36dd444f6afd9",
+  "roles": [
+   "observer"
+  ],
+  "operator": "op:r29-tool.example"
+ },
+ "r29-tool": {
+  "kid": "r29-tool",
+  "alg": "Ed25519",
+  "x": "8c0597dc4c1604d50806a5d7e1cb6bd72bb8dba26231dae731d84139ad870792",
+  "roles": [
+   "observer"
+  ],
+  "operator": "op:r29-tool.example"
+ },
+ "r29-root-issuer": {
+  "kid": "r29-root-issuer",
+  "alg": "Ed25519",
+  "x": "2aa2b6ea43a549075c2ee8a78aafcc7eb0f99e0ecd43618e816166990fa8a9fc",
+  "roles": [
+   "issuer"
+  ],
+  "controller": "org:acme"
+ },
+ "r29-recruiter-issuer": {
+  "kid": "r29-recruiter-issuer",
+  "alg": "Ed25519",
+  "x": "2f7da81c1937d16fee29f7659c3233a80c00f63803c52ecb0fa10318c24ae5e4",
+  "roles": [
+   "issuer"
+  ],
+  "controller": "agent:recruiter"
+ },
+ "r29-scheduler-issuer": {
+  "kid": "r29-scheduler-issuer",
+  "alg": "Ed25519",
+  "x": "4a490887733903e7902dcdb6c6f2e616aa4231c2aa3a0b2aa2c369a7aab0472e",
+  "roles": [
+   "issuer"
+  ],
+  "controller": "agent:scheduler"
+ },
+ "r29-other-principal": {
+  "kid": "r29-other-principal",
+  "alg": "Ed25519",
+  "x": "e2ad46c2708867e8c197a7b5c388e2cecc04fd8960b87ea18ff1b7de005857de",
+  "roles": [
+   "issuer"
+  ],
+  "controller": "user:bob"
+ },
+ "r29-issuer-skewed": {
+  "kid": "r29-issuer-skewed",
+  "alg": "Ed25519",
+  "x": "65cbac4d2675ded716d885a07f8d22d4bbe1976c6d9ded5b1ffc6be255de6792",
+  "roles": [
+   "issuer"
+  ],
+  "operator": "op:r29-issuer.example",
+  "clock_skew": 1
  }
 }

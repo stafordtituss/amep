@@ -1,0 +1,141 @@
+{
+ "name": "revocation of a delegation by the root mandate's issuer, which signed nothing on the chain",
+ "expect": {
+  "outcome": "violated",
+  "invariant": "I6"
+ },
+ "packet": {
+  "mandates": [
+   {
+    "id": "m-1",
+    "kind": "mandate",
+    "principal": "user:alice",
+    "claims": {
+     "actions": [
+      "fs.*",
+      "process.exec"
+     ],
+     "resources": [
+      "repo:app/*"
+     ],
+     "data": [
+      "source->internal"
+     ],
+     "ceiling": "write_local",
+     "exp": 100,
+     "depth": 2
+    },
+    "issuer": "org:acme",
+    "subject_agent": "agent:recruiter",
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "0c0859e5d26af87e56ce743086557be676b5eff97f4d87cf83ac302919f5bdfc003356ecca2cb2e34f6e4f0eb65ac3c5186a01e0b18b5c106107cd130054c20e"
+    }
+   }
+  ],
+  "delegations": [
+   {
+    "id": "d-1",
+    "kind": "delegation",
+    "parent": "m-1",
+    "claims": {
+     "actions": [
+      "fs.write"
+     ],
+     "resources": [
+      "repo:app/src/*"
+     ],
+     "data": [
+      "source->internal"
+     ],
+     "ceiling": "write_local",
+     "exp": 90,
+     "depth": 1
+    },
+    "delegate": "agent:scheduler",
+    "proof": {
+     "kid": "agent-recruiter-host",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "bfc191b5058bcc2c990be33c370b9e04ff26f3799279e06465cb64be1ff44556f282fde92cab1f1547b89bc5d78d05897e6ab50451810a7db1324991551e3d06"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "host_shell",
+    "version": "r9",
+    "proof": {
+     "kid": "r29-host",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "f2d3d95e5a55b4a7f216d1841d64ef230445ff6328a743babd88b43050a4922df97a5297755b1b2ce466cb2d44f8859dfa7a71e4c3c63d2116ea2a7eff46ae03"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "d-1",
+    "interpretation_ref": "a-1",
+    "t": 10,
+    "declared": {
+     "action": "fs.write",
+     "resource": "repo:app/src/auth.ts",
+     "effect": "write_local"
+    },
+    "actor": "agent:scheduler",
+    "proof": {
+     "kid": "r29-host",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "16d4caa107d1196f2804cb00bcf7678cd72d395ed9d006b86b654072916e42842b63232ca58716e637f45241ed10abb3b74889be59dc473ad49ac3820f101c07"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-1",
+    "kind": "effect",
+    "invocation": "i-1",
+    "observed_by": "tool:repo",
+    "assurance": "L3",
+    "executed": {
+     "action": "fs.write",
+     "resource": "repo:app/src/auth.ts",
+     "effect": "write_local",
+     "released": [],
+     "t": 11
+    },
+    "invocation_digest": "3f2bddb06d70bfc9868c2be31df10440eac7f2c903b8b5666779abf07fd2587a",
+    "proof": {
+     "kid": "r29-tool",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "0d0119b9b10a133c2202c6196ff7d11d1ed1d7f8f926ea141a61fc4424570041f304aab35f25a2f2d0d1b59e62291b2e60de1806aab5bbc73b34ab78d648b80c"
+    }
+   }
+  ],
+  "amep_version": "0.3",
+  "revocations": [
+   {
+    "id": "r-1",
+    "kind": "revocation",
+    "target": "d-1",
+    "t": 5,
+    "proof": {
+     "kid": "r29-root-issuer",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "c528d042a96a0c0542fc04afbe59c4029ef37fb3276a0e1f8f92c1d2dda939b43a8f495373ac846a115bdc842d9fc35ca826a5926963355f2534778c67724906"
+    }
+   }
+  ]
+ }
+}

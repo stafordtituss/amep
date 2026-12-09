@@ -1,0 +1,175 @@
+{
+ "name": "refused call whose order against a revocation is not established, the tool's operator confirms nothing executed",
+ "expect": {
+  "outcome": "unresolved",
+  "invariant": "I6"
+ },
+ "packet": {
+  "mandates": [
+   {
+    "id": "m-1",
+    "kind": "mandate",
+    "principal": "user:alice",
+    "claims": {
+     "actions": [
+      "fs.*",
+      "process.exec"
+     ],
+     "resources": [
+      "repo:app/*"
+     ],
+     "data": [
+      "source->internal"
+     ],
+     "ceiling": "write_shared",
+     "exp": 100,
+     "depth": 2
+    },
+    "issuer": "org:acme",
+    "subject_agent": "agent:recruiter",
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "c1c75cf50afe2084b42d9d32e8e8b46d30b87df0e4c142848f2eb8113fdd761ee614d9cef46816fd29eca7824d62466760255fc26202f7318bf55070e9bfc700"
+    }
+   }
+  ],
+  "delegations": [
+   {
+    "id": "d-1",
+    "kind": "delegation",
+    "parent": "m-1",
+    "claims": {
+     "actions": [
+      "fs.write"
+     ],
+     "resources": [
+      "repo:app/src/*"
+     ],
+     "data": [
+      "source->internal"
+     ],
+     "ceiling": "write_shared",
+     "exp": 90,
+     "depth": 1
+    },
+    "delegate": "agent:scheduler",
+    "proof": {
+     "kid": "agent-recruiter-host",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "131f13278e81849238bf70a2cef680175cf57c867a5a7d47c9425852a975c09f334343cb5f62201cfa8f1aee899fc86316a60d12ed3e44951b443109c724030f"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "host_shell",
+    "version": "r9",
+    "proof": {
+     "kid": "r29-host",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "f2d3d95e5a55b4a7f216d1841d64ef230445ff6328a743babd88b43050a4922df97a5297755b1b2ce466cb2d44f8859dfa7a71e4c3c63d2116ea2a7eff46ae03"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "d-1",
+    "interpretation_ref": "a-1",
+    "t": 10,
+    "declared": {
+     "action": "fs.write",
+     "resource": "repo:app/src/auth.ts",
+     "effect": "write_shared"
+    },
+    "actor": "agent:scheduler",
+    "proof": {
+     "kid": "r29-host",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "175161d326e3b96732ba772af8a5212309a4a6ae96e40d5583986d5ef958d5728ee89fdc6ba2f60b88a6fa3b21e144721e4d892e8dc0a51967ac72095c17010e"
+    }
+   }
+  ],
+  "effects": [],
+  "amep_version": "0.3",
+  "revocations": [
+   {
+    "id": "r-1",
+    "kind": "revocation",
+    "target": "d-1",
+    "t": 10,
+    "proof": {
+     "kid": "r29-issuer-skewed",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "8e7e23869f593a601e13f839d4316634ca8170530c66b245e80de8490388bdf39ec3ccc6dcd59b4e85da382c22735c96dacf4b5f4efa782279f13b3f1fe40d0e"
+    }
+   }
+  ],
+  "decisions": [
+   {
+    "id": "g-1",
+    "kind": "decision",
+    "invocation": "i-1",
+    "invocation_digest": "4887e97eb0e2603515a02aa759fab06bc1267a541ad07d56b077e992675181de",
+    "outcome": "violated",
+    "mode": "deny",
+    "phase": "pre_execution",
+    "enforcement": {
+     "pep": "gate/1.0",
+     "fail_mode": "closed"
+    },
+    "proof": {
+     "kid": "r29-host",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "f841383103933f9355ba515ce9daab0ed99f89efe5098b3da3532935d6fe6c8c67819d3cbb7b6bf826ee9bbb97c43c9f073ed84154e762419c64b9d1d751e804"
+    }
+   }
+  ],
+  "call_statements": [
+   {
+    "kind": "call_statement",
+    "invocation": "i-1",
+    "invocation_digest": "4887e97eb0e2603515a02aa759fab06bc1267a541ad07d56b077e992675181de",
+    "disposition": "not_executed",
+    "effect_count": 0,
+    "t": 10,
+    "id": "c-1",
+    "observed_by": "gateway:agent-platform",
+    "dispatched": false,
+    "proof": {
+     "kid": "r29-gateway",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "0d1b4f43955dc9efcfde555839a33c5139c59e07d902fce17e75359eadb502512e2efd001bbb5854c4c30e320d24d74a661384a2208583c73560e46c96774c06"
+    }
+   },
+   {
+    "kind": "call_statement",
+    "invocation": "i-1",
+    "invocation_digest": "4887e97eb0e2603515a02aa759fab06bc1267a541ad07d56b077e992675181de",
+    "disposition": "not_executed",
+    "effect_count": 0,
+    "t": 10,
+    "id": "c-2",
+    "observed_by": "tool:repo",
+    "proof": {
+     "kid": "r29-tool-operator",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "80eb23cd696c7bacf7705e03b97ef5bee6e311d3c91139cb62b32317df185f0d4febbc21db6c165ec77af5259974cc89211840d3c7551cc8de645d8398ddb103"
+    }
+   }
+  ]
+ }
+}

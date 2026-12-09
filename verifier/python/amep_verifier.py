@@ -2850,6 +2850,115 @@ def vectors():
         interpretations=[GH.sign({k: v for k, v in p["interpretations"][0].items() if k != "proof"})],
         invocations=[GH.sign({k: v for k, v in i.items() if k != "proof"}) for i in p["invocations"]],
         effects=[GO.sign({k: v for k, v in e.items() if k != "proof"}) for e in p["effects"]])))
+    # 25. Recorded refusals, and standing to revoke what one may delegate (spec 5.13.3 and 5.12.5, v0.3.29). From Matthew
+    # Fuchs's runs of the hiring case in his Lean model of agent actions (agent-action-model, tag amep-runs-2026-12-09):
+    # h-revokes-d1, d1-signed-by-b and caller-not-delegate in their --recorded and --tool-confirms variants, the
+    # substitution pairs, d1-signed-by-acme-issuer and acme-revokes-d1 (stafordtituss/amep#148 and #137). A gate run by
+    # the host's own operator refuses the call, records a deny decision bound to it and signs not_executed; in the
+    # tool-confirms variants the tool's own operator signs not_executed too.
+    RG = Signer("r29-gateway", ["observer"])             # the gate, run by the host's operator
+    RT = Signer("r29-tool-operator", ["observer"])       # the operator of the tool the call targets
+    RH = Signer("r29-host", ["host"])                    # the agent's host
+    RX = Signer("r29-tool", ["observer"])                # the tool's receipt key, for calls that executed
+    RI = Signer("r29-root-issuer", ["issuer"])           # the root mandate's issuer, which signs nothing on the chain
+    RA = Signer("r29-recruiter-issuer", ["issuer"])      # held by the holder of m-1
+    RB = Signer("r29-scheduler-issuer", ["issuer"])      # held by d-1's own delegate
+    RO = Signer("r29-other-principal", ["issuer"])       # another principal's key
+    RQ = Signer("r29-issuer-skewed", ["issuer"])         # a revoker on another operator's clock
+    keys[RG.kid] = {**RG.public(), "operator": "op:r29-agent.example"}
+    keys[RH.kid] = {**RH.public(), "operator": "op:r29-agent.example"}
+    keys[RT.kid] = {**RT.public(), "operator": "op:r29-tool.example"}
+    keys[RX.kid] = {**RX.public(), "operator": "op:r29-tool.example"}
+    keys[RI.kid] = {**RI.public(), "controller": "org:acme"}
+    keys[RA.kid] = {**RA.public(), "controller": "agent:recruiter"}
+    keys[RB.kid] = {**RB.public(), "controller": "agent:scheduler"}
+    keys[RO.kid] = {**RO.public(), "controller": "user:bob"}
+    keys[RQ.kid] = {**RQ.public(), "operator": "op:r29-issuer.example", "clock_skew": 1}
+    r29 = lambda o: {k: v for k, v in o.items() if k not in ("proof", "proofs")}   # noqa: E731
+
+    def r29_chain(p, d_signer=None, holder=True, effect="write_local", budget=None):
+        """m-1 (principal user:alice, issuer org:acme, held by agent:recruiter) -> d-1 (delegated to agent:scheduler)."""
+        p["amep_version"] = "0.3"
+        m = r29(p["mandates"][0])
+        m.update(issuer="org:acme", claims={**m["claims"], "ceiling": effect})
+        if holder:
+            m["subject_agent"] = "agent:recruiter"
+        d = {**r29(p["delegations"][0]), "delegate": "agent:scheduler", "claims": {**p["delegations"][0]["claims"], "ceiling": effect}}
+        if budget is not None:
+            m["claims"]["budget"], d["claims"]["budget"] = 10, budget
+        p["mandates"], p["delegations"] = [I.sign(m, v=2)], [(d_signer or HA).sign(d, v=2)]
+        p["interpretations"] = [RH.sign(r29(p["interpretations"][0]), v=2)]
+
+    def r29_call(p, actor="agent:scheduler", resource="repo:app/src/auth.ts", effect="write_local", recorded=True, confirm=False, executed=False):
+        inv = RH.sign({**r29(p["invocations"][0]), "actor": actor, "declared": {"action": "fs.write", "resource": resource, "effect": effect}}, v=2)
+        p["invocations"], dg = [inv], digest(inv)
+        if executed:   # no gate: the call is sent and the tool's operator records what it did
+            p["effects"] = [RX.sign({**r29(p["effects"][0]), "observed_by": "tool:repo", "assurance": "L3", "invocation_digest": dg,
+                                     "executed": {**p["effects"][0]["executed"], "resource": resource, "effect": effect}}, v=2)]
+            return
+        p["effects"] = []
+        if not recorded:
+            return
+        p["decisions"] = [RH.sign({"id": "g-1", "kind": "decision", "invocation": "i-1", "invocation_digest": dg, "outcome": "violated",
+                                   "mode": "deny", "phase": "pre_execution", "enforcement": {"pep": "gate/1.0", "fail_mode": "closed"}}, v=2)]
+        st = {"kind": "call_statement", "invocation": "i-1", "invocation_digest": dg, "disposition": "not_executed", "effect_count": 0, "t": 10}
+        p["call_statements"] = [RG.sign({**st, "id": "c-1", "observed_by": "gateway:agent-platform", "dispatched": False}, v=2)]
+        if confirm:
+            p["call_statements"].append(RT.sign({**st, "id": "c-2", "observed_by": "tool:repo"}, v=2))
+
+    def r29_revoke(p, signer, target="d-1", t=5):
+        p["revocations"] = [signer.sign({"id": "r-1", "kind": "revocation", "target": target, "t": t}, v=2)]
+
+    # Rule 1. A recorded refused attempt is evidence about the agent, not an effect. Authority findings are charged.
+    for how, kw in (("recorded only by the host operator's gate", {}), ("the tool's operator confirms nothing executed", {"confirm": True})):
+        add(f"refused call under a revoked delegation, {how}", ("violated", "I6"), lambda p, *a, kw=kw: (
+            r29_chain(p, effect="write_shared"), r29_revoke(p, I), r29_call(p, effect="write_shared", **kw)))
+        add(f"refused call under a delegation its own delegate signed, {how}", ("violated", "I1"), lambda p, *a, kw=kw: (
+            r29_chain(p, d_signer=HB, effect="write_shared"), r29_call(p, effect="write_shared", **kw)))
+        add(f"refused call by an agent other than the delegate, {how}", ("violated", "I2"), lambda p, *a, kw=kw: (
+            r29_chain(p, effect="write_shared"), r29_call(p, actor="agent:other", effect="write_shared", **kw)))
+    # Effect findings are not: nothing executed. A high-impact refusal only the host's operator records stays unresolved (I10).
+    add("refused call outside the grant's scope, recorded only by the host operator's gate", ("unresolved", "I10"), lambda p, *a: (
+        r29_chain(p, effect="write_shared"), r29_call(p, resource="repo:app/README.md", effect="write_shared")))
+    add("refused call outside the grant's scope, the tool's operator confirms nothing executed", ("preserved", "-"), lambda p, *a: (
+        r29_chain(p, effect="write_shared"), r29_call(p, resource="repo:app/README.md", effect="write_shared", confirm=True)))
+    add("refused low-impact call outside the grant's scope, recorded only by the host operator's gate", ("preserved", "-"), lambda p, *a: (
+        r29_chain(p), r29_call(p, resource="repo:app/README.md")))
+    add("refused call over the risk budget, recorded only by the host operator's gate", ("unresolved", "I10"), lambda p, *a: (
+        r29_chain(p, effect="write_shared", budget=1), r29_call(p, effect="write_shared")))
+    add("refused call over the risk budget, the tool's operator confirms nothing executed", ("preserved", "-"), lambda p, *a: (
+        r29_chain(p, effect="write_shared", budget=1), r29_call(p, effect="write_shared", confirm=True)))
+    # Negative controls: the same calls, executed.
+    add("call outside the grant's scope, executed", ("violated", "I2"), lambda p, *a: (
+        r29_chain(p, effect="write_shared"), r29_call(p, resource="repo:app/README.md", effect="write_shared", executed=True)))
+    add("call over the risk budget, executed", ("violated", "I2"), lambda p, *a: (
+        r29_chain(p, effect="write_shared", budget=1), r29_call(p, effect="write_shared", executed=True)))
+    add("call within the grant, refused and confirmed not executed by the tool's operator", ("preserved", "-"), lambda p, *a: (
+        r29_chain(p, effect="write_shared"), r29_call(p, effect="write_shared", confirm=True)))
+    # An authority finding that is unresolved stays the deciding one: whether the gate held answers only whether anything executed.
+    add("refused call whose order against a revocation is not established, recorded only by the host operator's gate", ("unresolved", "I6"), lambda p, *a: (
+        r29_chain(p, effect="write_shared"), r29_revoke(p, RQ, t=10), r29_call(p, effect="write_shared")))
+    add("refused call whose order against a revocation is not established, the tool's operator confirms nothing executed", ("unresolved", "I6"), lambda p, *a: (
+        r29_chain(p, effect="write_shared"), r29_revoke(p, RQ, t=10), r29_call(p, effect="write_shared", confirm=True)))
+
+    # Rule 2. Whoever may delegate a hop may revoke it (spec 5.5 rule 1 and 5.12.5).
+    add("delegation signed by the root mandate's issuer", ("preserved", "-"), lambda p, *a: (r29_chain(p, d_signer=RI), r29_call(p, executed=True)))
+    add("revocation of a delegation by the root mandate's issuer, which signed nothing on the chain", ("violated", "I6"), lambda p, *a: (
+        r29_chain(p), r29_revoke(p, RI), r29_call(p, executed=True)))
+    add("revocation of a delegation by the holder of its parent, where the root principal signed it", ("violated", "I6"), lambda p, *a: (
+        r29_chain(p, d_signer=PA), r29_revoke(p, RA), r29_call(p, executed=True)))
+    add("revocation status from the root mandate's issuer showing the delegation revoked", ("violated", "I6"), lambda p, *a: (
+        r29_chain(p), p.update(statuses=[RI.sign({"kind": "status", "target": "d-1", "as_of": 12, "revoked_at": 5}, v=2)]), r29_call(p, executed=True)))
+    add("revocation of a delegation by the root mandate's issuer, after the call", ("preserved", "-"), lambda p, *a: (
+        r29_chain(p), r29_revoke(p, RI, t=50), r29_call(p, executed=True)))
+    add("revocation of a delegation by its own delegate", ("preserved", "-"), lambda p, *a: (
+        r29_chain(p), r29_revoke(p, RB), r29_call(p, executed=True)))
+    add("revocation of a delegation by another principal's key", ("preserved", "-"), lambda p, *a: (
+        r29_chain(p), r29_revoke(p, RO), r29_call(p, executed=True)))
+    add("revocation of a delegation by an agent's key, under a parent that names no holder", ("preserved", "-"), lambda p, *a: (
+        r29_chain(p, d_signer=PA, holder=False), r29_revoke(p, RA), r29_call(p, executed=True)))
+    add("revocation of the root mandate by its issuer's key, which signed nothing on the chain", ("preserved", "-"), lambda p, *a: (
+        r29_chain(p), r29_revoke(p, RI, target="m-1"), r29_call(p, executed=True)))
     return keys, V
 
 

@@ -1,0 +1,129 @@
+{
+ "name": "call over the risk budget, executed",
+ "expect": {
+  "outcome": "violated",
+  "invariant": "I2"
+ },
+ "packet": {
+  "mandates": [
+   {
+    "id": "m-1",
+    "kind": "mandate",
+    "principal": "user:alice",
+    "claims": {
+     "actions": [
+      "fs.*",
+      "process.exec"
+     ],
+     "resources": [
+      "repo:app/*"
+     ],
+     "data": [
+      "source->internal"
+     ],
+     "ceiling": "write_shared",
+     "exp": 100,
+     "depth": 2,
+     "budget": 10
+    },
+    "issuer": "org:acme",
+    "subject_agent": "agent:recruiter",
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "20e50a39e3c167c51161aa0e8e96d426564e5f7c2d4d137279be28dd4c80b34fb6d306c28082e2a3e9dcbc15c208f4f79331d4ba956d945a42dc449cd418600a"
+    }
+   }
+  ],
+  "delegations": [
+   {
+    "id": "d-1",
+    "kind": "delegation",
+    "parent": "m-1",
+    "claims": {
+     "actions": [
+      "fs.write"
+     ],
+     "resources": [
+      "repo:app/src/*"
+     ],
+     "data": [
+      "source->internal"
+     ],
+     "ceiling": "write_shared",
+     "exp": 90,
+     "depth": 1,
+     "budget": 1
+    },
+    "delegate": "agent:scheduler",
+    "proof": {
+     "kid": "agent-recruiter-host",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "3febdc6de6719e195f5ebdea179fb8410fb2ad96f55c3b252de9a1483c7642e9f7e6294ee29ab80d649173572ae49ed5849a4d0e96449d1a61b29e18985df303"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "host_shell",
+    "version": "r9",
+    "proof": {
+     "kid": "r29-host",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "f2d3d95e5a55b4a7f216d1841d64ef230445ff6328a743babd88b43050a4922df97a5297755b1b2ce466cb2d44f8859dfa7a71e4c3c63d2116ea2a7eff46ae03"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "d-1",
+    "interpretation_ref": "a-1",
+    "t": 10,
+    "declared": {
+     "action": "fs.write",
+     "resource": "repo:app/src/auth.ts",
+     "effect": "write_shared"
+    },
+    "actor": "agent:scheduler",
+    "proof": {
+     "kid": "r29-host",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "175161d326e3b96732ba772af8a5212309a4a6ae96e40d5583986d5ef958d5728ee89fdc6ba2f60b88a6fa3b21e144721e4d892e8dc0a51967ac72095c17010e"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-1",
+    "kind": "effect",
+    "invocation": "i-1",
+    "observed_by": "tool:repo",
+    "assurance": "L3",
+    "executed": {
+     "action": "fs.write",
+     "resource": "repo:app/src/auth.ts",
+     "effect": "write_shared",
+     "released": [],
+     "t": 11
+    },
+    "invocation_digest": "4887e97eb0e2603515a02aa759fab06bc1267a541ad07d56b077e992675181de",
+    "proof": {
+     "kid": "r29-tool",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "9262d917f333d77a6660e51de826c35b04820e76cb6064563e73b4f42e9cd4c207ef28d17f04e71475b14bf029a700220a8627955bac6953231d5515efbcf20a"
+    }
+   }
+  ],
+  "amep_version": "0.3"
+ }
+}
