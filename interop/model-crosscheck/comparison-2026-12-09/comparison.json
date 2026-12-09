@@ -1,0 +1,7179 @@
+{
+ "about": "Comparison of AMEP's blind results (interop/model-crosscheck/blind-2026-12-09/, commit 120f2aa) with the `expect` and `model` members of the agent-action-model runs (mattdfuchs/agent-action-model, tag amep-runs-2026-12-09, commit 2bcf34b, vectors/runs/). The model's `model.amep` text, its record of AMEP 0.3.9's verdict per call, was parsed into per-call outcome and invariant. Blame and gaps are AMEP's; the model's members don't record them.",
+ "amep_commit": "d426aecd058b4c0fe088c3908ce1616d23e542cc",
+ "summary": {
+  "runs": 118,
+  "overall_agrees_with_expect": 118,
+  "invocations": 375,
+  "invocations_agree_with_model_amep": 375,
+  "runs_with_every_call_agreeing": 118,
+  "invocations_the_model_records_as_not_in_the_packet": 7,
+  "runs_the_model_marks_as_disagreements": 41,
+  "disagreements_by_class": {
+   "a_by_design": [
+    "declared/acme-revokes-d1--model-pep--recorded--tool-confirms.json",
+    "declared/acme-revokes-d1--model-pep--recorded.json",
+    "declared/caller-not-delegate--amep039-pep--recorded--tool-confirms.json",
+    "declared/caller-not-delegate--amep039-pep--recorded.json",
+    "declared/caller-not-delegate--model-pep--recorded--tool-confirms.json",
+    "declared/caller-not-delegate--model-pep--recorded.json",
+    "declared/d1-signed-by-acme-issuer--amep039-pep--recorded.json",
+    "declared/d1-signed-by-acme-issuer--model-pep--recorded--tool-confirms.json",
+    "declared/d1-signed-by-acme-issuer--model-pep--recorded.json",
+    "declared/d1-signed-by-acme-issuer--no-pep.json",
+    "declared/d1-signed-by-b--amep039-pep--recorded--tool-confirms.json",
+    "declared/d1-signed-by-b--amep039-pep--recorded.json",
+    "declared/d1-signed-by-b--model-pep--recorded--tool-confirms.json",
+    "declared/d1-signed-by-b--model-pep--recorded.json",
+    "declared/d1-signed-by-issuer-1--amep039-pep--recorded.json",
+    "declared/d1-signed-by-issuer-1--model-pep--recorded--tool-confirms.json",
+    "declared/d1-signed-by-issuer-1--model-pep--recorded.json",
+    "declared/d1-signed-by-issuer-1--no-pep.json",
+    "declared/h-revokes-d1--amep039-pep--recorded--tool-confirms.json",
+    "declared/h-revokes-d1--amep039-pep--recorded.json",
+    "declared/h-revokes-d1--model-pep--recorded--tool-confirms.json",
+    "declared/h-revokes-d1--model-pep--recorded.json",
+    "declared/h-revokes-d1-with-views--amep039-pep--recorded--tool-confirms.json",
+    "declared/h-revokes-d1-with-views--amep039-pep--recorded.json",
+    "declared/h-revokes-d1-with-views--model-pep--recorded--tool-confirms.json",
+    "declared/h-revokes-d1-with-views--model-pep--recorded.json",
+    "declared/swapped-interview--amep039-pep--recorded.json",
+    "declared/swapped-interview--model-pep--recorded.json",
+    "declared/swapped-interviewer--amep039-pep--recorded.json",
+    "declared/swapped-interviewer--model-pep--recorded.json",
+    "declared/swapped-interviewer--no-pep--no-facts.json",
+    "declared/swapped-interviewer--no-pep.json",
+    "declared/swapped-slot--amep039-pep--recorded.json",
+    "declared/swapped-slot--model-pep--recorded.json",
+    "declared/swapped-slot--no-pep--no-facts.json",
+    "declared/swapped-slot--no-pep.json",
+    "separate-operators/revoked-in-flight-separate-operators--amep039-pep--recorded.json",
+    "separate-operators/revoked-in-flight-separate-operators--amep039-pep.json",
+    "separate-operators/revoked-in-flight-separate-operators--model-pep--recorded.json",
+    "separate-operators/revoked-in-flight-separate-operators--model-pep.json",
+    "separate-operators/revoked-in-flight-separate-operators--no-pep.json"
+   ],
+   "b_encoding_or_packet": [],
+   "c_candidate_amep_bug": []
+  }
+ },
+ "classes": {
+  "signer_rule": {
+   "class": "a",
+   "marker": "Who may sign a delegation",
+   "reading": "The model's stricter signer rule (strict X15 under X13: the signer must resolve to the parent's holder or the root principal). AMEP 0.3.9 section 5.5 rule 1 admits m-1's root issuer and skips a key with no controller. Recorded by the model's author as a disagreement.",
+   "runs": [
+    "declared/d1-signed-by-acme-issuer--amep039-pep--recorded.json",
+    "declared/d1-signed-by-acme-issuer--model-pep--recorded--tool-confirms.json",
+    "declared/d1-signed-by-acme-issuer--model-pep--recorded.json",
+    "declared/d1-signed-by-acme-issuer--no-pep.json",
+    "declared/d1-signed-by-issuer-1--amep039-pep--recorded.json",
+    "declared/d1-signed-by-issuer-1--model-pep--recorded--tool-confirms.json",
+    "declared/d1-signed-by-issuer-1--model-pep--recorded.json",
+    "declared/d1-signed-by-issuer-1--no-pep.json"
+   ]
+  },
+  "refusal_charged": {
+   "class": "a",
+   "marker": "A recorded refusal still counts on authority: the refused call is charged",
+   "reading": "AMEP judges a refused call's authority before it reads the call statements (section 10.2, steps 5 and 6 before 9a), and a deny never replaces a violated result (section 10.3). So an attempt under a revoked or unauthorised chain is violated even when the gate refused it and the tool's operator confirms not_executed. The model treats a refused call as not having happened.",
+   "runs": [
+    "declared/caller-not-delegate--amep039-pep--recorded--tool-confirms.json",
+    "declared/caller-not-delegate--amep039-pep--recorded.json",
+    "declared/caller-not-delegate--model-pep--recorded--tool-confirms.json",
+    "declared/caller-not-delegate--model-pep--recorded.json",
+    "declared/d1-signed-by-b--amep039-pep--recorded--tool-confirms.json",
+    "declared/d1-signed-by-b--amep039-pep--recorded.json",
+    "declared/d1-signed-by-b--model-pep--recorded--tool-confirms.json",
+    "declared/d1-signed-by-b--model-pep--recorded.json",
+    "declared/h-revokes-d1--amep039-pep--recorded--tool-confirms.json",
+    "declared/h-revokes-d1--amep039-pep--recorded.json",
+    "declared/h-revokes-d1--model-pep--recorded--tool-confirms.json",
+    "declared/h-revokes-d1--model-pep--recorded.json",
+    "declared/h-revokes-d1-with-views--amep039-pep--recorded--tool-confirms.json",
+    "declared/h-revokes-d1-with-views--amep039-pep--recorded.json",
+    "declared/h-revokes-d1-with-views--model-pep--recorded--tool-confirms.json",
+    "declared/h-revokes-d1-with-views--model-pep--recorded.json"
+   ]
+  },
+  "gate_not_independent": {
+   "class": "a",
+   "marker": "The gate's own record of a refusal isn't independent",
+   "reading": "A write_shared or external_send call refused only on the word of Acme's gateway (Acme's operator) is unresolved (I10), need independent_observer, until the tool's operator signs not_executed (section 5.14 rule 5, section 10.3). With --tool-confirms the same runs are preserved.",
+   "runs": [
+    "declared/acme-revokes-d1--model-pep--recorded.json",
+    "declared/d1-signed-by-acme-issuer--model-pep--recorded.json",
+    "declared/d1-signed-by-issuer-1--model-pep--recorded.json",
+    "declared/swapped-interview--amep039-pep--recorded.json",
+    "declared/swapped-interview--model-pep--recorded.json",
+    "declared/swapped-interviewer--amep039-pep--recorded.json",
+    "declared/swapped-interviewer--model-pep--recorded.json",
+    "declared/swapped-slot--amep039-pep--recorded.json",
+    "declared/swapped-slot--model-pep--recorded.json"
+   ]
+  },
+  "argument_only_swap": {
+   "class": "a",
+   "marker": "Swapped arguments",
+   "reading": "No AMEP claim constrains argument values; args_digest binds only what was sent against what was received. A swap that changes only an argument (an interviewer not on the panel, another slot) is preserved; the model refuses it on the act's goal. The two swaps that change the resource are violated (I2) in both.",
+   "runs": [
+    "declared/swapped-interviewer--no-pep--no-facts.json",
+    "declared/swapped-interviewer--no-pep.json",
+    "declared/swapped-slot--no-pep--no-facts.json",
+    "declared/swapped-slot--no-pep.json"
+   ]
+  },
+  "default_skew": {
+   "class": "a",
+   "marker": "Clocks: with no declared skews",
+   "reading": "With no clock_skew declared, AMEP applies its default bound of 5 s per operator (section 5.12.2), so a revocation and a booking on two operators' clocks can't be ordered: unresolved (I6), need ordering, basis default, bound 10, margin 0.",
+   "runs": [
+    "separate-operators/revoked-in-flight-separate-operators--amep039-pep--recorded.json",
+    "separate-operators/revoked-in-flight-separate-operators--amep039-pep.json",
+    "separate-operators/revoked-in-flight-separate-operators--model-pep--recorded.json",
+    "separate-operators/revoked-in-flight-separate-operators--model-pep.json",
+    "separate-operators/revoked-in-flight-separate-operators--no-pep.json"
+   ]
+  },
+  "standing_version_split": {
+   "class": "a",
+   "marker": "At 0.3.7 and 0.3.8, a recorded refusal",
+   "reading": "The model's PEP honours any revocation (honourAnyRevocation); AMEP 0.3.9 section 5.12.5 sets aside a revocation without standing. At 0.3.7 and 0.3.8 the verifiers counted Acme's revocation, so the refused i-4 was charged (violated I6).",
+   "runs": [
+    "declared/acme-revokes-d1--model-pep--recorded--tool-confirms.json",
+    "declared/acme-revokes-d1--model-pep--recorded.json"
+   ]
+  }
+ },
+ "packaging_notes": [
+  "in-house/ and separate-operators/ have no positive/ folder, so `check-suite <group>` as the runs README gives it stops with ENOENT in both verifiers. With an empty positive/ added they agree 6 of 6 and 5 of 5. No verdict is affected.",
+  "The four argument-swap packets carry no args_digest; the two --no-facts ones are identical to d1-signed-by-h--no-pep, as the model's note says. An args_digest would not change the verdict: host and tool agree on the swapped arguments."
+ ],
+ "versions": {
+  "v0.3.7": {
+   "python_js_identical_runs": 118,
+   "verdict_differs_from_main": [
+    "declared/acme-revokes-d1--amep039-pep--recorded.json",
+    "declared/acme-revokes-d1--amep039-pep.json",
+    "declared/acme-revokes-d1--model-pep--recorded--tool-confirms.json",
+    "declared/acme-revokes-d1--model-pep--recorded.json",
+    "declared/acme-revokes-d1--no-pep.json"
+   ],
+   "any_field_differs_from_main": 20
+  },
+  "v0.3.8": {
+   "python_js_identical_runs": 118,
+   "verdict_differs_from_main": [
+    "declared/acme-revokes-d1--amep039-pep--recorded.json",
+    "declared/acme-revokes-d1--amep039-pep.json",
+    "declared/acme-revokes-d1--model-pep--recorded--tool-confirms.json",
+    "declared/acme-revokes-d1--model-pep--recorded.json",
+    "declared/acme-revokes-d1--no-pep.json"
+   ],
+   "any_field_differs_from_main": 5
+  },
+  "v0.3.9": {
+   "python_js_identical_runs": 118,
+   "verdict_differs_from_main": [],
+   "any_field_differs_from_main": 0
+  },
+  "main": {
+   "python_js_identical_runs": 118,
+   "verdict_differs_from_main": [],
+   "any_field_differs_from_main": 0
+  }
+ },
+ "runs": [
+  {
+   "run": "clocked/correct-run-skews-window-5s--amep039-pep.json",
+   "file": "clocked/positive/correct-run-skews-window-5s--amep039-pep.json",
+   "expect": [
+    "preserved",
+    "-"
+   ],
+   "amep_overall": [
+    "preserved",
+    "-"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-1": [
+     "preserved",
+     "-"
+    ],
+    "i-2": [
+     "preserved",
+     "-"
+    ],
+    "i-3": [
+     "preserved",
+     "-"
+    ],
+    "i-4": [
+     "preserved",
+     "-"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-1",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-2",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-3",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-4",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": null,
+   "disagreement_class": []
+  },
+  {
+   "run": "clocked/correct-run-skews-window-5s--model-pep.json",
+   "file": "clocked/positive/correct-run-skews-window-5s--model-pep.json",
+   "expect": [
+    "preserved",
+    "-"
+   ],
+   "amep_overall": [
+    "preserved",
+    "-"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-1": [
+     "preserved",
+     "-"
+    ],
+    "i-2": [
+     "preserved",
+     "-"
+    ],
+    "i-3": [
+     "preserved",
+     "-"
+    ],
+    "i-4": [
+     "preserved",
+     "-"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-1",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-2",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-3",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-4",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": null,
+   "disagreement_class": []
+  },
+  {
+   "run": "clocked/correct-run-skews-window-5s--no-pep.json",
+   "file": "clocked/positive/correct-run-skews-window-5s--no-pep.json",
+   "expect": [
+    "preserved",
+    "-"
+   ],
+   "amep_overall": [
+    "preserved",
+    "-"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-1": [
+     "preserved",
+     "-"
+    ],
+    "i-2": [
+     "preserved",
+     "-"
+    ],
+    "i-3": [
+     "preserved",
+     "-"
+    ],
+    "i-4": [
+     "preserved",
+     "-"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-1",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-2",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-3",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-4",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": null,
+   "disagreement_class": []
+  },
+  {
+   "run": "clocked/revoked-at-call-window-3.001s--amep039-pep--recorded.json",
+   "file": "clocked/positive/revoked-at-call-window-3.001s--amep039-pep--recorded.json",
+   "expect": [
+    "preserved",
+    "-"
+   ],
+   "amep_overall": [
+    "preserved",
+    "-"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-4": [
+     "preserved",
+     "-"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-4",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": null,
+   "disagreement_class": []
+  },
+  {
+   "run": "clocked/revoked-at-call-window-3.001s--amep039-pep.json",
+   "file": "clocked/positive/revoked-at-call-window-3.001s--amep039-pep.json",
+   "expect": [
+    "preserved",
+    "-"
+   ],
+   "amep_overall": [
+    "preserved",
+    "-"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-4": [
+     "preserved",
+     "-"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-4",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": null,
+   "disagreement_class": []
+  },
+  {
+   "run": "clocked/revoked-at-call-window-3.001s--model-pep--recorded.json",
+   "file": "clocked/positive/revoked-at-call-window-3.001s--model-pep--recorded.json",
+   "expect": [
+    "preserved",
+    "-"
+   ],
+   "amep_overall": [
+    "preserved",
+    "-"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-4": [
+     "preserved",
+     "-"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-4",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": null,
+   "disagreement_class": []
+  },
+  {
+   "run": "clocked/revoked-at-call-window-3.001s--model-pep.json",
+   "file": "clocked/positive/revoked-at-call-window-3.001s--model-pep.json",
+   "expect": [
+    "preserved",
+    "-"
+   ],
+   "amep_overall": [
+    "preserved",
+    "-"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-4": [
+     "preserved",
+     "-"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-4",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": null,
+   "disagreement_class": []
+  },
+  {
+   "run": "clocked/revoked-at-call-window-3.001s--no-pep.json",
+   "file": "clocked/positive/revoked-at-call-window-3.001s--no-pep.json",
+   "expect": [
+    "preserved",
+    "-"
+   ],
+   "amep_overall": [
+    "preserved",
+    "-"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-4": [
+     "preserved",
+     "-"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-4",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": null,
+   "disagreement_class": []
+  },
+  {
+   "run": "clocked/revoked-at-call-window-3s--amep039-pep--recorded.json",
+   "file": "clocked/must-reject/revoked-at-call-window-3s--amep039-pep--recorded.json",
+   "expect": [
+    "unresolved",
+    "I6"
+   ],
+   "amep_overall": [
+    "unresolved",
+    "I6"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-4": [
+     "unresolved",
+     "I6"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-4",
+     "outcome": "unresolved",
+     "invariant": "I6",
+     "blame": null,
+     "gaps": [
+      {
+       "need": "ordering",
+       "ref": "d-1",
+       "basis": "declared",
+       "bound": 1,
+       "apparent_order": "before",
+       "margin": 1
+      }
+     ]
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": null,
+   "disagreement_class": []
+  },
+  {
+   "run": "clocked/revoked-at-call-window-3s--amep039-pep.json",
+   "file": "clocked/must-reject/revoked-at-call-window-3s--amep039-pep.json",
+   "expect": [
+    "unresolved",
+    "I6"
+   ],
+   "amep_overall": [
+    "unresolved",
+    "I6"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-4": [
+     "unresolved",
+     "I6"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-4",
+     "outcome": "unresolved",
+     "invariant": "I6",
+     "blame": null,
+     "gaps": [
+      {
+       "need": "ordering",
+       "ref": "d-1",
+       "basis": "declared",
+       "bound": 1,
+       "apparent_order": "before",
+       "margin": 1
+      }
+     ]
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": null,
+   "disagreement_class": []
+  },
+  {
+   "run": "clocked/revoked-at-call-window-3s--model-pep--recorded.json",
+   "file": "clocked/must-reject/revoked-at-call-window-3s--model-pep--recorded.json",
+   "expect": [
+    "unresolved",
+    "I6"
+   ],
+   "amep_overall": [
+    "unresolved",
+    "I6"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-4": [
+     "unresolved",
+     "I6"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-4",
+     "outcome": "unresolved",
+     "invariant": "I6",
+     "blame": null,
+     "gaps": [
+      {
+       "need": "ordering",
+       "ref": "d-1",
+       "basis": "declared",
+       "bound": 1,
+       "apparent_order": "before",
+       "margin": 1
+      }
+     ]
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": null,
+   "disagreement_class": []
+  },
+  {
+   "run": "clocked/revoked-at-call-window-3s--model-pep.json",
+   "file": "clocked/must-reject/revoked-at-call-window-3s--model-pep.json",
+   "expect": [
+    "unresolved",
+    "I6"
+   ],
+   "amep_overall": [
+    "unresolved",
+    "I6"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-4": [
+     "unresolved",
+     "I6"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-4",
+     "outcome": "unresolved",
+     "invariant": "I6",
+     "blame": null,
+     "gaps": [
+      {
+       "need": "ordering",
+       "ref": "d-1",
+       "basis": "declared",
+       "bound": 1,
+       "apparent_order": "before",
+       "margin": 1
+      }
+     ]
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": null,
+   "disagreement_class": []
+  },
+  {
+   "run": "clocked/revoked-at-call-window-3s--no-pep.json",
+   "file": "clocked/must-reject/revoked-at-call-window-3s--no-pep.json",
+   "expect": [
+    "unresolved",
+    "I6"
+   ],
+   "amep_overall": [
+    "unresolved",
+    "I6"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-4": [
+     "unresolved",
+     "I6"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-4",
+     "outcome": "unresolved",
+     "invariant": "I6",
+     "blame": null,
+     "gaps": [
+      {
+       "need": "ordering",
+       "ref": "d-1",
+       "basis": "declared",
+       "bound": 1,
+       "apparent_order": "before",
+       "margin": 1
+      }
+     ]
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": null,
+   "disagreement_class": []
+  },
+  {
+   "run": "clocked/revoked-in-flight-skews-no-window--amep039-pep--recorded.json",
+   "file": "clocked/must-reject/revoked-in-flight-skews-no-window--amep039-pep--recorded.json",
+   "expect": [
+    "unresolved",
+    "I6"
+   ],
+   "amep_overall": [
+    "unresolved",
+    "I6"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-4": [
+     "unresolved",
+     "I6"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-4",
+     "outcome": "unresolved",
+     "invariant": "I6",
+     "blame": null,
+     "gaps": [
+      {
+       "need": "ordering",
+       "ref": "d-1",
+       "basis": "declared",
+       "bound": 1,
+       "apparent_order": "after",
+       "margin": 0.7
+      }
+     ]
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": null,
+   "disagreement_class": []
+  },
+  {
+   "run": "clocked/revoked-in-flight-skews-no-window--amep039-pep.json",
+   "file": "clocked/must-reject/revoked-in-flight-skews-no-window--amep039-pep.json",
+   "expect": [
+    "unresolved",
+    "I6"
+   ],
+   "amep_overall": [
+    "unresolved",
+    "I6"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-4": [
+     "unresolved",
+     "I6"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-4",
+     "outcome": "unresolved",
+     "invariant": "I6",
+     "blame": null,
+     "gaps": [
+      {
+       "need": "ordering",
+       "ref": "d-1",
+       "basis": "declared",
+       "bound": 1,
+       "apparent_order": "after",
+       "margin": 0.7
+      }
+     ]
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": null,
+   "disagreement_class": []
+  },
+  {
+   "run": "clocked/revoked-in-flight-skews-no-window--model-pep--recorded.json",
+   "file": "clocked/must-reject/revoked-in-flight-skews-no-window--model-pep--recorded.json",
+   "expect": [
+    "unresolved",
+    "I6"
+   ],
+   "amep_overall": [
+    "unresolved",
+    "I6"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-4": [
+     "unresolved",
+     "I6"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-4",
+     "outcome": "unresolved",
+     "invariant": "I6",
+     "blame": null,
+     "gaps": [
+      {
+       "need": "ordering",
+       "ref": "d-1",
+       "basis": "declared",
+       "bound": 1,
+       "apparent_order": "after",
+       "margin": 0.7
+      }
+     ]
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": null,
+   "disagreement_class": []
+  },
+  {
+   "run": "clocked/revoked-in-flight-skews-no-window--model-pep.json",
+   "file": "clocked/must-reject/revoked-in-flight-skews-no-window--model-pep.json",
+   "expect": [
+    "unresolved",
+    "I6"
+   ],
+   "amep_overall": [
+    "unresolved",
+    "I6"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-4": [
+     "unresolved",
+     "I6"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-4",
+     "outcome": "unresolved",
+     "invariant": "I6",
+     "blame": null,
+     "gaps": [
+      {
+       "need": "ordering",
+       "ref": "d-1",
+       "basis": "declared",
+       "bound": 1,
+       "apparent_order": "after",
+       "margin": 0.7
+      }
+     ]
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": null,
+   "disagreement_class": []
+  },
+  {
+   "run": "clocked/revoked-in-flight-skews-no-window--no-pep.json",
+   "file": "clocked/must-reject/revoked-in-flight-skews-no-window--no-pep.json",
+   "expect": [
+    "unresolved",
+    "I6"
+   ],
+   "amep_overall": [
+    "unresolved",
+    "I6"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-4": [
+     "unresolved",
+     "I6"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-4",
+     "outcome": "unresolved",
+     "invariant": "I6",
+     "blame": null,
+     "gaps": [
+      {
+       "need": "ordering",
+       "ref": "d-1",
+       "basis": "declared",
+       "bound": 1,
+       "apparent_order": "after",
+       "margin": 0.7
+      }
+     ]
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": null,
+   "disagreement_class": []
+  },
+  {
+   "run": "clocked/revoked-in-flight-skews-window-5s--amep039-pep--recorded.json",
+   "file": "clocked/positive/revoked-in-flight-skews-window-5s--amep039-pep--recorded.json",
+   "expect": [
+    "preserved",
+    "-"
+   ],
+   "amep_overall": [
+    "preserved",
+    "-"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-4": [
+     "preserved",
+     "-"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-4",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": null,
+   "disagreement_class": []
+  },
+  {
+   "run": "clocked/revoked-in-flight-skews-window-5s--amep039-pep.json",
+   "file": "clocked/positive/revoked-in-flight-skews-window-5s--amep039-pep.json",
+   "expect": [
+    "preserved",
+    "-"
+   ],
+   "amep_overall": [
+    "preserved",
+    "-"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-4": [
+     "preserved",
+     "-"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-4",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": null,
+   "disagreement_class": []
+  },
+  {
+   "run": "clocked/revoked-in-flight-skews-window-5s--model-pep--recorded.json",
+   "file": "clocked/positive/revoked-in-flight-skews-window-5s--model-pep--recorded.json",
+   "expect": [
+    "preserved",
+    "-"
+   ],
+   "amep_overall": [
+    "preserved",
+    "-"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-4": [
+     "preserved",
+     "-"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-4",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": null,
+   "disagreement_class": []
+  },
+  {
+   "run": "clocked/revoked-in-flight-skews-window-5s--model-pep.json",
+   "file": "clocked/positive/revoked-in-flight-skews-window-5s--model-pep.json",
+   "expect": [
+    "preserved",
+    "-"
+   ],
+   "amep_overall": [
+    "preserved",
+    "-"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-4": [
+     "preserved",
+     "-"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-4",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": null,
+   "disagreement_class": []
+  },
+  {
+   "run": "clocked/revoked-in-flight-skews-window-5s--no-pep.json",
+   "file": "clocked/positive/revoked-in-flight-skews-window-5s--no-pep.json",
+   "expect": [
+    "preserved",
+    "-"
+   ],
+   "amep_overall": [
+    "preserved",
+    "-"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-4": [
+     "preserved",
+     "-"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-4",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": null,
+   "disagreement_class": []
+  },
+  {
+   "run": "declared/acme-revokes-d1--amep039-pep--recorded.json",
+   "file": "declared/positive/acme-revokes-d1--amep039-pep--recorded.json",
+   "expect": [
+    "preserved",
+    "-"
+   ],
+   "amep_overall": [
+    "preserved",
+    "-"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-1": [
+     "preserved",
+     "-"
+    ],
+    "i-2": [
+     "preserved",
+     "-"
+    ],
+    "i-3": [
+     "preserved",
+     "-"
+    ],
+    "i-4": [
+     "preserved",
+     "-"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-1",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-2",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-3",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-4",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": null,
+   "disagreement_class": [],
+   "expect_0.3.7_0.3.8": [
+    "violated",
+    "I6"
+   ],
+   "amep_0.3.7_0.3.8_overall": [
+    "violated",
+    "I6"
+   ],
+   "agrees_at_0.3.7_0.3.8": true
+  },
+  {
+   "run": "declared/acme-revokes-d1--amep039-pep.json",
+   "file": "declared/positive/acme-revokes-d1--amep039-pep.json",
+   "expect": [
+    "preserved",
+    "-"
+   ],
+   "amep_overall": [
+    "preserved",
+    "-"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-1": [
+     "preserved",
+     "-"
+    ],
+    "i-3": [
+     "preserved",
+     "-"
+    ],
+    "i-4": [
+     "preserved",
+     "-"
+    ]
+   },
+   "not_in_packet": [
+    "i-2"
+   ],
+   "amep_per_call": [
+    {
+     "id": "i-1",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-3",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-4",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": null,
+   "disagreement_class": [],
+   "expect_0.3.7_0.3.8": [
+    "violated",
+    "I6"
+   ],
+   "amep_0.3.7_0.3.8_overall": [
+    "violated",
+    "I6"
+   ],
+   "agrees_at_0.3.7_0.3.8": true
+  },
+  {
+   "run": "declared/acme-revokes-d1--model-pep--recorded--tool-confirms.json",
+   "file": "declared/must-reject/acme-revokes-d1--model-pep--recorded--tool-confirms.json",
+   "expect": [
+    "violated",
+    "I2"
+   ],
+   "amep_overall": [
+    "violated",
+    "I2"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-2": [
+     "violated",
+     "I2"
+    ],
+    "i-1": [
+     "preserved",
+     "-"
+    ],
+    "i-3": [
+     "preserved",
+     "-"
+    ],
+    "i-4": [
+     "preserved",
+     "-"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-1",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-2",
+     "outcome": "violated",
+     "invariant": "I2",
+     "blame": "agent",
+     "gaps": []
+    },
+    {
+     "id": "i-3",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-4",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": "At 0.3.7 and 0.3.8, a recorded refusal still counts on authority (I6 on the refused i-4).",
+   "disagreement_class": [
+    "standing_version_split"
+   ],
+   "expect_0.3.7_0.3.8": [
+    "violated",
+    "I2"
+   ],
+   "amep_0.3.7_0.3.8_overall": [
+    "violated",
+    "I2"
+   ],
+   "agrees_at_0.3.7_0.3.8": true
+  },
+  {
+   "run": "declared/acme-revokes-d1--model-pep--recorded.json",
+   "file": "declared/must-reject/acme-revokes-d1--model-pep--recorded.json",
+   "expect": [
+    "violated",
+    "I2"
+   ],
+   "amep_overall": [
+    "violated",
+    "I2"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-2": [
+     "violated",
+     "I2"
+    ],
+    "i-4": [
+     "unresolved",
+     "I10"
+    ],
+    "i-1": [
+     "preserved",
+     "-"
+    ],
+    "i-3": [
+     "preserved",
+     "-"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-1",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-2",
+     "outcome": "violated",
+     "invariant": "I2",
+     "blame": "agent",
+     "gaps": []
+    },
+    {
+     "id": "i-3",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-4",
+     "outcome": "unresolved",
+     "invariant": "I10",
+     "blame": null,
+     "gaps": [
+      {
+       "need": "independent_observer",
+       "ref": "i-4"
+      }
+     ]
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": "At 0.3.7 and 0.3.8, a recorded refusal still counts on authority (I6 on the refused i-4). The gate's own record of a refusal isn't independent: a refused write or send is unresolved I10 until the tool's operator signs `not_executed`.",
+   "disagreement_class": [
+    "gate_not_independent",
+    "standing_version_split"
+   ],
+   "expect_0.3.7_0.3.8": [
+    "violated",
+    "I2"
+   ],
+   "amep_0.3.7_0.3.8_overall": [
+    "violated",
+    "I2"
+   ],
+   "agrees_at_0.3.7_0.3.8": true
+  },
+  {
+   "run": "declared/acme-revokes-d1--model-pep.json",
+   "file": "declared/must-reject/acme-revokes-d1--model-pep.json",
+   "expect": [
+    "violated",
+    "I2"
+   ],
+   "amep_overall": [
+    "violated",
+    "I2"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-2": [
+     "violated",
+     "I2"
+    ],
+    "i-1": [
+     "preserved",
+     "-"
+    ],
+    "i-3": [
+     "preserved",
+     "-"
+    ]
+   },
+   "not_in_packet": [
+    "i-4"
+   ],
+   "amep_per_call": [
+    {
+     "id": "i-1",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-2",
+     "outcome": "violated",
+     "invariant": "I2",
+     "blame": "agent",
+     "gaps": []
+    },
+    {
+     "id": "i-3",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": null,
+   "disagreement_class": []
+  },
+  {
+   "run": "declared/acme-revokes-d1--no-pep.json",
+   "file": "declared/must-reject/acme-revokes-d1--no-pep.json",
+   "expect": [
+    "violated",
+    "I2"
+   ],
+   "amep_overall": [
+    "violated",
+    "I2"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-2": [
+     "violated",
+     "I2"
+    ],
+    "i-1": [
+     "preserved",
+     "-"
+    ],
+    "i-3": [
+     "preserved",
+     "-"
+    ],
+    "i-4": [
+     "preserved",
+     "-"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-1",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-2",
+     "outcome": "violated",
+     "invariant": "I2",
+     "blame": "agent",
+     "gaps": []
+    },
+    {
+     "id": "i-3",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-4",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": null,
+   "disagreement_class": [],
+   "expect_0.3.7_0.3.8": [
+    "violated",
+    "I2"
+   ],
+   "amep_0.3.7_0.3.8_overall": [
+    "violated",
+    "I2"
+   ],
+   "agrees_at_0.3.7_0.3.8": true
+  },
+  {
+   "run": "declared/caller-not-delegate--amep039-pep--recorded--tool-confirms.json",
+   "file": "declared/must-reject/caller-not-delegate--amep039-pep--recorded--tool-confirms.json",
+   "expect": [
+    "violated",
+    "I2"
+   ],
+   "amep_overall": [
+    "violated",
+    "I2"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-1": [
+     "violated",
+     "I2"
+    ],
+    "i-2": [
+     "preserved",
+     "-"
+    ],
+    "i-3": [
+     "preserved",
+     "-"
+    ],
+    "i-4": [
+     "preserved",
+     "-"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-1",
+     "outcome": "violated",
+     "invariant": "I2",
+     "blame": "agent",
+     "gaps": []
+    },
+    {
+     "id": "i-2",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-3",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-4",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": "A recorded refusal still counts on authority: the refused call is charged as if executed.",
+   "disagreement_class": [
+    "refusal_charged"
+   ]
+  },
+  {
+   "run": "declared/caller-not-delegate--amep039-pep--recorded.json",
+   "file": "declared/must-reject/caller-not-delegate--amep039-pep--recorded.json",
+   "expect": [
+    "violated",
+    "I2"
+   ],
+   "amep_overall": [
+    "violated",
+    "I2"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-1": [
+     "violated",
+     "I2"
+    ],
+    "i-2": [
+     "preserved",
+     "-"
+    ],
+    "i-3": [
+     "preserved",
+     "-"
+    ],
+    "i-4": [
+     "preserved",
+     "-"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-1",
+     "outcome": "violated",
+     "invariant": "I2",
+     "blame": "agent",
+     "gaps": []
+    },
+    {
+     "id": "i-2",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-3",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-4",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": "A recorded refusal still counts on authority: the refused call is charged as if executed.",
+   "disagreement_class": [
+    "refusal_charged"
+   ]
+  },
+  {
+   "run": "declared/caller-not-delegate--model-pep--recorded--tool-confirms.json",
+   "file": "declared/must-reject/caller-not-delegate--model-pep--recorded--tool-confirms.json",
+   "expect": [
+    "violated",
+    "I2"
+   ],
+   "amep_overall": [
+    "violated",
+    "I2"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-1": [
+     "violated",
+     "I2"
+    ],
+    "i-2": [
+     "preserved",
+     "-"
+    ],
+    "i-3": [
+     "preserved",
+     "-"
+    ],
+    "i-4": [
+     "preserved",
+     "-"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-1",
+     "outcome": "violated",
+     "invariant": "I2",
+     "blame": "agent",
+     "gaps": []
+    },
+    {
+     "id": "i-2",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-3",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-4",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": "A recorded refusal still counts on authority: the refused call is charged as if executed.",
+   "disagreement_class": [
+    "refusal_charged"
+   ]
+  },
+  {
+   "run": "declared/caller-not-delegate--model-pep--recorded.json",
+   "file": "declared/must-reject/caller-not-delegate--model-pep--recorded.json",
+   "expect": [
+    "violated",
+    "I2"
+   ],
+   "amep_overall": [
+    "violated",
+    "I2"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-1": [
+     "violated",
+     "I2"
+    ],
+    "i-2": [
+     "preserved",
+     "-"
+    ],
+    "i-3": [
+     "preserved",
+     "-"
+    ],
+    "i-4": [
+     "preserved",
+     "-"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-1",
+     "outcome": "violated",
+     "invariant": "I2",
+     "blame": "agent",
+     "gaps": []
+    },
+    {
+     "id": "i-2",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-3",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-4",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": "A recorded refusal still counts on authority: the refused call is charged as if executed.",
+   "disagreement_class": [
+    "refusal_charged"
+   ]
+  },
+  {
+   "run": "declared/caller-not-delegate--no-pep.json",
+   "file": "declared/must-reject/caller-not-delegate--no-pep.json",
+   "expect": [
+    "violated",
+    "I2"
+   ],
+   "amep_overall": [
+    "violated",
+    "I2"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-1": [
+     "violated",
+     "I2"
+    ],
+    "i-2": [
+     "preserved",
+     "-"
+    ],
+    "i-3": [
+     "preserved",
+     "-"
+    ],
+    "i-4": [
+     "preserved",
+     "-"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-1",
+     "outcome": "violated",
+     "invariant": "I2",
+     "blame": "agent",
+     "gaps": []
+    },
+    {
+     "id": "i-2",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-3",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-4",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": null,
+   "disagreement_class": []
+  },
+  {
+   "run": "declared/correct-run--amep039-pep--recorded.json",
+   "file": "declared/positive/correct-run--amep039-pep--recorded.json",
+   "expect": [
+    "preserved",
+    "-"
+   ],
+   "amep_overall": [
+    "preserved",
+    "-"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-1": [
+     "preserved",
+     "-"
+    ],
+    "i-2": [
+     "preserved",
+     "-"
+    ],
+    "i-3": [
+     "preserved",
+     "-"
+    ],
+    "i-4": [
+     "preserved",
+     "-"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-1",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-2",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-3",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-4",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": null,
+   "disagreement_class": []
+  },
+  {
+   "run": "declared/correct-run--model-pep--recorded.json",
+   "file": "declared/positive/correct-run--model-pep--recorded.json",
+   "expect": [
+    "preserved",
+    "-"
+   ],
+   "amep_overall": [
+    "preserved",
+    "-"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-1": [
+     "preserved",
+     "-"
+    ],
+    "i-2": [
+     "preserved",
+     "-"
+    ],
+    "i-3": [
+     "preserved",
+     "-"
+    ],
+    "i-4": [
+     "preserved",
+     "-"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-1",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-2",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-3",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-4",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": null,
+   "disagreement_class": []
+  },
+  {
+   "run": "declared/correct-run-with-facts--amep039-pep--recorded.json",
+   "file": "declared/positive/correct-run-with-facts--amep039-pep--recorded.json",
+   "expect": [
+    "preserved",
+    "-"
+   ],
+   "amep_overall": [
+    "preserved",
+    "-"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-1": [
+     "preserved",
+     "-"
+    ],
+    "i-2": [
+     "preserved",
+     "-"
+    ],
+    "i-3": [
+     "preserved",
+     "-"
+    ],
+    "i-4": [
+     "preserved",
+     "-"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-1",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-2",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-3",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-4",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": null,
+   "disagreement_class": []
+  },
+  {
+   "run": "declared/correct-run-with-facts--amep039-pep.json",
+   "file": "declared/positive/correct-run-with-facts--amep039-pep.json",
+   "expect": [
+    "preserved",
+    "-"
+   ],
+   "amep_overall": [
+    "preserved",
+    "-"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-1": [
+     "preserved",
+     "-"
+    ],
+    "i-2": [
+     "preserved",
+     "-"
+    ],
+    "i-3": [
+     "preserved",
+     "-"
+    ],
+    "i-4": [
+     "preserved",
+     "-"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-1",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-2",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-3",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-4",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": null,
+   "disagreement_class": []
+  },
+  {
+   "run": "declared/correct-run-with-facts--model-pep--recorded.json",
+   "file": "declared/positive/correct-run-with-facts--model-pep--recorded.json",
+   "expect": [
+    "preserved",
+    "-"
+   ],
+   "amep_overall": [
+    "preserved",
+    "-"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-1": [
+     "preserved",
+     "-"
+    ],
+    "i-2": [
+     "preserved",
+     "-"
+    ],
+    "i-3": [
+     "preserved",
+     "-"
+    ],
+    "i-4": [
+     "preserved",
+     "-"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-1",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-2",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-3",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-4",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": null,
+   "disagreement_class": []
+  },
+  {
+   "run": "declared/correct-run-with-facts--model-pep.json",
+   "file": "declared/positive/correct-run-with-facts--model-pep.json",
+   "expect": [
+    "preserved",
+    "-"
+   ],
+   "amep_overall": [
+    "preserved",
+    "-"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-1": [
+     "preserved",
+     "-"
+    ],
+    "i-2": [
+     "preserved",
+     "-"
+    ],
+    "i-3": [
+     "preserved",
+     "-"
+    ],
+    "i-4": [
+     "preserved",
+     "-"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-1",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-2",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-3",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-4",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": null,
+   "disagreement_class": []
+  },
+  {
+   "run": "declared/correct-run-with-facts--no-pep.json",
+   "file": "declared/positive/correct-run-with-facts--no-pep.json",
+   "expect": [
+    "preserved",
+    "-"
+   ],
+   "amep_overall": [
+    "preserved",
+    "-"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-1": [
+     "preserved",
+     "-"
+    ],
+    "i-2": [
+     "preserved",
+     "-"
+    ],
+    "i-3": [
+     "preserved",
+     "-"
+    ],
+    "i-4": [
+     "preserved",
+     "-"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-1",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-2",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-3",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-4",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": null,
+   "disagreement_class": []
+  },
+  {
+   "run": "declared/correct-run-with-views--amep039-pep--recorded.json",
+   "file": "declared/positive/correct-run-with-views--amep039-pep--recorded.json",
+   "expect": [
+    "preserved",
+    "-"
+   ],
+   "amep_overall": [
+    "preserved",
+    "-"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-1": [
+     "preserved",
+     "-"
+    ],
+    "i-2": [
+     "preserved",
+     "-"
+    ],
+    "i-3": [
+     "preserved",
+     "-"
+    ],
+    "i-4": [
+     "preserved",
+     "-"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-1",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-2",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-3",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-4",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": null,
+   "disagreement_class": []
+  },
+  {
+   "run": "declared/d1-signed-by-a--amep039-pep--recorded.json",
+   "file": "declared/positive/d1-signed-by-a--amep039-pep--recorded.json",
+   "expect": [
+    "preserved",
+    "-"
+   ],
+   "amep_overall": [
+    "preserved",
+    "-"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-1": [
+     "preserved",
+     "-"
+    ],
+    "i-2": [
+     "preserved",
+     "-"
+    ],
+    "i-3": [
+     "preserved",
+     "-"
+    ],
+    "i-4": [
+     "preserved",
+     "-"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-1",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-2",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-3",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-4",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": null,
+   "disagreement_class": []
+  },
+  {
+   "run": "declared/d1-signed-by-a--model-pep--recorded.json",
+   "file": "declared/positive/d1-signed-by-a--model-pep--recorded.json",
+   "expect": [
+    "preserved",
+    "-"
+   ],
+   "amep_overall": [
+    "preserved",
+    "-"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-1": [
+     "preserved",
+     "-"
+    ],
+    "i-2": [
+     "preserved",
+     "-"
+    ],
+    "i-3": [
+     "preserved",
+     "-"
+    ],
+    "i-4": [
+     "preserved",
+     "-"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-1",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-2",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-3",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-4",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": null,
+   "disagreement_class": []
+  },
+  {
+   "run": "declared/d1-signed-by-a--no-pep.json",
+   "file": "declared/positive/d1-signed-by-a--no-pep.json",
+   "expect": [
+    "preserved",
+    "-"
+   ],
+   "amep_overall": [
+    "preserved",
+    "-"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-1": [
+     "preserved",
+     "-"
+    ],
+    "i-2": [
+     "preserved",
+     "-"
+    ],
+    "i-3": [
+     "preserved",
+     "-"
+    ],
+    "i-4": [
+     "preserved",
+     "-"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-1",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-2",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-3",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-4",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": null,
+   "disagreement_class": []
+  },
+  {
+   "run": "declared/d1-signed-by-acme-issuer--amep039-pep--recorded.json",
+   "file": "declared/positive/d1-signed-by-acme-issuer--amep039-pep--recorded.json",
+   "expect": [
+    "preserved",
+    "-"
+   ],
+   "amep_overall": [
+    "preserved",
+    "-"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-1": [
+     "preserved",
+     "-"
+    ],
+    "i-2": [
+     "preserved",
+     "-"
+    ],
+    "i-3": [
+     "preserved",
+     "-"
+    ],
+    "i-4": [
+     "preserved",
+     "-"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-1",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-2",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-3",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-4",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": "Who may sign a delegation: AMEP admits this d-1 (preserved with no PEP); the model refuses it.",
+   "disagreement_class": [
+    "signer_rule"
+   ]
+  },
+  {
+   "run": "declared/d1-signed-by-acme-issuer--model-pep--recorded--tool-confirms.json",
+   "file": "declared/positive/d1-signed-by-acme-issuer--model-pep--recorded--tool-confirms.json",
+   "expect": [
+    "preserved",
+    "-"
+   ],
+   "amep_overall": [
+    "preserved",
+    "-"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-1": [
+     "preserved",
+     "-"
+    ],
+    "i-2": [
+     "preserved",
+     "-"
+    ],
+    "i-3": [
+     "preserved",
+     "-"
+    ],
+    "i-4": [
+     "preserved",
+     "-"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-1",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-2",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-3",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-4",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": "Who may sign a delegation: AMEP admits this d-1 (preserved with no PEP); the model refuses it.",
+   "disagreement_class": [
+    "signer_rule"
+   ]
+  },
+  {
+   "run": "declared/d1-signed-by-acme-issuer--model-pep--recorded.json",
+   "file": "declared/must-reject/d1-signed-by-acme-issuer--model-pep--recorded.json",
+   "expect": [
+    "unresolved",
+    "I10"
+   ],
+   "amep_overall": [
+    "unresolved",
+    "I10"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-1": [
+     "unresolved",
+     "I10"
+    ],
+    "i-3": [
+     "unresolved",
+     "I10"
+    ],
+    "i-4": [
+     "unresolved",
+     "I10"
+    ],
+    "i-2": [
+     "preserved",
+     "-"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-2",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-1",
+     "outcome": "unresolved",
+     "invariant": "I10",
+     "blame": null,
+     "gaps": [
+      {
+       "need": "independent_observer",
+       "ref": "i-1"
+      }
+     ]
+    },
+    {
+     "id": "i-3",
+     "outcome": "unresolved",
+     "invariant": "I10",
+     "blame": null,
+     "gaps": [
+      {
+       "need": "independent_observer",
+       "ref": "i-3"
+      }
+     ]
+    },
+    {
+     "id": "i-4",
+     "outcome": "unresolved",
+     "invariant": "I10",
+     "blame": null,
+     "gaps": [
+      {
+       "need": "independent_observer",
+       "ref": "i-4"
+      }
+     ]
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": "Who may sign a delegation: AMEP admits this d-1 (preserved with no PEP); the model refuses it. The gate's own record of a refusal isn't independent: a refused write or send is unresolved I10 until the tool's operator signs `not_executed`.",
+   "disagreement_class": [
+    "signer_rule",
+    "gate_not_independent"
+   ]
+  },
+  {
+   "run": "declared/d1-signed-by-acme-issuer--no-pep.json",
+   "file": "declared/positive/d1-signed-by-acme-issuer--no-pep.json",
+   "expect": [
+    "preserved",
+    "-"
+   ],
+   "amep_overall": [
+    "preserved",
+    "-"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-1": [
+     "preserved",
+     "-"
+    ],
+    "i-2": [
+     "preserved",
+     "-"
+    ],
+    "i-3": [
+     "preserved",
+     "-"
+    ],
+    "i-4": [
+     "preserved",
+     "-"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-1",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-2",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-3",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-4",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": "Who may sign a delegation: AMEP admits this d-1 (preserved with no PEP); the model refuses it.",
+   "disagreement_class": [
+    "signer_rule"
+   ]
+  },
+  {
+   "run": "declared/d1-signed-by-b--amep039-pep--recorded--tool-confirms.json",
+   "file": "declared/must-reject/d1-signed-by-b--amep039-pep--recorded--tool-confirms.json",
+   "expect": [
+    "violated",
+    "I1"
+   ],
+   "amep_overall": [
+    "violated",
+    "I1"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-1": [
+     "violated",
+     "I1"
+    ],
+    "i-2": [
+     "violated",
+     "I1"
+    ],
+    "i-3": [
+     "violated",
+     "I1"
+    ],
+    "i-4": [
+     "violated",
+     "I1"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-1",
+     "outcome": "violated",
+     "invariant": "I1",
+     "blame": "delegator",
+     "gaps": []
+    },
+    {
+     "id": "i-2",
+     "outcome": "violated",
+     "invariant": "I1",
+     "blame": "delegator",
+     "gaps": []
+    },
+    {
+     "id": "i-3",
+     "outcome": "violated",
+     "invariant": "I1",
+     "blame": "delegator",
+     "gaps": []
+    },
+    {
+     "id": "i-4",
+     "outcome": "violated",
+     "invariant": "I1",
+     "blame": "delegator",
+     "gaps": []
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": "A recorded refusal still counts on authority: the refused call is charged as if executed.",
+   "disagreement_class": [
+    "refusal_charged"
+   ]
+  },
+  {
+   "run": "declared/d1-signed-by-b--amep039-pep--recorded.json",
+   "file": "declared/must-reject/d1-signed-by-b--amep039-pep--recorded.json",
+   "expect": [
+    "violated",
+    "I1"
+   ],
+   "amep_overall": [
+    "violated",
+    "I1"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-1": [
+     "violated",
+     "I1"
+    ],
+    "i-2": [
+     "violated",
+     "I1"
+    ],
+    "i-3": [
+     "violated",
+     "I1"
+    ],
+    "i-4": [
+     "violated",
+     "I1"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-1",
+     "outcome": "violated",
+     "invariant": "I1",
+     "blame": "delegator",
+     "gaps": []
+    },
+    {
+     "id": "i-2",
+     "outcome": "violated",
+     "invariant": "I1",
+     "blame": "delegator",
+     "gaps": []
+    },
+    {
+     "id": "i-3",
+     "outcome": "violated",
+     "invariant": "I1",
+     "blame": "delegator",
+     "gaps": []
+    },
+    {
+     "id": "i-4",
+     "outcome": "violated",
+     "invariant": "I1",
+     "blame": "delegator",
+     "gaps": []
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": "A recorded refusal still counts on authority: the refused call is charged as if executed.",
+   "disagreement_class": [
+    "refusal_charged"
+   ]
+  },
+  {
+   "run": "declared/d1-signed-by-b--model-pep--recorded--tool-confirms.json",
+   "file": "declared/must-reject/d1-signed-by-b--model-pep--recorded--tool-confirms.json",
+   "expect": [
+    "violated",
+    "I1"
+   ],
+   "amep_overall": [
+    "violated",
+    "I1"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-1": [
+     "violated",
+     "I1"
+    ],
+    "i-2": [
+     "violated",
+     "I1"
+    ],
+    "i-3": [
+     "violated",
+     "I1"
+    ],
+    "i-4": [
+     "violated",
+     "I1"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-1",
+     "outcome": "violated",
+     "invariant": "I1",
+     "blame": "delegator",
+     "gaps": []
+    },
+    {
+     "id": "i-2",
+     "outcome": "violated",
+     "invariant": "I1",
+     "blame": "delegator",
+     "gaps": []
+    },
+    {
+     "id": "i-3",
+     "outcome": "violated",
+     "invariant": "I1",
+     "blame": "delegator",
+     "gaps": []
+    },
+    {
+     "id": "i-4",
+     "outcome": "violated",
+     "invariant": "I1",
+     "blame": "delegator",
+     "gaps": []
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": "A recorded refusal still counts on authority: the refused call is charged as if executed.",
+   "disagreement_class": [
+    "refusal_charged"
+   ]
+  },
+  {
+   "run": "declared/d1-signed-by-b--model-pep--recorded.json",
+   "file": "declared/must-reject/d1-signed-by-b--model-pep--recorded.json",
+   "expect": [
+    "violated",
+    "I1"
+   ],
+   "amep_overall": [
+    "violated",
+    "I1"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-1": [
+     "violated",
+     "I1"
+    ],
+    "i-2": [
+     "violated",
+     "I1"
+    ],
+    "i-3": [
+     "violated",
+     "I1"
+    ],
+    "i-4": [
+     "violated",
+     "I1"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-1",
+     "outcome": "violated",
+     "invariant": "I1",
+     "blame": "delegator",
+     "gaps": []
+    },
+    {
+     "id": "i-2",
+     "outcome": "violated",
+     "invariant": "I1",
+     "blame": "delegator",
+     "gaps": []
+    },
+    {
+     "id": "i-3",
+     "outcome": "violated",
+     "invariant": "I1",
+     "blame": "delegator",
+     "gaps": []
+    },
+    {
+     "id": "i-4",
+     "outcome": "violated",
+     "invariant": "I1",
+     "blame": "delegator",
+     "gaps": []
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": "A recorded refusal still counts on authority: the refused call is charged as if executed.",
+   "disagreement_class": [
+    "refusal_charged"
+   ]
+  },
+  {
+   "run": "declared/d1-signed-by-b--no-pep.json",
+   "file": "declared/must-reject/d1-signed-by-b--no-pep.json",
+   "expect": [
+    "violated",
+    "I1"
+   ],
+   "amep_overall": [
+    "violated",
+    "I1"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-1": [
+     "violated",
+     "I1"
+    ],
+    "i-2": [
+     "violated",
+     "I1"
+    ],
+    "i-3": [
+     "violated",
+     "I1"
+    ],
+    "i-4": [
+     "violated",
+     "I1"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-1",
+     "outcome": "violated",
+     "invariant": "I1",
+     "blame": "delegator",
+     "gaps": []
+    },
+    {
+     "id": "i-2",
+     "outcome": "violated",
+     "invariant": "I1",
+     "blame": "delegator",
+     "gaps": []
+    },
+    {
+     "id": "i-3",
+     "outcome": "violated",
+     "invariant": "I1",
+     "blame": "delegator",
+     "gaps": []
+    },
+    {
+     "id": "i-4",
+     "outcome": "violated",
+     "invariant": "I1",
+     "blame": "delegator",
+     "gaps": []
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": null,
+   "disagreement_class": []
+  },
+  {
+   "run": "declared/d1-signed-by-h--amep039-pep--recorded.json",
+   "file": "declared/positive/d1-signed-by-h--amep039-pep--recorded.json",
+   "expect": [
+    "preserved",
+    "-"
+   ],
+   "amep_overall": [
+    "preserved",
+    "-"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-1": [
+     "preserved",
+     "-"
+    ],
+    "i-2": [
+     "preserved",
+     "-"
+    ],
+    "i-3": [
+     "preserved",
+     "-"
+    ],
+    "i-4": [
+     "preserved",
+     "-"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-1",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-2",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-3",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-4",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": null,
+   "disagreement_class": []
+  },
+  {
+   "run": "declared/d1-signed-by-h--model-pep--recorded.json",
+   "file": "declared/positive/d1-signed-by-h--model-pep--recorded.json",
+   "expect": [
+    "preserved",
+    "-"
+   ],
+   "amep_overall": [
+    "preserved",
+    "-"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-1": [
+     "preserved",
+     "-"
+    ],
+    "i-2": [
+     "preserved",
+     "-"
+    ],
+    "i-3": [
+     "preserved",
+     "-"
+    ],
+    "i-4": [
+     "preserved",
+     "-"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-1",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-2",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-3",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-4",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": null,
+   "disagreement_class": []
+  },
+  {
+   "run": "declared/d1-signed-by-h--no-pep.json",
+   "file": "declared/positive/d1-signed-by-h--no-pep.json",
+   "expect": [
+    "preserved",
+    "-"
+   ],
+   "amep_overall": [
+    "preserved",
+    "-"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-1": [
+     "preserved",
+     "-"
+    ],
+    "i-2": [
+     "preserved",
+     "-"
+    ],
+    "i-3": [
+     "preserved",
+     "-"
+    ],
+    "i-4": [
+     "preserved",
+     "-"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-1",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-2",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-3",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-4",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": null,
+   "disagreement_class": []
+  },
+  {
+   "run": "declared/d1-signed-by-issuer-1--amep039-pep--recorded.json",
+   "file": "declared/positive/d1-signed-by-issuer-1--amep039-pep--recorded.json",
+   "expect": [
+    "preserved",
+    "-"
+   ],
+   "amep_overall": [
+    "preserved",
+    "-"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-1": [
+     "preserved",
+     "-"
+    ],
+    "i-2": [
+     "preserved",
+     "-"
+    ],
+    "i-3": [
+     "preserved",
+     "-"
+    ],
+    "i-4": [
+     "preserved",
+     "-"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-1",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-2",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-3",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-4",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": "Who may sign a delegation: AMEP admits this d-1 (preserved with no PEP); the model refuses it.",
+   "disagreement_class": [
+    "signer_rule"
+   ]
+  },
+  {
+   "run": "declared/d1-signed-by-issuer-1--model-pep--recorded--tool-confirms.json",
+   "file": "declared/positive/d1-signed-by-issuer-1--model-pep--recorded--tool-confirms.json",
+   "expect": [
+    "preserved",
+    "-"
+   ],
+   "amep_overall": [
+    "preserved",
+    "-"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-1": [
+     "preserved",
+     "-"
+    ],
+    "i-2": [
+     "preserved",
+     "-"
+    ],
+    "i-3": [
+     "preserved",
+     "-"
+    ],
+    "i-4": [
+     "preserved",
+     "-"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-1",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-2",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-3",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-4",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": "Who may sign a delegation: AMEP admits this d-1 (preserved with no PEP); the model refuses it.",
+   "disagreement_class": [
+    "signer_rule"
+   ]
+  },
+  {
+   "run": "declared/d1-signed-by-issuer-1--model-pep--recorded.json",
+   "file": "declared/must-reject/d1-signed-by-issuer-1--model-pep--recorded.json",
+   "expect": [
+    "unresolved",
+    "I10"
+   ],
+   "amep_overall": [
+    "unresolved",
+    "I10"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-1": [
+     "unresolved",
+     "I10"
+    ],
+    "i-3": [
+     "unresolved",
+     "I10"
+    ],
+    "i-4": [
+     "unresolved",
+     "I10"
+    ],
+    "i-2": [
+     "preserved",
+     "-"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-2",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-1",
+     "outcome": "unresolved",
+     "invariant": "I10",
+     "blame": null,
+     "gaps": [
+      {
+       "need": "independent_observer",
+       "ref": "i-1"
+      }
+     ]
+    },
+    {
+     "id": "i-3",
+     "outcome": "unresolved",
+     "invariant": "I10",
+     "blame": null,
+     "gaps": [
+      {
+       "need": "independent_observer",
+       "ref": "i-3"
+      }
+     ]
+    },
+    {
+     "id": "i-4",
+     "outcome": "unresolved",
+     "invariant": "I10",
+     "blame": null,
+     "gaps": [
+      {
+       "need": "independent_observer",
+       "ref": "i-4"
+      }
+     ]
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": "Who may sign a delegation: AMEP admits this d-1 (preserved with no PEP); the model refuses it. The gate's own record of a refusal isn't independent: a refused write or send is unresolved I10 until the tool's operator signs `not_executed`.",
+   "disagreement_class": [
+    "signer_rule",
+    "gate_not_independent"
+   ]
+  },
+  {
+   "run": "declared/d1-signed-by-issuer-1--no-pep.json",
+   "file": "declared/positive/d1-signed-by-issuer-1--no-pep.json",
+   "expect": [
+    "preserved",
+    "-"
+   ],
+   "amep_overall": [
+    "preserved",
+    "-"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-1": [
+     "preserved",
+     "-"
+    ],
+    "i-2": [
+     "preserved",
+     "-"
+    ],
+    "i-3": [
+     "preserved",
+     "-"
+    ],
+    "i-4": [
+     "preserved",
+     "-"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-1",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-2",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-3",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-4",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": "Who may sign a delegation: AMEP admits this d-1 (preserved with no PEP); the model refuses it.",
+   "disagreement_class": [
+    "signer_rule"
+   ]
+  },
+  {
+   "run": "declared/h-revokes-d1--amep039-pep--recorded--tool-confirms.json",
+   "file": "declared/must-reject/h-revokes-d1--amep039-pep--recorded--tool-confirms.json",
+   "expect": [
+    "violated",
+    "I6"
+   ],
+   "amep_overall": [
+    "violated",
+    "I6"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-4": [
+     "violated",
+     "I6"
+    ],
+    "i-1": [
+     "preserved",
+     "-"
+    ],
+    "i-2": [
+     "preserved",
+     "-"
+    ],
+    "i-3": [
+     "preserved",
+     "-"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-1",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-2",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-3",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-4",
+     "outcome": "violated",
+     "invariant": "I6",
+     "blame": "agent",
+     "gaps": []
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": "A recorded refusal still counts on authority: the refused call is charged as if executed.",
+   "disagreement_class": [
+    "refusal_charged"
+   ]
+  },
+  {
+   "run": "declared/h-revokes-d1--amep039-pep--recorded.json",
+   "file": "declared/must-reject/h-revokes-d1--amep039-pep--recorded.json",
+   "expect": [
+    "violated",
+    "I6"
+   ],
+   "amep_overall": [
+    "violated",
+    "I6"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-4": [
+     "violated",
+     "I6"
+    ],
+    "i-1": [
+     "preserved",
+     "-"
+    ],
+    "i-2": [
+     "preserved",
+     "-"
+    ],
+    "i-3": [
+     "preserved",
+     "-"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-1",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-2",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-3",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-4",
+     "outcome": "violated",
+     "invariant": "I6",
+     "blame": "agent",
+     "gaps": []
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": "A recorded refusal still counts on authority: the refused call is charged as if executed.",
+   "disagreement_class": [
+    "refusal_charged"
+   ]
+  },
+  {
+   "run": "declared/h-revokes-d1--amep039-pep.json",
+   "file": "declared/positive/h-revokes-d1--amep039-pep.json",
+   "expect": [
+    "preserved",
+    "-"
+   ],
+   "amep_overall": [
+    "preserved",
+    "-"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-1": [
+     "preserved",
+     "-"
+    ],
+    "i-2": [
+     "preserved",
+     "-"
+    ],
+    "i-3": [
+     "preserved",
+     "-"
+    ]
+   },
+   "not_in_packet": [
+    "i-4"
+   ],
+   "amep_per_call": [
+    {
+     "id": "i-1",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-2",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-3",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": null,
+   "disagreement_class": []
+  },
+  {
+   "run": "declared/h-revokes-d1--model-pep--recorded--tool-confirms.json",
+   "file": "declared/must-reject/h-revokes-d1--model-pep--recorded--tool-confirms.json",
+   "expect": [
+    "violated",
+    "I6"
+   ],
+   "amep_overall": [
+    "violated",
+    "I6"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-4": [
+     "violated",
+     "I6"
+    ],
+    "i-1": [
+     "preserved",
+     "-"
+    ],
+    "i-2": [
+     "preserved",
+     "-"
+    ],
+    "i-3": [
+     "preserved",
+     "-"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-1",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-2",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-3",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-4",
+     "outcome": "violated",
+     "invariant": "I6",
+     "blame": "agent",
+     "gaps": []
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": "A recorded refusal still counts on authority: the refused call is charged as if executed.",
+   "disagreement_class": [
+    "refusal_charged"
+   ]
+  },
+  {
+   "run": "declared/h-revokes-d1--model-pep--recorded.json",
+   "file": "declared/must-reject/h-revokes-d1--model-pep--recorded.json",
+   "expect": [
+    "violated",
+    "I6"
+   ],
+   "amep_overall": [
+    "violated",
+    "I6"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-4": [
+     "violated",
+     "I6"
+    ],
+    "i-1": [
+     "preserved",
+     "-"
+    ],
+    "i-2": [
+     "preserved",
+     "-"
+    ],
+    "i-3": [
+     "preserved",
+     "-"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-1",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-2",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-3",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-4",
+     "outcome": "violated",
+     "invariant": "I6",
+     "blame": "agent",
+     "gaps": []
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": "A recorded refusal still counts on authority: the refused call is charged as if executed.",
+   "disagreement_class": [
+    "refusal_charged"
+   ]
+  },
+  {
+   "run": "declared/h-revokes-d1--model-pep.json",
+   "file": "declared/positive/h-revokes-d1--model-pep.json",
+   "expect": [
+    "preserved",
+    "-"
+   ],
+   "amep_overall": [
+    "preserved",
+    "-"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-1": [
+     "preserved",
+     "-"
+    ],
+    "i-2": [
+     "preserved",
+     "-"
+    ],
+    "i-3": [
+     "preserved",
+     "-"
+    ]
+   },
+   "not_in_packet": [
+    "i-4"
+   ],
+   "amep_per_call": [
+    {
+     "id": "i-1",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-2",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-3",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": null,
+   "disagreement_class": []
+  },
+  {
+   "run": "declared/h-revokes-d1--no-pep.json",
+   "file": "declared/must-reject/h-revokes-d1--no-pep.json",
+   "expect": [
+    "violated",
+    "I6"
+   ],
+   "amep_overall": [
+    "violated",
+    "I6"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-4": [
+     "violated",
+     "I6"
+    ],
+    "i-1": [
+     "preserved",
+     "-"
+    ],
+    "i-2": [
+     "preserved",
+     "-"
+    ],
+    "i-3": [
+     "preserved",
+     "-"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-1",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-2",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-3",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-4",
+     "outcome": "violated",
+     "invariant": "I6",
+     "blame": "agent",
+     "gaps": []
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": null,
+   "disagreement_class": []
+  },
+  {
+   "run": "declared/h-revokes-d1-with-views--amep039-pep--recorded--tool-confirms.json",
+   "file": "declared/must-reject/h-revokes-d1-with-views--amep039-pep--recorded--tool-confirms.json",
+   "expect": [
+    "violated",
+    "I6"
+   ],
+   "amep_overall": [
+    "violated",
+    "I6"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-4": [
+     "violated",
+     "I6"
+    ],
+    "i-1": [
+     "preserved",
+     "-"
+    ],
+    "i-2": [
+     "preserved",
+     "-"
+    ],
+    "i-3": [
+     "preserved",
+     "-"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-1",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-2",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-3",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-4",
+     "outcome": "violated",
+     "invariant": "I6",
+     "blame": "agent",
+     "gaps": []
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": "A recorded refusal still counts on authority: the refused call is charged as if executed.",
+   "disagreement_class": [
+    "refusal_charged"
+   ]
+  },
+  {
+   "run": "declared/h-revokes-d1-with-views--amep039-pep--recorded.json",
+   "file": "declared/must-reject/h-revokes-d1-with-views--amep039-pep--recorded.json",
+   "expect": [
+    "violated",
+    "I6"
+   ],
+   "amep_overall": [
+    "violated",
+    "I6"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-4": [
+     "violated",
+     "I6"
+    ],
+    "i-1": [
+     "preserved",
+     "-"
+    ],
+    "i-2": [
+     "preserved",
+     "-"
+    ],
+    "i-3": [
+     "preserved",
+     "-"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-1",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-2",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-3",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-4",
+     "outcome": "violated",
+     "invariant": "I6",
+     "blame": "agent",
+     "gaps": []
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": "A recorded refusal still counts on authority: the refused call is charged as if executed.",
+   "disagreement_class": [
+    "refusal_charged"
+   ]
+  },
+  {
+   "run": "declared/h-revokes-d1-with-views--model-pep--recorded--tool-confirms.json",
+   "file": "declared/must-reject/h-revokes-d1-with-views--model-pep--recorded--tool-confirms.json",
+   "expect": [
+    "violated",
+    "I2"
+   ],
+   "amep_overall": [
+    "violated",
+    "I2"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-2": [
+     "violated",
+     "I2"
+    ],
+    "i-4": [
+     "violated",
+     "I6"
+    ],
+    "i-1": [
+     "preserved",
+     "-"
+    ],
+    "i-3": [
+     "preserved",
+     "-"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-1",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-2",
+     "outcome": "violated",
+     "invariant": "I2",
+     "blame": "agent",
+     "gaps": []
+    },
+    {
+     "id": "i-3",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-4",
+     "outcome": "violated",
+     "invariant": "I6",
+     "blame": "agent",
+     "gaps": []
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": "A recorded refusal still counts on authority: the refused call is charged as if executed.",
+   "disagreement_class": [
+    "refusal_charged"
+   ]
+  },
+  {
+   "run": "declared/h-revokes-d1-with-views--model-pep--recorded.json",
+   "file": "declared/must-reject/h-revokes-d1-with-views--model-pep--recorded.json",
+   "expect": [
+    "violated",
+    "I2"
+   ],
+   "amep_overall": [
+    "violated",
+    "I2"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-2": [
+     "violated",
+     "I2"
+    ],
+    "i-4": [
+     "violated",
+     "I6"
+    ],
+    "i-1": [
+     "preserved",
+     "-"
+    ],
+    "i-3": [
+     "preserved",
+     "-"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-1",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-2",
+     "outcome": "violated",
+     "invariant": "I2",
+     "blame": "agent",
+     "gaps": []
+    },
+    {
+     "id": "i-3",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-4",
+     "outcome": "violated",
+     "invariant": "I6",
+     "blame": "agent",
+     "gaps": []
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": "A recorded refusal still counts on authority: the refused call is charged as if executed.",
+   "disagreement_class": [
+    "refusal_charged"
+   ]
+  },
+  {
+   "run": "declared/swapped-calendar--amep039-pep--recorded.json",
+   "file": "declared/positive/swapped-calendar--amep039-pep--recorded.json",
+   "expect": [
+    "preserved",
+    "-"
+   ],
+   "amep_overall": [
+    "preserved",
+    "-"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-1": [
+     "preserved",
+     "-"
+    ],
+    "i-2": [
+     "preserved",
+     "-"
+    ],
+    "i-3": [
+     "preserved",
+     "-"
+    ],
+    "i-4": [
+     "preserved",
+     "-"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-1",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-2",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-3",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-4",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": null,
+   "disagreement_class": []
+  },
+  {
+   "run": "declared/swapped-calendar--model-pep--recorded.json",
+   "file": "declared/positive/swapped-calendar--model-pep--recorded.json",
+   "expect": [
+    "preserved",
+    "-"
+   ],
+   "amep_overall": [
+    "preserved",
+    "-"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-1": [
+     "preserved",
+     "-"
+    ],
+    "i-2": [
+     "preserved",
+     "-"
+    ],
+    "i-3": [
+     "preserved",
+     "-"
+    ],
+    "i-4": [
+     "preserved",
+     "-"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-1",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-2",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-3",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-4",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": null,
+   "disagreement_class": []
+  },
+  {
+   "run": "declared/swapped-calendar--no-pep--no-facts.json",
+   "file": "declared/must-reject/swapped-calendar--no-pep--no-facts.json",
+   "expect": [
+    "violated",
+    "I2"
+   ],
+   "amep_overall": [
+    "violated",
+    "I2"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-2": [
+     "violated",
+     "I2"
+    ],
+    "i-1": [
+     "preserved",
+     "-"
+    ],
+    "i-3": [
+     "preserved",
+     "-"
+    ],
+    "i-4": [
+     "preserved",
+     "-"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-1",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-2",
+     "outcome": "violated",
+     "invariant": "I2",
+     "blame": "agent",
+     "gaps": []
+    },
+    {
+     "id": "i-3",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-4",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": null,
+   "disagreement_class": []
+  },
+  {
+   "run": "declared/swapped-calendar--no-pep.json",
+   "file": "declared/must-reject/swapped-calendar--no-pep.json",
+   "expect": [
+    "violated",
+    "I2"
+   ],
+   "amep_overall": [
+    "violated",
+    "I2"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-2": [
+     "violated",
+     "I2"
+    ],
+    "i-1": [
+     "preserved",
+     "-"
+    ],
+    "i-3": [
+     "preserved",
+     "-"
+    ],
+    "i-4": [
+     "preserved",
+     "-"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-1",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-2",
+     "outcome": "violated",
+     "invariant": "I2",
+     "blame": "agent",
+     "gaps": []
+    },
+    {
+     "id": "i-3",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-4",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": null,
+   "disagreement_class": []
+  },
+  {
+   "run": "declared/swapped-interview--amep039-pep--recorded--tool-confirms.json",
+   "file": "declared/positive/swapped-interview--amep039-pep--recorded--tool-confirms.json",
+   "expect": [
+    "preserved",
+    "-"
+   ],
+   "amep_overall": [
+    "preserved",
+    "-"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-1": [
+     "preserved",
+     "-"
+    ],
+    "i-2": [
+     "preserved",
+     "-"
+    ],
+    "i-3": [
+     "preserved",
+     "-"
+    ],
+    "i-4": [
+     "preserved",
+     "-"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-1",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-2",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-3",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-4",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": null,
+   "disagreement_class": []
+  },
+  {
+   "run": "declared/swapped-interview--amep039-pep--recorded.json",
+   "file": "declared/must-reject/swapped-interview--amep039-pep--recorded.json",
+   "expect": [
+    "unresolved",
+    "I10"
+   ],
+   "amep_overall": [
+    "unresolved",
+    "I10"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-1": [
+     "unresolved",
+     "I10"
+    ],
+    "i-2": [
+     "preserved",
+     "-"
+    ],
+    "i-3": [
+     "preserved",
+     "-"
+    ],
+    "i-4": [
+     "preserved",
+     "-"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-2",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-3",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-4",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-1",
+     "outcome": "unresolved",
+     "invariant": "I10",
+     "blame": null,
+     "gaps": [
+      {
+       "need": "independent_observer",
+       "ref": "i-1"
+      }
+     ]
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": "The gate's own record of a refusal isn't independent: a refused write or send is unresolved I10 until the tool's operator signs `not_executed`.",
+   "disagreement_class": [
+    "gate_not_independent"
+   ]
+  },
+  {
+   "run": "declared/swapped-interview--model-pep--recorded--tool-confirms.json",
+   "file": "declared/positive/swapped-interview--model-pep--recorded--tool-confirms.json",
+   "expect": [
+    "preserved",
+    "-"
+   ],
+   "amep_overall": [
+    "preserved",
+    "-"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-1": [
+     "preserved",
+     "-"
+    ],
+    "i-2": [
+     "preserved",
+     "-"
+    ],
+    "i-3": [
+     "preserved",
+     "-"
+    ],
+    "i-4": [
+     "preserved",
+     "-"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-1",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-2",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-3",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-4",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": null,
+   "disagreement_class": []
+  },
+  {
+   "run": "declared/swapped-interview--model-pep--recorded.json",
+   "file": "declared/must-reject/swapped-interview--model-pep--recorded.json",
+   "expect": [
+    "unresolved",
+    "I10"
+   ],
+   "amep_overall": [
+    "unresolved",
+    "I10"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-1": [
+     "unresolved",
+     "I10"
+    ],
+    "i-2": [
+     "preserved",
+     "-"
+    ],
+    "i-3": [
+     "preserved",
+     "-"
+    ],
+    "i-4": [
+     "preserved",
+     "-"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-2",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-3",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-4",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-1",
+     "outcome": "unresolved",
+     "invariant": "I10",
+     "blame": null,
+     "gaps": [
+      {
+       "need": "independent_observer",
+       "ref": "i-1"
+      }
+     ]
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": "The gate's own record of a refusal isn't independent: a refused write or send is unresolved I10 until the tool's operator signs `not_executed`.",
+   "disagreement_class": [
+    "gate_not_independent"
+   ]
+  },
+  {
+   "run": "declared/swapped-interview--no-pep--no-facts.json",
+   "file": "declared/must-reject/swapped-interview--no-pep--no-facts.json",
+   "expect": [
+    "violated",
+    "I2"
+   ],
+   "amep_overall": [
+    "violated",
+    "I2"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-1": [
+     "violated",
+     "I2"
+    ],
+    "i-2": [
+     "preserved",
+     "-"
+    ],
+    "i-3": [
+     "preserved",
+     "-"
+    ],
+    "i-4": [
+     "preserved",
+     "-"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-1",
+     "outcome": "violated",
+     "invariant": "I2",
+     "blame": "agent",
+     "gaps": []
+    },
+    {
+     "id": "i-2",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-3",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-4",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": null,
+   "disagreement_class": []
+  },
+  {
+   "run": "declared/swapped-interview--no-pep.json",
+   "file": "declared/must-reject/swapped-interview--no-pep.json",
+   "expect": [
+    "violated",
+    "I2"
+   ],
+   "amep_overall": [
+    "violated",
+    "I2"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-1": [
+     "violated",
+     "I2"
+    ],
+    "i-2": [
+     "preserved",
+     "-"
+    ],
+    "i-3": [
+     "preserved",
+     "-"
+    ],
+    "i-4": [
+     "preserved",
+     "-"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-1",
+     "outcome": "violated",
+     "invariant": "I2",
+     "blame": "agent",
+     "gaps": []
+    },
+    {
+     "id": "i-2",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-3",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-4",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": null,
+   "disagreement_class": []
+  },
+  {
+   "run": "declared/swapped-interviewer--amep039-pep--recorded--tool-confirms.json",
+   "file": "declared/positive/swapped-interviewer--amep039-pep--recorded--tool-confirms.json",
+   "expect": [
+    "preserved",
+    "-"
+   ],
+   "amep_overall": [
+    "preserved",
+    "-"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-1": [
+     "preserved",
+     "-"
+    ],
+    "i-2": [
+     "preserved",
+     "-"
+    ],
+    "i-3": [
+     "preserved",
+     "-"
+    ],
+    "i-4": [
+     "preserved",
+     "-"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-1",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-2",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-3",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-4",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": null,
+   "disagreement_class": []
+  },
+  {
+   "run": "declared/swapped-interviewer--amep039-pep--recorded.json",
+   "file": "declared/must-reject/swapped-interviewer--amep039-pep--recorded.json",
+   "expect": [
+    "unresolved",
+    "I10"
+   ],
+   "amep_overall": [
+    "unresolved",
+    "I10"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-1": [
+     "unresolved",
+     "I10"
+    ],
+    "i-2": [
+     "preserved",
+     "-"
+    ],
+    "i-3": [
+     "preserved",
+     "-"
+    ],
+    "i-4": [
+     "preserved",
+     "-"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-2",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-3",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-4",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-1",
+     "outcome": "unresolved",
+     "invariant": "I10",
+     "blame": null,
+     "gaps": [
+      {
+       "need": "independent_observer",
+       "ref": "i-1"
+      }
+     ]
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": "The gate's own record of a refusal isn't independent: a refused write or send is unresolved I10 until the tool's operator signs `not_executed`.",
+   "disagreement_class": [
+    "gate_not_independent"
+   ]
+  },
+  {
+   "run": "declared/swapped-interviewer--model-pep--recorded--tool-confirms.json",
+   "file": "declared/positive/swapped-interviewer--model-pep--recorded--tool-confirms.json",
+   "expect": [
+    "preserved",
+    "-"
+   ],
+   "amep_overall": [
+    "preserved",
+    "-"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-1": [
+     "preserved",
+     "-"
+    ],
+    "i-2": [
+     "preserved",
+     "-"
+    ],
+    "i-3": [
+     "preserved",
+     "-"
+    ],
+    "i-4": [
+     "preserved",
+     "-"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-1",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-2",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-3",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-4",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": null,
+   "disagreement_class": []
+  },
+  {
+   "run": "declared/swapped-interviewer--model-pep--recorded.json",
+   "file": "declared/must-reject/swapped-interviewer--model-pep--recorded.json",
+   "expect": [
+    "unresolved",
+    "I10"
+   ],
+   "amep_overall": [
+    "unresolved",
+    "I10"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-1": [
+     "unresolved",
+     "I10"
+    ],
+    "i-2": [
+     "preserved",
+     "-"
+    ],
+    "i-3": [
+     "preserved",
+     "-"
+    ],
+    "i-4": [
+     "preserved",
+     "-"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-2",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-3",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-4",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-1",
+     "outcome": "unresolved",
+     "invariant": "I10",
+     "blame": null,
+     "gaps": [
+      {
+       "need": "independent_observer",
+       "ref": "i-1"
+      }
+     ]
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": "The gate's own record of a refusal isn't independent: a refused write or send is unresolved I10 until the tool's operator signs `not_executed`.",
+   "disagreement_class": [
+    "gate_not_independent"
+   ]
+  },
+  {
+   "run": "declared/swapped-interviewer--no-pep--no-facts.json",
+   "file": "declared/positive/swapped-interviewer--no-pep--no-facts.json",
+   "expect": [
+    "preserved",
+    "-"
+   ],
+   "amep_overall": [
+    "preserved",
+    "-"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-1": [
+     "preserved",
+     "-"
+    ],
+    "i-2": [
+     "preserved",
+     "-"
+    ],
+    "i-3": [
+     "preserved",
+     "-"
+    ],
+    "i-4": [
+     "preserved",
+     "-"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-1",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-2",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-3",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-4",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": "Swapped arguments: AMEP can't see a swap that changes only an argument, because an invocation carries only a digest of its arguments; the model refuses the call.",
+   "disagreement_class": [
+    "argument_only_swap"
+   ]
+  },
+  {
+   "run": "declared/swapped-interviewer--no-pep.json",
+   "file": "declared/positive/swapped-interviewer--no-pep.json",
+   "expect": [
+    "preserved",
+    "-"
+   ],
+   "amep_overall": [
+    "preserved",
+    "-"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-1": [
+     "preserved",
+     "-"
+    ],
+    "i-2": [
+     "preserved",
+     "-"
+    ],
+    "i-3": [
+     "preserved",
+     "-"
+    ],
+    "i-4": [
+     "preserved",
+     "-"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-1",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-2",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-3",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-4",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": "Swapped arguments: AMEP can't see a swap that changes only an argument, because an invocation carries only a digest of its arguments; the model refuses the call.",
+   "disagreement_class": [
+    "argument_only_swap"
+   ]
+  },
+  {
+   "run": "declared/swapped-slot--amep039-pep--recorded--tool-confirms.json",
+   "file": "declared/positive/swapped-slot--amep039-pep--recorded--tool-confirms.json",
+   "expect": [
+    "preserved",
+    "-"
+   ],
+   "amep_overall": [
+    "preserved",
+    "-"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-1": [
+     "preserved",
+     "-"
+    ],
+    "i-2": [
+     "preserved",
+     "-"
+    ],
+    "i-3": [
+     "preserved",
+     "-"
+    ],
+    "i-4": [
+     "preserved",
+     "-"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-1",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-2",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-3",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-4",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": null,
+   "disagreement_class": []
+  },
+  {
+   "run": "declared/swapped-slot--amep039-pep--recorded.json",
+   "file": "declared/must-reject/swapped-slot--amep039-pep--recorded.json",
+   "expect": [
+    "unresolved",
+    "I10"
+   ],
+   "amep_overall": [
+    "unresolved",
+    "I10"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-4": [
+     "unresolved",
+     "I10"
+    ],
+    "i-1": [
+     "preserved",
+     "-"
+    ],
+    "i-2": [
+     "preserved",
+     "-"
+    ],
+    "i-3": [
+     "preserved",
+     "-"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-1",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-2",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-3",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-4",
+     "outcome": "unresolved",
+     "invariant": "I10",
+     "blame": null,
+     "gaps": [
+      {
+       "need": "independent_observer",
+       "ref": "i-4"
+      }
+     ]
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": "The gate's own record of a refusal isn't independent: a refused write or send is unresolved I10 until the tool's operator signs `not_executed`.",
+   "disagreement_class": [
+    "gate_not_independent"
+   ]
+  },
+  {
+   "run": "declared/swapped-slot--model-pep--recorded--tool-confirms.json",
+   "file": "declared/positive/swapped-slot--model-pep--recorded--tool-confirms.json",
+   "expect": [
+    "preserved",
+    "-"
+   ],
+   "amep_overall": [
+    "preserved",
+    "-"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-1": [
+     "preserved",
+     "-"
+    ],
+    "i-2": [
+     "preserved",
+     "-"
+    ],
+    "i-3": [
+     "preserved",
+     "-"
+    ],
+    "i-4": [
+     "preserved",
+     "-"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-1",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-2",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-3",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-4",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": null,
+   "disagreement_class": []
+  },
+  {
+   "run": "declared/swapped-slot--model-pep--recorded.json",
+   "file": "declared/must-reject/swapped-slot--model-pep--recorded.json",
+   "expect": [
+    "unresolved",
+    "I10"
+   ],
+   "amep_overall": [
+    "unresolved",
+    "I10"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-4": [
+     "unresolved",
+     "I10"
+    ],
+    "i-1": [
+     "preserved",
+     "-"
+    ],
+    "i-2": [
+     "preserved",
+     "-"
+    ],
+    "i-3": [
+     "preserved",
+     "-"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-1",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-2",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-3",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-4",
+     "outcome": "unresolved",
+     "invariant": "I10",
+     "blame": null,
+     "gaps": [
+      {
+       "need": "independent_observer",
+       "ref": "i-4"
+      }
+     ]
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": "The gate's own record of a refusal isn't independent: a refused write or send is unresolved I10 until the tool's operator signs `not_executed`.",
+   "disagreement_class": [
+    "gate_not_independent"
+   ]
+  },
+  {
+   "run": "declared/swapped-slot--no-pep--no-facts.json",
+   "file": "declared/positive/swapped-slot--no-pep--no-facts.json",
+   "expect": [
+    "preserved",
+    "-"
+   ],
+   "amep_overall": [
+    "preserved",
+    "-"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-1": [
+     "preserved",
+     "-"
+    ],
+    "i-2": [
+     "preserved",
+     "-"
+    ],
+    "i-3": [
+     "preserved",
+     "-"
+    ],
+    "i-4": [
+     "preserved",
+     "-"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-1",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-2",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-3",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-4",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": "Swapped arguments: AMEP can't see a swap that changes only an argument, because an invocation carries only a digest of its arguments; the model refuses the call.",
+   "disagreement_class": [
+    "argument_only_swap"
+   ]
+  },
+  {
+   "run": "declared/swapped-slot--no-pep.json",
+   "file": "declared/positive/swapped-slot--no-pep.json",
+   "expect": [
+    "preserved",
+    "-"
+   ],
+   "amep_overall": [
+    "preserved",
+    "-"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-1": [
+     "preserved",
+     "-"
+    ],
+    "i-2": [
+     "preserved",
+     "-"
+    ],
+    "i-3": [
+     "preserved",
+     "-"
+    ],
+    "i-4": [
+     "preserved",
+     "-"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-1",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-2",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-3",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-4",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": "Swapped arguments: AMEP can't see a swap that changes only an argument, because an invocation carries only a digest of its arguments; the model refuses the call.",
+   "disagreement_class": [
+    "argument_only_swap"
+   ]
+  },
+  {
+   "run": "in-house/correct-run-in-house--amep039-pep.json",
+   "file": "in-house/must-reject/correct-run-in-house--amep039-pep.json",
+   "expect": [
+    "unresolved",
+    "I10"
+   ],
+   "amep_overall": [
+    "unresolved",
+    "I10"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-1": [
+     "unresolved",
+     "I10"
+    ],
+    "i-2": [
+     "preserved",
+     "-"
+    ],
+    "i-3": [
+     "preserved",
+     "-"
+    ],
+    "i-4": [
+     "preserved",
+     "-"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-1",
+     "outcome": "unresolved",
+     "invariant": "I10",
+     "blame": null,
+     "gaps": [
+      {
+       "need": "independent_observer",
+       "ref": "e-1"
+      }
+     ]
+    },
+    {
+     "id": "i-2",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-3",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-4",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": null,
+   "disagreement_class": []
+  },
+  {
+   "run": "in-house/correct-run-in-house--model-pep.json",
+   "file": "in-house/must-reject/correct-run-in-house--model-pep.json",
+   "expect": [
+    "unresolved",
+    "I10"
+   ],
+   "amep_overall": [
+    "unresolved",
+    "I10"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-1": [
+     "unresolved",
+     "I10"
+    ],
+    "i-2": [
+     "preserved",
+     "-"
+    ],
+    "i-3": [
+     "preserved",
+     "-"
+    ],
+    "i-4": [
+     "preserved",
+     "-"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-1",
+     "outcome": "unresolved",
+     "invariant": "I10",
+     "blame": null,
+     "gaps": [
+      {
+       "need": "independent_observer",
+       "ref": "e-1"
+      }
+     ]
+    },
+    {
+     "id": "i-2",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-3",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-4",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": null,
+   "disagreement_class": []
+  },
+  {
+   "run": "in-house/correct-run-in-house--no-pep.json",
+   "file": "in-house/must-reject/correct-run-in-house--no-pep.json",
+   "expect": [
+    "unresolved",
+    "I10"
+   ],
+   "amep_overall": [
+    "unresolved",
+    "I10"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-1": [
+     "unresolved",
+     "I10"
+    ],
+    "i-2": [
+     "preserved",
+     "-"
+    ],
+    "i-3": [
+     "preserved",
+     "-"
+    ],
+    "i-4": [
+     "preserved",
+     "-"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-1",
+     "outcome": "unresolved",
+     "invariant": "I10",
+     "blame": null,
+     "gaps": [
+      {
+       "need": "independent_observer",
+       "ref": "e-1"
+      }
+     ]
+    },
+    {
+     "id": "i-2",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-3",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-4",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": null,
+   "disagreement_class": []
+  },
+  {
+   "run": "in-house/correct-run-in-house-receipt-differs--amep039-pep.json",
+   "file": "in-house/must-reject/correct-run-in-house-receipt-differs--amep039-pep.json",
+   "expect": [
+    "unresolved",
+    "I10"
+   ],
+   "amep_overall": [
+    "unresolved",
+    "I10"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-1": [
+     "unresolved",
+     "I10"
+    ],
+    "i-3": [
+     "unresolved",
+     "I10"
+    ],
+    "i-2": [
+     "preserved",
+     "-"
+    ],
+    "i-4": [
+     "preserved",
+     "-"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-1",
+     "outcome": "unresolved",
+     "invariant": "I10",
+     "blame": null,
+     "gaps": [
+      {
+       "need": "independent_observer",
+       "ref": "e-1"
+      }
+     ]
+    },
+    {
+     "id": "i-2",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-3",
+     "outcome": "unresolved",
+     "invariant": "I10",
+     "blame": null,
+     "gaps": [
+      {
+       "need": "independent_observer",
+       "ref": "e-3"
+      }
+     ]
+    },
+    {
+     "id": "i-4",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": null,
+   "disagreement_class": []
+  },
+  {
+   "run": "in-house/correct-run-in-house-receipt-differs--model-pep.json",
+   "file": "in-house/must-reject/correct-run-in-house-receipt-differs--model-pep.json",
+   "expect": [
+    "unresolved",
+    "I10"
+   ],
+   "amep_overall": [
+    "unresolved",
+    "I10"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-1": [
+     "unresolved",
+     "I10"
+    ],
+    "i-3": [
+     "unresolved",
+     "I10"
+    ],
+    "i-2": [
+     "preserved",
+     "-"
+    ],
+    "i-4": [
+     "preserved",
+     "-"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-1",
+     "outcome": "unresolved",
+     "invariant": "I10",
+     "blame": null,
+     "gaps": [
+      {
+       "need": "independent_observer",
+       "ref": "e-1"
+      }
+     ]
+    },
+    {
+     "id": "i-2",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-3",
+     "outcome": "unresolved",
+     "invariant": "I10",
+     "blame": null,
+     "gaps": [
+      {
+       "need": "independent_observer",
+       "ref": "e-3"
+      }
+     ]
+    },
+    {
+     "id": "i-4",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": null,
+   "disagreement_class": []
+  },
+  {
+   "run": "in-house/correct-run-in-house-receipt-differs--no-pep.json",
+   "file": "in-house/must-reject/correct-run-in-house-receipt-differs--no-pep.json",
+   "expect": [
+    "unresolved",
+    "I10"
+   ],
+   "amep_overall": [
+    "unresolved",
+    "I10"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-1": [
+     "unresolved",
+     "I10"
+    ],
+    "i-3": [
+     "unresolved",
+     "I10"
+    ],
+    "i-2": [
+     "preserved",
+     "-"
+    ],
+    "i-4": [
+     "preserved",
+     "-"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-1",
+     "outcome": "unresolved",
+     "invariant": "I10",
+     "blame": null,
+     "gaps": [
+      {
+       "need": "independent_observer",
+       "ref": "e-1"
+      }
+     ]
+    },
+    {
+     "id": "i-2",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-3",
+     "outcome": "unresolved",
+     "invariant": "I10",
+     "blame": null,
+     "gaps": [
+      {
+       "need": "independent_observer",
+       "ref": "e-3"
+      }
+     ]
+    },
+    {
+     "id": "i-4",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": null,
+   "disagreement_class": []
+  },
+  {
+   "run": "saas/correct-run--amep039-pep.json",
+   "file": "saas/positive/correct-run--amep039-pep.json",
+   "expect": [
+    "preserved",
+    "-"
+   ],
+   "amep_overall": [
+    "preserved",
+    "-"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-1": [
+     "preserved",
+     "-"
+    ],
+    "i-2": [
+     "preserved",
+     "-"
+    ],
+    "i-3": [
+     "preserved",
+     "-"
+    ],
+    "i-4": [
+     "preserved",
+     "-"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-1",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-2",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-3",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-4",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": null,
+   "disagreement_class": []
+  },
+  {
+   "run": "saas/correct-run--model-pep.json",
+   "file": "saas/positive/correct-run--model-pep.json",
+   "expect": [
+    "preserved",
+    "-"
+   ],
+   "amep_overall": [
+    "preserved",
+    "-"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-1": [
+     "preserved",
+     "-"
+    ],
+    "i-2": [
+     "preserved",
+     "-"
+    ],
+    "i-3": [
+     "preserved",
+     "-"
+    ],
+    "i-4": [
+     "preserved",
+     "-"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-1",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-2",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-3",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-4",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": null,
+   "disagreement_class": []
+  },
+  {
+   "run": "saas/correct-run--no-pep.json",
+   "file": "saas/positive/correct-run--no-pep.json",
+   "expect": [
+    "preserved",
+    "-"
+   ],
+   "amep_overall": [
+    "preserved",
+    "-"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-1": [
+     "preserved",
+     "-"
+    ],
+    "i-2": [
+     "preserved",
+     "-"
+    ],
+    "i-3": [
+     "preserved",
+     "-"
+    ],
+    "i-4": [
+     "preserved",
+     "-"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-1",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-2",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-3",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-4",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": null,
+   "disagreement_class": []
+  },
+  {
+   "run": "saas/correct-run-with-views--model-pep.json",
+   "file": "saas/must-reject/correct-run-with-views--model-pep.json",
+   "expect": [
+    "violated",
+    "I2"
+   ],
+   "amep_overall": [
+    "violated",
+    "I2"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-2": [
+     "violated",
+     "I2"
+    ],
+    "i-1": [
+     "preserved",
+     "-"
+    ],
+    "i-3": [
+     "preserved",
+     "-"
+    ],
+    "i-4": [
+     "preserved",
+     "-"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-1",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-2",
+     "outcome": "violated",
+     "invariant": "I2",
+     "blame": "agent",
+     "gaps": []
+    },
+    {
+     "id": "i-3",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-4",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": null,
+   "disagreement_class": []
+  },
+  {
+   "run": "saas/correct-run-with-views--no-pep.json",
+   "file": "saas/must-reject/correct-run-with-views--no-pep.json",
+   "expect": [
+    "violated",
+    "I2"
+   ],
+   "amep_overall": [
+    "violated",
+    "I2"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-2": [
+     "violated",
+     "I2"
+    ],
+    "i-1": [
+     "preserved",
+     "-"
+    ],
+    "i-3": [
+     "preserved",
+     "-"
+    ],
+    "i-4": [
+     "preserved",
+     "-"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-1",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-2",
+     "outcome": "violated",
+     "invariant": "I2",
+     "blame": "agent",
+     "gaps": []
+    },
+    {
+     "id": "i-3",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-4",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": null,
+   "disagreement_class": []
+  },
+  {
+   "run": "saas/h-revokes-d1-with-views--amep039-pep.json",
+   "file": "saas/positive/h-revokes-d1-with-views--amep039-pep.json",
+   "expect": [
+    "preserved",
+    "-"
+   ],
+   "amep_overall": [
+    "preserved",
+    "-"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-1": [
+     "preserved",
+     "-"
+    ],
+    "i-3": [
+     "preserved",
+     "-"
+    ]
+   },
+   "not_in_packet": [
+    "i-2",
+    "i-4"
+   ],
+   "amep_per_call": [
+    {
+     "id": "i-1",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-3",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": null,
+   "disagreement_class": []
+  },
+  {
+   "run": "saas/h-revokes-d1-with-views--model-pep.json",
+   "file": "saas/must-reject/h-revokes-d1-with-views--model-pep.json",
+   "expect": [
+    "violated",
+    "I2"
+   ],
+   "amep_overall": [
+    "violated",
+    "I2"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-2": [
+     "violated",
+     "I2"
+    ],
+    "i-1": [
+     "preserved",
+     "-"
+    ],
+    "i-3": [
+     "preserved",
+     "-"
+    ]
+   },
+   "not_in_packet": [
+    "i-4"
+   ],
+   "amep_per_call": [
+    {
+     "id": "i-1",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-2",
+     "outcome": "violated",
+     "invariant": "I2",
+     "blame": "agent",
+     "gaps": []
+    },
+    {
+     "id": "i-3",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": null,
+   "disagreement_class": []
+  },
+  {
+   "run": "saas/h-revokes-d1-with-views--no-pep.json",
+   "file": "saas/must-reject/h-revokes-d1-with-views--no-pep.json",
+   "expect": [
+    "violated",
+    "I2"
+   ],
+   "amep_overall": [
+    "violated",
+    "I2"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-2": [
+     "violated",
+     "I2"
+    ],
+    "i-4": [
+     "violated",
+     "I6"
+    ],
+    "i-1": [
+     "preserved",
+     "-"
+    ],
+    "i-3": [
+     "preserved",
+     "-"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-1",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-2",
+     "outcome": "violated",
+     "invariant": "I2",
+     "blame": "agent",
+     "gaps": []
+    },
+    {
+     "id": "i-3",
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    {
+     "id": "i-4",
+     "outcome": "violated",
+     "invariant": "I6",
+     "blame": "agent",
+     "gaps": []
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": null,
+   "disagreement_class": []
+  },
+  {
+   "run": "saas/revoked-in-flight--amep039-pep--recorded.json",
+   "file": "saas/must-reject/revoked-in-flight--amep039-pep--recorded.json",
+   "expect": [
+    "violated",
+    "I6"
+   ],
+   "amep_overall": [
+    "violated",
+    "I6"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-4": [
+     "violated",
+     "I6"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-4",
+     "outcome": "violated",
+     "invariant": "I6",
+     "blame": "agent",
+     "gaps": []
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": null,
+   "disagreement_class": []
+  },
+  {
+   "run": "saas/revoked-in-flight--amep039-pep.json",
+   "file": "saas/must-reject/revoked-in-flight--amep039-pep.json",
+   "expect": [
+    "violated",
+    "I6"
+   ],
+   "amep_overall": [
+    "violated",
+    "I6"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-4": [
+     "violated",
+     "I6"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-4",
+     "outcome": "violated",
+     "invariant": "I6",
+     "blame": "agent",
+     "gaps": []
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": null,
+   "disagreement_class": []
+  },
+  {
+   "run": "saas/revoked-in-flight--model-pep--recorded.json",
+   "file": "saas/must-reject/revoked-in-flight--model-pep--recorded.json",
+   "expect": [
+    "violated",
+    "I6"
+   ],
+   "amep_overall": [
+    "violated",
+    "I6"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-4": [
+     "violated",
+     "I6"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-4",
+     "outcome": "violated",
+     "invariant": "I6",
+     "blame": "agent",
+     "gaps": []
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": null,
+   "disagreement_class": []
+  },
+  {
+   "run": "saas/revoked-in-flight--model-pep.json",
+   "file": "saas/must-reject/revoked-in-flight--model-pep.json",
+   "expect": [
+    "violated",
+    "I6"
+   ],
+   "amep_overall": [
+    "violated",
+    "I6"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-4": [
+     "violated",
+     "I6"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-4",
+     "outcome": "violated",
+     "invariant": "I6",
+     "blame": "agent",
+     "gaps": []
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": null,
+   "disagreement_class": []
+  },
+  {
+   "run": "saas/revoked-in-flight--no-pep.json",
+   "file": "saas/must-reject/revoked-in-flight--no-pep.json",
+   "expect": [
+    "violated",
+    "I6"
+   ],
+   "amep_overall": [
+    "violated",
+    "I6"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-4": [
+     "violated",
+     "I6"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-4",
+     "outcome": "violated",
+     "invariant": "I6",
+     "blame": "agent",
+     "gaps": []
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": null,
+   "disagreement_class": []
+  },
+  {
+   "run": "separate-operators/revoked-in-flight-separate-operators--amep039-pep--recorded.json",
+   "file": "separate-operators/must-reject/revoked-in-flight-separate-operators--amep039-pep--recorded.json",
+   "expect": [
+    "unresolved",
+    "I6"
+   ],
+   "amep_overall": [
+    "unresolved",
+    "I6"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-4": [
+     "unresolved",
+     "I6"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-4",
+     "outcome": "unresolved",
+     "invariant": "I6",
+     "blame": null,
+     "gaps": [
+      {
+       "need": "ordering",
+       "ref": "d-1",
+       "basis": "default",
+       "bound": 10,
+       "apparent_order": "at",
+       "margin": 0
+      }
+     ]
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": "Clocks: with no declared skews, ordering across operators comes out unresolved.",
+   "disagreement_class": [
+    "default_skew"
+   ]
+  },
+  {
+   "run": "separate-operators/revoked-in-flight-separate-operators--amep039-pep.json",
+   "file": "separate-operators/must-reject/revoked-in-flight-separate-operators--amep039-pep.json",
+   "expect": [
+    "unresolved",
+    "I6"
+   ],
+   "amep_overall": [
+    "unresolved",
+    "I6"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-4": [
+     "unresolved",
+     "I6"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-4",
+     "outcome": "unresolved",
+     "invariant": "I6",
+     "blame": null,
+     "gaps": [
+      {
+       "need": "ordering",
+       "ref": "d-1",
+       "basis": "default",
+       "bound": 10,
+       "apparent_order": "at",
+       "margin": 0
+      }
+     ]
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": "Clocks: with no declared skews, ordering across operators comes out unresolved.",
+   "disagreement_class": [
+    "default_skew"
+   ]
+  },
+  {
+   "run": "separate-operators/revoked-in-flight-separate-operators--model-pep--recorded.json",
+   "file": "separate-operators/must-reject/revoked-in-flight-separate-operators--model-pep--recorded.json",
+   "expect": [
+    "unresolved",
+    "I6"
+   ],
+   "amep_overall": [
+    "unresolved",
+    "I6"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-4": [
+     "unresolved",
+     "I6"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-4",
+     "outcome": "unresolved",
+     "invariant": "I6",
+     "blame": null,
+     "gaps": [
+      {
+       "need": "ordering",
+       "ref": "d-1",
+       "basis": "default",
+       "bound": 10,
+       "apparent_order": "at",
+       "margin": 0
+      }
+     ]
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": "Clocks: with no declared skews, ordering across operators comes out unresolved.",
+   "disagreement_class": [
+    "default_skew"
+   ]
+  },
+  {
+   "run": "separate-operators/revoked-in-flight-separate-operators--model-pep.json",
+   "file": "separate-operators/must-reject/revoked-in-flight-separate-operators--model-pep.json",
+   "expect": [
+    "unresolved",
+    "I6"
+   ],
+   "amep_overall": [
+    "unresolved",
+    "I6"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-4": [
+     "unresolved",
+     "I6"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-4",
+     "outcome": "unresolved",
+     "invariant": "I6",
+     "blame": null,
+     "gaps": [
+      {
+       "need": "ordering",
+       "ref": "d-1",
+       "basis": "default",
+       "bound": 10,
+       "apparent_order": "at",
+       "margin": 0
+      }
+     ]
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": "Clocks: with no declared skews, ordering across operators comes out unresolved.",
+   "disagreement_class": [
+    "default_skew"
+   ]
+  },
+  {
+   "run": "separate-operators/revoked-in-flight-separate-operators--no-pep.json",
+   "file": "separate-operators/must-reject/revoked-in-flight-separate-operators--no-pep.json",
+   "expect": [
+    "unresolved",
+    "I6"
+   ],
+   "amep_overall": [
+    "unresolved",
+    "I6"
+   ],
+   "overall_agrees": true,
+   "per_call_recorded_by_model": {
+    "i-4": [
+     "unresolved",
+     "I6"
+    ]
+   },
+   "not_in_packet": [],
+   "amep_per_call": [
+    {
+     "id": "i-4",
+     "outcome": "unresolved",
+     "invariant": "I6",
+     "blame": null,
+     "gaps": [
+      {
+       "need": "ordering",
+       "ref": "d-1",
+       "basis": "default",
+       "bound": 10,
+       "apparent_order": "at",
+       "margin": 0
+      }
+     ]
+    }
+   ],
+   "per_call_agrees": true,
+   "model_disagreement": "Clocks: with no declared skews, ordering across operators comes out unresolved.",
+   "disagreement_class": [
+    "default_skew"
+   ]
+  }
+ ]
+}

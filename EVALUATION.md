@@ -34,7 +34,20 @@ Written by someone other than the author, without reading the reference verifier
 | Brennan Zambo, [zambo-amep-verify](https://github.com/zambodotdev/zambo-amep-verify) 0.2.0 (`443a0f7`) | The same verifier, updated from the 0.3.5 specification text, CHANGELOG and vectors only, without opening the reference verifiers | **Release 0.3.5** (`v0.3.5`, `57124f4`), core suite v0.3.12, digest `cbd6b1a4…` | **350 of 350** on outcome and invariant (positive 94 of 94, must-reject 256 of 256). No vector that passed on his first pass regressed. He reports which rule each of the 57 earlier misses needed. He named three passages that he had to read for himself and that no vector separates: `executed.purpose` in an unversioned packet (5.8.3), the last sentence of 5.12.3, and corroboration counting (Section 8, I10). **Rerun here with `amep-conformance verify` on his code at `443a0f7`:** 350 of 350 core, and also 16 of 16 approval-path and 20 of 20 delegation-continuity (386 of 386), which he didn't report | Cross-packet state is supplied by the suite, not built by his verifier. [#18](https://github.com/stafordtituss/amep/issues/18#issuecomment-7261308002), [REPORT-0.3.5.md](https://github.com/zambodotdev/zambo-amep-verify/blob/443a0f7/REPORT-0.3.5.md) |
 | nmatt1 (paymnts), APAF-1 | An independent verifier column over AMEP's AP2 payment fixtures. Their own engine and dictionary; AMEP's fixtures and generator | The pinned AP2 fixture sets (22 rows), then the second family with checkouts (33 rows, 24 November) | Matches AMEP's column row by row, including the `held_outcome` gap and the signature gap. Found that the fixtures lacked `payment.reference`; fixed | AMEP's core suite: only the AP2 profile's fixtures. [AP2 #402](https://github.com/google-agentic-commerce/AP2/issues/402) |
 
-## 2. Reproductions of AMEP's own outputs
+## 2. A formal model checked against the verifiers
+
+A formal model written by someone other than the author, whose verdicts are compared with the reference verifiers'. It is not an implementation of AMEP: it decodes AMEP's vectors into its own model, for the fragment it covers.
+
+| Who | What | Against | Result | Recorded disagreements |
+|---|---|---|---|---|
+| Matthew Fuchs, [agent-action-model](https://github.com/mattdfuchs/agent-action-model) (Lean), tag [`amep-runs-2026-12-09`](https://github.com/mattdfuchs/agent-action-model/tree/amep-runs-2026-12-09) (`2bcf34b`) | A formal model of the delegation-continuity hiring case. It decodes AMEP's vectors into its revocation model and compares each verdict with the vector's `expect`. It also writes its runs of the case as 118 signed AMEP packets (`vectors/runs/`) | **Release 0.3.9**, core suite and the delegation-continuity folder. The runs at 0.3.7, 0.3.8 and 0.3.9 | **96 of the core suite's vectors decoded and agreeing (154 in scope, 165 partly, 177 out of 496), plus 7 of 7 in scope from the delegation-continuity folder.** On the runs, Python and JavaScript agree on every invocation of every run at 0.3.7, 0.3.8 and 0.3.9, differing only where 0.3.9 added standing to revoke. The window bound and the PEP's ordering property are **proved in the model and checked against the verifiers**, not proved for AMEP | **The stricter signer rule:** the model admits a delegation's signer only if its key resolves to the parent's holder or the root principal; AMEP 0.3.9 §5.5 also admits the root issuer. Also recorded: a refused call that a gate records is still judged on its authority; a gate's own record isn't independent (I10); a swap that changes only an argument is `preserved`; no declared skews across operators leaves the order `unresolved` (I6) |
+
+**AMEP's blind check of the 118 runs** was committed before the model's expectations were read ([`interop/model-crosscheck/blind-2026-12-09/`](interop/model-crosscheck/blind-2026-12-09/)). It ran at `main` (suite v0.3.28) and is compared in [`interop/model-crosscheck/comparison-2026-12-09/`](interop/model-crosscheck/comparison-2026-12-09/):
+- **Agreement:** 118 of 118 runs on the overall verdict, and 375 of 375 invocations on outcome and invariant.
+- **Disagreements:** all 41 runs the model marks as disagreeing with AMEP differ by design. None is an encoding issue or an AMEP bug.
+- **Changes since 0.3.9:** none on these runs. The results at suite v0.3.28 are identical to 0.3.9's.
+
+## 3. Reproductions of AMEP's own outputs
 
 These re-run AMEP's published results with AMEP's code, or check them by hand. They confirm the results reproduce; they are not independent implementations.
 
@@ -46,7 +59,7 @@ These re-run AMEP's published results with AMEP's code, or check them by hand. T
 | Xinghua Zhao (independent researcher) | Ran AMEP's schema validation (`tools/validate_schemas.py`) on a fresh clone, linux-x86_64, with the built-in validator only (jsonschema not installed, as stated in the record) | `main` at `acb2e3f`, 8 December 2026 | 496 of 496 vectors as expected (27 deliberately invalid), `keys.json` checked, exit 0. A schema check only: no verdicts were re-run. [Run report](https://github.com/SynomosAI/open-review-bench/issues/31) |
 | Takao Sato (VATE) | Reproduced AMEP's verdicts on three reference cases and checked their signatures, then merged them into the Verifiable Agent Trust Envelope comparison | AMEP reference cases 1 to 3 | Merged upstream: [#138](https://github.com/Poke-nushi/Verifiable-Agent-Trust-Envelope/pull/138) (case 1), [#139](https://github.com/Poke-nushi/Verifiable-Agent-Trust-Envelope/pull/139) (case 2) and [#142](https://github.com/Poke-nushi/Verifiable-Agent-Trust-Envelope/pull/142) (case 3) in Poke-nushi/Verifiable-Agent-Trust-Envelope |
 
-## 3. Reviews that changed AMEP's rules
+## 4. Reviews that changed AMEP's rules
 
 Each led to a specification change, vectors that pin it, and a release.
 
@@ -58,7 +71,7 @@ Each led to a specification change, vectors that pin it, and a release.
 | Brennan Zambo | Call statements and binding; a host's own `fail_mode` never settling "nothing executed" ([#15](https://github.com/stafordtituss/amep/issues/15)); what may release a hold (review of #24) | 0.3.0 | Agreed the expected answers on #24 |
 | Cliff Singletary (Cerydora) | Revocation between an invocation and its effect, and between two effects of one call | 0.3.0 | IETF audit list, 19 November |
 
-## 4. Reviews of AMEP's reading of another format
+## 5. Reviews of AMEP's reading of another format
 
 These check whether an AMEP import profile reads the other project's records correctly. They are not reviews of AMEP itself.
 
@@ -70,7 +83,7 @@ These check whether an AMEP import profile reads the other project's records cor
 | Provenza maintainer (kironovlaziz-del) | Confirmed both inferences AMEP's second verifier had to make from Provenza's samples, and adopted all six points from the review in Provenza v0.7.0, credited in its release notes. The verifier reaches Provenza's verdict on 40 of 40 vectors at v0.7.0, with all 31 failure reasons | Done. [kironovlaziz-del/provenza#249](https://github.com/kironovlaziz-del/provenza/issues/249), [v0.7.0](https://github.com/kironovlaziz-del/provenza/releases/tag/v0.7.0), [`interop/provenza/`](interop/provenza/) |
 | yuzhou (Teleport) | Checked two readings of the Teleport mapping against pinned Teleport source | Mapping corrected. [gravitational/teleport#70011](https://github.com/gravitational/teleport/discussions/70011) |
 
-## 5. AMEP's own checks (not independent)
+## 6. AMEP's own checks (not independent)
 
 | What | Result at 0.3.5 |
 |---|---|
@@ -78,7 +91,7 @@ These check whether an AMEP import profile reads the other project's records cor
 | The offline browser page (the JavaScript core with WebCrypto) | 350 of 350 |
 | The vector index, JSON Schemas and CDDL | Every vector as expected (25 deliberately invalid) |
 
-## 6. AMEP's rules adopted in another specification
+## 7. AMEP's rules adopted in another specification
 
 ### Agent Receipts (obsigna): grant validity and scope in the grounded tier
 
