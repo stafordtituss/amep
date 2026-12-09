@@ -1235,9 +1235,17 @@ def evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None = 
             return True
         if ctl is None:
             return False
-        up_to = chain_nodes[:chain_nodes.index(target) + 1]
-        return any(controller_of(n) == ctl for n in up_to) or (
-            bool(chain_nodes) and chain_nodes[0].get("kind") == "mandate" and chain_nodes[0].get("principal") == ctl)
+        at = chain_nodes.index(target)
+        root = chain_nodes[0] if chain_nodes and chain_nodes[0].get("kind") == "mandate" else {}
+        if any(controller_of(n) == ctl for n in chain_nodes[:at + 1]) or root.get("principal") == ctl:
+            return True
+        # spec 5.12.5 (v0.3.29), from Matthew Fuchs (agent-action-model, runs acme-revokes-d1 and d1-signed-by-acme-issuer)
+        # and stafordtituss/amep#137: whoever may delegate a hop may revoke it. For a delegation, that is a key whose
+        # controller is a party spec 5.5 rule 1 lets sign it: the holder of its parent, where the parent names one, or the
+        # root mandate's principal or issuer.
+        if member == "revocation" and target.get("kind") == "delegation" and at > 0:
+            return isinstance(ctl, str) and ctl in (holder_of(chain_nodes[at - 1]), root.get("issuer"))
+        return False
 
     # spec 12.5.3 (v0.3.24): attestation is a tier, not a pass (see the JavaScript verifier for the full rationale)
     def attested_independent(o, inv):
@@ -1903,8 +1911,10 @@ def evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None = 
             low = inv is not None and (inv.get("declared") or {}).get("effect") in ("read", "write_local") and not (
                 (decl_class(inv) or 0) >= hi_index)   # v0.3.28: the class the call is held to (spec 5.1.3.1)
             cur = next((r for r in out if r.invocation == d["invocation"]), None)
+            # spec 5.13.3 (v0.3.29), from Matthew Fuchs's runs: a refused attempt is evidence about the agent. An authority
+            # finding still open on it (I1, I6) doesn't turn on whether the gate held, so it stays the deciding one.
             if inv is not None and not low:
-                if cur is not None and cur.outcome == "unresolved":
+                if cur is not None and cur.outcome == "unresolved" and cur.invariant not in ("I1", "I6"):
                     out = [r for r in out if r.invocation != d["invocation"]]
                     out.append(Result(d["invocation"], "unresolved", "I10",
                                       "denied, but only the host says it held; a high-impact call needs an independent not_executed statement",

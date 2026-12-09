@@ -897,8 +897,17 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
     if (!own.length && !local.length && ctl === null) return true;
     if (signer !== null && (own.includes(signer) || local.includes(signer))) return true;
     if (ctl === null) return false;
-    const upTo = chainNodes.slice(0, chainNodes.indexOf(target) + 1);
-    return upTo.some(n => controllerOf(n) === ctl) || (chainNodes[0] && chainNodes[0].kind === "mandate" && chainNodes[0].principal === ctl);
+    const at = chainNodes.indexOf(target);
+    const root = chainNodes[0] && chainNodes[0].kind === "mandate" ? chainNodes[0] : {};
+    if (chainNodes.slice(0, at + 1).some(n => controllerOf(n) === ctl) || root.principal === ctl) return true;
+    // spec 5.12.5 (v0.3.29), from Matthew Fuchs (agent-action-model, runs acme-revokes-d1 and d1-signed-by-acme-issuer)
+    // and stafordtituss/amep#137: whoever may delegate a hop may revoke it. For a delegation, that is a key whose
+    // controller is a party spec 5.5 rule 1 lets sign it: the holder of its parent, where the parent names one, or the
+    // root mandate's principal or issuer.
+    if (member === "revocation" && target.kind === "delegation" && at > 0) {
+      return typeof ctl === "string" && (ctl === holderOf(chainNodes[at - 1]) || ctl === root.issuer);
+    }
+    return false;
   };
   const ignoredOf = new Map();   // per invocation: lifecycle records that verified but don't count (spec 5.12.5)
   // spec 5.12.7 (v0.3.24): a revocation log. A key-set entry with role `log` names the log it signs for (`log`: id,
@@ -2556,8 +2565,10 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
       const inv = (pk.invocations || []).find(i => i.id === d.invocation);
       const low = !!inv && ["read", "write_local"].includes((inv.declared || {}).effect) && !((declClass(inv) ?? 0) >= HI);
       const cur = out.find(r => r.id === d.invocation);
+      // spec 5.13.3 (v0.3.29), from Matthew Fuchs's runs: a refused attempt is evidence about the agent. An authority
+      // finding still open on it (I1, I6) doesn't turn on whether the gate held, so it stays the deciding one.
       if (inv && !low) {
-        if (cur && cur.outcome === "unresolved") {
+        if (cur && cur.outcome === "unresolved" && !["I1", "I6"].includes(cur.invariant)) {
           out = out.filter(r => r.id !== d.invocation);
           out.push(result(d.invocation, "unresolved", "I10", "denied, but only the host says it held; a high-impact call needs an independent not_executed statement",
             null, [{ need: "independent_observer", ref: String(d.invocation) }]));

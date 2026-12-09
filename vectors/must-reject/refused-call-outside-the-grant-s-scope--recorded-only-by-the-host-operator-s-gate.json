@@ -1,0 +1,145 @@
+{
+ "name": "refused call outside the grant's scope, recorded only by the host operator's gate",
+ "expect": {
+  "outcome": "unresolved",
+  "invariant": "I10"
+ },
+ "packet": {
+  "mandates": [
+   {
+    "id": "m-1",
+    "kind": "mandate",
+    "principal": "user:alice",
+    "claims": {
+     "actions": [
+      "fs.*",
+      "process.exec"
+     ],
+     "resources": [
+      "repo:app/*"
+     ],
+     "data": [
+      "source->internal"
+     ],
+     "ceiling": "write_shared",
+     "exp": 100,
+     "depth": 2
+    },
+    "issuer": "org:acme",
+    "subject_agent": "agent:recruiter",
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "c1c75cf50afe2084b42d9d32e8e8b46d30b87df0e4c142848f2eb8113fdd761ee614d9cef46816fd29eca7824d62466760255fc26202f7318bf55070e9bfc700"
+    }
+   }
+  ],
+  "delegations": [
+   {
+    "id": "d-1",
+    "kind": "delegation",
+    "parent": "m-1",
+    "claims": {
+     "actions": [
+      "fs.write"
+     ],
+     "resources": [
+      "repo:app/src/*"
+     ],
+     "data": [
+      "source->internal"
+     ],
+     "ceiling": "write_shared",
+     "exp": 90,
+     "depth": 1
+    },
+    "delegate": "agent:scheduler",
+    "proof": {
+     "kid": "agent-recruiter-host",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "131f13278e81849238bf70a2cef680175cf57c867a5a7d47c9425852a975c09f334343cb5f62201cfa8f1aee899fc86316a60d12ed3e44951b443109c724030f"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "host_shell",
+    "version": "r9",
+    "proof": {
+     "kid": "r29-host",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "f2d3d95e5a55b4a7f216d1841d64ef230445ff6328a743babd88b43050a4922df97a5297755b1b2ce466cb2d44f8859dfa7a71e4c3c63d2116ea2a7eff46ae03"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "d-1",
+    "interpretation_ref": "a-1",
+    "t": 10,
+    "declared": {
+     "action": "fs.write",
+     "resource": "repo:app/README.md",
+     "effect": "write_shared"
+    },
+    "actor": "agent:scheduler",
+    "proof": {
+     "kid": "r29-host",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "cc68ccf8b20a452c22df71c48992cafc829aee54af47be9cc21f9789f86ecb156408111efb4960faab80c26a5073190503c8dc96525cea5c783f32afe38a340f"
+    }
+   }
+  ],
+  "effects": [],
+  "amep_version": "0.3",
+  "decisions": [
+   {
+    "id": "g-1",
+    "kind": "decision",
+    "invocation": "i-1",
+    "invocation_digest": "5dfa69b8030f89d09a6d313e57ce2297ecc1b83137f7db8bbd600ae9b4acbe86",
+    "outcome": "violated",
+    "mode": "deny",
+    "phase": "pre_execution",
+    "enforcement": {
+     "pep": "gate/1.0",
+     "fail_mode": "closed"
+    },
+    "proof": {
+     "kid": "r29-host",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "815dfc0eac4c63fbb66f2f7b9903d03418e552b6ed3a74a172ef6aae90cba23da9be964d1c6636fd37e7cba3f8a82ca6080ac9836787282bea059a9fa3260609"
+    }
+   }
+  ],
+  "call_statements": [
+   {
+    "kind": "call_statement",
+    "invocation": "i-1",
+    "invocation_digest": "5dfa69b8030f89d09a6d313e57ce2297ecc1b83137f7db8bbd600ae9b4acbe86",
+    "disposition": "not_executed",
+    "effect_count": 0,
+    "t": 10,
+    "id": "c-1",
+    "observed_by": "gateway:agent-platform",
+    "dispatched": false,
+    "proof": {
+     "kid": "r29-gateway",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "ae4007e0dcd88b7331024e7552cb95d9c63b13800375f89cab420c8df442c371ab413bf5c0a56309e5f3c663da85faee34a79a41fd89fd044ec23fb24a92240e"
+    }
+   }
+  ]
+ }
+}

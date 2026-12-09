@@ -5,6 +5,18 @@ Specification drafts, conformance-suite versions and package versions are listed
 
 
 
+## Recorded refusals across I1, I2 and I6, and standing to revoke what one may delegate (suite v0.3.29, unreleased)
+
+Settles two rules raised by Matthew Fuchs's runs of the hiring case in his Lean model of agent actions (mattdfuchs/agent-action-model, tag `amep-runs-2026-12-09`), stafordtituss/amep#148 and #137.
+
+- **Spec 5.13.3, recorded refusals.** A recorded refused attempt is evidence about the agent, not an effect, and one rule now says what it is charged with.
+  - **Authority findings are charged:** I1, the actor part of I2, and I6, with or without the tool's confirmation.
+  - **Effect findings are not:** the scope part of I2, risk budgets and quantity limits. Nothing executed.
+  - **Confirmation still matters:** a high-impact refusal recorded only by a gate the agent's own operator runs stays `unresolved` (I10) until a party independent of the actor, such as the tool's operator, signs `not_executed`.
+  - **What changes:** this is how AMEP already judged Matthew's cases, with one exception. An unresolved authority finding (I1, I6) on a refused high-impact call was rewritten to `unresolved` (I10), "only the host says it held", even where the tool's operator had confirmed nothing executed. It now stays the deciding one.
+- **Spec 5.12.5, whoever may delegate a hop may revoke it.** A key whose `controller` is a party spec 5.5 rule 1 lets sign a delegation has standing to revoke it (a revocation or a revocation status): the holder of its parent, where the parent names one, and the root mandate's `principal` or `issuer`. This is in addition to what 5.12.5 already admits. A mandate is not a hop, so who may revoke it is unchanged. Matthew's `acme-revokes-d1` (`--amep039-pep` variants) goes from `preserved` to `violated` (I6), as at 0.3.7 and 0.3.8.
+- **Suite v0.3.29:** 665 core vectors (173 positive, 492 must-reject), 25 new, credited to Matthew Fuchs. With 16 approval-path and 23 delegation-continuity vectors, 704 in all. **No existing vector changes outcome or deciding invariant.** No members change, so schemas and CDDL are unchanged. Both reference verifiers agree on every result, blame and gap, and produce byte-identical verdict records.
+
 ## The declared class, packet order, approvals and integrity lineage (suite v0.3.28, unreleased)
 
 Closes four gaps found by an internal audit, each a place where a verdict rested on something the party being checked could choose. In both reference verifiers each of its reproduction cases came out `preserved`. The research note `docs/research/class-order-approvals-integrity.md` gives the failures, the prior art (MCP tool annotations, RFC 9396, Lamport's happened-before, CT and C2SP logs, ETSI EN 319 102-1 proof of existence, WebAuthn `signCount`, forward-secure signatures, segregation of duties, FIDES, CaMeL, Biba and Clark–Wilson) and what AMEP adds to each.
