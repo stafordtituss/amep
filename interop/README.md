@@ -32,6 +32,7 @@ Each entry says whether its data is **synthetic** (constructed for the example),
 |---|---|---|
 | [kilo](kilo/) | A Kilo Code session run with the real Kilo CLI: `npm install` was allowed, and a dependency's install script changed the Makefile. AMEP names that write as the one outside the user's permission config. | real session, constructed project |
 | [owasp-agentic-evidence](owasp-agentic-evidence/) | OWASP Agentic Evidence scenarios (A1–E2) as defined by their author | synthetic, from the scenarios |
+| [jfrog-ape](jfrog-ape/) | JFrog Agentic Process Evidence for a coding session, converted to an AMEP packet. The AMEP verdict is an in-toto statement on the same commit as the APE evidence, so a release gate admits `preserved`, blocks `violated` and routes `unresolved` to human review. Three variants: preserved, a write outside the delegated paths (violated), and a missing signed approval (unresolved). | synthetic |
 
 ### Tools and MCP servers
 | Example | What it shows | Data |
