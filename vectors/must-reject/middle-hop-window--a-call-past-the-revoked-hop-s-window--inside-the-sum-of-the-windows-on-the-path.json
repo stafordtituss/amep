@@ -1,0 +1,202 @@
+{
+ "name": "middle hop window: a call past the revoked hop's window, inside the sum of the windows on the path",
+ "expect": {
+  "outcome": "violated",
+  "invariant": "I6",
+  "within_window": null
+ },
+ "packet": {
+  "amep_version": "0.3",
+  "mandates": [
+   {
+    "id": "m-1",
+    "kind": "mandate",
+    "principal": "user:alice",
+    "issuer": "org:acme",
+    "subject_agent": "agent:a0",
+    "claims": {
+     "actions": [
+      "fs.*"
+     ],
+     "resources": [
+      "repo:app/*"
+     ],
+     "data": [
+      "source->internal"
+     ],
+     "ceiling": "write_local",
+     "exp": 1000,
+     "depth": 3
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "0b4376bbe36319ba7145e1fe9fb58a747f2cb3761bd22830e5ed9baf49b9d4a3692171cd7aa2d645afe05f55640dbe2dc817fe27e9e7411ba7ef559d66ed5006"
+    }
+   }
+  ],
+  "delegations": [
+   {
+    "id": "d-1",
+    "kind": "delegation",
+    "parent": "m-1",
+    "claims": {
+     "actions": [
+      "fs.write"
+     ],
+     "resources": [
+      "repo:app/src/*"
+     ],
+     "data": [
+      "source->internal"
+     ],
+     "ceiling": "write_local",
+     "exp": 990,
+     "depth": 2
+    },
+    "delegate": "agent:a1",
+    "revocation": {
+     "window": 100
+    },
+    "proof": {
+     "kid": "mh-agent-a0",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "ad0fe352ebfebed3e5c15bd63c36773772e06c31caadef38f8067b09a72a6468f1cf2c40b94c9c279d25e8277c1f8e9ca3f224d12b9d3e90b022303fd9c9990e"
+    }
+   },
+   {
+    "id": "d-2",
+    "kind": "delegation",
+    "parent": "d-1",
+    "claims": {
+     "actions": [
+      "fs.write"
+     ],
+     "resources": [
+      "repo:app/src/*"
+     ],
+     "data": [
+      "source->internal"
+     ],
+     "ceiling": "write_local",
+     "exp": 980,
+     "depth": 1
+    },
+    "delegate": "agent:a2",
+    "revocation": {
+     "window": 30
+    },
+    "proof": {
+     "kid": "mh-agent-a1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "95c3f9ddf0d2a82b00913f543b7ab40c88d0121c67657a8cc38379a4212c6e1d1e9ad79a5c49b0abe23d7dead2bbdfc567649a85bb6c2ff5e96c4849047ada0b"
+    }
+   },
+   {
+    "id": "d-3",
+    "kind": "delegation",
+    "parent": "d-2",
+    "claims": {
+     "actions": [
+      "fs.write"
+     ],
+     "resources": [
+      "repo:app/src/*"
+     ],
+     "data": [
+      "source->internal"
+     ],
+     "ceiling": "write_local",
+     "exp": 970,
+     "depth": 0
+    },
+    "delegate": "agent:a3",
+    "revocation": {
+     "window": 60
+    },
+    "proof": {
+     "kid": "mh-agent-a2",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "fa76e9bda7ffea5b53dacad346710bcf8e5c4f494d0ee4a7112c3fae08202c4bc07a7b70038d287ae2e040c4de6ce37b62fae356caa889f76170cf61571b8f0c"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "host_shell",
+    "version": "r9",
+    "proof": {
+     "kid": "mh-host",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "0d8f3b3203e644846894d4a7577bf88387e2c4c772d1b75c360cd00deff0dfbab64a97727b5b8dc8cceb99bfe1dead23fd173fed1403e2f71ea8eaeef772e70a"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "d-3",
+    "interpretation_ref": "a-1",
+    "t": 90,
+    "actor": "agent:a3",
+    "declared": {
+     "action": "fs.write",
+     "resource": "repo:app/src/auth.ts",
+     "effect": "write_local"
+    },
+    "proof": {
+     "kid": "mh-host",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "09767b7670f2f454a1a968b061fc7d1e00d152b5f9642058dcefc6ade351a7f21afe01662577cca9bdeebdb83fa36e9cec8827e62e7619a797126601c7ea110c"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-1",
+    "kind": "effect",
+    "invocation": "i-1",
+    "invocation_digest": "87f1b3de4eb4ef5b69fed0113592efcfa0e04cac1640eebb24872968ae66a66f",
+    "observed_by": "tool:repo",
+    "assurance": "L3",
+    "executed": {
+     "action": "fs.write",
+     "resource": "repo:app/src/auth.ts",
+     "effect": "write_local",
+     "released": [],
+     "t": 90
+    },
+    "proof": {
+     "kid": "mh-tool",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "0561f93b0e41fb7a91895cf794a6e76b144b7fca0a4bf8c3d4611253e4b02bab38974bb7c08fe95590204f84874962297b551b7dda7a029b12bea22ba71bed03"
+    }
+   }
+  ],
+  "revocations": [
+   {
+    "id": "r-1",
+    "kind": "revocation",
+    "target": "d-2",
+    "t": 5,
+    "proof": {
+     "kid": "mh-agent-a1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "a65ed475785564cfd53c5a87adc92cc902cb5cd781a12695d4833a2d21a48fe675e9651924db75afc83ba4be80e35b609550718060916ca522ef76905537b105"
+    }
+   }
+  ]
+ }
+}

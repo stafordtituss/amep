@@ -1507,7 +1507,7 @@ def evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None = 
            "attested_independent": attested_independent, "same_key": same_key, "verified_cps": verified_cps, "cp_by_digest": cp_by_digest,
            "equivocating": equivocating, "witnessed": witnessed, "leaf_of": leaf_of, "inclusion_of": inclusion_of, "included": included, "bound_decision": bound_decision,
            "key_of_obj": key_of_obj, "kid_of": lambda o: kid_of(o, v03),
-           "standing_over": standing_over, "required_standing": required_standing, "ignored": {},
+           "standing_over": standing_over, "required_standing": required_standing, "ignored": {}, "attempts": {},
            "proof_set": lambda o: proof_set(o, keys, v03), "grant_key_end": grant_key_end, "existed_before": existed_before, "order_of": order_of, "skew_reach": skew_reach, "skew_basis": skew_basis, "v03": v03, "totals": totals, "prior_windows": prior_windows, "same_operator": same_operator, "actor_side": actor_side, "source_side": source_side, "payee_side": payee_side, "operator_of": operator_of, "controller_of": controller_of, "notes": {}, "windows": {}, "clock_skew": clock_skew,
            "held": {d: h for d, h in held_in.items() if d not in present}, "new_held": {}, "first_cause": first_cause,
            # spec 5.10, held approvals (v0.3): approvals held for earlier invocations whose outcome is unknown; one held by an
@@ -2806,6 +2806,13 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
                  [(to_time(s["revoked_at"]), s["target"], "status shows ancestor revoked", s) for s in sts if s.get("revoked_at") is not None] + \
                  [(to_time(s["ended_at"]), s["target"], "status shows the root grantor's standing ended", s) for s in stand if s.get("standing") == "ended"]
 
+    # spec 5.12.10 (v0.3.30): every attempt of an operation, with the hops it went through and the counting revocations of
+    # them, so that a later attempt of the same operation under another path can be judged as a continuation
+    if ctx["v03"] and isinstance(inv.get("operation"), str):
+        ctx["attempts"].setdefault(inv["operation"], []).append(
+            {"id": rid, "chain": [n["id"] for n in chain], "holders": [holder_of(n) for n in chain], "actor": inv.get("actor"),
+             "revoked": [(r_t, target, rec) for r_t, target, why, rec in revoked_at if why != "status shows the root grantor's standing ended"]})
+
     def liveness(t, what, timed):
         for r_t, target, why, rec in sorted(revoked_at, key=lambda x: x[:3]):
             w = _revocation_window(by_id[target])
@@ -3029,6 +3036,51 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
                                              f"{n['id']} revoked at log index {i}, between the checkpoint the call cited (size {pre['size']}) and "
                                              + (f"the one its effect cited (size {post['size']})" if post else "any checkpoint after it") + ": the order is not established",
                                              need="ordering", ref=n["id"], order={"log": lg, "index": i, "log_range": [pre["size"], post["size"] if post else None]})
+    # spec 5.12.10 (v0.3.30), re-parenting: a revocation ends a path, not an agent, so a call under another path is judged on
+    # its own chain. Where it continues an operation an earlier attempt made through a revoked hop, the hop of its chain that
+    # hands authority back to a party the revocation cut off (the restoring hop) is held to two rules. It is not signed by
+    # a party the revocation cut off, unless the restoring hop's parent names that party as its holder (I1). And it restores
+    # authority only from when it is shown issued: before the call (or the call ran in the gap: I6), and after the
+    # revocation, or, where it is dated before it, shown by a proof of existence (spec 12.4.1) to have existed then.
+    if ctx["v03"] and isinstance(inv.get("operation"), str):
+        for att in [x for x in ctx["attempts"].get(inv["operation"], []) if x["id"] != rid]:
+            for r_t, target, rec in sorted(att["revoked"], key=lambda x: (x[0], x[1])):
+                if target in ids or r_t > t_inv:
+                    continue
+                at = att["chain"].index(target)
+                cut = {h for h in att["holders"][at:] + [att["actor"]] if isinstance(h, str)}
+                g = next((n for n in chain if n["id"] not in att["chain"] and holder_of(n) in cut), None)
+                if g is None or g.get("kind") != "delegation":
+                    continue
+                ctl, parent = ctx["controller_of"](g), by_id.get(g.get("parent"))
+                _check(ctl in cut and (parent is None or holder_of(parent) != ctl), "violated", "I1",
+                       f"{g['id']} restores authority for operation {inv['operation']} to {holder_of(g)}, and is signed by {ctl}, whose authority for it "
+                       f"{target} was revoked from, under {g.get('parent')}, which doesn't name {ctl} as its holder", blame="delegator")
+                _check("issued_at" not in g, "unresolved", "I6", f"{g['id']} restores authority for operation {inv['operation']} after {target} was revoked, "
+                       "and gives no issuance time: that it was issued after the revocation and before the call is not established", need="ordering", ref=g["id"])
+                gt = to_time(g["issued_at"])
+
+                def bound(a, b):
+                    oa, ob = ctx["operator_of"](a), ctx["operator_of"](b)
+                    fb = DEFAULT_CLOCK_SKEW if oa is not None and ob is not None and oa != ob else 0
+                    if ctx["same_operator"](a, b):
+                        return 0, fb
+                    skew = ctx["clock_skew"](a, fb) + ctx["clock_skew"](b, fb)
+                    return (ctx["skew_reach"](a, b) if skew > 0 and ctx["skew_basis"](a, b, fb) == "default" else skew), fb
+                nc, fbc = bound(g, inv)
+                _check(gt - nc > t_inv, "violated", "I6", f"operation {inv['operation']} continued after {target} was revoked, under {g['id']}, "
+                       "which was issued only after the call", blame="agent")
+                _check(nc > 0 and gt + nc >= t_inv, "unresolved", "I6", f"{g['id']}, which restores authority for operation {inv['operation']}, "
+                       f"was issued within {nc:g}s of the call, on clocks of different operators: that it came first is not established",
+                       need="ordering", ref=g["id"], order=ctx["order_of"](g, inv, fbc, t_inv, gt))
+                nr, fbr = bound(g, rec)
+                if gt - nr > r_t or ctx["existed_before"](g, r_t, packet, vsig):
+                    continue
+                _check(gt + nr >= r_t, "unresolved", "I6", f"{g['id']}, which restores authority for operation {inv['operation']}, was issued within "
+                       f"{nr:g}s of the revocation of {target}: that it came after it is not established", need="ordering", ref=g["id"],
+                       order=ctx["order_of"](g, rec, fbr, gt, r_t))
+                _check(True, "unresolved", "I6", f"{g['id']} restores authority for operation {inv['operation']}, and is dated before {target} was revoked: "
+                       "only its signer's claim shows a path that predates the revocation", need="proof_of_existence", ref=g["id"])
     # spec 5.13.2 (v0.3.24): gate required; the resource's receipt echoes the decision that allowed this exact call
     gate = next((n["gate"] for n in chain if isinstance(n.get("gate"), dict) and n["gate"].get("required") is True), None) if ctx["v03"] else None
     chain_digest = digest([digest(n) for n in chain])

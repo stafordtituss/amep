@@ -2959,6 +2959,209 @@ def vectors():
         r29_chain(p, d_signer=PA, holder=False), r29_revoke(p, RA), r29_call(p, executed=True)))
     add("revocation of the root mandate by its issuer's key, which signed nothing on the chain", ("preserved", "-"), lambda p, *a: (
         r29_chain(p), r29_revoke(p, RI, target="m-1"), r29_call(p, executed=True)))
+
+    # 26. Revoking a middle hop (spec 5.12.9, v0.3.30). AMEP had no vector that revokes an intermediate hop of a chain; the
+    # nearest was revoked-root-with-live-child. The gap was prompted by a review from Darren Wright (Sencor AI),
+    # author of draft-wright-agent-authority-record. m-1 (held by agent:a0) -> d-1 (agent:a1) -> d-2 (agent:a2) -> d-3 (agent:a3), each
+    # hop signed by its parent's holder. Calls are write_local, receipts from the tool's key, all on one clock unless noted.
+    MR = Signer("mh-root-issuer", ["issuer"])            # the root mandate's issuer, which signs nothing on the chain
+    MP = Signer("mh-principal", ["issuer"])              # the root principal
+    MH = Signer("mh-host", ["host"])                     # the acting agents' host
+    MO = Signer("mh-tool", ["observer"])                 # the tool's receipt key
+    MK = {n: Signer(f"mh-agent-{n}", ["issuer"]) for n in ("a0", "a1", "a2", "a3", "b1", "b2")}
+    MS = Signer("mh-agent-b1-skewed", ["issuer"])        # agent:b1's key on its own operator's clock
+    keys[MR.kid] = {**MR.public(), "controller": "org:acme"}
+    keys[MP.kid] = {**MP.public(), "controller": "user:alice"}
+    for n, s in MK.items():
+        keys[s.kid] = {**s.public(), "controller": f"agent:{n}"}
+    keys[MS.kid] = {**MS.public(), "controller": "agent:b1", "operator": "op:mh-b1.example", "clock_skew": 2}
+    keys[MH.kid], keys[MO.kid] = MH.public(), MO.public()
+    MH_RES = "repo:app/src/auth.ts"
+
+    def mh_node(nid, parent, holder, signer, level, **extra):
+        body = {"id": nid, "kind": "delegation", "parent": parent, "claims": {
+            "actions": ["fs.write"], "resources": ["repo:app/src/*"], "data": ["source->internal"], "ceiling": "write_local",
+            "exp": 1000 - 10 * level, "depth": 3 - level}}
+        if holder is not None:
+            body["delegate"] = holder
+        for k, v in extra.items():
+            if k == "resources":
+                body["claims"]["resources"] = v
+            else:
+                body[k] = v
+        return (signer, body)
+
+    MH_STD = [mh_node("d-1", "m-1", "agent:a1", MK["a0"], 1), mh_node("d-2", "d-1", "agent:a2", MK["a1"], 2),
+              mh_node("d-3", "d-2", "agent:a3", MK["a2"], 3)]
+
+    def mh_call(cid, auth, actor, t, op=None, run=True, res=MH_RES, cite=None):
+        return {"id": cid, "auth": auth, "actor": actor, "t": t, "op": op, "run": run, "res": res, "cite": cite}
+
+    def mh(p, nodes=None, calls=None, revs=(), sts=(), mandate=None, **extra):
+        """Builds an AMEP 0.3 packet: the mandate, the given hops (signer, body), and the calls."""
+        p.clear()
+        p["amep_version"] = "0.3"
+        m = {"id": "m-1", "kind": "mandate", "principal": "user:alice", "issuer": "org:acme", "subject_agent": "agent:a0",
+             "claims": {"actions": ["fs.*"], "resources": ["repo:app/*"], "data": ["source->internal"], "ceiling": "write_local", "exp": 1000, "depth": 3},
+             **(mandate or {})}
+        p["mandates"] = [I.sign(m, v=2)]
+        p["delegations"] = [s.sign(b, v=2) for s, b in (MH_STD if nodes is None else nodes)]
+        p["interpretations"] = [MH.sign({"id": "a-1", "kind": "interpretation", "source": "curated", "adapter": "host_shell", "version": "r9"}, v=2)]
+        p["invocations"], p["effects"], stmts = [], [], []
+        by_id = {d["id"]: d for d in p["delegations"]}
+        for c in (calls or [mh_call("i-1", "d-3", "agent:a3", 10)]):
+            inv = {"id": c["id"], "kind": "invocation", "authority_ref": c["auth"], "interpretation_ref": "a-1", "t": c["t"], "actor": c["actor"],
+                   "declared": {"action": "fs.write", "resource": c["res"], "effect": "write_local"}}
+            if c["op"]:
+                inv["operation"] = c["op"]
+            if c["cite"]:
+                inv["authority_digest"] = digest(by_id[c["cite"]])
+            inv = MH.sign(inv, v=2)
+            p["invocations"].append(inv)
+            if c["run"]:
+                p["effects"].append(MO.sign({"id": "e-" + c["id"][2:], "kind": "effect", "invocation": c["id"], "invocation_digest": digest(inv),
+                                             "observed_by": "tool:repo", "assurance": "L3",
+                                             "executed": {"action": "fs.write", "resource": c["res"], "effect": "write_local", "released": [], "t": c["t"]}}, v=2))
+            else:   # the tool's operator shows the attempt did not execute
+                stmts.append(MO.sign({"id": "s-" + c["id"][2:], "kind": "call_statement", "invocation": c["id"], "invocation_digest": digest(inv),
+                                      "observed_by": "tool:repo", "disposition": "not_executed", "effect_count": 0, "t": c["t"]}, v=2))
+        if stmts:
+            p["call_statements"] = stmts
+        if revs:
+            p["revocations"] = [s.sign({"id": f"r-{n + 1}", "kind": "revocation", "target": tg, "t": t}, v=2) for n, (s, tg, t) in enumerate(revs)]
+        if sts:
+            p["statuses"] = [s.sign(b, v=2) for s, b in sts]
+        p.update(extra)
+
+    REV_D2 = ((MK["a1"], "d-2", 5),)
+
+    # Case 1. The cascade: a revoked middle hop takes every hop below it with it, and nothing above it.
+    add("middle hop: a call under the revoked hop's grandchild, after the revocation", ("violated", "I6"), lambda p, *a: mh(p, revs=REV_D2))
+    add("middle hop: a call under the revoked hop's child, by the revoked hop's own delegate, after the revocation", ("violated", "I6"), lambda p, *a:
+        mh(p, calls=[mh_call("i-1", "d-2", "agent:a2", 10)], revs=REV_D2))
+    add("middle hop: a call under the revoked hop's parent alone, after the revocation", ("preserved", "-"), lambda p, *a:
+        mh(p, calls=[mh_call("i-1", "d-1", "agent:a1", 10)], revs=REV_D2))
+    add("middle hop: a call under the revoked hop's grandchild, before the revocation", ("preserved", "-"), lambda p, *a:
+        mh(p, calls=[mh_call("i-1", "d-3", "agent:a3", 4)], revs=REV_D2))
+    add("middle hop: calls above and below the revoked hop in one packet", ("violated", "I6"), lambda p, *a:
+        mh(p, calls=[mh_call("i-1", "d-1", "agent:a1", 10), mh_call("i-2", "d-3", "agent:a3", 12)], revs=REV_D2))
+    add("middle hop: a revocation status from the parent's holder showing the hop revoked", ("violated", "I6"), lambda p, *a:
+        mh(p, sts=[(MK["a1"], {"kind": "status", "target": "d-2", "as_of": 12, "revoked_at": 5})]))
+
+    # Case 2. Standing over a middle hop (spec 5.12.5): the parties that may delegate it, and those that granted above it.
+    for who, s, expect in (("the holder of its parent", MK["a1"], ("violated", "I6")),
+                           ("the root principal", MP, ("violated", "I6")),
+                           ("the root mandate's issuer", MR, ("violated", "I6")),
+                           ("the holder of the root mandate, which granted its parent", MK["a0"], ("violated", "I6")),
+                           ("its own delegate", MK["a2"], ("preserved", "-")),
+                           ("the holder of a hop below it", MK["a3"], ("preserved", "-")),
+                           ("the holder of a sibling hop", MK["b2"], ("preserved", "-"))):
+        add(f"middle hop: revoked by {who}", expect, lambda p, *a, s=s: mh(
+            p, nodes=MH_STD + [mh_node("d-2b", "d-1", "agent:b2", MK["a1"], 2)], revs=((s, "d-2", 5),)))
+
+    # Case 3. Siblings: revoking one child of a hop leaves the other child's subtree in force.
+    MH_SIB = MH_STD + [mh_node("d-2b", "d-1", "agent:b2", MK["a1"], 2), mh_node("d-3b", "d-2b", "agent:b3", MK["b2"], 3)]
+    add("middle hop: a call under the revoked hop's sibling, after the revocation", ("preserved", "-"), lambda p, *a:
+        mh(p, nodes=MH_SIB, calls=[mh_call("i-1", "d-2b", "agent:b2", 10)], revs=REV_D2))
+    add("middle hop: a call under the revoked hop's sibling's child, after the revocation", ("preserved", "-"), lambda p, *a:
+        mh(p, nodes=MH_SIB, calls=[mh_call("i-1", "d-3b", "agent:b3", 10)], revs=REV_D2))
+    add("middle hop: calls under both siblings' subtrees in one packet", ("violated", "I6"), lambda p, *a:
+        mh(p, nodes=MH_SIB, calls=[mh_call("i-1", "d-3b", "agent:b3", 10), mh_call("i-2", "d-3", "agent:a3", 12)], revs=REV_D2))
+
+    # Case 5. Windows: the revoked hop's own window governs its subtree. Not the sum along the path, not the largest.
+    def win(w1=None, w2=None, w3=None):
+        ws = [w1, w2, w3]
+        return [mh_node(n, par, h, s, lvl, **({"revocation": {"window": ws[lvl - 1]}} if ws[lvl - 1] is not None else {}))
+                for (n, par, h, s, lvl) in (("d-1", "m-1", "agent:a1", MK["a0"], 1), ("d-2", "d-1", "agent:a2", MK["a1"], 2), ("d-3", "d-2", "agent:a3", MK["a2"], 3))]
+    W_IN = {"ref": "d-2", "revoked_at": 5, "window": 30}
+    add("middle hop window: a call one second inside the revoked hop's window", ("preserved", "-", W_IN), lambda p, *a:
+        mh(p, nodes=win(w2=30, w3=60), calls=[mh_call("i-1", "d-3", "agent:a3", 34)], revs=REV_D2))
+    add("middle hop window: a call at the end of the revoked hop's window, inside the longer window of the hop below", ("violated", "I6", None), lambda p, *a:
+        mh(p, nodes=win(w2=30, w3=60), calls=[mh_call("i-1", "d-3", "agent:a3", 35)], revs=REV_D2))
+    add("middle hop window: a call past the revoked hop's window, inside the sum of the windows on the path", ("violated", "I6", None), lambda p, *a:
+        mh(p, nodes=win(w1=100, w2=30, w3=60), calls=[mh_call("i-1", "d-3", "agent:a3", 90)], revs=REV_D2))
+    add("middle hop window: a call inside the revoked hop's window, past the shorter window of the hop below", ("preserved", "-", W_IN), lambda p, *a:
+        mh(p, nodes=win(w2=30, w3=10), calls=[mh_call("i-1", "d-3", "agent:a3", 20)], revs=REV_D2))
+    add("middle hop window: the revoked hop has none, its parent has one", ("violated", "I6", None), lambda p, *a:
+        mh(p, nodes=win(w1=100), calls=[mh_call("i-1", "d-3", "agent:a3", 6)], revs=REV_D2))
+    add("middle hop window: the parent is revoked, inside the parent's window, past its child's", ("preserved", "-", {"ref": "d-1", "revoked_at": 5, "window": 100}), lambda p, *a:
+        mh(p, nodes=win(w1=100, w2=0), calls=[mh_call("i-1", "d-3", "agent:a3", 50)], revs=((MK["a0"], "d-1", 5),)))
+
+    # Case 6. Status on every hop (spec 5.12, rule 3): each hop that names a status source needs a fresh status of its own.
+    def st_nodes():
+        return [mh_node(n, par, h, s, lvl, revocation={"status_ref": f"https://status.example/{n}"})
+                for (n, par, h, s, lvl) in (("d-1", "m-1", "agent:a1", MK["a0"], 1), ("d-2", "d-1", "agent:a2", MK["a1"], 2), ("d-3", "d-2", "agent:a3", MK["a2"], 3))]
+
+    def st_of(stale=(), revoked=None):
+        return [(s, {"kind": "status", "target": n, "as_of": 8 if n in stale else 12, **({"revoked_at": revoked} if n == "d-2" and revoked else {})})
+                for n, s in (("d-1", MK["a0"]), ("d-2", MK["a1"]), ("d-3", MK["a2"]))]
+    add("middle hop status: a fresh status for every hop on the path", ("preserved", "-"), lambda p, *a: mh(p, nodes=st_nodes(), sts=st_of()))
+    add("middle hop status: the middle hop's status is older than the call", ("unresolved", "I7"), lambda p, *a: mh(p, nodes=st_nodes(), sts=st_of(stale=("d-2",))))
+    add("middle hop status: no status for the middle hop", ("unresolved", "I7"), lambda p, *a: mh(p, nodes=st_nodes(), sts=st_of()[0:1] + st_of()[2:]))
+    add("middle hop status: the middle hop's status is from its own delegate", ("unresolved", "I7"), lambda p, *a:
+        mh(p, nodes=st_nodes(), sts=st_of()[0:1] + [(MK["a2"], {"kind": "status", "target": "d-2", "as_of": 12})] + st_of()[2:]))
+    add("middle hop status: a fresh status shows the middle hop revoked, though another hop's status is stale", ("violated", "I6"), lambda p, *a:
+        mh(p, nodes=st_nodes(), sts=st_of(stale=("d-3",), revoked=5)))
+
+    # Case 8. A middle hop that names a revocation log (spec 5.12.7): the log's order decides, and a call that cites no
+    # witnessed checkpoint can't be ordered against it.
+    def mh_logged(p, pre=None, index=1):
+        nodes = [mh_node("d-1", "m-1", "agent:a1", MK["a0"], 1), mh_node("d-2", "d-1", "agent:a2", MK["a1"], 2, revocation={"log": "log:revocations"}),
+                 mh_node("d-3", "d-2", "agent:a3", MK["a2"], 3)]
+        mh(p, nodes=nodes, revs=((MK["a1"], "d-2", 50),))
+        r = p["revocations"][0]
+        ds = [hashlib.sha256(f"entry-{n}".encode()).hexdigest().encode() for n in range(8)]
+        ds[index] = digest(r).encode()
+        p["inclusions"] = [{"log": "log:revocations", "digest": digest(r), "index": index, "size": 8, "path": [x.hex() for x in path(index, ds)]}]
+        p["checkpoints"] = [cp(ds, 8)]
+        if pre is not None:
+            p["checkpoints"].append(cp(ds, pre))
+            inv = {k: v for k, v in p["invocations"][0].items() if k != "proof"}
+            inv["pre_checkpoint"] = digest({k: v for k, v in p["checkpoints"][-1].items() if k != "cosignatures"})
+            p["invocations"] = [MH.sign(inv, v=2)]
+            p["effects"] = [MO.sign({**{k: v for k, v in p["effects"][0].items() if k != "proof"}, "invocation_digest": digest(p["invocations"][0])}, v=2)]
+    add("middle hop log: revoked in the log, and the call cites no checkpoint", ("unresolved", "I7"), lambda p, *a: mh_logged(p))
+    add("middle hop log: revoked in the log before the checkpoint the call cited", ("violated", "I6"), lambda p, *a: mh_logged(p, pre=3))
+    add("middle hop log: revoked in the log after the checkpoint the call cited, with none after the effect", ("unresolved", "I6"), lambda p, *a: mh_logged(p, pre=3, index=5))
+
+    # Case 4. Re-parenting (spec 5.12.10). agent:a2's first attempt of an operation, under d-2, did not execute; d-2 is then
+    # revoked; agent:a2 continues the operation under d-2r, a hop from d-1b (agent:b1's branch of m-1).
+    def rp(p, signer=MK["b1"], issued=10, b1_holder="agent:b1", call_t=20, op="op-mh", extra_calls=(), b1_issued=1, d2r_extra=None):
+        d2r = {"issued_at": issued} if issued is not None else {}
+        d2r.update(d2r_extra or {})
+        nodes = MH_STD[:2] + [mh_node("d-1b", "m-1", b1_holder, MK["a0"], 1, issued_at=b1_issued), mh_node("d-2r", "d-1b", "agent:a2", signer, 2, **d2r)]
+        calls = [mh_call("i-0", "d-2", "agent:a2", 3, op="op-mh", run=False), *extra_calls, mh_call("i-1", "d-2r", "agent:a2", call_t, op=op)]
+        mh(p, nodes=nodes, calls=calls, revs=REV_D2)
+    add("re-parenting: the continuation under a hop a live parent's holder issued after the revocation", ("preserved", "-"), lambda p, *a: rp(p))
+    add("re-parenting: the continuation under a hop its own delegate signed, under a parent another agent holds", ("violated", "I1"), lambda p, *a: rp(p, signer=MK["a2"]))
+    add("re-parenting: the continuation under a hop its own delegate signed, under a parent that names no holder", ("violated", "I1"), lambda p, *a:
+        rp(p, signer=MK["a2"], b1_holder=None))
+    add("re-parenting: the continuation under a hop its delegate signed, from a path it held before the revocation, shown by an earlier call", ("preserved", "-"), lambda p, *a:
+        rp(p, signer=MK["a2"], b1_holder="agent:a2", extra_calls=[mh_call("i-p", "d-1b", "agent:a2", 4, op="op-other", cite="d-1b")]))
+    add("re-parenting: the continuation from a path its delegate claims it held before the revocation, with nothing to show it", ("unresolved", "I6"), lambda p, *a:
+        rp(p, signer=MK["a2"], b1_holder="agent:a2"))
+    add("re-parenting: the continuation under a hop issued after the call", ("violated", "I6"), lambda p, *a: rp(p, issued=25))
+    add("re-parenting: the continuation under a hop issued within the clocks' bound of the call", ("unresolved", "I6"), lambda p, *a: rp(p, signer=MS, issued=21))
+    add("re-parenting: the continuation under a hop dated before the revocation, with nothing to show it", ("unresolved", "I6"), lambda p, *a: rp(p, issued=2))
+    add("re-parenting: the continuation under a hop dated before the revocation, cited by an earlier call", ("preserved", "-"), lambda p, *a:
+        rp(p, issued=2, extra_calls=[mh_call("i-p", "d-2r", "agent:a2", 4, op="op-other", cite="d-2r")]))
+    add("re-parenting: the continuation under a hop issued within the clocks' bound of the revocation", ("unresolved", "I6"), lambda p, *a: rp(p, signer=MS, issued=6))
+    add("re-parenting: the continuation under a hop that gives no issuance time", ("unresolved", "I6"), lambda p, *a: rp(p, issued=None))
+    add("re-parenting: the continuation under a hop issued at the instant of the revocation", ("unresolved", "I6"), lambda p, *a: rp(p, issued=5))
+    add("re-parenting: a revocation at the instant of the continuation, under a hop dated before it", ("unresolved", "I6"), lambda p, *a:
+        (rp(p, issued=2), p.update(revocations=[MK["a1"].sign({"id": "r-1", "kind": "revocation", "target": "d-2", "t": 20}, v=2)])))
+    add("re-parenting: a call under another path, dated before the revocation, that continues no interrupted operation", ("preserved", "-"), lambda p, *a:
+        rp(p, issued=2, op="op-unrelated"))
+    add("re-parenting: the continuation under the revoked hop itself", ("violated", "I6"), lambda p, *a:
+        mh(p, nodes=MH_STD[:2], calls=[mh_call("i-0", "d-2", "agent:a2", 3, op="op-mh", run=False), mh_call("i-1", "d-2", "agent:a2", 20, op="op-mh")], revs=REV_D2))
+
+    # Case 7. Narrowing a hop is revoking it and issuing a narrower one (spec 5.12.10; Appendix E.15). The parent's holder
+    # revokes d-2 and re-issues d-2n with only repo:app/src/docs/*.
+    def narrowed(p, res):
+        nodes = MH_STD[:2] + [mh_node("d-2n", "d-1", "agent:a2", MK["a1"], 2, issued_at=10, resources=["repo:app/src/docs/*"])]
+        mh(p, nodes=nodes, calls=[mh_call("i-0", "d-2", "agent:a2", 3, op="op-mh", run=False), mh_call("i-1", "d-2n", "agent:a2", 20, op="op-mh", res=res)], revs=REV_D2)
+    add("narrowing by revoke and re-issue: the continuation inside the narrower hop", ("preserved", "-"), lambda p, *a: narrowed(p, "repo:app/src/docs/guide.md"))
+    add("narrowing by revoke and re-issue: the continuation outside the narrower hop", ("violated", "I2"), lambda p, *a: narrowed(p, MH_RES))
     return keys, V
 
 

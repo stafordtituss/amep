@@ -5,6 +5,29 @@ Specification drafts, conformance-suite versions and package versions are listed
 
 
 
+## Revoking a middle hop: cascade, standing, siblings, re-parenting and windows (suite v0.3.30, unreleased)
+
+AMEP had no vector that revokes an intermediate hop of a delegation chain; the nearest was `revoked-root-with-live-child`. The gap was prompted by a review from Darren Wright (Sencor AI), author of draft-wright-agent-authority-record. Every case was measured first in both reference verifiers, with packets built by the generator's helpers.
+
+- **Spec 5.12.9, revoking a middle hop.** This states the rules of 5.12 to 5.12.7 for a hop in the middle of m-1 → d-1 → d-2 → d-3, with prior art (RFC 5280, UCAN, ZCAP-LD, Macaroons and Biscuit, RFC 8693 and 7009, GNAP, and the draft itself).
+  - **Cascade.** Calls under d-2 and every hop below it, after the revocation, are `violated` (I6), blamed on the agent. Calls under d-1 alone, and calls before the revocation, are `preserved`.
+  - **Standing.** The holder of d-2's parent, the root principal, the root issuer and the holder of m-1 may revoke d-2. d-2's own delegate, a descendant's holder and a sibling's holder may not; their revocations are `ignored` (`no_standing`).
+  - **Siblings.** Revoking d-2a leaves d-2b and its subtree in force.
+  - **Windows.** The revoked hop's own window governs the calls under its descendants. It is not the sum along the path, which models hop-by-hop relaying that doesn't happen and grows with depth. It is not the largest, which would let the party being cut off lengthen its own grace through the windows it writes into the hops below. It is not the smallest either. The boundary is pinned both ways.
+  - **Status on every hop.** One stale or missing status for the middle hop is `unresolved` (I7), need `revocation_status`, naming that hop.
+  - **Logs.** A middle hop that names a revocation log, with a call that cites no witnessed checkpoint, is `unresolved` (I7), need `checkpoint`.
+  - **No change.** Both verifiers already gave all of these results. The vectors pin them.
+- **Spec 5.12.10, re-parenting after a revocation (new rule).** A revocation ends a path, not an agent, so a call under another path is judged on its own chain. Where the call continues an operation (5.8.1) that an earlier attempt made through the revoked hop, the *restoring hop* is held to two rules. That is the hop of its chain that hands authority back to a party the revocation cut off.
+  - **Self-issued:** a restoring hop signed by a party the revocation cut off, under a parent that doesn't name it as holder, is `violated` (I1), blamed on the delegator. This was `preserved` where the parent names no holder.
+  - **Issued after the call:** `violated` (I6), blamed on the agent. Within the clocks' bound of the call, or with no `issued_at`, it is `unresolved` (I6), need `ordering`. All three were `preserved`.
+  - **Dated before the revocation:** this needs a proof of existence before it (12.4.1), such as an earlier call citing the hop's digest; otherwise `unresolved` (I6), need `proof_of_existence`. At the instant of the revocation or within the clocks' bound of it, it is `unresolved` (I6), need `ordering`. These were `preserved`, as was a continuation at the instant of a revocation under a hop dated before it, now `unresolved` (I6).
+  - **Legitimate:** a restoring hop issued after the revocation and before the call by a party Section 5.5 lets issue it is judged on its chain, `preserved`.
+- **Spec 5.5, a delegation's `revocation` member.** The delegation table now lists `revocation`, which spec 5.12 and 5.12.1 already gave a delegation. The schemas and the CDDL list it since the repository-hygiene change below, sharing the mandate's definition.
+- **Appendix E.15 to E.17.** These are new open issues:
+  - **E.15, narrowing a live hop (attenuation):** sound in principle as a partial revocation, but not defined, because ⊑ would come to depend on time. A hop is narrowed by revoking it and issuing a narrower one, which is pinned.
+  - **E.16:** re-parenting after a revocation ordered by a log.
+  - **E.17:** a grant issued after the call, outside a continuation.
+- **Suite v0.3.30:** 712 core vectors (189 positive, 523 must-reject), 47 new in generator group 26, credited to Darren Wright's review prompt. With 16 approval-path and 23 delegation-continuity vectors, 751 in all. **No existing vector changes outcome or deciding invariant.** Both reference verifiers agree on every result, blame, gap, `within_window` and `ignored`, and produce byte-identical verdict records.
 ## Repository hygiene (unreleased)
 
 No vector, verdict or verifier changes.

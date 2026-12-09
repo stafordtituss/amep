@@ -34,10 +34,13 @@ Two verifiers exist (Python and JavaScript), both written by the specification's
 
 `paper/eval/mutation.py` mutates the Python evaluator's checks, algebra rules, bounds and verdict logic.
 
-**Current state (9 December 2026, main at `8d75a74`, suite v0.3.29):** 173 of 196 mutants are killed and 23 survive.
-- **Known equivalent:** `mutation.py` lists 11 of the survivors as equivalent on schema-valid input (its `EQUIVALENT` set), so `--check` reports 12.
-- **The 12:** nine are well-formedness checks (an operation name, a declared purpose, audiences, a status's `lookup` value, a status of the root grantor's standing, a call statement's outcome-unknown count and its `dispatched` member, a receipt's `requested` member) and one is the I11 check that a gate decision allowed this exact call. Three are boundary comparisons: a standing status's `as_of` against `since`, the backdating test on a revocation's time, and the end of a propagation window under the default clock bound.
+**Current state (suite v0.3.30):** 180 of 204 mutants are killed and 24 survive.
+- **Known equivalent:** `mutation.py` lists 12 of the survivors as equivalent on schema-valid input (its `EQUIVALENT` set), so `--check` reports 12. The twelfth is new in v0.3.30: the re-parenting check for a restoring hop within the clocks' bound of a revocation (spec 5.12.10), which falls through to the next check with the same `unresolved` (I6) and a different gap.
+- **What v0.3.30 added:** 8 mutants of the re-parenting rule. Seven are killed, including two boundary comparisons killed by vectors added for them. The other is the equivalent one above.
+- **The 12:** eight are well-formedness checks (an operation name, a declared purpose, audiences, a status's `lookup` value, a status of the root grantor's standing, a call statement's outcome-unknown count and its `dispatched` member, a receipt's `requested` member) and one is the I11 check that a gate decision allowed this exact call. Three are boundary comparisons: a standing status's `as_of` against `since`, the backdating test on a revocation's time, and the end of a propagation window under the default clock bound.
 - **Next:** each needs a must-reject vector that kills it, or a written argument that it's equivalent.
+
+**At suite v0.3.29 (9 December 2026, main at `8d75a74`):** 173 of 196 mutants were killed and 23 survived. 11 were listed as equivalent, and the 12 that `--check` reported are the same 12 as now.
 
 **Earlier (30 November 2026, main at `9c4f4a3`):** 123 of 134 mutants were killed and 11 survived.
 - **How it was found:** Mikhail Sergeev reported (#82) that `--check` crashed with an `AttributeError`. A wrapped `Result(...)` line in the evaluator put its invariant on the next line. With that fixed, the check runs again.

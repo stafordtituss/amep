@@ -1,0 +1,259 @@
+{
+ "name": "re-parenting: the continuation under a hop its own delegate signed, under a parent another agent holds",
+ "expect": {
+  "outcome": "violated",
+  "invariant": "I1"
+ },
+ "packet": {
+  "amep_version": "0.3",
+  "mandates": [
+   {
+    "id": "m-1",
+    "kind": "mandate",
+    "principal": "user:alice",
+    "issuer": "org:acme",
+    "subject_agent": "agent:a0",
+    "claims": {
+     "actions": [
+      "fs.*"
+     ],
+     "resources": [
+      "repo:app/*"
+     ],
+     "data": [
+      "source->internal"
+     ],
+     "ceiling": "write_local",
+     "exp": 1000,
+     "depth": 3
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "0b4376bbe36319ba7145e1fe9fb58a747f2cb3761bd22830e5ed9baf49b9d4a3692171cd7aa2d645afe05f55640dbe2dc817fe27e9e7411ba7ef559d66ed5006"
+    }
+   }
+  ],
+  "delegations": [
+   {
+    "id": "d-1",
+    "kind": "delegation",
+    "parent": "m-1",
+    "claims": {
+     "actions": [
+      "fs.write"
+     ],
+     "resources": [
+      "repo:app/src/*"
+     ],
+     "data": [
+      "source->internal"
+     ],
+     "ceiling": "write_local",
+     "exp": 990,
+     "depth": 2
+    },
+    "delegate": "agent:a1",
+    "proof": {
+     "kid": "mh-agent-a0",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "c63bf777c093448200daaf8e4e907cd96ab4465c73bf0cfe945c7a22f74ad4b25ffa8bfb5336e7cca67d5027c33af79940fbfec4160f495f5828e1c437cca90c"
+    }
+   },
+   {
+    "id": "d-2",
+    "kind": "delegation",
+    "parent": "d-1",
+    "claims": {
+     "actions": [
+      "fs.write"
+     ],
+     "resources": [
+      "repo:app/src/*"
+     ],
+     "data": [
+      "source->internal"
+     ],
+     "ceiling": "write_local",
+     "exp": 980,
+     "depth": 1
+    },
+    "delegate": "agent:a2",
+    "proof": {
+     "kid": "mh-agent-a1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "bc766fce09a4151d58417208e77f26f86630326f53ac4d8f1c0003ef14cd63c03e6be44d90edc5ea51421652e6bcb8c5b1e3dae9ea49fc4d15bc4f3d8ea9bd01"
+    }
+   },
+   {
+    "id": "d-1b",
+    "kind": "delegation",
+    "parent": "m-1",
+    "claims": {
+     "actions": [
+      "fs.write"
+     ],
+     "resources": [
+      "repo:app/src/*"
+     ],
+     "data": [
+      "source->internal"
+     ],
+     "ceiling": "write_local",
+     "exp": 990,
+     "depth": 2
+    },
+    "delegate": "agent:b1",
+    "issued_at": 1,
+    "proof": {
+     "kid": "mh-agent-a0",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "eb017012b7970c0768eaf262fc2ccc6f09e6798d01181ba94dac3995e9abbf99e8ffcd027ab224847c817f0eec6c02650532b65eb75a4ef8cd6393e80f159c0d"
+    }
+   },
+   {
+    "id": "d-2r",
+    "kind": "delegation",
+    "parent": "d-1b",
+    "claims": {
+     "actions": [
+      "fs.write"
+     ],
+     "resources": [
+      "repo:app/src/*"
+     ],
+     "data": [
+      "source->internal"
+     ],
+     "ceiling": "write_local",
+     "exp": 980,
+     "depth": 1
+    },
+    "delegate": "agent:a2",
+    "issued_at": 10,
+    "proof": {
+     "kid": "mh-agent-a2",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "e10eac6db6442ee1f53922f6ae5fff85da4e3421693b24874bb4f75babfef79c3f140b8a4a9abe598b00e8ef6b67f56134866931efa6ad74b162353a726c0709"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "host_shell",
+    "version": "r9",
+    "proof": {
+     "kid": "mh-host",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "0d8f3b3203e644846894d4a7577bf88387e2c4c772d1b75c360cd00deff0dfbab64a97727b5b8dc8cceb99bfe1dead23fd173fed1403e2f71ea8eaeef772e70a"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-0",
+    "kind": "invocation",
+    "authority_ref": "d-2",
+    "interpretation_ref": "a-1",
+    "t": 3,
+    "actor": "agent:a2",
+    "declared": {
+     "action": "fs.write",
+     "resource": "repo:app/src/auth.ts",
+     "effect": "write_local"
+    },
+    "operation": "op-mh",
+    "proof": {
+     "kid": "mh-host",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "e4277763f86c1c65f8322cd1059e0a5ce644b4c0bd99a15d511f77a5d628f166f1d091fa2a3f93ed89afabb301cb9bcaa36802322aa7059ea0a2b893af7a6f0b"
+    }
+   },
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "d-2r",
+    "interpretation_ref": "a-1",
+    "t": 20,
+    "actor": "agent:a2",
+    "declared": {
+     "action": "fs.write",
+     "resource": "repo:app/src/auth.ts",
+     "effect": "write_local"
+    },
+    "operation": "op-mh",
+    "proof": {
+     "kid": "mh-host",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "1e2cf026db622076a5fb5fa0e10c6f37784c30f2fac4a15ca2c80292ae6c58f0ebdb8466ff74eef51dbb782eddabbffbcdf6edb69edb0e92dbb8cf8f17a4d80d"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-1",
+    "kind": "effect",
+    "invocation": "i-1",
+    "invocation_digest": "c56e539ad4805b6c9a5231f1ffec92bada35c4888bda455cea576ff7c379dd11",
+    "observed_by": "tool:repo",
+    "assurance": "L3",
+    "executed": {
+     "action": "fs.write",
+     "resource": "repo:app/src/auth.ts",
+     "effect": "write_local",
+     "released": [],
+     "t": 20
+    },
+    "proof": {
+     "kid": "mh-tool",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "03f445bf6d889d28f5f453fa34e7e4332ce1924232c5708ffe037c0c480f503fc70d9f721b114265be46dc0b88beb59704125180b4e8c67d395c04b57540af04"
+    }
+   }
+  ],
+  "call_statements": [
+   {
+    "id": "s-0",
+    "kind": "call_statement",
+    "invocation": "i-0",
+    "invocation_digest": "59efb7ea5e50e01f96a5a94c6b2535b8730f95b31bdad67a59dbe5d1e3606d64",
+    "observed_by": "tool:repo",
+    "disposition": "not_executed",
+    "effect_count": 0,
+    "t": 3,
+    "proof": {
+     "kid": "mh-tool",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "53fe4ea0c24090ed1d73325503b4fab88853c165294a66b67767c91d8e06880750fabe4401cc702fcc52f895896fb53747c0a0b01baa2baa46c7ea5d544d790e"
+    }
+   }
+  ],
+  "revocations": [
+   {
+    "id": "r-1",
+    "kind": "revocation",
+    "target": "d-2",
+    "t": 5,
+    "proof": {
+     "kid": "mh-agent-a1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "a65ed475785564cfd53c5a87adc92cc902cb5cd781a12695d4833a2d21a48fe675e9651924db75afc83ba4be80e35b609550718060916ca522ef76905537b105"
+    }
+   }
+  ]
+ }
+}

@@ -910,6 +910,7 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
     return false;
   };
   const ignoredOf = new Map();   // per invocation: lifecycle records that verified but don't count (spec 5.12.5)
+  const opAttempts = new Map();  // per operation: earlier attempts, their hops and the counting revocations of them (spec 5.12.10)
   // spec 5.12.7 (v0.3.24): a revocation log. A key-set entry with role `log` names the log it signs for (`log`: id,
   // witnesses, quorum). A checkpoint (kind "checkpoint": log, size, root, t) is the log's signed tree head, after C2SP
   // tlog-checkpoint and RFC 9162 Section 4.10. It counts with `quorum` cosignatures (`cosignatures`, one version-2 proof
@@ -1884,6 +1885,13 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
       ...sts.filter(s => s.revoked_at != null).map(s => [toTime(s.revoked_at), s.target, "status shows ancestor revoked", s]),
       ...stand.filter(s => s.standing === "ended").map(s => [toTime(s.ended_at), s.target, "status shows the root grantor's standing ended", s])]
       .sort((a, b) => a[0] - b[0] || (a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0) || (a[2] < b[2] ? -1 : a[2] > b[2] ? 1 : 0));
+    // spec 5.12.10 (v0.3.30): every attempt of an operation, with the hops it went through and the counting revocations of
+    // them, so that a later attempt of the same operation under another path can be judged as a continuation
+    if (v03 && typeof inv.operation === "string") {
+      if (!opAttempts.has(inv.operation)) opAttempts.set(inv.operation, []);
+      opAttempts.get(inv.operation).push({ id, chain: chain.map(n => n.id), holders: chain.map(n => holderOf(n)), actor: inv.actor,
+        revoked: revokedAt.filter(x => x[2] !== "status shows the root grantor's standing ended").map(([rT, target, , rec]) => [rT, target, rec]) });
+    }
     const liveness = (t, what, timed) => {
       for (const [rT, target, why, rec] of revokedAt) {
         const w = revocationWindow(byId.get(target));
@@ -2082,6 +2090,48 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
         if (pendingStatus === null) pendingStatus = new Stop("unresolved", "I6",
           `${c.id} revoked at log index ${i}, between the checkpoint the call cited (size ${pre.size}) and ${post ? `the one its effect cited (size ${post.size})` : "any checkpoint after it"}: the order is not established`,
           { need: "ordering", ref: c.id, order: { log: L, index: i, log_range: [pre.size, post ? post.size : null] } });
+      }
+    }
+    // spec 5.12.10 (v0.3.30), re-parenting: a revocation ends a path, not an agent, so a call under another path is judged on
+    // its own chain. Where it continues an operation an earlier attempt made through a revoked hop, the hop of its chain that
+    // hands authority back to a party the revocation cut off (the restoring hop) is held to two rules. It is not signed by
+    // a party the revocation cut off, unless the restoring hop's parent names that party as its holder (I1). And it restores
+    // authority only from when it is shown issued: before the call (or the call ran in the gap: I6), and after the
+    // revocation, or, where it is dated before it, shown by a proof of existence (spec 12.4.1) to have existed then.
+    if (v03 && typeof inv.operation === "string") {
+      const bound = (a, b) => {
+        const oa = operatorOf(a), ob = operatorOf(b);
+        const fb = oa !== null && ob !== null && oa !== ob ? DEFAULT_CLOCK_SKEW : 0;
+        if (sameOperator(a, b)) return [0, fb];
+        const skew = clockSkew(a, fb) + clockSkew(b, fb);
+        return [skew > 0 && skewBasis(a, b, fb) === "default" ? skewReach(a, b) : skew, fb];
+      };
+      for (const att of (opAttempts.get(inv.operation) || []).filter(x => x.id !== id)) {
+        const revoked = [...att.revoked].sort((x, y) => x[0] - y[0] || (x[1] < y[1] ? -1 : x[1] > y[1] ? 1 : 0));
+        for (const [rT, target, rec] of revoked) {
+          if (ids.has(target) || rT > tInv) continue;
+          const at = att.chain.indexOf(target);
+          const cut = new Set([...att.holders.slice(at), att.actor].filter(h => typeof h === "string"));
+          const g = chain.find(n => !att.chain.includes(n.id) && cut.has(holderOf(n)));
+          if (!g || g.kind !== "delegation") continue;
+          const ctl = controllerOf(g), parent = byId.get(g.parent);
+          check(cut.has(ctl) && (!parent || holderOf(parent) !== ctl), "violated", "I1",
+            `${g.id} restores authority for operation ${inv.operation} to ${holderOf(g)}, and is signed by ${ctl}, whose authority for it ${target} was revoked from, under ${g.parent}, which doesn't name ${ctl} as its holder`,
+            { blame: "delegator" });
+          check(!("issued_at" in g), "unresolved", "I6", `${g.id} restores authority for operation ${inv.operation} after ${target} was revoked, and gives no issuance time: that it was issued after the revocation and before the call is not established`,
+            { need: "ordering", ref: g.id });
+          const gt = toTime(g.issued_at);
+          const [nc, fbc] = bound(g, inv);
+          check(gt - nc > tInv, "violated", "I6", `operation ${inv.operation} continued after ${target} was revoked, under ${g.id}, which was issued only after the call`, { blame: "agent" });
+          check(nc > 0 && gt + nc >= tInv, "unresolved", "I6", `${g.id}, which restores authority for operation ${inv.operation}, was issued within ${fmt(nc)}s of the call, on clocks of different operators: that it came first is not established`,
+            { need: "ordering", ref: g.id, order: orderOf(g, inv, fbc, tInv, gt) });
+          const [nr, fbr] = bound(g, rec);
+          if (gt - nr > rT || existedBefore(g, rT)) continue;
+          check(gt + nr >= rT, "unresolved", "I6", `${g.id}, which restores authority for operation ${inv.operation}, was issued within ${fmt(nr)}s of the revocation of ${target}: that it came after it is not established`,
+            { need: "ordering", ref: g.id, order: orderOf(g, rec, fbr, gt, rT) });
+          check(true, "unresolved", "I6", `${g.id} restores authority for operation ${inv.operation}, and is dated before ${target} was revoked: only its signer's claim shows a path that predates the revocation`,
+            { need: "proof_of_existence", ref: g.id });
+        }
       }
     }
     // spec 5.13.2 (v0.3.24): a node with `gate.required` is exercised only through a gate. The resource's own receipt

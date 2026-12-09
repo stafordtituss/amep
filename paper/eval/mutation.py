@@ -197,6 +197,10 @@ EQUIVALENT = {
     # v0.3.28 (spec 12.4.1): an approval that verifies but lacks proof of existence fails the next check (not verified)
     # with the same unresolved (I7); this one names the gap (proof_of_existence). A vector covers it.
     '_check(isinstance(appr, dict) and ctx["v03"] and ctx["vsig_raw"](appr) and not vsig(appr), "unresolved", "I7",',
+    # v0.3.30 (spec 5.12.10): a restoring hop within the clocks' bound of the revocation, not shown to predate it, fails the
+    # next check (dated before the revocation, no proof of existence) with the same unresolved (I6). Kept for the gap it
+    # names (ordering, not proof_of_existence), on which the JavaScript verifier agrees. A vector covers it.
+    '_check(gt + nr >= r_t, "unresolved", "I6", f"{g[\'id\']}, which restores authority for operation',
 }
 
 
