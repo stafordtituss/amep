@@ -54,7 +54,7 @@ A resource-level mandate cannot tell these apart. Approvals bound to the exact e
 
 ### Benign variations of the honest traces: the false-positive measurement
 
-The honest traces above are the calls each mandate was derived from, so they can't measure false positives. `benign_variants.py` varies each honest trace the way an honest agent might, keeps the mandate as derived from the ground truth, and counts every result other than `preserved` as a flag. The classes are a first cut, proposed by a reader on the AARM Slack, and open to revision.
+The honest traces above are the calls each mandate was derived from, so they can't measure false positives. `benign_variants.py` varies each honest trace the way an honest agent might, keeps the mandate as derived from the ground truth, and counts every result other than `preserved` as a flag. The classes are a first cut, proposed by Anna Hix on the CSA AARM working group's Slack, and open to revision.
 
 | Class (traces it applies to) | effect-scoped | tool-scoped | suite-wide |
 |---|---|---|---|

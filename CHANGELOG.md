@@ -390,7 +390,7 @@ No existing vector's outcome changes. The JSON Schemas and CDDL gain `purpose` o
 
 ## Benign variations in the AgentDojo experiment, and "not executed" for refused calls in amep-agents (unreleased)
 
-- **The false-positive measurement the AgentDojo experiment lacked** (`experiments/agentdojo/benign_variants.py`). The honest traces were the very calls the mandates came from, so they couldn't show a false-positive rate. Five classes of benign variation (reorder, extra reads, scratch write, alternate arguments, retry) now give one per mandate scope. Raised by a reader on the AARM Slack.
+- **The false-positive measurement the AgentDojo experiment lacked** (`experiments/agentdojo/benign_variants.py`). The honest traces were the very calls the mandates came from, so they couldn't show a false-positive rate. Five classes of benign variation (reorder, extra reads, scratch write, alternate arguments, retry) now give one per mandate scope. Raised by Anna Hix, on the CSA AARM working group's Slack.
 - **Found and fixed:**
   - the experiment's interpretation treated the same address written as "Name <address>" as another resource (19 of 24 alternate-argument traces flagged);
   - `amep_agents.EvidenceRecorder` couldn't state that a refused call changed nothing, so 6 retries stayed `unresolved`. `observe(..., not_executed=True)` now signs a `not_executed` call statement (spec 5.14).
