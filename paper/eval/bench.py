@@ -15,7 +15,7 @@ import time
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 sys.path[:0] = [os.path.join(ROOT, "packages/python/src"), os.path.join(ROOT, "verifier/python")]
-from amep_protocol.core import canon, evaluate, verdict  # noqa: E402
+from amep_protocol.core import canon, evaluate, evaluate_text, verdict  # noqa: E402
 from amep_verifier import Signer  # noqa: E402
 
 REPS = 200
@@ -39,7 +39,12 @@ def suite_times(d):
             if f.endswith(".json"):
                 v = json.load(open(os.path.join(d, sub, f)))
                 st = v.get("state")
-                out.append(timed(lambda: verdict(evaluate(v["packet"], keys, state=json.loads(json.dumps(st)) if st else None)), 50))
+                # A vector carries its packet as `packet` (JSON) or `packet_text` (exact bytes), as in tools/compare_verifiers.py.
+                if "packet_text" in v:
+                    run = lambda v=v, st=st: evaluate_text(v["packet_text"], keys, state=json.loads(json.dumps(st)) if st else None)
+                else:
+                    run = lambda v=v, st=st: evaluate(v["packet"], keys, state=json.loads(json.dumps(st)) if st else None)
+                out.append(timed(lambda: verdict(run()), 50))
     return out
 
 

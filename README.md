@@ -122,7 +122,7 @@ amep-protocol check-suite vectors/
 | **Takao Sato, VATE** | AMEP's evaluation of VATE's recovery cases, pinned to both projects and re-run by VATE's maintainer | [VATE `reference/amep/`](https://github.com/Poke-nushi/Verifiable-Agent-Trust-Envelope/tree/main/reference/amep) |
 | **Agent Payments Protocol** | AMEP, AER-1 and APAF-1 run over the same pinned AP2 payments, joined row by row | [AP2 #402](https://github.com/google-agentic-commerce/AP2/issues/402) |
 | **Reviewers** | Reviews that found real bugs, from the IETF audit list, the OpenID AIIM list, Zealynx Security and others | [REVIEWS.md](REVIEWS.md) · [CONTRIBUTORS.md](CONTRIBUTORS.md) · [vectors/CREDITS.md](vectors/CREDITS.md) |
-| **A model of the hold rules** | Every reachable state at three calls, checked against the verifier | [`formal/`](formal/) |
+| **A model of the hold rules** | A TLA+ model of the hold and single-use rules; an explorer checks every reachable state at three calls against the verifier. Not yet merged: it is on the `formal-model` branch | [#25](https://github.com/stafordtituss/amep/pull/25) · [`formal/` on that branch](https://github.com/stafordtituss/amep/tree/formal-model/formal) |
 
 <a name="standards-and-interop"></a>
 
@@ -208,7 +208,6 @@ What AMEP can't show is written down, and each limit is pinned by a vector or a 
 | [`interop/`](interop/) | Worked examples, mappings and runs against other work, indexed by sector, standard and evidence format in [interop/README.md](interop/README.md). [COVERAGE.md](interop/COVERAGE.md) shows which parts of AMEP's question each format can settle |
 | [`proposals/`](proposals/) | Proposed changes: evaluation records, accountable owners, selective disclosure |
 | [`ietf/`](ietf/) | The Internet-Draft, in Markdown with rendered XML, text and HTML |
-| [`formal/`](formal/) | A TLA+ model of the hold and single-use rules, with an explorer that checks it against the verifier |
 
 ## Develop
 

@@ -116,16 +116,18 @@ schemas["common"] = {
                                        "applied": {"enum": ["confirmed", "not_observed", "contradicted"]}}},
     },
 }
+# The revocation member of a grant: a mandate or a delegation (spec 5.12, 5.12.1, 5.12.5 to 5.12.7).
+GRANT_REVOCATION = {"type": "object", "additionalProperties": False, "minProperties": 1,
+                    "properties": {"status_ref": {"type": "string"},
+                                   "window": {"description": "Propagation window in seconds (spec 5.12.1).", "type": "number", "minimum": 0},
+                                   "log": {"description": "The revocation log whose order decides when a revocation of this grant takes effect (spec 5.12.7, v0.3.24).", "type": "string"},
+                                   "max_lag": {"description": "How many entries the call's checkpoint may trail the effect's (spec 5.12.7, v0.3.24).", "type": "integer", "minimum": 0},
+                                   "staple": {"description": "The gate must staple a valid signed status of this grant (spec 5.12.6, v0.3.24).", "type": "boolean"},
+                                   "by": {"description": "Keys or groups with standing to revoke or to vouch for this grant (spec 5.12.5, v0.3.23).", "oneOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}]}}}
 schemas["mandate"] = obj("mandate", "PrincipalMandate (spec 5.4). Signed by a key with role issuer.", ["id", "principal", "claims"], {
     "id": ref("ref"), "principal": {"type": "string"}, "issuer": {"type": "string"}, "subject_agent": {"type": "string"},
     "claims": ref("claims"),
-    "revocation": {"type": "object", "additionalProperties": False, "minProperties": 1,
-                   "properties": {"status_ref": {"type": "string"},
-                                  "window": {"description": "Propagation window in seconds (spec 5.12.1).", "type": "number", "minimum": 0},
-                                  "log": {"description": "The revocation log whose order decides when a revocation of this grant takes effect (spec 5.12.7, v0.3.24).", "type": "string"},
-                                  "max_lag": {"description": "How many entries the call's checkpoint may trail the effect's (spec 5.12.7, v0.3.24).", "type": "integer", "minimum": 0},
-                                  "staple": {"description": "The gate must staple a valid signed status of this grant (spec 5.12.6, v0.3.24).", "type": "boolean"},
-                                  "by": {"description": "Keys or groups with standing to revoke or to vouch for this grant (spec 5.12.5, v0.3.23).", "oneOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}]}}},
+    "revocation": GRANT_REVOCATION,
     "standing": {"description": "Where the principal's standing to grant can be checked (spec 5.12.4, v0.3.18).", "type": "object",
                  "additionalProperties": False, "required": ["status_ref"], "properties": {"status_ref": {"type": "string"}, "by": {"description": "Keys or groups with standing to revoke or to vouch for this grant (spec 5.12.5, v0.3.23).", "oneOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}]}}},
     "issued_at": {"description": "The issuer's claimed time of signing (spec 12.4, v0.3.22): places the grant in its key's validity interval.", "$ref": C + "time"},
@@ -147,6 +149,7 @@ schemas["mandate"] = obj("mandate", "PrincipalMandate (spec 5.4). Signed by a ke
     "token": ref("token"), "proof": ref("proof")}, "mandate")
 schemas["delegation"] = obj("delegation", "Delegation (spec 5.5). Signed by a key with role issuer or host.", ["id", "parent", "claims"], {
     "id": ref("ref"), "parent": ref("ref"), "delegate": {"type": "string"}, "claims": ref("claims"),
+    "revocation": GRANT_REVOCATION,
     "issued_at": {"description": "The issuer's claimed time of signing (spec 12.4, v0.3.22).", "$ref": C + "time"},
     "gate": {"description": "This grant is exercised only through a gate (spec 5.13.2, v0.3.24).", "type": "object", "additionalProperties": False,
              "required": ["required"], "properties": {"required": {"type": "boolean"}, "policy_digest": {"type": "string"}}},
