@@ -63,6 +63,7 @@ Each entry says whether its data is **synthetic** (constructed for the example),
 | in-toto | [in-toto](in-toto/) |
 | OpenTelemetry GenAI | [otel-genai/MAPPING.md](otel-genai/MAPPING.md) |
 | Model Context Protocol | [histor](histor/), and the MCP binding in [`spec/bindings/mcp.md`](../spec/bindings/mcp.md) |
+| Agent2Agent (A2A) | [a2a-open-task](a2a-open-task/): one attempt over while the Task stays open (`TASK_STATE_AUTH_REQUIRED`), from Oleg Frolenko's question on a2aproject/A2A#2585 |
 
 ## Other evidence formats
 

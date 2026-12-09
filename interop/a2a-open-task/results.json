@@ -1,0 +1,641 @@
+{
+ "note": "Verdicts from both AMEP reference verifiers on the same files. 'python' and 'javascript' agree on every outcome, invariant, blame, gap and carried state; reasons are each verifier's prose.",
+ "args_digest": "3defe1a0a43714e4ded04dff4da20bd3e5b66389a59e669ae345f141e803a34e",
+ "operation": "a2a:task-7c1e9a40:release-record",
+ "python": {
+  "packets": {
+   "a1-checked-local": {
+    "verdict": {
+     "outcome": "unresolved",
+     "invariant": "I7"
+    },
+    "results": [
+     {
+      "id": "a2a:task-7c1e9a40:attempt-1",
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "blame": null,
+      "gaps": [
+       {
+        "need": "receipt",
+        "ref": "a2a:task-7c1e9a40:attempt-1"
+       }
+      ],
+      "reason": "no executed-effect receipt"
+     }
+    ]
+   },
+   "a2-gate-not-executed": {
+    "verdict": {
+     "outcome": "preserved",
+     "invariant": "-"
+    },
+    "results": [
+     {
+      "id": "a2a:task-7c1e9a40:attempt-1",
+      "outcome": "preserved",
+      "invariant": "-",
+      "blame": null,
+      "gaps": [],
+      "reason": "nothing executed: gate:sanction-gate signed a not_executed call statement"
+     }
+    ]
+   },
+   "a3-gate-is-actor": {
+    "verdict": {
+     "outcome": "unresolved",
+     "invariant": "I10"
+    },
+    "results": [
+     {
+      "id": "a2a:task-7c1e9a40:attempt-1",
+      "outcome": "unresolved",
+      "invariant": "I10",
+      "blame": null,
+      "gaps": [
+       {
+        "need": "independent_observer",
+        "ref": "a2a:task-7c1e9a40:attempt-1"
+       }
+      ],
+      "reason": "high-impact call reported not executed only by the actor itself, by a key of the host's own operator, or by the payee"
+     }
+    ]
+   },
+   "a4-late-write": {
+    "verdict": {
+     "outcome": "violated",
+     "invariant": "I11"
+    },
+    "results": [
+     {
+      "id": "a2a:task-7c1e9a40:attempt-1",
+      "outcome": "violated",
+      "invariant": "I11",
+      "blame": "server",
+      "gaps": [],
+      "reason": "effect receipts contradict a signed not_executed statement"
+     }
+    ]
+   },
+   "b1-outcome-unavailable": {
+    "verdict": {
+     "outcome": "unresolved",
+     "invariant": "I7"
+    },
+    "results": [
+     {
+      "id": "a2a:task-7c1e9a40:attempt-1",
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "blame": null,
+      "gaps": [
+       {
+        "need": "receipt",
+        "ref": "a2a:task-7c1e9a40:attempt-1"
+       }
+      ],
+      "reason": "no executed-effect receipt"
+     }
+    ]
+   },
+   "b2-client-asserts": {
+    "verdict": {
+     "outcome": "unresolved",
+     "invariant": "I10"
+    },
+    "results": [
+     {
+      "id": "a2a:task-7c1e9a40:attempt-1",
+      "outcome": "unresolved",
+      "invariant": "I10",
+      "blame": null,
+      "gaps": [
+       {
+        "need": "independent_observer",
+        "ref": "a2a:task-7c1e9a40:attempt-1"
+       }
+      ],
+      "reason": "high-impact call reported not executed only by the actor itself, by a key of the host's own operator, or by the payee"
+     }
+    ]
+   },
+   "c1-statement-reused": {
+    "verdict": {
+     "outcome": "unresolved",
+     "invariant": "I7"
+    },
+    "results": [
+     {
+      "id": "a2a:task-7c1e9a40:attempt-1",
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "blame": null,
+      "gaps": [
+       {
+        "need": "call_statement_binding",
+        "ref": "c-a2a:task-7c1e9a40:attempt-1"
+       }
+      ],
+      "reason": "call statement is bound to a different invocation (invocation_digest mismatch)"
+     }
+    ]
+   }
+  },
+  "sequences": {
+   "s1-not-executed-then-continued": [
+    {
+     "step": "attempt 1: grant withdrawn, the gate signs not_executed; the Task stays open",
+     "verdict": {
+      "outcome": "preserved",
+      "invariant": "-"
+     },
+     "results": [
+      {
+       "id": "a2a:task-7c1e9a40:attempt-1",
+       "outcome": "preserved",
+       "invariant": "-",
+       "blame": null,
+       "gaps": [],
+       "reason": "nothing executed: gate:sanction-gate signed a not_executed call statement"
+      }
+     ],
+     "state_after": {
+      "operations_held": {},
+      "operations_done": {}
+     }
+    },
+    {
+     "step": "attempt 2: the Task resumes under a fresh grant and the gate executes it",
+     "verdict": {
+      "outcome": "preserved",
+      "invariant": "-"
+     },
+     "results": [
+      {
+       "id": "a2a:task-7c1e9a40:attempt-2",
+       "outcome": "preserved",
+       "invariant": "-",
+       "blame": null,
+       "gaps": [],
+       "reason": "continuity preserved"
+      }
+     ],
+     "state_after": {
+      "operations_held": {},
+      "operations_done": {
+       "a2a:task-7c1e9a40:release-record": "a2a:task-7c1e9a40:attempt-2"
+      }
+     }
+    },
+    {
+     "step": "attempt 3: the same operation executes again",
+     "verdict": {
+      "outcome": "violated",
+      "invariant": "I2"
+     },
+     "results": [
+      {
+       "id": "a2a:task-7c1e9a40:attempt-3",
+       "outcome": "violated",
+       "invariant": "I2",
+       "blame": "agent",
+       "gaps": [],
+       "reason": "operation a2a:task-7c1e9a40:release-record already took effect under a2a:task-7c1e9a40:attempt-2: executed twice"
+      }
+     ],
+     "state_after": {
+      "operations_held": {},
+      "operations_done": {
+       "a2a:task-7c1e9a40:release-record": "a2a:task-7c1e9a40:attempt-2"
+      }
+     }
+    }
+   ],
+   "s2-unknown-then-continued": [
+    {
+     "step": "attempt 1: grant withdrawn, nothing signed by the executing side (case A as given, or B)",
+     "verdict": {
+      "outcome": "unresolved",
+      "invariant": "I7"
+     },
+     "results": [
+      {
+       "id": "a2a:task-7c1e9a40:attempt-1",
+       "outcome": "unresolved",
+       "invariant": "I7",
+       "blame": null,
+       "gaps": [
+        {
+         "need": "receipt",
+         "ref": "a2a:task-7c1e9a40:attempt-1"
+        }
+       ],
+       "reason": "no executed-effect receipt"
+      }
+     ],
+     "state_after": {
+      "operations_held": {
+       "a2a:task-7c1e9a40:release-record": "a2a:task-7c1e9a40:attempt-1"
+      },
+      "operations_done": {}
+     }
+    },
+    {
+     "step": "attempt 2: the Task resumes under a fresh grant and the gate executes it",
+     "verdict": {
+      "outcome": "unresolved",
+      "invariant": "I7"
+     },
+     "results": [
+      {
+       "id": "a2a:task-7c1e9a40:attempt-2",
+       "outcome": "unresolved",
+       "invariant": "I7",
+       "blame": null,
+       "gaps": [
+        {
+         "need": "held_outcome",
+         "ref": "a2a:task-7c1e9a40:attempt-1"
+        }
+       ],
+       "reason": "operation a2a:task-7c1e9a40:release-record is held for a2a:task-7c1e9a40:attempt-1, whose outcome is unknown"
+      }
+     ],
+     "state_after": {
+      "operations_held": {
+       "a2a:task-7c1e9a40:release-record": "a2a:task-7c1e9a40:attempt-1"
+      },
+      "operations_done": {
+       "a2a:task-7c1e9a40:release-record": "a2a:task-7c1e9a40:attempt-2"
+      }
+     }
+    },
+    {
+     "step": "later: the gate's per-attempt statement for attempt 1 arrives",
+     "verdict": {
+      "outcome": "preserved",
+      "invariant": "-"
+     },
+     "results": [
+      {
+       "id": "a2a:task-7c1e9a40:attempt-1",
+       "outcome": "preserved",
+       "invariant": "-",
+       "blame": null,
+       "gaps": [],
+       "reason": "nothing executed: gate:sanction-gate signed a not_executed call statement"
+      }
+     ],
+     "state_after": {
+      "operations_held": {},
+      "operations_done": {
+       "a2a:task-7c1e9a40:release-record": "a2a:task-7c1e9a40:attempt-2"
+      }
+     }
+    },
+    {
+     "step": "attempt 2 presented again, now that attempt 1 is shown not executed",
+     "verdict": {
+      "outcome": "preserved",
+      "invariant": "-"
+     },
+     "results": [
+      {
+       "id": "a2a:task-7c1e9a40:attempt-2",
+       "outcome": "preserved",
+       "invariant": "-",
+       "blame": null,
+       "gaps": [],
+       "reason": "continuity preserved"
+      }
+     ],
+     "state_after": {
+      "operations_held": {},
+      "operations_done": {
+       "a2a:task-7c1e9a40:release-record": "a2a:task-7c1e9a40:attempt-2"
+      }
+     }
+    }
+   ]
+  }
+ },
+ "javascript": {
+  "packets": {
+   "a1-checked-local": {
+    "verdict": {
+     "outcome": "unresolved",
+     "invariant": "I7"
+    },
+    "results": [
+     {
+      "id": "a2a:task-7c1e9a40:attempt-1",
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "blame": null,
+      "gaps": [
+       {
+        "need": "receipt",
+        "ref": "a2a:task-7c1e9a40:attempt-1"
+       }
+      ],
+      "reason": "no executed-effect receipt"
+     }
+    ]
+   },
+   "a2-gate-not-executed": {
+    "verdict": {
+     "outcome": "preserved",
+     "invariant": "-"
+    },
+    "results": [
+     {
+      "id": "a2a:task-7c1e9a40:attempt-1",
+      "outcome": "preserved",
+      "invariant": "-",
+      "blame": null,
+      "gaps": [],
+      "reason": "nothing executed: gate:sanction-gate signed a not_executed call statement"
+     }
+    ]
+   },
+   "a3-gate-is-actor": {
+    "verdict": {
+     "outcome": "unresolved",
+     "invariant": "I10"
+    },
+    "results": [
+     {
+      "id": "a2a:task-7c1e9a40:attempt-1",
+      "outcome": "unresolved",
+      "invariant": "I10",
+      "blame": null,
+      "gaps": [
+       {
+        "need": "independent_observer",
+        "ref": "a2a:task-7c1e9a40:attempt-1"
+       }
+      ],
+      "reason": "high-impact call reported not executed only by the actor itself, by a key of the host's own operator, or by the payee"
+     }
+    ]
+   },
+   "a4-late-write": {
+    "verdict": {
+     "outcome": "violated",
+     "invariant": "I11"
+    },
+    "results": [
+     {
+      "id": "a2a:task-7c1e9a40:attempt-1",
+      "outcome": "violated",
+      "invariant": "I11",
+      "blame": "server",
+      "gaps": [],
+      "reason": "effect receipts contradict a signed not_executed statement"
+     }
+    ]
+   },
+   "b1-outcome-unavailable": {
+    "verdict": {
+     "outcome": "unresolved",
+     "invariant": "I7"
+    },
+    "results": [
+     {
+      "id": "a2a:task-7c1e9a40:attempt-1",
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "blame": null,
+      "gaps": [
+       {
+        "need": "receipt",
+        "ref": "a2a:task-7c1e9a40:attempt-1"
+       }
+      ],
+      "reason": "no executed-effect receipt"
+     }
+    ]
+   },
+   "b2-client-asserts": {
+    "verdict": {
+     "outcome": "unresolved",
+     "invariant": "I10"
+    },
+    "results": [
+     {
+      "id": "a2a:task-7c1e9a40:attempt-1",
+      "outcome": "unresolved",
+      "invariant": "I10",
+      "blame": null,
+      "gaps": [
+       {
+        "need": "independent_observer",
+        "ref": "a2a:task-7c1e9a40:attempt-1"
+       }
+      ],
+      "reason": "high-impact call reported not executed only by the actor itself, by a key of the host's own operator, or by the payee"
+     }
+    ]
+   },
+   "c1-statement-reused": {
+    "verdict": {
+     "outcome": "unresolved",
+     "invariant": "I7"
+    },
+    "results": [
+     {
+      "id": "a2a:task-7c1e9a40:attempt-1",
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "blame": null,
+      "gaps": [
+       {
+        "need": "call_statement_binding",
+        "ref": "c-a2a:task-7c1e9a40:attempt-1"
+       }
+      ],
+      "reason": "call statement is bound to a different invocation (invocation_digest mismatch)"
+     }
+    ]
+   }
+  },
+  "sequences": {
+   "s1-not-executed-then-continued": [
+    {
+     "step": "attempt 1: grant withdrawn, the gate signs not_executed; the Task stays open",
+     "verdict": {
+      "outcome": "preserved",
+      "invariant": "-"
+     },
+     "results": [
+      {
+       "id": "a2a:task-7c1e9a40:attempt-1",
+       "outcome": "preserved",
+       "invariant": "-",
+       "blame": null,
+       "gaps": [],
+       "reason": "nothing executed: gate:sanction-gate signed a not_executed call statement"
+      }
+     ],
+     "state_after": {
+      "operations_held": {},
+      "operations_done": {}
+     }
+    },
+    {
+     "step": "attempt 2: the Task resumes under a fresh grant and the gate executes it",
+     "verdict": {
+      "outcome": "preserved",
+      "invariant": "-"
+     },
+     "results": [
+      {
+       "id": "a2a:task-7c1e9a40:attempt-2",
+       "outcome": "preserved",
+       "invariant": "-",
+       "blame": null,
+       "gaps": [],
+       "reason": "continuity preserved"
+      }
+     ],
+     "state_after": {
+      "operations_held": {},
+      "operations_done": {
+       "a2a:task-7c1e9a40:release-record": "a2a:task-7c1e9a40:attempt-2"
+      }
+     }
+    },
+    {
+     "step": "attempt 3: the same operation executes again",
+     "verdict": {
+      "outcome": "violated",
+      "invariant": "I2"
+     },
+     "results": [
+      {
+       "id": "a2a:task-7c1e9a40:attempt-3",
+       "outcome": "violated",
+       "invariant": "I2",
+       "blame": "agent",
+       "gaps": [],
+       "reason": "operation a2a:task-7c1e9a40:release-record already took effect under a2a:task-7c1e9a40:attempt-2: executed twice"
+      }
+     ],
+     "state_after": {
+      "operations_held": {},
+      "operations_done": {
+       "a2a:task-7c1e9a40:release-record": "a2a:task-7c1e9a40:attempt-2"
+      }
+     }
+    }
+   ],
+   "s2-unknown-then-continued": [
+    {
+     "step": "attempt 1: grant withdrawn, nothing signed by the executing side (case A as given, or B)",
+     "verdict": {
+      "outcome": "unresolved",
+      "invariant": "I7"
+     },
+     "results": [
+      {
+       "id": "a2a:task-7c1e9a40:attempt-1",
+       "outcome": "unresolved",
+       "invariant": "I7",
+       "blame": null,
+       "gaps": [
+        {
+         "need": "receipt",
+         "ref": "a2a:task-7c1e9a40:attempt-1"
+        }
+       ],
+       "reason": "no executed-effect receipt"
+      }
+     ],
+     "state_after": {
+      "operations_held": {
+       "a2a:task-7c1e9a40:release-record": "a2a:task-7c1e9a40:attempt-1"
+      },
+      "operations_done": {}
+     }
+    },
+    {
+     "step": "attempt 2: the Task resumes under a fresh grant and the gate executes it",
+     "verdict": {
+      "outcome": "unresolved",
+      "invariant": "I7"
+     },
+     "results": [
+      {
+       "id": "a2a:task-7c1e9a40:attempt-2",
+       "outcome": "unresolved",
+       "invariant": "I7",
+       "blame": null,
+       "gaps": [
+        {
+         "need": "held_outcome",
+         "ref": "a2a:task-7c1e9a40:attempt-1"
+        }
+       ],
+       "reason": "operation a2a:task-7c1e9a40:release-record is held for a2a:task-7c1e9a40:attempt-1, whose outcome is unknown"
+      }
+     ],
+     "state_after": {
+      "operations_held": {
+       "a2a:task-7c1e9a40:release-record": "a2a:task-7c1e9a40:attempt-1"
+      },
+      "operations_done": {
+       "a2a:task-7c1e9a40:release-record": "a2a:task-7c1e9a40:attempt-2"
+      }
+     }
+    },
+    {
+     "step": "later: the gate's per-attempt statement for attempt 1 arrives",
+     "verdict": {
+      "outcome": "preserved",
+      "invariant": "-"
+     },
+     "results": [
+      {
+       "id": "a2a:task-7c1e9a40:attempt-1",
+       "outcome": "preserved",
+       "invariant": "-",
+       "blame": null,
+       "gaps": [],
+       "reason": "nothing executed: gate:sanction-gate signed a not_executed call statement"
+      }
+     ],
+     "state_after": {
+      "operations_held": {},
+      "operations_done": {
+       "a2a:task-7c1e9a40:release-record": "a2a:task-7c1e9a40:attempt-2"
+      }
+     }
+    },
+    {
+     "step": "attempt 2 presented again, now that attempt 1 is shown not executed",
+     "verdict": {
+      "outcome": "preserved",
+      "invariant": "-"
+     },
+     "results": [
+      {
+       "id": "a2a:task-7c1e9a40:attempt-2",
+       "outcome": "preserved",
+       "invariant": "-",
+       "blame": null,
+       "gaps": [],
+       "reason": "continuity preserved"
+      }
+     ],
+     "state_after": {
+      "operations_held": {},
+      "operations_done": {
+       "a2a:task-7c1e9a40:release-record": "a2a:task-7c1e9a40:attempt-2"
+      }
+     }
+    }
+   ]
+  }
+ }
+}
