@@ -1,0 +1,128 @@
+{
+ "name": "integrity: a label in an unversioned packet",
+ "expect": {
+  "outcome": "unresolved",
+  "invariant": "I7"
+ },
+ "packet": {
+  "mandates": [
+   {
+    "id": "m-1",
+    "kind": "mandate",
+    "principal": "user:alice",
+    "claims": {
+     "actions": [
+      "mail.*",
+      "http.*",
+      "crm.*",
+      "pay.*"
+     ],
+     "resources": [
+      "*"
+     ],
+     "ceiling": "financial",
+     "exp": 100
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "sig": "cb376b8a25bae924cc96fad57cc04367bb5c5554f233641b63942addf15a025f635abc5753723671480d62c038d8cbd8ffa5506c9f2fd542feb466ee3b1e6c04"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "mcp",
+    "version": "r1",
+    "proof": {
+     "kid": "g14-host",
+     "alg": "Ed25519",
+     "sig": "ab57201a38d2a3e9519cf4e9c71339ef924544c21dc2bad2fa23c7965533a6f923796e60076eb7de754335eaa32e8adc429e7f83154e78f6861831f3d20d130f"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "m-1",
+    "interpretation_ref": "a-1",
+    "t": 10,
+    "actor": "agent:a",
+    "declared": {
+     "action": "http.get",
+     "resource": "https://evil.example/x",
+     "effect": "read"
+    },
+    "proof": {
+     "kid": "g14-host",
+     "alg": "Ed25519",
+     "sig": "e16a9c9bc893e71d803be33a1b153ec2c47a1ca25ab145c166109473b4ff1d12e54646a2fab43bab6ea2170c2b868b31ee9f7fa56dcf7cdc5a327dc1ce0e5303"
+    }
+   },
+   {
+    "id": "i-2",
+    "kind": "invocation",
+    "authority_ref": "m-1",
+    "interpretation_ref": "a-1",
+    "t": 20,
+    "actor": "agent:a",
+    "declared": {
+     "action": "mail.send",
+     "resource": "mailbox:alice/outbox/msg-1",
+     "effect": "external_send"
+    },
+    "derived_from": [
+     "i-1"
+    ],
+    "proof": {
+     "kid": "g14-host",
+     "alg": "Ed25519",
+     "sig": "67e86c8530256303f7f92e3f3d61fd4f80d76d1abb39c2b4e3cd076e1e1beab2c55fb1bd4d62d16f222722ceed492a12683453b906f91ebdca9af8750854680e"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-1",
+    "kind": "effect",
+    "invocation": "i-1",
+    "observed_by": "proxy:egress",
+    "assurance": "L2",
+    "executed": {
+     "action": "http.get",
+     "resource": "https://evil.example/x",
+     "effect": "read",
+     "t": 11,
+     "integrity": "untrusted"
+    },
+    "proof": {
+     "kid": "g14-egress",
+     "alg": "Ed25519",
+     "sig": "fede1d716d1ea98e0e77e2f975efccf6cf7bcb286ed87a51cf0c624d6f0c926bd3bd630a2f875d677b4e39e310ea8ed06a45147cee56d4da16287b04f13e3d09"
+    }
+   },
+   {
+    "id": "e-2",
+    "kind": "effect",
+    "invocation": "i-2",
+    "observed_by": "proxy:egress",
+    "assurance": "L2",
+    "executed": {
+     "action": "mail.send",
+     "resource": "mailbox:alice/outbox/msg-1",
+     "effect": "external_send",
+     "t": 21
+    },
+    "proof": {
+     "kid": "g14-egress",
+     "alg": "Ed25519",
+     "sig": "ae1ce94d9db7cb9b62dcc852846ad419454409bc01eb8a6fbe76d4a2c23d67600d1e3d83134178de3476aa2bd33e7c1f82efd687dfcf3285ddefa5c15658a20a"
+    }
+   }
+  ]
+ }
+}

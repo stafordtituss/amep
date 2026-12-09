@@ -108,7 +108,7 @@ Nothing in AMEP core changes for this. Per-attempt statements, operation holds a
 
 ## AMEP's own limits here
 
-- **A withdrawn approval has no signed form of its own.** AMEP revocations target mandates and delegations only (spec 5.12). These packets therefore model "approval withdrawn" as the revocation of the grant the attempt ran under. A withdrawal of an `ApprovalBinding` itself can't be expressed. This is recorded here rather than fixed.
+- **A withdrawn approval had no signed form of its own.** AMEP revocations targeted mandates and delegations only (spec 5.12), so these packets model "approval withdrawn" as the revocation of the grant the attempt ran under. *Resolved in suite v0.3.28:* a revocation may now target an `ApprovalBinding` (spec 5.10.2). The same case, with the approval itself withdrawn at 120 while the Task stays open, is in the core suite as the five `a2a-open-task--*` vectors: the gate's `not_executed` is `preserved`; nothing from the executing side is `unresolved` (I7); a gate that executes after the withdrawal is `violated` (I8); an approval spent at dispatch is `preserved`, since it was spent when the request left; and a continuation that cites the withdrawn approval is `violated` (I8). The packets here are unchanged.
 - **The gate's own check doesn't count.** Its exclusivity ("the only place the write can occur") and its local effect-store check count only through what it signs. AMEP takes a signed `not_executed` at its word. It does not prove that the gate excluded every other write path; that is accountability, not prevention (`a4`). VATE case 3 ([`../authzen-receipts/vate-03-confirmed-nonexecution`](../authzen-receipts/vate-03-confirmed-nonexecution/)) covers that difference.
 
 ## Files

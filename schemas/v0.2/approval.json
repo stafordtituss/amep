@@ -75,8 +75,44 @@
     "dispatch"
    ]
   },
+  "issued_at": {
+   "description": "The approver's claimed time of signing (spec 5.10, v0.3.28): places the approval in its key's interval.",
+   "$ref": "common.json#/$defs/time"
+  },
+  "revocation": {
+   "description": "Who may withdraw this approval, and the revocation log its withdrawals are ordered by (spec 5.10.2, v0.3.28).",
+   "type": "object",
+   "additionalProperties": false,
+   "minProperties": 1,
+   "properties": {
+    "log": {
+     "type": "string",
+     "minLength": 1
+    },
+    "max_lag": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "by": {
+     "oneOf": [
+      {
+       "type": "string",
+       "minLength": 1
+      },
+      {
+       "type": "array",
+       "minItems": 1,
+       "items": {
+        "type": "string",
+        "minLength": 1
+       }
+      }
+     ]
+    }
+   }
+  },
   "findings": {
-   "description": "For a principal's confirmation: the ids of the findings the principal was shown (spec 5.11, v0.3.3).",
+   "description": "For a principal's confirmation: the ids of the findings, or of the receipts of untrusted content (v0.3.28), the principal was shown (spec 5.11, v0.3.3).",
    "type": "array",
    "minItems": 1,
    "items": {

@@ -2,7 +2,7 @@
  "$schema": "https://json-schema.org/draft/2020-12/schema",
  "$id": "https://amep.example/schemas/v0.2/revocation.json",
  "title": "revocation",
- "description": "Revocation (spec 5.12). Signed by role issuer; unsigned revocations on a chain make it unresolved.",
+ "description": "Revocation (spec 5.12). Signed by role issuer; unsigned revocations on a chain make it unresolved. Its target may be an approval (a withdrawal, spec 5.10.2, v0.3.28), which the approver's own key may sign.",
  "type": "object",
  "required": [
   "kind",

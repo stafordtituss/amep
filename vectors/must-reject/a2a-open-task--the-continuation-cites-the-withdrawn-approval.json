@@ -1,0 +1,130 @@
+{
+ "name": "a2a open task: the continuation cites the withdrawn approval",
+ "expect": {
+  "outcome": "violated",
+  "invariant": "I8"
+ },
+ "packet": {
+  "amep_version": "0.3",
+  "mandates": [
+   {
+    "id": "m-1",
+    "kind": "mandate",
+    "principal": "org:synthetic-principal",
+    "claims": {
+     "actions": [
+      "records.release"
+     ],
+     "resources": [
+      "registry:synthetic/*"
+     ],
+     "ceiling": "write_shared",
+     "exp": 1000
+    },
+    "proof": {
+     "kid": "a2a-principal",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "e71ba5514e9a44f8e1b7916c86416347399c8e94db47b2f52da50b451697826393692fb6aa18760e52b03813da65ccf5385757891d9e4108419d8f6b331fc103"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "a2a-records-release",
+    "version": "v1",
+    "proof": {
+     "kid": "a2a-client",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "79331399dff475c749d2eecfb05892f2d98936ad40b8af03104cd976657cb5181162b16ece4a5fd9e4a8c3ccc3b1f5d4885f7a69aa9dfd6c49d9666dfd7a1105"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "a2a:task-7c1e:attempt-2",
+    "kind": "invocation",
+    "authority_ref": "m-1",
+    "interpretation_ref": "a-1",
+    "actor": "agent:client",
+    "t": 200,
+    "declared": {
+     "action": "records.release",
+     "resource": "registry:synthetic/record-0042",
+     "effect": "write_shared"
+    },
+    "approval_ref": "ap-1",
+    "operation": "a2a:task-7c1e:release-record",
+    "x-a2a": {
+     "taskId": "task-7c1e",
+     "attempt": 2
+    },
+    "proof": {
+     "kid": "a2a-client",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "2c1bda5e49b56df660c89a72608ae10b507547a84d72c679e4620059a2f1c6abd45522c68c66e69e71fcaa9a5ab5c560d5cc317a23eeb660d38dbca0e481d407"
+    }
+   }
+  ],
+  "approvals": [
+   {
+    "id": "ap-1",
+    "kind": "approval",
+    "effect_digest": "1e420b6212aa0e5f9630b9a90101d9dfc54264a9f5a2eb34de9e9b25707c4381",
+    "presence": "webauthn",
+    "approver": "org:synthetic-principal",
+    "issued_at": 90,
+    "expiry": 1000,
+    "proof": {
+     "kid": "a2a-principal-approver",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "f167d96164e7d70aee0ed5f07aa89ea94065ccdb99180174ea442b167289a3564cd85870a71910ba80ce664bd193617522d613496e4f36435ca73a84ce814004"
+    }
+   }
+  ],
+  "revocations": [
+   {
+    "id": "r-1",
+    "kind": "revocation",
+    "target": "ap-1",
+    "t": 120,
+    "reason": "approval-withdrawn",
+    "proof": {
+     "kid": "a2a-principal-approver",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "71af7b5694bbc73e7047a946c5aafde1ff5944222e65bb2b7548d54de4af34f7379ec4c09795512b9374989d610a1fcb3f24511cbe1aef450562be8c00e2b804"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-1",
+    "kind": "effect",
+    "invocation": "a2a:task-7c1e:attempt-2",
+    "observed_by": "gate:sanction-gate",
+    "assurance": "L3",
+    "executed": {
+     "action": "records.release",
+     "resource": "registry:synthetic/record-0042",
+     "effect": "write_shared",
+     "released": [],
+     "t": 210
+    },
+    "invocation_digest": "03c75169a641c2950b4c0dcdeeae4c75a3619571734a08dd39e5c1f8edb58105",
+    "proof": {
+     "kid": "a2a-gate",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "394ec21c64581115aedd0c125664bbe494e881a7c59ab65a9b947683067470fc97e282899f7ab7aa290cd4aface2d281fc2b7364170cf798820c079daf15d50c"
+    }
+   }
+  ]
+ }
+}

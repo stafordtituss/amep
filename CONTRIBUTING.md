@@ -26,6 +26,7 @@ From the repository root:
 python -I verifier/python/amep_verifier.py && git diff --exit-code -- vectors
 python -I verifier/python/amep_verifier.py --check vectors
 node verifier/typescript/amep_verifier.mjs vectors
+python -I tools/permutation_check.py        # every verdict is independent of the order of the packet's arrays
 node verifier/browser/build.mjs && node verifier/browser/test_page.mjs
 python tools/validate_schemas.py
 python -I tools/vector_index.py --check

@@ -107,15 +107,24 @@
     "description": "The instant from which this key signs nothing (spec 12.4, v0.3.22).",
     "$ref": "common.json#/$defs/time"
    },
+   "suspect_from": {
+    "description": "The earliest time a compromise of this key may have begun: its records count only with proof they existed before it (spec 12.4.1, v0.3.28).",
+    "$ref": "common.json#/$defs/time"
+   },
    "retirement": {
-    "description": "Grants this key signed before its interval ended, by digest (spec 12.4.1, v0.3.22).",
+    "description": "Grants, and (v0.3.28) other records, this key signed before its interval ended, by digest (spec 12.4.1, v0.3.22).",
     "type": "object",
     "additionalProperties": false,
-    "required": [
-     "grants"
-    ],
+    "minProperties": 1,
     "properties": {
      "grants": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "pattern": "^[0-9a-f]{64}$"
+      }
+     },
+     "records": {
       "type": "array",
       "items": {
        "type": "string",

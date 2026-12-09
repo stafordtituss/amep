@@ -186,6 +186,17 @@ EQUIVALENT = {
     # v0.3 holds (spec 7.6 rule 6): without the unknown-amount check, the sum that follows reads the unknown (null)
     # amount and raises, which evaluate() turns into the same unresolved (I7). Kept for the gap it names (held_outcome).
     '_check(bool(unknown), "unresolved", "I7",',
+    # v0.3.28 (spec 5.10.2): without these two, the next statement reads the missing inclusion or checkpoint and raises,
+    # which evaluate() turns into the same unresolved (I7). Kept for the gaps they name (revocation_inclusion,
+    # checkpoint), on which the JavaScript verifier agrees. Vectors cover both paths.
+    '_check(cp is None or not included(leaf_of(r), le.get("index"), le.get("size"), le.get("path"), cp["root"]), "u',
+    '_check(pre is None, "unresolved", "I7", f"the call cites no witnessed checkpoint of log {lg}, so the withdrawa',
+    # v0.3.28 (spec 10.2.1): without the form check, the next statement's reason indexes the missing session position
+    # and raises: the same unresolved (I7). A vector covers it.
+    '_check(session_of(inv, True) is None, "unresolved", "I7", f"{rid}: seq must be a non-negative integer, with co',
+    # v0.3.28 (spec 12.4.1): an approval that verifies but lacks proof of existence fails the next check (not verified)
+    # with the same unresolved (I7); this one names the gap (proof_of_existence). A vector covers it.
+    '_check(isinstance(appr, dict) and ctx["v03"] and ctx["vsig_raw"](appr) and not vsig(appr), "unresolved", "I7",',
 }
 
 

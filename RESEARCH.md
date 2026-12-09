@@ -78,4 +78,4 @@ Evaluation is per invocation. Some violations only appear across many invocation
 
 ## 11. Lineage completeness (Appendix E.5)
 
-A verifier can check the data lineage it is given but cannot detect lineage a host failed to record. Can a host prove completeness, for example with a transparency log or attested runtime?
+A verifier can check the data lineage it is given but cannot detect lineage a host failed to record. Can a host prove completeness, for example with a transparency log or attested runtime? Suite v0.3.28 closes part of it for integrity: an independent observer's record of untrusted content delivered into a session is reconciled against the host's lineage and influence list (spec 5.9.4). Still open: the same for confidentiality, and integrity across sessions through memory (Appendix E.10). See `docs/research/class-order-approvals-integrity.md`.

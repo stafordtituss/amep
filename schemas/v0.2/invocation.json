@@ -66,6 +66,16 @@
    "type": "string",
    "pattern": "^[0-9a-f]{64}$"
   },
+  "seq": {
+   "description": "The host's position for this call in its session, correlation.session_ref (spec 10.2.1, v0.3.28).",
+   "type": "integer",
+   "minimum": 0
+  },
+  "approval_digest": {
+   "description": "Digest of the exact approval the call relies on (spec 5.10, v0.3.28): the host's commitment, and a citation that it existed.",
+   "type": "string",
+   "pattern": "^[0-9a-f]{64}$"
+  },
   "pre_checkpoint": {
    "description": "Digest of the revocation-log checkpoint seen before executing (spec 5.12.7, v0.3.24).",
    "type": "string",

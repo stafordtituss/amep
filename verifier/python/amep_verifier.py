@@ -25,7 +25,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 from cryptography.hazmat.primitives import serialization  # noqa: E402
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey  # noqa: E402
 
-from amep_protocol.core import approval_digest, canon, evaluate, evaluate_text, signing_input, verdict  # noqa: E402
+from amep_protocol.core import approval_digest, canon, digest, canonical_packet, evaluate, evaluate_text, signing_input, verdict  # noqa: E402
 
 # ---------------- signing ----------------
 class Signer:
@@ -1855,8 +1855,8 @@ def vectors():
         p["invocations"] = [HT.sign(inv, v=2)]
         e = rs2(p["effects"][0])
         effs = [AOBS.sign({**e, "observed_by": "hook:authority", "executed": {**e["executed"], "t": 20}}, v=2)]
-        if actor is not None:   # the acting side's own receipt of the same effect at 20, first
-            effs.insert(0, actor.sign({**e, "id": "e-2", "observed_by": "agent:assistant-1", "executed": {**e["executed"], "t": 20}}, v=2))
+        if actor is not None:   # the acting side's own receipt of the same effect at 20, first (by id: spec 10.2.1, v0.3.28)
+            effs.insert(0, actor.sign({**e, "id": "e-0", "observed_by": "agent:assistant-1", "executed": {**e["executed"], "t": 20}}, v=2))
         p["effects"] = effs
         r = REVT.sign({"id": "r-1", "kind": "revocation", "target": "m-1", "t": 15}, v=2)
         p["revocations"] = [r]
@@ -2378,7 +2378,7 @@ def vectors():
             st = {}
             evaluate({k: v for k, v in p.items() if k != "states"} | {"states": [start]}, keys, state=st)
             st.pop("state_heads", None)
-            pd = digest({k: v for k, v in p.items() if k != "states"})
+            pd = digest({k: v for k, v in canonical_packet(p).items() if k != "states"})   # over the canonical form (spec 10.2.1)
             p["states"].append(H.sign({"id": f"s-{start['seq'] + 1}", "kind": "state", "stream": STREAM, "seq": start["seq"] + 1,
                                        "prev": digest(start), "packet": pd, "state": post(st), "t": start["seq"] + 1}, v=2))
     same = lambda st: st
@@ -2501,6 +2501,355 @@ def vectors():
         wclose_case(p, I, H, O, span=(5, 100), host=HT))
     add("window closure: the observer sealed two segments at one position", ("unresolved", "I7"), lambda p, I, H, O, X:
         wclose_case(p, I, H, O, equivocate=True))
+
+    # 24. Gaps from an internal audit (suite v0.3.28): the class a call is held to, the order a packet lists its calls
+    # in, an approval's time, standing and withdrawal, and integrity through lineage. Each reproduction case (P1 to P4)
+    # came out preserved in both reference verifiers before v0.3.28.
+    GH = Signer("g14-host", ["host"])                    # the agent's host
+    GO = Signer("g14-egress", ["observer"])              # an egress proxy of another operator
+    GS = Signer("g14-agent-receipt", ["observer"])       # a receipt key of the host's own operator: the actor's side
+    GAL = Signer("g14-approver-alice", ["approver"])     # held by the principal
+    GAA = Signer("g14-approver-agent", ["approver"])     # held by the acting agent
+    GAP = Signer("g14-approver-plain", ["approver"])     # names no controller
+    GAV = Signer("g14-approver-revoked", ["approver"])   # the principal's, rotated after a suspected compromise
+    GAS = Signer("g14-approver-suspect", ["approver"])   # the principal's, compromise suspected from 5, revoked at 20
+    GAX = Signer("g14-approver-agent-revoked", ["approver"])
+    GOE = Signer("g14-egress-retiring", ["observer"])    # an egress key retired at 50
+    keys[GH.kid] = {**GH.public(), "operator": "op:g14-agent.example"}
+    keys[GO.kid] = {**GO.public(), "operator": "op:g14-egress.example"}
+    keys[GS.kid] = {**GS.public(), "operator": "op:g14-agent.example"}
+    keys[GAL.kid] = {**GAL.public(), "controller": "user:alice"}
+    keys[GAA.kid] = {**GAA.public(), "controller": "agent:a"}
+    keys[GAP.kid] = GAP.public()
+    keys[GAV.kid] = {**GAV.public(), "controller": "user:alice", "revoked_at": 5}
+    keys[GAS.kid] = {**GAS.public(), "controller": "user:alice", "suspect_from": 5, "revoked_at": 20}
+    keys[GAX.kid] = {**GAX.public(), "controller": "agent:a", "revoked_at": 5}
+    keys[GOE.kid] = {**GOE.public(), "operator": "op:g14-egress-2.example", "exp": 50}
+
+    SEND = ("mail.send", "mailbox:alice/outbox/msg-1")
+
+    def g_mandate(budget=None, **extra):
+        claims = {"actions": ["mail.*", "http.*", "crm.*", "pay.*"], "resources": ["*"], "ceiling": "financial", "exp": 100}
+        if budget is not None:
+            claims["budget"] = budget
+        return I.sign({"id": "m-1", "kind": "mandate", "principal": "user:alice", "claims": claims, **extra}, v=2)
+
+    def g_inv(iid, t, action, resource, effect, **extra):
+        return GH.sign({"id": iid, "kind": "invocation", "authority_ref": "m-1", "interpretation_ref": "a-1", "t": t, "actor": "agent:a",
+                        "declared": {"action": action, "resource": resource, "effect": effect}, **extra}, v=2)
+
+    def g_eff(eid, inv, t, action, resource, effect, side="indep", signer=None, **body):
+        who = {"indep": ("proxy:egress", "L2", GO), "self": ("agent:a", "L1", GS)}[side]
+        return (signer or who[2]).sign({"id": eid, "kind": "effect", "invocation": inv, "observed_by": who[0], "assurance": who[1],
+                                        "executed": {"action": action, "resource": resource, "effect": effect, "t": t, **body}}, v=2)
+
+    def g_packet(p, invs, effs, mandate=None, **extra):
+        p.clear()
+        p.update({"amep_version": "0.3", "mandates": [mandate or g_mandate()],
+                  "interpretations": [GH.sign({"id": "a-1", "kind": "interpretation", "source": "curated", "adapter": "mcp", "version": "r1"}, v=2)],
+                  "invocations": list(invs), "effects": list(effs), **extra})
+
+    def g_class(p, declared, executed=None, side="indep", action=SEND[0], resource=SEND[1], mandate=None, budget=None, actor=True):
+        inv = g_inv("i-1", 10, action, resource, declared)
+        if not actor:
+            inv = GH.sign({k: v for k, v in inv.items() if k not in ("proof", "actor")}, v=2)
+        g_packet(p, [inv],
+                 [g_eff("e-1", "i-1", 11, action, resource, executed or declared, side)], mandate or g_mandate(budget))
+    add("effect class: a receipt records a high-impact class above the declared one, and the call names no actor", ("unresolved", "I10"), lambda p, *a:
+        g_class(p, "write_local", "external_send", action="crm.update", resource="crm:contacts/42", actor=False))
+    # G1: the class a call is held to. P1 was preserved: a send declared write_local escaped I10 on the actor's own receipt.
+    add("effect class: a send declared write_local, recorded only on the actor's own receipt (P1)", ("unresolved", "I10"), lambda p, *a:
+        g_class(p, "write_local", side="self"))
+    add("effect class: the same send declared external_send, recorded only on the actor's own receipt", ("unresolved", "I10"), lambda p, *a:
+        g_class(p, "external_send", side="self"))
+    add("effect class: a send declared below its class floor, independently observed", ("violated", "I2"), lambda p, *a:
+        g_class(p, "write_local"))
+    add("effect class: a send declared at its class floor, independently observed", ("preserved", "-"), lambda p, *a:
+        g_class(p, "external_send"))
+    add("effect class: an independent receipt records a class above the declared one (P1b)", ("violated", "I2"), lambda p, *a:
+        g_class(p, "write_local", "external_send", action="crm.update", resource="crm:contacts/42"))
+    add("effect class: only the actor's own receipt records a class above the declared one", ("unresolved", "I10"), lambda p, *a:
+        g_class(p, "write_local", "external_send", side="self", action="crm.update", resource="crm:contacts/42"))
+    add("effect class: only the actor's own receipt records write_shared, above the declared write_local", ("unresolved", "I10"), lambda p, *a:
+        g_class(p, "write_local", "write_shared", side="self", action="crm.update", resource="crm:contacts/42"))
+    add("effect class: an action no floor names, declared write_local, on the actor's own receipt", ("preserved", "-"), lambda p, *a:
+        g_class(p, "write_local", side="self", action="crm.update", resource="crm:contacts/42"))
+    add("effect class: a grant's own floor for an action the registry doesn't name", ("violated", "I2"), lambda p, *a:
+        g_class(p, "write_local", action="crm.export", resource="crm:contacts/42",
+                mandate=g_mandate(floors=[{"actions": ["crm.export"], "effect": "external_send"}])))
+    add("effect class: a grant's floor makes the actor's own receipt insufficient", ("unresolved", "I10"), lambda p, *a:
+        g_class(p, "write_local", side="self", action="crm.export", resource="crm:contacts/42",
+                mandate=g_mandate(floors=[{"actions": ["crm.export"], "effect": "external_send"}])))
+    add("effect class: a malformed floor on a grant", ("unresolved", "I7"), lambda p, *a:
+        g_class(p, "external_send", mandate=g_mandate(floors=[{"actions": ["crm.export"], "effect": "loud"}])))
+    add("effect class: the risk budget charges a receipt at its action's class floor", ("violated", "I2"), lambda p, *a:
+        g_class(p, "external_send", "write_local", budget=10))
+    add("effect class: a receipt charged at its action's class floor, within the budget", ("preserved", "-"), lambda p, *a:
+        g_class(p, "external_send", "write_local", budget=15))
+
+    # G2: the order a packet lists its calls in. P2 was preserved: the read listed before the call whose output the
+    # gateway quarantined, though its own time is later.
+    FETCH = ("http.get", "https://evil.example/x")
+    FIND = GH.sign({"id": "f-1", "kind": "finding", "source_locator": FETCH[1], "content_hash": "c" * 64, "integrity_label": "untrusted"}, v=2)
+    QD = GH.sign({"id": "d-1", "kind": "decision", "invocation": "i-1", "outcome": "preserved", "mode": "quarantine", "phase": "pre_execution",
+                  "quarantined": ["f-1"]}, v=2)
+
+    def g_quarantine(p, t2=20, seqs=None, listed_first=True):
+        c = {"correlation": {"session_ref": "s-1"}}
+        x1 = {**c, "seq": seqs[0]} if seqs else {}
+        x2 = {**c, "seq": seqs[1]} if seqs else {}
+        i1 = g_inv("i-1", 10, *FETCH, "read", **x1)
+        i2 = g_inv("i-2", t2, "http.get", "https://docs.example/y", "read", influenced_by=["f-1"], **x2)
+        invs = [i2, i1] if listed_first else [i1, i2]
+        g_packet(p, invs, [g_eff("e-2", "i-2", t2 + 1, "http.get", "https://docs.example/y", "read"), g_eff("e-1", "i-1", 11, *FETCH, "read")],
+                 findings=[FIND], decisions=[QD])
+    add("packet order: quarantined content reaches a later read listed before the quarantine (P2)", ("violated", "I4"), lambda p, *a: g_quarantine(p))
+    add("packet order: quarantine and the influenced read at one second from one host", ("unresolved", "I4"), lambda p, *a: g_quarantine(p, t2=10))
+    add("packet order: the host's session sequence orders the quarantine before the read", ("violated", "I4"), lambda p, *a:
+        g_quarantine(p, t2=10, seqs=(0, 1)))
+    add("packet order: the host signed two calls at one position of a session", ("violated", "I7"), lambda p, *a: g_quarantine(p, t2=10, seqs=(0, 0)))
+    add("packet order: a session position without a session", ("unresolved", "I7"), lambda p, *a: (
+        g_packet(p, [g_inv("i-1", 10, *SEND, "external_send", seq=0)], [g_eff("e-1", "i-1", 11, *SEND, "external_send")])))
+
+    def g_two_sends(p, t2, seqs=None, approval=False, budget=None, listed_first=False, second_only=False):
+        extra = lambda k: {"correlation": {"session_ref": "s-1"}, "seq": seqs[k]} if seqs else {}   # noqa: E731
+        body = {"action": SEND[0], "resource": SEND[1], "effect": "external_send", "t": 11}
+        ap = GAL.sign({"id": "ap-1", "kind": "approval", "effect_digest": approval_digest(body), "presence": "webauthn",
+                       "approver": "user:alice", "expiry": 90}, v=2) if approval else None
+        ax = {"approval_ref": "ap-1"} if approval else {}
+        i1 = g_inv("i-1", 10, *SEND, "external_send", **extra(0), **({} if second_only else ax))
+        i2 = g_inv("i-2", t2, *SEND, "external_send", **extra(1), **ax)
+        g_packet(p, [i2, i1] if listed_first else [i1, i2],
+                 [g_eff("e-1", "i-1", 11, *SEND, "external_send"), g_eff("e-2", "i-2", 11, *SEND, "external_send")],
+                 g_mandate(budget), **({"approvals": [ap]} if ap else {}))
+    add("packet order: one approval used by two calls at one second", ("violated", "I8"), lambda p, *a: g_two_sends(p, 10, approval=True))
+    add("packet order: one approval used by two calls the session sequence orders", ("violated", "I8"), lambda p, *a:
+        g_two_sends(p, 10, seqs=(0, 1), approval=True))
+    add("packet order: two calls at one second, together over the risk budget", ("unresolved", "I2"), lambda p, *a: g_two_sends(p, 10, budget=20))
+    add("packet order: two calls at one second over the risk budget, the approved one counted second", ("unresolved", "I2"), lambda p, *a:
+        g_two_sends(p, 10, approval=True, budget=20, second_only=True))
+    add("packet order: two calls the session sequence orders, the approved one second and over the risk budget", ("preserved", "-"), lambda p, *a:
+        g_two_sends(p, 10, seqs=(0, 1), approval=True, budget=20, second_only=True))
+    add("packet order: two calls the session sequence orders, the second over the risk budget", ("violated", "I2"), lambda p, *a:
+        g_two_sends(p, 10, seqs=(1, 0), budget=20))
+    add("packet order: two calls a second apart, listed in reverse, the second over the risk budget", ("violated", "I2"), lambda p, *a:
+        g_two_sends(p, 12, budget=20, listed_first=True))
+    add("packet order: a send derived from an earlier read, listed before it", ("preserved", "-"), lambda p, *a: g_packet(p, [
+        g_inv("i-2", 20, *SEND, "external_send", derived_from=["i-1"]), g_inv("i-1", 10, "http.get", "https://docs.example/y", "read")],
+        [g_eff("e-2", "i-2", 21, *SEND, "external_send"), g_eff("e-1", "i-1", 11, "http.get", "https://docs.example/y", "read")]))
+
+    # G3: an approval's time, standing and withdrawal. P4 was preserved: a payment over the budget, approved by a key the
+    # acting agent controls, revoked before the call.
+    PAY = ("pay.send", "merchant:shop.example/order-1")
+    PAYB = {"action": PAY[0], "resource": PAY[1], "effect": "financial", "t": 11}
+
+    def g_pay(p, signer=GAL, approver="user:alice", mandate=None, inv_extra=None, ap_extra=None, revocations=None, approval=True):
+        ap = signer.sign({"id": "ap-1", "kind": "approval", "effect_digest": approval_digest(PAYB), "presence": "webauthn",
+                          "approver": approver, "expiry": 90, **(ap_extra or {})}, v=2)
+        g_packet(p, [g_inv("i-1", 10, *PAY, "financial", **({"approval_ref": "ap-1"} if approval else {}), **(inv_extra or {}))],
+                 [g_eff("e-1", "i-1", 11, *PAY, "financial")], mandate or g_mandate(10), approvals=[ap],
+                 **({"revocations": revocations} if revocations else {}))
+    add("approval standing: a payment over the budget approved by a key the actor controls, revoked before the call (P4)", ("violated", "I2"),
+        lambda p, *a: g_pay(p, GAX, "agent:a"))
+    add("approval standing: a payment over the budget approved by a key the actor controls", ("violated", "I2"), lambda p, *a:
+        g_pay(p, GAA, "agent:a"))
+    add("approval standing: a payment over the budget approved by the principal's key", ("preserved", "-"), lambda p, *a: g_pay(p))
+    add("approval standing: an approver key the grant names in approval.by", ("preserved", "-"), lambda p, *a:
+        g_pay(p, GAP, mandate=g_mandate(10, approval={"by": [GAP.kid]})))
+    add("approval standing: an approver key the grant does not name, where it names who may approve", ("violated", "I2"), lambda p, *a:
+        g_pay(p, GAP, mandate=g_mandate(10, approval={"by": [GAL.kid]})))
+    add("approval standing: approval.by in an unversioned packet", ("unresolved", "I7"), lambda p, *a: (
+        g_pay(p, GAP, mandate=g_mandate(10, approval={"by": [GAP.kid]})), p.pop("amep_version")))
+    add("approval time: the approver key was revoked before the call, and the approval names no time", ("unresolved", "I7"), lambda p, *a:
+        g_pay(p, GAV))
+    add("approval time: issued before the key's revocation, and the host cited it before then", ("preserved", "-"), lambda p, *a: (
+        g_pay(p, GAV, ap_extra={"issued_at": 3}),
+        p.update(invocations=[g_inv("i-1", 4, *PAY, "financial", approval_ref="ap-1", approval_digest=digest(p["approvals"][0]))])))
+    add("approval time: issued before the key's revocation, by its own claim alone", ("unresolved", "I7"), lambda p, *a:
+        g_pay(p, GAV, ap_extra={"issued_at": 3}))
+    add("approval time: signed in the window its key is suspected compromised, cited only after it", ("unresolved", "I7"), lambda p, *a: (
+        g_pay(p, GAS, ap_extra={"issued_at": 6}),
+        p.update(invocations=[g_inv("i-1", 10, *PAY, "financial", approval_ref="ap-1", approval_digest=digest(p["approvals"][0]))])))
+    add("approval time: issued after the call it covers", ("violated", "I8"), lambda p, *a: g_pay(p, ap_extra={"issued_at": 12}))
+    add("approval time: the host committed to a different approval", ("unresolved", "I7"), lambda p, *a:
+        g_pay(p, inv_extra={"approval_digest": "0" * 64}))
+    add("approval withdrawal: withdrawn by the approver before the call", ("violated", "I8"), lambda p, *a:
+        g_pay(p, revocations=[GAL.sign({"id": "r-1", "kind": "revocation", "target": "ap-1", "t": 8}, v=2)]))
+    add("approval withdrawal: withdrawn after the call", ("preserved", "-"), lambda p, *a:
+        g_pay(p, revocations=[GAL.sign({"id": "r-1", "kind": "revocation", "target": "ap-1", "t": 12}, v=2)]))
+    add("approval withdrawal: by a key with no standing over the approval", ("preserved", "-"), lambda p, *a:
+        g_pay(p, revocations=[GAP.sign({"id": "r-1", "kind": "revocation", "target": "ap-1", "t": 8}, v=2)]))
+    add("approval withdrawal: a withdrawal that does not verify", ("unresolved", "I7"), lambda p, *a:
+        g_pay(p, revocations=[X.sign({"id": "r-1", "kind": "revocation", "target": "ap-1", "t": 8}, v=2)]))
+
+    GAL2 = Signer("g14-approver-alice-skewed", ["approver"])   # the principal's, on a clock of her own operator
+    keys[GAL2.kid] = {**GAL2.public(), "controller": "user:alice", "operator": "op:alice.example", "clock_skew": 3}
+
+    def g_withdraw(p, t_w, signer=GAL, approver_key=GAL, gate=False, log=None, wits=WIT[:2], held_first=False, spent_at=None,
+                   stamp=None, fork=False, inclusion=True, post=None, lag=None):
+        """A payment approved by the principal, then withdrawn at t_w (spec 5.10.2). log: (index, pre size) in a revocation log."""
+        extra = {**({"revocation": {"log": "log:revocations", **({"max_lag": lag} if lag is not None else {})}} if log else {}),
+                 **({"spent_at": spent_at} if spent_at else {})}
+        g_pay(p, approver_key, ap_extra=extra or None)
+        w = signer.sign({"id": "r-1", "kind": "revocation", "target": "ap-1", "t": t_w, "reason": "approval-withdrawn"}, v=2)
+        p["revocations"] = [w]
+        inv = {k: v for k, v in p["invocations"][0].items() if k != "proof"}
+        if log:
+            index, pre = log
+            ds = [hashlib.sha256(f"entry-{n}".encode()).hexdigest().encode() for n in range(8)]
+            ds[index] = digest(w).encode()
+            c_pre = cp(ds, pre, wits)
+            p["checkpoints"] = [cp(ds, 8), c_pre]
+            if inclusion:
+                p["inclusions"] = [{"log": "log:revocations", "digest": digest(w), "index": index, "size": 8, "path": [x.hex() for x in path(index, ds)]}]
+            inv["pre_checkpoint"] = digest({k: v for k, v in c_pre.items() if k != "cosignatures"})
+            if fork:   # the log signed another tree of the cited size
+                alt = list(ds)
+                alt[0] = b"0" * 64
+                p["checkpoints"].append(cp(alt, pre))
+            if post is not None:
+                c_post = cp(ds, post)
+                p["checkpoints"].append(c_post)
+                p["effects"] = [GO.sign({**{k: v for k, v in p["effects"][0].items() if k != "proof"},
+                                         "post_checkpoint": digest({k: v for k, v in c_post.items() if k != "cosignatures"})}, v=2)]
+        if stamp is not None:   # an independent timestamp of the withdrawal
+            p["timestamps"] = [token(TSA1, stamp, 1, digest(w))]
+        p["invocations"] = [GH.sign(inv, v=2)]
+        if gate:
+            p["decisions"] = [GH.sign({"id": "d-g", "kind": "decision", "invocation": "i-1", "outcome": "preserved", "mode": "allow",
+                                       "phase": "pre_execution", "invocation_digest": digest(p["invocations"][0])}, v=2)]
+        if held_first:   # an earlier attempt cited the approval before the withdrawal, and its outcome is unknown
+            p["invocations"].insert(0, g_inv("i-0", 4, *PAY, "financial", approval_ref="ap-1"))
+    add("approval withdrawal: the call came after the withdrawal, and the host's gate admitted it", ("violated", "I8"), lambda p, *a:
+        g_withdraw(p, 8, gate=True))
+    add("approval withdrawal: in force before the effect, though the call came first", ("violated", "I8"), lambda p, *a:
+        g_withdraw(p, 10.5))
+    add("approval withdrawal: before the effect of an approval spent at dispatch", ("preserved", "-"), lambda p, *a:
+        g_withdraw(p, 10.5, spent_at="dispatch"))
+    add("approval withdrawal: within the clocks' bound of the call", ("unresolved", "I8"), lambda p, *a:
+        g_withdraw(p, 8, signer=GAL2, approver_key=GAL2))
+    add("approval withdrawal: by the principal's own key, on a clock of another operator, long before the call", ("violated", "I8"), lambda p, *a:
+        g_withdraw(p, -5000, signer=GAL2, approver_key=GAL2))
+    add("approval withdrawal: logged before the checkpoint the call cited", ("violated", "I8"), lambda p, *a: g_withdraw(p, 50, log=(1, 3)))
+    add("approval withdrawal: logged after the checkpoint the call cited, with none after the effect", ("unresolved", "I8"), lambda p, *a:
+        g_withdraw(p, 5, log=(4, 3)))
+    add("approval withdrawal: through a log whose checkpoint has one witness, quorum two", ("unresolved", "I7"), lambda p, *a:
+        g_withdraw(p, 5, log=(1, 3), wits=WIT[:1]))
+    add("approval withdrawal: withdrawn at the instant of the call", ("violated", "I8"), lambda p, *a: g_withdraw(p, 10, spent_at="dispatch"))
+    add("approval withdrawal: time-stamped before the call", ("violated", "I8"), lambda p, *a: g_withdraw(p, 2, stamp=3), facts=tfacts(
+        [f"key_uncompromised:{GAL.kid}", f"key_uncompromised:{GH.kid}"]))
+    add("approval withdrawal: time-stamped, within the call's own clock bound", ("unresolved", "I8"), lambda p, *a: g_withdraw(p, 8, stamp=9))
+    add("approval withdrawal: the log signed two trees at the size the call cited", ("unresolved", "I7"), lambda p, *a: g_withdraw(p, 50, log=(1, 3), fork=True))
+    add("approval withdrawal: logged, with no inclusion proof", ("unresolved", "I7"), lambda p, *a: g_withdraw(p, 50, log=(1, 3), inclusion=False))
+    add("approval withdrawal: logged, the call's checkpoint further behind the effect's than the approval allows", ("unresolved", "I7"), lambda p, *a:
+        g_withdraw(p, 5, log=(6, 3), post=7, lag=2))
+    add("approval withdrawal: logged after the effect's checkpoint", ("preserved", "-"), lambda p, *a: g_withdraw(p, 5, log=(6, 3), post=5))
+    add("approval withdrawal: an approval's revocation member that is malformed", ("unresolved", "I7"), lambda p, *a:
+        g_pay(p, ap_extra={"revocation": {"after": 5}}))
+    add("approval time: issued within the clocks' bound of the call", ("unresolved", "I8"), lambda p, *a: g_pay(p, GAL2, ap_extra={"issued_at": 9}))
+    add("approval withdrawal: a retry after the withdrawal, while an earlier call's outcome holds the approval", ("violated", "I8"), lambda p, *a:
+        g_withdraw(p, 8, held_first=True))
+
+    # The A2A open-Task case (interop/a2a-open-task), with the approval itself withdrawn instead of the grant revoked:
+    # attempt 1 at 100 under the principal's approval, withdrawn at 120 while the Task is TASK_STATE_AUTH_REQUIRED.
+    AP_, AC_, AG_ = Signer("a2a-principal", ["issuer"]), Signer("a2a-client", ["host"]), Signer("a2a-gate", ["observer"])
+    AA_ = Signer("a2a-principal-approver", ["approver"])
+    for s_, op_ in ((AP_, "principal-org"), (AC_, "client-org"), (AG_, "gate-operator")):
+        keys[s_.kid] = {**s_.public(), "operator": op_, "clock_skew": 2}
+    keys[AA_.kid] = {**AA_.public(), "operator": "principal-org", "clock_skew": 2, "controller": "org:synthetic-principal"}
+    A2A_DECL = {"action": "records.release", "resource": "registry:synthetic/record-0042", "effect": "write_shared"}
+    A2A_OP = "a2a:task-7c1e:release-record"
+
+    def a2a_case(p, gate=None, attempts=(1,), spent_at=None):
+        body = {**A2A_DECL, "released": [], "t": 140}
+        ap = AA_.sign({"id": "ap-1", "kind": "approval", "effect_digest": approval_digest(body), "presence": "webauthn",
+                       "approver": "org:synthetic-principal", "issued_at": 90, "expiry": 1000, **({"spent_at": spent_at} if spent_at else {})}, v=2)
+        invs = [AC_.sign({"id": f"a2a:task-7c1e:attempt-{n}", "kind": "invocation", "authority_ref": "m-1", "interpretation_ref": "a-1",
+                          "actor": "agent:client", "t": 100 * n, "declared": A2A_DECL, "approval_ref": "ap-1", "operation": A2A_OP,
+                          "x-a2a": {"taskId": "task-7c1e", "attempt": n}}, v=2) for n in attempts]
+        p.clear()
+        p.update({"amep_version": "0.3",
+                  "mandates": [AP_.sign({"id": "m-1", "kind": "mandate", "principal": "org:synthetic-principal", "claims": {
+                      "actions": ["records.release"], "resources": ["registry:synthetic/*"], "ceiling": "write_shared", "exp": 1000}}, v=2)],
+                  "interpretations": [AC_.sign({"id": "a-1", "kind": "interpretation", "source": "curated", "adapter": "a2a-records-release", "version": "v1"}, v=2)],
+                  "invocations": invs, "approvals": [ap],
+                  "revocations": [AA_.sign({"id": "r-1", "kind": "revocation", "target": "ap-1", "t": 120, "reason": "approval-withdrawn"}, v=2)]})
+        i = invs[-1]
+        if gate == "not_executed":
+            p["call_statements"] = [AG_.sign({"id": "c-1", "kind": "call_statement", "invocation": i["id"], "observed_by": "gate:sanction-gate",
+                                              "disposition": "not_executed", "effect_count": 0, "t": 130, "invocation_digest": digest(i)}, v=2)]
+        elif gate == "executed":
+            p["effects"] = [AG_.sign({"id": "e-1", "kind": "effect", "invocation": i["id"], "observed_by": "gate:sanction-gate", "assurance": "L3",
+                                      "executed": {**body, "t": 140 if i["t"] < 200 else 210}, "invocation_digest": digest(i)}, v=2)]
+    add("a2a open task: the approval withdrawn while the Task is open, and the gate signs not executed", ("preserved", "-"), lambda p, *a:
+        a2a_case(p, "not_executed"))
+    add("a2a open task: the approval withdrawn, and nothing from the executing side", ("unresolved", "I7"), lambda p, *a: a2a_case(p))
+    add("a2a open task: the approval withdrawn, and the gate executes the attempt afterwards", ("violated", "I8"), lambda p, *a:
+        a2a_case(p, "executed"))
+    add("a2a open task: an approval spent at dispatch, withdrawn after the request, executed afterwards", ("preserved", "-"), lambda p, *a:
+        a2a_case(p, "executed", spent_at="dispatch"))
+    add("a2a open task: the continuation cites the withdrawn approval", ("violated", "I8"), lambda p, *a: a2a_case(p, "executed", attempts=(2,)))
+
+    def g_retiring(p, stamped, at=12):
+        g_packet(p, [g_inv("i-1", 10, *SEND, "external_send")], [g_eff("e-1", "i-1", 11, *SEND, "external_send", signer=GOE)])
+        if stamped:
+            p["timestamps"] = [token(TSA1, at, 1, digest(p["effects"][0]))]
+    add("proof of existence: a receipt by a key retired at 50, time-stamped at 12", ("preserved", "-"), lambda p, *a: g_retiring(p, True))
+    add("proof of existence: a receipt by a key retired at 50, time-stamped no earlier than the end", ("unresolved", "I7"), lambda p, *a:
+        g_retiring(p, True, at=49))
+    add("proof of existence: a receipt by a key retired at 50, on its own claimed time", ("unresolved", "I7"), lambda p, *a: g_retiring(p, False))
+
+    # G4: integrity through lineage. P3 was preserved: a send derived from a fetch of an attacker's page, with no finding.
+    def g_lineage(p, label=None, side="indep", required=False, derived=True, confirm=False, session=False, finding=False, versioned=True,
+                  t1=10, chash="c" * 64, flag=False):
+        body = {"integrity": label} if label else {}
+        if session or finding:
+            body["content_hash"] = chash
+        c = {"correlation": {"session_ref": "s-1"}} if session else {}
+        i1 = g_inv("i-1", t1, *FETCH, "read", **c)
+        x2 = {**c, **({"derived_from": ["i-1"]} if derived else {}), **({"influenced_by": ["f-1"]} if finding else {})}
+        sb = {"action": SEND[0], "resource": SEND[1], "effect": "external_send", "t": 21}
+        if confirm:
+            x2.update(approval_ref="ap-c", principal_confirmed=True)
+        if flag:   # only the host says the principal confirmed it
+            x2["principal_confirmed"] = True
+        i2 = g_inv("i-2", 20, *SEND, "external_send", **x2)
+        g_packet(p, [i1, i2], [g_eff("e-1", "i-1", 11, *FETCH, "read", side, **body), g_eff("e-2", "i-2", 21, *SEND, "external_send")],
+                 g_mandate(influence={"required": True}) if required else None)
+        if confirm:
+            p["approvals"] = [GAL.sign({"id": "ap-c", "kind": "approval", "effect_digest": approval_digest(sb), "presence": "webauthn",
+                                        "approver": "user:alice", "findings": ["f-1" if finding else "e-1"]}, v=2)]
+        if finding:
+            p["findings"] = [FIND]
+        if not versioned:
+            p.pop("amep_version")
+    add("integrity: a send derived from a fetch an observer labels untrusted, with no finding (P3)", ("violated", "I4"), lambda p, *a:
+        g_lineage(p, "untrusted"))
+    add("integrity: untrusted content in lineage, confirmed only by the host's flag", ("unresolved", "I4"), lambda p, *a:
+        g_lineage(p, "untrusted", flag=True))
+    add("integrity: a send derived from an unlabelled fetch, where nothing requires a label", ("preserved", "-"), lambda p, *a: g_lineage(p))
+    add("integrity: influence required, a send derived from an unlabelled fetch", ("violated", "I4"), lambda p, *a: g_lineage(p, required=True))
+    add("integrity: influence required, a fetch an independent observer labels trusted", ("preserved", "-"), lambda p, *a:
+        g_lineage(p, "trusted", required=True))
+    add("integrity: influence required, a trusted label only from the actor's side", ("violated", "I4"), lambda p, *a:
+        g_lineage(p, "trusted", side="self", required=True))
+    add("integrity: untrusted content in lineage, confirmed by the principal naming its receipt", ("preserved", "-"), lambda p, *a:
+        g_lineage(p, "untrusted", confirm=True))
+    add("integrity: the influence list omits untrusted content an independent observer delivered into the session", ("violated", "I4"),
+        lambda p, *a: g_lineage(p, "untrusted", required=True, derived=False, session=True))
+    add("integrity: untrusted content in the session, named in neither lineage nor influence, where nothing requires it", ("unresolved", "I4"),
+        lambda p, *a: g_lineage(p, "untrusted", derived=False, session=True))
+    add("integrity: the influence list names the content through a finding, and the principal confirmed it", ("preserved", "-"),
+        lambda p, *a: g_lineage(p, "untrusted", required=True, derived=False, session=True, finding=True, confirm=True))
+    add("integrity: untrusted content in the session from a call the evidence doesn't order against the send", ("unresolved", "I4"),
+        lambda p, *a: g_lineage(p, "untrusted", required=True, derived=False, session=True, t1=20))
+    add("integrity: a content hash that is not a non-empty string", ("unresolved", "I7"), lambda p, *a:
+        g_packet(p, [g_inv("i-1", 10, *FETCH, "read")], [g_eff("e-1", "i-1", 11, *FETCH, "read", integrity="untrusted", content_hash="")]))
+    add("integrity: a label in an unversioned packet", ("unresolved", "I7"), lambda p, *a: (
+        g_lineage(p, "untrusted", versioned=False), p.update(mandates=[I.sign({k: v for k, v in p["mandates"][0].items() if k != "proof"})],
+        interpretations=[GH.sign({k: v for k, v in p["interpretations"][0].items() if k != "proof"})],
+        invocations=[GH.sign({k: v for k, v in i.items() if k != "proof"}) for i in p["invocations"]],
+        effects=[GO.sign({k: v for k, v in e.items() if k != "proof"}) for e in p["effects"]])))
     return keys, V
 
 

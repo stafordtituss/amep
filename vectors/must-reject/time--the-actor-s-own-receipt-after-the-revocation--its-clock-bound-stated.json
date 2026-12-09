@@ -102,7 +102,7 @@
   ],
   "effects": [
    {
-    "id": "e-2",
+    "id": "e-0",
     "kind": "effect",
     "invocation": "i-1",
     "observed_by": "agent:assistant-1",
@@ -118,7 +118,7 @@
      "kid": "time-actor-receipt",
      "alg": "Ed25519",
      "v": 2,
-     "sig": "0beeb7386448c7af5cb5b510d2da14b1f8030d19a3aea95b7990eb31717e6dc6da9cdf76fb0aad70c617a0112df374bcd00809013750aaea9e30c9eedf489a09"
+     "sig": "b13642c37e704e9bb72e07914fd7173cfdd174157ec95f2bd0f7b01dfcbdc0f597a6958b4c782bd993afa8b9a19763f391e1d1b57a6665ad24e96e531bcf760f"
     }
    },
    {

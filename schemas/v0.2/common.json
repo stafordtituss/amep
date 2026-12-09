@@ -437,6 +437,18 @@
      "type": "string",
      "minLength": 1
     },
+    "integrity": {
+     "description": "Whether the content the effect returned to the caller is trusted, as the observer labels it (spec 5.9.4, v0.3.28).",
+     "enum": [
+      "trusted",
+      "untrusted"
+     ]
+    },
+    "content_hash": {
+     "description": "Digest of the content the effect returned, to match a finding (spec 5.9.4, v0.3.28).",
+     "type": "string",
+     "minLength": 1
+    },
     "requested": {
      "description": "The resource the call named, where the observer resolved it to the one in resource, for example through a link (spec 5.9.3, v0.3.17).",
      "type": "string",

@@ -1,0 +1,93 @@
+{
+ "name": "effect class: only the actor's own receipt records a class above the declared one",
+ "expect": {
+  "outcome": "unresolved",
+  "invariant": "I10"
+ },
+ "packet": {
+  "amep_version": "0.3",
+  "mandates": [
+   {
+    "id": "m-1",
+    "kind": "mandate",
+    "principal": "user:alice",
+    "claims": {
+     "actions": [
+      "mail.*",
+      "http.*",
+      "crm.*",
+      "pay.*"
+     ],
+     "resources": [
+      "*"
+     ],
+     "ceiling": "financial",
+     "exp": 100
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "aa177205b9403c151ffc9e0b4f5d7ba9a300defc11cbbfcaab4f076bb801eaec221a5d94c2946b7bf5c2ef28f9ae113707fdf11bfe9335120783202e8d3d9307"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "mcp",
+    "version": "r1",
+    "proof": {
+     "kid": "g14-host",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "9ada6097caea694d7041916468202ebb5687b6e5342c67f3b2bf4da3e5d95f71c388a3f0ba7a0b870e2bdd2574e0953604c4e366a4f9d8a85620d1ac2c1ac409"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "m-1",
+    "interpretation_ref": "a-1",
+    "t": 10,
+    "actor": "agent:a",
+    "declared": {
+     "action": "crm.update",
+     "resource": "crm:contacts/42",
+     "effect": "write_local"
+    },
+    "proof": {
+     "kid": "g14-host",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "22965c14f512db536031e46a51952da80a182d61954d19d731d8569f140b0998e51d3299edabb21e62adfe594bc9bb0296047635306060843bda211a9f4b1b0a"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-1",
+    "kind": "effect",
+    "invocation": "i-1",
+    "observed_by": "agent:a",
+    "assurance": "L1",
+    "executed": {
+     "action": "crm.update",
+     "resource": "crm:contacts/42",
+     "effect": "external_send",
+     "t": 11
+    },
+    "proof": {
+     "kid": "g14-agent-receipt",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "b0591aae6fd6b88481524c6dfebfcdbabe0593756bb4762639058f091faa4e501c319e1c1e5352a88bbbfaec7f2e10bc3c5d7756d5b4d76cf3632fe5620eb907"
+    }
+   }
+  ]
+ }
+}

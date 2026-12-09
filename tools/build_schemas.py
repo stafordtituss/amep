@@ -100,6 +100,9 @@ schemas["common"] = {
                                                       "type": "string", "minLength": 1},
                                          "purpose": {"description": "The purpose the effect was carried out for, where the receipt knows it (spec 5.8.3, v0.3.6).",
                                                      "type": "string", "minLength": 1},
+                                         "integrity": {"description": "Whether the content the effect returned to the caller is trusted, as the observer labels it (spec 5.9.4, v0.3.28).",
+                                                       "enum": ["trusted", "untrusted"]},
+                                         "content_hash": {"description": "Digest of the content the effect returned, to match a finding (spec 5.9.4, v0.3.28).", "type": "string", "minLength": 1},
                                          "requested": {"description": "The resource the call named, where the observer resolved it to the one in resource, for example through a link (spec 5.9.3, v0.3.17).",
                                                        "type": "string", "minLength": 1}}},
         "token": {"description": "Source token of a mandate or delegation (spec/profiles/). value only for expired or holder-bound tokens.",
@@ -134,6 +137,13 @@ schemas["mandate"] = obj("mandate", "PrincipalMandate (spec 5.4). Signed by a ke
     "state": {"description": "The carried state of calls under this grant is the named stream's signed state (spec 10.7.1, v0.3.26).", "type": "object",
               "additionalProperties": False, "required": ["stream"], "properties": {"stream": {"type": "string", "minLength": 1},
               "log": {"description": "The log the stream's records are kept in, each at the index equal to its height (spec 10.7.2, v0.3.27).", "type": "string", "minLength": 1}}},
+    "floors": {"description": "The lowest effect class each action can have, beside the registry's (spec 5.1.3.1, v0.3.28).", "type": "array", "minItems": 1,
+               "items": {"type": "object", "additionalProperties": False, "required": ["actions", "effect"],
+                         "properties": {"actions": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}}, "effect": {"$ref": C + "effect_class"}}}},
+    "approval": {"description": "Keys with standing to approve, and to withdraw an approval of, calls under this grant (spec 5.10.1, v0.3.28).", "type": "object",
+                 "additionalProperties": False, "required": ["by"], "properties": {"by": {"oneOf": [{"type": "string", "minLength": 1}, {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}}]}}},
+    "influence": {"description": "Calls under this grant must name all the untrusted content they were given (spec 5.9.4, v0.3.28).", "type": "object",
+                  "additionalProperties": False, "required": ["required"], "properties": {"required": {"type": "boolean"}}},
     "token": ref("token"), "proof": ref("proof")}, "mandate")
 schemas["delegation"] = obj("delegation", "Delegation (spec 5.5). Signed by a key with role issuer or host.", ["id", "parent", "claims"], {
     "id": ref("ref"), "parent": ref("ref"), "delegate": {"type": "string"}, "claims": ref("claims"),
@@ -147,6 +157,13 @@ schemas["delegation"] = obj("delegation", "Delegation (spec 5.5). Signed by a ke
     "state": {"description": "The carried state of calls under this grant is the named stream's signed state (spec 10.7.1, v0.3.26).", "type": "object",
               "additionalProperties": False, "required": ["stream"], "properties": {"stream": {"type": "string", "minLength": 1},
               "log": {"description": "The log the stream's records are kept in, each at the index equal to its height (spec 10.7.2, v0.3.27).", "type": "string", "minLength": 1}}},
+    "floors": {"description": "The lowest effect class each action can have, beside the registry's (spec 5.1.3.1, v0.3.28).", "type": "array", "minItems": 1,
+               "items": {"type": "object", "additionalProperties": False, "required": ["actions", "effect"],
+                         "properties": {"actions": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}}, "effect": {"$ref": C + "effect_class"}}}},
+    "approval": {"description": "Keys with standing to approve, and to withdraw an approval of, calls under this grant (spec 5.10.1, v0.3.28).", "type": "object",
+                 "additionalProperties": False, "required": ["by"], "properties": {"by": {"oneOf": [{"type": "string", "minLength": 1}, {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}}]}}},
+    "influence": {"description": "Calls under this grant must name all the untrusted content they were given (spec 5.9.4, v0.3.28).", "type": "object",
+                  "additionalProperties": False, "required": ["required"], "properties": {"required": {"type": "boolean"}}},
     "token": ref("token"), "proof": ref("proof")}, "delegation")
 schemas["intent"] = obj("intent", "IntentCertificate (spec 5.6).", ["id", "claims"], {
     "id": ref("ref"), "prompt_ref": ref("ref"), "claims": ref("claims"),
@@ -161,6 +178,8 @@ schemas["invocation"] = obj("invocation", "Invocation (spec 5.8). Signed by role
     "derived_from": {"type": "array", "items": ref("ref")},
     "budget_spent": {"type": "integer", "minimum": 0},
     "args_digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "seq": {"description": "The host's position for this call in its session, correlation.session_ref (spec 10.2.1, v0.3.28).", "type": "integer", "minimum": 0},
+    "approval_digest": {"description": "Digest of the exact approval the call relies on (spec 5.10, v0.3.28): the host's commitment, and a citation that it existed.", "type": "string", "pattern": "^[0-9a-f]{64}$"},
     "pre_checkpoint": {"description": "Digest of the revocation-log checkpoint seen before executing (spec 5.12.7, v0.3.24).", "type": "string", "pattern": "^[0-9a-f]{64}$"},
     "fresh": {"description": "Digest of a beacon round or timestamp this record commits to: it was made no earlier than that time (spec 5.12.8, v0.3.25).", "type": "string", "pattern": "^[0-9a-f]{64}$"},
     "authority_digest": {"description": "Digest of the exact grant the call relies on (spec 12.4.1, v0.3.22): a citation that it existed.", "type": "string", "pattern": "^[0-9a-f]{64}$"},
@@ -196,7 +215,11 @@ schemas["approval"] = obj("approval", "ApprovalBinding (spec 5.10). Signed by ro
     "presence": {"enum": ["webauthn", "chat_user", "host_ui", "none"]}, "approver": {"type": "string"},
     "resource_version": {"type": "string"}, "nbf": ref("time"), "expiry": ref("time"), "consumed": {"type": "boolean"},
     "spent_at": {"description": "When the single-use approval is spent (spec 5.10, v0.3.21): on execution (the default) or on dispatch.", "enum": ["execution", "dispatch"]},
-    "findings": {"description": "For a principal's confirmation: the ids of the findings the principal was shown (spec 5.11, v0.3.3).",
+    "issued_at": {"description": "The approver's claimed time of signing (spec 5.10, v0.3.28): places the approval in its key's interval.", "$ref": C + "time"},
+    "revocation": {"description": "Who may withdraw this approval, and the revocation log its withdrawals are ordered by (spec 5.10.2, v0.3.28).", "type": "object",
+                   "additionalProperties": False, "minProperties": 1, "properties": {"log": {"type": "string", "minLength": 1}, "max_lag": {"type": "integer", "minimum": 0},
+                   "by": {"oneOf": [{"type": "string", "minLength": 1}, {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}}]}}},
+    "findings": {"description": "For a principal's confirmation: the ids of the findings, or of the receipts of untrusted content (v0.3.28), the principal was shown (spec 5.11, v0.3.3).",
                  "type": "array", "minItems": 1, "items": ref("ref")},
     "proof": ref("proof")}, "approval")
 schemas["approval"]["oneOf"] = [{"required": ["effect_digest"]}, {"required": ["effect_digests"]}]
@@ -209,7 +232,7 @@ schemas["finding"] = obj("finding", "ContentFinding (spec 5.11). Counts as trust
     "integrity_label": {"enum": ["trusted", "untrusted"]},
     "requested": {"type": "object", "properties": {"action": {"type": "string"}, "object": {"type": "string"}, "recipient": {"type": "string"}}, "additionalProperties": False},
     "proof": ref("proof")}, "finding")
-schemas["revocation"] = obj("revocation", "Revocation (spec 5.12). Signed by role issuer; unsigned revocations on a chain make it unresolved.", ["target", "t"], {
+schemas["revocation"] = obj("revocation", "Revocation (spec 5.12). Signed by role issuer; unsigned revocations on a chain make it unresolved. Its target may be an approval (a withdrawal, spec 5.10.2, v0.3.28), which the approver's own key may sign.", ["target", "t"], {
     "id": ref("ref"), "target": ref("ref"), "t": ref("time"), "reason": {"type": "string"},
     "fresh": {"description": "Digest of a beacon round or timestamp this record commits to: it was made no earlier than that time (spec 5.12.8, v0.3.25).", "type": "string", "pattern": "^[0-9a-f]{64}$"},
     "signer": {"description": "The group that signs this record as a body, with proofs (spec 12.5.2, v0.3.23).", "type": "string"},
@@ -312,9 +335,11 @@ schemas["keyset"] = {
                        "accuracy": {"type": "number", "minimum": 0, "maximum": 3600, "description": "For a key with role beacon: seconds either side of a round's t (spec 5.12.8, v0.3.25)."},
                        "nbf": {"$ref": C + "time"}, "exp": {"$ref": C + "time"}, "revoked": {"type": "boolean"},
                        "revoked_at": {"description": "The instant from which this key signs nothing (spec 12.4, v0.3.22).", "$ref": C + "time"},
-                       "retirement": {"description": "Grants this key signed before its interval ended, by digest (spec 12.4.1, v0.3.22).", "type": "object",
-                                      "additionalProperties": False, "required": ["grants"],
-                                      "properties": {"grants": {"type": "array", "items": {"type": "string", "pattern": "^[0-9a-f]{64}$"}}}},
+                       "suspect_from": {"description": "The earliest time a compromise of this key may have begun: its records count only with proof they existed before it (spec 12.4.1, v0.3.28).", "$ref": C + "time"},
+                       "retirement": {"description": "Grants, and (v0.3.28) other records, this key signed before its interval ended, by digest (spec 12.4.1, v0.3.22).", "type": "object",
+                                      "additionalProperties": False, "minProperties": 1,
+                                      "properties": {"grants": {"type": "array", "items": {"type": "string", "pattern": "^[0-9a-f]{64}$"}},
+                                                     "records": {"type": "array", "items": {"type": "string", "pattern": "^[0-9a-f]{64}$"}}}},
                        "log": {"description": "For a key with role log: the log it signs checkpoints for, its witnesses and their quorum (spec 5.12.7, v0.3.24).", "type": "object",
                                "additionalProperties": False, "required": ["id"], "properties": {"id": {"type": "string"}, "witnesses": {"type": "array", "items": {"type": "string"}},
                                                                                                     "quorum": {"type": "integer", "minimum": 0}}},

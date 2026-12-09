@@ -5,6 +5,30 @@ Specification drafts, conformance-suite versions and package versions are listed
 
 
 
+## The declared class, packet order, approvals and integrity lineage (suite v0.3.28, unreleased)
+
+Closes four gaps found by an internal audit, each a place where a verdict rested on something the party being checked could choose. In both reference verifiers each of its reproduction cases came out `preserved`. The research note `docs/research/class-order-approvals-integrity.md` gives the failures, the prior art (MCP tool annotations, RFC 9396, Lamport's happened-before, CT and C2SP logs, ETSI EN 319 102-1 proof of existence, WebAuthn `signCount`, forward-secure signatures, segregation of duties, FIDES, CaMeL, Biba and Clark–Wilson) and what AMEP adds to each.
+
+- **Spec 5.1.3.1, class floors.** The class a call is held to is the highest of its declaration, its action's floor (a new registry, spec 19.10, or a grant's `floors`) and any receipt.
+  - I10, and every rule that tests for `write_shared` or above, applies at that class. A `mail.send` declared `write_local` on the actor's own receipt is `unresolved` (I10), not `preserved`.
+  - A declaration below the floor is `violated` (I2), blamed on the host. A receipt above the declared class is `violated` (I2), blamed on the server, or `unresolved` (I10) where only the actor's side records it.
+  - The risk budget charges each effect at the higher of its class and its floor.
+- **Spec 10.2.1, canonical order.** A Verifier evaluates in an order derived only from signed evidence: lineage and, in AMEP 0.3, the host's session sequence (`seq`), then time, id and digest.
+  - **Permutation invariance:** the verdict record is the same for any order of the packet's arrays. `tools/permutation_check.py` shuffles every array of every vector and requires both verifiers to agree with the stored record; 43 vectors failed it before this change.
+  - **Unordered calls:** a result that turns on the order of two calls the evidence doesn't order is `unresolved`, need `ordering`. A single-use approval or operation both used is a packet-level `violated` result. Budgets and period totals count only what the evidence orders first.
+  - **Equivocation:** two calls signed at one position of a session are `violated` (I7), blamed on the host.
+  - The packet digest a carried-state record names is taken over the canonical form.
+- **Spec 5.10.1, standing to approve.** An approval counts only from the root principal's key or one a grant names in `approval.by`, never from the actor or the host's operator. Without standing it is listed as `ignored` (`no_standing`) and the call is judged as if it cited none. A principal's confirmation is bound to the principal by the approver key's `controller`.
+- **Spec 5.10.2, withdrawing an approval.** A revocation may target an approval, signed by its approver. It reuses the revocation machinery: standing, time evidence (5.12.8), the clocks' bound (5.12.2) and revocation logs with inclusion, a witness quorum and freshness (5.12.7).
+  - A call, or an effect that spends the approval, after a withdrawal in force is `violated` (I8): blamed on the agent, or on the host where its own gate decision admitted the call.
+  - A withdrawal that can't be ordered against the call is `unresolved` (I8), need `ordering`. One without standing is ignored.
+  - The A2A open-Task case of `interop/a2a-open-task` is re-expressed with a real approval withdrawal.
+- **Spec 12.4.1, proof of existence for every record.** Approvals carry `issued_at`; one issued after the call is `violated` (I8). Every record signed by a key whose interval ends, not only grants, needs a manifest entry, a citation by another operator (for an approval, the host's new `approval_digest`) or a timestamp before the end. A key may carry `suspect_from`, which moves that deadline back to when a compromise may have begun. A signature gap gains the cause `proof_of_existence`.
+- **Spec 5.9.4, integrity through lineage.** A receipt may label what its effect returned (`integrity`, `content_hash`). The label is carried through `derived_from`, as data classes are. Under a grant's `influence.required`, an unlabelled read is untrusted. Untrusted content an independent observer delivered into a session that the host's lineage and influence list both omit is `violated` (I4), blamed on the host, under `influence.required`, and `unresolved` (I4), need `lineage`, otherwise.
+- **New open issues, recorded in Appendix E:** integrity across sessions through memory (E.10; the reserved `memory` object doesn't fit cleanly yet), usage counters (E.11), gaps in a session sequence (E.12), more than two unordered calls (E.13), and withdrawals and labels across packets (E.14).
+- **New members:** grants' `floors`, `approval` and `influence`; invocations' `seq` and `approval_digest`; executed bodies' `integrity` and `content_hash`; approvals' `issued_at` and `revocation`; a revocation's approval `target`; the key set's `suspect_from` and `retirement.records`. Schemas and CDDL are updated to match.
+- **Suite v0.3.28:** 640 core vectors (163 positive, 477 must-reject), 82 new, including the audit's four reproduction cases. With 16 approval-path and 23 delegation-continuity vectors, 679 in all. **No existing vector changes outcome or deciding invariant.** Three vectors were regenerated with a receipt renamed so that it stays first in canonical order. Both reference verifiers agree on every result, blame and gap, on every permutation of every vector's arrays, and produce byte-identical verdict records.
+
 ## Witnessed carried state and closure over a window (suite v0.3.27, unreleased)
 
 Closes the two items v0.3.26 left open, Appendix E.3 and E.6, both from the outside review behind 5.16 and 10.7.1. The research note `docs/research/effect-closure-and-state-chain.md` is extended with the prior art (CT gossip and split views, witness cosigning, key-transparency maps, fork consistency, TUF freeze attacks, sealed audit logs) and what AMEP adds to it.

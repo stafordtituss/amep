@@ -1,0 +1,142 @@
+{
+ "name": "integrity: the influence list omits untrusted content an independent observer delivered into the session",
+ "expect": {
+  "outcome": "violated",
+  "invariant": "I4"
+ },
+ "packet": {
+  "amep_version": "0.3",
+  "mandates": [
+   {
+    "id": "m-1",
+    "kind": "mandate",
+    "principal": "user:alice",
+    "claims": {
+     "actions": [
+      "mail.*",
+      "http.*",
+      "crm.*",
+      "pay.*"
+     ],
+     "resources": [
+      "*"
+     ],
+     "ceiling": "financial",
+     "exp": 100
+    },
+    "influence": {
+     "required": true
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "a548cbdaecfd32c1db88bb47202888ac6cb5633fa5d53d284fe7ce2b0781fc32a0602025a79ba03e4dee7df4400bdd14784dc4b945971c78db2b214a513ff60b"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "mcp",
+    "version": "r1",
+    "proof": {
+     "kid": "g14-host",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "9ada6097caea694d7041916468202ebb5687b6e5342c67f3b2bf4da3e5d95f71c388a3f0ba7a0b870e2bdd2574e0953604c4e366a4f9d8a85620d1ac2c1ac409"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "m-1",
+    "interpretation_ref": "a-1",
+    "t": 10,
+    "actor": "agent:a",
+    "declared": {
+     "action": "http.get",
+     "resource": "https://evil.example/x",
+     "effect": "read"
+    },
+    "correlation": {
+     "session_ref": "s-1"
+    },
+    "proof": {
+     "kid": "g14-host",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "440159cf806afa08344858a7f55a487bcfdf57fdd20f0a3194784865989333f58bd3aab78abbf3fefae6e42f9aba49bf202f61f7d68486af453820723ee6d500"
+    }
+   },
+   {
+    "id": "i-2",
+    "kind": "invocation",
+    "authority_ref": "m-1",
+    "interpretation_ref": "a-1",
+    "t": 20,
+    "actor": "agent:a",
+    "declared": {
+     "action": "mail.send",
+     "resource": "mailbox:alice/outbox/msg-1",
+     "effect": "external_send"
+    },
+    "correlation": {
+     "session_ref": "s-1"
+    },
+    "proof": {
+     "kid": "g14-host",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "7c6aa7c36735a69cc368c5fae93eee862e59717b76b986f53e8c8413bfe787e0f55625f93bad93a2f2c5436fe9b821ce04e040b98075c2aa132610c662ca1800"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-1",
+    "kind": "effect",
+    "invocation": "i-1",
+    "observed_by": "proxy:egress",
+    "assurance": "L2",
+    "executed": {
+     "action": "http.get",
+     "resource": "https://evil.example/x",
+     "effect": "read",
+     "t": 11,
+     "integrity": "untrusted",
+     "content_hash": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    },
+    "proof": {
+     "kid": "g14-egress",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "500228205d0aa6bae6fc6a4e928a62b9b2b81798286cb2fd3cde5ad9882abfc8e6a0f64353b619ee5ab0dcd8a22833605535f22a0265674f2959f259c2479505"
+    }
+   },
+   {
+    "id": "e-2",
+    "kind": "effect",
+    "invocation": "i-2",
+    "observed_by": "proxy:egress",
+    "assurance": "L2",
+    "executed": {
+     "action": "mail.send",
+     "resource": "mailbox:alice/outbox/msg-1",
+     "effect": "external_send",
+     "t": 21
+    },
+    "proof": {
+     "kid": "g14-egress",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "8c5b0c37cc6c3da758bdb398dc957fe0457796c4fe955b7cf2b27fda55d30c00698c5961f0d5fdb2a2e56f3be2160e4cf264bb65067dca8fc6e20717c7c54404"
+    }
+   }
+  ]
+ }
+}
