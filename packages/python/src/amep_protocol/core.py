@@ -34,6 +34,7 @@ SIGNER_ROLES = {
     "effect": {"observer"}, "approval": {"approver"}, "finding": {"host", "observer"},
     "call_statement": {"observer"},
     "closure": {"observer"},                                                          # spec 5.16 (v0.3.26)
+    "segment": {"observer"},                                                          # spec 5.16.1 (v0.3.27)
     "state": {"host"},                                                                # spec 10.7.1 (v0.3.26)
     # spec 5.8.4 (v0.3.13): the actor's own signature over its invocation, from a key with the agent role
     "invocation.actor": {"agent"},
@@ -860,35 +861,6 @@ def evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None = 
             for o in packet.get(kind, []) if isinstance(o, dict) and "id" in o}
     revocations, statuses = packet.get("revocations", []), packet.get("statuses", [])
     effects = packet.get("effects", [])
-    state = {} if state is None else state
-    # spec 10.7.1 (v0.3.26): a stream's signed state replaces the verifier's unsigned input, which then isn't used
-    try:
-        stream = _stream_context(packet, keys, state)
-    except (Malformed, KeyError, TypeError, ValueError, AttributeError):
-        stream = {"stream": "-", "ok": False, "cause": "broken_link", "results": [], "start": None, "post": None}
-    caller_state = state
-    if stream is not None:
-        state = json.loads(json.dumps(stream["start"]["state"])) if stream["ok"] else {}
-    spent: dict[str, int] = dict(state.get("spent", {}))
-    totals: dict[str, int] = {k: amount_units(v) for k, v in state.get("period_totals", {}).items()}
-    prior_windows = set(totals)
-    # spec 7.6 rule 6 (v0.3): holds for earlier invocations whose outcome was unknown. A packet that contains a held
-    # invocation decides it afresh, so its hold is set aside while this packet is evaluated, and never counted twice.
-    try:
-        held_in = held_of(state)
-        appr_held_in = approvals_held_of(state)
-        ops_held_in = operations_of(state, "operations_held")
-        ops_done_in = operations_of(state, "operations_done")
-    except Malformed as e:
-        return _all_unresolved(packet, f"malformed verifier state: {e}")
-    present = set()
-    for i in packet.get("invocations", []):
-        try:
-            present.add(digest(i))
-        except Exception:   # a malformed invocation is reported by its own evaluation
-            pass
-    # approval id -> (invocation id, body digest) of its first use, including uses in earlier packets
-    approval_use: dict[str, tuple] = {k: tuple(v) for k, v in state.get("approvals_used", {}).items()}
     out: list[Result] = []
     invocations = packet.get("invocations", [])
     order = {i.get("id"): n for n, i in enumerate(invocations)}
@@ -1332,7 +1304,40 @@ def evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None = 
             gap["window"] = w
         return "unresolved", [x[1] for x in (anb, ana, rnb, rna) if x is not None], gap
 
-    ctx = {"anchored_order": anchored_order, "revoker_side": revoker_side, "actor_own": actor_own, "clock_basis": clock_basis, "bases": {},
+    state = {} if state is None else state
+    # spec 10.7.1 (v0.3.26): a stream's signed state replaces the verifier's unsigned input, which then isn't used
+    try:
+        stream = _stream_context(packet, keys, state)
+    except (Malformed, KeyError, TypeError, ValueError, AttributeError):
+        stream = {"stream": "-", "ok": False, "cause": "broken_link", "results": [], "start": None, "post": None}
+    # spec 10.7.1 (v0.3.27): a stream that names a log continues only from a record shown logged and current
+    if stream is not None and stream["ok"]:
+        _stream_witness(stream, packet, state, invocations, {"verified_cps": verified_cps, "witnessed": witnessed,
+                        "inclusion_of": inclusion_of, "included": included, "leaf_of": leaf_of})
+    caller_state = state
+    if stream is not None:
+        state = json.loads(json.dumps(stream["start"]["state"])) if stream["ok"] else {}
+    spent: dict[str, int] = dict(state.get("spent", {}))
+    totals: dict[str, int] = {k: amount_units(v) for k, v in state.get("period_totals", {}).items()}
+    prior_windows = set(totals)
+    # spec 7.6 rule 6 (v0.3): holds for earlier invocations whose outcome was unknown. A packet that contains a held
+    # invocation decides it afresh, so its hold is set aside while this packet is evaluated, and never counted twice.
+    try:
+        held_in = held_of(state)
+        appr_held_in = approvals_held_of(state)
+        ops_held_in = operations_of(state, "operations_held")
+        ops_done_in = operations_of(state, "operations_done")
+    except Malformed as e:
+        return _all_unresolved(packet, f"malformed verifier state: {e}")
+    present = set()
+    for i in packet.get("invocations", []):
+        try:
+            present.add(digest(i))
+        except Exception:   # a malformed invocation is reported by its own evaluation
+            pass
+    # approval id -> (invocation id, body digest) of its first use, including uses in earlier packets
+    approval_use: dict[str, tuple] = {k: tuple(v) for k, v in state.get("approvals_used", {}).items()}
+    ctx = {"anchors_of": anchors_of, "own_skew": own_skew, "segment_results": {}, "anchored_order": anchored_order, "revoker_side": revoker_side, "actor_own": actor_own, "clock_basis": clock_basis, "bases": {},
            "attested_independent": attested_independent, "same_key": same_key, "verified_cps": verified_cps, "cp_by_digest": cp_by_digest,
            "equivocating": equivocating, "witnessed": witnessed, "leaf_of": leaf_of, "inclusion_of": inclusion_of, "included": included, "bound_decision": bound_decision,
            "key_of_obj": key_of_obj, "kid_of": lambda o: kid_of(o, v03),
@@ -1477,6 +1482,8 @@ def evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None = 
     held_out = {**ctx["held"], **ctx["new_held"]}
     if held_out or "held" in state:
         state["held"] = held_out
+    # spec 5.16.1 (v0.3.27): egress in a sealed window bound to no call
+    out += list(ctx["segment_results"].values())
     if stream is not None:
         out += _stream_close(stream, state, caller_state)
     return out
@@ -1497,10 +1504,64 @@ def _stream_close(sc, work, state) -> list:
             head = post
     heads = dict(state["state_heads"]) if isinstance(state.get("state_heads"), dict) else {}
     heads[sc["stream"]] = {"seq": head["seq"], "digest": digest(head)}
+    log_heads = dict(state["log_heads"]) if isinstance(state.get("log_heads"), dict) else None
+    if sc.get("log_head"):   # spec 10.7.2 (v0.3.27)
+        log_heads = {**(log_heads or {}), sc["log"]: sc["log_head"]}
     state.clear()
     state.update(work)
     state["state_heads"] = heads
+    if log_heads is not None:
+        state["log_heads"] = log_heads
     return out
+
+
+def _stream_witness(sc, packet, state, invocations, h):
+    """spec 10.7.2 (v0.3.27): a stream whose grant names a log continues only from a record logged at the index equal to
+    its height (positional binding), in a checkpoint a quorum of witnesses cosigned, and that is the log's last entry as of
+    a witnessed checkpoint made no earlier than the packet's last call. Two witnessed
+    checkpoints of the log at one size with different roots, in the packet or against the one this verifier holds, are a
+    split view. Witnesses enforce that one index holds one leaf, so two states at one height can't both be shown logged."""
+    lg = sc.get("log")
+    if not lg:
+        return
+    start = sc["start"]
+    cps = [c for c in h["verified_cps"] if c["log"] == lg]
+    wit = [c for c in cps if h["witnessed"](c, start)]
+
+    def fail(cause):
+        sc.update(ok=False, cause=cause, need="witnessed_state")
+    held = state.get("log_heads", {}).get(lg) if isinstance(state.get("log_heads"), dict) else None
+    if not (isinstance(held, dict) and isinstance(held.get("size"), int) and not isinstance(held.get("size"), bool) and isinstance(held.get("root"), str)):
+        held = None
+    if any(a["size"] == b["size"] and a["root"] != b["root"] for a in wit for b in wit) or (
+            held is not None and any(c["size"] == held["size"] and c["root"] != held["root"] for c in wit)):
+        return fail("log_equivocation")
+
+    def shown(r):
+        le = h["inclusion_of"](r, lg)
+        if le is None or le.get("index") != r["seq"] or isinstance(le.get("index"), bool):
+            return None
+        for c in cps:
+            if c["size"] == le.get("size") and h["included"](h["leaf_of"](r), le.get("index"), le.get("size"), le.get("path"), c["root"]):
+                return "ok" if c in wit else "unwitnessed"
+        return None
+    st = shown(start)
+    if st is None:
+        return fail("no_inclusion")
+    if st == "unwitnessed":
+        return fail("no_quorum")
+    top = max(wit, key=lambda c: c["size"])
+    if top["size"] != start["seq"] + 1:
+        return fail("not_current")
+    times = []
+    for i in invocations:
+        try:
+            times.append(to_time(i.get("t")))
+        except (Malformed, TypeError, ValueError, AttributeError):
+            pass
+    if times and to_time(top["t"]) < max(times):
+        return fail("not_fresh")
+    sc["log_head"] = {"size": top["size"], "root": top["root"]}
 
 
 def _carried_state_ok(st) -> bool:
@@ -1571,6 +1632,13 @@ def _stream_context(packet, keys, state):
     if len(named) > 1:
         sc["cause"] = "multiple_streams"
         return sc
+    # spec 10.7.2 (v0.3.27): the log the stream's records are kept in; nodes that name different logs break the link
+    logs = sorted({n["state"]["log"] for kind in ("mandates", "delegations") for n in (packet.get(kind) if isinstance(packet.get(kind), list) else [])
+                   if isinstance(n, dict) and isinstance(n.get("state"), dict) and isinstance(n["state"].get("log"), str) and n["state"]["log"]})
+    if len(logs) > 1:
+        sc["cause"] = "broken_link"
+        return sc
+    sc["log"] = logs[0] if logs else None
     raw = packet.get("states") if isinstance(packet.get("states"), list) else []
     recs = [r for r in raw if isinstance(r, dict) and r.get("kind") == "state" and r.get("stream") == s and _state_record_ok(r)
             and verify_sig(r, keys, require_v2=True)]
@@ -1762,9 +1830,11 @@ def _closure_and_state_members(inv, chain, ctx) -> bool:
                 continue
             _check(not ctx["v03"], "unresolved", "I7", f"{n['id']}: {m} requires amep_version 0.3", need="well_formed_evidence", ref=n["id"])
             v = n[m]
-            ok = (isinstance(v, dict) and set(v) == {"required"} and isinstance(v["required"], bool)) if m == "closure" else (
-                isinstance(v, dict) and set(v) == {"stream"} and isinstance(v["stream"], str) and bool(v["stream"]))
-            _check(not ok, "unresolved", "I7", f"{n['id']}: {m} must be " + ("{required: true|false}" if m == "closure" else "{stream: <id>}"),
+            # v0.3.27: closure may add `window` (spec 5.16.1), and state may name the `log` its records are kept in (10.7.2)
+            ok = (isinstance(v, dict) and "required" in v and set(v) <= {"required", "window"} and all(isinstance(x, bool) for x in v.values())
+                  ) if m == "closure" else (isinstance(v, dict) and "stream" in v and set(v) <= {"stream", "log"}
+                                            and all(isinstance(x, str) and x for x in v.values()))
+            _check(not ok, "unresolved", "I7", f"{n['id']}: {m} must be " + ("{required, window?}" if m == "closure" else "{stream, log?}"),
                    need="well_formed_evidence", ref=n["id"])
     if "reach" in (inv.get("declared") or {}):
         _check(not ctx["v03"], "unresolved", "I7", f"{rid}: declared.reach requires amep_version 0.3", need="well_formed_evidence", ref=rid)
@@ -1775,9 +1845,13 @@ def _closure_and_state_members(inv, chain, ctx) -> bool:
     if named and (sc is None or not sc["ok"]) and ctx["pending_status"] is None:
         cause = sc["cause"] if sc is not None else "missing"
         ctx["pending_status"] = Stop("unresolved", "I7", f"the carried state of stream {named[0]} can't be shown consistent ({cause}): "
-                                     "the budgets, limits and single-use approvals it carries are not established", need="consistent_state",
+                                     "the budgets, limits and single-use approvals it carries are not established",
+                                     need=(sc or {}).get("need", "consistent_state"),
                                      ref=named[0], cause=cause)
-    return any(isinstance(n.get("closure"), dict) and n["closure"].get("required") is True for n in chain)
+    required = any(isinstance(n.get("closure"), dict) and n["closure"].get("required") is True for n in chain)
+    # spec 5.16.1 (v0.3.27): a required closure that must also be sealed in its observer's egress log
+    window = required and any(isinstance(n.get("closure"), dict) and n["closure"].get("window") is True for n in chain)
+    return "window" if window else required
 
 
 def _closure_ok(c) -> bool:
@@ -1800,9 +1874,96 @@ def _closure_ok(c) -> bool:
         to_time(c.get("t"))
     except (Malformed, TypeError, ValueError):
         return False
+    # spec 5.16.1 (v0.3.27): a closure may cite the segment of its observer's egress log it is sealed in, with one
+    # inclusion proof per listed effect
+    if "segment" in c or "sealed" in c:
+        if not (isinstance(c.get("segment"), str) and c["segment"] and isinstance(c.get("sealed"), list)
+                and isinstance(c.get("effects"), list) and len(c["sealed"]) == len(c["effects"])
+                and all(isinstance(q, dict) and set(q) == {"index", "path"} and isinstance(q["index"], int) and not isinstance(q["index"], bool)
+                        and q["index"] >= 0 and isinstance(q["path"], list) for q in c["sealed"])):
+            return False
     return (c.get("vantage") in CLOSURE_VANTAGES and _patterns(c.get("covers")) and isinstance(c.get("observed_by"), str)
             and bool(c["observed_by"]) and isinstance(c.get("invocation_digest"), str) and _HEX64.match(c["invocation_digest"]) is not None
             and isinstance(c.get("effects"), list) and all(item_ok(x) for x in c["effects"]))
+
+
+def _segment_ok(g) -> bool:
+    """spec 5.16.1 (v0.3.27): a sealed segment of an observer's egress log: its window [from, to), the number of
+    outbound requests in it, how many of them are bound to no call, and the RFC 9162 root over them all."""
+    try:
+        f, e = to_time(g.get("from")), to_time(g.get("to"))
+        to_time(g.get("t"))
+    except (Malformed, TypeError, ValueError):
+        return False
+    ints = all(isinstance(g.get(m), int) and not isinstance(g.get(m), bool) and g[m] >= 0 for m in ("seq", "count", "unbound"))
+    return (isinstance(g.get("id"), str) and bool(g["id"]) and isinstance(g.get("observed_by"), str) and bool(g["observed_by"])
+            and g.get("vantage") in CLOSURE_VANTAGES and _patterns(g.get("covers")) and ints and g["unbound"] <= g["count"]
+            and (g["seq"] == 0) == ("prev" not in g) and ("prev" not in g or (isinstance(g["prev"], str) and _HEX64.match(g["prev"]) is not None))
+            and isinstance(g.get("root"), str) and _HEX64.match(g["root"]) is not None and f < e)
+
+
+def _window_position(inv, g, ctx) -> str:
+    """spec 5.16.1: where a call lies against a segment's window, on the interval of spec 5.12.8: its own time give or
+    take its key's skew, narrowed by time evidence of it; the window's bounds give or take the observer's skew."""
+    parties = {p for p in (ctx["operator_of"](inv), ctx["operator_of"](g)) if p is not None}
+    nb, na = ctx["anchors_of"](inv, parties)
+    t, si, sg = to_time(inv["t"]), ctx["own_skew"](inv), ctx["own_skew"](g)
+    lo, hi = max([v for v, _ in nb] + [t - si]), min([v for v, _ in na] + [t + si])
+    f, e = to_time(g["from"]), to_time(g["to"])
+    if lo >= f + sg and hi < e - sg:
+        return "inside"
+    if hi < f - sg or lo >= e + sg:
+        return "outside"
+    return "ordering"
+
+
+def _window_check(inv, packet, counting, vsig, ctx):
+    """spec 5.16.1 (v0.3.27): a call under a grant with `closure.window` is closed only by a closure sealed, effect by
+    effect, in a segment of its observer's egress log whose window contains the call. Returns the cause of the gap, or
+    None. A segment that contains the call and seals requests bound to no call is egress outside any call: a packet-level
+    violation (I11), blamed on the server whose egress it is."""
+    raw = packet.get("segments") if isinstance(packet.get("segments"), list) else []
+    segs = [g for g in raw if isinstance(g, dict) and g.get("kind") == "segment" and vsig(g)]
+    for g in segs:
+        _check(not _segment_ok(g), "unresolved", "I7", f"segment {g.get('id', '?')} is malformed", need="well_formed_evidence", ref=g.get("id", "?"))
+    kid = ctx["kid_of"]
+    first = None
+    for c in counting:
+        if "segment" not in c:
+            continue
+        g = next((x for x in segs if x["id"] == c["segment"] and kid(x) == kid(c)), None)
+        if g is None:
+            first = first or "missing"
+            continue
+        if any(kid(x) == kid(g) and x["seq"] == g["seq"] and digest(x) != digest(g) for x in segs):
+            first = first or "equivocation"
+            continue
+        seen, ok = set(), True
+        for x, q in zip(c["effects"], c["sealed"]):
+            leaf = ctx["leaf_of"]({"call": c["invocation_digest"], "effect": _closure_item_id(x)})
+            if q["index"] in seen or not ctx["included"](leaf, q["index"], g["count"], q["path"], g["root"]):
+                ok = False
+                break
+            seen.add(q["index"])
+        if not ok:
+            first = first or "not_in_segment"
+            continue
+        pos = _window_position(inv, g, ctx)
+        if pos == "outside":
+            t = to_time(inv["t"])
+            hole = any(kid(a) == kid(g) and kid(b) == kid(g) and b.get("prev") == digest(a) and to_time(a["to"]) <= t < to_time(b["from"])
+                       for a in segs for b in segs)
+            first = first or ("gap" if hole else "outside_window")
+            continue
+        if pos == "ordering":
+            first = first or "ordering"
+            continue
+        if g["unbound"] > 0:
+            ctx["segment_results"].setdefault(g["id"], Result(
+                g["id"], "violated", "I11", f"segment {g['id']} of {g['observed_by']} seals {g['unbound']} outbound request(s) bound to no call, "
+                "in a window a call under a sealed-window grant ran in: egress outside any call", blame="server"))
+        return None
+    return first or "missing"
 
 
 def _closures(inv, packet, mine, stmts, vsig, ctx, inv_digest):
@@ -1868,6 +2029,7 @@ def _closure_reconcile(inv, packet, mine, stmts, effects_of, eff_claims, require
             _check(True, "violated", "I7", f"the executor's record omits an effect of the call ({x['action']} on {x['resource']})" + note, blame="server")
         if any(n > seen.get(d, 0) for d, n in expected.items()):
             disagree.append(c)
+    sealed = _window_check(inv, packet, counting, vsig, ctx) if required == "window" else None
     if not required or ctx["pending_status"] is not None:
         return
     extra = None
@@ -1879,9 +2041,14 @@ def _closure_reconcile(inv, packet, mine, stmts, effects_of, eff_claims, require
     else:
         covers = [p for c in counting for p in c["covers"]]
         uncovered = [p for p in (reach if reach is not None else ["*"]) if not subsumed([p], covers)]
-        if not uncovered:
+        if uncovered:
+            cause, why, extra = "not_covering", f"no closure covers {', '.join(uncovered)} of the call's reach", {"uncovered": uncovered}
+        elif sealed is None:
             return
-        cause, why, extra = "not_covering", f"no closure covers {', '.join(uncovered)} of the call's reach", {"uncovered": uncovered}
+        else:
+            ctx["pending_status"] = Stop("unresolved", "I7", f"the grant requires a closure sealed in its observer's egress log ({sealed})",
+                                         need="egress_segment", ref=rid, cause=sealed)
+            return
     ctx["pending_status"] = Stop("unresolved", "I7", f"the grant requires effect closure: {why}", need="effect_closure", ref=rid, cause=cause, order=extra)
 
 

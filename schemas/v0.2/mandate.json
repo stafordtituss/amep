@@ -128,6 +128,10 @@
    "properties": {
     "required": {
      "type": "boolean"
+    },
+    "window": {
+     "description": "The closure must also be sealed in a segment of its observer's egress log (spec 5.16.1, v0.3.27).",
+     "type": "boolean"
     }
    }
   },
@@ -140,6 +144,11 @@
    ],
    "properties": {
     "stream": {
+     "type": "string",
+     "minLength": 1
+    },
+    "log": {
+     "description": "The log the stream's records are kept in, each at the index equal to its height (spec 10.7.2, v0.3.27).",
      "type": "string",
      "minLength": 1
     }

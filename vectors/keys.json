@@ -744,5 +744,23 @@
    "observer"
   ],
   "operator": "op:relay.example"
+ },
+ "state-log": {
+  "kid": "state-log",
+  "alg": "Ed25519",
+  "x": "a2f41802669aebac8cafb4b2e30b3ad09b30252d03b43482de2b767d5a97e9a4",
+  "roles": [
+   "log"
+  ],
+  "operator": "op:statelog.example",
+  "log": {
+   "id": "log:state",
+   "witnesses": [
+    "witness-1",
+    "witness-2",
+    "witness-3"
+   ],
+   "quorum": 2
+  }
  }
 }

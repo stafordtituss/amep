@@ -1,0 +1,89 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://amep.example/schemas/v0.2/segment.json",
+ "title": "segment",
+ "description": "A sealed segment of an observer's egress log (spec 5.16.1, v0.3.27). Signed by role observer: every outbound request in a window, each bound to a call or to none.",
+ "type": "object",
+ "required": [
+  "kind",
+  "id",
+  "observed_by",
+  "vantage",
+  "covers",
+  "seq",
+  "from",
+  "to",
+  "count",
+  "unbound",
+  "root",
+  "t"
+ ],
+ "properties": {
+  "kind": {
+   "const": "segment"
+  },
+  "id": {
+   "$ref": "common.json#/$defs/ref"
+  },
+  "observed_by": {
+   "type": "string",
+   "minLength": 1
+  },
+  "vantage": {
+   "enum": [
+    "egress",
+    "receiver"
+   ]
+  },
+  "covers": {
+   "type": "array",
+   "minItems": 1,
+   "items": {
+    "type": "string",
+    "minLength": 1
+   }
+  },
+  "seq": {
+   "description": "Position in the observer's chain of segments.",
+   "type": "integer",
+   "minimum": 0
+  },
+  "prev": {
+   "description": "Digest of the previous segment; absent only at seq 0.",
+   "type": "string",
+   "pattern": "^[0-9a-f]{64}$"
+  },
+  "from": {
+   "$ref": "common.json#/$defs/time"
+  },
+  "to": {
+   "$ref": "common.json#/$defs/time"
+  },
+  "count": {
+   "description": "Outbound requests in the window.",
+   "type": "integer",
+   "minimum": 0
+  },
+  "unbound": {
+   "description": "How many of them are bound to no call.",
+   "type": "integer",
+   "minimum": 0
+  },
+  "root": {
+   "description": "RFC 9162 root over the entries {call, effect}, in order.",
+   "type": "string",
+   "pattern": "^[0-9a-f]{64}$"
+  },
+  "t": {
+   "$ref": "common.json#/$defs/time"
+  },
+  "proof": {
+   "$ref": "common.json#/$defs/proof"
+  }
+ },
+ "patternProperties": {
+  "^x-": {},
+  "\\.": {}
+ },
+ "additionalProperties": false
+}

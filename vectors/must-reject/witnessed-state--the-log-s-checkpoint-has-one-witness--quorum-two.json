@@ -1,0 +1,204 @@
+{
+ "name": "witnessed state: the log's checkpoint has one witness, quorum two",
+ "expect": {
+  "outcome": "unresolved",
+  "invariant": "I7"
+ },
+ "packet": {
+  "mandates": [
+   {
+    "id": "m-1",
+    "kind": "mandate",
+    "principal": "user:alice",
+    "claims": {
+     "actions": [
+      "fs.*",
+      "process.exec"
+     ],
+     "resources": [
+      "repo:app/*"
+     ],
+     "data": [
+      "source->internal"
+     ],
+     "ceiling": "write_local",
+     "exp": 100,
+     "depth": 2
+    },
+    "state": {
+     "stream": "stream:assistant-1",
+     "log": "log:state"
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "42d8ba304827fc4243517982515ab4803d4680dfa03920cd560cebe11bb8d4f2546a6a0bb0023f81b0f1305fd7ddcbe8f613c9f261bcaa61a2145dc9b1d82a03"
+    }
+   }
+  ],
+  "delegations": [
+   {
+    "id": "d-1",
+    "kind": "delegation",
+    "parent": "m-1",
+    "claims": {
+     "actions": [
+      "fs.write"
+     ],
+     "resources": [
+      "repo:app/src/*"
+     ],
+     "data": [
+      "source->internal"
+     ],
+     "ceiling": "write_local",
+     "exp": 90,
+     "depth": 1,
+     "budget": 10
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "ebdce37dd1c74e0377e4331aab352256e4edd46110b6c2d50d31fadc01a96b1c7bca9cb51168071f61ffdf65ed31ba427032572775fe1193d1d33e318179b107"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "host_shell",
+    "version": "r9",
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "39a6a8663dcd45b7c212805d517d108e3864048bd5b8146837d1d638a4138dca2ed75e828946f9e33e507e9c2efc26a71c216a2e698d868963db309d5523380c"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "d-1",
+    "interpretation_ref": "a-1",
+    "t": 10,
+    "declared": {
+     "action": "fs.write",
+     "resource": "repo:app/src/auth.ts",
+     "effect": "write_local"
+    },
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "cb2566b49dfd1ab2204711d122799b4edf4cfaa7713fa72702e1135cd00b1e3fe6823b55eafe25e1b87b6869706c2840d9875868cea1e9c5ee9691984aa5430a"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-1",
+    "kind": "effect",
+    "invocation": "i-1",
+    "observed_by": "hook:host",
+    "assurance": "L1",
+    "executed": {
+     "action": "fs.write",
+     "resource": "repo:app/src/auth.ts",
+     "effect": "write_local",
+     "released": [],
+     "t": 11
+    },
+    "proof": {
+     "kid": "observer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "a52e8758e9b5fd07fc230f023e0043dcc5245277c08cb9003d85367e16a5036e0bee966f2f794a0d65ac0e8aeb68c57d477f5a9a217fe2cd27f550d7d4ee9302"
+    }
+   }
+  ],
+  "amep_version": "0.3",
+  "states": [
+   {
+    "id": "s-0",
+    "kind": "state",
+    "stream": "stream:assistant-1",
+    "seq": 0,
+    "state": {},
+    "t": 0,
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "647bfcab83824c340be6aaacded256cd1b175579934f36ab5925b72eb5d7cc9bd6d1bb0d73e364ed937d9332906cf3c42422eb6571074860c8c8716b120f1c02"
+    }
+   },
+   {
+    "id": "s-1",
+    "kind": "state",
+    "stream": "stream:assistant-1",
+    "seq": 1,
+    "state": {
+     "spent": {
+      "d-1": 3,
+      "m-1": 3
+     },
+     "approvals_used": {
+      "ap-0": [
+       "i-0",
+       "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+      ]
+     }
+    },
+    "t": 1,
+    "prev": "4de20339a52c0af8f5e83bdfeba6a96c2be2a2bc6a4359e89ac0f8a05045d976",
+    "packet": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "40928499538c286c96cf42e142bde798daaf2aa7842942089dfec320be02ea29113793836e17f37c29a30b5eeebcd937872f9b96d1d53b8b0bfd92bb858be40c"
+    }
+   }
+  ],
+  "checkpoints": [
+   {
+    "kind": "checkpoint",
+    "log": "log:state",
+    "size": 2,
+    "root": "a0ef4fbd475e9edb8118d0aafa09db20a4984c2dcd0019252233d13fb74d6171",
+    "t": 50,
+    "proof": {
+     "kid": "state-log",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "59543204829c7ed11ac16984c15813d6fe12d02c951e5a93ff15207ad7a70ca0bee7091f03aefdfce3e850d9c9ec14bef9b2f7dd80cd218a07ba3a53d496a402"
+    },
+    "cosignatures": [
+     {
+      "kid": "witness-1",
+      "alg": "Ed25519",
+      "v": 2,
+      "sig": "5b933f43ea2b50a61e36bf1ea30c4595dcc9f274e3b83304ec70698ffc8c823305cc87ea1c69a54a9736a2f8ad65146bd67a54356212cc5ef02a970b2f739b00"
+     }
+    ]
+   }
+  ],
+  "inclusions": [
+   {
+    "log": "log:state",
+    "digest": "aa5b2814fcdd1d5c6a45669252912bb78789f71d78ee7cd90e4637d8dcdb204b",
+    "index": 1,
+    "size": 2,
+    "path": [
+     "86117ca9175384b06253097cb8eded005fea22c4646c7e0e969ac60ff97c3e66"
+    ]
+   }
+  ]
+ }
+}

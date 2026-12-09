@@ -1,6 +1,6 @@
 # Effect closure and signed carried state
 
-Research note for suite v0.3.26 (spec 5.16 and 10.7.1). It covers two gaps an outside review found, the prior art for each, and what AMEP's rules add.
+Research note for suites v0.3.26 and v0.3.27 (spec 5.16, 5.16.1, 10.7.1 and 10.7.2). It covers two gaps an outside review found, the prior art for each, and what AMEP's rules add, then the two items v0.3.26 left open and how v0.3.27 closes them.
 
 ## The two gaps
 
@@ -60,12 +60,54 @@ Research note for suite v0.3.26 (spec 5.16 and 10.7.1). It covers two gaps an ou
 5. **The verifier's memory, as in TUF and CONIKS clients.** A verifier keeps the head of each stream it has continued (`state_heads`). A packet that starts below it is `stale`, and one that starts above it must descend from it.
 6. **Gaps, never passes.** A missing record, a broken link, a stale start, or a state made untrustworthy by a fork or rollback gives `unresolved` with need `consistent_state` and a cause. The packet is then evaluated from an empty state, which can miss a violation but can't invent one.
 
-## Left open
+## Left open in v0.3.26
 
-- **Witnessed state across verifiers.** Verifiers that never share heads detect a fork only when one is shown both branches. Logging state records with witness cosigning (spec 5.12.7, C2SP tlog-witness) would prevent forks short of collusion. The spec recommends it, but verifiers don't check it yet (Appendix E.3).
-- **Closure over a window.** A closure is per call and relies on its observer to attribute outbound effects to calls. A closure over a sealed segment of an egress log would also expose egress that belongs to no call. That would answer the question spec 10.4 leaves open, whether the set of invocations is complete (Appendix E.6).
+- **Witnessed state across verifiers.** Verifiers that never share heads detect a fork only when one is shown both branches. Logging state records with witness cosigning (spec 5.12.7, C2SP tlog-witness) would prevent forks short of collusion. The spec recommends it, but verifiers don't check it yet (Appendix E.3; closed in v0.3.27, below).
+- **Closure over a window.** A closure is per call and relies on its observer to attribute outbound effects to calls. A closure over a sealed segment of an egress log would also expose egress that belongs to no call. That would answer the question spec 10.4 leaves open, whether the set of invocations is complete (Appendix E.6; closed in v0.3.27, below).
 - **Attribution and bypass are observer requirements.** Whether every outbound request carries its call's binding, and whether a vantage can be bypassed, are properties of the deployment. As with recording resolved resources (spec 5.9.3), a verifier can't check them from the records.
 
-## Vectors
+## Vectors (v0.3.26)
 
 Suite v0.3.26 adds 31 core vectors: 18 for effect closure (3 preserved, 7 violated, 8 unresolved) and 13 for carried state (2 preserved, 7 violated, 4 unresolved), including a fork within the packet, a fork against the held head, two rollbacks and a successor that doesn't match recomputation. No existing vector changes outcome.
+
+## Follow-up in v0.3.27: witnessed state and closure over a window
+
+The two items above that v0.3.26 left open (Appendix E.3 and E.6) are closed in suite v0.3.27, by spec 10.7.2 and 5.16.1.
+
+### More prior art
+
+- **Gossip of tree heads.** CT's threat model includes split views: a log that shows different clients different trees. Detecting one takes clients or auditors comparing signed tree heads, which is gossip ([RFC 9162, Section 8.1](https://www.rfc-editor.org/rfc/rfc9162)). Witness cosigning replaces gossip with a quorum that refuses to sign inconsistent heads ([C2SP tlog-witness](https://github.com/C2SP/C2SP/blob/main/tlog-witness.md); [CoSi](https://arxiv.org/abs/1503.08768)).
+- **Key transparency's maps.** CONIKS, SEEMless and Parakeet need "one value per key at each epoch". So they commit to a verifiable map (a prefix tree, or an append-only zero-knowledge set) and chain its roots ([CONIKS](https://www.usenix.org/conference/usenixsecurity15/technical-sessions/presentation/melara), [SEEMless](https://eprint.iacr.org/2018/607), [Parakeet](https://eprint.iacr.org/2023/081)).
+- **Fork consistency.** SUNDR and its successors show that a server can keep clients' views apart, but then must keep them apart forever. Clients detect the fork when they compare ([SUNDR](https://www.usenix.org/legacy/event/osdi04/tech/li_j.html), [BFT2F](https://www.usenix.org/conference/nsdi-07/beyond-one-third-faulty-replicas-byzantine-fault-tolerant-systems)).
+- **Freeze attacks.** TUF's timestamp role exists because a client served stale metadata, all of it correctly signed, has no way to know it is stale ([TUF specification, section 1.5.2](https://theupdateframework.github.io/specification/latest/)).
+- **Sealed logs and audit.** Tamper-evident history trees let an auditor check that a log segment is unchanged ([Crosby and Wallach](https://www.usenix.org/conference/usenixsecurity09/technical-sessions/presentation/efficient-data-structures-tamper-evident)). Accountable systems treat an entry in a committed log that no request explains as evidence of a fault ([PeerReview](https://doi.org/10.1145/1294261.1294279)).
+
+### Witnessed carried state (spec 10.7.2)
+
+1. **Positional binding.** A stream's records are kept in a log of their own, each at the index equal to its height. Witnesses only ever check that one tree extends another; they never read leaves. Positional binding turns "one state per height", a property of the stream, into "one leaf per index", a property every append-only log already has. Key transparency gets uniqueness per key from a verifiable map. A stream is a sequence, so a plain log with the height as its index does the same job with the machinery AMEP already has (spec 5.12.7).
+2. **Current, and current after the calls.** The record a packet continues from must be the log's last entry as of a witnessed checkpoint, and that checkpoint must be dated no earlier than the packet's last call. This answers the freeze attack with the log's own order and its witnesses, without a timestamp role.
+3. **Gossip by the verifier's memory.** A verifier holds the checkpoint it relied on for each stream log (`log_heads`). It compares every later checkpoint of the same size with it, as CT clients compare tree heads.
+4. **Blame follows the records.** A split view with both branches' records present is the state signer's fork (I7, host). Disagreeing witnessed checkpoints without the records implicate the log and its witnesses, who are not parties AMEP blames, so the result is a gap. The need is `witnessed_state`, with a cause: `no_inclusion`, `no_quorum`, `not_current`, `not_fresh` or `log_equivocation`. The name says what would settle it: the start shown witnessed. It parallels `revocation_inclusion` and `checkpoint` for revocation logs, and is separate from `consistent_state`, which says the stream itself is broken.
+
+### Closure over a window (spec 5.16.1)
+
+1. **A sealed segment.** An observer seals each window of its egress log. A segment records a count, the number of requests bound to no call, and an RFC 9162 root over every request, each an entry `{call, effect}` with `call` null where none is bound. Segments chain by `prev`, and consecutive segments must abut, so every instant is sealed once.
+2. **Closures sealed in it.** A closure cites its segment and proves each effect included, bound to its call. The observer can't then sign a different account of the call later. Its own earlier root binds it.
+3. **Egress outside any call.** A sealed segment that contains a call under the profile and reports requests bound to no call shows egress outside every call. Under the observer's attribution rule, every request made while a call is open is bound to it. This is the complete record spec 10.4 lacked, so the result is `violated` (I11), blamed on the server whose egress it is. Without a sealed window it stays a gap, as before.
+4. **Time ties to spec 5.12.8.** The window is on the observer's clock. The call is placed in it by its 5.12.8 interval: its own time give or take its key's skew, narrowed by beacons or timestamps of it. A call the clocks leave within their bound of a window edge is `unresolved` (`ordering`), and a beacon of the call can decide it.
+5. **Gaps between segments.** A call in a hole between two consecutive segments is `unresolved` with cause `gap`. The observer sealed nothing there, so nothing is shown about that time.
+
+### Left open after v0.3.27
+
+- **Consistency between sizes.** Split views are found between checkpoints of one size. Showing that a larger checkpoint extends a smaller one needs RFC 9162 consistency proofs, which no AMEP record carries yet, so verifiers rely on the witness quorum for it (Appendix E.7).
+- **A call's complete share of a segment.** Inclusion proves that each effect a closure lists is sealed. It doesn't prove that the segment holds no other entry bound to the same call (Appendix E.8).
+- **Continuity across packets.** Verifiers hold the stream log's checkpoint, but not each observer's last segment, so gaps between segments are found only within one packet. A stream's successor is checked as the next packet's start, not when it is signed (Appendix E.9).
+
+Suite v0.3.27 adds 17 core vectors:
+
+| Group | Preserved | Violated | Unresolved | Total |
+|---|---|---|---|---|
+| Witnessed state | 1 | 1 | 6 | 8 |
+| Window closure | 2 | 1 | 6 | 9 |
+
+The violated witnessed-state vector is a split view between two verifiers. The violated window-closure vector is an egress request bound to no call. No existing vector changes outcome.

@@ -80,6 +80,36 @@
     ]
    }
   },
+  "segment": {
+   "description": "The segment of the observer's egress log the closure is sealed in (spec 5.16.1, v0.3.27).",
+   "type": "string",
+   "minLength": 1
+  },
+  "sealed": {
+   "description": "One inclusion proof per listed effect, in order, into the segment (spec 5.16.1, v0.3.27; RFC 9162 Section 2.1.3).",
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "index",
+     "path"
+    ],
+    "additionalProperties": false,
+    "properties": {
+     "index": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "path": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "pattern": "^[0-9a-f]{64}$"
+      }
+     }
+    }
+   }
+  },
   "t": {
    "$ref": "common.json#/$defs/time"
   },
@@ -91,5 +121,13 @@
   "^x-": {},
   "\\.": {}
  },
- "additionalProperties": false
+ "additionalProperties": false,
+ "dependentRequired": {
+  "segment": [
+   "sealed"
+  ],
+  "sealed": [
+   "segment"
+  ]
+ }
 }

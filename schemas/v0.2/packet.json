@@ -117,6 +117,12 @@
     "$ref": "state.json"
    }
   },
+  "segments": {
+   "type": "array",
+   "items": {
+    "$ref": "segment.json"
+   }
+  },
   "pinned_adapters": {
    "type": "object",
    "additionalProperties": {

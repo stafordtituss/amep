@@ -14,6 +14,7 @@ export const SIGNER_ROLES = {
   effect: ["observer"], approval: ["approver"], finding: ["host", "observer"],
   call_statement: ["observer"],
   closure: ["observer"],                                                       // spec 5.16 (v0.3.26)
+  segment: ["observer"],                                                       // spec 5.16.1 (v0.3.27)
   state: ["host"],                                                             // spec 10.7.1 (v0.3.26)
   // spec 5.8.4 (v0.3.13): the actor's own signature over its invocation, from a key with the agent role
   "invocation.actor": ["agent"],
@@ -526,8 +527,25 @@ function closureOk(c) {
     return typeof x.action === "string" && typeof x.resource === "string" && CEILING.includes(x.effect)
       && typeof x.audience === "string" && x.audience.length > 0 && "t" in x && okTime(x.t);
   };
+  // spec 5.16.1 (v0.3.27): a closure may cite the segment of its observer's egress log it is sealed in, with one inclusion
+  // proof per listed effect
+  if ("segment" in c || "sealed" in c) {
+    if (!(typeof c.segment === "string" && c.segment.length > 0 && Array.isArray(c.sealed) && Array.isArray(c.effects) && c.sealed.length === c.effects.length
+        && c.sealed.every(q => isObj(q) && Object.keys(q).sort().join() === "index,path" && Number.isInteger(q.index) && q.index >= 0 && Array.isArray(q.path)))) return false;
+  }
   return okTime(c.t) && CLOSURE_VANTAGES.includes(c.vantage) && patterns(c.covers) && typeof c.observed_by === "string" && c.observed_by.length > 0
     && typeof c.invocation_digest === "string" && HEX64.test(c.invocation_digest) && Array.isArray(c.effects) && c.effects.every(itemOk);
+}
+// spec 5.16.1 (v0.3.27): a sealed segment of an observer's egress log: its window [from, to), the number of outbound requests
+// in it, how many of them are bound to no call, and the RFC 9162 root over them all.
+function segmentOk(g) {
+  let f, e;
+  try { f = toTime(g.from); e = toTime(g.to); toTime(g.t); } catch { return false; }
+  const ints = ["seq", "count", "unbound"].every(m => Number.isInteger(g[m]) && g[m] >= 0);
+  return typeof g.id === "string" && g.id.length > 0 && typeof g.observed_by === "string" && g.observed_by.length > 0
+    && CLOSURE_VANTAGES.includes(g.vantage) && patterns(g.covers) && ints && g.unbound <= g.count
+    && (g.seq === 0) === !("prev" in g) && (!("prev" in g) || (typeof g.prev === "string" && HEX64.test(g.prev)))
+    && typeof g.root === "string" && HEX64.test(g.root) && f < e;
 }
 const closureItemId = x => Object.keys(x).length === 1 && "digest" in x ? x.digest : approvalDigest(x);
 // spec 10.7.1: the state a state record carries is the carried state of spec 10.7, and nothing else.
@@ -996,6 +1014,11 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
     const s = named[0];
     const sc = { stream: s, ok: false, cause: "missing", results: [], start: null, post: null };
     if (named.length > 1) { sc.cause = "multiple_streams"; return sc; }
+    // spec 10.7.2 (v0.3.27): the log the stream's records are kept in; nodes that name different logs break the link
+    const logs = [...new Set(["mandates", "delegations"].flatMap(k => Array.isArray(pk[k]) ? pk[k] : [])
+      .filter(n => isObj(n) && isObj(n.state) && typeof n.state.log === "string" && n.state.log.length > 0).map(n => n.state.log))].sort();
+    if (logs.length > 1) { sc.cause = "broken_link"; return sc; }
+    sc.log = logs[0] ?? null;
     const recs = (Array.isArray(pk.states) ? pk.states : []).filter(r => isObj(r) && r.kind === "state" && r.stream === s && stateRecordOk(r) && verify(r));
     if (!recs.length) return sc;
     const byDigest = new Map(recs.map(r => [digest(r), r]));
@@ -1034,8 +1057,38 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
     return Object.assign(sc, { ok: true, cause: null, start, post });
   };
   const callerState = state;
+  const segmentResults = new Map();   // spec 5.16.1 (v0.3.27): packet-level results for egress bound to no call
   let stream;
   try { stream = streamContext(); } catch { stream = { stream: "-", ok: false, cause: "broken_link", results: [], start: null, post: null }; }
+  // spec 10.7.2 (v0.3.27): a stream whose grant names a log continues only from a record logged at the index equal to its
+  // height (positional binding), in a checkpoint a quorum of witnesses cosigned, and that is the log's last entry as of a
+  // witnessed checkpoint made no earlier than the packet's last call. Two witnessed checkpoints
+  // of the log at one size with different roots, in the packet or against the one this verifier holds, are a split view.
+  const streamWitness = sc => {
+    const L = sc.log; if (!L) return;
+    const start = sc.start;
+    const cps = verifiedCps.filter(c => c.log === L), wit = cps.filter(c => witnessed(c, start));
+    const fail = cause => { Object.assign(sc, { ok: false, cause, need: "witnessed_state" }); };
+    let held = isObj(state.log_heads) && Object.hasOwn(state.log_heads, L) ? state.log_heads[L] : null;
+    if (!(isObj(held) && Number.isInteger(held.size) && typeof held.root === "string")) held = null;
+    if (wit.some(a => wit.some(b => a.size === b.size && a.root !== b.root)) || (held !== null && wit.some(c => c.size === held.size && c.root !== held.root)))
+      return fail("log_equivocation");
+    const shown = r => {
+      const le = inclusionOf(r, L);
+      if (!le || !Number.isInteger(le.index) || le.index !== r.seq) return null;
+      for (const c of cps) if (c.size === le.size && included(leafOf(r), le.index, le.size, le.path, c.root)) return wit.includes(c) ? "ok" : "unwitnessed";
+      return null;
+    };
+    const st = shown(start);
+    if (st === null) return fail("no_inclusion");
+    if (st === "unwitnessed") return fail("no_quorum");
+    const top = wit.reduce((a, c) => c.size > a.size ? c : a);
+    if (top.size !== start.seq + 1) return fail("not_current");
+    const times = []; for (const i of pk.invocations || []) { try { times.push(toTime(i && i.t)); } catch { /* reported by its own evaluation */ } }
+    if (times.length && toTime(top.t) < Math.max(...times)) return fail("not_fresh");
+    sc.log_head = { size: top.size, root: top.root };
+  };
+  if (stream && stream.ok) streamWitness(stream);
   if (stream) state = stream.ok ? JSON.parse(JSON.stringify(stream.start.state)) : {};
   const spent = { ...(state.spent || {}) };
   const totals = new Map(Object.entries(state.period_totals || {}).map(([k, v]) => [k, amountUnits(v)]));
@@ -1181,9 +1234,10 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
       if (!(m in n)) continue;
       check(!v03, "unresolved", "I7", `${n.id}: ${m} requires amep_version 0.3`, { need: "well_formed_evidence", ref: n.id });
       const v = n[m];
-      const ok = m === "closure" ? isObj(v) && Object.keys(v).join() === "required" && typeof v.required === "boolean"
-        : isObj(v) && Object.keys(v).join() === "stream" && typeof v.stream === "string" && v.stream.length > 0;
-      check(!ok, "unresolved", "I7", `${n.id}: ${m} must be ` + (m === "closure" ? "{required: true|false}" : "{stream: <id>}"), { need: "well_formed_evidence", ref: n.id });
+      // v0.3.27: closure may add `window` (spec 5.16.1), and state may name the `log` its records are kept in (10.7.2)
+      const ok = m === "closure" ? isObj(v) && "required" in v && Object.keys(v).every(k => ["required", "window"].includes(k)) && Object.values(v).every(x => typeof x === "boolean")
+        : isObj(v) && "stream" in v && Object.keys(v).every(k => ["stream", "log"].includes(k)) && Object.values(v).every(x => typeof x === "string" && x.length > 0);
+      check(!ok, "unresolved", "I7", `${n.id}: ${m} must be ` + (m === "closure" ? "{required, window?}" : "{stream, log?}"), { need: "well_formed_evidence", ref: n.id });
     }
     if (isObj(inv.declared) && "reach" in inv.declared) {
       check(!v03, "unresolved", "I7", `${id}: declared.reach requires amep_version 0.3`, { need: "well_formed_evidence", ref: id });
@@ -1193,9 +1247,12 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
     if (named.length && (!stream || !stream.ok) && pendingStatus === null) {
       const cause = stream ? stream.cause : "missing";
       pendingStatus = new Stop("unresolved", "I7", `the carried state of stream ${named[0]} can't be shown consistent (${cause}): `
-        + "the budgets, limits and single-use approvals it carries are not established", { need: "consistent_state", ref: named[0], cause });
+        + "the budgets, limits and single-use approvals it carries are not established", { need: stream?.need ?? "consistent_state", ref: named[0], cause });
     }
-    return chain.some(n => isObj(n.closure) && n.closure.required === true);
+    const required = chain.some(n => isObj(n.closure) && n.closure.required === true);
+    // spec 5.16.1 (v0.3.27): a required closure that must also be sealed in its observer's egress log
+    const window = required && chain.some(n => isObj(n.closure) && n.closure.window === true);
+    return window ? "window" : required;
   }
   // spec 5.16: the closures that count for this call, and why each other one doesn't. A closure counts when it verifies, is
   // bound to this exact call, and is independent of both sides it checks: the actor (I10), and the executor, the party
@@ -1243,6 +1300,7 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
       }
       if ([...expected].some(([d, n]) => n > (seen.get(d) ?? 0))) disagree.push(c);
     }
+    const sealed = required === "window" ? windowCheck(inv, counting) : null;
     if (!required || pendingStatus !== null) return;
     let cause, why, extra = null;
     if (!counting.length) { cause = causes[0] ?? "missing"; why = "no closure that counts for this call" + (causes.length ? ` (${cause})` : ""); }
@@ -1250,12 +1308,62 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
     else {
       const covers = counting.flatMap(c => c.covers);
       const uncovered = (reach ?? ["*"]).filter(p => !subsumed([p], covers));
-      if (!uncovered.length) return;
-      cause = "not_covering"; why = `no closure covers ${uncovered.join(", ")} of the call's reach`; extra = { uncovered };
+      if (uncovered.length) { cause = "not_covering"; why = `no closure covers ${uncovered.join(", ")} of the call's reach`; extra = { uncovered }; }
+      else if (sealed === null) return;
+      else {
+        pendingStatus = new Stop("unresolved", "I7", `the grant requires a closure sealed in its observer's egress log (${sealed})`, { need: "egress_segment", ref: inv.id, cause: sealed });
+        return;
+      }
     }
     pendingStatus = new Stop("unresolved", "I7", `the grant requires effect closure: ${why}`, { need: "effect_closure", ref: inv.id, cause, order: extra });
   }
 
+  // spec 5.16.1: where a call lies against a segment's window, on the interval of spec 5.12.8: its own time give or take its
+  // key's skew, narrowed by time evidence of it; the window's bounds give or take the observer's skew.
+  function windowPosition(inv, g) {
+    const parties = [operatorOf(inv), operatorOf(g)].filter(p => p !== null);
+    const [nb, na] = anchorsOf(inv, parties);
+    const t = toTime(inv.t), si = ownSkew(inv), sg = ownSkew(g);
+    const lo = Math.max(...nb.map(([v]) => v), t - si), hi = Math.min(...na.map(([v]) => v), t + si);
+    const f = toTime(g.from), e = toTime(g.to);
+    if (lo >= f + sg && hi < e - sg) return "inside";
+    if (hi < f - sg || lo >= e + sg) return "outside";
+    return "ordering";
+  }
+  // spec 5.16.1 (v0.3.27): a call under a grant with `closure.window` is closed only by a closure sealed, effect by effect, in
+  // a segment of its observer's egress log whose window contains the call. Returns the cause of the gap, or null. A segment
+  // that contains the call and seals requests bound to no call is egress outside any call: a packet-level violation (I11),
+  // blamed on the server whose egress it is.
+  function windowCheck(inv, counting) {
+    const segs = (Array.isArray(pk.segments) ? pk.segments : []).filter(g => isObj(g) && g.kind === "segment" && verify(g));
+    for (const g of segs) check(!segmentOk(g), "unresolved", "I7", `segment ${g.id ?? "?"} is malformed`, { need: "well_formed_evidence", ref: g.id ?? "?" });
+    let first = null;
+    for (const c of counting) {
+      if (!("segment" in c)) continue;
+      const g = segs.find(x => x.id === c.segment && kidOf(x) === kidOf(c));
+      if (!g) { first ??= "missing"; continue; }
+      if (segs.some(x => kidOf(x) === kidOf(g) && x.seq === g.seq && digest(x) !== digest(g))) { first ??= "equivocation"; continue; }
+      const seen = new Set(); let ok = true;
+      for (const [n, x] of c.effects.entries()) {
+        const q = c.sealed[n], leaf = leafOf({ call: c.invocation_digest, effect: closureItemId(x) });
+        if (seen.has(q.index) || !included(leaf, q.index, g.count, q.path, g.root)) { ok = false; break; }
+        seen.add(q.index);
+      }
+      if (!ok) { first ??= "not_in_segment"; continue; }
+      const pos = windowPosition(inv, g);
+      if (pos === "outside") {
+        const t = toTime(inv.t);
+        const hole = segs.some(a => segs.some(b => kidOf(a) === kidOf(g) && kidOf(b) === kidOf(g) && b.prev === digest(a) && toTime(a.to) <= t && t < toTime(b.from)));
+        first ??= hole ? "gap" : "outside_window"; continue;
+      }
+      if (pos === "ordering") { first ??= "ordering"; continue; }
+      if (g.unbound > 0 && !segmentResults.has(g.id))
+        segmentResults.set(g.id, result(g.id, "violated", "I11", `segment ${g.id} of ${g.observed_by} seals ${g.unbound} outbound request(s) bound to no call, `
+          + "in a window a call under a sealed-window grant ran in: egress outside any call", "server"));
+      return null;
+    }
+    return first ?? "missing";
+  }
   function evalInvocation(inv) {
     const id = inv.id, tInv = toTime(inv.t);
     const op = "operation" in inv ? inv.operation : undefined;
@@ -2016,6 +2124,8 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
   if (Object.keys(heldOut).length || "held" in state) state.held = heldOut;
   // spec 10.7.1 (v0.3.26): the stream's evidence of a fork or a rollback; the packet's own successor record checked against
   // recomputation; and, when the stream was continued, the carried state and the head this verifier now holds
+  // spec 5.16.1 (v0.3.27): egress in a sealed window bound to no call
+  out.push(...segmentResults.values());
   if (stream) {
     out.push(...stream.results);
     if (stream.ok) {
@@ -2027,8 +2137,10 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
       }
       const heads = isObj(callerState.state_heads) ? { ...callerState.state_heads } : {};
       heads[stream.stream] = { seq: head.seq, digest: digest(head) };
+      let logHeads = isObj(callerState.log_heads) ? { ...callerState.log_heads } : null;
+      if (stream.log_head) logHeads = { ...(logHeads ?? {}), [stream.log]: stream.log_head };   // spec 10.7.2 (v0.3.27)
       for (const k of Object.keys(callerState)) delete callerState[k];
-      Object.assign(callerState, state, { state_heads: heads });
+      Object.assign(callerState, state, { state_heads: heads }, logHeads !== null ? { log_heads: logHeads } : {});
     }
   }
   return out;

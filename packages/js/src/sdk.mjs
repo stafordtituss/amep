@@ -114,7 +114,7 @@ export function decision(invocationId, outcome, mode, phase,
 const MEMBER = { mandate: "mandates", delegation: "delegations", intent: "intents", interpretation: "interpretations",
   invocation: "invocations", effect: "effects", approval: "approvals", revocation: "revocations", status: "statuses",
   finding: "findings", decision: "decisions", call_statement: "call_statements", checkpoint: "checkpoints",
-  timestamp: "timestamps", beacon: "beacons", closure: "closures", state: "states" };
+  timestamp: "timestamps", beacon: "beacons", closure: "closures", state: "states", segment: "segments" };
 
 /** Group objects into a packet (spec 5.2) by kind, keeping their order. */
 export function packet(objects, { pinnedAdapters, amepVersion = "0.2" } = {}) {
