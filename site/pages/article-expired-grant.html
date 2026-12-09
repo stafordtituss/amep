@@ -1,0 +1,103 @@
+<!-- {"path": "articles/expired-grant/", "title": "Why an expired grant does not prove an earlier action was unauthorized · AMEP", "description": "A grant that has since expired or been revoked says nothing about an action taken while it was valid. How the Agentic Mandate Evidence Protocol (AMEP) judges authority at the time of each action, and what it reports when the order of events can't be established."} -->
+<section class="page-head"><div class="wrap">
+  <span class="kicker">Article · <b>Staford Titus Selvaraj · 8 December 2026</b></span>
+  <h1>An expired grant <em>proves nothing about the past.</em></h1>
+  <p class="lede">A verifier checks a receipt today, finds that the grant behind it has expired or been revoked, and fails the receipt. <b>That answers the wrong question.</b> This article explains how AMEP judges authority at the time of each action, and what it says when the evidence can't settle the time.</p>
+</div></section>
+<section class="prose"><div class="wrap"><div class="col">
+
+<h2 id="two-questions">Two questions that look alike</h2>
+<p>An auditor looking at an agent's past action can ask two questions:</p>
+<ol>
+  <li><b>Is this grant valid now?</b> That's useful before the next action.</li>
+  <li><b>Was this action authorized when it happened?</b> That's the question an audit, a dispute or an incident review needs answered.</li>
+</ol>
+<p>The answers come apart all the time. Grants expire on schedule. Credentials are rotated. A delegation is revoked the day after a contractor's last task. If "invalid now" is read as "unauthorized then", every one of those routine events turns past work that was correct into findings. The opposite error is just as bad. A verifier that only checks that <em>a</em> grant exists for the actor, without checking that the action fell inside its scope and validity window <em>at the time</em>, passes actions that were never authorized.</p>
+<p>Both errors come from the same place: not fixing the time at which authority is judged.</p>
+
+<h2 id="at-the-action">Judge at the action, and at each effect</h2>
+<p>In AMEP, invariant I6 requires that no mandate or delegation on the chain was revoked <b>at or before the time of the invocation or of any of its effects</b>. Validity windows (<code>nbf</code>, <code>exp</code>) are checked the same way, at each effect's own time. A revocation is a signed record with its own time, ordered against the action. It is not a flag read at verification time.</p>
+<p>Three conformance vectors show the difference. In each, an agent's call is at <code>t = 10</code> under delegation <code>d-1</code>, and an independent observer records the effect.</p>
+<div class="table-scroll"><table>
+<thead><tr><th>Vector</th><th>What happened</th><th>Verdict</th></tr></thead>
+<tbody>
+<tr><td><code>revoked-after-the-action--still-preserved</code></td><td>Effect at 11. The mandate is revoked at 50.</td><td class="v-ok">preserved</td></tr>
+<tr><td><code>revoked-between-invocation-and-effect--singletary-case-1</code></td><td>Revoked at 15, while the call was in flight. Effect at 20.</td><td><span class="v-bad">violated</span> I6: "ancestor revoked before effect e-1"</td></tr>
+<tr><td><code>effect-at-the-last-instant-of-validity</code></td><td>Delegation expires at 90. Effect at 90.</td><td class="v-ok">preserved</td></tr>
+<tr><td><code>effect-after-mandate-validity</code></td><td>Delegation expires at 90. Effect at 95.</td><td><span class="v-bad">violated</span> I2: "after validity"</td></tr>
+</tbody></table></div>
+<p>The first row is the point of this article. The grant is revoked today, and the action is still <span class="v-ok">preserved</span>, because the action came first. The second row is why the effect's time matters as well as the call's. Authority that ends while a call is in flight doesn't cover what the call does afterwards. This case came from Cliff Singletary on the IETF audit list.</p>
+
+<h2 id="never-vs-expired">"Never valid" is not "expired since"</h2>
+<p>A report that says only "grant not valid" hides the difference between two findings:</p>
+<ul>
+  <li><b>Never valid at the action:</b> the action fell outside the grant's window, or the grant was revoked before it. The action was unauthorized.</li>
+  <li><b>Expired since:</b> the grant was valid at the action and has ended since. That's no finding about the action at all.</li>
+</ul>
+<p>Agent Receipts, an open format for signed receipts of agent actions, made this distinction in its grounded tier. After AMEP's coverage report on its test receipts asked what a receipt establishes about authority (<a href="https://github.com/agent-receipts/obsigna/issues/1204">#1204</a>), its maintainer found that a high-risk receipt could pass while describing an action outside the grant's validity window (<a href="https://github.com/agent-receipts/obsigna/issues/1207">agent-receipts/obsigna#1207</a>). <a href="https://github.com/agent-receipts/obsigna/blob/main/docs/adr/0041-grant-validity-and-scope-in-grounded-tier.md">ADR-0041</a> cites AMEP as prior art and adopts these time semantics. Specification 0.7.0 §7.9 and the Go, TypeScript and Python SDKs now check validity at the action's time, with outcomes including <code>GRANT_NOT_VALID_AT_ACTION_TIME</code> and <code>GRANT_VALIDITY_UNRESOLVED</code>. The decisions about the scope check and the resolver are the maintainer's own, and the ADR says that citing AMEP is not an endorsement.</p>
+
+<h2 id="order">When the order can't be established</h2>
+<p>"At the time of the action" needs two times to be compared, and in practice they come from different machines. The revocation is stamped by the authority's clock, the effect by the observer's. If those belong to different operators, a few seconds of drift can reverse the order.</p>
+<p>AMEP doesn't guess. A key may declare its clock skew. Within the combined skew of the two clocks, the order isn't established, and the answer is <span class="v-gap">unresolved</span>, never <span class="v-bad">violated</span>:</p>
+<pre><code><span class="c"># revocation-and-effect-on-different-operators--clocks--within-their-skew</span>
+<span class="c"># effect at 11 (store's clock), revocation at 13 (authority's clock), each declares 2 s</span>
+<span class="c"># --json output, abridged</span>
+i-1  unresolved  I6  ancestor revoked within 4s of effect e-1, on clocks of
+                     different operators: the order is not established
+gaps: need "ordering", bound 4, basis "declared", apparent_order "before"</code></pre>
+<p>The same packet with the revocation outside the combined skew is <span class="v-ok">preserved</span>.</p>
+<p>A harder case: what if neither key declares a skew? AMEP then applies a default bound of 5 seconds per operator. Since suite v0.3.20, from Jon Odalen's work on OWASP Agentic Evidence scenarios, an order that rests <em>only</em> on that default stays <span class="v-gap">unresolved</span> while a skew the key set could still declare would reverse it. In <code>different-named-operators--no-skew-declared--just-outside-the-default-bound</code>, the effect is at 11 and the revocation at 22, 11 seconds apart and just past the 10-second default. The result is still <span class="v-gap">unresolved</span> (I6). The default bound alone doesn't establish that authority was in force at the action.</p>
+<p><b>Timing alone is never a violation.</b> The gap records the bound, its basis (<code>declared</code>, <code>default</code> or <code>assumed</code>), each clock's share, the apparent order and the margin, so a reader can see exactly what would settle it.</p>
+
+<h2 id="status">Status evidence has to be about the action's time too</h2>
+<p>Where a grant can be revoked, the evidence needs a signed revocation status as of the action. A status from before the action can't show the grant was still live when it happened. A status that covers the call but not a later effect doesn't cover that effect:</p>
+<div class="table-scroll"><table>
+<thead><tr><th>Vector</th><th>Verdict</th></tr></thead>
+<tbody>
+<tr><td><code>fresh-revocation-status</code></td><td class="v-ok">preserved</td></tr>
+<tr><td><code>stale-revocation-status</code></td><td><span class="v-gap">unresolved</span> I7: "no signed revocation status for m-1 as of the invocation"</td></tr>
+<tr><td><code>status-current-at-the-invocation-but-stale-at-the-effect</code></td><td><span class="v-gap">unresolved</span> I7: "… as of effect e-1"</td></tr>
+<tr><td><code>revocation-status-lookup-never-made</code></td><td><span class="v-gap">unresolved</span> I7, with <code>cause: "not_attempted"</code></td></tr>
+</tbody></table></div>
+<p>The last row is new in release 0.3.9 (suite v0.3.24). It separates a status lookup that was never made from one that was made and found nothing, a distinction surfaced by mapping Neutral Trust Infrastructure's receipts.</p>
+
+<h2 id="which-instant">Which instant? A live case</h2>
+<p>On 5 December 2026, a product's trust was withdrawn in SAG-CTR's live registry. The Gatekeeper updated its cache, the operational status, at 15:21:56.909 UTC. The entry reached the SCITT ledger at 16:40:02. In a joint test case with Dick Brooks and Steven Mih (<a href="https://github.com/stafordtituss/amep/tree/main/interop/scitt/sag-ctr-trust-withdrawal"><code>interop/scitt/sag-ctr-trust-withdrawal</code></a>, published with Dick Brooks's consent), an agent deploys the product at 16:00:</p>
+<ul>
+  <li>judged on the cache update, the deployment is <span class="v-bad">violated</span> (I6): authority had ended before it;</li>
+  <li>judged on the ledger time, the same deployment is <span class="v-ok">preserved</span>, and would be wrongly cleared.</li>
+</ul>
+<p>So "the time of the revocation" has to be the time it took effect, not the time it was logged. A status used as audit evidence should carry that instant.</p>
+
+<h2 id="backdating">The other direction: backdating with a retired key</h2>
+<p>Judging at the action's time opens a door. Someone with an old, retired key could sign a new grant and date it before the key retired. Before suite v0.3.22, AMEP grants had no issuance time, so this was outside what AMEP checked. A family of cases in the Agent Passport System's conformance corpus showed the gap.</p>
+<p>Now a grant may carry <code>issued_at</code>, which places it in its key's validity interval. If the key's interval has ended, the grant counts only with proof that it existed before the end: the key set's retirement manifest listing it, or another operator's record committing to its digest before the end.</p>
+<div class="table-scroll"><table>
+<thead><tr><th>Vector</th><th>Verdict</th></tr></thead>
+<tbody>
+<tr><td><code>grant-listed-in-its-retired-key-s-retirement-manifest</code></td><td class="v-ok">preserved</td></tr>
+<tr><td><code>grant-claims-issuance-before-its-key-s-revocation--with-nothing-to-show-it</code> (claims <code>issued_at: 4</code>, key revoked at 50)</td><td><span class="v-gap">unresolved</span> I7, need <code>proof_of_existence</code>: "nothing but its signer's claim shows it existed before then"</td></tr>
+</tbody></table></div>
+<p>Again, the claimed time alone decides nothing either way. A grant that can't be placed is <span class="v-gap">unresolved</span>, never <span class="v-bad">violated</span>.</p>
+
+<h2 id="checklist">A checklist for verifier authors</h2>
+<ul>
+  <li>Evaluate authority at the action's time, and again at each effect's time.</li>
+  <li>Treat a revocation as a timed, signed record ordered against the action, not as current state.</li>
+  <li>Report "not valid at the action", "revoked before the action", "order not established" and "status missing" as distinct results.</li>
+  <li>Never turn a timing question into a violation. Record the clock bound and its basis, so the reader knows what would settle it.</li>
+  <li>Require status evidence dated after the action by more than the clocks' bound, for each effect.</li>
+  <li>Use the time a status took effect, not the time it was logged.</li>
+  <li>Don't let a claimed issuance time stand on its own. Ask for proof of existence when the signing key's interval has ended.</li>
+</ul>
+
+<h2 id="run">Run it yourself</h2>
+<p>Every verdict above is from <code>amep-protocol</code> 0.3.9 on vectors in the repository. Each vector file's <code>packet</code> member is the packet, and <code>vectors/keys.json</code> holds the keys:</p>
+<pre><code>pip install amep-protocol
+amep-protocol verify packet.json --keys keys.json --json
+<span class="c"># exit 0 preserved · 1 violated · 2 unresolved</span></code></pre>
+<p>Or run the whole suite in the <a href="../../verify/">browser verifier</a>, offline. The rules are in the specification: <a href="../../spec/#section-5.12">Section 5.12</a> (revocation, clocks and validity windows), <a href="../../spec/#section-8">Section 8</a> (I6) and <a href="../../spec/#section-12.4.1">Section 12.4.1</a> (proof of existence).</p>
+
+<h2 id="limits">Where this stops</h2>
+<p>Judging at the action's time depends on the times in the records. A signer is trusted for what it signs, so an authority that lies consistently about when it revoked can't be caught by ordering alone; independent records and transparency logs narrow this. And a revocation nobody recorded can't be read. AMEP's <a href="https://github.com/stafordtituss/amep/blob/main/LIMITS.md">LIMITS.md</a> lists these limits, each pinned by a test.</p>
+</div></div></section>
