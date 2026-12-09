@@ -70,7 +70,7 @@ In distributed deployments a revocation may still be propagating when an action 
 
 ## 9. Signed verifier state (Appendix E.3)
 
-Partly resolved in suite v0.3.26: signed carried state (spec 10.7.1) chains state records signed by the host, recomputes each transition, and makes a fork or rollback the signer's own contradiction. Still open: checking that state records are logged and witnessed, so that verifiers that never share a head can't be shown different branches. See `docs/research/effect-closure-and-state-chain.md`.
+Resolved in suites v0.3.26 and v0.3.27. Signed carried state (spec 10.7.1) chains state records signed by the host, recomputes each transition, and makes a fork or rollback the signer's own contradiction. Witnessed carried state (spec 10.7.2) keeps the records in a witnessed log at the index equal to their height, so verifiers that never share a head can't each be shown a different branch. Still open: RFC 9162 consistency proofs between checkpoint sizes (Appendix E.7). See `docs/research/effect-closure-and-state-chain.md`.
 
 ## 10. Workflow-level outcomes (Appendix E.1)
 

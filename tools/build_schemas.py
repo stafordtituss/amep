@@ -129,9 +129,11 @@ schemas["mandate"] = obj("mandate", "PrincipalMandate (spec 5.4). Signed by a ke
     "gate": {"description": "This grant is exercised only through a gate (spec 5.13.2, v0.3.24).", "type": "object", "additionalProperties": False,
              "required": ["required"], "properties": {"required": {"type": "boolean"}, "policy_digest": {"type": "string"}}},
     "closure": {"description": "Calls under this grant need an effect closure to be preserved (spec 5.16, v0.3.26).", "type": "object",
-                "additionalProperties": False, "required": ["required"], "properties": {"required": {"type": "boolean"}}},
+                "additionalProperties": False, "required": ["required"], "properties": {"required": {"type": "boolean"},
+                "window": {"description": "The closure must also be sealed in a segment of its observer's egress log (spec 5.16.1, v0.3.27).", "type": "boolean"}}},
     "state": {"description": "The carried state of calls under this grant is the named stream's signed state (spec 10.7.1, v0.3.26).", "type": "object",
-              "additionalProperties": False, "required": ["stream"], "properties": {"stream": {"type": "string", "minLength": 1}}},
+              "additionalProperties": False, "required": ["stream"], "properties": {"stream": {"type": "string", "minLength": 1},
+              "log": {"description": "The log the stream's records are kept in, each at the index equal to its height (spec 10.7.2, v0.3.27).", "type": "string", "minLength": 1}}},
     "token": ref("token"), "proof": ref("proof")}, "mandate")
 schemas["delegation"] = obj("delegation", "Delegation (spec 5.5). Signed by a key with role issuer or host.", ["id", "parent", "claims"], {
     "id": ref("ref"), "parent": ref("ref"), "delegate": {"type": "string"}, "claims": ref("claims"),
@@ -140,9 +142,11 @@ schemas["delegation"] = obj("delegation", "Delegation (spec 5.5). Signed by a ke
              "required": ["required"], "properties": {"required": {"type": "boolean"}, "policy_digest": {"type": "string"}}},
     "parent_digest": {"description": "Digest of the exact parent grant (spec 12.4.1, v0.3.22): a citation that it existed.", "type": "string", "pattern": "^[0-9a-f]{64}$"},
     "closure": {"description": "Calls under this grant need an effect closure to be preserved (spec 5.16, v0.3.26).", "type": "object",
-                "additionalProperties": False, "required": ["required"], "properties": {"required": {"type": "boolean"}}},
+                "additionalProperties": False, "required": ["required"], "properties": {"required": {"type": "boolean"},
+                "window": {"description": "The closure must also be sealed in a segment of its observer's egress log (spec 5.16.1, v0.3.27).", "type": "boolean"}}},
     "state": {"description": "The carried state of calls under this grant is the named stream's signed state (spec 10.7.1, v0.3.26).", "type": "object",
-              "additionalProperties": False, "required": ["stream"], "properties": {"stream": {"type": "string", "minLength": 1}}},
+              "additionalProperties": False, "required": ["stream"], "properties": {"stream": {"type": "string", "minLength": 1},
+              "log": {"description": "The log the stream's records are kept in, each at the index equal to its height (spec 10.7.2, v0.3.27).", "type": "string", "minLength": 1}}},
     "token": ref("token"), "proof": ref("proof")}, "delegation")
 schemas["intent"] = obj("intent", "IntentCertificate (spec 5.6).", ["id", "claims"], {
     "id": ref("ref"), "prompt_ref": ref("ref"), "claims": ref("claims"),
@@ -259,7 +263,24 @@ schemas["closure"] = obj("closure", "EffectClosure (spec 5.16, v0.3.26). Signed 
                 "type": "array", "items": {"oneOf": [
                     {"$ref": C + "executed_body", "required": ["action", "resource", "effect", "t", "audience"]},
                     {"type": "object", "required": ["digest"], "additionalProperties": False, "properties": {"digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"}}}]}},
+    "segment": {"description": "The segment of the observer's egress log the closure is sealed in (spec 5.16.1, v0.3.27).", "type": "string", "minLength": 1},
+    "sealed": {"description": "One inclusion proof per listed effect, in order, into the segment (spec 5.16.1, v0.3.27; RFC 9162 Section 2.1.3).",
+               "type": "array", "items": {"type": "object", "required": ["index", "path"], "additionalProperties": False,
+                                          "properties": {"index": {"type": "integer", "minimum": 0},
+                                                         "path": {"type": "array", "items": {"type": "string", "pattern": "^[0-9a-f]{64}$"}}}}},
     "t": ref("time"), "proof": ref("proof")}, "closure")
+schemas["closure"]["dependentRequired"] = {"segment": ["sealed"], "sealed": ["segment"]}
+schemas["segment"] = obj("segment", "A sealed segment of an observer's egress log (spec 5.16.1, v0.3.27). Signed by role observer: every outbound request in a window, each bound to a call or to none.",
+    ["id", "observed_by", "vantage", "covers", "seq", "from", "to", "count", "unbound", "root", "t"], {
+    "id": ref("ref"), "observed_by": {"type": "string", "minLength": 1}, "vantage": {"enum": ["egress", "receiver"]},
+    "covers": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+    "seq": {"description": "Position in the observer's chain of segments.", "type": "integer", "minimum": 0},
+    "prev": {"description": "Digest of the previous segment; absent only at seq 0.", "type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "from": ref("time"), "to": ref("time"),
+    "count": {"description": "Outbound requests in the window.", "type": "integer", "minimum": 0},
+    "unbound": {"description": "How many of them are bound to no call.", "type": "integer", "minimum": 0},
+    "root": {"description": "RFC 9162 root over the entries {call, effect}, in order.", "type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "t": ref("time"), "proof": ref("proof")}, "segment")
 schemas["state"] = obj("state", "StateRecord (spec 10.7.1, v0.3.26). Signed by role host: the carried state of a stream after a packet, chained to its predecessor.",
     ["id", "stream", "seq", "state", "t"], {
     "id": ref("ref"), "stream": {"type": "string", "minLength": 1}, "seq": {"type": "integer", "minimum": 0},
@@ -276,7 +297,7 @@ schemas["packet"] = obj("packet", "A packet of AMEP objects submitted for evalua
     "approvals": arr("approval"), "revocations": arr("revocation"), "statuses": arr("status"), "findings": arr("finding"),
     "decisions": arr("decision"), "call_statements": arr("call_statement"), "checkpoints": arr("checkpoint"), "inclusions": arr("inclusion"),
     "timestamps": arr("timestamp"), "beacons": arr("beacon"),
-    "closures": arr("closure"), "states": arr("state"), "pinned_adapters": {"type": "object", "additionalProperties": {"type": "string"}}})
+    "closures": arr("closure"), "states": arr("state"), "segments": arr("segment"), "pinned_adapters": {"type": "object", "additionalProperties": {"type": "string"}}})
 schemas["keyset"] = {
     "$schema": "https://json-schema.org/draft/2020-12/schema", "$id": BASE + "keyset.json", "title": "keyset",
     "description": "Key set served at /.well-known/amep-keys.json (spec 12.4, 12.5).", "type": "object",

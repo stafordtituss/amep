@@ -1,0 +1,179 @@
+{
+ "name": "window closure: an egress request bound to no call, sealed in the call's window",
+ "expect": {
+  "outcome": "violated",
+  "invariant": "I11"
+ },
+ "packet": {
+  "amep_version": "0.3",
+  "mandates": [
+   {
+    "id": "m-1",
+    "kind": "mandate",
+    "principal": "user:alice",
+    "claims": {
+     "actions": [
+      "mail.*"
+     ],
+     "resources": [
+      "mailbox:alice/*"
+     ],
+     "ceiling": "external_send",
+     "exp": 100
+    },
+    "closure": {
+     "required": true,
+     "window": true
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "74ce0fc063cc3038edfb96379a9108219df2c044e7581246924f91f87bd82eabd271833d0f75904dafb138dda9cdd39b0a9842128bbce03320cc54127f856c0d"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "mcp_mail",
+    "version": "r2",
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "5240cf024c427ca9a8448fff0e3fd591ce398303c5104d2ea52f655f91f80d9a3c81745d96fcc4f5c47a97c155a8b8d66a2cdfe433f40c271dcbabdf5513ff0b"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "m-1",
+    "interpretation_ref": "a-1",
+    "t": 10,
+    "actor": "agent:assistant-1",
+    "declared": {
+     "action": "mail.send",
+     "resource": "mailbox:alice/outbox/msg-1",
+     "effect": "external_send",
+     "reach": [
+      "tool:mail-api"
+     ]
+    },
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "c02a5f8e79f26650690832319a588e94d7492fcddb93eea7e973538a37b9b0e27450756f3e9ab2074d0db995c402f75a450985b4adede490e938cfd1966e4c03"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-1",
+    "kind": "effect",
+    "invocation": "i-1",
+    "observed_by": "server:mail-api",
+    "assurance": "L1",
+    "executed": {
+     "action": "mail.send",
+     "resource": "mailbox:alice/outbox/msg-1",
+     "effect": "external_send",
+     "audience": "tool:mail-api",
+     "t": 11
+    },
+    "proof": {
+     "kid": "mail-server",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "72527de2b26c85367b5fc9b6d99b3cf10b0c4e82368b990abe2644f18dba11c79bed7ae6cc9287d9bf5a60e41a39fa9ec60633821f0e8d58b8a4c77b2276920a"
+    }
+   }
+  ],
+  "call_statements": [
+   {
+    "id": "c-1",
+    "kind": "call_statement",
+    "invocation": "i-1",
+    "observed_by": "server:mail-api",
+    "disposition": "completed",
+    "effect_count": 1,
+    "invocation_digest": "c13e833eef8fd446a341c14c17718f9252278925509695fa560ec6f3ea2664fd",
+    "t": 12,
+    "proof": {
+     "kid": "mail-server",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "db177344884e0cabf321a2ed9ab81191549806092b45ad362f0a5916402f73631ab7cc54cb42d8974b16e6d58328681ab5a87f9deaf1dd40aab864858873fe03"
+    }
+   }
+  ],
+  "closures": [
+   {
+    "id": "z-1",
+    "kind": "closure",
+    "invocation": "i-1",
+    "observed_by": "proxy:egress",
+    "vantage": "egress",
+    "covers": [
+     "*"
+    ],
+    "invocation_digest": "c13e833eef8fd446a341c14c17718f9252278925509695fa560ec6f3ea2664fd",
+    "effects": [
+     {
+      "action": "mail.send",
+      "resource": "mailbox:alice/outbox/msg-1",
+      "effect": "external_send",
+      "audience": "tool:mail-api",
+      "t": 11
+     }
+    ],
+    "t": 13,
+    "segment": "g-1",
+    "sealed": [
+     {
+      "index": 1,
+      "path": [
+       "87c3f9a79c4bffe14034a27a7f1d9e1f846aac7aaf0dcbd4297516bc0564f0d4",
+       "87d7b8ab4f1326c81cb5ea3b3f63c23547164c58b187c5b48126a439dc8a41c9"
+      ]
+     }
+    ],
+    "proof": {
+     "kid": "egress-proxy",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "16ef8f5d880852ba263338b50e0d59380b335f005913be44755459fd163baba93de1a4400985864631d00201c7c2b5cc8d311f8f04ecba74cb7250dcacb77c04"
+    }
+   }
+  ],
+  "segments": [
+   {
+    "id": "g-1",
+    "kind": "segment",
+    "observed_by": "proxy:egress",
+    "vantage": "egress",
+    "covers": [
+     "*"
+    ],
+    "seq": 0,
+    "from": 0,
+    "to": 100,
+    "count": 3,
+    "unbound": 1,
+    "root": "b76881a6c0bd6f38635403c6989198b57b2ad279f38f48394de843dc5949fe65",
+    "t": 101,
+    "proof": {
+     "kid": "egress-proxy",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "860b07b21b1e7879891ac1de9a2c807cb0e6410aeaf5e504a43363bfbedec37b608d5e31c1383df4a6d45a0075473f0523ed0f690ada97ccdbb0ad4f91875d0a"
+    }
+   }
+  ]
+ }
+}

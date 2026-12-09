@@ -1,0 +1,194 @@
+{
+ "name": "window closure: a beacon places the call inside the window",
+ "expect": {
+  "outcome": "preserved",
+  "invariant": "-"
+ },
+ "packet": {
+  "amep_version": "0.3",
+  "mandates": [
+   {
+    "id": "m-1",
+    "kind": "mandate",
+    "principal": "user:alice",
+    "claims": {
+     "actions": [
+      "mail.*"
+     ],
+     "resources": [
+      "mailbox:alice/*"
+     ],
+     "ceiling": "external_send",
+     "exp": 100
+    },
+    "closure": {
+     "required": true,
+     "window": true
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "74ce0fc063cc3038edfb96379a9108219df2c044e7581246924f91f87bd82eabd271833d0f75904dafb138dda9cdd39b0a9842128bbce03320cc54127f856c0d"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "mcp_mail",
+    "version": "r2",
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "5240cf024c427ca9a8448fff0e3fd591ce398303c5104d2ea52f655f91f80d9a3c81745d96fcc4f5c47a97c155a8b8d66a2cdfe433f40c271dcbabdf5513ff0b"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "m-1",
+    "interpretation_ref": "a-1",
+    "t": 10,
+    "actor": "agent:assistant-1",
+    "declared": {
+     "action": "mail.send",
+     "resource": "mailbox:alice/outbox/msg-1",
+     "effect": "external_send",
+     "reach": [
+      "tool:mail-api"
+     ]
+    },
+    "fresh": "848b39f7c80a3f4a3c0c452c8e45fe8395452f3debd0cf8e4a1fa5abdc1178ae",
+    "proof": {
+     "kid": "time-host",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "e9c748afeae7eedc1940d1728b416ba40bbb177e930cac172fa67784b50d86c1df277e6f40ed2b287c24b77ddc38af169e49e6fd607da597fba24275fb89300c"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-1",
+    "kind": "effect",
+    "invocation": "i-1",
+    "observed_by": "server:mail-api",
+    "assurance": "L1",
+    "executed": {
+     "action": "mail.send",
+     "resource": "mailbox:alice/outbox/msg-1",
+     "effect": "external_send",
+     "audience": "tool:mail-api",
+     "t": 11
+    },
+    "proof": {
+     "kid": "mail-server",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "72527de2b26c85367b5fc9b6d99b3cf10b0c4e82368b990abe2644f18dba11c79bed7ae6cc9287d9bf5a60e41a39fa9ec60633821f0e8d58b8a4c77b2276920a"
+    }
+   }
+  ],
+  "call_statements": [
+   {
+    "id": "c-1",
+    "kind": "call_statement",
+    "invocation": "i-1",
+    "observed_by": "server:mail-api",
+    "disposition": "completed",
+    "effect_count": 1,
+    "invocation_digest": "5b224e1e87438db302ea7ca5b35683a410828306683848a1a292f46a50dc819c",
+    "t": 12,
+    "proof": {
+     "kid": "mail-server",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "42f9fb15a5bcc1927f1b35bb92c43eaf14eac318b76c5038825220594ec9ed844971d604b60134b22926522199f3df697944a000f447d68ad2975272d6d7de09"
+    }
+   }
+  ],
+  "closures": [
+   {
+    "id": "z-1",
+    "kind": "closure",
+    "invocation": "i-1",
+    "observed_by": "proxy:egress",
+    "vantage": "egress",
+    "covers": [
+     "*"
+    ],
+    "invocation_digest": "5b224e1e87438db302ea7ca5b35683a410828306683848a1a292f46a50dc819c",
+    "effects": [
+     {
+      "action": "mail.send",
+      "resource": "mailbox:alice/outbox/msg-1",
+      "effect": "external_send",
+      "audience": "tool:mail-api",
+      "t": 11
+     }
+    ],
+    "t": 13,
+    "segment": "g-1",
+    "sealed": [
+     {
+      "index": 1,
+      "path": [
+       "87c3f9a79c4bffe14034a27a7f1d9e1f846aac7aaf0dcbd4297516bc0564f0d4"
+      ]
+     }
+    ],
+    "proof": {
+     "kid": "egress-proxy",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "e7642fbff5c356761e5913c16b09b6b106189fb7f3393cd40a55816201ea2d218e9053b4766224c436213bbd1c3b1fd8b9ed1af0fef44e482afcc7aa8de34002"
+    }
+   }
+  ],
+  "segments": [
+   {
+    "id": "g-1",
+    "kind": "segment",
+    "observed_by": "proxy:egress",
+    "vantage": "egress",
+    "covers": [
+     "*"
+    ],
+    "seq": 0,
+    "from": 5,
+    "to": 100,
+    "count": 2,
+    "unbound": 0,
+    "root": "d708d684d3f53e51e956026b10d4c98ea12d1d3c00980e04c2bf61d89114eb1f",
+    "t": 101,
+    "proof": {
+     "kid": "egress-proxy",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "7a969525feb908dfb3c5b76b6aabc0e957334a3521f91cf3490cc73fa06c94d311b00d508ff24a4fda9229239098b44d5a5c9e6c9cd6b02b302b69060c268808"
+    }
+   }
+  ],
+  "beacons": [
+   {
+    "kind": "beacon",
+    "source": "drand:quicknet",
+    "round": 1000,
+    "value": "b018c06ae007a388ec09982e9c3d2028c0df5b6dcf895a3c67c7908fa5c13e40",
+    "t": 11,
+    "proof": {
+     "kid": "beacon-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "9b529d70853f8d26573b1a8050a6c2752c7aa4e837bfa1aecc0134712f105fe5078b70f211402c39bf5a38a77e8ebcf0d835f324a137d32a6970d1625f771808"
+    }
+   }
+  ]
+ }
+}

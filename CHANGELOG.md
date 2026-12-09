@@ -5,6 +5,29 @@ Specification drafts, conformance-suite versions and package versions are listed
 
 
 
+## Witnessed carried state and closure over a window (suite v0.3.27, unreleased)
+
+Closes the two items v0.3.26 left open, Appendix E.3 and E.6, both from the outside review behind 5.16 and 10.7.1. The research note `docs/research/effect-closure-and-state-chain.md` is extended with the prior art (CT gossip and split views, witness cosigning, key-transparency maps, fork consistency, TUF freeze attacks, sealed audit logs) and what AMEP adds to it.
+
+- **Spec 10.7.2, witnessed carried state.**
+  - **Logged:** a grant may name the log its stream's records are kept in (`state.log`). This is the revocation-log machinery of 5.12.7: checkpoints, a witness quorum and RFC 9162 inclusion proofs.
+  - **Positional binding:** each record is the log's leaf at the index equal to its height, so witnesses, which only check append-only consistency, enforce one state per height.
+  - **Current after the calls:** the record a packet continues from must be shown at its height, in a witnessed checkpoint, as the log's last entry, as of a checkpoint dated no earlier than the packet's last call.
+  - **Split views:** two witnessed checkpoints of one size with different roots, in the packet or against the one the verifier holds (`log_heads`), are a split view. With both branches' records present it is the host's fork, `violated` (I7). Otherwise it is `unresolved` (I7), need `witnessed_state`.
+  - **Gap:** need `witnessed_state`, with cause `no_inclusion`, `no_quorum`, `not_current`, `not_fresh` or `log_equivocation`.
+- **Spec 5.16.1, closure over a window.**
+  - **Segments:** an observer seals each window of its egress log as a `segment` (role `observer`). It records the request count, how many requests are bound to no call, and an RFC 9162 root over every request, each bound to a call or to none.
+  - **Sealed closures:** under `closure: { "required": true, "window": true }`, a call's closure must be sealed in a segment that contains the call, with an inclusion proof per effect (`segment`, `sealed`).
+  - **Position in the window:** the call is placed by its 5.12.8 interval, so a beacon or timestamp of the call can decide what the clocks leave open.
+  - **Unbound egress:** a segment that contains such a call and seals requests bound to no call is egress outside any call: a packet-level `violated` (I11), blamed on the server. Spec 10.4 now names this as the record it lacked.
+  - **Gap:** need `egress_segment`, with cause `missing`, `equivocation`, `not_in_segment`, `gap` (between consecutive segments), `outside_window` or `ordering`.
+- **New open issues, recorded in Appendix E:**
+  - consistency proofs between checkpoint sizes (E.7);
+  - proving a call's complete share of a segment (E.8);
+  - segment continuity across packets, and checking a successor before it starts the next packet (E.9).
+- **New members:** `state.log`, `closure.window`, a closure's `segment` and `sealed`, and the packet member `segments`. Schemas, CDDL and the SDKs' `packet()` are updated to match.
+- **Suite v0.3.27:** 558 core vectors (144 positive, 414 must-reject), 17 new, including a split view between two verifiers and an egress request bound to no call. With 16 approval-path and 23 delegation-continuity vectors, 597 in all. **No existing vector changes outcome.** Both reference verifiers agree on every result, blame and gap, and on the carried state they return.
+
 ## Effect closure and signed carried state (suite v0.3.26, unreleased)
 
 Closes the remaining gaps from an outside review. Its other gap, the order of a revocation and an action on different clocks, is covered by time evidence (suite v0.3.25). The two closed here:

@@ -2291,7 +2291,7 @@ def vectors():
     HOOK = {"action": "http.post", "resource": "webhook:crm.example/hooks/contact", "effect": "external_send", "audience": "webhook:crm.example", "t": 11}
 
     def closure_case(p, I, H, O, required=True, reach=("tool:mail-api",), receipt=None, seen=None, signer=None, vantage="egress",
-                     covers=("*",), bound=True, closure=True, executed=True, versioned=True, declared_res=None):
+                     covers=("*",), bound=True, closure=True, executed=True, versioned=True, declared_res=None, host=None, inv_extra=None):
         sign = (lambda s, o: s.sign(o, v=2)) if versioned else (lambda s, o: s.sign(o))
         claims = {"actions": ["mail.*"], "resources": ["mailbox:alice/*"], "ceiling": "external_send", "exp": 100}
         p.clear()
@@ -2303,8 +2303,8 @@ def vectors():
         declared = {"action": "mail.send", "resource": declared_res or MAIL["resource"], "effect": "external_send"}
         if reach:
             declared["reach"] = list(reach)
-        inv = sign(H, {"id": "i-1", "kind": "invocation", "authority_ref": "m-1", "interpretation_ref": "a-1", "t": 10,
-                       "actor": "agent:assistant-1", "declared": declared})
+        inv = sign(host or H, {"id": "i-1", "kind": "invocation", "authority_ref": "m-1", "interpretation_ref": "a-1", "t": 10,
+                               "actor": "agent:assistant-1", "declared": declared, **(inv_extra or {})})
         p["invocations"] = [inv]
         body = receipt or {**MAIL, **({"resource": declared_res} if declared_res else {})}
         p["effects"] = [sign(MS, {"id": "e-1", "kind": "effect", "invocation": "i-1", "observed_by": "server:mail-api", "assurance": "L1",
@@ -2408,6 +2408,99 @@ def vectors():
         state_case(p, I, H, O, recs=(S0, S1), post=same), p.update(states=[S0, p["states"][-1]])))
     add("carried state: a stream named by a grant in an unversioned packet", ("unresolved", "I7"), lambda p, I, H, O, X:
         state_case(p, I, H, O, recs=(), versioned=False))
+
+    # 22. Witnessed carried state (spec 10.7.2, v0.3.27). Open issue E.3 after v0.3.26: two verifiers that never compare heads
+    # could each be shown a different branch of a fork. The stream's records are kept in a log of their own, a record at the
+    # index equal to its height (positional binding), and the revocation-log machinery of spec 5.12.7 does the rest:
+    # witnesses that cosign only consistent checkpoints refuse a second leaf at one index.
+    SLOG = Signer("state-log", ["log"])
+    keys[SLOG.kid] = {**SLOG.public(), "operator": "op:statelog.example", "log": {"id": "log:state", "witnesses": [w.kid for w in WIT], "quorum": 2}}
+
+    def scp(ds, size, wits=WIT[:2], t=50):
+        body = {"kind": "checkpoint", "log": "log:state", "size": size, "root": mth(ds[:size]).hex(), "t": t}
+        return {**SLOG.sign(body, v=2), "cosignatures": [w.sign(body, v=2)["proof"] for w in wits]}
+
+    def sincl(r, ds, index, size):
+        return {"log": "log:state", "digest": digest(r), "index": index, "size": size, "path": [x.hex() for x in path(index, ds[:size])]}
+
+    S1b = srec("s-1b", 1, {}, S0)
+
+    def wstate_case(p, I, H, O, leaves=None, at=1, wits=WIT[:2], t=50, proof=True, split=False):
+        state_case(p, I, H, O)
+        p["mandates"] = [I.sign({**rs2(p["mandates"][0]), "state": {"stream": STREAM, "log": "log:state"}}, v=2)]
+        ds = [digest(x).encode() for x in (leaves or (S0, S1))]
+        p["checkpoints"] = [scp(ds, len(ds), wits, t)]
+        p["inclusions"] = [sincl(S1, ds, at, len(ds))] if proof else []
+        if split:   # a second verifier was shown the other branch: its checkpoint, its record and its proof
+            ds2 = [digest(S0).encode(), digest(S1b).encode()]
+            p["checkpoints"].append(scp(ds2, 2))
+            p["inclusions"].append(sincl(S1b, ds2, 1, 2))
+            p["states"].append(S1b)
+    add("witnessed state: the start is logged at its height, the log's last entry, after the calls", ("preserved", "-"), lambda p, I, H, O, X:
+        wstate_case(p, I, H, O))
+    add("witnessed state: the start is not shown in the log", ("unresolved", "I7"), lambda p, I, H, O, X: wstate_case(p, I, H, O, proof=False))
+    add("witnessed state: the log's checkpoint has one witness, quorum two", ("unresolved", "I7"), lambda p, I, H, O, X:
+        wstate_case(p, I, H, O, wits=WIT[:1]))
+    add("witnessed state: the start is logged at an index other than its height", ("unresolved", "I7"), lambda p, I, H, O, X:
+        wstate_case(p, I, H, O, leaves=(S1, S0), at=0))
+    add("witnessed state: the log holds a later state than the start", ("unresolved", "I7"), lambda p, I, H, O, X:
+        wstate_case(p, I, H, O, leaves=(S0, S1, srec("s-2", 2, {"spent": {"d-1": 9, "m-1": 9}, "approvals_used": {"ap-0": ["i-0", "f" * 64]}}, S1))))
+    add("witnessed state: the log's latest checkpoint is older than the calls", ("unresolved", "I7"), lambda p, I, H, O, X: wstate_case(p, I, H, O, t=5))
+    add("witnessed state: a split view, two verifiers shown different states at one height", ("violated", "I7"), lambda p, I, H, O, X:
+        wstate_case(p, I, H, O, split=True))
+    add("witnessed state: a checkpoint that disagrees with the one this verifier holds", ("unresolved", "I7"), lambda p, I, H, O, X:
+        wstate_case(p, I, H, O), {"log_heads": {"log:state": {"size": 2, "root": mth([digest(S0).encode(), digest(S1b).encode()]).hex()}}})
+
+    # 23. Window closure (spec 5.16.1, v0.3.27). Open issue E.6 after v0.3.26: a per-call closure can't show egress that
+    # belongs to no call. The observer seals each window of its egress log as a segment, a count and an RFC 9162 root over
+    # every outbound request, each bound to a call or to none; a call's closure is sealed in it by inclusion proofs.
+    def entry(call, effect):
+        return digest({"call": call, "effect": effect}).encode()
+
+    def wclose_case(p, I, H, O, unbound=0, cite=True, bad_proof=False, span=(0, 100), split_at=None, equivocate=False,
+                    host=None, inv_extra=None):
+        closure_case(p, I, H, O, host=host, inv_extra=inv_extra)
+        p["mandates"] = [I.sign({**rs2(p["mandates"][0]), "closure": {"required": True, "window": True}}, v=2)]
+        inv_d = digest(p["invocations"][0])
+        ds = [entry("c" * 64, "d" * 64), entry(inv_d, approval_digest(MAIL))] + [entry(None, hashlib.sha256(f"stray {n}".encode()).hexdigest()) for n in range(unbound)]
+
+        def seg(sid, seq, frm, to, leaves, prev=None):
+            g = {"id": sid, "kind": "segment", "observed_by": "proxy:egress", "vantage": "egress", "covers": ["*"], "seq": seq,
+                 "from": frm, "to": to, "count": len(leaves), "unbound": unbound if leaves is ds else 0, "root": mth(leaves).hex(), "t": to + 1}
+            if prev is not None:
+                g["prev"] = digest(prev)
+            return EG.sign(g, v=2)
+        if split_at is None:
+            g = seg("g-1", 0, *span, ds)
+            segs = [g]
+        else:   # the call falls between two consecutive segments
+            g0 = seg("g-0", 0, 0, split_at[0], [entry("c" * 64, "e" * 64)])
+            g = seg("g-1", 1, split_at[1], 100, ds, prev=g0)
+            segs = [g0, g]
+        if equivocate:
+            segs.append(seg("g-1b", 0, *span, [entry("c" * 64, "d" * 64)]))
+        p["segments"] = segs
+        z = rs2(p["closures"][0])
+        if cite:
+            pth = path(1, ds) if not bad_proof else path(0, ds)
+            z.update(segment="g-1", sealed=[{"index": 1, "path": [x.hex() for x in pth]}])
+        p["closures"] = [EG.sign(z, v=2)]
+    add("window closure: the call's closure is sealed in a segment that contains it", ("preserved", "-"), lambda p, I, H, O, X: wclose_case(p, I, H, O))
+    add("window closure: an egress request bound to no call, sealed in the call's window", ("violated", "I11"), lambda p, I, H, O, X:
+        wclose_case(p, I, H, O, unbound=1))
+    add("window closure: the closure cites no segment", ("unresolved", "I7"), lambda p, I, H, O, X: wclose_case(p, I, H, O, cite=False))
+    add("window closure: the closure's effect is not shown in the segment", ("unresolved", "I7"), lambda p, I, H, O, X:
+        wclose_case(p, I, H, O, bad_proof=True))
+    add("window closure: the call falls in a gap between two consecutive segments", ("unresolved", "I7"), lambda p, I, H, O, X:
+        wclose_case(p, I, H, O, split_at=(8, 20)))
+    add("window closure: the call is within the clocks' bound of the window's start", ("unresolved", "I7"), lambda p, I, H, O, X:
+        wclose_case(p, I, H, O, span=(7, 100)))
+    add("window closure: a beacon places the call inside the window", ("preserved", "-"), lambda p, I, H, O, X:
+        (wclose_case(p, I, H, O, span=(5, 100), host=HT, inv_extra={"fresh": digest(beacon(11))}), p.update(beacons=[beacon(11)])))
+    add("window closure: without the beacon the call is within the clocks' bound of the window's start", ("unresolved", "I7"), lambda p, I, H, O, X:
+        wclose_case(p, I, H, O, span=(5, 100), host=HT))
+    add("window closure: the observer sealed two segments at one position", ("unresolved", "I7"), lambda p, I, H, O, X:
+        wclose_case(p, I, H, O, equivocate=True))
     return keys, V
 
 
