@@ -45,7 +45,9 @@ EXPECTED_INVALID = {"must-reject/malformed-timestamp.json",
                     "must-reject/unversioned-packet-with-grants.json",
                     # v0.3.25: a malformed timestamp or beacon (spec 5.12.8)
                     "must-reject/time--a-timestamp-with-a-negative-accuracy--malformed.json",
-                    "must-reject/time--a-beacon-round-that-is-not-a-non-negative-integer--malformed.json"}
+                    "must-reject/time--a-beacon-round-that-is-not-a-non-negative-integer--malformed.json",
+                    # v0.3.26: a closure's vantage is egress or receiver (spec 5.16)
+                    "must-reject/effect-closure--with-an-unknown-vantage.json"}
 
 def _no_dups(pairs):
     if len({k for k, _ in pairs}) != len(pairs):

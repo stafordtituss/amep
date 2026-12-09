@@ -1,0 +1,184 @@
+{
+ "name": "carried state: a single-use approval the stream records as used",
+ "expect": {
+  "outcome": "violated",
+  "invariant": "I8"
+ },
+ "packet": {
+  "mandates": [
+   {
+    "id": "m-1",
+    "kind": "mandate",
+    "principal": "user:alice",
+    "claims": {
+     "actions": [
+      "fs.*",
+      "process.exec"
+     ],
+     "resources": [
+      "repo:app/*"
+     ],
+     "data": [
+      "source->internal"
+     ],
+     "ceiling": "write_local",
+     "exp": 100,
+     "depth": 2
+    },
+    "state": {
+     "stream": "stream:assistant-1"
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "64422459ce5240adc23c924b23c2711d405562c784f4262afcd1b5bda95def1cad1b5ef4d4ba98008ab5e5879b54668bf51015e9228b93cc34467e35796eb602"
+    }
+   }
+  ],
+  "delegations": [
+   {
+    "id": "d-1",
+    "kind": "delegation",
+    "parent": "m-1",
+    "claims": {
+     "actions": [
+      "fs.write"
+     ],
+     "resources": [
+      "repo:app/src/*"
+     ],
+     "data": [
+      "source->internal"
+     ],
+     "ceiling": "write_local",
+     "exp": 90,
+     "depth": 1,
+     "budget": 10
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "ebdce37dd1c74e0377e4331aab352256e4edd46110b6c2d50d31fadc01a96b1c7bca9cb51168071f61ffdf65ed31ba427032572775fe1193d1d33e318179b107"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "host_shell",
+    "version": "r9",
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "39a6a8663dcd45b7c212805d517d108e3864048bd5b8146837d1d638a4138dca2ed75e828946f9e33e507e9c2efc26a71c216a2e698d868963db309d5523380c"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "d-1",
+    "interpretation_ref": "a-1",
+    "t": 10,
+    "declared": {
+     "action": "fs.write",
+     "resource": "repo:app/src/auth.ts",
+     "effect": "write_local"
+    },
+    "approval_ref": "ap-0",
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "1a6e7721cb97cc8b31ce86603f02be8ebacb7d1ba3fdee7707f972ed4c6d140baf3fc89d0b3c8b7fafb9be48695582dd4889c12c6210d57f38e03b5d7ef66408"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-1",
+    "kind": "effect",
+    "invocation": "i-1",
+    "observed_by": "hook:host",
+    "assurance": "L1",
+    "executed": {
+     "action": "fs.write",
+     "resource": "repo:app/src/auth.ts",
+     "effect": "write_local",
+     "released": [],
+     "t": 11
+    },
+    "proof": {
+     "kid": "observer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "a52e8758e9b5fd07fc230f023e0043dcc5245277c08cb9003d85367e16a5036e0bee966f2f794a0d65ac0e8aeb68c57d477f5a9a217fe2cd27f550d7d4ee9302"
+    }
+   }
+  ],
+  "amep_version": "0.3",
+  "approvals": [
+   {
+    "id": "ap-0",
+    "kind": "approval",
+    "effect_digest": "1552a4eb969252887ce5452cb6d8d9e6ae4d30b0317db4b54cac9163f779b2a8",
+    "presence": "webauthn",
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "65008b192fc45dafe06a797a34de45eda7640c84871f361de844fc074e77d8313ae18c178e484218a4142639f5c136caa6c83d5078e2424aa5051f5d6384b109"
+    }
+   }
+  ],
+  "states": [
+   {
+    "id": "s-0",
+    "kind": "state",
+    "stream": "stream:assistant-1",
+    "seq": 0,
+    "state": {},
+    "t": 0,
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "647bfcab83824c340be6aaacded256cd1b175579934f36ab5925b72eb5d7cc9bd6d1bb0d73e364ed937d9332906cf3c42422eb6571074860c8c8716b120f1c02"
+    }
+   },
+   {
+    "id": "s-1",
+    "kind": "state",
+    "stream": "stream:assistant-1",
+    "seq": 1,
+    "state": {
+     "spent": {
+      "d-1": 3,
+      "m-1": 3
+     },
+     "approvals_used": {
+      "ap-0": [
+       "i-0",
+       "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+      ]
+     }
+    },
+    "t": 1,
+    "prev": "4de20339a52c0af8f5e83bdfeba6a96c2be2a2bc6a4359e89ac0f8a05045d976",
+    "packet": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "40928499538c286c96cf42e142bde798daaf2aa7842942089dfec320be02ea29113793836e17f37c29a30b5eeebcd937872f9b96d1d53b8b0bfd92bb858be40c"
+    }
+   }
+  ]
+ }
+}

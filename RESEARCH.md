@@ -70,7 +70,7 @@ In distributed deployments a revocation may still be propagating when an action 
 
 ## 9. Signed verifier state (Appendix E.3)
 
-Verifier state across packets (approvals used, budget spent) is local bookkeeping. A signed, exchangeable format would let verifiers hand over state. `proposals/amep-proposal-1-evaluation-record.md` is related.
+Partly resolved in suite v0.3.26: signed carried state (spec 10.7.1) chains state records signed by the host, recomputes each transition, and makes a fork or rollback the signer's own contradiction. Still open: checking that state records are logged and witnessed, so that verifiers that never share a head can't be shown different branches. See `docs/research/effect-closure-and-state-chain.md`.
 
 ## 10. Workflow-level outcomes (Appendix E.1)
 

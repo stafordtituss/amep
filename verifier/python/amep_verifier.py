@@ -2276,6 +2276,138 @@ def vectors():
         lambda p, I, H, O, X: hint_case(p, I, H, O, bound="0" * 64))
     add("a write outside the grant on a call mapped from a provider hint, in an unversioned packet", ("unresolved", "I3"),
         lambda p, I, H, O, X: hint_case(p, I, H, O, versioned=False))
+
+    # 20. Effect closure (spec 5.16, v0.3.26). From an outside review: a server could sign "completed" with an effect count
+    # of 1 while an undeclared downstream effect (a webhook, a second email) also happened, and the verdict was preserved.
+    # A closure is an independent account, from the executor's egress or from the receiving system, of every outbound
+    # effect the call caused; the verifier reconciles it with the executor's record, as a bank statement with a ledger.
+    MS = Signer("mail-server", ["observer"])      # the executor: the mail tool's server
+    EG = Signer("egress-proxy", ["observer"])     # an egress proxy on the server's outbound path
+    RL = Signer("mail-relay", ["observer"])       # the receiving system behind the mail API
+    keys[MS.kid] = {**MS.public(), "operator": "op:mail.example"}
+    keys[EG.kid] = {**EG.public(), "operator": "op:egress.example"}
+    keys[RL.kid] = {**RL.public(), "operator": "op:relay.example"}
+    MAIL = {"action": "mail.send", "resource": "mailbox:alice/outbox/msg-1", "effect": "external_send", "audience": "tool:mail-api", "t": 11}
+    HOOK = {"action": "http.post", "resource": "webhook:crm.example/hooks/contact", "effect": "external_send", "audience": "webhook:crm.example", "t": 11}
+
+    def closure_case(p, I, H, O, required=True, reach=("tool:mail-api",), receipt=None, seen=None, signer=None, vantage="egress",
+                     covers=("*",), bound=True, closure=True, executed=True, versioned=True, declared_res=None):
+        sign = (lambda s, o: s.sign(o, v=2)) if versioned else (lambda s, o: s.sign(o))
+        claims = {"actions": ["mail.*"], "resources": ["mailbox:alice/*"], "ceiling": "external_send", "exp": 100}
+        p.clear()
+        if versioned:
+            p["amep_version"] = "0.3"
+        p["mandates"] = [sign(I, {"id": "m-1", "kind": "mandate", "principal": "user:alice", "claims": claims,
+                                  **({"closure": {"required": True}} if required else {})})]
+        p["interpretations"] = [sign(H, {"id": "a-1", "kind": "interpretation", "source": "curated", "adapter": "mcp_mail", "version": "r2"})]
+        declared = {"action": "mail.send", "resource": declared_res or MAIL["resource"], "effect": "external_send"}
+        if reach:
+            declared["reach"] = list(reach)
+        inv = sign(H, {"id": "i-1", "kind": "invocation", "authority_ref": "m-1", "interpretation_ref": "a-1", "t": 10,
+                       "actor": "agent:assistant-1", "declared": declared})
+        p["invocations"] = [inv]
+        body = receipt or {**MAIL, **({"resource": declared_res} if declared_res else {})}
+        p["effects"] = [sign(MS, {"id": "e-1", "kind": "effect", "invocation": "i-1", "observed_by": "server:mail-api", "assurance": "L1",
+                                  "executed": body})] if executed else []
+        p["call_statements"] = [sign(MS, {"id": "c-1", "kind": "call_statement", "invocation": "i-1", "observed_by": "server:mail-api",
+                                          "disposition": "completed" if executed else "not_executed", "effect_count": 1 if executed else 0,
+                                          "invocation_digest": digest(inv), "t": 12})]
+        if closure:
+            k = signer or (RL if vantage == "receiver" else EG)
+            p["closures"] = [sign(k, {"id": "z-1", "kind": "closure", "invocation": "i-1", "observed_by": "relay:mail" if vantage == "receiver" else "proxy:egress",
+                                      "vantage": vantage, "covers": list(covers), "invocation_digest": digest(inv) if bound else "0" * 64,
+                                      "effects": list(seen if seen is not None else ([body] if executed else [])), "t": 13})]
+    add("effect closure: an egress closure reconciles with the executor's record", ("preserved", "-"), lambda p, I, H, O, X: closure_case(p, I, H, O))
+    add("effect closure: a closed-world call, closed by the receiving system", ("preserved", "-"), lambda p, I, H, O, X:
+        closure_case(p, I, H, O, vantage="receiver", covers=("tool:mail-api",)))
+    add("effect closure: a call reported not executed, closed with no effects", ("preserved", "-"), lambda p, I, H, O, X: closure_case(p, I, H, O, executed=False))
+    add("effect closure: an undeclared webhook seen at the egress, absent from the executor's record", ("violated", "I2"), lambda p, I, H, O, X:
+        closure_case(p, I, H, O, reach=("tool:mail-api", "webhook:crm.example"), seen=[MAIL, HOOK]))
+    add("effect closure: an undeclared webhook seen at the egress, where no closure is required", ("violated", "I2"), lambda p, I, H, O, X:
+        closure_case(p, I, H, O, required=False, reach=None, seen=[MAIL, HOOK]))
+    add("effect closure: the declared email sent twice and recorded once", ("violated", "I7"), lambda p, I, H, O, X: closure_case(p, I, H, O, seen=[MAIL, MAIL]))
+    add("effect closure: a withheld effect absent from the executor's record", ("violated", "I7"), lambda p, I, H, O, X:
+        closure_case(p, I, H, O, seen=[MAIL, {"digest": approval_digest(HOOK)}]))
+    add("effect closure: a receipt outside the call's declared reach", ("violated", "I2"), lambda p, I, H, O, X:
+        closure_case(p, I, H, O, receipt={**MAIL, "audience": "tool:sms-api"}))
+    add("effect closure: effects recorded for a call its statement says was not executed", ("violated", "I11"), lambda p, I, H, O, X:
+        closure_case(p, I, H, O, executed=False, seen=[MAIL]))
+    add("effect closure: none given, and the effect is outside the grant", ("violated", "I2"), lambda p, I, H, O, X:
+        closure_case(p, I, H, O, closure=False, declared_res="mailbox:bob/outbox/msg-1"))
+    add("effect closure: required, and none given", ("unresolved", "I7"), lambda p, I, H, O, X: closure_case(p, I, H, O, closure=False))
+    add("effect closure: signed by a key of the executor's own operator", ("unresolved", "I7"), lambda p, I, H, O, X: closure_case(p, I, H, O, signer=MS))
+    add("effect closure: covers less than the call's reach", ("unresolved", "I7"), lambda p, I, H, O, X:
+        closure_case(p, I, H, O, reach=("tool:mail-api", "webhook:crm.example"), covers=("tool:mail-api",)))
+    add("effect closure: lacks an effect the executor's receipt records", ("unresolved", "I7"), lambda p, I, H, O, X: closure_case(p, I, H, O, seen=[]))
+    add("effect closure: a receipt that records no audience", ("unresolved", "I7"), lambda p, I, H, O, X:
+        closure_case(p, I, H, O, receipt={k: v for k, v in MAIL.items() if k != "audience"}, seen=[]))
+    add("effect closure: bound to another call",("unresolved", "I7"), lambda p, I, H, O, X: closure_case(p, I, H, O, bound=False))
+    add("effect closure: with an unknown vantage", ("unresolved", "I7"), lambda p, I, H, O, X: closure_case(p, I, H, O, vantage="sidecar"))
+    add("effect closure: required by a grant in an unversioned packet", ("unresolved", "I7"), lambda p, I, H, O, X:
+        closure_case(p, I, H, O, versioned=False, reach=None, closure=False))
+
+    # 21. Signed carried state (spec 10.7.1, v0.3.26). From the same review: missing state gives unresolved, but a state
+    # rolled back or forked between packets (spent budget reset, a used single-use approval forgotten) went undetected.
+    # The host that enforces the budget signs each state as a record that names its predecessor and the packet that
+    # advanced it, so that a fork and a rollback are its own signed contradictions, and each transition can be recomputed.
+    STREAM = "stream:assistant-1"
+
+    def srec(sid, seq, state, prev=None, packet="e" * 64, t=None):
+        r = {"id": sid, "kind": "state", "stream": STREAM, "seq": seq, "state": state, "t": seq if t is None else t}
+        if prev is not None:
+            r["prev"] = digest(prev)
+            r["packet"] = packet
+        return H.sign(r, v=2)
+    S0 = srec("s-0", 0, {})
+    S1 = srec("s-1", 1, {"spent": {"d-1": 3, "m-1": 3}, "approvals_used": {"ap-0": ["i-0", "f" * 64]}}, S0)
+    S1_spent = lambda pts: srec("s-1", 1, {"spent": {"d-1": pts, "m-1": pts}, "approvals_used": {}}, S0)
+
+    def state_case(p, I, H, O, recs=(S0, S1), post=None, versioned=True, approval=False):
+        if versioned:
+            v03(p, I, H, O)
+        sign = (lambda s, o: s.sign(o, v=2)) if versioned else (lambda s, o: s.sign(o))
+        p["mandates"] = [sign(I, {**rs2(p["mandates"][0]), "state": {"stream": STREAM}})]
+        p["delegations"] = [sign(I, {**rs2(p["delegations"][0]), "claims": {**p["delegations"][0]["claims"], "budget": 10}})]
+        if approval:
+            ap = I.sign({"id": "ap-0", "kind": "approval", "effect_digest": approval_digest(p["effects"][0]["executed"]), "presence": "webauthn"}, v=2)
+            p["approvals"] = [ap]
+            p["invocations"] = [H.sign({**rs2(p["invocations"][0]), "approval_ref": "ap-0"}, v=2)]
+        p["states"] = list(recs)
+        if post is not None:   # the successor this packet yields, as the host signs it: post(state it computed) -> state recorded
+            start = recs[-1]
+            st = {}
+            evaluate({k: v for k, v in p.items() if k != "states"} | {"states": [start]}, keys, state=st)
+            st.pop("state_heads", None)
+            pd = digest({k: v for k, v in p.items() if k != "states"})
+            p["states"].append(H.sign({"id": f"s-{start['seq'] + 1}", "kind": "state", "stream": STREAM, "seq": start["seq"] + 1,
+                                       "prev": digest(start), "packet": pd, "state": post(st), "t": start["seq"] + 1}, v=2))
+    same = lambda st: st
+    add("carried state: the packet continues the stream's head, and its successor matches recomputation", ("preserved", "-"), lambda p, I, H, O, X:
+        state_case(p, I, H, O, post=same))
+    add("carried state: the budget the stream carries is exceeded", ("violated", "I2"), lambda p, I, H, O, X:
+        state_case(p, I, H, O, recs=(S0, S1_spent(9))))
+    add("carried state: a single-use approval the stream records as used", ("violated", "I8"), lambda p, I, H, O, X:
+        state_case(p, I, H, O, approval=True))
+    add("carried state: a fork, two states signed at one height", ("violated", "I7"), lambda p, I, H, O, X:
+        state_case(p, I, H, O, recs=(S0, S1, srec("s-1b", 1, {}, S0))))
+    add("carried state: a rollback, a successor that resets the spent budget", ("violated", "I7"), lambda p, I, H, O, X:
+        state_case(p, I, H, O, recs=(S0, S1, srec("s-2", 2, {"spent": {}, "approvals_used": {"ap-0": ["i-0", "f" * 64]}}, S1))))
+    add("carried state: a rollback, a successor that forgets a used single-use approval", ("violated", "I7"), lambda p, I, H, O, X:
+        state_case(p, I, H, O, recs=(S0, S1, srec("s-2", 2, {"spent": {"d-1": 3, "m-1": 3}, "approvals_used": {}}, S1))))
+    add("carried state: the packet's successor is signed with a spend recomputation does not give", ("violated", "I7"), lambda p, I, H, O, X:
+        state_case(p, I, H, O, post=lambda st: {**st, "spent": {"d-1": 7, "m-1": 7}}))
+    add("carried state: the head this verifier holds, and a different record at its height", ("violated", "I7"), lambda p, I, H, O, X:
+        state_case(p, I, H, O), {"state_heads": {STREAM: {"seq": 1, "digest": digest(S1_spent(0))}}})
+    add("carried state: the packet continues from the head this verifier holds", ("preserved", "-"), lambda p, I, H, O, X:
+        state_case(p, I, H, O, recs=(S1,), post=same), {"state_heads": {STREAM: {"seq": 1, "digest": digest(S1)}}})
+    add("carried state: the grant names a stream, and no state record is given", ("unresolved", "I7"), lambda p, I, H, O, X:
+        state_case(p, I, H, O, recs=()), {"spent": {"d-1": 0}})
+    add("carried state: the packet starts from a state older than the head this verifier holds", ("unresolved", "I7"), lambda p, I, H, O, X:
+        state_case(p, I, H, O), {"state_heads": {STREAM: {"seq": 2, "digest": "d" * 64}}})
+    add("carried state: the successor names a predecessor that is not in the packet", ("unresolved", "I7"), lambda p, I, H, O, X: (
+        state_case(p, I, H, O, recs=(S0, S1), post=same), p.update(states=[S0, p["states"][-1]])))
+    add("carried state: a stream named by a grant in an unversioned packet", ("unresolved", "I7"), lambda p, I, H, O, X:
+        state_case(p, I, H, O, recs=(), versioned=False))
     return keys, V
 
 

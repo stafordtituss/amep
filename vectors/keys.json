@@ -717,5 +717,32 @@
   ],
   "operator": "op:alice",
   "controller": "user:alice"
+ },
+ "mail-server": {
+  "kid": "mail-server",
+  "alg": "Ed25519",
+  "x": "a9c5a52e0e17a288dbf0c86b7a7dfdfa9c42a985d3ede4b39c4de56e3b649937",
+  "roles": [
+   "observer"
+  ],
+  "operator": "op:mail.example"
+ },
+ "egress-proxy": {
+  "kid": "egress-proxy",
+  "alg": "Ed25519",
+  "x": "9cbaaf5d6b7c6f591fd0e5ad15c36465214b7d55d1891b672b804ce2750bb12e",
+  "roles": [
+   "observer"
+  ],
+  "operator": "op:egress.example"
+ },
+ "mail-relay": {
+  "kid": "mail-relay",
+  "alg": "Ed25519",
+  "x": "65a0302f6d3fcfa78e9fe50a520c15d9d8796ac9fdbfc32b516ea361682556ba",
+  "roles": [
+   "observer"
+  ],
+  "operator": "op:relay.example"
  }
 }

@@ -1,0 +1,85 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://amep.example/schemas/v0.2/state.json",
+ "title": "state",
+ "description": "StateRecord (spec 10.7.1, v0.3.26). Signed by role host: the carried state of a stream after a packet, chained to its predecessor.",
+ "type": "object",
+ "required": [
+  "kind",
+  "id",
+  "stream",
+  "seq",
+  "state",
+  "t"
+ ],
+ "properties": {
+  "kind": {
+   "const": "state"
+  },
+  "id": {
+   "$ref": "common.json#/$defs/ref"
+  },
+  "stream": {
+   "type": "string",
+   "minLength": 1
+  },
+  "seq": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "prev": {
+   "description": "Digest of the predecessor record; absent only at seq 0.",
+   "type": "string",
+   "pattern": "^[0-9a-f]{64}$"
+  },
+  "packet": {
+   "description": "Digest of the packet, without its states member, that advanced the predecessor to this record.",
+   "type": "string",
+   "pattern": "^[0-9a-f]{64}$"
+  },
+  "state": {
+   "description": "The carried state of spec 10.7.",
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "spent": {
+     "type": "object"
+    },
+    "approvals_used": {
+     "type": "object"
+    },
+    "period_totals": {
+     "type": "object"
+    },
+    "held": {
+     "type": "object"
+    },
+    "approvals_held": {
+     "type": "object"
+    },
+    "operations_held": {
+     "type": "object"
+    },
+    "operations_done": {
+     "type": "object"
+    }
+   }
+  },
+  "t": {
+   "$ref": "common.json#/$defs/time"
+  },
+  "proof": {
+   "$ref": "common.json#/$defs/proof"
+  }
+ },
+ "patternProperties": {
+  "^x-": {},
+  "\\.": {}
+ },
+ "additionalProperties": false,
+ "dependentRequired": {
+  "packet": [
+   "prev"
+  ]
+ }
+}

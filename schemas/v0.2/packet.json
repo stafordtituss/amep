@@ -105,6 +105,18 @@
     "$ref": "beacon.json"
    }
   },
+  "closures": {
+   "type": "array",
+   "items": {
+    "$ref": "closure.json"
+   }
+  },
+  "states": {
+   "type": "array",
+   "items": {
+    "$ref": "state.json"
+   }
+  },
   "pinned_adapters": {
    "type": "object",
    "additionalProperties": {

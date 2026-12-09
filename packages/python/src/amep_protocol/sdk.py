@@ -234,7 +234,7 @@ def packet(*objects, pinned_adapters=None, amep_version="0.2") -> dict:
               "interpretation": "interpretations", "invocation": "invocations", "effect": "effects",
               "approval": "approvals", "revocation": "revocations", "status": "statuses", "finding": "findings",
               "decision": "decisions", "call_statement": "call_statements", "checkpoint": "checkpoints",
-              "timestamp": "timestamps", "beacon": "beacons"}
+              "timestamp": "timestamps", "beacon": "beacons", "closure": "closures", "state": "states"}
     out: dict = {"amep_version": amep_version}
     for o in objects:
         m = member.get(o.get("kind"))

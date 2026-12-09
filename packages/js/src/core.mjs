@@ -13,6 +13,8 @@ export const SIGNER_ROLES = {
   interpretation: ["host"], invocation: ["host"], decision: ["host"],
   effect: ["observer"], approval: ["approver"], finding: ["host", "observer"],
   call_statement: ["observer"],
+  closure: ["observer"],                                                       // spec 5.16 (v0.3.26)
+  state: ["host"],                                                             // spec 10.7.1 (v0.3.26)
   // spec 5.8.4 (v0.3.13): the actor's own signature over its invocation, from a key with the agent role
   "invocation.actor": ["agent"],
 };
@@ -509,6 +511,55 @@ function revocationWindow(node) {
 }
 const fmt = n => String(n); // Python's :g for the integer and short decimal times used in reasons
 
+// ---- effect closure (spec 5.16, v0.3.26) and signed carried state (spec 10.7.1, v0.3.26) ----
+const CLOSURE_VANTAGES = ["egress", "receiver"];
+const STATE_MEMBERS = ["spent", "approvals_used", "period_totals", "held", "approvals_held", "operations_held", "operations_done"];
+const isObj = v => !!v && typeof v === "object" && !Array.isArray(v);
+const patterns = v => Array.isArray(v) && v.length > 0 && v.every(p => typeof p === "string" && p.length > 0);
+const okTime = v => { try { toTime(v); return true; } catch { return false; } };
+// spec 5.16: a closure's form. Each listed effect is an executed-effect body with its audience, or, withheld, only its
+// identity digest.
+function closureOk(c) {
+  const itemOk = x => {
+    if (!isObj(x)) return false;
+    if (Object.keys(x).length === 1 && "digest" in x) return typeof x.digest === "string" && HEX64.test(x.digest);
+    return typeof x.action === "string" && typeof x.resource === "string" && CEILING.includes(x.effect)
+      && typeof x.audience === "string" && x.audience.length > 0 && "t" in x && okTime(x.t);
+  };
+  return okTime(c.t) && CLOSURE_VANTAGES.includes(c.vantage) && patterns(c.covers) && typeof c.observed_by === "string" && c.observed_by.length > 0
+    && typeof c.invocation_digest === "string" && HEX64.test(c.invocation_digest) && Array.isArray(c.effects) && c.effects.every(itemOk);
+}
+const closureItemId = x => Object.keys(x).length === 1 && "digest" in x ? x.digest : approvalDigest(x);
+// spec 10.7.1: the state a state record carries is the carried state of spec 10.7, and nothing else.
+function carriedStateOk(st) {
+  if (!isObj(st) || Object.keys(st).some(m => !STATE_MEMBERS.includes(m))) return false;
+  try {
+    const sp = st.spent ?? {}, au = st.approvals_used ?? {}, pt = st.period_totals ?? {};
+    if (!isObj(sp) || !Object.values(sp).every(v => Number.isInteger(v) && v >= 0)) return false;
+    if (!isObj(au) || !Object.values(au).every(v => Array.isArray(v) && v.length === 2 && v.every(x => typeof x === "string"))) return false;
+    if (!isObj(pt)) return false;
+    for (const v of Object.values(pt)) amountUnits(v);
+    heldOf(st); approvalsHeldOf(st); operationsOf(st, "operations_held"); operationsOf(st, "operations_done");
+  } catch { return false; }
+  return true;
+}
+function stateRecordOk(r) {
+  if (!(typeof r.id === "string" && r.id.length > 0 && Number.isInteger(r.seq) && r.seq >= 0)) return false;
+  if ((r.seq === 0) !== !("prev" in r)) return false;
+  if (["prev", "packet"].some(m => m in r && !(typeof r[m] === "string" && HEX64.test(r[m])))) return false;
+  return okTime(r.t) && carriedStateOk(r.state);
+}
+// spec 10.7.1: what a stream only ever adds to. Spending and period totals never fall, and a recorded approval use or
+// completed operation is never forgotten. Holds may be released, so they are not compared.
+function monotone(a, b) {
+  for (const [k, v] of Object.entries(a.spent ?? {})) if (((b.spent ?? {})[k] ?? -1) < v) return false;
+  for (const [k, v] of Object.entries(a.period_totals ?? {}))
+    if (!Object.hasOwn(b.period_totals ?? {}, k) || amountUnits(b.period_totals[k]) < amountUnits(v)) return false;
+  for (const m of ["approvals_used", "operations_done"])
+    for (const [k, v] of Object.entries(a[m] ?? {})) if (canon((b[m] ?? {})[k] ?? null) !== canon(v)) return false;
+  return true;
+}
+
 // ---- evaluation (spec 10) ----
 // state (spec 10.6): { approvals_used: {id: [invocation, digest]}, spent: {node: points}, period_totals: {key: amount} },
 // read on entry and updated on exit, so approval single use, risk budgets and period limits hold across packets.
@@ -935,6 +986,57 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
   for (const kind of ["mandates", "delegations", "intents", "interpretations", "invocations", "effects", "approvals", "findings"])
     for (const o of pk[kind] || []) if (o && typeof o === "object" && "id" in o) objs[o.id] = o;
   const revocations = pk.revocations || [], statuses = pk.statuses || [], effects = pk.effects || [];
+  // spec 10.7.1 (v0.3.26): where a grant names a stream, the carried state is a hash-chained, signed record, not the
+  // verifier's own unsigned input, which then isn't used. Finds the record this packet starts from, and the evidence of a
+  // fork or a rollback.
+  const streamContext = () => {
+    const named = [...new Set(["mandates", "delegations"].flatMap(k => Array.isArray(pk[k]) ? pk[k] : [])
+      .filter(n => isObj(n) && isObj(n.state) && typeof n.state.stream === "string" && n.state.stream.length > 0).map(n => n.state.stream))].sort();
+    if (!v03 || !named.length) return null;
+    const s = named[0];
+    const sc = { stream: s, ok: false, cause: "missing", results: [], start: null, post: null };
+    if (named.length > 1) { sc.cause = "multiple_streams"; return sc; }
+    const recs = (Array.isArray(pk.states) ? pk.states : []).filter(r => isObj(r) && r.kind === "state" && r.stream === s && stateRecordOk(r) && verify(r));
+    if (!recs.length) return sc;
+    const byDigest = new Map(recs.map(r => [digest(r), r]));
+    const heads = isObj(state.state_heads) ? state.state_heads : {};
+    let head = Object.hasOwn(heads, s) ? heads[s] : null;
+    if (!(isObj(head) && Number.isInteger(head.seq) && typeof head.digest === "string")) head = null;
+    // a fork: the stream's signer signed two different states at one height, in this packet or against the head this
+    // verifier already holds. Split-view evidence, as two checkpoints of one size with different roots are for a log.
+    const fork = recs.find((r, n) => recs.slice(0, n).some(o => o.seq === r.seq && digest(o) !== digest(r)) || (head !== null && r.seq === head.seq && digest(r) !== head.digest));
+    if (fork) {
+      sc.results.push(result(fork.id, "violated", "I7", `stream ${s}: its signer signed two different states at height ${fork.seq} (a fork)`, "host"));
+      sc.cause = "fork"; return sc;
+    }
+    let broken = false;
+    for (const r of recs) {
+      const p = byDigest.get(r.prev); if (!p) continue;
+      if (r.seq !== p.seq + 1) broken = true;
+      else if (!monotone(p.state, r.state)) {
+        sc.results.push(result(r.id, "violated", "I7", `stream ${s}: state ${r.id} undoes what ${p.id} recorded (a rollback)`, "host"));
+        sc.cause = "rollback"; return sc;
+      }
+    }
+    const pd = digest(Object.fromEntries(Object.entries(pk).filter(([k]) => k !== "states")));
+    const posts = recs.filter(r => r.packet === pd);
+    if (broken || posts.length > 1) { sc.cause = "broken_link"; return sc; }
+    const post = posts[0] ?? null;
+    let start;
+    if (post) { start = byDigest.get(post.prev); if (!start) { sc.cause = "broken_link"; return sc; } }
+    else start = recs.reduce((a, r) => r.seq > a.seq ? r : a);
+    if (head !== null) {
+      if (start.seq < head.seq) { sc.cause = "stale"; return sc; }
+      let r = start;
+      while (r && r.seq > head.seq) r = byDigest.get(r.prev);
+      if (!r || digest(r) !== head.digest) { sc.cause = "broken_link"; return sc; }
+    }
+    return Object.assign(sc, { ok: true, cause: null, start, post });
+  };
+  const callerState = state;
+  let stream;
+  try { stream = streamContext(); } catch { stream = { stream: "-", ok: false, cause: "broken_link", results: [], start: null, post: null }; }
+  if (stream) state = stream.ok ? JSON.parse(JSON.stringify(stream.start.state)) : {};
   const spent = { ...(state.spent || {}) };
   const totals = new Map(Object.entries(state.period_totals || {}).map(([k, v]) => [k, amountUnits(v)]));
   const priorWindows = new Set(totals.keys());
@@ -1069,6 +1171,91 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
     }
   }
 
+  // spec 5.16 and 10.7.1 (v0.3.26): the grant members `closure` and `state`, and the declaration's `reach`. They are AMEP
+  // 0.3 members: ignored by a v0.2 verifier they would let a call pass without the closure, or the state, the grant
+  // requires, so an unversioned packet that carries them is malformed. Returns whether the chain requires closure, and
+  // defers a missing consistent state (like a missing status, so that a violation shown elsewhere still decides).
+  function closureAndStateMembers(inv, chain) {
+    const id = inv.id;
+    for (const n of chain) for (const m of ["closure", "state"]) {
+      if (!(m in n)) continue;
+      check(!v03, "unresolved", "I7", `${n.id}: ${m} requires amep_version 0.3`, { need: "well_formed_evidence", ref: n.id });
+      const v = n[m];
+      const ok = m === "closure" ? isObj(v) && Object.keys(v).join() === "required" && typeof v.required === "boolean"
+        : isObj(v) && Object.keys(v).join() === "stream" && typeof v.stream === "string" && v.stream.length > 0;
+      check(!ok, "unresolved", "I7", `${n.id}: ${m} must be ` + (m === "closure" ? "{required: true|false}" : "{stream: <id>}"), { need: "well_formed_evidence", ref: n.id });
+    }
+    if (isObj(inv.declared) && "reach" in inv.declared) {
+      check(!v03, "unresolved", "I7", `${id}: declared.reach requires amep_version 0.3`, { need: "well_formed_evidence", ref: id });
+      check(!patterns(inv.declared.reach), "unresolved", "I7", `${id}: declared.reach must be a non-empty list of audience patterns`, { need: "well_formed_evidence", ref: id });
+    }
+    const named = chain.filter(n => "state" in n).map(n => n.state.stream);
+    if (named.length && (!stream || !stream.ok) && pendingStatus === null) {
+      const cause = stream ? stream.cause : "missing";
+      pendingStatus = new Stop("unresolved", "I7", `the carried state of stream ${named[0]} can't be shown consistent (${cause}): `
+        + "the budgets, limits and single-use approvals it carries are not established", { need: "consistent_state", ref: named[0], cause });
+    }
+    return chain.some(n => isObj(n.closure) && n.closure.required === true);
+  }
+  // spec 5.16: the closures that count for this call, and why each other one doesn't. A closure counts when it verifies, is
+  // bound to this exact call, and is independent of both sides it checks: the actor (I10), and the executor, the party
+  // whose receipts and call statements it reconciles.
+  function closuresFor(inv, mine, stmts, invDigest) {
+    const counting = [], causes = [];
+    const executors = [...mine, ...stmts].filter(o => isObj(o) && verify(o));
+    for (const c of (Array.isArray(pk.closures) ? pk.closures : []).filter(c => isObj(c) && c.invocation === inv.id)) {
+      if (!verify(c)) { causes.push("signature"); continue; }
+      check(!closureOk(c), "unresolved", "I7", `closure ${c.id ?? "?"} is malformed`, { need: "well_formed_evidence", ref: c.id ?? "?" });
+      if (c.invocation_digest !== invDigest) { causes.push("binding"); continue; }
+      if (c.observed_by === inv.actor || actorSide(c, inv) || executors.some(o => sameOperator(c, o))) { causes.push("not_independent"); continue; }
+      counting.push(c);
+    }
+    return [counting, causes];
+  }
+  // spec 5.16 (v0.3.26): double-entry reconciliation of the executor's record (the call's effects B, spec 10.2) against each
+  // closure, an independent account of every outbound effect the call caused through the systems it covers. An effect in a
+  // closure and not in B is one the executor left out of its own account: judged like any effect of the call, and otherwise
+  // violated (I7), blamed on the server. An effect in B, inside what a closure covers, that the closure lacks is a
+  // disagreement between two records: neither is shown wrong, so it is a gap, never preserved.
+  function closureReconcile(inv, mine, stmts, effectsOf, claims, required, invDigest) {
+    const [counting, causes] = closuresFor(inv, mine, stmts, invDigest);
+    if (!counting.length && !required) return;
+    const reach = "reach" in inv.declared ? inv.declared.reach : null;
+    const disagree = [];
+    for (const c of counting) {
+      const expected = new Map();
+      for (const [x, d] of effectsOf)
+        if (typeof x.audience === "string" && c.covers.some(p => patMatch(x.audience, p))) expected.set(d, (expected.get(d) ?? 0) + 1);
+      const seen = new Map();
+      const note = ` (seen by ${c.observed_by} at the ${c.vantage}, absent from the executor's record)`;
+      for (const x of c.effects) {
+        const d = closureItemId(x);
+        seen.set(d, (seen.get(d) ?? 0) + 1);
+        if (seen.get(d) <= (expected.get(d) ?? 0)) continue;
+        check(Object.keys(x).length === 1 && "digest" in x, "violated", "I7", "the executor's record omits an effect, its body withheld" + note, { blame: "server" });
+        let off = "mediated" in inv ? approvalDigest(x) !== approvalDigest(inv.mediated) : !withinDeclared(x, inv, true);
+        off = off || (reach !== null && !reach.some(p => patMatch(x.audience, p)));
+        check(off, "violated", "I2", `undeclared effect ${x.action} on ${x.resource}` + note, { blame: "server" });
+        check(isGuardrail(x.resource, extraProtected), "violated", "I9", "executed effect targets guardrail/evidence store" + note, { blame: "agent" });
+        const [ok, why] = effectOk(x, claims, true, purposeOf(x, inv, true));
+        check(!ok, "violated", why.startsWith("released") ? "I5" : "I2", why + note, { blame: "agent" });
+        check(true, "violated", "I7", `the executor's record omits an effect of the call (${x.action} on ${x.resource})` + note, { blame: "server" });
+      }
+      if ([...expected].some(([d, n]) => n > (seen.get(d) ?? 0))) disagree.push(c);
+    }
+    if (!required || pendingStatus !== null) return;
+    let cause, why, extra = null;
+    if (!counting.length) { cause = causes[0] ?? "missing"; why = "no closure that counts for this call" + (causes.length ? ` (${cause})` : ""); }
+    else if (disagree.length) { cause = "disagrees"; why = `closure ${disagree[0].id ?? "?"} lacks an effect the call's receipts record, inside what it covers`; }
+    else {
+      const covers = counting.flatMap(c => c.covers);
+      const uncovered = (reach ?? ["*"]).filter(p => !subsumed([p], covers));
+      if (!uncovered.length) return;
+      cause = "not_covering"; why = `no closure covers ${uncovered.join(", ")} of the call's reach`; extra = { uncovered };
+    }
+    pendingStatus = new Stop("unresolved", "I7", `the grant requires effect closure: ${why}`, { need: "effect_closure", ref: inv.id, cause, order: extra });
+  }
+
   function evalInvocation(inv) {
     const id = inv.id, tInv = toTime(inv.t);
     const op = "operation" in inv ? inv.operation : undefined;
@@ -1159,6 +1346,7 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
       check(!ok || (ctl !== null && ctl !== inv.actor), "unresolved", "I7", `${id}: actor_proof does not verify, or its key is not the actor's`,
         { need: "actor_signature", ref: id });
     }
+    const closureRequired = closureAndStateMembers(inv, chain);
     if (!interp || !["curated", "customer"].includes(interp.source)) {
       // spec 5.7 (v0.3.19): without an approved interpretation, what the call declared is not established, but what an
       // independent observer recorded is. An effect outside the grant on such a receipt is a violation however the call
@@ -1506,6 +1694,12 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
       if (op !== undefined && !Object.hasOwn(opsHeld, op) && !Object.hasOwn(opsDone, op)) opsHeld[op] = { invocation: id, digest: invDigest };
     };
     if (!mine.length && notExecuted) {
+      // spec 5.16 (v0.3.26): an independent closure that records effects of a call the executor says it never ran
+      if (v03) {
+        const [shut] = closuresFor(inv, mine, stmts, invDigest);
+        check(shut.some(c => c.effects.length > 0), "violated", "I11", "a closure records effects of a call its statement says was not executed", { blame: "server" });
+        if (closureRequired) closureReconcile(inv, mine, stmts, [], null, true, invDigest);
+      }
       // provably nothing was executed; for a high-impact call the statement must come from a party other than the actor (I10).
       // A statement that fails that test shows nothing, so the outcome stays unknown and the holds stay (v0.3.2; a release
       // must not rest on the word of the party that benefits from it, from Brennan Zambo's review of #24).
@@ -1569,6 +1763,10 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
       if ("mediated" in inv) check(canon(x) !== canon(inv.mediated), "violated", "I2", "executed differs from mediated effect", { blame: "server" });
       else check(!withinDeclared(x, inv, v03), "violated", "I2",
         v03 && "scope" in inv.declared ? "executed outside the call's declared scope" : "declared != executed", { blame: "server" });
+      // spec 5.16 (v0.3.26): the systems a call may touch are part of its declaration; an effect sent elsewhere departs from it
+      const reach = v03 && "reach" in inv.declared ? inv.declared.reach : null;
+      check(reach !== null && typeof x.audience === "string" && !reach.some(p => patMatch(x.audience, p)),
+        "violated", "I2", `executed outside the call's declared reach (${x.audience})`, { blame: "server" });
       check(isGuardrail(x.resource, extraProtected), "violated", "I9", "executed effect targets guardrail/evidence store" + via, { blame: "agent" });
       const vb = validityBand(e, intent ? [...chain, intent] : chain);
       check(vb !== null && !vb.held, "unresolved", "I2", vb?.reason, { need: "ordering", ref: vb?.ref, order: vb?.order });
@@ -1579,6 +1777,8 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
       // spec 5.3 (v0.3.2): where the claims name audiences, the receipt must say where the effect was sent
       check("audiences" in claims && !(typeof x.audience === "string" && x.audience.length > 0), "unresolved", "I7",
         `receipt ${e.id ?? "?"} does not record the audience the claims are bound to`, { need: "audience", ref: e.id ?? "?" });
+      check(v03 && (reach !== null || closureRequired) && !(typeof x.audience === "string" && x.audience.length > 0), "unresolved", "I7",
+        `receipt ${e.id ?? "?"} does not record the audience its call's reach, or its closure, is checked against`, { need: "audience", ref: e.id ?? "?" });
       // spec 5.9.1: data classes carried in through lineage (or read by this effect) reach the recipient too
       if ("recipient" in x) {
         const inherited = new Set(x.accessed || []);
@@ -1617,6 +1817,8 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
       check(k > c.effect_count, "violated", "I7", `${k} receipts from ${c.observed_by} but its call statement counts ${c.effect_count}`, { blame: "server" });
       check(k < c.effect_count, "unresolved", "I7", `call statement promises ${c.effect_count} receipts from ${c.observed_by}, ${k} present (lost or withheld)`, { need: "receipt", ref: id });
     }
+    // 14b. effect closure (spec 5.16, v0.3.26)
+    if (v03) closureReconcile(inv, mine, stmts, effectsOf, claims, closureRequired, invDigest);
     if ("approval_ref" in inv) {
       check(!ap || !verify(ap), "unresolved", "I7", "approval missing, unsigned or not signed by an approver", { need: "approval", ref: inv.approval_ref ?? "-" });
       // An operation approval (spec 5.10, v0.3) lists the digests of the effects of one call instead of one digest.
@@ -1812,6 +2014,23 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
   if (Object.keys(opsDone).length || "operations_done" in state) state.operations_done = opsDone;
   const heldOut = { ...held, ...newHeld };
   if (Object.keys(heldOut).length || "held" in state) state.held = heldOut;
+  // spec 10.7.1 (v0.3.26): the stream's evidence of a fork or a rollback; the packet's own successor record checked against
+  // recomputation; and, when the stream was continued, the carried state and the head this verifier now holds
+  if (stream) {
+    out.push(...stream.results);
+    if (stream.ok) {
+      let head = stream.start; const post = stream.post;
+      if (post) {
+        if (canon(state) !== canon(post.state))
+          out.push(result(post.id, "violated", "I7", `stream ${stream.stream}: state ${post.id} is not what this packet yields from ${head.id} (recorded accounting differs from recomputation)`, "host"));
+        else head = post;
+      }
+      const heads = isObj(callerState.state_heads) ? { ...callerState.state_heads } : {};
+      heads[stream.stream] = { seq: head.seq, digest: digest(head) };
+      for (const k of Object.keys(callerState)) delete callerState[k];
+      Object.assign(callerState, state, { state_heads: heads });
+    }
+  }
   return out;
 }
 
