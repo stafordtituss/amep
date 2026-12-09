@@ -1,0 +1,52 @@
+{
+ "principal": {
+  "kid": "principal",
+  "alg": "Ed25519",
+  "x": "59e18fbb7d72f30091bdb8183772a6ba5fda512cf198fc8208c74a3e431ef6e8",
+  "roles": [
+   "issuer"
+  ],
+  "operator": "principal-org",
+  "clock_skew": 2
+ },
+ "client-agent": {
+  "kid": "client-agent",
+  "alg": "Ed25519",
+  "x": "0e25fd1cf8cd11cb434dee71d7deedac935cd4820ccd06ade5e43030613f695d",
+  "roles": [
+   "host"
+  ],
+  "operator": "client-org",
+  "clock_skew": 2
+ },
+ "sanction-gate": {
+  "kid": "sanction-gate",
+  "alg": "Ed25519",
+  "x": "a3eee1a8d9b9d632317a470a1da9f1621001d8123f9e85fbbff9dd9e688f25cd",
+  "roles": [
+   "observer"
+  ],
+  "operator": "gate-operator",
+  "clock_skew": 2
+ },
+ "client-adapter": {
+  "kid": "client-adapter",
+  "alg": "Ed25519",
+  "x": "02b2c2b01c22ced8a92b68caf1461347528acdc320314ebbff2ad08153845f0c",
+  "roles": [
+   "observer"
+  ],
+  "operator": "client-org",
+  "clock_skew": 2
+ },
+ "gate-runtime": {
+  "kid": "gate-runtime",
+  "alg": "Ed25519",
+  "x": "5632191ec5158cad1a7dba25ad40d9d138cf50c554f52ef2c25814503af06675",
+  "roles": [
+   "host"
+  ],
+  "operator": "gate-operator",
+  "clock_skew": 2
+ }
+}

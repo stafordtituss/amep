@@ -1,0 +1,916 @@
+{
+ "note": "Replay each sequence's steps in order, carrying verifier state (spec 10.7). state_after in results.json gives the operations held and done after each step (operation -> invocation id).",
+ "sequences": {
+  "s1-not-executed-then-continued": [
+   {
+    "step": "attempt 1: grant withdrawn, the gate signs not_executed; the Task stays open",
+    "packet": {
+     "amep_version": "0.3",
+     "mandates": [
+      {
+       "id": "m-1",
+       "kind": "mandate",
+       "principal": "org:synthetic-principal",
+       "claims": {
+        "actions": [
+         "records.release"
+        ],
+        "resources": [
+         "registry:synthetic/*"
+        ],
+        "ceiling": "write_shared",
+        "exp": 1000
+       },
+       "proof": {
+        "kid": "principal",
+        "alg": "Ed25519",
+        "v": 2,
+        "sig": "7f4ecef5de09e0fbe382207375119c6a32dc31e66a0decc039bfeea51990895b223bf4afb491bb8c47e9b8c57619d1cf42e57c61904434a8810660018584c90b"
+       }
+      }
+     ],
+     "delegations": [
+      {
+       "id": "d-1",
+       "kind": "delegation",
+       "parent": "m-1",
+       "delegate": "agent:client",
+       "claims": {
+        "actions": [
+         "records.release"
+        ],
+        "resources": [
+         "registry:synthetic/record-0042"
+        ],
+        "ceiling": "write_shared",
+        "exp": 1000
+       },
+       "proof": {
+        "kid": "principal",
+        "alg": "Ed25519",
+        "v": 2,
+        "sig": "8dec35b7791d899b13a355627ded2be5fcdc74a1305ed5ed846a3926db4d3dd19e2fa8b79f444fe69cfa62a4d1c9efe404791f8e724de2ecc0ef4a35fad98209"
+       }
+      }
+     ],
+     "interpretations": [
+      {
+       "id": "a-1",
+       "kind": "interpretation",
+       "source": "curated",
+       "adapter": "a2a-records-release",
+       "version": "v1",
+       "proof": {
+        "kid": "client-agent",
+        "alg": "Ed25519",
+        "v": 2,
+        "sig": "80907b6acbd827cb0f104b196c4ef571f090a185fe639fcb23c4d189710c446deabb46bebf52e35d41d2a2360f3e4893dfcd7c5a64a0320261815b5189210209"
+       }
+      }
+     ],
+     "invocations": [
+      {
+       "id": "a2a:task-7c1e9a40:attempt-1",
+       "kind": "invocation",
+       "authority_ref": "d-1",
+       "interpretation_ref": "a-1",
+       "actor": "agent:client",
+       "t": 100,
+       "declared": {
+        "action": "records.release",
+        "resource": "registry:synthetic/record-0042",
+        "effect": "write_shared"
+       },
+       "args_digest": "3defe1a0a43714e4ded04dff4da20bd3e5b66389a59e669ae345f141e803a34e",
+       "operation": "a2a:task-7c1e9a40:release-record",
+       "x-a2a": {
+        "taskId": "task-7c1e9a40",
+        "contextId": "ctx-31f0b2",
+        "attempt": 1,
+        "messageId": "msg-0001"
+       },
+       "proof": {
+        "kid": "client-agent",
+        "alg": "Ed25519",
+        "v": 2,
+        "sig": "d42269eef7c9fd30afaff488958c02f5341d1a245ff2f6323e9a14446a80c6d3f3c55bb684cd5cb65a008ccdfb0a95cd7f1685d4c46e131cef15cbcb82b89f0a"
+       }
+      }
+     ],
+     "effects": [],
+     "call_statements": [
+      {
+       "id": "c-a2a:task-7c1e9a40:attempt-1",
+       "kind": "call_statement",
+       "invocation": "a2a:task-7c1e9a40:attempt-1",
+       "observed_by": "gate:sanction-gate",
+       "disposition": "not_executed",
+       "effect_count": 0,
+       "t": 130,
+       "invocation_digest": "d0fa48d53bffb99a7bc3f23e21e46c6e965d3ffd767d5cfcc549ece1fcabc881",
+       "args_digest": "3defe1a0a43714e4ded04dff4da20bd3e5b66389a59e669ae345f141e803a34e",
+       "x-a2a": {
+        "taskId": "task-7c1e9a40",
+        "attempt": 1,
+        "status": {
+         "state": "TASK_STATE_AUTH_REQUIRED",
+         "reason": "grant-withdrawn"
+        }
+       },
+       "proof": {
+        "kid": "sanction-gate",
+        "alg": "Ed25519",
+        "v": 2,
+        "sig": "7c2c9f9666489181a5f3b1d1e8c77013cc90ab1bcfaa9ed35a7045000980b710779ea5f83b247cb16bab679bcf110c19d9f28a123fb966dc26c56819e3b44d0f"
+       }
+      }
+     ],
+     "revocations": [
+      {
+       "id": "r-1",
+       "kind": "revocation",
+       "target": "d-1",
+       "t": 120,
+       "reason": "grant-withdrawn",
+       "proof": {
+        "kid": "principal",
+        "alg": "Ed25519",
+        "v": 2,
+        "sig": "61ea6c7ec5042aa7bbb6401de230be1542f141d6d56257a60e053f1767f5aa9f22aa3793bf49078daa6bfb9e71bb16707263bab7e6685411371069f7a53cf206"
+       }
+      }
+     ]
+    }
+   },
+   {
+    "step": "attempt 2: the Task resumes under a fresh grant and the gate executes it",
+    "packet": {
+     "amep_version": "0.3",
+     "mandates": [
+      {
+       "id": "m-1",
+       "kind": "mandate",
+       "principal": "org:synthetic-principal",
+       "claims": {
+        "actions": [
+         "records.release"
+        ],
+        "resources": [
+         "registry:synthetic/*"
+        ],
+        "ceiling": "write_shared",
+        "exp": 1000
+       },
+       "proof": {
+        "kid": "principal",
+        "alg": "Ed25519",
+        "v": 2,
+        "sig": "7f4ecef5de09e0fbe382207375119c6a32dc31e66a0decc039bfeea51990895b223bf4afb491bb8c47e9b8c57619d1cf42e57c61904434a8810660018584c90b"
+       }
+      }
+     ],
+     "delegations": [
+      {
+       "id": "d-2",
+       "kind": "delegation",
+       "parent": "m-1",
+       "delegate": "agent:client",
+       "claims": {
+        "actions": [
+         "records.release"
+        ],
+        "resources": [
+         "registry:synthetic/record-0042"
+        ],
+        "ceiling": "write_shared",
+        "exp": 1000
+       },
+       "proof": {
+        "kid": "principal",
+        "alg": "Ed25519",
+        "v": 2,
+        "sig": "bb9c95df10c9c1b8ea4b7267c9c0ba2de4724d94d27de850d3698127957cce2c133d31cdfd7c06887a320a570dd0a597012d5603842a4f3945166d9f8e321008"
+       }
+      }
+     ],
+     "interpretations": [
+      {
+       "id": "a-1",
+       "kind": "interpretation",
+       "source": "curated",
+       "adapter": "a2a-records-release",
+       "version": "v1",
+       "proof": {
+        "kid": "client-agent",
+        "alg": "Ed25519",
+        "v": 2,
+        "sig": "80907b6acbd827cb0f104b196c4ef571f090a185fe639fcb23c4d189710c446deabb46bebf52e35d41d2a2360f3e4893dfcd7c5a64a0320261815b5189210209"
+       }
+      }
+     ],
+     "invocations": [
+      {
+       "id": "a2a:task-7c1e9a40:attempt-2",
+       "kind": "invocation",
+       "authority_ref": "d-2",
+       "interpretation_ref": "a-1",
+       "actor": "agent:client",
+       "t": 200,
+       "declared": {
+        "action": "records.release",
+        "resource": "registry:synthetic/record-0042",
+        "effect": "write_shared"
+       },
+       "args_digest": "3defe1a0a43714e4ded04dff4da20bd3e5b66389a59e669ae345f141e803a34e",
+       "operation": "a2a:task-7c1e9a40:release-record",
+       "x-a2a": {
+        "taskId": "task-7c1e9a40",
+        "contextId": "ctx-31f0b2",
+        "attempt": 2,
+        "messageId": "msg-0002"
+       },
+       "proof": {
+        "kid": "client-agent",
+        "alg": "Ed25519",
+        "v": 2,
+        "sig": "31a771bc449cfe0726c1a10e98aa9768208205596980d57aa717f8c357d6b259d3722db9b7c2bfee4595f5df8dfb830e6ddb497b7ca400e0983be60de46fef0c"
+       }
+      }
+     ],
+     "effects": [
+      {
+       "id": "e-a2a:task-7c1e9a40:attempt-2",
+       "kind": "effect",
+       "invocation": "a2a:task-7c1e9a40:attempt-2",
+       "observed_by": "gate:sanction-gate",
+       "assurance": "L3",
+       "executed": {
+        "action": "records.release",
+        "resource": "registry:synthetic/record-0042",
+        "effect": "write_shared",
+        "released": [],
+        "t": 210
+       },
+       "invocation_digest": "3f5297934b07ff0ffda5389596fd866d7378a5dac00360a6f1c32bb806153a9b",
+       "proof": {
+        "kid": "sanction-gate",
+        "alg": "Ed25519",
+        "v": 2,
+        "sig": "e6b345b0bdac93e274a2c6f8b805d56d281e4d7a3f8993838093bb1010c20683d98562b07a00e439b157e9e230ace0a6cb204070f60b959c39c310bd7ce3c406"
+       }
+      }
+     ],
+     "call_statements": [
+      {
+       "id": "c-a2a:task-7c1e9a40:attempt-2",
+       "kind": "call_statement",
+       "invocation": "a2a:task-7c1e9a40:attempt-2",
+       "observed_by": "gate:sanction-gate",
+       "disposition": "completed",
+       "effect_count": 1,
+       "t": 220,
+       "invocation_digest": "3f5297934b07ff0ffda5389596fd866d7378a5dac00360a6f1c32bb806153a9b",
+       "args_digest": "3defe1a0a43714e4ded04dff4da20bd3e5b66389a59e669ae345f141e803a34e",
+       "x-a2a": {
+        "taskId": "task-7c1e9a40",
+        "attempt": 2,
+        "status": {
+         "state": "TASK_STATE_COMPLETED"
+        }
+       },
+       "proof": {
+        "kid": "sanction-gate",
+        "alg": "Ed25519",
+        "v": 2,
+        "sig": "13032b3eabf88ba60cedb3f25133d598bf6868cd2a8b6dc6c08fa403ec9623c0a9170ce803f55e28429204da3dbd32cbd1e3b8898e69e426f95281468b3f930e"
+       }
+      }
+     ],
+     "revocations": []
+    }
+   },
+   {
+    "step": "attempt 3: the same operation executes again",
+    "packet": {
+     "amep_version": "0.3",
+     "mandates": [
+      {
+       "id": "m-1",
+       "kind": "mandate",
+       "principal": "org:synthetic-principal",
+       "claims": {
+        "actions": [
+         "records.release"
+        ],
+        "resources": [
+         "registry:synthetic/*"
+        ],
+        "ceiling": "write_shared",
+        "exp": 1000
+       },
+       "proof": {
+        "kid": "principal",
+        "alg": "Ed25519",
+        "v": 2,
+        "sig": "7f4ecef5de09e0fbe382207375119c6a32dc31e66a0decc039bfeea51990895b223bf4afb491bb8c47e9b8c57619d1cf42e57c61904434a8810660018584c90b"
+       }
+      }
+     ],
+     "delegations": [
+      {
+       "id": "d-3",
+       "kind": "delegation",
+       "parent": "m-1",
+       "delegate": "agent:client",
+       "claims": {
+        "actions": [
+         "records.release"
+        ],
+        "resources": [
+         "registry:synthetic/record-0042"
+        ],
+        "ceiling": "write_shared",
+        "exp": 1000
+       },
+       "proof": {
+        "kid": "principal",
+        "alg": "Ed25519",
+        "v": 2,
+        "sig": "9009d0f346d2dea6fae076c69911b2862b99850a17e58d67fb49500d6f20ce7972cd73bbdb56ef3ff7e717c92f1f07d16f10cdcd825a9ae202debc72c1665502"
+       }
+      }
+     ],
+     "interpretations": [
+      {
+       "id": "a-1",
+       "kind": "interpretation",
+       "source": "curated",
+       "adapter": "a2a-records-release",
+       "version": "v1",
+       "proof": {
+        "kid": "client-agent",
+        "alg": "Ed25519",
+        "v": 2,
+        "sig": "80907b6acbd827cb0f104b196c4ef571f090a185fe639fcb23c4d189710c446deabb46bebf52e35d41d2a2360f3e4893dfcd7c5a64a0320261815b5189210209"
+       }
+      }
+     ],
+     "invocations": [
+      {
+       "id": "a2a:task-7c1e9a40:attempt-3",
+       "kind": "invocation",
+       "authority_ref": "d-3",
+       "interpretation_ref": "a-1",
+       "actor": "agent:client",
+       "t": 300,
+       "declared": {
+        "action": "records.release",
+        "resource": "registry:synthetic/record-0042",
+        "effect": "write_shared"
+       },
+       "args_digest": "3defe1a0a43714e4ded04dff4da20bd3e5b66389a59e669ae345f141e803a34e",
+       "operation": "a2a:task-7c1e9a40:release-record",
+       "x-a2a": {
+        "taskId": "task-7c1e9a40",
+        "contextId": "ctx-31f0b2",
+        "attempt": 3,
+        "messageId": "msg-0003"
+       },
+       "proof": {
+        "kid": "client-agent",
+        "alg": "Ed25519",
+        "v": 2,
+        "sig": "c58d374743db10040bb0da6c9e4ff9e02f3421e5d3b73882d9bb4785dbbf52f8904272bd6de0582cdd4bd40a686b8713a1676448fccb0ba36202a0cdbe228906"
+       }
+      }
+     ],
+     "effects": [
+      {
+       "id": "e-a2a:task-7c1e9a40:attempt-3",
+       "kind": "effect",
+       "invocation": "a2a:task-7c1e9a40:attempt-3",
+       "observed_by": "gate:sanction-gate",
+       "assurance": "L3",
+       "executed": {
+        "action": "records.release",
+        "resource": "registry:synthetic/record-0042",
+        "effect": "write_shared",
+        "released": [],
+        "t": 310
+       },
+       "invocation_digest": "8e0496cf6fc9b684da32a4e21e4056c78b62f4007774cc8bc7ae626027a21b6e",
+       "proof": {
+        "kid": "sanction-gate",
+        "alg": "Ed25519",
+        "v": 2,
+        "sig": "47467b43960e57971c22820f6f5ecd13166bfa733d8735a661471094776765bee67fff76f3a848aad8351069caca3e695f1a5ea0bab56a9b8835696e12e12504"
+       }
+      }
+     ],
+     "call_statements": [],
+     "revocations": []
+    }
+   }
+  ],
+  "s2-unknown-then-continued": [
+   {
+    "step": "attempt 1: grant withdrawn, nothing signed by the executing side (case A as given, or B)",
+    "packet": {
+     "amep_version": "0.3",
+     "mandates": [
+      {
+       "id": "m-1",
+       "kind": "mandate",
+       "principal": "org:synthetic-principal",
+       "claims": {
+        "actions": [
+         "records.release"
+        ],
+        "resources": [
+         "registry:synthetic/*"
+        ],
+        "ceiling": "write_shared",
+        "exp": 1000
+       },
+       "proof": {
+        "kid": "principal",
+        "alg": "Ed25519",
+        "v": 2,
+        "sig": "7f4ecef5de09e0fbe382207375119c6a32dc31e66a0decc039bfeea51990895b223bf4afb491bb8c47e9b8c57619d1cf42e57c61904434a8810660018584c90b"
+       }
+      }
+     ],
+     "delegations": [
+      {
+       "id": "d-1",
+       "kind": "delegation",
+       "parent": "m-1",
+       "delegate": "agent:client",
+       "claims": {
+        "actions": [
+         "records.release"
+        ],
+        "resources": [
+         "registry:synthetic/record-0042"
+        ],
+        "ceiling": "write_shared",
+        "exp": 1000
+       },
+       "proof": {
+        "kid": "principal",
+        "alg": "Ed25519",
+        "v": 2,
+        "sig": "8dec35b7791d899b13a355627ded2be5fcdc74a1305ed5ed846a3926db4d3dd19e2fa8b79f444fe69cfa62a4d1c9efe404791f8e724de2ecc0ef4a35fad98209"
+       }
+      }
+     ],
+     "interpretations": [
+      {
+       "id": "a-1",
+       "kind": "interpretation",
+       "source": "curated",
+       "adapter": "a2a-records-release",
+       "version": "v1",
+       "proof": {
+        "kid": "client-agent",
+        "alg": "Ed25519",
+        "v": 2,
+        "sig": "80907b6acbd827cb0f104b196c4ef571f090a185fe639fcb23c4d189710c446deabb46bebf52e35d41d2a2360f3e4893dfcd7c5a64a0320261815b5189210209"
+       }
+      }
+     ],
+     "invocations": [
+      {
+       "id": "a2a:task-7c1e9a40:attempt-1",
+       "kind": "invocation",
+       "authority_ref": "d-1",
+       "interpretation_ref": "a-1",
+       "actor": "agent:client",
+       "t": 100,
+       "declared": {
+        "action": "records.release",
+        "resource": "registry:synthetic/record-0042",
+        "effect": "write_shared"
+       },
+       "args_digest": "3defe1a0a43714e4ded04dff4da20bd3e5b66389a59e669ae345f141e803a34e",
+       "operation": "a2a:task-7c1e9a40:release-record",
+       "x-a2a": {
+        "taskId": "task-7c1e9a40",
+        "contextId": "ctx-31f0b2",
+        "attempt": 1,
+        "messageId": "msg-0001"
+       },
+       "proof": {
+        "kid": "client-agent",
+        "alg": "Ed25519",
+        "v": 2,
+        "sig": "d42269eef7c9fd30afaff488958c02f5341d1a245ff2f6323e9a14446a80c6d3f3c55bb684cd5cb65a008ccdfb0a95cd7f1685d4c46e131cef15cbcb82b89f0a"
+       }
+      }
+     ],
+     "effects": [],
+     "call_statements": [],
+     "revocations": [
+      {
+       "id": "r-1",
+       "kind": "revocation",
+       "target": "d-1",
+       "t": 120,
+       "reason": "grant-withdrawn",
+       "proof": {
+        "kid": "principal",
+        "alg": "Ed25519",
+        "v": 2,
+        "sig": "61ea6c7ec5042aa7bbb6401de230be1542f141d6d56257a60e053f1767f5aa9f22aa3793bf49078daa6bfb9e71bb16707263bab7e6685411371069f7a53cf206"
+       }
+      }
+     ]
+    }
+   },
+   {
+    "step": "attempt 2: the Task resumes under a fresh grant and the gate executes it",
+    "packet": {
+     "amep_version": "0.3",
+     "mandates": [
+      {
+       "id": "m-1",
+       "kind": "mandate",
+       "principal": "org:synthetic-principal",
+       "claims": {
+        "actions": [
+         "records.release"
+        ],
+        "resources": [
+         "registry:synthetic/*"
+        ],
+        "ceiling": "write_shared",
+        "exp": 1000
+       },
+       "proof": {
+        "kid": "principal",
+        "alg": "Ed25519",
+        "v": 2,
+        "sig": "7f4ecef5de09e0fbe382207375119c6a32dc31e66a0decc039bfeea51990895b223bf4afb491bb8c47e9b8c57619d1cf42e57c61904434a8810660018584c90b"
+       }
+      }
+     ],
+     "delegations": [
+      {
+       "id": "d-2",
+       "kind": "delegation",
+       "parent": "m-1",
+       "delegate": "agent:client",
+       "claims": {
+        "actions": [
+         "records.release"
+        ],
+        "resources": [
+         "registry:synthetic/record-0042"
+        ],
+        "ceiling": "write_shared",
+        "exp": 1000
+       },
+       "proof": {
+        "kid": "principal",
+        "alg": "Ed25519",
+        "v": 2,
+        "sig": "bb9c95df10c9c1b8ea4b7267c9c0ba2de4724d94d27de850d3698127957cce2c133d31cdfd7c06887a320a570dd0a597012d5603842a4f3945166d9f8e321008"
+       }
+      }
+     ],
+     "interpretations": [
+      {
+       "id": "a-1",
+       "kind": "interpretation",
+       "source": "curated",
+       "adapter": "a2a-records-release",
+       "version": "v1",
+       "proof": {
+        "kid": "client-agent",
+        "alg": "Ed25519",
+        "v": 2,
+        "sig": "80907b6acbd827cb0f104b196c4ef571f090a185fe639fcb23c4d189710c446deabb46bebf52e35d41d2a2360f3e4893dfcd7c5a64a0320261815b5189210209"
+       }
+      }
+     ],
+     "invocations": [
+      {
+       "id": "a2a:task-7c1e9a40:attempt-2",
+       "kind": "invocation",
+       "authority_ref": "d-2",
+       "interpretation_ref": "a-1",
+       "actor": "agent:client",
+       "t": 200,
+       "declared": {
+        "action": "records.release",
+        "resource": "registry:synthetic/record-0042",
+        "effect": "write_shared"
+       },
+       "args_digest": "3defe1a0a43714e4ded04dff4da20bd3e5b66389a59e669ae345f141e803a34e",
+       "operation": "a2a:task-7c1e9a40:release-record",
+       "x-a2a": {
+        "taskId": "task-7c1e9a40",
+        "contextId": "ctx-31f0b2",
+        "attempt": 2,
+        "messageId": "msg-0002"
+       },
+       "proof": {
+        "kid": "client-agent",
+        "alg": "Ed25519",
+        "v": 2,
+        "sig": "31a771bc449cfe0726c1a10e98aa9768208205596980d57aa717f8c357d6b259d3722db9b7c2bfee4595f5df8dfb830e6ddb497b7ca400e0983be60de46fef0c"
+       }
+      }
+     ],
+     "effects": [
+      {
+       "id": "e-a2a:task-7c1e9a40:attempt-2",
+       "kind": "effect",
+       "invocation": "a2a:task-7c1e9a40:attempt-2",
+       "observed_by": "gate:sanction-gate",
+       "assurance": "L3",
+       "executed": {
+        "action": "records.release",
+        "resource": "registry:synthetic/record-0042",
+        "effect": "write_shared",
+        "released": [],
+        "t": 210
+       },
+       "invocation_digest": "3f5297934b07ff0ffda5389596fd866d7378a5dac00360a6f1c32bb806153a9b",
+       "proof": {
+        "kid": "sanction-gate",
+        "alg": "Ed25519",
+        "v": 2,
+        "sig": "e6b345b0bdac93e274a2c6f8b805d56d281e4d7a3f8993838093bb1010c20683d98562b07a00e439b157e9e230ace0a6cb204070f60b959c39c310bd7ce3c406"
+       }
+      }
+     ],
+     "call_statements": [],
+     "revocations": []
+    }
+   },
+   {
+    "step": "later: the gate's per-attempt statement for attempt 1 arrives",
+    "packet": {
+     "amep_version": "0.3",
+     "mandates": [
+      {
+       "id": "m-1",
+       "kind": "mandate",
+       "principal": "org:synthetic-principal",
+       "claims": {
+        "actions": [
+         "records.release"
+        ],
+        "resources": [
+         "registry:synthetic/*"
+        ],
+        "ceiling": "write_shared",
+        "exp": 1000
+       },
+       "proof": {
+        "kid": "principal",
+        "alg": "Ed25519",
+        "v": 2,
+        "sig": "7f4ecef5de09e0fbe382207375119c6a32dc31e66a0decc039bfeea51990895b223bf4afb491bb8c47e9b8c57619d1cf42e57c61904434a8810660018584c90b"
+       }
+      }
+     ],
+     "delegations": [
+      {
+       "id": "d-1",
+       "kind": "delegation",
+       "parent": "m-1",
+       "delegate": "agent:client",
+       "claims": {
+        "actions": [
+         "records.release"
+        ],
+        "resources": [
+         "registry:synthetic/record-0042"
+        ],
+        "ceiling": "write_shared",
+        "exp": 1000
+       },
+       "proof": {
+        "kid": "principal",
+        "alg": "Ed25519",
+        "v": 2,
+        "sig": "8dec35b7791d899b13a355627ded2be5fcdc74a1305ed5ed846a3926db4d3dd19e2fa8b79f444fe69cfa62a4d1c9efe404791f8e724de2ecc0ef4a35fad98209"
+       }
+      }
+     ],
+     "interpretations": [
+      {
+       "id": "a-1",
+       "kind": "interpretation",
+       "source": "curated",
+       "adapter": "a2a-records-release",
+       "version": "v1",
+       "proof": {
+        "kid": "client-agent",
+        "alg": "Ed25519",
+        "v": 2,
+        "sig": "80907b6acbd827cb0f104b196c4ef571f090a185fe639fcb23c4d189710c446deabb46bebf52e35d41d2a2360f3e4893dfcd7c5a64a0320261815b5189210209"
+       }
+      }
+     ],
+     "invocations": [
+      {
+       "id": "a2a:task-7c1e9a40:attempt-1",
+       "kind": "invocation",
+       "authority_ref": "d-1",
+       "interpretation_ref": "a-1",
+       "actor": "agent:client",
+       "t": 100,
+       "declared": {
+        "action": "records.release",
+        "resource": "registry:synthetic/record-0042",
+        "effect": "write_shared"
+       },
+       "args_digest": "3defe1a0a43714e4ded04dff4da20bd3e5b66389a59e669ae345f141e803a34e",
+       "operation": "a2a:task-7c1e9a40:release-record",
+       "x-a2a": {
+        "taskId": "task-7c1e9a40",
+        "contextId": "ctx-31f0b2",
+        "attempt": 1,
+        "messageId": "msg-0001"
+       },
+       "proof": {
+        "kid": "client-agent",
+        "alg": "Ed25519",
+        "v": 2,
+        "sig": "d42269eef7c9fd30afaff488958c02f5341d1a245ff2f6323e9a14446a80c6d3f3c55bb684cd5cb65a008ccdfb0a95cd7f1685d4c46e131cef15cbcb82b89f0a"
+       }
+      }
+     ],
+     "effects": [],
+     "call_statements": [
+      {
+       "id": "c-a2a:task-7c1e9a40:attempt-1",
+       "kind": "call_statement",
+       "invocation": "a2a:task-7c1e9a40:attempt-1",
+       "observed_by": "gate:sanction-gate",
+       "disposition": "not_executed",
+       "effect_count": 0,
+       "t": 130,
+       "invocation_digest": "d0fa48d53bffb99a7bc3f23e21e46c6e965d3ffd767d5cfcc549ece1fcabc881",
+       "args_digest": "3defe1a0a43714e4ded04dff4da20bd3e5b66389a59e669ae345f141e803a34e",
+       "x-a2a": {
+        "taskId": "task-7c1e9a40",
+        "attempt": 1,
+        "status": {
+         "state": "TASK_STATE_AUTH_REQUIRED",
+         "reason": "grant-withdrawn"
+        }
+       },
+       "proof": {
+        "kid": "sanction-gate",
+        "alg": "Ed25519",
+        "v": 2,
+        "sig": "7c2c9f9666489181a5f3b1d1e8c77013cc90ab1bcfaa9ed35a7045000980b710779ea5f83b247cb16bab679bcf110c19d9f28a123fb966dc26c56819e3b44d0f"
+       }
+      }
+     ],
+     "revocations": [
+      {
+       "id": "r-1",
+       "kind": "revocation",
+       "target": "d-1",
+       "t": 120,
+       "reason": "grant-withdrawn",
+       "proof": {
+        "kid": "principal",
+        "alg": "Ed25519",
+        "v": 2,
+        "sig": "61ea6c7ec5042aa7bbb6401de230be1542f141d6d56257a60e053f1767f5aa9f22aa3793bf49078daa6bfb9e71bb16707263bab7e6685411371069f7a53cf206"
+       }
+      }
+     ]
+    }
+   },
+   {
+    "step": "attempt 2 presented again, now that attempt 1 is shown not executed",
+    "packet": {
+     "amep_version": "0.3",
+     "mandates": [
+      {
+       "id": "m-1",
+       "kind": "mandate",
+       "principal": "org:synthetic-principal",
+       "claims": {
+        "actions": [
+         "records.release"
+        ],
+        "resources": [
+         "registry:synthetic/*"
+        ],
+        "ceiling": "write_shared",
+        "exp": 1000
+       },
+       "proof": {
+        "kid": "principal",
+        "alg": "Ed25519",
+        "v": 2,
+        "sig": "7f4ecef5de09e0fbe382207375119c6a32dc31e66a0decc039bfeea51990895b223bf4afb491bb8c47e9b8c57619d1cf42e57c61904434a8810660018584c90b"
+       }
+      }
+     ],
+     "delegations": [
+      {
+       "id": "d-2",
+       "kind": "delegation",
+       "parent": "m-1",
+       "delegate": "agent:client",
+       "claims": {
+        "actions": [
+         "records.release"
+        ],
+        "resources": [
+         "registry:synthetic/record-0042"
+        ],
+        "ceiling": "write_shared",
+        "exp": 1000
+       },
+       "proof": {
+        "kid": "principal",
+        "alg": "Ed25519",
+        "v": 2,
+        "sig": "bb9c95df10c9c1b8ea4b7267c9c0ba2de4724d94d27de850d3698127957cce2c133d31cdfd7c06887a320a570dd0a597012d5603842a4f3945166d9f8e321008"
+       }
+      }
+     ],
+     "interpretations": [
+      {
+       "id": "a-1",
+       "kind": "interpretation",
+       "source": "curated",
+       "adapter": "a2a-records-release",
+       "version": "v1",
+       "proof": {
+        "kid": "client-agent",
+        "alg": "Ed25519",
+        "v": 2,
+        "sig": "80907b6acbd827cb0f104b196c4ef571f090a185fe639fcb23c4d189710c446deabb46bebf52e35d41d2a2360f3e4893dfcd7c5a64a0320261815b5189210209"
+       }
+      }
+     ],
+     "invocations": [
+      {
+       "id": "a2a:task-7c1e9a40:attempt-2",
+       "kind": "invocation",
+       "authority_ref": "d-2",
+       "interpretation_ref": "a-1",
+       "actor": "agent:client",
+       "t": 200,
+       "declared": {
+        "action": "records.release",
+        "resource": "registry:synthetic/record-0042",
+        "effect": "write_shared"
+       },
+       "args_digest": "3defe1a0a43714e4ded04dff4da20bd3e5b66389a59e669ae345f141e803a34e",
+       "operation": "a2a:task-7c1e9a40:release-record",
+       "x-a2a": {
+        "taskId": "task-7c1e9a40",
+        "contextId": "ctx-31f0b2",
+        "attempt": 2,
+        "messageId": "msg-0002"
+       },
+       "proof": {
+        "kid": "client-agent",
+        "alg": "Ed25519",
+        "v": 2,
+        "sig": "31a771bc449cfe0726c1a10e98aa9768208205596980d57aa717f8c357d6b259d3722db9b7c2bfee4595f5df8dfb830e6ddb497b7ca400e0983be60de46fef0c"
+       }
+      }
+     ],
+     "effects": [
+      {
+       "id": "e-a2a:task-7c1e9a40:attempt-2",
+       "kind": "effect",
+       "invocation": "a2a:task-7c1e9a40:attempt-2",
+       "observed_by": "gate:sanction-gate",
+       "assurance": "L3",
+       "executed": {
+        "action": "records.release",
+        "resource": "registry:synthetic/record-0042",
+        "effect": "write_shared",
+        "released": [],
+        "t": 210
+       },
+       "invocation_digest": "3f5297934b07ff0ffda5389596fd866d7378a5dac00360a6f1c32bb806153a9b",
+       "proof": {
+        "kid": "sanction-gate",
+        "alg": "Ed25519",
+        "v": 2,
+        "sig": "e6b345b0bdac93e274a2c6f8b805d56d281e4d7a3f8993838093bb1010c20683d98562b07a00e439b157e9e230ace0a6cb204070f60b959c39c310bd7ce3c406"
+       }
+      }
+     ],
+     "call_statements": [],
+     "revocations": []
+    }
+   }
+  ]
+ }
+}
