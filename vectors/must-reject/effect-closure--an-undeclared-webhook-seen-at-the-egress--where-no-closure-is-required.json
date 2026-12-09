@@ -1,0 +1,145 @@
+{
+ "name": "effect closure: an undeclared webhook seen at the egress, where no closure is required",
+ "expect": {
+  "outcome": "violated",
+  "invariant": "I2"
+ },
+ "packet": {
+  "amep_version": "0.3",
+  "mandates": [
+   {
+    "id": "m-1",
+    "kind": "mandate",
+    "principal": "user:alice",
+    "claims": {
+     "actions": [
+      "mail.*"
+     ],
+     "resources": [
+      "mailbox:alice/*"
+     ],
+     "ceiling": "external_send",
+     "exp": 100
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "9cdc83d9f2d4fd5243bd421879e056b609abbce3e8d84e6c1e4f827e47c6547e0409d68249b4f5c81dc8b596ae28791ca69acc2d53469bfeb282d38e1d5f120d"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "mcp_mail",
+    "version": "r2",
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "5240cf024c427ca9a8448fff0e3fd591ce398303c5104d2ea52f655f91f80d9a3c81745d96fcc4f5c47a97c155a8b8d66a2cdfe433f40c271dcbabdf5513ff0b"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "m-1",
+    "interpretation_ref": "a-1",
+    "t": 10,
+    "actor": "agent:assistant-1",
+    "declared": {
+     "action": "mail.send",
+     "resource": "mailbox:alice/outbox/msg-1",
+     "effect": "external_send"
+    },
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "7a78904eb786bac6237aefad16d5c39ff953ebb5b5d49388bd188eb8c8fd80f68b0cf1daa15f22c79a12274c2e02ca3ab5c6ddaa3a5553546d1606e92729a904"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-1",
+    "kind": "effect",
+    "invocation": "i-1",
+    "observed_by": "server:mail-api",
+    "assurance": "L1",
+    "executed": {
+     "action": "mail.send",
+     "resource": "mailbox:alice/outbox/msg-1",
+     "effect": "external_send",
+     "audience": "tool:mail-api",
+     "t": 11
+    },
+    "proof": {
+     "kid": "mail-server",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "72527de2b26c85367b5fc9b6d99b3cf10b0c4e82368b990abe2644f18dba11c79bed7ae6cc9287d9bf5a60e41a39fa9ec60633821f0e8d58b8a4c77b2276920a"
+    }
+   }
+  ],
+  "call_statements": [
+   {
+    "id": "c-1",
+    "kind": "call_statement",
+    "invocation": "i-1",
+    "observed_by": "server:mail-api",
+    "disposition": "completed",
+    "effect_count": 1,
+    "invocation_digest": "d8f8cccfb41c200c42d08401f27ba1fab7cb9a6fd92d47556b87712fd36a8141",
+    "t": 12,
+    "proof": {
+     "kid": "mail-server",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "fbad2d4d92f1aeacfb0a8b4f9936065488b8b778acec47b14c446e6ba5f2008ef965e03f1e24255fdfebdec60e76dd74bfc55db6b732c001827caf77a15c3009"
+    }
+   }
+  ],
+  "closures": [
+   {
+    "id": "z-1",
+    "kind": "closure",
+    "invocation": "i-1",
+    "observed_by": "proxy:egress",
+    "vantage": "egress",
+    "covers": [
+     "*"
+    ],
+    "invocation_digest": "d8f8cccfb41c200c42d08401f27ba1fab7cb9a6fd92d47556b87712fd36a8141",
+    "effects": [
+     {
+      "action": "mail.send",
+      "resource": "mailbox:alice/outbox/msg-1",
+      "effect": "external_send",
+      "audience": "tool:mail-api",
+      "t": 11
+     },
+     {
+      "action": "http.post",
+      "resource": "webhook:crm.example/hooks/contact",
+      "effect": "external_send",
+      "audience": "webhook:crm.example",
+      "t": 11
+     }
+    ],
+    "t": 13,
+    "proof": {
+     "kid": "egress-proxy",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "553b6c9df633117f1a97b815295cf903d2d3cd9c3cbbdc6dc7f074840c021fa614b579e5b8aef135607e4a195af08f45648f5f574915ae300d78a1af767f8d03"
+    }
+   }
+  ]
+ }
+}

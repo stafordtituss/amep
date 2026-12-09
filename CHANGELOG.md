@@ -5,6 +5,29 @@ Specification drafts, conformance-suite versions and package versions are listed
 
 
 
+## Effect closure and signed carried state (suite v0.3.26, unreleased)
+
+Closes the remaining gaps from an outside review. Its other gap, the order of a revocation and an action on different clocks, is covered by time evidence (suite v0.3.25). The two closed here:
+- a verdict could say `preserved` about less than the whole action: an executor could sign `completed` with one effect while an undeclared downstream effect, such as a webhook, also happened;
+- a rolled-back or forked verifier state went undetected across packets, for example a spent budget reset or a used single-use approval forgotten.
+
+The research note `docs/research/effect-closure-and-state-chain.md` surveys the prior art: egress gateways, eBPF observation, trace context, MCP tool annotations, SLSA hermetic builds, double-entry reconciliation, in-toto and SCITT, RFC 9162 consistency, C2SP witnesses, CONIKS, SUNDR fork consistency, TUF rollback protection, Memoir and ROTE. It also sets out what AMEP adds to each.
+
+- **Spec 5.16, effect closure.**
+  - **Reach:** a call declares the systems it may touch (`declared.reach`). A receipt elsewhere is `violated` (I2), blamed on the server.
+  - **Closure:** a `closure` (role `observer`, vantage `egress` or `receiver`) is a signed account of every outbound effect one call caused through the systems it `covers`. It counts only if it is independent of both the actor and the executor.
+  - **Reconciliation:** closures are reconciled with the executor's receipts as two books. An effect the closure shows and the record lacks is judged like any effect of the call: undeclared (I2, server), outside the grant (I2 or I5, agent), or otherwise an accounting mismatch (I7, server). A closure that lists effects for a call reported `not_executed` is `violated` (I11).
+  - **Requirement:** a grant with `closure: { "required": true }` is `preserved` only with closures that cover the call's reach and agree with its receipts. Otherwise the result is `unresolved` (I7), need `effect_closure`, with a cause (`missing`, `signature`, `binding`, `not_independent`, `disagrees` or `not_covering`, with `uncovered`).
+- **Spec 10.7.1, signed carried state.**
+  - **Streams:** a grant may name a stream (`state: { "stream": <id> }`). Its carried state then comes from `state` records signed by the host, each naming its predecessor and the packet that advanced it, not from the verifier's unsigned state.
+  - **Fork:** two records at one height, in the packet or against the head the verifier holds (`state_heads`), are `violated` (I7), blamed on the host.
+  - **Rollback:** a record that undoes its predecessor (spending or a period total lower, an approval use or a completed operation gone) is `violated` (I7), blamed on the host.
+  - **Recomputation:** the packet's successor record must equal the state its evaluation yields, or it is `violated` (I7), blamed on the host.
+  - **Missing link:** a missing record, a broken link, a stale start or more than one stream is `unresolved` (I7), need `consistent_state`, with a cause.
+  - Resolves open issue E.3. Witnessing state records across verifiers stays open, and closure over a window is new open issue E.6.
+- **New members:** grant members `closure` and `state`; `declared.reach`; packet members `closures` and `states`. Schemas, CDDL and the SDKs' `packet()` are updated to match.
+- **Suite v0.3.26:** 541 core vectors (141 positive, 400 must-reject), 31 new: 18 for closure and 13 for carried state, including forks, rollbacks and a successor that doesn't match recomputation. With 16 approval-path and 23 delegation-continuity vectors, 580 in all. **No existing vector changes outcome.** Both reference verifiers agree on every result, blame and gap, and on the carried state they return.
+
 ## Time evidence, notice and trust basis for orderings (suite v0.3.25, unreleased)
 
 From the W3C Agent Declaration and Assurance CG's first worked case (public-adacg, 8 December 2026), stafordtituss/amep#133. Bae (iLands) asked who supplies an action's time, and whether they gain from the order; Michael Barbosa and Stephen D. Smith worked the case with him. A revocation the authority signs settles when it took effect. The action's time was still taken from whichever record carried it, even a record from the authority's own side, which gains if the action lands after its revocation.

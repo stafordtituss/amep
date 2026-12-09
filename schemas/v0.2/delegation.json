@@ -51,6 +51,33 @@
    "type": "string",
    "pattern": "^[0-9a-f]{64}$"
   },
+  "closure": {
+   "description": "Calls under this grant need an effect closure to be preserved (spec 5.16, v0.3.26).",
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "required"
+   ],
+   "properties": {
+    "required": {
+     "type": "boolean"
+    }
+   }
+  },
+  "state": {
+   "description": "The carried state of calls under this grant is the named stream's signed state (spec 10.7.1, v0.3.26).",
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "stream"
+   ],
+   "properties": {
+    "stream": {
+     "type": "string",
+     "minLength": 1
+    }
+   }
+  },
   "token": {
    "$ref": "common.json#/$defs/token"
   },

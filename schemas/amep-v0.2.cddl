@@ -21,6 +21,8 @@ amep-packet = {
   ? inclusions: [* inclusion]                  ; spec 5.12.7 (v0.3.24)
   ? timestamps: [* timestamp]                  ; spec 5.12.8 (v0.3.25)
   ? beacons: [* beacon]                        ; spec 5.12.8 (v0.3.25)
+  ? closures: [* effect-closure]               ; spec 5.16 (v0.3.26)
+  ? states: [* state-record]                   ; spec 10.7.1 (v0.3.26)
   ? pinned_adapters: { * tstr => tstr }         ; adapter id => approved version
   * extension-key => any
 }
@@ -74,6 +76,7 @@ declared-effect = {
   action: tstr, resource: tstr, effect: effect-class
   ? scope: grant                               ; v0.3.3: a call whose effects are not known in advance (spec 5.8)
   ? purpose: tstr .size (1..256)               ; v0.3.6: the purpose the call acts for (spec 5.8.3)
+  ? reach: [+ tstr .size (1..256)]             ; v0.3.26: the systems the call may touch, as audience patterns (spec 5.16)
 }
 
 ; source token of a mandate or delegation (spec/profiles/); value only for expired or holder-bound tokens
@@ -110,6 +113,8 @@ principal-mandate = {                          ; [issuer]
   ? standing: { status_ref: tstr, ? by: lifecycle-signers }     ; v0.3.18: where the principal's standing to grant can be checked (spec 5.12.4); by: v0.3.23
   ? issued_at: amep-time                       ; v0.3.22: the issuer's claimed time of signing (spec 12.4)
   ? gate: { required: bool, ? policy_digest: tstr }   ; v0.3.24: exercised only through a gate (spec 5.13.2)
+  ? closure: { required: bool }               ; v0.3.26: calls need an effect closure to be preserved (spec 5.16)
+  ? state: { stream: tstr .size (1..1024) }    ; v0.3.26: the carried state is this stream's signed state (spec 10.7.1)
   ? token: source-token
   ? proof: proof
   * extension-key => any
@@ -123,6 +128,8 @@ delegation = {                                 ; [issuer, host]
   ? issued_at: amep-time                       ; v0.3.22: the issuer's claimed time of signing (spec 12.4)
   ? gate: { required: bool, ? policy_digest: tstr }   ; v0.3.24: exercised only through a gate (spec 5.13.2)
   ? parent_digest: hex-digest                  ; v0.3.22: a citation of the exact parent grant (spec 12.4.1)
+  ? closure: { required: bool }               ; v0.3.26: calls need an effect closure to be preserved (spec 5.16)
+  ? state: { stream: tstr .size (1..1024) }    ; v0.3.26: the carried state is this stream's signed state (spec 10.7.1)
   ? token: source-token
   ? proof: proof
   * extension-key => any
@@ -325,6 +332,40 @@ inclusion = {                                  ; spec 5.12.7 (v0.3.24): RFC 9162
   index: uint
   size: uint .ge 1
   path: [* hex-digest]
+}
+
+effect-closure = {                             ; [observer] spec 5.16 (v0.3.26): every outbound effect of one call, from an independent vantage
+  id: ref, kind: "closure"
+  invocation: ref
+  observed_by: tstr .size (1..1024)
+  vantage: "egress" / "receiver"
+  covers: [+ tstr .size (1..256)]              ; audience patterns of the systems this vantage sees
+  invocation_digest: hex-digest
+  effects: [* (closure-body / { digest: hex-digest })]   ; a body, or, withheld, its identity digest
+  t: amep-time
+  ? proof: proof
+  * extension-key => any
+}
+closure-body = {
+  action: tstr
+  resource: tstr
+  effect: effect-class
+  audience: tstr .size (1..256)
+  t: amep-time
+  * tstr => any
+}
+
+state-record = {                               ; [host] spec 10.7.1 (v0.3.26): a stream's carried state, chained to its predecessor
+  id: ref, kind: "state"
+  stream: tstr .size (1..1024)
+  seq: uint
+  ? prev: hex-digest                           ; absent only at seq 0
+  ? packet: hex-digest                         ; the packet, without states, that advanced prev to this record
+  state: { ? spent: { * tstr => uint }, ? approvals_used: { * tstr => [tstr, tstr] }, ? period_totals: { * tstr => amount },
+           ? held: { * tstr => any }, ? approvals_held: { * tstr => any }, ? operations_held: { * tstr => any }, ? operations_done: { * tstr => any } }
+  t: amep-time
+  ? proof: proof
+  * extension-key => any
 }
 
 enforcement = {

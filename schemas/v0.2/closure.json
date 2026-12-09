@@ -1,0 +1,95 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://amep.example/schemas/v0.2/closure.json",
+ "title": "closure",
+ "description": "EffectClosure (spec 5.16, v0.3.26). Signed by role observer: an account, independent of the actor and of the executor, of every outbound effect one call caused through the systems it covers.",
+ "type": "object",
+ "required": [
+  "kind",
+  "id",
+  "invocation",
+  "observed_by",
+  "vantage",
+  "covers",
+  "invocation_digest",
+  "effects",
+  "t"
+ ],
+ "properties": {
+  "kind": {
+   "const": "closure"
+  },
+  "id": {
+   "$ref": "common.json#/$defs/ref"
+  },
+  "invocation": {
+   "$ref": "common.json#/$defs/ref"
+  },
+  "observed_by": {
+   "type": "string",
+   "minLength": 1
+  },
+  "vantage": {
+   "description": "egress: on the executor's outbound path; receiver: the receiving system.",
+   "enum": [
+    "egress",
+    "receiver"
+   ]
+  },
+  "covers": {
+   "description": "Audience patterns of the systems whose traffic this vantage sees.",
+   "type": "array",
+   "minItems": 1,
+   "items": {
+    "type": "string",
+    "minLength": 1
+   }
+  },
+  "invocation_digest": {
+   "type": "string",
+   "pattern": "^[0-9a-f]{64}$"
+  },
+  "effects": {
+   "description": "Every outbound effect attributed to the call: an executed-effect body with its audience, or, withheld, its identity digest.",
+   "type": "array",
+   "items": {
+    "oneOf": [
+     {
+      "$ref": "common.json#/$defs/executed_body",
+      "required": [
+       "action",
+       "resource",
+       "effect",
+       "t",
+       "audience"
+      ]
+     },
+     {
+      "type": "object",
+      "required": [
+       "digest"
+      ],
+      "additionalProperties": false,
+      "properties": {
+       "digest": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{64}$"
+       }
+      }
+     }
+    ]
+   }
+  },
+  "t": {
+   "$ref": "common.json#/$defs/time"
+  },
+  "proof": {
+   "$ref": "common.json#/$defs/proof"
+  }
+ },
+ "patternProperties": {
+  "^x-": {},
+  "\\.": {}
+ },
+ "additionalProperties": false
+}

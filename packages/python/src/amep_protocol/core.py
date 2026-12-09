@@ -33,6 +33,8 @@ SIGNER_ROLES = {
     "interpretation": {"host"}, "invocation": {"host"}, "decision": {"host"},
     "effect": {"observer"}, "approval": {"approver"}, "finding": {"host", "observer"},
     "call_statement": {"observer"},
+    "closure": {"observer"},                                                          # spec 5.16 (v0.3.26)
+    "state": {"host"},                                                                # spec 10.7.1 (v0.3.26)
     # spec 5.8.4 (v0.3.13): the actor's own signature over its invocation, from a key with the agent role
     "invocation.actor": {"agent"},
 }
@@ -816,8 +818,9 @@ def time_evidence_problem(packet: dict):
 
 
 def evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None = None) -> list[Result]:
-    """state (spec 10.6): carries approval use, risk-budget spending and per-period limit totals across packets.
-    Read on entry, updated on exit."""
+    """state (spec 10.7): carries approval use, risk-budget spending and per-period limit totals across packets.
+    Read on entry, updated on exit. spec 10.7.1 (v0.3.26): where a grant names a stream, the carried state comes from the
+    stream's signed records instead, and `state_heads` in state holds the head of each stream this verifier has seen."""
     if not isinstance(packet, dict):
         return [Result("-", "unresolved", "I7", "packet is not a JSON object", gaps=[{"need": "well_formed_packet", "ref": "-"}])]
     bad = unsafe_number(packet)
@@ -858,6 +861,14 @@ def evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None = 
     revocations, statuses = packet.get("revocations", []), packet.get("statuses", [])
     effects = packet.get("effects", [])
     state = {} if state is None else state
+    # spec 10.7.1 (v0.3.26): a stream's signed state replaces the verifier's unsigned input, which then isn't used
+    try:
+        stream = _stream_context(packet, keys, state)
+    except (Malformed, KeyError, TypeError, ValueError, AttributeError):
+        stream = {"stream": "-", "ok": False, "cause": "broken_link", "results": [], "start": None, "post": None}
+    caller_state = state
+    if stream is not None:
+        state = json.loads(json.dumps(stream["start"]["state"])) if stream["ok"] else {}
     spent: dict[str, int] = dict(state.get("spent", {}))
     totals: dict[str, int] = {k: amount_units(v) for k, v in state.get("period_totals", {}).items()}
     prior_windows = set(totals)
@@ -1333,7 +1344,8 @@ def evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None = 
            "appr_held": {a: h for a, h in appr_held_in.items() if h["digest"] not in present},
            # spec 5.8.1 (v0.3.2): an attempt recorded in state but present in this packet is decided afresh here
            "ops_held": {o: h for o, h in ops_held_in.items() if h["digest"] not in present},
-           "ops_done": {o: h for o, h in ops_done_in.items() if h["digest"] not in present}}
+           "ops_done": {o: h for o, h in ops_done_in.items() if h["digest"] not in present},
+           "stream": stream}
     call_statements = [c for c in packet.get("call_statements", []) if isinstance(c, dict)]
 
     def settle(inv):
@@ -1465,7 +1477,159 @@ def evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None = 
     held_out = {**ctx["held"], **ctx["new_held"]}
     if held_out or "held" in state:
         state["held"] = held_out
+    if stream is not None:
+        out += _stream_close(stream, state, caller_state)
     return out
+
+
+def _stream_close(sc, work, state) -> list:
+    """spec 10.7.1 (v0.3.26): the stream's evidence of a fork or a rollback; the packet's own successor record checked
+    against recomputation; and, when the stream was continued, the carried state and the head this verifier now holds."""
+    out = list(sc["results"])
+    if not sc["ok"]:
+        return out
+    head, post = sc["start"], sc["post"]
+    if post is not None:
+        if canon(work) != canon(post["state"]):
+            out.append(Result(post["id"], "violated", "I7", f"stream {sc['stream']}: state {post['id']} is not what this packet yields from "
+                              f"{head['id']} (recorded accounting differs from recomputation)", blame="host"))
+        else:
+            head = post
+    heads = dict(state["state_heads"]) if isinstance(state.get("state_heads"), dict) else {}
+    heads[sc["stream"]] = {"seq": head["seq"], "digest": digest(head)}
+    state.clear()
+    state.update(work)
+    state["state_heads"] = heads
+    return out
+
+
+def _carried_state_ok(st) -> bool:
+    """spec 10.7.1: the state a state record carries is the carried state of spec 10.7, and nothing else."""
+    if not isinstance(st, dict) or any(m not in STATE_MEMBERS for m in st):
+        return False
+    try:
+        sp, au, pt = st.get("spent", {}), st.get("approvals_used", {}), st.get("period_totals", {})
+        if not (isinstance(sp, dict) and all(isinstance(v, (int, float)) and not isinstance(v, bool) and v == int(v) and v >= 0 for v in sp.values())):
+            return False
+        if not (isinstance(au, dict) and all(isinstance(v, list) and len(v) == 2 and all(isinstance(x, str) for x in v) for v in au.values())):
+            return False
+        if not isinstance(pt, dict):
+            return False
+        for v in pt.values():
+            amount_units(v)
+        held_of(st)
+        approvals_held_of(st)
+        operations_of(st, "operations_held")
+        operations_of(st, "operations_done")
+    except (Malformed, TypeError, ValueError, AttributeError, KeyError, OverflowError):
+        return False
+    return True
+
+
+def _state_record_ok(r) -> bool:
+    if not (isinstance(r.get("id"), str) and r["id"] and isinstance(r.get("seq"), int) and not isinstance(r.get("seq"), bool) and r["seq"] >= 0):
+        return False
+    if (r["seq"] == 0) != ("prev" not in r):
+        return False
+    if any(m in r and not (isinstance(r[m], str) and _HEX64.match(r[m])) for m in ("prev", "packet")):
+        return False
+    try:
+        to_time(r.get("t"))
+    except (Malformed, TypeError, ValueError):
+        return False
+    return _carried_state_ok(r.get("state"))
+
+
+def _monotone(a: dict, b: dict) -> bool:
+    """spec 10.7.1: what a stream only ever adds to. Spending and period totals never fall, and a recorded approval use or
+    completed operation is never forgotten. Holds may be released, so they are not compared."""
+    for k, v in a.get("spent", {}).items():
+        if b.get("spent", {}).get(k, -1) < v:
+            return False
+    for k, v in a.get("period_totals", {}).items():
+        if k not in b.get("period_totals", {}) or amount_units(b["period_totals"][k]) < amount_units(v):
+            return False
+    for m in ("approvals_used", "operations_done"):
+        for k, v in a.get(m, {}).items():
+            if b.get(m, {}).get(k) != v:
+                return False
+    return True
+
+
+def _stream_context(packet, keys, state):
+    """spec 10.7.1 (v0.3.26): where a grant names a stream, the carried state is a hash-chained, signed record, not the
+    verifier's own unsigned input. Finds the record this packet starts from, and the evidence of a fork or a rollback."""
+    if not isinstance(packet, dict) or packet.get("amep_version") != "0.3" or unsafe_number(packet) or malformed_reason(packet):
+        return None
+    named = sorted({n["state"]["stream"] for kind in ("mandates", "delegations")
+                    for n in (packet.get(kind) if isinstance(packet.get(kind), list) else [])
+                    if isinstance(n, dict) and isinstance(n.get("state"), dict) and isinstance(n["state"].get("stream"), str) and n["state"]["stream"]})
+    if not named:
+        return None
+    s = named[0]
+    sc = {"stream": s, "ok": False, "cause": "missing", "results": [], "start": None, "post": None}
+    if len(named) > 1:
+        sc["cause"] = "multiple_streams"
+        return sc
+    raw = packet.get("states") if isinstance(packet.get("states"), list) else []
+    recs = [r for r in raw if isinstance(r, dict) and r.get("kind") == "state" and r.get("stream") == s and _state_record_ok(r)
+            and verify_sig(r, keys, require_v2=True)]
+    if not recs:
+        return sc
+    by_digest = {digest(r): r for r in recs}
+    heads = state.get("state_heads") if isinstance(state.get("state_heads"), dict) else {}
+    head = heads.get(s)
+    if not (isinstance(head, dict) and isinstance(head.get("seq"), int) and not isinstance(head.get("seq"), bool)
+            and isinstance(head.get("digest"), str)):
+        head = None
+    # a fork: the stream's signer signed two different states at one height, in this packet or against the head this
+    # verifier already holds. Split-view evidence, as two checkpoints of one size with different roots are for a log.
+    fork = None
+    for n, r in enumerate(recs):
+        if any(o["seq"] == r["seq"] and digest(o) != digest(r) for o in recs[:n]) or (
+                head is not None and r["seq"] == head["seq"] and digest(r) != head["digest"]):
+            fork = r
+            break
+    if fork is not None:
+        sc["results"].append(Result(fork["id"], "violated", "I7", f"stream {s}: its signer signed two different states at height {fork['seq']} (a fork)", blame="host"))
+        sc["cause"] = "fork"
+        return sc
+    broken = False
+    for r in recs:
+        p = by_digest.get(r.get("prev"))
+        if p is None:
+            continue
+        if r["seq"] != p["seq"] + 1:
+            broken = True
+        elif not _monotone(p["state"], r["state"]):
+            sc["results"].append(Result(r["id"], "violated", "I7", f"stream {s}: state {r['id']} undoes what {p['id']} recorded (a rollback)", blame="host"))
+            sc["cause"] = "rollback"
+            return sc
+    pd = digest({k: v for k, v in packet.items() if k != "states"})
+    posts = [r for r in recs if r.get("packet") == pd]
+    if broken or len(posts) > 1:
+        sc["cause"] = "broken_link"
+        return sc
+    post = posts[0] if posts else None
+    if post is not None:
+        start = by_digest.get(post.get("prev"))
+        if start is None:
+            sc["cause"] = "broken_link"
+            return sc
+    else:
+        start = max(recs, key=lambda r: r["seq"])
+    if head is not None:
+        if start["seq"] < head["seq"]:
+            sc["cause"] = "stale"
+            return sc
+        r = start
+        while r is not None and r["seq"] > head["seq"]:
+            r = by_digest.get(r.get("prev"))
+        if r is None or digest(r) != head["digest"]:
+            sc["cause"] = "broken_link"
+            return sc
+    sc.update(ok=True, cause=None, start=start, post=post)
+    return sc
 
 
 def evaluate_text(text: str, keys: dict, extra_protected=(), state: dict | None = None) -> list[Result]:
@@ -1574,6 +1738,151 @@ def _admission(e, inv, eff_claims, extra_protected, ctx, nodes=()):
     except (Malformed, KeyError, TypeError, ValueError, AttributeError):
         return
     _check(not ok, "violated", "I5" if why.startswith("released") else "I2", why + note, blame="agent")
+
+
+# ---------------- effect closure (spec 5.16, v0.3.26) and signed carried state (spec 10.7.1, v0.3.26) ----------------
+CLOSURE_VANTAGES = ("egress", "receiver")
+STATE_MEMBERS = ("spent", "approvals_used", "period_totals", "held", "approvals_held", "operations_held", "operations_done")
+_HEX64 = re.compile(r"^[0-9a-f]{64}$")
+
+
+def _patterns(v) -> bool:
+    return isinstance(v, list) and bool(v) and all(isinstance(p, str) and p for p in v)
+
+
+def _closure_and_state_members(inv, chain, ctx) -> bool:
+    """spec 5.16 and 10.7.1 (v0.3.26): the grant members `closure` and `state`, and the declaration's `reach`. They are
+    AMEP 0.3 members: ignored by a v0.2 verifier they would let a call pass without the closure, or the state, the
+    grant requires, so an unversioned packet that carries them is malformed. Returns whether the chain requires closure,
+    and defers a missing consistent state (like a missing status, so that a violation shown elsewhere still decides)."""
+    rid = inv["id"]
+    for n in chain:
+        for m in ("closure", "state"):
+            if m not in n:
+                continue
+            _check(not ctx["v03"], "unresolved", "I7", f"{n['id']}: {m} requires amep_version 0.3", need="well_formed_evidence", ref=n["id"])
+            v = n[m]
+            ok = (isinstance(v, dict) and set(v) == {"required"} and isinstance(v["required"], bool)) if m == "closure" else (
+                isinstance(v, dict) and set(v) == {"stream"} and isinstance(v["stream"], str) and bool(v["stream"]))
+            _check(not ok, "unresolved", "I7", f"{n['id']}: {m} must be " + ("{required: true|false}" if m == "closure" else "{stream: <id>}"),
+                   need="well_formed_evidence", ref=n["id"])
+    if "reach" in (inv.get("declared") or {}):
+        _check(not ctx["v03"], "unresolved", "I7", f"{rid}: declared.reach requires amep_version 0.3", need="well_formed_evidence", ref=rid)
+        _check(not _patterns(inv["declared"]["reach"]), "unresolved", "I7", f"{rid}: declared.reach must be a non-empty list of audience patterns",
+               need="well_formed_evidence", ref=rid)
+    named = [n["state"]["stream"] for n in chain if "state" in n]
+    sc = ctx["stream"]
+    if named and (sc is None or not sc["ok"]) and ctx["pending_status"] is None:
+        cause = sc["cause"] if sc is not None else "missing"
+        ctx["pending_status"] = Stop("unresolved", "I7", f"the carried state of stream {named[0]} can't be shown consistent ({cause}): "
+                                     "the budgets, limits and single-use approvals it carries are not established", need="consistent_state",
+                                     ref=named[0], cause=cause)
+    return any(isinstance(n.get("closure"), dict) and n["closure"].get("required") is True for n in chain)
+
+
+def _closure_ok(c) -> bool:
+    """spec 5.16: a closure's form. Each listed effect is an executed-effect body with its audience, or, withheld, only
+    its identity digest."""
+    def item_ok(x):
+        if not isinstance(x, dict):
+            return False
+        if set(x) == {"digest"}:
+            return isinstance(x["digest"], str) and _HEX64.match(x["digest"]) is not None
+        if not (isinstance(x.get("action"), str) and isinstance(x.get("resource"), str) and x.get("effect") in CEILING
+                and isinstance(x.get("audience"), str) and x["audience"] and "t" in x):
+            return False
+        try:
+            to_time(x["t"])
+        except (Malformed, TypeError, ValueError):
+            return False
+        return True
+    try:
+        to_time(c.get("t"))
+    except (Malformed, TypeError, ValueError):
+        return False
+    return (c.get("vantage") in CLOSURE_VANTAGES and _patterns(c.get("covers")) and isinstance(c.get("observed_by"), str)
+            and bool(c["observed_by"]) and isinstance(c.get("invocation_digest"), str) and _HEX64.match(c["invocation_digest"]) is not None
+            and isinstance(c.get("effects"), list) and all(item_ok(x) for x in c["effects"]))
+
+
+def _closures(inv, packet, mine, stmts, vsig, ctx, inv_digest):
+    """spec 5.16: the closures that count for this call, and why each other one doesn't. A closure counts when it verifies,
+    is bound to this exact call, and is independent of both sides it checks: the actor (I10), and the executor, the party
+    whose receipts and call statements it reconciles."""
+    rid = inv["id"]
+    raw = packet.get("closures", []) if isinstance(packet.get("closures"), list) else []
+    counting, causes = [], []
+    executors = [o for o in list(mine) + list(stmts) if isinstance(o, dict) and vsig(o)]
+    for c in [c for c in raw if isinstance(c, dict) and c.get("invocation") == rid]:
+        if not vsig(c):
+            causes.append("signature")
+            continue
+        _check(not _closure_ok(c), "unresolved", "I7", f"closure {c.get('id', '?')} is malformed", need="well_formed_evidence", ref=c.get("id", "?"))
+        if c["invocation_digest"] != inv_digest:
+            causes.append("binding")
+            continue
+        if (c["observed_by"] == inv.get("actor") or ctx["actor_side"](c, inv)
+                or any(ctx["same_operator"](c, o) for o in executors)):
+            causes.append("not_independent")
+            continue
+        counting.append(c)
+    return counting, causes
+
+
+def _closure_item_id(x) -> str:
+    return x["digest"] if set(x) == {"digest"} else approval_digest(x)
+
+
+def _closure_reconcile(inv, packet, mine, stmts, effects_of, eff_claims, required, vsig, extra_protected, ctx, inv_digest):
+    """spec 5.16 (v0.3.26): double-entry reconciliation of the executor's record (the call's effects B, spec 10.2) against
+    each closure: an independent account of every outbound effect the call caused, through the systems the closure
+    covers. An effect in a closure and not in B is one the executor left out of its own account: judged like any effect of
+    the call, and otherwise violated (I7), blamed on the server. An effect in B, inside what a closure covers, that the
+    closure lacks is a disagreement between two records: neither is shown wrong, so it is a gap, never preserved."""
+    rid = inv["id"]
+    counting, causes = _closures(inv, packet, mine, stmts, vsig, ctx, inv_digest)
+    if not counting and not required:
+        return
+    declared, reach = inv["declared"], inv["declared"].get("reach")
+    disagree = []
+    for c in counting:
+        covers = c["covers"]
+        expected: dict = {}
+        for x, d, _obs in effects_of:
+            if isinstance(x.get("audience"), str) and any(pat_match(x["audience"], p) for p in covers):
+                expected[d] = expected.get(d, 0) + 1
+        seen: dict = {}
+        note = f" (seen by {c['observed_by']} at the {c['vantage']}, absent from the executor's record)"
+        for x in c["effects"]:
+            d = _closure_item_id(x)
+            seen[d] = seen.get(d, 0) + 1
+            if seen[d] <= expected.get(d, 0):
+                continue
+            _check(set(x) == {"digest"}, "violated", "I7", "the executor's record omits an effect, its body withheld" + note, blame="server")
+            off = (approval_digest(x) != approval_digest(inv["mediated"])) if "mediated" in inv else not within_declared(x, inv, True)
+            off = off or (reach is not None and not any(pat_match(x["audience"], p) for p in reach))
+            _check(off, "violated", "I2", f"undeclared effect {x['action']} on {x['resource']}" + note, blame="server")
+            _check(is_guardrail(x["resource"], extra_protected), "violated", "I9", "executed effect targets guardrail/evidence store" + note, blame="agent")
+            ok, why = effect_ok(x, eff_claims, True, purpose_of(x, inv, True))
+            _check(not ok, "violated", "I5" if why.startswith("released") else "I2", why + note, blame="agent")
+            _check(True, "violated", "I7", f"the executor's record omits an effect of the call ({x['action']} on {x['resource']})" + note, blame="server")
+        if any(n > seen.get(d, 0) for d, n in expected.items()):
+            disagree.append(c)
+    if not required or ctx["pending_status"] is not None:
+        return
+    extra = None
+    if not counting:
+        cause = causes[0] if causes else "missing"
+        why = "no closure that counts for this call" + (f" ({cause})" if causes else "")
+    elif disagree:
+        cause, why = "disagrees", f"closure {disagree[0].get('id', '?')} lacks an effect the call's receipts record, inside what it covers"
+    else:
+        covers = [p for c in counting for p in c["covers"]]
+        uncovered = [p for p in (reach if reach is not None else ["*"]) if not subsumed([p], covers)]
+        if not uncovered:
+            return
+        cause, why, extra = "not_covering", f"no closure covers {', '.join(uncovered)} of the call's reach", {"uncovered": uncovered}
+    ctx["pending_status"] = Stop("unresolved", "I7", f"the grant requires effect closure: {why}", need="effect_closure", ref=rid, cause=cause, order=extra)
 
 
 def _check_limit(n, i, lim, x, v, unit, amt, obs, appr, call_sum, ctx):
@@ -1752,6 +2061,7 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
         ctl = ctx["controller_of"](pseudo) if ok else None
         _check(not ok or (ctl is not None and ctl != inv["actor"]), "unresolved", "I7",
                f"{rid}: actor_proof does not verify, or its key is not the actor's", need="actor_signature", ref=rid)
+    closure_required = _closure_and_state_members(inv, chain, ctx)
     # 3-4. interpretation
     if not interp or interp.get("source") not in ("curated", "customer"):
         # spec 5.7 (v0.3.19): without an approved interpretation, what the call declared is not established, but what an
@@ -2153,6 +2463,12 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
             ctx["ops_held"][op] = {"invocation": rid, "digest": inv_digest}
 
     if not mine and not_executed:
+        # spec 5.16 (v0.3.26): an independent closure that records effects of a call the executor says it never ran
+        if ctx["v03"]:
+            shut, _ = _closures(inv, packet, mine, stmts, vsig, ctx, inv_digest)
+            _check(any(c["effects"] for c in shut), "violated", "I11", "a closure records effects of a call its statement says was not executed", blame="server")
+            if closure_required:
+                _closure_reconcile(inv, packet, mine, stmts, [], None, True, vsig, extra_protected, ctx, inv_digest)
         # provably nothing was executed, so the call cannot have exceeded its authority; for a high-impact call the
         # statement must come from a party other than the actor (I10). A statement that fails that test shows nothing, so
         # the outcome stays unknown and the holds stay (v0.3.2, from Brennan Zambo's review of #24).
@@ -2248,6 +2564,10 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
         else:
             _check(not within_declared(x, inv, ctx["v03"]), "violated", "I2",
                    "executed outside the call's declared scope" if ctx["v03"] and "scope" in inv["declared"] else "declared != executed", blame="server")
+        # spec 5.16 (v0.3.26): the systems a call may touch are part of its declaration; an effect sent elsewhere departs from it
+        reach = inv["declared"].get("reach") if ctx["v03"] else None
+        _check(reach is not None and isinstance(x.get("audience"), str) and not any(pat_match(x["audience"], p) for p in reach),
+               "violated", "I2", f"executed outside the call's declared reach ({x.get('audience')})", blame="server")
         _check(is_guardrail(x["resource"], extra_protected), "violated", "I9", "executed effect targets guardrail/evidence store" + via, blame="agent")
         vb = _validity_band(e, chain + ([intent] if intent else []), ctx)
         held = bool(vb and vb[3])
@@ -2260,6 +2580,8 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
         # spec 5.3 (v0.3.2): where the claims name audiences, the receipt must say where the effect was sent
         _check("audiences" in eff_claims and not (isinstance(x.get("audience"), str) and x["audience"]), "unresolved", "I7",
                f"receipt {e.get('id', '?')} does not record the audience the claims are bound to", need="audience", ref=e.get('id', '?'))
+        _check(ctx["v03"] and (reach is not None or closure_required) and not (isinstance(x.get("audience"), str) and x["audience"]), "unresolved", "I7",
+               f"receipt {e.get('id', '?')} does not record the audience its call's reach, or its closure, is checked against", need="audience", ref=e.get('id', '?'))
         # spec 5.9.1: data classes carried in through lineage (or read by this effect) reach the recipient too
         if "recipient" in x:
             inherited = set(x.get("accessed", []))
@@ -2293,6 +2615,9 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
         k = sum(1 for e in mine if e.get("observed_by") == c.get("observed_by"))
         _check(k > c["effect_count"], "violated", "I7", f"{k} receipts from {c.get('observed_by')} but its call statement counts {c['effect_count']}", blame="server")
         _check(k < c["effect_count"], "unresolved", "I7", f"call statement promises {c['effect_count']} receipts from {c.get('observed_by')}, {k} present (lost or withheld)", need="receipt", ref=rid)
+    # 14b. effect closure (spec 5.16, v0.3.26)
+    if ctx["v03"]:
+        _closure_reconcile(inv, packet, mine, stmts, effects_of, eff_claims, closure_required, vsig, extra_protected, ctx, inv_digest)
     if "approval_ref" in inv:
         _check(not appr or not vsig(appr), "unresolved", "I7", "approval missing, unsigned or not signed by an approver", need="approval", ref=inv.get("approval_ref") or "-")
         # An operation approval (spec 5.10, v0.3) lists the digests of the effects of one call instead of one digest.

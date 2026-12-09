@@ -1,0 +1,115 @@
+{
+ "name": "effect closure: none given, and the effect is outside the grant",
+ "expect": {
+  "outcome": "violated",
+  "invariant": "I2"
+ },
+ "packet": {
+  "amep_version": "0.3",
+  "mandates": [
+   {
+    "id": "m-1",
+    "kind": "mandate",
+    "principal": "user:alice",
+    "claims": {
+     "actions": [
+      "mail.*"
+     ],
+     "resources": [
+      "mailbox:alice/*"
+     ],
+     "ceiling": "external_send",
+     "exp": 100
+    },
+    "closure": {
+     "required": true
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "e614776fc88333523e06357241afe5be4095091b01810b821b5426a300d92644bf68cd27bfe8cddcb6c0ad668c9cf5f15d8c6bc24c5e0f43d7e32cb8294f1806"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "mcp_mail",
+    "version": "r2",
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "5240cf024c427ca9a8448fff0e3fd591ce398303c5104d2ea52f655f91f80d9a3c81745d96fcc4f5c47a97c155a8b8d66a2cdfe433f40c271dcbabdf5513ff0b"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "m-1",
+    "interpretation_ref": "a-1",
+    "t": 10,
+    "actor": "agent:assistant-1",
+    "declared": {
+     "action": "mail.send",
+     "resource": "mailbox:bob/outbox/msg-1",
+     "effect": "external_send",
+     "reach": [
+      "tool:mail-api"
+     ]
+    },
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "aaf618aff7c70f39bae5d28accb99e8e6f615d2ab422494ba183740cfb787f2fc53f0e55b91d1bef0df09a101e98a5b3fb25da3dfbfd42921af4c6ef29feb10d"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-1",
+    "kind": "effect",
+    "invocation": "i-1",
+    "observed_by": "server:mail-api",
+    "assurance": "L1",
+    "executed": {
+     "action": "mail.send",
+     "resource": "mailbox:bob/outbox/msg-1",
+     "effect": "external_send",
+     "audience": "tool:mail-api",
+     "t": 11
+    },
+    "proof": {
+     "kid": "mail-server",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "5c824949767d608132097b7f8cfc98d67c5a09e932a754632c296adf8d03f91c64404d6ecfed9c729964ad5e1f47f9a46b41fd323d0d16e5e42a2023ec54c20b"
+    }
+   }
+  ],
+  "call_statements": [
+   {
+    "id": "c-1",
+    "kind": "call_statement",
+    "invocation": "i-1",
+    "observed_by": "server:mail-api",
+    "disposition": "completed",
+    "effect_count": 1,
+    "invocation_digest": "4f39ca86abb4cb94e198e1b1adf076d9f5c67ee6e9c0b881732f2efda11c2a32",
+    "t": 12,
+    "proof": {
+     "kid": "mail-server",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "41e0fd9e00a0988fd7c4ae5b2afe3c3f9115652ac04dfd1d5feabaf32e2f933a9ed65112b64d1fafd84ccea5f55bbcd3592c4daa4db96a00316770b26bda120b"
+    }
+   }
+  ]
+ }
+}
