@@ -57,6 +57,13 @@ A verifier without the key cannot confirm that the decision or policy version sh
 
 - `actor.user` and `metadata.correlation_uid` are outside the chained bytes. `correlation_uid` can come from a caller header.
 - Only agent, method and path tie 112 to 101 and 110, since there is no request digest.
+- **Approval holds and later refusals.** Before the gateway's 8 December 2026 release, a request held for human approval was chained as allowed (status 200), even when the approval was later rejected or expired. Since that release it is chained as a deny (status 202) that names the review and its outcome. Two refusals that come after admission still leave the earlier allow standing: the monthly quota limit, and the hold on a first payment to a new payee. So an allow in this chain is an admission decision, not evidence that the call went ahead. The published demo export has no approval holds, so the records and results here are not affected. (Reported by Jeff in cosai-oasis/ws4-secure-design-agentic-systems#400.)
+
+## Implementation-status entry
+
+Agreed with AI Identity for the Implementation Status section of the next revision of draft-stafordtituss-agentic-mandate-evidence. It states only what the gateway does today:
+
+> **AI Identity gateway** (agent admission control). Admits or refuses each agent API call under the org's policy and writes one OCSF 1.9.0 API Activity record per call, chained by sequence number and previous-event fingerprint and signed with ECDSA P-256 at export under a public JWKS. It does not produce AMEP packets; its records are checked by their own rules (signatures and chain links) with the script and vectors in interop/ai-identity-gateway. Records name a policy version only when a policy was evaluated, carry no request digest, and bind the decision and policy version only under a per-org HMAC key that outside verifiers can't check. A public chained hash, policy version digests and a signed export manifest are planned, not shipped. License: proprietary service; the interop vectors and verify script are Apache 2.0. Location: https://ai-identity.co. Maturity: in production; the published records are demo data. Contact: jeff@ai-identity.co.
 
 ## Files
 
