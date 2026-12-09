@@ -76,6 +76,6 @@ The run writes `keys.json`, `results.json` and `packets/` beside this file. Two 
 
 These families come next, each with its own adapter:
 - `chain-selection-no-union` (L5, independent chains not combined);
-- `key-rotation-historical`;
+- `key-rotation-historical`: since run. The record is in the suite repository, at `interop/amep-aps-key-rotation-a282797/` (Agent-Authority-Conformance/aps-conformance-suite#277). It led to suite v0.3.22 (#125, #126);
 - `approval-single-use` and `approval-authority-expiry` (single-use approvals bound to an action);
 - `lifecycle-outside-the-chain-standing`, against AMEP's root standing, Section 5.12.4.
