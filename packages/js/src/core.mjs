@@ -539,6 +539,52 @@ function checkReserve(r) {
   amountUnits(r.amount, unitOf(r.unit));
   return r;
 }
+// spec 5.8.5 (v0.3.31): two quantities agree when their units are the same string and their amounts are equal as exact
+// decimals ("10" and "10.00" agree). Both have already been checked well formed.
+const sameValue = (a, b) => a.unit === b.unit && amountUnits(a.amount, a.unit) === amountUnits(b.amount, b.unit);
+// spec 5.8.5 (v0.3.31): whether an approval the call cites binds the body the call asked for (req): its digest is that
+// body's, or, for a capped approval, its unit is the request's and its maximum is at least the requested amount.
+function approvalCovers(ap, req, verify) {
+  if (!isObj(ap) || ap.kind !== "approval" || !verify(ap)) return false;
+  try {
+    if ("max_value" in ap) {
+      const mv = ap.max_value;
+      return isObj(mv) && Object.keys(mv).sort().join() === "amount,unit" && mv.unit === req.value.unit
+        && amountUnits(req.value.amount, mv.unit) <= amountUnits(mv.amount, mv.unit) && ap.effect_digest === cappedDigest(req);
+    }
+    if ("effect_digests" in ap) return Array.isArray(ap.effect_digests) && ap.effect_digests.includes(approvalDigest(req));
+    return ap.effect_digest === approvalDigest(req);
+  } catch { return false; }
+}
+// spec 5.8.5 (v0.3.31): whether the value a call asked for was itself out of scope. The requested body is the receipt's
+// body with the declared value in place of the executed one, judged by the limits of every node on the chain and of the
+// intent that apply to it (spec 7.6): rule 2, rule 3 for the one effect asked for, and the per-period limits with the
+// spending the verifier already knows in that window, unless an approval the call cites binds the requested body.
+// Returns the reason, or null when the request was within scope.
+function requestOutOfScope(dv, x, limited, ap, verify, totals) {
+  const req = { ...x, value: { amount: dv.amount, unit: dv.unit } };
+  if (approvalCovers(ap, req, verify)) return null;
+  const unit = dv.unit, amt = amountUnits(dv.amount, unit);
+  for (const node of limited) {
+    const applicable = node.claims.limits.filter(lim => limitApplies(lim, req));
+    if (!applicable.length) continue;
+    const matching = applicable.filter(lim => lim.unit === unit);
+    if (!matching.length) {
+      if (MONEY_UNITS.some(m => unit.startsWith(m)) || req.effect === "financial") return `is in ${unit}, not an asset ${node.id} authorizes`;
+      continue;
+    }
+    for (const lim of matching) {
+      for (const k of ["per_effect", "per_call"])
+        if (k in lim && amt > amountUnits(lim[k])) return `is over the ${k.replace("_", "-")} limit ${lim[k]} of ${node.id}`;
+      if ("per_period" in lim) {
+        const total = (totals.get(periodKey(node, lim, unit, req.t)) ?? 0n) + amt;
+        if (total > amountUnits(lim.per_period))
+          return `brings the period total to ${unitsStr(total)} ${unit}, over the per-period limit ${lim.per_period} of ${node.id}`;
+      }
+    }
+  }
+  return null;
+}
 // Verifier state's holds (spec 10.7, v0.3): invocation digest -> {invocation, amounts: {period key: amount | null}}.
 function heldOf(state) {
   const h = "held" in state ? state.held : {};
@@ -1776,6 +1822,16 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
       check(typeof inv.declared.purpose !== "string" || !inv.declared.purpose, "unresolved", "I7",
         `${id}: declared.purpose must be a non-empty string`, { need: "well_formed_evidence", ref: id });
     }
+    if (inv.declared && typeof inv.declared === "object" && "value" in inv.declared) {
+      // declared.value (spec 5.8.5, v0.3.31) is an AMEP 0.3 member: ignored, the executor's departure from the request
+      // would be charged to the agent, or not shown at all.
+      check(!v03, "unresolved", "I7", `${id}: declared.value requires amep_version 0.3`, { need: "well_formed_evidence", ref: id });
+      try { checkReserve(inv.declared.value); }
+      catch (e) {
+        if (!(e instanceof Malformed)) throw e;
+        check(true, "unresolved", "I7", `${id}: declared.value must be exactly {amount, unit}, an exact decimal amount and a unit`, { need: "well_formed_evidence", ref: id });
+      }
+    }
     if (v03 && "reserve" in inv) {
       try { checkReserve(inv.reserve); }
       catch (e) { if (!(e instanceof Malformed)) throw e; check(true, "unresolved", "I7", `${id}: ${e.message}`, { need: "reserve", ref: id }); }
@@ -2378,6 +2434,17 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
         const v = x.value;
         check(!v || typeof v !== "object" || Array.isArray(v), "unresolved", "I7", "value must be an object", { need: "value", ref: e.id ?? "?" });
         unitOf(v.unit); amountUnits(v.amount, v.unit); periodSpentOf(v, v.unit);
+      }
+      // spec 5.8.5 (v0.3.31): the value the call asked for against the value executed. Only a receipt from a party other
+      // than the actor (I10) shows that the executing party departed from the request; the actor's own record never
+      // convicts another party. A departure is blamed on the agent where the request itself was out of scope, and on the
+      // server otherwise, within the grant or not. From the ARIA AP mapping (interop/aria-ap, #159).
+      const dv = v03 && !("mediated" in inv) ? inv.declared.value : undefined;
+      if (dv !== undefined && isObj(x.value) && independent(e) && !sameValue(x.value, dv)) {
+        const asked = `${id} asked for ${dv.amount} ${dv.unit}, and ${e.observed_by} records ${x.value.amount} ${x.value.unit} executed`;
+        const why = requestOutOfScope(dv, x, limited, ap, verify, totals);
+        check(why !== null, "violated", "I2", `${asked}; the request itself ${why}`, { blame: "agent" });
+        check(true, "violated", "I2", `${asked}: the executed value departs from the request`, { blame: "server" });
       }
       const d = approvalDigest(x);
       if (!byObserver.has(e.observed_by)) byObserver.set(e.observed_by, new Map());

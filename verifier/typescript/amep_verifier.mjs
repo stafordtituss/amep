@@ -34,7 +34,7 @@ for (const sub of subs) for (const f of readdirSync(join(dir, sub)).filter(f => 
   const r = verdict(d.packet_text !== undefined ? evaluateText(d.packet_text, keys, sigOk, [], st) : evaluate(d.packet, keys, sigOk, [], st));
   n++; if (r.outcome === d.expect.outcome && r.invariant === d.expect.invariant &&
     (!("within_window" in d.expect) || JSON.stringify(r.within_window ?? null) === JSON.stringify(d.expect.within_window)) &&
-    ["basis", "with_notice"].every(m => !(m in d.expect) || JSON.stringify(r[m] ?? null) === JSON.stringify(d.expect[m]))) ok++;   // spec 5.12.8
+    ["basis", "with_notice", "blame"].every(m => !(m in d.expect) || JSON.stringify(r[m] ?? null) === JSON.stringify(d.expect[m]))) ok++;   // spec 5.12.8; blame, spec 15.2 (v0.3.31)
   else fails.push(`${sub}/${f}: got ${r.outcome}/${r.invariant} (${r.reason})`);
 }
 console.log(`node verifier agrees with expected outcomes on ${ok}/${n} vectors`); if (fails.length) console.log(fails.join("\n"));

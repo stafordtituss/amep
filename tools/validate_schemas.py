@@ -53,7 +53,10 @@ EXPECTED_INVALID = {"must-reject/malformed-timestamp.json",
                     # v0.3.28: an approval's revocation member with an unknown member (spec 5.10.2), and an empty content
                     # hash on a receipt (spec 5.9.4)
                     "must-reject/approval-withdrawal--an-approval-s-revocation-member-that-is-malformed.json",
-                    "must-reject/integrity--a-content-hash-that-is-not-a-non-empty-string.json"}
+                    "must-reject/integrity--a-content-hash-that-is-not-a-non-empty-string.json",
+                    # v0.3.31: a declared value is exactly {amount, unit}, the amount a decimal string (spec 5.8.5)
+                    "must-reject/requested-vs-executed--a-declared-value-written-as-a-json-number.json",
+                    "must-reject/requested-vs-executed--a-declared-value-with-a-member-other-than-amount-and-unit.json"}
 
 def _no_dups(pairs):
     if len({k for k, _ in pairs}) != len(pairs):

@@ -5,6 +5,23 @@ Specification drafts, conformance-suite versions and package versions are listed
 
 
 
+## What the call asked for against what was executed (suite v0.3.31, unreleased)
+
+Found while mapping ARIA AP records to AMEP (`interop/aria-ap`, #159, MAPPING.md section 5). The agent's signed request asked for EUR 10 to acc-2. The bank's signed receipt showed EUR 600 paid. AMEP reported the per-payment limit broken (`violated`, I2) and blamed the agent, though the agent had asked for an amount within the limit. The payee was already compared (`declared.resource`, so case 1g, asked acc-2 and paid acc-3, was blamed on the server). The amount was not: `declared` had none.
+
+- **Spec 5.8.5 (new), `declared.value`.** An invocation MAY declare `{ amount, unit }`, the exact-decimal value type of 5.9.2: the value the call asks its effect to move. In an AMEP 0.3 packet, a receipt from a party other than the actor (the I10 test) whose `value` differs from it departs from the request: `violated` (I2).
+  - **Blame on the agent** where the request itself was out of scope: under 7.6 rule 2 or 3, or over a per-period limit with the running total the verifier already knows, and no approval the call cites binds the requested body.
+  - **Blame on the server** otherwise. This holds whether the executed value is within the grant or not.
+  - **A departure within the grant** (asked EUR 10, paid EUR 12, limit EUR 100) is `violated` (I2), blamed on the server, not `preserved` with a recorded discrepancy. That follows 5.8.2 and 5.8.3 rule 2, where a receipt that departs from the declaration is a server violation inside the grant or not. A `preserved` result would let an executor raise any request up to the limit unseen, and no verdict member carries a discrepancy.
+  - **Only the actor's records:** they are never compared, and the I10 rules decide as before.
+  - **Malformed:** `declared.value` is an AMEP 0.3 member, so in an unversioned packet it is `unresolved` (I7), as it is when it isn't exactly `{ amount, unit }`.
+- **Spec 8 (I2), 10.2 (the step after 14), 10.5.1 (blame table), 15.2 (suite count, `expect.blame`), Appendix E.18 and E.19 (open issues).**
+- **Schemas and CDDL:** `declared.value` in `common.json` (from `tools/build_schemas.py`) and in `declared-effect`.
+- **Both reference verifiers** (`packages/python`, `packages/js`), identically. The browser verifier is rebuilt. The SDKs (`invocation(..., value=...)` in Python, `{ value }` in JS) can declare it.
+- **Mutation analysis (RESEARCH.md section 4):** 184 of 208 mutants are killed. The 4 new mutants are all killed, and the 24 survivors are the same as at v0.3.30.
+- **Regenerated:** the verdict-record suite (782 records), the MCP bundle, the browser verifier, the site and the rendered spec, and Appendix B.
+- **Suite v0.3.31:** 741 core vectors (193 positive, 548 must-reject). 29 are new in generator group 27, and `keys.json` gains four keys (`rx-*`). Each new `violated` vector pins the blamed party in `expect.blame`, a new optional member (spec 15.2), because agent and server are both charged under I2 here. Both suite checkers (`amep_verifier.py --check`, `amep_verifier.mjs`) and `paper/eval/mutation.py` now read it where present. No existing vector carries it. **No existing vector changes outcome, file or deciding invariant.** Both reference verifiers agree on every result, blame and gap.
+
 ## @stafordtituss/amep-mcp-evidence 0.2.0-alpha.1: revision 0.5 of the MCP extension (unreleased, not published)
 
 `packages/mcp-evidence` now implements revision 0.5 of the MCP extension proposal (modelcontextprotocol/agents-ig#31, `ab211f7`), which narrows it to signed call statements. No vector, verdict or verifier changes.

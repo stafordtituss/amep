@@ -80,6 +80,31 @@ class SdkTest(unittest.TestCase):
         e0 = H.sign(sdk.effect("e-0", "i-0", "server:tickets", "L1", sdk.effect_body("tickets.update", "tickets:issue/1", "write_shared", 6)), v=2)
         self.assertEqual(run(e0)["i-0"], ("unresolved", "I10"))
 
+    def test_declared_value_blames_the_party_that_departed_from_the_request(self):
+        # spec 5.8.5 (v0.3.31), from the ARIA AP mapping (#159): asked EUR 10, the bank paid EUR 600 over a EUR 100 limit
+        from amep_protocol import sdk, evaluate
+        I, H, B = sdk.Key.generate("issuer-x", ["issuer"]), sdk.Key.generate("host-x", ["host"]), sdk.Key.generate("bank-x", ["observer"])
+        keys = sdk.keyset(I, H, B)
+        c = {**sdk.claims(["payments.send"], ["payee:*"], "financial", 2000000000), "limits": [{"unit": "iso4217:EUR", "per_effect": "100.00"}]}
+        m = I.sign(sdk.mandate("m-1", "user:x", c), v=2)
+        a = H.sign(sdk.interpretation("a-1", "bank_api", "1"), v=2)
+
+        def run(asked, paid):
+            i = H.sign(sdk.invocation("i-1", "m-1", "a-1", 10, "payments.send", "payee:acc-2", "financial", actor="agent:x",
+                                      value=sdk.value(asked, "iso4217:EUR") if asked else None), v=2)
+            e = B.sign(sdk.effect("e-1", "i-1", "service:bank", "L3", sdk.effect_body("payments.send", "payee:acc-2", "financial", 11,
+                                                                                    value=sdk.value(paid, "iso4217:EUR"))), v=2)
+            r = verdict(evaluate(sdk.packet(m, a, i, e, amep_version="0.3"), keys))
+            return r.outcome, r.invariant, r.blame
+        self.assertEqual(run("10.00", "600.00"), ("violated", "I2", "server"))
+        self.assertEqual(run("600.00", "600.00"), ("violated", "I2", "agent"))
+        self.assertEqual(run("10.00", "12.00"), ("violated", "I2", "server"))
+        self.assertEqual(run("10", "10.00"), ("preserved", "-", None))
+        self.assertEqual(run(None, "600.00"), ("violated", "I2", "agent"))
+        with self.assertRaises(ValueError):
+            sdk.invocation("i-1", "m-1", "a-1", 10, "payments.send", "payee:acc-2", "financial", actor="agent:x",
+                           value={"amount": 10, "unit": "iso4217:EUR"})
+
     def test_round_trip_preserved(self):
         p, keys = build()
         self.assertEqual(verdict(evaluate(p, keys)).outcome, "preserved")
