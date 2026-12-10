@@ -254,6 +254,34 @@ def case1():
               packet(mandates=[payment_task()], interpretations=[interp(AG, "aria-ap:transfers.create")], invocations=[inv],
                      effects=[effect(BK, inv, BANK, executed(a_exec), backend=receipt_ref(rcp01))],
                      call_statements=[statement(BK, inv, BANK, "completed", T_RCP, 1, args, receipt_ref(rcp01))])))
+
+    # 1h and 1i: the agent asked for EUR 500.00 to acc-2, within the task; the bank paid EUR 3,000.00 (suite v0.3.31).
+    # With the requested amount in the signed request (declared.value), the departure is the bank's. Without it, the
+    # verifier can only see an over-limit payment, and the agent is blamed as in 1e. ARIA AP's request body carries the
+    # amount, so mapping it into the signed request is what moves the blame to the right party.
+    a_req = {"amount": "500.00", "currency": "EUR", "to": "acc-2"}
+    a_paid = {"amount": "3000.00", "currency": "EUR", "to": "acc-2"}
+    value = {"amount": a_req["amount"], "unit": "iso4217:" + a_req["currency"]}
+    for slug, decl_h, variant, title, expect in (
+            ("case1-h-bank-paid-more", {**transfer(a_req), "value": value},
+             "signed task and outcome.executed; the request states its amount",
+             "The agent asked for EUR 500.00 to acc-2, within the task, and the signed request states that amount. "
+             "The bank's receipt says it paid EUR 3,000.00. The departure is the bank's, not the agent's.",
+             ("violated", "I2", "server", None)),
+            ("case1-i-bank-paid-more-amount-not-stated", transfer(a_req),
+             "signed task and outcome.executed; the request does not state its amount",
+             "As 1h, but the signed request does not state its amount. The verifier sees only a EUR 3,000.00 payment "
+             "over the EUR 500 limit, and the agent is blamed, as in 1e. The contrast with 1h is why the request's "
+             "amount should travel in the signed request.",
+             ("violated", "I2", "agent", None))):
+        inv = invocation(AG, "i-1", AGENT, T_REQ1, decl_h, a_req)
+        B.append((slug, "1", variant, title,
+                  {"real": [], "constructed": ["the request", "the receipt", "the signed task",
+                                               "outcome.executed with another amount", "the AMEP signatures"]},
+                  expect,
+                  packet(mandates=[payment_task()], interpretations=[interp(AG, "aria-ap:transfers.create")], invocations=[inv],
+                         effects=[effect(BK, inv, BANK, executed(a_paid))],
+                         call_statements=[statement(BK, inv, BANK, "completed", T_RCP, 1, a_req)])))
     return B
 
 

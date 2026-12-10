@@ -11,7 +11,7 @@
 ## What it is
 
 - **[MAPPING.md](MAPPING.md):** which ARIA AP fields correspond to which AMEP records, with file and line in ARIA's repository. It marks what ARIA has no record for: the assigner's signed task (G1), and what the receiver executed (G2). It proposes each as an optional addition, for higher trust levels.
-- **`bundles/`:** 17 AMEP packets for three cases, each with its expected verdict.
+- **`bundles/`:** 19 AMEP packets for three cases, each with its expected verdict.
 - **`import_aria.py`:** reads ARIA AP receipts, checks them as ARIA AP's profile says, and maps the valid ones to AMEP records. No network.
 
 ## The cases
@@ -26,6 +26,8 @@
 | `case1-e-over-limit` | + both: EUR 3,000.00 to acc-2 | `violated` (I2), per-payment limit, blamed on the agent |
 | `case1-f-unapproved-payee` | + both: EUR 10.00 to acc-9 | `violated` (I2), payee outside the task, blamed on the agent |
 | `case1-g-bank-paid-other-payee` | + both: asked acc-2, the bank paid acc-3 | `violated` (I2), executed differs from the request, blamed on the bank (`server`) |
+| `case1-h-bank-paid-more` | + both: asked EUR 500.00 to acc-2, the request states that amount; the bank paid EUR 3,000.00 | `violated` (I2), executed differs from the request, blamed on the bank (`server`) |
+| `case1-i-bank-paid-more-amount-not-stated` | as 1h, but the request does not state its amount | `violated` (I2), over the limit, blamed on the agent: without the stated amount the bank's departure looks like the agent's |
 | **2. One company's agent calling another company's service** | | |
 | `case2-a-today` | request and receipt | `unresolved` (I7), need `root_mandate` |
 | `case2-b-within-task` | + both; the supplier signs the receipt | `preserved` |
