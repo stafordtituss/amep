@@ -3168,7 +3168,8 @@ def vectors():
 def check_dir(d: str) -> int:
     keys = json.load(open(os.path.join(d, "keys.json")))
     n = ok = 0
-    for sub in ("positive", "must-reject"):
+    # from-the-model/ (delegation-continuity): cases from a formal model, each judged against its own `expect`
+    for sub in ("positive", "must-reject") + (("from-the-model",) if os.path.isdir(os.path.join(d, "from-the-model")) else ()):
         for f in sorted(os.listdir(os.path.join(d, sub))):
             if not f.endswith(".json"):
                 continue

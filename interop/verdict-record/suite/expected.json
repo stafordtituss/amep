@@ -4,16 +4,16 @@
  "amep_protocol": "0.3.9",
  "counts": {
   "core": 712,
-  "delegation-continuity": 23,
+  "delegation-continuity": 25,
   "approval-path": 16
  },
- "total": 751,
+ "total": 753,
  "outcomes": {
   "preserved": 199,
-  "violated": 262,
-  "unresolved": 290
+  "violated": 263,
+  "unresolved": 291
  },
- "records_jsonl_sha256": "6079f57012e1936573baeb0f943a93ae82295fdd2ca194aea71d6042a93c6ff0",
+ "records_jsonl_sha256": "c0fe63d333b1ddcb8fc41f7e88fd52b3a2c7301b69a83d3e730dac120dd869cb",
  "vectors": [
   {
    "name": "core--positive--a-board-s-revocation-reaching-its-threshold-only-by-counting-one-member-twice",
@@ -14556,6 +14556,45 @@
     "outcome": "violated",
     "invariant": "I1",
     "blame": "delegator",
+    "gaps": []
+   },
+   "expected": {
+    "state": "released",
+    "named": "PASS"
+   }
+  },
+  {
+   "name": "delegation-continuity--must-reject--revoked-between-claim-and-commit-acceptance-only",
+   "suite": "delegation-continuity",
+   "source": "interop/w3c-agent-identity/delegation-continuity/must-reject/revoked-between-claim-and-commit-acceptance-only.json",
+   "keys": "interop/w3c-agent-identity/delegation-continuity/keys.json",
+   "record_sha256": "04f629d2cdaeeb278f17add99b88bebea33a92c0f993ef4df23097dac9aea687",
+   "stated": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "receipt",
+      "ref": "i-1"
+     }
+    ]
+   },
+   "expected": {
+    "state": "released",
+    "named": "PASS"
+   }
+  },
+  {
+   "name": "delegation-continuity--must-reject--revoked-between-claim-and-commit",
+   "suite": "delegation-continuity",
+   "source": "interop/w3c-agent-identity/delegation-continuity/must-reject/revoked-between-claim-and-commit.json",
+   "keys": "interop/w3c-agent-identity/delegation-continuity/keys.json",
+   "record_sha256": "5165adb9a6e1d0f93c57d7d5ad708d43c17b75dbb2081b846755077bb969f037",
+   "stated": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "agent",
     "gaps": []
    },
    "expected": {

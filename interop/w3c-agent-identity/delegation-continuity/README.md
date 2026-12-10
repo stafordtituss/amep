@@ -4,7 +4,7 @@
 |---|---|
 | **Title** | Delegation continuity across agent hops |
 | **Authors** | Staford Titus Selvaraj (independent) |
-| **Date / version** | 2026-11-17 / 0.1 |
+| **Date / version** | 2026-12-10 / 0.2 |
 | **Status** | For discussion |
 | **Licence** | Apache 2.0 (code and vectors), as in the source repository |
 
@@ -27,7 +27,7 @@ The scenario extends the group's hiring use case by one delegation hop. Each vec
 | Which constraints from H's authorization survived? | `delegation-drops-a-deny`, `deny-added-by-delegate`, `delegation-outlives-parent` |
 | Did A have authority to re-delegate? | `redelegation-without-right`, `depth-not-decreasing` |
 | Did the effective scope expand along the chain? | `delegation-widens-scope`, `delegation-raises-effect-class`, `effect-outside-delegated-scope`, `executed-differs-from-declared` |
-| Has any upstream authorization been revoked? | `root-revoked-before-action`, `status-shows-revoked`, `stale-status`, `fresh-status`, `revoked-after-the-action` |
+| Has any upstream authorization been revoked? | `root-revoked-before-action`, `status-shows-revoked`, `stale-status`, `fresh-status`, `revoked-after-the-action`; and, between the claim and the commit, `revoked-between-claim-and-commit`, `revoked-between-claim-and-commit-acceptance-only`, `middle-hop-revoked`, `middle-hop-revoked-acceptance-only` |
 
 Three further vectors cover required human approval: `approval-bound-to-effect`, `approval-for-a-different-effect` and `approval-replayed`.
 
@@ -39,7 +39,20 @@ Three more use **ARIA identities** in the key set (proposed at the CG meeting of
 | `aria-receipt-from-the-agents-own-principal` | The only record is from Acme's own mail relay, the agent's own principal | `unresolved` (I10): not independent |
 | `aria-hand-off-widens-scope` | B, holding a delegation for requisition 1042, hands reminders on to C for every interview | `violated` (I1), blamed on the delegator |
 
-There are 23 vectors: 6 in `positive/` and 17 in `must-reject/`. Each file has `name`, `question`, `aria` (the ARIA section or rule it exercises), `expect` and `packet`. `keys.json` holds the public test keys.
+**The claim and the commit** (from Kai Karlstrom's review of open question 2). "When B acted" has two instants: when the call was admitted and claimed (`i-1.t`), and when T committed the effect (`e-1.executed.t`). In the vectors above these are 10 and 11, and no revocation falls between them. In these four, the call is claimed at 10, a revocation lands at 15 and T commits at 20, as in the core suite's `revoked-between-invocation-and-effect--singletary-case-1`. The claim and the commit are judged separately.
+
+| Vector | What happens | Expected |
+|---|---|---|
+| `revoked-between-claim-and-commit` | H's mandate is revoked between the claim and the commit; T, the party that executed the effect, signs the commit record | `violated` (I6) at the effect, blamed on the agent |
+| `revoked-between-claim-and-commit-acceptance-only` | The same, but T's only record is its acceptance (a 202 or accepted receipt), with no commit record | `unresolved` (I7), need `receipt`: an acceptance is never read as the commit |
+| `from-the-model/middle-hop-revoked` | A delegates to B (`d-1`), B to C (`d-2`); `d-1`, the middle hop, is revoked between C's claim and T's commit, while the mandate stays in force | `violated` (I6) at the effect, blamed on the agent (spec 5.12.9, cascade) |
+| `from-the-model/middle-hop-revoked-acceptance-only` | The same, with only T's acceptance | `unresolved` (I7), need `receipt` |
+
+In the terms of Kai's harness ([`kkrlstrm/kirkaldy-conformance-kit`, `examples/claim-or-commit`](https://github.com/kkrlstrm/kirkaldy-conformance-kit/tree/0723b92/examples/claim-or-commit)), these are ordering B (admit, accept, claim, revoke, commit, settle) read at the commit.
+
+`from-the-model/` holds the cases contributed from Matthew Fuchs's formal model of this use case (Lean, [`mattdfuchs/agent-action-model`](https://github.com/mattdfuchs/agent-action-model)). The middle-hop case is from Kenne Ives's review. Each file there also has a `model` member; its `statement` is `null` until the model's own statement is pinned.
+
+There are 27 vectors: 6 in `positive/`, 19 in `must-reject/` and 2 in `from-the-model/`. Each file has `name`, `question`, `aria` (the ARIA section or rule it exercises), `expect` and `packet`; `expect` may also name the blamed party (`blame`) or the missing evidence (`need`). `keys.json` holds the public test keys.
 
 ## Relation to ARIA
 
@@ -53,8 +66,8 @@ The evidence format is AMEP (Agentic Mandate Evidence Protocol), an open specifi
 npx --package @stafordtituss/amep@0.3.7 amep-protocol check-suite .
 ```
 
-Or, with no install and no network, open [`verify.html`](verify.html) in a current browser and click "Run all vectors". It embeds the 23 vectors and the JavaScript verifier, and checks signatures with the browser's WebCrypto.
+Or, with no install and no network, open [`verify.html`](verify.html) in a current browser and click "Run all vectors". It embeds the 25 vectors in `positive/` and `must-reject/` and the JavaScript verifier, and checks signatures with the browser's WebCrypto.
 
-Both verifiers agree with the expected outcome on all 23 vectors. `generate.py` regenerates them from a checkout of https://github.com/stafordtituss/amep.
+Both reference verifiers agree with the expected outcome on all 27 vectors, `from-the-model/` included (`python3 -I verifier/python/amep_verifier.py --check DIR` and `node verifier/typescript/amep_verifier.mjs DIR`, from the repository root). The `check-suite` command of the released packages reads `positive/` and `must-reject/` only. `generate.py` regenerates all 27 and `keys.json` from a checkout of https://github.com/stafordtituss/amep, and checks each against the Python reference verifier, including any `blame` or `need` it names.
 
 The keys are deterministic **test** keys derived from public labels. They protect nothing and must not be reused. The folder contains no personal data: every identifier is fictitious.

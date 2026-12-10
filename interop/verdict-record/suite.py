@@ -1,5 +1,5 @@
 """Verdict records (draft-wright-verdict-record, kind check-run) for every single-packet AMEP conformance vector:
-the core suite, the 23-vector W3C delegation-continuity suite and the 16-vector approval-path suite.
+the core suite, the 25-vector W3C delegation-continuity suite and the 16-vector approval-path suite.
 
     python3 -I interop/verdict-record/suite.py                 # writes suite/records.jsonl and suite/expected.json
     python3 -I interop/verdict-record/suite.py --emit DIR      # also writes DIR/*.json in the reference vector format

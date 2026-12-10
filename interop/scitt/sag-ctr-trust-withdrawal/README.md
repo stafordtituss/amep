@@ -75,6 +75,10 @@ Cases 3 and 9 are the same deployment and give opposite verdicts, which is Dick'
 
 A verifier that is told which one a grant relies on gives a verdict that says so.
 
+**The schema (10 December).** SAG-CTR's published JSON schema for SCITT Trust Declaration payloads now makes `Statement.EffectiveUTC` a required member: [`SCITTTrustDeclarationSchema.json`](https://github.com/rjb4standards/REA-Products/blob/b20ec5e/DigitalCertificates/SCITTTrustDeclarationSchema.json) at commit `b20ec5e` (JSON Schema 2020-12), SHA-256 `f60456d3ec4269db1760076ee3c011bb908b32abd54a1dff6a8a980e70bb6f64`. The payload in this folder was sent on 5 December, before the member existed, so it has no `EffectiveUTC` and does not validate against `b20ec5e`. It stays as sent, as the record of that day. The schema types `EffectiveUTC` as a non-empty string. Declaring `"format": "date-time"` (RFC 3339) would let a validator reject a time a verifier can't order; that has been suggested to SAG-CTR.
+
+**A production receipt (9 December).** The Trust Withdrawal was registered on a production SCITT transparency service, Justin's ledger at sebbi.pro, as entry [`af83535f…`](https://sebbi.pro/entries/af83535f0834862920abfe9a1a939daf76b3dc5c97ca046a90e25271f9927c2d). The receipt is pinned here as [`receipts/sebbi-pro-af83535f.cose`](receipts/sebbi-pro-af83535f.cose): 393 bytes, SHA-256 `d6d61d1da9c9363595564636f88138b6248aa76d388ac4c047e02fe6f8966718`. It is a COSE_Sign1 (EdDSA) with a detached payload and an inclusion proof, issuer `https://sebbi.pro`, subject `ztdnaid:FBF34DA0…3DBA`, the same object as this payload's `subject`. Its signature and inclusion proof are not yet checked here: the log's verification key has been requested. Until then the receipt is pinned by digest only, and nothing in the packets relies on it.
+
 **Who may withdraw.** The Gatekeeper accepts a withdrawal only from a risk assessor credentialed by the Registration Policy Owner. That is the same principle AMEP states for its own records (spec 12.5): a signer's role reaches only what its holder has standing over. In this example the registry's answer is signed by SAG-CTR's key; the next step is for the answer to carry, or point to, the assessor's credential, so a verifier can check that the withdrawal came from someone with standing to make it.
 
 ## What's real and what's constructed
@@ -102,7 +106,7 @@ done
 
 ## Next, with SAG-CTR's own statements
 
-1. Replace the constructed answers with SAG-CTR's signed answers and their SCITT receipts, so the times come from the registry itself.
+1. Replace the constructed answers with SAG-CTR's signed answers and their SCITT receipts, so the times come from the registry itself. A production receipt is now pinned (above); checking it needs the log's verification key.
 2. Carry the assessor's credential, or a reference to it, so the verifier can check standing.
 3. Add the case where a withdrawal claims an effective time before anyone checking the registry could have seen it.
 4. ~~Carry the effective time in SAG-CTR's Trust Withdrawal payload itself.~~ Done by SAG-CTR on 8 December (`Statement.EffectiveUTC`). Next, replace the constructed answers with a production statement that carries it, and its receipt.

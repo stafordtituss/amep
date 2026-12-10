@@ -20,7 +20,7 @@ def python_results():
     out = {}
     for d in SUITES:
         keys = json.load(open(os.path.join(ROOT, d, "keys.json")))
-        for sub in ("positive", "must-reject"):
+        for sub in ("positive", "must-reject", "from-the-model"):
             path = os.path.join(ROOT, d, sub)
             if not os.path.isdir(path):
                 continue
@@ -43,7 +43,7 @@ def statements():
     for d in SUITES:
         keys_path = os.path.join(ROOT, d, "keys.json")
         keys = json.load(open(keys_path))
-        for sub in ("positive", "must-reject"):
+        for sub in ("positive", "must-reject", "from-the-model"):
             path = os.path.join(ROOT, d, sub)
             if not os.path.isdir(path):
                 continue
