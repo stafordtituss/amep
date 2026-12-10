@@ -1,58 +1,141 @@
-# amep-mcp-evidence: signed evidence for MCP tool calls
+# amep-mcp-evidence: signed call statements for MCP tool calls
 
-The MCP extension `io.github.stafordtituss/amep-evidence` (revision 0.3), on the MCP TypeScript SDK's extension API: `{ id, setup(ctx) }`, from typescript-sdk#2820. It's proposed in modelcontextprotocol/agents-ig#31.
+The MCP extension `io.modelcontextprotocol/call-statements`, **revision 0.5**, on the MCP TypeScript SDK's extension API: `{ id, setup(ctx) }`, from typescript-sdk#2820. It's proposed in modelcontextprotocol/agents-ig#31 (`proposals/0000-amep-evidence-extension.md`).
 
-**What it does:** a server that installs it signs, for each tool call the client opted in for:
-- an **effect receipt** for each effect the tool actually executed;
-- a **call statement** saying whether anything ran, how many receipts belong to the call, and the digest of the arguments the server received.
+**What it does:** for each tool call a client opts in for, a server that installs the extension signs one **call statement**. The statement says:
+- whether the call ran: `completed`, `not_executed` or `failed_after_effects`;
+- how many effects it had;
+- the SHA-256 digest of the arguments exactly as the server received them.
 
-An auditor can then check, offline and with the server's public key, what the tool did, not just what the agent asked for.
+The server stores the statement before it returns the result, so a client whose response was lost can fetch it. Anyone holding the statement can check it offline with the server's published key.
 
-**Status: experimental.** The extension API ships in `@modelcontextprotocol/server` and `client` **2.5.0**, which isn't released yet, and the API itself is marked experimental. This package is tested against the SDK's `main` (commit `5ee54ee`).
+**Status: experimental.** The extension API ships in `@modelcontextprotocol/server` and `client` **2.5.0**, and the API itself is marked experimental. This package is tested against 2.5.0.
+
+## Names and negotiation
+
+| | |
+|---|---|
+| Extension | `io.modelcontextprotocol/call-statements` |
+| Request `_meta` | `io.modelcontextprotocol/invocation-id` |
+| Result `_meta` | `io.modelcontextprotocol/call-statement` |
+| Server settings | `{ "revision": "0.5", "receiptRecovery": "amep-receipt://{invocation}", "keys": "https://…" }`. `receiptRecovery` is optional; there is no `callStatements` member. |
+| Client settings | `{ "revision": "0.5", "wantsReceipts": true }` |
+
+**Protocol eras:**
+- **Protocol `2026-07-28` and later:** the server advertises its settings in `server/discover`. The client sends its settings on each request, in `_meta["io.modelcontextprotocol/clientCapabilities"]`, and those are authoritative for that request.
+- **Protocol `2025-11-25` and earlier:** both sides use `capabilities.extensions` in `initialize`.
+
+**Revisions:** a peer that advertises another revision is treated as not supporting the extension.
+
+**Revision 0.3 names are not accepted.** That means the extension `io.github.stafordtituss/amep-evidence` and its `io.github.stafordtituss/amep-*` keys. Peers that use them don't see this extension and get core MCP behaviour. Whether to accept them during a transition is Open Question 4 of the proposal, and this package has no option for it.
 
 ## Server
 
 ```js
 import { McpServer } from "@modelcontextprotocol/server";
 import { amepEvidence, recordEffect, NotExecuted } from "@stafordtituss/amep-mcp-evidence";
+import { jwkSet, toJwk } from "@stafordtituss/amep-mcp-evidence/keys";
 
 const evidence = amepEvidence({ observerKey, observedBy: "server:tickets.example",
-  keysUrl: "https://tickets.example/.well-known/amep-keys.json" });
+  keysUrl: "https://tickets.example/.well-known/call-statement-keys.json" });
 const mcp = new McpServer({ name: "tickets", version: "1.0.0" }, { extensions: [evidence] });
+
+// Publish at keysUrl: a JWK Set (RFC 7517) with roles, nbf/exp and revoked.
+const published = jwkSet(toJwk(observerKey, { nbf: 1767225600, exp: 1798761600, revoked: false }));
 
 mcp.registerTool("update_ticket", { inputSchema }, async ({ ticket_id, status }) => {
   if (locked(ticket_id)) throw new NotExecuted("ticket is locked");    // refused before acting: signed not_executed
   await tickets.update(ticket_id, status);
-  recordEffect("saas.update", `tickets:issue/${ticket_id}`, "write_shared", { reversible: true });
+  recordEffect("saas.update", `tickets:issue/${ticket_id}`, "write_shared", { reversible: true });   // counted
   return { content: [{ type: "text", text: "updated" }] };
 });
 ```
 
-Tools are ordinary `registerTool` tools. The extension wraps `tools/call` with `ctx.use(...)` and never changes a result's `content`.
+Tools are ordinary `registerTool` tools. The extension wraps `tools/call` with `ctx.use(...)`, and it only adds the statement to the result's `_meta`.
 
-## Client
+**Options:**
+- `receiptRecovery: false` serves no statements through `resources/read` and leaves `receiptRecovery` out of the settings.
+- `store` replaces the in-memory statement store (`MemoryStatementStore`) with a durable one. A production server documents how long it keeps statements.
+
+## Key set
+
+The `keys` URL serves a JWK Set (RFC 7517, section 5). Ed25519 keys are OKP keys on the Ed25519 curve (RFC 8037), with `x` in base64url. Each key carries:
+- `kid` and `alg`;
+- the members the extension adds: `roles` (a key signs statements only with `observer`), `nbf` (inclusive) and `exp` (exclusive), and `revoked` (a key is revoked when `revoked` is present and not `false`).
+
+`toJwk` and `jwkSet` publish AMEP keys this way. `keySetFromJwks` reads a JWK Set back into AMEP's key-set form, with `x` in hex.
+
+## Signatures: Ed25519 only
+
+`proof.alg` must equal the `alg` of the signing key in the key set, and both must be `Ed25519`. The signature covers `"AMEP-v0.3" 0x00 "call_statement" 0x00` followed by the JCS form of the statement without `proof` (`proof.v` is `2`). Acceptance follows AMEP's strict rule: canonical `R` and `S`, and no small-order keys.
+
+**This package does not implement ML-DSA-65.** The proposal makes ML-DSA-65 optional for servers and checkers, and this package neither signs nor checks with it:
+- a JWK of another algorithm is kept only to name it;
+- a statement with any algorithm other than Ed25519 is not evidence, and the check records `unsupported algorithm: <alg>`;
+- the call's outcome is then not established, exactly as if no statement had arrived.
+
+## Client and gateway
 
 ```js
 import { Client } from "@modelcontextprotocol/client";
-import { amepEvidenceClient, supportsReceipts } from "@stafordtituss/amep-mcp-evidence";
-import { Gateway, fetchKeySet } from "@stafordtituss/amep-mcp-evidence/gateway";
+import { amepEvidenceClient, supportsStatements } from "@stafordtituss/amep-mcp-evidence";
+import { Gateway, checkStatement } from "@stafordtituss/amep-mcp-evidence/gateway";
 
 const client = new Client(info, { extensions: [amepEvidenceClient()] });
+// after connecting:
+if (supportsStatements(client)) {
+  const gw = new Gateway(client, await Gateway.discoverKeys(client));
+  await gw.call("update_ticket", { ticket_id: "4821", status: "closed" },
+    { action: "saas.update", resource: "tickets:issue/4821", effect: "write_shared" });
+  gw.outcome(gw.lastInvocationId);   // { established: true, disposition: "completed", effectCount: 1 }
+}
 ```
 
-The reference `Gateway` signs an AMEP invocation for each call, verifies the returned evidence against the server's published key set, recovers evidence for a lost response through `resources/read`, and evaluates the result with the AMEP verifier.
+**Invocation ids.** Each call gets a fresh id from `newInvocationId()`: `i-` followed by 128 bits from the CSPRNG in base64url, for example `i-RjQ2kcUM5rdq4lgZo4xZKw`. It is a nonce. Nobody recomputes it; the value checkers recompute is `args_digest`.
+
+**Checking a statement.** `checkStatement` follows the proposal's four steps:
+1. `invocation` equals the id sent;
+2. `args_digest` equals the SHA-256 of the JCS form of the arguments sent;
+3. the key is in the set, declares the same `alg`, has `observer`, is not revoked, is inside its `nbf`–`exp` window at the statement's `t`, and the signature verifies;
+4. the disposition and count are well formed.
+
+A statement that fails any step is not evidence, and the gateway records why in `gw.rejected` and `gw.outcome(id)`.
+
+**AMEP evaluation.** The reference `Gateway` also signs an AMEP invocation for each call and keeps the accepted statements as an AMEP 0.3 packet, so `gw.evaluate()` returns AMEP's verdict.
+- A statement whose arguments differ from those sent is not evidence of the outcome. It does go into the packet, because AMEP reads it as `violated` (I2): the call was changed in transit (vector `arguments-rewritten-in-transit`).
+- Revision 0.5 carries no per-effect receipts, so a `completed` call is `unresolved` (I7) in AMEP. The statement shows the call ran, not what it did.
+- A verified `not_executed` statement is `preserved`.
+
+**Recovery.** After a lost response, the gateway reads the statement with `resources/read` at the server's `receiptRecovery` URI, with `{invocation}` replaced by the URL-encoded id. The resource body is `{"call_statement": {...}}`. The outcome is **not established** when the statement can't be recovered:
+- the server doesn't advertise `receiptRecovery` (no read is attempted);
+- the read fails;
+- the resource is not found.
+
+Not established is never evidence that the call did not run, nor that it did.
 
 ## When "nothing was executed" is signed
 
 The SDK turns a thrown tool error into an error result before middleware sees it. So the extension signs `not_executed` only when that's known:
 - **A normal result with no effect recorded:** signed `not_executed`.
 - **The tool threw `NotExecuted` before acting:** signed `not_executed`.
-- **An error result with nothing recorded:** the tool may have acted without recording it. The outcome is unknown, so **no statement is signed**, and an AMEP verifier reports the call as `unresolved`, never as "nothing happened".
-- **Effects recorded, then an error:** `failed_after_effects`, with the receipts.
+- **An error result with nothing recorded:** the tool may have acted without recording it. The outcome is unknown, so **no statement is signed or stored**, and the client finds the outcome not established.
+- **Effects recorded, then an error:** `failed_after_effects`, with the count.
 
-## What changed from the SDK 2.4.0 prototype
+## Changes from revision 0.3 (package 0.1.0-alpha.1)
 
-The prototype (`prototypes/mcp-amep-evidence-ts`) wrapped each tool handler, so its argument digest covered the arguments *after* schema validation. The middleware sees the raw request, so `args_digest` now covers the arguments exactly as the client sent them, even when the schema fills in defaults (`test/raw-arguments.test.mjs`).
+- **Names:**
+  - the extension is now `io.modelcontextprotocol/call-statements`, with `_meta` keys `io.modelcontextprotocol/invocation-id` and `io.modelcontextprotocol/call-statement`;
+  - the 0.3 names are not accepted;
+  - `receiptSettings` and `supportsReceipts` are now `statementSettings` and `supportsStatements`, and `MemoryReceiptStore` is now `MemoryStatementStore`.
+- **Settings:** `revision` is `"0.5"`. `effectReceipts` and `callStatements` are gone, and `receiptRecovery` is optional.
+- **Scope:** per-effect receipts, the invocation digest and the mandate reference are no longer sent. In the proposal they are later pieces. `recordEffect` now only counts effects, and the `assurance` option is gone.
+- **Invocation ids:** 128 CSPRNG bits in base64url, with an `i-` prefix. The old ids were UUIDv4, 122 random bits.
+- **Key set:** a JWK Set in place of AMEP's own key-set format. Key validity is checked at the statement's `t`, and `revoked` counts when it is present and not `false`.
+- **Unsupported algorithms:** recorded as such. The outcome is then not established.
+
+## The SDK 2.4.0 prototype
+
+The prototype (`prototypes/mcp-amep-evidence-ts`) wrapped each tool handler, so its argument digest covered the arguments *after* schema validation. The middleware sees the raw request, so `args_digest` covers the arguments exactly as the client sent them, even when the schema fills in defaults (`test/raw-arguments.test.mjs`).
 
 ## Tests
 
@@ -60,4 +143,9 @@ The prototype (`prototypes/mcp-amep-evidence-ts`) wrapped each tool handler, so 
 npm test
 ```
 
-There are 40 tests. They run real MCP sessions on both protocol eras (`initialize`, and `2026-07-28` with `server/discover`), over in-memory, HTTP and stdio transports, and cross-check the verdicts against AMEP's Python verifier. Until 2.5.0 ships, install a build of the SDK's `main` first.
+There are 59 tests. They run real MCP sessions on both protocol eras (`initialize`, and `2026-07-28` with `server/discover`), over in-memory, HTTP and stdio transports. They cover:
+- the key set and each step of checking a statement, including an ML-DSA-65 statement, which is not evidence;
+- recovery and the cases where it fails;
+- a cross-check of the verdicts against AMEP's Python verifier.
+
+Install `@modelcontextprotocol/server` and `@modelcontextprotocol/client` 2.5.0 or later first (peer dependencies).

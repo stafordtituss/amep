@@ -1,47 +1,60 @@
-// The MCP extension `io.github.stafordtituss/amep-evidence` (revision 0.3), on the MCP TypeScript SDK's extension API
-// (`{ id, setup(ctx) }`, typescript-sdk#2820).
+// The MCP extension `io.modelcontextprotocol/call-statements` (revision 0.5, modelcontextprotocol/agents-ig#31), on
+// the MCP TypeScript SDK's extension API (`{ id, setup(ctx) }`, typescript-sdk#2820).
 //
 // Server side: `amepEvidence(options)` is a server extension. Its setup advertises the extension with
-// `ctx.capability(...)`, registers receipt recovery as a resource template, and wraps `tools/call` with
-// `ctx.use(...)`. Tools stay plain `mcp.registerTool` tools; they report what they actually executed with
-// `recordEffect(...)`, on the execution path, as it happens. Around each call the middleware:
+// `ctx.capability(...)`, registers statement recovery as a resource template (unless turned off), and wraps
+// `tools/call` with `ctx.use(...)`. Tools stay plain `mcp.registerTool` tools; they report each effect they actually
+// execute with `recordEffect(...)`, on the execution path, as it happens. Around each call the middleware:
 //   1. digests the arguments exactly as the client sent them (the raw request, before schema validation);
-//   2. signs each recorded effect as an AMEP ExecutedEffectReceipt (spec 5.9), bound to the exact signed invocation
-//      the gateway sent (invocation_digest);
-//   3. signs one call statement (spec 5.14). "Nothing was executed" (not_executed) is signed only when it is known:
-//      the call returned a normal result with no effect recorded, or the tool refused before acting by throwing
-//      `NotExecuted`. An error result with nothing recorded may come from a tool that acted without recording it
-//      (the SDK turns thrown errors into error results before middleware sees them), so its outcome is unknown and no
-//      statement is signed: the call stays unresolved;
-//   4. stores the evidence (write-ahead), so a client whose response was lost can fetch it with resources/read on
-//      amep-receipt://{invocation-id};
-//   5. attaches it to the result's `_meta`, never changing `content` or `structuredContent`.
-// It does so only when the client opted in (wantsReceipts) and sent an invocation id.
+//   2. signs one call statement (AMEP spec 5.14): whether the call ran, how many effects it had, and that digest.
+//      "Nothing was executed" (not_executed) is signed only when it is known: the call returned a normal result with
+//      no effect recorded, or the tool refused before acting by throwing `NotExecuted`. An error result with nothing
+//      recorded may come from a tool that acted without recording it (the SDK turns thrown errors into error results
+//      before middleware sees them), so its outcome is unknown and no statement is signed;
+//   3. stores the statement before the result is returned, so a client whose response was lost can fetch it with
+//      resources/read at the advertised `receiptRecovery` URI;
+//   4. returns it in the result's `_meta` under `io.modelcontextprotocol/call-statement`.
+// It does so only when the client advertised revision 0.5 with `wantsReceipts: true`, and the request carries an
+// invocation id under `io.modelcontextprotocol/invocation-id`.
 //
-// Client side: `amepEvidenceClient()` is a client extension that advertises `wantsReceipts`; `receiptSettings()` and
-// `supportsReceipts()` let a client discover, before calling any tool, whether a server signs receipts.
+// Client side: `amepEvidenceClient()` is a client extension that advertises `wantsReceipts`; `statementSettings()`
+// and `supportsStatements()` let a client discover, before calling any tool, whether a server signs call statements.
+//
+// The revision 0.3 names (`io.github.stafordtituss/amep-evidence` and its `amep-*` `_meta` keys) are not accepted:
+// whether to accept them during a transition is Open Question 4 of the proposal, and revision 0.5 doesn't require it.
 import { AsyncLocalStorage } from "node:async_hooks";
+import { randomBytes } from "node:crypto";
 import { ResourceTemplate } from "@modelcontextprotocol/server";
 import { sdk } from "@stafordtituss/amep";
 
-export const EXTENSION_ID = "io.github.stafordtituss/amep-evidence";
-export const INVOCATION_ID_KEY = "io.github.stafordtituss/amep-invocation-id";
-export const INVOCATION_DIGEST_KEY = "io.github.stafordtituss/amep-invocation-digest";
-export const MANDATE_REF_KEY = "io.github.stafordtituss/amep-mandate-ref";
-export const RECEIPT_KEY = "io.github.stafordtituss/amep-effect-receipt";
-export const CALL_STATEMENT_KEY = "io.github.stafordtituss/amep-call-statement";
-export const RECEIPT_SCHEME = "amep-receipt";
-export const REVISION = "0.3";
+export const EXTENSION_ID = "io.modelcontextprotocol/call-statements";
+export const INVOCATION_ID_KEY = "io.modelcontextprotocol/invocation-id";
+export const CALL_STATEMENT_KEY = "io.modelcontextprotocol/call-statement";
+export const CLIENT_CAPABILITIES_KEY = "io.modelcontextprotocol/clientCapabilities";
+export const REVISION = "0.5";
+export const RECOVERY_SCHEME = "amep-receipt";
+export const RECOVERY_TEMPLATE = `${RECOVERY_SCHEME}://{invocation}`;
+/** The dispositions a revision 0.5 server may sign. */
+export const DISPOSITIONS = ["completed", "not_executed", "failed_after_effects"];
 
-const CLIENT_CAPABILITIES_KEY = "io.modelcontextprotocol/clientCapabilities";
 const MAX_ID_LENGTH = 256;
-const HEX64 = /^[0-9a-f]{64}$/;
 
-// The call in progress: the effects its tool recorded, and whether it refused before acting. AsyncLocalStorage keeps
-// concurrent tool calls apart.
+/**
+ * A fresh invocation identifier: `i-` followed by 128 bits from the CSPRNG in base64url (22 characters), as in the
+ * proposal's example. It is a nonce: generated before the call, never computed from it, and never recomputed.
+ */
+export const newInvocationId = () => `i-${randomBytes(16).toString("base64url")}`;
+
+// The call in progress: how many effects its tool recorded, and whether it refused before acting. AsyncLocalStorage
+// keeps concurrent tool calls apart.
 const recording = new AsyncLocalStorage();
 
-/** Called by a tool to report an effect it actually executed (AMEP spec 5.9). Outside a receipted call it does nothing. */
+/**
+ * Called by a tool to report an effect it actually executed, as it executes it. The statement counts these
+ * (`effect_count`). The arguments describe the effect as an AMEP effect (spec 5.9) and are checked as one; revision
+ * 0.5 carries only the count, and per-effect receipts are a later piece of the proposal. Outside a call that asked for
+ * a statement it does nothing.
+ */
 export function recordEffect(action, resource, effect, { released = [], reversible, accessed, recipient, value } = {}) {
   const call = recording.getStore();
   if (call) call.effects.push(sdk.effectBody(action, resource, effect, Math.floor(Date.now() / 1000),
@@ -63,24 +76,26 @@ export class NotExecuted extends Error {
 }
 
 /**
- * Where a server keeps the evidence of recent calls, so a client whose response was lost can fetch it. The default
- * keeps the most recent `max` calls in memory; a production server supplies a durable store with the same interface.
+ * Where a server keeps the statements of recent calls, so a client whose response was lost can fetch them. The
+ * default keeps the most recent `max` calls in memory; a production server supplies a durable store with the same
+ * interface and documents its retention period.
  */
-export class MemoryReceiptStore {
+export class MemoryStatementStore {
   #m = new Map();
   constructor({ max = 10_000 } = {}) { this.max = max; }
-  async put(invocationId, evidence) {
+  async put(invocationId, statement) {
     this.#m.delete(invocationId);
-    this.#m.set(invocationId, evidence);
+    this.#m.set(invocationId, statement);
     while (this.#m.size > this.max) this.#m.delete(this.#m.keys().next().value);
   }
   async get(invocationId) { return this.#m.get(invocationId); }
 }
 
 /**
- * The extension settings the client advertised for this request, or undefined. 2026-07-28 requests carry the client's
- * capabilities in their own `_meta` envelope, which is authoritative for the request; 2025-era sessions advertise them
- * once, in `initialize`.
+ * The extension settings the client advertised for this request, or undefined.
+ * - Protocol 2026-07-28 and later: each request carries the client's capabilities in
+ *   `_meta["io.modelcontextprotocol/clientCapabilities"]`, which is authoritative for that request.
+ * - Protocol 2025-11-25 and earlier: the client advertised them once, in `initialize`.
  */
 function clientSettings(request, ctx, server) {
   const envelope = ctx?.mcpReq?.envelope ?? request?.params?._meta;
@@ -88,23 +103,28 @@ function clientSettings(request, ctx, server) {
   return server.getClientCapabilities()?.extensions?.[EXTENSION_ID];
 }
 
+/** True when a client's settings ask for statements under a revision this implementation knows. */
+const wantsStatements = s => !!(s && typeof s === "object" && s.revision === REVISION && s.wantsReceipts === true);
+
 /**
  * The server half, as an MCP server extension: `new McpServer(info, { extensions: [amepEvidence({...})] })`.
  *
  * @param {object} o
- * @param {import("@stafordtituss/amep").Key} o.observerKey  this server's signing key; its roles must include `observer`
+ * @param {import("@stafordtituss/amep").Key} o.observerKey  this server's Ed25519 signing key; its roles must include
+ *   `observer`. Publish it in the JWK Set at `keysUrl` (see `toJwk` and `jwkSet`).
  * @param {string} o.observedBy  identifier of this server, for example `server:tickets.example`
- * @param {string} o.keysUrl     HTTPS URL where this server publishes its AMEP key set
- * @param {string} [o.assurance] L0-L3 (spec 5.1.4); L3 only when this server itself executes the effect
- * @param {object} [o.store]     receipt store with async put(id, evidence) / get(id); in memory by default
+ * @param {string} o.keysUrl     HTTPS URL where this server publishes its JWK Set
+ * @param {boolean} [o.receiptRecovery]  serve statements through resources/read (default true); false omits
+ *   `receiptRecovery` from the settings
+ * @param {object} [o.store]     statement store with async put(id, statement) / get(id); in memory by default
  */
-export function amepEvidence({ observerKey, observedBy, keysUrl, assurance = "L3", store = new MemoryReceiptStore() }) {
-  if (!observerKey?.roles?.includes("observer")) throw new Error("observerKey must hold the observer role (spec 12.5)");
+export function amepEvidence({ observerKey, observedBy, keysUrl, receiptRecovery = true, store = new MemoryStatementStore() }) {
+  if (!observerKey?.roles?.includes("observer")) throw new Error("observerKey must hold the observer role");
+  if (typeof observerKey.publicEntry !== "function" || observerKey.publicEntry().alg !== "Ed25519")
+    throw new Error("observerKey must be an Ed25519 key: this implementation signs with Ed25519 only");
   if (!/^https:\/\//.test(keysUrl ?? "")) throw new Error("keysUrl must be an HTTPS URL");
-  if (!sdk.ASSURANCE.includes(assurance)) throw new Error(`unknown assurance level ${assurance}`);
   let counter = 0;
-  const settings = { revision: REVISION, effectReceipts: true, callStatements: true,
-    receiptRecovery: `${RECEIPT_SCHEME}://{invocation}`, keys: keysUrl };
+  const settings = { revision: REVISION, ...(receiptRecovery ? { receiptRecovery: RECOVERY_TEMPLATE } : {}), keys: keysUrl };
 
   return {
     id: EXTENSION_ID,
@@ -112,48 +132,40 @@ export function amepEvidence({ observerKey, observedBy, keysUrl, assurance = "L3
     store,
     setup(ctx) {
       ctx.capability(settings);
-      // Receipt recovery through the existing resources/read method: no new protocol method. Invocation ids are
-      // unguessable (at least 128 random bits), are never listed, and evidence carries identifiers, not payloads.
-      ctx.mcp.registerResource("amep-receipt", new ResourceTemplate(`${RECEIPT_SCHEME}://{invocation}`, { list: undefined }),
-        { title: "AMEP evidence for one tool call", mimeType: "application/json" },
+      // Recovery through the existing resources/read method: no new protocol method. Invocation ids are
+      // unguessable (128 random bits), the resources are never listed, and a statement carries a digest of the
+      // arguments, never the arguments.
+      if (receiptRecovery) ctx.mcp.registerResource("call-statement", new ResourceTemplate(RECOVERY_TEMPLATE, { list: undefined }),
+        { title: "Signed call statement for one tool call", mimeType: "application/json" },
         async (uri, { invocation }) => {
-          const evidence = await store.get(decodeURIComponent(String(invocation)));
-          if (!evidence) throw new Error(`no AMEP evidence for ${uri.href}`);
-          return { contents: [{ uri: uri.href, mimeType: "application/json", text: JSON.stringify(evidence) }] };
+          const statement = await store.get(decodeURIComponent(String(invocation)));
+          if (!statement) throw new Error(`no call statement for ${uri.href}`);
+          return { contents: [{ uri: uri.href, mimeType: "application/json", text: JSON.stringify({ call_statement: statement }) }] };
         });
 
       ctx.use("tools/call", async (request, requestCtx, next) => {
         const params = request?.params ?? {};
-        const meta = params._meta ?? {};
-        const invocationId = meta[INVOCATION_ID_KEY];
-        const s = clientSettings(request, requestCtx, ctx.mcp.server);
+        const invocationId = params._meta?.[INVOCATION_ID_KEY];
         const optedIn = typeof invocationId === "string" && invocationId.length > 0 && invocationId.length <= MAX_ID_LENGTH &&
-          !!(s && typeof s === "object" && s.wantsReceipts === true);
+          wantsStatements(clientSettings(request, requestCtx, ctx.mcp.server));
         if (!optedIn) return next(request, requestCtx);
 
         const call = { effects: [], refused: false };
-        // The raw arguments, as the client sent them: what the signed invocation's args_digest covers.
+        // The raw arguments, as the client sent them, before any defaults are applied.
         const argsDigest = sdk.argsDigest(params.arguments ?? {});
         const result = await recording.run(call, () => next(request, requestCtx));
 
-        const invocationDigest = HEX64.test(meta[INVOCATION_DIGEST_KEY] ?? "") ? meta[INVOCATION_DIGEST_KEY] : undefined;
-        const now = Math.floor(Date.now() / 1000);
-        const receipts = call.effects.map(body => observerKey.sign(sdk.effect(`${observedBy}:e-${++counter}`,
-          invocationId, observedBy, assurance, body, { invocationDigest }), { v: 2 }));
+        const count = call.effects.length;
         const failed = result?.isError === true;
         // "No effect recorded" means "no effect occurred" only for a normal result, or a refusal before acting.
-        // An error result with nothing recorded may hide an effect the tool didn't record: outcome unknown, nothing
-        // signed (from Andrii's review, Radiolaria, openid-aiim, 24 Nov 2026).
-        const unknown = receipts.length === 0 && failed && !call.refused;
-        const disposition = receipts.length === 0 ? "not_executed" : failed ? "failed_after_effects" : "completed";
-        const statement = unknown ? undefined : observerKey.sign(sdk.callStatement(`${observedBy}:c-${++counter}`,
-          invocationId, observedBy, disposition, receipts.length, now, { invocationDigest, argsDigest }), { v: 2 });
-        // Write-ahead, before the result leaves the server. An unknown outcome is stored as such, so a later fetch
-        // doesn't read it as "nothing happened".
-        await store.put(invocationId, statement ? { call_statement: statement, receipts } : { receipts, outcome: "unknown" });
-        const evidence = statement ? { [CALL_STATEMENT_KEY]: statement } : {};
-        if (receipts.length) evidence[RECEIPT_KEY] = receipts.length === 1 ? receipts[0] : receipts;
-        return { ...result, _meta: { ...(result?._meta ?? {}), ...evidence } };
+        // An error result with nothing recorded may hide an effect the tool didn't record: the outcome is unknown,
+        // so no statement is signed (proposal, requirement 2), and none is stored.
+        if (count === 0 && failed && !call.refused) return result;
+        const disposition = count === 0 ? "not_executed" : failed ? "failed_after_effects" : "completed";
+        const statement = observerKey.sign(sdk.callStatement(`${observedBy}:c-${++counter}`, invocationId, observedBy,
+          disposition, count, Math.floor(Date.now() / 1000), { argsDigest }), { v: 2 });
+        await store.put(invocationId, statement);   // persisted before the result leaves the server
+        return { ...result, _meta: { ...(result?._meta ?? {}), [CALL_STATEMENT_KEY]: statement } };
       });
     },
   };
@@ -170,12 +182,15 @@ export function amepEvidenceClient({ wantsReceipts = true } = {}) {
 }
 
 /** The server's advertised settings for the extension (from `initialize` or `server/discover`), or undefined. */
-export function receiptSettings(client) {
+export function statementSettings(client) {
   return client.getServerCapabilities()?.extensions?.[EXTENSION_ID];
 }
 
-/** Discovery and filtering: true when a connected server says it signs effect receipts. */
-export function supportsReceipts(client) {
-  const s = receiptSettings(client);
-  return !!(s && s.effectReceipts === true && typeof s.keys === "string");
+/**
+ * Discovery and filtering: true when a connected server advertises revision 0.5 with an HTTPS key set. A server that
+ * advertises a revision this client doesn't know is treated as not supporting the extension.
+ */
+export function supportsStatements(client) {
+  const s = statementSettings(client);
+  return !!(s && s.revision === REVISION && typeof s.keys === "string" && /^https:\/\//.test(s.keys));
 }
