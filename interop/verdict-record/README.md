@@ -36,15 +36,15 @@ The first seven ran on the reference checker `vrcheck.py` at commit `ba9ea21`, 7
 
 **av03 and an03 side by side** separate two answers a reader could confuse. av03's check ran and found the evidence insufficient: released, PASS, with the result `unresolved`. an03's check did not run: held, NOT RUN. An `unresolved` verdict is a result the re-run reproduces; it is never a NOT RUN. No record was changed to make the checker agree. The records are regenerated, and rerun, whenever AMEP's Python verifier changes, since each one names the exact build.
 
-## The full suite: 751 records, expected results published first
+## The full suite: 790 records, expected results published first
 
-`suite.py` writes one record per single-packet vector of AMEP's three suites: the core suite (712), the W3C delegation-continuity suite (25, in `positive/` and `must-reject/`) and the approval-path suite (16). Each record cites its vector and that suite's own key set by SHA-256, under the same rule as above.
+`suite.py` writes one record per single-packet vector of AMEP's three suites: the core suite (749), the W3C delegation-continuity suite (25, in `positive/` and `must-reject/`) and the approval-path suite (16). Each record cites its vector and that suite's own key set by SHA-256, under the same rule as above.
 
-- `suite/records.jsonl`: the 751 records, one canonical record per line.
-- `suite/expected.json`: for each, its source, its record digest, the stated result, and the expected checker outcome (released, PASS). The stated results are 199 preserved, 262 violated and 290 unresolved.
-- `suite/results.json`: the reference checker's run over the 535 records of suite v0.3.24 at `ba9ea21`, 8 December: 535 of 535 as expected (the same at `61c4828`). The 549 of suite v0.3.25, the 580 of suite v0.3.26, the 597 of suite v0.3.27, the 679 of suite v0.3.28, the 704 of suite v0.3.29 and the 751 of suite v0.3.30 have not yet been run by it.
+- `suite/records.jsonl`: the 790 records, one canonical record per line.
+- `suite/expected.json`: for each, its source, its record digest, the stated result, and the expected checker outcome (released, PASS). The stated results are 206 preserved, 276 violated and 308 unresolved.
+- `suite/results.json`: the reference checker's run over the 535 records of suite v0.3.24 at `ba9ea21`, 8 December: 535 of 535 as expected (the same at `61c4828`). The 549 of suite v0.3.25, the 580 of suite v0.3.26, the 597 of suite v0.3.27, the 679 of suite v0.3.28, the 704 of suite v0.3.29, the 751 of suite v0.3.30 and the 790 of suite v0.3.32 have not yet been run by it.
 
-These are published before any outside checker runs them. `suite.py --emit DIR` writes them in the reference vector format for `vrcheck.py`, and `run.py` with `VECTORS=DIR` runs them. Locally, the held rule reproduces all 751 stated results from each record's own evidence. That is a consistency check of this repository, not a run of the reference checker.
+These are published before any outside checker runs them. `suite.py --emit DIR` writes them in the reference vector format for `vrcheck.py`, and `run.py` with `VECTORS=DIR` runs them. Locally, the held rule reproduces all 790 stated results from each record's own evidence. That is a consistency check of this repository, not a run of the reference checker.
 
 The multi-packet sequences (`vectors/sequences/`) are outside the rule, which takes one vector and one key set.
 

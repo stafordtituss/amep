@@ -27,7 +27,7 @@ Builds on suite v0.3.31. AMEP compared only the two ends of a call's path. A ser
 - **Suite v0.3.32:** 749 core vectors (196 positive, 553 must-reject), 37 new in generator group 27 (`rewrite-chain--*`), with `blame`, `blame_ref` and `gaps` pinned in `expect` where they decide the case. `keys.json` gains eight keys. **No existing vector changes outcome, file or deciding invariant.**
 - **Both reference verifiers, the browser build and both packages.** The Python and JavaScript cores, the browser page, both SDKs (a `forwarding` builder, the `forwarder` role and the `forwardings` packet member) and the verdict-record writers. Both suite checks now also compare `blame`, `blame_ref` and `gaps` where a vector's `expect` gives them. `tools/compare_verifiers.py` and `tools/permutation_check.py` compare `blame_ref`.
 - **Schemas and CDDL:** `forwarding`, the grant member `rewrite`, the packet member `forwardings` and the key role `forwarder`. Three new vectors are deliberately schema-invalid (36 in all).
-- **Regenerated:** the browser verifier, the site, the MCP bundle and `interop/verdict-record/suite/`.
+- **Regenerated:** the browser verifier, the site, the MCP bundle, and `interop/verdict-record/` (its 8 vectors, the held rule's pinned core digest and `suite/`, now 790 records; the held rule reproduces all 790 stated results locally). Records in that draft's format keep their members: `blame_ref` is not added to them.
 
 ## @stafordtituss/amep-mcp-evidence 0.2.0-alpha.1: revision 0.5 of the MCP extension (unreleased, not published)
 
