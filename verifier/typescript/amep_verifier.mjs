@@ -1,7 +1,7 @@
 // AMEP v0.3 reference verifier, Node CLI (no dependencies). Independent of the Python implementation.
 // Usage: node verifier/typescript/amep_verifier.mjs vectors            check the conformance suite
 //        node verifier/typescript/amep_verifier.mjs --packet p.json keys.json   evaluate one packet
-import { readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { createPublicKey, verify as edVerify, createHash } from "node:crypto";
 import { evaluate, evaluateText, verdict, signingInput, sha256Hex } from "../../packages/js/src/core.mjs";
@@ -27,12 +27,15 @@ if (process.argv[2] === "--packet") {
 const dir = process.argv[2] || "vectors";
 const keys = JSON.parse(readFileSync(join(dir, "keys.json"), "utf8"));
 let ok = 0, n = 0; const fails = [];
-for (const sub of ["positive", "must-reject"]) for (const f of readdirSync(join(dir, sub)).filter(f => f.endsWith(".json")).sort()) {
+// from-the-model/ (delegation-continuity): cases from a formal model, each judged against its own `expect`
+const subs = ["positive", "must-reject", ...(existsSync(join(dir, "from-the-model")) ? ["from-the-model"] : [])];
+for (const sub of subs) for (const f of readdirSync(join(dir, sub)).filter(f => f.endsWith(".json")).sort()) {
   const d = JSON.parse(readFileSync(join(dir, sub, f), "utf8")); const st = d.state ? structuredClone(d.state) : {};
   const r = verdict(d.packet_text !== undefined ? evaluateText(d.packet_text, keys, sigOk, [], st) : evaluate(d.packet, keys, sigOk, [], st));
   n++; if (r.outcome === d.expect.outcome && r.invariant === d.expect.invariant &&
     (!("within_window" in d.expect) || JSON.stringify(r.within_window ?? null) === JSON.stringify(d.expect.within_window)) &&
-    ["basis", "with_notice"].every(m => !(m in d.expect) || JSON.stringify(r[m] ?? null) === JSON.stringify(d.expect[m]))) ok++;   // spec 5.12.8 else fails.push(`${sub}/${f}: got ${r.outcome}/${r.invariant} (${r.reason})`);
+    ["basis", "with_notice"].every(m => !(m in d.expect) || JSON.stringify(r[m] ?? null) === JSON.stringify(d.expect[m]))) ok++;   // spec 5.12.8
+  else fails.push(`${sub}/${f}: got ${r.outcome}/${r.invariant} (${r.reason})`);
 }
 console.log(`node verifier agrees with expected outcomes on ${ok}/${n} vectors`); if (fails.length) console.log(fails.join("\n"));
 process.exit(ok === n ? 0 : 1);

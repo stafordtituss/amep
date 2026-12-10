@@ -38,7 +38,7 @@ The first seven ran on the reference checker `vrcheck.py` at commit `ba9ea21`, 7
 
 ## The full suite: 751 records, expected results published first
 
-`suite.py` writes one record per single-packet vector of AMEP's three suites: the core suite (712), the W3C delegation-continuity suite (23) and the approval-path suite (16). Each record cites its vector and that suite's own key set by SHA-256, under the same rule as above.
+`suite.py` writes one record per single-packet vector of AMEP's three suites: the core suite (712), the W3C delegation-continuity suite (25, in `positive/` and `must-reject/`) and the approval-path suite (16). Each record cites its vector and that suite's own key set by SHA-256, under the same rule as above.
 
 - `suite/records.jsonl`: the 751 records, one canonical record per line.
 - `suite/expected.json`: for each, its source, its record digest, the stated result, and the expected checker outcome (released, PASS). The stated results are 199 preserved, 262 violated and 290 unresolved.

@@ -5,6 +5,21 @@ Specification drafts, conformance-suite versions and package versions are listed
 
 
 
+## Delegation continuity: the claim and the commit, and a revoked middle hop (unreleased)
+
+From Kai Karlstrom's review of open question 2 of the W3C Agent Identity CG delegation-continuity use case: no vector separated the claim (`i-1.t`) from the commit (`e-1.executed.t`). The claim/commit split is his. Four new vectors put a revocation between them (claim 10, revocation 15, commit 20), as in the core suite's `revoked-between-invocation-and-effect--singletary-case-1`. They are the vectors added to w3c-cg/agent-identity#8 at `c2c0ed9`, and `generate.py` reproduces that folder's 27 vectors and `keys.json` byte for byte.
+
+- `revoked-between-claim-and-commit`: `violated` (I6) at the effect, blamed on the agent, from T's signed commit record.
+- `revoked-between-claim-and-commit-acceptance-only`: `unresolved` (I7), need `receipt`. An acceptance is never read as the commit.
+- `from-the-model/middle-hop-revoked`: `d-1`, the middle hop of a three-hop chain, revoked between claim and commit: `violated` (I6) (spec 5.12.9). From Kenne Ives's review; the formal model's statement is still to come.
+- `from-the-model/middle-hop-revoked-acceptance-only`: `unresolved` (I7), need `receipt`.
+
+The suite has 27 vectors: 6 positive, 19 must-reject and 2 in the new `from-the-model/` folder, each judged against its own `expect`. No existing vector changes and `keys.json` is unchanged.
+
+- **Both reference verifiers' suite checks** (`amep_verifier.py --check`, `amep_verifier.mjs`) and `tools/compare_verifiers.py` now also read a suite's `from-the-model/` folder when there is one; `positive/` and `must-reject/` are unchanged. CI runs the delegation-continuity generator and both verifiers on that folder, and `compare_verifiers.py` (755 vectors).
+- **Node verifier CLI:** it now lists the vectors that fail. The `else` that collects them sat inside a trailing comment, so only the count was printed.
+- **Regenerated:** the folder's offline page (25 vectors, from the current evaluation core), the MCP bundle and `interop/verdict-record/suite/` (753 records). These, and `amep-conformance`, read `positive/` and `must-reject/` only.
+
 ## Revoking a middle hop: cascade, standing, siblings, re-parenting and windows (suite v0.3.30, unreleased)
 
 AMEP had no vector that revokes an intermediate hop of a delegation chain; the nearest was `revoked-root-with-live-child`. The gap was prompted by a review from Darren Wright (Sencor AI), author of draft-wright-agent-authority-record. Every case was measured first in both reference verifiers, with packets built by the generator's helpers.
