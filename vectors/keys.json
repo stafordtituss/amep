@@ -990,5 +990,104 @@
   ],
   "operator": "op:r29-issuer.example",
   "clock_skew": 1
+ },
+ "mh-root-issuer": {
+  "kid": "mh-root-issuer",
+  "alg": "Ed25519",
+  "x": "86adb7de0fb22ae4b4ef2a83145ce265c24e0d9f1c026875065d3447a372cc87",
+  "roles": [
+   "issuer"
+  ],
+  "controller": "org:acme"
+ },
+ "mh-principal": {
+  "kid": "mh-principal",
+  "alg": "Ed25519",
+  "x": "77d2ab631229501dd7a988e384c1677722b9ca061288e403fbd4514675d2f1de",
+  "roles": [
+   "issuer"
+  ],
+  "controller": "user:alice"
+ },
+ "mh-agent-a0": {
+  "kid": "mh-agent-a0",
+  "alg": "Ed25519",
+  "x": "6b81377de964a0b829429a33f9cba2e6b0da2c0f8137b3e35aa82e04d5c77306",
+  "roles": [
+   "issuer"
+  ],
+  "controller": "agent:a0"
+ },
+ "mh-agent-a1": {
+  "kid": "mh-agent-a1",
+  "alg": "Ed25519",
+  "x": "fb90caf8575192fee0d6482d29daf4db6da8421180040bc2ce7847cc4b54f740",
+  "roles": [
+   "issuer"
+  ],
+  "controller": "agent:a1"
+ },
+ "mh-agent-a2": {
+  "kid": "mh-agent-a2",
+  "alg": "Ed25519",
+  "x": "d55116d9c2badf9faa0c5f8492bac1c657518060dd4cbe9bd5299d1574b4dbf5",
+  "roles": [
+   "issuer"
+  ],
+  "controller": "agent:a2"
+ },
+ "mh-agent-a3": {
+  "kid": "mh-agent-a3",
+  "alg": "Ed25519",
+  "x": "516955093df6a8bc949cf75bfd59b83951e98354a8b6ded59bc85c185dbae4b9",
+  "roles": [
+   "issuer"
+  ],
+  "controller": "agent:a3"
+ },
+ "mh-agent-b1": {
+  "kid": "mh-agent-b1",
+  "alg": "Ed25519",
+  "x": "ab3a2da686d32919a897b308dffeaf4a7ef292ac0d86df01b8ba3bb7f8b2f30b",
+  "roles": [
+   "issuer"
+  ],
+  "controller": "agent:b1"
+ },
+ "mh-agent-b2": {
+  "kid": "mh-agent-b2",
+  "alg": "Ed25519",
+  "x": "805b0328038028e2f61ae08cbb880bbeabe0261fcb9da07ca4b82ffa269a9624",
+  "roles": [
+   "issuer"
+  ],
+  "controller": "agent:b2"
+ },
+ "mh-agent-b1-skewed": {
+  "kid": "mh-agent-b1-skewed",
+  "alg": "Ed25519",
+  "x": "aa0af77ed67680c660fec5bf846f960c209c535dc7cb4342b179ee7dd3a14d2e",
+  "roles": [
+   "issuer"
+  ],
+  "controller": "agent:b1",
+  "operator": "op:mh-b1.example",
+  "clock_skew": 2
+ },
+ "mh-host": {
+  "kid": "mh-host",
+  "alg": "Ed25519",
+  "x": "6bc102246579ff1f8762a75518be1429427604d49af829490757d63092905b85",
+  "roles": [
+   "host"
+  ]
+ },
+ "mh-tool": {
+  "kid": "mh-tool",
+  "alg": "Ed25519",
+  "x": "a694f1dfa87f96bdcab0d8127b47f48f7ec9590bf742d63c05cfb505b619e002",
+  "roles": [
+   "observer"
+  ]
  }
 }

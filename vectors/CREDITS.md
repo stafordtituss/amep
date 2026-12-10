@@ -19,5 +19,6 @@ The generator, `verifier/python/amep_verifier.py`, carries the same credit in a 
 | Audience binding | Found with delegation-control-bench, scenario VC-03 | [#16](https://github.com/stafordtituss/amep/issues/16) |
 | Three passages read two ways: purpose at the effect in an unversioned packet, the actor's own record near `exp`, corroboration counted per observer (4 vectors) | Brennan Zambo, as author | [#18](https://github.com/stafordtituss/amep/issues/18) |
 | Recorded refusals across I1, I2 and I6, and standing to revoke what one may delegate (25 vectors, suite v0.3.29) | Matthew Fuchs, from his runs of the hiring case in his Lean model of agent actions (agent-action-model, tag `amep-runs-2026-12-09`) | [#148](https://github.com/stafordtituss/amep/issues/148), [#137](https://github.com/stafordtituss/amep/issues/137) |
+| Revoking a middle hop: cascade, standing, siblings, windows, per-hop status, logs and re-parenting (47 vectors, suite v0.3.30) | Darren Wright (Sencor AI), author of draft-wright-agent-authority-record, whose review prompted the gap: no vector revoked an intermediate hop | spec 5.12.9, 5.12.10 |
 
 **To add a vector of your own:** open an issue with the case. If it turns out to be right, it becomes a vector, credited here.
