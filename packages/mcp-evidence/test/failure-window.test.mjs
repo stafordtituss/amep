@@ -7,10 +7,11 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { McpServer } from "@modelcontextprotocol/server";
 import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
-import { Key, keyset } from "@stafordtituss/amep";
+import { Key } from "@stafordtituss/amep";
 import { z } from "zod";
 import { amepEvidence, NotExecuted, recordEffect, amepEvidenceClient } from "../src/extension.mjs";
 import { Gateway } from "../src/gateway.mjs";
+import { observerKeys } from "./helpers.mjs";
 
 const UPDATE = { action: "saas.update", resource: "tickets:issue/1", effect: "write_shared" };
 
@@ -32,11 +33,12 @@ async function run(behaviour) {
   await mcp.connect(a);
   const client = new Client({ name: "gateway", version: "0" }, { extensions: [amepEvidenceClient()] });
   await client.connect(b);
-  const gw = new Gateway(client, keyset(observerKey));
+  const gw = new Gateway(client, observerKeys(observerKey));
   await gw.call("bump", { ticket_id: "1" }, UPDATE).catch(() => {});
   await client.close();
   const { verdict } = gw.evaluate();
-  return { counter, statements: gw.statements.map(s => [s.disposition, s.effect_count]), outcome: [verdict.outcome, verdict.invariant] };
+  return { counter, statements: gw.statements.map(s => [s.disposition, s.effect_count]), outcome: [verdict.outcome, verdict.invariant],
+    established: gw.outcome(gw.lastInvocationId).established };
 }
 
 test("1. exception before the effect: nothing ran, but the producer can't know that, so no statement: unresolved", async () => {
@@ -51,15 +53,16 @@ test("2. effect, then exception before recordEffect: never a signed not_executed
   assert.equal(r.counter, 1);
   assert.deepEqual(r.statements, []);                // formerly [["not_executed", 0]], which verified as preserved
   assert.equal(r.outcome[0], "unresolved");
+  assert.equal(r.established, false);
 });
 
-test("3. effect recorded, then exception: failed_after_effects with one receipt", async () => {
+test("3. effect recorded, then exception: failed_after_effects counting one effect", async () => {
   const r = await run("throw-after-record");
   assert.equal(r.counter, 1);
   assert.deepEqual(r.statements, [["failed_after_effects", 1]]);
 });
 
-test("4. effect recorded, successful return: completed with one receipt", async () => {
+test("4. effect recorded, successful return: completed counting one effect", async () => {
   const r = await run("ok");
   assert.equal(r.counter, 1);
   assert.deepEqual(r.statements, [["completed", 1]]);
