@@ -1,0 +1,101 @@
+{
+ "did:web:customer.example.test:people:finance-manager#task-key-1": {
+  "kid": "did:web:customer.example.test:people:finance-manager#task-key-1",
+  "alg": "Ed25519",
+  "x": "d61616fb7298b42709309343668e2b109cc74e407800c19e74467b6c04e835e4",
+  "roles": [
+   "issuer"
+  ],
+  "operator": "did:aria:customer.example.test:org",
+  "controller": "did:web:customer.example.test:people:finance-manager",
+  "clock_skew": 5
+ },
+ "did:web:customer.example.test:people:office-manager#task-key-1": {
+  "kid": "did:web:customer.example.test:people:office-manager#task-key-1",
+  "alg": "Ed25519",
+  "x": "8375d716dbe8b6a43440a2ce4e2323cdbe274f52d9fdb99bb97f6dff70bd8a75",
+  "roles": [
+   "issuer"
+  ],
+  "operator": "did:aria:customer.example.test:org",
+  "controller": "did:web:customer.example.test:people:office-manager",
+  "clock_skew": 5
+ },
+ "did:aria:customer.example.test:payments-agent#holder-key-1": {
+  "kid": "did:aria:customer.example.test:payments-agent#holder-key-1",
+  "alg": "Ed25519",
+  "x": "e8d69924757a857c8c34e071aa0fab242d5e52edbf92448e736bc6d39dcc97ec",
+  "roles": [
+   "host"
+  ],
+  "operator": "did:aria:customer.example.test:org",
+  "controller": "did:aria:customer.example.test:payments-agent",
+  "clock_skew": 5
+ },
+ "did:aria:customer.example.test:procurement-agent#holder-key-1": {
+  "kid": "did:aria:customer.example.test:procurement-agent#holder-key-1",
+  "alg": "Ed25519",
+  "x": "7e710367f3a52d71692bc6563e36acf9395c4b1c71f15db82133fae14f492cf2",
+  "roles": [
+   "host"
+  ],
+  "operator": "did:aria:customer.example.test:org",
+  "controller": "did:aria:customer.example.test:procurement-agent",
+  "clock_skew": 5
+ },
+ "did:aria:bank.example.test:transfers#holder-key-1": {
+  "kid": "did:aria:bank.example.test:transfers#holder-key-1",
+  "alg": "Ed25519",
+  "x": "906ad59fd290ce226afdf39d40f72f051dfa03f83ecb49195632963bc772aa39",
+  "roles": [
+   "observer"
+  ],
+  "operator": "did:aria:bank.example.test:org",
+  "controller": "did:aria:bank.example.test:transfers",
+  "clock_skew": 5
+ },
+ "did:aria:supplier.example.test:orders#holder-key-1": {
+  "kid": "did:aria:supplier.example.test:orders#holder-key-1",
+  "alg": "Ed25519",
+  "x": "1bd8acbcf4fe783e2dca0c78eec0939d5032cad1615f85eb30dcddd83cb4395f",
+  "roles": [
+   "observer"
+  ],
+  "operator": "did:aria:supplier.example.test:org",
+  "controller": "did:aria:supplier.example.test:orders",
+  "clock_skew": 5
+ },
+ "did:aria:other-supplier.example.test:orders#holder-key-1": {
+  "kid": "did:aria:other-supplier.example.test:orders#holder-key-1",
+  "alg": "Ed25519",
+  "x": "3a0d2d1c9ef35da86922c8007f24b4aaa60ad37e4864ca5f1937eb9934d30335",
+  "roles": [
+   "observer"
+  ],
+  "operator": "did:aria:other-supplier.example.test:org",
+  "controller": "did:aria:other-supplier.example.test:orders",
+  "clock_skew": 5
+ },
+ "did:aria:customer.example.test:egress-gateway#holder-key-1": {
+  "kid": "did:aria:customer.example.test:egress-gateway#holder-key-1",
+  "alg": "Ed25519",
+  "x": "18e3dca293b3ef7e8b2ad5c36e22a512fcc4320cf4488b476a5113a253d6a433",
+  "roles": [
+   "observer"
+  ],
+  "operator": "did:aria:customer.example.test:org",
+  "controller": "did:aria:customer.example.test:egress-gateway",
+  "clock_skew": 5
+ },
+ "did:aria:registry.example.test#status-key-1": {
+  "kid": "did:aria:registry.example.test#status-key-1",
+  "alg": "Ed25519",
+  "x": "387c9436fd49068c83891380bfa47e7270d0c61a48b48732d9dc2ea2109c66be",
+  "roles": [
+   "issuer"
+  ],
+  "operator": "did:aria:registry.example.test",
+  "controller": "did:aria:registry.example.test",
+  "clock_skew": 5
+ }
+}

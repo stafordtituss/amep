@@ -52,7 +52,7 @@ Each entry says whether its data is **synthetic** (constructed for the example),
 |---|---|
 | IETF WIMSE (agent identity) | [ietf/WIMSE-AIMS.md](ietf/WIMSE-AIMS.md) |
 | IETF SCITT | [ietf/SCITT.md](ietf/SCITT.md), [scitt/](scitt/) |
-| W3C Agent Identity Registry Protocol CG | [w3c-agent-identity/delegation-continuity](w3c-agent-identity/delegation-continuity/), [w3c-agent-identity/aria-ap-bridge](w3c-agent-identity/aria-ap-bridge/) |
+| W3C Agent Identity Registry Protocol CG | [w3c-agent-identity/delegation-continuity](w3c-agent-identity/delegation-continuity/), [w3c-agent-identity/aria-ap-bridge](w3c-agent-identity/aria-ap-bridge/), [aria-ap](aria-ap/) |
 | OpenID Foundation | [oidf-delegated-authorization](oidf-delegated-authorization/MAPPING.md); AuthZEN receipt cases in [authzen-receipts](authzen-receipts/) |
 | HL7 FHIR and IHE BALP | [fhir](fhir/) |
 | OWASP | [owasp-agentic-evidence](owasp-agentic-evidence/), [owasp-agentic-top10](owasp-agentic-top10/MAPPING.md) |
@@ -78,6 +78,7 @@ Import profiles and comparisons with other projects' receipts. Each states what 
 | AER-1 | [aer1-fixtures](aer1-fixtures/) | Expected results written before either side ran the fixtures |
 | VATE (AuthZEN receipt vectors) | [authzen-receipts](authzen-receipts/) | Takao Sato's cases 1 to 3 |
 | Provared | [provared](provared/) | Books as AMEP evidence |
+| ARIA AP receipt (`aria-ap-receipt/1`) | [aria-ap](aria-ap/) | Draft mapping for review by the ARIA working group. An importer that checks receipts as ARIA AP does (30/30 of ARIA's receipt vectors), and 17 bundles built on ARIA's own request and receipt vectors: today's records are `unresolved` (no signed task); with a signed task and the executed body, decided |
 | Provenza | [provenza](provenza/) | Gap report, revised after the maintainer's review |
 | ALEX Proof | [alex-proof](alex-proof/) | Exporter written with ALEX's agreement, reviewed before publication |
 | Delegation Receipt Protocol | [drp](drp/) | Profile over the SDK's published vectors |
