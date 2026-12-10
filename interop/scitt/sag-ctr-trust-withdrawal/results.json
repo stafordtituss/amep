@@ -56,7 +56,11 @@
     "invariant": "I6",
     "reason": "status shows ancestor revoked before invocation",
     "blame": "agent",
-    "gaps": []
+    "gaps": [],
+    "basis": [
+     "key_uncompromised:agent-host",
+     "key_uncompromised:sag-ctr"
+    ]
    },
    "results": [
     {
@@ -65,7 +69,11 @@
      "invariant": "I6",
      "reason": "status shows ancestor revoked before invocation",
      "blame": "agent",
-     "gaps": []
+     "gaps": [],
+     "basis": [
+      "key_uncompromised:agent-host",
+      "key_uncompromised:sag-ctr"
+     ]
     }
    ]
   },
@@ -269,7 +277,12 @@
     "invariant": "I6",
     "reason": "m-log revoked at log index 5, before the checkpoint the call cited (size 6)",
     "blame": "agent",
-    "gaps": []
+    "gaps": [],
+    "basis": [
+     "key_uncompromised:agent-host",
+     "witness_quorum:log:sag-ctr-scitt-ledger"
+    ],
+    "with_notice": true
    },
    "results": [
     {
@@ -278,7 +291,12 @@
      "invariant": "I6",
      "reason": "m-log revoked at log index 5, before the checkpoint the call cited (size 6)",
      "blame": "agent",
-     "gaps": []
+     "gaps": [],
+     "basis": [
+      "key_uncompromised:agent-host",
+      "witness_quorum:log:sag-ctr-scitt-ledger"
+     ],
+     "with_notice": true
     }
    ]
   },
