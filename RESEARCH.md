@@ -34,11 +34,13 @@ Two verifiers exist (Python and JavaScript), both written by the specification's
 
 `paper/eval/mutation.py` mutates the Python evaluator's checks, algebra rules, bounds and verdict logic.
 
-**Current state (suite v0.3.30):** 180 of 204 mutants are killed and 24 survive.
-- **Known equivalent:** `mutation.py` lists 12 of the survivors as equivalent on schema-valid input (its `EQUIVALENT` set), so `--check` reports 12. The twelfth is new in v0.3.30: the re-parenting check for a restoring hop within the clocks' bound of a revocation (spec 5.12.10), which falls through to the next check with the same `unresolved` (I6) and a different gap.
-- **What v0.3.30 added:** 8 mutants of the re-parenting rule. Seven are killed, including two boundary comparisons killed by vectors added for them. The other is the equivalent one above.
+**Current state (suite v0.3.31):** 184 of 208 mutants are killed and 24 survive.
+- **Known equivalent:** `mutation.py` lists 12 of the survivors as equivalent on schema-valid input (its `EQUIVALENT` set), so `--check` reports 12. The twelfth was new in v0.3.30: the re-parenting check for a restoring hop within the clocks' bound of a revocation (spec 5.12.10), which falls through to the next check with the same `unresolved` (I6) and a different gap.
+- **What v0.3.31 added:** 4 mutants of the requested-value rule (spec 5.8.5), all killed. One, deleting the check that blames the agent for a request that was itself out of scope, changes only the blamed party, so it is killed because the new vectors pin `expect.blame` and `mutation.py` now compares it where a vector pins it. v0.3.30 added 8 mutants of the re-parenting rule: seven killed, including two boundary comparisons killed by vectors added for them, and the equivalent one above.
 - **The 12:** eight are well-formedness checks (an operation name, a declared purpose, audiences, a status's `lookup` value, a status of the root grantor's standing, a call statement's outcome-unknown count and its `dispatched` member, a receipt's `requested` member) and one is the I11 check that a gate decision allowed this exact call. Three are boundary comparisons: a standing status's `as_of` against `since`, the backdating test on a revocation's time, and the end of a propagation window under the default clock bound.
 - **Next:** each needs a must-reject vector that kills it, or a written argument that it's equivalent.
+
+**At suite v0.3.30 (main at `3ab8736`):** 180 of 204 mutants were killed and 24 survived, the same 24 as now.
 
 **At suite v0.3.29 (9 December 2026, main at `8d75a74`):** 173 of 196 mutants were killed and 23 survived. 11 were listed as equivalent, and the 12 that `--check` reported are the same 12 as now.
 

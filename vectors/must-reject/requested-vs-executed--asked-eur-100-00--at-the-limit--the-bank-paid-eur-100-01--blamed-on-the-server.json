@@ -1,0 +1,107 @@
+{
+ "name": "requested vs executed: asked EUR 100.00, at the limit, the bank paid EUR 100.01, blamed on the server",
+ "expect": {
+  "outcome": "violated",
+  "invariant": "I2",
+  "blame": "server"
+ },
+ "packet": {
+  "amep_version": "0.3",
+  "mandates": [
+   {
+    "id": "m-1",
+    "kind": "mandate",
+    "principal": "user:alice",
+    "claims": {
+     "actions": [
+      "payments.send"
+     ],
+     "resources": [
+      "payee:*"
+     ],
+     "ceiling": "financial",
+     "exp": 100,
+     "limits": [
+      {
+       "unit": "iso4217:EUR",
+       "per_effect": "100.00"
+      }
+     ]
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "06ec49a4b525c323fdd3cc7bde3f55398d7c40142ae6742d8615cbf21c928a850408873736f98a7d6b52318d66d3fe8d089f37ebe4d9c81146fd42a4678d3f0c"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "aria_ap",
+    "version": "transfers.create",
+    "proof": {
+     "kid": "rx-host",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "46393bcbd759fe8170f172fbcaf9e3cb811361bc7d40b1c6ae9374f488f6360f89d263886022156225c5df6feca8c878fbfe7895659de9cf9f923e937882cf08"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "m-1",
+    "interpretation_ref": "a-1",
+    "actor": "agent:payments-assistant",
+    "t": 10,
+    "declared": {
+     "action": "payments.send",
+     "resource": "payee:acc-2",
+     "effect": "financial",
+     "value": {
+      "amount": "100.00",
+      "unit": "iso4217:EUR"
+     }
+    },
+    "proof": {
+     "kid": "rx-host",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "40c9f1b2c9525dca477a75d9697d76562e964fa12708d0687ac70913162089895b7665e9d852e0eb2012b5bf00ea2eb4d166c4286373f92f1a12c6fd677bf300"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-1",
+    "kind": "effect",
+    "invocation": "i-1",
+    "observed_by": "service:bank.example",
+    "assurance": "L3",
+    "executed": {
+     "action": "payments.send",
+     "resource": "payee:acc-2",
+     "effect": "financial",
+     "released": [],
+     "t": 11,
+     "value": {
+      "amount": "100.01",
+      "unit": "iso4217:EUR"
+     }
+    },
+    "invocation_digest": "dca7ca903d9c418dda22cfd37c8c4a8bbe79ece0f8bb45183acfba51cd965efd",
+    "proof": {
+     "kid": "rx-bank",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "c64bffd1837e60483c40fcca2cd5ee01697c139b1ef73d7f3f5eab3c9e366b8da0a71a92aeb7533bbf54e73676ae12b9ed0e34c34c8b6f315583bb79fec7b500"
+    }
+   }
+  ]
+ }
+}

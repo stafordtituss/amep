@@ -1,0 +1,113 @@
+{
+ "name": "requested vs executed: asked EUR 50 with EUR 0 spent this month, the bank paid EUR 600, blamed on the server",
+ "expect": {
+  "outcome": "violated",
+  "invariant": "I2",
+  "blame": "server"
+ },
+ "packet": {
+  "amep_version": "0.3",
+  "mandates": [
+   {
+    "id": "m-1",
+    "kind": "mandate",
+    "principal": "user:alice",
+    "claims": {
+     "actions": [
+      "payments.send"
+     ],
+     "resources": [
+      "payee:*"
+     ],
+     "ceiling": "financial",
+     "exp": 100,
+     "limits": [
+      {
+       "unit": "iso4217:EUR",
+       "per_period": "500.00",
+       "period": 2592000
+      }
+     ]
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "1a8d0b187ef7e67a9fb3f594c506513971bfe6817149fc28542b3fb4dee033e926240cdab3f86c0cf125bdeb45575bc7e05dd68c90a88799bc4974c730d01300"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "aria_ap",
+    "version": "transfers.create",
+    "proof": {
+     "kid": "rx-host",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "46393bcbd759fe8170f172fbcaf9e3cb811361bc7d40b1c6ae9374f488f6360f89d263886022156225c5df6feca8c878fbfe7895659de9cf9f923e937882cf08"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "m-1",
+    "interpretation_ref": "a-1",
+    "actor": "agent:payments-assistant",
+    "t": 10,
+    "declared": {
+     "action": "payments.send",
+     "resource": "payee:acc-2",
+     "effect": "financial",
+     "value": {
+      "amount": "50.00",
+      "unit": "iso4217:EUR"
+     }
+    },
+    "proof": {
+     "kid": "rx-host",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "167a1f0b27b63a8646828a4e78fe899be904601c0b4b4efd8cc6f0d0099873e3b6898985cf1e889fe05431c8232521fc8e87faf0cb59519ac8a34d9f8944ee04"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-1",
+    "kind": "effect",
+    "invocation": "i-1",
+    "observed_by": "service:bank.example",
+    "assurance": "L3",
+    "executed": {
+     "action": "payments.send",
+     "resource": "payee:acc-2",
+     "effect": "financial",
+     "released": [],
+     "t": 11,
+     "value": {
+      "amount": "600.00",
+      "unit": "iso4217:EUR"
+     }
+    },
+    "invocation_digest": "bdf3567f4e94b7b239f56b8e17441e9633aa25d6bb445c9c37fdda64e40df8cd",
+    "proof": {
+     "kid": "rx-bank",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "d93f6bd0205c01961d0923924898d68c66891f2868819a4f80f20a7b651f9e0b7cfe03febc33adb0fb6b5fee98df7c555b31d51d6f1c9759f63b9e7dde4ef30c"
+    }
+   }
+  ]
+ },
+ "state": {
+  "period_totals": {
+   "m-1|iso4217:EUR|2592000|0": "0.00"
+  }
+ }
+}
