@@ -11,7 +11,7 @@ ARIA scopes (namespace:resource:action) are written as AMEP claims:
 
 Run from the repository root:
   python3 -I interop/w3c-agent-identity/delegation-continuity/generate.py
-Writes keys.json, positive/ and must-reject/ next to this file and checks every vector with the
+Writes keys.json, positive/, must-reject/ and from-the-model/ next to this file and checks every vector with the
 AMEP reference verifier. Keys are deterministic TEST keys; never use them for anything else.
 """
 from __future__ import annotations
@@ -60,10 +60,14 @@ def build():
     keys = {s.kid: s.public() for s in (I, Hk, O)}
     V = []
 
-    def add(slug, question, expect, aria, mutate=lambda p: None):
+    def add(slug, question, expect, aria, mutate=lambda p: None, model=None):
+        # expect is (outcome, invariant) or (outcome, invariant, {"blame": ...} or {"need": ...}). A case from the
+        # formal model carries a `model` member and goes in from-the-model/.
         p = base(I, Hk, O)
         mutate(p)
-        V.append({"name": slug, "question": question, "aria": aria, "expect": {"outcome": expect[0], "invariant": expect[1]}, "packet": p})
+        v = {"name": slug, "question": question, "aria": aria, **({"model": model} if model else {}),
+             "expect": {"outcome": expect[0], "invariant": expect[1], **(expect[2] if len(expect) > 2 else {})}, "packet": p}
+        V.append(v)
 
     def dclaims(p, **kw):
         return {**p["delegations"][0]["claims"], **kw}
@@ -156,6 +160,58 @@ def build():
         "hitlRequired: single use",
         lambda p: (p.update(approvals=[approve(p, "ap-3", expiry=50, consumed=True)]), set_inv(p, approval_ref="ap-3")))
 
+    # ---- the claim and the commit (from Kai Karlstrom's review of open question 2) ----
+    # "When B acted" has two instants: the call is admitted and claimed at i-1.t, and T commits the effect at
+    # e-1.executed.t. Here the claim is at 10, a revocation lands at 15 and T commits at 20, as in the core suite's
+    # revoked-between-invocation-and-effect--singletary-case-1. The claim and the commit are judged separately. Without
+    # T's signed commit record, only its acceptance (a 202 / accepted receipt), the commit cannot be placed.
+    CLAIM, REVOKE, COMMIT = 10, 15, 20
+    ACCEPT_Q = ("T's only record is its acceptance (a 202 / accepted receipt). With no signed commit record, "
+                "can the commit be placed after the revocation?")
+
+    def claim_commit(p, target="m-1", commit_record=True):
+        set_effect(p, t=COMMIT)
+        p.update(revocations=[I.sign({"kind": "revocation", "target": target, "t": REVOKE})])
+        if not commit_record:
+            p["effects"] = []                      # only T's acceptance, which is not a commit record
+
+    def middle_hop(p, commit_record=True):
+        # A delegates to B (d-1, which may delegate once more), B to C (d-2); d-1, the middle hop, is revoked.
+        set_delegation(p, depth=1)
+        p["delegations"].append(I.sign({"id": "d-2", "kind": "delegation", "parent": "d-1", "claims": dclaims(p, exp=80, depth=0)}))
+        set_inv(p, authority_ref="d-2", actor=C_DID)
+        claim_commit(p, "d-1", commit_record)
+
+    assert base(I, Hk, O)["invocations"][0]["t"] == CLAIM
+    add("revoked-between-claim-and-commit",
+        f"B's call is admitted and claimed at t={CLAIM}, H's mandate is revoked at t={REVOKE}, and T commits the write at t={COMMIT}, "
+        "signed as the party that executed it. Was the authority in force when the effect was committed?",
+        ("violated", "I6", {"blame": "agent"}),
+        "§7 revocation is terminal; open question 2: the claim and the commit are judged separately",
+        claim_commit)
+    add("revoked-between-claim-and-commit-acceptance-only", "The same call and revocation, but " + ACCEPT_Q,
+        ("unresolved", "I7", {"need": "receipt"}),
+        "§7; open question 2: an acceptance is never read as the commit",
+        lambda p: claim_commit(p, commit_record=False))
+
+    # ---- from the formal model (mattdfuchs/agent-action-model): cases its statement is to be pinned to ----
+    MODEL = "mattdfuchs/agent-action-model"
+    add("middle-hop-revoked",
+        f"A delegates to B (d-1), B to C (d-2). C's call under d-2 is claimed at t={CLAIM}, d-1, the middle hop, is revoked at t={REVOKE} "
+        f"while H's mandate stays in force, and T commits the write at t={COMMIT}. Was the authority in force when the effect was committed?",
+        ("violated", "I6", {"blame": "agent"}),
+        "§7 revocation is terminal and propagates down the chain; AMEP §5.12.9 (cascade)",
+        middle_hop,
+        model={"source": MODEL, "statement": None,
+               "note": "From Kenne Ives's review. The model's statement is to be added by Matthew Fuchs at a pinned commit. "
+                       "Its nearest run, h-revokes-d1 (tag amep-runs-2026-12-09), revokes d-1 before the call; this case puts a hop "
+                       "below d-1 and the revocation between the claim and the commit."})
+    add("middle-hop-revoked-acceptance-only", "The same chain and revocation of d-1, but " + ACCEPT_Q,
+        ("unresolved", "I7", {"need": "receipt"}),
+        "§7; AMEP §5.12.9; open question 2: an acceptance is never read as the commit",
+        lambda p: middle_hop(p, commit_record=False),
+        model={"source": MODEL, "statement": None, "note": "As middle-hop-revoked, with the commit record removed."})
+
     # ---- with ARIA identities (proposed at the CG meeting of 1 December 2026, for 15 December) ----
     # AMEP 0.3 packets. The key set takes each key's operator from the ARIA principal DID of the organisation that runs it,
     # and its controller from the agent's or service's own DID, so independence (I10) and who may delegate (I1) are
@@ -227,9 +283,26 @@ def build():
     return keys, V
 
 
+def folder(v):
+    if "model" in v:
+        return "from-the-model"
+    return "positive" if v["expect"]["outcome"] == "preserved" else "must-reject"
+
+
+def matches(v, keys):
+    """The verdict, and any blamed party or evidence need the vector names, as the reference verifier gives them."""
+    res = evaluate(json.loads(json.dumps(v["packet"])), keys)
+    r, x = verdict(res), v["expect"]
+    needs = {g.get("need") for e in res for g in (e.gaps or []) if isinstance(g, dict)}
+    blame = {e.blame for e in res} - {None}
+    good = ((r.outcome, r.invariant) == (x["outcome"], x["invariant"]) and ("need" not in x or x["need"] in needs)
+            and ("blame" not in x or blame == {x["blame"]}))
+    return good, f"{r.outcome}/{r.invariant} need={sorted(needs - {None})} blame={sorted(blame)} ({r.reason})"
+
+
 def main():
     keys, V = build()
-    for sub in ("positive", "must-reject"):
+    for sub in ("positive", "must-reject", "from-the-model"):
         os.makedirs(os.path.join(HERE, sub), exist_ok=True)
         for f in os.listdir(os.path.join(HERE, sub)):
             if f.endswith(".json"):
@@ -237,13 +310,11 @@ def main():
     json.dump(keys, open(os.path.join(HERE, "keys.json"), "w"), indent=1)
     ok = 0
     for v in V:
-        r = verdict(evaluate(json.loads(json.dumps(v["packet"])), keys))
-        good = (r.outcome, r.invariant) == (v["expect"]["outcome"], v["expect"]["invariant"])
+        good, got = matches(v, keys)
         ok += good
         if not good:
-            print(f"FAIL {v['name']}: got {r.outcome}/{r.invariant} ({r.reason}), expected {v['expect']}")
-        sub = "positive" if v["expect"]["outcome"] == "preserved" else "must-reject"
-        json.dump(v, open(os.path.join(HERE, sub, v["name"] + ".json"), "w", encoding="utf-8"), indent=1, ensure_ascii=False)
+            print(f"FAIL {v['name']}: got {got}, expected {v['expect']}")
+        json.dump(v, open(os.path.join(HERE, folder(v), v["name"] + ".json"), "w", encoding="utf-8"), indent=1, ensure_ascii=False)
     print(f"{ok}/{len(V)} vectors match their expected outcome")
     return 0 if ok == len(V) else 1
 

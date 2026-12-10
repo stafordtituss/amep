@@ -12,7 +12,7 @@ function sigOk(obj, key) {
 const out = {};
 for (const dir of process.argv.slice(2)) {
   const keys = JSON.parse(readFileSync(join(dir, "keys.json"), "utf8"));
-  for (const sub of ["positive", "must-reject"]) {
+  for (const sub of ["positive", "must-reject", "from-the-model"]) {
     if (!existsSync(join(dir, sub))) continue;
     for (const f of readdirSync(join(dir, sub)).filter(f => f.endsWith(".json")).sort()) {
       const v = JSON.parse(readFileSync(join(dir, sub, f), "utf8"));
