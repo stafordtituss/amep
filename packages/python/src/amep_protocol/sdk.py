@@ -145,13 +145,20 @@ def value(amount: str, unit: str, *, period_spent: dict | None = None) -> dict:
 
 def invocation(id, authority_ref, interpretation_ref, t, action, resource, effect, *, actor=None,
                intent_ref=None, approval_ref=None, mediated=None, influenced_by=None, principal_confirmed=None,
-               derived_from=None, budget_spent=None, correlation=None, args_digest=None) -> dict:
+               derived_from=None, budget_spent=None, correlation=None, args_digest=None, value=None) -> dict:
+    """value: the value the call asks for, {amount, unit} (spec 5.8.5, v0.3.31; AMEP 0.3 packets only), for example
+    value("10.00", "iso4217:EUR"). A receipt from another party that records a different value is a violation (I2)."""
     _one_of("effect", effect, CEILING)
     if CEILING.index(effect) >= CEILING.index("write_shared") and not actor:
         raise ValueError("actor is required for effects of class write_shared and above (spec 5.8, I10)")
+    declared = {"action": action, "resource": resource, "effect": effect}
+    if value is not None:
+        if not isinstance(value, dict) or set(value) != {"amount", "unit"} or not isinstance(value["amount"], str):
+            raise ValueError('value must be {amount, unit} with a decimal string amount, for example value("10.00", "iso4217:EUR")')
+        declared["value"] = dict(value)
     return _clean({"id": id, "kind": "invocation", "authority_ref": authority_ref,
                    "interpretation_ref": interpretation_ref, "intent_ref": intent_ref, "approval_ref": approval_ref,
-                   "t": t, "actor": actor, "declared": {"action": action, "resource": resource, "effect": effect},
+                   "t": t, "actor": actor, "declared": declared,
                    "mediated": mediated, "influenced_by": influenced_by, "principal_confirmed": principal_confirmed,
                    "derived_from": derived_from, "budget_spent": budget_spent, "correlation": correlation,
                    "args_digest": args_digest})

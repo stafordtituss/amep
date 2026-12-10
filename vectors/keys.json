@@ -1090,6 +1090,43 @@
    "observer"
   ]
  },
+ "rx-host": {
+  "kid": "rx-host",
+  "alg": "Ed25519",
+  "x": "11e682b49192c20ff31951e5f285b531650077db63d411d5f40379e81aa6ac10",
+  "roles": [
+   "host"
+  ],
+  "operator": "op:rx-agent.example"
+ },
+ "rx-host-hook": {
+  "kid": "rx-host-hook",
+  "alg": "Ed25519",
+  "x": "7631945d35e1965fc458ceda9ae6ea50fae6e940665bbc46a0c56ebe18172f71",
+  "roles": [
+   "observer"
+  ],
+  "operator": "op:rx-agent.example"
+ },
+ "rx-bank": {
+  "kid": "rx-bank",
+  "alg": "Ed25519",
+  "x": "4f2a3b3d7d09fbff5a64f62ed593e233836d3d7650505ded38e336df35580a68",
+  "roles": [
+   "observer"
+  ],
+  "operator": "op:rx-bank.example"
+ },
+ "rx-payee": {
+  "kid": "rx-payee",
+  "alg": "Ed25519",
+  "x": "ceb9f7cc7ac7561a50d024d8575a9de0748e607ce510b0421d17a38745adb37b",
+  "roles": [
+   "observer"
+  ],
+  "operator": "op:rx-acc-2.example",
+  "controller": "payee:acc-2"
+ },
  "rc-issuer": {
   "kid": "rc-issuer",
   "alg": "Ed25519",

@@ -375,6 +375,23 @@
       "type": "string",
       "minLength": 1
      }
+    },
+    "value": {
+     "description": "The value the call asks its effect to move, compared with the executed value (spec 5.8.5, v0.3.31).",
+     "type": "object",
+     "required": [
+      "amount",
+      "unit"
+     ],
+     "additionalProperties": false,
+     "properties": {
+      "amount": {
+       "$ref": "#/$defs/amount"
+      },
+      "unit": {
+       "$ref": "#/$defs/unit"
+      }
+     }
     }
    }
   },

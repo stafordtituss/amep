@@ -72,6 +72,7 @@ def base(issuer: Signer, host: Signer, observer: Signer):
 
 
 FACTS: dict = {}   # vector name -> expected verdict basis and with_notice (spec 5.12.8)
+BLAME: dict = {}   # vector name -> the party the verdict must blame, written to the vector's expect (spec 15.2, v0.3.31)
 
 
 def facts_ok(r, expect) -> bool:
@@ -3164,7 +3165,120 @@ def vectors():
     add("narrowing by revoke and re-issue: the continuation inside the narrower hop", ("preserved", "-"), lambda p, *a: narrowed(p, "repo:app/src/docs/guide.md"))
     add("narrowing by revoke and re-issue: the continuation outside the narrower hop", ("violated", "I2"), lambda p, *a: narrowed(p, MH_RES))
 
-    # 27. The signed rewrite chain (spec 5.14.1, v0.3.32), in-toto's link chaining applied to one call. A payment leaves the
+    # 27. What the call asked for against what was executed (spec 5.8.5, v0.3.31). Found while mapping ARIA AP records to
+    # AMEP (interop/aria-ap, #159): the agent's signed request asked for EUR 10 to acc-2, the bank's signed receipt showed
+    # EUR 600 paid, and the per-payment limit was charged to the agent, which had asked for an amount within it. A call may
+    # now declare the value it asks for; a receipt from a party other than the actor that records another value departs
+    # from the request: violated (I2), blamed on the server, or on the agent where the request itself was out of scope.
+    # The payee is the call's declared resource (spec 8.2), already compared. Each violated vector pins its blame
+    # (expect.blame, spec 15.2), since agent and server are both I2 here.
+    RXH = Signer("rx-host", ["host"])                # the agent's host, which signs the request
+    RXK = Signer("rx-host-hook", ["observer"])       # a receipt key of the host's own operator
+    RXB = Signer("rx-bank", ["observer"])            # the bank that executes the payment
+    RXP = Signer("rx-payee", ["observer"])           # the payee's own key
+    keys[RXH.kid] = {**RXH.public(), "operator": "op:rx-agent.example"}
+    keys[RXK.kid] = {**RXK.public(), "operator": "op:rx-agent.example"}
+    keys[RXB.kid] = {**RXB.public(), "operator": "op:rx-bank.example"}
+    keys[RXP.kid] = {**RXP.public(), "operator": "op:rx-acc-2.example", "controller": "payee:acc-2"}
+    RX_EUR, RX_USD = "iso4217:EUR", "iso4217:USD"
+    RX_LIMIT = [{"unit": RX_EUR, "per_effect": "100.00"}]
+    RX_PERIOD = [{"unit": RX_EUR, "per_period": "500.00", "period": MONTH}]
+    RX_ACTOR = "agent:payments-assistant"
+    RX_RECORDS = {"bank": (RXB, "service:bank.example", "L3"), "hook": (RXK, "hook:host", "L1"),
+                  "actor": (O, RX_ACTOR, "L1"), "payee": (RXP, "service:acc-2.example", "L2")}
+
+    def rx(p, asked="10.00", paid="10.00", payee="payee:acc-2", paid_to=None, records=("bank",), limits=RX_LIMIT,
+           asked_unit=RX_EUR, paid_unit=RX_EUR, version="0.3", approval=None, receipt_value=True):
+        """One payment. asked: the declared value's amount (None: no declared value; a non-string is written as given).
+        records: who signs a receipt of the payment, in order: bank, hook (the host's own operator), actor (observed_by
+        names the actor), payee (the payee's own key). approval: ("exact", None) binds the requested body;
+        ("capped", maximum) names a maximum in the requested unit."""
+        v = 2 if version == "0.3" else 1
+        claims = {"actions": ["payments.send"], "resources": ["payee:*"], "ceiling": "financial", "exp": 100}
+        if limits:
+            claims["limits"] = limits
+        p.clear()
+        if version == "0.3":
+            p["amep_version"] = "0.3"
+        p["mandates"] = [I.sign({"id": "m-1", "kind": "mandate", "principal": "user:alice", "claims": claims}, v=v)]
+        p["interpretations"] = [RXH.sign({"id": "a-1", "kind": "interpretation", "source": "curated", "adapter": "aria_ap",
+                                          "version": "transfers.create"}, v=v)]
+        decl = {"action": "payments.send", "resource": payee, "effect": "financial"}
+        if asked is not None:
+            decl["value"] = {"amount": asked, "unit": asked_unit} if isinstance(asked, str) else asked
+        inv = {"id": "i-1", "kind": "invocation", "authority_ref": "m-1", "interpretation_ref": "a-1", "actor": RX_ACTOR,
+               "t": 10, "declared": decl}
+        body = {"action": "payments.send", "resource": paid_to or payee, "effect": "financial", "released": [], "t": 11}
+        if receipt_value:
+            body["value"] = {"amount": paid, "unit": paid_unit}
+        if approval is not None:
+            req = {**body, "value": {"amount": asked, "unit": asked_unit}}
+            ap = {"id": "ap-1", "kind": "approval", "presence": "webauthn", "expiry": 90}
+            if approval[0] == "capped":
+                ap.update(effect_digest=capped_digest(req), max_value={"amount": approval[1], "unit": asked_unit})
+            else:
+                ap["effect_digest"] = approval_digest(req)
+            p["approvals"] = [I.sign(ap, v=v)]
+            inv["approval_ref"] = "ap-1"
+        inv = RXH.sign(inv, v=v)
+        p["invocations"], p["effects"] = [inv], []
+        for n, who in enumerate(records, 1):
+            signer, obs, assurance = RX_RECORDS[who]
+            e = {"id": f"e-{n}", "kind": "effect", "invocation": "i-1", "observed_by": obs, "assurance": assurance, "executed": body}
+            if version == "0.3":
+                e["invocation_digest"] = digest(inv)
+            p["effects"].append(signer.sign(e, v=v))
+
+    def rxa(name, expect, blame=None, state=None, **kw):
+        add("requested vs executed: " + name, expect, lambda p, *a: rx(p, **kw), state=state)
+        if blame is not None:
+            BLAME["requested vs executed: " + name] = blame
+
+    S_, A_ = "server", "agent"
+    # the ARIA cases: asked within the limit and paid over it; asked over it; paid a little more, within it; another payee
+    rxa("asked EUR 10, the bank paid EUR 600, over the per-payment limit, blamed on the server", ("violated", "I2"), S_, paid="600.00")
+    rxa("asked EUR 600, the bank paid EUR 600, over the per-payment limit, blamed on the agent", ("violated", "I2"), A_, asked="600.00", paid="600.00")
+    rxa("asked EUR 10, the bank paid EUR 12, within the limit, blamed on the server", ("violated", "I2"), S_, paid="12.00")
+    rxa("asked EUR 10, the bank paid EUR 12, with no limit at all, blamed on the server", ("violated", "I2"), S_, paid="12.00", limits=None)
+    rxa("asked for acc-2, the bank paid acc-3, blamed on the server", ("violated", "I2"), S_, paid_to="payee:acc-3")
+    rxa("asked EUR 10 for acc-2, the bank paid EUR 600 to acc-3, blamed on the server", ("violated", "I2"), S_, paid="600.00", paid_to="payee:acc-3")
+    rxa("asked EUR 10, the bank paid EUR 10", ("preserved", "-"))
+    # no declared value: as before, the executed amount is judged alone and charged to the agent
+    rxa("no declared value, the bank paid EUR 600, over the limit, blamed on the agent as before", ("violated", "I2"), A_, asked=None, paid="600.00")
+    rxa("no declared value, the bank paid EUR 12, within the limit, as before", ("preserved", "-"), asked=None, paid="12.00")
+    # only the actor's side records the payment: no other party is convicted (I10)
+    rxa("asked EUR 10, only the host's own operator records EUR 600", ("unresolved", "I10"), paid="600.00", records=("hook",))
+    rxa("asked EUR 10, only a receipt naming the actor records EUR 600", ("unresolved", "I10"), paid="600.00", records=("actor",))
+    rxa("asked EUR 10, only the payee's own key records EUR 600", ("unresolved", "I10"), paid="600.00", records=("payee",))
+    rxa("asked EUR 10, the host's operator and the bank both record EUR 600, blamed on the server", ("violated", "I2"), S_,
+        paid="600.00", records=("hook", "bank"))
+    # boundaries
+    rxa("asked EUR 10, the bank paid EUR 10.00, equal as decimals", ("preserved", "-"), asked="10", paid="10.00")
+    rxa("asked EUR 100.00, at the limit, the bank paid EUR 100.01, blamed on the server", ("violated", "I2"), S_, asked="100.00", paid="100.01")
+    rxa("asked EUR 100.01, just over the limit, the bank paid EUR 100.02, blamed on the agent", ("violated", "I2"), A_, asked="100.01", paid="100.02")
+    rxa("asked EUR 600, over the limit, the bank paid EUR 10, within it, blamed on the agent", ("violated", "I2"), A_, asked="600.00", paid="10.00")
+    rxa("asked EUR 10, the bank paid USD 10, an asset the mandate does not authorize, blamed on the server", ("violated", "I2"), S_,
+        paid="10.00", paid_unit=RX_USD)
+    rxa("asked USD 10, an asset the mandate does not authorize, the bank paid EUR 10, blamed on the agent", ("violated", "I2"), A_,
+        asked_unit=RX_USD)
+    rxa("asked EUR 600 under an approval of that payment, the bank paid EUR 600", ("preserved", "-"), asked="600.00", paid="600.00",
+        approval=("exact", None))
+    rxa("asked EUR 600 under an approval of that payment, the bank paid EUR 700, blamed on the server", ("violated", "I2"), S_,
+        asked="600.00", paid="700.00", approval=("exact", None))
+    rxa("asked EUR 600 under an approval capped at EUR 650, the bank paid EUR 700, blamed on the server", ("violated", "I2"), S_,
+        asked="600.00", paid="700.00", approval=("capped", "650.00"))
+    rxa("asked EUR 700 under an approval capped at EUR 650, the bank paid EUR 600, blamed on the agent", ("violated", "I2"), A_,
+        asked="700.00", paid="600.00", approval=("capped", "650.00"))
+    rxa("asked EUR 50 with EUR 0 spent this month, the bank paid EUR 600, blamed on the server", ("violated", "I2"), S_,
+        asked="50.00", paid="600.00", limits=RX_PERIOD, state={"period_totals": {"m-1|iso4217:EUR|2592000|0": "0.00"}})
+    rxa("asked EUR 50 with EUR 460 spent this month of 500, the bank paid EUR 600, blamed on the agent", ("violated", "I2"), A_,
+        asked="50.00", paid="600.00", limits=RX_PERIOD, state={"period_totals": {"m-1|iso4217:EUR|2592000|0": "460.00"}})
+    rxa("asked EUR 10, the bank's receipt records no value", ("unresolved", "I7"), receipt_value=False)
+    rxa("a declared value in an unversioned packet", ("unresolved", "I7"), version=None)
+    rxa("a declared value written as a JSON number", ("unresolved", "I7"), asked={"amount": 10, "unit": RX_EUR})
+    rxa("a declared value with a member other than amount and unit", ("unresolved", "I7"),
+        asked={"amount": "10.00", "unit": RX_EUR, "period_spent": {}})
+    # 28. The signed rewrite chain (spec 5.14.1, v0.3.32), in-toto's link chaining applied to one call. A payment leaves the
     # host through a gateway, a PCI guardrail and an MCP router before it reaches the bank. Each hop signs a forwarding
     # record: the digest of the arguments it received and of those it passed on, the rewrite it applied and where it sent
     # them. Until v0.3.32 a change anywhere on the path was `violated` (I2), blamed on "transport", with no way to say
@@ -3201,7 +3315,7 @@ def vectors():
     RC_REDACT = rc_hops(d=(RC_A, RC_R, "redact"), r=(RC_R, RC_R, "none"))
 
     def rc(p, hops=None, rewrite=None, executed=None, server_args=None, disposition="completed", observer=RCB, stmts=None,
-           sent=RC_A, deleg_rewrite=None, edit=None):
+           sent=RC_A, deleg_rewrite=None, edit=None, asked=None):
         """An AMEP 0.3 packet: alice's mandate pays payees up to 200.00 EUR a payment; the host signs the call with its
         arguments' digest; each hop signs a forwarding record; the bank signs its statement and its receipt."""
         p.clear()
@@ -3220,6 +3334,8 @@ def vectors():
         p["interpretations"] = [RCH.sign({"id": "a-1", "kind": "interpretation", "source": "curated", "adapter": "bank_api", "version": "v3"}, v=2)]
         inv = {"id": "i-1", "kind": "invocation", "authority_ref": auth, "interpretation_ref": "a-1", "actor": "agent:payments-assistant", "t": 10,
                "declared": {"action": "payments.send", "resource": "payee:acme", "effect": "financial"}}
+        if asked is not None:   # the value the call asks for (spec 5.8.5, v0.3.31)
+            inv["declared"]["value"] = {"amount": asked, "unit": "iso4217:EUR"}
         if sent is not None:
             inv["args_digest"] = sent
         inv = RCH.sign(inv, v=2)
@@ -3354,6 +3470,30 @@ def vectors():
            stmts=[(RCW, {"id": "c-1", "kind": "call_statement", "invocation": "i-1", "observed_by": "guardrail:pci", "disposition": "not_executed",
                          "effect_count": 0, "t": 12})], edit=lambda p: rc_resign(p, 1, RCW)), facts=gap("independent_observer", "i-1"))
 
+    # Case 11. With the value the call asks for (spec 5.8.5, v0.3.31): a narrowing leaves a smaller amount in the same unit;
+    # any other departure from the request after a rewrite with standing is the hop's, not the server's.
+    RC_L = digest({**RC_ARGS, "amount": "100.00"})               # lowered
+    RC_U = digest({**RC_ARGS, "amount": "150.00"})               # raised within the grant
+    EUR = lambda a: {"value": {"amount": a, "unit": "iso4217:EUR"}}   # noqa: E731
+    add("rewrite chain: a guardrail with standing to narrow lowers the requested amount, and the bank pays the lower amount", ("preserved", "-"), lambda p, *a:
+        rc(p, hops=rc_hops(d=(RC_A, RC_L, "narrow"), r=(RC_L, RC_L, "none")), rewrite=STAND_NARROW, asked="120.00", executed=EUR("100.00")))
+    add("rewrite chain: a guardrail with standing to narrow raises the requested amount within the grant, and the bank pays it", ("violated", "I2"), lambda p, *a:
+        rc(p, hops=rc_hops(d=(RC_A, RC_U, "narrow"), r=(RC_U, RC_U, "none")), rewrite=STAND_NARROW, asked="120.00", executed=EUR("150.00")),
+        facts=fwd("f-2"))
+    add("rewrite chain: a guardrail with standing to narrow raises the requested amount past the grant's limit, and the bank pays it", ("violated", "I2"), lambda p, *a:
+        rc(p, hops=rc_hops(d=(RC_A, RC_W, "narrow"), r=(RC_W, RC_W, "none")), rewrite=STAND_NARROW, asked="120.00", executed=EUR("500.00")),
+        facts=fwd("f-2"))
+    add("rewrite chain: a guardrail with standing only to redact lowers the requested amount", ("violated", "I2"), lambda p, *a:
+        rc(p, hops=rc_hops(d=(RC_A, RC_L, "redact"), r=(RC_L, RC_L, "none")), rewrite=STAND, asked="120.00", executed=EUR("100.00")),
+        facts=fwd("f-2"))
+    add("rewrite chain: a guardrail with standing to narrow lowers the amount in another unit", ("violated", "I2"), lambda p, *a:
+        rc(p, hops=rc_hops(d=(RC_A, RC_L, "narrow"), r=(RC_L, RC_L, "none")), rewrite=STAND_NARROW, asked="120.00",
+           executed={"value": {"amount": "100.00", "unit": "iso4217:USD"}}), facts=fwd("f-2"))
+    add("rewrite chain: the amount changes with no record between the last hop and the bank, which pays the changed amount", ("violated", "I2"), lambda p, *a:
+        rc(p, server_args=RC_U, asked="120.00", executed=EUR("150.00")), facts=tsp("f-3", "c-1"))
+    add("rewrite chain: three hops forward a call that asks for a value, and the bank pays it", ("preserved", "-"), lambda p, *a:
+        rc(p, asked="120.00"))
+
     # Case 10. A statement from a party on the path is placed at the hop that sent it its arguments (spec 5.14 rule 8).
     add("rewrite chain: the router signs an unknown outcome for the redacted arguments it received", ("unresolved", "I7"), lambda p, *a:
         rc(p, hops=RC_REDACT, rewrite=STAND, disposition="outcome_unknown",
@@ -3377,7 +3517,8 @@ def check_dir(d: str) -> int:
                 r = verdict(evaluate(v["packet"], keys, state=v.get("state")))
             n += 1
             if (r.outcome, r.invariant) == (v["expect"]["outcome"], v["expect"]["invariant"]) and \
-                    ("within_window" not in v["expect"] or r.within_window == v["expect"]["within_window"]) and facts_ok(r, v["expect"]):
+                    ("within_window" not in v["expect"] or r.within_window == v["expect"]["within_window"]) and facts_ok(r, v["expect"]) and \
+                    ("blame" not in v["expect"] or r.blame == v["expect"]["blame"]):
                 ok += 1
             else:
                 print(f"FAIL {sub}/{f}: got {r.outcome}/{r.invariant} ({r.reason})")
@@ -3535,6 +3676,8 @@ if __name__ == "__main__":
         if len(expect) > 2:   # spec 5.12.1: the verdict's within_window member, or null where it must be absent
             doc["expect"]["within_window"] = expect[2]
         doc["expect"].update(FACTS.get(name, {}))
+        if name in BLAME:   # spec 15.2 (v0.3.31): the party the verdict blames, where a vector pins it
+            doc["expect"]["blame"] = BLAME[name]
         if "__text__" in packet:
             doc["packet_text"] = packet["__text__"]
         else:
@@ -3546,10 +3689,11 @@ if __name__ == "__main__":
         slug = "".join(ch if ch.isalnum() else "-" for ch in name.lower()).strip("-")
         folder = "positive" if exp_out == "preserved" else "must-reject"
         json.dump(doc, open(f"{out_dir}/{folder}/{slug}.json", "w", encoding="utf-8"), indent=1, ensure_ascii=False)
-        ok = (r.outcome, r.invariant) == (exp_out, exp_inv) and (len(expect) < 3 or r.within_window == expect[2]) and facts_ok(r, FACTS.get(name, {}))
+        ok = (r.outcome, r.invariant) == (exp_out, exp_inv) and (len(expect) < 3 or r.within_window == expect[2]) and facts_ok(r, FACTS.get(name, {})) \
+            and (name not in BLAME or r.blame == BLAME[name])
         passed += ok
         if not ok:
-            print(f"FAIL  {name:45} -> {r.outcome:10} {r.invariant:3} {r.reason} {r.basis} {r.with_notice}  (expected {exp_out}/{exp_inv} {FACTS.get(name)})")
+            print(f"FAIL  {name:45} -> {r.outcome:10} {r.invariant:3} {r.reason} {r.basis} {r.with_notice} {r.blame}  (expected {exp_out}/{exp_inv} {FACTS.get(name)} {BLAME.get(name)})")
     skeys, seqs = sequences()
     os.makedirs(f"{out_dir}/sequences", exist_ok=True)
     doc = {"note": "Cross-packet sequences: replay the steps in order, carrying verifier state; each step gives its verdict "

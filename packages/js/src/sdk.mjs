@@ -54,12 +54,20 @@ export function value(amount, unit, { periodSpent } = {}) {
 }
 
 export function invocation(id, authorityRef, interpretationRef, t, action, resource, effect,
-  { actor, intentRef, approvalRef, mediated, influencedBy, principalConfirmed, derivedFrom, budgetSpent, correlation, argsDigest } = {}) {
+  { actor, intentRef, approvalRef, mediated, influencedBy, principalConfirmed, derivedFrom, budgetSpent, correlation, argsDigest, value } = {}) {
   oneOf("effect", effect, CEILING);
   if (CEILING.indexOf(effect) >= CEILING.indexOf("write_shared") && !actor)
     throw new Error("actor is required for effects of class write_shared and above (spec 5.8, I10)");
+  // value: the value the call asks for, {amount, unit} (spec 5.8.5, v0.3.31; AMEP 0.3 packets only). A receipt from another
+  // party that records a different value is a violation (I2).
+  const declared = { action, resource, effect };
+  if (value !== undefined) {
+    if (!value || typeof value !== "object" || Object.keys(value).sort().join() !== "amount,unit" || typeof value.amount !== "string")
+      throw new Error('value must be {amount, unit} with a decimal string amount, for example value("10.00", "iso4217:EUR")');
+    declared.value = { amount: value.amount, unit: value.unit };
+  }
   return clean({ id, kind: "invocation", authority_ref: authorityRef, interpretation_ref: interpretationRef,
-    intent_ref: intentRef, approval_ref: approvalRef, t, actor, declared: { action, resource, effect }, mediated,
+    intent_ref: intentRef, approval_ref: approvalRef, t, actor, declared, mediated,
     influenced_by: influencedBy, principal_confirmed: principalConfirmed, derived_from: derivedFrom,
     budget_spent: budgetSpent, correlation, args_digest: argsDigest });
 }

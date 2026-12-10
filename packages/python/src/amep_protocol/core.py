@@ -2637,6 +2637,67 @@ def _check_limit(n, i, lim, x, v, unit, amt, obs, appr, call_sum, ctx):
         ctx["lcharges"].setdefault(key, []).append((ctx["current"], amt, bool(appr), total))
 
 
+def same_value(a: dict, b: dict) -> bool:
+    """spec 5.8.5 (v0.3.31): two quantities agree when their units are the same string and their amounts are equal as exact
+    decimals ("10" and "10.00" agree). Both have already been checked well formed."""
+    return a["unit"] == b["unit"] and amount_units(a["amount"], a["unit"]) == amount_units(b["amount"], b["unit"])
+
+
+def within_value(a: dict, b: dict) -> bool:
+    """spec 5.14.1 (v0.3.32): a is in b's unit and at most b's amount, as exact decimals: what a narrowing may leave."""
+    return a["unit"] == b["unit"] and not amount_units(a["amount"], a["unit"]) > amount_units(b["amount"], b["unit"])
+
+
+def _approval_covers(appr, req: dict, vsig) -> bool:
+    """spec 5.8.5 (v0.3.31): whether an approval the call cites binds the body the call asked for (req): its digest is that
+    body's, or, for a capped approval, its unit is the request's and its maximum is at least the requested amount."""
+    if not isinstance(appr, dict) or appr.get("kind") != "approval" or not vsig(appr):
+        return False
+    try:
+        if "max_value" in appr:
+            mv = appr["max_value"]
+            return (isinstance(mv, dict) and set(mv) == {"amount", "unit"} and mv["unit"] == req["value"]["unit"]
+                    and amount_units(req["value"]["amount"], mv["unit"]) <= amount_units(mv["amount"], mv["unit"])
+                    and appr.get("effect_digest") == capped_digest(req))
+        if "effect_digests" in appr:
+            return isinstance(appr["effect_digests"], list) and approval_digest(req) in appr["effect_digests"]
+        return appr.get("effect_digest") == approval_digest(req)
+    except (Malformed, KeyError, TypeError, ValueError, AttributeError):
+        return False
+
+
+def _request_out_of_scope(dv: dict, x: dict, limited: list, appr, vsig, ctx) -> str | None:
+    """spec 5.8.5 (v0.3.31): whether the value a call asked for was itself out of scope. The requested body is the
+    receipt's body with the declared value in place of the executed one. It is judged by the limits of every node on the
+    chain and of the intent that apply to it (spec 7.6): rule 2 (an asset not authorized), rule 3 for the one effect asked
+    for (per_effect, per_call), and the per-period limits with the spending the verifier already knows in that window,
+    unless an approval the call cites binds the requested body. Returns the reason, or None when the request was within
+    scope."""
+    req = {**x, "value": {"amount": dv["amount"], "unit": dv["unit"]}}
+    if _approval_covers(appr, req, vsig):
+        return None
+    unit = dv["unit"]
+    amt = amount_units(dv["amount"], unit)
+    for n in limited:
+        applicable = [lim for lim in n["claims"]["limits"] if limit_applies(lim, req)]
+        if not applicable:
+            continue
+        matching = [lim for lim in applicable if lim["unit"] == unit]
+        if not matching:
+            if unit.startswith(MONEY_UNITS) or req["effect"] == "financial":
+                return f"is in {unit}, not an asset {n['id']} authorizes"
+            continue
+        for lim in matching:
+            for k in ("per_effect", "per_call"):
+                if k in lim and amt > amount_units(lim[k]):
+                    return f"is over the {k.replace('_', '-')} limit {lim[k]} of {n['id']}"
+            if "per_period" in lim:
+                total = ctx["totals"].get(period_key(n, lim, unit, req["t"]), 0) + amt
+                if total > amount_units(lim["per_period"]):
+                    return f"brings the period total to {_units_str(total)} {unit}, over the per-period limit {lim['per_period']} of {n['id']}"
+    return None
+
+
 def holder_of(n) -> str | None:
     """spec 5.5 (v0.3.13): the party a mandate or delegation was issued to: a mandate's subject_agent, a delegation's delegate."""
     h = n.get("subject_agent") if n.get("kind") == "mandate" else n.get("delegate")
@@ -2747,6 +2808,15 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
         _check(not ctx["v03"], "unresolved", "I7", f"{rid}: declared.purpose requires amep_version 0.3", need="well_formed_evidence", ref=rid)
         _check(not (isinstance(inv["declared"]["purpose"], str) and inv["declared"]["purpose"]), "unresolved", "I7",
                f"{rid}: declared.purpose must be a non-empty string", need="well_formed_evidence", ref=rid)
+    if "value" in (inv.get("declared") or {}):
+        # declared.value (spec 5.8.5, v0.3.31) is an AMEP 0.3 member: ignored, the executor's departure from the request
+        # would be charged to the agent, or not shown at all.
+        _check(not ctx["v03"], "unresolved", "I7", f"{rid}: declared.value requires amep_version 0.3", need="well_formed_evidence", ref=rid)
+        try:
+            check_reserve(inv["declared"]["value"])
+        except Malformed:
+            _check(True, "unresolved", "I7", f"{rid}: declared.value must be exactly {{amount, unit}}, an exact decimal amount and a unit",
+                   need="well_formed_evidence", ref=rid)
     if ctx["v03"] and "reserve" in inv:
         try:
             check_reserve(inv["reserve"])
@@ -3259,7 +3329,7 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
     fw = packet.get("forwardings", []) if ctx["v03"] else []
     fwd = [f for f in fw if isinstance(f, dict) and f.get("invocation") == rid] if isinstance(fw, list) else []
     placed = []   # statements accounted for by the chain: the party they come from received a hop's args_out
-    ctx["rw_ref"] = None
+    ctx["rw_ref"], ctx["rw_narrow"] = None, False
     for f in fwd:
         _check(not vsig(f), "unresolved", "I7", f"forwarding record {f.get('id', '?')} unsigned or signer lacks the role",
                need="forwarding_signature", ref=f.get("id", "?"), cause=first_cause([f]))
@@ -3312,6 +3382,7 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
         # a rewrite with standing is allowed if the call as executed stays within the declaration and the grant (narrowing
         # only). Where the receipts show it didn't, the hops that rewrote answer for it (steps 13 to 16)
         ctx["rw_ref"] = [f.get("id", "?") for k, f in sorted(hops.items()) if f["args_in"] != f["args_out"]] or None
+        ctx["rw_narrow"] = any(f["rewrite"] == "narrow" for f in hops.values() if f["args_in"] != f["args_out"])
     rewritten = [c for c in stmts if c not in placed and sent_args is not None and "args_digest" in c and c["args_digest"] != sent_args]
     _check(bool(rewritten) and not not_executed, "violated", "I2",
            "the arguments the server received differ from those the host signed (changed in transit)", blame="transport")
@@ -3507,6 +3578,20 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
             v = x["value"]
             _check(not isinstance(v, dict), "unresolved", "I7", "value must be an object", need="value", ref=e.get('id', '?'))
             _unit(v.get("unit")); amount_units(v.get("amount"), v["unit"]); period_spent_of(v, v["unit"])
+        # spec 5.8.5 (v0.3.31): the value the call asked for against the value executed. Only a receipt from a party other
+        # than the actor (I10) shows that the executing party departed from the request; the actor's own record never
+        # convicts another party. A departure is blamed on the agent where the request itself was out of scope, and on
+        # the server otherwise, within the grant or not. From the ARIA AP mapping (interop/aria-ap, #159).
+        dv = inv["declared"].get("value") if ctx["v03"] and "mediated" not in inv else None
+        # spec 5.14.1 (v0.3.32): after a narrowing a hop had standing for, a smaller amount in the same unit is the narrowing, not
+        # a departure. Any other departure after a rewrite with standing is the rewriting hops' (narrowing only).
+        narrowed = ctx.get("rw_narrow") and isinstance(x.get("value"), dict) and dv is not None and within_value(x["value"], dv)
+        if dv is not None and isinstance(x.get("value"), dict) and independent(e) and not same_value(x["value"], dv) and not narrowed:
+            asked = (f"{rid} asked for {dv['amount']} {dv['unit']}, and {e.get('observed_by')} records "
+                     f"{x['value']['amount']} {x['value']['unit']} executed")
+            why = _request_out_of_scope(dv, x, limited, appr, vsig, ctx)
+            _check(why is not None, "violated", "I2", f"{asked}; the request itself {why}", blame="agent")
+            _check(True, "violated", "I2", f"{asked}: the executed value departs from the request", **_rb(ctx, "server"))
         by_observer.setdefault(e.get("observed_by"), {}).setdefault(approval_digest(x), []).append(e)
     # spec 10.2 (v0.3): the same effect recorded by several observers counts once, but within one observer every receipt
     # is its own effect. An effect therefore occurs as often as the most any one observer recorded it, and is taken from
