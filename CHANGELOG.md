@@ -29,6 +29,20 @@ Builds on suite v0.3.31. AMEP compared only the two ends of a call's path. A ser
 - **Schemas and CDDL:** `forwarding`, the grant member `rewrite`, the packet member `forwardings` and the key role `forwarder`. Three new vectors are deliberately schema-invalid (36 in all).
 - **Regenerated:** the browser verifier, the site, the MCP bundle and `interop/verdict-record/suite/`.
 
+## @stafordtituss/amep-mcp-evidence 0.2.0-alpha.1: revision 0.5 of the MCP extension (unreleased, not published)
+
+`packages/mcp-evidence` now implements revision 0.5 of the MCP extension proposal (modelcontextprotocol/agents-ig#31, `ab211f7`), which narrows it to signed call statements. No vector, verdict or verifier changes.
+
+- **Names:** the extension is `io.modelcontextprotocol/call-statements`, with `_meta` keys `io.modelcontextprotocol/invocation-id` and `io.modelcontextprotocol/call-statement`. The revision 0.3 names (`io.github.stafordtituss/amep-evidence`, `amep-*`) are not accepted. That is the proposal's Open Question 4, and there is no option for it.
+- **Negotiation:** `revision` is `"0.5"`, with no `callStatements` member, and `receiptRecovery` is optional (`receiptRecovery: false`). Both protocol eras are supported: per-request `clientCapabilities` in `_meta` from `2026-07-28`, and `initialize` before it. A peer that advertises another revision is treated as not supporting the extension.
+- **Invocation ids:** `i-` followed by 128 CSPRNG bits in base64url.
+- **Key set:** a JWK Set (RFC 7517) with `roles`, `nbf`/`exp` and `revoked`. Ed25519 keys are OKP keys on the Ed25519 curve (RFC 8037). New helpers `toJwk`, `jwkSet` and `keySetFromJwks` are in `./keys`.
+- **Checking:** `checkStatement` follows the proposal's four steps. `proof.alg` must equal the key's `alg`. Only Ed25519 is implemented: a statement with any other algorithm (for example ML-DSA-65) is not evidence, the check records "unsupported algorithm", and the call's outcome is not established.
+- **Recovery:** when a statement can't be recovered (no `receiptRecovery`, a failed read, or not found), the outcome is not established.
+- **Removed from the wire:** per-effect receipts, the invocation digest and the mandate reference. In revision 0.5 these are later pieces. `recordEffect` now only counts effects, so in the reference gateway's AMEP packet a `completed` call is `unresolved` (I7): the statement shows that it ran, not what it did.
+- **Renamed:** `receiptSettings`, `supportsReceipts` and `MemoryReceiptStore` are now `statementSettings`, `supportsStatements` and `MemoryStatementStore`.
+- **Tests:** 59, up from 40.
+
 ## Delegation continuity: the claim and the commit, and a revoked middle hop (unreleased)
 
 From Kai Karlstrom's review of open question 2 of the W3C Agent Identity CG delegation-continuity use case: no vector separated the claim (`i-1.t`) from the commit (`e-1.executed.t`). The claim/commit split is his. Four new vectors put a revocation between them (claim 10, revocation 15, commit 20), as in the core suite's `revoked-between-invocation-and-effect--singletary-case-1`. They are the vectors added to w3c-cg/agent-identity#8 at `c2c0ed9`, and `generate.py` reproduces that folder's 27 vectors and `keys.json` byte for byte.

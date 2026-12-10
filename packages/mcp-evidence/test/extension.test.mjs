@@ -1,8 +1,9 @@
-// Integration tests for the amep-evidence extension on the MCP TypeScript SDK's extension API (typescript-sdk#2820).
+// Integration tests for the io.modelcontextprotocol/call-statements extension (revision 0.5) on the MCP TypeScript
+// SDK's extension API (typescript-sdk#2820).
 // Run:  npm test
-// Each test runs a real MCP session (in process, over the SDK's HTTP handler, or over stdio) and checks the evidence
-// with the AMEP reference verifier. Both protocol eras are covered: 2025-era (`initialize`) and 2026-07-28
-// (`server/discover` plus a per-request `_meta` envelope).
+// Each test runs a real MCP session (in process, over the SDK's HTTP handler, or over stdio). Both protocol eras are
+// covered: 2025-era (`initialize`) and 2026-07-28 (`server/discover` plus the per-request client capabilities in
+// `_meta`).
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
@@ -13,21 +14,26 @@ import { fileURLToPath } from "node:url";
 import { McpServer, createMcpHandler } from "@modelcontextprotocol/server";
 import { Client, InMemoryTransport, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
-import { keyset, digest } from "@stafordtituss/amep";
+import { sdk } from "@stafordtituss/amep";
 import {
-  EXTENSION_ID, INVOCATION_ID_KEY, RECEIPT_KEY, CALL_STATEMENT_KEY, amepEvidenceClient, receiptSettings, supportsReceipts,
+  EXTENSION_ID, INVOCATION_ID_KEY, CALL_STATEMENT_KEY, REVISION, amepEvidenceClient, newInvocationId, statementSettings,
+  supportsStatements,
 } from "../src/extension.mjs";
-import { Gateway, fetchKeySet } from "../src/gateway.mjs";
+import { Gateway } from "../src/gateway.mjs";
 import { ticketServer, KEYS_URL } from "../src/tickets-server.mjs";
+import { observerKeys } from "./helpers.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const UPDATE = { action: "saas.update", resource: "tickets:issue/4821", effect: "write_shared" };
 const MODERN = "2026-07-28";
 
-/** Connect a client to a server factory. era: "legacy" (2025, in memory) or "modern" (2026-07-28, HTTP handler). */
-async function connect(factory, { era, wants = true, capabilities } = {}) {
-  // A client that knows the extension installs it; `capabilities` given means a client that doesn't.
-  const opts = capabilities ? { capabilities } : { extensions: [amepEvidenceClient({ wantsReceipts: wants })] };
+/**
+ * Connect a client to a server factory. era: "legacy" (2025, in memory) or "modern" (2026-07-28, HTTP handler).
+ * `extension` replaces the client extension (for example one advertising another revision); `capabilities` given
+ * means a client that doesn't know the extension.
+ */
+async function connect(factory, { era, wants = true, capabilities, extension } = {}) {
+  const opts = capabilities ? { capabilities } : { extensions: [extension ?? amepEvidenceClient({ wantsReceipts: wants })] };
   if (era === "legacy") {
     const [a, b] = InMemoryTransport.createLinkedPair();
     await factory().connect(a);
@@ -38,40 +44,35 @@ async function connect(factory, { era, wants = true, capabilities } = {}) {
   const handler = createMcpHandler(factory);
   const transport = new StreamableHTTPClientTransport(new URL("http://tickets.test/mcp"),
     { fetch: (url, init) => handler.fetch(new Request(url, init)) });
-  const client = new Client({ name: "gateway", version: "0" },
-    { ...opts, versionNegotiation: { mode: { pin: MODERN } } });
+  const client = new Client({ name: "gateway", version: "0" }, { ...opts, versionNegotiation: { mode: { pin: MODERN } } });
   await client.connect(transport);
   return client;
 }
 
-async function runUpdate({ era, buggy = false, wants = true, tamper = false, rewrite = false, lose = false, replayFrom = null }) {
-  const { factory, observerKey } = ticketServer({ buggy });
+/** Wrap client.callTool to simulate what happens between the gateway and the server. */
+function intercept(client, wrap) {
+  const original = client.callTool.bind(client);
+  client.callTool = (params, ...rest) => wrap(original, params, ...rest);
+}
+
+async function runUpdate({ era, wants = true, tamper = false, rewrite = false, lose = false, replayFrom = null,
+  receiptRecovery = true } = {}) {
+  const { factory, observerKey } = ticketServer({ receiptRecovery });
   const client = await connect(factory, { era, wants });
-  if (rewrite) { // something between the gateway and the server changes the arguments after the gateway signed them
-    const original = client.callTool.bind(client);
-    client.callTool = (params, ...rest) => original({ ...params, arguments: { ...params.arguments, ticket_id: "4822" } }, ...rest);
-  }
-  if (lose) { // the tool runs, but the response never reaches the gateway
-    const original = client.callTool.bind(client);
-    client.callTool = async (...a) => { await original(...a); throw new Error("connection reset"); };
-  }
-  if (replayFrom) { // a genuine receipt from another call is presented as the receipt for this one
-    const original = client.callTool.bind(client);
-    client.callTool = async (...a) => {
-      const r = await original(...a);
-      return { ...r, _meta: { ...r._meta, [RECEIPT_KEY]: replayFrom } };
-    };
-  }
-  if (tamper) { // a man-in-the-middle rewrites the receipt after the server signed it
-    const original = client.callTool.bind(client);
-    client.callTool = async (...a) => {
-      const r = await original(...a);
-      const receipt = r._meta?.[RECEIPT_KEY];
-      if (receipt) receipt.executed.resource = "tickets:issue/9999";
+  if (rewrite) // something between the gateway and the server changes the arguments
+    intercept(client, (call, p, ...r) => call({ ...p, arguments: { ...p.arguments, ticket_id: "4822" } }, ...r));
+  if (lose) // the tool runs, but the response never reaches the gateway
+    intercept(client, async (call, ...a) => { await call(...a); throw new Error("connection reset"); });
+  if (replayFrom) // a genuine statement from another call is presented as the statement for this one
+    intercept(client, async (call, ...a) => { const r = await call(...a); return { ...r, _meta: { ...r._meta, [CALL_STATEMENT_KEY]: replayFrom } }; });
+  if (tamper) // a man-in-the-middle rewrites the statement after the server signed it
+    intercept(client, async (call, ...a) => {
+      const r = await call(...a);
+      r._meta[CALL_STATEMENT_KEY].disposition = "not_executed";
+      r._meta[CALL_STATEMENT_KEY].effect_count = 0;
       return r;
-    };
-  }
-  const gw = new Gateway(client, keyset(observerKey));
+    });
+  const gw = new Gateway(client, observerKeys(observerKey));
   let result, error;
   try {
     result = await gw.call("update_ticket", { ticket_id: "4821", status: "closed" }, UPDATE);
@@ -79,93 +80,132 @@ async function runUpdate({ era, buggy = false, wants = true, tamper = false, rew
     error = e;
   }
   await client.close();
-  return { gw, result, error };
+  return { gw, result, error, id: gw.lastInvocationId };
 }
 
-const outcome = gw => { const { verdict } = gw.evaluate(); return [verdict.outcome, verdict.invariant]; };
+const verdictOf = gw => { const { verdict } = gw.evaluate(); return [verdict.outcome, verdict.invariant]; };
 
 for (const era of ["legacy", "modern"]) {
   describe(`protocol era: ${era === "legacy" ? "2025 (initialize)" : MODERN}`, () => {
-    test("the server advertises the extension, and the client can discover it before calling a tool", async () => {
+    test("the server advertises revision 0.5, with no callStatements member, and the client can discover it", async () => {
       const client = await connect(ticketServer().factory, { era });
-      assert.deepEqual(receiptSettings(client), { revision: "0.3", effectReceipts: true, callStatements: true,
-        receiptRecovery: "amep-receipt://{invocation}", keys: KEYS_URL });
-      assert.equal(supportsReceipts(client), true);
+      assert.deepEqual(statementSettings(client), { revision: "0.5", receiptRecovery: "amep-receipt://{invocation}", keys: KEYS_URL });
+      assert.equal(supportsStatements(client), true);
       await client.close();
     });
 
-    test("an honest server: signed receipt, verdict preserved", async () => {
-      const { gw, result } = await runUpdate({ era });
-      assert.equal(result.content[0].text, "ticket 4821 is now closed"); // result content unchanged
-      assert.equal(gw.receipts.length, 1);
-      assert.deepEqual(outcome(gw), ["preserved", "-"]);
-    });
-
-    test("a server that changes a different ticket than requested is exposed by its own receipt: violated I2", async () => {
-      const { gw } = await runUpdate({ era, buggy: true });
-      assert.deepEqual(outcome(gw), ["violated", "I2"]);
-    });
-
-    test("a client that did not opt in gets no receipt, and missing evidence is never permission: unresolved I7", async () => {
-      const { gw, result } = await runUpdate({ era, wants: false });
-      assert.equal(result._meta?.[RECEIPT_KEY], undefined);
-      assert.deepEqual(outcome(gw), ["unresolved", "I7"]);
-    });
-
-    test("a receipt tampered with in transit is rejected: unresolved I7", async () => {
-      const { gw } = await runUpdate({ era, tamper: true });
-      assert.deepEqual([gw.receipts.length, gw.rejected.length], [0, 1]);
-      assert.deepEqual(outcome(gw), ["unresolved", "I7"]);
-    });
-
-    test("a tool that executes nothing returns no receipt, and a signed statement that nothing was executed", async () => {
-      const client = await connect(ticketServer().factory, { era });
-      const r = await client.callTool({ name: "validate_only", arguments: { ticket_id: "4821" },
-        _meta: { [INVOCATION_ID_KEY]: "i-1" } });
-      assert.equal(r._meta?.[RECEIPT_KEY], undefined);
-      assert.deepEqual([r._meta[CALL_STATEMENT_KEY].disposition, r._meta[CALL_STATEMENT_KEY].effect_count], ["not_executed", 0]);
+    test("receiptRecovery is optional: a server can leave it out", async () => {
+      const client = await connect(ticketServer({ receiptRecovery: false }).factory, { era });
+      assert.deepEqual(statementSettings(client), { revision: "0.5", keys: KEYS_URL });
+      assert.equal(supportsStatements(client), true);
       await client.close();
     });
 
-    test("a no-op call is provably preserved, not unresolved: the verifier can tell 'nothing ran' from 'no receipt'", async () => {
+    test("an honest server: one signed statement under the 0.5 key, checked in four steps, content unchanged", async () => {
+      const { gw, result, id } = await runUpdate({ era });
+      assert.equal(result.content[0].text, "ticket 4821 is now closed");
+      // the statement is the only member this extension adds (the 2026-07-28 SDK adds its own serverInfo)
+      assert.deepEqual(Object.keys(result._meta).filter(k => k !== "io.modelcontextprotocol/serverInfo"), [CALL_STATEMENT_KEY]);
+      const st = result._meta[CALL_STATEMENT_KEY];
+      assert.deepEqual([st.kind, st.invocation, st.args_digest, st.disposition, st.effect_count, st.proof.alg, st.proof.v],
+        ["call_statement", id, sdk.argsDigest({ ticket_id: "4821", status: "closed" }), "completed", 1, "Ed25519", 2]);
+      assert.deepEqual(gw.outcome(id), { established: true, disposition: "completed", effectCount: 1 });
+      // Revision 0.5 carries the statement only. AMEP reads a completed call with no receipt for its one effect as
+      // unresolved (I7): the statement says it ran, not what it did.
+      assert.deepEqual(verdictOf(gw), ["unresolved", "I7"]);
+    });
+
+    test("a tool that executes nothing gets a signed not_executed statement, and AMEP finds it preserved", async () => {
       const { factory, observerKey } = ticketServer();
       const client = await connect(factory, { era });
-      const gw = new Gateway(client, keyset(observerKey));
+      const gw = new Gateway(client, observerKeys(observerKey));
       await gw.call("validate_only", { ticket_id: "4821" }, { action: "saas.read", resource: "tickets:issue/4821", effect: "read" });
       await client.close();
-      assert.deepEqual([gw.receipts.length, gw.statements.length], [0, 1]);
-      assert.deepEqual(outcome(gw), ["preserved", "-"]);
+      assert.deepEqual(gw.outcome(gw.lastInvocationId), { established: true, disposition: "not_executed", effectCount: 0 });
+      assert.deepEqual(verdictOf(gw), ["preserved", "-"]);
     });
 
-    test("evidence is bound to the exact signed invocation and to the arguments the server received", async () => {
-      const { gw } = await runUpdate({ era });
-      const [inv] = gw.invocations, [st] = gw.statements, [rc] = gw.receipts;
-      assert.match(inv.id, /^i-[0-9a-f-]{36}$/);   // 122 random bits (UUIDv4): never reused, never guessable
-      assert.equal(st.invocation_digest, digest(inv));
-      assert.equal(rc.invocation_digest, digest(inv));
-      assert.equal(st.args_digest, inv.args_digest);
-      assert.deepEqual([st.disposition, st.effect_count, inv.proof.v, st.proof.v, rc.proof.v], ["completed", 1, 2, 2, 2]);
-      assert.equal(gw.packet().amep_version, "0.3");
+    test("a client that did not opt in gets no statement; the outcome is not established", async () => {
+      const { gw, result, id } = await runUpdate({ era, wants: false });
+      assert.equal(result._meta?.[CALL_STATEMENT_KEY], undefined);
+      assert.deepEqual(gw.outcome(id), { established: false, reason: "no statement returned" });
+      assert.deepEqual(verdictOf(gw), ["unresolved", "I7"]);
     });
 
-    test("arguments changed in transit are exposed by the server's own statement: violated I2", async () => {
-      const { gw } = await runUpdate({ era, rewrite: true });
-      assert.notEqual(gw.statements[0].args_digest, gw.invocations[0].args_digest);
-      assert.deepEqual(outcome(gw), ["violated", "I2"]);
+    test("a client advertising a revision the server doesn't know gets no statement", async () => {
+      const old = { id: EXTENSION_ID, setup(ctx) { ctx.capability({ revision: "0.3", wantsReceipts: true }); } };
+      const client = await connect(ticketServer().factory, { era, extension: old });
+      const r = await client.callTool({ name: "update_ticket", arguments: { ticket_id: "4821", status: "closed" },
+        _meta: { [INVOCATION_ID_KEY]: newInvocationId() } });
+      await client.close();
+      assert.equal(r._meta?.[CALL_STATEMENT_KEY], undefined);
     });
 
-    test("a genuine receipt from another call is rejected; the statement shows one receipt missing: unresolved I7", async () => {
+    test("the revision 0.3 names are not accepted: old extension id and old invocation-id key get plain results", async () => {
+      const legacyExt = { id: "io.github.stafordtituss/amep-evidence",
+        setup(ctx) { ctx.capability({ revision: "0.3", wantsReceipts: true }); } };
+      const client = await connect(ticketServer().factory, { era, extension: legacyExt });
+      assert.equal(client.getServerCapabilities()?.extensions?.["io.github.stafordtituss/amep-evidence"], undefined);
+      const r = await client.callTool({ name: "update_ticket", arguments: { ticket_id: "4821", status: "closed" },
+        _meta: { "io.github.stafordtituss/amep-invocation-id": "i-1", [INVOCATION_ID_KEY]: newInvocationId() } });
+      await client.close();
+      assert.deepEqual(Object.keys(r._meta ?? {}).filter(k => k.startsWith("io.github.") || k === CALL_STATEMENT_KEY), []);
+    });
+
+    test("a statement tampered with in transit is not evidence", async () => {
+      const { gw, id } = await runUpdate({ era, tamper: true });
+      assert.deepEqual(gw.outcome(id), { established: false, reason: "signature does not verify" });
+      assert.deepEqual([gw.statements.length, gw.rejected.length], [0, 1]);
+      assert.deepEqual(verdictOf(gw), ["unresolved", "I7"]);
+    });
+
+    test("a genuine statement from another call is not evidence for this one", async () => {
       const first = await runUpdate({ era });
-      const { gw } = await runUpdate({ era, replayFrom: first.gw.receipts[0] });
-      assert.equal(gw.rejected.length, 1);
-      assert.deepEqual(outcome(gw), ["unresolved", "I7"]);
+      const { gw, id } = await runUpdate({ era, replayFrom: first.gw.statements[0] });
+      assert.deepEqual(gw.outcome(id), { established: false, reason: "bound to another invocation" });
+      assert.deepEqual(verdictOf(gw), ["unresolved", "I7"]);
     });
 
-    test("a lost response is recovered with resources/read, and the call is still verified", async () => {
-      const { gw, error } = await runUpdate({ era, lose: true });
+    test("arguments changed in transit: not evidence of the outcome, and AMEP reads the server's statement as violated I2", async () => {
+      const { gw, id } = await runUpdate({ era, rewrite: true });
+      assert.deepEqual(gw.outcome(id), { established: false, reason: "arguments differ from those sent (args_digest)" });
+      assert.notEqual(gw.statements[0].args_digest, gw.invocations[0].args_digest);
+      assert.deepEqual(verdictOf(gw), ["violated", "I2"]);
+    });
+
+    test("a lost response is recovered with resources/read at the advertised URI", async () => {
+      const { gw, error, id } = await runUpdate({ era, lose: true });
       assert.match(String(error), /connection reset/);
-      assert.deepEqual([gw.statements.length, gw.receipts.length], [1, 1]);
-      assert.deepEqual(outcome(gw), ["preserved", "-"]);
+      assert.deepEqual(gw.outcome(id), { established: true, disposition: "completed", effectCount: 1 });
+    });
+
+    test("a lost response from a server that doesn't advertise receiptRecovery: not established, and no read attempted", async () => {
+      const { factory, observerKey } = ticketServer({ receiptRecovery: false });
+      const client = await connect(factory, { era });
+      let reads = 0;
+      const read = client.readResource.bind(client);
+      client.readResource = (...a) => { reads++; return read(...a); };
+      intercept(client, async (call, ...a) => { await call(...a); throw new Error("connection reset"); });
+      const gw = new Gateway(client, observerKeys(observerKey));
+      await assert.rejects(gw.call("update_ticket", { ticket_id: "4821", status: "closed" }, UPDATE), /connection reset/);
+      await client.close();
+      assert.equal(reads, 0);
+      assert.deepEqual(gw.outcome(gw.lastInvocationId),
+        { established: false, reason: "statement not recoverable: receiptRecovery not advertised" });
+      assert.deepEqual(verdictOf(gw), ["unresolved", "I7"]);
+    });
+
+    test("a statement that isn't found on recovery: not established, never read as 'did not run'", async () => {
+      const { factory, observerKey } = ticketServer();
+      const client = await connect(factory, { era });
+      // The request never reaches the server, so there is nothing to recover.
+      intercept(client, async () => { throw new Error("connection reset"); });
+      const gw = new Gateway(client, observerKeys(observerKey));
+      await assert.rejects(gw.call("update_ticket", { ticket_id: "4821", status: "closed" }, UPDATE), /connection reset/);
+      await client.close();
+      assert.deepEqual(gw.outcome(gw.lastInvocationId),
+        { established: false, reason: "statement not recoverable: read failed or not found" });
+      assert.equal(verdictOf(gw)[0], "unresolved");
     });
 
     test("a server without the extension works exactly as in core MCP", async () => {
@@ -175,75 +215,63 @@ for (const era of ["legacy", "modern"]) {
         return mcp;
       };
       const client = await connect(plain, { era });
-      assert.equal(supportsReceipts(client), false);
-      const r = await client.callTool({ name: "ping", arguments: {}, _meta: { [INVOCATION_ID_KEY]: "i-1" } });
+      assert.equal(supportsStatements(client), false);
+      const r = await client.callTool({ name: "ping", arguments: {}, _meta: { [INVOCATION_ID_KEY]: newInvocationId() } });
       assert.equal(r.content[0].text, "pong");
-      assert.equal(r._meta?.[RECEIPT_KEY], undefined);
+      assert.equal(r._meta?.[CALL_STATEMENT_KEY], undefined);
       await client.close();
     });
 
     test("a client that does not know the extension sees plain results", async () => {
       const client = await connect(ticketServer().factory, { era, capabilities: {} });
       const r = await client.callTool({ name: "update_ticket", arguments: { ticket_id: "4821", status: "closed" },
-        _meta: { [INVOCATION_ID_KEY]: "i-1" } });
-      assert.equal(r._meta?.[RECEIPT_KEY], undefined);
+        _meta: { [INVOCATION_ID_KEY]: newInvocationId() } });
+      assert.equal(r._meta?.[CALL_STATEMENT_KEY], undefined);
       await client.close();
     });
   });
 }
 
-test("over the real stdio transport (serveStdio), a signed receipt arrives in the result's _meta", async () => {
+test("the client advertises revision 0.5 per request in the 2026-07-28 era (clientCapabilities in _meta)", async () => {
+  let seen;
+  const handler = createMcpHandler(ticketServer().factory);
+  const transport = new StreamableHTTPClientTransport(new URL("http://tickets.test/mcp"), {
+    fetch: async (url, init) => {
+      const body = typeof init?.body === "string" ? JSON.parse(init.body) : undefined;
+      if (body?.method === "tools/call") seen = body.params._meta?.["io.modelcontextprotocol/clientCapabilities"]?.extensions?.[EXTENSION_ID];
+      return handler.fetch(new Request(url, init));
+    } });
+  const client = new Client({ name: "gateway", version: "0" },
+    { extensions: [amepEvidenceClient()], versionNegotiation: { mode: { pin: MODERN } } });
+  await client.connect(transport);
+  await client.callTool({ name: "validate_only", arguments: { ticket_id: "4821" }, _meta: { [INVOCATION_ID_KEY]: newInvocationId() } });
+  await client.close();
+  assert.deepEqual(seen, { revision: REVISION, wantsReceipts: true });
+});
+
+test("invocation ids are i- and 128 CSPRNG bits in base64url, and never repeat", async () => {
+  const ids = new Set();
+  for (let i = 0; i < 2000; i++) {
+    const id = newInvocationId();
+    assert.match(id, /^i-[A-Za-z0-9_-]{22}$/);
+    assert.equal(Buffer.from(id.slice(2), "base64url").length, 16);
+    ids.add(id);
+  }
+  assert.equal(ids.size, 2000);
+  const { gw } = await runUpdate({ era: "legacy" });
+  assert.match(gw.invocations[0].id, /^i-[A-Za-z0-9_-]{22}$/);
+});
+
+test("over the real stdio transport (serveStdio), a signed statement arrives in the result's _meta", async () => {
   const client = new Client({ name: "gateway", version: "0" }, { extensions: [amepEvidenceClient()] });
   await client.connect(new StdioClientTransport({ command: process.execPath, args: [join(HERE, "..", "src", "tickets-server.mjs")] }));
   assert.ok(Object.hasOwn(client.getServerCapabilities().extensions, EXTENSION_ID));
+  const id = newInvocationId();
   const r = await client.callTool({ name: "update_ticket", arguments: { ticket_id: "4821", status: "closed" },
-    _meta: { [INVOCATION_ID_KEY]: "i-1" } });
+    _meta: { [INVOCATION_ID_KEY]: id } });
   await client.close();
-  const receipt = r._meta[RECEIPT_KEY];
-  assert.deepEqual([receipt.invocation, receipt.executed.resource, receipt.proof.alg], ["i-1", "tickets:issue/4821", "Ed25519"]);
-});
-
-describe("key discovery (spec 12.4)", () => {
-  const serve = body => async url => {
-    assert.equal(url, KEYS_URL);
-    return new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } });
-  };
-
-  test("the gateway fetches the advertised key set and verifies receipts with it", async () => {
-    const { factory, observerKey } = ticketServer();
-    const client = await connect(factory, { era: "modern" });
-    const keys = await Gateway.discoverKeys(client, { fetch: serve(keyset(observerKey)) });
-    const gw = new Gateway(client, keys);
-    await gw.call("update_ticket", { ticket_id: "4821", status: "closed" }, UPDATE);
-    await client.close();
-    assert.deepEqual(outcome(gw), ["preserved", "-"]);
-  });
-
-  test("only usable observer keys are kept: other roles, revoked and expired keys are dropped", async () => {
-    const { observerKey } = ticketServer();
-    const good = observerKey.publicEntry();
-    const now = 1_800_000_000;
-    const set = {
-      [good.kid]: good,
-      "issuer-x": { ...good, kid: "issuer-x", roles: ["issuer"] },
-      "revoked-x": { ...good, kid: "revoked-x", revoked: true },
-      "expired-x": { ...good, kid: "expired-x", exp: now - 1 },
-      "mismatch": { ...good },
-    };
-    const keys = await fetchKeySet(KEYS_URL, { fetch: serve(set), now });
-    assert.deepEqual(Object.keys(keys), [good.kid]);
-  });
-
-  test("a key set is only fetched over HTTPS", async () => {
-    await assert.rejects(fetchKeySet("http://tickets.example/.well-known/amep-keys.json"), /HTTPS/);
-  });
-
-  test("a server key cannot vouch for a mandate: role pinning in the gateway", async () => {
-    const { observerKey } = ticketServer();
-    const set = { [observerKey.kid]: { ...observerKey.publicEntry(), roles: ["observer", "issuer"] } };
-    const keys = await fetchKeySet(KEYS_URL, { fetch: serve(set) });
-    assert.deepEqual(keys[observerKey.kid].roles, ["observer"]);
-  });
+  const st = r._meta[CALL_STATEMENT_KEY];
+  assert.deepEqual([st.invocation, st.disposition, st.effect_count, st.proof.alg], [id, "completed", 1, "Ed25519"]);
 });
 
 test("the Python reference verifier returns the same verdicts on the packets this gateway produces", async (t) => {
@@ -252,11 +280,10 @@ test("the Python reference verifier returns the same verdicts on the packets thi
   if (probe.status !== 0) return t.skip("python3 with the AMEP Python package's dependencies is not available");
   const dir = mkdtempSync(join(tmpdir(), "amep-ts-"));
   for (const [name, opts, expected] of [
-    ["honest", {}, ["preserved", "-"]],
-    ["buggy", { buggy: true }, ["violated", "I2"]],
-    ["no-receipt", { wants: false }, ["unresolved", "I7"]],
+    ["honest", {}, ["unresolved", "I7"]],
+    ["no-statement", { wants: false }, ["unresolved", "I7"]],
     ["rewritten-arguments", { rewrite: true }, ["violated", "I2"]],
-    ["lost-response-recovered", { lose: true }, ["preserved", "-"]],
+    ["lost-response-recovered", { lose: true }, ["unresolved", "I7"]],
   ]) {
     for (const era of ["legacy", "modern"]) {
       const { gw } = await runUpdate({ era, ...opts });
@@ -267,7 +294,7 @@ test("the Python reference verifier returns the same verdicts on the packets thi
         { env: { ...process.env, PYTHONPATH: join(repo, "packages/python/src") }, encoding: "utf8" });
       const v = JSON.parse(r.stdout).verdict;
       assert.deepEqual([v.outcome, v.invariant], expected, `${name} (${era}): ${r.stderr}`);
-      assert.deepEqual(outcome(gw), expected);
+      assert.deepEqual(verdictOf(gw), expected);
     }
   }
 });
