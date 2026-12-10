@@ -1,0 +1,115 @@
+{
+ "name": "case2-d-own-company-record-only",
+ "case": "2",
+ "variant": "signed task; only the agent's own company recorded the effect",
+ "question": "The only record of the order is from the agent's own company's egress gateway (same ARIA principal). The supplier's receipt is missing.",
+ "inputs": {
+  "real": [],
+  "constructed": [
+   "the agent's ARIA AP request and the supplier's ARIA AP receipt (shapes as in ARIA AP; no vector covers another company's order service)",
+   "the AMEP signatures",
+   "the signed task",
+   "the gateway's record"
+  ]
+ },
+ "expect": {
+  "outcome": "unresolved",
+  "invariant": "I10",
+  "need": "independent_observer"
+ },
+ "packet": {
+  "amep_version": "0.3",
+  "mandates": [
+   {
+    "id": "task-1",
+    "kind": "mandate",
+    "principal": "did:web:customer.example.test:people:office-manager",
+    "issuer": "did:web:customer.example.test:people:office-manager",
+    "subject_agent": "did:aria:customer.example.test:procurement-agent",
+    "issued_at": 1793523600,
+    "claims": {
+     "actions": [
+      "saas.order_create"
+     ],
+     "resources": [
+      "supplier.example.test:order/*"
+     ],
+     "audiences": [
+      "did:aria:supplier.example.test:orders"
+     ],
+     "ceiling": "write_shared",
+     "nbf": 1793523600,
+     "exp": 1794009599
+    },
+    "proof": {
+     "kid": "did:web:customer.example.test:people:office-manager#task-key-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "d61ab560ac8ccd1ef1716f469cd4889a3a1c1d3c27ac045cc69bea09cbe9ea31e5ca33556835529d292e484463ba434578f409e950a73bde0e2fe9d48dc13a03"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "aria-ap:orders.create",
+    "version": "aria-ap/1",
+    "proof": {
+     "kid": "did:aria:customer.example.test:procurement-agent#holder-key-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "1aaba7b9769e0d3894ffc027ac64ee345337057b542aef0142ee31e51724f22a4b6d6eccc98d03c39b1364b170e0a3c3145e7a2330f850bf4e13061891aea70d"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "task-1",
+    "interpretation_ref": "a-1",
+    "actor": "did:aria:customer.example.test:procurement-agent",
+    "t": 1793534395,
+    "operation": "55ee2e26-ffcc-40ca-b388-d12966453e48",
+    "declared": {
+     "action": "saas.order_create",
+     "resource": "supplier.example.test:order/po-7731",
+     "effect": "write_shared"
+    },
+    "args_digest": "7a815002fac5333db2f0e6d3bdb1ef02b7c0613ec1d59154d2e1155aef01b918",
+    "proof": {
+     "kid": "did:aria:customer.example.test:procurement-agent#holder-key-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "2450c7402ea3d4402bca4cfbfcee2e09171e3a515372f52f6e24c0a54245f7246f9d51845e381e9fd5cad2296fd2666e76e511c37b7b6d177aa1ea987b7c4a00"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-i-1",
+    "kind": "effect",
+    "invocation": "i-1",
+    "observed_by": "did:aria:customer.example.test:egress-gateway",
+    "assurance": "L3",
+    "invocation_digest": "92f5f234590b16f6ce827c471c981b1af5a3fabed2b95514465a03407319efa0",
+    "executed": {
+     "action": "saas.order_create",
+     "resource": "supplier.example.test:order/po-7731",
+     "effect": "write_shared",
+     "audience": "did:aria:supplier.example.test:orders",
+     "reversible": true,
+     "t": 1793534401
+    },
+    "proof": {
+     "kid": "did:aria:customer.example.test:egress-gateway#holder-key-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "0def7360382b1270efa959338c2ddbd05bbc63bbe5e95e3aa39812658b261c893f12040f187a65f5bacbdbf2b0219c5a1d2b6229e17944a86979e59fcada1409"
+    }
+   }
+  ]
+ }
+}

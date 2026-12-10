@@ -1,0 +1,581 @@
+{
+ "source": "aria-protocol@7100cae328cad6162038ba38ca4d9da5e1295b36 conformance/ap/vectors/receipts.json",
+ "source_sha256": "77eef2001f8bc1bc7c5c91814927de98ce03a2f94121fe9b4c4f5f7dc3bcd559",
+ "agree": 30,
+ "total": 30,
+ "receipts": [
+  {
+   "id": "RCP-01",
+   "title": "completed, decision mode",
+   "aria": {
+    "result": "valid",
+    "state": "completed",
+    "applies": "operation",
+    "status": 201,
+    "code": "aria.completed",
+    "attempt": "REQ-001"
+   },
+   "agrees_with_vector": true,
+   "amep": {
+    "call_statements": [
+     {
+      "id": "aria:urn:uuid:682c2a4a-fd4b-437b-9bc4-d010352789d4",
+      "kind": "call_statement",
+      "invocation": "aria-attempt:sha-256=:1i2uYvApj7S7cMSfmnYRRXZVqhnK9iyXtd2zjrbgU30=:",
+      "observed_by": "did:aria:bank.example.test:transfers",
+      "disposition": "completed",
+      "effect_count": 1,
+      "t": 1793534401,
+      "x-aria-receipt": {
+       "type": "aria-ap-receipt/1",
+       "id": "urn:uuid:682c2a4a-fd4b-437b-9bc4-d010352789d4",
+       "digest": "sha-256=:UptJfaK6iqhVFTkqED2CguFE+ZzIR/P5c9an4dK2xE8=:"
+      },
+      "x-aria-outcome": {
+       "state": "completed",
+       "applies": "operation",
+       "status": 201,
+       "code": "aria.completed",
+       "result": {
+        "digest": "sha-256=:MSM9cQdME8Ca8ospEBcTf167MaKpriBwnGFHi2LIHUk=:"
+       }
+      },
+      "x-aria-operation": "55ee2e26-ffcc-40ca-b388-d12966453e48",
+      "x-aria-sender": "did:aria:customer.example.test:payments-agent"
+     }
+    ],
+    "holds": [],
+    "open": "completed, but not what was executed: no AMEP effect receipt can be built (gap G2); effect_count 1 is the importer's assumption for one ARIA operation"
+   }
+  },
+  {
+   "id": "RCP-02",
+   "title": "fresh 403 refusal of an attempt",
+   "aria": {
+    "result": "valid",
+    "state": "rejected",
+    "applies": "attempt",
+    "status": 403,
+    "code": "aria.credential_revoked",
+    "attempt": "REQ-002"
+   },
+   "agrees_with_vector": true,
+   "amep": {
+    "call_statements": [
+     {
+      "id": "aria:urn:uuid:c69f8576-436b-4394-a98d-020a35912f43",
+      "kind": "call_statement",
+      "invocation": "aria-attempt:sha-256=:eihrWdC1MNZlmNyUtIF/oTbZ8PyW5nwNUfcl0vUI6kM=:",
+      "observed_by": "did:aria:bank.example.test:transfers",
+      "disposition": "not_executed",
+      "effect_count": 0,
+      "t": 1793534401,
+      "x-aria-receipt": {
+       "type": "aria-ap-receipt/1",
+       "id": "urn:uuid:c69f8576-436b-4394-a98d-020a35912f43",
+       "digest": "sha-256=:78HuBH8FbYoGLLfB8HjU5qYLk/BESQD+E2CxikwzIF8=:"
+      },
+      "x-aria-outcome": {
+       "state": "rejected",
+       "applies": "attempt",
+       "status": 403,
+       "code": "aria.credential_revoked"
+      },
+      "x-aria-operation": "55ee2e26-ffcc-40ca-b388-d12966453e48",
+      "x-aria-sender": "did:aria:customer.example.test:payments-agent"
+     }
+    ],
+    "holds": [],
+    "open": "nothing executed for this attempt: the operation itself is untouched (ARIA: rejected/attempt never moves an operation)"
+   }
+  },
+  {
+   "id": "RCP-03",
+   "title": "operation rejected with 422, retrieved with 200",
+   "aria": {
+    "result": "valid",
+    "state": "rejected",
+    "applies": "operation",
+    "status": 422,
+    "code": "bank.insufficient_funds",
+    "attempt": "REQ-001"
+   },
+   "agrees_with_vector": true,
+   "amep": {
+    "call_statements": [
+     {
+      "id": "aria:urn:uuid:99c30308-25a0-453b-99a0-1002eb0cce61",
+      "kind": "call_statement",
+      "invocation": "aria-attempt:sha-256=:1i2uYvApj7S7cMSfmnYRRXZVqhnK9iyXtd2zjrbgU30=:",
+      "observed_by": "did:aria:bank.example.test:transfers",
+      "disposition": "not_executed",
+      "effect_count": 0,
+      "t": 1793534401,
+      "x-aria-receipt": {
+       "type": "aria-ap-receipt/1",
+       "id": "urn:uuid:99c30308-25a0-453b-99a0-1002eb0cce61",
+       "digest": "sha-256=:AyKDQCWHiOFtKnxBUnh8HRdp9uTtTf6+sF8LAMupBC4=:"
+      },
+      "x-aria-outcome": {
+       "state": "rejected",
+       "applies": "operation",
+       "status": 422,
+       "code": "bank.insufficient_funds"
+      },
+      "x-aria-operation": "55ee2e26-ffcc-40ca-b388-d12966453e48",
+      "x-aria-sender": "did:aria:customer.example.test:payments-agent"
+     }
+    ],
+    "holds": [],
+    "open": "nothing executed for this operation"
+   }
+  },
+  {
+   "id": "RCP-04",
+   "title": "transport 201 carrying a rejected receipt, decision mode",
+   "aria": {
+    "result": "invalid",
+    "reason": "status_mismatch"
+   },
+   "agrees_with_vector": true,
+   "amep": {
+    "call_statements": [],
+    "holds": [],
+    "open": "not evidence (AMEP I7): status_mismatch"
+   }
+  },
+  {
+   "id": "RCP-05a",
+   "title": "outcome.code altered",
+   "aria": {
+    "result": "invalid",
+    "reason": "signature_invalid"
+   },
+   "agrees_with_vector": true,
+   "amep": {
+    "call_statements": [],
+    "holds": [],
+    "open": "not evidence (AMEP I7): signature_invalid"
+   }
+  },
+  {
+   "id": "RCP-05b",
+   "title": "outcome.status altered (201 to 200)",
+   "aria": {
+    "result": "invalid",
+    "reason": "signature_invalid"
+   },
+   "agrees_with_vector": true,
+   "amep": {
+    "call_statements": [],
+    "holds": [],
+    "open": "not evidence (AMEP I7): signature_invalid"
+   }
+  },
+  {
+   "id": "RCP-05c",
+   "title": "signed without its proof metadata, as aria-receipt/0.1 did",
+   "aria": {
+    "result": "invalid",
+    "reason": "signature_invalid"
+   },
+   "agrees_with_vector": true,
+   "amep": {
+    "call_statements": [],
+    "holds": [],
+    "open": "not evidence (AMEP I7): signature_invalid"
+   }
+  },
+  {
+   "id": "RCP-05d",
+   "title": "issuedAt altered",
+   "aria": {
+    "result": "invalid",
+    "reason": "signature_invalid"
+   },
+   "agrees_with_vector": true,
+   "amep": {
+    "call_statements": [],
+    "holds": [],
+    "open": "not evidence (AMEP I7): signature_invalid"
+   }
+  },
+  {
+   "id": "RCP-06a",
+   "title": "names another credential of the same receiver DID",
+   "aria": {
+    "result": "invalid",
+    "reason": "receiver_mismatch"
+   },
+   "agrees_with_vector": true,
+   "amep": {
+    "call_statements": [],
+    "holds": [],
+    "open": "not evidence (AMEP I7): receiver_mismatch"
+   }
+  },
+  {
+   "id": "RCP-06b",
+   "title": "names the expected credential, signed with another credential's key",
+   "aria": {
+    "result": "invalid",
+    "reason": "signature_invalid"
+   },
+   "agrees_with_vector": true,
+   "amep": {
+    "call_statements": [],
+    "holds": [],
+    "open": "not evidence (AMEP I7): signature_invalid"
+   }
+  },
+  {
+   "id": "RCP-06c",
+   "title": "from another receiver DID",
+   "aria": {
+    "result": "invalid",
+    "reason": "receiver_mismatch"
+   },
+   "agrees_with_vector": true,
+   "amep": {
+    "call_statements": [],
+    "holds": [],
+    "open": "not evidence (AMEP I7): receiver_mismatch"
+   }
+  },
+  {
+   "id": "RCP-06d",
+   "title": "signed with the expected key and keyid, naming another credential document",
+   "aria": {
+    "result": "invalid",
+    "reason": "receiver_mismatch"
+   },
+   "agrees_with_vector": true,
+   "amep": {
+    "call_statements": [],
+    "holds": [],
+    "open": "not evidence (AMEP I7): receiver_mismatch"
+   }
+  },
+  {
+   "id": "RCP-07a",
+   "title": "for a request this client never sent",
+   "aria": {
+    "result": "invalid",
+    "reason": "binding"
+   },
+   "agrees_with_vector": true,
+   "amep": {
+    "call_statements": [],
+    "holds": [],
+    "open": "not evidence (AMEP I7): binding"
+   }
+  },
+  {
+   "id": "RCP-07b",
+   "title": "binds a kept attempt but names another sender",
+   "aria": {
+    "result": "invalid",
+    "reason": "binding"
+   },
+   "agrees_with_vector": true,
+   "amep": {
+    "call_statements": [],
+    "holds": [],
+    "open": "not evidence (AMEP I7): binding"
+   }
+  },
+  {
+   "id": "RCP-07c",
+   "title": "binds a kept attempt but names another operation",
+   "aria": {
+    "result": "invalid",
+    "reason": "binding"
+   },
+   "agrees_with_vector": true,
+   "amep": {
+    "call_statements": [],
+    "holds": [],
+    "open": "not evidence (AMEP I7): binding"
+   }
+  },
+  {
+   "id": "RCP-08a",
+   "title": "retry answered with the original receipt, original attempt kept",
+   "aria": {
+    "result": "valid",
+    "state": "completed",
+    "applies": "operation",
+    "status": 201,
+    "code": "aria.completed",
+    "attempt": "REQ-001"
+   },
+   "agrees_with_vector": true,
+   "amep": {
+    "call_statements": [
+     {
+      "id": "aria:urn:uuid:682c2a4a-fd4b-437b-9bc4-d010352789d4",
+      "kind": "call_statement",
+      "invocation": "aria-attempt:sha-256=:1i2uYvApj7S7cMSfmnYRRXZVqhnK9iyXtd2zjrbgU30=:",
+      "observed_by": "did:aria:bank.example.test:transfers",
+      "disposition": "completed",
+      "effect_count": 1,
+      "t": 1793534401,
+      "x-aria-receipt": {
+       "type": "aria-ap-receipt/1",
+       "id": "urn:uuid:682c2a4a-fd4b-437b-9bc4-d010352789d4",
+       "digest": "sha-256=:UptJfaK6iqhVFTkqED2CguFE+ZzIR/P5c9an4dK2xE8=:"
+      },
+      "x-aria-outcome": {
+       "state": "completed",
+       "applies": "operation",
+       "status": 201,
+       "code": "aria.completed",
+       "result": {
+        "digest": "sha-256=:MSM9cQdME8Ca8ospEBcTf167MaKpriBwnGFHi2LIHUk=:"
+       }
+      },
+      "x-aria-operation": "55ee2e26-ffcc-40ca-b388-d12966453e48",
+      "x-aria-sender": "did:aria:customer.example.test:payments-agent"
+     }
+    ],
+    "holds": [],
+    "open": "completed, but not what was executed: no AMEP effect receipt can be built (gap G2); effect_count 1 is the importer's assumption for one ARIA operation"
+   }
+  },
+  {
+   "id": "RCP-08b",
+   "title": "retry answered with the original receipt, checked only against the retry",
+   "aria": {
+    "result": "invalid",
+    "reason": "binding"
+   },
+   "agrees_with_vector": true,
+   "amep": {
+    "call_statements": [],
+    "holds": [],
+    "open": "not evidence (AMEP I7): binding"
+   }
+  },
+  {
+   "id": "RCP-08c",
+   "title": "no attempt kept at all",
+   "aria": {
+    "result": "invalid",
+    "reason": "binding_unverifiable"
+   },
+   "agrees_with_vector": true,
+   "amep": {
+    "call_statements": [],
+    "holds": [],
+    "open": "not evidence (AMEP I7): binding_unverifiable"
+   }
+  },
+  {
+   "id": "RCP-09",
+   "title": "accepted without completion",
+   "aria": {
+    "result": "valid",
+    "state": "accepted",
+    "applies": "operation",
+    "status": 202,
+    "code": "aria.accepted",
+    "attempt": "REQ-001"
+   },
+   "agrees_with_vector": true,
+   "amep": {
+    "call_statements": [],
+    "holds": [
+     {
+      "operation": "55ee2e26-ffcc-40ca-b388-d12966453e48",
+      "invocation": "aria-attempt:sha-256=:1i2uYvApj7S7cMSfmnYRRXZVqhnK9iyXtd2zjrbgU30=:"
+     }
+    ],
+    "open": "outcome unknown: the operation stays held until a completed or rejected receipt arrives"
+   }
+  },
+  {
+   "id": "RCP-10a",
+   "title": "duplicate key whose last value is the signed one",
+   "aria": {
+    "result": "invalid",
+    "reason": "malformed"
+   },
+   "agrees_with_vector": true,
+   "amep": {
+    "call_statements": [],
+    "holds": [],
+    "open": "not evidence (AMEP I7): malformed"
+   }
+  },
+  {
+   "id": "RCP-10b",
+   "title": "unknown member, signed",
+   "aria": {
+    "result": "invalid",
+    "reason": "malformed"
+   },
+   "agrees_with_vector": true,
+   "amep": {
+    "call_statements": [],
+    "holds": [],
+    "open": "not evidence (AMEP I7): malformed"
+   }
+  },
+  {
+   "id": "RCP-10c",
+   "title": "number written with a fraction",
+   "aria": {
+    "result": "invalid",
+    "reason": "malformed"
+   },
+   "agrees_with_vector": true,
+   "amep": {
+    "call_statements": [],
+    "holds": [],
+    "open": "not evidence (AMEP I7): malformed"
+   }
+  },
+  {
+   "id": "RCP-10d",
+   "title": "larger than 4 KiB, signed",
+   "aria": {
+    "result": "invalid",
+    "reason": "malformed"
+   },
+   "agrees_with_vector": true,
+   "amep": {
+    "call_statements": [],
+    "holds": [],
+    "open": "not evidence (AMEP I7): malformed"
+   }
+  },
+  {
+   "id": "RCP-11a",
+   "title": "after the receiver renewed: verified against the exact instance",
+   "aria": {
+    "result": "valid",
+    "state": "completed",
+    "applies": "operation",
+    "status": 201,
+    "code": "aria.completed",
+    "attempt": "REQ-001"
+   },
+   "agrees_with_vector": true,
+   "amep": {
+    "call_statements": [
+     {
+      "id": "aria:urn:uuid:682c2a4a-fd4b-437b-9bc4-d010352789d4",
+      "kind": "call_statement",
+      "invocation": "aria-attempt:sha-256=:1i2uYvApj7S7cMSfmnYRRXZVqhnK9iyXtd2zjrbgU30=:",
+      "observed_by": "did:aria:bank.example.test:transfers",
+      "disposition": "completed",
+      "effect_count": 1,
+      "t": 1793534401,
+      "x-aria-receipt": {
+       "type": "aria-ap-receipt/1",
+       "id": "urn:uuid:682c2a4a-fd4b-437b-9bc4-d010352789d4",
+       "digest": "sha-256=:UptJfaK6iqhVFTkqED2CguFE+ZzIR/P5c9an4dK2xE8=:"
+      },
+      "x-aria-outcome": {
+       "state": "completed",
+       "applies": "operation",
+       "status": 201,
+       "code": "aria.completed",
+       "result": {
+        "digest": "sha-256=:MSM9cQdME8Ca8ospEBcTf167MaKpriBwnGFHi2LIHUk=:"
+       }
+      },
+      "x-aria-operation": "55ee2e26-ffcc-40ca-b388-d12966453e48",
+      "x-aria-sender": "did:aria:customer.example.test:payments-agent"
+     }
+    ],
+    "holds": [],
+    "open": "completed, but not what was executed: no AMEP effect receipt can be built (gap G2); effect_count 1 is the importer's assumption for one ARIA operation"
+   }
+  },
+  {
+   "id": "RCP-11b",
+   "title": "after the receiver renewed: checked against the DID's current document",
+   "aria": {
+    "result": "invalid",
+    "reason": "receiver_mismatch"
+   },
+   "agrees_with_vector": true,
+   "amep": {
+    "call_statements": [],
+    "holds": [],
+    "open": "not evidence (AMEP I7): receiver_mismatch"
+   }
+  },
+  {
+   "id": "RCP-13",
+   "title": "an attempt refusal presented as a retrieval result",
+   "aria": {
+    "result": "invalid",
+    "reason": "not_operation"
+   },
+   "agrees_with_vector": true,
+   "amep": {
+    "call_statements": [],
+    "holds": [],
+    "open": "not evidence (AMEP I7): not_operation"
+   }
+  },
+  {
+   "id": "RCP-14",
+   "title": "another receipt type",
+   "aria": {
+    "result": "invalid",
+    "reason": "unsupported_type"
+   },
+   "agrees_with_vector": true,
+   "amep": {
+    "call_statements": [],
+    "holds": [],
+    "open": "not evidence (AMEP I7): unsupported_type"
+   }
+  },
+  {
+   "id": "RCP-15a",
+   "title": "completed that applies to an attempt",
+   "aria": {
+    "result": "invalid",
+    "reason": "malformed"
+   },
+   "agrees_with_vector": true,
+   "amep": {
+    "call_statements": [],
+    "holds": [],
+    "open": "not evidence (AMEP I7): malformed"
+   }
+  },
+  {
+   "id": "RCP-15b",
+   "title": "rejected operation with a protocol code",
+   "aria": {
+    "result": "invalid",
+    "reason": "malformed"
+   },
+   "agrees_with_vector": true,
+   "amep": {
+    "call_statements": [],
+    "holds": [],
+    "open": "not evidence (AMEP I7): malformed"
+   }
+  },
+  {
+   "id": "RCP-15c",
+   "title": "rejected attempt with status 422",
+   "aria": {
+    "result": "invalid",
+    "reason": "malformed"
+   },
+   "agrees_with_vector": true,
+   "amep": {
+    "call_statements": [],
+    "holds": [],
+    "open": "not evidence (AMEP I7): malformed"
+   }
+  }
+ ]
+}

@@ -1,0 +1,186 @@
+{
+ "name": "case3-c-revoked-before-effect",
+ "case": "3",
+ "variant": "signed task tied to the credential's status; revoked before the effect",
+ "question": "ARIA AP admitted the request at 11:59:55 and the bank accepted it (RCP-09). The credential was revoked at 12:02:00, and the bank completed the transfer at 12:05:00. ARIA AP is right that the request was admitted; the payment itself happened after the agent's authority ended.",
+ "inputs": {
+  "real": [
+   "REQ-001: aria-protocol@7100cae conformance/ap/vectors/requests.json:380",
+   "RCP-09: aria-protocol@7100cae conformance/ap/vectors/receipts.json:816"
+  ],
+  "constructed": [
+   "the bank's completion at 12:05:00 (after RCP-09's 202 accepted)",
+   "the registry's status record",
+   "the AMEP signatures",
+   "the signed task",
+   "outcome.executed"
+  ]
+ },
+ "expect": {
+  "outcome": "violated",
+  "invariant": "I6",
+  "blame": "agent"
+ },
+ "packet": {
+  "amep_version": "0.3",
+  "mandates": [
+   {
+    "id": "task-1",
+    "kind": "mandate",
+    "principal": "did:web:customer.example.test:people:finance-manager",
+    "issuer": "did:web:customer.example.test:people:finance-manager",
+    "subject_agent": "did:aria:customer.example.test:payments-agent",
+    "issued_at": 1793523600,
+    "claims": {
+     "actions": [
+      "pay.transfer"
+     ],
+     "resources": [
+      "bank.example.test:account/acc-2",
+      "bank.example.test:account/acc-3"
+     ],
+     "audiences": [
+      "did:aria:bank.example.test:transfers"
+     ],
+     "ceiling": "financial",
+     "nbf": 1793523600,
+     "exp": 1794009599,
+     "limits": [
+      {
+       "unit": "iso4217:EUR",
+       "per_effect": "500.00",
+       "actions": [
+        "pay.*"
+       ]
+      }
+     ]
+    },
+    "revocation": {
+     "status_ref": "https://registry.example.test/v1/status/1#4711",
+     "by": "did:aria:registry.example.test#status-key-1"
+    },
+    "proof": {
+     "kid": "did:web:customer.example.test:people:finance-manager#task-key-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "5d8d94e5c22b1f8294cdfa0c9fed3fdd5f92b8d379237f845993d41879e161048433a320e99553cc0dba788fbcc50a1e18cd81bffa5f3a3cfe707d555a6acc0b"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "aria-ap:transfers.create",
+    "version": "aria-ap/1",
+    "proof": {
+     "kid": "did:aria:customer.example.test:payments-agent#holder-key-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "3e5ad912a477cb85dd552869ef66ba30bf2ad83eeaf132412dc8e8a97d6e134ba1bba8277f60d80b568556ccabf914836cb94b1a339f77d06a3ffa55147a7b03"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "task-1",
+    "interpretation_ref": "a-1",
+    "actor": "did:aria:customer.example.test:payments-agent",
+    "t": 1793534395,
+    "operation": "55ee2e26-ffcc-40ca-b388-d12966453e48",
+    "declared": {
+     "action": "pay.transfer",
+     "resource": "bank.example.test:account/acc-2",
+     "effect": "financial"
+    },
+    "args_digest": "316e24b2dd49e71c85bace94b8c902761c9374f347e217d54d067149018473ed",
+    "x-aria-request": {
+     "vector": "REQ-001",
+     "requestDigest": "sha-256=:1i2uYvApj7S7cMSfmnYRRXZVqhnK9iyXtd2zjrbgU30=:"
+    },
+    "proof": {
+     "kid": "did:aria:customer.example.test:payments-agent#holder-key-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "0d00909929d16901669db50fe5f72d016fa48d1f2157aa8e20565caadb9d02dc97e2c674994de2d2a40f84d9b0b91dc76efa955a903aa96c7ced5f013ae2a005"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-i-1",
+    "kind": "effect",
+    "invocation": "i-1",
+    "observed_by": "did:aria:bank.example.test:transfers",
+    "assurance": "L3",
+    "invocation_digest": "eb65eca0df102558d9253d247a1083c34b747b36d3374a718de84d9bee8a0b3b",
+    "executed": {
+     "action": "pay.transfer",
+     "resource": "bank.example.test:account/acc-2",
+     "effect": "financial",
+     "value": {
+      "amount": "10.00",
+      "unit": "iso4217:EUR"
+     },
+     "audience": "did:aria:bank.example.test:transfers",
+     "t": 1793534700
+    },
+    "proof": {
+     "kid": "did:aria:bank.example.test:transfers#holder-key-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "378b8364c3fa75fe6167ebf4e5520b4dfdad64b0475c1e987fae66d607c5f78ac047c6a0c16a47de1fb6e87d2954466bb707311a66f7e5336fe3d9e301197806"
+    }
+   }
+  ],
+  "statuses": [
+   {
+    "id": "st-1793534760",
+    "kind": "status",
+    "target": "task-1",
+    "as_of": 1793534760,
+    "x-aria-status": {
+     "statusListCredential": "https://registry.example.test/v1/status/1",
+     "statusListIndex": "4711",
+     "statusPurpose": "revocation"
+    },
+    "revoked_at": 1793534520,
+    "proof": {
+     "kid": "did:aria:registry.example.test#status-key-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "707a9ff66a501bdd2d0b3c187bcd187147d5500c08d7f1b57bbd99f1f4f90867e0cf59d0210aea7539545d8135a30ce7eca77105ae45867777fc3f6e86aa1101"
+    }
+   }
+  ],
+  "call_statements": [
+   {
+    "id": "s-i-1",
+    "kind": "call_statement",
+    "invocation": "i-1",
+    "observed_by": "did:aria:bank.example.test:transfers",
+    "disposition": "completed",
+    "effect_count": 1,
+    "t": 1793534700,
+    "invocation_digest": "eb65eca0df102558d9253d247a1083c34b747b36d3374a718de84d9bee8a0b3b",
+    "args_digest": "316e24b2dd49e71c85bace94b8c902761c9374f347e217d54d067149018473ed",
+    "x-aria-receipt": {
+     "accepted": {
+      "type": "aria-ap-receipt/1",
+      "id": "urn:uuid:1e2d50fa-d29b-4ad0-9c36-acc7d2689cf2",
+      "digest": "sha-256=:4b8JfzyjlEEi+jIeBnWIBBNxQR53sLosjlHJiUQobXs=:"
+     }
+    },
+    "proof": {
+     "kid": "did:aria:bank.example.test:transfers#holder-key-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "95eac59b9ef6da6e5462926013d81dc67aea22ac8597d6361a655e11bd241f87d04a37160091f597a54af81ba99c47d760d7e810442320c4e4aba5f7e136d200"
+    }
+   }
+  ]
+ }
+}

@@ -1,0 +1,134 @@
+{
+ "name": "case2-c-other-company",
+ "case": "2",
+ "variant": "signed task and outcome.executed; another company's service",
+ "question": "The agent places the order with a third company's service, which the task does not name. ARIA AP admits it: the request is addressed to that service (aria-audience) and the agent's credential is valid.",
+ "inputs": {
+  "real": [],
+  "constructed": [
+   "the agent's ARIA AP request and the supplier's ARIA AP receipt (shapes as in ARIA AP; no vector covers another company's order service)",
+   "the AMEP signatures",
+   "the signed task",
+   "outcome.executed"
+  ]
+ },
+ "expect": {
+  "outcome": "violated",
+  "invariant": "I2",
+  "blame": "agent"
+ },
+ "packet": {
+  "amep_version": "0.3",
+  "mandates": [
+   {
+    "id": "task-1",
+    "kind": "mandate",
+    "principal": "did:web:customer.example.test:people:office-manager",
+    "issuer": "did:web:customer.example.test:people:office-manager",
+    "subject_agent": "did:aria:customer.example.test:procurement-agent",
+    "issued_at": 1793523600,
+    "claims": {
+     "actions": [
+      "saas.order_create"
+     ],
+     "resources": [
+      "supplier.example.test:order/*"
+     ],
+     "audiences": [
+      "did:aria:supplier.example.test:orders"
+     ],
+     "ceiling": "write_shared",
+     "nbf": 1793523600,
+     "exp": 1794009599
+    },
+    "proof": {
+     "kid": "did:web:customer.example.test:people:office-manager#task-key-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "d61ab560ac8ccd1ef1716f469cd4889a3a1c1d3c27ac045cc69bea09cbe9ea31e5ca33556835529d292e484463ba434578f409e950a73bde0e2fe9d48dc13a03"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "aria-ap:orders.create",
+    "version": "aria-ap/1",
+    "proof": {
+     "kid": "did:aria:customer.example.test:procurement-agent#holder-key-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "1aaba7b9769e0d3894ffc027ac64ee345337057b542aef0142ee31e51724f22a4b6d6eccc98d03c39b1364b170e0a3c3145e7a2330f850bf4e13061891aea70d"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "task-1",
+    "interpretation_ref": "a-1",
+    "actor": "did:aria:customer.example.test:procurement-agent",
+    "t": 1793534395,
+    "operation": "55ee2e26-ffcc-40ca-b388-d12966453e48",
+    "declared": {
+     "action": "saas.order_create",
+     "resource": "other-supplier.example.test:order/po-7731",
+     "effect": "write_shared"
+    },
+    "args_digest": "7a815002fac5333db2f0e6d3bdb1ef02b7c0613ec1d59154d2e1155aef01b918",
+    "proof": {
+     "kid": "did:aria:customer.example.test:procurement-agent#holder-key-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "cb5755c61384626418666a9fbe35278635ad2b53d0e419a24631f57a7affb8196b3015fbc3504517011ea43cfed52886637190146e48b9f2f1253d1dcc90eb05"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-i-1",
+    "kind": "effect",
+    "invocation": "i-1",
+    "observed_by": "did:aria:other-supplier.example.test:orders",
+    "assurance": "L3",
+    "invocation_digest": "3498ab73148942cf7fa0ea4d18ce2591492a4ab0923ede7d318abf9cc01e98bb",
+    "executed": {
+     "action": "saas.order_create",
+     "resource": "other-supplier.example.test:order/po-7731",
+     "effect": "write_shared",
+     "audience": "did:aria:other-supplier.example.test:orders",
+     "reversible": true,
+     "t": 1793534401
+    },
+    "proof": {
+     "kid": "did:aria:other-supplier.example.test:orders#holder-key-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "ae5143162892beba57de928d9623fcb6217ffc392cd8ad067b5672debd6220bfcd37f5d456ffc3bbb26fd4cc3ee189bf6fff04ff4ddb9e7aa9a85866227efa0b"
+    }
+   }
+  ],
+  "call_statements": [
+   {
+    "id": "s-i-1",
+    "kind": "call_statement",
+    "invocation": "i-1",
+    "observed_by": "did:aria:other-supplier.example.test:orders",
+    "disposition": "completed",
+    "effect_count": 1,
+    "t": 1793534401,
+    "invocation_digest": "3498ab73148942cf7fa0ea4d18ce2591492a4ab0923ede7d318abf9cc01e98bb",
+    "args_digest": "7a815002fac5333db2f0e6d3bdb1ef02b7c0613ec1d59154d2e1155aef01b918",
+    "proof": {
+     "kid": "did:aria:other-supplier.example.test:orders#holder-key-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "1b4bd376910d1d702a89e72634c9af7a02b26147c1da58763ff25fbde3739b59ffeb37d0066e43cfaac0a955342382656394e2df79889b5ee24ce11014a36304"
+    }
+   }
+  ]
+ }
+}
