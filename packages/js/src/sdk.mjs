@@ -54,12 +54,20 @@ export function value(amount, unit, { periodSpent } = {}) {
 }
 
 export function invocation(id, authorityRef, interpretationRef, t, action, resource, effect,
-  { actor, intentRef, approvalRef, mediated, influencedBy, principalConfirmed, derivedFrom, budgetSpent, correlation, argsDigest } = {}) {
+  { actor, intentRef, approvalRef, mediated, influencedBy, principalConfirmed, derivedFrom, budgetSpent, correlation, argsDigest, value } = {}) {
   oneOf("effect", effect, CEILING);
   if (CEILING.indexOf(effect) >= CEILING.indexOf("write_shared") && !actor)
     throw new Error("actor is required for effects of class write_shared and above (spec 5.8, I10)");
+  // value: the value the call asks for, {amount, unit} (spec 5.8.5, v0.3.31; AMEP 0.3 packets only). A receipt from another
+  // party that records a different value is a violation (I2).
+  const declared = { action, resource, effect };
+  if (value !== undefined) {
+    if (!value || typeof value !== "object" || Object.keys(value).sort().join() !== "amount,unit" || typeof value.amount !== "string")
+      throw new Error('value must be {amount, unit} with a decimal string amount, for example value("10.00", "iso4217:EUR")');
+    declared.value = { amount: value.amount, unit: value.unit };
+  }
   return clean({ id, kind: "invocation", authority_ref: authorityRef, interpretation_ref: interpretationRef,
-    intent_ref: intentRef, approval_ref: approvalRef, t, actor, declared: { action, resource, effect }, mediated,
+    intent_ref: intentRef, approval_ref: approvalRef, t, actor, declared, mediated,
     influenced_by: influencedBy, principal_confirmed: principalConfirmed, derived_from: derivedFrom,
     budget_spent: budgetSpent, correlation, args_digest: argsDigest });
 }
@@ -77,6 +85,16 @@ export function callStatement(id, invocationId, observedBy, disposition, effectC
   if (disposition === "not_executed" && effectCount !== 0) throw new Error("a not_executed call has no effects");
   return clean({ id, kind: "call_statement", invocation: invocationId, observed_by: observedBy, disposition,
     effect_count: effectCount, t, invocation_digest: invocationDigest, args_digest: argsDigest });
+}
+
+/** One hop's signed account of a call it forwarded (spec 5.14.1, v0.3.32): the digests of the arguments as it received them
+ * and as it passed them on, the rewrite it applied (none, redact or narrow), and the party it sent them to. */
+export function forwarding(id, invocationId, hop, forwardedBy, to, argsIn, argsOut, t, { rewrite = "none", invocationDigest } = {}) {
+  oneOf("rewrite", rewrite, ["none", "redact", "narrow"]);
+  if (!Number.isInteger(hop) || hop < 1) throw new Error("hop must be a positive integer");
+  if (rewrite === "none" && argsIn !== argsOut) throw new Error("a hop that changed the arguments must name its rewrite");
+  return clean({ id, kind: "forwarding", invocation: invocationId, invocation_digest: invocationDigest, hop, forwarded_by: forwardedBy, to,
+    args_in: argsIn, args_out: argsOut, rewrite, t });
 }
 
 /** SHA-256 of the JCS form of a tool call's arguments (spec 5.14), as sent by the host or received by the server. */
@@ -113,7 +131,7 @@ export function decision(invocationId, outcome, mode, phase,
 
 const MEMBER = { mandate: "mandates", delegation: "delegations", intent: "intents", interpretation: "interpretations",
   invocation: "invocations", effect: "effects", approval: "approvals", revocation: "revocations", status: "statuses",
-  finding: "findings", decision: "decisions", call_statement: "call_statements", checkpoint: "checkpoints",
+  finding: "findings", decision: "decisions", call_statement: "call_statements", forwarding: "forwardings", checkpoint: "checkpoints",
   timestamp: "timestamps", beacon: "beacons", closure: "closures", state: "states", segment: "segments" };
 
 /** Group objects into a packet (spec 5.2) by kind, keeping their order. */

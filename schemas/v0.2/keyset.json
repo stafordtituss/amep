@@ -84,7 +84,8 @@
       "log",
       "witness",
       "timestamp",
-      "beacon"
+      "beacon",
+      "forwarder"
      ]
     }
    },

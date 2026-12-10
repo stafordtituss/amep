@@ -1,0 +1,106 @@
+{
+ "name": "requested vs executed: a declared value written as a JSON number",
+ "expect": {
+  "outcome": "unresolved",
+  "invariant": "I7"
+ },
+ "packet": {
+  "amep_version": "0.3",
+  "mandates": [
+   {
+    "id": "m-1",
+    "kind": "mandate",
+    "principal": "user:alice",
+    "claims": {
+     "actions": [
+      "payments.send"
+     ],
+     "resources": [
+      "payee:*"
+     ],
+     "ceiling": "financial",
+     "exp": 100,
+     "limits": [
+      {
+       "unit": "iso4217:EUR",
+       "per_effect": "100.00"
+      }
+     ]
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "06ec49a4b525c323fdd3cc7bde3f55398d7c40142ae6742d8615cbf21c928a850408873736f98a7d6b52318d66d3fe8d089f37ebe4d9c81146fd42a4678d3f0c"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "aria_ap",
+    "version": "transfers.create",
+    "proof": {
+     "kid": "rx-host",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "46393bcbd759fe8170f172fbcaf9e3cb811361bc7d40b1c6ae9374f488f6360f89d263886022156225c5df6feca8c878fbfe7895659de9cf9f923e937882cf08"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "m-1",
+    "interpretation_ref": "a-1",
+    "actor": "agent:payments-assistant",
+    "t": 10,
+    "declared": {
+     "action": "payments.send",
+     "resource": "payee:acc-2",
+     "effect": "financial",
+     "value": {
+      "amount": 10,
+      "unit": "iso4217:EUR"
+     }
+    },
+    "proof": {
+     "kid": "rx-host",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "481e8000f18460b42cba0bc94638591bd9b20ffd80930bb51d5f479a4cca3231ff4df856082d1f2c657ae952f957669f5ff8d8c6d542a2b079710cb74d391f07"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-1",
+    "kind": "effect",
+    "invocation": "i-1",
+    "observed_by": "service:bank.example",
+    "assurance": "L3",
+    "executed": {
+     "action": "payments.send",
+     "resource": "payee:acc-2",
+     "effect": "financial",
+     "released": [],
+     "t": 11,
+     "value": {
+      "amount": "10.00",
+      "unit": "iso4217:EUR"
+     }
+    },
+    "invocation_digest": "be609b1cd8df9fe9d14ba7337122215fc5f7f6d699b6d3e3e881a804322534a9",
+    "proof": {
+     "kid": "rx-bank",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "006cd793bd645c739f51d6ee57563b16389d1131eeb3d46e2dacb9db1099c276616c9a973cc06d6d0c6e5660c4b02e1a6a720ed664ea983d4cc2fb544a3a6009"
+    }
+   }
+  ]
+ }
+}

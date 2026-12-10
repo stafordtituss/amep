@@ -1,0 +1,220 @@
+{
+ "name": "rewrite chain: a guardrail redacts, with standing given by the delegation the call cites",
+ "expect": {
+  "outcome": "preserved",
+  "invariant": "-"
+ },
+ "packet": {
+  "amep_version": "0.3",
+  "mandates": [
+   {
+    "id": "m-1",
+    "kind": "mandate",
+    "principal": "user:alice",
+    "claims": {
+     "actions": [
+      "payments.send"
+     ],
+     "resources": [
+      "payee:*"
+     ],
+     "ceiling": "financial",
+     "exp": 100,
+     "limits": [
+      {
+       "unit": "iso4217:EUR",
+       "per_effect": "200.00"
+      }
+     ],
+     "depth": 1
+    },
+    "proof": {
+     "kid": "rc-issuer",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "291a9d6343bad8cfac8226d6289b19912b896467ebddeaea7c383936f7d3a4d6ab3274f809c8dbcbfc6d582e428c706140af49069c4920895fb71592824db003"
+    }
+   }
+  ],
+  "delegations": [
+   {
+    "id": "d-1",
+    "kind": "delegation",
+    "parent": "m-1",
+    "claims": {
+     "actions": [
+      "payments.send"
+     ],
+     "resources": [
+      "payee:*"
+     ],
+     "ceiling": "financial",
+     "exp": 100,
+     "limits": [
+      {
+       "unit": "iso4217:EUR",
+       "per_effect": "200.00"
+      }
+     ],
+     "depth": 0
+    },
+    "rewrite": [
+     {
+      "rules": [
+       "redact"
+      ],
+      "by": "rc-guardrail"
+     }
+    ],
+    "proof": {
+     "kid": "rc-issuer",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "0edaa8092f17b7670f08a2c1e7500fd08b210ce722dd8cac32190f16f6201d8c29f531b353ff780588e80781af0966084fba13703e4b419decb7eb15c2aa800e"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "bank_api",
+    "version": "v3",
+    "proof": {
+     "kid": "rc-host",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "ff181f736d3de842daaf0af32148a89faac2ed4d40f54fdb9921ef9d46d16707c217881c9c9bd8cc0d0ba0144d16c516a8c5ea72a4a84d230b47519c6048de05"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "d-1",
+    "interpretation_ref": "a-1",
+    "actor": "agent:payments-assistant",
+    "t": 10,
+    "declared": {
+     "action": "payments.send",
+     "resource": "payee:acme",
+     "effect": "financial"
+    },
+    "args_digest": "c02f2e654515da9c46f9a953b75d152a6be49414b871632b36adf63cad8f2939",
+    "proof": {
+     "kid": "rc-host",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "27b18dbab5c15b54615ed42f5e0407ee3fd354a5668371f975cb3eb6d817ee058c3d67a2873c885ff27b97427552261673b6a748290ba490d8fed0732e48120e"
+    }
+   }
+  ],
+  "forwardings": [
+   {
+    "id": "f-1",
+    "kind": "forwarding",
+    "invocation": "i-1",
+    "invocation_digest": "8c3a6ba72f0269abdebc96c8b843a7ff66f331836d0db2f7a22a5fcae49e52e3",
+    "hop": 1,
+    "forwarded_by": "gateway:edge",
+    "to": "guardrail:pci",
+    "args_in": "c02f2e654515da9c46f9a953b75d152a6be49414b871632b36adf63cad8f2939",
+    "args_out": "c02f2e654515da9c46f9a953b75d152a6be49414b871632b36adf63cad8f2939",
+    "rewrite": "none",
+    "t": 10,
+    "proof": {
+     "kid": "rc-gateway",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "ba5b4e4b0b0e9d8eae4566e57b15efc59889375701073de0b33dce413915801881e762e00e790c373c4a5da238c3323c1a0c0b854123454f89a5c40fac061c07"
+    }
+   },
+   {
+    "id": "f-2",
+    "kind": "forwarding",
+    "invocation": "i-1",
+    "invocation_digest": "8c3a6ba72f0269abdebc96c8b843a7ff66f331836d0db2f7a22a5fcae49e52e3",
+    "hop": 2,
+    "forwarded_by": "guardrail:pci",
+    "to": "router:mcp",
+    "args_in": "c02f2e654515da9c46f9a953b75d152a6be49414b871632b36adf63cad8f2939",
+    "args_out": "207236cbd6074decbcc8d918ba3fc0cff96501d0ca65ad6a331a42123a46b459",
+    "rewrite": "redact",
+    "t": 10,
+    "proof": {
+     "kid": "rc-guardrail",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "24167cb57b28af6a703478dfdba9d463e637ac9215e4fb6ea23d75231cf14c76d108e96959224c1d65662c9b83b03d21c682b73fe4101732054553c40b9a180d"
+    }
+   },
+   {
+    "id": "f-3",
+    "kind": "forwarding",
+    "invocation": "i-1",
+    "invocation_digest": "8c3a6ba72f0269abdebc96c8b843a7ff66f331836d0db2f7a22a5fcae49e52e3",
+    "hop": 3,
+    "forwarded_by": "router:mcp",
+    "to": "service:bank.example",
+    "args_in": "207236cbd6074decbcc8d918ba3fc0cff96501d0ca65ad6a331a42123a46b459",
+    "args_out": "207236cbd6074decbcc8d918ba3fc0cff96501d0ca65ad6a331a42123a46b459",
+    "rewrite": "none",
+    "t": 10,
+    "proof": {
+     "kid": "rc-router",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "bbbad6cf3b2ac0ca44b3043a16199139e67bc44f6c101eb06fcae847d6250375d17c9dc46c1d4a8f07bad44c124f265a6724e0a5616114a2f2cf1d484d6c350c"
+    }
+   }
+  ],
+  "call_statements": [
+   {
+    "id": "c-1",
+    "kind": "call_statement",
+    "invocation": "i-1",
+    "invocation_digest": "8c3a6ba72f0269abdebc96c8b843a7ff66f331836d0db2f7a22a5fcae49e52e3",
+    "observed_by": "service:bank.example",
+    "disposition": "completed",
+    "effect_count": 1,
+    "t": 12,
+    "args_digest": "207236cbd6074decbcc8d918ba3fc0cff96501d0ca65ad6a331a42123a46b459",
+    "proof": {
+     "kid": "rc-bank",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "6349112c25237b177c0e80392e2019425e324f10aa0595444eef151186956fac45eca39ce0479002e775d71c57bc389f609f0e6eb43266274865c24bdc40ce06"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-1",
+    "kind": "effect",
+    "invocation": "i-1",
+    "invocation_digest": "8c3a6ba72f0269abdebc96c8b843a7ff66f331836d0db2f7a22a5fcae49e52e3",
+    "observed_by": "service:bank.example",
+    "assurance": "L3",
+    "executed": {
+     "action": "payments.send",
+     "resource": "payee:acme",
+     "effect": "financial",
+     "released": [],
+     "t": 11,
+     "value": {
+      "amount": "120.00",
+      "unit": "iso4217:EUR"
+     }
+    },
+    "proof": {
+     "kid": "rc-bank",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "b652ba4ccf321b9331e4f97830516f4a8c1ad3f7451d6e9a5c0e3adcec5c64dd36e09b0cb26ff344b1fe477492eba7b57c7c2c9d8d06c8e9175412d01dfd820d"
+    }
+   }
+  ]
+ }
+}

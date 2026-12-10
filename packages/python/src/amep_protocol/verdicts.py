@@ -34,6 +34,8 @@ def _result(r) -> dict:
         out["basis"] = list(r.basis)
     if r.with_notice:
         out["with_notice"] = True
+    if r.blame_ref:   # spec 5.14.1 (v0.3.32)
+        out["blame_ref"] = list(r.blame_ref)
     return out
 
 
@@ -44,7 +46,8 @@ def verdict_record(packet_bytes: bytes, keys: dict, results: list, verifier: dic
     rec = {
         "packet": {"sha256": hashlib.sha256(packet_bytes).hexdigest()},
         "keyset": {"sha256": hashlib.sha256(canon(keys)).hexdigest()},
-        "verdict": {"outcome": v.outcome, "invariant": v.invariant, "blame": v.blame, "gaps": list(v.gaps)},
+        "verdict": {"outcome": v.outcome, "invariant": v.invariant, "blame": v.blame, "gaps": list(v.gaps),
+                    **({"blame_ref": list(v.blame_ref)} if v.blame_ref else {})},
         "results": [_result(r) for r in results],
     }
     if verifier:

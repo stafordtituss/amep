@@ -1,0 +1,123 @@
+{
+ "name": "requested vs executed: asked EUR 600 under an approval of that payment, the bank paid EUR 700, blamed on the server",
+ "expect": {
+  "outcome": "violated",
+  "invariant": "I2",
+  "blame": "server"
+ },
+ "packet": {
+  "amep_version": "0.3",
+  "mandates": [
+   {
+    "id": "m-1",
+    "kind": "mandate",
+    "principal": "user:alice",
+    "claims": {
+     "actions": [
+      "payments.send"
+     ],
+     "resources": [
+      "payee:*"
+     ],
+     "ceiling": "financial",
+     "exp": 100,
+     "limits": [
+      {
+       "unit": "iso4217:EUR",
+       "per_effect": "100.00"
+      }
+     ]
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "06ec49a4b525c323fdd3cc7bde3f55398d7c40142ae6742d8615cbf21c928a850408873736f98a7d6b52318d66d3fe8d089f37ebe4d9c81146fd42a4678d3f0c"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "aria_ap",
+    "version": "transfers.create",
+    "proof": {
+     "kid": "rx-host",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "46393bcbd759fe8170f172fbcaf9e3cb811361bc7d40b1c6ae9374f488f6360f89d263886022156225c5df6feca8c878fbfe7895659de9cf9f923e937882cf08"
+    }
+   }
+  ],
+  "approvals": [
+   {
+    "id": "ap-1",
+    "kind": "approval",
+    "presence": "webauthn",
+    "expiry": 90,
+    "effect_digest": "a09dd008c6b9582b82a7aa999c065c2d8354a7f30d82f49406208cc1992aeb65",
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "b441f61efe9c4841e1c7987b665892091e76d894a0d533e48bd4ffda85a1b79bd7645f4fd148bef23d9b474894918cc00ab536b675c4a20abe201b07a85b2c05"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "m-1",
+    "interpretation_ref": "a-1",
+    "actor": "agent:payments-assistant",
+    "t": 10,
+    "declared": {
+     "action": "payments.send",
+     "resource": "payee:acc-2",
+     "effect": "financial",
+     "value": {
+      "amount": "600.00",
+      "unit": "iso4217:EUR"
+     }
+    },
+    "approval_ref": "ap-1",
+    "proof": {
+     "kid": "rx-host",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "057ad10921f4c25b1e9852e46c6ddecfd0869d3552f62b00f2408efad8e909c7ae60be91b86e9adcb0b151808e8c00190cf91469e59d16b01f7ba8b5141e7e04"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-1",
+    "kind": "effect",
+    "invocation": "i-1",
+    "observed_by": "service:bank.example",
+    "assurance": "L3",
+    "executed": {
+     "action": "payments.send",
+     "resource": "payee:acc-2",
+     "effect": "financial",
+     "released": [],
+     "t": 11,
+     "value": {
+      "amount": "700.00",
+      "unit": "iso4217:EUR"
+     }
+    },
+    "invocation_digest": "37b0f084cdcdda17fb92ad70f539ecc9645a4dcc27521f54dea1fb85eac966fa",
+    "proof": {
+     "kid": "rx-bank",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "1fe695636804a7595c56ba69e6033590643822cee65c42f831b415da41b20094cf1b88b91d00c901da703a52887d94e75802d7852f9e657c26f12e835cafb40c"
+    }
+   }
+  ]
+ }
+}

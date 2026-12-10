@@ -5,6 +5,75 @@ Specification drafts, conformance-suite versions and package versions are listed
 
 
 
+## The signed rewrite chain (suite v0.3.32, unreleased)
+
+Builds on suite v0.3.31. AMEP compared only the two ends of a call's path. A server statement whose `args_digest` differed from the host's signed one was `violated` (I2), blamed on `transport` (`arguments-rewritten-in-transit`), or `unresolved` (I7) when nothing executed (`arguments-rewritten-in-transit--nothing-executed`). So AMEP couldn't say which hop between them (a gateway, a guardrail, a proxy, an MCP router) changed the call, and an authorized rewrite, such as a guardrail redacting a card number, got the same verdict as tampering.
+
+- **Spec 5.14.1, the signed rewrite chain (new).** It applies in-toto's link chaining (each step signs its materials and its products, and the verifier checks that one step's products are the next step's materials) to one tool call.
+  - **ForwardingRecord** (`kind: "forwarding"`, packet member `forwardings`). Each hop that forwards a call signs `invocation`, `hop` (its position, from 1), `forwarded_by`, `to`, `args_in` and `args_out` (each SHA-256 of the JCS form, as `args_digest`), `rewrite` and `t`, with a key of the new role `forwarder` (spec 12.5). A hop that changes nothing still signs, with `args_in` equal to `args_out`.
+  - **Rewrite classes:** `none`, `redact` and `narrow`, a closed vocabulary. Translation and normalisation were left out: they change the digest without changing the call, and a hop that needs them can sign `redact` with standing, since the effect is checked all the same.
+  - **Standing:** a new grant member `rewrite`, `[{ rules, by?, operator? }]`, on a mandate or a delegation. A hop may rewrite for a class only where a grant on the chain names its key (`by`) or its key's operator (`operator`) for that class, as `approval.by` names who may approve (5.10.1).
+  - **The chain walk.** The host's `args_digest` is linked to hop 1's `args_in`, each `args_out` to the next hop's `args_in`, and the `args_out` of the hop whose `to` names a statement's observer to that statement's `args_digest`.
+    - A hop whose `args_in` differs from its `args_out` without standing is `violated` (I2), blamed on `forwarder`.
+    - Two linked digests that differ are `violated` (I2), blamed on `transport`. Neither record shows the change, so the blame names the link, not a party.
+    - A missing record is `unresolved` (I7), need `forwarding`, naming the party whose record is missing.
+    - Unverified, malformed or wrongly bound records are `unresolved` (I7), need `forwarding_signature` (with its `cause`), `forwarding` or `forwarding_binding`.
+  - **Narrowing only.** A rewrite with standing is allowed only if the call as executed stays within the declaration and the grant. A departure the receipt and limit checks find is then blamed on `forwarder`, not on the agent or the server. That includes v0.3.31's departure from a declared value (spec 5.8.5), which was the server's: after a rewrite with standing it is the hop's. After a `narrow` the hop had standing for, a smaller amount in the declared unit is the narrowing, not a departure. A request that was itself out of scope stays the agent's.
+  - **Prevention.** A server that receives other arguments than the host signed, with no valid chain, SHOULD refuse and sign `not_executed`. That is `unresolved` (I7), need `unaltered_call`, as for the nothing-executed case without a chain.
+  - **I10.** A key that signed a forwarding record for a call is not an independent observer of its effect.
+  - **No chain:** rule 3 of 5.14 as before, blamed on `transport`.
+- **Spec 10.5.1, `blame_ref` (new result member).** On a `violated` result a chain decides, it names the hops' forwarding records (`forwarder`) or the two ends of the link (`transport`). Verdict records (10.8) carry it only where it is present, so no existing record changes. Blame `forwarder` and the needs `forwarding`, `forwarding_signature` and `forwarding_binding` are new.
+- **Spec 10.2:** step 9a walks the chain, step 12 adds the hop's key to I10, and steps 13 to 16 name the rewriting hops for a departure after a rewrite with standing. **Appendix E.20** (after v0.3.31's E.18 and E.19): what the effect can't show. A `narrow` that raises an amount within the grant is now caught where the call declares its value (5.8.5), but not on a call that declares none. It also covers whether a delegation should only narrow its parent's rewriters, and blame when two hops rewrote.
+- **Suite v0.3.32:** 785 core vectors (202 positive, 583 must-reject), 44 new in generator group 28 (`rewrite-chain--*`), 7 of them with a declared value, with `blame`, `blame_ref` and `gaps` pinned in `expect` where they decide the case. `keys.json` gains eight keys. **No existing vector changes outcome, file or deciding invariant**, v0.3.31's included.
+- **Both reference verifiers, the browser build and both packages.** The Python and JavaScript cores, the browser page, both SDKs (a `forwarding` builder, the `forwarder` role and the `forwardings` packet member) and the verdict-record writers. Both suite checks now also compare `blame`, `blame_ref` and `gaps` where a vector's `expect` gives them. `tools/compare_verifiers.py` and `tools/permutation_check.py` compare `blame_ref`.
+- **Schemas and CDDL:** `forwarding`, the grant member `rewrite`, the packet member `forwardings` and the key role `forwarder`. Three new vectors are deliberately schema-invalid (38 in all).
+- **Regenerated:** the browser verifier, the site, the MCP bundle, and `interop/verdict-record/` (its 8 vectors, the held rule's pinned core digest and `suite/`, now 826 records; the held rule reproduces all 826 stated results locally). Records in that draft's format keep their members: `blame_ref` is not added to them.
+## What the call asked for against what was executed (suite v0.3.31, unreleased)
+
+Found while mapping ARIA AP records to AMEP (`interop/aria-ap`, #159, MAPPING.md section 5). The agent's signed request asked for EUR 10 to acc-2. The bank's signed receipt showed EUR 600 paid. AMEP reported the per-payment limit broken (`violated`, I2) and blamed the agent, though the agent had asked for an amount within the limit. The payee was already compared (`declared.resource`, so case 1g, asked acc-2 and paid acc-3, was blamed on the server). The amount was not: `declared` had none.
+
+- **Spec 5.8.5 (new), `declared.value`.** An invocation MAY declare `{ amount, unit }`, the exact-decimal value type of 5.9.2: the value the call asks its effect to move. In an AMEP 0.3 packet, a receipt from a party other than the actor (the I10 test) whose `value` differs from it departs from the request: `violated` (I2).
+  - **Blame on the agent** where the request itself was out of scope: under 7.6 rule 2 or 3, or over a per-period limit with the running total the verifier already knows, and no approval the call cites binds the requested body.
+  - **Blame on the server** otherwise. This holds whether the executed value is within the grant or not.
+  - **A departure within the grant** (asked EUR 10, paid EUR 12, limit EUR 100) is `violated` (I2), blamed on the server, not `preserved` with a recorded discrepancy. That follows 5.8.2 and 5.8.3 rule 2, where a receipt that departs from the declaration is a server violation inside the grant or not. A `preserved` result would let an executor raise any request up to the limit unseen, and no verdict member carries a discrepancy.
+  - **Only the actor's records:** they are never compared, and the I10 rules decide as before.
+  - **Malformed:** `declared.value` is an AMEP 0.3 member, so in an unversioned packet it is `unresolved` (I7), as it is when it isn't exactly `{ amount, unit }`.
+- **Spec 8 (I2), 10.2 (the step after 14), 10.5.1 (blame table), 15.2 (suite count, `expect.blame`), Appendix E.18 and E.19 (open issues).**
+- **Schemas and CDDL:** `declared.value` in `common.json` (from `tools/build_schemas.py`) and in `declared-effect`.
+- **Both reference verifiers** (`packages/python`, `packages/js`), identically. The browser verifier is rebuilt. The SDKs (`invocation(..., value=...)` in Python, `{ value }` in JS) can declare it.
+- **Mutation analysis (RESEARCH.md section 4):** 184 of 208 mutants are killed. The 4 new mutants are all killed, and the 24 survivors are the same as at v0.3.30.
+- **Regenerated:** the verdict-record suite (782 records), the MCP bundle, the browser verifier, the site and the rendered spec, and Appendix B.
+- **Suite v0.3.31:** 741 core vectors (193 positive, 548 must-reject). 29 are new in generator group 27, and `keys.json` gains four keys (`rx-*`). Each new `violated` vector pins the blamed party in `expect.blame`, a new optional member (spec 15.2), because agent and server are both charged under I2 here. Both suite checkers (`amep_verifier.py --check`, `amep_verifier.mjs`) and `paper/eval/mutation.py` now read it where present. No existing vector carries it. **No existing vector changes outcome, file or deciding invariant.** Both reference verifiers agree on every result, blame and gap.
+
+## @stafordtituss/amep-mcp-evidence 0.2.0-alpha.1: revision 0.5 of the MCP extension (unreleased, not published)
+
+`packages/mcp-evidence` now implements revision 0.5 of the MCP extension proposal (modelcontextprotocol/agents-ig#31, `ab211f7`), which narrows it to signed call statements. No vector, verdict or verifier changes.
+
+- **Names:** the extension is `io.modelcontextprotocol/call-statements`, with `_meta` keys `io.modelcontextprotocol/invocation-id` and `io.modelcontextprotocol/call-statement`. The revision 0.3 names (`io.github.stafordtituss/amep-evidence`, `amep-*`) are not accepted. That is the proposal's Open Question 4, and there is no option for it.
+- **Negotiation:** `revision` is `"0.5"`, with no `callStatements` member, and `receiptRecovery` is optional (`receiptRecovery: false`). Both protocol eras are supported: per-request `clientCapabilities` in `_meta` from `2026-07-28`, and `initialize` before it. A peer that advertises another revision is treated as not supporting the extension.
+- **Invocation ids:** `i-` followed by 128 CSPRNG bits in base64url.
+- **Key set:** a JWK Set (RFC 7517) with `roles`, `nbf`/`exp` and `revoked`. Ed25519 keys are OKP keys on the Ed25519 curve (RFC 8037). New helpers `toJwk`, `jwkSet` and `keySetFromJwks` are in `./keys`.
+- **Checking:** `checkStatement` follows the proposal's four steps. `proof.alg` must equal the key's `alg`. Only Ed25519 is implemented: a statement with any other algorithm (for example ML-DSA-65) is not evidence, the check records "unsupported algorithm", and the call's outcome is not established.
+- **Recovery:** when a statement can't be recovered (no `receiptRecovery`, a failed read, or not found), the outcome is not established.
+- **Removed from the wire:** per-effect receipts, the invocation digest and the mandate reference. In revision 0.5 these are later pieces. `recordEffect` now only counts effects, so in the reference gateway's AMEP packet a `completed` call is `unresolved` (I7): the statement shows that it ran, not what it did.
+- **Renamed:** `receiptSettings`, `supportsReceipts` and `MemoryReceiptStore` are now `statementSettings`, `supportsStatements` and `MemoryStatementStore`.
+- **Tests:** 59, up from 40.
+
+## Delegation continuity: the claim and the commit, and a revoked middle hop (unreleased)
+
+From Kai Karlstrom's review of open question 2 of the W3C Agent Identity CG delegation-continuity use case: no vector separated the claim (`i-1.t`) from the commit (`e-1.executed.t`). The claim/commit split is his. Four new vectors put a revocation between them (claim 10, revocation 15, commit 20), as in the core suite's `revoked-between-invocation-and-effect--singletary-case-1`. They are the vectors added to w3c-cg/agent-identity#8 at `c2c0ed9`, and `generate.py` reproduces that folder's 27 vectors and `keys.json` byte for byte.
+
+- `revoked-between-claim-and-commit`: `violated` (I6) at the effect, blamed on the agent, from T's signed commit record.
+- `revoked-between-claim-and-commit-acceptance-only`: `unresolved` (I7), need `receipt`. An acceptance is never read as the commit.
+- `from-the-model/middle-hop-revoked`: `d-1`, the middle hop of a three-hop chain, revoked between claim and commit: `violated` (I6) (spec 5.12.9). From Kenne Ives's review; the formal model's statement is still to come.
+- `from-the-model/middle-hop-revoked-acceptance-only`: `unresolved` (I7), need `receipt`.
+
+The suite has 27 vectors: 6 positive, 19 must-reject and 2 in the new `from-the-model/` folder, each judged against its own `expect`. No existing vector changes and `keys.json` is unchanged.
+
+- **Both reference verifiers' suite checks** (`amep_verifier.py --check`, `amep_verifier.mjs`) and `tools/compare_verifiers.py` now also read a suite's `from-the-model/` folder when there is one; `positive/` and `must-reject/` are unchanged. CI runs the delegation-continuity generator and both verifiers on that folder, and `compare_verifiers.py` (755 vectors).
+- **Node verifier CLI:** it now lists the vectors that fail. The `else` that collects them sat inside a trailing comment, so only the count was printed.
+- **Regenerated:** the folder's offline page (25 vectors, from the current evaluation core), the MCP bundle and `interop/verdict-record/suite/` (753 records). These, and `amep-conformance`, read `positive/` and `must-reject/` only.
+
 ## Revoking a middle hop: cascade, standing, siblings, re-parenting and windows (suite v0.3.30, unreleased)
 
 AMEP had no vector that revokes an intermediate hop of a delegation chain; the nearest was `revoked-root-with-live-child`. The gap was prompted by a review from Darren Wright (Sencor AI), author of draft-wright-agent-authority-record. Every case was measured first in both reference verifiers, with packets built by the generator's helpers.

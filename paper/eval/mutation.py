@@ -2,7 +2,7 @@
 
 Generates mutants of the reference evaluation core (packages/python/src/amep_protocol/core.py) and runs every
 conformance vector against each one. A mutant is killed when at least one vector's verdict (outcome and deciding
-invariant) differs from the expected one. Operators:
+invariant, and the blamed party where the vector pins one) differs from the expected one. Operators:
 
   CHECK   delete one evaluation check (a _check call, or a result the procedure appends)
   RULE    delete one rejection rule of the claim algebra (a `return False, ...` in narrower, effect_ok, verify_sig)
@@ -53,10 +53,11 @@ def run(mod, suite):
             st = json.loads(json.dumps(v.get("state"))) if v.get("state") is not None else None
             r = mod.verdict(mod.evaluate_text(v["packet_text"], keys, state=st) if "packet_text" in v
                             else mod.evaluate(v["packet"], keys, state=st))
-            got = (r.outcome, r.invariant)
+            # v0.3.31 (spec 15.2): where a vector pins the blamed party, a mutant that blames another is detected too
+            got = (r.outcome, r.invariant) + ((r.blame,) if "blame" in v["expect"] else ())
         except Exception as e:  # a crash is a detected difference
             got = ("crash", type(e).__name__)
-        if got != (v["expect"]["outcome"], v["expect"]["invariant"]):
+        if got != (v["expect"]["outcome"], v["expect"]["invariant"]) + ((v["expect"]["blame"],) if "blame" in v["expect"] else ()):
             fails.append(f)
     return fails
 

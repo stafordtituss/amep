@@ -246,6 +246,49 @@ test("the actor's own key is the actor, whatever observed_by says (I10; found by
   assert.deepEqual(run(e0)["i-0"], ["unresolved", "I10"]);
 });
 
+test("the signed rewrite chain: a redaction with and without standing (spec 5.14.1, v0.3.32)", () => {
+  const I = Key.generate("issuer-x", ["issuer"]), H = Key.generate("host-x", ["host"]), O = Key.generate("obs-x", ["observer"]);
+  const G = Key.generate("guard-x", ["forwarder"]);
+  const keys = keyset(I, H, O, G);
+  const sent = sdk.argsDigest({ path: "notes.txt", token: "s3cr3t" }), redacted = sdk.argsDigest({ path: "notes.txt", token: "***" });
+  const a = H.sign(sdk.interpretation("a-1", "fs", "1"), { v: 2 });
+  const i = H.sign(sdk.invocation("i-1", "m-1", "a-1", 10, "fs.write", "repo:notes.txt", "write_local", { argsDigest: sent }), { v: 2 });
+  const f = G.sign(sdk.forwarding("f-1", "i-1", 1, "guardrail:secrets", "server:fs", sent, redacted, 10, { rewrite: "redact" }), { v: 2 });
+  const c = O.sign(sdk.callStatement("c-1", "i-1", "server:fs", "completed", 1, 12, { argsDigest: redacted }), { v: 2 });
+  const e = O.sign(sdk.effect("e-1", "i-1", "server:fs", "L1", sdk.effectBody("fs.write", "repo:notes.txt", "write_local", 11)), { v: 2 });
+  const run = grant => {
+    const m = I.sign({ ...sdk.mandate("m-1", "user:x", sdk.claims(["fs.write"], ["repo:*"], "write_local", 2000000000)), ...grant }, { v: 2 });
+    return verdict(evaluate(sdk.packet([m, a, i, f, c, e], { amepVersion: "0.3" }), keys, sigOk));
+  };
+  assert.equal(run({ rewrite: [{ rules: ["redact"], by: "guard-x" }] }).outcome, "preserved");
+  const r = run({});
+  assert.deepEqual([r.outcome, r.invariant, r.blame, r.blame_ref], ["violated", "I2", "forwarder", ["f-1"]]);
+  assert.throws(() => sdk.forwarding("f-2", "i-1", 1, "guardrail:secrets", "server:fs", sent, redacted, 10));
+});
+
+test("a declared value blames the party that departed from the request (spec 5.8.5, from the ARIA AP mapping, #159)", () => {
+  const I = Key.generate("issuer-x", ["issuer"]), H = Key.generate("host-x", ["host"]), B = Key.generate("bank-x", ["observer"]);
+  const keys = keyset(I, H, B);
+  const c = { ...sdk.claims(["payments.send"], ["payee:*"], "financial", 2000000000), limits: [{ unit: "iso4217:EUR", per_effect: "100.00" }] };
+  const m = I.sign(sdk.mandate("m-1", "user:x", c), { v: 2 });
+  const a = H.sign(sdk.interpretation("a-1", "bank_api", "1"), { v: 2 });
+  const run = (asked, paid) => {
+    const i = H.sign(sdk.invocation("i-1", "m-1", "a-1", 10, "payments.send", "payee:acc-2", "financial",
+      { actor: "agent:x", value: asked ? sdk.value(asked, "iso4217:EUR") : undefined }), { v: 2 });
+    const e = B.sign(sdk.effect("e-1", "i-1", "service:bank", "L3",
+      sdk.effectBody("payments.send", "payee:acc-2", "financial", 11, { value: sdk.value(paid, "iso4217:EUR") })), { v: 2 });
+    const v = verdict(evaluate(sdk.packet([m, a, i, e], { amepVersion: "0.3" }), keys, sigOk));
+    return [v.outcome, v.invariant, v.blame ?? null];
+  };
+  assert.deepEqual(run("10.00", "600.00"), ["violated", "I2", "server"]);
+  assert.deepEqual(run("600.00", "600.00"), ["violated", "I2", "agent"]);
+  assert.deepEqual(run("10.00", "12.00"), ["violated", "I2", "server"]);
+  assert.deepEqual(run("10", "10.00"), ["preserved", "-", null]);
+  assert.deepEqual(run(undefined, "600.00"), ["violated", "I2", "agent"]);
+  assert.throws(() => sdk.invocation("i-1", "m-1", "a-1", 10, "payments.send", "payee:acc-2", "financial",
+    { actor: "agent:x", value: { amount: 10, unit: "iso4217:EUR" } }));
+});
+
 // vectors/sequences: verifier state carried across packets; each step's verdict and the operation state it leaves
 // (spec 5.8.1). From Andrii Akhtanin's review: rejected evidence must not release a hold or record an operation done.
 test("operation-state sequences: verdict and carried state at every step", () => {

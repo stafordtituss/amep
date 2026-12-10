@@ -1,0 +1,166 @@
+{
+ "name": "rewrite chain: a payment shown not executed only by the guardrail that forwarded it",
+ "expect": {
+  "outcome": "unresolved",
+  "invariant": "I10",
+  "gaps": [
+   {
+    "need": "independent_observer",
+    "ref": "i-1"
+   }
+  ]
+ },
+ "packet": {
+  "amep_version": "0.3",
+  "mandates": [
+   {
+    "id": "m-1",
+    "kind": "mandate",
+    "principal": "user:alice",
+    "claims": {
+     "actions": [
+      "payments.send"
+     ],
+     "resources": [
+      "payee:*"
+     ],
+     "ceiling": "financial",
+     "exp": 100,
+     "limits": [
+      {
+       "unit": "iso4217:EUR",
+       "per_effect": "200.00"
+      }
+     ]
+    },
+    "rewrite": [
+     {
+      "rules": [
+       "redact"
+      ],
+      "by": "rc-guardrail-observing"
+     }
+    ],
+    "proof": {
+     "kid": "rc-issuer",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "25e59aa403dd49f3a21ea5e60b03494108094e740b2f193025a46ff421d58cbe881bad904f99f2f3d9fd03cb4b4076e9de2f5030c341d7b0479fdcacfe89f008"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "bank_api",
+    "version": "v3",
+    "proof": {
+     "kid": "rc-host",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "ff181f736d3de842daaf0af32148a89faac2ed4d40f54fdb9921ef9d46d16707c217881c9c9bd8cc0d0ba0144d16c516a8c5ea72a4a84d230b47519c6048de05"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "m-1",
+    "interpretation_ref": "a-1",
+    "actor": "agent:payments-assistant",
+    "t": 10,
+    "declared": {
+     "action": "payments.send",
+     "resource": "payee:acme",
+     "effect": "financial"
+    },
+    "args_digest": "c02f2e654515da9c46f9a953b75d152a6be49414b871632b36adf63cad8f2939",
+    "proof": {
+     "kid": "rc-host",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "be51d1440e71b4217b1a0fcebf2a21f1824e8731ce62fb650abc9e96c5041d5f8cffb16e8b7731d7b0c712bed0cde684fdbfd989851c8ce986f1856cc58fe807"
+    }
+   }
+  ],
+  "forwardings": [
+   {
+    "id": "f-1",
+    "kind": "forwarding",
+    "invocation": "i-1",
+    "invocation_digest": "1f2dce1e4939e77c4cb50f26c60e1178ee8c2964fa5fd200cfbced42019a289e",
+    "hop": 1,
+    "forwarded_by": "gateway:edge",
+    "to": "guardrail:pci",
+    "args_in": "c02f2e654515da9c46f9a953b75d152a6be49414b871632b36adf63cad8f2939",
+    "args_out": "c02f2e654515da9c46f9a953b75d152a6be49414b871632b36adf63cad8f2939",
+    "rewrite": "none",
+    "t": 10,
+    "proof": {
+     "kid": "rc-gateway",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "9aa185d09f8ea1cffc6d889d7da5f0ad9129325378ea6de6c2283b1c0fb8e831be9c09e6e3d68c19a23702f9e809b544241261a932aaf783673aed14d1c3fd0b"
+    }
+   },
+   {
+    "id": "f-2",
+    "kind": "forwarding",
+    "invocation": "i-1",
+    "invocation_digest": "1f2dce1e4939e77c4cb50f26c60e1178ee8c2964fa5fd200cfbced42019a289e",
+    "hop": 2,
+    "forwarded_by": "guardrail:pci",
+    "to": "router:mcp",
+    "args_in": "c02f2e654515da9c46f9a953b75d152a6be49414b871632b36adf63cad8f2939",
+    "args_out": "207236cbd6074decbcc8d918ba3fc0cff96501d0ca65ad6a331a42123a46b459",
+    "rewrite": "redact",
+    "t": 10,
+    "proof": {
+     "kid": "rc-guardrail-observing",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "fb95538213f048e42803e8f09c180779c523ae443c1d30fd9525f61c8f7daf36688a3665c052c6297a24dcc7e0d2168b16bb40ab7102857ead54952fa84f5f04"
+    }
+   },
+   {
+    "id": "f-3",
+    "kind": "forwarding",
+    "invocation": "i-1",
+    "invocation_digest": "1f2dce1e4939e77c4cb50f26c60e1178ee8c2964fa5fd200cfbced42019a289e",
+    "hop": 3,
+    "forwarded_by": "router:mcp",
+    "to": "service:bank.example",
+    "args_in": "207236cbd6074decbcc8d918ba3fc0cff96501d0ca65ad6a331a42123a46b459",
+    "args_out": "207236cbd6074decbcc8d918ba3fc0cff96501d0ca65ad6a331a42123a46b459",
+    "rewrite": "none",
+    "t": 10,
+    "proof": {
+     "kid": "rc-router",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "73b4751e18f2c141ee6331c29ccccee91934214764cc256bcfed7476248e54965b7fcaa4cbb1b06112d4dbd02b8e48b349d75b06a541d5d952f74da6ef636a05"
+    }
+   }
+  ],
+  "call_statements": [
+   {
+    "id": "c-1",
+    "kind": "call_statement",
+    "invocation": "i-1",
+    "observed_by": "guardrail:pci",
+    "disposition": "not_executed",
+    "effect_count": 0,
+    "t": 12,
+    "proof": {
+     "kid": "rc-guardrail-observing",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "1ffdc98fde42ab13cee3e04066dfddee7c68a94a18cc4b202ef9f7de56f5b941bdaf51d15533ba3cac66b318b58ad656355382932f795bae037ef14c36db6d00"
+    }
+   }
+  ]
+ }
+}

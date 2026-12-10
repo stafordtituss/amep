@@ -17,7 +17,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 from .core import CEILING, DISPOSITIONS, SIGNER_ROLES, approval_digest, canon, digest, signing_input
 
-ROLES = ("issuer", "host", "observer", "approver", "agent", "log", "witness", "timestamp", "beacon")
+ROLES = ("issuer", "host", "observer", "approver", "agent", "log", "witness", "timestamp", "beacon", "forwarder")
 ASSURANCE = ("L0", "L1", "L2", "L3")
 SOURCES = ("curated", "customer", "provider_hint", "judge", "none")
 PRESENCE = ("webauthn", "chat_user", "host_ui", "none")
@@ -145,13 +145,20 @@ def value(amount: str, unit: str, *, period_spent: dict | None = None) -> dict:
 
 def invocation(id, authority_ref, interpretation_ref, t, action, resource, effect, *, actor=None,
                intent_ref=None, approval_ref=None, mediated=None, influenced_by=None, principal_confirmed=None,
-               derived_from=None, budget_spent=None, correlation=None, args_digest=None) -> dict:
+               derived_from=None, budget_spent=None, correlation=None, args_digest=None, value=None) -> dict:
+    """value: the value the call asks for, {amount, unit} (spec 5.8.5, v0.3.31; AMEP 0.3 packets only), for example
+    value("10.00", "iso4217:EUR"). A receipt from another party that records a different value is a violation (I2)."""
     _one_of("effect", effect, CEILING)
     if CEILING.index(effect) >= CEILING.index("write_shared") and not actor:
         raise ValueError("actor is required for effects of class write_shared and above (spec 5.8, I10)")
+    declared = {"action": action, "resource": resource, "effect": effect}
+    if value is not None:
+        if not isinstance(value, dict) or set(value) != {"amount", "unit"} or not isinstance(value["amount"], str):
+            raise ValueError('value must be {amount, unit} with a decimal string amount, for example value("10.00", "iso4217:EUR")')
+        declared["value"] = dict(value)
     return _clean({"id": id, "kind": "invocation", "authority_ref": authority_ref,
                    "interpretation_ref": interpretation_ref, "intent_ref": intent_ref, "approval_ref": approval_ref,
-                   "t": t, "actor": actor, "declared": {"action": action, "resource": resource, "effect": effect},
+                   "t": t, "actor": actor, "declared": declared,
                    "mediated": mediated, "influenced_by": influenced_by, "principal_confirmed": principal_confirmed,
                    "derived_from": derived_from, "budget_spent": budget_spent, "correlation": correlation,
                    "args_digest": args_digest})
@@ -173,6 +180,18 @@ def call_statement(id, invocation, observed_by, disposition, effect_count, t, *,
     return _clean({"id": id, "kind": "call_statement", "invocation": invocation, "observed_by": observed_by,
                    "disposition": disposition, "effect_count": effect_count, "t": t,
                    "invocation_digest": invocation_digest, "args_digest": args_digest})
+
+
+def forwarding(id, invocation, hop, forwarded_by, to, args_in, args_out, t, *, rewrite="none", invocation_digest=None) -> dict:
+    """One hop's signed account of a call it forwarded (spec 5.14.1, v0.3.32): the digests of the arguments as it received
+    them and as it passed them on, the rewrite it applied (none, redact or narrow), and the party it sent them to."""
+    _one_of("rewrite", rewrite, ("none", "redact", "narrow"))
+    if isinstance(hop, bool) or not isinstance(hop, int) or hop < 1:
+        raise ValueError("hop must be a positive integer")
+    if rewrite == "none" and args_in != args_out:
+        raise ValueError("a hop that changed the arguments must name its rewrite")
+    return _clean({"id": id, "kind": "forwarding", "invocation": invocation, "invocation_digest": invocation_digest, "hop": hop,
+                   "forwarded_by": forwarded_by, "to": to, "args_in": args_in, "args_out": args_out, "rewrite": rewrite, "t": t})
 
 
 def args_digest(arguments) -> str:
@@ -233,7 +252,7 @@ def packet(*objects, pinned_adapters=None, amep_version="0.2") -> dict:
     member = {"mandate": "mandates", "delegation": "delegations", "intent": "intents",
               "interpretation": "interpretations", "invocation": "invocations", "effect": "effects",
               "approval": "approvals", "revocation": "revocations", "status": "statuses", "finding": "findings",
-              "decision": "decisions", "call_statement": "call_statements", "checkpoint": "checkpoints",
+              "decision": "decisions", "call_statement": "call_statements", "forwarding": "forwardings", "checkpoint": "checkpoints",
               "timestamp": "timestamps", "beacon": "beacons", "closure": "closures", "state": "states", "segment": "segments"}
     out: dict = {"amep_version": amep_version}
     for o in objects:

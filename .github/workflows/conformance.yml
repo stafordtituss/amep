@@ -38,6 +38,16 @@ jobs:
       - name: JavaScript verifier (Node.js)
         run: node verifier/typescript/amep_verifier.mjs vectors
 
+      - name: Delegation-continuity vectors, from-the-model/ included, match their generator and both verifiers
+        run: |
+          python -I interop/w3c-agent-identity/delegation-continuity/generate.py
+          git diff --exit-code -- interop/w3c-agent-identity/delegation-continuity
+          python -I verifier/python/amep_verifier.py --check interop/w3c-agent-identity/delegation-continuity
+          node verifier/typescript/amep_verifier.mjs interop/w3c-agent-identity/delegation-continuity
+
+      - name: Both verifiers agree on every result of all three suites (spec 10.5, 10.8)
+        run: python -I tools/compare_verifiers.py
+
       - name: Verdicts don't depend on the order of a packet's arrays (spec 10.2.1)
         run: python -I tools/permutation_check.py
 

@@ -12,13 +12,13 @@ function sigOk(obj, key) {
 const out = {};
 for (const dir of process.argv.slice(2)) {
   const keys = JSON.parse(readFileSync(join(dir, "keys.json"), "utf8"));
-  for (const sub of ["positive", "must-reject"]) {
+  for (const sub of ["positive", "must-reject", "from-the-model"]) {
     if (!existsSync(join(dir, sub))) continue;
     for (const f of readdirSync(join(dir, sub)).filter(f => f.endsWith(".json")).sort()) {
       const v = JSON.parse(readFileSync(join(dir, sub, f), "utf8"));
       const st = v.state ? structuredClone(v.state) : {};
       const res = v.packet_text !== undefined ? evaluateText(v.packet_text, keys, sigOk, [], st) : evaluate(v.packet, keys, sigOk, [], st);
-      out[`${dir}/${sub}/${f}`] = res.map(r => ({ id: r.id, outcome: r.outcome, invariant: r.invariant, blame: r.blame ?? null, gaps: r.gaps ?? [], within_window: r.within_window ?? null, ignored: r.ignored ?? null, basis: r.basis ?? null, with_notice: r.with_notice ?? null }));
+      out[`${dir}/${sub}/${f}`] = res.map(r => ({ id: r.id, outcome: r.outcome, invariant: r.invariant, blame: r.blame ?? null, gaps: r.gaps ?? [], within_window: r.within_window ?? null, ignored: r.ignored ?? null, basis: r.basis ?? null, with_notice: r.with_notice ?? null, blame_ref: r.blame_ref ?? null }));
     }
   }
 }

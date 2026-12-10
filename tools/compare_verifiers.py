@@ -20,7 +20,7 @@ def python_results():
     out = {}
     for d in SUITES:
         keys = json.load(open(os.path.join(ROOT, d, "keys.json")))
-        for sub in ("positive", "must-reject"):
+        for sub in ("positive", "must-reject", "from-the-model"):
             path = os.path.join(ROOT, d, sub)
             if not os.path.isdir(path):
                 continue
@@ -30,7 +30,7 @@ def python_results():
                 res = evaluate_text(v["packet_text"], keys, state=st) if "packet_text" in v else evaluate(v["packet"], keys, state=st)
                 out[f"{d}/{sub}/{f}"] = [{"id": r.invocation, "outcome": r.outcome, "invariant": r.invariant,
                                           "blame": r.blame, "gaps": r.gaps, "within_window": r.within_window, "ignored": r.ignored,
-                                          "basis": r.basis, "with_notice": r.with_notice} for r in res]
+                                          "basis": r.basis, "with_notice": r.with_notice, "blame_ref": r.blame_ref} for r in res]
     return out
 
 
@@ -43,7 +43,7 @@ def statements():
     for d in SUITES:
         keys_path = os.path.join(ROOT, d, "keys.json")
         keys = json.load(open(keys_path))
-        for sub in ("positive", "must-reject"):
+        for sub in ("positive", "must-reject", "from-the-model"):
             path = os.path.join(ROOT, d, sub)
             if not os.path.isdir(path):
                 continue
@@ -75,7 +75,7 @@ def main():
     results = sum(len(v) for v in py.values())
     for k in bad[:20]:
         print(f"DIFFER {k}\n  python: {py[k]}\n  js:     {js.get(k)}")
-    print(f"{len(py) - len(bad)}/{len(py)} vectors ({results} results): both verifiers agree on outcome, invariant, blame, gaps, within_window, ignored, basis and with_notice")
+    print(f"{len(py) - len(bad)}/{len(py)} vectors ({results} results): both verifiers agree on outcome, invariant, blame, gaps, within_window, ignored, basis, with_notice and blame_ref")
     sp, sj = statements()
     sbad = [k for k in sp if sp[k][0] != (sj.get(k) or [None])[0]]
     vbad = [k for k in sp if sp[k][1] != (sj.get(k) or [None, None])[1]]

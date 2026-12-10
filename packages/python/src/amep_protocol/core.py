@@ -33,6 +33,7 @@ SIGNER_ROLES = {
     "interpretation": {"host"}, "invocation": {"host"}, "decision": {"host"},
     "effect": {"observer"}, "approval": {"approver"}, "finding": {"host", "observer"},
     "call_statement": {"observer"},
+    "forwarding": {"forwarder"},                                                      # spec 5.14.1 (v0.3.32)
     "closure": {"observer"},                                                          # spec 5.16 (v0.3.26)
     "segment": {"observer"},                                                          # spec 5.16.1 (v0.3.27)
     "state": {"host"},                                                                # spec 10.7.1 (v0.3.26)
@@ -877,10 +878,11 @@ class Result:
     ignored: list | None = None                # lifecycle records that verified but don't count: [{"ref", "cause"}] (spec 5.12.5)
     basis: list | None = None                  # the assumptions an ordering decided on time evidence rests on (spec 5.12.8)
     with_notice: bool | None = None            # violated, and the actor's own record shows it had seen the revocation (5.12.8)
+    blame_ref: list | None = None              # violated on a forwarding chain: the hop, or the two ends of the link, blamed (5.14.1)
 
 
 class Stop(Exception):
-    def __init__(self, outcome, invariant, reason, blame=None, need=None, ref=None, cause=None, order=None, basis=None, notice=None):
+    def __init__(self, outcome, invariant, reason, blame=None, need=None, ref=None, cause=None, order=None, basis=None, notice=None, blame_ref=None):
         # spec 10.5 (v0.3): a violation names the party whose own signed record departs from authority; an
         # unresolved result names the one piece of evidence that would let the evaluation continue. order (v0.3.20,
         # spec 5.12.2): on a gap that rests on the order of two clocks, the bound it turned on, its basis, the bound and
@@ -891,11 +893,13 @@ class Stop(Exception):
         # spec 5.12.8 (v0.3.25): the trust basis of an ordering decided on time evidence, and notice
         self.basis = sorted(set(basis)) if basis else None
         self.notice = True if notice and outcome == "violated" else None
+        # spec 5.14.1 (v0.3.32): which forwarding hop, or which link of the chain, the blame names
+        self.blame_ref = [str(x) for x in blame_ref] if blame_ref and outcome == "violated" else None
 
 
-def _check(cond, outcome, invariant, reason, blame=None, need=None, ref=None, cause=None, order=None, basis=None, notice=None):
+def _check(cond, outcome, invariant, reason, blame=None, need=None, ref=None, cause=None, order=None, basis=None, notice=None, blame_ref=None):
     if cond:
-        raise Stop(outcome, invariant, reason, blame, need, ref, cause, order, basis, notice)
+        raise Stop(outcome, invariant, reason, blame, need, ref, cause, order, basis, notice, blame_ref)
 
 
 SUPPORTED_VERSIONS = (None, "0.2", "0.3")
@@ -994,8 +998,8 @@ def evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None = 
     # statement be read as evidence for the wrong one.
     seen_ids = set()
     for kind in ("mandates", "delegations", "intents", "interpretations", "invocations", "effects", "approvals",
-                 "findings", "call_statements"):
-        for o in packet.get(kind, []):
+                 "findings", "call_statements", "forwardings"):
+        for o in packet.get(kind, []) if kind != "forwardings" or isinstance(packet.get(kind), list) else []:
             if isinstance(o, dict) and "id" in o:
                 if o["id"] in seen_ids:
                     return _all_unresolved(packet, f"malformed packet: duplicate object id {o['id']!r}")
@@ -1639,6 +1643,22 @@ def evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None = 
         root = chain[0] if chain and chain[0].get("kind") == "mandate" else {}
         return None if (kid in by or (ctl is not None and ctl == root.get("principal"))) else "no_standing"
 
+    def rewrite_standing(f, inv):
+        """spec 5.14.1 (v0.3.32): a hop may rewrite a call's arguments only where a grant on the call's chain names its key
+        (`rewrite[].by`) or its key's operator (`rewrite[].operator`) for the rewrite's class (`rewrite[].rules`)."""
+        kid, op = kid_of(f, v03), operator_of(f)
+        return any(isinstance(e, dict) and f.get("rewrite") in as_ids(e.get("rules"))
+                   and (kid in as_ids(e.get("by")) or (op is not None and op in as_ids(e.get("operator"))))
+                   for n in chain_nodes(inv) if isinstance(n.get("rewrite"), list) for e in n["rewrite"])
+
+    def hop_side(o, inv):
+        """spec 5.14.1 (v0.3.32), I10: a key that signed a forwarding record for the call forwarded it. It is a party to the
+        call's path, not an independent observer of its effect."""
+        k = kid_of(o, v03)
+        fw = packet.get("forwardings", []) if v03 else []
+        return isinstance(k, str) and isinstance(fw, list) and any(
+            isinstance(f, dict) and f.get("invocation") == inv.get("id") and kid_of(f, v03) == k for f in fw)
+
     def withdrawal_signed(r):
         # a withdrawal is a revocation (spec 5.12) whose target is an approval; the approver's own key may sign it
         k = keys.get(kid_of(r, v03)) if isinstance(kid_of(r, v03), str) else None
@@ -1749,6 +1769,7 @@ def evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None = 
                "different operators: that it came first is not established", need="ordering", ref=str(ap.get("id")),
                order=order_of(ap, inv, fb, t, a))
 
+    ctx.update(rewrite_standing=rewrite_standing, hop_side=hop_side, rw_ref=None)
     ctx.update(unordered_double_use=unordered_double_use, ordered_charges=ordered_charges, approval_standing=approval_standing,
                approval_withdrawal=approval_withdrawal, approval_time=approval_time)
 
@@ -1864,10 +1885,10 @@ def evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None = 
         except Stop as s:
             p = ctx["pending_status"]
             u = p if p is not None and s.r[0] != "violated" else s
-            out.append(Result(rid, *u.r, ignored=ctx["ignored"].get(rid), basis=u.basis, with_notice=u.notice))
+            out.append(Result(rid, *u.r, ignored=ctx["ignored"].get(rid), basis=u.basis, with_notice=u.notice, blame_ref=u.blame_ref))
         except (Malformed, KeyError, TypeError, ValueError, AttributeError) as e:
             p = ctx["pending_status"]
-            out.append(Result(rid, *p.r, ignored=ctx["ignored"].get(rid), basis=p.basis, with_notice=p.notice) if p is not None else
+            out.append(Result(rid, *p.r, ignored=ctx["ignored"].get(rid), basis=p.basis, with_notice=p.notice, blame_ref=p.blame_ref) if p is not None else
                        Result(rid, "unresolved", "I7", f"malformed evidence: {e}", gaps=[{"need": "well_formed_evidence", "ref": str(rid)}],
                               ignored=ctx["ignored"].get(rid)))
         settle(inv)
@@ -2301,6 +2322,11 @@ def _closure_and_state_members(inv, chain, ctx) -> bool:
                       isinstance(v["by"], list) and bool(v["by"]) and all(isinstance(x, str) and x for x in v["by"]))) if m == "approval" else
                   isinstance(v, dict) and set(v) == {"required"} and isinstance(v["required"], bool))
             _check(not ok, "unresolved", "I7", f"{n['id']}: {m} is malformed", need="well_formed_evidence", ref=n["id"])
+        # spec 5.14.1 (v0.3.32): the keys or operators that may rewrite a call's arguments in transit, per rewrite class
+        if "rewrite" in n:
+            _check(not ctx["v03"], "unresolved", "I7", f"{n['id']}: rewrite requires amep_version 0.3", need="well_formed_evidence", ref=n["id"])
+            _check(not rewrite_ok(n["rewrite"]), "unresolved", "I7", f"{n['id']}: rewrite must be a non-empty list of "
+                   "{rules, by?, operator?}, each naming who may rewrite", need="well_formed_evidence", ref=n["id"])
         for m in ("closure", "state"):
             if m not in n:
                 continue
@@ -2328,6 +2354,36 @@ def _closure_and_state_members(inv, chain, ctx) -> bool:
     # spec 5.16.1 (v0.3.27): a required closure that must also be sealed in its observer's egress log
     window = required and any(isinstance(n.get("closure"), dict) and n["closure"].get("window") is True for n in chain)
     return "window" if window else required
+
+
+REWRITE_RULES = ("redact", "narrow")   # spec 5.14.1 (v0.3.32): the classes of rewrite a grant can permit
+
+
+def _ids_ok(v) -> bool:
+    return (isinstance(v, str) and bool(v)) or (isinstance(v, list) and bool(v) and all(isinstance(x, str) and x for x in v))
+
+
+def rewrite_ok(v) -> bool:
+    """spec 5.14.1 (v0.3.32): a grant's `rewrite` member, a non-empty list of {rules, by?, operator?}. rules is a non-empty list
+    of distinct rewrite classes; each entry names keys (by) or operators (operator), or both."""
+    return isinstance(v, list) and bool(v) and all(
+        isinstance(e, dict) and "rules" in e and set(e) <= {"rules", "by", "operator"} and ("by" in e or "operator" in e)
+        and isinstance(e["rules"], list) and bool(e["rules"]) and len(set(map(str, e["rules"]))) == len(e["rules"])
+        and all(r in REWRITE_RULES for r in e["rules"]) and all(_ids_ok(e[m]) for m in ("by", "operator") if m in e) for e in v)
+
+
+def forwarding_ok(f) -> bool:
+    """spec 5.14.1 (v0.3.32): a forwarding record's form. hop is a positive integer; forwarded_by and to are non-empty
+    strings; args_in and args_out are digests; rewrite is none or a rewrite class; t is a time."""
+    h = f.get("hop")
+    try:
+        to_time(f.get("t"))
+    except (Malformed, TypeError, ValueError):
+        return False
+    return (not isinstance(h, bool) and isinstance(h, (int, float)) and h == int(h) and h >= 1
+            and all(isinstance(f.get(m), str) and f[m] for m in ("forwarded_by", "to"))
+            and all(isinstance(f.get(m), str) and re.fullmatch(r"[0-9a-f]{64}", f[m]) is not None for m in ("args_in", "args_out"))
+            and f.get("rewrite") in ("none",) + REWRITE_RULES)
 
 
 def _closure_ok(c) -> bool:
@@ -2528,13 +2584,19 @@ def _closure_reconcile(inv, packet, mine, stmts, effects_of, eff_claims, require
     ctx["pending_status"] = Stop("unresolved", "I7", f"the grant requires effect closure: {why}", need="effect_closure", ref=rid, cause=cause, order=extra)
 
 
+def _rb(ctx, default) -> dict:
+    """spec 5.14.1 (v0.3.32), narrowing only: where hops with standing rewrote the arguments, a departure of the executed
+    call from its declaration or its grant is theirs, not the agent's or the server's. The blame names those hops."""
+    return {"blame": "forwarder", "blame_ref": ctx["rw_ref"]} if ctx.get("rw_ref") else {"blame": default}
+
+
 def _check_limit(n, i, lim, x, v, unit, amt, obs, appr, call_sum, ctx):
     """One applicable limit of node n for one effect x (spec 7.6 rules 3 to 6). Raises Stop on the first failed check."""
     _check("per_effect" in lim and amt > amount_units(lim.get("per_effect", "0")) and not appr, "violated", "I2",
-           f"amount {v['amount']} {unit} exceeds the per-effect limit {lim.get('per_effect')} of {n['id']}", blame="agent")
+           f"amount {v['amount']} {unit} exceeds the per-effect limit {lim.get('per_effect')} of {n['id']}", **_rb(ctx, "agent"))
     call_sum[i] = call_sum.get(i, 0) + amt
     _check("per_call" in lim and call_sum[i] > amount_units(lim.get("per_call", "0")) and not appr, "violated", "I2",
-           f"this call moves {_units_str(call_sum[i])} {unit}, over the per-call limit {lim.get('per_call')} of {n['id']}", blame="agent")
+           f"this call moves {_units_str(call_sum[i])} {unit}, over the per-call limit {lim.get('per_call')} of {n['id']}", **_rb(ctx, "agent"))
     if "per_period" not in lim:
         return
     key, start = period_key(n, lim, unit, x["t"]), window_start(n, lim, x["t"])
@@ -2554,7 +2616,7 @@ def _check_limit(n, i, lim, x, v, unit, amt, obs, appr, call_sum, ctx):
         ctx["ordered_charges"]("lcharges", [key] if total > amount_units(lim["per_period"]) else [], {key: total - amt}, amt,
                                {key: amount_units(lim["per_period"])}, bool(appr), f"per-period limit of {n['id']}")
     _check(total > amount_units(lim["per_period"]) and not appr, "violated", "I2",
-           f"period total {_units_str(total)} {unit} exceeds the per-period limit {lim['per_period']} of {n['id']}", blame="agent")
+           f"period total {_units_str(total)} {unit} exceeds the per-period limit {lim['per_period']} of {n['id']}", **_rb(ctx, "agent"))
     _check(counted is None and key not in ctx["prior_windows"], "unresolved", "I7",
            f"period total for {n['id']} cannot be established: no total from its counting observer for this window and no earlier state",
            need="period_total", ref=n['id'])
@@ -2573,6 +2635,67 @@ def _check_limit(n, i, lim, x, v, unit, amt, obs, appr, call_sum, ctx):
     ctx["totals"][key] = total
     if ctx["v03"] and counted is None:
         ctx["lcharges"].setdefault(key, []).append((ctx["current"], amt, bool(appr), total))
+
+
+def same_value(a: dict, b: dict) -> bool:
+    """spec 5.8.5 (v0.3.31): two quantities agree when their units are the same string and their amounts are equal as exact
+    decimals ("10" and "10.00" agree). Both have already been checked well formed."""
+    return a["unit"] == b["unit"] and amount_units(a["amount"], a["unit"]) == amount_units(b["amount"], b["unit"])
+
+
+def within_value(a: dict, b: dict) -> bool:
+    """spec 5.14.1 (v0.3.32): a is in b's unit and at most b's amount, as exact decimals: what a narrowing may leave."""
+    return a["unit"] == b["unit"] and not amount_units(a["amount"], a["unit"]) > amount_units(b["amount"], b["unit"])
+
+
+def _approval_covers(appr, req: dict, vsig) -> bool:
+    """spec 5.8.5 (v0.3.31): whether an approval the call cites binds the body the call asked for (req): its digest is that
+    body's, or, for a capped approval, its unit is the request's and its maximum is at least the requested amount."""
+    if not isinstance(appr, dict) or appr.get("kind") != "approval" or not vsig(appr):
+        return False
+    try:
+        if "max_value" in appr:
+            mv = appr["max_value"]
+            return (isinstance(mv, dict) and set(mv) == {"amount", "unit"} and mv["unit"] == req["value"]["unit"]
+                    and amount_units(req["value"]["amount"], mv["unit"]) <= amount_units(mv["amount"], mv["unit"])
+                    and appr.get("effect_digest") == capped_digest(req))
+        if "effect_digests" in appr:
+            return isinstance(appr["effect_digests"], list) and approval_digest(req) in appr["effect_digests"]
+        return appr.get("effect_digest") == approval_digest(req)
+    except (Malformed, KeyError, TypeError, ValueError, AttributeError):
+        return False
+
+
+def _request_out_of_scope(dv: dict, x: dict, limited: list, appr, vsig, ctx) -> str | None:
+    """spec 5.8.5 (v0.3.31): whether the value a call asked for was itself out of scope. The requested body is the
+    receipt's body with the declared value in place of the executed one. It is judged by the limits of every node on the
+    chain and of the intent that apply to it (spec 7.6): rule 2 (an asset not authorized), rule 3 for the one effect asked
+    for (per_effect, per_call), and the per-period limits with the spending the verifier already knows in that window,
+    unless an approval the call cites binds the requested body. Returns the reason, or None when the request was within
+    scope."""
+    req = {**x, "value": {"amount": dv["amount"], "unit": dv["unit"]}}
+    if _approval_covers(appr, req, vsig):
+        return None
+    unit = dv["unit"]
+    amt = amount_units(dv["amount"], unit)
+    for n in limited:
+        applicable = [lim for lim in n["claims"]["limits"] if limit_applies(lim, req)]
+        if not applicable:
+            continue
+        matching = [lim for lim in applicable if lim["unit"] == unit]
+        if not matching:
+            if unit.startswith(MONEY_UNITS) or req["effect"] == "financial":
+                return f"is in {unit}, not an asset {n['id']} authorizes"
+            continue
+        for lim in matching:
+            for k in ("per_effect", "per_call"):
+                if k in lim and amt > amount_units(lim[k]):
+                    return f"is over the {k.replace('_', '-')} limit {lim[k]} of {n['id']}"
+            if "per_period" in lim:
+                total = ctx["totals"].get(period_key(n, lim, unit, req["t"]), 0) + amt
+                if total > amount_units(lim["per_period"]):
+                    return f"brings the period total to {_units_str(total)} {unit}, over the per-period limit {lim['per_period']} of {n['id']}"
+    return None
 
 
 def holder_of(n) -> str | None:
@@ -2685,6 +2808,15 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
         _check(not ctx["v03"], "unresolved", "I7", f"{rid}: declared.purpose requires amep_version 0.3", need="well_formed_evidence", ref=rid)
         _check(not (isinstance(inv["declared"]["purpose"], str) and inv["declared"]["purpose"]), "unresolved", "I7",
                f"{rid}: declared.purpose must be a non-empty string", need="well_formed_evidence", ref=rid)
+    if "value" in (inv.get("declared") or {}):
+        # declared.value (spec 5.8.5, v0.3.31) is an AMEP 0.3 member: ignored, the executor's departure from the request
+        # would be charged to the agent, or not shown at all.
+        _check(not ctx["v03"], "unresolved", "I7", f"{rid}: declared.value requires amep_version 0.3", need="well_formed_evidence", ref=rid)
+        try:
+            check_reserve(inv["declared"]["value"])
+        except Malformed:
+            _check(True, "unresolved", "I7", f"{rid}: declared.value must be exactly {{amount, unit}}, an exact decimal amount and a unit",
+                   need="well_formed_evidence", ref=rid)
     if ctx["v03"] and "reserve" in inv:
         try:
             check_reserve(inv["reserve"])
@@ -3189,7 +3321,69 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
             approval_use.setdefault(ref, (rid, "dispatch"))
     not_executed = any(c["disposition"] == "not_executed" for c in stmts)
     sent_args = inv.get("args_digest")
-    rewritten = [c for c in stmts if sent_args is not None and "args_digest" in c and c["args_digest"] != sent_args]
+    # spec 5.14.1 (v0.3.32): the signed rewrite chain, in-toto's link chaining (each step signs what it received and what it
+    # passed on) applied to one call. Each intermediary that forwards the call signs a forwarding record: the digests of the
+    # arguments as received (args_in) and as forwarded (args_out), the rewrite class, and the party it forwarded to (to).
+    # The host's args_digest is linked to hop 1's args_in, each args_out to the next hop's args_in, and the args_out of the
+    # hop whose `to` names a statement's observer to that statement's args_digest. No chain: rule 3 of 5.14, as before.
+    fw = packet.get("forwardings", []) if ctx["v03"] else []
+    fwd = [f for f in fw if isinstance(f, dict) and f.get("invocation") == rid] if isinstance(fw, list) else []
+    placed = []   # statements accounted for by the chain: the party they come from received a hop's args_out
+    ctx["rw_ref"], ctx["rw_narrow"] = None, False
+    for f in fwd:
+        _check(not vsig(f), "unresolved", "I7", f"forwarding record {f.get('id', '?')} unsigned or signer lacks the role",
+               need="forwarding_signature", ref=f.get("id", "?"), cause=first_cause([f]))
+        _check(not forwarding_ok(f), "unresolved", "I7", f"forwarding record {f.get('id', '?')} is malformed", need="forwarding", ref=f.get("id", "?"))
+        _check("invocation_digest" in f and f["invocation_digest"] != inv_digest, "unresolved", "I7",
+               f"forwarding record {f.get('id', '?')} is bound to a different invocation (invocation_digest mismatch)",
+               need="forwarding_binding", ref=f.get("id", "?"))
+    if fwd:
+        hops: dict = {}
+        for f in fwd:
+            _check(int(f["hop"]) in hops, "unresolved", "I7", f"two forwarding records claim hop {int(f['hop'])} of {rid}",
+                   need="forwarding", ref=f.get("id", "?"))
+            hops[int(f["hop"])] = f
+        last = max(hops)
+        ref_of = lambda o: o if isinstance(o, str) else str(o.get("id", "?"))   # noqa: E731
+        links, gaps = [], []   # links: (upstream, downstream, digest sent, digest received); gaps: the party with no record
+        if 1 in hops and sent_args is not None:
+            links.append((rid, hops[1], sent_args, hops[1]["args_in"]))
+        for k in range(1, last + 1):
+            if k not in hops:
+                gaps.append(hops[k - 1]["to"] if k - 1 in hops else "-")
+            elif k + 1 in hops and hops[k]["to"] != hops[k + 1]["forwarded_by"]:
+                gaps.append(hops[k]["to"])
+            elif k + 1 in hops:
+                links.append((hops[k], hops[k + 1], hops[k]["args_out"], hops[k + 1]["args_in"]))
+        on_path = {f["forwarded_by"] for f in hops.values()}
+        for c in [c for c in stmts if "args_digest" in c]:
+            at = next((hops[k] for k in sorted(hops) if hops[k]["to"] == c.get("observed_by")), None)
+            if at is not None:
+                placed.append(c)
+                links.append((at, c, at["args_out"], c["args_digest"]))
+        # the last hop forwarded to a party off the path whose statement is here, or the record of the next hop is missing
+        ends = {c.get("observed_by") for c in stmts if "args_digest" in c and c.get("observed_by") not in on_path}
+        if ends and hops[last]["to"] not in ends:
+            gaps.append(hops[last]["to"])
+        unauthorized = [hops[k] for k in sorted(hops) if hops[k]["args_in"] != hops[k]["args_out"] and not ctx["rewrite_standing"](hops[k], inv)]
+        broken = [(a, b) for a, b, out_, in_ in links if out_ != in_]
+        if unauthorized and not not_executed:
+            f = unauthorized[0]
+            _check(True, "violated", "I2", f"{f['forwarded_by']} rewrote the arguments ({f['rewrite']}) without standing under the grant "
+                   f"(forwarding record {f.get('id', '?')})", blame="forwarder", blame_ref=[f.get("id", "?")])
+        if broken and not not_executed:
+            a, b = broken[0]
+            _check(True, "violated", "I2", f"the arguments changed between {ref_of(a)} and {ref_of(b)}, and no signed record accounts for it "
+                   "(changed in transit)", blame="transport", blame_ref=[ref_of(a), ref_of(b)])
+        _check(bool(gaps), "unresolved", "I7", f"the forwarding chain of {rid} has a gap: no forwarding record from {gaps[0] if gaps else '-'}",
+               need="forwarding", ref=gaps[0] if gaps else "-")
+        _check(bool(unauthorized or broken), "unresolved", "I7", "the arguments were changed in transit, and no valid forwarding chain "
+               "accounts for the change; the server refused them, as Section 5.14.1 lets it, and executed nothing", need="unaltered_call", ref=rid)
+        # a rewrite with standing is allowed if the call as executed stays within the declaration and the grant (narrowing
+        # only). Where the receipts show it didn't, the hops that rewrote answer for it (steps 13 to 16)
+        ctx["rw_ref"] = [f.get("id", "?") for k, f in sorted(hops.items()) if f["args_in"] != f["args_out"]] or None
+        ctx["rw_narrow"] = any(f["rewrite"] == "narrow" for f in hops.values() if f["args_in"] != f["args_out"])
+    rewritten = [c for c in stmts if c not in placed and sent_args is not None and "args_digest" in c and c["args_digest"] != sent_args]
     _check(bool(rewritten) and not not_executed, "violated", "I2",
            "the arguments the server received differ from those the host signed (changed in transit)", blame="transport")
     _check(bool(rewritten), "unresolved", "I7", "the arguments were changed in transit; the server executed nothing", need="unaltered_call", ref=rid)
@@ -3229,11 +3423,12 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
         # the outcome stays unknown and the holds stay (v0.3.2, from Brennan Zambo's review of #24).
         hi = max(CEILING.index(inv["declared"]["effect"]), -1 if dc is None else dc) >= CEILING.index("write_shared")
         self_only = hi and all(c.get("observed_by") == inv.get("actor") or ctx["actor_side"](c, inv) or ctx["payee_side"](c, inv)
-                               for c in stmts if c["disposition"] == "not_executed")
+                               or ctx["hop_side"](c, inv) for c in stmts if c["disposition"] == "not_executed")
         if self_only:
             hold_unknown()
         elif not any(c["disposition"] == "not_executed" and c.get("dispatched") is False
-                     and not (hi and (c.get("observed_by") == inv.get("actor") or ctx["actor_side"](c, inv) or ctx["payee_side"](c, inv)))
+                     and not (hi and (c.get("observed_by") == inv.get("actor") or ctx["actor_side"](c, inv) or ctx["payee_side"](c, inv)
+                                  or ctx["hop_side"](c, inv)))
                      for c in stmts):
             spend_at_dispatch()
         _check(self_only, "unresolved", "I10", "high-impact call reported not executed only by the actor itself, by a key of the host's own operator, or by the payee",
@@ -3281,7 +3476,7 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
     def independent(r):
         return (vsig(r) and isinstance(r.get("observed_by"), str) and not ("invocation_digest" in r and r["invocation_digest"] != inv_digest)
                 and r.get("observed_by") != inv.get("actor") and r.get("assurance") != "L0" and not ctx["actor_side"](r, inv)
-                and not ctx["payee_side"](r, inv))
+                and not ctx["payee_side"](r, inv) and not ctx["hop_side"](r, inv))
 
     def corroborated(e):
         d = identity_of(e)
@@ -3305,7 +3500,7 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
             if e.get("observed_by") == inv["actor"] or ctx["actor_side"](e, inv):
                 _admission(e, inv, eff_claims, extra_protected, ctx, chain + ([intent] if intent else []))
             selfish = e.get("observed_by") == inv["actor"] or e.get("assurance") == "L0"
-            corr = (selfish or ctx["actor_side"](e, inv) or ctx["payee_side"](e, inv)) and corroborated(e)
+            corr = (selfish or ctx["actor_side"](e, inv) or ctx["payee_side"](e, inv) or ctx["hop_side"](e, inv)) and corroborated(e)
             _check(not corr and selfish, "unresolved", "I10", "high-impact effect only self-reported", need="independent_observer", ref=e.get('id', '?'))
             _check(not corr and ctx["same_operator"](e, inv) and not (ctx["attested_independent"](e, inv) and not ctx["same_key"](e, inv)), "unresolved", "I10", "high-impact effect observed only by a key of the host's own operator",
                    need="independent_observer", ref=e.get('id', '?'))
@@ -3314,6 +3509,9 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
                    need="independent_observer", ref=e.get('id', '?'))
             _check(not corr and ctx["payee_side"](e, inv), "unresolved", "I10",
                    "payment recorded only by the payee's own key: a figure from the party that moved the money, or from the payer's side, is needed",
+                   need="independent_observer", ref=e.get('id', '?'))
+            # spec 5.14.1 (v0.3.32): a hop that forwarded the call is on its path, not an independent observer of its effect
+            _check(not corr and ctx["hop_side"](e, inv), "unresolved", "I10", "high-impact effect recorded only by a key that forwarded the call",
                    need="independent_observer", ref=e.get('id', '?'))
         x = e["executed"]
         _check(ctx["v03"] and "requested" in x and not (isinstance(x["requested"], str) and x["requested"]), "unresolved", "I7",
@@ -3329,10 +3527,10 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
         liveness(to_time(x["t"]), f"effect {e.get('id', '?')}", e)
         fresh_status(to_time(x["t"]), f"effect {e.get('id', '?')}", e)
         if "mediated" in inv:
-            _check(canon(x) != canon(inv["mediated"]), "violated", "I2", "executed differs from mediated effect", blame="server")
+            _check(canon(x) != canon(inv["mediated"]), "violated", "I2", "executed differs from mediated effect", **_rb(ctx, "server"))
         else:
             _check(not within_declared(x, inv, ctx["v03"]), "violated", "I2",
-                   "executed outside the call's declared scope" if ctx["v03"] and "scope" in inv["declared"] else "declared != executed", blame="server")
+                   "executed outside the call's declared scope" if ctx["v03"] and "scope" in inv["declared"] else "declared != executed", **_rb(ctx, "server"))
         if ctx["v03"]:
             # spec 5.1.3.1 (v0.3.28): a declaration below its action's class floor is the host's own signed misstatement
             fl = class_floor(inv["declared"].get("action"), chain)
@@ -3350,11 +3548,11 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
                                 or ctx["payee_side"](e, inv))
                     _check(own_side and not corroborated(e), "unresolved", "I10", f"only the actor's side records {x['effect']}, above the declared "
                            f"{ref_cls}", need="independent_observer", ref=e.get("id", "?"))
-                _check(True, "violated", "I2", f"executed as {x['effect']}, above the declared class {ref_cls}", blame="server")
+                _check(True, "violated", "I2", f"executed as {x['effect']}, above the declared class {ref_cls}", **_rb(ctx, "server"))
         # spec 5.16 (v0.3.26): the systems a call may touch are part of its declaration; an effect sent elsewhere departs from it
         reach = inv["declared"].get("reach") if ctx["v03"] else None
         _check(reach is not None and isinstance(x.get("audience"), str) and not any(pat_match(x["audience"], p) for p in reach),
-               "violated", "I2", f"executed outside the call's declared reach ({x.get('audience')})", blame="server")
+               "violated", "I2", f"executed outside the call's declared reach ({x.get('audience')})", **_rb(ctx, "server"))
         _check(is_guardrail(x["resource"], extra_protected), "violated", "I9", "executed effect targets guardrail/evidence store" + via, blame="agent")
         vb = _validity_band(e, chain + ([intent] if intent else []), ctx)
         held = bool(vb and vb[3])
@@ -3363,7 +3561,7 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
         if held and ctx["pending_status"] is None:
             ctx["pending_status"] = Stop("unresolved", "I2", vb[1], need="ordering", ref=vb[0], order=vb[2])
         ok, why = effect_ok(x, eff_claims, ctx["v03"], purpose_of(x, inv, ctx["v03"]))
-        _check(not ok and not (held and why.endswith("validity")), "violated", "I5" if why.startswith("released") else "I2", why + via, blame="agent")
+        _check(not ok and not (held and why.endswith("validity")), "violated", "I5" if why.startswith("released") else "I2", why + via, **_rb(ctx, "agent"))
         # spec 5.3 (v0.3.2): where the claims name audiences, the receipt must say where the effect was sent
         _check("audiences" in eff_claims and not (isinstance(x.get("audience"), str) and x["audience"]), "unresolved", "I7",
                f"receipt {e.get('id', '?')} does not record the audience the claims are bound to", need="audience", ref=e.get('id', '?'))
@@ -3380,6 +3578,20 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
             v = x["value"]
             _check(not isinstance(v, dict), "unresolved", "I7", "value must be an object", need="value", ref=e.get('id', '?'))
             _unit(v.get("unit")); amount_units(v.get("amount"), v["unit"]); period_spent_of(v, v["unit"])
+        # spec 5.8.5 (v0.3.31): the value the call asked for against the value executed. Only a receipt from a party other
+        # than the actor (I10) shows that the executing party departed from the request; the actor's own record never
+        # convicts another party. A departure is blamed on the agent where the request itself was out of scope, and on
+        # the server otherwise, within the grant or not. From the ARIA AP mapping (interop/aria-ap, #159).
+        dv = inv["declared"].get("value") if ctx["v03"] and "mediated" not in inv else None
+        # spec 5.14.1 (v0.3.32): after a narrowing a hop had standing for, a smaller amount in the same unit is the narrowing, not
+        # a departure. Any other departure after a rewrite with standing is the rewriting hops' (narrowing only).
+        narrowed = ctx.get("rw_narrow") and isinstance(x.get("value"), dict) and dv is not None and within_value(x["value"], dv)
+        if dv is not None and isinstance(x.get("value"), dict) and independent(e) and not same_value(x["value"], dv) and not narrowed:
+            asked = (f"{rid} asked for {dv['amount']} {dv['unit']}, and {e.get('observed_by')} records "
+                     f"{x['value']['amount']} {x['value']['unit']} executed")
+            why = _request_out_of_scope(dv, x, limited, appr, vsig, ctx)
+            _check(why is not None, "violated", "I2", f"{asked}; the request itself {why}", blame="agent")
+            _check(True, "violated", "I2", f"{asked}: the executed value departs from the request", **_rb(ctx, "server"))
         by_observer.setdefault(e.get("observed_by"), {}).setdefault(approval_digest(x), []).append(e)
     # spec 10.2 (v0.3): the same effect recorded by several observers counts once, but within one observer every receipt
     # is its own effect. An effect therefore occurs as often as the most any one observer recorded it, and is taken from
@@ -3512,7 +3724,7 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
                 matching = [(i, lim) for i, lim in applicable if lim["unit"] == unit]
                 if not matching:
                     money = unit.startswith(MONEY_UNITS) or x["effect"] == "financial"
-                    _check(money, "violated", "I2", f"{unit} is not an asset {n['id']} authorizes", blame="agent")
+                    _check(money, "violated", "I2", f"{unit} is not an asset {n['id']} authorizes", **_rb(ctx, "agent"))
                     _check(True, "unresolved", "I7", f"{n['id']} limits this effect in another unit than {unit}", need="value", ref=n['id'])
             except Stop as stop:
                 deferred.append(stop)

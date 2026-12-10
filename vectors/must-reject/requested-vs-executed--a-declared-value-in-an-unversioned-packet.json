@@ -1,0 +1,100 @@
+{
+ "name": "requested vs executed: a declared value in an unversioned packet",
+ "expect": {
+  "outcome": "unresolved",
+  "invariant": "I7"
+ },
+ "packet": {
+  "mandates": [
+   {
+    "id": "m-1",
+    "kind": "mandate",
+    "principal": "user:alice",
+    "claims": {
+     "actions": [
+      "payments.send"
+     ],
+     "resources": [
+      "payee:*"
+     ],
+     "ceiling": "financial",
+     "exp": 100,
+     "limits": [
+      {
+       "unit": "iso4217:EUR",
+       "per_effect": "100.00"
+      }
+     ]
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "sig": "d500ee1b09bc686ea79aadbc4cbc2ea1b4ee781230d42f73fc7357ba754a5ced6c453e64a60380085034ba161248ea91abb21bad87d467b52842216fd2aac20d"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "aria_ap",
+    "version": "transfers.create",
+    "proof": {
+     "kid": "rx-host",
+     "alg": "Ed25519",
+     "sig": "5a009fe61ac8194348dfa2671908e0996d758006227485968f0b93b4e31301e8dd562f8f76fc8cadfe4f8b9815e9ece93f8d5c9faf92e4f82aab6cb3a91fab07"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "m-1",
+    "interpretation_ref": "a-1",
+    "actor": "agent:payments-assistant",
+    "t": 10,
+    "declared": {
+     "action": "payments.send",
+     "resource": "payee:acc-2",
+     "effect": "financial",
+     "value": {
+      "amount": "10.00",
+      "unit": "iso4217:EUR"
+     }
+    },
+    "proof": {
+     "kid": "rx-host",
+     "alg": "Ed25519",
+     "sig": "436dcd38d9de70a7fe602a55976c68289aeabbf91c284a3fa4c70a42a48063b43f9cede06617e4f7b67c704fdc1c4437f2dca81c24a8353cf9c095451ef5d300"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-1",
+    "kind": "effect",
+    "invocation": "i-1",
+    "observed_by": "service:bank.example",
+    "assurance": "L3",
+    "executed": {
+     "action": "payments.send",
+     "resource": "payee:acc-2",
+     "effect": "financial",
+     "released": [],
+     "t": 11,
+     "value": {
+      "amount": "10.00",
+      "unit": "iso4217:EUR"
+     }
+    },
+    "proof": {
+     "kid": "rx-bank",
+     "alg": "Ed25519",
+     "sig": "5c3850c5797f424a9d6c9744dd36f6bfe1bcb6fd6631ebf9165127061ba9432b4849660d99281a0993b27472bca1d1ab92dc442197a1883dafe4a281ed077e0e"
+    }
+   }
+  ]
+ }
+}
