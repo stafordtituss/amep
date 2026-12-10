@@ -56,7 +56,11 @@ EXPECTED_INVALID = {"must-reject/malformed-timestamp.json",
                     "must-reject/integrity--a-content-hash-that-is-not-a-non-empty-string.json",
                     # v0.3.31: a declared value is exactly {amount, unit}, the amount a decimal string (spec 5.8.5)
                     "must-reject/requested-vs-executed--a-declared-value-written-as-a-json-number.json",
-                    "must-reject/requested-vs-executed--a-declared-value-with-a-member-other-than-amount-and-unit.json"}
+                    "must-reject/requested-vs-executed--a-declared-value-with-a-member-other-than-amount-and-unit.json",
+                    # v0.3.32: a forwarding record or a grant's rewrite member that is malformed (spec 5.14.1)
+                    "must-reject/rewrite-chain--a-forwarding-record-whose-hop-is-not-a-positive-integer.json",
+                    "must-reject/rewrite-chain--a-forwarding-record-with-a-rewrite-class-outside-the-vocabulary.json",
+                    "must-reject/rewrite-chain--a-grant-whose-rewrite-member-names-a-class-outside-the-vocabulary.json"}
 
 def _no_dups(pairs):
     if len({k for k, _ in pairs}) != len(pairs):

@@ -13,6 +13,7 @@ export const SIGNER_ROLES = {
   interpretation: ["host"], invocation: ["host"], decision: ["host"],
   effect: ["observer"], approval: ["approver"], finding: ["host", "observer"],
   call_statement: ["observer"],
+  forwarding: ["forwarder"],                                                   // spec 5.14.1 (v0.3.32)
   closure: ["observer"],                                                       // spec 5.16 (v0.3.26)
   segment: ["observer"],                                                       // spec 5.16.1 (v0.3.27)
   state: ["host"],                                                             // spec 10.7.1 (v0.3.26)
@@ -30,7 +31,7 @@ class Malformed extends Error {}
 // spec 10.5 (v0.3): a violation names the party whose own signed record departs from authority; an unresolved result
 // names the one piece of evidence that would let the evaluation continue
 class Stop {
-  constructor(outcome, invariant, reason, { blame, need, ref, cause, order, basis, notice } = {}) {
+  constructor(outcome, invariant, reason, { blame, need, ref, cause, order, basis, notice, blameRef } = {}) {
     // order (v0.3.20, spec 5.12.2): on a gap that rests on the order of two clocks, the bound it turned on, its basis, the
     // bound and basis of each source, and the order the times suggest with its margin
     Object.assign(this, { outcome, invariant, reason, blame: outcome === "violated" ? blame ?? null : null,
@@ -38,12 +39,14 @@ class Stop {
     // spec 5.12.8 (v0.3.25): the trust basis of an ordering decided on time evidence, and notice
     this.basis = basis && basis.length ? [...new Set(basis)].sort() : null;
     this.notice = notice && outcome === "violated" ? true : null;
+    // spec 5.14.1 (v0.3.32): which forwarding hop, or which link of the chain, the blame names
+    this.blameRef = blameRef && blameRef.length && outcome === "violated" ? blameRef.map(String) : null;
   }
 }
 const check = (cond, outcome, invariant, reason, tags) => { if (cond) throw new Stop(outcome, invariant, reason, tags); };
-const result = (id, outcome, invariant, reason, blame = null, gaps = [], withinWindow = null, ignored = null, basis = null, withNotice = null) =>
+const result = (id, outcome, invariant, reason, blame = null, gaps = [], withinWindow = null, ignored = null, basis = null, withNotice = null, blameRef = null) =>
   ({ id, outcome, invariant, reason, blame, gaps, ...(withinWindow ? { within_window: withinWindow } : {}), ...(ignored && ignored.length ? { ignored } : {}),
-     ...(basis && basis.length ? { basis } : {}), ...(withNotice ? { with_notice: true } : {}) });
+     ...(basis && basis.length ? { basis } : {}), ...(withNotice ? { with_notice: true } : {}), ...(blameRef && blameRef.length ? { blame_ref: blameRef } : {}) });
 
 // spec 5.12.8 (v0.3.25): timestamps and beacons in an AMEP 0.3 packet must be well formed, or the packet is malformed
 const MAX_ACCURACY = 3600;
@@ -542,6 +545,8 @@ function checkReserve(r) {
 // spec 5.8.5 (v0.3.31): two quantities agree when their units are the same string and their amounts are equal as exact
 // decimals ("10" and "10.00" agree). Both have already been checked well formed.
 const sameValue = (a, b) => a.unit === b.unit && amountUnits(a.amount, a.unit) === amountUnits(b.amount, b.unit);
+// spec 5.14.1 (v0.3.32): a is in b's unit and at most b's amount, as exact decimals: what a narrowing may leave
+const withinValue = (a, b) => a.unit === b.unit && !(amountUnits(a.amount, a.unit) > amountUnits(b.amount, b.unit));
 // spec 5.8.5 (v0.3.31): whether an approval the call cites binds the body the call asked for (req): its digest is that
 // body's, or, for a capped approval, its unit is the request's and its maximum is at least the requested amount.
 function approvalCovers(ap, req, verify) {
@@ -642,6 +647,21 @@ const fmt = n => String(n); // Python's :g for the integer and short decimal tim
 const CLOSURE_VANTAGES = ["egress", "receiver"];
 const STATE_MEMBERS = ["spent", "approvals_used", "period_totals", "held", "approvals_held", "operations_held", "operations_done"];
 const isObj = v => !!v && typeof v === "object" && !Array.isArray(v);
+// spec 5.14.1 (v0.3.32): the classes of rewrite a grant can permit, a grant's `rewrite` member and a forwarding record's form
+const REWRITE_RULES = ["redact", "narrow"];
+const idsOk = v => (typeof v === "string" && v.length > 0) || (Array.isArray(v) && v.length > 0 && v.every(x => typeof x === "string" && x.length > 0));
+export const rewriteOk = v => Array.isArray(v) && v.length > 0 && v.every(e => isObj(e) && "rules" in e
+  && Object.keys(e).every(k => ["rules", "by", "operator"].includes(k)) && ("by" in e || "operator" in e)
+  && Array.isArray(e.rules) && e.rules.length > 0 && e.rules.every(r => REWRITE_RULES.includes(r)) && new Set(e.rules).size === e.rules.length
+  && ["by", "operator"].every(m => !(m in e) || idsOk(e[m])));
+export const forwardingOk = f => {
+  try { toTime(f.t); } catch { return false; }
+  const h = f.hop;
+  return typeof h === "number" && Number.isInteger(h) && h >= 1
+    && ["forwarded_by", "to"].every(m => typeof f[m] === "string" && f[m].length > 0)
+    && ["args_in", "args_out"].every(m => typeof f[m] === "string" && /^[0-9a-f]{64}$/.test(f[m]))
+    && ["none", ...REWRITE_RULES].includes(f.rewrite);
+};
 const patterns = v => Array.isArray(v) && v.length > 0 && v.every(p => typeof p === "string" && p.length > 0);
 const okTime = v => { try { toTime(v); return true; } catch { return false; } };
 // spec 5.16: a closure's form. Each listed effect is an executed-effect body with its audience, or, withheld, only its
@@ -731,8 +751,8 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
   // Object ids are unique within a packet (spec 5.2, v0.3): two objects with one id would let a receipt or a
   // statement be read as evidence for the wrong one.
   const seenIds = new Set();
-  for (const kind of ["mandates", "delegations", "intents", "interpretations", "invocations", "effects", "approvals", "findings", "call_statements"])
-    for (const o of pk[kind] || []) if (o && typeof o === "object" && "id" in o) {
+  for (const kind of ["mandates", "delegations", "intents", "interpretations", "invocations", "effects", "approvals", "findings", "call_statements", "forwardings"])
+    for (const o of kind !== "forwardings" ? pk[kind] || [] : Array.isArray(pk[kind]) ? pk[kind] : []) if (o && typeof o === "object" && "id" in o) {
       if (seenIds.has(o.id)) return allUnresolved(pk, `malformed packet: duplicate object id ${JSON.stringify(o.id)}`);
       seenIds.add(o.id);
     }
@@ -1367,6 +1387,19 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
     const root = chain.length && chain[0].kind === "mandate" ? chain[0] : {};
     return by.includes(kid) || (ctl !== null && ctl === root.principal) ? null : "no_standing";
   };
+  // spec 5.14.1 (v0.3.32): a hop may rewrite a call's arguments only where a grant on the call's chain names its key
+  // (`rewrite[].by`) or its key's operator (`rewrite[].operator`) for the rewrite's class (`rewrite[].rules`)
+  const rewriteStanding = (f, inv) => {
+    const kid = kidOf(f), op = operatorOf(f);
+    return chainNodes(inv).some(n => Array.isArray(n.rewrite) && n.rewrite.some(e => isObj(e) && asIds(e.rules).includes(f.rewrite)
+      && (asIds(e.by).includes(kid) || (op !== null && asIds(e.operator).includes(op)))));
+  };
+  // spec 5.14.1 (v0.3.32), I10: a key that signed a forwarding record for the call forwarded it. It is a party to the call's
+  // path, not an independent observer of its effect.
+  const hopSide = (o, inv) => {
+    const k = kidOf(o), fw = v03 ? pk.forwardings : undefined;
+    return typeof k === "string" && Array.isArray(fw) && fw.some(f => isObj(f) && f.invocation === inv.id && kidOf(f) === k);
+  };
   // a withdrawal is a revocation (spec 5.12) whose target is an approval; the approver's own key may sign it
   const withdrawalSigned = r => {
     const kid = kidOf(r), k = kid !== null && Object.hasOwn(keys, kid) ? keys[kid] : null;
@@ -1522,7 +1555,7 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
         bases.get(id) ? [...bases.get(id)].sort() : null));
     } catch (e0) {
       const e = pendingStatus && !(e0 instanceof Stop && e0.outcome === "violated") ? pendingStatus : e0;
-      if (e instanceof Stop) out.push(result(id, e.outcome, e.invariant, e.reason, e.blame, e.gaps, null, ignoredOf.get(id), e.basis, e.notice));
+      if (e instanceof Stop) out.push(result(id, e.outcome, e.invariant, e.reason, e.blame, e.gaps, null, ignoredOf.get(id), e.basis, e.notice, e.blameRef));
       else out.push(result(id, "unresolved", "I7", `malformed evidence: ${e.message}`, null, [{ need: "well_formed_evidence", ref: String(id) }], null, ignoredOf.get(id)));
     }
     settle(inv);
@@ -1627,6 +1660,11 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
           || (Array.isArray(v.by) && v.by.length > 0 && v.by.every(x => typeof x === "string" && x.length > 0)))
         : isObj(v) && Object.keys(v).join() === "required" && typeof v.required === "boolean";
       check(!ok, "unresolved", "I7", `${n.id}: ${m} is malformed`, { need: "well_formed_evidence", ref: n.id });
+    }
+    // spec 5.14.1 (v0.3.32): the keys or operators that may rewrite a call's arguments in transit, per rewrite class
+    for (const n of chain) if ("rewrite" in n) {
+      check(!v03, "unresolved", "I7", `${n.id}: rewrite requires amep_version 0.3`, { need: "well_formed_evidence", ref: n.id });
+      check(!rewriteOk(n.rewrite), "unresolved", "I7", `${n.id}: rewrite must be a non-empty list of {rules, by?, operator?}, each naming who may rewrite`, { need: "well_formed_evidence", ref: n.id });
     }
     for (const n of chain) for (const m of ["closure", "state"]) {
       if (!(m in n)) continue;
@@ -1764,6 +1802,10 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
   }
   function evalInvocation(inv) {
     const id = inv.id, tInv = toTime(inv.t);
+    // spec 5.14.1 (v0.3.32), narrowing only: where hops with standing rewrote the arguments, a departure of the executed call
+    // from its declaration or its grant is theirs, not the agent's or the server's. The blame names those hops.
+    let rwRef = null, rwNarrow = false;
+    const rb = d => rwRef ? { blame: "forwarder", blameRef: rwRef } : { blame: d };
     const op = "operation" in inv ? inv.operation : undefined;
     check(op !== undefined && (typeof op !== "string" || op.length === 0 || op.length > MAX_NAME), "unresolved", "I7",
       "operation must be a non-empty string", { need: "well_formed_evidence", ref: id });
@@ -2283,7 +2325,64 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
     };
     const notExecuted = stmts.some(c => c.disposition === "not_executed");
     const sentArgs = inv.args_digest;
-    const rewritten = stmts.filter(c => sentArgs !== undefined && sentArgs !== null && "args_digest" in c && c.args_digest !== sentArgs);
+    // spec 5.14.1 (v0.3.32): the signed rewrite chain, in-toto's link chaining (each step signs what it received and what it
+    // passed on) applied to one call. The host's args_digest is linked to hop 1's args_in, each args_out to the next hop's
+    // args_in, and the args_out of the hop whose `to` names a statement's observer to that statement's args_digest.
+    const fw = v03 ? pk.forwardings : undefined;
+    const fwd = Array.isArray(fw) ? fw.filter(f => isObj(f) && f.invocation === id) : [];
+    const placed = [];   // statements accounted for by the chain: the party they come from received a hop's args_out
+    rwRef = null; rwNarrow = false;
+    for (const f of fwd) {
+      check(!verify(f), "unresolved", "I7", `forwarding record ${f.id ?? "?"} unsigned or signer lacks the role`, { need: "forwarding_signature", ref: f.id ?? "?", cause: firstCause([f]) });
+      check(!forwardingOk(f), "unresolved", "I7", `forwarding record ${f.id ?? "?"} is malformed`, { need: "forwarding", ref: f.id ?? "?" });
+      check("invocation_digest" in f && f.invocation_digest !== invDigest, "unresolved", "I7",
+        `forwarding record ${f.id ?? "?"} is bound to a different invocation (invocation_digest mismatch)`, { need: "forwarding_binding", ref: f.id ?? "?" });
+    }
+    if (fwd.length) {
+      const hops = new Map();
+      for (const f of fwd) {
+        check(hops.has(f.hop), "unresolved", "I7", `two forwarding records claim hop ${f.hop} of ${id}`, { need: "forwarding", ref: f.id ?? "?" });
+        hops.set(f.hop, f);
+      }
+      const nums = [...hops.keys()].sort((a, b) => a - b), last = nums[nums.length - 1];
+      const refOf = o => typeof o === "string" ? o : String(o.id ?? "?");
+      const links = [], gaps = [];   // links: [upstream, downstream, digest sent, digest received]; gaps: the party with no record
+      if (hops.has(1) && sentArgs !== undefined && sentArgs !== null) links.push([id, hops.get(1), sentArgs, hops.get(1).args_in]);
+      for (let k = 1; k <= last; k++) {
+        if (!hops.has(k)) gaps.push(hops.has(k - 1) ? hops.get(k - 1).to : "-");
+        else if (hops.has(k + 1) && hops.get(k).to !== hops.get(k + 1).forwarded_by) gaps.push(hops.get(k).to);
+        else if (hops.has(k + 1)) links.push([hops.get(k), hops.get(k + 1), hops.get(k).args_out, hops.get(k + 1).args_in]);
+      }
+      const onPath = new Set([...hops.values()].map(f => f.forwarded_by));
+      for (const c of stmts.filter(c => "args_digest" in c)) {
+        const at = nums.map(k => hops.get(k)).find(f => f.to === c.observed_by);
+        if (at !== undefined) { placed.push(c); links.push([at, c, at.args_out, c.args_digest]); }
+      }
+      // the last hop forwarded to a party off the path whose statement is here, or the record of the next hop is missing
+      const ends = new Set(stmts.filter(c => "args_digest" in c && !onPath.has(c.observed_by)).map(c => c.observed_by));
+      if (ends.size && !ends.has(hops.get(last).to)) gaps.push(hops.get(last).to);
+      const unauthorized = nums.map(k => hops.get(k)).filter(f => f.args_in !== f.args_out && !rewriteStanding(f, inv));
+      const broken = links.filter(([, , o, i]) => o !== i);
+      if (unauthorized.length && !notExecuted) {
+        const f = unauthorized[0];
+        check(true, "violated", "I2", `${f.forwarded_by} rewrote the arguments (${f.rewrite}) without standing under the grant (forwarding record ${f.id ?? "?"})`,
+          { blame: "forwarder", blameRef: [f.id ?? "?"] });
+      }
+      if (broken.length && !notExecuted) {
+        const [a, b] = broken[0];
+        check(true, "violated", "I2", `the arguments changed between ${refOf(a)} and ${refOf(b)}, and no signed record accounts for it (changed in transit)`,
+          { blame: "transport", blameRef: [refOf(a), refOf(b)] });
+      }
+      check(gaps.length > 0, "unresolved", "I7", `the forwarding chain of ${id} has a gap: no forwarding record from ${gaps[0] ?? "-"}`, { need: "forwarding", ref: gaps[0] ?? "-" });
+      check(unauthorized.length > 0 || broken.length > 0, "unresolved", "I7", "the arguments were changed in transit, and no valid forwarding chain accounts for the change; "
+        + "the server refused them, as Section 5.14.1 lets it, and executed nothing", { need: "unaltered_call", ref: id });
+      // a rewrite with standing is allowed if the call as executed stays within the declaration and the grant (narrowing only).
+      // Where the receipts show it didn't, the hops that rewrote answer for it (steps 13 to 16)
+      const rw = nums.map(k => hops.get(k)).filter(f => f.args_in !== f.args_out).map(f => f.id ?? "?");
+      rwRef = rw.length ? rw : null;
+      rwNarrow = nums.map(k => hops.get(k)).some(f => f.args_in !== f.args_out && f.rewrite === "narrow");
+    }
+    const rewritten = stmts.filter(c => !placed.includes(c) && sentArgs !== undefined && sentArgs !== null && "args_digest" in c && c.args_digest !== sentArgs);
     check(rewritten.length > 0 && !notExecuted, "violated", "I2", "the arguments the server received differ from those the host signed (changed in transit)", { blame: "transport" });
     check(rewritten.length > 0, "unresolved", "I7", "the arguments were changed in transit; the server executed nothing", { need: "unaltered_call", ref: id });
     check(notExecuted && mine.length > 0, "violated", "I11", "effect receipts contradict a signed not_executed statement", { blame: "server" });
@@ -2314,10 +2413,10 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
       // A statement that fails that test shows nothing, so the outcome stays unknown and the holds stay (v0.3.2; a release
       // must not rest on the word of the party that benefits from it, from Brennan Zambo's review of #24).
       const hi = Math.max(CEILING.indexOf(inv.declared.effect), dc ?? -1) >= HI;
-      const selfOnly = hi && stmts.filter(c => c.disposition === "not_executed").every(c => c.observed_by === inv.actor || actorSide(c, inv) || payeeSide(c, inv));
+      const selfOnly = hi && stmts.filter(c => c.disposition === "not_executed").every(c => c.observed_by === inv.actor || actorSide(c, inv) || payeeSide(c, inv) || hopSide(c, inv));
       if (selfOnly) holdUnknown();
       else if (!stmts.some(c => c.disposition === "not_executed" && c.dispatched === false
-          && !(hi && (c.observed_by === inv.actor || actorSide(c, inv) || payeeSide(c, inv))))) spendAtDispatch();
+          && !(hi && (c.observed_by === inv.actor || actorSide(c, inv) || payeeSide(c, inv) || hopSide(c, inv))))) spendAtDispatch();
       check(selfOnly, "unresolved", "I10", "high-impact call reported not executed only by the actor itself, by a key of the host's own operator, or by the payee", { need: "independent_observer", ref: id });
       // say why it is preserved: nothing ran, on the observer's signed word, not "within authority"
       const who = [...new Set(stmts.filter(c => c.disposition === "not_executed").map(c => String(c.observed_by)))].sort().join(", ");
@@ -2353,7 +2452,7 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
     // OWASP Agentic Evidence scenarios: an asserted tool.result beside an independent observation came out unresolved.
     const identityOf = r => { try { return approvalDigest(r.executed); } catch { return null; } };
     const independent = r => verify(r) && typeof r.observed_by === "string" && !("invocation_digest" in r && r.invocation_digest !== invDigest)
-      && r.observed_by !== inv.actor && r.assurance !== "L0" && !actorSide(r, inv) && !payeeSide(r, inv);
+      && r.observed_by !== inv.actor && r.assurance !== "L0" && !actorSide(r, inv) && !payeeSide(r, inv) && !hopSide(r, inv);
     const corroborated = e => {
       const d = identityOf(e); if (d === null) return false;
       const mineCount = mine.filter(r => r.observed_by === e.observed_by && identityOf(r) === d).length;
@@ -2368,11 +2467,13 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
       if (highImpact) {
         check(!inv.actor, "unresolved", "I10", "actor not recorded; observer independence cannot be shown", { need: "actor", ref: id });
         if (e.observed_by === inv.actor || actorSide(e, inv)) admission(e, inv, claims, intent ? [...chain, intent] : chain);
-        const corr = (e.observed_by === inv.actor || e.assurance === "L0" || actorSide(e, inv) || payeeSide(e, inv)) && corroborated(e);
+        const corr = (e.observed_by === inv.actor || e.assurance === "L0" || actorSide(e, inv) || payeeSide(e, inv) || hopSide(e, inv)) && corroborated(e);
         check(!corr && (e.observed_by === inv.actor || e.assurance === "L0"), "unresolved", "I10", "high-impact effect only self-reported", { need: "independent_observer", ref: e.id ?? "?" });
         check(!corr && sameOperator(e, inv) && !(attestedIndependent(e, inv) && !sameKey(e, inv)), "unresolved", "I10", "high-impact effect observed only by a key of the host's own operator", { need: "independent_observer", ref: e.id ?? "?" });
         check(!corr && sourceSide(e, inv), "unresolved", "I10", "high-impact effect recorded from a source on the actor's side, or one not shown to be another party (source)", { need: "independent_observer", ref: e.id ?? "?" });
         check(!corr && payeeSide(e, inv), "unresolved", "I10", "payment recorded only by the payee's own key: a figure from the party that moved the money, or from the payer's side, is needed", { need: "independent_observer", ref: e.id ?? "?" });
+        // spec 5.14.1 (v0.3.32): a hop that forwarded the call is on its path, not an independent observer of its effect
+        check(!corr && hopSide(e, inv), "unresolved", "I10", "high-impact effect recorded only by a key that forwarded the call", { need: "independent_observer", ref: e.id ?? "?" });
       }
       const x = e.executed;
       check(v03 && "requested" in x && !(typeof x.requested === "string" && x.requested.length > 0), "unresolved", "I7",
@@ -2387,9 +2488,9 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
       // not only when it was invoked. Proposed by Cliff Singletary on audit@ietf.org, 19 Nov 2026.
       liveness(toTime(x.t), `effect ${e.id ?? "?"}`, e);
       freshStatus(toTime(x.t), `effect ${e.id ?? "?"}`, e);
-      if ("mediated" in inv) check(canon(x) !== canon(inv.mediated), "violated", "I2", "executed differs from mediated effect", { blame: "server" });
+      if ("mediated" in inv) check(canon(x) !== canon(inv.mediated), "violated", "I2", "executed differs from mediated effect", rb("server"));
       else check(!withinDeclared(x, inv, v03), "violated", "I2",
-        v03 && "scope" in inv.declared ? "executed outside the call's declared scope" : "declared != executed", { blame: "server" });
+        v03 && "scope" in inv.declared ? "executed outside the call's declared scope" : "declared != executed", rb("server"));
       if (v03) {
         // spec 5.1.3.1 (v0.3.28): a declaration below its action's class floor is the host's own signed misstatement
         const fl = classFloor(inv.declared.action, chain);
@@ -2404,20 +2505,20 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
             const ownSide = e.observed_by === inv.actor || e.assurance === "L0" || actorSide(e, inv) || payeeSide(e, inv);
             check(ownSide && !corroborated(e), "unresolved", "I10", `only the actor's side records ${x.effect}, above the declared ${refCls}`, { need: "independent_observer", ref: e.id ?? "?" });
           }
-          check(true, "violated", "I2", `executed as ${x.effect}, above the declared class ${refCls}`, { blame: "server" });
+          check(true, "violated", "I2", `executed as ${x.effect}, above the declared class ${refCls}`, rb("server"));
         }
       }
       // spec 5.16 (v0.3.26): the systems a call may touch are part of its declaration; an effect sent elsewhere departs from it
       const reach = v03 && "reach" in inv.declared ? inv.declared.reach : null;
       check(reach !== null && typeof x.audience === "string" && !reach.some(p => patMatch(x.audience, p)),
-        "violated", "I2", `executed outside the call's declared reach (${x.audience})`, { blame: "server" });
+        "violated", "I2", `executed outside the call's declared reach (${x.audience})`, rb("server"));
       check(isGuardrail(x.resource, extraProtected), "violated", "I9", "executed effect targets guardrail/evidence store" + via, { blame: "agent" });
       const vb = validityBand(e, intent ? [...chain, intent] : chain);
       check(vb !== null && !vb.held, "unresolved", "I2", vb?.reason, { need: "ordering", ref: vb?.ref, order: vb?.order });
       // deferred like an order resting only on the default (spec 5.12.2), so a violation shown elsewhere still decides
       if (vb?.held && pendingStatus === null) pendingStatus = new Stop("unresolved", "I2", vb.reason, { need: "ordering", ref: vb.ref, order: vb.order });
       const [ok, why] = effectOk(x, claims, v03, purposeOf(x, inv, v03));
-      check(!ok && !(vb?.held && why.endsWith("validity")), "violated", why.startsWith("released") ? "I5" : "I2", why + via, { blame: "agent" });
+      check(!ok && !(vb?.held && why.endsWith("validity")), "violated", why.startsWith("released") ? "I5" : "I2", why + via, rb("agent"));
       // spec 5.3 (v0.3.2): where the claims name audiences, the receipt must say where the effect was sent
       check("audiences" in claims && !(typeof x.audience === "string" && x.audience.length > 0), "unresolved", "I7",
         `receipt ${e.id ?? "?"} does not record the audience the claims are bound to`, { need: "audience", ref: e.id ?? "?" });
@@ -2440,11 +2541,14 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
       // convicts another party. A departure is blamed on the agent where the request itself was out of scope, and on the
       // server otherwise, within the grant or not. From the ARIA AP mapping (interop/aria-ap, #159).
       const dv = v03 && !("mediated" in inv) ? inv.declared.value : undefined;
-      if (dv !== undefined && isObj(x.value) && independent(e) && !sameValue(x.value, dv)) {
+      // spec 5.14.1 (v0.3.32): after a narrowing a hop had standing for, a smaller amount in the same unit is the narrowing, not a
+      // departure. Any other departure after a rewrite with standing is the rewriting hops' (narrowing only).
+      const narrowed = rwNarrow && isObj(x.value) && dv !== undefined && withinValue(x.value, dv);
+      if (dv !== undefined && isObj(x.value) && independent(e) && !sameValue(x.value, dv) && !narrowed) {
         const asked = `${id} asked for ${dv.amount} ${dv.unit}, and ${e.observed_by} records ${x.value.amount} ${x.value.unit} executed`;
         const why = requestOutOfScope(dv, x, limited, ap, verify, totals);
         check(why !== null, "violated", "I2", `${asked}; the request itself ${why}`, { blame: "agent" });
-        check(true, "violated", "I2", `${asked}: the executed value departs from the request`, { blame: "server" });
+        check(true, "violated", "I2", `${asked}: the executed value departs from the request`, rb("server"));
       }
       const d = approvalDigest(x);
       if (!byObserver.has(e.observed_by)) byObserver.set(e.observed_by, new Map());
@@ -2582,7 +2686,7 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
           matching = applicable.filter(([, lim]) => lim.unit === unit);
           if (!matching.length) {
             const money = MONEY_UNITS.some(m => unit.startsWith(m)) || x.effect === "financial";
-            check(money, "violated", "I2", `${unit} is not an asset ${node.id} authorizes`, { blame: "agent" });
+            check(money, "violated", "I2", `${unit} is not an asset ${node.id} authorizes`, rb("agent"));
             check(true, "unresolved", "I7", `${node.id} limits this effect in another unit than ${unit}`, { need: "value", ref: node.id });
           }
           ok = true;
@@ -2595,10 +2699,10 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
     // One applicable limit of node for one effect x (spec 7.6 rules 3 to 6). Throws Stop on the first failed check.
     function checkLimit(node, i, lim, x, v, unit, amt, obs, callSum) {
       check("per_effect" in lim && amt > amountUnits(lim.per_effect) && !ap, "violated", "I2",
-        `amount ${v.amount} ${unit} exceeds the per-effect limit ${lim.per_effect} of ${node.id}`, { blame: "agent" });
+        `amount ${v.amount} ${unit} exceeds the per-effect limit ${lim.per_effect} of ${node.id}`, rb("agent"));
       callSum.set(i, (callSum.get(i) ?? 0n) + amt);
       check("per_call" in lim && callSum.get(i) > amountUnits(lim.per_call) && !ap, "violated", "I2",
-        `this call moves ${unitsStr(callSum.get(i))} ${unit}, over the per-call limit ${lim.per_call} of ${node.id}`, { blame: "agent" });
+        `this call moves ${unitsStr(callSum.get(i))} ${unit}, over the per-call limit ${lim.per_call} of ${node.id}`, rb("agent"));
       if (!("per_period" in lim)) return;
       const key = periodKey(node, lim, unit, x.t), start = windowStart(node, lim, x.t);
       let total = (totals.get(key) ?? 0n) + amt;
@@ -2616,7 +2720,7 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
       if (v03 && counted === undefined)
         orderedCharges(lcharges, total > amountUnits(lim.per_period) ? [key] : [], { [key]: total - amt }, amt, { [key]: amountUnits(lim.per_period) }, !!ap, `per-period limit of ${node.id}`);
       check(total > amountUnits(lim.per_period) && !ap, "violated", "I2",
-        `period total ${unitsStr(total)} ${unit} exceeds the per-period limit ${lim.per_period} of ${node.id}`, { blame: "agent" });
+        `period total ${unitsStr(total)} ${unit} exceeds the per-period limit ${lim.per_period} of ${node.id}`, rb("agent"));
       check(counted === undefined && !priorWindows.has(key), "unresolved", "I7",
         `period total for ${node.id} cannot be established: no total from its counting observer for this window and no earlier state`, { need: "period_total", ref: node.id });
       // holds (spec 7.6 rule 6): an earlier call with an unknown outcome may already have spent part of this window. An

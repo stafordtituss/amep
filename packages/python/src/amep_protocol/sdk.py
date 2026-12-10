@@ -17,7 +17,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 from .core import CEILING, DISPOSITIONS, SIGNER_ROLES, approval_digest, canon, digest, signing_input
 
-ROLES = ("issuer", "host", "observer", "approver", "agent", "log", "witness", "timestamp", "beacon")
+ROLES = ("issuer", "host", "observer", "approver", "agent", "log", "witness", "timestamp", "beacon", "forwarder")
 ASSURANCE = ("L0", "L1", "L2", "L3")
 SOURCES = ("curated", "customer", "provider_hint", "judge", "none")
 PRESENCE = ("webauthn", "chat_user", "host_ui", "none")
@@ -182,6 +182,18 @@ def call_statement(id, invocation, observed_by, disposition, effect_count, t, *,
                    "invocation_digest": invocation_digest, "args_digest": args_digest})
 
 
+def forwarding(id, invocation, hop, forwarded_by, to, args_in, args_out, t, *, rewrite="none", invocation_digest=None) -> dict:
+    """One hop's signed account of a call it forwarded (spec 5.14.1, v0.3.32): the digests of the arguments as it received
+    them and as it passed them on, the rewrite it applied (none, redact or narrow), and the party it sent them to."""
+    _one_of("rewrite", rewrite, ("none", "redact", "narrow"))
+    if isinstance(hop, bool) or not isinstance(hop, int) or hop < 1:
+        raise ValueError("hop must be a positive integer")
+    if rewrite == "none" and args_in != args_out:
+        raise ValueError("a hop that changed the arguments must name its rewrite")
+    return _clean({"id": id, "kind": "forwarding", "invocation": invocation, "invocation_digest": invocation_digest, "hop": hop,
+                   "forwarded_by": forwarded_by, "to": to, "args_in": args_in, "args_out": args_out, "rewrite": rewrite, "t": t})
+
+
 def args_digest(arguments) -> str:
     """SHA-256 of the JCS form of a tool call's arguments (spec 5.14), as sent by the host or received by the server."""
     return digest(arguments if arguments is not None else {})
@@ -240,7 +252,7 @@ def packet(*objects, pinned_adapters=None, amep_version="0.2") -> dict:
     member = {"mandate": "mandates", "delegation": "delegations", "intent": "intents",
               "interpretation": "interpretations", "invocation": "invocations", "effect": "effects",
               "approval": "approvals", "revocation": "revocations", "status": "statuses", "finding": "findings",
-              "decision": "decisions", "call_statement": "call_statements", "checkpoint": "checkpoints",
+              "decision": "decisions", "call_statement": "call_statements", "forwarding": "forwardings", "checkpoint": "checkpoints",
               "timestamp": "timestamps", "beacon": "beacons", "closure": "closures", "state": "states", "segment": "segments"}
     out: dict = {"amep_version": amep_version}
     for o in objects:

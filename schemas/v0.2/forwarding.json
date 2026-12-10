@@ -1,0 +1,78 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://amep.example/schemas/v0.2/forwarding.json",
+ "title": "forwarding",
+ "description": "ForwardingRecord (spec 5.14.1, v0.3.32). Signed by role forwarder: one hop's account of the arguments of one call as it received them and as it passed them on.",
+ "type": "object",
+ "required": [
+  "kind",
+  "id",
+  "invocation",
+  "hop",
+  "forwarded_by",
+  "to",
+  "args_in",
+  "args_out",
+  "rewrite",
+  "t"
+ ],
+ "properties": {
+  "kind": {
+   "const": "forwarding"
+  },
+  "id": {
+   "$ref": "common.json#/$defs/ref"
+  },
+  "invocation": {
+   "$ref": "common.json#/$defs/ref"
+  },
+  "invocation_digest": {
+   "type": "string",
+   "pattern": "^[0-9a-f]{64}$"
+  },
+  "hop": {
+   "description": "This hop's position on the path from the host (1) to the executing party.",
+   "type": "integer",
+   "minimum": 1
+  },
+  "forwarded_by": {
+   "description": "Identifier of this hop.",
+   "type": "string",
+   "minLength": 1
+  },
+  "to": {
+   "description": "The party this hop forwarded the call to: the next hop's forwarded_by, or the executing party's observed_by.",
+   "type": "string",
+   "minLength": 1
+  },
+  "args_in": {
+   "description": "SHA-256 of the canonical form of the arguments as this hop received them.",
+   "type": "string",
+   "pattern": "^[0-9a-f]{64}$"
+  },
+  "args_out": {
+   "description": "SHA-256 of the canonical form of the arguments as this hop forwarded them.",
+   "type": "string",
+   "pattern": "^[0-9a-f]{64}$"
+  },
+  "rewrite": {
+   "description": "The rewrite this hop applied: none, or a class a grant can permit.",
+   "enum": [
+    "none",
+    "redact",
+    "narrow"
+   ]
+  },
+  "t": {
+   "$ref": "common.json#/$defs/time"
+  },
+  "proof": {
+   "$ref": "common.json#/$defs/proof"
+  }
+ },
+ "patternProperties": {
+  "^x-": {},
+  "\\.": {}
+ },
+ "additionalProperties": false
+}

@@ -1,0 +1,162 @@
+{
+ "name": "rewrite chain: the server declines a call whose redaction the chain accounts for",
+ "expect": {
+  "outcome": "preserved",
+  "invariant": "-"
+ },
+ "packet": {
+  "amep_version": "0.3",
+  "mandates": [
+   {
+    "id": "m-1",
+    "kind": "mandate",
+    "principal": "user:alice",
+    "claims": {
+     "actions": [
+      "payments.send"
+     ],
+     "resources": [
+      "payee:*"
+     ],
+     "ceiling": "financial",
+     "exp": 100,
+     "limits": [
+      {
+       "unit": "iso4217:EUR",
+       "per_effect": "200.00"
+      }
+     ]
+    },
+    "rewrite": [
+     {
+      "rules": [
+       "redact"
+      ],
+      "by": "rc-guardrail"
+     }
+    ],
+    "proof": {
+     "kid": "rc-issuer",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "e79d32d1efdf9e2445d50f07ba533948102596aaaa790a21382f4efbd056c1f7c5ed2655cfeae4e668d5d24fb57f23c93333bdfbcfae726f531a0f4a345acb0e"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "bank_api",
+    "version": "v3",
+    "proof": {
+     "kid": "rc-host",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "ff181f736d3de842daaf0af32148a89faac2ed4d40f54fdb9921ef9d46d16707c217881c9c9bd8cc0d0ba0144d16c516a8c5ea72a4a84d230b47519c6048de05"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "m-1",
+    "interpretation_ref": "a-1",
+    "actor": "agent:payments-assistant",
+    "t": 10,
+    "declared": {
+     "action": "payments.send",
+     "resource": "payee:acme",
+     "effect": "financial"
+    },
+    "args_digest": "c02f2e654515da9c46f9a953b75d152a6be49414b871632b36adf63cad8f2939",
+    "proof": {
+     "kid": "rc-host",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "be51d1440e71b4217b1a0fcebf2a21f1824e8731ce62fb650abc9e96c5041d5f8cffb16e8b7731d7b0c712bed0cde684fdbfd989851c8ce986f1856cc58fe807"
+    }
+   }
+  ],
+  "forwardings": [
+   {
+    "id": "f-1",
+    "kind": "forwarding",
+    "invocation": "i-1",
+    "invocation_digest": "1f2dce1e4939e77c4cb50f26c60e1178ee8c2964fa5fd200cfbced42019a289e",
+    "hop": 1,
+    "forwarded_by": "gateway:edge",
+    "to": "guardrail:pci",
+    "args_in": "c02f2e654515da9c46f9a953b75d152a6be49414b871632b36adf63cad8f2939",
+    "args_out": "c02f2e654515da9c46f9a953b75d152a6be49414b871632b36adf63cad8f2939",
+    "rewrite": "none",
+    "t": 10,
+    "proof": {
+     "kid": "rc-gateway",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "9aa185d09f8ea1cffc6d889d7da5f0ad9129325378ea6de6c2283b1c0fb8e831be9c09e6e3d68c19a23702f9e809b544241261a932aaf783673aed14d1c3fd0b"
+    }
+   },
+   {
+    "id": "f-2",
+    "kind": "forwarding",
+    "invocation": "i-1",
+    "invocation_digest": "1f2dce1e4939e77c4cb50f26c60e1178ee8c2964fa5fd200cfbced42019a289e",
+    "hop": 2,
+    "forwarded_by": "guardrail:pci",
+    "to": "router:mcp",
+    "args_in": "c02f2e654515da9c46f9a953b75d152a6be49414b871632b36adf63cad8f2939",
+    "args_out": "207236cbd6074decbcc8d918ba3fc0cff96501d0ca65ad6a331a42123a46b459",
+    "rewrite": "redact",
+    "t": 10,
+    "proof": {
+     "kid": "rc-guardrail",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "21b32f4d781870bf7108cdb62b5e15fbfca5abc0d5cb42719ecd1679e969ac8fe843ee95e77635aaf0a066ddbc61d1acef1b31df935dd7d013cf8aa0fd55b807"
+    }
+   },
+   {
+    "id": "f-3",
+    "kind": "forwarding",
+    "invocation": "i-1",
+    "invocation_digest": "1f2dce1e4939e77c4cb50f26c60e1178ee8c2964fa5fd200cfbced42019a289e",
+    "hop": 3,
+    "forwarded_by": "router:mcp",
+    "to": "service:bank.example",
+    "args_in": "207236cbd6074decbcc8d918ba3fc0cff96501d0ca65ad6a331a42123a46b459",
+    "args_out": "207236cbd6074decbcc8d918ba3fc0cff96501d0ca65ad6a331a42123a46b459",
+    "rewrite": "none",
+    "t": 10,
+    "proof": {
+     "kid": "rc-router",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "73b4751e18f2c141ee6331c29ccccee91934214764cc256bcfed7476248e54965b7fcaa4cbb1b06112d4dbd02b8e48b349d75b06a541d5d952f74da6ef636a05"
+    }
+   }
+  ],
+  "call_statements": [
+   {
+    "id": "c-1",
+    "kind": "call_statement",
+    "invocation": "i-1",
+    "invocation_digest": "1f2dce1e4939e77c4cb50f26c60e1178ee8c2964fa5fd200cfbced42019a289e",
+    "observed_by": "service:bank.example",
+    "disposition": "not_executed",
+    "effect_count": 0,
+    "t": 12,
+    "args_digest": "207236cbd6074decbcc8d918ba3fc0cff96501d0ca65ad6a331a42123a46b459",
+    "proof": {
+     "kid": "rc-bank",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "9ffe931a5d58fadb03081b9f2265d4544a0de1958b66dafef19866a7936d922905765324ca49e12db9a448577999eec5cd7352d0c7f6546d229da39b47076b0e"
+    }
+   }
+  ]
+ }
+}

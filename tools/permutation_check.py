@@ -3,7 +3,7 @@
 For every single-packet vector of the three suites, this shuffles every top-level array of the packet (invocations,
 effects, decisions, call statements, closures, revocations and the rest), several times with a fixed seed and once
 reversed, and requires both reference verifiers to return the same verdict record (spec 10.8) as for the packet as
-stored: the same results, in the same order, with the same outcome, invariant, blame and gaps. Only the packet digest
+stored: the same results, in the same order, with the same outcome, invariant, blame, gaps and (v0.3.32) blame_ref. Only the packet digest
 differs, since the bytes do.
 
 Run from the repo root:  python3 -I tools/permutation_check.py [--rounds N]
@@ -27,14 +27,14 @@ SUITES = ["vectors", "interop/approval-path-attacks", "interop/w3c-agent-identit
 def record(res):
     """The parts of a verdict record (spec 10.8) that depend on the evaluation: the verdict and every result, in order."""
     def one(r):
-        return {"id": r.invocation, "outcome": r.outcome, "invariant": r.invariant, "blame": r.blame, "gaps": r.gaps}
+        return {"id": r.invocation, "outcome": r.outcome, "invariant": r.invariant, "blame": r.blame, "gaps": r.gaps, "blame_ref": r.blame_ref}
     v = verdict(res)
     return {"verdict": {k: x for k, x in one(v).items() if k != "id"}, "results": [one(r) for r in res]}
 
 
 def js_record(rs):
     def one(r):
-        return {"id": r["id"], "outcome": r["outcome"], "invariant": r["invariant"], "blame": r["blame"], "gaps": r["gaps"]}
+        return {"id": r["id"], "outcome": r["outcome"], "invariant": r["invariant"], "blame": r["blame"], "gaps": r["gaps"], "blame_ref": r.get("blame_ref")}
     v = next((r for o in ("violated", "unresolved") for r in rs if r["outcome"] == o), rs[0] if rs else None)
     return {"verdict": {k: x for k, x in one(v).items() if k != "id"} if v else None, "results": [one(r) for r in rs]}
 

@@ -76,7 +76,8 @@ BLAME: dict = {}   # vector name -> the party the verdict must blame, written to
 
 
 def facts_ok(r, expect) -> bool:
-    return all(getattr(r, m) == expect[m] for m in ("basis", "with_notice") if m in expect)
+    # v0.3.32 (spec 5.14.1): blame, blame_ref and gaps too, where a vector pins them
+    return all(getattr(r, m) == expect[m] for m in ("basis", "with_notice", "blame", "blame_ref", "gaps") if m in expect)
 
 
 def vectors():
@@ -3277,6 +3278,227 @@ def vectors():
     rxa("a declared value written as a JSON number", ("unresolved", "I7"), asked={"amount": 10, "unit": RX_EUR})
     rxa("a declared value with a member other than amount and unit", ("unresolved", "I7"),
         asked={"amount": "10.00", "unit": RX_EUR, "period_spent": {}})
+    # 28. The signed rewrite chain (spec 5.14.1, v0.3.32), in-toto's link chaining applied to one call. A payment leaves the
+    # host through a gateway, a PCI guardrail and an MCP router before it reaches the bank. Each hop signs a forwarding
+    # record: the digest of the arguments it received and of those it passed on, the rewrite it applied and where it sent
+    # them. Until v0.3.32 a change anywhere on the path was `violated` (I2), blamed on "transport", with no way to say
+    # which hop made it, and an authorized redaction looked the same as tampering.
+    RCI = Signer("rc-issuer", ["issuer"])
+    RCH = Signer("rc-host", ["host"])
+    RCB = Signer("rc-bank", ["observer"])
+    RCG = Signer("rc-gateway", ["forwarder"])
+    RCD = Signer("rc-guardrail", ["forwarder"])
+    RCR = Signer("rc-router", ["forwarder", "observer"])          # the router also signs what it dispatched (spec 5.14 rule 8)
+    RCW = Signer("rc-guardrail-observing", ["forwarder", "observer"])   # a guardrail that also signs receipts
+    RCX = Signer("rc-guardrail-observer-only", ["observer"])      # a key without the forwarder role
+    RCU = Signer("rc-unlisted", ["forwarder"])                    # a key the key set doesn't hold
+    keys[RCI.kid] = {**RCI.public(), "controller": "user:alice"}
+    keys[RCH.kid] = {**RCH.public(), "operator": "op:agent.example"}
+    keys[RCB.kid] = {**RCB.public(), "operator": "op:bank.example"}
+    keys[RCG.kid] = {**RCG.public(), "operator": "op:gateway.example"}
+    keys[RCD.kid] = {**RCD.public(), "operator": "op:guard.example"}
+    keys[RCR.kid] = {**RCR.public(), "operator": "op:router.example"}
+    keys[RCW.kid] = {**RCW.public(), "operator": "op:guard.example"}
+    keys[RCX.kid] = {**RCX.public(), "operator": "op:guard.example"}
+    RC_ARGS = {"payee": "acme", "amount": "120.00", "currency": "EUR", "memo": "card 4111 1111 1111 1111"}
+    RC_A = digest(RC_ARGS)                                         # the host's signed arguments
+    RC_R = digest({**RC_ARGS, "memo": "card **** **** **** 1111"})  # redacted by the guardrail
+    RC_W = digest({**RC_ARGS, "amount": "500.00"})                 # widened
+    RC_P = digest({**RC_ARGS, "payee": "mallory"})                 # another payee
+    RC_T = digest({**RC_ARGS, "memo": "tampered"})                 # changed with no record
+    RC_PATH = (("gateway:edge", "guardrail:pci", RCG), ("guardrail:pci", "router:mcp", RCD), ("router:mcp", "service:bank.example", RCR))
+
+    def rc_hops(g=(RC_A, RC_A, "none"), d=(RC_A, RC_A, "none"), r=(RC_A, RC_A, "none")):
+        """(hop, forwarded_by, to, signer, args_in, args_out, rewrite) for the three hops; the guardrail's is d"""
+        return [(n, fb, to, s, *x) for n, ((fb, to, s), x) in enumerate(zip(RC_PATH, (g, d, r)), 1)]
+
+    RC_REDACT = rc_hops(d=(RC_A, RC_R, "redact"), r=(RC_R, RC_R, "none"))
+
+    def rc(p, hops=None, rewrite=None, executed=None, server_args=None, disposition="completed", observer=RCB, stmts=None,
+           sent=RC_A, deleg_rewrite=None, edit=None, asked=None):
+        """An AMEP 0.3 packet: alice's mandate pays payees up to 200.00 EUR a payment; the host signs the call with its
+        arguments' digest; each hop signs a forwarding record; the bank signs its statement and its receipt."""
+        p.clear()
+        p["amep_version"] = "0.3"
+        claims = {"actions": ["payments.send"], "resources": ["payee:*"], "ceiling": "financial", "exp": 100,
+                  "limits": [{"unit": "iso4217:EUR", "per_effect": "200.00"}]}
+        m = {"id": "m-1", "kind": "mandate", "principal": "user:alice", "claims": claims}
+        if rewrite is not None:
+            m["rewrite"] = rewrite
+        p["mandates"] = [RCI.sign(m, v=2)]
+        auth = "m-1"
+        if deleg_rewrite is not None:
+            p["delegations"] = [RCI.sign({"id": "d-1", "kind": "delegation", "parent": "m-1", "claims": {**claims, "depth": 0}, "rewrite": deleg_rewrite}, v=2)]
+            p["mandates"] = [RCI.sign({**m, "claims": {**claims, "depth": 1}}, v=2)]
+            auth = "d-1"
+        p["interpretations"] = [RCH.sign({"id": "a-1", "kind": "interpretation", "source": "curated", "adapter": "bank_api", "version": "v3"}, v=2)]
+        inv = {"id": "i-1", "kind": "invocation", "authority_ref": auth, "interpretation_ref": "a-1", "actor": "agent:payments-assistant", "t": 10,
+               "declared": {"action": "payments.send", "resource": "payee:acme", "effect": "financial"}}
+        if asked is not None:   # the value the call asks for (spec 5.8.5, v0.3.31)
+            inv["declared"]["value"] = {"amount": asked, "unit": "iso4217:EUR"}
+        if sent is not None:
+            inv["args_digest"] = sent
+        inv = RCH.sign(inv, v=2)
+        p["invocations"] = [inv]
+        hops = rc_hops() if hops is None else hops
+        if hops:
+            p["forwardings"] = [s.sign({"id": f"f-{n}", "kind": "forwarding", "invocation": "i-1", "invocation_digest": digest(inv), "hop": n,
+                                        "forwarded_by": fb, "to": to, "args_in": a_in, "args_out": a_out, "rewrite": rw, "t": 10}, v=2)
+                                for n, fb, to, s, a_in, a_out, rw in hops]
+        x = {"action": "payments.send", "resource": "payee:acme", "effect": "financial", "released": [], "t": 11,
+             "value": {"amount": "120.00", "unit": "iso4217:EUR"}, **(executed or {})}
+        last = hops[-1][5] if hops else RC_A
+        stmt = {"id": "c-1", "kind": "call_statement", "invocation": "i-1", "invocation_digest": digest(inv), "observed_by": "service:bank.example",
+                "disposition": disposition, "effect_count": 1 if disposition == "completed" else 0, "t": 12,
+                "args_digest": last if server_args is None else server_args}
+        p["call_statements"] = [RCB.sign(stmt, v=2)] if stmts is None else [s.sign(b, v=2) for s, b in stmts]
+        if not p["call_statements"]:
+            del p["call_statements"]
+        if disposition == "completed":
+            p["effects"] = [observer.sign({"id": "e-1", "kind": "effect", "invocation": "i-1", "invocation_digest": digest(inv),
+                                           "observed_by": "service:bank.example", "assurance": "L3", "executed": x}, v=2)]
+        if edit:
+            edit(p)
+
+    def rc_resign(p, n, signer, **changes):
+        """forwarding record n, with changes, signed by signer"""
+        body = {k: v for k, v in p["forwardings"][n].items() if k != "proof"}
+        p["forwardings"][n] = signer.sign({**body, **changes}, v=2)
+
+    STAND = [{"rules": ["redact"], "by": RCD.kid}]
+    STAND_NARROW = [{"rules": ["redact", "narrow"], "by": [RCD.kid]}]
+    fwd = lambda ref: {"blame": "forwarder", "blame_ref": [ref]}            # noqa: E731
+    tsp = lambda a, b: {"blame": "transport", "blame_ref": [a, b]}           # noqa: E731
+    gap = lambda need, ref, **kw: {"gaps": [{"need": need, "ref": ref, **kw}]}   # noqa: E731
+
+    # Case 1. A complete chain, and rewrites with standing that stay within the declaration and the grant: preserved.
+    add("rewrite chain: three hops forward the call unchanged", ("preserved", "-"), lambda p, *a: rc(p))
+    add("rewrite chain: a guardrail redacts a card number, with standing for redact", ("preserved", "-"), lambda p, *a:
+        rc(p, hops=RC_REDACT, rewrite=STAND))
+    add("rewrite chain: a guardrail redacts, with standing given to its operator", ("preserved", "-"), lambda p, *a:
+        rc(p, hops=RC_REDACT, rewrite=[{"rules": ["redact"], "operator": "op:guard.example"}]))
+    add("rewrite chain: a guardrail redacts, with standing given by the delegation the call cites", ("preserved", "-"), lambda p, *a:
+        rc(p, hops=RC_REDACT, deleg_rewrite=STAND))
+    add("rewrite chain: a guardrail narrows the amount, with standing for narrow, and the bank pays it within the grant", ("preserved", "-"), lambda p, *a:
+        rc(p, hops=rc_hops(d=(RC_A, RC_R, "narrow"), r=(RC_R, RC_R, "none")), rewrite=STAND_NARROW, executed={"value": {"amount": "100.00", "unit": "iso4217:EUR"}}))
+    add("rewrite chain: a redaction with standing, on a call whose host signed no argument digest", ("preserved", "-"), lambda p, *a:
+        rc(p, hops=RC_REDACT, rewrite=STAND, sent=None))
+
+    # Case 2. Narrowing only: a rewrite with standing whose result exceeds the declaration or the grant is the hop's.
+    add("rewrite chain: a guardrail with standing to narrow widens the amount past the grant's limit", ("violated", "I2"), lambda p, *a:
+        rc(p, hops=rc_hops(d=(RC_A, RC_W, "narrow"), r=(RC_W, RC_W, "none")), rewrite=STAND_NARROW,
+           executed={"value": {"amount": "500.00", "unit": "iso4217:EUR"}}), facts=fwd("f-2"))
+    add("rewrite chain: a guardrail with standing to redact changes the payee", ("violated", "I2"), lambda p, *a:
+        rc(p, hops=rc_hops(d=(RC_A, RC_P, "redact"), r=(RC_P, RC_P, "none")), rewrite=STAND, executed={"resource": "payee:mallory"}),
+        facts=fwd("f-2"))
+    add("rewrite chain: a guardrail with standing to redact makes the bank pay in another asset", ("violated", "I2"), lambda p, *a:
+        rc(p, hops=rc_hops(d=(RC_A, RC_P, "redact"), r=(RC_P, RC_P, "none")), rewrite=STAND,
+           executed={"value": {"amount": "120.00", "unit": "iso4217:USD"}}), facts=fwd("f-2"))
+
+    # Case 3. Standing: a rewrite that no grant on the chain permits to this hop, for this class, is the hop's violation.
+    add("rewrite chain: a guardrail redacts with no standing under the grant", ("violated", "I2"), lambda p, *a: rc(p, hops=RC_REDACT),
+        facts=fwd("f-2"))
+    add("rewrite chain: a guardrail narrows, with standing only to redact", ("violated", "I2"), lambda p, *a:
+        rc(p, hops=rc_hops(d=(RC_A, RC_R, "narrow"), r=(RC_R, RC_R, "none")), rewrite=STAND), facts=fwd("f-2"))
+    add("rewrite chain: a guardrail redacts, with standing given to another hop's key", ("violated", "I2"), lambda p, *a:
+        rc(p, hops=RC_REDACT, rewrite=[{"rules": ["redact"], "by": RCR.kid}]), facts=fwd("f-2"))
+    add("rewrite chain: a guardrail redacts, with standing given to another operator", ("violated", "I2"), lambda p, *a:
+        rc(p, hops=RC_REDACT, rewrite=[{"rules": ["redact"], "operator": "op:router.example"}]), facts=fwd("f-2"))
+    add("rewrite chain: a hop changes the arguments and signs that it applied no rewrite", ("violated", "I2"), lambda p, *a:
+        rc(p, hops=rc_hops(d=(RC_A, RC_R, "none"), r=(RC_R, RC_R, "none")), rewrite=STAND), facts=fwd("f-2"))
+    add("rewrite chain: a grant whose rewrite member names a class outside the vocabulary", ("unresolved", "I7"), lambda p, *a:
+        rc(p, hops=RC_REDACT, rewrite=[{"rules": ["rephrase"], "by": RCD.kid}]), facts=gap("well_formed_evidence", "m-1"))
+
+    # Case 4. An unaccounted change at a link: neither signed record departs, so the link between the two ends is blamed.
+    add("rewrite chain: the arguments change between two hops, with no record of it", ("violated", "I2"), lambda p, *a:
+        rc(p, hops=rc_hops(d=(RC_T, RC_T, "none"), r=(RC_T, RC_T, "none"))), facts=tsp("f-1", "f-2"))
+    add("rewrite chain: the arguments change between the host and the first hop", ("violated", "I2"), lambda p, *a:
+        rc(p, hops=rc_hops(g=(RC_T, RC_T, "none"), d=(RC_T, RC_T, "none"), r=(RC_T, RC_T, "none"))), facts=tsp("i-1", "f-1"))
+    add("rewrite chain: the arguments change between the last hop and the server", ("violated", "I2"), lambda p, *a:
+        rc(p, server_args=RC_T), facts=tsp("f-3", "c-1"))
+    add("rewrite chain: a redaction with standing, then a change between the last hop and the server", ("violated", "I2"), lambda p, *a:
+        rc(p, hops=RC_REDACT, rewrite=STAND, server_args=RC_T), facts=tsp("f-3", "c-1"))
+
+    # Case 5. A chain with a gap: the missing record is named.
+    add("rewrite chain: the middle hop's record is missing", ("unresolved", "I7"), lambda p, *a:
+        rc(p, hops=[h for h in RC_REDACT if h[0] != 2]), facts=gap("forwarding", "guardrail:pci"))
+    add("rewrite chain: the last hop's record is missing", ("unresolved", "I7"), lambda p, *a:
+        rc(p, hops=rc_hops()[:2]), facts=gap("forwarding", "router:mcp"))
+    add("rewrite chain: the first hop's record is missing", ("unresolved", "I7"), lambda p, *a:
+        rc(p, hops=rc_hops()[1:]), facts=gap("forwarding", "-"))
+    add("rewrite chain: a hop forwards to a party whose record is missing", ("unresolved", "I7"), lambda p, *a:
+        rc(p, hops=[(1, "gateway:edge", "proxy:egress", RCG, RC_A, RC_A, "none")] + rc_hops()[1:]), facts=gap("forwarding", "proxy:egress"))
+
+    # Case 6. Forwarding records that don't verify, aren't well formed or aren't bound to the call: as for any record.
+    add("rewrite chain: a forwarding record signed by a key without the forwarder role", ("unresolved", "I7"), lambda p, *a:
+        rc(p, hops=RC_REDACT, rewrite=[{"rules": ["redact"], "by": RCX.kid}], edit=lambda p: rc_resign(p, 1, RCX)),
+        facts=gap("forwarding_signature", "f-2", cause="role"))
+    add("rewrite chain: a forwarding record signed by a key the key set doesn't hold", ("unresolved", "I7"), lambda p, *a:
+        rc(p, hops=RC_REDACT, rewrite=[{"rules": ["redact"], "by": RCU.kid}], edit=lambda p: rc_resign(p, 1, RCU)),
+        facts=gap("forwarding_signature", "f-2", cause="unknown_key"))
+    add("rewrite chain: a forwarding record with a rewrite class outside the vocabulary", ("unresolved", "I7"), lambda p, *a:
+        rc(p, hops=rc_hops(d=(RC_A, RC_R, "rephrase"), r=(RC_R, RC_R, "none")), rewrite=STAND), facts=gap("forwarding", "f-2"))
+    add("rewrite chain: a forwarding record whose hop is not a positive integer", ("unresolved", "I7"), lambda p, *a:
+        rc(p, edit=lambda p: rc_resign(p, 0, RCG, hop=0)), facts=gap("forwarding", "f-1"))
+    add("rewrite chain: a forwarding record bound to another invocation", ("unresolved", "I7"), lambda p, *a:
+        rc(p, edit=lambda p: rc_resign(p, 1, RCD, invocation_digest="0" * 64)), facts=gap("forwarding_binding", "f-2"))
+    add("rewrite chain: two forwarding records claim one hop", ("unresolved", "I7"), lambda p, *a:
+        rc(p, edit=lambda p: p["forwardings"].append(RCG.sign({**{k: v for k, v in p["forwardings"][0].items() if k != "proof"}, "id": "f-1b", "t": 11}, v=2))),
+        facts=gap("forwarding", "f-1b"))
+
+    # Case 7. Prevention: a server that receives other arguments than the host signed, with no valid chain to account for
+    # them, may refuse. Nothing executed under the changed arguments: unresolved (I7), as the nothing-executed sibling.
+    add("rewrite chain: the server refuses arguments a hop rewrote without standing, before executing", ("unresolved", "I7"), lambda p, *a:
+        rc(p, hops=RC_REDACT, disposition="not_executed"), facts=gap("unaltered_call", "i-1"))
+    add("rewrite chain: the server refuses arguments changed between two hops, before executing", ("unresolved", "I7"), lambda p, *a:
+        rc(p, hops=rc_hops(d=(RC_T, RC_T, "none"), r=(RC_T, RC_T, "none")), disposition="not_executed"), facts=gap("unaltered_call", "i-1"))
+    add("rewrite chain: the server declines a call whose redaction the chain accounts for", ("preserved", "-"), lambda p, *a:
+        rc(p, hops=RC_REDACT, rewrite=STAND, disposition="not_executed"))
+
+    # Case 8. Backward compatibility: no chain, the rule of 5.14 rule 3 as before.
+    add("rewrite chain: no forwarding records, and the server received other arguments", ("violated", "I2"), lambda p, *a:
+        rc(p, hops=[], server_args=RC_R), facts={"blame": "transport", "blame_ref": None})
+    add("rewrite chain: no forwarding records, and the server refused other arguments", ("unresolved", "I7"), lambda p, *a:
+        rc(p, hops=[], server_args=RC_R, disposition="not_executed"), facts=gap("unaltered_call", "i-1"))
+
+    # Case 9. I10: a hop on the call's path is not an independent observer of its effect.
+    add("rewrite chain: a payment recorded only by the guardrail that forwarded it", ("unresolved", "I10"), lambda p, *a:
+        rc(p, hops=RC_REDACT, rewrite=[{"rules": ["redact"], "by": RCW.kid}], observer=RCW, stmts=[],
+           edit=lambda p: rc_resign(p, 1, RCW)), facts=gap("independent_observer", "e-1"))
+    add("rewrite chain: a payment shown not executed only by the guardrail that forwarded it", ("unresolved", "I10"), lambda p, *a:
+        rc(p, hops=RC_REDACT, rewrite=[{"rules": ["redact"], "by": RCW.kid}], disposition="not_executed",
+           stmts=[(RCW, {"id": "c-1", "kind": "call_statement", "invocation": "i-1", "observed_by": "guardrail:pci", "disposition": "not_executed",
+                         "effect_count": 0, "t": 12})], edit=lambda p: rc_resign(p, 1, RCW)), facts=gap("independent_observer", "i-1"))
+
+    # Case 11. With the value the call asks for (spec 5.8.5, v0.3.31): a narrowing leaves a smaller amount in the same unit;
+    # any other departure from the request after a rewrite with standing is the hop's, not the server's.
+    RC_L = digest({**RC_ARGS, "amount": "100.00"})               # lowered
+    RC_U = digest({**RC_ARGS, "amount": "150.00"})               # raised within the grant
+    EUR = lambda a: {"value": {"amount": a, "unit": "iso4217:EUR"}}   # noqa: E731
+    add("rewrite chain: a guardrail with standing to narrow lowers the requested amount, and the bank pays the lower amount", ("preserved", "-"), lambda p, *a:
+        rc(p, hops=rc_hops(d=(RC_A, RC_L, "narrow"), r=(RC_L, RC_L, "none")), rewrite=STAND_NARROW, asked="120.00", executed=EUR("100.00")))
+    add("rewrite chain: a guardrail with standing to narrow raises the requested amount within the grant, and the bank pays it", ("violated", "I2"), lambda p, *a:
+        rc(p, hops=rc_hops(d=(RC_A, RC_U, "narrow"), r=(RC_U, RC_U, "none")), rewrite=STAND_NARROW, asked="120.00", executed=EUR("150.00")),
+        facts=fwd("f-2"))
+    add("rewrite chain: a guardrail with standing to narrow raises the requested amount past the grant's limit, and the bank pays it", ("violated", "I2"), lambda p, *a:
+        rc(p, hops=rc_hops(d=(RC_A, RC_W, "narrow"), r=(RC_W, RC_W, "none")), rewrite=STAND_NARROW, asked="120.00", executed=EUR("500.00")),
+        facts=fwd("f-2"))
+    add("rewrite chain: a guardrail with standing only to redact lowers the requested amount", ("violated", "I2"), lambda p, *a:
+        rc(p, hops=rc_hops(d=(RC_A, RC_L, "redact"), r=(RC_L, RC_L, "none")), rewrite=STAND, asked="120.00", executed=EUR("100.00")),
+        facts=fwd("f-2"))
+    add("rewrite chain: a guardrail with standing to narrow lowers the amount in another unit", ("violated", "I2"), lambda p, *a:
+        rc(p, hops=rc_hops(d=(RC_A, RC_L, "narrow"), r=(RC_L, RC_L, "none")), rewrite=STAND_NARROW, asked="120.00",
+           executed={"value": {"amount": "100.00", "unit": "iso4217:USD"}}), facts=fwd("f-2"))
+    add("rewrite chain: the amount changes with no record between the last hop and the bank, which pays the changed amount", ("violated", "I2"), lambda p, *a:
+        rc(p, server_args=RC_U, asked="120.00", executed=EUR("150.00")), facts=tsp("f-3", "c-1"))
+    add("rewrite chain: three hops forward a call that asks for a value, and the bank pays it", ("preserved", "-"), lambda p, *a:
+        rc(p, asked="120.00"))
+
+    # Case 10. A statement from a party on the path is placed at the hop that sent it its arguments (spec 5.14 rule 8).
+    add("rewrite chain: the router signs an unknown outcome for the redacted arguments it received", ("unresolved", "I7"), lambda p, *a:
+        rc(p, hops=RC_REDACT, rewrite=STAND, disposition="outcome_unknown",
+           stmts=[(RCR, {"id": "c-1", "kind": "call_statement", "invocation": "i-1", "observed_by": "router:mcp", "disposition": "outcome_unknown",
+                         "effect_count": 0, "t": 12, "args_digest": RC_R})]), facts=gap("receipt", "i-1"))
     return keys, V
 
 

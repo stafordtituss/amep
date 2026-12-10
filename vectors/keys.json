@@ -1126,5 +1126,79 @@
   ],
   "operator": "op:rx-acc-2.example",
   "controller": "payee:acc-2"
+ },
+ "rc-issuer": {
+  "kid": "rc-issuer",
+  "alg": "Ed25519",
+  "x": "d3ec35557b0114f9a7624ca60d9caf5cdb829777cd67fdaeab2dbf59300f33b2",
+  "roles": [
+   "issuer"
+  ],
+  "controller": "user:alice"
+ },
+ "rc-host": {
+  "kid": "rc-host",
+  "alg": "Ed25519",
+  "x": "cc18155d4a0c1dfac162e94ce64d104d13614b8a3e9acda4cb41bbfa25598d01",
+  "roles": [
+   "host"
+  ],
+  "operator": "op:agent.example"
+ },
+ "rc-bank": {
+  "kid": "rc-bank",
+  "alg": "Ed25519",
+  "x": "8724c016e5530a71175731d4f07ac7d836afcd1dd0bf3e04cc6494ff497d25aa",
+  "roles": [
+   "observer"
+  ],
+  "operator": "op:bank.example"
+ },
+ "rc-gateway": {
+  "kid": "rc-gateway",
+  "alg": "Ed25519",
+  "x": "30ba36262ae0e87feb5c9cd7a73ecaaa67e06a6cce03cc358d5ba99a4eee65ca",
+  "roles": [
+   "forwarder"
+  ],
+  "operator": "op:gateway.example"
+ },
+ "rc-guardrail": {
+  "kid": "rc-guardrail",
+  "alg": "Ed25519",
+  "x": "25c82a2d33218641657fc622d6ae76c73f1c05db9c5724516797295188954db5",
+  "roles": [
+   "forwarder"
+  ],
+  "operator": "op:guard.example"
+ },
+ "rc-router": {
+  "kid": "rc-router",
+  "alg": "Ed25519",
+  "x": "5aeeb7a4f25d94380332cbedacf2a670dff69cbafded24754a87c0d553d016af",
+  "roles": [
+   "forwarder",
+   "observer"
+  ],
+  "operator": "op:router.example"
+ },
+ "rc-guardrail-observing": {
+  "kid": "rc-guardrail-observing",
+  "alg": "Ed25519",
+  "x": "8843b917b5c4273d0fd269c78afc311222308271c13a5a0f7f6df743b4ced92d",
+  "roles": [
+   "forwarder",
+   "observer"
+  ],
+  "operator": "op:guard.example"
+ },
+ "rc-guardrail-observer-only": {
+  "kid": "rc-guardrail-observer-only",
+  "alg": "Ed25519",
+  "x": "0b33be5681fb2cbb09e182bea9cdce53d6efe0a87f6b0b92f34c22cd116a6700",
+  "roles": [
+   "observer"
+  ],
+  "operator": "op:guard.example"
  }
 }
