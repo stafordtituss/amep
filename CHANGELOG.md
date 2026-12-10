@@ -5,6 +5,30 @@ Specification drafts, conformance-suite versions and package versions are listed
 
 
 
+## The signed rewrite chain (suite v0.3.32, unreleased)
+
+Builds on suite v0.3.31. AMEP compared only the two ends of a call's path. A server statement whose `args_digest` differed from the host's signed one was `violated` (I2), blamed on `transport` (`arguments-rewritten-in-transit`), or `unresolved` (I7) when nothing executed (`arguments-rewritten-in-transit--nothing-executed`). So AMEP couldn't say which hop between them (a gateway, a guardrail, a proxy, an MCP router) changed the call, and an authorized rewrite, such as a guardrail redacting a card number, got the same verdict as tampering.
+
+- **Spec 5.14.1, the signed rewrite chain (new).** It applies in-toto's link chaining (each step signs its materials and its products, and the verifier checks that one step's products are the next step's materials) to one tool call.
+  - **ForwardingRecord** (`kind: "forwarding"`, packet member `forwardings`). Each hop that forwards a call signs `invocation`, `hop` (its position, from 1), `forwarded_by`, `to`, `args_in` and `args_out` (each SHA-256 of the JCS form, as `args_digest`), `rewrite` and `t`, with a key of the new role `forwarder` (spec 12.5). A hop that changes nothing still signs, with `args_in` equal to `args_out`.
+  - **Rewrite classes:** `none`, `redact` and `narrow`, a closed vocabulary. Translation and normalisation were left out: they change the digest without changing the call, and a hop that needs them can sign `redact` with standing, since the effect is checked all the same.
+  - **Standing:** a new grant member `rewrite`, `[{ rules, by?, operator? }]`, on a mandate or a delegation. A hop may rewrite for a class only where a grant on the chain names its key (`by`) or its key's operator (`operator`) for that class, as `approval.by` names who may approve (5.10.1).
+  - **The chain walk.** The host's `args_digest` is linked to hop 1's `args_in`, each `args_out` to the next hop's `args_in`, and the `args_out` of the hop whose `to` names a statement's observer to that statement's `args_digest`.
+    - A hop whose `args_in` differs from its `args_out` without standing is `violated` (I2), blamed on `forwarder`.
+    - Two linked digests that differ are `violated` (I2), blamed on `transport`. Neither record shows the change, so the blame names the link, not a party.
+    - A missing record is `unresolved` (I7), need `forwarding`, naming the party whose record is missing.
+    - Unverified, malformed or wrongly bound records are `unresolved` (I7), need `forwarding_signature` (with its `cause`), `forwarding` or `forwarding_binding`.
+  - **Narrowing only.** A rewrite with standing is allowed only if the call as executed stays within the declaration and the grant. A departure the receipt and limit checks find is then blamed on `forwarder`, not on the agent or the server.
+  - **Prevention.** A server that receives other arguments than the host signed, with no valid chain, SHOULD refuse and sign `not_executed`. That is `unresolved` (I7), need `unaltered_call`, as for the nothing-executed case without a chain.
+  - **I10.** A key that signed a forwarding record for a call is not an independent observer of its effect.
+  - **No chain:** rule 3 of 5.14 as before, blamed on `transport`.
+- **Spec 10.5.1, `blame_ref` (new result member).** On a `violated` result a chain decides, it names the hops' forwarding records (`forwarder`) or the two ends of the link (`transport`). Verdict records (10.8) carry it only where it is present, so no existing record changes. Blame `forwarder` and the needs `forwarding`, `forwarding_signature` and `forwarding_binding` are new.
+- **Spec 10.2:** step 9a walks the chain, step 12 adds the hop's key to I10, and steps 13 to 16 name the rewriting hops for a departure after a rewrite with standing. **Appendix E.18:** what the effect can't show (a `narrow` that raises an amount within the grant on a call that declares none), whether a delegation should only narrow its parent's rewriters, and blame when two hops rewrote.
+- **Suite v0.3.32:** 749 core vectors (196 positive, 553 must-reject), 37 new in generator group 27 (`rewrite-chain--*`), with `blame`, `blame_ref` and `gaps` pinned in `expect` where they decide the case. `keys.json` gains eight keys. **No existing vector changes outcome, file or deciding invariant.**
+- **Both reference verifiers, the browser build and both packages.** The Python and JavaScript cores, the browser page, both SDKs (a `forwarding` builder, the `forwarder` role and the `forwardings` packet member) and the verdict-record writers. Both suite checks now also compare `blame`, `blame_ref` and `gaps` where a vector's `expect` gives them. `tools/compare_verifiers.py` and `tools/permutation_check.py` compare `blame_ref`.
+- **Schemas and CDDL:** `forwarding`, the grant member `rewrite`, the packet member `forwardings` and the key role `forwarder`. Three new vectors are deliberately schema-invalid (36 in all).
+- **Regenerated:** the browser verifier, the site, the MCP bundle and `interop/verdict-record/suite/`.
+
 ## Delegation continuity: the claim and the commit, and a revoked middle hop (unreleased)
 
 From Kai Karlstrom's review of open question 2 of the W3C Agent Identity CG delegation-continuity use case: no vector separated the claim (`i-1.t`) from the commit (`e-1.executed.t`). The claim/commit split is his. Four new vectors put a revocation between them (claim 10, revocation 15, commit 20), as in the core suite's `revoked-between-invocation-and-effect--singletary-case-1`. They are the vectors added to w3c-cg/agent-identity#8 at `c2c0ed9`, and `generate.py` reproduces that folder's 27 vectors and `keys.json` byte for byte.

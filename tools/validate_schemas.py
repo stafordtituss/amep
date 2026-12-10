@@ -53,7 +53,11 @@ EXPECTED_INVALID = {"must-reject/malformed-timestamp.json",
                     # v0.3.28: an approval's revocation member with an unknown member (spec 5.10.2), and an empty content
                     # hash on a receipt (spec 5.9.4)
                     "must-reject/approval-withdrawal--an-approval-s-revocation-member-that-is-malformed.json",
-                    "must-reject/integrity--a-content-hash-that-is-not-a-non-empty-string.json"}
+                    "must-reject/integrity--a-content-hash-that-is-not-a-non-empty-string.json",
+                    # v0.3.32: a forwarding record or a grant's rewrite member that is malformed (spec 5.14.1)
+                    "must-reject/rewrite-chain--a-forwarding-record-whose-hop-is-not-a-positive-integer.json",
+                    "must-reject/rewrite-chain--a-forwarding-record-with-a-rewrite-class-outside-the-vocabulary.json",
+                    "must-reject/rewrite-chain--a-grant-whose-rewrite-member-names-a-class-outside-the-vocabulary.json"}
 
 def _no_dups(pairs):
     if len({k for k, _ in pairs}) != len(pairs):

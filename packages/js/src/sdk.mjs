@@ -79,6 +79,16 @@ export function callStatement(id, invocationId, observedBy, disposition, effectC
     effect_count: effectCount, t, invocation_digest: invocationDigest, args_digest: argsDigest });
 }
 
+/** One hop's signed account of a call it forwarded (spec 5.14.1, v0.3.32): the digests of the arguments as it received them
+ * and as it passed them on, the rewrite it applied (none, redact or narrow), and the party it sent them to. */
+export function forwarding(id, invocationId, hop, forwardedBy, to, argsIn, argsOut, t, { rewrite = "none", invocationDigest } = {}) {
+  oneOf("rewrite", rewrite, ["none", "redact", "narrow"]);
+  if (!Number.isInteger(hop) || hop < 1) throw new Error("hop must be a positive integer");
+  if (rewrite === "none" && argsIn !== argsOut) throw new Error("a hop that changed the arguments must name its rewrite");
+  return clean({ id, kind: "forwarding", invocation: invocationId, invocation_digest: invocationDigest, hop, forwarded_by: forwardedBy, to,
+    args_in: argsIn, args_out: argsOut, rewrite, t });
+}
+
 /** SHA-256 of the JCS form of a tool call's arguments (spec 5.14), as sent by the host or received by the server. */
 export const argsDigest = args => digest(args ?? {});
 
@@ -113,7 +123,7 @@ export function decision(invocationId, outcome, mode, phase,
 
 const MEMBER = { mandate: "mandates", delegation: "delegations", intent: "intents", interpretation: "interpretations",
   invocation: "invocations", effect: "effects", approval: "approvals", revocation: "revocations", status: "statuses",
-  finding: "findings", decision: "decisions", call_statement: "call_statements", checkpoint: "checkpoints",
+  finding: "findings", decision: "decisions", call_statement: "call_statements", forwarding: "forwardings", checkpoint: "checkpoints",
   timestamp: "timestamps", beacon: "beacons", closure: "closures", state: "states", segment: "segments" };
 
 /** Group objects into a packet (spec 5.2) by kind, keeping their order. */

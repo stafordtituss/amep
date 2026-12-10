@@ -81,6 +81,12 @@
     "$ref": "call_statement.json"
    }
   },
+  "forwardings": {
+   "type": "array",
+   "items": {
+    "$ref": "forwarding.json"
+   }
+  },
   "checkpoints": {
    "type": "array",
    "items": {

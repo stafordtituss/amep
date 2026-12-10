@@ -4,7 +4,7 @@ import { createPublicKey, createPrivateKey, generateKeyPairSync, sign as edSign,
 import { writeFileSync, existsSync } from "node:fs";
 import { canon, stripProof, signingInput, evaluate, verdict, SIGNER_ROLES } from "./core.mjs";
 
-export const ROLES = ["issuer", "host", "observer", "approver", "agent", "log", "witness", "timestamp", "beacon"];
+export const ROLES = ["issuer", "host", "observer", "approver", "agent", "log", "witness", "timestamp", "beacon", "forwarder"];
 const SPKI_PREFIX = Buffer.from("302a300506032b6570032100", "hex"); // DER prefix of an Ed25519 public key
 
 /** Signature check for core.evaluate: true when obj's proof verifies under key (a key-set entry). */

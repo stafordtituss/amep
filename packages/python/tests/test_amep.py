@@ -80,6 +80,29 @@ class SdkTest(unittest.TestCase):
         e0 = H.sign(sdk.effect("e-0", "i-0", "server:tickets", "L1", sdk.effect_body("tickets.update", "tickets:issue/1", "write_shared", 6)), v=2)
         self.assertEqual(run(e0)["i-0"], ("unresolved", "I10"))
 
+    def test_rewrite_chain(self):
+        # spec 5.14.1 (v0.3.32): a guardrail that redacts the arguments signs a forwarding record. With standing under the
+        # grant the call is preserved; without it, the rewrite is the guardrail's violation, and the blame names its record.
+        from amep_protocol import sdk, evaluate, verdict
+        I, H, O = sdk.Key.generate("issuer-x", ["issuer"]), sdk.Key.generate("host-x", ["host"]), sdk.Key.generate("obs-x", ["observer"])
+        G = sdk.Key.generate("guard-x", ["forwarder"])
+        keys = sdk.keyset(I, H, O, G)
+        sent, redacted = sdk.args_digest({"path": "notes.txt", "token": "s3cr3t"}), sdk.args_digest({"path": "notes.txt", "token": "***"})
+        a = H.sign(sdk.interpretation("a-1", "fs", "1"), v=2)
+        i = H.sign(sdk.invocation("i-1", "m-1", "a-1", 10, "fs.write", "repo:notes.txt", "write_local", args_digest=sent), v=2)
+        f = G.sign(sdk.forwarding("f-1", "i-1", 1, "guardrail:secrets", "server:fs", sent, redacted, 10, rewrite="redact"), v=2)
+        c = O.sign(sdk.call_statement("c-1", "i-1", "server:fs", "completed", 1, 12, args_digest=redacted), v=2)
+        e = O.sign(sdk.effect("e-1", "i-1", "server:fs", "L1", sdk.effect_body("fs.write", "repo:notes.txt", "write_local", 11)), v=2)
+
+        def run(**grant):
+            m = I.sign({**sdk.mandate("m-1", "user:x", sdk.claims(["fs.write"], ["repo:*"], "write_local", 2000000000)), **grant}, v=2)
+            return verdict(evaluate(sdk.packet(m, a, i, f, c, e, amep_version="0.3"), keys))
+        self.assertEqual(run(rewrite=[{"rules": ["redact"], "by": "guard-x"}]).outcome, "preserved")
+        r = run()
+        self.assertEqual((r.outcome, r.invariant, r.blame, r.blame_ref), ("violated", "I2", "forwarder", ["f-1"]))
+        with self.assertRaises(ValueError):
+            sdk.forwarding("f-2", "i-1", 1, "guardrail:secrets", "server:fs", sent, redacted, 10)
+
     def test_round_trip_preserved(self):
         p, keys = build()
         self.assertEqual(verdict(evaluate(p, keys)).outcome, "preserved")

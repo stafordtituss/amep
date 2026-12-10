@@ -124,6 +124,13 @@ GRANT_REVOCATION = {"type": "object", "additionalProperties": False, "minPropert
                                    "max_lag": {"description": "How many entries the call's checkpoint may trail the effect's (spec 5.12.7, v0.3.24).", "type": "integer", "minimum": 0},
                                    "staple": {"description": "The gate must staple a valid signed status of this grant (spec 5.12.6, v0.3.24).", "type": "boolean"},
                                    "by": {"description": "Keys or groups with standing to revoke or to vouch for this grant (spec 5.12.5, v0.3.23).", "oneOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}]}}}
+# spec 5.14.1 (v0.3.32): who may rewrite a call's arguments in transit, per rewrite class
+GRANT_REWRITE = {"description": "Hops that may rewrite the arguments of calls under this grant, by key (by) or operator, per rewrite class (spec 5.14.1, v0.3.32).",
+                 "type": "array", "minItems": 1, "items": {"type": "object", "additionalProperties": False, "required": ["rules"],
+                 "anyOf": [{"required": ["by"]}, {"required": ["operator"]}],
+                 "properties": {"rules": {"type": "array", "minItems": 1, "uniqueItems": True, "items": {"enum": ["redact", "narrow"]}},
+                                "by": {"oneOf": [{"type": "string", "minLength": 1}, {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}}]},
+                                "operator": {"oneOf": [{"type": "string", "minLength": 1}, {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}}]}}}}
 schemas["mandate"] = obj("mandate", "PrincipalMandate (spec 5.4). Signed by a key with role issuer.", ["id", "principal", "claims"], {
     "id": ref("ref"), "principal": {"type": "string"}, "issuer": {"type": "string"}, "subject_agent": {"type": "string"},
     "claims": ref("claims"),
@@ -146,6 +153,7 @@ schemas["mandate"] = obj("mandate", "PrincipalMandate (spec 5.4). Signed by a ke
                  "additionalProperties": False, "required": ["by"], "properties": {"by": {"oneOf": [{"type": "string", "minLength": 1}, {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}}]}}},
     "influence": {"description": "Calls under this grant must name all the untrusted content they were given (spec 5.9.4, v0.3.28).", "type": "object",
                   "additionalProperties": False, "required": ["required"], "properties": {"required": {"type": "boolean"}}},
+    "rewrite": GRANT_REWRITE,
     "token": ref("token"), "proof": ref("proof")}, "mandate")
 schemas["delegation"] = obj("delegation", "Delegation (spec 5.5). Signed by a key with role issuer or host.", ["id", "parent", "claims"], {
     "id": ref("ref"), "parent": ref("ref"), "delegate": {"type": "string"}, "claims": ref("claims"),
@@ -167,6 +175,7 @@ schemas["delegation"] = obj("delegation", "Delegation (spec 5.5). Signed by a ke
                  "additionalProperties": False, "required": ["by"], "properties": {"by": {"oneOf": [{"type": "string", "minLength": 1}, {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}}]}}},
     "influence": {"description": "Calls under this grant must name all the untrusted content they were given (spec 5.9.4, v0.3.28).", "type": "object",
                   "additionalProperties": False, "required": ["required"], "properties": {"required": {"type": "boolean"}}},
+    "rewrite": GRANT_REWRITE,
     "token": ref("token"), "proof": ref("proof")}, "delegation")
 schemas["intent"] = obj("intent", "IntentCertificate (spec 5.6).", ["id", "claims"], {
     "id": ref("ref"), "prompt_ref": ref("ref"), "claims": ref("claims"),
@@ -209,6 +218,17 @@ schemas["call_statement"] = obj("call_statement", "CallStatement (spec 5.14). Si
     "effect_count": {"type": "integer", "minimum": 0}, "t": ref("time"),
     "dispatched": {"description": "Whether the call left the party that dispatches it (spec 5.14, v0.3.21). false only with not_executed.", "type": "boolean"},
     "invocation_digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"}, "args_digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"}, "source": ref("source"), "proof": ref("proof")}, "call_statement")
+schemas["forwarding"] = obj("forwarding", "ForwardingRecord (spec 5.14.1, v0.3.32). Signed by role forwarder: one hop's account of the arguments of one call as it received them and as it passed them on.",
+    ["id", "invocation", "hop", "forwarded_by", "to", "args_in", "args_out", "rewrite", "t"], {
+    "id": ref("ref"), "invocation": ref("ref"),
+    "invocation_digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "hop": {"description": "This hop's position on the path from the host (1) to the executing party.", "type": "integer", "minimum": 1},
+    "forwarded_by": {"description": "Identifier of this hop.", "type": "string", "minLength": 1},
+    "to": {"description": "The party this hop forwarded the call to: the next hop's forwarded_by, or the executing party's observed_by.", "type": "string", "minLength": 1},
+    "args_in": {"description": "SHA-256 of the canonical form of the arguments as this hop received them.", "type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "args_out": {"description": "SHA-256 of the canonical form of the arguments as this hop forwarded them.", "type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "rewrite": {"description": "The rewrite this hop applied: none, or a class a grant can permit.", "enum": ["none", "redact", "narrow"]},
+    "t": ref("time"), "proof": ref("proof")}, "forwarding")
 schemas["approval"] = obj("approval", "ApprovalBinding (spec 5.10). Signed by role approver. The digest excludes t. Exactly one of effect_digest and effect_digests (an operation approval, v0.3). A max_value (a capped approval, v0.3) goes only beside effect_digest, which then excludes value.amount too.", ["id", "presence"], {
     "id": ref("ref"), "effect_digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
     "effect_digests": {"type": "array", "minItems": 1, "items": {"type": "string", "pattern": "^[0-9a-f]{64}$"}},
@@ -321,7 +341,7 @@ schemas["packet"] = obj("packet", "A packet of AMEP objects submitted for evalua
     "amep_version": {"type": "string"}, "mandates": arr("mandate"), "delegations": arr("delegation"), "intents": arr("intent"),
     "interpretations": arr("interpretation"), "invocations": arr("invocation"), "effects": arr("effect"),
     "approvals": arr("approval"), "revocations": arr("revocation"), "statuses": arr("status"), "findings": arr("finding"),
-    "decisions": arr("decision"), "call_statements": arr("call_statement"), "checkpoints": arr("checkpoint"), "inclusions": arr("inclusion"),
+    "decisions": arr("decision"), "call_statements": arr("call_statement"), "forwardings": arr("forwarding"), "checkpoints": arr("checkpoint"), "inclusions": arr("inclusion"),
     "timestamps": arr("timestamp"), "beacons": arr("beacon"),
     "closures": arr("closure"), "states": arr("state"), "segments": arr("segment"), "pinned_adapters": {"type": "object", "additionalProperties": {"type": "string"}}})
 schemas["keyset"] = {
@@ -334,7 +354,7 @@ schemas["keyset"] = {
                        "operator": {"type": "string", "minLength": 1, "description": "Identifier of the organisation that controls this key (spec 12.5). Keys with the same operator are one party for observer independence (I10)."},
                        "clock_skew": {"type": "number", "minimum": 0, "description": "The most, in seconds, by which the times this key's signer reports may differ from true time (spec 5.12.2, v0.3.4). Verifiers refuse a value above 3600 as malformed."},
                        "controller": {"type": "string", "minLength": 1, "description": "Identifier of the party that holds this key, such as an agent or a person (spec 12.5, v0.3.13). Used to check who may delegate (spec 5.5) and whose signature an actor_proof is (spec 5.8.4)."},
-                       "roles": {"type": "array", "minItems": 1, "items": {"enum": ["issuer", "host", "observer", "approver", "agent", "log", "witness", "timestamp", "beacon"]}},
+                       "roles": {"type": "array", "minItems": 1, "items": {"enum": ["issuer", "host", "observer", "approver", "agent", "log", "witness", "timestamp", "beacon", "forwarder"]}},
                        "accuracy": {"type": "number", "minimum": 0, "maximum": 3600, "description": "For a key with role beacon: seconds either side of a round's t (spec 5.12.8, v0.3.25)."},
                        "nbf": {"$ref": C + "time"}, "exp": {"$ref": C + "time"}, "revoked": {"type": "boolean"},
                        "revoked_at": {"description": "The instant from which this key signs nothing (spec 12.4, v0.3.22).", "$ref": C + "time"},
