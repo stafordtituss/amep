@@ -126,6 +126,9 @@ GRANT_REVOCATION = {"type": "object", "additionalProperties": False, "minPropert
                                    "log": {"description": "The revocation log whose order decides when a revocation of this grant takes effect (spec 5.12.7, v0.3.24).", "type": "string"},
                                    "max_lag": {"description": "How many entries the call's checkpoint may trail the effect's (spec 5.12.7, v0.3.24).", "type": "integer", "minimum": 0},
                                    "staple": {"description": "The gate must staple a valid signed status of this grant (spec 5.12.6, v0.3.24).", "type": "boolean"},
+                                   "effective": {"description": "When a revocation of this grant takes effect: its stated time, its registration in a log, or a witness quorum having seen it (spec 5.12.11, v0.3.33).", "enum": ["issued", "registered", "witnessed"]},
+                                   "trust_post_view": {"description": "Accept a checkpoint an effect receipt cites as its signer's latest view, named in the basis (spec 5.12.7, v0.3.33).", "type": "boolean"},
+                                   "status_source": {"description": "The weakest source a status may come from to clear an action (spec 5.12.12, v0.3.33).", "enum": ["cache", "statement", "log"]},
                                    "by": {"description": "Keys or groups with standing to revoke or to vouch for this grant (spec 5.12.5, v0.3.23).", "oneOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}]}}}
 # spec 5.14.1 (v0.3.32): who may rewrite a call's arguments in transit, per rewrite class
 GRANT_REWRITE = {"description": "Hops that may rewrite the arguments of calls under this grant, by key (by) or operator, per rewrite class (spec 5.14.1, v0.3.32).",
@@ -244,6 +247,7 @@ schemas["approval"] = obj("approval", "ApprovalBinding (spec 5.10). Signed by ro
     "issued_at": {"description": "The approver's claimed time of signing (spec 5.10, v0.3.28): places the approval in its key's interval.", "$ref": C + "time"},
     "revocation": {"description": "Who may withdraw this approval, and the revocation log its withdrawals are ordered by (spec 5.10.2, v0.3.28).", "type": "object",
                    "additionalProperties": False, "minProperties": 1, "properties": {"log": {"type": "string", "minLength": 1}, "max_lag": {"type": "integer", "minimum": 0},
+                   "trust_post_view": {"type": "boolean"},
                    "by": {"oneOf": [{"type": "string", "minLength": 1}, {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}}]}}},
     "findings": {"description": "For a principal's confirmation: the ids of the findings, or of the receipts of untrusted content (v0.3.28), the principal was shown (spec 5.11, v0.3.3).",
                  "type": "array", "minItems": 1, "items": ref("ref")},
@@ -260,6 +264,7 @@ schemas["finding"] = obj("finding", "ContentFinding (spec 5.11). Counts as trust
     "proof": ref("proof")}, "finding")
 schemas["revocation"] = obj("revocation", "Revocation (spec 5.12). Signed by role issuer; unsigned revocations on a chain make it unresolved. Its target may be an approval (a withdrawal, spec 5.10.2, v0.3.28), which the approver's own key may sign.", ["target", "t"], {
     "id": ref("ref"), "target": ref("ref"), "t": ref("time"), "reason": {"type": "string"},
+    "precision": {"description": "Its stated time is truncated to this many seconds, so it may be up to that much later (spec 5.12.11, v0.3.33).", "type": "integer", "minimum": 1, "maximum": 86400},
     "fresh": {"description": "Digest of a beacon round or timestamp this record commits to: it was made no earlier than that time (spec 5.12.8, v0.3.25).", "type": "string", "pattern": "^[0-9a-f]{64}$"},
     "signer": {"description": "The group that signs this record as a body, with proofs (spec 12.5.2, v0.3.23).", "type": "string"},
     "proofs": {"description": "A proof set: one version-2 proof per member of the signer group (spec 12.5.2, v0.3.23).", "type": "array", "minItems": 1, "items": ref("proof")}, "proof": ref("proof")}, "revocation")
@@ -269,6 +274,7 @@ schemas["status"] = obj("status", "Revocation status assertion (spec 5.12). Sign
     "ended_at": ref("time"), "exp": {"description": "Until when the status may be relied on, as a staple (spec 5.12.6, v0.3.24).", "$ref": C + "time"},
     "lookup": {"description": "answered, or a signed account of a lookup that gave no answer or was never made (spec 5.12.6, v0.3.24).", "enum": ["answered", "unavailable", "not_attempted"]},
     "retry_after": {"description": "When an unavailable lookup can be retried (spec 5.12.6, v0.3.24).", "$ref": C + "time"},
+    "source": {"description": "Where the answer came from: a live cache, a signed statement, or a transparency log (spec 5.12.12, v0.3.33).", "enum": ["cache", "statement", "log"]},
     "signer": {"description": "The group that signs this record as a body, with proofs (spec 12.5.2, v0.3.23).", "type": "string"},
     "proofs": {"description": "A proof set: one version-2 proof per member of the signer group (spec 12.5.2, v0.3.23).", "type": "array", "minItems": 1, "items": ref("proof")}, "proof": ref("proof")}, "status")
 schemas["decision"] = obj("decision", "ContinuityDecision (spec 5.13). Signed by role host.", ["invocation", "outcome", "phase"], {
@@ -298,6 +304,9 @@ schemas["timestamp"] = obj("timestamp", "A signed statement that a record existe
     "digest": {"description": "Digest of the record it stamps.", "type": "string", "pattern": "^[0-9a-f]{64}$"}, "t": ref("time"),
     "accuracy": {"description": "Seconds either side of t (RFC 3161 accuracy, Roughtime radius).", "type": "number", "minimum": 0, "maximum": 3600},
     "proof": ref("proof")}, "timestamp")
+schemas["witnessing"] = obj("witnessing", "A witness's signed statement that it had seen a checkpoint by a time (spec 5.12.11, v0.3.33). Signed by role witness.",
+    ["checkpoint", "t"], {"checkpoint": {"description": "Digest of the checkpoint, without its proof and cosignatures.", "type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "t": ref("time"), "proof": ref("proof")}, "witnessing")
 schemas["beacon"] = obj("beacon", "A public randomness beacon round (spec 5.12.8, v0.3.25), mapped by an adapter from drand or a NIST Interoperable Randomness Beacon pulse. Signed by role beacon.",
     ["source", "round", "value", "t"], {
     "source": {"type": "string", "minLength": 1}, "round": {"type": "integer", "minimum": 0},
@@ -345,7 +354,7 @@ schemas["packet"] = obj("packet", "A packet of AMEP objects submitted for evalua
     "interpretations": arr("interpretation"), "invocations": arr("invocation"), "effects": arr("effect"),
     "approvals": arr("approval"), "revocations": arr("revocation"), "statuses": arr("status"), "findings": arr("finding"),
     "decisions": arr("decision"), "call_statements": arr("call_statement"), "forwardings": arr("forwarding"), "checkpoints": arr("checkpoint"), "inclusions": arr("inclusion"),
-    "timestamps": arr("timestamp"), "beacons": arr("beacon"),
+    "timestamps": arr("timestamp"), "beacons": arr("beacon"), "witnessings": arr("witnessing"),
     "closures": arr("closure"), "states": arr("state"), "segments": arr("segment"), "pinned_adapters": {"type": "object", "additionalProperties": {"type": "string"}}})
 schemas["keyset"] = {
     "$schema": "https://json-schema.org/draft/2020-12/schema", "$id": BASE + "keyset.json", "title": "keyset",

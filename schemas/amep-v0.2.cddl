@@ -22,6 +22,7 @@ amep-packet = {
   ? inclusions: [* inclusion]                  ; spec 5.12.7 (v0.3.24)
   ? timestamps: [* timestamp]                  ; spec 5.12.8 (v0.3.25)
   ? beacons: [* beacon]                        ; spec 5.12.8 (v0.3.25)
+  ? witnessings: [* witnessing]                ; spec 5.12.11 (v0.3.33)
   ? closures: [* effect-closure]               ; spec 5.16 (v0.3.26)
   ? states: [* state-record]                   ; spec 10.7.1 (v0.3.26)
   ? segments: [* egress-segment]               ; spec 5.16.1 (v0.3.27)
@@ -131,6 +132,9 @@ principal-mandate = {                          ; [issuer]
 
 grant-revocation = {                           ; on a mandate or a delegation (spec 5.12)
   ? status_ref: tstr, ? window: uint / float, ? by: lifecycle-signers, ? log: tstr, ? max_lag: uint, ? staple: bool
+  ? effective: "issued" / "registered" / "witnessed"   ; v0.3.33 (spec 5.12.11)
+  ? trust_post_view: bool                      ; v0.3.33 (spec 5.12.7)
+  ? status_source: "cache" / "statement" / "log"   ; v0.3.33 (spec 5.12.12)
 }                                              ; window (spec 5.12.1); by (5.12.5, v0.3.23); log, max_lag (5.12.7) and staple (5.12.6), v0.3.24
 
 delegation = {                                 ; [issuer, host]
@@ -278,7 +282,7 @@ approval = {                                   ; [approver]
   ? spent_at: "execution" / "dispatch"         ; when the single-use approval is spent (v0.3.21); execution by default
   ? findings: [+ ref]                          ; v0.3.3: a principal's confirmation names the findings shown (spec 5.11); v0.3.28: or receipts
   ? issued_at: amep-time                       ; v0.3.28: the approver's claimed time of signing (spec 5.10)
-  ? revocation: { ? log: tstr .size (1..1024), ? max_lag: uint, ? by: lifecycle-signers }   ; v0.3.28: withdrawal (spec 5.10.2)
+  ? revocation: { ? log: tstr .size (1..1024), ? max_lag: uint, ? trust_post_view: bool, ? by: lifecycle-signers }   ; v0.3.28: withdrawal (spec 5.10.2)
   ? proof: proof
   * extension-key => any
 }
@@ -288,6 +292,7 @@ revocation = {                                 ; [issuer]; target may be an appr
   target: ref
   t: amep-time
   ? reason: tstr
+  ? precision: 1..86400                        ; v0.3.33: its time is truncated to this many seconds (spec 5.12.11)
   ? fresh: hex-digest                          ; v0.3.25: a beacon round or timestamp it commits to (spec 5.12.8)
   ? signer: tstr, ? proofs: [+ proof]          ; v0.3.23: signed by a group as a body (spec 12.5.2), instead of proof
   ? proof: proof
@@ -303,6 +308,7 @@ revocation-status = {                          ; [issuer]
   ? exp: amep-time                             ; v0.3.24: until when it may be relied on, as a staple (spec 5.12.6)
   ? lookup: "answered" / "unavailable" / "not_attempted"   ; v0.3.24 (spec 5.12.6)
   ? retry_after: amep-time                     ; v0.3.24: when an unavailable lookup can be retried
+  ? source: "cache" / "statement" / "log"      ; v0.3.33: where the answer came from (spec 5.12.12)
   ? signer: tstr, ? proofs: [+ proof]          ; v0.3.23: signed by a group as a body (spec 12.5.2), instead of proof
   ? proof: proof
 }
@@ -356,6 +362,14 @@ timestamp = {                                  ; [timestamp] spec 5.12.8 (v0.3.2
   digest: hex-digest
   t: amep-time
   accuracy: (0..3600) / (0.0..3600.0)          ; seconds (RFC 3161 accuracy, Roughtime radius)
+  ? proof: proof
+  * extension-key => any
+}
+
+witnessing = {                                 ; [witness] spec 5.12.11 (v0.3.33): a witness had seen this checkpoint by t
+  kind: "witnessing"
+  checkpoint: hex-digest
+  t: amep-time
   ? proof: proof
   * extension-key => any
 }

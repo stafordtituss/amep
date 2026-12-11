@@ -25,6 +25,12 @@
   "reason": {
    "type": "string"
   },
+  "precision": {
+   "description": "Its stated time is truncated to this many seconds, so it may be up to that much later (spec 5.12.11, v0.3.33).",
+   "type": "integer",
+   "minimum": 1,
+   "maximum": 86400
+  },
   "fresh": {
    "description": "Digest of a beacon round or timestamp this record commits to: it was made no earlier than that time (spec 5.12.8, v0.3.25).",
    "type": "string",

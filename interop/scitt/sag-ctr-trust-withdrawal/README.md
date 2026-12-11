@@ -61,15 +61,21 @@ Without the precision statements, v0.3.20 would leave cases 1, 2, 3 and 7 unreso
 - **`EffectiveUTC`** (here 15:21:56.909): the operational time. It is the registry's own signed claim, and the time an enforcement point acts on. In AMEP it is the `revoked_at` of the registry's answer, as in cases 3, 4 and 8.
 - **The ledger entry** (16:40:02): checkable by anyone, and an upper bound. The withdrawal existed no later than that.
 
-AMEP 0.3.9 can make the ledger itself the order. A grant names the ledger as its revocation log (spec 5.12.7). The withdrawal then takes effect at its position in the ledger, proven by an RFC 9162 inclusion proof against witnessed checkpoints. The call cites the checkpoint it saw before executing, and the deployment target cites one seen after. No clock is consulted, and the time can't be backdated. Three cases show what that settles, and what it leaves to the effective time:
+AMEP 0.3.9 can make the ledger itself the order. A grant names the ledger as its revocation log (spec 5.12.7). The withdrawal then takes effect at its position in the ledger, proven by an RFC 9162 inclusion proof against witnessed checkpoints. No clock is consulted, and the withdrawal's time can't be backdated.
 
-| # | Deployment | What the records cite | Verdict |
+**What each record proves (suite v0.3.33).** Tiago Pinto pointed out on scitt@ietf.org (11 December 2026) that the two directions are not symmetric. A checkpoint the call cites before executing shows that the call saw it: a revocation already in it came first. A checkpoint a later record cites is only a *not-before* bound for that record. It shows the record was signed after the ledger had that many entries, not that the ledger had no more, and an older witnessed checkpoint stays valid to cite. What places the deployment before the withdrawal is a *not-after* bound for the deployment: its own record included in the ledger below the withdrawal's entry. Until v0.3.33, case 9 below came out preserved on the second kind of citation alone. Five cases show the difference:
+
+| # | Deployment | What the records show | Verdict |
 |---|---|---|---|
-| 9 | 16:00: after the cache update, before the ledger entry | The call and the deployment target both saw the ledger at 5 entries; the withdrawal is entry 5 | **preserved** on the ledger's order. By the registry's own effective time it was already withdrawn (case 3), but the ledger can prove that only from its entry onwards. |
+| 9 | 16:00: after the cache update, before the ledger entry | The call and the deployment target both cite the ledger at 5 entries; the withdrawal is entry 5 | **unresolved** (I6): need `ordering`, cause `post_checkpoint_not_after`. Preserved until v0.3.33. |
+| 9b | 17:00: after the ledger entry | The same two citations, at 5 entries | **unresolved** (I6), the same as case 9. Until v0.3.33 it was preserved too, so the verdict turned on which checkpoint the deployment target chose to cite. |
+| 12 | 16:00 | The deployment target's own record is entry 4 of the ledger, before the withdrawal at entry 5 | **preserved** on the ledger's order: inclusion is a not-after bound for the deployment, and no citation is assumed to be anyone's latest view. |
 | 10 | 17:00 | The call saw the ledger at 6 entries, which include the withdrawal | **violated** (I6). The order comes from the ledger, with no clock, and the call itself cited a ledger state that contained the withdrawal. |
-| 11 | 16:30 | The call saw 5 entries; nothing after the deployment cites the ledger | **unresolved** (I6): need `ordering`, naming the ledger and the range [5, –] |
+| 11 | 16:30 | The call saw 5 entries; nothing after the deployment shows a ledger position | **unresolved** (I6): need `ordering`, naming the ledger and the range [5, –] |
 
-Cases 3 and 9 are the same deployment and give opposite verdicts, which is Dick's point in two packets. The operational time decides enforcement, and the ledger decides what a third party can prove without trusting the registry's clock. So the payload should carry both:
+A grant can instead accept the second kind of citation, by setting `revocation.trust_post_view: true`. The result then names what it assumed, in its basis: `observer_latest_view:<kid>` for the key that cited the checkpoint.
+
+Cases 3 and 12 are the same deployment and give opposite verdicts, which is Dick's point in two packets. The operational time decides enforcement, and the ledger decides what a third party can prove without trusting the registry's clock. So the payload should carry both:
 - `EffectiveUTC`, for the operational fact (in production since 8 December);
 - the ledger entry, for the bound.
 

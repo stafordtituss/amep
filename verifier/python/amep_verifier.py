@@ -1729,11 +1729,14 @@ def vectors():
         c = LOGK.sign(body, v=2)
         return {**c, "cosignatures": [w.sign(body, v=2)["proof"] for w in wits]} if wits else c
 
-    def logged_case(p, index=None, pre=None, post=None, wits=WIT[:2], issued=5, proof=True, bad_path=False, lag=None, fork=False):
-        rev = {"log": "log:revocations", **({"max_lag": lag} if lag is not None else {})}
+    def logged_case(p, index=None, pre=None, post=None, wits=WIT[:2], issued=5, proof=True, bad_path=False, lag=None, fork=False, effect_at=None, trust=False):
+        rev = {"log": "log:revocations", **({"max_lag": lag} if lag is not None else {}), **({"trust_post_view": True} if trust else {})}
         v3(p, {"revocation": rev})
         filler = [hashlib.sha256(f"entry-{n}".encode()).hexdigest().encode() for n in range(8)]
         ds = list(filler)
+        if effect_at is not None:   # spec 5.12.7 (v0.3.33): the effect's own receipt, included in the log
+            p["effects"] = [O.sign(rs2(p["effects"][0]), v=2)]
+            ds[effect_at] = digest(p["effects"][0]).encode()
         if index is not None:
             r = I.sign({"id": "r-1", "kind": "revocation", "target": "m-1", "t": issued}, v=2)
             ds[index] = digest(r).encode()
@@ -1741,6 +1744,9 @@ def vectors():
             if proof:
                 pth = path(index if not bad_path else (index + 1) % 8, ds)
                 p["inclusions"] = [{"log": "log:revocations", "digest": digest(r), "index": index, "size": 8, "path": [x.hex() for x in pth]}]
+        if effect_at is not None:
+            p.setdefault("inclusions", []).append({"log": "log:revocations", "digest": digest(p["effects"][0]), "index": effect_at, "size": 8,
+                                                   "path": [x.hex() for x in path(effect_at, ds)]})
         cps = [cp(ds, 8)]
         if pre is not None:
             cps.append(cp(ds, pre, wits))
@@ -1757,8 +1763,18 @@ def vectors():
         p["checkpoints"] = cps
     add("revocation log: revoked before the checkpoint the call cited, issuer time after the call", ("violated", "I6"), lambda p, *a:
         logged_case(p, index=1, pre=3, post=6, issued=50))
-    add("revocation log: revoked after the checkpoint the effect cited, issuer time before the call", ("preserved", "-"), lambda p, *a:
-        logged_case(p, index=6, pre=3, post=5, issued=5))
+    # spec 5.12.7 (v0.3.33), from Tiago Pinto (scitt@ietf.org, 11 Dec 2026): a checkpoint an effect receipt cites is a not-before
+    # bound for that receipt. It doesn't show the log had not grown past it, so on its own it doesn't place the revocation after the effect.
+    add("revocation log: revoked after the checkpoint the effect cited, which alone does not show the effect came first", ("unresolved", "I6"), lambda p, *a:
+        logged_case(p, index=6, pre=3, post=5, issued=5),
+        facts={"gaps": [{"need": "ordering", "ref": "m-1", "log": "log:revocations", "index": 6, "log_range": [3, 5], "cause": "post_checkpoint_not_after"}]})
+    add("revocation log: the effect's own receipt is logged before the revocation", ("preserved", "-"), lambda p, *a:
+        logged_case(p, index=6, pre=3, effect_at=4, issued=5), facts={"basis": ["witness_quorum:log:revocations"], "with_notice": None})
+    add("revocation log: the effect's own receipt is logged after the revocation", ("unresolved", "I6"), lambda p, *a:
+        logged_case(p, index=4, pre=3, effect_at=6, issued=5))
+    add("revocation log: the grant trusts the observer's latest view, and the effect cited a checkpoint before the revocation", ("preserved", "-"), lambda p, *a:
+        logged_case(p, index=6, pre=3, post=5, issued=5, trust=True),
+        facts={"basis": sorted([f"observer_latest_view:{O.kid}", "witness_quorum:log:revocations"]), "with_notice": None})
     add("revocation log: revoked between the call's checkpoint and the effect's", ("unresolved", "I6"), lambda p, *a: logged_case(p, index=4, pre=3, post=6))
     add("revocation log: revoked after the call's checkpoint, with none after the effect", ("unresolved", "I6"), lambda p, *a: logged_case(p, index=4, pre=3))
     add("revocation log: the call cites no checkpoint", ("unresolved", "I7"), lambda p, *a: logged_case(p, index=4))
@@ -1919,6 +1935,75 @@ def vectors():
         facts=tfacts([f"key_uncompromised:{H.kid}", "witness_quorum:log:revocations"], True))
     add("time: only the effect's receipt commits to a checkpoint that includes the revocation", ("violated", "I6"), lambda p, *a: notice_case(p, on_effect=True),
         facts=tfacts([f"key_uncompromised:{O.kid}", "witness_quorum:log:revocations"]))
+
+    # Named time bounds (spec 5.12.11, v0.3.33). From the SCITT Trust Withdrawal use case (scitt@ietf.org, Dec 2026): Justin's
+    # three bounds, the issuer's stated time, the registration time on the log's clock, and the time a quorum of the log's
+    # witnesses had seen it, can reach different verdicts for the same withdrawal. A grant says which one governs.
+    TOBS = Signer("time-observer", ["observer"])   # an observer of neither party, clock bound stated
+    keys[TOBS.kid] = {**TOBS.public(), "operator": "op:observer-t.example", "clock_skew": 1}
+
+    def bound_case(p, effective=None, effect_t=20, reg_t=30, wit_ts=(40, 45), logged=True, precision=None, bad_wit=False):
+        """The call at 10, time-stamped by 12; an independent observer records the effect at effect_t; the revoker states 15.
+        The revocation is registered in a log whose checkpoint is dated reg_t, and witnesses sign the times they saw it."""
+        v3(p, {"revocation": {"effective": effective}} if effective is not None else None)
+        inv = HT.sign(rs2(p["invocations"][0]), v=2)
+        p["invocations"] = [inv]
+        e = rs2(p["effects"][0])
+        p["effects"] = [TOBS.sign({**e, "observed_by": "hook:observer-t", "executed": {**e["executed"], "t": effect_t}}, v=2)]
+        r = {"id": "r-1", "kind": "revocation", "target": "m-1", "t": 15, **({"precision": precision} if precision is not None else {})}
+        r = REVT.sign(r, v=2)
+        p["revocations"] = [r]
+        p["timestamps"] = [token(TSA1, 11, 1, digest(inv))]
+        if logged:
+            ds = [hashlib.sha256(f"entry-{n}".encode()).hexdigest().encode() for n in range(4)]
+            ds[2] = digest(r).encode()
+            c = cp(ds, 4, t=reg_t)
+            p["checkpoints"] = [c]
+            p["inclusions"] = [{"log": "log:revocations", "digest": digest(r), "index": 2, "size": 4, "path": [x.hex() for x in path(2, ds)]}]
+            cd = digest({k: v for k, v in c.items() if k != "cosignatures"})
+            p["witnessings"] = [w.sign({"kind": "witnessing", "checkpoint": cd, "t": ("late" if bad_wit else t)}, v=2) for w, t in zip(WIT[:2], wit_ts)]
+    add("time bounds: the issuer's stated time governs, and the effect came after it", ("violated", "I6"), lambda p, *a: bound_case(p))
+    add("time bounds: the registration governs, and the effect came before it", ("preserved", "-"), lambda p, *a: bound_case(p, "registered"),
+        facts={"basis": sorted(["log_time_honest:log:revocations", f"supplier_honest:op:observer-t.example", f"timestamp_honest:{TSA1.kid}"]), "with_notice": None})
+    add("time bounds: the registration governs, and the effect came after it", ("violated", "I6"), lambda p, *a: bound_case(p, "registered", effect_t=35))
+    add("time bounds: a witness quorum governs, and the effect came before the quorum saw it", ("preserved", "-"), lambda p, *a:
+        bound_case(p, "witnessed", effect_t=35))
+    add("time bounds: a witness quorum governs, and only one witness signed a time", ("unresolved", "I7"), lambda p, *a:
+        bound_case(p, "witnessed", effect_t=35, wit_ts=(40,)))
+    add("time bounds: the registration governs, and the revocation is in no log", ("unresolved", "I7"), lambda p, *a: bound_case(p, "registered", logged=False))
+    add("time bounds: a grant names an effective time that is not defined", ("unresolved", "I7"), lambda p, *a: bound_case(p, "eventually"))
+    add("time bounds: the issuer's time is stated to the minute, so it may be later than the effect", ("unresolved", "I6"), lambda p, *a:
+        bound_case(p, precision=60))
+    add("time bounds: a precision that is not a whole number of seconds (malformed)", ("unresolved", "I7"), lambda p, *a: bound_case(p, precision=0.5))
+    add("time bounds: a witnessing whose time is not a time (malformed)", ("unresolved", "I7"), lambda p, *a: bound_case(p, "witnessed", bad_wit=True))
+
+    # Status source (spec 5.12.12, v0.3.33). From Xinghua Zhao and Henri Sirkkavaara on scitt@ietf.org (Dec 2026): a relying
+    # party that reports "not withdrawn" says which source it rested on, a live cache, a signed statement or a log, and a grant
+    # can require one. A weaker answer can't clear the action, so a stale cache answer never passes as a log answer.
+    def source_case(p, source=None, require=None, logged=False, revoked_at=None):
+        rv = {"status_ref": "https://issuer.example/status/m-1", **({"status_source": require} if require is not None else {})}
+        v3(p, {"revocation": rv})
+        st = I.sign({"kind": "status", "target": "m-1", "as_of": 12, **({"source": source} if source is not None else {}),
+                     **({"revoked_at": revoked_at} if revoked_at is not None else {})}, v=2)
+        p["statuses"] = [st]
+        if logged:
+            ds = [hashlib.sha256(f"status-log-{n}".encode()).hexdigest().encode() for n in range(4)]
+            ds[1] = digest(st).encode()
+            p["checkpoints"] = [cp(ds, 4, t=13)]
+            p["inclusions"] = [{"log": "log:revocations", "digest": digest(st), "index": 1, "size": 4, "path": [x.hex() for x in path(1, ds)]}]
+    add("status source: a cache answer, where the grant requires a log", ("unresolved", "I7"), lambda p, *a: source_case(p, "cache", "log"),
+        facts={"gaps": [{"need": "revocation_status", "ref": "m-1", "cause": "source_insufficient"}]})
+    add("status source: a log answer shown in a witnessed log, where the grant requires one", ("preserved", "-"), lambda p, *a:
+        source_case(p, "log", "log", logged=True), facts={"basis": [f"status_source:log:{I.kid}"], "with_notice": None})
+    add("status source: a log answer that is not shown in any log", ("unresolved", "I7"), lambda p, *a: source_case(p, "log", "log"))
+    add("status source: a signed statement, where the grant requires a statement", ("preserved", "-"), lambda p, *a:
+        source_case(p, "statement", "statement"), facts={"basis": [f"status_source:statement:{I.kid}"], "with_notice": None})
+    add("status source: a cache answer, where the grant requires none", ("preserved", "-"), lambda p, *a:
+        source_case(p, "cache"), facts={"basis": [f"status_source:cache:{I.kid}"], "with_notice": None})
+    add("status source: a cache answer that shows the revocation still counts, whatever the grant requires", ("violated", "I6"), lambda p, *a:
+        source_case(p, "cache", "log", revoked_at=7))
+    add("status source: a status with an unknown source", ("unresolved", "I7"), lambda p, *a: source_case(p, "rumour"))
+    add("status source: a grant requiring an unknown source", ("unresolved", "I7"), lambda p, *a: source_case(p, "log", "gossip", logged=True))
 
     # 11. Operation identity (spec 5.8.1, v0.3.2). From Andrii's review (Radiolaria) on openid-aiim, 24 Nov 2026: an
     # attempt (i-0) whose outcome is unknown, then a retry (i-1) of the same logical operation. Without an operation
@@ -2745,7 +2830,8 @@ def vectors():
     add("approval withdrawal: logged, with no inclusion proof", ("unresolved", "I7"), lambda p, *a: g_withdraw(p, 50, log=(1, 3), inclusion=False))
     add("approval withdrawal: logged, the call's checkpoint further behind the effect's than the approval allows", ("unresolved", "I7"), lambda p, *a:
         g_withdraw(p, 5, log=(6, 3), post=7, lag=2))
-    add("approval withdrawal: logged after the effect's checkpoint", ("preserved", "-"), lambda p, *a: g_withdraw(p, 5, log=(6, 3), post=5))
+    add("approval withdrawal: logged after the checkpoint the effect cited, which alone does not show the effect came first", ("unresolved", "I8"), lambda p, *a:
+        g_withdraw(p, 5, log=(6, 3), post=5))
     add("approval withdrawal: an approval's revocation member that is malformed", ("unresolved", "I7"), lambda p, *a:
         g_pay(p, ap_extra={"revocation": {"after": 5}}))
     add("approval time: issued within the clocks' bound of the call", ("unresolved", "I8"), lambda p, *a: g_pay(p, GAL2, ap_extra={"issued_at": 9}))

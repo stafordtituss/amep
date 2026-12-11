@@ -29,6 +29,7 @@ SIGNER_ROLES = {
     "mandate": {"issuer"}, "revocation": {"issuer"}, "status": {"issuer", "host"},   # a host signs only status attempts (5.12.6)
     "checkpoint": {"log"},                                                            # spec 5.12.7 (v0.3.24)
     "timestamp": {"timestamp"}, "beacon": {"beacon"},                                 # spec 5.12.8 (v0.3.25)
+    "witnessing": {"witness"},                                                        # spec 5.12.11 (v0.3.33)
     "delegation": {"issuer", "host"}, "intent": {"issuer", "host"},
     "interpretation": {"host"}, "invocation": {"host"}, "decision": {"host"},
     "effect": {"observer"}, "approval": {"approver"}, "finding": {"host", "observer"},
@@ -913,6 +914,8 @@ def _all_unresolved(packet, reason):
     return [Result(i, "unresolved", "I7", reason, gaps=[{"need": "well_formed_packet", "ref": "-"}]) for i in ids]
 
 
+STATUS_SOURCE_RANK = {"cache": 0, "statement": 1, "log": 2}   # spec 5.12.12 (v0.3.33); "unshown_log" ranks below all
+MAX_PRECISION = 86400   # spec 5.12.11 (v0.3.33): an issuer's stated time is truncated to at most a day
 MAX_ACCURACY = 3600   # spec 5.12.8 (v0.3.25): a time instrument's stated accuracy, at most an hour, like a clock skew
 
 
@@ -947,6 +950,24 @@ def time_evidence_problem(packet: dict):
                     return f"{where}: round must be a non-negative integer"
                 if not (isinstance(x.get("value"), str) and re.fullmatch(r"[0-9a-f]{64,128}", x["value"])):
                     return f"{where}: value must be 64 to 128 lowercase hex digits"
+    # spec 5.12.11 (v0.3.33): a witness's signed time for a checkpoint, and an issuer's stated precision
+    lst = packet.get("witnessings", [])
+    if not isinstance(lst, list):
+        return "witnessings must be a list"
+    for n, x in enumerate(lst):
+        where = f"witnessings[{n}]"
+        if not isinstance(x, dict) or x.get("kind") != "witnessing":
+            return f"{where} is not a witnessing"
+        if not (isinstance(x.get("checkpoint"), str) and re.fullmatch(r"[0-9a-f]{64}", x["checkpoint"])):
+            return f"{where}: checkpoint must be 64 lowercase hex digits"
+        try:
+            to_time(x.get("t"))
+        except (Malformed, TypeError, ValueError):
+            return f"{where}: t must be a time"
+    for n, r in enumerate(packet.get("revocations", []) if isinstance(packet.get("revocations"), list) else []):
+        if isinstance(r, dict) and "precision" in r and not (
+                not isinstance(r["precision"], bool) and isinstance(r["precision"], int) and 1 <= r["precision"] <= MAX_PRECISION):
+            return f"revocations[{n}]: precision must be a whole number of seconds from 1 to {MAX_PRECISION}"
     return None
 
 
@@ -1338,6 +1359,22 @@ def evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None = 
             return None
         return next((x for x in packet.get("inclusions", []) if isinstance(x, dict) and x.get("log") == lg and x.get("digest") == d), None)
 
+    def logged_before(effs, rid, inv, lg):
+        """spec 5.12.7 (v0.3.33): the lowest index at which an effect receipt of this call, from outside the call's side, is
+        shown included in a verified, witnessed checkpoint of log lg. None where none is."""
+        best = None
+        for e in effs:
+            if not (isinstance(e, dict) and e.get("invocation") == rid and vsig(e)) or actor_side(e, inv):
+                continue
+            le = inclusion_of(e, lg)
+            if le is None:
+                continue
+            c = next((x for x in verified_cps if x["log"] == lg and x["size"] == le.get("size")), None)
+            if c is None or lg in equivocating or not witnessed(c, inv) or not included(leaf_of(e), le.get("index"), le.get("size"), le.get("path"), c["root"]):
+                continue
+            best = le["index"] if best is None else min(best, le["index"])
+        return best
+
     def included(leaf, index, size, path, root_hex):
         # RFC 9162 Section 2.1.3.2
         if (isinstance(index, bool) or isinstance(size, bool) or not isinstance(index, int) or not isinstance(size, int)
@@ -1406,7 +1443,96 @@ def evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None = 
             for x in ts_list:
                 if x.get("digest") == d and te_counts(x, parties):
                     na.append((to_time(x["t"]) + te_accuracy(x), te_label(x)))
+        na.extend(registered_by(rec, parties))
         return nb, na
+
+    def registrations(rec, parties):
+        """spec 5.12.11 (v0.3.33): each verified checkpoint shown to include rec, as (kind, time, accuracy, label): `log` is the
+        checkpoint's own time (registration, on the log's clock), `witness` the time by which a quorum of the log's witnesses
+        signed that they had seen it. A log or witness of either party's operator doesn't count."""
+        out = []
+        try:
+            d = digest(rec)
+        except Exception:
+            return out
+        for x in packet.get("inclusions", []) if isinstance(packet.get("inclusions"), list) else []:
+            if not (isinstance(x, dict) and x.get("digest") == d and isinstance(x.get("log"), str)) or x["log"] in equivocating:
+                continue
+            for c in verified_cps:
+                if c["log"] != x["log"] or c["size"] != x.get("size") or not included(leaf_of(rec), x.get("index"), c["size"], x.get("path"), c["root"]):
+                    continue
+                if operator_of(c) in parties:
+                    continue
+                lk = key_of_obj(c) or {}
+                la = lk.get("accuracy", 0) if _seconds_ok(lk.get("accuracy", 0)) else 0
+                try:
+                    out.append(("log", to_time(c.get("t")), la, f"log_time_honest:{c['log']}"))
+                except (Malformed, TypeError, ValueError):
+                    pass
+                lg = log_of(c)
+                q = lg.get("quorum") if isinstance(lg.get("quorum"), int) and not isinstance(lg.get("quorum"), bool) else 0
+                if q <= 0:
+                    continue
+                cd, ws, times = digest(cp_bare(c)), as_list(lg.get("witnesses")), {}
+                for w in packet.get("witnessings", []) if isinstance(packet.get("witnessings"), list) else []:
+                    if not isinstance(w, dict) or w.get("checkpoint") != cd:
+                        continue
+                    wk, k = kid_of(w, v03), key_of_obj(w)
+                    if (wk not in ws or wk in times or not isinstance(k, dict) or "witness" not in (k.get("roles") or [])
+                            or not isinstance(k.get("operator"), str) or k["operator"] == operator_of(c) or k["operator"] in parties
+                            or not vsig(w)):
+                        continue
+                    times[wk] = (to_time(w["t"]), k.get("accuracy", 0) if _seconds_ok(k.get("accuracy", 0)) else 0)
+                if len(times) >= q:
+                    tq, aq = sorted(times.values())[q - 1]
+                    out.append(("witness", tq, aq, f"witness_quorum_time:{c['log']}"))
+        return out
+
+    def registered_by(rec, parties):
+        # spec 5.12.11 (v0.3.33): a record registered in a log existed by the registration's time: a not-after bound
+        return [(t + a, label) for _, t, a, label in registrations(rec, parties)]
+
+    def effective_bound(rec, mode, inv):
+        """spec 5.12.11 (v0.3.33): where a grant says its revocations take effect when `registered` or `witnessed`, the
+        revocation's own interval is that registration's, the earliest shown. None where none is shown."""
+        parties = {p_ for p_ in (operator_of(inv), operator_of(rec)) if p_ is not None}
+        regs = [r for r in registrations(rec, parties) if r[0] == ("log" if mode == "registered" else "witness")]
+        if not regs:
+            return None
+        _, t, a, label = min(regs, key=lambda r: (r[1], r[3]))
+        return t - a, t + a, label
+        for x in packet.get("inclusions", []) if isinstance(packet.get("inclusions"), list) else []:
+            if not (isinstance(x, dict) and x.get("digest") == d and isinstance(x.get("log"), str)) or x["log"] in equivocating:
+                continue
+            for c in verified_cps:
+                if c["log"] != x["log"] or c["size"] != x.get("size") or not included(leaf_of(rec), x.get("index"), c["size"], x.get("path"), c["root"]):
+                    continue
+                lk = key_of_obj(c) or {}
+                la = lk.get("accuracy", 0) if _seconds_ok(lk.get("accuracy", 0)) else 0
+                try:
+                    ct = to_time(c.get("t"))
+                except (Malformed, TypeError, ValueError):
+                    ct = None
+                if ct is not None and operator_of(c) not in parties:
+                    out.append((ct + la, f"log_time_honest:{c['log']}"))
+                lg = log_of(c)
+                q = lg.get("quorum") if isinstance(lg.get("quorum"), int) and not isinstance(lg.get("quorum"), bool) else 0
+                if q <= 0:
+                    continue
+                cd, ws, times = digest(cp_bare(c)), as_list(lg.get("witnesses")), {}
+                for w in packet.get("witnessings", []) if isinstance(packet.get("witnessings"), list) else []:
+                    if not isinstance(w, dict) or w.get("checkpoint") != cd:
+                        continue
+                    wk, k = kid_of(w, v03), key_of_obj(w)
+                    if (wk not in ws or wk in times or not isinstance(k, dict) or "witness" not in (k.get("roles") or [])
+                            or not isinstance(k.get("operator"), str) or k["operator"] == operator_of(c) or k["operator"] in parties
+                            or not vsig(w)):
+                        continue
+                    wa = k.get("accuracy", 0) if _seconds_ok(k.get("accuracy", 0)) else 0
+                    times[wk] = to_time(w["t"]) + wa
+                if len(times) >= q:
+                    out.append((sorted(times.values())[q - 1], f"witness_quorum_time:{c['log']}"))
+        return out
 
     def own_skew(o):
         k = key_of_obj(o)
@@ -1442,7 +1568,7 @@ def evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None = 
     def num(v):
         return None if v is None else (int(v) if float(v).is_integer() else v)
 
-    def anchored_order(t, timed, rec, r_t, w, inv):
+    def anchored_order(t, timed, rec, r_t, w, inv, eff=None):
         """None where neither the action nor the revocation carries time evidence: the clock rules of 5.12.2 apply.
         Otherwise ("violated" | "before" | "unresolved", basis, gap order)."""
         if not v03:
@@ -1450,7 +1576,8 @@ def evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None = 
         parties = {p for p in (operator_of(inv), operator_of(rec)) if p is not None}
         a_nb, a_na = anchors_of(timed, parties)
         r_nb, r_na = anchors_of(rec, parties) if rec.get("kind") == "revocation" else ([], [])
-        if not (a_nb or a_na or r_nb or r_na):
+        prec = rec.get("precision", 0) if rec.get("kind") == "revocation" else 0
+        if not (a_nb or a_na or r_nb or r_na or prec or eff):
             return None
         s = own_skew(timed)
         if not revoker_side(timed, rec):
@@ -1458,10 +1585,13 @@ def evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None = 
         if not actor_own(timed, inv):
             a_na.append((t + s, own_label(timed, inv)))
         sr, rl = own_skew(rec), f"key_uncompromised:{kid_of(rec, v03)}"
-        backdated = bool(r_nb) and max(v for v, _ in r_nb) > r_t + sr
-        r_nb.append((r_t - sr, rl))
-        if not backdated:
-            r_na.append((r_t + sr, rl))
+        if eff is not None:   # spec 5.12.11 (v0.3.33): the revocation takes effect at its registration, not at its stated time
+            r_nb, r_na = [(eff[0], eff[2])], [(eff[1], eff[2])]
+        else:
+            backdated = bool(r_nb) and max(v for v, _ in r_nb) > r_t + sr
+            r_nb.append((r_t - sr, rl))
+            if not backdated:   # spec 5.12.11 (v0.3.33): a time truncated to `precision` seconds may be that much later
+                r_na.append((r_t + sr + prec, rl))
         anb, ana, rnb, rna = best(a_nb, True), best(a_na, False), best(r_nb, True), best(r_na, False)
         if anb is not None and rna is not None and anb[0] > rna[0] + w:
             return "violated", [anb[1], rna[1]], None
@@ -1507,7 +1637,7 @@ def evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None = 
             pass
     # approval id -> (invocation id, body digest) of its first use, including uses in earlier packets
     approval_use: dict[str, tuple] = {k: tuple(v) for k, v in state.get("approvals_used", {}).items()}
-    ctx = {"anchors_of": anchors_of, "own_skew": own_skew, "segment_results": {}, "anchored_order": anchored_order, "revoker_side": revoker_side, "actor_own": actor_own, "clock_basis": clock_basis, "bases": {},
+    ctx = {"anchors_of": anchors_of, "own_skew": own_skew, "segment_results": {}, "anchored_order": anchored_order, "effective_bound": effective_bound, "logged_before": logged_before, "registrations": registrations, "revoker_side": revoker_side, "actor_own": actor_own, "clock_basis": clock_basis, "bases": {},
            "attested_independent": attested_independent, "same_key": same_key, "verified_cps": verified_cps, "cp_by_digest": cp_by_digest,
            "equivocating": equivocating, "witnessed": witnessed, "leaf_of": leaf_of, "inclusion_of": inclusion_of, "included": included, "bound_decision": bound_decision,
            "key_of_obj": key_of_obj, "kid_of": lambda o: kid_of(o, v03),
@@ -1738,9 +1868,10 @@ def evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None = 
         pre = pre if pre is not None and pre["log"] == lg and witnessed(pre, inv) else None
         _check(pre is None, "unresolved", "I7", f"the call cites no witnessed checkpoint of log {lg}, so the withdrawal of {ap.get('id')} "
                "can't be ordered against it", need="checkpoint", ref=str(ap.get("id")))
-        posts = [cp_by_digest(e["post_checkpoint"]) for e in mine if isinstance(e, dict) and not actor_side(e, inv) and isinstance(e.get("post_checkpoint"), str)]
-        posts = sorted([x for x in posts if x is not None and x["log"] == lg and witnessed(x, inv)], key=lambda x: x["size"])
-        post = posts[0] if posts else None
+        pairs = [(cp_by_digest(e["post_checkpoint"]), e) for e in mine if isinstance(e, dict) and not actor_side(e, inv) and isinstance(e.get("post_checkpoint"), str)]
+        pairs = sorted([(x, e) for x, e in pairs if x is not None and x["log"] == lg and witnessed(x, inv)], key=lambda p_: p_[0]["size"])
+        post = pairs[0][0] if pairs else None
+        post_by = {id(x): kid_of(e, v03) for x, e in pairs}
         lag = (ap.get("revocation") or {}).get("max_lag")
         _check(post is not None and isinstance(lag, int) and not isinstance(lag, bool) and post["size"] - pre["size"] > lag, "unresolved", "I7",
                f"the checkpoint the call cited is more than {lag} entries behind the one after it", need="fresh_checkpoint", ref=str(ap.get("id")))
@@ -1748,7 +1879,11 @@ def evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None = 
             i = at[id(r)]
             _check(i < pre["size"], "violated", "I8", f"approval {ap.get('id')} withdrawn at log index {i}, before the checkpoint the call cited (size {pre['size']})",
                    blame="host" if by_gate else "agent", basis=[f"witness_quorum:{lg}", f"key_uncompromised:{kid_of(gate if by_gate else inv, v03)}"], notice=True)
-            if post is not None and i >= post["size"]:
+            j = logged_before(mine, inv.get("id"), inv, lg)   # spec 5.12.7 (v0.3.33): as for revocations
+            if j is not None and j < i:
+                continue
+            if post is not None and i >= post["size"] and (ap.get("revocation") or {}).get("trust_post_view") is True:
+                ctx["bases"].setdefault(inv.get("id"), set()).update({f"witness_quorum:{lg}", f"observer_latest_view:{post_by[id(post)]}"})
                 continue
             _check(True, "unresolved", "I8", f"approval {ap.get('id')} withdrawn at log index {i}, after the checkpoint the call cited: the order is not established",
                    need="ordering", ref=str(r.get("id", ap.get("id"))), order={"log": lg, "index": i, "log_range": [pre["size"], post["size"] if post else None]})
@@ -2202,6 +2337,13 @@ def _units_str(u: int) -> str:
 
 DEFAULT_CLOCK_SKEW = 5          # spec 5.12.2 (v0.3.7): for a key of a named operator that declares none
 MAX_REVOCATION_WINDOW = 3600   # spec 5.12.1 (v0.3.3): a window may not outlast an hour
+
+
+def effective_mode(node) -> str:
+    """spec 5.12.11 (v0.3.33): when a revocation of this grant takes effect: issued (default), registered or witnessed."""
+    rv = node.get("revocation") if isinstance(node, dict) else None
+    m = rv.get("effective", "issued") if isinstance(rv, dict) else "issued"
+    return m if m in ("issued", "registered", "witnessed") else "malformed"
 
 
 def _revocation_window(node) -> float:
@@ -2906,6 +3048,31 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
             no_standing.add(r.get("target"))
         return ok
     revs_count = [r for r in revs if vsig(r) and counts(r)]
+    # spec 5.12.12 (v0.3.33), from Xinghua Zhao and Henri Sirkkavaara (scitt@ietf.org, Dec 2026): a status says where its answer
+    # came from, `source`: a live `cache`, a signed `statement` (the default), or a transparency `log`. A log answer counts as
+    # one only when the status itself is shown included in a verified checkpoint of a log neither party runs. A grant may
+    # require a source, `revocation.status_source`; a weaker answer is not evaluable for it: it doesn't satisfy rule 3, and
+    # the gap says why (`source_insufficient`). A stale cache answer can then never pass as a log answer.
+    insufficient = set()
+
+    def source_of(st):
+        src = st.get("source", "statement") if ctx["v03"] else "statement"
+        if src == "log" and not any(k == "log" for k, *_ in ctx["registrations"](st, {o for o in (ctx["operator_of"](st), ctx["operator_of"](inv)) if o is not None})):
+            return "unshown_log"
+        return src
+
+    def source_ok(st):
+        if not ctx["v03"]:
+            return True
+        node = by_id.get(st.get("target"))
+        rv = node.get("revocation") if isinstance(node, dict) and isinstance(node.get("revocation"), dict) else {}
+        req = rv.get("status_source", "cache")
+        src = source_of(st)
+        ok = STATUS_SOURCE_RANK.get(src, -1) >= STATUS_SOURCE_RANK[req]
+        if not ok:
+            ign.append({"ref": ref_of(st), "cause": "source_insufficient"})
+            insufficient.add(st.get("target"))
+        return ok
     # spec 5.12.6 (v0.3.24): a status with `lookup` other than "answered" is a signed account of a lookup that gave no
     # answer, or was never made. It never satisfies rule 3. A status that answers is signed by an issuer key, as before.
     lookup_of = lambda st: "answered" if "lookup" not in st else st["lookup"]   # noqa: E731
@@ -2913,6 +3080,12 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
         lk = lookup_of(st)
         _check(not (isinstance(lk, str) and lk in ("answered", "unavailable", "not_attempted")) or (lk != "answered" and not ctx["v03"]), "unresolved", "I7",
                f"status for {st.get('target')}: lookup must be answered, unavailable or not_attempted (AMEP 0.3)", need="well_formed_evidence", ref=str(st.get("id", st.get("target"))))
+        _check(ctx["v03"] and "source" in st and st["source"] not in STATUS_SOURCE_RANK, "unresolved", "I7",
+               f"status for {st.get('target')}: source must be cache, statement or log", need="well_formed_evidence", ref=str(st.get("id", st.get("target"))))
+    for n in chain:
+        rv = n.get("revocation") if isinstance(n.get("revocation"), dict) else {}
+        _check(ctx["v03"] and "status_source" in rv and rv["status_source"] not in STATUS_SOURCE_RANK, "unresolved", "I7",
+               f"{n.get('id')}: revocation.status_source must be cache, statement or log", need="well_formed_evidence", ref=str(n.get("id")))
 
     def issuer_signed(st):
         k = ctx["key_of_obj"](st)
@@ -2927,6 +3100,11 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
     # mandate at its end time. Raised by Cliff Singletary on audit@ietf.org, 4 Dec 2026.
     stand = [s for s in sts if "standing" in s] if ctx["v03"] else []
     sts = [s for s in sts if s not in stand]
+    # spec 5.12.12 (v0.3.33): a source requirement gates only the statuses that clear rule 3. A status can show authority
+    # revoked, never restore it, so one that shows a revocation counts from any source.
+    sts_clear = [s for s in sts if source_ok(s)]
+    if ign:
+        ctx["ignored"][rid] = ign
     for s in stand:
         _check(s.get("standing") not in ("in_force", "ended") or (s.get("standing") == "ended") != (s.get("ended_at") is not None),
                "unresolved", "I7", f"status of the root grantor's standing for {s['target']}: standing must be in_force, or ended with ended_at",
@@ -2948,8 +3126,24 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
     def liveness(t, what, timed):
         for r_t, target, why, rec in sorted(revoked_at, key=lambda x: x[:3]):
             w = _revocation_window(by_id[target])
+            # spec 5.12.11 (v0.3.33): a grant may say which time a revocation of it takes effect at: its stated time
+            # (`issued`, the default), its registration in a log (`registered`), or a quorum of the log's witnesses having
+            # seen it (`witnessed`)
+            eff, mode = None, effective_mode(by_id[target]) if ctx["v03"] else "issued"
+            if mode == "malformed":
+                if ctx["pending_status"] is None:
+                    ctx["pending_status"] = Stop("unresolved", "I7", f"{target}: revocation.effective must be issued, registered or witnessed",
+                                                 need="well_formed_evidence", ref=target)
+                continue
+            if mode != "issued" and rec.get("kind") == "revocation":
+                eff = ctx["effective_bound"](rec, mode, inv)
+                if eff is None:
+                    if ctx["pending_status"] is None:
+                        ctx["pending_status"] = Stop("unresolved", "I7", f"{why}, but {target} takes revocations to effect when {mode}, and none is shown {mode}",
+                                                     need="revocation_registration", ref=str(rec.get("id", target)), cause=mode)
+                    continue
             # spec 5.12.8 (v0.3.25): where either side carries time evidence, the order is decided on intervals
-            dec = ctx["anchored_order"](t, timed, rec, r_t, w, inv)
+            dec = ctx["anchored_order"](t, timed, rec, r_t, w, inv, eff)
             if dec is not None:
                 res, basis, gap = dec
                 _check(res == "violated", "violated", "I6", f"{why} before {what}, on time evidence", blame="agent", basis=basis)
@@ -3031,7 +3225,8 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
             mine_ = [a for a in attempts if a.get("target") == n["id"] and ("standing" in a) == (label != "revocation status")]
             unavailable = [a for a in mine_ if a.get("lookup") == "unavailable"]
             skipped = [a for a in mine_ if a.get("lookup") == "not_attempted"]
-            cause = ("no_standing" if n["id"] in no_standing else "not_available" if unavailable else "not_attempted" if skipped else None)
+            cause = ("no_standing" if n["id"] in no_standing else "source_insufficient" if n["id"] in insufficient
+                     else "not_available" if unavailable else "not_attempted" if skipped else None)
             retries = []
             for a in unavailable:
                 if "retry_after" in a:
@@ -3040,7 +3235,9 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
                     except (Malformed, TypeError, ValueError):
                         pass
             retry = sorted(retries, key=lambda x: x[0])[0] if retries else None
-            why = (" from a signer with standing over it" if cause == "no_standing" else ": the lookup was made and gave no answer" if cause == "not_available"
+            why = (" from a signer with standing over it" if cause == "no_standing"
+                   else " from a source as strong as the grant requires" if cause == "source_insufficient"
+                   else ": the lookup was made and gave no answer" if cause == "not_available"
                    else ": the lookup was never made" if cause == "not_attempted" else "")
             return Stop("unresolved", "I7", f"no signed {label} for {n['id']} as of {what}{why}", need="revocation_status", ref=n["id"], cause=cause,
                         order={"resolvable_after": retry[1]} if retry else None)
@@ -3048,8 +3245,13 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
         def look(lst, n, label):
             if ctx["pending_status"] is not None:
                 return
-            checks = [fresh(s, t, timed) for s in lst if s["target"] == n["id"]]
+            mine_ = [s for s in lst if s["target"] == n["id"]]
+            checks = [fresh(s, t, timed) for s in mine_]
             if any(f["ok"] for f in checks):
+                # spec 5.12.12 (v0.3.33): where a status names its source, the result says which source it rested on
+                for s_, f in zip(mine_, checks):
+                    if f["ok"] and ctx["v03"] and "source" in s_:
+                        ctx["bases"].setdefault(rid, set()).add(f"status_source:{source_of(s_)}:{ctx['kid_of'](s_)}")
                 return
             near = next((f for f in checks if f.get("near") and f.get("order")), None)
             ctx["pending_status"] = (
@@ -3098,7 +3300,7 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
                                              order={"resolvable_after": g["resolvable_after"]} if g.get("resolvable_after") else None)
         for n in chain:
             if (n.get("revocation") or {}).get("status_ref") and n["id"] not in stapled:
-                look(sts, n, "revocation status")
+                look(sts_clear, n, "revocation status")
         for n in chain:
             if ctx["v03"] and n.get("kind") == "mandate" and isinstance(n.get("standing"), dict) and n["standing"].get("status_ref"):
                 look(stand, n, "status of the root grantor's standing")
@@ -3128,10 +3330,11 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
         pre_ref = inv["pre_checkpoint"] if isinstance(inv.get("pre_checkpoint"), str) else (bd.get("pre_checkpoint") if bd else None)
         pre = ctx["cp_by_digest"](pre_ref)
         pre = pre if pre is not None and pre["log"] == lg and ctx["witnessed"](pre, inv) else None
-        posts = [ctx["cp_by_digest"](e["post_checkpoint"]) for e in effects if isinstance(e, dict) and e.get("invocation") == rid and vsig(e)
+        pairs = [(ctx["cp_by_digest"](e["post_checkpoint"]), e) for e in effects if isinstance(e, dict) and e.get("invocation") == rid and vsig(e)
                  and not ctx["actor_side"](e, inv) and isinstance(e.get("post_checkpoint"), str)]
-        posts = sorted([x for x in posts if x is not None and x["log"] == lg and ctx["witnessed"](x, inv)], key=lambda x: x["size"])
-        post = posts[0] if posts else None
+        pairs = sorted([(x, e) for x, e in pairs if x is not None and x["log"] == lg and ctx["witnessed"](x, inv)], key=lambda p_: p_[0]["size"])
+        post = pairs[0][0] if pairs else None
+        post_by = {id(x): ctx["kid_of"](e) for x, e in pairs}
         # spec 5.12.8 (v0.3.25): an effect receipt that commits to a checkpoint seen before the effect (`pre_checkpoint`) whose
         # tree includes the revocation shows the revocation came first. It is not the actor's record, so it shows no notice.
         seen = [(e, c) for e in effects if isinstance(e, dict) and e.get("invocation") == rid and isinstance(e.get("pre_checkpoint"), str) and vsig(e)
@@ -3161,13 +3364,25 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
             _check(i < pre["size"], "violated", "I6", f"{n['id']} revoked at log index {i}, before the checkpoint the call cited (size {pre['size']})", blame="agent",
                    basis=[f"witness_quorum:{lg}", f"key_uncompromised:{ctx['kid_of'](pre_by)}"], notice=True)
             effect_saw(r)
-            if post is not None and i >= post["size"]:
+            # spec 5.12.7 (v0.3.33), from Tiago Pinto on scitt@ietf.org: a checkpoint an effect receipt cites shows only that
+            # the receipt was signed after that checkpoint existed (a not-before bound), not that the log had not grown since.
+            # "Came after" needs the effect's own receipt, from outside the call's side, included in the log below the
+            # revocation's index; or a grant that names the observer's latest view as an assumption (`trust_post_view`).
+            j = ctx["logged_before"](effects, rid, inv, lg)
+            if j is not None and j < i:
+                ctx["bases"].setdefault(rid, set()).add(f"witness_quorum:{lg}")
+                continue
+            if post is not None and i >= post["size"] and n["revocation"].get("trust_post_view") is True:
+                ctx["bases"].setdefault(rid, set()).update({f"witness_quorum:{lg}", f"observer_latest_view:{post_by[id(post)]}"})
                 continue
             if ctx["pending_status"] is None:
                 ctx["pending_status"] = Stop("unresolved", "I6",
                                              f"{n['id']} revoked at log index {i}, between the checkpoint the call cited (size {pre['size']}) and "
-                                             + (f"the one its effect cited (size {post['size']})" if post else "any checkpoint after it") + ": the order is not established",
-                                             need="ordering", ref=n["id"], order={"log": lg, "index": i, "log_range": [pre["size"], post["size"] if post else None]})
+                                             + (f"the one its effect cited (size {post['size']})" if post else "any checkpoint after it") + ": the order is not established"
+                                             + ("; a cited checkpoint shows the effect came after it, not that the revocation came after the effect"
+                                                if post is not None and i >= post["size"] else ""),
+                                             need="ordering", ref=n["id"], order={"log": lg, "index": i, "log_range": [pre["size"], post["size"] if post else None],
+                                                                                  **({"cause": "post_checkpoint_not_after"} if post is not None and i >= post["size"] else {})})
     # spec 5.12.10 (v0.3.30), re-parenting: a revocation ends a path, not an agent, so a call under another path is judged on
     # its own chain. Where it continues an operation an earlier attempt made through a revoked hop, the hop of its chain that
     # hands authority back to a party the revocation cut off (the restoring hop) is held to two rules. It is not signed by

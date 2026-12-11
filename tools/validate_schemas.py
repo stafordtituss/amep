@@ -14,6 +14,13 @@ SDIR = os.path.join(ROOT, "schemas", "v0.2")
 SCHEMAS = {f: json.load(open(os.path.join(SDIR, f))) for f in os.listdir(SDIR) if f.endswith(".json")}
 # Vectors that are deliberately not schema-valid (they test the verifier's handling of malformed input).
 EXPECTED_INVALID = {"must-reject/malformed-timestamp.json",
+                    # v0.3.33: an undefined effective time, a fractional precision, a witnessing time that is not a time,
+                    # an unknown status source, and a grant requiring an unknown source
+                    "must-reject/time-bounds--a-grant-names-an-effective-time-that-is-not-defined.json",
+                    "must-reject/time-bounds--a-precision-that-is-not-a-whole-number-of-seconds--malformed.json",
+                    "must-reject/time-bounds--a-witnessing-whose-time-is-not-a-time--malformed.json",
+                    "must-reject/status-source--a-status-with-an-unknown-source.json",
+                    "must-reject/status-source--a-grant-requiring-an-unknown-source.json",
                     # v0.3.12: a source that isn't an object naming a kid or an operator
                     "must-reject/a-receipt-whose-source-is-malformed.json",
                     # v0.3: malformed amounts and limits, and an unknown claim member, are schema-invalid by design

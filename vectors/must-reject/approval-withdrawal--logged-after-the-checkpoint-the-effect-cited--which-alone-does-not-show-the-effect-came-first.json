@@ -1,8 +1,8 @@
 {
- "name": "approval withdrawal: logged after the effect's checkpoint",
+ "name": "approval withdrawal: logged after the checkpoint the effect cited, which alone does not show the effect came first",
  "expect": {
-  "outcome": "preserved",
-  "invariant": "-"
+  "outcome": "unresolved",
+  "invariant": "I8"
  },
  "packet": {
   "amep_version": "0.3",

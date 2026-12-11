@@ -5,6 +5,39 @@ Specification drafts, conformance-suite versions and package versions are listed
 
 
 
+## Named time bounds, what a citation shows, and where a status came from (suite v0.3.33, unreleased)
+
+Builds on suite v0.3.32. From the SCITT Trust Withdrawal thread (scitt@ietf.org, December 2026).
+
+- **Spec 5.12.7, what a cited checkpoint shows (correction).** Tiago Pinto showed that a checkpoint an effect receipt cites after the effect (`post_checkpoint`) is only a not-before bound for that receipt. It shows the receipt was signed after the log had that many entries, not that the log had no more, and an older witnessed checkpoint stays valid to cite. Until now a revocation at or above that size was taken to come after the effect: `preserved`, on an assumption the basis didn't name. His case 9b, a deployment after the withdrawal's entry citing the same older checkpoint, came out `preserved` too.
+  - **The proof path.** An effect receipt from outside the call's side, included in the log below the revocation's index, places the effect first: inclusion is a not-after bound. The basis names `witness_quorum:<log>`.
+  - **Otherwise:** `unresolved` (I6, or I8 for an approval's withdrawal), need `ordering`, `cause` `post_checkpoint_not_after`.
+  - **Opting in.** A grant may accept the observer's citation as its latest view, with `revocation.trust_post_view: true`. The result keeps the old answer, and its basis names `observer_latest_view:<kid>`.
+- **Spec 5.12.11, named time bounds (new).** A revocation's times are now separate evidence, and a grant says which governs:
+  - **Registration:** a record shown included in a verified checkpoint existed by the checkpoint's `t`, plus the log key's `accuracy`. This bounds any record, of either side (`log_time_honest:<log>`).
+  - **Witnessed time:** a new record, `witnessing` (packet member `witnessings`: `checkpoint`, `t`), signed by a witness the log names. A cosignature's proof can't carry a time, because proof members aren't signed. The quorum-th earliest witness time bounds a record (`witness_quorum_time:<log>`).
+  - **Which governs:** `revocation.effective` is `issued` (the default), `registered` or `witnessed`. A revocation not shown registered or witnessed under those modes is `unresolved` (I7), need `revocation_registration`.
+  - **Precision:** a revocation's `precision`, in whole seconds from 1 to 86400, says its time was truncated. The not-after bound grows by that much, one-sided.
+  - **Independence:** a log or witness of either party's operator gives no bound.
+- **Spec 5.12.12, where a status came from (new).** From Xinghua Zhao and Henri Sirkkavaara: a status names its `source`, `cache`, `statement` (the default) or `log`. A `log` answer counts as one only when the status is shown included in a log of neither party.
+  - **A required source.** A grant may require a source with `revocation.status_source`. A weaker answer doesn't clear the action: it's listed in `ignored`, and the gap carries `cause` `source_insufficient` ("not evaluable").
+  - **Revocations still count.** A status that shows a revocation counts from any source.
+  - **The basis** names the source that cleared the action, `status_source:<source>:<kid>`.
+- **Spec 5.12.8:** four new basis labels. **Section 10/Appendix B:** counts and the suite's history.
+- **Suite v0.3.33:** 806 core vectors (207 positive, 599 must-reject). 21 are new:
+  - 3 for what a citation shows;
+  - 10 for named time bounds (`time-bounds--*`), including the SAG-CTR divergence: the same withdrawal `violated` on the issued time, and `preserved` on its registration or witnessed time;
+  - 8 for status sources (`status-source--*`).
+
+  Two vectors change outcome (see below), and two pin their gap's `cause`. `keys.json` gains one key.
+- **Compatibility.** Two outcomes change, from `preserved` to `unresolved`: a revocation, and an approval's withdrawal, logged at or above the checkpoint an effect receipt cited. Everything else is new and optional.
+- **`interop/scitt/sag-ctr-trust-withdrawal`:**
+  - case 9 is now `unresolved` (renamed);
+  - Tiago's case 9b is added, `unresolved`;
+  - case 12 is added: the deployment target's own record logged before the withdrawal, `preserved` on proof.
+- **Both reference verifiers, the browser build, schemas and CDDL** (`witnessing`, `witnessings`, `effective`, `trust_post_view`, `status_source`, `precision`, `source`; 43 deliberately schema-invalid vectors).
+- **Regenerated:** the site, the MCP bundle, and `interop/verdict-record/` (847 records, with the new core digest).
+
 ## The signed rewrite chain (suite v0.3.32, unreleased)
 
 Builds on suite v0.3.31. AMEP compared only the two ends of a call's path. A server statement whose `args_digest` differed from the host's signed one was `violated` (I2), blamed on `transport` (`arguments-rewritten-in-transit`), or `unresolved` (I7) when nothing executed (`arguments-rewritten-in-transit--nothing-executed`). So AMEP couldn't say which hop between them (a gateway, a guardrail, a proxy, an MCP router) changed the call, and an authorized rewrite, such as a guardrail redacting a card number, got the same verdict as tampering.

@@ -51,6 +51,14 @@
    "description": "When an unavailable lookup can be retried (spec 5.12.6, v0.3.24).",
    "$ref": "common.json#/$defs/time"
   },
+  "source": {
+   "description": "Where the answer came from: a live cache, a signed statement, or a transparency log (spec 5.12.12, v0.3.33).",
+   "enum": [
+    "cache",
+    "statement",
+    "log"
+   ]
+  },
   "signer": {
    "description": "The group that signs this record as a body, with proofs (spec 12.5.2, v0.3.23).",
    "type": "string"

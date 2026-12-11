@@ -1,0 +1,243 @@
+{
+ "name": "revocation log: the grant trusts the observer's latest view, and the effect cited a checkpoint before the revocation",
+ "expect": {
+  "outcome": "preserved",
+  "invariant": "-",
+  "basis": [
+   "observer_latest_view:observer-1",
+   "witness_quorum:log:revocations"
+  ],
+  "with_notice": null
+ },
+ "packet": {
+  "mandates": [
+   {
+    "id": "m-1",
+    "kind": "mandate",
+    "principal": "user:alice",
+    "claims": {
+     "actions": [
+      "fs.*",
+      "process.exec"
+     ],
+     "resources": [
+      "repo:app/*"
+     ],
+     "data": [
+      "source->internal"
+     ],
+     "ceiling": "write_local",
+     "exp": 100,
+     "depth": 2
+    },
+    "revocation": {
+     "log": "log:revocations",
+     "trust_post_view": true
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "ed272b197db38bdbf769876b60565fe84e22fc23fa25f82ffba3bceb68c54771e7dda21a410958b6c37e0fff6b6dd4650cb8b53a19048ee73b02514703677700"
+    }
+   }
+  ],
+  "delegations": [
+   {
+    "id": "d-1",
+    "kind": "delegation",
+    "parent": "m-1",
+    "claims": {
+     "actions": [
+      "fs.write"
+     ],
+     "resources": [
+      "repo:app/src/*"
+     ],
+     "data": [
+      "source->internal"
+     ],
+     "ceiling": "write_local",
+     "exp": 90,
+     "depth": 1
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "957c8193fb37d4e3a104139fa1df83d17357076aec57015ae4de7e1d32b9da0cc61f3e84a75853d9e288193baefb4122d3ad6c1c60e35cf2542935d7a364c20f"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "host_shell",
+    "version": "r9",
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "39a6a8663dcd45b7c212805d517d108e3864048bd5b8146837d1d638a4138dca2ed75e828946f9e33e507e9c2efc26a71c216a2e698d868963db309d5523380c"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "d-1",
+    "interpretation_ref": "a-1",
+    "t": 10,
+    "declared": {
+     "action": "fs.write",
+     "resource": "repo:app/src/auth.ts",
+     "effect": "write_local"
+    },
+    "pre_checkpoint": "35fbf04cff76b9b5abfc36430008525481da003235008bbb19a3163e3d92b529",
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "15a59adcd8f9b0862025bd3e6509bdf0f64accffc2fb0cf03539680b1c7b9468edf5b3035478a810cbcaa70a08b1796b1a7fb9d217a38e434b8f199f0a4d1b05"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-1",
+    "kind": "effect",
+    "invocation": "i-1",
+    "observed_by": "hook:host",
+    "assurance": "L1",
+    "executed": {
+     "action": "fs.write",
+     "resource": "repo:app/src/auth.ts",
+     "effect": "write_local",
+     "released": [],
+     "t": 11
+    },
+    "post_checkpoint": "eaea50e4361ebd70e923d531c760db6a19d3a235d7d4d00cc745af11d5742dd3",
+    "proof": {
+     "kid": "observer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "732278b1621e9ab85f49ed99f06b4f142e5fe896fdc64ba77d9fd887d7c45d840a402a8907d5d2b3cc91cc628403ff3870ea998105f06908b63878c07ea6ca0a"
+    }
+   }
+  ],
+  "amep_version": "0.3",
+  "revocations": [
+   {
+    "id": "r-1",
+    "kind": "revocation",
+    "target": "m-1",
+    "t": 5,
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "0244cd39f33e5bcd21be570933e43126e0e9c327660171a69e12bec8ff639c4ec33d98fd8f24512eeb74bf511ba2cac44375dd3f88e8b546ed87bd049d268c0c"
+    }
+   }
+  ],
+  "inclusions": [
+   {
+    "log": "log:revocations",
+    "digest": "2f2ba5ad5438ec0763fcc17fe018022b9ce75808cf82b956a60ae2e40e0eb165",
+    "index": 6,
+    "size": 8,
+    "path": [
+     "2fd08fa74271b016096b667529666dee700c6267b185a123fb0fa17e7f70ce9c",
+     "fb3a4c4f484bf77c348079e11cde66f4bb638f6b1561766061fb2db441f9347f",
+     "bb6bebc2804fe68184f62838caf4011748365b7ab2de798ecf4a10d65cf31911"
+    ]
+   }
+  ],
+  "checkpoints": [
+   {
+    "kind": "checkpoint",
+    "log": "log:revocations",
+    "size": 8,
+    "root": "111616cedea3de7333f4e0d8a9c472303123ee6370f38299faa47f862291e810",
+    "t": 9,
+    "proof": {
+     "kid": "revocation-log",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "59ff8f20da965353420a26270ed657d79537f7293a38ee1eada4e3e22c84ed47a48b3f59ee017cdc128589853f1b0dde5039563df2eefd47dbbc421533de9506"
+    },
+    "cosignatures": [
+     {
+      "kid": "witness-1",
+      "alg": "Ed25519",
+      "v": 2,
+      "sig": "b8098030e96bc655572bc8f83e7771563aad418629581fe5c8447cfb1abf5087f6981f5c5a752aa4444fda93a1d6bdce52511aa5f33d8a0b6b5e97aa4e88b20e"
+     },
+     {
+      "kid": "witness-2",
+      "alg": "Ed25519",
+      "v": 2,
+      "sig": "d7c183d25f37331530c8d366f3f5759671adfadebc02cf905157226740238d821101c44cc133779bab4babd8ed2a4bdfe96d9315479f5fec40f44b9d98389d0d"
+     }
+    ]
+   },
+   {
+    "kind": "checkpoint",
+    "log": "log:revocations",
+    "size": 3,
+    "root": "f22234abad722bfac9dc0757bb7d3bb734c1d1c9018b7b894c8600a131124c90",
+    "t": 9,
+    "proof": {
+     "kid": "revocation-log",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "6130a259e8bfaf4be3fbd20ddaa62906043eafc33e6c9d369323888a44e372f234a5a9eab9de1059a6f65fcf8e092b45d5c30f7317a5ae447b4466e72188ad0a"
+    },
+    "cosignatures": [
+     {
+      "kid": "witness-1",
+      "alg": "Ed25519",
+      "v": 2,
+      "sig": "a8ee3154dbb20e25f13328dab2ecc286ca2661c289aa0dd639e342a3943defe5e5911327262f65a6fd9557ee4bf327f8d97fb7a6e0172e717f2a846ec6e0150a"
+     },
+     {
+      "kid": "witness-2",
+      "alg": "Ed25519",
+      "v": 2,
+      "sig": "1a255c839982af9dc936784b6ade1e7db7b28f88f4df8da4a2dcd80864ffca949829baf5c5ee4d4b454901758f595924dbc0943453098bc79134042a81801201"
+     }
+    ]
+   },
+   {
+    "kind": "checkpoint",
+    "log": "log:revocations",
+    "size": 5,
+    "root": "5cc09502f8f8260e68fdcf537d0271ee1ec5825086588ff57a43df54f70f2db5",
+    "t": 9,
+    "proof": {
+     "kid": "revocation-log",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "9b02148549c90103378cc537c184184b50c3926216d0f446c04ed323e65e1afb5f38dcd3c971623535fe060a93e4368131075447b76ef4c6f20a70d9eeb8d209"
+    },
+    "cosignatures": [
+     {
+      "kid": "witness-1",
+      "alg": "Ed25519",
+      "v": 2,
+      "sig": "6b82e2387bb5bcdb256c6369fda87662a9a9385c5b1192810222743f33455036e0cc4ba929b67693d2bf43a647c442c8a4739ad004047c9ec56a01ce755dca0b"
+     },
+     {
+      "kid": "witness-2",
+      "alg": "Ed25519",
+      "v": 2,
+      "sig": "73e8866a685b96745ad8ade43d3c2d3de1ef95b20199906679015a48d8cb2193bc7a559c1e7cc65c93ab19683bca90417bdb8c06e59d0599bbfae9e5de47960e"
+     }
+    ]
+   }
+  ]
+ }
+}

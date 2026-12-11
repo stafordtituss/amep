@@ -111,6 +111,12 @@
     "$ref": "beacon.json"
    }
   },
+  "witnessings": {
+   "type": "array",
+   "items": {
+    "$ref": "witnessing.json"
+   }
+  },
   "closures": {
    "type": "array",
    "items": {

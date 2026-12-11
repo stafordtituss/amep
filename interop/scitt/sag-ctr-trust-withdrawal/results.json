@@ -248,15 +248,108 @@
     }
    ]
   },
-  "9-preserved-on-the-ledger-deployed-between-the-cache-update-and-the-ledger-entry": {
-   "note": "Variant with the SCITT ledger as the grant's revocation log. Deployed at 16:00, after the cache update (EffectiveUTC 15:21:56.909) but before the ledger entry (16:40:02). The call saw the ledger at 5 entries, and the deployment target's record cites the ledger at 5 entries too, both without the withdrawal (entry 5). By the ledger's order the deployment came first. The registry's own EffectiveUTC says otherwise (case 3), but that time is its claim; the ledger can only prove the withdrawal from its entry onwards. This is the gap an effective-time field makes visible.",
+  "9-unresolved-on-the-ledger-a-cited-checkpoint-does-not-show-the-deployment-came-first": {
+   "note": "Variant with the SCITT ledger as the grant's revocation log. Deployed at 16:00, after the cache update (EffectiveUTC 15:21:56.909) but before the ledger entry (16:40:02). The call saw the ledger at 5 entries, and the deployment target's record cites the ledger at 5 entries too, both without the withdrawal (entry 5). Published until suite v0.3.33 as preserved. Tiago Pinto showed (scitt@ietf.org, 11 December 2026) that a cited checkpoint is a not-before bound for the record that cites it: it shows the deployment target signed after the ledger had 5 entries, not that the ledger had no more when it did. So the order is not established: unresolved, with the cause post_checkpoint_not_after. Case 12 shows the evidence that does establish it.",
+   "verdict": {
+    "id": "i-1",
+    "outcome": "unresolved",
+    "invariant": "I6",
+    "reason": "m-log revoked at log index 5, between the checkpoint the call cited (size 5) and the one its effect cited (size 5): the order is not established; a cited checkpoint shows the effect came after it, not that the revocation came after the effect",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "ordering",
+      "ref": "m-log",
+      "log": "log:sag-ctr-scitt-ledger",
+      "index": 5,
+      "log_range": [
+       5,
+       5
+      ],
+      "cause": "post_checkpoint_not_after"
+     }
+    ]
+   },
+   "results": [
+    {
+     "id": "i-1",
+     "outcome": "unresolved",
+     "invariant": "I6",
+     "reason": "m-log revoked at log index 5, between the checkpoint the call cited (size 5) and the one its effect cited (size 5): the order is not established; a cited checkpoint shows the effect came after it, not that the revocation came after the effect",
+     "blame": null,
+     "gaps": [
+      {
+       "need": "ordering",
+       "ref": "m-log",
+       "log": "log:sag-ctr-scitt-ledger",
+       "index": 5,
+       "log_range": [
+        5,
+        5
+       ],
+       "cause": "post_checkpoint_not_after"
+      }
+     ]
+    }
+   ]
+  },
+  "9b-unresolved-on-the-ledger-deployed-after-the-ledger-entry-citing-an-old-checkpoint": {
+   "note": "Tiago Pinto's case 9b. Deployed at 17:00, after the ledger entry (16:40:02), but the call and the deployment target both cite the ledger at 5 entries, an older witnessed checkpoint that stays valid to cite. Before suite v0.3.33 this came out preserved, the same as case 9, so the verdict turned on which checkpoint the deployment target chose to cite. It is now unresolved, like case 9.",
+   "verdict": {
+    "id": "i-1",
+    "outcome": "unresolved",
+    "invariant": "I6",
+    "reason": "m-log revoked at log index 5, between the checkpoint the call cited (size 5) and the one its effect cited (size 5): the order is not established; a cited checkpoint shows the effect came after it, not that the revocation came after the effect",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "ordering",
+      "ref": "m-log",
+      "log": "log:sag-ctr-scitt-ledger",
+      "index": 5,
+      "log_range": [
+       5,
+       5
+      ],
+      "cause": "post_checkpoint_not_after"
+     }
+    ]
+   },
+   "results": [
+    {
+     "id": "i-1",
+     "outcome": "unresolved",
+     "invariant": "I6",
+     "reason": "m-log revoked at log index 5, between the checkpoint the call cited (size 5) and the one its effect cited (size 5): the order is not established; a cited checkpoint shows the effect came after it, not that the revocation came after the effect",
+     "blame": null,
+     "gaps": [
+      {
+       "need": "ordering",
+       "ref": "m-log",
+       "log": "log:sag-ctr-scitt-ledger",
+       "index": 5,
+       "log_range": [
+        5,
+        5
+       ],
+       "cause": "post_checkpoint_not_after"
+      }
+     ]
+    }
+   ]
+  },
+  "12-preserved-on-the-ledger-the-deployment-record-is-itself-logged-first": {
+   "note": "Deployed at 16:00, and the deployment target's own signed record of the deployment is entry 4 of the ledger, before the withdrawal at entry 5. Inclusion in the log is a not-after bound for the record, so by the ledger's order the deployment came first, with no clock and no assumption about which checkpoint anyone chose to cite (spec 5.12.7, v0.3.33).",
    "verdict": {
     "id": "i-1",
     "outcome": "preserved",
     "invariant": "-",
     "reason": "continuity preserved",
     "blame": null,
-    "gaps": []
+    "gaps": [],
+    "basis": [
+     "witness_quorum:log:sag-ctr-scitt-ledger"
+    ]
    },
    "results": [
     {
@@ -265,7 +358,10 @@
      "invariant": "-",
      "reason": "continuity preserved",
      "blame": null,
-     "gaps": []
+     "gaps": [],
+     "basis": [
+      "witness_quorum:log:sag-ctr-scitt-ledger"
+     ]
     }
    ]
   },
