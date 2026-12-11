@@ -1769,7 +1769,8 @@ def vectors():
         logged_case(p, index=6, pre=3, post=5, issued=5),
         facts={"gaps": [{"need": "ordering", "ref": "m-1", "log": "log:revocations", "index": 6, "log_range": [3, 5], "cause": "post_checkpoint_not_after"}]})
     add("revocation log: the effect's own receipt is logged before the revocation", ("preserved", "-"), lambda p, *a:
-        logged_case(p, index=6, pre=3, effect_at=4, issued=5), facts={"basis": ["witness_quorum:log:revocations"], "with_notice": None})
+        logged_case(p, index=6, pre=3, effect_at=4, issued=5),
+        facts={"basis": sorted([f"key_uncompromised:{O.kid}", "witness_quorum:log:revocations"]), "with_notice": None})
     add("revocation log: the effect's own receipt is logged after the revocation", ("unresolved", "I6"), lambda p, *a:
         logged_case(p, index=4, pre=3, effect_at=6, issued=5))
     add("revocation log: the grant trusts the observer's latest view, and the effect cited a checkpoint before the revocation", ("preserved", "-"), lambda p, *a:
@@ -2773,9 +2774,11 @@ def vectors():
     keys[GAL2.kid] = {**GAL2.public(), "controller": "user:alice", "operator": "op:alice.example", "clock_skew": 3}
 
     def g_withdraw(p, t_w, signer=GAL, approver_key=GAL, gate=False, log=None, wits=WIT[:2], held_first=False, spent_at=None,
-                   stamp=None, fork=False, inclusion=True, post=None, lag=None):
-        """A payment approved by the principal, then withdrawn at t_w (spec 5.10.2). log: (index, pre size) in a revocation log."""
-        extra = {**({"revocation": {"log": "log:revocations", **({"max_lag": lag} if lag is not None else {})}} if log else {}),
+                   stamp=None, fork=False, inclusion=True, post=None, lag=None, effect_at=None, trust=False):
+        """A payment approved by the principal, then withdrawn at t_w (spec 5.10.2). log: (index, pre size) in a revocation log.
+        effect_at: the effect's receipt is itself an entry of the log at that index (spec 5.12.7, v0.3.33)."""
+        extra = {**({"revocation": {"log": "log:revocations", **({"max_lag": lag} if lag is not None else {}),
+                                    **({"trust_post_view": True} if trust else {})}} if log else {}),
                  **({"spent_at": spent_at} if spent_at else {})}
         g_pay(p, approver_key, ap_extra=extra or None)
         w = signer.sign({"id": "r-1", "kind": "revocation", "target": "ap-1", "t": t_w, "reason": "approval-withdrawn"}, v=2)
@@ -2785,10 +2788,15 @@ def vectors():
             index, pre = log
             ds = [hashlib.sha256(f"entry-{n}".encode()).hexdigest().encode() for n in range(8)]
             ds[index] = digest(w).encode()
+            if effect_at is not None:
+                ds[effect_at] = digest(p["effects"][0]).encode()
             c_pre = cp(ds, pre, wits)
             p["checkpoints"] = [cp(ds, 8), c_pre]
             if inclusion:
                 p["inclusions"] = [{"log": "log:revocations", "digest": digest(w), "index": index, "size": 8, "path": [x.hex() for x in path(index, ds)]}]
+            if effect_at is not None:
+                p.setdefault("inclusions", []).append({"log": "log:revocations", "digest": digest(p["effects"][0]), "index": effect_at, "size": 8,
+                                                       "path": [x.hex() for x in path(effect_at, ds)]})
             inv["pre_checkpoint"] = digest({k: v for k, v in c_pre.items() if k != "cosignatures"})
             if fork:   # the log signed another tree of the cited size
                 alt = list(ds)
@@ -2831,7 +2839,15 @@ def vectors():
     add("approval withdrawal: logged, the call's checkpoint further behind the effect's than the approval allows", ("unresolved", "I7"), lambda p, *a:
         g_withdraw(p, 5, log=(6, 3), post=7, lag=2))
     add("approval withdrawal: logged after the checkpoint the effect cited, which alone does not show the effect came first", ("unresolved", "I8"), lambda p, *a:
-        g_withdraw(p, 5, log=(6, 3), post=5))
+        g_withdraw(p, 5, log=(6, 3), post=5),
+        facts={"gaps": [{"need": "ordering", "ref": "r-1", "log": "log:revocations", "index": 6, "log_range": [3, 5], "cause": "post_checkpoint_not_after"}]})
+    # From Tiago Pinto's review of stafordtituss/amep#164: the approval path, like the revocation path
+    add("approval withdrawal: the effect's own receipt is logged before the withdrawal", ("preserved", "-"), lambda p, *a:
+        g_withdraw(p, 5, log=(6, 3), effect_at=4),
+        facts={"basis": sorted([f"key_uncompromised:{GO.kid}", "witness_quorum:log:revocations"]), "with_notice": None})
+    add("approval withdrawal: the approval trusts the observer's latest view, and the effect cited a checkpoint before the withdrawal", ("preserved", "-"),
+        lambda p, *a: g_withdraw(p, 5, log=(6, 3), post=5, trust=True),
+        facts={"basis": sorted([f"observer_latest_view:{GO.kid}", "witness_quorum:log:revocations"]), "with_notice": None})
     add("approval withdrawal: an approval's revocation member that is malformed", ("unresolved", "I7"), lambda p, *a:
         g_pay(p, ap_extra={"revocation": {"after": 5}}))
     add("approval time: issued within the clocks' bound of the call", ("unresolved", "I8"), lambda p, *a: g_pay(p, GAL2, ap_extra={"issued_at": 9}))

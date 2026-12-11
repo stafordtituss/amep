@@ -4,6 +4,7 @@
   "outcome": "preserved",
   "invariant": "-",
   "basis": [
+   "key_uncompromised:observer-1",
    "witness_quorum:log:revocations"
   ],
   "with_notice": null

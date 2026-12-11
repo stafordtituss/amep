@@ -348,6 +348,7 @@
     "blame": null,
     "gaps": [],
     "basis": [
+     "key_uncompromised:deploy-target",
      "witness_quorum:log:sag-ctr-scitt-ledger"
     ]
    },
@@ -360,6 +361,7 @@
      "blame": null,
      "gaps": [],
      "basis": [
+      "key_uncompromised:deploy-target",
       "witness_quorum:log:sag-ctr-scitt-ledger"
      ]
     }

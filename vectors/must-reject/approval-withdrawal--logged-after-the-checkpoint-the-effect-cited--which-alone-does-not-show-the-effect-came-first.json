@@ -2,7 +2,20 @@
  "name": "approval withdrawal: logged after the checkpoint the effect cited, which alone does not show the effect came first",
  "expect": {
   "outcome": "unresolved",
-  "invariant": "I8"
+  "invariant": "I8",
+  "gaps": [
+   {
+    "need": "ordering",
+    "ref": "r-1",
+    "log": "log:revocations",
+    "index": 6,
+    "log_range": [
+     3,
+     5
+    ],
+    "cause": "post_checkpoint_not_after"
+   }
+  ]
  },
  "packet": {
   "amep_version": "0.3",

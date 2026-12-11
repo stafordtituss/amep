@@ -1048,9 +1048,10 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
       const le = inclusionOf(e, L); if (!le) continue;
       const c = verifiedCps.find(x => x.log === L && x.size === le.size);
       if (!c || equivocating.has(L) || !witnessed(c, inv) || !included(leafOf(e), le.index, le.size, le.path, c.root)) continue;
-      best = best === null ? le.index : Math.min(best, le.index);
+      const cand = [le.index, String(kidOf(e))];
+      if (best === null || cand[0] < best[0] || (cand[0] === best[0] && cmpLabel(cand[1], best[1]) < 0)) best = cand;
     }
-    return best;
+    return best;   // [index, kid of the receipt's signer]: the order also rests on that receipt being signed after its effect
   };
   const included = (leaf, index, size, path, rootHex) => {
     if (!Number.isInteger(index) || !Number.isInteger(size) || index < 0 || index >= size || !Array.isArray(path)) return false;
@@ -1572,12 +1573,14 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
       check(i < pre.size, "violated", "I8", `approval ${ap.id} withdrawn at log index ${i}, before the checkpoint the call cited (size ${pre.size})`,
         { blame: byGate ? "host" : "agent", basis: [`witness_quorum:${lg}`, `key_uncompromised:${kidOf(byGate ? gate : inv)}`], notice: true });
       const j = loggedBefore(mine, inv.id, inv, lg);   // spec 5.12.7 (v0.3.33): as for revocations
-      if (j !== null && j < i) continue;
+      if (j !== null && j[0] < i) { if (!bases.has(inv.id)) bases.set(inv.id, new Set()); bases.get(inv.id).add(`witness_quorum:${lg}`); bases.get(inv.id).add(`key_uncompromised:${j[1]}`); continue; }
       if (post !== null && i >= post.size && (ap.revocation || {}).trust_post_view === true) {
         if (!bases.has(inv.id)) bases.set(inv.id, new Set()); bases.get(inv.id).add(`witness_quorum:${lg}`); bases.get(inv.id).add(`observer_latest_view:${postBy}`); continue;
       }
-      check(true, "unresolved", "I8", `approval ${ap.id} withdrawn at log index ${i}, after the checkpoint the call cited: the order is not established`,
-        { need: "ordering", ref: String(r.id ?? ap.id), order: { log: lg, index: i, log_range: [pre.size, post !== null ? post.size : null] } });
+      const past = post !== null && i >= post.size;
+      check(true, "unresolved", "I8", `approval ${ap.id} withdrawn at log index ${i}, after the checkpoint the call cited: the order is not established`
+        + (past ? "; a cited checkpoint shows the effect came after it, not that the withdrawal came after the effect" : ""),
+        { need: "ordering", ref: String(r.id ?? ap.id), order: { log: lg, index: i, log_range: [pre.size, post !== null ? post.size : null], ...(past ? { cause: "post_checkpoint_not_after" } : {}) } });
     }
   };
   // spec 5.10 (v0.3.28): an approval issued after the call it covers did not authorize it
@@ -2332,7 +2335,7 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
         // after" needs the effect's own receipt, from outside the call's side, included in the log below the revocation's
         // index; or a grant that names the observer's latest view as an assumption (`trust_post_view`).
         const j = loggedBefore(effects, id, inv, L);
-        if (j !== null && j < i) { if (!bases.has(id)) bases.set(id, new Set()); bases.get(id).add(`witness_quorum:${L}`); continue; }
+        if (j !== null && j[0] < i) { if (!bases.has(id)) bases.set(id, new Set()); bases.get(id).add(`witness_quorum:${L}`); bases.get(id).add(`key_uncompromised:${j[1]}`); continue; }
         const past = post && i >= post.size;
         if (past && c.revocation.trust_post_view === true) {
           if (!bases.has(id)) bases.set(id, new Set()); bases.get(id).add(`witness_quorum:${L}`); bases.get(id).add(`observer_latest_view:${postBy}`); continue;
@@ -2796,11 +2799,12 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
       if (v03) {
         // spec 5.10.2 (v0.3.28): who may withdraw the approval, and the log its withdrawals are ordered by
         const rv = ap.revocation;
-        check("revocation" in ap && !(isObj(rv) && Object.keys(rv).length > 0 && Object.keys(rv).every(k => ["log", "by", "max_lag"].includes(k))
+        check("revocation" in ap && !(isObj(rv) && Object.keys(rv).length > 0 && Object.keys(rv).every(k => ["log", "by", "max_lag", "trust_post_view"].includes(k))
           && (!("log" in rv) || (typeof rv.log === "string" && rv.log.length > 0))
           && (!("by" in rv) || (typeof rv.by === "string" && rv.by.length > 0) || (Array.isArray(rv.by) && rv.by.length > 0 && rv.by.every(x => typeof x === "string" && x.length > 0)))
-          && (!("max_lag" in rv) || (Number.isInteger(rv.max_lag) && rv.max_lag >= 0))),
-          "unresolved", "I7", `approval ${ap.id}: revocation must be {log?, by?, max_lag?}`, { need: "approval", ref: ap.id ?? "?" });
+          && (!("max_lag" in rv) || (Number.isInteger(rv.max_lag) && rv.max_lag >= 0))
+          && (!("trust_post_view" in rv) || typeof rv.trust_post_view === "boolean")),   // v0.3.33 (spec 5.12.7)
+          "unresolved", "I7", `approval ${ap.id}: revocation must be {log?, by?, max_lag?, trust_post_view?}`, { need: "approval", ref: ap.id ?? "?" });
         // spec 5.10 (v0.3.28): when the approval was issued, and whether it was withdrawn before the call or an effect
         approvalTime(ap, inv);
         approvalWithdrawal(ap, inv, mine);

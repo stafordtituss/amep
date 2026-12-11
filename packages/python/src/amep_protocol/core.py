@@ -1361,7 +1361,7 @@ def evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None = 
 
     def logged_before(effs, rid, inv, lg):
         """spec 5.12.7 (v0.3.33): the lowest index at which an effect receipt of this call, from outside the call's side, is
-        shown included in a verified, witnessed checkpoint of log lg. None where none is."""
+        shown included in a verified, witnessed checkpoint of log lg, with the kid that signed it. None where none is."""
         best = None
         for e in effs:
             if not (isinstance(e, dict) and e.get("invocation") == rid and vsig(e)) or actor_side(e, inv):
@@ -1372,8 +1372,9 @@ def evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None = 
             c = next((x for x in verified_cps if x["log"] == lg and x["size"] == le.get("size")), None)
             if c is None or lg in equivocating or not witnessed(c, inv) or not included(leaf_of(e), le.get("index"), le.get("size"), le.get("path"), c["root"]):
                 continue
-            best = le["index"] if best is None else min(best, le["index"])
-        return best
+            cand = (le["index"], str(kid_of(e, v03)))
+            best = cand if best is None or cand < best else best
+        return best   # (index, kid of the receipt's signer): the order also rests on that receipt being signed after its effect
 
     def included(leaf, index, size, path, root_hex):
         # RFC 9162 Section 2.1.3.2
@@ -1880,13 +1881,17 @@ def evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None = 
             _check(i < pre["size"], "violated", "I8", f"approval {ap.get('id')} withdrawn at log index {i}, before the checkpoint the call cited (size {pre['size']})",
                    blame="host" if by_gate else "agent", basis=[f"witness_quorum:{lg}", f"key_uncompromised:{kid_of(gate if by_gate else inv, v03)}"], notice=True)
             j = logged_before(mine, inv.get("id"), inv, lg)   # spec 5.12.7 (v0.3.33): as for revocations
-            if j is not None and j < i:
+            if j is not None and j[0] < i:
+                ctx["bases"].setdefault(inv.get("id"), set()).update({f"witness_quorum:{lg}", f"key_uncompromised:{j[1]}"})
                 continue
             if post is not None and i >= post["size"] and (ap.get("revocation") or {}).get("trust_post_view") is True:
                 ctx["bases"].setdefault(inv.get("id"), set()).update({f"witness_quorum:{lg}", f"observer_latest_view:{post_by[id(post)]}"})
                 continue
-            _check(True, "unresolved", "I8", f"approval {ap.get('id')} withdrawn at log index {i}, after the checkpoint the call cited: the order is not established",
-                   need="ordering", ref=str(r.get("id", ap.get("id"))), order={"log": lg, "index": i, "log_range": [pre["size"], post["size"] if post else None]})
+            past = post is not None and i >= post["size"]
+            _check(True, "unresolved", "I8", f"approval {ap.get('id')} withdrawn at log index {i}, after the checkpoint the call cited: the order is not established"
+                   + ("; a cited checkpoint shows the effect came after it, not that the withdrawal came after the effect" if past else ""),
+                   need="ordering", ref=str(r.get("id", ap.get("id"))), order={"log": lg, "index": i, "log_range": [pre["size"], post["size"] if post else None],
+                                                                              **({"cause": "post_checkpoint_not_after"} if past else {})})
 
     def approval_time(ap, inv):
         """spec 5.10 (v0.3.28): an approval's issued_at places it in its key's interval, and an approval issued after the call
@@ -3369,8 +3374,8 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
             # "Came after" needs the effect's own receipt, from outside the call's side, included in the log below the
             # revocation's index; or a grant that names the observer's latest view as an assumption (`trust_post_view`).
             j = ctx["logged_before"](effects, rid, inv, lg)
-            if j is not None and j < i:
-                ctx["bases"].setdefault(rid, set()).add(f"witness_quorum:{lg}")
+            if j is not None and j[0] < i:   # the basis names the log's witnesses and the receipt's signer (Tiago Pinto, #164)
+                ctx["bases"].setdefault(rid, set()).update({f"witness_quorum:{lg}", f"key_uncompromised:{j[1]}"})
                 continue
             if post is not None and i >= post["size"] and n["revocation"].get("trust_post_view") is True:
                 ctx["bases"].setdefault(rid, set()).update({f"witness_quorum:{lg}", f"observer_latest_view:{post_by[id(post)]}"})
@@ -3896,11 +3901,12 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
             # spec 5.10 (v0.3.28): when the approval was issued, and whether it was withdrawn before the call
             # spec 5.10.2 (v0.3.28): who may withdraw the approval, and the log its withdrawals are ordered by
             rv = appr.get("revocation")
-            _check("revocation" in appr and not (isinstance(rv, dict) and set(rv) <= {"log", "by", "max_lag"} and bool(rv)
+            _check("revocation" in appr and not (isinstance(rv, dict) and set(rv) <= {"log", "by", "max_lag", "trust_post_view"} and bool(rv)
                    and ("log" not in rv or (isinstance(rv["log"], str) and bool(rv["log"])))
                    and ("by" not in rv or (isinstance(rv["by"], str) and bool(rv["by"])) or (isinstance(rv["by"], list) and bool(rv["by"]) and all(isinstance(x, str) and x for x in rv["by"])))
-                   and ("max_lag" not in rv or (isinstance(rv["max_lag"], int) and not isinstance(rv["max_lag"], bool) and rv["max_lag"] >= 0))),
-                   "unresolved", "I7", f"approval {appr.get('id')}: revocation must be {{log?, by?, max_lag?}}", need="approval", ref=appr.get("id", "?"))
+                   and ("max_lag" not in rv or (isinstance(rv["max_lag"], int) and not isinstance(rv["max_lag"], bool) and rv["max_lag"] >= 0))
+                   and ("trust_post_view" not in rv or isinstance(rv["trust_post_view"], bool))),   # v0.3.33 (spec 5.12.7)
+                   "unresolved", "I7", f"approval {appr.get('id')}: revocation must be {{log?, by?, max_lag?, trust_post_view?}}", need="approval", ref=appr.get("id", "?"))
             ctx["approval_time"](appr, inv)
             ctx["approval_withdrawal"](appr, inv, mine)
         # single use first: an approval another call already used is a violation, whatever holds it (spec 5.10)

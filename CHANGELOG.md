@@ -13,6 +13,7 @@ Builds on suite v0.3.32. From the SCITT Trust Withdrawal thread (scitt@ietf.org,
   - **The proof path.** An effect receipt from outside the call's side, included in the log below the revocation's index, places the effect first: inclusion is a not-after bound. The basis names `witness_quorum:<log>`.
   - **Otherwise:** `unresolved` (I6, or I8 for an approval's withdrawal), need `ordering`, `cause` `post_checkpoint_not_after`.
   - **Opting in.** A grant may accept the observer's citation as its latest view, with `revocation.trust_post_view: true`. The result keeps the old answer, and its basis names `observer_latest_view:<kid>`.
+  - **Basis on the proof path:** `witness_quorum:<log>` and `key_uncompromised:<kid>` for the receipt's signer. The approval path (5.10.2) now carries the same cause and basis, and an approval's `revocation` accepts `trust_post_view`; these are from Tiago Pinto's review of #164.
 - **Spec 5.12.11, named time bounds (new).** A revocation's times are now separate evidence, and a grant says which governs:
   - **Registration:** a record shown included in a verified checkpoint existed by the checkpoint's `t`, plus the log key's `accuracy`. This bounds any record, of either side (`log_time_honest:<log>`).
   - **Witnessed time:** a new record, `witnessing` (packet member `witnessings`: `checkpoint`, `t`), signed by a witness the log names. A cosignature's proof can't carry a time, because proof members aren't signed. The quorum-th earliest witness time bounds a record (`witness_quorum_time:<log>`).
@@ -24,8 +25,8 @@ Builds on suite v0.3.32. From the SCITT Trust Withdrawal thread (scitt@ietf.org,
   - **Revocations still count.** A status that shows a revocation counts from any source.
   - **The basis** names the source that cleared the action, `status_source:<source>:<kid>`.
 - **Spec 5.12.8:** four new basis labels. **Section 10/Appendix B:** counts and the suite's history.
-- **Suite v0.3.33:** 806 core vectors (207 positive, 599 must-reject). 21 are new:
-  - 3 for what a citation shows;
+- **Suite v0.3.33:** 808 core vectors (209 positive, 599 must-reject). 23 are new:
+  - 5 for what a citation shows, on the revocation and the approval paths (two from Tiago Pinto's review of #164);
   - 10 for named time bounds (`time-bounds--*`), including the SAG-CTR divergence: the same withdrawal `violated` on the issued time, and `preserved` on its registration or witnessed time;
   - 8 for status sources (`status-source--*`).
 
