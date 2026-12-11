@@ -1,0 +1,48 @@
+{
+ "keys": [
+  {
+   "kty": "OKP",
+   "crv": "Ed25519",
+   "x": "FaCWhj1Z_HCvc7knI0WYPoWvpkOJnfBMnlUIrZsw4sg",
+   "kid": "resource-1",
+   "alg": "Ed25519",
+   "use": "sig",
+   "roles": [
+    "resource"
+   ]
+  },
+  {
+   "kty": "OKP",
+   "crv": "Ed25519",
+   "x": "BY2NF8nMYAkZqbka0rbxwWeX_sf0lrdJwYx-4PBhEmU",
+   "kid": "resource-edge",
+   "alg": "Ed25519",
+   "use": "sig",
+   "roles": [
+    "resource"
+   ]
+  },
+  {
+   "kty": "OKP",
+   "crv": "Ed25519",
+   "x": "q6ptx3v5QWGAa6rgDC_qwKrL51vb2sgwgpPEtqCnTX0",
+   "kid": "gw-1",
+   "alg": "Ed25519",
+   "use": "sig",
+   "roles": [
+    "intermediary"
+   ]
+  },
+  {
+   "kty": "OKP",
+   "crv": "Ed25519",
+   "x": "gxTnV7sNyXXUjnvvFWEpTaPF_DsP2Afona-jFwiA7bk",
+   "kid": "gw-2",
+   "alg": "Ed25519",
+   "use": "sig",
+   "roles": [
+    "intermediary"
+   ]
+  }
+ ]
+}

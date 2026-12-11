@@ -1,0 +1,29 @@
+{
+ "note": "6.2: the resource signs at its outermost component, so its internal gateway is covered.",
+ "request": {
+  "method": "GET",
+  "target_uri": "https://api.shop.example/orders/42"
+ },
+ "response": {
+  "status": 200,
+  "headers": [
+   [
+    "content-type",
+    "application/json"
+   ],
+   [
+    "content-digest",
+    "sha-256=:VfqbLxGGFTGuLCHGOsjh2Z3HCQyL+NJfNbFHWRazRXw=:"
+   ],
+   [
+    "signature-input",
+    "edge=(\"@status\" \"content-type\" \"content-digest\" \"@method\";req \"@target-uri\";req);created=1767225600;keyid=\"resource-edge\";alg=\"ed25519\""
+   ],
+   [
+    "signature",
+    "edge=:C1OAYyqeOfMAw96CaL8/hrpQrUvqzuDFNuLOFgYaFGnaUPwbq4Pw9RVE29GRv5pkFHept6/oLVpdOMueCo3YBw==:"
+   ]
+  ],
+  "body_b64": "eyJvcmRlciI6IjQyIiwiY2FyZCI6IjQxMTEtMTExMS0xMTExLTExMTEiLCJ0b3RhbCI6IjEyNi4wMCIsImN1cnJlbmN5IjoiR0JQIn0="
+ }
+}

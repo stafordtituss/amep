@@ -1,0 +1,33 @@
+{
+ "note": "6.1: a CDN reorders fields and adds Via; nothing covered changes.",
+ "request": {
+  "method": "GET",
+  "target_uri": "https://api.shop.example/orders/42"
+ },
+ "response": {
+  "status": 200,
+  "headers": [
+   [
+    "via",
+    "1.1 cdn.example"
+   ],
+   [
+    "signature",
+    "res=:7shNHlUznLfH/luK/HFsFows3y9rKobDzR0Ok5F/2x+KP6wLdgeGuz4onnr/gZlQMeVmGY2DELxGvdfe4l4eDg==:"
+   ],
+   [
+    "content-digest",
+    "sha-256=:VfqbLxGGFTGuLCHGOsjh2Z3HCQyL+NJfNbFHWRazRXw=:"
+   ],
+   [
+    "signature-input",
+    "res=(\"@status\" \"content-type\" \"content-digest\" \"@method\";req \"@target-uri\";req);created=1767225600;keyid=\"resource-1\";alg=\"ed25519\""
+   ],
+   [
+    "content-type",
+    "application/json"
+   ]
+  ],
+  "body_b64": "eyJvcmRlciI6IjQyIiwiY2FyZCI6IjQxMTEtMTExMS0xMTExLTExMTEiLCJ0b3RhbCI6IjEyNi4wMCIsImN1cnJlbmN5IjoiR0JQIn0="
+ }
+}
