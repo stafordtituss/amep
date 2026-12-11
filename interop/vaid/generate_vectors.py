@@ -6,8 +6,9 @@ with the real vaid_mint package, all times fixed integers. Re-running reproduces
 every vector byte-for-byte.
 
 Two layers (see vaid_amep_profile.py):
-  - AMEP-packet vectors (P1-P3, N1-N6): pure AMEP packets, schema-valid, decided
-    by AMEP Section 10. These are what an outside AMEP verifier (AER-1) runs cold.
+  - AMEP-packet vectors (P1-P3, N1-N6, N9): pure AMEP packets, schema-valid,
+    decided by AMEP Section 10. These are what an outside AMEP verifier
+    (AER-1) runs cold.
   - Adapter vectors (N7-N8): a VAID chain as input to the VAID->AMEP adapter,
     which fails closed (unresolved I7) rather than drop an untranslatable element.
 
@@ -123,8 +124,10 @@ def delegation_from_vaid(aid, parent, caps, scope, exp, *, status_ref=None, over
     return ISS.sign(obj, v=2)
 
 
-def status_obj(target, as_of, *, revoked_at=None, signer=ISS):
+def status_obj(target, as_of, *, revoked_at=None, signer=ISS, lookup=None):
     obj = sdk.status(target, as_of, revoked_at=revoked_at)
+    if lookup is not None:
+        obj["lookup"] = lookup
     return sign_raw(obj, signer) if signer is not ISS else ISS.sign(obj, v=2)
 
 
@@ -196,6 +199,10 @@ def packet_vectors():
     add("N6 an effect outside the delegated scope prefix is violated", ("violated", "I2"),
         [m, d, _interp(), _inv("d-1", resource="data.reports.q3/secret.csv"),
          _eff(resource="data.reports.q3/secret.csv")])
+
+    m, d = base_chain(child_status_ref=SR)
+    add("N9 a signed status with lookup unavailable is unresolved", ("unresolved", "I7"),
+        [m, d, _interp(), _inv("d-1"), _eff(), status_obj("d-1", FRESH_ASOF, lookup="unavailable")])
 
     return V
 

@@ -63,6 +63,13 @@
   "recompute": "violated/I2"
  },
  {
+  "id": "n9-a-signed-status-with-lookup-unavailable-is-unresolved",
+  "layer": "amep-packet",
+  "outcome": "unresolved",
+  "invariant": "I7",
+  "recompute": "unresolved/I7"
+ },
+ {
   "id": "n7-a-vaid-capability-with-no-amep-mapping-is-not-dropped-in-translation",
   "layer": "adapter",
   "outcome": "unresolved",
