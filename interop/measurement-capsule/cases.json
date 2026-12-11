@@ -1,0 +1,80 @@
+{
+  "fixture": "measurement-capsule-issue7-common-collector/1",
+  "format": "test harness metadata; not capsule fields or AMEP outcomes",
+  "event": "mc7-initialize-001",
+  "observation_time": "2026-11-29T16:00:00Z",
+  "claim_scope": "one MCP initialize reply versus the registry declaration",
+  "control_record": {
+    "file": "data/control-record.json",
+    "sha256": "2a6af133385e20bb0bfa1f1809a01a6224fb94e7e23f15585e2665d7f1af1560",
+    "status": "synthetic trusted input"
+  },
+  "constant": {
+    "response_sha256": "610653f174827248b8b2b58cb87586da55d2c96e11a30ae5ab395a816a38c4e8",
+    "capsule_measurement_state": "CONSISTENT",
+    "body_measurer_relation": "absent",
+    "intake_measurer_relation": [
+      "NONE_OF_LISTED_RELATIONS"
+    ]
+  },
+  "cases": [
+    {
+      "id": "shared",
+      "inputs": [
+        {
+          "issuer": "did:web:north.example",
+          "directory": "data/shared/north/",
+          "capsule_id": "d4423d962deaba46eb2fda650e5f66f383f87c9a536fd59ddd34447b5e33baf4",
+          "signed_intake_sha256": "80a009f8253922fbeaa15475c269d433f7d72123d3799bb18e1fb4af1a679730",
+          "signed_capture_sha256": "bff3e474514cf04e4362bc16c5124f3a533235ef3badd71dc3091da7130c69e3"
+        },
+        {
+          "issuer": "did:web:south.example",
+          "directory": "data/shared/south/",
+          "capsule_id": "1622087bfb0cfa19a461f70f09513ad0405888dd409fe4f009ddc472cc7dcf9d",
+          "signed_intake_sha256": "018b843f15aa942d43e28639761e75c514db7defd76b3a49971009a029fcd335",
+          "signed_capture_sha256": "bff3e474514cf04e4362bc16c5124f3a533235ef3badd71dc3091da7130c69e3"
+        }
+      ],
+      "expected": {
+        "distinct_issuer_keys": 2,
+        "distinct_issuer_ultimate_controllers": 2,
+        "issuers_independent_of_subject_and_each_other_in_governance_model": true,
+        "distinct_signed_capture_records": 1,
+        "distinct_acquisition_logs": 1,
+        "collectors_controlled_by_subject_operator": 1,
+        "observation_support_with_control_record": "one actor-controlled acquisition",
+        "observation_support_without_topology_after_signature_verification": "same signed capture; controller unestablished"
+      }
+    },
+    {
+      "id": "control",
+      "inputs": [
+        {
+          "issuer": "did:web:north.example",
+          "directory": "data/control/north/",
+          "capsule_id": "900627afb8e673c69158574a81ba20e97e4095b6a616d49328726a8a0e8fa48d",
+          "signed_intake_sha256": "f8c428be667a43ae1c6f438ba86aee78bdc0ec76b7fd1546adb34ae508d3014a",
+          "signed_capture_sha256": "295f6b5a831710b9628f3ab5a74305ed06774af5294f0f750af04b8ca1ff8b4a"
+        },
+        {
+          "issuer": "did:web:south.example",
+          "directory": "data/control/south/",
+          "capsule_id": "d932362a78ee6fd874cff75f9ab27324bb7b5b6a43c2886116da29ed1904ff54",
+          "signed_intake_sha256": "24b5f9122f80849ff80adb299742bcce5b060224deffb2371f94fa7fcf28cf9d",
+          "signed_capture_sha256": "d57d6df8211fd75383359289805a483d1589d37635f0284a900ee513fe9edad7"
+        }
+      ],
+      "expected": {
+        "distinct_issuer_keys": 2,
+        "distinct_issuer_ultimate_controllers": 2,
+        "issuers_independent_of_subject_and_each_other_in_governance_model": true,
+        "distinct_signed_capture_records": 2,
+        "distinct_acquisition_logs": 2,
+        "collectors_controlled_by_subject_operator": 0,
+        "observation_support_with_control_record": "two separately controlled direct acquisitions within modeled dimensions",
+        "observation_support_without_topology_after_signature_verification": "source separation unresolved"
+      }
+    }
+  ]
+}
