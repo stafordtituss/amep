@@ -41,6 +41,19 @@ cases = {
     "gate-signature-not-checked": case(sig=None),
     "gate-signature-fails": case(sig=False),
 }
+# Added after the first run, from Brennan Zambo's cold run on stafordtituss/amep#166 (branches the first nine never
+# exercised). Their expected results are in expected-added.json, which was written after his run, not before.
+granted = copy.deepcopy(WITHDRAW); granted["outcome"] = "granted"
+issue_other = copy.deepcopy(ISSUE); issue_other["sanction_id"] = "sanction-8"
+no_sup = copy.deepcopy(WITHDRAW); del no_sup["supersedes"]
+upper = case(); upper["withdrawal"][MEMBER]["sha256"] = upper["withdrawal"][MEMBER]["sha256"].upper()
+cases.update({
+    "zambo-1-referenced-receipt-is-not-an-open-withdrawal": case(withdraw=granted),
+    "zambo-2-malformed-reference-uppercase-hex": upper,
+    "zambo-3-sanction-id-differs-in-the-issuance-only": case(issue=issue_other),
+    "zambo-4-withdrawal-receipt-without-supersedes": case(withdraw=no_sup),
+    "zambo-5-edited-receipt-signature-not-checked": case(withdraw=edited, ref_digest=jcs_sha256(WITHDRAW), sig=None),
+})
 os.makedirs(os.path.join(HERE, "fixtures"), exist_ok=True)
 json.dump(cases, open(os.path.join(HERE, "fixtures", "cases.json"), "w"), indent=1, sort_keys=True)
 print(f"wrote {len(cases)} cases")

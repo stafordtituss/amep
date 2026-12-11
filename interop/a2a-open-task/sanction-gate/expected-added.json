@@ -1,0 +1,7 @@
+{
+ "zambo-1-referenced-receipt-is-not-an-open-withdrawal": "contradicted",
+ "zambo-2-malformed-reference-uppercase-hex": "unresolved",
+ "zambo-3-sanction-id-differs-in-the-issuance-only": "contradicted",
+ "zambo-4-withdrawal-receipt-without-supersedes": "unresolved",
+ "zambo-5-edited-receipt-signature-not-checked": "contradicted"
+}
