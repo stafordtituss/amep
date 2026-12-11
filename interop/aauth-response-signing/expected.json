@@ -1,0 +1,13 @@
+{
+ "01-pass-through-reordered-with-via": {"verified": true, "chain": ["res"]},
+ "02-signed-at-the-resource-edge": {"verified": true, "chain": ["edge"]},
+ "03-one-re-signer-redacts": {"verified": true, "chain": ["gw", "res"], "mods": {"gw": "redact"}},
+ "04-re-signer-forwards-a-failed-upstream": {"verified": false, "reason": "upstream_signature_invalid"},
+ "05a-re-signer-changes-status": {"verified": false, "reason": "upstream_signature_invalid"},
+ "05b-re-signer-changes-content-type": {"verified": false, "reason": "upstream_signature_invalid"},
+ "06-recompression-only": {"verified": true, "chain": ["gw", "res"], "mods": {"gw": "none"}},
+ "07-missing-received-digest": {"verified": false, "reason": "missing_received_digest"},
+ "08a-two-re-signers-cover-one-upstream": {"verified": false, "reason": "ambiguous_chain"},
+ "08b-duplicate-label": {"verified": false, "reason": "duplicate_label"},
+ "09-two-hops-redact-then-narrow": {"verified": true, "chain": ["gw2", "gw1", "res"], "mods": {"gw1": "redact", "gw2": "narrow"}}
+}

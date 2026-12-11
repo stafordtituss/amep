@@ -1,0 +1,37 @@
+{
+ "note": "6.5: only the compression changes; content-digest changes, so the gateway re-signs with class none.",
+ "request": {
+  "method": "GET",
+  "target_uri": "https://api.shop.example/orders/42"
+ },
+ "response": {
+  "status": 200,
+  "headers": [
+   [
+    "content-type",
+    "application/json"
+   ],
+   [
+    "content-digest",
+    "sha-256=:ua1x/PAFmx4MPXdSUhIPmsbSnk5R2q4a2FVCGGwQQJ4=:"
+   ],
+   [
+    "content-encoding",
+    "gzip"
+   ],
+   [
+    "signature-input",
+    "res=(\"@status\" \"content-type\" \"content-digest\" \"@method\";req \"@target-uri\";req);created=1767225600;keyid=\"resource-1\";alg=\"ed25519\", gw=(\"signature\";key=\"res\" \"aauth-received-digest\";key=\"gw\" \"content-digest\" \"content-type\" \"@status\");created=1767225600;keyid=\"gw-1\";alg=\"ed25519\""
+   ],
+   [
+    "signature",
+    "res=:Nmf2hGiIM/L7FbF/7RFG64PK8pLIZkH5O5YDTN5c+FVncFfGGeQK9iT7GwIxTIl4q/wO9+alAls1Vd8q2mVLAg==:, gw=:GUVRZQ8tj914wDnFwZR5M20qj2t9i2Ckvb22goOop2l0mbSoS8Q2llAX5hWsYqA5icE1wq95ttIiC6JUEuNZDQ==:"
+   ],
+   [
+    "aauth-received-digest",
+    "gw=\"sha-256=:XQbKmrYPmU1QXFQDmMYWmas9yEGmFzUrlQ1z1VoEZzo=:\";mod=none"
+   ]
+  ],
+  "body_b64": "H4sIAAEAAAAC/6tWyi9KSS1SslIyMVLSUUpOLEoBsQ0NDXUNUQigZEl+SWIOUNbQyEzPwACkurSoKDUvuRIo5u4UoFQLAL9dVBBNAAAA"
+ }
+}

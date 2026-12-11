@@ -1,0 +1,33 @@
+{
+ "note": "Refinement 1: two signatures both cover the resource's signature.",
+ "request": {
+  "method": "GET",
+  "target_uri": "https://api.shop.example/orders/42"
+ },
+ "response": {
+  "status": 200,
+  "headers": [
+   [
+    "content-type",
+    "application/json"
+   ],
+   [
+    "content-digest",
+    "sha-256=:weKKj5Zq4hLDfa6AaHpV7jZvlGCmnsCXzmuUcxiXCs8=:"
+   ],
+   [
+    "signature-input",
+    "res=(\"@status\" \"content-type\" \"content-digest\" \"@method\";req \"@target-uri\";req);created=1767225600;keyid=\"resource-1\";alg=\"ed25519\", gw1=(\"signature\";key=\"res\" \"aauth-received-digest\";key=\"gw1\" \"content-digest\" \"content-type\" \"@status\");created=1767225600;keyid=\"gw-1\";alg=\"ed25519\", gw2=(\"signature\";key=\"res\" \"aauth-received-digest\";key=\"gw2\" \"content-digest\" \"content-type\" \"@status\");created=1767225600;keyid=\"gw-2\";alg=\"ed25519\""
+   ],
+   [
+    "signature",
+    "res=:7shNHlUznLfH/luK/HFsFows3y9rKobDzR0Ok5F/2x+KP6wLdgeGuz4onnr/gZlQMeVmGY2DELxGvdfe4l4eDg==:, gw1=:5kvxtMU0wS3tIAp7rlm5IskMP7i746o1d+/mJz/SWpvjt28GcKWmS3E1Gjqka6AtRkBvCfEk3yNvQ5GRJemMDA==:, gw2=:lzcnCwxOs+CUrgUFVd1eHOPg8QGKIGSy9cIrOKMLCrm7ztGrua+p/qarkAf5h8T+eb/pQMl3mcHIm3pBRgRHAA==:"
+   ],
+   [
+    "aauth-received-digest",
+    "gw1=\"sha-256=:VfqbLxGGFTGuLCHGOsjh2Z3HCQyL+NJfNbFHWRazRXw=:\";mod=redact, gw2=\"sha-256=:VfqbLxGGFTGuLCHGOsjh2Z3HCQyL+NJfNbFHWRazRXw=:\";mod=redact"
+   ]
+  ],
+  "body_b64": "eyJvcmRlciI6IjQyIiwiY2FyZCI6IioqKiotKioqKi0qKioqLTExMTEiLCJ0b3RhbCI6IjEyNi4wMCIsImN1cnJlbmN5IjoiR0JQIn0="
+ }
+}
