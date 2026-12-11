@@ -1,0 +1,375 @@
+{
+ "gate-signature-fails": {
+  "gate_signature_ok": false,
+  "mapping": {
+   "ap-1": {
+    "proposal_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "sanction_id": "sanction-7"
+   }
+  },
+  "receipts": {
+   "https://example.org/receipts/withdrawal-42.json": {
+    "basis": "withdrawn",
+    "outcome": "open",
+    "proof": {
+     "alg": "SYNTHETIC",
+     "sig": "01"
+    },
+    "proposal_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "receipt_id": "sg-r-42",
+    "sanction_id": "sanction-7",
+    "supersedes": "urn:sg:sg-r-41"
+   },
+   "urn:sg:sg-r-41": {
+    "basis": "approved",
+    "outcome": "granted",
+    "proof": {
+     "alg": "SYNTHETIC",
+     "sig": "00"
+    },
+    "proposal_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "receipt_id": "sg-r-41",
+    "sanction_id": "sanction-7"
+   }
+  },
+  "withdrawal": {
+   "id": "r-1",
+   "kind": "revocation",
+   "reason": "approval-withdrawn",
+   "t": 120,
+   "target": "ap-1",
+   "x-sg-withdrawal-receipt": {
+    "sha256": "6aea700e6ce1c5c6eab3e21c0379ad0fe6a5e905d3ec4d8fb984b7273ae8f05f",
+    "uri": "https://example.org/receipts/withdrawal-42.json"
+   }
+  }
+ },
+ "gate-signature-not-checked": {
+  "gate_signature_ok": null,
+  "mapping": {
+   "ap-1": {
+    "proposal_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "sanction_id": "sanction-7"
+   }
+  },
+  "receipts": {
+   "https://example.org/receipts/withdrawal-42.json": {
+    "basis": "withdrawn",
+    "outcome": "open",
+    "proof": {
+     "alg": "SYNTHETIC",
+     "sig": "01"
+    },
+    "proposal_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "receipt_id": "sg-r-42",
+    "sanction_id": "sanction-7",
+    "supersedes": "urn:sg:sg-r-41"
+   },
+   "urn:sg:sg-r-41": {
+    "basis": "approved",
+    "outcome": "granted",
+    "proof": {
+     "alg": "SYNTHETIC",
+     "sig": "00"
+    },
+    "proposal_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "receipt_id": "sg-r-41",
+    "sanction_id": "sanction-7"
+   }
+  },
+  "withdrawal": {
+   "id": "r-1",
+   "kind": "revocation",
+   "reason": "approval-withdrawn",
+   "t": 120,
+   "target": "ap-1",
+   "x-sg-withdrawal-receipt": {
+    "sha256": "6aea700e6ce1c5c6eab3e21c0379ad0fe6a5e905d3ec4d8fb984b7273ae8f05f",
+    "uri": "https://example.org/receipts/withdrawal-42.json"
+   }
+  }
+ },
+ "no-established-mapping-for-the-approval": {
+  "gate_signature_ok": true,
+  "mapping": {},
+  "receipts": {
+   "https://example.org/receipts/withdrawal-42.json": {
+    "basis": "withdrawn",
+    "outcome": "open",
+    "proof": {
+     "alg": "SYNTHETIC",
+     "sig": "01"
+    },
+    "proposal_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "receipt_id": "sg-r-42",
+    "sanction_id": "sanction-7",
+    "supersedes": "urn:sg:sg-r-41"
+   },
+   "urn:sg:sg-r-41": {
+    "basis": "approved",
+    "outcome": "granted",
+    "proof": {
+     "alg": "SYNTHETIC",
+     "sig": "00"
+    },
+    "proposal_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "receipt_id": "sg-r-41",
+    "sanction_id": "sanction-7"
+   }
+  },
+  "withdrawal": {
+   "id": "r-1",
+   "kind": "revocation",
+   "reason": "approval-withdrawn",
+   "t": 120,
+   "target": "ap-1",
+   "x-sg-withdrawal-receipt": {
+    "sha256": "6aea700e6ce1c5c6eab3e21c0379ad0fe6a5e905d3ec4d8fb984b7273ae8f05f",
+    "uri": "https://example.org/receipts/withdrawal-42.json"
+   }
+  }
+ },
+ "no-reference-keeps-the-native-result": {
+  "gate_signature_ok": true,
+  "mapping": {
+   "ap-1": {
+    "proposal_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "sanction_id": "sanction-7"
+   }
+  },
+  "receipts": {
+   "https://example.org/receipts/withdrawal-42.json": {
+    "basis": "withdrawn",
+    "outcome": "open",
+    "proof": {
+     "alg": "SYNTHETIC",
+     "sig": "01"
+    },
+    "proposal_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "receipt_id": "sg-r-42",
+    "sanction_id": "sanction-7",
+    "supersedes": "urn:sg:sg-r-41"
+   },
+   "urn:sg:sg-r-41": {
+    "basis": "approved",
+    "outcome": "granted",
+    "proof": {
+     "alg": "SYNTHETIC",
+     "sig": "00"
+    },
+    "proposal_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "receipt_id": "sg-r-41",
+    "sanction_id": "sanction-7"
+   }
+  },
+  "withdrawal": {
+   "id": "r-1",
+   "kind": "revocation",
+   "reason": "approval-withdrawn",
+   "t": 120,
+   "target": "ap-1"
+  }
+ },
+ "proposal-hash-differs-from-the-mapping": {
+  "gate_signature_ok": true,
+  "mapping": {
+   "ap-1": {
+    "proposal_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "sanction_id": "sanction-7"
+   }
+  },
+  "receipts": {
+   "https://example.org/receipts/withdrawal-42.json": {
+    "basis": "withdrawn",
+    "outcome": "open",
+    "proof": {
+     "alg": "SYNTHETIC",
+     "sig": "01"
+    },
+    "proposal_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "receipt_id": "sg-r-42",
+    "sanction_id": "sanction-7",
+    "supersedes": "urn:sg:sg-r-41"
+   },
+   "urn:sg:sg-r-41": {
+    "basis": "approved",
+    "outcome": "granted",
+    "proof": {
+     "alg": "SYNTHETIC",
+     "sig": "00"
+    },
+    "proposal_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "receipt_id": "sg-r-41",
+    "sanction_id": "sanction-7"
+   }
+  },
+  "withdrawal": {
+   "id": "r-1",
+   "kind": "revocation",
+   "reason": "approval-withdrawn",
+   "t": 120,
+   "target": "ap-1",
+   "x-sg-withdrawal-receipt": {
+    "sha256": "bff77d0c0720c61bab0329e13d89d297eb1ad0e8f050afc4a19bfa01ae3a7f6a",
+    "uri": "https://example.org/receipts/withdrawal-42.json"
+   }
+  }
+ },
+ "receipt-edited-after-the-reference-was-signed": {
+  "gate_signature_ok": true,
+  "mapping": {
+   "ap-1": {
+    "proposal_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "sanction_id": "sanction-7"
+   }
+  },
+  "receipts": {
+   "https://example.org/receipts/withdrawal-42.json": {
+    "basis": "withdrawn",
+    "outcome": "open",
+    "proof": {
+     "alg": "SYNTHETIC",
+     "sig": "02"
+    },
+    "proposal_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "receipt_id": "sg-r-42",
+    "sanction_id": "sanction-7",
+    "supersedes": "urn:sg:sg-r-41"
+   },
+   "urn:sg:sg-r-41": {
+    "basis": "approved",
+    "outcome": "granted",
+    "proof": {
+     "alg": "SYNTHETIC",
+     "sig": "00"
+    },
+    "proposal_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "receipt_id": "sg-r-41",
+    "sanction_id": "sanction-7"
+   }
+  },
+  "withdrawal": {
+   "id": "r-1",
+   "kind": "revocation",
+   "reason": "approval-withdrawn",
+   "t": 120,
+   "target": "ap-1",
+   "x-sg-withdrawal-receipt": {
+    "sha256": "6aea700e6ce1c5c6eab3e21c0379ad0fe6a5e905d3ec4d8fb984b7273ae8f05f",
+    "uri": "https://example.org/receipts/withdrawal-42.json"
+   }
+  }
+ },
+ "superseded-issuance-receipt-missing": {
+  "gate_signature_ok": true,
+  "mapping": {
+   "ap-1": {
+    "proposal_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "sanction_id": "sanction-7"
+   }
+  },
+  "receipts": {
+   "https://example.org/receipts/withdrawal-42.json": {
+    "basis": "withdrawn",
+    "outcome": "open",
+    "proof": {
+     "alg": "SYNTHETIC",
+     "sig": "01"
+    },
+    "proposal_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "receipt_id": "sg-r-42",
+    "sanction_id": "sanction-7",
+    "supersedes": "urn:sg:sg-r-41"
+   }
+  },
+  "withdrawal": {
+   "id": "r-1",
+   "kind": "revocation",
+   "reason": "approval-withdrawn",
+   "t": 120,
+   "target": "ap-1",
+   "x-sg-withdrawal-receipt": {
+    "sha256": "6aea700e6ce1c5c6eab3e21c0379ad0fe6a5e905d3ec4d8fb984b7273ae8f05f",
+    "uri": "https://example.org/receipts/withdrawal-42.json"
+   }
+  }
+ },
+ "verified": {
+  "gate_signature_ok": true,
+  "mapping": {
+   "ap-1": {
+    "proposal_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "sanction_id": "sanction-7"
+   }
+  },
+  "receipts": {
+   "https://example.org/receipts/withdrawal-42.json": {
+    "basis": "withdrawn",
+    "outcome": "open",
+    "proof": {
+     "alg": "SYNTHETIC",
+     "sig": "01"
+    },
+    "proposal_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "receipt_id": "sg-r-42",
+    "sanction_id": "sanction-7",
+    "supersedes": "urn:sg:sg-r-41"
+   },
+   "urn:sg:sg-r-41": {
+    "basis": "approved",
+    "outcome": "granted",
+    "proof": {
+     "alg": "SYNTHETIC",
+     "sig": "00"
+    },
+    "proposal_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "receipt_id": "sg-r-41",
+    "sanction_id": "sanction-7"
+   }
+  },
+  "withdrawal": {
+   "id": "r-1",
+   "kind": "revocation",
+   "reason": "approval-withdrawn",
+   "t": 120,
+   "target": "ap-1",
+   "x-sg-withdrawal-receipt": {
+    "sha256": "6aea700e6ce1c5c6eab3e21c0379ad0fe6a5e905d3ec4d8fb984b7273ae8f05f",
+    "uri": "https://example.org/receipts/withdrawal-42.json"
+   }
+  }
+ },
+ "withdrawal-receipt-missing": {
+  "gate_signature_ok": true,
+  "mapping": {
+   "ap-1": {
+    "proposal_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "sanction_id": "sanction-7"
+   }
+  },
+  "receipts": {
+   "urn:sg:sg-r-41": {
+    "basis": "approved",
+    "outcome": "granted",
+    "proof": {
+     "alg": "SYNTHETIC",
+     "sig": "00"
+    },
+    "proposal_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "receipt_id": "sg-r-41",
+    "sanction_id": "sanction-7"
+   }
+  },
+  "withdrawal": {
+   "id": "r-1",
+   "kind": "revocation",
+   "reason": "approval-withdrawn",
+   "t": 120,
+   "target": "ap-1",
+   "x-sg-withdrawal-receipt": {
+    "sha256": "6aea700e6ce1c5c6eab3e21c0379ad0fe6a5e905d3ec4d8fb984b7273ae8f05f",
+    "uri": "https://example.org/receipts/withdrawal-42.json"
+   }
+  }
+ }
+}
