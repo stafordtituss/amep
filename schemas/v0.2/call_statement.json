@@ -52,6 +52,11 @@
    "type": "string",
    "pattern": "^[0-9a-f]{64}$"
   },
+  "result_digest": {
+   "description": "Digest of the result the server returned (spec 5.14.2, v0.3.34).",
+   "type": "string",
+   "pattern": "^[0-9a-f]{64}$"
+  },
   "source": {
    "$ref": "common.json#/$defs/source"
   },

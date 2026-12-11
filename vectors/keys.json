@@ -867,6 +867,24 @@
   "operator": "op:g14-egress-2.example",
   "exp": 50
  },
+ "payee-binder": {
+  "kid": "payee-binder",
+  "alg": "Ed25519",
+  "x": "1471819f8b7a3434a42b4cd8e19ae35f52df179ff5857f852a0b0fe39b222b10",
+  "roles": [
+   "binder"
+  ],
+  "operator": "op:registry.example"
+ },
+ "payee-binder-host-operator": {
+  "kid": "payee-binder-host-operator",
+  "alg": "Ed25519",
+  "x": "30bc84928c8752a72b569b59dcc303f3d46af3b3be61f8c2da9d5e36456d77d9",
+  "roles": [
+   "binder"
+  ],
+  "operator": "op:g14-agent.example"
+ },
  "g14-approver-alice-skewed": {
   "kid": "g14-approver-alice-skewed",
   "alg": "Ed25519",

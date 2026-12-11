@@ -91,6 +91,36 @@
     }
    }
   },
+  "payee_binding": {
+   "description": "A payment's payee must be bound to an identity by an independent source, in one of these schemes if given (spec 8.3, v0.3.34).",
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "schemes": {
+     "type": "array",
+     "minItems": 1,
+     "items": {
+      "type": "string",
+      "minLength": 1
+     }
+    }
+   }
+  },
+  "retention": {
+   "description": "Each effect's evidence must be committed to for this long, in seconds (spec 10.9, v0.3.34).",
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "for"
+   ],
+   "properties": {
+    "for": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 3155760000
+    }
+   }
+  },
   "standing": {
    "description": "Where the principal's standing to grant can be checked (spec 5.12.4, v0.3.18).",
    "type": "object",
