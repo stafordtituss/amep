@@ -1,0 +1,46 @@
+{
+ "name": "N7 a VAID capability with no AMEP mapping is not dropped in translation",
+ "layer": "adapter",
+ "expect": {
+  "outcome": "unresolved",
+  "invariant": "I7"
+ },
+ "vaid_chain": [
+  {
+   "vaid_id": "vaid:acme:root",
+   "parent_vaid": null,
+   "scope_boundary": [
+    {
+     "kind": "prefix",
+     "value": "data.reports"
+    }
+   ],
+   "capability_set": [
+    "data.read",
+    "data.write"
+   ],
+   "issued_at": "2026-01-01T00:00:00Z",
+   "expires_at": "2026-01-02T00:00:00Z"
+  },
+  {
+   "vaid_id": "vaid:acme:q4",
+   "parent_vaid": "vaid:acme:root",
+   "scope_boundary": [
+    {
+     "kind": "prefix",
+     "value": "data.reports.q4"
+    }
+   ],
+   "capability_set": [
+    "data.read",
+    "data.export"
+   ],
+   "issued_at": "2026-01-01T00:00:00Z",
+   "expires_at": "2026-01-02T00:00:00Z"
+  }
+ ],
+ "action": {
+  "action": "data.read",
+  "resource": "data.reports.q4/jan.csv"
+ }
+}

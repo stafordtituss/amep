@@ -1,0 +1,117 @@
+{
+ "name": "N6 an effect outside the delegated scope prefix is violated",
+ "expect": {
+  "outcome": "violated",
+  "invariant": "I2"
+ },
+ "packet": {
+  "amep_version": "0.3",
+  "mandates": [
+   {
+    "id": "m-1",
+    "kind": "mandate",
+    "principal": "user:alice",
+    "issuer": "vaid.example",
+    "claims": {
+     "actions": [
+      "data.read",
+      "data.write"
+     ],
+     "resources": [
+      "data.reports*"
+     ],
+     "ceiling": "write_local",
+     "exp": 100,
+     "depth": 2
+    },
+    "proof": {
+     "kid": "vaid-issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "4ba531068836be05c5de286ce6c7e7abd95c77a5b084f1b8c154797036c34a5d9f9ec897fe48feae500ced9ff1276e8edbf471b15da05c0287f0ddadaaa34b0c"
+    }
+   }
+  ],
+  "delegations": [
+   {
+    "id": "d-1",
+    "kind": "delegation",
+    "parent": "m-1",
+    "claims": {
+     "actions": [
+      "data.read"
+     ],
+     "resources": [
+      "data.reports.q4*"
+     ],
+     "ceiling": "read",
+     "exp": 90,
+     "depth": 1
+    },
+    "proof": {
+     "kid": "vaid-issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "c940d0c186301faf695004fc48b81b5e6dd429bee7f8607a471d5e2190bb51be0b51e0626596cc8b8ce1724b425a395e43f5568425bd4f37ccb942c1c674fb02"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "host_shell",
+    "version": "r1",
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "a4b14d61a4cf7789fdca067704f3e2f97f94a56763a140d51bbc272598bb53fd87dcc1f2931a60122fbe4803f2630d6f6054159b62f6f460478412c3e0676a0e"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "d-1",
+    "interpretation_ref": "a-1",
+    "t": 10,
+    "declared": {
+     "action": "data.read",
+     "resource": "data.reports.q3/secret.csv",
+     "effect": "read"
+    },
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "b1c50063d9d148fc601ce7a4b08d69aae8955279fa9f28c27f212b31e5bb4be85e9f90cc06c34f4d49384d64aa27dbca1744b968fe44608ad0d8188d445f1b0a"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-1",
+    "kind": "effect",
+    "invocation": "i-1",
+    "observed_by": "hook:host",
+    "assurance": "L1",
+    "executed": {
+     "action": "data.read",
+     "resource": "data.reports.q3/secret.csv",
+     "effect": "read",
+     "released": [],
+     "t": 11
+    },
+    "proof": {
+     "kid": "observer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "c1e7442d3857520e20d4f29d8d2df6cae27f82b27bdbfa4f9136a1851bc119dbd509021913976bf50d702aff41de448815cb978b655467cbe13373bd0f455006"
+    }
+   }
+  ]
+ }
+}
