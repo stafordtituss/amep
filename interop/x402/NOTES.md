@@ -26,4 +26,4 @@ A small fixture family, as for AP2:
 - a second payment over the period limit (`violated`, I2);
 - a payment whose settlement is unknown, followed by a retry (`unresolved`, held).
 
-These are planned, not yet built.
+These are now built, with more cases, in [README.md](README.md).
