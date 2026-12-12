@@ -1,0 +1,22 @@
+{
+ "principal": {
+  "kid": "principal",
+  "alg": "Ed25519",
+  "x": "59e18fbb7d72f30091bdb8183772a6ba5fda512cf198fc8208c74a3e431ef6e8",
+  "roles": [
+   "issuer"
+  ],
+  "operator": "principal-org",
+  "clock_skew": 2
+ },
+ "agent-host": {
+  "kid": "agent-host",
+  "alg": "Ed25519",
+  "x": "3d38550dfd6bc07630eb625e8d16eba589e3311675cfc679e0f9d0810a3cfba5",
+  "roles": [
+   "host"
+  ],
+  "operator": "agent-org",
+  "clock_skew": 2
+ }
+}

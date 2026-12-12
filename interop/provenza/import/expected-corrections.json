@@ -1,0 +1,7 @@
+{
+ "_why": "Four pre-committed expectations were wrong in one field, `unreported`, and are corrected here rather than edited in expected.json. `unreported` lists every action the gateway recorded for the agent in the period that no call in the packet accounts for, with or without a completeness claim (c11 expects exactly that). In c03, c04, c05 and c09 the packet holds one call, so the agent's three recorded files.read actions (1, 2 and 7) are unreported. The expectations said []. Without a completeness claim, unreported actions change no verdict, so every final result in these four cases is as pre-committed.",
+ "c03-not-executed-sole-path": {"import": {"status": "applied", "findings": {"i-1": "unrecorded"}, "unreported": [1, 2, 7]}, "final": {"i-1": ["preserved", "-", null]}},
+ "c04-not-executed-without-sole-path": {"import": {"status": "applied", "findings": {"i-1": "unrecorded"}, "unreported": [1, 2, 7]}, "final": {"i-1": ["unresolved", "I7", null]}},
+ "c05-fake-digest-for-a-recorded-tool": {"import": {"status": "applied", "findings": {"i-1": "ambiguous"}, "unreported": [1, 2, 7]}, "final": {"i-1": ["unresolved", "I7", null]}},
+ "c09-call-outside-the-period": {"import": {"status": "applied", "findings": {"i-1": "not_covered"}, "unreported": [1, 2, 7]}, "final": {"i-1": ["unresolved", "I7", null]}}
+}
