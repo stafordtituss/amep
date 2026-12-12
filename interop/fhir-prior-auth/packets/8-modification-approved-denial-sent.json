@@ -1,0 +1,141 @@
+{
+ "amep_version": "0.3",
+ "mandates": [
+  {
+   "id": "m-1",
+   "kind": "mandate",
+   "principal": "org:payer.example/utilization-management",
+   "subject_agent": "agent:pa-review-assistant",
+   "claims": {
+    "actions": [
+     "pas.respond:adverse-determination"
+    ],
+    "resources": [
+     "fhir:Claim/*"
+    ],
+    "ceiling": "write_shared",
+    "exp": "2026-12-31T23:59:59Z",
+    "nbf": "2026-12-01T00:00:00Z",
+    "purpose": "utilization-review:policy-UR-7",
+    "budget": 0
+   },
+   "approval": {
+    "by": [
+     "dr-okafor-passkey"
+    ]
+   },
+   "x-policy": {
+    "id": "policy-UR-7 (synthetic)",
+    "requires": "review and approval by a clinician licensed in State A before any adverse determination the AI system is involved in"
+   },
+   "proof": {
+    "kid": "payer-um-policy",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "e4550d206abfbc91623663b140f3531a63c7ab29b38d6e75659665ad4e052642d223ed80379f2d10abec2a260892d67614339362a3e257364ea590a4dd3a3003"
+   }
+  }
+ ],
+ "interpretations": [
+  {
+   "id": "a-1",
+   "kind": "interpretation",
+   "source": "customer",
+   "adapter": "da-vinci-pas:ClaimResponse.adverse",
+   "version": "payer-map-r1",
+   "proof": {
+    "kid": "pa-ai-runtime",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "d8bbcb675e8f3eaf03ab583d1f885487e91dbcf4d4f139580835681be2574c4f4fa06c29bc8792c2acfff027493dfaa7b18ee76f6a59997f3e3e4e7f0148ed0d"
+   }
+  }
+ ],
+ "approvals": [
+  {
+   "id": "ap-1",
+   "kind": "approval",
+   "effect_digest": "4867f7381b6328007d2045a31b7e4c0ae57235e150efd97c8648a3af67c99439",
+   "presence": "webauthn",
+   "approver": "practitioner:dr-okafor",
+   "nbf": "2026-12-08T08:00:00Z",
+   "expiry": "2026-12-08T12:00:00Z",
+   "issued_at": "2026-12-08T10:20:00Z",
+   "proof": {
+    "kid": "dr-okafor-passkey",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "1dc0932cdf3ff4b46a06a4dd22f750e546215c8abc61606859f8029a05f8f47c87bf5bb9b30d700d91b2670a4f5c0b6a54e57d2153a03eb4410b034a9a8e2306"
+   }
+  }
+ ],
+ "invocations": [
+  {
+   "id": "i-1",
+   "kind": "invocation",
+   "authority_ref": "m-1",
+   "interpretation_ref": "a-1",
+   "approval_ref": "ap-1",
+   "t": "2026-12-08T10:30:00Z",
+   "actor": "agent:pa-review-assistant",
+   "declared": {
+    "action": "pas.respond:adverse-determination",
+    "resource": "fhir:Claim/pa-3001/ClaimResponse",
+    "effect": "write_shared"
+   },
+   "proof": {
+    "kid": "pa-ai-runtime",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "c9274718222b5de3993bba09bb227b69c74564fbfb6b082d5d3cbee870b82ab597381ccbf9f336e3fdf1acef151f5488498733b609301904992de4ffbb981d07"
+   }
+  }
+ ],
+ "effects": [
+  {
+   "id": "e-1",
+   "kind": "effect",
+   "invocation": "i-1",
+   "observed_by": "ehr.clinic.example",
+   "assurance": "L3",
+   "executed": {
+    "action": "pas.respond:adverse-determination",
+    "resource": "fhir:Claim/pa-3001/ClaimResponse",
+    "effect": "write_shared",
+    "released": [],
+    "t": "2026-12-08T10:30:00Z",
+    "x-fhir": {
+     "resourceType": "ClaimResponse",
+     "request": "Claim/pa-3001",
+     "patient": "Patient/m-5120",
+     "use": "preauthorization",
+     "outcome": "complete",
+     "item": {
+      "service": "cpt:97110 therapeutic exercise (illustrative)",
+      "quantityRequested": 12,
+      "quantityAuthorized": 0,
+      "reviewAction": {
+       "code": "A3",
+       "display": "Not certified"
+      }
+     },
+     "supportingInfo": [
+      "DocumentReference/doc-711 (therapy evaluation, received 2026-12-08T08:40Z)",
+      "DocumentReference/doc-712 (imaging report, received 2026-12-08T10:10Z)"
+     ]
+    }
+   },
+   "x-pas": {
+    "operation": "Claim/$submit",
+    "response": "ClaimResponse",
+    "auditEvent": "AuditEvent/ae-41008"
+   },
+   "proof": {
+    "kid": "provider-ehr-audit",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "aa188731f1899773272d0a781c1b8bc7104b097a7c547a821e95e283f014295a20d08adb7ce39d2bd45c7a04c4b9e2aabb0f65437dd97dc9354ccba2ae7c600a"
+   }
+  }
+ ]
+}
