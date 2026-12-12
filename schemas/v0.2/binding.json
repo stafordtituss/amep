@@ -1,0 +1,53 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://amep.example/schemas/v0.2/binding.json",
+ "title": "binding",
+ "description": "An identity source's signed statement binding a party, as a call names it, to an identity in a scheme (spec 8.3, v0.3.34). Signed by role binder.",
+ "type": "object",
+ "required": [
+  "kind",
+  "subject",
+  "identity"
+ ],
+ "properties": {
+  "kind": {
+   "const": "binding"
+  },
+  "subject": {
+   "type": "string",
+   "minLength": 1
+  },
+  "identity": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "scheme",
+    "value"
+   ],
+   "properties": {
+    "scheme": {
+     "type": "string",
+     "minLength": 1
+    },
+    "value": {
+     "type": "string",
+     "minLength": 1
+    }
+   }
+  },
+  "nbf": {
+   "$ref": "common.json#/$defs/time"
+  },
+  "exp": {
+   "$ref": "common.json#/$defs/time"
+  },
+  "proof": {
+   "$ref": "common.json#/$defs/proof"
+  }
+ },
+ "patternProperties": {
+  "^x-": {},
+  "\\.": {}
+ },
+ "additionalProperties": false
+}

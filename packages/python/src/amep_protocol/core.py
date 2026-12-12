@@ -30,6 +30,7 @@ SIGNER_ROLES = {
     "checkpoint": {"log"},                                                            # spec 5.12.7 (v0.3.24)
     "timestamp": {"timestamp"}, "beacon": {"beacon"},                                 # spec 5.12.8 (v0.3.25)
     "witnessing": {"witness"},                                                        # spec 5.12.11 (v0.3.33)
+    "binding": {"binder"},                                                            # spec 8.3 (v0.3.34)
     "delegation": {"issuer", "host"}, "intent": {"issuer", "host"},
     "interpretation": {"host"}, "invocation": {"host"}, "decision": {"host"},
     "effect": {"observer"}, "approval": {"approver"}, "finding": {"host", "observer"},
@@ -2887,6 +2888,89 @@ def _observed_beyond_grant(inv, chain, intent, effects, vsig, extra_protected, c
         _check(not ok, "violated", "I5" if why.startswith("released") else "I2", why + note, blame="agent")
 
 
+MAX_RETENTION = 3155760000   # spec 10.9 (v0.3.34): a retention period, at most a century, in seconds
+
+
+def _hex64(v) -> bool:
+    return isinstance(v, str) and re.fullmatch(r"[0-9a-f]{64}", v) is not None
+
+
+def _results_payee_retention(inv, rid, t_inv, packet, chain, effects, vsig, ctx):
+    """AMEP 0.3 packets only (v0.3.34). Spec 5.14.2: the results a call acted on; spec 8.3: who was paid; spec 10.9: how
+    long the evidence is kept."""
+    # spec 5.14.2: a server's call statement may carry `result_digest`, the digest of the result it returned; the host's
+    # invocation may carry `results_received`, the digest of each earlier call's result as the host received it. A
+    # difference is a result altered between the server and the host: content that reached the agent and that the
+    # server never sent, the way an injection rides in a tool result.
+    rr = inv.get("results_received")
+    if rr is not None:
+        _check(not isinstance(rr, dict) or not rr or any(not isinstance(k, str) or not k or not _hex64(v) for k, v in rr.items()),
+               "unresolved", "I7", "results_received must map earlier invocation ids to result digests", need="well_formed_evidence", ref=rid)
+        stmts = [c for c in packet.get("call_statements", []) if isinstance(c, dict)]
+        for k in sorted(rr):
+            signed = [c for c in stmts if c.get("invocation") == k and _hex64(c.get("result_digest")) and vsig(c)]
+            _check(not signed, "unresolved", "I7", f"no signed statement of the result of {k}, which {rid} acted on", need="result_statement", ref=k)
+            _check(all(c["result_digest"] != rr[k] for c in signed), "violated", "I4",
+                   f"{rid} acted on a result of {k} other than the one its server signed: altered between the server and the host", blame="transport")
+    # spec 8.3: a grant may require that a payment's payee be bound to an identity by a source independent of the actor
+    # and of the payee, any source the grant accepts and none required: `payee_binding`, with optional `schemes`
+    reqs = [n["payee_binding"] for n in chain if isinstance(n, dict) and "payee_binding" in n]
+    declared = inv.get("declared") if isinstance(inv.get("declared"), dict) else {}
+    if reqs and declared.get("effect") == "financial":
+        schemes = None
+        for q in reqs:
+            bad = not isinstance(q, dict) or any(m != "schemes" for m in q) or ("schemes" in q and (
+                not isinstance(q["schemes"], list) or not q["schemes"] or not all(isinstance(x, str) and x for x in q["schemes"])))
+            _check(bad, "unresolved", "I7", "payee_binding must be an object with an optional non-empty list of schemes", need="well_formed_evidence", ref=rid)
+            if "schemes" in q:   # each hop can only narrow the schemes it accepts
+                schemes = set(q["schemes"]) if schemes is None else schemes & set(q["schemes"])
+        payee = declared.get("resource")
+
+        def counts(b):
+            idn = b.get("identity")
+            if not (isinstance(b.get("subject"), str) and b["subject"] and isinstance(idn, dict) and isinstance(idn.get("scheme"), str)
+                    and idn["scheme"] and isinstance(idn.get("value"), str) and idn["value"]):
+                return False
+            if not (isinstance(payee, str) and (payee == b["subject"] or payee.startswith(b["subject"] + "/"))):
+                return False
+            if schemes is not None and idn["scheme"] not in schemes:
+                return False
+            try:
+                if "nbf" in b and to_time(b["nbf"]) > t_inv or "exp" in b and to_time(b["exp"]) <= t_inv:
+                    return False
+            except (Malformed, TypeError, ValueError):
+                return False
+            op = ctx["operator_of"](b)
+            if op is not None and op == ctx["operator_of"](inv):
+                return False
+            return ctx["controller_of"](b) != b["subject"] and vsig(b)
+        ok = sorted((b for b in packet.get("bindings", []) if isinstance(b, dict) and b.get("kind") == "binding" and counts(b)),
+                    key=lambda b: str(ctx["kid_of"](b)))
+        _check(not ok, "unresolved", "I7", f"no binding of the payee {payee} to an identity, by a source independent of the actor and the payee"
+               + (f", in a scheme the grant accepts ({', '.join(sorted(schemes))})" if schemes else ""), need="payee_binding", ref=str(payee))
+        ctx["bases"].setdefault(rid, set()).add(f"binder_honest:{ctx['kid_of'](ok[0])}")
+    # spec 10.9: a grant may require that the evidence of each effect be kept for a period: `retention.for`, in seconds. Each
+    # effect receipt then commits to keeping it (`retention`: `until`, `by`). A check run later on evidence that is gone
+    # is not a pass, and the commitment made at the time of the action says who was to keep it and until when.
+    rets = [n["retention"] for n in chain if isinstance(n, dict) and "retention" in n]
+    if rets:
+        for q in rets:
+            f = q.get("for") if isinstance(q, dict) else None
+            _check(not isinstance(q, dict) or list(q) != ["for"] or isinstance(f, bool) or not isinstance(f, int) or not 1 <= f <= MAX_RETENTION,
+                   "unresolved", "I7", f"retention must be an object with a whole number of seconds `for`, from 1 to {MAX_RETENTION}", need="well_formed_evidence", ref=rid)
+        need = max(q["for"] for q in rets)
+        for e in sorted((e for e in effects if isinstance(e, dict) and e.get("invocation") == rid and vsig(e)), key=lambda e: str(e.get("id"))):
+            r = e.get("retention")
+            good = False
+            if isinstance(r, dict) and isinstance(r.get("by"), str) and r["by"]:
+                try:
+                    good = to_time(r.get("until")) >= to_time((e.get("executed") or {}).get("t")) + need
+                except (Malformed, TypeError, ValueError, AttributeError):
+                    good = False
+            _check(not good, "unresolved", "I7", f"effect {e.get('id')} commits to no retention of its evidence for {need}s after it",
+                   need="retention_commitment", ref=str(e.get("id")))
+
+
 def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects, spent, approval_use, extra_protected, order, taint, ctx):
     rid, t_inv = inv["id"], to_time(inv["t"])
     first_cause = ctx["first_cause"]
@@ -3974,6 +4058,8 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
         spent[n["id"]] = spent.get(n["id"], 0) + c
         if ctx["v03"]:
             ctx["charges"].setdefault(n["id"], []).append((rid, c, bool(appr), spent[n["id"]]))
+    if ctx["v03"]:   # spec 5.14.2, 8.3 and 10.9 (v0.3.34)
+        _results_payee_retention(inv, rid, t_inv, packet, chain, effects, vsig, ctx)
     # spec 5.8.1 (v0.3.2), after every other check: an attempt whose operation is held for an earlier attempt with an
     # unknown outcome is held too, whatever authorization it carries
     holder = ctx["ops_held"].get(op) if op is not None else None

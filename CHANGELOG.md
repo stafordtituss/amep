@@ -5,6 +5,25 @@ Specification drafts, conformance-suite versions and package versions are listed
 
 
 
+## The results a call acted on, who was paid, and how long evidence is kept (suite v0.3.34, unreleased)
+
+Builds on suite v0.3.33. Three gaps that no AMEP record covered.
+
+- **Spec 5.14.2, the results a call acted on (new).** A server's call statement may carry `result_digest`, the digest of the result it returned. The host's invocation may carry `results_received`, the digest of each earlier call's result as the host received it.
+  - A difference is `violated` (I4), blamed on `transport`: the agent acted on content its server never sent, the way an injection can ride in a tool result.
+  - With no signed result statement, the call is `unresolved` (I7), need `result_statement`.
+- **Spec 8.3, who was paid (new).** From the OpenID AIIM agentic commerce use case (Francesco Marinoni Moretto): name the payee in a way a verifier can check, through any acceptable identity source, with no single source required.
+  - **A binding:** a new record, `binding` (`subject`, `identity: {scheme, value}`, `nbf`/`exp`; packet member `bindings`), signed by a key with the new role `binder`.
+  - **The requirement:** a grant's `payee_binding`, with optional `schemes`, which each hop can only narrow, requires a binding of a financial call's payee, by a source of neither the actor's operator nor the payee.
+  - **Otherwise:** `unresolved` (I7), need `payee_binding`. The basis names `binder_honest:<kid>`.
+- **Spec 10.9, how long the evidence is kept (new).** From Darren Wright (Sencor): a check run later on evidence that is gone is held, not a pass.
+  - **The requirement:** a grant's `retention.for` (seconds) requires each receipt to commit to keeping its evidence, with `retention: {until, by}`.
+  - **Otherwise:** a missing or short commitment is `unresolved` (I7), need `retention_commitment`.
+- **Spec 5.14, the task a call ran as.** A call statement may carry `task`, the identifier of the task the call ran as, for calls a protocol runs as tasks (MCP Tasks; modelcontextprotocol/agents-ig#31, Composition with Tasks, from @LucaButBoring's question). It joins the statement to the task's records; the statement is still bound to its call by `invocation` and `invocation_digest`, and no verdict changes.
+- **Suite v0.3.34:** 828 core vectors (213 positive, 615 must-reject), 20 new: `results-received--*` (5), `payee-binding--*` (10) and `retention--*` (5). No existing outcome changes. `keys.json` gains two keys.
+- **Both reference verifiers, the browser build, schemas and CDDL** (`binding`, `bindings`, `payee_binding`, `retention` on grants and receipts, `results_received`, `result_digest`, `task`, role `binder`; 47 deliberately schema-invalid vectors).
+- **Regenerated:** the site, the MCP bundle, and `interop/verdict-record/` (867 records).
+
 ## Named time bounds, what a citation shows, and where a status came from (suite v0.3.33, unreleased)
 
 Builds on suite v0.3.32. From the SCITT Trust Withdrawal thread (scitt@ietf.org, December 2026).

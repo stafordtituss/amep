@@ -10,6 +10,7 @@ export const SIGNER_ROLES = {
   checkpoint: ["log"],                                                         // spec 5.12.7 (v0.3.24)
   timestamp: ["timestamp"], beacon: ["beacon"],                                // spec 5.12.8 (v0.3.25)
   witnessing: ["witness"],                                                     // spec 5.12.11 (v0.3.33)
+  binding: ["binder"],                                                         // spec 8.3 (v0.3.34)
   delegation: ["issuer", "host"], intent: ["issuer", "host"],
   interpretation: ["host"], invocation: ["host"], decision: ["host"],
   effect: ["observer"], approval: ["approver"], finding: ["host", "observer"],
@@ -52,6 +53,7 @@ const result = (id, outcome, invariant, reason, blame = null, gaps = [], withinW
 // spec 5.12.8 (v0.3.25): timestamps and beacons in an AMEP 0.3 packet must be well formed, or the packet is malformed
 const MAX_ACCURACY = 3600;
 const MAX_PRECISION = 86400;
+const MAX_RETENTION = 3155760000;   // spec 10.9 (v0.3.34): a retention period, at most a century, in seconds
 const STATUS_SOURCE_RANK = { cache: 0, statement: 1, log: 2 };   // spec 5.12.12 (v0.3.33); "unshown_log" ranks below all   // spec 5.12.11 (v0.3.33): an issuer's stated time is truncated to at most a day
 const secondsOk = v => typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= MAX_ACCURACY;
 // spec 5.12.11 (v0.3.33): when a revocation of this grant takes effect: issued (default), registered or witnessed
@@ -2910,6 +2912,75 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
     for (const n of chain) {
       spent[n.id] = (spent[n.id] || 0) + c;
       if (v03) { if (!charges.has(n.id)) charges.set(n.id, []); charges.get(n.id).push([id, c, !!ap, spent[n.id]]); }
+    }
+    if (v03) {
+      // spec 5.14.2 (v0.3.34): a server's call statement may carry `result_digest`, the digest of the result it returned; the
+      // host's invocation may carry `results_received`, the digest of each earlier call's result as the host received it.
+      // A difference is a result altered between the server and the host: content that reached the agent and that the
+      // server never sent, the way an injection rides in a tool result.
+      const hex64 = v => typeof v === "string" && /^[0-9a-f]{64}$/.test(v);
+      if (Object.hasOwn(inv, "results_received")) {
+        const rr = inv.results_received;
+        check(!rr || typeof rr !== "object" || Array.isArray(rr) || !Object.keys(rr).length || Object.entries(rr).some(([k, v]) => !k || !hex64(v)),
+          "unresolved", "I7", "results_received must map earlier invocation ids to result digests", { need: "well_formed_evidence", ref: id });
+        const stmts = (Array.isArray(pk.call_statements) ? pk.call_statements : []).filter(c => c && typeof c === "object" && !Array.isArray(c));
+        for (const k of Object.keys(rr).sort()) {
+          const signed = stmts.filter(c => c.invocation === k && hex64(c.result_digest) && verify(c));
+          check(!signed.length, "unresolved", "I7", `no signed statement of the result of ${k}, which ${id} acted on`, { need: "result_statement", ref: k });
+          check(signed.every(c => c.result_digest !== rr[k]), "violated", "I4",
+            `${id} acted on a result of ${k} other than the one its server signed: altered between the server and the host`, { blame: "transport" });
+        }
+      }
+      // spec 8.3 (v0.3.34): a grant may require that a payment's payee be bound to an identity by a source independent of the
+      // actor and of the payee, any source the grant accepts and none required: `payee_binding`, with optional `schemes`
+      const reqs = chain.filter(n => n && typeof n === "object" && Object.hasOwn(n, "payee_binding")).map(n => n.payee_binding);
+      const declared = inv.declared && typeof inv.declared === "object" && !Array.isArray(inv.declared) ? inv.declared : {};
+      if (reqs.length && declared.effect === "financial") {
+        let schemes = null;
+        for (const q of reqs) {
+          const bad = !q || typeof q !== "object" || Array.isArray(q) || Object.keys(q).some(m => m !== "schemes") || (Object.hasOwn(q, "schemes")
+            && (!Array.isArray(q.schemes) || !q.schemes.length || !q.schemes.every(x => typeof x === "string" && x)));
+          check(bad, "unresolved", "I7", "payee_binding must be an object with an optional non-empty list of schemes", { need: "well_formed_evidence", ref: id });
+          if (Object.hasOwn(q, "schemes")) schemes = schemes === null ? new Set(q.schemes) : new Set([...schemes].filter(x => q.schemes.includes(x)));
+        }
+        const payee = declared.resource;
+        const counts = b => {
+          const idn = b.identity;
+          if (!(typeof b.subject === "string" && b.subject && idn && typeof idn === "object" && !Array.isArray(idn) && typeof idn.scheme === "string"
+            && idn.scheme && typeof idn.value === "string" && idn.value)) return false;
+          if (!(typeof payee === "string" && (payee === b.subject || payee.startsWith(b.subject + "/")))) return false;
+          if (schemes !== null && !schemes.has(idn.scheme)) return false;
+          try { if ((Object.hasOwn(b, "nbf") && toTime(b.nbf) > tInv) || (Object.hasOwn(b, "exp") && toTime(b.exp) <= tInv)) return false; } catch { return false; }
+          const op = operatorOf(b);
+          if (op !== null && op === operatorOf(inv)) return false;
+          return controllerOf(b) !== b.subject && verify(b);
+        };
+        const ok = (Array.isArray(pk.bindings) ? pk.bindings : []).filter(b => b && typeof b === "object" && !Array.isArray(b) && b.kind === "binding" && counts(b))
+          .sort((a, b) => cmpLabel(String(kidOf(a)), String(kidOf(b))));
+        check(!ok.length, "unresolved", "I7", `no binding of the payee ${payee} to an identity, by a source independent of the actor and the payee`
+          + (schemes && schemes.size ? `, in a scheme the grant accepts (${[...schemes].sort().join(", ")})` : ""), { need: "payee_binding", ref: String(payee) });
+        if (!bases.has(id)) bases.set(id, new Set()); bases.get(id).add(`binder_honest:${kidOf(ok[0])}`);
+      }
+      // spec 10.9 (v0.3.34): a grant may require that the evidence of each effect be kept for a period: `retention.for`, in
+      // seconds. Each effect receipt then commits to keeping it (`retention`: `until`, `by`).
+      const rets = chain.filter(n => n && typeof n === "object" && Object.hasOwn(n, "retention")).map(n => n.retention);
+      if (rets.length) {
+        for (const q of rets) {
+          const f = q && typeof q === "object" && !Array.isArray(q) ? q.for : undefined;
+          check(!q || typeof q !== "object" || Array.isArray(q) || Object.keys(q).length !== 1 || !Object.hasOwn(q, "for") || !Number.isInteger(f) || f < 1 || f > MAX_RETENTION,
+            "unresolved", "I7", `retention must be an object with a whole number of seconds \`for\`, from 1 to ${MAX_RETENTION}`, { need: "well_formed_evidence", ref: id });
+        }
+        const need = Math.max(...rets.map(q => q.for));
+        const mine = effects.filter(e => e && typeof e === "object" && e.invocation === id && verify(e)).sort((a, b) => cmpLabel(String(a.id), String(b.id)));
+        for (const e of mine) {
+          const r = e.retention;
+          let good = false;
+          if (r && typeof r === "object" && !Array.isArray(r) && typeof r.by === "string" && r.by) {
+            try { good = toTime(r.until) >= toTime((e.executed || {}).t) + need; } catch { good = false; }
+          }
+          check(!good, "unresolved", "I7", `effect ${e.id} commits to no retention of its evidence for ${fmt(need)}s after it`, { need: "retention_commitment", ref: String(e.id) });
+        }
+      }
     }
     // spec 5.8.1 (v0.3.2), after every other check: an attempt whose operation is held for an earlier attempt with an
     // unknown outcome is held too, whatever authorization it carries

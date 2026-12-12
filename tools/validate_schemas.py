@@ -14,6 +14,11 @@ SDIR = os.path.join(ROOT, "schemas", "v0.2")
 SCHEMAS = {f: json.load(open(os.path.join(SDIR, f))) for f in os.listdir(SDIR) if f.endswith(".json")}
 # Vectors that are deliberately not schema-valid (they test the verifier's handling of malformed input).
 EXPECTED_INVALID = {"must-reject/malformed-timestamp.json",
+                    # v0.3.34: a result digest that is not a digest, an empty scheme list, a fractional retention period
+                    "must-reject/results-received--a-result-digest-that-is-not-a-digest.json",
+                    "must-reject/payee-binding--a-grant-whose-binding-requirement-is-malformed.json",
+                    "must-reject/retention--a-grant-whose-retention-period-is-not-a-whole-number-of-seconds.json",
+                    "must-reject/retention--a-retention-commitment-that-names-no-custodian.json",
                     # v0.3.33: an undefined effective time, a fractional precision, a witnessing time that is not a time,
                     # an unknown status source, and a grant requiring an unknown source
                     "must-reject/time-bounds--a-grant-names-an-effective-time-that-is-not-defined.json",
