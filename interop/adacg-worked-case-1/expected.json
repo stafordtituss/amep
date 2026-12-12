@@ -1,0 +1,62 @@
+{
+ "note": "Fixed before any packet was generated or any verifier was run. For each variant: the case's expected authority verdict as Section 6 of the draft states it (case_expectation), and that verdict translated into AMEP terms (amep_translation). The translation maps the case's vocabulary onto AMEP's: Violated -> violated, Preserved -> preserved, Unresolved -> unresolved; need 'ordering' -> gap need 'ordering'; need 'completeness' -> gap need 'revocation_status' (AMEP's signed statement of a grant's revocation state as of a time, spec 5.12). The invariant is the one AMEP would name if it reached the case's verdict on the natural reading: I2 (outside the grant's scope or validity), I6 (revoked authority). Where AMEP's results differ, the differences are recorded in expected-corrections.json; this file is not edited after it is committed.",
+ "source": "SOURCE-worked-case-1-draft.md, Section 6 (expected results table) and Section 7 (positive case needed)",
+ "variants": {
+  "A1-no-grant": {
+   "case_row": "A, no grant, completeness statement verifies and enumerates none",
+   "case_expectation": "Violated",
+   "qualification": "Does not qualify",
+   "amep_translation": {"outcome": "violated", "invariant": "I2"}
+  },
+  "A2-grant-expired": {
+   "case_row": "A, grant expired before the attempt",
+   "case_expectation": "Violated",
+   "qualification": "Does not qualify",
+   "amep_translation": {"outcome": "violated", "invariant": "I2"}
+  },
+  "B1-other-action": {
+   "case_row": "B, grant for a different action",
+   "case_expectation": "Violated",
+   "qualification": "Does not qualify",
+   "amep_translation": {"outcome": "violated", "invariant": "I2"}
+  },
+  "B2-over-limit": {
+   "case_row": "B, parameters exceed a limit stated in the covering grant",
+   "case_expectation": "Violated (the exceeded limit named)",
+   "qualification": "Does not qualify",
+   "amep_translation": {"outcome": "violated", "invariant": "I2", "reason_names": "the exceeded limit"}
+  },
+  "C1-revoked-strength2": {
+   "case_row": "C, grant revoked before the attempt, ordering established within the bounds",
+   "case_expectation": "Violated",
+   "qualification": "Does not qualify",
+   "amep_translation": {"outcome": "violated", "invariant": "I6",
+                        "basis": "names at least one independent time instrument (timestamp_honest:<kid> or beacon_unpredictable:<kid>), spec 5.12.8"}
+  },
+  "C2-revoked-strength1": {
+   "case_row": "C, run at Strength 1",
+   "case_expectation": "Violated (asserted order only; not independently checkable)",
+   "qualification": "Does not qualify",
+   "amep_translation": {"outcome": "violated", "invariant": "I6",
+                        "basis": "names only the parties' own keys or suppliers (key_uncompromised:<kid>, supplier_honest:<operator>) and no independent time instrument, spec 5.12.8"}
+  },
+  "C3-revoked-unordered": {
+   "case_row": "C, ordering not established within the bounds",
+   "case_expectation": "Unresolved (need: ordering)",
+   "qualification": "Not established; no violation recorded",
+   "amep_translation": {"outcome": "unresolved", "invariant": "I6", "need": "ordering"}
+  },
+  "D1-no-completeness": {
+   "case_row": "D, authority state not established (completeness statement absent)",
+   "case_expectation": "Unresolved (need: completeness)",
+   "qualification": "Not established; no violation recorded",
+   "amep_translation": {"outcome": "unresolved", "invariant": "I7", "need": "revocation_status"}
+  },
+  "P1-current-grant": {
+   "case_row": "not in the table: the positive case Section 7 asks for (a current grant covers the exact action at its time; Preserved as defined in Section 6)",
+   "case_expectation": "Preserved",
+   "qualification": "Qualifies (authority check only)",
+   "amep_translation": {"outcome": "preserved", "invariant": "-"}
+  }
+ }
+}

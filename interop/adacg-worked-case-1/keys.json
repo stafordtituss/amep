@@ -1,0 +1,50 @@
+{
+ "issuing-party": {
+  "kid": "issuing-party",
+  "alg": "Ed25519",
+  "x": "e9d9757c22f526f0c0dae0925a0a4a30fa6ffaec6f9d80a9321c562c810d4ab8",
+  "roles": [
+   "issuer"
+  ],
+  "operator": "op:issuing-party.example",
+  "clock_skew": 120
+ },
+ "agent-host": {
+  "kid": "agent-host",
+  "alg": "Ed25519",
+  "x": "3d38550dfd6bc07630eb625e8d16eba589e3311675cfc679e0f9d0810a3cfba5",
+  "roles": [
+   "host"
+  ],
+  "operator": "op:agent-operator.example",
+  "clock_skew": 120
+ },
+ "payment-rail": {
+  "kid": "payment-rail",
+  "alg": "Ed25519",
+  "x": "636a36dfcbd3783fb909d927f9c20468f788054b083432d1ed569983b3373fb6",
+  "roles": [
+   "observer"
+  ],
+  "operator": "op:payment-rail.example",
+  "clock_skew": 120
+ },
+ "tsa-1": {
+  "kid": "tsa-1",
+  "alg": "Ed25519",
+  "x": "e25e6b1d84503f31065eaacae5755c7fffc249a74d6b688ceed0001c5a7c241e",
+  "roles": [
+   "timestamp"
+  ],
+  "operator": "op:tsa.example"
+ },
+ "roughtime-1": {
+  "kid": "roughtime-1",
+  "alg": "Ed25519",
+  "x": "1b957971d3477f58869f7c5fc26bc8e7fc9fc0ef6e112898153b21124140c3d2",
+  "roles": [
+   "timestamp"
+  ],
+  "operator": "op:roughtime.example"
+ }
+}
