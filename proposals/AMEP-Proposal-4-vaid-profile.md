@@ -166,3 +166,7 @@ revocation a presenter input would fail N3, N4 and N5.
    counterpart (`resources` alone cannot express, say, a `regex` kind) rather
    than always widening to a string pattern, mirroring open question 2 for
    `lineage_hash`.
+5. **Provenance.** The conformance vectors in `interop/vaid/out/` were
+   generated against `solara-associates/vaid` at commit
+   `0a17c53bcf29ae5f9b049d834ec9b7b6ef3d774a`:
+   https://github.com/solara-associates/vaid/commit/0a17c53bcf29ae5f9b049d834ec9b7b6ef3d774a

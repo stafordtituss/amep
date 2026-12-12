@@ -18,6 +18,10 @@ python3 generate_vectors.py     # mints a real VAID chain, writes out/, recomput
 python3 test_profile.py         # reference checks; the mutant that trusts presenter status must fail
 ```
 
+The vectors in `out/` were generated against `solara-associates/vaid` at
+commit `0a17c53bcf29ae5f9b049d834ec9b7b6ef3d774a`:
+https://github.com/solara-associates/vaid/commit/0a17c53bcf29ae5f9b049d834ec9b7b6ef3d774a
+
 ### Cold run
 `run_cold.py` is the entry point an outside AMEP verifier runs: it imports
 only `amep_protocol`, `vaid_amep_profile`, and the standard library (no
