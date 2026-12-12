@@ -47,4 +47,4 @@ Last run: all 11 as expected, by the Python reference verifier, by `verifier/pyt
 
 - AMEP shows that an agent's recorded actions stayed within recorded consent. It can't see a render nobody observed. Deployments need the render or asset service to sign receipts, which is the point of observer independence.
 - Whether consent *can* be withdrawn mid-production is a contract question. The demo only shows that, if it is withdrawn, later use is detectable.
-- Resource naming (`replica:…`) and the `replica.*` actions are illustrative. They are not registered AMEP namespaces. A real profile would align them with MovieLabs OMC identifiers (a mapping to MovieLabs' Ontology for Media Creation and to C2PA is in preparation).
+- Resource naming (`replica:…`) and the `replica.*` actions are illustrative. They are not registered AMEP namespaces. A real profile would align them with MovieLabs OMC identifiers (see [MAPPING.md](MAPPING.md): how AMEP sits beside MovieLabs' Ontology for Media Creation, C2PA and CSAP).
