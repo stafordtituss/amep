@@ -1,8 +1,18 @@
-# Digital-replica consent scope: an AMEP demo
+# Did the AI stay inside the consent?
 
-A performer consents to a digital replica of their performance for **one production, in one language, for scripted scenes only**. The studio delegates that consent to a VFX vendor's replica pipeline, which is an AI agent. A render service that the agent doesn't control records what was actually rendered or delivered. A producer must approve final picture before delivery.
+**For producers, VFX supervisors and performers' representatives.** A performer agrees to a digital replica for one film, in English, for the scenes in the script. Months later, the replica turns up in a Spanish dub, or in a scene nobody wrote. Today the only record is the AI pipeline's own log, written by the system being questioned. This demo shows a different way: the performer's consent is signed, the render service records what actually ran, and anyone, from the studio's lawyers to the union, can check one against the other without seeing anyone's pipeline. Eleven takes, eleven verdicts, all from the evidence alone.
 
-The script builds signed AMEP evidence for 11 situations, and the AMEP reference verifier decides each one from the evidence alone. The independent JavaScript verifier then re-checks every packet. All names are fictional.
+<p align="center"><img src="assets/hero.svg" alt="Animated pipeline: a performer's consent (one film, English, scripted only) passes from studio to the vendor's AI pipeline; an independent render service signs what ran; a verifier stamps take 1, an English re-render, IN SCOPE, and take 2, a Spanish dub, CAUGHT." width="100%"></p>
+
+**▶ Try it:** [the interactive version](https://stafordtituss.github.io/amep/media-consent/). Pick a take and watch the verifier decide.
+
+<p align="center"><img src="assets/storyboard.svg" alt="Storyboard of the eleven takes: in scope (re-render scene 12, final delivery signed off, Spanish dub after consent); caught (Spanish dub without consent, unscripted lines, log contradicted by the receipt, use after consent withdrawn, delivery without sign-off, approval reused, studio widening the consent); can't tell (only the AI's own word)." width="100%"></p>
+
+*All names, keys and the production are fictional. The pictures are drawn from the verdicts below; `assets/storyboard.py` regenerates the storyboard.*
+
+## Run it
+
+The script builds signed AMEP evidence for the 11 situations, and the AMEP reference verifier decides each one from the evidence alone. The JavaScript reference verifier then re-checks every packet.
 
 ```
 python3 -I interop/media-consent/run_demo.py
