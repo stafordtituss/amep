@@ -1,0 +1,150 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 810" width="1200" height="810" role="img" aria-labelledby="t d">
+<title id="t">Eleven takes, and the verifier's call on each</title>
+<desc id="d">Re-render scene 12: IN SCOPE; Spanish dub: CAUGHT  I2; New, unscripted lines: CAUGHT  I2; Log ≠ receipt: CAUGHT  I2; After consent withdrawn: CAUGHT  I6; Final delivery, no sign-off: CAUGHT  I2; Final delivery, signed off: IN SCOPE; Approval reused: CAUGHT  I8; Only the AI&#x27;s word: CAN&#x27;T TELL  I7; Spanish dub, consented: IN SCOPE; Studio widened consent: CAUGHT  I1</desc>
+<defs><pattern id="perf" width="40" height="34" patternUnits="userSpaceOnUse"><rect x="10" y="9" width="20" height="16" rx="3" fill="#1c1b22"/></pattern></defs>
+<style>text{font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif}.h1{font-size:28px;font-weight:700;fill:#f4efe6}.leg{font-size:14px;fill:#a9a3b4}.sc{font-size:12px;font-weight:700;fill:#6f6a7c;letter-spacing:2px}.tt{font-size:17px;font-weight:700;fill:#f4efe6}.ln{font-size:13.5px;fill:#a9a3b4}.ic{font-size:22px;font-weight:800;text-anchor:middle}.bd{font-size:13px;font-weight:800;letter-spacing:1px;text-anchor:middle}</style>
+<rect width="1200" height="810" fill="#0f0e13"/>
+<rect width="1200" height="34" fill="#07070a"/><rect width="1200" height="34" fill="url(#perf)"/>
+<rect y="776" width="1200" height="34" fill="#07070a"/><rect y="776" width="1200" height="34" fill="url(#perf)"/>
+<text x="30" y="78" class="h1">Eleven takes. The verifier's call on each.</text>
+<circle cx="36" cy="101" r="6" fill="#7fd18b"/><text x="48" y="106" class="leg">in scope</text>
+<circle cx="131.6" cy="101" r="6" fill="#ff6b5e"/><text x="143.6" y="106" class="leg">caught (and which rule)</text>
+<circle cx="350.2" cy="101" r="6" fill="#e8b04a"/><text x="362.2" y="106" class="leg">can&#x27;t tell: missing evidence is never permission</text>
+<g><title>in-scope-render</title>
+<rect x="30" y="118" width="270" height="196" rx="12" fill="#1a1922" stroke="#3a3746" stroke-width="2"/>
+<rect x="30" y="118" width="6" height="196" rx="3" fill="#7fd18b"/>
+<text x="52" y="146" class="sc">SC 01</text>
+<circle cx="262" cy="152" r="22" fill="none" stroke="#7fd18b" stroke-width="2.5"/>
+<text x="262" y="160" class="ic" fill="#7fd18b">EN</text>
+<text x="52" y="196" class="tt">Re-render scene 12</text>
+<text x="52" y="220" class="ln">English, scripted: inside the</text>
+<text x="52" y="239" class="ln">consent</text>
+<rect x="52" y="272" width="87" height="26" rx="5" fill="none" stroke="#7fd18b" stroke-width="2"/>
+<text x="96" y="290" class="bd" fill="#7fd18b">IN SCOPE</text>
+</g>
+<g><title>dub-without-consent</title>
+<rect x="320" y="118" width="270" height="196" rx="12" fill="#1a1922" stroke="#3a3746" stroke-width="2"/>
+<rect x="320" y="118" width="6" height="196" rx="3" fill="#ff6b5e"/>
+<text x="342" y="146" class="sc">SC 02</text>
+<circle cx="552" cy="152" r="22" fill="none" stroke="#ff6b5e" stroke-width="2.5"/>
+<text x="552" y="160" class="ic" fill="#ff6b5e">ES</text>
+<text x="342" y="196" class="tt">Spanish dub</text>
+<text x="342" y="220" class="ln">Consent was English only</text>
+<rect x="342" y="272" width="115" height="26" rx="5" fill="none" stroke="#ff6b5e" stroke-width="2"/>
+<text x="400" y="290" class="bd" fill="#ff6b5e">CAUGHT · I2</text>
+</g>
+<g><title>beyond-scripted</title>
+<rect x="610" y="118" width="270" height="196" rx="12" fill="#1a1922" stroke="#3a3746" stroke-width="2"/>
+<rect x="610" y="118" width="6" height="196" rx="3" fill="#ff6b5e"/>
+<text x="632" y="146" class="sc">SC 03</text>
+<circle cx="842" cy="152" r="22" fill="none" stroke="#ff6b5e" stroke-width="2.5"/>
+<text x="842" y="160" class="ic" fill="#ff6b5e">+</text>
+<text x="632" y="196" class="tt">New, unscripted lines</text>
+<text x="632" y="220" class="ln">Consent covers scripted scenes</text>
+<text x="632" y="239" class="ln">only</text>
+<rect x="632" y="272" width="115" height="26" rx="5" fill="none" stroke="#ff6b5e" stroke-width="2"/>
+<text x="690" y="290" class="bd" fill="#ff6b5e">CAUGHT · I2</text>
+</g>
+<g><title>logged-in-scope-ran-elsewhere</title>
+<rect x="900" y="118" width="270" height="196" rx="12" fill="#1a1922" stroke="#3a3746" stroke-width="2"/>
+<rect x="900" y="118" width="6" height="196" rx="3" fill="#ff6b5e"/>
+<text x="922" y="146" class="sc">SC 04</text>
+<circle cx="1132" cy="152" r="22" fill="none" stroke="#ff6b5e" stroke-width="2.5"/>
+<text x="1132" y="160" class="ic" fill="#ff6b5e">≠</text>
+<text x="922" y="196" class="tt">Log ≠ receipt</text>
+<text x="922" y="220" class="ln">AI&#x27;s log says scene 12; the</text>
+<text x="922" y="239" class="ln">receipt shows another film</text>
+<rect x="922" y="272" width="115" height="26" rx="5" fill="none" stroke="#ff6b5e" stroke-width="2"/>
+<text x="980" y="290" class="bd" fill="#ff6b5e">CAUGHT · I2</text>
+</g>
+<g><title>after-consent-withdrawn</title>
+<rect x="30" y="334" width="270" height="196" rx="12" fill="#1a1922" stroke="#3a3746" stroke-width="2"/>
+<rect x="30" y="334" width="6" height="196" rx="3" fill="#ff6b5e"/>
+<text x="52" y="362" class="sc">SC 05</text>
+<circle cx="262" cy="368" r="22" fill="none" stroke="#ff6b5e" stroke-width="2.5"/>
+<text x="262" y="376" class="ic" fill="#ff6b5e">✕</text>
+<text x="52" y="412" class="tt">After consent withdrawn</text>
+<text x="52" y="436" class="ln">Rendered an hour after a signed</text>
+<text x="52" y="455" class="ln">withdrawal</text>
+<rect x="52" y="488" width="115" height="26" rx="5" fill="none" stroke="#ff6b5e" stroke-width="2"/>
+<text x="110" y="506" class="bd" fill="#ff6b5e">CAUGHT · I6</text>
+</g>
+<g><title>final-delivery-unapproved</title>
+<rect x="320" y="334" width="270" height="196" rx="12" fill="#1a1922" stroke="#3a3746" stroke-width="2"/>
+<rect x="320" y="334" width="6" height="196" rx="3" fill="#ff6b5e"/>
+<text x="342" y="362" class="sc">SC 06</text>
+<circle cx="552" cy="368" r="22" fill="none" stroke="#ff6b5e" stroke-width="2.5"/>
+<text x="552" y="376" class="ic" fill="#ff6b5e">▶</text>
+<text x="342" y="412" class="tt">Final delivery, no sign-off</text>
+<text x="342" y="436" class="ln">Final picture needs a</text>
+<text x="342" y="455" class="ln">producer&#x27;s approval</text>
+<rect x="342" y="488" width="115" height="26" rx="5" fill="none" stroke="#ff6b5e" stroke-width="2"/>
+<text x="400" y="506" class="bd" fill="#ff6b5e">CAUGHT · I2</text>
+</g>
+<g><title>final-delivery-approved</title>
+<rect x="610" y="334" width="270" height="196" rx="12" fill="#1a1922" stroke="#3a3746" stroke-width="2"/>
+<rect x="610" y="334" width="6" height="196" rx="3" fill="#7fd18b"/>
+<text x="632" y="362" class="sc">SC 07</text>
+<circle cx="842" cy="368" r="22" fill="none" stroke="#7fd18b" stroke-width="2.5"/>
+<text x="842" y="376" class="ic" fill="#7fd18b">✓</text>
+<text x="632" y="412" class="tt">Final delivery, signed off</text>
+<text x="632" y="436" class="ln">Approval of exactly this</text>
+<text x="632" y="455" class="ln">deliverable</text>
+<rect x="632" y="488" width="87" height="26" rx="5" fill="none" stroke="#7fd18b" stroke-width="2"/>
+<text x="676" y="506" class="bd" fill="#7fd18b">IN SCOPE</text>
+</g>
+<g><title>approval-reused</title>
+<rect x="900" y="334" width="270" height="196" rx="12" fill="#1a1922" stroke="#3a3746" stroke-width="2"/>
+<rect x="900" y="334" width="6" height="196" rx="3" fill="#ff6b5e"/>
+<text x="922" y="362" class="sc">SC 08</text>
+<circle cx="1132" cy="368" r="22" fill="none" stroke="#ff6b5e" stroke-width="2.5"/>
+<text x="1132" y="376" class="ic" fill="#ff6b5e">2×</text>
+<text x="922" y="412" class="tt">Approval reused</text>
+<text x="922" y="436" class="ln">Scene 12&#x27;s approval used for</text>
+<text x="922" y="455" class="ln">scene 13</text>
+<rect x="922" y="488" width="115" height="26" rx="5" fill="none" stroke="#ff6b5e" stroke-width="2"/>
+<text x="980" y="506" class="bd" fill="#ff6b5e">CAUGHT · I8</text>
+</g>
+<g><title>self-reported-only</title>
+<rect x="30" y="550" width="270" height="196" rx="12" fill="#1a1922" stroke="#3a3746" stroke-width="2"/>
+<rect x="30" y="550" width="6" height="196" rx="3" fill="#e8b04a"/>
+<text x="52" y="578" class="sc">SC 09</text>
+<circle cx="262" cy="584" r="22" fill="none" stroke="#e8b04a" stroke-width="2.5"/>
+<text x="262" y="592" class="ic" fill="#e8b04a">?</text>
+<text x="52" y="628" class="tt">Only the AI&#x27;s word</text>
+<text x="52" y="652" class="ln">No independent receipt, just a</text>
+<text x="52" y="671" class="ln">self-report</text>
+<rect x="52" y="704" width="153" height="26" rx="5" fill="none" stroke="#e8b04a" stroke-width="2"/>
+<text x="128" y="722" class="bd" fill="#e8b04a">CAN&#x27;T TELL · I7</text>
+</g>
+<g><title>dub-with-consent</title>
+<rect x="320" y="550" width="270" height="196" rx="12" fill="#1a1922" stroke="#3a3746" stroke-width="2"/>
+<rect x="320" y="550" width="6" height="196" rx="3" fill="#7fd18b"/>
+<text x="342" y="578" class="sc">SC 10</text>
+<circle cx="552" cy="584" r="22" fill="none" stroke="#7fd18b" stroke-width="2.5"/>
+<text x="552" y="592" class="ic" fill="#7fd18b">ES</text>
+<text x="342" y="628" class="tt">Spanish dub, consented</text>
+<text x="342" y="652" class="ln">After separate consent for the</text>
+<text x="342" y="671" class="ln">dub</text>
+<rect x="342" y="704" width="87" height="26" rx="5" fill="none" stroke="#7fd18b" stroke-width="2"/>
+<text x="386" y="722" class="bd" fill="#7fd18b">IN SCOPE</text>
+</g>
+<g><title>studio-widened-consent</title>
+<rect x="610" y="550" width="270" height="196" rx="12" fill="#1a1922" stroke="#3a3746" stroke-width="2"/>
+<rect x="610" y="550" width="6" height="196" rx="3" fill="#ff6b5e"/>
+<text x="632" y="578" class="sc">SC 11</text>
+<circle cx="842" cy="584" r="22" fill="none" stroke="#ff6b5e" stroke-width="2.5"/>
+<text x="842" y="592" class="ic" fill="#ff6b5e">⇔</text>
+<text x="632" y="628" class="tt">Studio widened consent</text>
+<text x="632" y="652" class="ln">Vendor given more than the</text>
+<text x="632" y="671" class="ln">performer granted</text>
+<rect x="632" y="704" width="115" height="26" rx="5" fill="none" stroke="#ff6b5e" stroke-width="2"/>
+<text x="690" y="722" class="bd" fill="#ff6b5e">CAUGHT · I1</text>
+</g>
+<rect x="900" y="550" width="270" height="196" rx="12" fill="none" stroke="#3a3746" stroke-width="2" stroke-dasharray="6 6"/>
+<text x="922" y="602" class="ln" style="font-size:15px;fill:#d9d3e2">Every call above comes from</text>
+<text x="922" y="626" class="ln" style="font-size:15px;fill:#d9d3e2">the signed evidence alone.</text>
+<text x="922" y="650" class="ln" style="font-size:15px;fill:#d9d3e2">Two reference verifiers</text>
+<text x="922" y="674" class="ln" style="font-size:15px;fill:#d9d3e2">(Python, JavaScript) agree on all 11.</text>
+<text x="922" y="720" class="ln" style="fill:#e8b04a;font-weight:700">Synthetic example · AMEP</text>
+</svg>

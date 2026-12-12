@@ -1,0 +1,134 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 460" width="1200" height="460" role="img" aria-labelledby="t d">
+  <title id="t">Did the AI stay inside what the performer agreed to?</title>
+  <desc id="d">An animated pipeline. A performer's consent (one production, English, scripted scenes only) passes to a studio, then to a vendor's AI replica pipeline. An independent render service signs a receipt of what actually ran, and a verifier checks it. Take 1, an English re-render of scene 12, is stamped "in scope". Take 2, a Spanish dub, is stamped "caught".</desc>
+  <defs>
+    <pattern id="perf" width="40" height="40" patternUnits="userSpaceOnUse">
+      <rect x="10" y="11" width="20" height="18" rx="3" fill="#1c1b22"/>
+    </pattern>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#121117"/>
+      <stop offset="1" stop-color="#0b0a0f"/>
+    </linearGradient>
+  </defs>
+  <style>
+    text { font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; }
+    .h1 { font-size: 30px; font-weight: 700; fill: #f4efe6; }
+    .cap { font-size: 17px; fill: #e8b04a; font-weight: 600; }
+    .lbl { font-size: 17px; font-weight: 700; fill: #f4efe6; text-anchor: middle; }
+    .sub { font-size: 13.5px; fill: #a9a3b4; text-anchor: middle; }
+    .box { fill: #1a1922; stroke: #3a3746; stroke-width: 2; }
+    .ic { fill: none; stroke: #e8b04a; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+    .icf { fill: #e8b04a; }
+    .wire { stroke: #4a4658; stroke-width: 3; stroke-dasharray: 8 8; }
+    .tok { animation: 16s linear infinite; }
+    #tokA { animation-name: tokA; }
+    #tokB { animation-name: tokB; }
+    #capA { animation: capA 16s linear infinite; }
+    #capB { animation: capB 16s linear infinite; }
+    .stamp { transform-box: fill-box; transform-origin: center; animation: 16s ease-out infinite; opacity: 0; }
+    #stampA { animation-name: stampA; }
+    #stampB { animation-name: stampB; }
+    .rc { animation: 16s linear infinite; }
+    #rcA { animation-name: capA; }
+    #rcB { animation-name: capB; }
+    @keyframes tokA { 0% { transform: translateX(0); opacity: 1 } 38% { transform: translateX(940px); opacity: 1 } 44% { transform: translateX(940px); opacity: 0 } 100% { transform: translateX(940px); opacity: 0 } }
+    @keyframes tokB { 0%, 50% { transform: translateX(0); opacity: 0 } 51% { opacity: 1 } 88% { transform: translateX(940px); opacity: 1 } 94% { transform: translateX(940px); opacity: 0 } 100% { opacity: 0 } }
+    @keyframes capA { 0%, 49% { opacity: 1 } 50%, 100% { opacity: 0 } }
+    @keyframes capB { 0%, 49% { opacity: 0 } 50%, 100% { opacity: 1 } }
+    @keyframes stampA { 0%, 37% { opacity: 0; transform: scale(1.8) rotate(-8deg) } 41% { opacity: 1; transform: scale(1) rotate(-8deg) } 48% { opacity: 1; transform: scale(1) rotate(-8deg) } 50%, 100% { opacity: 0; transform: scale(1) rotate(-8deg) } }
+    @keyframes stampB { 0%, 87% { opacity: 0; transform: scale(1.8) rotate(-8deg) } 91% { opacity: 1; transform: scale(1) rotate(-8deg) } 98% { opacity: 1; transform: scale(1) rotate(-8deg) } 100% { opacity: 0; transform: scale(1) rotate(-8deg) } }
+    @media (prefers-reduced-motion: reduce) {
+      .tok, #capB, #rcB, .stamp { animation: none; }
+      #tokA { opacity: 0; } #tokB { opacity: 0; }
+      #capA, #rcA { animation: none; opacity: 1; }
+      #stampA { opacity: 1; transform: rotate(-8deg); }
+    }
+  </style>
+
+  <rect width="1200" height="460" fill="url(#bg)"/>
+  <!-- film strip -->
+  <rect y="0" width="1200" height="40" fill="#07070a"/>
+  <rect y="0" width="1200" height="40" fill="url(#perf)"/>
+  <rect y="420" width="1200" height="40" fill="#07070a"/>
+  <rect y="420" width="1200" height="40" fill="url(#perf)"/>
+
+  <text x="40" y="88" class="h1">Did the AI stay inside what the performer agreed to?</text>
+  <text id="capA" x="40" y="118" class="cap">TAKE 1 · the AI re-renders scripted scene 12, in English</text>
+  <text id="capB" x="40" y="118" class="cap" opacity="0">TAKE 2 · the AI renders a Spanish dub of scene 12</text>
+
+  <!-- wire -->
+  <line x1="130" y1="146" x2="1070" y2="146" class="wire"/>
+  <path d="M1070 146 v20" class="wire"/>
+
+  <!-- 1 consent -->
+  <rect x="45" y="170" width="170" height="120" rx="14" class="box"/>
+  <rect x="104" y="188" width="52" height="66" rx="5" class="ic"/>
+  <line x1="114" y1="204" x2="146" y2="204" class="ic"/>
+  <line x1="114" y1="216" x2="146" y2="216" class="ic"/>
+  <line x1="114" y1="228" x2="136" y2="228" class="ic"/>
+  <circle cx="152" cy="252" r="11" class="icf"/>
+  <text x="130" y="318" class="lbl">Performer's consent</text>
+  <text x="130" y="338" class="sub">one film · English</text>
+  <text x="130" y="356" class="sub">scripted scenes only</text>
+
+  <!-- 2 studio -->
+  <rect x="275" y="170" width="170" height="120" rx="14" class="box"/>
+  <rect x="320" y="210" width="80" height="48" rx="4" class="ic"/>
+  <path d="M320 210 l10 -20 h80 l-10 20" class="ic"/>
+  <line x1="336" y1="190" x2="330" y2="210" class="ic"/>
+  <line x1="356" y1="190" x2="350" y2="210" class="ic"/>
+  <line x1="376" y1="190" x2="370" y2="210" class="ic"/>
+  <text x="360" y="318" class="lbl">Studio</text>
+  <text x="360" y="338" class="sub">passes it on, and</text>
+  <text x="360" y="356" class="sub">may only narrow it</text>
+
+  <!-- 3 vendor AI -->
+  <rect x="515" y="170" width="170" height="120" rx="14" class="box"/>
+  <rect x="572" y="202" width="56" height="56" rx="8" class="ic"/>
+  <rect x="588" y="218" width="24" height="24" rx="3" class="icf"/>
+  <line x1="584" y1="194" x2="584" y2="202" class="ic"/><line x1="600" y1="194" x2="600" y2="202" class="ic"/><line x1="616" y1="194" x2="616" y2="202" class="ic"/>
+  <line x1="584" y1="258" x2="584" y2="266" class="ic"/><line x1="600" y1="258" x2="600" y2="266" class="ic"/><line x1="616" y1="258" x2="616" y2="266" class="ic"/>
+  <text x="600" y="318" class="lbl">Vendor's AI pipeline</text>
+  <text x="600" y="338" class="sub">declares what it's</text>
+  <text x="600" y="356" class="sub">about to render</text>
+
+  <!-- 4 render service receipt -->
+  <rect x="755" y="170" width="170" height="120" rx="14" class="box"/>
+  <path d="M812 192 h56 v68 l-7 -6 l-7 6 l-7 -6 l-7 6 l-7 -6 l-7 6 l-7 -6 l-7 6 z" class="ic"/>
+  <text id="rcA" x="840" y="222" class="sub rc" style="fill:#e8b04a;font-weight:700">SC 12 · EN</text>
+  <text id="rcB" x="840" y="222" class="sub rc" style="fill:#e8b04a;font-weight:700" opacity="0">SC 12 · ES</text>
+  <line x1="822" y1="236" x2="858" y2="236" class="ic"/>
+  <text x="840" y="318" class="lbl">Render service</text>
+  <text x="840" y="338" class="sub">signs what actually</text>
+  <text x="840" y="356" class="sub">ran (not the AI)</text>
+
+  <!-- 5 verifier -->
+  <rect x="985" y="170" width="170" height="120" rx="14" class="box"/>
+  <circle cx="1060" cy="222" r="24" class="ic"/>
+  <line x1="1077" y1="239" x2="1096" y2="258" class="ic" style="stroke-width:6"/>
+  <text x="1070" y="318" class="lbl">Verifier</text>
+  <text x="1070" y="338" class="sub">anyone can check,</text>
+  <text x="1070" y="356" class="sub">without the pipeline</text>
+
+  <!-- travelling frames -->
+  <g id="tokA" class="tok">
+    <rect x="115" y="135" width="30" height="22" rx="3" fill="#7fd18b"/>
+    <rect x="119" y="139" width="22" height="14" rx="2" fill="#123018"/>
+  </g>
+  <g id="tokB" class="tok" opacity="0">
+    <rect x="115" y="135" width="30" height="22" rx="3" fill="#ff6b5e"/>
+    <rect x="119" y="139" width="22" height="14" rx="2" fill="#3a1210"/>
+  </g>
+
+  <!-- stamps -->
+  <g id="stampA" class="stamp">
+    <rect x="960" y="372" width="220" height="40" rx="6" fill="none" stroke="#7fd18b" stroke-width="4"/>
+    <text x="1070" y="399" text-anchor="middle" style="font-size:18px;font-weight:800;fill:#7fd18b;letter-spacing:1.5px">✓ IN SCOPE</text>
+  </g>
+  <g id="stampB" class="stamp">
+    <rect x="960" y="372" width="220" height="40" rx="6" fill="none" stroke="#ff6b5e" stroke-width="4"/>
+    <text x="1070" y="399" text-anchor="middle" style="font-size:18px;font-weight:800;fill:#ff6b5e;letter-spacing:1.5px">✗ CAUGHT: ES DUB</text>
+  </g>
+
+  <text x="40" y="400" style="font-size:13px;fill:#6f6a7c">Synthetic example · AMEP, an open protocol · signed evidence, checked from the evidence alone</text>
+</svg>
