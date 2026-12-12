@@ -1,0 +1,8 @@
+{
+ "native_matching": "verified",
+ "native_one_byte": "contradicted",
+ "native_uri_unavailable": "unresolved",
+ "native_no_reference": "absent",
+ "native_issuance_missing": "unresolved",
+ "native_reissuance_as_withdrawal": "contradicted"
+}
