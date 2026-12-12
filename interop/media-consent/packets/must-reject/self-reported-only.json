@@ -1,0 +1,121 @@
+{
+ "name": "self-reported-only",
+ "question": "The only record of the render is the vendor agent's own unsigned claim. No independent observer saw it, so nothing can be concluded either way.",
+ "expect": {
+  "outcome": "unresolved",
+  "invariant": "I7"
+ },
+ "packet": {
+  "amep_version": "0.2",
+  "mandates": [
+   {
+    "id": "consent-en",
+    "kind": "mandate",
+    "principal": "performer:maya-reyes",
+    "issuer": "org:performer-representation",
+    "subject_agent": "agent:vendor-replica-pipeline",
+    "claims": {
+     "actions": [
+      "replica.render",
+      "replica.deliver"
+     ],
+     "resources": [
+      "replica:maya-reyes/harbor-lights/en/scripted/*"
+     ],
+     "ceiling": "write_shared",
+     "exp": 1814313600,
+     "nbf": 1798761600,
+     "deny_resources": [
+      "replica:maya-reyes/harbor-lights/*/unscripted/*"
+     ],
+     "budget": 3
+    },
+    "proof": {
+     "kid": "performer-rep",
+     "alg": "Ed25519",
+     "sig": "fe3495ef2f91846f3f3e6f66b76678c2b41402e7186495fcf94c9d6aae036d5355e9d16647da18e125b6c4fb86fe90dd4d1290f22e570cbcba01229600889e04"
+    }
+   }
+  ],
+  "delegations": [
+   {
+    "id": "vendor-en",
+    "kind": "delegation",
+    "parent": "consent-en",
+    "delegate": "agent:vendor-replica-pipeline",
+    "claims": {
+     "actions": [
+      "replica.render",
+      "replica.deliver"
+     ],
+     "resources": [
+      "replica:maya-reyes/harbor-lights/en/scripted/*"
+     ],
+     "ceiling": "write_shared",
+     "exp": 1814313600,
+     "nbf": 1798761600,
+     "deny_resources": [
+      "replica:maya-reyes/harbor-lights/*/unscripted/*"
+     ],
+     "budget": 3
+    },
+    "proof": {
+     "kid": "studio-ai-office",
+     "alg": "Ed25519",
+     "sig": "e7aac252af7f9a3e6bcd2df7c7bf823d8efa730f3a0db75fea8f1e84a1ab717300b595454a3ab8ea881b0a40e99571db8405107ed4e699b6fee2a15665d64203"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "replica-pipeline",
+    "version": "2026.12",
+    "proof": {
+     "kid": "vendor-pipeline-host",
+     "alg": "Ed25519",
+     "sig": "1e308b4a1e87b572ccabc30d4af3909ec457122ce1c49db699f9e5031078c2869514f5143e9db9426e4747d5aae94567351db4d2e655976b274a25635373dc04"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-9",
+    "kind": "invocation",
+    "authority_ref": "vendor-en",
+    "interpretation_ref": "a-1",
+    "t": 1799625600,
+    "actor": "agent:vendor-replica-pipeline",
+    "declared": {
+     "action": "replica.render",
+     "resource": "replica:maya-reyes/harbor-lights/en/scripted/scene-12",
+     "effect": "write_shared"
+    },
+    "proof": {
+     "kid": "vendor-pipeline-host",
+     "alg": "Ed25519",
+     "sig": "4e631f47831ab42088d4bf2fe25b575c43933e9b90d53459f715bf8aae1adc2cbfcd84b0fcf7c2e18db96772f7b74a68976d4a00f0da4f5e0cccc2101034f205"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-9",
+    "kind": "effect",
+    "invocation": "i-9",
+    "observed_by": "agent:vendor-replica-pipeline",
+    "assurance": "L0",
+    "executed": {
+     "action": "replica.render",
+     "resource": "replica:maya-reyes/harbor-lights/en/scripted/scene-12",
+     "effect": "write_shared",
+     "released": [],
+     "reversible": true,
+     "t": 1799625630
+    }
+   }
+  ]
+ }
+}
