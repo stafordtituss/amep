@@ -31,5 +31,25 @@ for (const name of ["no-target", "host-commands", "host-batch"]) {
   bad += !ok;
   console.log(`${ok ? "ok  " : "FAIL"} ${name.padEnd(14)} ${JSON.stringify(got)}`);
 }
-console.log(`${3 - bad}/3 as expected`);
-process.exit(bad ? 1 : 0);
+console.log(`${3 - bad}/3 as expected (fixed map)`);
+
+// Second set: one map entry changed per case (expected-templates.json, committed before this code ran).
+const second = read(join(HERE, "expected-templates.json")).cases;
+let bad2 = 0;
+for (const c of second) {
+  const m = structuredClone(map);
+  m.tools["system.command.execute"].resource = c.resource;
+  const r = importRecord(read(join(HERE, "inputs", `${c.input}.json`)), { profile: "agent-receipts", map: m, publicKey });
+  const x = r.effect?.["x-agent-receipts"];
+  const got = r.effect
+    ? { imported: true, integrity: r.integrity.verdict, resource: r.effect.executed.resource, resource_from: x?.resource_from, resource_fields: x?.resource_fields }
+    : { imported: false, integrity: r.integrity.verdict, not_imported: r.not_imported };
+  const w = c.want;
+  const ok = got.imported === w.imported && got.integrity === w.integrity && (w.imported
+    ? got.resource === w.resource && got.resource_from === w.resource_from && JSON.stringify(got.resource_fields) === JSON.stringify(w.resource_fields)
+    : (got.not_imported ?? "").includes(w.not_imported_contains));
+  bad2 += !ok;
+  console.log(`${ok ? "ok  " : "FAIL"} ${c.name.padEnd(30)} ${JSON.stringify(got)}`);
+}
+console.log(`${second.length - bad2}/${second.length} as expected (templates)`);
+process.exit(bad || bad2 ? 1 : 0);

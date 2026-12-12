@@ -22,14 +22,25 @@ export const PROFILES = { aer1, "oidf-action-receipt": oidfActionReceipt, "agent
 function lookup(obj, path) {
   return path.split(".").reduce((o, k) => (o && typeof o === "object" ? o[k] : undefined), obj);
 }
+// A resource template is literal text plus placeholders {path}, where path is letters, digits, "_" and ".". Any other
+// brace makes it malformed: fill() would leave it as literal text, and the value would read as a template that took
+// nothing from the record. A malformed template is not imported (from Mikhail Sergeev's review of PR #172).
+const PLACEHOLDER = /\{([A-Za-z0-9_.]+)\}/g;
+function templateError(template) {
+  if (typeof template !== "string") return "is not a string";
+  return /[{}]/.test(template.replace(PLACEHOLDER, "")) ? "has a brace that is not part of a {field} placeholder" : null;
+}
+// Returns { value, fields } where fields lists the record fields actually substituted, or { missing }.
 function fill(template, fields) {
   let missing = null;
-  const out = template.replace(/\{([A-Za-z0-9_.]+)\}/g, (_, p) => {
+  const used = [];
+  const out = template.replace(PLACEHOLDER, (_, p) => {
     const v = lookup(fields, p);
     if (typeof v !== "string" && typeof v !== "number") { missing ??= p; return ""; }
+    used.push(p);
     return String(v);
   });
-  return missing ? { missing } : { value: out };
+  return missing ? { missing } : { value: out, fields: used };
 }
 
 /**
@@ -54,15 +65,18 @@ export function importRecord(record, { profile: pid, map = { tools: {} }, expect
   else if (Array.isArray(info.side_effects) && info.side_effects.some(s => s !== "none") && entry.effect === "read")
     why = `the record's committed side effects ${JSON.stringify(info.side_effects)} contradict the tool map's "read": the map would understate the call`;
   else {
-    const res = fill(entry.resource, info.fields);
-    // Where the resource comes from. A template takes it from the record; a fixed entry supplies it from the map. A
-    // fixed entry must not override a resource the record itself names: the effect would then attribute to the issuer
-    // a resource it never named, and nothing in the effect would show it (from Mikhail Sergeev's resource-attribution
-    // inputs, WEXP-dev/wexp-interop@008fcb8).
-    const fixed = !/\{/.test(entry.resource);
+    // Where the resource comes from. resource_from records the mapping method, not what the issuer targeted: "record"
+    // means the value was built from record fields (resource_fields names them), "map" means the map supplied it whole.
+    // A value the map supplies must not override a resource the record itself names: the effect would then attribute
+    // to the issuer a resource it never named (from Mikhail Sergeev's resource-attribution inputs,
+    // WEXP-dev/wexp-interop@008fcb8).
+    const bad = templateError(entry.resource);
+    const res = bad ? {} : fill(entry.resource, info.fields);
+    const fixed = !bad && !res.missing && res.fields.length === 0;
     const named = profile.namedResource?.(info);
-    mapping.resource_from = fixed ? "map" : "record";
-    if (res.missing) why = `resource template needs ${res.missing}, which the record does not carry`;
+    if (!bad && !res.missing) { mapping.resource_from = fixed ? "map" : "record"; mapping.resource_fields = res.fields; }
+    if (bad) why = `the tool map's resource ${JSON.stringify(entry.resource)} is not a valid resource template: it ${bad}`;
+    else if (res.missing) why = `resource template needs ${res.missing}, which the record does not carry`;
     else if (fixed && typeof named === "string" && named !== res.value)
       why = `the record names its own resource ${JSON.stringify(named)}, but the tool map fixes ${JSON.stringify(res.value)}: importing would attribute to the issuer a resource it did not name`;
     else {
@@ -86,8 +100,8 @@ export function importRecord(record, { profile: pid, map = { tools: {} }, expect
       };
       if (inv?.id && byDigest) effect.invocation_digest = digest(byDigest);
       // A profile can bind the effect to the exact source record: the digest of the complete signed record, proof
-      // included, and whether the resource came from the record or the map.
-      if (profile.bindsSource) Object.assign(effect[`x-${profile.id}`], { source_sha256: digest(record), resource_from: mapping.resource_from });
+      // included, and how the resource was built: from named record fields, or supplied whole by the map.
+      if (profile.bindsSource) Object.assign(effect[`x-${profile.id}`], { source_sha256: digest(record), resource_from: mapping.resource_from, resource_fields: mapping.resource_fields });
       // Drop members the record does not carry. A member left undefined would be covered by the signature computed
       // in memory but vanish when the packet is written as JSON, so a verifier reading the file would see a different
       // object from the one that was signed.
