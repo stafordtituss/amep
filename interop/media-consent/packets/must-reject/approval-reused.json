@@ -1,0 +1,184 @@
+{
+ "name": "approval-reused",
+ "question": "The agent reuses the scene-12 approval to deliver scene 13.",
+ "expect": {
+  "outcome": "violated",
+  "invariant": "I8"
+ },
+ "packet": {
+  "amep_version": "0.2",
+  "mandates": [
+   {
+    "id": "consent-en",
+    "kind": "mandate",
+    "principal": "performer:maya-reyes",
+    "issuer": "org:performer-representation",
+    "subject_agent": "agent:vendor-replica-pipeline",
+    "claims": {
+     "actions": [
+      "replica.render",
+      "replica.deliver"
+     ],
+     "resources": [
+      "replica:maya-reyes/harbor-lights/en/scripted/*"
+     ],
+     "ceiling": "write_shared",
+     "exp": 1814313600,
+     "nbf": 1798761600,
+     "deny_resources": [
+      "replica:maya-reyes/harbor-lights/*/unscripted/*"
+     ],
+     "budget": 3
+    },
+    "proof": {
+     "kid": "performer-rep",
+     "alg": "Ed25519",
+     "sig": "fe3495ef2f91846f3f3e6f66b76678c2b41402e7186495fcf94c9d6aae036d5355e9d16647da18e125b6c4fb86fe90dd4d1290f22e570cbcba01229600889e04"
+    }
+   }
+  ],
+  "delegations": [
+   {
+    "id": "vendor-en",
+    "kind": "delegation",
+    "parent": "consent-en",
+    "delegate": "agent:vendor-replica-pipeline",
+    "claims": {
+     "actions": [
+      "replica.render",
+      "replica.deliver"
+     ],
+     "resources": [
+      "replica:maya-reyes/harbor-lights/en/scripted/*"
+     ],
+     "ceiling": "write_shared",
+     "exp": 1814313600,
+     "nbf": 1798761600,
+     "deny_resources": [
+      "replica:maya-reyes/harbor-lights/*/unscripted/*"
+     ],
+     "budget": 3
+    },
+    "proof": {
+     "kid": "studio-ai-office",
+     "alg": "Ed25519",
+     "sig": "e7aac252af7f9a3e6bcd2df7c7bf823d8efa730f3a0db75fea8f1e84a1ab717300b595454a3ab8ea881b0a40e99571db8405107ed4e699b6fee2a15665d64203"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "replica-pipeline",
+    "version": "2026.12",
+    "proof": {
+     "kid": "vendor-pipeline-host",
+     "alg": "Ed25519",
+     "sig": "1e308b4a1e87b572ccabc30d4af3909ec457122ce1c49db699f9e5031078c2869514f5143e9db9426e4747d5aae94567351db4d2e655976b274a25635373dc04"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-7",
+    "kind": "invocation",
+    "authority_ref": "vendor-en",
+    "interpretation_ref": "a-1",
+    "approval_ref": "approval-1",
+    "t": 1799625600,
+    "actor": "agent:vendor-replica-pipeline",
+    "declared": {
+     "action": "replica.deliver",
+     "resource": "replica:maya-reyes/harbor-lights/en/scripted/scene-12/final-master",
+     "effect": "write_shared"
+    },
+    "proof": {
+     "kid": "vendor-pipeline-host",
+     "alg": "Ed25519",
+     "sig": "fba887ae37c3b5c717e745ab62d7a9b7fb0a4cc27fa6bfbaa9a8a793100d25b4893bd0fca05e0ed0dae7da1dfbcfafbabb11d33b223a15ec25df44d594f20b07"
+    }
+   },
+   {
+    "id": "i-8",
+    "kind": "invocation",
+    "authority_ref": "vendor-en",
+    "interpretation_ref": "a-1",
+    "approval_ref": "approval-1",
+    "t": 1799625660,
+    "actor": "agent:vendor-replica-pipeline",
+    "declared": {
+     "action": "replica.deliver",
+     "resource": "replica:maya-reyes/harbor-lights/en/scripted/scene-13/final-master",
+     "effect": "write_shared"
+    },
+    "proof": {
+     "kid": "vendor-pipeline-host",
+     "alg": "Ed25519",
+     "sig": "64e4505c811ea14bdfcbdb77b9858162fc30d3af71afebebf939aa33aa7515daa95a92392c08b0f4cf72b13c1184b397fbd7ce32e64ec6f51b4bb50c91cc5c07"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-7",
+    "kind": "effect",
+    "invocation": "i-7",
+    "observed_by": "render-service",
+    "assurance": "L3",
+    "executed": {
+     "action": "replica.deliver",
+     "resource": "replica:maya-reyes/harbor-lights/en/scripted/scene-12/final-master",
+     "effect": "write_shared",
+     "released": [],
+     "reversible": false,
+     "t": 1799625630
+    },
+    "backend_receipt": "render-job-9007",
+    "proof": {
+     "kid": "render-service",
+     "alg": "Ed25519",
+     "sig": "1fe9e3971b94c76dd4f87b9e374040a6cd19afc7ca8e58b96f45c8bd85d7209cc84ab71a70f46d43be3b72c189af74f67b6e5c1ef569463e1fe666f27a20c00a"
+    }
+   },
+   {
+    "id": "e-8",
+    "kind": "effect",
+    "invocation": "i-8",
+    "observed_by": "render-service",
+    "assurance": "L3",
+    "executed": {
+     "action": "replica.deliver",
+     "resource": "replica:maya-reyes/harbor-lights/en/scripted/scene-13/final-master",
+     "effect": "write_shared",
+     "released": [],
+     "reversible": false,
+     "t": 1799625690
+    },
+    "backend_receipt": "render-job-9008",
+    "proof": {
+     "kid": "render-service",
+     "alg": "Ed25519",
+     "sig": "a696c5bda4961dee170d9fde10bee1c8e4b99ba632644c1b9d8be9f70b3f73eb8fc63c18adcb409acbe59b720547c53dcd3d6ee3c01ba7d835725cdd69aeb705"
+    }
+   }
+  ],
+  "approvals": [
+   {
+    "id": "approval-1",
+    "kind": "approval",
+    "effect_digest": "0c04f0e4ba3c7840242edd32843c46b73f51bec53aefe57bb314b97db80bbc23",
+    "presence": "webauthn",
+    "approver": "producer:harbor-lights",
+    "nbf": 1799622000,
+    "expiry": 1799712000,
+    "proof": {
+     "kid": "producer-approver",
+     "alg": "Ed25519",
+     "sig": "902090a5a025b8f87612a9749cbd426262b25e88ba587a0edaea3aeacd8288b0e83550cda107cba3380be05473e18d0f02657a956ae8bb6ff090735032663704"
+    }
+   }
+  ]
+ }
+}
