@@ -121,6 +121,23 @@ The SDK turns a thrown tool error into an error result before middleware sees it
 - **An error result with nothing recorded:** the tool may have acted without recording it. The outcome is unknown, so **no statement is signed or stored**, and the client finds the outcome not established.
 - **Effects recorded, then an error:** `failed_after_effects`, with the count.
 
+## Calls run as tasks
+
+The proposal's "Composition with Tasks" (agents-ig#31, clarification 3). The SDK carries the Tasks wire types but leaves running tasks to the server, so the extension provides two pieces and the server's task runner supplies the rest:
+- **One task per invocation.** For a task-augmented `tools/call` (`params.task`), the invocation id is the idempotency key for task creation. A repeat of an accepted id returns the existing task, even when the repeats arrive together, and never creates a second one. A repeat whose arguments differ is rejected with `InvalidParams`. Direct calls are not deduplicated: a lost direct response is recovered with `resources/read`.
+- **The statement at the terminal status.** The response that creates the task carries no statement. The task runner executes the work through `extension.runTask(taskId, work)`, where tools report effects with `recordEffect` as usual. At the end it signs the statement with `task` set to the task id, inside the signature, so a statement for one task can't be presented for another. It stores the statement under the invocation id, so the statement outlives the task, and returns the final result with the statement in `_meta`: the result `tasks/result` returns.
+
+```js
+const evidence = amepEvidence({ observerKey, observedBy, keysUrl });
+// in the server's task runner, once the task is created:
+const final = await evidence.runTask(taskId, async () => {
+  recordEffect("saas.update", "tickets:issue/4821", "write_shared");
+  return { content: [{ type: "text", text: "closed" }] };
+});
+```
+
+A thrown `NotExecuted` ends the task as `not_executed`. Any other throw, such as a failure or a cancellation whose effects aren't known, ends it with no statement, as for direct calls. If the server answers a task-augmented call directly instead of creating a task, the call is signed like any direct call, without `task`.
+
 ## Changes from revision 0.3 (package 0.1.0-alpha.1)
 
 - **Names:**
@@ -143,9 +160,10 @@ The prototype (`prototypes/mcp-amep-evidence-ts`) wrapped each tool handler, so 
 npm test
 ```
 
-There are 59 tests. They run real MCP sessions on both protocol eras (`initialize`, and `2026-07-28` with `server/discover`), over in-memory, HTTP and stdio transports. They cover:
+There are 68 tests. They run real MCP sessions on both protocol eras (`initialize`, and `2026-07-28` with `server/discover`), over in-memory, HTTP and stdio transports. They cover:
 - the key set and each step of checking a statement, including an ML-DSA-65 statement, which is not evidence;
 - recovery and the cases where it fails;
+- calls run as tasks: the statement at the terminal status, `task` inside the signature, recovery after the task, one task per invocation (including concurrent repeats), and a repeat with other arguments rejected (`test/tasks.test.mjs`, which drives the middleware directly, since the SDK runs no tasks itself);
 - a cross-check of the verdicts against AMEP's Python verifier.
 
 Install `@modelcontextprotocol/server` and `@modelcontextprotocol/client` 2.5.0 or later first (peer dependencies).
