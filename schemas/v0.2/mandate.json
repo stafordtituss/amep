@@ -55,6 +55,26 @@
      "description": "The gate must staple a valid signed status of this grant (spec 5.12.6, v0.3.24).",
      "type": "boolean"
     },
+    "effective": {
+     "description": "When a revocation of this grant takes effect: its stated time, its registration in a log, or a witness quorum having seen it (spec 5.12.11, v0.3.33).",
+     "enum": [
+      "issued",
+      "registered",
+      "witnessed"
+     ]
+    },
+    "trust_post_view": {
+     "description": "Accept a checkpoint an effect receipt cites as its signer's latest view, named in the basis (spec 5.12.7, v0.3.33).",
+     "type": "boolean"
+    },
+    "status_source": {
+     "description": "The weakest source a status may come from to clear an action (spec 5.12.12, v0.3.33).",
+     "enum": [
+      "cache",
+      "statement",
+      "log"
+     ]
+    },
     "by": {
      "description": "Keys or groups with standing to revoke or to vouch for this grant (spec 5.12.5, v0.3.23).",
      "oneOf": [

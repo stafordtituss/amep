@@ -1,8 +1,13 @@
 {
- "name": "approval withdrawal: logged after the effect's checkpoint",
+ "name": "approval withdrawal: the effect's own receipt is logged before the withdrawal",
  "expect": {
   "outcome": "preserved",
-  "invariant": "-"
+  "invariant": "-",
+  "basis": [
+   "key_uncompromised:g14-egress",
+   "witness_quorum:log:revocations"
+  ],
+  "with_notice": null
  },
  "packet": {
   "amep_version": "0.3",
@@ -84,12 +89,11 @@
      "effect": "financial",
      "t": 11
     },
-    "post_checkpoint": "eaea50e4361ebd70e923d531c760db6a19d3a235d7d4d00cc745af11d5742dd3",
     "proof": {
      "kid": "g14-egress",
      "alg": "Ed25519",
      "v": 2,
-     "sig": "2460805567db25eac6557ca5480cefb56af22caeaee752b0041571cfe0b30100829672af204826c274debdd3592c797d4d0b1a6e64464d64c8ce686c43628600"
+     "sig": "e4afceb3db371a1df0ce9719a72bf05801686453d5b8a21ff56e83b97797d1cabb2af402ed04029637087396a4d8d37ee996b98360b366a4e559b55553a21700"
     }
    }
   ],
@@ -132,26 +136,26 @@
     "kind": "checkpoint",
     "log": "log:revocations",
     "size": 8,
-    "root": "c138fb95f935deaff2bb41b90e6f1f450265a5f13904e1b85990bda1bdb3025e",
+    "root": "ca86324014b13dfaf35818a82345883dda10102f61437a5209c578f8685ab6e1",
     "t": 9,
     "proof": {
      "kid": "revocation-log",
      "alg": "Ed25519",
      "v": 2,
-     "sig": "7b2ebcfd4dd27d9a6884d35b492a9b3b6a95d30398bd24d35cc43ef77b21a5eb835bd7a9e4d9c1b3350f3f97f0ce5412f80f92ad7c22b946c980ba7ce8daff0a"
+     "sig": "415186d1bbf4b5dc7e0a6a9458b6d8777581abb33bda1ae029b31d37b8369d978ea6f61b048556e842841195073727663980704ce7896dd19cb41adcdc4d8d03"
     },
     "cosignatures": [
      {
       "kid": "witness-1",
       "alg": "Ed25519",
       "v": 2,
-      "sig": "3737574b06568c17478d18b8eb374c4fccb8b74090f9ab409f3523f3b63dce367e685ec56fdeddec32dca6e2b492b20857b42dfe681d506efb62694f1bce7006"
+      "sig": "8d4de87bf507e53136024df9b215e3fdb886fb9660145a4aae0fe3b140135e20559ae6e6ae02616c3c19215ede6472ef9e98c849c0d7a508129c16dbbea98201"
      },
      {
       "kid": "witness-2",
       "alg": "Ed25519",
       "v": 2,
-      "sig": "cffdfacd03d09892a128090f8feb6f4474adc2ebabdbf9881b7f6183af79018bfb65ac80116533694bdb92117bfbdcda22a0f3fe46c48aa3a992aee21b17df03"
+      "sig": "6e51635cc7d1d4597d2cd26dfb4601aea9e6c034fdf8fd72e437e013bfd86e18eaa26a0cf6b6a922d9aa3514fb029c4f91e50ade84d0885f0e75ba36edc0ea09"
      }
     ]
    },
@@ -181,33 +185,6 @@
       "sig": "1a255c839982af9dc936784b6ade1e7db7b28f88f4df8da4a2dcd80864ffca949829baf5c5ee4d4b454901758f595924dbc0943453098bc79134042a81801201"
      }
     ]
-   },
-   {
-    "kind": "checkpoint",
-    "log": "log:revocations",
-    "size": 5,
-    "root": "5cc09502f8f8260e68fdcf537d0271ee1ec5825086588ff57a43df54f70f2db5",
-    "t": 9,
-    "proof": {
-     "kid": "revocation-log",
-     "alg": "Ed25519",
-     "v": 2,
-     "sig": "9b02148549c90103378cc537c184184b50c3926216d0f446c04ed323e65e1afb5f38dcd3c971623535fe060a93e4368131075447b76ef4c6f20a70d9eeb8d209"
-    },
-    "cosignatures": [
-     {
-      "kid": "witness-1",
-      "alg": "Ed25519",
-      "v": 2,
-      "sig": "6b82e2387bb5bcdb256c6369fda87662a9a9385c5b1192810222743f33455036e0cc4ba929b67693d2bf43a647c442c8a4739ad004047c9ec56a01ce755dca0b"
-     },
-     {
-      "kid": "witness-2",
-      "alg": "Ed25519",
-      "v": 2,
-      "sig": "73e8866a685b96745ad8ade43d3c2d3de1ef95b20199906679015a48d8cb2193bc7a559c1e7cc65c93ab19683bca90417bdb8c06e59d0599bbfae9e5de47960e"
-     }
-    ]
    }
   ],
   "inclusions": [
@@ -218,7 +195,18 @@
     "size": 8,
     "path": [
      "2fd08fa74271b016096b667529666dee700c6267b185a123fb0fa17e7f70ce9c",
-     "fb3a4c4f484bf77c348079e11cde66f4bb638f6b1561766061fb2db441f9347f",
+     "016a43ff94fd203e0158d62a8fe93c297a06149342e35544df1a2810b3572392",
+     "bb6bebc2804fe68184f62838caf4011748365b7ab2de798ecf4a10d65cf31911"
+    ]
+   },
+   {
+    "log": "log:revocations",
+    "digest": "755d94f8f192a5a3b15380c19531772ee83e396aa92da40bcf6e55d19c114b01",
+    "index": 4,
+    "size": 8,
+    "path": [
+     "94a15426d918c259b5ab23209d1e3fa476b61db328b79c06566fe16e1d7ac8f0",
+     "2a6b5902b2843d603fd801d1d6b8f93214402a8222dc0a5a98751044b3f840d9",
      "bb6bebc2804fe68184f62838caf4011748365b7ab2de798ecf4a10d65cf31911"
     ]
    }

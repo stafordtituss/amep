@@ -633,6 +633,16 @@
   "operator": "op:beacon.example",
   "accuracy": 1
  },
+ "time-observer": {
+  "kid": "time-observer",
+  "alg": "Ed25519",
+  "x": "aaf2277f32825bdd1b6c9016326dd5ac72b5c902cd36f2126cfd853685050a14",
+  "roles": [
+   "observer"
+  ],
+  "operator": "op:observer-t.example",
+  "clock_skew": 1
+ },
  "agent-recruiter-host": {
   "kid": "agent-recruiter-host",
   "alg": "Ed25519",

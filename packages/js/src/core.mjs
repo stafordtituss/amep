@@ -9,6 +9,7 @@ export const SIGNER_ROLES = {
   mandate: ["issuer"], revocation: ["issuer"], status: ["issuer", "host"],   // a host signs only status attempts (spec 5.12.6)
   checkpoint: ["log"],                                                         // spec 5.12.7 (v0.3.24)
   timestamp: ["timestamp"], beacon: ["beacon"],                                // spec 5.12.8 (v0.3.25)
+  witnessing: ["witness"],                                                     // spec 5.12.11 (v0.3.33)
   delegation: ["issuer", "host"], intent: ["issuer", "host"],
   interpretation: ["host"], invocation: ["host"], decision: ["host"],
   effect: ["observer"], approval: ["approver"], finding: ["host", "observer"],
@@ -50,7 +51,16 @@ const result = (id, outcome, invariant, reason, blame = null, gaps = [], withinW
 
 // spec 5.12.8 (v0.3.25): timestamps and beacons in an AMEP 0.3 packet must be well formed, or the packet is malformed
 const MAX_ACCURACY = 3600;
+const MAX_PRECISION = 86400;
+const STATUS_SOURCE_RANK = { cache: 0, statement: 1, log: 2 };   // spec 5.12.12 (v0.3.33); "unshown_log" ranks below all   // spec 5.12.11 (v0.3.33): an issuer's stated time is truncated to at most a day
 const secondsOk = v => typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= MAX_ACCURACY;
+// spec 5.12.11 (v0.3.33): when a revocation of this grant takes effect: issued (default), registered or witnessed
+function effectiveMode(node) {
+  const rv = node && typeof node === "object" && node.revocation && typeof node.revocation === "object" && !Array.isArray(node.revocation) ? node.revocation : null;
+  const m = rv && Object.hasOwn(rv, "effective") ? rv.effective : "issued";
+  return ["issued", "registered", "witnessed"].includes(m) ? m : "malformed";
+}
+
 function timeEvidenceProblem(pk) {
   for (const [member, kind] of [["timestamps", "timestamp"], ["beacons", "beacon"]]) {
     const lst = pk[member] === undefined ? [] : pk[member];
@@ -69,6 +79,19 @@ function timeEvidenceProblem(pk) {
       }
     }
   }
+  // spec 5.12.11 (v0.3.33): a witness's signed time for a checkpoint, and an issuer's stated precision
+  const wl = pk.witnessings === undefined ? [] : pk.witnessings;
+  if (!Array.isArray(wl)) return "witnessings must be a list";
+  for (const [n, x] of wl.entries()) {
+    const where = `witnessings[${n}]`;
+    if (!x || typeof x !== "object" || Array.isArray(x) || x.kind !== "witnessing") return `${where} is not a witnessing`;
+    if (typeof x.checkpoint !== "string" || !/^[0-9a-f]{64}$/.test(x.checkpoint)) return `${where}: checkpoint must be 64 lowercase hex digits`;
+    try { toTime(x.t); } catch { return `${where}: t must be a time`; }
+  }
+  for (const [n, r] of (Array.isArray(pk.revocations) ? pk.revocations : []).entries())
+    if (r && typeof r === "object" && !Array.isArray(r) && Object.hasOwn(r, "precision")
+        && !(Number.isInteger(r.precision) && r.precision >= 1 && r.precision <= MAX_PRECISION))
+      return `revocations[${n}]: precision must be a whole number of seconds from 1 to ${MAX_PRECISION}`;
   return null;
 }
 
@@ -1016,6 +1039,20 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
   const leafOf = r => mh(Uint8Array.of(0), new TextEncoder().encode(digest(r)));
   const inclusionOf = (r, L) => { let d; try { d = digest(r); } catch { return null; }
     return (pk.inclusions || []).find(x => x && typeof x === "object" && !Array.isArray(x) && x.log === L && x.digest === d) ?? null; };
+  // spec 5.12.7 (v0.3.33): the lowest index at which an effect receipt of this call, from outside the call's side, is shown
+  // included in a verified, witnessed checkpoint of log L. null where none is.
+  const loggedBefore = (effs, rid, inv, L) => {
+    let best = null;
+    for (const e of effs) {
+      if (!e || typeof e !== "object" || Array.isArray(e) || e.invocation !== rid || !verify(e) || actorSide(e, inv)) continue;
+      const le = inclusionOf(e, L); if (!le) continue;
+      const c = verifiedCps.find(x => x.log === L && x.size === le.size);
+      if (!c || equivocating.has(L) || !witnessed(c, inv) || !included(leafOf(e), le.index, le.size, le.path, c.root)) continue;
+      const cand = [le.index, String(kidOf(e))];
+      if (best === null || cand[0] < best[0] || (cand[0] === best[0] && cmpLabel(cand[1], best[1]) < 0)) best = cand;
+    }
+    return best;   // [index, kid of the receipt's signer]: the order also rests on that receipt being signed after its effect
+  };
   const included = (leaf, index, size, path, rootHex) => {
     if (!Number.isInteger(index) || !Number.isInteger(size) || index < 0 || index >= size || !Array.isArray(path)) return false;
     let fn = index, sn = size - 1, r = leaf;
@@ -1079,7 +1116,52 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
       const d = digest(rec);
       for (const x of tsList) if (x.digest === d && teCounts(x, parties)) na.push([toTime(x.t) + teAccuracy(x), teLabel(x)]);
     }
+    na.push(...registeredBy(rec, parties));
     return [nb, na];
+  };
+  // spec 5.12.11 (v0.3.33): a record shown included in a verified checkpoint existed by the checkpoint's time (registration,
+  // on the log's clock), and by the time a quorum of the log's witnesses signed that they had seen it
+  // spec 5.12.11 (v0.3.33): each verified checkpoint shown to include rec, as [kind, time, accuracy, label]: "log" is the
+  // checkpoint's own time (registration, on the log's clock), "witness" the time by which a quorum of the log's witnesses
+  // signed that they had seen it. A log or witness of either party's operator doesn't count.
+  const registrations = (rec, parties) => {
+    const out = [];
+    let d; try { d = digest(rec); } catch { return out; }
+    for (const x of Array.isArray(pk.inclusions) ? pk.inclusions : []) {
+      if (!x || typeof x !== "object" || Array.isArray(x) || x.digest !== d || typeof x.log !== "string" || equivocating.has(x.log)) continue;
+      for (const c of verifiedCps) {
+        if (c.log !== x.log || c.size !== x.size || !included(leafOf(rec), x.index, c.size, x.path, c.root)) continue;
+        if (parties.includes(operatorOf(c))) continue;
+        const lk = keyOfObj(c) || {}, la = secondsOk(lk.accuracy ?? 0) ? (lk.accuracy ?? 0) : 0;
+        try { out.push(["log", toTime(c.t), la, `log_time_honest:${c.log}`]); } catch { /* no time */ }
+        const L = logOf(c), q = Number.isInteger(L.quorum) ? L.quorum : 0;
+        if (q <= 0) continue;
+        const cd = cpDigest(c), ws = asList(L.witnesses), times = new Map();
+        for (const w of Array.isArray(pk.witnessings) ? pk.witnessings : []) {
+          if (!w || typeof w !== "object" || Array.isArray(w) || w.checkpoint !== cd) continue;
+          const wk = kidOf(w), k = keyOfObj(w);
+          if (!ws.includes(wk) || times.has(wk) || !k || !(Array.isArray(k.roles) && k.roles.includes("witness"))
+              || typeof k.operator !== "string" || k.operator === operatorOf(c) || parties.includes(k.operator) || !verify(w)) continue;
+          times.set(wk, [toTime(w.t), secondsOk(k.accuracy ?? 0) ? (k.accuracy ?? 0) : 0]);
+        }
+        if (times.size >= q) {
+          const [tq, aq] = [...times.values()].sort((m, n) => m[0] - n[0] || m[1] - n[1])[q - 1];
+          out.push(["witness", tq, aq, `witness_quorum_time:${c.log}`]);
+        }
+      }
+    }
+    return out;
+  };
+  // spec 5.12.11 (v0.3.33): a record registered in a log existed by the registration's time: a not-after bound
+  const registeredBy = (rec, parties) => registrations(rec, parties).map(([, t, a, label]) => [t + a, label]);
+  // spec 5.12.11 (v0.3.33): where a grant says its revocations take effect when "registered" or "witnessed", the revocation's
+  // own interval is that registration's, the earliest shown. null where none is shown.
+  const effectiveBound = (rec, mode, inv) => {
+    const parties = [operatorOf(inv), operatorOf(rec)].filter(x => x !== null);
+    const regs = registrations(rec, parties).filter(r => r[0] === (mode === "registered" ? "log" : "witness"));
+    if (!regs.length) return null;
+    const [, t, a, label] = regs.sort((m, n) => m[1] - n[1] || cmpLabel(m[3], n[3]))[0];
+    return [t - a, t + a, label];
   };
   const ownSkew = o => { const k = keyOfObj(o); return k && "clock_skew" in k ? clockSkew(o) : operatorOf(o) !== null ? DEFAULT_CLOCK_SKEW : 0; };
   const actorOwn = (o, inv) => o === inv || sameKey(o, inv) || actorSide(o, inv)
@@ -1093,19 +1175,24 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
   };
   const cmpLabel = (x, y) => x < y ? -1 : x > y ? 1 : 0;
   const best = (cands, low) => cands.length ? [...cands].sort((x, y) => (low ? y[0] - x[0] : x[0] - y[0]) || cmpLabel(x[1], y[1]))[0] : null;
-  const anchoredOrder = (t, timed, rec, rT, w, inv) => {
+  const anchoredOrder = (t, timed, rec, rT, w, inv, eff = null) => {
     if (!v03) return null;
     const parties = [operatorOf(inv), operatorOf(rec)].filter(p => p !== null);
     const [aNb, aNa] = anchorsOf(timed, parties);
     const [rNb, rNa] = rec.kind === "revocation" ? anchorsOf(rec, parties) : [[], []];
-    if (!(aNb.length || aNa.length || rNb.length || rNa.length)) return null;
+    const prec = rec.kind === "revocation" && Number.isInteger(rec.precision) ? rec.precision : 0;
+    if (!(aNb.length || aNa.length || rNb.length || rNa.length || prec || eff)) return null;
     const s = ownSkew(timed);
     if (!revokerSide(timed, rec)) aNb.push([t - s, ownLabel(timed, inv)]);
     if (!actorOwn(timed, inv)) aNa.push([t + s, ownLabel(timed, inv)]);
     const sr = ownSkew(rec), rl = `key_uncompromised:${kidOf(rec)}`;
-    const backdated = rNb.length > 0 && Math.max(...rNb.map(c => c[0])) > rT + sr;
-    rNb.push([rT - sr, rl]);
-    if (!backdated) rNa.push([rT + sr, rl]);
+    if (eff) {   // spec 5.12.11 (v0.3.33): the revocation takes effect at its registration, not at its stated time
+      rNb.length = 0; rNa.length = 0; rNb.push([eff[0], eff[2]]); rNa.push([eff[1], eff[2]]);
+    } else {
+      const backdated = rNb.length > 0 && Math.max(...rNb.map(c => c[0])) > rT + sr;
+      rNb.push([rT - sr, rl]);
+      if (!backdated) rNa.push([rT + sr + prec, rl]);   // spec 5.12.11 (v0.3.33): a truncated time may be up to `precision` later
+    }
     const anb = best(aNb, true), ana = best(aNa, false), rnb = best(rNb, true), rna = best(rNa, false);
     if (anb && rna && anb[0] > rna[0] + w) return ["violated", [anb[1], rna[1]], null];
     if (ana && rnb && ana[0] < rnb[0] + w) return ["before", [ana[1], rnb[1]], null];
@@ -1475,9 +1562,9 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
     pre = pre !== null && pre.log === lg && witnessed(pre, inv) ? pre : null;
     check(pre === null, "unresolved", "I7", `the call cites no witnessed checkpoint of log ${lg}, so the withdrawal of ${ap.id} can't be ordered against it`,
       { need: "checkpoint", ref: String(ap.id) });
-    const posts = mine.filter(e => isObj(e) && !actorSide(e, inv) && typeof e.post_checkpoint === "string").map(e => cpByDigest(e.post_checkpoint))
-      .filter(x => x !== null && x.log === lg && witnessed(x, inv)).sort((x, y) => x.size - y.size);
-    const post = posts.length ? posts[0] : null;
+    const pairs = mine.filter(e => isObj(e) && !actorSide(e, inv) && typeof e.post_checkpoint === "string").map(e => [cpByDigest(e.post_checkpoint), e])
+      .filter(([x]) => x !== null && x.log === lg && witnessed(x, inv)).sort((x, y) => x[0].size - y[0].size);
+    const post = pairs.length ? pairs[0][0] : null, postBy = pairs.length ? kidOf(pairs[0][1]) : null;
     const lag = (ap.revocation || {}).max_lag;
     check(post !== null && Number.isInteger(lag) && post.size - pre.size > lag, "unresolved", "I7",
       `the checkpoint the call cited is more than ${lag} entries behind the one after it`, { need: "fresh_checkpoint", ref: String(ap.id) });
@@ -1485,9 +1572,15 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
       const i = at.get(r);
       check(i < pre.size, "violated", "I8", `approval ${ap.id} withdrawn at log index ${i}, before the checkpoint the call cited (size ${pre.size})`,
         { blame: byGate ? "host" : "agent", basis: [`witness_quorum:${lg}`, `key_uncompromised:${kidOf(byGate ? gate : inv)}`], notice: true });
-      if (post !== null && i >= post.size) continue;
-      check(true, "unresolved", "I8", `approval ${ap.id} withdrawn at log index ${i}, after the checkpoint the call cited: the order is not established`,
-        { need: "ordering", ref: String(r.id ?? ap.id), order: { log: lg, index: i, log_range: [pre.size, post !== null ? post.size : null] } });
+      const j = loggedBefore(mine, inv.id, inv, lg);   // spec 5.12.7 (v0.3.33): as for revocations
+      if (j !== null && j[0] < i) { if (!bases.has(inv.id)) bases.set(inv.id, new Set()); bases.get(inv.id).add(`witness_quorum:${lg}`); bases.get(inv.id).add(`key_uncompromised:${j[1]}`); continue; }
+      if (post !== null && i >= post.size && (ap.revocation || {}).trust_post_view === true) {
+        if (!bases.has(inv.id)) bases.set(inv.id, new Set()); bases.get(inv.id).add(`witness_quorum:${lg}`); bases.get(inv.id).add(`observer_latest_view:${postBy}`); continue;
+      }
+      const past = post !== null && i >= post.size;
+      check(true, "unresolved", "I8", `approval ${ap.id} withdrawn at log index ${i}, after the checkpoint the call cited: the order is not established`
+        + (past ? "; a cited checkpoint shows the effect came after it, not that the withdrawal came after the effect" : ""),
+        { need: "ordering", ref: String(r.id ?? ap.id), order: { log: lg, index: i, log_range: [pre.size, post !== null ? post.size : null], ...(past ? { cause: "post_checkpoint_not_after" } : {}) } });
     }
   };
   // spec 5.10 (v0.3.28): an approval issued after the call it covers did not authorize it
@@ -1956,6 +2049,24 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
     const counts = r => { const ok = standingOver(r, byId.get(r.target), chain, r.kind === "status" ? member(r) : "revocation");
       if (!ok) { ign.push({ ref: refOf(r), cause: "no_standing" }); noStanding.add(r.target); } return ok; };
     const revsCount = revs.filter(r => verify(r)).filter(counts);
+    // spec 5.12.12 (v0.3.33), from Xinghua Zhao and Henri Sirkkavaara (scitt@ietf.org, Dec 2026): a status says where its answer
+    // came from, `source`: a live "cache", a signed "statement" (the default), or a transparency "log". A log answer counts as
+    // one only when the status itself is shown included in a verified checkpoint of a log neither party runs. A grant may
+    // require a source, `revocation.status_source`; a weaker answer is not evaluable for it (`source_insufficient`).
+    const insufficient = new Set();
+    const sourceOf = st => {
+      const src = v03 && Object.hasOwn(st, "source") ? st.source : "statement";
+      if (src === "log" && !registrations(st, [operatorOf(st), operatorOf(inv)].filter(x => x !== null)).some(r => r[0] === "log")) return "unshown_log";
+      return src;
+    };
+    const sourceOk = st => {
+      if (!v03) return true;
+      const node = byId.get(st.target), rv = node && node.revocation && typeof node.revocation === "object" && !Array.isArray(node.revocation) ? node.revocation : {};
+      const req = Object.hasOwn(rv, "status_source") ? rv.status_source : "cache";
+      const ok = (Object.hasOwn(STATUS_SOURCE_RANK, sourceOf(st)) ? STATUS_SOURCE_RANK[sourceOf(st)] : -1) >= STATUS_SOURCE_RANK[req];
+      if (!ok) { ign.push({ ref: refOf(st), cause: "source_insufficient" }); insufficient.add(st.target); }
+      return ok;
+    };
     // spec 5.12.6 (v0.3.24): a status with `lookup` other than "answered" is a signed account of a lookup that gave no
     // answer ("unavailable") or was never made ("not_attempted"). It shows nothing about the target's state, so it never
     // satisfies rule 3; it says why the status is missing. A status that answers is signed by an issuer key, as before.
@@ -1963,6 +2074,14 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
     for (const st of statuses.filter(x => ids.has(x.target) && verify(x)))
       check(!["answered", "unavailable", "not_attempted"].includes(lookupOf(st)) || (lookupOf(st) !== "answered" && !v03), "unresolved", "I7",
         `status for ${st.target}: lookup must be answered, unavailable or not_attempted (AMEP 0.3)`, { need: "well_formed_evidence", ref: String(st.id ?? st.target) });
+    for (const st of statuses.filter(x => ids.has(x.target) && verify(x)))
+      check(v03 && Object.hasOwn(st, "source") && !Object.hasOwn(STATUS_SOURCE_RANK, st.source), "unresolved", "I7",
+        `status for ${st.target}: source must be cache, statement or log`, { need: "well_formed_evidence", ref: String(st.id ?? st.target) });
+    for (const c of chain) {
+      const rv = c.revocation && typeof c.revocation === "object" && !Array.isArray(c.revocation) ? c.revocation : {};
+      check(v03 && Object.hasOwn(rv, "status_source") && !Object.hasOwn(STATUS_SOURCE_RANK, rv.status_source), "unresolved", "I7",
+        `${c.id}: revocation.status_source must be cache, statement or log`, { need: "well_formed_evidence", ref: String(c.id) });
+    }
     const issuerSigned = st => { const k = keyOfObj(st); return !!k && Array.isArray(k.roles) && k.roles.includes("issuer"); };
     const attempts = statuses.filter(x => ids.has(x.target) && verify(x) && lookupOf(x) !== "answered");
     const allSts = statuses.filter(x => ids.has(x.target) && verify(x) && lookupOf(x) === "answered" && issuerSigned(x)).filter(counts);
@@ -1973,6 +2092,10 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
     // mandate at its end time. Raised by Cliff Singletary on audit@ietf.org, 4 Dec 2026.
     const stand = v03 ? allSts.filter(s => "standing" in s) : [];
     const sts = allSts.filter(s => !stand.includes(s));
+    // spec 5.12.12 (v0.3.33): a source requirement gates only the statuses that clear rule 3. A status can show authority
+    // revoked, never restore it, so one that shows a revocation counts from any source.
+    const stsClear = sts.filter(sourceOk);
+    if (ign.length) ignoredOf.set(id, ign);
     for (const s of stand)
       check(!["in_force", "ended"].includes(s.standing) || (s.standing === "ended") !== (s.ended_at != null), "unresolved", "I7",
         `status of the root grantor's standing for ${s.target}: standing must be in_force, or ended with ended_at`, { need: "well_formed_evidence", ref: s.id ?? s.target });
@@ -1993,8 +2116,25 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
     const liveness = (t, what, timed) => {
       for (const [rT, target, why, rec] of revokedAt) {
         const w = revocationWindow(byId.get(target));
+        // spec 5.12.11 (v0.3.33): a grant may say which time a revocation of it takes effect at: its stated time ("issued",
+        // the default), its registration in a log ("registered"), or a quorum of the log's witnesses having seen it ("witnessed")
+        const mode = v03 ? effectiveMode(byId.get(target)) : "issued";
+        let eff = null;
+        if (mode === "malformed") {
+          if (pendingStatus === null) pendingStatus = new Stop("unresolved", "I7", `${target}: revocation.effective must be issued, registered or witnessed`,
+            { need: "well_formed_evidence", ref: target });
+          continue;
+        }
+        if (mode !== "issued" && rec.kind === "revocation") {
+          eff = effectiveBound(rec, mode, inv);
+          if (!eff) {
+            if (pendingStatus === null) pendingStatus = new Stop("unresolved", "I7", `${why}, but ${target} takes revocations to effect when ${mode}, and none is shown ${mode}`,
+              { need: "revocation_registration", ref: String(rec.id ?? target), cause: mode });
+            continue;
+          }
+        }
         // spec 5.12.8 (v0.3.25): where either side carries time evidence, the order is decided on intervals
-        const dec = anchoredOrder(t, timed, rec, rT, w, inv);
+        const dec = anchoredOrder(t, timed, rec, rT, w, inv, eff);
         if (dec) {
           const [res, basis, gap] = dec;
           check(res === "violated", "violated", "I6", `${why} before ${what}, on time evidence`, { blame: "agent", basis });
@@ -2072,7 +2212,13 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
       const look = (list, c, label) => {
         if (pendingStatus !== null) return;
         const checks = list.filter(s => s.target === c.id).map(s => [s, fresh(s, t, timed)]);
-        if (checks.some(([, f]) => f.ok)) return;
+        if (checks.some(([, f]) => f.ok)) {
+          // spec 5.12.12 (v0.3.33): where a status names its source, the result says which source it rested on
+          for (const [s, f] of checks) if (f.ok && v03 && Object.hasOwn(s, "source")) {
+            if (!bases.has(id)) bases.set(id, new Set()); bases.get(id).add(`status_source:${sourceOf(s)}:${kidOf(s)}`);
+          }
+          return;
+        }
         const near = checks.find(([, f]) => f.near && f.order);
         pendingStatus = near
           ? new Stop("unresolved", "I7", `${label} for ${c.id} is dated within ${fmt(near[1].need)}s after ${what}, on clocks of different operators: `
@@ -2086,10 +2232,10 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
       const missingStatus = (c, label, what) => {
         const mine = attempts.filter(a => a.target === c.id && ("standing" in a) === (label !== "revocation status"));
         const unavailable = mine.filter(a => a.lookup === "unavailable"), skipped = mine.filter(a => a.lookup === "not_attempted");
-        const cause = noStanding.has(c.id) ? "no_standing" : unavailable.length ? "not_available" : skipped.length ? "not_attempted" : null;
+        const cause = noStanding.has(c.id) ? "no_standing" : insufficient.has(c.id) ? "source_insufficient" : unavailable.length ? "not_available" : skipped.length ? "not_attempted" : null;
         const retry = unavailable.map(a => a.retry_after).filter(x => x !== undefined).map(x => { try { return [toTime(x), x]; } catch { return null; } })
           .filter(Boolean).sort((a, b) => a[0] - b[0])[0];
-        const why = cause === "no_standing" ? " from a signer with standing over it" : cause === "not_available" ? ": the lookup was made and gave no answer"
+        const why = cause === "no_standing" ? " from a signer with standing over it" : cause === "source_insufficient" ? " from a source as strong as the grant requires" : cause === "not_available" ? ": the lookup was made and gave no answer"
           : cause === "not_attempted" ? ": the lookup was never made" : "";
         return new Stop("unresolved", "I7", `no signed ${label} for ${c.id} as of ${what}${why}`,
           { need: "revocation_status", ref: c.id, ...(cause ? { cause } : {}), ...(retry ? { order: { resolvable_after: retry[1] } } : {}) });
@@ -2130,7 +2276,7 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
       if (requiredStanding(root) && !(root.standing && typeof root.standing === "object" && root.standing.status_ref) && pendingStatus === null)
         pendingStatus = new Stop("unresolved", "I7", `the key that signed ${root.id} requires a status of its standing, and ${root.id} names no source for one`,
           { need: "issuer_standing", ref: root.id });
-      for (const c of chain) if (c.revocation && c.revocation.status_ref && !stapled.has(c.id)) look(sts, c, "revocation status");
+      for (const c of chain) if (c.revocation && c.revocation.status_ref && !stapled.has(c.id)) look(stsClear, c, "revocation status");
       for (const c of chain)
         if (v03 && c.kind === "mandate" && c.standing && typeof c.standing === "object" && c.standing.status_ref) look(stand, c, "status of the root grantor's standing");
     };
@@ -2158,9 +2304,9 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
       const bd = boundDecision(inv);
       const preRef = typeof inv.pre_checkpoint === "string" ? inv.pre_checkpoint : bd ? bd.pre_checkpoint : undefined;
       const pre = (() => { const x = cpByDigest(preRef); return x && x.log === L && witnessed(x, inv) ? x : null; })();
-      const posts = effects.filter(e => e && e.invocation === id && verify(e) && !actorSide(e, inv) && typeof e.post_checkpoint === "string")
-        .map(e => cpByDigest(e.post_checkpoint)).filter(x => x && x.log === L && witnessed(x, inv)).sort((a, b) => a.size - b.size);
-      const post = posts[0] ?? null;
+      const pairs = effects.filter(e => e && e.invocation === id && verify(e) && !actorSide(e, inv) && typeof e.post_checkpoint === "string")
+        .map(e => [cpByDigest(e.post_checkpoint), e]).filter(([x]) => x && x.log === L && witnessed(x, inv)).sort((a, b) => a[0].size - b[0].size);
+      const post = pairs.length ? pairs[0][0] : null, postBy = pairs.length ? kidOf(pairs[0][1]) : null;
       // spec 5.12.8 (v0.3.25): an effect receipt that commits to a checkpoint seen before the effect (`pre_checkpoint`) whose
       // tree includes the revocation shows the revocation came first. It is not the actor's record, so it shows no notice.
       const seen = effects.filter(e => e && typeof e === "object" && e.invocation === id && typeof e.pre_checkpoint === "string" && verify(e))
@@ -2184,10 +2330,20 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
         check(i < pre.size, "violated", "I6", `${c.id} revoked at log index ${i}, before the checkpoint the call cited (size ${pre.size})`,
           { blame: "agent", basis: [`witness_quorum:${L}`, `key_uncompromised:${kidOf(preBy)}`], notice: true });
         effectSaw(r);
-        if (post && i >= post.size) continue;
+        // spec 5.12.7 (v0.3.33), from Tiago Pinto on scitt@ietf.org: a checkpoint an effect receipt cites shows only that the
+        // receipt was signed after that checkpoint existed (a not-before bound), not that the log had not grown since. "Came
+        // after" needs the effect's own receipt, from outside the call's side, included in the log below the revocation's
+        // index; or a grant that names the observer's latest view as an assumption (`trust_post_view`).
+        const j = loggedBefore(effects, id, inv, L);
+        if (j !== null && j[0] < i) { if (!bases.has(id)) bases.set(id, new Set()); bases.get(id).add(`witness_quorum:${L}`); bases.get(id).add(`key_uncompromised:${j[1]}`); continue; }
+        const past = post && i >= post.size;
+        if (past && c.revocation.trust_post_view === true) {
+          if (!bases.has(id)) bases.set(id, new Set()); bases.get(id).add(`witness_quorum:${L}`); bases.get(id).add(`observer_latest_view:${postBy}`); continue;
+        }
         if (pendingStatus === null) pendingStatus = new Stop("unresolved", "I6",
-          `${c.id} revoked at log index ${i}, between the checkpoint the call cited (size ${pre.size}) and ${post ? `the one its effect cited (size ${post.size})` : "any checkpoint after it"}: the order is not established`,
-          { need: "ordering", ref: c.id, order: { log: L, index: i, log_range: [pre.size, post ? post.size : null] } });
+          `${c.id} revoked at log index ${i}, between the checkpoint the call cited (size ${pre.size}) and ${post ? `the one its effect cited (size ${post.size})` : "any checkpoint after it"}: the order is not established`
+          + (past ? "; a cited checkpoint shows the effect came after it, not that the revocation came after the effect" : ""),
+          { need: "ordering", ref: c.id, order: { log: L, index: i, log_range: [pre.size, post ? post.size : null], ...(past ? { cause: "post_checkpoint_not_after" } : {}) } });
       }
     }
     // spec 5.12.10 (v0.3.30), re-parenting: a revocation ends a path, not an agent, so a call under another path is judged on
@@ -2643,11 +2799,12 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
       if (v03) {
         // spec 5.10.2 (v0.3.28): who may withdraw the approval, and the log its withdrawals are ordered by
         const rv = ap.revocation;
-        check("revocation" in ap && !(isObj(rv) && Object.keys(rv).length > 0 && Object.keys(rv).every(k => ["log", "by", "max_lag"].includes(k))
+        check("revocation" in ap && !(isObj(rv) && Object.keys(rv).length > 0 && Object.keys(rv).every(k => ["log", "by", "max_lag", "trust_post_view"].includes(k))
           && (!("log" in rv) || (typeof rv.log === "string" && rv.log.length > 0))
           && (!("by" in rv) || (typeof rv.by === "string" && rv.by.length > 0) || (Array.isArray(rv.by) && rv.by.length > 0 && rv.by.every(x => typeof x === "string" && x.length > 0)))
-          && (!("max_lag" in rv) || (Number.isInteger(rv.max_lag) && rv.max_lag >= 0))),
-          "unresolved", "I7", `approval ${ap.id}: revocation must be {log?, by?, max_lag?}`, { need: "approval", ref: ap.id ?? "?" });
+          && (!("max_lag" in rv) || (Number.isInteger(rv.max_lag) && rv.max_lag >= 0))
+          && (!("trust_post_view" in rv) || typeof rv.trust_post_view === "boolean")),   // v0.3.33 (spec 5.12.7)
+          "unresolved", "I7", `approval ${ap.id}: revocation must be {log?, by?, max_lag?, trust_post_view?}`, { need: "approval", ref: ap.id ?? "?" });
         // spec 5.10 (v0.3.28): when the approval was issued, and whether it was withdrawn before the call or an effect
         approvalTime(ap, inv);
         approvalWithdrawal(ap, inv, mine);
