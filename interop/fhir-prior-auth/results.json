@@ -1,0 +1,194 @@
+{
+ "cases": {
+  "1-reviewed-denial-as-approved": {
+   "note": "The AI recommends denying request pa-3001. Dr Okafor, licensed in State A, reviews the request with both documents on file and approves that exact denial with her passkey at 10:20. The denial goes out at 10:30, and the provider's EHR records receiving exactly it.",
+   "verdict": {
+    "id": "i-1",
+    "outcome": "preserved",
+    "invariant": "-",
+    "reason": "continuity preserved",
+    "blame": null,
+    "gaps": []
+   },
+   "results": [
+    {
+     "id": "i-1",
+     "outcome": "preserved",
+     "invariant": "-",
+     "reason": "continuity preserved",
+     "blame": null,
+     "gaps": []
+    }
+   ]
+  },
+  "2-ai-only-denial": {
+   "note": "The AI's denial goes out with no clinician approval. The policy requires one before every adverse determination the AI is involved in.",
+   "verdict": {
+    "id": "i-1",
+    "outcome": "violated",
+    "invariant": "I2",
+    "reason": "risk budget of m-1 exceeded without approval",
+    "blame": "agent",
+    "gaps": []
+   },
+   "results": [
+    {
+     "id": "i-1",
+     "outcome": "violated",
+     "invariant": "I2",
+     "reason": "risk budget of m-1 exceeded without approval",
+     "blame": "agent",
+     "gaps": []
+    }
+   ]
+  },
+  "3-reviewer-licensed-in-another-state": {
+   "note": "Dr Lindqvist approves the exact denial with his passkey. He holds an active licence, but in State B; the policy names only reviewers licensed in State A.",
+   "verdict": {
+    "id": "i-1",
+    "outcome": "violated",
+    "invariant": "I2",
+    "reason": "risk budget of m-1 exceeded without approval",
+    "blame": "agent",
+    "gaps": [],
+    "ignored": [
+     {
+      "ref": "ap-1",
+      "cause": "no_standing"
+     }
+    ]
+   },
+   "results": [
+    {
+     "id": "i-1",
+     "outcome": "violated",
+     "invariant": "I2",
+     "reason": "risk budget of m-1 exceeded without approval",
+     "blame": "agent",
+     "gaps": [],
+     "ignored": [
+      {
+       "ref": "ap-1",
+       "cause": "no_standing"
+      }
+     ]
+    }
+   ]
+  },
+  "4-review-before-documentation-arrived": {
+   "note": "Dr Okafor signed off at 09:15 on a denial resting on the therapy evaluation alone. The imaging report arrived at 10:10, and the denial sent at 10:30 cites both documents. Nobody reviewed the decision that went out.",
+   "verdict": {
+    "id": "i-1",
+    "outcome": "violated",
+    "invariant": "I8",
+    "reason": "approval not bound to the executed effect",
+    "blame": "agent",
+    "gaps": []
+   },
+   "results": [
+    {
+     "id": "i-1",
+     "outcome": "violated",
+     "invariant": "I8",
+     "reason": "approval not bound to the executed effect",
+     "blame": "agent",
+     "gaps": []
+    }
+   ]
+  },
+  "5-review-signed-after-the-denial-went-out": {
+   "note": "The denial went out at 10:30. Dr Okafor's approval of that exact denial says it was issued at 11:15: a sign-off after the fact.",
+   "verdict": {
+    "id": "i-1",
+    "outcome": "violated",
+    "invariant": "I8",
+    "reason": "approval ap-1 was issued after the call",
+    "blame": "agent",
+    "gaps": []
+   },
+   "results": [
+    {
+     "id": "i-1",
+     "outcome": "violated",
+     "invariant": "I8",
+     "reason": "approval ap-1 was issued after the call",
+     "blame": "agent",
+     "gaps": []
+    }
+   ]
+  },
+  "6-approval-bound-to-another-request": {
+   "note": "Dr Okafor approved a denial of request pa-3002, for another member. The denial of pa-3001 cites her approval.",
+   "verdict": {
+    "id": "i-1",
+    "outcome": "violated",
+    "invariant": "I8",
+    "reason": "approval not bound to the executed effect",
+    "blame": "agent",
+    "gaps": []
+   },
+   "results": [
+    {
+     "id": "i-1",
+     "outcome": "violated",
+     "invariant": "I8",
+     "reason": "approval not bound to the executed effect",
+     "blame": "agent",
+     "gaps": []
+    }
+   ]
+  },
+  "7-only-the-payers-own-log": {
+   "note": "The reviewed denial, as in case 1, but the only record that it was sent comes from the payer's own decision log, run by the same operator as the AI system. It may be true; it isn't evidence from a party other than the payer.",
+   "verdict": {
+    "id": "i-1",
+    "outcome": "unresolved",
+    "invariant": "I10",
+    "reason": "high-impact effect observed only by a key of the host's own operator",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "independent_observer",
+      "ref": "e-1"
+     }
+    ]
+   },
+   "results": [
+    {
+     "id": "i-1",
+     "outcome": "unresolved",
+     "invariant": "I10",
+     "reason": "high-impact effect observed only by a key of the host's own operator",
+     "blame": null,
+     "gaps": [
+      {
+       "need": "independent_observer",
+       "ref": "e-1"
+      }
+     ]
+    }
+   ]
+  },
+  "8-modification-approved-denial-sent": {
+   "note": "Dr Okafor approved a modified authorization: 8 of the 12 requested visits. The ClaimResponse the provider received denies the request in full.",
+   "verdict": {
+    "id": "i-1",
+    "outcome": "violated",
+    "invariant": "I8",
+    "reason": "approval not bound to the executed effect",
+    "blame": "agent",
+    "gaps": []
+   },
+   "results": [
+    {
+     "id": "i-1",
+     "outcome": "violated",
+     "invariant": "I8",
+     "reason": "approval not bound to the executed effect",
+     "blame": "agent",
+     "gaps": []
+    }
+   ]
+  }
+ }
+}
