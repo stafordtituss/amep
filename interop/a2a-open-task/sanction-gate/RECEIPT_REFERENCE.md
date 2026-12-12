@@ -14,4 +14,11 @@ The four precisions:
 3. **A matching digest is not enough.** The verifier resolves the superseded issuance receipt, and checks `sanction_id` and `proposal_hash` against it and against the independently established mapping for the approval named by `target`.
 4. **The steward** is the approver named in `approval.by`, with standing (§5.10.1). See [MAPPING.md](MAPPING.md).
 
+**From the run on real receipts** (Oleg Frolenko, Sanction Gate at `3e2333d`):
+- **Native shape.** The checker accepts Sanction Gate's native receipt (`receiptId`, `proposalHash` with its `sha256:` prefix, `sanctions[].sanctionRef`) as well as the snake-case projection. The received bytes are hashed as received; identifiers are read beside them, never by rewriting the object.
+- **A withdrawal** is an `open` receipt whose `supersedes` names the issuance. The `basis` literal is Sanction Gate's to choose, so it isn't checked.
+- **The resolved issuance** must carry the `receiptId` that `supersedes` names.
+- **One signature result per signed object**, keyed by that object's whole-JCS SHA-256. The link is `verified` only when both the withdrawal and the superseded issuance verify. A check that wasn't run gives `unresolved`; an invalid proof gives `contradicted`.
+- **An explicit `null` reference** is `unresolved`. Only an omitted member is `absent`.
+
 The steps, in order: verify the AMEP withdrawal; resolve and digest the receipt; verify the Sanction Gate signature under its own profile; check the identity binding; report the linkage. Where an application requires the linkage, an unresolved link blocks reliance on it.

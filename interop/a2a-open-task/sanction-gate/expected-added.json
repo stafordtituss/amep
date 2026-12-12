@@ -3,5 +3,9 @@
  "zambo-2-malformed-reference-uppercase-hex": "unresolved",
  "zambo-3-sanction-id-differs-in-the-issuance-only": "contradicted",
  "zambo-4-withdrawal-receipt-without-supersedes": "unresolved",
- "zambo-5-edited-receipt-signature-not-checked": "contradicted"
+ "zambo-5-edited-receipt-signature-not-checked": "contradicted",
+ "frolenko-1-issuance-signature-invalid": "contradicted",
+ "frolenko-2-issuance-signature-not-checked": "unresolved",
+ "frolenko-3-reference-member-null": "unresolved",
+ "frolenko-4-resolved-issuance-is-another-receipt": "contradicted"
 }

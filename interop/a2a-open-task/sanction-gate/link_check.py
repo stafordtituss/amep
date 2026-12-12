@@ -79,46 +79,91 @@ def jcs_sha256(obj) -> str:
     return hashlib.sha256(canon(obj)).hexdigest()
 
 
-def link(withdrawal: dict, mapping: dict, receipts: dict, gate_signature_ok: bool | None) -> dict:
+def _ids(r: dict):
+    """The identifiers a receipt names, from Sanction Gate's native shape (`receiptId`, `proposalHash`,
+    `sanctions[].sanctionRef`) or the snake-case projection (`receipt_id`, `proposal_hash`, `sanction_id`). They are
+    read beside the received object, which is hashed as received and never rewritten. Returns None when the two
+    shapes disagree within one receipt."""
+    rid = {v for v in (r.get("receiptId"), r.get("receipt_id")) if v is not None}
+    ph = {v for v in (r.get("proposalHash"), r.get("proposal_hash")) if v is not None}
+    sids = {s.get("sanctionRef") for s in r.get("sanctions") or [] if isinstance(s, dict) and s.get("sanctionRef")}
+    if r.get("sanction_id") is not None:
+        if sids and r["sanction_id"] not in sids:
+            return None
+        sids.add(r["sanction_id"])
+    if len(rid) > 1 or len(ph) > 1:
+        return None
+    return {"receipt": next(iter(rid), None), "proposal": next(iter(ph), None), "sanctions": sids}
+
+
+def _same_proposal(a, b) -> bool:
+    """`sha256:<hex>` (native) and bare `<hex>` (projection) name the same digest."""
+    strip = lambda v: v[7:] if isinstance(v, str) and v.startswith("sha256:") else v  # noqa: E731
+    return a is not None and strip(a) == strip(b)
+
+
+def link(withdrawal: dict, mapping: dict, receipts: dict, signatures) -> dict:
     """withdrawal: the AMEP revocation (already verified under AMEP 5.10.2 and 5.12). mapping: AMEP approval id ->
-    {sanction_id, proposal_hash}, established independently. receipts: uri -> parsed receipt (an offline copy).
-    gate_signature_ok: the result of Sanction Gate's own signature check (None when not run)."""
-    ref = withdrawal.get(MEMBER)
-    if ref is None:
+    {sanction_id, proposal_hash}, established independently. receipts: uri or receipt id -> parsed receipt (an offline
+    copy). signatures: Sanction Gate's own signature results, one per signed object, keyed by that object's whole-JCS
+    SHA-256 (true, false, or absent when not run). A single boolean is accepted for compatibility: it applies to the
+    withdrawal receipt only, so the issuance then counts as not checked."""
+    if MEMBER not in withdrawal:
         return {"linkage": "absent", "why": "no reference: AMEP's native result stands unchanged"}
+    ref = withdrawal[MEMBER]
+    if ref is None:
+        return {"linkage": "unresolved", "why": "the reference member is present but null"}
     if not (isinstance(ref, dict) and isinstance(ref.get("uri"), str) and isinstance(ref.get("sha256"), str)
             and len(ref["sha256"]) == 64 and all(c in "0123456789abcdef" for c in ref["sha256"])):
         return {"linkage": "unresolved", "why": "malformed reference"}
     wr = receipts.get(ref["uri"])
     if wr is None:
         return {"linkage": "unresolved", "why": "withdrawal receipt not available"}
-    if jcs_sha256(wr) != ref["sha256"]:
+    w_digest = jcs_sha256(wr)
+    if w_digest != ref["sha256"]:
         return {"linkage": "contradicted", "why": "digest of the receipt differs from the signed reference"}
-    if wr.get("outcome") != "open" or wr.get("basis") != "withdrawn":
+    # A withdrawal is an open receipt that supersedes an issuance. The basis literal is Sanction Gate's to choose
+    # (the reference signs `withdrawal-acknowledged`), so it is not checked.
+    if wr.get("outcome") != "open":
         return {"linkage": "contradicted", "why": "the receipt is not an open withdrawal"}
-    issued = receipts.get(wr.get("supersedes"))
+    sup = wr.get("supersedes")
+    if not isinstance(sup, str) or not sup:
+        return {"linkage": "unresolved", "why": "the withdrawal names no superseded issuance"}
+    issued = receipts.get(sup)
     if issued is None:
         return {"linkage": "unresolved", "why": "superseded issuance receipt not available"}
+    wi, ii = _ids(wr), _ids(issued)
+    if wi is None or ii is None:
+        return {"linkage": "contradicted", "why": "a receipt names two different identifiers for one thing"}
+    if ii["receipt"] != sup:
+        return {"linkage": "contradicted", "why": "the issuance resolved is not the receipt the withdrawal supersedes"}
     want = mapping.get(withdrawal.get("target"))
     if want is None:
         return {"linkage": "unresolved", "why": "no established mapping for the AMEP approval named by target"}
-    for k in ("sanction_id", "proposal_hash"):
-        if not (wr.get(k) == issued.get(k) == want[k]):
-            return {"linkage": "contradicted", "why": f"{k} differs between the withdrawal, the issuance and the mapping"}
-    if gate_signature_ok is None:
-        return {"linkage": "unresolved", "why": "Sanction Gate signature not checked"}
-    if gate_signature_ok is False:
-        return {"linkage": "contradicted", "why": "Sanction Gate signature does not verify"}
-    return {"linkage": "verified", "why": "digest, identity and signature all bind"}
+    if not (want["sanction_id"] in wi["sanctions"] and want["sanction_id"] in ii["sanctions"]):
+        return {"linkage": "contradicted", "why": "sanction_id differs between the withdrawal, the issuance and the mapping"}
+    if not (_same_proposal(wi["proposal"], want["proposal_hash"]) and _same_proposal(ii["proposal"], want["proposal_hash"])):
+        return {"linkage": "contradicted", "why": "proposal_hash differs between the withdrawal, the issuance and the mapping"}
+    if not isinstance(signatures, dict):
+        signatures = {} if signatures is None else {w_digest: signatures}
+    results = [signatures.get(w_digest), signatures.get(jcs_sha256(issued))]
+    if False in results:
+        which = "withdrawal" if results[0] is False else "superseded issuance"
+        return {"linkage": "contradicted", "why": f"Sanction Gate signature on the {which} does not verify"}
+    if None in results:
+        which = "withdrawal" if results[0] is None else "superseded issuance"
+        return {"linkage": "unresolved", "why": f"Sanction Gate signature on the {which} not checked"}
+    return {"linkage": "verified", "why": "digest, identity and both signatures bind"}
 
 
 def main() -> int:
     cases = json.load(open(os.path.join(HERE, "fixtures", "cases.json")))
     expected = json.load(open(os.path.join(HERE, "expected.json")))
     expected.update(json.load(open(os.path.join(HERE, "expected-added.json"))))
+    expected.update(json.load(open(os.path.join(HERE, "expected-sanction-gate.json"))))
     bad = 0
     for name, c in cases.items():
-        got = link(c["withdrawal"], c["mapping"], c["receipts"], c.get("gate_signature_ok"))
+        got = link(c["withdrawal"], c["mapping"], c["receipts"], c["signatures"] if "signatures" in c else c.get("gate_signature_ok"))
         ok = got["linkage"] == expected[name]
         bad += not ok
         print(f"{'ok  ' if ok else 'FAIL'} {name:44} {got['linkage']:12} {got['why']}")

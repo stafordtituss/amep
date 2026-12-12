@@ -1,6 +1,5 @@
 {
- "gate-signature-fails": {
-  "gate_signature_ok": false,
+ "frolenko-1-issuance-signature-invalid": {
   "mapping": {
    "ap-1": {
     "proposal_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
@@ -28,9 +27,201 @@
      "sig": "00"
     },
     "proposal_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-    "receipt_id": "sg-r-41",
+    "receipt_id": "urn:sg:sg-r-41",
     "sanction_id": "sanction-7"
    }
+  },
+  "signatures": {
+   "552f3b8750e3f3f76aff429442088eb48a8f7ab3b8e7d87615f4459a8b98e302": false,
+   "6aea700e6ce1c5c6eab3e21c0379ad0fe6a5e905d3ec4d8fb984b7273ae8f05f": true
+  },
+  "withdrawal": {
+   "id": "r-1",
+   "kind": "revocation",
+   "reason": "approval-withdrawn",
+   "t": 120,
+   "target": "ap-1",
+   "x-sg-withdrawal-receipt": {
+    "sha256": "6aea700e6ce1c5c6eab3e21c0379ad0fe6a5e905d3ec4d8fb984b7273ae8f05f",
+    "uri": "https://example.org/receipts/withdrawal-42.json"
+   }
+  }
+ },
+ "frolenko-2-issuance-signature-not-checked": {
+  "mapping": {
+   "ap-1": {
+    "proposal_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "sanction_id": "sanction-7"
+   }
+  },
+  "receipts": {
+   "https://example.org/receipts/withdrawal-42.json": {
+    "basis": "withdrawn",
+    "outcome": "open",
+    "proof": {
+     "alg": "SYNTHETIC",
+     "sig": "01"
+    },
+    "proposal_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "receipt_id": "sg-r-42",
+    "sanction_id": "sanction-7",
+    "supersedes": "urn:sg:sg-r-41"
+   },
+   "urn:sg:sg-r-41": {
+    "basis": "approved",
+    "outcome": "granted",
+    "proof": {
+     "alg": "SYNTHETIC",
+     "sig": "00"
+    },
+    "proposal_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "receipt_id": "urn:sg:sg-r-41",
+    "sanction_id": "sanction-7"
+   }
+  },
+  "signatures": {
+   "6aea700e6ce1c5c6eab3e21c0379ad0fe6a5e905d3ec4d8fb984b7273ae8f05f": true
+  },
+  "withdrawal": {
+   "id": "r-1",
+   "kind": "revocation",
+   "reason": "approval-withdrawn",
+   "t": 120,
+   "target": "ap-1",
+   "x-sg-withdrawal-receipt": {
+    "sha256": "6aea700e6ce1c5c6eab3e21c0379ad0fe6a5e905d3ec4d8fb984b7273ae8f05f",
+    "uri": "https://example.org/receipts/withdrawal-42.json"
+   }
+  }
+ },
+ "frolenko-3-reference-member-null": {
+  "mapping": {
+   "ap-1": {
+    "proposal_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "sanction_id": "sanction-7"
+   }
+  },
+  "receipts": {
+   "https://example.org/receipts/withdrawal-42.json": {
+    "basis": "withdrawn",
+    "outcome": "open",
+    "proof": {
+     "alg": "SYNTHETIC",
+     "sig": "01"
+    },
+    "proposal_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "receipt_id": "sg-r-42",
+    "sanction_id": "sanction-7",
+    "supersedes": "urn:sg:sg-r-41"
+   },
+   "urn:sg:sg-r-41": {
+    "basis": "approved",
+    "outcome": "granted",
+    "proof": {
+     "alg": "SYNTHETIC",
+     "sig": "00"
+    },
+    "proposal_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "receipt_id": "urn:sg:sg-r-41",
+    "sanction_id": "sanction-7"
+   }
+  },
+  "signatures": {
+   "552f3b8750e3f3f76aff429442088eb48a8f7ab3b8e7d87615f4459a8b98e302": true,
+   "6aea700e6ce1c5c6eab3e21c0379ad0fe6a5e905d3ec4d8fb984b7273ae8f05f": true
+  },
+  "withdrawal": {
+   "id": "r-1",
+   "kind": "revocation",
+   "reason": "approval-withdrawn",
+   "t": 120,
+   "target": "ap-1",
+   "x-sg-withdrawal-receipt": null
+  }
+ },
+ "frolenko-4-resolved-issuance-is-another-receipt": {
+  "mapping": {
+   "ap-1": {
+    "proposal_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "sanction_id": "sanction-7"
+   }
+  },
+  "receipts": {
+   "https://example.org/receipts/withdrawal-42.json": {
+    "basis": "withdrawn",
+    "outcome": "open",
+    "proof": {
+     "alg": "SYNTHETIC",
+     "sig": "01"
+    },
+    "proposal_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "receipt_id": "sg-r-42",
+    "sanction_id": "sanction-7",
+    "supersedes": "urn:sg:sg-r-41"
+   },
+   "urn:sg:sg-r-41": {
+    "basis": "approved",
+    "outcome": "granted",
+    "proof": {
+     "alg": "SYNTHETIC",
+     "sig": "00"
+    },
+    "proposal_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "receipt_id": "urn:sg:sg-r-40",
+    "sanction_id": "sanction-7"
+   }
+  },
+  "signatures": {
+   "56eb8ea61f0037085463df3252bd75b2542b10ff74683e3c4fd3763d809a8029": true,
+   "6aea700e6ce1c5c6eab3e21c0379ad0fe6a5e905d3ec4d8fb984b7273ae8f05f": true
+  },
+  "withdrawal": {
+   "id": "r-1",
+   "kind": "revocation",
+   "reason": "approval-withdrawn",
+   "t": 120,
+   "target": "ap-1",
+   "x-sg-withdrawal-receipt": {
+    "sha256": "6aea700e6ce1c5c6eab3e21c0379ad0fe6a5e905d3ec4d8fb984b7273ae8f05f",
+    "uri": "https://example.org/receipts/withdrawal-42.json"
+   }
+  }
+ },
+ "gate-signature-fails": {
+  "mapping": {
+   "ap-1": {
+    "proposal_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "sanction_id": "sanction-7"
+   }
+  },
+  "receipts": {
+   "https://example.org/receipts/withdrawal-42.json": {
+    "basis": "withdrawn",
+    "outcome": "open",
+    "proof": {
+     "alg": "SYNTHETIC",
+     "sig": "01"
+    },
+    "proposal_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "receipt_id": "sg-r-42",
+    "sanction_id": "sanction-7",
+    "supersedes": "urn:sg:sg-r-41"
+   },
+   "urn:sg:sg-r-41": {
+    "basis": "approved",
+    "outcome": "granted",
+    "proof": {
+     "alg": "SYNTHETIC",
+     "sig": "00"
+    },
+    "proposal_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "receipt_id": "urn:sg:sg-r-41",
+    "sanction_id": "sanction-7"
+   }
+  },
+  "signatures": {
+   "552f3b8750e3f3f76aff429442088eb48a8f7ab3b8e7d87615f4459a8b98e302": true,
+   "6aea700e6ce1c5c6eab3e21c0379ad0fe6a5e905d3ec4d8fb984b7273ae8f05f": false
   },
   "withdrawal": {
    "id": "r-1",
@@ -45,7 +236,6 @@
   }
  },
  "gate-signature-not-checked": {
-  "gate_signature_ok": null,
   "mapping": {
    "ap-1": {
     "proposal_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
@@ -73,10 +263,11 @@
      "sig": "00"
     },
     "proposal_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-    "receipt_id": "sg-r-41",
+    "receipt_id": "urn:sg:sg-r-41",
     "sanction_id": "sanction-7"
    }
   },
+  "signatures": {},
   "withdrawal": {
    "id": "r-1",
    "kind": "revocation",
@@ -89,8 +280,456 @@
    }
   }
  },
+ "native_issuance_missing": {
+  "mapping": {
+   "s-TEST:task-TEST-record": {
+    "proposal_hash": "sha256:4bed929e24e55d5ca46558a1a114e0556209dde19146d2a90dab2934430cbe1b",
+    "sanction_id": "s-TEST:task-TEST-record"
+   }
+  },
+  "receipts": {
+   "https://example.org/TEST/a5/withdrawal.json": {
+    "assembledAt": "1970-01-01T00:02:00Z",
+    "basis": "withdrawal-acknowledged",
+    "class": "R2",
+    "classBasis": "synthetic-policy:gate-local-release",
+    "dispatchedAt": null,
+    "effectAt": null,
+    "fixtureOnly": true,
+    "outcome": "open",
+    "prevReceipt": "urn:sanction-receipt:2549e1c9-fca5-5a4e-979b-f703b9be22e7",
+    "proof": {
+     "alg": "Ed25519",
+     "kid": "TEST-gate",
+     "profile": "SG-TEST-receipt/1",
+     "sig": "38db8b0c8e0a686539d9b7f62c350a0823dbfa3ba6b669994be950877a9a58e7c1934702dade3c6b42f7209b857be37b51366f6d8f57f61581722a7dfb49a60f"
+    },
+    "proposalHash": "sha256:4bed929e24e55d5ca46558a1a114e0556209dde19146d2a90dab2934430cbe1b",
+    "receiptId": "urn:sanction-receipt:34d0be6b-6f2f-5d58-a7aa-6640894c8db6",
+    "receivedAt": null,
+    "sanctions": [
+     {
+      "authenticity": "procedural",
+      "evidenceRef": "synthetic:operator-confirmation:88e00d9b-960f-5ea5-b73b-bcb1d307482e",
+      "fixtureOnly": true,
+      "sanctionRef": "s-TEST:task-TEST-record",
+      "signedAt": "1970-01-01T00:01:40Z",
+      "steward": "fixture:operator",
+      "validUntil": "1970-01-01T00:16:40Z"
+     }
+    ],
+    "supersedes": "urn:sanction-receipt:2549e1c9-fca5-5a4e-979b-f703b9be22e7",
+    "taskId": "task-TEST-record"
+   }
+  },
+  "signatures": {
+   "39d28a220a1470bc94c936d4f8633dd50a66c60173fb56fbe83f695d9d1aee18": true,
+   "9d68cc9c3b9e70055755994493813318f2e3224a8aaca588327cdb62941ed37c": true,
+   "bacd18bb5bc194f61e47af2467db70d41d75ac23fb73c4ac458acbbcd53448dc": false,
+   "da53e11b71e8fceea7d000e1dab01d29a6e23c4eb6c75c74a3f34199c20f9de5": true
+  },
+  "withdrawal": {
+   "id": "withdrawal-TEST-s1",
+   "kind": "revocation",
+   "reason": "sanction-withdrawn",
+   "t": 120,
+   "target": "s-TEST:task-TEST-record",
+   "x-sg-withdrawal-receipt": {
+    "sha256": "da53e11b71e8fceea7d000e1dab01d29a6e23c4eb6c75c74a3f34199c20f9de5",
+    "uri": "https://example.org/TEST/a5/withdrawal.json"
+   }
+  }
+ },
+ "native_matching": {
+  "mapping": {
+   "s-TEST:task-TEST-record": {
+    "proposal_hash": "sha256:4bed929e24e55d5ca46558a1a114e0556209dde19146d2a90dab2934430cbe1b",
+    "sanction_id": "s-TEST:task-TEST-record"
+   }
+  },
+  "receipts": {
+   "https://example.org/TEST/a5/withdrawal.json": {
+    "assembledAt": "1970-01-01T00:02:00Z",
+    "basis": "withdrawal-acknowledged",
+    "class": "R2",
+    "classBasis": "synthetic-policy:gate-local-release",
+    "dispatchedAt": null,
+    "effectAt": null,
+    "fixtureOnly": true,
+    "outcome": "open",
+    "prevReceipt": "urn:sanction-receipt:2549e1c9-fca5-5a4e-979b-f703b9be22e7",
+    "proof": {
+     "alg": "Ed25519",
+     "kid": "TEST-gate",
+     "profile": "SG-TEST-receipt/1",
+     "sig": "38db8b0c8e0a686539d9b7f62c350a0823dbfa3ba6b669994be950877a9a58e7c1934702dade3c6b42f7209b857be37b51366f6d8f57f61581722a7dfb49a60f"
+    },
+    "proposalHash": "sha256:4bed929e24e55d5ca46558a1a114e0556209dde19146d2a90dab2934430cbe1b",
+    "receiptId": "urn:sanction-receipt:34d0be6b-6f2f-5d58-a7aa-6640894c8db6",
+    "receivedAt": null,
+    "sanctions": [
+     {
+      "authenticity": "procedural",
+      "evidenceRef": "synthetic:operator-confirmation:88e00d9b-960f-5ea5-b73b-bcb1d307482e",
+      "fixtureOnly": true,
+      "sanctionRef": "s-TEST:task-TEST-record",
+      "signedAt": "1970-01-01T00:01:40Z",
+      "steward": "fixture:operator",
+      "validUntil": "1970-01-01T00:16:40Z"
+     }
+    ],
+    "supersedes": "urn:sanction-receipt:2549e1c9-fca5-5a4e-979b-f703b9be22e7",
+    "taskId": "task-TEST-record"
+   },
+   "urn:sanction-receipt:2549e1c9-fca5-5a4e-979b-f703b9be22e7": {
+    "assembledAt": "1970-01-01T00:01:40Z",
+    "basis": "synthetic-approval",
+    "class": "R2",
+    "classBasis": "synthetic-policy:gate-local-release",
+    "dispatchedAt": null,
+    "effectAt": null,
+    "fixtureOnly": true,
+    "outcome": "admitted",
+    "prevReceipt": null,
+    "proof": {
+     "alg": "Ed25519",
+     "kid": "TEST-gate",
+     "profile": "SG-TEST-receipt/1",
+     "sig": "a8c7de22d5c52d364eaf73ecfdab880dcb607514ea745c587f7ab1e5851d06f01d04373b616a47c03cf8a1b9e5efe085d7eb9ff879b42acd08222ae4bac59303"
+    },
+    "proposalHash": "sha256:4bed929e24e55d5ca46558a1a114e0556209dde19146d2a90dab2934430cbe1b",
+    "receiptId": "urn:sanction-receipt:2549e1c9-fca5-5a4e-979b-f703b9be22e7",
+    "receivedAt": null,
+    "sanctions": [
+     {
+      "authenticity": "procedural",
+      "evidenceRef": "synthetic:operator-confirmation:88e00d9b-960f-5ea5-b73b-bcb1d307482e",
+      "fixtureOnly": true,
+      "sanctionRef": "s-TEST:task-TEST-record",
+      "signedAt": "1970-01-01T00:01:40Z",
+      "steward": "fixture:operator",
+      "validUntil": "1970-01-01T00:16:40Z"
+     }
+    ],
+    "taskId": "task-TEST-record"
+   }
+  },
+  "signatures": {
+   "39d28a220a1470bc94c936d4f8633dd50a66c60173fb56fbe83f695d9d1aee18": true,
+   "9d68cc9c3b9e70055755994493813318f2e3224a8aaca588327cdb62941ed37c": true,
+   "bacd18bb5bc194f61e47af2467db70d41d75ac23fb73c4ac458acbbcd53448dc": false,
+   "da53e11b71e8fceea7d000e1dab01d29a6e23c4eb6c75c74a3f34199c20f9de5": true
+  },
+  "withdrawal": {
+   "id": "withdrawal-TEST-s1",
+   "kind": "revocation",
+   "reason": "sanction-withdrawn",
+   "t": 120,
+   "target": "s-TEST:task-TEST-record",
+   "x-sg-withdrawal-receipt": {
+    "sha256": "da53e11b71e8fceea7d000e1dab01d29a6e23c4eb6c75c74a3f34199c20f9de5",
+    "uri": "https://example.org/TEST/a5/withdrawal.json"
+   }
+  }
+ },
+ "native_no_reference": {
+  "mapping": {
+   "s-TEST:task-TEST-record": {
+    "proposal_hash": "sha256:4bed929e24e55d5ca46558a1a114e0556209dde19146d2a90dab2934430cbe1b",
+    "sanction_id": "s-TEST:task-TEST-record"
+   }
+  },
+  "receipts": {
+   "urn:sanction-receipt:2549e1c9-fca5-5a4e-979b-f703b9be22e7": {
+    "assembledAt": "1970-01-01T00:01:40Z",
+    "basis": "synthetic-approval",
+    "class": "R2",
+    "classBasis": "synthetic-policy:gate-local-release",
+    "dispatchedAt": null,
+    "effectAt": null,
+    "fixtureOnly": true,
+    "outcome": "admitted",
+    "prevReceipt": null,
+    "proof": {
+     "alg": "Ed25519",
+     "kid": "TEST-gate",
+     "profile": "SG-TEST-receipt/1",
+     "sig": "a8c7de22d5c52d364eaf73ecfdab880dcb607514ea745c587f7ab1e5851d06f01d04373b616a47c03cf8a1b9e5efe085d7eb9ff879b42acd08222ae4bac59303"
+    },
+    "proposalHash": "sha256:4bed929e24e55d5ca46558a1a114e0556209dde19146d2a90dab2934430cbe1b",
+    "receiptId": "urn:sanction-receipt:2549e1c9-fca5-5a4e-979b-f703b9be22e7",
+    "receivedAt": null,
+    "sanctions": [
+     {
+      "authenticity": "procedural",
+      "evidenceRef": "synthetic:operator-confirmation:88e00d9b-960f-5ea5-b73b-bcb1d307482e",
+      "fixtureOnly": true,
+      "sanctionRef": "s-TEST:task-TEST-record",
+      "signedAt": "1970-01-01T00:01:40Z",
+      "steward": "fixture:operator",
+      "validUntil": "1970-01-01T00:16:40Z"
+     }
+    ],
+    "taskId": "task-TEST-record"
+   }
+  },
+  "signatures": {
+   "39d28a220a1470bc94c936d4f8633dd50a66c60173fb56fbe83f695d9d1aee18": true,
+   "9d68cc9c3b9e70055755994493813318f2e3224a8aaca588327cdb62941ed37c": true,
+   "bacd18bb5bc194f61e47af2467db70d41d75ac23fb73c4ac458acbbcd53448dc": false,
+   "da53e11b71e8fceea7d000e1dab01d29a6e23c4eb6c75c74a3f34199c20f9de5": true
+  },
+  "withdrawal": {
+   "id": "withdrawal-TEST-s1",
+   "kind": "revocation",
+   "reason": "sanction-withdrawn",
+   "t": 120,
+   "target": "s-TEST:task-TEST-record"
+  }
+ },
+ "native_one_byte": {
+  "mapping": {
+   "s-TEST:task-TEST-record": {
+    "proposal_hash": "sha256:4bed929e24e55d5ca46558a1a114e0556209dde19146d2a90dab2934430cbe1b",
+    "sanction_id": "s-TEST:task-TEST-record"
+   }
+  },
+  "receipts": {
+   "https://example.org/TEST/a5/withdrawal.json": {
+    "assembledAt": "1970-01-01T00:02:00Z",
+    "basis": "withdrawal-acknowledged",
+    "class": "R2",
+    "classBasis": "synthetic-policy:gate-local-release",
+    "dispatchedAt": null,
+    "effectAt": null,
+    "fixtureOnly": true,
+    "outcome": "open",
+    "prevReceipt": "urn:sanction-receipt:2549e1c9-fca5-5a4e-979b-f703b9be22e7",
+    "proof": {
+     "alg": "Ed25519",
+     "kid": "TEST-gate",
+     "profile": "SG-TEST-receipt/1",
+     "sig": "08db8b0c8e0a686539d9b7f62c350a0823dbfa3ba6b669994be950877a9a58e7c1934702dade3c6b42f7209b857be37b51366f6d8f57f61581722a7dfb49a60f"
+    },
+    "proposalHash": "sha256:4bed929e24e55d5ca46558a1a114e0556209dde19146d2a90dab2934430cbe1b",
+    "receiptId": "urn:sanction-receipt:34d0be6b-6f2f-5d58-a7aa-6640894c8db6",
+    "receivedAt": null,
+    "sanctions": [
+     {
+      "authenticity": "procedural",
+      "evidenceRef": "synthetic:operator-confirmation:88e00d9b-960f-5ea5-b73b-bcb1d307482e",
+      "fixtureOnly": true,
+      "sanctionRef": "s-TEST:task-TEST-record",
+      "signedAt": "1970-01-01T00:01:40Z",
+      "steward": "fixture:operator",
+      "validUntil": "1970-01-01T00:16:40Z"
+     }
+    ],
+    "supersedes": "urn:sanction-receipt:2549e1c9-fca5-5a4e-979b-f703b9be22e7",
+    "taskId": "task-TEST-record"
+   },
+   "urn:sanction-receipt:2549e1c9-fca5-5a4e-979b-f703b9be22e7": {
+    "assembledAt": "1970-01-01T00:01:40Z",
+    "basis": "synthetic-approval",
+    "class": "R2",
+    "classBasis": "synthetic-policy:gate-local-release",
+    "dispatchedAt": null,
+    "effectAt": null,
+    "fixtureOnly": true,
+    "outcome": "admitted",
+    "prevReceipt": null,
+    "proof": {
+     "alg": "Ed25519",
+     "kid": "TEST-gate",
+     "profile": "SG-TEST-receipt/1",
+     "sig": "a8c7de22d5c52d364eaf73ecfdab880dcb607514ea745c587f7ab1e5851d06f01d04373b616a47c03cf8a1b9e5efe085d7eb9ff879b42acd08222ae4bac59303"
+    },
+    "proposalHash": "sha256:4bed929e24e55d5ca46558a1a114e0556209dde19146d2a90dab2934430cbe1b",
+    "receiptId": "urn:sanction-receipt:2549e1c9-fca5-5a4e-979b-f703b9be22e7",
+    "receivedAt": null,
+    "sanctions": [
+     {
+      "authenticity": "procedural",
+      "evidenceRef": "synthetic:operator-confirmation:88e00d9b-960f-5ea5-b73b-bcb1d307482e",
+      "fixtureOnly": true,
+      "sanctionRef": "s-TEST:task-TEST-record",
+      "signedAt": "1970-01-01T00:01:40Z",
+      "steward": "fixture:operator",
+      "validUntil": "1970-01-01T00:16:40Z"
+     }
+    ],
+    "taskId": "task-TEST-record"
+   }
+  },
+  "signatures": {
+   "39d28a220a1470bc94c936d4f8633dd50a66c60173fb56fbe83f695d9d1aee18": true,
+   "9d68cc9c3b9e70055755994493813318f2e3224a8aaca588327cdb62941ed37c": true,
+   "bacd18bb5bc194f61e47af2467db70d41d75ac23fb73c4ac458acbbcd53448dc": false,
+   "da53e11b71e8fceea7d000e1dab01d29a6e23c4eb6c75c74a3f34199c20f9de5": true
+  },
+  "withdrawal": {
+   "id": "withdrawal-TEST-s1",
+   "kind": "revocation",
+   "reason": "sanction-withdrawn",
+   "t": 120,
+   "target": "s-TEST:task-TEST-record",
+   "x-sg-withdrawal-receipt": {
+    "sha256": "da53e11b71e8fceea7d000e1dab01d29a6e23c4eb6c75c74a3f34199c20f9de5",
+    "uri": "https://example.org/TEST/a5/withdrawal.json"
+   }
+  }
+ },
+ "native_reissuance_as_withdrawal": {
+  "mapping": {
+   "s-TEST:task-TEST-record": {
+    "proposal_hash": "sha256:4bed929e24e55d5ca46558a1a114e0556209dde19146d2a90dab2934430cbe1b",
+    "sanction_id": "s-TEST:task-TEST-record"
+   }
+  },
+  "receipts": {
+   "https://example.org/TEST/a5/withdrawal.json": {
+    "assembledAt": "1970-01-01T00:03:10Z",
+    "basis": "synthetic-approval",
+    "class": "R2",
+    "classBasis": "synthetic-policy:gate-local-release",
+    "dispatchedAt": null,
+    "effectAt": null,
+    "fixtureOnly": true,
+    "outcome": "admitted",
+    "prevReceipt": null,
+    "proof": {
+     "alg": "Ed25519",
+     "kid": "TEST-gate",
+     "profile": "SG-TEST-receipt/1",
+     "sig": "d87d4185c589b10ef162046135527a27eda70a5f97db48d5daab590ca11c8cb3ec0ae9440c77d0ba9d93d41ec63448ca9efe58284173ab66ae9f63877c870a0f"
+    },
+    "proposalHash": "sha256:4bed929e24e55d5ca46558a1a114e0556209dde19146d2a90dab2934430cbe1b",
+    "receiptId": "urn:sanction-receipt:4edda6f1-4b88-5e08-948b-6d2b2f674d06",
+    "receivedAt": null,
+    "sanctions": [
+     {
+      "authenticity": "procedural",
+      "evidenceRef": "synthetic:operator-confirmation:e301b7f8-3351-5e2e-b63a-05c0e6a915c7",
+      "fixtureOnly": true,
+      "sanctionRef": "s-TEST:task-TEST-record-successor",
+      "signedAt": "1970-01-01T00:03:10Z",
+      "steward": "fixture:operator",
+      "validUntil": "1970-01-01T00:13:10Z"
+     }
+    ],
+    "taskId": "task-TEST-record-successor"
+   },
+   "urn:sanction-receipt:2549e1c9-fca5-5a4e-979b-f703b9be22e7": {
+    "assembledAt": "1970-01-01T00:01:40Z",
+    "basis": "synthetic-approval",
+    "class": "R2",
+    "classBasis": "synthetic-policy:gate-local-release",
+    "dispatchedAt": null,
+    "effectAt": null,
+    "fixtureOnly": true,
+    "outcome": "admitted",
+    "prevReceipt": null,
+    "proof": {
+     "alg": "Ed25519",
+     "kid": "TEST-gate",
+     "profile": "SG-TEST-receipt/1",
+     "sig": "a8c7de22d5c52d364eaf73ecfdab880dcb607514ea745c587f7ab1e5851d06f01d04373b616a47c03cf8a1b9e5efe085d7eb9ff879b42acd08222ae4bac59303"
+    },
+    "proposalHash": "sha256:4bed929e24e55d5ca46558a1a114e0556209dde19146d2a90dab2934430cbe1b",
+    "receiptId": "urn:sanction-receipt:2549e1c9-fca5-5a4e-979b-f703b9be22e7",
+    "receivedAt": null,
+    "sanctions": [
+     {
+      "authenticity": "procedural",
+      "evidenceRef": "synthetic:operator-confirmation:88e00d9b-960f-5ea5-b73b-bcb1d307482e",
+      "fixtureOnly": true,
+      "sanctionRef": "s-TEST:task-TEST-record",
+      "signedAt": "1970-01-01T00:01:40Z",
+      "steward": "fixture:operator",
+      "validUntil": "1970-01-01T00:16:40Z"
+     }
+    ],
+    "taskId": "task-TEST-record"
+   }
+  },
+  "signatures": {
+   "39d28a220a1470bc94c936d4f8633dd50a66c60173fb56fbe83f695d9d1aee18": true,
+   "9d68cc9c3b9e70055755994493813318f2e3224a8aaca588327cdb62941ed37c": true,
+   "bacd18bb5bc194f61e47af2467db70d41d75ac23fb73c4ac458acbbcd53448dc": false,
+   "da53e11b71e8fceea7d000e1dab01d29a6e23c4eb6c75c74a3f34199c20f9de5": true
+  },
+  "withdrawal": {
+   "id": "withdrawal-TEST-s1",
+   "kind": "revocation",
+   "reason": "sanction-withdrawn",
+   "t": 120,
+   "target": "s-TEST:task-TEST-record",
+   "x-sg-withdrawal-receipt": {
+    "sha256": "39d28a220a1470bc94c936d4f8633dd50a66c60173fb56fbe83f695d9d1aee18",
+    "uri": "https://example.org/TEST/a5/withdrawal.json"
+   }
+  }
+ },
+ "native_uri_unavailable": {
+  "mapping": {
+   "s-TEST:task-TEST-record": {
+    "proposal_hash": "sha256:4bed929e24e55d5ca46558a1a114e0556209dde19146d2a90dab2934430cbe1b",
+    "sanction_id": "s-TEST:task-TEST-record"
+   }
+  },
+  "receipts": {
+   "urn:sanction-receipt:2549e1c9-fca5-5a4e-979b-f703b9be22e7": {
+    "assembledAt": "1970-01-01T00:01:40Z",
+    "basis": "synthetic-approval",
+    "class": "R2",
+    "classBasis": "synthetic-policy:gate-local-release",
+    "dispatchedAt": null,
+    "effectAt": null,
+    "fixtureOnly": true,
+    "outcome": "admitted",
+    "prevReceipt": null,
+    "proof": {
+     "alg": "Ed25519",
+     "kid": "TEST-gate",
+     "profile": "SG-TEST-receipt/1",
+     "sig": "a8c7de22d5c52d364eaf73ecfdab880dcb607514ea745c587f7ab1e5851d06f01d04373b616a47c03cf8a1b9e5efe085d7eb9ff879b42acd08222ae4bac59303"
+    },
+    "proposalHash": "sha256:4bed929e24e55d5ca46558a1a114e0556209dde19146d2a90dab2934430cbe1b",
+    "receiptId": "urn:sanction-receipt:2549e1c9-fca5-5a4e-979b-f703b9be22e7",
+    "receivedAt": null,
+    "sanctions": [
+     {
+      "authenticity": "procedural",
+      "evidenceRef": "synthetic:operator-confirmation:88e00d9b-960f-5ea5-b73b-bcb1d307482e",
+      "fixtureOnly": true,
+      "sanctionRef": "s-TEST:task-TEST-record",
+      "signedAt": "1970-01-01T00:01:40Z",
+      "steward": "fixture:operator",
+      "validUntil": "1970-01-01T00:16:40Z"
+     }
+    ],
+    "taskId": "task-TEST-record"
+   }
+  },
+  "signatures": {
+   "39d28a220a1470bc94c936d4f8633dd50a66c60173fb56fbe83f695d9d1aee18": true,
+   "9d68cc9c3b9e70055755994493813318f2e3224a8aaca588327cdb62941ed37c": true,
+   "bacd18bb5bc194f61e47af2467db70d41d75ac23fb73c4ac458acbbcd53448dc": false,
+   "da53e11b71e8fceea7d000e1dab01d29a6e23c4eb6c75c74a3f34199c20f9de5": true
+  },
+  "withdrawal": {
+   "id": "withdrawal-TEST-s1",
+   "kind": "revocation",
+   "reason": "sanction-withdrawn",
+   "t": 120,
+   "target": "s-TEST:task-TEST-record",
+   "x-sg-withdrawal-receipt": {
+    "sha256": "da53e11b71e8fceea7d000e1dab01d29a6e23c4eb6c75c74a3f34199c20f9de5",
+    "uri": "https://example.org/TEST/a5/withdrawal.json"
+   }
+  }
+ },
  "no-established-mapping-for-the-approval": {
-  "gate_signature_ok": true,
   "mapping": {},
   "receipts": {
    "https://example.org/receipts/withdrawal-42.json": {
@@ -113,9 +752,13 @@
      "sig": "00"
     },
     "proposal_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-    "receipt_id": "sg-r-41",
+    "receipt_id": "urn:sg:sg-r-41",
     "sanction_id": "sanction-7"
    }
+  },
+  "signatures": {
+   "552f3b8750e3f3f76aff429442088eb48a8f7ab3b8e7d87615f4459a8b98e302": true,
+   "6aea700e6ce1c5c6eab3e21c0379ad0fe6a5e905d3ec4d8fb984b7273ae8f05f": true
   },
   "withdrawal": {
    "id": "r-1",
@@ -130,7 +773,6 @@
   }
  },
  "no-reference-keeps-the-native-result": {
-  "gate_signature_ok": true,
   "mapping": {
    "ap-1": {
     "proposal_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
@@ -158,9 +800,13 @@
      "sig": "00"
     },
     "proposal_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-    "receipt_id": "sg-r-41",
+    "receipt_id": "urn:sg:sg-r-41",
     "sanction_id": "sanction-7"
    }
+  },
+  "signatures": {
+   "552f3b8750e3f3f76aff429442088eb48a8f7ab3b8e7d87615f4459a8b98e302": true,
+   "6aea700e6ce1c5c6eab3e21c0379ad0fe6a5e905d3ec4d8fb984b7273ae8f05f": true
   },
   "withdrawal": {
    "id": "r-1",
@@ -171,7 +817,6 @@
   }
  },
  "proposal-hash-differs-from-the-mapping": {
-  "gate_signature_ok": true,
   "mapping": {
    "ap-1": {
     "proposal_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
@@ -199,9 +844,13 @@
      "sig": "00"
     },
     "proposal_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-    "receipt_id": "sg-r-41",
+    "receipt_id": "urn:sg:sg-r-41",
     "sanction_id": "sanction-7"
    }
+  },
+  "signatures": {
+   "552f3b8750e3f3f76aff429442088eb48a8f7ab3b8e7d87615f4459a8b98e302": true,
+   "bff77d0c0720c61bab0329e13d89d297eb1ad0e8f050afc4a19bfa01ae3a7f6a": true
   },
   "withdrawal": {
    "id": "r-1",
@@ -216,7 +865,6 @@
   }
  },
  "receipt-edited-after-the-reference-was-signed": {
-  "gate_signature_ok": true,
   "mapping": {
    "ap-1": {
     "proposal_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
@@ -244,9 +892,13 @@
      "sig": "00"
     },
     "proposal_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-    "receipt_id": "sg-r-41",
+    "receipt_id": "urn:sg:sg-r-41",
     "sanction_id": "sanction-7"
    }
+  },
+  "signatures": {
+   "31375f67f9cbc319dc2a77f62fe1fea4fbb8c93778670bbff668546e8bd60899": true,
+   "552f3b8750e3f3f76aff429442088eb48a8f7ab3b8e7d87615f4459a8b98e302": true
   },
   "withdrawal": {
    "id": "r-1",
@@ -261,7 +913,6 @@
   }
  },
  "superseded-issuance-receipt-missing": {
-  "gate_signature_ok": true,
   "mapping": {
    "ap-1": {
     "proposal_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
@@ -281,6 +932,10 @@
     "sanction_id": "sanction-7",
     "supersedes": "urn:sg:sg-r-41"
    }
+  },
+  "signatures": {
+   "552f3b8750e3f3f76aff429442088eb48a8f7ab3b8e7d87615f4459a8b98e302": true,
+   "6aea700e6ce1c5c6eab3e21c0379ad0fe6a5e905d3ec4d8fb984b7273ae8f05f": true
   },
   "withdrawal": {
    "id": "r-1",
@@ -295,7 +950,6 @@
   }
  },
  "verified": {
-  "gate_signature_ok": true,
   "mapping": {
    "ap-1": {
     "proposal_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
@@ -323,9 +977,13 @@
      "sig": "00"
     },
     "proposal_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-    "receipt_id": "sg-r-41",
+    "receipt_id": "urn:sg:sg-r-41",
     "sanction_id": "sanction-7"
    }
+  },
+  "signatures": {
+   "552f3b8750e3f3f76aff429442088eb48a8f7ab3b8e7d87615f4459a8b98e302": true,
+   "6aea700e6ce1c5c6eab3e21c0379ad0fe6a5e905d3ec4d8fb984b7273ae8f05f": true
   },
   "withdrawal": {
    "id": "r-1",
@@ -340,7 +998,6 @@
   }
  },
  "withdrawal-receipt-missing": {
-  "gate_signature_ok": true,
   "mapping": {
    "ap-1": {
     "proposal_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
@@ -356,9 +1013,13 @@
      "sig": "00"
     },
     "proposal_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-    "receipt_id": "sg-r-41",
+    "receipt_id": "urn:sg:sg-r-41",
     "sanction_id": "sanction-7"
    }
+  },
+  "signatures": {
+   "552f3b8750e3f3f76aff429442088eb48a8f7ab3b8e7d87615f4459a8b98e302": true,
+   "6aea700e6ce1c5c6eab3e21c0379ad0fe6a5e905d3ec4d8fb984b7273ae8f05f": true
   },
   "withdrawal": {
    "id": "r-1",
@@ -373,7 +1034,6 @@
   }
  },
  "zambo-1-referenced-receipt-is-not-an-open-withdrawal": {
-  "gate_signature_ok": true,
   "mapping": {
    "ap-1": {
     "proposal_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
@@ -401,9 +1061,13 @@
      "sig": "00"
     },
     "proposal_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-    "receipt_id": "sg-r-41",
+    "receipt_id": "urn:sg:sg-r-41",
     "sanction_id": "sanction-7"
    }
+  },
+  "signatures": {
+   "24c69b3296649f808de1a084fc246fe46f9fc5e33b1434e4cdee25dae912a638": true,
+   "552f3b8750e3f3f76aff429442088eb48a8f7ab3b8e7d87615f4459a8b98e302": true
   },
   "withdrawal": {
    "id": "r-1",
@@ -418,7 +1082,6 @@
   }
  },
  "zambo-2-malformed-reference-uppercase-hex": {
-  "gate_signature_ok": true,
   "mapping": {
    "ap-1": {
     "proposal_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
@@ -446,9 +1109,13 @@
      "sig": "00"
     },
     "proposal_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-    "receipt_id": "sg-r-41",
+    "receipt_id": "urn:sg:sg-r-41",
     "sanction_id": "sanction-7"
    }
+  },
+  "signatures": {
+   "552f3b8750e3f3f76aff429442088eb48a8f7ab3b8e7d87615f4459a8b98e302": true,
+   "6aea700e6ce1c5c6eab3e21c0379ad0fe6a5e905d3ec4d8fb984b7273ae8f05f": true
   },
   "withdrawal": {
    "id": "r-1",
@@ -463,7 +1130,6 @@
   }
  },
  "zambo-3-sanction-id-differs-in-the-issuance-only": {
-  "gate_signature_ok": true,
   "mapping": {
    "ap-1": {
     "proposal_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
@@ -491,9 +1157,13 @@
      "sig": "00"
     },
     "proposal_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-    "receipt_id": "sg-r-41",
+    "receipt_id": "urn:sg:sg-r-41",
     "sanction_id": "sanction-8"
    }
+  },
+  "signatures": {
+   "57cfffbc781158b3aa7dd2509b991cdb494b443bf766cd9c541fcbc8861074c7": true,
+   "6aea700e6ce1c5c6eab3e21c0379ad0fe6a5e905d3ec4d8fb984b7273ae8f05f": true
   },
   "withdrawal": {
    "id": "r-1",
@@ -508,7 +1178,6 @@
   }
  },
  "zambo-4-withdrawal-receipt-without-supersedes": {
-  "gate_signature_ok": true,
   "mapping": {
    "ap-1": {
     "proposal_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
@@ -535,9 +1204,13 @@
      "sig": "00"
     },
     "proposal_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-    "receipt_id": "sg-r-41",
+    "receipt_id": "urn:sg:sg-r-41",
     "sanction_id": "sanction-7"
    }
+  },
+  "signatures": {
+   "286e8723e77f1023ae71c2022435212f1cd05bace56034741b2903dbf0f2377f": true,
+   "552f3b8750e3f3f76aff429442088eb48a8f7ab3b8e7d87615f4459a8b98e302": true
   },
   "withdrawal": {
    "id": "r-1",
@@ -552,7 +1225,6 @@
   }
  },
  "zambo-5-edited-receipt-signature-not-checked": {
-  "gate_signature_ok": null,
   "mapping": {
    "ap-1": {
     "proposal_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
@@ -580,10 +1252,11 @@
      "sig": "00"
     },
     "proposal_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-    "receipt_id": "sg-r-41",
+    "receipt_id": "urn:sg:sg-r-41",
     "sanction_id": "sanction-7"
    }
   },
+  "signatures": {},
   "withdrawal": {
    "id": "r-1",
    "kind": "revocation",
