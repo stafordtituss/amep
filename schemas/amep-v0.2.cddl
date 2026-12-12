@@ -84,7 +84,7 @@ declared-effect = {
 
 ; source token of a mandate or delegation (spec/profiles/); value only for expired or holder-bound tokens
 source-token = {
-  format: "biscuit" / "macaroon" / "ucan"
+  format: "biscuit" / "macaroon" / "ucan" / "vaid"
   ? block: uint
   digest: tstr .regexp "[0-9a-f]{64}"
   ? value: tstr
