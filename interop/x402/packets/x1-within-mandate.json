@@ -1,0 +1,158 @@
+{
+ "amep_version": "0.3",
+ "mandates": [
+  {
+   "id": "m-1",
+   "kind": "mandate",
+   "principal": "org:synthetic-principal",
+   "subject_agent": "agent:research-buyer",
+   "claims": {
+    "actions": [
+     "pay.transfer"
+    ],
+    "resources": [
+     "payto:eip155:84532/0x209693bc6afc0c5328ba36faf03c514ef312287c"
+    ],
+    "ceiling": "financial",
+    "exp": 100000,
+    "limits": [
+     {
+      "unit": "caip19:eip155:84532/erc20:0x036cbd53842c5426634e7929541ec2318f3dcf7e",
+      "per_call": "100000",
+      "per_period": "150000",
+      "period": 86400,
+      "counted_by": "facilitator:x402.example"
+     }
+    ]
+   },
+   "proof": {
+    "kid": "principal",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "0f66d35223e88009a1f15467b9932a965139ddcc2ca0c98b350fbd6340cda7e9decb04f92214dd73c0eeb144ef58a6793802a71d802734c386ff3c0a6cfa6700"
+   }
+  }
+ ],
+ "interpretations": [
+  {
+   "id": "a-1",
+   "kind": "interpretation",
+   "source": "curated",
+   "adapter": "x402-exact-evm",
+   "version": "x402v2",
+   "proof": {
+    "kid": "agent-host",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "2b97b00f84f63968d341827e4896319d73e4b9d2d8566cbc797fcddf9a4d6b14cd044bdd930a53e0cd66759d444ec57da309f9d21641e06ac57c81e58b47ad09"
+   }
+  }
+ ],
+ "invocations": [
+  {
+   "id": "x402:x1:attempt-1",
+   "kind": "invocation",
+   "authority_ref": "m-1",
+   "interpretation_ref": "a-1",
+   "actor": "agent:research-buyer",
+   "t": 100,
+   "declared": {
+    "action": "pay.transfer",
+    "resource": "payto:eip155:84532/0x209693bc6afc0c5328ba36faf03c514ef312287c",
+    "effect": "financial",
+    "value": {
+     "amount": "10000",
+     "unit": "caip19:eip155:84532/erc20:0x036cbd53842c5426634e7929541ec2318f3dcf7e"
+    }
+   },
+   "args_digest": "bc436e3c4db525676c753f240c2746da41558cb7e84b7a6d9c1611ca26e8c187",
+   "reserve": {
+    "amount": "10000",
+    "unit": "caip19:eip155:84532/erc20:0x036cbd53842c5426634e7929541ec2318f3dcf7e"
+   },
+   "operation": "x402:op:x1-report",
+   "x-x402": {
+    "request": "POST https://api.example.com/premium-data",
+    "PAYMENT-SIGNATURE": {
+     "x402Version": 2,
+     "resource": {
+      "url": "https://api.example.com/premium-data"
+     },
+     "accepted": {
+      "scheme": "exact",
+      "network": "eip155:84532",
+      "amount": "10000",
+      "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+      "payTo": "0x209693Bc6afc0C5328bA36FaF03C514EF312287C",
+      "maxTimeoutSeconds": 60,
+      "extra": {
+       "name": "USDC",
+       "version": "2"
+      }
+     },
+     "payload": {
+      "signature": "0x0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+      "authorization": {
+       "from": "0x857b06519E91e3A54538791bDbb0E22373e36b66",
+       "to": "0x209693Bc6afc0C5328bA36FaF03C514EF312287C",
+       "value": "10000",
+       "validAfter": "95",
+       "validBefore": "160",
+       "nonce": "0x4e5f7f52f93b98e1078dde6f32235851100a9ecb84db45ff00d4af5a6e3810b7"
+      }
+     }
+    }
+   },
+   "proof": {
+    "kid": "agent-host",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "ab5bfa95901ea435ec527853ee7f1cd4c0aad1a704f93f76352aeb405bf8e948f1598b286f294004a9524323c51ef2bf572ab469780d3e04943a3929f8870b0e"
+   }
+  }
+ ],
+ "effects": [
+  {
+   "id": "e-x402:x1:attempt-1",
+   "kind": "effect",
+   "invocation": "x402:x1:attempt-1",
+   "observed_by": "facilitator:x402.example",
+   "assurance": "L3",
+   "invocation_digest": "e4125a6211fd8b77d22a13f8cbb3a84cda7fedada68136efee84d143eb46e357",
+   "backend_receipt": "0x6cc772174abdb3c6dd43944a86e058de676de38cbd94de344e687b73adad44e4",
+   "executed": {
+    "action": "pay.transfer",
+    "resource": "payto:eip155:84532/0x209693bc6afc0c5328ba36faf03c514ef312287c",
+    "effect": "financial",
+    "released": [],
+    "t": 102,
+    "value": {
+     "amount": "10000",
+     "unit": "caip19:eip155:84532/erc20:0x036cbd53842c5426634e7929541ec2318f3dcf7e",
+     "period_spent": {
+      "86400": {
+       "from": 0,
+       "total": "10000"
+      }
+     }
+    }
+   },
+   "x-x402": {
+    "SettlementResponse": {
+     "success": true,
+     "transaction": "0x6cc772174abdb3c6dd43944a86e058de676de38cbd94de344e687b73adad44e4",
+     "network": "eip155:84532",
+     "payer": "0x857b06519E91e3A54538791bDbb0E22373e36b66",
+     "amount": "10000"
+    }
+   },
+   "proof": {
+    "kid": "x402-facilitator",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "dba35766395377d5f2c643a9d407a8d1e33f6f7d481bfc5ec7e68f3222ca479ca9ac41fd7ab16f9fcc4650f7d6d2e0d4e2c6f7fc21e8471938b93106552b4106"
+   }
+  }
+ ],
+ "call_statements": []
+}
