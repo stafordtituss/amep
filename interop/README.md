@@ -52,6 +52,7 @@ Each entry says whether its data is **synthetic** (constructed for the example),
 |---|---|
 | IETF WIMSE (agent identity) | [ietf/WIMSE-AIMS.md](ietf/WIMSE-AIMS.md) |
 | IETF SCITT | [ietf/SCITT.md](ietf/SCITT.md), [scitt/](scitt/) |
+| W3C Agent Declaration and Assurance CG | [adacg-worked-case-1](adacg-worked-case-1/): Worked Case 1 (no current authority for the exact action) as signed packets, one per variant plus a positive case, with expected results and where AMEP differs |
 | W3C Agent Identity Registry Protocol CG | [w3c-agent-identity/delegation-continuity](w3c-agent-identity/delegation-continuity/), [w3c-agent-identity/aria-ap-bridge](w3c-agent-identity/aria-ap-bridge/) |
 | OpenID Foundation | [oidf-delegated-authorization](oidf-delegated-authorization/MAPPING.md); AuthZEN receipt cases in [authzen-receipts](authzen-receipts/) |
 | HL7 FHIR and IHE BALP | [fhir](fhir/) |

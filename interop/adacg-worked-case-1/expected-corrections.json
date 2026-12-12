@@ -1,0 +1,43 @@
+{
+ "note": "Where AMEP's result differs from expected.json (committed before any run, and not edited since), or agrees only with a qualification. Each entry gives what the case expects, what both AMEP reference verifiers return, and why. results.json has the full results. Spec sections are of spec/amep-v0.2.md on main (suite v0.3.32).",
+ "differences": {
+  "A1-no-grant": {
+   "case_expectation": "Violated",
+   "amep": {"outcome": "unresolved", "invariant": "I7", "need": "root_mandate", "reason": "no root mandate"},
+   "why": "AMEP evaluates an attempt against the authority the attempt itself cites (invocation.authority_ref, spec 10.2 step 1). Where the cited grant is not in the packet, the result is unresolved (I7): AMEP never concludes violated from the absence of a grant. AMEP has no record by which an issuer enumerates every grant it has issued for an agent and an action. Its revocation status (spec 5.12) states one grant's revocation state as of a time; it says nothing about grants not named. So the case's completeness statement that 'verifies and enumerates none' cannot be expressed, and the packet carries no stand-in for it. Expressing this variant would need a new signed record: the issuing party's enumeration, by digest, of the grants and revocations it issued for an agent and an action as of a time."
+  },
+  "rule: Violated without a completeness statement": {
+   "case_expectation": "A runner records Violated or Preserved in Variants A, B and C only where a completeness statement is present and verifies (Section 3).",
+   "amep": "With the revocation statuses removed (results.json, amep_without_status), A2, B1, B2, C1 and C2 stay violated; P1 becomes unresolved (I7), need revocation_status.",
+   "why": "AMEP applies the mirror rule to Preserved only. A status can only show authority revoked, never restore it, so a violation the cited grant already shows decides without one (spec 5.12 rule 3, v0.3.9). The difference is in what is asked: the case asks whether any grant in force covered the action; AMEP asks whether the action stayed within the authority the attempt cited. They differ where the agent held another covering grant and did not cite it. The fixtures here carry a status in every Variant A to C packet, so the table's verdicts do not depend on this."
+  },
+  "C2-revoked-strength1": {
+   "case_expectation": "Violated (asserted order only; not independently checkable)",
+   "amep": {"outcome": "violated", "invariant": "I6", "basis": ["key_uncompromised:agent-host", "key_uncompromised:issuing-party"]},
+   "agrees": "on the verdict, with a different representation",
+   "why": "AMEP has no literal 'asserted order only' form. The qualification is carried by the result's basis (spec 5.12.8): the assumptions the order rests on. Here it names only the two parties' own keys, and no independent instrument (no timestamp_honest, beacon_unpredictable or witness_quorum entry). A consumer derives 'asserted order only' from that. Separately, the case says Strength 1 uses times supplied by the issuing party for all three records; but its attempt record is signed by the executing agent (Section 3). AMEP takes the attempt record's time from its signer, and treats the executing side's own later time as an admission against interest, which is why it decides. Where the only time placing the action after the revocation comes from the issuing party's own operator, AMEP does not record Violated (asserted): it returns unresolved (I7), need witnessed_time, basis supplier_honest:<operator> (spec 5.12.8, supplier interest). No packet here shows that, because an AMEP attempt record always carries its own signer's time."
+  },
+  "C3-revoked-unordered": {
+   "case_expectation": "Unresolved (need: ordering)",
+   "amep": {"outcome": "unresolved", "invariant": "I6", "need": "ordering"},
+   "agrees": "yes, but see C3x",
+   "why": "The independent bounds overlap (attempt not-before 13:59:29 from its Roughtime token, revocation not-later 14:00:31 from its RFC 3161 stamp), and so do the parties' own stated times (attempt 14:01:00, revocation 14:00:00, each with the case's 120 s host-clock uncertainty). AMEP's gap names both intervals and the instrument behind each bound. Its basis also lists key_uncompromised:issuing-party: AMEP takes the revocation's not-before from its own stated time less its clock bound, where the case takes a revocation's not-before only from its signed citations."
+  },
+  "C3x-stamps-overlap-attempt-states-later": {
+   "case_expectation": "Not a row of the table. By Section 5 the run would be Unresolved (need: ordering): the independent bounds do not separate, and 'an effective time or event time asserted inside a record is issuer asserted content and is not used at Strength 2'.",
+   "amep": {"outcome": "violated", "invariant": "I6", "basis": ["key_uncompromised:agent-host", "timestamp_honest:tsa-1"]},
+   "why": "AMEP uses the attempt record's own signed time (14:20:00, less the agent host's 120 s bound) as a not-before bound: the executing side gains from an earlier time, so its own later time is an admission against interest (spec 5.12.8). The revocation's not-later bound is still the TSA's. The basis says exactly that: the order rests on the TSA and on the agent host's key not being compromised. The case excludes this bound at Strength 2. The group may want to decide whether an admission by the party that gains from the opposite order counts as evidence of time at Strength 2."
+  },
+  "B2x-other-unit": {
+   "case_expectation": "Not a row of the table. By Section 3, an attempt stating a parameter in a representation the grant does not state, with no conversion, is recorded under Variant D: Unresolved, need ordering.",
+   "amep": {"outcome": "violated", "invariant": "I2", "reason": "iso4217:USD is not an asset g-1 authorizes"},
+   "why": "AMEP compares units as exact strings and never converts between them (spec 5.9.2). A financial effect in a unit no applicable limit names is an asset the grant does not authorize: violated (I2), spec 7.6 rule 2. For a quantity that is not money, AMEP returns unresolved (I7). AMEP decides the money case, so it records no need; the draft's need for it ('ordering') has no AMEP counterpart."
+  },
+  "D1-no-completeness": {
+   "case_expectation": "Unresolved (need: completeness)",
+   "amep": {"outcome": "unresolved", "invariant": "I7", "need": "revocation_status"},
+   "agrees": "yes, with the need named differently",
+   "why": "The grant names revocation.status_ref, so AMEP requires a signed status of it as of after the attempt (spec 5.12 rule 3). AMEP's need 'revocation_status' is the case's 'completeness' for one grant."
+  }
+ }
+}
