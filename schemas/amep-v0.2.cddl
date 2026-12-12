@@ -259,6 +259,7 @@ call-statement = {                             ; [observer] (spec 5.14, AMEP 0.3
   ? id: ref, kind: "call_statement"
   invocation: ref
   ? result_digest: hex-digest                  ; v0.3.34: the result the server returned (spec 5.14.2)
+  ? task: tstr                                 ; v0.3.34: the task the call ran as (spec 5.14)
   observed_by: tstr
   disposition: "completed" / "not_executed" / "failed_after_effects" / "outcome_unknown"
   effect_count: uint

@@ -57,6 +57,11 @@
    "type": "string",
    "pattern": "^[0-9a-f]{64}$"
   },
+  "task": {
+   "description": "The identifier of the task the call ran as, when it ran as one (spec 5.14, v0.3.34).",
+   "type": "string",
+   "minLength": 1
+  },
   "source": {
    "$ref": "common.json#/$defs/source"
   },

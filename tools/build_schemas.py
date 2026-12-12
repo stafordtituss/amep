@@ -230,7 +230,7 @@ schemas["call_statement"] = obj("call_statement", "CallStatement (spec 5.14). Si
     "effect_count": {"type": "integer", "minimum": 0}, "t": ref("time"),
     "dispatched": {"description": "Whether the call left the party that dispatches it (spec 5.14, v0.3.21). false only with not_executed.", "type": "boolean"},
     "invocation_digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"}, "args_digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
-    "result_digest": {"description": "Digest of the result the server returned (spec 5.14.2, v0.3.34).", "type": "string", "pattern": "^[0-9a-f]{64}$"}, "source": ref("source"), "proof": ref("proof")}, "call_statement")
+    "result_digest": {"description": "Digest of the result the server returned (spec 5.14.2, v0.3.34).", "type": "string", "pattern": "^[0-9a-f]{64}$"}, "task": {"description": "The identifier of the task the call ran as, when it ran as one (spec 5.14, v0.3.34).", "type": "string", "minLength": 1}, "source": ref("source"), "proof": ref("proof")}, "call_statement")
 schemas["forwarding"] = obj("forwarding", "ForwardingRecord (spec 5.14.1, v0.3.32). Signed by role forwarder: one hop's account of the arguments of one call as it received them and as it passed them on.",
     ["id", "invocation", "hop", "forwarded_by", "to", "args_in", "args_out", "rewrite", "t"], {
     "id": ref("ref"), "invocation": ref("ref"),

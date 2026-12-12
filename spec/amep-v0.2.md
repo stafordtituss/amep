@@ -1152,6 +1152,7 @@ The observer's signed account of one call. Receipts say what was executed. A cal
 | `t` | **yes** | Time of the statement. |
 | `invocation_digest` | no | As in Section 5.9: binds the statement to the exact signed invocation. |
 | `args_digest` | no | SHA-256 of the canonical form of the arguments the observer received. |
+| `task` | no | *(v0.3.34)* The identifier of the task the call ran as, when the protocol ran it as one (for example an MCP task). Present only then. It lets the statement be joined to the task's own records. A statement is still bound to its call by `invocation` and `invocation_digest`, and `task` changes no verdict. |
 | `source` | no | As in Section 5.9 (Section 12.5.1). *(v0.3.12)* |
 | `proof` | **yes**¹ | Signed by a key with role `observer`. |
 

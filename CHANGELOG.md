@@ -19,8 +19,9 @@ Builds on suite v0.3.33. Three gaps that no AMEP record covered.
 - **Spec 10.9, how long the evidence is kept (new).** From Darren Wright (Sencor): a check run later on evidence that is gone is held, not a pass.
   - **The requirement:** a grant's `retention.for` (seconds) requires each receipt to commit to keeping its evidence, with `retention: {until, by}`.
   - **Otherwise:** a missing or short commitment is `unresolved` (I7), need `retention_commitment`.
+- **Spec 5.14, the task a call ran as.** A call statement may carry `task`, the identifier of the task the call ran as, for calls a protocol runs as tasks (MCP Tasks; modelcontextprotocol/agents-ig#31, Composition with Tasks, from @LucaButBoring's question). It joins the statement to the task's records; the statement is still bound to its call by `invocation` and `invocation_digest`, and no verdict changes.
 - **Suite v0.3.34:** 828 core vectors (213 positive, 615 must-reject), 20 new: `results-received--*` (5), `payee-binding--*` (10) and `retention--*` (5). No existing outcome changes. `keys.json` gains two keys.
-- **Both reference verifiers, the browser build, schemas and CDDL** (`binding`, `bindings`, `payee_binding`, `retention` on grants and receipts, `results_received`, `result_digest`, role `binder`; 47 deliberately schema-invalid vectors).
+- **Both reference verifiers, the browser build, schemas and CDDL** (`binding`, `bindings`, `payee_binding`, `retention` on grants and receipts, `results_received`, `result_digest`, `task`, role `binder`; 47 deliberately schema-invalid vectors).
 - **Regenerated:** the site, the MCP bundle, and `interop/verdict-record/` (867 records).
 
 ## Named time bounds, what a citation shows, and where a status came from (suite v0.3.33, unreleased)
