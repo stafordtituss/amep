@@ -55,7 +55,16 @@ export function importRecord(record, { profile: pid, map = { tools: {} }, expect
     why = `the record's committed side effects ${JSON.stringify(info.side_effects)} contradict the tool map's "read": the map would understate the call`;
   else {
     const res = fill(entry.resource, info.fields);
+    // Where the resource comes from. A template takes it from the record; a fixed entry supplies it from the map. A
+    // fixed entry must not override a resource the record itself names: the effect would then attribute to the issuer
+    // a resource it never named, and nothing in the effect would show it (from Mikhail Sergeev's resource-attribution
+    // inputs, WEXP-dev/wexp-interop@008fcb8).
+    const fixed = !/\{/.test(entry.resource);
+    const named = profile.namedResource?.(info);
+    mapping.resource_from = fixed ? "map" : "record";
     if (res.missing) why = `resource template needs ${res.missing}, which the record does not carry`;
+    else if (fixed && typeof named === "string" && named !== res.value)
+      why = `the record names its own resource ${JSON.stringify(named)}, but the tool map fixes ${JSON.stringify(res.value)}: importing would attribute to the issuer a resource it did not name`;
     else {
       // Binding to the authorizing call: only by digest, never by guessing. A record whose input commitment equals the
       // invocation's args_digest is bound; otherwise the caller must name the invocation, and the binding is reported
@@ -76,6 +85,9 @@ export function importRecord(record, { profile: pid, map = { tools: {} }, expect
           input_hash: record.input_hash, provenance: info.provenance, id_verdict: integrity.id_verdict },
       };
       if (inv?.id && byDigest) effect.invocation_digest = digest(byDigest);
+      // A profile can bind the effect to the exact source record: the digest of the complete signed record, proof
+      // included, and whether the resource came from the record or the map.
+      if (profile.bindsSource) Object.assign(effect[`x-${profile.id}`], { source_sha256: digest(record), resource_from: mapping.resource_from });
       // Drop members the record does not carry. A member left undefined would be covered by the signature computed
       // in memory but vanish when the packet is written as JSON, so a verifier reading the file would see a different
       // object from the one that was signed.
