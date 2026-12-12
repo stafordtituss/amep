@@ -23,14 +23,25 @@ Two kinds of conformance live here, and they sit at different layers:
      the token/envelope profiles' "unmappable token -> unresolved (I7)"
      (spec/profiles/ucan.md).
 
-VAID's `token` format is not yet registered in AMEP (the enum is biscuit /
-macaroon / ucan), so these vectors do not carry the VAID badge inside an AMEP
-packet. The authority/revocation vectors are pure AMEP packets; the totality
-vectors take a VAID chain as input to the adapter. Registering a `vaid` token
-format (Section 14.1 / 19) would let a profile-aware AMEP verifier check
-totality on-packet too; that is noted as an open item for Staford.
+`vaid` is a registered AMEP token format (Section 14.1 / 19.11): a mandate or
+delegation MAY carry `token: {format: "vaid", digest, value}`, `value` being
+the canonical JSON of the VAID document that backs it. A profile-aware
+verifier decodes that document and runs the same totality check the adapter
+runs, directly on the packet, so a translation step that silently dropped an
+untranslatable capability or scope kind from the emitted AMEP claims cannot
+hide it: the full original VAID document still travels with the packet. The
+totality vectors (N7, N8) are AMEP-packet vectors for exactly this reason: the
+embedded `claims` only reflect the capabilities/scope that DO map (what a
+real translator would emit), while the embedded VAID token carries the one
+that does not, and the profile check below is what catches the gap. The
+authority/revocation vectors (N1-N6, N9) carry no VAID token; a plain AMEP
+verifier with no VAID or profile code reaches their verdict from Section 10
+alone.
 """
 from __future__ import annotations
+
+import hashlib
+import json
 
 # The total VAID-capability -> (AMEP action, AMEP ceiling) map. A capability not
 # in this table is untranslatable (requirement 2); it is never dropped.
@@ -91,3 +102,61 @@ def adapter_verdict(vaid_chain):
         except Untranslatable as u:
             return ("unresolved", "I7", u.reason, u.need, u.ref)
     return None
+
+
+# ---- vaid token format (Section 14.1 / 19.11) --------------------------------
+def vaid_token(vaid_doc):
+    """Build an AMEP `token` member (common.json `source-token`) carrying the
+    raw VAID document that backs a mandate or delegation. `value` is the
+    document's canonical JSON; `digest` is its sha256, as the schema requires."""
+    value = json.dumps(vaid_doc, sort_keys=True, separators=(",", ":"))
+    return {"format": "vaid", "digest": hashlib.sha256(value.encode()).hexdigest(), "value": value}
+
+
+def decode_vaid_token(token):
+    """Recover the VAID document from a `token` member, or None if it is not
+    a vaid-format token (or carries no value, e.g. an expired/holder-absent
+    reference). Fails closed on a digest mismatch, the same as an unmappable
+    capability: the token is not trusted if it does not match its own digest."""
+    if not token or token.get("format") != "vaid" or "value" not in token:
+        return None
+    value = token["value"]
+    if hashlib.sha256(value.encode()).hexdigest() != token["digest"]:
+        raise Untranslatable("vaid token digest does not match its value; fail closed",
+                             "token_integrity", token.get("digest"))
+    return json.loads(value)
+
+
+def profile_verdict(packet):
+    """The profile's own packet-level check (Section 14.1 / 19.11): for every
+    mandate/delegation that carries a `vaid` token, run the totality check
+    directly on the embedded VAID document. Returns an (outcome, invariant)
+    override, or None to defer to AMEP's own Section 10 verdict. This is what
+    lets a profile-aware verifier catch a VAID capability or scope kind that a
+    translation step mapped away before it ever reached the AMEP claims."""
+    for member in ("mandates", "delegations"):
+        for obj in packet.get(member, []):
+            try:
+                doc = decode_vaid_token(obj.get("token"))
+            except Untranslatable:
+                return ("unresolved", "I7")
+            if doc is None:
+                continue
+            try:
+                map_scope(doc.get("scope_boundary", []))
+                map_capabilities(doc.get("capability_set", []))
+            except Untranslatable:
+                return ("unresolved", "I7")
+    return None
+
+
+def packet_verdict(packet, keys):
+    """The profile-aware packet verdict: the profile's own override (totality
+    on any embedded vaid token) takes precedence, fail-closed, over AMEP's
+    Section 10 evaluation; otherwise AMEP's own verdict stands unchanged."""
+    from amep_protocol.core import evaluate, verdict
+    override = profile_verdict(packet)
+    if override is not None:
+        return override
+    r = verdict(evaluate(packet, keys))
+    return (r.outcome, r.invariant)

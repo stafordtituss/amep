@@ -1,8 +1,13 @@
-# VAID profile for AMEP (session 985)
+# VAID profile for AMEP (session 985; vaid token format registered, session 1007)
 
 A VAID profile proposal for AMEP (stafordtituss/amep#163) plus conformance
 vectors for the AER-1 cold run. The proposal itself lives at
-`proposals/AMEP-Proposal-4-vaid-profile.md`, not under `interop/vaid/`.
+`proposals/AMEP-Proposal-4-vaid-profile.md`, not under `interop/vaid/`. `vaid`
+is a registered AMEP token format (spec Section 14.1 / 19.11), so all 12
+vectors are AMEP-packet vectors now: N7 and N8 (totality) are checked on the
+packet, via the profile's own check of the embedded `vaid` token, the same
+way N1-N6 and N9 (authority and revocation) are checked by AMEP's Section 10
+alone.
 
 ## Run it
 ```
@@ -25,12 +30,17 @@ python3 run_cold.py             # all 12 vectors pass, with no VAID code importe
 ```
 
 ## Contents
-- `vaid_amep_profile.py`             the VAID -> AMEP mapping and fail-closed adapter rules
+- `vaid_amep_profile.py`             the VAID -> AMEP mapping, the `vaid` token format, and the profile-aware (packet-level) verdict
 - `generate_vectors.py`             deterministic generator
 - `run_cold.py`                     from-disk cold runner (amep_protocol + vaid_amep_profile only)
 - `test_profile.py`                 reference checks (incl. the mutant test)
 - `requirements.txt`                `cryptography`; `amep_protocol` installs from this repo (`pip install -e packages/python`)
 - `out/keys.json`                   AMEP key set
-- `out/positive`, `out/must-reject` 10 AMEP-packet vectors (run cold by an AMEP verifier)
-- `out/adapter`                     2 adapter vectors (VAID chain in)
+- `out/positive`, `out/must-reject` 12 AMEP-packet vectors (run cold by an AMEP verifier)
 - `out/INDEX.json`                  every vector, layer, expected outcome, recompute
+
+## Follow-up (not resolved in this PR)
+The adapter's typed scope-boundary reconciliation -- giving each VAID
+`scope_boundary` kind (today only `prefix`) a typed AMEP counterpart, rather
+than the current string-pattern `map_scope` -- is deliberately left open for
+a later PR.

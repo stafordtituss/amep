@@ -1,22 +1,25 @@
 #!/usr/bin/env python3
-"""Generate the VAID-profile conformance vectors for AMEP (session 985).
+"""Generate the VAID-profile conformance vectors for AMEP (session 985; vaid
+token format registered and N7/N8 moved to packet level, session 1007).
 
 Deterministic: AMEP keys from fixed seeds, VAID chains from fixed seeds minted
 with the real vaid_mint package, all times fixed integers. Re-running reproduces
 every vector byte-for-byte.
 
-Two layers (see vaid_amep_profile.py):
-  - AMEP-packet vectors (P1-P3, N1-N6, N9): pure AMEP packets, schema-valid,
-    decided by AMEP Section 10. These are what an outside AMEP verifier
-    (AER-1) runs cold.
-  - Adapter vectors (N7-N8): a VAID chain as input to the VAID->AMEP adapter,
-    which fails closed (unresolved I7) rather than drop an untranslatable element.
+All 12 vectors are AMEP-packet vectors, schema-valid, decided by the
+profile-aware verdict (vaid_amep_profile.packet_verdict): AMEP's own Section
+10 evaluation, unless a mandate/delegation's `vaid` token (Section 14.1 /
+19.11) fails the profile's totality check, which fails closed (unresolved I7)
+rather than let a dropped, untranslatable VAID element go unnoticed. P1-P3,
+N1-N6 and N9 carry no vaid token, so a plain AMEP verifier with no VAID or
+profile code reaches their verdict from Section 10 alone; N7 and N8 are
+where the profile check is the only thing that can decide the verdict. These
+are what an outside AMEP verifier (AER-1) runs cold.
 
 Output (./out):
   keys.json                     AMEP key set for the packet vectors
-  positive/*.json               AMEP packets that MUST evaluate to preserved
-  must-reject/*.json            AMEP packets that MUST evaluate to the stated outcome
-  adapter/*.json                VAID-chain inputs; the adapter MUST return the stated outcome
+  positive/*.json                AMEP packets that MUST evaluate to preserved, profile-aware
+  must-reject/*.json             AMEP packets that MUST evaluate to the stated outcome, profile-aware
   INDEX.json                    every vector, its layer, expected outcome and recompute
 """
 from __future__ import annotations
@@ -104,21 +107,24 @@ def mint_reference_chain():
     return root, child
 
 
-# ---- VAID -> AMEP object builders (pure AMEP; no VAID member in the packet) ---
-def mandate_from_vaid(aid, principal, caps, scope, exp, *, status_ref=None):
+# ---- VAID -> AMEP object builders ---------------------------------------------
+# `token` (Section 14.1 / 19.11) carries the raw VAID document that backs the
+# object, when a vector needs the profile check to see more than the mapped
+# `claims` do (N7, N8 below). Vectors that don't need it pass none.
+def mandate_from_vaid(aid, principal, caps, scope, exp, *, status_ref=None, token=None):
     actions, ceiling = profile.map_capabilities(caps)
     obj = sdk.mandate(aid, principal, sdk.claims(actions, profile.map_scope(scope), ceiling, exp, depth=2),
-                      issuer="vaid.example", status_ref=status_ref)
+                      issuer="vaid.example", status_ref=status_ref, token=token)
     return ISS.sign(obj, v=2)
 
 
-def delegation_from_vaid(aid, parent, caps, scope, exp, *, status_ref=None, override_claims=None):
+def delegation_from_vaid(aid, parent, caps, scope, exp, *, status_ref=None, override_claims=None, token=None):
     if override_claims is None:
         actions, ceiling = profile.map_capabilities(caps)
         claims = sdk.claims(actions, profile.map_scope(scope), ceiling, exp, depth=1)
     else:
         claims = override_claims
-    obj = sdk.delegation(aid, parent, claims)
+    obj = sdk.delegation(aid, parent, claims, token=token)
     if status_ref:
         obj["revocation"] = {"status_ref": status_ref}
     return ISS.sign(obj, v=2)
@@ -204,33 +210,41 @@ def packet_vectors():
     add("N9 a signed status with lookup unavailable is unresolved", ("unresolved", "I7"),
         [m, d, _interp(), _inv("d-1"), _eff(), status_obj("d-1", FRESH_ASOF, lookup="unavailable")])
 
-    return V
-
-
-# ---- adapter vectors (N7-N8): VAID chain in, adapter fails closed ------------
-def adapter_vectors():
+    # ---- N7, N8: totality, checked on the packet via the vaid token --------
+    # Each embeds the FULL VAID document (Section 14.1 / 19.11 `token`) on the
+    # delegation, while its AMEP `claims` reflect only what maps -- exactly
+    # what a translator that silently dropped the unmappable element would
+    # emit. A fresh status makes AMEP's own Section 10 evaluation (which never
+    # looks at `token`) reach `preserved` on these claims alone, isolating the
+    # profile's packet-level totality check (`vaid_amep_profile.packet_verdict`)
+    # as the only thing that can make the verdict `unresolved`/I7.
     def vdoc(vaid_id, parent, scope, caps):
         return {"vaid_id": vaid_id, "parent_vaid": parent,
                 "scope_boundary": scope, "capability_set": caps,
                 "issued_at": "2026-01-01T00:00:00Z", "expires_at": "2026-01-02T00:00:00Z"}
 
-    root = vdoc("vaid:acme:root", None, [{"kind": "prefix", "value": "data.reports"}],
-                ["data.read", "data.write"])
-    # N7: child carries a capability with no AMEP mapping.
-    n7_child = vdoc("vaid:acme:q4", "vaid:acme:root", [{"kind": "prefix", "value": "data.reports.q4"}],
-                    ["data.read", "data.export"])
-    # N8: child carries an unknown scope_boundary kind alongside a valid prefix.
-    n8_child = vdoc("vaid:acme:q4", "vaid:acme:root",
-                    [{"kind": "prefix", "value": "data.reports.q4"},
-                     {"kind": "regex", "value": "data\\.reports\\..*"}],
-                    ["data.read"])
-    action = {"action": "data.read", "resource": "data.reports.q4/jan.csv"}
-    return [
-        ("N7 a VAID capability with no AMEP mapping is not dropped in translation",
-         ("unresolved", "I7"), [root, n7_child], action),
-        ("N8 an unknown scope_boundary kind fails closed to unresolved",
-         ("unresolved", "I7"), [root, n8_child], action),
-    ]
+    root_doc = vdoc("vaid:acme:root", None, [{"kind": "prefix", "value": "data.reports"}],
+                    ["data.read", "data.write"])
+    m = mandate_from_vaid("m-1", "user:alice", root_doc["capability_set"], root_doc["scope_boundary"], M_EXP,
+                          token=profile.vaid_token(root_doc))
+
+    n7_doc = vdoc("vaid:acme:q4", "vaid:acme:root", [{"kind": "prefix", "value": "data.reports.q4"}],
+                 ["data.read", "data.export"])      # data.export has no AMEP mapping
+    d7 = delegation_from_vaid("d-1", "m-1", ["data.read"], n7_doc["scope_boundary"], D_EXP,
+                              status_ref=SR, token=profile.vaid_token(n7_doc))
+    add("N7 a VAID capability with no AMEP mapping is not dropped in translation",
+        ("unresolved", "I7"), [m, d7, _interp(), _inv("d-1"), _eff(), status_obj("d-1", FRESH_ASOF)])
+
+    n8_doc = vdoc("vaid:acme:q4", "vaid:acme:root",
+                 [{"kind": "prefix", "value": "data.reports.q4"},
+                  {"kind": "regex", "value": "data\\.reports\\..*"}],   # "regex" is not a known kind
+                 ["data.read"])
+    d8 = delegation_from_vaid("d-1", "m-1", ["data.read"], [{"kind": "prefix", "value": "data.reports.q4"}], D_EXP,
+                              status_ref=SR, token=profile.vaid_token(n8_doc))
+    add("N8 an unknown scope_boundary kind fails closed to unresolved",
+        ("unresolved", "I7"), [m, d8, _interp(), _inv("d-1"), _eff(), status_obj("d-1", FRESH_ASOF)])
+
+    return V
 
 
 # ---- a mutant that trusts a presenter-asserted status (must FAIL) ------------
@@ -255,49 +269,48 @@ def main():
           f"scopes {[e['value'] for e in root['scope_boundary']]} -> "
           f"{[e['value'] for e in child['scope_boundary']]}; widening refused by vaid_mint")
 
-    for sub in ("positive", "must-reject", "adapter"):
+    for sub in ("positive", "must-reject"):
         (OUT / sub).mkdir(parents=True, exist_ok=True)
         for f in (OUT / sub).glob("*.json"):
             f.unlink()
+    for f in (OUT / "adapter").glob("*.json") if (OUT / "adapter").is_dir() else ():
+        f.unlink()  # N7/N8 moved to packet level; nothing is written there any more
     json.dump(KEYS, open(OUT / "keys.json", "w"), indent=1)
 
     index, failures = [], []
 
-    # AMEP-packet vectors
+    # AMEP-packet vectors, decided by the profile-aware verdict: AMEP's own
+    # Section 10 evaluation, overridden where a vaid token's totality check
+    # fails closed (Section 14.1 / 19.11; N7, N8).
     for name, (eo, ei), packet in packet_vectors():
-        r = verdict(evaluate(packet, KEYS))
-        if (r.outcome, r.invariant) != (eo, ei):
-            failures.append(f"{name}: AMEP got {r.outcome}/{r.invariant}, want {eo}/{ei}")
+        got = profile.packet_verdict(packet, KEYS)
+        if got != (eo, ei):
+            failures.append(f"{name}: got {got[0]}/{got[1]}, want {eo}/{ei}")
         slug = "".join(c if c.isalnum() else "-" for c in name.lower()).strip("-")
         folder = "positive" if eo == "preserved" else "must-reject"
         json.dump({"name": name, "expect": {"outcome": eo, "invariant": ei}, "packet": packet},
                   open(OUT / folder / f"{slug}.json", "w"), indent=1)
         index.append({"id": slug, "layer": "amep-packet", "outcome": eo, "invariant": ei,
-                      "recompute": f"{r.outcome}/{r.invariant}"})
-
-    # Adapter vectors
-    for name, (eo, ei), chain, action in adapter_vectors():
-        v = profile.adapter_verdict(chain)
-        got = (v[0], v[1]) if v else ("preserved", "-")
-        if got != (eo, ei):
-            failures.append(f"{name}: adapter got {got[0]}/{got[1]}, want {eo}/{ei}")
-        slug = "".join(c if c.isalnum() else "-" for c in name.lower()).strip("-")
-        json.dump({"name": name, "layer": "adapter", "expect": {"outcome": eo, "invariant": ei},
-                   "vaid_chain": chain, "action": action}, open(OUT / "adapter" / f"{slug}.json", "w"), indent=1)
-        index.append({"id": slug, "layer": "adapter", "outcome": eo, "invariant": ei,
                       "recompute": f"{got[0]}/{got[1]}"})
 
-    # Mutant must be caught (gets at least one must-reject wrong)
+    # Mutant must be caught (gets at least one must-reject wrong). The
+    # profile's own totality override (N7, N8) takes precedence over the
+    # mutant the same way it does over a correct verifier, so the mutant can
+    # only be caught where it patches AMEP's own revocation-status gap.
     caught = []
     for name, (eo, ei), packet in packet_vectors():
-        r = verdict(mutant_evaluate(packet, KEYS))
-        if (r.outcome, r.invariant) != (eo, ei):
+        override = profile.profile_verdict(packet)
+        if override is not None:
+            got = override
+        else:
+            r = verdict(mutant_evaluate(packet, KEYS))
+            got = (r.outcome, r.invariant)
+        if got != (eo, ei):
             caught.append(name)
 
     json.dump(index, open(OUT / "INDEX.json", "w"), indent=1)
-    npkt, nad = len(packet_vectors()), len(adapter_vectors())
-    print(f"\n{npkt} AMEP-packet vectors + {nad} adapter vectors = {npkt + nad}; "
-          f"{npkt + nad - len(failures)} reproduced by recompute")
+    npkt = len(packet_vectors())
+    print(f"\n{npkt} AMEP-packet vectors; {npkt - len(failures)} reproduced by recompute")
     for f in failures:
         print("  FAIL", f)
     print(f"\nmutant (trusts presenter status) caught by {len(caught)} vector(s): "

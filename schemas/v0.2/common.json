@@ -486,7 +486,8 @@
      "enum": [
       "biscuit",
       "macaroon",
-      "ucan"
+      "ucan",
+      "vaid"
      ]
     },
     "block": {

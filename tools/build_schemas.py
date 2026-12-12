@@ -110,7 +110,7 @@ schemas["common"] = {
                                                        "type": "string", "minLength": 1}}},
         "token": {"description": "Source token of a mandate or delegation (spec/profiles/). value only for expired or holder-bound tokens.",
                   "type": "object", "required": ["format", "digest"], "additionalProperties": False,
-                  "properties": {"format": {"enum": ["biscuit", "macaroon", "ucan"]}, "block": {"type": "integer", "minimum": 0},
+                  "properties": {"format": {"enum": ["biscuit", "macaroon", "ucan", "vaid"]}, "block": {"type": "integer", "minimum": 0},
                                  "digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"}, "value": {"type": "string"}}},
         "enforcement": {"type": "object", "required": ["pep", "fail_mode"], "additionalProperties": False,
                         "properties": {"pep": {"type": "string"}, "fail_mode": {"enum": ["closed", "open", "unknown"]},

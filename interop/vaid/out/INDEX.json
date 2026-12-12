@@ -71,14 +71,14 @@
  },
  {
   "id": "n7-a-vaid-capability-with-no-amep-mapping-is-not-dropped-in-translation",
-  "layer": "adapter",
+  "layer": "amep-packet",
   "outcome": "unresolved",
   "invariant": "I7",
   "recompute": "unresolved/I7"
  },
  {
   "id": "n8-an-unknown-scope-boundary-kind-fails-closed-to-unresolved",
-  "layer": "adapter",
+  "layer": "amep-packet",
   "outcome": "unresolved",
   "invariant": "I7",
   "recompute": "unresolved/I7"

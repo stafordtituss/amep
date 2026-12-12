@@ -1,0 +1,143 @@
+{
+ "name": "N8 an unknown scope_boundary kind fails closed to unresolved",
+ "expect": {
+  "outcome": "unresolved",
+  "invariant": "I7"
+ },
+ "packet": {
+  "amep_version": "0.3",
+  "mandates": [
+   {
+    "id": "m-1",
+    "kind": "mandate",
+    "principal": "user:alice",
+    "issuer": "vaid.example",
+    "claims": {
+     "actions": [
+      "data.read",
+      "data.write"
+     ],
+     "resources": [
+      "data.reports*"
+     ],
+     "ceiling": "write_local",
+     "exp": 100,
+     "depth": 2
+    },
+    "token": {
+     "format": "vaid",
+     "digest": "200623095d32fb94bc5c45fdc9a774becb6a7db3b0c93cf41e2f5d259bd0fc41",
+     "value": "{\"capability_set\":[\"data.read\",\"data.write\"],\"expires_at\":\"2026-01-02T00:00:00Z\",\"issued_at\":\"2026-01-01T00:00:00Z\",\"parent_vaid\":null,\"scope_boundary\":[{\"kind\":\"prefix\",\"value\":\"data.reports\"}],\"vaid_id\":\"vaid:acme:root\"}"
+    },
+    "proof": {
+     "kid": "vaid-issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "3b9ba0376ce4031168fcb248792f7192f56d1b553c824875425a60a9c0bb1c7cdb3aea1c627f2284966c4dcfe0a7ffb97cc2548ffb29988ec83b352fc7ec1604"
+    }
+   }
+  ],
+  "delegations": [
+   {
+    "id": "d-1",
+    "kind": "delegation",
+    "parent": "m-1",
+    "claims": {
+     "actions": [
+      "data.read"
+     ],
+     "resources": [
+      "data.reports.q4*"
+     ],
+     "ceiling": "read",
+     "exp": 90,
+     "depth": 1
+    },
+    "token": {
+     "format": "vaid",
+     "digest": "de81b22abe19bcbe644a0e6c2e586524cbb13cd273cea3169d02e6a9c18abcff",
+     "value": "{\"capability_set\":[\"data.read\"],\"expires_at\":\"2026-01-02T00:00:00Z\",\"issued_at\":\"2026-01-01T00:00:00Z\",\"parent_vaid\":\"vaid:acme:root\",\"scope_boundary\":[{\"kind\":\"prefix\",\"value\":\"data.reports.q4\"},{\"kind\":\"regex\",\"value\":\"data\\\\.reports\\\\..*\"}],\"vaid_id\":\"vaid:acme:q4\"}"
+    },
+    "revocation": {
+     "status_ref": "https://vaid.example/status/d-1"
+    },
+    "proof": {
+     "kid": "vaid-issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "2565b561ad83d221b70c990da6d1c385d5efc29254fcaebe602b491d524ab17bd9e50650fd1c06dbd87c7ece76dbc90b8f875ee8b91ce622f56aaec273e53e0c"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "host_shell",
+    "version": "r1",
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "a4b14d61a4cf7789fdca067704f3e2f97f94a56763a140d51bbc272598bb53fd87dcc1f2931a60122fbe4803f2630d6f6054159b62f6f460478412c3e0676a0e"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "d-1",
+    "interpretation_ref": "a-1",
+    "t": 10,
+    "declared": {
+     "action": "data.read",
+     "resource": "data.reports.q4/jan.csv",
+     "effect": "read"
+    },
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "e6cb9008eb7562fa1226f2014636498d2c8471f237fd20081ebc46a9df84829abdafb55b8d3dbca459fce9869e1ca57e841e82306e4c7d70166dc04b24b5b907"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-1",
+    "kind": "effect",
+    "invocation": "i-1",
+    "observed_by": "hook:host",
+    "assurance": "L1",
+    "executed": {
+     "action": "data.read",
+     "resource": "data.reports.q4/jan.csv",
+     "effect": "read",
+     "released": [],
+     "t": 11
+    },
+    "proof": {
+     "kid": "observer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "17fca69e6908c8ac746f3c80668bc2c6e0fe93fa29402ebd084b11dade973634f5505aacfe910268da1a6dcdb5735e8a22d5baaa06bee90bd5a10f016cbf9801"
+    }
+   }
+  ],
+  "statuses": [
+   {
+    "kind": "status",
+    "target": "d-1",
+    "as_of": 12,
+    "proof": {
+     "kid": "vaid-issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "42afcb942774b23db6000480abd5abc4c101badd69c7f8bffa3229b47737aaff8b523c645cf530e7a6f4ae1ad1efad4c32c6e89030ca8061e58b59c766a40706"
+    }
+   }
+  ]
+ }
+}

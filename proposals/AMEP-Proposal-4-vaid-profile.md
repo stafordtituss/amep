@@ -94,18 +94,27 @@ never collapsed into NotRevoked, which is exactly the VAID seam's contract.
 
 A verifier without VAID support evaluates the AMEP objects under core Section 10
 and reaches the authority and revocation verdicts directly: the profile adds no
-rule to the core evaluation of these objects. A profile-aware adapter, when it
-translates a VAID chain into AMEP objects, additionally enforces the totality of
-Section 3 before it emits anything: a chain with an untranslatable capability or
-scope kind yields `unresolved` (I7) and no AMEP packet is produced that would
-read as clean. The totality check is decided before evaluation, as a missing
-status is decided last within it, so a definite violation elsewhere still
-decides.
+rule to the core evaluation of these objects. `vaid` is a registered token
+format (Section 14.1 / 19.11): a mandate or delegation MAY carry the backing
+VAID document in `token`, and a profile-aware verifier additionally enforces
+the totality of Section 3 directly on the packet, before (and overriding) core
+Section 10's own verdict: a mandate or delegation whose `vaid` token carries an
+untranslatable capability or scope kind yields `unresolved` (I7), even where
+the claims it actually declares would otherwise read as a clean, correctly
+narrowed chain. This is what catches a translation step that silently dropped
+such an element rather than refusing to emit. The totality check takes
+precedence over a missing-status result the same way it took precedence over
+the adapter's own emission before registration: a definite totality failure
+decides over a status gap.
 
 ## 6. Conformance vectors
 
-Nine AMEP-packet vectors (an outside AMEP verifier runs these cold) and two
-adapter vectors (a VAID chain in, the adapter's fail-closed verdict out).
+Twelve AMEP-packet vectors, all run cold by an outside AMEP verifier with no
+VAID code (`run_cold.py` / `vaid_amep_profile.packet_verdict`). N7 and N8
+carry the full VAID document in a `vaid` token (Section 14.1 / 19.11) while
+their AMEP `claims` reflect only what maps, so the profile's own packet-level
+totality check is the only thing that can decide them; P1-P3, N1-N6 and N9
+carry no `vaid` token and are decided by core Section 10 alone.
 
 | id | behaviour | expected |
 |---|---|---|
@@ -118,8 +127,9 @@ adapter vectors (a VAID chain in, the adapter's fail-closed verdict out).
 | N4 | a status self-asserted by a non-issuer key | `unresolved` I7 |
 | N5 | a stale status presented as fresh | `unresolved` I7 |
 | N6 | an effect outside the delegated scope prefix | `violated` I2 |
-| N7 | a VAID capability with no AMEP mapping, exercised | `unresolved` I7 (adapter) |
-| N8 | an unknown scope_boundary kind | `unresolved` I7 (adapter) |
+| N7 | a VAID capability with no AMEP mapping, dropped from the claims but present in the `vaid` token | `unresolved` I7 (packet, token) |
+| N8 | an unknown scope_boundary kind, dropped from the claims but present in the `vaid` token | `unresolved` I7 (packet, token) |
+| N9 | a signed status with lookup unavailable | `unresolved` I7 |
 
 P3 against P2, and N3 to N5 against P1, are the positive and must-reject pairs
 required by core 15.3 for the revocation-evidence behaviour: a change that made
@@ -140,10 +150,19 @@ revocation a presenter input would fail N3, N4 and N5.
 
 ## 8. Open questions
 
-1. Register a `vaid` token format (Section 14.1 / 19) so a profile-aware AMEP
-   verifier can carry the VAID badge in `token` and check totality on-packet,
-   rather than only at the adapter.
+1. ~~Register a `vaid` token format (Section 14.1 / 19) so a profile-aware AMEP
+   verifier can carry the VAID badge in `token` and check totality
+   on-packet, rather than only at the adapter.~~ Done: `vaid` is registered
+   (Section 14.1 / 19.11), N7/N8 are packet-level (Section 6).
 2. Map VAID's `lineage_hash` onto an AMEP binding so a verifier can confirm the
    AMEP parent chain matches the VAID lineage the badge committed to.
 3. Confirm the capability namespace and the scope-prefix separator with the
    AER-1 implementer before the vectors are treated as stable.
+4. **Typed scope-boundary reconciliation (not resolved in this PR).**
+   `map_scope` flattens a VAID `scope_boundary` entry to an AMEP resource
+   string pattern (`P*`), so once mapped, a verifier checks only the string
+   pattern and no longer sees that it came from a `prefix` kind specifically.
+   A future PR should give each `scope_boundary` kind a typed AMEP
+   counterpart (`resources` alone cannot express, say, a `regex` kind) rather
+   than always widening to a string pattern, mirroring open question 2 for
+   `lineage_hash`.
