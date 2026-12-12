@@ -17,6 +17,13 @@
 // It does so only when the client advertised revision 0.5 with `wantsReceipts: true`, and the request carries an
 // invocation id under `io.modelcontextprotocol/invocation-id`.
 //
+// Calls run as tasks (proposal, "Composition with Tasks"). A task-augmented `tools/call` (params.task) gets no statement
+// in the response that creates the task. The invocation id is the idempotency key for task creation: a repeat of an
+// accepted invocation id returns the existing task and never creates a second one, and a repeat whose arguments differ
+// is rejected. The server's task runner executes the work through `extension.runTask(taskId, work)`, which signs the
+// statement at the terminal status, naming the task in `task`, stores it under the invocation id (so it outlives the
+// task and stays recoverable), and returns the final result with the statement in its `_meta`.
+//
 // Client side: `amepEvidenceClient()` is a client extension that advertises `wantsReceipts`; `statementSettings()`
 // and `supportsStatements()` let a client discover, before calling any tool, whether a server signs call statements.
 //
@@ -24,7 +31,7 @@
 // whether to accept them during a transition is Open Question 4 of the proposal, and revision 0.5 doesn't require it.
 import { AsyncLocalStorage } from "node:async_hooks";
 import { randomBytes } from "node:crypto";
-import { ResourceTemplate } from "@modelcontextprotocol/server";
+import { ProtocolError, ProtocolErrorCode, ResourceTemplate } from "@modelcontextprotocol/server";
 import { sdk } from "@stafordtituss/amep";
 
 export const EXTENSION_ID = "io.modelcontextprotocol/call-statements";
@@ -124,12 +131,50 @@ export function amepEvidence({ observerKey, observedBy, keysUrl, receiptRecovery
     throw new Error("observerKey must be an Ed25519 key: this implementation signs with Ed25519 only");
   if (!/^https:\/\//.test(keysUrl ?? "")) throw new Error("keysUrl must be an HTTPS URL");
   let counter = 0;
+  // Task-augmented calls: invocation id -> { argsDigest, response (a promise of the task-creating result) }, and
+  // task id -> the call that created it, until the task's statement is signed.
+  const accepted = new Map(), pending = new Map();
+  // Signs and stores one statement, or returns undefined when the outcome is unknown (proposal, requirement 2).
+  const mint = async (invocationId, argsDigest, call, result, taskId) => {
+    const count = call.effects.length;
+    const failed = result?.isError === true;
+    // "No effect recorded" means "no effect occurred" only for a normal result, or a refusal before acting.
+    // An error result with nothing recorded may hide an effect the tool didn't record: the outcome is unknown,
+    // so no statement is signed (proposal, requirement 2), and none is stored.
+    if (count === 0 && failed && !call.refused) return undefined;
+    const disposition = count === 0 ? "not_executed" : failed ? "failed_after_effects" : "completed";
+    const body = sdk.callStatement(`${observedBy}:c-${++counter}`, invocationId, observedBy,
+      disposition, count, Math.floor(Date.now() / 1000), { argsDigest });
+    if (taskId !== undefined) body.task = taskId;   // inside the signature: a statement for one task can't serve another
+    const statement = observerKey.sign(body, { v: 2 });
+    await store.put(invocationId, statement);   // persisted before the result leaves the server
+    return statement;
+  };
+  const withStatement = (result, statement) =>
+    statement ? { ...result, _meta: { ...(result?._meta ?? {}), [CALL_STATEMENT_KEY]: statement } } : result;
   const settings = { revision: REVISION, ...(receiptRecovery ? { receiptRecovery: RECOVERY_TEMPLATE } : {}), keys: keysUrl };
 
   return {
     id: EXTENSION_ID,
     settings,
     store,
+    /**
+     * Runs a task's work and, if the call that created the task asked for a statement, signs one at the terminal
+     * status with `task` set. `work` returns the CallToolResult the task ends with; tools inside it report effects with
+     * `recordEffect`. A thrown `NotExecuted` ends the task as not executed; any other throw (a failure or a
+     * cancellation whose effects aren't known) ends it as an error result with no statement. Returns the final
+     * CallToolResult, with the statement in its `_meta` when one was signed: the result `tasks/result` returns.
+     */
+    async runTask(taskId, work) {
+      const created = pending.get(taskId);
+      if (!created) return work();
+      const call = { effects: [], refused: false };
+      let result;
+      try { result = await recording.run(call, work); }
+      catch (e) { result = { isError: true, content: [{ type: "text", text: String(e?.message ?? e) }] }; }
+      pending.delete(taskId);
+      return withStatement(result, await mint(created.invocationId, created.argsDigest, call, result, taskId));
+    },
     setup(ctx) {
       ctx.capability(settings);
       // Recovery through the existing resources/read method: no new protocol method. Invocation ids are
@@ -150,22 +195,34 @@ export function amepEvidence({ observerKey, observedBy, keysUrl, receiptRecovery
           wantsStatements(clientSettings(request, requestCtx, ctx.mcp.server));
         if (!optedIn) return next(request, requestCtx);
 
-        const call = { effects: [], refused: false };
         // The raw arguments, as the client sent them, before any defaults are applied.
         const argsDigest = sdk.argsDigest(params.arguments ?? {});
-        const result = await recording.run(call, () => next(request, requestCtx));
 
-        const count = call.effects.length;
-        const failed = result?.isError === true;
-        // "No effect recorded" means "no effect occurred" only for a normal result, or a refusal before acting.
-        // An error result with nothing recorded may hide an effect the tool didn't record: the outcome is unknown,
-        // so no statement is signed (proposal, requirement 2), and none is stored.
-        if (count === 0 && failed && !call.refused) return result;
-        const disposition = count === 0 ? "not_executed" : failed ? "failed_after_effects" : "completed";
-        const statement = observerKey.sign(sdk.callStatement(`${observedBy}:c-${++counter}`, invocationId, observedBy,
-          disposition, count, Math.floor(Date.now() / 1000), { argsDigest }), { v: 2 });
-        await store.put(invocationId, statement);   // persisted before the result leaves the server
-        return { ...result, _meta: { ...(result?._meta ?? {}), [CALL_STATEMENT_KEY]: statement } };
+        if (params.task && typeof params.task === "object") {
+          // One task per invocation (proposal, Composition with Tasks, item 5).
+          const prior = accepted.get(invocationId);
+          if (prior) {
+            if (prior.argsDigest !== argsDigest)
+              throw new ProtocolError(ProtocolErrorCode.InvalidParams, "this invocation id was already accepted with different arguments");
+            return prior.response;   // the existing task, never a second one
+          }
+          const direct = { effects: [], refused: false };
+          const response = Promise.resolve(recording.run(direct, () => next(request, requestCtx)));
+          accepted.set(invocationId, { argsDigest, response });   // set before awaiting, so concurrent repeats wait for it
+          let result;
+          try { result = await response; } catch (e) { accepted.delete(invocationId); throw e; }
+          const taskId = result?.task?.taskId;
+          if (typeof taskId === "string") {
+            pending.set(taskId, { invocationId, argsDigest });
+            return result;   // the response that creates a task carries no statement
+          }
+          accepted.delete(invocationId);   // the server ran it directly: no task was created, so sign as for any call
+          return withStatement(result, await mint(invocationId, argsDigest, direct, result));
+        }
+
+        const call = { effects: [], refused: false };
+        const result = await recording.run(call, () => next(request, requestCtx));
+        return withStatement(result, await mint(invocationId, argsDigest, call, result));
       });
     },
   };
