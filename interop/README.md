@@ -24,6 +24,7 @@ Each entry says whether its data is **synthetic** (constructed for the example),
 | [agt-adr0030](agt-adr0030/) | Approval-gated payments after a crash (microsoft/agent-governance-toolkit#4617): ten kill points as signed packets. A lost outcome after "consumed" is the same bytes whether the payment ran or not; with an attempt identity and the provider's own outcome record, each case is decidable. | synthetic |
 | [approval-path-attacks](approval-path-attacks/) | Attacks on step-up approvals (substitution, replay, splitting under a threshold and others) from arXiv:2610.21063, with the attacks evidence can't show listed separately. Draft, sent to the paper's authors for review. | synthetic |
 | [ap2](ap2/) | Agent Payments Protocol mandates, checked afterwards against the settled payment | synthetic |
+| [payment-dispute](payment-dispute/) | Agent-initiated card payments as dispute packages: evidence, a signed verdict and a one-page summary per payment (approved, off-intent, payee swapped after approval, timeout and retry, agent's own log only) | synthetic |
 | [x402](x402/NOTES.md) | HTTP 402 payments as observed effects | notes |
 | [finos-aigf](finos-aigf/MAPPING.md) | FINOS AI Governance Framework agentic risks and mitigations, with a family-office case | synthetic |
 
