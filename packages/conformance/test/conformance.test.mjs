@@ -291,7 +291,9 @@ describe("import-book: Provared", () => {
     } else if (mldsa) {
       // the seal's SLH-DSA key cannot be loaded here: the profile must say so and must not count the seal as checked
       assert.ok(unchecked.some(u => u.includes("SLH-DSA-SHA2-256s (this runtime cannot load the key)")), JSON.stringify(unchecked));
-      assert.notEqual(out.lines.find(l => l.role === "seal")?.seal?.ok, true);
+      assert.deepEqual(out.lines.find(l => l.role === "seal")?.seal, { size: 9, ok: false });
+      assert.ok(out.gaps.some(g => g.need === "seal"));
+      assert.deepEqual(out.lines.flatMap(l => l.problems), []);
     } else {
       assert.ok(unchecked.some(u => u.includes("ML-DSA-87")));
       assert.ok(out.lines.flatMap(l => l.problems).some(p => p.includes("could not all be checked")));
@@ -302,6 +304,25 @@ describe("import-book: Provared", () => {
     const stubs = out.lines.filter(l => l.stub);
     assert.equal(stubs.filter(l => l.stub.countersigned).length, expected.summary.counts.countersigned);
     assert.equal(stubs.filter(l => !l.stub.countersigned).length, expected.summary.counts.oneSided);
+  });
+
+  test("a wrong-length SLH-DSA signature is invalid even without JWK support (Provared 3.9)", () => {
+    for (const n of [29791, 29793]) {
+      const lines = book.trimEnd().split("\n");
+      const entry = JSON.parse(lines.at(-1));
+      const slh = entry.seal.signatures[2];
+      const sig = Buffer.from(slh.signature, "base64url");
+      assert.equal(sig.length, 29792);
+      slh.signature = Buffer.concat([sig, Buffer.alloc(1)]).subarray(0, n).toString("base64url");
+      lines[lines.length - 1] = JSON.stringify(entry);
+      const out = run(lines.join("\n"));
+      const last = out.lines.at(-1);
+      assert.equal(last.seal.ok, false);
+      assert.ok(last.problems.includes("seal: SLH-DSA-SHA2-256s signature has the wrong length"));
+      assert.ok(!last.notChecked.some(p => p.includes("SLH-DSA-SHA2-256s")));
+      assert.ok(out.bookCaps.some(c => c.need === "intact_book"));
+      if (mldsa) assert.ok(judge(out).every(r => r.outcome !== "preserved"));
+    }
   });
 
   test("AMEP's verdicts on the sample book, line by line, beside the Provared checker's findings", (t) => {
