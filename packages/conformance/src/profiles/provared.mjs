@@ -244,7 +244,8 @@ export function importProvaredBook(text, { keys, map = { actions: {} }, trust = 
         const id = keySetId(sl.content.by?.keys ?? null);
         if (trust.sealKeys) { if (!trust.sealKeys.includes(id)) line.problems.push(`seal: the sealing key set ${id} is not one of the expected ones`); }
         else line.notChecked.push(`seal: the sealing key set ${id} was not compared with a known one`);
-        line.seal = { size: sl.content.size, ok: !line.problems.some(p => p.startsWith("seal")) };
+        // a seal whose signatures could not all be checked (sl.ok false) is not used: anyone could have made it
+        line.seal = { size: sl.content.size, ok: sl.ok && !line.problems.some(p => p.startsWith("seal")) };
       }
       if ("stamps" in e) line.notChecked.push("stamps: the RFC 3161 time-stamps are not checked by this profile");
     }
@@ -306,6 +307,7 @@ export function importProvaredBook(text, { keys, map = { actions: {} }, trust = 
   if (seals.some(l => l.problems.length) && !bookCaps.some(c => c.need === "intact_book")) bookCaps.push({ need: "intact_book", detail: "a seal does not match the lines before it: lines were changed or removed" });
   else if (seals.length && !trust.sealKeys) bookCaps.push({ need: "trusted_seal_key", detail: "the sealing key set was not compared with one the caller expects" });
   if (!seals.length) gap("seal", "the book carries no seal: a stub removed from its end cannot be detected (section 21)");
+  else if (seals.every(l => !l.problems.length && l.seal && !l.seal.ok)) gap("seal", "the seal's signatures could not all be checked in this runtime, so it is not used: a stub removed from the end cannot be detected (section 21)");
   const firstUnhandled = lines.find(l => l.notHandled.length);
   const amountOf = (c, unit) => (c.amount && c.amount.unit === unit ? Number(c.amount.value) : null);
   for (const s of chain) {
