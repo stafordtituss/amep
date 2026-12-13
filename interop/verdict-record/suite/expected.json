@@ -13,7 +13,7 @@
   "violated": 306,
   "unresolved": 343
  },
- "records_jsonl_sha256": "b255b19b41af5eeb829cbfa2e76876a5a19438db5c516e69bb6e579f8492f5b8",
+ "records_jsonl_sha256": "c34e472a1522d9fb716260c2ff212a8505758692f639dada200b61f7f93616b1",
  "vectors": [
   {
    "name": "core--positive--a-board-s-revocation-reaching-its-threshold-only-by-counting-one-member-twice",
@@ -16968,7 +16968,7 @@
    "suite": "delegation-continuity",
    "source": "interop/w3c-agent-identity/delegation-continuity/must-reject/revoked-between-claim-and-commit.json",
    "keys": "interop/w3c-agent-identity/delegation-continuity/keys.json",
-   "record_sha256": "daea1f9ef9e1795c7bf47ec27a9dd052178479785256a898f9d049bcf8a9c042",
+   "record_sha256": "ab4399c4817adf970d4e23a495ea3cba29ec80019f61f0c3d8b9e9b28e89e607",
    "stated": {
     "outcome": "violated",
     "invariant": "I6",
