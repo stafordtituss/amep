@@ -125,6 +125,7 @@ function multiSig(rec, kind, keys, algs) {
     const sig = b64(s.signature), input = Buffer.from(`${s.protected}.${rec.payload}`, "ascii");
     if (alg === "Ed25519" && (sig.length !== 64 || !ed25519StrictOk(b64(keys[0].x).toString("hex"), sig.toString("hex")))) { problems.push("Ed25519 key or signature fails the strict acceptance rule"); return; }
     if (alg === "ML-DSA-87" && sig.length !== 4627) { problems.push("ML-DSA-87 signature has the wrong length"); return; }
+    if (alg === "SLH-DSA-SHA2-256s" && sig.length !== 29792) { problems.push("SLH-DSA-SHA2-256s signature has the wrong length"); return; }
     let pub;
     try { pub = createPublicKey({ key: keys[i], format: "jwk" }); } catch { notChecked.push(`${alg} (this runtime cannot load the key)`); return; }
     if (!cryptoVerify(null, input, pub, sig)) problems.push(`${alg} signature does not check`);
