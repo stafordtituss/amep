@@ -2180,6 +2180,16 @@ def vectors():
     add("delegation issued by its own delegate", ("violated", "I1"), lambda p, *a: chain_case(p, HB))
     add("delegation signed by another agent, under a parent that names no holder", ("preserved", "-"), lambda p, *a:
         chain_case(p, HB, holder=False))
+    # A signer the key set can't place (spec 5.5 rule 1, v0.3.36). Rule 1 checked the signer only where the key set names
+    # its controller, so a key with none could sign a hop under any parent. From Matthew Fuchs's cross-check of AMEP
+    # against his Lean model (agent-action-model 91fb779, runs d1-signed-by-issuer-1): AMEP admitted the hop, the model
+    # refused it. Where the key set names controllers for other keys, the signer's is the missing evidence.
+    UK = Signer("agent-unplaced-host", ["host"])         # a host key whose controller the key set doesn't name
+    keys[UK.kid] = UK.public()
+    add("delegation signed by a key whose controller the key set doesn't name, under a parent that names its holder",
+        ("unresolved", "I1"), lambda p, *a: chain_case(p, UK))
+    add("delegation signed by a key whose controller the key set doesn't name, under a parent that names no holder",
+        ("preserved", "-"), lambda p, *a: chain_case(p, UK, holder=False))
     add("call by an agent other than the one the delegation was issued to", ("violated", "I2"), lambda p, *a:
         chain_case(p, HA, actor="agent:other"))
     add("the actor's own signature on the call", ("preserved", "-"), lambda p, *a: chain_case(p, HA, actor_key=AB))

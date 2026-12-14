@@ -862,6 +862,7 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
     const k = typeof kid === "string" && Object.hasOwn(keys, kid) ? keys[kid] : null;
     return k && typeof k.operator === "string" ? k.operator : null; };
   // spec 12.5 (v0.3.13): a key may name the party that holds it (`controller`), as the verifier's trusted input
+  const keysNameControllers = Object.values(keys || {}).some(k => k && typeof k === "object" && typeof k.controller === "string" && k.controller !== "");
   const controllerOf = o => { const kid = kidOf(o);
     const k = typeof kid === "string" && Object.hasOwn(keys, kid) ? keys[kid] : null;
     return k && typeof k.controller === "string" && k.controller ? k.controller : null; };
@@ -2031,6 +2032,11 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
         const allowed = [holder, chain[0].principal, chain[0].issuer];
         check(holder !== null && ctl !== null && !allowed.includes(ctl), "violated", "I1",
           `${chain[i].id}: signed by ${ctl}, who holds neither ${chain[i - 1].id} nor the root mandate`, { blame: "delegator" });
+        // spec 5.5 rule 1 (v0.3.36), from Matthew Fuchs's cross-check (agent-action-model 91fb779): where the key set names
+        // controllers but not the signer's, who signed the hop isn't known, so neither is whether they could issue it.
+        check(holder !== null && ctl === null && keysNameControllers, "unresolved", "I1",
+          `${chain[i].id}: signed by a key whose controller the key set doesn't name, so who signed it isn't known`,
+          { need: "signer_controller", ref: chain[i].id });
       }
     }
     if (v03) {

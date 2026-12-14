@@ -5,6 +5,13 @@ Specification drafts, conformance-suite versions and package versions are listed
 
 
 
+## A delegation signer the key set can't place (suite v0.3.36, unreleased)
+
+Builds on suite v0.3.35. From Matthew Fuchs's cross-check of AMEP against his Lean model of the W3C delegation-continuity use case (agent-action-model `91fb779`, `lake exe amep-runs-check`).
+
+- **Spec 5.5 rule 1, who may delegate.** The rule checked a delegation's signer only where the key set named the signing key's controller, so a key with no controller could sign a hop under any parent. Now, where the parent names its holder and the key set names controllers for other keys but not for the signer, the result is `unresolved` (I1) with the gap `need: signer_controller`. A key set that names no controllers is unchanged.
+- **Vectors.** Two new: the unplaced signer under a parent that names its holder (`unresolved` I1), and under a parent that names none (`preserved`). No existing vector changes outcome. On Matthew's 118 runs, the four `d1-signed-by-issuer-1` runs move from `preserved` (or `unresolved` I10) to `unresolved` I1, and nothing else moves.
+
 ## Blame for an effect after a revocation when the call came before it (suite v0.3.35, unreleased)
 
 Builds on suite v0.3.34. From Kai Karlstrom's review (stafordtituss/amep#168), after his harness run of the W3C delegation-continuity vectors (w3c-cg/agent-identity#8).
