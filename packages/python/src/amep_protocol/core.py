@@ -1647,7 +1647,7 @@ def evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None = 
            "equivocating": equivocating, "witnessed": witnessed, "leaf_of": leaf_of, "inclusion_of": inclusion_of, "included": included, "bound_decision": bound_decision,
            "key_of_obj": key_of_obj, "kid_of": lambda o: kid_of(o, v03),
            "standing_over": standing_over, "required_standing": required_standing, "ignored": {}, "attempts": {},
-           "proof_set": lambda o: proof_set(o, keys, v03), "grant_key_end": grant_key_end, "existed_before": existed_before, "order_of": order_of, "skew_reach": skew_reach, "skew_basis": skew_basis, "v03": v03, "totals": totals, "prior_windows": prior_windows, "same_operator": same_operator, "actor_side": actor_side, "source_side": source_side, "payee_side": payee_side, "operator_of": operator_of, "controller_of": controller_of, "notes": {}, "windows": {}, "clock_skew": clock_skew,
+           "proof_set": lambda o: proof_set(o, keys, v03), "grant_key_end": grant_key_end, "existed_before": existed_before, "order_of": order_of, "skew_reach": skew_reach, "skew_basis": skew_basis, "v03": v03, "totals": totals, "prior_windows": prior_windows, "same_operator": same_operator, "actor_side": actor_side, "source_side": source_side, "payee_side": payee_side, "operator_of": operator_of, "controller_of": controller_of, "keys_name_controllers": any(isinstance(k, dict) and isinstance(k.get("controller"), str) and k.get("controller") for k in keys.values()), "notes": {}, "windows": {}, "clock_skew": clock_skew,
            "held": {d: h for d, h in held_in.items() if d not in present}, "new_held": {}, "first_cause": first_cause,
            # spec 5.10, held approvals (v0.3): approvals held for earlier invocations whose outcome is unknown; one held by an
            # invocation in this packet is set aside, since this packet decides that invocation afresh
@@ -3112,6 +3112,11 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
             allowed = {holder, chain[0].get("principal"), chain[0].get("issuer")}
             _check(holder is not None and ctl is not None and ctl not in allowed, "violated", "I1",
                    f"{c['id']}: signed by {ctl}, who holds neither {p['id']} nor the root mandate", blame="delegator")
+            # spec 5.5 rule 1 (v0.3.36), from Matthew Fuchs's cross-check (agent-action-model 91fb779): where the key set names
+            # controllers but not the signer's, who signed the hop isn't known, so neither is whether they could issue it.
+            _check(holder is not None and ctl is None and ctx["keys_name_controllers"], "unresolved", "I1",
+                   f"{c['id']}: signed by a key whose controller the key set doesn't name, so who signed it isn't known",
+                   need="signer_controller", ref=c["id"])
     if ctx["v03"]:
         # spec 5.5 (v0.3.13), X16: authority issued to one agent is exercised by that agent. Where the node the call cites
         # names its holder and the call names its actor, they must be the same.
