@@ -1166,8 +1166,10 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
     return [t - a, t + a, label];
   };
   const ownSkew = o => { const k = keyOfObj(o); return k && "clock_skew" in k ? clockSkew(o) : operatorOf(o) !== null ? DEFAULT_CLOCK_SKEW : 0; };
-  const actorOwn = (o, inv) => o === inv || sameKey(o, inv) || actorSide(o, inv)
-    || (typeof inv.actor === "string" && !!inv.actor && o.observed_by === inv.actor);
+  // spec 5.12.8 (v0.3.35, Kai Karlstrom's review of #187): the actor's own record by its signing key, the invocation's or one
+  // whose controller is the actor; not by observed_by, not by a shared operator. Blame (5.12 rule 1) uses the same test.
+  const actorOwn = (o, inv) => o === inv || sameKey(o, inv)
+    || (typeof inv.actor === "string" && !!inv.actor && controllerOf(o) === inv.actor);
   const revokerSide = (o, rec) => { const op = operatorOf(rec); return op !== null && operatorOf(o) === op; };
   const ownLabel = (o, inv) => actorOwn(o, inv) ? `key_uncompromised:${kidOf(o)}` : `supplier_honest:${operatorOf(o) ?? kidOf(o)}`;
   const clockBasis = (o, rec, inv) => {
@@ -2126,7 +2128,7 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
         if (timed === inv) return "agent";
         if (callOpen.length) return null;
         const actor = inv.actor;
-        if (sameKey(timed, inv) || (typeof actor === "string" && actor && (timed.observed_by === actor || controllerOf(timed) === actor))) return "agent";
+        if (sameKey(timed, inv) || (typeof actor === "string" && actor && controllerOf(timed) === actor)) return "agent";
         return "server";
       };
       for (const [rT, target, why, rec] of revokedAt) {

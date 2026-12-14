@@ -1543,8 +1543,11 @@ def evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None = 
         return DEFAULT_CLOCK_SKEW if operator_of(o) is not None else 0
 
     def actor_own(o, inv):
-        return o is inv or same_key(o, inv) or actor_side(o, inv) or (
-            isinstance(inv.get("actor"), str) and bool(inv["actor"]) and o.get("observed_by") == inv["actor"])
+        # spec 5.12.8 (v0.3.35, Kai Karlstrom's review of #187): a record is the actor's own by its signing key, the
+        # invocation's or one whose controller is the actor. Not by observed_by (the key decides, 5.8.1 rule 3), and not by a
+        # shared operator: blame (5.12 rule 1) uses the same test, so an admission can't then be used against another party.
+        return o is inv or same_key(o, inv) or (
+            isinstance(inv.get("actor"), str) and bool(inv["actor"]) and controller_of(o) == inv["actor"])
 
     def revoker_side(o, rec):
         op = operator_of(rec)
@@ -3226,8 +3229,7 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
             if call_open:
                 return None
             actor = inv.get("actor")
-            if ctx["same_key"](timed, inv) or (isinstance(actor, str) and actor and
-                                                (timed.get("observed_by") == actor or ctx["controller_of"](timed) == actor)):
+            if ctx["same_key"](timed, inv) or (isinstance(actor, str) and actor and ctx["controller_of"](timed) == actor):
                 return "agent"
             return "server"
         for r_t, target, why, rec in sorted(revoked_at, key=lambda x: x[:3]):
