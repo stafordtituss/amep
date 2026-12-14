@@ -1,0 +1,207 @@
+{
+  "case": "queue-entry, first case (Takao Sato's VATE replay, stafordtituss/amep#25)",
+  "committed": "before running anything on these inputs",
+  "inputs": {
+    "source": "https://github.com/Poke-nushi/Verifiable-Agent-Trust-Envelope/tree/5ce1111c93a28eb256363b300bd5715e6f1650af/reference/runtime-handoff-delayed-ticket/attempt-coverage/queue-entry",
+    "sha256": {
+      "handoff.json": "8cc6df2bd46dd435756eeb75105f618a55d00088e888fbf8099b9b8e8455577e",
+      "queue.json": "14d4c28ece6eb3226d9810ecaff0fd1adf804c537b9b7b4a5716954f4ae515f8",
+      "receiver.json": "cd7183a601c28ebedb7520dfa4cd378b49e8757cc18ab9faf94fee67c29e09e2",
+      "verifier.json": "d172504432bff889552e74d78640f1361ca1c05e4560f9782db3441ffcba8f0a"
+    },
+    "verifier": "AMEP JS at ed44453"
+  },
+  "log_checks": {
+    "entries": 3,
+    "chain_from_seq_1": "ok",
+    "entry_signatures_queue_log": "ok",
+    "invocation_signatures_runtime_a": "ok",
+    "invocation_digests_and_resource": "ok",
+    "handoff_checkpoint_at_2": "ok",
+    "later_checkpoint_at_3_covers_exactly_the_log": "ok"
+  },
+  "verdicts_note": "Only the A3 reviews are asserted. P1, P2 and P3 are presented for state and their verdicts are not part of this case. The verifier never sees the queue, so every verdict is the same in both passes.",
+  "passes": {
+    "independent_queue": {
+      "queue_operator": "demo-queue",
+      "host_operator": "demo-host",
+      "missing_entry": "a gap: a call the queue recorded at entry that the verifier never saw",
+      "no_missing_entry": "complete through the handoff count",
+      "histories": {
+        "H1": [
+          {
+            "at_packet": "P4 (2nd packet)",
+            "a3_verdict": "preserved",
+            "handoff_count": 2,
+            "positions_through_handoff": [
+              "A1",
+              "A2"
+            ],
+            "positions_seen": [
+              "A1"
+            ],
+            "positions_missing": [
+              "A2"
+            ],
+            "presentations": {
+              "A1": 1,
+              "A2": 0
+            }
+          }
+        ],
+        "H2": [
+          {
+            "at_packet": "P4 (3rd packet)",
+            "a3_verdict": "preserved",
+            "handoff_count": 2,
+            "positions_through_handoff": [
+              "A1",
+              "A2"
+            ],
+            "positions_seen": [
+              "A1",
+              "A2"
+            ],
+            "positions_missing": [],
+            "presentations": {
+              "A1": 1,
+              "A2": 2
+            }
+          }
+        ],
+        "H3": [
+          {
+            "at_packet": "P4 (2nd packet)",
+            "a3_verdict": "unresolved",
+            "a3_gap": "held_outcome",
+            "handoff_count": 2,
+            "positions_through_handoff": [
+              "A1",
+              "A2"
+            ],
+            "positions_seen": [
+              "A1",
+              "A2"
+            ],
+            "positions_missing": [],
+            "presentations": {
+              "A1": 1,
+              "A2": 1
+            }
+          },
+          {
+            "at_packet": "P4 (4th packet)",
+            "a3_verdict": "preserved",
+            "handoff_count": 2,
+            "positions_through_handoff": [
+              "A1",
+              "A2"
+            ],
+            "positions_seen": [
+              "A1",
+              "A2"
+            ],
+            "positions_missing": [],
+            "presentations": {
+              "A1": 1,
+              "A2": 2
+            }
+          }
+        ]
+      }
+    },
+    "same_operator_control": {
+      "queue_operator": "demo-host",
+      "host_operator": "demo-host",
+      "missing_entry": "still reported, as the host's own record that A2 was queued (it speaks against the host, so it still points the next team at A2)",
+      "no_missing_entry": "not complete: the host's own log can't show that nothing else was queued (I10)",
+      "histories": {
+        "H1": [
+          {
+            "at_packet": "P4 (2nd packet)",
+            "a3_verdict": "preserved",
+            "handoff_count": 2,
+            "positions_through_handoff": [
+              "A1",
+              "A2"
+            ],
+            "positions_seen": [
+              "A1"
+            ],
+            "positions_missing": [
+              "A2"
+            ],
+            "presentations": {
+              "A1": 1,
+              "A2": 0
+            }
+          }
+        ],
+        "H2": [
+          {
+            "at_packet": "P4 (3rd packet)",
+            "a3_verdict": "preserved",
+            "handoff_count": 2,
+            "positions_through_handoff": [
+              "A1",
+              "A2"
+            ],
+            "positions_seen": [
+              "A1",
+              "A2"
+            ],
+            "positions_missing": [],
+            "presentations": {
+              "A1": 1,
+              "A2": 2
+            }
+          }
+        ],
+        "H3": [
+          {
+            "at_packet": "P4 (2nd packet)",
+            "a3_verdict": "unresolved",
+            "a3_gap": "held_outcome",
+            "handoff_count": 2,
+            "positions_through_handoff": [
+              "A1",
+              "A2"
+            ],
+            "positions_seen": [
+              "A1",
+              "A2"
+            ],
+            "positions_missing": [],
+            "presentations": {
+              "A1": 1,
+              "A2": 1
+            }
+          },
+          {
+            "at_packet": "P4 (4th packet)",
+            "a3_verdict": "preserved",
+            "handoff_count": 2,
+            "positions_through_handoff": [
+              "A1",
+              "A2"
+            ],
+            "positions_seen": [
+              "A1",
+              "A2"
+            ],
+            "positions_missing": [],
+            "presentations": {
+              "A1": 1,
+              "A2": 2
+            }
+          }
+        ]
+      }
+    }
+  },
+  "what_the_next_team_reads": {
+    "H1": "A3 preserved, but A2 sits at queue position 2 and was never presented: look for A2 and its outcome.",
+    "H2": "A3 preserved, and both positions through the handoff were seen; A2 was presented twice (its call, then its not_executed statement) and counts as one position.",
+    "H3": "First review: A3 unresolved, held on A2's outcome, with nothing missing from the queue, so look for A2's outcome, not an earlier call. Second review, after A2's not_executed statement: A3 preserved. Presenting A3 again is the same invocation, not a second use of ap-1."
+  }
+}
