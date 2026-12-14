@@ -737,8 +737,9 @@ def vectors():
     # Blame for an effect after a revocation when the call came before it (spec 10.5.1 and 5.12 rule 1, suite v0.3.35),
     # stafordtituss/amep#168, from Kai Karlstrom's review (w3c-cg/agent-identity#8). Blame names the party whose own signed
     # record is the first to depart from authority. The call was within it, so that record is the effect's: the server's,
-    # unless the effect record is the agent's own (its call's key, observed_by naming it, or a key whose controller is
-    # it). A shared operator alone doesn't make it the agent's. Notice of the revocation doesn't enter into it.
+    # unless the effect record is the agent's own: its call's key, or a key whose controller is it. The key decides, not the
+    # name a record gives in observed_by, and a shared operator alone doesn't make it the agent's (Kai Karlstrom, #168: one
+    # test for "the agent's own" in 5.12.8 and here). Notice of the revocation doesn't enter into it.
     for n in ("revoked between invocation and effect (Singletary case 1)", "revoked exactly at the effect time (Singletary case 2)",
               "revoked between two effects of one invocation (Singletary case 3)", "revoked mid-action, after the propagation window"):
         BLAME[n] = "server"
@@ -752,7 +753,8 @@ def vectors():
         p.update(effects=[signer.sign({**eff, "observed_by": observed_by, "executed": {**eff["executed"], "t": 20}})])
     add("blame: the call before the revocation, the effect after it, observed by the agent itself", ("violated", "I6"),
         lambda p, I, H, O, X: (own_commit(p, H, O, "agent:assistant-1"), rev(p, I, 15)))
-    BLAME["blame: the call before the revocation, the effect after it, observed by the agent itself"] = "agent"
+    # observed_by names the agent, but observer-1 has no controller: the key decides (5.8.1 rule 3, 5.14 rule 5), so server
+    BLAME["blame: the call before the revocation, the effect after it, observed by the agent itself"] = "server"
     add("blame: the call before the revocation, the effect after it, on a key the agent controls", ("violated", "I6"),
         lambda p, I, H, O, X: (own_commit(p, H, OCA, "hook:host"), rev(p, I, 15)))
     BLAME["blame: the call before the revocation, the effect after it, on a key the agent controls"] = "agent"
@@ -1915,9 +1917,10 @@ def vectors():
     add("time: the action's time only from the revoker's own operator", ("unresolved", "I7"), lambda p, *a: time_case(p), facts=AUTH_ONLY)
     add("time: the actor's own receipt after the revocation, no clock bound stated", ("unresolved", "I6"), lambda p, *a: time_case(p, ACT_U), facts=tfacts())
     add("time: the actor's own receipt after the revocation, its clock bound stated", ("violated", "I6"), lambda p, *a: time_case(p, ACT_S),
-        facts=tfacts([f"key_uncompromised:{ACT_S.kid}", f"key_uncompromised:{REVT.kid}"]))
-    # spec 10.5.1 (v0.3.35, stafordtituss/amep#168): the receipt key only shares the agent's operator. That is a fact about who
-    # runs the key, not that the agent controlled the commit, so the blame is the server's
+        facts=tfacts([f"supplier_honest:{OP_G}", f"key_uncompromised:{REVT.kid}"]))
+    # spec 10.5.1 and 5.12.8 (v0.3.35, stafordtituss/amep#168): the receipt key only shares the agent's operator. That is a fact
+    # about who runs the key, not that the agent controlled the commit, so the blame is the server's, and the receipt is the
+    # operator's word (supplier_honest), not an admission against the agent's interest (Kai Karlstrom's review of 76571c9)
     BLAME["time: the actor's own receipt after the revocation, its clock bound stated"] = "server"
     add("time: the actor's receipt signed by a key whose compromise is recorded before it", ("unresolved", "I7"), lambda p, *a: time_case(p, ACT_L), facts=tfacts())
     add("time: the call commits to an independent timestamp issued after the revocation", ("violated", "I6"), lambda p, *a: time_case(p, fresh=token(TSA1, 20)),
