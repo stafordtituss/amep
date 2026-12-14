@@ -697,6 +697,14 @@
   ],
   "controller": "agent:other"
  },
+ "agent-unplaced-host": {
+  "kid": "agent-unplaced-host",
+  "alg": "Ed25519",
+  "x": "6829edbaf83205b224c44a04d9c3cc0859f5c9b1d0b9cc40c928643f9b2cd40a",
+  "roles": [
+   "host"
+  ]
+ },
  "merchant-shop": {
   "kid": "merchant-shop",
   "alg": "Ed25519",
