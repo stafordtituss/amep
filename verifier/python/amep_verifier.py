@@ -734,6 +734,33 @@ def vectors():
         lambda p, I, H, O, X: windowed(p, 70, resource="repo:app/.env"))
     add("revoked mid-action, after the propagation window", ("violated", "I6"), lambda p, I, H, O, X: (
         window(p, I, 3), times(p, H, O, eff_t=20), rev(p, I, 15)))
+    # Blame for an effect after a revocation when the call came before it (spec 10.5.1 and 5.12 rule 1, suite v0.3.35),
+    # stafordtituss/amep#168, from Kai Karlstrom's review (w3c-cg/agent-identity#8). Blame names the party whose own signed
+    # record is the first to depart from authority. The call was within it, so that record is the effect's: the server's,
+    # unless the effect record is the agent's own: its call's key, or a key whose controller is it. The key decides, not the
+    # name a record gives in observed_by, and a shared operator alone doesn't make it the agent's (Kai Karlstrom, #168: one
+    # test for "the agent's own" in 5.12.8 and here). Notice of the revocation doesn't enter into it.
+    for n in ("revoked between invocation and effect (Singletary case 1)", "revoked exactly at the effect time (Singletary case 2)",
+              "revoked between two effects of one invocation (Singletary case 3)", "revoked mid-action, after the propagation window"):
+        BLAME[n] = "server"
+    BLAME["every key on a named operator, none declares skew: action after the revocation beyond any declarable skew"] = "agent"
+    OCA = Signer("observer-controlled-by-agent", ["observer"])
+    keys[OCA.kid] = {**OCA.public(), "controller": "agent:assistant-1"}
+    def own_commit(p, H, signer, observed_by):
+        inv = {k: v for k, v in p["invocations"][0].items() if k != "proof"}
+        p.update(invocations=[H.sign({**inv, "actor": "agent:assistant-1"})])
+        eff = {k: v for k, v in p["effects"][0].items() if k != "proof"}
+        p.update(effects=[signer.sign({**eff, "observed_by": observed_by, "executed": {**eff["executed"], "t": 20}})])
+    add("blame: the call before the revocation, the effect after it, observed by the agent itself", ("violated", "I6"),
+        lambda p, I, H, O, X: (own_commit(p, H, O, "agent:assistant-1"), rev(p, I, 15)))
+    # observed_by names the agent, but observer-1 has no controller: the key decides (5.8.1 rule 3, 5.14 rule 5), so server
+    BLAME["blame: the call before the revocation, the effect after it, observed by the agent itself"] = "server"
+    add("blame: the call before the revocation, the effect after it, on a key the agent controls", ("violated", "I6"),
+        lambda p, I, H, O, X: (own_commit(p, H, OCA, "hook:host"), rev(p, I, 15)))
+    BLAME["blame: the call before the revocation, the effect after it, on a key the agent controls"] = "agent"
+    add("blame: the call before the revocation only by the default bound, the effect long after it", ("violated", "I6"),
+        lambda p, I, H, O, X: named_all(p, I, 20, 5, 7300, exp=9000))
+    BLAME["blame: the call before the revocation only by the default bound, the effect long after it"] = None
     # The validity window on the same clocks (spec 5.12.3, v0.3.10), stafordtituss/amep#67, from Agent Receipts'
     # grounded-tier corpus (agent-receipts/obsigna#1207): nbf and exp are instants on the issuer's clock, an effect's time a
     # reading of its observer's. Within their summed skew of a boundary, whether the effect fell inside is not established.
@@ -1890,7 +1917,11 @@ def vectors():
     add("time: the action's time only from the revoker's own operator", ("unresolved", "I7"), lambda p, *a: time_case(p), facts=AUTH_ONLY)
     add("time: the actor's own receipt after the revocation, no clock bound stated", ("unresolved", "I6"), lambda p, *a: time_case(p, ACT_U), facts=tfacts())
     add("time: the actor's own receipt after the revocation, its clock bound stated", ("violated", "I6"), lambda p, *a: time_case(p, ACT_S),
-        facts=tfacts([f"key_uncompromised:{ACT_S.kid}", f"key_uncompromised:{REVT.kid}"]))
+        facts=tfacts([f"supplier_honest:{OP_G}", f"key_uncompromised:{REVT.kid}"]))
+    # spec 10.5.1 and 5.12.8 (v0.3.35, stafordtituss/amep#168): the receipt key only shares the agent's operator. That is a fact
+    # about who runs the key, not that the agent controlled the commit, so the blame is the server's, and the receipt is the
+    # operator's word (supplier_honest), not an admission against the agent's interest (Kai Karlstrom's review of 76571c9)
+    BLAME["time: the actor's own receipt after the revocation, its clock bound stated"] = "server"
     add("time: the actor's receipt signed by a key whose compromise is recorded before it", ("unresolved", "I7"), lambda p, *a: time_case(p, ACT_L), facts=tfacts())
     add("time: the call commits to an independent timestamp issued after the revocation", ("violated", "I6"), lambda p, *a: time_case(p, fresh=token(TSA1, 20)),
         facts=tfacts([f"timestamp_honest:{TSA1.kid}", f"key_uncompromised:{REVT.kid}"]))
@@ -1967,6 +1998,10 @@ def vectors():
     add("time bounds: the registration governs, and the effect came before it", ("preserved", "-"), lambda p, *a: bound_case(p, "registered"),
         facts={"basis": sorted(["log_time_honest:log:revocations", f"supplier_honest:op:observer-t.example", f"timestamp_honest:{TSA1.kid}"]), "with_notice": None})
     add("time bounds: the registration governs, and the effect came after it", ("violated", "I6"), lambda p, *a: bound_case(p, "registered", effect_t=35))
+    # spec 10.5.1 (v0.3.35, stafordtituss/amep#168): the call at 10 was within authority; the independent observer's record of
+    # the effect is the first to depart, so the blame is the server's
+    BLAME["time bounds: the issuer's stated time governs, and the effect came after it"] = "server"
+    BLAME["time bounds: the registration governs, and the effect came after it"] = "server"
     add("time bounds: a witness quorum governs, and the effect came before the quorum saw it", ("preserved", "-"), lambda p, *a:
         bound_case(p, "witnessed", effect_t=35))
     add("time bounds: a witness quorum governs, and only one witness signed a time", ("unresolved", "I7"), lambda p, *a:

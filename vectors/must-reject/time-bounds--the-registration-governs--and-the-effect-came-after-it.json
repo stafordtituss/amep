@@ -2,7 +2,8 @@
  "name": "time bounds: the registration governs, and the effect came after it",
  "expect": {
   "outcome": "violated",
-  "invariant": "I6"
+  "invariant": "I6",
+  "blame": "server"
  },
  "packet": {
   "mandates": [

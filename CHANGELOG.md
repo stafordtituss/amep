@@ -5,6 +5,21 @@ Specification drafts, conformance-suite versions and package versions are listed
 
 
 
+## Blame for an effect after a revocation when the call came before it (suite v0.3.35, unreleased)
+
+Builds on suite v0.3.34. From Kai Karlstrom's review (stafordtituss/amep#168), after his harness run of the W3C delegation-continuity vectors (w3c-cg/agent-identity#8).
+
+- **One test for "the agent's own" (5.12.8 and blame).** From Kai Karlstrom's review of 76571c9: the admission rule of 5.12.8 and the blame rule used different tests, so one verdict could trust a record as the agent's admission and then use it to blame the server. Both now use the signing key: the invocation's key, or a key whose `controller` is the actor. `observed_by` no longer makes a record the agent's (the key decides, 5.8.1 rule 3), and a key that only shares the agent's operator is that operator's word (`supplier_honest`). Two vectors change: `time--the-actor-s-own-receipt-after-the-revocation--its-clock-bound-stated` (basis now `supplier_honest:op:agent-t.example`, blame `server` as before) and `blame--the-call-before-the-revocation--the-effect-after-it--observed-by-the-agent-itself` (blame `agent` → `server`). No outcome or invariant changes.
+- **Spec 5.12 rule 1 and 10.5.1, blame.** Blame names the party whose own signed record is the first to depart from authority, as 10.5.1 already said. Where the call came before a revocation and only an effect came after it, that record is the effect's, so blame is `server`, not `agent`.
+  - **The agent's own record.** Blame stays `agent` only where the effect record is the agent's own: signed by the invocation's key, naming the invocation's `actor` in `observed_by`, or signed by a key whose `controller` is the `actor`.
+  - **A shared operator alone doesn't move it.** It says who runs the key, not who could stop the commit.
+  - **Notice doesn't move it either.** No AMEP record lets an agent withdraw a call already in flight.
+  - **No blame** where the call's own order against the revocation rests only on the default clock bound.
+- **Spec 5.12.9 rule 1** (middle hops) says the same.
+- **Suite v0.3.35:** 831 core vectors (213 positive, 618 must-reject). 3 are new (`blame--*`), and 8 pin their `blame`: seven move from `agent` to `server`, and one pins none. No outcome or deciding invariant changes. `keys.json` gains one key.
+- **`interop/w3c-agent-identity/delegation-continuity`:** `revoked-between-claim-and-commit` and `middle-hop-revoked` now expect `blame: server`.
+- **Both reference verifiers and the browser build.** **Regenerated:** the site, the MCP bundle, and `interop/verdict-record/` (872 records).
+
 ## The results a call acted on, who was paid, and how long evidence is kept (suite v0.3.34, unreleased)
 
 Builds on suite v0.3.33. Three gaps that no AMEP record covered.
