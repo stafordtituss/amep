@@ -2410,6 +2410,29 @@ def vectors():
     add("a write outside the grant on a call mapped from a provider hint, in an unversioned packet", ("unresolved", "I3"),
         lambda p, I, H, O, X: hint_case(p, I, H, O, versioned=False))
 
+    # 19b. The same, when the call's mapping was approved but not in the revision the packet pins (spec 5.7, 10.2 step
+    # 4, v0.3.37). From the MCP rug-pull cases (interop/mcp-rug-pull, case c4): a tool definition reviewed as revision A
+    # and called under B. Until v0.3.37 the pin mismatch was reported before any receipt was read, so a write an
+    # independent party recorded outside the grant came out unresolved here while the same write on a call nobody had
+    # reviewed came out violated: a stale review earned the softer verdict.
+    def pin_case(p, I, H, O, **kw):
+        hint_case(p, I, H, O, source="curated", **kw)
+        p["pinned_adapters"] = {p["interpretations"][0]["adapter"]: "r8"}   # approved, but not the pinned revision
+
+    add("a write outside the grant, independently observed, on a call whose adapter revision is not the pinned one", ("violated", "I2"),
+        lambda p, I, H, O, X: pin_case(p, I, H, O))
+    BLAME["a write outside the grant, independently observed, on a call whose adapter revision is not the pinned one"] = "agent"
+    add("a write inside the grant on a call whose adapter revision is not the pinned one", ("unresolved", "I3"),
+        lambda p, I, H, O, X: pin_case(p, I, H, O, resource="repo:app/src/auth.ts"))
+    add("a write outside the grant on the actor's own record, on a call whose adapter revision is not the pinned one", ("unresolved", "I3"),
+        lambda p, I, H, O, X: pin_case(p, I, H, O, actor="agent:assistant-1", observed_by="agent:assistant-1"))
+    add("a write outside the grant on an L0 record, on a call whose adapter revision is not the pinned one", ("unresolved", "I3"),
+        lambda p, I, H, O, X: pin_case(p, I, H, O, assurance="L0"))
+    add("a write outside the grant on a receipt bound to another call, on a call whose adapter revision is not the pinned one", ("unresolved", "I3"),
+        lambda p, I, H, O, X: pin_case(p, I, H, O, bound="0" * 64))
+    add("a write outside the grant on a call whose adapter revision is not the pinned one, in an unversioned packet", ("unresolved", "I3"),
+        lambda p, I, H, O, X: pin_case(p, I, H, O, versioned=False))
+
     # 20. Effect closure (spec 5.16, v0.3.26). From an outside review: a server could sign "completed" with an effect count
     # of 1 while an undeclared downstream effect (a webhook, a second email) also happened, and the verdict was preserved.
     # A closure is an independent account, from the executor's egress or from the receiving system, of every outbound
