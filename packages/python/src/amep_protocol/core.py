@@ -2855,7 +2855,8 @@ def holder_of(n) -> str | None:
     return h if isinstance(h, str) and h else None
 
 
-def _observed_beyond_grant(inv, chain, intent, effects, vsig, extra_protected, ctx):
+def _observed_beyond_grant(inv, chain, intent, effects, vsig, extra_protected, ctx,
+                           note=" (independently observed; the call's interpretation is not approved)"):
     """spec 5.7 (v0.3.19): receipts that establish a violation without relying on the call's interpretation. Only a receipt
     from an observer independent of the actor counts here: the actor's own record is an admission only of what it
     declared (spec 8), and what it declared rests on the interpretation that is not approved."""
@@ -2869,7 +2870,6 @@ def _observed_beyond_grant(inv, chain, intent, effects, vsig, extra_protected, c
     except (Malformed, KeyError, TypeError, ValueError, AttributeError):
         return
     nodes = chain + ([intent] if intent else [])
-    note = " (independently observed; the call's interpretation is not approved)"
     for e in effects:
         if not isinstance(e, dict) or e.get("invocation") != inv.get("id"):
             continue
@@ -3097,7 +3097,14 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
             _observed_beyond_grant(inv, chain, intent, effects, vsig, extra_protected, ctx)
         _check(True, "unresolved", "I3", "no approved interpretation", need="interpretation", ref=inv.get("interpretation_ref") or "-")
     pinned = packet.get("pinned_adapters", {})
-    _check(bool(pinned) and pinned.get(interp.get("adapter")) != interp.get("version"), "unresolved", "I3", "adapter revision not approved (pin mismatch)", need="interpretation_pin", ref=inv.get("interpretation_ref") or "-")
+    if pinned and pinned.get(interp.get("adapter")) != interp.get("version"):
+        # spec 5.7 and 10.2 step 4 (v0.3.37): a mapping approved in a revision other than the one the packet pins is not
+        # an approved interpretation either, so what an independent observer recorded still establishes a violation, as
+        # for an unapproved source (v0.3.19). From the MCP rug-pull cases (interop/mcp-rug-pull, c4).
+        if ctx["v03"]:
+            _observed_beyond_grant(inv, chain, intent, effects, vsig, extra_protected, ctx,
+                                   note=" (independently observed; the call's adapter revision is not the pinned one)")
+        _check(True, "unresolved", "I3", "adapter revision not approved (pin mismatch)", need="interpretation_pin", ref=inv.get("interpretation_ref") or "-")
     # 5. attenuation
     for p, c in zip(chain, chain[1:]):
         ok, why = narrower(c["claims"], p["claims"], ctx["v03"])

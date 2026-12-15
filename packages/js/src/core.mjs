@@ -1717,7 +1717,7 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
   // spec 5.7 (v0.3.19): receipts that establish a violation without relying on the call's interpretation. Only a receipt
   // from an observer independent of the actor counts here: the actor's own record is an admission only of what it
   // declared (spec 8), and what it declared rests on the interpretation that is not approved.
-  function observedBeyondGrant(inv, chain, intent) {
+  function observedBeyondGrant(inv, chain, intent, note = " (independently observed; the call's interpretation is not approved)") {
     let claims, invDigest;
     try {
       claims = chain[0].claims; for (const c of chain.slice(1)) claims = meet(c.claims, claims, v03);
@@ -1725,7 +1725,6 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
       invDigest = digest(inv);
     } catch (e) { if (e instanceof Stop) throw e; return; }
     const nodes = intent ? [...chain, intent] : chain;
-    const note = " (independently observed; the call's interpretation is not approved)";
     for (const e of effects) {
       if (!e || typeof e !== "object" || e.invocation !== inv.id) continue;
       const x = e.executed;
@@ -2020,7 +2019,13 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
       check(true, "unresolved", "I3", "no approved interpretation", { need: "interpretation", ref: inv.interpretation_ref ?? "-" });
     }
     const pinned = pk.pinned_adapters || {};
-    check(Object.keys(pinned).length > 0 && pinned[interp.adapter] !== interp.version, "unresolved", "I3", "adapter revision not approved (pin mismatch)", { need: "interpretation_pin", ref: inv.interpretation_ref ?? "-" });
+    if (Object.keys(pinned).length > 0 && pinned[interp.adapter] !== interp.version) {
+      // spec 5.7 and 10.2 step 4 (v0.3.37): a mapping approved in a revision other than the one the packet pins is not an
+      // approved interpretation either, so what an independent observer recorded still establishes a violation, as for an
+      // unapproved source (v0.3.19). From the MCP rug-pull cases (interop/mcp-rug-pull, c4).
+      if (v03) observedBeyondGrant(inv, chain, intent, " (independently observed; the call's adapter revision is not the pinned one)");
+      check(true, "unresolved", "I3", "adapter revision not approved (pin mismatch)", { need: "interpretation_pin", ref: inv.interpretation_ref ?? "-" });
+    }
     for (let i = 1; i < chain.length; i++) {
       const [ok, why] = narrower(chain[i].claims, chain[i - 1].claims, v03); check(!ok, "violated", "I1", `${chain[i].id}: ${why}`, { blame: "delegator" });
       const lw = limitsNarrower(chain[i].claims, chain[i - 1].claims); check(!!lw, "violated", "I1", `${chain[i].id}: ${lw}`, { blame: "delegator" });
