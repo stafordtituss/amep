@@ -5,6 +5,14 @@ Specification drafts, conformance-suite versions and package versions are listed
 
 
 
+## An independent record still decides when the pinned revision doesn't match (suite v0.3.37, unreleased)
+
+Builds on suite v0.3.36. From the MCP rug-pull cases (`interop/mcp-rug-pull`, stafordtituss/amep#196), case c4.
+
+- **Spec 5.7 and 10.2 step 4.** Since v0.3.19, when a call's interpretation is not approved (step 3), a verified receipt from an observer independent of the agent, bound to the call, that records an effect outside the grant decides the result: `violated`, blamed on the agent. Step 4, a mapping approved in a revision other than the one `pinned_adapters` names, reported `unresolved` (I3) before any receipt was read. So a host that had reviewed an older definition of a tool got a softer verdict for an independently observed leak than a host that had reviewed nothing. Step 4 now applies the same rule; with no such receipt it stays `unresolved` (I3), need `interpretation_pin`.
+- **MCP binding, Section 4.** The sentence that a changed definition gives `unresolved` (I3) until it is reviewed now says what an independent observer's record still establishes.
+- **Vectors.** Six new, mirroring v0.3.19's: an independent record of a write outside the grant under a pin mismatch (`violated` I2, blamed on the agent), and five that stay `unresolved` (I3): a write inside the grant, the actor's own record, an L0 record, a receipt bound to another call, and an unversioned packet. No existing vector changes outcome.
+
 ## A delegation signer the key set can't place (suite v0.3.36, unreleased)
 
 Builds on suite v0.3.35. From Matthew Fuchs's cross-check of AMEP against his Lean model of the W3C delegation-continuity use case (agent-action-model `91fb779`, `lake exe amep-runs-check`).
