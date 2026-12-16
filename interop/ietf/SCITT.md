@@ -30,3 +30,7 @@ The two layers compose. Action receipts, under a SCITT profile, can be the effec
 ## Status
 
 This is a mapping. No AMEP SCITT profile is proposed yet. The in-toto statement form is implemented in both reference verifiers, and they produce byte-identical statements across the conformance suite.
+
+## Measurement Capsule example
+
+[Two Issuers and a shared collector](../measurement-capsule/README.md) traces a Measurement Capsule from each Issuer to the source that supplied its observation. A matched control uses two separate acquisition paths. The example accompanies the source-independence question in AMEP §12.5.1.
