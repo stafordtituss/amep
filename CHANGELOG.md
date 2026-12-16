@@ -5,6 +5,17 @@ Specification drafts, conformance-suite versions and package versions are listed
 
 
 
+## Suite manifests: cite a suite version by its digest (unreleased)
+
+The released packages carry suite v0.3.24, so people citing a later suite version have had to give a commit.
+
+- **`tools/suite_manifest.py` (new, standard library only)** lists every file of `vectors/` with the SHA-256 of its bytes and its `expect`. The entries are the leaves of an RFC 9162 Merkle tree, and the suite's root digest is the SHA-256 of the manifest's canonical head (JCS-style), which holds the Merkle root. `--verify` recomputes a checkout against a manifest, `--prove` gives one vector's inclusion proof, and `--check-proof` checks a proof on its own.
+- **`suite/manifests/v0.3.34.json`:** suite v0.3.34 = root `sha256:43b0849430eb48bcfeaada66109cbbfabe88f36a0cade5a2a78b2369c5ccee69` (830 files: 213 positive, 615 must-reject, `keys.json` and one sequence file).
+- **`suite/README.md`** gives the format, how to cite and check a suite version, and the command that would anchor the head in Rekor. Nothing is anchored yet, and the manifest's `anchor` member says so.
+- **Tests:** `python3 -I tools/test_suite_manifest.py`.
+
+No specification or suite change; no vector changes.
+
 ## Release gate: every session of a process must be assessed (unreleased)
 
 `interop/jfrog-ape/release-gate/gate.py` checked that a verdict's packet came from one of the APE evidence's session logs, but not that every session was assessed. So a clean verdict on session 1 passed a process whose session 2 wrote outside the scope.

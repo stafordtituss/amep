@@ -199,6 +199,7 @@ What AMEP can't show is written down, and each limit is pinned by a vector or a 
 |---|---|
 | [`spec/`](spec/) | The core specification, bindings (AuthZEN, MCP, agent hosts) and profiles (Biscuit, Macaroon, PASETO, UCAN, Verifiable Credentials) |
 | [`vectors/`](vectors/) | The conformance suite: positive and must-reject packets. Also on Hugging Face: [stafordtituss/amep-conformance](https://huggingface.co/datasets/stafordtituss/amep-conformance) |
+| [`suite/`](suite/) | One manifest per suite version, with the root digest to cite it by |
 | [`schemas/`](schemas/) | JSON Schemas, one per object, and CDDL |
 | [`packages/python/`](packages/python/) · [`packages/js/`](packages/js/) | The two reference verifiers, with SDK and command-line tool (written separately, by the same author) |
 | [`packages/mcp/`](packages/mcp/) | The verifier and suites as MCP tools |
@@ -228,6 +229,8 @@ CI runs all of these on every push and pull request, and fails if the committed 
 ## Cite
 
 The Zenodo DOI always resolves to the latest version. GitHub's **Cite this repository** button, from [CITATION.cff](CITATION.cff), gives the same entries.
+
+**Citing a suite version.** Cite it by its root digest, which pins every vector's bytes and expected outcome: `AMEP core conformance suite v0.3.34, root sha256:43b0849430eb48bcfeaada66109cbbfabe88f36a0cade5a2a78b2369c5ccee69`. Check it with `python3 -I tools/suite_manifest.py --verify suite/manifests/v0.3.34.json`. [suite/README.md](suite/README.md) explains the format and how to prove that one vector is in a cited suite.
 
 <details>
 <summary><b>BibTeX</b></summary>
