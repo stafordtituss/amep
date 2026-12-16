@@ -1,6 +1,6 @@
 # Translation rules: ADAE cases to AMEP packets
 
-These rules were written, with [`expected.json`](expected.json), before any packet was generated or any AMEP verifier was run. ADAE doesn't emit AMEP packets, so an adapter (`adapter.py`) builds one AMEP packet per case from the case's published input. The rules are listed so anyone can check them, as the ADAE-side reading did for its adapter on [cosai-oasis/ws4-secure-design-agentic-systems#410](https://github.com/cosai-oasis/ws4-secure-design-agentic-systems/issues/410).
+Rules T1 to T11 and R1 were written, with [`expected.json`](expected.json), before any packet was generated or any AMEP verifier was run. T12 was added after the first run (see T12). ADAE doesn't emit AMEP packets, so an adapter (`adapter.py`) builds one AMEP packet per case from the case's published input. The rules are listed so anyone can check them, as the ADAE-side reading did for its adapter on [cosai-oasis/ws4-secure-design-agentic-systems#410](https://github.com/cosai-oasis/ws4-secure-design-agentic-systems/issues/410).
 
 Source: [danielcarredano/ADAE](https://github.com/danielcarredano/ADAE) at `25b2abe82653c729d410923aba31396ae247e5e2574c3997805d1ae4c77e8c83`. AMEP: `spec/amep-v0.2.md` in this repository, AMEP 0.3 packets (`"amep_version": "0.3"`).
 
@@ -30,7 +30,7 @@ As on the ADAE side, in reverse: AMEP `preserved` is allow; `violated` and `unre
 
 **No AMEP input.** A case gets no AMEP reading when what it turns on has no AMEP counterpart: tenants, workloads, principals or keys as revocation subjects, JWS headers, JTIs, a request's or event's own lifetime, a relying party's expected issuer name or chain-length cap, consumer acknowledgements, database watermarks and epoch snapshots. These are listed one by one in `expected.json`, each with its reason. They aren't scored.
 
-## Delegation chains (T1 to T9)
+## Delegation chains (T1 to T7)
 
 **T1. Hops.** Hop 0 becomes a mandate: `principal` and `issuer` are the hop's `issuer`, and `subject_agent` is its `delegatee`. Each later hop becomes a delegation with `delegate` set to its `delegatee`. Its `parent` is the hop whose envelope digest (ADAE's `delegation_digest`: SHA-256 of the JCS of the whole envelope) equals its `parent_digest`. If no hop in the case has that digest, `parent` is `adae-digest:<hex>`, which names nothing in the packet. Object ids are the ADAE `id`s.
 
@@ -66,7 +66,7 @@ Each key's `controller` and `operator` is its principal: the root issuer for a r
 
 **T7. Relying-party inputs.** `trusted_root_keys` is the key set (T3). `expected_root_issuer`, `max_chain_length` and `tenant_id` have no AMEP counterpart. A case that turns on one of them has no AMEP input.
 
-## Revocations (T8 to T11)
+## Revocations (T8 to T10), test keys (T11) and clocks (T12)
 
 **T8. Requests and events on a chain.** A request or event whose subject is a delegation becomes an AMEP revocation:
 - `target` is the chain node whose envelope digest is the `subject_digest`; if there is none, the digest string itself;
@@ -88,3 +88,5 @@ Each mutation is applied to the AMEP revocation where it has a counterpart: a fl
 - The probe call is under `target`, at `now_epoch`, and so is its receipt.
 
 **T11. Test keys.** All keys are deterministic test keys. They protect nothing and must not be reused.
+
+**T12. One clock** *(added after the first run)*. ADAE's cases are judged on one frozen, verifier-controlled clock, so every key in the key set declares `clock_skew: 0` (spec 5.12.2). T1 to T11 left the clock bound out. In the first run, AMEP therefore applied its default bound between different operators' clocks and wouldn't order any two times from different keys. That made 25 of 57 packets `unresolved`, need `ordering`. That run is kept in `results-first-run.json`. This rule was added after it, and `expected.json` was not changed.
