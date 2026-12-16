@@ -5,6 +5,13 @@ Specification drafts, conformance-suite versions and package versions are listed
 
 
 
+## Outside implementations, machine-readable, with a drift check (unreleased)
+
+- **`implementations/` (new):** one file per outside run of AMEP's vectors, with what each implementer reported, against which commit, and per-case pins (the case's SHA-256 and expected result at that commit). Four entries: Nicholas Irving's Rust aauth-response-signer (25 of 25 AAuth response-signing cases at d3a8b21), Tymofii Pidlisnyi's reader written from the specification (5 of 5 commit-record vectors at agent-identity eeeeacf), Daniel Carredano's ADAE adapter (26 agree, 0 diverge, 6 not expressible over 32 at eeeeacf), and Laziz Kironov's live Provenza runs of the import (20 of 20 at 369faf2). Each is `status: reported`, not independently verified, and `listed pending the implementer's OK`: none of them is on the implementations page until they say the entry is right.
+- **`tools/check_implementations.py` (new, standard library only)** compares the pins with the suites as they are now: `current`, `stale` (the case changed since the run), `finding` (a disagreement) or `unchecked`, and lists cases added since a run. Tests: `python3 -I tools/test_check_implementations.py`.
+
+No specification or suite change; no vector changes.
+
 ## Suite manifests: cite a suite version by its digest (unreleased)
 
 The released packages carry suite v0.3.24, so people citing a later suite version have had to give a commit.

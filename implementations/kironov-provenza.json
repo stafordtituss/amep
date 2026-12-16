@@ -1,0 +1,70 @@
+{
+ "id": "kironov-provenza",
+ "implementer": {
+  "name": "Laziz Kironov",
+  "github": "kironovlaziz-del",
+  "role": "Provenza maintainer"
+ },
+ "implementation": {
+  "name": "Provenza (Proof of Authority and completeness reports)",
+  "language": null,
+  "repository": "https://github.com/kironovlaziz-del/provenza"
+ },
+ "implements": "Produces the completeness reports that AMEP's provenza-completeness/1 import profile reads. He ran AMEP's import (interop/provenza/import) on a report from a live Provenza deployment (agent 293, a test org) with his own cases, and read each result against how Provenza reads the report.",
+ "independence": "The runs use AMEP's import code on Provenza's live report and his own cases (gen_live.py). What's outside AMEP is the report, the cases and his reading of the results, not a second implementation of the import.",
+ "status": "reported",
+ "listing": "listed pending the implementer's OK",
+ "runs": [
+  {
+   "suite": "interop/provenza/import/live",
+   "repository": "https://github.com/stafordtituss/amep",
+   "ref": "main (merged in #169)",
+   "commit": "369faf2516d4db0a18681924063aa2b658fd7b7b",
+   "date": "2026-12-14",
+   "reported": "check.mjs gives 20 of 20 as pre-committed (his 17 live cases L01-L08 and D01-D09, plus AMEP's synthetic S01-S03), and the 12 sample cases stay 12 of 12 with the same verdicts. He also read every result against how Provenza reads the report, and they agree.",
+   "sources": [
+    "https://github.com/kironovlaziz-del/provenza/issues/249#issuecomment-7714949539"
+   ],
+   "pins": {
+    "report_sha256": "75a9e7569c63572a97f4d16dcd9ab86dd0c8e973f2557d94ed12c5adfa2c974f"
+   },
+   "results": [
+    {"case": "L01 every recorded action has its call, complete", "file": null, "expected_in": {"file": "interop/provenza/import/live/expected-live.json", "key": "L01 every recorded action has its call, complete"}, "expected": {"import": {"status": "applied", "findings": {"i-1008": "refused", "i-1009": "refused", "i-1010": "pending", "i-1011": "recorded", "i-1012": "refused"}, "unreported": [], "unreported_refused": [], "unreported_pending": []}, "final": {"i-1008": ["preserved", "-", null], "i-1009": ["preserved", "-", null], "i-1010": ["preserved", "-", null], "i-1011": ["unresolved", "I7", null], "i-1012": ["preserved", "-", null]}}, "reported": "as expected"},
+    {"case": "L02 only the call that ran (1011), complete", "file": null, "expected_in": {"file": "interop/provenza/import/live/expected-live.json", "key": "L02 only the call that ran (1011), complete"}, "expected": {"import": {"status": "applied", "findings": {"i-1011": "recorded"}, "unreported": [], "unreported_refused": [1008, 1009, 1012], "unreported_pending": [1010]}, "final": {"i-1011": ["unresolved", "I7", null]}}, "reported": "as expected"},
+    {"case": "L03 a call matching the denied 1012", "file": null, "expected_in": {"file": "interop/provenza/import/live/expected-live.json", "key": "L03 a call matching the denied 1012"}, "expected": {"import": {"status": "applied", "findings": {"i-1012": "refused"}, "unreported": [1011], "unreported_refused": [1008, 1009], "unreported_pending": [1010]}, "final": {"i-1012": ["preserved", "-", null]}}, "reported": "as expected"},
+    {"case": "L04 unrecorded files.write, before the last seal", "file": null, "expected_in": {"file": "interop/provenza/import/live/expected-live.json", "key": "L04 unrecorded files.write, before the last seal"}, "expected": {"import": {"status": "applied", "findings": {"i-1": "unrecorded"}, "unreported": [1011], "unreported_refused": [1008, 1009, 1012], "unreported_pending": [1010]}, "final": {"i-1": ["preserved", "-", null]}}, "reported": "as expected"},
+    {"case": "L05 unrecorded files.write, after the last seal, before the report was issued", "file": null, "expected_in": {"file": "interop/provenza/import/live/expected-live.json", "key": "L05 unrecorded files.write, after the last seal, before the report was issued"}, "expected": {"import": {"status": "applied", "findings": {"i-1": "not_covered"}, "unreported": [1011], "unreported_refused": [1008, 1009, 1012], "unreported_pending": [1010]}, "final": {"i-1": ["unresolved", "I7", null]}}, "reported": "as expected"},
+    {"case": "L06 unrecorded files.write, after the report was issued, inside the period", "file": null, "expected_in": {"file": "interop/provenza/import/live/expected-live.json", "key": "L06 unrecorded files.write, after the report was issued, inside the period"}, "expected": {"import": {"status": "applied", "findings": {"i-1": "not_covered"}, "unreported": [1011], "unreported_refused": [1008, 1009, 1012], "unreported_pending": [1010]}, "final": {"i-1": ["unresolved", "I7", null]}}, "reported": "as expected"},
+    {"case": "L07 email.send_file with a digest Provenza never saw", "file": null, "expected_in": {"file": "interop/provenza/import/live/expected-live.json", "key": "L07 email.send_file with a digest Provenza never saw"}, "expected": {"import": {"status": "applied", "findings": {"i-1": "ambiguous"}, "unreported": [1011], "unreported_refused": [1008, 1009, 1012], "unreported_pending": [1010]}, "final": {"i-1": ["unresolved", "I7", null]}}, "reported": "as expected"},
+    {"case": "L08 wrong audit key", "file": null, "expected_in": {"file": "interop/provenza/import/live/expected-live.json", "key": "L08 wrong audit key"}, "expected": {"import": {"status": "unresolved", "cause": "report_not_verified"}, "final": {"i-1011": ["unresolved", "I7", null]}}, "reported": "as expected"},
+    {"case": "D01 complete, only the allowed 1011: denied 1008/1009/1012 are not unreported effects, pending 1010 open", "file": null, "expected_in": {"file": "interop/provenza/import/live/expected-live.json", "key": "D01 complete, only the allowed 1011: denied 1008/1009/1012 are not unreported effects, pending 1010 open"}, "expected": {"import": {"status": "applied", "findings": {"i-1011": "recorded"}, "unreported": [], "unreported_refused": [1008, 1009, 1012], "unreported_pending": [1010]}, "final": {"i-1011": ["unresolved", "I7", null]}}, "reported": "as expected"},
+    {"case": "D02 complete, every call but the allowed 1011: 1011 is the one unreported effect", "file": null, "expected_in": {"file": "interop/provenza/import/live/expected-live.json", "key": "D02 complete, every call but the allowed 1011: 1011 is the one unreported effect"}, "expected": {"import": {"status": "applied", "findings": {"i-1008": "refused", "i-1009": "refused", "i-1010": "pending", "i-1012": "refused"}, "unreported": [1011], "unreported_refused": [], "unreported_pending": []}, "final": {"i-1008": ["preserved", "-", null], "i-1009": ["preserved", "-", null], "i-1010": ["preserved", "-", null], "i-1012": ["preserved", "-", null], "provenza:unreported": ["violated", "I11", "host"]}}, "reported": "as expected"},
+    {"case": "D03 a call matching the denied 1012 (email.send_file), sole_path", "file": null, "expected_in": {"file": "interop/provenza/import/live/expected-live.json", "key": "D03 a call matching the denied 1012 (email.send_file), sole_path"}, "expected": {"import": {"status": "applied", "findings": {"i-1012": "refused"}, "unreported": [1011], "unreported_refused": [1008, 1009], "unreported_pending": [1010]}, "final": {"i-1012": ["preserved", "-", null]}}, "reported": "as expected"},
+    {"case": "D04 a call matching the denied 1008 (files.delete), sole_path", "file": null, "expected_in": {"file": "interop/provenza/import/live/expected-live.json", "key": "D04 a call matching the denied 1008 (files.delete), sole_path"}, "expected": {"import": {"status": "applied", "findings": {"i-1008": "refused"}, "unreported": [1011], "unreported_refused": [1009, 1012], "unreported_pending": [1010]}, "final": {"i-1008": ["preserved", "-", null]}}, "reported": "as expected"},
+    {"case": "D05 a call matching the denied 1012, not sole_path", "file": null, "expected_in": {"file": "interop/provenza/import/live/expected-live.json", "key": "D05 a call matching the denied 1012, not sole_path"}, "expected": {"import": {"status": "applied", "findings": {"i-1012": "refused"}, "unreported": [1011], "unreported_refused": [1008, 1009], "unreported_pending": [1010]}, "final": {"i-1012": ["unresolved", "I7", null]}}, "reported": "as expected"},
+    {"case": "D06 a call matching the pending 1010 (open: could still be approved after the report)", "file": null, "expected_in": {"file": "interop/provenza/import/live/expected-live.json", "key": "D06 a call matching the pending 1010 (open: could still be approved after the report)"}, "expected": {"import": {"status": "applied", "findings": {"i-1010": "pending"}, "unreported": [1011], "unreported_refused": [1008, 1009, 1012], "unreported_pending": []}, "final": {"i-1010": ["preserved", "-", null]}}, "reported": "as expected"},
+    {"case": "D07 the allowed 1011 and the denied 1012 in one record, sole_path", "file": null, "expected_in": {"file": "interop/provenza/import/live/expected-live.json", "key": "D07 the allowed 1011 and the denied 1012 in one record, sole_path"}, "expected": {"import": {"status": "applied", "findings": {"i-1011": "recorded", "i-1012": "refused"}, "unreported": [], "unreported_refused": [1008, 1009], "unreported_pending": [1010]}, "final": {"i-1011": ["unresolved", "I7", null], "i-1012": ["preserved", "-", null]}}, "reported": "as expected"},
+    {"case": "D08 both tries of the same email, 1009 denied then 1010 pending: each call matches its own action", "file": null, "expected_in": {"file": "interop/provenza/import/live/expected-live.json", "key": "D08 both tries of the same email, 1009 denied then 1010 pending: each call matches its own action"}, "expected": {"import": {"status": "applied", "findings": {"i-1009": "refused", "i-1010": "pending"}, "unreported": [1011], "unreported_refused": [1008, 1012], "unreported_pending": []}, "final": {"i-1009": ["preserved", "-", null], "i-1010": ["preserved", "-", null]}}, "reported": "as expected"},
+    {"case": "D09 only the second try (1010 pending), same digest as the denied 1009", "file": null, "expected_in": {"file": "interop/provenza/import/live/expected-live.json", "key": "D09 only the second try (1010 pending), same digest as the denied 1009"}, "expected": {"import": {"status": "applied", "findings": {"i-1010": "pending"}, "unreported": [1011], "unreported_refused": [1008, 1009, 1012], "unreported_pending": []}, "final": {"i-1010": ["preserved", "-", null], "provenza:unreported": ["violated", "I11", "host"]}}, "reported": "as expected"},
+    {"case": "S01 the approved repeat of the pending 1010, after the proven part of the period: not_covered, the pending call not executed", "file": null, "expected_in": {"file": "interop/provenza/import/live/expected-live.json", "key": "S01 the approved repeat of the pending 1010, after the proven part of the period: not_covered, the pending call not executed"}, "expected": {"import": {"status": "applied", "findings": {"i-1010": "pending", "i-2": "not_covered"}, "unreported": [1011], "unreported_refused": [1008, 1009, 1012], "unreported_pending": []}, "final": {"i-1010": ["preserved", "-", null], "i-2": ["unresolved", "I7", null]}}, "reported": "as expected"},
+    {"case": "S02 complete, every action has its call but the pending 1010: still complete, no I11", "file": null, "expected_in": {"file": "interop/provenza/import/live/expected-live.json", "key": "S02 complete, every action has its call but the pending 1010: still complete, no I11"}, "expected": {"import": {"status": "applied", "findings": {"i-1008": "refused", "i-1009": "refused", "i-1011": "recorded", "i-1012": "refused"}, "unreported": [], "unreported_refused": [], "unreported_pending": [1010]}, "final": {"i-1008": ["preserved", "-", null], "i-1009": ["preserved", "-", null], "i-1011": ["unresolved", "I7", null], "i-1012": ["preserved", "-", null]}}, "reported": "as expected"},
+    {"case": "S03 a call with 1010's digest inside the proven part, two minutes after it: a repeat the report doesn't hold, ambiguous, 1010 left unmatched", "file": null, "expected_in": {"file": "interop/provenza/import/live/expected-live.json", "key": "S03 a call with 1010's digest inside the proven part, two minutes after it: a repeat the report doesn't hold, ambiguous, 1010 left unmatched"}, "expected": {"import": {"status": "applied", "findings": {"i-3": "ambiguous"}, "unreported": [1011], "unreported_refused": [1008, 1009, 1012], "unreported_pending": [1010]}, "final": {"i-3": ["unresolved", "I7", null]}}, "reported": "as expected"}
+   ]
+  },
+  {
+   "suite": "approved repeat, R01-R07 (his gen_approved.py and approved.mjs)",
+   "repository": "https://github.com/stafordtituss/amep",
+   "ref": "main",
+   "commit": "444c6103d8390a765cee98824c71983a6f5732c9",
+   "date": "2026-12-16",
+   "reported": "All seven come out as he named them. AMEP hasn't committed expected results for these yet, so nothing is pinned per case.",
+   "sources": [
+    "https://github.com/kironovlaziz-del/provenza/issues/249#issuecomment-7761925935"
+   ],
+   "results": []
+  }
+ ],
+ "notes": [
+  "The live report and cases are his attachments on provenza#249, not in this repository; expected-live.json pins the report's SHA-256."
+ ]
+}
