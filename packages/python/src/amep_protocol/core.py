@@ -3018,6 +3018,12 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
     limited = [n for n in chain + ([intent] if intent else []) if "limits" in n["claims"]]
     for n in limited:
         check_limits(n["claims"]["limits"])
+    # spec 5.3: depth is an unsigned integer. A negative one passes the strictly-decreasing test of 7.2 and would
+    # stand for no depth at all, so it is malformed, not a smaller bound.
+    for n in chain + ([intent] if intent else []):
+        d = n["claims"].get("depth", 0)
+        _check(isinstance(d, bool) or not isinstance(d, (int, float)) or not float(d).is_integer() or d < 0,
+               "unresolved", "I7", f"{n['id']}: depth must be a non-negative integer", need="well_formed_evidence", ref=n['id'])
     if not ctx["v03"]:
         # grants are an AMEP 0.3 member. Ignored, as v0.2 ignores unknown members, they could widen authority the
         # producer meant to narrow, so an unversioned packet that uses them is malformed instead.

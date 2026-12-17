@@ -1939,6 +1939,12 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
     const nodes = [...chain, ...(intent ? [intent] : [])];
     const limited = nodes.filter(x => "limits" in x.claims);
     for (const x of limited) checkLimits(x.claims.limits);
+    // spec 5.3: depth is an unsigned integer. A negative one passes the strictly-decreasing test of 7.2 and would
+    // stand for no depth at all, so it is malformed, not a smaller bound.
+    for (const x of nodes) {
+      const d = "depth" in x.claims ? x.claims.depth : 0;
+      check(!Number.isInteger(d) || d < 0, "unresolved", "I7", `${x.id}: depth must be a non-negative integer`, { need: "well_formed_evidence", ref: x.id });
+    }
     // grants are an AMEP 0.3 member. Ignored, as v0.2 ignores unknown members, they could widen authority the
     // producer meant to narrow, so an unversioned packet that uses them is malformed instead.
     if (!v03) for (const x of nodes)

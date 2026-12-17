@@ -5,6 +5,16 @@ Specification drafts, conformance-suite versions and package versions are listed
 
 
 
+## A negative or fractional delegation depth is malformed (unreleased)
+
+Spec 5.3 says `depth` is an unsigned integer, but neither reference verifier checked it. A delegation with `depth: -1` (or `0.5`) under a parent with `depth: 1` passed the strictly-decreasing rule of 7.2 and read as `preserved`. Found by the ADAE cross-reading (`interop/adae`, case `vectors/delegation/invalid/hop-gap`).
+
+- **Both verifiers** now return `unresolved` (I7), need `well_formed_evidence`, for any mandate, delegation or intent whose `depth` isn't a non-negative integer.
+- **Two new must-reject vectors:** `delegation-with-a-negative-depth` and `delegation-with-a-fractional-depth`. Both are schema-invalid by design. No existing vector changes.
+- **The ADAE cross-reading:** rerun on the fixed verifiers, only `hop-gap` changes, from `preserved` to `unresolved` (I7). That turns it from a divergence into an agreement with ADAE.
+
+No normative change: the spec only gains the two vectors in its Appendix B index.
+
 ## Release gate: every session of a process must be assessed (unreleased)
 
 `interop/jfrog-ape/release-gate/gate.py` checked that a verdict's packet came from one of the APE evidence's session logs, but not that every session was assessed. So a clean verdict on session 1 passed a process whose session 2 wrote outside the scope.

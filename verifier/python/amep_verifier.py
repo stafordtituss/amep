@@ -234,6 +234,12 @@ def vectors():
         p.update(delegations=[I.sign({**p["delegations"][0], "claims": claims_of(p, "delegations", depth=0)})]),
         p["delegations"].append(I.sign({"id": "d-2", "kind": "delegation", "parent": "d-1", "claims": claims_of(p, "delegations", exp=80, depth=0)})),
         p.update(invocations=[H.sign({**p["invocations"][0], "authority_ref": "d-2"})])))
+    # spec 5.3: depth is an unsigned integer. -1 and 0.5 both pass 7.2's strictly-decreasing test under depth 1, so
+    # without the type check they would read as a bound of nothing (found by the ADAE cross-reading, interop/adae).
+    add("delegation with a negative depth", ("unresolved", "I7"), lambda p, I, H, O, X: p.update(
+        delegations=[I.sign({**p["delegations"][0], "claims": claims_of(p, "delegations", depth=-1)})]))
+    add("delegation with a fractional depth", ("unresolved", "I7"), lambda p, I, H, O, X: p.update(
+        delegations=[I.sign({**p["delegations"][0], "claims": claims_of(p, "delegations", depth=0.5)})]))
     add("intent reference unresolved", ("unresolved", "I7"), lambda p, I, H, O, X: p.update(invocations=[H.sign({**p["invocations"][0], "intent_ref": "n-404"})]))
     add("unsigned intent", ("unresolved", "I7"), lambda p, I, H, O, X: (
         p.update(intents=[{"id": "n-2", "kind": "intent", "claims": {"actions": ["fs.write"], "resources": ["repo:app/src/*"], "data": ["source->internal"], "ceiling": "write_local", "exp": 90}}]),
