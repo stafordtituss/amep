@@ -16,7 +16,8 @@ Checks, in order. The first that fails ends with REFUSE (exit 3), before any pol
   4. Each verdict is re-checked, not trusted: the packet and key set hash to the digests the verdict names, the packet
      was derived from this APE evidence and one of its session logs, and re-running the AMEP reference verifier on the
      packet gives the same record.
-  5. Coverage: every session log the APE evidence declares in sessionsLogs[] is assessed exactly once. With
+  5. Coverage: every session log the APE evidence declares in sessionsLogs[] is assessed exactly once. Every entry
+     must carry its own sha256 digest; an entry with none, or with the same digest as another, is refused. With
      --required-sessions, every session the orchestrator lists must also be declared by the APE evidence and assessed;
      the evidence's own list can't vouch for sessions it leaves out. That file is the gate operator's trusted input
      (JSON {"commit": ..., "sessions": [sessionId, ...]}), not something the agent's side supplies.
@@ -83,7 +84,14 @@ def main(argv=None) -> int:
         return refuse("not APE agentic process evidence")
     trusted = json.load(open(a.verifier_keys))
     keys = json.load(open(a.keys))
-    declared = {e.get("digest", {}).get("sha256"): e.get("uri", "") for e in ape["predicate"].get("sessionsLogs", [])}
+    declared = {}     # session-log sha256 -> uri; refuse a list that can't be counted one session per entry
+    for i, e in enumerate(ape["predicate"].get("sessionsLogs", []), 1):
+        sha = (e.get("digest") or {}).get("sha256") if isinstance(e, dict) else None
+        if not isinstance(sha, str) or not sha:
+            return refuse(f"sessionsLogs[] entry {i} has no sha256 digest, so no assessment can be matched to it")
+        if sha in declared:
+            return refuse(f"sessionsLogs[] entry {i} names the same session log as an earlier entry (sha256 {sha})")
+        declared[sha] = e.get("uri", "")
     if not declared:
         return refuse("the APE evidence declares no session logs")
 
