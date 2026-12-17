@@ -1,0 +1,37 @@
+{
+ "about": "AMEP's expected reading of Appendix A.8 (Revocation Statement) of draft-thaha-scitt-agent-execution-evidence, vectors at commit 8def88a of github.com/devinwarp/sijil-ietf. Written from the AMEP spec before any verifier was run on the packet. Do not edit after the fact: if a verifier disagrees, the disagreement is the finding.",
+ "source": {
+  "repository": "https://github.com/devinwarp/sijil-ietf",
+  "commit": "8def88a2b5a30193238dec7c86f574a74c99e684",
+  "files": {
+   "vectors/agent-credential.cose": "c5244f19affe7869c7831f7232e28cc2df7f0d552d3ac2479045e957cc709ceb",
+   "vectors/agent-credential-revocation.cose": "1a6bda1673530e924da2f34f326226a3aefce2cf244cea9c447846f659f3eca5",
+   "vectors/complete-bundle.cbor": "51bc26aa687da306e4cd3d441f9cb7db276e1ca24bded5f3dd205e44b27fd159",
+   "vectors/vectors.txt": "594f4ef6fe5160b3de70c986708094d7adcf95b25e19b6091b26ca1e05a2071f"
+  }
+ },
+ "amep": {
+  "spec": "spec/amep-v0.2.md at 1ed4874 (suite v0.3.39)",
+  "packet_version": "0.3"
+ },
+ "draft_expected": {
+  "statement": "(paraphrased) A Bundle that holds this statement with a Receipt fails step 4 with E_CREDENTIAL, even though the revocation's iat is after the ts of every receipt in Appendix A.",
+  "where": "draft -03, Appendix A.8; vectors/test_bundle.py at 8def88a, case 'Appendix A revocation of the credential', expects (4, E_CREDENTIAL)",
+  "step": 4,
+  "code": "E_CREDENTIAL",
+  "scope": "the whole Bundle: every receipt fails, whatever its time"
+ },
+ "expected": {
+  "results": {
+   "i-seq1": {"outcome": "preserved", "invariant": "-", "blame": null, "gaps": []},
+   "i-seq3": {"outcome": "preserved", "invariant": "-", "blame": null, "gaps": []}
+  },
+  "verdict": {"outcome": "preserved", "invariant": "-"},
+  "revocation_counted": "r-a8 verifies and is not listed in any result's ignored member",
+  "why": {
+   "i-seq1": "Inference call at 2026-09-21T14:30:00.120Z. The revocation's t is 2026-09-22T14:13:20Z, 85,399.88 s later. Rule 1 of spec 5.12 (I6) needs a revocation at or before the call or its effect, so it does not apply. The mandate names no status_ref, so rule 3 needs no status. No operators are named and no clock_skew is declared, so the times are compared as given (5.12.2, last paragraph). Class read, so I10 does not apply. One effect, within the mandate's window and claims.",
+   "i-seq3": "send_invoice call at 2026-09-21T14:30:09Z, effect recorded by the receiving party at 2026-09-21T14:30:09.050Z, both at least 85,390 s before the revocation's t. Class external_send, so I10 applies: the effect is signed by the serving party's key, not the key that signed the call, and names an observed_by other than the actor, at L3. Otherwise as i-seq1."
+  }
+ },
+ "compared_members": ["outcome", "invariant", "blame", "gaps", "verdict.outcome", "verdict.invariant", "r-a8 not ignored"]
+}
