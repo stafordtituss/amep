@@ -39,6 +39,10 @@ The receiver countersigns the sender's signed statement, signature included, not
 
 The kind, the signer and the hold came from [DigiTrans's answer on #212](https://github.com/stafordtituss/amep/issues/212#issuecomment-7792906509): in DigiTrust the receiver countersigns the exact signed assessment with the key it used for its first answers, a missing acknowledgment leaves the assessment intact, and a step that requires one is held until it matches. [Brennan Zambo's comment](https://github.com/stafordtituss/amep/issues/212#issuecomment-7792944202), from the AER-1 side, gave the split in rules 2 and 3 (an unlisted key is ignored, a bound key signing the wrong content is the violation), kept the requirement in the grant and its absence on the later call, and reported the whole-pair swap from a2aproject/A2A#2647 that k4 encodes. Neither has run these cases; they're AMEP's reading of what they described.
 
+### Worked example: DigiTrust's acknowledgment (credit: DigiTrans LLC)
+
+With DigiTrans's permission ([#212](https://github.com/stafordtituss/amep/issues/212#issuecomment-7793024126)), `k1` and `k11` follow the public design DigiTrans described for DigiTrust: the receiver countersigns the exact signed assessment with the same key it used for its first answers in that exchange. The records are fictional. The acknowledgment confirms receipt of that exact assessment and nothing more; any later action needs its own evidence (`k2`).
+
 ## Cases
 
 See [`expected.json`](expected.json) for each case's scenario, results and reasoning.
