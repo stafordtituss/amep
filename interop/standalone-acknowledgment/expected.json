@@ -15,7 +15,7 @@
   "R3 match": "statement_digest must be the digest of a verified call statement in the packet that is bound to the named call (5.14 rule 2). A bound key countersigning any other statement for the named call is violated (I4), blamed on transport, as c3c of #210. The acknowledged call keeps its own verdict.",
   "R4 unknown call": "An acknowledgment naming a call that is not in the packet is listed in 'ignored', cause call_not_in_packet. Nothing relied on it, so unlike c3b of #210 it raises no gap.",
   "R5 missing": "A missing acknowledgment changes nothing for the call it would have acknowledged (c3a of #210).",
-  "R6 required": "A mandate or delegation MAY carry acknowledgment: {required: true, keys?: [kid]}. Under it, every earlier call named in a call's results_received (5.14.2) needs an acknowledgment that counts (R2, R3) with t at or before the later call's t. Otherwise the later call is unresolved (I7), need acknowledgment, naming the earlier call: held, never violated for being early. The earlier call keeps its own verdict.",
+  "R6 required": "A mandate or delegation MAY carry acknowledgment: {required: true, keys?: [kid]}. Under it, every earlier call named in a call's results_received (5.14.2) needs an acknowledgment that counts (R2, R3) with t at or before the later call's t. Otherwise the later call is unresolved (I7), need acknowledgment, naming the earlier call. An observed later call still ran; the result says the required acknowledgment is missing or late. Never violated on timing alone. The earlier call keeps its own verdict.",
   "R7 fallback": "A receiver that cannot countersign the statement MAY give acknowledges.result_digest and exchange ids instead of statement_digest. It counts when result_digest matches the bound statement's and the exchange ids match the acknowledged invocation's signed correlation. Limit: the exchange binding then rests on ids the parties write themselves, not on the sender's signature."
  },
  "ids": {
@@ -134,7 +134,7 @@
    },
    "acknowledgments": {},
    "rules": ["R6", "R5"],
-   "why": "The requirement is in the grant, and its absence lands on the later call's reliance: held, unresolved (I7), need acknowledgment, naming the assessment. The assessment keeps its own verdict, as in k9."
+   "why": "The requirement is in the grant, and its absence lands on the later call's reliance: unresolved (I7), need acknowledgment, naming the assessment. The assessment keeps its own verdict, as in k9."
   },
   "k11-required-and-matching": {
    "scenario": "k10 plus the acknowledgment of k1 (t 115, before the queueing call).",
@@ -156,7 +156,7 @@
    },
    "acknowledgments": {"ack-0042": "counts"},
    "rules": ["R6", "12.4.1 (timing alone is never violated)"],
-   "why": "The acknowledgment still shows receipt (it counts), but not before the step that required it, so the step stays held: unresolved (I7), with cause after_the_call so the reader sees it exists. Not violated: the requirement is a hold, and AMEP doesn't charge a violation on timing alone. This is the case most open to argument; see the README."
+   "why": "The acknowledgment still shows receipt (it counts), but not before the step that required it, so the queueing call, which was observed, is unresolved (I7), cause after_the_call: required acknowledgment recorded too late. Not violated: AMEP doesn't charge timing alone, and violated would need a gate's signed decision letting the call through without it (as 5.12.6). Settled with Brennan Zambo and DigiTrans on #212; see the README."
   },
   "k13-byte-identical-replies": {
    "scenario": "Two exchanges, task-a-0042 and task-d-0042, each assess the file, and the registry's replies carry nothing specific to the exchange, so both statements have the same result_digest. Their statements differ in invocation_digest. The acknowledgment countersigns task-a's statement. The mandate requires acknowledgment, and the queueing call names task-d's assessment in results_received.",
@@ -168,7 +168,7 @@
    },
    "acknowledgments": {"ack-0042": "counts"},
    "rules": ["R3", "R6"],
-   "why": "Countersigning the signed statement, not the reply digest, binds the acknowledgment to task-a's exchange even though the replies are byte-identical. It does not stand in for task-d, so the call relying on task-d is held."
+   "why": "Countersigning the signed statement, not the reply digest, binds the acknowledgment to task-a's exchange even though the replies are byte-identical. It does not stand in for task-d, so the call relying on task-d is unresolved (I7)."
   },
   "k14-exchange-ids-only": {
    "scenario": "k11, but the receiver can't countersign the statement: the acknowledgment carries acknowledges.result_digest and exchange {task_id: task-a-0042, message_id: msg-task-a-0042-reply}, and the assessment invocation carries the same ids in its signed correlation.",
