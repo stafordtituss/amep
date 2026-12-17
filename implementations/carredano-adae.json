@@ -10,8 +10,8 @@
   "language": null,
   "repository": "https://github.com/danielcarredano/ADAE"
  },
- "implements": "ADAE's delegation and revocation decisions (delegation attestation with cascading revocation), and, in ADAE#53 (open), a signed commit record and commit ordering against a hop's revocation. The adapter maps AMEP's delegation-continuity vectors into ADAE.",
- "independence": "A different engine with its own rules, run by its author. In his words, one run by the ADAE author, not an independent check. The adapter is published on ADAE's draft PR #50 at 505b45d (folder interop/amep, with the script, per-vector results and run steps); it needs ADAE#52 at 3c30e2d and ADAE#53 at 230a544, none of them merged yet.",
+ "implements": "ADAE's delegation and revocation decisions (delegation attestation with cascading revocation), and, in danielcarredano/ADAE#53 (open), a signed commit record and commit ordering against a hop's revocation. The adapter maps AMEP's delegation-continuity vectors into ADAE.",
+ "independence": "A different engine with its own rules, run by its author. In his words, one run by the ADAE author, not an independent check. The adapter is published on draft danielcarredano/ADAE#50 at 505b45d (folder interop/amep, with the script, per-vector results and run steps); it needs danielcarredano/ADAE#52 at 3c30e2d and danielcarredano/ADAE#53 at 230a544, none of them merged yet.",
  "status": "reported",
  "listing": "confirmed by the implementer on 2026-12-16, cosai-oasis/ws4-secure-design-agentic-systems#410 (comment 7783194516), with the wording kept as is",
  "runs": [
@@ -44,6 +44,7 @@
  ],
  "notes": [
   "After this run, agent-identity d6faa04 added revoked-3602s-before-commit-one-precision-unstated, where AMEP gives violated (I6) and ADAE unresolved, need ordering: a difference by design, recorded there with a link to his test. It isn't part of the run above.",
-  "He reran the published adapter (ADAE#50 at 505b45d) against eeeeacf and got the same 26 agree, 0 diverge, 6 not expressible; with --strict-null, 25, 1 and 6 (cosai#410, comment 7784186006)."
+  "He reran the published adapter (danielcarredano/ADAE#50 at 505b45d) against eeeeacf and got the same 26 agree, 0 diverge, 6 not expressible; with --strict-null, 25, 1 and 6 (cosai#410, comment 7784186006).",
+  "He checked this entry on #209 and confirmed it accurate (cosai-oasis/ws4-secure-design-agentic-systems#410, comment 7793218226), and asked for full danielcarredano/ADAE#N references. He also confirmed #208 and #213 change no ADAE claim."
  ]
 }
