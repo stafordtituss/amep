@@ -12,7 +12,7 @@
  "implements": "Reading AMEP evidence packets from the specification text: signatures, witness quorum and log inclusion, as exercised by the five commit-record vectors.",
  "independence": "Written from the specification, by someone other than AMEP's author. The reader isn't published, so the run can't be repeated by others yet.",
  "status": "reported",
- "listing": "listed pending the implementer's OK",
+ "listing": "confirmed by the implementer on 2026-12-16, cosai-oasis/ws4-secure-design-agentic-systems#410 (comment 7783801113)",
  "runs": [
   {
    "suite": "test-materials/delegation-continuity (the five commit-record vectors)",
@@ -34,6 +34,7 @@
   }
  ],
  "notes": [
-  "His question in the same comment, on missing clock precision, led to the 3600 s / 3602 s pair (agent-identity 50a1f3a, then d6faa04). Those two came after his run."
+  "His question in the same comment, on missing clock precision, led to the 3600 s / 3602 s pair (agent-identity 50a1f3a, then d6faa04). Those two came after his run.",
+  "At his request: AI assisted the evaluation."
  ]
 }

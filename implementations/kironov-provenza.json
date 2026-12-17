@@ -7,13 +7,13 @@
  },
  "implementation": {
   "name": "Provenza (Proof of Authority and completeness reports)",
-  "language": null,
+  "language": "Python (the server and provenza_audit.py); Go (the sensor and proxy)",
   "repository": "https://github.com/kironovlaziz-del/provenza"
  },
  "implements": "Produces the completeness reports that AMEP's provenza-completeness/1 import profile reads. He ran AMEP's import (interop/provenza/import) on a report from a live Provenza deployment (agent 293, a test org) with his own cases, and read each result against how Provenza reads the report.",
  "independence": "The runs use AMEP's import code on Provenza's live report and his own cases (gen_live.py). What's outside AMEP is the report, the cases and his reading of the results, not a second implementation of the import.",
  "status": "reported",
- "listing": "listed pending the implementer's OK",
+ "listing": "confirmed by the implementer on 2026-12-16, kironovlaziz-del/provenza#249 (comment 7786489504)",
  "runs": [
   {
    "suite": "interop/provenza/import/live",
@@ -61,10 +61,14 @@
    "sources": [
     "https://github.com/kironovlaziz-del/provenza/issues/249#issuecomment-7761925935"
    ],
-   "results": []
+   "results": [],
+   "pins": {
+    "report_sha256": "ae18822f7aa95847b05b5acb2dddd2a8eeb58fc3f4e98ee00f967384d8339f84"
+   }
   }
  ],
  "notes": [
-  "The live report and cases are his attachments on provenza#249, not in this repository; expected-live.json pins the report's SHA-256."
+  "The live report and cases are his attachments on provenza#249, not in this repository; expected-live.json pins the report's SHA-256.",
+  "D06's name still reads \"open: could still be approved\", from before a pending action was settled as never running. Its expected result already reads that way; the name is kept as history so case names stay fixed."
  ]
 }
