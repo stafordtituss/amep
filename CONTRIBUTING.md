@@ -30,6 +30,7 @@ python -I tools/permutation_check.py        # every verdict is independent of th
 node verifier/browser/build.mjs && node verifier/browser/test_page.mjs
 python tools/validate_schemas.py
 python -I tools/vector_index.py --check
+python -I tools/suite_manifest.py --check  # after changing vectors/, bump the suite version and run it with --write
 python -I paper/eval/mutation.py --check
 python -I tools/build_site.py --check   # after changing the spec or site/pages/, run it without --check
 ```
