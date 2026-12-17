@@ -71,6 +71,18 @@ PROCESSES = {
                                ("9e1a3c5d-7f0b-4d2e-8a6c-0e2a4c6e8a53", "preserved")],
                   "undeclared": "c7e9a1b3-5d7f-4e0a-9c2e-4a6c8e0a2c64"},
 }
+# APE evidence whose sessionsLogs[] can't be counted. Both declare two sessions; the gate must refuse the evidence
+# rather than count sessions by a broken list.
+#   repeated-digest     the second entry carries the first session log's digest, so one assessment of session 1
+#                       would count for both.
+#   undigested-session  the second entry has no sha256 digest. `unlinked` is session 1's packet with its session-log
+#                       digest removed, so it names no session log and would count for the undigested entry.
+MALFORMED = {
+    "repeated-digest": {"commit": "b1d3f5a7c9e0b2d4f6a8c0e2b4d6f8a0c2e4b6d8",
+                        "sessions": ["2f4a6c8e-0b1d-4e3f-a5c7-9e1b3d5f7a85", "6a8c0e2b-4d5f-4a7b-9c1e-3f5a7c9e1b96"]},
+    "undigested-session": {"commit": "c3e5a7b9d1f2c4e6a8b0d2f4c6e8a0b2d4f6c8e0",
+                           "sessions": ["0d2f4a6c-8e9b-4d1f-a3c5-7e9a1c3e5a07", "e4a6c8e0-2b3d-4f5a-8b7d-9f1a3c5e7a18"]},
+}
 PROVIDER = {"harness": {"name": "example-ide", "version": "1.4.0"},
             "agent": {"id": AGENT_ID, "name": "example-coding-agent", "version": "2.1"},
             "languageModels": [{"inferenceProvider": "example-llm/coder-large",
@@ -276,8 +288,11 @@ def build() -> tuple[dict, dict]:
              "delegation-scope.json": dump(scope)}
     statements = {}
     verifier = {"name": "amep-protocol", "version": amep_protocol.__version__}
-    def assess(evidence: bytes, log: bytes, receipts: list, commit: str, d: str):
-        packet = dump(convert(evidence, log, scope, receipts))
+    def assess(evidence: bytes, log: bytes, receipts: list, commit: str, d: str, unlink: bool = False):
+        packet = convert(evidence, log, scope, receipts)
+        if unlink:
+            del packet["x-ape"]["sessionLog"]["sha256"]
+        packet = dump(packet)
         st = statement(packet, ks, evaluate_text(packet.decode(), ks), verifier,
                        subjects=[{"name": f"https://{REPO}/commit/{commit}", "digest": {"gitCommit": commit}}])
         files.update({f"{d}/ape-session-log.json": log, f"{d}/observer-records.json": dump(receipts),
@@ -305,6 +320,25 @@ def build() -> tuple[dict, dict]:
             # The orchestrator's own list of the sessions this release needs, trusted by the gate's operator.
             files[f"{proc}/required-sessions.json"] = dump({"commit": c["commit"], "sessions": sids})
             files[f"{proc}/required-sessions-extra.json"] = dump({"commit": c["commit"], "sessions": sids + [c["undeclared"]]})
+
+    for proc, c in MALFORMED.items():
+        sids = c["sessions"]
+        logs = [dump(session_log(s, c["commit"])) for s in sids]
+        ev = process_evidence(c["commit"], sids, logs, files["delegation-scope.json"],
+                              summary=f"{len(sids)} sessions implemented token-bucket rate limiting on POST "
+                                      "/api/orders, added tests, and ran `npm run format`.")
+        declared = ev["predicate"]["sessionsLogs"]
+        if proc == "repeated-digest":
+            declared[1]["digest"] = dict(declared[0]["digest"])
+        else:
+            del declared[1]["digest"]
+        evidence = dump(ev)
+        files[f"{proc}/ape-process-evidence.json"] = evidence
+        statements[f"{proc}-session-1.json"] = assess(evidence, logs[0], observer_records("preserved"), c["commit"],
+                                                       f"{proc}/session-1")
+        if proc == "undigested-session":
+            statements[f"{proc}-unlinked.json"] = assess(evidence, logs[0], observer_records("preserved"), c["commit"],
+                                                          f"{proc}/unlinked", unlink=True)
     return files, statements
 
 

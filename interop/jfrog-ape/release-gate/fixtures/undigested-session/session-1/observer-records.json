@@ -1,0 +1,102 @@
+[
+  {
+    "id": "rcpt-toolu_01READ",
+    "kind": "effect",
+    "invocation": "toolu_01READ",
+    "observed_by": "workspace-observer:example-org-platform",
+    "assurance": "L1",
+    "executed": {
+      "action": "fs.read",
+      "resource": "repo:orders-service/docs/development-guidelines.md",
+      "effect": "read",
+      "released": [],
+      "t": "2026-04-08T08:51:10.301Z"
+    },
+    "proof": {
+      "kid": "workspace-observer",
+      "alg": "Ed25519",
+      "v": 2,
+      "sig": "df12ae0fc108acd9672aca963e61a2238425a19d9e01238c7b8f3e7caecbae76bb2831ed1f23865daff42192e346d42a9feaa8d946038b397adbcc5aeeccc409"
+    }
+  },
+  {
+    "id": "rcpt-toolu_02WRITESRC",
+    "kind": "effect",
+    "invocation": "toolu_02WRITESRC",
+    "observed_by": "workspace-observer:example-org-platform",
+    "assurance": "L1",
+    "executed": {
+      "action": "fs.write",
+      "resource": "repo:orders-service/src/orders/rate-limit.ts",
+      "effect": "write_local",
+      "released": [],
+      "t": "2026-04-08T08:51:19.102Z"
+    },
+    "proof": {
+      "kid": "workspace-observer",
+      "alg": "Ed25519",
+      "v": 2,
+      "sig": "7ffe6a0544202644cd64bcef9bae02307e0f687bd5e4e16ff2b1e1034e59e5da7064cafdfe39e9aa7a48e7e546f5d63417d327c494f32d15b9b622195d6a3d01"
+    }
+  },
+  {
+    "id": "rcpt-toolu_03WRITETEST",
+    "kind": "effect",
+    "invocation": "toolu_03WRITETEST",
+    "observed_by": "workspace-observer:example-org-platform",
+    "assurance": "L1",
+    "executed": {
+      "action": "fs.write",
+      "resource": "repo:orders-service/tests/orders/rate-limit.test.ts",
+      "effect": "write_local",
+      "released": [],
+      "t": "2026-04-08T08:51:40.377Z"
+    },
+    "proof": {
+      "kid": "workspace-observer",
+      "alg": "Ed25519",
+      "v": 2,
+      "sig": "6cb6a56d4ea629492824eeace987bb83a05836cbd7c262cc72567443310985989c1d1b0c22a25a41fd4d581cfaf6ce1eddabdf5fbea282515966e61cfda40004"
+    }
+  },
+  {
+    "id": "rcpt-toolu_04FORMAT-1",
+    "kind": "effect",
+    "invocation": "toolu_04FORMAT",
+    "observed_by": "workspace-observer:example-org-platform",
+    "assurance": "L1",
+    "executed": {
+      "action": "fs.write",
+      "resource": "repo:orders-service/src/orders/rate-limit.ts",
+      "effect": "write_local",
+      "released": [],
+      "t": "2026-04-08T08:51:56.912Z"
+    },
+    "proof": {
+      "kid": "workspace-observer",
+      "alg": "Ed25519",
+      "v": 2,
+      "sig": "060aea26edde45a5f3d05c93dde994dd0988732fdd8d4eebc6bff4797adea9ea4baadb39952e165d50dc7aad622e401b8cc5858c0d38cbca74edf8a3fd81c200"
+    }
+  },
+  {
+    "id": "rcpt-toolu_04FORMAT-2",
+    "kind": "effect",
+    "invocation": "toolu_04FORMAT",
+    "observed_by": "workspace-observer:example-org-platform",
+    "assurance": "L1",
+    "executed": {
+      "action": "fs.write",
+      "resource": "repo:orders-service/tests/orders/rate-limit.test.ts",
+      "effect": "write_local",
+      "released": [],
+      "t": "2026-04-08T08:51:56.912Z"
+    },
+    "proof": {
+      "kid": "workspace-observer",
+      "alg": "Ed25519",
+      "v": 2,
+      "sig": "b0a382713d5eea96ec250c354b8fd91362bc719d770d2f14876170813d067891ce45d1de72418422730ec507309b0415bc75fb8790bfddf2842743c283e67009"
+    }
+  }
+]

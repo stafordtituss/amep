@@ -137,6 +137,31 @@
         "exit": 3,
         "reason": "subject"
       }
+    },
+    "repeated-digest": {
+      "ape": "repeated-digest",
+      "assessments": [
+        "repeated-digest/session-1"
+      ],
+      "note": "The APE evidence declares two sessions with the same session-log digest; one assessment must not count for both.",
+      "gate": {
+        "decision": "REFUSE",
+        "exit": 3,
+        "reason": "same session log"
+      }
+    },
+    "undigested-session": {
+      "ape": "undigested-session",
+      "assessments": [
+        "undigested-session/session-1",
+        "undigested-session/unlinked"
+      ],
+      "note": "The APE evidence declares a session with no sha256 digest; a packet that names no session-log digest must not cover it.",
+      "gate": {
+        "decision": "REFUSE",
+        "exit": 3,
+        "reason": "no sha256 digest"
+      }
     }
   },
   "packets": {
@@ -155,6 +180,18 @@
       "invariant": "-"
     },
     "two-clean/session-2": {
+      "outcome": "preserved",
+      "invariant": "-"
+    },
+    "repeated-digest/session-1": {
+      "outcome": "preserved",
+      "invariant": "-"
+    },
+    "undigested-session/session-1": {
+      "outcome": "preserved",
+      "invariant": "-"
+    },
+    "undigested-session/unlinked": {
       "outcome": "preserved",
       "invariant": "-"
     }
