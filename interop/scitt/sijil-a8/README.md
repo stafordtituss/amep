@@ -1,6 +1,6 @@
 # Appendix A.8 of draft-thaha-scitt-agent-execution-evidence, read by AMEP
 
-A joint test with **Shameer Thaha** and **Shaibi Shamsudeen**, authors of [draft-thaha-scitt-agent-execution-evidence](https://github.com/devinwarp/sijil-ietf). They accepted the offer to run the Appendix A.8 vector, the revocation of an Agent Credential, through AMEP's two reference verifiers and publish both readings side by side. The revocation vector itself was contributed to the draft by Tymofii Pidlisnyi.
+A joint test with **Shameer Thaha** and **Shaibi** (S. Shamsudeen in the draft), authors of [draft-thaha-scitt-agent-execution-evidence](https://github.com/devinwarp/sijil-ietf). They accepted the offer to run the Appendix A.8 vector, the revocation of an Agent Credential, through AMEP's two reference verifiers and publish both readings side by side. The revocation vector itself was contributed to the draft by Tymofii Pidlisnyi.
 
 **Inputs.** The vectors at commit [`8def88a`](https://github.com/devinwarp/sijil-ietf/tree/8def88a2b5a30193238dec7c86f574a74c99e684/vectors) of github.com/devinwarp/sijil-ietf. At that commit the references between statements use the statement digest: the SHA-256 of the Signed Statement as registered, with its unprotected header replaced by the empty map. The revocation's `subject_digest` is `c5244f19…709ceb`, which is the SHA-256 of `vectors/agent-credential.cose`. The reason code (1, key-compromise) and `iat` (1790086400, 2026-09-22T14:13:20Z) are as in -03. File hashes are in [`expected.json`](expected.json).
 
