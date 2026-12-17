@@ -1,0 +1,195 @@
+{
+ "amep_version": "0.3",
+ "mandates": [
+  {
+   "id": "m-cred",
+   "kind": "mandate",
+   "principal": "acme-finance.example",
+   "issuer": "https://harness.example/issuer",
+   "subject_agent": "wimse://agents.example.com/agent/billing-assistant",
+   "claims": {
+    "actions": [
+     "*"
+    ],
+    "resources": [
+     "*"
+    ],
+    "ceiling": "financial",
+    "exp": "2026-10-21T14:13:20Z",
+    "nbf": "2026-09-21T14:13:20Z"
+   },
+   "x-sijil": {
+    "file": "vectors/agent-credential.cose",
+    "aee_type": 1,
+    "statement_digest": "c5244f19affe7869c7831f7232e28cc2df7f0d552d3ac2479045e957cc709ceb"
+   },
+   "proof": {
+    "kid": "sijil-harness",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "38a06c88198b2688518bb8351ca8a2ac94b9aa1c50aa958f052efd6dafa5bc3936123abaffefa84da8a19ed03d8f211b36c8572103bc1978562f654f5f0b8a04"
+   }
+  }
+ ],
+ "interpretations": [
+  {
+   "id": "a-1",
+   "kind": "interpretation",
+   "source": "curated",
+   "adapter": "sijil-a8-import",
+   "version": "1",
+   "proof": {
+    "kid": "sijil-harness",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "7ecee4c1517a09f26fb7b3500b7829b10e0eb0dd133772ca197f78e8d6b411bdea795af155b3081ed7e5b4abacca80328bcd458e0b5f6709ecd1a6c41b194706"
+   }
+  }
+ ],
+ "invocations": [
+  {
+   "id": "i-seq1",
+   "kind": "invocation",
+   "authority_ref": "m-cred",
+   "interpretation_ref": "a-1",
+   "t": "2026-09-21T14:30:00.120Z",
+   "actor": "wimse://agents.example.com/agent/billing-assistant",
+   "declared": {
+    "action": "model.infer",
+    "resource": "model:example-model-2026-06",
+    "effect": "read"
+   },
+   "x-sijil": {
+    "source": "vectors/complete-bundle.cbor",
+    "seq": 1,
+    "record_type": 3,
+    "decision": 1,
+    "ts": 1790001000120,
+    "record_hash": "3d3b1f63cb07c710049eed093e439600464a47a36b37175372e1fc734f6d39a9"
+   },
+   "proof": {
+    "kid": "sijil-harness",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "0fc55a935f3ec4b52bb6dbe9e99f04d36641f8665bf9447e5e6fca9e2ed5bbd093047736f9866c5321672cdd07e74090f761fa0b16958d3af417a4089b72ea05"
+   }
+  },
+  {
+   "id": "i-seq3",
+   "kind": "invocation",
+   "authority_ref": "m-cred",
+   "interpretation_ref": "a-1",
+   "t": "2026-09-21T14:30:09Z",
+   "actor": "wimse://agents.example.com/agent/billing-assistant",
+   "declared": {
+    "action": "http.post",
+    "resource": "https://api.customer.example/invoices",
+    "effect": "external_send"
+   },
+   "x-sijil": {
+    "source": "vectors/complete-bundle.cbor",
+    "seq": 3,
+    "record_type": 4,
+    "decision": 1,
+    "ts": 1790001009000,
+    "record_hash": "6724c98d2b78fe984db24ce2d8cb63cc214171928ec4f9ebb09770e3d9196fa7",
+    "confirm_seq": 2,
+    "target": "send_invoice",
+    "txn": "txn-0001",
+    "call_digest": "544d017602d3f2c25b263dc8b8a7c124a27f447f9820363ba99793d5baeda60f",
+    "confirm": {
+     "source": "vectors/complete-bundle.cbor",
+     "seq": 2,
+     "record_type": 4,
+     "decision": 3,
+     "ts": 1790001000350,
+     "record_hash": "7df8cc808530b8a02e78f723ddcda32645e14c66dd61b8525279fa94118f9ec9"
+    }
+   },
+   "proof": {
+    "kid": "sijil-harness",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "d5fc31dd49bd7291f73b2f5383ec6bfdb06d5f7c93ece84d1b142db693cfbb690eff9a2c8c4e12c6f448225816495862d5e88f53152a492dd874017b4520990e"
+   }
+  }
+ ],
+ "effects": [
+  {
+   "id": "e-seq1",
+   "kind": "effect",
+   "invocation": "i-seq1",
+   "observed_by": "https://harness.example/issuer",
+   "assurance": "L1",
+   "executed": {
+    "action": "model.infer",
+    "resource": "model:example-model-2026-06",
+    "effect": "read",
+    "released": [],
+    "t": "2026-09-21T14:30:00.120Z"
+   },
+   "x-sijil": {
+    "seq": 1,
+    "note": "the Evidence Service's own record of the inference"
+   },
+   "proof": {
+    "kid": "sijil-harness",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "5aa11456929247b9907937172d954ecbe547359a0a24ffc2198457ed32c301a540831f1487d7caf95b129c0ad1e96fde415750baae19d6f479f8f7d67710090a"
+   }
+  },
+  {
+   "id": "e-adm0",
+   "kind": "effect",
+   "invocation": "i-seq3",
+   "observed_by": "https://api.customer.example/evidence",
+   "assurance": "L3",
+   "executed": {
+    "action": "http.post",
+    "resource": "https://api.customer.example/invoices",
+    "effect": "external_send",
+    "released": [],
+    "t": "2026-09-21T14:30:09.050Z"
+   },
+   "x-sijil": {
+    "source": "vectors/vectors.txt, A.6 Admission receipt seq 0",
+    "record_type": 7,
+    "decision": 1,
+    "ts": 1790001009050,
+    "target": "POST /invoices",
+    "txn": "txn-0001",
+    "caller_ref_record_hash": "6724c98d2b78fe984db24ce2d8cb63cc214171928ec4f9ebb09770e3d9196fa7"
+   },
+   "proof": {
+    "kid": "sijil-serving",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "fc48f2f826a3a13856cf14703e1d82029fc1e05e1efb9999514bd8dfedfbe107dbc1183d9a300c67f34b74f13e4255e193b8749036d5103925c371a766a30a01"
+   }
+  }
+ ],
+ "revocations": [
+  {
+   "id": "r-a8",
+   "kind": "revocation",
+   "target": "m-cred",
+   "t": "2026-09-22T14:13:20Z",
+   "reason": "agent key compromised (reason_code 1, key-compromise)",
+   "x-sijil": {
+    "file": "vectors/agent-credential-revocation.cose",
+    "aee_type": 8,
+    "statement_digest": "1a6bda1673530e924da2f34f326226a3aefce2cf244cea9c447846f659f3eca5",
+    "subject_digest": "c5244f19affe7869c7831f7232e28cc2df7f0d552d3ac2479045e957cc709ceb",
+    "reason_code": 1,
+    "iat": 1790086400
+   },
+   "proof": {
+    "kid": "sijil-harness",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "6bb845963480664d611e0c6502f0cc386ff9f39fe93a0151b5d595bf0df719be81b4b544c25dcb7e7b0bfeed2e41dfa4c5059303114cd2d7b37b23d7bb27ab07"
+   }
+  }
+ ]
+}
