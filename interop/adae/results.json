@@ -4,11 +4,11 @@
  "verifiers_agree": true,
  "verifier_disagreements": [],
  "counts": {
-  "agree": 43,
-  "diverge": 14,
+  "agree": 44,
+  "diverge": 13,
   "no_amep_input": 98
  },
- "as_expected": "56/57",
+ "as_expected": "57/57",
  "cases": [
   {
    "suite": "delegation-v1",
@@ -569,22 +569,24 @@
    "adae_expected": "invalid (linkage)",
    "packet": "packets/vectors/delegation__invalid__hop-gap.json",
    "amep": {
-    "outcome": "preserved",
-    "invariant": "-",
-    "needs": [],
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "needs": [
+     "well_formed_evidence"
+    ],
     "blame": null,
     "ignored": [],
-    "reason": "continuity preserved"
+    "reason": "node-2: depth must be an unsigned integer"
    },
-   "amep_decision": "allow",
+   "amep_decision": "deny",
    "adae_decision": "deny",
-   "relation": "diverge",
+   "relation": "agree",
    "expected_relation": "agree",
    "expected_amep": {
     "outcome": "unresolved",
     "invariant": "I7"
    },
-   "as_expected": false
+   "as_expected": true
   },
   {
    "suite": "vectors/delegation",
