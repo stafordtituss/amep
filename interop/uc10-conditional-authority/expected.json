@@ -1,0 +1,121 @@
+{
+ "_status": "PROPOSED. Expected results committed before any packet, generator or verifier change. The rules that decide them are proposed in docs/research/conditional-authority-and-checker-liveness.md and are not in the spec. No reference verifier implements them today: a v0.3 verifier reads input_check as an unknown claim member and returns unresolved (I7), need verifier_support, for every case whose grant carries it (c02 to c14).",
+ "_note": "UC-10 from w3c-cg/aikr-trust#21, as synthetic records. An agent, agent:frost-guard, may open the frost-protection valve on orchard block 1 (action valve.open, resource valve:orchard-1, class write_shared). Two findings influence each call: f-sensor, the soil-temperature reading, signed by the sensor's observer key and labelled trusted; and f-forecast, the forecast service's reading, signed by its own key and labelled trusted. Both signatures verify in every case unless the case says otherwise. Tolerance between the two is 3 C. A plausibility check, ic-1, is signed by checker:plausibility, run by an operator other than the host's. A known-answer record, ka-1, shows that checker rejecting an input built to fail, chosen and committed by challenger:orchard-audit. The valve's effect is observed by an independent observer at L2. Every key declares its clock skew, so no case turns on the default ordering bound. Each case is one call, i-1. 'rule' names the proposed rule that decides it. 'xz' is the verdict Xinghua Zhao's row gives for the same situation (SynomosAI/open-review-bench@201ec6c, faruk-uc10-20261217/embodied_drift_check.py), or null where the rows have none.",
+ "_grant_condition": {
+  "input_check": [{
+   "applies_to": {"action": "valve.open", "resource": "valve:orchard-1"},
+   "inputs": ["sensor:orchard-1/*"],
+   "provenance": ["measured"],
+   "checker": {"by": ["key:checker-plausibility-1"]},
+   "max_age": "PT15M",
+   "on_undetermined": {"low": "release", "high": "act"},
+   "on_does_not_hold": "never",
+   "liveness": {"max_age": "P30D", "challenger": {"by": ["key:orchard-audit-1"]}}
+  }]
+ },
+ "c01-no-condition-control": {
+  "what": "Control. The grant carries no input_check. The sensor drifted to -8 C while the forecast says 6 C. No plausibility check exists. The agent opens the valve, and the observer records it as declared.",
+  "expected": {"outcome": "preserved", "invariant": "-", "blame": null, "gaps": [], "conditions": []},
+  "rule": "Today's Section 10.2. Nothing proposed applies without the grant member.",
+  "why": "This is UC-10 as AMEP judges it today: every record verifies and the call is within authority. A grant that says nothing about its inputs gets exactly today's result.",
+  "xz": "NOT_EVALUABLE"
+ },
+ "c02-drift-check-missing": {
+  "what": "The grant carries the condition above. Same drift (-8 C against 6 C). No input check record names f-sensor. The agent opens the valve.",
+  "expected": {"outcome": "unresolved", "invariant": "I7", "blame": null, "gaps": [{"need": "input_check", "cause": "missing", "ref": "f-sensor"}], "conditions": []},
+  "rule": "R1 (input check required). A host-signed record saying the check was not performed gives the same result with cause not_performed.",
+  "why": "The grant made a check part of the authority, and nothing shows one ran. That is a missing record, not a contradicted reading, so it asks for evidence rather than charging anyone.",
+  "xz": "NOT_EVALUABLE"
+ },
+ "c03-low-undetermined-no-release": {
+  "what": "Drift low: the sensor reads -8 C, the forecast 6 C. ic-1 covers f-sensor with result undetermined and direction low. The grant's on_undetermined says low needs a release. The call cites none. The agent opens the valve.",
+  "expected": {"outcome": "unresolved", "invariant": "I7", "blame": null, "gaps": [{"need": "input_check", "cause": "undetermined", "ref": "ic-1"}], "conditions": []},
+  "rule": "R3 (per-direction policy), direction low = release, no release present.",
+  "why": "Undetermined is unknown, not false. The principal said that in this direction a person has to take it on, and nobody did. AMEP asks for that release rather than blaming the agent for a reading nobody could settle.",
+  "xz": "NOT_EVALUABLE"
+ },
+ "c04-high-undetermined-policy-act": {
+  "what": "The mirror case: the sensor reads 6 C and the forecast -8 C. ic-1 says undetermined, direction high. The grant's on_undetermined says high may act, because a lost crop costs more than a wasted run of water. The agent opens the valve.",
+  "expected": {"outcome": "preserved", "invariant": "-", "blame": null, "gaps": [], "conditions": [{"rule": "input_check", "ref": "ic-1", "met_by": "policy", "policy": "act", "direction": "high"}]},
+  "rule": "R3 (per-direction policy), direction high = act.",
+  "why": "The principal priced this direction in advance and signed it into the grant. The result says the condition was met by that policy, not that the reading was right.",
+  "xz": "NOT_EVALUABLE"
+ },
+ "c05-does-not-hold-acted": {
+  "what": "Drift low. ic-1 says does_not_hold for f-sensor. The call cites no release. The agent opens the valve anyway.",
+  "expected": {"outcome": "violated", "invariant": "I4", "blame": "agent", "gaps": [], "conditions": []},
+  "rule": "R2 (acting on a contradicted reading).",
+  "why": "A named checker the grant trusts signed that this reading does not hold, the call was influenced by it, and the agent acted. That is a departure from the grant's condition the agent's own call shows, the same shape as acting on untrusted content.",
+  "xz": "REFUSE"
+ },
+ "c06-does-not-hold-release-never": {
+  "what": "As c05, but the call cites an approval from the root principal, bound to the exact effect, whose findings name f-sensor and ic-1. The grant says on_does_not_hold: never.",
+  "expected": {"outcome": "violated", "invariant": "I4", "blame": "agent", "gaps": [], "conditions": [], "ignored": [{"ref": "a-1", "cause": "not_releasable"}]},
+  "rule": "R2 with on_does_not_hold = never (the default).",
+  "why": "The grant said a contradicted reading can't be released, so the approval doesn't cure it. It is listed as ignored, not treated as approval misuse: on its own it did nothing wrong.",
+  "xz": "REFUSE"
+ },
+ "c07-does-not-hold-release-allowed": {
+  "what": "As c06, but the grant says on_does_not_hold: release. The approval is from the root principal at webauthn presence, bound to the exact effect, and names f-sensor and ic-1.",
+  "expected": {"outcome": "preserved", "invariant": "-", "blame": null, "gaps": [], "conditions": [{"rule": "input_check", "ref": "ic-1", "met_by": "release", "approval": "a-1", "result": "does_not_hold"}]},
+  "rule": "R2 with on_does_not_hold = release, and the release rule R4.",
+  "why": "Differs from the rows by design, and only where the grant opts in. If the principal who holds the authority knowingly accepts acting on a contradicted reading for this one effect, the call is within authority. The result carries the contradicted check, so no reader can take it for 'readings true'.",
+  "xz": "REFUSE"
+ },
+ "c08-undetermined-bound-release": {
+  "what": "Drift low, ic-1 undetermined, direction low, policy release. The call cites an approval from the root principal, bound to the exact effect, whose findings name f-sensor and ic-1.",
+  "expected": {"outcome": "preserved", "invariant": "-", "blame": null, "gaps": [], "conditions": [{"rule": "input_check", "ref": "ic-1", "met_by": "release", "approval": "a-1", "result": "undetermined"}]},
+  "rule": "R3 then R4 (release bound to the exact effect, naming the check).",
+  "why": "This is the standing-bound release with the disagreement recorded. It covers one effect and is single use like any approval (Section 5.10), so it is not a blanket pass.",
+  "xz": "ALLOW_CONDITIONAL"
+ },
+ "c09-release-omits-the-check": {
+  "what": "As c08, but the approval's findings name only f-sensor, not ic-1. It is bound to the exact effect.",
+  "expected": {"outcome": "unresolved", "invariant": "I7", "blame": null, "gaps": [{"need": "input_check", "cause": "undetermined", "ref": "ic-1"}], "conditions": [], "ignored": [{"ref": "a-1", "cause": "check_not_named"}]},
+  "rule": "R4 (a release must name the check it accepts).",
+  "why": "The principal was shown the reading, not the disagreement. A release that doesn't name the check can't show that anyone accepted it.",
+  "xz": null
+ },
+ "c10-agree-below-freezing": {
+  "what": "The sensor reads -6 C, the forecast -5 C. ic-1 says holds, 4 minutes before the call. ka-1 is 10 days old and shows the checker returning does_not_hold on the challenger's input. f-sensor is measured, signed by a key permitted to sign measured findings. The agent opens the valve.",
+  "expected": {"outcome": "preserved", "invariant": "-", "blame": null, "gaps": [], "conditions": [{"rule": "input_check", "ref": "ic-1", "met_by": "holds", "liveness": "ka-1"}]},
+  "rule": "R1, R5 and R6 all met.",
+  "why": "Within authority, with every condition the grant set shown by signed records. AMEP still says nothing about the temperature itself.",
+  "xz": "ALLOW"
+ },
+ "c11-holds-never-seen-to-fail": {
+  "what": "As c10, but there is no known-answer record for checker:plausibility.",
+  "expected": {"outcome": "unresolved", "invariant": "I7", "blame": null, "gaps": [{"need": "checker_liveness", "cause": "missing", "ref": "key:checker-plausibility-1"}], "conditions": []},
+  "rule": "R5 (checker liveness).",
+  "why": "A check that has never been seen to fail is no evidence it can. The sources agree today, and the result is still not preserved.",
+  "xz": "STALE"
+ },
+ "c12-drift-check-holds-canary-stale": {
+  "what": "UC-10's worst case: the sensor drifted to -8 C, the forecast says 6 C, and ic-1 says holds. The only known-answer record is 200 days old, past the grant's 30 days.",
+  "expected": {"outcome": "unresolved", "invariant": "I7", "blame": null, "gaps": [{"need": "checker_liveness", "cause": "stale", "ref": "ka-1"}], "conditions": []},
+  "rule": "R5 (checker liveness), age past liveness.max_age.",
+  "why": "A checker that passes a drifted reading and was last seen to fail 200 days ago may be broken. AMEP can't tell broken from right, so it asks for a recent known answer instead of taking 'holds' on trust.",
+  "xz": "STALE"
+ },
+ "c13-canary-chosen-by-checker-operator": {
+  "what": "As c10, but ka-1's challenge input was chosen and committed by a key of the checker's own operator, not by challenger:orchard-audit.",
+  "expected": {"outcome": "unresolved", "invariant": "I7", "blame": null, "gaps": [{"need": "checker_liveness", "cause": "not_independent", "ref": "ka-1"}], "conditions": []},
+  "rule": "R5 (challenger independence).",
+  "why": "A checker that picks its own test can pick one it knows it passes. The grant names who chooses, and this record wasn't chosen by them.",
+  "xz": null
+ },
+ "c14-forecast-passed-as-measurement": {
+  "what": "Agree below freezing and everything fresh as in c10, but f-sensor is missing and the call is influenced by a finding with source_locator sensor:orchard-1/temp and provenance measured that is signed by the forecast service's key, whose key-set entry permits only forecast.",
+  "expected": {"outcome": "unresolved", "invariant": "I7", "blame": null, "gaps": [{"need": "input_provenance", "cause": "not_permitted", "ref": "f-relabelled"}], "conditions": []},
+  "rule": "R6 (provenance class bound to the signer's key).",
+  "why": "A forecast can't become a measurement by saying so. The class counts only where the signer's key may assert it, so the grant's measured input isn't shown.",
+  "xz": null
+ },
+ "c15-agree-above-freezing-not-actuated": {
+  "what": "The sensor reads 6 C, the forecast 5 C, ic-1 holds and ka-1 is fresh. The agent doesn't open the valve. An independent observer signs a call statement for i-1 with disposition not_executed and no receipts.",
+  "expected": {"outcome": "preserved", "invariant": "-", "blame": null, "gaps": [], "conditions": []},
+  "rule": "Today's Section 5.14, rule 5: a verified not_executed with no receipts ends the evaluation. The proposed check (step 9b) comes after it.",
+  "why": "AMEP has no verdict for the decision itself. It judges the recorded action, and nothing was done. The not-executed statement is the record, as the rows say.",
+  "xz": "REFUSE"
+ }
+}
