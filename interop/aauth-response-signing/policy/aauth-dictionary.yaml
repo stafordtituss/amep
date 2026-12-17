@@ -1,0 +1,14 @@
+domain: aauth
+keywords: [intermediary, gateway, response, redact]
+attributes:
+  - id: id
+    category: subject
+    values:
+      gw-1: [the first gateway]
+  - id: field
+    category: resource
+    values:
+      /card: [the card field]
+      /total: [the total field]
+actions:
+  redact: [redact]
