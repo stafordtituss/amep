@@ -56,10 +56,17 @@
   "xz": "REFUSE"
  },
  "c07-does-not-hold-release-allowed": {
-  "what": "As c06, but the grant says on_does_not_hold: release. The approval is from the root principal at webauthn presence, bound to the exact effect, and names f-sensor and ic-1.",
+  "what": "As c06, but the grant says on_does_not_hold: release. The approval is from the root principal at webauthn presence, bound to the exact effect, and names f-sensor, ic-1, the result it releases (does_not_hold) and its direction (high).",
   "expected": {"outcome": "preserved", "invariant": "-", "blame": null, "gaps": [], "conditions": [{"rule": "input_check", "ref": "ic-1", "met_by": "release", "approval": "a-1", "result": "does_not_hold"}]},
-  "rule": "R2 with on_does_not_hold = release, and the release rule R4.",
-  "why": "Differs from the rows by design, and only where the grant opts in. If the principal who holds the authority knowingly accepts acting on a contradicted reading for this one effect, the call is within authority. The result carries the contradicted check, so no reader can take it for 'readings true'.",
+  "rule": "R2 with on_does_not_hold = release, and the release rule R4 (which requires the released result and direction).",
+  "why": "Differs from the rows by design, and only where the grant opts in. If the principal who holds the authority knowingly accepts acting on a contradicted reading for this one effect, the call is within authority. The result carries the contradicted check, so no reader can take it for 'readings true'. After Xinghua Zhao's review (aikr-trust#21), the release must name the result it overrides and its direction, so it can't be a blanket override (c07b).",
+  "xz": "REFUSE"
+ },
+ "c07b-release-names-a-different-result": {
+  "what": "As c07, but the approval names ic-1 as releasing an undetermined result (low), from an earlier check, while ic-1 now says does_not_hold (high).",
+  "expected": {"outcome": "violated", "invariant": "I4", "blame": "agent", "gaps": [], "ignored": [{"ref": "a-1", "cause": "result_not_named"}]},
+  "rule": "R4: a release counts only for the check result and direction it names; R2 then applies.",
+  "why": "Raised by Xinghua Zhao on aikr-trust#21: a release given for an unknown reading must not carry over to a contradicted one. Without this, c07 would be a blanket override wearing a bound release's clothes.",
   "xz": "REFUSE"
  },
  "c08-undetermined-bound-release": {

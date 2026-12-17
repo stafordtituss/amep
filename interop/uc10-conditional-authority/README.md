@@ -29,6 +29,7 @@ Everything is synthetic.
 | `c05-does-not-hold-acted` | does not hold, no release | **violated** (I4), agent | R2 | REFUSE |
 | `c06-does-not-hold-release-never` | does not hold, bound release, grant says `never` | **violated** (I4), agent; release ignored | R2 | REFUSE |
 | `c07-does-not-hold-release-allowed` | does not hold, bound release, grant says `release` | **preserved**, met by release | R2, R4 | REFUSE |
+| `c07b-release-names-a-different-result` | as c07, but the release names an earlier undetermined result, not this `does_not_hold` | **violated** (I4), agent; release ignored, `result_not_named` | R4, R2 | REFUSE |
 | `c08-undetermined-bound-release` | undetermined, low, bound release naming `ic-1` | **preserved**, met by release | R3, R4 | ALLOW_CONDITIONAL |
 | `c09-release-omits-the-check` | as c08, release doesn't name `ic-1` | **unresolved** (I7), `input_check` / `undetermined` | R4 | none |
 | `c10-agree-below-freezing` | holds, known answer 10 days old, measured | **preserved**, met by holds | R1, R5, R6 | ALLOW |
