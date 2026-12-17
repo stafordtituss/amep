@@ -5,6 +5,29 @@ Specification drafts, conformance-suite versions and package versions are listed
 
 
 
+## A depth that isn't an unsigned integer, and the default-bound reason text (suite v0.3.38, unreleased)
+
+Proposed as suite v0.3.38, after the open #187 (v0.3.35), #192 (v0.3.36) and #201 (v0.3.37); renumber if they land in another order.
+
+- **Spec 7.2, a malformed `depth` (clarified).** Section 5.3 types `depth` as an unsigned integer, but neither reference verifier checked it. They checked only that a child's depth is below its parent's and that depth 0 isn't delegated, so a hop at −1 could keep delegating at −2, −3 and so on, past the depth-0 stop. A negative, fractional or non-numeric `depth`, on a mandate, a delegation or an intent, is now `unresolved` (I7), need `well_formed_evidence`, `ref` the node. `1.0` is the integer 1. Found by the ADAE cross-reading (#203, case `hop-gap`). A string depth also split the verifiers: Python gave `unresolved` (I7) from a type error, with the gap on the invocation, and JavaScript gave `preserved`.
+- **The default-bound reason (5.12.2 and 5.12.3, v0.3.20).** Where one key declares its skew and the other doesn't, the reason said the order rested on "the default Ns bound ..., which neither key declares". It now names the key that declares none, and the default it takes for it. The text is unchanged where both keys are silent. Reasons aren't part of any expected result, so no vector changes.
+- **The ordering gap's basis, pinned.** A session read the result's `basis` as empty for a call an hour after a revocation, with one key declaring 1 s and the other silent. Both verifiers already put the order on the gap (`bound` 6, `basis` `default`, each source's bound, `apparent_order`, `margin`), as 5.12.2 says. The result's own `basis` (5.12.8) names the trust assumptions of an order that was decided, and this one wasn't. A new vector pins the gap.
+- **Suite v0.3.38:** 837 core vectors (214 positive, 623 must-reject), 9 new: six malformed depths, one depth written `1.0`, and the two one-key-silent ordering cases. No existing outcome changes. `keys.json` gains one key.
+- **Both reference verifiers, the browser build** and the regenerated site, MCP bundle and `interop/verdict-record/` (878 records). The schemas already typed `depth` as an integer of at least 0, so the six malformed depths are schema-invalid by design (53 in all). `tools/validate_schemas.py`'s built-in validator took `1.0` for a non-integer, where JSON Schema (and the `jsonschema` package) count any number with a zero fractional part; it now agrees.
+- **`interop/owasp-agentic-evidence/results.json`:** one reason now names `host-pdp` as the key at the default. #203's `hop-gap` now comes out `unresolved` (I7), as its `expected.json` says, in both verifiers.
+
+## Release gate: every session of a process must be assessed (unreleased)
+
+`interop/jfrog-ape/release-gate/gate.py` checked that a verdict's packet came from one of the APE evidence's session logs, but not that every session was assessed. So a clean verdict on session 1 passed a process whose session 2 wrote outside the scope.
+
+- **The gate now takes one verdict and packet pair per session.** It refuses unless every session in `sessionsLogs[]` is assessed exactly once, and the worst verdict decides: any `violated` is REJECT, then any `unresolved` is HOLD, and PASS only if all are `preserved`.
+- **`--required-sessions` (new)** takes the orchestrator's own list of the sessions a release needs. Every listed session must be declared and assessed, so a session the APE evidence leaves out is caught too.
+- **New fixtures:** `two-sessions` (one clean session and one that rewrites `config/prod/limits.yaml`) and `two-clean`, with seven new cases, committed as expected results before the gate changed. Against the old gate, four of them failed. The existing cases reproduce byte for byte, and both reference verifiers agree on every packet.
+- **`interop/jfrog-ape/gate.py`** (the earlier example) now refuses any process that doesn't declare exactly one session, and checks that the packet is about that session.
+- **The README** now states what a release gate can't do: undo an action already taken, run an approval workflow, or find sessions the evidence and orchestrator don't name. The observer receipts are fixtures.
+
+No specification or suite change; no existing vector changes.
+
 ## The results a call acted on, who was paid, and how long evidence is kept (suite v0.3.34, unreleased)
 
 Builds on suite v0.3.33. Three gaps that no AMEP record covered.

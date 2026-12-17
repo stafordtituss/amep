@@ -45,6 +45,8 @@ For the MCP server: `PYTHONPATH=packages/python/src:packages/mcp/src python -m u
 
 Contributors are named in the release notes and in `NOTICE`. A contribution that substantially shapes a specification text or a paper is credited as co-authorship of that text, by agreement. If you implement AMEP, tell us and we will list your implementation in the README.
 
+Commit authors and `Co-authored-by` trailers are for people. If you used AI assistants or other tools to prepare a contribution, please say so in the pull request description rather than in a commit trailer: the disclosure stays with the change, and the repository's contributor list stays a list of people. CI checks commits for this (`tools/attribution_check.py --commits`).
+
 ## Conduct
 
 Be kind, assume good faith, and keep discussion on the technical substance. Report problems privately to the maintainer at stafordtituss@gmail.com.

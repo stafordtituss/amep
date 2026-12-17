@@ -1,0 +1,22 @@
+name: commit attribution
+
+# Fails a pull request whose commits credit an AI product or tool as an author: a Co-authored-by trailer, a
+# "Generated with ..." line, or an AI author or committer. The file check in conformance.yml covers file contents;
+# this covers the commits themselves, which GitHub turns into its contributors list.
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  commits:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: No AI or tool credited in this pull request's commits
+        run: python -I tools/attribution_check.py --commits "origin/${{ github.base_ref }}..${{ github.event.pull_request.head.sha }}"

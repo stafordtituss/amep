@@ -116,6 +116,16 @@
   ],
   "operator": "op:agent-runtime-c.example"
  },
+ "issuer-operator-d-declares-1s": {
+  "kid": "issuer-operator-d-declares-1s",
+  "alg": "Ed25519",
+  "x": "f444c62c897a131da0582a4d1dee27219e7de2f9534b43947567dbd937611ddc",
+  "roles": [
+   "issuer"
+  ],
+  "operator": "op:authority-d.example",
+  "clock_skew": 1
+ },
  "bank-observer-1": {
   "kid": "bank-observer-1",
   "alg": "Ed25519",

@@ -44,7 +44,9 @@ The host signs, inside each invocation, the Provenza input digest it sent: `"x-p
 
 Nothing else changes. A `recorded` action doesn't make a call `preserved`: Provenza records a decision and digests, not a receipt AMEP can check against the declared effect.
 
-**Decisions** were added after Laziz Kironov's live run (provenza#249). His 17 cases on agent 293's report, and their expected results committed before the change, are in [`live/`](live/). A first reading left a pending action without a call open (`unresolved`, I11); his reply on how approval works in Provenza corrected that, again with the expected results committed first. Three synthetic cases on the same report (`live/gen_synthetic.py`) cover a repeat after the proven stretch, a complete record missing only the pending action, and a call with the pending action's digest at another time. A repeat the report itself holds needs a report from the gateway.
+**Decisions** were added after Laziz Kironov's live run (provenza#249). His 17 cases on agent 293's report, and their expected results committed before the change, are in [`live/`](live/). A first reading left a pending action without a call open (`unresolved`, I11); his reply on how approval works in Provenza corrected that, again with the expected results committed first. Three synthetic cases on the same report (`live/gen_synthetic.py`) cover a repeat after the proven stretch, a complete record missing only the pending action, and a call with the pending action's digest at another time.
+
+**An approved repeat on a live report.** Laziz Kironov then ran one on the same deployment (provenza#249): agent 293's e-mail of a file from outside its work folder was held for a person (1055, `pending_approval`), approved with a passkey, and made again within the hour (1056, `allowed`, `approval.granted`, same input digest, at its own time). His seven cases R01-R07, on that report (`live/completeness-agent-293-approved.json`, pinned by SHA-256), are built by `live/gen_approved.py`. Their expected results, `live/expected-approved.json`, were committed before any run (98237e4; SHA-256 `6638089b39d783dca76cc91f52499795c53063f8257d64e2cba6d7f4c94fb1aa`), and all seven came out as committed, with the import unchanged: the held call reads as not executed and never as an omitted effect, the repeat is an allowed action like any other (I11 when a complete record leaves it out), and time keeps the two apart.
 
 ## Why a false digest doesn't help the actor
 
@@ -53,4 +55,4 @@ The host signs the digest, so it could sign a false one, hoping a call it made r
 ## Limits
 
 - The import trusts Provenza's view: an action Provenza never saw (an agent calling a tool directly) is exactly what `sole_path` must rule out, and the relying party states it, not the evidence.
-- The 12 cases in `cases.json` use Provenza's published sample report and its TEST audit key. The live cases use a report from a live deployment's test organization, pinned by SHA-256.
+- The 12 cases in `cases.json` use Provenza's published sample report and its TEST audit key. The live cases use two reports from a live deployment's test organization, each pinned by SHA-256.

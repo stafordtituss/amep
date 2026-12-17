@@ -7,7 +7,9 @@ checkout. The checks:
   1. the Python reference verifier is the version in expected.json, the one the committed verdicts name;
   2. generate.py is deterministic: two runs are byte-identical, and both equal the committed fixtures and examples;
   3. both AMEP reference verifiers (Python and JavaScript CLIs) give each packet the verdict in expected.json;
-  4. gate.py gives each case the decision and exit code in expected.json, including the wrong-subject case.
+  4. gate.py gives each case the decision and exit code in expected.json, including the wrong-subject case and the
+     multi-session cases: every session the process declares (and every session the orchestrator requires) must be
+     assessed exactly once, or the gate refuses.
 Needs Python 3.10+ with `cryptography`, Node.js and git.
 """
 from __future__ import annotations
@@ -61,33 +63,42 @@ def main() -> int:
     check(code == 0, "generate.py --check: committed fixtures and statements reproduce byte for byte (" + out.strip().splitlines()[-1] + ")")
 
     keys = os.path.join(FX, "keys.json")
+
+    def verify_packet(name: str, packet: str, exp: dict):
+        for label, cmd in (("python", [py, "-m", "amep_protocol.cli", "verify", packet, "--keys", keys, "--json"]),
+                           ("js", ["node", os.path.join(amep, "packages", "js", "bin", "amep-protocol.mjs"), "verify", packet,
+                                   "--keys", keys, "--json"])):
+            _, out = run(cmd, env)
+            got = json.loads(out)
+            v = got["verdict"]
+            # the Python CLI names a call "invocation", the JavaScript CLI "id"
+            bad = [{**r, "invocation": r.get("invocation", r.get("id"))} for r in got["results"] if r["outcome"] != "preserved"]
+            ok = v["outcome"] == exp["outcome"] and v["invariant"] == exp["invariant"]
+            if "invocation" in exp:
+                ok = ok and [r["invocation"] for r in bad] == [exp["invocation"]]
+            if "blame" in exp:
+                ok = ok and bad[0]["blame"] == exp["blame"]
+            if "gap" in exp:
+                ok = ok and [g["need"] for g in bad[0]["gaps"]] == [exp["gap"]]
+            check(ok, f"{name}: AMEP {label} verifier says {v['outcome']} {v['invariant']}"
+                      + (f" on {', '.join(r['invocation'] for r in bad)}" if bad else ""))
+
+    for name, exp in EXPECTED.get("packets", {}).items():
+        verify_packet(name, os.path.join(FX, name, "amep-packet.json"), exp)
+
     for name, case in EXPECTED["cases"].items():
-        exp = case.get("amepVerdict")
-        if exp:
-            packet = os.path.join(FX, case["amep"], "amep-packet.json")
-            for label, cmd in (("python", [py, "-m", "amep_protocol.cli", "verify", packet, "--keys", keys, "--json"]),
-                               ("js", ["node", os.path.join(amep, "packages", "js", "bin", "amep-protocol.mjs"), "verify", packet,
-                                       "--keys", keys, "--json"])):
-                _, out = run(cmd, env)
-                got = json.loads(out)
-                v = got["verdict"]
-                # the Python CLI names a call "invocation", the JavaScript CLI "id"
-                bad = [{**r, "invocation": r.get("invocation", r.get("id"))} for r in got["results"] if r["outcome"] != "preserved"]
-                ok = v["outcome"] == exp["outcome"] and v["invariant"] == exp["invariant"]
-                if "invocation" in exp:
-                    ok = ok and [r["invocation"] for r in bad] == [exp["invocation"]]
-                if "blame" in exp:
-                    ok = ok and bad[0]["blame"] == exp["blame"]
-                if "gap" in exp:
-                    ok = ok and [g["need"] for g in bad[0]["gaps"]] == [exp["gap"]]
-                check(ok, f"{name}: AMEP {label} verifier says {v['outcome']} {v['invariant']}"
-                          + (f" on {', '.join(r['invocation'] for r in bad)}" if bad else ""))
-        ape_dir, amep_dir = os.path.join(FX, case["ape"]), os.path.join(FX, case["amep"])
-        code, out = run([py, os.path.join(HERE, "gate.py"), "--ape-evidence", os.path.join(ape_dir, "ape-process-evidence.json"),
-                         "--amep-verdict", os.path.join(amep_dir, "amep-verdict.dsse.json"),
-                         "--verifier-keys", os.path.join(FX, "verifier-key.json"),
-                         "--packet", os.path.join(amep_dir, "amep-packet.json"), "--keys", keys], env)
-        last = out.strip().splitlines()[-1]
+        if case.get("amepVerdict"):
+            verify_packet(name, os.path.join(FX, case["amep"], "amep-packet.json"), case["amepVerdict"])
+        cmd = [py, os.path.join(HERE, "gate.py"),
+               "--ape-evidence", os.path.join(FX, case["ape"], "ape-process-evidence.json"),
+               "--verifier-keys", os.path.join(FX, "verifier-key.json"), "--keys", keys]
+        for d in case.get("assessments", [case.get("amep")]):
+            cmd += ["--amep-verdict", os.path.join(FX, d, "amep-verdict.dsse.json"),
+                    "--packet", os.path.join(FX, d, "amep-packet.json")]
+        if case.get("required"):
+            cmd += ["--required-sessions", os.path.join(FX, case["required"])]
+        code, out = run(cmd, env)
+        last = out.strip().splitlines()[-1] if out.strip() else "(no output)"
         g = case["gate"]
         ok = code == g["exit"] and last.startswith(g["decision"]) and ("reason" not in g or g["reason"] in last)
         check(ok, f"{name}: gate exit {code}, {last}")

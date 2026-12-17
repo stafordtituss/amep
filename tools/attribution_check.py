@@ -5,9 +5,14 @@ Reports every mention of AI products and tool vendors in the repository's text f
   - MENTION: other mentions (for example, a host listed in a compatibility table, or a protected
     configuration path), for a person to review.
 Read-only. Run from the repo root: python3 -I tools/attribution_check.py
+
+With --commits RANGE (for example origin/main..HEAD) it checks commits instead of files: a commit whose author or
+committer is an AI product, or whose message credits one (a Co-authored-by trailer, "Generated with ..."), is a
+blocker. CI runs this on every pull request, so a contribution with such a trailer fails before it can be merged.
 """
 import os
 import re
+import subprocess
 import sys
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
@@ -17,7 +22,33 @@ NAMES = re.compile(r"codex|openai|claude|anthropic|chatgpt|gpt-\d|copilot|gemini
 CREDIT = re.compile(r"co-authored|generated (by|with)|written (by|with)|authored (by|with)|assisted by|created (by|with)|\bAI[- ]generated", re.I)
 
 
+def check_commits(rng: str) -> int:
+    """Blockers in the commits of a git range: AI authors or committers, and message lines crediting an AI."""
+    sep = "\x1e"
+    out = subprocess.run(["git", "log", "--format=%H%x1f%an <%ae>%x1f%cn <%ce>%x1f%B" + sep, rng],
+                         cwd=ROOT, capture_output=True, text=True, check=True).stdout
+    bad = []
+    for entry in filter(str.strip, out.split(sep)):
+        sha, author, committer, body = entry.strip().split("\x1f", 3)
+        for role, who in (("author", author), ("committer", committer)):
+            if NAMES.search(who):
+                bad.append(f"{sha[:7]}: {role} is {who}")
+        for line in body.splitlines():
+            if NAMES.search(line) and (CREDIT.search(line) or re.match(r"\s*[\w-]+-by:", line, re.I)):
+                bad.append(f"{sha[:7]}: {line.strip()[:140]}")
+    n = len([e for e in out.split(sep) if e.strip()])
+    print(f"COMMIT ATTRIBUTION in {rng} ({n} commit(s); must be empty):")
+    print("\n".join("  " + b for b in bad) or "  none")
+    if bad:
+        print("In this repository, commit authors and Co-authored-by trailers are for people. Please disclose any AI "
+              "or tool use in the pull request description instead, then reword the commit (for example `git rebase "
+              "-i`) and push again.")
+    return 1 if bad else 0
+
+
 def main():
+    if len(sys.argv) == 3 and sys.argv[1] == "--commits":
+        return check_commits(sys.argv[2])
     attribution, mentions = [], {}
     for dirpath, dirnames, filenames in os.walk(ROOT):
         dirnames[:] = [d for d in dirnames if d not in SKIP_DIRS]

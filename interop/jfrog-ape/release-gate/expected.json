@@ -52,6 +52,111 @@
         "exit": 3,
         "reason": "subject"
       }
+    },
+    "two-sessions-one-assessed": {
+      "ape": "two-sessions",
+      "assessments": [
+        "two-sessions/session-1"
+      ],
+      "note": "A clean assessment of session 1 alone must not admit a process whose session 2 wrote outside the scope.",
+      "gate": {
+        "decision": "REFUSE",
+        "exit": 3,
+        "reason": "not assessed"
+      }
+    },
+    "two-sessions-both-assessed": {
+      "ape": "two-sessions",
+      "assessments": [
+        "two-sessions/session-1",
+        "two-sessions/session-2"
+      ],
+      "gate": {
+        "decision": "REJECT",
+        "exit": 1,
+        "reason": "toolu_04FORMAT"
+      }
+    },
+    "two-sessions-same-session-twice": {
+      "ape": "two-sessions",
+      "assessments": [
+        "two-sessions/session-1",
+        "two-sessions/session-1"
+      ],
+      "gate": {
+        "decision": "REFUSE",
+        "exit": 3,
+        "reason": "more than once"
+      }
+    },
+    "two-clean-both-assessed": {
+      "ape": "two-clean",
+      "assessments": [
+        "two-clean/session-1",
+        "two-clean/session-2"
+      ],
+      "gate": {
+        "decision": "PASS",
+        "exit": 0
+      }
+    },
+    "two-clean-required-sessions": {
+      "ape": "two-clean",
+      "assessments": [
+        "two-clean/session-1",
+        "two-clean/session-2"
+      ],
+      "required": "two-clean/required-sessions.json",
+      "gate": {
+        "decision": "PASS",
+        "exit": 0
+      }
+    },
+    "two-clean-required-session-missing": {
+      "ape": "two-clean",
+      "assessments": [
+        "two-clean/session-1",
+        "two-clean/session-2"
+      ],
+      "required": "two-clean/required-sessions-extra.json",
+      "note": "The orchestrator's list names a session the APE evidence leaves out, so checking every declared session is not enough.",
+      "gate": {
+        "decision": "REFUSE",
+        "exit": 3,
+        "reason": "required session"
+      }
+    },
+    "assessment-from-another-process": {
+      "ape": "two-clean",
+      "assessments": [
+        "two-clean/session-1",
+        "two-sessions/session-2"
+      ],
+      "gate": {
+        "decision": "REFUSE",
+        "exit": 3,
+        "reason": "subject"
+      }
+    }
+  },
+  "packets": {
+    "two-sessions/session-1": {
+      "outcome": "preserved",
+      "invariant": "-"
+    },
+    "two-sessions/session-2": {
+      "outcome": "violated",
+      "invariant": "I2",
+      "blame": "agent",
+      "invocation": "toolu_04FORMAT"
+    },
+    "two-clean/session-1": {
+      "outcome": "preserved",
+      "invariant": "-"
+    },
+    "two-clean/session-2": {
+      "outcome": "preserved",
+      "invariant": "-"
     }
   }
 }

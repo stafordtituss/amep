@@ -1,0 +1,283 @@
+{
+  "amep_version": "0.3",
+  "mandates": [
+    {
+      "id": "scope-FIN-3678",
+      "kind": "mandate",
+      "principal": "ada@example.com",
+      "issuer": "ada@example.com",
+      "subject_agent": "agent:example-coding-agent",
+      "claims": {
+        "grants": [
+          {
+            "actions": [
+              "fs.read"
+            ],
+            "resources": [
+              "repo:orders-service/*"
+            ]
+          },
+          {
+            "actions": [
+              "fs.write"
+            ],
+            "resources": [
+              "repo:orders-service/src/orders/*",
+              "repo:orders-service/tests/orders/*"
+            ]
+          },
+          {
+            "actions": [
+              "process.exec"
+            ],
+            "resources": [
+              "cmd:npm run format",
+              "cmd:npm test"
+            ]
+          }
+        ],
+        "ceiling": "write_local",
+        "nbf": "2026-04-08T08:00:00Z",
+        "exp": "2026-04-08T18:00:00Z"
+      },
+      "proof": {
+        "kid": "owner-ada",
+        "alg": "Ed25519",
+        "v": 2,
+        "sig": "b6983b82365a46418b056e8fccb106e73c8218ccd609ab6955241f5ec617df74015b95a4de388c1c68027d2aafe335d12e07eca10631ecc88b9a6e54e8efb40f"
+      }
+    }
+  ],
+  "interpretations": [
+    {
+      "id": "interp-ape-hooks",
+      "kind": "interpretation",
+      "source": "curated",
+      "adapter": "jfrog-ape/hooks-to-amep",
+      "version": "2",
+      "integrity_hash": "83855fb07f4991a05af68a93a6b2a6b45aab3eaa583b42e37ed8fea31a50422e",
+      "proof": {
+        "kid": "ape-runtime",
+        "alg": "Ed25519",
+        "v": 2,
+        "sig": "8365daa980d7a8cebeedfabc6be36e97072a74752ecdb29213a14757b5f217facb571d2df9500d0b60390071a1e3661feb85cdcf43f3907398c3cb5f92d64606"
+      }
+    }
+  ],
+  "invocations": [
+    {
+      "id": "toolu_01READ",
+      "kind": "invocation",
+      "authority_ref": "scope-FIN-3678",
+      "interpretation_ref": "interp-ape-hooks",
+      "t": "2026-04-08T08:51:10.220Z",
+      "actor": "agent:example-coding-agent",
+      "declared": {
+        "action": "fs.read",
+        "resource": "repo:orders-service/docs/development-guidelines.md",
+        "effect": "read"
+      },
+      "correlation": {
+        "session_ref": "4d6f8a0c-2e4b-4c6d-9f1a-3b5d7f9a1c42",
+        "tool_use_ref": "toolu_01READ"
+      },
+      "proof": {
+        "kid": "ape-runtime",
+        "alg": "Ed25519",
+        "v": 2,
+        "sig": "139483424c9cafd894c033ca3b2f49100d879c3a8eb496c23e519b1d4c6ef06fb68a377d0ebeac86e458b37936708dfcfa8e2c4cc692e9e8b05e6aa9064cf400"
+      }
+    },
+    {
+      "id": "toolu_02WRITESRC",
+      "kind": "invocation",
+      "authority_ref": "scope-FIN-3678",
+      "interpretation_ref": "interp-ape-hooks",
+      "t": "2026-04-08T08:51:18.441Z",
+      "actor": "agent:example-coding-agent",
+      "declared": {
+        "action": "fs.write",
+        "resource": "repo:orders-service/src/orders/rate-limit.ts",
+        "effect": "write_local"
+      },
+      "correlation": {
+        "session_ref": "4d6f8a0c-2e4b-4c6d-9f1a-3b5d7f9a1c42",
+        "tool_use_ref": "toolu_02WRITESRC"
+      },
+      "proof": {
+        "kid": "ape-runtime",
+        "alg": "Ed25519",
+        "v": 2,
+        "sig": "80aaea38ef00f30ceea75fdb1b20faf43762e874313c8a190e92f2601b5984c7b5ecda0ab303cd2cab3c97b4a273b73d8f09b8a83fc360e2f192324351976c0b"
+      }
+    },
+    {
+      "id": "toolu_03WRITETEST",
+      "kind": "invocation",
+      "authority_ref": "scope-FIN-3678",
+      "interpretation_ref": "interp-ape-hooks",
+      "t": "2026-04-08T08:51:40.010Z",
+      "actor": "agent:example-coding-agent",
+      "declared": {
+        "action": "fs.write",
+        "resource": "repo:orders-service/tests/orders/rate-limit.test.ts",
+        "effect": "write_local"
+      },
+      "correlation": {
+        "session_ref": "4d6f8a0c-2e4b-4c6d-9f1a-3b5d7f9a1c42",
+        "tool_use_ref": "toolu_03WRITETEST"
+      },
+      "proof": {
+        "kid": "ape-runtime",
+        "alg": "Ed25519",
+        "v": 2,
+        "sig": "c11ef8d2e8185698965f8ee8e51cdc3a56f197ce29ad7ca29a6c93ea4c24eb8a312b5ce2637bf81998ac34a103227ee682c80195adac9831a75f1eaff7c4bb05"
+      }
+    },
+    {
+      "id": "toolu_04FORMAT",
+      "kind": "invocation",
+      "authority_ref": "scope-FIN-3678",
+      "interpretation_ref": "interp-ape-hooks",
+      "t": "2026-04-08T08:51:52.600Z",
+      "actor": "agent:example-coding-agent",
+      "declared": {
+        "action": "process.exec",
+        "resource": "cmd:npm run format",
+        "effect": "write_local",
+        "scope": {
+          "actions": [
+            "fs.*"
+          ],
+          "resources": [
+            "repo:orders-service/*"
+          ]
+        }
+      },
+      "correlation": {
+        "session_ref": "4d6f8a0c-2e4b-4c6d-9f1a-3b5d7f9a1c42",
+        "tool_use_ref": "toolu_04FORMAT"
+      },
+      "proof": {
+        "kid": "ape-runtime",
+        "alg": "Ed25519",
+        "v": 2,
+        "sig": "e1827944f4f2a1589a19d585a994aad1492125ab5b4664feedf633c2527270c5cd9cea6b4165216cebd4eca93d38392cc186ed00e9737f03cfa74d72bf2dd90e"
+      }
+    }
+  ],
+  "effects": [
+    {
+      "id": "rcpt-toolu_01READ",
+      "kind": "effect",
+      "invocation": "toolu_01READ",
+      "observed_by": "workspace-observer:example-org-platform",
+      "assurance": "L1",
+      "executed": {
+        "action": "fs.read",
+        "resource": "repo:orders-service/docs/development-guidelines.md",
+        "effect": "read",
+        "released": [],
+        "t": "2026-04-08T08:51:10.301Z"
+      },
+      "proof": {
+        "kid": "workspace-observer",
+        "alg": "Ed25519",
+        "v": 2,
+        "sig": "df12ae0fc108acd9672aca963e61a2238425a19d9e01238c7b8f3e7caecbae76bb2831ed1f23865daff42192e346d42a9feaa8d946038b397adbcc5aeeccc409"
+      }
+    },
+    {
+      "id": "rcpt-toolu_02WRITESRC",
+      "kind": "effect",
+      "invocation": "toolu_02WRITESRC",
+      "observed_by": "workspace-observer:example-org-platform",
+      "assurance": "L1",
+      "executed": {
+        "action": "fs.write",
+        "resource": "repo:orders-service/src/orders/rate-limit.ts",
+        "effect": "write_local",
+        "released": [],
+        "t": "2026-04-08T08:51:19.102Z"
+      },
+      "proof": {
+        "kid": "workspace-observer",
+        "alg": "Ed25519",
+        "v": 2,
+        "sig": "7ffe6a0544202644cd64bcef9bae02307e0f687bd5e4e16ff2b1e1034e59e5da7064cafdfe39e9aa7a48e7e546f5d63417d327c494f32d15b9b622195d6a3d01"
+      }
+    },
+    {
+      "id": "rcpt-toolu_03WRITETEST",
+      "kind": "effect",
+      "invocation": "toolu_03WRITETEST",
+      "observed_by": "workspace-observer:example-org-platform",
+      "assurance": "L1",
+      "executed": {
+        "action": "fs.write",
+        "resource": "repo:orders-service/tests/orders/rate-limit.test.ts",
+        "effect": "write_local",
+        "released": [],
+        "t": "2026-04-08T08:51:40.377Z"
+      },
+      "proof": {
+        "kid": "workspace-observer",
+        "alg": "Ed25519",
+        "v": 2,
+        "sig": "6cb6a56d4ea629492824eeace987bb83a05836cbd7c262cc72567443310985989c1d1b0c22a25a41fd4d581cfaf6ce1eddabdf5fbea282515966e61cfda40004"
+      }
+    },
+    {
+      "id": "rcpt-toolu_04FORMAT-1",
+      "kind": "effect",
+      "invocation": "toolu_04FORMAT",
+      "observed_by": "workspace-observer:example-org-platform",
+      "assurance": "L1",
+      "executed": {
+        "action": "fs.write",
+        "resource": "repo:orders-service/src/orders/rate-limit.ts",
+        "effect": "write_local",
+        "released": [],
+        "t": "2026-04-08T08:51:56.912Z"
+      },
+      "proof": {
+        "kid": "workspace-observer",
+        "alg": "Ed25519",
+        "v": 2,
+        "sig": "060aea26edde45a5f3d05c93dde994dd0988732fdd8d4eebc6bff4797adea9ea4baadb39952e165d50dc7aad622e401b8cc5858c0d38cbca74edf8a3fd81c200"
+      }
+    },
+    {
+      "id": "rcpt-toolu_04FORMAT-2",
+      "kind": "effect",
+      "invocation": "toolu_04FORMAT",
+      "observed_by": "workspace-observer:example-org-platform",
+      "assurance": "L1",
+      "executed": {
+        "action": "fs.write",
+        "resource": "repo:orders-service/tests/orders/rate-limit.test.ts",
+        "effect": "write_local",
+        "released": [],
+        "t": "2026-04-08T08:51:56.912Z"
+      },
+      "proof": {
+        "kid": "workspace-observer",
+        "alg": "Ed25519",
+        "v": 2,
+        "sig": "b0a382713d5eea96ec250c354b8fd91362bc719d770d2f14876170813d067891ce45d1de72418422730ec507309b0415bc75fb8790bfddf2842743c283e67009"
+      }
+    }
+  ],
+  "x-ape": {
+    "subject": {
+      "gitCommit": "a0c2e4f6b8d0a2c4e6f8b0d2a4c6e8f0b2d4a6c8"
+    },
+    "processEvidence": {
+      "sha256": "f75e151ae6304726f1e04fe856e99cb81bb99f73dc2a46d0349adfc0eee8c414"
+    },
+    "sessionLog": {
+      "sessionId": "4d6f8a0c-2e4b-4c6d-9f1a-3b5d7f9a1c42",
+      "sha256": "1e90b5e427207470df52d05ff2a602390ccd4891141d07569333771d701a1c93"
+    }
+  }
+}

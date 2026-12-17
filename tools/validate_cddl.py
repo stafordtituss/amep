@@ -15,6 +15,20 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__))))
 from validate_schemas import EXPECTED_INVALID  # noqa: E402  (one list: both schema languages must agree)
 
 
+def json_number_model(v):
+    """JSON has one number type, and JCS (RFC 8785), which every signature covers, writes 1.0 as 1. The cddl tool
+    reads a JSON 1.0 as a float, so `uint` would refuse it while JSON Schema's "integer" and both verifiers accept
+    it. Integral floats are written as integers before validation, so CDDL sees the value the signature covers.
+    Zero (so -0 keeps its sign) and values beyond 2**53 are left as they are, for the JCS edge-case vectors."""
+    if isinstance(v, float) and v.is_integer() and abs(v) <= 2 ** 53 and v != 0:
+        return int(v)
+    if isinstance(v, dict):
+        return {k: json_number_model(x) for k, x in v.items()}
+    if isinstance(v, list):
+        return [json_number_model(x) for x in v]
+    return v
+
+
 def find_tool():
     if len(sys.argv) > 1:
         return sys.argv[1]
@@ -51,7 +65,7 @@ def main():
                     continue
                 packet = os.path.join(tmp, "packet.json")
                 with open(packet, "w", encoding="utf-8") as out:
-                    json.dump(doc["packet"], out, ensure_ascii=False)
+                    json.dump(json_number_model(doc["packet"]), out, ensure_ascii=False)
                 ok, msg = valid(tool, SCHEMA, packet)
                 if name in EXPECTED_INVALID:
                     if ok:

@@ -28,4 +28,11 @@ The report is Provenza's own published sample, `sdk/testdata/authority/completen
 | c11 unreported, no completeness claim | action 7 listed | unchanged |
 | c12 call after the report was issued (added after Laziz Kironov's run) | not covered | unchanged, `unresolved` |
 
-**Limits.** The runner is JavaScript only, because it reuses `../pvp-verify.mjs`. The cases use Provenza's sample report and TEST keys; a run on a report from a live deployment, ideally by Provenza's maintainer, is the real test.
+**Live runs.** Laziz Kironov, Provenza's maintainer, ran the profile on reports from a live deployment (provenza#249). His cases and their expected results, each committed before the change or run they test, are in [`live/`](live/): 17 decision cases and 3 of ours on his first report, and his approved repeat R01-R07 on a second one, which is here beside them. To run R01-R07:
+
+```
+python3 -I live/gen_approved.py live/completeness-agent-293-approved.json approved.json
+node live/check.mjs approved.json live/completeness-agent-293-approved.json
+```
+
+**Limits.** The runner is JavaScript only, because it reuses `../pvp-verify.mjs`. The 12 cases above use Provenza's sample report and TEST keys; the live runs are the real test.

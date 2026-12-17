@@ -234,6 +234,31 @@ def vectors():
         p.update(delegations=[I.sign({**p["delegations"][0], "claims": claims_of(p, "delegations", depth=0)})]),
         p["delegations"].append(I.sign({"id": "d-2", "kind": "delegation", "parent": "d-1", "claims": claims_of(p, "delegations", exp=80, depth=0)})),
         p.update(invocations=[H.sign({**p["invocations"][0], "authority_ref": "d-2"})])))
+    # A depth that isn't an unsigned integer (spec 5.3 and 7.2, v0.3.38). Neither verifier checked the type, only that a
+    # child's depth is below its parent's and that depth 0 isn't delegated, so a hop at -1 could keep delegating at -2,
+    # -3, and so on, past the depth-0 stop. Found by the ADAE cross-reading (stafordtituss/amep#203, case hop-gap), whose
+    # importer gives depth max_hops - hop, so a hop claiming one more than it is gets -1.
+    malformed_depth = {"gaps": [{"need": "well_formed_evidence", "ref": "d-1"}]}
+    add("delegation with a negative depth", ("unresolved", "I7"), lambda p, I, H, O, X:
+        p.update(delegations=[I.sign({**p["delegations"][0], "claims": claims_of(p, "delegations", depth=-1)})]), facts=malformed_depth)
+    add("delegation with a negative depth, delegated again past the depth-0 stop", ("unresolved", "I7"), lambda p, I, H, O, X: (
+        p.update(mandates=[I.sign({**p["mandates"][0], "claims": claims_of(p, "mandates", depth=1)})]),
+        p.update(delegations=[I.sign({**p["delegations"][0], "claims": claims_of(p, "delegations", depth=-1)})]),
+        p["delegations"].append(I.sign({"id": "d-2", "kind": "delegation", "parent": "d-1", "claims": claims_of(p, "delegations", exp=80, depth=-2)})),
+        p.update(invocations=[H.sign({**p["invocations"][0], "authority_ref": "d-2"})])), facts=malformed_depth)
+    add("mandate with a negative depth", ("unresolved", "I7"), lambda p, I, H, O, X: (
+        p.update(mandates=[I.sign({**p["mandates"][0], "claims": claims_of(p, "mandates", depth=-1)})]),
+        p.update(delegations=[I.sign({**p["delegations"][0], "claims": claims_of(p, "delegations", depth=-2)})])),
+        facts={"gaps": [{"need": "well_formed_evidence", "ref": "m-1"}]})
+    add("delegation with a fractional depth", ("unresolved", "I7"), lambda p, I, H, O, X:
+        p.update(delegations=[I.sign({**p["delegations"][0], "claims": claims_of(p, "delegations", depth=1.5)})]), facts=malformed_depth)
+    add("delegation with a depth given as a string", ("unresolved", "I7"), lambda p, I, H, O, X:
+        p.update(delegations=[I.sign({**p["delegations"][0], "claims": claims_of(p, "delegations", depth="1")})]), facts=malformed_depth)
+    add("delegation with a depth given as a boolean", ("unresolved", "I7"), lambda p, I, H, O, X:
+        p.update(delegations=[I.sign({**p["delegations"][0], "claims": claims_of(p, "delegations", depth=True)})]), facts=malformed_depth)
+    # JSON doesn't tell 1.0 from 1 (spec 12.1), so a depth written 1.0 is the integer 1
+    add("delegation with a depth written 1.0", ("preserved", "-"), lambda p, I, H, O, X:
+        p.update(delegations=[I.sign({**p["delegations"][0], "claims": claims_of(p, "delegations", depth=1.0)})]))
     add("intent reference unresolved", ("unresolved", "I7"), lambda p, I, H, O, X: p.update(invocations=[H.sign({**p["invocations"][0], "intent_ref": "n-404"})]))
     add("unsigned intent", ("unresolved", "I7"), lambda p, I, H, O, X: (
         p.update(intents=[{"id": "n-2", "kind": "intent", "claims": {"actions": ["fs.write"], "resources": ["repo:app/src/*"], "data": ["source->internal"], "ceiling": "write_local", "exp": 90}}]),
@@ -694,6 +719,23 @@ def vectors():
         lambda p, I, H, O, X: named_all(p, I, 0, 15, 16))
     add("every key on a named operator, none declares skew: action after the revocation beyond any declarable skew", ("violated", "I6"),
         lambda p, I, H, O, X: named_all(p, I, 0, 7210, 7211, exp=9000))
+    # One key declares its skew, the other none, every key on a named operator (spec 5.12.2, v0.3.20 and v0.3.38): the call
+    # lands an hour after the revocation, within what the silent key could still declare (1 + 3600 seconds). The gap records
+    # the bound (1 declared + 5 default), its basis, default, the weakest of the two, each source's bound, the apparent
+    # order and the margin. Pinned after a session read the result's basis as empty; the order's basis is on the gap.
+    ID1 = Signer("issuer-operator-d-declares-1s", ["issuer"])
+    keys[ID1.kid] = {**ID1.public(), "operator": "op:authority-d.example", "clock_skew": 1}
+    def half_named(p, I, inv_t):
+        named_all(p, I, 0, inv_t, inv_t + 1, exp=9000)
+        p.update(revocations=[ID1.sign({"kind": "revocation", "target": "m-1", "t": 0})])
+    add("one key declares 1s, the other none, both named: the call an hour after the revocation, within what the other could declare",
+        ("unresolved", "I6"), lambda p, I, H, O, X: half_named(p, I, 3600),
+        facts={"gaps": [{"need": "ordering", "ref": "m-1", "bound": 6, "basis": "default", "bounds": [
+            {"key": ID1.kid, "operator": "op:authority-d.example", "bound": 1, "basis": "declared"},
+            {"key": HN.kid, "operator": "op:agent-runtime-c.example", "bound": 5, "basis": "default"}],
+            "apparent_order": "after", "margin": 3600}]})
+    add("one key declares 1s, the other none, both named: the call after the revocation beyond what the other could declare",
+        ("violated", "I6"), lambda p, I, H, O, X: half_named(p, I, 3602))
     def stated(p, I, signer, as_of, observer):
         revocable(p, I)
         p.update(statuses=[signer.sign({"kind": "status", "target": "m-1", "as_of": as_of})])

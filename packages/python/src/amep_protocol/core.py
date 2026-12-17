@@ -2345,6 +2345,21 @@ DEFAULT_CLOCK_SKEW = 5          # spec 5.12.2 (v0.3.7): for a key of a named ope
 MAX_REVOCATION_WINDOW = 3600   # spec 5.12.1 (v0.3.3): a window may not outlast an hour
 
 
+def default_bound_text(order, s) -> str:
+    """spec 5.12.2 (v0.3.20): how a reason names an order that rests on the default bound. Where both keys are silent the
+    whole bound is the default; where one declares its skew (v0.3.38), the reason names the key that declares none."""
+    silent = [b for b in order["bounds"] if b["basis"] == "default"]
+    if len(silent) == len(order["bounds"]):
+        return f"the default {s:g}s bound between different operators' clocks, which neither key declares"
+    who = ", ".join(f"key {b['key']}" if isinstance(b["key"], str) else "a key with no kid" for b in silent)
+    return f"the {s:g}s bound between different operators' clocks, with the default {DEFAULT_CLOCK_SKEW:g}s for {who}, which declares no skew"
+
+
+def unsigned_integer(v) -> bool:
+    """spec 5.3 and 7.2 (v0.3.38): a depth is an unsigned integer. JSON doesn't tell 1.0 from 1 (spec 12.1)."""
+    return not isinstance(v, bool) and isinstance(v, (int, float)) and 0 <= v < float("inf") and v == int(v)
+
+
 def effective_mode(node) -> str:
     """spec 5.12.11 (v0.3.33): when a revocation of this grant takes effect: issued (default), registered or witnessed."""
     rv = node.get("revocation") if isinstance(node, dict) else None
@@ -2415,8 +2430,8 @@ def _validity_band(e, nodes, ctx):
     ref, edge, s, held, order = band
     if held:
         side = "before" if order["apparent_order"] == "before" else "after"
-        return ref, (f"effect {e.get('id', '?')} is {side} {ref}'s {edge} only by the default {s:g}s bound between different operators' clocks, "
-                     "which neither key declares: whether it fell inside the validity window is not established"), order, True
+        return ref, (f"effect {e.get('id', '?')} is {side} {ref}'s {edge} only by {default_bound_text(order, s)}: "
+                     "whether it fell inside the validity window is not established"), order, True
     return ref, (f"effect {e.get('id', '?')} is within {s:g}s of {ref}'s {edge}, the bound on its signers' clocks (5.12.2): "
                  "whether it fell inside the validity window is not established"), order, False
 
@@ -3018,6 +3033,12 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
     limited = [n for n in chain + ([intent] if intent else []) if "limits" in n["claims"]]
     for n in limited:
         check_limits(n["claims"]["limits"])
+    # spec 5.3 and 7.2 (v0.3.38), from the ADAE cross-reading (stafordtituss/amep#203, case hop-gap): depth is an unsigned
+    # integer. Unchecked, a node at -1 passes attenuation (below its parent, and not 0) and can be delegated again at -2,
+    # past the depth-0 stop. Malformed like any other claim member of the wrong form (spec 5.3).
+    for n in chain + ([intent] if intent else []):
+        _check("depth" in n["claims"] and not unsigned_integer(n["claims"]["depth"]), "unresolved", "I7",
+               f"{n['id']}: depth must be an unsigned integer", need="well_formed_evidence", ref=n['id'])
     if not ctx["v03"]:
         # grants are an AMEP 0.3 member. Ignored, as v0.2 ignores unknown members, they could widen authority the
         # producer meant to narrow, so an unversioned packet that uses them is malformed instead.
@@ -3263,8 +3284,8 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
             held = separate and basis == "default" and abs(t - (r_t + w)) <= ctx["skew_reach"](rec, timed)
             if held and ctx["pending_status"] is None:
                 before = t < r_t + w
-                ctx["pending_status"] = Stop("unresolved", "I6", f"{why}: {what} is ordered {'before' if before else 'after'} it only by the default "
-                                             f"{skew:g}s bound between different operators' clocks, which neither key declares: "
+                ctx["pending_status"] = Stop("unresolved", "I6", f"{why}: {what} is ordered {'before' if before else 'after'} it only by "
+                                             f"{default_bound_text(order, skew)}: "
                                              + ("authority in force at the action is not established" if before
                                                 else "that the action came after it is not established"),
                                              need="ordering", ref=target, order=order)

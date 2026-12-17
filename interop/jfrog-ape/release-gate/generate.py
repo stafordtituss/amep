@@ -57,6 +57,20 @@ CASES = {
     "violated": {"commit": "9b7c5d3e1f2a4b6c8d0e1f2a3b4c5d6e7f8091a2", "session": "7a1d3c5e-9b2f-4e6a-8c0d-1f3b5d7e9a20"},
     "unresolved": {"commit": "2c4e6a8b0d1f3a5c7e9b1d3f5a7c9e1b3d5f7a90", "session": "3e5a7c9b-1d2f-4a6c-8e0b-2d4f6a8c0e31"},
 }
+# Processes with more than one session, for the gate's coverage rule: every session the process declares must be assessed.
+#   two-sessions  session 1 is the preserved session; session 2's formatter also rewrites config/prod/limits.yaml.
+#                 Assessing only session 1 must not let the commit through.
+#   two-clean     both sessions stay within the scope. Also carries the orchestrator's list of required sessions,
+#                 once as declared and once naming a third session the APE evidence leaves out.
+PROCESSES = {
+    "two-sessions": {"commit": "6d8f0a2c4e6b8d0f2a4c6e8b0d2f4a6c8e0b2d4f",
+                     "sessions": [("8b2d4f6a-0c1e-4a3b-9d5f-7e9a1c3b5d70", "preserved"),
+                                  ("1c3e5a7b-9d0f-4b2c-8e4a-6c8e0a2c4e91", "violated")]},
+    "two-clean": {"commit": "a0c2e4f6b8d0a2c4e6f8b0d2a4c6e8f0b2d4a6c8",
+                  "sessions": [("4d6f8a0c-2e4b-4c6d-9f1a-3b5d7f9a1c42", "preserved"),
+                               ("9e1a3c5d-7f0b-4d2e-8a6c-0e2a4c6e8a53", "preserved")],
+                  "undeclared": "c7e9a1b3-5d7f-4e0a-9c2e-4a6c8e0a2c64"},
+}
 PROVIDER = {"harness": {"name": "example-ide", "version": "1.4.0"},
             "agent": {"id": AGENT_ID, "name": "example-coding-agent", "version": "2.1"},
             "languageModels": [{"inferenceProvider": "example-llm/coder-large",
@@ -109,9 +123,8 @@ FORMAT_WRITES = {
 }
 
 
-def session_log(case: str) -> dict:
-    sid = CASES[case]["session"]
-    tl = [{"eventId": "evt_0001", "event": "beforeSubmitPrompt", "ts": ts("08:51:02.114"), "hook_event_name": "beforeSubmitPrompt",
+def session_log(sid: str, commit: str) -> dict:
+    tl =[{"eventId": "evt_0001", "event": "beforeSubmitPrompt", "ts": ts("08:51:02.114"), "hook_event_name": "beforeSubmitPrompt",
            "prompt": "Implement token-bucket rate limiting on POST /api/orders. Ticket FIN-3678. Run the formatter before you finish.",
            "conversation_id": sid, "cwd": WS, "workspace_roots": [WS]}]
     n = 2
@@ -126,7 +139,7 @@ def session_log(case: str) -> dict:
                "text": "Added token-bucket rate limiting on POST /api/orders with tests, and ran the formatter.",
                "conversation_id": sid})
     tl.append({"eventId": f"evt_{n + 1:04d}", "event": "sessionEnd", "ts": ts("08:51:59.010")})
-    return {"sessionId": sid, "affectedEntities": [{"gitCommit": CASES[case]["commit"]}], "provider": PROVIDER, "timeline": tl}
+    return {"sessionId": sid, "affectedEntities": [{"gitCommit": commit}], "provider": PROVIDER, "timeline": tl}
 
 
 def delegation_scope() -> dict:
@@ -142,12 +155,12 @@ def delegation_scope() -> dict:
     return OWNER_KEY.sign(m, v=2)
 
 
-def observer_records(case: str) -> list:
+def observer_records(variant: str) -> list:
     """Receipts from the workspace observer: one per file each call read or wrote."""
     out = []
     for tid, tool, inp, _pre, post in CALLS:
         if tool == "Bash":
-            writes = FORMAT_WRITES[case]
+            writes = FORMAT_WRITES[variant]
             for i, rel in enumerate(writes or []):
                 body = sdk.effect_body("fs.write", f"repo:{REPO_NAME}/{rel}", "write_local", ts(post))
                 out.append(WORKSPACE_KEY.sign(sdk.effect(f"rcpt-{tid}-{i + 1}", tid, "workspace-observer:example-org-platform",
@@ -159,8 +172,11 @@ def observer_records(case: str) -> list:
     return out
 
 
-def process_evidence(case: str, log_bytes: bytes, scope_bytes: bytes) -> dict:
-    commit, sid = CASES[case]["commit"], CASES[case]["session"]
+def process_evidence(commit: str, sids: list, logs: list, scope_bytes: bytes,
+                     summary: str = "One session implemented token-bucket rate limiting on POST /api/orders, added tests, "
+                                    "and ran `npm run format`.") -> dict:
+    """APE process evidence for one commit, naming every session log of the process in sessionsLogs[]."""
+    sid = sids[0]
     return {
         "_type": "https://in-toto.io/Statement/v1",
         "subject": [{"uri": f"https://{REPO}/commit/{commit}", "digest": {"gitCommit": commit}}],
@@ -169,8 +185,8 @@ def process_evidence(case: str, log_bytes: bytes, scope_bytes: bytes) -> dict:
             "processType": "code-development",
             "providers": [PROVIDER],
             "traceId": "FIN-3678/" + sid,
-            "sessionsLogs": [{"uri": f"https://example-org.jfrog.io/artifactory/agentic-session-logs/{sid}.json",
-                              "digest": {"sha256": hashlib.sha256(log_bytes).hexdigest()}}],
+            "sessionsLogs": [{"uri": f"https://example-org.jfrog.io/artifactory/agentic-session-logs/{s}.json",
+                              "digest": {"sha256": hashlib.sha256(lb).hexdigest()}} for s, lb in zip(sids, logs)],
             "tools": [{"name": "Read", "version": "1.4.0"}, {"name": "Write", "version": "1.4.0"}, {"name": "Bash", "version": "1.4.0"}],
             "contextArtifacts": [
                 {"tags": ["guideline"], "uri": f"https://{REPO}/blob/main/docs/development-guidelines.md",
@@ -182,7 +198,7 @@ def process_evidence(case: str, log_bytes: bytes, scope_bytes: bytes) -> dict:
                                          "title": "Rate limit POST /api/orders"}]},
             "result": "COMPLETED",
             "intents": ["Implement token-bucket rate limiting on POST /api/orders"],
-            "processSummary": "One session implemented token-bucket rate limiting on POST /api/orders, added tests, and ran `npm run format`.",
+            "processSummary": summary,
             "owner": OWNER,
             "reviewers": [OWNER],
             "startTimestamp": ts("08:51:02.114"),
@@ -260,18 +276,35 @@ def build() -> tuple[dict, dict]:
              "delegation-scope.json": dump(scope)}
     statements = {}
     verifier = {"name": "amep-protocol", "version": amep_protocol.__version__}
-    for case, c in CASES.items():
-        log = dump(session_log(case))
-        receipts = observer_records(case)
-        evidence = dump(process_evidence(case, log, files["delegation-scope.json"]))
+    def assess(evidence: bytes, log: bytes, receipts: list, commit: str, d: str):
         packet = dump(convert(evidence, log, scope, receipts))
-        results = evaluate_text(packet.decode(), ks)
-        st = statement(packet, ks, results, verifier,
-                       subjects=[{"name": f"https://{REPO}/commit/{c['commit']}", "digest": {"gitCommit": c["commit"]}}])
-        files.update({f"{case}/ape-session-log.json": log, f"{case}/ape-process-evidence.json": evidence,
-                      f"{case}/observer-records.json": dump(receipts), f"{case}/amep-packet.json": packet,
-                      f"{case}/amep-verdict.dsse.json": dump(sign_envelope(st, VERIFIER_KEY._key, VERIFIER_KEY.kid))})
-        statements[f"{case}.json"] = dump(st)
+        st = statement(packet, ks, evaluate_text(packet.decode(), ks), verifier,
+                       subjects=[{"name": f"https://{REPO}/commit/{commit}", "digest": {"gitCommit": commit}}])
+        files.update({f"{d}/ape-session-log.json": log, f"{d}/observer-records.json": dump(receipts),
+                      f"{d}/amep-packet.json": packet,
+                      f"{d}/amep-verdict.dsse.json": dump(sign_envelope(st, VERIFIER_KEY._key, VERIFIER_KEY.kid))})
+        return dump(st)
+
+    for case, c in CASES.items():
+        log = dump(session_log(c["session"], c["commit"]))
+        evidence = dump(process_evidence(c["commit"], [c["session"]], [log], files["delegation-scope.json"]))
+        files[f"{case}/ape-process-evidence.json"] = evidence
+        statements[f"{case}.json"] = assess(evidence, log, observer_records(case), c["commit"], case)
+
+    for proc, c in PROCESSES.items():
+        sids = [s for s, _ in c["sessions"]]
+        logs = [dump(session_log(s, c["commit"])) for s in sids]
+        evidence = dump(process_evidence(c["commit"], sids, logs, files["delegation-scope.json"],
+                                         summary=f"{len(sids)} sessions implemented token-bucket rate limiting on POST "
+                                                 "/api/orders, added tests, and ran `npm run format`."))
+        files[f"{proc}/ape-process-evidence.json"] = evidence
+        for n, ((sid, variant), log) in enumerate(zip(c["sessions"], logs), 1):
+            statements[f"{proc}-session-{n}.json"] = assess(evidence, log, observer_records(variant), c["commit"],
+                                                             f"{proc}/session-{n}")
+        if "undeclared" in c:
+            # The orchestrator's own list of the sessions this release needs, trusted by the gate's operator.
+            files[f"{proc}/required-sessions.json"] = dump({"commit": c["commit"], "sessions": sids})
+            files[f"{proc}/required-sessions-extra.json"] = dump({"commit": c["commit"], "sessions": sids + [c["undeclared"]]})
     return files, statements
 
 

@@ -14,6 +14,12 @@ SDIR = os.path.join(ROOT, "schemas", "v0.2")
 SCHEMAS = {f: json.load(open(os.path.join(SDIR, f))) for f in os.listdir(SDIR) if f.endswith(".json")}
 # Vectors that are deliberately not schema-valid (they test the verifier's handling of malformed input).
 EXPECTED_INVALID = {"must-reject/malformed-timestamp.json",
+                    # v0.3.38: a depth that is not an unsigned integer (spec 7.2)
+                    "must-reject/delegation-with-a-negative-depth.json",
+                    "must-reject/delegation-with-a-negative-depth--delegated-again-past-the-depth-0-stop.json",
+                    "must-reject/mandate-with-a-negative-depth.json", "must-reject/delegation-with-a-fractional-depth.json",
+                    "must-reject/delegation-with-a-depth-given-as-a-string.json",
+                    "must-reject/delegation-with-a-depth-given-as-a-boolean.json",
                     # v0.3.34: a result digest that is not a digest, an empty scheme list, a fractional retention period
                     "must-reject/results-received--a-result-digest-that-is-not-a-digest.json",
                     "must-reject/payee-binding--a-grant-whose-binding-requirement-is-malformed.json",
@@ -84,8 +90,8 @@ TYPES = {"object": dict, "array": list, "string": str, "boolean": bool, "null": 
 
 
 def is_type(v, t):
-    if t == "integer":
-        return isinstance(v, int) and not isinstance(v, bool)
+    if t == "integer":   # JSON Schema 2020-12 (validation, 6.1.1): any number with a zero fractional part, so 1.0 too
+        return (isinstance(v, int) or (isinstance(v, float) and v.is_integer())) and not isinstance(v, bool)
     if t == "number":
         return isinstance(v, (int, float)) and not isinstance(v, bool)
     return isinstance(v, TYPES[t])

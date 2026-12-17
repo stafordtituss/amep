@@ -660,6 +660,16 @@ function limitsNarrower(c, p) {
 }
 export const MAX_REVOCATION_WINDOW = 3600;
 export const DEFAULT_CLOCK_SKEW = 5;          // spec 5.12.2 (v0.3.7): for a key of a named operator that declares none   // spec 5.12.1 (v0.3.3): a window may not outlast an hour
+// spec 5.12.2 (v0.3.20): how a reason names an order that rests on the default bound. Where both keys are silent the whole
+// bound is the default; where one declares its skew (v0.3.38), the reason names the key that declares none.
+export function defaultBoundText(order, s) {
+  const silent = order.bounds.filter(b => b.basis === "default");
+  if (silent.length === order.bounds.length) return `the default ${fmt(s)}s bound between different operators' clocks, which neither key declares`;
+  const who = silent.map(b => typeof b.key === "string" ? `key ${b.key}` : "a key with no kid").join(", ");
+  return `the ${fmt(s)}s bound between different operators' clocks, with the default ${fmt(DEFAULT_CLOCK_SKEW)}s for ${who}, which declares no skew`;
+}
+// spec 5.3 and 7.2 (v0.3.38): a depth is an unsigned integer. JSON doesn't tell 1.0 from 1 (spec 12.1).
+export const unsignedInteger = v => typeof v === "number" && Number.isInteger(v) && v >= 0;
 function revocationWindow(node) {
   const w = (node.revocation || {}).window ?? 0;
   if (typeof w !== "number" || !Number.isFinite(w) || w < 0) throw new Malformed("revocation window must be a non-negative number of seconds");
@@ -1235,7 +1245,7 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
       if (edge) band = { ref: node.id, edge: edge[0], s, held: Math.abs(t - edge[1]) > s, order: orderOf(node, e, fb, t, edge[1]) };
     }
     return band && { ...band, reason: band.held
-      ? `effect ${e.id ?? "?"} is ${band.order.apparent_order === "before" ? "before" : "after"} ${band.ref}'s ${band.edge} only by the default ${fmt(band.s)}s bound between different operators' clocks, which neither key declares: whether it fell inside the validity window is not established`
+      ? `effect ${e.id ?? "?"} is ${band.order.apparent_order === "before" ? "before" : "after"} ${band.ref}'s ${band.edge} only by ${defaultBoundText(band.order, band.s)}: whether it fell inside the validity window is not established`
       : `effect ${e.id ?? "?"} is within ${fmt(band.s)}s of ${band.ref}'s ${band.edge}, the bound on its signers' clocks (5.12.2): whether it fell inside the validity window is not established` };
   };
   // spec 10.5.1 (v0.3): why a refused signature was refused, in a fixed order every verifier shares
@@ -1939,6 +1949,11 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
     const nodes = [...chain, ...(intent ? [intent] : [])];
     const limited = nodes.filter(x => "limits" in x.claims);
     for (const x of limited) checkLimits(x.claims.limits);
+    // spec 5.3 and 7.2 (v0.3.38), from the ADAE cross-reading (stafordtituss/amep#203, case hop-gap): depth is an unsigned
+    // integer. Unchecked, a node at -1 passes attenuation (below its parent, and not 0) and can be delegated again at -2,
+    // past the depth-0 stop. Malformed like any other claim member of the wrong form (spec 5.3).
+    for (const x of nodes)
+      check("depth" in x.claims && !unsignedInteger(x.claims.depth), "unresolved", "I7", `${x.id}: depth must be an unsigned integer`, { need: "well_formed_evidence", ref: x.id });
     // grants are an AMEP 0.3 member. Ignored, as v0.2 ignores unknown members, they could widen authority the
     // producer meant to narrow, so an unversioned packet that uses them is malformed instead.
     if (!v03) for (const x of nodes)
@@ -2166,8 +2181,8 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
         // shows elsewhere still decides.
         const held = separate && basis === "default" && Math.abs(t - (rT + w)) <= skewReach(rec, timed);
         if (held && pendingStatus === null)
-          pendingStatus = new Stop("unresolved", "I6", `${why}: ${what} is ordered ${t < rT + w ? "before" : "after"} it only by the default `
-            + `${fmt(skew)}s bound between different operators' clocks, which neither key declares: `
+          pendingStatus = new Stop("unresolved", "I6", `${why}: ${what} is ordered ${t < rT + w ? "before" : "after"} it only by `
+            + `${defaultBoundText(order, skew)}: `
             + (t < rT + w ? "authority in force at the action is not established" : "that the action came after it is not established"),
             { need: "ordering", ref: target, order });
         if (rT > t) continue;
