@@ -20,17 +20,12 @@
    "ref": "delegation-continuity-folder (w3c-cg/agent-identity#8)",
    "commit": "eeeeacfb1f3f82668ab28b9b580f4ee1bc28fa96",
    "date": "2026-12-16",
-   "reported": "5 of 5 match the published expectations, including signature verification, witness quorum and log inclusion.",
+   "reported": "5 of 5 commit-record vectors match the published expectations, including signature verification, witness quorum and log inclusion. Listed at the aggregate level only, as he asked: he published the aggregate result but couldn't recover the run output for the individual cases.",
    "sources": [
-    "https://github.com/cosai-oasis/ws4-secure-design-agentic-systems/issues/410#issuecomment-7759723526"
+    "https://github.com/cosai-oasis/ws4-secure-design-agentic-systems/issues/410#issuecomment-7759723526",
+    "https://github.com/stafordtituss/amep/pull/209#issuecomment-7814431059"
    ],
-   "results": [
-    {"case": "revoked-before-commit", "file": "test-materials/delegation-continuity/must-reject/revoked-before-commit.json", "sha256": "be9f5f3e0a02a59c54668e55ef2c2bac031518a65e11797c4b2716ae397718cf", "expected": {"outcome": "violated", "invariant": "I6"}, "reported": "as expected"},
-    {"case": "revoked-after-commit", "file": "test-materials/delegation-continuity/positive/revoked-after-commit.json", "sha256": "f55f28f3b76983af4997a77afd3cbed0dbf03f13255226dbafca78b07bc18724", "expected": {"outcome": "preserved", "invariant": "-"}, "reported": "as expected"},
-    {"case": "revoked-before-commit-no-ordering-record", "file": "test-materials/delegation-continuity/must-reject/revoked-before-commit-no-ordering-record.json", "sha256": "f3dd36d095f82e73eda3b225d204867c5c1c2000bdaf3796c4c6139ae7ffe859", "expected": {"outcome": "unresolved", "invariant": "I6", "need": "ordering"}, "reported": "as expected"},
-    {"case": "revoked-after-commit-no-ordering-record", "file": "test-materials/delegation-continuity/must-reject/revoked-after-commit-no-ordering-record.json", "sha256": "0908b85a43dcf1368be4ca5e8fef1814725a3a610663bcf63944d3c8c3a312f3", "expected": {"outcome": "unresolved", "invariant": "I6", "need": "ordering"}, "reported": "as expected"},
-    {"case": "revoked-after-commit-log-order", "file": "test-materials/delegation-continuity/positive/revoked-after-commit-log-order.json", "sha256": "d983a18de207cc62710b275fd9618d202099ef5a939b9860eb51ba4b733b2b6e", "expected": {"outcome": "preserved", "invariant": "-"}, "reported": "as expected"}
-   ]
+   "results": []
   }
  ],
  "notes": [
