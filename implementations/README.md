@@ -22,7 +22,7 @@ The check compares each entry's pinned cases with the suites as they are now. Fo
   - `date`;
   - `reported`, their summary in a sentence;
   - `sources`, links to where they reported it;
-  - `results`, the pinned cases. Each one has `case`, `file` and `sha256` (the case's bytes at that commit), `expected` (the expected result at that commit), `expected_in` (where the expected result lives, when not in the file's `expect`) and `reported` (`"as expected"`, or the result object they gave). It may also carry `reported_native`, their result in their own system's words.
+  - `results`, the pinned cases. Each one has `case`, `file` and `sha256` (the case's bytes at that commit), `expected` (the expected result at that commit), `expected_in` (where the expected result lives, when not in the file's `expect`: `file`, `key`, and `in`, the members to step into first when the cases are nested) and `reported` (`"as expected"`, or the result object they gave). It may also carry `reported_native`, their result in their own system's words.
   - Optionally `cases_from` (the suite's index of cases) and `pins` (other digests the run depended on).
 - **`caveats`** and **`notes`**: the implementer's own caveats, and context.
 

@@ -90,6 +90,8 @@ def current_expected(res, base):
             if not os.path.exists(path):
                 return None, f"{src['file']} is not in {base}"
             d = read_json(path)
+            for member in src.get("in", []):   # cases nested under a member, e.g. {"cases": {...}}
+                d = d[member]
             if src["key"] not in d:
                 return None, f"{src['key']} is no longer in {src['file']}"
             return d[src["key"]], None
