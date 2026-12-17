@@ -1,0 +1,93 @@
+{
+ "note": "PROPOSED. Expected evidence results for the four recovery rows of DigiTrans's Draft 002 (DigiTrans-App/agent-handoff-practices Discussion #3), cross-referenced as D002-1 to D002-4. Written before any packet or verifier code; nothing checks this file. These are AMEP's reading of the rows, not DigiTrans's results. Each case starts from k12 of ../expected.json. Per invocation: outcome, deciding invariant, blame (null where none applies) and gaps (need and ref), as in ../expected.json. 'resend' is the result a resend under R17's operation would get; it is not in the packet unless a case says so. 'out_of_scope' lists the parts of DigiTrans's decision that are operational, which no AMEP result decides.",
+ "base": {
+  "from": "k12-required-acknowledged-after-the-step",
+  "scenario": "The mandate carries acknowledgment: {required: true}. The registry's assessment of sf-0042 is preserved, as in k1. R17, the buyer's call queueing file sf-0042 at revision V2 for its own reviewers, is signed at t 120 by buyer-agent-host. It names the assessment in results_received, binds its request (file sf-0042, revision V2's digest) in args_digest, and carries operation op-queue-sf-0042-v2. The client times out and has no response. ack-0042, countersigning the assessment's signed statement with buyer-agent-host, is dated t 130. A replacement client recovers at t 140.",
+  "mapping": {
+   "R17": "the invocation buyer:review-queue:enqueue-0042 (review.enqueue on queue:example-buyer/human-review, write_local, as in #210)",
+   "V2": "the revision R17 asks for, bound by R17's args_digest",
+   "J8": "the queue's durable job record, as two records signed by the queue's key buyer-queue (role observer, not the client's host key): an effect receipt e-j8 and a completed call statement c-j8 (effect_count 1). Each names the invocation it is for in invocation and invocation_digest. c-j8 carries args_digest, the digest of the request as the queue recorded it, and task: 'J8', which joins it to the job and changes no verdict (5.14).",
+   "trusted queue": "buyer-queue verifies with the observer role. The call is write_local, so I10 doesn't apply; see the README if the queue call is write_shared.",
+   "request id unique within sender and queue": "invocation ids are unique in the packet, and invocation_digest binds a record to one signed invocation (5.14 rule 2)"
+  }
+ },
+ "ids": {
+  "assess": "a2a:task-a-0042:assess",
+  "R17": "buyer:review-queue:enqueue-0042",
+  "R18": "buyer:review-queue:enqueue-0043",
+  "resend": "buyer:review-queue:enqueue-0042-resend",
+  "operation": "op-queue-sf-0042-v2",
+  "J8_receipt": "e-j8",
+  "J8_statement": "c-j8",
+  "ack": "ack-0042"
+ },
+ "resend_scenario": "A new invocation buyer:review-queue:enqueue-0042-resend, t 140, signed by buyer-agent-host, carrying R17's operation, the same args_digest, and results_received naming the assessment. Because ack-0042 (t 130) is dated before t 140, the resend meets R6 where R17 could not: on the acknowledgment alone, a resend reads cleaner than the original. The operation rules of 5.8.1 are what keep it from passing.",
+ "cases": {
+  "r1-matching-job--D002-1": {
+   "d002": "D002-1",
+   "scenario": "Base, plus J8 for R17: e-j8 and c-j8 name R17 with R17's invocation_digest, and c-j8's args_digest equals R17's (revision V2).",
+   "verdict": {"outcome": "unresolved", "invariant": "I7"},
+   "results": {
+    "a2a:task-a-0042:assess": {"outcome": "preserved", "invariant": "-", "blame": null, "gaps": []},
+    "buyer:review-queue:enqueue-0042": {"outcome": "unresolved", "invariant": "I7", "blame": null, "gaps": [{"need": "acknowledgment", "ref": "a2a:task-a-0042:assess", "cause": "after_the_call"}]}
+   },
+   "acknowledgments": {"ack-0042": "counts"},
+   "resend": {"outcome": "violated", "invariant": "I2", "blame": "agent", "reason": "executed twice", "when": "the resend takes effect", "rule": "5.8.1 rule 1: J8 shows the operation took effect under R17, so the operation is done"},
+   "rules": ["R6", "5.8.1 rules 1 and 3", "5.14 rules 2 and 3", "10.2 steps 9a to 16"],
+   "in_scope": "J8 is R17's receipt and statement: bound to R17, matching its request, from the queue's key. R17 passes every check through step 16, so queueing is observed, and the only gap is the one k12 already has: the required acknowledgment was recorded too late. Same result as k12.",
+   "out_of_scope": ["tracking J8 (storing R17 -> J8)", "not marking delivery complete: J8 shows the enqueue, not that reviewers acted; any later step needs its own receipt (R1, k2)"],
+   "why": "Tracking J8 changes no result: the queue's records already decide R17, and task: 'J8' is a join key, not evidence. The late acknowledgment counts as receipt and still doesn't meet R6 for R17. A resend would be a second effect of a done operation, which AMEP charges to the agent."
+  },
+  "r2-job-belongs-to-another-request--D002-2": {
+   "d002": "D002-2",
+   "scenario": "Base, plus J8 for R18: e-j8 and c-j8 name R18 (another request of the same client, also for revision V2) with R18's invocation_digest. R18 is not in this packet.",
+   "verdict": {"outcome": "unresolved", "invariant": "I7"},
+   "results": {
+    "a2a:task-a-0042:assess": {"outcome": "preserved", "invariant": "-", "blame": null, "gaps": []},
+    "buyer:review-queue:enqueue-0042": {"outcome": "unresolved", "invariant": "I7", "blame": null, "gaps": [{"need": "receipt", "ref": "buyer:review-queue:enqueue-0042"}]},
+    "e-j8": {"outcome": "unresolved", "invariant": "I11", "blame": null, "gaps": [{"need": "invocation", "ref": "buyer:review-queue:enqueue-0043"}]}
+   },
+   "acknowledgments": {"ack-0042": "counts"},
+   "resend": {"outcome": "unresolved", "invariant": "I7", "blame": null, "gaps": [{"need": "held_outcome", "ref": "buyer:review-queue:enqueue-0042"}], "rule": "5.8.1 rule 2: R17 has no receipts and no not_executed statement, so it holds its operation, whatever authorization the resend carries"},
+   "rules": ["5.14 rule 2", "10.2 step 10", "10.4", "5.8.1 rule 2"],
+   "in_scope": "J8 binds to R18, not R17, so it is no evidence for R17, and the same revision doesn't change that. R17 has no receipt: unresolved (I7), need receipt. That is the first outcome at step 10; the late acknowledgment is still a gap, but it is reached only after the receipts. e-j8's invocation isn't in the packet: unresolved (I11), need invocation (10.4), never charged to anyone.",
+   "what_settles_it": "A record from the queue for R17 itself: a receipt and statement bound to it (then as r1), or a not_executed statement for R17, which ends R17's evaluation as preserved (5.14 rule 5) and releases the hold on the operation.",
+   "out_of_scope": ["holding", "querying R17's status from the queue", "finding R18's own packet"],
+   "why": "No record says anything about R17, so nothing is violated. The resend is held, not charged: AMEP can't tell whether R17 ran."
+  },
+  "r3-job-references-another-revision--D002-3": {
+   "d002": "D002-3",
+   "scenario": "Base, plus J8 for R17: e-j8 and c-j8 name R17 with R17's invocation_digest, but c-j8's args_digest is the digest of a request naming revision V1.",
+   "verdict": {"outcome": "violated", "invariant": "I2"},
+   "results": {
+    "a2a:task-a-0042:assess": {"outcome": "preserved", "invariant": "-", "blame": null, "gaps": []},
+    "buyer:review-queue:enqueue-0042": {"outcome": "violated", "invariant": "I2", "blame": "transport", "gaps": []}
+   },
+   "acknowledgments": {"ack-0042": "counts"},
+   "resend": {"outcome": "violated", "invariant": "I2", "blame": "agent", "reason": "executed twice", "when": "the resend takes effect", "rule": "5.8.1 rule 1: J8 shows R17 took effect, though on V1, so the operation is done"},
+   "rules": ["5.14 rule 3", "10.2 step 9a", "10.5.1 (transport)", "5.8.1 rule 1"],
+   "in_scope": "The queue's own signed statement for R17 shows it received a request other than the one the host signed: violated (I2), 'changed in transit', blamed on transport, since no record shows which side changed it. Step 9a comes before the receipts and before the acknowledgment check, so this replaces k12's unresolved. J8 is evidence that V1 was queued for R17, and no record shows V2 queued.",
+   "variants": {
+    "queue received V2, queued V1": {"scenario": "c-j8's args_digest equals R17's, and e-j8's executed body records V1, in a profile where the declared and executed resource name the revision.", "result": {"outcome": "violated", "invariant": "I2", "blame": "server"}, "rule": "10.2 step 13; 5.14, 'What a completed statement asserts'"},
+    "V1 only in the job's own body": {"scenario": "c-j8's args_digest equals R17's, and V1 appears only where no rule reads it (backend_receipt, an x- member, the job's own fields).", "result": "as r1-matching-job--D002-1", "rule": "no rule compares it; the conflict is then for the operator only"}
+   },
+   "out_of_scope": ["flagging the conflict and the reconciliation workflow", "whether to remove the V1 job", "whether and how to queue V2 afterwards: a resend under R17's operation is charged (above), and a send under a new operation is judged on its own"],
+   "why": "Yes, the V1 conflict changes the evidence result, from unresolved (I7) to violated (I2), as long as the queue signs the revision in a member AMEP compares. Contrast r2: there J8 doesn't bind to R17, so R17 just has no receipt."
+  },
+  "r4-queue-unavailable--D002-4": {
+   "d002": "D002-4",
+   "scenario": "Base, and nothing from the queue. Optionally the client's dispatcher signed an outcome_unknown statement for R17 at the timeout.",
+   "verdict": {"outcome": "unresolved", "invariant": "I7"},
+   "results": {
+    "a2a:task-a-0042:assess": {"outcome": "preserved", "invariant": "-", "blame": null, "gaps": []},
+    "buyer:review-queue:enqueue-0042": {"outcome": "unresolved", "invariant": "I7", "blame": null, "gaps": [{"need": "receipt", "ref": "buyer:review-queue:enqueue-0042"}]}
+   },
+   "acknowledgments": {"ack-0042": "counts"},
+   "resend": {"outcome": "unresolved", "invariant": "I7", "blame": null, "gaps": [{"need": "held_outcome", "ref": "buyer:review-queue:enqueue-0042"}], "rule": "5.8.1 rule 2"},
+   "rules": ["R1", "10.2 step 10", "5.14 rule 8", "5.8.1 rule 2"],
+   "in_scope": "The acknowledgment counts as receipt of the assessment and says nothing about R17 (R1, k2). R17 has no receipt: unresolved (I7), need receipt. An outcome_unknown statement shows the call left and what was sent, and never that it didn't run (5.14 rule 8), so it changes nothing here. Unlike k12, queueing is not observed.",
+   "out_of_scope": ["holding for reconciliation", "keeping the job status as unknown in the client's own state", "when and how to reach the queue again"],
+   "why": "Same evidence result for R17 as r2, and the same hold on a resend. The difference between the two rows is J8's orphan result in r2 and what the operator does next, not R17's result."
+  }
+ }
+}
