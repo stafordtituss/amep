@@ -1,0 +1,72 @@
+{
+ "buyer-principal": {
+  "kid": "buyer-principal",
+  "alg": "Ed25519",
+  "x": "c6fd840872f3290f58666011a90c518c407ff58e0288678a5121ea7e0f7a2044",
+  "roles": [
+   "issuer"
+  ],
+  "operator": "example-buyer",
+  "clock_skew": 2
+ },
+ "buyer-agent-host": {
+  "kid": "buyer-agent-host",
+  "alg": "Ed25519",
+  "x": "32000bf54f2e1ccb97aaea6363ecafdef3859a214a17b7528704deae409eb54a",
+  "roles": [
+   "host"
+  ],
+  "operator": "example-buyer",
+  "clock_skew": 2
+ },
+ "buyer-gate": {
+  "kid": "buyer-gate",
+  "alg": "Ed25519",
+  "x": "bed8bdaae31c694cca4f84ffc0c79859a057e05f40b34b1c794b184290e8c6c0",
+  "roles": [
+   "host"
+  ],
+  "operator": "example-buyer",
+  "clock_skew": 2
+ },
+ "buyer-gateway": {
+  "kid": "buyer-gateway",
+  "alg": "Ed25519",
+  "x": "c794adb775fd6b9a7f257500952720915c1f1312b248091d8d5e686340c193aa",
+  "roles": [
+   "observer"
+  ],
+  "operator": "example-buyer",
+  "clock_skew": 2
+ },
+ "buyer-queue": {
+  "kid": "buyer-queue",
+  "alg": "Ed25519",
+  "x": "23d426bbc1446b1de1e784f6ebd7e8cdbb9db35508b42c088cadfada954eb213",
+  "roles": [
+   "observer"
+  ],
+  "operator": "example-buyer",
+  "clock_skew": 2
+ },
+ "registry-gate": {
+  "kid": "registry-gate",
+  "alg": "Ed25519",
+  "x": "ab93d57ed2b9fac0bd839005e42396bb6cf25680f89ccf28d9824f4af740017f",
+  "roles": [
+   "host"
+  ],
+  "operator": "example-registry",
+  "clock_skew": 2
+ },
+ "registry-store": {
+  "kid": "registry-store",
+  "alg": "Ed25519",
+  "x": "05d208381085b2b1f28c769722df91a7875ae8919cbd84ee02d03d7d68664704",
+  "roles": [
+   "observer"
+  ],
+  "operator": "example-registry",
+  "clock_skew": 2
+ }
+}

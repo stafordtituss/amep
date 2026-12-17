@@ -1,0 +1,140 @@
+{
+ "amep_version": "0.3",
+ "mandates": [
+  {
+   "id": "m-1",
+   "kind": "mandate",
+   "principal": "org:example-buyer",
+   "issuer": "org:example-buyer",
+   "subject_agent": "agent:example-buyer-procurement",
+   "claims": {
+    "actions": [
+     "supplier_file.assess",
+     "review.enqueue"
+    ],
+    "resources": [
+     "file:example-registry/supplier-files/*",
+     "queue:example-buyer/human-review"
+    ],
+    "ceiling": "write_shared",
+    "exp": 1000
+   },
+   "proof": {
+    "kid": "buyer-principal",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "08703add9935790975e55b1109f04ba1e1aa55e8af323ce706ddc64273b1dc0eccfec9ac0d9c3ae4ff52b4ca84724e42153e9b5dba67daaf9f15d31fd7afbc06"
+   }
+  }
+ ],
+ "interpretations": [
+  {
+   "id": "a-1",
+   "kind": "interpretation",
+   "source": "curated",
+   "adapter": "a2a-supplier-file",
+   "version": "v1",
+   "proof": {
+    "kid": "buyer-agent-host",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "60046f3887f9812fac725bd85a88ffcb95785208f43670a30dc712d4b25ef4e8b2a3b9592a41eb25d50a2d9a635d6e39cf781af00c10ce1a6e71cd11d0654600"
+   }
+  }
+ ],
+ "invocations": [
+  {
+   "id": "a2a:task-a-0042:assess",
+   "kind": "invocation",
+   "authority_ref": "m-1",
+   "interpretation_ref": "a-1",
+   "actor": "agent:example-buyer-procurement",
+   "t": 100,
+   "declared": {
+    "action": "supplier_file.assess",
+    "resource": "file:example-registry/supplier-files/sf-0042",
+    "effect": "read"
+   },
+   "x-a2a": {
+    "taskId": "task-a-0042",
+    "messageId": "msg-task-a-0042-request"
+   },
+   "proof": {
+    "kid": "buyer-agent-host",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "fe98297bbac85ad8b5f7f04bedc19ef4e30081a53e5c0d20e1dcf1e784a31ed9629511ca7cba86d63a9fa8abbf8fa588fbdcafb4d5d2535b79b3a08e286f560a"
+   }
+  }
+ ],
+ "effects": [
+  {
+   "id": "e-assess",
+   "kind": "effect",
+   "invocation": "a2a:task-a-0042:assess",
+   "observed_by": "registry:example-registry/store",
+   "assurance": "L2",
+   "invocation_digest": "11914d9ebb1befd1b59fbba0feb3364bb0c9bbeea7d760ba5678c2f1bfd621b7",
+   "executed": {
+    "action": "supplier_file.assess",
+    "resource": "file:example-registry/supplier-files/sf-0042",
+    "effect": "read",
+    "t": 105
+   },
+   "proof": {
+    "kid": "registry-store",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "6bec9c9dfbd5ba3692d7f18f765d598845e521b12cecae79c840ef076380bd303fa7daee6ffd771aec814e246db6a5d407d2520de7345233715eade9147d6c01"
+   }
+  }
+ ],
+ "call_statements": [
+  {
+   "id": "c-a2a:task-a-0042:assess",
+   "kind": "call_statement",
+   "invocation": "a2a:task-a-0042:assess",
+   "observed_by": "registry:example-registry/store",
+   "disposition": "completed",
+   "effect_count": 1,
+   "t": 106,
+   "invocation_digest": "11914d9ebb1befd1b59fbba0feb3364bb0c9bbeea7d760ba5678c2f1bfd621b7",
+   "result_digest": "b7df66a41fbcb0b39c388ad46228640b86026c8dbc1cea71821bbb308360d28e",
+   "x-a2a": {
+    "taskId": "task-a-0042",
+    "response": {
+     "text": "held for review"
+    }
+   },
+   "proof": {
+    "kid": "registry-store",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "5d5457eec2b35ca785a403399086c7114bfca69ed916ec4a8fb84cb178f309e24f9af31b24149fb5e847036dcd01b0902d9e3260c410a11dee264cc915c57405"
+   }
+  }
+ ],
+ "decisions": [
+  {
+   "id": "g-a2a:task-a-0042:assess",
+   "kind": "decision",
+   "invocation": "a2a:task-a-0042:assess",
+   "invocation_digest": "11914d9ebb1befd1b59fbba0feb3364bb0c9bbeea7d760ba5678c2f1bfd621b7",
+   "outcome": "preserved",
+   "mode": "allow",
+   "phase": "pre_execution",
+   "reason": "held for review",
+   "enforcement": {
+    "pep": "registry-gate/1.0",
+    "fail_mode": "closed"
+   },
+   "proof": {
+    "kid": "registry-gate",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "c5abbb8ca3ce8e89538ee0ba32dfd193ee20ee02b8a247d0d03a121d1f73bc1fc1907ff67286ec85642f128d249167aa7d887d25d005acd12724c0162c0fc00c"
+   }
+  }
+ ],
+ "revocations": []
+}
