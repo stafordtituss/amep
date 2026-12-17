@@ -1,0 +1,21 @@
+{
+ "sijil-harness": {
+  "kid": "sijil-harness",
+  "alg": "Ed25519",
+  "x": "d04ab232742bb4ab3a1368bd4615e4e6d0224ab71a016baf8520a332c9778737",
+  "roles": [
+   "issuer",
+   "host",
+   "observer"
+  ],
+  "controller": "https://harness.example/issuer"
+ },
+ "sijil-serving": {
+  "kid": "sijil-serving",
+  "alg": "Ed25519",
+  "x": "d759793bbc13a2819a827c76adb6fba8a49aee007f49f2d0992d99b825ad2c48",
+  "roles": [
+   "observer"
+  ]
+ }
+}
