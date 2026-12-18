@@ -1,0 +1,83 @@
+{
+ "amep_version": "0.3",
+ "mandates": [
+  {
+   "id": "m-1",
+   "kind": "mandate",
+   "principal": "org:example-buyer",
+   "issuer": "org:example-buyer",
+   "subject_agent": "agent:example-buyer-procurement",
+   "claims": {
+    "actions": [
+     "review.enqueue"
+    ],
+    "resources": [
+     "queue:example-buyer/human-review"
+    ],
+    "ceiling": "write_local",
+    "exp": 1000
+   },
+   "proof": {
+    "kid": "buyer-principal",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "cd6455fd2c90d5586496066418aa98255b94b3f06a77ef29c62648922c7026ec069151c3ab796569d3dc219c4d2d8e2611a902242c15b2b17b3b5095d3f09003"
+   }
+  }
+ ],
+ "interpretations": [
+  {
+   "id": "a-1",
+   "kind": "interpretation",
+   "source": "curated",
+   "adapter": "review-queue",
+   "version": "v1",
+   "proof": {
+    "kid": "buyer-agent-host",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "618176194bb3ee411b2081e671eb71fadfe759a1e39f5e09b210cab56343aa441552c0a0e83e3fa19f166b1c69c64bb72f140ccf7e48c365c7ecdc167296cb06"
+   }
+  }
+ ],
+ "approvals": [
+  {
+   "id": "ap-0042",
+   "kind": "approval",
+   "effect_digest": "2d34c6d69a41c145c57d742abdcaf7177c4f1ac2f72ae2d1ae1592e6a5f79d11",
+   "presence": "webauthn",
+   "expiry": 900,
+   "proof": {
+    "kid": "buyer-approver",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "91c6f18679842f0f2fcf59e3a5c10f78dec5320d37e4b5b6fedb5bf978e66d4386872fffa7243b42bc230eefdaf45a4590e38a172a5bfa0a5fe0cbab0ce6e705"
+   }
+  }
+ ],
+ "invocations": [
+  {
+   "id": "buyer:review-queue:enqueue-0042",
+   "kind": "invocation",
+   "authority_ref": "m-1",
+   "interpretation_ref": "a-1",
+   "actor": "agent:example-buyer-procurement",
+   "t": 120,
+   "declared": {
+    "action": "review.enqueue",
+    "resource": "queue:example-buyer/human-review",
+    "effect": "write_local"
+   },
+   "operation": "OP17",
+   "approval_ref": "ap-0042",
+   "proof": {
+    "kid": "buyer-agent-host",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "c545544c1ef9bc64c63081fb1aeb2ecbd5d57a2e6d0648f0f23677b711207f32a1c8adde61c7eec7b59daf7e3e1a498de9da81e1657820d710ecce6237b3740b"
+   }
+  }
+ ],
+ "effects": [],
+ "call_statements": []
+}

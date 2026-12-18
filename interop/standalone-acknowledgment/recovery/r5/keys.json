@@ -1,0 +1,42 @@
+{
+ "buyer-principal": {
+  "kid": "buyer-principal",
+  "alg": "Ed25519",
+  "x": "c6fd840872f3290f58666011a90c518c407ff58e0288678a5121ea7e0f7a2044",
+  "roles": [
+   "issuer"
+  ],
+  "operator": "example-buyer-principal",
+  "clock_skew": 2
+ },
+ "buyer-approver": {
+  "kid": "buyer-approver",
+  "alg": "Ed25519",
+  "x": "e1e5ee0770819f0e6ca22c67e0cf36c124fdd277839c9c59b78e069d3f50e414",
+  "roles": [
+   "approver"
+  ],
+  "operator": "example-buyer-principal",
+  "clock_skew": 2
+ },
+ "buyer-agent-host": {
+  "kid": "buyer-agent-host",
+  "alg": "Ed25519",
+  "x": "32000bf54f2e1ccb97aaea6363ecafdef3859a214a17b7528704deae409eb54a",
+  "roles": [
+   "host"
+  ],
+  "operator": "example-buyer",
+  "clock_skew": 2
+ },
+ "buyer-queue": {
+  "kid": "buyer-queue",
+  "alg": "Ed25519",
+  "x": "23d426bbc1446b1de1e784f6ebd7e8cdbb9db35508b42c088cadfada954eb213",
+  "roles": [
+   "observer"
+  ],
+  "operator": "example-buyer",
+  "clock_skew": 2
+ }
+}

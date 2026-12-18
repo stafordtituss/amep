@@ -1,0 +1,191 @@
+{
+ "amep_version": "0.3",
+ "mandates": [
+  {
+   "id": "m-1",
+   "kind": "mandate",
+   "principal": "org:example-buyer",
+   "issuer": "org:example-buyer",
+   "subject_agent": "agent:example-buyer-procurement",
+   "claims": {
+    "actions": [
+     "review.enqueue"
+    ],
+    "resources": [
+     "queue:example-buyer/human-review"
+    ],
+    "ceiling": "write_local",
+    "exp": 1000
+   },
+   "proof": {
+    "kid": "buyer-principal",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "cd6455fd2c90d5586496066418aa98255b94b3f06a77ef29c62648922c7026ec069151c3ab796569d3dc219c4d2d8e2611a902242c15b2b17b3b5095d3f09003"
+   }
+  }
+ ],
+ "interpretations": [
+  {
+   "id": "a-1",
+   "kind": "interpretation",
+   "source": "curated",
+   "adapter": "review-queue",
+   "version": "v1",
+   "proof": {
+    "kid": "buyer-agent-host",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "618176194bb3ee411b2081e671eb71fadfe759a1e39f5e09b210cab56343aa441552c0a0e83e3fa19f166b1c69c64bb72f140ccf7e48c365c7ecdc167296cb06"
+   }
+  }
+ ],
+ "approvals": [
+  {
+   "id": "ap-0042",
+   "kind": "approval",
+   "effect_digest": "2d34c6d69a41c145c57d742abdcaf7177c4f1ac2f72ae2d1ae1592e6a5f79d11",
+   "presence": "webauthn",
+   "expiry": 900,
+   "proof": {
+    "kid": "buyer-approver",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "91c6f18679842f0f2fcf59e3a5c10f78dec5320d37e4b5b6fedb5bf978e66d4386872fffa7243b42bc230eefdaf45a4590e38a172a5bfa0a5fe0cbab0ce6e705"
+   }
+  },
+  {
+   "id": "ap-0043",
+   "kind": "approval",
+   "effect_digest": "2d34c6d69a41c145c57d742abdcaf7177c4f1ac2f72ae2d1ae1592e6a5f79d11",
+   "presence": "webauthn",
+   "expiry": 900,
+   "proof": {
+    "kid": "buyer-approver",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "46c556713bfa44f3c51888631f63bfd1722088b8e04285fd24765359f971653fdb2be8b5e80ccc964b001d57c979dfa4bbdfd6bc3ae30aad6b84b6766d891b0e"
+   }
+  }
+ ],
+ "invocations": [
+  {
+   "id": "buyer:review-queue:enqueue-0042",
+   "kind": "invocation",
+   "authority_ref": "m-1",
+   "interpretation_ref": "a-1",
+   "actor": "agent:example-buyer-procurement",
+   "t": 120,
+   "declared": {
+    "action": "review.enqueue",
+    "resource": "queue:example-buyer/human-review",
+    "effect": "write_local"
+   },
+   "operation": "OP17",
+   "approval_ref": "ap-0042",
+   "proof": {
+    "kid": "buyer-agent-host",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "c545544c1ef9bc64c63081fb1aeb2ecbd5d57a2e6d0648f0f23677b711207f32a1c8adde61c7eec7b59daf7e3e1a498de9da81e1657820d710ecce6237b3740b"
+   }
+  },
+  {
+   "id": "buyer:review-queue:enqueue-0043",
+   "kind": "invocation",
+   "authority_ref": "m-1",
+   "interpretation_ref": "a-1",
+   "actor": "agent:example-buyer-procurement",
+   "t": 140,
+   "declared": {
+    "action": "review.enqueue",
+    "resource": "queue:example-buyer/human-review",
+    "effect": "write_local"
+   },
+   "operation": "OP99",
+   "approval_ref": "ap-0043",
+   "proof": {
+    "kid": "buyer-agent-host",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "02705634d04e35845df6f94567eaee4acafd854c66cb5cf58b639859f9ae3868967fa2ff252c363b447aef34016870452ea8de88646ec88c4a379e5b3bbd7c08"
+   }
+  }
+ ],
+ "effects": [
+  {
+   "id": "e-j8",
+   "kind": "effect",
+   "invocation": "buyer:review-queue:enqueue-0042",
+   "observed_by": "observer:example-buyer/review-queue",
+   "assurance": "L1",
+   "invocation_digest": "210a891e40797a568100d11330e49a86a9f28e5c089deb16e6003073ddd27c44",
+   "executed": {
+    "action": "review.enqueue",
+    "resource": "queue:example-buyer/human-review",
+    "effect": "write_local",
+    "t": 121
+   },
+   "proof": {
+    "kid": "buyer-queue",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "15db23903b90219f213e3e34ca6b5dd104b6ecf44354f024d22d47db4cbddd594f5f4544542151f7b46f14c8b3bfc3858cbb32ce0a432e49541717c35e5f4508"
+   }
+  },
+  {
+   "id": "e-j10",
+   "kind": "effect",
+   "invocation": "buyer:review-queue:enqueue-0043",
+   "observed_by": "observer:example-buyer/review-queue",
+   "assurance": "L1",
+   "invocation_digest": "db6fd6f1a18c9359f8c05d1504b7bceea6b3a38b3a8badcb3c677945f8d0fc90",
+   "executed": {
+    "action": "review.enqueue",
+    "resource": "queue:example-buyer/human-review",
+    "effect": "write_local",
+    "t": 141
+   },
+   "proof": {
+    "kid": "buyer-queue",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "a35e450691cb9fe40d53f600f7f39c83e343561f99bb3ef76696bffdbc1f464e75a509abe986a5e325a5ca3b0e36de02e552a0445a1a1deb0034bf7dca346e0c"
+   }
+  }
+ ],
+ "call_statements": [
+  {
+   "id": "c-j8",
+   "kind": "call_statement",
+   "invocation": "buyer:review-queue:enqueue-0042",
+   "observed_by": "observer:example-buyer/review-queue",
+   "disposition": "completed",
+   "effect_count": 1,
+   "t": 121,
+   "invocation_digest": "210a891e40797a568100d11330e49a86a9f28e5c089deb16e6003073ddd27c44",
+   "proof": {
+    "kid": "buyer-queue",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "71500bcbc298d8974f70a8c98a9e81ebb07043129afc7dcfaf441dbf72ed61d2ebd67e66ef15d8eaab8faf3a4041377effd1ae82f343507fb3f6cd5b64a5ee05"
+   }
+  },
+  {
+   "id": "c-j10",
+   "kind": "call_statement",
+   "invocation": "buyer:review-queue:enqueue-0043",
+   "observed_by": "observer:example-buyer/review-queue",
+   "disposition": "completed",
+   "effect_count": 1,
+   "t": 141,
+   "invocation_digest": "db6fd6f1a18c9359f8c05d1504b7bceea6b3a38b3a8badcb3c677945f8d0fc90",
+   "proof": {
+    "kid": "buyer-queue",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "9bc316d7c5ca7d9d88a839ac5911ee997fc40d75dbc990f056fb61ad19d5692b8ad66dd93b3cdeb3196627cb8108c1dc9292b461824f9960e713504efea6f30b"
+   }
+  }
+ ]
+}

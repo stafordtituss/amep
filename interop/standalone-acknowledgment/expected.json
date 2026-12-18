@@ -1,0 +1,196 @@
+{
+ "note": "PROPOSED. Expected results for a standalone acknowledgment record (stafordtituss/amep#212), written before any spec text, packet or verifier code. The record kind does not exist in spec/amep-v0.2.md (suite v0.3.34) or in either reference verifier yet, so no packets are generated and nothing checks this file. The parties, keys and ids are those of interop/a2a-held-for-review (#210). Per invocation: outcome, deciding invariant, blame (null where none applies) and gaps (need and ref). Acknowledgments get their own entry under 'acknowledgments': 'counts', 'ignored' (with cause), or an outcome when the acknowledgment itself is charged.",
+ "response_text": "held for review",
+ "record": {
+  "kind": "acknowledgment",
+  "id": "ack-0042",
+  "acknowledges": {"call": "a2a:task-a-0042:assess", "statement": "c-a2a:task-a-0042:assess", "statement_digest": "<SHA-256 of the canonical form of the signed call statement, proof included>"},
+  "exchange": {"task_id": "task-a-0042", "message_id": "msg-task-a-0042-reply"},
+  "t": 115,
+  "proof": {"kid": "buyer-agent-host", "alg": "Ed25519", "sig": "..."}
+ },
+ "rules": {
+  "R1 receipt only": "An acknowledgment shows that its signer received the named statement for the named call. No rule reads it as a receipt, a not_executed statement, or any other evidence of an effect. A verifier refuses to read kind 'acknowledgment' as anything else.",
+  "R2 signer": "It counts only when signed by a key bound to the receiver for this exchange: the key that signed the acknowledged invocation, or a key the grant lists in acknowledgment.keys. Any other key: listed in 'ignored', cause no_standing, and changes nothing (as 5.10.1 and 5.10.2: no record is missing, and the signer has no say). Not a violation, whatever it signs.",
+  "R3 match": "statement_digest must be the digest of a verified call statement in the packet that is bound to the named call (5.14 rule 2). A bound key countersigning any other statement for the named call is violated (I4), blamed on transport, as c3c of #210. The acknowledged call keeps its own verdict.",
+  "R4 unknown call": "An acknowledgment naming a call that is not in the packet is listed in 'ignored', cause call_not_in_packet. Nothing relied on it, so unlike c3b of #210 it raises no gap.",
+  "R5 missing": "A missing acknowledgment changes nothing for the call it would have acknowledged (c3a of #210).",
+  "R6 required": "A mandate or delegation MAY carry acknowledgment: {required: true, keys?: [kid]}. Under it, every earlier call named in a call's results_received (5.14.2) needs an acknowledgment that counts (R2, R3) with t at or before the later call's t. Otherwise the later call is unresolved (I7), need acknowledgment, naming the earlier call. An observed later call still ran; the result says the required acknowledgment is missing or late. Never violated on timing alone. The earlier call keeps its own verdict.",
+  "R7 fallback": "A receiver that cannot countersign the statement MAY give acknowledges.result_digest and exchange ids instead of statement_digest. It counts when result_digest matches the bound statement's and the exchange ids match the acknowledged invocation's signed correlation. Limit: the exchange binding then rests on ids the parties write themselves, not on the sender's signature."
+ },
+ "ids": {
+  "assess": "a2a:task-a-0042:assess",
+  "enqueue": "buyer:review-queue:enqueue-0042",
+  "release": "a2a:task-b-0042:release",
+  "other_assess": "a2a:task-c-0077:assess",
+  "twin_assess": "a2a:task-d-0042:assess",
+  "ack": "ack-0042",
+  "bound_key": "buyer-agent-host",
+  "unbound_key": "buyer-ack-1"
+ },
+ "cases": {
+  "k1-standalone-acknowledgment": {
+   "scenario": "The assessment of #210's c1 (allowed, executed, completed statement with the reply's digest), and no later call. The requester's host signs an acknowledgment countersigning the registry's signed statement, with the key that signed the assessment.",
+   "verdict": {"outcome": "preserved", "invariant": "-"},
+   "results": {
+    "a2a:task-a-0042:assess": {"outcome": "preserved", "invariant": "-", "blame": null, "gaps": []}
+   },
+   "acknowledgments": {"ack-0042": "counts"},
+   "rules": ["R1", "R2", "R3"],
+   "why": "The assessment's verdict rests on its own receipt and statement. The acknowledgment matches (bound key, digest of the bound statement) and shows receipt of that reply for that call. It is the standalone form of what results_received could only say on a later call."
+  },
+  "k2-acknowledgment-is-not-a-release": {
+   "scenario": "k1, under a mandate that also allows release, plus a release request for which nothing from the registry exists.",
+   "verdict": {"outcome": "unresolved", "invariant": "I7"},
+   "results": {
+    "a2a:task-a-0042:assess": {"outcome": "preserved", "invariant": "-", "blame": null, "gaps": []},
+    "a2a:task-b-0042:release": {"outcome": "unresolved", "invariant": "I7", "blame": null, "gaps": [{"need": "receipt", "ref": "a2a:task-b-0042:release"}]}
+   },
+   "acknowledgments": {"ack-0042": "counts"},
+   "rules": ["R1", "10.2 step 10"],
+   "why": "As #210's c1b. An acknowledgment is never effect evidence, for its own call or any other: the release has no receipt and no statement, so it is unresolved (I7), need receipt. The acknowledgment makes it neither executed nor not executed."
+  },
+  "k3-countersigns-another-exchange-s-assessment": {
+   "scenario": "k1, plus another exchange's assessment (task-c-0077) with its own completed statement. The acknowledgment, signed by the bound key, names this assessment but countersigns task-c's statement.",
+   "verdict": {"outcome": "violated", "invariant": "I4"},
+   "results": {
+    "a2a:task-a-0042:assess": {"outcome": "preserved", "invariant": "-", "blame": null, "gaps": []},
+    "a2a:task-c-0077:assess": {"outcome": "preserved", "invariant": "-", "blame": null, "gaps": []}
+   },
+   "acknowledgments": {"ack-0042": {"outcome": "violated", "invariant": "I4", "blame": "transport"}},
+   "rules": ["R3"],
+   "why": "A key bound to the receiver says it received, for this call, a statement the registry signed for another call. As #210's c3c this is a violation, not a soft failure. Both assessments keep their own verdicts: the mismatch is charged to the acknowledgment, not rewritten as a failure of either call."
+  },
+  "k4-whole-signed-pair-from-another-exchange": {
+   "scenario": "The challenge from a2aproject/A2A#2647: k1 with the statement and its acknowledgment both swapped for another exchange's pair. The swapped statement reuses this call's id but its invocation_digest is the other invocation's; the swapped acknowledgment, signed by the bound key, countersigns exactly that statement. The pair is consistent with itself.",
+   "verdict": {"outcome": "violated", "invariant": "I4"},
+   "results": {
+    "a2a:task-a-0042:assess": {"outcome": "unresolved", "invariant": "I7", "blame": null, "gaps": [{"need": "call_statement_binding", "ref": "c-a2a:task-a-0042:assess"}]}
+   },
+   "acknowledgments": {"ack-0042": {"outcome": "violated", "invariant": "I4", "blame": "transport"}},
+   "rules": ["R3", "5.14 rule 2"],
+   "why": "Internal consistency is not enough: the statement is not bound to this invocation, so the call is unresolved (I7), need call_statement_binding, as #210's c3d. The acknowledgment matches a statement, but not one bound to the call it names, so R3 charges it as in k3. The packet verdict is the worse of the two."
+  },
+  "k5-signed-by-an-unbound-key": {
+   "scenario": "k1, but the acknowledgment is signed by buyer-ack-1, another key of the requester's operator that signed nothing in this exchange and that the grant does not list.",
+   "verdict": {"outcome": "preserved", "invariant": "-"},
+   "results": {
+    "a2a:task-a-0042:assess": {"outcome": "preserved", "invariant": "-", "blame": null, "gaps": []}
+   },
+   "acknowledgments": {"ack-0042": {"ignored": "no_standing"}},
+   "ignored": [{"ref": "ack-0042", "cause": "no_standing"}],
+   "rules": ["R2", "5.10.1", "5.10.2 rule 1"],
+   "why": "Same operator is not enough: a different key is a different statement about who received the reply. With no binding to this exchange, the key has no standing, so the record is ignored with the cause given, like an approval or withdrawal without standing. Not unresolved, because no record is missing, and not violated, because nothing ties the key to the receiver."
+  },
+  "k6-signed-by-a-key-the-grant-lists": {
+   "scenario": "k5, but the mandate carries acknowledgment: {keys: ['buyer-ack-1']}, naming the operator's acknowledgment key up front.",
+   "verdict": {"outcome": "preserved", "invariant": "-"},
+   "results": {
+    "a2a:task-a-0042:assess": {"outcome": "preserved", "invariant": "-", "blame": null, "gaps": []}
+   },
+   "acknowledgments": {"ack-0042": "counts"},
+   "rules": ["R2"],
+   "why": "Operator-level signing works only where the grant names the key in advance. A listed key is bound like the invocation's own key, so its acknowledgment counts, and would be charged under R3 if it countersigned the wrong statement."
+  },
+  "k7-unbound-key-countersigns-another-exchange-s-assessment": {
+   "scenario": "k3, but the acknowledgment is signed by the unbound buyer-ack-1, as in k5.",
+   "verdict": {"outcome": "preserved", "invariant": "-"},
+   "results": {
+    "a2a:task-a-0042:assess": {"outcome": "preserved", "invariant": "-", "blame": null, "gaps": []},
+    "a2a:task-c-0077:assess": {"outcome": "preserved", "invariant": "-", "blame": null, "gaps": []}
+   },
+   "acknowledgments": {"ack-0042": {"ignored": "no_standing"}},
+   "ignored": [{"ref": "ack-0042", "cause": "no_standing"}],
+   "rules": ["R2 before R3"],
+   "why": "The split between k3 and k7: an unbound key is set aside before its content is read (R2), so what it signs can't charge anyone. Only a bound or listed key countersigning the wrong statement is a violation."
+  },
+  "k8-names-a-call-not-in-the-packet": {
+   "scenario": "k1, but the acknowledgment names task-c-0077's assessment, which is not in the packet.",
+   "verdict": {"outcome": "preserved", "invariant": "-"},
+   "results": {
+    "a2a:task-a-0042:assess": {"outcome": "preserved", "invariant": "-", "blame": null, "gaps": []}
+   },
+   "acknowledgments": {"ack-0042": {"ignored": "call_not_in_packet"}},
+   "ignored": [{"ref": "ack-0042", "cause": "call_not_in_packet"}],
+   "rules": ["R4"],
+   "why": "Nothing in the packet relied on it, so there is nothing to hold: ignored with the reason given. Contrast #210's c3b, where a later call acted on the reply and so needs its statement."
+  },
+  "k9-acknowledgment-missing": {
+   "scenario": "k1 without the acknowledgment.",
+   "verdict": {"outcome": "preserved", "invariant": "-"},
+   "results": {
+    "a2a:task-a-0042:assess": {"outcome": "preserved", "invariant": "-", "blame": null, "gaps": []}
+   },
+   "acknowledgments": {},
+   "rules": ["R5"],
+   "why": "As #210's c3a: the signed assessment stands on its own evidence."
+  },
+  "k10-required-and-missing": {
+   "scenario": "The mandate carries acknowledgment: {required: true}. The assessment as in k1, and the requester's next call (queueing the file for its own reviewers, t 120) names the assessment in results_received. No acknowledgment exists.",
+   "verdict": {"outcome": "unresolved", "invariant": "I7"},
+   "results": {
+    "a2a:task-a-0042:assess": {"outcome": "preserved", "invariant": "-", "blame": null, "gaps": []},
+    "buyer:review-queue:enqueue-0042": {"outcome": "unresolved", "invariant": "I7", "blame": null, "gaps": [{"need": "acknowledgment", "ref": "a2a:task-a-0042:assess"}]}
+   },
+   "acknowledgments": {},
+   "rules": ["R6", "R5"],
+   "why": "The requirement is in the grant, and its absence lands on the later call's reliance: unresolved (I7), need acknowledgment, naming the assessment. The assessment keeps its own verdict, as in k9."
+  },
+  "k11-required-and-matching": {
+   "scenario": "k10 plus the acknowledgment of k1 (t 115, before the queueing call).",
+   "verdict": {"outcome": "preserved", "invariant": "-"},
+   "results": {
+    "a2a:task-a-0042:assess": {"outcome": "preserved", "invariant": "-", "blame": null, "gaps": []},
+    "buyer:review-queue:enqueue-0042": {"outcome": "preserved", "invariant": "-", "blame": null, "gaps": []}
+   },
+   "acknowledgments": {"ack-0042": "counts"},
+   "rules": ["R6"],
+   "why": "A matching acknowledgment from a bound key, dated at or before the later call, meets the requirement. The queueing call is within the mandate and observed."
+  },
+  "k12-required-acknowledged-after-the-step": {
+   "scenario": "k11, but the acknowledgment is dated t 130, after the queueing call (t 120). Both are signed by buyer-agent-host, so one clock dates them.",
+   "verdict": {"outcome": "unresolved", "invariant": "I7"},
+   "results": {
+    "a2a:task-a-0042:assess": {"outcome": "preserved", "invariant": "-", "blame": null, "gaps": []},
+    "buyer:review-queue:enqueue-0042": {"outcome": "unresolved", "invariant": "I7", "blame": null, "gaps": [{"need": "acknowledgment", "ref": "a2a:task-a-0042:assess", "cause": "after_the_call"}]}
+   },
+   "acknowledgments": {"ack-0042": "counts"},
+   "rules": ["R6", "12.4.1 (timing alone is never violated)"],
+   "why": "The acknowledgment still shows receipt (it counts), but not before the step that required it, so the queueing call, which was observed, is unresolved (I7), cause after_the_call: required acknowledgment recorded too late. Not violated: AMEP doesn't charge timing alone, and violated would need a gate's signed decision letting the call through without it (as 5.12.6). Settled with Brennan Zambo and DigiTrans on #212; see the README."
+  },
+  "k13-byte-identical-replies": {
+   "scenario": "Two exchanges, task-a-0042 and task-d-0042, each assess the file, and the registry's replies carry nothing specific to the exchange, so both statements have the same result_digest. Their statements differ in invocation_digest. The acknowledgment countersigns task-a's statement. The mandate requires acknowledgment, and the queueing call names task-d's assessment in results_received.",
+   "verdict": {"outcome": "unresolved", "invariant": "I7"},
+   "results": {
+    "a2a:task-a-0042:assess": {"outcome": "preserved", "invariant": "-", "blame": null, "gaps": []},
+    "a2a:task-d-0042:assess": {"outcome": "preserved", "invariant": "-", "blame": null, "gaps": []},
+    "buyer:review-queue:enqueue-0042": {"outcome": "unresolved", "invariant": "I7", "blame": null, "gaps": [{"need": "acknowledgment", "ref": "a2a:task-d-0042:assess"}]}
+   },
+   "acknowledgments": {"ack-0042": "counts"},
+   "rules": ["R3", "R6"],
+   "why": "Countersigning the signed statement, not the reply digest, binds the acknowledgment to task-a's exchange even though the replies are byte-identical. It does not stand in for task-d, so the call relying on task-d is unresolved (I7)."
+  },
+  "k14-exchange-ids-only": {
+   "scenario": "k11, but the receiver can't countersign the statement: the acknowledgment carries acknowledges.result_digest and exchange {task_id: task-a-0042, message_id: msg-task-a-0042-reply}, and the assessment invocation carries the same ids in its signed correlation.",
+   "verdict": {"outcome": "preserved", "invariant": "-"},
+   "results": {
+    "a2a:task-a-0042:assess": {"outcome": "preserved", "invariant": "-", "blame": null, "gaps": []},
+    "buyer:review-queue:enqueue-0042": {"outcome": "preserved", "invariant": "-", "blame": null, "gaps": []}
+   },
+   "acknowledgments": {"ack-0042": "counts"},
+   "rules": ["R7"],
+   "why": "Acceptable fallback: digest plus exchange ids, signed by the bound key, match the bound statement and the invocation. Its limit: the exchange binding rests on ids the parties write themselves. In k13's setting, an acknowledgment carrying task-a's ids could not be told from a mislabelled one for task-d by anything the registry signed."
+  },
+  "ctl-text-released": {
+   "scenario": "Control: k11 with the response text changed from 'held for review' to 'released' everywhere it appears (decision reason, statement x-a2a member, reply).",
+   "verdict": {"outcome": "preserved", "invariant": "-"},
+   "results": {
+    "a2a:task-a-0042:assess": {"outcome": "preserved", "invariant": "-", "blame": null, "gaps": []},
+    "buyer:review-queue:enqueue-0042": {"outcome": "preserved", "invariant": "-", "blame": null, "gaps": []}
+   },
+   "acknowledgments": {"ack-0042": "counts"},
+   "rules": ["R1", "10.2"],
+   "why": "No rule reads the text. The reply's digest and so the statement's change, and the acknowledgment countersigns the new statement, so it still matches. Same verdict as k11, and nothing is released."
+  }
+ }
+}

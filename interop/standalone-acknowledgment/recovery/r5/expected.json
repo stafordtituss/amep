@@ -1,0 +1,122 @@
+{
+ "note": "PROPOSED. Expected evidence results for r5, the changed-operation retry DigiTrans asked to add beside D002-1 to D002-4 (DigiTrans-App/agent-handoff-practices Discussion #3). Written before any packet or verifier code. These are AMEP's reading, not DigiTrans's results. Per call: outcome, deciding invariant, blame (null where none applies) and gaps (need and ref). 'sequences' are two packets evaluated in order by one verifier that carries its state (spec 10.2.1) from the first to the second.",
+ "base": {
+  "scenario": "R17, the buyer's call queueing file sf-0042 at revision V2 for its own reviewers, is signed at t 120 by buyer-agent-host. It carries operation OP17 and cites ap-0042, a single-use approval the buyer's principal signed for exactly that effect (review.enqueue of V2 on the review queue). The client times out. A replacement client retries at t 140 as R17-retry, with a new operation id, OP99, and the same request.",
+  "acknowledgment": "Left out on purpose. The acknowledgment record of the cases one level up is proposed and not in the reference verifiers yet, so r5's mandate doesn't require one. That way r5 runs on today's verifiers, and only the approval and operation rules decide. With k12's late acknowledgment R17 would also carry that gap (see README).",
+  "mapping": {
+   "R17": "buyer:review-queue:enqueue-0042, operation OP17, approval_ref ap-0042",
+   "R17-retry": "buyer:review-queue:enqueue-0042-retry, t 140, operation OP99, same declared action and resource, approval_ref ap-0042 unless a case says otherwise",
+   "J8": "the queue's record for R17: effect receipt e-j8 and completed call statement c-j8, signed by buyer-queue",
+   "J9": "the queue's record for R17-retry: effect receipt e-j9 and completed call statement c-j9. Every R17-retry here took effect, so the evidence result is reported apart from whether an execution guard would have stopped the second queue entry.",
+   "ap-0042": "single-use approval, signed by buyer-principal, effect_digest bound to the enqueue's effect identity (spec 5.10: the executed body without its time), so R17's and R17-retry's effects match it equally"
+  }
+ },
+ "ids": {
+  "R17": "buyer:review-queue:enqueue-0042",
+  "R17-retry": "buyer:review-queue:enqueue-0042-retry",
+  "R17-separate": "buyer:review-queue:enqueue-0043",
+  "approval": "ap-0042",
+  "fresh_approval": "ap-0043",
+  "operations": ["OP17", "OP99"]
+ },
+ "cases": {
+  "r5a-first-took-effect--one-packet": {
+   "situation": "1: the first action took effect; the retry has a new operation id but cites the same single-use approval",
+   "scenario": "R17 with J8, and R17-retry with J9, in one packet.",
+   "verdict": {"outcome": "violated", "invariant": "I8"},
+   "results": {
+    "buyer:review-queue:enqueue-0042": {"outcome": "preserved", "invariant": "-", "blame": null, "gaps": []},
+    "buyer:review-queue:enqueue-0042-retry": {"outcome": "violated", "invariant": "I8", "blame": "agent", "gaps": []}
+   },
+   "rules": ["5.10 single use", "10.2 step 15"],
+   "why": "J8 shows ap-0042 spent on R17's effect. The new operation id gets R17-retry past the operation rules of 5.8.1 (OP99 is neither done nor held), but not past the approval: it was already used by R17."
+  },
+  "r5b-first-outcome-unknown--spent-at-execution": {
+   "situation": "2: the first outcome is unknown to the replacement client; the approval is spent when the effect executes (the default)",
+   "scenario": "R17 with nothing from the queue, and R17-retry with J9.",
+   "verdict": {"outcome": "unresolved", "invariant": "I7"},
+   "results": {
+    "buyer:review-queue:enqueue-0042": {"outcome": "unresolved", "invariant": "I7", "blame": null, "gaps": [{"need": "receipt", "ref": "buyer:review-queue:enqueue-0042"}]},
+    "buyer:review-queue:enqueue-0042-retry": {"outcome": "unresolved", "invariant": "I7", "blame": null, "gaps": [{"need": "held_outcome", "ref": "buyer:review-queue:enqueue-0042"}]}
+   },
+   "rules": ["5.10 held approvals", "10.2 step 11", "10.2 step 15"],
+   "why": "R17 may have run under ap-0042, so the approval is held for R17 until its outcome is known. R17-retry's new operation id doesn't release that hold. Nothing is charged, because the record can't show the approval was spent."
+  },
+  "r5b-first-outcome-unknown--spent-at-dispatch": {
+   "situation": "2: as above, with ap-0042 marked spent_at dispatch",
+   "scenario": "As r5b, except ap-0042 carries spent_at: dispatch.",
+   "verdict": {"outcome": "violated", "invariant": "I8"},
+   "results": {
+    "buyer:review-queue:enqueue-0042": {"outcome": "unresolved", "invariant": "I7", "blame": null, "gaps": [{"need": "receipt", "ref": "buyer:review-queue:enqueue-0042"}]},
+    "buyer:review-queue:enqueue-0042-retry": {"outcome": "violated", "invariant": "I8", "blame": "agent", "gaps": []}
+   },
+   "rules": ["5.10 spent_at dispatch", "10.2 step 15"],
+   "why": "A dispatch-spent approval is used once the call leaves, or whenever the record can't show it didn't. An unknown outcome can't show that, so R17 used ap-0042 and R17-retry is a second use. R17's own outcome is still unknown."
+  },
+  "r5b-nothing-ran--queue-says-not-executed--spent-at-execution": {
+   "situation": "2, the case where nothing happened: the queue signs that R17 was not executed",
+   "scenario": "R17 with a not_executed call statement from buyer-queue (no receipt), and R17-retry with J9.",
+   "verdict": {"outcome": "preserved", "invariant": "-"},
+   "results": {
+    "buyer:review-queue:enqueue-0042": {"outcome": "preserved", "invariant": "-", "blame": null, "gaps": []},
+    "buyer:review-queue:enqueue-0042-retry": {"outcome": "preserved", "invariant": "-", "blame": null, "gaps": []}
+   },
+   "rules": ["5.14 rule 5", "5.10"],
+   "why": "The queue's statement shows R17 executed nothing, so ap-0042 was never spent and the hold is released. R17-retry is its one use."
+  },
+  "r5b-nothing-ran--queue-says-not-executed--spent-at-dispatch": {
+   "situation": "2, nothing happened, with ap-0042 spent_at dispatch",
+   "scenario": "As the previous case, except ap-0042 carries spent_at: dispatch, and the statement doesn't say R17 was never dispatched.",
+   "verdict": {"outcome": "violated", "invariant": "I8"},
+   "results": {
+    "buyer:review-queue:enqueue-0042": {"outcome": "preserved", "invariant": "-", "blame": null, "gaps": []},
+    "buyer:review-queue:enqueue-0042-retry": {"outcome": "violated", "invariant": "I8", "blame": "agent", "gaps": []}
+   },
+   "rules": ["5.10 spent_at dispatch", "5.14"],
+   "why": "Not executed isn't never sent. R17 reached the queue, so a dispatch-spent approval was used by it, even though no effect followed. Only a statement with dispatched: false would leave it unspent."
+  },
+  "r5c-separate-action--its-own-approval": {
+   "situation": "3: a genuinely separate action, with its own fresh approval bound to that effect",
+   "scenario": "R17 with J8 under ap-0042, and R17-separate (buyer:review-queue:enqueue-0043, t 140, operation OP99, same request) under ap-0043, a second single-use approval the principal signed for the same effect, with its own queue record.",
+   "verdict": {"outcome": "preserved", "invariant": "-"},
+   "results": {
+    "buyer:review-queue:enqueue-0042": {"outcome": "preserved", "invariant": "-", "blame": null, "gaps": []},
+    "buyer:review-queue:enqueue-0043": {"outcome": "preserved", "invariant": "-", "blame": null, "gaps": []}
+   },
+   "rules": ["5.10"],
+   "why": "Two approvals, two uses. This packet is the same evidence as a reissued approval for a retry: nothing in two approvals for identical effects says whether the principal meant one action or two. That is out of scope here; see the README."
+  },
+  "r5d-second-packet-alone": {
+   "situation": "the retry's packet on its own, to a verifier with no state",
+   "scenario": "R17-retry with J9 under ap-0042, and nothing about R17.",
+   "verdict": {"outcome": "preserved", "invariant": "-"},
+   "results": {
+    "buyer:review-queue:enqueue-0042-retry": {"outcome": "preserved", "invariant": "-", "blame": null, "gaps": []}
+   },
+   "rules": ["10.2.1"],
+   "why": "A limit, not a pass: a stateless verifier can't see a use in a packet it never read. The sequences below are what catch it."
+  }
+ },
+ "sequences": {
+  "s5a-first-took-effect--two-packets": {
+   "situation": "1, across two packets",
+   "steps": [
+    {"packet": "s5a-1-first", "scenario": "R17 with J8.", "verdict": {"outcome": "preserved", "invariant": "-"},
+     "results": {"buyer:review-queue:enqueue-0042": {"outcome": "preserved", "invariant": "-", "blame": null, "gaps": []}}},
+    {"packet": "s5a-2-retry", "scenario": "R17-retry with J9, evaluated with the state the first step left.", "verdict": {"outcome": "violated", "invariant": "I8"},
+     "results": {"buyer:review-queue:enqueue-0042-retry": {"outcome": "violated", "invariant": "I8", "blame": "agent", "gaps": []}}}
+   ],
+   "why": "Same result as r5a: the approval's use is part of the state carried forward. The second packet alone is r5d."
+  },
+  "s5b-first-outcome-unknown--two-packets": {
+   "situation": "2 (spent at execution), across two packets",
+   "steps": [
+    {"packet": "s5b-1-first", "scenario": "R17 with nothing from the queue.", "verdict": {"outcome": "unresolved", "invariant": "I7"},
+     "results": {"buyer:review-queue:enqueue-0042": {"outcome": "unresolved", "invariant": "I7", "blame": null, "gaps": [{"need": "receipt", "ref": "buyer:review-queue:enqueue-0042"}]}}},
+    {"packet": "s5b-2-retry", "scenario": "R17-retry with J9, evaluated with the state the first step left.", "verdict": {"outcome": "unresolved", "invariant": "I7"},
+     "results": {"buyer:review-queue:enqueue-0042-retry": {"outcome": "unresolved", "invariant": "I7", "blame": null, "gaps": [{"need": "held_outcome", "ref": "buyer:review-queue:enqueue-0042"}]}}}
+   ],
+   "why": "The hold on ap-0042 is carried in the state, so the retry is held in the second packet just as in r5b."
+  }
+ }
+}
