@@ -45,7 +45,9 @@ r5c is two approvals for two calls with identical effects. It's the same evidenc
 python3 -I interop/standalone-acknowledgment/recovery/r5/check.py
 ```
 
-One thing worth knowing if you build your own packets: the approval key has to belong to the principal, not the operator of the agent's host. An approval signed by a key of the host's operator is ignored (5.10.1), and then the call is judged as if it cited no approval, so a reused approval comes out `preserved` with no error. The first build of these packets did exactly that, and every reuse row came out clean until the principal's keys got their own operator.
+One thing worth knowing if you build your own packets: the approval key has to belong to the principal, not the operator of the agent's host. An approval signed by a key of the host's operator has no standing (5.10.1). The verifier lists it in the result's `ignored` member, cause `no_standing`, and judges the call as if it cited no approval. Here the mandate needs no approval for an enqueue, so a reused approval then comes out `preserved`, with the reason only in `ignored`. The first build of these packets did exactly that, and the first version of `check.py` didn't compare `ignored`, so it missed it. `check.py` now fails on any `ignored` entry a case doesn't expect.
+
+Behind that is a real gap: a grant can't say that every call of an action needs its own approval, so a retry that cites no approval at all also comes out `preserved`. That is proposed separately, with expected results first (see the open questions).
 
 ## Open questions
 

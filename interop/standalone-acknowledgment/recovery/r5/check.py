@@ -2,7 +2,7 @@
 
 1. The generator reproduces keys.json and packets/ byte for byte, twice.
 2. The Python and JavaScript reference verifiers both give, for every case, the verdict and per-call results
-   committed in expected.json before the generator existed. Each sequence is evaluated in order by one verifier that
+   (including any `ignored` records, none unless a case lists them) committed in expected.json before the generator existed. Each sequence is evaluated in order by one verifier that
    carries its state from step to step (spec 10.2.1).
 
 Run from the repo root:  python3 -I interop/standalone-acknowledgment/recovery/r5/check.py
@@ -26,7 +26,8 @@ def one(name: str, keys: dict, state: dict) -> dict:
     v = verdict(res)
     return {"verdict": {"outcome": v.outcome, "invariant": v.invariant},
             "results": [{"id": r.invocation, "outcome": r.outcome, "invariant": r.invariant, "blame": r.blame,
-                         "gaps": [{"need": g.get("need"), "ref": g.get("ref")} for g in (r.gaps or [])]} for r in res]}
+                         "gaps": [{"need": g.get("need"), "ref": g.get("ref")} for g in (r.gaps or [])],
+                         "ignored": [{"ref": i.get("ref"), "cause": i.get("cause")} for i in (r.ignored or [])]} for r in res]}
 
 
 def python_results(keys: dict, expected: dict) -> dict:
@@ -45,9 +46,18 @@ def js_results() -> dict:
     return json.loads(r.stdout)
 
 
+FIELDS = ("outcome", "invariant", "blame", "gaps", "ignored")
+
+
 def as_expected(got: dict) -> dict:
     return {"verdict": got["verdict"],
-            "results": {r["id"]: {k: r[k] for k in ("outcome", "invariant", "blame", "gaps")} for r in got["results"]}}
+            "results": {r["id"]: {k: r[k] for k in FIELDS} for r in got["results"]}}
+
+
+def with_ignored(want: dict) -> dict:
+    """A case lists `ignored` only where it expects records to be ignored; otherwise it expects none (spec 5.10.1)."""
+    return {"verdict": want["verdict"],
+            "results": {i: {**{k: r[k] for k in FIELDS if k in r}, "ignored": r.get("ignored", [])} for i, r in want["results"].items()}}
 
 
 def main() -> int:
@@ -66,10 +76,10 @@ def main() -> int:
         print(f"ok    {len(first)} generated files reproduce")
 
     expected = json.load(open(os.path.join(HERE, "expected.json"), encoding="utf-8"))
-    want_all = {n: {"verdict": c["verdict"], "results": c["results"]} for n, c in expected["cases"].items()}
+    want_all = {n: with_ignored(c) for n, c in expected["cases"].items()}
     for seq in expected["sequences"].values():
         for step in seq["steps"]:
-            want_all[step["packet"]] = {"verdict": step["verdict"], "results": step["results"]}
+            want_all[step["packet"]] = with_ignored(step)
     keys = json.loads(first["keys.json"])
     py, js = python_results(keys, expected), js_results()
     for name in sorted(set(want_all) | set(py) | set(js)):

@@ -18,7 +18,8 @@ const run = (name, state) => {
   return {
     verdict: { outcome: v.outcome, invariant: v.invariant },
     results: res.map(r => ({ id: r.id, outcome: r.outcome, invariant: r.invariant, blame: r.blame ?? null,
-                             gaps: (r.gaps ?? []).map(g => ({ need: g.need, ref: g.ref })) })),
+                             gaps: (r.gaps ?? []).map(g => ({ need: g.need, ref: g.ref })),
+                             ignored: (r.ignored ?? []).map(i => ({ ref: i.ref, cause: i.cause })) })),
   };
 };
 const out = {};
