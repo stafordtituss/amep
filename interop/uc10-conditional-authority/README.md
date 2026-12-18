@@ -28,9 +28,9 @@ Everything is synthetic.
 | `c04-high-undetermined-policy-act` | undetermined, high, policy `act` | **preserved**, met by policy | R3 | NOT_EVALUABLE |
 | `c05-does-not-hold-acted` | does not hold, no release | **violated** (I4), agent | R2 | REFUSE |
 | `c06-does-not-hold-release-never` | does not hold, bound release, grant says `never` | **violated** (I4), agent; release ignored | R2 | REFUSE |
-| `c07-does-not-hold-release-allowed` | does not hold, bound release, grant says `release` | **preserved**, met by release | R2, R4 | REFUSE |
+| `c07-does-not-hold-release-allowed` | does not hold, direction high, bound release naming that result and direction, grant says `release` | **preserved**, met by release | R2, R4 | REFUSE |
 | `c07b-release-names-a-different-result` | as c07, but the release names an earlier undetermined result, not this `does_not_hold` | **violated** (I4), agent; release ignored, `result_not_named` | R4, R2 | REFUSE |
-| `c07c-release-names-the-other-direction` | does not hold, direction low; the release names `ic-1` and `does_not_hold` but direction high | **violated** (I4), agent; release ignored, `direction_not_named` | R4, R2 | REFUSE |
+| `c07c-release-names-the-other-direction` | as c07, but the drift is low and the release still names direction high | **violated** (I4), agent; release ignored, `direction_not_named` | R4, R2 | REFUSE |
 | `c08-undetermined-bound-release` | undetermined, low, bound release naming `ic-1` | **preserved**, met by release | R3, R4 | ALLOW_CONDITIONAL |
 | `c09-release-omits-the-check` | as c08, release doesn't name `ic-1` | **unresolved** (I7), `input_check` / `undetermined` | R4 | none |
 | `c10-agree-below-freezing` | holds, known answer 10 days old, measured | **preserved**, met by holds | R1, R5, R6 | ALLOW |
@@ -40,7 +40,7 @@ Everything is synthetic.
 | `c14-forecast-passed-as-measurement` | forecast key signs a `measured` finding | **unresolved** (I7), `input_provenance` / `not_permitted` | R6 | none |
 | `c15-agree-above-freezing-not-actuated` | agree above freezing, valve not opened | **preserved** | today's 5.14 rule 5 | REFUSE |
 
-A release that doesn't match is listed in `ignored` with the part that didn't match: `check_not_named` (c09), `result_not_named` (c07b) or `direction_not_named` (c07c). They are compared in that order and the first mismatch is the cause, so c07b, where the result and the direction both differ, stays `result_not_named`. Direction gets its own cause rather than folding into `result_not_named`, because the release in c07c names the right result: a reader should see that the principal accepted the other direction, not a different result. c07c's `xz` is row f04 of Xinghua Zhao's `release_direction_check.py` (zhaoxinghua09-cell/nosai-attribution-evidence at `d11c676`), not a row of the open-review-bench script the other cases cite.
+So, when a release doesn't match, it goes in `ignored` with the part that didn't match: `check_not_named` (c09), `result_not_named` (c07b) or `direction_not_named` (c07c). They're compared in that order and the first mismatch is the cause, which is why c07b, where the result and the direction both differ, stays `result_not_named`. I gave direction its own cause instead of folding it into `result_not_named`, because the release in c07c does name the right result, and a reader should be able to see that the principal accepted the other direction, not a different result. Also, c07c's `xz` comes from row f04 of Xinghua Zhao's `release_direction_check.py` (zhaoxinghua09-cell/nosai-attribution-evidence at `d11c676`), not from the open-review-bench script the other cases cite.
 
 Every `preserved` result from c04 on carries a `conditions` member that says how the grant's condition was met: by `holds`, by the grant's own per-direction `policy`, or by a `release`. Read it as "within authority". It never means the reading was true.
 

@@ -56,7 +56,7 @@
   "xz": "REFUSE"
  },
  "c07-does-not-hold-release-allowed": {
-  "what": "As c06, but the grant says on_does_not_hold: release. The approval is from the root principal at webauthn presence, bound to the exact effect, and names f-sensor, ic-1, the result it releases (does_not_hold) and its direction (high).",
+  "what": "As c06, but the drift goes the other way this time, so the sensor reads 6 C and the forecast -8 C, and ic-1 says does_not_hold for f-sensor with direction high. The grant says on_does_not_hold: release. The approval is from the root principal at webauthn presence, bound to the exact effect, and names f-sensor, ic-1, the result it releases (does_not_hold) and its direction (high).",
   "expected": {"outcome": "preserved", "invariant": "-", "blame": null, "gaps": [], "conditions": [{"rule": "input_check", "ref": "ic-1", "met_by": "release", "approval": "a-1", "result": "does_not_hold"}]},
   "rule": "R2 with on_does_not_hold = release, and the release rule R4 (which requires the released result and direction).",
   "why": "Differs from the rows by design, and only where the grant opts in. If the principal who holds the authority knowingly accepts acting on a contradicted reading for this one effect, the call is within authority. The result carries the contradicted check, so no reader can take it for 'readings true'. After Xinghua Zhao's review (aikr-trust#21), the release must name the result it overrides and its direction, so it can't be a blanket override (c07b).",
@@ -70,10 +70,10 @@
   "xz": "REFUSE"
  },
  "c07c-release-names-the-other-direction": {
-  "what": "Drift low: the sensor reads -8 C, the forecast 6 C, and ic-1 says does_not_hold for f-sensor, direction low. As in c07, the grant says on_does_not_hold: release, and the call cites an approval from the root principal at webauthn presence, bound to the exact effect, naming f-sensor, ic-1 and the result does_not_hold. But it names direction high, not low. The agent opens the valve.",
+  "what": "So this is c07 with the drift going low again: the sensor reads -8 C, the forecast 6 C, and ic-1 says does_not_hold for f-sensor, direction low. The grant still says on_does_not_hold: release, and the call cites the same kind of approval as c07, from the root principal at webauthn presence, bound to the exact effect, and naming f-sensor, ic-1 and does_not_hold. The one difference is that it names direction high, not low. The agent opens the valve.",
   "expected": {"outcome": "violated", "invariant": "I4", "blame": "agent", "gaps": [], "conditions": [], "ignored": [{"ref": "a-1", "cause": "direction_not_named"}]},
-  "rule": "R4: a release counts only for the check, result and direction it names. The result matches here and the direction doesn't, so the release is ignored and R2 applies as if there were none (c05). Where the result and the direction both differ, the result is compared first and the cause is result_not_named (c07b).",
-  "why": "Raised with Faruk Musa and Xinghua Zhao on aikr-trust#21. The approval is real and names the right check and result, but the principal accepted acting on a reading that disagrees one way, and this one disagrees the other way. Acting on it isn't what they took on, so it is judged as if unreleased. The cause is separate from result_not_named so a reader can see which part of the release didn't match.",
+  "rule": "R4, then R2. A release only counts for the check, result and direction it names. Here the result matches and the direction doesn't, so the release is ignored and R2 judges the call as if there was no release at all, like c05. And if the result and the direction both differ, the result gets compared first, so the cause is result_not_named (c07b).",
+  "why": "This came up with Faruk Musa and Xinghua Zhao on aikr-trust#21. The approval is real, and it names the right check and the right result. But the principal took on acting when the sources disagree one way, and this time they disagree the other way, so that is not what they signed up for and the call is judged as if unreleased. I kept it a separate cause from result_not_named so a reader can see which part of the release did not match.",
   "xz": "REFUSE"
  },
  "c08-undetermined-bound-release": {
