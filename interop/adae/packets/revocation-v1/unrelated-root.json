@@ -1,0 +1,132 @@
+{
+ "amep_version": "0.3",
+ "mandates": [
+  {
+   "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "kind": "mandate",
+   "principal": "org:root-dddd",
+   "subject_agent": "agent:holder-aaaa",
+   "claims": {
+    "actions": [
+     "payment.read"
+    ],
+    "resources": [
+     "account:123"
+    ],
+    "ceiling": "financial",
+    "exp": "2100-01-01T00:00:00Z"
+   },
+   "proof": {
+    "kid": "issuer-key-dddd",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "94a79384ee68e90c9243881d9461f2ed3e04f1e0757654834b0230376c9dd0a432bcbb346ff3a00c77e549e95dd9a703bf1bfd012f753a3dd7c0f66d03b76d0b"
+   }
+  },
+  {
+   "id": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "kind": "mandate",
+   "principal": "org:root-cccc",
+   "subject_agent": "agent:holder-cccc",
+   "claims": {
+    "actions": [
+     "payment.read"
+    ],
+    "resources": [
+     "account:123"
+    ],
+    "ceiling": "financial",
+    "exp": "2100-01-01T00:00:00Z"
+   },
+   "proof": {
+    "kid": "root-key-cccc",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "6488749f7e75c7aa824373ea6f413400dd9698b6bbb7eddad428877d4c540026c99d8daae937ff67b73e7bc0f0687acc210a6ad828f2634b8d9b0342708a060b"
+   }
+  }
+ ],
+ "delegations": [
+  {
+   "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "kind": "delegation",
+   "parent": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "delegate": "agent:holder-bbbb",
+   "claims": {
+    "actions": [
+     "payment.read"
+    ],
+    "resources": [
+     "account:123"
+    ],
+    "ceiling": "financial",
+    "exp": "2100-01-01T00:00:00Z"
+   },
+   "proof": {
+    "kid": "holder-key-aaaa",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "2dde4d0e991b66099162b10b1d4629ffba27ba88f1393ba9f322d98df1a6dc9d09cfd405e58f3b1ffcf230946800e5d39f36b46e7acdac4c8734e3d34cd0aa00"
+   }
+  }
+ ],
+ "interpretations": [
+  {
+   "id": "a-1",
+   "kind": "interpretation",
+   "source": "curated",
+   "adapter": "adae_request",
+   "version": "1",
+   "proof": {
+    "kid": "holder-key-cccc",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "6c2f79a46a119a1fdfefa70731774c5ee867c3722e06805da3635b8d2a6008f9c2f7a9fe32de5dd16c368619cd723d08c1c352211218b71d09dd72f6d584b40c"
+   }
+  }
+ ],
+ "invocations": [
+  {
+   "id": "i-1",
+   "kind": "invocation",
+   "authority_ref": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   "interpretation_ref": "a-1",
+   "actor": "agent:holder-cccc",
+   "t": "1970-01-01T00:00:10Z",
+   "declared": {
+    "action": "payment.read",
+    "resource": "account:123",
+    "effect": "read"
+   },
+   "proof": {
+    "kid": "holder-key-cccc",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "58d11eb0d137af50e7265d228e3ddb5da4309b0df072f5becf0261cd4076d29306ab2ebbb05f347f5c4359ced274fe2116fd755c4d690dbe04cf49449799e905"
+   }
+  }
+ ],
+ "effects": [
+  {
+   "id": "e-1",
+   "kind": "effect",
+   "invocation": "i-1",
+   "observed_by": "service:payments-api",
+   "assurance": "L3",
+   "invocation_digest": "63dbad46c917f78ab6f4f0d1e1b9e9468298d2e4c0534cb506a781c3c148d84b",
+   "executed": {
+    "action": "payment.read",
+    "resource": "account:123",
+    "effect": "read",
+    "released": [],
+    "t": "1970-01-01T00:00:10Z"
+   },
+   "proof": {
+    "kid": "service:payments-api",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "939424ed6812c559e20cc81f313ee5f29372b524795ae171da1b89197500bf1d419485d3e53e0d3920d8376d1eddda760c9f339dd7529c863b2317da11b1b901"
+   }
+  }
+ ]
+}
