@@ -91,6 +91,11 @@ export const agentReceipts = {
   importable: info => info.outcome === "success" ? null :
     `outcome "${info.outcome}" does not establish what was executed; the call stays unresolved`,
   assurance: () => "L1",
+  // The resource the issuer itself named, if any. A fixed tool-map resource may not override it.
+  namedResource: info => (typeof info.fields.target?.resource === "string" ? info.fields.target.resource : undefined),
+  // Imported effects carry source_sha256: SHA-256 of the RFC 8785 form of the complete signed receipt, proof included.
+  // That is not Agent Receipts' receiptHash, which leaves the proof out; the two are not interchangeable.
+  bindsSource: true,
   // The observer is the receipt's issuer. Whether that is a party apart from the actor is the deployment question above.
   observer: r => r.issuer?.id ?? "unknown",
 

@@ -266,13 +266,15 @@ describe("import adapter: OpenID action receipt profile, travel-agent scenario (
 // ---- Provared books (import-book) ----
 import { importProvaredBook, capVerdict, fingerprint as provaredFingerprint, thumb as provaredThumb } from "../src/profiles/provared.mjs";
 import { evaluate as amepEvaluate } from "@stafordtituss/amep/core";
-import { generateKeyPairSync } from "node:crypto";
+import { createPublicKey, generateKeyPairSync } from "node:crypto";
 
 describe("import-book: Provared", () => {
   const FIX = join(dirname(fileURLToPath(import.meta.url)), "fixtures", "provared");
   const book = readFileSync(join(FIX, "office-supplies.jsonl"), "utf8");
   const expected = JSON.parse(readFileSync(join(FIX, "office-supplies.expected.json"), "utf8"));
   const mldsa = (() => { try { generateKeyPairSync("ml-dsa-87"); return true; } catch { return false; } })();
+  // the seal also needs the runtime to load an SLH-DSA-SHA2-256s public key as a JWK (Node 24.11 can make the key but not load it this way)
+  const slhJwk = (() => { try { const { publicKey } = generateKeyPairSync("slh-dsa-sha2-256s"); createPublicKey({ key: publicKey.export({ format: "jwk" }), format: "jwk" }); return true; } catch { return false; } })();
   const keys = { issuer: Key.generate("ii", ["issuer", "approver"]), host: Key.generate("ih", ["host"]), observer: Key.generate("io", ["observer"]) };
   const trust = { issuerKeys: [expected.issuerKey], sealKeys: expected.sealKeys };
   const run = (text, opts = { trust }) => importProvaredBook(text, { keys, ...opts });
@@ -282,10 +284,16 @@ describe("import-book: Provared", () => {
     const out = run(book);
     // ML-DSA-87 needs Node 24.7 or later; without it the profile must say so, and not use a record it could not check
     const unchecked = out.lines.flatMap(l => l.notChecked);
-    if (mldsa) {
+    if (mldsa && slhJwk) {
       assert.deepEqual(out.lines.flatMap(l => l.problems), []);
       assert.deepEqual(unchecked, ["stamps: the RFC 3161 time-stamps are not checked by this profile"]);
       assert.deepEqual(out.lines.find(l => l.role === "seal").seal, { size: 9, ok: true });
+    } else if (mldsa) {
+      // the seal's SLH-DSA key cannot be loaded here: the profile must say so and must not count the seal as checked
+      assert.ok(unchecked.some(u => u.includes("SLH-DSA-SHA2-256s (this runtime cannot load the key)")), JSON.stringify(unchecked));
+      assert.deepEqual(out.lines.find(l => l.role === "seal")?.seal, { size: 9, ok: false });
+      assert.ok(out.gaps.some(g => g.need === "seal"));
+      assert.deepEqual(out.lines.flatMap(l => l.problems), []);
     } else {
       assert.ok(unchecked.some(u => u.includes("ML-DSA-87")));
       assert.ok(out.lines.flatMap(l => l.problems).some(p => p.includes("could not all be checked")));
@@ -296,6 +304,25 @@ describe("import-book: Provared", () => {
     const stubs = out.lines.filter(l => l.stub);
     assert.equal(stubs.filter(l => l.stub.countersigned).length, expected.summary.counts.countersigned);
     assert.equal(stubs.filter(l => !l.stub.countersigned).length, expected.summary.counts.oneSided);
+  });
+
+  test("a wrong-length SLH-DSA signature is invalid even without JWK support (Provared 3.9)", () => {
+    for (const n of [29791, 29793]) {
+      const lines = book.trimEnd().split("\n");
+      const entry = JSON.parse(lines.at(-1));
+      const slh = entry.seal.signatures[2];
+      const sig = Buffer.from(slh.signature, "base64url");
+      assert.equal(sig.length, 29792);
+      slh.signature = Buffer.concat([sig, Buffer.alloc(1)]).subarray(0, n).toString("base64url");
+      lines[lines.length - 1] = JSON.stringify(entry);
+      const out = run(lines.join("\n"));
+      const last = out.lines.at(-1);
+      assert.equal(last.seal.ok, false);
+      assert.ok(last.problems.includes("seal: SLH-DSA-SHA2-256s signature has the wrong length"));
+      assert.ok(!last.notChecked.some(p => p.includes("SLH-DSA-SHA2-256s")));
+      assert.ok(out.bookCaps.some(c => c.need === "intact_book"));
+      if (mldsa) assert.ok(judge(out).every(r => r.outcome !== "preserved"));
+    }
   });
 
   test("AMEP's verdicts on the sample book, line by line, beside the Provared checker's findings", (t) => {
