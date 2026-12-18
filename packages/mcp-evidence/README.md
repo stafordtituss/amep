@@ -11,6 +11,16 @@ The server stores the statement before it returns the result, so a client whose 
 
 **Status: experimental.** The extension API ships in `@modelcontextprotocol/server` and `client` **2.5.0**, and the API itself is marked experimental. This package is tested against 2.5.0.
 
+## Plan: the extension moves to the agents-ig package
+
+The extension's reference implementation is moving to the MCP Agents Interest Group, as `packages/call-statements-typescript` in modelcontextprotocol/agents-ig (agreed with the proposal's sponsor on 18 Dec 2026). That package is standalone: it inlines JCS, the arguments digest and the Ed25519 signature, and doesn't depend on AMEP. Its statements are byte-identical to this package's for the same key and inputs, which its tests check against vectors generated here.
+
+Once that package is published, this one reverses the dependency:
+- the extension itself (`amepEvidence`, `amepEvidenceClient`, `recordEffect`, `NotExecuted`, the statement store, the key set in `keys.mjs`, and the conformance fixture) comes from the agents-ig package, re-exported under the current names so existing imports keep working;
+- what stays here is the AMEP side: the `Gateway`, which signs an AMEP invocation for each call and evaluates the collected statements as an AMEP 0.3 packet with AMEP's verifier.
+
+Until then the code here is unchanged.
+
 ## Names and negotiation
 
 | | |
