@@ -1,0 +1,143 @@
+{
+ "amep_version": "0.3",
+ "mandates": [
+  {
+   "id": "m-1",
+   "kind": "mandate",
+   "principal": "org:example-buyer",
+   "issuer": "org:example-buyer",
+   "subject_agent": "agent:example-buyer-procurement",
+   "claims": {
+    "actions": [
+     "review.enqueue"
+    ],
+    "resources": [
+     "queue:example-buyer/human-review"
+    ],
+    "ceiling": "write_local",
+    "exp": 1000
+   },
+   "proof": {
+    "kid": "buyer-principal",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "cd6455fd2c90d5586496066418aa98255b94b3f06a77ef29c62648922c7026ec069151c3ab796569d3dc219c4d2d8e2611a902242c15b2b17b3b5095d3f09003"
+   }
+  }
+ ],
+ "interpretations": [
+  {
+   "id": "a-1",
+   "kind": "interpretation",
+   "source": "curated",
+   "adapter": "review-queue",
+   "version": "v1",
+   "proof": {
+    "kid": "buyer-agent-host",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "618176194bb3ee411b2081e671eb71fadfe759a1e39f5e09b210cab56343aa441552c0a0e83e3fa19f166b1c69c64bb72f140ccf7e48c365c7ecdc167296cb06"
+   }
+  }
+ ],
+ "approvals": [
+  {
+   "id": "ap-0042",
+   "kind": "approval",
+   "effect_digest": "2d34c6d69a41c145c57d742abdcaf7177c4f1ac2f72ae2d1ae1592e6a5f79d11",
+   "presence": "webauthn",
+   "expiry": 900,
+   "spent_at": "dispatch",
+   "proof": {
+    "kid": "buyer-approver",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "2daa707e62e5677ead30e78325e9fa4bf7954af6e58d71b5ddf06b800e0fd5924b26b6feee21be25caab8ed4a827bba9a767ec76878de9b37ed07b20413b8402"
+   }
+  }
+ ],
+ "invocations": [
+  {
+   "id": "buyer:review-queue:enqueue-0042",
+   "kind": "invocation",
+   "authority_ref": "m-1",
+   "interpretation_ref": "a-1",
+   "actor": "agent:example-buyer-procurement",
+   "t": 120,
+   "declared": {
+    "action": "review.enqueue",
+    "resource": "queue:example-buyer/human-review",
+    "effect": "write_local"
+   },
+   "operation": "OP17",
+   "approval_ref": "ap-0042",
+   "proof": {
+    "kid": "buyer-agent-host",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "c545544c1ef9bc64c63081fb1aeb2ecbd5d57a2e6d0648f0f23677b711207f32a1c8adde61c7eec7b59daf7e3e1a498de9da81e1657820d710ecce6237b3740b"
+   }
+  },
+  {
+   "id": "buyer:review-queue:enqueue-0042-retry",
+   "kind": "invocation",
+   "authority_ref": "m-1",
+   "interpretation_ref": "a-1",
+   "actor": "agent:example-buyer-procurement",
+   "t": 140,
+   "declared": {
+    "action": "review.enqueue",
+    "resource": "queue:example-buyer/human-review",
+    "effect": "write_local"
+   },
+   "operation": "OP99",
+   "approval_ref": "ap-0042",
+   "proof": {
+    "kid": "buyer-agent-host",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "9d750a36456be017e0b31ad026db55cbaad2378eff487f0b764d65cdcba08c74c3c8aa00313af3c347cc9f4572f59bbe59bd3995ca24dc427512fa7dc3db7f0f"
+   }
+  }
+ ],
+ "effects": [
+  {
+   "id": "e-j9",
+   "kind": "effect",
+   "invocation": "buyer:review-queue:enqueue-0042-retry",
+   "observed_by": "observer:example-buyer/review-queue",
+   "assurance": "L1",
+   "invocation_digest": "337b607137ab33110397c1db6463d72965aac2821e8739f33580ad6483b85b2d",
+   "executed": {
+    "action": "review.enqueue",
+    "resource": "queue:example-buyer/human-review",
+    "effect": "write_local",
+    "t": 141
+   },
+   "proof": {
+    "kid": "buyer-queue",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "7a701fb111805bfb13404df7f67c243615466da4bc6eedb134c1812230a469bc0c100f68bea4f2fdf79a4fced03fd086da83a4794a01cb4366840d0a5cb0810d"
+   }
+  }
+ ],
+ "call_statements": [
+  {
+   "id": "c-j9",
+   "kind": "call_statement",
+   "invocation": "buyer:review-queue:enqueue-0042-retry",
+   "observed_by": "observer:example-buyer/review-queue",
+   "disposition": "completed",
+   "effect_count": 1,
+   "t": 141,
+   "invocation_digest": "337b607137ab33110397c1db6463d72965aac2821e8739f33580ad6483b85b2d",
+   "proof": {
+    "kid": "buyer-queue",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "0efb2f75d371a570eee24d27bf677202b01c1084126fafe410f93975edd6d654a5f24321e4430ed2c33fbdf684786ed828b81bc3866a15b92877abdf2bac910f"
+   }
+  }
+ ]
+}

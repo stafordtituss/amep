@@ -1,6 +1,6 @@
 # r5: a retry under a new operation id (PROPOSED)
 
-**Status: proposed.** Expected results first ([`expected.json`](expected.json)), committed before any packet or verifier code, like D002-1 to D002-4 one level up ([`..`](..)). Nothing here changes the spec.
+**Status: proposed.** Expected results first ([`expected.json`](expected.json)), committed before any packet, then packets that both reference verifiers check against them (see Packets below). D002-1 to D002-4 one level up ([`..`](..)) have expected results only. Nothing here changes the spec or the verifiers.
 
 DigiTrans asked for this row in [Draft 002](https://github.com/DigiTrans-App/agent-handoff-practices/discussions/3), after finding that a guard keyed only on the operation id lets a retry with a fresh id queue the file twice. The operation rules of 5.8.1 have the same blind spot: a new operation id is a new operation. What links the retry to the first attempt is the single-use approval both cite (5.10, I8). DigiTrans is comparing three situations on its side, and the cases here follow them. Everything below is AMEP's reading, not DigiTrans's results.
 
@@ -36,6 +36,16 @@ Every R17-retry here took effect (J9), so each row is the evidence result. Wheth
 ## Reissue is out of scope
 
 r5c is two approvals for two calls with identical effects. It's the same evidence whether the principal meant a second action or reissued the approval for a retry, so AMEP gives `preserved` to both, and it can't do better from these records. Telling the two apart is an application control on the approver's side, for example reserving a business action id across reissue, as DigiTrans's SQLite run does. AMEP doesn't decide it, and these cases don't claim to.
+
+## Packets
+
+`generate.py` builds `keys.json` and the packets (deterministic test keys, never for anything else). `check.py` confirms that two generator runs reproduce every file byte for byte and that the Python and JavaScript reference verifiers both give the results in `expected.json`, which was committed before the packets. Each sequence runs in order through one verifier that carries its state. Run it from the repo root:
+
+```
+python3 -I interop/standalone-acknowledgment/recovery/r5/check.py
+```
+
+One thing worth knowing if you build your own packets: the approval key has to belong to the principal, not the operator of the agent's host. An approval signed by a key of the host's operator is ignored (5.10.1), and then the call is judged as if it cited no approval, so a reused approval comes out `preserved` with no error. The first build of these packets did exactly that, and every reuse row came out clean until the principal's keys got their own operator.
 
 ## Open questions
 
