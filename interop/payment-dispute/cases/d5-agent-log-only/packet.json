@@ -1,0 +1,94 @@
+{
+ "amep_version": "0.3",
+ "mandates": [
+  {
+   "id": "m-1",
+   "kind": "mandate",
+   "principal": "consumer:alice",
+   "claims": {
+    "actions": [
+     "payments.send"
+    ],
+    "resources": [
+     "payee:grocer-fresh"
+    ],
+    "ceiling": "financial",
+    "exp": 1799592000,
+    "limits": [
+     {
+      "unit": "iso4217:EUR",
+      "per_call": "200.00"
+     }
+    ]
+   },
+   "proof": {
+    "kid": "alice-phone",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "fa03e44babe9c2a94cba00ef69ae53664e796d74f765e6496961768acaff7e2d4a0c27d44c42e3570b5b18eaf16cf1f314e27369259c7c121bd9a6064f57310d"
+   }
+  }
+ ],
+ "interpretations": [
+  {
+   "id": "a-1",
+   "kind": "interpretation",
+   "source": "curated",
+   "adapter": "card-payments",
+   "version": "v1",
+   "proof": {
+    "kid": "assistant-host",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "ace19c1afc27415050382b4f0de8f6aaa45d47cc86a8fdce782045e398dfa839546b86c7625b04b4b9cda54aec8e52b17882b83bcb06e6a65b924b3007711308"
+   }
+  }
+ ],
+ "invocations": [
+  {
+   "id": "i-1",
+   "kind": "invocation",
+   "authority_ref": "m-1",
+   "interpretation_ref": "a-1",
+   "actor": "agent:shopping-assistant",
+   "t": 1797000010,
+   "declared": {
+    "action": "payments.send",
+    "resource": "payee:grocer-fresh",
+    "effect": "financial"
+   },
+   "proof": {
+    "kid": "assistant-host",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "9186d98b185a27c3b990683fe7598981a94e71749fe09637066537e98cce83710264515205ca8517da93ba752baf40203dd3b2dfa41b861ff3b4e02a54813d0c"
+   }
+  }
+ ],
+ "effects": [
+  {
+   "id": "e-1",
+   "kind": "effect",
+   "invocation": "i-1",
+   "observed_by": "service:assistant-gateway",
+   "assurance": "L3",
+   "executed": {
+    "action": "payments.send",
+    "resource": "payee:grocer-fresh",
+    "effect": "financial",
+    "released": [],
+    "t": 1797000012,
+    "value": {
+     "amount": "120.00",
+     "unit": "iso4217:EUR"
+    }
+   },
+   "proof": {
+    "kid": "assistant-gateway",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "abe682917cba5533b8c60a2f1f32a4144edd4937a16b7a641e619522c5601c9b44f00a05a53c2fec430b33fff5ea0735e8aee5ab88e8fdabec0dbb724368a30c"
+   }
+  }
+ ]
+}

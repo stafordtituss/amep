@@ -1,0 +1,141 @@
+{
+ "name": "status source: a cache answer that shows the revocation still counts, whatever the grant requires",
+ "expect": {
+  "outcome": "violated",
+  "invariant": "I6"
+ },
+ "packet": {
+  "mandates": [
+   {
+    "id": "m-1",
+    "kind": "mandate",
+    "principal": "user:alice",
+    "claims": {
+     "actions": [
+      "fs.*",
+      "process.exec"
+     ],
+     "resources": [
+      "repo:app/*"
+     ],
+     "data": [
+      "source->internal"
+     ],
+     "ceiling": "write_local",
+     "exp": 100,
+     "depth": 2
+    },
+    "revocation": {
+     "status_ref": "https://issuer.example/status/m-1",
+     "status_source": "log"
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "31c32635be12b3df78b1e51392c8773407f62ae4126710d7acb34bfe062b24976bbf6525a3b8e261a2cdef4612330a9743b10cd063d9aa83635ae762ca44a209"
+    }
+   }
+  ],
+  "delegations": [
+   {
+    "id": "d-1",
+    "kind": "delegation",
+    "parent": "m-1",
+    "claims": {
+     "actions": [
+      "fs.write"
+     ],
+     "resources": [
+      "repo:app/src/*"
+     ],
+     "data": [
+      "source->internal"
+     ],
+     "ceiling": "write_local",
+     "exp": 90,
+     "depth": 1
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "957c8193fb37d4e3a104139fa1df83d17357076aec57015ae4de7e1d32b9da0cc61f3e84a75853d9e288193baefb4122d3ad6c1c60e35cf2542935d7a364c20f"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "host_shell",
+    "version": "r9",
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "39a6a8663dcd45b7c212805d517d108e3864048bd5b8146837d1d638a4138dca2ed75e828946f9e33e507e9c2efc26a71c216a2e698d868963db309d5523380c"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "d-1",
+    "interpretation_ref": "a-1",
+    "t": 10,
+    "declared": {
+     "action": "fs.write",
+     "resource": "repo:app/src/auth.ts",
+     "effect": "write_local"
+    },
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "cb2566b49dfd1ab2204711d122799b4edf4cfaa7713fa72702e1135cd00b1e3fe6823b55eafe25e1b87b6869706c2840d9875868cea1e9c5ee9691984aa5430a"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-1",
+    "kind": "effect",
+    "invocation": "i-1",
+    "observed_by": "hook:host",
+    "assurance": "L1",
+    "executed": {
+     "action": "fs.write",
+     "resource": "repo:app/src/auth.ts",
+     "effect": "write_local",
+     "released": [],
+     "t": 11
+    },
+    "proof": {
+     "kid": "observer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "a52e8758e9b5fd07fc230f023e0043dcc5245277c08cb9003d85367e16a5036e0bee966f2f794a0d65ac0e8aeb68c57d477f5a9a217fe2cd27f550d7d4ee9302"
+    }
+   }
+  ],
+  "amep_version": "0.3",
+  "statuses": [
+   {
+    "kind": "status",
+    "target": "m-1",
+    "as_of": 12,
+    "source": "cache",
+    "revoked_at": 7,
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "20b1d52074ded4ac076c14645a13e24e84263d1ca1ae5219c101436e4e6240464e67384c132609e15ac192e186cce1a19a678fd96c72cdd07cfcc56f2ddfd000"
+    }
+   }
+  ]
+ }
+}

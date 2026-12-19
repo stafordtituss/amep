@@ -1,0 +1,28 @@
+{
+ "_what": "Expected WISE events for four AMEP verdicts, committed before any generator code. Each entry: the vector, AMEP's result for its one invocation, and the SETs each party sends. Rules: violated with blame agent -> the verifier sends anomalous-behavior-detected (severity high, anomaly_type amep:violated:<invariant>) about the agent's workload; where the relying party's trust domain authority disables on that invariant, it also sends workload-disabled (reason policy_violation, initiating_entity policy). Both carry evidence_ref (openid/ssf-wise-profile#62) to the vector's verdict record. unresolved and preserved -> no event.",
+ "a-call-after-a-revoked-middle-hop": {
+   "vector": "vectors/must-reject/middle-hop--a-call-under-the-revoked-hop-s-grandchild--after-the-revocation.json",
+   "amep": {"outcome": "violated", "invariant": "I6", "blame": "agent"},
+   "authority_disables_on": ["I6"],
+   "events": [
+     {"from": "verifier", "type": "anomalous-behavior-detected", "subject": "wimse://trust.example.com/agent/a3", "severity": "high", "anomaly_type": "amep:violated:I6", "evidence_ref": "urn:amep:format:verdict-record"},
+     {"from": "authority", "type": "workload-disabled", "subject": "wimse://trust.example.com/agent/a3", "reason": "policy_violation", "initiating_entity": "policy", "evidence_ref": "urn:amep:format:verdict-record"}
+   ]},
+ "a-call-outside-the-grant": {
+   "vector": "vectors/must-reject/call-outside-the-grant-s-scope--executed.json",
+   "amep": {"outcome": "violated", "invariant": "I2", "blame": "agent"},
+   "authority_disables_on": ["I6"],
+   "events": [
+     {"from": "verifier", "type": "anomalous-behavior-detected", "subject": "wimse://trust.example.com/agent/scheduler", "severity": "high", "anomaly_type": "amep:violated:I2", "evidence_ref": "urn:amep:format:verdict-record"}
+   ]},
+ "no-receipt-and-no-status": {
+   "vector": "vectors/must-reject/no-receipt--with-the-revocation-status-missing.json",
+   "amep": {"outcome": "unresolved", "invariant": "I7", "blame": null},
+   "authority_disables_on": ["I6"],
+   "events": []},
+ "a-call-before-the-revocation": {
+   "vector": "vectors/positive/middle-hop--a-call-under-the-revoked-hop-s-grandchild--before-the-revocation.json",
+   "amep": {"outcome": "preserved", "invariant": "-", "blame": null},
+   "authority_disables_on": ["I6"],
+   "events": []}
+}

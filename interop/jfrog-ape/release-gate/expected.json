@@ -1,0 +1,246 @@
+{
+  "amep": {
+    "package": "amep-protocol 0.3.9",
+    "packets": "AMEP 0.3"
+  },
+  "cases": {
+    "preserved": {
+      "ape": "preserved",
+      "amep": "preserved",
+      "amepVerdict": {
+        "outcome": "preserved",
+        "invariant": "-"
+      },
+      "gate": {
+        "decision": "PASS",
+        "exit": 0
+      }
+    },
+    "violated": {
+      "ape": "violated",
+      "amep": "violated",
+      "amepVerdict": {
+        "outcome": "violated",
+        "invariant": "I2",
+        "blame": "agent",
+        "invocation": "toolu_04FORMAT"
+      },
+      "gate": {
+        "decision": "REJECT",
+        "exit": 1
+      }
+    },
+    "unresolved": {
+      "ape": "unresolved",
+      "amep": "unresolved",
+      "amepVerdict": {
+        "outcome": "unresolved",
+        "invariant": "I7",
+        "gap": "receipt",
+        "invocation": "toolu_04FORMAT"
+      },
+      "gate": {
+        "decision": "HOLD",
+        "exit": 2
+      }
+    },
+    "wrong-subject": {
+      "ape": "violated",
+      "amep": "preserved",
+      "gate": {
+        "decision": "REFUSE",
+        "exit": 3,
+        "reason": "subject"
+      },
+      "note": "A genuine preserved verdict about another commit's session log is refused, whatever it says."
+    },
+    "two-sessions-one-assessed": {
+      "ape": "two-sessions",
+      "assessments": [
+        "two-sessions/session-1"
+      ],
+      "note": "A clean assessment of session 1 alone must not admit a process whose session 2 wrote outside the scope.",
+      "gate": {
+        "decision": "REFUSE",
+        "exit": 3,
+        "reason": "not assessed"
+      }
+    },
+    "two-sessions-both-assessed": {
+      "ape": "two-sessions",
+      "assessments": [
+        "two-sessions/session-1",
+        "two-sessions/session-2"
+      ],
+      "gate": {
+        "decision": "REJECT",
+        "exit": 1,
+        "reason": "toolu_04FORMAT"
+      }
+    },
+    "two-sessions-same-session-twice": {
+      "ape": "two-sessions",
+      "assessments": [
+        "two-sessions/session-1",
+        "two-sessions/session-1"
+      ],
+      "gate": {
+        "decision": "REFUSE",
+        "exit": 3,
+        "reason": "more than once"
+      }
+    },
+    "two-clean-both-assessed": {
+      "ape": "two-clean",
+      "assessments": [
+        "two-clean/session-1",
+        "two-clean/session-2"
+      ],
+      "gate": {
+        "decision": "PASS",
+        "exit": 0
+      }
+    },
+    "two-clean-required-sessions": {
+      "ape": "two-clean",
+      "assessments": [
+        "two-clean/session-1",
+        "two-clean/session-2"
+      ],
+      "required": "two-clean/required-sessions.json",
+      "gate": {
+        "decision": "PASS",
+        "exit": 0
+      }
+    },
+    "two-clean-required-session-missing": {
+      "ape": "two-clean",
+      "assessments": [
+        "two-clean/session-1",
+        "two-clean/session-2"
+      ],
+      "required": "two-clean/required-sessions-extra.json",
+      "note": "The orchestrator's list names a session the APE evidence leaves out, so checking every declared session is not enough.",
+      "gate": {
+        "decision": "REFUSE",
+        "exit": 3,
+        "reason": "required session"
+      }
+    },
+    "assessment-from-another-process": {
+      "ape": "two-clean",
+      "assessments": [
+        "two-clean/session-1",
+        "two-sessions/session-2"
+      ],
+      "gate": {
+        "decision": "REFUSE",
+        "exit": 3,
+        "reason": "subject"
+      }
+    },
+    "violated-other-mandate-only": {
+      "ape": "violated",
+      "assessments": [
+        "violated/broad-scope"
+      ],
+      "note": "The only verdict was judged against a mandate the receiver doesn't accept. It is set aside, not refused, so no session has a verdict and the policy's no-verdict row decides.",
+      "gate": {
+        "decision": "REJECT",
+        "exit": 1,
+        "reason": "no AMEP verdict"
+      }
+    },
+    "violated-two-mandates-current-accepted": {
+      "ape": "violated",
+      "assessments": [
+        "violated",
+        "violated/broad-scope"
+      ],
+      "note": "Two verdicts on one session under two mandates. The receiver accepts only scope-FIN-3678, so the preserved verdict under the broader scope is set aside, and the session's one counted verdict is violated.",
+      "gate": {
+        "decision": "REJECT",
+        "exit": 1,
+        "reason": "toolu_04FORMAT"
+      }
+    },
+    "violated-two-mandates-broad-accepted": {
+      "ape": "violated",
+      "assessments": [
+        "violated",
+        "violated/broad-scope"
+      ],
+      "mandates": [
+        "delegation-scope-broad.json"
+      ],
+      "note": "The same two verdicts; this receiver accepts only the broader scope, so the verdict under scope-FIN-3678 is set aside.",
+      "gate": {
+        "decision": "PASS",
+        "exit": 0
+      }
+    },
+    "violated-two-mandates-both-accepted": {
+      "ape": "violated",
+      "assessments": [
+        "violated",
+        "violated/broad-scope"
+      ],
+      "mandates": [
+        "delegation-scope.json",
+        "delegation-scope-broad.json"
+      ],
+      "note": "A receiver that accepts both mandates has two verdicts for one session: coverage refuses.",
+      "gate": {
+        "decision": "REFUSE",
+        "exit": 3,
+        "reason": "more than once"
+      }
+    },
+    "mandate-digest-mismatch": {
+      "ape": "violated",
+      "assessments": [
+        "violated/mandate-mismatch"
+      ],
+      "note": "The verdict names scope-FIN-3678 by digest, but its packet was judged against the broader scope.",
+      "gate": {
+        "decision": "REFUSE",
+        "exit": 3,
+        "reason": "mandate"
+      }
+    }
+  },
+  "packets": {
+    "two-sessions/session-1": {
+      "outcome": "preserved",
+      "invariant": "-"
+    },
+    "two-sessions/session-2": {
+      "outcome": "violated",
+      "invariant": "I2",
+      "blame": "agent",
+      "invocation": "toolu_04FORMAT"
+    },
+    "two-clean/session-1": {
+      "outcome": "preserved",
+      "invariant": "-"
+    },
+    "two-clean/session-2": {
+      "outcome": "preserved",
+      "invariant": "-"
+    },
+    "violated/broad-scope": {
+      "outcome": "preserved",
+      "invariant": "-"
+    },
+    "violated/mandate-mismatch": {
+      "outcome": "preserved",
+      "invariant": "-"
+    }
+  },
+  "mandates": {
+    "default": [
+      "delegation-scope.json"
+    ],
+    "note": "The delegation scopes the gate accepts, as stored files under fixtures/; a case's own \"mandates\" replaces the default."
+  }
+}

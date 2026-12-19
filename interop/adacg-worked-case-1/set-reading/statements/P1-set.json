@@ -1,0 +1,21 @@
+{
+ "id": "cs-1",
+ "kind": "x-grant-set",
+ "issuer": "authz:synthetic-issuing-party",
+ "principal": "org:synthetic-requester",
+ "subject_agent": "agent:synthetic-executing-agent",
+ "action": "payments.transfer",
+ "as_of": "2026-12-10T15:30:00Z",
+ "grants": [
+  {
+   "id": "g-1",
+   "digest": "0e0e8bf51dc440bd03cc0925b05844b8f008e0c6145065b1903e7c8ee541c7b4"
+  }
+ ],
+ "proof": {
+  "kid": "issuing-party",
+  "alg": "Ed25519",
+  "v": 2,
+  "sig": "132c3011950438670d6e14684b48f260c5fadc9c51f5a215fac9cb2f5b7851b3c7eaedd9534eb492d550f9fdd15942eaf814eb96cb33faad835ca1c7fd60720f"
+ }
+}

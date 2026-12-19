@@ -1,0 +1,33 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://amep.example/schemas/v0.2/witnessing.json",
+ "title": "witnessing",
+ "description": "A witness's signed statement that it had seen a checkpoint by a time (spec 5.12.11, v0.3.33). Signed by role witness.",
+ "type": "object",
+ "required": [
+  "kind",
+  "checkpoint",
+  "t"
+ ],
+ "properties": {
+  "kind": {
+   "const": "witnessing"
+  },
+  "checkpoint": {
+   "description": "Digest of the checkpoint, without its proof and cosignatures.",
+   "type": "string",
+   "pattern": "^[0-9a-f]{64}$"
+  },
+  "t": {
+   "$ref": "common.json#/$defs/time"
+  },
+  "proof": {
+   "$ref": "common.json#/$defs/proof"
+  }
+ },
+ "patternProperties": {
+  "^x-": {},
+  "\\.": {}
+ },
+ "additionalProperties": false
+}

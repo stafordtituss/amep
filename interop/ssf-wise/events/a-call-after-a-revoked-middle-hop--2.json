@@ -1,0 +1,23 @@
+{
+  "aud": "https://rp.partner.example.net/wise",
+  "events": {
+    "https://schemas.openid.net/secevent/wise/event-type/workload-disabled": {
+      "event_timestamp": 1795802400,
+      "evidence_ref": {
+        "digest": "sha-256:0a28bd5e720c4b2a58dbd591d6cacbee42b74f59e782eaf050837ed71c1772a3",
+        "type": "urn:amep:format:verdict-record",
+        "uri": "https://github.com/stafordtituss/amep/blob/d1cfc55/interop/verdict-record/suite/records.jsonl"
+      },
+      "initiating_entity": "policy",
+      "reason": "policy_violation"
+    }
+  },
+  "iat": 1795802400,
+  "iss": "https://authority.example.com/",
+  "jti": "amep-a-call-after-a-revoked-middle-hop-2",
+  "sub_id": {
+    "format": "uri",
+    "uri": "wimse://trust.example.com/agent/a3"
+  },
+  "txn": "amep-0a28bd5e720c4b2a"
+}

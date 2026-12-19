@@ -1,0 +1,152 @@
+{
+ "name": "fuzz witness: a packet whose checkpoints member is a string",
+ "expect": {
+  "outcome": "unresolved",
+  "invariant": "I7",
+  "gaps": [
+   {
+    "need": "well_formed_packet",
+    "ref": "-"
+   }
+  ]
+ },
+ "packet": {
+  "amep_version": "0.3",
+  "mandates": [
+   {
+    "id": "m-1",
+    "kind": "mandate",
+    "principal": "user:alice",
+    "claims": {
+     "actions": [
+      "mail.*",
+      "http.*",
+      "crm.*",
+      "pay.*"
+     ],
+     "resources": [
+      "*"
+     ],
+     "ceiling": "financial",
+     "exp": 100,
+     "budget": 10
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "9c0baa21b8cb7c239f80699b73f84254a291fe9b26df325a305fb7c4413bb5de0656fabdc0ad7aecd07c220b35ddeb4d2c18a8be7717a105d4dd2543c1d34807"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "mcp",
+    "version": "r1",
+    "proof": {
+     "kid": "g14-host",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "9ada6097caea694d7041916468202ebb5687b6e5342c67f3b2bf4da3e5d95f71c388a3f0ba7a0b870e2bdd2574e0953604c4e366a4f9d8a85620d1ac2c1ac409"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "m-1",
+    "interpretation_ref": "a-1",
+    "t": 10,
+    "actor": "agent:a",
+    "declared": {
+     "action": "pay.send",
+     "resource": "merchant:shop.example/order-1",
+     "effect": "financial"
+    },
+    "approval_ref": "ap-1",
+    "pre_checkpoint": "35fbf04cff76b9b5abfc36430008525481da003235008bbb19a3163e3d92b529",
+    "proof": {
+     "kid": "g14-host",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "a7e7fb62040cc6cdbb7b91cc988369ec5a3f7107d68f411ab898966c300872567a5baca7a176b80e185337b751ef1ca7e385886569a182d51074c998327a290a"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-1",
+    "kind": "effect",
+    "invocation": "i-1",
+    "observed_by": "proxy:egress",
+    "assurance": "L2",
+    "executed": {
+     "action": "pay.send",
+     "resource": "merchant:shop.example/order-1",
+     "effect": "financial",
+     "t": 11
+    },
+    "post_checkpoint": "a5ce94267b6708c0b0ef81ead6508942e7f98b0cfb8f771f7d833b4c77101dbf",
+    "proof": {
+     "kid": "g14-egress",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "a3597f10652bb7a643ebfaf285e6ba19eb730186439cbed702aca43de4120d8fb3ba6c77b8a907fd91762a8d52448dc490ff62a02dac9f28b1b1d527d7068906"
+    }
+   }
+  ],
+  "approvals": [
+   {
+    "id": "ap-1",
+    "kind": "approval",
+    "effect_digest": "db1a2bc7d72e6ca5635ea320c924362d80a6fb261189da956601aa1bbbe4da08",
+    "presence": "webauthn",
+    "approver": "user:alice",
+    "expiry": 90,
+    "revocation": {
+     "log": "log:revocations",
+     "max_lag": 2
+    },
+    "proof": {
+     "kid": "g14-approver-alice",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "d86cefffc470cff826194703b81cde86bd318b3497e6f3278ea2ef43148626428b9d943aa70fb8da852836618746421bdb7d5f0b331f0232b3400e661b0c640a"
+    }
+   }
+  ],
+  "revocations": [
+   {
+    "id": "r-1",
+    "kind": "revocation",
+    "target": "ap-1",
+    "t": 5,
+    "reason": "approval-withdrawn",
+    "proof": {
+     "kid": "g14-approver-alice",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "ef1539bae06974e4ae500a4f45d3c92804ae38e594c95bf1049b71624f87477e8ccf9b01334eb6b4f9ddad240884b9cc1bd4afff0cfcc6bc75e332bfd94cf508"
+    }
+   }
+  ],
+  "checkpoints": "webauthn",
+  "inclusions": [
+   {
+    "log": "log:revocations",
+    "digest": "ad841fba3ad46613f26c6b373f01303d3aae692be355207cb33497f5eb51ab09",
+    "index": 6,
+    "size": 8,
+    "path": [
+     "2fd08fa74271b016096b667529666dee700c6267b185a123fb0fa17e7f70ce9c",
+     "fb3a4c4f484bf77c348079e11cde66f4bb638f6b1561766061fb2db441f9347f",
+     "bb6bebc2804fe68184f62838caf4011748365b7ab2de798ecf4a10d65cf31911"
+    ]
+   }
+  ]
+ }
+}

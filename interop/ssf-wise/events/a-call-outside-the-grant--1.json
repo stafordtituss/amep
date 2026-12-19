@@ -1,0 +1,26 @@
+{
+  "aud": "https://rp.partner.example.net/wise",
+  "events": {
+    "https://schemas.openid.net/secevent/wise/event-type/anomalous-behavior-detected": {
+      "anomaly_type": "amep:violated:I2",
+      "event_timestamp": 1795802400,
+      "evidence_ref": {
+        "digest": "sha-256:ab7172845494396949b990e26491b8fd8fb278cb38442e4a506f28a8bae11263",
+        "type": "urn:amep:format:verdict-record",
+        "uri": "https://github.com/stafordtituss/amep/blob/d1cfc55/interop/verdict-record/suite/records.jsonl"
+      },
+      "reason_admin": {
+        "en": "AMEP verdict: violated (I2), blamed on the agent. The verdict record names the packet and key set by SHA-256; re-run it to check."
+      },
+      "severity": "high"
+    }
+  },
+  "iat": 1795802400,
+  "iss": "https://verifier.example.org/",
+  "jti": "amep-a-call-outside-the-grant-1",
+  "sub_id": {
+    "format": "uri",
+    "uri": "wimse://trust.example.com/agent/scheduler"
+  },
+  "txn": "amep-ab71728454943969"
+}

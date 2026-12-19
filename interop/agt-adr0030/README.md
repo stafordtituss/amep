@@ -45,6 +45,24 @@ With both, cases 4, 5 and 8 are decidable, and case 6 holds instead of guessing.
 - **Case 9: when an approval is spent.** These cases use AMEP's default: an approval is spent on execution, so a signed `not_executed` releases it and a retry may cite the same yes (spec 5.10). CoSAI WS4's action-bound approval RFC (cosai-oasis/ws4-secure-design-agentic-systems#401, v4 R2.1) spends it at dispatch instead, so a call that was sent and then shown not executed still needs a new yes. From suite v0.3.21 (stafordtituss/amep#120), an approval can state which rule it follows (`spent_at: "dispatch"`), and a call statement can say the call was never sent (`dispatched: false`). A verifier then checks either rule. ADR-0030 will have to pick one.
 - **Case 10: which violation is reported.** Two rules apply: the operation took effect twice (I2), and the single-use approval was used twice (I8). AMEP reports "executed twice", because it checks that as soon as the receipts verify, so no hold can hide a second effect. Suite v0.3.21 states that order in the spec text.
 
+## Runs by implementations
+
+| Implementation | What was checked | Where |
+|---|---|---|
+| Call4Agents (Salah Eddine Makboul) | crash recovery checked against the amep#121 cases, at the record level (unsigned) | [salahmakboul/call4agents@4369010, bench/interop/amep_adr0030_2026-12-11](https://github.com/salahmakboul/call4agents/tree/4369010207195bf60336a6d3c64f78d38e7f0a65/bench/interop/amep_adr0030_2026-12-11) |
+
+The wording and the mapping of these cases to Call4Agents' situations are the implementer's own. The run had 140 raw runs, published as JSONL.
+
+**Case 6, the new-key variant.** Salah also observed what happens when a second yes arrives under a new key while the first outcome is still in doubt ([comment](https://github.com/microsoft/agent-governance-toolkit/issues/4617#issuecomment-7655698207)). With the opt-in `ordered=True`:
+- **Held:** the second request is held, and the error names the first action's key.
+- **Payments:** 1 after the tool and 0 after consume, in 20/20 runs each. Without the flag, 2.
+
+As he reports, it still falls short of spec 5.8.1:
+- it is opt-in;
+- it links requests by run rather than by logical operation;
+- the refusal is not written to the record;
+- nothing is signed.
+
 ## Run it
 
 ```

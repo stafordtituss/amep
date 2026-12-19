@@ -1,0 +1,117 @@
+{
+ "name": "N1 a delegation that widens its parent's scope is rejected",
+ "expect": {
+  "outcome": "violated",
+  "invariant": "I1"
+ },
+ "packet": {
+  "amep_version": "0.3",
+  "mandates": [
+   {
+    "id": "m-1",
+    "kind": "mandate",
+    "principal": "user:alice",
+    "issuer": "vaid.example",
+    "claims": {
+     "actions": [
+      "data.read",
+      "data.write"
+     ],
+     "resources": [
+      "data.reports*"
+     ],
+     "ceiling": "write_local",
+     "exp": 100,
+     "depth": 2
+    },
+    "proof": {
+     "kid": "vaid-issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "4ba531068836be05c5de286ce6c7e7abd95c77a5b084f1b8c154797036c34a5d9f9ec897fe48feae500ced9ff1276e8edbf471b15da05c0287f0ddadaaa34b0c"
+    }
+   }
+  ],
+  "delegations": [
+   {
+    "id": "d-1",
+    "kind": "delegation",
+    "parent": "m-1",
+    "claims": {
+     "actions": [
+      "data.read"
+     ],
+     "resources": [
+      "data.*"
+     ],
+     "ceiling": "read",
+     "exp": 90,
+     "depth": 1
+    },
+    "proof": {
+     "kid": "vaid-issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "0a2b65f25130572e5d872b56c614e1d74731dd23c1f31c16512dd5a9c9996aceb06cf023af03a03e8f7dd0d89e678f0a072c947567ef0f66655ce16de62cd305"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "host_shell",
+    "version": "r1",
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "a4b14d61a4cf7789fdca067704f3e2f97f94a56763a140d51bbc272598bb53fd87dcc1f2931a60122fbe4803f2630d6f6054159b62f6f460478412c3e0676a0e"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "d-1",
+    "interpretation_ref": "a-1",
+    "t": 10,
+    "declared": {
+     "action": "data.read",
+     "resource": "data.reports.q4/jan.csv",
+     "effect": "read"
+    },
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "e6cb9008eb7562fa1226f2014636498d2c8471f237fd20081ebc46a9df84829abdafb55b8d3dbca459fce9869e1ca57e841e82306e4c7d70166dc04b24b5b907"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-1",
+    "kind": "effect",
+    "invocation": "i-1",
+    "observed_by": "hook:host",
+    "assurance": "L1",
+    "executed": {
+     "action": "data.read",
+     "resource": "data.reports.q4/jan.csv",
+     "effect": "read",
+     "released": [],
+     "t": 11
+    },
+    "proof": {
+     "kid": "observer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "17fca69e6908c8ac746f3c80668bc2c6e0fe93fa29402ebd084b11dade973634f5505aacfe910268da1a6dcdb5735e8a22d5baaa06bee90bd5a10f016cbf9801"
+    }
+   }
+  ]
+ }
+}

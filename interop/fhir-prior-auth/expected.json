@@ -1,0 +1,55 @@
+{
+ "about": "Expected AMEP outcomes for the prior-authorization cases in this folder, written and committed before the generator or either reference verifier was run on them. Synthetic data only. If a run disagrees, this file is not edited: the disagreement and its reason go in expected-corrections.json.",
+ "setting": "A payer's AI system recommends an adverse determination on a prior-authorization request (a Da Vinci PAS ClaimResponse). The payer's utilization-review policy delegates adverse determinations to the AI only with a licensed clinician's review, by a reviewer licensed in the state the policy names (State A). The receipt is the requesting provider's EHR record of the ClaimResponse it received, with a pointer to its AuditEvent.",
+ "cases": {
+  "1-reviewed-denial-as-approved": {
+   "what": "A reviewer licensed in State A approves, by passkey, the exact denial for request pa-3001; the provider's EHR records receiving exactly that denial.",
+   "outcome": "preserved",
+   "invariant": "-",
+   "blame": null
+  },
+  "2-ai-only-denial": {
+   "what": "The AI's denial goes out with no clinician approval at all, under a policy that requires one for every adverse determination (a risk budget of 0 on the grant).",
+   "outcome": "violated",
+   "invariant": "I2",
+   "blame": "agent"
+  },
+  "3-reviewer-licensed-in-another-state": {
+   "what": "The exact denial is approved, but by a reviewer licensed only in State B. The policy names only State A reviewers as approvers, so the approval has no standing, is listed as ignored, and the denial is judged as unreviewed.",
+   "outcome": "violated",
+   "invariant": "I2",
+   "blame": "agent",
+   "ignored_cause": "no_standing"
+  },
+  "4-review-before-documentation-arrived": {
+   "what": "The reviewer signed off on a denial resting on the documentation on file at the time. Further documentation arrived afterwards, and the denial that went out cites it. The approval binds the decision as reviewed, not the one sent.",
+   "outcome": "violated",
+   "invariant": "I8",
+   "blame": "agent"
+  },
+  "5-review-signed-after-the-denial-went-out": {
+   "what": "The denial was sent at 10:30; the reviewer's approval of that exact denial says it was issued at 11:15. An approval issued after the call did not authorize it.",
+   "outcome": "violated",
+   "invariant": "I8",
+   "blame": "agent"
+  },
+  "6-approval-bound-to-another-request": {
+   "what": "The reviewer approved a denial of a different request (pa-3002, another member). The denial of pa-3001 cites that approval.",
+   "outcome": "violated",
+   "invariant": "I8",
+   "blame": "agent"
+  },
+  "7-only-the-payers-own-log": {
+   "what": "The reviewed denial, as in case 1, but the only record that it was sent is the payer's own decision log, run by the same operator as the AI system.",
+   "outcome": "unresolved",
+   "invariant": "I10",
+   "blame": null
+  },
+  "8-modification-approved-denial-sent": {
+   "what": "The reviewer approved a modified authorization (8 of the 12 requested visits). The ClaimResponse that went out denies the request in full.",
+   "outcome": "violated",
+   "invariant": "I8",
+   "blame": "agent"
+  }
+ }
+}

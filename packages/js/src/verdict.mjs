@@ -34,25 +34,41 @@ export function verdictRecord(packetBytes, keys, results, verifier) {
   return rec;
 }
 
-/** in-toto ResourceDescriptors for the artifacts a verdict admits: [{ name, digest: { alg: hex } }], none empty. */
+const hexDigest = d => !!d && typeof d === "object" && !Array.isArray(d) && Object.keys(d).length > 0 &&
+  Object.values(d).every(v => typeof v === "string" && /^[0-9a-f]+$/.test(v));
+const pick = (o, ks) => Object.fromEntries(ks.filter(k => k in o).map(k => [k, o[k]]));
+
+/** in-toto ResourceDescriptors for what a verdict is about: [{ name and/or uri, digest: { alg: hex } }], none empty.
+ * An artifact is usually named (a commit); a stored record such as an APE session log is located by its uri. */
 function checkSubjects(subjects) {
   if (!Array.isArray(subjects) || subjects.length === 0) throw new Error("subjects must be a non-empty array");
   for (const s of subjects) {
-    const d = s && s.digest;
-    if (!s || typeof s !== "object" || typeof s.name !== "string" || !d || typeof d !== "object" || Array.isArray(d) ||
-        !Object.keys(d).length || !Object.values(d).every(v => typeof v === "string" && /^[0-9a-f]+$/.test(v)))
-      throw new Error("each subject needs a name and a digest of lowercase hex values");
+    if (!s || typeof s !== "object" || !hexDigest(s.digest) ||
+        !["name", "uri"].some(k => typeof s[k] === "string") ||
+        ["name", "uri"].some(k => k in s && typeof s[k] !== "string"))
+      throw new Error("each subject needs a name or a uri, and a digest of lowercase hex values");
   }
-  return subjects.map(s => ({ name: s.name, digest: { ...s.digest } }));
+  return subjects.map(s => ({ ...pick(s, ["name", "uri"]), digest: { ...s.digest } }));
+}
+
+/** The mandate a verdict was judged against: { name, uri?, digest: { sha256: hex } }, the digest over the stored bytes. */
+function checkMandate(m) {
+  if (!m || typeof m !== "object" || typeof m.name !== "string" || !m.name || ("uri" in m && typeof m.uri !== "string") ||
+      !hexDigest(m.digest) || !("sha256" in m.digest))
+    throw new Error("mandate needs a name, an optional uri and a sha256 digest");
+  return { ...pick(m, ["name", "uri"]), digest: { ...m.digest } };
 }
 
 /**
- * The in-toto Statement v1 for a verdict. Its subject is the artifact the evaluated actions produced, when the caller
- * names one (a commit, a release, a payment), with the packet's digest in the predicate as an input; otherwise the
- * evaluated packet itself. Pass `{ subjects: [{ name, digest: { sha256: hex } }] }` to name artifacts.
+ * The in-toto Statement v1 for a verdict. Its subject is what the evaluated actions are about, when the caller names it
+ * (a commit, a release, a payment, or the session log an integration such as JFrog APE stores), with the packet's digest
+ * in the predicate as an input; otherwise the evaluated packet itself. Pass `{ subjects: [{ name or uri, digest: {
+ * sha256: hex } }] }` to name it. `mandate` ({ name, uri, digest: { sha256 } }) names the mandate the packet was judged
+ * against; it is placed in the predicate, outside the verdict record.
  */
-export function statement(packetBytes, keys, results, verifier, { subjects } = {}) {
-  const predicate = verdictRecord(packetBytes, keys, results, verifier);
+export function statement(packetBytes, keys, results, verifier, { subjects, mandate } = {}) {
+  let predicate = verdictRecord(packetBytes, keys, results, verifier);
+  if (mandate !== undefined) predicate = { mandate: checkMandate(mandate), ...predicate };
   const subject = subjects === undefined ? [{ name: "amep-packet", digest: { sha256: predicate.packet.sha256 } }] : checkSubjects(subjects);
   return { _type: STATEMENT_TYPE, subject, predicateType: PREDICATE_TYPE, predicate };
 }

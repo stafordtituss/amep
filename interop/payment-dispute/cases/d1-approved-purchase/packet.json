@@ -1,0 +1,110 @@
+{
+ "amep_version": "0.3",
+ "mandates": [
+  {
+   "id": "m-1",
+   "kind": "mandate",
+   "principal": "consumer:alice",
+   "claims": {
+    "actions": [
+     "payments.send"
+    ],
+    "resources": [
+     "payee:*"
+    ],
+    "ceiling": "financial",
+    "exp": 1799592000,
+    "limits": [
+     {
+      "unit": "iso4217:EUR",
+      "per_call": "200.00"
+     }
+    ]
+   },
+   "proof": {
+    "kid": "alice-phone",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "6a86e9a8970e5e12f2fdbb9f545a348792d7af5e84be49c922835692c7a01622dc93a32edd02b7b0fb0469ad69e4b92406e761867c76e03862b3ed864d604706"
+   }
+  }
+ ],
+ "interpretations": [
+  {
+   "id": "a-1",
+   "kind": "interpretation",
+   "source": "curated",
+   "adapter": "card-payments",
+   "version": "v1",
+   "proof": {
+    "kid": "assistant-host",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "ace19c1afc27415050382b4f0de8f6aaa45d47cc86a8fdce782045e398dfa839546b86c7625b04b4b9cda54aec8e52b17882b83bcb06e6a65b924b3007711308"
+   }
+  }
+ ],
+ "invocations": [
+  {
+   "id": "i-1",
+   "kind": "invocation",
+   "authority_ref": "m-1",
+   "interpretation_ref": "a-1",
+   "actor": "agent:shopping-assistant",
+   "t": 1797000010,
+   "declared": {
+    "action": "payments.send",
+    "resource": "payee:city-utility",
+    "effect": "financial"
+   },
+   "approval_ref": "ap-1",
+   "proof": {
+    "kid": "assistant-host",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "6169399809989262c88db4f1b557ab34037391fd02142a9b3852ab01f4265aa1064761ea4dcaec268938ac916b1d31caa8a06b55955a28b62a32749258c65a03"
+   }
+  }
+ ],
+ "effects": [
+  {
+   "id": "e-1",
+   "kind": "effect",
+   "invocation": "i-1",
+   "observed_by": "service:issuing-bank",
+   "assurance": "L3",
+   "executed": {
+    "action": "payments.send",
+    "resource": "payee:city-utility",
+    "effect": "financial",
+    "released": [],
+    "t": 1797000012,
+    "value": {
+     "amount": "900.00",
+     "unit": "iso4217:EUR"
+    }
+   },
+   "proof": {
+    "kid": "issuing-bank-payments",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "516d05d8203fc5f724a537620d43e9f5287eefedab70a7d80f30fda915519348fc2c702a77ffa40bfb7073f7c81840b4f0e96e94a00cfbcb986bd627c4abd20f"
+   }
+  }
+ ],
+ "approvals": [
+  {
+   "id": "ap-1",
+   "kind": "approval",
+   "effect_digest": "3f3df16c7895975cb0098b2d886b6f1feb1f01ab7e658de05f8f69bb078dce96",
+   "presence": "webauthn",
+   "expiry": 1797003600,
+   "proof": {
+    "kid": "alice-phone",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "cedf782c10b3e0d847987149ca7cb87b7f3f9c73935ace2a19f9101a6f710d9d4184bab76adf65d1c99ffd17de98d35f1bf8dfb62e04c379c55d2072f0e71c03"
+   }
+  }
+ ]
+}

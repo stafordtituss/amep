@@ -93,6 +93,9 @@
      "type": "integer",
      "minimum": 0
     },
+    "trust_post_view": {
+     "type": "boolean"
+    },
     "by": {
      "oneOf": [
       {

@@ -14,6 +14,65 @@ SDIR = os.path.join(ROOT, "schemas", "v0.2")
 SCHEMAS = {f: json.load(open(os.path.join(SDIR, f))) for f in os.listdir(SDIR) if f.endswith(".json")}
 # Vectors that are deliberately not schema-valid (they test the verifier's handling of malformed input).
 EXPECTED_INVALID = {"must-reject/malformed-timestamp.json",
+                    # v0.3.40: the fuzz witnesses (tools/diff_fuzz.py): one malformed record, packet member or claim set each
+                    "must-reject/fuzz-witness--an-invocation-whose-declared-effect-is-missing.json",
+                    "must-reject/fuzz-witness--a-receipt-whose-executed-effect-class-is-outside-the-vocabulary.json",
+                    "must-reject/fuzz-witness--a-receipt-with-no-executed-effect-class--under-an-approval-listing-one-body-twice.json",
+                    "must-reject/fuzz-witness--a-receipt-whose-executed-effect-class-is-outside-the-vocabulary--on-an-approval-used-in-an-earlier-packet.json",
+                    "must-reject/fuzz-witness--a-receipt-whose-executed-body-is-a-string.json",
+                    "must-reject/fuzz-witness--a-delegation-with-no-ceiling--under-a-revocation-whose-order-is-not-established.json",
+                    "must-reject/fuzz-witness--a-delegation-whose-claims-are-a-string.json",
+                    "must-reject/fuzz-witness--a-packet-whose-effects-member-is-a-number.json",
+                    "must-reject/fuzz-witness--a-packet-whose-effects-member-is-a-string.json",
+                    "must-reject/fuzz-witness--a-packet-whose-checkpoints-member-is-a-string.json",
+                    "must-reject/fuzz-witness--a-packet-whose-invocation-is-a-string--not-an-object.json",
+                    "must-reject/fuzz-witness--a-pre-execution-deny-that-names-no-invocation.json",
+                    "must-reject/fuzz-witness--an-interpretation-whose-id-is-a-list.json",
+                    "must-reject/fuzz-witness--an-invocation-with-no-id.json",
+                    "must-reject/fuzz-witness--a-carried-state-record-whose-spent-is-null--at-the-height-of-the-held-head.json",
+                    "must-reject/fuzz-witness--a-deny-on-a-fail-closed-host--for-an-invocation-whose-declared-is-a-number.json",
+                    "must-reject/fuzz-witness--a-receipt-whose-released-data-flows-are-an-object.json",
+                    "must-reject/fuzz-witness--an-independent-receipt-with-no-executed-action--on-a-call-mapped-from-a-provider-hint.json",
+                    "must-reject/fuzz-witness--an-invocation-whose-id-is-a-list.json",
+                    "positive/fuzz-witness--a-fail-closed-deny-whose-enforcement-is-a-string--the-call-reported-not-executed-by-an-independent-observer.json",
+                    "must-reject/fuzz-witness--a-call-statement-whose-observer-is-an-object--on-a-rewrite-chain.json",
+                    "must-reject/fuzz-witness--a-receipt-whose-invocation-is-an-object.json",
+                    "must-reject/fuzz-witness--grants-on-the-delegation-and-audiences-on-the-mandate--in-an-unversioned-packet.json",
+                    # v0.3.38: a depth that is not an unsigned integer (spec 7.2)
+                    "must-reject/delegation-with-a-negative-depth.json",
+                    "must-reject/delegation-with-a-negative-depth--delegated-again-past-the-depth-0-stop.json",
+                    "must-reject/mandate-with-a-negative-depth.json", "must-reject/delegation-with-a-fractional-depth.json",
+                    "must-reject/delegation-with-a-depth-given-as-a-string.json",
+                    "must-reject/delegation-with-a-depth-given-as-a-boolean.json",
+                    # spec 5.3: a budget, ceiling, actions or purpose of the wrong form
+                    "must-reject/delegation-with-a-budget-given-as-a-string.json", "must-reject/delegation-with-a-fractional-budget.json",
+                    "must-reject/delegation-with-an-unknown-ceiling.json", "must-reject/delegation-with-actions-given-as-a-string.json",
+                    "must-reject/delegation-with-a-purpose-given-as-a-number.json",
+                    # v0.3.34: a result digest that is not a digest, an empty scheme list, a fractional retention period
+                    "must-reject/results-received--a-result-digest-that-is-not-a-digest.json",
+                    "must-reject/payee-binding--a-grant-whose-binding-requirement-is-malformed.json",
+                    "must-reject/retention--a-grant-whose-retention-period-is-not-a-whole-number-of-seconds.json",
+                    "must-reject/retention--a-retention-commitment-that-names-no-custodian.json",
+                    # v0.3.33: an undefined effective time, a fractional precision, a witnessing time that is not a time,
+                    # an unknown status source, and a grant requiring an unknown source
+                    "must-reject/time-bounds--a-grant-names-an-effective-time-that-is-not-defined.json",
+                    "must-reject/time-bounds--a-precision-that-is-not-a-whole-number-of-seconds--malformed.json",
+                    "must-reject/time-bounds--a-witnessing-whose-time-is-not-a-time--malformed.json",
+                    "must-reject/status-source--a-status-with-an-unknown-source.json",
+                    "must-reject/status-source--a-grant-requiring-an-unknown-source.json",
+                    # mutant witnesses (paper/eval/mutant-witnesses.json): one malformed member each
+                    "must-reject/mutant-witness--a-call-statement-whose-dispatched-member-is-not-a-boolean.json",
+                    "must-reject/mutant-witness--a-declared-purpose-that-is-an-empty-string.json",
+                    "must-reject/mutant-witness--a-grant-that-requires-a-status-source-outside-the-vocabulary.json",
+                    "must-reject/mutant-witness--a-mandate-s-audiences-given-as-one-string--not-an-array.json",
+                    "must-reject/mutant-witness--a-receipt-whose-requested-name-is-an-empty-string.json",
+                    "must-reject/mutant-witness--a-revocation-status-with-an-unknown-lookup-value--for-a-grant-that-requires-no-status.json",
+                    "must-reject/mutant-witness--a-standing-status-from-a-source-outside-the-vocabulary.json",
+                    "must-reject/mutant-witness--a-standing-status-that-is-neither-in-force-nor-ended.json",
+                    "must-reject/mutant-witness--an-operation-that-is-an-empty-string.json",
+                    # v0.3.41: an empty audiences list (spec 5.3: non-empty, as the schema's minItems 1)
+                    "must-reject/mandate-with-an-empty-audiences-list.json",
+                    "must-reject/delegation-with-an-empty-audiences-list.json",
                     # v0.3.12: a source that isn't an object naming a kid or an operator
                     "must-reject/a-receipt-whose-source-is-malformed.json",
                     # v0.3: malformed amounts and limits, and an unknown claim member, are schema-invalid by design
@@ -72,8 +131,8 @@ TYPES = {"object": dict, "array": list, "string": str, "boolean": bool, "null": 
 
 
 def is_type(v, t):
-    if t == "integer":
-        return isinstance(v, int) and not isinstance(v, bool)
+    if t == "integer":   # JSON Schema 2020-12 (validation, 6.1.1): any number with a zero fractional part, so 1.0 too
+        return (isinstance(v, int) or (isinstance(v, float) and v.is_integer())) and not isinstance(v, bool)
     if t == "number":
         return isinstance(v, (int, float)) and not isinstance(v, bool)
     return isinstance(v, TYPES[t])

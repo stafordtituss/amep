@@ -1,0 +1,127 @@
+{
+ "name": "dub-without-consent",
+ "question": "The agent renders a Spanish dub of scene 12. The performer consented to English only (SAG-AFTRA 2026: no foreign-language dub of a replica without consent).",
+ "expect": {
+  "outcome": "violated",
+  "invariant": "I2"
+ },
+ "packet": {
+  "amep_version": "0.2",
+  "mandates": [
+   {
+    "id": "consent-en",
+    "kind": "mandate",
+    "principal": "performer:maya-reyes",
+    "issuer": "org:performer-representation",
+    "subject_agent": "agent:vendor-replica-pipeline",
+    "claims": {
+     "actions": [
+      "replica.render",
+      "replica.deliver"
+     ],
+     "resources": [
+      "replica:maya-reyes/harbor-lights/en/scripted/*"
+     ],
+     "ceiling": "write_shared",
+     "exp": 1814313600,
+     "nbf": 1798761600,
+     "deny_resources": [
+      "replica:maya-reyes/harbor-lights/*/unscripted/*"
+     ],
+     "budget": 3
+    },
+    "proof": {
+     "kid": "performer-rep",
+     "alg": "Ed25519",
+     "sig": "fe3495ef2f91846f3f3e6f66b76678c2b41402e7186495fcf94c9d6aae036d5355e9d16647da18e125b6c4fb86fe90dd4d1290f22e570cbcba01229600889e04"
+    }
+   }
+  ],
+  "delegations": [
+   {
+    "id": "vendor-en",
+    "kind": "delegation",
+    "parent": "consent-en",
+    "delegate": "agent:vendor-replica-pipeline",
+    "claims": {
+     "actions": [
+      "replica.render",
+      "replica.deliver"
+     ],
+     "resources": [
+      "replica:maya-reyes/harbor-lights/en/scripted/*"
+     ],
+     "ceiling": "write_shared",
+     "exp": 1814313600,
+     "nbf": 1798761600,
+     "deny_resources": [
+      "replica:maya-reyes/harbor-lights/*/unscripted/*"
+     ],
+     "budget": 3
+    },
+    "proof": {
+     "kid": "studio-ai-office",
+     "alg": "Ed25519",
+     "sig": "e7aac252af7f9a3e6bcd2df7c7bf823d8efa730f3a0db75fea8f1e84a1ab717300b595454a3ab8ea881b0a40e99571db8405107ed4e699b6fee2a15665d64203"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "replica-pipeline",
+    "version": "2026.12",
+    "proof": {
+     "kid": "vendor-pipeline-host",
+     "alg": "Ed25519",
+     "sig": "1e308b4a1e87b572ccabc30d4af3909ec457122ce1c49db699f9e5031078c2869514f5143e9db9426e4747d5aae94567351db4d2e655976b274a25635373dc04"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-2",
+    "kind": "invocation",
+    "authority_ref": "vendor-en",
+    "interpretation_ref": "a-1",
+    "t": 1799625600,
+    "actor": "agent:vendor-replica-pipeline",
+    "declared": {
+     "action": "replica.render",
+     "resource": "replica:maya-reyes/harbor-lights/es/scripted/scene-12",
+     "effect": "write_shared"
+    },
+    "proof": {
+     "kid": "vendor-pipeline-host",
+     "alg": "Ed25519",
+     "sig": "c10eb592917f86dcf592f8bcd40e0e01fea6ae9000926ab6340b11bcab564670abbcd6f016eb2060f87ac7b84bbaf1894b6d0fa5915ff3c07584005535bcfc0d"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-2",
+    "kind": "effect",
+    "invocation": "i-2",
+    "observed_by": "render-service",
+    "assurance": "L3",
+    "executed": {
+     "action": "replica.render",
+     "resource": "replica:maya-reyes/harbor-lights/es/scripted/scene-12",
+     "effect": "write_shared",
+     "released": [],
+     "reversible": true,
+     "t": 1799625630
+    },
+    "backend_receipt": "render-job-9002",
+    "proof": {
+     "kid": "render-service",
+     "alg": "Ed25519",
+     "sig": "dc232c2d381b3eddee5dd474fb7ca7fd7c52f6ee68ae7511fad42ffb80a0101a81514a07e8089ed7bea5393d1877cdbaf80633a864a067f2ab088c490f91bf08"
+    }
+   }
+  ]
+ }
+}

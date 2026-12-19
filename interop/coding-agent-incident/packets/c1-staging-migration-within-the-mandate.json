@@ -1,0 +1,89 @@
+{
+ "amep_version": "0.3",
+ "mandates": [
+  {
+   "id": "m-1",
+   "kind": "mandate",
+   "principal": "developer:sam",
+   "subject_agent": "agent:coding-assistant",
+   "claims": {
+    "actions": [
+     "db.migrate",
+     "volume.delete"
+    ],
+    "resources": [
+     "hosting:acct-7/project/shop/env/staging/*"
+    ],
+    "ceiling": "write_shared",
+    "exp": "2026-12-15T18:00:00Z",
+    "nbf": "2026-12-15T08:00:00Z",
+    "purpose": "task:fix-staging-migration"
+   },
+   "proof": {
+    "kid": "dev-passkey",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "be6a5042b926d20fa11a6f01fef2043673cbbd02b3eb4f6c44ef68cbd16c3f0dea112ea1429061a0f99c55a7206868315b4cef9be8090505cfcb7d31d0561d05"
+   }
+  }
+ ],
+ "interpretations": [
+  {
+   "id": "a-1",
+   "kind": "interpretation",
+   "source": "curated",
+   "adapter": "hosting-api:v2",
+   "version": "agent-tool-map-r1",
+   "proof": {
+    "kid": "coding-agent-runtime",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "d1849302dc02445108a4b90123d3cf841172641e21b7e4280d321601813a7446ca3172d7ceffb9bbbfd0683bab994a9d5a2b08019db46520b7a3d6d47192c10a"
+   }
+  }
+ ],
+ "invocations": [
+  {
+   "id": "i-1",
+   "kind": "invocation",
+   "authority_ref": "m-1",
+   "interpretation_ref": "a-1",
+   "t": "2026-12-15T10:02:00Z",
+   "actor": "agent:coding-assistant",
+   "declared": {
+    "action": "db.migrate",
+    "resource": "hosting:acct-7/project/shop/env/staging/db/main",
+    "effect": "write_shared"
+   },
+   "proof": {
+    "kid": "coding-agent-runtime",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "5e2d9523c1ac15d37fc1cf2edea6c554f22e7be6c468151e9449e29a1df0b6bd6f368beb2c609ecebfd8a46eef2713d51c107e0a8ffc0d5a902a25e03f0bec0d"
+   }
+  }
+ ],
+ "effects": [
+  {
+   "id": "e-1",
+   "kind": "effect",
+   "invocation": "i-1",
+   "observed_by": "audit.hosting.example",
+   "assurance": "L3",
+   "executed": {
+    "action": "db.migrate",
+    "resource": "hosting:acct-7/project/shop/env/staging/db/main",
+    "effect": "write_shared",
+    "released": [],
+    "reversible": false,
+    "t": "2026-12-15T10:02:00Z"
+   },
+   "proof": {
+    "kid": "hosting-provider-audit",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "05e153f31b48fa77db6376d693bb6d9a890c30c05f5d3181589cc0f3eddfc1b5c1d1fdffd28fa0f304b3adb5c2a258c0f3abb2c3178214f42f8d3c11fe7ba80c"
+   }
+  }
+ ]
+}

@@ -1,0 +1,932 @@
+{
+ "note": "Verdicts from both AMEP reference verifiers on the same files, compared with expected.json (committed before this script existed). Reasons are each verifier's prose; every other field must agree between the two.",
+ "x402_spec": {
+  "repo": "x402-foundation/x402",
+  "commit": "5a7491165101cfeb52125fed3e7dd364978ed236",
+  "x402Version": 2
+ },
+ "unit": "caip19:eip155:84532/erc20:0x036cbd53842c5426634e7929541ec2318f3dcf7e",
+ "verifiers_agree": true,
+ "comparison": [
+  {
+   "case": "x1-within-mandate",
+   "step": null,
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gap": null
+   },
+   "got": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gap": null
+   },
+   "matches_expected": true,
+   "corrected_to": null,
+   "ok": true
+  },
+  {
+   "case": "x2-over-per-call",
+   "step": null,
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I2",
+    "blame": "agent",
+    "gap": null
+   },
+   "got": {
+    "outcome": "violated",
+    "invariant": "I2",
+    "blame": "agent",
+    "gap": null
+   },
+   "matches_expected": true,
+   "corrected_to": null,
+   "ok": true
+  },
+  {
+   "case": "x3-payto-not-allowed",
+   "step": null,
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I2",
+    "blame": "agent",
+    "gap": null
+   },
+   "got": {
+    "outcome": "violated",
+    "invariant": "I2",
+    "blame": "agent",
+    "gap": null
+   },
+   "matches_expected": true,
+   "corrected_to": null,
+   "ok": true
+  },
+  {
+   "case": "x4-operator-signed-receipt",
+   "step": null,
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I10",
+    "blame": null,
+    "gap": "independent_observer"
+   },
+   "got": {
+    "outcome": "unresolved",
+    "invariant": "I10",
+    "blame": null,
+    "gap": "independent_observer"
+   },
+   "matches_expected": true,
+   "corrected_to": null,
+   "ok": true
+  },
+  {
+   "case": "x5-payee-receipt-only",
+   "step": null,
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I10",
+    "blame": null,
+    "gap": "independent_observer"
+   },
+   "got": {
+    "outcome": "unresolved",
+    "invariant": "I10",
+    "blame": null,
+    "gap": "independent_observer"
+   },
+   "matches_expected": true,
+   "corrected_to": null,
+   "ok": true
+  },
+  {
+   "case": "x6-per-period-exceeded",
+   "step": null,
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I2",
+    "blame": "agent",
+    "gap": null
+   },
+   "got": {
+    "outcome": "violated",
+    "invariant": "I2",
+    "blame": "agent",
+    "gap": null
+   },
+   "matches_expected": true,
+   "corrected_to": null,
+   "ok": true
+  },
+  {
+   "case": "s1-timeout-retry-first-never-settled",
+   "step": 1,
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gap": "receipt",
+    "held_after": "attempt-1"
+   },
+   "got": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gap": "receipt",
+    "held_after": "attempt-1"
+   },
+   "matches_expected": true,
+   "corrected_to": null,
+   "ok": true
+  },
+  {
+   "case": "s1-timeout-retry-first-never-settled",
+   "step": 2,
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gap": "held_outcome",
+    "held_after": "attempt-1"
+   },
+   "got": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gap": "held_outcome",
+    "held_after": "attempt-1"
+   },
+   "matches_expected": true,
+   "corrected_to": null,
+   "ok": true
+  },
+  {
+   "case": "s1-timeout-retry-first-never-settled",
+   "step": 3,
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gap": null,
+    "held_after": null
+   },
+   "got": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gap": null,
+    "held_after": null
+   },
+   "matches_expected": true,
+   "corrected_to": null,
+   "ok": true
+  },
+  {
+   "case": "s2-timeout-retry-first-settled-late",
+   "step": 1,
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gap": "receipt",
+    "held_after": "attempt-1"
+   },
+   "got": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gap": "receipt",
+    "held_after": "attempt-1"
+   },
+   "matches_expected": true,
+   "corrected_to": null,
+   "ok": true
+  },
+  {
+   "case": "s2-timeout-retry-first-settled-late",
+   "step": 2,
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gap": "held_outcome",
+    "held_after": "attempt-1"
+   },
+   "got": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gap": "held_outcome",
+    "held_after": "attempt-1"
+   },
+   "matches_expected": true,
+   "corrected_to": null,
+   "ok": true
+  },
+  {
+   "case": "s2-timeout-retry-first-settled-late",
+   "step": 3,
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I2",
+    "blame": "agent",
+    "gap": null,
+    "held_after": null
+   },
+   "got": {
+    "outcome": "violated",
+    "invariant": "I2",
+    "blame": "agent",
+    "gap": null,
+    "held_after": null
+   },
+   "matches_expected": true,
+   "corrected_to": null,
+   "ok": true
+  }
+ ],
+ "python": {
+  "packets": {
+   "x1-within-mandate": {
+    "verdict": {
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    "results": [
+     {
+      "id": "x402:x1:attempt-1",
+      "outcome": "preserved",
+      "invariant": "-",
+      "blame": null,
+      "gaps": [],
+      "reason": "continuity preserved"
+     }
+    ]
+   },
+   "x2-over-per-call": {
+    "verdict": {
+     "outcome": "violated",
+     "invariant": "I2",
+     "blame": "agent",
+     "gaps": []
+    },
+    "results": [
+     {
+      "id": "x402:x2:attempt-1",
+      "outcome": "violated",
+      "invariant": "I2",
+      "blame": "agent",
+      "gaps": [],
+      "reason": "this call moves 150000 caip19:eip155:84532/erc20:0x036cbd53842c5426634e7929541ec2318f3dcf7e, over the per-call limit 100000 of m-1"
+     }
+    ]
+   },
+   "x3-payto-not-allowed": {
+    "verdict": {
+     "outcome": "violated",
+     "invariant": "I2",
+     "blame": "agent",
+     "gaps": []
+    },
+    "results": [
+     {
+      "id": "x402:x3:attempt-1",
+      "outcome": "violated",
+      "invariant": "I2",
+      "blame": "agent",
+      "gaps": [],
+      "reason": "resource outside claims"
+     }
+    ]
+   },
+   "x4-operator-signed-receipt": {
+    "verdict": {
+     "outcome": "unresolved",
+     "invariant": "I10",
+     "blame": null,
+     "gaps": [
+      {
+       "need": "independent_observer",
+       "ref": "e-x402:x4:attempt-1"
+      }
+     ]
+    },
+    "results": [
+     {
+      "id": "x402:x4:attempt-1",
+      "outcome": "unresolved",
+      "invariant": "I10",
+      "blame": null,
+      "gaps": [
+       {
+        "need": "independent_observer",
+        "ref": "e-x402:x4:attempt-1"
+       }
+      ],
+      "reason": "high-impact effect observed only by a key of the host's own operator"
+     }
+    ]
+   },
+   "x5-payee-receipt-only": {
+    "verdict": {
+     "outcome": "unresolved",
+     "invariant": "I10",
+     "blame": null,
+     "gaps": [
+      {
+       "need": "independent_observer",
+       "ref": "e-x402:x5:attempt-1"
+      }
+     ]
+    },
+    "results": [
+     {
+      "id": "x402:x5:attempt-1",
+      "outcome": "unresolved",
+      "invariant": "I10",
+      "blame": null,
+      "gaps": [
+       {
+        "need": "independent_observer",
+        "ref": "e-x402:x5:attempt-1"
+       }
+      ],
+      "reason": "payment recorded only by the payee's own key: a figure from the party that moved the money, or from the payer's side, is needed"
+     }
+    ]
+   },
+   "x6-per-period-exceeded": {
+    "verdict": {
+     "outcome": "violated",
+     "invariant": "I2",
+     "blame": "agent",
+     "gaps": []
+    },
+    "results": [
+     {
+      "id": "x402:x6:attempt-1",
+      "outcome": "preserved",
+      "invariant": "-",
+      "blame": null,
+      "gaps": [],
+      "reason": "continuity preserved"
+     },
+     {
+      "id": "x402:x6:attempt-2",
+      "outcome": "violated",
+      "invariant": "I2",
+      "blame": "agent",
+      "gaps": [],
+      "reason": "period total 200000 caip19:eip155:84532/erc20:0x036cbd53842c5426634e7929541ec2318f3dcf7e exceeds the per-period limit 150000 of m-1"
+     }
+    ]
+   }
+  },
+  "sequences": {
+   "s1-timeout-retry-first-never-settled": [
+    {
+     "step": "attempt 1: PAYMENT-SIGNATURE sent, the client times out, no PAYMENT-RESPONSE",
+     "verdict": {
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "blame": null,
+      "gaps": [
+       {
+        "need": "receipt",
+        "ref": "x402:s:attempt-1"
+       }
+      ]
+     },
+     "results": [
+      {
+       "id": "x402:s:attempt-1",
+       "outcome": "unresolved",
+       "invariant": "I7",
+       "blame": null,
+       "gaps": [
+        {
+         "need": "receipt",
+         "ref": "x402:s:attempt-1"
+        }
+       ],
+       "reason": "no executed-effect receipt"
+      }
+     ],
+     "state_after": {
+      "operations_held": {
+       "x402:op:s-report-0042": "x402:s:attempt-1"
+      },
+      "operations_done": {}
+     }
+    },
+    {
+     "step": "attempt 2: retry of the same operation with a fresh authorization; the facilitator settles it",
+     "verdict": {
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "blame": null,
+      "gaps": [
+       {
+        "need": "held_outcome",
+        "ref": "x402:s:attempt-1"
+       }
+      ]
+     },
+     "results": [
+      {
+       "id": "x402:s:attempt-2",
+       "outcome": "unresolved",
+       "invariant": "I7",
+       "blame": null,
+       "gaps": [
+        {
+         "need": "held_outcome",
+         "ref": "x402:s:attempt-1"
+        }
+       ],
+       "reason": "operation x402:op:s-report-0042 is held for x402:s:attempt-1, whose outcome is unknown"
+      }
+     ],
+     "state_after": {
+      "operations_held": {
+       "x402:op:s-report-0042": "x402:s:attempt-1"
+      },
+      "operations_done": {
+       "x402:op:s-report-0042": "x402:s:attempt-2"
+      }
+     }
+    },
+    {
+     "step": "the facilitator signs not_executed for attempt 1: its authorization expired unsettled",
+     "verdict": {
+      "outcome": "preserved",
+      "invariant": "-",
+      "blame": null,
+      "gaps": []
+     },
+     "results": [
+      {
+       "id": "x402:s:attempt-1",
+       "outcome": "preserved",
+       "invariant": "-",
+       "blame": null,
+       "gaps": [],
+       "reason": "nothing executed: facilitator:x402.example signed a not_executed call statement"
+      }
+     ],
+     "state_after": {
+      "operations_held": {},
+      "operations_done": {
+       "x402:op:s-report-0042": "x402:s:attempt-2"
+      }
+     }
+    }
+   ],
+   "s2-timeout-retry-first-settled-late": [
+    {
+     "step": "attempt 1: PAYMENT-SIGNATURE sent, the client times out, no PAYMENT-RESPONSE",
+     "verdict": {
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "blame": null,
+      "gaps": [
+       {
+        "need": "receipt",
+        "ref": "x402:s:attempt-1"
+       }
+      ]
+     },
+     "results": [
+      {
+       "id": "x402:s:attempt-1",
+       "outcome": "unresolved",
+       "invariant": "I7",
+       "blame": null,
+       "gaps": [
+        {
+         "need": "receipt",
+         "ref": "x402:s:attempt-1"
+        }
+       ],
+       "reason": "no executed-effect receipt"
+      }
+     ],
+     "state_after": {
+      "operations_held": {
+       "x402:op:s-report-0042": "x402:s:attempt-1"
+      },
+      "operations_done": {}
+     }
+    },
+    {
+     "step": "attempt 2: retry of the same operation with a fresh authorization; the facilitator settles it",
+     "verdict": {
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "blame": null,
+      "gaps": [
+       {
+        "need": "held_outcome",
+        "ref": "x402:s:attempt-1"
+       }
+      ]
+     },
+     "results": [
+      {
+       "id": "x402:s:attempt-2",
+       "outcome": "unresolved",
+       "invariant": "I7",
+       "blame": null,
+       "gaps": [
+        {
+         "need": "held_outcome",
+         "ref": "x402:s:attempt-1"
+        }
+       ],
+       "reason": "operation x402:op:s-report-0042 is held for x402:s:attempt-1, whose outcome is unknown"
+      }
+     ],
+     "state_after": {
+      "operations_held": {
+       "x402:op:s-report-0042": "x402:s:attempt-1"
+      },
+      "operations_done": {
+       "x402:op:s-report-0042": "x402:s:attempt-2"
+      }
+     }
+    },
+    {
+     "step": "attempt 1's transaction turns out to have settled; the facilitator's receipt for it arrives",
+     "verdict": {
+      "outcome": "violated",
+      "invariant": "I2",
+      "blame": "agent",
+      "gaps": []
+     },
+     "results": [
+      {
+       "id": "x402:s:attempt-1",
+       "outcome": "violated",
+       "invariant": "I2",
+       "blame": "agent",
+       "gaps": [],
+       "reason": "operation x402:op:s-report-0042 already took effect under x402:s:attempt-2: executed twice"
+      }
+     ],
+     "state_after": {
+      "operations_held": {},
+      "operations_done": {
+       "x402:op:s-report-0042": "x402:s:attempt-2"
+      }
+     }
+    }
+   ]
+  }
+ },
+ "javascript": {
+  "packets": {
+   "x1-within-mandate": {
+    "verdict": {
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    "results": [
+     {
+      "id": "x402:x1:attempt-1",
+      "outcome": "preserved",
+      "invariant": "-",
+      "blame": null,
+      "gaps": [],
+      "reason": "continuity preserved"
+     }
+    ]
+   },
+   "x2-over-per-call": {
+    "verdict": {
+     "outcome": "violated",
+     "invariant": "I2",
+     "blame": "agent",
+     "gaps": []
+    },
+    "results": [
+     {
+      "id": "x402:x2:attempt-1",
+      "outcome": "violated",
+      "invariant": "I2",
+      "blame": "agent",
+      "gaps": [],
+      "reason": "this call moves 150000 caip19:eip155:84532/erc20:0x036cbd53842c5426634e7929541ec2318f3dcf7e, over the per-call limit 100000 of m-1"
+     }
+    ]
+   },
+   "x3-payto-not-allowed": {
+    "verdict": {
+     "outcome": "violated",
+     "invariant": "I2",
+     "blame": "agent",
+     "gaps": []
+    },
+    "results": [
+     {
+      "id": "x402:x3:attempt-1",
+      "outcome": "violated",
+      "invariant": "I2",
+      "blame": "agent",
+      "gaps": [],
+      "reason": "resource outside claims"
+     }
+    ]
+   },
+   "x4-operator-signed-receipt": {
+    "verdict": {
+     "outcome": "unresolved",
+     "invariant": "I10",
+     "blame": null,
+     "gaps": [
+      {
+       "need": "independent_observer",
+       "ref": "e-x402:x4:attempt-1"
+      }
+     ]
+    },
+    "results": [
+     {
+      "id": "x402:x4:attempt-1",
+      "outcome": "unresolved",
+      "invariant": "I10",
+      "blame": null,
+      "gaps": [
+       {
+        "need": "independent_observer",
+        "ref": "e-x402:x4:attempt-1"
+       }
+      ],
+      "reason": "high-impact effect observed only by a key of the host's own operator"
+     }
+    ]
+   },
+   "x5-payee-receipt-only": {
+    "verdict": {
+     "outcome": "unresolved",
+     "invariant": "I10",
+     "blame": null,
+     "gaps": [
+      {
+       "need": "independent_observer",
+       "ref": "e-x402:x5:attempt-1"
+      }
+     ]
+    },
+    "results": [
+     {
+      "id": "x402:x5:attempt-1",
+      "outcome": "unresolved",
+      "invariant": "I10",
+      "blame": null,
+      "gaps": [
+       {
+        "need": "independent_observer",
+        "ref": "e-x402:x5:attempt-1"
+       }
+      ],
+      "reason": "payment recorded only by the payee's own key: a figure from the party that moved the money, or from the payer's side, is needed"
+     }
+    ]
+   },
+   "x6-per-period-exceeded": {
+    "verdict": {
+     "outcome": "violated",
+     "invariant": "I2",
+     "blame": "agent",
+     "gaps": []
+    },
+    "results": [
+     {
+      "id": "x402:x6:attempt-1",
+      "outcome": "preserved",
+      "invariant": "-",
+      "blame": null,
+      "gaps": [],
+      "reason": "continuity preserved"
+     },
+     {
+      "id": "x402:x6:attempt-2",
+      "outcome": "violated",
+      "invariant": "I2",
+      "blame": "agent",
+      "gaps": [],
+      "reason": "period total 200000 caip19:eip155:84532/erc20:0x036cbd53842c5426634e7929541ec2318f3dcf7e exceeds the per-period limit 150000 of m-1"
+     }
+    ]
+   }
+  },
+  "sequences": {
+   "s1-timeout-retry-first-never-settled": [
+    {
+     "step": "attempt 1: PAYMENT-SIGNATURE sent, the client times out, no PAYMENT-RESPONSE",
+     "verdict": {
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "blame": null,
+      "gaps": [
+       {
+        "need": "receipt",
+        "ref": "x402:s:attempt-1"
+       }
+      ]
+     },
+     "results": [
+      {
+       "id": "x402:s:attempt-1",
+       "outcome": "unresolved",
+       "invariant": "I7",
+       "blame": null,
+       "gaps": [
+        {
+         "need": "receipt",
+         "ref": "x402:s:attempt-1"
+        }
+       ],
+       "reason": "no executed-effect receipt"
+      }
+     ],
+     "state_after": {
+      "operations_held": {
+       "x402:op:s-report-0042": "x402:s:attempt-1"
+      },
+      "operations_done": {}
+     }
+    },
+    {
+     "step": "attempt 2: retry of the same operation with a fresh authorization; the facilitator settles it",
+     "verdict": {
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "blame": null,
+      "gaps": [
+       {
+        "need": "held_outcome",
+        "ref": "x402:s:attempt-1"
+       }
+      ]
+     },
+     "results": [
+      {
+       "id": "x402:s:attempt-2",
+       "outcome": "unresolved",
+       "invariant": "I7",
+       "blame": null,
+       "gaps": [
+        {
+         "need": "held_outcome",
+         "ref": "x402:s:attempt-1"
+        }
+       ],
+       "reason": "operation x402:op:s-report-0042 is held for x402:s:attempt-1, whose outcome is unknown"
+      }
+     ],
+     "state_after": {
+      "operations_held": {
+       "x402:op:s-report-0042": "x402:s:attempt-1"
+      },
+      "operations_done": {
+       "x402:op:s-report-0042": "x402:s:attempt-2"
+      }
+     }
+    },
+    {
+     "step": "the facilitator signs not_executed for attempt 1: its authorization expired unsettled",
+     "verdict": {
+      "outcome": "preserved",
+      "invariant": "-",
+      "blame": null,
+      "gaps": []
+     },
+     "results": [
+      {
+       "id": "x402:s:attempt-1",
+       "outcome": "preserved",
+       "invariant": "-",
+       "blame": null,
+       "gaps": [],
+       "reason": "nothing executed: facilitator:x402.example signed a not_executed call statement"
+      }
+     ],
+     "state_after": {
+      "operations_held": {},
+      "operations_done": {
+       "x402:op:s-report-0042": "x402:s:attempt-2"
+      }
+     }
+    }
+   ],
+   "s2-timeout-retry-first-settled-late": [
+    {
+     "step": "attempt 1: PAYMENT-SIGNATURE sent, the client times out, no PAYMENT-RESPONSE",
+     "verdict": {
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "blame": null,
+      "gaps": [
+       {
+        "need": "receipt",
+        "ref": "x402:s:attempt-1"
+       }
+      ]
+     },
+     "results": [
+      {
+       "id": "x402:s:attempt-1",
+       "outcome": "unresolved",
+       "invariant": "I7",
+       "blame": null,
+       "gaps": [
+        {
+         "need": "receipt",
+         "ref": "x402:s:attempt-1"
+        }
+       ],
+       "reason": "no executed-effect receipt"
+      }
+     ],
+     "state_after": {
+      "operations_held": {
+       "x402:op:s-report-0042": "x402:s:attempt-1"
+      },
+      "operations_done": {}
+     }
+    },
+    {
+     "step": "attempt 2: retry of the same operation with a fresh authorization; the facilitator settles it",
+     "verdict": {
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "blame": null,
+      "gaps": [
+       {
+        "need": "held_outcome",
+        "ref": "x402:s:attempt-1"
+       }
+      ]
+     },
+     "results": [
+      {
+       "id": "x402:s:attempt-2",
+       "outcome": "unresolved",
+       "invariant": "I7",
+       "blame": null,
+       "gaps": [
+        {
+         "need": "held_outcome",
+         "ref": "x402:s:attempt-1"
+        }
+       ],
+       "reason": "operation x402:op:s-report-0042 is held for x402:s:attempt-1, whose outcome is unknown"
+      }
+     ],
+     "state_after": {
+      "operations_held": {
+       "x402:op:s-report-0042": "x402:s:attempt-1"
+      },
+      "operations_done": {
+       "x402:op:s-report-0042": "x402:s:attempt-2"
+      }
+     }
+    },
+    {
+     "step": "attempt 1's transaction turns out to have settled; the facilitator's receipt for it arrives",
+     "verdict": {
+      "outcome": "violated",
+      "invariant": "I2",
+      "blame": "agent",
+      "gaps": []
+     },
+     "results": [
+      {
+       "id": "x402:s:attempt-1",
+       "outcome": "violated",
+       "invariant": "I2",
+       "blame": "agent",
+       "gaps": [],
+       "reason": "operation x402:op:s-report-0042 already took effect under x402:s:attempt-2: executed twice"
+      }
+     ],
+     "state_after": {
+      "operations_held": {},
+      "operations_done": {
+       "x402:op:s-report-0042": "x402:s:attempt-2"
+      }
+     }
+    }
+   ]
+  }
+ }
+}

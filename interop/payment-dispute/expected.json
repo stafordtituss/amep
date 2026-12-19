@@ -1,0 +1,8 @@
+{
+ "_note": "Per payment (invocation id): outcome, deciding invariant, and for unresolved results the gap AMEP names. Written before the generator.",
+ "d1-approved-purchase": {"i-1": ["preserved", "-", []]},
+ "d2-off-intent-purchase": {"i-1": ["violated", "I2", []]},
+ "d3-payee-swapped-after-approval": {"i-1": ["violated", "I8", []]},
+ "d4-timeout-then-retry": {"i-1": ["unresolved", "I7", ["receipt"]], "i-2": ["unresolved", "I7", ["held_outcome"]]},
+ "d5-agent-log-only": {"i-1": ["unresolved", "I10", ["independent_observer"]]}
+}

@@ -1,0 +1,120 @@
+{
+ "amep_version": "0.3",
+ "mandates": [
+  {
+   "id": "m-1",
+   "kind": "mandate",
+   "principal": "cardholder:alice",
+   "claims": {
+    "actions": [
+     "card.purchase"
+    ],
+    "resources": [
+     "merchant:grocer-fresh"
+    ],
+    "ceiling": "financial",
+    "exp": 1799592000,
+    "limits": [
+     {
+      "unit": "iso4217:EUR",
+      "per_call": "50.00"
+     }
+    ]
+   },
+   "x-card": {
+    "credential": "agent-token:synthetic-4417",
+    "agent": "agent:shopping-assistant",
+    "mandate_kind": "standing"
+   },
+   "proof": {
+    "kid": "alice-phone",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "8c9671640786d0b8f750b552ad44bfd7b7c43634e5d85e1166f615441692280de840c41feb5cb5d8827c35ca7a5d8a8d5907e4e995fa08aa848eaed0d170fd07"
+   }
+  }
+ ],
+ "interpretations": [
+  {
+   "id": "a-1",
+   "kind": "interpretation",
+   "source": "curated",
+   "adapter": "card-payments",
+   "version": "v1",
+   "proof": {
+    "kid": "agent-platform-runtime",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "f0b4eeb1a24b4e3946b84c81c5d20184f9c68b527c3a0ac209502f1d844ab37bf3fcdb1b3ace80c4156dd10ef7f3e16f77f3e65fcbe0c9e006be55dc4b34d707"
+   }
+  }
+ ],
+ "approvals": [
+  {
+   "id": "ap-1",
+   "kind": "approval",
+   "effect_digest": "67d1c8ceac4ae750cc09af8558df05d791dfa1408799f177e6f269129691978a",
+   "presence": "webauthn",
+   "expiry": 1797003600,
+   "proof": {
+    "kid": "alice-phone",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "d2f4639f150d37edd97f5fd9e9fd5d69d8335366917a8f4471461479f3c2f958a35c58f66659e3f68878673f50ee02a62e96b1f741af09bd7592d780885aff03"
+   }
+  }
+ ],
+ "invocations": [
+  {
+   "id": "i-1",
+   "kind": "invocation",
+   "authority_ref": "m-1",
+   "interpretation_ref": "a-1",
+   "approval_ref": "ap-1",
+   "t": 1797000010,
+   "actor": "agent:shopping-assistant",
+   "declared": {
+    "action": "card.purchase",
+    "resource": "merchant:grocer-fresh",
+    "effect": "financial"
+   },
+   "proof": {
+    "kid": "agent-platform-runtime",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "24838fab9284f516ba60a532afd1b563cc426cd79c6caccfe531f5fd7a78bce27fe59da6956b890832b1200a71e54e49ca599d98baa03b2f4ee0c6009b3b8906"
+   }
+  }
+ ],
+ "effects": [
+  {
+   "id": "e-1",
+   "kind": "effect",
+   "invocation": "i-1",
+   "observed_by": "service:card-issuer",
+   "assurance": "L3",
+   "executed": {
+    "action": "card.purchase",
+    "resource": "merchant:grocer-fresh",
+    "effect": "financial",
+    "released": [],
+    "value": {
+     "amount": "120.00",
+     "unit": "iso4217:EUR"
+    },
+    "t": 1797000012
+   },
+   "x-card": {
+    "credential": "agent-token:synthetic-4417",
+    "agent": "agent:shopping-assistant",
+    "authorization": "auth-0001"
+   },
+   "proof": {
+    "kid": "card-issuer-authorizations",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "25f086eba6f420199a496d27bd5832784075e5518ee9a8674a190da6ba2399a368f96e0266a2da0e79d3db2d0ebc8c36efe5c52a34a7615db95ca89cf67a6e0b"
+   }
+  }
+ ]
+}

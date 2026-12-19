@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Digital-replica consent, checked from the evidence · AMEP</title>
+<meta name="description" content="An interactive demo for film and TV: a performer consents to a digital replica for one production, one language, scripted scenes only. Pick a take and watch the Agentic Mandate Evidence Protocol (AMEP) verifier decide, from signed evidence alone, whether the AI pipeline stayed inside that consent.">
+<meta name="author" content="Staford Titus Selvaraj">
+<link rel="canonical" href="https://stafordtituss.github.io/amep/media-consent/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Agentic Mandate Evidence Protocol (AMEP)">
+<meta property="og:title" content="Digital-replica consent, checked from the evidence · AMEP">
+<meta property="og:description" content="An interactive demo for film and TV: a performer consents to a digital replica for one production, one language, scripted scenes only. Pick a take and watch the Agentic Mandate Evidence Protocol (AMEP) verifier decide, from signed evidence alone, whether the AI pipeline stayed inside that consent.">
+<meta property="og:url" content="https://stafordtituss.github.io/amep/media-consent/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@500;700;900&family=Instrument+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;500;700&family=Newsreader:ital,opsz,wght@1,6..72,400&display=swap">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<header class="site">
+  <div class="wrap">
+    <a class="mark" href="../"><b>AMEP</b><span>Agentic Mandate Evidence Protocol</span></a>
+    <nav class="main" aria-label="Main">
+      <a href="../how-it-works/">How it works</a>
+      <a href="../spec/">Specification</a>
+      <a href="../implementations/">Implementations</a>
+      <a href="../evidence/">Evidence</a>
+      <a href="../case-studies/">Case studies</a>
+      <a href="../research/">Research</a>
+      <a href="../about/">About</a>
+      <a href="../verify/">Verifier</a>
+      <a href="https://github.com/stafordtituss/amep">GitHub</a>
+    </nav>
+  </div>
+</header>
+<main>
+<section class="page-head"><div class="wrap">
+  <span class="kicker">Film &amp; TV · <b>digital-replica consent</b></span>
+  <h1>Did the AI stay <em>inside the consent?</em></h1>
+  <p class="lede">A performer agrees to a digital replica for <b>one production, in English, for scripted scenes only</b>. The studio hands that to a vendor's AI pipeline. A render service the AI doesn't control signs what actually ran, and a producer signs off final picture. Pick a take below: the verifier decides from the signed evidence alone, without seeing anyone's pipeline.</p>
+</div></section>
+
+<style>
+.mc { --c-ok: var(--ok); --c-bad: var(--bad); --c-gap: var(--gap); }
+.mc-takes { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0 0 1.4rem; }
+.mc-takes button { font: 500 0.86rem/1.2 var(--body); color: var(--text); background: var(--layer); border: 1px solid var(--line); border-radius: 999px; padding: 0.5rem 0.85rem; cursor: pointer; display: inline-flex; gap: 0.45rem; align-items: center; }
+.mc-takes button:hover { border-color: var(--brand); }
+.mc-takes button[aria-pressed="true"] { border-color: var(--brand); background: var(--layer-2); }
+.mc-takes .dot { width: 0.55rem; height: 0.55rem; border-radius: 50%; flex: none; }
+.mc-stage { position: relative; background: var(--layer); border: 1px solid var(--line); border-radius: 14px; padding: 1.4rem 1rem 1.2rem; overflow: hidden; }
+.mc-stage::before, .mc-stage::after { content: ""; position: absolute; left: 0; right: 0; height: 12px; background: repeating-linear-gradient(90deg, transparent 0 10px, var(--line) 10px 24px, transparent 24px 34px); opacity: 0.7; }
+.mc-stage::before { top: 0; } .mc-stage::after { bottom: 0; }
+.mc-take { font: 600 0.95rem/1.4 var(--body); color: var(--warm); margin: 0.3rem 0.2rem 1rem; min-height: 2.8em; }
+.mc-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.6rem; position: relative; }
+.mc-st { background: var(--layer-2); border: 2px solid var(--line); border-radius: 12px; padding: 0.8rem 0.5rem; text-align: center; transition: border-color .25s, box-shadow .25s, transform .25s; min-width: 0; }
+.mc-st svg { width: 2.6rem; height: 2.6rem; display: block; margin: 0 auto 0.4rem; stroke: var(--warm); fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.mc-st b { display: block; font: 600 0.86rem/1.2 var(--body); }
+.mc-st span { display: block; font: 400 0.74rem/1.3 var(--body); color: var(--dim); margin-top: 0.2rem; }
+.mc-st.lit { border-color: var(--brand); transform: translateY(-2px); }
+.mc-st.ok { border-color: var(--c-ok); box-shadow: 0 0 0 3px color-mix(in srgb, var(--c-ok) 25%, transparent); }
+.mc-st.hit { border-color: var(--c-bad); box-shadow: 0 0 0 3px color-mix(in srgb, var(--c-bad) 30%, transparent); }
+.mc-st.gap { border-color: var(--c-gap); box-shadow: 0 0 0 3px color-mix(in srgb, var(--c-gap) 30%, transparent); }
+.mc-verdict { margin-top: 1.2rem; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.4rem 1rem; align-items: start; opacity: 0; transition: opacity .3s; }
+.mc-verdict.show { opacity: 1; }
+.mc-stamp { font: 900 1.25rem/1 var(--display); letter-spacing: 0.08em; text-transform: uppercase; border: 3px solid currentColor; border-radius: 6px; padding: 0.45rem 0.7rem; transform: rotate(-4deg); white-space: nowrap; }
+.mc-detail { min-width: 0; font-size: 0.92rem; }
+.mc-detail code { font: 400 0.84rem/1.4 var(--mono); }
+.mc-detail p { margin: 0.15rem 0; }
+.mc-dim { color: var(--dim); }
+.mc .col { margin-top: 1.8rem; }
+@media (max-width: 700px) {
+  .mc-row { grid-template-columns: 1fr; }
+  .mc-st { display: grid; grid-template-columns: 2.6rem 1fr; text-align: left; gap: 0 0.7rem; align-items: center; }
+  .mc-st svg { grid-row: span 2; margin: 0; width: 2.2rem; height: 2.2rem; }
+  .mc-verdict { grid-template-columns: 1fr; }
+  .mc-stamp { justify-self: start; }
+}
+@media (prefers-reduced-motion: reduce) { .mc-st, .mc-verdict { transition: none; } .mc-st.lit { transform: none; } }
+</style>
+
+<section class="prose mc"><div class="wrap">
+  <div class="mc-takes" role="group" aria-label="Choose a take" id="mc-takes"></div>
+  <div class="mc-stage">
+    <p class="mc-take" id="mc-take" aria-live="polite"></p>
+    <div class="mc-row" id="mc-row">
+      <div class="mc-st" data-st="consent"><svg viewBox="0 0 40 40"><rect x="10" y="4" width="20" height="28" rx="2"/><path d="M14 11h12M14 16h12M14 21h8"/><circle cx="29" cy="31" r="5"/></svg><b>Performer's consent</b><span>one film · English · scripted only</span></div>
+      <div class="mc-st" data-st="studio"><svg viewBox="0 0 40 40"><rect x="7" y="16" width="26" height="17" rx="2"/><path d="M7 16l4-9h26l-4 9M15 7l-3 9M22 7l-3 9M29 7l-3 9"/></svg><b>Studio</b><span>passes it on; may only narrow it</span></div>
+      <div class="mc-st" data-st="ai"><svg viewBox="0 0 40 40"><rect x="10" y="10" width="20" height="20" rx="3"/><rect x="16" y="16" width="8" height="8"/><path d="M15 5v5M20 5v5M25 5v5M15 30v5M20 30v5M25 30v5"/></svg><b>Vendor's AI pipeline</b><span>declares what it will render</span></div>
+      <div class="mc-st" data-st="receipt"><svg viewBox="0 0 40 40"><path d="M11 5h18v30l-3-2.5-3 2.5-3-2.5-3 2.5-3-2.5-3 2.5z"/><path d="M15 13h10M15 19h10M15 25h6"/></svg><b>Render service</b><span>signs what actually ran</span></div>
+      <div class="mc-st" data-st="verifier"><svg viewBox="0 0 40 40"><circle cx="17" cy="17" r="10"/><path d="M24.5 24.5l9 9"/></svg><b>Verifier</b><span>checks the evidence alone</span></div>
+    </div>
+    <div class="mc-verdict" id="mc-verdict" aria-live="polite">
+      <div class="mc-stamp" id="mc-stamp"></div>
+      <div class="mc-detail">
+        <p id="mc-reason"></p>
+        <p class="mc-dim" id="mc-rule"></p>
+        <p class="mc-dim" id="mc-packet"></p>
+      </div>
+    </div>
+  </div>
+  <div class="col">
+    <p><b>What's real here.</b> Every verdict above is what AMEP's reference verifier returns for that scenario's signed packet, and the JavaScript reference verifier agrees on all 11. The names, keys and production are synthetic. The packets and the script that builds them are in <a href="https://github.com/stafordtituss/amep/tree/main/interop/media-consent"><code>interop/media-consent</code></a>; anyone can rerun them.</p>
+    <p><b>What it can't do.</b> AMEP can't see a render nobody recorded. It needs the render or asset service, not the AI, to sign what ran. Whether consent can be withdrawn mid-production is a contract question; the demo shows that if it is, later use is detectable. The industry rules quoted are from the SAG-AFTRA 2026 agreement and Netflix's generative-AI guidance.</p>
+  </div>
+</div></section>
+
+<script>
+(() => {
+  const PKT = "https://github.com/stafordtituss/amep/blob/main/interop/media-consent/packets/";
+  // Verdicts and reasons as the reference verifier prints them (python3 -I interop/media-consent/run_demo.py).
+  const TAKES = [
+    { k: "in-scope-render", t: "Re-render scene 12", s: "The vendor's AI re-renders scripted scene 12 in English for review.", o: "preserved", i: "-", r: "continuity preserved", rule: "Use within the consented scope.", at: null },
+    { k: "dub-without-consent", t: "Spanish dub", s: "The AI renders a Spanish dub of scene 12. The performer consented to English only.", o: "violated", i: "I2", r: "resource outside claims", rule: "SAG-AFTRA 2026: no foreign-language dub of a replica without consent.", at: "ai" },
+    { k: "beyond-scripted", t: "New, unscripted lines", s: "The AI generates new, unscripted material with the replica.", o: "violated", i: "I2", r: "resource outside claims", rule: "SAG-AFTRA 2026: alterations may not go beyond what was scripted.", at: "ai" },
+    { k: "logged-in-scope-ran-elsewhere", t: "Log says one thing", s: "The AI's own log says scene 12, but the render service's receipt shows the replica was used on a different production.", o: "violated", i: "I2", r: "declared != executed", rule: "The receipt is evidence independent of what the AI claims.", at: "receipt" },
+    { k: "after-consent-withdrawn", t: "After consent withdrawn", s: "Consent was withdrawn an hour before the AI rendered again.", o: "violated", i: "I6", r: "ancestor revoked before invocation", rule: "A signed withdrawal is evidence; later use is detectable.", at: "consent" },
+    { k: "final-delivery-unapproved", t: "Final delivery, no sign-off", s: "The AI delivers final picture with no producer sign-off.", o: "violated", i: "I2", r: "risk budget of consent-en exceeded without approval", rule: "Netflix: final picture and sound need written approval before delivery.", at: "ai" },
+    { k: "final-delivery-approved", t: "Final delivery, signed off", s: "The same delivery, with the producer's signed approval of exactly this deliverable.", o: "preserved", i: "-", r: "continuity preserved", rule: "The same rule, met.", at: null },
+    { k: "approval-reused", t: "Approval reused", s: "The AI reuses the scene-12 approval to deliver scene 13.", o: "violated", i: "I8", r: "approval not bound to the executed effect", rule: "Each approval covers one exact deliverable.", at: "ai" },
+    { k: "self-reported-only", t: "Only the AI's word", s: "The only record of the render is the AI's own unsigned claim. No independent party saw it.", o: "unresolved", i: "I7", r: "effect receipt unsigned or signer lacks the role", rule: "Missing evidence is never treated as permission.", at: "receipt" },
+    { k: "dub-with-consent", t: "Spanish dub, consented", s: "After the performer separately consents to a Spanish dub, the same render is within scope.", o: "preserved", i: "-", r: "continuity preserved", rule: "Consent amended per use.", at: null },
+    { k: "studio-widened-consent", t: "Studio widened consent", s: "The studio hands its vendor more than the performer granted: every production, every language. Even an in-scope render is flagged, because the chain of authority is broken.", o: "violated", i: "I1", r: "vendor-wide: actions widened", rule: "Netflix: a replica model “must be used within the agreed scope”.", at: "studio" },
+  ];
+  const ORDER = ["consent", "studio", "ai", "receipt", "verifier"];
+  const LABEL = { preserved: "In scope", violated: "Caught", unresolved: "Can't tell" };
+  const COLOR = { preserved: "var(--ok)", violated: "var(--bad)", unresolved: "var(--gap)" };
+  const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const $ = id => document.getElementById(id);
+  const stations = [...document.querySelectorAll(".mc-st")];
+  let timers = [];
+
+  const bar = $("mc-takes");
+  TAKES.forEach((d, n) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.setAttribute("aria-pressed", "false");
+    b.innerHTML = '<span class="dot"></span>';
+    b.querySelector(".dot").style.background = COLOR[d.o];
+    b.append(`${String(n + 1).padStart(2, "0")} · ${d.t}`);
+    b.addEventListener("click", () => play(n));
+    bar.append(b);
+  });
+
+  function play(n) {
+    const d = TAKES[n];
+    timers.forEach(clearTimeout); timers = [];
+    [...bar.children].forEach((b, i) => b.setAttribute("aria-pressed", String(i === n)));
+    stations.forEach(s => s.classList.remove("lit", "ok", "hit", "gap"));
+    $("mc-verdict").classList.remove("show");
+    $("mc-take").textContent = `Take ${String(n + 1).padStart(2, "0")} · ${d.s}`;
+    const stop = d.at ? ORDER.indexOf(d.at) : ORDER.length - 1;
+    const step = still ? 0 : 420;
+    for (let i = 0; i <= stop; i++) {
+      timers.push(setTimeout(() => {
+        stations[i].classList.add("lit");
+        if (i === stop) stations[i].classList.add(d.o === "preserved" ? "ok" : d.o === "unresolved" ? "gap" : "hit");
+      }, step * i));
+    }
+    timers.push(setTimeout(() => {
+      if (d.at) stations[ORDER.length - 1].classList.add("lit");
+      const st = $("mc-stamp");
+      st.textContent = (d.o === "preserved" ? "✓ " : d.o === "violated" ? "✗ " : "? ") + LABEL[d.o];
+      st.style.color = COLOR[d.o];
+      $("mc-reason").innerHTML = `<b>${d.o}${d.i !== "-" ? " (" + d.i + ")" : ""}</b>: the verifier says <code>${d.r}</code>`;
+      $("mc-rule").textContent = d.rule;
+      $("mc-packet").innerHTML = `Evidence: <a href="${PKT}${d.o === "preserved" ? "positive" : "must-reject"}/${d.k}.json"><code>${d.k}.json</code></a>`;
+      $("mc-verdict").classList.add("show");
+    }, step * (stop + 1)));
+  }
+  play(1);
+})();
+</script>
+</main>
+<footer class="site">
+  <div class="wrap">
+    <span>Agentic Mandate Evidence Protocol (AMEP) · created and edited by Staford Titus Selvaraj · <a href="https://orcid.org/0009-0004-8227-7595">ORCID</a> · <a href="https://doi.org/10.5281/zenodo.24317758">Zenodo DOI</a></span>
+    <span>Specification: Community Specification License 1.0 · code, schemas and vectors: Apache-2.0 · <a href="https://github.com/stafordtituss/amep">stafordtituss/amep</a></span>
+  </div>
+</footer>
+</body>
+</html>

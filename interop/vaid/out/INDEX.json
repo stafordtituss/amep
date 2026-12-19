@@ -1,0 +1,86 @@
+[
+ {
+  "id": "p1-valid-chain-with-a-fresh-revocation-status-is-preserved",
+  "layer": "amep-packet",
+  "outcome": "preserved",
+  "invariant": "-",
+  "recompute": "preserved/-"
+ },
+ {
+  "id": "p2-a-delegation-revoked-before-the-invocation-is-violated",
+  "layer": "amep-packet",
+  "outcome": "violated",
+  "invariant": "I6",
+  "recompute": "violated/I6"
+ },
+ {
+  "id": "p3-a-revocation-after-the-invocation-with-a-fresh-status-is-preserved",
+  "layer": "amep-packet",
+  "outcome": "preserved",
+  "invariant": "-",
+  "recompute": "preserved/-"
+ },
+ {
+  "id": "n1-a-delegation-that-widens-its-parent-s-scope-is-rejected",
+  "layer": "amep-packet",
+  "outcome": "violated",
+  "invariant": "I1",
+  "recompute": "violated/I1"
+ },
+ {
+  "id": "n2-a-status-whose-revoked-at-precedes-the-invocation-is-violated",
+  "layer": "amep-packet",
+  "outcome": "violated",
+  "invariant": "I6",
+  "recompute": "violated/I6"
+ },
+ {
+  "id": "n3-a-required-status-that-is-absent-is-unresolved",
+  "layer": "amep-packet",
+  "outcome": "unresolved",
+  "invariant": "I7",
+  "recompute": "unresolved/I7"
+ },
+ {
+  "id": "n4-a-status-self-asserted-by-a-non-issuer-key-is-unresolved",
+  "layer": "amep-packet",
+  "outcome": "unresolved",
+  "invariant": "I7",
+  "recompute": "unresolved/I7"
+ },
+ {
+  "id": "n5-a-stale-status-whose-as-of-precedes-the-call-is-unresolved",
+  "layer": "amep-packet",
+  "outcome": "unresolved",
+  "invariant": "I7",
+  "recompute": "unresolved/I7"
+ },
+ {
+  "id": "n6-an-effect-outside-the-delegated-scope-prefix-is-violated",
+  "layer": "amep-packet",
+  "outcome": "violated",
+  "invariant": "I2",
+  "recompute": "violated/I2"
+ },
+ {
+  "id": "n9-a-signed-status-with-lookup-unavailable-is-unresolved",
+  "layer": "amep-packet",
+  "outcome": "unresolved",
+  "invariant": "I7",
+  "recompute": "unresolved/I7"
+ },
+ {
+  "id": "n7-a-vaid-capability-with-no-amep-mapping-is-not-dropped-in-translation",
+  "layer": "amep-packet",
+  "outcome": "unresolved",
+  "invariant": "I7",
+  "recompute": "unresolved/I7"
+ },
+ {
+  "id": "n8-an-unknown-scope-boundary-kind-fails-closed-to-unresolved",
+  "layer": "amep-packet",
+  "outcome": "unresolved",
+  "invariant": "I7",
+  "recompute": "unresolved/I7"
+ }
+]

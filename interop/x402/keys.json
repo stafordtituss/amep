@@ -1,0 +1,53 @@
+{
+ "principal": {
+  "kid": "principal",
+  "alg": "Ed25519",
+  "x": "59e18fbb7d72f30091bdb8183772a6ba5fda512cf198fc8208c74a3e431ef6e8",
+  "roles": [
+   "issuer"
+  ],
+  "operator": "principal-org",
+  "clock_skew": 2
+ },
+ "agent-host": {
+  "kid": "agent-host",
+  "alg": "Ed25519",
+  "x": "3d38550dfd6bc07630eb625e8d16eba589e3311675cfc679e0f9d0810a3cfba5",
+  "roles": [
+   "host"
+  ],
+  "operator": "agent-org",
+  "clock_skew": 2
+ },
+ "x402-facilitator": {
+  "kid": "x402-facilitator",
+  "alg": "Ed25519",
+  "x": "ae4f4b16200f721a6c34173965b39771696da29998090a9f82f38f6a575fb4c9",
+  "roles": [
+   "observer"
+  ],
+  "operator": "facilitator-org",
+  "clock_skew": 2
+ },
+ "agent-wallet-middleware": {
+  "kid": "agent-wallet-middleware",
+  "alg": "Ed25519",
+  "x": "5988a2c7beb7a1eb48312198ce5963785a2f4fa8ad3b73cec4fa1d5ac53c8321",
+  "roles": [
+   "observer"
+  ],
+  "operator": "agent-org",
+  "clock_skew": 2
+ },
+ "resource-server": {
+  "kid": "resource-server",
+  "alg": "Ed25519",
+  "x": "749794696fc75bda40d1902cfa98fbc3cca3cc8626f6e3fd01582c786b9d30d3",
+  "roles": [
+   "observer"
+  ],
+  "operator": "merchant-org",
+  "clock_skew": 2,
+  "controller": "payto:eip155:84532/0x209693bc6afc0c5328ba36faf03c514ef312287c"
+ }
+}

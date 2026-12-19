@@ -137,15 +137,28 @@ The SDK turns a thrown tool error into an error result before middleware sees it
 
 The prototype (`prototypes/mcp-amep-evidence-ts`) wrapped each tool handler, so its argument digest covered the arguments *after* schema validation. The middleware sees the raw request, so `args_digest` covers the arguments exactly as the client sent them, even when the schema fills in defaults (`test/raw-arguments.test.mjs`).
 
+## Conformance fixture
+
+`src/conformance-fixture.mjs` is a server for the MCP conformance suite's call statements scenario (`sep-9997-call-statements` in modelcontextprotocol/conformance; 9997 is a placeholder until the proposal has a SEP number). It installs the extension and one diagnostic tool, `call_statements_conformance_fixture`, which takes `{ outcome, effects }` and does what it is told: `completed`, `not_executed`, `failed_after_effects`, or `unknown` (a tool error with nothing recorded, so no statement is signed). It serves the 2026-07-28 era per request and the 2025 era over a sessionful HTTP transport, plus the JWK Set.
+
+```bash
+PORT=3410 node src/conformance-fixture.mjs
+# in a conformance checkout:
+node dist/index.js server --url http://localhost:3410/mcp --scenario sep-9997-call-statements
+```
+
+**The key set URL on localhost.** The proposal types `keys` as an HTTPS URL. A server's operator may configure plain HTTP to a loopback host (`localhost`, `127.0.0.1`, `[::1]`) so the server can run and be tested locally, as OAuth allows for loopback redirect URIs (RFC 8252, section 7.3). Only the server side accepts it: `supportsStatements` and the gateway still require HTTPS, so a remote server can't point a client at the client's own machine.
+
 ## Tests
 
 ```bash
 npm test
 ```
 
-There are 59 tests. They run real MCP sessions on both protocol eras (`initialize`, and `2026-07-28` with `server/discover`), over in-memory, HTTP and stdio transports. They cover:
+There are 64 tests. They run real MCP sessions on both protocol eras (`initialize`, and `2026-07-28` with `server/discover`), over in-memory, HTTP and stdio transports. They cover:
 - the key set and each step of checking a statement, including an ML-DSA-65 statement, which is not evidence;
 - recovery and the cases where it fails;
 - a cross-check of the verdicts against AMEP's Python verifier.
+- the conformance fixture and the key set URL rule below.
 
 Install `@modelcontextprotocol/server` and `@modelcontextprotocol/client` 2.5.0 or later first (peer dependencies).

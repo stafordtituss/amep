@@ -1,0 +1,29 @@
+{
+ "finance-admin": {
+  "kid": "finance-admin",
+  "alg": "Ed25519",
+  "x": "a3e4b6d99536ea1c595360b63c29b0ad97c1bb2b723fcd66d61b6f2a763f5d3c",
+  "roles": [
+   "issuer"
+  ],
+  "operator": "op:finance.example"
+ },
+ "mcp-host": {
+  "kid": "mcp-host",
+  "alg": "Ed25519",
+  "x": "b02ffb4f344ba907dd38005dff796a5502da4aa8d4a3506b7981b22130aed07d",
+  "roles": [
+   "host"
+  ],
+  "operator": "op:agent-host.example"
+ },
+ "egress-proxy": {
+  "kid": "egress-proxy",
+  "alg": "Ed25519",
+  "x": "7db72368dbccecb9d903474ea7637d08fed70891fb8deb6bc9a7d7e4992adfaf",
+  "roles": [
+   "observer"
+  ],
+  "operator": "op:egress.example"
+ }
+}

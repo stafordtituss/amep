@@ -1,0 +1,104 @@
+{
+ "amep_version": "0.3",
+ "mandates": [
+  {
+   "id": "m-1",
+   "kind": "mandate",
+   "principal": "cardholder:alice",
+   "claims": {
+    "actions": [
+     "card.purchase"
+    ],
+    "resources": [
+     "merchant:grocer-fresh"
+    ],
+    "ceiling": "financial",
+    "exp": 1799592000,
+    "limits": [
+     {
+      "unit": "iso4217:EUR",
+      "per_call": "150.00"
+     }
+    ]
+   },
+   "x-card": {
+    "credential": "agent-token:synthetic-4417",
+    "agent": "agent:shopping-assistant",
+    "mandate_kind": "standing"
+   },
+   "proof": {
+    "kid": "alice-phone",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "8d404da69b9ea16f451b2d0f96697255d85cb45e176b51d77498f7d0910e7dec3ec5ae712b11f044a9c0943094bbd804c265ecc7e470cc3f2a9451cf8ec99004"
+   }
+  }
+ ],
+ "interpretations": [
+  {
+   "id": "a-1",
+   "kind": "interpretation",
+   "source": "curated",
+   "adapter": "card-payments",
+   "version": "v1",
+   "proof": {
+    "kid": "agent-platform-runtime",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "f0b4eeb1a24b4e3946b84c81c5d20184f9c68b527c3a0ac209502f1d844ab37bf3fcdb1b3ace80c4156dd10ef7f3e16f77f3e65fcbe0c9e006be55dc4b34d707"
+   }
+  }
+ ],
+ "invocations": [
+  {
+   "id": "i-1",
+   "kind": "invocation",
+   "authority_ref": "m-1",
+   "interpretation_ref": "a-1",
+   "t": 1797000010,
+   "actor": "agent:shopping-assistant",
+   "declared": {
+    "action": "card.purchase",
+    "resource": "merchant:grocer-fresh",
+    "effect": "financial"
+   },
+   "proof": {
+    "kid": "agent-platform-runtime",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "430c026df908f4a844ad958b68608fef1368f6722a3d5ecfce264ec9e0cb327bab91043a4aa8d212f93daf8bcfa6e8913c8d05082d029738927605aa239bb50d"
+   }
+  }
+ ],
+ "effects": [
+  {
+   "id": "e-1",
+   "kind": "effect",
+   "invocation": "i-1",
+   "observed_by": "service:agent-platform-payments",
+   "assurance": "L3",
+   "executed": {
+    "action": "card.purchase",
+    "resource": "merchant:grocer-fresh",
+    "effect": "financial",
+    "released": [],
+    "value": {
+     "amount": "64.20",
+     "unit": "iso4217:EUR"
+    },
+    "t": 1797000012
+   },
+   "x-card": {
+    "credential": "agent-token:synthetic-4417",
+    "agent": "agent:shopping-assistant",
+    "authorization": "auth-0001"
+   },
+   "proof": {
+    "kid": "agent-platform-payment-log",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "051904d17cbf5f3ce548229f4c534be4fa8ce998cacc9aa1e1943f858a1d7a2b33ebb4cfefa68890d794ad9a27a9601c55ef22b218fafaaf8b6b4e9940b4be0d"
+   }
+  }
+ ]
+}

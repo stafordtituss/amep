@@ -22,6 +22,8 @@ amep-packet = {
   ? inclusions: [* inclusion]                  ; spec 5.12.7 (v0.3.24)
   ? timestamps: [* timestamp]                  ; spec 5.12.8 (v0.3.25)
   ? beacons: [* beacon]                        ; spec 5.12.8 (v0.3.25)
+  ? witnessings: [* witnessing]                ; spec 5.12.11 (v0.3.33)
+  ? bindings: [* binding]                      ; spec 8.3 (v0.3.34)
   ? closures: [* effect-closure]               ; spec 5.16 (v0.3.26)
   ? states: [* state-record]                   ; spec 10.7.1 (v0.3.26)
   ? segments: [* egress-segment]               ; spec 5.16.1 (v0.3.27)
@@ -84,7 +86,7 @@ declared-effect = {
 
 ; source token of a mandate or delegation (spec/profiles/); value only for expired or holder-bound tokens
 source-token = {
-  format: "biscuit" / "macaroon" / "ucan"
+  format: "biscuit" / "macaroon" / "ucan" / "vaid"
   ? block: uint
   digest: tstr .regexp "[0-9a-f]{64}"
   ? value: tstr
@@ -111,6 +113,8 @@ executed-body = {
 ; ---------------- objects (signer role in brackets, spec 12.5) ----------------
 principal-mandate = {                          ; [issuer]
   id: ref, kind: "mandate", principal: tstr
+  ? payee_binding: { ? schemes: [+ tstr .size (1..256)] }   ; v0.3.34 (spec 8.3)
+  ? retention: { for: 1..3155760000 }          ; v0.3.34 (spec 10.9)
   ? issuer: tstr
   ? subject_agent: tstr
   claims: claims
@@ -131,11 +135,16 @@ principal-mandate = {                          ; [issuer]
 
 grant-revocation = {                           ; on a mandate or a delegation (spec 5.12)
   ? status_ref: tstr, ? window: uint / float, ? by: lifecycle-signers, ? log: tstr, ? max_lag: uint, ? staple: bool
+  ? effective: "issued" / "registered" / "witnessed"   ; v0.3.33 (spec 5.12.11)
+  ? trust_post_view: bool                      ; v0.3.33 (spec 5.12.7)
+  ? status_source: "cache" / "statement" / "log"   ; v0.3.33 (spec 5.12.12)
 }                                              ; window (spec 5.12.1); by (5.12.5, v0.3.23); log, max_lag (5.12.7) and staple (5.12.6), v0.3.24
 
 delegation = {                                 ; [issuer, host]
   id: ref, kind: "delegation"
   parent: ref
+  ? payee_binding: { ? schemes: [+ tstr .size (1..256)] }   ; v0.3.34 (spec 8.3)
+  ? retention: { for: 1..3155760000 }          ; v0.3.34 (spec 10.9)
   ? delegate: tstr
   claims: claims                               ; MUST be narrower-or-equal to the parent (I1)
   ? revocation: grant-revocation               ; as for a mandate (spec 5.12)
@@ -175,6 +184,7 @@ interpretation = {                             ; [host]
 invocation = {                                 ; [host]
   id: ref, kind: "invocation"
   authority_ref: ref
+  ? results_received: { + ref => hex-digest }  ; v0.3.34: results acted on, as received (spec 5.14.2)
   ? authority_digest: hex-digest               ; v0.3.22: a citation of the exact grant relied on (spec 12.4.1)
   ? approval_digest: hex-digest                ; v0.3.28: the exact approval relied on (spec 5.10)
   ? seq: uint                                  ; v0.3.28: the host's position for this call in its session (spec 10.2.1)
@@ -202,6 +212,7 @@ invocation = {                                 ; [host]
 
 executed-effect = {                            ; [observer]
   id: ref, kind: "effect"
+  ? retention: { until: amep-time, by: tstr .size (1..1024) }   ; v0.3.34 (spec 10.9)
   invocation: ref
   observed_by: tstr
   assurance: assurance
@@ -247,6 +258,8 @@ forwarding-record = {                          ; [forwarder] (spec 5.14.1, v0.3.
 call-statement = {                             ; [observer] (spec 5.14, AMEP 0.3)
   ? id: ref, kind: "call_statement"
   invocation: ref
+  ? result_digest: hex-digest                  ; v0.3.34: the result the server returned (spec 5.14.2)
+  ? task: tstr                                 ; v0.3.34: the task the call ran as (spec 5.14)
   observed_by: tstr
   disposition: "completed" / "not_executed" / "failed_after_effects" / "outcome_unknown"
   effect_count: uint
@@ -278,7 +291,7 @@ approval = {                                   ; [approver]
   ? spent_at: "execution" / "dispatch"         ; when the single-use approval is spent (v0.3.21); execution by default
   ? findings: [+ ref]                          ; v0.3.3: a principal's confirmation names the findings shown (spec 5.11); v0.3.28: or receipts
   ? issued_at: amep-time                       ; v0.3.28: the approver's claimed time of signing (spec 5.10)
-  ? revocation: { ? log: tstr .size (1..1024), ? max_lag: uint, ? by: lifecycle-signers }   ; v0.3.28: withdrawal (spec 5.10.2)
+  ? revocation: { ? log: tstr .size (1..1024), ? max_lag: uint, ? trust_post_view: bool, ? by: lifecycle-signers }   ; v0.3.28: withdrawal (spec 5.10.2)
   ? proof: proof
   * extension-key => any
 }
@@ -288,6 +301,7 @@ revocation = {                                 ; [issuer]; target may be an appr
   target: ref
   t: amep-time
   ? reason: tstr
+  ? precision: 1..86400                        ; v0.3.33: its time is truncated to this many seconds (spec 5.12.11)
   ? fresh: hex-digest                          ; v0.3.25: a beacon round or timestamp it commits to (spec 5.12.8)
   ? signer: tstr, ? proofs: [+ proof]          ; v0.3.23: signed by a group as a body (spec 12.5.2), instead of proof
   ? proof: proof
@@ -303,6 +317,7 @@ revocation-status = {                          ; [issuer]
   ? exp: amep-time                             ; v0.3.24: until when it may be relied on, as a staple (spec 5.12.6)
   ? lookup: "answered" / "unavailable" / "not_attempted"   ; v0.3.24 (spec 5.12.6)
   ? retry_after: amep-time                     ; v0.3.24: when an unavailable lookup can be retried
+  ? source: "cache" / "statement" / "log"      ; v0.3.33: where the answer came from (spec 5.12.12)
   ? signer: tstr, ? proofs: [+ proof]          ; v0.3.23: signed by a group as a body (spec 12.5.2), instead of proof
   ? proof: proof
 }
@@ -356,6 +371,24 @@ timestamp = {                                  ; [timestamp] spec 5.12.8 (v0.3.2
   digest: hex-digest
   t: amep-time
   accuracy: (0..3600) / (0.0..3600.0)          ; seconds (RFC 3161 accuracy, Roughtime radius)
+  ? proof: proof
+  * extension-key => any
+}
+
+binding = {                                    ; [binder] spec 8.3 (v0.3.34): a party bound to an identity
+  kind: "binding"
+  subject: tstr .size (1..1024)
+  identity: { scheme: tstr .size (1..256), value: tstr .size (1..1024) }
+  ? nbf: amep-time
+  ? exp: amep-time
+  ? proof: proof
+  * extension-key => any
+}
+
+witnessing = {                                 ; [witness] spec 5.12.11 (v0.3.33): a witness had seen this checkpoint by t
+  kind: "witnessing"
+  checkpoint: hex-digest
+  t: amep-time
   ? proof: proof
   * extension-key => any
 }
@@ -444,7 +477,7 @@ keyset = { * tstr => key-entry / group-entry }
 lifecycle-signers = tstr / [* tstr]                   ; keys or groups (spec 5.12.5, v0.3.23)
 group-entry = {                                       ; spec 12.5.2 (v0.3.23): a body of keys with a threshold
   kid: tstr
-  roles: [+ ("issuer" / "host" / "observer" / "approver" / "agent" / "log" / "witness" / "timestamp" / "beacon" / "forwarder")]
+  roles: [+ ("issuer" / "host" / "observer" / "approver" / "agent" / "log" / "witness" / "timestamp" / "beacon" / "forwarder" / "binder")]
   group: { members: [+ tstr], threshold: uint .ge 1 }
   ? operator: tstr .size (1..1000)
   ? controller: tstr .size (1..1000)
@@ -454,7 +487,7 @@ key-entry = {
   kid: tstr
   alg: "Ed25519" / "ES256"
   x: tstr
-  roles: [+ ("issuer" / "host" / "observer" / "approver" / "agent" / "log" / "witness" / "timestamp" / "beacon" / "forwarder")]
+  roles: [+ ("issuer" / "host" / "observer" / "approver" / "agent" / "log" / "witness" / "timestamp" / "beacon" / "forwarder" / "binder")]
   ? operator: tstr .size (1..1000)   ; spec 12.5: the organisation that controls this key (v0.3)
   ? controller: tstr .size (1..1000) ; spec 12.5: the party that holds this key (v0.3.13)
   ? clock_skew: number               ; spec 5.12.2: seconds, 0 to 3600 (verifiers refuse more) (v0.3.4)

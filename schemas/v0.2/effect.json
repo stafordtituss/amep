@@ -32,6 +32,24 @@
    "$ref": "common.json#/$defs/executed_body"
   },
   "backend_receipt": {},
+  "retention": {
+   "description": "The commitment to keep this record's evidence until a time, by a custodian (spec 10.9, v0.3.34).",
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "until",
+    "by"
+   ],
+   "properties": {
+    "until": {
+     "$ref": "common.json#/$defs/time"
+    },
+    "by": {
+     "type": "string",
+     "minLength": 1
+    }
+   }
+  },
   "invocation_digest": {
    "type": "string",
    "pattern": "^[0-9a-f]{64}$"

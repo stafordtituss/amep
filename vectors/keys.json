@@ -116,6 +116,16 @@
   ],
   "operator": "op:agent-runtime-c.example"
  },
+ "issuer-operator-d-declares-1s": {
+  "kid": "issuer-operator-d-declares-1s",
+  "alg": "Ed25519",
+  "x": "f444c62c897a131da0582a4d1dee27219e7de2f9534b43947567dbd937611ddc",
+  "roles": [
+   "issuer"
+  ],
+  "operator": "op:authority-d.example",
+  "clock_skew": 1
+ },
  "bank-observer-1": {
   "kid": "bank-observer-1",
   "alg": "Ed25519",
@@ -633,6 +643,16 @@
   "operator": "op:beacon.example",
   "accuracy": 1
  },
+ "time-observer": {
+  "kid": "time-observer",
+  "alg": "Ed25519",
+  "x": "aaf2277f32825bdd1b6c9016326dd5ac72b5c902cd36f2126cfd853685050a14",
+  "roles": [
+   "observer"
+  ],
+  "operator": "op:observer-t.example",
+  "clock_skew": 1
+ },
  "agent-recruiter-host": {
   "kid": "agent-recruiter-host",
   "alg": "Ed25519",
@@ -856,6 +876,24 @@
   ],
   "operator": "op:g14-egress-2.example",
   "exp": 50
+ },
+ "payee-binder": {
+  "kid": "payee-binder",
+  "alg": "Ed25519",
+  "x": "1471819f8b7a3434a42b4cd8e19ae35f52df179ff5857f852a0b0fe39b222b10",
+  "roles": [
+   "binder"
+  ],
+  "operator": "op:registry.example"
+ },
+ "payee-binder-host-operator": {
+  "kid": "payee-binder-host-operator",
+  "alg": "Ed25519",
+  "x": "30bc84928c8752a72b569b59dcc303f3d46af3b3be61f8c2da9d5e36456d77d9",
+  "roles": [
+   "binder"
+  ],
+  "operator": "op:g14-agent.example"
  },
  "g14-approver-alice-skewed": {
   "kid": "g14-approver-alice-skewed",

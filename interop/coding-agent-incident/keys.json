@@ -1,0 +1,43 @@
+{
+ "dev-passkey": {
+  "kid": "dev-passkey",
+  "alg": "Ed25519",
+  "x": "4fff9e12bbad10978e3344efbb507ce440f9e1196dac7739e20a1849c4feeb6d",
+  "roles": [
+   "issuer",
+   "approver"
+  ],
+  "operator": "op:shop.example/engineering",
+  "clock_skew": 1
+ },
+ "coding-agent-runtime": {
+  "kid": "coding-agent-runtime",
+  "alg": "Ed25519",
+  "x": "3df1ca10e9c0b4003691cf12b0beb80fc12ce8b1eb1282503dead073b3ffdde3",
+  "roles": [
+   "host"
+  ],
+  "operator": "op:agent-vendor.example",
+  "clock_skew": 1
+ },
+ "hosting-provider-audit": {
+  "kid": "hosting-provider-audit",
+  "alg": "Ed25519",
+  "x": "e010a8bc19ca737388c90320334864be40ca2ce955501d1115b6bd782ad13d7b",
+  "roles": [
+   "observer"
+  ],
+  "operator": "op:hosting.example",
+  "clock_skew": 1
+ },
+ "agent-vendor-activity-log": {
+  "kid": "agent-vendor-activity-log",
+  "alg": "Ed25519",
+  "x": "b4f7f2cba27bad08d28826057c6219d6af259d07ab091c6b8fa66697f801b8ea",
+  "roles": [
+   "observer"
+  ],
+  "operator": "op:agent-vendor.example",
+  "clock_skew": 1
+ }
+}

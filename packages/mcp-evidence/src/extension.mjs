@@ -39,6 +39,25 @@ export const DISPOSITIONS = ["completed", "not_executed", "failed_after_effects"
 
 const MAX_ID_LENGTH = 256;
 
+/** Loopback hosts, for which a plain-HTTP key set URL is accepted. */
+export const LOOPBACK_HOSTS = ["localhost", "127.0.0.1", "[::1]"];
+
+/**
+ * True for an HTTPS URL, or plain HTTP to a loopback host. The proposal types `keys` as an HTTPS URL; as for
+ * loopback redirect URIs in OAuth (RFC 8252 section 7.3), a server's operator may configure plain HTTP to localhost
+ * so the server can run and be tested locally. Only the server side accepts it: client-side discovery
+ * (`supportsStatements`) and the gateway still require HTTPS.
+ */
+export function isKeysUrl(value) {
+  if (typeof value !== "string") return false;
+  try {
+    const u = new URL(value);
+    return u.protocol === "https:" || (u.protocol === "http:" && LOOPBACK_HOSTS.includes(u.hostname));
+  } catch {
+    return false;
+  }
+}
+
 /**
  * A fresh invocation identifier: `i-` followed by 128 bits from the CSPRNG in base64url (22 characters), as in the
  * proposal's example. It is a nonce: generated before the call, never computed from it, and never recomputed.
@@ -113,7 +132,7 @@ const wantsStatements = s => !!(s && typeof s === "object" && s.revision === REV
  * @param {import("@stafordtituss/amep").Key} o.observerKey  this server's Ed25519 signing key; its roles must include
  *   `observer`. Publish it in the JWK Set at `keysUrl` (see `toJwk` and `jwkSet`).
  * @param {string} o.observedBy  identifier of this server, for example `server:tickets.example`
- * @param {string} o.keysUrl     HTTPS URL where this server publishes its JWK Set
+ * @param {string} o.keysUrl     HTTPS URL where this server publishes its JWK Set (plain HTTP only for a loopback host)
  * @param {boolean} [o.receiptRecovery]  serve statements through resources/read (default true); false omits
  *   `receiptRecovery` from the settings
  * @param {object} [o.store]     statement store with async put(id, statement) / get(id); in memory by default
@@ -122,7 +141,7 @@ export function amepEvidence({ observerKey, observedBy, keysUrl, receiptRecovery
   if (!observerKey?.roles?.includes("observer")) throw new Error("observerKey must hold the observer role");
   if (typeof observerKey.publicEntry !== "function" || observerKey.publicEntry().alg !== "Ed25519")
     throw new Error("observerKey must be an Ed25519 key: this implementation signs with Ed25519 only");
-  if (!/^https:\/\//.test(keysUrl ?? "")) throw new Error("keysUrl must be an HTTPS URL");
+  if (!isKeysUrl(keysUrl)) throw new Error("keysUrl must be an HTTPS URL (or plain HTTP to localhost)");
   let counter = 0;
   const settings = { revision: REVISION, ...(receiptRecovery ? { receiptRecovery: RECOVERY_TEMPLATE } : {}), keys: keysUrl };
 
@@ -187,7 +206,8 @@ export function statementSettings(client) {
 }
 
 /**
- * Discovery and filtering: true when a connected server advertises revision 0.5 with an HTTPS key set. A server that
+ * Discovery and filtering: true when a connected server advertises revision 0.5 with an HTTPS key set. Clients stay
+ * strict: a remote server must not be able to point a client at its own localhost. A server that
  * advertises a revision this client doesn't know is treated as not supporting the extension.
  */
 export function supportsStatements(client) {

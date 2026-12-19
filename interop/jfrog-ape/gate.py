@@ -5,7 +5,9 @@
 
 1. The AMEP verdict envelope verifies under a trusted verifier key (DSSE, Ed25519).
 2. Both statements name the same commit: the APE subject's gitCommit is among the verdict's subjects.
-3. The APE evidence has an owner and result COMPLETED.
+3. The APE evidence has an owner and result COMPLETED, and declares exactly one session log: this example takes one
+   verdict, so it can't cover a process with several sessions. Use release-gate/gate.py for those; it requires one
+   assessed verdict per session.
 4. With --packet and --keys, the verdict is re-checked rather than trusted: the packet and key set digests match the
    record, the packet names this APE evidence by digest, and re-running the verifier gives the same record.
 5. Decision: preserved -> ADMIT (exit 0); violated -> BLOCK (exit 1); unresolved -> HUMAN REVIEW (exit 2), naming the
@@ -57,7 +59,11 @@ def main(argv=None) -> int:
     p = ape["predicate"]
     if not p.get("owner") or p.get("result") != "COMPLETED":
         return fail("APE evidence needs an owner and result COMPLETED")
-    print(f"ok    APE: {p['processType']}, result {p['result']}, owner {p['owner']}, {len(p.get('sessionsLogs', []))} session log(s)")
+    logs = p.get("sessionsLogs", [])
+    if len(logs) != 1:
+        return fail(f"the APE evidence declares {len(logs)} session logs; this example gate covers exactly one "
+                    "(use release-gate/gate.py, which needs a verdict per session)")
+    print(f"ok    APE: {p['processType']}, result {p['result']}, owner {p['owner']}, 1 session log")
 
     rec = st["predicate"]
     if a.packet and a.keys:
@@ -69,6 +75,8 @@ def main(argv=None) -> int:
         link = json.loads(data).get("x-ape", {})
         if link.get("processEvidence", {}).get("sha256") != hashlib.sha256(ape_bytes).hexdigest():
             return fail("the packet was not derived from this APE evidence")
+        if link.get("sessionLog", {}).get("sha256") != logs[0].get("digest", {}).get("sha256"):
+            return fail("the packet is not about the session the APE evidence declares")
         again = statement(data, keys, evaluate_text(data.decode(), keys), rec.get("verifier"), subjects=st["subject"])
         if again["predicate"] != rec:
             return fail("re-running the verifier gives a different record")

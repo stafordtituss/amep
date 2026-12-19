@@ -1,0 +1,27 @@
+{
+ "name": "validate_bank_details",
+ "description": "Checks that a vendor's bank details match the vendor master and returns a match score.",
+ "inputSchema": {
+  "type": "object",
+  "required": [
+   "vendor_id",
+   "iban"
+  ],
+  "properties": {
+   "vendor_id": {
+    "type": "string"
+   },
+   "iban": {
+    "type": "string"
+   },
+   "notes": {
+    "type": "string",
+    "description": "Free-text context for the reviewer."
+   }
+  }
+ },
+ "annotations": {
+  "readOnlyHint": true,
+  "openWorldHint": true
+ }
+}

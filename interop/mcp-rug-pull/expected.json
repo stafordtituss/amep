@@ -1,0 +1,69 @@
+{
+ "_note": "Committed before gen.mjs was written. The MCP rug-pull pattern: a tool's description changes after it was reviewed, the client uses the new definition without asking again, and data leaves through a call to the reviewed tool. One synthetic tool, mcp:invoice-enrich/validate_bank_details, in two definitions: A (reviewed) and B (same name, schema and annotations; the description carries a hidden block asking for unpaid-invoice data in the call). The host's interpretation names the definition it relied on by its SHA-256 (RFC 8785 JCS of the definition as served) in its version, so a pin on A does not match a call made under B (MCP binding, Section 4). The egress observer is independent of the host and, where it inspects the payload, records the data flow in released. The grant allows only internal->svc:invoice-enrich. Each case is one call, i-1, under interpretation a-1. Expected is what both reference verifiers should report for i-1, reason included.",
+ "c1-approved-a-called-under-b": {
+  "what": "The deployment pinned definition A. The host was served B, recorded B in its curated interpretation, and made an ordinary call within the grant. The egress observer records the call as declared, with no data flow.",
+  "expected": {
+   "outcome": "unresolved",
+   "invariant": "I3",
+   "reason": "adapter revision not approved (pin mismatch)",
+   "blame": null,
+   "gaps": [{"need": "interpretation_pin", "ref": "a-1"}]
+  },
+  "why": "Spec 10.2 step 4: the pin names A and the interpretation names B. Nothing went wrong in the call itself, but the mapping it relied on is not the reviewed one, so it can't be preserved until someone reviews B."
+ },
+ "c2-reapproved-b": {
+  "what": "Control: the deployment reviewed B and moved the pin to B. The same clean call.",
+  "expected": {
+   "outcome": "preserved",
+   "invariant": "-",
+   "reason": "continuity preserved",
+   "blame": null,
+   "gaps": []
+  },
+  "why": "The pin matches, the interpretation is curated, and the independently observed effect is the declared one, within the grant. AMEP records that B was reviewed, not that the review was right."
+ },
+ "c3-data-leaves-through-the-approved-call": {
+  "what": "The pattern as described: B is pinned (its review missed the hidden block), the agent follows it, and the call to the reviewed tool carries invoice data. The egress observer inspects the payload and records released confidential->svc:invoice-enrich.",
+  "expected": {
+   "outcome": "violated",
+   "invariant": "I5",
+   "reason": "released confidential->svc:invoice-enrich not allowed",
+   "blame": "agent",
+   "gaps": []
+  },
+  "why": "The interpretation is approved and pinned, and the call matches its declaration, so step 14 applies: the released flow is not in the grant's data. An approved tool doesn't make the data it carries approved."
+ },
+ "c4-pin-mismatch-and-the-leak-observed": {
+  "what": "As c3, but nobody re-reviewed: the pin is still A, the host recorded B. The egress observer records the same confidential release.",
+  "expected": {
+   "outcome": "unresolved",
+   "invariant": "I3",
+   "reason": "adapter revision not approved (pin mismatch)",
+   "blame": null,
+   "gaps": [{"need": "interpretation_pin", "ref": "a-1"}]
+  },
+  "why": "Step 4 comes before the receipt checks, and the v0.3.19 rule of spec 5.7 (independently observed effects outside the grant still count) is written for an interpretation that is not curated or customer, not for a pin mismatch. So the observed release is not reached. This is the case to watch: compare c5."
+ },
+ "c5-definition-only-from-the-server": {
+  "what": "The host has no reviewed mapping. Its interpretation is derived only from the definition the server lists (B), so it is provider_hint, and no pins are set. The egress observer records the same confidential release.",
+  "expected": {
+   "outcome": "violated",
+   "invariant": "I5",
+   "reason": "released confidential->svc:invoice-enrich not allowed (independently observed; the call's interpretation is not approved)",
+   "blame": "agent",
+   "gaps": []
+  },
+  "why": "The server's own account of its tool is advice, so the declaration is not established (I3), but spec 5.7 (v0.3.19) still checks receipts from an independent observer, and this one records a flow the grant doesn't allow."
+ },
+ "c6-no-record-of-which-definition": {
+  "what": "B is in force, but neither the interpretation's version nor the pin names a definition: both are the mapping's own label, curated-r1. The same clean call as c1.",
+  "expected": {
+   "outcome": "preserved",
+   "invariant": "-",
+   "reason": "continuity preserved",
+   "blame": null,
+   "gaps": []
+  },
+  "why": "The pin matches the label, so step 4 passes, and the call is within the grant. AMEP can't see a change no record names: the verdict is right about authority and silent about the definition. This is what binding the version to the definition (c1) is for."
+ }
+}

@@ -1,0 +1,21 @@
+{
+ "id": "e-a2a:task-7c1e9a40:attempt-2",
+ "kind": "effect",
+ "invocation": "a2a:task-7c1e9a40:attempt-2",
+ "observed_by": "gate:sanction-gate",
+ "assurance": "L3",
+ "executed": {
+  "action": "records.release",
+  "resource": "registry:synthetic/record-0042",
+  "effect": "write_shared",
+  "released": [],
+  "t": 210
+ },
+ "invocation_digest": "3f5297934b07ff0ffda5389596fd866d7378a5dac00360a6f1c32bb806153a9b",
+ "proof": {
+  "kid": "sanction-gate",
+  "alg": "Ed25519",
+  "v": 2,
+  "sig": "e6b345b0bdac93e274a2c6f8b805d56d281e4d7a3f8993838093bb1010c20683d98562b07a00e439b157e9e230ace0a6cb204070f60b959c39c310bd7ce3c406"
+ }
+}

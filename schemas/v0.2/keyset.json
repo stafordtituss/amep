@@ -85,7 +85,8 @@
       "witness",
       "timestamp",
       "beacon",
-      "forwarder"
+      "forwarder",
+      "binder"
      ]
     }
    },

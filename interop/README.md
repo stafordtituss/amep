@@ -12,6 +12,7 @@ Each entry says whether its data is **synthetic** (constructed for the example),
 | Example | What it shows | Data |
 |---|---|---|
 | [fhir](fhir/) | A clinical agent writing FHIR medication orders. The grant is a SMART on FHIR launch, the approval is the clinician's passkey sign-off on the exact order, and the receipt is the EHR's own record, pointing at its IHE BALP AuditEvent. Ten cases: wrong patient (agent or EHR at fault), a changed dose, unit or code, privileges ended with nothing revoked, a false completion, and missing records. The README maps the fault categories of a clinical fault-injection study (arXiv:2611.33012) onto what signed records settle. | synthetic |
+| [fhir-prior-auth](fhir-prior-auth/) | A payer's AI denies a prior-authorization request (Da Vinci PAS `ClaimResponse`) under a policy that requires a licensed clinician's review. The approval is the reviewer's passkey sign-off on the exact decision for the exact request, standing is the reviewer's licence in the state the policy names, and the receipt is the requesting provider's EHR record. Eight cases, expected outcomes committed before the first run: no review, an out-of-state reviewer, a review before the documentation or after the denial, another request, a modification approved but a denial sent, and only the payer's own log. | synthetic |
 
 ### Research laboratories
 | Example | What it shows | Data |
@@ -24,7 +25,9 @@ Each entry says whether its data is **synthetic** (constructed for the example),
 | [agt-adr0030](agt-adr0030/) | Approval-gated payments after a crash (microsoft/agent-governance-toolkit#4617): ten kill points as signed packets. A lost outcome after "consumed" is the same bytes whether the payment ran or not; with an attempt identity and the provider's own outcome record, each case is decidable. | synthetic |
 | [approval-path-attacks](approval-path-attacks/) | Attacks on step-up approvals (substitution, replay, splitting under a threshold and others) from arXiv:2610.21063, with the attacks evidence can't show listed separately. Draft, sent to the paper's authors for review. | synthetic |
 | [ap2](ap2/) | Agent Payments Protocol mandates, checked afterwards against the settled payment | synthetic |
-| [x402](x402/NOTES.md) | HTTP 402 payments as observed effects | notes |
+| [payment-dispute](payment-dispute/) | Agent-initiated card payments as dispute packages: evidence, a signed verdict and a one-page summary per payment (approved, off-intent, payee swapped after approval, timeout and retry, agent's own log only) | synthetic |
+| [x402](x402/) | x402 (HTTP 402) payments checked against the agent's mandate, with x402 v2 field names: within the mandate, over the per-call and daily limits, a payee not allowed, a receipt from the agent's own operator or only from the payee, and a timeout then retry (held, not paid twice unseen). Expectations committed before the run; both verifiers agree. | synthetic |
+| [tau2-bench](tau2-bench/) | AMEP as a second grader beside τ²-bench (retail): 457 traces from the 114 tasks' gold calls, run in τ²-bench's own environment and graded by its own evaluator. The two disagree on 239: τ²-bench passes another customer's address changed and changed back (114) and a refund recorded only in the agent's own log (105); AMEP passes the right cancellation with the wrong reason (18). Expectations committed before the run; both verifiers agree. | benchmark data (synthetic customers) |
 | [finos-aigf](finos-aigf/MAPPING.md) | FINOS AI Governance Framework agentic risks and mitigations, with a family-office case | synthetic |
 
 ### Software development and coding agents
@@ -33,11 +36,13 @@ Each entry says whether its data is **synthetic** (constructed for the example),
 | [kilo](kilo/) | A Kilo Code session run with the real Kilo CLI: `npm install` was allowed, and a dependency's install script changed the Makefile. AMEP names that write as the one outside the user's permission config. | real session, constructed project |
 | [owasp-agentic-evidence](owasp-agentic-evidence/) | OWASP Agentic Evidence scenarios (A1–E2) as defined by their author | synthetic, from the scenarios |
 | [jfrog-ape](jfrog-ape/) | JFrog Agentic Process Evidence for a coding session, converted to an AMEP packet. The AMEP verdict is an in-toto statement on the same commit as the APE evidence, so a release gate admits `preserved`, blocks `violated` and routes `unresolved` to human review. Three variants: preserved, a write outside the delegated paths (violated), and a missing signed approval (unresolved). | synthetic |
+| [coding-agent-incident](coding-agent-incident/) | A coding agent on a hosting account deletes production with an account-wide API token it found. The mandate is the developer's task (what the agent may touch, up to which effect class), the approval is the developer's passkey sign-off on an exact destructive step, and the receipt is the hosting provider's own record. Seven cases, expected outcomes committed before the first run: a delete outside the mandate, the same delete under a mandate as wide as the token, a delete above the effect ceiling, an approval for staging used on production, only the agent vendor's log, and no provider record. | synthetic |
 
 ### Tools and MCP servers
 | Example | What it shows | Data |
 |---|---|---|
 | [histor](histor/) | An MCP tool whose `readOnlyHint` switched to true while the tool still writes. The host's interpretation binds the definition by its per-tool digests (MCP binding 4.1). The case is from HISTOR's witnessed log, contributed by Alex (alexar76). | real tool data, constructed calls |
+| [mcp-rug-pull](mcp-rug-pull/) | The MCP rug pull: a tool's description changes after review and data leaves through a call to the approved tool. A pin on the reviewed definition keeps a call under the new one from reading as `preserved`; an independently observed release is `violated` (I5). Six cases, with expected results committed first. | synthetic, after Microsoft Incident Response's walkthrough of 30 June 2026 |
 | [teleport](teleport/MAPPING.md) | Teleport's MCP access audit events as AMEP evidence, pinned to 18.11.10 | Teleport fixtures |
 
 ### Software supply chain and trust status
@@ -52,6 +57,7 @@ Each entry says whether its data is **synthetic** (constructed for the example),
 |---|---|
 | IETF WIMSE (agent identity) | [ietf/WIMSE-AIMS.md](ietf/WIMSE-AIMS.md) |
 | IETF SCITT | [ietf/SCITT.md](ietf/SCITT.md), [scitt/](scitt/) |
+| W3C Agent Declaration and Assurance CG | [adacg-worked-case-1](adacg-worked-case-1/): Worked Case 1 (no current authority for the exact action) as signed packets, one per variant plus a positive case, with expected results and where AMEP differs |
 | W3C Agent Identity Registry Protocol CG | [w3c-agent-identity/delegation-continuity](w3c-agent-identity/delegation-continuity/), [w3c-agent-identity/aria-ap-bridge](w3c-agent-identity/aria-ap-bridge/), [aria-ap](aria-ap/) |
 | OpenID Foundation | [oidf-delegated-authorization](oidf-delegated-authorization/MAPPING.md); AuthZEN receipt cases in [authzen-receipts](authzen-receipts/) |
 | HL7 FHIR and IHE BALP | [fhir](fhir/) |
@@ -59,11 +65,13 @@ Each entry says whether its data is **synthetic** (constructed for the example),
 | NIST | [nist/AGENT-IDENTITY-TENETS.md](nist/AGENT-IDENTITY-TENETS.md) |
 | EU AI Act, Article 12 | [eu-ai-act/ARTICLE-12.md](eu-ai-act/ARTICLE-12.md) |
 | FINOS | [finos-aigf](finos-aigf/MAPPING.md) |
+| AIUC-1 (AI agent certification; joint offering with SOC 2) | [aiuc-1](aiuc-1/): each control on agent actions, logging, authorization, human approval, third-party testing and incident evidence, rated covered, partly covered or not covered, with the vectors that exercise it. AMEP certifies nothing and makes no one compliant |
 | OpenSSF AI/ML Security WG | [openssf/TEST-SCENARIOS.md](openssf/TEST-SCENARIOS.md) |
 | in-toto | [in-toto](in-toto/) |
 | OpenTelemetry GenAI | [otel-genai/MAPPING.md](otel-genai/MAPPING.md) |
 | Model Context Protocol | [histor](histor/), and the MCP binding in [`spec/bindings/mcp.md`](../spec/bindings/mcp.md) |
 | Agent2Agent (A2A) | [a2a-open-task](a2a-open-task/): one attempt over while the Task stays open (`TASK_STATE_AUTH_REQUIRED`), from Oleg Frolenko's question on a2aproject/A2A#2585 |
+| Film and TV production (SAG-AFTRA 2026, Netflix AI guidance) | [media-consent](media-consent/): a performer's digital-replica consent scope, delegated to a vendor's AI agent and checked from signed evidence |
 
 ## Other evidence formats
 
@@ -84,6 +92,7 @@ Import profiles and comparisons with other projects' receipts. Each states what 
 | Delegation Receipt Protocol | [drp](drp/) | Profile over the SDK's published vectors |
 | EMILIA Protocol | [ep](ep/) | Profile over two of EP's published suites |
 | Verdict records | [verdict-record](verdict-record/) | AMEP verdicts in draft-wright-verdict-record form |
+| Shared Signals WISE | [ssf-wise](ssf-wise/) | AMEP verdicts as WISE events, with four worked examples (suggested by Thomas Darimont) |
 | "Auditable Claims about AI Agents" | [auditable-claims](auditable-claims/) | The paper's evidence states as packets (arXiv:2610.07459) |
 
 ## Adding a sector

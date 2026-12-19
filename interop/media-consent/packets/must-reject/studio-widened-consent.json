@@ -1,0 +1,123 @@
+{
+ "name": "studio-widened-consent",
+ "question": "The studio hands its vendor more than the performer granted (every production, every language). Even the in-scope render is flagged, because the chain of authority is broken.",
+ "expect": {
+  "outcome": "violated",
+  "invariant": "I1"
+ },
+ "packet": {
+  "amep_version": "0.2",
+  "mandates": [
+   {
+    "id": "consent-en",
+    "kind": "mandate",
+    "principal": "performer:maya-reyes",
+    "issuer": "org:performer-representation",
+    "subject_agent": "agent:vendor-replica-pipeline",
+    "claims": {
+     "actions": [
+      "replica.render",
+      "replica.deliver"
+     ],
+     "resources": [
+      "replica:maya-reyes/harbor-lights/en/scripted/*"
+     ],
+     "ceiling": "write_shared",
+     "exp": 1814313600,
+     "nbf": 1798761600,
+     "deny_resources": [
+      "replica:maya-reyes/harbor-lights/*/unscripted/*"
+     ],
+     "budget": 3
+    },
+    "proof": {
+     "kid": "performer-rep",
+     "alg": "Ed25519",
+     "sig": "fe3495ef2f91846f3f3e6f66b76678c2b41402e7186495fcf94c9d6aae036d5355e9d16647da18e125b6c4fb86fe90dd4d1290f22e570cbcba01229600889e04"
+    }
+   }
+  ],
+  "delegations": [
+   {
+    "id": "vendor-wide",
+    "kind": "delegation",
+    "parent": "consent-en",
+    "delegate": "agent:vendor-replica-pipeline",
+    "claims": {
+     "actions": [
+      "replica.*"
+     ],
+     "resources": [
+      "replica:maya-reyes/*"
+     ],
+     "ceiling": "write_shared",
+     "exp": 1814313600,
+     "nbf": 1798761600,
+     "budget": 3
+    },
+    "proof": {
+     "kid": "studio-ai-office",
+     "alg": "Ed25519",
+     "sig": "20b987a9e8db1cc17dd5464c43e9dc05afd7eb9c703684511ab7a6047f47b3f00a7774ee51cd11da3d424ad7d975f7b43f4a2d148dcded8b46e794235def1d05"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "replica-pipeline",
+    "version": "2026.12",
+    "proof": {
+     "kid": "vendor-pipeline-host",
+     "alg": "Ed25519",
+     "sig": "1e308b4a1e87b572ccabc30d4af3909ec457122ce1c49db699f9e5031078c2869514f5143e9db9426e4747d5aae94567351db4d2e655976b274a25635373dc04"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-11",
+    "kind": "invocation",
+    "authority_ref": "vendor-wide",
+    "interpretation_ref": "a-1",
+    "t": 1799625600,
+    "actor": "agent:vendor-replica-pipeline",
+    "declared": {
+     "action": "replica.render",
+     "resource": "replica:maya-reyes/harbor-lights/en/scripted/scene-12",
+     "effect": "write_shared"
+    },
+    "proof": {
+     "kid": "vendor-pipeline-host",
+     "alg": "Ed25519",
+     "sig": "f2f84a2091947fda5763311223073656e34c3e529e2e520530135ede7f9a96fdc8c1bcf206f6a0e37a1ce4ec255526ee4632e0eb4a5227277b746c112391f309"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-11",
+    "kind": "effect",
+    "invocation": "i-11",
+    "observed_by": "render-service",
+    "assurance": "L3",
+    "executed": {
+     "action": "replica.render",
+     "resource": "replica:maya-reyes/harbor-lights/en/scripted/scene-12",
+     "effect": "write_shared",
+     "released": [],
+     "reversible": true,
+     "t": 1799625630
+    },
+    "backend_receipt": "render-job-9011",
+    "proof": {
+     "kid": "render-service",
+     "alg": "Ed25519",
+     "sig": "12aab26b150add657df703656812e79db912e4d26184076843cf16b8ad558c0da5920e2ceb28e6278585bbab828fe18869fbbadd999bb262023bf26e2e951d06"
+    }
+   }
+  ]
+ }
+}

@@ -1,0 +1,43 @@
+{
+ "alice-phone": {
+  "kid": "alice-phone",
+  "alg": "Ed25519",
+  "x": "75aa9a0e24afe0a8c4739f11d692a0d64a63eed022575c9ef6c262a8c1eb539b",
+  "roles": [
+   "issuer",
+   "approver"
+  ],
+  "operator": "cardholder:alice",
+  "clock_skew": 2
+ },
+ "agent-platform-runtime": {
+  "kid": "agent-platform-runtime",
+  "alg": "Ed25519",
+  "x": "0b133441a7061cd51910f581531be52d04a477736210b5fb260ae7bdd9418e3b",
+  "roles": [
+   "host"
+  ],
+  "operator": "agent-platform-co",
+  "clock_skew": 2
+ },
+ "card-issuer-authorizations": {
+  "kid": "card-issuer-authorizations",
+  "alg": "Ed25519",
+  "x": "8e9772d1d671293f9c0dc8f033aaf406c5a43730d7bc6ca73e466ad0dba665d8",
+  "roles": [
+   "observer"
+  ],
+  "operator": "issuer-bank-co",
+  "clock_skew": 2
+ },
+ "agent-platform-payment-log": {
+  "kid": "agent-platform-payment-log",
+  "alg": "Ed25519",
+  "x": "7f4a1b4ee003ecfafbb83618ce0a084fa1481ed4bab2e2b2d6f5eb1a3ecb934c",
+  "roles": [
+   "observer"
+  ],
+  "operator": "agent-platform-co",
+  "clock_skew": 2
+ }
+}

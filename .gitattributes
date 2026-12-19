@@ -1,0 +1,6 @@
+# Keep LF line endings on every platform. Many files here are pinned by SHA-256 (vectors, verdict records,
+# manifests, keys), and a Windows checkout with core.autocrlf=true would change their bytes and break
+# those checks, though the verdicts would not change. From Chris Hopley's note on the SCITT list
+# (13 Dec 2026) about the same trap in the AER-1 kit.
+* text=auto eol=lf
+LICENSE-SPEC.md -text

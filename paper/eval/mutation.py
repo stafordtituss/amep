@@ -187,10 +187,10 @@ EQUIVALENT = {
     # v0.3 holds (spec 7.6 rule 6): without the unknown-amount check, the sum that follows reads the unknown (null)
     # amount and raises, which evaluate() turns into the same unresolved (I7). Kept for the gap it names (held_outcome).
     '_check(bool(unknown), "unresolved", "I7",',
-    # v0.3.28 (spec 5.10.2): without these two, the next statement reads the missing inclusion or checkpoint and raises,
-    # which evaluate() turns into the same unresolved (I7). Kept for the gaps they name (revocation_inclusion,
-    # checkpoint), on which the JavaScript verifier agrees. Vectors cover both paths.
-    '_check(cp is None or not included(leaf_of(r), le.get("index"), le.get("size"), le.get("path"), cp["root"]), "u',
+    # v0.3.28 (spec 5.10.2): without this check, the next statement reads the missing checkpoint and raises, which
+    # evaluate() turns into the same unresolved (I7). Kept for the gap it names (checkpoint), on which the JavaScript
+    # verifier agrees. A vector covers it. (The inclusion check before it was listed here too, but it is not equivalent:
+    # an inclusion proof that is present and does not verify reads on without it. Killed by the mutant-witness vector.)
     '_check(pre is None, "unresolved", "I7", f"the call cites no witnessed checkpoint of log {lg}, so the withdrawa',
     # v0.3.28 (spec 10.2.1): without the form check, the next statement's reason indexes the missing session position
     # and raises: the same unresolved (I7). A vector covers it.
@@ -202,6 +202,14 @@ EQUIVALENT = {
     # next check (dated before the revocation, no proof of existence) with the same unresolved (I6). Kept for the gap it
     # names (ordering, not proof_of_existence), on which the JavaScript verifier agrees. A vector covers it.
     '_check(gt + nr >= r_t, "unresolved", "I6", f"{g[\'id\']}, which restores authority for operation',
+    # spec 5.12.2 (v0.3.20): `before` only chooses the words "before" or "after" in the reason of the deferred default-bound
+    # ordering hold. Outcome, invariant, gaps and order members are the same either way (paper/eval/mutant-witnesses.json).
+    'before = t < r_t + w',
+    # v0.3.40: the claim-set presence check and the call-statement observer check. With either deleted, the same malformed
+    # input raises a few lines later and evaluate() returns the same unresolved (I7); only the gap moves to the invocation,
+    # and this tool compares outcomes, not gaps. Vectors cover both (claims that aren't an object; observed_by not a string).
+    '_check(bad is not None, "unresolved", "I7", f"{n[\'id\']}: {bad}", need="well_formed_evidence", ref=n[\'id\'])',
+    '_check(not isinstance(c.get("observed_by"), str), "unresolved", "I7", "call statement names no observer"',
 }
 
 

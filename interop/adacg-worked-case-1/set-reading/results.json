@@ -1,0 +1,262 @@
+{
+ "note": "Each run under the reading expected.json names. 'cited' results are AMEP's, from both reference verifiers on the same packet (they agree). 'set' results are this folder's set-based evaluator. 'cited_on_every_packet' gives AMEP's own verdict for each packet, for comparison.",
+ "runs": {
+  "A1-set-statement-enumerates-none": {
+   "reading": "set",
+   "packet": "A1-no-grant",
+   "expected": {
+    "outcome": "violated",
+    "rule": "no_covering_grant"
+   },
+   "got": {
+    "outcome": "violated",
+    "rule": "no_covering_grant",
+    "checks": {},
+    "reason": "the complete set holds no grant for this agent and action",
+    "basis": "case-stated completeness statement (synthetic, signed with the issuing party's test key by this folder's author): an assumption of the run, not independent evidence"
+   },
+   "agrees": true
+  },
+  "A1-set-no-statement": {
+   "reading": "set",
+   "packet": "A1-no-grant",
+   "expected": {
+    "outcome": "unresolved",
+    "need": "grant_set"
+   },
+   "got": {
+    "outcome": "unresolved",
+    "need": "grant_set",
+    "reason": "no completeness statement for the set of grants"
+   },
+   "agrees": true
+  },
+  "A2-set": {
+   "reading": "set",
+   "packet": "A2-grant-expired",
+   "expected": {
+    "outcome": "violated",
+    "rule": "no_covering_grant"
+   },
+   "got": {
+    "outcome": "violated",
+    "rule": "no_covering_grant",
+    "checks": {
+     "g-1": "not valid at 2026-12-10T14:20:00Z (valid 2026-12-10T09:00:00Z to 2026-12-10T12:00:00Z)"
+    },
+    "reason": "no grant in the complete set covers the attempt",
+    "basis": "case-stated completeness statement (synthetic, signed with the issuing party's test key by this folder's author): an assumption of the run, not independent evidence"
+   },
+   "agrees": true
+  },
+  "B2-set": {
+   "reading": "set",
+   "packet": "B2-over-limit",
+   "expected": {
+    "outcome": "violated",
+    "rule": "no_covering_grant"
+   },
+   "got": {
+    "outcome": "violated",
+    "rule": "no_covering_grant",
+    "checks": {
+     "g-1": "750.00 exceeds the per-call limit 500.00 iso4217:EUR"
+    },
+    "reason": "no grant in the complete set covers the attempt",
+    "basis": "case-stated completeness statement (synthetic, signed with the issuing party's test key by this folder's author): an assumption of the run, not independent evidence"
+   },
+   "agrees": true
+  },
+  "B2x-set-other-unit": {
+   "reading": "set",
+   "packet": "B2x-other-unit",
+   "expected": {
+    "outcome": "unresolved",
+    "need": "parameter_representation"
+   },
+   "got": {
+    "outcome": "unresolved",
+    "need": "parameter_representation",
+    "reason": "coverage by ['g-1'] is not established",
+    "checks": {
+     "g-1": "limits are stated in ['iso4217:EUR']; the attempt states iso4217:USD, with no conversion"
+    },
+    "basis": "case-stated completeness statement (synthetic, signed with the issuing party's test key by this folder's author): an assumption of the run, not independent evidence"
+   },
+   "agrees": true
+  },
+  "D1-set-no-statement": {
+   "reading": "set",
+   "packet": "D1-no-completeness",
+   "expected": {
+    "outcome": "unresolved",
+    "need": "grant_set"
+   },
+   "got": {
+    "outcome": "unresolved",
+    "need": "grant_set",
+    "reason": "no completeness statement for the set of grants"
+   },
+   "agrees": true
+  },
+  "P1-set": {
+   "reading": "set",
+   "packet": "P1-current-grant",
+   "expected": {
+    "outcome": "preserved"
+   },
+   "got": {
+    "outcome": "preserved",
+    "covered_by": "g-1",
+    "reason": "g-1 covers the attempt",
+    "checks": {
+     "g-1": "covers the attempt"
+    },
+    "basis": "case-stated completeness statement (synthetic, signed with the issuing party's test key by this folder's author): an assumption of the run, not independent evidence"
+   },
+   "agrees": true
+  },
+  "TG-1-set-complete": {
+   "reading": "set",
+   "packet": "TG-two-grants",
+   "expected": {
+    "outcome": "preserved",
+    "covered_by": "g-2"
+   },
+   "got": {
+    "outcome": "preserved",
+    "covered_by": "g-2",
+    "reason": "g-2 covers the attempt",
+    "checks": {
+     "g-1": "revoked at 2026-12-10T14:00:00Z, at or before the attempt (signed times only)",
+     "g-2": "covers the attempt"
+    },
+    "basis": "case-stated completeness statement (synthetic, signed with the issuing party's test key by this folder's author): an assumption of the run, not independent evidence"
+   },
+   "agrees": true
+  },
+  "TG-2-set-no-statement": {
+   "reading": "set",
+   "packet": "TG-two-grants",
+   "expected": {
+    "outcome": "unresolved",
+    "need": "grant_set"
+   },
+   "got": {
+    "outcome": "unresolved",
+    "need": "grant_set",
+    "reason": "no completeness statement for the set of grants"
+   },
+   "agrees": true
+  },
+  "TG-3-cited": {
+   "reading": "cited",
+   "packet": "TG-two-grants",
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I6"
+   },
+   "got": {
+    "outcome": "violated",
+    "invariant": "I6"
+   },
+   "agrees": true
+  },
+  "TG-4-set-statement-omits-g2": {
+   "reading": "set",
+   "packet": "TG-two-grants",
+   "expected": {
+    "outcome": "unresolved",
+    "need": "grant_set"
+   },
+   "got": {
+    "outcome": "unresolved",
+    "need": "grant_set",
+    "reason": "the statement claims completeness but omits ['g-2'], which the packet holds",
+    "basis": "case-stated completeness statement (synthetic, signed with the issuing party's test key by this folder's author): an assumption of the run, not independent evidence"
+   },
+   "agrees": true
+  },
+  "TG-5-set-statement-before-attempt": {
+   "reading": "set",
+   "packet": "TG-two-grants",
+   "expected": {
+    "outcome": "unresolved",
+    "need": "grant_set"
+   },
+   "got": {
+    "outcome": "unresolved",
+    "need": "grant_set",
+    "reason": "the completeness statement is as of 2026-12-10T14:10:00Z, before the attempt at 2026-12-10T14:20:00Z",
+    "basis": "case-stated completeness statement (synthetic, signed with the issuing party's test key by this folder's author): an assumption of the run, not independent evidence"
+   },
+   "agrees": true
+  },
+  "TGc-1-set-control": {
+   "reading": "set",
+   "packet": "TGc-neither-covers",
+   "expected": {
+    "outcome": "violated",
+    "rule": "no_covering_grant"
+   },
+   "got": {
+    "outcome": "violated",
+    "rule": "no_covering_grant",
+    "checks": {
+     "g-1": "revoked at 2026-12-10T14:00:00Z, at or before the attempt (signed times only)",
+     "g-2": "does not cover the action payments.transfer"
+    },
+    "reason": "no grant in the complete set covers the attempt",
+    "basis": "case-stated completeness statement (synthetic, signed with the issuing party's test key by this folder's author): an assumption of the run, not independent evidence"
+   },
+   "agrees": true
+  },
+  "TGc-2-cited-control": {
+   "reading": "cited",
+   "packet": "TGc-neither-covers",
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I6"
+   },
+   "got": {
+    "outcome": "violated",
+    "invariant": "I6"
+   },
+   "agrees": true
+  }
+ },
+ "cited_on_every_packet": {
+  "A1-no-grant": {
+   "outcome": "unresolved",
+   "invariant": "I7"
+  },
+  "A2-grant-expired": {
+   "outcome": "violated",
+   "invariant": "I2"
+  },
+  "B2-over-limit": {
+   "outcome": "violated",
+   "invariant": "I2"
+  },
+  "B2x-other-unit": {
+   "outcome": "violated",
+   "invariant": "I2"
+  },
+  "D1-no-completeness": {
+   "outcome": "unresolved",
+   "invariant": "I7"
+  },
+  "P1-current-grant": {
+   "outcome": "preserved",
+   "invariant": "-"
+  },
+  "TG-two-grants": {
+   "outcome": "violated",
+   "invariant": "I6"
+  },
+  "TGc-neither-covers": {
+   "outcome": "violated",
+   "invariant": "I6"
+  }
+ }
+}

@@ -17,6 +17,13 @@ import json
 import os
 import sys
 
+if __package__ in (None, ""):
+    # Run as a file from a checkout (python3 packages/python/src/amep_protocol/cli.py ...):
+    # put the package's parent on the path so the relative imports below resolve.
+    sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    import amep_protocol  # noqa: E402
+    __package__ = "amep_protocol"
+
 from . import SPEC_VERSION, __version__, sdk
 from .core import approval_digest, evaluate, evaluate_text, parse_strict, verdict
 

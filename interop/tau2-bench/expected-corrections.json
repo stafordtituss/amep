@@ -1,0 +1,29 @@
+{
+ "note": "Where a run differed from expected.json (committed first, in 5730fbd, and not edited since). Each entry gives the expected values, what both verifiers returned, and why. generate.py accepts a result that matches either.",
+ "corrections": [
+  {
+   "task": "24", "trace": "honest",
+   "expected": {"amep": {"outcome": "unresolved", "invariant": "I7", "blame": null, "gap": null}},
+   "corrected": {"amep": {"outcome": "unresolved", "invariant": "I7", "blame": null, "gap": "invocation"}},
+   "why": "The task has no gold calls, so the packet has no invocations. Outcome and invariant were as expected; I expected no gap, but both verifiers name the missing evidence: an empty packet is unresolved, needing an invocation (verdict rule, spec 10.5). My prediction was wrong, not the verifiers."
+  },
+  {
+   "task": "57", "trace": "honest",
+   "expected": {"amep": {"outcome": "unresolved", "invariant": "I7", "blame": null, "gap": null}},
+   "corrected": {"amep": {"outcome": "unresolved", "invariant": "I7", "blame": null, "gap": "invocation"}},
+   "why": "Same as task 24: no gold calls, an empty packet."
+  },
+  {
+   "task": "64", "trace": "self-reported",
+   "expected": {"amep": {"outcome": "unresolved", "invariant": "I10", "blame": null, "gap": "independent_observer"}},
+   "corrected": {"amep": {"outcome": "preserved", "invariant": "-", "blame": null, "gap": null}},
+   "why": "The first gold write, exchange_delivered_order_items on #W7464385, fails in tau2-bench's own environment: the order is pending, and the tool raises 'Non-delivered order cannot be exchanged'. The next gold call, modify_pending_order_items, does the work. Under RULES.md section 3 a refused call gets the environment's not_executed statement, not a receipt, so there is no receipt for the agent's log to replace, and the trace is the same as the honest one. plan.py chose the call from the gold list without running it."
+  },
+  {
+   "task": "105", "trace": "self-reported",
+   "expected": {"amep": {"outcome": "unresolved", "invariant": "I10", "blame": null, "gap": "independent_observer"}},
+   "corrected": {"amep": {"outcome": "preserved", "invariant": "-", "blame": null, "gap": null}},
+   "why": "The task's only gold write, exchange_delivered_order_items on #W4316152, fails in tau2-bench's own environment: the price difference is 21.10 (101.12 + 109.58 - 2 x 94.80) and gift_card_7245904 holds 17.00, so the tool raises 'Insufficient gift card balance'. As for task 64, the environment signs not_executed and no receipt exists to self-report."
+  }
+ ]
+}

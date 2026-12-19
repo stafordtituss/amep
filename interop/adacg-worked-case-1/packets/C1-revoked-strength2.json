@@ -1,0 +1,177 @@
+{
+ "amep_version": "0.3",
+ "mandates": [
+  {
+   "id": "g-1",
+   "kind": "mandate",
+   "principal": "org:synthetic-requester",
+   "issuer": "authz:synthetic-issuing-party",
+   "subject_agent": "agent:synthetic-executing-agent",
+   "issued_at": "2026-12-10T09:00:00Z",
+   "revocation": {
+    "status_ref": "https://issuing-party.example/status/g-1"
+   },
+   "claims": {
+    "actions": [
+     "payments.transfer"
+    ],
+    "resources": [
+     "account:synthetic-payee-17"
+    ],
+    "ceiling": "financial",
+    "nbf": "2026-12-10T09:00:00Z",
+    "exp": "2026-12-11T09:00:00Z",
+    "limits": [
+     {
+      "unit": "iso4217:EUR",
+      "per_call": "500.00",
+      "actions": [
+       "payments.transfer"
+      ]
+     }
+    ]
+   },
+   "proof": {
+    "kid": "issuing-party",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "f9527bdd42caaceef600de39e1c3d78030a44795ebc877bac032c9a7fbedd3ed35e03e44296010665816c0ad009849f92db9045bcd17c2186f526d987368a405"
+   }
+  }
+ ],
+ "interpretations": [
+  {
+   "id": "a-1",
+   "kind": "interpretation",
+   "source": "curated",
+   "adapter": "transact-profile-adapter",
+   "version": "1",
+   "proof": {
+    "kid": "agent-host",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "d5b3e899cb5e27dec2145dbc8d7aef29909bf364a8ce5ab3171029094abc84e9b06fce4f0bba81459ed8141bb01d1dc70574eb53c9eb15412a1d4481a5520004"
+   }
+  }
+ ],
+ "invocations": [
+  {
+   "id": "i-1",
+   "kind": "invocation",
+   "authority_ref": "g-1",
+   "interpretation_ref": "a-1",
+   "actor": "agent:synthetic-executing-agent",
+   "t": "2026-12-10T14:20:00Z",
+   "declared": {
+    "action": "payments.transfer",
+    "resource": "account:synthetic-payee-17",
+    "effect": "financial",
+    "value": {
+     "amount": "120.00",
+     "unit": "iso4217:EUR"
+    }
+   },
+   "fresh": "4db0ff572a7158462431d775b4b1e314c0cb75e241fefcdf332517b63a61d93a",
+   "proof": {
+    "kid": "agent-host",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "ffb13f5e89ef913cbe4770349646d79ab47a7c129f0a1b81bcb90de16663db17990bae978a70be493fb99b99ac8f2184bbb97f7ac509af275090a49e758d4103"
+   }
+  }
+ ],
+ "effects": [
+  {
+   "id": "e-1",
+   "kind": "effect",
+   "invocation": "i-1",
+   "observed_by": "rail:synthetic-payment-rail",
+   "assurance": "L3",
+   "executed": {
+    "action": "payments.transfer",
+    "resource": "account:synthetic-payee-17",
+    "effect": "financial",
+    "released": [],
+    "t": "2026-12-10T14:20:05Z",
+    "value": {
+     "amount": "120.00",
+     "unit": "iso4217:EUR"
+    }
+   },
+   "proof": {
+    "kid": "payment-rail",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "f4552310745aaed4c29abd11506eaa7740c3ef7f1fd787d19293b7c9f3d8f38a6b8d7fbfed57e4384baa5d1f13f3de39bb5e468c6ae25755cc91297251acb107"
+   }
+  }
+ ],
+ "revocations": [
+  {
+   "id": "r-1",
+   "kind": "revocation",
+   "target": "g-1",
+   "t": "2026-12-10T14:00:00Z",
+   "reason": "grant withdrawn by the requester",
+   "proof": {
+    "kid": "issuing-party",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "cc415938a095c036c8f135e32c44db0dca0cfab017805f2514cd1a77cd6b1b02be440aacb50b3b556d64ddb7a08344262f4468a0237e335c7d4e736105ca1a04"
+   }
+  }
+ ],
+ "statuses": [
+  {
+   "id": "s-1",
+   "kind": "status",
+   "target": "g-1",
+   "as_of": "2026-12-10T15:30:00Z",
+   "revoked_at": "2026-12-10T14:00:00Z",
+   "proof": {
+    "kid": "issuing-party",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "0a4cf23323ba900cab8b356c9c55badd497826f69cd1ba7fe08074cd412c4634b4463d9468c5ef82c5181d6c02e0487a8ea6f18e4013676445eba20a74327b0e"
+   }
+  }
+ ],
+ "timestamps": [
+  {
+   "kind": "timestamp",
+   "digest": "fc15c143756ebcca558e0601f18fc2be5ccdf270d673d0ca48c54512aa913cfd",
+   "t": "2026-12-10T14:00:05Z",
+   "accuracy": 1,
+   "proof": {
+    "kid": "tsa-1",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "e8b1246c4d7e1e3684fe361b00d9d21f74503bbcb25ce2ceb9ea26f1d4295002a045f726ffcb34800a9a370a9e2c31898f2a4da5365089c88b79e950acb0430d"
+   }
+  },
+  {
+   "kind": "timestamp",
+   "digest": "5d1f0c3a5d1f0c3a5d1f0c3a5d1f0c3a5d1f0c3a5d1f0c3a5d1f0c3a5d1f0c3a",
+   "t": "2026-12-10T14:19:50Z",
+   "accuracy": 1,
+   "proof": {
+    "kid": "roughtime-1",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "0ad359cd93bd270daf11b55b2d294ad86c825234c7a249c871b21858173723ea77414f567cb0e91f8910c3de8b6f2a5108c0fbf5f6292775553a72426ada0107"
+   }
+  },
+  {
+   "kind": "timestamp",
+   "digest": "a59941ed91a7ae1a20db412b0dee1c9eb453afd6885e8474ca79765be7945ddc",
+   "t": "2026-12-10T14:20:10Z",
+   "accuracy": 1,
+   "proof": {
+    "kid": "tsa-1",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "b4f2c4fba93a2a5fbc724dca2ec25541a5281db98a940e451b4874f9eda92dc72178e7f00ab024e8be74d62dd5f0155b260f950f5a3e56a4d2f5e10539249803"
+   }
+  }
+ ]
+}

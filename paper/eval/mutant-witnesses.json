@@ -1,0 +1,154 @@
+{
+ "note": "Vectors that kill surviving mutants of paper/eval/mutation.py. Each is an existing vector ('from', by its name) with one small change, signed again with the test keys. The change was found by tools/mutant_witness.py as a witness on which the mutant and the unmutated core disagree. The expected result is written from the specification section named in 'spec', not from either core's output, and was committed before the packets were generated or any verifier was run on them. 'ops' is the change as verifier/python/amep_verifier.py applies it (patch_packet), added after the expectations.",
+ "survivors_before": 26,
+ "vectors": [
+  {
+   "name": "mutant witness: an approval withdrawal whose log inclusion proof does not verify",
+   "from": "approval withdrawal: logged before the checkpoint the call cited",
+   "change": "the first hash of the withdrawal's inclusion path is replaced, so the proof no longer reaches the checkpoint's root",
+   "mutant": {"op": "CHECK", "line": 1864, "label": "I7", "src": "_check(cp is None or not included(leaf_of(r), le.get(\"index\"), le.get(\"size\"), le.get(\"path\"), cp[\"root\"]), \"u"},
+   "ops": [["set", ["inclusions", 0, "path", 0], "0000000000000000000000000000000000000000000000000000000000000000"]],
+   "expect": {"outcome": "unresolved", "invariant": "I7"},
+   "spec": "5.10.2 rule 5 and 5.12.7 (Inclusion): an approval that names revocation.log is withdrawn at its withdrawal's position in the log, and the withdrawal needs an inclusion proof, checked against the root of a verified checkpoint of that size; without a valid one the result is unresolved (I7), need revocation_inclusion."
+  },
+  {
+   "name": "mutant witness: an operation that is an empty string",
+   "from": "an independent operation proceeds while another is held",
+   "change": "the invocation's operation is the empty string",
+   "mutant": {"op": "CHECK", "line": 2978, "label": "I7", "src": "_check(\"operation\" in inv and (not isinstance(op, str) or len(op) == 0 or len(op) > MAX_NAME), \"unresolved\", \""},
+   "ops": [["set", ["invocations", 0, "operation"], ""]],
+   "expect": {"outcome": "unresolved", "invariant": "I7"},
+   "spec": "5.8 (operation: a string of 1 to 256 characters) with 10.5.1 (well_formed_evidence: an object is malformed) and P4: an operation that is not one can't be counted or held, so the call is unresolved (I7)."
+  },
+  {
+   "name": "mutant witness: a declared purpose that is an empty string",
+   "from": "effect for the purpose the mandate states",
+   "change": "the invocation's declared.purpose is the empty string",
+   "mutant": {"op": "CHECK", "line": 3040, "label": "I7", "src": "_check(not (isinstance(inv[\"declared\"][\"purpose\"], str) and inv[\"declared\"][\"purpose\"]), \"unresolved\", \"I7\","},
+   "ops": [["set", ["invocations", 0, "declared", "purpose"], ""]],
+   "expect": {"outcome": "unresolved", "invariant": "I7"},
+   "spec": "5.8.3, last paragraph: declared.purpose ... when it isn't a non-empty string, the packet is malformed (unresolved, I7)."
+  },
+  {
+   "name": "mutant witness: a mandate's audiences given as one string, not an array",
+   "from": "effect sent to the audience the claims name",
+   "change": "the mandate's claims.audiences is the string \"tool:reports-api\" instead of an array holding it",
+   "mutant": {"op": "CHECK", "line": 3070, "label": "I7", "src": "_check(not (isinstance(au, list) and au and all(isinstance(p, str) and p for p in au)), \"unresolved\", \"I7\","},
+   "ops": [["set", ["mandates", 0, "claims", "audiences"], "tool:reports-api"]],
+   "expect": {"outcome": "unresolved", "invariant": "I7"},
+   "spec": "5.3: audiences is an array of audience patterns; a claim set whose audiences is not one is malformed evidence (10.5.1, well_formed_evidence), and P4 forbids reading it as 'absent means any'. An empty array was not used here: the spec text alone would read it as an intersection that admits nothing (violated, I1 for the delegation), while the schema (minItems 1) makes it malformed."
+  },
+  {
+   "name": "mutant witness: a revocation status with an unknown lookup value, for a grant that requires no status",
+   "from": "effect for the purpose the mandate states",
+   "change": "a status for m-1 with lookup \"maybe\", signed by the host key, is added; no node on the chain names status_ref",
+   "mutant": {"op": "CHECK", "line": 3170, "label": "I7", "src": "_check(not (isinstance(lk, str) and lk in (\"answered\", \"unavailable\", \"not_attempted\")) or (lk != \"answered\" a"},
+   "ops": [["set", ["statuses"], [{"kind": "status", "target": "m-1", "as_of": 12, "lookup": "maybe", "proof": {"kid": "host-1", "alg": "Ed25519", "v": 2, "sig": ""}}]], ["sign_as", ["statuses", 0], "host-1"]],
+   "expect": {"outcome": "unresolved", "invariant": "I7"},
+   "spec": "5.12.6 rule 1: a lookup with any other value is malformed. It is malformed whether or not the grant requires a status, so it is unresolved (I7), not ignored."
+  },
+  {
+   "name": "mutant witness: a standing status from a source outside the vocabulary",
+   "from": "the root grantor's standing in force as of the effect",
+   "change": "the standing status states source \"registry\"",
+   "mutant": {"op": "CHECK", "line": 3172, "label": "I7", "src": "_check(ctx[\"v03\"] and \"source\" in st and st[\"source\"] not in STATUS_SOURCE_RANK, \"unresolved\", \"I7\","},
+   "ops": [["set", ["statuses", 0, "source"], "registry"]],
+   "expect": {"outcome": "unresolved", "invariant": "I7"},
+   "spec": "5.12.12 (Source): a status MAY state source: cache, statement or log. Any other value is unresolved (I7), need well_formed_evidence. A standing status is a status (5.12.4)."
+  },
+  {
+   "name": "mutant witness: a grant that requires a status source outside the vocabulary",
+   "from": "effect for the purpose the mandate states",
+   "change": "the mandate carries revocation: {status_source: \"registry\"}",
+   "mutant": {"op": "CHECK", "line": 3176, "label": "I7", "src": "_check(ctx[\"v03\"] and \"status_source\" in rv and rv[\"status_source\"] not in STATUS_SOURCE_RANK, \"unresolved\", \""},
+   "ops": [["set", ["mandates", 0, "revocation"], {"status_source": "registry"}]],
+   "expect": {"outcome": "unresolved", "invariant": "I7"},
+   "spec": "5.12.12 (A required source): the order is cache, then statement, then log; a requirement outside that order can't be applied, so the grant is malformed evidence (10.5.1) and, by P4, unresolved (I7). The section states the value set for a status's source explicitly and for the grant's requirement only by the order: this is the least explicit expectation in the list."
+  },
+  {
+   "name": "mutant witness: a standing status that is neither in force nor ended",
+   "from": "the root grantor's standing in force as of the effect",
+   "change": "the standing status states standing \"suspended\"",
+   "mutant": {"op": "CHECK", "line": 3198, "label": "I7", "src": "_check(s.get(\"standing\") not in (\"in_force\", \"ended\") or (s.get(\"standing\") == \"ended\") != (s.get(\"ended_at\") "},
+   "ops": [["set", ["statuses", 0, "standing"], "suspended"]],
+   "expect": {"outcome": "unresolved", "invariant": "I7"},
+   "spec": "5.12.4 rule 3: a standing status that is neither in_force nor ended with an ended_at, or ended without one, is malformed: unresolved (I7)."
+  },
+  {
+   "name": "mutant witness: a gate-required call whose echoed decision was made after execution",
+   "from": "gate required: the resource's receipt echoes the decision that allowed this call",
+   "change": "the echoed decision's phase is post_execution",
+   "mutant": {"op": "CHECK", "line": 3537, "label": "I11", "src": "_check(d.get(\"invocation\") != rid or d.get(\"phase\") != \"pre_execution\" or d.get(\"mode\") in (\"deny\", \"hold\") or"},
+   "ops": [["set", ["decisions", 0, "phase"], "post_execution"]],
+   "expect": {"outcome": "violated", "invariant": "I11", "blame": "host"},
+   "spec": "5.13.2 (Gates required, Wrong decision): the echoed decision didn't allow this exact call: it was not pre-execution. Violated (I11), blamed on the host."
+  },
+  {
+   "name": "mutant witness: an outcome-unknown call statement that counts an effect",
+   "from": "call statement and receipt bound to the signed invocation",
+   "change": "the call statement's disposition is outcome_unknown, with its effect_count of 1 kept",
+   "mutant": {"op": "CHECK", "line": 3610, "label": "I7", "src": "_check(c[\"disposition\"] == \"outcome_unknown\" and n_eff != 0, \"unresolved\", \"I7\", \"call statement says the outc"},
+   "ops": [["set", ["call_statements", 0, "disposition"], "outcome_unknown"]],
+   "expect": {"outcome": "unresolved", "invariant": "I7"},
+   "spec": "5.14 rule 8 (Its count): effect_count MUST be 0 for outcome_unknown. A statement that breaks it is malformed, as not_executed with a non-zero count is under rule 1: unresolved (I7)."
+  },
+  {
+   "name": "mutant witness: a call statement whose dispatched member is not a boolean",
+   "from": "outcome unknown at first, then the receipt arrives",
+   "change": "the call statement's dispatched is the string \"yes\"",
+   "mutant": {"op": "CHECK", "line": 3614, "label": "I7", "src": "_check(\"dispatched\" in c and (not isinstance(c[\"dispatched\"], bool) or (c[\"dispatched\"] is False and c[\"dispos"},
+   "ops": [["set", ["call_statements", 0, "dispatched"], "yes"]],
+   "expect": {"outcome": "unresolved", "invariant": "I7"},
+   "spec": "5.14 rule 7: dispatched that is not a boolean makes the statement malformed: unresolved (I7)."
+  },
+  {
+   "name": "mutant witness: a receipt whose requested name is an empty string",
+   "from": "a name outside the grant that leads to a file inside it",
+   "change": "the receipt's executed.requested is the empty string",
+   "mutant": {"op": "CHECK", "line": 3821, "label": "I7", "src": "_check(ctx[\"v03\"] and \"requested\" in x and not (isinstance(x[\"requested\"], str) and x[\"requested\"]), \"unresolv"},
+   "ops": [["set", ["effects", 0, "executed", "requested"], ""]],
+   "expect": {"outcome": "unresolved", "invariant": "I7"},
+   "spec": "5.9.3 rule 3: a requested that is not a non-empty string is unresolved (I7), need well_formed_evidence."
+  },
+  {
+   "name": "mutant witness: a standing status dated exactly at the key set's since",
+   "from": "an issuer key that requires standing, with the registry's status dated before its since",
+   "change": "the registry's standing status has as_of 15, the since of the issuer key's standing requirement (the invocation is at 10, the effect at 11)",
+   "mutant": {"op": "BOUND", "line": 1251, "label": ">=->>", "src": "return to_time(rec.get(\"as_of\")) >= to_time(req[\"since\"])"},
+   "ops": [["set", ["statuses", 0, "as_of"], 15]],
+   "expect": {"outcome": "preserved", "invariant": "-"},
+   "spec": "5.12.4 (Standing required by the key set) rule 2: a standing status counts if signed by a key in by, with as_of at or after since. Rule 1 of the section: as_of at or after the invocation and each effect. Both hold, the standing is in_force, and nothing else departs: preserved."
+  },
+  {
+   "name": "mutant witness: a revocation whose freshness bound equals its stated time, on a key with no clock skew",
+   "from": "time: the call stamped before a revocation made after a later beacon round, inside the grant",
+   "change": "the revocation is signed by issuer-1 (no operator, so no skew) with t 5, and the beacon it is fresh against has t 6 (accuracy 1), so it shows the revocation made no earlier than 5, its own stated time",
+   "mutant": {"op": "BOUND", "line": 1593, "label": ">->>=", "src": "backdated = bool(r_nb) and max(v for v, _ in r_nb) > r_t + sr"},
+   "ops": [["sign_as", ["revocations", 0], "issuer-1"], ["set", ["revocations", 0, "t"], 5], ["set", ["beacons", 0, "t"], 6]],
+   "expect": {"outcome": "violated", "invariant": "I6", "blame": "agent"},
+   "spec": "5.12.8 (R's interval): the revocation takes effect at its own time t, give or take its key's skew (0 here); a fresh instrument raises its not-before; only where its instruments show it was made after its stated time does that time stop bounding it from above. A not-before of exactly t doesn't show that, so not after(R) = 5. The call's not-before is its time 10 less its key's 1 s skew = 9 > 5 + 0 (no window): violated (I6), blamed on the agent (10.5.1)."
+  },
+  {
+   "name": "mandate with an empty audiences list",
+   "from": "effect sent to the audience the claims name",
+   "change": "the mandate's claims.audiences is the empty array; the delegation keeps [\"tool:reports-api\"]",
+   "mutant": {"op": "CHECK", "line": 3272, "label": "I7", "src": "_check(not (isinstance(au, list) and au and all(isinstance(p, str) and p for p in au)), \"unresolved\", \"I7\","},
+   "ops": [["set", ["mandates", 0, "claims", "audiences"], []]],
+   "expect": {"outcome": "unresolved", "invariant": "I7", "gaps": [{"need": "well_formed_evidence", "ref": "m-1"}]},
+   "spec": "5.3: audiences is a non-empty array of audience patterns (the claims table; schemas/v0.2/common.json minItems 1, the CDDL [+ tstr]). (v0.3.39) A claim member not of the form the table gives is malformed: unresolved (I7), need well_formed_evidence, ref the node that carries it, and the form of every member is checked before any rule reads its value. So the empty list is not read as an intersection that admits no service, and the delegation's audiences are not compared with it (which would give violated, I1)."
+  },
+  {
+   "name": "delegation with an empty audiences list",
+   "from": "effect sent to the audience the claims name",
+   "change": "the delegation's claims.audiences is the empty array; the mandate keeps [\"tool:reports-api\"]",
+   "mutant": {"op": "CHECK", "line": 3272, "label": "I7", "src": "_check(not (isinstance(au, list) and au and all(isinstance(p, str) and p for p in au)), \"unresolved\", \"I7\","},
+   "ops": [["set", ["delegations", 0, "claims", "audiences"], []]],
+   "expect": {"outcome": "unresolved", "invariant": "I7", "gaps": [{"need": "well_formed_evidence", "ref": "d-1"}]},
+   "spec": "5.3, as for the mandate: an empty audiences is malformed (unresolved, I7, need well_formed_evidence, ref d-1), checked before any rule reads it. It is not a subset of the parent's that leaves an effective intersection admitting no service, against which the receipt's audience would match nothing (violated, I2)."
+  }
+ ],
+ "equivalent": [
+  {"mutant": {"op": "BOUND", "line": 3265, "label": "<-><=", "src": "before = t < r_t + w"},
+   "why": "before only chooses the words 'before' or 'after' in the reason of the deferred default-bound ordering hold. The outcome, invariant, gaps and order members are the same either way, and the reason text is not part of any result member the specification defines."}
+ ]
+}

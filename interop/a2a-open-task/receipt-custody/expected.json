@@ -1,0 +1,86 @@
+{
+ "_note": "Committed before generate.py was written. undone0603's two vectors on a2aproject/A2A#2585, plus three controls. Native is AMEP's own result for attempt 2 from both reference verifiers; custody is reported separately and never changes it. Fetched bytes join the packet only when their SHA-256 (RFC 8785 JCS of the whole receipt, proof included) matches the statement's pointer.",
+ "e1-completed-no-receipt": {
+  "what": "undone0603 vector 1: a valid grant and the gate's signed completed statement with effect_count 1, and no receipt",
+  "native": {
+   "outcome": "unresolved",
+   "invariant": "I7",
+   "blame": null,
+   "gaps": [
+    {
+     "need": "receipt",
+     "ref": "a2a:task-7c1e9a40:attempt-2"
+    }
+   ]
+  },
+  "custody": {
+   "status": "absent"
+  }
+ },
+ "e2-reference-bytes-unavailable": {
+  "what": "undone0603 vector 2: the statement points to its receipt by URI and digest, and the bytes can't be fetched",
+  "native": {
+   "outcome": "unresolved",
+   "invariant": "I7",
+   "blame": null,
+   "gaps": [
+    {
+     "need": "receipt",
+     "ref": "a2a:task-7c1e9a40:attempt-2"
+    }
+   ]
+  },
+  "custody": {
+   "status": "unresolved",
+   "cause": "bytes_unavailable"
+  }
+ },
+ "e3-reference-bytes-match": {
+  "what": "control: the bytes are fetched and match the digest, so the receipt joins the packet",
+  "native": {
+   "outcome": "preserved",
+   "invariant": "-",
+   "blame": null,
+   "gaps": []
+  },
+  "custody": {
+   "status": "verified"
+  }
+ },
+ "e4-reference-bytes-differ": {
+  "what": "the bytes are fetched but hash to something else (a different signed receipt from the same gate): they don't join the packet",
+  "native": {
+   "outcome": "unresolved",
+   "invariant": "I7",
+   "blame": null,
+   "gaps": [
+    {
+     "need": "receipt",
+     "ref": "a2a:task-7c1e9a40:attempt-2"
+    }
+   ]
+  },
+  "custody": {
+   "status": "contradicted",
+   "cause": "digest_mismatch"
+  }
+ },
+ "e5-reference-null": {
+  "what": "the statement carries the reference member explicitly as null",
+  "native": {
+   "outcome": "unresolved",
+   "invariant": "I7",
+   "blame": null,
+   "gaps": [
+    {
+     "need": "receipt",
+     "ref": "a2a:task-7c1e9a40:attempt-2"
+    }
+   ]
+  },
+  "custody": {
+   "status": "unresolved",
+   "cause": "reference_null"
+  }
+ }
+}

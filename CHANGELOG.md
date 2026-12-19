@@ -5,6 +5,138 @@ Specification drafts, conformance-suite versions and package versions are listed
 
 
 
+## An empty audiences list (suite v0.3.41, unreleased)
+
+`paper/eval/mutation.py --check` on v0.3.40 reported one surviving mutant that is not equivalent: deleting the core's check that `audiences` is a non-empty list of patterns. Since v0.3.39 the claim-type check catches `audiences` given as a string, so the earlier mutant witness no longer tells that mutant apart, and nothing in the suite gave an empty list.
+
+- **Spec 5.3 (clarified).** `audiences` is a non-empty array of audience patterns, as the JSON Schema (`minItems` 1) and the CDDL already said. An empty array is malformed: `unresolved` (I7), need `well_formed_evidence`, `ref` the node, checked before any rule reads it. It is not an intersection that admits no service. Both reference verifiers already did this.
+- **Suite v0.3.41:** 883 core vectors (218 positive, 665 must-reject), 2 new over v0.3.40, `mandate-with-an-empty-audiences-list` (ref `m-1`) and `delegation-with-an-empty-audiences-list` (ref `d-1`), from the entries added to `paper/eval/mutant-witnesses.json`. Both are deliberately schema-invalid (92 now). No existing outcome changes. `mutation.py --check` passes with no unlisted survivors.
+
+## Malformed input the two verifiers disagreed on, found by differential fuzzing (suite v0.3.40, unreleased)
+
+Proposed as suite v0.3.40, after v0.3.39 (#213, the type of every claim member), on which it is built; renumber if they land in another order.
+
+`tools/diff_fuzz.py` (from the mutation branch, merged here) runs both reference verifiers on seeded structural changes to the vectors. Two runs, one with any structure and one `--well-typed`, found packets on which one verifier gave `preserved` and the other `unresolved` (I7), packets on which one decided on a malformed claim set, and packets on which one or both raised instead of giving a result. The rule is the one P4 and Section 10.2 already give: malformed evidence is `unresolved` (I7), never `preserved`, and nothing is decided on it.
+
+- **Spec 5.2, packet members (clarified).** A record list that is not an array of objects, or a `pinned_adapters` that is not a map of strings, makes the packet malformed: every invocation `unresolved` (I7), need `well_formed_packet`. A record whose `id` is not a string is found by no reference.
+- **Spec 5.3, the claim set itself (clarified).** A claim set that isn't an object, lacks `ceiling` or `exp`, or carries neither `actions` and `resources` nor `grants`, is `unresolved` (I7), need `well_formed_evidence`, `ref` the node, checked before the limits and before #213's member types. The types of the members themselves (budget, ceiling, actions, data, purpose and the rest) are #213's.
+- **Spec 10.2, an invocation's and a receipt's form (clarified).** An invocation without a string `id`, a valid `t` or a well-formed `declared`, or with an `actor` that isn't a string or a `derived_from` or `influenced_by` that isn't an array of ids, is malformed before every step, `ref` its id or `?`. A reference that isn't a non-empty string is reported as `-` in a gap, and a record without a string id as `?`, so the two verifiers print the same `ref` (10.5.1). A receipt whose executed body lacks a string `action` or `resource`, an effect class or a valid `t`, or whose `released` or `accessed` isn't an array, is malformed at step 11, right after its signature, `ref` the receipt, so it is found before an approval is checked against it (step 15).
+- **Spec 5.14 and 10.4 (no change).** A call statement whose `observed_by` isn't a string is malformed (rule 1), before the forwarding chain is walked on it; a receipt whose `invocation` isn't a string is an orphan (10.4), gap ref `-`. A chain's grant members are checked node by node in both verifiers, root first.
+- **Spec 10.3 (clarified).** A decision that names no invocation is reconciled with nothing, and a fail-closed deny never turns a malformed invocation's `unresolved` (I7) into I10.
+- **Spec 5.12.4 and 10.7.1 (no change).** A call inside a grant's propagation window after its root grantor's standing ended is `preserved` with `within_window` (Python raised there), and a carried-state record whose `spent` is null is not well-formed, so it doesn't count (JavaScript counted it as a fork).
+- **Suite v0.3.40:** 881 core vectors (218 positive, 663 must-reject), 38 new over v0.3.39: the 14 mutant witnesses of `paper/eval/mutant-witnesses.json` and 24 fuzz witnesses, each an existing vector with the fuzzer's minimal change. No existing outcome changes. Spec 15.2 now gives the suite's true size (it said 828). Nine claim-type vectors and three claim-type fuzz witnesses drafted here were dropped in favour of #213's.
+- **`interop/mcp-rug-pull`:** its mandates and receipts carry `internal->svc:invoice-enrich`, which doesn't match 5.1.2's data-flow pattern. Neither #213 nor this change enforces the pattern (both type a flow list as an array of strings), so the six cases are unchanged; whether the pattern should be enforced is left open.
+
+## APE release gate: the verdict is about a session log and names its mandate (unreleased)
+
+After JFrog's review of the APE integration (jfrog/agentic-process-evidence#18), the verdict statement is about one session, like APE's session alignment evidence, and names the owner's delegation scope it was judged against. The scope is no longer referenced from the APE evidence, so a session can be judged again when the scope changes.
+
+- **Spec 10.8 (clarified).** The statement's subject may be what the evaluated actions are about instead of the packet, including, for integrations such as APE, the stored session log as `{uri, digest}`. A new OPTIONAL predicate member, `mandate` (`name`, `uri`, `digest.sha256` over the stored bytes), names the mandate the packet was judged against. It sits beside the verdict record, not in it, so the record is unchanged.
+- **Both reference packages.** `statement()` accepts a subject with a `uri` instead of a `name` (a `name` still works), and a `mandate` argument. Python `verdicts.py` and JS `verdict.mjs`, with a unit test each.
+- **`interop/jfrog-ape/release-gate/`.** Each verdict's subject is its session log, equal to the `sessionsLogs[]` entry, and `predicate.mandate` names the scope. The `delegation` context artifact is gone from the APE evidence, so the evidence and packet digests change; the session logs and scope don't. The gate takes `--accepted-mandate`: a verdict under another mandate is set aside, not refused; a verdict whose packet holds another mandate than it names is refused; every declared session needs exactly one verdict under an accepted mandate; and with none at all, the gate rejects. New fixtures: a broader scope and two more verdicts on the violated session, with five new cases, committed as expected results before the gate changed.
+- **Regenerated:** the rendered spec page, and `interop/verdict-record/` (its records name the Python sources by digest).
+
+`interop/jfrog-ape/` (the earlier approved-push example) is unchanged and keeps the earlier design; its README now says so. No suite change; no vector changes.
+
+## Every claim member of the wrong form is malformed (suite v0.3.39, unreleased)
+
+Proposed as suite v0.3.39, after v0.3.38 (#208). Renumber it if the open suite PRs land in another order.
+
+v0.3.38 made a `depth` that isn't an unsigned integer malformed. The other members the claims table types had the same gap. A new differential check, run on `main` at `c1d843a`, found 35 of 60 wrong forms that one or both verifiers didn't refuse, including:
+- a `budget` given as a string: the JS verifier compared it as a number and the Python one refused it;
+- `deny_actions` or `deny_resources` given as a string: ignored by both verifiers, which lifted the denial;
+- a non-string `purpose`: accepted by both;
+- an unknown `ceiling`: `violated` (I2) in JS and `unresolved` (I7) in Python;
+- `actions` given as a string: `violated` (I1) in Python and `unresolved` (I7) in JS.
+
+- **Spec 5.3 (clarified).** A claim member whose value isn't of the form the table gives is malformed: `unresolved` (I7), need `well_formed_evidence`, with `ref` the node. This covers the pattern and data-flow lists (arrays of strings), `ceiling` (an effect class), `purpose` (a string), and `depth` and `budget` (unsigned integers). The form is checked before any rule reads the value.
+- **Both reference verifiers** do this in one place, `claim_shape_error` and `claimShapeError`, which replace v0.3.38's depth-only check. They run before attenuation, as that check did.
+- **`tools/claim_type_check.py` (new, in CI).** It puts every wrong JSON type into each typed member, runs both verifiers, and fails unless each packet is `unresolved` (I7) in both. Here, all 60 wrong forms over 9 members pass.
+- **Suite v0.3.39:** 843 core vectors, 6 new. Five are must-reject: a string budget, a fractional budget, an unknown ceiling, actions given as a string, and a purpose given as a number. One is positive: a budget written `5.0`. No existing outcome changes. The five must-reject vectors are schema-invalid by design.
+- **Regenerated:** the browser build, the site, the spec's Appendix B, the MCP bundle (and its test's count) and `interop/verdict-record/` (884 records). #203's ADAE packets are unchanged.
+
+## A depth that isn't an unsigned integer, and the default-bound reason text (suite v0.3.38, unreleased)
+
+Proposed as suite v0.3.38, after the open #187 (v0.3.35), #192 (v0.3.36) and #201 (v0.3.37); renumber if they land in another order.
+
+- **Spec 7.2, a malformed `depth` (clarified).** Section 5.3 types `depth` as an unsigned integer, but neither reference verifier checked it. They checked only that a child's depth is below its parent's and that depth 0 isn't delegated, so a hop at −1 could keep delegating at −2, −3 and so on, past the depth-0 stop. A negative, fractional or non-numeric `depth`, on a mandate, a delegation or an intent, is now `unresolved` (I7), need `well_formed_evidence`, `ref` the node. `1.0` is the integer 1. Found by the ADAE cross-reading (#203, case `hop-gap`). A string depth also split the verifiers: Python gave `unresolved` (I7) from a type error, with the gap on the invocation, and JavaScript gave `preserved`.
+- **The default-bound reason (5.12.2 and 5.12.3, v0.3.20).** Where one key declares its skew and the other doesn't, the reason said the order rested on "the default Ns bound ..., which neither key declares". It now names the key that declares none, and the default it takes for it. The text is unchanged where both keys are silent. Reasons aren't part of any expected result, so no vector changes.
+- **The ordering gap's basis, pinned.** A session read the result's `basis` as empty for a call an hour after a revocation, with one key declaring 1 s and the other silent. Both verifiers already put the order on the gap (`bound` 6, `basis` `default`, each source's bound, `apparent_order`, `margin`), as 5.12.2 says. The result's own `basis` (5.12.8) names the trust assumptions of an order that was decided, and this one wasn't. A new vector pins the gap.
+- **Suite v0.3.38:** 837 core vectors (214 positive, 623 must-reject), 9 new: six malformed depths, one depth written `1.0`, and the two one-key-silent ordering cases. No existing outcome changes. `keys.json` gains one key.
+- **Both reference verifiers, the browser build** and the regenerated site, MCP bundle and `interop/verdict-record/` (878 records). The schemas already typed `depth` as an integer of at least 0, so the six malformed depths are schema-invalid by design (53 in all). `tools/validate_schemas.py`'s built-in validator took `1.0` for a non-integer, where JSON Schema (and the `jsonschema` package) count any number with a zero fractional part; it now agrees.
+- **`interop/owasp-agentic-evidence/results.json`:** one reason now names `host-pdp` as the key at the default. #203's `hop-gap` now comes out `unresolved` (I7), as its `expected.json` says, in both verifiers.
+
+## Release gate: every session of a process must be assessed (unreleased)
+
+`interop/jfrog-ape/release-gate/gate.py` checked that a verdict's packet came from one of the APE evidence's session logs, but not that every session was assessed. So a clean verdict on session 1 passed a process whose session 2 wrote outside the scope.
+
+- **The gate now takes one verdict and packet pair per session.** It refuses unless every session in `sessionsLogs[]` is assessed exactly once, and the worst verdict decides: any `violated` is REJECT, then any `unresolved` is HOLD, and PASS only if all are `preserved`.
+- **`--required-sessions` (new)** takes the orchestrator's own list of the sessions a release needs. Every listed session must be declared and assessed, so a session the APE evidence leaves out is caught too.
+- **New fixtures:** `two-sessions` (one clean session and one that rewrites `config/prod/limits.yaml`) and `two-clean`, with seven new cases, committed as expected results before the gate changed. Against the old gate, four of them failed. The existing cases reproduce byte for byte, and both reference verifiers agree on every packet.
+- **`interop/jfrog-ape/gate.py`** (the earlier example) now refuses any process that doesn't declare exactly one session, and checks that the packet is about that session.
+- **The README** now states what a release gate can't do: undo an action already taken, run an approval workflow, or find sessions the evidence and orchestrator don't name. The observer receipts are fixtures.
+
+No specification or suite change; no existing vector changes.
+
+## The results a call acted on, who was paid, and how long evidence is kept (suite v0.3.34, unreleased)
+
+Builds on suite v0.3.33. Three gaps that no AMEP record covered.
+
+- **Spec 5.14.2, the results a call acted on (new).** A server's call statement may carry `result_digest`, the digest of the result it returned. The host's invocation may carry `results_received`, the digest of each earlier call's result as the host received it.
+  - A difference is `violated` (I4), blamed on `transport`: the agent acted on content its server never sent, the way an injection can ride in a tool result.
+  - With no signed result statement, the call is `unresolved` (I7), need `result_statement`.
+- **Spec 8.3, who was paid (new).** From the OpenID AIIM agentic commerce use case (Francesco Marinoni Moretto): name the payee in a way a verifier can check, through any acceptable identity source, with no single source required.
+  - **A binding:** a new record, `binding` (`subject`, `identity: {scheme, value}`, `nbf`/`exp`; packet member `bindings`), signed by a key with the new role `binder`.
+  - **The requirement:** a grant's `payee_binding`, with optional `schemes`, which each hop can only narrow, requires a binding of a financial call's payee, by a source of neither the actor's operator nor the payee.
+  - **Otherwise:** `unresolved` (I7), need `payee_binding`. The basis names `binder_honest:<kid>`.
+- **Spec 10.9, how long the evidence is kept (new).** From Darren Wright (Sencor): a check run later on evidence that is gone is held, not a pass.
+  - **The requirement:** a grant's `retention.for` (seconds) requires each receipt to commit to keeping its evidence, with `retention: {until, by}`.
+  - **Otherwise:** a missing or short commitment is `unresolved` (I7), need `retention_commitment`.
+- **Spec 5.14, the task a call ran as.** A call statement may carry `task`, the identifier of the task the call ran as, for calls a protocol runs as tasks (MCP Tasks; modelcontextprotocol/agents-ig#31, Composition with Tasks, from @LucaButBoring's question). It joins the statement to the task's records; the statement is still bound to its call by `invocation` and `invocation_digest`, and no verdict changes.
+- **Suite v0.3.34:** 828 core vectors (213 positive, 615 must-reject), 20 new: `results-received--*` (5), `payee-binding--*` (10) and `retention--*` (5). No existing outcome changes. `keys.json` gains two keys.
+- **Both reference verifiers, the browser build, schemas and CDDL** (`binding`, `bindings`, `payee_binding`, `retention` on grants and receipts, `results_received`, `result_digest`, `task`, role `binder`; 47 deliberately schema-invalid vectors).
+- **Regenerated:** the site, the MCP bundle, and `interop/verdict-record/` (867 records).
+
+## Named time bounds, what a citation shows, and where a status came from (suite v0.3.33, unreleased)
+
+Builds on suite v0.3.32. From the SCITT Trust Withdrawal thread (scitt@ietf.org, December 2026).
+
+- **Spec 5.12.7, what a cited checkpoint shows (correction).** Tiago Pinto showed that a checkpoint an effect receipt cites after the effect (`post_checkpoint`) is only a not-before bound for that receipt. It shows the receipt was signed after the log had that many entries, not that the log had no more, and an older witnessed checkpoint stays valid to cite. Until now a revocation at or above that size was taken to come after the effect: `preserved`, on an assumption the basis didn't name. His case 9b, a deployment after the withdrawal's entry citing the same older checkpoint, came out `preserved` too.
+  - **The proof path.** An effect receipt from outside the call's side, included in the log below the revocation's index, places the effect first: inclusion is a not-after bound. The basis names `witness_quorum:<log>`.
+  - **Otherwise:** `unresolved` (I6, or I8 for an approval's withdrawal), need `ordering`, `cause` `post_checkpoint_not_after`.
+  - **Opting in.** A grant may accept the observer's citation as its latest view, with `revocation.trust_post_view: true`. The result keeps the old answer, and its basis names `observer_latest_view:<kid>`.
+  - **Basis on the proof path:** `witness_quorum:<log>` and `key_uncompromised:<kid>` for the receipt's signer. The approval path (5.10.2) now carries the same cause and basis, and an approval's `revocation` accepts `trust_post_view`; these are from Tiago Pinto's review of #164.
+- **Spec 5.12.11, named time bounds (new).** A revocation's times are now separate evidence, and a grant says which governs:
+  - **Registration:** a record shown included in a verified checkpoint existed by the checkpoint's `t`, plus the log key's `accuracy`. This bounds any record, of either side (`log_time_honest:<log>`).
+  - **Witnessed time:** a new record, `witnessing` (packet member `witnessings`: `checkpoint`, `t`), signed by a witness the log names. A cosignature's proof can't carry a time, because proof members aren't signed. The quorum-th earliest witness time bounds a record (`witness_quorum_time:<log>`).
+  - **Which governs:** `revocation.effective` is `issued` (the default), `registered` or `witnessed`. A revocation not shown registered or witnessed under those modes is `unresolved` (I7), need `revocation_registration`.
+  - **Precision:** a revocation's `precision`, in whole seconds from 1 to 86400, says its time was truncated. The not-after bound grows by that much, one-sided.
+  - **Independence:** a log or witness of either party's operator gives no bound.
+- **Spec 5.12.12, where a status came from (new).** From Xinghua Zhao and Henri Sirkkavaara: a status names its `source`, `cache`, `statement` (the default) or `log`. A `log` answer counts as one only when the status is shown included in a log of neither party.
+  - **A required source.** A grant may require a source with `revocation.status_source`. A weaker answer doesn't clear the action: it's listed in `ignored`, and the gap carries `cause` `source_insufficient` ("not evaluable").
+  - **Revocations still count.** A status that shows a revocation counts from any source.
+  - **The basis** names the source that cleared the action, `status_source:<source>:<kid>`.
+- **Spec 5.12.8:** four new basis labels. **Section 10/Appendix B:** counts and the suite's history.
+- **Suite v0.3.33:** 808 core vectors (209 positive, 599 must-reject). 23 are new:
+  - 5 for what a citation shows, on the revocation and the approval paths (two from Tiago Pinto's review of #164);
+  - 10 for named time bounds (`time-bounds--*`), including the SAG-CTR divergence: the same withdrawal `violated` on the issued time, and `preserved` on its registration or witnessed time;
+  - 8 for status sources (`status-source--*`).
+
+  Two vectors change outcome (see below), and two pin their gap's `cause`. `keys.json` gains one key.
+- **Compatibility.** Two outcomes change, from `preserved` to `unresolved`: a revocation, and an approval's withdrawal, logged at or above the checkpoint an effect receipt cited. Everything else is new and optional.
+- **`interop/scitt/sag-ctr-trust-withdrawal`:**
+  - case 9 is now `unresolved` (renamed);
+  - Tiago's case 9b is added, `unresolved`;
+  - case 12 is added: the deployment target's own record logged before the withdrawal, `preserved` on proof.
+- **Both reference verifiers, the browser build, schemas and CDDL** (`witnessing`, `witnessings`, `effective`, `trust_post_view`, `status_source`, `precision`, `source`; 43 deliberately schema-invalid vectors).
+- **Regenerated:** the site, the MCP bundle, and `interop/verdict-record/` (847 records, with the new core digest).
+
+## Token format registry and the VAID profile (unreleased)
+
+- **Spec 19.11, Token formats (new registry).** It lists the values of `token.format` with their profiles: `biscuit`, `macaroon`, `ucan` and, new, `vaid`.
+- **AMEP-VAID (proposed), Section 14.1.** Contributed by Solara Associates (stafordtituss/amep#179, from #163): a VAID delegation chain as the carrier for mandates and delegations. The profile is in `proposals/AMEP-Proposal-4-vaid-profile.md`, and its 12 vectors are in `interop/vaid/`. Brennan Zambo ran them cold at the pinned commits: 12/12 with the profile, and 10/12 on the plain verifier, where N7 and N8 need the profile, as designed.
+- **Schemas.** `token.format` accepts `vaid`. No core verdict changes: the reference verifiers do not read `token.format`.
+
 ## The signed rewrite chain (suite v0.3.32, unreleased)
 
 Builds on suite v0.3.31. AMEP compared only the two ends of a call's path. A server statement whose `args_digest` differed from the host's signed one was `violated` (I2), blamed on `transport` (`arguments-rewritten-in-transit`), or `unresolved` (I7) when nothing executed (`arguments-rewritten-in-transit--nothing-executed`). So AMEP couldn't say which hop between them (a gateway, a guardrail, a proxy, an MCP router) changed the call, and an authorized rewrite, such as a guardrail redacting a card number, got the same verdict as tampering.

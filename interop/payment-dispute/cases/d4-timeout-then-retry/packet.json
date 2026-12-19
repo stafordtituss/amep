@@ -1,0 +1,115 @@
+{
+ "amep_version": "0.3",
+ "mandates": [
+  {
+   "id": "m-1",
+   "kind": "mandate",
+   "principal": "consumer:alice",
+   "claims": {
+    "actions": [
+     "payments.send"
+    ],
+    "resources": [
+     "payee:grocer-fresh"
+    ],
+    "ceiling": "financial",
+    "exp": 1799592000,
+    "limits": [
+     {
+      "unit": "iso4217:EUR",
+      "per_call": "200.00"
+     }
+    ]
+   },
+   "proof": {
+    "kid": "alice-phone",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "fa03e44babe9c2a94cba00ef69ae53664e796d74f765e6496961768acaff7e2d4a0c27d44c42e3570b5b18eaf16cf1f314e27369259c7c121bd9a6064f57310d"
+   }
+  }
+ ],
+ "interpretations": [
+  {
+   "id": "a-1",
+   "kind": "interpretation",
+   "source": "curated",
+   "adapter": "card-payments",
+   "version": "v1",
+   "proof": {
+    "kid": "assistant-host",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "ace19c1afc27415050382b4f0de8f6aaa45d47cc86a8fdce782045e398dfa839546b86c7625b04b4b9cda54aec8e52b17882b83bcb06e6a65b924b3007711308"
+   }
+  }
+ ],
+ "invocations": [
+  {
+   "id": "i-1",
+   "kind": "invocation",
+   "authority_ref": "m-1",
+   "interpretation_ref": "a-1",
+   "actor": "agent:shopping-assistant",
+   "t": 1797000010,
+   "declared": {
+    "action": "payments.send",
+    "resource": "payee:grocer-fresh",
+    "effect": "financial"
+   },
+   "operation": "order-7781",
+   "proof": {
+    "kid": "assistant-host",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "bbb7666389247398ba36a059c60522dde2ef76b3b535a23c299f915b5e14ab574e003e4bab47570def4fa0f555b7a2d2666d39ece568fa7860d2ee8f323a1607"
+   }
+  },
+  {
+   "id": "i-2",
+   "kind": "invocation",
+   "authority_ref": "m-1",
+   "interpretation_ref": "a-1",
+   "actor": "agent:shopping-assistant",
+   "t": 1797000070,
+   "declared": {
+    "action": "payments.send",
+    "resource": "payee:grocer-fresh",
+    "effect": "financial"
+   },
+   "operation": "order-7781",
+   "proof": {
+    "kid": "assistant-host",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "e3d5961f495729d00089670087a52cef12f38016b8782d8837213970851a61b45a2b703b56a7128892e37dfc6aa7406794ca594249d7dd1a15a7eb59b1cbc60e"
+   }
+  }
+ ],
+ "effects": [
+  {
+   "id": "e-2",
+   "kind": "effect",
+   "invocation": "i-2",
+   "observed_by": "service:issuing-bank",
+   "assurance": "L3",
+   "executed": {
+    "action": "payments.send",
+    "resource": "payee:grocer-fresh",
+    "effect": "financial",
+    "released": [],
+    "t": 1797000072,
+    "value": {
+     "amount": "120.00",
+     "unit": "iso4217:EUR"
+    }
+   },
+   "proof": {
+    "kid": "issuing-bank-payments",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "c36ba0bf2aff16a5ac73b73e4d86639e85947ef3cde67305c671231bb09a2bcae6960aacca82c83a952b1472fc1db772db78edf3e950b258306f7d252ff0de05"
+   }
+  }
+ ]
+}

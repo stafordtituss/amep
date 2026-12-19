@@ -1,0 +1,11 @@
+{
+ "verified": "verified",
+ "no-reference-keeps-the-native-result": "absent",
+ "receipt-edited-after-the-reference-was-signed": "contradicted",
+ "proposal-hash-differs-from-the-mapping": "contradicted",
+ "superseded-issuance-receipt-missing": "unresolved",
+ "withdrawal-receipt-missing": "unresolved",
+ "no-established-mapping-for-the-approval": "unresolved",
+ "gate-signature-not-checked": "unresolved",
+ "gate-signature-fails": "contradicted"
+}

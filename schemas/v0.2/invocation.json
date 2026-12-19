@@ -58,6 +58,15 @@
     "$ref": "common.json#/$defs/ref"
    }
   },
+  "results_received": {
+   "description": "For each earlier invocation whose result the agent acted on, the digest of that result as the host received it (spec 5.14.2, v0.3.34).",
+   "type": "object",
+   "minProperties": 1,
+   "additionalProperties": {
+    "type": "string",
+    "pattern": "^[0-9a-f]{64}$"
+   }
+  },
   "budget_spent": {
    "type": "integer",
    "minimum": 0

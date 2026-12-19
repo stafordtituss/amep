@@ -1,0 +1,42 @@
+{
+ "performer-rep": {
+  "kid": "performer-rep",
+  "alg": "Ed25519",
+  "x": "293335652df80428ad5841b71254496b547d6852c952efd5c08a87e0adb31490",
+  "roles": [
+   "issuer"
+  ]
+ },
+ "studio-ai-office": {
+  "kid": "studio-ai-office",
+  "alg": "Ed25519",
+  "x": "08bd91b715aad462c370deb9d84d7360399c941a74e612bada3889d812668212",
+  "roles": [
+   "host"
+  ]
+ },
+ "vendor-pipeline-host": {
+  "kid": "vendor-pipeline-host",
+  "alg": "Ed25519",
+  "x": "83342cd37b9d28ef97aa853f79958d17b87efb3976b074a92a7bd7f1c99c1c13",
+  "roles": [
+   "host"
+  ]
+ },
+ "render-service": {
+  "kid": "render-service",
+  "alg": "Ed25519",
+  "x": "d70527321f2b2845ad018e133a1b742950c488c62e5cbab592d52f5db0159fdc",
+  "roles": [
+   "observer"
+  ]
+ },
+ "producer-approver": {
+  "kid": "producer-approver",
+  "alg": "Ed25519",
+  "x": "a755f0b50d91eab6ca65fcd4e9c10345edc814c7c2f59ee271618172f2be0bfe",
+  "roles": [
+   "approver"
+  ]
+ }
+}

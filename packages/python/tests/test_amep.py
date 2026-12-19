@@ -281,6 +281,28 @@ class VerdictStatementTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             verdicts.statement(data, keys, res, subjects=[{"name": "x", "digest": {"sha256": "ZZ"}}])
 
+    def test_statement_session_log_subject_and_mandate(self):
+        # JFrog APE integration: the session log is the subject, located by uri; the mandate is named in the predicate
+        from amep_protocol import evaluate_text, verdicts
+        data, keys = self._packet()
+        res = evaluate_text(data.decode(), keys)
+        log = {"uri": "https://example.com/logs/s1.json", "digest": {"sha256": "ab" * 32}}
+        m = {"name": "scope-1", "uri": "https://example.com/scopes/scope-1.json", "digest": {"sha256": "cd" * 32}}
+        st = verdicts.statement(data, keys, res, subjects=[log], mandate=m)
+        self.assertEqual(st["subject"], [log])
+        self.assertEqual(list(st["predicate"])[0], "mandate")
+        self.assertEqual(st["predicate"]["mandate"], m)
+        self.assertEqual({k: v for k, v in st["predicate"].items() if k != "mandate"},
+                         verdicts.verdict_record(data, keys, res))
+        self.assertNotIn("mandate", verdicts.statement(data, keys, res, subjects=[log])["predicate"])
+        for bad_subject in ({"digest": {"sha256": "ab"}}, {"uri": 1, "digest": {"sha256": "ab"}},
+                            {"name": "x", "uri": None, "digest": {"sha256": "ab"}}):
+            with self.assertRaises(ValueError):
+                verdicts.statement(data, keys, res, subjects=[bad_subject])
+        for bad in ({"digest": {"sha256": "ab"}}, {"name": "s", "digest": {"sha512": "ab"}}, {"name": "s", "digest": {}}):
+            with self.assertRaises(ValueError):
+                verdicts.statement(data, keys, res, subjects=[log], mandate=bad)
+
     def test_envelope_round_trip_and_tamper(self):
         from amep_protocol import evaluate_text, verdicts
         from cryptography.hazmat.primitives import serialization

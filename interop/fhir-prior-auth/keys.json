@@ -1,0 +1,74 @@
+{
+ "payer-um-policy": {
+  "kid": "payer-um-policy",
+  "alg": "Ed25519",
+  "x": "e35cb7e89a6723f9cc734a114666432b6f689641db1918647eba3d6392844d76",
+  "roles": [
+   "issuer"
+  ],
+  "operator": "op:payer.example/um-policy",
+  "clock_skew": 1
+ },
+ "dr-okafor-passkey": {
+  "kid": "dr-okafor-passkey",
+  "alg": "Ed25519",
+  "x": "beb0cbb6cb406e8d181758331db6ecdcff13611e82c4ab67d32f7a8705526a58",
+  "roles": [
+   "approver"
+  ],
+  "operator": "op:payer.example/clinical-review",
+  "controller": "practitioner:dr-okafor",
+  "x-licence": {
+   "state": "State A",
+   "status": "active on 2026-12-08",
+   "number": "SYNTHETIC-A-55120"
+  },
+  "clock_skew": 1
+ },
+ "dr-lindqvist-passkey": {
+  "kid": "dr-lindqvist-passkey",
+  "alg": "Ed25519",
+  "x": "221f0b86553fa14811a0ff52d3028d0802c20e21d8e773dc144e6b2b4f1bce15",
+  "roles": [
+   "approver"
+  ],
+  "operator": "op:payer.example/clinical-review",
+  "controller": "practitioner:dr-lindqvist",
+  "x-licence": {
+   "state": "State B",
+   "status": "active on 2026-12-08",
+   "number": "SYNTHETIC-B-70431"
+  },
+  "clock_skew": 1
+ },
+ "pa-ai-runtime": {
+  "kid": "pa-ai-runtime",
+  "alg": "Ed25519",
+  "x": "ee48d031b8e1c7fbea229a189a92f008b47b0e3a72d902d162384d6f7d28b2f0",
+  "roles": [
+   "host"
+  ],
+  "operator": "op:payer.example/um-platform",
+  "clock_skew": 1
+ },
+ "provider-ehr-audit": {
+  "kid": "provider-ehr-audit",
+  "alg": "Ed25519",
+  "x": "83f8a0b06046086eb0af8027e97af6ef237fbb6d9f285a69f9d37c694bb1614d",
+  "roles": [
+   "observer"
+  ],
+  "operator": "op:clinic.example/ehr",
+  "clock_skew": 1
+ },
+ "payer-decision-log": {
+  "kid": "payer-decision-log",
+  "alg": "Ed25519",
+  "x": "221d91817afbc4f103f3243f428a80adebd5afdbd20260578aac462beef09a8e",
+  "roles": [
+   "observer"
+  ],
+  "operator": "op:payer.example/um-platform",
+  "clock_skew": 1
+ }
+}

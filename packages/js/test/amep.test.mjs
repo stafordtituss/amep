@@ -212,6 +212,28 @@ test("verdict statement: the artifact as subject, the packet as an input (in-tot
   assert.throws(() => verdicts.statement(bytes, keys, res, undefined, { subjects: [{ name: "x", digest: { sha256: "ZZ" } }] }));
 });
 
+test("verdict statement: a session log as subject, and the mandate it was judged against (JFrog APE)", (t) => {
+  const f = join(VECTORS, "must-reject", "payment-over-the-per-call-limit-without-approval.json");
+  if (!existsSync(f)) return t.skip("conformance vectors not present");
+  const v = JSON.parse(readFileSync(f, "utf8"));
+  const keys = JSON.parse(readFileSync(join(VECTORS, "keys.json"), "utf8"));
+  const bytes = Buffer.from(JSON.stringify(v.packet), "utf8");
+  const res = evaluate(JSON.parse(bytes.toString()), keys, sigOk);
+  const log = { uri: "https://example.com/logs/s1.json", digest: { sha256: "ab".repeat(32) } };
+  const m = { name: "scope-1", uri: "https://example.com/scopes/scope-1.json", digest: { sha256: "cd".repeat(32) } };
+  const st = verdicts.statement(bytes, keys, res, undefined, { subjects: [log], mandate: m });
+  assert.deepEqual(st.subject, [log]);
+  assert.equal(Object.keys(st.predicate)[0], "mandate");
+  assert.deepEqual(st.predicate.mandate, m);
+  const { mandate, ...rest } = st.predicate;
+  assert.deepEqual(rest, verdicts.verdictRecord(bytes, keys, res));
+  assert.ok(!("mandate" in verdicts.statement(bytes, keys, res, undefined, { subjects: [log] }).predicate));
+  for (const bad of [{ digest: { sha256: "ab" } }, { uri: 1, digest: { sha256: "ab" } }, { name: "x", uri: null, digest: { sha256: "ab" } }])
+    assert.throws(() => verdicts.statement(bytes, keys, res, undefined, { subjects: [bad] }));
+  for (const bad of [{ digest: { sha256: "ab" } }, { name: "s", digest: { sha512: "ab" } }, { name: "s", digest: {} }])
+    assert.throws(() => verdicts.statement(bytes, keys, res, undefined, { subjects: [log], mandate: bad }));
+});
+
 test("a not_executed statement only the actor signed releases no hold (spec 5.8.1, from review of #24)", () => {
   const I = Key.generate("issuer-x", ["issuer"]), H = Key.generate("host-x", ["host"]), O = Key.generate("obs-x", ["observer"]);
   const keys = keyset(I, H, O);

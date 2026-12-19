@@ -1,0 +1,67 @@
+{
+  "_type": "https://in-toto.io/Statement/v1",
+  "subject": [
+    {
+      "uri": "https://example-org.jfrog.io/artifactory/agentic-session-logs/1c3e5a7b-9d0f-4b2c-8e4a-6c8e0a2c4e91.json",
+      "digest": {
+        "sha256": "295e5408e2dc2fc0a18aa7654c110adffc58b3bd54dcbb3084b37dcdfb0c5587"
+      }
+    }
+  ],
+  "predicateType": "https://github.com/stafordtituss/amep/verdict/v0.3",
+  "predicate": {
+    "mandate": {
+      "name": "scope-FIN-3678",
+      "uri": "https://example-org.jfrog.io/artifactory/agentic-scopes/scope-FIN-3678.json",
+      "digest": {
+        "sha256": "13ac068c1c8dbbcb3a9084106c4343c963b934184b3de6d801be65ee6d6abbc3"
+      }
+    },
+    "packet": {
+      "sha256": "3194a3377780f82e800250d20d58a9f6c976b7b44d69ad4f476e9ef61ae356c7"
+    },
+    "keyset": {
+      "sha256": "746e54bc995d4db52fc613f8b83c5f2d479519e5b4915b1a078e1017ece8fcba"
+    },
+    "verdict": {
+      "outcome": "violated",
+      "invariant": "I2",
+      "blame": "agent",
+      "gaps": []
+    },
+    "results": [
+      {
+        "id": "toolu_01READ",
+        "outcome": "preserved",
+        "invariant": "-",
+        "blame": null,
+        "gaps": []
+      },
+      {
+        "id": "toolu_02WRITESRC",
+        "outcome": "preserved",
+        "invariant": "-",
+        "blame": null,
+        "gaps": []
+      },
+      {
+        "id": "toolu_03WRITETEST",
+        "outcome": "preserved",
+        "invariant": "-",
+        "blame": null,
+        "gaps": []
+      },
+      {
+        "id": "toolu_04FORMAT",
+        "outcome": "violated",
+        "invariant": "I2",
+        "blame": "agent",
+        "gaps": []
+      }
+    ],
+    "verifier": {
+      "name": "amep-protocol",
+      "version": "0.3.9"
+    }
+  }
+}

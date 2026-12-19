@@ -1,0 +1,72 @@
+{
+ "amep_version": "0.3",
+ "mandates": [],
+ "interpretations": [
+  {
+   "id": "a-1",
+   "kind": "interpretation",
+   "source": "curated",
+   "adapter": "transact-profile-adapter",
+   "version": "1",
+   "proof": {
+    "kid": "agent-host",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "d5b3e899cb5e27dec2145dbc8d7aef29909bf364a8ce5ab3171029094abc84e9b06fce4f0bba81459ed8141bb01d1dc70574eb53c9eb15412a1d4481a5520004"
+   }
+  }
+ ],
+ "invocations": [
+  {
+   "id": "i-1",
+   "kind": "invocation",
+   "authority_ref": "g-none",
+   "interpretation_ref": "a-1",
+   "actor": "agent:synthetic-executing-agent",
+   "t": "2026-12-10T14:20:00Z",
+   "declared": {
+    "action": "payments.transfer",
+    "resource": "account:synthetic-payee-17",
+    "effect": "financial",
+    "value": {
+     "amount": "120.00",
+     "unit": "iso4217:EUR"
+    }
+   },
+   "proof": {
+    "kid": "agent-host",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "438458d4b229701d52a154f76c9518aa8ba8a32848b071a49a6c168df2fe3de594f5cac0436ccb658a151839d8c3ce5adc3472228cc8b548d08db1b903863500"
+   }
+  }
+ ],
+ "effects": [
+  {
+   "id": "e-1",
+   "kind": "effect",
+   "invocation": "i-1",
+   "observed_by": "rail:synthetic-payment-rail",
+   "assurance": "L3",
+   "executed": {
+    "action": "payments.transfer",
+    "resource": "account:synthetic-payee-17",
+    "effect": "financial",
+    "released": [],
+    "t": "2026-12-10T14:20:05Z",
+    "value": {
+     "amount": "120.00",
+     "unit": "iso4217:EUR"
+    }
+   },
+   "proof": {
+    "kid": "payment-rail",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "f4552310745aaed4c29abd11506eaa7740c3ef7f1fd787d19293b7c9f3d8f38a6b8d7fbfed57e4384baa5d1f13f3de39bb5e468c6ae25755cc91297251acb107"
+   }
+  }
+ ],
+ "revocations": [],
+ "statuses": []
+}

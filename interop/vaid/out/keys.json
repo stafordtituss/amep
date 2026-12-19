@@ -1,0 +1,35 @@
+{
+ "vaid-issuer-1": {
+  "kid": "vaid-issuer-1",
+  "alg": "Ed25519",
+  "x": "8d1a3e04398e1ef87cf20f1918315e3653da66d82e932c45c29afd88befccb90",
+  "roles": [
+   "issuer",
+   "approver"
+  ]
+ },
+ "host-1": {
+  "kid": "host-1",
+  "alg": "Ed25519",
+  "x": "6eedb089614be2083e6b4f25c46ee073030f6fe77e9f81781d09f1f15265cc10",
+  "roles": [
+   "host"
+  ]
+ },
+ "observer-1": {
+  "kid": "observer-1",
+  "alg": "Ed25519",
+  "x": "a0c25c29d5a39183b95b14eb2a1bf357ce5b78983b79da1f9865e17a9f6ea5db",
+  "roles": [
+   "observer"
+  ]
+ },
+ "agent-self-1": {
+  "kid": "agent-self-1",
+  "alg": "Ed25519",
+  "x": "82dd6e3aaf58d406f794f126863e6dba91ffbb312763fa9cb98e14757755d8d4",
+  "roles": [
+   "agent"
+  ]
+ }
+}

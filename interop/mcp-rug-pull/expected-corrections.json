@@ -1,0 +1,83 @@
+{
+ "_note": "Verdicts that differ from expected.json, which stays as committed. gen.mjs checks the results against 'actual' here.",
+ "c2-reapproved-b": {
+  "expected": {
+   "outcome": "preserved",
+   "invariant": "-",
+   "reason": "continuity preserved",
+   "blame": null,
+   "gaps": []
+  },
+  "actual": {
+   "outcome": "unresolved",
+   "invariant": "I2",
+   "reason": "effect e-1 is after m-1's nbf only by the default 10s bound between different operators' clocks, which neither key declares: whether it fell inside the validity window is not established",
+   "blame": null,
+   "gaps": [
+    {
+     "need": "ordering",
+     "ref": "m-1",
+     "bound": 10,
+     "basis": "default",
+     "bounds": [
+      {
+       "key": "finance-admin",
+       "operator": "op:finance.example",
+       "bound": 5,
+       "basis": "default"
+      },
+      {
+       "key": "egress-proxy",
+       "operator": "op:egress.example",
+       "bound": 5,
+       "basis": "default"
+      }
+     ],
+     "apparent_order": "after",
+     "margin": 3601
+    }
+   ]
+  },
+  "why": "Expected preserved; both verifiers give unresolved (I2), gap ordering. The grant's nbf (08:00:00) is set on the finance admin's clock and the egress proxy's receipt (09:00:01) on another operator's clock, and neither key declares a clock_skew. Spec 5.12.3 (v0.3.20) with 5.12.2: on the default bound, a window edge is decided only beyond the reach of a skew the keys could still declare, up to 3600 s for each undeclared key, so 7200 s here; the margin is 3601 s. The verdict is right and the expectation missed the rule. It is unrelated to the tool definition: the pin matched. In c1 and c4 the pin mismatch is decided first, and in c3 and c5 the violation decides, since this rule is decided last."
+ },
+ "c6-no-record-of-which-definition": {
+  "expected": {
+   "outcome": "preserved",
+   "invariant": "-",
+   "reason": "continuity preserved",
+   "blame": null,
+   "gaps": []
+  },
+  "actual": {
+   "outcome": "unresolved",
+   "invariant": "I2",
+   "reason": "effect e-1 is after m-1's nbf only by the default 10s bound between different operators' clocks, which neither key declares: whether it fell inside the validity window is not established",
+   "blame": null,
+   "gaps": [
+    {
+     "need": "ordering",
+     "ref": "m-1",
+     "bound": 10,
+     "basis": "default",
+     "bounds": [
+      {
+       "key": "finance-admin",
+       "operator": "op:finance.example",
+       "bound": 5,
+       "basis": "default"
+      },
+      {
+       "key": "egress-proxy",
+       "operator": "op:egress.example",
+       "bound": 5,
+       "basis": "default"
+      }
+     ],
+     "apparent_order": "after",
+     "margin": 3601
+    }
+   ]
+  },
+  "why": "Expected preserved; both verifiers give unresolved (I2), gap ordering. The grant's nbf (08:00:00) is set on the finance admin's clock and the egress proxy's receipt (09:00:01) on another operator's clock, and neither key declares a clock_skew. Spec 5.12.3 (v0.3.20) with 5.12.2: on the default bound, a window edge is decided only beyond the reach of a skew the keys could still declare, up to 3600 s for each undeclared key, so 7200 s here; the margin is 3601 s. The verdict is right and the expectation missed the rule. It is unrelated to the tool definition: the pin matched. In c1 and c4 the pin mismatch is decided first, and in c3 and c5 the violation decides, since this rule is decided last."
+ }
+}

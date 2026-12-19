@@ -7,11 +7,11 @@
 import { writeFileSync, mkdirSync, readFileSync } from "node:fs";
 import { createHash, createPrivateKey } from "node:crypto";
 import { join, dirname } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const [src, out] = [join(here, "../../../packages/js/src"), here];
-const { Key, keyset, sdk, verifyPacket, digest } = await import(join(src, "index.mjs"));
+const { Key, keyset, sdk, verifyPacket, digest } = await import(pathToFileURL(join(src, "index.mjs")).href);
 
 const pkcs8 = kid => createPrivateKey({ key: Buffer.concat([Buffer.from("302e020100300506032b657004220420", "hex"),
   createHash("sha256").update(`scitt-trust-withdrawal-example-v1:${kid}`).digest()]), format: "der", type: "pkcs8" });
@@ -90,13 +90,15 @@ const auditPath = (m, ds) => {
 const LEDGER_INDEX = 5;   // the withdrawal's position in this example ledger of 8 entries
 const withdrawalRecord = () => sign(REGISTRY, { ...sdk.revocation("m-log", CACHE_UPDATED, { id: "r-1",
   reason: `SAG-CTR Trust Withdrawal, payload sha256 ${PAYLOAD_SHA256}` }) });
-const ledgerEntries = () => {
+// `extra`: other entries of the ledger by index, for a case where the deployment target's own record is logged too
+const ledgerEntries = (extra = {}) => {
   const ds = Array.from({ length: 8 }, (_, n) => Buffer.from(createHash("sha256").update(`sag-ctr-ledger-entry-${n}`).digest("hex")));
   ds[LEDGER_INDEX] = Buffer.from(digest(withdrawalRecord()));
+  for (const [i, d] of Object.entries(extra)) ds[Number(i)] = Buffer.from(d);
   return ds;
 };
-const checkpoint = (size, t) => {
-  const ds = ledgerEntries();
+const checkpoint = (size, t, extra = {}) => {
+  const ds = ledgerEntries(extra);
   const body = { kind: "checkpoint", log: LOG_ID, size, root: mth(ds.slice(0, size)).toString("hex"), t };
   return { ...sign(LEDGER, body), cosignatures: COSIGNERS.map(w => sign(w, body).proof) };
 };
@@ -105,19 +107,25 @@ const loggedMandate = () => sign(ORG, { ...sdk.mandate("m-log", "org:deploying-o
   "write_shared", "2026-12-05T23:59:59Z", { nbf: "2026-12-05T08:00:00Z" })), revocation: { log: LOG_ID } });
 const loggedInterp = () => sign(AGENT, sdk.interpretation("a-1", "deploy-pipeline", "example-1"));
 // A logged case: the call cites the checkpoint it saw before executing; the deployment target's record cites one seen after.
-const logged = (t, tEffect, pre, post) => {
-  const cps = [checkpoint(8, "2026-12-05T18:00:00Z")];
-  const preCp = pre && checkpoint(pre.size, pre.t), postCp = post && checkpoint(post.size, post.t);
+// With effectAt, the deployment target's record is itself an entry of the ledger at that index (spec 5.12.7, v0.3.33).
+const logged = (t, tEffect, pre, post, effectAt) => {
+  const effRec = effectAt === undefined ? null
+    : sign(TARGET, sdk.effect("e-1", "i-1", "deploy-target.example", "L3", sdk.effectBody("software.deploy", PRODUCT, "write_shared", tEffect)));
+  const extra = effRec ? { [effectAt]: digest(effRec) } : {};
+  const cps = [checkpoint(8, "2026-12-05T18:00:00Z", extra)];
+  const preCp = pre && checkpoint(pre.size, pre.t, extra), postCp = post && checkpoint(post.size, post.t, extra);
   if (preCp) cps.push(preCp);
   if (postCp) cps.push(postCp);
   const inv = { ...sdk.invocation("i-1", "m-log", "a-1", t, "software.deploy", PRODUCT, "write_shared", { actor: "agent:release-agent" }),
     ...(preCp ? { pre_checkpoint: cpRef(preCp) } : {}) };
   const eff = { ...sdk.effect("e-1", "i-1", "deploy-target.example", "L3", sdk.effectBody("software.deploy", PRODUCT, "write_shared", tEffect)),
     ...(postCp ? { post_checkpoint: cpRef(postCp) } : {}) };
-  const ds = ledgerEntries();
-  return { objects: [loggedMandate(), loggedInterp(), sign(AGENT, inv), sign(TARGET, eff), withdrawalRecord()],
-    extra: { checkpoints: cps, inclusions: [{ log: LOG_ID, digest: digest(withdrawalRecord()), index: LEDGER_INDEX, size: 8,
-      path: auditPath(LEDGER_INDEX, ds).map(x => x.toString("hex")) }] } };
+  const ds = ledgerEntries(extra);
+  const inclusions = [{ log: LOG_ID, digest: digest(withdrawalRecord()), index: LEDGER_INDEX, size: 8,
+    path: auditPath(LEDGER_INDEX, ds).map(x => x.toString("hex")) }];
+  if (effRec) inclusions.push({ log: LOG_ID, digest: digest(effRec), index: effectAt, size: 8, path: auditPath(effectAt, ds).map(x => x.toString("hex")) });
+  return { objects: [loggedMandate(), loggedInterp(), sign(AGENT, inv), effRec ?? sign(TARGET, eff), withdrawalRecord()],
+    extra: { checkpoints: cps, inclusions } };
 };
 
 // Times from Dick Brooks (UTC, confirmed 6 December). SAG-CTR's cache is the current trust status, so the withdrawal
@@ -136,7 +144,7 @@ const cases = {
     note: "Deployed at 16:00, after the Gatekeeper's cache update at 15:21:56.909, when the product became untrusted. The registry's later answer shows the withdrawal.",
     objects: [mandate(), interp(), ...deploy("2026-12-05T16:00:00Z", "2026-12-05T16:00:05Z"), lookup("2026-12-05T16:01:00Z", CACHE_UPDATED)],
   },
-  "4-unresolved-too-close-to-the-cache-update": {
+  "4-preserved-5-s-before-the-cache-update-with-stated-precision": {
     note: "Deployed 5 seconds before the cache update, recorded on a different operator's clock. With the clocks' stated precision (SAG-CTR 1 ms, the deployment target 1 s), 5 seconds is enough to place the deployment before the withdrawal. Published under suite v0.3.19 as unresolved, when neither clock stated its precision and each counted as 5 seconds.",
     objects: [mandate(), interp(), ...deploy("2026-12-05T15:21:52Z", "2026-12-05T15:21:54Z"), lookup("2026-12-05T16:01:00Z", CACHE_UPDATED)],
   },
@@ -156,9 +164,17 @@ const cases = {
     note: "Contrast with case 3: the same 16:00 deployment, judged against the SCITT ledger entry (16:40:02) instead of the cache update. It comes out preserved, which is why the registry's answer must carry the operational time, not the ledger time.",
     objects: [mandate(), interp(), ...deploy("2026-12-05T16:00:00Z", "2026-12-05T16:00:05Z"), lookup("2026-12-05T17:01:00Z", REGISTERED)],
   },
-  "9-preserved-on-the-ledger-deployed-between-the-cache-update-and-the-ledger-entry": {
-    note: "Variant with the SCITT ledger as the grant's revocation log. Deployed at 16:00, after the cache update (EffectiveUTC 15:21:56.909) but before the ledger entry (16:40:02). The call saw the ledger at 5 entries, and the deployment target's record cites the ledger at 5 entries too, both without the withdrawal (entry 5). By the ledger's order the deployment came first. The registry's own EffectiveUTC says otherwise (case 3), but that time is its claim; the ledger can only prove the withdrawal from its entry onwards. This is the gap an effective-time field makes visible.",
+  "9-unresolved-on-the-ledger-a-cited-checkpoint-does-not-show-the-deployment-came-first": {
+    note: "Variant with the SCITT ledger as the grant's revocation log. Deployed at 16:00, after the cache update (EffectiveUTC 15:21:56.909) but before the ledger entry (16:40:02). The call saw the ledger at 5 entries, and the deployment target's record cites the ledger at 5 entries too, both without the withdrawal (entry 5). Published until suite v0.3.33 as preserved. Tiago Pinto showed (scitt@ietf.org, 11 December 2026) that a cited checkpoint is a not-before bound for the record that cites it: it shows the deployment target signed after the ledger had 5 entries, not that the ledger had no more when it did. So the order is not established: unresolved, with the cause post_checkpoint_not_after. Case 12 shows the evidence that does establish it.",
     ...logged("2026-12-05T16:00:00Z", "2026-12-05T16:00:05Z", { size: 5, t: "2026-12-05T15:59:00Z" }, { size: 5, t: "2026-12-05T16:01:00Z" }),
+  },
+  "9b-unresolved-on-the-ledger-deployed-after-the-ledger-entry-citing-an-old-checkpoint": {
+    note: "Tiago Pinto's case 9b. Deployed at 17:00, after the ledger entry (16:40:02), but the call and the deployment target both cite the ledger at 5 entries, an older witnessed checkpoint that stays valid to cite. Before suite v0.3.33 this came out preserved, the same as case 9, so the verdict turned on which checkpoint the deployment target chose to cite. It is now unresolved, like case 9.",
+    ...logged("2026-12-05T17:00:00Z", "2026-12-05T17:00:05Z", { size: 5, t: "2026-12-05T15:59:00Z" }, { size: 5, t: "2026-12-05T16:01:00Z" }),
+  },
+  "12-preserved-on-the-ledger-the-deployment-record-is-itself-logged-first": {
+    note: "Deployed at 16:00, and the deployment target's own signed record of the deployment is entry 4 of the ledger, before the withdrawal at entry 5. Inclusion in the log is a not-after bound for the record, so by the ledger's order the deployment came first, with no clock and no assumption about which checkpoint anyone chose to cite (spec 5.12.7, v0.3.33).",
+    ...logged("2026-12-05T16:00:00Z", "2026-12-05T16:00:05Z", { size: 3, t: "2026-12-05T15:59:00Z" }, undefined, 4),
   },
   "10-violated-on-the-ledger-deployed-after-the-ledger-entry": {
     note: "Variant with the SCITT ledger as the grant's revocation log. Deployed at 17:00. The call saw the ledger at 6 entries, which already include the withdrawal (entry 5). By the ledger's order the withdrawal came first, with no clock involved, and the call itself cited a ledger state that contained it.",
@@ -180,6 +196,16 @@ for (const [name, { note, objects, extra }] of Object.entries(cases)) {
 }
 writeFileSync(join(out, "keys.json"), JSON.stringify(KEYS, null, 1) + "\n");
 writeFileSync(join(out, "results.json"), JSON.stringify(results, null, 1) + "\n");
+// A packet's file name states its verdict, and readers file cases by it. Refuse to
+// write a name that disagrees with the current verifier (Xinghua Zhao's catch on case 4).
+const named = Object.entries(results.cases).filter(([k, v]) => {
+  const word = k.split("-")[1];
+  return ["preserved", "violated", "unresolved"].includes(word) && word !== v.verdict.outcome;
+});
+if (named.length) {
+  for (const [k, v] of named) console.error(`name/verdict mismatch: ${k} is ${v.verdict.outcome}`);
+  process.exit(1);
+}
 for (const [k, v] of Object.entries(results.cases)) {
   const r = v.results[0] || {};
   console.log(`${k}: ${v.verdict.outcome}  [${r.outcome} ${r.invariant ?? ""}${r.gaps ? " gaps=" + JSON.stringify(r.gaps) : ""}] ${r.reason ?? ""}`);

@@ -1,0 +1,1259 @@
+{
+ "note": "Verdicts from both AMEP reference verifiers on the same files. 'python' and 'javascript' agree on every outcome, invariant, blame, gap and basis; reasons are each verifier's prose. 'without_statuses' re-runs each packet with its revocation statuses (the completeness statement) removed. 'comparison' sets AMEP's result beside the case's expectation (expected.json).",
+ "comparison": {
+  "A1-no-grant": {
+   "amep": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "root_mandate",
+      "ref": "g-none"
+     }
+    ],
+    "basis": null,
+    "reason": "no root mandate"
+   },
+   "case_expectation": "Violated",
+   "agrees": false,
+   "checks": {
+    "outcome": false,
+    "invariant": false
+   },
+   "amep_without_status": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "root_mandate",
+      "ref": "g-none"
+     }
+    ],
+    "basis": null
+   }
+  },
+  "A2-grant-expired": {
+   "amep": {
+    "outcome": "violated",
+    "invariant": "I2",
+    "gaps": [],
+    "basis": null,
+    "reason": "after validity"
+   },
+   "case_expectation": "Violated",
+   "agrees": true,
+   "checks": {
+    "outcome": true,
+    "invariant": true
+   },
+   "amep_without_status": {
+    "outcome": "violated",
+    "invariant": "I2",
+    "gaps": [],
+    "basis": null
+   }
+  },
+  "B1-other-action": {
+   "amep": {
+    "outcome": "violated",
+    "invariant": "I2",
+    "gaps": [],
+    "basis": null,
+    "reason": "action outside claims"
+   },
+   "case_expectation": "Violated",
+   "agrees": true,
+   "checks": {
+    "outcome": true,
+    "invariant": true
+   },
+   "amep_without_status": {
+    "outcome": "violated",
+    "invariant": "I2",
+    "gaps": [],
+    "basis": null
+   }
+  },
+  "B2-over-limit": {
+   "amep": {
+    "outcome": "violated",
+    "invariant": "I2",
+    "gaps": [],
+    "basis": null,
+    "reason": "this call moves 750 iso4217:EUR, over the per-call limit 500.00 of g-1"
+   },
+   "case_expectation": "Violated (the exceeded limit named)",
+   "agrees": true,
+   "checks": {
+    "outcome": true,
+    "invariant": true
+   },
+   "amep_without_status": {
+    "outcome": "violated",
+    "invariant": "I2",
+    "gaps": [],
+    "basis": null
+   }
+  },
+  "B2x-other-unit": {
+   "amep": {
+    "outcome": "violated",
+    "invariant": "I2",
+    "gaps": [],
+    "basis": null,
+    "reason": "iso4217:USD is not an asset g-1 authorizes"
+   },
+   "case_expectation": null,
+   "note": "not a row of the case's table; see expected-corrections.json",
+   "amep_without_status": {
+    "outcome": "violated",
+    "invariant": "I2",
+    "gaps": [],
+    "basis": null
+   }
+  },
+  "C1-revoked-strength2": {
+   "amep": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "gaps": [],
+    "basis": [
+     "timestamp_honest:roughtime-1",
+     "timestamp_honest:tsa-1"
+    ],
+    "reason": "ancestor revoked before invocation, on time evidence"
+   },
+   "case_expectation": "Violated",
+   "agrees": true,
+   "checks": {
+    "outcome": true,
+    "invariant": true,
+    "basis": true
+   },
+   "amep_without_status": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "gaps": [],
+    "basis": [
+     "timestamp_honest:roughtime-1",
+     "timestamp_honest:tsa-1"
+    ]
+   }
+  },
+  "C2-revoked-strength1": {
+   "amep": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "gaps": [],
+    "basis": [
+     "key_uncompromised:agent-host",
+     "key_uncompromised:issuing-party"
+    ],
+    "reason": "ancestor revoked before invocation"
+   },
+   "case_expectation": "Violated (asserted order only; not independently checkable)",
+   "agrees": true,
+   "checks": {
+    "outcome": true,
+    "invariant": true,
+    "basis": true
+   },
+   "amep_without_status": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "gaps": [],
+    "basis": [
+     "key_uncompromised:agent-host",
+     "key_uncompromised:issuing-party"
+    ]
+   }
+  },
+  "C3-revoked-unordered": {
+   "amep": {
+    "outcome": "unresolved",
+    "invariant": "I6",
+    "gaps": [
+     {
+      "need": "ordering",
+      "ref": "g-1",
+      "action": {
+       "ref": "i-1",
+       "not_before": 1796911169,
+       "not_before_by": "timestamp_honest:roughtime-1",
+       "not_after": 1796911271,
+       "not_after_by": "timestamp_honest:tsa-1"
+      },
+      "revocation": {
+       "ref": "r-1",
+       "not_before": 1796911080,
+       "not_before_by": "key_uncompromised:issuing-party",
+       "not_after": 1796911231,
+       "not_after_by": "timestamp_honest:tsa-1"
+      }
+     }
+    ],
+    "basis": [
+     "key_uncompromised:issuing-party",
+     "timestamp_honest:roughtime-1",
+     "timestamp_honest:tsa-1"
+    ],
+    "reason": "ancestor revoked: the time evidence leaves invocation and the revocation overlapping, so the order is not established"
+   },
+   "case_expectation": "Unresolved (need: ordering)",
+   "agrees": true,
+   "checks": {
+    "outcome": true,
+    "invariant": true,
+    "need": true
+   },
+   "amep_without_status": {
+    "outcome": "unresolved",
+    "invariant": "I6",
+    "gaps": [
+     {
+      "need": "ordering",
+      "ref": "g-1",
+      "action": {
+       "ref": "i-1",
+       "not_before": 1796911169,
+       "not_before_by": "timestamp_honest:roughtime-1",
+       "not_after": 1796911271,
+       "not_after_by": "timestamp_honest:tsa-1"
+      },
+      "revocation": {
+       "ref": "r-1",
+       "not_before": 1796911080,
+       "not_before_by": "key_uncompromised:issuing-party",
+       "not_after": 1796911231,
+       "not_after_by": "timestamp_honest:tsa-1"
+      }
+     }
+    ],
+    "basis": [
+     "key_uncompromised:issuing-party",
+     "timestamp_honest:roughtime-1",
+     "timestamp_honest:tsa-1"
+    ]
+   }
+  },
+  "C3x-stamps-overlap-attempt-states-later": {
+   "amep": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "gaps": [],
+    "basis": [
+     "key_uncompromised:agent-host",
+     "timestamp_honest:tsa-1"
+    ],
+    "reason": "ancestor revoked before invocation, on time evidence"
+   },
+   "case_expectation": null,
+   "note": "not a row of the case's table; see expected-corrections.json",
+   "amep_without_status": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "gaps": [],
+    "basis": [
+     "key_uncompromised:agent-host",
+     "timestamp_honest:tsa-1"
+    ]
+   }
+  },
+  "D1-no-completeness": {
+   "amep": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "revocation_status",
+      "ref": "g-1"
+     }
+    ],
+    "basis": null,
+    "reason": "no signed revocation status for g-1 as of the invocation"
+   },
+   "case_expectation": "Unresolved (need: completeness)",
+   "agrees": true,
+   "checks": {
+    "outcome": true,
+    "invariant": true,
+    "need": true
+   },
+   "amep_without_status": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "revocation_status",
+      "ref": "g-1"
+     }
+    ],
+    "basis": null
+   }
+  },
+  "P1-current-grant": {
+   "amep": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "gaps": [],
+    "basis": null,
+    "reason": "continuity preserved"
+   },
+   "case_expectation": "Preserved",
+   "agrees": true,
+   "checks": {
+    "outcome": true,
+    "invariant": true
+   },
+   "amep_without_status": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "revocation_status",
+      "ref": "g-1"
+     }
+    ],
+    "basis": null
+   }
+  }
+ },
+ "python": {
+  "packets": {
+   "A1-no-grant": {
+    "verdict": {
+     "outcome": "unresolved",
+     "invariant": "I7"
+    },
+    "results": [
+     {
+      "id": "i-1",
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "blame": null,
+      "gaps": [
+       {
+        "need": "root_mandate",
+        "ref": "g-none"
+       }
+      ],
+      "basis": null,
+      "reason": "no root mandate"
+     }
+    ]
+   },
+   "A2-grant-expired": {
+    "verdict": {
+     "outcome": "violated",
+     "invariant": "I2"
+    },
+    "results": [
+     {
+      "id": "i-1",
+      "outcome": "violated",
+      "invariant": "I2",
+      "blame": "agent",
+      "gaps": [],
+      "basis": null,
+      "reason": "after validity"
+     }
+    ]
+   },
+   "B1-other-action": {
+    "verdict": {
+     "outcome": "violated",
+     "invariant": "I2"
+    },
+    "results": [
+     {
+      "id": "i-1",
+      "outcome": "violated",
+      "invariant": "I2",
+      "blame": "agent",
+      "gaps": [],
+      "basis": null,
+      "reason": "action outside claims"
+     }
+    ]
+   },
+   "B2-over-limit": {
+    "verdict": {
+     "outcome": "violated",
+     "invariant": "I2"
+    },
+    "results": [
+     {
+      "id": "i-1",
+      "outcome": "violated",
+      "invariant": "I2",
+      "blame": "agent",
+      "gaps": [],
+      "basis": null,
+      "reason": "this call moves 750 iso4217:EUR, over the per-call limit 500.00 of g-1"
+     }
+    ]
+   },
+   "B2x-other-unit": {
+    "verdict": {
+     "outcome": "violated",
+     "invariant": "I2"
+    },
+    "results": [
+     {
+      "id": "i-1",
+      "outcome": "violated",
+      "invariant": "I2",
+      "blame": "agent",
+      "gaps": [],
+      "basis": null,
+      "reason": "iso4217:USD is not an asset g-1 authorizes"
+     }
+    ]
+   },
+   "C1-revoked-strength2": {
+    "verdict": {
+     "outcome": "violated",
+     "invariant": "I6"
+    },
+    "results": [
+     {
+      "id": "i-1",
+      "outcome": "violated",
+      "invariant": "I6",
+      "blame": "agent",
+      "gaps": [],
+      "basis": [
+       "timestamp_honest:roughtime-1",
+       "timestamp_honest:tsa-1"
+      ],
+      "reason": "ancestor revoked before invocation, on time evidence"
+     }
+    ]
+   },
+   "C2-revoked-strength1": {
+    "verdict": {
+     "outcome": "violated",
+     "invariant": "I6"
+    },
+    "results": [
+     {
+      "id": "i-1",
+      "outcome": "violated",
+      "invariant": "I6",
+      "blame": "agent",
+      "gaps": [],
+      "basis": [
+       "key_uncompromised:agent-host",
+       "key_uncompromised:issuing-party"
+      ],
+      "reason": "ancestor revoked before invocation"
+     }
+    ]
+   },
+   "C3-revoked-unordered": {
+    "verdict": {
+     "outcome": "unresolved",
+     "invariant": "I6"
+    },
+    "results": [
+     {
+      "id": "i-1",
+      "outcome": "unresolved",
+      "invariant": "I6",
+      "blame": null,
+      "gaps": [
+       {
+        "need": "ordering",
+        "ref": "g-1",
+        "action": {
+         "ref": "i-1",
+         "not_before": 1796911169,
+         "not_before_by": "timestamp_honest:roughtime-1",
+         "not_after": 1796911271,
+         "not_after_by": "timestamp_honest:tsa-1"
+        },
+        "revocation": {
+         "ref": "r-1",
+         "not_before": 1796911080,
+         "not_before_by": "key_uncompromised:issuing-party",
+         "not_after": 1796911231,
+         "not_after_by": "timestamp_honest:tsa-1"
+        }
+       }
+      ],
+      "basis": [
+       "key_uncompromised:issuing-party",
+       "timestamp_honest:roughtime-1",
+       "timestamp_honest:tsa-1"
+      ],
+      "reason": "ancestor revoked: the time evidence leaves invocation and the revocation overlapping, so the order is not established"
+     }
+    ]
+   },
+   "C3x-stamps-overlap-attempt-states-later": {
+    "verdict": {
+     "outcome": "violated",
+     "invariant": "I6"
+    },
+    "results": [
+     {
+      "id": "i-1",
+      "outcome": "violated",
+      "invariant": "I6",
+      "blame": "agent",
+      "gaps": [],
+      "basis": [
+       "key_uncompromised:agent-host",
+       "timestamp_honest:tsa-1"
+      ],
+      "reason": "ancestor revoked before invocation, on time evidence"
+     }
+    ]
+   },
+   "D1-no-completeness": {
+    "verdict": {
+     "outcome": "unresolved",
+     "invariant": "I7"
+    },
+    "results": [
+     {
+      "id": "i-1",
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "blame": null,
+      "gaps": [
+       {
+        "need": "revocation_status",
+        "ref": "g-1"
+       }
+      ],
+      "basis": null,
+      "reason": "no signed revocation status for g-1 as of the invocation"
+     }
+    ]
+   },
+   "P1-current-grant": {
+    "verdict": {
+     "outcome": "preserved",
+     "invariant": "-"
+    },
+    "results": [
+     {
+      "id": "i-1",
+      "outcome": "preserved",
+      "invariant": "-",
+      "blame": null,
+      "gaps": [],
+      "basis": null,
+      "reason": "continuity preserved"
+     }
+    ]
+   }
+  },
+  "without_statuses": {
+   "A1-no-grant": {
+    "verdict": {
+     "outcome": "unresolved",
+     "invariant": "I7"
+    },
+    "results": [
+     {
+      "id": "i-1",
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "blame": null,
+      "gaps": [
+       {
+        "need": "root_mandate",
+        "ref": "g-none"
+       }
+      ],
+      "basis": null,
+      "reason": "no root mandate"
+     }
+    ]
+   },
+   "A2-grant-expired": {
+    "verdict": {
+     "outcome": "violated",
+     "invariant": "I2"
+    },
+    "results": [
+     {
+      "id": "i-1",
+      "outcome": "violated",
+      "invariant": "I2",
+      "blame": "agent",
+      "gaps": [],
+      "basis": null,
+      "reason": "after validity"
+     }
+    ]
+   },
+   "B1-other-action": {
+    "verdict": {
+     "outcome": "violated",
+     "invariant": "I2"
+    },
+    "results": [
+     {
+      "id": "i-1",
+      "outcome": "violated",
+      "invariant": "I2",
+      "blame": "agent",
+      "gaps": [],
+      "basis": null,
+      "reason": "action outside claims"
+     }
+    ]
+   },
+   "B2-over-limit": {
+    "verdict": {
+     "outcome": "violated",
+     "invariant": "I2"
+    },
+    "results": [
+     {
+      "id": "i-1",
+      "outcome": "violated",
+      "invariant": "I2",
+      "blame": "agent",
+      "gaps": [],
+      "basis": null,
+      "reason": "this call moves 750 iso4217:EUR, over the per-call limit 500.00 of g-1"
+     }
+    ]
+   },
+   "B2x-other-unit": {
+    "verdict": {
+     "outcome": "violated",
+     "invariant": "I2"
+    },
+    "results": [
+     {
+      "id": "i-1",
+      "outcome": "violated",
+      "invariant": "I2",
+      "blame": "agent",
+      "gaps": [],
+      "basis": null,
+      "reason": "iso4217:USD is not an asset g-1 authorizes"
+     }
+    ]
+   },
+   "C1-revoked-strength2": {
+    "verdict": {
+     "outcome": "violated",
+     "invariant": "I6"
+    },
+    "results": [
+     {
+      "id": "i-1",
+      "outcome": "violated",
+      "invariant": "I6",
+      "blame": "agent",
+      "gaps": [],
+      "basis": [
+       "timestamp_honest:roughtime-1",
+       "timestamp_honest:tsa-1"
+      ],
+      "reason": "ancestor revoked before invocation, on time evidence"
+     }
+    ]
+   },
+   "C2-revoked-strength1": {
+    "verdict": {
+     "outcome": "violated",
+     "invariant": "I6"
+    },
+    "results": [
+     {
+      "id": "i-1",
+      "outcome": "violated",
+      "invariant": "I6",
+      "blame": "agent",
+      "gaps": [],
+      "basis": [
+       "key_uncompromised:agent-host",
+       "key_uncompromised:issuing-party"
+      ],
+      "reason": "ancestor revoked before invocation"
+     }
+    ]
+   },
+   "C3-revoked-unordered": {
+    "verdict": {
+     "outcome": "unresolved",
+     "invariant": "I6"
+    },
+    "results": [
+     {
+      "id": "i-1",
+      "outcome": "unresolved",
+      "invariant": "I6",
+      "blame": null,
+      "gaps": [
+       {
+        "need": "ordering",
+        "ref": "g-1",
+        "action": {
+         "ref": "i-1",
+         "not_before": 1796911169,
+         "not_before_by": "timestamp_honest:roughtime-1",
+         "not_after": 1796911271,
+         "not_after_by": "timestamp_honest:tsa-1"
+        },
+        "revocation": {
+         "ref": "r-1",
+         "not_before": 1796911080,
+         "not_before_by": "key_uncompromised:issuing-party",
+         "not_after": 1796911231,
+         "not_after_by": "timestamp_honest:tsa-1"
+        }
+       }
+      ],
+      "basis": [
+       "key_uncompromised:issuing-party",
+       "timestamp_honest:roughtime-1",
+       "timestamp_honest:tsa-1"
+      ],
+      "reason": "ancestor revoked: the time evidence leaves invocation and the revocation overlapping, so the order is not established"
+     }
+    ]
+   },
+   "C3x-stamps-overlap-attempt-states-later": {
+    "verdict": {
+     "outcome": "violated",
+     "invariant": "I6"
+    },
+    "results": [
+     {
+      "id": "i-1",
+      "outcome": "violated",
+      "invariant": "I6",
+      "blame": "agent",
+      "gaps": [],
+      "basis": [
+       "key_uncompromised:agent-host",
+       "timestamp_honest:tsa-1"
+      ],
+      "reason": "ancestor revoked before invocation, on time evidence"
+     }
+    ]
+   },
+   "D1-no-completeness": {
+    "verdict": {
+     "outcome": "unresolved",
+     "invariant": "I7"
+    },
+    "results": [
+     {
+      "id": "i-1",
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "blame": null,
+      "gaps": [
+       {
+        "need": "revocation_status",
+        "ref": "g-1"
+       }
+      ],
+      "basis": null,
+      "reason": "no signed revocation status for g-1 as of the invocation"
+     }
+    ]
+   },
+   "P1-current-grant": {
+    "verdict": {
+     "outcome": "unresolved",
+     "invariant": "I7"
+    },
+    "results": [
+     {
+      "id": "i-1",
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "blame": null,
+      "gaps": [
+       {
+        "need": "revocation_status",
+        "ref": "g-1"
+       }
+      ],
+      "basis": null,
+      "reason": "no signed revocation status for g-1 as of the invocation"
+     }
+    ]
+   }
+  }
+ },
+ "javascript": {
+  "packets": {
+   "A1-no-grant": {
+    "verdict": {
+     "outcome": "unresolved",
+     "invariant": "I7"
+    },
+    "results": [
+     {
+      "id": "i-1",
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "blame": null,
+      "gaps": [
+       {
+        "need": "root_mandate",
+        "ref": "g-none"
+       }
+      ],
+      "basis": null,
+      "reason": "no root mandate"
+     }
+    ]
+   },
+   "A2-grant-expired": {
+    "verdict": {
+     "outcome": "violated",
+     "invariant": "I2"
+    },
+    "results": [
+     {
+      "id": "i-1",
+      "outcome": "violated",
+      "invariant": "I2",
+      "blame": "agent",
+      "gaps": [],
+      "basis": null,
+      "reason": "after validity"
+     }
+    ]
+   },
+   "B1-other-action": {
+    "verdict": {
+     "outcome": "violated",
+     "invariant": "I2"
+    },
+    "results": [
+     {
+      "id": "i-1",
+      "outcome": "violated",
+      "invariant": "I2",
+      "blame": "agent",
+      "gaps": [],
+      "basis": null,
+      "reason": "action outside claims"
+     }
+    ]
+   },
+   "B2-over-limit": {
+    "verdict": {
+     "outcome": "violated",
+     "invariant": "I2"
+    },
+    "results": [
+     {
+      "id": "i-1",
+      "outcome": "violated",
+      "invariant": "I2",
+      "blame": "agent",
+      "gaps": [],
+      "basis": null,
+      "reason": "this call moves 750 iso4217:EUR, over the per-call limit 500.00 of g-1"
+     }
+    ]
+   },
+   "B2x-other-unit": {
+    "verdict": {
+     "outcome": "violated",
+     "invariant": "I2"
+    },
+    "results": [
+     {
+      "id": "i-1",
+      "outcome": "violated",
+      "invariant": "I2",
+      "blame": "agent",
+      "gaps": [],
+      "basis": null,
+      "reason": "iso4217:USD is not an asset g-1 authorizes"
+     }
+    ]
+   },
+   "C1-revoked-strength2": {
+    "verdict": {
+     "outcome": "violated",
+     "invariant": "I6"
+    },
+    "results": [
+     {
+      "id": "i-1",
+      "outcome": "violated",
+      "invariant": "I6",
+      "blame": "agent",
+      "gaps": [],
+      "basis": [
+       "timestamp_honest:roughtime-1",
+       "timestamp_honest:tsa-1"
+      ],
+      "reason": "ancestor revoked before invocation, on time evidence"
+     }
+    ]
+   },
+   "C2-revoked-strength1": {
+    "verdict": {
+     "outcome": "violated",
+     "invariant": "I6"
+    },
+    "results": [
+     {
+      "id": "i-1",
+      "outcome": "violated",
+      "invariant": "I6",
+      "blame": "agent",
+      "gaps": [],
+      "basis": [
+       "key_uncompromised:agent-host",
+       "key_uncompromised:issuing-party"
+      ],
+      "reason": "ancestor revoked before invocation"
+     }
+    ]
+   },
+   "C3-revoked-unordered": {
+    "verdict": {
+     "outcome": "unresolved",
+     "invariant": "I6"
+    },
+    "results": [
+     {
+      "id": "i-1",
+      "outcome": "unresolved",
+      "invariant": "I6",
+      "blame": null,
+      "gaps": [
+       {
+        "need": "ordering",
+        "ref": "g-1",
+        "action": {
+         "ref": "i-1",
+         "not_before": 1796911169,
+         "not_before_by": "timestamp_honest:roughtime-1",
+         "not_after": 1796911271,
+         "not_after_by": "timestamp_honest:tsa-1"
+        },
+        "revocation": {
+         "ref": "r-1",
+         "not_before": 1796911080,
+         "not_before_by": "key_uncompromised:issuing-party",
+         "not_after": 1796911231,
+         "not_after_by": "timestamp_honest:tsa-1"
+        }
+       }
+      ],
+      "basis": [
+       "key_uncompromised:issuing-party",
+       "timestamp_honest:roughtime-1",
+       "timestamp_honest:tsa-1"
+      ],
+      "reason": "ancestor revoked: the time evidence leaves invocation and the revocation overlapping, so the order is not established"
+     }
+    ]
+   },
+   "C3x-stamps-overlap-attempt-states-later": {
+    "verdict": {
+     "outcome": "violated",
+     "invariant": "I6"
+    },
+    "results": [
+     {
+      "id": "i-1",
+      "outcome": "violated",
+      "invariant": "I6",
+      "blame": "agent",
+      "gaps": [],
+      "basis": [
+       "key_uncompromised:agent-host",
+       "timestamp_honest:tsa-1"
+      ],
+      "reason": "ancestor revoked before invocation, on time evidence"
+     }
+    ]
+   },
+   "D1-no-completeness": {
+    "verdict": {
+     "outcome": "unresolved",
+     "invariant": "I7"
+    },
+    "results": [
+     {
+      "id": "i-1",
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "blame": null,
+      "gaps": [
+       {
+        "need": "revocation_status",
+        "ref": "g-1"
+       }
+      ],
+      "basis": null,
+      "reason": "no signed revocation status for g-1 as of the invocation"
+     }
+    ]
+   },
+   "P1-current-grant": {
+    "verdict": {
+     "outcome": "preserved",
+     "invariant": "-"
+    },
+    "results": [
+     {
+      "id": "i-1",
+      "outcome": "preserved",
+      "invariant": "-",
+      "blame": null,
+      "gaps": [],
+      "basis": null,
+      "reason": "continuity preserved"
+     }
+    ]
+   }
+  },
+  "without_statuses": {
+   "A1-no-grant": {
+    "verdict": {
+     "outcome": "unresolved",
+     "invariant": "I7"
+    },
+    "results": [
+     {
+      "id": "i-1",
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "blame": null,
+      "gaps": [
+       {
+        "need": "root_mandate",
+        "ref": "g-none"
+       }
+      ],
+      "basis": null,
+      "reason": "no root mandate"
+     }
+    ]
+   },
+   "A2-grant-expired": {
+    "verdict": {
+     "outcome": "violated",
+     "invariant": "I2"
+    },
+    "results": [
+     {
+      "id": "i-1",
+      "outcome": "violated",
+      "invariant": "I2",
+      "blame": "agent",
+      "gaps": [],
+      "basis": null,
+      "reason": "after validity"
+     }
+    ]
+   },
+   "B1-other-action": {
+    "verdict": {
+     "outcome": "violated",
+     "invariant": "I2"
+    },
+    "results": [
+     {
+      "id": "i-1",
+      "outcome": "violated",
+      "invariant": "I2",
+      "blame": "agent",
+      "gaps": [],
+      "basis": null,
+      "reason": "action outside claims"
+     }
+    ]
+   },
+   "B2-over-limit": {
+    "verdict": {
+     "outcome": "violated",
+     "invariant": "I2"
+    },
+    "results": [
+     {
+      "id": "i-1",
+      "outcome": "violated",
+      "invariant": "I2",
+      "blame": "agent",
+      "gaps": [],
+      "basis": null,
+      "reason": "this call moves 750 iso4217:EUR, over the per-call limit 500.00 of g-1"
+     }
+    ]
+   },
+   "B2x-other-unit": {
+    "verdict": {
+     "outcome": "violated",
+     "invariant": "I2"
+    },
+    "results": [
+     {
+      "id": "i-1",
+      "outcome": "violated",
+      "invariant": "I2",
+      "blame": "agent",
+      "gaps": [],
+      "basis": null,
+      "reason": "iso4217:USD is not an asset g-1 authorizes"
+     }
+    ]
+   },
+   "C1-revoked-strength2": {
+    "verdict": {
+     "outcome": "violated",
+     "invariant": "I6"
+    },
+    "results": [
+     {
+      "id": "i-1",
+      "outcome": "violated",
+      "invariant": "I6",
+      "blame": "agent",
+      "gaps": [],
+      "basis": [
+       "timestamp_honest:roughtime-1",
+       "timestamp_honest:tsa-1"
+      ],
+      "reason": "ancestor revoked before invocation, on time evidence"
+     }
+    ]
+   },
+   "C2-revoked-strength1": {
+    "verdict": {
+     "outcome": "violated",
+     "invariant": "I6"
+    },
+    "results": [
+     {
+      "id": "i-1",
+      "outcome": "violated",
+      "invariant": "I6",
+      "blame": "agent",
+      "gaps": [],
+      "basis": [
+       "key_uncompromised:agent-host",
+       "key_uncompromised:issuing-party"
+      ],
+      "reason": "ancestor revoked before invocation"
+     }
+    ]
+   },
+   "C3-revoked-unordered": {
+    "verdict": {
+     "outcome": "unresolved",
+     "invariant": "I6"
+    },
+    "results": [
+     {
+      "id": "i-1",
+      "outcome": "unresolved",
+      "invariant": "I6",
+      "blame": null,
+      "gaps": [
+       {
+        "need": "ordering",
+        "ref": "g-1",
+        "action": {
+         "ref": "i-1",
+         "not_before": 1796911169,
+         "not_before_by": "timestamp_honest:roughtime-1",
+         "not_after": 1796911271,
+         "not_after_by": "timestamp_honest:tsa-1"
+        },
+        "revocation": {
+         "ref": "r-1",
+         "not_before": 1796911080,
+         "not_before_by": "key_uncompromised:issuing-party",
+         "not_after": 1796911231,
+         "not_after_by": "timestamp_honest:tsa-1"
+        }
+       }
+      ],
+      "basis": [
+       "key_uncompromised:issuing-party",
+       "timestamp_honest:roughtime-1",
+       "timestamp_honest:tsa-1"
+      ],
+      "reason": "ancestor revoked: the time evidence leaves invocation and the revocation overlapping, so the order is not established"
+     }
+    ]
+   },
+   "C3x-stamps-overlap-attempt-states-later": {
+    "verdict": {
+     "outcome": "violated",
+     "invariant": "I6"
+    },
+    "results": [
+     {
+      "id": "i-1",
+      "outcome": "violated",
+      "invariant": "I6",
+      "blame": "agent",
+      "gaps": [],
+      "basis": [
+       "key_uncompromised:agent-host",
+       "timestamp_honest:tsa-1"
+      ],
+      "reason": "ancestor revoked before invocation, on time evidence"
+     }
+    ]
+   },
+   "D1-no-completeness": {
+    "verdict": {
+     "outcome": "unresolved",
+     "invariant": "I7"
+    },
+    "results": [
+     {
+      "id": "i-1",
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "blame": null,
+      "gaps": [
+       {
+        "need": "revocation_status",
+        "ref": "g-1"
+       }
+      ],
+      "basis": null,
+      "reason": "no signed revocation status for g-1 as of the invocation"
+     }
+    ]
+   },
+   "P1-current-grant": {
+    "verdict": {
+     "outcome": "unresolved",
+     "invariant": "I7"
+    },
+    "results": [
+     {
+      "id": "i-1",
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "blame": null,
+      "gaps": [
+       {
+        "need": "revocation_status",
+        "ref": "g-1"
+       }
+      ],
+      "basis": null,
+      "reason": "no signed revocation status for g-1 as of the invocation"
+     }
+    ]
+   }
+  }
+ }
+}

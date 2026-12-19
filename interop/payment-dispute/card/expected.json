@@ -1,0 +1,9 @@
+{
+ "_note": "Per payment (invocation id): outcome, deciding invariant, blame, and for unresolved results the gaps AMEP names. Written before the generator, from the spec and the verifier source, without running anything.",
+ "c1-within-mandate": {"i-1": ["preserved", "-", null, []]},
+ "c2-merchant-outside-mandate": {"i-1": ["violated", "I2", "agent", []]},
+ "c3-amount-raised-after-approval": {"i-1": ["violated", "I8", "agent", []]},
+ "c4-recurring-after-revocation": {"i-1": ["preserved", "-", null, []], "i-2": ["violated", "I6", "agent", []]},
+ "c5-cancelled-at-the-same-moment": {"i-1": ["preserved", "-", null, []], "i-2": ["unresolved", "I6", null, ["ordering"]]},
+ "c6-agent-platform-log-only": {"i-1": ["unresolved", "I10", null, ["independent_observer"]]}
+}
