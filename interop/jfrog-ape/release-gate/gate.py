@@ -3,17 +3,24 @@
   python3 gate.py --ape-evidence APE.json --verifier-keys VERIFIER-KEY.json --keys KEYS.json \
                   --accepted-mandate SCOPE.json [--accepted-mandate SCOPE-2.json ...] \
                   [--amep-verdict VERDICT-1.dsse.json --packet PACKET-1.json ...] \
-                  [--required-sessions REQUIRED.json]
+                  [--required-sessions REQUIRED.json] [--artifact FILE | --artifact-digest sha256:HEX]
 
 Each AMEP verdict is an in-toto statement whose subject is one session log (the same uri and digest as its entry in
 the APE evidence's sessionsLogs[]), and which names in predicate.mandate the owner's delegation scope it was judged
 against. --amep-verdict and --packet are given in pairs, in the same order. --accepted-mandate is a delegation scope
 this receiver judges against now, as stored: the gate uses the sha256 of the file's bytes and its content.
 
-Checks, in order. A failure ends with REFUSE (exit 3), before any policy decision; check 4 only selects:
+--artifact is the file being released (or --artifact-digest its sha256). APE's evidence subject is a DigestSet, and for
+an artifact it is the artifact digest, so the gate requires the file's sha256 to be one of the APE evidence's
+subject[].digest.sha256 values. Without either option the gate doesn't look at the artifact's bytes.
+
+Checks, in order. A failure ends with REFUSE (exit 3), before any policy decision; check 4 only selects. Without APE
+process evidence, or with arguments the gate can't use, it refuses too (never exit 2, which means HOLD):
   1. Signature: every verdict envelope verifies under a trusted verifier key (DSSE, Ed25519) and carries an AMEP verdict.
   2. Type: the APE statement carries agentic process evidence, has a subject, and every sessionsLogs[] entry has a
      digest.sha256.
+     Artifact: with --artifact or --artifact-digest, the artifact's sha256 is one of the APE subject[].digest.sha256.
+     Evidence about another file is not evidence about this release, the same as a verdict about another session.
   3. Session subject: every verdict's one subject digest.sha256 is one of the APE evidence's sessionsLogs[] digests. A
      verdict about any other session is refused, however valid it is.
   4. Mandate: a verdict whose predicate.mandate.digest.sha256 is not an accepted mandate is set aside, not used.
@@ -54,6 +61,15 @@ def refuse(msg: str) -> int:
     return 3
 
 
+class Parser(argparse.ArgumentParser):
+    """argparse exits 2 on a usage error, which a caller would read as HOLD. Refuse (exit 3) instead."""
+
+    def error(self, message):
+        self.print_usage(sys.stderr)
+        print(f"REFUSE {message}")
+        sys.exit(3)
+
+
 def departing_receipts(packet: dict, keys: dict, inv_id: str) -> list:
     """Which of a violated call's receipts departs: re-evaluate the call with each receipt on its own."""
     mine = [e for e in packet.get("effects", []) if e.get("invocation") == inv_id]
@@ -68,8 +84,11 @@ def departing_receipts(packet: dict, keys: dict, inv_id: str) -> list:
 
 
 def main(argv=None) -> int:
-    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--ape-evidence", required=True)
+    ap = Parser(description=__doc__.split("\n\n")[0])
+    ap.add_argument("--ape-evidence", help="the APE process evidence on the release (required; without it the gate refuses)")
+    art = ap.add_mutually_exclusive_group()
+    art.add_argument("--artifact", help="the artifact being released; its sha256 must be an APE subject digest")
+    art.add_argument("--artifact-digest", help="the released artifact's digest, as sha256:<hex>, instead of the file")
     ap.add_argument("--amep-verdict", action="append", default=[],
                     help="DSSE envelope around an AMEP verdict statement on one session log; paired with --packet")
     ap.add_argument("--verifier-keys", required=True, help="trusted verdict signers: JSON {keyid: Ed25519 public key hex}")
@@ -81,6 +100,17 @@ def main(argv=None) -> int:
     a = ap.parse_args(argv)
     if len(a.amep_verdict) != len(a.packet):
         return refuse(f"{len(a.amep_verdict)} verdict(s) but {len(a.packet)} packet(s): give them in pairs")
+    if not a.ape_evidence:
+        return refuse("no APE process evidence for this release: nothing declares which sessions it needs, so no "
+                      "verdict on its own can stand for them")
+    artifact_sha = None
+    if a.artifact:
+        artifact_sha = hashlib.sha256(open(a.artifact, "rb").read()).hexdigest()
+    elif a.artifact_digest is not None:
+        algo, _, hexd = a.artifact_digest.partition(":")
+        if algo != "sha256" or len(hexd) != 64 or any(ch not in "0123456789abcdef" for ch in hexd):
+            return refuse(f"--artifact-digest must be sha256:<64 lowercase hex>, not {a.artifact_digest}")
+        artifact_sha = hexd
 
     trusted = json.load(open(a.verifier_keys))
     keys = json.load(open(a.keys))
@@ -113,6 +143,20 @@ def main(argv=None) -> int:
         return refuse("a sessionsLogs[] entry has no digest.sha256, so no verdict can be bound to it")
     declared = {e["digest"]["sha256"]: e.get("uri", "") for e in logs}
 
+    # 2. Artifact
+    if artifact_sha is not None:
+        bound = [s.get("digest", {}).get("sha256") for s in ape["subject"] if isinstance(s, dict)]
+        bound = [d for d in bound if isinstance(d, str)]
+        name = a.artifact or "the released artifact"
+        if not bound:
+            return refuse(f"artifact: this APE evidence binds no subject by sha256 (its subject is "
+                          f"{', '.join(json.dumps(s.get('digest')) for s in ape['subject'])}), so it says nothing about "
+                          f"{name} (sha256 {artifact_sha})")
+        if artifact_sha not in bound:
+            return refuse(f"artifact: {name} has sha256 {artifact_sha}, but the APE evidence binds sha256 "
+                          f"{', '.join(bound)}: it is evidence about another file")
+        print(f"ok     artifact: sha256 {artifact_sha} is the APE evidence's subject")
+
     # 3. Session subject, 4. Mandate
     kept = []
     for n, env, st, ppath in verdicts:
@@ -140,7 +184,8 @@ def main(argv=None) -> int:
         rec = st["predicate"]
         data = open(ppath, "rb").read()
         if hashlib.sha256(data).hexdigest() != rec["packet"]["sha256"]:
-            return refuse(f"packet {n} is not the one verdict {n} names")
+            return refuse(f"packet {n} is not the one verdict {n} names: it has sha256 {hashlib.sha256(data).hexdigest()}, "
+                          f"the verdict commits to {rec['packet']['sha256']}")
         if hashlib.sha256(canon(keys)).hexdigest() != rec["keyset"]["sha256"]:
             return refuse(f"the key set is not the one verdict {n} names")
         packet = json.loads(data)
