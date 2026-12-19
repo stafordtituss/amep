@@ -97,5 +97,38 @@
   "operator": "did:aria:registry.example.test",
   "controller": "did:aria:registry.example.test",
   "clock_skew": 5
+ },
+ "did:aria:customer.example.test:payments-agent#delegation-key-1": {
+  "kid": "did:aria:customer.example.test:payments-agent#delegation-key-1",
+  "alg": "Ed25519",
+  "x": "d79f2cfae9dfb896967a59f644ce3910c6438d865c9441b2f00649dd3f42e3c3",
+  "roles": [
+   "issuer"
+  ],
+  "operator": "did:aria:customer.example.test:org",
+  "controller": "did:aria:customer.example.test:payments-agent",
+  "clock_skew": 5
+ },
+ "did:aria:customer.example.test:payables-agent#holder-key-1": {
+  "kid": "did:aria:customer.example.test:payables-agent#holder-key-1",
+  "alg": "Ed25519",
+  "x": "cab8f5ccd9c146f2b0c24bd5b2886773e8030f34d66e0465d598f9156b44aefd",
+  "roles": [
+   "host"
+  ],
+  "operator": "did:aria:customer.example.test:org",
+  "controller": "did:aria:customer.example.test:payables-agent",
+  "clock_skew": 5
+ },
+ "did:aria:anchor.example.test:org#timestamp-key-1": {
+  "kid": "did:aria:anchor.example.test:org#timestamp-key-1",
+  "alg": "Ed25519",
+  "x": "a1cfb64d77ec303f120502172fc0346648a3beb4406f9a8c650cb5c0e846e02a",
+  "roles": [
+   "timestamp"
+  ],
+  "operator": "did:aria:anchor.example.test:org",
+  "controller": "did:aria:anchor.example.test:org",
+  "clock_skew": 5
  }
 }

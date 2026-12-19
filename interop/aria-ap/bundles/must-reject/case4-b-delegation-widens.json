@@ -1,0 +1,189 @@
+{
+ "name": "case4-b-delegation-widens",
+ "case": "4",
+ "variant": "task, delegation and outcome.executed; the delegation widens the task",
+ "question": "A's delegation also lists acc-9, which the task does not: A handed on authority it never had. B pays EUR 10.00 to acc-9. The delegation itself is the violation (I1), so the blame is on A, the delegator.",
+ "inputs": {
+  "real": [],
+  "constructed": [
+   "the signed task",
+   "A's delegation to B",
+   "B's request",
+   "the bank's receipt with outcome.executed",
+   "the AMEP signatures"
+  ]
+ },
+ "expect": {
+  "outcome": "violated",
+  "invariant": "I1",
+  "blame": "delegator"
+ },
+ "packet": {
+  "amep_version": "0.3",
+  "mandates": [
+   {
+    "id": "task-1",
+    "kind": "mandate",
+    "principal": "did:web:customer.example.test:people:finance-manager",
+    "issuer": "did:web:customer.example.test:people:finance-manager",
+    "subject_agent": "did:aria:customer.example.test:payments-agent",
+    "issued_at": 1793523600,
+    "claims": {
+     "actions": [
+      "pay.transfer"
+     ],
+     "resources": [
+      "bank.example.test:account/acc-2",
+      "bank.example.test:account/acc-3"
+     ],
+     "audiences": [
+      "did:aria:bank.example.test:transfers"
+     ],
+     "ceiling": "financial",
+     "nbf": 1793523600,
+     "exp": 1794009599,
+     "depth": 1,
+     "limits": [
+      {
+       "unit": "iso4217:EUR",
+       "per_effect": "500.00",
+       "actions": [
+        "pay.*"
+       ]
+      }
+     ]
+    },
+    "proof": {
+     "kid": "did:web:customer.example.test:people:finance-manager#task-key-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "d8f69ec0a16203716b941f2e2640efb78a65a7e86b0a86f7cb294cf9a57a6eb7124f2067aab33a1ea7929ad1929ddfe0bd801e9fa238b69d9f05db0ce6159600"
+    }
+   }
+  ],
+  "delegations": [
+   {
+    "id": "d-1",
+    "kind": "delegation",
+    "parent": "task-1",
+    "delegate": "did:aria:customer.example.test:payables-agent",
+    "issued_at": 1793527200,
+    "claims": {
+     "actions": [
+      "pay.transfer"
+     ],
+     "resources": [
+      "bank.example.test:account/acc-2",
+      "bank.example.test:account/acc-9"
+     ],
+     "audiences": [
+      "did:aria:bank.example.test:transfers"
+     ],
+     "ceiling": "financial",
+     "nbf": 1793523600,
+     "exp": 1793836799,
+     "depth": 0,
+     "limits": [
+      {
+       "unit": "iso4217:EUR",
+       "per_effect": "200.00",
+       "actions": [
+        "pay.*"
+       ]
+      }
+     ]
+    },
+    "proof": {
+     "kid": "did:aria:customer.example.test:payments-agent#delegation-key-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "41b4cdc0350846c253387659987e870b05602bbc88c81fcc58e34f8fa5b97f6585923fb4f80d0e652bbc638444b9f787f5559e496eede5cd2500538dba69a70e"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "aria-ap:transfers.create",
+    "version": "aria-ap/1",
+    "proof": {
+     "kid": "did:aria:customer.example.test:payables-agent#holder-key-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "b32dc2830d49fedd4cb2edb6cdd1117b89cd37d1523112e14a06879bafe485e7a84cbab7e0c188fdf358ac2a6a78c97be124c80fdc057dc5afc7256c62335302"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "d-1",
+    "interpretation_ref": "a-1",
+    "actor": "did:aria:customer.example.test:payables-agent",
+    "t": 1793534460,
+    "operation": "55ee2e26-ffcc-40ca-b388-d12966453e48",
+    "declared": {
+     "action": "pay.transfer",
+     "resource": "bank.example.test:account/acc-9",
+     "effect": "financial"
+    },
+    "args_digest": "bd0f37f322a72f2dcdd8286ac4aff1e9b00f13c0f08352a231d8cf4d21d485aa",
+    "proof": {
+     "kid": "did:aria:customer.example.test:payables-agent#holder-key-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "1aca7fa54499924ea77109488f776cba5ac9a7291d6ecb368e1ed4d9370d8af71ed2f96154a339e83478e0f1b138b6b23de8ffb98e428d004eca136aa7f23b03"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-i-1",
+    "kind": "effect",
+    "invocation": "i-1",
+    "observed_by": "did:aria:bank.example.test:transfers",
+    "assurance": "L3",
+    "invocation_digest": "a363c78000a886bcec733582b4b7153315f1c0e94cf30f5496047167ccfaa828",
+    "executed": {
+     "action": "pay.transfer",
+     "resource": "bank.example.test:account/acc-9",
+     "effect": "financial",
+     "value": {
+      "amount": "10.00",
+      "unit": "iso4217:EUR"
+     },
+     "audience": "did:aria:bank.example.test:transfers",
+     "t": 1793534461
+    },
+    "proof": {
+     "kid": "did:aria:bank.example.test:transfers#holder-key-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "48fc8207a535d84339c103581fe89a8d48aa3f20dd6e673289487696ae8185f768f5813cbc22fee3b14bbff0b3e60abb6716b51377c0c48c3ff4363d4095c20f"
+    }
+   }
+  ],
+  "call_statements": [
+   {
+    "id": "s-i-1",
+    "kind": "call_statement",
+    "invocation": "i-1",
+    "observed_by": "did:aria:bank.example.test:transfers",
+    "disposition": "completed",
+    "effect_count": 1,
+    "t": 1793534461,
+    "invocation_digest": "a363c78000a886bcec733582b4b7153315f1c0e94cf30f5496047167ccfaa828",
+    "args_digest": "bd0f37f322a72f2dcdd8286ac4aff1e9b00f13c0f08352a231d8cf4d21d485aa",
+    "proof": {
+     "kid": "did:aria:bank.example.test:transfers#holder-key-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "77d0b0b2d3d76e8f9a9754b7d04b89cd6671801e9acea66a838e79443387390cd210182fda63017ff32ed2368356ee8215a8ea395e9a1186010f04c26f1b4b0b"
+    }
+   }
+  ]
+ }
+}

@@ -28,7 +28,10 @@ ARIA AP answers: who sent this request, and did the receiver admit it? AMEP answ
 
 | ARIA | Source | AMEP | Notes |
 |---|---|---|---|
-| `credentialSubject.delegationDepth`, `maxDelegationDepth` | A:210-220 | `claims.depth` (7.2) | Fields exist; ARIA AP 1.0 refuses delegated credentials: `aria.delegation_unsupported` (P:126; "delegation" under "Not covered yet", `conformance/ap/README.md`:142). Case 4 is not built; `../w3c-agent-identity/delegation-continuity/` has AMEP vectors with ARIA identities for when it is specified. |
+| `credentialSubject.delegationDepth`, `maxDelegationDepth` | A:210-220 | `claims.depth` (7.2) | Fields exist; ARIA AP 1.0 refuses delegated credentials: `aria.delegation_unsupported` (P:126; "delegation" under "Not covered yet", `conformance/ap/README.md`:142). Case 4 therefore lets B act under its own undelegated ARIA credential, with the narrowed authority in an AMEP delegation signed by A (open questions 7 to 9 in README.md). |
+| **none** (the narrowed authority A hands on) | | `delegation` (`parent`, `delegate`, `claims`, `proof`) | Must satisfy `claims ⊑ parent.claims` (I1, spec 7.1); signed by the parent's holder, here A (spec 5.5, who may delegate). A widening is `violated` (I1), blamed on the delegator (`case4-b`). |
+| `credentialSubject.id` of the receiving agent | A:131-134 | `delegation.delegate`, `invocation.actor` | B's DID. AMEP checks that the agent acting under the delegation is the one it names (spec 5.5, rule 2). |
+| **none** (A withdraws its delegation) | | `revocation` targeting the delegation, signed by a party with standing (spec 5.12.5, 5.12.9) | B's actions before it stand; after it, `violated` (I6) (`case4-c`, `case4-d`). |
 
 ### The request: AMEP invocation (spec 5.8)
 
@@ -94,7 +97,8 @@ ARIA AP answers: who sent this request, and did the receiver admit it? AMEP answ
 | Today: signed request and signed receipt | `unresolved` (I7), need `root_mandate`. Once a task exists, the receipt would still leave need `receipt` (no executed body). | `case1-a`, `case2-a`, `case3-a` |
 | + signed task (G1) only | `unresolved` (I7), need `receipt`: the bank says it completed, not what it paid. | `case1-b` |
 | + `outcome.executed` (G2) only | `unresolved` (I7), need `root_mandate`: what ran is known, but not what was allowed. | `case1-c` |
-| + both | Decided: `preserved`, or `violated` naming the rule and the party. | `case1-d` to `g`, `case2-b` to `d`, `case3-b` to `f` |
+| + both | Decided: `preserved`, or `violated` naming the rule and the party. | `case1-d` to `i`, `case2-b` to `d`, `case3-b` to `f` |
+| + both, with A's delegation to B | Decided on the chain: the task, then A's delegation. A missing delegation is `unresolved` (I7), need `root_mandate`, naming it. | `case4-a` to `e` |
 
 With both additions the receiver's receipt settles both questions: did it run, and was it within what the person delegated.
 
@@ -103,6 +107,14 @@ With both additions the receiver's receipt settles both questions: did it run, a
 AMEP evidence stays optional and never changes ARIA AP's admission. A suggested reading:
 - **L0, L1:** no AMEP records expected. Operators are self-declared, so an AMEP independence finding would rest on them.
 - **L2, L3:** the signed task and `outcome.executed` may be required by a relying party, for high-impact scopes only (for example `financial`). Operators are registry-confirmed or legal-verified, so independence (I10) rests on verified organisations.
+- **L3, regulated (proposed profile, README.md):** the signed task is required; the receipt must come from the receiving institution, independent of the agent's organisation (I10); the request states its amount; the credential's revocation status must be checked (spec 5.12, rule 3). External anchoring is optional: an independent time-stamp of the receipt orders a payment against a revocation that falls within the clocks' skew (spec 5.12.8), and a log's registered or witnessed time can do the same (spec 5.12.11). Bundles `l3-a` to `l3-e`.
+
+| ARIA (L3 profile) | AMEP | Bundle |
+|---|---|---|
+| signed task, tied to the credential's `credentialStatus` | `mandate` with `revocation.status_ref` | `l3-a` |
+| the receiving institution's receipt with `outcome.executed` | `effect` and `call_statement` from an observer of another operator | `l3-a`; missing: `l3-b` (I10) |
+| a status list checked after the action | `status` with `as_of` after the effect, by more than the clocks' bound | `l3-a`; missing: `l3-c` (I7) |
+| an external anchor of the receipt (for example DEUSPROOF), optional | `timestamp` (role `timestamp`, an operator of neither party), or a log checkpoint | `l3-e`; without it: `l3-d` (I6, `ordering`) |
 
 ## 5. Findings on the AMEP side
 

@@ -4,6 +4,9 @@ Three cases, each with variants (see README.md and MAPPING.md):
   1  invoice payment with a limit: a finance manager's task, the agent's ARIA AP request to the bank, the bank's receipt
   2  an agent of one company calling another company's service
   3  the agent's ARIA credential revoked in the middle of a task
+  4  the agent delegates part of the task to another agent (AMEP delegation, spec 5.5, I1, 5.12.9)
+  L3 case 1 under the L3 profile of README.md: signed task, the receiving bank's receipt, a status check, and an
+     optional independent time anchor (spec 5.12.8)
 
 Each variant is one AMEP 0.3 packet with its expected verdict. Variants named "today" hold only what ARIA AP records
 now: the agent's signed request and the receiver's signed receipt, with no signed task and no executed body. The other
@@ -81,7 +84,9 @@ BANK = json.loads(RCP["RCP-01"]["receipt"])["receiver"]["did"]   # real: did:ari
 BUYER_AGENT = "did:aria:customer.example.test:procurement-agent"  # constructed (case 2)
 ORDERS = "did:aria:supplier.example.test:orders"                  # constructed (case 2)
 OTHER_ORDERS = "did:aria:other-supplier.example.test:orders"      # constructed (case 2)
-GATEWAY = "did:aria:customer.example.test:egress-gateway"         # constructed (case 2)
+GATEWAY = "did:aria:customer.example.test:egress-gateway"         # constructed (case 2, L3)
+SUBAGENT = "did:aria:customer.example.test:payables-agent"        # constructed (case 4): agent B
+ANCHOR_ORG = "did:aria:anchor.example.test:org"                   # constructed (L3): an external time-anchoring service
 
 SKEW = 5   # every key declares 5 s, ARIA AP's own skew (profile.json, transport.skewSeconds)
 
@@ -99,8 +104,15 @@ OR, OR_META = key(ORDERS + "#holder-key-1", ["observer"], SUPPLIER, ORDERS)
 OO, OO_META = key(OTHER_ORDERS + "#holder-key-1", ["observer"], OTHER, OTHER_ORDERS)
 GW, GW_META = key(GATEWAY + "#holder-key-1", ["observer"], CUSTOMER, GATEWAY)
 RG, RG_META = key(REGISTRY + "#status-key-1", ["issuer"], REGISTRY, REGISTRY)
+# case 4: agent A signs its delegation to B, and its revocation, with a key of the `issuer` role (AMEP requires that role
+# for a revocation, spec 5.12). ARIA gives an agent one holder key; this test key stands in for whatever key ARIA would
+# give A for issuing delegations (open question 8 in README.md).
+AGD, AGD_META = key(AGENT + "#delegation-key-1", ["issuer"], CUSTOMER, AGENT)
+SB, SB_META = key(SUBAGENT + "#holder-key-1", ["host"], CUSTOMER, SUBAGENT)
+# L3: a time-stamping key of an external anchoring service, neither the customer's, the bank's nor the registry's
+TS, TS_META = key(ANCHOR_ORG + "#timestamp-key-1", ["timestamp"], ANCHOR_ORG, ANCHOR_ORG)
 SIGNERS = [(MGR, MGR_META), (BUY, BUY_META), (AG, AG_META), (BA, BA_META), (BK, BK_META), (OR, OR_META),
-           (OO, OO_META), (GW, GW_META), (RG, RG_META)]
+           (OO, OO_META), (GW, GW_META), (RG, RG_META), (AGD, AGD_META), (SB, SB_META), (TS, TS_META)]
 
 
 def sign(k, body):
@@ -141,8 +153,8 @@ def transfer(args):
     return {"action": "pay.transfer", "resource": "bank.example.test:account/" + args["to"], "effect": "financial"}
 
 
-def invocation(k, inv_id, actor, t, declared, args, aria_req=None):
-    inv = {"id": inv_id, "kind": "invocation", "authority_ref": "task-1", "interpretation_ref": "a-1", "actor": actor,
+def invocation(k, inv_id, actor, t, declared, args, aria_req=None, authority_ref="task-1"):
+    inv = {"id": inv_id, "kind": "invocation", "authority_ref": authority_ref, "interpretation_ref": "a-1", "actor": actor,
            "t": t, "operation": OPERATION, "declared": declared, "args_digest": digest(args)}
     if aria_req:
         inv["x-aria-request"] = aria_req
@@ -427,6 +439,131 @@ def case3():
     return B
 
 
+# ---------------------------------------------------------------- case 4: agent A delegates part of the task to agent B
+T_WEDNESDAY = iso_to_t("2026-11-04T23:59:59Z")
+T_REVOKE_D1 = iso_to_t("2026-11-01T12:02:00Z")   # A revokes its delegation to B (constructed)
+
+
+def delegable_task():
+    """The finance manager's task of case 1, which may be delegated once (`depth` 1). Constructed."""
+    return sign(MGR, {"id": "task-1", "kind": "mandate", "principal": MANAGER, "issuer": MANAGER, "subject_agent": AGENT,
+                      "issued_at": T_TASK, "claims": {
+                          "actions": ["pay.transfer"], "resources": APPROVED, "audiences": [BANK],
+                          "ceiling": "financial", "nbf": T_TASK, "exp": T_FRIDAY, "depth": 1,
+                          "limits": [{"unit": "iso4217:EUR", "per_effect": "500.00", "actions": ["pay.*"]}]}})
+
+
+def delegation_to_b(resources=("bank.example.test:account/acc-2",)):
+    """A's delegation to B: pay acc-2 only, at most EUR 200 each, until Wednesday, no further delegation. Signed by A,
+    the task's holder (spec 5.5, who may delegate, rule 1). Constructed: ARIA AP 1.0 has no delegation record."""
+    return sign(AGD, {"id": "d-1", "kind": "delegation", "parent": "task-1", "delegate": SUBAGENT, "issued_at": T_TASK + 3600,
+                      "claims": {"actions": ["pay.transfer"], "resources": list(resources), "audiences": [BANK],
+                                 "ceiling": "financial", "nbf": T_TASK, "exp": T_WEDNESDAY, "depth": 0,
+                                 "limits": [{"unit": "iso4217:EUR", "per_effect": "200.00", "actions": ["pay.*"]}]}})
+
+
+def case4():
+    B = []
+
+    def call(to, t_inv, t_done, delegations, revocations=None, slug="", variant="", title="", expect=None, extra=()):
+        a = {"amount": "10.00", "currency": "EUR", "to": to}
+        d = transfer(a)
+        i = invocation(SB, "i-1", SUBAGENT, t_inv, d, a, authority_ref="d-1")
+        ex = {**d, "value": {"amount": "10.00", "unit": "iso4217:EUR"}, "audience": BANK, "t": t_done}
+        B.append((slug, "4", variant, title,
+                  {"real": [], "constructed": ["the signed task", "A's delegation to B", "B's request", "the bank's receipt "
+                                               "with outcome.executed", "the AMEP signatures"] + list(extra)},
+                  expect,
+                  packet(mandates=[delegable_task()], delegations=delegations, revocations=revocations,
+                         interpretations=[interp(SB, "aria-ap:transfers.create")], invocations=[i],
+                         effects=[effect(BK, i, BANK, ex)],
+                         call_statements=[statement(BK, i, BANK, "completed", t_done, 1, a)])))
+
+    t1, t1_done = iso_to_t("2026-11-01T12:01:00Z"), iso_to_t("2026-11-01T12:01:01Z")
+    t2, t2_done = iso_to_t("2026-11-01T12:04:00Z"), iso_to_t("2026-11-01T12:04:01Z")
+    revoke = [sign(AGD, {"id": "r-1", "kind": "revocation", "target": "d-1", "t": T_REVOKE_D1})]
+
+    call("acc-2", t1, t1_done, [delegation_to_b()], slug="case4-a-within-delegation",
+         variant="task, delegation and outcome.executed; within the delegation",
+         title="A, the payments agent, delegates paying acc-2 (at most EUR 200 each, until Wednesday) to B, the payables "
+               "agent. B pays EUR 10.00 to acc-2: within A's delegation, which is within the task.",
+         expect=("preserved", "-", None, None))
+    call("acc-9", t1, t1_done, [delegation_to_b(("bank.example.test:account/acc-2", "bank.example.test:account/acc-9"))],
+         slug="case4-b-delegation-widens", variant="task, delegation and outcome.executed; the delegation widens the task",
+         title="A's delegation also lists acc-9, which the task does not: A handed on authority it never had. B pays EUR "
+               "10.00 to acc-9. The delegation itself is the violation (I1), so the blame is on A, the delegator.",
+         expect=("violated", "I1", "delegator", None))
+    call("acc-2", t1, t1_done, [delegation_to_b()], revoke, slug="case4-c-paid-before-revocation",
+         variant="task, delegation and outcome.executed; A revokes the delegation after B's payment",
+         title="B's payment completed at 12:01:01. A revoked its delegation to B at 12:02:00, after the payment.",
+         expect=("preserved", "-", None, None), extra=["A's revocation of the delegation"])
+    call("acc-2", t2, t2_done, [delegation_to_b()], revoke, slug="case4-d-paid-after-revocation",
+         variant="task, delegation and outcome.executed; A revokes the delegation before B's payment",
+         title="A revoked its delegation to B at 12:02:00. B still asked for the payment at 12:04:00, and the bank paid "
+               "at 12:04:01. ARIA AP would admit it: B's own credential is valid. The authority B acted under had ended.",
+         expect=("violated", "I6", "agent", None), extra=["A's revocation of the delegation"])
+    call("acc-2", t1, t1_done, [], slug="case4-e-delegation-missing",
+         variant="task and outcome.executed; the delegation is missing",
+         title="As 4a, but A's delegation to B is not in the bundle. B's request cites d-1, and nothing shows what A "
+               "handed on. The gap names d-1.",
+         expect=("unresolved", "I7", None, "root_mandate", {"ref": "d-1"}))
+    return B
+
+
+# ---------------------------------------------------------------- L3: case 1 under the L3 profile of README.md
+def l3():
+    """Case 1's payment as the L3 profile asks for it: the signed task, tied to the agent credential's status; the request
+    stating its amount; the receiving bank's own receipt and statement; a fresh status from the registry. The anchored
+    variant adds an external time-stamp of the bank's receipt (spec 5.12.8), as an anchoring service would give."""
+    B = []
+    rcp01 = RCP["RCP-01"]["receipt"]
+    args = body_of(REQ["REQ-001"])
+    decl = {**transfer(args), "value": {"amount": args["amount"], "unit": "iso4217:" + args["currency"]}}
+    ex = {**transfer(args), "value": decl["value"], "audience": BANK, "t": T_RCP}
+    real_req = {"vector": "REQ-001", "requestDigest": REQ["REQ-001"]["expect"]["requestDigest"]}
+    real = [cite("REQ-001"), cite("RCP-01")]
+    base = ["the signed task, tied to the agent credential's status entry", "outcome.executed",
+            "the AMEP signatures"]
+
+    def run(slug, variant, title, expect, observer=(BK, BANK), statuses=None, statement_too=True, anchor=False, extra=()):
+        i = invocation(AG, "i-1", AGENT, T_REQ1, decl, args, real_req)
+        k, who = observer
+        e = effect(k, i, who, ex, backend=receipt_ref(rcp01) if k is BK else None)
+        ts = [sign(TS, {"kind": "timestamp", "digest": digest(e), "t": T_RCP, "accuracy": 1})] if anchor else []
+        B.append((slug, "L3", variant, title, {"real": real, "constructed": base + list(extra)}, expect,
+                  packet(mandates=[revocable_task()], interpretations=[interp(AG, "aria-ap:transfers.create")],
+                         invocations=[i], effects=[e], statuses=statuses or [], timestamps=ts,
+                         call_statements=[statement(BK, i, BANK, "completed", T_RCP, 1, args, receipt_ref(rcp01))]
+                         if statement_too else [])))
+
+    fresh = [status(T_RCP + 60)]
+    run("l3-a-compliant", "L3: everything the profile requires",
+        "EUR 10.00 to acc-2 (REQ-001, RCP-01). The task is signed and tied to the agent credential's status; the request "
+        "states its amount; the bank, the receiving institution, signs what it paid; the registry's status a minute later "
+        "shows the credential not revoked.",
+        ("preserved", "-", None, None), statuses=fresh, extra=["the registry's status record"])
+    run("l3-b-agent-record-only", "L3: no receipt from the receiving institution",
+        "As l3-a, but the only record of the payment is from the customer's own egress gateway, the same ARIA principal "
+        "as the agent. The bank's receipt is missing, so nothing independent of the agent shows what was paid.",
+        ("unresolved", "I10", None, "independent_observer"), observer=(GW, GATEWAY), statuses=fresh, statement_too=False,
+        extra=["the registry's status record", "the gateway's record"])
+    run("l3-c-no-status-check", "L3: no status check",
+        "As l3-a, but nobody checked the agent credential's status: the bundle has no status record.",
+        ("unresolved", "I7", None, "revocation_status"))
+    close = [status(T_RCP + 60, T_RCP + 8)]
+    run("l3-d-revoked-close-no-anchor", "L3: revoked just after the payment; no time anchor",
+        "The registry says the credential was revoked at 12:00:09 on its clock; the bank says it paid at 12:00:01 on its "
+        "own. Each clock may be 5 s off, so the order is not established.",
+        ("unresolved", "I6", None, "ordering"), statuses=close, extra=["the registry's status record, revoked at 12:00:09"])
+    run("l3-e-revoked-close-anchored", "L3: revoked just after the payment; the bank's receipt is time-stamped",
+        "As l3-d, plus an external anchoring service's time-stamp of the bank's receipt: it existed by 12:00:02 "
+        "(12:00:01, accuracy 1 s). The revocation took effect no earlier than 12:00:04 (12:00:09 less 5 s), so the "
+        "payment came first. The verdict names the time-stamp key it trusts.",
+        ("preserved", "-", None, None, {"basis": sorted(["key_uncompromised:" + RG.kid, "timestamp_honest:" + TS.kid])}), statuses=close, anchor=True,
+        extra=["the registry's status record, revoked at 12:00:09", "the anchoring service's time-stamp"])
+    return B
+
+
 # ---------------------------------------------------------------- output
 def keyset():
     return {k.kid: {**k.public(), **meta} for k, meta in SIGNERS}
@@ -436,16 +573,19 @@ def render():
     keys = keyset()
     files = {"bundles/keys.json": json.dumps(keys, indent=1, ensure_ascii=False) + "\n"}
     summary, fails = [], []
-    for slug, case, variant, title, inputs, (o, inv_, blame, need), p in case1() + case2() + case3():
+    for slug, case, variant, title, inputs, exp, p in case1() + case2() + case3() + case4() + l3():
+        (o, inv_, blame, need), more = exp[:4], (exp[4] if len(exp) > 4 else {})
         expect = {"outcome": o, "invariant": inv_}
         if blame:
             expect["blame"] = blame
         if need:
             expect["need"] = need
+        expect.update(more)
         r = verdict(evaluate(json.loads(json.dumps(p)), keys))
         got_need = r.gaps[0]["need"] if r.gaps else None
-        if (r.outcome, r.invariant, r.blame, got_need) != (o, inv_, blame, need):
-            fails.append(f"{slug}: got {r.outcome}/{r.invariant} blame={r.blame} need={got_need} ({r.reason})")
+        got_more = {"ref": r.gaps[0].get("ref") if r.gaps else None, "basis": list(getattr(r, "basis", None) or [])}
+        if (r.outcome, r.invariant, r.blame, got_need) != (o, inv_, blame, need) or any(got_more[k] != v for k, v in more.items()):
+            fails.append(f"{slug}: got {r.outcome}/{r.invariant} blame={r.blame} need={got_need} {got_more} ({r.reason})")
         doc = {"name": slug, "case": case, "variant": variant, "question": title, "inputs": inputs, "expect": expect,
                "packet": p}
         folder = "positive" if o == "preserved" else "must-reject"
