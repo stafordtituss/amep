@@ -1,0 +1,307 @@
+{
+ "note": "Verbatim excerpts of ARIA AP conformance vectors used as inputs by generate.py. Copied from Trustlayer-Foundation/aria-protocol (Apache-2.0) at the commit below; nothing here is modified. line is where the vector object starts in the source file.",
+ "repository": "https://github.com/Trustlayer-Foundation/aria-protocol",
+ "commit": "7100cae328cad6162038ba38ca4d9da5e1295b36",
+ "files": {
+  "conformance/ap/vectors/requests.json": {
+   "sha256": "1c689676c5d9bfaa96306a21ea58710284a8f75e81d5f480937d8787b638b217"
+  },
+  "conformance/ap/vectors/receipts.json": {
+   "sha256": "77eef2001f8bc1bc7c5c91814927de98ce03a2f94121fe9b4c4f5f7dc3bcd559"
+  }
+ },
+ "vectors": {
+  "REQ-001": {
+   "source": "conformance/ap/vectors/requests.json",
+   "line": 380,
+   "vector": {
+    "id": "REQ-001",
+    "title": "unsafe-body POST, valid",
+    "covers": [
+     "§5.9 #19",
+     "classes"
+    ],
+    "request": {
+     "method": "POST",
+     "target": "/v1/transfers",
+     "headers": [
+      [
+       "content-type",
+       "application/json"
+      ],
+      [
+       "content-digest",
+       "sha-256=:MW4kst1J5xyFus6UuMkCdhyTdPNH4hfVTQZxSQGEc+0=:"
+      ],
+      [
+       "aria-operation",
+       "\"55ee2e26-ffcc-40ca-b388-d12966453e48\""
+      ],
+      [
+       "aria-credential",
+       "\"https://registry.example.test/v1/credentials/0a202e5a-7469-4b05-b60e-51e44ab770cc\";digest=:1D/vs9tGQ1IUKrh5twORvPr5J4u0c7mSOly2OGyUZW8=:"
+      ],
+      [
+       "aria-audience",
+       "\"did:aria:bank.example.test:transfers\""
+      ],
+      [
+       "signature-input",
+       "aria=(\"@method\" \"@target-uri\" \"content-type\" \"content-digest\" \"aria-operation\" \"aria-credential\" \"aria-audience\");created=1793534395;expires=1793534425;nonce=\"_9xVtHnbQ8qVg44MnNRnhA\";keyid=\"did:aria:customer.example.test:payments-agent#holder-key-1\";alg=\"ed25519\";tag=\"aria-ap/1\""
+      ],
+      [
+       "signature",
+       "aria=:w/LGy6fn49xui0321fw1esM0xtFdZ2ZGlSffVaZAFwQGoQMvqxr+RwuP0v/QNU7Sxa1ECahMlbRsWjSohaJxDA==:"
+      ]
+     ],
+     "body": {
+      "utf8": "{\"amount\":\"10.00\",\"currency\":\"EUR\",\"to\":\"acc-2\"}"
+     }
+    },
+    "expect": {
+     "result": "authenticated",
+     "descriptor": "transfers.create",
+     "class": "unsafe-body",
+     "sender": {
+      "did": "did:aria:customer.example.test:payments-agent",
+      "credential": "https://registry.example.test/v1/credentials/0a202e5a-7469-4b05-b60e-51e44ab770cc"
+     },
+     "requestDigest": "sha-256=:1i2uYvApj7S7cMSfmnYRRXZVqhnK9iyXtd2zjrbgU30=:",
+     "operation": "55ee2e26-ffcc-40ca-b388-d12966453e48",
+     "fingerprint": "sha-256=:HZUv0aA3eHF8qOGoOO6G1xXYAYwi09LjMhU3rioJaqg=:"
+    }
+   }
+  },
+  "REQ-002": {
+   "source": "conformance/ap/vectors/requests.json",
+   "line": 437,
+   "vector": {
+    "id": "REQ-002",
+    "title": "retry of REQ-001: same operation and content, fresh challenge, window and signature",
+    "covers": [
+     "§5.9 #22",
+     "fresh challenge per request"
+    ],
+    "note": "Same fingerprint as REQ-001, different request digest.",
+    "request": {
+     "method": "POST",
+     "target": "/v1/transfers",
+     "headers": [
+      [
+       "content-type",
+       "application/json"
+      ],
+      [
+       "content-digest",
+       "sha-256=:MW4kst1J5xyFus6UuMkCdhyTdPNH4hfVTQZxSQGEc+0=:"
+      ],
+      [
+       "aria-operation",
+       "\"55ee2e26-ffcc-40ca-b388-d12966453e48\""
+      ],
+      [
+       "aria-credential",
+       "\"https://registry.example.test/v1/credentials/0a202e5a-7469-4b05-b60e-51e44ab770cc\";digest=:1D/vs9tGQ1IUKrh5twORvPr5J4u0c7mSOly2OGyUZW8=:"
+      ],
+      [
+       "aria-audience",
+       "\"did:aria:bank.example.test:transfers\""
+      ],
+      [
+       "signature-input",
+       "aria=(\"@method\" \"@target-uri\" \"content-type\" \"content-digest\" \"aria-operation\" \"aria-credential\" \"aria-audience\");created=1793534398;expires=1793534428;nonce=\"fSpuz1ZdlW57YL-U64fR0w\";keyid=\"did:aria:customer.example.test:payments-agent#holder-key-1\";alg=\"ed25519\";tag=\"aria-ap/1\""
+      ],
+      [
+       "signature",
+       "aria=:pvBzlFYebiyempZ8O0zIn6/u/WzzS9tJhigf1NZD5X+HP6SMpb1PCtiuGrpJB2CEneT1qzdz2xHB4Ad0ooczCQ==:"
+      ]
+     ],
+     "body": {
+      "utf8": "{\"amount\":\"10.00\",\"currency\":\"EUR\",\"to\":\"acc-2\"}"
+     }
+    },
+    "expect": {
+     "result": "authenticated",
+     "descriptor": "transfers.create",
+     "class": "unsafe-body",
+     "sender": {
+      "did": "did:aria:customer.example.test:payments-agent",
+      "credential": "https://registry.example.test/v1/credentials/0a202e5a-7469-4b05-b60e-51e44ab770cc"
+     },
+     "requestDigest": "sha-256=:eihrWdC1MNZlmNyUtIF/oTbZ8PyW5nwNUfcl0vUI6kM=:",
+     "operation": "55ee2e26-ffcc-40ca-b388-d12966453e48",
+     "fingerprint": "sha-256=:HZUv0aA3eHF8qOGoOO6G1xXYAYwi09LjMhU3rioJaqg=:"
+    }
+   }
+  },
+  "RCP-01": {
+   "source": "conformance/ap/vectors/receipts.json",
+   "line": 7,
+   "vector": {
+    "id": "RCP-01",
+    "title": "completed, decision mode",
+    "covers": [
+     "§5.9 #1"
+    ],
+    "mode": "decision",
+    "transportStatus": 201,
+    "client": {
+     "receiver": {
+      "url": "https://registry.example.test/v1/credentials/5781565b-d754-4897-90d2-70d69dd4c841",
+      "digest": "sha-256=:Z1y08mQgBxZ50GrYHwHaa6ixZHHm4Psyoeu1aqIPzSE=:",
+      "did": "did:aria:bank.example.test:transfers",
+      "holderKey": {
+       "id": "did:aria:bank.example.test:transfers#holder-key-1",
+       "type": "Ed25519VerificationKey2020",
+       "publicKeyMultibase": "zCgR6B24TA8fPP3xFS31WaMNd44JuHdVpDu4RBpqNYSBv"
+      },
+      "validFrom": "2026-10-01T00:00:00Z",
+      "validUntil": "2027-10-01T00:00:00Z"
+     },
+     "attempts": [
+      {
+       "request": "REQ-001",
+       "requestDigest": "sha-256=:1i2uYvApj7S7cMSfmnYRRXZVqhnK9iyXtd2zjrbgU30=:",
+       "operation": "55ee2e26-ffcc-40ca-b388-d12966453e48",
+       "sender": {
+        "did": "did:aria:customer.example.test:payments-agent",
+        "credential": "https://registry.example.test/v1/credentials/0a202e5a-7469-4b05-b60e-51e44ab770cc"
+       },
+       "receiver": {
+        "did": "did:aria:bank.example.test:transfers",
+        "credential": "https://registry.example.test/v1/credentials/5781565b-d754-4897-90d2-70d69dd4c841"
+       }
+      }
+     ]
+    },
+    "receipt": "{\"type\":\"aria-ap-receipt/1\",\"id\":\"urn:uuid:682c2a4a-fd4b-437b-9bc4-d010352789d4\",\"request\":{\"id\":\"55ee2e26-ffcc-40ca-b388-d12966453e48\",\"sender\":{\"did\":\"did:aria:customer.example.test:payments-agent\",\"credential\":\"https://registry.example.test/v1/credentials/0a202e5a-7469-4b05-b60e-51e44ab770cc\"},\"digest\":\"sha-256=:1i2uYvApj7S7cMSfmnYRRXZVqhnK9iyXtd2zjrbgU30=:\"},\"receiver\":{\"did\":\"did:aria:bank.example.test:transfers\",\"credential\":\"https://registry.example.test/v1/credentials/5781565b-d754-4897-90d2-70d69dd4c841\"},\"issuedAt\":\"2026-11-01T12:00:01Z\",\"outcome\":{\"state\":\"completed\",\"applies\":\"operation\",\"status\":201,\"code\":\"aria.completed\",\"result\":{\"digest\":\"sha-256=:MSM9cQdME8Ca8ospEBcTf167MaKpriBwnGFHi2LIHUk=:\"}},\"proof\":{\"alg\":\"ed25519\",\"keyid\":\"did:aria:bank.example.test:transfers#holder-key-1\",\"value\":\"QirH1tr9cZX9a7wx7MezKTx0M_HXuUVoHCjHHNQ1blly1aDN9O9Oo8kINf1IBHyK4l7I1r3-bwdYfr97AmRBBg\"}}",
+    "expect": {
+     "result": "valid",
+     "state": "completed",
+     "applies": "operation",
+     "status": 201,
+     "code": "aria.completed",
+     "attempt": "REQ-001"
+    }
+   }
+  },
+  "RCP-02": {
+   "source": "conformance/ap/vectors/receipts.json",
+   "line": 54,
+   "vector": {
+    "id": "RCP-02",
+    "title": "fresh 403 refusal of an attempt",
+    "covers": [
+     "§5.9 #2",
+     "O3: signed after authentication"
+    ],
+    "note": "Kept as evidence of that attempt; the operation stays as it was.",
+    "mode": "decision",
+    "transportStatus": 403,
+    "client": {
+     "receiver": {
+      "url": "https://registry.example.test/v1/credentials/5781565b-d754-4897-90d2-70d69dd4c841",
+      "digest": "sha-256=:Z1y08mQgBxZ50GrYHwHaa6ixZHHm4Psyoeu1aqIPzSE=:",
+      "did": "did:aria:bank.example.test:transfers",
+      "holderKey": {
+       "id": "did:aria:bank.example.test:transfers#holder-key-1",
+       "type": "Ed25519VerificationKey2020",
+       "publicKeyMultibase": "zCgR6B24TA8fPP3xFS31WaMNd44JuHdVpDu4RBpqNYSBv"
+      },
+      "validFrom": "2026-10-01T00:00:00Z",
+      "validUntil": "2027-10-01T00:00:00Z"
+     },
+     "attempts": [
+      {
+       "request": "REQ-001",
+       "requestDigest": "sha-256=:1i2uYvApj7S7cMSfmnYRRXZVqhnK9iyXtd2zjrbgU30=:",
+       "operation": "55ee2e26-ffcc-40ca-b388-d12966453e48",
+       "sender": {
+        "did": "did:aria:customer.example.test:payments-agent",
+        "credential": "https://registry.example.test/v1/credentials/0a202e5a-7469-4b05-b60e-51e44ab770cc"
+       },
+       "receiver": {
+        "did": "did:aria:bank.example.test:transfers",
+        "credential": "https://registry.example.test/v1/credentials/5781565b-d754-4897-90d2-70d69dd4c841"
+       }
+      },
+      {
+       "request": "REQ-002",
+       "requestDigest": "sha-256=:eihrWdC1MNZlmNyUtIF/oTbZ8PyW5nwNUfcl0vUI6kM=:",
+       "operation": "55ee2e26-ffcc-40ca-b388-d12966453e48",
+       "sender": {
+        "did": "did:aria:customer.example.test:payments-agent",
+        "credential": "https://registry.example.test/v1/credentials/0a202e5a-7469-4b05-b60e-51e44ab770cc"
+       },
+       "receiver": {
+        "did": "did:aria:bank.example.test:transfers",
+        "credential": "https://registry.example.test/v1/credentials/5781565b-d754-4897-90d2-70d69dd4c841"
+       }
+      }
+     ]
+    },
+    "receipt": "{\"type\":\"aria-ap-receipt/1\",\"id\":\"urn:uuid:c69f8576-436b-4394-a98d-020a35912f43\",\"request\":{\"id\":\"55ee2e26-ffcc-40ca-b388-d12966453e48\",\"sender\":{\"did\":\"did:aria:customer.example.test:payments-agent\",\"credential\":\"https://registry.example.test/v1/credentials/0a202e5a-7469-4b05-b60e-51e44ab770cc\"},\"digest\":\"sha-256=:eihrWdC1MNZlmNyUtIF/oTbZ8PyW5nwNUfcl0vUI6kM=:\"},\"receiver\":{\"did\":\"did:aria:bank.example.test:transfers\",\"credential\":\"https://registry.example.test/v1/credentials/5781565b-d754-4897-90d2-70d69dd4c841\"},\"issuedAt\":\"2026-11-01T12:00:01Z\",\"outcome\":{\"state\":\"rejected\",\"applies\":\"attempt\",\"status\":403,\"code\":\"aria.credential_revoked\"},\"proof\":{\"alg\":\"ed25519\",\"keyid\":\"did:aria:bank.example.test:transfers#holder-key-1\",\"value\":\"Svu9uI4zg4ui9m7eCgBGqXE7bBV2jYt1zhOBa7ZbridpO1j2c9yFN4t1qFO3hMXeWT0Gn4xnbw1ogwUOMJ-YAQ\"}}",
+    "expect": {
+     "result": "valid",
+     "state": "rejected",
+     "applies": "attempt",
+     "status": 403,
+     "code": "aria.credential_revoked",
+     "attempt": "REQ-002"
+    }
+   }
+  },
+  "RCP-09": {
+   "source": "conformance/ap/vectors/receipts.json",
+   "line": 816,
+   "vector": {
+    "id": "RCP-09",
+    "title": "accepted without completion",
+    "covers": [
+     "§5.9 #9"
+    ],
+    "note": "An operation state of accepted, never shown as completed.",
+    "mode": "decision",
+    "transportStatus": 202,
+    "client": {
+     "receiver": {
+      "url": "https://registry.example.test/v1/credentials/5781565b-d754-4897-90d2-70d69dd4c841",
+      "digest": "sha-256=:Z1y08mQgBxZ50GrYHwHaa6ixZHHm4Psyoeu1aqIPzSE=:",
+      "did": "did:aria:bank.example.test:transfers",
+      "holderKey": {
+       "id": "did:aria:bank.example.test:transfers#holder-key-1",
+       "type": "Ed25519VerificationKey2020",
+       "publicKeyMultibase": "zCgR6B24TA8fPP3xFS31WaMNd44JuHdVpDu4RBpqNYSBv"
+      },
+      "validFrom": "2026-10-01T00:00:00Z",
+      "validUntil": "2027-10-01T00:00:00Z"
+     },
+     "attempts": [
+      {
+       "request": "REQ-001",
+       "requestDigest": "sha-256=:1i2uYvApj7S7cMSfmnYRRXZVqhnK9iyXtd2zjrbgU30=:",
+       "operation": "55ee2e26-ffcc-40ca-b388-d12966453e48",
+       "sender": {
+        "did": "did:aria:customer.example.test:payments-agent",
+        "credential": "https://registry.example.test/v1/credentials/0a202e5a-7469-4b05-b60e-51e44ab770cc"
+       },
+       "receiver": {
+        "did": "did:aria:bank.example.test:transfers",
+        "credential": "https://registry.example.test/v1/credentials/5781565b-d754-4897-90d2-70d69dd4c841"
+       }
+      }
+     ]
+    },
+    "receipt": "{\"type\":\"aria-ap-receipt/1\",\"id\":\"urn:uuid:1e2d50fa-d29b-4ad0-9c36-acc7d2689cf2\",\"request\":{\"id\":\"55ee2e26-ffcc-40ca-b388-d12966453e48\",\"sender\":{\"did\":\"did:aria:customer.example.test:payments-agent\",\"credential\":\"https://registry.example.test/v1/credentials/0a202e5a-7469-4b05-b60e-51e44ab770cc\"},\"digest\":\"sha-256=:1i2uYvApj7S7cMSfmnYRRXZVqhnK9iyXtd2zjrbgU30=:\"},\"receiver\":{\"did\":\"did:aria:bank.example.test:transfers\",\"credential\":\"https://registry.example.test/v1/credentials/5781565b-d754-4897-90d2-70d69dd4c841\"},\"issuedAt\":\"2026-11-01T12:00:01Z\",\"outcome\":{\"state\":\"accepted\",\"applies\":\"operation\",\"status\":202,\"code\":\"aria.accepted\"},\"proof\":{\"alg\":\"ed25519\",\"keyid\":\"did:aria:bank.example.test:transfers#holder-key-1\",\"value\":\"jR-Z_1xL1yO_eBX5-KGyblX9iB9Pdl9c2GcFpBzs_vmrkGCjbvq6xerRll80itvTti9gLPXqf9rKfO_APSsECg\"}}",
+    "expect": {
+     "result": "valid",
+     "state": "accepted",
+     "applies": "operation",
+     "status": 202,
+     "code": "aria.accepted",
+     "attempt": "REQ-001"
+    }
+   }
+  }
+ }
+}

@@ -1,0 +1,163 @@
+{
+ "name": "l3-b-agent-record-only",
+ "case": "L3",
+ "variant": "L3: no receipt from the receiving institution",
+ "question": "As l3-a, but the only record of the payment is from the customer's own egress gateway, the same ARIA principal as the agent. The bank's receipt is missing, so nothing independent of the agent shows what was paid.",
+ "inputs": {
+  "real": [
+   "REQ-001: aria-protocol@7100cae conformance/ap/vectors/requests.json:380",
+   "RCP-01: aria-protocol@7100cae conformance/ap/vectors/receipts.json:7"
+  ],
+  "constructed": [
+   "the signed task, tied to the agent credential's status entry",
+   "outcome.executed",
+   "the AMEP signatures",
+   "the registry's status record",
+   "the gateway's record"
+  ]
+ },
+ "expect": {
+  "outcome": "unresolved",
+  "invariant": "I10",
+  "need": "independent_observer"
+ },
+ "packet": {
+  "amep_version": "0.3",
+  "mandates": [
+   {
+    "id": "task-1",
+    "kind": "mandate",
+    "principal": "did:web:customer.example.test:people:finance-manager",
+    "issuer": "did:web:customer.example.test:people:finance-manager",
+    "subject_agent": "did:aria:customer.example.test:payments-agent",
+    "issued_at": 1793523600,
+    "claims": {
+     "actions": [
+      "pay.transfer"
+     ],
+     "resources": [
+      "bank.example.test:account/acc-2",
+      "bank.example.test:account/acc-3"
+     ],
+     "audiences": [
+      "did:aria:bank.example.test:transfers"
+     ],
+     "ceiling": "financial",
+     "nbf": 1793523600,
+     "exp": 1794009599,
+     "limits": [
+      {
+       "unit": "iso4217:EUR",
+       "per_effect": "500.00",
+       "actions": [
+        "pay.*"
+       ]
+      }
+     ]
+    },
+    "revocation": {
+     "status_ref": "https://registry.example.test/v1/status/1#4711",
+     "by": "did:aria:registry.example.test#status-key-1"
+    },
+    "proof": {
+     "kid": "did:web:customer.example.test:people:finance-manager#task-key-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "5d8d94e5c22b1f8294cdfa0c9fed3fdd5f92b8d379237f845993d41879e161048433a320e99553cc0dba788fbcc50a1e18cd81bffa5f3a3cfe707d555a6acc0b"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "aria-ap:transfers.create",
+    "version": "aria-ap/1",
+    "proof": {
+     "kid": "did:aria:customer.example.test:payments-agent#holder-key-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "3e5ad912a477cb85dd552869ef66ba30bf2ad83eeaf132412dc8e8a97d6e134ba1bba8277f60d80b568556ccabf914836cb94b1a339f77d06a3ffa55147a7b03"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "task-1",
+    "interpretation_ref": "a-1",
+    "actor": "did:aria:customer.example.test:payments-agent",
+    "t": 1793534395,
+    "operation": "55ee2e26-ffcc-40ca-b388-d12966453e48",
+    "declared": {
+     "action": "pay.transfer",
+     "resource": "bank.example.test:account/acc-2",
+     "effect": "financial",
+     "value": {
+      "amount": "10.00",
+      "unit": "iso4217:EUR"
+     }
+    },
+    "args_digest": "316e24b2dd49e71c85bace94b8c902761c9374f347e217d54d067149018473ed",
+    "x-aria-request": {
+     "vector": "REQ-001",
+     "requestDigest": "sha-256=:1i2uYvApj7S7cMSfmnYRRXZVqhnK9iyXtd2zjrbgU30=:"
+    },
+    "proof": {
+     "kid": "did:aria:customer.example.test:payments-agent#holder-key-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "7312a3b2e441eb17c2aa8613d44cd6e71420abba3c11ee4d6281b7d6d021ceab4b656866dc0b809c3a6c6174a3abaed9a52299215ac7e64646c7243fe280b908"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-i-1",
+    "kind": "effect",
+    "invocation": "i-1",
+    "observed_by": "did:aria:customer.example.test:egress-gateway",
+    "assurance": "L3",
+    "invocation_digest": "dc04f1b700394ca8d0124b0c0f3f43223e266cc419a0b449c9823d328cb3eb1c",
+    "executed": {
+     "action": "pay.transfer",
+     "resource": "bank.example.test:account/acc-2",
+     "effect": "financial",
+     "value": {
+      "amount": "10.00",
+      "unit": "iso4217:EUR"
+     },
+     "audience": "did:aria:bank.example.test:transfers",
+     "t": 1793534401
+    },
+    "proof": {
+     "kid": "did:aria:customer.example.test:egress-gateway#holder-key-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "9be1bdbb5488d971999364d8f390e76dc505cf20176cecb5e705d6f8d714c823fa02f06e069ab0775b42542a4c4353960c9e667b2dcb40a028813591ac4b5802"
+    }
+   }
+  ],
+  "statuses": [
+   {
+    "id": "st-1793534461",
+    "kind": "status",
+    "target": "task-1",
+    "as_of": 1793534461,
+    "x-aria-status": {
+     "statusListCredential": "https://registry.example.test/v1/status/1",
+     "statusListIndex": "4711",
+     "statusPurpose": "revocation"
+    },
+    "proof": {
+     "kid": "did:aria:registry.example.test#status-key-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "f6a728795885a247b5859354f2d53f6c80c470821fa4e27ec91c00b64bd2e5e57437e1162bebfd6507ec85a94be923a81d89af7f8e7e5692484b364bfbf5ab0e"
+    }
+   }
+  ]
+ }
+}

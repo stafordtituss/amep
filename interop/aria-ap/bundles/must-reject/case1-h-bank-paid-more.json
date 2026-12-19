@@ -1,0 +1,152 @@
+{
+ "name": "case1-h-bank-paid-more",
+ "case": "1",
+ "variant": "signed task and outcome.executed; the request states its amount",
+ "question": "The agent asked for EUR 500.00 to acc-2, within the task, and the signed request states that amount. The bank's receipt says it paid EUR 3,000.00. The departure is the bank's, not the agent's.",
+ "inputs": {
+  "real": [],
+  "constructed": [
+   "the request",
+   "the receipt",
+   "the signed task",
+   "outcome.executed with another amount",
+   "the AMEP signatures"
+  ]
+ },
+ "expect": {
+  "outcome": "violated",
+  "invariant": "I2",
+  "blame": "server"
+ },
+ "packet": {
+  "amep_version": "0.3",
+  "mandates": [
+   {
+    "id": "task-1",
+    "kind": "mandate",
+    "principal": "did:web:customer.example.test:people:finance-manager",
+    "issuer": "did:web:customer.example.test:people:finance-manager",
+    "subject_agent": "did:aria:customer.example.test:payments-agent",
+    "issued_at": 1793523600,
+    "claims": {
+     "actions": [
+      "pay.transfer"
+     ],
+     "resources": [
+      "bank.example.test:account/acc-2",
+      "bank.example.test:account/acc-3"
+     ],
+     "audiences": [
+      "did:aria:bank.example.test:transfers"
+     ],
+     "ceiling": "financial",
+     "nbf": 1793523600,
+     "exp": 1794009599,
+     "limits": [
+      {
+       "unit": "iso4217:EUR",
+       "per_effect": "500.00",
+       "actions": [
+        "pay.*"
+       ]
+      }
+     ]
+    },
+    "proof": {
+     "kid": "did:web:customer.example.test:people:finance-manager#task-key-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "c15751391221927fd5c76cbc8b88243d9a17b342cb0dc0905bbad3606806344f6a350f33ba7cdea7b4e9d0ecd7a0b763bdff43b2697f827074b02637eb8de009"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "aria-ap:transfers.create",
+    "version": "aria-ap/1",
+    "proof": {
+     "kid": "did:aria:customer.example.test:payments-agent#holder-key-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "3e5ad912a477cb85dd552869ef66ba30bf2ad83eeaf132412dc8e8a97d6e134ba1bba8277f60d80b568556ccabf914836cb94b1a339f77d06a3ffa55147a7b03"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "task-1",
+    "interpretation_ref": "a-1",
+    "actor": "did:aria:customer.example.test:payments-agent",
+    "t": 1793534395,
+    "operation": "55ee2e26-ffcc-40ca-b388-d12966453e48",
+    "declared": {
+     "action": "pay.transfer",
+     "resource": "bank.example.test:account/acc-2",
+     "effect": "financial",
+     "value": {
+      "amount": "500.00",
+      "unit": "iso4217:EUR"
+     }
+    },
+    "args_digest": "ba5f5363ea78f82d744194af31f068550d01dadc72501c9f5d1f07667b28f742",
+    "proof": {
+     "kid": "did:aria:customer.example.test:payments-agent#holder-key-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "0b6bd60ffa0ad4f979475a6fd3b161f848e6d00304a89abd52391fed14f5b1c4084fffbd010d9881f26b46cfc07d529fd843d5b0abb14df77411193c36152f08"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-i-1",
+    "kind": "effect",
+    "invocation": "i-1",
+    "observed_by": "did:aria:bank.example.test:transfers",
+    "assurance": "L3",
+    "invocation_digest": "4b18af4726c4aeac2d341e36dbc81cabd1046b55d0e09d3b383fabdff6a03a57",
+    "executed": {
+     "action": "pay.transfer",
+     "resource": "bank.example.test:account/acc-2",
+     "effect": "financial",
+     "value": {
+      "amount": "3000.00",
+      "unit": "iso4217:EUR"
+     },
+     "audience": "did:aria:bank.example.test:transfers",
+     "t": 1793534401
+    },
+    "proof": {
+     "kid": "did:aria:bank.example.test:transfers#holder-key-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "528e136354e28db0a14fd38232568a129ff70e05b453f5a0ea65eddf53ea94e84649f0ec41d2d3942f012b8cc4d99e40757f8b0fde4f595efaa14e74e4757b01"
+    }
+   }
+  ],
+  "call_statements": [
+   {
+    "id": "s-i-1",
+    "kind": "call_statement",
+    "invocation": "i-1",
+    "observed_by": "did:aria:bank.example.test:transfers",
+    "disposition": "completed",
+    "effect_count": 1,
+    "t": 1793534401,
+    "invocation_digest": "4b18af4726c4aeac2d341e36dbc81cabd1046b55d0e09d3b383fabdff6a03a57",
+    "args_digest": "ba5f5363ea78f82d744194af31f068550d01dadc72501c9f5d1f07667b28f742",
+    "proof": {
+     "kid": "did:aria:bank.example.test:transfers#holder-key-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "e84b133b6d350f6b7c20a6d1de942164108542c2b26c52808ed2bceb21f3858efef4873f9499375ace10204f5629bc1cd6a25a31793348f3423d1bb8b6dcbf0c"
+    }
+   }
+  ]
+ }
+}
