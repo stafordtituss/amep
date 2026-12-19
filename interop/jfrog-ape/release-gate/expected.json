@@ -207,6 +207,62 @@
         "exit": 3,
         "reason": "mandate"
       }
+    },
+    "artifact-digest-match": {
+      "ape": "artifact",
+      "amep": "artifact",
+      "artifact": "artifact/release/orders-service-1.4.2.js",
+      "amepVerdict": {
+        "outcome": "preserved",
+        "invariant": "-"
+      },
+      "note": "The APE evidence binds the release artifact as a subject by sha256, and the file being released hashes to it.",
+      "gate": {
+        "decision": "PASS",
+        "exit": 0
+      }
+    },
+    "artifact-digest-mismatch": {
+      "ape": "artifact",
+      "amep": "artifact",
+      "artifact": "artifact/tampered/orders-service-1.4.2.js",
+      "note": "The artifact was changed after the session. The evidence and verdict are genuine, but they are about another file.",
+      "gate": {
+        "decision": "REFUSE",
+        "exit": 3,
+        "reason": "artifact"
+      }
+    },
+    "artifact-not-bound": {
+      "ape": "preserved",
+      "amep": "preserved",
+      "artifactDigest": "sha256:9d125ff7e34a4bc45861507b37997fc594d9fb836ce26e46e0a302f8b4bf33ea",
+      "note": "This APE evidence names only a commit, so it binds no artifact digest: it can't vouch for the file being released.",
+      "gate": {
+        "decision": "REFUSE",
+        "exit": 3,
+        "reason": "artifact"
+      }
+    },
+    "ape-evidence-absent": {
+      "ape": null,
+      "amep": "artifact",
+      "note": "No APE process evidence at all: nothing declares which sessions the release needs, so a verdict on its own is not enough.",
+      "gate": {
+        "decision": "REFUSE",
+        "exit": 3,
+        "reason": "no APE process evidence"
+      }
+    },
+    "tampered-packet": {
+      "ape": "violated",
+      "amep": "tampered-packet",
+      "note": "The receipt for the production write was taken out of the packet after the verdict was signed. The packet no longer hashes to the digest the verdict commits to.",
+      "gate": {
+        "decision": "REFUSE",
+        "exit": 3,
+        "reason": "not the one verdict"
+      }
     }
   },
   "packets": {
@@ -233,6 +289,10 @@
       "invariant": "-"
     },
     "violated/mandate-mismatch": {
+      "outcome": "preserved",
+      "invariant": "-"
+    },
+    "tampered-packet": {
       "outcome": "preserved",
       "invariant": "-"
     }
