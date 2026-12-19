@@ -10,7 +10,9 @@ checkout. The checks:
   4. gate.py gives each case the decision and exit code in expected.json, including the wrong-subject case, the
      multi-session cases (every session the process declares, and every session the orchestrator requires, must have
      exactly one verdict under an accepted mandate, or the gate refuses) and the mandate cases (a verdict under a
-     mandate the receiver doesn't accept is set aside; one whose packet holds another mandate is refused).
+     mandate the receiver doesn't accept is set aside; one whose packet holds another mandate is refused), the
+     artifact cases (the released file must hash to a sha256 the APE evidence binds as its subject), no APE evidence
+     at all, and a packet changed after its verdict was signed.
 Needs Python 3.10+ with `cryptography`, Node.js and git.
 """
 from __future__ import annotations
@@ -90,9 +92,13 @@ def main() -> int:
     for name, case in EXPECTED["cases"].items():
         if case.get("amepVerdict"):
             verify_packet(name, os.path.join(FX, case["amep"], "amep-packet.json"), case["amepVerdict"])
-        cmd = [py, os.path.join(HERE, "gate.py"),
-               "--ape-evidence", os.path.join(FX, case["ape"], "ape-process-evidence.json"),
-               "--verifier-keys", os.path.join(FX, "verifier-key.json"), "--keys", keys]
+        cmd = [py, os.path.join(HERE, "gate.py"), "--verifier-keys", os.path.join(FX, "verifier-key.json"), "--keys", keys]
+        if case["ape"] is not None:    # null: no APE process evidence at all
+            cmd += ["--ape-evidence", os.path.join(FX, case["ape"], "ape-process-evidence.json")]
+        if case.get("artifact"):
+            cmd += ["--artifact", os.path.join(FX, case["artifact"])]
+        if case.get("artifactDigest"):
+            cmd += ["--artifact-digest", case["artifactDigest"]]
         for m in case.get("mandates", EXPECTED["mandates"]["default"]):
             cmd += ["--accepted-mandate", os.path.join(FX, m)]
         for d in case.get("assessments", [case.get("amep")]):
