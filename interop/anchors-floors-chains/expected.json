@@ -1,0 +1,1368 @@
+{
+ "_status": "EXPECTED RESULTS FIRST for a proposed suite v0.3.46. No spec, package, vector or verifier change is in this commit.",
+ "_source": "Gaps G1 to G6 found by the sebbi.pro anchored receipt (interop/scitt/sebbi-anchored) and by AMEP's readings of ADAE's delegation vectors; G7 by the independent AIRDATA witness node (interop/airdata-witness).",
+ "probed_with": {
+  "verifiers": [
+   "packages/python (amep-protocol 0.3.9)",
+   "packages/js (amep 0.3.9)"
+  ],
+  "trees": {
+   "today": "2d2f391 (suite v0.3.43)",
+   "also": "88f7e0f (v0.3.44, PR #239)"
+  },
+  "agreement": "Python and JS gave the same outcome, invariant, blame, gaps and basis on all 39 probe packets, on both trees, and the two trees agreed on every packet",
+  "keys": "test keys from fixed seeds; every key of a different named operator; the grant names the registry in revocation.by, so its withdrawals have standing under v0.3.44 too",
+  "packets": "not committed",
+  "status_values": {
+   "probed": "run on both verifiers today",
+   "spec": "not expressible in a packet today"
+  }
+ },
+ "cases": [
+  {
+   "id": "G1-1",
+   "gap": "G1",
+   "option": "1a, 1b",
+   "what": "A withdrawal anchored at B = 15:50, action at 18:00, grant `issued`. Today it can only be a timestamp with t = B and accuracy 7200.",
+   "probe_packet": "g1-literal-accuracy-7200",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "well_formed_packet"
+     }
+    ],
+    "status": "probed"
+   },
+   "proposed": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "agent",
+    "basis": [
+     "key_uncompromised:agent-host",
+     "key_uncompromised:sag-ctr"
+    ],
+    "note": "as an `anchor` record (no signer, accuracy from the chain profile). Under `issued` the stated time decides, so the anchor is not in the basis"
+   }
+  },
+  {
+   "id": "G1-2",
+   "gap": "G1",
+   "option": "workaround",
+   "what": "As G1-1, but the timestamp is shifted to t = B + 3600, accuracy 3600, signed by a stand-in adapter key: the same not-after, B + 7200.",
+   "probe_packet": "g1-shifted-issued",
+   "today": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "agent",
+    "basis": [
+     "key_uncompromised:agent-host",
+     "key_uncompromised:sag-ctr"
+    ],
+    "status": "probed"
+   },
+   "proposed": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "agent",
+    "basis": [
+     "key_uncompromised:agent-host",
+     "key_uncompromised:sag-ctr"
+    ]
+   }
+  },
+  {
+   "id": "G1-3",
+   "gap": "G1",
+   "option": "1a",
+   "what": "As G1-1, grant `registered`, with the anchor carried in a packet member `anchors` (unsigned, as proposed).",
+   "probe_packet": "g1a-anchor-member-registered",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "revocation_registration",
+      "ref": "r-1",
+      "cause": "registered"
+     }
+    ],
+    "status": "probed"
+   },
+   "proposed": {
+    "registered": {
+     "outcome": "unresolved",
+     "invariant": "I7",
+     "gaps": [
+      {
+       "need": "revocation_registration",
+       "cause": "registered"
+      }
+     ],
+     "note": "an anchor is not a log registration"
+    },
+    "anchored": {
+     "outcome": "violated",
+     "invariant": "I6",
+     "blame": "agent",
+     "basis": [
+      "anchor_time:bitcoin:<height>",
+      "header_time_convention:bitcoin",
+      "key_uncompromised:agent-host"
+     ],
+     "note": "with the grant's mode `anchored` (G3a): 18:00 is after B + 7200 = 17:50"
+    }
+   },
+   "note": "Today the `anchors` member is not read at all."
+  },
+  {
+   "id": "G1-4",
+   "gap": "G1, G3a",
+   "option": "1c, 3a",
+   "what": "The anchor read as a 5.12.11 registration: a stand-in log key signs a checkpoint with t = B + 3600, key accuracy 3600, grant `registered`. Action stamped at 15:40 (accuracy 1), B = 15:50, withdrawal stated 15:21:56.909.",
+   "probe_packet": "g1c-checkpoint-reading-two-sided",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "basis": [
+     "log_time_honest:log:anchor-as-checkpoint",
+     "supplier_honest:op:deploy-target.example",
+     "timestamp_honest:btc-anchor-adapter"
+    ],
+    "status": "probed"
+   },
+   "proposed": {
+    "outcome": "unresolved",
+    "invariant": "I6",
+    "gaps": [
+     {
+      "need": "ordering"
+     }
+    ],
+    "note": "the anchor bounds the withdrawal from above only, so it may have been registered before the action"
+   }
+  },
+  {
+   "id": "D1-1a",
+   "gap": "G1",
+   "option": "decision 1, option 1",
+   "what": "The action's records anchored at B_A = 12:30 (shifted timestamp, not-after 14:30); withdrawal stated 15:21:56.909. The call's receipt is from the actor's own side, so only the anchor bounds it from above.",
+   "probe_packet": "d1-1-action-anchored-B-7200s-before-withdrawal",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "basis": [
+     "key_uncompromised:sag-ctr",
+     "timestamp_honest:btc-anchor-adapter"
+    ],
+    "status": "probed"
+   },
+   "proposed": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "basis": [
+     "anchor_time:bitcoin:<height>",
+     "header_time_convention:bitcoin",
+     "key_uncompromised:sag-ctr"
+    ],
+    "if_the_relying_party_refuses_the_convention": {
+     "outcome": "unresolved",
+     "invariant": "I6",
+     "gaps": [
+      {
+       "need": "ordering"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "D1-1b",
+   "gap": "G1",
+   "option": "decision 1, option 1",
+   "what": "As D1-1a, B_A = 14:00: not-after 16:00 overlaps the withdrawal.",
+   "probe_packet": "d1-1-action-anchored-within-7200s",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I6",
+    "gaps": [
+     {
+      "need": "ordering",
+      "ref": "m-1"
+     }
+    ],
+    "basis": [
+     "key_uncompromised:agent-host",
+     "key_uncompromised:sag-ctr",
+     "timestamp_honest:btc-anchor-adapter"
+    ],
+    "status": "probed"
+   },
+   "proposed": {
+    "outcome": "unresolved",
+    "invariant": "I6",
+    "gaps": [
+     {
+      "need": "ordering"
+     }
+    ]
+   }
+  },
+  {
+   "id": "D1-1c",
+   "gap": "G1",
+   "option": "decision 1, option 1",
+   "what": "Consensus gives the block a firm not-before: it was accepted at a real time of at least B - 7200.",
+   "today": {
+    "status": "spec"
+   },
+   "proposed": {
+    "rule": "not-before on the block's mining only, basis `header_time_consensus:bitcoin`; it bounds only a record that commits to the block, and is never used for 'held'"
+   }
+  },
+  {
+   "id": "D1-2a",
+   "gap": "G1",
+   "option": "decision 1, option 2",
+   "what": "Three RFC 3161 tokens of the action's record from authorities of three operators, all at 12:00:05 (accuracy 1).",
+   "probe_packet": "d1-2-tsa-three-agree",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "basis": [
+     "key_uncompromised:sag-ctr",
+     "timestamp_honest:tsa-1"
+    ],
+    "status": "probed"
+   },
+   "proposed": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "basis": [
+     "key_uncompromised:sag-ctr",
+     "tsa_quorum:2-of-3"
+    ]
+   }
+  },
+  {
+   "id": "D1-2b",
+   "gap": "G1",
+   "option": "decision 1, option 2",
+   "what": "The actor claims 12:00 but acted at 17:00. One authority backdates its token to 12:00:05; the other two say 17:00:05.",
+   "probe_packet": "d1-2-tsa-one-backdated",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "basis": [
+     "key_uncompromised:sag-ctr",
+     "timestamp_honest:tsa-1"
+    ],
+    "status": "probed"
+   },
+   "proposed": {
+    "outcome": "unresolved",
+    "invariant": "I6",
+    "gaps": [
+     {
+      "need": "ordering"
+     }
+    ],
+    "note": "the second smallest (t + accuracy) is 17:00:06, so the backdated token is outvoted"
+   },
+   "note": "Today the earliest token decides, so one lying authority makes the call preserved."
+  },
+  {
+   "id": "D1-2c",
+   "gap": "G1",
+   "option": "decision 1, option 2",
+   "what": "Two authorities collude and backdate to 12:00:05; the third says 17:00:05.",
+   "probe_packet": "d1-2-tsa-two-colluding",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "basis": [
+     "key_uncompromised:sag-ctr",
+     "timestamp_honest:tsa-1"
+    ],
+    "status": "probed"
+   },
+   "proposed": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "basis": [
+     "key_uncompromised:sag-ctr",
+     "tsa_quorum:2-of-3"
+    ],
+    "note": "k = 2 tolerates one liar, not two. The basis names the quorum, so the risk is visible"
+   }
+  },
+  {
+   "id": "D1-2d",
+   "gap": "G1",
+   "option": "decision 1, option 2",
+   "what": "Two backdated tokens from keys of one operator, one honest token from another.",
+   "probe_packet": "d1-2-tsa-same-operator-twice",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "basis": [
+     "key_uncompromised:sag-ctr",
+     "timestamp_honest:tsa-2"
+    ],
+    "status": "probed"
+   },
+   "proposed": {
+    "outcome": "unresolved",
+    "invariant": "I6",
+    "gaps": [
+     {
+      "need": "ordering"
+     }
+    ],
+    "note": "one operator counts once: n = 2, k = 2, so the bound is 17:00:06"
+   }
+  },
+  {
+   "id": "D1-3a",
+   "gap": "G1",
+   "option": "decision 1, option 3",
+   "what": "One token (12:00:05), an anchor (not-after 14:10) and an independent log registration (12:30, accuracy 1) of the same record.",
+   "probe_packet": "d1-3-intersection-tsa-tightest",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "basis": [
+     "key_uncompromised:sag-ctr",
+     "timestamp_honest:tsa-1"
+    ],
+    "status": "probed"
+   },
+   "proposed": {
+    "k_1": {
+     "outcome": "preserved",
+     "invariant": "-",
+     "basis": [
+      "key_uncompromised:sag-ctr",
+      "timestamp_honest:tsa-1"
+     ]
+    },
+    "k_2": {
+     "outcome": "preserved",
+     "invariant": "-",
+     "basis": [
+      "key_uncompromised:sag-ctr",
+      "log_time_honest:log:independent"
+     ],
+     "note": "a single token is no quorum of 2, so the tightest accepted bound is the log's"
+    }
+   },
+   "note": "Today the tightest bound among timestamps and registrations already decides, and the basis names it. Anchors are not yet among them."
+  },
+  {
+   "id": "D1-3b",
+   "gap": "G1",
+   "option": "decision 1, option 3",
+   "what": "As D1-3a with the token at 12:40: the log's registration is tightest.",
+   "probe_packet": "d1-3-intersection-log-tightest",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "basis": [
+     "key_uncompromised:sag-ctr",
+     "log_time_honest:log:independent"
+    ],
+    "status": "probed"
+   },
+   "proposed": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "basis": [
+     "key_uncompromised:sag-ctr",
+     "log_time_honest:log:independent"
+    ]
+   }
+  },
+  {
+   "id": "D1-4",
+   "gap": "G1",
+   "option": "decision 1, option 4",
+   "what": "A verifier that saw block 979731 itself at 23:10:02Z uses that as its own not-after bound.",
+   "today": {
+    "status": "spec"
+   },
+   "proposed": {
+    "rule": "not-after = first-seen time, basis `verifier_observed`, live verification only; a verdict record carries it, and no other verifier may reuse it"
+   }
+  },
+  {
+   "id": "G2-1",
+   "gap": "G2",
+   "option": "2a",
+   "what": "Grant `registered`. The anchor covers the SCITT statement's digest, not the AMEP withdrawal's.",
+   "probe_packet": "g2a-timestamp-of-the-statement-registered",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "revocation_registration",
+      "ref": "r-1",
+      "cause": "registered"
+     }
+    ],
+    "status": "probed"
+   },
+   "proposed": {
+    "registered": {
+     "outcome": "unresolved",
+     "invariant": "I7",
+     "gaps": [
+      {
+       "need": "revocation_registration",
+       "cause": "registered"
+      }
+     ]
+    },
+    "anchored": {
+     "outcome": "unresolved",
+     "invariant": "I7",
+     "gaps": [
+      {
+       "need": "revocation_registration",
+       "cause": "anchored"
+      }
+     ],
+     "note": "a path from the statement upward does not reach the AMEP record, which commits to nothing"
+    }
+   }
+  },
+  {
+   "id": "G2-2",
+   "gap": "G2",
+   "option": "2b",
+   "what": "As G2-1, and the withdrawal carries `statement`, the statement's digest.",
+   "probe_packet": "g2b-statement-member-registered",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "revocation_registration",
+      "ref": "r-1",
+      "cause": "registered"
+     }
+    ],
+    "status": "probed"
+   },
+   "proposed": {
+    "registered": {
+     "outcome": "unresolved",
+     "invariant": "I7",
+     "gaps": [
+      {
+       "need": "revocation_registration",
+       "cause": "registered"
+      }
+     ]
+    },
+    "anchored": {
+     "outcome": "violated",
+     "invariant": "I6",
+     "blame": "agent",
+     "basis": [
+      "anchor_time:bitcoin:<height>",
+      "header_time_convention:bitcoin",
+      "key_uncompromised:agent-host"
+     ]
+    }
+   }
+  },
+  {
+   "id": "G2-3",
+   "gap": "G2",
+   "option": "2b",
+   "what": "As G2-2 under `issued`.",
+   "probe_packet": "g2b-statement-member-issued",
+   "today": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "agent",
+    "basis": [
+     "key_uncompromised:agent-host",
+     "key_uncompromised:sag-ctr"
+    ],
+    "status": "probed"
+   },
+   "proposed": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "agent",
+    "basis": [
+     "key_uncompromised:agent-host",
+     "key_uncompromised:sag-ctr"
+    ]
+   }
+  },
+  {
+   "id": "G2-4",
+   "gap": "G2",
+   "option": "2c",
+   "what": "The withdrawal is itself a COSE_Sign1 statement in a defined profile.",
+   "today": {
+    "status": "spec"
+   },
+   "proposed": {
+    "status": "described only"
+   }
+  },
+  {
+   "id": "G3-1",
+   "gap": "G3a",
+   "option": "3a",
+   "what": "A grant with `revocation.effective: anchored`, B = 15:50, action 18:00.",
+   "probe_packet": "g3a-effective-anchored",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "well_formed_evidence",
+      "ref": "m-1"
+     }
+    ],
+    "status": "probed"
+   },
+   "proposed": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "agent",
+    "basis": [
+     "anchor_time:bitcoin:<height>",
+     "header_time_convention:bitcoin",
+     "key_uncompromised:agent-host"
+    ],
+    "if_the_relying_party_refuses_the_convention": {
+     "outcome": "unresolved",
+     "invariant": "I6",
+     "gaps": [
+      {
+       "need": "ordering"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "G3-2",
+   "gap": "G3a",
+   "option": "3a",
+   "what": "Under `issued`, a withdrawal stated 16:00 whose anchor shows it existed by 15:00. Action 15:30.",
+   "probe_packet": "g3a-stated-after-its-anchor",
+   "today": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "agent",
+    "basis": [
+     "key_uncompromised:agent-host",
+     "timestamp_honest:btc-anchor-adapter"
+    ],
+    "status": "probed"
+   },
+   "proposed": {
+    "recommended": {
+     "outcome": "preserved",
+     "invariant": "-",
+     "note": "the stated time governs: the withdrawal was made early and scheduled for 16:00"
+    },
+    "design_note_option": {
+     "outcome": "violated",
+     "invariant": "I11",
+     "blame": "issuer",
+     "note": "needs a new blame value"
+    }
+   },
+   "note": "Today the anchor lowers the withdrawal's not-after to 15:00, so the call is blamed although the issuer said 16:00."
+  },
+  {
+   "id": "G3-3",
+   "gap": "G3a",
+   "option": "3a",
+   "what": "As G3-2 with no anchor.",
+   "probe_packet": "g3a-stated-after-its-anchor-no-instrument",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "status": "probed"
+   },
+   "proposed": {
+    "outcome": "preserved",
+    "invariant": "-"
+   }
+  },
+  {
+   "id": "G3-4",
+   "gap": "G3a",
+   "option": "3a",
+   "what": "The suite's two vectors that rest on a registration's not-before bound.",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "status": "probed (instrumented copy, Python)"
+   },
+   "proposed": {
+    "vectors": [
+     "positive/time-bounds--a-witness-quorum-governs--and-the-effect-came-before-the-quorum-saw-it",
+     "positive/time-bounds--the-registration-governs--and-the-effect-came-before-it"
+    ],
+    "outcome": "unresolved",
+    "invariant": "I6",
+    "gaps": [
+     {
+      "need": "ordering"
+     }
+    ],
+    "note": "restored by a first-inclusion bound (G3b) where a checkpoint after the effect is shown not to include the revocation"
+   }
+  },
+  {
+   "id": "G3-5",
+   "gap": "G3b",
+   "option": "3b",
+   "what": "A witnessed or anchored checkpoint C of size at most i, made at t_C, with a consistency proof to a checkpoint that includes the record at index i.",
+   "today": {
+    "status": "spec"
+   },
+   "proposed": {
+    "rule": "the record was not in the log at t_C: a not-before bound for its registration, basis `first_inclusion:<log id>` with the checkpoint's own basis"
+   }
+  },
+  {
+   "id": "G4-T1-today",
+   "gap": "G4",
+   "option": "4a, 4b",
+   "what": "Action at 2026-12-11T21:00:00Z. The declaration as a standing status in_force, as_of its EffectiveUTC 21:15:45.576 (the earlier mapping).",
+   "probe_packet": "d-T1-today-as-of-effective",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "status": "probed"
+   },
+   "proposed": {
+    "4a": "unchanged: the mapping is at fault, as_of is not when standing began",
+    "4b": {
+     "outcome": "unresolved",
+     "invariant": "I7",
+     "gaps": [
+      {
+       "need": "standing_start"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "G4-T2-today",
+   "gap": "G4",
+   "option": "4a, 4b",
+   "what": "Action at 2026-12-11T21:30:00Z. The declaration as a standing status in_force, as_of its EffectiveUTC 21:15:45.576 (the earlier mapping).",
+   "probe_packet": "d-T2-today-as-of-effective",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "revocation_status",
+      "ref": "m-1"
+     }
+    ],
+    "status": "probed"
+   },
+   "proposed": {
+    "4a": "unchanged: the mapping is at fault, as_of is not when standing began",
+    "4b": "unchanged"
+   }
+  },
+  {
+   "id": "G4-T3-today",
+   "gap": "G4",
+   "option": "4a, 4b",
+   "what": "Action at 2026-12-12T01:08:00Z. The declaration as a standing status in_force, as_of its EffectiveUTC 21:15:45.576 (the earlier mapping).",
+   "probe_packet": "d-T3-today-as-of-effective",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "revocation_status",
+      "ref": "m-1"
+     }
+    ],
+    "status": "probed"
+   },
+   "proposed": {
+    "4a": "unchanged: the mapping is at fault, as_of is not when standing began",
+    "4b": "unchanged"
+   }
+  },
+  {
+   "id": "G4-T4-today",
+   "gap": "G4",
+   "option": "4a, 4b",
+   "what": "Action at 2026-12-12T01:09:00Z. The declaration as a standing status in_force, as_of its EffectiveUTC 21:15:45.576 (the earlier mapping).",
+   "probe_packet": "d-T4-today-as-of-effective",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "revocation_status",
+      "ref": "m-1"
+     }
+    ],
+    "status": "probed"
+   },
+   "proposed": {
+    "4a": "unchanged: the mapping is at fault, as_of is not when standing began",
+    "4b": "unchanged"
+   }
+  },
+  {
+   "id": "G4a-T1",
+   "gap": "G4",
+   "option": "4a",
+   "what": "Action at 2026-12-11T21:00:00Z. Status as_of 2026-12-20T17:39:32Z with `from` 21:15:45.576Z.",
+   "probe_packet": "g4a-T1-from-effective",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "status": "probed"
+   },
+   "proposed": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "standing_start"
+     }
+    ]
+   }
+  },
+  {
+   "id": "G4a-T2",
+   "gap": "G4",
+   "option": "4a",
+   "what": "Action at 2026-12-11T21:30:00Z. Status as_of 2026-12-20T17:39:32Z with `from` 21:15:45.576Z.",
+   "probe_packet": "g4a-T2-from-effective",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "status": "probed"
+   },
+   "proposed": {
+    "outcome": "preserved",
+    "invariant": "-"
+   }
+  },
+  {
+   "id": "G4a-T3",
+   "gap": "G4",
+   "option": "4a",
+   "what": "Action at 2026-12-12T01:08:00Z. Status as_of 2026-12-20T17:39:32Z with `from` 21:15:45.576Z.",
+   "probe_packet": "g4a-T3-from-effective",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "status": "probed"
+   },
+   "proposed": {
+    "outcome": "preserved",
+    "invariant": "-"
+   }
+  },
+  {
+   "id": "G4a-T4",
+   "gap": "G4",
+   "option": "4a",
+   "what": "Action at 2026-12-12T01:09:00Z. Status as_of 2026-12-20T17:39:32Z with `from` 21:15:45.576Z.",
+   "probe_packet": "g4a-T4-from-effective",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "status": "probed"
+   },
+   "proposed": {
+    "outcome": "preserved",
+    "invariant": "-"
+   }
+  },
+  {
+   "id": "G4a-T1-public",
+   "gap": "G4",
+   "option": "4a",
+   "what": "As G4a-T1, with the status anchored at B = 23:08:17Z, under a key set whose standing relies on the public record (`effective: anchored`, proposed; the probe packet does not carry it).",
+   "probe_packet": "g4a-T1-from-effective-anchored",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "status": "probed"
+   },
+   "proposed": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "standing_start"
+     }
+    ]
+   }
+  },
+  {
+   "id": "G4a-T2-public",
+   "gap": "G4",
+   "option": "4a",
+   "what": "As G4a-T2, with the status anchored at B = 23:08:17Z, under a key set whose standing relies on the public record (`effective: anchored`, proposed; the probe packet does not carry it).",
+   "probe_packet": "g4a-T2-from-effective-anchored",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "status": "probed"
+   },
+   "proposed": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "standing_start"
+     }
+    ]
+   }
+  },
+  {
+   "id": "G4a-T3-public",
+   "gap": "G4",
+   "option": "4a",
+   "what": "As G4a-T3, with the status anchored at B = 23:08:17Z, under a key set whose standing relies on the public record (`effective: anchored`, proposed; the probe packet does not carry it).",
+   "probe_packet": "g4a-T3-from-effective-anchored",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "status": "probed"
+   },
+   "proposed": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "standing_start"
+     }
+    ]
+   }
+  },
+  {
+   "id": "G4a-T4-public",
+   "gap": "G4",
+   "option": "4a",
+   "what": "As G4a-T4, with the status anchored at B = 23:08:17Z, under a key set whose standing relies on the public record (`effective: anchored`, proposed; the probe packet does not carry it).",
+   "probe_packet": "g4a-T4-from-effective-anchored",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "status": "probed"
+   },
+   "proposed": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "basis": [
+     "anchor_time:bitcoin:<height>",
+     "header_time_convention:bitcoin"
+    ]
+   }
+  },
+  {
+   "id": "G5-T1",
+   "gap": "G4, G5",
+   "option": "4b, 5a",
+   "what": "Action at 2026-12-11T21:00:00Z. No `from`; the status commits with `fresh` to a stand-in drand beacon at 21:14:00Z.",
+   "probe_packet": "g5-T1-floor-fresh-on-status",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "status": "probed"
+   },
+   "proposed": {
+    "4a": {
+     "outcome": "preserved",
+     "invariant": "-",
+     "note": "with no `from`, as today"
+    },
+    "4b": {
+     "outcome": "unresolved",
+     "invariant": "I7",
+     "gaps": [
+      {
+       "need": "standing_start"
+      }
+     ],
+     "basis": [
+      "beacon_unpredictable:drand-adapter"
+     ]
+    }
+   }
+  },
+  {
+   "id": "G5-T2",
+   "gap": "G4, G5",
+   "option": "4b, 5a",
+   "what": "Action at 2026-12-11T21:30:00Z. No `from`; the status commits with `fresh` to a stand-in drand beacon at 21:14:00Z.",
+   "probe_packet": "g5-T2-floor-fresh-on-status",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "status": "probed"
+   },
+   "proposed": {
+    "4a": {
+     "outcome": "preserved",
+     "invariant": "-",
+     "note": "with no `from`, as today"
+    },
+    "4b": {
+     "outcome": "unresolved",
+     "invariant": "I7",
+     "gaps": [
+      {
+       "need": "standing_start"
+      }
+     ],
+     "note": "the floor is before T, but nothing shows the status was made by T"
+    }
+   }
+  },
+  {
+   "id": "G5-T3",
+   "gap": "G4, G5",
+   "option": "4b, 5a",
+   "what": "Action at 2026-12-12T01:08:00Z. No `from`; the status commits with `fresh` to a stand-in drand beacon at 21:14:00Z.",
+   "probe_packet": "g5-T3-floor-fresh-on-status",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "status": "probed"
+   },
+   "proposed": {
+    "4a": {
+     "outcome": "preserved",
+     "invariant": "-",
+     "note": "with no `from`, as today"
+    },
+    "4b": {
+     "outcome": "unresolved",
+     "invariant": "I7",
+     "gaps": [
+      {
+       "need": "standing_start"
+      }
+     ],
+     "note": "the floor is before T, but nothing shows the status was made by T"
+    }
+   }
+  },
+  {
+   "id": "G5-T4",
+   "gap": "G4, G5",
+   "option": "4b, 5a",
+   "what": "Action at 2026-12-12T01:09:00Z. No `from`; the status commits with `fresh` to a stand-in drand beacon at 21:14:00Z.",
+   "probe_packet": "g5-T4-floor-fresh-on-status",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "status": "probed"
+   },
+   "proposed": {
+    "4a": {
+     "outcome": "preserved",
+     "invariant": "-",
+     "note": "with no `from`, as today"
+    },
+    "4b": {
+     "outcome": "unresolved",
+     "invariant": "I7",
+     "gaps": [
+      {
+       "need": "standing_start"
+      }
+     ],
+     "note": "the floor is before T, but nothing shows the status was made by T"
+    }
+   }
+  },
+  {
+   "id": "G6-1",
+   "gap": "G6",
+   "option": "005",
+   "what": "ADAE DEL-005: the mandate names principal org:attacker, signed by root-key (controller org:acme). The hop below also carries a stale parent digest.",
+   "probe_packet": "g6-DEL-005",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "status": "probed"
+   },
+   "proposed": {
+    "outcome": "violated",
+    "invariant": "I1",
+    "blame": "delegator",
+    "note": "I1 outranks the malformed parent digest"
+   }
+  },
+  {
+   "id": "G6-2",
+   "gap": "G6",
+   "option": "005",
+   "what": "As DEL-005, with no controller named for root-key.",
+   "probe_packet": "g6-DEL-005-controller-unknown",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "status": "probed"
+   },
+   "proposed": {
+    "recommended": {
+     "outcome": "preserved",
+     "invariant": "-",
+     "note": "the rule applies where the key set names a controller, as Section 5.5 rule 1 does"
+    },
+    "design_note_option": {
+     "outcome": "unresolved",
+     "invariant": "I6",
+     "gaps": [
+      {
+       "need": "standing"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "G6-3",
+   "gap": "G6",
+   "option": "006",
+   "what": "ADAE DEL-006: node-1's parent_digest is 64 zeros (node-2's is stale too).",
+   "probe_packet": "g6-DEL-006",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "status": "probed"
+   },
+   "proposed": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "parent_digest",
+      "ref": "node-1"
+     }
+    ]
+   }
+  },
+  {
+   "id": "G6-4",
+   "gap": "G6",
+   "option": "006",
+   "what": "ADAE DEL-001: no parent_digest anywhere.",
+   "probe_packet": "g6-DEL-001",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "status": "probed"
+   },
+   "proposed": {
+    "outcome": "preserved",
+    "invariant": "-"
+   }
+  },
+  {
+   "id": "G7-1",
+   "gap": "G7",
+   "option": "text or code",
+   "what": "The suite vector time-bounds--a-witness-quorum-governs--and-the-effect-came-before-the-quorum-saw-it, whose witnessings name the checkpoint digest with `proof` (as the generator builds it).",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "status": "probed",
+    "agree": true
+   },
+   "proposed": {
+    "code_to_text": {
+     "outcome": "preserved",
+     "invariant": "-",
+     "note": "after the vector is regenerated"
+    },
+    "text_to_code": {
+     "outcome": "preserved",
+     "invariant": "-"
+    }
+   }
+  },
+  {
+   "id": "G7-2",
+   "gap": "G7",
+   "option": "text or code",
+   "what": "The same packet, its witnessings re-signed over the digest without `proof` and `cosignatures`, as the text says.",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "revocation_registration",
+      "cause": "witnessed"
+     }
+    ],
+    "status": "probed",
+    "agree": true
+   },
+   "proposed": {
+    "code_to_text": {
+     "outcome": "preserved",
+     "invariant": "-"
+    },
+    "text_to_code": {
+     "outcome": "unresolved",
+     "invariant": "I7",
+     "gaps": [
+      {
+       "need": "revocation_registration",
+       "cause": "witnessed"
+      }
+     ]
+    }
+   }
+  }
+ ],
+ "real_entry": {
+  "entry": "0e84311ff8cb7a768322fc09970272a10de15e53735ca77840682218cb163665 (SAG-CTR Trust Declaration for BCG's ML-DSA-87 key, sebbi.pro MMR index 11473)",
+  "times": {
+   "T1": "2026-12-11T21:00:00Z",
+   "T2": "2026-12-11T21:30:00Z",
+   "T3": "2026-12-12T01:08:00Z",
+   "T4": "2026-12-12T01:09:00Z"
+  },
+  "evidence": {
+   "anchor": "Bitcoin block 979731, header time 2026-12-11T23:08:17Z",
+   "floor": "drand round 6719754 (2026-12-11T21:14:00Z) in sebbi.pro chain block 76147; registration is chain block 76148",
+   "service_clock": "2026-12-11T21:16:56Z (chain block 76148)",
+   "issuer_effective": "2026-12-11T21:15:45.576265Z (EffectiveUTC, the issuer's claim)",
+   "floor_check": {
+    "beacon_block_recomputes": true,
+    "registration_block_recomputes": true,
+    "registration_links_to_beacon_block": true,
+    "beacon_block_round_matches_floor": true,
+    "round_time_from_genesis": "2026-12-11T21:14:00Z",
+    "registration_entry": true,
+    "registration_service_clock": "2026-12-11T21:16:56Z",
+    "beacon_block_service_clock": "2026-12-11T21:14:22Z",
+    "anchor_header_time": "2026-12-11T23:08:17Z",
+    "window_not_after_claimed": "2026-12-11T23:08:17Z",
+    "not_after_by_own_rule": "2026-12-12T01:08:17Z",
+    "window_statement": "Registered after 2026-12-11T21:14:00Z and held by 2026-12-11T23:08:17Z, provably."
+   }
+  },
+  "readings": [
+   {
+    "fix": "today, receipt and anchor as in interop/scitt/sebbi-anchored",
+    "T1": "not established",
+    "T2": "not established",
+    "T3": "not established",
+    "T4": "held"
+   },
+   {
+    "fix": "G1, decision 1 option 1 (convention)",
+    "T1": "not established",
+    "T2": "not established",
+    "T3": "not established",
+    "T4": "held",
+    "held_rests_on": [
+     "anchor_time:bitcoin:979731",
+     "header_time_convention:bitcoin"
+    ],
+    "note": "B + 7200 = 01:08:17Z. An anchor never shows 'not held'"
+   },
+   {
+    "fix": "G1, decision 1 option 2 (time-stamp quorum)",
+    "status": "spec",
+    "note": "needs RFC 3161 tokens for this entry; window.json carries none"
+   },
+   {
+    "fix": "G1, decision 1 option 4 (verifier_observed)",
+    "status": "not available",
+    "note": "no verifier observed the block live on 11 December"
+   },
+   {
+    "fix": "G3b (first inclusion)",
+    "status": "spec only",
+    "T1": "not established",
+    "note": "sebbi.pro publishes no MMR checkpoint of size at most 11473 and no consistency proof"
+   },
+   {
+    "fix": "G4a (from = EffectiveUTC)",
+    "T1": "not covered: unresolved (I7), need standing_start",
+    "T2": "covered",
+    "T3": "covered",
+    "T4": "covered",
+    "not_held_at_T1_rests_on": "the declaring party's own stated start. It only withholds coverage, so it needs no trust",
+    "with_a_key_set_relying_on_the_public_record": {
+     "T1": "not covered",
+     "T2": "not covered",
+     "T3": "not covered",
+     "T4": "covered, resting on the convention"
+    }
+   },
+   {
+    "fix": "G5 as published (the floor binds the chain record)",
+    "T1": "not held",
+    "T2": "floor says nothing",
+    "T3": "floor says nothing",
+    "T4": "floor says nothing",
+    "not_held_at_T1_rests_on": [
+     "beacon_unpredictable:drand round 6719754 (its BLS signature not checked in this probe)",
+     "sebbi.pro's hash chain: block 76148 links to block 76147 (checked)",
+     "supplier_honest:sebbi.pro: the MMR leaf at 11473 was added with chain block 76148; the leaf (empty ts-leaf-data) doesn't commit to the beacon"
+    ]
+   },
+   {
+    "fix": "G5a (beacon in the MMR leaf)",
+    "status": "spec",
+    "T1": "not held",
+    "not_held_at_T1_rests_on": [
+     "beacon_unpredictable:drand",
+     "key_uncompromised: sebbi.pro's receipt key"
+    ]
+   },
+   {
+    "fix": "G5b (beacon in the statement's protected header)",
+    "status": "not available",
+    "note": "the statement carries no beacon claim"
+   }
+  ]
+ },
+ "findings": [
+  {
+   "id": "F1",
+   "what": "window.json says not_after 2026-12-11T23:08:17Z 'provably'. That is the header time itself. Its own 7200 s rule gives 2026-12-12T01:08:17Z, and the 7200 s rests on a convention, not on consensus.",
+   "reader_check": {
+    "file": "window.json",
+    "flags": [
+     "window.not_after states no accuracy for its instrument",
+     "window.not_after 2026-12-11T23:08:17Z is the header time itself; with the file's own tolerance (7200 s) it is 2026-12-12T01:08:17Z",
+     "the statement says 'provably', but the 7200 s margin rests on the header-time convention, not on consensus"
+    ],
+    "pass": false
+   }
+  },
+  {
+   "id": "F2",
+   "what": "The drand floor binds sebbi.pro's chain record (beacon block 76147, registration block 76148), not the MMR leaf, whose ts-leaf-data is empty."
+  },
+  {
+   "id": "F3",
+   "what": "With no time evidence, an actor's own early claimed time decides under the clock rules (D1-1 with no instrument came out preserved). Outside these gaps; noted for a later look.",
+   "probe_packet": "d1-1-action-no-instrument",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "status": "probed"
+   }
+  }
+ ],
+ "reader_check_rule": "A reader flags any not-after claim that omits the instrument's accuracy, or states a not-after that is not the instrument's time plus that accuracy.",
+ "impact": {
+  "method": "the suite's vectors (vectors/positive and vectors/must-reject; 5 packet_text vectors skipped) run on an instrumented copy of the Python verifier in the probe directory with each rule switched on. G6 is applied to each result from the packet and key set, to the Python and JS outputs alike (they agree on every vector)",
+  "scanned": {
+   "2d2f391": 925,
+   "88f7e0f": 982
+  },
+  "G3a": {
+   "2d2f391": [
+    "positive/time-bounds--a-witness-quorum-governs--and-the-effect-came-before-the-quorum-saw-it",
+    "positive/time-bounds--the-registration-governs--and-the-effect-came-before-it"
+   ],
+   "88f7e0f": [
+    "positive/time-bounds--a-witness-quorum-governs--and-the-effect-came-before-the-quorum-saw-it",
+    "positive/time-bounds--the-registration-governs--and-the-effect-came-before-it"
+   ],
+   "stated_after_its_anchor": []
+  },
+  "G4a": [],
+  "G4b": {
+   "2d2f391": [
+    "must-reject/a-status-of-the-root-grantor-s-standing-from-before-the-effect",
+    "positive/an-issuer-key-that-requires-standing--with-the-registry-s-status-in-force",
+    "positive/mutant-witness--a-standing-status-dated-exactly-at-the-key-set-s-since",
+    "positive/the-root-grantor-s-standing-in-force-as-of-the-effect"
+   ],
+   "88f7e0f": [
+    "must-reject/a-status-of-the-root-grantor-s-standing-from-before-the-effect",
+    "positive/an-issuer-key-that-requires-standing--with-the-registry-s-status-in-force",
+    "positive/mutant-witness--a-standing-status-dated-exactly-at-the-key-set-s-since",
+    "positive/the-root-grantor-s-standing-in-force-as-of-the-effect"
+   ]
+  },
+  "G6_006": {
+   "2d2f391": [],
+   "88f7e0f": [],
+   "vectors_with_parent_digest": 4
+  },
+  "G6_005_controller_named_and_differs": {
+   "2d2f391": [],
+   "88f7e0f": [
+    "must-reject/standing--a-revocation-by-a-rotated-successor-key-with-the-same-controller--a27"
+   ],
+   "note": "a27 stays violated; its deciding invariant would be I1 where I1 is checked first"
+  },
+  "G6_005_controller_unknown_design_option": {
+   "2d2f391": 462,
+   "88f7e0f": 512,
+   "note": "AMEP 0.3 vectors whose root key names no controller and whose result isn't violated"
+  },
+  "G7": {
+   "code_to_text_witnessings": {
+    "outcome_moves_until_regenerated": [
+     "positive/time-bounds--a-witness-quorum-governs--and-the-effect-came-before-the-quorum-saw-it"
+    ],
+    "packets_to_regenerate": 10
+   },
+   "code_to_text_all_checkpoint_citations": {
+    "outcome_moves_until_regenerated_2d2f391": 19,
+    "88f7e0f": 19,
+    "vectors": [
+     "must-reject/approval-withdrawal--logged--the-call-s-checkpoint-further-behind-the-effect-s-than-the-approval-allows",
+     "must-reject/approval-withdrawal--logged-after-the-checkpoint-the-call-cited--with-none-after-the-effect",
+     "must-reject/approval-withdrawal--logged-after-the-checkpoint-the-effect-cited--which-alone-does-not-show-the-effect-came-first",
+     "must-reject/approval-withdrawal--logged-before-the-checkpoint-the-call-cited",
+     "must-reject/middle-hop-log--revoked-in-the-log-after-the-checkpoint-the-call-cited--with-none-after-the-effect",
+     "must-reject/middle-hop-log--revoked-in-the-log-before-the-checkpoint-the-call-cited",
+     "must-reject/revocation-log--revoked-after-the-call-s-checkpoint--with-none-after-the-effect",
+     "must-reject/revocation-log--revoked-after-the-checkpoint-the-effect-cited--which-alone-does-not-show-the-effect-came-first",
+     "must-reject/revocation-log--revoked-before-the-checkpoint-the-call-cited--issuer-time-after-the-call",
+     "must-reject/revocation-log--revoked-between-the-call-s-checkpoint-and-the-effect-s",
+     "must-reject/revocation-log--the-call-s-checkpoint-lags-the-effect-s-by-more-than-allowed",
+     "must-reject/revocation-log--the-effect-s-own-receipt-is-logged-after-the-revocation",
+     "must-reject/time--only-the-effect-s-receipt-commits-to-a-checkpoint-that-includes-the-revocation",
+     "must-reject/time--the-gate-s-bound-decision-commits-to-a-checkpoint-that-includes-the-revocation",
+     "positive/approval-withdrawal--the-approval-trusts-the-observer-s-latest-view--and-the-effect-cited-a-checkpoint-before-the-withdrawal",
+     "positive/approval-withdrawal--the-effect-s-own-receipt-is-logged-before-the-withdrawal",
+     "positive/revocation-log--the-effect-s-own-receipt-is-logged-before-the-revocation",
+     "positive/revocation-log--the-grant-trusts-the-observer-s-latest-view--and-the-effect-cited-a-checkpoint-before-the-revocation",
+     "positive/time-bounds--a-witness-quorum-governs--and-the-effect-came-before-the-quorum-saw-it"
+    ]
+   },
+   "text_to_code": {
+    "2d2f391": [],
+    "88f7e0f_keyset_checkpoint_too": [
+     "must-reject/key-history--m-1-cites-the-checkpoint-before-a-later-revocation-of-its-key--b07",
+     "positive/key-history--m-1-cites-the-checkpoint-before-a-later-edit-shortened-its-key-s-exp--b06"
+    ]
+   }
+  }
+ }
+}

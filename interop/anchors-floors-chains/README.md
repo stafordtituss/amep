@@ -1,0 +1,135 @@
+# Anchors, floors and chain links: expected results first (proposed for v0.3.46)
+
+This folder holds the expected results for a proposed suite v0.3.46, before any spec, package, vector or verifier change. They cover seven gaps:
+- G1 to G5 come from sebbi.pro's anchored receipt (`interop/scitt/sebbi-anchored`, PR #242);
+- G6 comes from AMEP's readings of ADAE's delegation vectors (DEL-005 and DEL-006);
+- G7 comes from the independent AIRDATA witness node (`interop/airdata-witness`, PR #244).
+
+`expected.json` has every case, with its result today and as proposed, the readings for the real sebbi.pro entry, the findings, and the impact on the existing suite.
+
+## How the results were made
+
+Each case marked `probed` was run as a throwaway packet on both reference verifiers, `packages/python` and `packages/js` (0.3.9). They were run on main (2d2f391, suite v0.3.43) and on the v0.3.44 branch (88f7e0f, PR #239). The two verifiers agreed on all 39 packets, and so did the two trees. A case marked `spec` can't be written as a packet today. The packets use test keys, and every key belongs to a different named operator. They aren't committed.
+
+The impact scan ran every suite vector on an instrumented copy of the Python verifier, kept outside the repository, with each proposed rule switched on. G6 was applied to the results of both verifiers, which agree on every vector.
+
+## Decisions, least sure first
+
+**1. What an anchor's not-after bound rests on (G1).**
+
+Bitcoin's 2-hour rule bounds a header's time from above, against when nodes accepted it. So the block was really mined no earlier than B − 7200 s. That's a firm *not-before* bound for the block. Consensus does not stop a header dated behind real time: it only has to be later than the median of the last 11 blocks. So "the digest existed by B + 7200" is a convention, not something consensus proves. The convention is Tiago Pinto's rule on the SCITT list, and OpenTimestamps' "within a few hours". The shared "held at T" rule from that thread rests on it.
+
+The options, each with cases D1-1 to D1-4:
+1. **Name the convention.** The anchor's basis names it, `header_time_convention:bitcoin`, beside `anchor_time:bitcoin:<height>`. A relying party may refuse that basis. The result is then `unresolved` (I6), need `ordering`. The consensus not-before (B − 7200) is kept apart, as `header_time_consensus:bitcoin`, and never used for "held".
+2. **A quorum of time-stamp authorities.** Take n RFC 3161 tokens over the same digest, from authorities of different operators. The not-after bound is the k-th smallest t + accuracy, with k = f + 1 to tolerate f lying authorities. Tokens from one operator count once. The basis is `tsa_quorum:<k>-of-<n>`. sebbi.pro now gets tokens from three authorities (DigiCert, Sectigo and FreeTSA), so with f = 1 it's the second smallest.
+3. **The tightest bound, named.** Where several instruments bound one record, the not-after bound is the tightest among those the relying party accepts, and the basis names the one that decided.
+4. **The verifier's own first-seen time**, basis `verifier_observed`. It works only for live verification, and it never transfers to another verifier.
+
+**Recommended: 2 plus 3 as the firm path, and 1 as the floor.** Option 4 is allowed for live checks only. D1-2b shows why 2 matters. Today the earliest token decides, so one backdated authority turns a call that the other two place after the withdrawal into `preserved`. With k = 2, it's outvoted. D1-2c shows the limit: two colluding authorities still win, and the basis says that the verdict trusts a quorum of 2. D1-3a shows that 3 is mostly today's behaviour already: the tightest timestamp or registration decides, and the basis names it. Anchors just aren't among the instruments yet.
+
+For G1 itself, recommended: **1a**, a header set beside the key set and an unsigned `anchor` record. It carries 1b, accuracy from the chain profile and never from the producer, and 1c, anchors bound from above only. Case G1-4 is why 1c is needed. Read as a checkpoint, an anchor gives the withdrawal a not-before bound it doesn't have, and an action stamped at 15:40 comes out `preserved`.
+
+**2. A withdrawal stated after its own anchor (G3a).** Under `issued`, a withdrawal stated 16:00 has an anchor showing it existed by 15:00. Today the anchor lowers its not-after to 15:00, and a call at 15:30 is `violated` (I6), blamed on the agent (G3-2). The design note reads this as a contradiction, `violated` (I11) blamed on the issuer, which needs a new blame value. **Recommended: the stated time governs.** The withdrawal was made early and scheduled for 16:00, which is legitimate. So the call is `preserved`, and instruments may raise a withdrawal's not-before (backdating), never lower its not-after under `issued`. No suite vector has this shape, so either choice moves nothing.
+
+**3. When standing starts (G4).** Today a standing status `in_force` covers every time before its `as_of`. **Recommended: 4a**, a member `from` on the status: before it, `unresolved` (I7), need `standing_start`. The key set's `standing.since` already exists, so the member is named `from`, not `since`. A declaration's `EffectiveUTC` maps to `from`, not to `as_of`. 4a moves no existing vector. 4b, a default start at the declaration's not-before bound, moves 4 vectors, 3 of them from `preserved`, because a registry's status of long-held standing would need a floor. Where 4b is used, take the safe reading: an action is covered only once the declaration is shown made by it (a not-after bound), and is shown uncovered before its floor.
+
+**4. How far 005 reaches (G6).** A mandate's `principal` must be the `controller` of the key that signed it. Otherwise `violated` (I1), blamed on the delegator (G6-1). **Recommended: apply it only where the key set names a controller**, as Section 5.5 rule 1 already does. The design note's alternative, `unresolved` (I6), need `standing`, wherever the controller is unknown, would move 462 AMEP 0.3 vectors on main (512 on v0.3.44). How a party states standing *for* a principal, other than as its controller, is left open.
+
+**5. Which checkpoint digest a witnessing names (G7).** Section 5.12.11 says a witnessing's `checkpoint` is the digest "without `proof` and `cosignatures`". Both verifiers (`cp_bare` and `cpBare`) and the vector generator (`bound_case`) drop only `cosignatures`. Probed: both verifiers accept only the digest with `proof`. A witnessing over the text's digest doesn't match, and the suite's witness-quorum vector turns from `preserved` into `unresolved` (I7), need `revocation_registration` (G7-1, G7-2).
+
+**Recommended: change the code to match the text**, for every checkpoint citation:
+- Cosignatures (Section 5.12.7) already sign the checkpoint without its proof, after C2SP tlog-cosignature.
+- v0.3.44's `keyset_checkpoint` already drops the proof too. So AMEP would name one checkpoint one way.
+- A proof isn't unique for signature schemes that aren't deterministic, so a digest that includes it is not a stable name.
+- An implementation written from the text, the AIRDATA node, already does this.
+
+A digest without the proof lets a witness sign before the log signs. But a witnessing still counts only for a checkpoint the verifier has checked against the log's key, and what it bounds is when the root existed, which commits to the record whoever signed it. So nothing gets weaker. The text should also say what `pre_checkpoint` and `post_checkpoint` name, which today it doesn't.
+
+Moving witnessings changes 10 packets. Moving every citation changes 38 (44 on v0.3.44). No expected verdict changes once the vectors are regenerated. Changing the text to match the code moves no vector on main, but then v0.3.44's `keyset_checkpoint` would disagree, and changing it moves 2 vectors.
+
+**6. How an anchor reaches the AMEP record (G2).** **Recommended: 2b**, `statement` on a revocation or status: the digest of the SCITT statement that is the same act. A hash path alone (2a) starts at the statement and goes up, so it never reaches the AMEP record (G2-1). 2c, a COSE revocation, is described only.
+
+**7. Where the floor goes (G5).** **Recommended: 5a**, the beacon round and value in the MMR leaf's `ts-leaf-data`, as a contribution to the MMR draft. AMEP reads 5a, 5b and 5c alike as not-before evidence, and a beacon set holds drand's public key for its BLS signatures.
+
+**8. Which time governs (G3).** **Recommended: 3a now, with 3b as spec text.** A registered, witnessed or anchored time is a not-after bound only. A new mode, `anchored`, takes a withdrawal to effect at its anchor. The suite's two vectors that rest on a registration's not-before move to `unresolved` (I6), need `ordering` (G3-4). 3b restores them where a checkpoint after the effect is shown not to include the revocation.
+
+**9. Precedence for 006 (G6).** A delegation whose `parent_digest` doesn't match its parent is `unresolved` (I7), need `parent_digest`. An I1 violation still outranks a malformed parent digest. So DEL-005, whose hop below also carries a stale digest, is `violated` (I1), and DEL-006 is `unresolved` (I7). Both read `preserved` today. No suite vector moves: the 4 that carry `parent_digest` all match.
+
+## Cases
+
+| Case | Option | Today | Proposed | |
+|---|---|---|---|---|
+| G1-1 | 1a, 1b | `unresolved` (I7), malformed: accuracy 7200 | `violated` (I6), on the stated time | probed |
+| G1-2 | shifted timestamp | `violated` (I6) | the same | probed |
+| G1-3 | 1a, grant `registered` | `unresolved` (I7), need `revocation_registration`; `anchors` not read | the same; under `anchored`, `violated` (I6), basis `anchor_time`, `header_time_convention` | probed |
+| G1-4 | 1c, 3a | `preserved`, basis `log_time_honest` | `unresolved` (I6), need `ordering` | probed |
+| D1-1a | 1, anchor 7200 s before | `preserved`, basis `timestamp_honest:btc-anchor-adapter` | `preserved`, basis `anchor_time`, `header_time_convention`; refused: `unresolved` (I6) | probed |
+| D1-1b | 1, anchor within 7200 s | `unresolved` (I6), need `ordering` | the same | probed |
+| D1-1c | 1, consensus not-before | none | `header_time_consensus:bitcoin`, never for "held" | spec |
+| D1-2a | 2, three agree | `preserved`, basis one authority | `preserved`, basis `tsa_quorum:2-of-3` | probed |
+| D1-2b | 2, one backdated | `preserved`, on the backdated token | `unresolved` (I6), need `ordering` | probed |
+| D1-2c | 2, two collude | `preserved` | `preserved`, basis `tsa_quorum:2-of-3` | probed |
+| D1-2d | 2, one operator twice | `preserved` | `unresolved` (I6), need `ordering` | probed |
+| D1-3a, b | 3 | `preserved`, the tightest named | the same, among accepted bounds | probed |
+| D1-4 | 4 | none | `verifier_observed`, live only | spec |
+| G2-1 | 2a | `unresolved` (I7), need `revocation_registration` | the same | probed |
+| G2-2, 3 | 2b | as G2-1; `violated` (I6) under `issued` | `violated` (I6) under `anchored` | probed |
+| G2-4 | 2c | | described only | spec |
+| G3-1 | 3a, `anchored` | `unresolved` (I7), need `well_formed_evidence` | `violated` (I6), basis `anchor_time`, `header_time_convention` | probed |
+| G3-2 | 3a, stated after anchor | `violated` (I6), blamed on the agent | `preserved` (decision 2) | probed |
+| G3-4 | 3a, two suite vectors | `preserved` | `unresolved` (I6), need `ordering` | probed, instrumented |
+| G3-5 | 3b | none | `first_inclusion:<log id>` not-before | spec |
+| G4-T1 to T4 | as_of = EffectiveUTC | T1 `preserved`, T2 to T4 `unresolved` (I7), need `revocation_status` | the mapping is at fault | probed |
+| G4a-T1 to T4 | `from` = EffectiveUTC | `preserved` at all four | T1 `unresolved` (I7), need `standing_start`; T2 to T4 `preserved` | probed |
+| G4a-…-public | `from`, relying on the public record | `preserved` at all four | T1 to T3 `standing_start`; T4 `preserved` | probed |
+| G5-T1 to T4 | 4b, 5a, drand floor on the status | `preserved` at all four | 4a: unchanged; 4b: `standing_start` at all four, T1 shown by the floor | probed |
+| G6-1 | DEL-005 | `preserved` | `violated` (I1), delegator | probed |
+| G6-2 | DEL-005, no controller | `preserved` | `preserved` (decision 4) | probed |
+| G6-3 | DEL-006 | `preserved` | `unresolved` (I7), need `parent_digest` | probed |
+| G6-4 | DEL-001 | `preserved` | the same | probed |
+| G7-1 | digest with proof | `preserved` | `preserved` once regenerated | probed |
+| G7-2 | digest without proof | `unresolved` (I7), need `revocation_registration` | `preserved` | probed |
+
+## The real entry at T1 to T4
+
+The entry is `0e84311f…3665`, the SAG-CTR Trust Declaration for BCG's ML-DSA-87 key, at sebbi.pro MMR index 11473. The times are T1 21:00, T2 21:30, T3 01:08 and T4 01:09.
+- **The anchor (block 979731, B 23:08:17Z)**, under option 1: T1, T2 and T3 not established, T4 held. "Held" rests on `header_time_convention:bitcoin`. An anchor never shows "not held".
+- **G4a**, with `from` 21:15:45.576Z: T1 is not covered. That rests only on the declaring party's own stated start, which withholds coverage, so it needs no trust. T2 to T4 are covered. Under a key set that relies on the public record, only T4 is.
+- **The drand floor as published** (round 6719754, 21:14:00Z): T1 not held. That rests on drand's value being unpredictable (its BLS signature wasn't checked here), on sebbi.pro's chain (block 76148 links to block 76147, checked), and on sebbi.pro honestly adding the MMR leaf with chain block 76148. The leaf's `ts-leaf-data` is empty, so the leaf doesn't commit to the beacon.
+- **G5a**: T1 not held, resting only on drand and sebbi.pro's receipt key.
+- **G3b**: spec only. There's no MMR checkpoint of size 11473 or less, and no consistency proof.
+- **The time-stamp quorum**: spec. `window.json` carries no tokens for this entry.
+
+## Findings
+
+1. sebbi.pro's `window.json` says `not_after` 2026-12-11T23:08:17Z, "provably". That's the header time itself. Its own 7200 s rule gives 2026-12-12T01:08:17Z, and the 7200 s rests on the convention.
+2. The drand floor binds sebbi.pro's chain record (beacon block 76147, registration block 76148), not the MMR leaf.
+3. With no time evidence at all, an actor's own early claimed time decides under the clock rules (`d1-1-action-no-instrument`). That's outside these gaps, and noted for later.
+
+**A reader check.** A reader flags any not-after claim that omits its instrument's accuracy, or that isn't the instrument's time plus that accuracy. `window.json` fails it on both counts.
+
+## Impact on the existing suite
+
+There are 925 vectors on main and 982 on v0.3.44. These would move:
+- **G3a**: 2, `time-bounds--the-registration-governs--and-the-effect-came-before-it` and `time-bounds--a-witness-quorum-governs--and-the-effect-came-before-the-quorum-saw-it`, both from `preserved` to `unresolved` (I6). No vector has a withdrawal stated after its own anchor.
+- **G4a**: none.
+- **G4b**: 4, `the-root-grantor-s-standing-in-force-as-of-the-effect`, `an-issuer-key-that-requires-standing--with-the-registry-s-status-in-force` and `mutant-witness--a-standing-status-dated-exactly-at-the-key-set-s-since` from `preserved`, and `a-status-of-the-root-grantor-s-standing-from-before-the-effect` in its gap only.
+- **G6, 006**: none.
+- **G6, 005**: none on main. On v0.3.44, `standing--a-revocation-by-a-rotated-successor-key-with-the-same-controller--a27` stays `violated`, but would be decided by I1. Under the design note's reading of an unknown controller, 462 (512) vectors would move.
+- **G7**: as in decision 5.
+
+## What sebbi.pro would need to publish
+
+- **Decision 1**: the RFC 3161 tokens over each entry id, or over the anchored root, with the authorities' certificates. Signed tree-head times. `window.json` with `not_after` 01:08:17Z, the accuracy and the basis it rests on.
+- **G2**: nothing new. The entry id is in the chain block, and the path to the anchored root is in the file. The two leaf encodings (hex text for the Bitcoin batch leaf, 32 bytes for chain-block segments) should be named next to each path.
+- **G3b and G5c**: signed MMR checkpoints, witnessed or anchored, at sizes below each entry's index, with their times and consistency proofs (draft-ietf-scitt-receipts-mmr-profile-01).
+- **G4**: nothing. The issuer's `EffectiveUTC`, which `window.json` already shows, maps to `from`.
+- **G5a**: the drand round and value in each leaf's `ts-leaf-data`.
+- **G7**: for its witness thread, witnessings that name the checkpoint without its proof.
+
+## Credits
+
+- Justin Dobson (sebbi.pro) built the anchored receipt, the floor and `window.json`.
+- Tiago Pinto set out the anchor rule on scitt@ietf.org.
+- Daniel Carredano's ADAE delegation vectors raised G6.
+- Laurent Lemonnier (iSoluce) checked the anchored receipt independently.
