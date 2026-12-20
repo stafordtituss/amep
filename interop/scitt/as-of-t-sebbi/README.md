@@ -39,3 +39,21 @@ After AMEP's answers were posted, Justin Dobson published sebbi.pro's sealed ans
 | T4 01:09:00Z | held at T: the anchor is 7243 s before T | held: B ≤ T − 7200 s | agree |
 
 Both implementations apply one rule to the anchor, and give the same answers at the 7200 s line from code written independently. Both put first the point that nobody could answer from the receipt alone. sebbi.pro has said it will look at carrying the anchor, or a signed time over the head, in the receipt itself. The service's keys are published at `https://sebbi.pro/.well-known/scitt-keys`.
+
+## The anchored receipt, checked separately
+
+sebbi.pro changed its receipts the same day, so that one file now carries its own Bitcoin anchor (`anchored-receipt.json`, SHA-256 `659fcec4…a57f`, as served on 20 December 2026). `check_anchored.py` checks it with the standard library only, written separately from sebbi.pro's own verifier:
+
+```
+python3 -I check_anchored.py anchored-receipt.json bb8c0ccad363623306b3ae3ea38e04104238bc3b7b18d3fb18cff18dc064e1ab
+```
+
+All checks pass:
+1. The statement's SHA-256 is the entry id.
+2. The chain block's `audit_hash` recomputes, and the block names the entry, MMR index 11473 and the leaf.
+3. The RFC 9162 path reaches the root committed to Bitcoin.
+4. The OpenTimestamps proof, replayed op by op, reaches a Bitcoin attestation for block 979731 whose digest is that block's merkle root (`bb8c0cca…e1ab`, the same on mempool.space and blockstream.info). The header time is 2026-12-11T23:08:17Z.
+
+What it doesn't check: the MMR receipt's own root and its Ed25519 signature. One detail worth recording: the RFC 9162 leaf is the audit hash as lowercase hex text, not its 32 bytes.
+
+With B = 2026-12-11T23:08:17Z, AMEP's answers from this file alone are T1, T2 and T3 not established, and T4 held (Section 5.12.8, accuracy 7200 s). sebbi.pro reports T2 and T3 as undecidable, which is the same evidence under a different label.

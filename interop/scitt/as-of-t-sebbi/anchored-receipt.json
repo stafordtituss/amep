@@ -1,0 +1,191 @@
+{
+  "format": "sebbi-anchored-receipt/1",
+  "what": "A SCITT receipt with its own Bitcoin anchor. Everything needed to answer 'what did the service hold at time T?' offline is in this file. Check it with https://sebbi.pro/scitt/anchored-verify.py",
+  "issued": "2026-12-20T17:14:23Z",
+  "entry_id": "0e84311ff8cb7a768322fc09970272a10de15e53735ca77840682218cb163665",
+  "issuer": "https://softwareassuranceguardian.com",
+  "subject": "ztdnaid:772E9936F497DBEA3F65AC2084E041E493EE5F9B83FD28E99AFCB025D6F68203",
+  "alg": -8,
+  "statement_cose_base64": "0oRYtaMBJwNwYXBwbGljYXRpb24vanNvbg+jAXglaHR0cHM6Ly9zb2Z0d2FyZWFzc3VyYW5jZWd1YXJkaWFuLmNvbQJ4SHp0ZG5haWQ6NzcyRTk5MzZGNDk3REJFQTNGNjVBQzIwODRFMDQxRTQ5M0VFNUY5QjgzRkQyOEU5OUFGQ0IwMjVENkY2ODIwMwihAaMBASAGIVgg0gmy/nwGGAppmiYmAqEDhy1k0WvCrhOIagvxRN1NLVGgWQOTeyJNZXRhZGF0YSI6eyJzdWJqZWN0VHlwZSI6Imh0dHBzOi8vc29mdHdhcmVhc3N1cmFuY2VndWFyZGlhbi5jb20vb2JqZWN0LXR5cGUvUFFDUFVCS0VZIiwic3ViamVjdCI6Inp0ZG5haWQ6NzcyRTk5MzZGNDk3REJFQTNGNjVBQzIwODRFMDQxRTQ5M0VFNUY5QjgzRkQyOEU5OUFGQ0IwMjVENkY2ODIwMyIsIlJlZ1BvbGljeSI6Inp0ZG5haWQ6OTgwMzJDMDFBNkVBMDQyREI2NTAwNzdEQTkyRDk5MTRBRkE0REJGMzE4NTlGMEVBNTQ5QUQzODYwMDY0N0REOCIsInN0YXRlbWVudFR5cGUiOiJodHRwczovL3NvZnR3YXJlYXNzdXJhbmNlZ3VhcmRpYW4uY29tL3N0YXRlbWVudC10eXBlL3ZuZC5CQ0cuVHJ1c3REZWNsYXJhdGlvbiIsInN0YXRlbWVudFZlcnNpb24iOiIxLjAifSwiU3RhdGVtZW50Ijp7Ik9iamVjdEROQUlEIjoiNzcyRTk5MzZGNDk3REJFQTNGNjVBQzIwODRFMDQxRTQ5M0VFNUY5QjgzRkQyOEU5OUFGQ0IwMjVENkY2ODIwMyIsIkVmZmVjdGl2ZVVUQyI6IjIwMjYtMTItMTFUMjE6MTU6NDUuNTc2MjY1KzAwOjAwIiwiRXZpZGVuY2VGaWxlSGFzaCI6IjBFNkYyNjNBNTNENzI3RUJBRjg0NDYyQkM5NjBBMzczN0QzMUM2M0ZGMkQ0NjlCQkU0MTVEMDY5Mjg2NzY5NTYiLCJFdmlkZW5jZUZpbGVOYW1lIjoiVFJVU1RfUS8yMDI2LTEyLTExXzIwXzUyXzAzXzY3NjkwMF9PTkxJTkVfOWIxZjkxMmMtYzgwMC00OTQ3LTg3MjMtYmNhMjRiZjAyZmM3X01MRFNBODdQdWJsaWNLZXlfMjAyNjEyMTEudHh0IiwiVHJ1c3RMYWJlbFVSTCI6Imh0dHBzOi8vc29mdHdhcmVhc3N1cmFuY2VndWFyZGlhbi5jb20vbGFiZWxsaW5rL2dldFRydXN0ZWRQcm9kdWN0TGFiZWw/UHJvZHVjdElEPTc3MkU5OTM2RjQ5N0RCRUEzRjY1QUMyMDg0RTA0MUU0OTNFRTVGOUI4M0ZEMjhFOTlBRkNCMDI1RDZGNjgyMDMmaHRtbD0xIn19WEDj2Jg0xZJcsTFgLWe0PIQQWMkg30kIWuhalomDLRr4z5kaORs6LWKJb468o2zN81BSj0dTJSXt5bQiiKB7L3wL",
+  "receipt": {
+    "profile": "draft-ietf-scitt-receipts-mmr-profile-01",
+    "cose_base64": "0oRYiqQBJwRYIBW0Qlpt4AhGbX6oKG2cO2FzdWEwp8gj3qFVM4jh0+l8D6IBcWh0dHBzOi8vc2ViYmkucHJvAnhIenRkbmFpZDo3NzJFOTkzNkY0OTdEQkVBM0Y2NUFDMjA4NEUwNDFFNDkzRUU1RjlCODNGRDI4RTk5QUZDQjAyNUQ2RjY4MjAzGQGLA6EZAYyhIIFZAXuCGSzRi1gg7JW0XlDsXh/8qUzL/o+GNbQkHIYURfB9CH5cbmGQjvxYIGtTdl/R6iBe9uS82HmlQ1l4ucB4KUmos14n8WSS2/xjWCDRN4/xp97MZAGRPkIvtqeci4Kq6Nbci88ECiz1bW5g0VggdEXxTgbV8a4h7zmBnKddVbJ5sUJSrI5lvUjObH8SScpYIG60SaWzsmvj4iO9UikXBWnJg+tUnQaFNABUoH00ICcOWCAgYWxlItQSR/s059eO/N53U6IVgKDohxp8Nh6T853NeVgg7Gu0K/AG9CHkh7mXa4xEaN1Up0L8wNtfE2TIWAgCbxhYIE+mdq+vHHUWBTf+LQ+Pe+CWIg9Xscgwlm7XX1BMbeEEWCDqMA4JoxXoE1s7aoMPV1th7YePDMtcCen9M6GcolfPuVggJRMJPKhVwQ/1kEUtotfazF6wICkzYtoAVJx6LfHJo+xYIDSPyXOQu9yxZw38ZghmFFAWdZm5/0/QqVHTHcRH+KRK9lhAIa1zxZBKFC0k/ykRjlX4YHeyMKABAE+pwu1GKKjzaNuAN3UYZ9dkycC5yl9p/LQ16fEbEPCiGzA7nCD5Nl15CA==",
+    "mmr_index": 11473,
+    "leaf_hex": "84f733fdba2a80ebf1939f86d2298b7c223295e20e4da87d70df041e8bb1fb1a",
+    "service_key": {
+      "alg": "EdDSA (Ed25519)",
+      "public_key_hex": "f8f3fbc3ec304d7c79a510b2f469d9996b4c56be4be65bbd726742dfd22eed49",
+      "key_set": "https://sebbi.pro/.well-known/scitt-keys"
+    }
+  },
+  "registration": {
+    "service_clock": "2026-12-11T21:16:56Z",
+    "note": "the service's own clock, labelled as such"
+  },
+  "rule": {
+    "tolerance_seconds": 7200,
+    "held_at_T": "Bitcoin header time B <= T - 7200 s",
+    "undecidable": "|T - B| < 7200 s",
+    "not_established": "T <= B - 7200 s; inclusion gives no not-before bound",
+    "not_yet_pinned": "no confirmed anchor covers the entry",
+    "credit": "rule tightened by Tiago Pinto; the receipt-carries-its-anchor finding from the blind exercise with Staford Titus Selvaraj (AMEP), IETF SCITT list, 20 Dec 2026"
+  },
+  "version": "1.0.0",
+  "chain_block": {
+    "block": 76148,
+    "prev_hash": "737a4df9f1acd62985002b5db6bdd52ed349b527edaf13793a61f986f929e65c",
+    "ts": 1797023816.4412713,
+    "event": {
+      "user_id": "scitt",
+      "action": "scitt_registration",
+      "amount": 0,
+      "country": "UK",
+      "device_id": "scitt",
+      "anomaly": 0,
+      "device_risk": 0
+    },
+    "result": {
+      "decision": "SCITT_REGISTERED",
+      "score": 0,
+      "version": "1.2.0",
+      "entry_id": "0e84311ff8cb7a768322fc09970272a10de15e53735ca77840682218cb163665",
+      "iss": "https://softwareassuranceguardian.com",
+      "sub": "ztdnaid:772E9936F497DBEA3F65AC2084E041E493EE5F9B83FD28E99AFCB025D6F68203",
+      "alg": -8,
+      "mmr_index": 11473,
+      "leaf_sha256": "84f733fdba2a80ebf1939f86d2298b7c223295e20e4da87d70df041e8bb1fb1a",
+      "timestamp": 1797023816.4412713
+    },
+    "audit_hash": "183cceef98a64e010cac99d97f5829874ffeae0cf9e080caba5458fdcda4358b",
+    "how": "SHA-256 of JSON {prev_hash, ts, event, result} with keys sorted equals audit_hash; result.entry_id, result.mmr_index and result.leaf_sha256 bind it to the statement"
+  },
+  "forever_proof": {
+    "format": "sebbi-forever-proof/1",
+    "what": "Proof that this fingerprint existed before a Bitcoin block was mined. Check it with nothing from sebbi.pro: in your browser at https://sebbi.pro/forever or with https://sebbi.pro/forever-verify.py",
+    "issued_utc": "2026-12-20T17:14:34Z",
+    "subject": {
+      "kind": "chain_block",
+      "block": 76148,
+      "position": 76147,
+      "audit_hash": "183cceef98a64e010cac99d97f5829874ffeae0cf9e080caba5458fdcda4358b",
+      "checkpoint_size": 76188,
+      "meaning": "This chain block - and every block before it - existed before the Bitcoin block below.",
+      "public_check": "https://sebbi.pro/x/consistency/root"
+    },
+    "leaf": "183cceef98a64e010cac99d97f5829874ffeae0cf9e080caba5458fdcda4358b",
+    "merkle": {
+      "algorithm": "RFC 6962 SHA-256 (leaf 0x00, node 0x01)",
+      "index": 76147,
+      "tree_size": 76188,
+      "path": [
+        "eec382a60cce1afead338ad265d2494d61c3c43864990609d99057e2d06d6eeb",
+        "136bb7bf5633c6cfab91a1c647d18f9c1602292ea7611e30f953a0b430f73ff1",
+        "66665448488fdefdf264b93d9ed9158a56c15d68f3d22de9e90f7bb4602eb265",
+        "b9539576a93797efe30ce8d2a89b98a085464598c0cb2488b708f708d6905613",
+        "79c42156b9aff2850dcc7b59cc548a98f222c159d1756e0f76f4b9d43ebdbd06",
+        "c740ed45b16c5bcb390c06d18fc58c6f8a43533aff0df5ec48e4770cd6c1308a",
+        "e39aa8ac6160810c666d589aa5862ee110f589be4ed11c9e14ac0f84308ace83",
+        "f3b8a22fe5d4ffed38ee77f39bdcf2ac3bc69cbec31d10e22649758f227e846b",
+        "716e648d387b23b2ef5d9a80b4fe9d6a227f3e2dd92b9050ba0dabc72afe23b3",
+        "da28f447da3db7e2c8f9a2ae9e9d9c7288d3b25b2bd0f73b54e7374a4a6bf823",
+        "970f4fc82afad5b4dee597e3785961e7d97053ef1e8e622d0d1f043134d6101b",
+        "f2b17719431dbb93d720ef58acbfbb127f9ea105e760693db0fe0ff282fdadb2"
+      ],
+      "root": "401b9d6f50a73a9af1e9aee15e63c4a7674b757b6e550678d0c80836eef857b4",
+      "proves": "the leaf is included in a tree whose root was committed to Bitcoin",
+      "informational_only": [
+        "index",
+        "tree_size"
+      ],
+      "note": "index and tree_size are needed to recompute the root but are not themselves covered by it, so they are informational, not proven. This proof establishes existence before the Bitcoin block, not the leaf's position or how many leaves the batch held."
+    },
+    "bitcoin": {
+      "state": "confirmed",
+      "heights": [
+        979731,
+        979731
+      ],
+      "block_time_utc": "2026-12-11T23:08:17Z",
+      "calendars": [
+        "https://finney.calendar.eternitywall.com",
+        "https://alice.btc.calendar.opentimestamps.org",
+        "https://bob.btc.calendar.opentimestamps.org"
+      ],
+      "proof_ots_base64": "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"
+    },
+    "batch": {
+      "batch": 2640,
+      "kind": "chain",
+      "created_utc": "2026-12-11T22:06:10Z",
+      "size": 76188,
+      "root": "401b9d6f50a73a9af1e9aee15e63c4a7674b757b6e550678d0c80836eef857b4",
+      "state": "confirmed",
+      "calendars": 3,
+      "chain_size": 76188,
+      "bitcoin": {
+        "height": 979731,
+        "block_hash": "000000000000000000016369adcafa064c0dc61f234896d5f0c4edf88a3f17f7",
+        "block_time_utc": "2026-12-11T23:08:17Z",
+        "checked_with": [
+          "https://mempool.space/api",
+          "https://blockstream.info/api"
+        ],
+        "explorer": "https://mempool.space/block/000000000000000000016369adcafa064c0dc61f234896d5f0c4edf88a3f17f7"
+      }
+    },
+    "verify": {
+      "in_your_browser": "https://sebbi.pro/forever",
+      "offline": "python3 forever-verify.py this-file.json",
+      "verifier": "https://sebbi.pro/forever-verify.py",
+      "with_your_own_node": "python3 forever-verify.py this-file.json --node",
+      "standard_tool": "the proof_ots_base64 field is a standard OpenTimestamps proof of the root"
+    }
+  },
+  "anchor": {
+    "bitcoin_block": 979731,
+    "bitcoin_block_hash": "000000000000000000016369adcafa064c0dc61f234896d5f0c4edf88a3f17f7",
+    "bitcoin_header_time": "2026-12-11T23:08:17Z",
+    "checked_with": [
+      "https://mempool.space/api",
+      "https://blockstream.info/api"
+    ]
+  },
+  "answers": [
+    {
+      "T": "2026-12-11T21:00:00Z",
+      "service_clock_registration": "2026-12-11T21:16:56Z",
+      "service_clock_note": "the service's own clock; shown, never used as the basis of a verdict",
+      "bitcoin_header_time": "2026-12-11T23:08:17Z",
+      "seconds_after_anchor": -7697,
+      "verdict": "not_established",
+      "statement": "Not established at 2026-12-11T21:00:00Z. Held by 2026-12-11T23:08:17Z (Bitcoin header time) and unchanged since; inclusion gives no not-before bound, so nothing is claimed about earlier times."
+    },
+    {
+      "T": "2026-12-11T21:30:00Z",
+      "service_clock_registration": "2026-12-11T21:16:56Z",
+      "service_clock_note": "the service's own clock; shown, never used as the basis of a verdict",
+      "bitcoin_header_time": "2026-12-11T23:08:17Z",
+      "seconds_after_anchor": -5897,
+      "verdict": "undecidable",
+      "statement": "Undecidable for 2026-12-11T21:30:00Z: the anchor's header time (2026-12-11T23:08:17Z) is within 7200 s of it. Held by 2026-12-11T23:08:17Z and unchanged since."
+    },
+    {
+      "T": "2026-12-12T01:08:00Z",
+      "service_clock_registration": "2026-12-11T21:16:56Z",
+      "service_clock_note": "the service's own clock; shown, never used as the basis of a verdict",
+      "bitcoin_header_time": "2026-12-11T23:08:17Z",
+      "seconds_after_anchor": 7183,
+      "verdict": "undecidable",
+      "statement": "Undecidable for 2026-12-12T01:08:00Z: the anchor's header time (2026-12-11T23:08:17Z) is within 7200 s of it. Held by 2026-12-11T23:08:17Z and unchanged since."
+    },
+    {
+      "T": "2026-12-12T01:09:00Z",
+      "service_clock_registration": "2026-12-11T21:16:56Z",
+      "service_clock_note": "the service's own clock; shown, never used as the basis of a verdict",
+      "bitcoin_header_time": "2026-12-11T23:08:17Z",
+      "seconds_after_anchor": 7243,
+      "verdict": "held_at_T",
+      "statement": "Held at 2026-12-12T01:09:00Z: in a Bitcoin block whose header time (2026-12-11T23:08:17Z) is 7243 s before it, and unchanged since."
+    }
+  ]
+}
