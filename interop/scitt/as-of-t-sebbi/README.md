@@ -1,6 +1,6 @@
 # "Held at T": AMEP's blind answers for a shared SCITT entry
 
-On the IETF SCITT list (20 December 2026, "Point-in-time verification: proving what a Transparency Service held at time T"), Justin Dobson posted one shared entry and four times, and committed his own answers by hash, timestamped in Bitcoin, before anyone else answered. The entry is a SAG-CTR Trust Withdrawal that Dick Brooks registered in the sebbi.pro Transparency Service. AMEP's answers were posted to the list before his were revealed. They are pinned here as they were sent.
+On the IETF SCITT list (20 December 2026, "Point-in-time verification: proving what a Transparency Service held at time T"), Justin Dobson posted one shared entry and four times, and committed his own answers by hash, timestamped in Bitcoin, before anyone else answered. The entry is the SAG-CTR Trust Declaration for BCG's ML-DSA-87 public key, registered by Dick Brooks in the sebbi.pro Transparency Service (first described on the list as a Trust Withdrawal; Dick corrected this). AMEP's answers were posted to the list before his were revealed. They are pinned here as they were sent.
 
 - `receipt.cose`: the receipt as served at the entry URL (598 bytes, SHA-256 `e3c4fc18…5d1d`).
 - `decode.py`: prints what the receipt carries, with no dependencies: `python3 -I decode.py receipt.cose`.
