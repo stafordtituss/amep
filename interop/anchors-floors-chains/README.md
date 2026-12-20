@@ -1,18 +1,19 @@
 # Anchors, floors and chain links: expected results first (proposed for v0.3.46)
 
-This folder holds the expected results for a proposed suite v0.3.46, before any spec, package, vector or verifier change. They cover eight gaps:
+This folder holds the expected results for a proposed suite v0.3.46, before any spec, package, vector or verifier change. They cover eleven gaps:
 - G1 to G5 come from sebbi.pro's anchored receipt (`interop/scitt/sebbi-anchored`, PR #242);
 - G6 comes from AMEP's readings of ADAE's delegation vectors (DEL-005 and DEL-006);
 - G7 comes from the independent AIRDATA witness node (`interop/airdata-witness`, PR #244);
-- G8 comes from the TypeScript and Python cross-check of the MCP call-statements extension on agents-ig#31 (clarification 5).
+- G8 comes from the TypeScript and Python cross-check of the MCP call-statements extension on agents-ig#31 (clarification 5);
+- G9 to G11 come from AMEP's own readings of the R2, R3 and R4 probes below (R2-2, R3-1b, R4-1).
 
 `expected.json` has every case, with its result today and as proposed, the readings for the real sebbi.pro entry, the findings, and the impact on the existing suite.
 
 ## How the results were made
 
-Each case marked `probed` was run as a throwaway packet on both reference verifiers, `packages/python` and `packages/js` (0.3.9). They were run on main (2d2f391, suite v0.3.43) and on the v0.3.44 branch (88f7e0f, PR #239). The two verifiers agreed on all 84 packets, and so did the two trees. A case marked `spec` can't be written as a packet today. The packets use test keys, and every key belongs to a different named operator. They aren't committed.
+Each case marked `probed` was run as a throwaway packet on both reference verifiers, `packages/python` and `packages/js` (0.3.9). They were run on main (2d2f391, suite v0.3.43) and on the v0.3.44 branch (88f7e0f, PR #239). The two verifiers agreed on all 106 packets, and so did the two trees. A case marked `spec` can't be written as a packet today. The packets use test keys, and every key belongs to a different named operator. They aren't committed.
 
-The impact scan ran every suite vector on an instrumented copy of the Python verifier, kept outside the repository, with each proposed rule switched on. G6 was applied to the results of both verifiers, which agree on every vector.
+The impact scan ran every suite vector on an instrumented copy of the Python verifier, kept outside the repository, with each proposed rule switched on. G6 was applied to the results of both verifiers, which agree on every vector. G9 to G11 add members to a result and move no outcome, so their scan counts records, dropped tokens and lifecycle members over every vector with the repository's own Python verifier.
 
 ## Decisions, least sure first
 
@@ -123,6 +124,43 @@ An `effects_basis` claim is proven, downgraded or refuted, never taken on its wo
 
 Why: a fixed penalty for an unprovable claim teaches servers to leave the basis out, and a fixed upgrade lets a hint pass as proof. Weighing each claim against what the packet actually holds avoids both, and turns a disproven claim into evidence against its signer. Found while reviewing G8 with the three grades Brandon (Voicescape) proposed.
 
+**11. What a result says about the evidence it didn't use (G9 to G11).**
+
+The R cases turned up three gaps in AMEP itself. They're about what a result leaves out, not what it decides.
+- **G9, contradictions pass silently.** In R2-2 the counterparty's nonce proves three tokens backdated. Today's verifier decides on the nonce and never mentions them (G9-1). With one liar and two honest tokens it's the same (G9-2): `violated` on the nonce, and nobody learns that tsa-1 lied.
+- **G10, suspicion doesn't reach time-stamp authorities.** Section 12.4.1 leaves instruments out, so `suspect_from` on tsa-1 changes nothing (G10-1a). `revoked_at` doesn't help either. A token is placed in its key's interval by its own `t`, which is the very time in question, so a backdating authority dates itself inside its interval (G10-1b). `exp`, a `revoked_at` before the token, and `revoked: true` do drop it, but then the next-earliest token decides, and that's the other colluder (G10-1c, G10-3a).
+- **G11, dropped evidence is invisible.** A token from a key outside the set, with the wrong role, with a bad signature, from a party's operator, from a revoked key, or over no record at all is dropped, and the full result is byte for byte the one without it (G11-1a to G11-1f). Neither verifier put anything in `ignored`, on either tree. A re-packager that drops an honest token is just as invisible (G11-2).
+
+The options for G9:
+- **9a, an evidence ledger.** Every record in the packet gets exactly one disposition: `used`, `ignored` with a cause, `contradicted` with a proof, or `superseded` by the record that took its place. The counts add up to the packet's records. Today's `ignored` lists only lifecycle records and approvals that verified but don't count.
+- **9b, findings independent of the verdict.** A `findings` list records every contradiction the verifier detected, whatever decided, with the parties, the records and the evidence type: `causal`, `chain`, `beacon`, `serial` or `intervals`.
+- **9c, portable misbehavior proofs.** A contradiction among signed records is exported as a `misbehavior_proof`: the records themselves, the rule broken and the conclusion. Anyone with the keys checks it offline, like a Certificate Transparency inconsistency proof or a slashing proof in a proof-of-stake chain. In G9-4 the five records alone prove all three authorities lied, while today's verifier only sees a call with no grant. A majority (`intervals`) is never a proof.
+- **9d, tainted.** A result with findings carries `tainted: true`. It changes no outcome, but a relying party's policy can hold the verdict. In G9-3 the verdict is `preserved` while two authorities disagree with the third by five hours, and there the majority is the liar.
+
+For G10:
+- **10a, one lifecycle model** for every trusted-input set. The key set's `nbf`, `exp`, `revoked`, `revoked_at`, `suspect_from` and v0.3.44's `lifecycle_log` apply the same way to the TSA, header, beacon and witness sets. For a time instrument, `revoked_at` and `suspect_from` are read the way 12.4.1 reads them for records: a token counts only if something other than its own `t` shows it existed before the end.
+- **10b, automatic suspicion from proofs.** A verifier holding a checked proof marks each named authority `suspect_from` its earliest implicated token's `t` less accuracy. A chain proof names a pair, so both are suspect until the majority or another proof tells them apart, and that stops the hand-off to the fellow colluder (G10-2). A forged proof doesn't check, so it marks nobody. A refuted `effects_basis` (8d) is a proof of the same kind against its signer.
+- **10c, the quorum without the suspects.** Suspect and revoked members are left out and the quorum is recomputed over the rest, with k unchanged. If too few are left, it's `unresolved` (I6), need `ordering`, cause `quorum_short` (G10-3b). A quorum is never met by moving to the next-earliest token (G10-3a).
+- **10d, verdict recall.** Results and verdict records (10.8) gain `relied_on`, one entry per instrument or key the basis rested on: `{kid, class, record, t, as}`, where `as` is `decides`, `quorum`, `floor`, `chain` or `keyset`. When an authority becomes suspect from S, a relying party re-runs every verdict with an entry for that kid and a `t` at or after S, like a product recall by lot number. Today the basis names one authority, and v0.3.44's `interval_basis` names no time-stamp authority at all (G10-4).
+- **10e, a witnessed suspicion log.** Suspicion and revocation of an authority are `key_event`s on a witnessed lifecycle log, as v0.3.44 does for keys, each citing its proof. So they can't be quietly undone or backdated. v0.3.44's log can already hold an authority's `suspect_from`, but it decides nothing until 10a.
+
+For G11:
+- **11a, the ledger names every drop**, with cause `unknown_key`, `not_in_tsa_set`, `no_standing`, `malformed`, `unverifiable`, `out_of_scope`, `key_interval`, `key_suspect` or `outvoted`. `ignored` becomes the ledger's ignored entries. A malformed token still makes the whole packet malformed (G11-1g), so `malformed` is for records the spec drops rather than rejects.
+- **11b, a manifest of what was received.** The result commits to every record it got, as `received`: the count and an RFC 9162 Merkle root over the sorted record digests. The producer publishes the root of what it sent, so a gateway or re-packager that drops a record shows up as a different root. In G11-2 the roots differ, 8 records against 7.
+- **11c, an accounting check**, in the style of `permutation_check`. It runs every vector and checks that each record appears in the ledger exactly once. G11-3 lists what it should catch.
+
+`expected.json` has the exact rules under `ledger_rules`, `lifecycle_rules` and `accounting_rules`.
+
+**Recommended: 9a, 9b and 9c, then 10a, 10b, 10c and 10d, then 11a and 11b.** The costs:
+- 9a is the main one. The verifier has to track what happened to every record, and results grow by one entry per record, 5,597 entries over the suite on main. 11a comes with it for free.
+- 9b is cheap once T1 and R2 detect contradictions. 9c needs a new object and one offline checker per rule (causal, chain, beacon, serial). 9d is one boolean, and worth adding with 9b.
+- 10a needs the TSA set, which T4 and R4 need anyway. 10b needs a store of checked proofs that outlives one packet. 10c is small. 10d adds one entry per instrument to each verdict record, and recall needs an index by kid.
+- 11b is one hash per record and a root, but it only helps where the producer publishes its own root.
+
+**Follow-ups: 10e and 11c.** 10e needs a witnessed log, and witnesses, for each TSA set, which is an operational cost, though v0.3.44's log already covers most of it. 11c is a cheap tool, but it has nothing to check until 9a lands.
+
+What's left: a verifier can't list a record it never received. 11b only shows a drop when someone publishes what was sent.
+
 ## Cases
 
 | Case | Option | Today | Proposed | |
@@ -201,6 +239,30 @@ Why: a fixed penalty for an unprovable claim teaches servers to leave the basis 
 | G8c-1 | 8c, receipt from the same observer | `violated` (I7), server, on the count | `violated` (I11), server | probed |
 | G8c-2 | 8c, receipt from an independent observer | `preserved` | `violated` (I11), server; alternative `unresolved` (I7), need `effect_count` | probed |
 | G8c-0, 3 | controls, `not_executed` beside a receipt | `violated` (I11), server, at both | the same | probed |
+| G9-1 | 9a, R2-2 | `violated` (I6), on the nonce; the three tokens appear nowhere | R2-2's verdict; ledger 6 `used`, 3 `contradicted`, proof mp-1 | probed |
+| G9-2 | 9b, 9d, one token before the nonce | `violated` (I6), on the nonce; tsa-1 not mentioned | the same verdict; causal finding against tsa-1, `tainted` | probed |
+| G9-3 | 9b, 9d, R3-1a | `preserved`, on tsa-1; no finding | `preserved`, basis `tsa_quorum:2-of-3`; intervals finding, tsa-3 the outlier, `tainted` | probed |
+| G9-4 | 9c, the proof alone | `unresolved` (I7), need `root_mandate` | `misbehavior_proof` mp-1 checks offline, against tsa-1 to tsa-3 | probed |
+| G9-5 | 9c, chain, beacon, serial | none | a proof rule for each; intervals stays a finding | spec |
+| G9-6 | 9a, one authority twice | `preserved`; result identical without the second token | the same; the second token `superseded` | probed |
+| G10-1a | 10a, `suspect_from` | `preserved`, on tsa-1 | `unresolved` (I6), basis `tsa_suspect:tsa-1`; tsa-1 `ignored`, `key_suspect` | probed |
+| G10-1b | 10a, `revoked_at` after the lie | `preserved`, on tsa-1 | `unresolved` (I6); tsa-1 `ignored`, `key_interval` | probed |
+| G10-1c, d | 10a, `exp` or `revoked_at` before the token | `preserved`, on tsa-2; the drop not mentioned | `unresolved` (I6); tsa-1 `ignored`, `key_interval` | probed |
+| G10-2 | 10b, the pair suspect | `preserved`, on tsa-1 | `unresolved` (I6), need `ordering`, cause `quorum_short` | probed |
+| G10-2b | 10b, from a proof | none | suspect_from set from mp-1 for each named authority | spec |
+| G10-3a | 10c, tsa-1 revoked | `preserved`, on tsa-2 | `unresolved` (I6), quorum over tsa-2 and tsa-3 | probed |
+| G10-3b | 10c, the pair revoked | `unresolved` (I6), need `ordering` | the same, cause `quorum_short` | probed |
+| G10-4 | 10d, three agree | `preserved`, basis one authority; no authority in `interval_basis` | `relied_on` names all three, with records and times | probed |
+| G10-5 | 10e | none | suspicion as a logged `key_event` citing its proof | spec |
+| G11-1a | 11a, unknown key | `preserved`; result identical without the token | `ignored`, `unknown_key` | probed |
+| G11-1b | 11a, wrong role | the same | `ignored`, `no_standing` | probed |
+| G11-1c | 11a, bad signature | the same | `ignored`, `unverifiable` | probed |
+| G11-1d | 11a, a party's operator | the same | `ignored`, `no_standing` | probed |
+| G11-1e | 11a, over no record | the same | `ignored`, `out_of_scope` | probed |
+| G11-1f | 11a, revoked key | the same | `ignored`, `key_interval` | probed |
+| G11-1g | 11a, malformed | `unresolved` (I7), need `well_formed_packet` | the same | probed |
+| G11-2 | 11b, a token dropped in transit | `preserved`; result identical | `received` root differs, 8 records against 7 | probed |
+| G11-3 | 11c | none | catches unaccounted, double counted, phantom, counts, unproven, unused basis, order | spec |
 
 ## The real entry at T1 to T4
 
@@ -235,6 +297,7 @@ There are 925 vectors on main and 982 on v0.3.44. These would move:
 - **G6, 005**: none on main. On v0.3.44, `standing--a-revocation-by-a-rotated-successor-key-with-the-same-controller--a27` stays `violated`, but would be decided by I1. Under the design note's reading of an unknown controller, 462 (512) vectors would move.
 - **G7**: as in decision 5.
 - **G8**: none, on either tree and under either reading of 8c-2. The one vector with a completed/0 statement, `call-statement-says-a-call-that-executed-was-never-dispatched`, keeps its result.
+- **G9 to G11**: no outcome moves. Every vector gains a ledger, 925 on main (5,597 entries) and 982 on v0.3.44 (5,951). Today 24 (32) carry `ignored`, which lists only some records. One vector, `time--the-call-s-timestamp-is-from-the-revoker-s-own-operator`, drops a token for its operator without saying so, and gains an `ignored` entry, cause `no_standing`. No vector has a token below a floor its record commits to, so none gains a finding. No time-stamp or beacon key in `vectors/keys.json` has a lifecycle member, so G10 moves nothing.
 
 ## What sebbi.pro would need to publish
 

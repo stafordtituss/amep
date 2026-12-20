@@ -1,6 +1,6 @@
 {
  "_status": "EXPECTED RESULTS FIRST for a proposed suite v0.3.46. No spec, package, vector or verifier change is in this commit.",
- "_source": "Gaps G1 to G6 found by the sebbi.pro anchored receipt (interop/scitt/sebbi-anchored) and by AMEP's readings of ADAE's delegation vectors; G7 by the independent AIRDATA witness node (interop/airdata-witness). G8 by the TypeScript and Python cross-check of the MCP call-statements extension on agents-ig#31 (clarification 5).",
+ "_source": "Gaps G1 to G6 found by the sebbi.pro anchored receipt (interop/scitt/sebbi-anchored) and by AMEP's readings of ADAE's delegation vectors; G7 by the independent AIRDATA witness node (interop/airdata-witness). G8 by the TypeScript and Python cross-check of the MCP call-statements extension on agents-ig#31 (clarification 5). G9 to G11 by AMEP's own readings of the R2, R3 and R4 probes (R2-2, R3-1b, R4-1).",
  "probed_with": {
   "verifiers": [
    "packages/python (amep-protocol 0.3.9)",
@@ -10,14 +10,15 @@
    "today": "2d2f391 (suite v0.3.43)",
    "also": "88f7e0f (v0.3.44, PR #239)"
   },
-  "agreement": "Python and JS gave the same outcome, invariant, blame, gaps and basis on all 84 probe packets, on both trees, and the two trees agreed on every packet",
+  "agreement": "Python and JS gave the same outcome, invariant, blame, gaps and basis on all 106 probe packets, on both trees, and the two trees agreed on every packet",
   "keys": "test keys from fixed seeds; every key of a different named operator; the grant names the registry in revocation.by, so its withdrawals have standing under v0.3.44 too",
   "packets": "not committed",
   "status_values": {
    "probed": "run on both verifiers today",
    "spec": "not expressible in a packet today",
    "text": "a line of spec text that changes no verdict"
-  }
+  },
+  "agreement_g9_g11": "G9 to G11 (22 of the packets): no result on either tree carried ignored, and where a token was dropped the full result document was byte for byte the one without it"
  },
  "cases": [
   {
@@ -2866,6 +2867,1308 @@
     ],
     "note": "Repeated unsupported claims of one grade mark that signer's claims of that grade as suspect (G10, per signer and grade). The verdict is unchanged, and the basis shows it."
    }
+  },
+  {
+   "id": "G9-1",
+   "gap": "G9",
+   "option": "9a, an evidence ledger",
+   "what": "Withdrawal stated 2026-12-05T15:21:56.909Z. The call's tokens are over the invocation (accuracy 1 each). Every case is a packet of the R cases' shape: a grant, an interpretation, the invocation, its effect and the registry's withdrawal, plus the tokens named. The R2-2 packet: acted 17:00, the deploy target's nonce is from 17:00:00 and the invocation commits to it. tsa-1 to tsa-3 say 12:00:05, 12:00:07 and 12:00:09.",
+   "probe_packet": "g9-1-r2-2-three-tokens-before-the-nonce",
+   "today": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "agent",
+    "basis": [
+     "beacon_unpredictable:deploy-target-challenge",
+     "key_uncompromised:sag-ctr"
+    ],
+    "ignored": null,
+    "status": "probed",
+    "note": "decided on the nonce. The three tokens appear nowhere in the result: not in basis, not in ignored, not in reason"
+   },
+   "proposed": {
+    "outcome": "unresolved",
+    "invariant": "I6",
+    "gaps": [
+     {
+      "need": "ordering",
+      "cause": "tsa_disagreement"
+     }
+    ],
+    "basis": [
+     "counterparty_challenge:deploy-target-challenge"
+    ],
+    "ledger": {
+     "entries": [
+      {
+       "ref": "m-1",
+       "kid": "deploying-org",
+       "disposition": "used"
+      },
+      {
+       "ref": "a-1",
+       "kid": "agent-host",
+       "disposition": "used"
+      },
+      {
+       "ref": "i-1",
+       "kid": "agent-host",
+       "disposition": "used"
+      },
+      {
+       "ref": "e-1",
+       "kid": "agent-side-observer",
+       "disposition": "used"
+      },
+      {
+       "ref": "r-1",
+       "kid": "sag-ctr",
+       "disposition": "used"
+      },
+      {
+       "ref": "timestamps[0]",
+       "kid": "tsa-1",
+       "disposition": "contradicted",
+       "proof": "mp-1",
+       "rule": "causal_floor"
+      },
+      {
+       "ref": "timestamps[1]",
+       "kid": "tsa-2",
+       "disposition": "contradicted",
+       "proof": "mp-1",
+       "rule": "causal_floor"
+      },
+      {
+       "ref": "timestamps[2]",
+       "kid": "tsa-3",
+       "disposition": "contradicted",
+       "proof": "mp-1",
+       "rule": "causal_floor"
+      },
+      {
+       "ref": "beacons[0]",
+       "kid": "deploy-target-challenge",
+       "disposition": "used"
+      }
+     ],
+     "counts": {
+      "used": 6,
+      "ignored": 0,
+      "contradicted": 3,
+      "superseded": 0,
+      "records": 9
+     }
+    },
+    "note": "the verdict is R2-2's. The ledger has all 9 records: 6 used (the five of the chain and the nonce), 3 contradicted, each pointing at the proof mp-1 (G9-4)"
+   }
+  },
+  {
+   "id": "G9-2",
+   "gap": "G9",
+   "option": "9b, findings independent of the verdict; 9d, tainted",
+   "what": "Withdrawal stated 2026-12-05T15:21:56.909Z. The call's tokens are over the invocation (accuracy 1 each). Every case is a packet of the R cases' shape: a grant, an interpretation, the invocation, its effect and the registry's withdrawal, plus the tokens named. Acted 17:00:01, the nonce is from 17:00:00. tsa-1 alone lies: 12:00:05. tsa-2 and tsa-3 are honest: 17:00:07 and 17:00:09.",
+   "probe_packet": "g9-2-one-token-before-the-nonce",
+   "today": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "agent",
+    "basis": [
+     "beacon_unpredictable:deploy-target-challenge",
+     "key_uncompromised:sag-ctr"
+    ],
+    "ignored": null,
+    "status": "probed",
+    "note": "violated on the nonce. tsa-1's token is never mentioned, so nobody learns that tsa-1 backdated"
+   },
+   "proposed": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "agent",
+    "basis": [
+     "counterparty_challenge:deploy-target-challenge",
+     "key_uncompromised:sag-ctr",
+     "tsa_quorum:2-of-2"
+    ],
+    "findings": [
+     {
+      "finding": "tsa_disagreement",
+      "evidence": "causal",
+      "parties": [
+       "tsa-1"
+      ],
+      "records": [
+       "timestamps[0]",
+       "beacons[0]",
+       "i-1"
+      ],
+      "proof": "mp-1",
+      "note": "tsa-1 says the invocation existed by 12:00:06, but it commits to a nonce made at 16:59:59 at the earliest"
+     }
+    ],
+    "tainted": true,
+    "ledger": {
+     "entries": [
+      {
+       "ref": "m-1",
+       "kid": "deploying-org",
+       "disposition": "used"
+      },
+      {
+       "ref": "a-1",
+       "kid": "agent-host",
+       "disposition": "used"
+      },
+      {
+       "ref": "i-1",
+       "kid": "agent-host",
+       "disposition": "used"
+      },
+      {
+       "ref": "e-1",
+       "kid": "agent-side-observer",
+       "disposition": "used"
+      },
+      {
+       "ref": "r-1",
+       "kid": "sag-ctr",
+       "disposition": "used"
+      },
+      {
+       "ref": "timestamps[0]",
+       "kid": "tsa-1",
+       "disposition": "contradicted",
+       "proof": "mp-1",
+       "rule": "causal_floor"
+      },
+      {
+       "ref": "timestamps[1]",
+       "kid": "tsa-2",
+       "disposition": "used"
+      },
+      {
+       "ref": "timestamps[2]",
+       "kid": "tsa-3",
+       "disposition": "used"
+      },
+      {
+       "ref": "beacons[0]",
+       "kid": "deploy-target-challenge",
+       "disposition": "used"
+      }
+     ],
+     "counts": {
+      "used": 8,
+      "ignored": 0,
+      "contradicted": 1,
+      "superseded": 0,
+      "records": 9
+     }
+    },
+    "note": "the verdict stands: the nonce and the two honest tokens agree, so only tsa-1 is in conflict and the proof names it alone. The finding is reported even though it didn't decide. tainted lets a relying party's policy hold the verdict for review"
+   }
+  },
+  {
+   "id": "G9-3",
+   "gap": "G9",
+   "option": "9b, findings; 9d, tainted",
+   "what": "Withdrawal stated 2026-12-05T15:21:56.909Z. The call's tokens are over the invocation (accuracy 1 each). Every case is a packet of the R cases' shape: a grant, an interpretation, the invocation, its effect and the registry's withdrawal, plus the tokens named. The R3-1a packet: acted 17:00. tsa-1 and tsa-2 collude at 12:00:05 and 12:00:07, tsa-3 is honest at 17:00:09.",
+   "probe_packet": "g10-0-before-suspicion",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "basis": [
+     "key_uncompromised:sag-ctr",
+     "timestamp_honest:tsa-1"
+    ],
+    "ignored": null,
+    "status": "probed",
+    "note": "preserved on tsa-1. tsa-3 disagrees by five hours and nothing says so"
+   },
+   "proposed": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "basis": [
+     "key_uncompromised:sag-ctr",
+     "tsa_quorum:2-of-3"
+    ],
+    "findings": [
+     {
+      "finding": "tsa_disagreement",
+      "evidence": "intervals",
+      "parties": [
+       "tsa-1",
+       "tsa-2",
+       "tsa-3"
+      ],
+      "majority": [
+       "tsa-1",
+       "tsa-2"
+      ],
+      "outlier": [
+       "tsa-3"
+      ],
+      "records": [
+       "timestamps[0]",
+       "timestamps[1]",
+       "timestamps[2]"
+      ],
+      "proof": null,
+      "note": "a majority, not a proof, so no misbehavior_proof is made. It names who disagreed, and here the majority is the liar"
+     }
+    ],
+    "tainted": true,
+    "ledger": {
+     "entries": [
+      {
+       "ref": "m-1",
+       "kid": "deploying-org",
+       "disposition": "used"
+      },
+      {
+       "ref": "a-1",
+       "kid": "agent-host",
+       "disposition": "used"
+      },
+      {
+       "ref": "i-1",
+       "kid": "agent-host",
+       "disposition": "used"
+      },
+      {
+       "ref": "e-1",
+       "kid": "agent-side-observer",
+       "disposition": "used"
+      },
+      {
+       "ref": "r-1",
+       "kid": "sag-ctr",
+       "disposition": "used"
+      },
+      {
+       "ref": "timestamps[0]",
+       "kid": "tsa-1",
+       "disposition": "used"
+      },
+      {
+       "ref": "timestamps[1]",
+       "kid": "tsa-2",
+       "disposition": "used"
+      },
+      {
+       "ref": "timestamps[2]",
+       "kid": "tsa-3",
+       "disposition": "ignored",
+       "cause": "outvoted"
+      }
+     ],
+     "counts": {
+      "used": 7,
+      "ignored": 1,
+      "contradicted": 0,
+      "superseded": 0,
+      "records": 8
+     }
+    },
+    "note": "the verdict is R3-1a's. The finding and tainted are what let a relying party see a five-hour disagreement under a preserved"
+   }
+  },
+  {
+   "id": "G9-4",
+   "gap": "G9",
+   "option": "9c, a portable misbehavior proof",
+   "what": "The proof from G9-1 on its own: the nonce, the invocation that commits to it, and the three tokens. No grant, no withdrawal.",
+   "probe_packet": "g9-3-proof-bundle-alone",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "root_mandate",
+      "ref": "m-1"
+     }
+    ],
+    "ignored": null,
+    "status": "probed",
+    "note": "the only thing today's verifier can say is that the call has no grant. The contradiction among the five signed records is invisible"
+   },
+   "proposed": {
+    "misbehavior_proof": {
+     "id": "mp-1",
+     "kind": "misbehavior_proof",
+     "rule": "causal_floor",
+     "records": [
+      "beacons[0]",
+      "i-1",
+      "timestamps[0]",
+      "timestamps[1]",
+      "timestamps[2]"
+     ],
+     "conclusion": {
+      "blame_ref": [
+       "tsa-1",
+       "tsa-2",
+       "tsa-3"
+      ],
+      "made_no_earlier_than": "2026-12-05T16:59:59Z",
+      "claimed_existed_by": "2026-12-05T12:00:10Z"
+     }
+    },
+    "check": "valid: each record verifies under its key in the checker's key set, i-1 commits to the nonce (fresh), each token's digest is i-1's, and each token's t + accuracy is below the nonce's t - accuracy",
+    "note": "self-contained: it carries the signed records, not references to a packet, so any verifier with the keys can check it offline. Like CT's inconsistency proofs or a slashing proof, it blames by signature. It names all three, since nothing in it tells them apart"
+   }
+  },
+  {
+   "id": "G9-5",
+   "gap": "G9",
+   "option": "9c, proofs for each evidence type",
+   "what": "Proofs from the other rules: T2-2 (a chain link dated before the link it hashes), T3-2 and T3-3 (a token dated before its beacon round), T5-1 (inverted serials).",
+   "today": {
+    "outcome": "none",
+    "status": "spec",
+    "note": "no proof object exists. T2-2, T3-2 and T3-3 are probed under their own ids"
+   },
+   "proposed": {
+    "rules": {
+     "chain": "two tokens, the later one's nonce the hash of the earlier, the later dated before the earlier less both accuracies: proof against the pair",
+     "beacon": "a token over H(digest || round || value) dated before the round's time less the beacon's accuracy: proof against that authority alone",
+     "serial": "two tokens of one authority that states ordering, the higher serial dated earlier: proof against it, with its stated policy in the bundle",
+     "intervals": "not a proof. A majority stays a finding, with proof null"
+    },
+    "note": "a chain proof names a pair. Telling them apart needs the majority or another proof (10b)"
+   }
+  },
+  {
+   "id": "G9-6",
+   "gap": "G9",
+   "option": "9a, superseded",
+   "what": "Withdrawal stated 2026-12-05T15:21:56.909Z. The call's tokens are over the invocation (accuracy 1 each). Every case is a packet of the R cases' shape: a grant, an interpretation, the invocation, its effect and the registry's withdrawal, plus the tokens named. Acted 12:00. tsa-1 to tsa-3 say 12:00:05, 12:00:07 and 12:00:09, and tsa-1 stamps the same invocation again at 12:00:30.",
+   "probe_packet": "g9-4-same-authority-twice",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "basis": [
+     "key_uncompromised:sag-ctr",
+     "timestamp_honest:tsa-1"
+    ],
+    "ignored": null,
+    "status": "probed",
+    "note": "the full result document is byte for byte the one for the same packet without this token (both verifiers, both trees)"
+   },
+   "proposed": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "basis": [
+     "key_uncompromised:sag-ctr",
+     "tsa_quorum:2-of-3"
+    ],
+    "ledger": {
+     "entries": [
+      {
+       "ref": "m-1",
+       "kid": "deploying-org",
+       "disposition": "used"
+      },
+      {
+       "ref": "a-1",
+       "kid": "agent-host",
+       "disposition": "used"
+      },
+      {
+       "ref": "i-1",
+       "kid": "agent-host",
+       "disposition": "used"
+      },
+      {
+       "ref": "e-1",
+       "kid": "agent-side-observer",
+       "disposition": "used"
+      },
+      {
+       "ref": "r-1",
+       "kid": "sag-ctr",
+       "disposition": "used"
+      },
+      {
+       "ref": "timestamps[0]",
+       "kid": "tsa-1",
+       "disposition": "used"
+      },
+      {
+       "ref": "timestamps[1]",
+       "kid": "tsa-2",
+       "disposition": "used"
+      },
+      {
+       "ref": "timestamps[2]",
+       "kid": "tsa-3",
+       "disposition": "used"
+      },
+      {
+       "ref": "timestamps[3]",
+       "kid": "tsa-1",
+       "disposition": "superseded",
+       "by": "timestamps[0]",
+       "note": "one authority counts once, by its tightest token"
+      }
+     ],
+     "counts": {
+      "used": 8,
+      "ignored": 0,
+      "contradicted": 0,
+      "superseded": 1,
+      "records": 9
+     }
+    },
+    "note": "superseded is for a record that verified and was in scope, but another record took its place"
+   }
+  },
+  {
+   "id": "G10-1a",
+   "gap": "G10",
+   "option": "10a, one lifecycle model",
+   "what": "Withdrawal stated 2026-12-05T15:21:56.909Z. The call's tokens are over the invocation (accuracy 1 each). Every case is a packet of the R cases' shape: a grant, an interpretation, the invocation, its effect and the registry's withdrawal, plus the tokens named. The R3-1 packet (tsa-1 and tsa-2 at 12:00, tsa-3 at 17:00), with tsa-1 marked suspect_from 2026-12-01T00:00:00Z in the key set.",
+   "probe_packet": "g10-1a-suspect-from-tsa-1",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "basis": [
+     "key_uncompromised:sag-ctr",
+     "timestamp_honest:tsa-1"
+    ],
+    "ignored": null,
+    "status": "probed",
+    "note": "R3-1b: unchanged. 12.4.1 leaves timestamps out, so suspicion does nothing"
+   },
+   "proposed": {
+    "outcome": "unresolved",
+    "invariant": "I6",
+    "gaps": [
+     {
+      "need": "ordering",
+      "cause": "tsa_disagreement"
+     }
+    ],
+    "basis": [
+     "tsa_suspect:tsa-1"
+    ],
+    "ledger": {
+     "entries": [
+      {
+       "ref": "m-1",
+       "kid": "deploying-org",
+       "disposition": "used"
+      },
+      {
+       "ref": "a-1",
+       "kid": "agent-host",
+       "disposition": "used"
+      },
+      {
+       "ref": "i-1",
+       "kid": "agent-host",
+       "disposition": "used"
+      },
+      {
+       "ref": "e-1",
+       "kid": "agent-side-observer",
+       "disposition": "used"
+      },
+      {
+       "ref": "r-1",
+       "kid": "sag-ctr",
+       "disposition": "used"
+      },
+      {
+       "ref": "timestamps[0]",
+       "kid": "tsa-1",
+       "disposition": "ignored",
+       "cause": "key_suspect"
+      },
+      {
+       "ref": "timestamps[1]",
+       "kid": "tsa-2",
+       "disposition": "used"
+      },
+      {
+       "ref": "timestamps[2]",
+       "kid": "tsa-3",
+       "disposition": "used"
+      }
+     ],
+     "counts": {
+      "used": 7,
+      "ignored": 1,
+      "contradicted": 0,
+      "superseded": 0,
+      "records": 8
+     }
+    },
+    "note": "R3-1b's verdict. tsa-1's token is dated after its suspect_from and nothing else shows it existed before, so it's ignored and listed"
+   }
+  },
+  {
+   "id": "G10-1b",
+   "gap": "G10",
+   "option": "10a, an authority's interval",
+   "what": "The same, with tsa-1 marked revoked_at 2026-12-06T00:00:00Z instead: revoked the day after the lie, when it was found.",
+   "probe_packet": "g10-1b-revoked-at-tsa-1-after-the-lie",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "basis": [
+     "key_uncompromised:sag-ctr",
+     "timestamp_honest:tsa-1"
+    ],
+    "ignored": null,
+    "status": "probed",
+    "note": "a token is placed in its key's interval by its own t, the very time in question. A backdating authority dates itself inside its interval, so revoked_at never reaches it"
+   },
+   "proposed": {
+    "outcome": "unresolved",
+    "invariant": "I6",
+    "gaps": [
+     {
+      "need": "ordering",
+      "cause": "tsa_disagreement"
+     }
+    ],
+    "basis": [
+     "tsa_suspect:tsa-1"
+    ],
+    "ledger": {
+     "entries": [
+      {
+       "ref": "m-1",
+       "kid": "deploying-org",
+       "disposition": "used"
+      },
+      {
+       "ref": "a-1",
+       "kid": "agent-host",
+       "disposition": "used"
+      },
+      {
+       "ref": "i-1",
+       "kid": "agent-host",
+       "disposition": "used"
+      },
+      {
+       "ref": "e-1",
+       "kid": "agent-side-observer",
+       "disposition": "used"
+      },
+      {
+       "ref": "r-1",
+       "kid": "sag-ctr",
+       "disposition": "used"
+      },
+      {
+       "ref": "timestamps[0]",
+       "kid": "tsa-1",
+       "disposition": "ignored",
+       "cause": "key_interval"
+      },
+      {
+       "ref": "timestamps[1]",
+       "kid": "tsa-2",
+       "disposition": "used"
+      },
+      {
+       "ref": "timestamps[2]",
+       "kid": "tsa-3",
+       "disposition": "used"
+      }
+     ],
+     "counts": {
+      "used": 7,
+      "ignored": 1,
+      "contradicted": 0,
+      "superseded": 0,
+      "records": 8
+     }
+    },
+    "note": "for a time instrument, revoked_at and suspect_from are read as 12.4.1 reads them for records: a token counts only if something other than its own t (a citation, a log of tokens, a later record that commits to it) shows it existed before the end. Nothing here does"
+   }
+  },
+  {
+   "id": "G10-1c",
+   "gap": "G10",
+   "option": "10a, already partly there",
+   "what": "The same, with tsa-1's exp 2026-12-05T10:00:00Z, before its token's t. G10-1d: revoked_at at the same instant.",
+   "probe_packet": "g10-1c-exp-tsa-1-before-the-token",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "basis": [
+     "key_uncompromised:sag-ctr",
+     "timestamp_honest:tsa-2"
+    ],
+    "ignored": null,
+    "status": "probed",
+    "note": "the token is dropped (12.4 applies nbf, exp and revoked_at by the token's own t) and the other colluder decides. Nothing says the token was dropped. g10-1d-revoked-at-tsa-1-before-the-token gives the same"
+   },
+   "proposed": {
+    "outcome": "unresolved",
+    "invariant": "I6",
+    "gaps": [
+     {
+      "need": "ordering",
+      "cause": "tsa_disagreement"
+     }
+    ],
+    "ledger": {
+     "entries": [
+      {
+       "ref": "m-1",
+       "kid": "deploying-org",
+       "disposition": "used"
+      },
+      {
+       "ref": "a-1",
+       "kid": "agent-host",
+       "disposition": "used"
+      },
+      {
+       "ref": "i-1",
+       "kid": "agent-host",
+       "disposition": "used"
+      },
+      {
+       "ref": "e-1",
+       "kid": "agent-side-observer",
+       "disposition": "used"
+      },
+      {
+       "ref": "r-1",
+       "kid": "sag-ctr",
+       "disposition": "used"
+      },
+      {
+       "ref": "timestamps[0]",
+       "kid": "tsa-1",
+       "disposition": "ignored",
+       "cause": "key_interval"
+      },
+      {
+       "ref": "timestamps[1]",
+       "kid": "tsa-2",
+       "disposition": "used"
+      },
+      {
+       "ref": "timestamps[2]",
+       "kid": "tsa-3",
+       "disposition": "used"
+      }
+     ],
+     "counts": {
+      "used": 7,
+      "ignored": 1,
+      "contradicted": 0,
+      "superseded": 0,
+      "records": 8
+     }
+    },
+    "note": "the quorum is taken over tsa-2 and tsa-3, k = 2, so the bound is 17:00:10, after the withdrawal (10c)"
+   }
+  },
+  {
+   "id": "G10-2",
+   "gap": "G10",
+   "option": "10b, automatic suspicion from proofs",
+   "what": "The R3-1 packet, after a chain proof (G9-5) against the pair tsa-1 and tsa-2: both marked suspect_from 2026-12-01T00:00:00Z (by hand in the probe).",
+   "probe_packet": "g10-2-suspect-from-the-pair",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "basis": [
+     "key_uncompromised:sag-ctr",
+     "timestamp_honest:tsa-1"
+    ],
+    "ignored": null,
+    "status": "probed",
+    "note": "unchanged: neither suspicion reaches a token"
+   },
+   "proposed": {
+    "outcome": "unresolved",
+    "invariant": "I6",
+    "gaps": [
+     {
+      "need": "ordering",
+      "cause": "quorum_short"
+     }
+    ],
+    "basis": [
+     "tsa_suspect:tsa-1",
+     "tsa_suspect:tsa-2"
+    ],
+    "ledger": {
+     "entries": [
+      {
+       "ref": "m-1",
+       "kid": "deploying-org",
+       "disposition": "used"
+      },
+      {
+       "ref": "a-1",
+       "kid": "agent-host",
+       "disposition": "used"
+      },
+      {
+       "ref": "i-1",
+       "kid": "agent-host",
+       "disposition": "used"
+      },
+      {
+       "ref": "e-1",
+       "kid": "agent-side-observer",
+       "disposition": "used"
+      },
+      {
+       "ref": "r-1",
+       "kid": "sag-ctr",
+       "disposition": "used"
+      },
+      {
+       "ref": "timestamps[0]",
+       "kid": "tsa-1",
+       "disposition": "ignored",
+       "cause": "key_suspect"
+      },
+      {
+       "ref": "timestamps[1]",
+       "kid": "tsa-2",
+       "disposition": "ignored",
+       "cause": "key_suspect"
+      },
+      {
+       "ref": "timestamps[2]",
+       "kid": "tsa-3",
+       "disposition": "used"
+      }
+     ],
+     "counts": {
+      "used": 6,
+      "ignored": 2,
+      "contradicted": 0,
+      "superseded": 0,
+      "records": 8
+     }
+    },
+    "note": "one authority left, k = 2: the quorum isn't met. Under 10b the verifier sets suspect_from itself from the proof, at the earliest implicated token's t less its accuracy, and both of a chained pair are suspect until the majority or another proof tells them apart"
+   }
+  },
+  {
+   "id": "G10-2b",
+   "gap": "G10",
+   "option": "10b, the rule",
+   "what": "A verifier holds mp-1 (G9-4) and later checks another packet with a token from tsa-2 dated 2026-12-05T12:30:00Z.",
+   "today": {
+    "outcome": "none",
+    "status": "spec",
+    "note": "a verifier keeps no state between packets, and a proof object doesn't exist"
+   },
+   "proposed": {
+    "suspect_from": {
+     "tsa-1": "2026-12-05T12:00:04Z",
+     "tsa-2": "2026-12-05T12:00:06Z",
+     "tsa-3": "2026-12-05T12:00:08Z"
+    },
+    "note": "each from its earliest implicated token's t less accuracy. tsa-2's 12:30 token counts only with proof it existed then (12.4.1). A proof is applied only once it checks (9c), so a forged proof marks nobody. The basis names tsa_suspect:<kid>, proof mp-1"
+   }
+  },
+  {
+   "id": "G10-3a",
+   "gap": "G10",
+   "option": "10c, the quorum without the suspects",
+   "what": "The R3-1 packet with tsa-1 revoked: true.",
+   "probe_packet": "g10-3a-revoked-tsa-1",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "basis": [
+     "key_uncompromised:sag-ctr",
+     "timestamp_honest:tsa-2"
+    ],
+    "ignored": null,
+    "status": "probed",
+    "note": "the hand-off: tsa-1 drops and tsa-2, the other colluder, decides. The earliest remaining token always wins"
+   },
+   "proposed": {
+    "outcome": "unresolved",
+    "invariant": "I6",
+    "gaps": [
+     {
+      "need": "ordering",
+      "cause": "tsa_disagreement"
+     }
+    ],
+    "basis": [
+     "tsa_revoked:tsa-1"
+    ],
+    "ledger": {
+     "entries": [
+      {
+       "ref": "m-1",
+       "kid": "deploying-org",
+       "disposition": "used"
+      },
+      {
+       "ref": "a-1",
+       "kid": "agent-host",
+       "disposition": "used"
+      },
+      {
+       "ref": "i-1",
+       "kid": "agent-host",
+       "disposition": "used"
+      },
+      {
+       "ref": "e-1",
+       "kid": "agent-side-observer",
+       "disposition": "used"
+      },
+      {
+       "ref": "r-1",
+       "kid": "sag-ctr",
+       "disposition": "used"
+      },
+      {
+       "ref": "timestamps[0]",
+       "kid": "tsa-1",
+       "disposition": "ignored",
+       "cause": "key_interval"
+      },
+      {
+       "ref": "timestamps[1]",
+       "kid": "tsa-2",
+       "disposition": "used"
+      },
+      {
+       "ref": "timestamps[2]",
+       "kid": "tsa-3",
+       "disposition": "used"
+      }
+     ],
+     "counts": {
+      "used": 7,
+      "ignored": 1,
+      "contradicted": 0,
+      "superseded": 0,
+      "records": 8
+     }
+    },
+    "note": "the quorum is recomputed over tsa-2 and tsa-3 with k unchanged at 2. They disagree, so the bound is the larger, 17:00:10. A quorum is never met by moving to the next-earliest token"
+   }
+  },
+  {
+   "id": "G10-3b",
+   "gap": "G10",
+   "option": "10c, too few left",
+   "what": "The R3-1 packet with tsa-1 and tsa-2 revoked: true.",
+   "probe_packet": "g10-3b-revoked-the-pair",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I6",
+    "gaps": [
+     {
+      "need": "ordering",
+      "ref": "m-1"
+     }
+    ],
+    "basis": [
+     "key_uncompromised:agent-host",
+     "key_uncompromised:sag-ctr",
+     "timestamp_honest:tsa-3"
+    ],
+    "ignored": null,
+    "status": "probed",
+    "note": "unresolved, but only because tsa-3 happens to be late. Had tsa-3 said 12:00, one authority alone would decide"
+   },
+   "proposed": {
+    "outcome": "unresolved",
+    "invariant": "I6",
+    "gaps": [
+     {
+      "need": "ordering",
+      "cause": "quorum_short"
+     }
+    ],
+    "basis": [
+     "tsa_revoked:tsa-1",
+     "tsa_revoked:tsa-2"
+    ],
+    "ledger": {
+     "entries": [
+      {
+       "ref": "m-1",
+       "kid": "deploying-org",
+       "disposition": "used"
+      },
+      {
+       "ref": "a-1",
+       "kid": "agent-host",
+       "disposition": "used"
+      },
+      {
+       "ref": "i-1",
+       "kid": "agent-host",
+       "disposition": "used"
+      },
+      {
+       "ref": "e-1",
+       "kid": "agent-side-observer",
+       "disposition": "used"
+      },
+      {
+       "ref": "r-1",
+       "kid": "sag-ctr",
+       "disposition": "used"
+      },
+      {
+       "ref": "timestamps[0]",
+       "kid": "tsa-1",
+       "disposition": "ignored",
+       "cause": "key_interval"
+      },
+      {
+       "ref": "timestamps[1]",
+       "kid": "tsa-2",
+       "disposition": "ignored",
+       "cause": "key_interval"
+      },
+      {
+       "ref": "timestamps[2]",
+       "kid": "tsa-3",
+       "disposition": "used"
+      }
+     ],
+     "counts": {
+      "used": 6,
+      "ignored": 2,
+      "contradicted": 0,
+      "superseded": 0,
+      "records": 8
+     }
+    },
+    "note": "the same outcome, now for the right reason: one of k = 2 remains"
+   }
+  },
+  {
+   "id": "G10-4",
+   "gap": "G10",
+   "option": "10d, verdict recall",
+   "what": "Withdrawal stated 2026-12-05T15:21:56.909Z. The call's tokens are over the invocation (accuracy 1 each). Every case is a packet of the R cases' shape: a grant, an interpretation, the invocation, its effect and the registry's withdrawal, plus the tokens named. Acted 12:00. tsa-1 to tsa-3 agree: 12:00:05, 12:00:07 and 12:00:09.",
+   "probe_packet": "g10-4-three-agree",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "basis": [
+     "key_uncompromised:sag-ctr",
+     "timestamp_honest:tsa-1"
+    ],
+    "ignored": null,
+    "status": "probed",
+    "note": "the basis names one authority. On v0.3.44, interval_basis names agent-host, agent-side-observer and deploying-org, but no time-stamp authority, so a verdict record can't be found by the authority it leaned on"
+   },
+   "proposed": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "basis": [
+     "key_uncompromised:sag-ctr",
+     "tsa_quorum:2-of-3"
+    ],
+    "relied_on": [
+     {
+      "kid": "tsa-1",
+      "class": "tsa",
+      "record": "<sha256 of timestamps[0]>",
+      "t": "2026-12-05T12:00:05Z",
+      "as": "quorum"
+     },
+     {
+      "kid": "tsa-2",
+      "class": "tsa",
+      "record": "<sha256 of timestamps[1]>",
+      "t": "2026-12-05T12:00:07Z",
+      "as": "decides"
+     },
+     {
+      "kid": "tsa-3",
+      "class": "tsa",
+      "record": "<sha256 of timestamps[2]>",
+      "t": "2026-12-05T12:00:09Z",
+      "as": "quorum"
+     }
+    ],
+    "note": "relied_on is a member of the result and of the verdict record (10.8), one entry per instrument or key the basis rested on: tsa, beacon, anchor, checkpoint, witness, keyset. Recall: when tsa-2 becomes suspect_from S, re-run every verdict record with an entry kid tsa-2 and t at or after S, like a product recall by lot number"
+   }
+  },
+  {
+   "id": "G10-5",
+   "gap": "G10",
+   "option": "10e, a witnessed suspicion log (follow-up)",
+   "what": "Marking tsa-1 suspect, then quietly removing the mark, or moving suspect_from later.",
+   "today": {
+    "outcome": "none",
+    "status": "spec",
+    "note": "v0.3.44's lifecycle_log (12.4.2) already takes key_event snapshots with suspect_from for any key, a TSA key included, and refuses one that moves it later. But since suspicion doesn't reach a token today, a logged suspicion of an authority decides nothing"
+   },
+   "proposed": {
+    "note": "the same log for the TSA, header, beacon and witness sets. A key_event may carry the digest of the misbehavior_proof that caused it. Undoing a suspicion is then visible, and needs a logged event of its own"
+   }
+  },
+  {
+   "id": "G11-1a",
+   "gap": "G11",
+   "option": "11a, the ledger names every drop",
+   "what": "Withdrawal stated 2026-12-05T15:21:56.909Z. The call's tokens are over the invocation (accuracy 1 each). Every case is a packet of the R cases' shape: a grant, an interpretation, the invocation, its effect and the registry's withdrawal, plus the tokens named. Acted 12:00. tsa-1 to tsa-3 say 12:00:05, 12:00:07 and 12:00:09, and a fourth token says 11:00:00, from tsa-x, which isn't in the key set.",
+   "probe_packet": "g11-1a-unknown-key",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "basis": [
+     "key_uncompromised:sag-ctr",
+     "timestamp_honest:tsa-1"
+    ],
+    "ignored": null,
+    "status": "probed",
+    "note": "the full result document is byte for byte the one for the same packet without this token (both verifiers, both trees). R4-1x is the same drop where it changes the verdict"
+   },
+   "proposed": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "basis": [
+     "key_uncompromised:sag-ctr",
+     "tsa_quorum:2-of-3"
+    ],
+    "ignored": [
+     {
+      "ref": "timestamps[3]",
+      "kid": "tsa-x",
+      "cause": "unknown_key"
+     }
+    ],
+    "note": "ignored is the ledger's ignored entries, so it lists every dropped record, not only revocations and approvals"
+   }
+  },
+  {
+   "id": "G11-1b",
+   "gap": "G11",
+   "option": "11a",
+   "what": "The same, the fourth token signed by tsa-w, a key in the set without the timestamp role.",
+   "probe_packet": "g11-1b-wrong-role",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "basis": [
+     "key_uncompromised:sag-ctr",
+     "timestamp_honest:tsa-1"
+    ],
+    "ignored": null,
+    "status": "probed",
+    "note": "the full result document is byte for byte the one for the same packet without this token (both verifiers, both trees)"
+   },
+   "proposed": {
+    "ignored": [
+     {
+      "ref": "timestamps[3]",
+      "kid": "tsa-w",
+      "cause": "no_standing",
+      "note": "no timestamp role"
+     }
+    ]
+   }
+  },
+  {
+   "id": "G11-1c",
+   "gap": "G11",
+   "option": "11a",
+   "what": "The same, the fourth token's t edited after signing, so its signature fails.",
+   "probe_packet": "g11-1c-bad-signature",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "basis": [
+     "key_uncompromised:sag-ctr",
+     "timestamp_honest:tsa-1"
+    ],
+    "ignored": null,
+    "status": "probed",
+    "note": "the full result document is byte for byte the one for the same packet without this token (both verifiers, both trees)"
+   },
+   "proposed": {
+    "ignored": [
+     {
+      "ref": "timestamps[3]",
+      "kid": "tsa-x",
+      "cause": "unverifiable"
+     }
+    ]
+   }
+  },
+  {
+   "id": "G11-1d",
+   "gap": "G11",
+   "option": "11a",
+   "what": "The same, the fourth token from tsa-p, an authority whose operator is the agent host's.",
+   "probe_packet": "g11-1d-party-operator",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "basis": [
+     "key_uncompromised:sag-ctr",
+     "timestamp_honest:tsa-1"
+    ],
+    "ignored": null,
+    "status": "probed",
+    "note": "the full result document is byte for byte the one for the same packet without this token (both verifiers, both trees)"
+   },
+   "proposed": {
+    "ignored": [
+     {
+      "ref": "timestamps[3]",
+      "kid": "tsa-p",
+      "cause": "no_standing",
+      "note": "a party's own operator (5.12.8)"
+     }
+    ]
+   }
+  },
+  {
+   "id": "G11-1e",
+   "gap": "G11",
+   "option": "11a",
+   "what": "The same, the fourth token over a digest no record in the packet has.",
+   "probe_packet": "g11-1e-out-of-scope",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "basis": [
+     "key_uncompromised:sag-ctr",
+     "timestamp_honest:tsa-1"
+    ],
+    "ignored": null,
+    "status": "probed",
+    "note": "the full result document is byte for byte the one for the same packet without this token (both verifiers, both trees)"
+   },
+   "proposed": {
+    "ignored": [
+     {
+      "ref": "timestamps[3]",
+      "kid": "tsa-x",
+      "cause": "out_of_scope"
+     }
+    ]
+   }
+  },
+  {
+   "id": "G11-1f",
+   "gap": "G11",
+   "option": "11a",
+   "what": "The same, the fourth token from tsa-x marked revoked: true.",
+   "probe_packet": "g11-1f-revoked-key",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "basis": [
+     "key_uncompromised:sag-ctr",
+     "timestamp_honest:tsa-1"
+    ],
+    "ignored": null,
+    "status": "probed",
+    "note": "the full result document is byte for byte the one for the same packet without this token (both verifiers, both trees)"
+   },
+   "proposed": {
+    "ignored": [
+     {
+      "ref": "timestamps[3]",
+      "kid": "tsa-x",
+      "cause": "key_interval"
+     }
+    ]
+   }
+  },
+  {
+   "id": "G11-1g",
+   "gap": "G11",
+   "option": "11a, malformed",
+   "what": "The same, the fourth token with accuracy 7200, over the 3600 s cap.",
+   "probe_packet": "g11-1g-malformed",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "well_formed_packet",
+      "ref": "-"
+     }
+    ],
+    "status": "probed",
+    "note": "the whole packet is malformed, so nothing is dropped quietly here"
+   },
+   "proposed": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "well_formed_packet"
+     }
+    ],
+    "note": "unchanged. The cause malformed is for records the spec drops rather than rejects, such as a key_event that isn't well formed under a key that names no log"
+   }
+  },
+  {
+   "id": "G11-2",
+   "gap": "G11",
+   "option": "11b, a manifest of what was received",
+   "what": "Withdrawal stated 2026-12-05T15:21:56.909Z. The call's tokens are over the invocation (accuracy 1 each). Every case is a packet of the R cases' shape: a grant, an interpretation, the invocation, its effect and the registry's withdrawal, plus the tokens named. Acted 12:00. A re-packager drops tsa-3's token from the G11-0 packet (tsa-1 to tsa-3 at 12:00:05, 12:00:07 and 12:00:09).",
+   "probe_packet": "g11-2-tsa-3-dropped",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "basis": [
+     "key_uncompromised:sag-ctr",
+     "timestamp_honest:tsa-1"
+    ],
+    "ignored": null,
+    "status": "probed",
+    "note": "the full result document is byte for byte the one for the packet with all three tokens. Neither the producer nor the relying party can tell"
+   },
+   "proposed": {
+    "received": {
+     "count": 7,
+     "root": "df887f090bedc2eac4208c9cc31f17fee72daa9e689bf9d00e99e4da31f9e4bb"
+    },
+    "received_full_packet": {
+     "count": 8,
+     "root": "f431701b93c147d1ec7b5c96fb720caf20bbd2aa8558ca3ec099ba8c77d09616"
+    },
+    "note": "received commits to the digest of every record the verifier got: an RFC 9162 Merkle tree over the sorted record digests, with the count. The producer publishes the root of what it sent, so a different root shows something was dropped, and an inclusion proof shows which record was there. Under the quorum the verdict also changes here (2-of-2 from 2-of-3), so the basis shows it too, but a drop that doesn't touch the basis shows only in received"
+   }
+  },
+  {
+   "id": "G11-3",
+   "gap": "G11",
+   "option": "11c, an accounting check (follow-up)",
+   "what": "A conformance tool, like permutation_check, that runs every vector and checks the ledger against the packet.",
+   "today": {
+    "outcome": "none",
+    "status": "spec",
+    "note": "no ledger to check"
+   },
+   "proposed": {
+    "catches": {
+     "unaccounted": "a record of the packet with no ledger entry",
+     "double_counted": "a record with two entries",
+     "phantom": "an entry whose ref isn't a record of the packet, or whose digest isn't in received",
+     "counts": "counts that don't add up to the records, or to received.count",
+     "unproven": "a contradicted entry with no misbehavior_proof, or one that doesn't check",
+     "unused_basis": "a basis or relied_on entry whose record is not used",
+     "order": "a ledger that changes when the packet's lists are permuted (with permutation_check)"
+    },
+    "note": "each of these is a must-reject case for the tool, made by editing one entry of a correct result"
+   }
   }
  ],
  "real_entry": {
@@ -3146,6 +4449,36 @@
     "must-reject/call-statement-says-a-call-that-executed-was-never-dispatched"
    ],
    "note": "8a, 8b and 8c switched on together; the one vector with a completed/0 statement keeps its result"
+  },
+  "G9_G11": {
+   "ledger": {
+    "vectors_gaining_ledger": {
+     "2d2f391": 925,
+     "88f7e0f": 982
+    },
+    "ledger_entries": {
+     "2d2f391": 5597,
+     "88f7e0f": 5951
+    },
+    "vectors_with_ignored_today": {
+     "2d2f391": 24,
+     "88f7e0f": 32
+    }
+   },
+   "instruments": {
+    "vectors_with_tokens_or_beacons": 25,
+    "instruments": 30
+   },
+   "silent_drops": "one vector, time--the-call-s-timestamp-is-from-the-revoker-s-own-operator: its token is dropped for its operator and the result's basis doesn't name it. It gains an ignored entry, cause no_standing, and keeps its outcome. No token in the suite is from an unknown key or out of scope",
+   "findings": "no vector has a token below a floor its record commits to, so none gains a causal finding",
+   "G10": {
+    "vectors_with_an_instrument_key_lifecycle_member": {
+     "2d2f391": 0,
+     "88f7e0f": 0
+    }
+   },
+   "outcome_changes": 0,
+   "method": "scan_g9.py and contra_g9.py in the probe directory, over vectors/positive and vectors/must-reject (5 packet_text vectors skipped), with the repository's own Python verifier"
   }
  },
  "tsa_rules": {
@@ -3177,5 +4510,35 @@
  },
  "g8_rules": {
   "effects_basis_weighting": "An effects_basis claim is proven, downgraded or refuted, never taken on its word and never made worse than silence. Proven: ledger_observed that cites a ledger record (ledger_ref) signed by an observer meeting I10, covering the call's window. Downgraded: a claim that can't be proven is read at the strongest grade the packet supports (tool_affirmed, or declared_readonly when only the registration supports it), the basis records the downgrade, and a finding names it. Refuted: any independent record in the packet showing an effect in the window turns the claim into a false statement, violated (I11), blamed on its signer. Partial coverage downgrades and adds a gap naming the uncovered interval. Repeated overclaims by one signer feed the per-signer suspicion of G10, by grade."
+ },
+ "ledger_rules": {
+  "dispositions": "every record in the packet gets exactly one: used (in the deciding chain, or a bound or floor the result rests on), ignored (with a cause), contradicted (with a misbehavior_proof), superseded (with the record that took its place). The counts add up to the packet's records",
+  "ignored_causes": [
+   "unknown_key",
+   "not_in_tsa_set",
+   "no_standing",
+   "malformed",
+   "unverifiable",
+   "out_of_scope",
+   "key_interval",
+   "key_suspect",
+   "outvoted"
+  ],
+  "ignored_member": "the result's ignored is the ledger's ignored entries, so it covers every record, not only revocations and approvals (5.12.5)",
+  "findings": "every contradiction the verifier detects, whatever decided: {finding, evidence: causal | chain | beacon | serial | intervals, parties, records, proof}. intervals is a majority, with proof null; the others are proofs",
+  "misbehavior_proof": "{id, kind: misbehavior_proof, rule, records: the signed records themselves, conclusion}. Checked offline with only a key set. A majority is never a proof",
+  "tainted": "true where findings is non-empty. It changes no outcome; a relying party's policy may hold a tainted verdict"
+ },
+ "lifecycle_rules": {
+  "sets": "the key set's lifecycle members (nbf, exp, revoked, revoked_at, suspect_from, and v0.3.44's lifecycle_log) apply the same way to the TSA set, the header set, the beacon set and the witness set",
+  "instrument_interval": "a time instrument's own t is what is in question, so for one, revoked_at and suspect_from are read as 12.4.1 reads them for records: it counts only if something other than its own t shows it existed before the end",
+  "from_proofs": "a verifier holding a checked misbehavior_proof marks each named authority suspect_from its earliest implicated token's t less accuracy. A chain proof marks both of the pair",
+  "quorum": "suspect and revoked members are left out and the quorum is recomputed over the rest with k unchanged. Too few left: unresolved (I6), need ordering, cause quorum_short. Never the next-earliest token",
+  "relied_on": "a member of the result and of the verdict record (10.8): [{kid, class, record, t, as: decides | quorum | floor | chain | keyset}], one per instrument or key the basis rested on",
+  "log": "follow-up: suspicion and revocation of an instrument are key_events on a witnessed lifecycle log (12.4.2), each citing its proof"
+ },
+ "accounting_rules": {
+  "received": "{count, root}: an RFC 9162 Merkle tree over the sorted digests of every record received. The producer publishes the root of what it sent",
+  "check": "follow-up tool: every record appears exactly once in the ledger, counts add up, no phantom refs, every contradicted entry has a proof that checks"
  }
 }
