@@ -10,6 +10,8 @@
  "_predates": {
   "conditional_effect_digest": "SHA-256 (lowercase hex) of the bytes 'AMEP-v0.3' 0x00 'conditional_effect' 0x00 canon(body), the body as for effect_digest (without t and value.period_spent; without value.amount beside max_value). The prefix keeps it from ever equalling an effect_digest. conditional_effect_digests is the list form, for an operation approval. An approval with conditions carries one of them, and never effect_digest or effect_digests; either beside conditions or a conditional digest is malformed.",
   "crit": "On any AMEP 0.3 record: a non-empty list of distinct names of members present in the record, none an x- member. A verifier that doesn't implement a listed member returns unresolved (I7), need verifier_support, with member naming it. Anything else is malformed: unresolved (I7), need well_formed_evidence.",
+  "conditional_approval": "Mechanism E, recommended over conditional_effect_digest: an approval with conditions is a record of kind conditional_approval, in approvals, signed by role approver, cited by approval_ref and approval_digest like an approval, with effect_digest or effect_digests as an approval has. Every approval rule applies to it (5.10 to 5.10.3, 5.11.1, 10.7, 12.4.1). conditions on a record of kind approval are malformed. versions lists, per case, what every published package version returns (git tags v0.2.0a5 to v0.3.9, which carry the npm versions 0.2.0-alpha.5 to 0.3.9, plus cad04a7^, between 0.3.0-alpha.1 and alpha.2, and main), grouped where consecutive versions agree.",
+  "conditions_scope": "Mechanism F: {action, resource}, claim patterns (6.3), on a conditional_approval. Within the approval's window, every call in the packet whose declared action and resource match must carry the staples, whether or not it cites the approval. A plain \"action\" flag can't work: effect_digest hides the approved action and resource from the verifier, so the approver names them.",
   "suite": "A new member of the verdict record (10.8): the suite version whose rules the verifier applied, such as 0.3.45, optionally with the suite manifest root of PR #209. The members table maps kind.member to the suite version that introduced it."
  },
  "_setup": "Synthetic. SendGuard's mapping from interop/sendguard-email: a root mandate m-1 for email.send (principal org:acme-sales, actor agent:sdr-agent-prod, risk budget 0, so every send needs an approval), approval ap-1 by sales-lead-approver (controller the principal), issued_at 100, named in approval.by. The executor's host key runner-host (operator op:runner) signs the call i-1 at 900; esp-observer (op:esp) signs the receipt at 901. Fix A and B cases: every key declares clock_skew 2, so the bound between two keys is 4 s. Fix C cases (keys-noskew): the approver, host and observer keys name different operators and declare no skew, so the bound is the 10 s default and an edge is decided only beyond the 7200 s reach. Each case's probe names its packet and keys its key set.",
@@ -1892,13 +1894,719 @@
    },
    "source": "spec",
    "why": "Old records stay usable for old evidence, and can't vouch for new members."
+  },
+  {
+   "id": "E01",
+   "fix": "E",
+   "rule": "E1 (a record kind of its own), conforming, approval needed",
+   "probe": "e-conforming-needed",
+   "keys": "keys.json",
+   "what": "As A01, but the record is kind conditional_approval, in approvals, with a plain effect_digest. The call cites it by approval_ref.",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "approval",
+      "ref": "ap-1"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "source": "probed",
+   "why": "Every version reads it as unresolved (I7), and from cad04a7^ on with need approval: v0.3 verifiers allow no role to sign an unknown kind (12.5), so the cited approval is unsigned for them. The 0.2.0 alphas don't read AMEP 0.3 packets at all (unresolved for the baseline too).",
+   "versions": [
+    {
+     "from": "v0.2.0a5",
+     "to": "v0.3.0a1",
+     "python": "unresolved I7",
+     "js": "unresolved I7"
+    },
+    {
+     "from": "cad04a7",
+     "to": "main",
+     "python": "unresolved I7 approval",
+     "js": "unresolved I7 approval"
+    }
+   ]
+  },
+  {
+   "id": "E02",
+   "fix": "E",
+   "rule": "E1, conforming, approval not needed",
+   "probe": "e-conforming-not-needed",
+   "keys": "keys.json",
+   "what": "As E01, under a grant with no risk budget.",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "approval",
+      "ref": "ap-1"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "source": "probed",
+   "why": "Unresolved (I7) in every version, as E01: a cited approval that doesn't verify is unresolved whether or not the call needed it.",
+   "versions": [
+    {
+     "from": "v0.2.0a5",
+     "to": "v0.3.0a1",
+     "python": "unresolved I7",
+     "js": "unresolved I7"
+    },
+    {
+     "from": "cad04a7",
+     "to": "main",
+     "python": "unresolved I7 approval",
+     "js": "unresolved I7 approval"
+    }
+   ]
+  },
+  {
+   "id": "E03",
+   "fix": "E",
+   "rule": "E1, fail-open, approval needed",
+   "probe": "e-fail-open-needed",
+   "keys": "keys.json",
+   "what": "As E01, no staples.",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "approval",
+      "ref": "ap-1"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "agent"
+   },
+   "source": "probed",
+   "why": "Unresolved (I7) in every version. 0.3.0-alpha.1's JavaScript package, which reads mechanism 1's record as violated (I8), reads this as unresolved.",
+   "versions": [
+    {
+     "from": "v0.2.0a5",
+     "to": "v0.3.0a1",
+     "python": "unresolved I7",
+     "js": "unresolved I7"
+    },
+    {
+     "from": "cad04a7",
+     "to": "main",
+     "python": "unresolved I7 approval",
+     "js": "unresolved I7 approval"
+    }
+   ]
+  },
+  {
+   "id": "E04",
+   "fix": "E",
+   "rule": "E1, fail-open, approval not needed",
+   "probe": "e-fail-open-not-needed",
+   "keys": "keys.json",
+   "what": "As E03, under a grant with no risk budget.",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "approval",
+      "ref": "ap-1"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "agent"
+   },
+   "source": "probed",
+   "why": "Unresolved (I7) in every version.",
+   "versions": [
+    {
+     "from": "v0.2.0a5",
+     "to": "v0.3.0a1",
+     "python": "unresolved I7",
+     "js": "unresolved I7"
+    },
+    {
+     "from": "cad04a7",
+     "to": "main",
+     "python": "unresolved I7 approval",
+     "js": "unresolved I7 approval"
+    }
+   ]
+  },
+  {
+   "id": "E05",
+   "fix": "E",
+   "rule": "E1, both digests",
+   "probe": "e-both-digests",
+   "keys": "keys.json",
+   "what": "A conditional_approval that carries effect_digest and conditional_effect_digest. No staples.",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "approval",
+      "ref": "ap-1"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "agent"
+   },
+   "source": "probed",
+   "why": "D11's producer error can't make a deployed verifier read an unconditioned approval: whatever members it carries, the kind isn't approval. Unresolved (I7) in every version. Proposed: conditional_effect_digest is not an E member, so it is an unknown member that changes nothing, and the call reads as E03.",
+   "versions": [
+    {
+     "from": "v0.2.0a5",
+     "to": "v0.3.0a1",
+     "python": "unresolved I7",
+     "js": "unresolved I7"
+    },
+    {
+     "from": "cad04a7",
+     "to": "main",
+     "python": "unresolved I7 approval",
+     "js": "unresolved I7 approval"
+    }
+   ]
+  },
+  {
+   "id": "E06",
+   "fix": "E",
+   "rule": "E1, both digests, approval not needed",
+   "probe": "e-both-digests-not-needed",
+   "keys": "keys.json",
+   "what": "As E05, under a grant with no risk budget.",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "approval",
+      "ref": "ap-1"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "agent"
+   },
+   "source": "probed",
+   "why": "As E05. Mechanism 1's version of this packet reads preserved from 0.3.0-alpha.1 on.",
+   "versions": [
+    {
+     "from": "v0.2.0a5",
+     "to": "v0.3.0a1",
+     "python": "unresolved I7",
+     "js": "unresolved I7"
+    },
+    {
+     "from": "cad04a7",
+     "to": "main",
+     "python": "unresolved I7 approval",
+     "js": "unresolved I7 approval"
+    }
+   ]
+  },
+  {
+   "id": "E07",
+   "fix": "E",
+   "rule": "E1, the cited record missing",
+   "probe": "e-ref-missing",
+   "keys": "keys.json",
+   "what": "The call cites ap-9, which isn't in the packet.",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "approval",
+      "ref": "ap-9"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "approval",
+      "ref": "ap-1"
+     }
+    ]
+   },
+   "source": "probed",
+   "why": "Unresolved (I7) in every version, and proposed: unchanged.",
+   "versions": [
+    {
+     "from": "v0.2.0a5",
+     "to": "v0.3.0a1",
+     "python": "unresolved I7",
+     "js": "unresolved I7"
+    },
+    {
+     "from": "cad04a7",
+     "to": "main",
+     "python": "unresolved I7 approval",
+     "js": "unresolved I7 approval"
+    }
+   ]
+  },
+  {
+   "id": "E08",
+   "fix": "E",
+   "rule": "E1, the cited record missing, approval not needed",
+   "probe": "e-ref-missing-not-needed",
+   "keys": "keys.json",
+   "what": "As E07, under a grant with no risk budget.",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "approval",
+      "ref": "ap-9"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "approval",
+      "ref": "ap-1"
+     }
+    ]
+   },
+   "source": "probed",
+   "why": "As E07.",
+   "versions": [
+    {
+     "from": "v0.2.0a5",
+     "to": "v0.3.0a1",
+     "python": "unresolved I7",
+     "js": "unresolved I7"
+    },
+    {
+     "from": "cad04a7",
+     "to": "main",
+     "python": "unresolved I7 approval",
+     "js": "unresolved I7 approval"
+    }
+   ]
+  },
+  {
+   "id": "E09",
+   "fix": "E",
+   "rule": "E1 in its own packet member",
+   "probe": "es-conforming-needed",
+   "keys": "keys.json",
+   "what": "As E01, with the record in a packet member conditional_approvals instead of approvals.",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "approval",
+      "ref": "ap-1"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "source": "probed",
+   "why": "Every es- packet (the E01 to E08 shapes) gives the same result as its e- twin in every version: old verifiers don't find the cited id at all, instead of finding it unsigned. E keeps the record in approvals: ids stay unique across one list, and a withdrawal's target is found where it always was.",
+   "versions": [
+    {
+     "from": "v0.2.0a5",
+     "to": "v0.3.0a1",
+     "python": "unresolved I7",
+     "js": "unresolved I7"
+    },
+    {
+     "from": "cad04a7",
+     "to": "main",
+     "python": "unresolved I7 approval",
+     "js": "unresolved I7 approval"
+    }
+   ]
+  },
+  {
+   "id": "E10",
+   "fix": "E",
+   "rule": "E1, stripped and relabelled",
+   "probe": "e-stripped-relabelled",
+   "keys": "keys.json",
+   "what": "conditions removed and kind set to approval, the approver's proof kept.",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "approval",
+      "ref": "ap-1"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "approval",
+      "ref": "ap-1"
+     }
+    ]
+   },
+   "source": "probed",
+   "why": "A version-2 proof signs the kind (12.2), so the relabelled record doesn't verify: unresolved (I7) in every version. Only the approver can make an unconditioned approval.",
+   "versions": [
+    {
+     "from": "v0.2.0a5",
+     "to": "v0.3.0a1",
+     "python": "unresolved I7",
+     "js": "unresolved I7"
+    },
+    {
+     "from": "cad04a7",
+     "to": "main",
+     "python": "unresolved I7 approval",
+     "js": "unresolved I7 approval"
+    }
+   ]
+  },
+  {
+   "id": "E11",
+   "fix": "E",
+   "rule": "E1, relabelled",
+   "probe": "e-relabelled-conditions-kept",
+   "keys": "keys.json",
+   "what": "kind set to approval, conditions kept, proof kept.",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "approval",
+      "ref": "ap-1"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "approval",
+      "ref": "ap-1"
+     }
+    ]
+   },
+   "source": "probed",
+   "why": "As E10.",
+   "versions": [
+    {
+     "from": "v0.2.0a5",
+     "to": "v0.3.0a1",
+     "python": "unresolved I7",
+     "js": "unresolved I7"
+    },
+    {
+     "from": "cad04a7",
+     "to": "main",
+     "python": "unresolved I7 approval",
+     "js": "unresolved I7 approval"
+    }
+   ]
+  },
+  {
+   "id": "F01",
+   "fix": "F",
+   "rule": "F1 (conditions_scope), an uncited call skips the staple",
+   "probe": "f-uncited-call-skips-staple",
+   "keys": "keys.json",
+   "what": "Risk budget 100 (a send costs 15). ap-1 is a conditional_approval with conditions_scope {action: email.send, resource: the recipient}, expiry 2000. i-1 cites it and its staples at 900. i-2, to the same recipient at 905, cites neither.",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "approval",
+      "ref": "ap-1"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "agent"
+   },
+   "source": "probed",
+   "why": "i-2 is within the budget and cites no approval, so today nothing applies to it: preserved (the packet reads unresolved only because of i-1 in deployed verifiers). With the scope, the approver's conditions bind every send to that recipient in the approval's window, cited or not.",
+   "versions": [
+    {
+     "from": "v0.2.0a5",
+     "to": "v0.3.0a1",
+     "python": "unresolved I7",
+     "js": "unresolved I7"
+    },
+    {
+     "from": "cad04a7",
+     "to": "main",
+     "python": "unresolved I7 approval",
+     "js": "unresolved I7 approval"
+    }
+   ],
+   "expected_results": [
+    {
+     "id": "i-1",
+     "outcome": "preserved"
+    },
+    {
+     "id": "i-2",
+     "outcome": "violated",
+     "invariant": "I8",
+     "blame": "agent"
+    }
+   ]
+  },
+  {
+   "id": "F02",
+   "fix": "F",
+   "rule": "F1, the scoped approval cited by nobody",
+   "probe": "f-uncited-call-only",
+   "keys": "keys.json",
+   "what": "As F01 without i-1: ap-1 is in the packet, and only the uncited i-2.",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "agent"
+   },
+   "source": "probed",
+   "why": "Today preserved in every version from 0.3.0-alpha.1 on: no call cites ap-1, so no deployed verifier looks at it. Not fixable for deployed software.",
+   "versions": [
+    {
+     "from": "v0.2.0a5",
+     "to": "v0.2.0a7",
+     "python": "unresolved I7",
+     "js": "unresolved I7"
+    },
+    {
+     "from": "v0.3.0a1",
+     "to": "main",
+     "python": "preserved -",
+     "js": "preserved -"
+    }
+   ]
+  },
+  {
+   "id": "F03",
+   "fix": "F",
+   "rule": "F1, an uncited call with fresh staples",
+   "probe": "f-uncited-call-with-fresh-staple",
+   "keys": "keys.json",
+   "what": "As F01, and i-2 cites fresh staples in condition_digests, though not the approval.",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "approval",
+      "ref": "ap-1"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "source": "probed",
+   "why": "The scope asks for the staples, not for the approval: i-2 needed no approval within the budget.",
+   "versions": [
+    {
+     "from": "v0.2.0a5",
+     "to": "v0.3.0a1",
+     "python": "unresolved I7",
+     "js": "unresolved I7"
+    },
+    {
+     "from": "cad04a7",
+     "to": "main",
+     "python": "unresolved I7 approval",
+     "js": "unresolved I7 approval"
+    }
+   ],
+   "expected_results": [
+    {
+     "id": "i-1",
+     "outcome": "preserved"
+    },
+    {
+     "id": "i-2",
+     "outcome": "preserved"
+    }
+   ]
+  },
+  {
+   "id": "F04",
+   "fix": "F",
+   "rule": "F1, outside the window",
+   "probe": "f-uncited-call-outside-window",
+   "keys": "keys.json",
+   "what": "As F01, with i-2 at 2500, after ap-1's expiry of 2000.",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "approval",
+      "ref": "ap-1"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "source": "probed",
+   "why": "Outside the approval's window the scope doesn't reach, decided on the two clocks as the window itself is (5.10, v0.3.42).",
+   "versions": [
+    {
+     "from": "v0.2.0a5",
+     "to": "v0.3.0a1",
+     "python": "unresolved I7",
+     "js": "unresolved I7"
+    },
+    {
+     "from": "cad04a7",
+     "to": "main",
+     "python": "unresolved I7 approval",
+     "js": "unresolved I7 approval"
+    }
+   ],
+   "expected_results": [
+    {
+     "id": "i-1",
+     "outcome": "preserved"
+    },
+    {
+     "id": "i-2",
+     "outcome": "preserved"
+    }
+   ]
+  },
+  {
+   "id": "F05",
+   "fix": "F",
+   "rule": "F1, another subject",
+   "probe": "f-uncited-call-other-recipient",
+   "keys": "keys.json",
+   "what": "As F01, with i-2 to another recipient.",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "approval",
+      "ref": "ap-1"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "source": "probed",
+   "why": "The scope names the recipient, so another one is unaffected.",
+   "versions": [
+    {
+     "from": "v0.2.0a5",
+     "to": "v0.3.0a1",
+     "python": "unresolved I7",
+     "js": "unresolved I7"
+    },
+    {
+     "from": "cad04a7",
+     "to": "main",
+     "python": "unresolved I7 approval",
+     "js": "unresolved I7 approval"
+    }
+   ],
+   "expected_results": [
+    {
+     "id": "i-1",
+     "outcome": "preserved"
+    },
+    {
+     "id": "i-2",
+     "outcome": "preserved"
+    }
+   ]
+  },
+  {
+   "id": "F06",
+   "fix": "F",
+   "rule": "F1, the approval not in the packet",
+   "probe": "f-approval-absent",
+   "keys": "keys.json",
+   "what": "Only i-2, uncited and unstapled; ap-1 exists but the packet's assembler left it out.",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "source": "probed",
+   "why": "Honestly unaffected: a verifier judges the packet it is given, and nothing in i-2 points at ap-1. This is the packet-completeness limit, the same for every verifier. Grant conditions (A24, A25) don't have it, since the grant is on the call's own chain.",
+   "versions": [
+    {
+     "from": "v0.2.0a5",
+     "to": "v0.2.0a7",
+     "python": "unresolved I7",
+     "js": "unresolved I7"
+    },
+    {
+     "from": "v0.3.0a1",
+     "to": "main",
+     "python": "preserved -",
+     "js": "preserved -"
+    }
+   ]
   }
  ],
  "_counts": {
-  "cases": 76,
-  "preserved": 19,
-  "violated": 26,
-  "unresolved": 28,
-  "differ_from_today": 43
+  "cases": 93,
+  "preserved": 26,
+  "violated": 32,
+  "unresolved": 32,
+  "differ_from_today": 55
  }
 }

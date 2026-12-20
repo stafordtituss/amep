@@ -6,7 +6,7 @@ The SendGuard readings for [stafordtituss/amep#238](https://github.com/stafordti
 - **An undescribed approver key passes.** An executor that re-signs an approval with a key the key set says nothing about gets `preserved`, because 5.10.1 decides standing only where it is stated.
 - **A two-hour band after every approval.** Without a declared `clock_skew`, any send within about 2 hours of the approval's `issued_at` reads `unresolved` (I8), ordering.
 
-This folder fixes the expected results for three proposed fixes before any spec text, packet or verifier change, so they can be reviewed first. The rules are in [`docs/research/dispatch-conditions.md`](../../docs/research/dispatch-conditions.md). The 76 cases are in `expected.json`. Each gives what both reference packages return today beside the proposed reading. For 73 of them, `today` was run on a throwaway packet through `packages/python` and `packages/js`, and the two agree on all 73. The other 3 (D20 to D22) are about a relying party reading a verdict record, and are read from the spec.
+This folder fixes the expected results for three proposed fixes before any spec text, packet or verifier change, so they can be reviewed first. The rules are in [`docs/research/dispatch-conditions.md`](../../docs/research/dispatch-conditions.md). The 93 cases are in `expected.json`. Each gives what both reference packages return today beside the proposed reading. For 90 of them, `today` was run on a throwaway packet through `packages/python` and `packages/js`, and the two agree on all 90. The E and F cases were also run through every published version. The other 3 (D20 to D22) are about a relying party reading a verdict record, and are read from the spec.
 
 ## The three fixes
 
@@ -93,7 +93,8 @@ Least sure first.
 10. **The one moving vector gets a controller in `vectors/keys.json`,** not a new packet (see below).
 11. **Refused calls aren't charged (A02).** A condition is an effect finding (5.13.3 rule 2).
 12. **The gate's staples blame the host (A26),** as for withdrawals (5.10.2 rule 2) and revocation staples (5.12.6).
-13. **Conditions need `conditional_effect_digest` (D12).** It is what lets a verifier that predates conditions read A01 to A23 as `unresolved` instead of `preserved`. The price is that it can't tell a conforming send from a violation either (D05) until a newer verifier reads the packet.
+13. **A conditional approval is its own record kind (E), not an approval with a different digest member (mechanism 1, D01 to D12).** Probed in every published version, below. Conditions on a record of kind `approval` are malformed (D12), so the A-case packets are built as `conditional_approval` when generated, with the same readings.
+14. **`conditions_scope` names the action and resource (F).** A bare flag can't work, because `effect_digest` hides them from the verifier.
 
 ## Verifiers that predate conditions
 
@@ -119,6 +120,35 @@ What it doesn't fix: a producer that writes both digests (D11), and a call that 
 **2. `crit`, for verifiers from v0.3.45 on (D13 to D19).** After RFC 7515, Section 4.1.11, any AMEP 0.3 record may list member names in `crit`. A verifier that doesn't implement a listed member returns `unresolved` (I7), need `verifier_support`, naming the member (D14, D15). Listing a member it implements changes nothing (D13). An empty list, a name not in the record, or an `x-` member (which may never change an outcome) is malformed (D17 to D19). Unlike RFC 7515, `crit` may name a core member, since members arrive across suite versions. It does nothing for verifiers already deployed, which ignore `crit` itself (D16 reads `preserved` today). It makes the next new member fail closed without a trick like mechanism 1.
 
 **3. A relying-party check (D20 to D22, read from the spec).** Verdict records (10.8) don't name the suite they were produced under. They carry an optional `verifier` name and version, which is the implementation's version and is left out when comparing records. The SVR form names `amep-0.3.0-draft.1` in both packages, a constant that doesn't track the suite. So today nobody can tell from a record that a v0.3.43 verifier judged a packet using a v0.3.45 member. The smallest addition is a `suite` member in the record (`"0.3.45"`, optionally with the suite manifest root from PR #209), plus a table in the suite mapping each `kind.member` to the version that introduced it. The spec marks these only in prose, such as *(v0.3.28)*. A relying party with the packet, which the record already names by digest, then rejects a record whose suite predates a member the packet uses (D20), without trusting the verifier. #209's manifests would put the table under the suite's root digest. #209 is still open, and it has a manifest for v0.3.34 only.
+
+## A record kind of its own, and conditions that stick
+
+Mechanism 1 left four things over: the JavaScript package of 0.3.0-alpha.1 reads a conditional approval as `violated` (I8), a producer that writes both digests gets `preserved` (D11), deployed verifiers read real violations as `unresolved` too (D05), and a call within the risk budget can skip citing the approval.
+
+**E: a conditional approval is a record of kind `conditional_approval` (E01 to E11).** It sits in `approvals`, carries a plain `effect_digest` as an approval does, and is cited the same way, by `approval_ref` and `approval_digest`. Every approval rule applies to it. A verifier from before it finds a cited record that no role may sign (12.5), so the approval is unsigned for it. Each case below was run through the Python and JavaScript packages at every published version: the git tags `v0.2.0a5` to `v0.3.9`, which carry npm versions 0.2.0-alpha.5 to 0.3.9, plus `cad04a7^` (unpublished, between 0.3.0-alpha.1 and alpha.2) and main.
+
+| Case | Mechanism 1 (`conditional_effect_digest`) | E (`kind: conditional_approval`) |
+|---|---|---|
+| conforming or fail-open send, approval needed or not | 0.2.0-alpha.5 to .7: unresolved (I7), they read no AMEP 0.3 packet. 0.3.0-alpha.1: Python unresolved (I7), **JS violated (I8)**. `cad04a7^`: Python unresolved (I7) `well_formed_evidence`, **JS violated (I8)**. 0.3.0-alpha.2 to main: unresolved (I7), `approval` | unresolved (I7) in every version, both packages; `approval` from `cad04a7^` on |
+| both digests | 0.2.0 alphas unresolved; **0.3.0-alpha.1 to main: preserved** | unresolved (I7) in every version |
+| cited record missing | unresolved (I7) in every version | unresolved (I7) in every version |
+| stripped (conditions removed, relabelled), proof kept | unresolved (I7), `approval` (checked at 0.3.0, 0.3.9 and main) | unresolved (I7) in every version: a version-2 proof signs the kind |
+| in its own packet member instead of `approvals` | | same as in `approvals`, in every version |
+
+**Recommendation: E.** It is the only one of the two that no published version reads as `preserved` or `violated` in any case tried, and it makes D11's producer error impossible by construction rather than forbidden. It keeps the plain `effect_digest`, so capped and operation approvals need no conditional variants. Its cost is in the spec text: every rule that names an approval has to name the new kind too (5.10 to 5.10.3, 5.11.1, withdrawals, single use, carried state, 12.4.1 and the role table).
+
+**F: conditions that stick to the action (F01 to F06).** After HSTS (RFC 6797), where a host's policy binds later connections that didn't ask for it. A conditional approval may carry `conditions_scope: {action, resource}`, as claim patterns. Within its window, every call in the packet whose declared action and resource match must carry the staples, whether or not it cites the approval (F01, F02). A call that carries them needs nothing else (F03). Outside the window (F04) or for another subject (F05) it is unaffected. The approver names the action and resource because `effect_digest` hides them from the verifier.
+
+F is still needed where the conditions come from the approver and the grant can't change. Where the grantor can set them, `claims.conditions` on the grant (A24, A25) already binds every call under it, cited approval or not. It also needs no completeness assumption, because the grant is on the call's own chain, and it already fails closed in deployed verifiers (`verifier_support`). An approval missing from the packet is out of F's reach (F06).
+
+## What deployed software can't fix
+
+- **A deployed verifier can't tell a real violation from a conforming send (D05, E03).** It lacks the rule, so `unresolved` is the correct answer from it, not a gap in AMEP. Any verifier from v0.3.45 on settles it from the same packet.
+- **F is invisible to deployed verifiers.** They don't know `conditions_scope`, so an uncited send within the budget reads `preserved` in them (F02). Only grant conditions fail closed there.
+- **A scoped approval left out of the packet (F06).** No verifier, old or new, can judge a record it isn't given. Carried state (10.7) could hold scoped approvals across packets, as it holds withdrawals. That is not proposed here.
+- **The 0.2.0 alphas** read no AMEP 0.3 packet at all, which is already `unresolved`.
+
+With E, two of mechanism 1's leftovers are fixed for deployed software: the false `violated` in 0.3.0-alpha.1's JavaScript package, and the both-digests `preserved`.
 
 ## Vectors that move
 
