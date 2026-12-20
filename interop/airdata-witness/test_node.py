@@ -41,6 +41,29 @@ def payload(blocks, segment=7):
             "blocks": blocks}
 
 
+def full(segment=7, seed="t"):
+    """A full 1.3 segment: 256 blocks from segment x 256 + 1, with prev_audit_hash."""
+    b = chain(256, start=segment * 256 + 1, seed=seed)
+    return {**payload(b, segment), "prev_audit_hash": b[0][1]}
+
+
+# The three live segments, as GET /x/airdata/segment?seg=N&blocks=1 answered on 20 December 2026: the payloads are in
+# fixtures/, and these are the service's own values from the same answers.
+SERVICE = {
+    1: {"root": "b118e9053ba3d736fb688368a247ab41aec23aa23475e69a7f7f00c858523c37",
+        "links_ok": True, "ids_ok": True, "edge_ok": True},
+    100: {"root": "40d72f434ab094299aeafa7e18b36970c9e661dc4c7f9b5dd2b1cd76efe7183b",
+          "links_ok": True, "ids_ok": True, "edge_ok": True},
+    297: {"root": "29c6becf1536e403ef93c7e040e6bde5b2207fb666c07fb22ba834d23bb4145e",
+          "links_ok": True, "ids_ok": True, "edge_ok": True},
+}
+
+
+def fixture(name):
+    with open(os.path.join(HERE, "fixtures", name), encoding="utf-8") as f:
+        return json.load(f)
+
+
 class Rfc6962(unittest.TestCase):
     # The RFC 6962 reference vectors (as used by the certificate-transparency test suites): leaf inputs and the root
     # of the first n of them.
@@ -82,11 +105,59 @@ class Rfc6962(unittest.TestCase):
         self.assertEqual(node.segment_root(b), node.segment_root(other_prev))   # prev_hash is not in the leaf
 
     def test_two_block_window_cross_check(self):
-        with open(os.path.join(HERE, "fixtures", "window-76147-76148.json")) as f:
-            p = json.load(f)
-        r = node.witness(p)
+        p = fixture("window-76147-76148.json")
+        r = node.witness(p, full_size=None)
         self.assertEqual(r, {"root": "66af0b994e9b4c042bb69182b37640aa1db5690dd4161d60f1a2dc5554dd4627",
                              "links_ok": True, "ids_ok": True, "blocks": 2})
+        self.assertFalse(node.witness(p)["ids_ok"])     # rule 2: two blocks is not a full segment
+
+    def test_window_blocks_are_inside_live_segment_297(self):
+        seg = {b[0]: b for b in fixture("segment-297.json")["blocks"]}
+        for b in fixture("window-76147-76148.json")["blocks"]:
+            self.assertEqual(seg[b[0]], b)
+
+
+class LiveSegments(unittest.TestCase):
+    """The node reproduces the service's root, links_ok, ids_ok and edge_ok on three live segments."""
+
+    def test_matches_service(self):
+        for n, want in SERVICE.items():
+            p = fixture(f"segment-{n}.json")
+            self.assertEqual(p["segment"], n)
+            self.assertEqual(len(p["blocks"]), 256)
+            self.assertEqual(p["first_block"], n * 256 + 1)
+            got = node.witness(p)
+            self.assertEqual({k: got[k] for k in want}, want, f"segment {n}")
+            self.assertEqual(got["blocks"], 256)
+            self.assertEqual(node.range_notes(p), [])
+
+    def test_one_changed_hash_is_caught(self):
+        p = fixture("segment-100.json")
+        b = [list(x) for x in p["blocks"]]
+        b[0][1] = "0" * 64
+        self.assertFalse(node.witness({**p, "blocks": b})["edge_ok"])
+        b = [list(x) for x in p["blocks"]]
+        b[5][2] = "0" * 64
+        got = node.witness({**p, "blocks": b})
+        self.assertNotEqual(got["root"], SERVICE[100]["root"])
+        self.assertFalse(got["links_ok"])
+
+    def test_dry_run_compares_with_the_service(self):
+        with tempfile.TemporaryDirectory() as d:
+            for n, want in SERVICE.items():
+                path = os.path.join(d, f"seg-{n}.json")
+                with open(path, "w") as f:
+                    json.dump({"protocol": "airdata/1.3", "segment": n, **want, "payload": fixture(f"segment-{n}.json")}, f)
+                payload_, service, proto = node.read_segment_file(path)
+                self.assertEqual((service, proto), (want, "airdata/1.3"))
+                self.assertTrue(node.compare_with_service(node.witness(payload_), service)["all_match"])
+                with open(os.devnull, "w") as devnull:
+                    old, sys.stdout = sys.stdout, devnull
+                    try:
+                        rc = node.main(["--dry-run", path, "--data-dir", os.path.join(d, "data")])
+                    finally:
+                        sys.stdout = old
+                self.assertEqual(rc, 0)
 
 
 class LinksAndIds(unittest.TestCase):
@@ -103,14 +174,43 @@ class LinksAndIds(unittest.TestCase):
         b[0][1] = "f" * 64
         self.assertTrue(node.witness(payload(b))["links_ok"])
 
+    def test_edge_ok(self):
+        p = full()
+        self.assertTrue(node.witness(p)["edge_ok"])
+        self.assertFalse(node.witness({**p, "prev_audit_hash": "e" * 64})["edge_ok"])
+        self.assertTrue(node.witness({**p, "prev_audit_hash": None})["edge_ok"])    # rule 1: null (segment 0) is true
+        self.assertTrue(node.witness(p)["links_ok"])
+        self.assertNotIn("edge_ok", node.witness({k: v for k, v in p.items() if k != "prev_audit_hash"}))
+        for bad in ("E" * 64, "e" * 63, 5, True):
+            with self.assertRaises(node.Malformed):
+                node.witness({**p, "prev_audit_hash": bad})
+        self.assertFalse(node.edge_ok([], "e" * 64))
+        self.assertTrue(node.edge_ok([], None))
+
     def test_ids_ok(self):
-        b = chain(10)
-        self.assertTrue(node.witness(payload(b))["ids_ok"])
+        p = full()
+        b = p["blocks"]
+        self.assertTrue(node.witness(p)["ids_ok"])
         gap = b[:4] + b[5:]
-        self.assertFalse(node.witness({**payload(b), "blocks": gap})["ids_ok"])
-        self.assertFalse(node.witness({**payload(b), "last_block": b[-1][0] + 1})["ids_ok"])
+        self.assertFalse(node.witness({**p, "blocks": gap})["ids_ok"])
+        self.assertFalse(node.witness({**p, "last_block": b[-1][0] + 1})["ids_ok"])
         swapped = [b[1], b[0]] + b[2:]
-        self.assertFalse(node.witness({**payload(b), "blocks": swapped})["ids_ok"])
+        self.assertFalse(node.witness({**p, "blocks": swapped})["ids_ok"])
+        dup = b[:255] + [b[254]]
+        self.assertFalse(node.witness({**p, "blocks": dup})["ids_ok"])
+
+    def test_ids_ok_needs_a_full_segment(self):
+        b = chain(10, start=7 * 256 + 1)
+        self.assertFalse(node.witness(payload(b))["ids_ok"])                    # rule 2: any other count is false
+        self.assertTrue(node.witness(payload(b), full_size=None)["ids_ok"])
+        b = chain(257, start=7 * 256 + 1)
+        self.assertFalse(node.witness(payload(b))["ids_ok"])
+
+    def test_range_notes(self):
+        self.assertEqual(node.range_notes(full()), [])
+        self.assertEqual(len(node.range_notes(payload(chain(256, start=5000)))), 1)
+        self.assertEqual(len(node.range_notes({**full(), "prev_audit_hash": None})), 1)
+        self.assertEqual(node.range_notes({**full(segment=0), "prev_audit_hash": None}), [])
 
     def test_malformed_refused(self):
         for bad in ([[1, "A" * 64, "a" * 64]], [[1, "a" * 64, "a" * 63]], [[True, "a" * 64, "a" * 64]],
@@ -131,7 +231,7 @@ class Remembered(unittest.TestCase):
         return node.record_witness(self.store, p, node.witness(p), returned=returned, job_id=1)
 
     def test_first_time_is_null_then_first_root(self):
-        p = payload(chain(256))
+        p = full()
         self.assertIsNone(self.answer(p)["remembered_root"])
         root = node.witness(p)["root"]
         self.assertEqual(self.answer(p)["remembered_root"], root)
@@ -143,7 +243,7 @@ class Remembered(unittest.TestCase):
         self.assertIsNone(self.answer(p)["remembered_root"])
 
     def test_mismatch_writes_evidence_and_keeps_the_first_root(self):
-        b = chain(256)
+        b = chain(256, start=7 * 256 + 1)
         p1 = payload(b)
         r1 = node.witness(p1)["root"]
         self.answer(p1)
@@ -164,6 +264,20 @@ class Remembered(unittest.TestCase):
         self.assertEqual(seen3["remembered_root"], r1)
         self.assertEqual(len(self.store.read("evidence.jsonl")), 2)
 
+    def test_same_segment_with_another_range_is_evidence(self):
+        self.answer(full())
+        self.answer(payload(chain(256, start=9000)))
+        types = [e["type"] for e in self.store.read("evidence.jsonl")]
+        self.assertIn("segment_range_changed", types)
+        self.assertIn("range_note", types)
+
+    def test_edge_ok_against_memory(self):
+        b = chain(512, start=1)
+        self.answer({**payload(b[:256], segment=0), "prev_audit_hash": None})
+        self.answer({**payload(b[256:], segment=1), "prev_audit_hash": "a" * 64})
+        ev = [e for e in self.store.read("evidence.jsonl") if e["type"] == "edge_disagrees_with_memory"]
+        self.assertEqual(len(ev), 1)
+
     def test_cross_segment_link(self):
         b = chain(512)
         self.answer(payload(b[:256], segment=1))
@@ -180,34 +294,59 @@ class Remembered(unittest.TestCase):
 
 class FileJobs(unittest.TestCase):
     def test_url_rules(self):
-        ok = ["/airdata/file/abc", "https://sebbi.pro/x/y?z=1", "/a%20b"]
-        bad = ["https://evil.example/x", "http://sebbi.pro/x", "https://sebbi.pro:8443/x", "https://user@sebbi.pro/x",
+        ok = ["/airdata/file/abc", "/x/y?z=1", "/a%20b", "/", "/a/b.c/d..e"]
+        bad = ["https://sebbi.pro/x/y?z=1",                                    # rule 17: a path only, never a full URL
+               "/x/%2E/y", "/x/.", "/x\x7f", "/%2f%2fevil.example/x", "/a%5cb", "/a%40b", "/a%00b", "/x#frag",
+               "/a b", "/" + "a" * 2048,
+               "https://evil.example/x", "http://sebbi.pro/x", "https://sebbi.pro:8443/x", "https://user@sebbi.pro/x",
                "//evil.example/x", "https://sebbi.pro.evil.example/x", "/x/../../etc", "/x/%2e%2e/y", "/a\\b", "x/y",
                "file:///etc/passwd", "https://SEBBI.PRO/x", "/x\n", "", None, 5, "https://sebbi.pro", "/@evil.example"]
         for u in ok:
-            self.assertTrue(node.file_url_allowed(u), u)
+            self.assertEqual(node.file_url_allowed(u), "https://sebbi.pro" + u, u)
         for u in bad:
             self.assertIsNone(node.file_url_allowed(u), repr(u))
 
     def test_file_jobs_always_refused(self):
         with tempfile.TemporaryDirectory() as d:
             store = node.Store(d)
-            for url in ("/airdata/file/abc", "https://evil.example/x"):
-                job_id, result, ms, note = node.handle_job(store, {"job_id": 4, "kind": "file", "payload": {"url": url}}, None)
+            for url, where in (("/airdata/file/abc", "allowed"), ("https://evil.example/x", "refused")):
+                job_id, result, ms, note, reason = node.handle_job(store, {"job_id": 4, "kind": "file", "payload": {"url": url}}, None)
                 self.assertIsNone(result)
-                self.assertIn("refused", note)
-            job_id, result, _, note = node.handle_job(store, {"job_id": 5, "kind": "exec", "payload": "rm -rf /"}, None)
+                self.assertTrue(reason.startswith("file job on a witness-only node"))
+                self.assertIn(f"path {where} by rule 17", reason)
+            _, _, _, _, reason = node.handle_job(store, {"job_id": 4, "kind": "file", "payload": {}}, None, echo_ok=False)
+            self.assertIn("did not echo witness_only", reason)
+            job_id, result, _, note, reason = node.handle_job(store, {"job_id": 5, "kind": "exec", "payload": "echo hi"}, None)
             self.assertIsNone(result)
-            self.assertIn("refused", note)
+            self.assertIn("unknown job kind", reason)
+
+    def test_size_cap(self):
+        self.assertTrue(node.file_size_allowed(50 * 1000 * 1000))
+        self.assertFalse(node.file_size_allowed(50 * 1000 * 1000 + 1))
+        for bad in (None, -1, True, "1", 1.0):
+            self.assertFalse(node.file_size_allowed(bad))
+
+    def test_malformed_witness_job_refused_and_recorded(self):
+        with tempfile.TemporaryDirectory() as d:
+            store = node.Store(d)
+            p = full()
+            p["blocks"][3] = [p["blocks"][3][0], p["blocks"][3][1].upper(), p["blocks"][3][2]]
+            job_id, result, _, _, reason = node.handle_job(store, {"job_id": 8, "kind": "witness", "payload": p}, None)
+            self.assertEqual(job_id, 8)
+            self.assertIsNone(result)
+            self.assertIn("malformed", reason)
+            self.assertEqual(store.read("evidence.jsonl")[0]["type"], "malformed_job")
 
     def test_witness_job_answered(self):
         with tempfile.TemporaryDirectory() as d:
             store = node.Store(d)
-            job = {"job_id": 6, "kind": "witness", "ref": "7", "payload": payload(chain(256)), "probation": False}
-            job_id, result, ms, note = node.handle_job(store, job, None)
+            job = {"job_id": 6, "kind": "witness", "ref": "7", "payload": full(), "probation": False}
+            job_id, result, ms, note, reason = node.handle_job(store, job, None)
             self.assertEqual(job_id, 6)
-            self.assertEqual(set(result), {"root", "links_ok", "ids_ok", "remembered_root", "blocks"})
+            self.assertIsNone(reason)
+            self.assertEqual(set(result), {"root", "links_ok", "ids_ok", "edge_ok", "remembered_root", "blocks"})
             self.assertEqual(result["blocks"], 256)
+            self.assertTrue(result["edge_ok"] and result["ids_ok"] and result["links_ok"])
 
 
 class Network(unittest.TestCase):
@@ -217,6 +356,64 @@ class Network(unittest.TestCase):
         for path in node.ENDPOINTS.values():
             self.assertTrue(path.startswith("/x/airdata/"))
         self.assertEqual(node.ORIGIN, "https://sebbi.pro")
+
+    def test_every_request_sends_the_protocol(self):
+        self.assertEqual(node.PROTOCOL, "airdata/1.3")
+        self.assertEqual(node.request_body({"a": 1}), {"a": 1, "protocol": "airdata/1.3"})
+
+    def test_protocol_check(self):
+        st = lambda p: node.protocol_status({"protocol": p} if p is not None else {})[0]
+        self.assertEqual(st("airdata/1.3"), "ok")
+        self.assertEqual(st("airdata/1.4"), "newer_minor")
+        self.assertEqual(st("airdata/1.2"), "older_minor")
+        self.assertEqual(st("airdata/2.0"), "major")
+        self.assertEqual(st("airdata/0.9"), "major")
+        self.assertEqual(st("nonsense"), "major")
+        self.assertEqual(st(None), "missing")
+
+    def test_work_bodies(self):
+        creds = {"node_id": "n-1", "node_token": "t"}
+        r = {"job_id": 5531, "ms": 42, "result": {"root": "a" * 64}}
+        self.assertEqual(node.work_body(creds, None, False), creds)
+        self.assertEqual(node.work_body(creds, r, False), {**creds, "job_id": 5531, "ms": 42, "result": r["result"]})
+        self.assertIs(node.work_body(creds, r, True)["no_next"], True)
+        refuse = {"refuse": {"job_id": 5532, "reason": "file job on a witness-only node"}}
+        body = node.work_body(creds, refuse, False)
+        self.assertEqual(body, {**creds, "refuse": refuse["refuse"]})
+        self.assertNotIn("job_id", body)
+
+    def test_pacing(self):
+        self.assertEqual(node.own_window({"online_window_seconds": 90}, 10.0), 90.0)
+        self.assertEqual(node.own_window({}, 10.0), 45.0)
+        self.assertEqual(node.own_window({}, 40.0), 60.0)                      # 1.5 x a gap slower than 30 s
+        self.assertEqual(node.pace(10.0, 45.0, 6.0), (10.0, None))
+        self.assertEqual(node.pace(None, 45.0, 6.0), (6.0, None))
+        self.assertEqual(node.pace(0.2, 45.0, 6.0), (1.0, None))
+        self.assertIsNotNone(node.pace(50, 45.0, 6.0)[1])
+
+    def test_witness_only_echo(self):
+        self.assertTrue(node.witness_only_echo({"witness_only": True}))
+        self.assertFalse(node.witness_only_echo({"witness_only": False}))
+        self.assertFalse(node.witness_only_echo({}))
+
+
+class AuditHash(unittest.TestCase):
+    """Rule 21, used only for the optional local check."""
+
+    def test_exact_bytes(self):
+        b = node.audit_hash_bytes("ab" * 32, 1797023816.4412713, "caf\u00e9", {"ok": True, "n": [1, 2.5]})
+        self.assertEqual(b, ('{"event": "caf\\u00e9", "prev_hash": "' + "ab" * 32 + '", '
+                             '"result": {"n": [1, 2.5], "ok": true}, "ts": 1797023816.4412713}').encode())
+
+    def test_check_audit(self):
+        blk = {"prev_hash": "0" * 64, "ts": 1797023816.4412713, "event": "x", "result": None}
+        blk["audit_hash"] = hashlib.sha256(json.dumps(blk, sort_keys=True).encode()).hexdigest()
+        self.assertTrue(node.check_audit(blk)["match"])
+        compact = hashlib.sha256(json.dumps({k: blk[k] for k in ("prev_hash", "ts", "event", "result")},
+                                            sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+        self.assertFalse(node.check_audit({**blk, "audit_hash": compact})["match"])
+        with self.assertRaises(node.Malformed):
+            node.check_audit({"prev_hash": "0" * 64})
 
 
 class Canonical(unittest.TestCase):

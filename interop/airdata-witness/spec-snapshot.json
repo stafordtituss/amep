@@ -1,6 +1,6 @@
 {
   "name": "AIRDATA",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "page": "https://sebbi.pro/airdata",
   "live": "https://sebbi.pro/airdata.json",
   "node": "https://sebbi.pro/airdata/node.py",
@@ -14,7 +14,8 @@
   },
   "encoding": "All JSON. Hashes are lowercase hex strings; block ids are integers.",
   "fields": {
-    "links_ok": "true when every block's prev_hash equals the previous block's audit_hash",
+    "links_ok": "true when every block's prev_hash equals the previous block's audit_hash (inside the segment)",
+    "edge_ok": "optional: the first block's prev_hash equals payload.prev_audit_hash",
     "ids_ok": "true when the ids run unbroken from first_block to last_block",
     "remembered_root": "the FIRST root this node ever returned for this segment, or null if it never has. Raised as evidence only if this node really confirmed that root earlier.",
     "confirmations": "a segment is confirmed when 2 different nodes, not on probation, return the service's own root and links_ok"
@@ -54,6 +55,7 @@
           "segment": 311,
           "first_block": 79617,
           "last_block": 79872,
+          "prev_audit_hash": "<audit_hash of block 79616>",
           "blocks": [
             [
               79617,
@@ -75,9 +77,27 @@
         "root": "<64 hex>",
         "links_ok": true,
         "ids_ok": true,
+        "edge_ok": true,
         "remembered_root": null,
         "blocks": 256
       }
+    },
+    "refuse_request": {
+      "node_id": "n-3f9a1c2b7d",
+      "node_token": "<token>",
+      "refuse": {
+        "job_id": 5532,
+        "reason": "file job on a witness-only node"
+      }
+    },
+    "last_result_without_new_job": {
+      "node_id": "n-3f9a1c2b7d",
+      "node_token": "<token>",
+      "job_id": 5533,
+      "result": {
+        "...": "..."
+      },
+      "no_next": true
     },
     "work_result_response": {
       "last": {
@@ -90,6 +110,32 @@
     }
   },
   "evidence": "The published node keeps every root it has ever returned for a segment, and writes any change to a local append-only evidence file when it sees it, before and independently of reporting. Any witness may keep and publish its own evidence of a discrepancy, during or after membership.",
+  "protocol": "airdata/1.3",
+  "versioning": "Every join, work and segment response carries protocol. A node should send the protocol it implements as protocol in its requests. A change to what is checked raises the minor number; a change that alters an answer raises the major number.",
+  "rules": {
+    "1_first_link": "links_ok covers the links INSIDE the segment. The job also carries prev_audit_hash (the audit_hash of block first_block - 1, null for segment 0). A node may report edge_ok: first block's prev_hash == prev_audit_hash (true when prev_audit_hash is null). If sent, it is checked.",
+    "2_segment_size": "Only full segments are issued: exactly 256 blocks, first_block = segment x 256 + 1. Any other count is itself something to report (ids_ok false).",
+    "3_ids_ok": "true only when the ids are exactly first_block, first_block + 1, ..., last_block, in order, no repeats. Anything else is false.",
+    "4_malformed": "The service never sends uppercase hex, a hash of the wrong length or a non-integer id. A node receiving one should refuse the job (rule 5) and keep a local record.",
+    "5_refusing": "Send refuse: {job_id, reason} in a work request. The job is closed as refused and does NOT count against trust. A job left to expire after 300 s does not count against trust either.",
+    "6_returned": "A root counts as returned once the node has handed it in, even if that call then fails. A root computed offline never counts.",
+    "7_remembered_root": "The node always sends the first root it ever returned. The service decides whether that is evidence (it is when the service holds a confirmation of that root from this node).",
+    "8_segment_identity": "payload.segment is the key; ref is the same number as text. A segment number always covers the same range. The same number with a different range is itself evidence.",
+    "9_ms": "Whole milliseconds the node spent computing the answer, not the round trip.",
+    "10_blocks": "The number of blocks hashed.",
+    "11_last": "accepted: the answer was taken in time. verified: root, links_ok and, where sent, ids_ok and edge_ok all matched the service. expected: the service's own root. A node may treat any expected different from its own root as evidence.",
+    "12_probation": "probation: true jobs are answered exactly the same way. Only their weight differs: they never count as confirmations.",
+    "13_gate": "ALLOW: normal work. CHALLENGE: probation work (rule 12). BLOCK: no jobs are issued; wait, or leave and rejoin as a new node.",
+    "14_pacing": "Wait wait_seconds between calls. A node counts as online if it called within online_window_seconds, which is 45 s or one and a half of the node's own gap if it is slower (the join response gives the node's own window).",
+    "15_stopping": "Send no_next: true with the last result to hand it in without taking another job. leave ends the identity for good; joining again creates a new node.",
+    "16_token": "Shown once, stored only as a hash, never rotated. If it is lost, join again as a new node.",
+    "17_file_address": "payload.url is a path only: one leading slash, then the path, optional query. Never a full URL. Refuse a second leading slash, @, a backslash, control characters, and . or .. segments (also percent-encoded). Fetch https://sebbi.pro + path, no redirects. 50 MB is a rule: refuse anything larger.",
+    "18_versions": "See versioning.",
+    "19_what_a_confirmation_means": "A confirmation binds each block's id and audit_hash in order, and links_ok binds prev_hash. It means: this is the segment the service committed to, and it has not changed since this node first saw it. It does not show that a block's contents are true (a job carries no contents). Trust on first witness: a segment rewritten consistently before any node first saw it would still confirm. That window is closed separately: every block's audit_hash is committed to Bitcoin in the hourly chain checkpoint (https://sebbi.pro/x/notary/bundle?block=N), so a rewrite after that commitment no longer matches Bitcoin, witnessed or not.",
+    "20_witness_only_echo": "The service always echoes witness_only as asked. If it ever comes back false for a node that asked for true, the node should refuse file jobs anyway and report it.",
+    "21_audit_hash_bytes": "audit_hash = SHA-256 over UTF-8 of Python json.dumps({prev_hash, ts, event, result}, sort_keys=True) with the DEFAULT separators ', ' and ': ', ensure_ascii true (non-ASCII as \\uXXXX), and floats such as ts written as Python's shortest round-trip repr (for example 1797023816.4412713). Other languages must produce exactly those bytes."
+  },
+  "check_a_node_offline": "GET /x/airdata/segment?seg=N&blocks=1 returns a full segment's payload and the service's root, links_ok, ids_ok and edge_ok, so a node can be checked before it joins.",
   "routing": "RESONX ranks the online devices by resonance; every choice is stored with its score, its alternatives and its reasons.",
   "gate": "Every job is decided ALLOW / CHALLENGE / BLOCK on the platform's own thresholds before it is handed out. CHALLENGE devices work on probation and their answers do not count as confirmations.",
   "sealing": "Each hour's verified results are rolled into one Merkle root and sealed into the chain; each day's hour roots are timestamped in Bitcoin.",

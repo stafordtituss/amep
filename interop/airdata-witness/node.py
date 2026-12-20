@@ -3,17 +3,19 @@
 
 AIRDATA is Justin Dobson's witness network at sebbi.pro. A witness node is handed segments of the sebbi.pro chain,
 256 blocks as [id, prev_hash, audit_hash], and answers with the segment's RFC 6962 Merkle root, whether the blocks
-link up (links_ok), whether the ids run unbroken (ids_ok), and the first root it ever returned for the same segment
-(remembered_root). This node was written without reading the published node (https://sebbi.pro/airdata/node.py),
-so that the two can be compared.
+link up inside the segment (links_ok), whether the first block links to the segment before (edge_ok), whether the ids
+run unbroken (ids_ok), and the first root it ever returned for the same segment (remembered_root). This node was
+written without reading the published node (https://sebbi.pro/airdata/node.py), so that the two can be compared.
+It implements protocol airdata/1.3 (spec version 1.3.0).
 
 Standard library only. Signing witnessed roots as AMEP `witnessing` records needs the `cryptography` package and is
 skipped if it is missing.
 
     python3 -I node.py --dry-run SEGMENT.json [--data-dir DIR] [--sign]   compute locally, no network
+    python3 -I node.py --check-audit BLOCK.json                           recompute a block's audit_hash, no network
     python3 -I node.py --join [--name N] [--region R] [--per-min K]       join as a witness-only node (network)
     python3 -I node.py --run [--max-jobs N] [--sign]                      take and answer witness jobs (network)
-    python3 -I node.py --leave                                            leave the network (network)
+    python3 -I node.py --leave                                            leave the network for good (network)
 
 The node only ever talks to https://sebbi.pro, only on the documented endpoints, never follows a redirect, and
 never executes anything it receives: a job is data, and the only thing done with it is hashing.
@@ -32,13 +34,16 @@ import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
 
-VERSION = "0.1.0"
-SPEC_VERSION = "1.2.0"           # the version of the AIRDATA spec this node was written against
+VERSION = "0.2.0"
+SPEC_VERSION = "1.3.0"           # the version of the AIRDATA spec this node was written against
+PROTOCOL = "airdata/1.3"         # spec: protocol; sent in every request, checked in every response
 ORIGIN = "https://sebbi.pro"
 HOST = "sebbi.pro"
 ENDPOINTS = {"join": "/x/airdata/join", "work": "/x/airdata/work", "leave": "/x/airdata/leave"}
 JOB_TTL_SECONDS = 300            # spec: job_ttl_seconds
-FILE_SIZE_CAP = 50 * 1000 * 1000 # spec: "the published node refuses more than 50 MB"; this node fetches no files
+SEGMENT_SIZE = 256               # rule 2: only full segments, first_block = segment x 256 + 1
+ONLINE_WINDOW_SECONDS = 45.0     # spec: online_window_seconds; rule 14: or 1.5 x the node's own gap if slower
+FILE_SIZE_CAP = 50 * 1000 * 1000 # rule 17: "50 MB is a rule: refuse anything larger"; read as 50,000,000 bytes
 MAX_RESPONSE_BYTES = 4 * 1024 * 1024
 MIN_WAIT_SECONDS = 1.0
 HEX64 = re.compile(r"\A[0-9a-f]{64}\Z")
@@ -105,69 +110,143 @@ def segment_root(blocks: list) -> str:
 
 
 def links_ok(blocks: list) -> bool:
-    """Every block's prev_hash equals the previous block's audit_hash. The first block's prev_hash points into the
-    segment before, which the job doesn't carry, so it is not checked here (see cross_segment_link)."""
+    """Rule 1: the links INSIDE the segment. Every block's prev_hash equals the previous block's audit_hash; the first
+    block's link to the segment before is edge_ok, not links_ok."""
     return all(blocks[i][1] == blocks[i - 1][2] for i in range(1, len(blocks)))
 
 
-def ids_ok(blocks: list, first_block, last_block) -> bool:
-    """The ids run unbroken from first_block to last_block: exactly first_block, first_block+1, ..., last_block."""
+def edge_ok(blocks: list, prev_audit_hash) -> bool:
+    """Rule 1: the first block's prev_hash equals payload.prev_audit_hash, the audit_hash of block first_block - 1.
+    True when prev_audit_hash is null (segment 0). With no blocks there is no first link, so it holds only when
+    prev_audit_hash is null."""
+    if prev_audit_hash is None:
+        return True
+    return bool(blocks) and blocks[0][1] == prev_audit_hash
+
+
+def ids_ok(blocks: list, first_block, last_block, full_size: int | None = SEGMENT_SIZE) -> bool:
+    """Rule 3: exactly first_block, first_block + 1, ..., last_block, in order, no repeats. Rule 2: only full segments
+    of 256 blocks are issued, and any other count is itself something to report, so it is false too.
+    full_size=None drops the count rule (for local windows that are not real segments)."""
     for v in (first_block, last_block):
         if isinstance(v, bool) or not isinstance(v, int):
             return False
+    if full_size is not None and len(blocks) != full_size:
+        return False
     return [b[0] for b in blocks] == list(range(first_block, last_block + 1))
 
 
-def witness(payload: dict) -> dict:
-    """The answer to a witness job, without remembered_root (which needs the store)."""
+def check_prev_audit_hash(payload: dict):
+    """Rule 4 applied to prev_audit_hash: null, or 64 lowercase hex characters. Returns it, or raises Malformed."""
+    p = payload.get("prev_audit_hash")
+    if p is None or (isinstance(p, str) and HEX64.match(p)):
+        return p
+    raise Malformed("prev_audit_hash is neither null nor 64 lowercase hex characters")
+
+
+def witness(payload: dict, full_size: int | None = SEGMENT_SIZE) -> dict:
+    """The answer to a witness job, without remembered_root (which needs the store). edge_ok is in the answer only
+    when the job carries prev_audit_hash (rule 1: it is optional, and checked if sent), so a job without it gets
+    exactly the 1.2 answer."""
     if not isinstance(payload, dict):
         raise Malformed("payload is not an object")
     seg = payload.get("segment")
     if isinstance(seg, bool) or not isinstance(seg, (int, str)):
         raise Malformed("segment is not an integer or a string")
     blocks = check_blocks(payload.get("blocks"))
-    return {"root": segment_root(blocks), "links_ok": links_ok(blocks),
-            "ids_ok": ids_ok(blocks, payload.get("first_block"), payload.get("last_block")), "blocks": len(blocks)}
+    out = {"root": segment_root(blocks), "links_ok": links_ok(blocks),
+           "ids_ok": ids_ok(blocks, payload.get("first_block"), payload.get("last_block"), full_size)}
+    if "prev_audit_hash" in payload:
+        out["edge_ok"] = edge_ok(blocks, check_prev_audit_hash(payload))
+    out["blocks"] = len(blocks)
+    return out
+
+
+def range_notes(payload: dict) -> list:
+    """Local observations about the range that rule 2 fixes but that do not change an answer: a first_block that is
+    not segment x 256 + 1, and a null prev_audit_hash on a segment other than 0. Each becomes an evidence record."""
+    notes = []
+    seg, first = payload.get("segment"), payload.get("first_block")
+    if isinstance(seg, int) and not isinstance(seg, bool) and isinstance(first, int) and not isinstance(first, bool):
+        if first != seg * SEGMENT_SIZE + 1:
+            notes.append(f"first_block {first} is not segment x {SEGMENT_SIZE} + 1 = {seg * SEGMENT_SIZE + 1}")
+        if "prev_audit_hash" in payload and payload.get("prev_audit_hash") is None and seg != 0:
+            notes.append(f"prev_audit_hash is null on segment {seg}, which is not segment 0; edge_ok is true by rule 1")
+    return notes
+
+
+# ---------------------------------------------------------------- audit_hash (rule 21), local checks only ----------------
+def audit_hash_bytes(prev_hash, ts, event, result) -> bytes:
+    """Rule 21: the exact bytes an audit_hash is taken over. Python json.dumps of {prev_hash, ts, event, result} with
+    sort_keys=True, the DEFAULT separators ", " and ": ", ensure_ascii true, and floats as Python's shortest
+    round-trip repr (which is what json.dumps writes), encoded as UTF-8 (all ASCII, given ensure_ascii)."""
+    return json.dumps({"prev_hash": prev_hash, "ts": ts, "event": event, "result": result},
+                      sort_keys=True, separators=(", ", ": "), ensure_ascii=True).encode("utf-8")
+
+
+def audit_hash(prev_hash, ts, event, result) -> str:
+    return hashlib.sha256(audit_hash_bytes(prev_hash, ts, event, result)).hexdigest()
+
+
+def check_audit(block: dict) -> dict:
+    """Recompute a block's audit_hash from its contents. Witness jobs carry no contents (rule 19), so this is only
+    ever a local check on blocks the user has from elsewhere, such as an anchored receipt; it is never reported."""
+    for k in ("prev_hash", "ts", "event", "result", "audit_hash"):
+        if k not in block:
+            raise Malformed(f"block contents lack {k}")
+    got = audit_hash(block["prev_hash"], block["ts"], block["event"], block["result"])
+    return {"audit_hash": block["audit_hash"], "recomputed": got, "match": got == block["audit_hash"]}
 
 
 # ---------------------------------------------------------------- file jobs (spec: jobs.file) ----------------
-def file_url_allowed(url) -> str | None:
-    """The absolute https://sebbi.pro URL a file job's payload.url names, or None if it names anything else.
+def _bad_raw(s: str) -> bool:
+    """In the path as sent: a backslash, "@", "#", a space or a control character."""
+    return any(c in s for c in "\\@#") or any(ord(c) < 0x21 or ord(c) == 0x7f for c in s)
 
-    The spec says payload.url "is a path on https://sebbi.pro" and to fetch "https://sebbi.pro + path". This accepts a
-    path that starts with one "/", or an absolute URL whose scheme is https and whose host is exactly sebbi.pro with no
-    port and no user info. Anything that could change the host once joined (a second "/", "@", a backslash, a
-    control character or a "." / ".." segment) is refused."""
+
+def _bad_decoded(s: str) -> bool:
+    """In the percent-decoded path: a backslash, "@" or a control character."""
+    return any(c in s for c in "\\@") or any(ord(c) < 0x20 or ord(c) == 0x7f for c in s)
+
+
+def file_url_allowed(url) -> str | None:
+    """The https://sebbi.pro URL a file job's payload.url names, or None if the node must refuse it.
+
+    Rule 17: payload.url is a path only, one leading slash, then the path, then an optional query; never a full URL.
+    Refused: a second leading slash, "@", a backslash, control characters, and "." or ".." segments, also
+    percent-encoded. This node also refuses a fragment and a space, and applies the "@", backslash and control
+    character rule to the percent-decoded path too, since any of them could change what is fetched."""
     if not isinstance(url, str) or not url or len(url) > 2048:
         return None
-    if any(c in url for c in "\\@") or any(ord(c) < 0x21 or ord(c) == 0x7f for c in url):
+    if not url.startswith("/") or url.startswith("//") or _bad_raw(url):
         return None
-    if url.startswith("/"):
-        path = url
-    else:
-        u = urllib.parse.urlsplit(url)
-        if u.scheme != "https" or u.netloc != HOST:
-            return None
-        path = u.path + (("?" + u.query) if u.query else "")
-        if u.fragment or not path.startswith("/"):
-            return None
-    if path.startswith("//"):
+    path = url.split("?", 1)[0]
+    decoded = urllib.parse.unquote(path)
+    if decoded.startswith("//") or _bad_decoded(decoded):
         return None
-    segs = urllib.parse.unquote(path.split("?", 1)[0]).split("/")
-    if any(s in (".", "..") for s in segs):
+    if any(s in (".", "..") for s in decoded.split("/")):
         return None
-    full = ORIGIN + path
+    full = ORIGIN + url
     u = urllib.parse.urlsplit(full)
-    return full if (u.scheme, u.netloc) == ("https", HOST) else None
+    return full if (u.scheme, u.netloc, u.username, u.port) == ("https", HOST, None, None) else None
 
 
-def refuse_file_job(job: dict, witness_only: bool = True) -> str:
-    """This node never fetches files. In witness-only mode no file job should arrive; one that does is refused,
-    and the reason says whether its address would have been allowed at all."""
-    url = (job.get("payload") or {}).get("url") if isinstance(job.get("payload"), dict) else None
-    where = "an allowed sebbi.pro path" if file_url_allowed(url) else "not a path on https://sebbi.pro"
-    mode = "witness-only node" if witness_only else "node that fetches no files"
-    return f"file job refused: {mode} ({where})"
+def file_size_allowed(n) -> bool:
+    """Rule 17: 50 MB is a rule; refuse anything larger. A missing or unreadable size is refused too."""
+    return isinstance(n, int) and not isinstance(n, bool) and 0 <= n <= FILE_SIZE_CAP
+
+
+def refuse_file_job(job: dict, witness_only: bool = True, echo_ok: bool = True) -> str:
+    """This node never fetches files. In witness-only mode no file job should arrive; one that does is refused
+    (rule 5), and the reason says whether its address would have been allowed at all. If the join did not echo
+    witness_only: true, the reason says that as well (rule 20: refuse file jobs anyway and report it)."""
+    p = job.get("payload") if isinstance(job.get("payload"), dict) else {}
+    where = "path allowed by rule 17" if file_url_allowed(p.get("url")) else "path refused by rule 17"
+    mode = "file job on a witness-only node" if witness_only else "file job on a node that fetches no files"
+    reason = f"{mode} ({where})"
+    if not echo_ok:
+        reason += "; join did not echo witness_only: true"
+    return reason
 
 
 # ---------------------------------------------------------------- local store ----------------
@@ -252,10 +331,26 @@ def record_witness(store: Store, payload: dict, answer: dict, *, returned: bool,
     remembered = store.remembered_root(seg)
     d = store.save_segment(blocks)
     rec = {"type": "root", "segment": seg, "first_block": payload.get("first_block"), "last_block": payload.get("last_block"),
-           "root": answer["root"], "links_ok": answer["links_ok"], "ids_ok": answer["ids_ok"], "blocks": answer["blocks"],
+           "root": answer["root"], "links_ok": answer["links_ok"], "ids_ok": answer["ids_ok"],
+           "edge_ok": answer.get("edge_ok"), "prev_audit_hash": payload.get("prev_audit_hash"), "blocks": answer["blocks"],
            "blocks_sha256": d, "job_id": job_id, "returned": returned, "mode": mode, "computed_at": now_iso(),
            "first_prev_hash": blocks[0][1] if blocks else None, "last_audit_hash": blocks[-1][2] if blocks else None}
     rec["cross_segment_link"] = cross_segment_link(store, rec)
+    # Rule 8: a segment number always covers the same range; the same number with another range is evidence.
+    other_ranges = sorted({(r.get("first_block"), r.get("last_block")) for r in earlier
+                           if (r.get("first_block"), r.get("last_block")) != (rec["first_block"], rec["last_block"])},
+                          key=repr)
+    if other_ranges:
+        store.append("evidence.jsonl", {"type": "segment_range_changed", "segment": seg, "observed_at": rec["computed_at"],
+                                        "job_id": job_id, "range_now": [rec["first_block"], rec["last_block"]],
+                                        "earlier_ranges": [list(x) for x in other_ranges]})
+    for note in range_notes(payload):
+        store.append("evidence.jsonl", {"type": "range_note", "segment": seg, "observed_at": rec["computed_at"],
+                                        "job_id": job_id, "mode": mode, "note": note})
+    if rec["cross_segment_link"] is not None and rec["edge_ok"] is not None and rec["cross_segment_link"] != rec["edge_ok"]:
+        store.append("evidence.jsonl", {"type": "edge_disagrees_with_memory", "segment": seg, "observed_at": rec["computed_at"],
+                                        "job_id": job_id, "edge_ok": rec["edge_ok"], "cross_segment_link": rec["cross_segment_link"],
+                                        "note": "edge_ok (against prev_audit_hash) and this node's own copy of the block before disagree"})
     changed = [r for r in earlier if r.get("root") != answer["root"]]
     if changed:
         first = changed[0]
@@ -380,6 +475,34 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
 _OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect())
 
 
+def protocol_parts(p):
+    """(major, minor) from "airdata/M.m", or None."""
+    m = re.fullmatch(r"airdata/(\d{1,4})\.(\d{1,4})", p) if isinstance(p, str) else None
+    return (int(m.group(1)), int(m.group(2))) if m else None
+
+
+def protocol_status(resp) -> tuple:
+    """Versioning: every join, work and segment response carries protocol. A newer minor only adds checks, so the
+    node can still answer; a different major alters answers, so it must not. Returns (status, message), status one of
+    ok, newer_minor, older_minor, missing, major."""
+    got = resp.get("protocol") if isinstance(resp, dict) else None
+    mine, theirs = protocol_parts(PROTOCOL), protocol_parts(got)
+    if got is None:
+        return "missing", f"the response carries no protocol; this node implements {PROTOCOL}"
+    if theirs is None or theirs[0] != mine[0]:
+        return "major", f"the service speaks {got!r}, this node implements {PROTOCOL}; answers may differ, so it stops"
+    if theirs[1] > mine[1]:
+        return "newer_minor", f"the service speaks {got}, newer than {PROTOCOL}; new checks are not sent, answers are the same"
+    if theirs[1] < mine[1]:
+        return "older_minor", f"the service speaks {got}, older than {PROTOCOL}"
+    return "ok", got
+
+
+def request_body(body: dict) -> dict:
+    """Versioning: a node should send the protocol it implements as protocol in its requests."""
+    return {**body, "protocol": PROTOCOL}
+
+
 def post(endpoint: str, body: dict, timeout: float = 30.0) -> dict:
     """POST JSON to one of the documented endpoints on https://sebbi.pro and return the JSON answer."""
     if endpoint not in ENDPOINTS:
@@ -387,7 +510,7 @@ def post(endpoint: str, body: dict, timeout: float = 30.0) -> dict:
     url = ORIGIN + ENDPOINTS[endpoint]
     u = urllib.parse.urlsplit(url)
     assert (u.scheme, u.netloc) == ("https", HOST)
-    req = urllib.request.Request(url, data=json.dumps(body).encode("utf-8"), method="POST",
+    req = urllib.request.Request(url, data=json.dumps(request_body(body)).encode("utf-8"), method="POST",
                                  headers={"Content-Type": "application/json", "Accept": "application/json",
                                           "User-Agent": f"airdata-witness-independent/{VERSION}"})
     with _OPENER.open(req, timeout=timeout) as r:
@@ -412,6 +535,42 @@ def save_identity(data_dir: str, ident: dict):
         json.dump(ident, f, indent=1)
 
 
+def _positive(v):
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and v > 0
+
+
+def own_window(resp: dict, gap: float) -> float:
+    """Rule 14: the node counts as online if it called within its own window: 45 s, or one and a half of its own gap
+    if it is slower. The join response gives the window; the spec's example does not name the field, so this reads
+    online_window_seconds (the spec's own name for it) and falls back to computing it from the gap."""
+    v = resp.get("online_window_seconds") if isinstance(resp, dict) else None
+    if _positive(v):
+        return float(v)
+    return max(ONLINE_WINDOW_SECONDS, 1.5 * gap)
+
+
+def pace(wait_seconds, window: float, previous: float) -> tuple:
+    """Rule 14: wait wait_seconds between calls (at least 1 s). Returns (wait, warning or None): the warning says when
+    waiting as told would leave the node's own window, in which case the node still waits as told."""
+    wait = float(wait_seconds) if _positive(wait_seconds) else previous
+    wait = max(MIN_WAIT_SECONDS, wait)
+    warn = None
+    if wait >= window:
+        warn = f"wait_seconds {wait:g} is not below this node's online window {window:g} s; waiting as told"
+    return wait, warn
+
+
+def witness_only_echo(resp: dict) -> bool:
+    """Rule 20: the service always echoes witness_only as asked; this node always asks for true."""
+    return resp.get("witness_only") is True
+
+
+def note_echo(store: Store, resp: dict, where: str):
+    store.append("evidence.jsonl", {"type": "witness_only_not_echoed", "observed_at": now_iso(), "where": where,
+                                    "witness_only": resp.get("witness_only", "(absent)"),
+                                    "note": "this node asked for witness_only: true; it refuses file jobs anyway (rule 20)"})
+
+
 def do_join(args) -> int:
     os.makedirs(args.data_dir, mode=0o700, exist_ok=True)
     if os.path.exists(os.path.join(args.data_dir, "identity.json")):
@@ -425,50 +584,68 @@ def do_join(args) -> int:
     if resp.get("joined") is not True or not resp.get("node_id") or not resp.get("node_token"):
         print("join refused: " + json.dumps({k: v for k, v in resp.items() if k != "node_token"}), file=sys.stderr)
         return 1
-    if resp.get("witness_only") is False:
-        print("warning: the service did not confirm witness_only; file jobs will still be refused", file=sys.stderr)
-    save_identity(args.data_dir, {**resp, "joined_at": now_iso(), "request": req})
+    # The token is shown once (rule 16), so the identity is saved before anything else can go wrong.
+    gap = float(resp["gap_seconds"]) if _positive(resp.get("gap_seconds")) else 60.0 / args.per_min
+    save_identity(args.data_dir, {**resp, "joined_at": now_iso(), "request": request_body(req),
+                                  "own_window_seconds": own_window(resp, gap)})
+    status, msg = protocol_status(resp)
+    if status != "ok":
+        print(f"warning: {msg}", file=sys.stderr)
+    if not witness_only_echo(resp):
+        note_echo(Store(args.data_dir), resp, "join")
+        print("warning: the join did not echo witness_only: true; file jobs will still be refused, and each refusal "
+              "says so (rule 20)", file=sys.stderr)
     shown = {k: v for k, v in resp.items() if k != "node_token"}
-    print(json.dumps({**shown, "node_token": "(saved to identity.json, mode 0600)"}, indent=1))
+    print(json.dumps({**shown, "node_token": "(saved to identity.json, mode 0600)",
+                      "own_window_seconds": own_window(resp, gap)}, indent=1))
     return 0
 
 
 def do_leave(args) -> int:
+    """Rule 15: leave ends the identity for good; joining again creates a new node."""
     ident = load_identity(args.data_dir)
-    print(json.dumps(post("leave", {"node_id": ident["node_id"], "node_token": ident["node_token"]}), indent=1))
+    resp = post("leave", {"node_id": ident["node_id"], "node_token": ident["node_token"]})
+    print(json.dumps(resp, indent=1))
+    status, msg = protocol_status(resp)
+    if status != "ok":
+        print(f"warning: {msg}", file=sys.stderr)
     return 0
 
 
-def handle_job(store: Store, job, key, witness_only: bool = True):
-    """Returns (job_id, result or None, ms, note). Never runs anything from the job."""
+def handle_job(store: Store, job, key, witness_only: bool = True, echo_ok: bool = True):
+    """Returns (job_id, result or None, ms, note, refusal reason or None). Never runs anything from the job.
+    Rules 4 and 5: a file job, a job of an unknown kind and a malformed witness job are refused with a reason."""
     if not isinstance(job, dict):
-        return None, None, 0, "no job"
+        return None, None, 0, "no job", None
     job_id, kind = job.get("job_id"), job.get("kind")
     if kind == "file":
-        return job_id, None, 0, refuse_file_job(job, witness_only)
+        reason = refuse_file_job(job, witness_only, echo_ok)
+        return job_id, None, 0, "refused: " + reason, reason
     if kind != "witness":
-        return job_id, None, 0, f"unknown job kind refused: {kind!r}"
+        reason = f"unknown job kind {str(kind)[:40]!r}"
+        return job_id, None, 0, "refused: " + reason, reason
     t0 = time.monotonic()
+    payload = job.get("payload")
     try:
-        payload = job.get("payload")
         answer = witness(payload)
     except Malformed as e:
         store.append("evidence.jsonl", {"type": "malformed_job", "job_id": job_id, "observed_at": now_iso(), "reason": str(e)})
-        return job_id, None, 0, f"malformed witness job refused: {e}"
+        reason = f"malformed witness job: {e}"
+        return job_id, None, 0, "refused: " + reason, reason
     seen = record_witness(store, payload, answer, returned=True, job_id=job_id, mode="run")
     result = {**answer, "remembered_root": seen["remembered_root"]}
+    ms = int(round((time.monotonic() - t0) * 1000))       # rule 9: computing the answer, not the round trip
     if key is not None:
         cp = segment_checkpoint(payload["segment"], payload.get("first_block"), payload.get("last_block"), answer["blocks"], answer["root"])
         store.append("witnessings.jsonl", {"checkpoint": cp, "witnessing": key.witnessing(cp, now_iso()), "job_id": job_id})
-    ms = int(round((time.monotonic() - t0) * 1000))
     note = "ROOT CHANGED, evidence written" if seen["changed"] else "ok"
     if job.get("probation"):
         note += " (probation: this answer does not count as a confirmation)"
-    return job_id, result, ms, note
+    return job_id, result, ms, note, None
 
 
 def note_feedback(store: Store, last, answered: dict):
-    """Keep the service's verdict on the last answer; a different expected root is evidence too."""
+    """Keep the service's verdict on the last answer; a different expected root is evidence too (rule 11)."""
     if not isinstance(last, dict):
         return
     rec = {"type": "feedback", "received_at": now_iso(), **{k: last.get(k) for k in ("accepted", "verified", "expected", "confirmations")},
@@ -479,62 +656,125 @@ def note_feedback(store: Store, last, answered: dict):
         store.append("evidence.jsonl", {**rec, "type": "service_expected_other_root"})
 
 
+def work_body(creds: dict, pending, final: bool) -> dict:
+    """One work request: the credentials, then either the last result or a refusal, and no_next on the last call."""
+    body = dict(creds)
+    if pending is not None:
+        if pending.get("refuse") is not None:
+            body["refuse"] = pending["refuse"]
+        else:
+            body.update({"job_id": pending["job_id"], "ms": pending["ms"], "result": pending["result"]})
+    if final:
+        body["no_next"] = True     # rule 15: hand the last one in without taking another job
+    return body
+
+
 def do_run(args, key) -> int:
     ident = load_identity(args.data_dir)
     store = Store(args.data_dir)
     creds = {"node_id": ident["node_id"], "node_token": ident["node_token"]}
-    pending = None          # (job_id, result, ms) to hand in on the next call
-    answered = {}
-    wait = float(ident.get("gap_seconds") or 60.0 / max(1, int(ident.get("per_min") or 6)))
-    done = 0
+    echo_ok = witness_only_echo(ident)
+    gap = float(ident["gap_seconds"]) if _positive(ident.get("gap_seconds")) else 60.0 / max(1, int(ident.get("per_min") or 6))
+    window = float(ident["own_window_seconds"]) if _positive(ident.get("own_window_seconds")) else own_window(ident, gap)
+    wait, warned = gap, set()
+    pending, answered, done, final = None, {}, 0, False
     if args.max_jobs is not None and args.max_jobs <= 0:
         return 0
     while True:
-        body = dict(creds)
-        if pending is not None:
-            body.update({"job_id": pending[0], "ms": pending[1]["ms"], "result": pending[1]["result"]})
         try:
-            resp = post("work", body)
+            resp = post("work", work_body(creds, pending, final))
         except (urllib.error.URLError, OSError, ValueError) as e:
             print(f"{now_iso()} work call failed: {e}", file=sys.stderr)
-            time.sleep(max(wait, 10.0))
+            if final:
+                return 1
+            time.sleep(max(MIN_WAIT_SECONDS, min(max(wait, 10.0), window / 2)))
             continue
-        if pending is not None:
+        status, msg = protocol_status(resp)
+        if status != "ok" and status not in warned:
+            warned.add(status)
+            print(f"{now_iso()} warning: {msg}", file=sys.stderr)
+        if "witness_only" in resp and not witness_only_echo(resp) and echo_ok:
+            echo_ok = False
+            note_echo(store, resp, "work")
+        if pending is not None and pending.get("refuse") is None:
             note_feedback(store, resp.get("last"), answered)
             print(f"{now_iso()} last: {json.dumps(resp.get('last'))}")
-            pending = None
-            if args.max_jobs is not None and done >= args.max_jobs:
-                print("max jobs reached; the job just handed out will expire unanswered")
-                return 0
+        elif pending is not None:
+            print(f"{now_iso()} refused job {pending['refuse']['job_id']}: {pending['refuse']['reason']}")
+        pending = None
+        if final:
+            if isinstance(resp.get("job"), dict):
+                store.append("evidence.jsonl", {"type": "job_after_no_next", "observed_at": now_iso(),
+                                                "job_id": resp["job"].get("job_id"),
+                                                "note": "the service handed out a job after no_next: true; it will expire"})
+            print("stopped; the last answer was handed in with no_next: true")
+            return 0
+        if status == "major":
+            print("stopping: protocol major version differs", file=sys.stderr)
+            return 3
+        if _positive(resp.get("online_window_seconds")):
+            window = float(resp["online_window_seconds"])
+        wait, warn = pace(resp.get("wait_seconds"), window, wait)
+        if warn and warn not in warned:
+            warned.add(warn)
+            print(f"{now_iso()} warning: {warn}", file=sys.stderr)
         gate = resp.get("gate") if isinstance(resp.get("gate"), dict) else {}
-        try:
-            wait = max(MIN_WAIT_SECONDS, float(resp.get("wait_seconds", wait)))
-        except (TypeError, ValueError):
-            pass
+        decision = gate.get("decision")
         job = resp.get("job")
-        job_id, result, ms, note = handle_job(store, job, key)
-        print(f"{now_iso()} gate={gate.get('decision')} trust={resp.get('trust')} job={job_id} {note}")
+        job_id, result, ms, note, refusal = handle_job(store, job, key, True, echo_ok)
+        if decision == "BLOCK" and job is None:
+            note = "gate BLOCK: no jobs are issued (rule 13); waiting"
+        print(f"{now_iso()} gate={decision} trust={resp.get('trust')} job={job_id} {note}")
         if result is not None:
             done += 1
-            pending = (job_id, {"result": result, "ms": ms})
+            pending = {"job_id": job_id, "result": result, "ms": ms}
             answered = {"job_id": job_id, "segment": job["payload"]["segment"], "root": result["root"]}
-        time.sleep(wait)
+            if args.max_jobs is not None and done >= args.max_jobs:
+                final = True
+        elif refusal is not None and job_id is not None:
+            pending = {"refuse": {"job_id": job_id, "reason": refusal}}
+        try:
+            time.sleep(wait)
+        except KeyboardInterrupt:
+            if pending is None:
+                print("stopped")
+                return 0
+            final = True
 
 
 # ---------------------------------------------------------------- dry run ----------------
-def load_segment_file(path: str) -> dict:
-    """A segment file is a witness job's payload, a whole job, or a work response that holds a job."""
+SERVICE_FIELDS = ("root", "links_ok", "ids_ok", "edge_ok")
+
+
+def read_segment_file(path: str) -> tuple:
+    """A segment file is a witness job's payload, a whole job, a work response that holds a job, or the answer of
+    GET /x/airdata/segment?seg=N&blocks=1 (a payload with the service's own root, links_ok, ids_ok and edge_ok).
+    Returns (payload, the service's values or None, the protocol the file carries or None)."""
     with open(path, encoding="utf-8") as f:
         d = json.load(f)
+    proto = d.get("protocol") if isinstance(d, dict) else None
+    service = None
+    if isinstance(d, dict) and isinstance(d.get("payload"), dict) and any(k in d for k in SERVICE_FIELDS):
+        service = {k: d[k] for k in SERVICE_FIELDS if k in d}
     if isinstance(d, dict) and isinstance(d.get("job"), dict):
         d = d["job"]
     if isinstance(d, dict) and isinstance(d.get("payload"), dict):
         d = d["payload"]
-    return d
+    return d, service, proto
+
+
+def load_segment_file(path: str) -> dict:
+    return read_segment_file(path)[0]
+
+
+def compare_with_service(answer: dict, service: dict) -> dict:
+    """Each of root, links_ok, ids_ok and edge_ok the service gave, next to this node's, and whether all match."""
+    rows = {k: {"service": service[k], "node": answer.get(k), "match": service[k] == answer.get(k)} for k in service}
+    return {"fields": rows, "all_match": bool(rows) and all(r["match"] for r in rows.values())}
 
 
 def do_dry_run(args, key) -> int:
-    payload = load_segment_file(args.dry_run)
+    payload, service, proto = read_segment_file(args.dry_run)
     store = Store(args.data_dir)
     try:
         answer = witness(payload)
@@ -544,7 +784,12 @@ def do_dry_run(args, key) -> int:
     seen = record_witness(store, payload, answer, returned=False, mode="dry-run")
     out = {"result": {**answer, "remembered_root": seen["remembered_root"]},
            "root_changed_since_an_earlier_computation": seen["changed"],
-           "cross_segment_link": seen["record"]["cross_segment_link"], "data_dir": os.path.abspath(args.data_dir)}
+           "cross_segment_link": seen["record"]["cross_segment_link"], "range_notes": range_notes(payload),
+           "data_dir": os.path.abspath(args.data_dir)}
+    if proto is not None:
+        out["protocol"] = {"file": proto, "node": PROTOCOL, "status": protocol_status({"protocol": proto})[0]}
+    if service is not None:
+        out["service_comparison"] = compare_with_service(answer, service)
     if key is not None:
         cp = segment_checkpoint(payload["segment"], payload.get("first_block"), payload.get("last_block"), answer["blocks"], answer["root"])
         w = key.witnessing(cp, now_iso())
@@ -552,17 +797,37 @@ def do_dry_run(args, key) -> int:
         out.update({"checkpoint": cp, "witnessing": w, "witness_key": key.public(),
                     "witnessing_verifies": verify_witnessing(w, key.public()["x"])})
     print(json.dumps(out, indent=1))
+    if service is not None and not out["service_comparison"]["all_match"]:
+        return 4
     return 0
 
 
+def do_check_audit(args) -> int:
+    """Rule 21, as a local check: recompute the audit_hash of each block (an object with prev_hash, ts, event, result
+    and audit_hash, or a list of them) in a file. No network; nothing is reported."""
+    with open(args.check_audit, encoding="utf-8") as f:
+        d = json.load(f)
+    items = d if isinstance(d, list) else [d]
+    try:
+        out = [check_audit(b) for b in items]
+    except (Malformed, TypeError, AttributeError) as e:
+        print(f"cannot check: {e}", file=sys.stderr)
+        return 1
+    print(json.dumps(out, indent=1))
+    return 0 if all(r["match"] for r in out) else 4
+
+
 def main(argv=None) -> int:
-    ap = argparse.ArgumentParser(description="Independent AIRDATA witness node (sebbi.pro), standard library only.")
+    ap = argparse.ArgumentParser(description="Independent AIRDATA witness node (sebbi.pro), protocol airdata/1.3, "
+                                             "standard library only.")
     mode = ap.add_mutually_exclusive_group(required=True)
     mode.add_argument("--dry-run", metavar="SEGMENT.json", help="compute from a local segment file; no network")
+    mode.add_argument("--check-audit", metavar="BLOCK.json", help="recompute audit_hash from block contents (rule 21); no network")
     mode.add_argument("--join", action="store_true", help="join the network as a witness-only node")
     mode.add_argument("--run", action="store_true", help="take and answer witness jobs")
-    mode.add_argument("--leave", action="store_true", help="leave the network")
-    ap.add_argument("--max-jobs", type=int, default=None, metavar="N", help="stop after answering N jobs")
+    mode.add_argument("--leave", action="store_true", help="leave the network; this ends the node's identity for good")
+    ap.add_argument("--max-jobs", type=int, default=None, metavar="N",
+                    help="stop after answering N jobs, handing the last in with no_next: true")
     ap.add_argument("--witness-only", action="store_true", default=True,
                     help="join as witness-only and refuse every file job (the default, and the only mode)")
     ap.add_argument("--data-dir", default=os.path.join(os.path.expanduser("~"), ".airdata-witness"))
@@ -572,6 +837,8 @@ def main(argv=None) -> int:
     ap.add_argument("--sign", action="store_true", help="sign each witnessed root as an AMEP witnessing record")
     ap.add_argument("--kid", default="airdata-witness")
     args = ap.parse_args(argv)
+    if args.check_audit:
+        return do_check_audit(args)
     os.makedirs(args.data_dir, mode=0o700, exist_ok=True)
     key = None
     if args.sign:
