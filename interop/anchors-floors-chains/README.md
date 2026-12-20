@@ -1,11 +1,12 @@
 # Anchors, floors and chain links: expected results first (proposed for v0.3.46)
 
-This folder holds the expected results for a proposed suite v0.3.46, before any spec, package, vector or verifier change. They cover eleven gaps:
+This folder holds the expected results for a proposed suite v0.3.46, before any spec, package, vector or verifier change. They cover twelve gaps:
 - G1 to G5 come from sebbi.pro's anchored receipt (`interop/scitt/sebbi-anchored`, PR #242);
 - G6 comes from AMEP's readings of ADAE's delegation vectors (DEL-005 and DEL-006);
 - G7 comes from the independent AIRDATA witness node (`interop/airdata-witness`, PR #244);
 - G8 comes from the TypeScript and Python cross-check of the MCP call-statements extension on agents-ig#31 (clarification 5);
-- G9 to G11 come from AMEP's own readings of the R2, R3 and R4 probes below (R2-2, R3-1b, R4-1).
+- G9 to G11 come from AMEP's own readings of the R2, R3 and R4 probes below (R2-2, R3-1b, R4-1);
+- G12 comes from AMEP's own reading of what T1 to T5, R1 to R4 and G9 to G11 still leave open (R3-1a, G10-1b, G10-4).
 
 `expected.json` has every case, with its result today and as proposed, the readings for the real sebbi.pro entry, the findings, and the impact on the existing suite.
 
@@ -14,6 +15,8 @@ This folder holds the expected results for a proposed suite v0.3.46, before any 
 Each case marked `probed` was run as a throwaway packet on both reference verifiers, `packages/python` and `packages/js` (0.3.9). They were run on main (2d2f391, suite v0.3.43) and on the v0.3.44 branch (88f7e0f, PR #239). The two verifiers agreed on all 106 packets, and so did the two trees. A case marked `spec` can't be written as a packet today. The packets use test keys, and every key belongs to a different named operator. They aren't committed.
 
 The impact scan ran every suite vector on an instrumented copy of the Python verifier, kept outside the repository, with each proposed rule switched on. G6 was applied to the results of both verifiers, which agree on every vector. G9 to G11 add members to a result and move no outcome, so their scan counts records, dropped tokens and lifecycle members over every vector with the repository's own Python verifier.
+
+G12's 10 new packets, and the 2 it reuses, were run the same way, on both verifiers and both trees, and all of them agreed. 12a was also run on instrumented copies of the Python verifier of both trees, kept in the probe directory, with the union switched on. They give the outcomes under proposed for G12a-1 to G12a-5, and the two trees agree on all 35 G12, T and R packets. The impact scan for 12a ran every suite vector on those copies, with and without the union.
 
 ## Decisions, least sure first
 
@@ -161,6 +164,41 @@ For G11:
 
 What's left: a verifier can't list a record it never received. 11b only shows a drop when someone publishes what was sent.
 
+**12. Liars only add doubt (G12).**
+
+T1 to T5, R1 to R4 and G9 to G11 still leave three things open:
+- A majority can lie. With k = f + 1, two colluders outvote one honest authority, and T1's finding names the honest one as the outlier (R3-1a, G9-3).
+- Revocation can't reach a backdating authority. A token is placed in its key's interval by its own `t`, which is the time in doubt, so a `revoked_at` set after the lie never catches it (G10-1b).
+- v0.3.44's `interval_basis` leaves time-stamp authorities out entirely, and G10's `relied_on` now overlaps it. It also leaves out the withdrawal's signer, `sag-ctr`, though the basis names it (G12e-1).
+
+Five options, each with cases:
+- **12a, union, not quorum.** For each ordering question, an event's interval is the union of the intervals that the accepted instruments give it. A not-after bound is the latest accepted one, and a not-before bound is the earliest. An order is decided only when the two intervals are disjoint. Backdating then needs every accepted authority to collude: 1-of-n honesty for safety, against f + 1 of n under the quorum. A liar in either direction can only widen an interval, so a verdict moves toward `unresolved`, never to a wrong one. The basis says `tsa_union:1-of-3`, which means the verdict holds if any one of the three is honest. The cost is liveness: one faulty authority can push a result to `unresolved`.
+- **12b, findings name partitions, not outliers.** A disagreement finding reports the groups that disagree, `{tsa-1, tsa-2}` against `{tsa-3}`, and blames no one. Blame comes only from proofs: chain, beacon, causal, serial, and 12d's epoch. A partition never makes a `misbehavior_proof` and never marks anyone suspect (10b).
+- **12c, token existence before revocation.** This is 12.4.1 applied to instruments. A token counts for a time before its authority's `revoked_at` or `suspect_from` only if the token itself is shown to exist before then: by an anchor, by inclusion in a witnessed log (R3's token log), by a citation from another party's record, or by another authority's token over it. Without that, it's `ignored`, cause `token_existence`, and where it would have decided, `unresolved` (I6), need `token_existence`.
+- **12d, forward-secure epochs.** An authority signs with a short-lived epoch key, for example one per hour, published and anchored before its epoch starts. At the end of each epoch it signs a witnessed `key_destroyed` statement that seals the epoch's token log, with its size and root, and each token carries its index in that log. A token dated inside a sealed epoch that isn't in the seal is proof of a retained key, finding `epoch_key_retained`. So backdating past the current epoch needs a key the authority swore it destroyed, and that's provable. Without a retained key, a lie reaches back at most one epoch.
+- **12e, one list.** v0.3.44's `interval_basis` folds into `relied_on`: one entry per record or instrument the result rested on, `{kid, class, record, t, as, interval_basis}`. `interval_basis` becomes a derived view over the entries for the chain, the call and its receipts, which is 12.4.2 rule 8's scope, so it reads exactly as on v0.3.44. Time-stamp authorities and the withdrawal's signer then appear with their class.
+
+What the cases show:
+- G12a-1 is R3-1a. The union runs to tsa-3's honest 17:00:10, so the call is `unresolved` instead of `preserved` on the colluders. In G12a-1b the call really was at 14:00, before the withdrawal, and it's `preserved` on the honest bound. With three honest authorities (G12a-2) the verdict is the quorum's.
+- G12a-3 is the price. It's G12a-1's mirror, two tokens early and one late, and nothing in either packet says whether two authorities lied early or one lied late. The quorum is right in G12a-3 and wrong in G12a-1. The union refuses to decide either, and that's the safe direction.
+- G12a-4 is the residual. All three collude, the packet is byte for byte G12a-2's, and the call is `preserved`, wrongly. G12a-5 shows what catches it: R1-2's anchor is a fourth instrument, and the union takes its bound with no class rule at all.
+- G12b-1 is R3-1a's finding as partitions, so the honest authority isn't labelled.
+- G12c-1 and G12c-2 read byte for byte the same today: a token minted after its authority's revocation and dated back, and an honest one logged at 12:10. Under 12c the first doesn't count and the second does. G12c-1b is G10-1b fixed.
+- G12d-1 and G12d-2 are the same packet too. The seal is what tells them apart, and it can't be written today.
+- G12e-1 is G10-4's packet, with every key the result rested on in one list.
+
+Two limits. A `revoked_at` set when a lie is found catches only tokens minted after it. A token minted at the time of the lie, and logged then, does exist before `revoked_at`. What reaches it is `suspect_from` set from a proof (10b), at the earliest implicated token's `t` less accuracy. And recall gets simpler under 12a: dropping a liar can only tighten a union, so a decided verdict needs re-running only when every authority in its union is suspect.
+
+`expected.json` has the exact rules under `union_rules`, `partition_rules`, `existence_rules` and `epoch_rules`.
+
+**Recommended: 12a and 12b as the new default, then 12c with 12e now, and 12d as a follow-up.**
+- 12a supersedes the quorum, and decision 1's tightest bound, for not-after bounds from instruments. The quorum stays only as a liveness fallback that a relying party opts into, with `tsa_quorum:<k>-of-<n>` in the basis and the partition finding kept. T1's agreeing sets and R1's classes become what the findings report, not what decides.
+- 12b comes with 12a. Once a majority doesn't decide, it shouldn't blame either.
+- 12c closes G10-1b for every lifecycle set, using proofs AMEP already reads for records. 12e is small and keeps every pinned `interval_basis`.
+- 12d needs epoch keys and sealed token logs at each authority, so it waits until tokens are logged (T5, R3).
+
+What's left, plainly: every accepted authority colluding, with no other instrument and no counterparty floor, or a `key_destroyed` statement that is false. Destruction is attested, not provable: a key copied before the statement can't be caught until one of its tokens surfaces. The basis names what the verdict trusted in both cases.
+
 ## Cases
 
 | Case | Option | Today | Proposed | |
@@ -263,6 +301,20 @@ What's left: a verifier can't list a record it never received. 11b only shows a 
 | G11-1g | 11a, malformed | `unresolved` (I7), need `well_formed_packet` | the same | probed |
 | G11-2 | 11b, a token dropped in transit | `preserved`; result identical | `received` root differs, 8 records against 7 | probed |
 | G11-3 | 11c | none | catches unaccounted, double counted, phantom, counts, unproven, unused basis, order | spec |
+| G12a-1 | 12a, R3-1a, two collude, one honest | `preserved`, on tsa-1; quorum `preserved` on the colluders | `unresolved` (I6), need `ordering`, basis `tsa_union:1-of-3` | probed, instrumented |
+| G12a-1b | 12a, two collude, the honest one before the withdrawal | `preserved`, on tsa-1 | `preserved`, on the honest bound | probed, instrumented |
+| G12a-2 | 12a, three honest | `preserved` | `preserved`, the same as the quorum | probed, instrumented |
+| G12a-3 | 12a, one forward-dates | `preserved`, on tsa-2; quorum `preserved` | `unresolved` (I6), need `ordering`, the liveness cost | probed, instrumented |
+| G12a-4 | 12a, all three collude | `preserved`; quorum `preserved` | `preserved`, still wrong: the residual | probed, instrumented |
+| G12a-5 | 12a, R1-2 | `preserved`; quorum `preserved` | `unresolved` (I6), on the anchor's bound, no class rule | probed, instrumented |
+| G12b-1 | 12b, R3-1a | no finding; under G9, tsa-3 the outlier | partitions `{tsa-1, tsa-2}`, `{tsa-3}`, no blame | probed |
+| G12c-1 | 12c, a backdated token minted after revocation | `preserved`, on tsa-1 | `unresolved` (I6), need `token_existence` | probed |
+| G12c-1b | 12c, G10-1b | `preserved`, on tsa-1 | `unresolved` (I6); tsa-1 `ignored`, `token_existence` | probed |
+| G12c-2 | 12c, an honest token logged before revocation | `preserved`; result identical to G12c-1 | `preserved`, basis `token_existence` | probed |
+| G12d-1 | 12d, an honest epoch token | `preserved` | `preserved`, basis `tsa_epoch` | probed (today) |
+| G12d-2 | 12d, surfaces after destruction | `preserved`; the same packet as G12d-1 | `unresolved` (I6), need `token_existence`; `epoch_key_retained` against tsa-1 | probed (today) |
+| G12d-3 | 12d, logged before destruction | `preserved`; result identical to G12d-1 | `preserved`, basis `token_existence` | probed |
+| G12e-1 | 12e, G10-4 | `interval_basis` without tsa-1 to tsa-3 or sag-ctr | `relied_on` names all eight; `interval_basis` derived, unchanged | probed |
 
 ## The real entry at T1 to T4
 
@@ -298,6 +350,7 @@ There are 925 vectors on main and 982 on v0.3.44. These would move:
 - **G7**: as in decision 5.
 - **G8**: none, on either tree and under either reading of 8c-2. The one vector with a completed/0 statement, `call-statement-says-a-call-that-executed-was-never-dispatched`, keeps its result.
 - **G9 to G11**: no outcome moves. Every vector gains a ledger, 925 on main (5,597 entries) and 982 on v0.3.44 (5,951). Today 24 (32) carry `ignored`, which lists only some records. One vector, `time--the-call-s-timestamp-is-from-the-revoker-s-own-operator`, drops a token for its operator without saying so, and gains an `ignored` entry, cause `no_standing`. No vector has a token below a floor its record commits to, so none gains a finding. No time-stamp or beacon key in `vectors/keys.json` has a lifecycle member, so G10 moves nothing.
+- **G12**: no outcome moves, on either tree. Under 12a, 6 vectors have two instrument bounds on one side, all a log's own time and its witnesses' quorum time on one revocation. One of them, `time-bounds--the-issuer-s-time-is-stated-to-the-minute--so-it-may-be-later-than-the-effect`, stays `unresolved` (I6) and names `witness_quorum_time` instead of `log_time_honest` in its basis. No vector has two tokens over one record, so 12b changes no finding, and with no lifecycle member on an instrument key, 12c moves nothing. Under 12e, the 7 vectors on v0.3.44 that pin `interval_basis` keep it, and 10 gain `relied_on` entries it leaves out: 7 for a time-stamp authority, 1 for a beacon and 6 for another key the basis names.
 
 ## What sebbi.pro would need to publish
 
