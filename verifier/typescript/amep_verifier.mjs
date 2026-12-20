@@ -35,7 +35,7 @@ for (const sub of subs) for (const f of readdirSync(join(dir, sub)).filter(f => 
   n++; if (r.outcome === d.expect.outcome && r.invariant === d.expect.invariant &&
     (!("within_window" in d.expect) || JSON.stringify(r.within_window ?? null) === JSON.stringify(d.expect.within_window)) &&
     ["basis", "with_notice", "blame"].every(m => !(m in d.expect) || JSON.stringify(r[m] ?? null) === JSON.stringify(d.expect[m])) &&   // spec 5.12.8; blame, spec 15.2 (v0.3.31)
-    ["blame_ref", "gaps"].every(m => !(m in d.expect) || canon(r[m] ?? null) === canon(d.expect[m]))) ok++;   // spec 5.14.1 (v0.3.32)
+    ["blame_ref", "gaps", "ignored", "interval_basis"].every(m => !(m in d.expect) || canon(r[m] ?? null) === canon(d.expect[m]))) ok++;   // spec 5.14.1 (v0.3.32); ignored and interval_basis, 5.12.5 and 12.4.2 (v0.3.44)
   else fails.push(`${sub}/${f}: got ${r.outcome}/${r.invariant} (${r.reason})`);
 }
 console.log(`node verifier agrees with expected outcomes on ${ok}/${n} vectors`); if (fails.length) console.log(fails.join("\n"));
