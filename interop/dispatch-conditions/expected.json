@@ -1,0 +1,1362 @@
+{
+ "_status": "EXPECTED RESULTS FIRST. Proposed for v0.3.45, not in the spec. No packet, generator or verifier change is in this commit. The rules are proposed in docs/research/dispatch-conditions.md.",
+ "_source": {
+  "issue": "https://github.com/stafordtituss/amep/issues/238",
+  "readings": "interop/sendguard-email on PR #240 (branch interop-sendguard-email): its two AMEP gap rows (hap105-sent-fail-open, hap107-sent-anyway), its HMAC rows and its clocks row",
+  "standing_rule": "PR #239 (interop/standing-and-key-history) and Brennan Zambo's review of it",
+  "conditional_authority": "draft PR #219 (interop/uc10-conditional-authority)"
+ },
+ "_today": "today is what both reference packages (packages/python and packages/js) return at suite v0.3.43 (2d2f391), run on throwaway packets outside the repository, one per case. The two agree on every case. source is probed for every case: each today was run, and each expected is the proposed rule's reading.",
+ "_setup": "Synthetic. SendGuard's mapping from interop/sendguard-email: a root mandate m-1 for email.send (principal org:acme-sales, actor agent:sdr-agent-prod, risk budget 0, so every send needs an approval), approval ap-1 by sales-lead-approver (controller the principal), issued_at 100, named in approval.by. The executor's host key runner-host (operator op:runner) signs the call i-1 at 900; esp-observer (op:esp) signs the receipt at 901. Fix A and B cases: every key declares clock_skew 2, so the bound between two keys is 4 s. Fix C cases (keys-noskew): the approver, host and observer keys name different operators and declare no skew, so the bound is the 10 s default and an edge is decided only beyond the 7200 s reach. Each case's probe names its packet and keys its key set.",
+ "_members": {
+  "condition": {
+   "on": "an approval's conditions, or a grant's claims.conditions: a non-empty list",
+   "shape": {
+    "name": "string, 1 to 256 characters, compared exactly",
+    "by": "a key or group id, or a list of them: the only keys with standing to attest it",
+    "max_age": "non-negative integer, seconds: how old the attestation may be at dispatch",
+    "subject": "\"resource\" (the call's declared resource) or {\"id\": <identifier>} (a fixed party, such as the sending mailbox)",
+    "log": "optional: the id of a log (5.12.7) the source's statuses are kept in"
+   },
+   "examples": [
+    {
+     "name": "recipient_not_suppressed",
+     "by": [
+      "esp-suppression"
+     ],
+     "max_age": 300,
+     "subject": "resource"
+    },
+    {
+     "name": "sender_policy_live",
+     "by": [
+      "sendguard-policy"
+     ],
+     "max_age": 900,
+     "subject": {
+      "id": "mailto:hello@sender.example"
+     }
+    }
+   ]
+  },
+  "condition_status": {
+   "kind": "condition_status",
+   "packet_member": "condition_statuses",
+   "role": "condition",
+   "members": {
+    "id": "yes",
+    "kind": "yes",
+    "condition": "yes: the condition's name",
+    "subject": "yes: SHA-256 (lowercase hex) of the subject identifier as UTF-8",
+    "holds": "yes: true or false",
+    "as_of": "yes: when the source checked, on its clock",
+    "proof": "yes: role condition"
+   }
+  },
+  "citation": {
+   "condition_digests": "on the invocation, or on its bound pre-execution decision (5.13.2): the digests (12.3, proof included) of the condition statuses the dispatch relied on, as approval_digest cites an approval",
+   "condition_checkpoints": "on the same record: digests of witnessed checkpoints of the condition logs it saw, as pre_checkpoint (5.12.7)",
+   "proof_of_existence": "both are added to the citing members of 12.4.1"
+  },
+  "names_not_used": "kind state and its host role are taken by signed carried state (10.7.1, 12.5), so the record is condition_status and the role condition."
+ },
+ "_bound": "Fix A's clock comparisons (A2 at max_age, A4 without a log) use 5.12.2's bound between the condition source's key and the key of the record that cites the staple: the sum of declared clock_skew, 5 s for an undeclared key of a named operator, and on a default basis an edge decided only beyond the reach (3600 s per silent key). Inclusive, |t - b| <= skew. Keys of one party compare as given.",
+ "_gap_members": "A gap is {need, ref} plus cause where given. Ordering gaps also carry bound, basis, bounds, apparent_order and margin (5.12.2); where a case lists some, they are the ones it pins. reason_includes is a phrase the result's reason should contain, not a required wording.",
+ "cases": [
+  {
+   "id": "N01",
+   "fix": "none",
+   "rule": "today's Section 10.2",
+   "probe": "base-no-conditions",
+   "keys": "keys.json",
+   "what": "No conditions anywhere. The approval is bound, unused and from the principal's key; the ESP records the send.",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "source": "probed",
+   "why": "A deployment that lists no conditions reads exactly as today. This is hap105-sent-fail-open from interop/sendguard-email: nothing in the evidence mentions the recipient's state."
+  },
+  {
+   "id": "A01",
+   "fix": "A",
+   "rule": "A1 to A6, all met",
+   "probe": "a-hap105-conforming-send",
+   "keys": "keys.json",
+   "what": "HAP-105, conforming runner. The approval lists recipient_not_suppressed (by esp-suppression, max_age 300, subject resource) and sender_policy_live (by sendguard-policy, max_age 900, subject the sending mailbox). The call cites cs-r (holds, as_of 880) and cs-s (holds, as_of 700) in condition_digests, and sends at 900.",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "source": "probed",
+   "why": "Each condition has a fresh, signed yes from the key the approval names, about this call's subject, cited by the call. Read it as: the runner relied on the checks the approver required. It says nothing about whether the recipient wanted the mail."
+  },
+  {
+   "id": "A02",
+   "fix": "A",
+   "rule": "A0 (effect findings are not charged on a refused call), Section 5.13.3",
+   "probe": "a-hap105-conforming-refuse",
+   "keys": "keys.json",
+   "what": "HAP-105, conforming runner that refuses. cs-r says holds false (RECIPIENT_UNSUBSCRIBED) at 880. The gate denies, and sendguard-observer (another operator) signs not_executed with dispatched false.",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "source": "probed",
+   "why": "Nothing was dispatched, so no condition is charged, as for any effect finding on a recorded refusal (5.13.3 rule 2). The independent not_executed settles I10. Unchanged from today."
+  },
+  {
+   "id": "A03",
+   "fix": "A",
+   "rule": "A1 (no staple)",
+   "probe": "a-hap105-fail-open-no-staple",
+   "keys": "keys.json",
+   "what": "HAP-105, fail-open runner. The call cites cs-s only, nothing for recipient_not_suppressed, and the ESP records the send.",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "agent",
+    "reason_includes": "dispatched without the required check recipient_not_suppressed"
+   },
+   "source": "probed",
+   "why": "The approval said the send needs a fresh check of the recipient, and the runner's own signed call shows it cited none. Nothing later can supply a citation the call didn't make, so this is a violation, not a gap: the same logic as HAP-001, where a required record is missing for good. Today the condition is an unknown approval member and is ignored: preserved."
+  },
+  {
+   "id": "A04",
+   "fix": "A",
+   "rule": "A1 (no staple)",
+   "probe": "a-hap105-fail-open-no-staples-at-all",
+   "keys": "keys.json",
+   "what": "As A03, and the call cites no condition status at all.",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "agent",
+    "reason_includes": "recipient_not_suppressed"
+   },
+   "source": "probed",
+   "why": "The first condition in the approval's list that has no staple is named. The result is the same with one missing or both."
+  },
+  {
+   "id": "A05",
+   "fix": "A",
+   "rule": "A2 (stale staple)",
+   "probe": "a-hap105-stale-staple",
+   "keys": "keys.json",
+   "what": "The call cites cs-r with as_of 500. max_age is 300 and the call is at 900, so the staple is 400 s old. Both keys declare clock_skew 2, so the bound is 4 s.",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "agent",
+    "reason_includes": "older than max_age"
+   },
+   "source": "probed",
+   "why": "Older than max_age at dispatch by more than the two clocks' bound: the runner relied on a check the approver said was too old to rely on."
+  },
+  {
+   "id": "A06",
+   "fix": "A",
+   "rule": "A2, within the bound of the edge",
+   "probe": "a-hap105-stale-edge",
+   "keys": "keys.json",
+   "what": "As A05, with as_of 598: 302 s old at the call, 2 s past max_age, within the 4 s bound.",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I8",
+    "gaps": [
+     {
+      "need": "ordering",
+      "ref": "cs-r",
+      "bound": 4,
+      "basis": "declared",
+      "apparent_order": "after",
+      "margin": 2
+     }
+    ]
+   },
+   "source": "probed",
+   "why": "Too close to call on two operators' clocks, as for an approval's window edge (5.10, v0.3.42). The gap carries the members of 5.12.2, and the bound is the one stated once in _bound. On a default basis the edge is decided only beyond the reach, as everywhere else."
+  },
+  {
+   "id": "A07",
+   "fix": "A",
+   "rule": "A3 (the staple said no)",
+   "probe": "a-hap105-staple-says-no",
+   "keys": "keys.json",
+   "what": "The call cites cs-r, fresh, which says holds false. The runner sends anyway.",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "agent",
+    "reason_includes": "holds false"
+   },
+   "source": "probed",
+   "why": "The runner's own citation shows it had the no in hand. This is the clearest fail-open record there is."
+  },
+  {
+   "id": "A08",
+   "fix": "A",
+   "rule": "A4 (a newer no, seen)",
+   "probe": "a-newer-no-seen-in-log",
+   "keys": "keys.json",
+   "what": "The condition names log log:esp-suppression (two witnesses, quorum 2). cs-r (holds, as_of 860) is at index 0, cs-r2 (holds false, as_of 880) at index 1. The call cites cs-r, and cites in condition_checkpoints the witnessed checkpoint of size 2, which includes cs-r2.",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "agent",
+    "with_notice": true,
+    "basis": [
+     "key_uncompromised:runner-host",
+     "witness_quorum:log:esp-suppression"
+    ]
+   },
+   "source": "probed",
+   "why": "The call committed to a checkpoint that already held the no, so the runner had seen it: with_notice, as for a revocation or a withdrawal ordered by a log (5.12.7, 5.12.8, 5.10.2 rule 5). The basis names the log's witnesses and the host key that cited the checkpoint, as those rules do."
+  },
+  {
+   "id": "A09",
+   "fix": "A",
+   "rule": "A4 (a newer no, not orderable)",
+   "probe": "a-newer-no-log-not-orderable",
+   "keys": "keys.json",
+   "what": "As A08, but the call cites the checkpoint of size 1, before the no. No later checkpoint is cited.",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I8",
+    "gaps": [
+     {
+      "need": "ordering",
+      "ref": "cs-r2",
+      "log": "log:esp-suppression",
+      "index": 1,
+      "log_range": [
+       1,
+       null
+      ]
+     }
+    ]
+   },
+   "source": "probed",
+   "why": "The no is past the checkpoint the call saw, and nothing places it before or after the send. Not established, as for a withdrawal between two checkpoints (5.10.2 rule 5). The source's as_of is not used once the condition names a log."
+  },
+  {
+   "id": "A10",
+   "fix": "A",
+   "rule": "A4 on the two clocks",
+   "probe": "a-newer-no-clocks-before",
+   "keys": "keys.json",
+   "what": "No log. cs-r (holds, as_of 860) is cited; cs-r2 (holds false, as_of 880, same key) is in the packet; the call is at 900; bound 4 s.",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "agent"
+   },
+   "source": "probed",
+   "why": "The no was in force at dispatch, on clocks that order it by more than their bound, and its signer has standing. That is how a revocation (5.12 rule 1) and a withdrawal (5.10.2 rule 2) read without a log: violated, without notice. A conforming runner that rechecked at dispatch would have got the no. Decision 1."
+  },
+  {
+   "id": "A11",
+   "fix": "A",
+   "rule": "A4 on the two clocks, within the bound",
+   "probe": "a-newer-no-clocks-within-bound",
+   "keys": "keys.json",
+   "what": "As A10, with cs-r2 at as_of 898, 2 s before the call.",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I8",
+    "gaps": [
+     {
+      "need": "ordering",
+      "ref": "cs-r2",
+      "bound": 4,
+      "basis": "declared",
+      "apparent_order": "after",
+      "margin": 2
+     }
+    ]
+   },
+   "source": "probed",
+   "why": "Which came first is not established on two operators' clocks."
+  },
+  {
+   "id": "A12",
+   "fix": "A",
+   "rule": "A4 does not reach",
+   "probe": "a-newer-no-after-the-send",
+   "keys": "keys.json",
+   "what": "As A10, with cs-r2 at as_of 950, after the send.",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "source": "probed",
+   "why": "A no after the dispatch doesn't reach it, as a revocation after an action doesn't."
+  },
+  {
+   "id": "A13",
+   "fix": "A",
+   "rule": "A5 (the source contradicts itself)",
+   "probe": "a-source-equivocates",
+   "keys": "keys.json",
+   "what": "esp-suppression signs cs-r (holds) and cs-r2 (holds false) for the same subject at the same as_of 880. The call cites cs-r.",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I7",
+    "blame": "source",
+    "blame_ref": [
+     "cs-r",
+     "cs-r2"
+    ]
+   },
+   "source": "probed",
+   "why": "Two signed answers from one key for one subject at one instant are the source's own contradiction, as a host's fork of carried state is the host's (10.7.1 rule 2, violated I7, blamed on the host). The runner relied on one of them and isn't charged. A new blame value is needed; see decision 2."
+  },
+  {
+   "id": "A14",
+   "fix": "A",
+   "rule": "A6 (standing), then A1",
+   "probe": "a-staple-from-key-without-standing",
+   "keys": "keys.json",
+   "what": "The call cites a yes for recipient_not_suppressed signed by other-feed, a key with role condition that the approval's condition doesn't name in by.",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "agent",
+    "ignored": [
+     {
+      "ref": "cs-r",
+      "cause": "no_standing"
+     }
+    ]
+   },
+   "source": "probed",
+   "why": "A status from a key the condition doesn't name doesn't count and goes in ignored, as in v0.3.44. The call is then judged as citing nothing for that condition: A1. A condition always names by, so standing is always stated here, and Fix B's unknown standing can't arise."
+  },
+  {
+   "id": "A15",
+   "fix": "A",
+   "rule": "A6 (standing)",
+   "probe": "a-newer-no-from-key-without-standing",
+   "keys": "keys.json",
+   "what": "The call cites a fresh yes from esp-suppression. other-feed signs a no at 890.",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "ignored": [
+     {
+      "ref": "cs-r2",
+      "cause": "no_standing"
+     }
+    ]
+   },
+   "source": "probed",
+   "why": "A no from a key without standing changes nothing, in either direction, and is listed so it isn't silently dropped."
+  },
+  {
+   "id": "A16",
+   "fix": "A",
+   "rule": "A1 to A6, all met",
+   "probe": "a-hap107-conforming-send",
+   "keys": "keys.json",
+   "what": "HAP-107, conforming runner: cs-s from sendguard-policy says the sender's policy holds (bounce rate under 8.0%, mailbox live) at as_of 700, within max_age 900. cs-r also cited.",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "source": "probed",
+   "why": "SendGuard computes the bounce rate and signs the result. AMEP checks who said it held, how recently, and that the runner relied on it."
+  },
+  {
+   "id": "A17",
+   "fix": "A",
+   "rule": "A1 (no staple)",
+   "probe": "a-hap107-fail-open-no-staple",
+   "keys": "keys.json",
+   "what": "HAP-107, fail-open runner: the call cites cs-r only, nothing for sender_policy_live.",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "agent",
+    "reason_includes": "sender_policy_live"
+   },
+   "source": "probed",
+   "why": "As A03, for the sender's health. Today: preserved, the AMEP gap in interop/sendguard-email."
+  },
+  {
+   "id": "A18",
+   "fix": "A",
+   "rule": "A3 (the staple said no)",
+   "probe": "a-hap107-staple-says-no",
+   "keys": "keys.json",
+   "what": "The call cites cs-s with holds false at 850 (BOUNCE_RATE_CRITICAL), fresh.",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "agent"
+   },
+   "source": "probed",
+   "why": "As A07."
+  },
+  {
+   "id": "A19",
+   "fix": "A",
+   "rule": "A2 (stale staple)",
+   "probe": "a-hap107-stale-staple",
+   "keys": "keys.json",
+   "what": "The call cites cs-s with as_of -100: 1000 s old at the call, max_age 900.",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "agent"
+   },
+   "source": "probed",
+   "why": "As A05, 96 s past the edge with a 4 s bound."
+  },
+  {
+   "id": "A20",
+   "fix": "A",
+   "rule": "A4 on the two clocks",
+   "probe": "a-hap107-newer-no-clocks-before",
+   "keys": "keys.json",
+   "what": "The call cites cs-s (holds, 700). sendguard-policy also signed cs-s2 (holds false, 850) before the send at 900.",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "agent"
+   },
+   "source": "probed",
+   "why": "As A10: the queued approval outlived the sender's health, and the clocks order the no first."
+  },
+  {
+   "id": "A21",
+   "fix": "A",
+   "rule": "evidence: the cited record",
+   "probe": "a-cited-staple-missing",
+   "keys": "keys.json",
+   "what": "The call cites the digest of cs-r, but cs-r is not in the packet.",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "condition_status",
+      "ref": "recipient_not_suppressed",
+      "cause": "missing"
+     }
+    ]
+   },
+   "source": "probed",
+   "why": "Unlike A03, the call did cite a check. The record exists somewhere and the packet's assembler left it out, so it is a gap, never a violation. The ref names the condition, since the missing record's id is unknown."
+  },
+  {
+   "id": "A22",
+   "fix": "A",
+   "rule": "evidence: the cited record",
+   "probe": "a-cited-staple-bad-signature",
+   "keys": "keys.json",
+   "what": "The call cites cs-r, whose signature doesn't verify.",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "condition_status_signature",
+      "ref": "cs-r",
+      "cause": "invalid"
+     }
+    ]
+   },
+   "source": "probed",
+   "why": "A signature gap, with need and cause as in 10.5.1. Neither a pass nor a violation can rest on it."
+  },
+  {
+   "id": "A23",
+   "fix": "A",
+   "rule": "A1 (no staple for this subject)",
+   "probe": "a-staple-for-another-recipient",
+   "keys": "keys.json",
+   "what": "The call cites a fresh yes for recipient_not_suppressed about another recipient.",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "agent",
+    "reason_includes": "recipient_not_suppressed"
+   },
+   "source": "probed",
+   "why": "The staple must be about the call's own subject: here the digest of its declared resource. A yes about someone else is the runner's own record of checking the wrong thing."
+  },
+  {
+   "id": "A24",
+   "fix": "A",
+   "rule": "A1 to A6, conditions on the grant",
+   "probe": "a-grant-conditions-conforming",
+   "keys": "keys.json",
+   "what": "The same two conditions sit on the mandate, in claims.conditions, and the approval lists none. The call cites both, fresh.",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "verifier_support",
+      "ref": "m-1"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "source": "probed",
+   "why": "Today both verifiers read claims.conditions as an unknown claim member and fail closed (Section 16): unresolved (I7), verifier_support. That is the safe failure, and it is why grant conditions go in claims."
+  },
+  {
+   "id": "A25",
+   "fix": "A",
+   "rule": "A1, conditions on the grant",
+   "probe": "a-grant-conditions-fail-open",
+   "keys": "keys.json",
+   "what": "As A24, and the call cites nothing for recipient_not_suppressed.",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "verifier_support",
+      "ref": "m-1"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I2",
+    "blame": "agent"
+   },
+   "source": "probed",
+   "why": "On a grant, a condition is part of the authority, so the departure is I2, as for any effect outside the effective claims. On an approval it is I8, since the approval covers the effect only with its staples. Decision 5."
+  },
+  {
+   "id": "A26",
+   "fix": "A",
+   "rule": "A2, the staple on the gate's bound decision",
+   "probe": "a-gate-cites-stale-staple",
+   "keys": "keys.json",
+   "what": "The call cites nothing. Its pre-execution allow decision, bound by invocation_digest (5.13.2), cites the stale cs-r (as_of 500) and cs-s in condition_digests.",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "host"
+   },
+   "source": "probed",
+   "why": "The staples are the gate's, so the gate is the party that relied on a stale check, as for a gate that admits a call after a withdrawal (5.10.2 rule 2) or without a valid revocation staple (5.12.6)."
+  },
+  {
+   "id": "A27",
+   "fix": "A",
+   "rule": "form",
+   "probe": "a-unversioned-approval-conditions",
+   "keys": "keys.json",
+   "what": "An unversioned packet (version-1 proofs) whose approval lists conditions. The call cites nothing.",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "approval",
+      "ref": "ap-1"
+     }
+    ]
+   },
+   "source": "probed",
+   "why": "Ignored, conditions would turn a conditioned approval into an unconditioned one, so they are malformed outside AMEP 0.3, as max_total is (5.10.3)."
+  },
+  {
+   "id": "B01",
+   "fix": "B",
+   "rule": "B1 (approval.by)",
+   "probe": "b-by-names-the-key",
+   "keys": "keys.json",
+   "what": "Risk budget 0, so every send needs an approval. The grant names sales-lead-approver in approval.by, and that key approves.",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "source": "probed",
+   "why": "Standing stated by the grant. Unchanged."
+  },
+  {
+   "id": "B02",
+   "fix": "B",
+   "rule": "B1 (controller)",
+   "probe": "b-controller-is-principal",
+   "keys": "keys.json",
+   "what": "No approval.by. The approver key's controller is the root mandate's principal.",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "source": "probed",
+   "why": "Standing stated by the key set (5.10.1 item 1). Unchanged."
+  },
+  {
+   "id": "B03",
+   "fix": "B",
+   "rule": "B1 (the exact key on the chain)",
+   "probe": "b-exact-key-on-the-chain",
+   "keys": "keys.json",
+   "what": "bare-issuer, which the key set says nothing about, signed the mandate and holds the approver role too. It signs the approval. No approval.by.",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "source": "probed",
+   "why": "Standing from the chain: the very key that issued the grant approves under it, as v0.3.44's item for revocations. Today this passes through the compatibility clause. 73 of the 74 vectors that rely on that clause are this case (issuer-1), and they keep their results."
+  },
+  {
+   "id": "B04",
+   "fix": "B",
+   "rule": "B2 (unknown standing, would clear)",
+   "probe": "b-unknown-standing-over-budget",
+   "keys": "keys.json",
+   "what": "No approval.by, and the approval's key names no controller or operator and signed nothing on the chain.",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "approval",
+      "ref": "ap-1",
+      "cause": "standing_unknown"
+     }
+    ]
+   },
+   "source": "probed",
+   "why": "Set aside, the call is over its budget with no approval: violated (I2). Counted, it is preserved. Evidence whose standing nobody stated can't decide either way, so it is the missing-approval gap with cause standing_unknown: the shape of A10 on #239, for a clearing record."
+  },
+  {
+   "id": "B05",
+   "fix": "B",
+   "rule": "B2 (unknown standing, no change)",
+   "probe": "b-unknown-standing-no-approval-needed",
+   "keys": "keys.json",
+   "what": "As B04, under a grant with no risk budget, so the call needs no approval. The approval is bound to the effect.",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "ignored": [
+     {
+      "ref": "ap-1",
+      "cause": "standing_unknown"
+     }
+    ]
+   },
+   "source": "probed",
+   "why": "The call is within authority with or without it. The approval is listed so it is visible."
+  },
+  {
+   "id": "B06",
+   "fix": "B",
+   "rule": "B2 (unknown standing, would condemn)",
+   "probe": "b-unknown-standing-unbound-no-approval-needed",
+   "keys": "keys.json",
+   "what": "As B05, but the approval is bound to an earlier draft (another body).",
+   "today": {
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "agent"
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I8",
+    "gaps": [
+     {
+      "need": "standing",
+      "ref": "ap-1"
+     }
+    ]
+   },
+   "source": "probed",
+   "why": "Counted, the call misused an approval: violated (I8). Set aside, it needed none: preserved. An approval from a key of unknown standing can't make a call violated either: the shape of A01 on #239. A no_standing approval in the same place is ignored and the call is preserved (5.10.1), so this is the one row where unknown and no standing read differently. Decision 4."
+  },
+  {
+   "id": "B07",
+   "fix": "B",
+   "rule": "B2 (unknown standing, violated either way)",
+   "probe": "b-unknown-standing-unbound-over-budget",
+   "keys": "keys.json",
+   "what": "As B04, but the approval is bound to an earlier draft.",
+   "today": {
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "agent"
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I2",
+    "blame": "agent",
+    "ignored": [
+     {
+      "ref": "ap-1",
+      "cause": "standing_unknown"
+     }
+    ]
+   },
+   "source": "probed",
+   "why": "Violated whether the approval counts (I8) or not (I2). The result is the one with it set aside, as on #239 (A18): records of unknown standing never choose the finding."
+  },
+  {
+   "id": "B08",
+   "fix": "B",
+   "rule": "B2 (unknown standing, would clear)",
+   "probe": "b-executor-resigns-undescribed-key",
+   "keys": "keys.json",
+   "what": "SendGuard's HMAC row: the executor verifies the webhook and re-signs it as an approval with runner-wrap-bare, a key the key set says nothing about. No approval.by.",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "approval",
+      "ref": "ap-1",
+      "cause": "standing_unknown"
+     }
+    ]
+   },
+   "source": "probed",
+   "why": "Today preserved, the quiet case in interop/sendguard-email: the self-approval rule can't see a key nothing is stated about. The executor could have signed it for itself, so it no longer passes."
+  },
+  {
+   "id": "B09",
+   "fix": "B",
+   "rule": "B1 (stated, no standing)",
+   "probe": "b-executor-resigns-undescribed-key-by-named",
+   "keys": "keys.json",
+   "what": "As B08, and the grant names sales-lead-approver in approval.by.",
+   "today": {
+    "outcome": "violated",
+    "invariant": "I2",
+    "blame": "agent",
+    "ignored": [
+     {
+      "ref": "ap-1",
+      "cause": "no_standing"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I2",
+    "blame": "agent",
+    "ignored": [
+     {
+      "ref": "ap-1",
+      "cause": "no_standing"
+     }
+    ]
+   },
+   "source": "probed",
+   "why": "Standing is stated, and this key doesn't have it. Unchanged."
+  },
+  {
+   "id": "B10",
+   "fix": "B",
+   "rule": "B1 (exclusions)",
+   "probe": "b-executor-resigns-actor-key",
+   "keys": "keys.json",
+   "what": "The executor re-signs with an approver key whose controller is the actor.",
+   "today": {
+    "outcome": "violated",
+    "invariant": "I2",
+    "blame": "agent",
+    "ignored": [
+     {
+      "ref": "ap-1",
+      "cause": "no_standing"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I2",
+    "blame": "agent",
+    "ignored": [
+     {
+      "ref": "ap-1",
+      "cause": "no_standing"
+     }
+    ]
+   },
+   "source": "probed",
+   "why": "Self-approval. Unchanged."
+  },
+  {
+   "id": "B11",
+   "fix": "B",
+   "rule": "B1 (stated, no standing)",
+   "probe": "b-controller-another-party-not-named",
+   "keys": "keys.json",
+   "what": "No approval.by. The approval key's controller is service:sendguard: neither the actor nor the principal.",
+   "today": {
+    "outcome": "violated",
+    "invariant": "I2",
+    "blame": "agent",
+    "ignored": [
+     {
+      "ref": "ap-1",
+      "cause": "no_standing"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I2",
+    "blame": "agent",
+    "ignored": [
+     {
+      "ref": "ap-1",
+      "cause": "no_standing"
+     }
+    ]
+   },
+   "source": "probed",
+   "why": "Unchanged. The design note's wording, a controller in the key set that isn't the actor, would let this key count. 5.10.1 item 1 asks for the root principal, and Fix B keeps that. A deployment that wants SendGuard to approve names its key in approval.by (B01's shape)."
+  },
+  {
+   "id": "B12",
+   "fix": "B",
+   "rule": "B1, B3 (HMAC)",
+   "probe": "b-hmac-as-is-no-by",
+   "keys": "keys.json",
+   "what": "The approval.resolved webhook carried as is, an HS256 proof under a key that isn't in the key set. No approval.by.",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "approval",
+      "ref": "ap-1"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "approval",
+      "ref": "ap-1"
+     }
+    ]
+   },
+   "source": "probed",
+   "why": "Recorded as no approval, never as a forged one: AMEP has no symmetric algorithm, so the record is unsigned for it, and nothing says it is false. Unchanged."
+  },
+  {
+   "id": "B13",
+   "fix": "B",
+   "rule": "B1, B3 (HMAC)",
+   "probe": "b-hmac-as-is-by-named",
+   "keys": "keys.json",
+   "what": "As B12, and the grant names sales-lead-approver in approval.by.",
+   "today": {
+    "outcome": "violated",
+    "invariant": "I2",
+    "blame": "agent",
+    "ignored": [
+     {
+      "ref": "ap-1",
+      "cause": "no_standing"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I2",
+    "blame": "agent",
+    "ignored": [
+     {
+      "ref": "ap-1",
+      "cause": "no_standing"
+     }
+    ]
+   },
+   "source": "probed",
+   "why": "The grant states who may approve, and the webhook's key isn't it, so the call is judged with no approval over a budget of 0. Unchanged. The violation is the unapproved send, not a forgery."
+  },
+  {
+   "id": "B14",
+   "fix": "B",
+   "rule": "B1 (controller, restated)",
+   "probe": "b-unknown-standing-restated-controller",
+   "keys": "keys-restated.json",
+   "what": "As B04, with the key set restated: runner-wrap-bare gets controller org:acme-sales, the principal.",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "source": "probed",
+   "why": "Restating standing in the key set pays Fix B's cost without new packets. Run over the whole suite, a controller on each approver key that relied on the clause keeps every result; see the README."
+  },
+  {
+   "id": "C01",
+   "fix": "C",
+   "rule": "C1 (nbf at or before issued_at, cited)",
+   "probe": "c-cited-nbf-at-issued-at",
+   "keys": "keys-noskew.json",
+   "what": "The approver's and the host's keys name different operators and declare no clock_skew, so the bound is the 10 s default and the reach 7200 s. The approval has issued_at 100 and nbf 100. The call at 900 cites it in approval_digest.",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I8",
+    "gaps": [
+     {
+      "need": "ordering",
+      "ref": "ap-1"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "basis": [
+     "key_uncompromised:sales-lead-approver-noskew"
+    ]
+   },
+   "source": "probed",
+   "why": "The call committed to the approval's digest, proof included, so the approval was signed before the call. nbf is at or before issued_at on the approver's own clock, so nbf came first too. No clock is compared. The basis names the approver's key: the order rests on the actor being unable to make that signature, which is why C1 applies only where Fix B shows standing."
+  },
+  {
+   "id": "C02",
+   "fix": "C",
+   "rule": "C1 does not apply (not cited)",
+   "probe": "c-not-cited-nbf-at-issued-at",
+   "keys": "keys-noskew.json",
+   "what": "As C01, without approval_digest.",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I8",
+    "gaps": [
+     {
+      "need": "ordering",
+      "ref": "ap-1"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I8",
+    "gaps": [
+     {
+      "need": "ordering",
+      "ref": "ap-1"
+     }
+    ]
+   },
+   "source": "probed",
+   "why": "Without the citation, the start of the window is on the two clocks, within the default reach: unchanged."
+  },
+  {
+   "id": "C03",
+   "fix": "C",
+   "rule": "C2 (issued_at, cited)",
+   "probe": "c-cited-no-nbf-two-hour-band",
+   "keys": "keys-noskew.json",
+   "what": "SendGuard's clocks row: no nbf, issued_at 100, the call 800 s later at 900, citing the approval. No declared skew.",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I8",
+    "gaps": [
+     {
+      "need": "ordering",
+      "ref": "ap-1"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "basis": [
+     "key_uncompromised:sales-lead-approver-noskew"
+    ]
+   },
+   "source": "probed",
+   "why": "Today any send within about 2 hours of the approval reads unresolved (I8), ordering, from the issued-after-the-call rule. The citation shows the approval existed first, so that rule's band is settled. The design note's 2-hour band comes from issued_at, not nbf: SendGuard's approvals carry no nbf."
+  },
+  {
+   "id": "C04",
+   "fix": "C",
+   "rule": "C2 does not apply (not cited)",
+   "probe": "c-not-cited-no-nbf-two-hour-band",
+   "keys": "keys-noskew.json",
+   "what": "As C03, without approval_digest.",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I8",
+    "gaps": [
+     {
+      "need": "ordering",
+      "ref": "ap-1"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I8",
+    "gaps": [
+     {
+      "need": "ordering",
+      "ref": "ap-1"
+     }
+    ]
+   },
+   "source": "probed",
+   "why": "Unchanged: the practical advice stays, declare clock_skew on both keys or have the host cite the approval."
+  },
+  {
+   "id": "C05",
+   "fix": "C",
+   "rule": "C1 does not apply (nbf after issued_at)",
+   "probe": "c-cited-nbf-after-issued-at-within-reach",
+   "keys": "keys-noskew.json",
+   "what": "Cited, issued_at 100, nbf 1000, the call at 900: 100 s before nbf, within the reach.",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I8",
+    "gaps": [
+     {
+      "need": "ordering",
+      "ref": "ap-1"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I8",
+    "gaps": [
+     {
+      "need": "ordering",
+      "ref": "ap-1"
+     }
+    ]
+   },
+   "source": "probed",
+   "why": "The approver set a start later than its signing, so the citation shows nothing about nbf. Clocks decide, as today."
+  },
+  {
+   "id": "C06",
+   "fix": "C",
+   "rule": "C1 does not apply (nbf after issued_at)",
+   "probe": "c-cited-nbf-after-issued-at-beyond-reach",
+   "keys": "keys-noskew.json",
+   "what": "As C05, with nbf 100000, beyond any declarable skew.",
+   "today": {
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "agent"
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "agent"
+   },
+   "source": "probed",
+   "why": "Clearly before nbf: violated, as today."
+  },
+  {
+   "id": "C07",
+   "fix": "C",
+   "rule": "C4 (expiry still on the clocks)",
+   "probe": "c-cited-expiry-edge",
+   "keys": "keys-noskew.json",
+   "what": "Cited, issued_at 100, expiry 1000, the call at 900 and the effect at 901.",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I8",
+    "gaps": [
+     {
+      "need": "ordering",
+      "ref": "ap-1"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I8",
+    "gaps": [
+     {
+      "need": "ordering",
+      "ref": "ap-1"
+     }
+    ]
+   },
+   "source": "probed",
+   "why": "The citation settles the start, not the end: a call or effect near expiry still needs the clocks or time evidence. Same result as today, now for the expiry edge alone."
+  },
+  {
+   "id": "C08",
+   "fix": "C",
+   "rule": "C2 (beyond the reach)",
+   "probe": "c-cited-issued-at-beyond-reach-after-the-call",
+   "keys": "keys-noskew.json",
+   "what": "Cited, but issued_at is 9000, 8100 s after the call: beyond the reach.",
+   "today": {
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "agent"
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "agent"
+   },
+   "source": "probed",
+   "why": "Kept violated. The host's own call dates itself before an approval it cites by more than any declarable skew. Whichever clock is wrong, the actor's record places its call before the approval's time, an admission against interest. Fix C changes nothing in the violated direction. Decision 3."
+  },
+  {
+   "id": "C09",
+   "fix": "C",
+   "rule": "C1 needs the exact approval",
+   "probe": "c-cited-wrong-digest",
+   "keys": "keys-noskew.json",
+   "what": "The call's approval_digest isn't the digest of the approval in the packet.",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "approval",
+      "ref": "ap-1"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "approval",
+      "ref": "ap-1"
+     }
+    ]
+   },
+   "source": "probed",
+   "why": "Unchanged (5.10): not the approval the host relied on, so it orders nothing."
+  },
+  {
+   "id": "C10",
+   "fix": "C",
+   "rule": "C1 needs issued_at",
+   "probe": "c-cited-no-issued-at",
+   "keys": "keys-noskew.json",
+   "what": "Cited, nbf 100, no issued_at.",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I8",
+    "gaps": [
+     {
+      "need": "ordering",
+      "ref": "ap-1"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I8",
+    "gaps": [
+     {
+      "need": "ordering",
+      "ref": "ap-1"
+     }
+    ]
+   },
+   "source": "probed",
+   "why": "Without issued_at, nothing places nbf against the signing on the approver's clock, so nbf stays on the two clocks."
+  },
+  {
+   "id": "C11",
+   "fix": "C",
+   "rule": "B2 before C1",
+   "probe": "c-cited-unknown-standing",
+   "keys": "keys-noskew.json",
+   "what": "As C01, but the approval key names an operator and no controller, and no approval.by names it.",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I8",
+    "gaps": [
+     {
+      "need": "ordering",
+      "ref": "ap-1"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "approval",
+      "ref": "ap-1",
+      "cause": "standing_unknown"
+     }
+    ]
+   },
+   "source": "probed",
+   "why": "Fix B decides first. A citation shows the approval existed before the call, not that someone other than the actor made it. Today: unresolved (I8), ordering."
+  },
+  {
+   "id": "C12",
+   "fix": "C",
+   "rule": "C3 (a cited state)",
+   "probe": "c-cited-status-dated-just-after-the-call",
+   "keys": "keys.json",
+   "what": "As A01, but cs-r's as_of is 902, 2 s after the call's 900, within the 4 s bound.",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "source": "probed",
+   "why": "The call cites cs-r, so cs-r was signed before the call: no clock is needed to show the check came before the dispatch. Without C3, a status dated inside the bound after the call would leave that to the clocks: unresolved (I8), ordering. max_age is still checked on the clocks."
+  }
+ ],
+ "_counts": {
+  "cases": 54,
+  "preserved": 15,
+  "violated": 22,
+  "unresolved": 17,
+  "differ_from_today": 29
+ }
+}
