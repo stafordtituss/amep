@@ -93,6 +93,7 @@ Import profiles and comparisons with other projects' receipts. Each states what 
 | Verdict records | [verdict-record](verdict-record/) | AMEP verdicts in draft-wright-verdict-record form |
 | Shared Signals WISE | [ssf-wise](ssf-wise/) | AMEP verdicts as WISE events, with four worked examples (suggested by Thomas Darimont) |
 | "Auditable Claims about AI Agents" | [auditable-claims](auditable-claims/) | The paper's evidence states as packets (arXiv:2610.07459) |
+| SendGuard outbound-email approvals | [sendguard-email](sendguard-email/) | Expected results first for Sokos Lee's cases on #238 (HAP-105..HAP-107, edit-and-approve, the 4000-byte excerpt, the HMAC webhook). Recipient suppression and sender health are AMEP gaps |
 
 ## Adding a sector
 
