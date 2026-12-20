@@ -27,4 +27,15 @@ The anchor rule matches the one Tiago Pinto proposed on the thread: an anchor af
 
 A verifier holding only the receipt can't answer "as of T" at all, because the receipt carries no time. If a receipt carried its anchor, or at least a signed time over the head, any verifier could answer offline, without asking the service.
 
-The comparison with the reference answers, and with any other implementation that answered blind, will be added here once they are published.
+## Comparison with sebbi.pro's committed answers
+
+After AMEP's answers were posted, Justin Dobson published sebbi.pro's sealed answers on the SCITT list (20 December 2026), with SHA-256 `5920379af3a91d9e62c67f3df1c7b828b379a7862587bc87d3017c2e5e4264a7`, the digest timestamped in Bitcoin before AMEP answered. The first anchor that includes the entry is Bitcoin block 979731, with header time 2026-12-11T23:08:17Z.
+
+| T | sebbi.pro | AMEP | |
+|---|---|---|---|
+| T1 21:00:00Z | not registered (on the service's clock) | not established | sebbi.pro will change to "not established": inclusion gives no *not before* bound |
+| T2 21:30:00Z | undecidable; held by 23:08:17Z, clock time shown separately | held, resting only on the service's clock (with a signed head time) | the same evidence, labelled differently |
+| T3 01:08:00Z | undecidable: the anchor is 7183 s before T | not established: B is within 7200 s of T | agree |
+| T4 01:09:00Z | held at T: the anchor is 7243 s before T | held: B ≤ T − 7200 s | agree |
+
+Both implementations apply one rule to the anchor, and give the same answers at the 7200 s line from code written independently. Both put first the point that nobody could answer from the receipt alone. sebbi.pro has said it will look at carrying the anchor, or a signed time over the head, in the receipt itself. The service's keys are published at `https://sebbi.pro/.well-known/scitt-keys`.
