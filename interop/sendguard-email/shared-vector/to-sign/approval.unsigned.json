@@ -1,0 +1,9 @@
+{
+ "id": "appr_01JFM8Q302",
+ "kind": "approval",
+ "effect_digest": "5581484a45b83342ec7ab22490dc5ab77378d8916dce5e2dabe28835270911da",
+ "presence": "chat_user",
+ "issued_at": "2026-12-21T09:00:00.000Z",
+ "expiry": "2026-12-24T09:00:00.000Z",
+ "args_digest": "e3d83584a432677065e7f952c8fb6b93e2ec42b9606eb304007b683a75362d39"
+}

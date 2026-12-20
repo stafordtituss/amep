@@ -4,7 +4,8 @@
   "issue": "https://github.com/stafordtituss/amep/issues/238",
   "readings": "interop/sendguard-email on PR #240 (branch interop-sendguard-email): its two AMEP gap rows (hap105-sent-fail-open, hap107-sent-anyway), its HMAC rows and its clocks row",
   "standing_rule": "PR #239 (interop/standing-and-key-history) and Brennan Zambo's review of it",
-  "conditional_authority": "draft PR #219 (interop/uc10-conditional-authority)"
+  "conditional_authority": "draft PR #219 (interop/uc10-conditional-authority)",
+  "args_digest": "#238: Sokos Lee's fixture and mapping, and the agreement to reuse args_digest across the approval, the invocation and the ESP's call statement"
  },
  "_today": "today is what both reference packages (packages/python and packages/js) return at suite v0.3.43 (2d2f391), run on throwaway packets outside the repository, one per case. The two agree on every case. source is probed for every case but D20 to D22: each today was run, and each expected is the proposed rule's reading. D20 to D22 are about a relying party reading a verdict record, not a packet, so they are read from the spec (source spec). The mechanism-1 packets (D01, D02, D04, D09) were also run through the reference packages at tag v0.3.0, tag v0.3.9 and the commit before operation approvals (cad04a7^, 2026-11-22): unresolved (I7) in both packages from v0.3.0 on, but violated (I8) in the JavaScript package before v0.3.0.",
  "_predates": {
@@ -68,7 +69,17 @@
    "condition_checkpoints": "on the same record: digests of witnessed checkpoints of the condition logs it saw, as pre_checkpoint (5.12.7)",
    "proof_of_existence": "both are added to the citing members of 12.4.1"
   },
-  "names_not_used": "kind state and its host role are taken by signed carried state (10.7.1, 12.5), so the record is condition_status and the role condition."
+  "names_not_used": "kind state and its host role are taken by signed carried state (10.7.1, 12.5), so the record is condition_status and the role condition.",
+  "approval.args_digest": {
+   "on": "an approval, or a conditional approval",
+   "shape": "SHA-256 (lowercase hex) of the RFC 8785 form of the call's arguments as approved: full and untruncated, edits included. The same value as the invocation's args_digest (5.8) and the call statement's (5.14).",
+   "rules": {
+    "S1": "An approval with args_digest covers a call only if the call's invocation carries an equal args_digest. Unequal: violated (I8), agent.",
+    "S2": "An invocation that carries neither args_digest nor args_unbound, under an approval with args_digest: unresolved (I7), need args_digest.",
+    "S3": "args_unbound: true on an invocation or a call statement, in place of args_digest, where the arguments hold a number outside the I-JSON range (12.1) and so have no canonical form. It is never compared, so it is never a mismatch. Under an approval with args_digest: unresolved (I7), need args_digest, cause args_unbound. args_unbound beside args_digest on one record is malformed."
+   },
+   "source": "Proposed to Sokos Lee (SendGuard) on #238 and agreed there; his fixture maps the approval.resolved webhook's from_email and to_email to the arguments from and to. The shared vector is interop/sendguard-email/shared-vector."
+  }
  },
  "_bound": "Fix A's clock comparisons (A2 at max_age, A4 without a log) use 5.12.2's bound between the condition source's key and the key of the record that cites the staple: the sum of declared clock_skew, 5 s for an undeclared key of a named operator, and on a default basis an edge decided only beyond the reach (3600 s per silent key). Inclusive, |t - b| <= skew. Keys of one party compare as given.",
  "_gap_members": "A gap is {need, ref} plus cause where given. Ordering gaps also carry bound, basis, bounds, apparent_order and margin (5.12.2); where a case lists some, they are the ones it pins. reason_includes is a phrase the result's reason should contain, not a required wording.",
@@ -2806,13 +2817,157 @@
      "js": "preserved -"
     }
    ]
+  },
+  {
+   "id": "S01",
+   "fix": "S",
+   "rule": "S1",
+   "probe": "s01-match",
+   "keys": "interop/sendguard-email/shared-vector/keys.json",
+   "what": "SendGuard's approval carries args_digest e3d83584... (Sokos Lee's fixture); the invocation and the ESP's call statement carry the same.",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "source": "probed",
+   "why": "One digest ties the approver's yes, what the runner sent and what the ESP received. This is packets/preserved.json of the shared vector."
+  },
+  {
+   "id": "S02",
+   "fix": "S",
+   "rule": "S1",
+   "probe": "s02-edited-body-sent",
+   "keys": "interop/sendguard-email/shared-vector/keys.json",
+   "what": "The runner sends the edited ($129) body under the approval of the unedited ($99) one. Host and ESP agree on the edited arguments.",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "agent",
+    "reason_includes": "approval not bound to the arguments sent"
+   },
+   "source": "probed",
+   "why": "The approval covers the call only if the invocation's args_digest equals its own. Today the approval's args_digest is an unknown member (Section 16) and the receipt carries no message, so the effect_digest matches any message to this recipient and the send reads preserved. This is #240's cached-draft row without the x-message member."
+  },
+  {
+   "id": "S03",
+   "fix": "S",
+   "rule": "5.14 rule 3",
+   "probe": "s03-transit-change",
+   "keys": "interop/sendguard-email/shared-vector/keys.json",
+   "what": "The runner signs the approved arguments; the ESP's statement carries the digest of the edited ones.",
+   "today": {
+    "outcome": "violated",
+    "invariant": "I2",
+    "blame": "transport"
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I2",
+    "blame": "transport"
+   },
+   "source": "probed",
+   "why": "Existing rule 5.14 rule 3: changed in transit. The approval covers the call the host signed, so S1 adds nothing here and the blame stays on transport, not the agent."
+  },
+  {
+   "id": "S04",
+   "fix": "S",
+   "rule": "S2",
+   "probe": "s04-invocation-no-args-digest",
+   "keys": "interop/sendguard-email/shared-vector/keys.json",
+   "what": "The approval carries args_digest; the invocation carries none (and no args_unbound).",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "args_digest",
+      "ref": "inv-1"
+     }
+    ]
+   },
+   "source": "probed",
+   "why": "The approval can't be shown to cover the call, and nothing shows it doesn't. The ESP's statement can't stand in for the host's digest: the approval binds what the runner dispatched, and a difference between the two is rule 3's finding, not this one."
+  },
+  {
+   "id": "S05",
+   "fix": "S",
+   "rule": "S1",
+   "probe": "s05-excerpt-approved-full-sent",
+   "keys": "interop/sendguard-email/shared-vector/keys.json",
+   "what": "SendGuard's approval binds the arguments with the body cut to its 4000-byte stored excerpt (trimmed); the runner sends the full 5428-byte body.",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "agent"
+   },
+   "source": "probed",
+   "why": "The 4000-byte cap from #238. The digests differ, so the approval doesn't cover the full message, even if the full message is the one the approver meant. Sokos Lee's rule for the fixture, the full untruncated approved strings, is what avoids it. Today it reads preserved."
+  },
+  {
+   "id": "S06",
+   "fix": "S",
+   "rule": "S3",
+   "probe": "s06-args-unbound",
+   "keys": "interop/sendguard-email/shared-vector/keys.json",
+   "what": "The arguments hold a number outside the I-JSON range, so neither the host nor the ESP can compute a canonical digest: the invocation and the statement carry args_unbound: true and no args_digest. The approval carries args_digest.",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "args_digest",
+      "ref": "inv-1",
+      "cause": "args_unbound"
+     }
+    ]
+   },
+   "source": "probed",
+   "why": "RFC 8785 serializes every number as an IEEE 754 double, so 2^53 + 1 and 2^53 canonicalize alike, and parsers that keep integers exact canonicalize them differently. A digest over such arguments can disagree between honest parties, so it must never read as a mismatch. The binding is unresolved, never violated (I8) and never changed in transit (I2)."
+  },
+  {
+   "id": "S07",
+   "fix": "S",
+   "rule": "S1",
+   "probe": "s07-approval-without-args-digest",
+   "keys": "interop/sendguard-email/shared-vector/keys.json",
+   "what": "An approval without args_digest, and a call that sends the edited body.",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "source": "probed",
+   "why": "Opt-in, as today: an approval without args_digest binds only what its effect_digest binds. Nothing changes for any existing vector or packet."
   }
  ],
  "_counts": {
-  "cases": 103,
-  "preserved": 29,
-  "violated": 39,
-  "unresolved": 32,
-  "differ_from_today": 62
+  "cases": 110,
+  "preserved": 31,
+  "violated": 42,
+  "unresolved": 34,
+  "differ_from_today": 66
  }
 }

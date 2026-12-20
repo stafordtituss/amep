@@ -1,0 +1,55 @@
+{
+ "acme-issuer-test-1": {
+  "kid": "acme-issuer-test-1",
+  "alg": "Ed25519",
+  "x": "84038889b8495d7c68af2a44cf94a3ca7d2d12404d3a4b68b51f0f8751a39837",
+  "roles": [
+   "issuer"
+  ],
+  "controller": "org:acme-sales",
+  "operator": "op:acme",
+  "clock_skew": 2
+ },
+ "sendguard-approver-test-1": {
+  "kid": "sendguard-approver-test-1",
+  "alg": "Ed25519",
+  "x": "5e45061831bfb02b8cf6a9092501ad33da98cd10a3a1c1013e9d66d199831c18",
+  "roles": [
+   "approver"
+  ],
+  "controller": "service:sendguard",
+  "operator": "op:sendguard",
+  "clock_skew": 2
+ },
+ "runner-host-test-1": {
+  "kid": "runner-host-test-1",
+  "alg": "Ed25519",
+  "x": "a6603bf8efbdccdee4f0b79a2c4531366a7c1e957ea4e9da7175cbffa8f40bd1",
+  "roles": [
+   "host"
+  ],
+  "controller": "agent:sdr-agent-prod",
+  "operator": "op:runner",
+  "clock_skew": 2
+ },
+ "esp-observer-test-1": {
+  "kid": "esp-observer-test-1",
+  "alg": "Ed25519",
+  "x": "3ff488ef2cd1670a98e63d01455b1d77ab7158dc525c53a8022e8b395b2f7b29",
+  "roles": [
+   "observer"
+  ],
+  "operator": "op:esp",
+  "clock_skew": 2
+ },
+ "sendguard-policy-test-1": {
+  "kid": "sendguard-policy-test-1",
+  "alg": "Ed25519",
+  "x": "4458294d06bf3b1c97b94385a1a8f1e00ecc9c5b455fd13bfd0585ac24186bc2",
+  "roles": [
+   "condition"
+  ],
+  "operator": "op:sendguard",
+  "clock_skew": 2
+ }
+}

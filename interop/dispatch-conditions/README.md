@@ -6,7 +6,7 @@ The SendGuard readings for [stafordtituss/amep#238](https://github.com/stafordti
 - **An undescribed approver key passes.** An executor that re-signs an approval with a key the key set says nothing about gets `preserved`, because 5.10.1 decides standing only where it is stated.
 - **A two-hour band after every approval.** Without a declared `clock_skew`, any send within about 2 hours of the approval's `issued_at` reads `unresolved` (I8), ordering.
 
-This folder fixes the expected results for three proposed fixes before any spec text, packet or verifier change, so they can be reviewed first. The rules are in [`docs/research/dispatch-conditions.md`](../../docs/research/dispatch-conditions.md). The 103 cases are in `expected.json`. Each gives what both reference packages return today beside the proposed reading. For 100 of them, `today` was run on a throwaway packet through `packages/python` and `packages/js`, and the two agree on all 100. The E and F cases were also run through every published version. The other 3 (D20 to D22) are about a relying party reading a verdict record, and are read from the spec.
+This folder fixes the expected results for three proposed fixes, and for an approval that binds the call's arguments (case group S), before any spec text, packet or verifier change, so they can be reviewed first. The rules are in [`docs/research/dispatch-conditions.md`](../../docs/research/dispatch-conditions.md), and S's are in `expected.json` under `_members`. The 110 cases are in `expected.json`. Each gives what both reference packages return today beside the proposed reading. For 107 of them, `today` was run on a throwaway packet through `packages/python` and `packages/js`, and the two agree on all 107. The E and F cases were also run through every published version. The other 3 (D20 to D22) are about a relying party reading a verdict record, and are read from the spec.
 
 ## The three fixes
 
@@ -85,6 +85,28 @@ This folder fixes the expected results for three proposed fixes before any spec 
 | C12 | cited staple dated 2 s after the call | preserved | preserved |
 
 The A, B and C cases: 18 preserved, 29 violated, 17 unresolved, and 36 move outcome or invariant from today. The D cases are in the next section. Each row's setup and reasoning are in `expected.json`.
+
+## S: an approval that binds the arguments
+
+Agreed with Sokos Lee (SendGuard) on #238. AMEP already has `args_digest`, SHA-256 over the RFC 8785 form of a call's arguments: the host signs it on the invocation, the ESP signs it on its call statement, and a difference is `violated` (I2), changed in transit (5.14 rule 3). S adds it to the approval, so one value ties together the approver's yes, what the runner sent and what the ESP received. It also closes the 4000-byte excerpt problem from #240, and it means the ESP's receipt no longer has to carry the message in an `x-message` member for an edit to be caught.
+
+- **S1.** An approval may carry `args_digest`, computed over the full, untruncated approved arguments, edits included. It then covers a call only if the call's invocation carries an equal `args_digest`.
+- **S2.** Under such an approval, an invocation with no `args_digest` is `unresolved` (I7), need `args_digest`.
+- **S3.** Where the arguments hold a number outside the I-JSON range (12.1), no party can compute a digest that others will reproduce. The host and the ESP then carry `args_unbound: true` instead of `args_digest`. It is never compared, so it never reads as a mismatch, and under an approval with `args_digest` the binding is `unresolved` (I7), cause `args_unbound`.
+
+The packets use the shared vector's keys and records ([`interop/sendguard-email/shared-vector`](../sendguard-email/shared-vector/)), with Sokos Lee's fixture: arguments `from`, `to`, `subject` and `body`, mapped from the `approval.resolved` webhook's `from_email` and `to_email`, and `args_digest` `e3d83584a432677065e7f952c8fb6b93e2ec42b9606eb304007b683a75362d39`. Every key declares `clock_skew` 2, and the grant names SendGuard's key in `approval.by`. Both packages agree on all seven. Proposed: 2 preserved, 3 violated, 2 unresolved, and 4 move from today.
+
+| Case | What | Today | Proposed |
+|---|---|---|---|
+| S01 | approval, invocation and ESP statement carry the same `args_digest` | preserved | preserved |
+| S02 | the runner sends the edited body under the approval of the unedited one | preserved | **violated** (I8), agent |
+| S03 | the ESP's statement `args_digest` differs from the invocation's | violated (I2), transport | violated (I2), transport |
+| S04 | the approval has `args_digest`, the invocation has none | preserved | **unresolved** (I7), `args_digest` |
+| S05 | the approval binds the 4000-byte excerpt, the full 5428-byte body is sent | preserved | **violated** (I8), agent |
+| S06 | non-I-JSON numbers: invocation and statement carry `args_unbound`, no `args_digest` | preserved | **unresolved** (I7), `args_digest`, `args_unbound` |
+| S07 | an approval without `args_digest` | preserved | preserved |
+
+Today's readings come from the approval's `args_digest` being an unknown member, which Section 16 says a verifier ignores, and from the receipt carrying no message content. So S02, S04, S05 and S06 read `preserved` in every deployed verifier, as the conditions did before mechanism E. A conditional approval (E) can carry `args_digest` with the same rules. Whether S needs its own fail-closed path for deployed verifiers (a `crit` entry, or binding through the effect body) is open. Least sure: S04, which could also be read as `violated`, since the runner chose not to bind what it sent.
 
 ## Decisions to review
 
@@ -192,4 +214,4 @@ Sokos Lee reviewed A01 to A20 against SendGuard's decision logic on #243. Five c
 
 ## Credit
 
-The cases, shapes and thresholds are Sokos Lee's (SendGuard), from #238, and so is the review of A01 to A20 on #243 that A02 and A28 to A37 come from. The HAP-105..HAP-107 vectors and the `email.send` mapping note are SangHyun Hwang's. The rule that unknown standing can't move a verdict in either direction is Brennan Zambo's, from #235 and his review of #239.
+The cases, shapes and thresholds are Sokos Lee's (SendGuard), from #238, and so are the S fixture and its mapping from the webhook's `from_email` and `to_email` to the call's arguments, and so is the review of A01 to A20 on #243 that A02 and A28 to A37 come from. The HAP-105..HAP-107 vectors and the `email.send` mapping note are SangHyun Hwang's. The rule that unknown standing can't move a verdict in either direction is Brennan Zambo's, from #235 and his review of #239.
