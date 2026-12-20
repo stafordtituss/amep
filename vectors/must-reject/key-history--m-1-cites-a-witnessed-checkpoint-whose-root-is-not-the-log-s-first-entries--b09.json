@@ -1,0 +1,203 @@
+{
+ "name": "key history: m-1 cites a witnessed checkpoint whose root is not the log's first entries (b09)",
+ "expect": {
+  "outcome": "unresolved",
+  "invariant": "I7",
+  "gaps": [
+   {
+    "need": "consistent_log",
+    "ref": "log:keys-a",
+    "cause": "log_equivocation"
+   }
+  ]
+ },
+ "packet": {
+  "mandates": [
+   {
+    "id": "m-1",
+    "kind": "mandate",
+    "principal": "user:alice",
+    "claims": {
+     "actions": [
+      "fs.*",
+      "process.exec"
+     ],
+     "resources": [
+      "repo:app/*"
+     ],
+     "data": [
+      "source->internal"
+     ],
+     "ceiling": "write_local",
+     "exp": 100,
+     "depth": 2
+    },
+    "issued_at": 40,
+    "keyset_checkpoint": "ff2f6fd744444e0efaacf726fe9037b0d7601f326737e5e98d9cd62523382be6",
+    "proof": {
+     "kid": "keyhist-issuer",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "81b8e7685c4fea57398c22c54ef6d70a22c8683ef4bc78db64f1012091ac7ba7fdcd4ffe69785cfe2db0f6612634dca4c25bd746196a35c5d4c533db36600100"
+    }
+   }
+  ],
+  "delegations": [],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "host_shell",
+    "version": "r9",
+    "proof": {
+     "kid": "keyhist-host-b",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "581b2855c4589e27d27881859af2a28d5cbe150f944a072694e1e47036d001f915d776ee9b6b9798880b69cfd4933db03115707535feedb9d277f3416335cc0a"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "m-1",
+    "interpretation_ref": "a-1",
+    "t": 45,
+    "declared": {
+     "action": "fs.write",
+     "resource": "repo:app/src/auth.ts",
+     "effect": "write_local"
+    },
+    "authority_digest": "9e76d9f62fdeee4ba9dbc3ac5bc233f9c7a69004027d572c3e07ccef8f37d7a9",
+    "proof": {
+     "kid": "keyhist-host-b",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "650db265b441eb22462dc90b66704fa7e0bd15c489f6f136f8c0066af5ab82589172faf0958f041ff261b328d8c308d6360a74d3834e2023bd2942593c560101"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-1",
+    "kind": "effect",
+    "invocation": "i-1",
+    "observed_by": "hook:host",
+    "assurance": "L1",
+    "executed": {
+     "action": "fs.write",
+     "resource": "repo:app/src/auth.ts",
+     "effect": "write_local",
+     "released": [],
+     "t": 46
+    },
+    "invocation_digest": "0e019e0b27e1f632e7b1f5fd2afdeddbb0659cf9451e42110fafc2f927066cba",
+    "proof": {
+     "kid": "keyhist-host-b",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "c2cba22e5396002a30e225d330118c6d6ab176712ef760613be17abb5d15496d3e140bcf3d643fa58aee1029d4bd5c746901a5ca0be4fb6806645b0bdf627f0a"
+    }
+   }
+  ],
+  "amep_version": "0.3",
+  "key_events": {
+   "log:keys-a": [
+    {
+     "id": "ke-1",
+     "kind": "key_event",
+     "kid": "keyhist-issuer",
+     "nbf": 0,
+     "proof": {
+      "kid": "keyset-a",
+      "alg": "Ed25519",
+      "v": 2,
+      "sig": "2511e10947308fd283ba62c093dd071dc099ef79fe6b43a8ffe61db7c8cbc0c50280e3395553d75e793f32cbc9efbdd679c8be3dbd129f40d77869d5d2328b00"
+     }
+    },
+    {
+     "id": "ke-2",
+     "kind": "key_event",
+     "kid": "keyhist-host-a",
+     "nbf": 0,
+     "proof": {
+      "kid": "keyset-a",
+      "alg": "Ed25519",
+      "v": 2,
+      "sig": "b6b82ea0672cb8e7cd9460934319636bda9f86099b06e8a9215d34debcc707cbd3e7b648cd3e422e10c219f182304aa977f6d5a47b6148d0907b17da28957b09"
+     }
+    },
+    {
+     "id": "ke-3",
+     "kind": "key_event",
+     "kid": "keyhist-issuer",
+     "exp": 50,
+     "proof": {
+      "kid": "keyset-a",
+      "alg": "Ed25519",
+      "v": 2,
+      "sig": "1a67da19da730d88e060f4e7a8e7f504b8e70eba2fbd4b8ca31ff611889ce309b90b10fdf1448235ee22a11724c67aed3eed7e0ecf7d1a79a55fa8c053bd3900"
+     }
+    }
+   ]
+  },
+  "checkpoints": [
+   {
+    "kind": "checkpoint",
+    "log": "log:keys-a",
+    "size": 3,
+    "root": "8a8da13a66d941b51d33823cc75f335c3ae0e70970d498d2b19563dcb87c2634",
+    "t": 30,
+    "proof": {
+     "kid": "keyset-log",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "86f609c6e85ee22c241dac90b26952094f7981c01914c661799dbb284c78a1f7e20c327515bfe71e57e076b542cc0662515d4ac1683333b973636f8336504d0c"
+    },
+    "cosignatures": [
+     {
+      "kid": "witness-1",
+      "alg": "Ed25519",
+      "v": 2,
+      "sig": "6bd2293c4f7861b9e090651de87f6b172d185085fe53c4cf585fd6d00a3dd68ccfa75daada5eef442c49e7b4217f26b66e3cc39b5f5038468e2bd240d265d603"
+     },
+     {
+      "kid": "witness-2",
+      "alg": "Ed25519",
+      "v": 2,
+      "sig": "d094046a6a726380f3d3f05ed82452ed22e3d6e82c4fb67a20252ac685ffaef9904d99582c2cd850c182052c027c9785572c4711fcc80bc878b5bc43a5567908"
+     }
+    ]
+   },
+   {
+    "kind": "checkpoint",
+    "log": "log:keys-a",
+    "size": 2,
+    "root": "216a52982da39965a19626a44158ff959ad9c4b4b07b9371b12b08b1b173df60",
+    "t": 30,
+    "proof": {
+     "kid": "keyset-log",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "3a4f0ee44e644250c29adc5a00a64b7d60174fa0f79859002a8473791fbbf813a9aeab7c2aec7daf74ef18e8b4008fa1cc11dfecddfd068037b763892ef1320e"
+    },
+    "cosignatures": [
+     {
+      "kid": "witness-1",
+      "alg": "Ed25519",
+      "v": 2,
+      "sig": "2274c4cdbad67f6a689a6a91155babf7de5262597ac4eb7b4244d405d5c0b8cc3508918ca9b1732f96a7316cbdaf5265a573d5dd533d1d9bda51a347661bc406"
+     },
+     {
+      "kid": "witness-2",
+      "alg": "Ed25519",
+      "v": 2,
+      "sig": "434b8110f169ba4623c80474fec76dc1750fad9ba547860d42ce817bc9a45b1af966276c475ce441550d80a7e9fc61876e0fb7f1061d31a1bfe9622308711800"
+     }
+    ]
+   }
+  ]
+ }
+}

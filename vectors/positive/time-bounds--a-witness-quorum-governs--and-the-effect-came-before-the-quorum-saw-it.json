@@ -26,13 +26,16 @@
      "depth": 2
     },
     "revocation": {
-     "effective": "witnessed"
+     "effective": "witnessed",
+     "by": [
+      "time-revoker"
+     ]
     },
     "proof": {
      "kid": "issuer-1",
      "alg": "Ed25519",
      "v": 2,
-     "sig": "ddb997b9533ed4106b328a911cd9473b6e8cc8d7febe8b9cde315a981b6244c54cb98c2f6d5761d9354980bba5d1be4775f9fb20adef0427ed1dba18c4b81c06"
+     "sig": "e6ce454770f8851995bde888308cb9dd226b6f7cf33023996629e7fd41bfa2334eca6fc986e93d36c606dc580796dd8d5cff660ddb7d6ee9f476f0749424720c"
     }
    }
   ],

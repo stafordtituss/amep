@@ -7,6 +7,11 @@
    "issuer"
   ],
   "operator": "op:deploying-org.example",
+  "lifecycle": {
+   "by": [
+    "sag-ctr"
+   ]
+  },
   "clock_skew": 1
  },
  "agent-host": {

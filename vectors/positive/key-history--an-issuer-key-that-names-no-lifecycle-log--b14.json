@@ -1,0 +1,103 @@
+{
+ "name": "key history: an issuer key that names no lifecycle log (b14)",
+ "expect": {
+  "outcome": "preserved",
+  "invariant": "-",
+  "interval_basis": {
+   "keyhist-issuer-unlogged": "keyset",
+   "keyhist-host-b": "keyset"
+  }
+ },
+ "packet": {
+  "mandates": [
+   {
+    "id": "m-1",
+    "kind": "mandate",
+    "principal": "user:alice",
+    "claims": {
+     "actions": [
+      "fs.*",
+      "process.exec"
+     ],
+     "resources": [
+      "repo:app/*"
+     ],
+     "data": [
+      "source->internal"
+     ],
+     "ceiling": "write_local",
+     "exp": 100,
+     "depth": 2
+    },
+    "issued_at": 40,
+    "proof": {
+     "kid": "keyhist-issuer-unlogged",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "c56ac4858c3e1d45dd3a95e15ab5ae24b5748c4f73bc8f773f3d8b5e1786f091ab6e7cf8068ee35e99f2b2efcb5bf8dcb80a96618cc21ecb8f74e502385ffc06"
+    }
+   }
+  ],
+  "delegations": [],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "host_shell",
+    "version": "r9",
+    "proof": {
+     "kid": "keyhist-host-b",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "581b2855c4589e27d27881859af2a28d5cbe150f944a072694e1e47036d001f915d776ee9b6b9798880b69cfd4933db03115707535feedb9d277f3416335cc0a"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "m-1",
+    "interpretation_ref": "a-1",
+    "t": 45,
+    "declared": {
+     "action": "fs.write",
+     "resource": "repo:app/src/auth.ts",
+     "effect": "write_local"
+    },
+    "authority_digest": "e1a07fce4c6d53cddb5a1264fe16e6d2ada905194e45e72c3d5c285c64c5c641",
+    "proof": {
+     "kid": "keyhist-host-b",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "a32496f7d68020b62a7236510500d391e9d60419df401a1a1c56d767b305cd6b7a711c9004ba5cc9da975c246f47134c7d6fa879c627de23948b371626ed2900"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-1",
+    "kind": "effect",
+    "invocation": "i-1",
+    "observed_by": "hook:host",
+    "assurance": "L1",
+    "executed": {
+     "action": "fs.write",
+     "resource": "repo:app/src/auth.ts",
+     "effect": "write_local",
+     "released": [],
+     "t": 46
+    },
+    "invocation_digest": "6d01ae50b9c003db2fc7cb1d071c06cbb4d51d08dcbd9dc3a4e92051f0308df1",
+    "proof": {
+     "kid": "keyhist-host-b",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "9925cc621aa05fbab5b348192bef1e1ce292d49f24fedfb6513de4cae73f81a5241762ec09c45768abd1da1ea50c64d0b9c165e72f525ea84ce68122e300a307"
+    }
+   }
+  ],
+  "amep_version": "0.3"
+ }
+}

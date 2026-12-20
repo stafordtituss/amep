@@ -1,0 +1,154 @@
+{
+ "name": "key interval edge: a grant within its key's declared skew before an nbf its lifecycle log shows (c15)",
+ "expect": {
+  "outcome": "unresolved",
+  "invariant": "I7",
+  "gaps": [
+   {
+    "need": "signature",
+    "ref": "m-1",
+    "cause": "key_interval_edge",
+    "edge": "nbf",
+    "bound": 1,
+    "basis": "declared",
+    "apparent_order": "before",
+    "margin": 0.5
+   }
+  ]
+ },
+ "packet": {
+  "mandates": [
+   {
+    "id": "m-1",
+    "kind": "mandate",
+    "principal": "user:alice",
+    "claims": {
+     "actions": [
+      "fs.*",
+      "process.exec"
+     ],
+     "resources": [
+      "repo:app/*"
+     ],
+     "data": [
+      "source->internal"
+     ],
+     "ceiling": "write_local",
+     "exp": 100,
+     "depth": 2
+    },
+    "issued_at": 19.5,
+    "proof": {
+     "kid": "edge-issuer-logged",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "c2bcc8008bb22f5fa5947a9e9cf9ad9e5f26858f7db284552ca9854ba1779d17b221755551e74bf85c286d096cc0211a87549e5a35e591ea0dbe2e9ea1a03703"
+    }
+   }
+  ],
+  "delegations": [],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "host_shell",
+    "version": "r9",
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "39a6a8663dcd45b7c212805d517d108e3864048bd5b8146837d1d638a4138dca2ed75e828946f9e33e507e9c2efc26a71c216a2e698d868963db309d5523380c"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "m-1",
+    "interpretation_ref": "a-1",
+    "t": 30,
+    "declared": {
+     "action": "fs.write",
+     "resource": "repo:app/src/auth.ts",
+     "effect": "write_local"
+    },
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "ba87b183cb8354d390b7fc1bb331695bc7a41b22763d5603a9ddec5f19cfd9380bf3364af75a1066fd933ef5349501e6e244bf2a229cf4e68da02b1f08d6210a"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-1",
+    "kind": "effect",
+    "invocation": "i-1",
+    "observed_by": "hook:host",
+    "assurance": "L1",
+    "executed": {
+     "action": "fs.write",
+     "resource": "repo:app/src/auth.ts",
+     "effect": "write_local",
+     "released": [],
+     "t": 31
+    },
+    "proof": {
+     "kid": "observer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "1a891444ade0177806a22524bfc8f60f324f03349247195d2dbbb9ec96f0a35121e5a6817126c987ac30d23efb774e108d7ff45253588964527d38e22052650f"
+    }
+   }
+  ],
+  "amep_version": "0.3",
+  "key_events": {
+   "log:keys-a": [
+    {
+     "id": "ke-1",
+     "kind": "key_event",
+     "kid": "edge-issuer-logged",
+     "nbf": 20,
+     "proof": {
+      "kid": "keyset-a",
+      "alg": "Ed25519",
+      "v": 2,
+      "sig": "93b79b26c90fb8c5cd949d607401d199279b337afc8f9a72c123c2b492a8d2dfd7f53e72079ff96946c9f2ad3d472a2fb3b98b003ed101c0bc4e6bd60d8c2207"
+     }
+    }
+   ]
+  },
+  "checkpoints": [
+   {
+    "kind": "checkpoint",
+    "log": "log:keys-a",
+    "size": 1,
+    "root": "d3eacc89f93c51b2c0695bd1ede450716012feb0e4cd279f93f10f47fea6d634",
+    "t": 30,
+    "proof": {
+     "kid": "keyset-log",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "1d9e2f09b191f71c5c3f601b62e88493b8cf0d46e204ce00a958d054c4f3d2c4e527fc77f210150e46cf5f333e867aceac981cbd55a384ef5f2efb2c928eae0b"
+    },
+    "cosignatures": [
+     {
+      "kid": "witness-1",
+      "alg": "Ed25519",
+      "v": 2,
+      "sig": "4e48af8d6d4ae4db745dc7fcbbd8b9e749b547ac2c19a5584114376bdaf7914fba89628286daf73806b8d71c75b586fc536303fc1245ef306bc056f1eb88f200"
+     },
+     {
+      "kid": "witness-2",
+      "alg": "Ed25519",
+      "v": 2,
+      "sig": "fb3932f3577cb048b4a00ab33954f7cc0c30cad91977ce19a4afa51d875f7d99a5e7435fe80c4d87ce477b32e9c341995dbd33ee7fe0e43b6c220263e821c704"
+     }
+    ]
+   }
+  ]
+ }
+}

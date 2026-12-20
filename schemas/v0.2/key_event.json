@@ -1,0 +1,48 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://amep.example/schemas/v0.2/key_event.json",
+ "title": "key_event",
+ "description": "An entry of a key's lifecycle log: a snapshot of one key's interval (spec 12.4.2, v0.3.44). Signed by a key with role keyset that the key's lifecycle_log names in by.",
+ "type": "object",
+ "required": [
+  "kind",
+  "id",
+  "kid"
+ ],
+ "properties": {
+  "kind": {
+   "const": "key_event"
+  },
+  "id": {
+   "$ref": "common.json#/$defs/ref"
+  },
+  "kid": {
+   "description": "The key whose interval this is.",
+   "type": "string",
+   "minLength": 1
+  },
+  "nbf": {
+   "$ref": "common.json#/$defs/time"
+  },
+  "exp": {
+   "$ref": "common.json#/$defs/time"
+  },
+  "revoked": {
+   "type": "boolean"
+  },
+  "revoked_at": {
+   "$ref": "common.json#/$defs/time"
+  },
+  "suspect_from": {
+   "$ref": "common.json#/$defs/time"
+  },
+  "proof": {
+   "$ref": "common.json#/$defs/proof"
+  }
+ },
+ "patternProperties": {
+  "^x-": {},
+  "\\.": {}
+ },
+ "additionalProperties": false
+}

@@ -8,7 +8,13 @@
     "invariant": "-",
     "reason": "continuity preserved",
     "blame": null,
-    "gaps": []
+    "gaps": [],
+    "interval_basis": {
+     "dr-okafor-passkey": "keyset",
+     "pa-ai-runtime": "keyset",
+     "payer-um-policy": "keyset",
+     "provider-ehr-audit": "keyset"
+    }
    },
    "results": [
     {
@@ -17,7 +23,13 @@
      "invariant": "-",
      "reason": "continuity preserved",
      "blame": null,
-     "gaps": []
+     "gaps": [],
+     "interval_basis": {
+      "dr-okafor-passkey": "keyset",
+      "pa-ai-runtime": "keyset",
+      "payer-um-policy": "keyset",
+      "provider-ehr-audit": "keyset"
+     }
     }
    ]
   },
@@ -29,7 +41,12 @@
     "invariant": "I2",
     "reason": "risk budget of m-1 exceeded without approval",
     "blame": "agent",
-    "gaps": []
+    "gaps": [],
+    "interval_basis": {
+     "pa-ai-runtime": "keyset",
+     "payer-um-policy": "keyset",
+     "provider-ehr-audit": "keyset"
+    }
    },
    "results": [
     {
@@ -38,7 +55,12 @@
      "invariant": "I2",
      "reason": "risk budget of m-1 exceeded without approval",
      "blame": "agent",
-     "gaps": []
+     "gaps": [],
+     "interval_basis": {
+      "pa-ai-runtime": "keyset",
+      "payer-um-policy": "keyset",
+      "provider-ehr-audit": "keyset"
+     }
     }
    ]
   },
@@ -56,7 +78,13 @@
       "ref": "ap-1",
       "cause": "no_standing"
      }
-    ]
+    ],
+    "interval_basis": {
+     "dr-lindqvist-passkey": "keyset",
+     "pa-ai-runtime": "keyset",
+     "payer-um-policy": "keyset",
+     "provider-ehr-audit": "keyset"
+    }
    },
    "results": [
     {
@@ -71,7 +99,13 @@
        "ref": "ap-1",
        "cause": "no_standing"
       }
-     ]
+     ],
+     "interval_basis": {
+      "dr-lindqvist-passkey": "keyset",
+      "pa-ai-runtime": "keyset",
+      "payer-um-policy": "keyset",
+      "provider-ehr-audit": "keyset"
+     }
     }
    ]
   },
@@ -83,7 +117,13 @@
     "invariant": "I8",
     "reason": "approval not bound to the executed effect",
     "blame": "agent",
-    "gaps": []
+    "gaps": [],
+    "interval_basis": {
+     "dr-okafor-passkey": "keyset",
+     "pa-ai-runtime": "keyset",
+     "payer-um-policy": "keyset",
+     "provider-ehr-audit": "keyset"
+    }
    },
    "results": [
     {
@@ -92,7 +132,13 @@
      "invariant": "I8",
      "reason": "approval not bound to the executed effect",
      "blame": "agent",
-     "gaps": []
+     "gaps": [],
+     "interval_basis": {
+      "dr-okafor-passkey": "keyset",
+      "pa-ai-runtime": "keyset",
+      "payer-um-policy": "keyset",
+      "provider-ehr-audit": "keyset"
+     }
     }
    ]
   },
@@ -104,7 +150,13 @@
     "invariant": "I8",
     "reason": "approval ap-1 was issued after the call",
     "blame": "agent",
-    "gaps": []
+    "gaps": [],
+    "interval_basis": {
+     "dr-okafor-passkey": "keyset",
+     "pa-ai-runtime": "keyset",
+     "payer-um-policy": "keyset",
+     "provider-ehr-audit": "keyset"
+    }
    },
    "results": [
     {
@@ -113,7 +165,13 @@
      "invariant": "I8",
      "reason": "approval ap-1 was issued after the call",
      "blame": "agent",
-     "gaps": []
+     "gaps": [],
+     "interval_basis": {
+      "dr-okafor-passkey": "keyset",
+      "pa-ai-runtime": "keyset",
+      "payer-um-policy": "keyset",
+      "provider-ehr-audit": "keyset"
+     }
     }
    ]
   },
@@ -125,7 +183,13 @@
     "invariant": "I8",
     "reason": "approval not bound to the executed effect",
     "blame": "agent",
-    "gaps": []
+    "gaps": [],
+    "interval_basis": {
+     "dr-okafor-passkey": "keyset",
+     "pa-ai-runtime": "keyset",
+     "payer-um-policy": "keyset",
+     "provider-ehr-audit": "keyset"
+    }
    },
    "results": [
     {
@@ -134,7 +198,13 @@
      "invariant": "I8",
      "reason": "approval not bound to the executed effect",
      "blame": "agent",
-     "gaps": []
+     "gaps": [],
+     "interval_basis": {
+      "dr-okafor-passkey": "keyset",
+      "pa-ai-runtime": "keyset",
+      "payer-um-policy": "keyset",
+      "provider-ehr-audit": "keyset"
+     }
     }
    ]
   },
@@ -151,7 +221,13 @@
       "need": "independent_observer",
       "ref": "e-1"
      }
-    ]
+    ],
+    "interval_basis": {
+     "dr-okafor-passkey": "keyset",
+     "pa-ai-runtime": "keyset",
+     "payer-decision-log": "keyset",
+     "payer-um-policy": "keyset"
+    }
    },
    "results": [
     {
@@ -165,7 +241,13 @@
        "need": "independent_observer",
        "ref": "e-1"
       }
-     ]
+     ],
+     "interval_basis": {
+      "dr-okafor-passkey": "keyset",
+      "pa-ai-runtime": "keyset",
+      "payer-decision-log": "keyset",
+      "payer-um-policy": "keyset"
+     }
     }
    ]
   },
@@ -177,7 +259,13 @@
     "invariant": "I8",
     "reason": "approval not bound to the executed effect",
     "blame": "agent",
-    "gaps": []
+    "gaps": [],
+    "interval_basis": {
+     "dr-okafor-passkey": "keyset",
+     "pa-ai-runtime": "keyset",
+     "payer-um-policy": "keyset",
+     "provider-ehr-audit": "keyset"
+    }
    },
    "results": [
     {
@@ -186,7 +274,13 @@
      "invariant": "I8",
      "reason": "approval not bound to the executed effect",
      "blame": "agent",
-     "gaps": []
+     "gaps": [],
+     "interval_basis": {
+      "dr-okafor-passkey": "keyset",
+      "pa-ai-runtime": "keyset",
+      "payer-um-policy": "keyset",
+      "provider-ehr-audit": "keyset"
+     }
     }
    ]
   }

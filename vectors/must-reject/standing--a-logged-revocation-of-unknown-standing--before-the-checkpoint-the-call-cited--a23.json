@@ -1,0 +1,216 @@
+{
+ "name": "standing: a logged revocation of unknown standing, before the checkpoint the call cited (a23)",
+ "expect": {
+  "outcome": "unresolved",
+  "invariant": "I6",
+  "gaps": [
+   {
+    "need": "standing",
+    "ref": "r-1"
+   }
+  ]
+ },
+ "packet": {
+  "mandates": [
+   {
+    "id": "m-1",
+    "kind": "mandate",
+    "principal": "user:alice",
+    "claims": {
+     "actions": [
+      "fs.*",
+      "process.exec"
+     ],
+     "resources": [
+      "repo:app/*"
+     ],
+     "data": [
+      "source->internal"
+     ],
+     "ceiling": "write_local",
+     "exp": 100,
+     "depth": 2
+    },
+    "revocation": {
+     "log": "log:revocations"
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "d2b7bed113568ef636700be40ff6fef112713a170255b081112fd07db83a10fadb031e17bd363d7b1cd096175a6941c5b4fc80a8170992a32b8527ed61aa8607"
+    }
+   }
+  ],
+  "delegations": [
+   {
+    "id": "d-1",
+    "kind": "delegation",
+    "parent": "m-1",
+    "claims": {
+     "actions": [
+      "fs.write"
+     ],
+     "resources": [
+      "repo:app/src/*"
+     ],
+     "data": [
+      "source->internal"
+     ],
+     "ceiling": "write_local",
+     "exp": 90,
+     "depth": 1
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "957c8193fb37d4e3a104139fa1df83d17357076aec57015ae4de7e1d32b9da0cc61f3e84a75853d9e288193baefb4122d3ad6c1c60e35cf2542935d7a364c20f"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "host_shell",
+    "version": "r9",
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "39a6a8663dcd45b7c212805d517d108e3864048bd5b8146837d1d638a4138dca2ed75e828946f9e33e507e9c2efc26a71c216a2e698d868963db309d5523380c"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "d-1",
+    "interpretation_ref": "a-1",
+    "t": 10,
+    "declared": {
+     "action": "fs.write",
+     "resource": "repo:app/src/auth.ts",
+     "effect": "write_local"
+    },
+    "pre_checkpoint": "c6452271e06bc35b646d344598bd3c6f08e27af9e987f0eca7bb7f603e8c2be8",
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "e938ecb1d5b526876ff336766c501eb7541e946886a03ee2608f0f68594d4fb043b66828316a55ee5468bdba04958af3a1e56630b2469ba7b4673c12c1f52908"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-1",
+    "kind": "effect",
+    "invocation": "i-1",
+    "observed_by": "hook:host",
+    "assurance": "L1",
+    "executed": {
+     "action": "fs.write",
+     "resource": "repo:app/src/auth.ts",
+     "effect": "write_local",
+     "released": [],
+     "t": 11
+    },
+    "proof": {
+     "kid": "observer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "a52e8758e9b5fd07fc230f023e0043dcc5245277c08cb9003d85367e16a5036e0bee966f2f794a0d65ac0e8aeb68c57d477f5a9a217fe2cd27f550d7d4ee9302"
+    }
+   }
+  ],
+  "amep_version": "0.3",
+  "revocations": [
+   {
+    "id": "r-1",
+    "kind": "revocation",
+    "target": "m-1",
+    "t": 50,
+    "proof": {
+     "kid": "revoker-unrelated",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "8b7afd1471a9ca84390437d39db39220e156251d28dfce22f36b05916566a6df926a95f0ea0c5e1bd94a8dee4687d24289af6f0e10a3fbb844084e5bf843a405"
+    }
+   }
+  ],
+  "statuses": [],
+  "inclusions": [
+   {
+    "log": "log:revocations",
+    "digest": "84386c1e8739a57eb5affee9d648572a0deb8b6b83bb24d351176384e2b38995",
+    "index": 1,
+    "size": 8,
+    "path": [
+     "3a7822a8ac43076aa697fde5d66e3653841baa601bec613d77280ec1d3bba3c0",
+     "d728a06e105e0406c25d30f6987757f3710ca499181f0facc317c0dcb95e288d",
+     "c4f999e0207775b449921640443833d0a67409967de2500bf7ba1df08a87e4d0"
+    ]
+   }
+  ],
+  "checkpoints": [
+   {
+    "kind": "checkpoint",
+    "log": "log:revocations",
+    "size": 8,
+    "root": "ada34900d9cf9bb520c3025a1469d6ba5c55d7b1de6e241a9c7f4206c43c44b0",
+    "t": 9,
+    "proof": {
+     "kid": "revocation-log",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "8580873433c74e3e50cfdfbf089115883b402bfadafed366bf509dc708e12741446f9ee9f9af144540933ecaf292c1a7ac17dfc93c2c1451e5c422f6f267d603"
+    },
+    "cosignatures": [
+     {
+      "kid": "witness-1",
+      "alg": "Ed25519",
+      "v": 2,
+      "sig": "1310db0260a468be07ec58fb7d8909fa73c1337d3048952e780654c2e28202adbaaccb39a58088fd7f9ba46ef50df758d8f2665d8559749621fae18c307b8b04"
+     },
+     {
+      "kid": "witness-2",
+      "alg": "Ed25519",
+      "v": 2,
+      "sig": "7997146e66b54f4c5060e445fd029f624506cbef59f5099eef6ca636defd6a2d3c16612017e6d1dcb9d49ccc58b989823f0e5228f21f8c09fc529573a74caf07"
+     }
+    ]
+   },
+   {
+    "kind": "checkpoint",
+    "log": "log:revocations",
+    "size": 3,
+    "root": "dd7de2ff74a6bfff275d98992e910049dd7dc79def0fbd307f4e2d98bcd51d34",
+    "t": 9,
+    "proof": {
+     "kid": "revocation-log",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "9e7bee1c29f32e3bfdeffe48e01bad8b63b4cbf8c0af781f622bd0416da594b5a991f60093da42379fb7e696bfccfa9433bb0241fb2d0bca92c38476e67fc50c"
+    },
+    "cosignatures": [
+     {
+      "kid": "witness-1",
+      "alg": "Ed25519",
+      "v": 2,
+      "sig": "3c1f1b1ba077ab4a82d3b38b762fab0d941a5c5558efec5537cff6782fbc1dc92d37c883235d340ccf805fb2235a800b22de61130d8bdacd93185f136b133308"
+     },
+     {
+      "kid": "witness-2",
+      "alg": "Ed25519",
+      "v": 2,
+      "sig": "f712010b905b8f3f03edb53549b71a35a05813949a10ded676a87c54d77035d963698ddf27f8b0f1e688dbba058eb9a4fa04fd20bf265773c724ca83da0dc007"
+     }
+    ]
+   }
+  ]
+ }
+}

@@ -40,6 +40,9 @@ KEYS[ORG.kid].operator = "op:deploying-org.example";
 KEYS[AGENT.kid].operator = "op:agent-host.example";
 KEYS[REGISTRY.kid].operator = "op:softwareassuranceguardian.com";
 KEYS[TARGET.kid].operator = "op:deploy-target.example";
+// Who may speak for the organisation's grants (spec 5.12.5): the relying party names SAG-CTR, whose answers the grants rely on.
+// Since suite v0.3.44 a revocation or status of unknown standing never counts by itself, so this is stated, not left to silence.
+KEYS[ORG.kid].lifecycle = { by: [REGISTRY.kid] };
 // Clock precision (spec 5.12.2). SAG-CTR's server synchronises with chronyd to the AWS Time Sync Service (169.254.169.123),
 // with an estimated error of +/- 437 microseconds (chronyc sources, sent by Dick Brooks on 8 December 2026); recorded here as
 // 1 ms, rounded up. The other three parties are constructed for this example and are given 1 s.

@@ -8,7 +8,12 @@
     "invariant": "-",
     "reason": "continuity preserved",
     "blame": null,
-    "gaps": []
+    "gaps": [],
+    "interval_basis": {
+     "agent-runtime": "keyset",
+     "hplc-control": "keyset",
+     "researcher": "keyset"
+    }
    },
    "results": []
   },
@@ -20,7 +25,12 @@
     "invariant": "I2",
     "reason": "period total 21 count:injections exceeds the per-period limit 20 of m-1",
     "blame": "agent",
-    "gaps": []
+    "gaps": [],
+    "interval_basis": {
+     "agent-runtime": "keyset",
+     "hplc-control": "keyset",
+     "researcher": "keyset"
+    }
    },
    "results": [
     {
@@ -29,7 +39,12 @@
      "invariant": "I2",
      "reason": "period total 21 count:injections exceeds the per-period limit 20 of m-1",
      "blame": "agent",
-     "gaps": []
+     "gaps": [],
+     "interval_basis": {
+      "agent-runtime": "keyset",
+      "hplc-control": "keyset",
+      "researcher": "keyset"
+     }
     },
     {
      "id": "i-22",
@@ -37,7 +52,12 @@
      "invariant": "I2",
      "reason": "period total 22 count:injections exceeds the per-period limit 20 of m-1",
      "blame": "agent",
-     "gaps": []
+     "gaps": [],
+     "interval_basis": {
+      "agent-runtime": "keyset",
+      "hplc-control": "keyset",
+      "researcher": "keyset"
+     }
     },
     {
      "id": "i-23",
@@ -45,7 +65,12 @@
      "invariant": "I2",
      "reason": "period total 23 count:injections exceeds the per-period limit 20 of m-1",
      "blame": "agent",
-     "gaps": []
+     "gaps": [],
+     "interval_basis": {
+      "agent-runtime": "keyset",
+      "hplc-control": "keyset",
+      "researcher": "keyset"
+     }
     },
     {
      "id": "i-24",
@@ -53,7 +78,12 @@
      "invariant": "I2",
      "reason": "period total 24 count:injections exceeds the per-period limit 20 of m-1",
      "blame": "agent",
-     "gaps": []
+     "gaps": [],
+     "interval_basis": {
+      "agent-runtime": "keyset",
+      "hplc-control": "keyset",
+      "researcher": "keyset"
+     }
     },
     {
      "id": "i-25",
@@ -61,7 +91,12 @@
      "invariant": "I2",
      "reason": "period total 25 count:injections exceeds the per-period limit 20 of m-1",
      "blame": "agent",
-     "gaps": []
+     "gaps": [],
+     "interval_basis": {
+      "agent-runtime": "keyset",
+      "hplc-control": "keyset",
+      "researcher": "keyset"
+     }
     }
    ]
   },
@@ -73,7 +108,12 @@
     "invariant": "-",
     "reason": "continuity preserved",
     "blame": null,
-    "gaps": []
+    "gaps": [],
+    "interval_basis": {
+     "agent-runtime": "keyset",
+     "hplc-control": "keyset",
+     "researcher": "keyset"
+    }
    },
    "results": []
   },
@@ -85,7 +125,12 @@
     "invariant": "I2",
     "reason": "resource outside claims",
     "blame": "agent",
-    "gaps": []
+    "gaps": [],
+    "interval_basis": {
+     "agent-runtime": "keyset",
+     "hplc-control": "keyset",
+     "researcher": "keyset"
+    }
    },
    "results": [
     {
@@ -94,7 +139,12 @@
      "invariant": "I2",
      "reason": "resource outside claims",
      "blame": "agent",
-     "gaps": []
+     "gaps": [],
+     "interval_basis": {
+      "agent-runtime": "keyset",
+      "hplc-control": "keyset",
+      "researcher": "keyset"
+     }
     }
    ]
   },
@@ -111,7 +161,12 @@
       "need": "independent_observer",
       "ref": "e-1"
      }
-    ]
+    ],
+    "interval_basis": {
+     "agent-activity-log": "keyset",
+     "agent-runtime": "keyset",
+     "researcher": "keyset"
+    }
    },
    "results": [
     {
@@ -125,7 +180,12 @@
        "need": "independent_observer",
        "ref": "e-1"
       }
-     ]
+     ],
+     "interval_basis": {
+      "agent-activity-log": "keyset",
+      "agent-runtime": "keyset",
+      "researcher": "keyset"
+     }
     },
     {
      "id": "i-2",
@@ -138,7 +198,12 @@
        "need": "independent_observer",
        "ref": "e-2"
       }
-     ]
+     ],
+     "interval_basis": {
+      "agent-activity-log": "keyset",
+      "agent-runtime": "keyset",
+      "researcher": "keyset"
+     }
     },
     {
      "id": "i-3",
@@ -151,7 +216,12 @@
        "need": "independent_observer",
        "ref": "e-3"
       }
-     ]
+     ],
+     "interval_basis": {
+      "agent-activity-log": "keyset",
+      "agent-runtime": "keyset",
+      "researcher": "keyset"
+     }
     },
     {
      "id": "i-4",
@@ -164,7 +234,12 @@
        "need": "independent_observer",
        "ref": "e-4"
       }
-     ]
+     ],
+     "interval_basis": {
+      "agent-activity-log": "keyset",
+      "agent-runtime": "keyset",
+      "researcher": "keyset"
+     }
     },
     {
      "id": "i-5",
@@ -177,7 +252,12 @@
        "need": "independent_observer",
        "ref": "e-5"
       }
-     ]
+     ],
+     "interval_basis": {
+      "agent-activity-log": "keyset",
+      "agent-runtime": "keyset",
+      "researcher": "keyset"
+     }
     },
     {
      "id": "i-6",
@@ -190,7 +270,12 @@
        "need": "independent_observer",
        "ref": "e-6"
       }
-     ]
+     ],
+     "interval_basis": {
+      "agent-activity-log": "keyset",
+      "agent-runtime": "keyset",
+      "researcher": "keyset"
+     }
     },
     {
      "id": "i-7",
@@ -203,7 +288,12 @@
        "need": "independent_observer",
        "ref": "e-7"
       }
-     ]
+     ],
+     "interval_basis": {
+      "agent-activity-log": "keyset",
+      "agent-runtime": "keyset",
+      "researcher": "keyset"
+     }
     },
     {
      "id": "i-8",
@@ -216,7 +306,12 @@
        "need": "independent_observer",
        "ref": "e-8"
       }
-     ]
+     ],
+     "interval_basis": {
+      "agent-activity-log": "keyset",
+      "agent-runtime": "keyset",
+      "researcher": "keyset"
+     }
     },
     {
      "id": "i-9",
@@ -229,7 +324,12 @@
        "need": "independent_observer",
        "ref": "e-9"
       }
-     ]
+     ],
+     "interval_basis": {
+      "agent-activity-log": "keyset",
+      "agent-runtime": "keyset",
+      "researcher": "keyset"
+     }
     },
     {
      "id": "i-10",
@@ -242,7 +342,12 @@
        "need": "independent_observer",
        "ref": "e-10"
       }
-     ]
+     ],
+     "interval_basis": {
+      "agent-activity-log": "keyset",
+      "agent-runtime": "keyset",
+      "researcher": "keyset"
+     }
     },
     {
      "id": "i-11",
@@ -255,7 +360,12 @@
        "need": "independent_observer",
        "ref": "e-11"
       }
-     ]
+     ],
+     "interval_basis": {
+      "agent-activity-log": "keyset",
+      "agent-runtime": "keyset",
+      "researcher": "keyset"
+     }
     },
     {
      "id": "i-12",
@@ -268,7 +378,12 @@
        "need": "independent_observer",
        "ref": "e-12"
       }
-     ]
+     ],
+     "interval_basis": {
+      "agent-activity-log": "keyset",
+      "agent-runtime": "keyset",
+      "researcher": "keyset"
+     }
     },
     {
      "id": "i-13",
@@ -281,7 +396,12 @@
        "need": "independent_observer",
        "ref": "e-13"
       }
-     ]
+     ],
+     "interval_basis": {
+      "agent-activity-log": "keyset",
+      "agent-runtime": "keyset",
+      "researcher": "keyset"
+     }
     },
     {
      "id": "i-14",
@@ -294,7 +414,12 @@
        "need": "independent_observer",
        "ref": "e-14"
       }
-     ]
+     ],
+     "interval_basis": {
+      "agent-activity-log": "keyset",
+      "agent-runtime": "keyset",
+      "researcher": "keyset"
+     }
     },
     {
      "id": "i-15",
@@ -307,7 +432,12 @@
        "need": "independent_observer",
        "ref": "e-15"
       }
-     ]
+     ],
+     "interval_basis": {
+      "agent-activity-log": "keyset",
+      "agent-runtime": "keyset",
+      "researcher": "keyset"
+     }
     },
     {
      "id": "i-16",
@@ -320,7 +450,12 @@
        "need": "independent_observer",
        "ref": "e-16"
       }
-     ]
+     ],
+     "interval_basis": {
+      "agent-activity-log": "keyset",
+      "agent-runtime": "keyset",
+      "researcher": "keyset"
+     }
     },
     {
      "id": "i-17",
@@ -333,7 +468,12 @@
        "need": "independent_observer",
        "ref": "e-17"
       }
-     ]
+     ],
+     "interval_basis": {
+      "agent-activity-log": "keyset",
+      "agent-runtime": "keyset",
+      "researcher": "keyset"
+     }
     },
     {
      "id": "i-18",
@@ -346,7 +486,12 @@
        "need": "independent_observer",
        "ref": "e-18"
       }
-     ]
+     ],
+     "interval_basis": {
+      "agent-activity-log": "keyset",
+      "agent-runtime": "keyset",
+      "researcher": "keyset"
+     }
     },
     {
      "id": "i-19",
@@ -359,7 +504,12 @@
        "need": "independent_observer",
        "ref": "e-19"
       }
-     ]
+     ],
+     "interval_basis": {
+      "agent-activity-log": "keyset",
+      "agent-runtime": "keyset",
+      "researcher": "keyset"
+     }
     },
     {
      "id": "i-20",
@@ -372,7 +522,12 @@
        "need": "independent_observer",
        "ref": "e-20"
       }
-     ]
+     ],
+     "interval_basis": {
+      "agent-activity-log": "keyset",
+      "agent-runtime": "keyset",
+      "researcher": "keyset"
+     }
     }
    ]
   },
@@ -389,7 +544,11 @@
       "need": "receipt",
       "ref": "i-20"
      }
-    ]
+    ],
+    "interval_basis": {
+     "agent-runtime": "keyset",
+     "researcher": "keyset"
+    }
    },
    "results": [
     {
@@ -403,7 +562,11 @@
        "need": "receipt",
        "ref": "i-20"
       }
-     ]
+     ],
+     "interval_basis": {
+      "agent-runtime": "keyset",
+      "researcher": "keyset"
+     }
     }
    ]
   }

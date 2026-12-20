@@ -86,7 +86,8 @@
       "timestamp",
       "beacon",
       "forwarder",
-      "binder"
+      "binder",
+      "keyset"
      ]
     }
    },
@@ -215,6 +216,29 @@
      "threshold": {
       "type": "integer",
       "minimum": 1
+     }
+    }
+   },
+   "lifecycle_log": {
+    "description": "The witnessed log of this key's lifecycle, and the keys (role keyset) whose events in it count (spec 12.4.2, v0.3.44).",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "log",
+     "by"
+    ],
+    "properties": {
+     "log": {
+      "type": "string",
+      "minLength": 1
+     },
+     "by": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+       "type": "string",
+       "minLength": 1
+      }
      }
     }
    },

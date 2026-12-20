@@ -14,6 +14,8 @@ def obj(title, desc, required, props, kind=None):
     if kind:
         props = {"kind": {"const": kind}, **props}
         required = ["kind", *required]
+        if "proof" in props and kind not in ("checkpoint", "key_event"):   # spec 12.4.2 (v0.3.44): any signed record may cite one
+            props = {**props, "keyset_checkpoint": {"description": "Digest of a checkpoint of the signing key's lifecycle log, without proof and cosignatures: the record's nbf and exp are the ones as of it, where the verifier can check it against the witnessed log (spec 12.4.2, v0.3.44).", "type": "string"}}
     return {"$schema": "https://json-schema.org/draft/2020-12/schema", "$id": BASE + title + ".json", "title": title,
             "description": desc, "type": "object", "required": required, "properties": props,
             "patternProperties": EXT, "additionalProperties": False}
@@ -320,6 +322,9 @@ schemas["timestamp"] = obj("timestamp", "A signed statement that a record existe
 schemas["witnessing"] = obj("witnessing", "A witness's signed statement that it had seen a checkpoint by a time (spec 5.12.11, v0.3.33). Signed by role witness.",
     ["checkpoint", "t"], {"checkpoint": {"description": "Digest of the checkpoint, without its proof and cosignatures.", "type": "string", "pattern": "^[0-9a-f]{64}$"},
     "t": ref("time"), "proof": ref("proof")}, "witnessing")
+schemas["key_event"] = obj("key_event", "An entry of a key's lifecycle log: a snapshot of one key's interval (spec 12.4.2, v0.3.44). Signed by a key with role keyset that the key's lifecycle_log names in by.",
+    ["id", "kid"], {"id": ref("ref"), "kid": {"description": "The key whose interval this is.", "type": "string", "minLength": 1},
+    "nbf": ref("time"), "exp": ref("time"), "revoked": {"type": "boolean"}, "revoked_at": ref("time"), "suspect_from": ref("time"), "proof": ref("proof")}, "key_event")
 schemas["binding"] = obj("binding", "An identity source's signed statement binding a party, as a call names it, to an identity in a scheme (spec 8.3, v0.3.34). Signed by role binder.",
     ["subject", "identity"], {"subject": {"type": "string", "minLength": 1},
     "identity": {"type": "object", "additionalProperties": False, "required": ["scheme", "value"], "properties": {"scheme": {"type": "string", "minLength": 1}, "value": {"type": "string", "minLength": 1}}},
@@ -373,7 +378,8 @@ schemas["packet"] = obj("packet", "A packet of AMEP objects submitted for evalua
     "approvals": arr("approval"), "revocations": arr("revocation"), "statuses": arr("status"), "findings": arr("finding"),
     "decisions": arr("decision"), "call_statements": arr("call_statement"), "forwardings": arr("forwarding"), "checkpoints": arr("checkpoint"), "inclusions": arr("inclusion"),
     "timestamps": arr("timestamp"), "beacons": arr("beacon"), "witnessings": arr("witnessing"), "bindings": arr("binding"),
-    "closures": arr("closure"), "states": arr("state"), "segments": arr("segment"), "pinned_adapters": {"type": "object", "additionalProperties": {"type": "string"}}})
+    "closures": arr("closure"), "states": arr("state"), "segments": arr("segment"), "pinned_adapters": {"type": "object", "additionalProperties": {"type": "string"}},
+    "key_events": {"description": "The entries of each lifecycle log, in log order, by log id (spec 12.4.2, v0.3.44).", "type": "object", "additionalProperties": arr("key_event")}})
 schemas["keyset"] = {
     "$schema": "https://json-schema.org/draft/2020-12/schema", "$id": BASE + "keyset.json", "title": "keyset",
     "description": "Key set served at /.well-known/amep-keys.json (spec 12.4, 12.5).", "type": "object",
@@ -384,7 +390,7 @@ schemas["keyset"] = {
                        "operator": {"type": "string", "minLength": 1, "description": "Identifier of the organisation that controls this key (spec 12.5). Keys with the same operator are one party for observer independence (I10)."},
                        "clock_skew": {"type": "number", "minimum": 0, "description": "The most, in seconds, by which the times this key's signer reports may differ from true time (spec 5.12.2, v0.3.4). Verifiers refuse a value above 3600 as malformed."},
                        "controller": {"type": "string", "minLength": 1, "description": "Identifier of the party that holds this key, such as an agent or a person (spec 12.5, v0.3.13). Used to check who may delegate (spec 5.5) and whose signature an actor_proof is (spec 5.8.4)."},
-                       "roles": {"type": "array", "minItems": 1, "items": {"enum": ["issuer", "host", "observer", "approver", "agent", "log", "witness", "timestamp", "beacon", "forwarder", "binder"]}},
+                       "roles": {"type": "array", "minItems": 1, "items": {"enum": ["issuer", "host", "observer", "approver", "agent", "log", "witness", "timestamp", "beacon", "forwarder", "binder", "keyset"]}},
                        "accuracy": {"type": "number", "minimum": 0, "maximum": 3600, "description": "For a key with role beacon: seconds either side of a round's t (spec 5.12.8, v0.3.25)."},
                        "nbf": {"$ref": C + "time"}, "exp": {"$ref": C + "time"}, "revoked": {"type": "boolean"},
                        "revoked_at": {"description": "The instant from which this key signs nothing (spec 12.4, v0.3.22).", "$ref": C + "time"},
@@ -404,6 +410,9 @@ schemas["keyset"] = {
                        "group": {"description": "A group of keys that acts as a body: a record it signs counts only with proofs from at least threshold distinct members (spec 12.5.2, v0.3.23).", "type": "object",
                                  "additionalProperties": False, "required": ["members", "threshold"],
                                  "properties": {"members": {"type": "array", "minItems": 1, "items": {"type": "string"}}, "threshold": {"type": "integer", "minimum": 1}}},
+                       "lifecycle_log": {"description": "The witnessed log of this key's lifecycle, and the keys (role keyset) whose events in it count (spec 12.4.2, v0.3.44).", "type": "object",
+                                         "additionalProperties": False, "required": ["log", "by"], "properties": {"log": {"type": "string", "minLength": 1},
+                                                                                                                "by": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}}}},
                        "lifecycle": {"description": "The relying party's choice of who may revoke or vouch for grants this key signs (spec 5.12.5, v0.3.23).", "type": "object",
                                      "additionalProperties": False, "required": ["by"], "properties": {"by": {"description": "Keys or groups with standing to revoke or to vouch for this grant (spec 5.12.5, v0.3.23).", "oneOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}]}}},
                        "standing": {"description": "Grants this key signs count only with a standing status from by, dated at or after since (spec 5.12.4, v0.3.23).", "type": "object",

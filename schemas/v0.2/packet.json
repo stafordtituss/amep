@@ -146,6 +146,16 @@
    "additionalProperties": {
     "type": "string"
    }
+  },
+  "key_events": {
+   "description": "The entries of each lifecycle log, in log order, by log id (spec 12.4.2, v0.3.44).",
+   "type": "object",
+   "additionalProperties": {
+    "type": "array",
+    "items": {
+     "$ref": "key_event.json"
+    }
+   }
   }
  },
  "patternProperties": {

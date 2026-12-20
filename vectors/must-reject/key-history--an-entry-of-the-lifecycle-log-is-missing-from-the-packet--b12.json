@@ -1,0 +1,162 @@
+{
+ "name": "key history: an entry of the lifecycle log is missing from the packet (b12)",
+ "expect": {
+  "outcome": "unresolved",
+  "invariant": "I7",
+  "gaps": [
+   {
+    "need": "key_history",
+    "ref": "keyhist-issuer"
+   }
+  ]
+ },
+ "packet": {
+  "mandates": [
+   {
+    "id": "m-1",
+    "kind": "mandate",
+    "principal": "user:alice",
+    "claims": {
+     "actions": [
+      "fs.*",
+      "process.exec"
+     ],
+     "resources": [
+      "repo:app/*"
+     ],
+     "data": [
+      "source->internal"
+     ],
+     "ceiling": "write_local",
+     "exp": 100,
+     "depth": 2
+    },
+    "issued_at": 40,
+    "proof": {
+     "kid": "keyhist-issuer",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "b6d97e3fe9cf8877086cec7b1e1335e1f9f52ac30b017e8e1faa8a9264aead46cdc9b425187416e6292255ef716fb4474c490421f4ca9d95ab8e797a950a3f04"
+    }
+   }
+  ],
+  "delegations": [],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "host_shell",
+    "version": "r9",
+    "proof": {
+     "kid": "keyhist-host-b",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "581b2855c4589e27d27881859af2a28d5cbe150f944a072694e1e47036d001f915d776ee9b6b9798880b69cfd4933db03115707535feedb9d277f3416335cc0a"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "m-1",
+    "interpretation_ref": "a-1",
+    "t": 45,
+    "declared": {
+     "action": "fs.write",
+     "resource": "repo:app/src/auth.ts",
+     "effect": "write_local"
+    },
+    "authority_digest": "4d36f1fef36984671902d819ba9b816a7bfa3f61e0ca724728509f88093631d8",
+    "proof": {
+     "kid": "keyhist-host-b",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "2d093faa6ffaf9ba718ed0c7708c04da57d94617ce7e9b58d187900f0186926632b63e8ef95326adb689a146076cf29b3d7134d34db913889980f1875f2bfc05"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-1",
+    "kind": "effect",
+    "invocation": "i-1",
+    "observed_by": "hook:host",
+    "assurance": "L1",
+    "executed": {
+     "action": "fs.write",
+     "resource": "repo:app/src/auth.ts",
+     "effect": "write_local",
+     "released": [],
+     "t": 46
+    },
+    "invocation_digest": "640ab3d4a1395eee449324550611480c10ca46a09b937c71dad1b33838ffda09",
+    "proof": {
+     "kid": "keyhist-host-b",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "2479bb56c951001e38d6e570738a78f06ec6e45a802a9945ed1e8caa740a4c2c5c9efe464dcea5e536d430eae506071ef6e126391ce58e4b460bda30ed93e503"
+    }
+   }
+  ],
+  "amep_version": "0.3",
+  "key_events": {
+   "log:keys-a": [
+    {
+     "id": "ke-1",
+     "kind": "key_event",
+     "kid": "keyhist-issuer",
+     "nbf": 0,
+     "proof": {
+      "kid": "keyset-a",
+      "alg": "Ed25519",
+      "v": 2,
+      "sig": "2511e10947308fd283ba62c093dd071dc099ef79fe6b43a8ffe61db7c8cbc0c50280e3395553d75e793f32cbc9efbdd679c8be3dbd129f40d77869d5d2328b00"
+     }
+    },
+    {
+     "id": "ke-3",
+     "kind": "key_event",
+     "kid": "keyhist-issuer",
+     "exp": 50,
+     "proof": {
+      "kid": "keyset-a",
+      "alg": "Ed25519",
+      "v": 2,
+      "sig": "1a67da19da730d88e060f4e7a8e7f504b8e70eba2fbd4b8ca31ff611889ce309b90b10fdf1448235ee22a11724c67aed3eed7e0ecf7d1a79a55fa8c053bd3900"
+     }
+    }
+   ]
+  },
+  "checkpoints": [
+   {
+    "kind": "checkpoint",
+    "log": "log:keys-a",
+    "size": 3,
+    "root": "8a8da13a66d941b51d33823cc75f335c3ae0e70970d498d2b19563dcb87c2634",
+    "t": 30,
+    "proof": {
+     "kid": "keyset-log",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "86f609c6e85ee22c241dac90b26952094f7981c01914c661799dbb284c78a1f7e20c327515bfe71e57e076b542cc0662515d4ac1683333b973636f8336504d0c"
+    },
+    "cosignatures": [
+     {
+      "kid": "witness-1",
+      "alg": "Ed25519",
+      "v": 2,
+      "sig": "6bd2293c4f7861b9e090651de87f6b172d185085fe53c4cf585fd6d00a3dd68ccfa75daada5eef442c49e7b4217f26b66e3cc39b5f5038468e2bd240d265d603"
+     },
+     {
+      "kid": "witness-2",
+      "alg": "Ed25519",
+      "v": 2,
+      "sig": "d094046a6a726380f3d3f05ed82452ed22e3d6e82c4fb67a20252ac685ffaef9904d99582c2cd850c182052c027c9785572c4711fcc80bc878b5bc43a5567908"
+     }
+    ]
+   }
+  ]
+ }
+}

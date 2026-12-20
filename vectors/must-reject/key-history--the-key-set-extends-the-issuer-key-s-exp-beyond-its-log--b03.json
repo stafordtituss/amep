@@ -1,0 +1,175 @@
+{
+ "name": "key history: the key set extends the issuer key's exp beyond its log (b03)",
+ "expect": {
+  "outcome": "unresolved",
+  "invariant": "I7",
+  "gaps": [
+   {
+    "need": "consistent_keyset",
+    "ref": "keyhist-issuer-extended",
+    "cause": "keyset_history"
+   }
+  ]
+ },
+ "packet": {
+  "mandates": [
+   {
+    "id": "m-1",
+    "kind": "mandate",
+    "principal": "user:alice",
+    "claims": {
+     "actions": [
+      "fs.*",
+      "process.exec"
+     ],
+     "resources": [
+      "repo:app/*"
+     ],
+     "data": [
+      "source->internal"
+     ],
+     "ceiling": "write_local",
+     "exp": 100,
+     "depth": 2
+    },
+    "issued_at": 70,
+    "proof": {
+     "kid": "keyhist-issuer-extended",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "5bf6535ac9266f02ff783741dbff631f5c6a58731b87bca3780a741bd1555c3ecdb5d7e003133e081ca7ba1c37a4a1dcc47bd647ecbe138d33b2024aea36e904"
+    }
+   }
+  ],
+  "delegations": [],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "host_shell",
+    "version": "r9",
+    "proof": {
+     "kid": "keyhist-host-b",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "581b2855c4589e27d27881859af2a28d5cbe150f944a072694e1e47036d001f915d776ee9b6b9798880b69cfd4933db03115707535feedb9d277f3416335cc0a"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "m-1",
+    "interpretation_ref": "a-1",
+    "t": 75,
+    "declared": {
+     "action": "fs.write",
+     "resource": "repo:app/src/auth.ts",
+     "effect": "write_local"
+    },
+    "authority_digest": "2bbda9a8d2afa7e7bf21d8f793471138d0bc8a853bda9f8735c9d6ef95f5deac",
+    "proof": {
+     "kid": "keyhist-host-b",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "e605106d578debb8da5b7c297438a1015e6252da306fac11a584159f03645df6ad18ddcfa6d488e4f71cb3c9a3ceea153a834f676a7856cee3c5aaece81b940f"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-1",
+    "kind": "effect",
+    "invocation": "i-1",
+    "observed_by": "hook:host",
+    "assurance": "L1",
+    "executed": {
+     "action": "fs.write",
+     "resource": "repo:app/src/auth.ts",
+     "effect": "write_local",
+     "released": [],
+     "t": 76
+    },
+    "invocation_digest": "24bd6601617f72fbc4420c4591462c0a1464b8fa457fd9df809c629ad41a286d",
+    "proof": {
+     "kid": "keyhist-host-b",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "4aaf29beb6dea00224f401c0ca914b6597638cccf4400810b090d78dcaa89248a8a6e06af717099a11d72b985576ab69990711af1e606ef824ad358f40b8d70d"
+    }
+   }
+  ],
+  "amep_version": "0.3",
+  "key_events": {
+   "log:keys-a": [
+    {
+     "id": "ke-1",
+     "kind": "key_event",
+     "kid": "keyhist-issuer-extended",
+     "nbf": 0,
+     "proof": {
+      "kid": "keyset-a",
+      "alg": "Ed25519",
+      "v": 2,
+      "sig": "ed7c5ccf95d90d4ddfe1bf870f730ee10c8ba08e7032ac9ca702180277a350708f0f0168fb322c1da43bf86b32d80b90219863df8c59f33173e8bde011e14302"
+     }
+    },
+    {
+     "id": "ke-2",
+     "kind": "key_event",
+     "kid": "keyhist-host-a",
+     "nbf": 0,
+     "proof": {
+      "kid": "keyset-a",
+      "alg": "Ed25519",
+      "v": 2,
+      "sig": "b6b82ea0672cb8e7cd9460934319636bda9f86099b06e8a9215d34debcc707cbd3e7b648cd3e422e10c219f182304aa977f6d5a47b6148d0907b17da28957b09"
+     }
+    },
+    {
+     "id": "ke-3",
+     "kind": "key_event",
+     "kid": "keyhist-issuer-extended",
+     "exp": 50,
+     "proof": {
+      "kid": "keyset-a",
+      "alg": "Ed25519",
+      "v": 2,
+      "sig": "22696ab53b2def2eb12453e11442fad7e87802c7be3a5f503c4dda95b59aba5c352ea3774bf62e3dc4b4fbd1bdf2316be790a0ab6d592063e0aa2e961cfa1a0d"
+     }
+    }
+   ]
+  },
+  "checkpoints": [
+   {
+    "kind": "checkpoint",
+    "log": "log:keys-a",
+    "size": 3,
+    "root": "82e36bd9706aa65237ac4aa3c9dea4800fb1140c0c75d173fc46ca944ac76e99",
+    "t": 30,
+    "proof": {
+     "kid": "keyset-log",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "60bfecad71403a631a31e673390e97f15b558204f7c99263560f4d3f2a6b6fd4d0e78e547bc231ac1040735dea7669f8cfc500066a26c3f3c3c7366c9d499406"
+    },
+    "cosignatures": [
+     {
+      "kid": "witness-1",
+      "alg": "Ed25519",
+      "v": 2,
+      "sig": "04dbb477ae086712f76d6ee358770db6e5431a71b3ed96f6e1e7d6c8c812b6849980ec22cf26a6d12121715496bf9d8dbd3d33b3fa4196847bdeffc3ca4bb80d"
+     },
+     {
+      "kid": "witness-2",
+      "alg": "Ed25519",
+      "v": 2,
+      "sig": "e573f33dd19746296b35970523d14f00a2d790c8cf290ee1a5c1e99ee6e99aa47e52fc7f6937c824b09dc795b9f514b3b949a7c91c7429f30ee730d0602de20a"
+     }
+    ]
+   }
+  ]
+ }
+}

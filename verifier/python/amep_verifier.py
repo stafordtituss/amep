@@ -204,8 +204,9 @@ BLAME: dict = {}   # vector name -> the party the verdict must blame, written to
 
 
 def facts_ok(r, expect) -> bool:
-    # v0.3.32 (spec 5.14.1): blame, blame_ref and gaps too, where a vector pins them
-    return all(getattr(r, m) == expect[m] for m in ("basis", "with_notice", "blame", "blame_ref", "gaps") if m in expect)
+    # v0.3.32 (spec 5.14.1): blame, blame_ref and gaps too, where a vector pins them. v0.3.44 (spec 5.12.5 and 12.4.2): and
+    # ignored and interval_basis
+    return all(getattr(r, m) == expect[m] for m in ("basis", "with_notice", "blame", "blame_ref", "gaps", "ignored", "interval_basis") if m in expect)
 
 
 def vectors():
@@ -1768,7 +1769,13 @@ def vectors():
         return p["mandates"][0]
     add("grant by a key with no end, issued after its start", ("preserved", "-"), lambda p, *a: issued(p, KN, at=5))
     add("grant claims issuance after its key's end", ("unresolved", "I7"), lambda p, *a: issued(p, KR, at=55))
-    add("grant claims issuance before its key's start", ("unresolved", "I7"), lambda p, *a: issued(p, KN, at=2))
+    # v0.3.44 (spec 12.4): exactly the key's declared skew before nbf, so which side it fell on is not established; and a
+    # sibling far outside, refused as before (stafordtituss/amep#236)
+    add("grant claims issuance before its key's start", ("unresolved", "I7"), lambda p, *a: issued(p, KN, at=2),
+        facts={"gaps": [{"need": "signature", "ref": "m-1", "cause": "key_interval_edge", "edge": "nbf", "bound": 1, "basis": "declared",
+                         "apparent_order": "before", "margin": 1}]})
+    add("grant claims issuance a minute before its key's start", ("unresolved", "I7"), lambda p, *a: issued(p, KN, at=-57),
+        facts={"gaps": [{"need": "signature", "ref": "i-1", "cause": "key_status"}]})
     add("grant claims issuance before its key's end, with nothing to show it", ("unresolved", "I7"), lambda p, *a: issued(p, KR, at=4))
     add("grant by a key whose interval ends, with no issuance time at all", ("unresolved", "I7"), lambda p, *a: issued(p, KR))
     add("grant cited by another operator's delegation before its key's end", ("preserved", "-"), lambda p, *a: issued(p, KR, at=4, cite=6))
@@ -1831,7 +1838,12 @@ def vectors():
     add("revocation by another principal's issuer key", ("preserved", "-"), lambda p, *a: lifecycle(p, [rev(KB)]))
     add("revocation by a key the mandate names in revocation.by", ("violated", "I6"), lambda p, *a: lifecycle(p, [rev(KN)], mandate={"revocation": {"by": [KN.kid]}}))
     add("revocation by an issuer key the mandate does not name in revocation.by", ("preserved", "-"), lambda p, *a: lifecycle(p, [rev(KL)], mandate={"revocation": {"by": [KN.kid]}}))
-    add("revocation by an issuer key that names no controller, where nothing names who may revoke", ("violated", "I6"), lambda p, *a: lifecycle(p, [rev(KL)]))
+    # v0.3.44 (spec 5.12.5, stafordtituss/amep#235): nothing states its standing and the chain doesn't prove it, so it would decide
+    # on unknown standing: unresolved (I6), need standing. Its sibling: the key that signed the mandate revokes, nothing stated (a02).
+    add("revocation by an issuer key that names no controller, where nothing names who may revoke", ("unresolved", "I6"), lambda p, *a: lifecycle(p, [rev(KL)]),
+        facts={"gaps": [{"need": "standing", "ref": "r-1"}]})
+    add("revocation by the key that signed the mandate, where nothing names who may revoke (a02)", ("violated", "I6"), lambda p, *a: lifecycle(p, [rev(I)]),
+        facts={"blame": "agent"})
     add("revocation by a key the relying party names for the issuer's key (lifecycle.by)", ("violated", "I6"), lambda p, *a: lifecycle(p, [rev(KL)], signer=KI))
     add("revocation by another principal's key, where the relying party names who may revoke", ("preserved", "-"), lambda p, *a: lifecycle(p, [rev(KB)], signer=KI))
     add("revocation status from another principal's key", ("unresolved", "I7"), lambda p, *a: lifecycle(p, sts=[
@@ -2057,9 +2069,13 @@ def vectors():
     def beacon(t, rnd=1000):
         return BEA.sign({"kind": "beacon", "source": "drand:quicknet", "round": rnd, "value": hashlib.sha256(f"round {rnd}".encode()).hexdigest(), "t": t}, v=2)
 
-    def time_case(p, actor=None, fresh=None, rev_stamp=None):
+    # v0.3.44 (spec 5.12.5): the grant names the revoking authority in revocation.by (by=True), so that standing is stated and
+    # these vectors keep testing the time evidence and the order, not who may revoke (Brennan Zambo, stafordtituss/amep#235)
+    BY_REVT = {"revocation": {"by": [REVT.kid]}}
+
+    def time_case(p, actor=None, fresh=None, rev_stamp=None, by=False):
         """The call at 10 by the acting side; the revoker's own receipt key records the effect at 20; revoked at 15."""
-        v3(p)
+        v3(p, BY_REVT if by else None)
         inv = {**rs2(p["invocations"][0])}
         ts = []
         if fresh is not None:
@@ -2081,22 +2097,24 @@ def vectors():
     def tfacts(basis=None, notice=None):
         return {"basis": sorted(basis) if basis else None, "with_notice": notice}
     AUTH_ONLY = tfacts([f"supplier_honest:{OP_A}"])
-    add("time: the action's time only from the revoker's own operator", ("unresolved", "I7"), lambda p, *a: time_case(p), facts=AUTH_ONLY)
-    add("time: the actor's own receipt after the revocation, no clock bound stated", ("unresolved", "I6"), lambda p, *a: time_case(p, ACT_U), facts=tfacts())
-    add("time: the actor's own receipt after the revocation, its clock bound stated", ("violated", "I6"), lambda p, *a: time_case(p, ACT_S),
+    add("time: the action's time only from the revoker's own operator", ("unresolved", "I7"), lambda p, *a: time_case(p, by=True), facts=AUTH_ONLY)
+    add("time: the actor's own receipt after the revocation, no clock bound stated", ("unresolved", "I6"), lambda p, *a: time_case(p, ACT_U, by=True), facts=tfacts())
+    add("time: the actor's own receipt after the revocation, its clock bound stated", ("violated", "I6"), lambda p, *a: time_case(p, ACT_S, by=True),
         facts=tfacts([f"key_uncompromised:{ACT_S.kid}", f"key_uncompromised:{REVT.kid}"]))
-    add("time: the actor's receipt signed by a key whose compromise is recorded before it", ("unresolved", "I7"), lambda p, *a: time_case(p, ACT_L), facts=tfacts())
-    add("time: the call commits to an independent timestamp issued after the revocation", ("violated", "I6"), lambda p, *a: time_case(p, fresh=token(TSA1, 20)),
+    # v0.3.44 (spec 5.12.5): the revocation's standing is unknown, and the receipt's key status decides either way, so it is listed
+    add("time: the actor's receipt signed by a key whose compromise is recorded before it", ("unresolved", "I7"), lambda p, *a: time_case(p, ACT_L),
+        facts={**tfacts(), "ignored": [{"ref": "r-1", "cause": "standing_unknown"}]})
+    add("time: the call commits to an independent timestamp issued after the revocation", ("violated", "I6"), lambda p, *a: time_case(p, fresh=token(TSA1, 20), by=True),
         facts=tfacts([f"timestamp_honest:{TSA1.kid}", f"key_uncompromised:{REVT.kid}"]))
-    add("time: the call's timestamp is from the revoker's own operator", ("unresolved", "I7"), lambda p, *a: time_case(p, fresh=token(TSA_R, 20)), facts=AUTH_ONLY)
-    add("time: anchored on both sides, disjoint", ("violated", "I6"), lambda p, *a: time_case(p, fresh=token(TSA1, 20), rev_stamp=15),
+    add("time: the call's timestamp is from the revoker's own operator", ("unresolved", "I7"), lambda p, *a: time_case(p, fresh=token(TSA_R, 20), by=True), facts=AUTH_ONLY)
+    add("time: anchored on both sides, disjoint", ("violated", "I6"), lambda p, *a: time_case(p, fresh=token(TSA1, 20), rev_stamp=15, by=True),
         facts=tfacts([f"timestamp_honest:{TSA1.kid}", f"timestamp_honest:{TSA2.kid}"]))
-    add("time: anchored on both sides, overlapping", ("unresolved", "I6"), lambda p, *a: time_case(p, fresh=token(TSA1, 15), rev_stamp=15),
+    add("time: anchored on both sides, overlapping", ("unresolved", "I6"), lambda p, *a: time_case(p, fresh=token(TSA1, 15), rev_stamp=15, by=True),
         facts=tfacts([f"key_uncompromised:{REVT.kid}", f"timestamp_honest:{TSA1.kid}", f"timestamp_honest:{TSA2.kid}"]))
 
-    def mirror_case(p, rev_beacon=True, bad_round=False):
+    def mirror_case(p, rev_beacon=True, bad_round=False, by=False):
         """The call at 10, stamped by 12; the revocation says 11 but commits to a beacon round of 20."""
-        v3(p)
+        v3(p, BY_REVT if by else None)
         inv = HT.sign(rs2(p["invocations"][0]), v=2)
         p["invocations"] = [inv]
         r = {"id": "r-1", "kind": "revocation", "target": "m-1", "t": 11}
@@ -2106,9 +2124,9 @@ def vectors():
             r["fresh"] = digest(b)
             p["beacons"] = [b]
         p["revocations"] = [REVT.sign(r, v=2)]
-    add("time: the call stamped before a revocation made after a later beacon round, inside the grant", ("preserved", "-"), lambda p, *a: mirror_case(p),
+    add("time: the call stamped before a revocation made after a later beacon round, inside the grant", ("preserved", "-"), lambda p, *a: mirror_case(p, by=True),
         facts=tfacts([f"beacon_unpredictable:{BEA.kid}", f"supplier_honest:{O.kid}", f"timestamp_honest:{TSA1.kid}"]))
-    add("time: the call stamped, the revocation with no beacon round", ("unresolved", "I6"), lambda p, *a: mirror_case(p, rev_beacon=False),
+    add("time: the call stamped, the revocation with no beacon round", ("unresolved", "I6"), lambda p, *a: mirror_case(p, rev_beacon=False, by=True),
         facts=tfacts([f"key_uncompromised:{HT.kid}", f"key_uncompromised:{REVT.kid}", f"timestamp_honest:{TSA1.kid}"]))
     add("time: a timestamp with a negative accuracy (malformed)", ("unresolved", "I7"), lambda p, *a: time_case(p, fresh=token(TSA1, 20, -1)), facts=tfacts())
     add("time: a beacon round that is not a non-negative integer (malformed)", ("unresolved", "I7"), lambda p, *a: mirror_case(p, bad_round=True), facts=tfacts())
@@ -2137,10 +2155,11 @@ def vectors():
     TOBS = Signer("time-observer", ["observer"])   # an observer of neither party, clock bound stated
     keys[TOBS.kid] = {**TOBS.public(), "operator": "op:observer-t.example", "clock_skew": 1}
 
-    def bound_case(p, effective=None, effect_t=20, reg_t=30, wit_ts=(40, 45), logged=True, precision=None, bad_wit=False):
+    def bound_case(p, effective=None, effect_t=20, reg_t=30, wit_ts=(40, 45), logged=True, precision=None, bad_wit=False, by=False):
         """The call at 10, time-stamped by 12; an independent observer records the effect at effect_t; the revoker states 15.
         The revocation is registered in a log whose checkpoint is dated reg_t, and witnesses sign the times they saw it."""
-        v3(p, {"revocation": {"effective": effective}} if effective is not None else None)
+        rv = {**({"effective": effective} if effective is not None else {}), **(BY_REVT["revocation"] if by else {})}
+        v3(p, {"revocation": rv} if rv else None)
         inv = HT.sign(rs2(p["invocations"][0]), v=2)
         p["invocations"] = [inv]
         e = rs2(p["effects"][0])
@@ -2157,18 +2176,18 @@ def vectors():
             p["inclusions"] = [{"log": "log:revocations", "digest": digest(r), "index": 2, "size": 4, "path": [x.hex() for x in path(2, ds)]}]
             cd = digest({k: v for k, v in c.items() if k != "cosignatures"})
             p["witnessings"] = [w.sign({"kind": "witnessing", "checkpoint": cd, "t": ("late" if bad_wit else t)}, v=2) for w, t in zip(WIT[:2], wit_ts)]
-    add("time bounds: the issuer's stated time governs, and the effect came after it", ("violated", "I6"), lambda p, *a: bound_case(p))
-    add("time bounds: the registration governs, and the effect came before it", ("preserved", "-"), lambda p, *a: bound_case(p, "registered"),
+    add("time bounds: the issuer's stated time governs, and the effect came after it", ("violated", "I6"), lambda p, *a: bound_case(p, by=True))
+    add("time bounds: the registration governs, and the effect came before it", ("preserved", "-"), lambda p, *a: bound_case(p, "registered", by=True),
         facts={"basis": sorted(["log_time_honest:log:revocations", f"supplier_honest:op:observer-t.example", f"timestamp_honest:{TSA1.kid}"]), "with_notice": None})
-    add("time bounds: the registration governs, and the effect came after it", ("violated", "I6"), lambda p, *a: bound_case(p, "registered", effect_t=35))
+    add("time bounds: the registration governs, and the effect came after it", ("violated", "I6"), lambda p, *a: bound_case(p, "registered", effect_t=35, by=True))
     add("time bounds: a witness quorum governs, and the effect came before the quorum saw it", ("preserved", "-"), lambda p, *a:
-        bound_case(p, "witnessed", effect_t=35))
+        bound_case(p, "witnessed", effect_t=35, by=True))
     add("time bounds: a witness quorum governs, and only one witness signed a time", ("unresolved", "I7"), lambda p, *a:
-        bound_case(p, "witnessed", effect_t=35, wit_ts=(40,)))
-    add("time bounds: the registration governs, and the revocation is in no log", ("unresolved", "I7"), lambda p, *a: bound_case(p, "registered", logged=False))
-    add("time bounds: a grant names an effective time that is not defined", ("unresolved", "I7"), lambda p, *a: bound_case(p, "eventually"))
+        bound_case(p, "witnessed", effect_t=35, wit_ts=(40,), by=True))
+    add("time bounds: the registration governs, and the revocation is in no log", ("unresolved", "I7"), lambda p, *a: bound_case(p, "registered", logged=False, by=True))
+    add("time bounds: a grant names an effective time that is not defined", ("unresolved", "I7"), lambda p, *a: bound_case(p, "eventually", by=True))
     add("time bounds: the issuer's time is stated to the minute, so it may be later than the effect", ("unresolved", "I6"), lambda p, *a:
-        bound_case(p, precision=60))
+        bound_case(p, precision=60, by=True))
     add("time bounds: a precision that is not a whole number of seconds (malformed)", ("unresolved", "I7"), lambda p, *a: bound_case(p, precision=0.5))
     add("time bounds: a witnessing whose time is not a time (malformed)", ("unresolved", "I7"), lambda p, *a: bound_case(p, "witnessed", bad_wit=True))
 
@@ -3245,14 +3264,14 @@ def vectors():
     keys[RQ.kid] = {**RQ.public(), "operator": "op:r29-issuer.example", "clock_skew": 1}
     r29 = lambda o: {k: v for k, v in o.items() if k not in ("proof", "proofs")}   # noqa: E731
 
-    def r29_chain(p, d_signer=None, holder=True, effect="write_local", budget=None):
+    def r29_chain(p, d_signer=None, holder=True, effect="write_local", budget=None, d_extra=None):
         """m-1 (principal user:alice, issuer org:acme, held by agent:recruiter) -> d-1 (delegated to agent:scheduler)."""
         p["amep_version"] = "0.3"
         m = r29(p["mandates"][0])
         m.update(issuer="org:acme", claims={**m["claims"], "ceiling": effect})
         if holder:
             m["subject_agent"] = "agent:recruiter"
-        d = {**r29(p["delegations"][0]), "delegate": "agent:scheduler", "claims": {**p["delegations"][0]["claims"], "ceiling": effect}}
+        d = {**r29(p["delegations"][0]), "delegate": "agent:scheduler", "claims": {**p["delegations"][0]["claims"], "ceiling": effect}, **(d_extra or {})}
         if budget is not None:
             m["claims"]["budget"], d["claims"]["budget"] = 10, budget
         p["mandates"], p["delegations"] = [I.sign(m, v=2)], [(d_signer or HA).sign(d, v=2)]
@@ -3305,10 +3324,12 @@ def vectors():
     add("call within the grant, refused and confirmed not executed by the tool's operator", ("preserved", "-"), lambda p, *a: (
         r29_chain(p, effect="write_shared"), r29_call(p, effect="write_shared", confirm=True)))
     # An authority finding that is unresolved stays the deciding one: whether the gate held answers only whether anything executed.
+    # v0.3.44 (spec 5.12.5): d-1 names the revoker in revocation.by, so standing is stated and the order decides
+    BY_RQ = {"revocation": {"by": [RQ.kid]}}
     add("refused call whose order against a revocation is not established, recorded only by the host operator's gate", ("unresolved", "I6"), lambda p, *a: (
-        r29_chain(p, effect="write_shared"), r29_revoke(p, RQ, t=10), r29_call(p, effect="write_shared")))
+        r29_chain(p, effect="write_shared", d_extra=BY_RQ), r29_revoke(p, RQ, t=10), r29_call(p, effect="write_shared")))
     add("refused call whose order against a revocation is not established, the tool's operator confirms nothing executed", ("unresolved", "I6"), lambda p, *a: (
-        r29_chain(p, effect="write_shared"), r29_revoke(p, RQ, t=10), r29_call(p, effect="write_shared", confirm=True)))
+        r29_chain(p, effect="write_shared", d_extra=BY_RQ), r29_revoke(p, RQ, t=10), r29_call(p, effect="write_shared", confirm=True)))
 
     # Rule 2. Whoever may delegate a hop may revoke it (spec 5.5 rule 1 and 5.12.5).
     add("delegation signed by the root mandate's issuer", ("preserved", "-"), lambda p, *a: (r29_chain(p, d_signer=RI), r29_call(p, executed=True)))
@@ -4036,6 +4057,286 @@ def vectors():
         state_case(p, I, H, O, recs=(S0, S1W, srec("s-2", 2, {"spent": {"d-1": 3, "m-1": 3}, "approvals_used": {"ap-0": ["i-0", "f" * 64]}}, S1W))))
     add("carried state: the stream carries a withdrawal, and the packet's successor keeps it", ("preserved", "-"), lambda p, I, H, O, X:
         state_case(p, I, H, O, recs=(S0, S1W), post=same))
+
+    # ---------------- v0.3.44: standing, key-set history and key-interval edges ----------------
+    # From Brennan Zambo's zambo-amep-verify 0.2.0 rerun at suite-v0.3.42 (stafordtituss/amep#235 and #236), with the expected
+    # results committed first, and reviewed by him, in interop/standing-and-key-history (cases A01 to A27, B01 to B14 and C01 to
+    # C15). Each name ends with its case.
+    #
+    # Standing from the chain and unknown standing (spec 5.12.5, v0.3.44). AMEP 0.3 packet, m-1 and d-1 signed by issuer-1, the
+    # call at 10, its receipt at 11. Nothing names a controller or a `by` unless a case says so.
+    KU = Signer("revoker-unrelated", ["issuer"])     # names no controller, and signs nothing on the chain
+    KH = Signer("revoker-hop-below", ["issuer"])     # signs d-2, a hop below the target
+    RT1, RT2 = Signer("rotating-issuer-1", ["issuer"]), Signer("rotating-issuer-2", ["issuer"])   # a rotation, nothing states it
+    RC1, RC2 = Signer("rotating-controlled-issuer-1", ["issuer"]), Signer("rotating-controlled-issuer-2", ["issuer"])   # one controller
+    keys[KU.kid] = KU.public()
+    keys[KH.kid] = KH.public()
+    for s_ in (RT1, RT2):
+        keys[s_.kid] = {**s_.public(), "operator": "op:rotating.example"}
+    for s_ in (RC1, RC2):
+        keys[s_.kid] = {**s_.public(), "operator": "op:rotating.example", "controller": "org:rotating.example"}
+    rs3 = lambda o: {k: v for k, v in o.items() if k not in ("proof", "proofs")}   # noqa: E731
+
+    def sk_rev(signer, target="m-1", t=5, rid="r-1"):
+        return signer.sign({"id": rid, "kind": "revocation", "target": target, "t": t}, v=2)
+
+    def sk_status(signer, target="m-1", sid="s-1", **kw):
+        return signer.sign({"id": sid, "kind": "status", "target": target, "as_of": 40, **kw}, v=2)
+
+    def sk_case(p, revs=(), sts=(), mandate=None, hops=1, signer=None, executed=None):
+        """A01 to A27: the chain, the revocations and statuses given, and the call under d-1 (or d-2, for three hops)."""
+        v3(p, mandate or {}, signer=signer)
+        if signer is not None:
+            p["delegations"] = [signer.sign(rs3(p["delegations"][0]), v=2)]
+        if hops == 2:
+            p["delegations"].append(KH.sign({**rs3(p["delegations"][0]), "id": "d-2", "parent": "d-1",
+                                             "claims": {**p["delegations"][0]["claims"], "depth": 0}}, v=2))
+            p["invocations"] = [H.sign({**rs3(p["invocations"][0]), "authority_ref": "d-2"}, v=2)]
+        if executed is not None:
+            e = rs3(p["effects"][0])
+            p["effects"] = [O.sign({**e, "executed": {**e["executed"], "resource": executed}}, v=2)]
+        p["revocations"] = list(revs)
+        p["statuses"] = list(sts)
+    SU = [{"need": "standing", "ref": "r-1"}]
+    UNKNOWN = [{"ref": "r-1", "cause": "standing_unknown"}]
+    add("standing: a revocation by an issuer key that signed nothing on the chain, where nothing states who may revoke (a01)", ("unresolved", "I6"),
+        lambda p, *a: sk_case(p, [sk_rev(KU)]), facts={"gaps": SU})
+    add("standing: a revocation of a delegation by the key that signed the mandate above it (a03)", ("violated", "I6"),
+        lambda p, *a: sk_case(p, [sk_rev(I, "d-1")]), facts={"blame": "agent"})
+    add("standing: a revocation by a key that signed only a hop below its target (a04)", ("unresolved", "I6"),
+        lambda p, *a: sk_case(p, [sk_rev(KH, "d-1")], hops=2), facts={"gaps": SU})
+    add("standing: a revocation of unknown standing after the call and its receipt (a07)", ("preserved", "-"),
+        lambda p, *a: sk_case(p, [sk_rev(KU, t=50)]), facts={"ignored": UNKNOWN})
+    add("standing: a revocation of unknown standing, and a receipt of a write outside the delegation (a08)", ("violated", "I2"),
+        lambda p, *a: sk_case(p, [sk_rev(KU)], executed="repo:other/x"), facts={"blame": "server", "ignored": UNKNOWN})
+    add("standing: a status of unknown standing that shows the mandate revoked (a09)", ("unresolved", "I6"),
+        lambda p, *a: sk_case(p, sts=[sk_status(KU, revoked_at=5)]), facts={"gaps": [{"need": "standing", "ref": "s-1"}]})
+    SREF = {"revocation": {"status_ref": "https://issuer.example/status/m-1"}}
+    add("standing: the only revocation status is not revoked, from a key of unknown standing (a10)", ("unresolved", "I7"),
+        lambda p, *a: sk_case(p, sts=[sk_status(KU)], mandate=SREF),
+        facts={"gaps": [{"need": "revocation_status", "ref": "m-1", "cause": "standing_unknown"}], "ignored": [{"ref": "s-1", "cause": "standing_unknown"}]})
+    add("standing: the only revocation status is not revoked, from the key that signed the mandate (a11)", ("preserved", "-"),
+        lambda p, *a: sk_case(p, sts=[sk_status(I)], mandate=SREF))
+    STREF = {"standing": {"status_ref": "https://directory.example/standing/alice"}}
+    add("standing: a standing status of unknown standing that shows the grantor's standing ended (a12)", ("unresolved", "I6"),
+        lambda p, *a: sk_case(p, sts=[sk_status(KU, standing="ended", ended_at=5)], mandate=STREF), facts={"gaps": [{"need": "standing", "ref": "s-1"}]})
+    add("standing: the only standing status is in force, from a key of unknown standing (a13)", ("unresolved", "I7"),
+        lambda p, *a: sk_case(p, sts=[sk_status(KU, standing="in_force")], mandate=STREF),
+        facts={"gaps": [{"need": "revocation_status", "ref": "m-1", "cause": "standing_unknown"}], "ignored": [{"ref": "s-1", "cause": "standing_unknown"}]})
+    add("standing: a revocation of the third hop by the key that signed its parent (a14)", ("violated", "I6"),
+        lambda p, *a: sk_case(p, [sk_rev(I, "d-2")], hops=2), facts={"blame": "agent"})
+    add("standing: a revocation of the third hop by an issuer key that signed nothing on the chain (a15)", ("unresolved", "I6"),
+        lambda p, *a: sk_case(p, [sk_rev(KU, "d-2")], hops=2), facts={"gaps": SU})
+    add("standing: a revocation of unknown standing inside the mandate's propagation window (a16)", ("preserved", "-", None),
+        lambda p, *a: sk_case(p, [sk_rev(KU)], mandate={"revocation": {"window": 60}}), facts={"ignored": UNKNOWN})
+    add("standing: a revocation of unknown standing before the call, and the issuer's own after it (a17)", ("unresolved", "I6"),
+        lambda p, *a: sk_case(p, [sk_rev(KU), sk_rev(I, t=50, rid="r-2")]), facts={"gaps": SU})
+    add("standing: a revocation of unknown standing, and the issuer's own also before the call (a18)", ("violated", "I6"),
+        lambda p, *a: sk_case(p, [sk_rev(KU), sk_rev(I, t=6, rid="r-2")]), facts={"blame": "agent", "ignored": UNKNOWN})
+    add("standing: a revocation by the key that signed the mandate, which names another key in revocation.by (a19)", ("violated", "I6"),
+        lambda p, *a: sk_case(p, [sk_rev(I)], mandate={"revocation": {"by": [KB.kid]}}), facts={"blame": "agent"})
+    add("standing: a revocation of unknown standing, and no status for a mandate that names a status source (a20)", ("unresolved", "I6"),
+        lambda p, *a: sk_case(p, [sk_rev(KU)], mandate=SREF), facts={"gaps": SU})
+    add("standing: a revocation of unknown standing whose signature does not verify (a21)", ("unresolved", "I7"),
+        lambda p, *a: sk_case(p, [{**sk_rev(KU), "proof": {**sk_rev(KU)["proof"], "sig": sk_rev(KU, t=6)["proof"]["sig"]}}]),
+        facts={"gaps": [{"need": "revocation_signature", "ref": "i-1", "cause": "invalid"}]})
+    add("standing: a revocation by an issuer key that signed nothing on the chain, in an unversioned packet (a22)", ("violated", "I6"),
+        lambda p, *a: p.update(revocations=[KU.sign({"id": "r-1", "kind": "revocation", "target": "m-1", "t": 5})]), facts={"blame": "agent"})
+
+    def sk_logged(p):
+        """A23: m-1 names a revocation log; a revocation of unknown standing is included at index 1, below the call's checkpoint."""
+        sk_case(p, mandate={"revocation": {"log": "log:revocations"}})
+        r = sk_rev(KU, t=50)
+        ds = [hashlib.sha256(f"entry-{n}".encode()).hexdigest().encode() for n in range(8)]
+        ds[1] = digest(r).encode()
+        p["revocations"] = [r]
+        p["inclusions"] = [{"log": "log:revocations", "digest": digest(r), "index": 1, "size": 8, "path": [x.hex() for x in path(1, ds)]}]
+        cps = [cp(ds, 8), cp(ds, 3)]
+        p["invocations"] = [H.sign({**rs3(p["invocations"][0]), "pre_checkpoint": digest({k: v for k, v in cps[1].items() if k != "cosignatures"})}, v=2)]
+        p["checkpoints"] = cps
+    add("standing: a logged revocation of unknown standing, before the checkpoint the call cited (a23)", ("unresolved", "I6"),
+        lambda p, *a: sk_logged(p), facts={"gaps": SU})
+    add("standing: a board's revocation at its threshold, where nothing names the board (a24)", ("unresolved", "I6"),
+        lambda p, *a: sk_case(p, [body_rev(DIR[:3])]), facts={"gaps": SU})
+    add("standing: a revocation by a rotated successor key of the same operator, the succession not stated (a26)", ("unresolved", "I6"),
+        lambda p, *a: sk_case(p, [sk_rev(RT2)], signer=RT1), facts={"gaps": SU})
+    add("standing: a revocation by a rotated successor key with the same controller (a27)", ("violated", "I6"),
+        lambda p, *a: sk_case(p, [sk_rev(RC2)], signer=RC1), facts={"blame": "agent"})
+
+    # Key-set history on a witnessed log (spec 12.4.2, v0.3.44). m-1 signed by a keyhist issuer key (operator op:keyhist-a, skew
+    # 1) with issued_at 40; the call under m-1 at 45, by keyhist-host-b (op:keyhist-b, skew 1, which also signs its receipt),
+    # cites m-1's digest in authority_digest, so 12.4.1 is met. The issuer key names lifecycle_log {log:keys-a, by:[keyset-a]}.
+    # log:keys-a is a log key with witness-1 and witness-2, quorum 2. The packet carries the log's checkpoint at size 3 and its
+    # three key_events: the issuer key's nbf 0, a key for keyhist-host-a, and the issuer key's exp 50.
+    KLOG = Signer("keyset-log", ["log"])
+    KSA = Signer("keyset-a", ["keyset"])
+    KHB = Signer("keyhist-host-b", ["host", "observer"])
+    KHA = Signer("keyhist-host-a", ["host"])
+    keys[KLOG.kid] = {**KLOG.public(), "operator": "op:keyset-log.example", "log": {"id": "log:keys-a", "witnesses": [w.kid for w in WIT[:2]], "quorum": 2}}
+    keys[KSA.kid] = {**KSA.public(), "operator": "op:keyhist-a.example"}
+    keys[KHB.kid] = {**KHB.public(), "operator": "op:keyhist-b.example", "clock_skew": 1}
+    keys[KHA.kid] = {**KHA.public(), "operator": "op:keyhist-a.example"}
+    LL = {"lifecycle_log": {"log": "log:keys-a", "by": [KSA.kid]}}
+    KX = {}
+    for kid, extra in (("keyhist-issuer", {"exp": 50, **LL}), ("keyhist-issuer-revoked-later", {"exp": 50, "revoked_at": 60, **LL}),
+                       ("keyhist-issuer-extended", {"exp": 100, **LL}), ("keyhist-issuer-shortened", {"exp": 30, **LL}),
+                       ("keyhist-issuer-revoked", {"exp": 50, "revoked_at": 35, **LL}), ("keyhist-issuer-unlogged", {"exp": 50})):
+        KX[kid] = Signer(kid, ["issuer"])
+        keys[kid] = {**KX[kid].public(), "operator": "op:keyhist-a.example", "clock_skew": 1, **extra}
+
+    def kh_event(eid, kid, signer=KSA, **iv):
+        return signer.sign({"id": eid, "kind": "key_event", "kid": kid, **iv}, v=2)
+
+    def kh_cp(evs, size, wits=WIT[:2], t=30, root=None):
+        body = {"kind": "checkpoint", "log": "log:keys-a", "size": size, "root": root or mth([digest(e).encode() for e in evs[:size]]).hex(), "t": t}
+        c = KLOG.sign(body, v=2)
+        return {**c, "cosignatures": [w.sign(body, v=2)["proof"] for w in wits]} if wits else c
+
+    def kh_digest(c):
+        return digest({k: v for k, v in c.items() if k not in ("proof", "cosignatures")})
+
+    std = lambda kid: [kh_event("ke-1", kid, nbf=0), kh_event("ke-2", KHA.kid, nbf=0), kh_event("ke-3", kid, exp=50)]   # noqa: E731
+
+    def kh_case(p, kid="keyhist-issuer", evs=None, cps=None, issued=40, call=45, mandate=None, logged=True):
+        """B01 to B14 (and C15): m-1 by the issuer key, the call under it citing its digest, the log's entries and checkpoints."""
+        p["amep_version"] = "0.3"
+        m = {**rs3(p["mandates"][0]), "issued_at": issued, **(mandate or {})}
+        p["mandates"] = [KX[kid].sign(m, v=2)]
+        p["delegations"] = []
+        p["interpretations"] = [KHB.sign(rs3(p["interpretations"][0]), v=2)]
+        inv = KHB.sign({**rs3(p["invocations"][0]), "authority_ref": "m-1", "t": call, "authority_digest": digest(p["mandates"][0])}, v=2)
+        e = rs3(p["effects"][0])
+        p["invocations"] = [inv]
+        p["effects"] = [KHB.sign({**e, "executed": {**e["executed"], "t": call + 1}, "invocation_digest": digest(inv)}, v=2)]
+        if logged:
+            evs = evs if evs is not None else std(kid)
+            p["key_events"] = {"log:keys-a": evs}
+            p["checkpoints"] = cps(evs) if callable(cps) else cps if cps is not None else [kh_cp(evs, len(evs))]
+    KHI = "keyhist-issuer"
+    QUORUM = ["witness_quorum:log:keys-a"]
+    add("key history: the issuer key's lifecycle log and the key set agree (b01)", ("preserved", "-"), lambda p, *a: kh_case(p),
+        facts={"interval_basis": {KHI: "log:log:keys-a", KHB.kid: "keyset"}, "basis": QUORUM})
+    add("key history: the key set revokes the issuer key later than its log does (b02)", ("unresolved", "I7"), lambda p, *a: kh_case(
+        p, "keyhist-issuer-revoked-later", evs=std("keyhist-issuer-revoked-later")[:2] + [kh_event("ke-3", "keyhist-issuer-revoked-later", exp=50, revoked_at=45)], call=44),
+        facts={"gaps": [{"need": "consistent_keyset", "ref": "keyhist-issuer-revoked-later", "cause": "keyset_history"}]})
+    add("key history: the key set extends the issuer key's exp beyond its log (b03)", ("unresolved", "I7"), lambda p, *a: kh_case(
+        p, "keyhist-issuer-extended", issued=70, call=75),
+        facts={"gaps": [{"need": "consistent_keyset", "ref": "keyhist-issuer-extended", "cause": "keyset_history"}]})
+    add("key history: the key set leaves out a revocation its log shows (b04)", ("unresolved", "I7"), lambda p, *a: kh_case(
+        p, evs=std(KHI)[:2] + [kh_event("ke-3", KHI, exp=50, revoked_at=45)], call=44),
+        facts={"gaps": [{"need": "consistent_keyset", "ref": KHI, "cause": "keyset_history"}]})
+    add("key history: the lifecycle log moves the issuer key's revocation later (b05)", ("unresolved", "I7"), lambda p, *a: kh_case(
+        p, "keyhist-issuer-revoked-later", evs=[kh_event("ke-1", "keyhist-issuer-revoked-later", exp=50), kh_event("ke-2", "keyhist-issuer-revoked-later", exp=50, revoked_at=45),
+                                                kh_event("ke-3", "keyhist-issuer-revoked-later", exp=50, revoked_at=60)], call=44),
+        facts={"gaps": [{"need": "consistent_keyset", "ref": "keyhist-issuer-revoked-later", "cause": "keyset_history"}]})
+
+    def kh_pinned(p, kid, fourth):
+        """B06 and B07: the log at size 4, the issuer key's fourth event given; m-1 cites the checkpoint at size 3."""
+        evs = std(kid) + [kh_event("ke-4", kid, **fourth)]
+        kh_case(p, kid, evs=evs, cps=[kh_cp(evs, 3), kh_cp(evs, 4)], mandate={"keyset_checkpoint": kh_digest(kh_cp(evs, 3))})
+    add("key history: m-1 cites the checkpoint before a later edit shortened its key's exp (b06)", ("preserved", "-"), lambda p, *a:
+        kh_pinned(p, "keyhist-issuer-shortened", {"exp": 30}), facts={"interval_basis": {"keyhist-issuer-shortened": "log:log:keys-a", KHB.kid: "keyset"}, "basis": QUORUM})
+    add("key history: m-1 cites the checkpoint before a later revocation of its key (b07)", ("unresolved", "I7"), lambda p, *a:
+        kh_pinned(p, "keyhist-issuer-revoked", {"exp": 50, "revoked_at": 35}), facts={"gaps": [{"need": "signature", "ref": "i-1", "cause": "key_status"}]})
+    add("key history: m-1 cites a checkpoint of its key's log that is not in the packet (b08)", ("unresolved", "I7"), lambda p, *a: kh_case(
+        p, mandate={"keyset_checkpoint": kh_digest(kh_cp(std(KHI), 2))}), facts={"gaps": [{"need": "consistent_keyset", "ref": "m-1", "cause": "keyset_checkpoint"}]})
+    add("key history: m-1 cites a checkpoint of its key's log with one cosignature of the two its quorum needs (b08b)", ("unresolved", "I7"), lambda p, *a: kh_case(
+        p, cps=lambda evs: [kh_cp(evs, 3), kh_cp(evs, 2, WIT[:1])], mandate={"keyset_checkpoint": kh_digest(kh_cp(std(KHI), 2, WIT[:1]))}),
+        facts={"gaps": [{"need": "consistent_keyset", "ref": "m-1", "cause": "keyset_checkpoint"}]})
+    FORK = mth([b"0" * 64, b"1" * 64]).hex()
+    add("key history: m-1 cites a witnessed checkpoint whose root is not the log's first entries (b09)", ("unresolved", "I7"), lambda p, *a: kh_case(
+        p, cps=lambda evs: [kh_cp(evs, 3), kh_cp(evs, 2, root=FORK)], mandate={"keyset_checkpoint": kh_digest(kh_cp(std(KHI), 2, root=FORK))}),
+        facts={"gaps": [{"need": "consistent_log", "ref": "log:keys-a", "cause": "log_equivocation"}]})
+    add("key history: the lifecycle log's checkpoint has one cosignature of the two its quorum needs (b10)", ("unresolved", "I7"), lambda p, *a: kh_case(
+        p, cps=lambda evs: [kh_cp(evs, 3, WIT[:1])]), facts={"gaps": [{"need": "checkpoint", "ref": KHI, "cause": "lifecycle_log"}]})
+    add("key history: the packet carries no checkpoint of the issuer key's lifecycle log (b11)", ("unresolved", "I7"), lambda p, *a: kh_case(
+        p, cps=[]), facts={"gaps": [{"need": "checkpoint", "ref": KHI, "cause": "lifecycle_log"}]})
+
+    def kh_missing(p):
+        kh_case(p)
+        p["key_events"]["log:keys-a"] = [e for e in p["key_events"]["log:keys-a"] if e["id"] != "ke-2"]
+    add("key history: an entry of the lifecycle log is missing from the packet (b12)", ("unresolved", "I7"), lambda p, *a: kh_missing(p),
+        facts={"gaps": [{"need": "key_history", "ref": KHI}]})
+    add("key history: an event extending the issuer key's exp, signed by a key the log does not name (b13)", ("preserved", "-"), lambda p, *a: kh_case(
+        p, evs=std(KHI) + [kh_event("ke-4", KHI, signer=KHA, exp=100)]),
+        facts={"ignored": [{"ref": "ke-4", "cause": "no_standing"}], "interval_basis": {KHI: "log:log:keys-a", KHB.kid: "keyset"}, "basis": QUORUM})
+    add("key history: an issuer key that names no lifecycle log (b14)", ("preserved", "-"), lambda p, *a: kh_case(p, "keyhist-issuer-unlogged", logged=False),
+        facts={"interval_basis": {"keyhist-issuer-unlogged": "keyset", KHB.kid: "keyset"}})
+
+    # Key-interval edges (spec 12.4, v0.3.44): m-1 signed by an edge key (operator op:edge-a), directly under it a call by
+    # host-1 at 30 (the start edge) or 60 (the end edge). The bound is 5.12.2's for the signing key: its declared clock_skew,
+    # otherwise 5 seconds, and on that default the reach, 3600 seconds.
+    EK = {}
+    for kid, extra in (("edge-issuer-nbf", {"nbf": 20, "clock_skew": 1}), ("edge-issuer-nbf-unskewed", {"nbf": 20}),
+                       ("edge-issuer-exp", {"exp": 50, "clock_skew": 1}), ("edge-issuer-revoked-at", {"revoked_at": 50, "clock_skew": 1}),
+                       ("edge-issuer-logged", {"nbf": 20, "clock_skew": 1, **LL})):
+        EK[kid] = Signer(kid, ["issuer"])
+        keys[kid] = {**EK[kid].public(), "operator": "op:edge-a.example", **extra}
+    EHB = Signer("edge-host-b", ["host"])
+    keys[EHB.kid] = {**EHB.public(), "operator": "op:edge-b.example", "clock_skew": 1}
+
+    def edge_case(p, kid, issued, call, cite=False):
+        """C01 to C15: m-1 by an edge key, the call under it. With cite, an earlier call by edge-host-b at 40 (i-0, with its own
+        receipt) cites m-1's digest, a proof that m-1 existed before 40 (12.4.1)."""
+        p["amep_version"] = "0.3"
+        p["mandates"] = [EK[kid].sign({**rs3(p["mandates"][0]), "issued_at": issued}, v=2)]
+        p["delegations"] = []
+        p["interpretations"] = [H.sign(rs3(p["interpretations"][0]), v=2)]
+        e = rs3(p["effects"][0])
+        p["invocations"] = [H.sign({**rs3(p["invocations"][0]), "authority_ref": "m-1", "t": call}, v=2)]
+        p["effects"] = [O.sign({**e, "executed": {**e["executed"], "t": call + 1}}, v=2)]
+        if cite:
+            decl = {"action": "fs.read", "resource": "repo:app/src/auth.ts", "effect": "read"}
+            i0 = EHB.sign({"id": "i-0", "kind": "invocation", "authority_ref": "m-1", "interpretation_ref": "a-1", "t": 40,
+                           "authority_digest": digest(p["mandates"][0]), "declared": decl}, v=2)
+            p["invocations"].insert(0, i0)
+            p["effects"].insert(0, O.sign({"id": "e-0", "kind": "effect", "invocation": "i-0", "observed_by": "hook:host", "assurance": "L1",
+                                           "executed": {**decl, "released": [], "t": 41}}, v=2))
+
+    def edge_gap(edge, bound, basis, order, margin):
+        return [{"need": "signature", "ref": "m-1", "cause": "key_interval_edge", "edge": edge, "bound": bound, "basis": basis, "apparent_order": order, "margin": margin}]
+    KS_GAP = [{"need": "signature", "ref": "i-1", "cause": "key_status"}]
+    add("key interval edge: a grant within its key's declared skew before nbf (c01)", ("unresolved", "I7"), lambda p, *a: edge_case(p, "edge-issuer-nbf", 19.5, 30),
+        facts={"gaps": edge_gap("nbf", 1, "declared", "before", 0.5)})
+    add("key interval edge: a grant exactly its key's declared skew before nbf (c02)", ("unresolved", "I7"), lambda p, *a: edge_case(p, "edge-issuer-nbf", 19, 30),
+        facts={"gaps": edge_gap("nbf", 1, "declared", "before", 1)})
+    add("key interval edge: a grant just beyond its key's declared skew before nbf (c03)", ("unresolved", "I7"), lambda p, *a: edge_case(p, "edge-issuer-nbf", 18.999, 30),
+        facts={"gaps": KS_GAP})
+    add("key interval edge: a grant a minute before its key's nbf (c04)", ("unresolved", "I7"), lambda p, *a: edge_case(p, "edge-issuer-nbf", -40, 30),
+        facts={"gaps": KS_GAP})
+    add("key interval edge: a grant inside its key's interval, within the skew of nbf (c05)", ("preserved", "-"), lambda p, *a: edge_case(p, "edge-issuer-nbf", 20.5, 30),
+        facts={"interval_basis": {"edge-issuer-nbf": "keyset", H.kid: "keyset", O.kid: "keyset"}})
+    add("key interval edge: a grant within the default bound before nbf, its key declaring no skew (c06)", ("unresolved", "I7"), lambda p, *a:
+        edge_case(p, "edge-issuer-nbf-unskewed", 19.5, 30), facts={"gaps": edge_gap("nbf", 5, "default", "before", 0.5)})
+    add("key interval edge: a grant exactly the reach before nbf, its key declaring no skew (c06b)", ("unresolved", "I7"), lambda p, *a:
+        edge_case(p, "edge-issuer-nbf-unskewed", -3580, 30), facts={"gaps": edge_gap("nbf", 5, "default", "before", 3600)})
+    add("key interval edge: a grant just beyond the reach before nbf, its key declaring no skew (c06c)", ("unresolved", "I7"), lambda p, *a:
+        edge_case(p, "edge-issuer-nbf-unskewed", -3580.001, 30), facts={"gaps": KS_GAP})
+    add("key interval edge: a grant at its key's exp, nothing showing it existed before (c07)", ("unresolved", "I7"), lambda p, *a: edge_case(p, "edge-issuer-exp", 50, 60),
+        facts={"gaps": edge_gap("exp", 1, "declared", "at", 0)})
+    add("key interval edge: a grant within its key's declared skew after exp (c08)", ("unresolved", "I7"), lambda p, *a: edge_case(p, "edge-issuer-exp", 50.5, 60),
+        facts={"gaps": edge_gap("exp", 1, "declared", "after", 0.5)})
+    add("key interval edge: a grant beyond its key's declared skew after exp (c09)", ("unresolved", "I7"), lambda p, *a: edge_case(p, "edge-issuer-exp", 51.5, 60),
+        facts={"gaps": KS_GAP})
+    add("key interval edge: a grant within its key's declared skew after revoked_at (c10)", ("unresolved", "I7"), lambda p, *a:
+        edge_case(p, "edge-issuer-revoked-at", 50.5, 60), facts={"gaps": edge_gap("revoked_at", 1, "declared", "after", 0.5)})
+    EDGE_IB = {"edge-issuer-exp": "keyset", EHB.kid: "keyset", H.kid: "keyset", O.kid: "keyset"}
+    add("key interval edge: a grant within the skew after exp, cited by another operator's call before exp (c11)", ("preserved", "-"), lambda p, *a:
+        edge_case(p, "edge-issuer-exp", 50.5, 60, cite=True), facts={"interval_basis": EDGE_IB})
+    add("key interval edge: a grant beyond the skew after exp, cited by another operator's call before exp (c12)", ("unresolved", "I7"), lambda p, *a:
+        edge_case(p, "edge-issuer-exp", 55, 60, cite=True), facts={"gaps": [{"need": "signature", "ref": "i-0", "cause": "key_status"}]})
+    add("key interval edge: a grant inside its key's interval, cited by another operator's call before exp (c13)", ("preserved", "-"), lambda p, *a:
+        edge_case(p, "edge-issuer-exp", 49.5, 60, cite=True), facts={"interval_basis": EDGE_IB})
+    add("key interval edge: a grant inside its key's interval, nothing showing it existed before exp (c14)", ("unresolved", "I7"), lambda p, *a:
+        edge_case(p, "edge-issuer-exp", 49.5, 60), facts={"gaps": [{"need": "proof_of_existence", "ref": "m-1"}]})
+
+    def edge_logged(p):
+        edge_case(p, "edge-issuer-logged", 19.5, 30)
+        evs = [kh_event("ke-1", "edge-issuer-logged", nbf=20)]
+        p["key_events"] = {"log:keys-a": evs}
+        p["checkpoints"] = [kh_cp(evs, 1)]
+    add("key interval edge: a grant within its key's declared skew before an nbf its lifecycle log shows (c15)", ("unresolved", "I7"), lambda p, *a: edge_logged(p),
+        facts={"gaps": edge_gap("nbf", 1, "declared", "before", 0.5)})
 
     # Mutant witnesses (paper/eval/mutant-witnesses.json): an existing vector with one small change, signed again, that kills
     # a mutant of the core no other vector detects (tools/mutant_witness.py). The expected results there were written

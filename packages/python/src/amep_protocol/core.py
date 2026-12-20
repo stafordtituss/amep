@@ -56,6 +56,7 @@ SIGNER_ROLES = {
     "closure": {"observer"},                                                          # spec 5.16 (v0.3.26)
     "segment": {"observer"},                                                          # spec 5.16.1 (v0.3.27)
     "state": {"host"},                                                                # spec 10.7.1 (v0.3.26)
+    "key_event": {"keyset"},                                                          # spec 12.4.2 (v0.3.44)
     # spec 5.8.4 (v0.3.13): the actor's own signature over its invocation, from a key with the agent role
     "invocation.actor": {"agent"},
 }
@@ -482,6 +483,58 @@ def key_status_ok(k: dict, obj: dict) -> bool:
         return True
     except (Malformed, TypeError, ValueError):
         return False
+
+
+KEY_EDGE_DEFAULT = 5     # spec 12.4 (v0.3.44): the bound at a key-interval edge where the key declares no clock_skew (5.12.2)
+KEY_EDGE_REACH = 3600     # spec 12.4 (v0.3.44): on that default, the most the key could still declare (v0.3.20)
+
+
+def interval_edge(k: dict, obj: dict):
+    """Spec 12.4 (v0.3.44), from Brennan Zambo (stafordtituss/amep#236): where a record's own time falls outside its key's
+    interval by at most the bound of Section 5.12.2 applied to its signing key, which side of the edge it fell on is not
+    established. The bound is the key's declared clock_skew (basis declared), otherwise 5 seconds (basis default); on a
+    default basis the side is decided only beyond the reach, 3600 seconds, the most the key could still declare. Inclusive,
+    as |t - b| <= bound. One-sided: a time inside the interval is never an edge. Returns the edge members, or None.
+    suspect_from refuses nothing by itself, so it is not an edge, and a key marked revoked signs nothing at any time."""
+    if not isinstance(k, dict) or ("revoked" in k and k["revoked"] is not False):
+        return None
+    own = own_time(obj) if isinstance(obj, dict) else None
+    if own is None:
+        return None
+    sk = k.get("clock_skew")
+    if "clock_skew" in k and (isinstance(sk, bool) or not isinstance(sk, (int, float)) or sk != sk or sk < 0 or sk > KEY_EDGE_REACH):
+        return None
+    bound, basis = (sk, "declared") if "clock_skew" in k else (KEY_EDGE_DEFAULT, "default")
+    reach = bound if basis == "declared" else KEY_EDGE_REACH
+    try:
+        t = to_time(own)
+        if "nbf" in k and t < to_time(k["nbf"]):
+            d, edge, at = to_time(k["nbf"]) - t, "nbf", to_time(k["nbf"])
+            return {"edge": edge, "bound": bound, "basis": basis, "apparent_order": "before", "margin": d, "at": at} if d <= reach else None
+        ends = [(to_time(k[f]), f) for f in ("exp", "revoked_at") if f in k]
+        if not ends:
+            return None
+        at, edge = min(ends, key=lambda x: x[0])
+        if t < at:
+            return None
+        d = t - at
+        return {"edge": edge, "bound": bound, "basis": basis, "apparent_order": "at" if d == 0 else "after", "margin": d, "at": at} if d <= reach else None
+    except (Malformed, TypeError, ValueError):
+        return None
+
+
+def merkle_root(leaves: list) -> str:
+    """RFC 9162 Section 2.1.1: the Merkle tree hash of a list of leaf hashes (bytes), as lowercase hex."""
+    def mth(xs):
+        if not xs:
+            return hashlib.sha256(b"").digest()
+        if len(xs) == 1:
+            return xs[0]
+        k = 1
+        while k * 2 < len(xs):
+            k *= 2
+        return hashlib.sha256(b"\x01" + mth(xs[:k]) + mth(xs[k:])).digest()
+    return mth(list(leaves)).hex()
 
 
 def verify_sig(obj, keys: dict, require_v2: bool = False) -> bool:
@@ -912,6 +965,7 @@ class Result:
     basis: list | None = None                  # the assumptions an ordering decided on time evidence rests on (spec 5.12.8)
     with_notice: bool | None = None            # violated, and the actor's own record shows it had seen the revocation (5.12.8)
     blame_ref: list | None = None              # violated on a forwarding chain: the hop, or the two ends of the link, blamed (5.14.1)
+    interval_basis: dict | None = None         # AMEP 0.3: where each relied-on key's interval came from, keyset or log:<id> (12.4.2)
 
 
 class Stop(Exception):
@@ -986,6 +1040,10 @@ def time_evidence_problem(packet: dict):
                     return f"{where}: round must be a non-negative integer"
                 if not (isinstance(x.get("value"), str) and re.fullmatch(r"[0-9a-f]{64,128}", x["value"])):
                     return f"{where}: value must be 64 to 128 lowercase hex digits"
+    # spec 12.4.2 (v0.3.44): a lifecycle log's entries, in log order, by log id
+    ke = packet.get("key_events", {})
+    if not isinstance(ke, dict) or not all(isinstance(v, list) and all(isinstance(x, dict) for x in v) for v in ke.values()):
+        return "key_events must be an object whose members are lists of key_event records, by log id"
     # spec 5.12.11 (v0.3.33): a witness's signed time for a checkpoint, and an issuer's stated precision
     lst = packet.get("witnessings", [])
     if not isinstance(lst, list):
@@ -1012,7 +1070,7 @@ def evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None = 
     every invocation in it is unresolved (I7), with the verifier state as it was on entry (spec 10.5 and P4, v0.3.40)."""
     saved = json.loads(json.dumps(state)) if isinstance(state, dict) else None
     try:
-        return _evaluate(packet, keys, extra_protected, state)
+        return _evaluate_standing(packet, keys, extra_protected, state, saved)
     except Exception as e:   # noqa: BLE001
         if saved is not None:
             state.clear()
@@ -1022,12 +1080,65 @@ def evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None = 
         return _all_unresolved(packet, f"malformed packet: it could not be evaluated ({type(e).__name__}: {e})")
 
 
-def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None = None) -> list[Result]:
+def _evaluate_standing(packet, keys, extra_protected, state, saved) -> list[Result]:
+    """Spec 5.12.5 (v0.3.44), from Brennan Zambo (stafordtituss/amep#235): a revocation, revocation status or standing
+    status whose standing is unknown (nothing states it, and it isn't signed by the exact key that signed its target or an
+    ancestor) never counts by itself, and it is decided last. The packet is evaluated with every such record set aside; that
+    evaluation's state is the one kept. Where counting the ones that show a revocation would change a result's outcome,
+    invariant or gap, and that result is not violated, it is unresolved (I6), need standing, naming the first such record, in
+    canonical order, whose counting alone changes it."""
+    probe = {"count": frozenset(), "seen": {}}
+    base = _evaluate(packet, keys, extra_protected, state, probe)
+    cands = {d: x for d, x in probe["seen"].items() if x["revoking"]}
+    if not cands:
+        return base
+    runs: dict = {}
+
+    def run(ds):
+        ds = frozenset(ds)
+        if ds not in runs:
+            st = json.loads(json.dumps(saved)) if saved is not None else None
+            rs = _evaluate(packet, keys, extra_protected, st, {"count": ds, "seen": {}})
+            m: dict = {}
+            for r in rs:
+                m.setdefault(r.invocation, r)
+            runs[ds] = m
+        return runs[ds]
+
+    def ident(r):
+        return (r.outcome, r.invariant, [(g.get("need"), g.get("ref"), g.get("cause")) for g in r.gaps])
+    alt = run(cands)
+    out = []
+    for r in base:
+        a = alt.get(r.invocation)
+        mine = sorted((d for d, x in cands.items() if r.invocation in x["invs"]), key=lambda d: cands[d]["key"])
+        if r.outcome == "violated" or a is None or not mine or ident(a) == ident(r):
+            out.append(r)
+            continue
+        pick = mine[0]
+        if len(mine) > 1:
+            for d in mine:
+                b = run({d}).get(r.invocation)
+                if b is not None and ident(b) != ident(r):
+                    pick = d
+                    break
+        rec = cands[pick]["rec"]
+        ref = show_id(rec.get("id") if rec.get("id") is not None else rec.get("target"))
+        what = "revocation" if rec.get("kind") == "revocation" else "status"
+        ign = [x for x in (r.ignored or []) if x.get("cause") != "standing_unknown"] or None
+        out.append(Result(r.invocation, "unresolved", "I6", f"the {what} {ref} of {rec.get('target')} would decide {r.invocation}, and nothing states "
+                          f"or proves that its signer has standing over {rec.get('target')}", gaps=[{"need": "standing", "ref": ref}],
+                          ignored=ign, interval_basis=r.interval_basis))
+    return out
+
+
+def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None = None, probe: dict | None = None) -> list[Result]:
     """state (spec 10.7): carries approval use, risk-budget spending and per-period limit totals across packets.
     Read on entry, updated on exit. spec 10.7.1 (v0.3.26): where a grant names a stream, the carried state comes from the
     stream's signed records instead, and `state_heads` in state holds the head of each stream this verifier has seen."""
     if not isinstance(packet, dict):
         return [Result("-", "unresolved", "I7", "packet is not a JSON object", gaps=[{"need": "well_formed_packet", "ref": "-"}])]
+    probe = probe if probe is not None else {"count": frozenset(), "seen": {}}
     bad = unsafe_number(packet)
     if bad:   # spec 12.1: such a packet cannot be canonicalized the same way by every verifier
         return _all_unresolved(packet, f"number outside the I-JSON range at {bad}")
@@ -1044,9 +1155,55 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
     bad = time_evidence_problem(packet) if v03 else None
     if bad:
         return _all_unresolved(packet, f"malformed packet: {bad}")
+    pin_cache: dict = {}
+
+    def keys_for(o):
+        # spec 12.4.2 rule 7 (v0.3.44): a record that cites a checked checkpoint of its signer's lifecycle log is judged on the
+        # nbf and exp as of that checkpoint, and on the latest revoked, revoked_at and suspect_from
+        if not v03 or not isinstance(o, dict) or "keyset_checkpoint" not in o or o.get("kind") in ("checkpoint", "key_event"):
+            return keys
+        if id(o) not in pin_cache:
+            pin_cache[id(o)] = (o, pinned(o))
+        e = pin_cache[id(o)][1]
+        return {**keys, e[0]: e[1]} if e is not None and e[1] is not None else keys
+
     def vsig_raw(o):
         ps = proof_set(o, keys, v03)
-        return ps["state"] == "ok" if ps is not None else verify_sig(o, keys, require_v2=v03)
+        if ps is not None:
+            return ps["state"] == "ok"
+        if verify_sig(o, keys_for(o), require_v2=v03):
+            return True
+        # spec 12.4 (v0.3.44): within the bound past the end of its key's interval, a proof that the record existed before
+        # the end (12.4.1) settles which side it fell on, and it counts
+        e = edge_of(o)
+        return e is not None and e["edge"] != "nbf" and edge_settled(o, e["at"])
+
+    edge_cache: dict = {}
+    settling: set = set()
+
+    def edge_of(o):
+        # spec 12.4 (v0.3.44): a record refused only for its key's interval, at most the bound outside it (AMEP 0.3 packets)
+        if not v03 or not isinstance(o, dict) or not isinstance(o.get("proof"), dict):
+            return None
+        if id(o) not in edge_cache:
+            ks, kid = keys_for(o), o["proof"].get("kid")
+            k = ks.get(kid) if isinstance(kid, str) else None
+            e = None
+            if isinstance(k, dict) and sig_cause(o, ks) == "key_status":
+                e = interval_edge(k, o)
+                if e is not None and not verify_sig(o, {**ks, kid: {m: v for m, v in k.items() if m not in ("nbf", "exp", "revoked_at")}}, require_v2=True):
+                    e = None
+            edge_cache[id(o)] = (o, e)
+        return edge_cache[id(o)][1]
+
+    def edge_settled(o, end):
+        if id(o) in settling:
+            return False
+        settling.add(id(o))
+        try:
+            return existed_before(o, end, packet, vsig_raw)
+        finally:
+            settling.discard(id(o))
 
     poe_cache: dict = {}
 
@@ -1066,9 +1223,24 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
         if vsig_raw(o):
             return "proof_of_existence"   # spec 10.5.1 (v0.3.28): the signature verifies; its time is not shown
         ps = proof_set(o, keys, v03)
-        return ps.get("cause") or "invalid" if ps is not None else sig_cause(o, keys)
+        if ps is not None:
+            return ps.get("cause") or "invalid"
+        return "key_interval_edge" if edge_of(o) is not None else sig_cause(o, keys_for(o))
     # spec 10.5.1 (v0.3): the cause of the first refused signature among objects, for a signature gap
     first_cause = lambda os_: next((cause_of(o) for o in os_ if not vsig(o)), None)   # noqa: E731
+
+    def sig_gap(os_, ref):
+        """The ref and cause of a signature gap over os_. spec 12.4 (v0.3.44): where the first refused record lies within the
+        bound of its key's interval, the gap names that record, with cause key_interval_edge, the edge, and the ordering
+        members of 5.12.2 (bound, basis, apparent_order, margin)."""
+        o = next((x for x in os_ if not vsig(x)), None)
+        if o is None:
+            return {"ref": ref}
+        c = cause_of(o)
+        if c == "key_interval_edge":
+            e = edge_of(o)
+            return {"ref": show_id(o.get("id")), "cause": c, "order": {m: e[m] for m in ("edge", "bound", "basis", "apparent_order", "margin")}}
+        return {"ref": ref, "cause": c}
     # Object ids are unique within a packet (spec 5.2, v0.3): two objects with one id would let a receipt or a
     # statement be read as evidence for the wrong one.
     seen_ids = set()
@@ -1213,8 +1385,9 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
 
     def key_of_obj(o):
         kid = kid_of(o, v03)
-        k = keys.get(kid) if isinstance(kid, str) else None
+        k = keys_for(o).get(kid) if isinstance(kid, str) else None
         return k if isinstance(k, dict) else None
+    poe_by: dict = {}   # id(record) -> the kid of the record that showed it existed before its key's end (12.4.1)
 
     def grant_key_end(g):
         # spec 12.4.1 (v0.3.22): where a key stops signing (exp, revoked_at). v0.3.28: or where its records stop being
@@ -1246,6 +1419,7 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
         parties = {p for p in (operator_of(g),) if p is not None}
         for x in ts_list:
             if x.get("digest") == d and te_counts(x, parties) and to_time(x["t"]) + te_accuracy(x) < end:
+                poe_by[id(g)] = kid_of(x, v03)
                 return True
         citers = []
         if grant:
@@ -1273,6 +1447,7 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
             fb = DEFAULT_CLOCK_SKEW if ga is not None and ca is not None and ga != ca else 0
             need = skew_reach(g, c) if skew_basis(g, c, fb) == "default" else clock_skew(g, fb) + clock_skew(c, fb)
             if t + need < end:
+                poe_by[id(g)] = kid_of(c, v03)   # spec 12.4.2 (v0.3.44): the citer's key is relied on, for interval_basis
                 return True
         return False
 
@@ -1281,8 +1456,10 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
     # names (RFC 5280 cRLIssuer), and an OCSP answer from the CA, a responder it designates or one the relying party trusts
     # (RFC 6960 4.2.2.2): (1) a key whose controller is the controller of a key that signed the target or one of its
     # ancestors, or the root mandate's principal; (2) a key or group the target names in `revocation.by` (`standing.by` for a
-    # standing status); (3) a key or group the key-set entry of the target's signing key names in `lifecycle.by`. The rule
-    # decides only where one of these is stated (the signer's controller, or a `by`); otherwise the record counts, as before.
+    # standing status); (3) a key or group the key-set entry of the target's signing key names in `lifecycle.by`; (4) v0.3.44:
+    # the exact key that signed the target or one of its ancestors. Where none holds and nothing states standing (the signer's
+    # controller, or a `by`), its standing is unknown (v0.3.44): None, and the record counts only in the evaluation that asks
+    # whether it would decide ("counted"; see _evaluate_standing). Until v0.3.44 such a record counted, as before v0.3.23.
     # spec 5.12.4 (v0.3.23): a key-set entry may require a standing status for the grants its key signs (`standing`:
     # required, by, since); then only a status from `by`, dated at or after `since`, counts for them.
     def as_list(v):
@@ -1308,16 +1485,27 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
                     except (Malformed, TypeError, ValueError):
                         return False
                 return True
+        at = chain_nodes.index(target)
+        # spec 5.12.5 item 1 (v0.3.44), from Brennan Zambo (stafordtituss/amep#235): standing from the chain. The exact key
+        # (the same kid, or a group's id for a body) that signed the target or one of its ancestors has standing over it,
+        # whatever `by` names. A rotated successor key, even of the same operator, is another key.
+        if signer is not None and any(kid_of(n, v03) == signer for n in chain_nodes[:at + 1]):
+            return True
         own = as_list(target[member].get("by")) if isinstance(target.get(member), dict) else []
         tk = key_of_obj(target)
         local = as_list(tk["lifecycle"].get("by")) if tk and isinstance(tk.get("lifecycle"), dict) else []
         if not own and not local and ctl is None:
-            return True
+            # spec 5.12.5 (v0.3.44): nothing states standing and the chain doesn't prove it, so it is unknown. Such a record
+            # never counts by itself: it counts only in the evaluation that asks whether it would decide (see evaluate).
+            d = digest(rec)
+            x = probe["seen"].setdefault(d, {"key": order_key(rec), "rec": rec, "invs": set(),
+                                              "revoking": rec.get("kind") == "revocation" or rec.get("revoked_at") is not None or rec.get("standing") == "ended"})
+            x["invs"].add(ctx.get("current"))
+            return "counted" if d in probe["count"] else None
         if signer is not None and (signer in own or signer in local):
             return True
         if ctl is None:
             return False
-        at = chain_nodes.index(target)
         root = chain_nodes[0] if chain_nodes and chain_nodes[0].get("kind") == "mandate" else {}
         if any(controller_of(n) == ctl for n in chain_nodes[:at + 1]) or root.get("principal") == ctl:
             return True
@@ -1404,6 +1592,161 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
             except (InvalidSignature, ValueError, KeyError, TypeError, Malformed):
                 continue
         return len(seen) >= q
+
+    # spec 12.4.2 (v0.3.44), from Brennan Zambo (stafordtituss/amep#236): a key's lifecycle on a witnessed log. A key-set entry
+    # may name `lifecycle_log` {log, by}; each entry of that log is a `key_event`, a snapshot of one key's interval signed by a
+    # key in `by` (role keyset). The packet carries the log's entries in log order, `key_events` {"<log id>": [...]}, and its
+    # checkpoints in `checkpoints`. The interval as of the latest verified, witnessed checkpoint is the fold of every event up
+    # to its size, all of which the packet must carry: the verifier recomputes the root over them (RFC 9162, Section 2.1.1).
+    # The key set must agree with it. After Key Transparency (CONIKS, KEYTRANS) and Certificate Transparency (RFC 9162).
+    lc_cache: dict = {}
+    LC_FIELDS = ("nbf", "exp", "revoked", "revoked_at", "suspect_from")
+
+    def lc_entries(lg):
+        ke = packet.get("key_events") if v03 else None
+        lst = ke.get(lg) if isinstance(ke, dict) else None
+        return lst if isinstance(lst, list) else []
+
+    def lc_leaf(e):
+        return hashlib.sha256(b"\x00" + digest(e).encode()).digest()
+
+    def event_ok(e):
+        if not (isinstance(e, dict) and e.get("kind") == "key_event" and isinstance(e.get("id"), str) and e["id"]
+                and isinstance(e.get("kid"), str) and e["kid"]):
+            return False
+        if any(m not in ("id", "kind", "kid", "proof", "proofs") + LC_FIELDS and not is_extension_member(m) for m in e):
+            return False
+        if "revoked" in e and not isinstance(e["revoked"], bool):
+            return False
+        try:
+            for f in ("nbf", "exp", "revoked_at", "suspect_from"):
+                if f in e:
+                    to_time(e[f])
+        except (Malformed, TypeError, ValueError):
+            return False
+        return True
+
+    def fold_of(kid, evs):
+        """The interval the events show for kid, in log order: the last snapshot sets nbf and exp; revoked, revoked_at and
+        suspect_from may only appear or move earlier. Returns (interval, moved_later) or (None, False) with no event."""
+        cur, later = None, False
+        for e in evs:
+            if e.get("kid") != kid:
+                continue
+            snap = {f: e[f] for f in LC_FIELDS if f in e and not (f == "revoked" and e[f] is False)}
+            if cur is not None:
+                if cur.get("revoked") is True and snap.get("revoked") is not True:
+                    later = True
+                for f in ("revoked_at", "suspect_from"):
+                    if f in cur and (f not in snap or to_time(snap[f]) > to_time(cur[f])):
+                        later = True
+            cur = snap
+        return cur, later
+
+    def same_interval(a, b):
+        a = {f: v for f, v in a.items() if f in LC_FIELDS and not (f == "revoked" and v is False)}
+        b = {f: v for f, v in b.items() if f in LC_FIELDS and not (f == "revoked" and v is False)}
+        if set(a) != set(b):
+            return False
+        try:
+            return all(a[f] is b[f] if f == "revoked" else to_time(a[f]) == to_time(b[f]) for f in a)
+        except (Malformed, TypeError, ValueError):
+            return False
+
+    def lifecycle_of(kid):
+        """None for a key that names no lifecycle log (or outside AMEP 0.3). Otherwise {"log", "gap", "counted", "ignored"}:
+        gap is the first reason the key's interval is not shown by its log, as a Stop's arguments, or None."""
+        if not v03 or not isinstance(kid, str):
+            return None
+        if kid in lc_cache:
+            return lc_cache[kid]
+        k = keys.get(kid)
+        ll = k.get("lifecycle_log") if isinstance(k, dict) else None
+        if ll is None:
+            lc_cache[kid] = None
+            return None
+        res = {"log": None, "gap": None, "counted": [], "ignored": [], "witnessed": []}
+        lc_cache[kid] = res
+
+        def gap(reason, need, ref, cause=None):
+            res["gap"] = {"reason": reason, "need": need, "ref": ref, "cause": cause}
+            return res
+        if not (isinstance(ll, dict) and set(ll) <= {"log", "by"} and isinstance(ll.get("log"), str) and ll["log"]
+                and isinstance(ll.get("by"), list) and ll["by"] and all(isinstance(x, str) and x for x in ll["by"])):
+            return gap(f"key {kid}: lifecycle_log must be {{log, by}}, a log id and a non-empty list of key ids", "well_formed_evidence", kid)
+        lg = res["log"] = ll["log"]
+        holder = {"proof": {"kid": kid}}
+        if lg in equivocating:
+            return gap(f"log {lg} signed two different trees of one size: it equivocated", "consistent_log", lg, "log_equivocation")
+        wcps = [c for c in verified_cps if c["log"] == lg and witnessed(c, holder)]
+        res["witnessed"] = wcps
+        if not wcps:
+            return gap(f"key {kid} names lifecycle log {lg}, and the packet carries no verified checkpoint of it with its witnesses' quorum",
+                       "checkpoint", kid, "lifecycle_log")
+        latest = max(wcps, key=lambda c: c["size"])
+        ents = lc_entries(lg)
+        try:
+            leaves = [lc_leaf(e) for e in ents[:latest["size"]]]
+        except Exception:   # an entry that can't be canonicalized can't be a leaf of the log
+            leaves = None
+        if leaves is None or len(leaves) < latest["size"] or merkle_root(leaves) != latest["root"]:
+            return gap(f"the entries of lifecycle log {lg} in the packet do not recompute its checkpoint at size {latest['size']}: "
+                       f"the history of key {kid} is not shown complete", "key_history", kid)
+        for c in sorted(wcps, key=lambda c: c["size"]):
+            if merkle_root(leaves[:c["size"]]) != c["root"]:
+                return gap(f"a witnessed checkpoint of {lg} at size {c['size']} is not the root of the log's first {c['size']} entries: the log forked",
+                           "consistent_log", lg, "log_equivocation")
+        evs = ents[:latest["size"]]
+        for e in evs:
+            if not event_ok(e):
+                return gap(f"lifecycle log {lg}: entry {show_id(e.get('id')) if isinstance(e, dict) else '?'} is not a well-formed key_event",
+                           "well_formed_evidence", show_id(e.get("id")) if isinstance(e, dict) else lg)
+        counted = []
+        for e in evs:
+            if kid_of(e, v03) not in ll["by"]:
+                if e.get("kid") == kid:
+                    res["ignored"].append({"ref": show_id(e.get("id")), "cause": "no_standing"})
+                continue
+            if not verify_sig(e, keys, require_v2=True):
+                if e.get("kid") == kid:
+                    return gap(f"lifecycle log {lg}: key_event {e.get('id')} for {kid} does not verify", "key_history", kid)
+                continue
+            counted.append(e)
+        res["counted"] = counted
+        cur, later = fold_of(kid, counted)
+        if cur is None:
+            return gap(f"lifecycle log {lg} shows no event for key {kid}", "key_history", kid)
+        if later:
+            return gap(f"lifecycle log {lg} moves a revocation of key {kid} later, or removes it: its history was rewritten",
+                       "consistent_keyset", kid, "keyset_history")
+        if not same_interval(cur, k):
+            return gap(f"the key set's interval for {kid} differs from the one its lifecycle log {lg} shows at size {latest['size']}",
+                       "consistent_keyset", kid, "keyset_history")
+        return res
+
+    def pinned(o):
+        """spec 12.4.2 rule 7 (v0.3.44): (kid, key entry with nbf and exp as of the checkpoint o cites in keyset_checkpoint),
+        or (kid, None) with the gap in pin_gaps where the citation is not a pin the verifier can check."""
+        kid = kid_of(o, v03)
+        lc = lifecycle_of(kid)
+        cite = o.get("keyset_checkpoint")
+        if lc is not None and lc["gap"] is not None:
+            return (kid, None)   # the key's own gap decides
+        c = None
+        if lc is not None and isinstance(cite, str):
+            c = next((x for x in verified_cps if x["log"] == lc["log"] and digest({m: v for m, v in x.items() if m not in ("proof", "cosignatures")}) == cite), None)
+        if c is None or not any(c is w for w in lc["witnessed"]):
+            pin_gaps[id(o)] = {"reason": f"{show_id(o.get('id'))} cites a checkpoint of its key's lifecycle log that the verifier can't check against the witnessed log",
+                               "need": "consistent_keyset", "ref": show_id(o.get("id")), "cause": "keyset_checkpoint"}
+            return (kid, None)
+        cur, _ = fold_of(kid, [e for e in lc["counted"] if any(e is x for x in lc_entries(lc["log"])[:c["size"]])])
+        k = dict(keys[kid])
+        for f in ("nbf", "exp"):
+            k.pop(f, None)
+            if cur is not None and f in cur:
+                k[f] = cur[f]
+        return (kid, k)
+    pin_gaps: dict = {}
 
     def leaf_of(r):
         return hashlib.sha256(b"\x00" + digest(r).encode()).hexdigest()
@@ -1702,7 +2045,8 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
            "key_of_obj": key_of_obj, "kid_of": lambda o: kid_of(o, v03),
            "standing_over": standing_over, "required_standing": required_standing, "ignored": {}, "attempts": {},
            "proof_set": lambda o: proof_set(o, keys, v03), "grant_key_end": grant_key_end, "existed_before": existed_before, "order_of": order_of, "skew_reach": skew_reach, "skew_basis": skew_basis, "v03": v03, "totals": totals, "prior_windows": prior_windows, "same_operator": same_operator, "actor_side": actor_side, "source_side": source_side, "payee_side": payee_side, "operator_of": operator_of, "controller_of": controller_of, "notes": {}, "windows": {}, "clock_skew": clock_skew,
-           "held": {d: h for d, h in held_in.items() if d not in present}, "new_held": {}, "first_cause": first_cause,
+           "held": {d: h for d, h in held_in.items() if d not in present}, "new_held": {}, "first_cause": first_cause, "sig_gap": sig_gap,
+           "probe": probe, "ib": {},
            # spec 5.10, held approvals (v0.3): approvals held for earlier invocations whose outcome is unknown; one held by an
            # invocation in this packet is set aside, since this packet decides that invocation afresh
            "appr_held": {a: h for a, h in appr_held_in.items() if h["digest"] not in present},
@@ -1721,6 +2065,47 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
         if d.get("mode") == "quarantine" and d.get("phase") == "pre_execution" and isinstance(d.get("invocation"), str) and d["invocation"] in order:
             for f in d.get("quarantined", []):
                 quarantined.setdefault(f, []).append(d["invocation"])
+
+    def relied(inv, chain=None):
+        """spec 12.4.2 (v0.3.44): the records a result relies on: the chain, the call, its interpretation and intent, its
+        effect receipts and call statements, and the approval it cites."""
+        if not isinstance(inv, dict):
+            return []
+        rid = inv.get("id")
+        out_ = list(chain if chain is not None else chain_nodes(inv)) + [inv]
+        for ref_ in ("interpretation_ref", "intent_ref", "approval_ref"):
+            o = objs.get(inv.get(ref_)) if isinstance(inv.get(ref_), str) else None
+            if isinstance(o, dict):
+                out_.append(o)
+        out_ += [e for e in effects if isinstance(e, dict) and e.get("invocation") == rid]
+        out_ += [c for c in call_statements if c.get("invocation") == rid]
+        return out_
+
+    def interval_basis(inv):
+        """spec 12.4.2 rule 8 (v0.3.44), Brennan Zambo's tightening (d): for each key that signed a record the result relied
+        on, or a record showing one existed before its key's end (12.4.1), where its interval came from."""
+        ib = {}
+        for o in relied(inv):
+            for kid in (kid_of(o, v03), poe_by.get(id(o))):
+                if isinstance(kid, str) and isinstance(keys.get(kid), dict):
+                    lc = lifecycle_of(kid)
+                    ib[kid] = f"log:{lc['log']}" if lc is not None and lc["log"] is not None else "keyset"
+        return dict(sorted(ib.items()))
+
+    def lifecycle_gap(recs):
+        """spec 12.4.2 (v0.3.44): the first gap in the key history of a record in recs: its key's, then its own citation's."""
+        for o in recs:
+            lc = lifecycle_of(kid_of(o, v03))
+            if lc is not None and lc["gap"] is not None:
+                return lc["gap"]
+        for o in recs:
+            if isinstance(o, dict) and "keyset_checkpoint" in o:
+                keys_for(o)
+                if id(o) in pin_gaps:
+                    return pin_gaps[id(o)]
+        return None
+
+    ctx.update(relied=relied, lifecycle_gap=lifecycle_gap)
 
     def chain_nodes(inv):
         """The chain an invocation cites, root first (spec 10.2, step 1)."""
@@ -1879,7 +2264,7 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
         else:
             pending = None
         _check(bool(unver), "unresolved", "I7", f"unverifiable withdrawal of approval {ap.get('id')}", need="revocation_signature",
-               ref=str(unver[0].get("id", ap.get("id"))) if unver else "-", cause=first_cause(unver) if unver else None)
+               **(sig_gap(unver, str(unver[0].get("id", ap.get("id")))) if unver else {"ref": "-"}))
         if pending is not None:
             raise pending
 
@@ -2190,6 +2575,11 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
             out.append(Result(rid, *p.r, ignored=ctx["ignored"].get(rid), basis=p.basis, with_notice=p.notice, blame_ref=p.blame_ref) if p is not None else
                        Result(rid, "unresolved", "I7", f"malformed evidence: {e}", gaps=[{"need": "well_formed_evidence", "ref": str(rid)}],
                               ignored=ctx["ignored"].get(rid)))
+        if v03:   # spec 12.4.2 rule 8 (v0.3.44): where each relied-on key's interval came from
+            try:
+                ctx["ib"][rid] = interval_basis(inv)
+            except Exception:   # noqa: BLE001 - a record that can't be read relies on nothing
+                ctx["ib"][rid] = {}
         settle(inv)
 
     # spec 10.2.1 (v0.3.28): a call whose result was preserved only because a call the evidence doesn't order before it
@@ -2277,6 +2667,19 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
     out += list(ctx["pairs"].values())
     if stream is not None:
         out += _stream_close(stream, state, caller_state)
+    if v03:
+        # spec 12.4.2 rule 8 (v0.3.44): every result of an AMEP 0.3 packet says where the interval of each key it relied on
+        # came from. Where one came from a lifecycle log, the basis names the log's witnesses, and an event of that log
+        # from a key outside its `by` is listed as ignored (no_standing).
+        for r in out:
+            ib = ctx["ib"].get(r.invocation, {})
+            r.interval_basis = dict(ib)
+            logs = sorted({v[4:] for v in ib.values() if v.startswith("log:")})
+            if logs:
+                r.basis = sorted(set(r.basis or []) | {f"witness_quorum:{lg}" for lg in logs})
+            extra = [x for kid in ib for x in ((lifecycle_of(kid) or {}).get("ignored") or [])]
+            if extra:
+                r.ignored = (r.ignored or []) + [x for x in extra if x not in (r.ignored or [])]
     return out
 
 
@@ -3410,8 +3813,12 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
         intent = objs.get(inv["intent_ref"])
         _check(not intent or intent.get("kind") != "intent", "unresolved", "I7", "cited intent not found", need="intent", ref=ref_or_dash(inv.get("intent_ref")))
         needed.append(intent)
-    _check(any(not vsig(o) for o in needed), "unresolved", "I7", "missing or invalid signature, or signer lacks the role", need="signature", ref=rid,
-           cause=first_cause(needed))
+    # spec 12.4.2 (v0.3.44): a key that names a lifecycle log is never judged on the key set alone
+    lg_gap = ctx["lifecycle_gap"](ctx["relied"](inv, chain)) if ctx["v03"] else None
+    if lg_gap is not None:
+        _check(True, "unresolved", "I7", lg_gap["reason"], need=lg_gap["need"], ref=lg_gap["ref"], cause=lg_gap["cause"])
+    _check(any(not vsig(o) for o in needed), "unresolved", "I7", "missing or invalid signature, or signer lacks the role", need="signature",
+           **ctx["sig_gap"](needed, rid))
     # spec 12.4.1 (v0.3.22, stafordtituss/amep#125, from the APS key-rotation-historical family; after ETSI EN 319 102-1's
     # proof of existence): a grant signed by a key whose interval ends counts only if something other than its signer's
     # claim shows it existed before that end
@@ -3561,9 +3968,23 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
         if ps is not None and ps["state"] == "short":
             ign.append({"ref": ref_of(r), "cause": "below_threshold"})
 
+    # spec 5.12.5 (v0.3.44): statuses of unknown standing, which never satisfy rule 3; and the records of unknown standing
+    # counted, in the evaluation that asks whether they would decide, only for the revocation they show
+    unknown_clear, rev_only = [], set()
+
     def counts(r):
         member = ("standing" if ctx["v03"] and "standing" in r else "revocation") if r.get("kind") == "status" else "revocation"
         ok = ctx["standing_over"](r, by_id.get(r.get("target")), chain, member)
+        if ok is None:
+            ign.append({"ref": ref_of(r), "cause": "standing_unknown"})
+            if r.get("kind") == "status":
+                unknown_clear.append(r)
+            return False
+        if ok == "counted":
+            rev_only.add(id(r))
+            if r.get("kind") == "status":
+                unknown_clear.append(r)
+            return True
         if not ok:
             ign.append({"ref": ref_of(r), "cause": "no_standing"})
             no_standing.add(r.get("target"))
@@ -3581,6 +4002,11 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
         if src == "log" and not any(k == "log" for k, *_ in ctx["registrations"](st, {o for o in (ctx["operator_of"](st), ctx["operator_of"](inv)) if o is not None})):
             return "unshown_log"
         return src
+
+    def source_rank_ok(st):
+        node = by_id.get(st.get("target"))
+        rv = node.get("revocation") if isinstance(node, dict) and isinstance(node.get("revocation"), dict) else {}
+        return not ctx["v03"] or STATUS_SOURCE_RANK.get(source_of(st), -1) >= STATUS_SOURCE_RANK.get(rv.get("status_source", "cache"), 0)
 
     def source_ok(st):
         if not ctx["v03"]:
@@ -3623,7 +4049,7 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
     sts = [s for s in sts if s not in stand]
     # spec 5.12.12 (v0.3.33): a source requirement gates only the statuses that clear rule 3. A status can show authority
     # revoked, never restore it, so one that shows a revocation counts from any source.
-    sts_clear = [s for s in sts if source_ok(s)]
+    sts_clear = [s for s in sts if id(s) not in rev_only and source_ok(s)]
     if ign:
         ctx["ignored"][rid] = ign
     for s in stand:
@@ -3747,7 +4173,16 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
             mine_ = [a for a in attempts if a.get("target") == n["id"] and ("standing" in a) == (label != "revocation status")]
             unavailable = [a for a in mine_ if a.get("lookup") == "unavailable"]
             skipped = [a for a in mine_ if a.get("lookup") == "not_attempted"]
-            cause = ("no_standing" if n["id"] in no_standing else "source_insufficient" if n["id"] in insufficient
+            # spec 5.12.5 (v0.3.44): a clearing status of unknown standing that would have satisfied rule 3 doesn't; the
+            # gap says why. A "not revoked" from a key nobody tied to the grant is no status at all.
+            def would_clear(s):
+                try:
+                    return fresh(s, t, timed)["ok"]
+                except (Malformed, TypeError, ValueError):
+                    return False
+            unknown = any(s.get("target") == n["id"] and ("standing" in s) == (label != "revocation status") and would_clear(s)
+                          and (label != "revocation status" or source_rank_ok(s)) for s in unknown_clear)
+            cause = ("standing_unknown" if unknown else "no_standing" if n["id"] in no_standing else "source_insufficient" if n["id"] in insufficient
                      else "not_available" if unavailable else "not_attempted" if skipped else None)
             retries = []
             for a in unavailable:
@@ -3792,7 +4227,7 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
         def staple(n, d):
             if not d or not isinstance(d.get("staple"), str):
                 return None
-            st = next((x for x in sts if x.get("target") == n["id"] and digest(x) == d["staple"]), None)
+            st = next((x for x in sts if id(x) not in rev_only and x.get("target") == n["id"] and digest(x) == d["staple"]), None)
             if not st or st.get("revoked_at") is not None or "exp" not in st:
                 return None
             try:
@@ -3825,12 +4260,12 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
                 look(sts_clear, n, "revocation status")
         for n in chain:
             if ctx["v03"] and n.get("kind") == "mandate" and isinstance(n.get("standing"), dict) and n["standing"].get("status_ref"):
-                look(stand, n, "status of the root grantor's standing")
+                look([s for s in stand if id(s) not in rev_only], n, "status of the root grantor's standing")
 
     liveness(t_inv, "invocation", inv)
     unver = [r for r in revs if not vsig(r) and not ((ctx["proof_set"](r) or {}).get("state") == "short")]
-    _check(bool(unver), "unresolved", "I7", "unverifiable revocation on the chain", need="revocation_signature", ref=rid,
-           cause=first_cause(unver))
+    _check(bool(unver), "unresolved", "I7", "unverifiable revocation on the chain", need="revocation_signature",
+           **ctx["sig_gap"](unver, rid))
     fresh_status(t_inv, "the invocation", inv)
     # spec 5.12.7 (v0.3.24): bracketing by the checkpoints the call cites, before and after; no clock is consulted
     for n in chain:
@@ -4031,8 +4466,8 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
     inv_digest = digest(inv)
     stmts = [c for c in packet.get("call_statements", []) if isinstance(c, dict) and c.get("invocation") == rid]
     for c in stmts:
-        _check(not vsig(c), "unresolved", "I7", "call statement unsigned or signer lacks the role", need="call_statement_signature", ref=show_id(c.get("id")),
-               cause=first_cause([c]))
+        _check(not vsig(c), "unresolved", "I7", "call statement unsigned or signer lacks the role", need="call_statement_signature",
+               **ctx["sig_gap"]([c], show_id(c.get("id"))))
         # spec 5.14 (v0.3.40): observed_by is required, and the forwarding chain is walked on it; rule 1 comes first
         _check(not isinstance(c.get("observed_by"), str), "unresolved", "I7", "call statement names no observer", need="call_statement", ref=show_id(c.get("id")))
         _check(c.get("disposition") not in DISPOSITIONS, "unresolved", "I7", "call statement with an unknown disposition", need="call_statement", ref=show_id(c.get("id")))
@@ -4071,7 +4506,7 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
     ctx["rw_ref"], ctx["rw_narrow"] = None, False
     for f in fwd:
         _check(not vsig(f), "unresolved", "I7", f"forwarding record {f.get('id', '?')} unsigned or signer lacks the role",
-               need="forwarding_signature", ref=show_id(f.get("id")), cause=first_cause([f]))
+               need="forwarding_signature", **ctx["sig_gap"]([f], show_id(f.get("id"))))
         _check(not forwarding_ok(f), "unresolved", "I7", f"forwarding record {f.get('id', '?')} is malformed", need="forwarding", ref=show_id(f.get("id")))
         _check("invocation_digest" in f and f["invocation_digest"] != inv_digest, "unresolved", "I7",
                f"forwarding record {f.get('id', '?')} is bound to a different invocation (invocation_digest mismatch)",
@@ -4229,8 +4664,8 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
         return max(by_indep.values(), default=0) >= mine_count
 
     for e in mine:
-        _check(not vsig(e), "unresolved", "I7", "effect receipt unsigned or signer lacks the role", need="receipt_signature", ref=show_id(e.get("id")),
-               cause=first_cause([e]))
+        _check(not vsig(e), "unresolved", "I7", "effect receipt unsigned or signer lacks the role", need="receipt_signature",
+               **ctx["sig_gap"]([e], show_id(e.get("id"))))
         # spec 10.2 step 11 (v0.3.40): the executed body's form, right after the signature, before anything judges or counts it
         bad = receipt_problem(e)
         _check(bad is not None, "unresolved", "I7", f"receipt {show_id(e.get('id'))}: {bad}", need="well_formed_evidence", ref=show_id(e.get("id")))

@@ -1315,5 +1315,273 @@
    "approver"
   ],
   "controller": "user:alice"
+ },
+ "revoker-unrelated": {
+  "kid": "revoker-unrelated",
+  "alg": "Ed25519",
+  "x": "44ea683593cdba5e0686ce67c0c741ed3069b0e005eedb165119daa6469b87a9",
+  "roles": [
+   "issuer"
+  ]
+ },
+ "revoker-hop-below": {
+  "kid": "revoker-hop-below",
+  "alg": "Ed25519",
+  "x": "933b130d09bebeee8ac534f63a2f00c6899270286da3e69b9e143c7e2ae4a31e",
+  "roles": [
+   "issuer"
+  ]
+ },
+ "rotating-issuer-1": {
+  "kid": "rotating-issuer-1",
+  "alg": "Ed25519",
+  "x": "8b7a3610c422f9a3549b0cd4d0071c3b8bb0c7e1594dcb993075798029dc7c56",
+  "roles": [
+   "issuer"
+  ],
+  "operator": "op:rotating.example"
+ },
+ "rotating-issuer-2": {
+  "kid": "rotating-issuer-2",
+  "alg": "Ed25519",
+  "x": "f2cfa2f129bf3aeaf0f2a9fe12d9fb95f2ac32913526804f08bdf318981f85b9",
+  "roles": [
+   "issuer"
+  ],
+  "operator": "op:rotating.example"
+ },
+ "rotating-controlled-issuer-1": {
+  "kid": "rotating-controlled-issuer-1",
+  "alg": "Ed25519",
+  "x": "273beecca12654a7f1556d4c4664acba960b88b2b23333e44c52d658f7c3849e",
+  "roles": [
+   "issuer"
+  ],
+  "operator": "op:rotating.example",
+  "controller": "org:rotating.example"
+ },
+ "rotating-controlled-issuer-2": {
+  "kid": "rotating-controlled-issuer-2",
+  "alg": "Ed25519",
+  "x": "0a031f5514869da58a58ff0c85a2e27a6f0eaa34eb3547562e6e2890db7cd90f",
+  "roles": [
+   "issuer"
+  ],
+  "operator": "op:rotating.example",
+  "controller": "org:rotating.example"
+ },
+ "keyset-log": {
+  "kid": "keyset-log",
+  "alg": "Ed25519",
+  "x": "1e936f8826d3808863f6e2038d9958448ca41872ee9e8b7db9b52c8d63323749",
+  "roles": [
+   "log"
+  ],
+  "operator": "op:keyset-log.example",
+  "log": {
+   "id": "log:keys-a",
+   "witnesses": [
+    "witness-1",
+    "witness-2"
+   ],
+   "quorum": 2
+  }
+ },
+ "keyset-a": {
+  "kid": "keyset-a",
+  "alg": "Ed25519",
+  "x": "0b7334d21ff30d2d427b9dd74adf680fc67515ee8937bf8f5963640e4e02745f",
+  "roles": [
+   "keyset"
+  ],
+  "operator": "op:keyhist-a.example"
+ },
+ "keyhist-host-b": {
+  "kid": "keyhist-host-b",
+  "alg": "Ed25519",
+  "x": "eaa6a383ab6111bfeb3b1f5583aeb7e1f0efe4c8401d283f3dd5defc45f3ad21",
+  "roles": [
+   "host",
+   "observer"
+  ],
+  "operator": "op:keyhist-b.example",
+  "clock_skew": 1
+ },
+ "keyhist-host-a": {
+  "kid": "keyhist-host-a",
+  "alg": "Ed25519",
+  "x": "354eeb0533e08036c4db872b0c441731964728163899758b9d46a9b0f380d02a",
+  "roles": [
+   "host"
+  ],
+  "operator": "op:keyhist-a.example"
+ },
+ "keyhist-issuer": {
+  "kid": "keyhist-issuer",
+  "alg": "Ed25519",
+  "x": "d345cc726a167d74dcff5c12ecf992f2f03a1b7735460aa791b14542423f9812",
+  "roles": [
+   "issuer"
+  ],
+  "operator": "op:keyhist-a.example",
+  "clock_skew": 1,
+  "exp": 50,
+  "lifecycle_log": {
+   "log": "log:keys-a",
+   "by": [
+    "keyset-a"
+   ]
+  }
+ },
+ "keyhist-issuer-revoked-later": {
+  "kid": "keyhist-issuer-revoked-later",
+  "alg": "Ed25519",
+  "x": "7f3a14141e45f910572b08436cffb9df99e589b2bec3121b8d65cb6183f80ea5",
+  "roles": [
+   "issuer"
+  ],
+  "operator": "op:keyhist-a.example",
+  "clock_skew": 1,
+  "exp": 50,
+  "revoked_at": 60,
+  "lifecycle_log": {
+   "log": "log:keys-a",
+   "by": [
+    "keyset-a"
+   ]
+  }
+ },
+ "keyhist-issuer-extended": {
+  "kid": "keyhist-issuer-extended",
+  "alg": "Ed25519",
+  "x": "3348dc82b02d397a5a9257171797c81067d721302345083dfbe935befe740d37",
+  "roles": [
+   "issuer"
+  ],
+  "operator": "op:keyhist-a.example",
+  "clock_skew": 1,
+  "exp": 100,
+  "lifecycle_log": {
+   "log": "log:keys-a",
+   "by": [
+    "keyset-a"
+   ]
+  }
+ },
+ "keyhist-issuer-shortened": {
+  "kid": "keyhist-issuer-shortened",
+  "alg": "Ed25519",
+  "x": "f8af5c1571861d89eaebae18acfccad84f5199c8db03b15b3343ec01f3993a53",
+  "roles": [
+   "issuer"
+  ],
+  "operator": "op:keyhist-a.example",
+  "clock_skew": 1,
+  "exp": 30,
+  "lifecycle_log": {
+   "log": "log:keys-a",
+   "by": [
+    "keyset-a"
+   ]
+  }
+ },
+ "keyhist-issuer-revoked": {
+  "kid": "keyhist-issuer-revoked",
+  "alg": "Ed25519",
+  "x": "8d0d37c42d65b34cad88755729fee574a07358b429ced13ef8dc8192837836be",
+  "roles": [
+   "issuer"
+  ],
+  "operator": "op:keyhist-a.example",
+  "clock_skew": 1,
+  "exp": 50,
+  "revoked_at": 35,
+  "lifecycle_log": {
+   "log": "log:keys-a",
+   "by": [
+    "keyset-a"
+   ]
+  }
+ },
+ "keyhist-issuer-unlogged": {
+  "kid": "keyhist-issuer-unlogged",
+  "alg": "Ed25519",
+  "x": "27af9563dd6f65429f8de35d44503a3a0f6464a0547a4bde513f5c4cdfd4562f",
+  "roles": [
+   "issuer"
+  ],
+  "operator": "op:keyhist-a.example",
+  "clock_skew": 1,
+  "exp": 50
+ },
+ "edge-issuer-nbf": {
+  "kid": "edge-issuer-nbf",
+  "alg": "Ed25519",
+  "x": "9fa1a9d49ab8d2e248fd1c96bd445b8a3b77c702014fb6a670b0d7ecba96acc0",
+  "roles": [
+   "issuer"
+  ],
+  "operator": "op:edge-a.example",
+  "nbf": 20,
+  "clock_skew": 1
+ },
+ "edge-issuer-nbf-unskewed": {
+  "kid": "edge-issuer-nbf-unskewed",
+  "alg": "Ed25519",
+  "x": "154246d18cab143f44f47fd79a6252014b9e7750deab18e5844a8b465502610f",
+  "roles": [
+   "issuer"
+  ],
+  "operator": "op:edge-a.example",
+  "nbf": 20
+ },
+ "edge-issuer-exp": {
+  "kid": "edge-issuer-exp",
+  "alg": "Ed25519",
+  "x": "ee04d6a07acc0aba31bdfb85ece3d30cb7b719c99d8469cdfead9a26cec3f0ae",
+  "roles": [
+   "issuer"
+  ],
+  "operator": "op:edge-a.example",
+  "exp": 50,
+  "clock_skew": 1
+ },
+ "edge-issuer-revoked-at": {
+  "kid": "edge-issuer-revoked-at",
+  "alg": "Ed25519",
+  "x": "2aff469f4457b7130fb64ac461627ca107d4c33f18f6bf44e52926b252ca21cf",
+  "roles": [
+   "issuer"
+  ],
+  "operator": "op:edge-a.example",
+  "revoked_at": 50,
+  "clock_skew": 1
+ },
+ "edge-issuer-logged": {
+  "kid": "edge-issuer-logged",
+  "alg": "Ed25519",
+  "x": "6e0af870f3cfdfa323cfd569d50c739b252505aeb52317278e7656ea454b9d43",
+  "roles": [
+   "issuer"
+  ],
+  "operator": "op:edge-a.example",
+  "nbf": 20,
+  "clock_skew": 1,
+  "lifecycle_log": {
+   "log": "log:keys-a",
+   "by": [
+    "keyset-a"
+   ]
+  }
+ },
+ "edge-host-b": {
+  "kid": "edge-host-b",
+  "alg": "Ed25519",
+  "x": "dbc31bdb80499e3dd26dde99662678dc3c159e8342865436f9b9119d85af36e6",
+  "roles": [
+   "host"
+  ],
+  "operator": "op:edge-b.example",
+  "clock_skew": 1
  }
 }

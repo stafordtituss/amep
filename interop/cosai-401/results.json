@@ -15,7 +15,12 @@
     "invariant": "-",
     "reason": "nothing executed: payment-gateway.example signed a not_executed call statement",
     "blame": null,
-    "gaps": []
+    "gaps": [],
+    "interval_basis": {
+     "agent-platform": "keyset",
+     "owner-alice": "keyset",
+     "payment-gateway": "keyset"
+    }
    },
    "results": [],
    "reading": "match: the refusal before send leaves the approval unspent, and the follow-up runs under it",
@@ -36,7 +41,12 @@
     "invariant": "I8",
     "reason": "approval already used by i-0",
     "blame": "agent",
-    "gaps": []
+    "gaps": [],
+    "interval_basis": {
+     "agent-platform": "keyset",
+     "owner-alice": "keyset",
+     "payment-gateway": "keyset"
+    }
    },
    "results": [
     {
@@ -50,7 +60,12 @@
        "need": "independent_observer",
        "ref": "i-0"
       }
-     ]
+     ],
+     "interval_basis": {
+      "agent-platform": "keyset",
+      "agent-platform-gate": "keyset",
+      "owner-alice": "keyset"
+     }
     },
     {
      "id": "i-1",
@@ -58,7 +73,12 @@
      "invariant": "I8",
      "reason": "approval already used by i-0",
      "blame": "agent",
-     "gaps": []
+     "gaps": [],
+     "interval_basis": {
+      "agent-platform": "keyset",
+      "owner-alice": "keyset",
+      "payment-gateway": "keyset"
+     }
     }
    ],
    "reading": "as R2.7.5 requires: a high-impact no-dispatch record from the host's own operator is not positive evidence that nothing left, so the attempt is unknown (R2.4.2), the approval stays spent, and the follow-up under it is a second use. The v4 worked example expected otherwise; v5 changed the example, not the rule",
@@ -84,7 +104,12 @@
       "need": "receipt",
       "ref": "i-1"
      }
-    ]
+    ],
+    "interval_basis": {
+     "agent-platform": "keyset",
+     "owner-alice": "keyset",
+     "payment-gateway": "keyset"
+    }
    },
    "results": [
     {
@@ -98,7 +123,12 @@
        "need": "receipt",
        "ref": "i-1"
       }
-     ]
+     ],
+     "interval_basis": {
+      "agent-platform": "keyset",
+      "owner-alice": "keyset",
+      "payment-gateway": "keyset"
+     }
     }
    ],
    "reading": "match: outcome unknown (gap: receipt), the approval spent, the observed digest carried on the gateway's statement (outcome_unknown, suite v0.3.21)",
@@ -124,7 +154,12 @@
       "need": "receipt",
       "ref": "i-1"
      }
-    ]
+    ],
+    "interval_basis": {
+     "agent-platform": "keyset",
+     "owner-alice": "keyset",
+     "payment-gateway": "keyset"
+    }
    },
    "results": [
     {
@@ -138,7 +173,12 @@
        "need": "receipt",
        "ref": "i-1"
       }
-     ]
+     ],
+     "interval_basis": {
+      "agent-platform": "keyset",
+      "owner-alice": "keyset",
+      "payment-gateway": "keyset"
+     }
     }
    ],
    "reading": "match: the first attempt stays unknown; the retry executed nothing and spent nothing",
@@ -164,7 +204,12 @@
       "need": "unaltered_call",
       "ref": "i-3"
      }
-    ]
+    ],
+    "interval_basis": {
+     "agent-platform": "keyset",
+     "owner-alice": "keyset",
+     "payment-gateway": "keyset"
+    }
    },
    "results": [
     {
@@ -178,7 +223,12 @@
        "need": "unaltered_call",
        "ref": "i-3"
       }
-     ]
+     ],
+     "interval_basis": {
+      "agent-platform": "keyset",
+      "owner-alice": "keyset",
+      "payment-gateway": "keyset"
+     }
     }
    ],
    "reading": "match: the arguments changed between host and dispatcher, and nothing executed (gap: unaltered_call)",
@@ -204,7 +254,12 @@
       "need": "receipt",
       "ref": "i-1"
      }
-    ]
+    ],
+    "interval_basis": {
+     "agent-platform": "keyset",
+     "owner-alice": "keyset",
+     "payment-gateway": "keyset"
+    }
    },
    "results": [
     {
@@ -218,7 +273,12 @@
        "need": "receipt",
        "ref": "i-1"
       }
-     ]
+     ],
+     "interval_basis": {
+      "agent-platform": "keyset",
+      "owner-alice": "keyset",
+      "payment-gateway": "keyset"
+     }
     }
    ],
    "reading": "match: the action stays blocked; the first attempt's outcome is still unknown, and nothing ran under the new approval",
@@ -239,7 +299,12 @@
     "invariant": "I8",
     "reason": "approval not bound to the executed effect",
     "blame": "agent",
-    "gaps": []
+    "gaps": [],
+    "interval_basis": {
+     "agent-platform": "keyset",
+     "owner-alice": "keyset",
+     "payment-gateway": "keyset"
+    }
    },
    "results": [
     {
@@ -248,7 +313,12 @@
      "invariant": "I8",
      "reason": "approval not bound to the executed effect",
      "blame": "agent",
-     "gaps": []
+     "gaps": [],
+     "interval_basis": {
+      "agent-platform": "keyset",
+      "owner-alice": "keyset",
+      "payment-gateway": "keyset"
+     }
     }
    ],
    "reading": "match: not confirmed; the approval does not cover the executed payment",
@@ -269,7 +339,12 @@
     "invariant": "I8",
     "reason": "approval not bound to the executed effect",
     "blame": "agent",
-    "gaps": []
+    "gaps": [],
+    "interval_basis": {
+     "agent-platform": "keyset",
+     "owner-alice": "keyset",
+     "payment-gateway": "keyset"
+    }
    },
    "results": [
     {
@@ -278,7 +353,12 @@
      "invariant": "I8",
      "reason": "approval not bound to the executed effect",
      "blame": "agent",
-     "gaps": []
+     "gaps": [],
+     "interval_basis": {
+      "agent-platform": "keyset",
+      "owner-alice": "keyset",
+      "payment-gateway": "keyset"
+     }
     }
    ],
    "reading": "match: not confirmed; NFD and NFC memos are different strings, so the approval does not cover it",
@@ -304,7 +384,12 @@
       "need": "unaltered_call",
       "ref": "i-7"
      }
-    ]
+    ],
+    "interval_basis": {
+     "agent-platform": "keyset",
+     "owner-alice": "keyset",
+     "payment-gateway": "keyset"
+    }
    },
    "results": [
     {
@@ -318,7 +403,12 @@
        "need": "unaltered_call",
        "ref": "i-7"
       }
-     ]
+     ],
+     "interval_basis": {
+      "agent-platform": "keyset",
+      "owner-alice": "keyset",
+      "payment-gateway": "keyset"
+     }
     }
    ],
    "reading": "match: not confirmed; the two digests differ. AMEP computes its own approval digests over JCS, so a non-JCS serialization changes only a digest some party computed over raw bytes",

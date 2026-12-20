@@ -28,6 +28,7 @@ amep-packet = {
   ? states: [* state-record]                   ; spec 10.7.1 (v0.3.26)
   ? segments: [* egress-segment]               ; spec 5.16.1 (v0.3.27)
   ? pinned_adapters: { * tstr => tstr }         ; adapter id => approved version
+  ? key_events: { * tstr => [* key-event] }     ; spec 12.4.2 (v0.3.44): each lifecycle log's entries, in log order, by log id
   * extension-key => any
 }
 
@@ -129,6 +130,7 @@ principal-mandate = {                          ; [issuer]
   ? influence: { required: bool }              ; v0.3.28: calls must name all untrusted content they were given (spec 5.9.4)
   ? rewrite: [+ rewrite-standing]              ; v0.3.32: who may rewrite a call's arguments in transit (spec 5.14.1)
   ? token: source-token
+  ? keyset_checkpoint: tstr                   ; v0.3.44: a checkpoint of the signing key's lifecycle log (spec 12.4.2)
   ? proof: proof
   * extension-key => any
 }
@@ -158,6 +160,7 @@ delegation = {                                 ; [issuer, host]
   ? influence: { required: bool }              ; v0.3.28: calls must name all untrusted content they were given (spec 5.9.4)
   ? rewrite: [+ rewrite-standing]              ; v0.3.32: who may rewrite a call's arguments in transit (spec 5.14.1)
   ? token: source-token
+  ? keyset_checkpoint: tstr                   ; v0.3.44: a checkpoint of the signing key's lifecycle log (spec 12.4.2)
   ? proof: proof
   * extension-key => any
 }
@@ -167,6 +170,7 @@ intent = {                                     ; [issuer, host]
   ? prompt_ref: ref
   claims: claims
   ? derivation: "template" / "judge" / "confirmed"
+  ? keyset_checkpoint: tstr                   ; v0.3.44: a checkpoint of the signing key's lifecycle log (spec 12.4.2)
   ? proof: proof
   * extension-key => any
 }
@@ -177,6 +181,7 @@ interpretation = {                             ; [host]
   adapter: tstr
   version: tstr
   ? integrity_hash: tstr
+  ? keyset_checkpoint: tstr                   ; v0.3.44: a checkpoint of the signing key's lifecycle log (spec 12.4.2)
   ? proof: proof
   * extension-key => any
 }
@@ -206,6 +211,7 @@ invocation = {                                 ; [host]
   ? reserve: { amount: amount, unit: unit }    ; the most this call can move (spec 5.8, 7.6 rule 6; v0.3)
   ? operation: tstr .size (1..256)            ; the logical operation, the same on every attempt (spec 5.8.1; v0.3.2)
   ? correlation: { ? session_ref: tstr, ? prompt_ref: tstr, ? tool_use_ref: tstr, ? traceparent: tstr }
+  ? keyset_checkpoint: tstr                   ; v0.3.44: a checkpoint of the signing key's lifecycle log (spec 12.4.2)
   ? proof: proof
   * extension-key => any
 }
@@ -224,6 +230,7 @@ executed-effect = {                            ; [observer]
   ? post_checkpoint: hex-digest                ; v0.3.24: a revocation-log checkpoint seen after the effect (spec 5.12.7)
   ? pre_checkpoint: hex-digest                 ; v0.3.25: a checkpoint the observer saw before the effect (spec 5.12.8)
   ? fresh: hex-digest                          ; v0.3.25: a beacon round or timestamp it commits to (spec 5.12.8)
+  ? keyset_checkpoint: tstr                   ; v0.3.44: a checkpoint of the signing key's lifecycle log (spec 12.4.2)
   ? proof: proof
   * extension-key => any
 }
@@ -251,6 +258,7 @@ forwarding-record = {                          ; [forwarder] (spec 5.14.1, v0.3.
   args_out: hex-digest                         ; the arguments as forwarded
   rewrite: "none" / rewrite-class
   t: amep-time
+  ? keyset_checkpoint: tstr                   ; v0.3.44: a checkpoint of the signing key's lifecycle log (spec 12.4.2)
   ? proof: proof
   * extension-key => any
 }
@@ -268,6 +276,7 @@ call-statement = {                             ; [observer] (spec 5.14, AMEP 0.3
   ? invocation_digest: hex-digest
   ? args_digest: hex-digest
   ? source: source-ref
+  ? keyset_checkpoint: tstr                   ; v0.3.44: a checkpoint of the signing key's lifecycle log (spec 12.4.2)
   ? proof: proof
   * extension-key => any
 }
@@ -302,6 +311,7 @@ approval = {                                   ; [approver]
   ? findings: [+ ref]                          ; v0.3.3: a principal's confirmation names the findings shown (spec 5.11); v0.3.28: or receipts
   approval-issued-and-totals                   ; issued_at (v0.3.28), max_total and shown_total (v0.3.42)
   ? revocation: { ? log: tstr .size (1..1024), ? max_lag: uint, ? trust_post_view: bool, ? by: lifecycle-signers }   ; v0.3.28: withdrawal (spec 5.10.2)
+  ? keyset_checkpoint: tstr                   ; v0.3.44: a checkpoint of the signing key's lifecycle log (spec 12.4.2)
   ? proof: proof
   * extension-key => any
 }
@@ -314,6 +324,7 @@ revocation = {                                 ; [issuer]; target may be an appr
   ? precision: 1..86400                        ; v0.3.33: its time is truncated to this many seconds (spec 5.12.11)
   ? fresh: hex-digest                          ; v0.3.25: a beacon round or timestamp it commits to (spec 5.12.8)
   ? signer: tstr, ? proofs: [+ proof]          ; v0.3.23: signed by a group as a body (spec 12.5.2), instead of proof
+  ? keyset_checkpoint: tstr                   ; v0.3.44: a checkpoint of the signing key's lifecycle log (spec 12.4.2)
   ? proof: proof
 }
 
@@ -329,6 +340,7 @@ revocation-status = {                          ; [issuer]
   ? retry_after: amep-time                     ; v0.3.24: when an unavailable lookup can be retried
   ? source: "cache" / "statement" / "log"      ; v0.3.33: where the answer came from (spec 5.12.12)
   ? signer: tstr, ? proofs: [+ proof]          ; v0.3.23: signed by a group as a body (spec 12.5.2), instead of proof
+  ? keyset_checkpoint: tstr                   ; v0.3.44: a checkpoint of the signing key's lifecycle log (spec 12.4.2)
   ? proof: proof
 }
 
@@ -340,6 +352,7 @@ content-finding = {                            ; [host, observer]
   ? hidden_mechanism: "none" / "html_comment" / "zero_width" / "unicode_tags" / "white_text" / "alt_text" / "metadata" / "other"
   integrity_label: "trusted" / "untrusted"
   ? requested: { ? action: tstr, ? object: tstr, ? recipient: tstr }
+  ? keyset_checkpoint: tstr                   ; v0.3.44: a checkpoint of the signing key's lifecycle log (spec 12.4.2)
   ? proof: proof
   * extension-key => any
 }
@@ -361,6 +374,7 @@ continuity-decision = {                        ; [host]
   ? pre_checkpoint: hex-digest                 ; v0.3.24: the checkpoint the gate saw (spec 5.12.7)
   ? staple: hex-digest                         ; v0.3.24: the status the gate relied on (spec 5.12.6)
   ? policy_digest: tstr                        ; v0.3.24: the policy it decided under
+  ? keyset_checkpoint: tstr                   ; v0.3.44: a checkpoint of the signing key's lifecycle log (spec 12.4.2)
   ? proof: proof
   * extension-key => any
 }
@@ -381,6 +395,7 @@ timestamp = {                                  ; [timestamp] spec 5.12.8 (v0.3.2
   digest: hex-digest
   t: amep-time
   accuracy: (0..3600) / (0.0..3600.0)          ; seconds (RFC 3161 accuracy, Roughtime radius)
+  ? keyset_checkpoint: tstr                   ; v0.3.44: a checkpoint of the signing key's lifecycle log (spec 12.4.2)
   ? proof: proof
   * extension-key => any
 }
@@ -391,6 +406,20 @@ binding = {                                    ; [binder] spec 8.3 (v0.3.34): a 
   identity: { scheme: tstr .size (1..256), value: tstr .size (1..1024) }
   ? nbf: amep-time
   ? exp: amep-time
+  ? keyset_checkpoint: tstr                   ; v0.3.44: a checkpoint of the signing key's lifecycle log (spec 12.4.2)
+  ? proof: proof
+  * extension-key => any
+}
+
+key-event = {                                  ; [keyset] spec 12.4.2 (v0.3.44): a snapshot of one key's interval, an entry of its lifecycle log
+  kind: "key_event"
+  id: ref
+  kid: tstr .size (1..1024)
+  ? nbf: amep-time
+  ? exp: amep-time
+  ? revoked: bool
+  ? revoked_at: amep-time
+  ? suspect_from: amep-time
   ? proof: proof
   * extension-key => any
 }
@@ -399,6 +428,7 @@ witnessing = {                                 ; [witness] spec 5.12.11 (v0.3.33
   kind: "witnessing"
   checkpoint: hex-digest
   t: amep-time
+  ? keyset_checkpoint: tstr                   ; v0.3.44: a checkpoint of the signing key's lifecycle log (spec 12.4.2)
   ? proof: proof
   * extension-key => any
 }
@@ -409,6 +439,7 @@ beacon = {                                     ; [beacon] spec 5.12.8 (v0.3.25):
   round: uint
   value: tstr .regexp "[0-9a-f]{64,128}"
   t: amep-time
+  ? keyset_checkpoint: tstr                   ; v0.3.44: a checkpoint of the signing key's lifecycle log (spec 12.4.2)
   ? proof: proof
   * extension-key => any
 }
@@ -432,6 +463,7 @@ effect-closure = {                             ; [observer] spec 5.16 (v0.3.26):
   ? segment: ref                               ; v0.3.27: the egress-log segment it is sealed in (spec 5.16.1)
   ? sealed: [* { index: uint, path: [* hex-digest] }]   ; v0.3.27: one inclusion proof per listed effect
   t: amep-time
+  ? keyset_checkpoint: tstr                   ; v0.3.44: a checkpoint of the signing key's lifecycle log (spec 12.4.2)
   ? proof: proof
   * extension-key => any
 }
@@ -457,6 +489,7 @@ egress-segment = {                             ; [observer] spec 5.16.1 (v0.3.27
   unbound: uint                                ; how many are bound to no call
   root: hex-digest                             ; RFC 9162 root over the entries {call, effect}
   t: amep-time
+  ? keyset_checkpoint: tstr                   ; v0.3.44: a checkpoint of the signing key's lifecycle log (spec 12.4.2)
   ? proof: proof
   * extension-key => any
 }
@@ -471,6 +504,7 @@ state-record = {                               ; [host] spec 10.7.1 (v0.3.26): a
            ? held: { * tstr => any }, ? approvals_held: { * tstr => any }, ? operations_held: { * tstr => any }, ? operations_done: { * tstr => any },
            ? approvals_withdrawn: { * tstr => { t: amep-time, kid: tstr, ref: tstr } } }   ; v0.3.42 (spec 10.7)
   t: amep-time
+  ? keyset_checkpoint: tstr                   ; v0.3.44: a checkpoint of the signing key's lifecycle log (spec 12.4.2)
   ? proof: proof
   * extension-key => any
 }
@@ -488,7 +522,7 @@ keyset = { * tstr => key-entry / group-entry }
 lifecycle-signers = tstr / [* tstr]                   ; keys or groups (spec 5.12.5, v0.3.23)
 group-entry = {                                       ; spec 12.5.2 (v0.3.23): a body of keys with a threshold
   kid: tstr
-  roles: [+ ("issuer" / "host" / "observer" / "approver" / "agent" / "log" / "witness" / "timestamp" / "beacon" / "forwarder" / "binder")]
+  roles: [+ ("issuer" / "host" / "observer" / "approver" / "agent" / "log" / "witness" / "timestamp" / "beacon" / "forwarder" / "binder" / "keyset")]
   group: { members: [+ tstr], threshold: uint .ge 1 }
   ? operator: tstr .size (1..1000)
   ? controller: tstr .size (1..1000)
@@ -498,7 +532,7 @@ key-entry = {
   kid: tstr
   alg: "Ed25519" / "ES256"
   x: tstr
-  roles: [+ ("issuer" / "host" / "observer" / "approver" / "agent" / "log" / "witness" / "timestamp" / "beacon" / "forwarder" / "binder")]
+  roles: [+ ("issuer" / "host" / "observer" / "approver" / "agent" / "log" / "witness" / "timestamp" / "beacon" / "forwarder" / "binder" / "keyset")]
   ? operator: tstr .size (1..1000)   ; spec 12.5: the organisation that controls this key (v0.3)
   ? controller: tstr .size (1..1000) ; spec 12.5: the party that holds this key (v0.3.13)
   ? clock_skew: number               ; spec 5.12.2: seconds, 0 to 3600 (verifiers refuse more) (v0.3.4)
@@ -509,6 +543,7 @@ key-entry = {
   ? suspect_from: amep-time          ; spec 12.4.1: the earliest time a compromise may have begun (v0.3.28)
   ? retirement: { ? grants: [* hex-digest], ? records: [* hex-digest] }   ; spec 12.4.1: grants (v0.3.22) and other records (v0.3.28) signed before the end
   ? lifecycle: { by: lifecycle-signers }     ; spec 5.12.5: who may revoke or vouch for grants this key signs (v0.3.23)
+  ? lifecycle_log: { log: tstr .size (1..1024), by: [+ tstr] }   ; spec 12.4.2: the key's witnessed lifecycle log, and whose events count (v0.3.44)
   ? log: { id: tstr, ? witnesses: [* tstr], ? quorum: uint }   ; spec 5.12.7: for a log key (v0.3.24)
   ? accuracy: number                 ; spec 5.12.8: for a beacon key, seconds either side of a round's t (v0.3.25)
   ? attested: { measurement: tstr, policy_digest: tstr, tcb: int, tcb_min: int, evidence_t: amep-time, max_age: number, ? verifier: tstr }   ; spec 12.5.3 (v0.3.24)

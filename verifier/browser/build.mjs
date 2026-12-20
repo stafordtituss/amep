@@ -143,6 +143,10 @@ async function precompute(packet, keys) {
       const unsigned = Object.fromEntries(Object.entries(bare).filter(([k]) => k !== "proof"));
       for (const cs of Array.isArray(c.cosignatures) ? c.cosignatures : []) if (cs && typeof cs === "object") objects.push({ ...unsigned, proof: cs });
     }
+  // spec 12.4.2 (v0.3.44): a lifecycle log's entries travel in key_events, an object of lists by log id
+  const ke = packet.key_events;
+  if (ke && typeof ke === "object" && !Array.isArray(ke))
+    for (const lst of Object.values(ke)) if (Array.isArray(lst)) for (const e of lst) if (e && typeof e === "object" && e.proof) objects.push(e);
   for (const o of objects) {
     const key = id(o); if (key === null) continue;
     const k = keys[o.proof.kid];
