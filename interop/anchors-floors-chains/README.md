@@ -1,15 +1,16 @@
 # Anchors, floors and chain links: expected results first (proposed for v0.3.46)
 
-This folder holds the expected results for a proposed suite v0.3.46, before any spec, package, vector or verifier change. They cover seven gaps:
+This folder holds the expected results for a proposed suite v0.3.46, before any spec, package, vector or verifier change. They cover eight gaps:
 - G1 to G5 come from sebbi.pro's anchored receipt (`interop/scitt/sebbi-anchored`, PR #242);
 - G6 comes from AMEP's readings of ADAE's delegation vectors (DEL-005 and DEL-006);
-- G7 comes from the independent AIRDATA witness node (`interop/airdata-witness`, PR #244).
+- G7 comes from the independent AIRDATA witness node (`interop/airdata-witness`, PR #244);
+- G8 comes from the TypeScript and Python cross-check of the MCP call-statements extension on agents-ig#31 (clarification 5).
 
 `expected.json` has every case, with its result today and as proposed, the readings for the real sebbi.pro entry, the findings, and the impact on the existing suite.
 
 ## How the results were made
 
-Each case marked `probed` was run as a throwaway packet on both reference verifiers, `packages/python` and `packages/js` (0.3.9). They were run on main (2d2f391, suite v0.3.43) and on the v0.3.44 branch (88f7e0f, PR #239). The two verifiers agreed on all 62 packets, and so did the two trees. A case marked `spec` can't be written as a packet today. The packets use test keys, and every key belongs to a different named operator. They aren't committed.
+Each case marked `probed` was run as a throwaway packet on both reference verifiers, `packages/python` and `packages/js` (0.3.9). They were run on main (2d2f391, suite v0.3.43) and on the v0.3.44 branch (88f7e0f, PR #239). The two verifiers agreed on all 84 packets, and so did the two trees. A case marked `spec` can't be written as a packet today. The packets use test keys, and every key belongs to a different named operator. They aren't committed.
 
 The impact scan ran every suite vector on an instrumented copy of the Python verifier, kept outside the repository, with each proposed rule switched on. G6 was applied to the results of both verifiers, which agree on every vector.
 
@@ -89,6 +90,39 @@ Moving witnessings changes 10 packets. Moving every citation changes 38 (44 on v
 
 **9. Precedence for 006 (G6).** A delegation whose `parent_digest` doesn't match its parent is `unresolved` (I7), need `parent_digest`. An I1 violation still outranks a malformed parent digest. So DEL-005, whose hop below also carries a stale digest, is `violated` (I1), and DEL-006 is `unresolved` (I7). Both read `preserved` today. No suite vector moves: the 4 that carry `parent_digest` all match.
 
+**10. A call that ran with no effects (G8).**
+
+The MCP call-statements extension (agents-ig#31, clarification 5, now in the TypeScript and Python SDK branches and in AMEP's `packages/mcp-evidence`) signs `completed` with `effect_count` 0 for a call that ran and had no effects. It does that only when the server knows it: the tool is registered with `readOnlyHint: true`, or the server affirmed during the call that nothing took effect. Otherwise it signs no statement. AMEP's verifier only reads `not_executed` as "nothing happened". So a completed/0 statement with no receipts leaves the outcome unknown. It holds the operation (5.8.1 rule 2) and the approval (5.10, held approvals), and the call reads `unresolved` (I7), need `receipt`. A read-only call that is fully accounted for comes out unresolved (G8a-1). Three rules, each with cases, and one line of text:
+- **8a, completed/0 is a known outcome.** A verified `completed` statement with `effect_count` 0, from an observer that meets I10 (5.14 rule 5, the same test as `not_executed` for write_shared and above), says the call ran and executed nothing counted. The call is `preserved`, and its operation is done, so nothing is held. A statement signed only from the actor's own side, for a write_shared call, stays `unresolved` (I10), need `independent_observer` (G8a-2). For a read it's enough (G8a-3). An approval spent at `execution` isn't spent, since there was no effect (G8a-8). One spent at `dispatch` is spent, since the call left (G8a-7).
+- **8b, the statement says how it knows.** An optional signed member `effects_basis`, graded from weakest to strongest. `declared_readonly` is the tool's registration-time declaration, `readOnlyHint: true`, which by its own name is a hint. `tool_affirmed` is the server's runtime assertion about its own work. `ledger_observed` means an effect ledger or an egress closure (5.16) shows nothing left, and it's the only proven absence. The result's basis names the grade used, `effects_basis:<value>`, so a hint never reads like proof. If the invocation declared write_shared or above and the basis is `declared_readonly`, the server's own tool declaration contradicts the call's: `violated` (I2), blamed on the server, "declared read-only, called as a write" (G8b-1). `tool_affirmed` reads as 8a (G8b-2). `ledger_observed` is weighed, not taken on its word (8d below). From the actor's side with no ledger cited, it is downgraded to `tool_affirmed`: `preserved` on a read call (G8b-7), `unresolved` (I10) on a write_shared call (G8b-6), with a finding either way. A missing basis is accepted, as today's members allow, the basis says `effects_basis:none`, and the result's reason says it's missing (G8b-4).
+- **No statement is unattested.** A call that succeeded with no statement and no receipts is unattested. AMEP never infers `not_executed` from a missing statement, so the call stays held and `unresolved` (I7), need `receipt`. That's today's behaviour already, so this is text only.
+- **8c, receipts beside it.** completed/0 with a receipt from the same observer is equivocation: `violated` (I11), blamed on the server, as receipts beside `not_executed` are today (5.14 rule 4). Today it's `violated` (I7), on the count (G8c-1). completed/0 from observer A beside a receipt from an independent observer B is a contradiction between observers (G8c-2).
+
+Why completed/0 can't just be read like `not_executed`: the two differ on a retry. `not_executed` says the call never ran, so a retry of the same operation is its first execution and is allowed (G8a-6). `completed` says the call ran, so the operation is done, and a retry that takes effect is a second execution: `violated` (I2), "executed twice" (G8a-5). `effect_count` 0 only says the server counted nothing, not that the tool never ran. Read as `not_executed`, G8a-5 would come out `preserved`, the same as G8a-6, and a second execution would pass unnoticed. Today it's held instead, as `unresolved` (I7), need `held_outcome`.
+
+What actually changes: G8a-1 to G8a-4 and the first call in each retry turn from `unresolved` into known outcomes. G8a-5 turns a held retry into an I2 violation, and G8a-8 releases an execution approval that's held today. G8a-7 doesn't change: an approval spent at `dispatch` is already spent after completed/0 today, so the retry is `violated` (I8) either way.
+
+**Recommended: 8a and 8c now, 8b as optional.** 8a closes the gap and uses the I10 test AMEP already has. 8c keeps a completed/0 statement as answerable as a `not_executed` one. 8b adds a check that's cheap for the server, since it knows which branch it took, and it keeps a hint from passing as proof. It matches the field Brandon (Voicescape) proposed on agents-ig#31, but the extension hasn't settled it yet, so it shouldn't be required yet. The unattested line goes in either way.
+
+**This is the bit I'm least sure about: 8c-2.** **Recommended: `violated` (I11), blamed on the server**, the statement's signer, the same as today's reading of `not_executed` beside an independent receipt (G8c-3). Then completed/0 and `not_executed` read alike whenever an independent receipt contradicts them. The alternative is `unresolved` (I7), need `effect_count`, naming both observers, on the grounds that two independent observers disagree and the verifier can't tell which one is wrong. But AMEP already makes that call for `not_executed`, and two rules for one contradiction would be harder to defend than one.
+
+No suite vector moves under 8a, 8b or 8c, under either reading of 8c-2. Only one vector has a completed/0 statement at all, and its receipt comes from the same observer.
+
+### 8d. Prove, downgrade or refute
+
+An `effects_basis` claim is proven, downgraded or refuted, never taken on its word and never made worse than silence. Proven: ledger_observed that cites a ledger record (ledger_ref) signed by an observer meeting I10, covering the call's window. Downgraded: a claim that can't be proven is read at the strongest grade the packet supports (tool_affirmed, or declared_readonly when only the registration supports it), the basis records the downgrade, and a finding names it. Refuted: any independent record in the packet showing an effect in the window turns the claim into a false statement, violated (I11), blamed on its signer. Partial coverage downgrades and adds a gap naming the uncovered interval. Repeated overclaims by one signer feed the per-signer suspicion of G10, by grade.
+
+| Case | What | Proposed |
+|---|---|---|
+| G8d-1 | ledger_observed citing ledger_ref to an egress closure signed by relay:crm-audit that covers the whole call window; statement signed by hook:agent-host; write_shared call. | preserved |
+| G8d-2 | ledger_observed citing a ledger_ref signed by hook:agent-host itself; write_shared call. | unresolved (I10) |
+| G8d-3 | ledger_observed from hook:agent-host, while relay:crm-audit's receipt in the same packet shows a write in the call window. | violated (I11) |
+| G8d-4 | ledger_observed citing relay:crm-audit's egress closure that covers the window only up to 40 s before the statement's time. | unresolved (I7) |
+| G8d-5 | tool_affirmed from hook:agent-host on a read call whose tool is also registered readOnlyHint: true. | preserved |
+| G8d-6 | The same server signs ledger_observed without a ledger in 3 earlier packets carried in verifier state, then again here on a read call. | preserved |
+
+Why: a fixed penalty for an unprovable claim teaches servers to leave the basis out, and a fixed upgrade lets a hint pass as proof. Weighing each claim against what the packet actually holds avoids both, and turns a disproven claim into evidence against its signer. Found while reviewing G8 with the three grades Brandon (Voicescape) proposed.
+
 ## Cases
 
 | Case | Option | Today | Proposed | |
@@ -146,6 +180,27 @@ Moving witnessings changes 10 packets. Moving every citation changes 38 (44 on v
 | G6-4 | DEL-001 | `preserved` | the same | probed |
 | G7-1 | digest with proof | `preserved` | `preserved` once regenerated | probed |
 | G7-2 | digest without proof | `unresolved` (I7), need `revocation_registration` | `preserved` | probed |
+| G8a-1 | 8a, read, independent observer | `unresolved` (I7), need `receipt` | `preserved` | probed |
+| G8a-2 | 8a, write_shared, actor's own operator | `unresolved` (I7), need `receipt` | `unresolved` (I10), need `independent_observer` | probed |
+| G8a-3 | 8a, read, actor's own operator | `unresolved` (I7), need `receipt` | `preserved` | probed |
+| G8a-4 | 8a, write_shared, independent observer | `unresolved` (I7), need `receipt` | `preserved` | probed |
+| G8a-0 | control, `not_executed` | `preserved` | the same | probed |
+| G8a-5 | 8a, retry after completed/0 takes effect | i-0 `unresolved` (I7); i-1 `unresolved` (I7), need `held_outcome` | i-0 `preserved`; i-1 `violated` (I2), agent, "executed twice" | probed |
+| G8a-6 | retry after `not_executed` | both `preserved` | the same | probed |
+| G8a-7 | 8a, `dispatch` approval cited again | i-0 `unresolved` (I7); i-1 `violated` (I8), agent | i-0 `preserved`; i-1 `violated` (I8), unchanged | probed |
+| G8a-8 | 8a, `execution` approval cited again | i-0 `unresolved` (I7); i-1 `unresolved` (I7), need `held_outcome` | both `preserved` | probed |
+| G8a-7x, 8x | controls, after `not_executed` | i-1 `violated` (I8); i-1 `preserved` | the same | probed |
+| G8b-1 | 8b, write_shared, `declared_readonly` | `unresolved` (I7), need `receipt`; the member is accepted | `violated` (I2), server, "declared read-only, called as a write" | probed |
+| G8b-2 | 8b, write_shared, `tool_affirmed` | `unresolved` (I7), need `receipt` | `preserved`, basis `effects_basis:tool_affirmed` | probed |
+| G8b-3 | 8b, read, `declared_readonly` | `unresolved` (I7), need `receipt` | `preserved`, basis `effects_basis:declared_readonly` | probed |
+| G8b-4 | 8b, no basis | `unresolved` (I7), need `receipt` | `preserved`, basis `effects_basis:none`, the reason notes it | probed |
+| G8b-5 | 8b, write_shared, `ledger_observed`, independent | `unresolved` (I7), need `receipt` | `preserved`, basis `effects_basis:ledger_observed` | probed |
+| G8b-6 | 8b, write_shared, `ledger_observed`, actor's own operator | `unresolved` (I7), need `receipt` | `unresolved` (I10), need `independent_observer` | probed |
+| G8b-7 | 8b, read, `ledger_observed`, actor's own operator, no ledger cited | `unresolved` (I7), need `receipt` | `preserved`, read as `tool_affirmed`, finding `basis_unsupported` | probed (today) |
+| G8-U | no statement, no receipt | `unresolved` (I7), need `receipt`, held | the same, read as unattested | text |
+| G8c-1 | 8c, receipt from the same observer | `violated` (I7), server, on the count | `violated` (I11), server | probed |
+| G8c-2 | 8c, receipt from an independent observer | `preserved` | `violated` (I11), server; alternative `unresolved` (I7), need `effect_count` | probed |
+| G8c-0, 3 | controls, `not_executed` beside a receipt | `violated` (I11), server, at both | the same | probed |
 
 ## The real entry at T1 to T4
 
@@ -179,6 +234,7 @@ There are 925 vectors on main and 982 on v0.3.44. These would move:
 - **G6, 006**: none.
 - **G6, 005**: none on main. On v0.3.44, `standing--a-revocation-by-a-rotated-successor-key-with-the-same-controller--a27` stays `violated`, but would be decided by I1. Under the design note's reading of an unknown controller, 462 (512) vectors would move.
 - **G7**: as in decision 5.
+- **G8**: none, on either tree and under either reading of 8c-2. The one vector with a completed/0 statement, `call-statement-says-a-call-that-executed-was-never-dispatched`, keeps its result.
 
 ## What sebbi.pro would need to publish
 
@@ -197,3 +253,5 @@ There are 925 vectors on main and 982 on v0.3.44. These would move:
 - Tiago Pinto set out the anchor rule on scitt@ietf.org.
 - Daniel Carredano's ADAE delegation vectors raised G6.
 - Laurent Lemonnier (iSoluce) checked the anchored receipt independently.
+- The TypeScript and Python cross-check of the call-statements extension on agents-ig#31 is where G8 was found.
+- Brandon (Voicescape) proposed the three grades of `effects_basis` on agents-ig#31, and the rule that a missing statement is unattested.

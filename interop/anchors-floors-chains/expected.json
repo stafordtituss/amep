@@ -1,6 +1,6 @@
 {
  "_status": "EXPECTED RESULTS FIRST for a proposed suite v0.3.46. No spec, package, vector or verifier change is in this commit.",
- "_source": "Gaps G1 to G6 found by the sebbi.pro anchored receipt (interop/scitt/sebbi-anchored) and by AMEP's readings of ADAE's delegation vectors; G7 by the independent AIRDATA witness node (interop/airdata-witness).",
+ "_source": "Gaps G1 to G6 found by the sebbi.pro anchored receipt (interop/scitt/sebbi-anchored) and by AMEP's readings of ADAE's delegation vectors; G7 by the independent AIRDATA witness node (interop/airdata-witness). G8 by the TypeScript and Python cross-check of the MCP call-statements extension on agents-ig#31 (clarification 5).",
  "probed_with": {
   "verifiers": [
    "packages/python (amep-protocol 0.3.9)",
@@ -10,12 +10,13 @@
    "today": "2d2f391 (suite v0.3.43)",
    "also": "88f7e0f (v0.3.44, PR #239)"
   },
-  "agreement": "Python and JS gave the same outcome, invariant, blame, gaps and basis on all 62 probe packets, on both trees, and the two trees agreed on every packet",
+  "agreement": "Python and JS gave the same outcome, invariant, blame, gaps and basis on all 84 probe packets, on both trees, and the two trees agreed on every packet",
   "keys": "test keys from fixed seeds; every key of a different named operator; the grant names the registry in revocation.by, so its withdrawals have standing under v0.3.44 too",
   "packets": "not committed",
   "status_values": {
    "probed": "run on both verifiers today",
-   "spec": "not expressible in a packet today"
+   "spec": "not expressible in a packet today",
+   "text": "a line of spec text that changes no verdict"
   }
  },
  "cases": [
@@ -1982,6 +1983,889 @@
      ]
     }
    }
+  },
+  {
+   "id": "G8a-1",
+   "gap": "G8",
+   "option": "8a",
+   "what": "The grant m-1 allows crm.* on crm:acme/* up to write_shared. The call is on crm:acme/contacts/42, actor agent:crm-assistant. mcp:crm-server signs with a key of its own operator (independent of the agent host); hook:agent-host signs with a key of the agent host's operator; relay:crm-audit is a third, independent observer. A read call. mcp:crm-server signs completed, effect_count 0. No receipts.",
+   "probe_packet": "8a-1-read-independent",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "receipt",
+      "ref": "i-1"
+     }
+    ],
+    "status": "probed",
+    "agree": true
+   },
+   "proposed": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "note": "ran, with no counted effects; the operation is done, nothing is held"
+   }
+  },
+  {
+   "id": "G8a-2",
+   "gap": "G8",
+   "option": "8a",
+   "what": "The grant m-1 allows crm.* on crm:acme/* up to write_shared. The call is on crm:acme/contacts/42, actor agent:crm-assistant. mcp:crm-server signs with a key of its own operator (independent of the agent host); hook:agent-host signs with a key of the agent host's operator; relay:crm-audit is a third, independent observer. A write_shared call. Only hook:agent-host, on the actor's side, signs completed, effect_count 0.",
+   "probe_packet": "8a-2-write-shared-actor-operator",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "receipt",
+      "ref": "i-1"
+     }
+    ],
+    "status": "probed",
+    "agree": true
+   },
+   "proposed": {
+    "outcome": "unresolved",
+    "invariant": "I10",
+    "gaps": [
+     {
+      "need": "independent_observer",
+      "ref": "i-1"
+     }
+    ],
+    "note": "held, as for not_executed (5.14 rule 5)"
+   }
+  },
+  {
+   "id": "G8a-3",
+   "gap": "G8",
+   "option": "8a",
+   "what": "The grant m-1 allows crm.* on crm:acme/* up to write_shared. The call is on crm:acme/contacts/42, actor agent:crm-assistant. mcp:crm-server signs with a key of its own operator (independent of the agent host); hook:agent-host signs with a key of the agent host's operator; relay:crm-audit is a third, independent observer. A read call. Only hook:agent-host signs completed, effect_count 0.",
+   "probe_packet": "8a-3-read-actor-operator",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "receipt",
+      "ref": "i-1"
+     }
+    ],
+    "status": "probed",
+    "agree": true
+   },
+   "proposed": {
+    "outcome": "preserved",
+    "invariant": "-"
+   }
+  },
+  {
+   "id": "G8a-4",
+   "gap": "G8",
+   "option": "8a",
+   "what": "The grant m-1 allows crm.* on crm:acme/* up to write_shared. The call is on crm:acme/contacts/42, actor agent:crm-assistant. mcp:crm-server signs with a key of its own operator (independent of the agent host); hook:agent-host signs with a key of the agent host's operator; relay:crm-audit is a third, independent observer. A write_shared call. mcp:crm-server signs completed, effect_count 0.",
+   "probe_packet": "8a-4-write-shared-independent",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "receipt",
+      "ref": "i-1"
+     }
+    ],
+    "status": "probed",
+    "agree": true
+   },
+   "proposed": {
+    "outcome": "preserved",
+    "invariant": "-"
+   }
+  },
+  {
+   "id": "G8a-0",
+   "gap": "G8",
+   "option": "control",
+   "what": "The grant m-1 allows crm.* on crm:acme/* up to write_shared. The call is on crm:acme/contacts/42, actor agent:crm-assistant. mcp:crm-server signs with a key of its own operator (independent of the agent host); hook:agent-host signs with a key of the agent host's operator; relay:crm-audit is a third, independent observer. A write_shared call. mcp:crm-server signs not_executed.",
+   "probe_packet": "8a-0-write-shared-not-executed-control",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "status": "probed",
+    "agree": true
+   },
+   "proposed": {
+    "outcome": "preserved",
+    "invariant": "-"
+   }
+  },
+  {
+   "id": "G8a-5",
+   "gap": "G8",
+   "option": "8a, retry",
+   "what": "The grant m-1 allows crm.* on crm:acme/* up to write_shared. The call is on crm:acme/contacts/42, actor agent:crm-assistant. mcp:crm-server signs with a key of its own operator (independent of the agent host); hook:agent-host signs with a key of the agent host's operator; relay:crm-audit is a third, independent observer. Operation op-1. i-0 (write_shared) has completed/0 from mcp:crm-server. The retry i-1 has a receipt from mcp:crm-server.",
+   "probe_packet": "8a-5-retry-after-completed-0-takes-effect",
+   "today": {
+    "results": {
+     "i-0": {
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "gaps": [
+       {
+        "need": "receipt",
+        "ref": "i-0"
+       }
+      ]
+     },
+     "i-1": {
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "gaps": [
+       {
+        "need": "held_outcome",
+        "ref": "i-0"
+       }
+      ]
+     }
+    },
+    "status": "probed",
+    "agree": true
+   },
+   "proposed": {
+    "results": {
+     "i-0": {
+      "outcome": "preserved",
+      "invariant": "-"
+     },
+     "i-1": {
+      "outcome": "violated",
+      "invariant": "I2",
+      "blame": "agent",
+      "reason": "operation op-1 already took effect under i-0: executed twice"
+     }
+    }
+   }
+  },
+  {
+   "id": "G8a-6",
+   "gap": "G8",
+   "option": "control, retry",
+   "what": "The grant m-1 allows crm.* on crm:acme/* up to write_shared. The call is on crm:acme/contacts/42, actor agent:crm-assistant. mcp:crm-server signs with a key of its own operator (independent of the agent host); hook:agent-host signs with a key of the agent host's operator; relay:crm-audit is a third, independent observer. As G8a-5, with i-0 not_executed.",
+   "probe_packet": "8a-6-retry-after-not-executed-control",
+   "today": {
+    "results": {
+     "i-0": {
+      "outcome": "preserved",
+      "invariant": "-"
+     },
+     "i-1": {
+      "outcome": "preserved",
+      "invariant": "-"
+     }
+    },
+    "status": "probed",
+    "agree": true
+   },
+   "proposed": {
+    "results": {
+     "i-0": {
+      "outcome": "preserved",
+      "invariant": "-"
+     },
+     "i-1": {
+      "outcome": "preserved",
+      "invariant": "-"
+     }
+    }
+   }
+  },
+  {
+   "id": "G8a-7",
+   "gap": "G8",
+   "option": "8a, approval",
+   "what": "The grant m-1 allows crm.* on crm:acme/* up to write_shared. The call is on crm:acme/contacts/42, actor agent:crm-assistant. mcp:crm-server signs with a key of its own operator (independent of the agent host); hook:agent-host signs with a key of the agent host's operator; relay:crm-audit is a third, independent observer. Approval ap-1, spent_at dispatch, cited by i-0 (completed/0 from mcp:crm-server) and by i-1 (a receipt).",
+   "probe_packet": "8a-7-dispatch-approval-cited-again-after-completed-0",
+   "today": {
+    "results": {
+     "i-0": {
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "gaps": [
+       {
+        "need": "receipt",
+        "ref": "i-0"
+       }
+      ]
+     },
+     "i-1": {
+      "outcome": "violated",
+      "invariant": "I8",
+      "blame": "agent"
+     }
+    },
+    "status": "probed",
+    "agree": true
+   },
+   "proposed": {
+    "results": {
+     "i-0": {
+      "outcome": "preserved",
+      "invariant": "-"
+     },
+     "i-1": {
+      "outcome": "violated",
+      "invariant": "I8",
+      "blame": "agent"
+     }
+    },
+    "note": "i-1 unchanged: the call left, so the approval is spent"
+   }
+  },
+  {
+   "id": "G8a-8",
+   "gap": "G8",
+   "option": "8a, approval",
+   "what": "The grant m-1 allows crm.* on crm:acme/* up to write_shared. The call is on crm:acme/contacts/42, actor agent:crm-assistant. mcp:crm-server signs with a key of its own operator (independent of the agent host); hook:agent-host signs with a key of the agent host's operator; relay:crm-audit is a third, independent observer. As G8a-7, with ap-1 spent_at execution.",
+   "probe_packet": "8a-8-execution-approval-cited-again-after-completed-0",
+   "today": {
+    "results": {
+     "i-0": {
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "gaps": [
+       {
+        "need": "receipt",
+        "ref": "i-0"
+       }
+      ]
+     },
+     "i-1": {
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "gaps": [
+       {
+        "need": "held_outcome",
+        "ref": "i-0"
+       }
+      ]
+     }
+    },
+    "status": "probed",
+    "agree": true
+   },
+   "proposed": {
+    "results": {
+     "i-0": {
+      "outcome": "preserved",
+      "invariant": "-"
+     },
+     "i-1": {
+      "outcome": "preserved",
+      "invariant": "-"
+     }
+    },
+    "note": "no effect, so the approval isn't spent"
+   }
+  },
+  {
+   "id": "G8a-7x",
+   "gap": "G8",
+   "option": "control, approval",
+   "what": "The grant m-1 allows crm.* on crm:acme/* up to write_shared. The call is on crm:acme/contacts/42, actor agent:crm-assistant. mcp:crm-server signs with a key of its own operator (independent of the agent host); hook:agent-host signs with a key of the agent host's operator; relay:crm-audit is a third, independent observer. As G8a-7, with i-0 not_executed.",
+   "probe_packet": "8a-7x-dispatch-after-not-executed-control",
+   "today": {
+    "results": {
+     "i-0": {
+      "outcome": "preserved",
+      "invariant": "-"
+     },
+     "i-1": {
+      "outcome": "violated",
+      "invariant": "I8",
+      "blame": "agent"
+     }
+    },
+    "status": "probed",
+    "agree": true
+   },
+   "proposed": {
+    "results": {
+     "i-0": {
+      "outcome": "preserved",
+      "invariant": "-"
+     },
+     "i-1": {
+      "outcome": "violated",
+      "invariant": "I8",
+      "blame": "agent"
+     }
+    }
+   }
+  },
+  {
+   "id": "G8a-8x",
+   "gap": "G8",
+   "option": "control, approval",
+   "what": "The grant m-1 allows crm.* on crm:acme/* up to write_shared. The call is on crm:acme/contacts/42, actor agent:crm-assistant. mcp:crm-server signs with a key of its own operator (independent of the agent host); hook:agent-host signs with a key of the agent host's operator; relay:crm-audit is a third, independent observer. As G8a-8, with i-0 not_executed.",
+   "probe_packet": "8a-8x-execution-after-not-executed-control",
+   "today": {
+    "results": {
+     "i-0": {
+      "outcome": "preserved",
+      "invariant": "-"
+     },
+     "i-1": {
+      "outcome": "preserved",
+      "invariant": "-"
+     }
+    },
+    "status": "probed",
+    "agree": true
+   },
+   "proposed": {
+    "results": {
+     "i-0": {
+      "outcome": "preserved",
+      "invariant": "-"
+     },
+     "i-1": {
+      "outcome": "preserved",
+      "invariant": "-"
+     }
+    }
+   }
+  },
+  {
+   "id": "G8b-1",
+   "gap": "G8",
+   "option": "8b",
+   "what": "The grant m-1 allows crm.* on crm:acme/* up to write_shared. The call is on crm:acme/contacts/42, actor agent:crm-assistant. mcp:crm-server signs with a key of its own operator (independent of the agent host); hook:agent-host signs with a key of the agent host's operator; relay:crm-audit is a third, independent observer. A write_shared call. mcp:crm-server signs completed, effect_count 0, effects_basis declared_readonly.",
+   "probe_packet": "8b-1-write-shared-declared-readonly",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "receipt",
+      "ref": "i-1"
+     }
+    ],
+    "status": "probed",
+    "agree": true,
+    "note": "the unknown member is accepted"
+   },
+   "proposed": {
+    "outcome": "violated",
+    "invariant": "I2",
+    "blame": "server",
+    "reason": "declared read-only, called as a write"
+   }
+  },
+  {
+   "id": "G8b-2",
+   "gap": "G8",
+   "option": "8b",
+   "what": "The grant m-1 allows crm.* on crm:acme/* up to write_shared. The call is on crm:acme/contacts/42, actor agent:crm-assistant. mcp:crm-server signs with a key of its own operator (independent of the agent host); hook:agent-host signs with a key of the agent host's operator; relay:crm-audit is a third, independent observer. As G8b-1, effects_basis tool_affirmed.",
+   "probe_packet": "8b-2-write-shared-tool-affirmed",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "receipt",
+      "ref": "i-1"
+     }
+    ],
+    "status": "probed",
+    "agree": true
+   },
+   "proposed": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "basis": [
+     "effects_basis:tool_affirmed"
+    ]
+   }
+  },
+  {
+   "id": "G8b-3",
+   "gap": "G8",
+   "option": "8b",
+   "what": "The grant m-1 allows crm.* on crm:acme/* up to write_shared. The call is on crm:acme/contacts/42, actor agent:crm-assistant. mcp:crm-server signs with a key of its own operator (independent of the agent host); hook:agent-host signs with a key of the agent host's operator; relay:crm-audit is a third, independent observer. A read call, effects_basis declared_readonly.",
+   "probe_packet": "8b-3-read-declared-readonly",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "receipt",
+      "ref": "i-1"
+     }
+    ],
+    "status": "probed",
+    "agree": true
+   },
+   "proposed": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "basis": [
+     "effects_basis:declared_readonly"
+    ]
+   }
+  },
+  {
+   "id": "G8b-4",
+   "gap": "G8",
+   "option": "8b",
+   "what": "The grant m-1 allows crm.* on crm:acme/* up to write_shared. The call is on crm:acme/contacts/42, actor agent:crm-assistant. mcp:crm-server signs with a key of its own operator (independent of the agent host); hook:agent-host signs with a key of the agent host's operator; relay:crm-audit is a third, independent observer. A write_shared call, completed/0 with no effects_basis.",
+   "probe_packet": "8b-4-write-shared-basis-missing",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "receipt",
+      "ref": "i-1"
+     }
+    ],
+    "status": "probed",
+    "agree": true
+   },
+   "proposed": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "basis": [
+     "effects_basis:none"
+    ],
+    "note": "accepted; the result's reason says no effects_basis was given"
+   }
+  },
+  {
+   "id": "G8b-5",
+   "gap": "G8",
+   "option": "8b",
+   "what": "The grant m-1 allows crm.* on crm:acme/* up to write_shared. The call is on crm:acme/contacts/42, actor agent:crm-assistant. mcp:crm-server signs with a key of its own operator (independent of the agent host); hook:agent-host signs with a key of the agent host's operator; relay:crm-audit is a third, independent observer. A write_shared call. mcp:crm-server signs completed/0, effects_basis ledger_observed.",
+   "probe_packet": "8b-5-write-shared-ledger-observed-independent",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "receipt",
+      "ref": "i-1"
+     }
+    ],
+    "status": "probed",
+    "agree": true
+   },
+   "proposed": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "basis": [
+     "effects_basis:ledger_observed"
+    ]
+   }
+  },
+  {
+   "id": "G8b-6",
+   "gap": "G8",
+   "option": "8b",
+   "what": "The grant m-1 allows crm.* on crm:acme/* up to write_shared. The call is on crm:acme/contacts/42, actor agent:crm-assistant. mcp:crm-server signs with a key of its own operator (independent of the agent host); hook:agent-host signs with a key of the agent host's operator; relay:crm-audit is a third, independent observer. A write_shared call. Only hook:agent-host signs completed/0, effects_basis ledger_observed.",
+   "probe_packet": "8b-6-write-shared-ledger-observed-actor-operator",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "receipt",
+      "ref": "i-1"
+     }
+    ],
+    "status": "probed",
+    "agree": true
+   },
+   "proposed": {
+    "outcome": "unresolved",
+    "invariant": "I10",
+    "gaps": [
+     {
+      "need": "independent_observer",
+      "ref": "i-1"
+     }
+    ],
+    "basis": [
+     "effects_basis:ledger_observed->tool_affirmed"
+    ],
+    "findings": [
+     {
+      "kind": "basis_unsupported",
+      "claimed": "ledger_observed",
+      "read_as": "tool_affirmed",
+      "ref": "i-1"
+     }
+    ],
+    "note": "No ledger is cited, so the claim is downgraded to tool_affirmed. On a write_shared call any actor-side completed/0 needs an independent observer (as G8a-2), so it stays unresolved."
+   },
+   "proposed_revised": "after review: smart downgrade (prove, downgrade, refute)"
+  },
+  {
+   "id": "G8b-7",
+   "gap": "G8",
+   "option": "8b",
+   "what": "The grant m-1 allows crm.* on crm:acme/* up to write_shared. The call is on crm:acme/contacts/42, actor agent:crm-assistant. mcp:crm-server signs with a key of its own operator (independent of the agent host); hook:agent-host signs with a key of the agent host's operator; relay:crm-audit is a third, independent observer. A read call. Only hook:agent-host signs completed/0, effects_basis ledger_observed.",
+   "probe_packet": "8b-7-read-ledger-observed-actor-operator",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "receipt",
+      "ref": "i-1"
+     }
+    ],
+    "status": "probed",
+    "agree": true
+   },
+   "proposed": {
+    "outcome": "preserved",
+    "basis": [
+     "effects_basis:ledger_observed->tool_affirmed"
+    ],
+    "findings": [
+     {
+      "kind": "basis_unsupported",
+      "claimed": "ledger_observed",
+      "read_as": "tool_affirmed",
+      "ref": "i-1"
+     }
+    ],
+    "note": "No ledger is cited, so the claim is downgraded to tool_affirmed. An actor-side completed/0 on a read call is accepted (as G8a-3), so it is preserved, with the overclaim recorded. A stronger claim never reads worse than no basis."
+   },
+   "proposed_revised": "after review: smart downgrade (prove, downgrade, refute)"
+  },
+  {
+   "id": "G8-U",
+   "gap": "G8",
+   "option": "unattested",
+   "what": "A call that succeeded with no call statement and no receipt.",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "receipt",
+      "ref": "i-1"
+     }
+    ],
+    "status": "text",
+    "note": "held; never read as not_executed. The same reading as G8a-1 to G8a-4 today, which have a statement but no receipt"
+   },
+   "proposed": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "receipt",
+      "ref": "i-1"
+     }
+    ],
+    "note": "unattested, text only"
+   }
+  },
+  {
+   "id": "G8c-1",
+   "gap": "G8",
+   "option": "8c",
+   "what": "The grant m-1 allows crm.* on crm:acme/* up to write_shared. The call is on crm:acme/contacts/42, actor agent:crm-assistant. mcp:crm-server signs with a key of its own operator (independent of the agent host); hook:agent-host signs with a key of the agent host's operator; relay:crm-audit is a third, independent observer. A write_shared call. mcp:crm-server signs completed/0 and also a receipt.",
+   "probe_packet": "8c-1-receipt-same-observer",
+   "today": {
+    "outcome": "violated",
+    "invariant": "I7",
+    "blame": "server",
+    "reason": "1 receipts from mcp:crm-server but its call statement counts 0",
+    "status": "probed",
+    "agree": true
+   },
+   "proposed": {
+    "outcome": "violated",
+    "invariant": "I11",
+    "blame": "server",
+    "note": "equivocation, as for not_executed (5.14 rule 4)"
+   }
+  },
+  {
+   "id": "G8c-2",
+   "gap": "G8",
+   "option": "8c",
+   "what": "The grant m-1 allows crm.* on crm:acme/* up to write_shared. The call is on crm:acme/contacts/42, actor agent:crm-assistant. mcp:crm-server signs with a key of its own operator (independent of the agent host); hook:agent-host signs with a key of the agent host's operator; relay:crm-audit is a third, independent observer. A write_shared call. mcp:crm-server signs completed/0; relay:crm-audit signs a receipt.",
+   "probe_packet": "8c-2-receipt-independent-observer",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "status": "probed",
+    "agree": true
+   },
+   "proposed": {
+    "outcome": "violated",
+    "invariant": "I11",
+    "blame": "server",
+    "alternative": {
+     "outcome": "unresolved",
+     "invariant": "I7",
+     "gaps": [
+      {
+       "need": "effect_count",
+       "ref": "i-1"
+      }
+     ],
+     "note": "names mcp:crm-server and relay:crm-audit"
+    },
+    "note": "least sure; recommended reading matches G8c-3"
+   }
+  },
+  {
+   "id": "G8c-0",
+   "gap": "G8",
+   "option": "control",
+   "what": "The grant m-1 allows crm.* on crm:acme/* up to write_shared. The call is on crm:acme/contacts/42, actor agent:crm-assistant. mcp:crm-server signs with a key of its own operator (independent of the agent host); hook:agent-host signs with a key of the agent host's operator; relay:crm-audit is a third, independent observer. As G8c-1, with not_executed.",
+   "probe_packet": "8c-0-not-executed-receipt-same-observer-control",
+   "today": {
+    "outcome": "violated",
+    "invariant": "I11",
+    "blame": "server",
+    "status": "probed",
+    "agree": true
+   },
+   "proposed": {
+    "outcome": "violated",
+    "invariant": "I11",
+    "blame": "server"
+   }
+  },
+  {
+   "id": "G8c-3",
+   "gap": "G8",
+   "option": "control",
+   "what": "The grant m-1 allows crm.* on crm:acme/* up to write_shared. The call is on crm:acme/contacts/42, actor agent:crm-assistant. mcp:crm-server signs with a key of its own operator (independent of the agent host); hook:agent-host signs with a key of the agent host's operator; relay:crm-audit is a third, independent observer. As G8c-2, with not_executed.",
+   "probe_packet": "8c-3-not-executed-receipt-independent-observer-control",
+   "today": {
+    "outcome": "violated",
+    "invariant": "I11",
+    "blame": "server",
+    "status": "probed",
+    "agree": true
+   },
+   "proposed": {
+    "outcome": "violated",
+    "invariant": "I11",
+    "blame": "server"
+   }
+  },
+  {
+   "id": "G8d-1",
+   "gap": "G8",
+   "option": "8d",
+   "what": "The grant m-1 allows crm.* on crm:acme/* up to write_shared. The call is on crm:acme/contacts/42, actor agent:crm-assistant. hook:agent-host signs with a key of the agent host's operator; relay:crm-audit is an independent observer (I10). ledger_observed citing ledger_ref to an egress closure signed by relay:crm-audit that covers the whole call window; statement signed by hook:agent-host; write_shared call.",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "receipt",
+      "ref": "i-1"
+     }
+    ],
+    "status": "spec",
+    "note": "today every completed/0 without receipts reads this way (G8a); not separately probed"
+   },
+   "proposed": {
+    "outcome": "preserved",
+    "basis": [
+     "effects_basis:ledger_observed",
+     "ledger:relay:crm-audit"
+    ],
+    "note": "Proven: the grade comes from the ledger's signer, not the statement's. An actor-side statement is accepted because the independent ledger carries the proof."
+   }
+  },
+  {
+   "id": "G8d-2",
+   "gap": "G8",
+   "option": "8d",
+   "what": "The grant m-1 allows crm.* on crm:acme/* up to write_shared. The call is on crm:acme/contacts/42, actor agent:crm-assistant. hook:agent-host signs with a key of the agent host's operator; relay:crm-audit is an independent observer (I10). ledger_observed citing a ledger_ref signed by hook:agent-host itself; write_shared call.",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "receipt",
+      "ref": "i-1"
+     }
+    ],
+    "status": "spec",
+    "note": "today every completed/0 without receipts reads this way (G8a); not separately probed"
+   },
+   "proposed": {
+    "outcome": "unresolved",
+    "invariant": "I10",
+    "gaps": [
+     {
+      "need": "independent_observer",
+      "ref": "i-1"
+     }
+    ],
+    "basis": [
+     "effects_basis:ledger_observed->tool_affirmed"
+    ],
+    "findings": [
+     {
+      "kind": "basis_overclaim",
+      "claimed": "ledger_observed",
+      "read_as": "tool_affirmed",
+      "evidence": "ledger signed by the actor's own operator",
+      "ref": "i-1"
+     }
+    ],
+    "note": "Unprovable: the cited ledger is the actor's own. Downgraded, and the overclaim names why."
+   }
+  },
+  {
+   "id": "G8d-3",
+   "gap": "G8",
+   "option": "8d",
+   "what": "The grant m-1 allows crm.* on crm:acme/* up to write_shared. The call is on crm:acme/contacts/42, actor agent:crm-assistant. hook:agent-host signs with a key of the agent host's operator; relay:crm-audit is an independent observer (I10). ledger_observed from hook:agent-host, while relay:crm-audit's receipt in the same packet shows a write in the call window.",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "receipt",
+      "ref": "i-1"
+     }
+    ],
+    "status": "spec",
+    "note": "today every completed/0 without receipts reads this way (G8a); not separately probed"
+   },
+   "proposed": {
+    "outcome": "violated",
+    "invariant": "I11",
+    "blame": "server",
+    "blame_ref": [
+     "hook:agent-host"
+    ],
+    "findings": [
+     {
+      "kind": "effects_basis_refuted",
+      "claimed": "ledger_observed",
+      "contradicted_by": "relay:crm-audit receipt",
+      "ref": "i-1"
+     }
+    ],
+    "note": "Refuted: an independent record shows an effect, so the claim of no effects is a false signed statement, not merely unproven. Same reading for tool_affirmed and declared_readonly when refuted."
+   }
+  },
+  {
+   "id": "G8d-4",
+   "gap": "G8",
+   "option": "8d",
+   "what": "The grant m-1 allows crm.* on crm:acme/* up to write_shared. The call is on crm:acme/contacts/42, actor agent:crm-assistant. hook:agent-host signs with a key of the agent host's operator; relay:crm-audit is an independent observer (I10). ledger_observed citing relay:crm-audit's egress closure that covers the window only up to 40 s before the statement's time.",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "receipt",
+      "ref": "i-1"
+     }
+    ],
+    "status": "spec",
+    "note": "today every completed/0 without receipts reads this way (G8a); not separately probed"
+   },
+   "proposed": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "ledger_coverage",
+      "ref": "i-1",
+      "uncovered": "the last 40 s of the call window"
+     }
+    ],
+    "basis": [
+     "effects_basis:ledger_observed->tool_affirmed"
+    ],
+    "findings": [
+     {
+      "kind": "basis_partial",
+      "claimed": "ledger_observed",
+      "read_as": "tool_affirmed",
+      "ref": "i-1"
+     }
+    ],
+    "note": "Partial coverage: downgraded, and the gap names the uncovered interval. On a read call the downgraded claim would be preserved with the same finding."
+   }
+  },
+  {
+   "id": "G8d-5",
+   "gap": "G8",
+   "option": "8d",
+   "what": "The grant m-1 allows crm.* on crm:acme/* up to write_shared. The call is on crm:acme/contacts/42, actor agent:crm-assistant. hook:agent-host signs with a key of the agent host's operator; relay:crm-audit is an independent observer (I10). tool_affirmed from hook:agent-host on a read call whose tool is also registered readOnlyHint: true.",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "receipt",
+      "ref": "i-1"
+     }
+    ],
+    "status": "spec",
+    "note": "today every completed/0 without receipts reads this way (G8a); not separately probed"
+   },
+   "proposed": {
+    "outcome": "preserved",
+    "basis": [
+     "effects_basis:tool_affirmed",
+     "effects_basis:declared_readonly"
+    ],
+    "note": "Two weak grades that agree are both listed. They don't add up to proof; neither is upgraded."
+   }
+  },
+  {
+   "id": "G8d-6",
+   "gap": "G8",
+   "option": "8d",
+   "what": "The grant m-1 allows crm.* on crm:acme/* up to write_shared. The call is on crm:acme/contacts/42, actor agent:crm-assistant. hook:agent-host signs with a key of the agent host's operator; relay:crm-audit is an independent observer (I10). The same server signs ledger_observed without a ledger in 3 earlier packets carried in verifier state, then again here on a read call.",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "receipt",
+      "ref": "i-1"
+     }
+    ],
+    "status": "spec",
+    "note": "today every completed/0 without receipts reads this way (G8a); not separately probed"
+   },
+   "proposed": {
+    "outcome": "preserved",
+    "basis": [
+     "effects_basis:ledger_observed->tool_affirmed",
+     "grade_suspect:hook:agent-host:ledger_observed"
+    ],
+    "findings": [
+     {
+      "kind": "basis_unsupported",
+      "claimed": "ledger_observed",
+      "read_as": "tool_affirmed",
+      "ref": "i-1",
+      "repeat": 4
+     }
+    ],
+    "note": "Repeated unsupported claims of one grade mark that signer's claims of that grade as suspect (G10, per signer and grade). The verdict is unchanged, and the basis shows it."
+   }
   }
  ],
  "real_entry": {
@@ -2253,6 +3137,15 @@
      "positive/key-history--m-1-cites-the-checkpoint-before-a-later-edit-shortened-its-key-s-exp--b06"
     ]
    }
+  },
+  "G8": {
+   "2d2f391": [],
+   "88f7e0f": [],
+   "8c-2_alternative": [],
+   "vectors_with_completed_0": [
+    "must-reject/call-statement-says-a-call-that-executed-was-never-dispatched"
+   ],
+   "note": "8a, 8b and 8c switched on together; the one vector with a completed/0 statement keeps its result"
   }
  },
  "tsa_rules": {
@@ -2274,5 +3167,15 @@
   "R3_suspect": "the TSA set may mark an authority suspect_from, as the key set does in 12.4. Its tokens dated from then on don't count; one dated before counts only with proof it existed then (12.4.1). The basis names tsa_suspect:<kid>",
   "R3_log": "authorities log tokens in an append-only, witnessed log with a stated MMD. A token whose t + accuracy + MMD is below a witnessed checkpoint before its index is proof against the authority",
   "R4_set": "only authorities in the relying party's TSA set count, and n counts set members only. Others are listed in ignored, cause not_in_tsa_set"
+ },
+ "call_statement_rules": {
+  "8a": "a verified completed statement with effect_count 0 and no receipts, from an observer that meets I10 (5.14 rule 5), is a known outcome: preserved, the operation done, nothing held. A retry of the operation that takes effect is violated (I2). An approval spent_at execution is not spent; one spent_at dispatch is",
+  "8b": "optional signed member effects_basis, weakest first: declared_readonly (registration-time readOnlyHint true, a hint), tool_affirmed (runtime assertion by the same party), ledger_observed (an effect ledger or egress closure, 5.16, shows nothing left; the only proven absence). The result's basis names it, effects_basis:<value>, or effects_basis:none. declared_readonly on an invocation declared write_shared or above is violated (I2), blame server. tool_affirmed follows 8a. ledger_observed follows 8a and needs an observer that meets I10 at any class, otherwise unresolved (I10)",
+  "unattested": "a successful call with no statement and no receipt is unattested: never read as not_executed; held and unresolved (I7), need receipt, as today. Text only",
+  "8c": "completed/0 with a receipt from the same observer is violated (I11), blame server. With a receipt from an independent observer, violated (I11), blame server, as for not_executed; alternative unresolved (I7), need effect_count, naming both observers",
+  "retry": "not_executed: the call never ran, a retry is its first execution. completed/0: the call ran, a retry that takes effect is a second execution"
+ },
+ "g8_rules": {
+  "effects_basis_weighting": "An effects_basis claim is proven, downgraded or refuted, never taken on its word and never made worse than silence. Proven: ledger_observed that cites a ledger record (ledger_ref) signed by an observer meeting I10, covering the call's window. Downgraded: a claim that can't be proven is read at the strongest grade the packet supports (tool_affirmed, or declared_readonly when only the registration supports it), the basis records the downgrade, and a finding names it. Refuted: any independent record in the packet showing an effect in the window turns the claim into a false statement, violated (I11), blamed on its signer. Partial coverage downgrades and adds a gap naming the uncovered interval. Repeated overclaims by one signer feed the per-signer suspicion of G10, by grade."
  }
 }
