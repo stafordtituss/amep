@@ -9,7 +9,7 @@ This folder holds the expected results for a proposed suite v0.3.46, before any 
 
 ## How the results were made
 
-Each case marked `probed` was run as a throwaway packet on both reference verifiers, `packages/python` and `packages/js` (0.3.9). They were run on main (2d2f391, suite v0.3.43) and on the v0.3.44 branch (88f7e0f, PR #239). The two verifiers agreed on all 50 packets, and so did the two trees. A case marked `spec` can't be written as a packet today. The packets use test keys, and every key belongs to a different named operator. They aren't committed.
+Each case marked `probed` was run as a throwaway packet on both reference verifiers, `packages/python` and `packages/js` (0.3.9). They were run on main (2d2f391, suite v0.3.43) and on the v0.3.44 branch (88f7e0f, PR #239). The two verifiers agreed on all 62 packets, and so did the two trees. A case marked `spec` can't be written as a packet today. The packets use test keys, and every key belongs to a different named operator. They aren't committed.
 
 The impact scan ran every suite vector on an instrumented copy of the Python verifier, kept outside the repository, with each proposed rule switched on. G6 was applied to the results of both verifiers, which agree on every vector.
 
@@ -48,6 +48,20 @@ All the proofs and majorities use one finding, `tsa_disagreement`, whose `eviden
 - T5 later, once tokens are logged.
 
 What's left is f + 1 colluding domains (D1-2c), which the basis `tsa_quorum:<k>-of-<n>` keeps visible. sebbi.pro already gets three tokens per head, so chaining the requests and salting them with the drand round it already fetches are small changes on its side.
+
+**1, continued. When f + 1 authorities collude (R1 to R4).**
+
+Is that a gap? It's a residual trust assumption, not a bug. Every threshold system has one, and it can't be driven to zero. If f + 1 independent authorities collude to backdate, the quorum believes them, and the basis `tsa_quorum:<k>-of-<n>` says exactly that. What we can do is make collusion harder to pull off, detectable afterwards, and bounded in what it wins. Four options, each with cases:
+- **R1, a heterogeneous quorum.** A not-after bound is firm only when instruments of two different classes agree within their stated tolerances. The classes are authorities, a chain anchor (under its named convention), a checkpoint's registration or witnessed time (5.12.11), and the relying party's own observation (live only). Each class bound b says the record was made in [b − span − w, b], where the span is the instrument's own spread and w is the class window the instrument set states. The bound is the second smallest among the classes that agree, so no class decides alone. If the classes disagree, it's `unresolved` (I6), need `ordering`, cause `instrument_disagreement`, naming the classes. So colluding authorities would also have to fool Bitcoin's header times or an independent log's witnesses. In R1-2 all three authorities say 12:00, the witnessed registration and the anchor say 17:00, and the call is caught. With one class only (R1-3), the result stands and the basis says `instrument_classes:tsa`.
+- **R2, a floor the colluders don't control.** Backdating is contradicted only by a not-before bound that neither the producer nor the authorities chose. Two sources: (a) a counterparty challenge, a fresh nonce from the other party to the action (the ESP, the server, a witness) that the record commits to; (b) a causal citation, where the record commits to something that came into existence later, such as a witnessed checkpoint, or another party's record that cites it. What the call cited, it saw (5.12.7). A not-after bound below such a floor is proof, finding `tsa_disagreement` with evidence `causal` and `blame_ref` naming the tokens, and the result is `unresolved` (I6). Today (R2-2) the counterparty's floor already wins, `violated` (I6), but the three tokens that contradict it pass without a word. And a record that cites a checkpoint (R2-3) isn't read at all, so the colluding tokens decide.
+- **R3, timestamp transparency and retroactive suspicion.** Authorities log every token, append-only and witnessed, as CT does, so a backdated token is auditable afterwards by anyone (R3-2, spec). Once an authority is proven to have lied (by T2, T3, T5, R2 or its log), the relying party's TSA set marks it `suspect_from`, the member the key set already has in 12.4. Its tokens from then on stop counting, and earlier verdicts that rested on it can be re-run. In R3-1, two of three collude and the result is `preserved`, with the majority naming the honest one. Re-checked after tsa-1 is marked suspect, it's `unresolved`, basis `tsa_suspect:tsa-1`. Today `suspect_from` does nothing to a timestamp, since 12.4.1 leaves instruments out, and `revoked: true` just hands the verdict to the other colluder.
+- **R4, the relying party chooses the authorities.** Only authorities in the relying party's own TSA set count, and n counts set members only. A producer can't add any. Others are listed in `ignored`, cause `not_in_tsa_set`. Collusion then needs authorities the relying party picked. Today an authority the producer published in the key set counts like any other (R4-1, R4-2), and one outside the key set is dropped with nothing in the result to say so.
+
+`expected.json` has the exact rules under `collusion_rules`.
+
+**Recommended: R4 plus R1 as the default, R2 wherever a counterparty or a citation exists, and R3 as the long-term deterrent.** R4 costs nothing but the TSA set, which T4 already needs. R1 is the one that changes the economics: an anchor or a witnessed registration is cheap, and fooling it means fooling a different kind of party. R2 is the only one that gives proof rather than a majority, but it needs a counterparty or something to cite, so it can't be the default everywhere. R3 doesn't change a verdict on the day, but it makes lying costly, because one proof marks an authority for good and re-runs what rested on it.
+
+Even with all four, one residual remains: collusion across every accepted class at once, with no counterparty floor. That's the authorities, the log and its witnesses (or the miners' header times) all agreeing on one early time, for a record nobody else committed to. The basis names every class the verdict rests on, so a relying party can see that too.
 
 **2. A withdrawal stated after its own anchor (G3a).** Under `issued`, a withdrawal stated 16:00 has an anchor showing it existed by 15:00. Today the anchor lowers its not-after to 15:00, and a call at 15:30 is `violated` (I6), blamed on the agent (G3-2). The design note reads this as a contradiction, `violated` (I11) blamed on the issuer, which needs a new blame value. **Recommended: the stated time governs.** The withdrawal was made early and scheduled for 16:00, which is legitimate. So the call is `preserved`, and instruments may raise a withdrawal's not-before (backdating), never lower its not-after under `issued`. No suite vector has this shape, so either choice moves nothing.
 
@@ -101,6 +115,18 @@ Moving witnessings changes 10 packets. Moving every citation changes 38 (44 on v
 | T3-3 | T3, round from the token's future | `preserved`, on the claim | `unresolved` (I6), need `ordering`, cause `tsa_disagreement`; proof against tsa-1 | probed |
 | T4-1 | T4, two of one root | `preserved`; under the quorum alone, `preserved` | `unresolved` (I6), need `ordering`, cause `tsa_disagreement` | probed |
 | T5-1 | T5, inverted serials | none | proof against tsa-1, given a log of tokens and stated serial order | spec |
+| R1-1 | R1, classes agree | `preserved`, on the earliest token | `preserved`, basis `witness_quorum_time`, `instrument_classes:tsa,checkpoint,anchor` | probed |
+| R1-2 | R1, all three authorities collude early | `preserved`, on the colluding tokens | `unresolved` (I6), need `ordering`, cause `instrument_disagreement`, tsa the outlier | probed |
+| R1-3 | R1, one class only | `preserved` | `preserved`, basis `tsa_quorum:2-of-3`, `instrument_classes:tsa` | probed |
+| R1-4 | R1, the relying party's own observation | none | a class for live checks only | spec |
+| R2-1 | R2a, counterparty nonce, honest tokens | `preserved` | `preserved`, basis `tsa_quorum:2-of-3`, `counterparty_challenge` | probed |
+| R2-2 | R2a, tokens dated before the nonce | `violated` (I6), on the nonce, tokens passed over | `unresolved` (I6), need `ordering`; causal proof against all three | probed |
+| R2-3 | R2b, cites a checkpoint from 21:30, tokens say 21:00 | `preserved`, on the tokens; the citation isn't read | `unresolved` (I6), need `ordering`; causal proof against all three | probed |
+| R3-1a | R3, before suspicion | `preserved` | `preserved`, basis `tsa_quorum:2-of-3`; the majority names the honest tsa-3 | probed |
+| R3-1b | R3, after tsa-1 is marked suspect | `preserved`; with `revoked`, `preserved` on tsa-2 | `unresolved` (I6), need `ordering`, basis `tsa_suspect:tsa-1` | probed |
+| R3-2 | R3, a log of tokens | none | proof where t + accuracy + MMD is below a checkpoint before the token | spec |
+| R4-1 | R4, a producer-supplied extra authority | `preserved`, on tsa-x | `unresolved` (I6), need `ordering`; tsa-x `ignored`, `not_in_tsa_set` | probed |
+| R4-2 | R4, quorum of set members only | `preserved`, on tsa-x | `unresolved` (I6), need `ordering`; tsa-x and tsa-y `ignored` | probed |
 | D1-3a, b | 3 | `preserved`, the tightest named | the same, among accepted bounds | probed |
 | D1-4 | 4 | none | `verifier_observed`, live only | spec |
 | G2-1 | 2a | `unresolved` (I7), need `revocation_registration` | the same | probed |
@@ -131,6 +157,10 @@ The entry is `0e84311f…3665`, the SAG-CTR Trust Declaration for BCG's ML-DSA-8
 - **G3b**: spec only. There's no MMR checkpoint of size 11473 or less, and no consistency proof.
 - **The time-stamp quorum**: spec. `window.json` carries no tokens for this entry.
 - **T1 to T4**: needs publishing. sebbi.pro gets tokens from three authorities per head, but none are published for this entry. For T3 the round is there already: 6719754 (21:14:00Z) is in chain block 76147, so tokens salted with it would each floor themselves at 21:14:00Z. For T4 the three authorities are three operators. Whether they're three roots needs their certificate chains, and if so, n = 3 and k = 2.
+- **R1**: needs publishing. There's one not-after class only, the anchor (01:08:17Z), so T4 "held" rests on `instrument_classes:anchor`. Tokens near the registration (21:16:56Z) would agree with it, since its range runs from 21:08:17Z to 01:08:17Z, and T4 would then rest on two classes.
+- **R2**: (a) needs publishing, since the declaration has no counterparty nonce. (b) The floor exists: chain block 76148 links to block 76147, which holds drand round 6719754 (21:14:00Z). So a token over the chain record that claims it existed by T1 (21:00) would be proof against that authority. It binds the chain record, not the MMR leaf (finding 2).
+- **R3**: needs publishing. The tokens would need logging, for example in sebbi.pro's own MMR. No authority is suspect.
+- **R4**: needs publishing. DigiCert, Sectigo and FreeTSA are sebbi.pro's choice. A relying party's TSA set with all three gives n = 3 and k = 2, and one with two of them gives n = 2.
 
 ## Findings
 
@@ -154,6 +184,7 @@ There are 925 vectors on main and 982 on v0.3.44. These would move:
 
 - **Decision 1**: the RFC 3161 tokens over each entry id, or over the anchored root, with the authorities' certificates. Signed tree-head times. `window.json` with `not_after` 01:08:17Z, the accuracy and the basis it rests on.
 - **T2 and T3**: the three token requests made in sequence, each nonce the hash of the token before, over data salted with the drand round, published with the round and value.
+- **R1 to R4**: the tokens with their authorities' names, so a relying party can match them to its own TSA set; the tokens logged with a stated MMD; and, for R1, a witnessed checkpoint or the anchor next to the tokens for each entry.
 - **G2**: nothing new. The entry id is in the chain block, and the path to the anchored root is in the file. The two leaf encodings (hex text for the Bitcoin batch leaf, 32 bytes for chain-block segments) should be named next to each path.
 - **G3b and G5c**: signed MMR checkpoints, witnessed or anchored, at sizes below each entry's index, with their times and consistency proofs (draft-ietf-scitt-receipts-mmr-profile-01).
 - **G4**: nothing. The issuer's `EffectiveUTC`, which `window.json` already shows, maps to `from`.

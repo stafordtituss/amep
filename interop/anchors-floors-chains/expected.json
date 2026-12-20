@@ -10,7 +10,7 @@
    "today": "2d2f391 (suite v0.3.43)",
    "also": "88f7e0f (v0.3.44, PR #239)"
   },
-  "agreement": "Python and JS gave the same outcome, invariant, blame, gaps and basis on all 50 probe packets, on both trees, and the two trees agreed on every packet",
+  "agreement": "Python and JS gave the same outcome, invariant, blame, gaps and basis on all 62 probe packets, on both trees, and the two trees agreed on every packet",
   "keys": "test keys from fixed seeds; every key of a different named operator; the grant names the registry in revocation.by, so its withdrawals have standing under v0.3.44 too",
   "packets": "not committed",
   "status_values": {
@@ -718,6 +718,454 @@
      }
     ],
     "note": "needs the tokens logged, for example in the transparency service, so several tokens of one authority are visible. A relying party may then drop tsa-1 from its TSA set"
+   }
+  },
+  {
+   "id": "R1-1",
+   "gap": "G1",
+   "option": "R1, a heterogeneous quorum",
+   "what": "Withdrawal stated 2026-12-05T15:21:56.909Z. The call claims 12:00:00 and its tokens are over the invocation (accuracy 1 each). The relying party's instrument set states windows of 120 s for authorities, 600 s for witnessed checkpoints and 3600 s for anchors. Acted 12:00. tsa-1 to tsa-3 say 12:00:05, 12:00:07 and 12:00:09. The invocation is registered in an independent log at 12:03:00, and two witnesses say they saw that checkpoint at 12:03:30 and 12:03:40 (quorum 2). An anchor adapter gives header B = 12:20:00.",
+   "probe_packet": "r1-1-classes-agree",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "basis": [
+     "key_uncompromised:sag-ctr",
+     "timestamp_honest:tsa-1"
+    ],
+    "status": "probed",
+    "note": "the earliest token decides; the witnessed registration and the anchor don't change it"
+   },
+   "proposed": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "basis": [
+     "key_uncompromised:sag-ctr",
+     "witness_quorum_time:log:independent",
+     "instrument_classes:tsa,checkpoint,anchor"
+    ],
+    "note": "class bounds: tsa 12:00:08 (2-of-3), checkpoint 12:03:41, anchor 14:20:00. Their ranges overlap, so the classes agree. The bound is the second smallest class bound, 12:03:41, so no single class decides"
+   }
+  },
+  {
+   "id": "R1-2",
+   "gap": "G1",
+   "option": "R1, a heterogeneous quorum",
+   "what": "Withdrawal stated 2026-12-05T15:21:56.909Z. The call claims 12:00:00 and its tokens are over the invocation (accuracy 1 each). The relying party's instrument set states windows of 120 s for authorities, 600 s for witnessed checkpoints and 3600 s for anchors. Acted 17:00. All three authorities collude and say 12:00:05, 12:00:07 and 12:00:09. The registration is at 17:03:00, witnessed at 17:03:30 and 17:03:40, and the anchor's header is B = 17:20:00.",
+   "probe_packet": "r1-2-tsas-collude-early",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "basis": [
+     "key_uncompromised:sag-ctr",
+     "timestamp_honest:tsa-1"
+    ],
+    "status": "probed",
+    "note": "the colluding tokens decide"
+   },
+   "option_2_alone": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "basis": [
+     "key_uncompromised:sag-ctr",
+     "tsa_quorum:2-of-3"
+    ],
+    "note": "three colluding authorities agree with each other, so T1 sees nothing either"
+   },
+   "proposed": {
+    "outcome": "unresolved",
+    "invariant": "I6",
+    "gaps": [
+     {
+      "need": "ordering",
+      "cause": "instrument_disagreement"
+     }
+    ],
+    "findings": [
+     {
+      "finding": "instrument_disagreement",
+      "evidence": "classes",
+      "blame_ref": [
+       "tsa-1",
+       "tsa-2",
+       "tsa-3"
+      ],
+      "note": "the tsa class says made in 11:58:06 to 12:00:08; the checkpoint class says 16:53:39 to 17:03:41 and the anchor class 14:20:00 to 19:20:00. checkpoint and anchor agree, tsa agrees with neither"
+     }
+    ],
+    "classes": {
+     "agree": [
+      "checkpoint",
+      "anchor"
+     ],
+     "outlier": [
+      "tsa"
+     ]
+    },
+    "note": "caught: to win, the authorities would also have needed the log, its witnesses and the block's header time. The two agreeing classes put the bound at 19:20:00, after the withdrawal, and nothing gives a floor, so not violated"
+   }
+  },
+  {
+   "id": "R1-3",
+   "gap": "G1",
+   "option": "R1, a heterogeneous quorum",
+   "what": "Withdrawal stated 2026-12-05T15:21:56.909Z. The call claims 12:00:00 and its tokens are over the invocation (accuracy 1 each). The relying party's instrument set states windows of 120 s for authorities, 600 s for witnessed checkpoints and 3600 s for anchors. Acted 12:00. Only the three authorities, at 12:00:05, 12:00:07 and 12:00:09.",
+   "probe_packet": "r1-3-one-class-only",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "basis": [
+     "key_uncompromised:sag-ctr",
+     "timestamp_honest:tsa-1"
+    ],
+    "status": "probed"
+   },
+   "proposed": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "basis": [
+     "key_uncompromised:sag-ctr",
+     "tsa_quorum:2-of-3",
+     "instrument_classes:tsa"
+    ],
+    "note": "one class only, so the bound isn't firm, and the basis says so. A relying party that requires two classes refuses this basis, and the result is then unresolved (I6), need ordering, cause instrument_disagreement"
+   }
+  },
+  {
+   "id": "R1-4",
+   "gap": "G1",
+   "option": "R1, a heterogeneous quorum",
+   "what": "The relying party's own first-seen time as a class (verifier_observed).",
+   "today": {
+    "outcome": "none",
+    "status": "spec",
+    "note": "a packet can't carry the relying party's own observation"
+   },
+   "proposed": {
+    "note": "counts as a class for live verification only, and never transfers to another verifier (option 4)"
+   }
+  },
+  {
+   "id": "R2-1",
+   "gap": "G1",
+   "option": "R2a, a counterparty challenge",
+   "what": "Withdrawal stated 2026-12-05T15:21:56.909Z. The call claims 12:00:00 and its tokens are over the invocation (accuracy 1 each). The relying party's instrument set states windows of 120 s for authorities, 600 s for witnessed checkpoints and 3600 s for anchors. Acted 12:00. The deploy target (the counterparty, as an ESP or a server would be) issues a nonce at 11:59:50, as a beacon-shaped record signed by its own key, and the invocation commits to it with `fresh`. Honest tokens at 12:00:05, 12:00:07 and 12:00:09.",
+   "probe_packet": "r2-1-counterparty-nonce-honest",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "basis": [
+     "key_uncompromised:sag-ctr",
+     "timestamp_honest:tsa-1"
+    ],
+    "status": "probed",
+    "note": "the nonce is read as a beacon floor, below the tokens"
+   },
+   "proposed": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "basis": [
+     "key_uncompromised:sag-ctr",
+     "tsa_quorum:2-of-3",
+     "counterparty_challenge:deploy-target-challenge"
+    ],
+    "note": "every token is above the floor 11:59:50, so no finding. The bound is 12:00:08"
+   }
+  },
+  {
+   "id": "R2-2",
+   "gap": "G1",
+   "option": "R2a, a counterparty challenge",
+   "what": "Withdrawal stated 2026-12-05T15:21:56.909Z. The call claims 12:00:00 and its tokens are over the invocation (accuracy 1 each). The relying party's instrument set states windows of 120 s for authorities, 600 s for witnessed checkpoints and 3600 s for anchors. Acted 17:00. The deploy target's nonce is from 17:00:00 and the invocation commits to it. All three authorities collude: 12:00:05, 12:00:07, 12:00:09.",
+   "probe_packet": "r2-2-tokens-before-the-nonce",
+   "today": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "agent",
+    "basis": [
+     "beacon_unpredictable:deploy-target-challenge",
+     "key_uncompromised:sag-ctr"
+    ],
+    "status": "probed",
+    "note": "the floor wins and the three tokens that contradict it are passed over without a word"
+   },
+   "proposed": {
+    "outcome": "unresolved",
+    "invariant": "I6",
+    "gaps": [
+     {
+      "need": "ordering",
+      "cause": "tsa_disagreement"
+     }
+    ],
+    "basis": [
+     "counterparty_challenge:deploy-target-challenge"
+    ],
+    "findings": [
+     {
+      "finding": "tsa_disagreement",
+      "evidence": "causal",
+      "blame_ref": [
+       "tsa-1",
+       "tsa-2",
+       "tsa-3"
+      ],
+      "note": "proof: each token covers an invocation that commits to a nonce made at 17:00:00, yet says it existed by 12:00:10 at the latest"
+     }
+    ],
+    "note": "the floor alone places the call after the withdrawal. But someone lied, the counterparty or all three authorities, so the default is unresolved. Whether a relying party may read violated on the counterparty's word is left open"
+   }
+  },
+  {
+   "id": "R2-3",
+   "gap": "G1",
+   "option": "R2b, a causal citation",
+   "what": "Withdrawal stated 2026-12-11T21:20:00Z. The call claims 20:59:00 and commits with `fresh` to a checkpoint of an independent log dated 21:30:00, which two witnesses say they saw at 21:30:20 and 21:30:30. All three authorities say 21:00:05, 21:00:07 and 21:00:09.",
+   "probe_packet": "r2-3-cites-a-later-checkpoint",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "basis": [
+     "key_uncompromised:sag-ctr",
+     "timestamp_honest:tsa-1"
+    ],
+    "status": "probed",
+    "note": "`fresh` names neither a beacon nor a timestamp, so the citation is ignored, and the colluding tokens decide"
+   },
+   "proposed": {
+    "outcome": "unresolved",
+    "invariant": "I6",
+    "gaps": [
+     {
+      "need": "ordering",
+      "cause": "tsa_disagreement"
+     }
+    ],
+    "basis": [
+     "log_time_honest:log:independent"
+    ],
+    "findings": [
+     {
+      "finding": "tsa_disagreement",
+      "evidence": "causal",
+      "blame_ref": [
+       "tsa-1",
+       "tsa-2",
+       "tsa-3"
+      ],
+      "note": "proof: the invocation cites a checkpoint from 21:29:59 at the earliest, yet the tokens say it existed by 21:00:10 at the latest. What the call cited, it saw (5.12.7)"
+     }
+    ],
+    "note": "the floor rests on the log not dating its checkpoint late. A checkpoint whose tree holds a beacon round would floor it with no trust in the log's clock"
+   }
+  },
+  {
+   "id": "R3-1a",
+   "gap": "G1",
+   "option": "R3, retroactive suspicion",
+   "what": "Withdrawal stated 2026-12-05T15:21:56.909Z. The call claims 12:00:00 and its tokens are over the invocation (accuracy 1 each). The relying party's instrument set states windows of 120 s for authorities, 600 s for witnessed checkpoints and 3600 s for anchors. Acted 17:00. tsa-1 and tsa-2 collude at 12:00:05 and 12:00:07; tsa-3 is honest at 17:00:09. Checked before anything is known against tsa-1.",
+   "probe_packet": "r3-1-before-suspicion",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "basis": [
+     "key_uncompromised:sag-ctr",
+     "timestamp_honest:tsa-1"
+    ],
+    "status": "probed"
+   },
+   "proposed": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "basis": [
+     "key_uncompromised:sag-ctr",
+     "tsa_quorum:2-of-3"
+    ],
+    "findings": [
+     {
+      "finding": "tsa_disagreement",
+      "evidence": "intervals",
+      "blame_ref": [
+       "tsa-3"
+      ],
+      "note": "tsa-1 and tsa-2 agree, so the majority names the honest authority. This is the residual, f + 1 = 2 colluding"
+     }
+    ],
+    "note": "the bound is 12:00:08"
+   }
+  },
+  {
+   "id": "R3-1b",
+   "gap": "G1",
+   "option": "R3, retroactive suspicion",
+   "what": "The same packet, re-checked after tsa-1 was proven to have lied elsewhere (a T3 beacon proof found in its logged tokens). The relying party's TSA set now marks tsa-1 `suspect_from` 2026-12-01T00:00:00Z, the earliest time its lying may have begun.",
+   "probe_packet": "r3-1-after-suspicion",
+   "probe_keys": "tsa-1 carries `suspect_from` in the key set, which today's verifiers apply to records but not to timestamps (12.4.1)",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "basis": [
+     "key_uncompromised:sag-ctr",
+     "timestamp_honest:tsa-1"
+    ],
+    "status": "probed",
+    "note": "unchanged: 12.4.1 leaves timestamps out of the proof-of-existence rule"
+   },
+   "today_revoked": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "basis": [
+     "key_uncompromised:sag-ctr",
+     "timestamp_honest:tsa-2"
+    ],
+    "status": "probed",
+    "note": "today's only lever, `revoked: true` on tsa-1: its tokens drop, and the other colluder decides. It also drops every honest token tsa-1 ever made",
+    "probe_packet": "r3-1-after-revocation"
+   },
+   "proposed": {
+    "outcome": "unresolved",
+    "invariant": "I6",
+    "gaps": [
+     {
+      "need": "ordering",
+      "cause": "tsa_disagreement"
+     }
+    ],
+    "basis": [
+     "tsa_suspect:tsa-1"
+    ],
+    "findings": [
+     {
+      "finding": "tsa_disagreement",
+      "evidence": "intervals",
+      "blame_ref": [
+       "tsa-2",
+       "tsa-3"
+      ],
+      "note": "with tsa-1 out, the two left disagree and neither has a majority"
+     }
+    ],
+    "note": "tsa-1's token is dated after its suspect_from, so it doesn't count. A token dated before it would count only with proof it existed then (12.4.1, extended to timestamps). preserved becomes unresolved, and the basis names the suspect authority"
+   }
+  },
+  {
+   "id": "R3-2",
+   "gap": "G1",
+   "option": "R3, timestamp transparency",
+   "what": "Authorities log every token in an append-only, witnessed log with a stated maximum merge delay (MMD), as CT does. A token at index i sits after a witnessed checkpoint of size i or less, dated t_c.",
+   "today": {
+    "outcome": "none",
+    "status": "spec",
+    "note": "no log of tokens exists, and a packet shows only the tokens over its own records"
+   },
+   "proposed": {
+    "findings": [
+     {
+      "finding": "tsa_disagreement",
+      "evidence": "log",
+      "blame_ref": [
+       "tsa-1"
+      ],
+      "note": "where t + accuracy + MMD is below t_c, the token was backdated, or logged late, breaking the authority's promise. Either is proof against it"
+     }
+    ],
+    "note": "anyone can audit afterwards. A proof feeds R3-1b"
+   }
+  },
+  {
+   "id": "R4-1",
+   "gap": "G1",
+   "option": "R4, the relying party chooses the authorities",
+   "what": "Withdrawal stated 2026-12-05T15:21:56.909Z. The call claims 12:00:00 and its tokens are over the invocation (accuracy 1 each). The relying party's instrument set states windows of 120 s for authorities, 600 s for witnessed checkpoints and 3600 s for anchors. Acted 17:00. The producer adds tsa-x, an authority in the key set it published but not in the relying party's TSA set, saying 12:00:05. tsa-1 to tsa-3 say 17:00:05, 17:00:07 and 17:00:09.",
+   "probe_packet": "r4-1-producer-extra-tsa",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "basis": [
+     "key_uncompromised:sag-ctr",
+     "timestamp_honest:tsa-x"
+    ],
+    "status": "probed",
+    "note": "the producer's own authority decides"
+   },
+   "today_not_in_key_set": {
+    "outcome": "unresolved",
+    "invariant": "I6",
+    "gaps": [
+     {
+      "need": "ordering",
+      "ref": "m-1"
+     }
+    ],
+    "basis": [
+     "key_uncompromised:agent-host",
+     "key_uncompromised:sag-ctr",
+     "timestamp_honest:tsa-1"
+    ],
+    "status": "probed",
+    "note": "with tsa-x outside the key set, its token is dropped, but nothing in the result says so",
+    "probe_packet": "r4-1x-extra-tsa-not-in-key-set"
+   },
+   "proposed": {
+    "outcome": "unresolved",
+    "invariant": "I6",
+    "gaps": [
+     {
+      "need": "ordering"
+     }
+    ],
+    "ignored": [
+     {
+      "ref": "tsa-x",
+      "cause": "not_in_tsa_set"
+     }
+    ],
+    "note": "the bound from tsa-1 to tsa-3 is 17:00:08, after the withdrawal, and nothing gives a floor"
+   }
+  },
+  {
+   "id": "R4-2",
+   "gap": "G1",
+   "option": "R4, the relying party chooses the authorities",
+   "what": "Withdrawal stated 2026-12-05T15:21:56.909Z. The call claims 12:00:00 and its tokens are over the invocation (accuracy 1 each). The relying party's instrument set states windows of 120 s for authorities, 600 s for witnessed checkpoints and 3600 s for anchors. Acted 17:00. The producer adds tsa-x and tsa-y (key set, not TSA set) at 12:00:05 and 12:00:07. tsa-1 and tsa-2 (TSA set) say 17:00:05 and 17:00:07.",
+   "probe_packet": "r4-2-quorum-of-set-members-only",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "basis": [
+     "key_uncompromised:sag-ctr",
+     "timestamp_honest:tsa-x"
+    ],
+    "status": "probed"
+   },
+   "option_2_alone": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "basis": [
+     "key_uncompromised:sag-ctr",
+     "tsa_quorum:2-of-4"
+    ],
+    "note": "four operators, so the producer's pair is a quorum: 12:00:08"
+   },
+   "proposed": {
+    "outcome": "unresolved",
+    "invariant": "I6",
+    "gaps": [
+     {
+      "need": "ordering"
+     }
+    ],
+    "ignored": [
+     {
+      "ref": "tsa-x",
+      "cause": "not_in_tsa_set"
+     },
+     {
+      "ref": "tsa-y",
+      "cause": "not_in_tsa_set"
+     }
+    ],
+    "note": "n counts set members only, so n = 2 and k = 2: the bound is 17:00:08"
    }
   },
   {
@@ -1610,6 +2058,31 @@
     "note": "three operators. Whether they're three roots needs the authorities' certificate chains; if so, n = 3 and k = 2"
    },
    {
+    "fix": "R1 (heterogeneous quorum)",
+    "status": "needs publishing",
+    "note": "one not-after class only: the anchor, B + 7200 = 01:08:17Z, so T4 held rests on instrument_classes:anchor. Tokens near the registration (21:16:56Z) would agree with it, since the anchor's range runs from 21:08:17Z (B - 7200, less its window) to 01:08:17Z, and T4 would then rest on two classes"
+   },
+   {
+    "fix": "R2a (counterparty challenge)",
+    "status": "needs publishing",
+    "note": "the declaration has no counterparty nonce"
+   },
+   {
+    "fix": "R2b (causal citation)",
+    "T1": "any token over the chain record dated before 21:14:00Z would be proof against it",
+    "note": "the floor exists: chain block 76148 links to block 76147, which holds drand round 6719754 (21:14:00Z). It binds the chain record, not the MMR leaf (finding 2)"
+   },
+   {
+    "fix": "R3 (transparency, suspicion)",
+    "status": "needs publishing",
+    "note": "needs the tokens logged, for example in sebbi.pro's own MMR. No authority is suspect"
+   },
+   {
+    "fix": "R4 (the relying party's TSA set)",
+    "status": "needs publishing",
+    "note": "DigiCert, Sectigo and FreeTSA are sebbi.pro's choice. A TSA set holding all three gives n = 3 and k = 2; one holding two of them gives n = 2"
+   },
+   {
     "fix": "G1, decision 1 option 4 (verifier_observed)",
     "status": "not available",
     "note": "no verifier observed the block live on 11 December"
@@ -1790,6 +2263,16 @@
   "chain": "where token i's nonce is H(token i-1), token i was made at or after t_{i-1} - a_{i-1}; t_i + a_i below that is proof against the pair",
   "beacon": "where a token's data is H(digest || round || value), the token was made at or after round_time - the beacon key's accuracy; t + a below that is proof against the authority",
   "serial": "where an authority states ordering and increasing serials, two of its tokens in inverted order are proof against it",
-  "finding": "tsa_disagreement, with evidence intervals (majority, no proof), chain, beacon or serial (proof), and blame_ref naming the keys"
+  "finding": "tsa_disagreement, with evidence intervals (majority, no proof), chain, beacon, serial, causal or log (proof), and blame_ref naming the keys; instrument_disagreement, with evidence classes, where instrument classes disagree"
+ },
+ "collusion_rules": {
+  "residual": "f + 1 colluding authorities win under the quorum alone. That's a trust assumption, named in the basis, not a bug. R1 to R4 make it harder, detectable and bounded",
+  "R1_classes": "tsa, anchor (under its named convention), checkpoint (registration or witnessed time, 5.12.11) and verifier_observed (live only). Each class gives one bound: the tsa quorum, the anchor's B + 7200, the witnessed time where a quorum is shown",
+  "R1_agree": "each class bound b says the record was made in [b - span - w, b], where span is the instrument's own spread (2 x accuracy for a token or witnessing, 4 h for a Bitcoin header) and w is the class window the instrument set states. Two classes agree when their ranges overlap",
+  "R1_bound": "firm only where two classes or more agree: the second smallest bound among them. Where classes disagree, unresolved (I6), need ordering, cause instrument_disagreement, naming the classes. One class only: its bound, with the basis instrument_classes:<class>",
+  "R2_floor": "`fresh` may name a counterparty's challenge (signed by the counterparty's key) or a checkpoint (its t less the log's accuracy, log_time_honest). Any not-after bound below such a floor is proof: tsa_disagreement, evidence causal, blame_ref the tokens; unresolved (I6), need ordering, cause tsa_disagreement",
+  "R3_suspect": "the TSA set may mark an authority suspect_from, as the key set does in 12.4. Its tokens dated from then on don't count; one dated before counts only with proof it existed then (12.4.1). The basis names tsa_suspect:<kid>",
+  "R3_log": "authorities log tokens in an append-only, witnessed log with a stated MMD. A token whose t + accuracy + MMD is below a witnessed checkpoint before its index is proof against the authority",
+  "R4_set": "only authorities in the relying party's TSA set count, and n counts set members only. Others are listed in ignored, cause not_in_tsa_set"
  }
 }
