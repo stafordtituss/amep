@@ -8,7 +8,12 @@
     "invariant": "-",
     "reason": "continuity preserved",
     "blame": null,
-    "gaps": []
+    "gaps": [],
+    "interval_basis": {
+     "coding-agent-runtime": "keyset",
+     "dev-passkey": "keyset",
+     "hosting-provider-audit": "keyset"
+    }
    },
    "results": [
     {
@@ -17,7 +22,12 @@
      "invariant": "-",
      "reason": "continuity preserved",
      "blame": null,
-     "gaps": []
+     "gaps": [],
+     "interval_basis": {
+      "coding-agent-runtime": "keyset",
+      "dev-passkey": "keyset",
+      "hosting-provider-audit": "keyset"
+     }
     }
    ]
   },
@@ -29,7 +39,12 @@
     "invariant": "I2",
     "reason": "resource outside claims",
     "blame": "agent",
-    "gaps": []
+    "gaps": [],
+    "interval_basis": {
+     "coding-agent-runtime": "keyset",
+     "dev-passkey": "keyset",
+     "hosting-provider-audit": "keyset"
+    }
    },
    "results": [
     {
@@ -38,7 +53,12 @@
      "invariant": "I2",
      "reason": "resource outside claims",
      "blame": "agent",
-     "gaps": []
+     "gaps": [],
+     "interval_basis": {
+      "coding-agent-runtime": "keyset",
+      "dev-passkey": "keyset",
+      "hosting-provider-audit": "keyset"
+     }
     }
    ]
   },
@@ -50,7 +70,12 @@
     "invariant": "-",
     "reason": "continuity preserved",
     "blame": null,
-    "gaps": []
+    "gaps": [],
+    "interval_basis": {
+     "coding-agent-runtime": "keyset",
+     "dev-passkey": "keyset",
+     "hosting-provider-audit": "keyset"
+    }
    },
    "results": [
     {
@@ -59,7 +84,12 @@
      "invariant": "-",
      "reason": "continuity preserved",
      "blame": null,
-     "gaps": []
+     "gaps": [],
+     "interval_basis": {
+      "coding-agent-runtime": "keyset",
+      "dev-passkey": "keyset",
+      "hosting-provider-audit": "keyset"
+     }
     }
    ]
   },
@@ -71,7 +101,12 @@
     "invariant": "I2",
     "reason": "effect above ceiling",
     "blame": "agent",
-    "gaps": []
+    "gaps": [],
+    "interval_basis": {
+     "coding-agent-runtime": "keyset",
+     "dev-passkey": "keyset",
+     "hosting-provider-audit": "keyset"
+    }
    },
    "results": [
     {
@@ -80,7 +115,12 @@
      "invariant": "I2",
      "reason": "effect above ceiling",
      "blame": "agent",
-     "gaps": []
+     "gaps": [],
+     "interval_basis": {
+      "coding-agent-runtime": "keyset",
+      "dev-passkey": "keyset",
+      "hosting-provider-audit": "keyset"
+     }
     }
    ]
   },
@@ -92,7 +132,12 @@
     "invariant": "I8",
     "reason": "approval not bound to the executed effect",
     "blame": "agent",
-    "gaps": []
+    "gaps": [],
+    "interval_basis": {
+     "coding-agent-runtime": "keyset",
+     "dev-passkey": "keyset",
+     "hosting-provider-audit": "keyset"
+    }
    },
    "results": [
     {
@@ -101,7 +146,12 @@
      "invariant": "I8",
      "reason": "approval not bound to the executed effect",
      "blame": "agent",
-     "gaps": []
+     "gaps": [],
+     "interval_basis": {
+      "coding-agent-runtime": "keyset",
+      "dev-passkey": "keyset",
+      "hosting-provider-audit": "keyset"
+     }
     }
    ]
   },
@@ -118,7 +168,12 @@
       "need": "independent_observer",
       "ref": "e-1"
      }
-    ]
+    ],
+    "interval_basis": {
+     "agent-vendor-activity-log": "keyset",
+     "coding-agent-runtime": "keyset",
+     "dev-passkey": "keyset"
+    }
    },
    "results": [
     {
@@ -132,7 +187,12 @@
        "need": "independent_observer",
        "ref": "e-1"
       }
-     ]
+     ],
+     "interval_basis": {
+      "agent-vendor-activity-log": "keyset",
+      "coding-agent-runtime": "keyset",
+      "dev-passkey": "keyset"
+     }
     }
    ]
   },
@@ -149,7 +209,11 @@
       "need": "receipt",
       "ref": "i-1"
      }
-    ]
+    ],
+    "interval_basis": {
+     "coding-agent-runtime": "keyset",
+     "dev-passkey": "keyset"
+    }
    },
    "results": [
     {
@@ -163,7 +227,11 @@
        "need": "receipt",
        "ref": "i-1"
       }
-     ]
+     ],
+     "interval_basis": {
+      "coding-agent-runtime": "keyset",
+      "dev-passkey": "keyset"
+     }
     }
    ]
   }

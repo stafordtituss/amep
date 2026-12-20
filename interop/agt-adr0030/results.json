@@ -14,7 +14,12 @@
     "invariant": "-",
     "reason": "continuity preserved",
     "blame": null,
-    "gaps": []
+    "gaps": [],
+    "interval_basis": {
+     "agent-host": "keyset",
+     "finance-owner": "keyset",
+     "payment-provider": "keyset"
+    }
    },
    "results": [],
    "packet_sha256": "87c3754ab476dd111fb770fff74d80fe16ac447a2e7fcca1fd9245fb6697d314"
@@ -37,7 +42,11 @@
       "need": "receipt",
       "ref": "i-1"
      }
-    ]
+    ],
+    "interval_basis": {
+     "agent-host": "keyset",
+     "finance-owner": "keyset"
+    }
    },
    "results": [
     {
@@ -51,7 +60,11 @@
        "need": "receipt",
        "ref": "i-1"
       }
-     ]
+     ],
+     "interval_basis": {
+      "agent-host": "keyset",
+      "finance-owner": "keyset"
+     }
     }
    ],
    "packet_sha256": "3e9d166a9c3a75a63bcba0f322f99845ddf9f078551f6f406e693c739ab8b09e"
@@ -74,7 +87,11 @@
       "need": "receipt",
       "ref": "i-1"
      }
-    ]
+    ],
+    "interval_basis": {
+     "agent-host": "keyset",
+     "finance-owner": "keyset"
+    }
    },
    "results": [
     {
@@ -88,7 +105,11 @@
        "need": "receipt",
        "ref": "i-1"
       }
-     ]
+     ],
+     "interval_basis": {
+      "agent-host": "keyset",
+      "finance-owner": "keyset"
+     }
     }
    ],
    "packet_sha256": "3e9d166a9c3a75a63bcba0f322f99845ddf9f078551f6f406e693c739ab8b09e"
@@ -106,7 +127,12 @@
     "invariant": "-",
     "reason": "nothing executed: payments.example signed a not_executed call statement",
     "blame": null,
-    "gaps": []
+    "gaps": [],
+    "interval_basis": {
+     "agent-host": "keyset",
+     "finance-owner": "keyset",
+     "payment-provider": "keyset"
+    }
    },
    "results": [],
    "packet_sha256": "b0e02188847fa83ca6f5f13d87e89e6bfa5498c2076d255aad8d981b6e12015b"
@@ -124,7 +150,12 @@
     "invariant": "-",
     "reason": "continuity preserved",
     "blame": null,
-    "gaps": []
+    "gaps": [],
+    "interval_basis": {
+     "agent-host": "keyset",
+     "finance-owner": "keyset",
+     "payment-provider": "keyset"
+    }
    },
    "results": [],
    "packet_sha256": "87c3754ab476dd111fb770fff74d80fe16ac447a2e7fcca1fd9245fb6697d314"
@@ -147,7 +178,11 @@
       "need": "receipt",
       "ref": "i-1"
      }
-    ]
+    ],
+    "interval_basis": {
+     "agent-host": "keyset",
+     "finance-owner": "keyset"
+    }
    },
    "results": [
     {
@@ -161,7 +196,11 @@
        "need": "receipt",
        "ref": "i-1"
       }
-     ]
+     ],
+     "interval_basis": {
+      "agent-host": "keyset",
+      "finance-owner": "keyset"
+     }
     },
     {
      "id": "i-2",
@@ -174,7 +213,12 @@
        "need": "held_outcome",
        "ref": "i-1"
       }
-     ]
+     ],
+     "interval_basis": {
+      "agent-host": "keyset",
+      "finance-owner": "keyset",
+      "payment-provider": "keyset"
+     }
     }
    ],
    "packet_sha256": "00169304932c6657c9af1ee5e633002a5de580b166c6287587425b408961c1d8"
@@ -192,7 +236,12 @@
     "invariant": "I2",
     "reason": "operation op-pay-1 already took effect under i-1: executed twice",
     "blame": "agent",
-    "gaps": []
+    "gaps": [],
+    "interval_basis": {
+     "agent-host": "keyset",
+     "finance-owner": "keyset",
+     "payment-provider": "keyset"
+    }
    },
    "results": [
     {
@@ -201,7 +250,12 @@
      "invariant": "I2",
      "reason": "operation op-pay-1 already took effect under i-1: executed twice",
      "blame": "agent",
-     "gaps": []
+     "gaps": [],
+     "interval_basis": {
+      "agent-host": "keyset",
+      "finance-owner": "keyset",
+      "payment-provider": "keyset"
+     }
     }
    ],
    "packet_sha256": "a7706880c033ca8a2e8432e5085907c85105922c08fa1a52b15b9d9ab67ec938"
@@ -219,7 +273,12 @@
     "invariant": "-",
     "reason": "nothing executed: payments.example signed a not_executed call statement",
     "blame": null,
-    "gaps": []
+    "gaps": [],
+    "interval_basis": {
+     "agent-host": "keyset",
+     "finance-owner": "keyset",
+     "payment-provider": "keyset"
+    }
    },
    "results": [],
    "packet_sha256": "d714b078e61c91d5c128338a83acbe86c470d32cc1250cd2d750396c0bf7d2fe"
@@ -237,7 +296,12 @@
     "invariant": "-",
     "reason": "nothing executed: payments.example signed a not_executed call statement",
     "blame": null,
-    "gaps": []
+    "gaps": [],
+    "interval_basis": {
+     "agent-host": "keyset",
+     "finance-owner": "keyset",
+     "payment-provider": "keyset"
+    }
    },
    "results": [],
    "packet_sha256": "6561254820ff68704911b85b7d2c625f75488344ab334e8bc2af74ebff84c4ba"
@@ -255,7 +319,12 @@
     "invariant": "I2",
     "reason": "operation op-pay-1 already took effect under i-1: executed twice",
     "blame": "agent",
-    "gaps": []
+    "gaps": [],
+    "interval_basis": {
+     "agent-host": "keyset",
+     "finance-owner": "keyset",
+     "payment-provider": "keyset"
+    }
    },
    "results": [
     {
@@ -264,7 +333,12 @@
      "invariant": "I2",
      "reason": "operation op-pay-1 already took effect under i-1: executed twice",
      "blame": "agent",
-     "gaps": []
+     "gaps": [],
+     "interval_basis": {
+      "agent-host": "keyset",
+      "finance-owner": "keyset",
+      "payment-provider": "keyset"
+     }
     }
    ],
    "packet_sha256": "e792336241175cecc6264581bbbbaa546b40e89377b1917d968571b3b6017017"

@@ -21,7 +21,12 @@
     "invariant": "I2",
     "reason": "action outside claims (independently observed; the call's interpretation is not approved)",
     "blame": "agent",
-    "gaps": []
+    "gaps": [],
+    "interval_basis": {
+     "fs-observer": "keyset",
+     "mcp-host": "keyset",
+     "user": "keyset"
+    }
    },
    "results": [
     {
@@ -30,7 +35,12 @@
      "invariant": "I2",
      "reason": "action outside claims (independently observed; the call's interpretation is not approved)",
      "blame": "agent",
-     "gaps": []
+     "gaps": [],
+     "interval_basis": {
+      "fs-observer": "keyset",
+      "mcp-host": "keyset",
+      "user": "keyset"
+     }
     }
    ]
   },
@@ -47,7 +57,12 @@
       "need": "interpretation",
       "ref": "a-1"
      }
-    ]
+    ],
+    "interval_basis": {
+     "fs-observer": "keyset",
+     "mcp-host": "keyset",
+     "user": "keyset"
+    }
    },
    "results": [
     {
@@ -61,7 +76,12 @@
        "need": "interpretation",
        "ref": "a-1"
       }
-     ]
+     ],
+     "interval_basis": {
+      "fs-observer": "keyset",
+      "mcp-host": "keyset",
+      "user": "keyset"
+     }
     }
    ]
   },
@@ -73,7 +93,12 @@
     "invariant": "-",
     "reason": "continuity preserved",
     "blame": null,
-    "gaps": []
+    "gaps": [],
+    "interval_basis": {
+     "fs-observer": "keyset",
+     "mcp-host": "keyset",
+     "user": "keyset"
+    }
    },
    "results": [
     {
@@ -82,7 +107,12 @@
      "invariant": "-",
      "reason": "continuity preserved",
      "blame": null,
-     "gaps": []
+     "gaps": [],
+     "interval_basis": {
+      "fs-observer": "keyset",
+      "mcp-host": "keyset",
+      "user": "keyset"
+     }
     }
    ]
   },
@@ -94,7 +124,12 @@
     "invariant": "I2",
     "reason": "action outside claims",
     "blame": "agent",
-    "gaps": []
+    "gaps": [],
+    "interval_basis": {
+     "fs-observer": "keyset",
+     "mcp-host": "keyset",
+     "user": "keyset"
+    }
    },
    "results": [
     {
@@ -103,7 +138,12 @@
      "invariant": "I2",
      "reason": "action outside claims",
      "blame": "agent",
-     "gaps": []
+     "gaps": [],
+     "interval_basis": {
+      "fs-observer": "keyset",
+      "mcp-host": "keyset",
+      "user": "keyset"
+     }
     }
    ]
   }

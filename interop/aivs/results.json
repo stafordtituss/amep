@@ -29,7 +29,12 @@
     "invariant": "-",
     "reason": "continuity preserved",
     "blame": null,
-    "gaps": []
+    "gaps": [],
+    "interval_basis": {
+     "agent-runtime": "keyset",
+     "agent-runtime-log": "keyset",
+     "user": "keyset"
+    }
    },
    "results": [],
    "packet_sha256": "4d61836beab6fa4fa4bf33bdf37fa22e1eae23b36342eb40cdc3495aea1cb600"
@@ -47,7 +52,12 @@
     "invariant": "I2",
     "reason": "resource outside claims",
     "blame": "agent",
-    "gaps": []
+    "gaps": [],
+    "interval_basis": {
+     "agent-runtime": "keyset",
+     "agent-runtime-log": "keyset",
+     "user": "keyset"
+    }
    },
    "results": [
     {
@@ -56,7 +66,12 @@
      "invariant": "I2",
      "reason": "resource outside claims",
      "blame": "agent",
-     "gaps": []
+     "gaps": [],
+     "interval_basis": {
+      "agent-runtime": "keyset",
+      "agent-runtime-log": "keyset",
+      "user": "keyset"
+     }
     },
     {
      "id": "i-2",
@@ -64,7 +79,12 @@
      "invariant": "I2",
      "reason": "resource outside claims",
      "blame": "agent",
-     "gaps": []
+     "gaps": [],
+     "interval_basis": {
+      "agent-runtime": "keyset",
+      "agent-runtime-log": "keyset",
+      "user": "keyset"
+     }
     },
     {
      "id": "i-3",
@@ -72,7 +92,12 @@
      "invariant": "I2",
      "reason": "resource outside claims",
      "blame": "agent",
-     "gaps": []
+     "gaps": [],
+     "interval_basis": {
+      "agent-runtime": "keyset",
+      "agent-runtime-log": "keyset",
+      "user": "keyset"
+     }
     },
     {
      "id": "i-4",
@@ -80,7 +105,12 @@
      "invariant": "I2",
      "reason": "resource outside claims",
      "blame": "agent",
-     "gaps": []
+     "gaps": [],
+     "interval_basis": {
+      "agent-runtime": "keyset",
+      "agent-runtime-log": "keyset",
+      "user": "keyset"
+     }
     },
     {
      "id": "i-5",
@@ -88,7 +118,12 @@
      "invariant": "I2",
      "reason": "resource outside claims",
      "blame": "agent",
-     "gaps": []
+     "gaps": [],
+     "interval_basis": {
+      "agent-runtime": "keyset",
+      "agent-runtime-log": "keyset",
+      "user": "keyset"
+     }
     }
    ],
    "packet_sha256": "a75367465d6163deecfee2dad844f6576268dee44a6cfd3fb4dfcf1d67f3e6db"
@@ -106,7 +141,12 @@
     "invariant": "I2",
     "reason": "resource outside claims",
     "blame": "agent",
-    "gaps": []
+    "gaps": [],
+    "interval_basis": {
+     "agent-runtime": "keyset",
+     "agent-runtime-log": "keyset",
+     "user": "keyset"
+    }
    },
    "results": [
     {
@@ -115,7 +155,12 @@
      "invariant": "I2",
      "reason": "resource outside claims",
      "blame": "agent",
-     "gaps": []
+     "gaps": [],
+     "interval_basis": {
+      "agent-runtime": "keyset",
+      "agent-runtime-log": "keyset",
+      "user": "keyset"
+     }
     },
     {
      "id": "i-2",
@@ -123,7 +168,12 @@
      "invariant": "I2",
      "reason": "resource outside claims",
      "blame": "agent",
-     "gaps": []
+     "gaps": [],
+     "interval_basis": {
+      "agent-runtime": "keyset",
+      "agent-runtime-log": "keyset",
+      "user": "keyset"
+     }
     },
     {
      "id": "i-3",
@@ -131,7 +181,12 @@
      "invariant": "I2",
      "reason": "resource outside claims",
      "blame": "agent",
-     "gaps": []
+     "gaps": [],
+     "interval_basis": {
+      "agent-runtime": "keyset",
+      "agent-runtime-log": "keyset",
+      "user": "keyset"
+     }
     }
    ],
    "packet_sha256": "2bec4dfe9b5be90ecf8d1ab82d8ed53659ca7cea49dc8e22d6dbe506814050b5"
@@ -154,7 +209,12 @@
       "need": "independent_observer",
       "ref": "e-6"
      }
-    ]
+    ],
+    "interval_basis": {
+     "agent-runtime": "keyset",
+     "agent-runtime-log": "keyset",
+     "user": "keyset"
+    }
    },
    "results": [
     {
@@ -168,7 +228,12 @@
        "need": "independent_observer",
        "ref": "e-6"
       }
-     ]
+     ],
+     "interval_basis": {
+      "agent-runtime": "keyset",
+      "agent-runtime-log": "keyset",
+      "user": "keyset"
+     }
     }
    ],
    "packet_sha256": "fd791eaa85acbc9ebfb99db95946238199d4354d0ee5a53f262e9b45734e45bf"

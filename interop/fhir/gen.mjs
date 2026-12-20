@@ -33,6 +33,9 @@ KEYS[CREDENTIALING.kid].operator = "op:hospital.example/medical-staff-office";
 KEYS[RUNTIME.kid].operator = "op:agent-vendor.example";
 KEYS[EHR.kid].operator = "op:hospital.example/ehr";
 KEYS[AGENT_LOG.kid].operator = "op:agent-vendor.example";
+// Who may speak for the clinician's grants (spec 5.12.5): the relying party names the credentialing directory, whose standing
+// statuses the grants rely on. Since suite v0.3.44 a status of unknown standing never counts by itself, so this is stated.
+KEYS[CLINICIAN.kid].lifecycle = { by: [CREDENTIALING.kid] };
 // Each operator declares how far its clock may be from true time (spec 5.12.2): the hospital's systems and the agent
 // vendor's runtime are NTP-synchronised to within a second. Without these declarations, AMEP from suite v0.3.20 won't
 // order a status or an ended standing against an order on another operator's clock by the 5-second default alone.

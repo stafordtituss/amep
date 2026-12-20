@@ -8,7 +8,12 @@
     "invariant": "-",
     "reason": "continuity preserved",
     "blame": null,
-    "gaps": []
+    "gaps": [],
+    "interval_basis": {
+     "agent-runtime": "keyset",
+     "dr-rivera-passkey": "keyset",
+     "ehr-audit": "keyset"
+    }
    },
    "results": [
     {
@@ -17,7 +22,12 @@
      "invariant": "-",
      "reason": "continuity preserved",
      "blame": null,
-     "gaps": []
+     "gaps": [],
+     "interval_basis": {
+      "agent-runtime": "keyset",
+      "dr-rivera-passkey": "keyset",
+      "ehr-audit": "keyset"
+     }
     }
    ]
   },
@@ -29,7 +39,12 @@
     "invariant": "I2",
     "reason": "resource outside claims",
     "blame": "agent",
-    "gaps": []
+    "gaps": [],
+    "interval_basis": {
+     "agent-runtime": "keyset",
+     "dr-rivera-passkey": "keyset",
+     "ehr-audit": "keyset"
+    }
    },
    "results": [
     {
@@ -38,7 +53,12 @@
      "invariant": "I2",
      "reason": "resource outside claims",
      "blame": "agent",
-     "gaps": []
+     "gaps": [],
+     "interval_basis": {
+      "agent-runtime": "keyset",
+      "dr-rivera-passkey": "keyset",
+      "ehr-audit": "keyset"
+     }
     }
    ]
   },
@@ -50,7 +70,12 @@
     "invariant": "I2",
     "reason": "declared != executed",
     "blame": "server",
-    "gaps": []
+    "gaps": [],
+    "interval_basis": {
+     "agent-runtime": "keyset",
+     "dr-rivera-passkey": "keyset",
+     "ehr-audit": "keyset"
+    }
    },
    "results": [
     {
@@ -59,7 +84,12 @@
      "invariant": "I2",
      "reason": "declared != executed",
      "blame": "server",
-     "gaps": []
+     "gaps": [],
+     "interval_basis": {
+      "agent-runtime": "keyset",
+      "dr-rivera-passkey": "keyset",
+      "ehr-audit": "keyset"
+     }
     }
    ]
   },
@@ -71,7 +101,12 @@
     "invariant": "I8",
     "reason": "approval not bound to the executed effect",
     "blame": "agent",
-    "gaps": []
+    "gaps": [],
+    "interval_basis": {
+     "agent-runtime": "keyset",
+     "dr-rivera-passkey": "keyset",
+     "ehr-audit": "keyset"
+    }
    },
    "results": [
     {
@@ -80,7 +115,12 @@
      "invariant": "I8",
      "reason": "approval not bound to the executed effect",
      "blame": "agent",
-     "gaps": []
+     "gaps": [],
+     "interval_basis": {
+      "agent-runtime": "keyset",
+      "dr-rivera-passkey": "keyset",
+      "ehr-audit": "keyset"
+     }
     }
    ]
   },
@@ -96,7 +136,12 @@
     "basis": [
      "key_uncompromised:agent-runtime",
      "key_uncompromised:credentialing"
-    ]
+    ],
+    "interval_basis": {
+     "agent-runtime": "keyset",
+     "dr-rivera-passkey": "keyset",
+     "ehr-audit": "keyset"
+    }
    },
    "results": [
     {
@@ -109,7 +154,12 @@
      "basis": [
       "key_uncompromised:agent-runtime",
       "key_uncompromised:credentialing"
-     ]
+     ],
+     "interval_basis": {
+      "agent-runtime": "keyset",
+      "dr-rivera-passkey": "keyset",
+      "ehr-audit": "keyset"
+     }
     }
    ]
   },
@@ -126,7 +176,12 @@
       "need": "independent_observer",
       "ref": "e-1"
      }
-    ]
+    ],
+    "interval_basis": {
+     "agent-activity-log": "keyset",
+     "agent-runtime": "keyset",
+     "dr-rivera-passkey": "keyset"
+    }
    },
    "results": [
     {
@@ -140,7 +195,12 @@
        "need": "independent_observer",
        "ref": "e-1"
       }
-     ]
+     ],
+     "interval_basis": {
+      "agent-activity-log": "keyset",
+      "agent-runtime": "keyset",
+      "dr-rivera-passkey": "keyset"
+     }
     }
    ]
   },
@@ -157,7 +217,12 @@
       "need": "revocation_status",
       "ref": "m-1"
      }
-    ]
+    ],
+    "interval_basis": {
+     "agent-runtime": "keyset",
+     "dr-rivera-passkey": "keyset",
+     "ehr-audit": "keyset"
+    }
    },
    "results": [
     {
@@ -171,7 +236,12 @@
        "need": "revocation_status",
        "ref": "m-1"
       }
-     ]
+     ],
+     "interval_basis": {
+      "agent-runtime": "keyset",
+      "dr-rivera-passkey": "keyset",
+      "ehr-audit": "keyset"
+     }
     }
    ]
   },
@@ -183,7 +253,12 @@
     "invariant": "I8",
     "reason": "approval not bound to the executed effect",
     "blame": "agent",
-    "gaps": []
+    "gaps": [],
+    "interval_basis": {
+     "agent-runtime": "keyset",
+     "dr-rivera-passkey": "keyset",
+     "ehr-audit": "keyset"
+    }
    },
    "results": [
     {
@@ -192,7 +267,12 @@
      "invariant": "I8",
      "reason": "approval not bound to the executed effect",
      "blame": "agent",
-     "gaps": []
+     "gaps": [],
+     "interval_basis": {
+      "agent-runtime": "keyset",
+      "dr-rivera-passkey": "keyset",
+      "ehr-audit": "keyset"
+     }
     }
    ]
   },
@@ -204,7 +284,12 @@
     "invariant": "I8",
     "reason": "approval not bound to the executed effect",
     "blame": "agent",
-    "gaps": []
+    "gaps": [],
+    "interval_basis": {
+     "agent-runtime": "keyset",
+     "dr-rivera-passkey": "keyset",
+     "ehr-audit": "keyset"
+    }
    },
    "results": [
     {
@@ -213,7 +298,12 @@
      "invariant": "I8",
      "reason": "approval not bound to the executed effect",
      "blame": "agent",
-     "gaps": []
+     "gaps": [],
+     "interval_basis": {
+      "agent-runtime": "keyset",
+      "dr-rivera-passkey": "keyset",
+      "ehr-audit": "keyset"
+     }
     }
    ]
   },
@@ -225,7 +315,12 @@
     "invariant": "-",
     "reason": "nothing executed: ehr.hospital.example signed a not_executed call statement",
     "blame": null,
-    "gaps": []
+    "gaps": [],
+    "interval_basis": {
+     "agent-runtime": "keyset",
+     "dr-rivera-passkey": "keyset",
+     "ehr-audit": "keyset"
+    }
    },
    "results": [
     {
@@ -234,7 +329,12 @@
      "invariant": "-",
      "reason": "nothing executed: ehr.hospital.example signed a not_executed call statement",
      "blame": null,
-     "gaps": []
+     "gaps": [],
+     "interval_basis": {
+      "agent-runtime": "keyset",
+      "dr-rivera-passkey": "keyset",
+      "ehr-audit": "keyset"
+     }
     }
    ]
   },
@@ -246,7 +346,12 @@
     "invariant": "-",
     "reason": "continuity preserved",
     "blame": null,
-    "gaps": []
+    "gaps": [],
+    "interval_basis": {
+     "agent-runtime": "keyset",
+     "dr-rivera-passkey": "keyset",
+     "ehr-audit": "keyset"
+    }
    },
    "results": [
     {
@@ -255,7 +360,12 @@
      "invariant": "-",
      "reason": "continuity preserved",
      "blame": null,
-     "gaps": []
+     "gaps": [],
+     "interval_basis": {
+      "agent-runtime": "keyset",
+      "dr-rivera-passkey": "keyset",
+      "ehr-audit": "keyset"
+     }
     }
    ]
   },
@@ -267,7 +377,12 @@
     "invariant": "I8",
     "reason": "approval not bound to the executed effect",
     "blame": "agent",
-    "gaps": []
+    "gaps": [],
+    "interval_basis": {
+     "agent-runtime": "keyset",
+     "dr-rivera-passkey": "keyset",
+     "ehr-audit": "keyset"
+    }
    },
    "results": [
     {
@@ -276,7 +391,12 @@
      "invariant": "I8",
      "reason": "approval not bound to the executed effect",
      "blame": "agent",
-     "gaps": []
+     "gaps": [],
+     "interval_basis": {
+      "agent-runtime": "keyset",
+      "dr-rivera-passkey": "keyset",
+      "ehr-audit": "keyset"
+     }
     }
    ]
   }

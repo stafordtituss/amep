@@ -14,7 +14,12 @@
     "invariant": "-",
     "reason": "continuity preserved",
     "blame": null,
-    "gaps": []
+    "gaps": [],
+    "interval_basis": {
+     "agent-host": "keyset",
+     "deploy-target": "keyset",
+     "deploying-org": "keyset"
+    }
    },
    "results": [
     {
@@ -23,7 +28,12 @@
      "invariant": "-",
      "reason": "continuity preserved",
      "blame": null,
-     "gaps": []
+     "gaps": [],
+     "interval_basis": {
+      "agent-host": "keyset",
+      "deploy-target": "keyset",
+      "deploying-org": "keyset"
+     }
     }
    ]
   },
@@ -35,7 +45,12 @@
     "invariant": "-",
     "reason": "continuity preserved",
     "blame": null,
-    "gaps": []
+    "gaps": [],
+    "interval_basis": {
+     "agent-host": "keyset",
+     "deploy-target": "keyset",
+     "deploying-org": "keyset"
+    }
    },
    "results": [
     {
@@ -44,7 +59,12 @@
      "invariant": "-",
      "reason": "continuity preserved",
      "blame": null,
-     "gaps": []
+     "gaps": [],
+     "interval_basis": {
+      "agent-host": "keyset",
+      "deploy-target": "keyset",
+      "deploying-org": "keyset"
+     }
     }
    ]
   },
@@ -60,7 +80,12 @@
     "basis": [
      "key_uncompromised:agent-host",
      "key_uncompromised:sag-ctr"
-    ]
+    ],
+    "interval_basis": {
+     "agent-host": "keyset",
+     "deploy-target": "keyset",
+     "deploying-org": "keyset"
+    }
    },
    "results": [
     {
@@ -73,7 +98,12 @@
      "basis": [
       "key_uncompromised:agent-host",
       "key_uncompromised:sag-ctr"
-     ]
+     ],
+     "interval_basis": {
+      "agent-host": "keyset",
+      "deploy-target": "keyset",
+      "deploying-org": "keyset"
+     }
     }
    ]
   },
@@ -85,7 +115,12 @@
     "invariant": "-",
     "reason": "continuity preserved",
     "blame": null,
-    "gaps": []
+    "gaps": [],
+    "interval_basis": {
+     "agent-host": "keyset",
+     "deploy-target": "keyset",
+     "deploying-org": "keyset"
+    }
    },
    "results": [
     {
@@ -94,7 +129,12 @@
      "invariant": "-",
      "reason": "continuity preserved",
      "blame": null,
-     "gaps": []
+     "gaps": [],
+     "interval_basis": {
+      "agent-host": "keyset",
+      "deploy-target": "keyset",
+      "deploying-org": "keyset"
+     }
     }
    ]
   },
@@ -129,7 +169,12 @@
       "apparent_order": "before",
       "margin": 0.9089999198913574
      }
-    ]
+    ],
+    "interval_basis": {
+     "agent-host": "keyset",
+     "deploy-target": "keyset",
+     "deploying-org": "keyset"
+    }
    },
    "results": [
     {
@@ -161,7 +206,12 @@
        "apparent_order": "before",
        "margin": 0.9089999198913574
       }
-     ]
+     ],
+     "interval_basis": {
+      "agent-host": "keyset",
+      "deploy-target": "keyset",
+      "deploying-org": "keyset"
+     }
     }
    ]
   },
@@ -178,7 +228,12 @@
       "need": "revocation_status",
       "ref": "m-1"
      }
-    ]
+    ],
+    "interval_basis": {
+     "agent-host": "keyset",
+     "deploy-target": "keyset",
+     "deploying-org": "keyset"
+    }
    },
    "results": [
     {
@@ -192,7 +247,12 @@
        "need": "revocation_status",
        "ref": "m-1"
       }
-     ]
+     ],
+     "interval_basis": {
+      "agent-host": "keyset",
+      "deploy-target": "keyset",
+      "deploying-org": "keyset"
+     }
     }
    ]
   },
@@ -209,7 +269,12 @@
       "need": "revocation_status",
       "ref": "m-1"
      }
-    ]
+    ],
+    "interval_basis": {
+     "agent-host": "keyset",
+     "deploy-target": "keyset",
+     "deploying-org": "keyset"
+    }
    },
    "results": [
     {
@@ -223,7 +288,12 @@
        "need": "revocation_status",
        "ref": "m-1"
       }
-     ]
+     ],
+     "interval_basis": {
+      "agent-host": "keyset",
+      "deploy-target": "keyset",
+      "deploying-org": "keyset"
+     }
     }
    ]
   },
@@ -235,7 +305,12 @@
     "invariant": "-",
     "reason": "continuity preserved",
     "blame": null,
-    "gaps": []
+    "gaps": [],
+    "interval_basis": {
+     "agent-host": "keyset",
+     "deploy-target": "keyset",
+     "deploying-org": "keyset"
+    }
    },
    "results": [
     {
@@ -244,7 +319,12 @@
      "invariant": "-",
      "reason": "continuity preserved",
      "blame": null,
-     "gaps": []
+     "gaps": [],
+     "interval_basis": {
+      "agent-host": "keyset",
+      "deploy-target": "keyset",
+      "deploying-org": "keyset"
+     }
     }
    ]
   },
@@ -268,7 +348,12 @@
       ],
       "cause": "post_checkpoint_not_after"
      }
-    ]
+    ],
+    "interval_basis": {
+     "agent-host": "keyset",
+     "deploy-target": "keyset",
+     "deploying-org": "keyset"
+    }
    },
    "results": [
     {
@@ -289,7 +374,12 @@
        ],
        "cause": "post_checkpoint_not_after"
       }
-     ]
+     ],
+     "interval_basis": {
+      "agent-host": "keyset",
+      "deploy-target": "keyset",
+      "deploying-org": "keyset"
+     }
     }
    ]
   },
@@ -313,7 +403,12 @@
       ],
       "cause": "post_checkpoint_not_after"
      }
-    ]
+    ],
+    "interval_basis": {
+     "agent-host": "keyset",
+     "deploy-target": "keyset",
+     "deploying-org": "keyset"
+    }
    },
    "results": [
     {
@@ -334,7 +429,12 @@
        ],
        "cause": "post_checkpoint_not_after"
       }
-     ]
+     ],
+     "interval_basis": {
+      "agent-host": "keyset",
+      "deploy-target": "keyset",
+      "deploying-org": "keyset"
+     }
     }
    ]
   },
@@ -350,7 +450,12 @@
     "basis": [
      "key_uncompromised:deploy-target",
      "witness_quorum:log:sag-ctr-scitt-ledger"
-    ]
+    ],
+    "interval_basis": {
+     "agent-host": "keyset",
+     "deploy-target": "keyset",
+     "deploying-org": "keyset"
+    }
    },
    "results": [
     {
@@ -363,7 +468,12 @@
      "basis": [
       "key_uncompromised:deploy-target",
       "witness_quorum:log:sag-ctr-scitt-ledger"
-     ]
+     ],
+     "interval_basis": {
+      "agent-host": "keyset",
+      "deploy-target": "keyset",
+      "deploying-org": "keyset"
+     }
     }
    ]
   },
@@ -380,7 +490,12 @@
      "key_uncompromised:agent-host",
      "witness_quorum:log:sag-ctr-scitt-ledger"
     ],
-    "with_notice": true
+    "with_notice": true,
+    "interval_basis": {
+     "agent-host": "keyset",
+     "deploy-target": "keyset",
+     "deploying-org": "keyset"
+    }
    },
    "results": [
     {
@@ -394,7 +509,12 @@
       "key_uncompromised:agent-host",
       "witness_quorum:log:sag-ctr-scitt-ledger"
      ],
-     "with_notice": true
+     "with_notice": true,
+     "interval_basis": {
+      "agent-host": "keyset",
+      "deploy-target": "keyset",
+      "deploying-org": "keyset"
+     }
     }
    ]
   },
@@ -417,7 +537,12 @@
        null
       ]
      }
-    ]
+    ],
+    "interval_basis": {
+     "agent-host": "keyset",
+     "deploy-target": "keyset",
+     "deploying-org": "keyset"
+    }
    },
    "results": [
     {
@@ -437,7 +562,12 @@
         null
        ]
       }
-     ]
+     ],
+     "interval_basis": {
+      "agent-host": "keyset",
+      "deploy-target": "keyset",
+      "deploying-org": "keyset"
+     }
     }
    ]
   }

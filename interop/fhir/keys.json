@@ -8,6 +8,11 @@
    "approver"
   ],
   "operator": "op:hospital.example/clinicians",
+  "lifecycle": {
+   "by": [
+    "credentialing"
+   ]
+  },
   "clock_skew": 1
  },
  "credentialing": {
