@@ -43,7 +43,7 @@
    "rule": "Section 5.13.3 rule 3",
    "amep_gap": false,
    "source": "probed",
-   "why": "An independent not_executed shows nothing was sent. The approval is left unspent (dispatched false), as the published HAP-105 requires. In the R2.7.6 split, the ESP never sees a refused send and SendGuard doesn't dispatch, so this needs a party such as SendGuard to sign not_executed with an observer key."
+   "why": "An independent not_executed shows nothing was sent. The approval is left unspent (dispatched false), as the published HAP-105 requires. It has to come from an observer at the execution boundary, such as an egress observer in front of the executor: the ESP never sees a refused send, and SendGuard's signed block shows only that it refused (a recorded refusal, Section 5.13.3), not that nothing left (Sokos Lee, #238)."
   },
   {
    "id": "hap105-sent-fail-open",
