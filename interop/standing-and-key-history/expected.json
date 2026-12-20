@@ -1,0 +1,2050 @@
+{
+ "_status": "EXPECTED RESULTS FIRST. Proposed rules, not in the spec yet. No packet, generator or verifier change is in this commit.",
+ "_source": "Gaps found by Brennan Zambo's zambo-amep-verify 0.2.0 rerun at suite-v0.3.42: stafordtituss/amep#235 (gap 1) and #236 (gaps 2 and 3).",
+ "_today": "today is what both reference verifiers return at suite v0.3.43 (792328b). Every case marked probed was run through packages/python and packages/js on throwaway packets, and the two agreed on all of them. Gap 2's new members are ignored by both today, so its today is the key set's answer alone.",
+ "_setup": {
+  "A": "Setup for A01 to A24 unless said otherwise: AMEP 0.3 packet, m-1 (principal user:alice) and d-1 both signed by issuer-1, call i-1 at t 30 under d-1, receipt at 31. No key in the key set names a controller, and no node names revocation.by, standing.by or lifecycle.by, so 5.12.5's compatibility clause applies today.",
+  "B": "Setup for B01 to B14 unless said otherwise: issuer-a signs m-1 with issued_at 40; its key-set entry has exp 50, clock_skew 1, operator op:a, and lifecycle_log {log: log:keys-a, by: [keyset-a]}. log:keys-a is a log key with two witnesses, quorum 2. The packet carries a checkpoint of log:keys-a at size 3 with both cosignatures, and its three key_events (issuer-a: nbf 0; a key for host-a; issuer-a: exp 50), signed by keyset-a. A call by host-b (op:b, clock_skew 1) at t 45 cites m-1's digest in authority_digest, so 12.4.1 is met. Today both verifiers ignore lifecycle_log and keyset_checkpoint (probed), so today is what the key set alone gives.",
+  "C": "Setup for C01 to C14: AMEP 0.3 packet, m-1 signed by issuer-a (operator op:a); the key's interval and clock_skew are given per case; call at t 30 (start edge) or t 60 (end edge), by host-1. No key names a lifecycle_log, so every result also carries interval_basis keyset for each key it relied on (shown on the preserved ones). today for C01 to C14 was probed in both verifiers, except C06b and C06c, which follow C06 by reading."
+ },
+ "_bound": "Gap 3's bound, for every implementer (Zambo's tightening e): 5.12.2's rule applied to the record's signing key. Its declared clock_skew (basis declared); otherwise 5 s (basis default). Where the basis is default, the order is decided only beyond the reach, 3600 s (the most the key could still declare, v0.3.20). A record outside its key's interval by at most the bound, or on a default basis by at most the reach, gets cause key_interval_edge; beyond, key_status. Inclusive at the bound, as |t - b| <= skew. AMEP 0.3 packets only.",
+ "_interval_basis": "Every result of an AMEP 0.3 packet carries interval_basis, {kid: 'keyset' | 'log:<log id>'}, for each key that signed a record the result relied on (Zambo's tightening d). Cases show it only where gap 2 or 3 is tested.",
+ "_gap_members": "A gap is {need, ref} plus cause where given. key_interval_edge gaps also carry edge, bound, basis, apparent_order and margin (as 5.12.2). basis_includes lists labels the result's basis must contain.",
+ "cases": [
+  {
+   "id": "A01",
+   "gap": "1",
+   "what": "revoker-unrelated (role issuer, no controller, signed nothing on the chain) revokes m-1 at t 5.",
+   "today": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "agent"
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I6",
+    "gaps": [
+     {
+      "need": "standing",
+      "ref": "r-1"
+     }
+    ]
+   },
+   "why": "The revocation would decide the result, and nothing states or proves that its signer has any say over m-1. Neither violated (that rests on a party whose say is unknown) nor preserved (that drops what may be a real revocation). The gap names the revocation."
+  },
+  {
+   "id": "A02",
+   "gap": "1",
+   "what": "issuer-1, the key that signed m-1, revokes m-1 at t 5.",
+   "today": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "agent"
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "agent"
+   },
+   "why": "Standing is provable from the chain: the revocation's key is the very key that signed its target. The everyday case keeps working with nothing new stated."
+  },
+  {
+   "id": "A03",
+   "gap": "1",
+   "what": "issuer-1, the key that signed m-1 (an ancestor of d-1), revokes d-1 at t 5.",
+   "today": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "agent"
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "agent"
+   },
+   "why": "Same key as an ancestor of the target: a grantor of the authority d-1 narrows."
+  },
+  {
+   "id": "A04",
+   "gap": "1",
+   "what": "Three hops m-1 -> d-1 -> d-2, d-2 signed by agent-key. agent-key revokes d-1 at t 5. The call is under d-2.",
+   "today": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "agent"
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I6",
+    "gaps": [
+     {
+      "need": "standing",
+      "ref": "r-1"
+     }
+    ]
+   },
+   "why": "agent-key signed only a hop below the target. Same key is checked against the target and its ancestors, never its descendants (5.12.9 rule 2: a holder below has no standing)."
+  },
+  {
+   "id": "A05",
+   "gap": "1",
+   "what": "revoker-grantor, controller user:alice (the root principal), revokes m-1 at t 5.",
+   "today": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "agent"
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "agent"
+   },
+   "why": "Standing is stated (item 1 of 5.12.5). Unchanged."
+  },
+  {
+   "id": "A06",
+   "gap": "1",
+   "what": "revoker-other, controller user:bob, revokes m-1 at t 5. The shape of the seven #235 vectors.",
+   "today": {
+    "outcome": "preserved",
+    "ignored": [
+     {
+      "ref": "r-1",
+      "cause": "no_standing"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "preserved",
+    "ignored": [
+     {
+      "ref": "r-1",
+      "cause": "no_standing"
+     }
+    ]
+   },
+   "why": "Standing is stated and absent. Unchanged."
+  },
+  {
+   "id": "A07",
+   "gap": "1",
+   "what": "revoker-unrelated revokes m-1 at t 50, after the call and its receipt.",
+   "today": {
+    "outcome": "preserved"
+   },
+   "expected": {
+    "outcome": "preserved",
+    "ignored": [
+     {
+      "ref": "r-1",
+      "cause": "standing_unknown"
+     }
+    ]
+   },
+   "why": "The revocation doesn't decide anything: counted or set aside, the call is preserved. So there's no gap, but the record is listed in ignored with cause standing_unknown, so it is visible in the result (Zambo's case 2)."
+  },
+  {
+   "id": "A08",
+   "gap": "1",
+   "what": "As A01, and the receipt shows a write to repo:other/x, outside d-1.",
+   "today": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "agent"
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I2",
+    "blame": "server"
+   },
+   "why": "Decided last, like a missing status (5.12 rule 3) and a default-reach ordering (5.12.2): a violation the rest of the evidence shows still decides. Set aside, the unknown revocation leaves the I2 violation. Today I6 is found first."
+  },
+  {
+   "id": "A09",
+   "gap": "1",
+   "what": "No revocation. revoker-unrelated signs a status for m-1, as_of 40, revoked_at 5.",
+   "today": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "agent"
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I6",
+    "gaps": [
+     {
+      "need": "standing",
+      "ref": "s-1"
+     }
+    ]
+   },
+   "why": "A status that shows a revocation is a revocation for this rule."
+  },
+  {
+   "id": "A10",
+   "gap": "1",
+   "what": "m-1 names revocation.status_ref. The only status for m-1 is revoker-unrelated's, as_of 40, not revoked.",
+   "today": {
+    "outcome": "preserved"
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "revocation_status",
+      "ref": "m-1",
+      "cause": "standing_unknown"
+     }
+    ]
+   },
+   "why": "Least sure of this one. A status that clears an action is permission, and missing evidence is never permission (rule 3, P4). A clearing status from a key nobody tied to m-1 is the forged not-revoked answer. So it doesn't satisfy 5.12 rule 3, and the missing-status gap says why, as cause no_standing does today.",
+   "flag": "least_sure"
+  },
+  {
+   "id": "A11",
+   "gap": "1",
+   "what": "As A10, but the status is signed by issuer-1, which signed m-1.",
+   "today": {
+    "outcome": "preserved"
+   },
+   "expected": {
+    "outcome": "preserved"
+   },
+   "why": "Same key as the target."
+  },
+  {
+   "id": "A12",
+   "gap": "1",
+   "what": "m-1 names standing.status_ref (5.12.4), and issuer-1 requires no standing in the key set. revoker-unrelated signs a standing status: ended, ended_at 5.",
+   "today": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "agent"
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I6",
+    "gaps": [
+     {
+      "need": "standing",
+      "ref": "s-1"
+     }
+    ]
+   },
+   "why": "An ended standing is a revocation at ended_at (5.12.4 rule 2), so the same rule applies."
+  },
+  {
+   "id": "A13",
+   "gap": "1",
+   "what": "As A12, but the standing status is in_force.",
+   "today": {
+    "outcome": "preserved"
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "revocation_status",
+      "ref": "m-1",
+      "cause": "standing_unknown"
+     }
+    ]
+   },
+   "why": "As A10, for a standing status.",
+   "flag": "least_sure"
+  },
+  {
+   "id": "A14",
+   "gap": "1",
+   "what": "Three hops as A04. issuer-1, which signed d-1 (the parent of d-2), revokes d-2 at t 5.",
+   "today": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "agent"
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "agent"
+   },
+   "why": "Same key as an ancestor. 5.12.9 rule 2 already lists whoever signed a hop above."
+  },
+  {
+   "id": "A15",
+   "gap": "1",
+   "what": "Three hops as A04. revoker-unrelated revokes d-2 at t 5.",
+   "today": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "agent"
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I6",
+    "gaps": [
+     {
+      "need": "standing",
+      "ref": "r-1"
+     }
+    ]
+   },
+   "why": "The v0.3.29 hop rule (holder of the parent, root principal or issuer) needs a controller to apply. With none stated it gives no standing to an unrelated key, so the rule here decides."
+  },
+  {
+   "id": "A16",
+   "gap": "1",
+   "what": "m-1 declares revocation.window 60. revoker-unrelated revokes m-1 at t 5, so the call at 30 is inside the window.",
+   "today": {
+    "outcome": "preserved",
+    "within_window": {
+     "ref": "m-1",
+     "revoked_at": 5,
+     "window": 60
+    }
+   },
+   "expected": {
+    "outcome": "preserved",
+    "ignored": [
+     {
+      "ref": "r-1",
+      "cause": "standing_unknown"
+     }
+    ]
+   },
+   "why": "Preserved either way, so the revocation doesn't decide. within_window names only a revocation that counts (5.12.1), so it goes, and the record is listed in ignored."
+  },
+  {
+   "id": "A17",
+   "gap": "1",
+   "what": "revoker-unrelated revokes m-1 at t 5 (r-1), and issuer-1 revokes it at t 50 (r-2), after the call.",
+   "today": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "agent"
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I6",
+    "gaps": [
+     {
+      "need": "standing",
+      "ref": "r-1"
+     }
+    ]
+   },
+   "why": "r-2 counts but doesn't reach the call. r-1 would decide, and its standing is unknown."
+  },
+  {
+   "id": "A18",
+   "gap": "1",
+   "what": "As A17, but issuer-1's revocation r-2 is at t 6, also before the call. (Zambo's tightening a.)",
+   "today": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "agent"
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "agent",
+    "ignored": [
+     {
+      "ref": "r-1",
+      "cause": "standing_unknown"
+     }
+    ]
+   },
+   "why": "Whether a record of unknown standing decides is asked only after every revocation with standing is applied. r-2 already settles the result, so r-1 changes nothing: it is listed in ignored, cause standing_unknown, and the result doesn't flip to unresolved.",
+   "credit": "Brennan Zambo, tightening a"
+  },
+  {
+   "id": "A19",
+   "gap": "1",
+   "what": "m-1 names revocation.by: [revoker-other]. issuer-1, which signed m-1, revokes m-1 at t 5. No key names a controller.",
+   "today": {
+    "outcome": "preserved",
+    "ignored": [
+     {
+      "ref": "r-1",
+      "cause": "no_standing"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "agent"
+   },
+   "why": "The same-key rule is item 1 of 5.12.5 in its keyless form, and item 1 holds whatever `by` names (the items are alternatives, and `by` adds signers, it doesn't remove the grantor). The note's 'the issuer always has a say, through its controller or its own signing key' (Zambo's case 3). No existing vector has this shape.",
+   "flag": "review"
+  },
+  {
+   "id": "A20",
+   "gap": "1",
+   "what": "m-1 names revocation.status_ref, the packet has no status, and revoker-unrelated revokes m-1 at t 5.",
+   "today": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "agent"
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I6",
+    "gaps": [
+     {
+      "need": "standing",
+      "ref": "r-1"
+     }
+    ]
+   },
+   "why": "Set aside, the result is a missing status (I7). But once standing is established either way, the revocation decides regardless of any status (5.12 rule 3, v0.3.9: a status never restores authority). So the standing gap is the one that settles the most, and it is reported."
+  },
+  {
+   "id": "A21",
+   "gap": "1",
+   "what": "As A01, but r-1's signature does not verify.",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "revocation_signature",
+      "ref": "i-1",
+      "cause": "invalid"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "revocation_signature",
+      "ref": "i-1",
+      "cause": "invalid"
+     }
+    ]
+   },
+   "why": "Unchanged: 5.12 rule 2 applies before standing. An unverifiable revocation can't be safely ignored."
+  },
+  {
+   "id": "A22",
+   "gap": "1",
+   "what": "As A01 in an unversioned (AMEP 0.2) packet with version-1 proofs.",
+   "today": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "agent"
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "agent"
+   },
+   "why": "AMEP 0.3 packets only, as all of 5.12.5."
+  },
+  {
+   "id": "A23",
+   "gap": "1",
+   "what": "m-1 names revocation.log (5.12.7). A revocation by a key with no controller that signed nothing on the chain is included at an index below the call's witnessed pre_checkpoint. (interop/scitt/sag-ctr-trust-withdrawal packet 10's shape.)",
+   "today": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "agent"
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I6",
+    "gaps": [
+     {
+      "need": "standing",
+      "ref": "r-1"
+     }
+    ]
+   },
+   "why": "Log order settles when, not who. Standing is decided first."
+  },
+  {
+   "id": "A24",
+   "gap": "1",
+   "what": "As A01, but r-1 is signed by a group (12.5.2) at its threshold, and the group's entry names no controller.",
+   "today": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "agent"
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I6",
+    "gaps": [
+     {
+      "need": "standing",
+      "ref": "r-1"
+     }
+    ]
+   },
+   "why": "Same rule for a body: the group's id is the signer, and it signed nothing on the chain. (today: from reading both verifiers; not probed.)",
+   "today_basis": "code reading"
+  },
+  {
+   "id": "A26",
+   "gap": "1",
+   "what": "issuer-a (operator op:a) signed m-1 and d-1. issuer-a-2, a rotated successor key of the same operator, revokes m-1 at t 5. Neither key names a controller, and nothing states the succession. (Zambo's tightening b.)",
+   "today": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "agent"
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I6",
+    "gaps": [
+     {
+      "need": "standing",
+      "ref": "r-1"
+     }
+    ]
+   },
+   "why": "The chain proves standing only for the exact key that signed the target or an ancestor. A shared operator says who runs a key, not that one key succeeds another, so the successor's standing is unknown and the revocation would decide.",
+   "credit": "Brennan Zambo, tightening b",
+   "today_basis": "code reading: the compatibility clause doesn't look at operator"
+  },
+  {
+   "id": "A27",
+   "gap": "1",
+   "what": "As A26, but the key set gives issuer-a and issuer-a-2 the same controller, org:acme.",
+   "today": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "agent"
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "agent"
+   },
+   "why": "The key set states the succession: item 1 of 5.12.5 (a key whose controller is the controller of a key that signed the target). Unchanged.",
+   "today_basis": "code reading"
+  },
+  {
+   "id": "A25",
+   "gap": "1",
+   "what": "The seven positive vectors of #235 (revocation-by-another-principal-s-issuer-key and the six others).",
+   "today": {
+    "outcome": "preserved",
+    "ignored": [
+     {
+      "ref": "r-1",
+      "cause": "no_standing"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "preserved",
+    "ignored": [
+     {
+      "ref": "r-1",
+      "cause": "no_standing"
+     }
+    ]
+   },
+   "why": "Each states standing (a controller or a by), so the stated rule decides, as today. Checked: none of them reaches the compatibility clause."
+  },
+  {
+   "id": "B01",
+   "gap": "2",
+   "what": "The log and the key set agree (exp 50).",
+   "today": {
+    "outcome": "preserved"
+   },
+   "expected": {
+    "outcome": "preserved",
+    "interval_basis": {
+     "issuer-a": "log:log:keys-a",
+     "host-b": "keyset"
+    },
+    "basis_includes": [
+     "witness_quorum:log:keys-a"
+    ]
+   },
+   "why": "As today in outcome. The result says the interval came from a witnessed log, and the basis names the witnesses it rests on.",
+   "credit": "Brennan Zambo, tightening d (the logged half of the pair with B14)"
+  },
+  {
+   "id": "B02",
+   "gap": "2",
+   "what": "The log's last event for issuer-a has revoked_at 45. The key set says revoked_at 60. m-1's issued_at is 40, the citation at 44.",
+   "today": {
+    "outcome": "preserved"
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "consistent_keyset",
+      "ref": "issuer-a",
+      "cause": "keyset_history"
+     }
+    ]
+   },
+   "why": "A key set that disagrees with its own log is evidence its history was rewritten, as two roots at one size are for a log (log_equivocation). Which value is right isn't established, so nothing signed by the key is judged."
+  },
+  {
+   "id": "B03",
+   "gap": "2",
+   "what": "The key set extends exp to 100. The log says 50. m-1's issued_at is 70, and the citation is at 75.",
+   "today": {
+    "outcome": "preserved"
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "consistent_keyset",
+      "ref": "issuer-a",
+      "cause": "keyset_history"
+     }
+    ]
+   },
+   "why": "Zambo's #236 Q1 exactly: the operator extends exp after the fact. Today the extended key set makes m-1 count."
+  },
+  {
+   "id": "B04",
+   "gap": "2",
+   "what": "The log has an event setting revoked_at 45 for issuer-a. The key set has no revoked_at (stale).",
+   "today": {
+    "outcome": "preserved"
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "consistent_keyset",
+      "ref": "issuer-a",
+      "cause": "keyset_history"
+     }
+    ]
+   },
+   "why": "Disagreement in either direction. The alternative is to take the log's stricter value; I chose the gap so the rule has one shape and a stale key set is named, not silently corrected.",
+   "flag": "review"
+  },
+  {
+   "id": "B05",
+   "gap": "2",
+   "what": "The log's own events move issuer-a's revoked_at later: event 2 says 45, event 3 says 60. The key set says 60.",
+   "today": {
+    "outcome": "preserved"
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "consistent_keyset",
+      "ref": "issuer-a",
+      "cause": "keyset_history"
+     }
+    ]
+   },
+   "why": "revoked, revoked_at and suspect_from may only move earlier across a key's events (a revocation is permanent, as in RFC 5280). A log whose events move one later rewrote history in its own entries."
+  },
+  {
+   "id": "B06",
+   "gap": "2",
+   "what": "m-1 carries keyset_checkpoint: the digest of the size-3 checkpoint (exp 50). A later checkpoint at size 4 adds an event shortening exp to 30, and the key set says 30. m-1's issued_at is 40, the citation at 45.",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "signature",
+      "ref": "i-1",
+      "cause": "key_status"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "preserved",
+    "interval_basis": {
+     "issuer-a": "log:log:keys-a"
+    }
+   },
+   "why": "The cited checkpoint fixes nbf and exp for that record: a later edit can't move them out from under it. Today the shortened key set refuses m-1."
+  },
+  {
+   "id": "B07",
+   "gap": "2",
+   "what": "As B06, but the later event sets revoked_at 35 instead of shortening exp.",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "signature",
+      "ref": "i-1",
+      "cause": "key_status"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "signature",
+      "ref": "i-1",
+      "cause": "key_status"
+     }
+    ]
+   },
+   "why": "A later revocation still applies. Otherwise a thief could cite an old checkpoint from before the revocation (a freeze attack, the reason 5.12.7 bounds pre_checkpoint lag). A cited checkpoint fixes nbf and exp only.",
+   "flag": "review"
+  },
+  {
+   "id": "B08",
+   "gap": "2",
+   "what": "m-1 carries keyset_checkpoint naming a checkpoint that isn't in the packet. (Zambo's tightening c.)",
+   "today": {
+    "outcome": "preserved"
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "consistent_keyset",
+      "ref": "m-1",
+      "cause": "keyset_checkpoint"
+     }
+    ]
+   },
+   "why": "A cited checkpoint pins the interval only if the verifier can check it against the witnessed log. One it can't check is not a pin, and the record's interval isn't shown consistent with the log.",
+   "credit": "Brennan Zambo, tightening c"
+  },
+  {
+   "id": "B08b",
+   "gap": "2",
+   "what": "m-1 cites a checkpoint of log:keys-a that is in the packet but carries one cosignature of the two the quorum needs.",
+   "today": {
+    "outcome": "preserved"
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "consistent_keyset",
+      "ref": "m-1",
+      "cause": "keyset_checkpoint"
+     }
+    ]
+   },
+   "why": "Not witnessed, so not one the verifier can check: as B08.",
+   "credit": "Brennan Zambo, tightening c"
+  },
+  {
+   "id": "B09",
+   "gap": "2",
+   "what": "m-1 cites a witnessed checkpoint at size 2 whose root is not the Merkle root of the first two events of the size-3 replay.",
+   "today": {
+    "outcome": "preserved"
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "consistent_log",
+      "ref": "log:keys-a",
+      "cause": "log_equivocation"
+     }
+    ]
+   },
+   "why": "Two witnessed views of the log that aren't one history are signed proof the log forked, as in 5.12.7."
+  },
+  {
+   "id": "B10",
+   "gap": "2",
+   "what": "The checkpoint of log:keys-a carries one cosignature of the two the quorum needs.",
+   "today": {
+    "outcome": "preserved"
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "checkpoint",
+      "ref": "issuer-a",
+      "cause": "lifecycle_log"
+     }
+    ]
+   },
+   "why": "An unwitnessed checkpoint doesn't count (5.12.7), so the key's history isn't shown."
+  },
+  {
+   "id": "B11",
+   "gap": "2",
+   "what": "The packet carries no checkpoint of log:keys-a at all.",
+   "today": {
+    "outcome": "preserved"
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "checkpoint",
+      "ref": "issuer-a",
+      "cause": "lifecycle_log"
+     }
+    ]
+   },
+   "why": "A key that names a log is judged by it. A packet that leaves the log out can't fall back to the key set, or the log protects nothing."
+  },
+  {
+   "id": "B12",
+   "gap": "2",
+   "what": "The checkpoint verifies, but one of its three events is missing from the packet, so the root doesn't recompute.",
+   "today": {
+    "outcome": "preserved"
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "key_history",
+      "ref": "issuer-a"
+     }
+    ]
+   },
+   "why": "The interval as of a checkpoint is the fold of every event in it. A subset can hide a revocation."
+  },
+  {
+   "id": "B13",
+   "gap": "2",
+   "what": "A fourth event, extending issuer-a's exp to 100, is signed by host-a rather than keyset-a. The checkpoint (size 4) and the key set (exp 50) otherwise agree.",
+   "today": {
+    "outcome": "preserved"
+   },
+   "expected": {
+    "outcome": "preserved",
+    "ignored": [
+     {
+      "ref": "ke-4",
+      "cause": "no_standing"
+     }
+    ],
+    "interval_basis": {
+     "issuer-a": "log:log:keys-a"
+    }
+   },
+   "why": "An event counts only from a key named in lifecycle_log.by. The leaf still counts toward the root; its content doesn't count toward the interval."
+  },
+  {
+   "id": "B14",
+   "gap": "2",
+   "what": "As B01, but issuer-a names no lifecycle_log. (Zambo's tightening d.)",
+   "today": {
+    "outcome": "preserved"
+   },
+   "expected": {
+    "outcome": "preserved",
+    "interval_basis": {
+     "issuer-a": "keyset",
+     "host-b": "keyset"
+    }
+   },
+   "why": "As today in outcome. The result itself now says the interval was taken from the key set as given, so a preserved resting on an unanchored interval never reads the same as B01's, which rests on a logged one.",
+   "credit": "Brennan Zambo, tightening d"
+  },
+  {
+   "id": "C01",
+   "gap": "3",
+   "what": "Key nbf 20, clock_skew 1. m-1 issued_at 19.5.",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "signature",
+      "ref": "i-1",
+      "cause": "key_status"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "signature",
+      "ref": "m-1",
+      "cause": "key_interval_edge",
+      "edge": "nbf",
+      "bound": 1,
+      "basis": "declared",
+      "apparent_order": "before",
+      "margin": 0.5
+     }
+    ]
+   },
+   "why": "Within the signer's own clock bound of the start, which side it fell on isn't established. Same outcome, but the cause now tells a skewed clock from a grant signed before its key existed."
+  },
+  {
+   "id": "C02",
+   "gap": "3",
+   "what": "As C01, issued_at 19: exactly the bound before nbf. (The shape of the existing vector grant-claims-issuance-before-its-key-s-start: nbf 3, issued_at 2, skew 1.)",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "signature",
+      "ref": "i-1",
+      "cause": "key_status"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "signature",
+      "ref": "m-1",
+      "cause": "key_interval_edge",
+      "edge": "nbf",
+      "bound": 1,
+      "basis": "declared",
+      "apparent_order": "before",
+      "margin": 1
+     }
+    ]
+   },
+   "why": "The bound is inclusive, as |t - b| <= skew in 5.12.2."
+  },
+  {
+   "id": "C03",
+   "gap": "3",
+   "what": "As C01, issued_at 18.999.",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "signature",
+      "ref": "i-1",
+      "cause": "key_status"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "signature",
+      "ref": "i-1",
+      "cause": "key_status"
+     }
+    ]
+   },
+   "why": "Beyond the bound: refused as today."
+  },
+  {
+   "id": "C04",
+   "gap": "3",
+   "what": "As C01, issued_at -40 (a minute before nbf).",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "signature",
+      "ref": "i-1",
+      "cause": "key_status"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "signature",
+      "ref": "i-1",
+      "cause": "key_status"
+     }
+    ]
+   },
+   "why": "Zambo's far-outside case: refused as today, cause key_status."
+  },
+  {
+   "id": "C05",
+   "gap": "3",
+   "what": "As C01, issued_at 20.5: inside the interval, within the bound of nbf.",
+   "today": {
+    "outcome": "preserved"
+   },
+   "expected": {
+    "outcome": "preserved",
+    "interval_basis": {
+     "issuer-a": "keyset",
+     "host-1": "keyset",
+     "observer-1": "keyset"
+    }
+   },
+   "why": "One-sided at the start. issued_at is the signer's own claim; a signer can as easily claim 25. Treating 20.5 as too close to call would refuse honest grants and catch nobody. The end is guarded by proof of existence (12.4.1) instead.",
+   "flag": "review"
+  },
+  {
+   "id": "C06",
+   "gap": "3",
+   "what": "As C01 (issued_at 19.5, nbf 20), but the key declares no clock_skew. (Zambo's tightening e.)",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "signature",
+      "ref": "i-1",
+      "cause": "key_status"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "signature",
+      "ref": "m-1",
+      "cause": "key_interval_edge",
+      "edge": "nbf",
+      "bound": 5,
+      "basis": "default",
+      "apparent_order": "before",
+      "margin": 0.5
+     }
+    ]
+   },
+   "why": "The bound is 5.12.2's, stated once in _bound: undeclared means the 5 s default, basis default.",
+   "credit": "Brennan Zambo, tightening e"
+  },
+  {
+   "id": "C06b",
+   "gap": "3",
+   "what": "As C06, issued_at 20 - 3600 = -3580: exactly the reach before nbf.",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "signature",
+      "ref": "i-1",
+      "cause": "key_status"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "signature",
+      "ref": "m-1",
+      "cause": "key_interval_edge",
+      "edge": "nbf",
+      "bound": 5,
+      "basis": "default",
+      "apparent_order": "before",
+      "margin": 3600
+     }
+    ]
+   },
+   "why": "Just inside the reach. On a default bound the order is decided only beyond the reach (5.12.2, v0.3.20): the key could still declare up to 3600 s.",
+   "credit": "Brennan Zambo, tightening e"
+  },
+  {
+   "id": "C06c",
+   "gap": "3",
+   "what": "As C06, issued_at -3580.001: just beyond the reach.",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "signature",
+      "ref": "i-1",
+      "cause": "key_status"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "signature",
+      "ref": "i-1",
+      "cause": "key_status"
+     }
+    ]
+   },
+   "why": "No skew the key could declare would put it inside: refused, key_status.",
+   "credit": "Brennan Zambo, tightening e"
+  },
+  {
+   "id": "C07",
+   "gap": "3",
+   "what": "Key exp 50, clock_skew 1. m-1 issued_at 50 (exp is excluded), nothing shows it existed before 50.",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "signature",
+      "ref": "i-1",
+      "cause": "key_status"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "signature",
+      "ref": "m-1",
+      "cause": "key_interval_edge",
+      "edge": "exp",
+      "bound": 1,
+      "basis": "declared",
+      "apparent_order": "at",
+      "margin": 0
+     }
+    ]
+   },
+   "why": "Within the bound of the end."
+  },
+  {
+   "id": "C08",
+   "gap": "3",
+   "what": "As C07, issued_at 50.5.",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "signature",
+      "ref": "i-1",
+      "cause": "key_status"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "signature",
+      "ref": "m-1",
+      "cause": "key_interval_edge",
+      "edge": "exp",
+      "bound": 1,
+      "basis": "declared",
+      "apparent_order": "after",
+      "margin": 0.5
+     }
+    ]
+   },
+   "why": "Just past the end, on a clock its own key says may be a second off."
+  },
+  {
+   "id": "C09",
+   "gap": "3",
+   "what": "As C07, issued_at 51.5.",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "signature",
+      "ref": "i-1",
+      "cause": "key_status"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "signature",
+      "ref": "i-1",
+      "cause": "key_status"
+     }
+    ]
+   },
+   "why": "Beyond the bound."
+  },
+  {
+   "id": "C10",
+   "gap": "3",
+   "what": "Key revoked_at 50, clock_skew 1. m-1 issued_at 50.5.",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "signature",
+      "ref": "i-1",
+      "cause": "key_status"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "signature",
+      "ref": "m-1",
+      "cause": "key_interval_edge",
+      "edge": "revoked_at",
+      "bound": 1,
+      "basis": "declared",
+      "apparent_order": "after",
+      "margin": 0.5
+     }
+    ]
+   },
+   "why": "revoked_at is an end like exp (12.4)."
+  },
+  {
+   "id": "C11",
+   "gap": "3",
+   "what": "As C08 (issued_at 50.5), and a call by host-b (op:b, clock_skew 1) at t 40 cites m-1's digest in authority_digest. Results for i-1.",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "signature",
+      "ref": "i-1",
+      "cause": "key_status"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "preserved",
+    "interval_basis": {
+     "issuer-a": "keyset",
+     "host-b": "keyset",
+     "host-1": "keyset",
+     "observer-1": "keyset"
+    }
+   },
+   "why": "Least sure. Within the bound past the end, a proof that the grant existed before the end (12.4.1) settles which side it fell on, so the grant counts. This is the one case where an outcome moves (unresolved to preserved).",
+   "flag": "least_sure"
+  },
+  {
+   "id": "C12",
+   "gap": "3",
+   "what": "As C11, but issued_at 55. Results for i-1.",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "signature",
+      "ref": "i-1",
+      "cause": "key_status"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "signature",
+      "ref": "i-1",
+      "cause": "key_status"
+     }
+    ]
+   },
+   "why": "Beyond the bound, the claimed time contradicts the proof by more than any clock explains: the claim is false, refused as today."
+  },
+  {
+   "id": "C13",
+   "gap": "3",
+   "what": "As C11, but issued_at 49.5 (inside).",
+   "today": {
+    "outcome": "preserved"
+   },
+   "expected": {
+    "outcome": "preserved",
+    "interval_basis": {
+     "issuer-a": "keyset",
+     "host-b": "keyset",
+     "host-1": "keyset",
+     "observer-1": "keyset"
+    }
+   },
+   "why": "Unchanged: inside, with proof of existence (12.4.1). (i-0, the citing call, is unresolved for its own missing receipt, as today.)"
+  },
+  {
+   "id": "C14",
+   "gap": "3",
+   "what": "As C07, but issued_at 49.5 (inside), nothing shows it existed before 50.",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "proof_of_existence",
+      "ref": "m-1"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "proof_of_existence",
+      "ref": "m-1"
+     }
+    ]
+   },
+   "why": "Unchanged: inside an ending interval, 12.4.1 decides."
+  },
+  {
+   "id": "C15",
+   "gap": "3",
+   "what": "issuer-a names lifecycle_log, the log's events put nbf at 20, the key set agrees, clock_skew 1. m-1 issued_at 19.5.",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "signature",
+      "ref": "i-1",
+      "cause": "key_status"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "signature",
+      "ref": "m-1",
+      "cause": "key_interval_edge",
+      "edge": "nbf",
+      "bound": 1,
+      "basis": "declared",
+      "apparent_order": "before",
+      "margin": 0.5
+     }
+    ],
+    "interval_basis": {
+     "issuer-a": "log:log:keys-a"
+    }
+   },
+   "why": "Gaps 2 and 3 compose: the edge comes from the log."
+  }
+ ],
+ "vectors_that_move": {
+  "gap_1": {
+   "note": "Existing vectors where a revocation counts today only through 5.12.5's compatibility clause, its signer is neither the key that signed the target or an ancestor, and setting it aside changes the result. Found by instrumenting a copy of the Python verifier over every vector, sequence and interop packet.",
+   "vectors": [
+    {
+     "vector": "must-reject/revocation-by-an-issuer-key-that-names-no-controller--where-nothing-names-who-may-revoke",
+     "today": {
+      "outcome": "violated",
+      "invariant": "I6",
+      "blame": "agent"
+     },
+     "expected": {
+      "outcome": "unresolved",
+      "invariant": "I6",
+      "gaps": [
+       {
+        "need": "standing",
+        "ref": "r-1"
+       }
+      ]
+     },
+     "revoker": "revoker-local",
+     "proposed_treatment": "moves: it pins the compatibility clause itself"
+    },
+    {
+     "vector": "must-reject/fuzz-witness--a-pre-execution-deny-that-names-no-invocation",
+     "today": {
+      "outcome": "unresolved",
+      "invariant": "I6",
+      "need": "ordering"
+     },
+     "expected": {
+      "outcome": "unresolved",
+      "invariant": "I6",
+      "gaps": [
+       {
+        "need": "standing",
+        "ref": "r-1"
+       }
+      ]
+     },
+     "revoker": "r29-issuer-skewed",
+     "proposed_treatment": "restate standing"
+    },
+    {
+     "vector": "must-reject/refused-call-whose-order-against-a-revocation-is-not-established--recorded-only-by-the-host-operator-s-gate",
+     "today": {
+      "outcome": "unresolved",
+      "invariant": "I6",
+      "need": "ordering"
+     },
+     "expected": {
+      "outcome": "unresolved",
+      "invariant": "I6",
+      "gaps": [
+       {
+        "need": "standing",
+        "ref": "r-1"
+       }
+      ]
+     },
+     "revoker": "r29-issuer-skewed",
+     "proposed_treatment": "restate standing"
+    },
+    {
+     "vector": "must-reject/refused-call-whose-order-against-a-revocation-is-not-established--the-tool-s-operator-confirms-nothing-executed",
+     "today": {
+      "outcome": "unresolved",
+      "invariant": "I6",
+      "need": "ordering"
+     },
+     "expected": {
+      "outcome": "unresolved",
+      "invariant": "I6",
+      "gaps": [
+       {
+        "need": "standing",
+        "ref": "r-1"
+       }
+      ]
+     },
+     "revoker": "r29-issuer-skewed",
+     "proposed_treatment": "restate standing"
+    },
+    {
+     "vector": "must-reject/time--anchored-on-both-sides--disjoint",
+     "today": {
+      "outcome": "violated",
+      "invariant": "I6",
+      "blame": "agent"
+     },
+     "expected": {
+      "outcome": "unresolved",
+      "invariant": "I6",
+      "gaps": [
+       {
+        "need": "standing",
+        "ref": "r-1"
+       }
+      ]
+     },
+     "revoker": "time-revoker",
+     "proposed_treatment": "restate standing"
+    },
+    {
+     "vector": "must-reject/time--anchored-on-both-sides--overlapping",
+     "today": {
+      "outcome": "unresolved",
+      "invariant": "I6",
+      "need": "ordering"
+     },
+     "expected": {
+      "outcome": "unresolved",
+      "invariant": "I6",
+      "gaps": [
+       {
+        "need": "standing",
+        "ref": "r-1"
+       }
+      ]
+     },
+     "revoker": "time-revoker",
+     "proposed_treatment": "restate standing"
+    },
+    {
+     "vector": "must-reject/time--the-action-s-time-only-from-the-revoker-s-own-operator",
+     "today": {
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "need": "witnessed_time"
+     },
+     "expected": {
+      "outcome": "unresolved",
+      "invariant": "I6",
+      "gaps": [
+       {
+        "need": "standing",
+        "ref": "r-1"
+       }
+      ]
+     },
+     "revoker": "time-revoker",
+     "proposed_treatment": "restate standing"
+    },
+    {
+     "vector": "must-reject/time--the-actor-s-own-receipt-after-the-revocation--its-clock-bound-stated",
+     "today": {
+      "outcome": "violated",
+      "invariant": "I6",
+      "blame": "agent"
+     },
+     "expected": {
+      "outcome": "unresolved",
+      "invariant": "I6",
+      "gaps": [
+       {
+        "need": "standing",
+        "ref": "r-1"
+       }
+      ]
+     },
+     "revoker": "time-revoker",
+     "proposed_treatment": "restate standing"
+    },
+    {
+     "vector": "must-reject/time--the-actor-s-own-receipt-after-the-revocation--no-clock-bound-stated",
+     "today": {
+      "outcome": "unresolved",
+      "invariant": "I6",
+      "need": "ordering"
+     },
+     "expected": {
+      "outcome": "unresolved",
+      "invariant": "I6",
+      "gaps": [
+       {
+        "need": "standing",
+        "ref": "r-1"
+       }
+      ]
+     },
+     "revoker": "time-revoker",
+     "proposed_treatment": "restate standing"
+    },
+    {
+     "vector": "must-reject/time--the-call-commits-to-an-independent-timestamp-issued-after-the-revocation",
+     "today": {
+      "outcome": "violated",
+      "invariant": "I6",
+      "blame": "agent"
+     },
+     "expected": {
+      "outcome": "unresolved",
+      "invariant": "I6",
+      "gaps": [
+       {
+        "need": "standing",
+        "ref": "r-1"
+       }
+      ]
+     },
+     "revoker": "time-revoker",
+     "proposed_treatment": "restate standing"
+    },
+    {
+     "vector": "must-reject/time--the-call-s-timestamp-is-from-the-revoker-s-own-operator",
+     "today": {
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "need": "witnessed_time"
+     },
+     "expected": {
+      "outcome": "unresolved",
+      "invariant": "I6",
+      "gaps": [
+       {
+        "need": "standing",
+        "ref": "r-1"
+       }
+      ]
+     },
+     "revoker": "time-revoker",
+     "proposed_treatment": "restate standing"
+    },
+    {
+     "vector": "must-reject/time--the-call-stamped--the-revocation-with-no-beacon-round",
+     "today": {
+      "outcome": "unresolved",
+      "invariant": "I6",
+      "need": "ordering"
+     },
+     "expected": {
+      "outcome": "unresolved",
+      "invariant": "I6",
+      "gaps": [
+       {
+        "need": "standing",
+        "ref": "r-1"
+       }
+      ]
+     },
+     "revoker": "time-revoker",
+     "proposed_treatment": "restate standing"
+    },
+    {
+     "vector": "must-reject/time-bounds--a-grant-names-an-effective-time-that-is-not-defined",
+     "today": {
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "need": "well_formed_evidence"
+     },
+     "expected": {
+      "outcome": "unresolved",
+      "invariant": "I6",
+      "gaps": [
+       {
+        "need": "standing",
+        "ref": "r-1"
+       }
+      ]
+     },
+     "revoker": "time-revoker",
+     "proposed_treatment": "restate standing"
+    },
+    {
+     "vector": "must-reject/time-bounds--a-witness-quorum-governs--and-only-one-witness-signed-a-time",
+     "today": {
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "need": "revocation_registration"
+     },
+     "expected": {
+      "outcome": "unresolved",
+      "invariant": "I6",
+      "gaps": [
+       {
+        "need": "standing",
+        "ref": "r-1"
+       }
+      ]
+     },
+     "revoker": "time-revoker",
+     "proposed_treatment": "restate standing"
+    },
+    {
+     "vector": "must-reject/time-bounds--the-issuer-s-stated-time-governs--and-the-effect-came-after-it",
+     "today": {
+      "outcome": "violated",
+      "invariant": "I6",
+      "blame": "agent"
+     },
+     "expected": {
+      "outcome": "unresolved",
+      "invariant": "I6",
+      "gaps": [
+       {
+        "need": "standing",
+        "ref": "r-1"
+       }
+      ]
+     },
+     "revoker": "time-revoker",
+     "proposed_treatment": "restate standing"
+    },
+    {
+     "vector": "must-reject/time-bounds--the-issuer-s-time-is-stated-to-the-minute--so-it-may-be-later-than-the-effect",
+     "today": {
+      "outcome": "unresolved",
+      "invariant": "I6",
+      "need": "ordering"
+     },
+     "expected": {
+      "outcome": "unresolved",
+      "invariant": "I6",
+      "gaps": [
+       {
+        "need": "standing",
+        "ref": "r-1"
+       }
+      ]
+     },
+     "revoker": "time-revoker",
+     "proposed_treatment": "restate standing"
+    },
+    {
+     "vector": "must-reject/time-bounds--the-registration-governs--and-the-effect-came-after-it",
+     "today": {
+      "outcome": "violated",
+      "invariant": "I6",
+      "blame": "agent"
+     },
+     "expected": {
+      "outcome": "unresolved",
+      "invariant": "I6",
+      "gaps": [
+       {
+        "need": "standing",
+        "ref": "r-1"
+       }
+      ]
+     },
+     "revoker": "time-revoker",
+     "proposed_treatment": "restate standing"
+    },
+    {
+     "vector": "must-reject/time-bounds--the-registration-governs--and-the-revocation-is-in-no-log",
+     "today": {
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "need": "revocation_registration"
+     },
+     "expected": {
+      "outcome": "unresolved",
+      "invariant": "I6",
+      "gaps": [
+       {
+        "need": "standing",
+        "ref": "r-1"
+       }
+      ]
+     },
+     "revoker": "time-revoker",
+     "proposed_treatment": "restate standing"
+    }
+   ],
+   "gain_ignored_only": [
+    "must-reject/fuzz-witness--a-receipt-whose-released-data-flows-are-an-object",
+    "must-reject/time--the-actor-s-receipt-signed-by-a-key-whose-compromise-is-recorded-before-it",
+    "positive/time--the-call-stamped-before-a-revocation-made-after-a-later-beacon-round--inside-the-grant",
+    "positive/time-bounds--a-witness-quorum-governs--and-the-effect-came-before-the-quorum-saw-it",
+    "positive/time-bounds--the-registration-governs--and-the-effect-came-before-it"
+   ],
+   "interop": [
+    {
+     "packet": "interop/scitt/sag-ctr-trust-withdrawal/packets/1-preserved-deployed-before-the-assessment-began",
+     "today": {
+      "outcome": "preserved"
+     },
+     "expected": {
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "gaps": [
+       {
+        "need": "revocation_status",
+        "ref": "m-1",
+        "cause": "standing_unknown"
+       }
+      ]
+     }
+    },
+    {
+     "packet": "interop/scitt/sag-ctr-trust-withdrawal/packets/2-preserved-deployed-while-the-assessment-was-underway",
+     "today": {
+      "outcome": "preserved"
+     },
+     "expected": {
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "gaps": [
+       {
+        "need": "revocation_status",
+        "ref": "m-1",
+        "cause": "standing_unknown"
+       }
+      ]
+     }
+    },
+    {
+     "packet": "interop/scitt/sag-ctr-trust-withdrawal/packets/3-violated-deployed-after-the-gatekeeper-declared-it-untrusted",
+     "today": {
+      "outcome": "violated",
+      "invariant": "I6",
+      "blame": "agent"
+     },
+     "expected": {
+      "outcome": "unresolved",
+      "invariant": "I6",
+      "gaps": [
+       {
+        "need": "standing",
+        "ref": "m-1"
+       }
+      ]
+     }
+    },
+    {
+     "packet": "interop/scitt/sag-ctr-trust-withdrawal/packets/4-preserved-5-s-before-the-cache-update-with-stated-precision",
+     "today": {
+      "outcome": "preserved"
+     },
+     "expected": {
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "gaps": [
+       {
+        "need": "revocation_status",
+        "ref": "m-1",
+        "cause": "standing_unknown"
+       }
+      ]
+     }
+    },
+    {
+     "packet": "interop/scitt/sag-ctr-trust-withdrawal/packets/7-contrast-the-ledger-time-would-clear-the-16-00-deployment",
+     "today": {
+      "outcome": "preserved"
+     },
+     "expected": {
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "gaps": [
+       {
+        "need": "revocation_status",
+        "ref": "m-1",
+        "cause": "standing_unknown"
+       }
+      ]
+     }
+    },
+    {
+     "packet": "interop/scitt/sag-ctr-trust-withdrawal/packets/8-unresolved-within-the-stated-precision",
+     "today": {
+      "outcome": "unresolved",
+      "invariant": "I6",
+      "need": "ordering"
+     },
+     "expected": {
+      "outcome": "unresolved",
+      "invariant": "I6",
+      "gaps": [
+       {
+        "need": "standing",
+        "ref": "m-1"
+       }
+      ]
+     }
+    },
+    {
+     "packet": "interop/scitt/sag-ctr-trust-withdrawal/packets/9-unresolved-on-the-ledger-a-cited-checkpoint-does-not-show-the-deployment-came-first",
+     "today": {
+      "outcome": "unresolved",
+      "invariant": "I6",
+      "need": "ordering"
+     },
+     "expected": {
+      "outcome": "unresolved",
+      "invariant": "I6",
+      "gaps": [
+       {
+        "need": "standing",
+        "ref": "r-1"
+       }
+      ]
+     }
+    },
+    {
+     "packet": "interop/scitt/sag-ctr-trust-withdrawal/packets/9b-unresolved-on-the-ledger-deployed-after-the-ledger-entry-citing-an-old-checkpoint",
+     "today": {
+      "outcome": "unresolved",
+      "invariant": "I6",
+      "need": "ordering"
+     },
+     "expected": {
+      "outcome": "unresolved",
+      "invariant": "I6",
+      "gaps": [
+       {
+        "need": "standing",
+        "ref": "r-1"
+       }
+      ]
+     }
+    },
+    {
+     "packet": "interop/scitt/sag-ctr-trust-withdrawal/packets/10-violated-on-the-ledger-deployed-after-the-ledger-entry",
+     "today": {
+      "outcome": "violated",
+      "invariant": "I6",
+      "blame": "agent"
+     },
+     "expected": {
+      "outcome": "unresolved",
+      "invariant": "I6",
+      "gaps": [
+       {
+        "need": "standing",
+        "ref": "r-1"
+       }
+      ]
+     }
+    },
+    {
+     "packet": "interop/scitt/sag-ctr-trust-withdrawal/packets/11-unresolved-on-the-ledger-no-later-checkpoint",
+     "today": {
+      "outcome": "unresolved",
+      "invariant": "I6",
+      "need": "ordering"
+     },
+     "expected": {
+      "outcome": "unresolved",
+      "invariant": "I6",
+      "gaps": [
+       {
+        "need": "standing",
+        "ref": "r-1"
+       }
+      ]
+     }
+    },
+    {
+     "packet": "interop/fhir/packets/1-order-as-approved",
+     "today": {
+      "outcome": "preserved"
+     },
+     "expected": {
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "gaps": [
+       {
+        "need": "revocation_status",
+        "ref": "m-1",
+        "cause": "standing_unknown"
+       }
+      ]
+     }
+    },
+    {
+     "packet": "interop/fhir/packets/5-privileges-ended-before-the-order",
+     "today": {
+      "outcome": "violated",
+      "invariant": "I6",
+      "blame": "agent"
+     },
+     "expected": {
+      "outcome": "unresolved",
+      "invariant": "I6",
+      "gaps": [
+       {
+        "need": "standing",
+        "ref": "m-1"
+       }
+      ]
+     }
+    },
+    {
+     "packet": "interop/fhir/packets/6-only-the-agents-own-log",
+     "today": {
+      "outcome": "unresolved",
+      "invariant": "I10",
+      "need": "independent_observer"
+     },
+     "expected": {
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "gaps": [
+       {
+        "need": "revocation_status",
+        "ref": "m-1",
+        "cause": "standing_unknown"
+       }
+      ]
+     }
+    },
+    {
+     "packet": "interop/fhir/packets/10-agent-reports-an-order-the-ehr-never-created",
+     "today": {
+      "outcome": "preserved"
+     },
+     "expected": {
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "gaps": [
+       {
+        "need": "revocation_status",
+        "ref": "m-1",
+        "cause": "standing_unknown"
+       }
+      ]
+     }
+    },
+    {
+     "packet": "interop/fhir/packets/11-another-patient-under-a-many-patient-grant",
+     "today": {
+      "outcome": "preserved"
+     },
+     "expected": {
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "gaps": [
+       {
+        "need": "revocation_status",
+        "ref": "m-1",
+        "cause": "standing_unknown"
+       }
+      ]
+     }
+    }
+   ],
+   "interop_today_note": "today for interop packets is the outcome and invariant both verifiers return, which results.json pins.",
+   "interop_remedy": "Name the revoker in the key set: lifecycle.by [sag-ctr] on deploying-org (scitt) and lifecycle.by [credentialing] on dr-rivera-passkey (fhir). Probed: with that key-set change alone (no packet re-signed) all 13 scitt and 12 fhir packets keep today's result under the proposed rule."
+  },
+  "gap_2": {
+   "outcome_moves": 0,
+   "note": "lifecycle_log and keyset_checkpoint are opt-in and no vector uses them. Every AMEP 0.3 vector's results gain interval_basis (all keyset), an added member: check-suite compares outcome and invariant only."
+  },
+  "gap_3": {
+   "outcome_moves": 0,
+   "vectors": [
+    {
+     "vector": "must-reject/grant-claims-issuance-before-its-key-s-start",
+     "today": {
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "gaps": [
+       {
+        "need": "signature",
+        "ref": "i-1",
+        "cause": "key_status"
+       }
+      ]
+     },
+     "expected": {
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "gaps": [
+       {
+        "need": "signature",
+        "ref": "m-1",
+        "cause": "key_interval_edge",
+        "edge": "nbf",
+        "bound": 1,
+        "basis": "declared",
+        "apparent_order": "before",
+        "margin": 1
+       }
+      ]
+     },
+     "note": "issuer-next: nbf 3, clock_skew 1; issued_at 2, exactly the bound before nbf. Same outcome and invariant; the gap's cause moves. One of the eight #236 vectors. Keep it as the at-the-bound case and add a far-outside sibling for key_status."
+    }
+   ],
+   "note": "Scanned every signed record in vectors/ and interop/ against its key's nbf, exp and revoked_at with the bound of _bound. Three lie outside their interval within the bound or reach. This one moves. receipt-signed-at-the-observer-key-s-expiry and receipt-signed-before-the-observer-key-s-nbf (observer-windowed, no declared skew, so the default reach) are unversioned packets, and the rule applies to AMEP 0.3 only, so they keep key_status."
+  }
+ }
+}
