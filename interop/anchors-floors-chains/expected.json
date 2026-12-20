@@ -1,6 +1,6 @@
 {
  "_status": "EXPECTED RESULTS FIRST for a proposed suite v0.3.46. No spec, package, vector or verifier change is in this commit.",
- "_source": "Gaps G1 to G6 found by the sebbi.pro anchored receipt (interop/scitt/sebbi-anchored) and by AMEP's readings of ADAE's delegation vectors; G7 by the independent AIRDATA witness node (interop/airdata-witness). G8 by the TypeScript and Python cross-check of the MCP call-statements extension on agents-ig#31 (clarification 5). G9 to G11 by AMEP's own readings of the R2, R3 and R4 probes (R2-2, R3-1b, R4-1). G12 by AMEP's own reading of three residuals of T1 to T5, R1 to R4 and G9 to G11 (R3-1a, G10-1b, G10-4).",
+ "_source": "Gaps G1 to G6 found by the sebbi.pro anchored receipt (interop/scitt/sebbi-anchored) and by AMEP's readings of ADAE's delegation vectors; G7 by the independent AIRDATA witness node (interop/airdata-witness). G8 by the TypeScript and Python cross-check of the MCP call-statements extension on agents-ig#31 (clarification 5). G9 to G11 by AMEP's own readings of the R2, R3 and R4 probes (R2-2, R3-1b, R4-1). G12 by AMEP's own reading of three residuals of T1 to T5, R1 to R4 and G9 to G11 (R3-1a, G10-1b, G10-4). G13 by AMEP's own reading of the two residuals G12 leaves: every accepted authority colluding, and a false key-destruction statement.",
  "probed_with": {
   "verifiers": [
    "packages/python (amep-protocol 0.3.9)",
@@ -20,7 +20,9 @@
   },
   "agreement_g9_g11": "G9 to G11 (22 of the packets): no result on either tree carried ignored, and where a token was dropped the full result document was byte for byte the one without it",
   "agreement_g12": "G12 (10 new packets, 2 reused): Python and JS agreed on every packet, on both trees, and the two trees agreed. G12a-1 and G10-0, G12a-2 and G10-4, G12a-2 and G12a-4 are byte for byte the same packets. G12c-1 and G12c-2, and G12d-1 and G12d-3, give byte for byte the same full results",
-  "instrumented_g12a": "12a was also run on instrumented copies of the Python verifier of both trees, in the probe directory: the union of instrument bounds on each side, the parties' own stated times read as today. They give the outcomes under proposed for G12a-1 to G12a-5, and the two trees agree on all 35 G12, T and R packets"
+  "instrumented_g12a": "12a was also run on instrumented copies of the Python verifier of both trees, in the probe directory: the union of instrument bounds on each side, the parties' own stated times read as today. They give the outcomes under proposed for G12a-1 to G12a-5, and the two trees agree on all 35 G12, T and R packets",
+  "agreement_g13": "G13 (12 packets): Python and JS agreed on every packet, on both trees, and the two trees agreed. G13a-1 and G13a-2, G13c-0, -1 and -2, G13e-0 and -1, and G13h-1 and -2 give byte for byte the same full results. No result carried ignored",
+  "instrumented_g13": "the 12 packets were also run on G12's 12a-instrumented copies of both trees: G13a-1 turns unresolved (I6), need ordering, on tsa-rp's bound, and every other packet keeps its reading; the two trees agree"
  },
  "cases": [
   {
@@ -4950,6 +4952,839 @@
     },
     "note": "interval_basis is now derived: {kid: interval_basis} over the entries whose as is chain, call or receipt, which is 12.4.2 rule 8's scope, so it reads exactly as on v0.3.44. Recall under 12a: a decided verdict flips only when every union entry is suspect, since dropping a liar can only tighten the union"
    }
+  },
+  {
+   "id": "G13a-1",
+   "gap": "G13",
+   "option": "13a, the relying party in the set",
+   "what": "Withdrawal stated 2026-12-05T15:21:56.909Z. The call claims 12:00:00 and its tokens are over the invocation (accuracy 1 each). Every case is a packet of the R cases' shape: a grant, an interpretation, the invocation, its effect and the registry's withdrawal, plus the tokens named. Acted 17:00. tsa-1 to tsa-3 all collude: 12:00:05, 12:00:07 and 12:00:09. The relying party's own authority, tsa-rp (operator op:relying-party.example), is in its accepted set, and the relying party stamped the invocation when it first saw it: 17:00:11.",
+   "probe_packet": "g13a-1-rp-own-tsa-honest",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "basis": [
+     "key_uncompromised:sag-ctr",
+     "timestamp_honest:tsa-1"
+    ],
+    "ignored": null,
+    "status": "probed",
+    "note": "the colluders decide, and tsa-rp's token changes nothing. The full result is byte for byte G13a-2's"
+   },
+   "proposed": {
+    "outcome": "unresolved",
+    "invariant": "I6",
+    "gaps": [
+     {
+      "need": "ordering",
+      "cause": "tsa_disagreement"
+     }
+    ],
+    "basis": [
+     "key_uncompromised:agent-host",
+     "key_uncompromised:sag-ctr",
+     "tsa_union:1-of-4",
+     "rp_instrument:tsa-rp"
+    ],
+    "findings": [
+     {
+      "finding": "tsa_disagreement",
+      "evidence": "intervals",
+      "partitions": [
+       [
+        "tsa-1",
+        "tsa-2",
+        "tsa-3"
+       ],
+       [
+        "tsa-rp"
+       ]
+      ],
+      "blame_ref": null,
+      "proof": null
+     }
+    ],
+    "tainted": true,
+    "relied_on_extra": {
+     "kid": "tsa-rp",
+     "class": "tsa",
+     "t": "2026-12-05T17:00:11Z",
+     "as": "rp_instrument"
+    },
+    "instrumented_copy": {
+     "outcome": "unresolved",
+     "invariant": "I6",
+     "needs": [
+      "ordering"
+     ],
+     "basis": [
+      "key_uncompromised:agent-host",
+      "key_uncompromised:sag-ctr",
+      "timestamp_honest:tsa-rp"
+     ]
+    },
+    "note": "G12a-4 plus the relying party's own token. Under the union, total collusion now has to include the relying party itself, which it won't do against itself. The partition finding names no liar: to anyone else, tsa-rp is one more authority"
+   }
+  },
+  {
+   "id": "G13a-2",
+   "gap": "G13",
+   "option": "13a, the limit",
+   "what": "Withdrawal stated 2026-12-05T15:21:56.909Z. The call claims 12:00:00 and its tokens are over the invocation (accuracy 1 each). Every case is a packet of the R cases' shape: a grant, an interpretation, the invocation, its effect and the registry's withdrawal, plus the tokens named. Acted 17:00. tsa-1 to tsa-3 all collude: 12:00:05, 12:00:07 and 12:00:09. tsa-rp is in the set, but the relying party first met the record later and never stamped it.",
+   "probe_packet": "g13a-2-rp-never-saw-it",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "basis": [
+     "key_uncompromised:sag-ctr",
+     "timestamp_honest:tsa-1"
+    ],
+    "ignored": null,
+    "status": "probed",
+    "note": "the packet is G12a-4's, with tsa-rp in the key set"
+   },
+   "proposed": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "basis": [
+     "key_uncompromised:sag-ctr",
+     "tsa_union:1-of-3",
+     "rp_instrument:none"
+    ],
+    "instrumented_copy": {
+     "outcome": "preserved",
+     "invariant": "-",
+     "basis": [
+      "key_uncompromised:sag-ctr",
+      "timestamp_honest:tsa-3"
+     ]
+    },
+    "note": "still wrong. 13a only helps for records the relying party saw at the time. rp_instrument:none tells it so, and a grant may require an rp_instrument entry for the calls it cares about (13e)"
+   }
+  },
+  {
+   "id": "G13a-3",
+   "gap": "G13",
+   "option": "13a, a second relying party",
+   "what": "G13a-1's verdict record, read by another relying party whose set holds tsa-1 to tsa-3 but not tsa-rp.",
+   "today": {
+    "outcome": "none",
+    "status": "spec",
+    "note": "today rp_instrument doesn't exist"
+   },
+   "proposed": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "basis": [
+     "key_uncompromised:sag-ctr",
+     "tsa_union:1-of-3"
+    ],
+    "status": "spec",
+    "ledger_tokens": [
+     {
+      "kid": "tsa-rp",
+      "disposition": "ignored",
+      "cause": "not_in_tsa_set"
+     }
+    ],
+    "note": "rp_instrument is relative to the relying party. For anyone else tsa-rp is an authority like any other, counted only if their own set holds it (R4). So 13a protects the party that ran the instrument, and transfers only as far as others trust it"
+   }
+  },
+  {
+   "id": "G13b-1",
+   "gap": "G13",
+   "option": "13b, a consensus-time anchor",
+   "what": "Withdrawal stated 2026-12-05T15:21:56.909Z. The call claims 12:00:00 and its tokens are over the invocation (accuracy 1 each). Every case is a packet of the R cases' shape: a grant, an interpretation, the invocation, its effect and the registry's withdrawal, plus the tokens named. Acted 17:00.  tsa-1 says 12:00:05. The invocation's digest is also anchored in an Ethereum beacon-chain block at slot s, whose time is genesis + s x 12 s = 12:00:11; today only as a token-shaped stand-in from eth-anchor-adapter, 12:00:23 with accuracy 12.",
+   "probe_packet": "g13b-1-eth-stand-in",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "basis": [
+     "key_uncompromised:sag-ctr",
+     "timestamp_honest:tsa-1"
+    ],
+    "ignored": null,
+    "status": "probed",
+    "note": "the stand-in is read as one adapter's token, timestamp_honest:eth-anchor-adapter under the union, and nothing says the time is a consensus fact"
+   },
+   "proposed": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "basis": [
+     "key_uncompromised:sag-ctr",
+     "instrument_union:tsa,consensus_anchor",
+     "anchor_time:ethereum:<slot>",
+     "finality:ethereum"
+    ],
+    "record": {
+     "kind": "anchor",
+     "chain": "ethereum",
+     "slot": "<s>",
+     "block_root": "<hex>",
+     "digest_path": "<path from the digest to the block>",
+     "finality": "<reference to a finality proof: a finalized checkpoint and its sync-committee or light-client update>"
+    },
+    "bound": "not-after genesis + slot x 12 s + 12 s, set by the protocol, not by any producer or header",
+    "status": "spec",
+    "note": "a finalized block can't be changed without a third of the stake being slashed, so the collusion cost is economic and public. Bitcoin's header time rests on a convention (D1-1); this rests on finality, named in the basis"
+   }
+  },
+  {
+   "id": "G13b-2",
+   "gap": "G13",
+   "option": "13b, not finalized",
+   "what": "As G13b-1, but the slot's block is only the chain head, with no finality proof.",
+   "today": {
+    "outcome": "none",
+    "status": "spec",
+    "note": "no anchor record"
+   },
+   "proposed": {
+    "ledger_tokens": [
+     {
+      "kid": "eth-anchor",
+      "disposition": "ignored",
+      "cause": "not_final"
+     }
+    ],
+    "status": "spec",
+    "note": "an unfinalized block can be reorganized at no cost, so it bounds nothing"
+   }
+  },
+  {
+   "id": "G13b-3",
+   "gap": "G13",
+   "option": "13b, G12a-4 caught",
+   "what": "Withdrawal stated 2026-12-05T15:21:56.909Z. The call claims 12:00:00 and its tokens are over the invocation (accuracy 1 each). Every case is a packet of the R cases' shape: a grant, an interpretation, the invocation, its effect and the registry's withdrawal, plus the tokens named. Acted 17:00. tsa-1 to tsa-3 all collude: 12:00:05, 12:00:07 and 12:00:09. The invocation is anchored at a finalized slot whose time is 17:00:24.",
+   "today": {
+    "outcome": "none",
+    "status": "spec",
+    "note": "no anchor record; the tokens decide, as in G12a-4"
+   },
+   "proposed": {
+    "outcome": "unresolved",
+    "invariant": "I6",
+    "gaps": [
+     {
+      "need": "ordering",
+      "cause": "instrument_disagreement"
+     }
+    ],
+    "basis": [
+     "key_uncompromised:agent-host",
+     "key_uncompromised:sag-ctr",
+     "instrument_union:tsa,consensus_anchor",
+     "finality:ethereum"
+    ],
+    "findings": [
+     {
+      "finding": "instrument_disagreement",
+      "evidence": "intervals",
+      "partitions": [
+       [
+        "tsa-1",
+        "tsa-2",
+        "tsa-3"
+       ],
+       [
+        "ethereum"
+       ]
+      ],
+      "blame_ref": null
+     }
+    ],
+    "tainted": true,
+    "status": "spec",
+    "note": "total collusion now also needs a reorganization of a finalized chain"
+   }
+  },
+  {
+   "id": "G13c-1",
+   "gap": "G13",
+   "option": "13c, first seen late",
+   "what": "Withdrawal stated 2026-12-05T15:21:56.909Z. The call claims 12:00:00 and its tokens are over the invocation (accuracy 1 each). Every case is a packet of the R cases' shape: a grant, an interpretation, the invocation, its effect and the registry's withdrawal, plus the tokens named. Acted 17:00. tsa-1 to tsa-3 all collude: 12:00:05, 12:00:07 and 12:00:09. Two gossiping verifiers, gossip-v1 and gossip-v2, each sign a report of tsa-1's token digest with their own local time: 17:05:00 and 17:06:00. Today only as beacon-shaped records that nothing cites.",
+   "probe_packet": "g13c-1-first-seen-late",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "basis": [
+     "key_uncompromised:sag-ctr",
+     "timestamp_honest:tsa-1"
+    ],
+    "ignored": null,
+    "status": "probed",
+    "note": "the reports are dropped without a word; the full result is byte for byte G13c-0's"
+   },
+   "proposed": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "basis": [
+     "key_uncompromised:sag-ctr",
+     "tsa_union:1-of-3"
+    ],
+    "findings": [
+     {
+      "finding": "late_first_seen",
+      "evidence": "gossip",
+      "subject": "timestamps[0]",
+      "gap_s": 18295,
+      "blame_ref": null,
+      "proof": null
+     }
+    ],
+    "tainted": true,
+    "status": "spec",
+    "note": "a report seen later than the claimed time isn't a proof: an honest token may just travel slowly. It's a finding, and a policy may hold the verdict. It becomes a proof with a token log (G13c-3)"
+   }
+  },
+  {
+   "id": "G13c-2",
+   "gap": "G13",
+   "option": "13c, seen before it claims",
+   "what": "Withdrawal stated 2026-12-05T15:21:56.909Z. The call claims 12:00:00 and its tokens are over the invocation (accuracy 1 each). Every case is a packet of the R cases' shape: a grant, an interpretation, the invocation, its effect and the registry's withdrawal, plus the tokens named. Acted 17:00. tsa-1 to tsa-3 all collude: 12:00:05, 12:00:07 and 12:00:09. gossip-v1 signs a report of tsa-1's token digest at 11:00:00, an hour before the token's own t.",
+   "probe_packet": "g13c-2-seen-before-claimed",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "basis": [
+     "key_uncompromised:sag-ctr",
+     "timestamp_honest:tsa-1"
+    ],
+    "ignored": null,
+    "status": "probed",
+    "note": "the report is dropped without a word; the full result is byte for byte G13c-0's"
+   },
+   "proposed": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "basis": [
+     "key_uncompromised:sag-ctr",
+     "tsa_union:1-of-3"
+    ],
+    "findings": [
+     {
+      "finding": "tsa_disagreement",
+      "evidence": "gossip",
+      "blame_ref": [
+       "tsa-1",
+       "gossip-v1"
+      ],
+      "proof": "mp-gossip-1"
+     }
+    ],
+    "misbehavior_proof": {
+     "id": "mp-gossip-1",
+     "rule": "a signed report of a token's digest dated before the token's t less accuracy and the reporter's stated skew",
+     "records": [
+      "timestamps[0]",
+      "the gossip report"
+     ],
+     "against": [
+      "tsa-1",
+      "gossip-v1"
+     ]
+    },
+    "tainted": true,
+    "status": "spec",
+    "note": "a contradiction between two signed records, so a proof (G9c). It names the pair, like a chain proof: either tsa-1 dated the token late or gossip-v1 lied about its clock. 10b marks both suspect until something tells them apart. The union is unchanged, since an earlier existence only tightens"
+   }
+  },
+  {
+   "id": "G13c-3",
+   "gap": "G13",
+   "option": "13c, gossip of a token log's frontier",
+   "what": "gossip-v1 signs, at 13:00, the checkpoint of tsa-1's witnessed token log it fetched then: size 38. A token from tsa-1 later surfaces with index 41 and t 12:00:05.",
+   "today": {
+    "outcome": "none",
+    "status": "spec",
+    "note": "no token log and no gossip record"
+   },
+   "proposed": {
+    "findings": [
+     {
+      "finding": "tsa_disagreement",
+      "evidence": "index",
+      "blame_ref": [
+       "tsa-1"
+      ],
+      "proof": "mp-index-frontier"
+     }
+    ],
+    "status": "spec",
+    "note": "the same proof as G13h-3, with the gossiper as one more holder of the frontier. A colluding set must hide the token from every party that fetched the log between the claimed time and the real one"
+   }
+  },
+  {
+   "id": "G13c-0",
+   "gap": "G13",
+   "option": "13c, control",
+   "what": "Withdrawal stated 2026-12-05T15:21:56.909Z. The call claims 12:00:00 and its tokens are over the invocation (accuracy 1 each). Every case is a packet of the R cases' shape: a grant, an interpretation, the invocation, its effect and the registry's withdrawal, plus the tokens named. Acted 17:00. tsa-1 to tsa-3 all collude: 12:00:05, 12:00:07 and 12:00:09.",
+   "probe_packet": "g13c-0-no-gossip",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "basis": [
+     "key_uncompromised:sag-ctr",
+     "timestamp_honest:tsa-1"
+    ],
+    "ignored": null,
+    "status": "probed",
+    "note": "the packet is G12a-4's"
+   },
+   "proposed": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "basis": [
+     "key_uncompromised:sag-ctr",
+     "tsa_union:1-of-3"
+    ],
+    "note": "G12a-4"
+   }
+  },
+  {
+   "id": "G13d-1",
+   "gap": "G13",
+   "option": "13d, slashable bonds",
+   "what": "tsa-1 posts a bond, held outside AMEP, claimable by a checked misbehavior proof naming it. mp-1 (G9-4) names tsa-1 to tsa-3.",
+   "today": {
+    "outcome": "none",
+    "status": "spec",
+    "note": "misbehavior proofs don't exist yet (G9c)"
+   },
+   "proposed": {
+    "verdict": "unchanged",
+    "tsa_set_member": {
+     "bond": {
+      "ref": "<where the bond is held>",
+      "claimable_by": [
+       "causal",
+       "chain",
+       "beacon",
+       "serial",
+       "epoch",
+       "index",
+       "gossip"
+      ]
+     }
+    },
+    "status": "spec",
+    "note": "AMEP runs no market. It states only that each proof is self-contained and checks offline with the keys, so a bond contract or an arbiter can act on it alone. An intervals finding is never claimable"
+   }
+  },
+  {
+   "id": "G13e-1",
+   "gap": "G13",
+   "option": "13e, a required counterparty floor, missing",
+   "what": "Withdrawal stated 2026-12-05T15:21:56.909Z. The call claims 12:00:00 and its tokens are over the invocation (accuracy 1 each). Every case is a packet of the R cases' shape: a grant, an interpretation, the invocation, its effect and the registry's withdrawal, plus the tokens named. Acted 17:00. tsa-1 to tsa-3 all collude: 12:00:05, 12:00:07 and 12:00:09. The grant requires a counterparty challenge for calls of write_local and above: floor_required {counterparty_challenge: {risk_at_least: write_local}}. The invocation commits to no nonce.",
+   "probe_packet": "g13e-1-required-floor-missing",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "basis": [
+     "key_uncompromised:sag-ctr",
+     "timestamp_honest:tsa-1"
+    ],
+    "ignored": null,
+    "status": "probed",
+    "note": "the grant member is accepted and ignored; the full result is byte for byte G13e-0's"
+   },
+   "proposed": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "counterparty_challenge",
+      "ref": "invocations[0]"
+     }
+    ],
+    "basis": [
+     "key_uncompromised:sag-ctr",
+     "tsa_union:1-of-3"
+    ],
+    "status": "spec",
+    "note": "the grant asked for a floor nobody but the counterparty controls, and the call has none. Total instrument collusion gets nothing here"
+   }
+  },
+  {
+   "id": "G13e-2",
+   "gap": "G13",
+   "option": "13e, the required floor above the tokens",
+   "what": "Withdrawal stated 2026-12-05T15:21:56.909Z. The call claims 12:00:00 and its tokens are over the invocation (accuracy 1 each). Every case is a packet of the R cases' shape: a grant, an interpretation, the invocation, its effect and the registry's withdrawal, plus the tokens named. Acted 17:00. tsa-1 to tsa-3 all collude: 12:00:05, 12:00:07 and 12:00:09. The grant requires the floor, and the invocation commits to the deploy target's nonce from 17:00:00.",
+   "probe_packet": "g13e-2-required-floor-above-tokens",
+   "today": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "agent",
+    "basis": [
+     "beacon_unpredictable:deploy-target-challenge",
+     "key_uncompromised:sag-ctr"
+    ],
+    "ignored": null,
+    "status": "probed",
+    "note": "R2-2: the floor wins and the three tokens pass over without a word"
+   },
+   "proposed": {
+    "outcome": "R2-2's",
+    "basis": [
+     "counterparty_challenge:deploy-target-challenge",
+     "floor_required:met"
+    ],
+    "findings": [
+     {
+      "finding": "tsa_disagreement",
+      "evidence": "causal",
+      "blame_ref": [
+       "tsa-1",
+       "tsa-2",
+       "tsa-3"
+      ],
+      "proof": "mp-1"
+     }
+    ],
+    "tainted": true,
+    "note": "every accepted authority lied, and the counterparty's nonce proves it. The requirement is met, so the verdict is R2-2's"
+   }
+  },
+  {
+   "id": "G13e-3",
+   "gap": "G13",
+   "option": "13e, the required floor, honest",
+   "what": "Withdrawal stated 2026-12-05T15:21:56.909Z. The call claims 12:00:00 and its tokens are over the invocation (accuracy 1 each). Every case is a packet of the R cases' shape: a grant, an interpretation, the invocation, its effect and the registry's withdrawal, plus the tokens named. Acted 12:00.  The grant requires the floor; the nonce is from 11:59:50; honest tokens at 12:00:05, 12:00:07 and 12:00:09.",
+   "probe_packet": "g13e-3-required-floor-honest",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "basis": [
+     "key_uncompromised:sag-ctr",
+     "timestamp_honest:tsa-1"
+    ],
+    "ignored": null,
+    "status": "probed",
+    "note": "the floor is read as a beacon, below the tokens"
+   },
+   "proposed": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "basis": [
+     "key_uncompromised:sag-ctr",
+     "tsa_union:1-of-3",
+     "counterparty_challenge:deploy-target-challenge",
+     "floor_required:met"
+    ]
+   }
+  },
+  {
+   "id": "G13e-4",
+   "gap": "G13",
+   "option": "13e, the counterparty colludes too",
+   "what": "Withdrawal stated 2026-12-05T15:21:56.909Z. The call claims 12:00:00 and its tokens are over the invocation (accuracy 1 each). Every case is a packet of the R cases' shape: a grant, an interpretation, the invocation, its effect and the registry's withdrawal, plus the tokens named. Acted 17:00. tsa-1 to tsa-3 all collude: 12:00:05, 12:00:07 and 12:00:09. The grant requires the floor. The deploy target colludes and signs a nonce dated 11:59:50 at 17:00.",
+   "today": {
+    "outcome": "none",
+    "status": "spec",
+    "note": "as G13e-3: preserved"
+   },
+   "proposed": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "basis": [
+     "key_uncompromised:sag-ctr",
+     "tsa_union:1-of-3",
+     "counterparty_challenge:deploy-target-challenge",
+     "floor_required:met"
+    ],
+    "status": "spec",
+    "note": "still wrong, and this is the floor of any evidence system: every party that could testify, the instruments and the counterparty, agreeing on one story. 13a narrows it further where the relying party saw the record"
+   }
+  },
+  {
+   "id": "G13e-0",
+   "gap": "G13",
+   "option": "13e, control, no requirement",
+   "what": "Withdrawal stated 2026-12-05T15:21:56.909Z. The call claims 12:00:00 and its tokens are over the invocation (accuracy 1 each). Every case is a packet of the R cases' shape: a grant, an interpretation, the invocation, its effect and the registry's withdrawal, plus the tokens named. Acted 17:00. tsa-1 to tsa-3 all collude: 12:00:05, 12:00:07 and 12:00:09.",
+   "probe_packet": "g13e-0-no-requirement",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "basis": [
+     "key_uncompromised:sag-ctr",
+     "timestamp_honest:tsa-1"
+    ],
+    "ignored": null,
+    "status": "probed",
+    "note": "the packet is G12a-4's"
+   },
+   "proposed": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "basis": [
+     "key_uncompromised:sag-ctr",
+     "tsa_union:1-of-3"
+    ],
+    "note": "G12a-4"
+   }
+  },
+  {
+   "id": "G13f-1",
+   "gap": "G13",
+   "option": "13f, hardware-attested epoch keys",
+   "what": "tsa-1's epoch key for 12:00 to 13:00 was generated in an HSM whose attestation, chaining to the vendor's root, says the key can't be exported and is erased at the epoch's end. A token from it dated 12:00:05.",
+   "today": {
+    "outcome": "none",
+    "status": "spec",
+    "note": "no epoch keys (12d) and no attestation member"
+   },
+   "proposed": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "basis": [
+     "key_uncompromised:sag-ctr",
+     "tsa_epoch:tsa-1-e2026120512",
+     "hw_attestation:<vendor>"
+    ],
+    "status": "spec",
+    "note": "hw_attestation:<vendor> replaces 12d's key_destroyed_attested:tsa-1. Trust moves from the authority's word to the vendor's attestation root. relied_on gains the attestation, class hw_attestation, so a broken vendor root recalls every verdict resting on it"
+   }
+  },
+  {
+   "id": "G13f-2",
+   "gap": "G13",
+   "option": "13f, attestation missing or failing",
+   "what": "As G13f-1, but the attestation doesn't chain to a root in the relying party's set.",
+   "today": {
+    "outcome": "none",
+    "status": "spec",
+    "note": "as G13f-1"
+   },
+   "proposed": {
+    "basis": [
+     "tsa_epoch:tsa-1-e2026120512",
+     "key_destroyed_attested:tsa-1"
+    ],
+    "status": "spec",
+    "note": "falls back to 12d: the authority's own destruction statement"
+   }
+  },
+  {
+   "id": "G13g-1",
+   "gap": "G13",
+   "option": "13g, threshold epoch keys",
+   "what": "tsa-1's epoch key is shared 3-of-5 (FROST) among five operators in different domains (T4). Each operator signs its own key_destroyed for its share at the epoch's end.",
+   "today": {
+    "outcome": "none",
+    "status": "spec",
+    "note": "no threshold keys"
+   },
+   "proposed": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "basis": [
+     "key_uncompromised:sag-ctr",
+     "tsa_epoch:tsa-1-e2026120512",
+     "threshold_epoch:3-of-5"
+    ],
+    "status": "spec",
+    "note": "keeping a usable key needs 3 of the 5 to keep their shares, so a false destruction becomes collusion among independent parties, which is A again"
+   }
+  },
+  {
+   "id": "G13g-2",
+   "gap": "G13",
+   "option": "13g, shares in one domain",
+   "what": "As G13g-1, but four of the five shareholders are one operator.",
+   "today": {
+    "outcome": "none",
+    "status": "spec",
+    "note": "no threshold keys"
+   },
+   "proposed": {
+    "basis": [
+     "tsa_epoch:tsa-1-e2026120512",
+     "threshold_epoch:1-of-2"
+    ],
+    "status": "spec",
+    "note": "shares count by domain, as authorities do under T4. Four shares in one domain are one party, which alone holds enough to sign"
+   }
+  },
+  {
+   "id": "G13h-1",
+   "gap": "G13",
+   "option": "13h, dense indices, honest",
+   "what": "Withdrawal stated 2026-12-05T15:21:56.909Z. The call claims 12:00:00 and its tokens are over the invocation (accuracy 1 each). Every case is a packet of the R cases' shape: a grant, an interpretation, the invocation, its effect and the registry's withdrawal, plus the tokens named. Acted 12:00.  tsa-1 signs with a stateful hash-based key (XMSS or LMS). Its token over the invocation uses leaf index 40 at 12:00:05, and its next token, over the effect, uses 41 at 12:00:10. Both are in tsa-1's witnessed index log. Today only as an `index` member on ordinary tokens.",
+   "probe_packet": "g13h-1-dense-indices",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "basis": [
+     "key_uncompromised:sag-ctr",
+     "timestamp_honest:tsa-1"
+    ],
+    "ignored": null,
+    "status": "probed",
+    "note": "the index member is accepted and ignored"
+   },
+   "proposed": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "basis": [
+     "key_uncompromised:sag-ctr",
+     "tsa_union:1-of-1",
+     "tsa_index:tsa-1"
+    ],
+    "status": "spec",
+    "note": "each signature consumes the next leaf, and the log holds every index with its token, densely. No destruction claim is read"
+   }
+  },
+  {
+   "id": "G13h-2",
+   "gap": "G13",
+   "option": "13h, an index reused",
+   "what": "Withdrawal stated 2026-12-05T15:21:56.909Z. The call claims 12:00:00 and its tokens are over the invocation (accuracy 1 each). Every case is a packet of the R cases' shape: a grant, an interpretation, the invocation, its effect and the registry's withdrawal, plus the tokens named. Acted 17:00.  tsa-1's token over the invocation (12:00:05) and its token over the effect (12:00:10) both use leaf index 40.",
+   "probe_packet": "g13h-2-index-reused",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "basis": [
+     "key_uncompromised:sag-ctr",
+     "timestamp_honest:tsa-1"
+    ],
+    "ignored": null,
+    "status": "probed",
+    "note": "nothing notices; the full result is byte for byte G13h-1's"
+   },
+   "proposed": {
+    "outcome": "unresolved",
+    "invariant": "I6",
+    "gaps": [
+     {
+      "need": "ordering",
+      "cause": "quorum_short"
+     }
+    ],
+    "basis": [
+     "key_uncompromised:sag-ctr"
+    ],
+    "findings": [
+     {
+      "finding": "tsa_disagreement",
+      "evidence": "index",
+      "blame_ref": [
+       "tsa-1"
+      ],
+      "proof": "mp-index-reuse"
+     }
+    ],
+    "misbehavior_proof": {
+     "id": "mp-index-reuse",
+     "rule": "two different messages signed under one one-time leaf index",
+     "records": [
+      "timestamps[0]",
+      "timestamps[1]"
+     ],
+     "against": [
+      "tsa-1"
+     ]
+    },
+    "ledger_tokens": [
+     {
+      "ref": "timestamps[0]",
+      "disposition": "contradicted"
+     },
+     {
+      "ref": "timestamps[1]",
+      "disposition": "contradicted"
+     }
+    ],
+    "tainted": true,
+    "status": "spec",
+    "note": "the two tokens alone are the proof, checkable offline by anyone. For XMSS or LMS a reused leaf also leaks enough to forge under it, so the authority can't keep doing it. 10b marks tsa-1 suspect from 12:00:04"
+   }
+  },
+  {
+   "id": "G13h-3",
+   "gap": "G13",
+   "option": "13h, an index above the logged frontier",
+   "what": "Withdrawal stated 2026-12-05T15:21:56.909Z. The call claims 12:00:00 and its tokens are over the invocation (accuracy 1 each). Every case is a packet of the R cases' shape: a grant, an interpretation, the invocation, its effect and the registry's withdrawal, plus the tokens named. Acted 17:00.  tsa-1's index log has a checkpoint at 12:30:00, witnessed, of size 38 (indices 0 to 37), and a stated MMD of 60 s. A token surfaces with index 41 and t 12:00:05.",
+   "today": {
+    "outcome": "none",
+    "status": "spec",
+    "note": "no index log"
+   },
+   "proposed": {
+    "outcome": "unresolved",
+    "invariant": "I6",
+    "gaps": [
+     {
+      "need": "ordering",
+      "cause": "quorum_short"
+     }
+    ],
+    "findings": [
+     {
+      "finding": "tsa_disagreement",
+      "evidence": "index",
+      "blame_ref": [
+       "tsa-1"
+      ],
+      "proof": "mp-index-frontier"
+     }
+    ],
+    "misbehavior_proof": {
+     "id": "mp-index-frontier",
+     "rule": "a token with index i and time t, against a witnessed checkpoint of the authority's index log dated after t + accuracy + MMD whose size is i or less",
+     "records": [
+      "the token",
+      "the checkpoint and its witnessings"
+     ],
+     "against": [
+      "tsa-1"
+     ]
+    },
+    "tainted": true,
+    "status": "spec",
+    "note": "the index wasn't used yet at its claimed time, so the token was made later. To hide it the authority would need the log's witnesses too"
+   }
+  },
+  {
+   "id": "G13h-4",
+   "gap": "G13",
+   "option": "13h, a gap in the indices",
+   "what": "Withdrawal stated 2026-12-05T15:21:56.909Z. The call claims 12:00:00 and its tokens are over the invocation (accuracy 1 each). Every case is a packet of the R cases' shape: a grant, an interpretation, the invocation, its effect and the registry's withdrawal, plus the tokens named. Acted 17:00.  tsa-1's index log holds 37 and then 39, and no entry for 38. The call's only token is tsa-1's index 39, dated 12:00:05.",
+   "today": {
+    "outcome": "none",
+    "status": "spec",
+    "note": "no index log"
+   },
+   "proposed": {
+    "outcome": "unresolved",
+    "invariant": "I6",
+    "gaps": [
+     {
+      "need": "ordering",
+      "cause": "index_gap"
+     }
+    ],
+    "findings": [
+     {
+      "finding": "index_gap",
+      "evidence": "index",
+      "subject": "tsa-1",
+      "missing": [
+       38
+      ],
+      "blame_ref": null,
+      "proof": null
+     }
+    ],
+    "ledger_tokens": [
+     {
+      "ref": "timestamps[0]",
+      "disposition": "ignored",
+      "cause": "index_gap"
+     }
+    ],
+    "tainted": true,
+    "status": "spec",
+    "note": "a gap is a slot held open for a later backdated token, so it's a finding, not a proof. Tokens dated within the gap's span don't count until the authority logs the index as burned (a signed index_skipped entry) or the token for it. A token that later surfaces at 38 is a proof, like G12d-2's seal"
+   }
   }
  ],
  "real_entry": {
@@ -5291,6 +6126,19 @@
     },
     "method": "g12/scan_12e.py with the repository's own Python verifier on v0.3.44"
    }
+  },
+  "G13": {
+   "outcome_moved": {
+    "2d2f391": 0,
+    "88f7e0f": 0
+   },
+   "vectors_with_tokens": 24,
+   "tokens_with_index": 0,
+   "grants_with_floor_required": 0,
+   "vectors_with_a_counterparty_nonce": 9,
+   "keyset_members_for_rp_instruments_attestation_threshold_or_stateful_keys": 0,
+   "note": "13e moves only grants that opt in, and none does; the 9 vectors with a nonce keep their reading. No vector has an anchor record, a gossip report or an index log",
+   "method": "g13/scan_g13.py over vectors/positive and vectors/must-reject (5 packet_text vectors skipped), on both trees"
   }
  },
  "tsa_rules": {
@@ -5390,5 +6238,35 @@
   "trust": "that destruction really happened. It is attested, not provable: a key copied before the statement can't be told apart until one of its tokens surfaces",
   "basis": "tsa_epoch:<epoch kid>, key_destroyed_attested:<authority>",
   "status": "follow-up"
+ },
+ "total_collusion_rules": {
+  "floor": "the floor no evidence system can go below is collusion of every party that could testify: the instruments, the counterparty and the relying party's own instruments. Below that, there is no independent witness to the past",
+  "13a_rp_instrument": "a relying party may put its own log, witness or time-stamp authority in its accepted set. Under 12a total collusion must include it. Basis rp_instrument:<kid>, or rp_instrument:none where it holds no record. Only for records the relying party saw at the time; for anyone else it's an ordinary authority (R4)",
+  "13b_consensus_anchor": "an anchor record {kind: anchor, chain, slot, block_root, digest_path, finality}. Not-after genesis + slot x 12 s + 12 s for the Ethereum beacon chain. Counted only with a checked finality proof; otherwise ignored, cause not_final. Basis anchor_time:ethereum:<slot>, finality:ethereum. A class of its own under 12a",
+  "13c_gossip": "verifiers and relying parties publish signed reports {token digest, their own t}, and signed views of authorities' token-log checkpoints. A report dated before the token's t less accuracy and skew is a proof against the pair (evidence gossip). A report later than the claimed time is a finding late_first_seen, never a proof. A gossiped frontier below the token's index is G13h-3's proof",
+  "13d_bonds": "AMEP runs no market. Its misbehavior proofs are self-contained and check offline with the keys, so a bond may name the proof rules it pays out on. An intervals finding is never claimable. Optional TSA-set member bond {ref, claimable_by}",
+  "13e_floor_required": "a grant member floor_required {counterparty_challenge: {risk_at_least | class | value_at_least}}. A call in scope without a committed counterparty nonce is unresolved (I7), need counterparty_challenge. With one, basis floor_required:met. The residual is then collusion of the instruments with the counterparty"
+ },
+ "key_destruction_rules": {
+  "13f_hw_attestation": "an epoch key generated in an HSM or TEE that attests it is non-exportable and erased at the epoch's end. The TSA set holds the vendor's attestation roots. Basis hw_attestation:<vendor> instead of key_destroyed_attested:<authority>, and relied_on gains the attestation, class hw_attestation",
+  "13g_threshold": "an epoch key shared t-of-n (FROST) among operators of different domains (T4). Shares count by domain. Basis threshold_epoch:<t>-of-<domains>. A false destruction then needs t independent shareholders",
+  "13h_index_binding": "the authority signs with a stateful hash-based scheme (XMSS, RFC 8391, or LMS, RFC 8554). Each token carries its leaf index, and the authority logs every index with its token in a witnessed log (R3), densely, with a stated MMD. A token without an index from an index-bound authority doesn't count",
+  "13h_proofs": "index_reuse: two different messages under one index. index_frontier: a token with index i and time t against a witnessed checkpoint dated after t + accuracy + MMD with size i or less. Both evidence index, both proofs (9c), both feed 10b",
+  "13h_gap": "an index missing from the log below its frontier is a finding index_gap, not a proof. Tokens of that authority dated in the gap's span are ignored, cause index_gap, until the index is logged as burned or its token is logged. A token that surfaces at a gap index is a proof",
+  "13h_trust": "no destruction claim is read. What's trusted is that the authority and every witness of its index log don't all collude, which is A again",
+  "basis": "tsa_index:<authority>"
+ },
+ "g13_decision": {
+  "decided_by_maintainer": [
+   "13h for a false key-destruction claim",
+   "13a plus 13e for high-impact calls"
+  ],
+  "optional": [
+   "13b, an extra instrument class",
+   "13f and 13g, where an authority can't use stateful signatures"
+  ],
+  "follow_up": [
+   "13c and 13d, ecosystem follow-ups"
+  ]
  }
 }

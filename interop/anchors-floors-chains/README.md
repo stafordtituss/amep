@@ -1,12 +1,13 @@
 # Anchors, floors and chain links: expected results first (proposed for v0.3.46)
 
-This folder holds the expected results for a proposed suite v0.3.46, before any spec, package, vector or verifier change. They cover twelve gaps:
+This folder holds the expected results for a proposed suite v0.3.46, before any spec, package, vector or verifier change. They cover thirteen gaps:
 - G1 to G5 come from sebbi.pro's anchored receipt (`interop/scitt/sebbi-anchored`, PR #242);
 - G6 comes from AMEP's readings of ADAE's delegation vectors (DEL-005 and DEL-006);
 - G7 comes from the independent AIRDATA witness node (`interop/airdata-witness`, PR #244);
 - G8 comes from the TypeScript and Python cross-check of the MCP call-statements extension on agents-ig#31 (clarification 5);
 - G9 to G11 come from AMEP's own readings of the R2, R3 and R4 probes below (R2-2, R3-1b, R4-1);
-- G12 comes from AMEP's own reading of what T1 to T5, R1 to R4 and G9 to G11 still leave open (R3-1a, G10-1b, G10-4).
+- G12 comes from AMEP's own reading of what T1 to T5, R1 to R4 and G9 to G11 still leave open (R3-1a, G10-1b, G10-4);
+- G13 comes from AMEP's own reading of the two residuals G12 leaves (G12a-4, G12d-2).
 
 `expected.json` has every case, with its result today and as proposed, the readings for the real sebbi.pro entry, the findings, and the impact on the existing suite.
 
@@ -17,6 +18,8 @@ Each case marked `probed` was run as a throwaway packet on both reference verifi
 The impact scan ran every suite vector on an instrumented copy of the Python verifier, kept outside the repository, with each proposed rule switched on. G6 was applied to the results of both verifiers, which agree on every vector. G9 to G11 add members to a result and move no outcome, so their scan counts records, dropped tokens and lifecycle members over every vector with the repository's own Python verifier.
 
 G12's 10 new packets, and the 2 it reuses, were run the same way, on both verifiers and both trees, and all of them agreed. 12a was also run on instrumented copies of the Python verifier of both trees, kept in the probe directory, with the union switched on. They give the outcomes under proposed for G12a-1 to G12a-5, and the two trees agree on all 35 G12, T and R packets. The impact scan for 12a ran every suite vector on those copies, with and without the union.
+
+G13's 12 packets were run the same way, on both verifiers and both trees, and all of them agreed. They were also run on G12's instrumented copies, with the union switched on, which give the outcome under proposed for G13a-1 and G13a-2. Most of G13 is spec: anchors on a proof-of-stake chain, gossip reports, bonds, epoch keys and index logs can't be written as packets today. Where a packet can carry a stand-in (a gossip report as an uncited beacon, a floor requirement as a grant member, a leaf index as a token member), it shows that today's verifiers drop it without a word.
 
 ## Decisions, least sure first
 
@@ -199,6 +202,36 @@ Two limits. A `revoked_at` set when a lie is found catches only tokens minted af
 
 What's left, plainly: every accepted authority colluding, with no other instrument and no counterparty floor, or a `key_destroyed` statement that is false. Destruction is attested, not provable: a key copied before the statement can't be caught until one of its tokens surfaces. The basis names what the verdict trusted in both cases.
 
+**13. When every authority colludes, and keys that can't be quietly kept (G13).**
+
+G12 leaves two things open. (A) Every accepted time instrument colluding at once, with no counterparty floor (G12a-4). (B) A false `key_destroyed` statement under 12d's epochs: a key copied before the statement can't be caught until one of its tokens surfaces (G12d-2).
+
+First, the floor. No evidence system can go below collusion of every party that could testify: the instruments, the counterparty, and the relying party's own instruments. Below that, there's no independent witness to the past left to ask. So the aim for A isn't to close it. It's to put more parties, and different kinds of party, inside "every", and to make the relying party one of them where it can.
+
+For A, five options, each with cases:
+- **13a, the relying party in the set.** A relying party may put its own instrument in its accepted set: its own log, witness or time-stamp authority. Under 12a's union, total collusion then has to include the relying party itself. In G13a-1 the three colluders from G12a-4 are joined by tsa-rp, which stamped the call at 17:00:11 when the relying party first saw it, and the call is `unresolved` instead of wrongly `preserved`. The basis says `rp_instrument:tsa-rp`. The limit: it only works for records the relying party saw at the time. In G13a-2 it never stamped the record, the basis says `rp_instrument:none`, and the verdict is still G12a-4's. And for any other relying party, tsa-rp is just one more authority (G13a-3).
+- **13b, consensus-time anchors.** An anchor in a finalized proof-of-stake chain gives a not-after bound set by consensus. An Ethereum beacon-chain slot's time is fixed by genesis + slot x 12 s, and changing a finalized block needs a third of the stake to be slashed. So the collusion cost is economic and public, unlike Bitcoin's header-time convention (decision 1). The record is `{kind: anchor, chain, slot, block_root, digest_path, finality}`, where `finality` references a finality proof. The basis names what it rests on, `anchor_time:ethereum:<slot>` and `finality:ethereum`. A block that isn't finalized is `ignored`, cause `not_final` (G13b-2). G13b-3 is G12a-4 with a finalized anchor at 17:00:24, and it's caught.
+- **13c, token gossip.** Verifiers and relying parties publish the token digests they've seen, each with their own signed local time, as CT gossip does. A colluding set that backdates then has to hide the token from every gossiping party that saw it later than it claims. A report seen before a token's claimed time is a contradiction between two signed records, so it's a G9c proof, naming the pair (G13c-2). A report seen much later is only a finding, `late_first_seen`, since an honest token can just travel slowly (G13c-1). Gossip of a token log's checkpoint is stronger: it's G13h-3's proof with one more holder of the frontier (G13c-3).
+- **13d, slashable bonds.** An authority posts a bond that a checked misbehavior proof (G9c) can claim. AMEP doesn't run the market. It only states that its proofs are self-contained and check offline with the keys, so they're slash-ready. An intervals finding is never claimable (G13d-1).
+- **13e, a counterparty floor required for high-impact calls.** A grant may require R2's counterparty challenge for calls of a stated class or value: `floor_required {counterparty_challenge: {risk_at_least | class | value_at_least}}`. A call in scope with no nonce is `unresolved` (I7), need `counterparty_challenge` (G13e-1). With one, even total instrument collusion can't backdate below the counterparty's fresh nonce (G13e-2), and the basis says `floor_required:met`. The residual becomes collusion between the instruments and the counterparty (G13e-4).
+
+For B, three options, each with cases:
+- **13f, hardware-attested epoch keys.** The epoch key is generated in an HSM or TEE that attests it can't be exported and is erased at the epoch's end. Trust moves from the authority's word to the vendor's attestation root, named in the basis as `hw_attestation:<vendor>` (G13f-1). Without a valid attestation it falls back to 12d (G13f-2).
+- **13g, threshold epoch keys.** The epoch key is split across n independent operators, with threshold signatures such as FROST. Keeping a usable key needs t of them to keep their shares, so B reduces to A's collusion among independent parties (G13g-1). Shares count by domain, as authorities do under T4 (G13g-2).
+- **13h, index-time binding with stateful hash-based signatures.** The authority signs with XMSS or LMS (RFC 8391, RFC 8554). Each signature uses a one-time leaf index that only grows, and the authority logs every index with its token in a witnessed log (R3), densely, with no gaps. A backdated token then has two choices, and both get caught. It can reuse an index, which puts two messages under one one-time key: a public, self-contained proof (G13h-2). Or it can use an index not yet logged at its claimed time, which the witnessed log contradicts (G13h-3). So backdating becomes detectable from public records without trusting any destruction claim. A gap in the indices is a finding, not a proof, and tokens dated in the gap's span don't count until it's explained (G13h-4), since a gap is exactly the slot a later backdated token would use.
+
+What the probes show today: none of this is read. tsa-rp's token, two gossip reports, a grant's `floor_required` and a reused `index` each leave the full result byte for byte the same as without them, on both verifiers and both trees. G13e-2 is R2-2: the floor wins and the three lying tokens pass over without a word.
+
+`expected.json` has the exact rules under `total_collusion_rules` and `key_destruction_rules`.
+
+**Decided by the maintainer: 13h for B, and 13a plus 13e for high-impact calls.**
+- 13h is the strongest answer to B. It doesn't ask anyone to believe a key was destroyed. It turns the key's own state into a sequence anyone can check, and a reused leaf in XMSS or LMS also leaks enough to forge under it, so an authority can't keep doing it quietly. What it trusts is that the authority and every witness of its index log don't all collude, which is A again. The cost is stateful signing, which needs care on failover, since an accidental reuse reads as misbehavior. That's the right reading: the key's state is broken either way.
+- 13a plus 13e for high-impact calls. 13a costs the relying party one instrument it runs itself, and 13e costs one nonce from the counterparty. Together they put the relying party and the counterparty inside "every", which is as far down as evidence goes.
+
+**Optional:** 13b, as an extra instrument class whose collusion cost is public; and 13f and 13g, where an authority can't use stateful signatures. **Follow-ups:** 13c and 13d, which need an ecosystem (gossiping verifiers, a bond market) rather than a spec change.
+
+What's left, plainly: every party that could testify colluding at once, the instruments, the counterparty and, where it saw the record, the relying party's own instrument. Under 13h, add every witness of the authority's index log. That's the floor, and the basis names every party a verdict rests on, so a relying party can see how close to it a verdict sits.
+
 ## Cases
 
 | Case | Option | Today | Proposed | |
@@ -315,6 +348,30 @@ What's left, plainly: every accepted authority colluding, with no other instrume
 | G12d-2 | 12d, surfaces after destruction | `preserved`; the same packet as G12d-1 | `unresolved` (I6), need `token_existence`; `epoch_key_retained` against tsa-1 | probed (today) |
 | G12d-3 | 12d, logged before destruction | `preserved`; result identical to G12d-1 | `preserved`, basis `token_existence` | probed |
 | G12e-1 | 12e, G10-4 | `interval_basis` without tsa-1 to tsa-3 or sag-ctr | `relied_on` names all eight; `interval_basis` derived, unchanged | probed |
+| G13a-1 | 13a, the relying party's own authority stamped it | `preserved`, on tsa-1; result identical to G13a-2 | `unresolved` (I6), need `ordering`, basis `tsa_union:1-of-4`, `rp_instrument:tsa-rp` | probed, instrumented |
+| G13a-2 | 13a, the relying party never saw it | `preserved` | `preserved`, still wrong, basis `rp_instrument:none`: the limit | probed, instrumented |
+| G13a-3 | 13a, read by another relying party | none | tsa-rp counts only if in their set | spec |
+| G13b-1 | 13b, a finalized beacon-chain anchor | stand-in `preserved`, as one adapter's token | `preserved`, basis `anchor_time:ethereum:<slot>`, `finality:ethereum` | probed (today) |
+| G13b-2 | 13b, not finalized | none | `ignored`, `not_final` | spec |
+| G13b-3 | 13b, G12a-4 with a later finalized anchor | none | `unresolved` (I6), need `ordering`, cause `instrument_disagreement` | spec |
+| G13c-1 | 13c, first seen five hours late | `preserved`; the reports dropped, result identical | `preserved`, finding `late_first_seen`, `tainted`, no proof | probed (today) |
+| G13c-2 | 13c, seen before it claims | `preserved`; the report dropped, result identical | `preserved`; proof against tsa-1 and gossip-v1, `tainted` | probed (today) |
+| G13c-3 | 13c, a gossiped log frontier | none | G13h-3's proof | spec |
+| G13c-0 | control | `preserved` | `preserved`, G12a-4 | probed |
+| G13d-1 | 13d, a bond | none | no verdict change; proofs check offline, so they're claimable | spec |
+| G13e-1 | 13e, floor required, none given | `preserved`; the member ignored, result identical | `unresolved` (I7), need `counterparty_challenge` | probed (today) |
+| G13e-2 | 13e, floor required, above all three tokens | `violated` (I6), on the nonce; tokens passed over | R2-2's verdict; causal proof against all three, `floor_required:met` | probed |
+| G13e-3 | 13e, floor required, honest | `preserved` | `preserved`, `floor_required:met` | probed |
+| G13e-4 | 13e, the counterparty colludes too | none | `preserved`, still wrong: the floor of any evidence system | spec |
+| G13e-0 | control, no requirement | `preserved` | `preserved`, G12a-4 | probed |
+| G13f-1 | 13f, hardware-attested epoch key | none | `preserved`, basis `hw_attestation:<vendor>` | spec |
+| G13f-2 | 13f, attestation fails | none | falls back to `key_destroyed_attested` | spec |
+| G13g-1 | 13g, a 3-of-5 threshold epoch key | none | `preserved`, basis `threshold_epoch:3-of-5` | spec |
+| G13g-2 | 13g, four shares in one domain | none | `threshold_epoch:1-of-2` | spec |
+| G13h-1 | 13h, dense indices | `preserved`; `index` ignored | `preserved`, basis `tsa_index:tsa-1` | probed (today) |
+| G13h-2 | 13h, an index reused | `preserved`; result identical to G13h-1 | `unresolved` (I6); proof `index_reuse` against tsa-1 | probed (today) |
+| G13h-3 | 13h, an index above the logged frontier | none | `unresolved` (I6); proof `index_frontier` against tsa-1 | spec |
+| G13h-4 | 13h, a gap in the indices | none | `unresolved` (I6), cause `index_gap`; finding, no proof | spec |
 
 ## The real entry at T1 to T4
 
@@ -351,6 +408,7 @@ There are 925 vectors on main and 982 on v0.3.44. These would move:
 - **G8**: none, on either tree and under either reading of 8c-2. The one vector with a completed/0 statement, `call-statement-says-a-call-that-executed-was-never-dispatched`, keeps its result.
 - **G9 to G11**: no outcome moves. Every vector gains a ledger, 925 on main (5,597 entries) and 982 on v0.3.44 (5,951). Today 24 (32) carry `ignored`, which lists only some records. One vector, `time--the-call-s-timestamp-is-from-the-revoker-s-own-operator`, drops a token for its operator without saying so, and gains an `ignored` entry, cause `no_standing`. No vector has a token below a floor its record commits to, so none gains a finding. No time-stamp or beacon key in `vectors/keys.json` has a lifecycle member, so G10 moves nothing.
 - **G12**: no outcome moves, on either tree. Under 12a, 6 vectors have two instrument bounds on one side, all a log's own time and its witnesses' quorum time on one revocation. One of them, `time-bounds--the-issuer-s-time-is-stated-to-the-minute--so-it-may-be-later-than-the-effect`, stays `unresolved` (I6) and names `witness_quorum_time` instead of `log_time_honest` in its basis. No vector has two tokens over one record, so 12b changes no finding, and with no lifecycle member on an instrument key, 12c moves nothing. Under 12e, the 7 vectors on v0.3.44 that pin `interval_basis` keep it, and 10 gain `relied_on` entries it leaves out: 7 for a time-stamp authority, 1 for a beacon and 6 for another key the basis names.
+- **G13**: none, on either tree. 24 vectors carry tokens, and none has a leaf index. No grant has `floor_required`, so 13e moves nothing; the 9 vectors with a counterparty nonce keep their reading. No vector has an anchor on a proof-of-stake chain, a gossip report or an index log, and no key in `vectors/keys.json` has a relying-party, attestation, threshold or stateful-key member.
 
 ## What sebbi.pro would need to publish
 
