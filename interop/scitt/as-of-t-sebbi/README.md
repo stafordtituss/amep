@@ -42,18 +42,27 @@ Both implementations apply one rule to the anchor, and give the same answers at 
 
 ## The anchored receipt, checked separately
 
-sebbi.pro changed its receipts the same day, so that one file now carries its own Bitcoin anchor (`anchored-receipt.json`, SHA-256 `659fcec4…a57f`, as served on 20 December 2026). `check_anchored.py` checks it with the standard library only, written separately from sebbi.pro's own verifier:
+sebbi.pro changed its receipts the same day, so that one file now carries its own Bitcoin anchor (`anchored-receipt.json`, as served on 20 December 2026). `check_anchored.py` checks it with code written separately from sebbi.pro's own verifier. It uses the standard library, plus `cryptography` for the Ed25519 step:
 
 ```
-python3 -I check_anchored.py anchored-receipt.json bb8c0ccad363623306b3ae3ea38e04104238bc3b7b18d3fb18cff18dc064e1ab
+python3 -I check_anchored.py anchored-receipt.json bb8c0ccad363623306b3ae3ea38e04104238bc3b7b18d3fb18cff18dc064e1ab sebbi-scitt-keys.cbor
 ```
 
-All checks pass:
+All 15 checks pass:
 1. The statement's SHA-256 is the entry id.
 2. The chain block's `audit_hash` recomputes, and the block names the entry, MMR index 11473 and the leaf.
-3. The RFC 9162 path reaches the root committed to Bitcoin.
-4. The OpenTimestamps proof, replayed op by op, reaches a Bitcoin attestation for block 979731 whose digest is that block's merkle root (`bb8c0cca…e1ab`, the same on mempool.space and blockstream.info). The header time is 2026-12-11T23:08:17Z.
+3. **The MMR receipt** (draft-ietf-scitt-receipts-mmr-profile-01):
+   - the leaf value recomputes from the statement by the -01 formula (Section 4, empty ts-leaf-data);
+   - `included_root` gives the peak (Section 6.2);
+   - the receipt's Ed25519 signature verifies over that peak;
+   - the key is the one sebbi.pro publishes at `/.well-known/scitt-keys` (`sebbi-scitt-keys.cbor`), with a matching kid.
+4. The RFC 9162 path from the chain block reaches the root committed to Bitcoin.
+5. The OpenTimestamps proof, replayed op by op, reaches a Bitcoin attestation for block 979731 whose digest is that block's merkle root (`bb8c0cca…e1ab`, the same on mempool.space and blockstream.info). The header time is 2026-12-11T23:08:17Z.
 
-What it doesn't check: the MMR receipt's own root and its Ed25519 signature. One detail worth recording: the RFC 9162 leaf is the audit hash as lowercase hex text, not its 32 bytes.
+A copy with one flipped bit in the receipt signature, the chain block or the path fails at that step.
+
+Two details worth recording:
+- The RFC 9162 leaf is the audit hash as lowercase hex text, not its 32 bytes.
+- The MMR leaf follows the -01 formula, although the draft's implementation status (Appendix C, 29 November) lists sebbi.pro as not yet implementing it.
 
 With B = 2026-12-11T23:08:17Z, AMEP's answers from this file alone are T1, T2 and T3 not established, and T4 held (Section 5.12.8, accuracy 7200 s). sebbi.pro reports T2 and T3 as undecidable, which is the same evidence under a different label.

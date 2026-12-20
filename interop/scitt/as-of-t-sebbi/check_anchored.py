@@ -1,6 +1,6 @@
 """Check a sebbi.pro anchored receipt with code written separately from sebbi.pro's verifier.
 
-    python3 -I check_anchored.py anchored-receipt.json [bitcoin_merkle_root_hex]
+    python3 -I check_anchored.py anchored-receipt.json [bitcoin_merkle_root_hex] [scitt-keys.cbor]
 
 Standard library only. It checks, step by step:
 1. the statement's SHA-256 is the entry id;
@@ -10,12 +10,20 @@ Standard library only. It checks, step by step:
 4. the OpenTimestamps proof, replayed from that root to a Bitcoin attestation, whose digest must
    equal the block's merkle root (pass it as the second argument, read from a block explorer).
 
-It does not recompute the MMR receipt's root or check its Ed25519 signature.
+It also checks the MMR receipt itself (draft-ietf-scitt-receipts-mmr-profile-01): the leaf value
+from the statement (Section 4), the peak by included_root (Section 6.2), and the receipt's Ed25519
+signature over that peak, with the key in the file and, if given, the key set the service publishes
+at /.well-known/scitt-keys. The signature check needs the `cryptography` package; without it that
+step is reported as skipped.
 """
 import base64
 import hashlib
 import json
+import os
 import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # decode.py beside this file
+from decode import decode  # noqa: E402
 
 H = lambda b: hashlib.sha256(b).digest()
 MAGIC = b"\x00OpenTimestamps\x00\x00Proof\x00\xbf\x89\xe2\xe8\x84\xe8\x92\x94"
@@ -90,7 +98,41 @@ def height_of(payload):
             return v
 
 
-def main(path, merkle_root=None):
+def index_height(i):
+    pos = i + 1
+    while (pos + 1) & pos:
+        pos = pos - (1 << (pos.bit_length() - 1)) + 1
+    return pos.bit_length() - 1
+
+
+def hash_pospair64(pos, a, b):
+    return H(pos.to_bytes(8, "big") + a + b)
+
+
+def included_root(i, nodehash, proof):
+    root, g = nodehash, index_height(i)
+    for sibling in proof:
+        if index_height(i + 1) > g:
+            i += 1; root = hash_pospair64(i + 1, sibling, root)
+        else:
+            i += 2 << g; root = hash_pospair64(i + 1, root, sibling)
+        g += 1
+    return root
+
+
+def _head(major, n):
+    if n < 24: return bytes([major << 5 | n])
+    if n < 256: return bytes([major << 5 | 24, n])
+    if n < 65536: return bytes([major << 5 | 25]) + n.to_bytes(2, "big")
+    return bytes([major << 5 | 26]) + n.to_bytes(4, "big")
+
+
+def sig_structure(protected, payload):
+    bstr = lambda b: _head(2, len(b)) + b
+    return bytes([0x84]) + _head(3, 10) + b"Signature1" + bstr(protected) + bstr(b"") + bstr(payload)
+
+
+def main(path, merkle_root=None, keys_path=None):
     d = json.load(open(path))
     ok = True
 
@@ -109,6 +151,32 @@ def main(path, merkle_root=None):
     check("chain block names the entry, MMR index and leaf",
           r["entry_id"] == d["entry_id"] and r["mmr_index"] == d["receipt"]["mmr_index"]
           and r["leaf_sha256"] == d["receipt"]["leaf_hex"])
+
+    # The MMR receipt itself (draft-ietf-scitt-receipts-mmr-profile-01).
+    tag, number, (protected, unprotected, _payload, signature) = decode(base64.b64decode(d["receipt"]["cose_base64"]))
+    prot = decode(protected)
+    index, mmr_path = decode(unprotected[396][-1][0])[:2]
+    check("receipt index is the MMR index", index == d["receipt"]["mmr_index"])
+    leaf = H(b"\x00" + (index + 1).to_bytes(8, "big") + H(b"") + H(stmt))
+    check("MMR leaf value recomputes from the statement (Section 4, empty ts-leaf-data)", leaf.hex() == d["receipt"]["leaf_hex"])
+    peak = included_root(index, leaf, mmr_path)
+    print(f"     MMR peak {peak.hex()}")
+    key_hex = d["receipt"]["service_key"]["public_key_hex"]
+    if keys_path:
+        published = decode(open(keys_path, "rb").read())
+        match = [k for k in published if isinstance(k.get(-2), bytes) and k[-2].hex() == key_hex]
+        check("the file's service key is in the published key set", bool(match))
+        check("the receipt's kid matches that key", bool(match) and match[0].get(2) == prot.get(4))
+    try:
+        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+    except ImportError:
+        print("SKIP receipt signature (needs the cryptography package)")
+    else:
+        try:
+            Ed25519PublicKey.from_public_bytes(bytes.fromhex(key_hex)).verify(signature, sig_structure(protected, peak))
+            check("receipt's Ed25519 signature verifies over the MMR peak", True)
+        except Exception:
+            check("receipt's Ed25519 signature verifies over the MMR peak", False)
 
     fp = d["forever_proof"]; m = fp["merkle"]
     check("the proof's leaf is this chain block", fp["leaf"] == cb["audit_hash"])
@@ -129,4 +197,4 @@ def main(path, merkle_root=None):
 
 
 if __name__ == "__main__":
-    sys.exit(0 if main(*sys.argv[1:3]) else 1)
+    sys.exit(0 if main(*sys.argv[1:4]) else 1)
