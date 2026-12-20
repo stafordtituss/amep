@@ -22,7 +22,7 @@ Writing AMEP's readings of SendGuard's outbound-email cases ([stafordtituss/amep
 | `subject` | yes | `"resource"`, the call's declared resource (the recipient), or `{"id": <identifier>}`, a fixed party (the sending mailbox). |
 | `log` | no | The id of a log (5.12.7) the source's statuses are kept in. |
 
-On a grant it sits in `claims` on purpose. A v0.3 verifier that doesn't implement it reads an unknown claim member and returns `unresolved` (I7), `verifier_support` (Section 16) [A24, A25]. On an approval it is an unknown member, which today's verifiers must ignore, so they read `preserved` [A03]. A deployment whose verifiers may lag puts its conditions on the grant. Conditions from every grant on the chain apply together, so a delegation can add one and can't drop one. Outside AMEP 0.3 both are malformed, as `max_total` is (5.10.3) [A27].
+On a grant it sits in `claims` on purpose. A v0.3 verifier that doesn't implement it reads an unknown claim member and returns `unresolved` (I7), `verifier_support` (Section 16) [A24, A25]. On an approval it would be an unknown member, which today's verifiers must ignore, so they would read `preserved` [A03, D12]. So an approval with conditions binds its effect with `conditional_effect_digest` instead of `effect_digest` (next to last section). Conditions from every grant on the chain apply together, so a delegation can add one and can't drop one. Outside AMEP 0.3 both are malformed, as `max_total` is (5.10.3) [A27].
 
 **`condition_status`** (packet member `condition_statuses`), signed by a key with the new role `condition`:
 
@@ -113,6 +113,14 @@ Draft PR #219 (`interop/uc10-conditional-authority`) puts conditions on a grant'
 - **AMEP's own #219.** Conditions on a grant's inputs (UC-10 on w3c-cg/aikr-trust#21). See where Fix A differs, above.
 
 **What is new here**, as far as I found: a named, signed, portable condition, chosen by the approver or the grantor, whose missing staple is itself the violation, checked afterwards by any verifier, with blame, and with the source's own contradiction detected.
+
+## Verifiers that predate conditions
+
+Section 16 makes an unknown member change nothing, which is the right rule for extensions and the wrong one for a member that narrows what an approval covers. Three mechanisms, cases D01 to D22:
+
+1. **`conditional_effect_digest`** [D01 to D12]. An approval with `conditions` carries it in place of `effect_digest`, and never beside it (`conditional_effect_digests` in place of `effect_digests`). It is SHA-256 over `AMEP-v0.3` 0x00 `conditional_effect` 0x00 and the same canonical body, so it never equals an `effect_digest`. A deployed verifier finds neither digest it knows, and 5.10's footnote 2 makes the approval malformed: `unresolved` (I7), need `approval`, probed in both packages at v0.3.0, v0.3.9 and v0.3.43. Stripping the conditions breaks the approver's signature [D08]. The precedent, a capped approval leaving the amount out of its digest, lands old verifiers on `violated` instead, which would accuse every conforming sender. The JavaScript package before v0.3.0 does give `violated` here, the behavior footnote 2 records.
+2. **`crit`** [D13 to D19], after RFC 7515, Section 4.1.11: a record lists the members a verifier must implement to read it, and one that doesn't returns `unresolved` (I7), need `verifier_support`, with `member`. It helps from v0.3.45 on, not before. Unlike RFC 7515 it may list core members, since AMEP's arrive over suite versions, and it may not list `x-` members, which never change an outcome.
+3. **The suite in the verdict record** [D20 to D22]. Records (10.8) name the packet and the key set, and optionally the implementation, but not the suite whose rules were applied. A `suite` member, and a table of `kind.member` to the version that introduced it (which #209's suite manifests could cover), let a relying party with the packet reject a record from a suite older than a member the packet uses, without trusting the verifier.
 
 ## Open questions
 

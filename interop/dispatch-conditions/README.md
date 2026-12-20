@@ -6,7 +6,7 @@ The SendGuard readings for [stafordtituss/amep#238](https://github.com/stafordti
 - **An undescribed approver key passes.** An executor that re-signs an approval with a key the key set says nothing about gets `preserved`, because 5.10.1 decides standing only where it is stated.
 - **A two-hour band after every approval.** Without a declared `clock_skew`, any send within about 2 hours of the approval's `issued_at` reads `unresolved` (I8), ordering.
 
-This folder fixes the expected results for three proposed fixes before any spec text, packet or verifier change, so they can be reviewed first. The rules are in [`docs/research/dispatch-conditions.md`](../../docs/research/dispatch-conditions.md). The 54 cases are in `expected.json`. Each gives what both reference packages return today beside the proposed reading. Every `today` was run on a throwaway packet through `packages/python` and `packages/js`, and the two agree on all 54.
+This folder fixes the expected results for three proposed fixes before any spec text, packet or verifier change, so they can be reviewed first. The rules are in [`docs/research/dispatch-conditions.md`](../../docs/research/dispatch-conditions.md). The 76 cases are in `expected.json`. Each gives what both reference packages return today beside the proposed reading. For 73 of them, `today` was run on a throwaway packet through `packages/python` and `packages/js`, and the two agree on all 73. The other 3 (D20 to D22) are about a relying party reading a verdict record, and are read from the spec.
 
 ## The three fixes
 
@@ -75,7 +75,7 @@ This folder fixes the expected results for three proposed fixes before any spec 
 | C11 | cited, undescribed approver key | unresolved (I8), ordering | **unresolved** (I7), `approval`, `standing_unknown` |
 | C12 | cited staple dated 2 s after the call | preserved | preserved |
 
-54 cases: 15 preserved, 22 violated, 17 unresolved. 29 move outcome or invariant from today. Each row's setup and reasoning are in `expected.json`.
+The A, B and C cases: 15 preserved, 22 violated, 17 unresolved, and 29 move outcome or invariant from today. The D cases are in the next section. Each row's setup and reasoning are in `expected.json`.
 
 ## Decisions to review
 
@@ -93,7 +93,32 @@ Least sure first.
 10. **The one moving vector gets a controller in `vectors/keys.json`,** not a new packet (see below).
 11. **Refused calls aren't charged (A02).** A condition is an effect finding (5.13.3 rule 2).
 12. **The gate's staples blame the host (A26),** as for withdrawals (5.10.2 rule 2) and revocation staples (5.12.6).
-13. **Today's verifiers ignore an approval's conditions (A01 to A23 read `preserved`),** while a grant's conditions fail closed (A24, A25). An unknown approval member must not change the outcome (Section 16), so nothing on the approval side can fix that for verifiers already deployed. A deployment whose verifiers may lag puts its conditions on the grant.
+13. **Conditions need `conditional_effect_digest` (D12).** It is what lets a verifier that predates conditions read A01 to A23 as `unresolved` instead of `preserved`. The price is that it can't tell a conforming send from a violation either (D05) until a newer verifier reads the packet.
+
+## Verifiers that predate conditions
+
+Section 16 says an unknown member must not change an outcome, so a verifier from before conditions ignores an approval's `conditions` and reads A01 to A23 as `preserved`, fail-open sends included. Grant conditions already fail closed (A24, A25). Three mechanisms, cases D01 to D22:
+
+**1. An approval that a deployed verifier can't read as unconditioned (D01 to D12).** An approval with `conditions` binds its effect with `conditional_effect_digest`, never `effect_digest`. It is computed over the same body, with the bytes `AMEP-v0.3` 0x00 `conditional_effect` 0x00 in front, so it can never equal an `effect_digest`. A deployed verifier then finds neither `effect_digest` nor `effect_digests`, which 5.10 footnote 2 makes malformed. Probed:
+
+| Packet | Python and JS today (v0.3.43) |
+|---|---|
+| conforming send, approval needed or not (D01, D02) | unresolved (I7), need `approval` |
+| fail-open send, approval needed or not (D03, D04) | unresolved (I7), need `approval` |
+| bound to another body (D05), capped (D06), operation form (D07) | unresolved (I7), need `approval` |
+| conditions stripped and a plain `effect_digest` added, signature kept (D08, D09) | unresolved (I7), need `approval`: the signature no longer verifies |
+| the same, re-signed with a key the verifier wasn't given (D10) | violated (I2), the approval ignored, where `approval.by` names someone else |
+| both digests present, a producer error (D11) | preserved |
+
+No path reads a conditional approval as `preserved`, and none reads a conforming send as `violated`. The malformed check runs for every cited approval, whether the call needed it or not. The same packets give the same result at tags v0.3.0 and v0.3.9. One exception: the JavaScript package from before v0.3.0 (checked at the commit before operation approvals, 2026-11-22) reads them as `violated` (I8), the behavior footnote 2 records. Python there says `unresolved` (I7), `well_formed_evidence`.
+
+Capped approvals made the other choice (5.10). They leave only the amount out of the digest, so a verifier that doesn't know `max_value` finds no match and says `violated` (I8), never `preserved`. That also means a correct capped payment reads `violated`, blamed on the agent, in such a verifier. Here that would be every conforming send. `unresolved` meets the same goal, never `preserved`, without the false accusation: it says only that this verifier can't check the approval, which is true, and a newer verifier can settle it. The cost is D05: a real violation also reads `unresolved` until then.
+
+What it doesn't fix: a producer that writes both digests (D11), and a call that needs no approval and doesn't cite one. The spec can only say producers MUST NOT do the first, and a grant with a risk budget of 0 handles the second.
+
+**2. `crit`, for verifiers from v0.3.45 on (D13 to D19).** After RFC 7515, Section 4.1.11, any AMEP 0.3 record may list member names in `crit`. A verifier that doesn't implement a listed member returns `unresolved` (I7), need `verifier_support`, naming the member (D14, D15). Listing a member it implements changes nothing (D13). An empty list, a name not in the record, or an `x-` member (which may never change an outcome) is malformed (D17 to D19). Unlike RFC 7515, `crit` may name a core member, since members arrive across suite versions. It does nothing for verifiers already deployed, which ignore `crit` itself (D16 reads `preserved` today). It makes the next new member fail closed without a trick like mechanism 1.
+
+**3. A relying-party check (D20 to D22, read from the spec).** Verdict records (10.8) don't name the suite they were produced under. They carry an optional `verifier` name and version, which is the implementation's version and is left out when comparing records. The SVR form names `amep-0.3.0-draft.1` in both packages, a constant that doesn't track the suite. So today nobody can tell from a record that a v0.3.43 verifier judged a packet using a v0.3.45 member. The smallest addition is a `suite` member in the record (`"0.3.45"`, optionally with the suite manifest root from PR #209), plus a table in the suite mapping each `kind.member` to the version that introduced it. The spec marks these only in prose, such as *(v0.3.28)*. A relying party with the packet, which the record already names by digest, then rejects a record whose suite predates a member the packet uses (D20), without trusting the verifier. #209's manifests would put the table under the suite's root digest. #209 is still open, and it has a manifest for v0.3.34 only.
 
 ## Vectors that move
 

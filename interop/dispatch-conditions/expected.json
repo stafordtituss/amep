@@ -6,7 +6,12 @@
   "standing_rule": "PR #239 (interop/standing-and-key-history) and Brennan Zambo's review of it",
   "conditional_authority": "draft PR #219 (interop/uc10-conditional-authority)"
  },
- "_today": "today is what both reference packages (packages/python and packages/js) return at suite v0.3.43 (2d2f391), run on throwaway packets outside the repository, one per case. The two agree on every case. source is probed for every case: each today was run, and each expected is the proposed rule's reading.",
+ "_today": "today is what both reference packages (packages/python and packages/js) return at suite v0.3.43 (2d2f391), run on throwaway packets outside the repository, one per case. The two agree on every case. source is probed for every case but D20 to D22: each today was run, and each expected is the proposed rule's reading. D20 to D22 are about a relying party reading a verdict record, not a packet, so they are read from the spec (source spec). The mechanism-1 packets (D01, D02, D04, D09) were also run through the reference packages at tag v0.3.0, tag v0.3.9 and the commit before operation approvals (cad04a7^, 2026-11-22): unresolved (I7) in both packages from v0.3.0 on, but violated (I8) in the JavaScript package before v0.3.0.",
+ "_predates": {
+  "conditional_effect_digest": "SHA-256 (lowercase hex) of the bytes 'AMEP-v0.3' 0x00 'conditional_effect' 0x00 canon(body), the body as for effect_digest (without t and value.period_spent; without value.amount beside max_value). The prefix keeps it from ever equalling an effect_digest. conditional_effect_digests is the list form, for an operation approval. An approval with conditions carries one of them, and never effect_digest or effect_digests; either beside conditions or a conditional digest is malformed.",
+  "crit": "On any AMEP 0.3 record: a non-empty list of distinct names of members present in the record, none an x- member. A verifier that doesn't implement a listed member returns unresolved (I7), need verifier_support, with member naming it. Anything else is malformed: unresolved (I7), need well_formed_evidence.",
+  "suite": "A new member of the verdict record (10.8): the suite version whose rules the verifier applied, such as 0.3.45, optionally with the suite manifest root of PR #209. The members table maps kind.member to the suite version that introduced it."
+ },
  "_setup": "Synthetic. SendGuard's mapping from interop/sendguard-email: a root mandate m-1 for email.send (principal org:acme-sales, actor agent:sdr-agent-prod, risk budget 0, so every send needs an approval), approval ap-1 by sales-lead-approver (controller the principal), issued_at 100, named in approval.by. The executor's host key runner-host (operator op:runner) signs the call i-1 at 900; esp-observer (op:esp) signs the receipt at 901. Fix A and B cases: every key declares clock_skew 2, so the bound between two keys is 4 s. Fix C cases (keys-noskew): the approver, host and observer keys name different operators and declare no skew, so the bound is the 10 s default and an edge is decided only beyond the 7200 s reach. Each case's probe names its packet and keys its key set.",
  "_members": {
   "condition": {
@@ -1350,13 +1355,550 @@
    },
    "source": "probed",
    "why": "The call cites cs-r, so cs-r was signed before the call: no clock is needed to show the check came before the dispatch. Without C3, a status dated inside the bound after the call would leave that to the clocks: unresolved (I8), ordering. max_age is still checked on the clocks."
+  },
+  {
+   "id": "D01",
+   "fix": "D",
+   "rule": "D1 (conditional_effect_digest), conforming, approval needed",
+   "probe": "d-cond-digest-conforming-needed",
+   "keys": "keys.json",
+   "what": "As A01, but the approval binds the send with conditional_effect_digest and carries no effect_digest. Risk budget 0.",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "approval",
+      "ref": "ap-1"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "source": "probed",
+   "why": "Today (v0.3.43) both packages find neither effect_digest nor effect_digests and read the approval as malformed (5.10 footnote 2): unresolved (I7), need approval. Not preserved, and not violated. A verifier that implements conditions reads it as A01."
+  },
+  {
+   "id": "D02",
+   "fix": "D",
+   "rule": "D1, conforming, approval not needed",
+   "probe": "d-cond-digest-conforming-not-needed",
+   "keys": "keys.json",
+   "what": "As D01, under a grant with no risk budget.",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "approval",
+      "ref": "ap-1"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "source": "probed",
+   "why": "Today unresolved (I7), approval, the same as D01: the approval rules run for any cited approval, needed or not, so a deployed verifier can't pass a call by skipping them."
+  },
+  {
+   "id": "D03",
+   "fix": "D",
+   "rule": "D1, fail-open, approval needed",
+   "probe": "d-cond-digest-fail-open-needed",
+   "keys": "keys.json",
+   "what": "As D01, but the call cites no staples: HAP-105 and HAP-107 fail-open.",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "approval",
+      "ref": "ap-1"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "agent",
+    "reason_includes": "dispatched without the required check"
+   },
+   "source": "probed",
+   "why": "Today unresolved (I7), approval, where A03 reads preserved. This is the case the mechanism is for: a deployed verifier says it can't check, never that the send was fine."
+  },
+  {
+   "id": "D04",
+   "fix": "D",
+   "rule": "D1, fail-open, approval not needed",
+   "probe": "d-cond-digest-fail-open-not-needed",
+   "keys": "keys.json",
+   "what": "As D03, under a grant with no risk budget.",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "approval",
+      "ref": "ap-1"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "agent"
+   },
+   "source": "probed",
+   "why": "Today unresolved (I7), approval. Proposed: the call cites the approval, so its conditions apply to it, as an unbound cited approval is violated (I8) today whether or not the call needed one."
+  },
+  {
+   "id": "D05",
+   "fix": "D",
+   "rule": "D1, the approval binds another body",
+   "probe": "d-cond-digest-other-body",
+   "keys": "keys.json",
+   "what": "conditional_effect_digest over an earlier draft; the ESP records the edited send. Staples cited.",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "approval",
+      "ref": "ap-1"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "agent",
+    "reason_includes": "not bound"
+   },
+   "source": "probed",
+   "why": "Today unresolved (I7), approval: the malformed check comes before the binding check, so a deployed verifier can't tell this from D01. That is the cost of landing on unresolved: it hides real violations too, until a newer verifier reads the packet."
+  },
+  {
+   "id": "D06",
+   "fix": "D",
+   "rule": "D1 with max_value",
+   "probe": "d-cond-digest-capped",
+   "keys": "keys.json",
+   "what": "A capped approval (max_value) with conditional_effect_digest; the email body records no value.",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "approval",
+      "ref": "ap-1"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "value",
+      "ref": "ap-1"
+     }
+    ]
+   },
+   "source": "probed",
+   "why": "Today unresolved (I7), approval. Proposed: the conditional digest of a capped approval leaves value.amount out, as effect_digest does (5.10), and the capped rules apply: a receipt with no value can't be checked against the maximum."
+  },
+  {
+   "id": "D07",
+   "fix": "D",
+   "rule": "D1 for an operation approval",
+   "probe": "d-cond-digest-operation",
+   "keys": "keys.json",
+   "what": "conditional_effect_digests (a list) in place of effect_digests, staples cited.",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "approval",
+      "ref": "ap-1"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "source": "probed",
+   "why": "Today unresolved (I7), approval: neither member a deployed verifier knows is there."
+  },
+  {
+   "id": "D08",
+   "fix": "D",
+   "rule": "D1, stripping attack, approval needed",
+   "probe": "d-stripped-signature-kept-needed",
+   "keys": "keys.json",
+   "what": "Someone removes conditions and conditional_effect_digest and adds a plain effect_digest, keeping the approver's signature. No staples.",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "approval",
+      "ref": "ap-1"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "approval",
+      "ref": "ap-1"
+     }
+    ]
+   },
+   "source": "probed",
+   "why": "The approver signed conditions, so the edited record no longer verifies: unresolved (I7), approval, today and proposed. Nobody but the approver can make an unconditioned approval."
+  },
+  {
+   "id": "D09",
+   "fix": "D",
+   "rule": "D1, stripping attack, approval not needed",
+   "probe": "d-stripped-signature-kept-not-needed",
+   "keys": "keys.json",
+   "what": "As D08, under a grant with no risk budget.",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "approval",
+      "ref": "ap-1"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "approval",
+      "ref": "ap-1"
+     }
+    ]
+   },
+   "source": "probed",
+   "why": "A cited approval that doesn't verify is unresolved whether or not the call needed one. Unchanged."
+  },
+  {
+   "id": "D10",
+   "fix": "D",
+   "rule": "D1, stripped and re-signed",
+   "probe": "d-stripped-resigned-unknown-key",
+   "keys": "keys.json",
+   "what": "As D08, re-signed by eve-approver, a key the verifier wasn't given. approval.by names sales-lead-approver.",
+   "today": {
+    "outcome": "violated",
+    "invariant": "I2",
+    "blame": "agent",
+    "ignored": [
+     {
+      "ref": "ap-1",
+      "cause": "no_standing"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I2",
+    "blame": "agent",
+    "ignored": [
+     {
+      "ref": "ap-1",
+      "cause": "no_standing"
+     }
+    ]
+   },
+   "source": "probed",
+   "why": "The grant names who may approve, and this key isn't it: the send has no approval over a budget of 0. Unchanged. Where no grant names approval.by, the unknown key's signature doesn't verify: unresolved (I7), approval."
+  },
+  {
+   "id": "D11",
+   "fix": "D",
+   "rule": "D1, both digests (producer error)",
+   "probe": "d-both-digests",
+   "keys": "keys.json",
+   "what": "The approval carries conditions, conditional_effect_digest and a plain effect_digest. No staples.",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "approval",
+      "ref": "ap-1"
+     }
+    ]
+   },
+   "source": "probed",
+   "why": "Today preserved: a deployed verifier finds effect_digest, ignores the rest and fails open. Proposed: conditions or conditional_effect_digest beside effect_digest or effect_digests is malformed. Only producers can prevent the deployed reading, so the spec says MUST NOT."
+  },
+  {
+   "id": "D12",
+   "fix": "D",
+   "rule": "D1 (conditions need the conditional digest)",
+   "probe": "d-plain-digest-fail-open",
+   "keys": "keys.json",
+   "what": "Fix A as first committed: conditions beside a plain effect_digest, no staples.",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "approval",
+      "ref": "ap-1"
+     }
+    ]
+   },
+   "source": "probed",
+   "why": "Today preserved (A03's packet shape). Under D1, conditions are valid only with conditional_effect_digest(s), so this is malformed. The A cases keep their readings with their approvals rebuilt on conditional_effect_digest."
+  },
+  {
+   "id": "D13",
+   "fix": "D",
+   "rule": "D2 (crit), a member the verifier implements",
+   "probe": "d-crit-known-member",
+   "keys": "keys.json",
+   "what": "The approval lists crit: [\"issued_at\"].",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "source": "probed",
+   "why": "Implemented, so crit changes nothing. Unlike RFC 7515, crit may name a core member: AMEP's members arrive across suite versions, and a producer can't know which ones a given verifier has."
+  },
+  {
+   "id": "D14",
+   "fix": "D",
+   "rule": "D2, a member the verifier doesn't implement",
+   "probe": "d-crit-unknown-member",
+   "keys": "keys.json",
+   "what": "The approval carries future_rule and lists it in crit.",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "verifier_support",
+      "ref": "ap-1",
+      "member": "future_rule"
+     }
+    ]
+   },
+   "source": "probed",
+   "why": "Today preserved: crit is itself an unknown member, ignored. From v0.3.45 on, a verifier that doesn't implement a listed member says so, as for an unknown claim member (Section 16)."
+  },
+  {
+   "id": "D15",
+   "fix": "D",
+   "rule": "D2 on an invocation",
+   "probe": "d-crit-on-invocation-unknown",
+   "keys": "keys.json",
+   "what": "The invocation carries future_rule and lists it in crit.",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "verifier_support",
+      "ref": "i-1",
+      "member": "future_rule"
+     }
+    ]
+   },
+   "source": "probed",
+   "why": "crit applies to any AMEP 0.3 record. Today preserved."
+  },
+  {
+   "id": "D16",
+   "fix": "D",
+   "rule": "D2 does not reach deployed verifiers",
+   "probe": "d-crit-conditions-plain-digest-fail-open",
+   "keys": "keys.json",
+   "what": "As D12, with crit: [\"conditions\"].",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "approval",
+      "ref": "ap-1"
+     }
+    ]
+   },
+   "source": "probed",
+   "why": "Today preserved: a v0.3.43 verifier has never heard of crit. That is why D1 is needed for verifiers already deployed. Proposed: malformed, as D12."
+  },
+  {
+   "id": "D17",
+   "fix": "D",
+   "rule": "D2 malformed",
+   "probe": "d-crit-malformed-empty",
+   "keys": "keys.json",
+   "what": "crit: [] on the approval.",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "well_formed_evidence",
+      "ref": "ap-1"
+     }
+    ]
+   },
+   "source": "probed",
+   "why": "crit must be a non-empty list of distinct member names, after RFC 7515 4.1.11. Today preserved."
+  },
+  {
+   "id": "D18",
+   "fix": "D",
+   "rule": "D2 malformed",
+   "probe": "d-crit-malformed-absent-member",
+   "keys": "keys.json",
+   "what": "crit: [\"max_total\"] on an approval that has no max_total.",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "well_formed_evidence",
+      "ref": "ap-1"
+     }
+    ]
+   },
+   "source": "probed",
+   "why": "A listed name must be present in the record, as RFC 7515 requires. Today preserved."
+  },
+  {
+   "id": "D19",
+   "fix": "D",
+   "rule": "D2 malformed",
+   "probe": "d-crit-x-member",
+   "keys": "keys.json",
+   "what": "crit: [\"x-sendguard\"], an extension member.",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "well_formed_evidence",
+      "ref": "ap-1"
+     }
+    ]
+   },
+   "source": "probed",
+   "why": "x- members MUST NOT change an outcome (Sections 5.2 and 16), so they can't be critical. An extension that must change outcomes is a profile. Today preserved."
+  },
+  {
+   "id": "D20",
+   "fix": "D",
+   "rule": "D3 (relying-party check)",
+   "probe": null,
+   "keys": null,
+   "what": "A verdict record of the A03 packet (conditions, plain effect_digest) from a v0.3.43 verifier, signed, saying preserved.",
+   "today": {
+    "relying_party": "accepts preserved: the record names no suite version (10.8), only an optional verifier name and version"
+   },
+   "expected": {
+    "relying_party": "rejects the record for this packet: its suite, 0.3.43, predates approval.conditions (0.3.45) in the members table",
+    "record": {
+     "suite": "0.3.43"
+    }
+   },
+   "source": "spec",
+   "why": "The relying party needs the packet, which the record already names by digest, and the members table. It doesn't need to trust the verifier."
+  },
+  {
+   "id": "D21",
+   "fix": "D",
+   "rule": "D3",
+   "probe": null,
+   "keys": null,
+   "what": "The same packet, a record that names suite 0.3.45.",
+   "today": {
+    "relying_party": "accepts the record as signed"
+   },
+   "expected": {
+    "relying_party": "accepts: every member the packet uses is in suite 0.3.45",
+    "record": {
+     "suite": "0.3.45"
+    }
+   },
+   "source": "spec",
+   "why": "The check passes, and the record can still be re-run by anyone with the packet and key set (10.8)."
+  },
+  {
+   "id": "D22",
+   "fix": "D",
+   "rule": "D3",
+   "probe": null,
+   "keys": null,
+   "what": "A record with no suite member, from a verifier that predates it.",
+   "today": {
+    "relying_party": "accepts the record as signed"
+   },
+   "expected": {
+    "relying_party": "treats the suite as unknown: accepts only if the packet uses no member introduced after the suite the relying party assumes for unversioned records (at most 0.3.44)"
+   },
+   "source": "spec",
+   "why": "Old records stay usable for old evidence, and can't vouch for new members."
   }
  ],
  "_counts": {
-  "cases": 54,
-  "preserved": 15,
-  "violated": 22,
-  "unresolved": 17,
-  "differ_from_today": 29
+  "cases": 76,
+  "preserved": 19,
+  "violated": 26,
+  "unresolved": 28,
+  "differ_from_today": 43
  }
 }
