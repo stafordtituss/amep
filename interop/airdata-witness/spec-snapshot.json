@@ -1,0 +1,99 @@
+{
+  "name": "AIRDATA",
+  "version": "1.2.0",
+  "page": "https://sebbi.pro/airdata",
+  "live": "https://sebbi.pro/airdata.json",
+  "node": "https://sebbi.pro/airdata/node.py",
+  "join": "POST /x/airdata/join {name, kind: browser|python, region, per_min 1-15, witness_only: true|false}",
+  "work": "POST /x/airdata/work {node_id, node_token[, job_id, result, ms]} - hands in the last result and takes the next job",
+  "leave": "POST /x/airdata/leave {node_id, node_token}",
+  "attest": "GET /x/airdata/attest?block=N  (sebbi.pro API key)",
+  "jobs": {
+    "witness": "Segment of 256 chain blocks as [id, prev_hash, audit_hash], with first_block and last_block. Return {root, links_ok, ids_ok, remembered_root}. root = RFC 6962 Merkle tree hash; leaf = SHA-256(0x00 || id as 8-byte big-endian || audit_hash as its 32 decoded bytes); node = SHA-256(0x01 || left || right).",
+    "file": "payload.url is a path on https://sebbi.pro only. Fetch https://sebbi.pro + path and return {digest} = SHA-256 of the bytes. A node must refuse any other address and may cap the size (the published node refuses more than 50 MB). Witness-only nodes are never sent file jobs."
+  },
+  "encoding": "All JSON. Hashes are lowercase hex strings; block ids are integers.",
+  "fields": {
+    "links_ok": "true when every block's prev_hash equals the previous block's audit_hash",
+    "ids_ok": "true when the ids run unbroken from first_block to last_block",
+    "remembered_root": "the FIRST root this node ever returned for this segment, or null if it never has. Raised as evidence only if this node really confirmed that root earlier.",
+    "confirmations": "a segment is confirmed when 2 different nodes, not on probation, return the service's own root and links_ok"
+  },
+  "examples": {
+    "join_request": {
+      "name": "my-node",
+      "kind": "python",
+      "region": "",
+      "per_min": 6,
+      "witness_only": true
+    },
+    "join_response": {
+      "joined": true,
+      "node_id": "n-3f9a1c2b7d",
+      "node_token": "<48 hex, shown once>",
+      "per_min": 6,
+      "sealed_block": 80412,
+      "gap_seconds": 10.0,
+      "witness_only": true
+    },
+    "work_first_request": {
+      "node_id": "n-3f9a1c2b7d",
+      "node_token": "<token>"
+    },
+    "work_response": {
+      "gate": {
+        "decision": "ALLOW"
+      },
+      "trust": 0.6,
+      "wait_seconds": 10.0,
+      "job": {
+        "job_id": 5531,
+        "kind": "witness",
+        "ref": "311",
+        "payload": {
+          "segment": 311,
+          "first_block": 79617,
+          "last_block": 79872,
+          "blocks": [
+            [
+              79617,
+              "<prev_hash hex>",
+              "<audit_hash hex>"
+            ],
+            "..."
+          ]
+        },
+        "probation": false
+      }
+    },
+    "work_result_request": {
+      "node_id": "n-3f9a1c2b7d",
+      "node_token": "<token>",
+      "job_id": 5531,
+      "ms": 42,
+      "result": {
+        "root": "<64 hex>",
+        "links_ok": true,
+        "ids_ok": true,
+        "remembered_root": null,
+        "blocks": 256
+      }
+    },
+    "work_result_response": {
+      "last": {
+        "accepted": true,
+        "verified": true,
+        "expected": "<root>",
+        "confirmations": 2
+      },
+      "job": "<the next job>"
+    }
+  },
+  "evidence": "The published node keeps every root it has ever returned for a segment, and writes any change to a local append-only evidence file when it sees it, before and independently of reporting. Any witness may keep and publish its own evidence of a discrepancy, during or after membership.",
+  "routing": "RESONX ranks the online devices by resonance; every choice is stored with its score, its alternatives and its reasons.",
+  "gate": "Every job is decided ALLOW / CHALLENGE / BLOCK on the platform's own thresholds before it is handed out. CHALLENGE devices work on probation and their answers do not count as confirmations.",
+  "sealing": "Each hour's verified results are rolled into one Merkle root and sealed into the chain; each day's hour roots are timestamped in Bitcoin.",
+  "confirmations_required": 2,
+  "online_window_seconds": 45,
+  "job_ttl_seconds": 300
+}
