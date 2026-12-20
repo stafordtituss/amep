@@ -6,7 +6,7 @@ The SendGuard readings for [stafordtituss/amep#238](https://github.com/stafordti
 - **An undescribed approver key passes.** An executor that re-signs an approval with a key the key set says nothing about gets `preserved`, because 5.10.1 decides standing only where it is stated.
 - **A two-hour band after every approval.** Without a declared `clock_skew`, any send within about 2 hours of the approval's `issued_at` reads `unresolved` (I8), ordering.
 
-This folder fixes the expected results for three proposed fixes before any spec text, packet or verifier change, so they can be reviewed first. The rules are in [`docs/research/dispatch-conditions.md`](../../docs/research/dispatch-conditions.md). The 93 cases are in `expected.json`. Each gives what both reference packages return today beside the proposed reading. For 90 of them, `today` was run on a throwaway packet through `packages/python` and `packages/js`, and the two agree on all 90. The E and F cases were also run through every published version. The other 3 (D20 to D22) are about a relying party reading a verdict record, and are read from the spec.
+This folder fixes the expected results for three proposed fixes before any spec text, packet or verifier change, so they can be reviewed first. The rules are in [`docs/research/dispatch-conditions.md`](../../docs/research/dispatch-conditions.md). The 103 cases are in `expected.json`. Each gives what both reference packages return today beside the proposed reading. For 100 of them, `today` was run on a throwaway packet through `packages/python` and `packages/js`, and the two agree on all 100. The E and F cases were also run through every published version. The other 3 (D20 to D22) are about a relying party reading a verdict record, and are read from the spec.
 
 ## The three fixes
 
@@ -22,7 +22,7 @@ This folder fixes the expected results for three proposed fixes before any spec 
 |---|---|---|---|
 | N01 | no conditions anywhere (SendGuard's fail-open send) | preserved | preserved |
 | A01 | HAP-105, both staples fresh and cited | preserved | preserved |
-| A02 | HAP-105, the gate refuses, independent `not_executed` | preserved | preserved |
+| A02 | HAP-105, the gate refuses, an independent egress observer signs `not_executed` | preserved | preserved |
 | A03 | HAP-105 fail-open: no staple for the recipient | preserved | **violated** (I8), agent |
 | A04 | no staples at all | preserved | **violated** (I8), agent |
 | A05 | recipient staple 400 s old, `max_age` 300 | preserved | **violated** (I8), agent |
@@ -48,6 +48,15 @@ This folder fixes the expected results for three proposed fixes before any spec 
 | A25 | conditions on the grant, no staple | unresolved (I7), `verifier_support` | **violated** (I2), agent |
 | A26 | the gate's bound decision cites a stale staple | preserved | **violated** (I8), host |
 | A27 | an unversioned packet with conditions on the approval | preserved | **unresolved** (I7), `approval` |
+| A28 | a fresh staple over a 23-hour-old cached ESP lookup | preserved | **violated** (I8), agent |
+| A29 | `holds: true` while an input is listed unavailable | preserved | **violated** (I7), `source` |
+| A30 | one combined condition, attested by `sendguard-policy` over all three inputs | preserved | preserved |
+| A31 | the combined condition, staple from the ESP's key only | preserved | **violated** (I8), agent; `ignored` `no_standing` |
+| A32 | split `local_policy` and `esp_suppression`, both staples | preserved | preserved |
+| A33, A34 | split, only one of the two staples | preserved | **violated** (I8), agent, naming the missing one |
+| A35 | same millisecond, a later `rev` says no | preserved | **violated** (I8), agent |
+| A36 | same millisecond, an earlier `rev` says no | preserved | preserved |
+| A37 | one `rev`, two answers | preserved | **violated** (I7), `source` |
 | B01 | approver key named in `approval.by` | preserved | preserved |
 | B02 | approver key's controller is the principal | preserved | preserved |
 | B03 | the key that signed the mandate also approves | preserved | preserved |
@@ -75,13 +84,13 @@ This folder fixes the expected results for three proposed fixes before any spec 
 | C11 | cited, undescribed approver key | unresolved (I8), ordering | **unresolved** (I7), `approval`, `standing_unknown` |
 | C12 | cited staple dated 2 s after the call | preserved | preserved |
 
-The A, B and C cases: 15 preserved, 22 violated, 17 unresolved, and 29 move outcome or invariant from today. The D cases are in the next section. Each row's setup and reasoning are in `expected.json`.
+The A, B and C cases: 18 preserved, 29 violated, 17 unresolved, and 36 move outcome or invariant from today. The D cases are in the next section. Each row's setup and reasoning are in `expected.json`.
 
 ## Decisions to review
 
 Least sure first.
 
-1. **A no on the clocks is violated without notice (A10, A20).** A revocation (5.12 rule 1) and a withdrawal (5.10.2 rule 2) already read this way. The alternative is TLS stapling's reading, where a fresh staple is enough and a later no counts only if the runner saw it. Then A10 and A20 would be `preserved`, and only a log (A08) would catch them.
+1. **A no on the clocks is violated without notice (A10, A20).** A revocation (5.12 rule 1) and a withdrawal (5.10.2 rule 2) already read this way. The alternative is TLS stapling's reading, where a fresh staple is enough and a later no counts only if the runner saw it. Then A10 and A20 would be `preserved`, and only a log (A08) would catch them. Sokos Lee's review for SendGuard supports `violated` for outbound email where an authoritative newer no clearly predates dispatch, with `with_notice` kept for A08, so it is now the least contested of the open ones. `max_age` bounds how old the evidence may be. It is no promise that the condition stays true through the window.
 2. **Equivocation is `violated` (I7), with a new blame value `source` (A13).** The design note said I11, but I11 is "no orphan effects". I7 follows the host's fork of carried state (10.7.1 rule 2). The alternative follows a log's equivocation (5.12.7) and makes it a gap, since no blame value names the source today.
 3. **Fix C's trust (C01, C03, C08).** The basis names only the approver's key. A host that signs its call record after the fact could cite an approval it got after the effect. That host already supplies the call's `t`, so it could state a later time just as well. C08 stays `violated`: a call that dates itself before an approval it cites, beyond any declarable skew, is an admission against interest.
 4. **Unknown standing that would condemn is a gap (B06).** An approval with no standing in the same place is ignored and the call is `preserved` (5.10.1). Unknown standing reads `unresolved` (I8), need `standing`, as a revocation of unknown standing does on #239 (A01).
@@ -172,6 +181,15 @@ Its approver key, `hap-approver-named`, names an operator and no controller. Giv
 - Whether a condition source of the host's own operator should count when `by` names it. #219 requires the checker to be another operator. Here the approver or grantor chose the key.
 - A profile might cap `max_age`. Nothing here does.
 
+## Sokos Lee's review
+
+Sokos Lee reviewed A01 to A20 against SendGuard's decision logic on #243. Five changes came from it:
+- **A02.** The `not_executed` with `dispatched: false` is now signed by an independent egress observer. SendGuard's own signed block is a recorded refusal, not proof that nothing left.
+- **Cached inputs (A28, A29).** A status may carry `observed_at`, the observation time of its oldest required input, and `max_age` applies to that, so a 23-hour-old cached lookup inside a fresh staple reads stale. A status that says `holds: true` while listing a required input as unavailable is the source's own contradiction.
+- **Who can attest what (A30 to A34).** An ESP key can't speak for workspace opt-outs or blocklists. A combined condition goes to `sendguard-policy`, or the condition is split, and then each part needs its own staple.
+- **Same-millisecond changes (A35 to A37).** `as_of` is to the millisecond, and an optional `rev` per source, condition and subject orders records that share it. One `rev` with two answers is equivocation.
+- **Decision 1.** He supports `violated` for a clearly earlier no without a log, keeps `with_notice` on A08, and reads `max_age` as an upper bound on the evidence's age.
+
 ## Credit
 
-The cases, shapes and thresholds are Sokos Lee's (SendGuard), from #238. The HAP-105..HAP-107 vectors and the `email.send` mapping note are SangHyun Hwang's. The rule that unknown standing can't move a verdict in either direction is Brennan Zambo's, from #235 and his review of #239.
+The cases, shapes and thresholds are Sokos Lee's (SendGuard), from #238, and so is the review of A01 to A20 on #243 that A02 and A28 to A37 come from. The HAP-105..HAP-107 vectors and the `email.send` mapping note are SangHyun Hwang's. The rule that unknown standing can't move a verdict in either direction is Brennan Zambo's, from #235 and his review of #239.

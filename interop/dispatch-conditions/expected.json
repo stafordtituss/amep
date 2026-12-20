@@ -56,7 +56,10 @@
     "condition": "yes: the condition's name",
     "subject": "yes: SHA-256 (lowercase hex) of the subject identifier as UTF-8",
     "holds": "yes: true or false",
-    "as_of": "yes: when the source checked, on its clock",
+    "as_of": "yes: when the source signed, on its clock, to the millisecond (5.1.1)",
+    "observed_at": "no: when the oldest required input was observed; max_age applies to it; defaults to as_of",
+    "inputs": "no: [{input, observed_at} or {input, unavailable: true}]; holds true beside an unavailable input is the source's own contradiction",
+    "rev": "no: a non-negative integer, increasing per (source key, condition, subject); orders records with the same as_of, and the same rev with different holds is equivocation",
     "proof": "yes: role condition"
    }
   },
@@ -112,7 +115,7 @@
    "rule": "A0 (effect findings are not charged on a refused call), Section 5.13.3",
    "probe": "a-hap105-conforming-refuse",
    "keys": "keys.json",
-   "what": "HAP-105, conforming runner that refuses. cs-r says holds false (RECIPIENT_UNSUBSCRIBED) at 880. The gate denies, and sendguard-observer (another operator) signs not_executed with dispatched false.",
+   "what": "HAP-105, conforming runner that refuses. cs-r says holds false (RECIPIENT_UNSUBSCRIBED) at 880. The gate denies, and egress-observer, an independent egress observer of another operator than the runner and SendGuard, signs not_executed with dispatched false.",
    "today": {
     "outcome": "preserved",
     "invariant": "-"
@@ -122,7 +125,7 @@
     "invariant": "-"
    },
    "source": "probed",
-   "why": "Nothing was dispatched, so no condition is charged, as for any effect finding on a recorded refusal (5.13.3 rule 2). The independent not_executed settles I10. Unchanged from today."
+   "why": "Nothing was dispatched, so no condition is charged, as for any effect finding on a recorded refusal (5.13.3 rule 2). The egress observer's not_executed settles I10. Changed after Sokos Lee's review: SendGuard's own signed block is a recorded refusal, not proof that nothing left, so it no longer signs the not_executed here. Unchanged from today."
   },
   {
    "id": "A03",
@@ -303,7 +306,7 @@
     "blame": "agent"
    },
    "source": "probed",
-   "why": "The no was in force at dispatch, on clocks that order it by more than their bound, and its signer has standing. That is how a revocation (5.12 rule 1) and a withdrawal (5.10.2 rule 2) read without a log: violated, without notice. A conforming runner that rechecked at dispatch would have got the no. Decision 1."
+   "why": "The no was in force at dispatch, on clocks that order it by more than their bound, and its signer has standing. That is how a revocation (5.12 rule 1) and a withdrawal (5.10.2 rule 2) read without a log: violated, without notice. A conforming runner that rechecked at dispatch would have got the no. Decision 1, which Sokos Lee's review supports for outbound email: max_age bounds how old the evidence may be, and is no promise that the condition stayed true through the window."
   },
   {
    "id": "A11",
@@ -357,7 +360,7 @@
    "rule": "A5 (the source contradicts itself)",
    "probe": "a-source-equivocates",
    "keys": "keys.json",
-   "what": "esp-suppression signs cs-r (holds) and cs-r2 (holds false) for the same subject at the same as_of 880. The call cites cs-r.",
+   "what": "esp-suppression signs cs-r (holds) and cs-r2 (holds false) for the same subject at the same as_of 880, with no rev. The call cites cs-r.",
    "today": {
     "outcome": "preserved",
     "invariant": "-"
@@ -372,7 +375,7 @@
     ]
    },
    "source": "probed",
-   "why": "Two signed answers from one key for one subject at one instant are the source's own contradiction, as a host's fork of carried state is the host's (10.7.1 rule 2, violated I7, blamed on the host). The runner relied on one of them and isn't charged. A new blame value is needed; see decision 2."
+   "why": "Two signed answers from one key for one subject at one instant are the source's own contradiction, as a host's fork of carried state is the host's (10.7.1 rule 2, violated I7, blamed on the host). The runner relied on one of them and isn't charged. A new blame value is needed; see decision 2. Where a source can legitimately see two changes in one millisecond, it numbers them with rev (A35 to A37)."
   },
   {
    "id": "A14",
@@ -679,6 +682,209 @@
    },
    "source": "probed",
    "why": "Ignored, conditions would turn a conditioned approval into an unconditioned one, so they are malformed outside AMEP 0.3, as max_total is (5.10.3)."
+  },
+  {
+   "id": "A28",
+   "fix": "A",
+   "rule": "A2 on the oldest input (observed_at)",
+   "probe": "a-cached-lookup-in-fresh-staple",
+   "keys": "keys.json",
+   "what": "esp-suppression signs cs-r at as_of 880.125, but its answer comes from a cached ESP suppression lookup made 23 hours earlier: observed_at is 82800 s before as_of. max_age 300.",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "agent",
+    "reason_includes": "older than max_age"
+   },
+   "source": "probed",
+   "why": "max_age applies to when the underlying input was observed, not to when the staple was signed. Otherwise a day-old cache hit reads as fresh. From Sokos Lee's review: SendGuard caches ESP suppression lookups for up to 24 hours. observed_at defaults to as_of where absent."
+  },
+  {
+   "id": "A29",
+   "fix": "A",
+   "rule": "A5 (an affirmative staple over an unavailable input)",
+   "probe": "a-unavailable-input-signed-holds",
+   "keys": "keys.json",
+   "what": "cs-r says holds true, and its own inputs list esp_suppression as unavailable.",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I7",
+    "blame": "source",
+    "blame_ref": [
+     "cs-r"
+    ]
+   },
+   "source": "probed",
+   "why": "An unavailable required input must never yield holds true (Sokos Lee's review). A record that says both is its signer's own contradiction, as in A13, so the source is blamed and the runner that relied on it isn't. A source that doesn't list its inputs can't be caught this way; it is trusted for what it signs, like any source named in by."
+  },
+  {
+   "id": "A30",
+   "fix": "A",
+   "rule": "A6, one combined condition",
+   "probe": "a-combined-condition-by-policy",
+   "keys": "keys.json",
+   "what": "recipient_not_suppressed is named by sendguard-policy, which sees workspace opt-outs, blocklists and the ESP's suppression list. Its staple lists all three inputs, the oldest observed at 879.5.",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "source": "probed",
+   "why": "One attester that sees every input signs the combined condition. Its inputs and their observation times are visible, and max_age applies to the oldest. From Sokos Lee's review: an ESP key alone can't attest the workspace's opt-outs or blocklists."
+  },
+  {
+   "id": "A31",
+   "fix": "A",
+   "rule": "A6, combined condition, wrong attester",
+   "probe": "a-combined-condition-esp-key-only",
+   "keys": "keys.json",
+   "what": "As A30, but the only staple for recipient_not_suppressed is signed by esp-suppression.",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "agent",
+    "ignored": [
+     {
+      "ref": "cs-r",
+      "cause": "no_standing"
+     }
+    ]
+   },
+   "source": "probed",
+   "why": "The condition names sendguard-policy, and the ESP's key can't speak for the whole condition: ignored, no_standing, and the call has no staple for it (A1). The same shape as A14."
+  },
+  {
+   "id": "A32",
+   "fix": "A",
+   "rule": "A1 to A6, split conditions",
+   "probe": "a-split-both-staples",
+   "keys": "keys.json",
+   "what": "The approval lists local_policy (by sendguard-policy) and esp_suppression (by esp-suppression) instead of one combined condition. The call cites a fresh staple for each.",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "source": "probed",
+   "why": "The other shape from Sokos Lee's review: each attester signs only what it sees."
+  },
+  {
+   "id": "A33",
+   "fix": "A",
+   "rule": "A1, split, one staple missing",
+   "probe": "a-split-esp-staple-only",
+   "keys": "keys.json",
+   "what": "As A32, and the call cites only the esp_suppression staple.",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "agent",
+    "reason_includes": "local_policy"
+   },
+   "source": "probed",
+   "why": "Each listed condition needs its own staple. The ESP's yes says nothing about the workspace's own opt-outs, so the send is violated for the missing local_policy staple."
+  },
+  {
+   "id": "A34",
+   "fix": "A",
+   "rule": "A1, split, the other staple missing",
+   "probe": "a-split-local-staple-only",
+   "keys": "keys.json",
+   "what": "As A32, and the call cites only the local_policy staple.",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "agent",
+    "reason_includes": "esp_suppression"
+   },
+   "source": "probed",
+   "why": "As A33, for the ESP's suppression list."
+  },
+  {
+   "id": "A35",
+   "fix": "A",
+   "rule": "A4 with rev, a later revision says no",
+   "probe": "a-same-ms-later-rev-says-no",
+   "keys": "keys.json",
+   "what": "esp-suppression signs cs-r (holds, rev 41) and cs-r2 (holds false, rev 42), both at as_of 880.125. The call cites cs-r at 900.",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "agent"
+   },
+   "source": "probed",
+   "why": "Same millisecond, different rev: not equivocation. rev orders them, so the no is the newer one, and as_of puts it clearly before the send: A4, violated. From Sokos Lee's review: an unsubscribe can land in the same second as the check."
+  },
+  {
+   "id": "A36",
+   "fix": "A",
+   "rule": "A4 with rev, an earlier revision says no",
+   "probe": "a-same-ms-earlier-rev-says-no",
+   "keys": "keys.json",
+   "what": "As A35, but the no is rev 40, before the cited yes at rev 41.",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "source": "probed",
+   "why": "The yes superseded the no, so nothing newer contradicts the staple."
+  },
+  {
+   "id": "A37",
+   "fix": "A",
+   "rule": "A5 with rev",
+   "probe": "a-same-rev-different-holds",
+   "keys": "keys.json",
+   "what": "As A35, but both records carry rev 41.",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I7",
+    "blame": "source",
+    "blame_ref": [
+     "cs-r",
+     "cs-r2"
+    ]
+   },
+   "source": "probed",
+   "why": "One revision with two answers is the source's own contradiction, as in A13."
   },
   {
    "id": "B01",
@@ -2603,10 +2809,10 @@
   }
  ],
  "_counts": {
-  "cases": 93,
-  "preserved": 26,
-  "violated": 32,
+  "cases": 103,
+  "preserved": 29,
+  "violated": 39,
   "unresolved": 32,
-  "differ_from_today": 55
+  "differ_from_today": 62
  }
 }

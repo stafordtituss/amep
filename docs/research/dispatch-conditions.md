@@ -32,7 +32,10 @@ On a grant it sits in `claims` on purpose. A v0.3 verifier that doesn't implemen
 | `condition` | yes | The condition's `name`. |
 | `subject` | yes | SHA-256 (lowercase hex) of the subject's identifier as UTF-8, so a suppression feed doesn't publish addresses. |
 | `holds` | yes | `true` or `false`. |
-| `as_of` | yes | When the source checked, on its clock. |
+| `as_of` | yes | When the source signed, on its clock, to the millisecond (5.1.1). |
+| `observed_at` | no | When the oldest required input behind the answer was observed. Defaults to `as_of`. |
+| `inputs` | no | `[{input, observed_at}]`, or `{input, unavailable: true}` for an input the source couldn't get. |
+| `rev` | no | A non-negative integer that increases per source key, condition and subject. |
 | `proof` | yes | Role `condition`. |
 
 `state` would have been the natural name, but `kind: "state"` and its `host` role are signed carried state (10.7.1, 12.5).
@@ -45,17 +48,19 @@ For a call whose approval or chain lists conditions, in an AMEP 0.3 packet:
 
 - **A0. Only a dispatch is charged.** A condition is an effect finding (5.13.3 rule 2). A call with a verified `not_executed` statement and no receipts isn't charged [A02].
 - **A1. No staple.** For each condition, the call must cite a status about its subject (the digest of `subject`'s identifier) with `holds: true`. If it cites none, the result is `violated`, blamed on the agent: "dispatched without the required check". The runner's own signed call shows it, and nothing later can add a citation the call didn't make. That is HAP-001's logic: a required record missing for good is a violation, not a gap [A03, A04, A17, A23]. A cited status that the packet doesn't hold is different, since the packet's assembler may have left it out: `unresolved` (I7), need `condition_status`, cause `missing` [A21]. One that doesn't verify is `unresolved` (I7), need `condition_status_signature`, with the cause of 10.5.1 [A22].
-- **A2. Stale.** A cited status older than `max_age` at the call, by more than the two clocks' bound (5.12.2: the source's key and the key of the record that cites it), is `violated` [A05, A19]. Within the bound of the edge it is `unresolved` (I8), need `ordering`, with the members of 5.12.2 [A06]. On a default basis the edge is decided only beyond the reach, as for every other edge since v0.3.20.
+- **A2. Stale.** `max_age` applies to the oldest required input, `observed_at`, not to when the staple was signed, so a cached lookup can't read as fresh [A28]. A cited status whose `observed_at` is older than `max_age` at the call, by more than the two clocks' bound (5.12.2: the source's key and the key of the record that cites it), is `violated` [A05, A19]. Within the bound of the edge it is `unresolved` (I8), need `ordering`, with the members of 5.12.2 [A06]. On a default basis the edge is decided only beyond the reach, as for every other edge since v0.3.20.
 - **A3. The staple said no.** A cited status with `holds: false` is `violated` [A07, A18].
-- **A4. A newer no.** A status with standing, for the same condition and subject, with `holds: false`, after the cited yes:
+- **A4. A newer no.** A status with standing, for the same condition and subject, with `holds: false`, after the cited yes. Between two records of one source, a higher `rev` is the later one, and `as_of` orders them where neither has a `rev` [A35, A36]:
   - **through the log**, where the condition names one: below the size of a checkpoint the call cites in `condition_checkpoints`, the runner had seen it: `violated`, `with_notice: true`, with the basis of 5.10.2 rule 5 [A08]. Past it, `unresolved` (I8), need `ordering`, with `log`, `index` and `log_range` [A09];
   - **otherwise on the two clocks**, as a revocation (5.12 rule 1) or a withdrawal (5.10.2 rule 2): clearly before the call, `violated` without notice [A10, A20]; within the bound, `unresolved` (I8), need `ordering` [A11]; after the call, it doesn't reach it [A12].
-- **A5. The source contradicts itself.** Two statuses with standing from one source for one condition, subject and `as_of`, one `holds: true` and one `holds: false`, are its own signed contradiction. The result is `violated` (I7), blamed on a new value `source`, with `blame_ref` the two records [A13]. This follows a host's fork of carried state (10.7.1 rule 2). The runner that relied on one of them isn't charged.
-- **A6. Standing.** A status counts only from a key or group in the condition's `by`. Others go in `ignored`, cause `no_standing`, and change nothing [A14, A15]. `by` is required, so standing is always stated, and Fix B's unknown standing doesn't arise.
+- **A5. The source contradicts itself.** Two statuses with standing from one source for one condition, subject and `as_of` with no `rev`, or for one `rev`, one `holds: true` and one `holds: false`, are its own signed contradiction [A13, A37]. So is a status that says `holds: true` while listing a required input as unavailable [A29]. The result is `violated` (I7), blamed on a new value `source`, with `blame_ref` the two records [A13]. This follows a host's fork of carried state (10.7.1 rule 2). The runner that relied on one of them isn't charged.
+- **A6. Standing.** A condition is attested by a party that sees all of it: one combined condition named to a source that sees every input [A30, A31], or one condition per source, each needing its own staple [A32 to A34]. A status counts only from a key or group in the condition's `by`. Others go in `ignored`, cause `no_standing`, and change nothing [A14, A15]. `by` is required, so standing is always stated, and Fix B's unknown standing doesn't arise.
 
 **Invariant and blame.** I8 for an approval's conditions: the approval covers its effect only with its staples. I2 for a grant's: the staple is part of the authority [A25]. Blamed on the agent where the invocation cites, and on the host where the gate's bound decision does, as in 5.10.2 rule 2 and 5.12.6 [A26].
 
 **Order.** Rule A6 filters first. Then any condition's violation decides, in the order the conditions are listed (A5, A1, A3, A2, A4), before any gap, as in 5.10: checks that decide `violated` come first.
+
+`max_age` is an upper bound on how old the evidence may be at dispatch. It is no promise that the condition stayed true through the window, which is why a newer no still counts (A4).
 
 AMEP never evaluates a bounce rate or a suppression list. It checks who said the condition held, how recently, and that the sender relied on it. Thresholds stay the source's business, and a deployment that lists no conditions reads exactly as today [N01].
 
