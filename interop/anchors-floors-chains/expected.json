@@ -10,7 +10,7 @@
    "today": "2d2f391 (suite v0.3.43)",
    "also": "88f7e0f (v0.3.44, PR #239)"
   },
-  "agreement": "Python and JS gave the same outcome, invariant, blame, gaps and basis on all 39 probe packets, on both trees, and the two trees agreed on every packet",
+  "agreement": "Python and JS gave the same outcome, invariant, blame, gaps and basis on all 50 probe packets, on both trees, and the two trees agreed on every packet",
   "keys": "test keys from fixed seeds; every key of a different named operator; the grant names the registry in revocation.by, so its withdrawals have standing under v0.3.44 too",
   "packets": "not committed",
   "status_values": {
@@ -321,6 +321,403 @@
      }
     ],
     "note": "one operator counts once: n = 2, k = 2, so the bound is 17:00:06"
+   }
+  },
+  {
+   "id": "T1-1",
+   "gap": "G1",
+   "option": "T1, disagreement is evidence",
+   "what": "Claimed 12:00, acted 17:00. tsa-1 says 12:00:05; tsa-2 and tsa-3 say 17:00:05 and 17:00:35 (accuracy 1 each).",
+   "probe_packet": "t1-1-one-outlier-hours-early",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "basis": [
+     "key_uncompromised:sag-ctr",
+     "timestamp_honest:tsa-1"
+    ],
+    "status": "probed"
+   },
+   "proposed": {
+    "outcome": "unresolved",
+    "invariant": "I6",
+    "gaps": [
+     {
+      "need": "ordering"
+     }
+    ],
+    "findings": [
+     {
+      "finding": "tsa_disagreement",
+      "evidence": "intervals",
+      "blame_ref": [
+       "tsa-1"
+      ],
+      "note": "tsa-2 and tsa-3 agree within the window; tsa-1 is 5 hours off, so at least one authority lied, and the majority names tsa-1"
+     }
+    ],
+    "note": "the bound comes from {tsa-2, tsa-3}: the 2nd smallest t + accuracy there, 17:00:36"
+   }
+  },
+  {
+   "id": "T1-2",
+   "gap": "G1",
+   "option": "T1, disagreement is evidence",
+   "what": "Two authorities a minute apart: tsa-1 12:00:05, tsa-2 12:01:05 (accuracy 1 each).",
+   "probe_packet": "t1-2-two-a-minute-apart",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "basis": [
+     "key_uncompromised:sag-ctr",
+     "timestamp_honest:tsa-1"
+    ],
+    "status": "probed"
+   },
+   "proposed": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "basis": [
+     "key_uncompromised:sag-ctr",
+     "tsa_quorum:2-of-2"
+    ],
+    "note": "60 s apart is within the 120 s request window, so no disagreement. The bound is 12:01:06. With bare intervals (w = 0) these two honest tokens would be flagged, which is why the window is needed"
+   }
+  },
+  {
+   "id": "T1-3",
+   "gap": "G1",
+   "option": "T1, disagreement is evidence",
+   "what": "All three mutually disjoint: 12:00:05, 14:30:05 and 17:00:05.",
+   "probe_packet": "t1-3-three-mutually-disjoint",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "basis": [
+     "key_uncompromised:sag-ctr",
+     "timestamp_honest:tsa-1"
+    ],
+    "status": "probed"
+   },
+   "proposed": {
+    "outcome": "unresolved",
+    "invariant": "I6",
+    "gaps": [
+     {
+      "need": "ordering",
+      "cause": "tsa_disagreement"
+     }
+    ],
+    "findings": [
+     {
+      "finding": "tsa_disagreement",
+      "evidence": "intervals",
+      "blame_ref": [
+       "tsa-1",
+       "tsa-2",
+       "tsa-3"
+      ],
+      "note": "no two agree, so at least two of the three lied (or the producer asked outside the window), and none can be singled out"
+     }
+    ],
+    "note": "no agreeing set reaches k = 2"
+   },
+   "option_2_alone": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "basis": [
+     "key_uncompromised:sag-ctr",
+     "tsa_quorum:2-of-3"
+    ],
+    "note": "the 2nd smallest, 14:30:06, decides, though both other tokens contradict it"
+   },
+   "note": "The case where T1 changes the verdict and the quorum alone doesn't: a lying middle token decides under option 2."
+  },
+  {
+   "id": "T2-1",
+   "gap": "G1",
+   "option": "T2, chained requests",
+   "what": "An honest chain: tsa-1 12:00:05, then tsa-2 12:00:07 with nonce = H(token 1), then tsa-3 12:00:09 with nonce = H(token 2).",
+   "probe_packet": "t2-1-honest-chain",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "basis": [
+     "key_uncompromised:sag-ctr",
+     "timestamp_honest:tsa-1"
+    ],
+    "status": "probed",
+    "note": "the nonce is ignored"
+   },
+   "proposed": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "basis": [
+     "key_uncompromised:sag-ctr",
+     "tsa_quorum:2-of-3"
+    ],
+    "note": "every link is at or after the one before it, within accuracy, so no finding. The bound is 12:00:08"
+   }
+  },
+  {
+   "id": "T2-2",
+   "gap": "G1",
+   "option": "T2, chained requests",
+   "what": "Acted 17:00. tsa-1 17:00:05, tsa-2 17:00:07 chained to it, tsa-3 chained to tsa-2 but dated 12:00:05.",
+   "probe_packet": "t2-2-backdated-third-link",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "basis": [
+     "key_uncompromised:sag-ctr",
+     "timestamp_honest:tsa-3"
+    ],
+    "status": "probed",
+    "note": "the backdated last link decides"
+   },
+   "proposed": {
+    "outcome": "unresolved",
+    "invariant": "I6",
+    "gaps": [
+     {
+      "need": "ordering"
+     }
+    ],
+    "findings": [
+     {
+      "finding": "tsa_disagreement",
+      "evidence": "chain",
+      "blame_ref": [
+       "tsa-2",
+       "tsa-3"
+      ],
+      "note": "proof: tsa-3's token commits to tsa-2's, so it was made after 17:00:06, yet it says 12:00:06 at the latest. One of the two lied"
+     },
+     {
+      "finding": "tsa_disagreement",
+      "evidence": "intervals",
+      "blame_ref": [
+       "tsa-3"
+      ],
+      "note": "tsa-1 and tsa-2 agree, so the majority names tsa-3"
+     }
+    ],
+    "note": "tsa-3 is dropped; the bound from {tsa-1, tsa-2} is 17:00:08"
+   }
+  },
+  {
+   "id": "T2-3",
+   "gap": "G1",
+   "option": "T2, chained requests",
+   "what": "As T2-2, but tsa-3's nonce doesn't match H(token 2).",
+   "probe_packet": "t2-3-broken-link",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "basis": [
+     "key_uncompromised:sag-ctr",
+     "timestamp_honest:tsa-3"
+    ],
+    "status": "probed"
+   },
+   "proposed": {
+    "outcome": "unresolved",
+    "invariant": "I6",
+    "gaps": [
+     {
+      "need": "ordering"
+     }
+    ],
+    "findings": [
+     {
+      "finding": "tsa_disagreement",
+      "evidence": "intervals",
+      "blame_ref": [
+       "tsa-3"
+      ],
+      "note": "the broken link makes tsa-3 unchained, so there's no proof, and T1 names it by majority"
+     }
+    ],
+    "note": "falls back to T1; the bound is 17:00:08"
+   }
+  },
+  {
+   "id": "T3-1",
+   "gap": "G1",
+   "option": "T3, beacon-salted tokens",
+   "what": "Each token's data is H(record digest || round || value) for drand round 6719754 (21:14:00Z, value 289ce382...7c65). Claimed 21:14:10, withdrawal 21:20:00, tokens at 21:14:15, 21:14:17 and 21:14:19.",
+   "probe_packet": "t3-1-honest-salted",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "status": "probed",
+    "note": "the salted tokens match no record, so they're ignored and the call stands on the actor's own claim (F3)"
+   },
+   "proposed": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "basis": [
+     "key_uncompromised:sag-ctr",
+     "tsa_quorum:2-of-3"
+    ],
+    "note": "each token sits between its floor, 21:14:00, and its own t + accuracy. The bound is 21:14:18"
+   }
+  },
+  {
+   "id": "T3-2",
+   "gap": "G1",
+   "option": "T3, beacon-salted tokens",
+   "what": "Withdrawal 21:10:00, claimed 21:09:00, acted 21:14:10. tsa-1 says 21:09:05, salted with round 6719754; tsa-2 and tsa-3 say 21:14:15 and 21:14:17.",
+   "probe_packet": "t3-2-backdated-below-the-round",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "status": "probed",
+    "note": "the salted tokens match no record, so they're ignored and the call stands on the actor's own claim (F3)"
+   },
+   "today_unsalted": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "basis": [
+     "key_uncompromised:sag-ctr",
+     "timestamp_honest:tsa-1"
+    ],
+    "status": "probed",
+    "note": "the same times as plain tokens: the backdated one decides",
+    "probe_packet": "t3-2x-same-times-unsalted"
+   },
+   "proposed": {
+    "outcome": "unresolved",
+    "invariant": "I6",
+    "gaps": [
+     {
+      "need": "ordering"
+     }
+    ],
+    "basis": [
+     "beacon_unpredictable:drand-adapter"
+    ],
+    "findings": [
+     {
+      "finding": "tsa_disagreement",
+      "evidence": "beacon",
+      "blame_ref": [
+       "tsa-1"
+      ],
+      "note": "proof: tsa-1 signed data that holds round 6719754's value, published 21:14:00, yet says 21:09:06 at the latest"
+     }
+    ],
+    "note": "tsa-1 is dropped; the bound from {tsa-2, tsa-3} is 21:14:18, after the withdrawal"
+   }
+  },
+  {
+   "id": "T3-3",
+   "gap": "G1",
+   "option": "T3, beacon-salted tokens",
+   "what": "One token only: tsa-1 says 21:09:05 over data salted with round 6719754, a round from the token's future.",
+   "probe_packet": "t3-3-round-from-the-future-single-token",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "status": "probed",
+    "note": "the salted tokens match no record, so they're ignored and the call stands on the actor's own claim (F3)"
+   },
+   "proposed": {
+    "outcome": "unresolved",
+    "invariant": "I6",
+    "gaps": [
+     {
+      "need": "ordering",
+      "cause": "tsa_disagreement"
+     }
+    ],
+    "basis": [
+     "beacon_unpredictable:drand-adapter"
+    ],
+    "findings": [
+     {
+      "finding": "tsa_disagreement",
+      "evidence": "beacon",
+      "blame_ref": [
+       "tsa-1"
+      ],
+      "note": "proof, with no other authority needed"
+     }
+    ],
+    "note": "the only instrument over the record is shown false, so the actor's own claim doesn't decide either (see F3)"
+   }
+  },
+  {
+   "id": "T4-1",
+   "gap": "G1",
+   "option": "T4, operator and root diversity",
+   "what": "Three operators, but tsa-1 and tsa-2 chain to one root CA. Both say 12:00:05; tsa-3 (another root) says 17:00:05.",
+   "probe_packet": "t4-1-two-of-one-root",
+   "probe_keys": "the key set carries a `root` member per authority, which today's verifiers ignore",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "basis": [
+     "key_uncompromised:sag-ctr",
+     "timestamp_honest:tsa-1"
+    ],
+    "status": "probed"
+   },
+   "option_2_alone": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "basis": [
+     "key_uncompromised:sag-ctr",
+     "tsa_quorum:2-of-3"
+    ],
+    "note": "three operators count as 3, so the pair from one root decides: 12:00:06"
+   },
+   "proposed": {
+    "outcome": "unresolved",
+    "invariant": "I6",
+    "gaps": [
+     {
+      "need": "ordering",
+      "cause": "tsa_disagreement"
+     }
+    ],
+    "findings": [
+     {
+      "finding": "tsa_disagreement",
+      "evidence": "intervals",
+      "blame_ref": [
+       "tsa-1",
+       "tsa-2",
+       "tsa-3"
+      ],
+      "note": "the two trust domains disagree and neither has a majority"
+     }
+    ],
+    "note": "one root counts once: n = 2, k = 2, so the bound is 17:00:06. Needs each authority's certificate chain in a TSA set beside the key set"
+   }
+  },
+  {
+   "id": "T5-1",
+   "gap": "G1",
+   "option": "T5, serial monotonicity",
+   "what": "tsa-1 states `ordering: true` and, in its policy, increasing serial numbers. A log of tokens holds two of its tokens: serial 1001 at 17:00:05 and serial 1002 at 12:00:05.",
+   "today": {
+    "outcome": "none",
+    "status": "spec",
+    "note": "a packet carries only the tokens over its own records, so two tokens of one authority for other records are never seen"
+   },
+   "proposed": {
+    "findings": [
+     {
+      "finding": "tsa_disagreement",
+      "evidence": "serial",
+      "blame_ref": [
+       "tsa-1"
+      ],
+      "note": "proof, but only because the authority states increasing serials. RFC 3161 requires serials to be unique, not increasing, so without that statement it's a flag, not a proof"
+     }
+    ],
+    "note": "needs the tokens logged, for example in the transparency service, so several tokens of one authority are visible. A relying party may then drop tsa-1 from its TSA set"
    }
   },
   {
@@ -1193,6 +1590,26 @@
     "note": "needs RFC 3161 tokens for this entry; window.json carries none"
    },
    {
+    "fix": "T1 (disagreement)",
+    "status": "needs publishing",
+    "note": "sebbi.pro gets tokens from three authorities per head (DigiCert, Sectigo and FreeTSA), but window.json carries none for this entry"
+   },
+   {
+    "fix": "T2 (chained requests)",
+    "status": "needs publishing",
+    "note": "needs the three requests made in sequence, each nonce the hash of the token before"
+   },
+   {
+    "fix": "T3 (beacon-salted tokens)",
+    "status": "needs publishing",
+    "note": "the round exists: 6719754 (21:14:00Z) is in chain block 76147. Salted with it, each token over the head would floor itself at 21:14:00Z"
+   },
+   {
+    "fix": "T4 (operator and root diversity)",
+    "status": "needs publishing",
+    "note": "three operators. Whether they're three roots needs the authorities' certificate chains; if so, n = 3 and k = 2"
+   },
+   {
     "fix": "G1, decision 1 option 4 (verifier_observed)",
     "status": "not available",
     "note": "no verifier observed the block live on 11 December"
@@ -1364,5 +1781,15 @@
     ]
    }
   }
+ },
+ "tsa_rules": {
+  "domain": "authorities count once per operator and per root CA (T4); an authority missing from the relying party's TSA set doesn't count",
+  "k": "f + 1, to tolerate f lying domains",
+  "agree": "two tokens agree when |t_i - t_j| <= a_i + a_j + w, where w is the request window the TSA set states (120 s in these cases)",
+  "bound": "the k-th smallest t + accuracy within the largest set of domains that all agree; with no such set of k, unresolved (I6), need ordering, cause tsa_disagreement",
+  "chain": "where token i's nonce is H(token i-1), token i was made at or after t_{i-1} - a_{i-1}; t_i + a_i below that is proof against the pair",
+  "beacon": "where a token's data is H(digest || round || value), the token was made at or after round_time - the beacon key's accuracy; t + a below that is proof against the authority",
+  "serial": "where an authority states ordering and increasing serials, two of its tokens in inverted order are proof against it",
+  "finding": "tsa_disagreement, with evidence intervals (majority, no proof), chain, beacon or serial (proof), and blame_ref naming the keys"
  }
 }

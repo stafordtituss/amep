@@ -9,7 +9,7 @@ This folder holds the expected results for a proposed suite v0.3.46, before any 
 
 ## How the results were made
 
-Each case marked `probed` was run as a throwaway packet on both reference verifiers, `packages/python` and `packages/js` (0.3.9). They were run on main (2d2f391, suite v0.3.43) and on the v0.3.44 branch (88f7e0f, PR #239). The two verifiers agreed on all 39 packets, and so did the two trees. A case marked `spec` can't be written as a packet today. The packets use test keys, and every key belongs to a different named operator. They aren't committed.
+Each case marked `probed` was run as a throwaway packet on both reference verifiers, `packages/python` and `packages/js` (0.3.9). They were run on main (2d2f391, suite v0.3.43) and on the v0.3.44 branch (88f7e0f, PR #239). The two verifiers agreed on all 50 packets, and so did the two trees. A case marked `spec` can't be written as a packet today. The packets use test keys, and every key belongs to a different named operator. They aren't committed.
 
 The impact scan ran every suite vector on an instrumented copy of the Python verifier, kept outside the repository, with each proposed rule switched on. G6 was applied to the results of both verifiers, which agree on every vector.
 
@@ -28,6 +28,26 @@ The options, each with cases D1-1 to D1-4:
 **Recommended: 2 plus 3 as the firm path, and 1 as the floor.** Option 4 is allowed for live checks only. D1-2b shows why 2 matters. Today the earliest token decides, so one backdated authority turns a call that the other two place after the withdrawal into `preserved`. With k = 2, it's outvoted. D1-2c shows the limit: two colluding authorities still win, and the basis says that the verdict trusts a quorum of 2. D1-3a shows that 3 is mostly today's behaviour already: the tightest timestamp or registration decides, and the basis names it. Anchors just aren't among the instruments yet.
 
 For G1 itself, recommended: **1a**, a header set beside the key set and an unsigned `anchor` record. It carries 1b, accuracy from the chain profile and never from the producer, and 1c, anchors bound from above only. Case G1-4 is why 1c is needed. Read as a checkpoint, an anchor gives the withdrawal a not-before bound it doesn't have, and an action stamped at 15:40 comes out `preserved`.
+
+**1, continued. When time-stamp authorities disagree (T1 to T5).**
+
+The quorum outvotes one backdated token, but it throws away what the disagreement tells us, and a lying middle token can still decide (T1-3). Five more options, each with cases:
+- **T1, disagreement is evidence.** Each token gives an interval, t ± its accuracy. Tokens that don't fit together mean someone lied. The bound comes only from the largest set of authorities that agree, and the result names the outliers in a finding `tsa_disagreement`, with `blame_ref`. With no agreeing set of k, it's `unresolved` (I6), need `ordering`, cause `tsa_disagreement`. One change from bare intervals: honest requests aren't made at the same instant, and tokens often carry 1 s accuracy, so two honest tokens a minute apart would be flagged. So the TSA set states a request window w, and two tokens agree when they differ by at most their two accuracies plus w (120 s in the cases).
+- **T2, chained requests**, after Roughtime. The producer asks the authorities in turn, and each request's nonce is the hash of the previous token. So token i was made after token i−1, and a later link dated before an earlier one is proof that one of the pair lied (T2-2). A link whose nonce doesn't match is treated as unchained, and T1 applies (T2-3).
+- **T3, beacon-salted tokens.** The stamped data is H(digest || round || value) for a fresh drand round. The token can't predate the round, so each token carries its own floor as well as its ceiling, and a token dated before its round is proof against that authority alone (T3-2, T3-3). The cases use the real round 6719754 (21:14:00Z, value 289ce382…7c65). Today a salted token matches no record, so it's ignored and the call stands on the actor's own claim (F3).
+- **T4, operator and root diversity.** Authorities that chain to one root CA, or are run by one operator, count once. That needs each authority's certificate chain, held as trusted input in a TSA set beside the key set. In T4-1 three operators but two roots turn a `preserved` under the quorum into `unresolved`.
+- **T5, serial monotonicity.** Where an authority states RFC 3161 `ordering` and increasing serials, two of its tokens in inverted order are proof against it. RFC 3161 only makes serials unique, so the authority has to state the order. And a packet only shows the tokens over its own records, so this needs the tokens logged, for example in the transparency service. Spec only.
+
+All the proofs and majorities use one finding, `tsa_disagreement`, whose `evidence` says what it rests on: `intervals` is a majority, not a proof, while `chain`, `beacon` and `serial` are proofs. `expected.json` has the exact rules under `tsa_rules`.
+
+**Recommended: a layered default.**
+- T3 on every token. It closes a token made late and dated early, whoever asked for it, and it costs one beacon fetch per batch (drand publishes every 30 s). It doesn't stop a producer that salts with an old round and has one authority backdate. The honest tokens then land hours away, which T1 catches.
+- T2 on the requests. It turns a backdated later link into proof, at the cost of three requests in a row instead of in parallel, using the standard RFC 3161 nonce. A colluding producer puts the liar first, and T1 catches that too.
+- The quorum, k = f + 1, taken within the largest agreeing set, with T1 reporting. It needs w in the TSA set.
+- T4 for the count, so k means independent domains. It needs the TSA set with certificate chains.
+- T5 later, once tokens are logged.
+
+What's left is f + 1 colluding domains (D1-2c), which the basis `tsa_quorum:<k>-of-<n>` keeps visible. sebbi.pro already gets three tokens per head, so chaining the requests and salting them with the drand round it already fetches are small changes on its side.
 
 **2. A withdrawal stated after its own anchor (G3a).** Under `issued`, a withdrawal stated 16:00 has an anchor showing it existed by 15:00. Today the anchor lowers its not-after to 15:00, and a call at 15:30 is `violated` (I6), blamed on the agent (G3-2). The design note reads this as a contradiction, `violated` (I11) blamed on the issuer, which needs a new blame value. **Recommended: the stated time governs.** The withdrawal was made early and scheduled for 16:00, which is legitimate. So the call is `preserved`, and instruments may raise a withdrawal's not-before (backdating), never lower its not-after under `issued`. No suite vector has this shape, so either choice moves nothing.
 
@@ -70,6 +90,17 @@ Moving witnessings changes 10 packets. Moving every citation changes 38 (44 on v
 | D1-2b | 2, one backdated | `preserved`, on the backdated token | `unresolved` (I6), need `ordering` | probed |
 | D1-2c | 2, two collude | `preserved` | `preserved`, basis `tsa_quorum:2-of-3` | probed |
 | D1-2d | 2, one operator twice | `preserved` | `unresolved` (I6), need `ordering` | probed |
+| T1-1 | T1, one outlier hours early | `preserved`, on the outlier | `unresolved` (I6), need `ordering`; `tsa_disagreement` names tsa-1 | probed |
+| T1-2 | T1, two a minute apart | `preserved` | `preserved`, basis `tsa_quorum:2-of-2`, no disagreement | probed |
+| T1-3 | T1, all three disjoint | `preserved`; under the quorum alone, `preserved` on the middle token | `unresolved` (I6), need `ordering`, cause `tsa_disagreement`, all three named | probed |
+| T2-1 | T2, honest chain | `preserved` | `preserved`, basis `tsa_quorum:2-of-3` | probed |
+| T2-2 | T2, backdated third link | `preserved`, on the backdated link | `unresolved` (I6), need `ordering`; proof against tsa-2 and tsa-3, majority names tsa-3 | probed |
+| T2-3 | T2, broken link | `preserved`, on the broken link | `unresolved` (I6), need `ordering`; T1 names tsa-3 | probed |
+| T3-1 | T3, honest | `preserved`, on the claim (tokens ignored) | `preserved`, basis `tsa_quorum:2-of-3` | probed |
+| T3-2 | T3, backdated below the round | `preserved`, on the claim; unsalted, on the backdated token | `unresolved` (I6), need `ordering`; proof against tsa-1 | probed |
+| T3-3 | T3, round from the token's future | `preserved`, on the claim | `unresolved` (I6), need `ordering`, cause `tsa_disagreement`; proof against tsa-1 | probed |
+| T4-1 | T4, two of one root | `preserved`; under the quorum alone, `preserved` | `unresolved` (I6), need `ordering`, cause `tsa_disagreement` | probed |
+| T5-1 | T5, inverted serials | none | proof against tsa-1, given a log of tokens and stated serial order | spec |
 | D1-3a, b | 3 | `preserved`, the tightest named | the same, among accepted bounds | probed |
 | D1-4 | 4 | none | `verifier_observed`, live only | spec |
 | G2-1 | 2a | `unresolved` (I7), need `revocation_registration` | the same | probed |
@@ -99,6 +130,7 @@ The entry is `0e84311f…3665`, the SAG-CTR Trust Declaration for BCG's ML-DSA-8
 - **G5a**: T1 not held, resting only on drand and sebbi.pro's receipt key.
 - **G3b**: spec only. There's no MMR checkpoint of size 11473 or less, and no consistency proof.
 - **The time-stamp quorum**: spec. `window.json` carries no tokens for this entry.
+- **T1 to T4**: needs publishing. sebbi.pro gets tokens from three authorities per head, but none are published for this entry. For T3 the round is there already: 6719754 (21:14:00Z) is in chain block 76147, so tokens salted with it would each floor themselves at 21:14:00Z. For T4 the three authorities are three operators. Whether they're three roots needs their certificate chains, and if so, n = 3 and k = 2.
 
 ## Findings
 
@@ -121,6 +153,7 @@ There are 925 vectors on main and 982 on v0.3.44. These would move:
 ## What sebbi.pro would need to publish
 
 - **Decision 1**: the RFC 3161 tokens over each entry id, or over the anchored root, with the authorities' certificates. Signed tree-head times. `window.json` with `not_after` 01:08:17Z, the accuracy and the basis it rests on.
+- **T2 and T3**: the three token requests made in sequence, each nonce the hash of the token before, over data salted with the drand round, published with the round and value.
 - **G2**: nothing new. The entry id is in the chain block, and the path to the anchored root is in the file. The two leaf encodings (hex text for the Bitcoin batch leaf, 32 bytes for chain-block segments) should be named next to each path.
 - **G3b and G5c**: signed MMR checkpoints, witnessed or anchored, at sizes below each entry's index, with their times and consistency proofs (draft-ietf-scitt-receipts-mmr-profile-01).
 - **G4**: nothing. The issuer's `EffectiveUTC`, which `window.json` already shows, maps to `from`.
