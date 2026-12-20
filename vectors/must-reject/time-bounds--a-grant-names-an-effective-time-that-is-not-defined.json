@@ -26,13 +26,16 @@
      "depth": 2
     },
     "revocation": {
-     "effective": "eventually"
+     "effective": "eventually",
+     "by": [
+      "time-revoker"
+     ]
     },
     "proof": {
      "kid": "issuer-1",
      "alg": "Ed25519",
      "v": 2,
-     "sig": "987d526011816ce08299af353a1441027dabcee384acdc866958f4ab3996efd49eb03f64fefcd693659dfee086f058bcecd68d03da7d9681af2aea58c2c1d306"
+     "sig": "0b02c68f0ca91f8065a59fcd78d64f0be630b429c49b21f5f365ae14986363f9b7f0c421207587380744298de74ccca45f12950575fb7021e20239ecea64e70b"
     }
    }
   ],

@@ -1,0 +1,138 @@
+{
+ "name": "standing: a revocation by a rotated successor key with the same controller (a27)",
+ "expect": {
+  "outcome": "violated",
+  "invariant": "I6",
+  "blame": "agent"
+ },
+ "packet": {
+  "mandates": [
+   {
+    "id": "m-1",
+    "kind": "mandate",
+    "principal": "user:alice",
+    "claims": {
+     "actions": [
+      "fs.*",
+      "process.exec"
+     ],
+     "resources": [
+      "repo:app/*"
+     ],
+     "data": [
+      "source->internal"
+     ],
+     "ceiling": "write_local",
+     "exp": 100,
+     "depth": 2
+    },
+    "proof": {
+     "kid": "rotating-controlled-issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "99a8109ab73331bd0f687ef7ce88514a6b96f2500131388cdd44079eded6f9274c03e6ff544ba92ae53bf953b0753a7b3c4e97a09e0c364dd8725d8df52b5803"
+    }
+   }
+  ],
+  "delegations": [
+   {
+    "id": "d-1",
+    "kind": "delegation",
+    "parent": "m-1",
+    "claims": {
+     "actions": [
+      "fs.write"
+     ],
+     "resources": [
+      "repo:app/src/*"
+     ],
+     "data": [
+      "source->internal"
+     ],
+     "ceiling": "write_local",
+     "exp": 90,
+     "depth": 1
+    },
+    "proof": {
+     "kid": "rotating-controlled-issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "15c223874ffd027c791fd431769e24d55aaa877721dddd7fe0ee022091e00aa5972b8e2b41368ef38a7be90a04c70ea3210722a577bef33e770034d4daa73f02"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "host_shell",
+    "version": "r9",
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "39a6a8663dcd45b7c212805d517d108e3864048bd5b8146837d1d638a4138dca2ed75e828946f9e33e507e9c2efc26a71c216a2e698d868963db309d5523380c"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "d-1",
+    "interpretation_ref": "a-1",
+    "t": 10,
+    "declared": {
+     "action": "fs.write",
+     "resource": "repo:app/src/auth.ts",
+     "effect": "write_local"
+    },
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "cb2566b49dfd1ab2204711d122799b4edf4cfaa7713fa72702e1135cd00b1e3fe6823b55eafe25e1b87b6869706c2840d9875868cea1e9c5ee9691984aa5430a"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-1",
+    "kind": "effect",
+    "invocation": "i-1",
+    "observed_by": "hook:host",
+    "assurance": "L1",
+    "executed": {
+     "action": "fs.write",
+     "resource": "repo:app/src/auth.ts",
+     "effect": "write_local",
+     "released": [],
+     "t": 11
+    },
+    "proof": {
+     "kid": "observer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "a52e8758e9b5fd07fc230f023e0043dcc5245277c08cb9003d85367e16a5036e0bee966f2f794a0d65ac0e8aeb68c57d477f5a9a217fe2cd27f550d7d4ee9302"
+    }
+   }
+  ],
+  "amep_version": "0.3",
+  "revocations": [
+   {
+    "id": "r-1",
+    "kind": "revocation",
+    "target": "m-1",
+    "t": 5,
+    "proof": {
+     "kid": "rotating-controlled-issuer-2",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "ad04090754e121e4e69db70f7719f8b1c9ca760d177da220809656f04f2de5caf784c2e58e2015e51c1cfa7528be8be9cf7a92f2b47bb387230b7a6f26370907"
+    }
+   }
+  ],
+  "statuses": []
+ }
+}

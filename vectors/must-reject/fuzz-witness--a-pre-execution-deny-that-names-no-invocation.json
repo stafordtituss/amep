@@ -55,11 +55,16 @@
      "depth": 1
     },
     "delegate": "agent:scheduler",
+    "revocation": {
+     "by": [
+      "r29-issuer-skewed"
+     ]
+    },
     "proof": {
      "kid": "agent-recruiter-host",
      "alg": "Ed25519",
      "v": 2,
-     "sig": "131f13278e81849238bf70a2cef680175cf57c867a5a7d47c9425852a975c09f334343cb5f62201cfa8f1aee899fc86316a60d12ed3e44951b443109c724030f"
+     "sig": "1db3d6ee92d7ac320b59daa99f258d5c8a9fae1fed2aa77a2dd97b7e8990b526623f46f32b8b01a088483949f900ed9f0438e4b9d726a6acd913219b4f296506"
     }
    }
   ],

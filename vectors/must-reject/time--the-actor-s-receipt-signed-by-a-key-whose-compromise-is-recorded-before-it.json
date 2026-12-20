@@ -4,7 +4,13 @@
   "outcome": "unresolved",
   "invariant": "I7",
   "basis": null,
-  "with_notice": null
+  "with_notice": null,
+  "ignored": [
+   {
+    "ref": "r-1",
+    "cause": "standing_unknown"
+   }
+  ]
  },
  "packet": {
   "mandates": [

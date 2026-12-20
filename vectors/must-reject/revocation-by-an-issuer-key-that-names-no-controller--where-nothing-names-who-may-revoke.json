@@ -1,8 +1,14 @@
 {
  "name": "revocation by an issuer key that names no controller, where nothing names who may revoke",
  "expect": {
-  "outcome": "violated",
-  "invariant": "I6"
+  "outcome": "unresolved",
+  "invariant": "I6",
+  "gaps": [
+   {
+    "need": "standing",
+    "ref": "r-1"
+   }
+  ]
  },
  "packet": {
   "mandates": [

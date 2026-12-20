@@ -1,0 +1,143 @@
+{
+ "name": "key interval edge: a grant beyond the skew after exp, cited by another operator's call before exp (c12)",
+ "expect": {
+  "outcome": "unresolved",
+  "invariant": "I7",
+  "gaps": [
+   {
+    "need": "signature",
+    "ref": "i-0",
+    "cause": "key_status"
+   }
+  ]
+ },
+ "packet": {
+  "mandates": [
+   {
+    "id": "m-1",
+    "kind": "mandate",
+    "principal": "user:alice",
+    "claims": {
+     "actions": [
+      "fs.*",
+      "process.exec"
+     ],
+     "resources": [
+      "repo:app/*"
+     ],
+     "data": [
+      "source->internal"
+     ],
+     "ceiling": "write_local",
+     "exp": 100,
+     "depth": 2
+    },
+    "issued_at": 55,
+    "proof": {
+     "kid": "edge-issuer-exp",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "a2a7633a6b52013d6e9afe43b91a7786c77287a92dbce4d988cb14ff537595505ec9005f50bd84b161f8b345cf42bad7ed0f04cbde289ce505fdebc44d91e205"
+    }
+   }
+  ],
+  "delegations": [],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "host_shell",
+    "version": "r9",
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "39a6a8663dcd45b7c212805d517d108e3864048bd5b8146837d1d638a4138dca2ed75e828946f9e33e507e9c2efc26a71c216a2e698d868963db309d5523380c"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-0",
+    "kind": "invocation",
+    "authority_ref": "m-1",
+    "interpretation_ref": "a-1",
+    "t": 40,
+    "authority_digest": "d21bc7e10d9647a2307812e7fba00cdbe27efa49439e43a9392803305306dc85",
+    "declared": {
+     "action": "fs.read",
+     "resource": "repo:app/src/auth.ts",
+     "effect": "read"
+    },
+    "proof": {
+     "kid": "edge-host-b",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "76d0546cd2a4cfd7bbc4ecbd668009d7bed2434b65326184d8d106a7f6ddceb195a82bebcf1d1c70909d8655e7a2d5995e6d8b1cadb60ccb0c9a2a20d6c75f03"
+    }
+   },
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "m-1",
+    "interpretation_ref": "a-1",
+    "t": 60,
+    "declared": {
+     "action": "fs.write",
+     "resource": "repo:app/src/auth.ts",
+     "effect": "write_local"
+    },
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "ef89f760a4dcfb08b2dd04960309d16490e076b90c2bcfba0250de62cdbc33eff5e369886b6b01c05855ff6e9d58fd4f74e440ab5add2b54f6ac789ace730700"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-0",
+    "kind": "effect",
+    "invocation": "i-0",
+    "observed_by": "hook:host",
+    "assurance": "L1",
+    "executed": {
+     "action": "fs.read",
+     "resource": "repo:app/src/auth.ts",
+     "effect": "read",
+     "released": [],
+     "t": 41
+    },
+    "proof": {
+     "kid": "observer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "30235494e9be06e2948a8bc65a5b78f296aa80af52e692a5bec66e9d3c9afeb41c427092ee972bd4c7e8139b722806030ce5b7299c1c1374b9d382096588c506"
+    }
+   },
+   {
+    "id": "e-1",
+    "kind": "effect",
+    "invocation": "i-1",
+    "observed_by": "hook:host",
+    "assurance": "L1",
+    "executed": {
+     "action": "fs.write",
+     "resource": "repo:app/src/auth.ts",
+     "effect": "write_local",
+     "released": [],
+     "t": 61
+    },
+    "proof": {
+     "kid": "observer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "5c0492d13ed455fa6b201a1f1c8536b2804626e8d8bdec5238b154b77f08d32d4a3c370f334b344eebb30d8d544bc3d585125aa04a2003f3523d96190fce780d"
+    }
+   }
+  ],
+  "amep_version": "0.3"
+ }
+}

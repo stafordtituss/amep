@@ -1,0 +1,109 @@
+{
+ "name": "key interval edge: a grant within its key's declared skew after exp (c08)",
+ "expect": {
+  "outcome": "unresolved",
+  "invariant": "I7",
+  "gaps": [
+   {
+    "need": "signature",
+    "ref": "m-1",
+    "cause": "key_interval_edge",
+    "edge": "exp",
+    "bound": 1,
+    "basis": "declared",
+    "apparent_order": "after",
+    "margin": 0.5
+   }
+  ]
+ },
+ "packet": {
+  "mandates": [
+   {
+    "id": "m-1",
+    "kind": "mandate",
+    "principal": "user:alice",
+    "claims": {
+     "actions": [
+      "fs.*",
+      "process.exec"
+     ],
+     "resources": [
+      "repo:app/*"
+     ],
+     "data": [
+      "source->internal"
+     ],
+     "ceiling": "write_local",
+     "exp": 100,
+     "depth": 2
+    },
+    "issued_at": 50.5,
+    "proof": {
+     "kid": "edge-issuer-exp",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "daab8b6edb28de6fd4a279803bd41bc8a7c31ea5ead28bafd57a17bdafcffce212f1cb0d8449719140698e9363454b292a4568c68995d68e4c1d1eb73c13a30c"
+    }
+   }
+  ],
+  "delegations": [],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "host_shell",
+    "version": "r9",
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "39a6a8663dcd45b7c212805d517d108e3864048bd5b8146837d1d638a4138dca2ed75e828946f9e33e507e9c2efc26a71c216a2e698d868963db309d5523380c"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "m-1",
+    "interpretation_ref": "a-1",
+    "t": 60,
+    "declared": {
+     "action": "fs.write",
+     "resource": "repo:app/src/auth.ts",
+     "effect": "write_local"
+    },
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "ef89f760a4dcfb08b2dd04960309d16490e076b90c2bcfba0250de62cdbc33eff5e369886b6b01c05855ff6e9d58fd4f74e440ab5add2b54f6ac789ace730700"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-1",
+    "kind": "effect",
+    "invocation": "i-1",
+    "observed_by": "hook:host",
+    "assurance": "L1",
+    "executed": {
+     "action": "fs.write",
+     "resource": "repo:app/src/auth.ts",
+     "effect": "write_local",
+     "released": [],
+     "t": 61
+    },
+    "proof": {
+     "kid": "observer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "5c0492d13ed455fa6b201a1f1c8536b2804626e8d8bdec5238b154b77f08d32d4a3c370f334b344eebb30d8d544bc3d585125aa04a2003f3523d96190fce780d"
+    }
+   }
+  ],
+  "amep_version": "0.3"
+ }
+}

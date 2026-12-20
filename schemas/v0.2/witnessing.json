@@ -23,6 +23,10 @@
   },
   "proof": {
    "$ref": "common.json#/$defs/proof"
+  },
+  "keyset_checkpoint": {
+   "description": "Digest of a checkpoint of the signing key's lifecycle log, without proof and cosignatures: the record's nbf and exp are the ones as of it, where the verifier can check it against the witnessed log (spec 12.4.2, v0.3.44).",
+   "type": "string"
   }
  },
  "patternProperties": {

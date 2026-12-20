@@ -2,7 +2,19 @@
  "name": "grant claims issuance before its key's start",
  "expect": {
   "outcome": "unresolved",
-  "invariant": "I7"
+  "invariant": "I7",
+  "gaps": [
+   {
+    "need": "signature",
+    "ref": "m-1",
+    "cause": "key_interval_edge",
+    "edge": "nbf",
+    "bound": 1,
+    "basis": "declared",
+    "apparent_order": "before",
+    "margin": 1
+   }
+  ]
  },
  "packet": {
   "mandates": [
