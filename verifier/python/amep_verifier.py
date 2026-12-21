@@ -205,7 +205,9 @@ BLAME: dict = {}   # vector name -> the party the verdict must blame, written to
 
 def facts_ok(r, expect) -> bool:
     # v0.3.32 (spec 5.14.1): blame, blame_ref and gaps too, where a vector pins them
-    return all(getattr(r, m) == expect[m] for m in ("basis", "with_notice", "blame", "blame_ref", "gaps") if m in expect)
+    # spec 15.2: `need` on its own passes when one of the verdict's gaps has that need (ref and bounds not compared)
+    return all(getattr(r, m) == expect[m] for m in ("basis", "with_notice", "blame", "blame_ref", "gaps") if m in expect) and \
+        ("need" not in expect or any(g.get("need") == expect["need"] for g in (r.gaps or [])))
 
 
 def vectors():

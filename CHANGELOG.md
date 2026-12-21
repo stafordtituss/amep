@@ -5,6 +5,13 @@ Specification drafts, conformance-suite versions and package versions are listed
 
 
 
+## `--check` compares `need` (unreleased)
+
+A vector's `expect` could already pin `gaps` (v0.3.32), but a top-level `need`, as the two acceptance-only vectors of `interop/w3c-agent-identity/delegation-continuity` carry, was never read: a verifier returning any gap, or none, passed them. Raised on w3c-cg/agent-identity#8, where the delegation-continuity folder writes `need` for some unresolved cases and could pin it for the rest.
+
+- **Spec 15.2.** Where `expect` has `need`, a Verifier passes only if one of the verdict's `gaps` has that `need`. The gap's `ref`, `cause` and other members are not compared, so an `ordering` gap can be named without pinning its bounds. No new value of `need`.
+- **Both reference verifiers' suite checks** (`verifier/python/amep_verifier.py --check`, `verifier/typescript/amep_verifier.mjs`) apply it. No vector, outcome or core source changes; the core suite (930) and the delegation-continuity folder (34) pass as before.
+
 ## Two spec-text gaps from the automotive cases (suite v0.3.43, unreleased)
 
 Running the in-car cases of `interop/automotive` (stafordtituss/amep#233) against both reference verifiers gave two results the specification text didn't say. Both verifiers already agreed, and their answer was the safer one, so neither verifier changes: the spec gets the text, and the suite gets vectors that pin it. The expected results were committed first, in `interop/automotive-spec-gaps` (cases A1, A2, B1 and B2).
