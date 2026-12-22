@@ -22,6 +22,7 @@ To sign the approval and a condition staple with your own Go key, see [SIGNING.m
 | `to-sign/` | the two unsigned objects for SendGuard to sign in Go, with our seed-signed copies |
 | `verify-theirs.py` | checks SendGuard's signed objects against this vector and prints the readings |
 | `build.py` | writes all of the above |
+| `go-signed/` | both objects signed in Go by Sokos Lee (SendGuard), with his JWKS and results ([README](go-signed/README.md)) |
 
 ## Step 1: the arguments and `args_digest`
 
