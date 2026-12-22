@@ -1,0 +1,144 @@
+{
+ "name": "fuzz witness: a deny on a fail-closed host, for an invocation whose declared is a number",
+ "expect": {
+  "outcome": "unresolved",
+  "invariant": "I7",
+  "gaps": [
+   {
+    "need": "well_formed_evidence",
+    "ref": "i-1"
+   }
+  ]
+ },
+ "packet": {
+  "mandates": [
+   {
+    "id": "m-1",
+    "kind": "mandate",
+    "principal": "user:alice",
+    "claims": {
+     "actions": [
+      "fs.*",
+      "process.exec"
+     ],
+     "resources": [
+      "repo:app/*"
+     ],
+     "data": [
+      "source->internal"
+     ],
+     "ceiling": "write_local",
+     "exp": 100,
+     "depth": 2
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "71a1c45384cea9f9903c7a93ce5a8b27af9bd96ad5f52fe6b02bcf9e97951fc417f4e2e532b3926490b6fa7f2c38ea4cd916693bc4d8f275ba75556d580daa06"
+    }
+   }
+  ],
+  "delegations": [
+   {
+    "id": "d-1",
+    "kind": "delegation",
+    "parent": "m-1",
+    "claims": {
+     "actions": [
+      "fs.write"
+     ],
+     "resources": [
+      "repo:app/src/*"
+     ],
+     "data": [
+      "source->internal"
+     ],
+     "ceiling": "write_local",
+     "exp": 90,
+     "depth": 1
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "957c8193fb37d4e3a104139fa1df83d17357076aec57015ae4de7e1d32b9da0cc61f3e84a75853d9e288193baefb4122d3ad6c1c60e35cf2542935d7a364c20f"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "host_shell",
+    "version": "r9",
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "39a6a8663dcd45b7c212805d517d108e3864048bd5b8146837d1d638a4138dca2ed75e828946f9e33e507e9c2efc26a71c216a2e698d868963db309d5523380c"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "d-1",
+    "interpretation_ref": "a-1",
+    "t": 10,
+    "declared": -1,
+    "args_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "7c7717f9ea3b91775a3222d99246facd37e38b0129f0f7867d6f5ea28778b9b7cb50794c02052d07eff630ad2282ac00fb6e6e20e702bf090a79f58751ca1a01"
+    }
+   }
+  ],
+  "effects": [],
+  "amep_version": "0.3",
+  "call_statements": [
+   {
+    "id": "c-1",
+    "kind": "call_statement",
+    "invocation": "i-1",
+    "observed_by": "hook:host",
+    "disposition": "not_executed",
+    "effect_count": 0,
+    "t": 12,
+    "invocation_digest": "788caa2696f4718f7de48afb5d453e872cd304d484614c048890bfe6ecfa2c27",
+    "args_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "proof": {
+     "kid": "observer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "fc56d33a9ad591e98f51f30a4c45ca2a4a81125b4693d2dc9464387f649a0220a3fa22ad31c2ee155bf937d1b7f6b84679ae872cbf77bfb79cb8a48bc348280d"
+    }
+   }
+  ],
+  "decisions": [
+   {
+    "id": "cd-2",
+    "kind": "decision",
+    "invocation": "i-1",
+    "outcome": "violated",
+    "mode": "deny",
+    "phase": "pre_execution",
+    "enforcement": {
+     "pep": "host-hook/2.0",
+     "fail_mode": "closed",
+     "applied": "confirmed"
+    },
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "b418356f49d1473d84eca2089cde8071ee2010dbff48f47f6db8deef15f98f5f2a437e8ac46444c99cea22616e988ce4f7308dcec1c88da9bf5ebc96b3190b04"
+    }
+   }
+  ]
+ }
+}

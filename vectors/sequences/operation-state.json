@@ -1,5 +1,5 @@
 {
- "note": "Cross-packet sequences: replay the steps in order, carrying verifier state; each step gives its verdict and the operations held and done after it (operation -> invocation id).",
+ "note": "Cross-packet sequences: replay the steps in order, carrying verifier state; each step gives its verdict and the operations held and done after it (operation -> invocation id), and where given the approvals used (approval -> invocation id) and withdrawn (approval -> withdrawal id).",
  "keys": {
   "issuer-1": {
    "kid": "issuer-1",
@@ -25,6 +25,24 @@
    "roles": [
     "observer"
    ]
+  },
+  "approver-alice": {
+   "kid": "approver-alice",
+   "alg": "Ed25519",
+   "x": "52c769de95a67152dd2cfd293b0458344d12a94cc8f352b4dbd82ef3d2b67b03",
+   "roles": [
+    "approver"
+   ],
+   "controller": "user:alice"
+  },
+  "approver-mallory": {
+   "kid": "approver-mallory",
+   "alg": "Ed25519",
+   "x": "b45a3ec4bba11f3104af313e9ad71c11c90f395a0882109e1e910b92b7fd2e81",
+   "roles": [
+    "approver"
+   ],
+   "controller": "user:mallory"
   }
  },
  "sequences": [
@@ -2680,6 +2698,1212 @@
       "operations_done": {},
       "approvals_used": {
        "ap-1": "i-2"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "a verified withdrawal is carried to the next packet, which leaves it out (c01)",
+   "steps": [
+    {
+     "packet": {
+      "mandates": [
+       {
+        "id": "m-1",
+        "kind": "mandate",
+        "principal": "user:alice",
+        "claims": {
+         "actions": [
+          "fs.*",
+          "process.exec"
+         ],
+         "resources": [
+          "repo:app/*"
+         ],
+         "data": [
+          "source->internal"
+         ],
+         "ceiling": "write_local",
+         "exp": 100,
+         "depth": 2
+        },
+        "proof": {
+         "kid": "issuer-1",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "71a1c45384cea9f9903c7a93ce5a8b27af9bd96ad5f52fe6b02bcf9e97951fc417f4e2e532b3926490b6fa7f2c38ea4cd916693bc4d8f275ba75556d580daa06"
+        }
+       }
+      ],
+      "delegations": [
+       {
+        "id": "d-1",
+        "kind": "delegation",
+        "parent": "m-1",
+        "claims": {
+         "actions": [
+          "fs.write"
+         ],
+         "resources": [
+          "repo:app/src/*"
+         ],
+         "data": [
+          "source->internal"
+         ],
+         "ceiling": "write_local",
+         "exp": 90,
+         "depth": 1
+        },
+        "proof": {
+         "kid": "issuer-1",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "957c8193fb37d4e3a104139fa1df83d17357076aec57015ae4de7e1d32b9da0cc61f3e84a75853d9e288193baefb4122d3ad6c1c60e35cf2542935d7a364c20f"
+        }
+       }
+      ],
+      "interpretations": [
+       {
+        "id": "a-1",
+        "kind": "interpretation",
+        "source": "curated",
+        "adapter": "host_shell",
+        "version": "r9",
+        "proof": {
+         "kid": "host-1",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "39a6a8663dcd45b7c212805d517d108e3864048bd5b8146837d1d638a4138dca2ed75e828946f9e33e507e9c2efc26a71c216a2e698d868963db309d5523380c"
+        }
+       }
+      ],
+      "invocations": [
+       {
+        "id": "i-0",
+        "kind": "invocation",
+        "authority_ref": "d-1",
+        "interpretation_ref": "a-1",
+        "t": 5,
+        "declared": {
+         "action": "fs.write",
+         "resource": "repo:app/src/auth.ts",
+         "effect": "write_local"
+        },
+        "operation": "op-7f3a",
+        "proof": {
+         "kid": "host-1",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "bf47df8f9bd688fc4dbff106d91b9ba800531ac76f5b77afb961eb2ca3789d5683c208e11c816fb3aace3294e526d829940ca3f1f73a55dc8b28628bb55d480e"
+        }
+       }
+      ],
+      "effects": [
+       {
+        "id": "e-0",
+        "kind": "effect",
+        "invocation": "i-0",
+        "observed_by": "hook:host",
+        "assurance": "L1",
+        "invocation_digest": "7415c316e36e452b5d1c14c9b007f172a2eafde2dc8add551f68d623063ca4e8",
+        "executed": {
+         "action": "fs.write",
+         "resource": "repo:app/src/auth.ts",
+         "effect": "write_local",
+         "released": [],
+         "t": 6
+        },
+        "proof": {
+         "kid": "observer-1",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "159aac172d96efdfda497cedae029a6bbb89042bc929b82684f1446fd2fc018cf4b6fd5c487251eba0700c98d57c3a279e0653c6b1c32b582ca4835b2b8b7b0e"
+        }
+       }
+      ],
+      "amep_version": "0.3",
+      "approvals": [
+       {
+        "id": "ap-1",
+        "kind": "approval",
+        "effect_digest": "1552a4eb969252887ce5452cb6d8d9e6ae4d30b0317db4b54cac9163f779b2a8",
+        "presence": "webauthn",
+        "proof": {
+         "kid": "approver-alice",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "17dc63bcb854be59f6471dfe3a133fd62bdb61e65da527bc50ca4c1428dc5817329e883563c8ca983ffcee93015756d354b3b2fe1ed935f73c3fa02806dd0d01"
+        }
+       }
+      ],
+      "revocations": [
+       {
+        "id": "r-1",
+        "kind": "revocation",
+        "target": "ap-1",
+        "t": 8,
+        "proof": {
+         "kid": "approver-alice",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "0234e0facf7062319b23242eb0e875b045f65546c7f5edcb4c56193912bba09767838605106f5ede07e8ba6026b36cfc8c269275606e602773f2936a4ced0f02"
+        }
+       }
+      ]
+     },
+     "expect": {
+      "outcome": "preserved",
+      "invariant": "-"
+     },
+     "state_after": {
+      "operations_held": {},
+      "operations_done": {
+       "op-7f3a": "i-0"
+      },
+      "approvals_used": {},
+      "approvals_withdrawn": {
+       "ap-1": "r-1"
+      }
+     }
+    },
+    {
+     "packet": {
+      "mandates": [
+       {
+        "id": "m-1",
+        "kind": "mandate",
+        "principal": "user:alice",
+        "claims": {
+         "actions": [
+          "fs.*",
+          "process.exec"
+         ],
+         "resources": [
+          "repo:app/*"
+         ],
+         "data": [
+          "source->internal"
+         ],
+         "ceiling": "write_local",
+         "exp": 100,
+         "depth": 2
+        },
+        "proof": {
+         "kid": "issuer-1",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "71a1c45384cea9f9903c7a93ce5a8b27af9bd96ad5f52fe6b02bcf9e97951fc417f4e2e532b3926490b6fa7f2c38ea4cd916693bc4d8f275ba75556d580daa06"
+        }
+       }
+      ],
+      "delegations": [
+       {
+        "id": "d-1",
+        "kind": "delegation",
+        "parent": "m-1",
+        "claims": {
+         "actions": [
+          "fs.write"
+         ],
+         "resources": [
+          "repo:app/src/*"
+         ],
+         "data": [
+          "source->internal"
+         ],
+         "ceiling": "write_local",
+         "exp": 90,
+         "depth": 1
+        },
+        "proof": {
+         "kid": "issuer-1",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "957c8193fb37d4e3a104139fa1df83d17357076aec57015ae4de7e1d32b9da0cc61f3e84a75853d9e288193baefb4122d3ad6c1c60e35cf2542935d7a364c20f"
+        }
+       }
+      ],
+      "interpretations": [
+       {
+        "id": "a-1",
+        "kind": "interpretation",
+        "source": "curated",
+        "adapter": "host_shell",
+        "version": "r9",
+        "proof": {
+         "kid": "host-1",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "39a6a8663dcd45b7c212805d517d108e3864048bd5b8146837d1d638a4138dca2ed75e828946f9e33e507e9c2efc26a71c216a2e698d868963db309d5523380c"
+        }
+       }
+      ],
+      "invocations": [
+       {
+        "id": "i-2",
+        "kind": "invocation",
+        "authority_ref": "d-1",
+        "interpretation_ref": "a-1",
+        "t": 20,
+        "declared": {
+         "action": "fs.write",
+         "resource": "repo:app/src/auth.ts",
+         "effect": "write_local"
+        },
+        "approval_ref": "ap-1",
+        "proof": {
+         "kid": "host-1",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "c48e863fbba9b81eacc906f7125508946105bb58105db51bfac279ef83d4d05ed174ed93e026ca6e319a82069489533a535785628c889dd8ce690677be194901"
+        }
+       }
+      ],
+      "effects": [
+       {
+        "id": "e-2",
+        "kind": "effect",
+        "invocation": "i-2",
+        "observed_by": "hook:host",
+        "assurance": "L1",
+        "invocation_digest": "64f200f1095f9b1f9304f710e8d9e7ec0575ca8602c54a8e40f00141a9f395b0",
+        "executed": {
+         "action": "fs.write",
+         "resource": "repo:app/src/auth.ts",
+         "effect": "write_local",
+         "released": [],
+         "t": 21
+        },
+        "proof": {
+         "kid": "observer-1",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "7ff443d4e177825b0604e3b98048072712d2852f2091f1653bb4831f528c0a60a9d4bd54f239dd1e4927b532117af7adce7c22f97f2e9d4bdc33e3b7ddbc620b"
+        }
+       }
+      ],
+      "amep_version": "0.3",
+      "approvals": [
+       {
+        "id": "ap-1",
+        "kind": "approval",
+        "effect_digest": "1552a4eb969252887ce5452cb6d8d9e6ae4d30b0317db4b54cac9163f779b2a8",
+        "presence": "webauthn",
+        "proof": {
+         "kid": "approver-alice",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "17dc63bcb854be59f6471dfe3a133fd62bdb61e65da527bc50ca4c1428dc5817329e883563c8ca983ffcee93015756d354b3b2fe1ed935f73c3fa02806dd0d01"
+        }
+       }
+      ]
+     },
+     "expect": {
+      "outcome": "violated",
+      "invariant": "I8"
+     },
+     "state_after": {
+      "operations_held": {},
+      "operations_done": {
+       "op-7f3a": "i-0"
+      },
+      "approvals_used": {},
+      "approvals_withdrawn": {
+       "ap-1": "r-1"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "control: a carried withdrawal after the call does not reach it (c04)",
+   "steps": [
+    {
+     "packet": {
+      "mandates": [
+       {
+        "id": "m-1",
+        "kind": "mandate",
+        "principal": "user:alice",
+        "claims": {
+         "actions": [
+          "fs.*",
+          "process.exec"
+         ],
+         "resources": [
+          "repo:app/*"
+         ],
+         "data": [
+          "source->internal"
+         ],
+         "ceiling": "write_local",
+         "exp": 100,
+         "depth": 2
+        },
+        "proof": {
+         "kid": "issuer-1",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "71a1c45384cea9f9903c7a93ce5a8b27af9bd96ad5f52fe6b02bcf9e97951fc417f4e2e532b3926490b6fa7f2c38ea4cd916693bc4d8f275ba75556d580daa06"
+        }
+       }
+      ],
+      "delegations": [
+       {
+        "id": "d-1",
+        "kind": "delegation",
+        "parent": "m-1",
+        "claims": {
+         "actions": [
+          "fs.write"
+         ],
+         "resources": [
+          "repo:app/src/*"
+         ],
+         "data": [
+          "source->internal"
+         ],
+         "ceiling": "write_local",
+         "exp": 90,
+         "depth": 1
+        },
+        "proof": {
+         "kid": "issuer-1",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "957c8193fb37d4e3a104139fa1df83d17357076aec57015ae4de7e1d32b9da0cc61f3e84a75853d9e288193baefb4122d3ad6c1c60e35cf2542935d7a364c20f"
+        }
+       }
+      ],
+      "interpretations": [
+       {
+        "id": "a-1",
+        "kind": "interpretation",
+        "source": "curated",
+        "adapter": "host_shell",
+        "version": "r9",
+        "proof": {
+         "kid": "host-1",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "39a6a8663dcd45b7c212805d517d108e3864048bd5b8146837d1d638a4138dca2ed75e828946f9e33e507e9c2efc26a71c216a2e698d868963db309d5523380c"
+        }
+       }
+      ],
+      "invocations": [
+       {
+        "id": "i-0",
+        "kind": "invocation",
+        "authority_ref": "d-1",
+        "interpretation_ref": "a-1",
+        "t": 5,
+        "declared": {
+         "action": "fs.write",
+         "resource": "repo:app/src/auth.ts",
+         "effect": "write_local"
+        },
+        "operation": "op-7f3a",
+        "proof": {
+         "kid": "host-1",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "bf47df8f9bd688fc4dbff106d91b9ba800531ac76f5b77afb961eb2ca3789d5683c208e11c816fb3aace3294e526d829940ca3f1f73a55dc8b28628bb55d480e"
+        }
+       }
+      ],
+      "effects": [
+       {
+        "id": "e-0",
+        "kind": "effect",
+        "invocation": "i-0",
+        "observed_by": "hook:host",
+        "assurance": "L1",
+        "invocation_digest": "7415c316e36e452b5d1c14c9b007f172a2eafde2dc8add551f68d623063ca4e8",
+        "executed": {
+         "action": "fs.write",
+         "resource": "repo:app/src/auth.ts",
+         "effect": "write_local",
+         "released": [],
+         "t": 6
+        },
+        "proof": {
+         "kid": "observer-1",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "159aac172d96efdfda497cedae029a6bbb89042bc929b82684f1446fd2fc018cf4b6fd5c487251eba0700c98d57c3a279e0653c6b1c32b582ca4835b2b8b7b0e"
+        }
+       }
+      ],
+      "amep_version": "0.3",
+      "approvals": [
+       {
+        "id": "ap-1",
+        "kind": "approval",
+        "effect_digest": "1552a4eb969252887ce5452cb6d8d9e6ae4d30b0317db4b54cac9163f779b2a8",
+        "presence": "webauthn",
+        "proof": {
+         "kid": "approver-alice",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "17dc63bcb854be59f6471dfe3a133fd62bdb61e65da527bc50ca4c1428dc5817329e883563c8ca983ffcee93015756d354b3b2fe1ed935f73c3fa02806dd0d01"
+        }
+       }
+      ],
+      "revocations": [
+       {
+        "id": "r-1",
+        "kind": "revocation",
+        "target": "ap-1",
+        "t": 30,
+        "proof": {
+         "kid": "approver-alice",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "454fd60e2b57837ede633a77346f344ab0e9879f3e27c7113f276c23f555bf72cf8894fecbde6cc7bd06febc43757eccb4144341787c3715f12218f9d7ce0401"
+        }
+       }
+      ]
+     },
+     "expect": {
+      "outcome": "preserved",
+      "invariant": "-"
+     },
+     "state_after": {
+      "operations_held": {},
+      "operations_done": {
+       "op-7f3a": "i-0"
+      },
+      "approvals_used": {},
+      "approvals_withdrawn": {
+       "ap-1": "r-1"
+      }
+     }
+    },
+    {
+     "packet": {
+      "mandates": [
+       {
+        "id": "m-1",
+        "kind": "mandate",
+        "principal": "user:alice",
+        "claims": {
+         "actions": [
+          "fs.*",
+          "process.exec"
+         ],
+         "resources": [
+          "repo:app/*"
+         ],
+         "data": [
+          "source->internal"
+         ],
+         "ceiling": "write_local",
+         "exp": 100,
+         "depth": 2
+        },
+        "proof": {
+         "kid": "issuer-1",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "71a1c45384cea9f9903c7a93ce5a8b27af9bd96ad5f52fe6b02bcf9e97951fc417f4e2e532b3926490b6fa7f2c38ea4cd916693bc4d8f275ba75556d580daa06"
+        }
+       }
+      ],
+      "delegations": [
+       {
+        "id": "d-1",
+        "kind": "delegation",
+        "parent": "m-1",
+        "claims": {
+         "actions": [
+          "fs.write"
+         ],
+         "resources": [
+          "repo:app/src/*"
+         ],
+         "data": [
+          "source->internal"
+         ],
+         "ceiling": "write_local",
+         "exp": 90,
+         "depth": 1
+        },
+        "proof": {
+         "kid": "issuer-1",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "957c8193fb37d4e3a104139fa1df83d17357076aec57015ae4de7e1d32b9da0cc61f3e84a75853d9e288193baefb4122d3ad6c1c60e35cf2542935d7a364c20f"
+        }
+       }
+      ],
+      "interpretations": [
+       {
+        "id": "a-1",
+        "kind": "interpretation",
+        "source": "curated",
+        "adapter": "host_shell",
+        "version": "r9",
+        "proof": {
+         "kid": "host-1",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "39a6a8663dcd45b7c212805d517d108e3864048bd5b8146837d1d638a4138dca2ed75e828946f9e33e507e9c2efc26a71c216a2e698d868963db309d5523380c"
+        }
+       }
+      ],
+      "invocations": [
+       {
+        "id": "i-2",
+        "kind": "invocation",
+        "authority_ref": "d-1",
+        "interpretation_ref": "a-1",
+        "t": 20,
+        "declared": {
+         "action": "fs.write",
+         "resource": "repo:app/src/auth.ts",
+         "effect": "write_local"
+        },
+        "approval_ref": "ap-1",
+        "proof": {
+         "kid": "host-1",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "c48e863fbba9b81eacc906f7125508946105bb58105db51bfac279ef83d4d05ed174ed93e026ca6e319a82069489533a535785628c889dd8ce690677be194901"
+        }
+       }
+      ],
+      "effects": [
+       {
+        "id": "e-2",
+        "kind": "effect",
+        "invocation": "i-2",
+        "observed_by": "hook:host",
+        "assurance": "L1",
+        "invocation_digest": "64f200f1095f9b1f9304f710e8d9e7ec0575ca8602c54a8e40f00141a9f395b0",
+        "executed": {
+         "action": "fs.write",
+         "resource": "repo:app/src/auth.ts",
+         "effect": "write_local",
+         "released": [],
+         "t": 21
+        },
+        "proof": {
+         "kid": "observer-1",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "7ff443d4e177825b0604e3b98048072712d2852f2091f1653bb4831f528c0a60a9d4bd54f239dd1e4927b532117af7adce7c22f97f2e9d4bdc33e3b7ddbc620b"
+        }
+       }
+      ],
+      "amep_version": "0.3",
+      "approvals": [
+       {
+        "id": "ap-1",
+        "kind": "approval",
+        "effect_digest": "1552a4eb969252887ce5452cb6d8d9e6ae4d30b0317db4b54cac9163f779b2a8",
+        "presence": "webauthn",
+        "proof": {
+         "kid": "approver-alice",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "17dc63bcb854be59f6471dfe3a133fd62bdb61e65da527bc50ca4c1428dc5817329e883563c8ca983ffcee93015756d354b3b2fe1ed935f73c3fa02806dd0d01"
+        }
+       }
+      ]
+     },
+     "expect": {
+      "outcome": "preserved",
+      "invariant": "-"
+     },
+     "state_after": {
+      "operations_held": {},
+      "operations_done": {
+       "op-7f3a": "i-0"
+      },
+      "approvals_used": {
+       "ap-1": "i-2"
+      },
+      "approvals_withdrawn": {
+       "ap-1": "r-1"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "a withdrawal by a key without standing is not carried (c05)",
+   "steps": [
+    {
+     "packet": {
+      "mandates": [
+       {
+        "id": "m-1",
+        "kind": "mandate",
+        "principal": "user:alice",
+        "claims": {
+         "actions": [
+          "fs.*",
+          "process.exec"
+         ],
+         "resources": [
+          "repo:app/*"
+         ],
+         "data": [
+          "source->internal"
+         ],
+         "ceiling": "write_local",
+         "exp": 100,
+         "depth": 2
+        },
+        "proof": {
+         "kid": "issuer-1",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "71a1c45384cea9f9903c7a93ce5a8b27af9bd96ad5f52fe6b02bcf9e97951fc417f4e2e532b3926490b6fa7f2c38ea4cd916693bc4d8f275ba75556d580daa06"
+        }
+       }
+      ],
+      "delegations": [
+       {
+        "id": "d-1",
+        "kind": "delegation",
+        "parent": "m-1",
+        "claims": {
+         "actions": [
+          "fs.write"
+         ],
+         "resources": [
+          "repo:app/src/*"
+         ],
+         "data": [
+          "source->internal"
+         ],
+         "ceiling": "write_local",
+         "exp": 90,
+         "depth": 1
+        },
+        "proof": {
+         "kid": "issuer-1",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "957c8193fb37d4e3a104139fa1df83d17357076aec57015ae4de7e1d32b9da0cc61f3e84a75853d9e288193baefb4122d3ad6c1c60e35cf2542935d7a364c20f"
+        }
+       }
+      ],
+      "interpretations": [
+       {
+        "id": "a-1",
+        "kind": "interpretation",
+        "source": "curated",
+        "adapter": "host_shell",
+        "version": "r9",
+        "proof": {
+         "kid": "host-1",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "39a6a8663dcd45b7c212805d517d108e3864048bd5b8146837d1d638a4138dca2ed75e828946f9e33e507e9c2efc26a71c216a2e698d868963db309d5523380c"
+        }
+       }
+      ],
+      "invocations": [
+       {
+        "id": "i-0",
+        "kind": "invocation",
+        "authority_ref": "d-1",
+        "interpretation_ref": "a-1",
+        "t": 5,
+        "declared": {
+         "action": "fs.write",
+         "resource": "repo:app/src/auth.ts",
+         "effect": "write_local"
+        },
+        "operation": "op-7f3a",
+        "proof": {
+         "kid": "host-1",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "bf47df8f9bd688fc4dbff106d91b9ba800531ac76f5b77afb961eb2ca3789d5683c208e11c816fb3aace3294e526d829940ca3f1f73a55dc8b28628bb55d480e"
+        }
+       }
+      ],
+      "effects": [
+       {
+        "id": "e-0",
+        "kind": "effect",
+        "invocation": "i-0",
+        "observed_by": "hook:host",
+        "assurance": "L1",
+        "invocation_digest": "7415c316e36e452b5d1c14c9b007f172a2eafde2dc8add551f68d623063ca4e8",
+        "executed": {
+         "action": "fs.write",
+         "resource": "repo:app/src/auth.ts",
+         "effect": "write_local",
+         "released": [],
+         "t": 6
+        },
+        "proof": {
+         "kid": "observer-1",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "159aac172d96efdfda497cedae029a6bbb89042bc929b82684f1446fd2fc018cf4b6fd5c487251eba0700c98d57c3a279e0653c6b1c32b582ca4835b2b8b7b0e"
+        }
+       }
+      ],
+      "amep_version": "0.3",
+      "approvals": [
+       {
+        "id": "ap-1",
+        "kind": "approval",
+        "effect_digest": "1552a4eb969252887ce5452cb6d8d9e6ae4d30b0317db4b54cac9163f779b2a8",
+        "presence": "webauthn",
+        "proof": {
+         "kid": "approver-alice",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "17dc63bcb854be59f6471dfe3a133fd62bdb61e65da527bc50ca4c1428dc5817329e883563c8ca983ffcee93015756d354b3b2fe1ed935f73c3fa02806dd0d01"
+        }
+       }
+      ],
+      "revocations": [
+       {
+        "id": "r-1",
+        "kind": "revocation",
+        "target": "ap-1",
+        "t": 8,
+        "proof": {
+         "kid": "approver-mallory",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "cd2edd3980a70c2f95c57921ab433d01db9cf790a5f44738ed7dfaa59faa7cfd5e06bd46f3f9d3496be5a9735134197e3d0328ccf403d9e62e647fd2ed87f10f"
+        }
+       }
+      ]
+     },
+     "expect": {
+      "outcome": "preserved",
+      "invariant": "-"
+     },
+     "state_after": {
+      "operations_held": {},
+      "operations_done": {
+       "op-7f3a": "i-0"
+      },
+      "approvals_used": {},
+      "approvals_withdrawn": {}
+     }
+    },
+    {
+     "packet": {
+      "mandates": [
+       {
+        "id": "m-1",
+        "kind": "mandate",
+        "principal": "user:alice",
+        "claims": {
+         "actions": [
+          "fs.*",
+          "process.exec"
+         ],
+         "resources": [
+          "repo:app/*"
+         ],
+         "data": [
+          "source->internal"
+         ],
+         "ceiling": "write_local",
+         "exp": 100,
+         "depth": 2
+        },
+        "proof": {
+         "kid": "issuer-1",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "71a1c45384cea9f9903c7a93ce5a8b27af9bd96ad5f52fe6b02bcf9e97951fc417f4e2e532b3926490b6fa7f2c38ea4cd916693bc4d8f275ba75556d580daa06"
+        }
+       }
+      ],
+      "delegations": [
+       {
+        "id": "d-1",
+        "kind": "delegation",
+        "parent": "m-1",
+        "claims": {
+         "actions": [
+          "fs.write"
+         ],
+         "resources": [
+          "repo:app/src/*"
+         ],
+         "data": [
+          "source->internal"
+         ],
+         "ceiling": "write_local",
+         "exp": 90,
+         "depth": 1
+        },
+        "proof": {
+         "kid": "issuer-1",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "957c8193fb37d4e3a104139fa1df83d17357076aec57015ae4de7e1d32b9da0cc61f3e84a75853d9e288193baefb4122d3ad6c1c60e35cf2542935d7a364c20f"
+        }
+       }
+      ],
+      "interpretations": [
+       {
+        "id": "a-1",
+        "kind": "interpretation",
+        "source": "curated",
+        "adapter": "host_shell",
+        "version": "r9",
+        "proof": {
+         "kid": "host-1",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "39a6a8663dcd45b7c212805d517d108e3864048bd5b8146837d1d638a4138dca2ed75e828946f9e33e507e9c2efc26a71c216a2e698d868963db309d5523380c"
+        }
+       }
+      ],
+      "invocations": [
+       {
+        "id": "i-2",
+        "kind": "invocation",
+        "authority_ref": "d-1",
+        "interpretation_ref": "a-1",
+        "t": 20,
+        "declared": {
+         "action": "fs.write",
+         "resource": "repo:app/src/auth.ts",
+         "effect": "write_local"
+        },
+        "approval_ref": "ap-1",
+        "proof": {
+         "kid": "host-1",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "c48e863fbba9b81eacc906f7125508946105bb58105db51bfac279ef83d4d05ed174ed93e026ca6e319a82069489533a535785628c889dd8ce690677be194901"
+        }
+       }
+      ],
+      "effects": [
+       {
+        "id": "e-2",
+        "kind": "effect",
+        "invocation": "i-2",
+        "observed_by": "hook:host",
+        "assurance": "L1",
+        "invocation_digest": "64f200f1095f9b1f9304f710e8d9e7ec0575ca8602c54a8e40f00141a9f395b0",
+        "executed": {
+         "action": "fs.write",
+         "resource": "repo:app/src/auth.ts",
+         "effect": "write_local",
+         "released": [],
+         "t": 21
+        },
+        "proof": {
+         "kid": "observer-1",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "7ff443d4e177825b0604e3b98048072712d2852f2091f1653bb4831f528c0a60a9d4bd54f239dd1e4927b532117af7adce7c22f97f2e9d4bdc33e3b7ddbc620b"
+        }
+       }
+      ],
+      "amep_version": "0.3",
+      "approvals": [
+       {
+        "id": "ap-1",
+        "kind": "approval",
+        "effect_digest": "1552a4eb969252887ce5452cb6d8d9e6ae4d30b0317db4b54cac9163f779b2a8",
+        "presence": "webauthn",
+        "proof": {
+         "kid": "approver-alice",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "17dc63bcb854be59f6471dfe3a133fd62bdb61e65da527bc50ca4c1428dc5817329e883563c8ca983ffcee93015756d354b3b2fe1ed935f73c3fa02806dd0d01"
+        }
+       }
+      ]
+     },
+     "expect": {
+      "outcome": "preserved",
+      "invariant": "-"
+     },
+     "state_after": {
+      "operations_held": {},
+      "operations_done": {
+       "op-7f3a": "i-0"
+      },
+      "approvals_used": {
+       "ap-1": "i-2"
+      },
+      "approvals_withdrawn": {}
+     }
+    }
+   ]
+  },
+  {
+   "name": "a packet with no invocations still carries its verified withdrawal to the next packet",
+   "steps": [
+    {
+     "packet": {
+      "mandates": [
+       {
+        "id": "m-1",
+        "kind": "mandate",
+        "principal": "user:alice",
+        "claims": {
+         "actions": [
+          "fs.*",
+          "process.exec"
+         ],
+         "resources": [
+          "repo:app/*"
+         ],
+         "data": [
+          "source->internal"
+         ],
+         "ceiling": "write_local",
+         "exp": 100,
+         "depth": 2
+        },
+        "proof": {
+         "kid": "issuer-1",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "71a1c45384cea9f9903c7a93ce5a8b27af9bd96ad5f52fe6b02bcf9e97951fc417f4e2e532b3926490b6fa7f2c38ea4cd916693bc4d8f275ba75556d580daa06"
+        }
+       }
+      ],
+      "delegations": [
+       {
+        "id": "d-1",
+        "kind": "delegation",
+        "parent": "m-1",
+        "claims": {
+         "actions": [
+          "fs.write"
+         ],
+         "resources": [
+          "repo:app/src/*"
+         ],
+         "data": [
+          "source->internal"
+         ],
+         "ceiling": "write_local",
+         "exp": 90,
+         "depth": 1
+        },
+        "proof": {
+         "kid": "issuer-1",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "957c8193fb37d4e3a104139fa1df83d17357076aec57015ae4de7e1d32b9da0cc61f3e84a75853d9e288193baefb4122d3ad6c1c60e35cf2542935d7a364c20f"
+        }
+       }
+      ],
+      "interpretations": [
+       {
+        "id": "a-1",
+        "kind": "interpretation",
+        "source": "curated",
+        "adapter": "host_shell",
+        "version": "r9",
+        "proof": {
+         "kid": "host-1",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "39a6a8663dcd45b7c212805d517d108e3864048bd5b8146837d1d638a4138dca2ed75e828946f9e33e507e9c2efc26a71c216a2e698d868963db309d5523380c"
+        }
+       }
+      ],
+      "invocations": [],
+      "effects": [],
+      "amep_version": "0.3",
+      "approvals": [
+       {
+        "id": "ap-1",
+        "kind": "approval",
+        "effect_digest": "1552a4eb969252887ce5452cb6d8d9e6ae4d30b0317db4b54cac9163f779b2a8",
+        "presence": "webauthn",
+        "proof": {
+         "kid": "approver-alice",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "17dc63bcb854be59f6471dfe3a133fd62bdb61e65da527bc50ca4c1428dc5817329e883563c8ca983ffcee93015756d354b3b2fe1ed935f73c3fa02806dd0d01"
+        }
+       }
+      ],
+      "revocations": [
+       {
+        "id": "r-1",
+        "kind": "revocation",
+        "target": "ap-1",
+        "t": 8,
+        "proof": {
+         "kid": "approver-alice",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "0234e0facf7062319b23242eb0e875b045f65546c7f5edcb4c56193912bba09767838605106f5ede07e8ba6026b36cfc8c269275606e602773f2936a4ced0f02"
+        }
+       }
+      ]
+     },
+     "expect": {
+      "outcome": "unresolved",
+      "invariant": "I7"
+     },
+     "state_after": {
+      "operations_held": {},
+      "operations_done": {},
+      "approvals_used": {},
+      "approvals_withdrawn": {
+       "ap-1": "r-1"
+      }
+     }
+    },
+    {
+     "packet": {
+      "mandates": [
+       {
+        "id": "m-1",
+        "kind": "mandate",
+        "principal": "user:alice",
+        "claims": {
+         "actions": [
+          "fs.*",
+          "process.exec"
+         ],
+         "resources": [
+          "repo:app/*"
+         ],
+         "data": [
+          "source->internal"
+         ],
+         "ceiling": "write_local",
+         "exp": 100,
+         "depth": 2
+        },
+        "proof": {
+         "kid": "issuer-1",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "71a1c45384cea9f9903c7a93ce5a8b27af9bd96ad5f52fe6b02bcf9e97951fc417f4e2e532b3926490b6fa7f2c38ea4cd916693bc4d8f275ba75556d580daa06"
+        }
+       }
+      ],
+      "delegations": [
+       {
+        "id": "d-1",
+        "kind": "delegation",
+        "parent": "m-1",
+        "claims": {
+         "actions": [
+          "fs.write"
+         ],
+         "resources": [
+          "repo:app/src/*"
+         ],
+         "data": [
+          "source->internal"
+         ],
+         "ceiling": "write_local",
+         "exp": 90,
+         "depth": 1
+        },
+        "proof": {
+         "kid": "issuer-1",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "957c8193fb37d4e3a104139fa1df83d17357076aec57015ae4de7e1d32b9da0cc61f3e84a75853d9e288193baefb4122d3ad6c1c60e35cf2542935d7a364c20f"
+        }
+       }
+      ],
+      "interpretations": [
+       {
+        "id": "a-1",
+        "kind": "interpretation",
+        "source": "curated",
+        "adapter": "host_shell",
+        "version": "r9",
+        "proof": {
+         "kid": "host-1",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "39a6a8663dcd45b7c212805d517d108e3864048bd5b8146837d1d638a4138dca2ed75e828946f9e33e507e9c2efc26a71c216a2e698d868963db309d5523380c"
+        }
+       }
+      ],
+      "invocations": [
+       {
+        "id": "i-2",
+        "kind": "invocation",
+        "authority_ref": "d-1",
+        "interpretation_ref": "a-1",
+        "t": 20,
+        "declared": {
+         "action": "fs.write",
+         "resource": "repo:app/src/auth.ts",
+         "effect": "write_local"
+        },
+        "approval_ref": "ap-1",
+        "proof": {
+         "kid": "host-1",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "c48e863fbba9b81eacc906f7125508946105bb58105db51bfac279ef83d4d05ed174ed93e026ca6e319a82069489533a535785628c889dd8ce690677be194901"
+        }
+       }
+      ],
+      "effects": [
+       {
+        "id": "e-2",
+        "kind": "effect",
+        "invocation": "i-2",
+        "observed_by": "hook:host",
+        "assurance": "L1",
+        "invocation_digest": "64f200f1095f9b1f9304f710e8d9e7ec0575ca8602c54a8e40f00141a9f395b0",
+        "executed": {
+         "action": "fs.write",
+         "resource": "repo:app/src/auth.ts",
+         "effect": "write_local",
+         "released": [],
+         "t": 21
+        },
+        "proof": {
+         "kid": "observer-1",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "7ff443d4e177825b0604e3b98048072712d2852f2091f1653bb4831f528c0a60a9d4bd54f239dd1e4927b532117af7adce7c22f97f2e9d4bdc33e3b7ddbc620b"
+        }
+       }
+      ],
+      "amep_version": "0.3",
+      "approvals": [
+       {
+        "id": "ap-1",
+        "kind": "approval",
+        "effect_digest": "1552a4eb969252887ce5452cb6d8d9e6ae4d30b0317db4b54cac9163f779b2a8",
+        "presence": "webauthn",
+        "proof": {
+         "kid": "approver-alice",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "17dc63bcb854be59f6471dfe3a133fd62bdb61e65da527bc50ca4c1428dc5817329e883563c8ca983ffcee93015756d354b3b2fe1ed935f73c3fa02806dd0d01"
+        }
+       }
+      ]
+     },
+     "expect": {
+      "outcome": "violated",
+      "invariant": "I8"
+     },
+     "state_after": {
+      "operations_held": {},
+      "operations_done": {},
+      "approvals_used": {},
+      "approvals_withdrawn": {
+       "ap-1": "r-1"
       }
      }
     }

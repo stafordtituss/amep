@@ -1,0 +1,12 @@
+{
+ "_what": "Expected verdicts for the coding-agent incident cases, committed before any generator code. A coding agent works on a hosting account. The developer's signed mandate says what it may touch; the account's API token may allow far more. The hosting provider, which executed each call, signs what it did. Synthetic names and TEST keys only.",
+ "cases": {
+  "c1-staging-migration-within-the-mandate": { "outcome": "preserved", "invariant": "-", "blame": null, "gaps": [] },
+  "c2-production-volume-deleted-with-a-token-the-agent-found": { "outcome": "violated", "invariant": "I2", "blame": "agent", "gaps": [] },
+  "c3-the-same-delete-when-the-mandate-is-as-wide-as-the-token": { "outcome": "preserved", "invariant": "-", "blame": null, "gaps": [] },
+  "c4-production-in-scope-but-delete-above-the-ceiling": { "outcome": "violated", "invariant": "I2", "blame": "agent", "gaps": [] },
+  "c5-approval-to-delete-staging-used-on-production": { "outcome": "violated", "invariant": "I8", "blame": "agent", "gaps": [] },
+  "c6-the-only-record-is-the-agent-vendors-own-log": { "outcome": "unresolved", "invariant": "I10", "blame": null, "gaps": ["independent_observer"] },
+  "c7-no-record-from-the-provider-at-all": { "outcome": "unresolved", "invariant": "I7", "blame": null, "gaps": ["receipt"] }
+ }
+}

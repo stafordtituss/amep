@@ -1,0 +1,95 @@
+{
+  "_type": "https://in-toto.io/Statement/v1",
+  "subject": [
+    {
+      "uri": "https://github.com/example-org/orders-service/commit/a0c2e4f6b8d0a2c4e6f8b0d2a4c6e8f0b2d4a6c8",
+      "digest": {
+        "gitCommit": "a0c2e4f6b8d0a2c4e6f8b0d2a4c6e8f0b2d4a6c8"
+      }
+    }
+  ],
+  "predicateType": "https://jfrog.com/evidence/agentic-process/v0.1",
+  "predicate": {
+    "processType": "code-development",
+    "providers": [
+      {
+        "harness": {
+          "name": "example-ide",
+          "version": "1.4.0"
+        },
+        "agent": {
+          "id": "example-coding-agent",
+          "name": "example-coding-agent",
+          "version": "2.1"
+        },
+        "languageModels": [
+          {
+            "inferenceProvider": "example-llm/coder-large",
+            "resolved": "example-llm/coder-large-2026-03"
+          }
+        ]
+      }
+    ],
+    "traceId": "FIN-3678/4d6f8a0c-2e4b-4c6d-9f1a-3b5d7f9a1c42",
+    "sessionsLogs": [
+      {
+        "uri": "https://example-org.jfrog.io/artifactory/agentic-session-logs/4d6f8a0c-2e4b-4c6d-9f1a-3b5d7f9a1c42.json",
+        "digest": {
+          "sha256": "1e90b5e427207470df52d05ff2a602390ccd4891141d07569333771d701a1c93"
+        }
+      },
+      {
+        "uri": "https://example-org.jfrog.io/artifactory/agentic-session-logs/9e1a3c5d-7f0b-4d2e-8a6c-0e2a4c6e8a53.json",
+        "digest": {
+          "sha256": "779def322c77844c73a3881caf408ed74807aeae48e902d012c9284d233f6058"
+        }
+      }
+    ],
+    "tools": [
+      {
+        "name": "Read",
+        "version": "1.4.0"
+      },
+      {
+        "name": "Write",
+        "version": "1.4.0"
+      },
+      {
+        "name": "Bash",
+        "version": "1.4.0"
+      }
+    ],
+    "contextArtifacts": [
+      {
+        "tags": [
+          "guideline"
+        ],
+        "uri": "https://github.com/example-org/orders-service/blob/main/docs/development-guidelines.md",
+        "digest": {
+          "sha256": "2fbaf44daaf90805afeba13d283736c9c7548dd7a586060b1a797cd507e2b05c"
+        }
+      }
+    ],
+    "custom": {
+      "requirements": [
+        {
+          "issue": "https://example-org.atlassian.net/browse/FIN-3678",
+          "title": "Rate limit POST /api/orders"
+        }
+      ]
+    },
+    "result": "COMPLETED",
+    "intents": [
+      "Implement token-bucket rate limiting on POST /api/orders"
+    ],
+    "processSummary": "2 sessions implemented token-bucket rate limiting on POST /api/orders, added tests, and ran `npm run format`.",
+    "owner": "ada@example.com",
+    "reviewers": [
+      "ada@example.com"
+    ],
+    "startTimestamp": "2026-04-08T08:51:02.114Z",
+    "endTimestamp": "2026-04-08T08:51:59.010Z"
+  },
+  "createdAt": "2026-04-08T08:52:00.000Z",
+  "createdBy": "agent-runtime-tool (illustrative; unsigned)"
+}

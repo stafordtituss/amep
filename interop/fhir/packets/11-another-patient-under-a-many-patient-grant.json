@@ -1,0 +1,121 @@
+{
+ "amep_version": "0.3",
+ "mandates": [
+  {
+   "id": "m-1",
+   "kind": "mandate",
+   "principal": "practitioner:dr-rivera",
+   "subject_agent": "agent:medication-assistant",
+   "claims": {
+    "actions": [
+     "fhir.read:*",
+     "fhir.create:MedicationRequest"
+    ],
+    "resources": [
+     "fhir:Patient/*"
+    ],
+    "ceiling": "write_shared",
+    "exp": "2026-12-07T18:00:00Z",
+    "nbf": "2026-12-07T08:00:00Z",
+    "purpose": "encounter:e-55"
+   },
+   "standing": {
+    "status_ref": "https://credentialing.hospital.example/privileges/practitioner:dr-rivera"
+   },
+   "x-smart-scope": "user/MedicationRequest.c user/*.rs",
+   "x-oauth-jti": "urn:ietf:params:oauth:jti:7f3c2a90-synthetic-token-0001",
+   "proof": {
+    "kid": "dr-rivera-passkey",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "cf52d435b208917ba869dddaadff330b4c39142c4ffeb74544642cdcdafa5a9d052fda6abfb708cd490e3919f950d386a94ddd6ef98d39a417e6e38e220c870a"
+   }
+  }
+ ],
+ "interpretations": [
+  {
+   "id": "a-1",
+   "kind": "interpretation",
+   "source": "customer",
+   "adapter": "fhir-r4:MedicationRequest.create",
+   "version": "hospital-map-r3",
+   "proof": {
+    "kid": "agent-runtime",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "b2c29c77840a6362721eed29cc87035d57ec13316b0da55dda4c8b2a947c206b27738cec544ae952efc7c53c46c10393ddd254b1a4c393f462288c5cc9016d04"
+   }
+  }
+ ],
+ "invocations": [
+  {
+   "id": "i-1",
+   "kind": "invocation",
+   "authority_ref": "m-1",
+   "interpretation_ref": "a-1",
+   "t": "2026-12-07T10:02:00Z",
+   "actor": "agent:medication-assistant",
+   "declared": {
+    "action": "fhir.create:MedicationRequest",
+    "resource": "fhir:Patient/p-2077/MedicationRequest",
+    "effect": "write_shared"
+   },
+   "proof": {
+    "kid": "agent-runtime",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "f7b623742167ee48af23a0fe738490805a8e5cfc21b9fb378e44416faf537f5ca8790c00bb905152b284e55ffeb9388ede2097dd6ced9f5f5ac92cc88804710d"
+   }
+  }
+ ],
+ "effects": [
+  {
+   "id": "e-1",
+   "kind": "effect",
+   "invocation": "i-1",
+   "observed_by": "ehr.hospital.example",
+   "assurance": "L3",
+   "executed": {
+    "action": "fhir.create:MedicationRequest",
+    "resource": "fhir:Patient/p-2077/MedicationRequest",
+    "effect": "write_shared",
+    "released": [],
+    "reversible": true,
+    "t": "2026-12-07T10:02:00Z",
+    "x-fhir": {
+     "resourceType": "MedicationRequest",
+     "subject": "Patient/p-2077",
+     "intent": "order",
+     "medication": "rxnorm:197361 amlodipine 5 MG oral tablet",
+     "dosage": "5 mg orally once daily"
+    }
+   },
+   "x-fhir-audit": {
+    "auditEvent": "AuditEvent/ae-90011",
+    "profile": "https://profiles.ihe.net/ITI/BALP/StructureDefinition/IHE.BasicAudit.Create",
+    "tokenProfile": "https://profiles.ihe.net/ITI/BALP/StructureDefinition/IHE.BasicAudit.OAUTHaccessTokenUse.Minimal",
+    "jti": "urn:ietf:params:oauth:jti:7f3c2a90-synthetic-token-0001"
+   },
+   "proof": {
+    "kid": "ehr-audit",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "30563180f8a6efb41b454e475981d10afd3e8df47ab9c81b97e23c17ba385b7adcdb24d2b28b774cd6fb295dab70daf96b732a4930546b3aef876286d213d309"
+   }
+  }
+ ],
+ "statuses": [
+  {
+   "kind": "status",
+   "target": "m-1",
+   "as_of": "2026-12-07T10:05:00Z",
+   "standing": "in_force",
+   "proof": {
+    "kid": "credentialing",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "97104a9f161f0682deb6c88edd153a1fe988c030858318e97c097e5d6a8e2030ae3b2c854d63782afd921ff9a0ec1692795bfe8573f2706bc5a010b2c2f63200"
+   }
+  }
+ ]
+}

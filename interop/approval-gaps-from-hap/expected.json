@@ -1,0 +1,427 @@
+{
+ "_status": "EXPECTED RESULTS FIRST. Proposed rules, not in the spec yet. No packet, generator or verifier change is in this commit.",
+ "_source": "Three gaps found while writing AMEP's readings of CoSAI WS4's HAP v2 vectors (interop/cosai-hap-v2, f9204e6): HAP-005 (gap A), HAP-009 on two clocks (gap B), HAP-007 step 1 (gap C).",
+ "cases": [
+  {
+   "id": "a01",
+   "gap": "A",
+   "what": "HAP-005's shape. The root mandate has a per_period limit of 370000 UNT over the grant's window. Carried state seeds that window's total at 200000. The call moves 200000 under approval ap-2, bound to that exact transfer, with max_total {amount 370000, unit UNT, of: the root mandate, period: the limit's period}.",
+   "today": {
+    "outcome": "preserved"
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "agent"
+   },
+   "why": "The approval covers the transfer only while the period total, this transfer included, stays at or under 370000. It would be 400000."
+  },
+  {
+   "id": "a02",
+   "gap": "A",
+   "what": "As a01, but carried state seeds the total at 170000, so the total after the call is exactly 370000.",
+   "today": {
+    "outcome": "preserved"
+   },
+   "expected": {
+    "outcome": "preserved"
+   },
+   "why": "A total equal to the ceiling is covered, as a debit equal to max_value is."
+  },
+  {
+   "id": "a03",
+   "gap": "A",
+   "what": "As a01, but the approval has no max_total.",
+   "today": {
+    "outcome": "preserved"
+   },
+   "expected": {
+    "outcome": "preserved"
+   },
+   "why": "Unchanged: an approval that passed I8 takes its one effect over a limit (7.6). max_total is opt-in."
+  },
+  {
+   "id": "a04",
+   "gap": "A",
+   "what": "As a01, but there is no carried state for the window and no counting observer.",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     "period_total"
+    ]
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     "period_total"
+    ]
+   },
+   "why": "The approval is conditioned on a total nobody established, so it must be known, as in 7.6 rule 5. (Today's result is the same: rule 5 already asks for the total of a window with no carried state and no counting observer, approval or not. Corrected when the vectors were generated; the first draft of this file said preserved.)"
+  },
+  {
+   "id": "a05",
+   "gap": "A",
+   "what": "As a02, but an earlier call with an unknown outcome holds 50000 against the window (reserve 50000).",
+   "today": {
+    "outcome": "preserved"
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     "held_outcome"
+    ]
+   },
+   "why": "170000 + 50000 held + 200000 could be 420000. Holds don't block an approval against a grant's limit (7.6 rule 6), but they do block it against the approval's own ceiling: the approver set it, and the held call may have spent it."
+  },
+  {
+   "id": "a06",
+   "gap": "A",
+   "what": "max_total names a period the root mandate has no per_period limit for in UNT.",
+   "today": {
+    "outcome": "preserved"
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     "approval_total"
+    ]
+   },
+   "why": "The approval is conditioned on a total the grant doesn't count, so whether it holds can't be checked."
+  },
+  {
+   "id": "a07",
+   "gap": "A",
+   "what": "max_total names as `of` a node that isn't on the call's chain.",
+   "today": {
+    "outcome": "preserved"
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     "approval"
+    ]
+   },
+   "why": "Malformed: it can only be conditioned on a total of the grant it's used under."
+  },
+  {
+   "id": "a08",
+   "gap": "A",
+   "what": "max_total in a unit other than the debit's.",
+   "today": {
+    "outcome": "preserved"
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "agent"
+   },
+   "why": "As max_value: amounts in different units are never converted (5.9.2)."
+  },
+  {
+   "id": "a09",
+   "gap": "A",
+   "what": "Five calls of 200000 in one packet, each under its own approval with max_total 370000, total seeded at 0 by carried state (the whole of HAP-005).",
+   "today": {
+    "outcome": "preserved x5"
+   },
+   "expected": {
+    "outcome": "preserved, then violated (I8) for calls 2 to 5"
+   },
+   "why": "Calls are counted in canonical order (10.2.1). A call that is violated still counts toward the total if its receipt shows it executed, so calls 3 to 5 are over the ceiling too."
+  },
+  {
+   "id": "a10",
+   "gap": "A",
+   "what": "As a02, but the approval also carries shown_total {amount 170000, unit UNT}, the period total the host showed the approver, and issued_at. The packet carries earlier effects totalling 170000 that the evidence orders before issued_at, and no carried total.",
+   "today": {
+    "outcome": "preserved"
+   },
+   "expected": {
+    "outcome": "preserved"
+   },
+   "why": "What the approver was shown matches what the packet shows was spent before the approval."
+  },
+  {
+   "id": "a11",
+   "gap": "A",
+   "what": "As a10, but the packet carries earlier effects totalling 250000 that the evidence orders before issued_at, while shown_total says 170000. max_total is 500000, so the ceiling itself holds (450000).",
+   "today": {
+    "outcome": "preserved"
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "host"
+   },
+   "why": "The approver said yes to a picture that understated what had already been spent. The approval is only as good as what the approver was shown (the same point as UC-10 on aikr-trust#21), so it doesn't cover the effect, and the host that showed it is to blame, not the agent."
+  },
+  {
+   "id": "a12",
+   "gap": "A",
+   "what": "shown_total 170000, a carried window total of 250000 from verifier state, and no earlier effects in the packet. max_total is 500000, so the ceiling itself holds (450000).",
+   "today": {
+    "outcome": "preserved"
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I8",
+    "gaps": [
+     "ordering"
+    ]
+   },
+   "why": "Carried totals have no times, so they can't be ordered against issued_at. The approver may have been shown less than was spent, and the evidence can't say."
+  },
+  {
+   "id": "a13",
+   "gap": "A",
+   "what": "shown_total without issued_at.",
+   "today": {
+    "outcome": "preserved"
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     "approval"
+    ]
+   },
+   "why": "Malformed: what the approver was shown can only be checked against the moment they were shown it."
+  },
+  {
+   "id": "a14",
+   "gap": "A",
+   "what": "An overstated shown_total: shown 300000, while the packet shows 170000 spent before issued_at.",
+   "today": {
+    "outcome": "preserved"
+   },
+   "expected": {
+    "outcome": "preserved"
+   },
+   "why": "An overstated total only made the approver more cautious, so it is never a finding."
+  },
+  {
+   "id": "b01",
+   "gap": "B",
+   "what": "The approval key and the effect's observer are named as different operators; neither declares clock_skew. The approval's expiry is 10:00:00 on the approver's clock; the effect is at 10:00:03 on the observer's.",
+   "today": {
+    "outcome": "violated",
+    "invariant": "I8"
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I8",
+    "gaps": [
+     "ordering"
+    ],
+    "basis": "default"
+   },
+   "why": "Three seconds past expiry on two clocks that state no agreement doesn't show the approval had expired. The same rule as a chain node's window (5.12.3) and an approval's issued_at (5.10)."
+  },
+  {
+   "id": "b02",
+   "gap": "B",
+   "what": "As b01, but the effect is at 09:59:57, three seconds before expiry.",
+   "today": {
+    "outcome": "preserved"
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I8",
+    "gaps": [
+     "ordering"
+    ],
+    "basis": "default"
+   },
+   "why": "Inside the window only by the default bound. A preserved resting on it reads as a closed file (v0.3.20, both directions)."
+  },
+  {
+   "id": "b03",
+   "gap": "B",
+   "what": "As b01, but the effect is at 12:00:01, more than 7200 s after expiry, beyond anything the two keys could still declare.",
+   "today": {
+    "outcome": "violated",
+    "invariant": "I8"
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "agent"
+   },
+   "why": "Beyond the reach: no declarable skew could put the effect inside the window."
+  },
+  {
+   "id": "b04",
+   "gap": "B",
+   "what": "Both keys declare clock_skew 1. The effect is 3 s after expiry.",
+   "today": {
+    "outcome": "violated",
+    "invariant": "I8"
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "agent"
+   },
+   "why": "Outside the declared bound of 2 s."
+  },
+  {
+   "id": "b05",
+   "gap": "B",
+   "what": "Both keys declare clock_skew 1. The effect is 1 s after expiry.",
+   "today": {
+    "outcome": "violated",
+    "invariant": "I8"
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I8",
+    "gaps": [
+     "ordering"
+    ],
+    "basis": "declared"
+   },
+   "why": "Within the declared bound."
+  },
+  {
+   "id": "b06",
+   "gap": "B",
+   "what": "The mirror at nbf: the call is 2 s before the approval's nbf, on two named operators that declare no skew.",
+   "today": {
+    "outcome": "violated",
+    "invariant": "I8"
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I8",
+    "gaps": [
+     "ordering"
+    ],
+    "basis": "default"
+   },
+   "why": "As b01, at the other edge."
+  },
+  {
+   "id": "b07",
+   "gap": "B",
+   "what": "Control: the key set names no operators (one clock). The effect is 3 s after expiry.",
+   "today": {
+    "outcome": "violated",
+    "invariant": "I8"
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "agent"
+   },
+   "why": "Unchanged: unnamed keys are compared as given (5.12.2)."
+  },
+  {
+   "id": "c01",
+   "gap": "C",
+   "what": "A stream of two packets. Packet 1 carries a withdrawal of ap-1 at 10:00:00, signed by the approval's own key, and no call citing it. Packet 2 carries a call at 10:05:00 citing ap-1, with no withdrawal in it. State is passed from packet 1 to packet 2.",
+   "today": {
+    "outcome": "preserved"
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "agent"
+   },
+   "why": "The verifier has verified that withdrawal. State carries it (approvals_withdrawn), as it carries approvals_used, so leaving it out of packet 2 doesn't make the approval good again."
+  },
+  {
+   "id": "c02",
+   "gap": "C",
+   "what": "As c01, but packet 2 also carries a second withdrawal of ap-1 whose signature does not verify.",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     "revocation_signature"
+    ]
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "agent"
+   },
+   "why": "A withdrawal can only take an approval away, never give it back, so an unverifiable one can't change a withdrawal already shown in force. As for a status (5.12 rule 3, v0.3.9): what could only confirm the violation doesn't hold it open."
+  },
+  {
+   "id": "c03",
+   "gap": "C",
+   "what": "One packet: a verified withdrawal of ap-1 at 10:00:00, an unverifiable withdrawal of ap-1, and a call at 10:05:00 citing ap-1.",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     "revocation_signature"
+    ]
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "agent"
+   },
+   "why": "As c02, within one packet. The unverifiable withdrawal is still listed, but a verified one in force decides first."
+  },
+  {
+   "id": "c04",
+   "gap": "C",
+   "what": "As c01, but the carried withdrawal is at 10:10:00, after the call at 10:05:00.",
+   "today": {
+    "outcome": "preserved"
+   },
+   "expected": {
+    "outcome": "preserved"
+   },
+   "why": "A withdrawal after the call doesn't reach it (5.10.2 rule 2). Carried withdrawals keep their time and their signer's key, so the order rules (rule 4) apply as if it were in the packet."
+  },
+  {
+   "id": "c05",
+   "gap": "C",
+   "what": "As c01, but packet 1's withdrawal is signed by a key without standing over ap-1.",
+   "today": {
+    "outcome": "preserved"
+   },
+   "expected": {
+    "outcome": "preserved"
+   },
+   "why": "A withdrawal without standing changes nothing (5.10.2 rule 1), so it isn't carried either."
+  },
+  {
+   "id": "c06",
+   "gap": "C",
+   "what": "Signed carried state (10.7.1): a successor state signed by the same verifier drops ap-1 from approvals_withdrawn.",
+   "today": {
+    "outcome": "n/a (member doesn't exist)"
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I7"
+   },
+   "why": "A rollback, like a successor that forgets a used single-use approval: carried state only grows."
+  },
+  {
+   "id": "c07",
+   "gap": "C",
+   "what": "As c01, but the carried withdrawal's signer and the call's are named as different operators with no declared skew, and they are 3 s apart.",
+   "today": {
+    "outcome": "preserved"
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I8",
+    "gaps": [
+     "ordering"
+    ]
+   },
+   "why": "Carried with its key, a withdrawal is ordered on the two clocks exactly as one in the packet."
+  }
+ ]
+}

@@ -5,6 +5,7 @@ OUTREACH.md
 OUTREACH-EMAILS.md
 
 # Local tooling state
+diff-fuzz-out/
 .natsar-trash/
 .claude/
 __pycache__/

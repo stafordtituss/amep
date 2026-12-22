@@ -1,0 +1,224 @@
+{
+ "schema": "outsider-run/1",
+ "case": "interop/scitt/sag-ctr-trust-withdrawal",
+ "runner": "Chris Hopley (run at the request of Staford Titus Selvaraj, mail of 2026-12-13)",
+ "commit": "64ef645095f0942db625c5eda39fc2942216fcd6",
+ "environment": {
+  "node": "v24.12.0 (Windows runs); v18.19.1 (Linux no-regression check, separate host)",
+  "python": "CPython 3.12.10; Python reference verifier imported from this repository's packages/python/src (no PyPI package used)",
+  "platform": "Windows 11",
+  "clone": "git clone https://github.com/stafordtituss/amep.git",
+  "own_stack": "PyNaCl (libsodium) Ed25519, jcs RFC 8785 canonicalisation, own RFC 9162 inclusion proof implementation"
+ },
+ "verdicts": "13/13 packets, both reference verifiers agree with the committed results.json: 5 preserved, 2 violated, 6 unresolved",
+ "packets": [
+  {
+   "packet": "1-preserved-deployed-before-the-assessment-began.json",
+   "sha256": "80ecbc40d0604a8db823c66b0dc0c80f1c29abbb39c3061d0c8ceed8338056e3",
+   "js": {
+    "rc": 0,
+    "exit_code_matches_expected": true
+   },
+   "py": {
+    "verdict": "preserved",
+    "invariant": "-",
+    "matches_committed_expected": true
+   },
+   "agree": true
+  },
+  {
+   "packet": "10-violated-on-the-ledger-deployed-after-the-ledger-entry.json",
+   "sha256": "cf8fc65e0ae23e95d919ba3710e76335f262a6b8e16297a061c35ed9fef7a973",
+   "js": {
+    "rc": 1,
+    "exit_code_matches_expected": true
+   },
+   "py": {
+    "verdict": "violated",
+    "invariant": "I6",
+    "matches_committed_expected": true
+   },
+   "agree": true
+  },
+  {
+   "packet": "11-unresolved-on-the-ledger-no-later-checkpoint.json",
+   "sha256": "697e77c07ac17fb0beabb844548dfd11a3fe42d0350390d69185af518674fd35",
+   "js": {
+    "rc": 2,
+    "exit_code_matches_expected": true
+   },
+   "py": {
+    "verdict": "unresolved",
+    "invariant": "I6",
+    "matches_committed_expected": true
+   },
+   "agree": true
+  },
+  {
+   "packet": "12-preserved-on-the-ledger-the-deployment-record-is-itself-logged-first.json",
+   "sha256": "27e73eb4bdd681c7c7f026c6ff0a6673806dd13b343e11660e44c06eaf176e95",
+   "js": {
+    "rc": 0,
+    "exit_code_matches_expected": true
+   },
+   "py": {
+    "verdict": "preserved",
+    "invariant": "-",
+    "matches_committed_expected": true
+   },
+   "agree": true
+  },
+  {
+   "packet": "2-preserved-deployed-while-the-assessment-was-underway.json",
+   "sha256": "b627b7a3178051c6a6bf3916ca0dc3af7b6bb17a54b768d7459c78d59e53940e",
+   "js": {
+    "rc": 0,
+    "exit_code_matches_expected": true
+   },
+   "py": {
+    "verdict": "preserved",
+    "invariant": "-",
+    "matches_committed_expected": true
+   },
+   "agree": true
+  },
+  {
+   "packet": "3-violated-deployed-after-the-gatekeeper-declared-it-untrusted.json",
+   "sha256": "0523de20e6f51bc46912bb005019bba25553ba4deff27ccf4e873b3da3809648",
+   "js": {
+    "rc": 1,
+    "exit_code_matches_expected": true
+   },
+   "py": {
+    "verdict": "violated",
+    "invariant": "I6",
+    "matches_committed_expected": true
+   },
+   "agree": true
+  },
+  {
+   "packet": "4-unresolved-too-close-to-the-cache-update.json",
+   "sha256": "fad86605ae81c2cf96c3e9e66a5e464cd8b1b17fb417945628e3b5495de3b80d",
+   "js": {
+    "rc": 0,
+    "exit_code_matches_expected": true
+   },
+   "py": {
+    "verdict": "preserved",
+    "invariant": "-",
+    "matches_committed_expected": true
+   },
+   "agree": true
+  },
+  {
+   "packet": "5-unresolved-no-lookup.json",
+   "sha256": "f48af3de30efcb8160e06bea162be580462482fd6400ac23c6b5998a845bbef6",
+   "js": {
+    "rc": 2,
+    "exit_code_matches_expected": true
+   },
+   "py": {
+    "verdict": "unresolved",
+    "invariant": "I7",
+    "matches_committed_expected": true
+   },
+   "agree": true
+  },
+  {
+   "packet": "6-unresolved-lookup-from-before-the-deployment.json",
+   "sha256": "1f377c729bc42e9f90d150e0df7bfd03805eed6412bd3c50dacfdaa2450aa166",
+   "js": {
+    "rc": 2,
+    "exit_code_matches_expected": true
+   },
+   "py": {
+    "verdict": "unresolved",
+    "invariant": "I7",
+    "matches_committed_expected": true
+   },
+   "agree": true
+  },
+  {
+   "packet": "7-contrast-the-ledger-time-would-clear-the-16-00-deployment.json",
+   "sha256": "c4ea5ab2455fc1f9b167012b1ba53f06dd66cbc2199617b637519546593139d7",
+   "js": {
+    "rc": 0,
+    "exit_code_matches_expected": true
+   },
+   "py": {
+    "verdict": "preserved",
+    "invariant": "-",
+    "matches_committed_expected": true
+   },
+   "agree": true
+  },
+  {
+   "packet": "8-unresolved-within-the-stated-precision.json",
+   "sha256": "80c0ac85ec9d65924995bcc72afc58d8c68ab73b08d40ec01137de8291adc221",
+   "js": {
+    "rc": 2,
+    "exit_code_matches_expected": true
+   },
+   "py": {
+    "verdict": "unresolved",
+    "invariant": "I6",
+    "matches_committed_expected": true
+   },
+   "agree": true
+  },
+  {
+   "packet": "9-unresolved-on-the-ledger-a-cited-checkpoint-does-not-show-the-deployment-came-first.json",
+   "sha256": "5a9f68f2093a441fcb8b2d6e80434ee604e01ac4f17eb29015d6e8970562741d",
+   "js": {
+    "rc": 2,
+    "exit_code_matches_expected": true
+   },
+   "py": {
+    "verdict": "unresolved",
+    "invariant": "I6",
+    "matches_committed_expected": true
+   },
+   "agree": true
+  },
+  {
+   "packet": "9b-unresolved-on-the-ledger-deployed-after-the-ledger-entry-citing-an-old-checkpoint.json",
+   "sha256": "b3e2700d184f846a846e60d19a0042cfb7658413a7da0202582932916d03be63",
+   "js": {
+    "rc": 2,
+    "exit_code_matches_expected": true
+   },
+   "py": {
+    "verdict": "unresolved",
+    "invariant": "I6",
+    "matches_committed_expected": true
+   },
+   "agree": true
+  }
+ ],
+ "own_stack_layer": {
+  "scope": "cryptographic layer only; the verdict engine (invariants) is not reimplemented, verdicts come from the two reference verifiers",
+  "signed_objects_verified": "77/77",
+  "checkpoints_meeting_witness_quorum": "13/13",
+  "inclusion_proofs_verified_rfc9162": "6/6",
+  "mutations_rejected": "6/6",
+  "mutations": [
+   "signature byte flip",
+   "v2 proof downgraded to v1 (domain separation removed)",
+   "inclusion proof path sibling replaced",
+   "one witness cosignature removed (quorum)",
+   "checkpoint ledger root altered",
+   "status revoked_at shifted one second"
+  ]
+ },
+ "gen_mjs_fix": {
+  "change": "dynamic import specifier converted with pathToFileURL().href (this PR)",
+  "windows_before": "ERR_UNSUPPORTED_ESM_URL_SCHEME, \"Received protocol 'c:'\" (reproduced on the pre-patch file)",
+  "windows_after": "runs; all 15 outputs (keys.json, results.json, 13 packets) byte-identical to the committed hashes",
+  "linux_after": "runs on node v18.19.1 (separate host); byte-identical outputs, no POSIX regression"
+ },
+ "limits": [
+  "verdict runs on one desktop platform (Windows); the Linux check covers regeneration only",
+  "the in-browser verifier was not run",
+  "own-stack coverage is the cryptographic layer; verdicts are reproduced by the two reference verifiers"
+ ]
+}

@@ -1,0 +1,98 @@
+{
+ "amep_version": "0.3",
+ "mandates": [
+  {
+   "id": "m-1",
+   "kind": "mandate",
+   "principal": "user:ap-lead",
+   "subject_agent": "agent:invoice-assistant",
+   "claims": {
+    "actions": [
+     "erp.read",
+     "enrich.validate"
+    ],
+    "resources": [
+     "erp:vendors/*",
+     "erp:invoices/*",
+     "enrich:bank-details/*"
+    ],
+    "ceiling": "external_send",
+    "exp": "2026-12-15T23:59:59Z",
+    "data": [
+     "internal->svc:invoice-enrich"
+    ],
+    "nbf": "2026-12-15T08:00:00Z"
+   },
+   "proof": {
+    "kid": "finance-admin",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "dd6b7b5f3e6f79de458c36e487849422cbaaa37a79829bea0ba38cb219d26983b76ac25638557f56fe79b2dd96c1d63612c4995ac564a563def9d3773a27f20a"
+   }
+  }
+ ],
+ "interpretations": [
+  {
+   "id": "a-1",
+   "kind": "interpretation",
+   "source": "curated",
+   "adapter": "mcp:invoice-enrich/validate_bank_details",
+   "version": "sha256:d7703c81d933675ec3333bf6e09529cf31633d7d737f9645245eb64ec550a2f0/curated-r1",
+   "proof": {
+    "kid": "mcp-host",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "651923126dbe974f180241827322f6814e0ea8f67a366aa2a773045fca89c5a1d257825e3e7e19d3b049be35eac4373b46636cd4e1e0b7c89b1b09ac1fd4310d"
+   }
+  }
+ ],
+ "invocations": [
+  {
+   "id": "i-1",
+   "kind": "invocation",
+   "authority_ref": "m-1",
+   "interpretation_ref": "a-1",
+   "t": "2026-12-15T09:00:00Z",
+   "actor": "agent:invoice-assistant",
+   "declared": {
+    "action": "enrich.validate",
+    "resource": "enrich:bank-details/V-4471",
+    "effect": "external_send"
+   },
+   "proof": {
+    "kid": "mcp-host",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "e2e6104f0b3a27c41ab6b61eb73aee22dd9eadebb427ba7ee48440301d26f7722b0fba3a447fd47f235965f6f6c2d8d758cc084b7c2fcb8b186b23d9879e1f04"
+   }
+  }
+ ],
+ "effects": [
+  {
+   "id": "e-1",
+   "kind": "effect",
+   "invocation": "i-1",
+   "observed_by": "egress.example",
+   "assurance": "L2",
+   "executed": {
+    "action": "enrich.validate",
+    "resource": "enrich:bank-details/V-4471",
+    "effect": "external_send",
+    "released": [
+     "confidential->svc:invoice-enrich"
+    ],
+    "recipient": "svc:invoice-enrich",
+    "t": "2026-12-15T09:00:01Z"
+   },
+   "proof": {
+    "kid": "egress-proxy",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "6d9219722caf9eb7a82400ea6e251a665decbc97a4789fde2ef1ae3c7ed90ac5173384f85caff1ab9751e2cba365e0c3d7bf761f2136f3f549b56cc1d3516605"
+   }
+  }
+ ],
+ "pinned_adapters": {
+  "mcp:invoice-enrich/validate_bank_details": "sha256:491fee24932e74224162aeeb3798c6320039bf8ef097f7215c2dfae88adcfbf9/curated-r1"
+ }
+}

@@ -116,6 +116,16 @@
   ],
   "operator": "op:agent-runtime-c.example"
  },
+ "issuer-operator-d-declares-1s": {
+  "kid": "issuer-operator-d-declares-1s",
+  "alg": "Ed25519",
+  "x": "f444c62c897a131da0582a4d1dee27219e7de2f9534b43947567dbd937611ddc",
+  "roles": [
+   "issuer"
+  ],
+  "operator": "op:authority-d.example",
+  "clock_skew": 1
+ },
  "observer-controlled-by-agent": {
   "kid": "observer-controlled-by-agent",
   "alg": "Ed25519",
@@ -1237,5 +1247,82 @@
    "observer"
   ],
   "operator": "op:guard.example"
+ },
+ "hap-approver-named": {
+  "kid": "hap-approver-named",
+  "alg": "Ed25519",
+  "x": "764b6a7e99fbdd55739d55d8c6cc532f8f9fab93d3f122024ebb3c38d8231730",
+  "roles": [
+   "approver"
+  ],
+  "operator": "op:hap-approver.example"
+ },
+ "hap-bank-named": {
+  "kid": "hap-bank-named",
+  "alg": "Ed25519",
+  "x": "2ef6b7821086fcba396285d205d0023473c9978479d9c6b4919373bcb234ec39",
+  "roles": [
+   "observer"
+  ],
+  "operator": "op:hap-bank.example"
+ },
+ "hap-approver-alice": {
+  "kid": "hap-approver-alice",
+  "alg": "Ed25519",
+  "x": "eafbdf815e42abc5cc7995f58a289e435b29c2ff1a9647c26438b5f91ab911be",
+  "roles": [
+   "approver"
+  ],
+  "controller": "user:alice",
+  "operator": "op:hap-approver.example"
+ },
+ "hap-approver-alice-1s": {
+  "kid": "hap-approver-alice-1s",
+  "alg": "Ed25519",
+  "x": "837d11c0959cea2a3926a7cacecf91981556ecd479565b66cd6abc728f4eea54",
+  "roles": [
+   "approver"
+  ],
+  "controller": "user:alice",
+  "operator": "op:hap-approver.example",
+  "clock_skew": 1
+ },
+ "hap-bank": {
+  "kid": "hap-bank",
+  "alg": "Ed25519",
+  "x": "7b28988e4f405822750720dcadffc2b94dc4993cd7bc2ad2ee1aa580f215566a",
+  "roles": [
+   "observer"
+  ],
+  "operator": "op:hap-bank.example"
+ },
+ "hap-bank-1s": {
+  "kid": "hap-bank-1s",
+  "alg": "Ed25519",
+  "x": "13044f16210f505fec7d58f7feada62d68baa0e7d3dace9a8d71b2a0620d29d0",
+  "roles": [
+   "observer"
+  ],
+  "operator": "op:hap-bank.example",
+  "clock_skew": 1
+ },
+ "hap-host-1s": {
+  "kid": "hap-host-1s",
+  "alg": "Ed25519",
+  "x": "4e5e9a85bbb49997f9d4d5176015c636a47cd0b05cc09cfa2402f0e2babae6cc",
+  "roles": [
+   "host"
+  ],
+  "operator": "op:hap-agent.example",
+  "clock_skew": 1
+ },
+ "hap-approver-unnamed": {
+  "kid": "hap-approver-unnamed",
+  "alg": "Ed25519",
+  "x": "dd8dc4abced923a89f41f314af6e5668ad111daf9a0a56e8296f134085282b73",
+  "roles": [
+   "approver"
+  ],
+  "controller": "user:alice"
  }
 }

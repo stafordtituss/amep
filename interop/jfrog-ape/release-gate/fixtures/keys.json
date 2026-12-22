@@ -1,0 +1,29 @@
+{
+  "owner-ada": {
+    "kid": "owner-ada",
+    "alg": "Ed25519",
+    "x": "c113e4cb32aceb8399c7ec776b95ba9819124ecf2a9ded91410e7df49a9f3df6",
+    "roles": [
+      "issuer"
+    ],
+    "controller": "ada@example.com"
+  },
+  "ape-runtime": {
+    "kid": "ape-runtime",
+    "alg": "Ed25519",
+    "x": "749a48773957866fc30d387ed2a4fa152765af8718e288bfb940a82988480391",
+    "roles": [
+      "host"
+    ],
+    "operator": "example-org-dev-workstation"
+  },
+  "workspace-observer": {
+    "kid": "workspace-observer",
+    "alg": "Ed25519",
+    "x": "5c1e11c0d5d82ac418069c5c66519a31bc212a47128c6c46d0f2c67e27143cd4",
+    "roles": [
+      "observer"
+    ],
+    "operator": "example-org-platform"
+  }
+}

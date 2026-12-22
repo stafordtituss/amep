@@ -21,6 +21,8 @@ Each case here is a **dispute package**: a self-contained set of files that anyo
 | [d4-timeout-then-retry](cases/d4-timeout-then-retry/SUMMARY.md) | The first payment timed out with no answer; the agent retried the same order and the retry was paid | first attempt `unresolved` (receipt missing); the retry `unresolved` (`held_outcome`): it can't be cleared until the first attempt's outcome is known, so the order is never paid twice unnoticed |
 | [d5-agent-log-only](cases/d5-agent-log-only/SUMMARY.md) | The only record is a receipt from the agent operator's own gateway | `unresolved` (I10): no independent record. Not a finding that the payment was fine. |
 
+These five are account-to-account transfers. [`card/`](card/README.md) has six card-payment cases: a merchant outside the mandate, an amount changed after an exact approval, a renewal after a cancelled subscription, and others. Each case there is mapped to the network reason code whose question its verdict gives evidence for.
+
 Two rules do most of the work. **An approval binds the exact payment**, so a genuine approval can't be stretched to a different payee or amount (d3). **Missing evidence is "not established", never "fine"** (d4, d5).
 
 ## What this answers

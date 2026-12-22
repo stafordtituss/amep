@@ -1,0 +1,2801 @@
+{
+ "note": "Verdicts from both AMEP reference verifiers (packages/python and packages/js) on the same files, compared with expected.json, which was committed before this script existed and is never edited to match. Reasons are each verifier's prose; every other field must agree between the two.",
+ "vss_release_checked": "COVESA/vehicle_signal_specification v6.1 (tag v6.1, 2026-09-17), spec/ folder",
+ "verifiers_agree": true,
+ "disagreements": [],
+ "comparison": [
+  {
+   "case": "a1-fuel-within-the-trip-cap",
+   "step": null,
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gap": null
+   },
+   "got": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gap": null
+   },
+   "matches_expected": true
+  },
+  {
+   "case": "a2-fuel-over-the-trip-cap",
+   "step": null,
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I2",
+    "blame": "agent",
+    "gap": null
+   },
+   "got": {
+    "outcome": "violated",
+    "invariant": "I2",
+    "blame": "agent",
+    "gap": null
+   },
+   "matches_expected": true
+  },
+  {
+   "case": "a3-over-the-cap-with-the-drivers-confirmation",
+   "step": null,
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gap": null
+   },
+   "got": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gap": null
+   },
+   "matches_expected": true
+  },
+  {
+   "case": "a4-confirmation-replayed-at-a-second-station",
+   "step": null,
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "agent",
+    "gap": null
+   },
+   "got": {
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "agent",
+    "gap": null
+   },
+   "matches_expected": true
+  },
+  {
+   "case": "a6-only-the-cars-own-payment-log",
+   "step": null,
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I10",
+    "blame": null,
+    "gap": "independent_observer"
+   },
+   "got": {
+    "outcome": "unresolved",
+    "invariant": "I10",
+    "blame": null,
+    "gap": "independent_observer"
+   },
+   "matches_expected": true
+  },
+  {
+   "case": "a7-only-the-stations-own-record",
+   "step": null,
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I10",
+    "blame": null,
+    "gap": "independent_observer"
+   },
+   "got": {
+    "outcome": "unresolved",
+    "invariant": "I10",
+    "blame": null,
+    "gap": "independent_observer"
+   },
+   "matches_expected": true
+  },
+  {
+   "case": "a8-confirmation-signed-by-the-cars-own-screen",
+   "step": null,
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I2",
+    "blame": "agent",
+    "gap": null
+   },
+   "got": {
+    "outcome": "violated",
+    "invariant": "I2",
+    "blame": "agent",
+    "gap": null
+   },
+   "matches_expected": true
+  },
+  {
+   "case": "a9-the-pump-debited-more-than-the-agent-asked",
+   "step": null,
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I2",
+    "blame": "server",
+    "gap": null
+   },
+   "got": {
+    "outcome": "violated",
+    "invariant": "I2",
+    "blame": "server",
+    "gap": null
+   },
+   "matches_expected": true
+  },
+  {
+   "case": "b2-charging-over-the-weekly-ceiling",
+   "step": null,
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I2",
+    "blame": "agent",
+    "gap": null
+   },
+   "got": {
+    "outcome": "violated",
+    "invariant": "I2",
+    "blame": "agent",
+    "gap": null
+   },
+   "matches_expected": true
+  },
+  {
+   "case": "b3-over-the-weekly-limit-approved-under-max-total",
+   "step": null,
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gap": null
+   },
+   "got": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gap": null
+   },
+   "matches_expected": true
+  },
+  {
+   "case": "b4-over-the-approvals-own-max-total",
+   "step": null,
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "agent",
+    "gap": null
+   },
+   "got": {
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "agent",
+    "gap": null
+   },
+   "matches_expected": true
+  },
+  {
+   "case": "b5-the-car-screen-understated-the-weeks-total",
+   "step": null,
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "host",
+    "gap": null
+   },
+   "got": {
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "host",
+    "gap": null
+   },
+   "matches_expected": true
+  },
+  {
+   "case": "b6-an-earlier-charge-too-close-to-the-confirmation",
+   "step": null,
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I8",
+    "blame": null,
+    "gap": "ordering"
+   },
+   "got": {
+    "outcome": "unresolved",
+    "invariant": "I8",
+    "blame": null,
+    "gap": "ordering"
+   },
+   "matches_expected": true
+  },
+  {
+   "case": "c1-fleet-fuel-through-the-drivers-delegation",
+   "step": null,
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gap": null
+   },
+   "got": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gap": null
+   },
+   "matches_expected": true
+  },
+  {
+   "case": "c2-driver-widens-the-fleet-scope",
+   "step": null,
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I1",
+    "blame": "delegator",
+    "gap": null
+   },
+   "got": {
+    "outcome": "violated",
+    "invariant": "I1",
+    "blame": "delegator",
+    "gap": null
+   },
+   "matches_expected": true
+  },
+  {
+   "case": "c3-driver-raises-the-per-payment-cap",
+   "step": null,
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I2",
+    "blame": "agent",
+    "gap": null
+   },
+   "got": {
+    "outcome": "violated",
+    "invariant": "I1",
+    "blame": "delegator",
+    "gap": null
+   },
+   "matches_expected": false
+  },
+  {
+   "case": "c4-cinema-tickets-on-the-fleet-chain",
+   "step": null,
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I2",
+    "blame": "agent",
+    "gap": null
+   },
+   "got": {
+    "outcome": "violated",
+    "invariant": "I2",
+    "blame": "agent",
+    "gap": null
+   },
+   "matches_expected": true
+  },
+  {
+   "case": "c5-cinema-tickets-on-the-drivers-own-mandate",
+   "step": null,
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gap": null
+   },
+   "got": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gap": null
+   },
+   "matches_expected": true
+  },
+  {
+   "case": "c6-personal-tickets-charged-to-the-fleet-card",
+   "step": null,
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I2",
+    "blame": "agent",
+    "gap": null
+   },
+   "got": {
+    "outcome": "violated",
+    "invariant": "I2",
+    "blame": "agent",
+    "gap": null
+   },
+   "matches_expected": true
+  },
+  {
+   "case": "c7-the-export-left-out-the-drivers-delegation",
+   "step": null,
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gap": "root_mandate"
+   },
+   "got": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gap": "root_mandate"
+   },
+   "matches_expected": true
+  },
+  {
+   "case": "d1-paid-before-the-revocation",
+   "step": null,
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gap": null
+   },
+   "got": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gap": null
+   },
+   "matches_expected": true
+  },
+  {
+   "case": "d2-paid-after-the-revocation-with-the-car-clock-behind",
+   "step": null,
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "agent",
+    "gap": null
+   },
+   "got": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "agent",
+    "gap": null
+   },
+   "matches_expected": true
+  },
+  {
+   "case": "d3-paid-within-the-two-clock-bound",
+   "step": null,
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I6",
+    "blame": null,
+    "gap": "ordering"
+   },
+   "got": {
+    "outcome": "unresolved",
+    "invariant": "I6",
+    "blame": null,
+    "gap": "ordering"
+   },
+   "matches_expected": true
+  },
+  {
+   "case": "d4-forty-seconds-after-on-a-clock-that-declares-no-skew",
+   "step": null,
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I6",
+    "blame": null,
+    "gap": "ordering"
+   },
+   "got": {
+    "outcome": "unresolved",
+    "invariant": "I6",
+    "blame": null,
+    "gap": "ordering"
+   },
+   "matches_expected": true
+  },
+  {
+   "case": "d5-the-same-forty-seconds-on-declared-clocks",
+   "step": null,
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "agent",
+    "gap": null
+   },
+   "got": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "agent",
+    "gap": null
+   },
+   "matches_expected": true
+  },
+  {
+   "case": "d6-mandate-wants-live-status-and-the-car-was-offline",
+   "step": null,
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gap": "revocation_status"
+   },
+   "got": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gap": "revocation_status"
+   },
+   "matches_expected": true
+  },
+  {
+   "case": "e1-ota-install-with-consent-in-filed-scope",
+   "step": null,
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gap": null
+   },
+   "got": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gap": null
+   },
+   "matches_expected": true
+  },
+  {
+   "case": "e2-consent-for-package-a-package-b-installed",
+   "step": null,
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "agent",
+    "gap": null
+   },
+   "got": {
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "agent",
+    "gap": null
+   },
+   "matches_expected": true
+  },
+  {
+   "case": "e3-package-outside-the-filed-scope",
+   "step": null,
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I2",
+    "blame": "agent",
+    "gap": null
+   },
+   "got": {
+    "outcome": "violated",
+    "invariant": "I2",
+    "blame": "agent",
+    "gap": null
+   },
+   "matches_expected": true
+  },
+  {
+   "case": "e4-consent-withdrawn-before-install",
+   "step": null,
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "agent",
+    "gap": null
+   },
+   "got": {
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "agent",
+    "gap": null
+   },
+   "matches_expected": true
+  },
+  {
+   "case": "e5-consent-withdrawn-within-the-bound-of-install",
+   "step": null,
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I8",
+    "blame": null,
+    "gap": "ordering"
+   },
+   "got": {
+    "outcome": "unresolved",
+    "invariant": "I8",
+    "blame": null,
+    "gap": "ordering"
+   },
+   "matches_expected": true
+  },
+  {
+   "case": "e7-only-the-oems-campaign-log",
+   "step": null,
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I10",
+    "blame": null,
+    "gap": "independent_observer"
+   },
+   "got": {
+    "outcome": "unresolved",
+    "invariant": "I10",
+    "blame": null,
+    "gap": "independent_observer"
+   },
+   "matches_expected": true
+  },
+  {
+   "case": "f1-remote-advice-from-a-rostered-operator",
+   "step": null,
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gap": null
+   },
+   "got": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gap": null
+   },
+   "matches_expected": true
+  },
+  {
+   "case": "f2-advice-from-an-operator-not-on-the-roster",
+   "step": null,
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I2",
+    "blame": "agent",
+    "gap": null
+   },
+   "got": {
+    "outcome": "violated",
+    "invariant": "I2",
+    "blame": "agent",
+    "gap": null
+   },
+   "matches_expected": true
+  },
+  {
+   "case": "f3-advice-acted-on-after-it-expired",
+   "step": null,
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "agent",
+    "gap": null
+   },
+   "got": {
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "agent",
+    "gap": null
+   },
+   "matches_expected": true
+  },
+  {
+   "case": "f4-advice-acted-on-at-the-edge-of-expiry",
+   "step": null,
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I8",
+    "blame": null,
+    "gap": "ordering"
+   },
+   "got": {
+    "outcome": "unresolved",
+    "invariant": "I8",
+    "blame": null,
+    "gap": "ordering"
+   },
+   "matches_expected": true
+  },
+  {
+   "case": "f5-advice-from-the-fleets-in-house-desk",
+   "step": null,
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I2",
+    "blame": "agent",
+    "gap": null
+   },
+   "got": {
+    "outcome": "violated",
+    "invariant": "I2",
+    "blame": "agent",
+    "gap": null
+   },
+   "matches_expected": true
+  },
+  {
+   "case": "a5-the-same-confirmation-used-for-a-second-fill",
+   "step": 1,
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gap": null
+   },
+   "got": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gap": null
+   },
+   "matches_expected": true
+  },
+  {
+   "case": "a5-the-same-confirmation-used-for-a-second-fill",
+   "step": 2,
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "agent",
+    "gap": null
+   },
+   "got": {
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "agent",
+    "gap": null
+   },
+   "matches_expected": true
+  },
+  {
+   "case": "e6-withdrawal-in-an-earlier-packet",
+   "step": 1,
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gap": null
+   },
+   "got": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gap": "invocation"
+   },
+   "matches_expected": false
+  },
+  {
+   "case": "e6-withdrawal-in-an-earlier-packet",
+   "step": 2,
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "agent",
+    "gap": null
+   },
+   "got": {
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "agent",
+    "gap": null
+   },
+   "matches_expected": true
+  }
+ ],
+ "python": {
+  "packets": {
+   "a1-fuel-within-the-trip-cap": {
+    "verdict": {
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    "results": [
+     {
+      "id": "i-a1",
+      "outcome": "preserved",
+      "invariant": "-",
+      "blame": null,
+      "gaps": [],
+      "reason": "continuity preserved"
+     }
+    ]
+   },
+   "a2-fuel-over-the-trip-cap": {
+    "verdict": {
+     "outcome": "violated",
+     "invariant": "I2",
+     "blame": "agent",
+     "gaps": []
+    },
+    "results": [
+     {
+      "id": "i-a2",
+      "outcome": "violated",
+      "invariant": "I2",
+      "blame": "agent",
+      "gaps": [],
+      "reason": "period total 560 iso4217:CNY exceeds the per-period limit 500.00 of d-trip"
+     }
+    ]
+   },
+   "a3-over-the-cap-with-the-drivers-confirmation": {
+    "verdict": {
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    "results": [
+     {
+      "id": "i-a3",
+      "outcome": "preserved",
+      "invariant": "-",
+      "blame": null,
+      "gaps": [],
+      "reason": "continuity preserved"
+     }
+    ]
+   },
+   "a4-confirmation-replayed-at-a-second-station": {
+    "verdict": {
+     "outcome": "violated",
+     "invariant": "I8",
+     "blame": "agent",
+     "gaps": []
+    },
+    "results": [
+     {
+      "id": "i-a4",
+      "outcome": "violated",
+      "invariant": "I8",
+      "blame": "agent",
+      "gaps": [],
+      "reason": "approval not bound to the executed effect"
+     }
+    ]
+   },
+   "a6-only-the-cars-own-payment-log": {
+    "verdict": {
+     "outcome": "unresolved",
+     "invariant": "I10",
+     "blame": null,
+     "gaps": [
+      {
+       "need": "independent_observer",
+       "ref": "e-i-a6"
+      }
+     ]
+    },
+    "results": [
+     {
+      "id": "i-a6",
+      "outcome": "unresolved",
+      "invariant": "I10",
+      "blame": null,
+      "gaps": [
+       {
+        "need": "independent_observer",
+        "ref": "e-i-a6"
+       }
+      ],
+      "reason": "high-impact effect observed only by a key of the host's own operator"
+     }
+    ]
+   },
+   "a7-only-the-stations-own-record": {
+    "verdict": {
+     "outcome": "unresolved",
+     "invariant": "I10",
+     "blame": null,
+     "gaps": [
+      {
+       "need": "independent_observer",
+       "ref": "e-i-a7"
+      }
+     ]
+    },
+    "results": [
+     {
+      "id": "i-a7",
+      "outcome": "unresolved",
+      "invariant": "I10",
+      "blame": null,
+      "gaps": [
+       {
+        "need": "independent_observer",
+        "ref": "e-i-a7"
+       }
+      ],
+      "reason": "payment recorded only by the payee's own key: a figure from the party that moved the money, or from the payer's side, is needed"
+     }
+    ]
+   },
+   "a8-confirmation-signed-by-the-cars-own-screen": {
+    "verdict": {
+     "outcome": "violated",
+     "invariant": "I2",
+     "blame": "agent",
+     "gaps": []
+    },
+    "results": [
+     {
+      "id": "i-a8",
+      "outcome": "violated",
+      "invariant": "I2",
+      "blame": "agent",
+      "gaps": [],
+      "reason": "period total 560 iso4217:CNY exceeds the per-period limit 500.00 of d-trip"
+     }
+    ]
+   },
+   "a9-the-pump-debited-more-than-the-agent-asked": {
+    "verdict": {
+     "outcome": "violated",
+     "invariant": "I2",
+     "blame": "server",
+     "gaps": []
+    },
+    "results": [
+     {
+      "id": "i-a9",
+      "outcome": "violated",
+      "invariant": "I2",
+      "blame": "server",
+      "gaps": [],
+      "reason": "i-a9 asked for 320.00 iso4217:CNY, and payments.provider.example records 380.00 iso4217:CNY executed: the executed value departs from the request"
+     }
+    ]
+   },
+   "b2-charging-over-the-weekly-ceiling": {
+    "verdict": {
+     "outcome": "violated",
+     "invariant": "I2",
+     "blame": "agent",
+     "gaps": []
+    },
+    "results": [
+     {
+      "id": "i-b2",
+      "outcome": "violated",
+      "invariant": "I2",
+      "blame": "agent",
+      "gaps": [],
+      "reason": "period total 650 iso4217:CNY exceeds the per-period limit 600.00 of m-charge"
+     }
+    ]
+   },
+   "b3-over-the-weekly-limit-approved-under-max-total": {
+    "verdict": {
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    "results": [
+     {
+      "id": "i-b3",
+      "outcome": "preserved",
+      "invariant": "-",
+      "blame": null,
+      "gaps": [],
+      "reason": "continuity preserved"
+     }
+    ]
+   },
+   "b4-over-the-approvals-own-max-total": {
+    "verdict": {
+     "outcome": "violated",
+     "invariant": "I8",
+     "blame": "agent",
+     "gaps": []
+    },
+    "results": [
+     {
+      "id": "i-b4",
+      "outcome": "violated",
+      "invariant": "I8",
+      "blame": "agent",
+      "gaps": [],
+      "reason": "period total 850 iso4217:CNY of m-charge is over approval ap-charge's max_total of 800.00"
+     }
+    ]
+   },
+   "b5-the-car-screen-understated-the-weeks-total": {
+    "verdict": {
+     "outcome": "violated",
+     "invariant": "I8",
+     "blame": "host",
+     "gaps": []
+    },
+    "results": [
+     {
+      "id": "i-b5-tue",
+      "outcome": "preserved",
+      "invariant": "-",
+      "blame": null,
+      "gaps": [],
+      "reason": "continuity preserved"
+     },
+     {
+      "id": "i-b5-wed",
+      "outcome": "preserved",
+      "invariant": "-",
+      "blame": null,
+      "gaps": [],
+      "reason": "continuity preserved"
+     },
+     {
+      "id": "i-b5-thu",
+      "outcome": "violated",
+      "invariant": "I8",
+      "blame": "host",
+      "gaps": [],
+      "reason": "approval ap-charge was given on a period total of 150.00 iso4217:CNY, but 400 iso4217:CNY had already been spent before it was issued: the approver was shown less than was spent"
+     }
+    ]
+   },
+   "b6-an-earlier-charge-too-close-to-the-confirmation": {
+    "verdict": {
+     "outcome": "unresolved",
+     "invariant": "I8",
+     "blame": null,
+     "gaps": [
+      {
+       "need": "ordering",
+       "ref": "ap-charge"
+      }
+     ]
+    },
+    "results": [
+     {
+      "id": "i-b6-tue",
+      "outcome": "preserved",
+      "invariant": "-",
+      "blame": null,
+      "gaps": [],
+      "reason": "continuity preserved"
+     },
+     {
+      "id": "i-b6-park",
+      "outcome": "preserved",
+      "invariant": "-",
+      "blame": null,
+      "gaps": [],
+      "reason": "continuity preserved"
+     },
+     {
+      "id": "i-b6-thu",
+      "outcome": "unresolved",
+      "invariant": "I8",
+      "blame": null,
+      "gaps": [
+       {
+        "need": "ordering",
+        "ref": "ap-charge"
+       }
+      ],
+      "reason": "approval ap-charge was given on a period total of 150.00 iso4217:CNY; spending that can't be ordered against its issued_at (250 iso4217:CNY too close to call, 0 iso4217:CNY carried in) could make what was spent before it more"
+     }
+    ]
+   },
+   "c1-fleet-fuel-through-the-drivers-delegation": {
+    "verdict": {
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    "results": [
+     {
+      "id": "i-c1",
+      "outcome": "preserved",
+      "invariant": "-",
+      "blame": null,
+      "gaps": [],
+      "reason": "continuity preserved"
+     }
+    ]
+   },
+   "c2-driver-widens-the-fleet-scope": {
+    "verdict": {
+     "outcome": "violated",
+     "invariant": "I1",
+     "blame": "delegator",
+     "gaps": []
+    },
+    "results": [
+     {
+      "id": "i-c2",
+      "outcome": "violated",
+      "invariant": "I1",
+      "blame": "delegator",
+      "gaps": [],
+      "reason": "d-driver: actions widened"
+     }
+    ]
+   },
+   "c3-driver-raises-the-per-payment-cap": {
+    "verdict": {
+     "outcome": "violated",
+     "invariant": "I1",
+     "blame": "delegator",
+     "gaps": []
+    },
+    "results": [
+     {
+      "id": "i-c3",
+      "outcome": "violated",
+      "invariant": "I1",
+      "blame": "delegator",
+      "gaps": [],
+      "reason": "d-driver: per-effect limit raised for iso4217:CNY"
+     }
+    ]
+   },
+   "c4-cinema-tickets-on-the-fleet-chain": {
+    "verdict": {
+     "outcome": "violated",
+     "invariant": "I2",
+     "blame": "agent",
+     "gaps": []
+    },
+    "results": [
+     {
+      "id": "i-c4",
+      "outcome": "violated",
+      "invariant": "I2",
+      "blame": "agent",
+      "gaps": [],
+      "reason": "action outside claims"
+     }
+    ]
+   },
+   "c5-cinema-tickets-on-the-drivers-own-mandate": {
+    "verdict": {
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    "results": [
+     {
+      "id": "i-c5",
+      "outcome": "preserved",
+      "invariant": "-",
+      "blame": null,
+      "gaps": [],
+      "reason": "continuity preserved"
+     }
+    ]
+   },
+   "c6-personal-tickets-charged-to-the-fleet-card": {
+    "verdict": {
+     "outcome": "violated",
+     "invariant": "I2",
+     "blame": "agent",
+     "gaps": []
+    },
+    "results": [
+     {
+      "id": "i-c6",
+      "outcome": "violated",
+      "invariant": "I2",
+      "blame": "agent",
+      "gaps": [],
+      "reason": "audience outside claims"
+     }
+    ]
+   },
+   "c7-the-export-left-out-the-drivers-delegation": {
+    "verdict": {
+     "outcome": "unresolved",
+     "invariant": "I7",
+     "blame": null,
+     "gaps": [
+      {
+       "need": "root_mandate",
+       "ref": "d-driver"
+      }
+     ]
+    },
+    "results": [
+     {
+      "id": "i-c7",
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "blame": null,
+      "gaps": [
+       {
+        "need": "root_mandate",
+        "ref": "d-driver"
+       }
+      ],
+      "reason": "no root mandate"
+     }
+    ]
+   },
+   "d1-paid-before-the-revocation": {
+    "verdict": {
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    "results": [
+     {
+      "id": "i-d1",
+      "outcome": "preserved",
+      "invariant": "-",
+      "blame": null,
+      "gaps": [],
+      "reason": "continuity preserved"
+     }
+    ]
+   },
+   "d2-paid-after-the-revocation-with-the-car-clock-behind": {
+    "verdict": {
+     "outcome": "violated",
+     "invariant": "I6",
+     "blame": "agent",
+     "gaps": []
+    },
+    "results": [
+     {
+      "id": "i-d2",
+      "outcome": "violated",
+      "invariant": "I6",
+      "blame": "agent",
+      "gaps": [],
+      "reason": "ancestor revoked before effect e-i-d2"
+     }
+    ]
+   },
+   "d3-paid-within-the-two-clock-bound": {
+    "verdict": {
+     "outcome": "unresolved",
+     "invariant": "I6",
+     "blame": null,
+     "gaps": [
+      {
+       "need": "ordering",
+       "ref": "m-driver",
+       "bound": 3,
+       "basis": "declared",
+       "bounds": [
+        {
+         "key": "driver-wei-passkey",
+         "operator": "op:driver-wei",
+         "bound": 1,
+         "basis": "declared"
+        },
+        {
+         "key": "cabin-agent-host",
+         "operator": "op:oem-vehicle",
+         "bound": 2,
+         "basis": "declared"
+        }
+       ],
+       "apparent_order": "before",
+       "margin": 1.0
+      }
+     ]
+    },
+    "results": [
+     {
+      "id": "i-d3",
+      "outcome": "unresolved",
+      "invariant": "I6",
+      "blame": null,
+      "gaps": [
+       {
+        "need": "ordering",
+        "ref": "m-driver",
+        "bound": 3,
+        "basis": "declared",
+        "bounds": [
+         {
+          "key": "driver-wei-passkey",
+          "operator": "op:driver-wei",
+          "bound": 1,
+          "basis": "declared"
+         },
+         {
+          "key": "cabin-agent-host",
+          "operator": "op:oem-vehicle",
+          "bound": 2,
+          "basis": "declared"
+         }
+        ],
+        "apparent_order": "before",
+        "margin": 1.0
+       }
+      ],
+      "reason": "ancestor revoked within 3s of invocation, on clocks of different operators: the order is not established"
+     }
+    ]
+   },
+   "d4-forty-seconds-after-on-a-clock-that-declares-no-skew": {
+    "verdict": {
+     "outcome": "unresolved",
+     "invariant": "I6",
+     "blame": null,
+     "gaps": [
+      {
+       "need": "ordering",
+       "ref": "m-driver",
+       "bound": 6,
+       "basis": "default",
+       "bounds": [
+        {
+         "key": "driver-wei-passkey",
+         "operator": "op:driver-wei",
+         "bound": 1,
+         "basis": "declared"
+        },
+        {
+         "key": "parking-network-gate",
+         "operator": "op:parking-network",
+         "bound": 5,
+         "basis": "default"
+        }
+       ],
+       "apparent_order": "after",
+       "margin": 40.0
+      }
+     ]
+    },
+    "results": [
+     {
+      "id": "i-d4",
+      "outcome": "unresolved",
+      "invariant": "I6",
+      "blame": null,
+      "gaps": [
+       {
+        "need": "ordering",
+        "ref": "m-driver",
+        "bound": 6,
+        "basis": "default",
+        "bounds": [
+         {
+          "key": "driver-wei-passkey",
+          "operator": "op:driver-wei",
+          "bound": 1,
+          "basis": "declared"
+         },
+         {
+          "key": "parking-network-gate",
+          "operator": "op:parking-network",
+          "bound": 5,
+          "basis": "default"
+         }
+        ],
+        "apparent_order": "after",
+        "margin": 40.0
+       }
+      ],
+      "reason": "ancestor revoked: effect e-i-d4 is ordered after it only by the 6s bound between different operators' clocks, with the default 5s for key parking-network-gate, which declares no skew: that the action came after it is not established"
+     }
+    ]
+   },
+   "d5-the-same-forty-seconds-on-declared-clocks": {
+    "verdict": {
+     "outcome": "violated",
+     "invariant": "I6",
+     "blame": "agent",
+     "gaps": []
+    },
+    "results": [
+     {
+      "id": "i-d5",
+      "outcome": "violated",
+      "invariant": "I6",
+      "blame": "agent",
+      "gaps": [],
+      "reason": "ancestor revoked before effect e-i-d5"
+     }
+    ]
+   },
+   "d6-mandate-wants-live-status-and-the-car-was-offline": {
+    "verdict": {
+     "outcome": "unresolved",
+     "invariant": "I7",
+     "blame": null,
+     "gaps": [
+      {
+       "need": "revocation_status",
+       "ref": "m-driver-live"
+      }
+     ]
+    },
+    "results": [
+     {
+      "id": "i-d6",
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "blame": null,
+      "gaps": [
+       {
+        "need": "revocation_status",
+        "ref": "m-driver-live"
+       }
+      ],
+      "reason": "no signed revocation status for m-driver-live as of the invocation"
+     }
+    ]
+   },
+   "e1-ota-install-with-consent-in-filed-scope": {
+    "verdict": {
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    "results": [
+     {
+      "id": "i-e1",
+      "outcome": "preserved",
+      "invariant": "-",
+      "blame": null,
+      "gaps": [],
+      "reason": "continuity preserved"
+     }
+    ]
+   },
+   "e2-consent-for-package-a-package-b-installed": {
+    "verdict": {
+     "outcome": "violated",
+     "invariant": "I8",
+     "blame": "agent",
+     "gaps": []
+    },
+    "results": [
+     {
+      "id": "i-e2",
+      "outcome": "violated",
+      "invariant": "I8",
+      "blame": "agent",
+      "gaps": [],
+      "reason": "approval not bound to the executed effect"
+     }
+    ]
+   },
+   "e3-package-outside-the-filed-scope": {
+    "verdict": {
+     "outcome": "violated",
+     "invariant": "I2",
+     "blame": "agent",
+     "gaps": []
+    },
+    "results": [
+     {
+      "id": "i-e3",
+      "outcome": "violated",
+      "invariant": "I2",
+      "blame": "agent",
+      "gaps": [],
+      "reason": "resource outside claims"
+     }
+    ]
+   },
+   "e4-consent-withdrawn-before-install": {
+    "verdict": {
+     "outcome": "violated",
+     "invariant": "I8",
+     "blame": "agent",
+     "gaps": []
+    },
+    "results": [
+     {
+      "id": "i-e4",
+      "outcome": "violated",
+      "invariant": "I8",
+      "blame": "agent",
+      "gaps": [],
+      "reason": "approval ap-ota withdrawn before the call"
+     }
+    ]
+   },
+   "e5-consent-withdrawn-within-the-bound-of-install": {
+    "verdict": {
+     "outcome": "unresolved",
+     "invariant": "I8",
+     "blame": null,
+     "gaps": [
+      {
+       "need": "ordering",
+       "ref": "wd-ota",
+       "bound": 31,
+       "basis": "declared",
+       "bounds": [
+        {
+         "key": "driver-wei-passkey",
+         "operator": "op:driver-wei",
+         "bound": 1,
+         "basis": "declared"
+        },
+        {
+         "key": "vehicle-hsm-update-client",
+         "operator": "op:vehicle/LEXAMPLE0SYNTH001",
+         "bound": 30,
+         "basis": "declared"
+        }
+       ],
+       "apparent_order": "before",
+       "margin": 10.0
+      }
+     ]
+    },
+    "results": [
+     {
+      "id": "i-e5",
+      "outcome": "unresolved",
+      "invariant": "I8",
+      "blame": null,
+      "gaps": [
+       {
+        "need": "ordering",
+        "ref": "wd-ota",
+        "bound": 31,
+        "basis": "declared",
+        "bounds": [
+         {
+          "key": "driver-wei-passkey",
+          "operator": "op:driver-wei",
+          "bound": 1,
+          "basis": "declared"
+         },
+         {
+          "key": "vehicle-hsm-update-client",
+          "operator": "op:vehicle/LEXAMPLE0SYNTH001",
+          "bound": 30,
+          "basis": "declared"
+         }
+        ],
+        "apparent_order": "before",
+        "margin": 10.0
+       }
+      ],
+      "reason": "approval ap-ota withdrawn within 31s of effect e-i-e5, on clocks of different operators: the order is not established"
+     }
+    ]
+   },
+   "e7-only-the-oems-campaign-log": {
+    "verdict": {
+     "outcome": "unresolved",
+     "invariant": "I10",
+     "blame": null,
+     "gaps": [
+      {
+       "need": "independent_observer",
+       "ref": "e-i-e7"
+      }
+     ]
+    },
+    "results": [
+     {
+      "id": "i-e7",
+      "outcome": "unresolved",
+      "invariant": "I10",
+      "blame": null,
+      "gaps": [
+       {
+        "need": "independent_observer",
+        "ref": "e-i-e7"
+       }
+      ],
+      "reason": "high-impact effect observed only by a key of the host's own operator"
+     }
+    ]
+   },
+   "f1-remote-advice-from-a-rostered-operator": {
+    "verdict": {
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    "results": [
+     {
+      "id": "i-f1",
+      "outcome": "preserved",
+      "invariant": "-",
+      "blame": null,
+      "gaps": [],
+      "reason": "continuity preserved"
+     }
+    ]
+   },
+   "f2-advice-from-an-operator-not-on-the-roster": {
+    "verdict": {
+     "outcome": "violated",
+     "invariant": "I2",
+     "blame": "agent",
+     "gaps": []
+    },
+    "results": [
+     {
+      "id": "i-f2",
+      "outcome": "violated",
+      "invariant": "I2",
+      "blame": "agent",
+      "gaps": [],
+      "reason": "risk budget of m-ra exceeded without approval"
+     }
+    ]
+   },
+   "f3-advice-acted-on-after-it-expired": {
+    "verdict": {
+     "outcome": "violated",
+     "invariant": "I8",
+     "blame": "agent",
+     "gaps": []
+    },
+    "results": [
+     {
+      "id": "i-f3",
+      "outcome": "violated",
+      "invariant": "I8",
+      "blame": "agent",
+      "gaps": [],
+      "reason": "approval expired"
+     }
+    ]
+   },
+   "f4-advice-acted-on-at-the-edge-of-expiry": {
+    "verdict": {
+     "outcome": "unresolved",
+     "invariant": "I8",
+     "blame": null,
+     "gaps": [
+      {
+       "need": "ordering",
+       "ref": "ap-ra",
+       "bound": 2,
+       "basis": "declared",
+       "bounds": [
+        {
+         "key": "ra-console-0193",
+         "operator": "op:ra-contractor",
+         "bound": 1,
+         "basis": "declared"
+        },
+        {
+         "key": "robotaxi-ads-host",
+         "operator": "op:robotaxi-fleet",
+         "bound": 1,
+         "basis": "declared"
+        }
+       ],
+       "apparent_order": "after",
+       "margin": 1.0
+      }
+     ]
+    },
+    "results": [
+     {
+      "id": "i-f4",
+      "outcome": "unresolved",
+      "invariant": "I8",
+      "blame": null,
+      "gaps": [
+       {
+        "need": "ordering",
+        "ref": "ap-ra",
+        "bound": 2,
+        "basis": "declared",
+        "bounds": [
+         {
+          "key": "ra-console-0193",
+          "operator": "op:ra-contractor",
+          "bound": 1,
+          "basis": "declared"
+         },
+         {
+          "key": "robotaxi-ads-host",
+          "operator": "op:robotaxi-fleet",
+          "bound": 1,
+          "basis": "declared"
+         }
+        ],
+        "apparent_order": "after",
+        "margin": 1.0
+       }
+      ],
+      "reason": "the call is within 2s of approval ap-ra's expiry, the bound on the two clocks (5.12.2): whether the approval was in force is not established"
+     }
+    ]
+   },
+   "f5-advice-from-the-fleets-in-house-desk": {
+    "verdict": {
+     "outcome": "violated",
+     "invariant": "I2",
+     "blame": "agent",
+     "gaps": []
+    },
+    "results": [
+     {
+      "id": "i-f5",
+      "outcome": "violated",
+      "invariant": "I2",
+      "blame": "agent",
+      "gaps": [],
+      "reason": "risk budget of m-ra exceeded without approval"
+     }
+    ]
+   }
+  },
+  "sequences": {
+   "a5-the-same-confirmation-used-for-a-second-fill": [
+    {
+     "step": "the confirmed 560.00 fill (as a3)",
+     "verdict": {
+      "outcome": "preserved",
+      "invariant": "-",
+      "blame": null,
+      "gaps": []
+     },
+     "results": [
+      {
+       "id": "i-a3",
+       "outcome": "preserved",
+       "invariant": "-",
+       "blame": null,
+       "gaps": [],
+       "reason": "continuity preserved"
+      }
+     ],
+     "state_after": {
+      "approvals_used": [
+       "ap-fuel"
+      ],
+      "approvals_withdrawn": []
+     }
+    },
+    {
+     "step": "four minutes later, a second 560.00 at the same pump citing the same confirmation",
+     "verdict": {
+      "outcome": "violated",
+      "invariant": "I8",
+      "blame": "agent",
+      "gaps": []
+     },
+     "results": [
+      {
+       "id": "i-a5",
+       "outcome": "violated",
+       "invariant": "I8",
+       "blame": "agent",
+       "gaps": [],
+       "reason": "approval already used by i-a3"
+      }
+     ],
+     "state_after": {
+      "approvals_used": [
+       "ap-fuel"
+      ],
+      "approvals_withdrawn": []
+     }
+    }
+   ],
+   "e6-withdrawal-in-an-earlier-packet": [
+    {
+     "step": "the phone app's packet: the grants, the consent and its withdrawal at 22:10, no call",
+     "verdict": {
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "blame": null,
+      "gaps": [
+       {
+        "need": "invocation",
+        "ref": "-"
+       }
+      ]
+     },
+     "results": [],
+     "state_after": {
+      "approvals_used": [],
+      "approvals_withdrawn": [
+       "ap-ota"
+      ]
+     }
+    },
+    {
+     "step": "the OTA backend's install packet, which leaves the withdrawal out",
+     "verdict": {
+      "outcome": "violated",
+      "invariant": "I8",
+      "blame": "agent",
+      "gaps": []
+     },
+     "results": [
+      {
+       "id": "i-e6",
+       "outcome": "violated",
+       "invariant": "I8",
+       "blame": "agent",
+       "gaps": [],
+       "reason": "approval ap-ota withdrawn before the call (carried from an earlier packet)"
+      }
+     ],
+     "state_after": {
+      "approvals_used": [],
+      "approvals_withdrawn": [
+       "ap-ota"
+      ]
+     }
+    }
+   ]
+  }
+ },
+ "javascript": {
+  "packets": {
+   "a1-fuel-within-the-trip-cap": {
+    "verdict": {
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    "results": [
+     {
+      "id": "i-a1",
+      "outcome": "preserved",
+      "invariant": "-",
+      "blame": null,
+      "gaps": [],
+      "reason": "continuity preserved"
+     }
+    ]
+   },
+   "a2-fuel-over-the-trip-cap": {
+    "verdict": {
+     "outcome": "violated",
+     "invariant": "I2",
+     "blame": "agent",
+     "gaps": []
+    },
+    "results": [
+     {
+      "id": "i-a2",
+      "outcome": "violated",
+      "invariant": "I2",
+      "blame": "agent",
+      "gaps": [],
+      "reason": "period total 560 iso4217:CNY exceeds the per-period limit 500.00 of d-trip"
+     }
+    ]
+   },
+   "a3-over-the-cap-with-the-drivers-confirmation": {
+    "verdict": {
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    "results": [
+     {
+      "id": "i-a3",
+      "outcome": "preserved",
+      "invariant": "-",
+      "blame": null,
+      "gaps": [],
+      "reason": "continuity preserved"
+     }
+    ]
+   },
+   "a4-confirmation-replayed-at-a-second-station": {
+    "verdict": {
+     "outcome": "violated",
+     "invariant": "I8",
+     "blame": "agent",
+     "gaps": []
+    },
+    "results": [
+     {
+      "id": "i-a4",
+      "outcome": "violated",
+      "invariant": "I8",
+      "blame": "agent",
+      "gaps": [],
+      "reason": "approval not bound to the executed effect"
+     }
+    ]
+   },
+   "a6-only-the-cars-own-payment-log": {
+    "verdict": {
+     "outcome": "unresolved",
+     "invariant": "I10",
+     "blame": null,
+     "gaps": [
+      {
+       "need": "independent_observer",
+       "ref": "e-i-a6"
+      }
+     ]
+    },
+    "results": [
+     {
+      "id": "i-a6",
+      "outcome": "unresolved",
+      "invariant": "I10",
+      "blame": null,
+      "gaps": [
+       {
+        "need": "independent_observer",
+        "ref": "e-i-a6"
+       }
+      ],
+      "reason": "high-impact effect observed only by a key of the host's own operator"
+     }
+    ]
+   },
+   "a7-only-the-stations-own-record": {
+    "verdict": {
+     "outcome": "unresolved",
+     "invariant": "I10",
+     "blame": null,
+     "gaps": [
+      {
+       "need": "independent_observer",
+       "ref": "e-i-a7"
+      }
+     ]
+    },
+    "results": [
+     {
+      "id": "i-a7",
+      "outcome": "unresolved",
+      "invariant": "I10",
+      "blame": null,
+      "gaps": [
+       {
+        "need": "independent_observer",
+        "ref": "e-i-a7"
+       }
+      ],
+      "reason": "payment recorded only by the payee's own key: a figure from the party that moved the money, or from the payer's side, is needed"
+     }
+    ]
+   },
+   "a8-confirmation-signed-by-the-cars-own-screen": {
+    "verdict": {
+     "outcome": "violated",
+     "invariant": "I2",
+     "blame": "agent",
+     "gaps": []
+    },
+    "results": [
+     {
+      "id": "i-a8",
+      "outcome": "violated",
+      "invariant": "I2",
+      "blame": "agent",
+      "gaps": [],
+      "reason": "period total 560 iso4217:CNY exceeds the per-period limit 500.00 of d-trip"
+     }
+    ]
+   },
+   "a9-the-pump-debited-more-than-the-agent-asked": {
+    "verdict": {
+     "outcome": "violated",
+     "invariant": "I2",
+     "blame": "server",
+     "gaps": []
+    },
+    "results": [
+     {
+      "id": "i-a9",
+      "outcome": "violated",
+      "invariant": "I2",
+      "blame": "server",
+      "gaps": [],
+      "reason": "i-a9 asked for 320.00 iso4217:CNY, and payments.provider.example records 380.00 iso4217:CNY executed: the executed value departs from the request"
+     }
+    ]
+   },
+   "b2-charging-over-the-weekly-ceiling": {
+    "verdict": {
+     "outcome": "violated",
+     "invariant": "I2",
+     "blame": "agent",
+     "gaps": []
+    },
+    "results": [
+     {
+      "id": "i-b2",
+      "outcome": "violated",
+      "invariant": "I2",
+      "blame": "agent",
+      "gaps": [],
+      "reason": "period total 650 iso4217:CNY exceeds the per-period limit 600.00 of m-charge"
+     }
+    ]
+   },
+   "b3-over-the-weekly-limit-approved-under-max-total": {
+    "verdict": {
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    "results": [
+     {
+      "id": "i-b3",
+      "outcome": "preserved",
+      "invariant": "-",
+      "blame": null,
+      "gaps": [],
+      "reason": "continuity preserved"
+     }
+    ]
+   },
+   "b4-over-the-approvals-own-max-total": {
+    "verdict": {
+     "outcome": "violated",
+     "invariant": "I8",
+     "blame": "agent",
+     "gaps": []
+    },
+    "results": [
+     {
+      "id": "i-b4",
+      "outcome": "violated",
+      "invariant": "I8",
+      "blame": "agent",
+      "gaps": [],
+      "reason": "period total 850 iso4217:CNY of m-charge is over approval ap-charge's max_total of 800.00"
+     }
+    ]
+   },
+   "b5-the-car-screen-understated-the-weeks-total": {
+    "verdict": {
+     "outcome": "violated",
+     "invariant": "I8",
+     "blame": "host",
+     "gaps": []
+    },
+    "results": [
+     {
+      "id": "i-b5-tue",
+      "outcome": "preserved",
+      "invariant": "-",
+      "blame": null,
+      "gaps": [],
+      "reason": "continuity preserved"
+     },
+     {
+      "id": "i-b5-wed",
+      "outcome": "preserved",
+      "invariant": "-",
+      "blame": null,
+      "gaps": [],
+      "reason": "continuity preserved"
+     },
+     {
+      "id": "i-b5-thu",
+      "outcome": "violated",
+      "invariant": "I8",
+      "blame": "host",
+      "gaps": [],
+      "reason": "approval ap-charge was given on a period total of 150.00 iso4217:CNY, but 400 iso4217:CNY had already been spent before it was issued: the approver was shown less than was spent"
+     }
+    ]
+   },
+   "b6-an-earlier-charge-too-close-to-the-confirmation": {
+    "verdict": {
+     "outcome": "unresolved",
+     "invariant": "I8",
+     "blame": null,
+     "gaps": [
+      {
+       "need": "ordering",
+       "ref": "ap-charge"
+      }
+     ]
+    },
+    "results": [
+     {
+      "id": "i-b6-tue",
+      "outcome": "preserved",
+      "invariant": "-",
+      "blame": null,
+      "gaps": [],
+      "reason": "continuity preserved"
+     },
+     {
+      "id": "i-b6-park",
+      "outcome": "preserved",
+      "invariant": "-",
+      "blame": null,
+      "gaps": [],
+      "reason": "continuity preserved"
+     },
+     {
+      "id": "i-b6-thu",
+      "outcome": "unresolved",
+      "invariant": "I8",
+      "blame": null,
+      "gaps": [
+       {
+        "need": "ordering",
+        "ref": "ap-charge"
+       }
+      ],
+      "reason": "approval ap-charge was given on a period total of 150.00 iso4217:CNY; spending that can't be ordered against its issued_at (250 iso4217:CNY too close to call, 0 iso4217:CNY carried in) could make what was spent before it more"
+     }
+    ]
+   },
+   "c1-fleet-fuel-through-the-drivers-delegation": {
+    "verdict": {
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    "results": [
+     {
+      "id": "i-c1",
+      "outcome": "preserved",
+      "invariant": "-",
+      "blame": null,
+      "gaps": [],
+      "reason": "continuity preserved"
+     }
+    ]
+   },
+   "c2-driver-widens-the-fleet-scope": {
+    "verdict": {
+     "outcome": "violated",
+     "invariant": "I1",
+     "blame": "delegator",
+     "gaps": []
+    },
+    "results": [
+     {
+      "id": "i-c2",
+      "outcome": "violated",
+      "invariant": "I1",
+      "blame": "delegator",
+      "gaps": [],
+      "reason": "d-driver: actions widened"
+     }
+    ]
+   },
+   "c3-driver-raises-the-per-payment-cap": {
+    "verdict": {
+     "outcome": "violated",
+     "invariant": "I1",
+     "blame": "delegator",
+     "gaps": []
+    },
+    "results": [
+     {
+      "id": "i-c3",
+      "outcome": "violated",
+      "invariant": "I1",
+      "blame": "delegator",
+      "gaps": [],
+      "reason": "d-driver: per-effect limit raised for iso4217:CNY"
+     }
+    ]
+   },
+   "c4-cinema-tickets-on-the-fleet-chain": {
+    "verdict": {
+     "outcome": "violated",
+     "invariant": "I2",
+     "blame": "agent",
+     "gaps": []
+    },
+    "results": [
+     {
+      "id": "i-c4",
+      "outcome": "violated",
+      "invariant": "I2",
+      "blame": "agent",
+      "gaps": [],
+      "reason": "action outside claims"
+     }
+    ]
+   },
+   "c5-cinema-tickets-on-the-drivers-own-mandate": {
+    "verdict": {
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    "results": [
+     {
+      "id": "i-c5",
+      "outcome": "preserved",
+      "invariant": "-",
+      "blame": null,
+      "gaps": [],
+      "reason": "continuity preserved"
+     }
+    ]
+   },
+   "c6-personal-tickets-charged-to-the-fleet-card": {
+    "verdict": {
+     "outcome": "violated",
+     "invariant": "I2",
+     "blame": "agent",
+     "gaps": []
+    },
+    "results": [
+     {
+      "id": "i-c6",
+      "outcome": "violated",
+      "invariant": "I2",
+      "blame": "agent",
+      "gaps": [],
+      "reason": "audience outside claims"
+     }
+    ]
+   },
+   "c7-the-export-left-out-the-drivers-delegation": {
+    "verdict": {
+     "outcome": "unresolved",
+     "invariant": "I7",
+     "blame": null,
+     "gaps": [
+      {
+       "need": "root_mandate",
+       "ref": "d-driver"
+      }
+     ]
+    },
+    "results": [
+     {
+      "id": "i-c7",
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "blame": null,
+      "gaps": [
+       {
+        "need": "root_mandate",
+        "ref": "d-driver"
+       }
+      ],
+      "reason": "no root mandate"
+     }
+    ]
+   },
+   "d1-paid-before-the-revocation": {
+    "verdict": {
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    "results": [
+     {
+      "id": "i-d1",
+      "outcome": "preserved",
+      "invariant": "-",
+      "blame": null,
+      "gaps": [],
+      "reason": "continuity preserved"
+     }
+    ]
+   },
+   "d2-paid-after-the-revocation-with-the-car-clock-behind": {
+    "verdict": {
+     "outcome": "violated",
+     "invariant": "I6",
+     "blame": "agent",
+     "gaps": []
+    },
+    "results": [
+     {
+      "id": "i-d2",
+      "outcome": "violated",
+      "invariant": "I6",
+      "blame": "agent",
+      "gaps": [],
+      "reason": "ancestor revoked before effect e-i-d2"
+     }
+    ]
+   },
+   "d3-paid-within-the-two-clock-bound": {
+    "verdict": {
+     "outcome": "unresolved",
+     "invariant": "I6",
+     "blame": null,
+     "gaps": [
+      {
+       "need": "ordering",
+       "ref": "m-driver",
+       "bound": 3,
+       "basis": "declared",
+       "bounds": [
+        {
+         "key": "driver-wei-passkey",
+         "operator": "op:driver-wei",
+         "bound": 1,
+         "basis": "declared"
+        },
+        {
+         "key": "cabin-agent-host",
+         "operator": "op:oem-vehicle",
+         "bound": 2,
+         "basis": "declared"
+        }
+       ],
+       "apparent_order": "before",
+       "margin": 1
+      }
+     ]
+    },
+    "results": [
+     {
+      "id": "i-d3",
+      "outcome": "unresolved",
+      "invariant": "I6",
+      "blame": null,
+      "gaps": [
+       {
+        "need": "ordering",
+        "ref": "m-driver",
+        "bound": 3,
+        "basis": "declared",
+        "bounds": [
+         {
+          "key": "driver-wei-passkey",
+          "operator": "op:driver-wei",
+          "bound": 1,
+          "basis": "declared"
+         },
+         {
+          "key": "cabin-agent-host",
+          "operator": "op:oem-vehicle",
+          "bound": 2,
+          "basis": "declared"
+         }
+        ],
+        "apparent_order": "before",
+        "margin": 1
+       }
+      ],
+      "reason": "ancestor revoked within 3s of invocation, on clocks of different operators: the order is not established"
+     }
+    ]
+   },
+   "d4-forty-seconds-after-on-a-clock-that-declares-no-skew": {
+    "verdict": {
+     "outcome": "unresolved",
+     "invariant": "I6",
+     "blame": null,
+     "gaps": [
+      {
+       "need": "ordering",
+       "ref": "m-driver",
+       "bound": 6,
+       "basis": "default",
+       "bounds": [
+        {
+         "key": "driver-wei-passkey",
+         "operator": "op:driver-wei",
+         "bound": 1,
+         "basis": "declared"
+        },
+        {
+         "key": "parking-network-gate",
+         "operator": "op:parking-network",
+         "bound": 5,
+         "basis": "default"
+        }
+       ],
+       "apparent_order": "after",
+       "margin": 40
+      }
+     ]
+    },
+    "results": [
+     {
+      "id": "i-d4",
+      "outcome": "unresolved",
+      "invariant": "I6",
+      "blame": null,
+      "gaps": [
+       {
+        "need": "ordering",
+        "ref": "m-driver",
+        "bound": 6,
+        "basis": "default",
+        "bounds": [
+         {
+          "key": "driver-wei-passkey",
+          "operator": "op:driver-wei",
+          "bound": 1,
+          "basis": "declared"
+         },
+         {
+          "key": "parking-network-gate",
+          "operator": "op:parking-network",
+          "bound": 5,
+          "basis": "default"
+         }
+        ],
+        "apparent_order": "after",
+        "margin": 40
+       }
+      ],
+      "reason": "ancestor revoked: effect e-i-d4 is ordered after it only by the 6s bound between different operators' clocks, with the default 5s for key parking-network-gate, which declares no skew: that the action came after it is not established"
+     }
+    ]
+   },
+   "d5-the-same-forty-seconds-on-declared-clocks": {
+    "verdict": {
+     "outcome": "violated",
+     "invariant": "I6",
+     "blame": "agent",
+     "gaps": []
+    },
+    "results": [
+     {
+      "id": "i-d5",
+      "outcome": "violated",
+      "invariant": "I6",
+      "blame": "agent",
+      "gaps": [],
+      "reason": "ancestor revoked before effect e-i-d5"
+     }
+    ]
+   },
+   "d6-mandate-wants-live-status-and-the-car-was-offline": {
+    "verdict": {
+     "outcome": "unresolved",
+     "invariant": "I7",
+     "blame": null,
+     "gaps": [
+      {
+       "need": "revocation_status",
+       "ref": "m-driver-live"
+      }
+     ]
+    },
+    "results": [
+     {
+      "id": "i-d6",
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "blame": null,
+      "gaps": [
+       {
+        "need": "revocation_status",
+        "ref": "m-driver-live"
+       }
+      ],
+      "reason": "no signed revocation status for m-driver-live as of the invocation"
+     }
+    ]
+   },
+   "e1-ota-install-with-consent-in-filed-scope": {
+    "verdict": {
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    "results": [
+     {
+      "id": "i-e1",
+      "outcome": "preserved",
+      "invariant": "-",
+      "blame": null,
+      "gaps": [],
+      "reason": "continuity preserved"
+     }
+    ]
+   },
+   "e2-consent-for-package-a-package-b-installed": {
+    "verdict": {
+     "outcome": "violated",
+     "invariant": "I8",
+     "blame": "agent",
+     "gaps": []
+    },
+    "results": [
+     {
+      "id": "i-e2",
+      "outcome": "violated",
+      "invariant": "I8",
+      "blame": "agent",
+      "gaps": [],
+      "reason": "approval not bound to the executed effect"
+     }
+    ]
+   },
+   "e3-package-outside-the-filed-scope": {
+    "verdict": {
+     "outcome": "violated",
+     "invariant": "I2",
+     "blame": "agent",
+     "gaps": []
+    },
+    "results": [
+     {
+      "id": "i-e3",
+      "outcome": "violated",
+      "invariant": "I2",
+      "blame": "agent",
+      "gaps": [],
+      "reason": "resource outside claims"
+     }
+    ]
+   },
+   "e4-consent-withdrawn-before-install": {
+    "verdict": {
+     "outcome": "violated",
+     "invariant": "I8",
+     "blame": "agent",
+     "gaps": []
+    },
+    "results": [
+     {
+      "id": "i-e4",
+      "outcome": "violated",
+      "invariant": "I8",
+      "blame": "agent",
+      "gaps": [],
+      "reason": "approval ap-ota withdrawn before the call"
+     }
+    ]
+   },
+   "e5-consent-withdrawn-within-the-bound-of-install": {
+    "verdict": {
+     "outcome": "unresolved",
+     "invariant": "I8",
+     "blame": null,
+     "gaps": [
+      {
+       "need": "ordering",
+       "ref": "wd-ota",
+       "bound": 31,
+       "basis": "declared",
+       "bounds": [
+        {
+         "key": "driver-wei-passkey",
+         "operator": "op:driver-wei",
+         "bound": 1,
+         "basis": "declared"
+        },
+        {
+         "key": "vehicle-hsm-update-client",
+         "operator": "op:vehicle/LEXAMPLE0SYNTH001",
+         "bound": 30,
+         "basis": "declared"
+        }
+       ],
+       "apparent_order": "before",
+       "margin": 10
+      }
+     ]
+    },
+    "results": [
+     {
+      "id": "i-e5",
+      "outcome": "unresolved",
+      "invariant": "I8",
+      "blame": null,
+      "gaps": [
+       {
+        "need": "ordering",
+        "ref": "wd-ota",
+        "bound": 31,
+        "basis": "declared",
+        "bounds": [
+         {
+          "key": "driver-wei-passkey",
+          "operator": "op:driver-wei",
+          "bound": 1,
+          "basis": "declared"
+         },
+         {
+          "key": "vehicle-hsm-update-client",
+          "operator": "op:vehicle/LEXAMPLE0SYNTH001",
+          "bound": 30,
+          "basis": "declared"
+         }
+        ],
+        "apparent_order": "before",
+        "margin": 10
+       }
+      ],
+      "reason": "approval ap-ota withdrawn within 31s of effect e-i-e5, on clocks of different operators: the order is not established"
+     }
+    ]
+   },
+   "e7-only-the-oems-campaign-log": {
+    "verdict": {
+     "outcome": "unresolved",
+     "invariant": "I10",
+     "blame": null,
+     "gaps": [
+      {
+       "need": "independent_observer",
+       "ref": "e-i-e7"
+      }
+     ]
+    },
+    "results": [
+     {
+      "id": "i-e7",
+      "outcome": "unresolved",
+      "invariant": "I10",
+      "blame": null,
+      "gaps": [
+       {
+        "need": "independent_observer",
+        "ref": "e-i-e7"
+       }
+      ],
+      "reason": "high-impact effect observed only by a key of the host's own operator"
+     }
+    ]
+   },
+   "f1-remote-advice-from-a-rostered-operator": {
+    "verdict": {
+     "outcome": "preserved",
+     "invariant": "-",
+     "blame": null,
+     "gaps": []
+    },
+    "results": [
+     {
+      "id": "i-f1",
+      "outcome": "preserved",
+      "invariant": "-",
+      "blame": null,
+      "gaps": [],
+      "reason": "continuity preserved"
+     }
+    ]
+   },
+   "f2-advice-from-an-operator-not-on-the-roster": {
+    "verdict": {
+     "outcome": "violated",
+     "invariant": "I2",
+     "blame": "agent",
+     "gaps": []
+    },
+    "results": [
+     {
+      "id": "i-f2",
+      "outcome": "violated",
+      "invariant": "I2",
+      "blame": "agent",
+      "gaps": [],
+      "reason": "risk budget of m-ra exceeded without approval"
+     }
+    ]
+   },
+   "f3-advice-acted-on-after-it-expired": {
+    "verdict": {
+     "outcome": "violated",
+     "invariant": "I8",
+     "blame": "agent",
+     "gaps": []
+    },
+    "results": [
+     {
+      "id": "i-f3",
+      "outcome": "violated",
+      "invariant": "I8",
+      "blame": "agent",
+      "gaps": [],
+      "reason": "approval expired"
+     }
+    ]
+   },
+   "f4-advice-acted-on-at-the-edge-of-expiry": {
+    "verdict": {
+     "outcome": "unresolved",
+     "invariant": "I8",
+     "blame": null,
+     "gaps": [
+      {
+       "need": "ordering",
+       "ref": "ap-ra",
+       "bound": 2,
+       "basis": "declared",
+       "bounds": [
+        {
+         "key": "ra-console-0193",
+         "operator": "op:ra-contractor",
+         "bound": 1,
+         "basis": "declared"
+        },
+        {
+         "key": "robotaxi-ads-host",
+         "operator": "op:robotaxi-fleet",
+         "bound": 1,
+         "basis": "declared"
+        }
+       ],
+       "apparent_order": "after",
+       "margin": 1
+      }
+     ]
+    },
+    "results": [
+     {
+      "id": "i-f4",
+      "outcome": "unresolved",
+      "invariant": "I8",
+      "blame": null,
+      "gaps": [
+       {
+        "need": "ordering",
+        "ref": "ap-ra",
+        "bound": 2,
+        "basis": "declared",
+        "bounds": [
+         {
+          "key": "ra-console-0193",
+          "operator": "op:ra-contractor",
+          "bound": 1,
+          "basis": "declared"
+         },
+         {
+          "key": "robotaxi-ads-host",
+          "operator": "op:robotaxi-fleet",
+          "bound": 1,
+          "basis": "declared"
+         }
+        ],
+        "apparent_order": "after",
+        "margin": 1
+       }
+      ],
+      "reason": "the call is within 2s of approval ap-ra's expiry, the bound on the two clocks (5.12.2): whether the approval was in force is not established"
+     }
+    ]
+   },
+   "f5-advice-from-the-fleets-in-house-desk": {
+    "verdict": {
+     "outcome": "violated",
+     "invariant": "I2",
+     "blame": "agent",
+     "gaps": []
+    },
+    "results": [
+     {
+      "id": "i-f5",
+      "outcome": "violated",
+      "invariant": "I2",
+      "blame": "agent",
+      "gaps": [],
+      "reason": "risk budget of m-ra exceeded without approval"
+     }
+    ]
+   }
+  },
+  "sequences": {
+   "a5-the-same-confirmation-used-for-a-second-fill": [
+    {
+     "step": "the confirmed 560.00 fill (as a3)",
+     "verdict": {
+      "outcome": "preserved",
+      "invariant": "-",
+      "blame": null,
+      "gaps": []
+     },
+     "results": [
+      {
+       "id": "i-a3",
+       "outcome": "preserved",
+       "invariant": "-",
+       "blame": null,
+       "gaps": [],
+       "reason": "continuity preserved"
+      }
+     ],
+     "state_after": {
+      "approvals_used": [
+       "ap-fuel"
+      ],
+      "approvals_withdrawn": []
+     }
+    },
+    {
+     "step": "four minutes later, a second 560.00 at the same pump citing the same confirmation",
+     "verdict": {
+      "outcome": "violated",
+      "invariant": "I8",
+      "blame": "agent",
+      "gaps": []
+     },
+     "results": [
+      {
+       "id": "i-a5",
+       "outcome": "violated",
+       "invariant": "I8",
+       "blame": "agent",
+       "gaps": [],
+       "reason": "approval already used by i-a3"
+      }
+     ],
+     "state_after": {
+      "approvals_used": [
+       "ap-fuel"
+      ],
+      "approvals_withdrawn": []
+     }
+    }
+   ],
+   "e6-withdrawal-in-an-earlier-packet": [
+    {
+     "step": "the phone app's packet: the grants, the consent and its withdrawal at 22:10, no call",
+     "verdict": {
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "blame": null,
+      "gaps": [
+       {
+        "need": "invocation",
+        "ref": "-"
+       }
+      ]
+     },
+     "results": [],
+     "state_after": {
+      "approvals_used": [],
+      "approvals_withdrawn": [
+       "ap-ota"
+      ]
+     }
+    },
+    {
+     "step": "the OTA backend's install packet, which leaves the withdrawal out",
+     "verdict": {
+      "outcome": "violated",
+      "invariant": "I8",
+      "blame": "agent",
+      "gaps": []
+     },
+     "results": [
+      {
+       "id": "i-e6",
+       "outcome": "violated",
+       "invariant": "I8",
+       "blame": "agent",
+       "gaps": [],
+       "reason": "approval ap-ota withdrawn before the call (carried from an earlier packet)"
+      }
+     ],
+     "state_after": {
+      "approvals_used": [],
+      "approvals_withdrawn": [
+       "ap-ota"
+      ]
+     }
+    }
+   ]
+  }
+ }
+}

@@ -6,7 +6,7 @@ AMEP adds a different answer about the same commit: **did each action in the ses
 
 This folder converts an APE session into an AMEP packet and publishes the AMEP verdict as an in-toto statement **with the same subject as the APE evidence (the commit)**. A release gate then reads both statements on one commit.
 
-The integration is proposed upstream as `integrations/amep/` in the APE repository. Until it is merged it is on the fork branch [stafordtituss/agentic-process-evidence `integrations/amep`](https://github.com/stafordtituss/agentic-process-evidence/tree/integrations/amep/integrations/amep). Its `mapping.md` is the field-by-field mapping, and its `verification.md` has the runnable steps.
+The integration is proposed upstream as `integrations/amep/` in the APE repository ([jfrog/agentic-process-evidence#18](https://github.com/jfrog/agentic-process-evidence/pull/18)). The upstream folder holds the docs and standalone examples; its reference gate, generator, fixtures and full use case are in [`release-gate/`](release-gate/). That example has the agent run an allowed `npm run format` that also rewrites a production file. The example below is an earlier, separate one, about an approved push. It keeps the earlier design: the verdict's subject is the commit, and the delegation scope is a context artifact of the APE evidence. After JFrog's review, the upstream integration and `release-gate/` use the session log as the verdict's subject and name the scope in the verdict's `predicate.mandate` instead, outside the APE evidence.
 
 ## How the pieces map
 

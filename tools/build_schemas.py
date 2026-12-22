@@ -256,11 +256,17 @@ schemas["approval"] = obj("approval", "ApprovalBinding (spec 5.10). Signed by ro
                    "additionalProperties": False, "minProperties": 1, "properties": {"log": {"type": "string", "minLength": 1}, "max_lag": {"type": "integer", "minimum": 0},
                    "trust_post_view": {"type": "boolean"},
                    "by": {"oneOf": [{"type": "string", "minLength": 1}, {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}}]}}},
+    "max_total": {"description": "The approval covers its effect only while the period total of a per_period limit, this effect included, stays at or under amount (spec 5.10.3, v0.3.42). of: the node on the call's chain whose limit counts it; the root mandate by default.",
+                  "type": "object", "required": ["amount", "unit", "period"], "additionalProperties": False,
+                  "properties": {"amount": ref("amount"), "unit": ref("unit"), "period": {"type": "integer", "minimum": 1}, "of": ref("ref")}},
+    "shown_total": {"description": "The period total the host showed the approver, of the limit max_total names (spec 5.10.3, v0.3.42). Only beside max_total, in its unit, and beside issued_at.",
+                    "type": "object", "required": ["amount", "unit"], "additionalProperties": False,
+                    "properties": {"amount": ref("amount"), "unit": ref("unit")}},
     "findings": {"description": "For a principal's confirmation: the ids of the findings, or of the receipts of untrusted content (v0.3.28), the principal was shown (spec 5.11, v0.3.3).",
                  "type": "array", "minItems": 1, "items": ref("ref")},
     "proof": ref("proof")}, "approval")
 schemas["approval"]["oneOf"] = [{"required": ["effect_digest"]}, {"required": ["effect_digests"]}]
-schemas["approval"]["dependentRequired"] = {"max_value": ["effect_digest"]}
+schemas["approval"]["dependentRequired"] = {"max_value": ["effect_digest"], "shown_total": ["max_total", "issued_at"]}
 schemas["finding"] = obj("finding", "ContentFinding (spec 5.11). Counts as trusted only when signed (role host or observer).",
     ["id", "source_locator", "content_hash", "integrity_label"], {
     "id": ref("ref"), "source_locator": {"type": "string"}, "content_hash": {"type": "string"},
@@ -356,7 +362,8 @@ schemas["state"] = obj("state", "StateRecord (spec 10.7.1, v0.3.26). Signed by r
     "prev": {"description": "Digest of the predecessor record; absent only at seq 0.", "type": "string", "pattern": "^[0-9a-f]{64}$"},
     "packet": {"description": "Digest of the packet, without its states member, that advanced the predecessor to this record.", "type": "string", "pattern": "^[0-9a-f]{64}$"},
     "state": {"description": "The carried state of spec 10.7.", "type": "object", "additionalProperties": False,
-              "properties": {m: {"type": "object"} for m in ("spent", "approvals_used", "period_totals", "held", "approvals_held", "operations_held", "operations_done")}},
+              "properties": {m: {"type": "object"} for m in ("spent", "approvals_used", "period_totals", "held", "approvals_held", "operations_held", "operations_done",
+                                                              "approvals_withdrawn")}},
     "t": ref("time"), "proof": ref("proof")}, "state")
 schemas["state"]["dependentRequired"] = {"packet": ["prev"]}
 arr = lambda n: {"type": "array", "items": {"$ref": n + ".json"}}

@@ -1,0 +1,109 @@
+{
+ "name": "fuzz witness: a packet whose invocation is a string, not an object",
+ "expect": {
+  "outcome": "unresolved",
+  "invariant": "I7",
+  "gaps": [
+   {
+    "need": "well_formed_packet",
+    "ref": "-"
+   }
+  ]
+ },
+ "packet": {
+  "amep_version": "0.3",
+  "mandates": [
+   {
+    "id": "m-1",
+    "kind": "mandate",
+    "principal": "user:alice",
+    "claims": {
+     "actions": [
+      "payments.send"
+     ],
+     "resources": [
+      "payee:*"
+     ],
+     "ceiling": "financial",
+     "exp": 100,
+     "limits": [
+      {
+       "unit": "iso4217:EUR",
+       "per_period": "1000.00",
+       "period": 2592000,
+       "actions": [
+        "payments.*"
+       ],
+       "counted_by": "service:bank.example"
+      },
+      {
+       "unit": "iso4217:EUR",
+       "per_period": "300.00",
+       "period": 2592000,
+       "actions": [
+        "payments.send"
+       ],
+       "counted_by": "service:bank.example"
+      }
+     ]
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "495e39e466d02b55a009caefb447821ce23227e69aa41165ee75a84c055f8bf598b5520f289395f99e65ccfbc2908e20cd924a08e8e2f64da463365eb55fb00e"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "bank_api",
+    "version": "v3",
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "5ef3ab9b00c0c17c6be94a9e2b23ec77097f763f0846dbf0939e36bfc7725c93a6392b0ee8ecc9c67d090be777cbba8877cfc4cdba4ad45cf00edd7e8686390b"
+    }
+   }
+  ],
+  "invocations": [
+   "bank_api"
+  ],
+  "effects": [
+   {
+    "id": "e-1",
+    "kind": "effect",
+    "invocation": "i-1",
+    "observed_by": "service:bank.example",
+    "assurance": "L3",
+    "executed": {
+     "action": "payments.send",
+     "resource": "payee:city-utility",
+     "effect": "financial",
+     "released": [],
+     "t": 11,
+     "value": {
+      "amount": "200.00",
+      "unit": "iso4217:EUR",
+      "period_spent": {
+       "2592000": {
+        "from": 0,
+        "total": "200.00"
+       }
+      }
+     }
+    },
+    "proof": {
+     "kid": "bank-observer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "1c0df8250a1a06c133daf478781274b0243a34e55ee6284efc0426844761d862aa30bbe201c4789b7c59558d4fabaae2f9121b74dfc2148a6680b902eafdbc02"
+    }
+   }
+  ]
+ }
+}

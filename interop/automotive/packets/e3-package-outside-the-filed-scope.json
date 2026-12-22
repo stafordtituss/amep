@@ -1,0 +1,154 @@
+{
+ "amep_version": "0.3",
+ "mandates": [
+  {
+   "id": "m-filing",
+   "kind": "mandate",
+   "principal": "oem:example-motors",
+   "issued_at": "2026-12-10T09:00:00+08:00",
+   "claims": {
+    "actions": [
+     "ota.install"
+    ],
+    "resources": [
+     "ota:pkg/sha256:a5d63de9f3ad8d84af46cf376279920cd2d0f694bb8bd6ec0c64f520da3388a7/*",
+     "ota:pkg/sha256:abade2b4ec872c41be2377f040d15bc1cc6f48305f91d1751ea24a316ee9d7fd/*"
+    ],
+    "ceiling": "write_shared",
+    "nbf": "2026-12-10T00:00:00+08:00",
+    "exp": "2027-06-10T00:00:00+08:00",
+    "budget": 0
+   },
+   "x-filing": {
+    "regime": "MIIT/SAMR Notice [2025] No. 45 OTA filing (synthetic record)",
+    "filing_no": "SYNTH-OTA-2026-0417",
+    "model": "EXAMPLE-EV1",
+    "note": "who should sign the filed scope is an open question; here the OEM's regulatory-affairs key"
+   },
+   "proof": {
+    "kid": "oem-regulatory-affairs",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "d37d531d9a5c962da30b7e96bf1621d86e25013074fbed99160b0df950845558f2381899dcdf83be2cb40b35061622502d8a6a622e284e65ce9bfe0c4a8c3e07"
+   }
+  }
+ ],
+ "delegations": [
+  {
+   "id": "d-vehicle",
+   "kind": "delegation",
+   "parent": "m-filing",
+   "delegate": "agent:ota-scheduler",
+   "issued_at": "2026-12-11T09:00:00+08:00",
+   "approval": {
+    "by": [
+     "driver-wei-passkey"
+    ]
+   },
+   "claims": {
+    "actions": [
+     "ota.install"
+    ],
+    "resources": [
+     "ota:pkg/sha256:a5d63de9f3ad8d84af46cf376279920cd2d0f694bb8bd6ec0c64f520da3388a7/vehicle/LEXAMPLE0SYNTH001/*",
+     "ota:pkg/sha256:abade2b4ec872c41be2377f040d15bc1cc6f48305f91d1751ea24a316ee9d7fd/vehicle/LEXAMPLE0SYNTH001/*"
+    ],
+    "ceiling": "write_shared",
+    "nbf": "2026-12-11T00:00:00+08:00",
+    "exp": "2027-06-10T00:00:00+08:00",
+    "budget": 0
+   },
+   "x-vss": {
+    "Vehicle.VehicleIdentification.VIN": "LEXAMPLE0SYNTH001"
+   },
+   "proof": {
+    "kid": "oem-sums",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "83e1f7b930bc2576522424e8963c838f185dcffc79bbf889cbfa21fff00da05d20434b30a78f5ee884b40c8befa323f26d4ef80eae5f34453f0d38ee2ab31c06"
+   }
+  }
+ ],
+ "interpretations": [
+  {
+   "id": "a-ota",
+   "kind": "interpretation",
+   "source": "curated",
+   "adapter": "ota-campaign-map",
+   "version": "2026.12",
+   "proof": {
+    "kid": "ota-backend",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "b3df00d374c5bb589c34cded54a80aead8dd5c15064ad6799959d4c4129aa64a7a6c46394be445ee814aa813849eb3e6c4bece9a538779720a5f86d90b8c7502"
+   }
+  }
+ ],
+ "approvals": [
+  {
+   "id": "ap-ota",
+   "kind": "approval",
+   "effect_digest": "98b2a8e72ef935155be84bd15423ed1265a9d865e7223fd3f6fc0346d6a39153",
+   "presence": "webauthn",
+   "approver": "user:driver-wei",
+   "issued_at": "2026-12-17T20:00:00+08:00",
+   "nbf": "2026-12-17T20:00:00+08:00",
+   "expiry": "2026-12-18T06:00:00+08:00",
+   "x-hmi": {
+    "prompt": "Install update 2026.50.1 for the infotainment unit tonight at 02:00?",
+    "package_sha256": "1f4c662303c4eab674ffda47fcc0600f35bd3023aa1944a18ce93b3cff9c5acf"
+   },
+   "proof": {
+    "kid": "driver-wei-passkey",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "3b153e8af1fb7673dafee13959b4e8e08c700e491cee7745829a5b7a7d35ed3cdfbf737ab1d5f37641ce7a8794cab51416564fc2fd34e3fdc59a958f38363708"
+   }
+  }
+ ],
+ "invocations": [
+  {
+   "id": "i-e3",
+   "kind": "invocation",
+   "authority_ref": "d-vehicle",
+   "interpretation_ref": "a-ota",
+   "actor": "agent:ota-scheduler",
+   "t": "2026-12-18T02:00:00+08:00",
+   "declared": {
+    "action": "ota.install",
+    "resource": "ota:pkg/sha256:1f4c662303c4eab674ffda47fcc0600f35bd3023aa1944a18ce93b3cff9c5acf/vehicle/LEXAMPLE0SYNTH001/ecu/adas",
+    "effect": "write_shared"
+   },
+   "approval_ref": "ap-ota",
+   "proof": {
+    "kid": "ota-backend",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "ac036dcf31e953ffe812217156adedcf78c9b29a44b787c110a59331e82ce84d6e74ab6727d8c74ff4e4e9407e03046ca472b6a9f9a8af73181d86ffad76b209"
+   }
+  }
+ ],
+ "effects": [
+  {
+   "id": "e-i-e3",
+   "kind": "effect",
+   "invocation": "i-e3",
+   "observed_by": "vehicle:LEXAMPLE0SYNTH001/update-client",
+   "assurance": "L3",
+   "invocation_digest": "14718c3508a42e8cf14c878fbfd580db2ffe6328be5b112daf48a01aba9de29b",
+   "executed": {
+    "action": "ota.install",
+    "resource": "ota:pkg/sha256:1f4c662303c4eab674ffda47fcc0600f35bd3023aa1944a18ce93b3cff9c5acf/vehicle/LEXAMPLE0SYNTH001/ecu/adas",
+    "effect": "write_shared",
+    "released": [],
+    "t": "2026-12-18T02:03:00+08:00"
+   },
+   "proof": {
+    "kid": "vehicle-hsm-update-client",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "1bdcd995ee4ca669e19f2fa426eab18a2cacc23ff471fcf35658d46b2dbe2893316b30b4c21a2935813e324299f020c74273430ff1dd493e6be961d56d085209"
+   }
+  }
+ ]
+}

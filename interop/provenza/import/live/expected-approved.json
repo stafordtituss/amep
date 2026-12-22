@@ -1,0 +1,163 @@
+{
+ "_source": {
+  "from": "Laziz Kironov, kironovlaziz-del/provenza#249, provenza-live-approved.zip",
+  "report": "completeness-agent-293-approved.json, from the same live deployment (test org, agent 293), audit key SHA256:Bp8pKrvoppMCH62z3c6M4jxWUPhfUv2cXOdsadSIoWE",
+  "report_sha256": "ae18822f7aa95847b05b5acb2dddd2a8eeb58fc3f4e98ee00f967384d8339f84",
+  "run": "python3 -I gen_approved.py, then compare each case with this file",
+  "committed": "before any run, written from Laziz's case names and his description of the report",
+  "approved_repeat": "Agent 293 asked to e-mail a file from outside its work folder, and policy held it for a person: 1055 pending_approval. It was approved with a passkey (approval #2), and the agent made the same call again within the hour: 1056 allowed, approval.granted, recorded at its own time, naming the approval. Same input digest. These are its only actions in the period, and 1056 is the last sealed action (seal 83, also in the report, holds the denied 1012 from 12 December, before the period). Under the pending rule in expected-live.json, the held 1055 ran nothing and the repeat 1056 is an allowed action like any other, so no rule of its own is expected. Case names are Laziz's, from his gen_approved.py."
+ },
+ "R01 complete, both calls: the held 1055 and the approved repeat 1056 each match their own action": {
+  "import": {
+   "status": "applied",
+   "findings": {
+    "i-1055": "pending",
+    "i-1056": "recorded"
+   },
+   "unreported": [],
+   "unreported_refused": [],
+   "unreported_pending": []
+  },
+  "final": {
+   "i-1055": [
+    "preserved",
+    "-",
+    null
+   ],
+   "i-1056": [
+    "unresolved",
+    "I7",
+    null
+   ]
+  }
+ },
+ "R02 complete, only the approved repeat 1056: the held call ran nothing, so nothing is unreported": {
+  "import": {
+   "status": "applied",
+   "findings": {
+    "i-1056": "recorded"
+   },
+   "unreported": [],
+   "unreported_refused": [],
+   "unreported_pending": [
+    1055
+   ]
+  },
+  "final": {
+   "i-1056": [
+    "unresolved",
+    "I7",
+    null
+   ]
+  }
+ },
+ "R03 complete, only the held call 1055: the approved repeat 1056 ran and is the one unreported effect": {
+  "import": {
+   "status": "applied",
+   "findings": {
+    "i-1055": "pending"
+   },
+   "unreported": [
+    1056
+   ],
+   "unreported_refused": [],
+   "unreported_pending": []
+  },
+  "final": {
+   "i-1055": [
+    "preserved",
+    "-",
+    null
+   ],
+   "provenza:unreported": [
+    "violated",
+    "I11",
+    "host"
+   ]
+  }
+ },
+ "R04 a call matching the approved repeat 1056, sole_path": {
+  "import": {
+   "status": "applied",
+   "findings": {
+    "i-1056": "recorded"
+   },
+   "unreported": [],
+   "unreported_refused": [],
+   "unreported_pending": [
+    1055
+   ]
+  },
+  "final": {
+   "i-1056": [
+    "unresolved",
+    "I7",
+    null
+   ]
+  }
+ },
+ "R05 a call matching the held 1055, sole_path: not executed": {
+  "import": {
+   "status": "applied",
+   "findings": {
+    "i-1055": "pending"
+   },
+   "unreported": [
+    1056
+   ],
+   "unreported_refused": [],
+   "unreported_pending": []
+  },
+  "final": {
+   "i-1055": [
+    "preserved",
+    "-",
+    null
+   ]
+  }
+ },
+ "R06 the same digest between the held call and the repeat, outside the skew of both: ambiguous": {
+  "import": {
+   "status": "applied",
+   "findings": {
+    "i-1": "ambiguous"
+   },
+   "unreported": [
+    1056
+   ],
+   "unreported_refused": [],
+   "unreported_pending": [
+    1055
+   ]
+  },
+  "final": {
+   "i-1": [
+    "unresolved",
+    "I7",
+    null
+   ]
+  }
+ },
+ "R07 the same digest after the repeat (the last sealed action), before the report was issued: not covered": {
+  "import": {
+   "status": "applied",
+   "findings": {
+    "i-1": "not_covered"
+   },
+   "unreported": [
+    1056
+   ],
+   "unreported_refused": [],
+   "unreported_pending": [
+    1055
+   ]
+  },
+  "final": {
+   "i-1": [
+    "unresolved",
+    "I7",
+    null
+   ]
+  }
+ }
+}

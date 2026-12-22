@@ -1,0 +1,177 @@
+{
+ "name": "approval max_total: over the ceiling only by counting an earlier call the evidence doesn't order first",
+ "expect": {
+  "outcome": "unresolved",
+  "invariant": "I8",
+  "gaps": [
+   {
+    "need": "ordering",
+    "ref": "i-1"
+   }
+  ]
+ },
+ "packet": {
+  "amep_version": "0.3",
+  "mandates": [
+   {
+    "id": "m-1",
+    "kind": "mandate",
+    "principal": "user:alice",
+    "claims": {
+     "actions": [
+      "payments.send"
+     ],
+     "resources": [
+      "payee:*"
+     ],
+     "ceiling": "financial",
+     "exp": 100,
+     "limits": [
+      {
+       "unit": "iso4217:EUR",
+       "per_period": "1000000.00",
+       "period": 2592000
+      }
+     ]
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "f400ed8da0319c9c2a8c84383d9b7ab948505546f84fbc03b81935d7476e85499b714117ffdc9b6c8b368d6f7c577faf91f6975609f97b1c121019c594fb3903"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "bank_api",
+    "version": "v3",
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "5ef3ab9b00c0c17c6be94a9e2b23ec77097f763f0846dbf0939e36bfc7725c93a6392b0ee8ecc9c67d090be777cbba8877cfc4cdba4ad45cf00edd7e8686390b"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "m-1",
+    "interpretation_ref": "a-1",
+    "actor": "agent:payments-assistant",
+    "t": 10,
+    "declared": {
+     "action": "payments.send",
+     "resource": "payee:city-utility",
+     "effect": "financial"
+    },
+    "proof": {
+     "kid": "g14-host",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "8511949c593db3577aeeae225557f8cf8b6deb6496e38bd42848cae98367056140c33d0bcff2d70a346e5f02810c0286661a8c647b29c515f328b0e48952ce01"
+    }
+   },
+   {
+    "id": "i-2",
+    "kind": "invocation",
+    "authority_ref": "m-1",
+    "interpretation_ref": "a-1",
+    "actor": "agent:payments-assistant",
+    "t": 20,
+    "declared": {
+     "action": "payments.send",
+     "resource": "payee:city-utility",
+     "effect": "financial"
+    },
+    "approval_ref": "ap-2",
+    "proof": {
+     "kid": "hap-host-1s",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "64d160fd961a6aefa44776cb80ed9db35553540a2bc21915a8156064a252ade9951e42938d3a872b67cbcf62e83bacee51aac79d3626da4c85e0985659d46609"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-1",
+    "kind": "effect",
+    "invocation": "i-1",
+    "observed_by": "service:bank.example",
+    "assurance": "L3",
+    "executed": {
+     "action": "payments.send",
+     "resource": "payee:city-utility",
+     "effect": "financial",
+     "released": [],
+     "t": 11,
+     "value": {
+      "amount": "200000.00",
+      "unit": "iso4217:EUR"
+     }
+    },
+    "proof": {
+     "kid": "bank-observer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "25bb44dd3dfb5bd8d1c221d83d9a74b0b6db8095998c57d339e585c3154013052db34da61abefa535a5f713bc646648919b90e3fec9b083fff47ee0810345508"
+    }
+   },
+   {
+    "id": "e-2",
+    "kind": "effect",
+    "invocation": "i-2",
+    "observed_by": "service:bank.example",
+    "assurance": "L3",
+    "executed": {
+     "action": "payments.send",
+     "resource": "payee:city-utility",
+     "effect": "financial",
+     "released": [],
+     "t": 21,
+     "value": {
+      "amount": "200000.00",
+      "unit": "iso4217:EUR"
+     }
+    },
+    "proof": {
+     "kid": "bank-observer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "35eb09667ee83c2dcfaff874ce69e0063d26039f8ba621574a8384ba612f603de6d78b9054911bdf51875f687032e24ddda7f2a07da77479bfbd7dd343c4440c"
+    }
+   }
+  ],
+  "approvals": [
+   {
+    "id": "ap-2",
+    "kind": "approval",
+    "effect_digest": "7c655b5e134d879f93389316b02da97bb5c73c04c4534ed22fe1a68de4771e9a",
+    "presence": "webauthn",
+    "expiry": 90,
+    "max_total": {
+     "amount": "370000.00",
+     "unit": "iso4217:EUR",
+     "period": 2592000
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "0fc794ab7e82ed8d46ab71478a36f1805d882a712acc517603a56c1b243d4a6ab2b3ca3a5f7bc61f58699a2fda525d1d41ea4e130ebe39451456dcc52f84f609"
+    }
+   }
+  ]
+ },
+ "state": {
+  "period_totals": {
+   "m-1|iso4217:EUR|2592000|0": "0"
+  }
+ }
+}

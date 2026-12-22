@@ -1,0 +1,168 @@
+{
+ "amep_version": "0.3",
+ "mandates": [
+  {
+   "id": "m-1",
+   "kind": "mandate",
+   "principal": "cardholder:alice",
+   "claims": {
+    "actions": [
+     "card.purchase"
+    ],
+    "resources": [
+     "merchant:streamflix"
+    ],
+    "ceiling": "financial",
+    "exp": 1828536000,
+    "limits": [
+     {
+      "unit": "iso4217:EUR",
+      "per_call": "15.99"
+     }
+    ],
+    "purpose": "subscription:streamflix-monthly"
+   },
+   "x-card": {
+    "credential": "agent-token:synthetic-4417",
+    "agent": "agent:shopping-assistant",
+    "mandate_kind": "recurring"
+   },
+   "proof": {
+    "kid": "alice-phone",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "be8079551fe61c714e45c9545736d50e696f1ffd5c898a62418fb3d8e6d02c0cdd8c0e239e215db7a69c9f3a933662f141343aec8069f9eeae78a16cf5af0f0d"
+   }
+  }
+ ],
+ "interpretations": [
+  {
+   "id": "a-1",
+   "kind": "interpretation",
+   "source": "curated",
+   "adapter": "card-payments",
+   "version": "v1",
+   "proof": {
+    "kid": "agent-platform-runtime",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "f0b4eeb1a24b4e3946b84c81c5d20184f9c68b527c3a0ac209502f1d844ab37bf3fcdb1b3ace80c4156dd10ef7f3e16f77f3e65fcbe0c9e006be55dc4b34d707"
+   }
+  }
+ ],
+ "invocations": [
+  {
+   "id": "i-1",
+   "kind": "invocation",
+   "authority_ref": "m-1",
+   "interpretation_ref": "a-1",
+   "t": 1797000010,
+   "actor": "agent:shopping-assistant",
+   "declared": {
+    "action": "card.purchase",
+    "resource": "merchant:streamflix",
+    "effect": "financial"
+   },
+   "proof": {
+    "kid": "agent-platform-runtime",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "67ed71bfa24be23d6ce3f7c3182ab419c2a2cd2230d14618f981a5d2eac0ffa516f9c250fea512e10885a0bf61aa81b12e917d5049a422ad3471fa87d6475807"
+   }
+  },
+  {
+   "id": "i-2",
+   "kind": "invocation",
+   "authority_ref": "m-1",
+   "interpretation_ref": "a-1",
+   "t": 1799592010,
+   "actor": "agent:shopping-assistant",
+   "declared": {
+    "action": "card.purchase",
+    "resource": "merchant:streamflix",
+    "effect": "financial"
+   },
+   "proof": {
+    "kid": "agent-platform-runtime",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "bd0a616062496061247dbf2f7b711f226eaa51d9582c241fc44b0f7aaad9e41f09c7486103d83d41cfd7f8ff92fe34d29514ae5ee9aa0631424e1a5b2ecc2d02"
+   }
+  }
+ ],
+ "effects": [
+  {
+   "id": "e-1",
+   "kind": "effect",
+   "invocation": "i-1",
+   "observed_by": "service:card-issuer",
+   "assurance": "L3",
+   "executed": {
+    "action": "card.purchase",
+    "resource": "merchant:streamflix",
+    "effect": "financial",
+    "released": [],
+    "value": {
+     "amount": "15.99",
+     "unit": "iso4217:EUR"
+    },
+    "t": 1797000012
+   },
+   "x-card": {
+    "credential": "agent-token:synthetic-4417",
+    "agent": "agent:shopping-assistant",
+    "authorization": "auth-0001"
+   },
+   "proof": {
+    "kid": "card-issuer-authorizations",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "fd8fcd6ea72c5708c0b4c54706dc4b5ed6d0f38e4cc444ccf4b2c04a79e233c2a1de8190d4922896ded5587768b76be9e02739f4afcea50165cb2e89fcc18f05"
+   }
+  },
+  {
+   "id": "e-2",
+   "kind": "effect",
+   "invocation": "i-2",
+   "observed_by": "service:card-issuer",
+   "assurance": "L3",
+   "executed": {
+    "action": "card.purchase",
+    "resource": "merchant:streamflix",
+    "effect": "financial",
+    "released": [],
+    "value": {
+     "amount": "15.99",
+     "unit": "iso4217:EUR"
+    },
+    "t": 1799592012
+   },
+   "x-card": {
+    "credential": "agent-token:synthetic-4417",
+    "agent": "agent:shopping-assistant",
+    "authorization": "auth-0002"
+   },
+   "proof": {
+    "kid": "card-issuer-authorizations",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "2ef4ba5ed139be49e293b40affe03821d20057246e23c40cab2165dc347b60291c0a40fdc5f0d546047c8707b24ab08150e60fecc041fb15741abf43befa7f0a"
+   }
+  }
+ ],
+ "revocations": [
+  {
+   "id": "r-1",
+   "kind": "revocation",
+   "target": "m-1",
+   "t": 1797864000,
+   "reason": "cardholder cancelled the subscription",
+   "proof": {
+    "kid": "alice-phone",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "99364043baba743b57e80c9c335954c39b2ca56f932aa60caae3c6520b154cc16742b115bf8e04b95a5281b35471d4da846998b87b34fb88d75b66007cbd660b"
+   }
+  }
+ ]
+}

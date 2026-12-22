@@ -45,8 +45,20 @@ jobs:
           python -I verifier/python/amep_verifier.py --check interop/w3c-agent-identity/delegation-continuity
           node verifier/typescript/amep_verifier.mjs interop/w3c-agent-identity/delegation-continuity
 
+      - name: tau2-bench study packets match their generator, and both verifiers' CLIs agree with each other and expected.json
+        run: python -I interop/tau2-bench/generate.py --check
+
+      - name: MCP rug-pull cases match their generator, expected results and both verifiers
+        run: node interop/mcp-rug-pull/gen.mjs --check
+
+      - name: JFrog APE release gate fixtures match their generator, both verifiers and the gate's expected decisions
+        run: python -I interop/jfrog-ape/release-gate/check.py
+
       - name: Both verifiers agree on every result of all three suites (spec 10.5, 10.8)
         run: python -I tools/compare_verifiers.py
+
+      - name: Every claim member of the wrong form is refused, the same way, by both verifiers (spec 5.3)
+        run: python -I tools/claim_type_check.py
 
       - name: Verdicts don't depend on the order of a packet's arrays (spec 10.2.1)
         run: python -I tools/permutation_check.py

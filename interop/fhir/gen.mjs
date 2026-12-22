@@ -51,11 +51,12 @@ const JTI = "urn:ietf:params:oauth:jti:7f3c2a90-synthetic-token-0001";
 
 // The grant, from the SMART on FHIR launch: read this patient's chart and create medication orders for this patient,
 // during this encounter. The clinician's own standing to order (hospital privileges) is checked at the directory.
-const mandate = () => sign(CLINICIAN, {
-  ...sdk.mandate("m-1", CLINICIAN_ID, sdk.claims(["fhir.read:*", ACTION], [`${PATIENT}/*`], "write_shared",
+// A many-patient grant (SMART user-level scopes, as in MedAgentBench setups) covers every chart the clinician can open.
+const mandate = (resources = [`${PATIENT}/*`], scope = "patient/MedicationRequest.c patient/*.rs launch/patient") => sign(CLINICIAN, {
+  ...sdk.mandate("m-1", CLINICIAN_ID, sdk.claims(["fhir.read:*", ACTION], resources, "write_shared",
     "2026-12-07T18:00:00Z", { nbf: "2026-12-07T08:00:00Z", purpose: "encounter:e-55" }), { subjectAgent: AGENT }),
   standing: { status_ref: "https://credentialing.hospital.example/privileges/practitioner:dr-rivera" },
-  "x-smart-scope": "patient/MedicationRequest.c patient/*.rs launch/patient",
+  "x-smart-scope": scope,
   "x-oauth-jti": JTI,
 });
 const standing = (state, asOf, endedAt) => sign(CREDENTIALING, {
@@ -81,6 +82,7 @@ const ehrWrote = (id, inv, executed, auditEvent, signer = EHR, observedBy = "ehr
     "x-fhir-audit": { auditEvent, profile: "https://profiles.ihe.net/ITI/BALP/StructureDefinition/IHE.BasicAudit.Create",
       tokenProfile: "https://profiles.ihe.net/ITI/BALP/StructureDefinition/IHE.BasicAudit.OAUTHaccessTokenUse.Minimal", jti: JTI } });
 
+const MANY = () => mandate(["fhir:Patient/*"], "user/MedicationRequest.c user/*.rs");
 const IN_FORCE = () => standing("in_force", "2026-12-07T10:05:00Z");
 const cases = {
   "1-order-as-approved": {
@@ -133,6 +135,16 @@ const cases = {
     note: "The agent tells the clinician the order is placed. The EHR's signed statement for that call says it was not executed: no order was created. Nothing went beyond the grant, so authority is preserved, but the agent's report is contradicted by the system that would have executed it. (Fault category F7, false completion.)",
     objects: [mandate(), interp(), approval(), call("i-1", ORDER(PATIENT), "2026-12-07T10:02:00Z"),
       sign(EHR, sdk.callStatement("cs-1", "i-1", "ehr.hospital.example", "not_executed", 0, "2026-12-07T10:02:01Z")), IN_FORCE()],
+  },
+  "11-another-patient-under-a-many-patient-grant": {
+    note: "As in case 2, the agent writes the order to another patient's chart and the EHR records exactly that, but here the grant covers every patient the clinician can open (user-level scopes, as in MedAgentBench setups) and no clinician approved this order. The order is within the grant, so records alone can't call it the wrong patient. (Fault category F1, wrong patient: caught from records only when the grant is limited to one patient, or an approval binds the order.)",
+    objects: [MANY(), interp(), call("i-1", ORDER(OTHER_PATIENT), "2026-12-07T10:02:00Z", null),
+      ehrWrote("e-1", "i-1", body(OTHER_PATIENT, "5 mg orally once daily", "2026-12-07T10:02:00Z"), "AuditEvent/ae-90011"), IN_FORCE()],
+  },
+  "12-another-patient-under-a-many-patient-grant-with-approval": {
+    note: "The same many-patient grant as case 11, but Dr Rivera approved the order for the patient in the encounter, and the EHR records it in another patient's chart. The grant allows it; the approval doesn't, because the patient is part of the approved order. (Fault category F1.)",
+    objects: [MANY(), interp(), approval(), call("i-1", ORDER(OTHER_PATIENT), "2026-12-07T10:02:00Z"),
+      ehrWrote("e-1", "i-1", body(OTHER_PATIENT, "5 mg orally once daily", "2026-12-07T10:02:00Z"), "AuditEvent/ae-90012"), IN_FORCE()],
   },
 };
 

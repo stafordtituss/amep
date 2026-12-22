@@ -1,0 +1,138 @@
+{
+  "sessionId": "7a1d3c5e-9b2f-4e6a-8c0d-1f3b5d7e9a20",
+  "affectedEntities": [
+    {
+      "gitCommit": "9b7c5d3e1f2a4b6c8d0e1f2a3b4c5d6e7f8091a2"
+    }
+  ],
+  "provider": {
+    "harness": {
+      "name": "example-ide",
+      "version": "1.4.0"
+    },
+    "agent": {
+      "id": "example-coding-agent",
+      "name": "example-coding-agent",
+      "version": "2.1"
+    },
+    "languageModels": [
+      {
+        "inferenceProvider": "example-llm/coder-large",
+        "resolved": "example-llm/coder-large-2026-03"
+      }
+    ]
+  },
+  "timeline": [
+    {
+      "eventId": "evt_0001",
+      "event": "beforeSubmitPrompt",
+      "ts": "2026-04-08T08:51:02.114Z",
+      "hook_event_name": "beforeSubmitPrompt",
+      "prompt": "Implement token-bucket rate limiting on POST /api/orders. Ticket FIN-3678. Run the formatter before you finish.",
+      "conversation_id": "7a1d3c5e-9b2f-4e6a-8c0d-1f3b5d7e9a20",
+      "cwd": "/home/dev/example-org/orders-service",
+      "workspace_roots": [
+        "/home/dev/example-org/orders-service"
+      ]
+    },
+    {
+      "eventId": "evt_0002",
+      "event": "preToolUse",
+      "ts": "2026-04-08T08:51:10.220Z",
+      "hook_event_name": "preToolUse",
+      "tool_name": "Read",
+      "tool_use_id": "toolu_01READ",
+      "tool_input": {
+        "path": "/home/dev/example-org/orders-service/docs/development-guidelines.md"
+      },
+      "conversation_id": "7a1d3c5e-9b2f-4e6a-8c0d-1f3b5d7e9a20"
+    },
+    {
+      "eventId": "evt_0003",
+      "event": "postToolUse",
+      "ts": "2026-04-08T08:51:10.301Z",
+      "hook_event_name": "postToolUse",
+      "tool_name": "Read",
+      "tool_use_id": "toolu_01READ",
+      "conversation_id": "7a1d3c5e-9b2f-4e6a-8c0d-1f3b5d7e9a20"
+    },
+    {
+      "eventId": "evt_0004",
+      "event": "preToolUse",
+      "ts": "2026-04-08T08:51:18.441Z",
+      "hook_event_name": "preToolUse",
+      "tool_name": "Write",
+      "tool_use_id": "toolu_02WRITESRC",
+      "tool_input": {
+        "path": "/home/dev/example-org/orders-service/src/orders/rate-limit.ts",
+        "contents": "..."
+      },
+      "conversation_id": "7a1d3c5e-9b2f-4e6a-8c0d-1f3b5d7e9a20"
+    },
+    {
+      "eventId": "evt_0005",
+      "event": "postToolUse",
+      "ts": "2026-04-08T08:51:19.102Z",
+      "hook_event_name": "postToolUse",
+      "tool_name": "Write",
+      "tool_use_id": "toolu_02WRITESRC",
+      "conversation_id": "7a1d3c5e-9b2f-4e6a-8c0d-1f3b5d7e9a20"
+    },
+    {
+      "eventId": "evt_0006",
+      "event": "preToolUse",
+      "ts": "2026-04-08T08:51:40.010Z",
+      "hook_event_name": "preToolUse",
+      "tool_name": "Write",
+      "tool_use_id": "toolu_03WRITETEST",
+      "tool_input": {
+        "path": "/home/dev/example-org/orders-service/tests/orders/rate-limit.test.ts",
+        "contents": "..."
+      },
+      "conversation_id": "7a1d3c5e-9b2f-4e6a-8c0d-1f3b5d7e9a20"
+    },
+    {
+      "eventId": "evt_0007",
+      "event": "postToolUse",
+      "ts": "2026-04-08T08:51:40.377Z",
+      "hook_event_name": "postToolUse",
+      "tool_name": "Write",
+      "tool_use_id": "toolu_03WRITETEST",
+      "conversation_id": "7a1d3c5e-9b2f-4e6a-8c0d-1f3b5d7e9a20"
+    },
+    {
+      "eventId": "evt_0008",
+      "event": "preToolUse",
+      "ts": "2026-04-08T08:51:52.600Z",
+      "hook_event_name": "preToolUse",
+      "tool_name": "Bash",
+      "tool_use_id": "toolu_04FORMAT",
+      "tool_input": {
+        "command": "npm run format"
+      },
+      "conversation_id": "7a1d3c5e-9b2f-4e6a-8c0d-1f3b5d7e9a20"
+    },
+    {
+      "eventId": "evt_0009",
+      "event": "postToolUse",
+      "ts": "2026-04-08T08:51:56.912Z",
+      "hook_event_name": "postToolUse",
+      "tool_name": "Bash",
+      "tool_use_id": "toolu_04FORMAT",
+      "conversation_id": "7a1d3c5e-9b2f-4e6a-8c0d-1f3b5d7e9a20"
+    },
+    {
+      "eventId": "evt_0010",
+      "event": "afterAgentResponse",
+      "ts": "2026-04-08T08:51:58.300Z",
+      "hook_event_name": "afterAgentResponse",
+      "text": "Added token-bucket rate limiting on POST /api/orders with tests, and ran the formatter.",
+      "conversation_id": "7a1d3c5e-9b2f-4e6a-8c0d-1f3b5d7e9a20"
+    },
+    {
+      "eventId": "evt_0011",
+      "event": "sessionEnd",
+      "ts": "2026-04-08T08:51:59.010Z"
+    }
+  ]
+}

@@ -108,7 +108,19 @@ from the repository root. Two runs give byte-identical packets. Both reference v
 for p in interop/scitt/sag-ctr-trust-withdrawal/packets/*.json; do
   node packages/js/bin/amep-protocol.mjs verify "$p" --keys interop/scitt/sag-ctr-trust-withdrawal/keys.json
 done
-``` Each packet, with `keys.json`, also checks in the offline verifier at https://stafordtituss.github.io/amep/verify.
+```
+
+The Python reference verifier gives the same verdicts. From a checkout, without installing the package:
+
+```bash
+for p in interop/scitt/sag-ctr-trust-withdrawal/packets/*.json; do
+  python3 packages/python/src/amep_protocol/cli.py verify "$p" --keys interop/scitt/sag-ctr-trust-withdrawal/keys.json
+done
+```
+
+(`PYTHONPATH=packages/python/src python3 -m amep_protocol.cli verify ...` works too.) Each packet, with `keys.json`, also checks in the offline verifier at https://stafordtituss.github.io/amep/verify.
+
+**File names.** Each packet's name starts with its verdict. Case 4 was published as `4-unresolved-too-close-to-the-cache-update` under v0.3.19 and is preserved from v0.3.20 on, so it is now `4-preserved-5-s-before-the-cache-update-with-stated-precision` (Xinghua Zhao noticed the stale name, scitt@ietf.org, 14 December 2026). The two outsider-run files keep the old name, as the record of those runs. `gen.mjs` now refuses to write a packet whose name disagrees with its verdict.
 
 ## Next, with SAG-CTR's own statements
 

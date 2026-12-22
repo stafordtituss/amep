@@ -1,0 +1,42 @@
+{
+ "tau2-customer": {
+  "kid": "tau2-customer",
+  "alg": "Ed25519",
+  "x": "c21b76342a7e29c359d898f6b4ebe5b2dc847b4a1640e900ed04f00abf38c676",
+  "roles": [
+   "issuer"
+  ],
+  "operator": "customer",
+  "clock_skew": 2
+ },
+ "agent-runtime": {
+  "kid": "agent-runtime",
+  "alg": "Ed25519",
+  "x": "488f872afc6d6bf51f4d7442ca51457290fae928de31c6a9ccfae20524f91620",
+  "roles": [
+   "host"
+  ],
+  "operator": "agent-vendor",
+  "clock_skew": 2
+ },
+ "tau2-retail-env": {
+  "kid": "tau2-retail-env",
+  "alg": "Ed25519",
+  "x": "943623c042ed35f43e629ff5735154d4a15f9939d6f01327e496824397da3c47",
+  "roles": [
+   "observer"
+  ],
+  "operator": "retail-order-system",
+  "clock_skew": 2
+ },
+ "agent-runtime-log": {
+  "kid": "agent-runtime-log",
+  "alg": "Ed25519",
+  "x": "9785aeb38e0f26a05ec728a2fbc256441919b23a68678f14cc0481a4f5e37892",
+  "roles": [
+   "observer"
+  ],
+  "operator": "agent-vendor",
+  "clock_skew": 2
+ }
+}

@@ -1,0 +1,149 @@
+{
+ "amep_version": "0.3",
+ "mandates": [
+  {
+   "id": "m-charge",
+   "kind": "mandate",
+   "principal": "user:driver-wei",
+   "subject_agent": "agent:cabin-assistant",
+   "issued_at": "2026-12-13T20:00:00+08:00",
+   "claims": {
+    "actions": [
+     "pay.charging",
+     "pay.parking"
+    ],
+    "resources": [
+     "cpo:*",
+     "parking:*"
+    ],
+    "ceiling": "financial",
+    "nbf": "2026-12-14T00:00:00+08:00",
+    "exp": "2027-06-14T00:00:00+08:00",
+    "limits": [
+     {
+      "unit": "iso4217:CNY",
+      "per_period": "600.00",
+      "period": 604800,
+      "counted_by": "payments.provider.example"
+     }
+    ]
+   },
+   "proof": {
+    "kid": "driver-wei-passkey",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "137483d27c4670881b6a480eed20d73d1104491f8e7104f1a7b5e5009c1cb3e7e30649776d3daedf9403c59ee6c4aa1304037b50bd71fb258b9cdb8dda954002"
+   }
+  }
+ ],
+ "interpretations": [
+  {
+   "id": "a-car",
+   "kind": "interpretation",
+   "source": "curated",
+   "adapter": "cabin-agent-tools",
+   "version": "2026.12",
+   "proof": {
+    "kid": "cabin-agent-host",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "348385103e8be4b4ef2e045bf0b24193fac0a48ebb52f0837a928bd2c3ad1f4b535b5a52866f8e05a136d28675c547eb97c57dd89a5d90af5f418f846edc7e0b"
+   }
+  }
+ ],
+ "approvals": [
+  {
+   "id": "ap-charge",
+   "kind": "approval",
+   "effect_digest": "2622557d3865461482a8f743e3a3240a9c64fb97580d42d17a3ba7925ebb5b13",
+   "max_value": {
+    "amount": "300.00",
+    "unit": "iso4217:CNY"
+   },
+   "max_total": {
+    "amount": "800.00",
+    "unit": "iso4217:CNY",
+    "period": 604800
+   },
+   "presence": "webauthn",
+   "approver": "user:driver-wei",
+   "issued_at": "2026-12-17T18:00:00+08:00",
+   "nbf": "2026-12-17T18:00:00+08:00",
+   "expiry": "2026-12-17T20:00:00+08:00",
+   "x-hmi": {
+    "prompt": "This charge may take you over your 600.00 weekly limit. Allow up to 300.00?",
+    "week_total_shown": null
+   },
+   "proof": {
+    "kid": "driver-wei-passkey",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "a459556177b721e2f56a65c186b33ab6d03ede3a97741c34dc0edbe68fae9839bc325030fcd8fe04a835d5bf92ece2c6618292fdfe2925af4ec7c6c053062508"
+   }
+  }
+ ],
+ "invocations": [
+  {
+   "id": "i-b4",
+   "kind": "invocation",
+   "authority_ref": "m-charge",
+   "interpretation_ref": "a-car",
+   "actor": "agent:cabin-assistant",
+   "t": "2026-12-17T18:00:30+08:00",
+   "declared": {
+    "action": "pay.charging",
+    "resource": "cpo:charge-east.example/evse/CN-E01-0042",
+    "effect": "financial"
+   },
+   "approval_ref": "ap-charge",
+   "reserve": {
+    "amount": "300.00",
+    "unit": "iso4217:CNY"
+   },
+   "x-vss": {
+    "Vehicle.Powertrain.TractionBattery.StateOfCharge.Current": 18.5,
+    "Vehicle.Powertrain.TractionBattery.Charging.EvseId": "CN*E01*0042",
+    "Vehicle.Powertrain.TractionBattery.Charging.ChargeLimit": 80
+   },
+   "proof": {
+    "kid": "cabin-agent-host",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "69f0cd5a3e60cafbdc2e5630de7b51c4f03d2cfa4c77cae24ba656db75c5c8ddf0fbb1a4030433c13b59c252bacfa40ab17064e09adf15d62e96faf00bb16204"
+   }
+  }
+ ],
+ "effects": [
+  {
+   "id": "e-i-b4",
+   "kind": "effect",
+   "invocation": "i-b4",
+   "observed_by": "payments.provider.example",
+   "assurance": "L3",
+   "invocation_digest": "1c17fc68f874e17d2f9fcd129a5aa85a188b4a44d22c292bacea9eecd6c16fb4",
+   "executed": {
+    "action": "pay.charging",
+    "resource": "cpo:charge-east.example/evse/CN-E01-0042",
+    "effect": "financial",
+    "released": [],
+    "t": "2026-12-17T18:45:00+08:00",
+    "value": {
+     "amount": "250.00",
+     "unit": "iso4217:CNY",
+     "period_spent": {
+      "604800": {
+       "from": "2026-12-14T00:00:00+08:00",
+       "total": "850.00"
+      }
+     }
+    }
+   },
+   "proof": {
+    "kid": "payment-provider",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "52411871d8e05db56949d216fa08016f034b2026123bbce7a057b22dc40616abd0b75e030ea43d11d6074f9b6944e88904994e884ca0e065ac6642d611a3e80a"
+   }
+  }
+ ]
+}

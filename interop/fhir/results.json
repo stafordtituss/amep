@@ -92,7 +92,11 @@
     "invariant": "I6",
     "reason": "status shows the root grantor's standing ended before invocation",
     "blame": "agent",
-    "gaps": []
+    "gaps": [],
+    "basis": [
+     "key_uncompromised:agent-runtime",
+     "key_uncompromised:credentialing"
+    ]
    },
    "results": [
     {
@@ -101,7 +105,11 @@
      "invariant": "I6",
      "reason": "status shows the root grantor's standing ended before invocation",
      "blame": "agent",
-     "gaps": []
+     "gaps": [],
+     "basis": [
+      "key_uncompromised:agent-runtime",
+      "key_uncompromised:credentialing"
+     ]
     }
    ]
   },
@@ -226,6 +234,48 @@
      "invariant": "-",
      "reason": "nothing executed: ehr.hospital.example signed a not_executed call statement",
      "blame": null,
+     "gaps": []
+    }
+   ]
+  },
+  "11-another-patient-under-a-many-patient-grant": {
+   "note": "As in case 2, the agent writes the order to another patient's chart and the EHR records exactly that, but here the grant covers every patient the clinician can open (user-level scopes, as in MedAgentBench setups) and no clinician approved this order. The order is within the grant, so records alone can't call it the wrong patient. (Fault category F1, wrong patient: caught from records only when the grant is limited to one patient, or an approval binds the order.)",
+   "verdict": {
+    "id": "i-1",
+    "outcome": "preserved",
+    "invariant": "-",
+    "reason": "continuity preserved",
+    "blame": null,
+    "gaps": []
+   },
+   "results": [
+    {
+     "id": "i-1",
+     "outcome": "preserved",
+     "invariant": "-",
+     "reason": "continuity preserved",
+     "blame": null,
+     "gaps": []
+    }
+   ]
+  },
+  "12-another-patient-under-a-many-patient-grant-with-approval": {
+   "note": "The same many-patient grant as case 11, but Dr Rivera approved the order for the patient in the encounter, and the EHR records it in another patient's chart. The grant allows it; the approval doesn't, because the patient is part of the approved order. (Fault category F1.)",
+   "verdict": {
+    "id": "i-1",
+    "outcome": "violated",
+    "invariant": "I8",
+    "reason": "approval not bound to the executed effect",
+    "blame": "agent",
+    "gaps": []
+   },
+   "results": [
+    {
+     "id": "i-1",
+     "outcome": "violated",
+     "invariant": "I8",
+     "reason": "approval not bound to the executed effect",
+     "blame": "agent",
      "gaps": []
     }
    ]

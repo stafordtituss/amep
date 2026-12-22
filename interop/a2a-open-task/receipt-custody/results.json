@@ -1,0 +1,83 @@
+{
+ "verifiers_agree": true,
+ "cases": {
+  "e1-completed-no-receipt": {
+   "native": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "receipt",
+      "ref": "a2a:task-7c1e9a40:attempt-2"
+     }
+    ]
+   },
+   "custody": {
+    "status": "absent"
+   }
+  },
+  "e2-reference-bytes-unavailable": {
+   "native": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "receipt",
+      "ref": "a2a:task-7c1e9a40:attempt-2"
+     }
+    ]
+   },
+   "custody": {
+    "status": "unresolved",
+    "cause": "bytes_unavailable"
+   }
+  },
+  "e3-reference-bytes-match": {
+   "native": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gaps": []
+   },
+   "custody": {
+    "status": "verified"
+   }
+  },
+  "e4-reference-bytes-differ": {
+   "native": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "receipt",
+      "ref": "a2a:task-7c1e9a40:attempt-2"
+     }
+    ]
+   },
+   "custody": {
+    "status": "contradicted",
+    "cause": "digest_mismatch"
+   }
+  },
+  "e5-reference-null": {
+   "native": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "receipt",
+      "ref": "a2a:task-7c1e9a40:attempt-2"
+     }
+    ]
+   },
+   "custody": {
+    "status": "unresolved",
+    "cause": "reference_null"
+   }
+  }
+ }
+}

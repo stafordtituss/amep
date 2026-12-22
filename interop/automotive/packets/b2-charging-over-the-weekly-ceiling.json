@@ -1,0 +1,113 @@
+{
+ "amep_version": "0.3",
+ "mandates": [
+  {
+   "id": "m-charge",
+   "kind": "mandate",
+   "principal": "user:driver-wei",
+   "subject_agent": "agent:cabin-assistant",
+   "issued_at": "2026-12-13T20:00:00+08:00",
+   "claims": {
+    "actions": [
+     "pay.charging",
+     "pay.parking"
+    ],
+    "resources": [
+     "cpo:*",
+     "parking:*"
+    ],
+    "ceiling": "financial",
+    "nbf": "2026-12-14T00:00:00+08:00",
+    "exp": "2027-06-14T00:00:00+08:00",
+    "limits": [
+     {
+      "unit": "iso4217:CNY",
+      "per_period": "600.00",
+      "period": 604800,
+      "counted_by": "payments.provider.example"
+     }
+    ]
+   },
+   "proof": {
+    "kid": "driver-wei-passkey",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "137483d27c4670881b6a480eed20d73d1104491f8e7104f1a7b5e5009c1cb3e7e30649776d3daedf9403c59ee6c4aa1304037b50bd71fb258b9cdb8dda954002"
+   }
+  }
+ ],
+ "interpretations": [
+  {
+   "id": "a-car",
+   "kind": "interpretation",
+   "source": "curated",
+   "adapter": "cabin-agent-tools",
+   "version": "2026.12",
+   "proof": {
+    "kid": "cabin-agent-host",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "348385103e8be4b4ef2e045bf0b24193fac0a48ebb52f0837a928bd2c3ad1f4b535b5a52866f8e05a136d28675c547eb97c57dd89a5d90af5f418f846edc7e0b"
+   }
+  }
+ ],
+ "invocations": [
+  {
+   "id": "i-b2",
+   "kind": "invocation",
+   "authority_ref": "m-charge",
+   "interpretation_ref": "a-car",
+   "actor": "agent:cabin-assistant",
+   "t": "2026-12-17T18:00:30+08:00",
+   "declared": {
+    "action": "pay.charging",
+    "resource": "cpo:charge-east.example/evse/CN-E01-0042",
+    "effect": "financial"
+   },
+   "x-vss": {
+    "Vehicle.Powertrain.TractionBattery.StateOfCharge.Current": 18.5,
+    "Vehicle.Powertrain.TractionBattery.Charging.EvseId": "CN*E01*0042",
+    "Vehicle.Powertrain.TractionBattery.Charging.ChargeLimit": 80
+   },
+   "proof": {
+    "kid": "cabin-agent-host",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "8b315a430b9befa5440956524821d754de6eb478da6ae0a164f15c935bdface23f0cb6d079b924f85a12fa08a3081c1feec35761ef60a9b2da35cca3d6582a07"
+   }
+  }
+ ],
+ "effects": [
+  {
+   "id": "e-i-b2",
+   "kind": "effect",
+   "invocation": "i-b2",
+   "observed_by": "payments.provider.example",
+   "assurance": "L3",
+   "invocation_digest": "cf6508267599b9b46bf2808e772728b0ee03f0f9b6a1ee44f7e349903b9dbc8d",
+   "executed": {
+    "action": "pay.charging",
+    "resource": "cpo:charge-east.example/evse/CN-E01-0042",
+    "effect": "financial",
+    "released": [],
+    "t": "2026-12-17T18:45:00+08:00",
+    "value": {
+     "amount": "250.00",
+     "unit": "iso4217:CNY",
+     "period_spent": {
+      "604800": {
+       "from": "2026-12-14T00:00:00+08:00",
+       "total": "650.00"
+      }
+     }
+    }
+   },
+   "proof": {
+    "kid": "payment-provider",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "38800b9876da9409330b2c86948b03a30bfbad0017e381fd497891149d7b61418756bd5931b684b7e23b18c6c30a1a0a1718f4d9fad91b5e67fc2dfbc3a4d304"
+   }
+  }
+ ]
+}

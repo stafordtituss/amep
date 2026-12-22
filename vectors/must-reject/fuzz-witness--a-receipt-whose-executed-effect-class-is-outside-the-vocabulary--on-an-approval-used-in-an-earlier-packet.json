@@ -1,0 +1,146 @@
+{
+ "name": "fuzz witness: a receipt whose executed effect class is outside the vocabulary, on an approval used in an earlier packet",
+ "expect": {
+  "outcome": "unresolved",
+  "invariant": "I7",
+  "gaps": [
+   {
+    "need": "well_formed_evidence",
+    "ref": "e-1"
+   }
+  ]
+ },
+ "packet": {
+  "mandates": [
+   {
+    "id": "m-1",
+    "kind": "mandate",
+    "principal": "user:alice",
+    "claims": {
+     "actions": [
+      "fs.*",
+      "process.exec"
+     ],
+     "resources": [
+      "repo:app/*"
+     ],
+     "data": [
+      "source->internal"
+     ],
+     "ceiling": "write_local",
+     "exp": 100,
+     "depth": 2
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "sig": "a304f205fe39051b7d74ed0834b3b2a037373d16b28549edc6e190520ed92801700c5a4cdfd80a5de5d27737fc39114f173721acaf52f6baec22343a153e3f01"
+    }
+   }
+  ],
+  "delegations": [
+   {
+    "id": "d-1",
+    "kind": "delegation",
+    "parent": "m-1",
+    "claims": {
+     "actions": [
+      "fs.write"
+     ],
+     "resources": [
+      "repo:app/src/*"
+     ],
+     "data": [
+      "source->internal"
+     ],
+     "ceiling": "write_local",
+     "exp": 90,
+     "depth": 1
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "sig": "30b641f10bb3a83443762272c142231a860b948b58397c6ed14f8566e6f817edc1c06148bb0438043cde2cac99fdfeeb58a6ddb201aa19e1ec6abab03687150c"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "host_shell",
+    "version": "r9",
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "sig": "185d02d49c8440af31134eec4b820a71cfa92a89dd007f0b912acbcb9bf860641ff6e3ff58e7a08754e6bf9c27d2269d166521b86e39293ad09957a61fe75a09"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "d-1",
+    "interpretation_ref": "a-1",
+    "t": 10,
+    "declared": {
+     "action": "fs.write",
+     "resource": "repo:app/src/auth.ts",
+     "effect": "write_local"
+    },
+    "approval_ref": "ap-9",
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "sig": "327f74e21762e56c09cab27499deb316d8a017690cb681e7c485a16feabf81c0200a6c5ad7a9bf1f7db0ddb35038c1872d6bffa7472187dd1cec8215764be40a"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-1",
+    "kind": "effect",
+    "invocation": "i-1",
+    "observed_by": "hook:host",
+    "assurance": "L1",
+    "executed": {
+     "action": "fs.write",
+     "resource": "repo:app/src/auth.ts",
+     "effect": "loud",
+     "released": [],
+     "t": 11
+    },
+    "proof": {
+     "kid": "observer-1",
+     "alg": "Ed25519",
+     "sig": "1522e9101e1ef64c002fc33b4e93ec4b0186197481d46f9f76cc8ad6307f717508b60bed11afdab8221bd288e736ea8f95914afc5536901ab923f7bb194dd907"
+    }
+   }
+  ],
+  "approvals": [
+   {
+    "id": "ap-9",
+    "kind": "approval",
+    "effect_digest": "2f06834d4d93044bb79a2e8da1173c62398d049b3472cd3ae1ff7c9bd310d406",
+    "presence": "webauthn",
+    "expiry": 50,
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "sig": "4c3ee3d053abbd0f17de20ab97c8080dfed9a631a95912ce2e4c5b699d2e5cc46ee07dd1f34ef55defda12ee006b537708c98ed970d886572330d93585d0e509"
+    }
+   }
+  ]
+ },
+ "state": {
+  "approvals_used": {
+   "ap-9": [
+    "i-0",
+    "1552a4eb969252887ce5452cb6d8d9e6ae4d30b0317db4b54cac9163f779b2a8"
+   ]
+  },
+  "spent": {}
+ }
+}

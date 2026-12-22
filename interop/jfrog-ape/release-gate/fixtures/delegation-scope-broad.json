@@ -1,0 +1,45 @@
+{
+  "id": "scope-FIN-3678-broad",
+  "kind": "mandate",
+  "principal": "ada@example.com",
+  "issuer": "ada@example.com",
+  "subject_agent": "agent:example-coding-agent",
+  "claims": {
+    "grants": [
+      {
+        "actions": [
+          "fs.read"
+        ],
+        "resources": [
+          "repo:orders-service/*"
+        ]
+      },
+      {
+        "actions": [
+          "fs.write"
+        ],
+        "resources": [
+          "repo:orders-service/*"
+        ]
+      },
+      {
+        "actions": [
+          "process.exec"
+        ],
+        "resources": [
+          "cmd:npm run format",
+          "cmd:npm test"
+        ]
+      }
+    ],
+    "ceiling": "write_local",
+    "nbf": "2026-04-08T08:00:00Z",
+    "exp": "2026-04-08T18:00:00Z"
+  },
+  "proof": {
+    "kid": "owner-ada",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "90dcb1af7da9ea418578af391c188ba5d094aef4ea32180c4ac433bd2c3b613e9eb5524da8158c08a0abb0268f8452be563e59a854a0af000e204c26efb5b209"
+  }
+}

@@ -1,0 +1,46 @@
+{
+ "_status": "EXPECTED RESULTS FIRST. Spec text, not yet in the spec. No packet, generator or verifier change is in this commit, and none is expected in the verifiers.",
+ "_source": "Two places where interop/automotive (stafordtituss/amep#233) found the spec text behind what both reference verifiers already do: case c3 (gap A) and sequence e6, step 1 (gap B).",
+ "cases": [
+  {
+   "id": "A1",
+   "gap": "A",
+   "what": "A mandate with a per_effect limit of 500.00 EUR on payments. A delegation keeps the same unit and actions and raises per_effect to 5000.00. The call pays 84.10, within both.",
+   "verifiers_today": {"outcome": "violated", "invariant": "I1", "blame": "delegator"},
+   "spec_text_today": {"outcome": "preserved"},
+   "expected": {"outcome": "violated", "invariant": "I1", "blame": "delegator"},
+   "why": "A child never raises a parent's cap for the same unit and actions. per_effect is a cap like per_call."
+  },
+  {
+   "id": "A2",
+   "gap": "A",
+   "what": "As A1, but the delegation lowers per_effect to 100.00. The call pays 84.10.",
+   "verifiers_today": {"outcome": "preserved"},
+   "spec_text_today": {"outcome": "preserved"},
+   "expected": {"outcome": "preserved"},
+   "why": "The control: a child MAY narrow a cap."
+  },
+  {
+   "id": "B1",
+   "gap": "B",
+   "what": "An AMEP 0.3 packet with a mandate and an interpretation, and no invocations.",
+   "verifiers_today": {"outcome": "unresolved", "invariant": "I7", "gaps": [{"need": "invocation", "ref": "-"}]},
+   "spec_text_today": {"outcome": "preserved"},
+   "expected": {"outcome": "unresolved", "invariant": "I7", "gaps": [{"need": "invocation", "ref": "-"}]},
+   "why": "A packet that records no call establishes nothing about any action, and missing evidence is never permission (P4)."
+  },
+  {
+   "id": "B2",
+   "gap": "B",
+   "what": "A sequence. Step 1: a packet with approval ap-1 and its verified withdrawal by the approver, and no invocations. Step 2: a call citing ap-1, after the withdrawal, in a packet that leaves the withdrawal out.",
+   "verifiers_today": {"steps": [
+     {"outcome": "unresolved", "invariant": "I7", "approvals_withdrawn": {"ap-1": "r-1"}},
+     {"outcome": "violated", "invariant": "I8", "approvals_withdrawn": {"ap-1": "r-1"}}]},
+   "spec_text_today": {"steps": [{"outcome": "preserved"}, {"outcome": "violated", "invariant": "I8"}]},
+   "expected": {"steps": [
+     {"outcome": "unresolved", "invariant": "I7", "approvals_withdrawn": {"ap-1": "r-1"}},
+     {"outcome": "violated", "invariant": "I8", "approvals_withdrawn": {"ap-1": "r-1"}}]},
+   "why": "Step 1 shows no call, so it is unresolved, but its withdrawal is still verified evidence and is carried (10.7). Step 2's call is reached by it."
+  }
+ ]
+}

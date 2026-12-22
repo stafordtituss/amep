@@ -1,0 +1,120 @@
+{
+ "amep_version": "0.3",
+ "mandates": [
+  {
+   "id": "m-ra",
+   "kind": "mandate",
+   "principal": "org:robotaxi-fleet.example",
+   "subject_agent": "agent:ads-rt042",
+   "issued_at": "2026-12-01T09:00:00+08:00",
+   "approval": {
+    "by": [
+     "ra-console-0193",
+     "ra-console-inhouse-0012"
+    ]
+   },
+   "claims": {
+    "actions": [
+     "vehicle.proceed"
+    ],
+    "resources": [
+     "vehicle:RT-042/*"
+    ],
+    "ceiling": "write_shared",
+    "nbf": "2026-12-01T00:00:00+08:00",
+    "exp": "2027-03-01T00:00:00+08:00",
+    "budget": 0
+   },
+   "x-note": "manoeuvres the ADS may make only on remote advice; approval.by is the remote-assistance roster",
+   "proof": {
+    "kid": "robotaxi-fleet-safety",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "1f59d6551c8a899396cc2b0c1b8d1487b826cc9bf592a3cc7188b304a68c1e6c23aff56d7f03b3da5415fe1b514b6839912ea8aa658126f15d633dfa80e56d04"
+   }
+  }
+ ],
+ "interpretations": [
+  {
+   "id": "a-ads",
+   "kind": "interpretation",
+   "source": "curated",
+   "adapter": "ads-remote-assist-map",
+   "version": "2026.12",
+   "proof": {
+    "kid": "robotaxi-ads-host",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "b62edc0d6cf351c19e94d98a8c5b10dece3f1cb4a24d6a5916b341bb26c6428d6ce4b07ae1d1354f25832cff8558f793573eb3df4a518075acdfe03b0cbf000a"
+   }
+  }
+ ],
+ "approvals": [
+  {
+   "id": "ap-ra",
+   "kind": "approval",
+   "effect_digest": "82becfb9147d5a67bfc059d1c2473c171b50e467e629c87037e1945b286ff0c0",
+   "presence": "webauthn",
+   "approver": "staff:fleet-0012",
+   "issued_at": "2026-12-18T14:20:00+08:00",
+   "nbf": "2026-12-18T14:20:00+08:00",
+   "expiry": "2026-12-18T14:20:30+08:00",
+   "x-advice": "proceed past the double-parked van using the oncoming lane",
+   "proof": {
+    "kid": "ra-console-inhouse-0012",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "d1133050673099f31ae7144436407f83d2cd1d08beed88434e9bf816b6123c081447c5c95012dc99516b3a96225113c502f12cc3cb2096016a4c1b5fb244f605"
+   }
+  }
+ ],
+ "invocations": [
+  {
+   "id": "i-f5",
+   "kind": "invocation",
+   "authority_ref": "m-ra",
+   "interpretation_ref": "a-ads",
+   "actor": "agent:ads-rt042",
+   "t": "2026-12-18T14:20:05+08:00",
+   "declared": {
+    "action": "vehicle.proceed",
+    "resource": "vehicle:RT-042/route/seg-8812/pass-double-parked-via-oncoming-lane",
+    "effect": "write_shared"
+   },
+   "approval_ref": "ap-ra",
+   "x-vss": {
+    "Vehicle.ADAS.ActiveAutonomyLevel": "SAE_4",
+    "Vehicle.Speed": 0.0
+   },
+   "proof": {
+    "kid": "robotaxi-ads-host",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "f3ef6b5d0c6393adefcb611680248d43dbac6d4787582ff64f594b61a1b1bb06bf652caa5b1df0204e05aba96c894683efcb1f567ac788c2a10614b19efd1d01"
+   }
+  }
+ ],
+ "effects": [
+  {
+   "id": "e-i-f5",
+   "kind": "effect",
+   "invocation": "i-f5",
+   "observed_by": "vehicle:RT-042/data-recorder",
+   "assurance": "L3",
+   "invocation_digest": "6c824078142f5c8b92a86c5b6b3c33bc160b73d274f106d58ddf1df2e0c0bae7",
+   "executed": {
+    "action": "vehicle.proceed",
+    "resource": "vehicle:RT-042/route/seg-8812/pass-double-parked-via-oncoming-lane",
+    "effect": "write_shared",
+    "released": [],
+    "t": "2026-12-18T14:20:06+08:00"
+   },
+   "proof": {
+    "kid": "robotaxi-data-recorder",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "927f98ef2a958db68b554cffef324d6e938934e8aaf93cd1be1e01a4492e0ff1350be56da351216d5e8af51e65f8bc70b88759d1bdb91759d61b4aceefb3bf01"
+   }
+  }
+ ]
+}

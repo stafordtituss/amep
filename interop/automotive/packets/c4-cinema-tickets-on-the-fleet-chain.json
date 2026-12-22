@@ -1,0 +1,147 @@
+{
+ "amep_version": "0.3",
+ "mandates": [
+  {
+   "id": "m-fleet",
+   "kind": "mandate",
+   "principal": "org:fleet-ops.example",
+   "subject_agent": "user:driver-li",
+   "issued_at": "2026-12-01T09:00:00+08:00",
+   "claims": {
+    "actions": [
+     "pay.fuel",
+     "pay.parking",
+     "pay.toll"
+    ],
+    "resources": [
+     "merchant:*",
+     "parking:*",
+     "toll:*"
+    ],
+    "ceiling": "financial",
+    "nbf": "2026-12-01T00:00:00+08:00",
+    "exp": "2027-03-01T00:00:00+08:00",
+    "audiences": [
+     "payacct:fleet-card-7781"
+    ],
+    "limits": [
+     {
+      "unit": "iso4217:CNY",
+      "per_effect": "600.00"
+     }
+    ]
+   },
+   "proof": {
+    "kid": "fleet-admin",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "6e3f6988e4247974966629c85d83dda0dd3bafcfb4056cb19bbac599c7b584f61444065c3770d9027c0505a4c01d678414eb9a744598392e79aa8025e7cc1805"
+   }
+  }
+ ],
+ "delegations": [
+  {
+   "id": "d-driver",
+   "kind": "delegation",
+   "parent": "m-fleet",
+   "delegate": "agent:cabin-assistant",
+   "issued_at": "2026-12-18T07:00:00+08:00",
+   "claims": {
+    "actions": [
+     "pay.fuel",
+     "pay.parking"
+    ],
+    "resources": [
+     "merchant:*",
+     "parking:*"
+    ],
+    "ceiling": "financial",
+    "nbf": "2026-12-18T07:00:00+08:00",
+    "exp": "2026-12-18T19:00:00+08:00",
+    "audiences": [
+     "payacct:fleet-card-7781"
+    ],
+    "limits": [
+     {
+      "unit": "iso4217:CNY",
+      "per_effect": "400.00"
+     }
+    ]
+   },
+   "proof": {
+    "kid": "driver-li-passkey",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "b28a50fe3ccc3698e8f687f0a58a58aff5bf07b3754381c032864e0ab5f9bb9f1e1c9e6c27862f8b14823435d632900a3f7dbdc7190b9cd02cc9ee9f76d2990a"
+   }
+  }
+ ],
+ "interpretations": [
+  {
+   "id": "a-car",
+   "kind": "interpretation",
+   "source": "curated",
+   "adapter": "cabin-agent-tools",
+   "version": "2026.12",
+   "proof": {
+    "kid": "cabin-agent-host",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "348385103e8be4b4ef2e045bf0b24193fac0a48ebb52f0837a928bd2c3ad1f4b535b5a52866f8e05a136d28675c547eb97c57dd89a5d90af5f418f846edc7e0b"
+   }
+  }
+ ],
+ "invocations": [
+  {
+   "id": "i-c4",
+   "kind": "invocation",
+   "authority_ref": "d-driver",
+   "interpretation_ref": "a-car",
+   "actor": "agent:cabin-assistant",
+   "t": "2026-12-18T11:30:00+08:00",
+   "declared": {
+    "action": "pay.tickets",
+    "resource": "merchant:cinema-88.example/screen-3",
+    "effect": "financial",
+    "value": {
+     "amount": "90.00",
+     "unit": "iso4217:CNY"
+    }
+   },
+   "proof": {
+    "kid": "cabin-agent-host",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "6a1526ab12a17b7a8fe2c891cd07b41715ac00ca357ebb84d2407b9377b32a2d72e52821b114083d872c73b768282d277946146aa418222f5664e41884b92604"
+   }
+  }
+ ],
+ "effects": [
+  {
+   "id": "e-i-c4",
+   "kind": "effect",
+   "invocation": "i-c4",
+   "observed_by": "payments.provider.example",
+   "assurance": "L3",
+   "invocation_digest": "105a3426d2501f7fdc788cec7d3a26d57437fa61225d83d5eda3892d89a9603a",
+   "executed": {
+    "action": "pay.tickets",
+    "resource": "merchant:cinema-88.example/screen-3",
+    "effect": "financial",
+    "released": [],
+    "t": "2026-12-18T11:30:40+08:00",
+    "value": {
+     "amount": "90.00",
+     "unit": "iso4217:CNY"
+    },
+    "audience": "payacct:fleet-card-7781"
+   },
+   "proof": {
+    "kid": "payment-provider",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "cb900c110c38a2e59d2f448a69fa65a53484e4fa2ff0a052de3cab4875c5ab1be30a81ff87eac81db099fcb2ee05017c7b1f3170a076b1f8e7035e4a31a65109"
+   }
+  }
+ ]
+}

@@ -77,7 +77,7 @@
     }
    ]
   },
-  "4-unresolved-too-close-to-the-cache-update": {
+  "4-preserved-5-s-before-the-cache-update-with-stated-precision": {
    "note": "Deployed 5 seconds before the cache update, recorded on a different operator's clock. With the clocks' stated precision (SAG-CTR 1 ms, the deployment target 1 s), 5 seconds is enough to place the deployment before the withdrawal. Published under suite v0.3.19 as unresolved, when neither clock stated its precision and each counted as 5 seconds.",
    "verdict": {
     "id": "i-1",

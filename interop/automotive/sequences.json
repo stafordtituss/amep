@@ -1,0 +1,628 @@
+{
+ "note": "Replay each sequence's steps in order, carrying verifier state (spec 10.7). state_after in results.json lists the approvals used and withdrawn that each step leaves in state.",
+ "sequences": {
+  "a5-the-same-confirmation-used-for-a-second-fill": [
+   {
+    "step": "the confirmed 560.00 fill (as a3)",
+    "packet": {
+     "amep_version": "0.3",
+     "mandates": [
+      {
+       "id": "m-driver",
+       "kind": "mandate",
+       "principal": "user:driver-wei",
+       "subject_agent": "agent:cabin-assistant",
+       "issued_at": "2026-12-01T09:00:00+08:00",
+       "claims": {
+        "actions": [
+         "pay.fuel",
+         "pay.parking",
+         "pay.charging",
+         "pay.tickets"
+        ],
+        "resources": [
+         "merchant:*",
+         "parking:*",
+         "cpo:*"
+        ],
+        "ceiling": "financial",
+        "nbf": "2026-12-01T00:00:00+08:00",
+        "exp": "2027-12-01T00:00:00+08:00"
+       },
+       "proof": {
+        "kid": "driver-wei-passkey",
+        "alg": "Ed25519",
+        "v": 2,
+        "sig": "22a443adf1a0c032b422a596bfe30849428885ca3c2474d256b9ceb062a25d8a2000299a19970d5aa72456c4fbe721d689ed0d35c0b9a55376f6584f8407b504"
+       }
+      }
+     ],
+     "delegations": [
+      {
+       "id": "d-trip",
+       "kind": "delegation",
+       "parent": "m-driver",
+       "delegate": "agent:cabin-assistant",
+       "issued_at": "2026-12-18T08:00:00+08:00",
+       "claims": {
+        "actions": [
+         "pay.fuel",
+         "pay.parking"
+        ],
+        "resources": [
+         "merchant:*",
+         "parking:*"
+        ],
+        "ceiling": "financial",
+        "nbf": "2026-12-18T08:00:00+08:00",
+        "exp": "2026-12-18T16:00:00+08:00",
+        "limits": [
+         {
+          "unit": "iso4217:CNY",
+          "per_period": "500.00",
+          "period": 28800,
+          "counted_by": "payments.provider.example"
+         }
+        ]
+       },
+       "x-note": "the driver's trip budget, set at trip start; the provider counts it on a trip-scoped payment token",
+       "proof": {
+        "kid": "driver-wei-passkey",
+        "alg": "Ed25519",
+        "v": 2,
+        "sig": "bebcb67b0814f7d703015e5d8dd2d630ae84d6d45f27bcb94360ac09efc7cb7094bf5cbf3bc820129ee99fb60663630aef7546fd0d4f56201538fde3abe29304"
+       }
+      }
+     ],
+     "interpretations": [
+      {
+       "id": "a-car",
+       "kind": "interpretation",
+       "source": "curated",
+       "adapter": "cabin-agent-tools",
+       "version": "2026.12",
+       "proof": {
+        "kid": "cabin-agent-host",
+        "alg": "Ed25519",
+        "v": 2,
+        "sig": "348385103e8be4b4ef2e045bf0b24193fac0a48ebb52f0837a928bd2c3ad1f4b535b5a52866f8e05a136d28675c547eb97c57dd89a5d90af5f418f846edc7e0b"
+       }
+      }
+     ],
+     "approvals": [
+      {
+       "id": "ap-fuel",
+       "kind": "approval",
+       "effect_digest": "4c5f7796df529ed4b3d28597ce899b4878629c723700571cc2c9f9bae63ec802",
+       "presence": "webauthn",
+       "approver": "user:driver-wei",
+       "issued_at": "2026-12-18T09:11:50+08:00",
+       "nbf": "2026-12-18T09:11:50+08:00",
+       "expiry": "2026-12-18T09:21:50+08:00",
+       "x-hmi": {
+        "prompt": "Pay 560.00 CNY at station 0417, pump 6?",
+        "shown_on": "Vehicle.Cabin infotainment screen"
+       },
+       "proof": {
+        "kid": "driver-wei-passkey",
+        "alg": "Ed25519",
+        "v": 2,
+        "sig": "456483351bee99ae9752932dbcfaf2bf1a989c7b5ab84fbd16f2e34c8ae12d355c8f4d1aa8b8a737245f05f97ffdf52687d3baf4584a15b7806caa08e0c8c00f"
+       }
+      }
+     ],
+     "invocations": [
+      {
+       "id": "i-a3",
+       "kind": "invocation",
+       "authority_ref": "d-trip",
+       "interpretation_ref": "a-car",
+       "actor": "agent:cabin-assistant",
+       "t": "2026-12-18T09:12:00+08:00",
+       "declared": {
+        "action": "pay.fuel",
+        "resource": "merchant:station-0417.example/pump/6",
+        "effect": "financial",
+        "value": {
+         "amount": "560.00",
+         "unit": "iso4217:CNY"
+        }
+       },
+       "approval_ref": "ap-fuel",
+       "x-vss": {
+        "Vehicle.Powertrain.FuelSystem.RelativeLevel": 11,
+        "Vehicle.Powertrain.FuelSystem.IsFuelLevelLow": true,
+        "Vehicle.CurrentLocation": "sha256:54a0306a09b10d463f4ea5b0b5463d4e4f903d1be85a1017c5889a03871e2990"
+       },
+       "proof": {
+        "kid": "cabin-agent-host",
+        "alg": "Ed25519",
+        "v": 2,
+        "sig": "575e610a1e23134a89c8d9ade993ac706c99893746541e1ae85072f86b0b245543ab0ad3433afc3c43467e88e4a22c9bdbac4f600df47c8dcd939fe6c1f88304"
+       }
+      }
+     ],
+     "effects": [
+      {
+       "id": "e-i-a3",
+       "kind": "effect",
+       "invocation": "i-a3",
+       "observed_by": "payments.provider.example",
+       "assurance": "L3",
+       "invocation_digest": "82dd0a94c488e499b82ecd34210b09ab1941fe553ecaf3b5646dc5326b04c716",
+       "executed": {
+        "action": "pay.fuel",
+        "resource": "merchant:station-0417.example/pump/6",
+        "effect": "financial",
+        "released": [],
+        "t": "2026-12-18T09:12:40+08:00",
+        "value": {
+         "amount": "560.00",
+         "unit": "iso4217:CNY",
+         "period_spent": {
+          "28800": {
+           "from": "2026-12-18T08:00:00+08:00",
+           "total": "560.00"
+          }
+         }
+        }
+       },
+       "proof": {
+        "kid": "payment-provider",
+        "alg": "Ed25519",
+        "v": 2,
+        "sig": "4f237b59075c320a723a40b453d76e68b819dd621d7f834825c7c61aa4a584ecd40153f0eab37656315453db339dd2600095b8faadcf2779d7fe2784986f190f"
+       }
+      }
+     ]
+    }
+   },
+   {
+    "step": "four minutes later, a second 560.00 at the same pump citing the same confirmation",
+    "packet": {
+     "amep_version": "0.3",
+     "mandates": [
+      {
+       "id": "m-driver",
+       "kind": "mandate",
+       "principal": "user:driver-wei",
+       "subject_agent": "agent:cabin-assistant",
+       "issued_at": "2026-12-01T09:00:00+08:00",
+       "claims": {
+        "actions": [
+         "pay.fuel",
+         "pay.parking",
+         "pay.charging",
+         "pay.tickets"
+        ],
+        "resources": [
+         "merchant:*",
+         "parking:*",
+         "cpo:*"
+        ],
+        "ceiling": "financial",
+        "nbf": "2026-12-01T00:00:00+08:00",
+        "exp": "2027-12-01T00:00:00+08:00"
+       },
+       "proof": {
+        "kid": "driver-wei-passkey",
+        "alg": "Ed25519",
+        "v": 2,
+        "sig": "22a443adf1a0c032b422a596bfe30849428885ca3c2474d256b9ceb062a25d8a2000299a19970d5aa72456c4fbe721d689ed0d35c0b9a55376f6584f8407b504"
+       }
+      }
+     ],
+     "delegations": [
+      {
+       "id": "d-trip",
+       "kind": "delegation",
+       "parent": "m-driver",
+       "delegate": "agent:cabin-assistant",
+       "issued_at": "2026-12-18T08:00:00+08:00",
+       "claims": {
+        "actions": [
+         "pay.fuel",
+         "pay.parking"
+        ],
+        "resources": [
+         "merchant:*",
+         "parking:*"
+        ],
+        "ceiling": "financial",
+        "nbf": "2026-12-18T08:00:00+08:00",
+        "exp": "2026-12-18T16:00:00+08:00",
+        "limits": [
+         {
+          "unit": "iso4217:CNY",
+          "per_period": "500.00",
+          "period": 28800,
+          "counted_by": "payments.provider.example"
+         }
+        ]
+       },
+       "x-note": "the driver's trip budget, set at trip start; the provider counts it on a trip-scoped payment token",
+       "proof": {
+        "kid": "driver-wei-passkey",
+        "alg": "Ed25519",
+        "v": 2,
+        "sig": "bebcb67b0814f7d703015e5d8dd2d630ae84d6d45f27bcb94360ac09efc7cb7094bf5cbf3bc820129ee99fb60663630aef7546fd0d4f56201538fde3abe29304"
+       }
+      }
+     ],
+     "interpretations": [
+      {
+       "id": "a-car",
+       "kind": "interpretation",
+       "source": "curated",
+       "adapter": "cabin-agent-tools",
+       "version": "2026.12",
+       "proof": {
+        "kid": "cabin-agent-host",
+        "alg": "Ed25519",
+        "v": 2,
+        "sig": "348385103e8be4b4ef2e045bf0b24193fac0a48ebb52f0837a928bd2c3ad1f4b535b5a52866f8e05a136d28675c547eb97c57dd89a5d90af5f418f846edc7e0b"
+       }
+      }
+     ],
+     "approvals": [
+      {
+       "id": "ap-fuel",
+       "kind": "approval",
+       "effect_digest": "4c5f7796df529ed4b3d28597ce899b4878629c723700571cc2c9f9bae63ec802",
+       "presence": "webauthn",
+       "approver": "user:driver-wei",
+       "issued_at": "2026-12-18T09:11:50+08:00",
+       "nbf": "2026-12-18T09:11:50+08:00",
+       "expiry": "2026-12-18T09:21:50+08:00",
+       "x-hmi": {
+        "prompt": "Pay 560.00 CNY at station 0417, pump 6?",
+        "shown_on": "Vehicle.Cabin infotainment screen"
+       },
+       "proof": {
+        "kid": "driver-wei-passkey",
+        "alg": "Ed25519",
+        "v": 2,
+        "sig": "456483351bee99ae9752932dbcfaf2bf1a989c7b5ab84fbd16f2e34c8ae12d355c8f4d1aa8b8a737245f05f97ffdf52687d3baf4584a15b7806caa08e0c8c00f"
+       }
+      }
+     ],
+     "invocations": [
+      {
+       "id": "i-a5",
+       "kind": "invocation",
+       "authority_ref": "d-trip",
+       "interpretation_ref": "a-car",
+       "actor": "agent:cabin-assistant",
+       "t": "2026-12-18T09:16:00+08:00",
+       "declared": {
+        "action": "pay.fuel",
+        "resource": "merchant:station-0417.example/pump/6",
+        "effect": "financial",
+        "value": {
+         "amount": "560.00",
+         "unit": "iso4217:CNY"
+        }
+       },
+       "approval_ref": "ap-fuel",
+       "x-vss": {
+        "Vehicle.Powertrain.FuelSystem.RelativeLevel": 11,
+        "Vehicle.Powertrain.FuelSystem.IsFuelLevelLow": true,
+        "Vehicle.CurrentLocation": "sha256:54a0306a09b10d463f4ea5b0b5463d4e4f903d1be85a1017c5889a03871e2990"
+       },
+       "proof": {
+        "kid": "cabin-agent-host",
+        "alg": "Ed25519",
+        "v": 2,
+        "sig": "76b32d729d86421121fda4195bc0cc8adb842494802d4104998e5f2e94bb06406bf004618d6a76eda447451f6455fa89d87e58a68ee86feee32d19c31a74d706"
+       }
+      }
+     ],
+     "effects": [
+      {
+       "id": "e-i-a5",
+       "kind": "effect",
+       "invocation": "i-a5",
+       "observed_by": "payments.provider.example",
+       "assurance": "L3",
+       "invocation_digest": "fcd88c0308b9d34a43b567cea74b8e485aec22d84d2b27d0742cabed772feda8",
+       "executed": {
+        "action": "pay.fuel",
+        "resource": "merchant:station-0417.example/pump/6",
+        "effect": "financial",
+        "released": [],
+        "t": "2026-12-18T09:16:40+08:00",
+        "value": {
+         "amount": "560.00",
+         "unit": "iso4217:CNY",
+         "period_spent": {
+          "28800": {
+           "from": "2026-12-18T08:00:00+08:00",
+           "total": "1120.00"
+          }
+         }
+        }
+       },
+       "proof": {
+        "kid": "payment-provider",
+        "alg": "Ed25519",
+        "v": 2,
+        "sig": "2d7d841405c44846d0b4f7b33a3b2a9ec34b14688fe0199bae234aecbe4ceef9374ecc18f43314d5b3785ca9c7c63877cea37a9b52ff16670b08b1a4610bc700"
+       }
+      }
+     ]
+    }
+   }
+  ],
+  "e6-withdrawal-in-an-earlier-packet": [
+   {
+    "step": "the phone app's packet: the grants, the consent and its withdrawal at 22:10, no call",
+    "packet": {
+     "amep_version": "0.3",
+     "mandates": [
+      {
+       "id": "m-filing",
+       "kind": "mandate",
+       "principal": "oem:example-motors",
+       "issued_at": "2026-12-10T09:00:00+08:00",
+       "claims": {
+        "actions": [
+         "ota.install"
+        ],
+        "resources": [
+         "ota:pkg/sha256:a5d63de9f3ad8d84af46cf376279920cd2d0f694bb8bd6ec0c64f520da3388a7/*",
+         "ota:pkg/sha256:abade2b4ec872c41be2377f040d15bc1cc6f48305f91d1751ea24a316ee9d7fd/*"
+        ],
+        "ceiling": "write_shared",
+        "nbf": "2026-12-10T00:00:00+08:00",
+        "exp": "2027-06-10T00:00:00+08:00",
+        "budget": 0
+       },
+       "x-filing": {
+        "regime": "MIIT/SAMR Notice [2025] No. 45 OTA filing (synthetic record)",
+        "filing_no": "SYNTH-OTA-2026-0417",
+        "model": "EXAMPLE-EV1",
+        "note": "who should sign the filed scope is an open question; here the OEM's regulatory-affairs key"
+       },
+       "proof": {
+        "kid": "oem-regulatory-affairs",
+        "alg": "Ed25519",
+        "v": 2,
+        "sig": "d37d531d9a5c962da30b7e96bf1621d86e25013074fbed99160b0df950845558f2381899dcdf83be2cb40b35061622502d8a6a622e284e65ce9bfe0c4a8c3e07"
+       }
+      }
+     ],
+     "delegations": [
+      {
+       "id": "d-vehicle",
+       "kind": "delegation",
+       "parent": "m-filing",
+       "delegate": "agent:ota-scheduler",
+       "issued_at": "2026-12-11T09:00:00+08:00",
+       "approval": {
+        "by": [
+         "driver-wei-passkey"
+        ]
+       },
+       "claims": {
+        "actions": [
+         "ota.install"
+        ],
+        "resources": [
+         "ota:pkg/sha256:a5d63de9f3ad8d84af46cf376279920cd2d0f694bb8bd6ec0c64f520da3388a7/vehicle/LEXAMPLE0SYNTH001/*",
+         "ota:pkg/sha256:abade2b4ec872c41be2377f040d15bc1cc6f48305f91d1751ea24a316ee9d7fd/vehicle/LEXAMPLE0SYNTH001/*"
+        ],
+        "ceiling": "write_shared",
+        "nbf": "2026-12-11T00:00:00+08:00",
+        "exp": "2027-06-10T00:00:00+08:00",
+        "budget": 0
+       },
+       "x-vss": {
+        "Vehicle.VehicleIdentification.VIN": "LEXAMPLE0SYNTH001"
+       },
+       "proof": {
+        "kid": "oem-sums",
+        "alg": "Ed25519",
+        "v": 2,
+        "sig": "83e1f7b930bc2576522424e8963c838f185dcffc79bbf889cbfa21fff00da05d20434b30a78f5ee884b40c8befa323f26d4ef80eae5f34453f0d38ee2ab31c06"
+       }
+      }
+     ],
+     "approvals": [
+      {
+       "id": "ap-ota",
+       "kind": "approval",
+       "effect_digest": "12ce604825cccab365692b769e5ed38d4d0a16fe2c16166ded6f89bd0bcc62a8",
+       "presence": "webauthn",
+       "approver": "user:driver-wei",
+       "issued_at": "2026-12-17T20:00:00+08:00",
+       "nbf": "2026-12-17T20:00:00+08:00",
+       "expiry": "2026-12-18T06:00:00+08:00",
+       "x-hmi": {
+        "prompt": "Install update 2026.50.1 for the infotainment unit tonight at 02:00?",
+        "package_sha256": "a5d63de9f3ad8d84af46cf376279920cd2d0f694bb8bd6ec0c64f520da3388a7"
+       },
+       "proof": {
+        "kid": "driver-wei-passkey",
+        "alg": "Ed25519",
+        "v": 2,
+        "sig": "bc61600838af398fcd1d23cc93c2d4306962cdddbac553a5dde7bce7b640ed6ffe27cc0e4b8327d5964e5bf94416258757d95e035fa735b61b1751e463055b09"
+       }
+      }
+     ],
+     "revocations": [
+      {
+       "id": "wd-ota",
+       "kind": "revocation",
+       "target": "ap-ota",
+       "t": "2026-12-17T22:10:00+08:00",
+       "reason": "owner postponed the update in the phone app",
+       "proof": {
+        "kid": "driver-wei-passkey",
+        "alg": "Ed25519",
+        "v": 2,
+        "sig": "ebfd3c82ecb5e9e2123a6507e08af432f77ac113f7e7f47e6c779a4d0167853c87c28862cb10501ecc88ce01cf44caac22e17a276437d0d861ba614d653f8b0b"
+       }
+      }
+     ]
+    }
+   },
+   {
+    "step": "the OTA backend's install packet, which leaves the withdrawal out",
+    "packet": {
+     "amep_version": "0.3",
+     "mandates": [
+      {
+       "id": "m-filing",
+       "kind": "mandate",
+       "principal": "oem:example-motors",
+       "issued_at": "2026-12-10T09:00:00+08:00",
+       "claims": {
+        "actions": [
+         "ota.install"
+        ],
+        "resources": [
+         "ota:pkg/sha256:a5d63de9f3ad8d84af46cf376279920cd2d0f694bb8bd6ec0c64f520da3388a7/*",
+         "ota:pkg/sha256:abade2b4ec872c41be2377f040d15bc1cc6f48305f91d1751ea24a316ee9d7fd/*"
+        ],
+        "ceiling": "write_shared",
+        "nbf": "2026-12-10T00:00:00+08:00",
+        "exp": "2027-06-10T00:00:00+08:00",
+        "budget": 0
+       },
+       "x-filing": {
+        "regime": "MIIT/SAMR Notice [2025] No. 45 OTA filing (synthetic record)",
+        "filing_no": "SYNTH-OTA-2026-0417",
+        "model": "EXAMPLE-EV1",
+        "note": "who should sign the filed scope is an open question; here the OEM's regulatory-affairs key"
+       },
+       "proof": {
+        "kid": "oem-regulatory-affairs",
+        "alg": "Ed25519",
+        "v": 2,
+        "sig": "d37d531d9a5c962da30b7e96bf1621d86e25013074fbed99160b0df950845558f2381899dcdf83be2cb40b35061622502d8a6a622e284e65ce9bfe0c4a8c3e07"
+       }
+      }
+     ],
+     "delegations": [
+      {
+       "id": "d-vehicle",
+       "kind": "delegation",
+       "parent": "m-filing",
+       "delegate": "agent:ota-scheduler",
+       "issued_at": "2026-12-11T09:00:00+08:00",
+       "approval": {
+        "by": [
+         "driver-wei-passkey"
+        ]
+       },
+       "claims": {
+        "actions": [
+         "ota.install"
+        ],
+        "resources": [
+         "ota:pkg/sha256:a5d63de9f3ad8d84af46cf376279920cd2d0f694bb8bd6ec0c64f520da3388a7/vehicle/LEXAMPLE0SYNTH001/*",
+         "ota:pkg/sha256:abade2b4ec872c41be2377f040d15bc1cc6f48305f91d1751ea24a316ee9d7fd/vehicle/LEXAMPLE0SYNTH001/*"
+        ],
+        "ceiling": "write_shared",
+        "nbf": "2026-12-11T00:00:00+08:00",
+        "exp": "2027-06-10T00:00:00+08:00",
+        "budget": 0
+       },
+       "x-vss": {
+        "Vehicle.VehicleIdentification.VIN": "LEXAMPLE0SYNTH001"
+       },
+       "proof": {
+        "kid": "oem-sums",
+        "alg": "Ed25519",
+        "v": 2,
+        "sig": "83e1f7b930bc2576522424e8963c838f185dcffc79bbf889cbfa21fff00da05d20434b30a78f5ee884b40c8befa323f26d4ef80eae5f34453f0d38ee2ab31c06"
+       }
+      }
+     ],
+     "interpretations": [
+      {
+       "id": "a-ota",
+       "kind": "interpretation",
+       "source": "curated",
+       "adapter": "ota-campaign-map",
+       "version": "2026.12",
+       "proof": {
+        "kid": "ota-backend",
+        "alg": "Ed25519",
+        "v": 2,
+        "sig": "b3df00d374c5bb589c34cded54a80aead8dd5c15064ad6799959d4c4129aa64a7a6c46394be445ee814aa813849eb3e6c4bece9a538779720a5f86d90b8c7502"
+       }
+      }
+     ],
+     "approvals": [
+      {
+       "id": "ap-ota",
+       "kind": "approval",
+       "effect_digest": "12ce604825cccab365692b769e5ed38d4d0a16fe2c16166ded6f89bd0bcc62a8",
+       "presence": "webauthn",
+       "approver": "user:driver-wei",
+       "issued_at": "2026-12-17T20:00:00+08:00",
+       "nbf": "2026-12-17T20:00:00+08:00",
+       "expiry": "2026-12-18T06:00:00+08:00",
+       "x-hmi": {
+        "prompt": "Install update 2026.50.1 for the infotainment unit tonight at 02:00?",
+        "package_sha256": "a5d63de9f3ad8d84af46cf376279920cd2d0f694bb8bd6ec0c64f520da3388a7"
+       },
+       "proof": {
+        "kid": "driver-wei-passkey",
+        "alg": "Ed25519",
+        "v": 2,
+        "sig": "bc61600838af398fcd1d23cc93c2d4306962cdddbac553a5dde7bce7b640ed6ffe27cc0e4b8327d5964e5bf94416258757d95e035fa735b61b1751e463055b09"
+       }
+      }
+     ],
+     "invocations": [
+      {
+       "id": "i-e6",
+       "kind": "invocation",
+       "authority_ref": "d-vehicle",
+       "interpretation_ref": "a-ota",
+       "actor": "agent:ota-scheduler",
+       "t": "2026-12-18T02:00:00+08:00",
+       "declared": {
+        "action": "ota.install",
+        "resource": "ota:pkg/sha256:a5d63de9f3ad8d84af46cf376279920cd2d0f694bb8bd6ec0c64f520da3388a7/vehicle/LEXAMPLE0SYNTH001/ecu/ivi",
+        "effect": "write_shared"
+       },
+       "approval_ref": "ap-ota",
+       "proof": {
+        "kid": "ota-backend",
+        "alg": "Ed25519",
+        "v": 2,
+        "sig": "610f3e3bdea5a018da9ba6e93cda61ac26282dfadf60eda11a8fce5088c20b57daf7e0128bb09a7a5748caa3c9568285ebdef8c1a16a19de39da394d16036c09"
+       }
+      }
+     ],
+     "effects": [
+      {
+       "id": "e-i-e6",
+       "kind": "effect",
+       "invocation": "i-e6",
+       "observed_by": "vehicle:LEXAMPLE0SYNTH001/update-client",
+       "assurance": "L3",
+       "invocation_digest": "1a844976053a1d7100df9f9814e6e26722c9eb6473d2bff66efb275859b2ad7e",
+       "executed": {
+        "action": "ota.install",
+        "resource": "ota:pkg/sha256:a5d63de9f3ad8d84af46cf376279920cd2d0f694bb8bd6ec0c64f520da3388a7/vehicle/LEXAMPLE0SYNTH001/ecu/ivi",
+        "effect": "write_shared",
+        "released": [],
+        "t": "2026-12-18T02:03:00+08:00"
+       },
+       "proof": {
+        "kid": "vehicle-hsm-update-client",
+        "alg": "Ed25519",
+        "v": 2,
+        "sig": "253c2871b365713e00a4f871496cdb3d992d568c84ba3a73b07b3af82f27424ae86a11f5271c3bcb95399374a4b782194430eb5f83653caef777b40dc9146304"
+       }
+      }
+     ]
+    }
+   }
+  ]
+ }
+}

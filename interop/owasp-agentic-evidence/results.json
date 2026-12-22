@@ -172,7 +172,7 @@
    "records": "revocation at 19 and write at 20, on clocks of different operators with a 2 s skew each",
    "outcome": "unresolved",
    "invariant": "I6",
-   "reason": "ancestor revoked: invocation is ordered before it only by the default 7s bound between different operators' clocks, which neither key declares: authority in force at the action is not established",
+   "reason": "ancestor revoked: invocation is ordered before it only by the 7s bound between different operators' clocks, with the default 5s for key host-pdp, which declares no skew: authority in force at the action is not established",
    "gaps": [
     {
      "need": "ordering",

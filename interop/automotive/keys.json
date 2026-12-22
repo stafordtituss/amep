@@ -1,0 +1,222 @@
+{
+ "driver-wei-passkey": {
+  "kid": "driver-wei-passkey",
+  "alg": "Ed25519",
+  "x": "9c88cf902ea799652f3dc5d81e189be5c2c4a18002bdf7efa679ca284d272100",
+  "roles": [
+   "issuer",
+   "approver"
+  ],
+  "operator": "op:driver-wei",
+  "controller": "user:driver-wei",
+  "clock_skew": 1
+ },
+ "cabin-agent-host": {
+  "kid": "cabin-agent-host",
+  "alg": "Ed25519",
+  "x": "29b9c0e38b30f6913adb8b7117094c487e79cc721b675025fcf21ad8fa45c0e0",
+  "roles": [
+   "host"
+  ],
+  "operator": "op:oem-vehicle",
+  "clock_skew": 2
+ },
+ "vehicle-hmi": {
+  "kid": "vehicle-hmi",
+  "alg": "Ed25519",
+  "x": "b81adfe070512b6feb41e1e12a9a7bae8cfa05cf687df601454ee552d5d5ddf9",
+  "roles": [
+   "approver"
+  ],
+  "operator": "op:oem-vehicle",
+  "clock_skew": 2
+ },
+ "vehicle-payment-log": {
+  "kid": "vehicle-payment-log",
+  "alg": "Ed25519",
+  "x": "4db2c68c1188fc1f5d43d378b351e97f3a0904208f3c957c6250ca4df03c2681",
+  "roles": [
+   "observer"
+  ],
+  "operator": "op:oem-vehicle",
+  "clock_skew": 2
+ },
+ "payment-provider": {
+  "kid": "payment-provider",
+  "alg": "Ed25519",
+  "x": "9171413dec0e46c3fa8e9d3a8a1a12bc65e2ff990982cd980813169aa463722a",
+  "roles": [
+   "observer"
+  ],
+  "operator": "op:payment-provider",
+  "clock_skew": 1
+ },
+ "station-0417-pos": {
+  "kid": "station-0417-pos",
+  "alg": "Ed25519",
+  "x": "6b146a20c1eec4942d2dc7c75b4ff4afaeb1b014d35b460d2338d42db7a5d806",
+  "roles": [
+   "observer"
+  ],
+  "operator": "op:station-0417",
+  "controller": "merchant:station-0417.example",
+  "clock_skew": 1
+ },
+ "parking-network-gate": {
+  "kid": "parking-network-gate",
+  "alg": "Ed25519",
+  "x": "c1c05e70e67e173454766f2a2c22669add102c32a8541c3164bf883b2c71520f",
+  "roles": [
+   "observer"
+  ],
+  "operator": "op:parking-network"
+ },
+ "oem-account-status": {
+  "kid": "oem-account-status",
+  "alg": "Ed25519",
+  "x": "17d0cdc1ef730a7b28b82e0fffafaafa0a0221c13a1ea8599fded5c473d61481",
+  "roles": [
+   "issuer"
+  ],
+  "operator": "op:oem-cloud",
+  "clock_skew": 1
+ },
+ "fleet-admin": {
+  "kid": "fleet-admin",
+  "alg": "Ed25519",
+  "x": "23c11a58ca3b16effc4163f5fc1939fc7747d0a9e209b88997125fd6a06b3585",
+  "roles": [
+   "issuer"
+  ],
+  "operator": "op:fleet-ops",
+  "controller": "org:fleet-ops.example",
+  "clock_skew": 1
+ },
+ "driver-li-passkey": {
+  "kid": "driver-li-passkey",
+  "alg": "Ed25519",
+  "x": "8f4602bb3a965f52872e20c467f7195daa03ea206128e59586e3f090b57a5c17",
+  "roles": [
+   "issuer",
+   "approver"
+  ],
+  "operator": "op:driver-li",
+  "controller": "user:driver-li",
+  "clock_skew": 1
+ },
+ "oem-regulatory-affairs": {
+  "kid": "oem-regulatory-affairs",
+  "alg": "Ed25519",
+  "x": "8191405fb99d6d06650199660e09e78c86995f95f2aa706276951e25ad048ce1",
+  "roles": [
+   "issuer"
+  ],
+  "operator": "op:oem-cloud",
+  "controller": "oem:example-motors",
+  "clock_skew": 1
+ },
+ "oem-sums": {
+  "kid": "oem-sums",
+  "alg": "Ed25519",
+  "x": "de34de0144983956b11a67b9343c6b37a16cc7258688c20b65b48a96fcf8e37a",
+  "roles": [
+   "issuer"
+  ],
+  "operator": "op:oem-cloud",
+  "clock_skew": 1
+ },
+ "ota-backend": {
+  "kid": "ota-backend",
+  "alg": "Ed25519",
+  "x": "56833c491d90ecd492cfbfc4a86d3f3610c4f84f47fc68a41d8060b501fdddb9",
+  "roles": [
+   "host"
+  ],
+  "operator": "op:oem-cloud",
+  "clock_skew": 1
+ },
+ "vehicle-hsm-update-client": {
+  "kid": "vehicle-hsm-update-client",
+  "alg": "Ed25519",
+  "x": "9cf0841c212d117b378ee54ea9eeb4a4a591f6169d33aadc9ccb132323c557ad",
+  "roles": [
+   "observer"
+  ],
+  "operator": "op:vehicle/LEXAMPLE0SYNTH001",
+  "clock_skew": 30
+ },
+ "oem-campaign-log": {
+  "kid": "oem-campaign-log",
+  "alg": "Ed25519",
+  "x": "7229adb33ff192a4b730513622f12a4656543961d9e81fa03d4aee36a575920f",
+  "roles": [
+   "observer"
+  ],
+  "operator": "op:oem-cloud",
+  "clock_skew": 1
+ },
+ "robotaxi-fleet-safety": {
+  "kid": "robotaxi-fleet-safety",
+  "alg": "Ed25519",
+  "x": "bbcb6c3da16b919bddf6d3288eedc0b5dc726056bb04ab0c5c2c662ffa426d27",
+  "roles": [
+   "issuer"
+  ],
+  "operator": "op:robotaxi-fleet",
+  "controller": "org:robotaxi-fleet.example",
+  "clock_skew": 1
+ },
+ "robotaxi-ads-host": {
+  "kid": "robotaxi-ads-host",
+  "alg": "Ed25519",
+  "x": "874e63afaa7b320c9c176eb92c7861c2dda15b8cee1c31c7d725452025694cf4",
+  "roles": [
+   "host"
+  ],
+  "operator": "op:robotaxi-fleet",
+  "clock_skew": 1
+ },
+ "robotaxi-data-recorder": {
+  "kid": "robotaxi-data-recorder",
+  "alg": "Ed25519",
+  "x": "f92d4a8ff9ca775f65da1746ea03a928a3c6310e6e8ce5d68b6b46589e3bce16",
+  "roles": [
+   "observer"
+  ],
+  "operator": "op:vehicle-recorder/RT-042",
+  "clock_skew": 1
+ },
+ "ra-console-0193": {
+  "kid": "ra-console-0193",
+  "alg": "Ed25519",
+  "x": "77d46a531d64efd8fe821f15b3d348ae9f957cf1ce93bb4447544e369bb9ec3b",
+  "roles": [
+   "approver"
+  ],
+  "operator": "op:ra-contractor",
+  "controller": "staff:ra-0193",
+  "clock_skew": 1
+ },
+ "ra-console-0457": {
+  "kid": "ra-console-0457",
+  "alg": "Ed25519",
+  "x": "32a752e02ca2e76ad46fdb1cd6b42e510e91c79676b77d1f1e3fb43d56f22670",
+  "roles": [
+   "approver"
+  ],
+  "operator": "op:ra-contractor",
+  "controller": "staff:ra-0457",
+  "clock_skew": 1
+ },
+ "ra-console-inhouse-0012": {
+  "kid": "ra-console-inhouse-0012",
+  "alg": "Ed25519",
+  "x": "0c98c0fd863e6d050d30ececdcda21aba589d8157d9685a127be1f6dbc96e891",
+  "roles": [
+   "approver"
+  ],
+  "operator": "op:robotaxi-fleet",
+  "controller": "staff:fleet-0012",
+  "clock_skew": 1
+ }
+}

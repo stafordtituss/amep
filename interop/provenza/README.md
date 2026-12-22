@@ -1,6 +1,7 @@
 # Provenza
 
 - **[GAP-REPORT.md](GAP-REPORT.md):** Provenza's Proof of Authority read as AMEP evidence, link by link. Written at v0.5.0 and revised after the maintainer's review in kironovlaziz-del/provenza#249. Its status at v0.6.0 is below.
+- **[import/](import/):** the `provenza-completeness/1` import profile: a verified completeness report shows a call not executed (when the gateway is the only path to the tools), or an action the AMEP record omits.
 - **[pvp-verify.mjs](pvp-verify.mjs):** a second verifier for Proof of Authority, receipts and completeness reports, written from Provenza's documents.
 
 ## A second verifier, from the documents

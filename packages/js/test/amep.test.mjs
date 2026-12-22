@@ -212,6 +212,28 @@ test("verdict statement: the artifact as subject, the packet as an input (in-tot
   assert.throws(() => verdicts.statement(bytes, keys, res, undefined, { subjects: [{ name: "x", digest: { sha256: "ZZ" } }] }));
 });
 
+test("verdict statement: a session log as subject, and the mandate it was judged against (JFrog APE)", (t) => {
+  const f = join(VECTORS, "must-reject", "payment-over-the-per-call-limit-without-approval.json");
+  if (!existsSync(f)) return t.skip("conformance vectors not present");
+  const v = JSON.parse(readFileSync(f, "utf8"));
+  const keys = JSON.parse(readFileSync(join(VECTORS, "keys.json"), "utf8"));
+  const bytes = Buffer.from(JSON.stringify(v.packet), "utf8");
+  const res = evaluate(JSON.parse(bytes.toString()), keys, sigOk);
+  const log = { uri: "https://example.com/logs/s1.json", digest: { sha256: "ab".repeat(32) } };
+  const m = { name: "scope-1", uri: "https://example.com/scopes/scope-1.json", digest: { sha256: "cd".repeat(32) } };
+  const st = verdicts.statement(bytes, keys, res, undefined, { subjects: [log], mandate: m });
+  assert.deepEqual(st.subject, [log]);
+  assert.equal(Object.keys(st.predicate)[0], "mandate");
+  assert.deepEqual(st.predicate.mandate, m);
+  const { mandate, ...rest } = st.predicate;
+  assert.deepEqual(rest, verdicts.verdictRecord(bytes, keys, res));
+  assert.ok(!("mandate" in verdicts.statement(bytes, keys, res, undefined, { subjects: [log] }).predicate));
+  for (const bad of [{ digest: { sha256: "ab" } }, { uri: 1, digest: { sha256: "ab" } }, { name: "x", uri: null, digest: { sha256: "ab" } }])
+    assert.throws(() => verdicts.statement(bytes, keys, res, undefined, { subjects: [bad] }));
+  for (const bad of [{ digest: { sha256: "ab" } }, { name: "s", digest: { sha512: "ab" } }, { name: "s", digest: {} }])
+    assert.throws(() => verdicts.statement(bytes, keys, res, undefined, { subjects: [log], mandate: bad }));
+});
+
 test("a not_executed statement only the actor signed releases no hold (spec 5.8.1, from review of #24)", () => {
   const I = Key.generate("issuer-x", ["issuer"]), H = Key.generate("host-x", ["host"]), O = Key.generate("obs-x", ["observer"]);
   const keys = keyset(I, H, O);
@@ -293,7 +315,7 @@ test("a declared value blames the party that departed from the request (spec 5.8
 // (spec 5.8.1). From Andrii Akhtanin's review: rejected evidence must not release a hold or record an operation done.
 test("operation-state sequences: verdict and carried state at every step", () => {
   const doc = JSON.parse(readFileSync(join(VECTORS, "sequences", "operation-state.json"), "utf8"));
-  assert.equal(doc.sequences.length, 7);
+  assert.equal(doc.sequences.length, 11);
   for (const seq of doc.sequences) {
     const state = {};
     seq.steps.forEach((step, n) => {
@@ -301,6 +323,8 @@ test("operation-state sequences: verdict and carried state at every step", () =>
       const got = Object.fromEntries(["operations_held", "operations_done"].map(k =>
         [k, Object.fromEntries(Object.entries(state[k] || {}).map(([o, h]) => [o, h.invocation]))]));
       if ("approvals_used" in step.state_after) got.approvals_used = Object.fromEntries(Object.entries(state.approvals_used || {}).map(([a, u]) => [a, u[0]]));
+      if ("approvals_withdrawn" in step.state_after)   // v0.3.42
+        got.approvals_withdrawn = Object.fromEntries(Object.entries(state.approvals_withdrawn || {}).map(([a, w]) => [a, w.ref]));
       assert.deepEqual([v.outcome, v.invariant], [step.expect.outcome, step.expect.invariant], `${seq.name}, step ${n + 1}`);
       assert.deepEqual(got, step.state_after, `${seq.name}, step ${n + 1}`);
     });

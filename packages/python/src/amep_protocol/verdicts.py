@@ -55,25 +55,45 @@ def verdict_record(packet_bytes: bytes, keys: dict, results: list, verifier: dic
     return rec
 
 
+def _hex_digest(d) -> bool:
+    return isinstance(d, dict) and bool(d) and \
+        all(isinstance(v, str) and v and all(c in "0123456789abcdef" for c in v) for v in d.values())
+
+
 def _check_subjects(subjects) -> list:
-    """in-toto ResourceDescriptors for the artifacts a verdict admits: [{name, digest: {alg: hex}}], none empty."""
+    """in-toto ResourceDescriptors for what a verdict is about: [{name and/or uri, digest: {alg: hex}}], none empty.
+    An artifact is usually named (a commit); a stored record such as an APE session log is located by its uri."""
     if not isinstance(subjects, list) or not subjects:
         raise ValueError("subjects must be a non-empty list")
     out = []
     for s in subjects:
-        d = s.get("digest") if isinstance(s, dict) else None
-        if not isinstance(s, dict) or not isinstance(s.get("name"), str) or not isinstance(d, dict) or not d or \
-                not all(isinstance(v, str) and v and all(c in "0123456789abcdef" for c in v) for v in d.values()):
-            raise ValueError("each subject needs a name and a digest of lowercase hex values")
-        out.append({"name": s["name"], "digest": dict(d)})
+        if not isinstance(s, dict) or not _hex_digest(s.get("digest")) or \
+                not any(isinstance(s.get(k), str) for k in ("name", "uri")) or \
+                any(k in s and not isinstance(s[k], str) for k in ("name", "uri")):
+            raise ValueError("each subject needs a name or a uri, and a digest of lowercase hex values")
+        out.append({**{k: s[k] for k in ("name", "uri") if k in s}, "digest": dict(s["digest"])})
     return out
 
 
-def statement(packet_bytes: bytes, keys: dict, results: list, verifier: dict | None = None, subjects: list | None = None) -> dict:
-    """The in-toto Statement v1 for a verdict. Its subject is the artifact the evaluated actions produced, when the
-    caller names one (a commit, a release, a payment), with the packet's digest in the predicate as an input;
-    otherwise the evaluated packet itself. Pass subjects=[{"name": ..., "digest": {"sha256": hex}}] to name artifacts."""
+def _check_mandate(m) -> dict:
+    """The mandate a verdict was judged against: {name, uri?, digest: {sha256: hex}}, the digest over the stored bytes."""
+    if not isinstance(m, dict) or not isinstance(m.get("name"), str) or not m["name"] or \
+            ("uri" in m and not isinstance(m["uri"], str)) or not _hex_digest(m.get("digest")) or \
+            "sha256" not in m["digest"]:
+        raise ValueError("mandate needs a name, an optional uri and a sha256 digest")
+    return {**{k: m[k] for k in ("name", "uri") if k in m}, "digest": dict(m["digest"])}
+
+
+def statement(packet_bytes: bytes, keys: dict, results: list, verifier: dict | None = None, subjects: list | None = None,
+              mandate: dict | None = None) -> dict:
+    """The in-toto Statement v1 for a verdict. Its subject is what the evaluated actions are about, when the caller
+    names it (a commit, a release, a payment, or the session log an integration such as JFrog APE stores), with the
+    packet's digest in the predicate as an input; otherwise the evaluated packet itself. Pass
+    subjects=[{"name" or "uri": ..., "digest": {"sha256": hex}}] to name it. `mandate` ({name, uri, digest: {sha256}})
+    names the mandate the packet was judged against; it is placed in the predicate, outside the verdict record."""
     rec = verdict_record(packet_bytes, keys, results, verifier)
+    if mandate is not None:
+        rec = {"mandate": _check_mandate(mandate), **rec}
     subject = [{"name": "amep-packet", "digest": {"sha256": rec["packet"]["sha256"]}}] if subjects is None else _check_subjects(subjects)
     return {"_type": STATEMENT_TYPE, "subject": subject, "predicateType": PREDICATE_TYPE, "predicate": rec}
 
