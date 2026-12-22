@@ -678,17 +678,24 @@ def do_run(args, key) -> int:
     window = float(ident["own_window_seconds"]) if _positive(ident.get("own_window_seconds")) else own_window(ident, gap)
     wait, warned = gap, set()
     pending, answered, done, final = None, {}, 0, False
+    # rule 32: the public key (64 lowercase hex) goes out once, in the first work call; the private key never does
+    publish = {"witness_key": key.public()["x"]} if (key is not None and getattr(args, "publish_key", False)) else {}
     if args.max_jobs is not None and args.max_jobs <= 0:
         return 0
     while True:
         try:
-            resp = post("work", work_body(creds, pending, final))
+            resp = post("work", {**work_body(creds, pending, final), **publish})
         except (urllib.error.URLError, OSError, ValueError) as e:
             print(f"{now_iso()} work call failed: {e}", file=sys.stderr)
             if final:
                 return 1
             time.sleep(max(MIN_WAIT_SECONDS, min(max(wait, 10.0), window / 2)))
             continue
+        if publish:
+            print(f"{now_iso()} published witness_key {publish['witness_key']} (rule 32)")
+            store.append("evidence.jsonl", {"type": "witness_key_published", "observed_at": now_iso(),
+                                            "witness_key": publish["witness_key"], "response_key": resp.get("witness_key")})
+            publish = {}
         status, msg = protocol_status(resp)
         if status != "ok" and status not in warned:
             warned.add(status)
@@ -836,12 +843,15 @@ def main(argv=None) -> int:
     ap.add_argument("--per-min", type=int, default=6)
     ap.add_argument("--sign", action="store_true", help="sign each witnessed root as an AMEP witnessing record")
     ap.add_argument("--kid", default="airdata-witness")
+    ap.add_argument("--publish-key", action="store_true",
+                    help="send this node's Ed25519 public key as witness_key in the first work call (rule 32); "
+                         "only the public key leaves the machine")
     args = ap.parse_args(argv)
     if args.check_audit:
         return do_check_audit(args)
     os.makedirs(args.data_dir, mode=0o700, exist_ok=True)
     key = None
-    if args.sign:
+    if args.sign or args.publish_key:
         if have_crypto():
             key = WitnessKey(args.data_dir, args.kid)
         else:
