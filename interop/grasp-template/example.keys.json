@@ -1,0 +1,33 @@
+{
+ "principal-key": {
+  "kid": "principal-key",
+  "alg": "Ed25519",
+  "x": "aeb2f921f6778fddcf04eaf811782a1abb08687f235b176705933476dabc6acf",
+  "roles": [
+   "issuer",
+   "approver"
+  ],
+  "operator": "org:example-owner",
+  "clock_skew": 2
+ },
+ "agent-runtime": {
+  "kid": "agent-runtime",
+  "alg": "Ed25519",
+  "x": "488f872afc6d6bf51f4d7442ca51457290fae928de31c6a9ccfae20524f91620",
+  "roles": [
+   "host"
+  ],
+  "operator": "org:codetonight-sa",
+  "clock_skew": 2
+ },
+ "observer-key": {
+  "kid": "observer-key",
+  "alg": "Ed25519",
+  "x": "d0c45bb92c997dff4a1c6cc1fa1bd0b4a7c36828f71ef9759a161571e1fba970",
+  "roles": [
+   "observer"
+  ],
+  "operator": "org:example-forge",
+  "clock_skew": 2
+ }
+}

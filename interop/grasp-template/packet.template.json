@@ -1,0 +1,72 @@
+{
+ "amep_version": "0.3",
+ "mandates": [
+  {
+   "id": "m-1",
+   "kind": "mandate",
+   "principal": "FILL principal",
+   "claims": {
+    "actions": ["FILL action"],
+    "resources": ["FILL resource"],
+    "ceiling": "FILL effect class",
+    "exp": "FILL mandate expiry"
+   },
+   "proof": "SIGN principal-key"
+  }
+ ],
+ "interpretations": [
+  {
+   "id": "a-1",
+   "kind": "interpretation",
+   "source": "curated",
+   "adapter": "FILL adapter",
+   "version": "FILL adapter version",
+   "proof": "SIGN agent-runtime"
+  }
+ ],
+ "invocations": [
+  {
+   "id": "i-1",
+   "kind": "invocation",
+   "authority_ref": "m-1",
+   "interpretation_ref": "a-1",
+   "actor": "FILL actor",
+   "t": "FILL call time",
+   "declared": {
+    "action": "FILL action",
+    "resource": "FILL resource",
+    "effect": "FILL effect class"
+   },
+   "approval_ref": "ap-1",
+   "proof": "SIGN agent-runtime"
+  }
+ ],
+ "effects": [
+  {
+   "id": "e-1",
+   "kind": "effect",
+   "invocation": "i-1",
+   "invocation_digest": "COMPUTE invocation_digest",
+   "observed_by": "FILL observer",
+   "assurance": "FILL assurance",
+   "executed": {
+    "action": "FILL action",
+    "resource": "FILL resource",
+    "effect": "FILL effect class",
+    "released": [],
+    "t": "FILL execution time"
+   },
+   "proof": "SIGN observer-key"
+  }
+ ],
+ "approvals": [
+  {
+   "id": "ap-1",
+   "kind": "approval",
+   "effect_digest": "COMPUTE effect_digest",
+   "presence": "FILL presence",
+   "expiry": "FILL approval expiry",
+   "proof": "SIGN principal-key"
+  }
+ ]
+}

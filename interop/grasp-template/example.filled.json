@@ -1,0 +1,101 @@
+{
+ "amep_version": "0.3",
+ "mandates": [
+  {
+   "id": "m-1",
+   "kind": "mandate",
+   "principal": "person:example-owner",
+   "claims": {
+    "actions": [
+     "repo.pull_request.open"
+    ],
+    "resources": [
+     "repo:example-org/example-repo"
+    ],
+    "ceiling": "write_shared",
+    "exp": 1799592000
+   },
+   "proof": {
+    "kid": "principal-key",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "5c6afc303391a7528742cbe420eb36e1568594eb11c9b3e82599a450693c9a039922eefb3e60c04e2ec29c0660456ecf91132c8af74d9e24210a97c92e8fd50b"
+   }
+  }
+ ],
+ "interpretations": [
+  {
+   "id": "a-1",
+   "kind": "interpretation",
+   "source": "curated",
+   "adapter": "example-forge-api",
+   "version": "v1",
+   "proof": {
+    "kid": "agent-runtime",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "3e54b2816276a93e3568ac4132d8075841eada0a31077e8c1cf1814205cd51ab4bb9e08a59b9096f1ebdd8404cbbc770c7ef7193aad0ef7d8fe03454c7ee320c"
+   }
+  }
+ ],
+ "invocations": [
+  {
+   "id": "i-1",
+   "kind": "invocation",
+   "authority_ref": "m-1",
+   "interpretation_ref": "a-1",
+   "actor": "agent:grasp-example",
+   "t": 1797000010,
+   "declared": {
+    "action": "repo.pull_request.open",
+    "resource": "repo:example-org/example-repo",
+    "effect": "write_shared"
+   },
+   "approval_ref": "ap-1",
+   "proof": {
+    "kid": "agent-runtime",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "25e7b89a3b6839b7978c6fc79b293f1ffa4f62e747172eed1a3e5efce5234f5e2c5eea0b1f817ecadbb0637b3d37b7d7c95a8c991ea597dd48a107ae65f78501"
+   }
+  }
+ ],
+ "effects": [
+  {
+   "id": "e-1",
+   "kind": "effect",
+   "invocation": "i-1",
+   "invocation_digest": "0351732e297d7903ef8f9c101a0b2325778fb2a0945d4ea2f33892f1d116d4d1",
+   "observed_by": "service:example-forge",
+   "assurance": "L3",
+   "executed": {
+    "action": "repo.pull_request.open",
+    "resource": "repo:example-org/example-repo",
+    "effect": "write_shared",
+    "released": [],
+    "t": 1797000012
+   },
+   "proof": {
+    "kid": "observer-key",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "b500ccb518250d8fb3377ed10f87a3e260ebb1be82a9e2f974b0ab3b3816e62f3de24d5e4e326f0d69045b051d1b9f4dd678576e902c28aa103aeb224bd4c50b"
+   }
+  }
+ ],
+ "approvals": [
+  {
+   "id": "ap-1",
+   "kind": "approval",
+   "effect_digest": "6acca9e4a57a3c188fd319de8d27ebc1b26056a799e736a92c3567729e675943",
+   "presence": "webauthn",
+   "expiry": 1797003600,
+   "proof": {
+    "kid": "principal-key",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "22d6ba92210757fff9da95f413c420bddcdf4b063c4cdac373a16078cb31e3f79ac324a6ed34afb0041a3d0c1700454381caa65a06e1edd77ac908f9d70cc00f"
+   }
+  }
+ ]
+}

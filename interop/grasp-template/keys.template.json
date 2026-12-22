@@ -1,0 +1,26 @@
+{
+ "principal-key": {
+  "kid": "principal-key",
+  "alg": "Ed25519",
+  "x": "FILL principal-key public key",
+  "roles": ["issuer", "approver"],
+  "operator": "FILL principal operator",
+  "clock_skew": 2
+ },
+ "agent-runtime": {
+  "kid": "agent-runtime",
+  "alg": "Ed25519",
+  "x": "FILL agent-runtime public key",
+  "roles": ["host"],
+  "operator": "org:codetonight-sa",
+  "clock_skew": 2
+ },
+ "observer-key": {
+  "kid": "observer-key",
+  "alg": "Ed25519",
+  "x": "FILL observer-key public key",
+  "roles": ["observer"],
+  "operator": "FILL observer operator",
+  "clock_skew": 2
+ }
+}
