@@ -1,0 +1,4 @@
+{
+ "_note": "The self-check's expected result, per invocation id: outcome, deciding invariant, and for unresolved results the gaps AMEP names. Written before fill.py or example.filled.json existed.",
+ "example.filled.json": {"i-1": ["preserved", "-", []]}
+}
