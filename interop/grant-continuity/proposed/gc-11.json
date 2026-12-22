@@ -1,0 +1,161 @@
+{
+ "id": "gc-11",
+ "name": "grant continuity: issuer ceiling pinned on A, approval says covering; call under B",
+ "proposed_for": "v0.3.47",
+ "expect": {
+  "outcome": "violated",
+  "invariant": "I8",
+  "blame": "host"
+ },
+ "why": "The stricter of the approval's policy (covering) and the issuer's ceiling on the chain it names (pinned) is pinned.",
+ "packet": {
+  "amep_version": "0.3",
+  "mandates": [
+   {
+    "id": "m-a",
+    "kind": "mandate",
+    "principal": "user:alice",
+    "claims": {
+     "actions": [
+      "fs.write"
+     ],
+     "resources": [
+      "repo:app/src/*"
+     ],
+     "data": [
+      "source->internal"
+     ],
+     "ceiling": "write_local",
+     "exp": 100,
+     "depth": 0
+    },
+    "approval_continuity_max": "pinned",
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "72e636bf71402a20cbf833098524730e8944d957f2bd61f7091a6549a4b0a629567e4356d816c2d79a0c3c82779ba8931f651bbabe331d6c6cab7dfadc24090f"
+    }
+   },
+   {
+    "id": "m-b",
+    "kind": "mandate",
+    "principal": "user:alice",
+    "claims": {
+     "actions": [
+      "fs.write"
+     ],
+     "resources": [
+      "repo:app/src/auth.ts"
+     ],
+     "data": [
+      "source->internal"
+     ],
+     "ceiling": "write_local",
+     "exp": 90,
+     "depth": 0
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "65b261f891c1bba1fad494efaa0e533c8896a2a7f78647dee64eadde794ee8adbf8c49b2fd2d481c68c7c00b2b41ebec87855370c4a8b98519706181433d8e09"
+    }
+   }
+  ],
+  "revocations": [
+   {
+    "id": "r-a",
+    "kind": "revocation",
+    "target": "m-a",
+    "t": 2,
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "7b1e25475bcd321ecdd64a98624eeef44b16f2968bc8a835f10ad3a91a1d2111dc08cfd77b455aaae68a20e4efc60a9cb5bdfb941ad154ae4fca5462e0b18100"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "host_shell",
+    "version": "r9",
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "39a6a8663dcd45b7c212805d517d108e3864048bd5b8146837d1d638a4138dca2ed75e828946f9e33e507e9c2efc26a71c216a2e698d868963db309d5523380c"
+    }
+   }
+  ],
+  "approvals": [
+   {
+    "id": "ap-1",
+    "kind": "approval",
+    "effect_digest": "1552a4eb969252887ce5452cb6d8d9e6ae4d30b0317db4b54cac9163f779b2a8",
+    "presence": "webauthn",
+    "approver": "user:alice",
+    "issued_at": 1,
+    "expiry": 50,
+    "chain_digest": "f75b43ee214b26e1bce81fb608e0fe58edaeb03747f34eccc85554cd7714954c",
+    "continuity": "covering",
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "704e1c7451b703d4704d77344495a551c3d2a026c28d88bc39fd02c30774df0fdc22ca69e1d6d96752822a9277e463958c5b684914999fd73537bf168f882008"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "m-b",
+    "interpretation_ref": "a-1",
+    "t": 4,
+    "declared": {
+     "action": "fs.write",
+     "resource": "repo:app/src/auth.ts",
+     "effect": "write_local"
+    },
+    "approval_ref": "ap-1",
+    "approval_digest": "edce5526261e4e18981d9e6d0910c4fabbe9bb5882c4979e1c12c91cc2fb065e",
+    "authority_digest": "45928dd16a19f2cec796b6c70540a5aff36f81d11ee46fb05dc88c95f17945b6",
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "f00e558f4455c3413b94abd79df6f13a229885d783f1c253ab1b84ba440f219e1a685bfc25561a1467efceeb7b1c1a40e92b7da4795bf28e6480991a49b26308"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-1",
+    "kind": "effect",
+    "invocation": "i-1",
+    "observed_by": "hook:host",
+    "assurance": "L1",
+    "invocation_digest": "7578e19780edb1ab0b644d40b4f578c57f2a43db1ce3b63bf5b619c72dc355f4",
+    "executed": {
+     "action": "fs.write",
+     "resource": "repo:app/src/auth.ts",
+     "effect": "write_local",
+     "released": [],
+     "t": 4
+    },
+    "proof": {
+     "kid": "observer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "0c5a6e0d99ccb677c2ae09ab0bfe3775bd12b2e1d09cde6b153079f65f56a54bab8de1f9ceb7658f9625075674c80e9a79f4d69e53fed77414c56109985c5803"
+    }
+   }
+  ]
+ }
+}
