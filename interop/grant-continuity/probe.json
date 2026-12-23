@@ -617,7 +617,7 @@
   {
    "id": "missing-effect-selection",
    "file": "shared/laurent-lemonnier/missing-effect-selection.json",
-   "name": "grant continuity (Laurent Lemonnier): reselection allowed, the effect omits the grant used",
+   "name": "grant continuity (Laurent Lemonnier): reselection allowed, the call names the grant by id (m-b) but not by digest",
    "expected": {
     "outcome": "unresolved",
     "invariant": "I8",
@@ -648,6 +648,52 @@
    },
    "python_today": "outcome",
    "js_today": "outcome",
+   "python_js_agree": true
+  },
+  {
+   "id": "not-named-at-all",
+   "file": "shared/laurent-lemonnier/must-reject/not-named-at-all.json",
+   "name": "grant continuity (Laurent Lemonnier): reselection allowed, the call names no grant at all (no authority_ref)",
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "root_mandate",
+      "ref": "-"
+     }
+    ]
+   },
+   "python": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "root_mandate",
+      "ref": "-"
+     }
+    ],
+    "with_notice": null,
+    "ignored": null,
+    "reason": "no root mandate"
+   },
+   "js": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "root_mandate",
+      "ref": "-"
+     }
+    ],
+    "with_notice": null,
+    "ignored": null,
+    "reason": "no root mandate"
+   },
+   "python_today": "match",
+   "js_today": "match",
    "python_js_agree": true
   }
  ]

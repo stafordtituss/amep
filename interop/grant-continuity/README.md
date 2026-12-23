@@ -57,11 +57,14 @@ His four cases are shared vectors in [`shared/laurent-lemonnier/`](shared/lauren
 | `strict-approval-under-a` | strict, approval under A, effect under B | blocked | **violated** (I8), host (`pinned`) | preserved |
 | `strict-approval-under-b` | strict, approval under B, effect under B | permitted | preserved | preserved |
 | `explicit-reselection-from-a-to-b` | explicit reselection A→B at t=3 | permitted | preserved (`reselect`, reselection at 3 before the effect at 4) | preserved |
-| `missing-effect-selection` | reselection allowed, the effect omits the grant used | undetermined | **unresolved** (I8), need `authority_digest` | preserved |
+| `missing-effect-selection` | reselection allowed, the effect omits the grant used | undetermined | **unresolved** (I8), need `authority_digest`: the call names `m-b` by id, not by digest | preserved |
+| `must-reject/not-named-at-all` | the same, as he wrote it: the call names no grant at all | undetermined | unresolved (I7), need `root_mandate`, ref `-` | the same |
+
+His original case can't be written as a valid packet, because spec 5.8 requires `authority_ref` on an invocation, so it appears as a must-reject vector, `not-named-at-all`, refused before any grant-continuity rule.
 
 ## What the probe found
 
-[PROBE.md](PROBE.md) has the full table, with each verifier's reason verbatim, and [`probe.json`](probe.json) has the raw readings. Both reference packages agree with each other on all 20 vectors. They return `preserved` on 12 vectors that should read `violated` or `unresolved`, because they ignore `chain_digest`, `continuity`, the three mandate members and `reselections` entirely. No vector reads `unresolved` (I7) for an unknown member. On 5 more, the outcome is already right but the reason doesn't yet name the reselection or the narrowing, or carry the notice. Only `gc-01`, `gc-02` and `strict-approval-under-b` match today in full.
+[PROBE.md](PROBE.md) has the full table, with each verifier's reason verbatim, and [`probe.json`](probe.json) has the raw readings. Both reference packages agree with each other on all 21 vectors. They return `preserved` on 12 vectors that should read `violated` or `unresolved`, because they ignore `chain_digest`, `continuity`, the three mandate members and `reselections` entirely. No vector reads `unresolved` (I7) for an unknown member. On 5 more, the outcome is already right but the reason doesn't yet name the reselection or the narrowing, or carry the notice. Only `gc-01`, `gc-02`, `strict-approval-under-b` and `not-named-at-all` match today in full.
 
 ## Choices made writing the vectors
 
@@ -73,7 +76,7 @@ These are places where the design left something open. Each is a proposal, open 
 - **Whose ceiling counts.** In `gc-11` and `gc-14`, `approval_continuity_max` and `host_may_reselect` are on A, the grant the approval names. The design says "a mandate MAY set" without saying whether it's the named chain's or the chain the call uses.
 - **The reselection's time is `at`**, as in the design, not `t`. Its order against the effect uses the reselection's key and the effect's observer key (`gc-07` uses `g14-approver-alice-skewed`, skew 3, and `observer-skewed`, skew 2).
 - **The gap's `ref`.** `reselection` and `approval_chain` gaps name the approval (`ap-1`), `authority_digest` names the call (`i-1`), and `ordering` names the reselection (`rs-1`).
-- **`missing-effect-selection` keeps the reselection.** "Reselection allowed" is read as `continuity: reselect` with the reselection at 3 present, so the only thing missing is the call's `authority_digest`. The invocation still carries `authority_ref`, which AMEP requires.
+- **`missing-effect-selection` keeps the reselection, and the grant's id.** "Reselection allowed" is read as `continuity: reselect` with the reselection at 3 present. Laurent confirmed the outcome matches his, for a different reason: in his case nothing records which grant was used at the effect (not named at all), while here the call still says `authority_ref` `m-b` and only `authority_digest` is missing (named by id, not fixed by digest). That's a real case of its own, because an id can be reissued: another signed `m-b` with other claims would match the same `authority_ref`, and only the digest fixes which grant the call used. His literal case is `must-reject/not-named-at-all`.
 - **The table rows revoke A at 2**, as in the design's motivating case, except `gc-01` and `gc-12`, where A is live to keep the case to one point. So `gc-03` and `gc-04` have the same packets as Laurent's `strict-approval-under-a` and `explicit-reselection-from-a-to-b`, which is intended.
 - **`reason_contains` is informative.** It names text the deciding reason should include. The suite's pass rule (spec 15.2) would check outcome, invariant, blame, gaps and `with_notice`.
 

@@ -20,7 +20,8 @@ from amep_protocol.core import evaluate, verdict  # noqa: E402
 
 KEYS_PATH = os.path.join(REPO, "vectors", "keys.json")
 LAURENT_ORDER = ["strict-approval-under-a", "strict-approval-under-b", "explicit-reselection-from-a-to-b", "missing-effect-selection"]
-FILES = sorted(glob.glob(os.path.join(HERE, "proposed", "*.json"))) + [os.path.join(HERE, "shared", "laurent-lemonnier", f"{i}.json") for i in LAURENT_ORDER]
+FILES = sorted(glob.glob(os.path.join(HERE, "proposed", "*.json"))) + [os.path.join(HERE, "shared", "laurent-lemonnier", f"{i}.json") for i in LAURENT_ORDER] + \
+    [os.path.join(HERE, "shared", "laurent-lemonnier", "must-reject", "not-named-at-all.json")]
 
 
 def python_reading(v: dict, keys: dict) -> dict:

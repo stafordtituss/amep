@@ -63,7 +63,7 @@ def chain_digest(chain):
 
 
 def build_packet(*, a_extra=None, b_claims=CLAIMS, revoke_a=True, under="B", approval_chain="A", continuity=None,
-                 reselection=None, authority_digest=True, approval_signer=ISSUER, effect_signer=OBSERVER):
+                 reselection=None, authority_digest=True, authority_ref=True, approval_signer=ISSUER, effect_signer=OBSERVER):
     """reselection: None, or a dict {signer, at, from, to}."""
     A = mandate("m-a", **(a_extra or {}))
     B = mandate("m-b", b_claims)
@@ -90,6 +90,8 @@ def build_packet(*, a_extra=None, b_claims=CLAIMS, revoke_a=True, under="B", app
            "declared": E, "approval_ref": "ap-1", "approval_digest": digest(ap)}
     if authority_digest:
         inv["authority_digest"] = digest(grant)
+    if not authority_ref:
+        del inv["authority_ref"]
     inv = s2(HOST, inv)
     p["invocations"] = [inv]
     p["effects"] = [s2(effect_signer, {"id": "e-1", "kind": "effect", "invocation": "i-1", "observed_by": "hook:host", "assurance": "L1",
@@ -167,9 +169,33 @@ LAURENT = [
      dict(continuity="pinned", approval_chain="B"), {"outcome": "preserved", "invariant": "-"}),
     ("explicit-reselection-from-a-to-b", "explicit reselection A->B at t=3", "permitted",
      dict(continuity="reselect", reselection={"signer": ISSUER}), {"outcome": "preserved", "invariant": "-", "reason_contains": "rs-1"}),
-    ("missing-effect-selection", "reselection allowed, the effect omits the grant used", "undetermined",
+    ("missing-effect-selection", "reselection allowed, the call names the grant by id (m-b) but not by digest", "undetermined",
      dict(continuity="reselect", reselection={"signer": ISSUER}, authority_digest=False),
      {"outcome": "unresolved", "invariant": "I8", "gaps": [gap("authority_digest", "i-1")]}),
+]
+
+# His case text, where our vector reads it differently, and why. Same outcome as his, different reason.
+LAURENT_NOTES = {
+    "missing-effect-selection": {
+        "his_case": "reselection allowed, the effect omits the grant used",
+        "why": "Same outcome as his case, for a different reason. In his, nothing records which grant was used at the effect: "
+               "not named at all. Here the call still says authority_ref m-b, and only authority_digest is missing: named by id, "
+               "not fixed by digest. That is a real case of its own, because an id can be reissued: another signed m-b with other "
+               "claims would match the same authority_ref, and only the digest fixes which grant the call used. His literal case "
+               "can't be written as a valid packet, since spec 5.8 requires authority_ref; it is must-reject/not-named-at-all.",
+    },
+}
+
+# His literal case, as a must-reject vector: an invocation with no authority_ref (spec 5.8 makes it required). Refused
+# before any grant-continuity rule is reached, today and as proposed.
+LAURENT_MUST_REJECT = [
+    ("not-named-at-all", "reselection allowed, the call names no grant at all (no authority_ref)", "undetermined",
+     dict(continuity="reselect", reselection={"signer": ISSUER}, authority_digest=False, authority_ref=False),
+     {"outcome": "unresolved", "invariant": "I7", "gaps": [gap("root_mandate", "-")]},
+     "His case as he wrote it: nothing records which grant the call was made under. Spec 5.8 requires authority_ref, so the "
+     "packet is not schema-valid ($.invocations[0]: missing authority_ref), and a verifier can't resolve a chain for the call: "
+     "unresolved (I7), need root_mandate, ref '-' (spec 10.5.1: a missing authority_ref is reported as '-'). That holds today and "
+     "under the proposal, which never gets to the approval."),
 ]
 
 
@@ -183,9 +209,16 @@ def files() -> dict:
         put(f"proposed/{vid}.json", {"id": vid, "name": f"grant continuity: {name}", "proposed_for": "v0.3.47",
                                      "expect": expect, "why": why, "packet": build_packet(**kw)})
     for vid, name, his, kw, expect in LAURENT:
+        note = LAURENT_NOTES.get(vid, {})
         put(f"shared/laurent-lemonnier/{vid}.json", {"id": vid, "name": f"grant continuity (Laurent Lemonnier): {name}",
                                                      "proposed_for": "v0.3.47", "source": LAURENT_SOURCE, "his_expected": his,
-                                                     "expect": expect, "packet": build_packet(**kw)})
+                                                     **({"his_case": note["his_case"]} if "his_case" in note else {}),
+                                                     "expect": expect, **({"why": note["why"]} if "why" in note else {}),
+                                                     "packet": build_packet(**kw)})
+    for vid, name, his, kw, expect, why in LAURENT_MUST_REJECT:
+        put(f"shared/laurent-lemonnier/must-reject/{vid}.json", {"id": vid, "name": f"grant continuity (Laurent Lemonnier): {name}",
+                                                                 "proposed_for": "v0.3.47", "source": LAURENT_SOURCE, "his_expected": his,
+                                                                 "expect": expect, "why": why, "packet": build_packet(**kw)})
     return out
 
 

@@ -1,6 +1,6 @@
 {
  "id": "missing-effect-selection",
- "name": "grant continuity (Laurent Lemonnier): reselection allowed, the effect omits the grant used",
+ "name": "grant continuity (Laurent Lemonnier): reselection allowed, the call names the grant by id (m-b) but not by digest",
  "proposed_for": "v0.3.47",
  "source": {
   "repo": "Laurent-Lemonnier/dps-scitt-decision-layer",
@@ -9,6 +9,7 @@
   "author": "Laurent Lemonnier"
  },
  "his_expected": "undetermined",
+ "his_case": "reselection allowed, the effect omits the grant used",
  "expect": {
   "outcome": "unresolved",
   "invariant": "I8",
@@ -19,6 +20,7 @@
    }
   ]
  },
+ "why": "Same outcome as his case, for a different reason. In his, nothing records which grant was used at the effect: not named at all. Here the call still says authority_ref m-b, and only authority_digest is missing: named by id, not fixed by digest. That is a real case of its own, because an id can be reissued: another signed m-b with other claims would match the same authority_ref, and only the digest fixes which grant the call used. His literal case can't be written as a valid packet, since spec 5.8 requires authority_ref; it is must-reject/not-named-at-all.",
  "packet": {
   "amep_version": "0.3",
   "mandates": [
