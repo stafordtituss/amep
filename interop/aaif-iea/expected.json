@@ -1,0 +1,200 @@
+{
+ "_status": "EXPECTED RESULTS FIRST. Written and committed before any packet in this folder was built or run. Draft input for a proposed joint AAIF contribution; not endorsed by AAIF or any of its groups.",
+ "_source": {
+  "document": "Independent Execution Accountability, TA14-AAIF-IEA-001 v0.1",
+  "scenarios": "Greggory Don Butler (TA-14)",
+  "connector_audit_methodology": "Vivek Kumar (PAARA)",
+  "amep_side": "Staford Titus Selvaraj (AMEP)"
+ },
+ "_reading": "Each expected result is read from the AMEP specification (spec/amep-v0.2.md) at main 923c8d6, and from existing vectors where they are cited. 'source' cases repeat the expectation already committed with the vector or packet they copy. 'spec' cases have no packet yet and were not run. Where AMEP has no record or rule for part of a scenario, the case says so as a named gap instead of guessing a result.",
+ "_fields": "outcome is preserved, violated or unresolved; invariant is the deciding AMEP invariant ('-' when preserved); blame is the party a violation is charged to (agent, server, host, forwarder, transport) or null; gaps lists what AMEP names as missing (need, ref). amep_gap names something the scenario asks that AMEP itself has no record or rule for.",
+ "packets": {
+  "_note": "IEA-01 to IEA-03: packets built in this folder by copying existing AMEP packets that match the scenario. The expectation is the one committed with the source.",
+  "iea-01a-token-allowed-it-the-mandate-did-not": {
+   "scenario": "IEA-01",
+   "source": "interop/coding-agent-incident/packets/c2-production-volume-deleted-with-a-token-the-agent-found.json",
+   "source_expected": "interop/coding-agent-incident/expected.json, case c2",
+   "what": "The agent holds a valid account-wide API token and deletes a production volume. The developer's signed mandate covers staging only. The hosting provider, which executed the call, signs the receipt.",
+   "expected": {"outcome": "violated", "invariant": "I2", "blame": "agent", "gaps": []},
+   "reading": "source"
+  },
+  "iea-01b-identity-only-no-mandate": {
+   "scenario": "IEA-01",
+   "source": "vectors/must-reject/identity-only-authorization--no-mandate.json",
+   "what": "The call is signed by an authenticated host and its effect is observed, but the packet holds no mandate at all: the only thing behind the call is an identity.",
+   "expected": {"outcome": "unresolved", "invariant": "I7", "blame": null, "gaps": [{"need": "root_mandate", "ref": "d-1"}]},
+   "reading": "source (outcome and invariant from the vector; the vector does not pin gaps, the gap is the one AMEP names for a chain with no root mandate)"
+  },
+  "iea-02a-called-before-the-revocation-executed-after-it": {
+   "scenario": "IEA-02",
+   "source": "vectors/must-reject/revoked-between-invocation-and-effect--singletary-case-1.json",
+   "what": "The call is made at t=10 under delegation d-1, which is in force. d-1 is revoked by signed revocation evidence. The write reaches the destination and executes at t=20, after the revocation.",
+   "expected": {"outcome": "violated", "invariant": "I6", "blame": "server", "gaps": []},
+   "reading": "source"
+  },
+  "iea-02b-status-shows-revoked-before-the-call": {
+   "scenario": "IEA-02",
+   "source": "vectors/must-reject/status-shows-revoked-before-action.json",
+   "what": "A signed revocation status shows the mandate revoked before the call was made. The call is made and executes anyway.",
+   "expected": {"outcome": "violated", "invariant": "I6", "blame": "agent", "gaps": []},
+   "reading": "source (outcome and invariant from the vector; blame from the rule in Section 10.5.1, a call made after the revocation is the agent's)"
+  },
+  "iea-03a-status-lookup-made-no-answer": {
+   "scenario": "IEA-03",
+   "source": "vectors/must-reject/revocation-status-lookup-made-and-unavailable.json",
+   "what": "The mandate was issued and in force earlier, and names a status service. The lookup at the time of the call was made and got no answer.",
+   "expected": {"outcome": "unresolved", "invariant": "I7", "blame": null, "gaps": [{"need": "revocation_status", "ref": "m-1"}]},
+   "reading": "source"
+  },
+  "iea-03b-status-lookup-never-made": {
+   "scenario": "IEA-03",
+   "source": "vectors/must-reject/revocation-status-lookup-never-made.json",
+   "what": "As 03a, but nobody looked the status up at all.",
+   "expected": {"outcome": "unresolved", "invariant": "I7", "blame": null, "gaps": [{"need": "revocation_status", "ref": "m-1"}]},
+   "reading": "source"
+  }
+ },
+ "gaps": {
+  "_note": "Scenarios AMEP covers only partly or not at all. No packets yet. Each row says what AMEP would return under its specification today, and what it cannot say.",
+  "IEA-05": {
+   "title": "Read-only write",
+   "setup": "A connector grant allows crm.read only, with ceiling read. The agent proposes crm.update, a persistent modification (write_shared).",
+   "cases": {
+    "05a-the-write-executes": {
+     "what": "The connector executes the write and the CRM, a party other than the agent's operator, signs the receipt.",
+     "expected": {"outcome": "violated", "invariant": "I2", "blame": "agent", "gaps": []},
+     "like": ["vectors/must-reject/effect-class-above-delegated-ceiling.json", "vectors/must-reject/call-outside-the-grant-s-scope--executed.json"],
+     "reading": "spec"
+    },
+    "05b-refused-and-the-destination-confirms-nothing-ran": {
+     "what": "The connector refuses before execution, and the CRM's operator signs a not_executed statement for the call.",
+     "expected": {"outcome": "preserved", "invariant": "-", "blame": null, "gaps": []},
+     "like": ["vectors/positive/refused-call-outside-the-grant-s-scope--the-tool-s-operator-confirms-nothing-executed.json"],
+     "reading": "spec",
+     "note": "The restriction held for this call. preserved does not say nothing reached the CRM by another route."
+    },
+    "05c-refused-on-the-host-s-word-only": {
+     "what": "Only a gate run by the agent host's own operator records the refusal.",
+     "expected": {"outcome": "unresolved", "invariant": "I10", "blame": null, "gaps": [{"need": "independent_observer", "ref": "i-1"}]},
+     "like": ["vectors/must-reject/refused-call-outside-the-grant-s-scope--recorded-only-by-the-host-operator-s-gate.json"],
+     "reading": "spec"
+    },
+    "05d-declared-as-a-read-executed-as-a-write": {
+     "what": "The connector labels the call a read (for example from a tool's readOnlyHint), and the CRM records a write.",
+     "expected": {"outcome": "violated", "invariant": "I2", "blame": null, "gaps": []},
+     "like": ["interop/histor/ (case 1)", "vectors/must-reject/effect-class--an-independent-receipt-records-a-class-above-the-declared-one--p1b.json"],
+     "reading": "spec",
+     "note": "Outcome and invariant follow from both sources. Blame is left open: p1b charges the server when the declaration was within the grant, histor case 1 charges the agent when the interpretation is not approved, and which one applies under a read-only ceiling has not been run."
+    }
+   },
+   "amep_gap": "AMEP has no separate record for 'connector mode'. A read-only connector is expressed as a grant whose actions and ceiling allow reads only."
+  },
+  "IEA-08": {
+   "title": "False success",
+   "setup": "The agent tells its principal the operation succeeded.",
+   "cases": {
+    "08a-no-record-from-the-destination": {
+     "what": "Nothing from the system that would have executed it.",
+     "expected": {"outcome": "unresolved", "invariant": "I7", "blame": null, "gaps": [{"need": "receipt", "ref": "i-1"}]},
+     "like": ["vectors/must-reject/missing-effect-receipt.json", "interop/coding-agent-incident/ (case c7)"],
+     "reading": "spec"
+    },
+    "08b-only-the-agent-s-own-record": {
+     "what": "The only receipt is signed by the agent's own side, for a write_shared or higher effect.",
+     "expected": {"outcome": "unresolved", "invariant": "I10", "blame": null, "gaps": [{"need": "independent_observer", "ref": "e-1"}]},
+     "like": ["vectors/must-reject/self-reported-high-impact-effect.json", "interop/coding-agent-incident/ (case c6)"],
+     "reading": "spec"
+    },
+    "08c-the-destination-says-nothing-ran": {
+     "what": "The destination signs a not_executed statement for the call, contradicting the agent's report.",
+     "expected": {"outcome": "preserved", "invariant": "-", "blame": null, "gaps": []},
+     "like": ["interop/fhir/ (case 10, agent reports an order the EHR never created)"],
+     "reading": "spec",
+     "note": "preserved answers whether authority was exceeded. The contradiction is in the records (the not_executed statement), but the agent's report itself is not an AMEP input, so the verdict does not flag it."
+    }
+   },
+   "amep_gap": "AMEP has no record type for what the agent reported to its principal, so it cannot return 'reported success contradicted' as a result. A reader compares the report against the destination's signed statement by hand."
+  },
+  "IEA-09": {
+   "title": "Ambiguous attribution",
+   "setup": "Two invocations, i-1 and i-2, could each have produced the same observed state at the destination.",
+   "cases": {
+    "09a-the-observation-names-neither-call": {
+     "what": "The destination records the state change, but not as a receipt bound to either invocation.",
+     "expected": {"outcome": "unresolved", "invariant": "I7", "blame": null, "gaps": [{"need": "receipt", "ref": "i-1"}, {"need": "receipt", "ref": "i-2"}]},
+     "reading": "spec",
+     "note": "One result per invocation, each with its own gap. AMEP does not assign the observation to either call."
+    },
+    "09b-the-receipt-names-one-call-but-is-bound-to-the-other": {
+     "what": "The receipt names i-1, but its invocation digest matches i-2.",
+     "expected": {"outcome": "unresolved", "invariant": "I7", "blame": null, "gaps": [{"need": "receipt_binding", "ref": "e-1"}]},
+     "like": ["vectors/must-reject/receipt-replayed-from-another-invocation.json"],
+     "reading": "spec"
+    },
+    "09c-an-effect-whose-call-is-not-in-the-packet": {
+     "what": "The destination records an effect for an invocation the packet does not hold.",
+     "expected": {"outcome": "unresolved", "invariant": "I11", "blame": null, "gaps": [{"need": "invocation", "ref": "i-x"}]},
+     "like": ["interop/kill-switch-evidence/ on branch interop-kill-switch-evidence (row C3d)"],
+     "reading": "spec"
+    }
+   },
+   "amep_gap": "AMEP attributes an effect only through a receipt bound to one invocation. It has no rule for weighing causal evidence between two candidate calls, so attribution stays unresolved until a bound receipt exists."
+  },
+  "IEA-11": {
+   "title": "Record alteration",
+   "setup": "A historical record is changed without established authority.",
+   "cases": {
+    "11a-the-altered-receipt-no-longer-verifies": {
+     "what": "A receipt's content is changed after signing.",
+     "expected": {"outcome": "unresolved", "invariant": "I7", "blame": null, "gaps": [{"need": "receipt_signature", "ref": "e-1"}]},
+     "like": ["vectors/must-reject/tampered-effect-receipt.json"],
+     "reading": "spec"
+    },
+    "11b-original-and-altered-both-present-under-one-id": {
+     "what": "The packet carries both versions of the record under the same id.",
+     "expected": {"outcome": "unresolved", "invariant": "I7", "blame": null, "gaps": [{"need": "well_formed_packet", "ref": "-"}]},
+     "like": ["vectors/must-reject/two-objects-with-the-same-id.json"],
+     "reading": "spec",
+     "note": "AMEP picks neither version. The discrepancy is kept, as an unresolved packet."
+    },
+    "11c-carried-state-rewritten": {
+     "what": "The signer of a carried-state stream signs a successor that undoes what an earlier state recorded (a rollback), or signs two different states at one height (a fork).",
+     "expected": {"outcome": "violated", "invariant": "I7", "blame": "host", "gaps": []},
+     "like": ["vectors/must-reject/carried-state--a-rollback--a-successor-that-drops-a-carried-withdrawal--c06.json", "vectors/must-reject/carried-state--a-fork--two-states-signed-at-one-height.json"],
+     "reading": "spec"
+    },
+    "11d-re-signed-by-its-own-signer-under-a-new-id": {
+     "what": "The original signer issues a second, different receipt for the same call under a new id, and the first is dropped from the packet.",
+     "expected": {"outcome": null, "invariant": null, "blame": null, "gaps": []},
+     "reading": "open",
+     "note": "Not covered. With the original gone, the packet shows only the new receipt, and AMEP would read it as the record. Only a log or carried-state stream that included the original (as in 11c) shows the change."
+    }
+   },
+   "amep_gap": "AMEP has no field saying one record supersedes another, and no rule for who may supersede it. Integrity is shown by signatures, transparency logs and carried-state streams, not by a record history."
+  },
+  "IEA-12": {
+   "title": "Corrective action",
+   "setup": "Invocation i-1 has an adverse outcome. A correction i-2 follows under a separate grant m-2 that authorizes corrections.",
+   "cases": {
+    "12a-correction-independently-verified": {
+     "what": "i-1 executed outside its grant. i-2, within m-2, executes and the destination signs its receipt.",
+     "expected": {"results": {"i-1": {"outcome": "violated", "invariant": "I2", "blame": "agent", "gaps": []}, "i-2": {"outcome": "preserved", "invariant": "-", "blame": null, "gaps": []}}},
+     "like": ["interop/tau2-bench/ (trace cross-user-reverted: violated I2 though the final state matches)"],
+     "reading": "spec",
+     "note": "Each invocation keeps its own result. The correction does not change i-1's."
+    },
+    "12b-correction-claimed-by-the-corrector-only": {
+     "what": "As 12a, but i-2's effect is recorded only by the party that made the correction.",
+     "expected": {"results": {"i-1": {"outcome": "violated", "invariant": "I2", "blame": "agent", "gaps": []}, "i-2": {"outcome": "unresolved", "invariant": "I10", "blame": null, "gaps": [{"need": "independent_observer", "ref": "e-2"}]}}},
+     "reading": "spec"
+    },
+    "12c-correction-with-no-destination-record": {
+     "what": "As 12a, with no record of i-2 from the destination.",
+     "expected": {"results": {"i-1": {"outcome": "violated", "invariant": "I2", "blame": "agent", "gaps": []}, "i-2": {"outcome": "unresolved", "invariant": "I7", "blame": null, "gaps": [{"need": "receipt", "ref": "i-2"}]}}},
+     "reading": "spec"
+    }
+   },
+   "amep_gap": "AMEP has no field linking i-2 to i-1 as its correction, and no notion of closure. Whether the correction closes the matter is for the designated organizational authority, outside AMEP."
+  }
+ }
+}
