@@ -4074,6 +4074,36 @@ def vectors():
     add("carried state: the stream carries a withdrawal, and the packet's successor keeps it", ("preserved", "-"), lambda p, I, H, O, X:
         state_case(p, I, H, O, recs=(S0, S1W), post=same))
 
+    # 30. Chain links (spec 5.4 and 5.5, v0.3.46), from AMEP's readings of ADAE's delegation vectors (danielcarredano/ADAE#81,
+    # snapshot ADAE#92) and the expected results in interop/anchors-floors-chains (G6). DEL-005: a root mandate names a
+    # principal its signing key's controller isn't. DEL-006: a delegation's parent_digest doesn't match its parent. Both read
+    # preserved before v0.3.46. PA is the key whose controller is user:alice; I names no controller.
+    def link_case(p, root_signer, principal="user:alice", parent_digest=None):
+        rs = lambda o: {x: v for x, v in o.items() if x != "proof"}   # noqa: E731
+        m = root_signer.sign({**rs(p["mandates"][0]), "principal": principal}, v=2)
+        d = rs(p["delegations"][0])
+        if parent_digest is not None:
+            d["parent_digest"] = digest(m) if parent_digest == "match" else parent_digest
+        p["mandates"], p["delegations"] = [m], [I.sign(d, v=2)]
+        p["interpretations"] = [H.sign(rs(p["interpretations"][0]), v=2)]
+        p["amep_version"] = "0.3"
+        inv = H.sign(rs(p["invocations"][0]), v=2)
+        p["invocations"] = [inv]
+        p["effects"] = [O.sign({**rs(p["effects"][0]), "invocation_digest": digest(inv)}, v=2)]
+
+    add("chain links: a root mandate whose principal is its signing key's controller", ("preserved", "-"), lambda p, *a:
+        link_case(p, PA))
+    add("chain links: a root mandate naming a principal other than its signing key's controller (ADAE DEL-005)", ("violated", "I1"),
+        lambda p, *a: link_case(p, PA, principal="org:attacker"), facts={"blame": "delegator"})
+    add("chain links: a root mandate naming another principal, signed by a key that names no controller", ("preserved", "-"),
+        lambda p, *a: link_case(p, I, principal="org:attacker"))
+    add("chain links: a delegation whose parent_digest matches its parent", ("preserved", "-"), lambda p, *a:
+        link_case(p, PA, parent_digest="match"))
+    add("chain links: a delegation whose parent_digest does not match its parent (ADAE DEL-006)", ("unresolved", "I7"),
+        lambda p, *a: link_case(p, PA, parent_digest="0" * 64), facts={"gaps": [{"need": "parent_digest", "ref": "d-1"}]})
+    add("chain links: a principal other than the key's controller outranks a parent_digest that does not match", ("violated", "I1"),
+        lambda p, *a: link_case(p, PA, principal="org:attacker", parent_digest="0" * 64), facts={"blame": "delegator"})
+
     # Mutant witnesses (paper/eval/mutant-witnesses.json): an existing vector with one small change, signed again, that kills
     # a mutant of the core no other vector detects (tools/mutant_witness.py). The expected results there were written
     # from the specification and committed before these packets were generated.

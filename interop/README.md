@@ -54,6 +54,7 @@ Each entry says whether its data is **synthetic** (constructed for the example),
 | Example | What it shows | Data |
 |---|---|---|
 | [scitt/sag-ctr-trust-withdrawal](scitt/sag-ctr-trust-withdrawal/) | A live SAG-CTR Trust Withdrawal: deployments before, during and after it, judged on the time the withdrawal took effect. A joint SCITT test case with Dick Brooks and Steven Mih, published with consent. | real withdrawal, constructed deployments |
+| [anchors-floors-chains](anchors-floors-chains/) | Expected results first for v0.3.46: Bitcoin anchors as time evidence and what their not-after bound rests on, drand floors, when standing starts, chain links (ADAE DEL-005 and DEL-006) and the checkpoint digest a witnessing names. Covers a real sebbi.pro entry at four times. | constructed packets, a real SCITT entry |
 | [in-toto](in-toto/) | Signed verdicts as an attestation predicate, and completeness from Observed Effect records | Observed Effect corpus vectors |
 
 ## By standard or framework
