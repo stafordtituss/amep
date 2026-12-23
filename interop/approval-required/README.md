@@ -30,6 +30,11 @@ The approver's tool is the one place that knows whether a new yes is a retry or 
 | `q9` | a reissue bound to another effect | took effect | `unresolved` (I7), need `approval` |
 | `q10` | a reissue, then a third call cites the old approval | shown not executed | third call `violated` (I8) |
 | `q11` | nothing, and nothing is required | took effect | `preserved` (today's behaviour) |
+| `q12` | a second reissue of the same approval (a fork); the first reissue was used | shown not executed | third call `violated` (I8) |
+| `q12-control` | as `q12`, but the second replacement has no link | shown not executed | third call `preserved` (as `q7`) |
+| `q12b` | as `q12`, but the second reissue is never used | shown not executed | `preserved`: a fork alone isn't a finding |
+
+`q12`, `q12-control` and `q12b` are agent-handoff-contract's branching variation of `q10` ([comment](https://github.com/stafordtituss/amep/pull/222#issuecomment-7965772042)). They're numbered 12 because `q11` was taken. They add one sentence to the proposed `supersedes` rule: links join intents, so approvals linked directly or through an approval they both supersede are one intent, a fork as much as a chain.
 
 ## What it doesn't do
 
@@ -37,8 +42,20 @@ The approver's tool is the one place that knows whether a new yes is a retry or 
 - **It doesn't decide what the client does next.** Holding, querying the queue and reconciling stay operational, as in Draft 002.
 - **It doesn't stop the second effect.** Like every AMEP result, these judge the record afterwards. A gate that enforces exactly-once can use the same rules beforehand.
 
+## What today's verifiers say about q12
+
+[`probe/probe.mjs`](probe/probe.mjs) builds each `q12` case twice, signs it, and verifies it with the JS SDK; the same packets were run through the Python CLI and the TypeScript verifier (main at 50bc24c), which agree on every call.
+
+| Case | Expected | as proposed (mandate has `approval.required`) | `supersedes` only (no `approval.required`) |
+|---|---|---|---|
+| `q12` | third `violated` (I8) | every call `unresolved` (I7), `m-buyer: approval is malformed` | all `preserved` |
+| `q12-control` | all `preserved` | every call `unresolved` (I7), same reason | all `preserved` |
+| `q12b` | all `preserved` | every call `unresolved` (I7), same reason | all `preserved` |
+
+Two differences. Today `supersedes` is an unknown member and is ignored, so `q12` comes out `preserved`: the case the link exists to catch. And `approval` is already a grant member (`{by}`, 5.10.1, v0.3.28), which accepts no other key, so `approval: {required: [...]}` makes the mandate malformed. The spec text for `required` has to extend that member, `{by?, required?}`, not add a new one.
+
 ## Open questions
 
 - **Invariant for a missing required approval.** I2 follows the risk budget rule (an action outside what the grant allows without approval). Should it be I8 instead, as an approval failure?
 - **The superseded approval in the packet.** The link needs the earlier approval's signed form, to check that it's for the same effect. Is carrying it too heavy for a retry packet, or should the verifier state be able to carry it?
-- **Chains.** Should an approval be able to supersede one that itself superseded another, or must it name the original?
+- **Chains.** Should an approval be able to supersede one that itself superseded another, or must it name the original? `q12` leans towards the first: if links join intents, a chain and a fork both come out as one intent, and naming the original isn't needed.
