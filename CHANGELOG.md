@@ -11,6 +11,8 @@ A vector's `expect` could already pin `gaps` (v0.3.32), but a top-level `need`, 
 
 - **Spec 15.2.** Where `expect` has `need`, a Verifier passes only if one of the verdict's `gaps` has that `need`. The gap's `ref`, `cause` and other members are not compared, so an `ordering` gap can be named without pinning its bounds. No new value of `need`.
 - **Both reference verifiers' suite checks** (`verifier/python/amep_verifier.py --check`, `verifier/typescript/amep_verifier.mjs`) apply it. No vector, outcome or core source changes; the core suite (930) and the delegation-continuity folder (34) pass as before.
+- **The packages' own `check-suite`** (`packages/js`, `packages/python`) compared only the outcome and the deciding invariant. Both now also compare `need`, and the members Section 15.2 already names (`within_window`, `basis`, `with_notice`, `blame`, `blame_ref`, `gaps`), so all four suite runners apply the same rule.
+- **CI checks that a wrong pin fails.** `tools/expect_control.py` takes a vector that pins each of those members, gives the pin a wrong value, and requires all four runners to refuse it. For `need` it is `revoked-between-claim-and-commit-acceptance-only` with `ordering` in place of `receipt`.
 
 ## Verifying by hand: five inputs the page let through (unreleased, no suite change)
 

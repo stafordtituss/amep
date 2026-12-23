@@ -72,6 +72,9 @@ jobs:
       - name: Both verifiers agree on every result of all three suites (spec 10.5, 10.8)
         run: python -I tools/compare_verifiers.py
 
+      - name: A wrong pin in a vector's expect fails in all four suite runners (spec 15.2)
+        run: python -I tools/expect_control.py
+
       - name: Every claim member of the wrong form is refused, the same way, by both verifiers (spec 5.3)
         run: python -I tools/claim_type_check.py
 

@@ -11,13 +11,18 @@
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
-import { evaluate, evaluateText, verdict, approvalDigest, parseStrict } from "../src/core.mjs";
+import { evaluate, evaluateText, verdict, approvalDigest, canon, parseStrict } from "../src/core.mjs";
 import { sigOk, Key, ROLES } from "../src/node.mjs";
 import { VERSION, SPEC_VERSION } from "../src/index.mjs";
 import { statement, signEnvelope, svrStatement } from "../src/verdict.mjs";
 
 const EXIT = { preserved: 0, violated: 1, unresolved: 2 };
 const load = p => parseStrict(readFileSync(p === "-" ? 0 : p, "utf8"));   // spec 12.1: strict number literals
+// spec 15.2: outcome and deciding invariant, plus whatever else the vector's `expect` pins. `need` passes when one of the
+// verdict's gaps has that need; the gap's ref and bounds are not compared.
+const meets = (r, expect) => r.outcome === expect.outcome && r.invariant === expect.invariant &&
+  ["within_window", "basis", "with_notice", "blame", "blame_ref", "gaps"].every(m => !(m in expect) || canon(r[m] ?? null) === canon(expect[m])) &&
+  (!("need" in expect) || (r.gaps ?? []).some(g => g.need === expect.need));
 const roleList = s => (s || "").split(",").filter(Boolean);
 
 function run(argv) {
@@ -55,7 +60,7 @@ function run(argv) {
       for (const sub of ["positive", "must-reject"]) for (const f of readdirSync(join(dir, sub)).filter(f => f.endsWith(".json")).sort()) {
         const v = load(join(dir, sub, f)); const st = v.state ? structuredClone(v.state) : {};
         const r = verdict(v.packet_text !== undefined ? evaluateText(v.packet_text, keys, sigOk, [], st) : evaluate(v.packet, keys, sigOk, [], st));
-        n++; if (r.outcome === v.expect.outcome && r.invariant === v.expect.invariant) ok++; else console.log(`FAIL ${sub}/${f}: got ${r.outcome}/${r.invariant} (${r.reason})`);
+        n++; if (meets(r, v.expect)) ok++; else console.log(`FAIL ${sub}/${f}: got ${r.outcome}/${r.invariant} (${r.reason})`);
       }
       console.log(`amep ${VERSION} agrees with expected outcomes on ${ok}/${n} vectors`);
       return ok === n && n ? 0 : 1;

@@ -76,6 +76,14 @@ def cmd_verify(a):
     return EXIT[v.outcome]
 
 
+def _meets(r, expect):
+    # spec 15.2: outcome and deciding invariant, plus whatever else the vector's `expect` pins. `need` passes when one of
+    # the verdict's gaps has that need; the gap's ref and bounds are not compared.
+    return (r.outcome, r.invariant) == (expect["outcome"], expect["invariant"]) and \
+        all(getattr(r, m) == expect[m] for m in ("within_window", "basis", "with_notice", "blame", "blame_ref", "gaps") if m in expect) and \
+        ("need" not in expect or any(g.get("need") == expect["need"] for g in (r.gaps or [])))
+
+
 def cmd_check_suite(a):
     keys = _load(os.path.join(a.dir, "keys.json"))
     n = ok = 0
@@ -87,7 +95,7 @@ def cmd_check_suite(a):
             r = verdict(evaluate_text(v["packet_text"], keys, state=v.get("state")) if "packet_text" in v
                         else evaluate(v["packet"], keys, state=v.get("state")))
             n += 1
-            if (r.outcome, r.invariant) == (v["expect"]["outcome"], v["expect"]["invariant"]):
+            if _meets(r, v["expect"]):
                 ok += 1
             else:
                 print(f"FAIL {sub}/{f}: got {r.outcome}/{r.invariant} ({r.reason})")
