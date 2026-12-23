@@ -411,6 +411,6 @@ schemas["keyset"] = {
                                     "properties": {"required": {"type": "boolean"}, "by": {"description": "Keys or groups with standing to revoke or to vouch for this grant (spec 5.12.5, v0.3.23).", "oneOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}]}, "since": {"$ref": C + "time"}}}}}}
 os.makedirs(out, exist_ok=True)
 for name, s in schemas.items():
-    with open(os.path.join(out, name + ".json"), "w") as f:
+    with open(os.path.join(out, name + ".json"), "w", encoding="utf-8") as f:
         json.dump(s, f, indent=1)
 print(f"wrote {len(schemas)} schemas")
