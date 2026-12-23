@@ -126,6 +126,15 @@
   "operator": "op:authority-d.example",
   "clock_skew": 1
  },
+ "observer-controlled-by-agent": {
+  "kid": "observer-controlled-by-agent",
+  "alg": "Ed25519",
+  "x": "5c2150eb7961c2511e1f09158fe18130c6f143745656a12b99db097546d7da44",
+  "roles": [
+   "observer"
+  ],
+  "controller": "agent:assistant-1"
+ },
  "bank-observer-1": {
   "kid": "bank-observer-1",
   "alg": "Ed25519",

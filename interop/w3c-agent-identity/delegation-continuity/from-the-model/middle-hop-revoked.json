@@ -1,7 +1,7 @@
 {
  "name": "middle-hop-revoked",
  "question": "A delegates to B (d-1), B to C (d-2). C's call under d-2 is claimed at t=10, d-1, the middle hop, is revoked at t=15 while H's mandate stays in force, and T commits the write at t=20. Was the authority in force when the effect was committed?",
- "aria": "§7 revocation is terminal and propagates down the chain; AMEP §5.12.9 (cascade)",
+ "aria": "§7 revocation is terminal and propagates down the chain; AMEP §5.12.9 (cascade). Only T's commit came after the revocation, so it is blamed on the server (AMEP 10.5.1, suite v0.3.35, stafordtituss/amep#168)",
  "model": {
   "source": "mattdfuchs/agent-action-model",
   "statement": null,
@@ -10,7 +10,7 @@
  "expect": {
   "outcome": "violated",
   "invariant": "I6",
-  "blame": "agent"
+  "blame": "server"
  },
  "packet": {
   "mandates": [

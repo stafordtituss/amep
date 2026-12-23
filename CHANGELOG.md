@@ -10,9 +10,26 @@ Specification drafts, conformance-suite versions and package versions are listed
 A vector's `expect` could already pin `gaps` (v0.3.32), but a top-level `need`, as the two acceptance-only vectors of `interop/w3c-agent-identity/delegation-continuity` carry, was never read: a verifier returning any gap, or none, passed them. Raised on w3c-cg/agent-identity#8, where the delegation-continuity folder writes `need` for some unresolved cases and could pin it for the rest.
 
 - **Spec 15.2.** Where `expect` has `need`, a Verifier passes only if one of the verdict's `gaps` has that `need`. The gap's `ref`, `cause` and other members are not compared, so an `ordering` gap can be named without pinning its bounds. No new value of `need`.
-- **Both reference verifiers' suite checks** (`verifier/python/amep_verifier.py --check`, `verifier/typescript/amep_verifier.mjs`) apply it. No vector, outcome or core source changes; the core suite (930) and the delegation-continuity folder (34) pass as before.
+- **Both reference verifiers' suite checks** (`verifier/python/amep_verifier.py --check`, `verifier/typescript/amep_verifier.mjs`) apply it. No vector, outcome or core source changes; the core suite (933, with stafordtituss/amep#187 merged) and the delegation-continuity folder (34) pass as before.
 - **The packages' own `check-suite`** (`packages/js`, `packages/python`) compared only the outcome and the deciding invariant. Both now also compare `need`, and the members Section 15.2 already names (`within_window`, `basis`, `with_notice`, `blame`, `blame_ref`, `gaps`), so all four suite runners apply the same rule.
 - **CI checks that a wrong pin fails.** `tools/expect_control.py` takes a vector that pins each of those members, gives the pin a wrong value, and requires all four runners to refuse it. For `need` it is `revoked-between-claim-and-commit-acceptance-only` with `ordering` in place of `receipt`.
+
+## Blame for an effect after a revocation when the call came before it (suite v0.3.35, unreleased)
+
+Proposed as suite v0.3.35 and now built on suite v0.3.43, merged from main; the number v0.3.35 was kept for it. From Kai Karlstrom's review (stafordtituss/amep#168), after his harness run of the W3C delegation-continuity vectors (w3c-cg/agent-identity#8).
+
+- **One test for "the agent's own" (5.12.8 and blame).** From Kai Karlstrom's review of 76571c9: the admission rule of 5.12.8 and the blame rule used different tests, so one verdict could trust a record as the agent's admission and then use it to blame the server. Both now use the signing key: the invocation's key, or a key whose `controller` is the actor. `observed_by` no longer makes a record the agent's (the key decides, 5.8.1 rule 3), and a key that only shares the agent's operator is that operator's word (`supplier_honest`). Two vectors change: `time--the-actor-s-own-receipt-after-the-revocation--its-clock-bound-stated` (basis now `supplier_honest:op:agent-t.example`, blame `server` as before) and `blame--the-call-before-the-revocation--the-effect-after-it--observed-by-the-agent-itself` (blame `agent` → `server`). No outcome or invariant changes.
+- **Spec 5.12 rule 1 and 10.5.1, blame.** Blame names the party whose own signed record is the first to depart from authority, as 10.5.1 already said. Where the call came before a revocation and only an effect came after it, that record is the effect's, so blame is `server`, not `agent`.
+  - **The agent's own record.** Blame stays `agent` only where the effect record is the agent's own: signed by the invocation's key, naming the invocation's `actor` in `observed_by`, or signed by a key whose `controller` is the `actor`.
+  - **A shared operator alone doesn't move it.** It says who runs the key, not who could stop the commit.
+  - **Notice doesn't move it either.** No AMEP record lets an agent withdraw a call already in flight.
+  - **No blame** where the call's own order against the revocation rests only on the default clock bound.
+- **Spec 5.12.9 rule 1** (middle hops) says the same.
+- **One function for the test (Kai Karlstrom's optional point).** The I6 blame now calls `actor_own` (Python) and `actorOwn` (JavaScript), the function 5.12.8's admission uses, instead of repeating its key test. No verdict changes: the same 933 results with and without it.
+- **Merged with main at v0.3.43.** No conflict in either core. Two vectors from v0.3.33, `time-bounds--the-issuer-s-stated-time-governs--and-the-effect-came-after-it` and `time-bounds--the-registration-governs--and-the-effect-came-after-it`, are among the seven that move to `server`.
+- **Suite v0.3.35:** with v0.3.43 merged in, 933 core vectors (229 positive, 704 must-reject). 3 are new (`blame--*`), and 8 pin their `blame`: seven move from `agent` to `server`, and one pins none. No outcome or deciding invariant changes. `keys.json` gains one key.
+- **`interop/w3c-agent-identity/delegation-continuity`:** `revoked-between-claim-and-commit` and `middle-hop-revoked` now expect `blame: server`.
+- **Both reference verifiers and the browser build.** **Regenerated:** the site, the MCP bundle, and `interop/verdict-record/` (974 records).
 
 ## Verifying by hand: five inputs the page let through (unreleased, no suite change)
 

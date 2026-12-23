@@ -1599,8 +1599,11 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
         return DEFAULT_CLOCK_SKEW if operator_of(o) is not None else 0
 
     def actor_own(o, inv):
-        return o is inv or same_key(o, inv) or actor_side(o, inv) or (
-            isinstance(inv.get("actor"), str) and bool(inv["actor"]) and o.get("observed_by") == inv["actor"])
+        # spec 5.12.8 (v0.3.35, Kai Karlstrom's review of #187): a record is the actor's own by its signing key, the
+        # invocation's or one whose controller is the actor. Not by observed_by (the key decides, 5.8.1 rule 3), and not by a
+        # shared operator: blame (5.12 rule 1) uses the same test, so an admission can't then be used against another party.
+        return o is inv or same_key(o, inv) or (
+            isinstance(inv.get("actor"), str) and bool(inv["actor"]) and controller_of(o) == inv["actor"])
 
     def revoker_side(o, rec):
         op = operator_of(rec)
@@ -1696,7 +1699,7 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
             pass
     # approval id -> (invocation id, body digest) of its first use, including uses in earlier packets
     approval_use: dict[str, tuple] = {k: tuple(v) for k, v in state.get("approvals_used", {}).items()}
-    ctx = {"anchors_of": anchors_of, "own_skew": own_skew, "segment_results": {}, "anchored_order": anchored_order, "effective_bound": effective_bound, "logged_before": logged_before, "registrations": registrations, "revoker_side": revoker_side, "actor_own": actor_own, "clock_basis": clock_basis, "bases": {},
+    ctx = {"anchors_of": anchors_of, "own_skew": own_skew, "segment_results": {}, "anchored_order": anchored_order, "effective_bound": effective_bound, "logged_before": logged_before, "registrations": registrations, "revoker_side": revoker_side, "actor_own": actor_own, "controller_of": controller_of, "clock_basis": clock_basis, "bases": {},
            "attested_independent": attested_independent, "same_key": same_key, "verified_cps": verified_cps, "cp_by_digest": cp_by_digest,
            "equivocating": equivocating, "witnessed": witnessed, "leaf_of": leaf_of, "inclusion_of": inclusion_of, "included": included, "bound_decision": bound_decision,
            "key_of_obj": key_of_obj, "kid_of": lambda o: kid_of(o, v03),
@@ -3644,7 +3647,21 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
             {"id": rid, "chain": [n["id"] for n in chain], "holders": [holder_of(n) for n in chain], "actor": inv.get("actor"),
              "revoked": [(r_t, target, rec) for r_t, target, why, rec in revoked_at if why != "status shows the root grantor's standing ended"]})
 
+    # spec 10.5.1 and 5.12 rule 1 (v0.3.35), stafordtituss/amep#168, from Kai Karlstrom's review: blame names the party whose
+    # own signed record is the first to depart from authority. Where the call was within it and only an effect came after the
+    # revocation, that record is the effect's: the server's, unless the effect record is the agent's own (the call's key,
+    # observed_by naming the actor, or a key whose controller is the actor). A shared operator alone doesn't make it the
+    # agent's. Where the call's own order against a revocation was left open, no blame is assigned.
+    call_open = []
+
     def liveness(t, what, timed):
+        def i6_blame():
+            if timed is inv:
+                return "agent"
+            if call_open:
+                return None
+            # the same test as 5.12.8's admission (actor_own), so one record can't be the agent's there and not here
+            return "agent" if ctx["actor_own"](timed, inv) else "server"
         for r_t, target, why, rec in sorted(revoked_at, key=lambda x: x[:3]):
             w = _revocation_window(by_id[target])
             # spec 5.12.11 (v0.3.33): a grant may say which time a revocation of it takes effect at: its stated time
@@ -3667,10 +3684,13 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
             dec = ctx["anchored_order"](t, timed, rec, r_t, w, inv, eff)
             if dec is not None:
                 res, basis, gap = dec
-                _check(res == "violated", "violated", "I6", f"{why} before {what}, on time evidence", blame="agent", basis=basis)
+                _check(res == "violated", "violated", "I6", f"{why} before {what}, on time evidence", blame=i6_blame(), basis=basis)
                 if res == "before":
                     ctx["bases"].setdefault(rid, set()).update(basis)
-                elif ctx["pending_status"] is None:
+                    continue
+                if timed is inv:
+                    call_open.append(target)
+                if ctx["pending_status"] is None:
                     ctx["pending_status"] = Stop("unresolved", "I6", f"{why}: the time evidence leaves {what} and the revocation overlapping, so the order is not established",
                                                  need="ordering", ref=target, order=gap, basis=basis)
                 continue
@@ -3693,6 +3713,8 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
             # skew the keys could still declare would reverse it. Deferred like a missing status (spec 5.12 rule 3), so a
             # violation the evidence shows elsewhere still decides.
             held = separate and basis == "default" and abs(t - (r_t + w)) <= ctx["skew_reach"](rec, timed)
+            if held and timed is inv:
+                call_open.append(target)
             if held and ctx["pending_status"] is None:
                 before = t < r_t + w
                 ctx["pending_status"] = Stop("unresolved", "I6", f"{why}: {what} is ordered {'before' if before else 'after'} it only by "
@@ -3716,13 +3738,15 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
                 # spec 5.12.8 (v0.3.25): an order that rests only on a time from the revoker's own operator, which gains from a
                 # later action, is not established. The actor's own record of a later time is an admission and still decides.
                 if ctx["v03"] and ctx["revoker_side"](timed, rec) and not ctx["actor_own"](timed, inv):
+                    if timed is inv:
+                        call_open.append(target)
                     if ctx["pending_status"] is None:
                         op = ctx["operator_of"](rec)
                         ctx["pending_status"] = Stop("unresolved", "I7", f"{why} before {what} only on the time of a key of {op}, the revoker's own operator, "
                                                      "which gains from a later action: a time from an instrument independent of it is needed",
                                                      need="witnessed_time", ref=target, order={"supplier": op}, basis=[f"supplier_honest:{op}"])
                     continue
-                _check(True, "violated", "I6", f"{why} before {what}", blame="agent", basis=ctx["clock_basis"](timed, rec, inv))
+                _check(True, "violated", "I6", f"{why} before {what}", blame=i6_blame(), basis=ctx["clock_basis"](timed, rec, inv))
 
     # spec 5.12 rule 3 (v0.3.9), stafordtituss/amep#68, from Agent Receipts' grounded-tier corpus (agent-receipts/obsigna#1207):
     # a status can only show authority revoked, never restore it. So a missing status doesn't stop the evaluation: it is
