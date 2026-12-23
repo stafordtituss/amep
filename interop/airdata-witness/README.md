@@ -4,13 +4,16 @@ AIRDATA is Justin Dobson's witness network at [sebbi.pro](https://sebbi.pro/aird
 
 This folder holds a second witness node, `node.py`, written from the published spec alone. Its author did not fetch, read or look at the published node (`https://sebbi.pro/airdata/node.py`) at any point. The point is the same as for AMEP's own reference verifiers: two implementations written apart from one text find the places where the text can be read two ways, and one implementation can't.
 
-That worked. The first version of this node, written against spec 1.2.0, listed 21 places where the spec could be read more than one way. Spec 1.3.0 answers them as numbered rules, rule N for question N below, and adds `edge_ok`, a way to refuse a job, a way to stop without taking another job, protocol versions, and an endpoint for checking a node offline. The node now implements protocol `airdata/1.3`, and it gives the service's own answers on three live segments.
+That worked. The first version of this node, written against spec 1.2.0, listed 21 places where the spec could be read more than one way. Spec 1.3.0 answers them as numbered rules, rule N for question N below, and adds `edge_ok`, a way to refuse a job, a way to stop without taking another job, protocol versions, and an endpoint for checking a node offline. With 1.3 the node gave the service's own answers on three live segments.
+
+Protocol `airdata/1.4` (spec 1.5.0) signs every witness job: the service's Ed25519 statement names the job, the segment, the block range, a digest of the exact payload, `prev_audit_hash`, the issue time and the hourly Bitcoin checkpoint. The node now implements `airdata/1.4`, and it closes the three gaps Tiago Pinto found in the published 1.4 node itself: it verifies the signature rather than only the statement text, it requires every `prev_hash` to be a hash (`GENESIS` only in block 1) so two payloads can't share one digest, and its format checks reject a trailing newline. It also keeps every statement, records an equivocation when two validly signed statements for one segment carry different digests, and can re-check its whole record offline (`--verify-statements`). See "Protocol 1.4" below.
 
 Thanks to Justin Dobson for AIRDATA, for publishing the spec as data, for answering questions about it by email, and for 1.3, which answers all 21 questions in the spec itself.
 
 ## What it was written from
 
-- `spec-snapshot.json`: a byte-for-byte copy of `https://sebbi.pro/x/airdata/spec` (AIRDATA spec version 1.3.0, protocol `airdata/1.3`), fetched on 20 December 2026 at 19:09:49 UTC (the response's `Date`) with a plain HTTPS GET, following no redirects. 9589 bytes, SHA-256 `2adba7b278ec35108aea41200e3fe85f3a3c1376b3756243391de6b7a1f3fb3f`. It replaces the 1.2.0 snapshot (fetched the same day at 17:57:22 UTC, SHA-256 `ef6c65b2a3a60a2cdfe1b8bd86d5ce8ca1f02fe0583735f2911b8263382cfcb0`), which stays in this folder's git history.
+- `spec-snapshot.json`: a byte-for-byte copy of `https://sebbi.pro/x/airdata/spec` (AIRDATA spec version 1.5.0, protocol `airdata/1.4`), fetched on 23 December 2026 at 18:23:52 UTC (the response's `Date`) with a plain HTTPS GET, following no redirects. 15089 bytes, SHA-256 `7e8aade437af1ef276000eb7924fbd531866afc15b2d049046651d249ec823d5`. Earlier snapshots (1.2.0 and 1.3.0, SHA-256 `2adba7b278ec35108aea41200e3fe85f3a3c1376b3756243391de6b7a1f3fb3f`) stay in this folder's git history.
+- `key-snapshot.json`: a byte-for-byte copy of `https://sebbi.pro/x/airdata/key`, fetched the same way at 18:23:53 UTC, 793 bytes, SHA-256 `d6597ed9900ae303f40183d3f2bc06d9eeff1d06ce457ee215bf6d71827a3c9e`. Its `public_key_hex`, `cfa906f76a06185b9a7cdb5f98a70a14c5234b7d61b74ec6733a9a524d88bf57`, is the key Justin Dobson gave by email on 22 December, and it is pinned in `node.py` as `SERVICE_PUBLIC_KEY`.
 - An email from Justin Dobson of the same day, describing the protocol before the spec went to 1.2.0. Where the two differ, the node follows the spec. The differences are listed at the end.
 - For signing: AMEP's own `witnessing` record (spec/amep-v0.2.md, Section 5.12.11) and proof input (Section 12.2).
 
@@ -20,12 +23,12 @@ For a witness job it checks every block is `[id, prev_hash, audit_hash]` with an
 
 - `root`: the RFC 6962 Merkle tree hash over the blocks in order, with leaf = SHA-256(0x00, id as 8 bytes big-endian, audit_hash as 32 bytes) and node = SHA-256(0x01, left, right). It is computed bottom-up; the tests check it against the RFC's recursive definition for 0 to 39, 127, 255, 256, 257 and 300 leaves, and against the published RFC 6962 vectors for 0 to 8 leaves.
 - `links_ok`: every block's `prev_hash` equals the previous block's `audit_hash`, inside the segment.
-- `edge_ok`: the first block's `prev_hash` equals `payload.prev_audit_hash`, and true when that is null (segment 0). It is sent only when the job carries `prev_audit_hash`, since rule 1 makes it optional and checks it if sent.
+- `edge_ok`: the first block's `prev_hash` equals `payload.prev_audit_hash`. For segment 0, which has no block before it, it is true. On any other segment it is not sent when `prev_audit_hash` is null or missing (rule 26).
 - `ids_ok`: exactly 256 blocks, with ids exactly `first_block, first_block + 1, ..., last_block`.
 - `remembered_root`: the first root this node ever returned for this segment, or null.
 - `blocks`: the number of blocks hashed.
 
-Every request carries `protocol: "airdata/1.3"`, and every response's `protocol` is checked: a newer minor version is logged and the node keeps answering (a minor change only adds checks), a different major version stops it (a major change alters answers), and a missing one is logged.
+Every request carries `protocol: "airdata/1.4"`, and every response's `protocol` is checked: a newer minor version is logged and the node keeps answering (a minor change only adds checks), a different major version stops it (a major change alters answers), and a missing one is logged.
 
 A job it won't answer (a file job, a job of an unknown kind, a malformed witness job) is refused with `refuse: {job_id, reason}` on the next work call, which by rule 5 does not count against trust. With `--max-jobs N`, or on Ctrl-C, the last answer (or refusal) goes in with `no_next: true`, so no job is left to expire. It waits `wait_seconds` between calls (at least 1 s), and warns if that would reach its own online window, which it takes from the join response's `online_window_seconds` or else works out as 45 s or 1.5 times its gap, whichever is longer.
 
@@ -47,12 +50,32 @@ What it will not do:
 - It never executes, imports or evaluates anything it receives. A job is hashed and nothing else.
 - It joins as `witness_only: true` and refuses every file job, and any job of an unknown kind. It fetches no files at all. `file_url_allowed` and `file_size_allowed` still implement rule 17, so the refusal can say whether the path would have been allowed, and so the rule is tested.
 
+## Protocol 1.4
+
+Before answering a witness job the node checks, in this order, and refuses the job (rule 5) at the first failure:
+
+- the job is well formed: integer `job_id`, `segment`, `first_block` and `last_block`; each block an integer id and two 64-character lowercase hex hashes, with `GENESIS` allowed only as block 1's `prev_hash`; `prev_audit_hash` null, missing, or such a hash. Every format check is a full match, so a trailing newline never passes;
+- `ref` is `payload.segment` as text, and the payload is exactly 256 blocks from segment x 256 + 1 (segment 0 carries no `prev_audit_hash`);
+- the statement's Ed25519 signature verifies, over the statement's UTF-8 bytes, with the pinned service key, and the signature is 128 lowercase hex;
+- the statement is byte for byte the text the node rebuilds from the job (`key.statement_format`, with `payload_digest` = SHA-256 over `'<id> <prev_hash> <audit_hash>\n'` per block and `-` for a null or missing `prev_audit_hash`), taking only `issued` and `anchor` from the statement itself;
+- the segment hasn't been stopped, and no statement it keeps for the same segment names another payload digest.
+
+Each accepted statement goes into `statements.jsonl` and is kept with its root in `roots.jsonl`. If a new, validly signed statement names a segment that already has one with another payload digest, the node writes an `equivocation` record to `evidence.jsonl` holding both statements and signatures, refuses the job, and refuses every later job for that segment. A valid signature over a statement that doesn't match its payload is kept as a `statement_mismatch` record, with the blocks as served. Refusals send only a fixed reason (plus an exception's type name); the detail stays in the local evidence file.
+
+`edge_ok` is true for segment 0 and is not sent at all when `prev_audit_hash` is null or missing on any other segment (rule 26). File jobs are refused whatever the service sends (rule 20). `roots.jsonl` and `statements.jsonl` are rewritten atomically on every append; if either, or `evidence.jsonl`, can't be read in full, `--run` stops (exit 5) before sending anything. `wait_seconds` is clamped to 1 to 3600 s. Redirects are refused, as before. `--run` needs `cryptography`, since without it no statement can be verified.
+
+`python3 -I node.py --verify-statements --data-dir DIR [--service-key HEX]` re-checks the record offline, so anyone given the data directory can audit it: every kept statement and every root that carries one must verify with the key, be well formed, and match the stored blocks (`segments/`, which must hash to their names), and each root must be the root of those blocks. It lists every equivocation among the valid statements and re-verifies each equivocation record. Roots from before 1.4 carry no statement and are counted, not failed. Exit 0 when the record is consistent, 4 when not.
+
+The vectors in `fixtures/vectors-1.4.json` were written before the node was changed, by `make_vectors_14.py`, which computes the statements, digests and roots without `node.py` and signs with a test key derived from a fixed text (not the service key), so the file regenerates byte for byte. Each vector names its outcome: a valid statement; a bad signature; a digest mismatch; a statement for another job; an extra newline after the statement; a non-hex `prev_hash`; `GENESIS` in block 1 (answered) and in block 2 (refused); trailing newlines in an `audit_hash` and in `prev_audit_hash`; a non-integer id; a wrong segment range; `ref` differing from `payload.segment`; a file job; a missing `prev_audit_hash` on segment 0 (edge_ok true) and on segment 5 (no edge_ok); an equivocating pair followed by the first history again; and a redirect. `test_v14.py` runs them all.
+
+One thing the spec doesn't say: the form of `<anchor>`. The node takes any non-empty line without control characters there and does not check it against the hourly checkpoint.
+
 ## Running it
 
-Standard library only; Python 3.9 or later. Signing uses `cryptography` if it is there.
+Python 3.9 or later. `cryptography` is needed to take jobs (Ed25519) and for `--sign`; dry runs and the tests that don't verify signatures run without it.
 
 ```
-python3 -I interop/airdata-witness/test_node.py -v
+python3 -I -m unittest discover -s interop/airdata-witness -v
 python3 -I interop/airdata-witness/node.py --dry-run interop/airdata-witness/fixtures/segment-297.json --data-dir /tmp/airdata-dry --sign
 python3 -I interop/airdata-witness/node.py --check-audit BLOCK.json
 ```
@@ -64,6 +87,7 @@ On the live network (joining creates an identity on sebbi.pro, and `leave` ends 
 ```
 python3 -I interop/airdata-witness/node.py --join --name my-node --per-min 6 --data-dir ~/airdata-node    # saves identity.json, mode 0600
 python3 -I interop/airdata-witness/node.py --run --max-jobs 20 --sign --data-dir ~/airdata-node
+python3 -I interop/airdata-witness/node.py --verify-statements --data-dir ~/airdata-node                 # offline
 python3 -I interop/airdata-witness/node.py --leave --data-dir ~/airdata-node
 ```
 
@@ -87,7 +111,7 @@ All twelve values match, and no evidence record was written. The payloads are in
 
 The 1.2.0 version of this README asked these. 1.3.0 answers question N with rule N. "Still open" is what this node still had to choose.
 
-1. **The first block's link.** Answered by rule 1: `links_ok` is inside the segment only; the job carries `prev_audit_hash`, and the node sends `edge_ok`. Still open: a null `prev_audit_hash` on a segment other than 0 gives `edge_ok: true` by the letter of the rule; the node answers that way and writes a local record.
+1. **The first block's link.** Answered by rule 1: `links_ok` is inside the segment only; the job carries `prev_audit_hash`, and the node sends `edge_ok`. From 1.4 (rule 26), a null `prev_audit_hash` on a segment other than 0 means `edge_ok` is not sent; the node writes a local record.
 2. **Segments that are not 256 blocks.** Answered by rule 2: only full segments are issued, and any other count makes `ids_ok` false. Still open: does a `first_block` other than segment x 256 + 1 (with 256 blocks running unbroken) also make `ids_ok` false? The rule only says so for the count. The node keeps `ids_ok` to the count and the run, and writes a local record.
 3. **`ids_ok` in odd cases.** Answered by rule 3, as this node already assumed.
 4. **Malformed blocks.** Answered by rule 4: refuse the job and keep a local record. The node does both. It applies the same check to `prev_audit_hash`, which rule 4 doesn't mention.
@@ -103,7 +127,7 @@ The 1.2.0 version of this README asked these. 1.3.0 answers question N with rule
 14. **Pacing.** Answered by rule 14: wait `wait_seconds`; the online window is 45 s, or 1.5 times the node's own gap if slower, and the join response gives it. Still open: the spec's join example doesn't show the field. The node reads `online_window_seconds` and otherwise works the window out.
 15. **Stopping.** Answered by rule 15: `no_next: true`, and `leave` ends the identity for good. The node uses `no_next` when it stops and never calls `leave` unless asked.
 16. **The token.** Answered by rule 16: never rotated; lost means join again. As assumed, it stays in `identity.json`, mode 0600, and is never printed.
-17. **File addresses.** Answered by rule 17: a path only, never a full URL, and 50 MB is a rule. The node now refuses full URLs. Still open: is 50 MB 50,000,000 bytes or 50 MiB? The node uses 50,000,000, the stricter reading. And rule 17 says to refuse `.` and `..` "also percent-encoded"; the node also refuses a percent-encoded `@`, backslash or control character, a `#`, and a space.
+17. **File addresses.** Answered by rule 17: a path only, never a full URL, and 50 MB is a rule. The node now refuses full URLs. Rule 30 later settled the cap at 52,428,800 bytes (50 MiB), which the node uses. And rule 17 says to refuse `.` and `..` "also percent-encoded"; the node also refuses a percent-encoded `@`, backslash or control character, a `#`, and a space.
 18. **Versions.** Answered by rule 18 and `versioning`: every response carries `protocol`, a node sends its own, minor for new checks, major for changed answers. The node follows that.
 19. **What the root covers.** Answered by rule 19: a confirmation means the segment is the one the service committed to and hasn't changed since this node first saw it. The trust-on-first-witness window is closed separately, by each hour's checkpoint in Bitcoin (`https://sebbi.pro/x/notary/bundle?block=N`). This node doesn't check that bundle.
 20. **`witness_only` echo.** Answered by rule 20: refuse file jobs anyway and report it. Still open: report it to whom? The node writes a local record and adds the fact to every file-job refusal reason, so the service sees it too.
@@ -127,7 +151,9 @@ The email was written before spec version 1.2.0 went live. The node follows the 
 ## Files
 
 - `node.py`: the node.
-- `test_node.py`: 41 tests, standard library only, no network.
-- `spec-snapshot.json`: the 1.3.0 spec as fetched.
+- `test_node.py`: 41 tests, no network (one needs `cryptography`).
+- `test_v14.py`: 20 tests for protocol 1.4: every vector, the equivocation record, `--verify-statements` and the housekeeping. The redirect test uses a server on 127.0.0.1 that it starts itself.
+- `make_vectors_14.py`, `fixtures/vectors-1.4.json`: the 1.4 vectors and their expected outcomes.
+- `spec-snapshot.json`, `key-snapshot.json`: the 1.5.0 spec and the service key page as fetched.
 - `fixtures/segment-1.json`, `segment-100.json`, `segment-297.json`: three live segment payloads.
 - `fixtures/window-76147-76148.json`: the two blocks from the anchored receipt.

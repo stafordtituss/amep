@@ -6,16 +6,24 @@ AIRDATA is Justin Dobson's witness network at sebbi.pro. A witness node is hande
 link up inside the segment (links_ok), whether the first block links to the segment before (edge_ok), whether the ids
 run unbroken (ids_ok), and the first root it ever returned for the same segment (remembered_root). This node was
 written without reading the published node (https://sebbi.pro/airdata/node.py), so that the two can be compared.
-It implements protocol airdata/1.3 (spec version 1.3.0).
+It implements protocol airdata/1.4 (spec version 1.5.0).
 
-Standard library only. Signing witnessed roots as AMEP `witnessing` records needs the `cryptography` package and is
-skipped if it is missing.
+From 1.4 every witness job carries a statement signed by the service with Ed25519 (rule 22). This node verifies the
+signature with the service key pinned below, rebuilds the statement from the job and refuses the job unless the two
+are the same bytes, keeps every statement it accepts in statements.jsonl and with its root, and stops witnessing a
+segment once it holds two validly signed statements for it with different payload digests (an "equivocation"
+evidence record holds both). It also requires prev_hash to be 64 lowercase hex ("GENESIS" only in block 1), and its
+format checks reject a trailing newline.
+
+Standard library, plus the `cryptography` package for Ed25519. Without it the node computes dry runs but will not
+take live jobs, since it could not verify their statements.
 
     python3 -I node.py --dry-run SEGMENT.json [--data-dir DIR] [--sign]   compute locally, no network
     python3 -I node.py --check-audit BLOCK.json                           recompute a block's audit_hash, no network
     python3 -I node.py --join [--name N] [--region R] [--per-min K]       join as a witness-only node (network)
     python3 -I node.py --run [--max-jobs N] [--sign]                      take and answer witness jobs (network)
     python3 -I node.py --leave                                            leave the network for good (network)
+    python3 -I node.py --verify-statements [--data-dir DIR] [--service-key HEX]   re-check the stored record, no network
 
 The node only ever talks to https://sebbi.pro, only on the documented endpoints, never follows a redirect, and
 never executes anything it receives: a job is data, and the only thing done with it is hashing.
@@ -34,20 +42,44 @@ import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
 
-VERSION = "0.2.0"
-SPEC_VERSION = "1.3.0"           # the version of the AIRDATA spec this node was written against
-PROTOCOL = "airdata/1.3"         # spec: protocol; sent in every request, checked in every response
+VERSION = "0.3.0"
+SPEC_VERSION = "1.5.0"           # the version of the AIRDATA spec this node was written against
+PROTOCOL = "airdata/1.4"         # spec: protocol; sent in every request, checked in every response
+# GET /x/airdata/key, public_key_hex, fetched 23 Dec 2026; the same key Justin Dobson gave by email on 22 Dec.
+SERVICE_PUBLIC_KEY = "cfa906f76a06185b9a7cdb5f98a70a14c5234b7d61b74ec6733a9a524d88bf57"
+STATEMENT_HEADER = "airdata-job/1"
 ORIGIN = "https://sebbi.pro"
 HOST = "sebbi.pro"
 ENDPOINTS = {"join": "/x/airdata/join", "work": "/x/airdata/work", "leave": "/x/airdata/leave"}
 JOB_TTL_SECONDS = 300            # spec: job_ttl_seconds
 SEGMENT_SIZE = 256               # rule 2: only full segments, first_block = segment x 256 + 1
 ONLINE_WINDOW_SECONDS = 45.0     # spec: online_window_seconds; rule 14: or 1.5 x the node's own gap if slower
-FILE_SIZE_CAP = 50 * 1000 * 1000 # rule 17: "50 MB is a rule: refuse anything larger"; read as 50,000,000 bytes
+FILE_SIZE_CAP = 52_428_800      # rule 30: 50 x 1024 x 1024 bytes; anything larger is refused
 MAX_RESPONSE_BYTES = 4 * 1024 * 1024
 MIN_WAIT_SECONDS = 1.0
-HEX64 = re.compile(r"\A[0-9a-f]{64}\Z")
+MAX_WAIT_SECONDS = 3600.0        # 1.4: wait_seconds is clamped to 1..3600
+HEX64 = re.compile(r"[0-9a-f]{64}")      # always used with fullmatch, so a trailing newline never passes (1.4 gap c)
+SIG128 = re.compile(r"[0-9a-f]{128}")
+DECIMAL = re.compile(r"0|[1-9][0-9]{0,19}")
+GENESIS = "GENESIS"
 MAX_ID = 2 ** 64 - 1
+
+# What this node sends as refuse.reason, by class. Only these fixed texts (and an exception's type name) leave the
+# machine; the detail of each refusal stays in the local evidence file.
+REFUSAL = {
+    "bad_signature": "statement signature does not verify with the service key",
+    "statement_mismatch": "statement does not match this job",
+    "malformed": "malformed witness job",
+    "range": "segment range or ref is not as rules 2 and 8 fix it",
+    "file_job": "file job on a witness-only node",
+    "equivocation": "equivocation: another signed statement for this segment has another payload digest",
+    "segment_stopped": "segment no longer witnessed after an equivocation",
+}
+UNKNOWN_KIND = "unknown job kind"
+
+
+def is_hex64(v) -> bool:
+    return isinstance(v, str) and HEX64.fullmatch(v) is not None
 
 
 # ---------------------------------------------------------------- hashing (spec: jobs.witness) ----------------
@@ -86,9 +118,23 @@ class Malformed(ValueError):
     """A job this node will not answer, because it does not follow the spec's encoding."""
 
 
+class RangeRefused(ValueError):
+    """A witness job whose segment, range or ref is not what rules 2 and 8 fix."""
+
+
+class StatementRefused(ValueError):
+    """A witness job whose signed statement does not verify or does not match the job. cls is a REFUSAL key."""
+
+    def __init__(self, cls: str, detail: str):
+        super().__init__(detail)
+        self.cls = cls
+
+
 def check_blocks(blocks) -> list:
     """Each block must be [id, prev_hash, audit_hash]: an integer id that fits 8 bytes, and two lowercase 64-hex
-    strings (spec: encoding). Returns the blocks as tuples, or raises Malformed."""
+    strings (spec: encoding). prev_hash may be "GENESIS" in block 1 only, the chain's first block (1.4 gap b: without
+    this check two different payloads could share one payload_digest). Returns the blocks as tuples, or raises
+    Malformed."""
     if not isinstance(blocks, list):
         raise Malformed("blocks is not a list")
     out = []
@@ -98,9 +144,10 @@ def check_blocks(blocks) -> list:
         bid, prev, audit = b
         if isinstance(bid, bool) or not isinstance(bid, int) or not 0 <= bid <= MAX_ID:
             raise Malformed(f"block {n}: id is not an integer from 0 to 2^64-1")
-        for name, h in (("prev_hash", prev), ("audit_hash", audit)):
-            if not (isinstance(h, str) and HEX64.match(h)):
-                raise Malformed(f"block {n}: {name} is not 64 lowercase hex characters")
+        if not (is_hex64(prev) or (prev == GENESIS and bid == 1)):
+            raise Malformed(f"block {n}: prev_hash is not 64 lowercase hex characters (GENESIS only in block 1)")
+        if not is_hex64(audit):
+            raise Malformed(f"block {n}: audit_hash is not 64 lowercase hex characters")
         out.append((bid, prev, audit))
     return out
 
@@ -117,8 +164,8 @@ def links_ok(blocks: list) -> bool:
 
 def edge_ok(blocks: list, prev_audit_hash) -> bool:
     """Rule 1: the first block's prev_hash equals payload.prev_audit_hash, the audit_hash of block first_block - 1.
-    True when prev_audit_hash is null (segment 0). With no blocks there is no first link, so it holds only when
-    prev_audit_hash is null."""
+    True when prev_audit_hash is null, which witness() lets through only for segment 0. With no blocks there is no
+    first link, so it holds only when prev_audit_hash is null."""
     if prev_audit_hash is None:
         return True
     return bool(blocks) and blocks[0][1] == prev_audit_hash
@@ -139,15 +186,15 @@ def ids_ok(blocks: list, first_block, last_block, full_size: int | None = SEGMEN
 def check_prev_audit_hash(payload: dict):
     """Rule 4 applied to prev_audit_hash: null, or 64 lowercase hex characters. Returns it, or raises Malformed."""
     p = payload.get("prev_audit_hash")
-    if p is None or (isinstance(p, str) and HEX64.match(p)):
+    if p is None or is_hex64(p):
         return p
     raise Malformed("prev_audit_hash is neither null nor 64 lowercase hex characters")
 
 
 def witness(payload: dict, full_size: int | None = SEGMENT_SIZE) -> dict:
-    """The answer to a witness job, without remembered_root (which needs the store). edge_ok is in the answer only
-    when the job carries prev_audit_hash (rule 1: it is optional, and checked if sent), so a job without it gets
-    exactly the 1.2 answer."""
+    """The answer to a witness job, without remembered_root (which needs the store). edge_ok is checked against
+    prev_audit_hash when the job carries one. When it is null or missing, edge_ok is true for segment 0 (rule 1: no
+    previous block) and not sent at all for any other segment (1.4, rule 26: unknown is never ok)."""
     if not isinstance(payload, dict):
         raise Malformed("payload is not an object")
     seg = payload.get("segment")
@@ -156,8 +203,11 @@ def witness(payload: dict, full_size: int | None = SEGMENT_SIZE) -> dict:
     blocks = check_blocks(payload.get("blocks"))
     out = {"root": segment_root(blocks), "links_ok": links_ok(blocks),
            "ids_ok": ids_ok(blocks, payload.get("first_block"), payload.get("last_block"), full_size)}
-    if "prev_audit_hash" in payload:
-        out["edge_ok"] = edge_ok(blocks, check_prev_audit_hash(payload))
+    prev = check_prev_audit_hash(payload)
+    if prev is not None:
+        out["edge_ok"] = edge_ok(blocks, prev)
+    elif seg == 0 and not isinstance(seg, bool):
+        out["edge_ok"] = True
     out["blocks"] = len(blocks)
     return out
 
@@ -171,8 +221,107 @@ def range_notes(payload: dict) -> list:
         if first != seg * SEGMENT_SIZE + 1:
             notes.append(f"first_block {first} is not segment x {SEGMENT_SIZE} + 1 = {seg * SEGMENT_SIZE + 1}")
         if "prev_audit_hash" in payload and payload.get("prev_audit_hash") is None and seg != 0:
-            notes.append(f"prev_audit_hash is null on segment {seg}, which is not segment 0; edge_ok is true by rule 1")
+            notes.append(f"prev_audit_hash is null on segment {seg}, which is not segment 0; edge_ok is not claimed (rule 26)")
     return notes
+
+
+def check_job_types(job: dict):
+    """1.4, rule 4: the job_id, payload.segment, first_block and last_block are integers. Raises Malformed."""
+    jid = job.get("job_id")
+    if isinstance(jid, bool) or not isinstance(jid, int) or jid < 0:
+        raise Malformed("job_id is not a non-negative integer")
+    p = job.get("payload")
+    if not isinstance(p, dict):
+        raise Malformed("payload is not an object")
+    seg = p.get("segment")
+    if isinstance(seg, bool) or not isinstance(seg, int) or seg < 0:
+        raise Malformed("payload.segment is not a non-negative integer")
+    for k in ("first_block", "last_block"):
+        if isinstance(p.get(k), bool) or not isinstance(p.get(k), int):
+            raise Malformed(f"payload.{k} is not an integer")
+
+
+def check_job_range(job: dict):
+    """1.4, rules 2 and 8, after check_job_types: ref is payload.segment as text, and the payload is exactly 256 blocks
+    from segment x 256 + 1 (first_block, last_block and the count). Segment 0 has no prev_audit_hash. Raises
+    RangeRefused; nothing falls back."""
+    p = job["payload"]
+    seg = p["segment"]
+    ref = job.get("ref")
+    if not isinstance(ref, str) or ref != str(seg):
+        raise RangeRefused(f"ref {str(ref)[:40]!r} is not payload.segment {seg} as text")
+    first = seg * SEGMENT_SIZE + 1
+    if (p["first_block"], p["last_block"]) != (first, first + SEGMENT_SIZE - 1):
+        raise RangeRefused(f"range {p['first_block']}..{p['last_block']} is not {first}..{first + SEGMENT_SIZE - 1}")
+    if not isinstance(p.get("blocks"), list) or len(p["blocks"]) != SEGMENT_SIZE:
+        raise RangeRefused(f"the payload does not hold exactly {SEGMENT_SIZE} blocks")
+    if seg == 0 and p.get("prev_audit_hash") is not None:
+        raise RangeRefused("segment 0 carries a prev_audit_hash")
+
+
+# ---------------------------------------------------------------- signed statements (rule 22, GET /x/airdata/key) ----------------
+def payload_digest(blocks) -> str:
+    """Rule 22: SHA-256 over one UTF-8 line per block, '<id> <prev_hash> <audit_hash>\\n', in order. The blocks must
+    already have passed check_blocks, so every field is an integer or a fixed-form hash and the lines cannot run into
+    each other."""
+    return hashlib.sha256("".join(f"{b[0]} {b[1]} {b[2]}\n" for b in blocks).encode("utf-8")).hexdigest()
+
+
+def build_statement(job_id: int, payload: dict, issued: str, anchor: str) -> str:
+    """key.statement_format, filled in from the job: every line but issued and anchor comes from what was served.
+    A null or missing prev_audit_hash is '-'."""
+    prev = payload.get("prev_audit_hash")
+    return "".join(f"{x}\n" for x in (STATEMENT_HEADER, job_id, payload["segment"], payload["first_block"],
+                                       payload["last_block"], payload_digest(check_blocks(payload["blocks"])),
+                                       prev if prev is not None else "-", issued, anchor))
+
+
+def statement_fields(text) -> dict:
+    """The nine lines of a statement, each checked for form, or raises StatementRefused (statement_mismatch). The
+    anchor's form is not published, so any non-empty line without control characters is taken."""
+    if not isinstance(text, str) or len(text) > 4096 or not text.endswith("\n"):
+        raise StatementRefused("statement_mismatch", "statement is not a string ending in a newline")
+    lines = text[:-1].split("\n")
+    if len(lines) != 9 or lines[0] != STATEMENT_HEADER:
+        raise StatementRefused("statement_mismatch", "statement is not nine lines starting airdata-job/1")
+    names = ("job_id", "segment", "first_block", "last_block", "payload_digest", "prev_audit_hash", "issued", "anchor")
+    f = dict(zip(names, lines[1:]))
+    ok = all(DECIMAL.fullmatch(f[k]) for k in ("job_id", "segment", "first_block", "last_block", "issued"))
+    ok = ok and is_hex64(f["payload_digest"]) and (f["prev_audit_hash"] == "-" or is_hex64(f["prev_audit_hash"]))
+    ok = ok and f["anchor"] != "" and not any(ord(c) < 0x20 or ord(c) == 0x7f for c in f["anchor"])
+    if not ok:
+        raise StatementRefused("statement_mismatch", "a statement line is not in its published form")
+    return f
+
+
+def verify_statement_signature(text, signature, key_hex: str) -> bool:
+    """Ed25519 over the UTF-8 bytes of statement (GET /x/airdata/key: verify). The signature must be 128 lowercase
+    hex. False on anything else, and False if no Ed25519 implementation is available (unknown is never ok)."""
+    if not (isinstance(text, str) and isinstance(signature, str) and SIG128.fullmatch(signature) and is_hex64(key_hex)):
+        return False
+    try:
+        from cryptography.exceptions import InvalidSignature
+        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+    except ImportError:
+        return False
+    try:
+        Ed25519PublicKey.from_public_bytes(bytes.fromhex(key_hex)).verify(bytes.fromhex(signature), text.encode("utf-8"))
+        return True
+    except (InvalidSignature, ValueError):
+        return False
+
+
+def check_statement(job: dict, key_hex: str) -> dict:
+    """Rule 22 and 1.4 gap a: the signature verifies, and the statement is byte for byte the one rebuilt from this
+    job and payload (taking only issued and anchor from the statement). Returns its fields, or raises
+    StatementRefused with the class bad_signature or statement_mismatch."""
+    text, sig = job.get("statement"), job.get("signature")
+    if not verify_statement_signature(text, sig, key_hex):
+        raise StatementRefused("bad_signature", "missing statement or signature, or the signature does not verify")
+    f = statement_fields(text)
+    if build_statement(job["job_id"], job["payload"], f["issued"], f["anchor"]) != text:
+        raise StatementRefused("statement_mismatch", "the signed statement is not the one rebuilt from this job")
+    return f
 
 
 # ---------------------------------------------------------------- audit_hash (rule 21), local checks only ----------------
@@ -258,10 +407,17 @@ def blocks_digest(blocks: list) -> str:
     return hashlib.sha256(json.dumps([list(b) for b in blocks], separators=(",", ":")).encode()).hexdigest()
 
 
+class StoreUnreadable(RuntimeError):
+    """A store file that exists but cannot be read in full. The node stops rather than answer without its memory."""
+
+
 class Store:
     """Append-only JSON-lines files in the data directory.
 
-    roots.jsonl      every root this node ever computed, one line per job, with whether it was returned
+    roots.jsonl      every root this node ever computed, one line per job, with whether it was returned and, from 1.4,
+                     the service's signed statement for that job; rewritten atomically on every append
+    statements.jsonl every validly signed statement this node accepted as matching its job, also when the job was
+                     then refused for an equivocation; rewritten atomically on every append
     evidence.jsonl   a record for every discrepancy this node saw (a changed root, the service expecting another)
     feedback.jsonl   the service's verdict on each answer ("last")
     witnessings.jsonl  the AMEP witnessing records this node signed
@@ -281,12 +437,49 @@ class Store:
             f.flush()
             os.fsync(f.fileno())
 
+    def append_atomic(self, name: str, rec: dict):
+        """Append one line by writing the whole file anew beside it and renaming it into place, so the file is always
+        either the old one or the old one plus the complete new line. An unreadable file is never extended."""
+        self.read(name)
+        p = self.path(name)
+        try:
+            with open(p, "rb") as f:
+                old = f.read()
+        except FileNotFoundError:
+            old = b""
+        if old and not old.endswith(b"\n"):
+            old += b"\n"
+        line = (json.dumps(rec, sort_keys=True, separators=(",", ":")) + "\n").encode("utf-8")
+        tmp = os.path.join(self.dir, f".{name}.{os.getpid()}.tmp")
+        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        try:
+            with os.fdopen(fd, "wb") as f:
+                f.write(old + line)
+                f.flush()
+                os.fsync(f.fileno())
+            os.replace(tmp, p)
+        finally:
+            if os.path.exists(tmp):
+                os.unlink(tmp)
+        dfd = os.open(self.dir, os.O_RDONLY)
+        try:
+            os.fsync(dfd)
+        finally:
+            os.close(dfd)
+
     def read(self, name: str) -> list:
+        """Every line as a JSON object. A missing file is empty; a file with any line that is not a JSON object (a
+        torn write, a hand edit, bad UTF-8) raises StoreUnreadable."""
         try:
             with open(self.path(name), encoding="utf-8") as f:
-                return [json.loads(line) for line in f if line.strip()]
+                out = [json.loads(line) for line in f if line.strip()]
         except FileNotFoundError:
             return []
+        except (OSError, ValueError) as e:
+            raise StoreUnreadable(f"{name} is unreadable ({type(e).__name__})") from e
+        if not all(isinstance(r, dict) for r in out):
+            raise StoreUnreadable(f"{name} holds a line that is not a JSON object")
+        return out
 
     def roots_for(self, segment) -> list:
         return [r for r in self.read("roots.jsonl") if r.get("segment") == segment]
@@ -322,7 +515,8 @@ def block_changes(old, new) -> list:
     return sorted(i for i in set(a) | set(b) if a.get(i) != b.get(i))
 
 
-def record_witness(store: Store, payload: dict, answer: dict, *, returned: bool, job_id=None, mode="run") -> dict:
+def record_witness(store: Store, payload: dict, answer: dict, *, returned: bool, job_id=None, mode="run",
+                   signed: dict | None = None) -> dict:
     """Store a computed answer, compare it with every earlier root of the same segment, and write an evidence record
     before anything is reported if the root, the block range or the content changed. Returns what to report."""
     seg = payload["segment"]
@@ -335,6 +529,8 @@ def record_witness(store: Store, payload: dict, answer: dict, *, returned: bool,
            "edge_ok": answer.get("edge_ok"), "prev_audit_hash": payload.get("prev_audit_hash"), "blocks": answer["blocks"],
            "blocks_sha256": d, "job_id": job_id, "returned": returned, "mode": mode, "computed_at": now_iso(),
            "first_prev_hash": blocks[0][1] if blocks else None, "last_audit_hash": blocks[-1][2] if blocks else None}
+    if signed is not None:
+        rec.update(signed)              # 1.4: the service's statement and signature are kept with each root
     rec["cross_segment_link"] = cross_segment_link(store, rec)
     # Rule 8: a segment number always covers the same range; the same number with another range is evidence.
     other_ranges = sorted({(r.get("first_block"), r.get("last_block")) for r in earlier
@@ -365,7 +561,7 @@ def record_witness(store: Store, payload: dict, answer: dict, *, returned: bool,
               "range_changed": (first.get("first_block"), first.get("last_block")) != (rec["first_block"], rec["last_block"]),
               "note": "This node computed a different root for this segment earlier. Both versions of the blocks are kept under segments/."}
         store.append("evidence.jsonl", ev)
-    store.append("roots.jsonl", rec)
+    store.append_atomic("roots.jsonl", rec)
     return {"remembered_root": remembered, "changed": bool(changed), "record": rec}
 
 
@@ -550,10 +746,11 @@ def own_window(resp: dict, gap: float) -> float:
 
 
 def pace(wait_seconds, window: float, previous: float) -> tuple:
-    """Rule 14: wait wait_seconds between calls (at least 1 s). Returns (wait, warning or None): the warning says when
-    waiting as told would leave the node's own window, in which case the node still waits as told."""
+    """Rule 14: wait wait_seconds between calls, clamped to 1..3600 s (1.4); a missing or unusable value keeps the
+    previous wait. Returns (wait, warning or None): the warning says when waiting as told would leave the node's own
+    window, in which case the node still waits as told."""
     wait = float(wait_seconds) if _positive(wait_seconds) else previous
-    wait = max(MIN_WAIT_SECONDS, wait)
+    wait = min(MAX_WAIT_SECONDS, max(MIN_WAIT_SECONDS, wait))
     warn = None
     if wait >= window:
         warn = f"wait_seconds {wait:g} is not below this node's online window {window:g} s; waiting as told"
@@ -612,27 +809,110 @@ def do_leave(args) -> int:
     return 0
 
 
-def handle_job(store: Store, job, key, witness_only: bool = True, echo_ok: bool = True):
+def stopped_segments(store: Store) -> set:
+    """Segments this node no longer witnesses: those with an equivocation evidence record."""
+    return {e.get("segment") for e in store.read("evidence.jsonl") if e.get("type") == "equivocation"}
+
+
+def keep_statement(store: Store, job: dict, f: dict, key_hex: str, blocks_sha256: str) -> dict:
+    """Append a validly signed, matching statement to statements.jsonl and return the record."""
+    p = job["payload"]
+    rec = {"type": "statement", "job_id": job["job_id"], "segment": p["segment"], "first_block": p["first_block"],
+           "last_block": p["last_block"], "payload_digest": f["payload_digest"], "prev_audit_hash": f["prev_audit_hash"],
+           "issued": f["issued"], "anchor": f["anchor"], "statement": job["statement"], "signature": job["signature"],
+           "service_key": key_hex, "blocks_sha256": blocks_sha256, "received_at": now_iso()}
+    store.append_atomic("statements.jsonl", rec)
+    return rec
+
+
+def find_equivocation(store: Store, rec: dict):
+    """The earliest kept statement for the same segment, under the same key, that verifies and names another payload
+    digest, or None. Each earlier statement is verified again here rather than trusted from the file."""
+    for old in store.read("statements.jsonl"):
+        if (old.get("segment") == rec["segment"] and old.get("service_key") == rec["service_key"]
+                and old.get("payload_digest") != rec["payload_digest"]
+                and verify_statement_signature(old.get("statement"), old.get("signature"), rec["service_key"])):
+            try:
+                if statement_fields(old["statement"])["payload_digest"] == old.get("payload_digest"):
+                    return old
+            except StatementRefused:
+                continue
+    return None
+
+
+def _statement_view(r: dict) -> dict:
+    return {k: r.get(k) for k in ("job_id", "segment", "payload_digest", "statement", "signature", "received_at")}
+
+
+def _refusal(cls: str, e: Exception | None = None) -> str:
+    """The reason sent to the service: a fixed text, and for an exception only its type name (1.4)."""
+    return REFUSAL[cls] + (f" ({type(e).__name__})" if e is not None else "")
+
+
+def handle_job(store: Store, job, key, witness_only: bool = True, echo_ok: bool = True,
+               service_key: str = SERVICE_PUBLIC_KEY):
     """Returns (job_id, result or None, ms, note, refusal reason or None). Never runs anything from the job.
-    Rules 4 and 5: a file job, a job of an unknown kind and a malformed witness job are refused with a reason."""
+
+    A file job and a job of an unknown kind are refused (rule 20: witness-only is enforced here, whatever the service
+    sends). A witness job is answered only if, in this order: its blocks and hashes are well formed (rule 4, 1.4 gaps
+    b and c); its segment, range and ref are exactly as rules 2 and 8 fix them; its statement's Ed25519 signature
+    verifies with service_key (1.4 gap a); the statement is exactly the one rebuilt from the job; its segment has not
+    been stopped; and no kept statement for the same segment names another payload digest. The details of every
+    refusal go to the local evidence file; only a fixed reason is sent."""
     if not isinstance(job, dict):
         return None, None, 0, "no job", None
     job_id, kind = job.get("job_id"), job.get("kind")
     if kind == "file":
-        reason = refuse_file_job(job, witness_only, echo_ok)
+        reason = refuse_file_job(job, True, echo_ok)
         return job_id, None, 0, "refused: " + reason, reason
     if kind != "witness":
-        reason = f"unknown job kind {str(kind)[:40]!r}"
-        return job_id, None, 0, "refused: " + reason, reason
+        return job_id, None, 0, "refused: " + UNKNOWN_KIND, UNKNOWN_KIND
     t0 = time.monotonic()
     payload = job.get("payload")
     try:
+        check_job_types(job)
         answer = witness(payload)
-    except Malformed as e:
-        store.append("evidence.jsonl", {"type": "malformed_job", "job_id": job_id, "observed_at": now_iso(), "reason": str(e)})
-        reason = f"malformed witness job: {e}"
+        check_job_range(job)
+    except (Malformed, RangeRefused) as e:
+        cls = "malformed" if isinstance(e, Malformed) else "range"
+        store.append("evidence.jsonl", {"type": "malformed_job" if cls == "malformed" else "range_refused",
+                                        "job_id": job_id, "observed_at": now_iso(), "reason": str(e),
+                                        "statement": job.get("statement"), "signature": job.get("signature")})
+        reason = _refusal(cls, e)
         return job_id, None, 0, "refused: " + reason, reason
-    seen = record_witness(store, payload, answer, returned=True, job_id=job_id, mode="run")
+    blocks = check_blocks(payload["blocks"])
+    try:
+        f = check_statement(job, service_key)
+    except StatementRefused as e:
+        ev = {"type": "statement_refused" if e.cls == "bad_signature" else "statement_mismatch", "job_id": job_id,
+              "segment": payload["segment"], "observed_at": now_iso(), "reason": str(e),
+              "statement": job.get("statement"), "signature": job.get("signature"), "service_key": service_key,
+              "signature_valid": verify_statement_signature(job.get("statement"), job.get("signature"), service_key),
+              "payload_digest_served": payload_digest(blocks), "blocks_sha256": store.save_segment(blocks)}
+        try:
+            ev["statement_fields"] = statement_fields(job.get("statement"))
+        except StatementRefused:
+            ev["statement_fields"] = None
+        store.append("evidence.jsonl", ev)
+        reason = _refusal(e.cls)
+        return job_id, None, 0, "refused: " + reason, reason
+    rec = keep_statement(store, job, f, service_key, store.save_segment(blocks))
+    seg = payload["segment"]
+    if seg in stopped_segments(store):
+        reason = _refusal("segment_stopped")
+        return job_id, None, 0, "refused: " + reason, reason
+    old = find_equivocation(store, rec)
+    if old is not None:
+        store.append("evidence.jsonl", {
+            "type": "equivocation", "segment": seg, "observed_at": now_iso(), "service_key": service_key,
+            "statements": [_statement_view(old), _statement_view(rec)],
+            "note": "Two statements for one segment, both signed with the service key, with different payload digests: "
+                    "the service served two histories for this segment (rule 22). Each statement and signature can be "
+                    "checked by anyone with the key; this node no longer witnesses the segment."})
+        reason = _refusal("equivocation")
+        return job_id, None, 0, "EQUIVOCATION, evidence written; refused: " + reason, reason
+    signed = {"statement": job["statement"], "signature": job["signature"], "service_key": service_key}
+    seen = record_witness(store, payload, answer, returned=True, job_id=job_id, mode="run", signed=signed)
     result = {**answer, "remembered_root": seen["remembered_root"]}
     ms = int(round((time.monotonic() - t0) * 1000))       # rule 9: computing the answer, not the round trip
     if key is not None:
@@ -670,8 +950,24 @@ def work_body(creds: dict, pending, final: bool) -> dict:
 
 
 def do_run(args, key) -> int:
-    ident = load_identity(args.data_dir)
+    """Take and answer jobs until --max-jobs or Ctrl-C. Stops (exit 5) on an unreadable store file, before any
+    network call when that is so at the start, and needs the cryptography package to verify statements (exit 2)."""
+    if not have_crypto():
+        print("the cryptography package is not installed: this node cannot verify the service's signed statements, "
+              "so it does not take jobs", file=sys.stderr)
+        return 2
     store = Store(args.data_dir)
+    try:
+        for name in ("roots.jsonl", "statements.jsonl", "evidence.jsonl"):
+            store.read(name)
+        return _run_loop(args, key, store)
+    except StoreUnreadable as e:
+        print(f"{now_iso()} stopping: {e}; nothing more is sent until it is fixed by hand", file=sys.stderr)
+        return 5
+
+
+def _run_loop(args, key, store: Store) -> int:
+    ident = load_identity(args.data_dir)
     creds = {"node_id": ident["node_id"], "node_token": ident["node_token"]}
     echo_ok = witness_only_echo(ident)
     gap = float(ident["gap_seconds"]) if _positive(ident.get("gap_seconds")) else 60.0 / max(1, int(ident.get("per_min") or 6))
@@ -824,15 +1120,138 @@ def do_check_audit(args) -> int:
     return 0 if all(r["match"] for r in out) else 4
 
 
+# ---------------------------------------------------------------- offline audit of the stored record ----------------
+def verify_statements(data_dir: str, key_hex: str = SERVICE_PUBLIC_KEY) -> dict:
+    """Re-check, from the data directory alone, every kept statement and every root that carries one: the signature
+    verifies with key_hex; the statement is well formed; the stored blocks (segments/<blocks_sha256>.json) hash to
+    their file name, give the statement's payload digest, and for a root give that root and the statement's range.
+    Also lists every equivocation found among the valid statements and re-verifies each equivocation evidence record.
+    Roots from before 1.4 carry no statement; they are counted, not failed. Needs no network and no node state."""
+    store = Store(data_dir)
+    problems, valid = [], []
+    out = {"data_dir": os.path.abspath(data_dir), "service_key": key_hex, "statements": {"checked": 0, "valid": 0},
+           "roots": {"checked": 0, "with_statement": 0, "without_statement": 0}, "equivocations": [], "problems": problems}
+    try:
+        statements, roots, evidence = (store.read(n) for n in ("statements.jsonl", "roots.jsonl", "evidence.jsonl"))
+    except StoreUnreadable as e:
+        problems.append(str(e))
+        out["ok"] = False
+        return out
+
+    def blocks_of(rec, where):
+        d = rec.get("blocks_sha256")
+        b = store.load_segment(d) if isinstance(d, str) and is_hex64(d) else None
+        if b is None:
+            problems.append(f"{where}: the blocks it names are not in segments/")
+            return None
+        try:
+            b = check_blocks([list(x) for x in b])
+        except Malformed:
+            problems.append(f"{where}: the stored blocks are malformed")
+            return None
+        if blocks_digest(b) != d:
+            problems.append(f"{where}: segments/{d}.json does not hash to its name")
+            return None
+        return b
+
+    def check_signed(rec, where):
+        if not verify_statement_signature(rec.get("statement"), rec.get("signature"), key_hex):
+            problems.append(f"{where}: the signature does not verify with {key_hex}")
+            return None
+        try:
+            f = statement_fields(rec["statement"])
+        except StatementRefused:
+            problems.append(f"{where}: the statement is not in its published form")
+            return None
+        b = blocks_of(rec, where)
+        if b is None:
+            return None
+        if payload_digest(b) != f["payload_digest"]:
+            problems.append(f"{where}: the stored blocks do not give the statement's payload digest")
+            return None
+        named = (int(f["segment"]), int(f["first_block"]), int(f["last_block"]))
+        if named != (rec.get("segment"), rec.get("first_block"), rec.get("last_block")):
+            problems.append(f"{where}: the record's segment or range differs from its statement's")
+            return None
+        return f, b
+
+    for n, rec in enumerate(statements, 1):
+        out["statements"]["checked"] += 1
+        got = check_signed(rec, f"statements.jsonl line {n} (job {rec.get('job_id')})")
+        if got is None:
+            continue
+        f, _ = got
+        if str(rec.get("job_id")) != f["job_id"] or rec.get("payload_digest") != f["payload_digest"]:
+            problems.append(f"statements.jsonl line {n}: the record's job_id or payload_digest differs from its statement's")
+            continue
+        out["statements"]["valid"] += 1
+        valid.append(rec)
+    for n, rec in enumerate(roots, 1):
+        out["roots"]["checked"] += 1
+        if "statement" not in rec:
+            out["roots"]["without_statement"] += 1
+            continue
+        out["roots"]["with_statement"] += 1
+        where = f"roots.jsonl line {n} (segment {rec.get('segment')}, job {rec.get('job_id')})"
+        got = check_signed(rec, where)
+        if got is None:
+            continue
+        f, b = got
+        if str(rec.get("job_id")) != f["job_id"]:
+            problems.append(f"{where}: the root's job_id differs from its statement's")
+        if segment_root(b) != rec.get("root"):
+            problems.append(f"{where}: the stored blocks do not give the recorded root")
+    by_seg = {}
+    for rec in valid:
+        by_seg.setdefault(rec["segment"], {}).setdefault(rec["payload_digest"], rec)
+    for seg, digests in sorted(by_seg.items(), key=lambda x: repr(x[0])):
+        if len(digests) > 1:
+            out["equivocations"].append({"segment": seg, "payload_digests": sorted(digests),
+                                         "statements": [_statement_view(r) for r in digests.values()]})
+    for n, ev in enumerate(evidence, 1):
+        if ev.get("type") != "equivocation":
+            continue
+        sts = ev.get("statements") if isinstance(ev.get("statements"), list) else []
+        digs = set()
+        for s_ in sts:
+            ok = verify_statement_signature(s_.get("statement"), s_.get("signature"), key_hex)
+            try:
+                f = statement_fields(s_.get("statement")) if ok else None
+            except StatementRefused:
+                f = None
+            if f is None or f["segment"] != str(ev.get("segment")):
+                problems.append(f"evidence.jsonl line {n}: an equivocation statement does not verify for segment {ev.get('segment')}")
+            else:
+                digs.add(f["payload_digest"])
+        if len(sts) != 2 or len(digs) != 2:
+            problems.append(f"evidence.jsonl line {n}: the equivocation record does not hold two different signed digests")
+    out["ok"] = not problems
+    return out
+
+
+def do_verify_statements(args) -> int:
+    if not have_crypto():
+        print("the cryptography package is needed to verify Ed25519 signatures", file=sys.stderr)
+        return 2
+    if not is_hex64(args.service_key):
+        print("--service-key must be 64 lowercase hex characters", file=sys.stderr)
+        return 2
+    r = verify_statements(args.data_dir, args.service_key)
+    print(json.dumps(r, indent=1))
+    return 0 if r["ok"] else 4
+
+
 def main(argv=None) -> int:
-    ap = argparse.ArgumentParser(description="Independent AIRDATA witness node (sebbi.pro), protocol airdata/1.3, "
-                                             "standard library only.")
+    ap = argparse.ArgumentParser(description="Independent AIRDATA witness node (sebbi.pro), protocol airdata/1.4. "
+                                             "Needs the cryptography package to take jobs.")
     mode = ap.add_mutually_exclusive_group(required=True)
     mode.add_argument("--dry-run", metavar="SEGMENT.json", help="compute from a local segment file; no network")
     mode.add_argument("--check-audit", metavar="BLOCK.json", help="recompute audit_hash from block contents (rule 21); no network")
     mode.add_argument("--join", action="store_true", help="join the network as a witness-only node")
     mode.add_argument("--run", action="store_true", help="take and answer witness jobs")
     mode.add_argument("--leave", action="store_true", help="leave the network; this ends the node's identity for good")
+    mode.add_argument("--verify-statements", action="store_true",
+                      help="re-check every stored statement and root from the data directory; no network")
     ap.add_argument("--max-jobs", type=int, default=None, metavar="N",
                     help="stop after answering N jobs, handing the last in with no_next: true")
     ap.add_argument("--witness-only", action="store_true", default=True,
@@ -843,12 +1262,16 @@ def main(argv=None) -> int:
     ap.add_argument("--per-min", type=int, default=6)
     ap.add_argument("--sign", action="store_true", help="sign each witnessed root as an AMEP witnessing record")
     ap.add_argument("--kid", default="airdata-witness")
+    ap.add_argument("--service-key", default=SERVICE_PUBLIC_KEY, metavar="HEX",
+                    help="the service's Ed25519 public key for --verify-statements (default: the pinned key)")
     ap.add_argument("--publish-key", action="store_true",
                     help="send this node's Ed25519 public key as witness_key in the first work call (rule 32); "
                          "only the public key leaves the machine")
     args = ap.parse_args(argv)
     if args.check_audit:
         return do_check_audit(args)
+    if args.verify_statements:
+        return do_verify_statements(args)
     os.makedirs(args.data_dir, mode=0o700, exist_ok=True)
     key = None
     if args.sign or args.publish_key:

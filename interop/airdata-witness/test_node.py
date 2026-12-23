@@ -178,7 +178,8 @@ class LinksAndIds(unittest.TestCase):
         p = full()
         self.assertTrue(node.witness(p)["edge_ok"])
         self.assertFalse(node.witness({**p, "prev_audit_hash": "e" * 64})["edge_ok"])
-        self.assertTrue(node.witness({**p, "prev_audit_hash": None})["edge_ok"])    # rule 1: null (segment 0) is true
+        self.assertNotIn("edge_ok", node.witness({**p, "prev_audit_hash": None}))  # 1.4, rule 26: null is not ok off segment 0
+        self.assertTrue(node.witness({**full(segment=0), "prev_audit_hash": None})["edge_ok"])    # rule 1: segment 0
         self.assertTrue(node.witness(p)["links_ok"])
         self.assertNotIn("edge_ok", node.witness({k: v for k, v in p.items() if k != "prev_audit_hash"}))
         for bad in ("E" * 64, "e" * 63, 5, True):
@@ -321,8 +322,8 @@ class FileJobs(unittest.TestCase):
             self.assertIn("unknown job kind", reason)
 
     def test_size_cap(self):
-        self.assertTrue(node.file_size_allowed(50 * 1000 * 1000))
-        self.assertFalse(node.file_size_allowed(50 * 1000 * 1000 + 1))
+        self.assertTrue(node.file_size_allowed(52_428_800))                   # rule 30: 50 x 1024 x 1024
+        self.assertFalse(node.file_size_allowed(52_428_800 + 1))
         for bad in (None, -1, True, "1", 1.0):
             self.assertFalse(node.file_size_allowed(bad))
 
@@ -337,11 +338,18 @@ class FileJobs(unittest.TestCase):
             self.assertIn("malformed", reason)
             self.assertEqual(store.read("evidence.jsonl")[0]["type"], "malformed_job")
 
+    @unittest.skipUnless(node.have_crypto(), "cryptography not installed")
     def test_witness_job_answered(self):
+        from cryptography.hazmat.primitives import serialization
+        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+        k = Ed25519PrivateKey.generate()          # 1.4: a witness job is answered only with a valid signed statement
+        pub = k.public_key().public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw).hex()
         with tempfile.TemporaryDirectory() as d:
             store = node.Store(d)
             job = {"job_id": 6, "kind": "witness", "ref": "7", "payload": full(), "probation": False}
-            job_id, result, ms, note, reason = node.handle_job(store, job, None)
+            job["statement"] = node.build_statement(6, job["payload"], "1798000000", "test-anchor")
+            job["signature"] = k.sign(job["statement"].encode()).hex()
+            job_id, result, ms, note, reason = node.handle_job(store, job, None, service_key=pub)
             self.assertEqual(job_id, 6)
             self.assertIsNone(reason)
             self.assertEqual(set(result), {"root", "links_ok", "ids_ok", "edge_ok", "remembered_root", "blocks"})
@@ -358,14 +366,14 @@ class Network(unittest.TestCase):
         self.assertEqual(node.ORIGIN, "https://sebbi.pro")
 
     def test_every_request_sends_the_protocol(self):
-        self.assertEqual(node.PROTOCOL, "airdata/1.3")
-        self.assertEqual(node.request_body({"a": 1}), {"a": 1, "protocol": "airdata/1.3"})
+        self.assertEqual(node.PROTOCOL, "airdata/1.4")
+        self.assertEqual(node.request_body({"a": 1}), {"a": 1, "protocol": "airdata/1.4"})
 
     def test_protocol_check(self):
         st = lambda p: node.protocol_status({"protocol": p} if p is not None else {})[0]
-        self.assertEqual(st("airdata/1.3"), "ok")
-        self.assertEqual(st("airdata/1.4"), "newer_minor")
-        self.assertEqual(st("airdata/1.2"), "older_minor")
+        self.assertEqual(st("airdata/1.4"), "ok")
+        self.assertEqual(st("airdata/1.5"), "newer_minor")
+        self.assertEqual(st("airdata/1.3"), "older_minor")
         self.assertEqual(st("airdata/2.0"), "major")
         self.assertEqual(st("airdata/0.9"), "major")
         self.assertEqual(st("nonsense"), "major")
