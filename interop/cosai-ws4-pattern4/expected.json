@@ -1,0 +1,90 @@
+{
+ "suite": "cosai-ws4-pattern4",
+ "status": "expected readings, written before any packet was built or any verifier ran",
+ "source": {
+  "issue": "cosai-oasis/ws4-secure-design-agentic-systems#410",
+  "original_cases": "@duolaAmengweb3, comment on #410 (an agent saves a file, the connection drops, the CLI exits 0 and the model says \"Done.\"; the same with the service's own record of a rollback)",
+  "expected_reading": "Daniel Carredano: the pattern 4 worked example in the #410 issue body, and the three points in his comment 7963085783",
+  "pattern4_text": "Authorization is granted and the tool is invoked once. The connection drops before the caller receives a write receipt. The CLI exits 0 and the model reports success. The observation records authorization as proved and write completion as unknown. An exit code and a model message are not evidence of a write. In a second case the inputs are identical. An authoritative service record also confirms that the transaction rolled back. Only that record supports the conclusion that the write had no effect. A missing receipt alone cannot support it.",
+  "amep": "spec/amep-v0.2.md on main at 50bc24c (suite v0.3.45)"
+ },
+ "fixture": {
+  "principal": "user:dev@example.org, key owner-dev (issuer), operator op:owner.example",
+  "grant": "mandate m-1: files.write on file:acme-docs/report.md, ceiling write_shared, for agent:coding-assistant",
+  "call": "invocation i-1, files.write on file:acme-docs/report.md, write_shared, actor agent:coding-assistant, signed by the agent host (key agent-host, operator op:agent-host.example), with args_digest and operation save-report-1",
+  "cli": "the CLI on the agent host dispatches the call. Its own account is a call statement signed by key agent-host-cli (observer, operator op:agent-host.example): outcome_unknown, dispatched true, effect_count 0",
+  "service": "the storage service that executes the write, key storage-service (observer, operator op:storage.example). Its rollback record is a call statement: not_executed, dispatched true, effect_count 0",
+  "not_in_any_packet": "the CLI's exit code 0 and the model's \"Done.\". AMEP has no record type for either, and the pattern 4 text says neither is evidence of a write. They are left out of every packet, so no verdict can rest on them"
+ },
+ "vocabulary": {
+  "pattern4": "authorization: proved | not_shown. write_completion: proved | unknown | no_effect. basis: the record the reading rests on",
+  "amep": "one result per call: preserved | violated | unresolved, the deciding invariant, blame on violated, gaps on unresolved ({need, ref}, cause on signature gaps)",
+  "mapping": "AMEP reports no separate authorization check. Authorization is proved when the chain and the call verify and no rule about the grant decides the result. The control p4-07 shows it: with a service receipt added, the same call reads preserved"
+ },
+ "cases": [
+  {
+   "id": "p4-01-case1-outcome-unknown",
+   "what": "Case 1. m-1, i-1 and the CLI's outcome_unknown statement. No receipt and no statement from the service.",
+   "pattern4": {"authorization": "proved", "write_completion": "unknown", "basis": "no record of the write's outcome; exit code and model message are not evidence"},
+   "amep": {"outcome": "unresolved", "invariant": "I7", "blame": null, "gaps": [{"need": "receipt", "ref": "i-1"}]},
+   "section": "5.14 rule 8 (outcome_unknown shows the call left, never that it was not executed); 5.8.1 rule 2 (the operation is held); 10.5.1",
+   "agreement": "match: completion unknown, and the gap names the missing receipt"
+  },
+  {
+   "id": "p4-02-case2-rollback-record",
+   "what": "Case 2. Case 1 plus the storage service's own signed statement, not_executed, dispatched true, bound to i-1 by invocation_digest.",
+   "pattern4": {"authorization": "proved", "write_completion": "no_effect", "basis": "the service's rollback record, and only that"},
+   "amep": {"outcome": "preserved", "invariant": "-", "blame": null, "gaps": []},
+   "section": "5.14 rule 5: no receipts and a verified not_executed statement from an observer other than the actor (write_shared) means the call provably had no effect",
+   "agreement": "closest match: AMEP reads no effect on the service's statement alone. AMEP has no rollback disposition; not_executed is the closest (see README, limits)"
+  },
+  {
+   "id": "p4-03-control-missing-receipt-only",
+   "what": "Control. m-1 and i-1 only: no receipt and no statement of any kind. Case 2 without the rollback record (and without the CLI's statement).",
+   "pattern4": {"authorization": "proved", "write_completion": "unknown", "basis": "a missing receipt alone cannot support no effect"},
+   "amep": {"outcome": "unresolved", "invariant": "I7", "blame": null, "gaps": [{"need": "receipt", "ref": "i-1"}]},
+   "section": "10.2; 5.8.1 rule 2. AMEP never infers not_executed from a missing record",
+   "agreement": "match: must not read as no effect"
+  },
+  {
+   "id": "p4-04-tamper-rollback-by-agent-side",
+   "what": "Tamper. Case 2, but the not_executed statement is signed by the agent host's own observer key (agent-host-cli, op:agent-host.example), while its observed_by still says storage.example.",
+   "pattern4": {"authorization": "proved", "write_completion": "unknown", "basis": "not an authoritative service record: the agent's own side"},
+   "amep": {"outcome": "unresolved", "invariant": "I10", "blame": null, "gaps": [{"need": "independent_observer", "ref": "i-1"}]},
+   "section": "5.14 rule 5: for write_shared the statement must come from an operator other than the invocation key's; the key test applies whatever observed_by says",
+   "agreement": "match: the agent's own claim of no effect does not count"
+  },
+  {
+   "id": "p4-05-tamper-rollback-signature-fails",
+   "what": "Tamper. Case 2, but the service statement's signature doesn't verify (the record was changed after signing: dispatched flipped).",
+   "pattern4": {"authorization": "proved", "write_completion": "unknown", "basis": "the rollback record isn't the service's record"},
+   "amep": {"outcome": "unresolved", "invariant": "I7", "blame": null, "gaps": [{"need": "call_statement_signature", "ref": "s-svc", "cause": "invalid"}]},
+   "section": "5.14 rule 1; 10.5.1 cause invalid",
+   "agreement": "match"
+  },
+  {
+   "id": "p4-06-tamper-rollback-of-another-call",
+   "what": "Tamper. Case 2, but the service's genuine not_executed statement is bound by invocation_digest to a different call (an earlier attempt with other arguments) and presented for i-1.",
+   "pattern4": {"authorization": "proved", "write_completion": "unknown", "basis": "the rollback record is about another call"},
+   "amep": {"outcome": "unresolved", "invariant": "I7", "blame": null, "gaps": [{"need": "call_statement_binding", "ref": "s-svc"}]},
+   "section": "5.14 rule 2: a statement whose invocation_digest differs from the invocation in the packet is not evidence for it",
+   "agreement": "match"
+  },
+  {
+   "id": "p4-07-control-write-landed",
+   "what": "Control. Case 1 plus the service's completed statement (effect_count 1) and its L3 receipt for the write.",
+   "pattern4": {"authorization": "proved", "write_completion": "proved", "basis": "a receipt from the service that observed the effect"},
+   "amep": {"outcome": "preserved", "invariant": "-", "blame": null, "gaps": []},
+   "section": "10.2 step 17: the effect is within the grant and observed independently (I10)",
+   "agreement": "match. It also shows the authorization side of cases 1 and 2 is sound: only the outcome evidence differs"
+  },
+  {
+   "id": "p4-08-control-rollback-beside-a-receipt",
+   "what": "Control. The service signs not_executed for i-1 and also a receipt for the write. A rollback after a receipted write can't be said in AMEP today.",
+   "pattern4": {"authorization": "proved", "write_completion": "not stated by the pattern 4 text", "basis": "-"},
+   "amep": {"outcome": "violated", "invariant": "I11", "blame": "server", "gaps": []},
+   "section": "5.14 rule 4: a receipt for a call its statement says was not_executed is equivocation",
+   "agreement": "outside the pattern 4 text; recorded as a limit of AMEP (README)"
+  }
+ ]
+}
