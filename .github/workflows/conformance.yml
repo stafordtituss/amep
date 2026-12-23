@@ -102,5 +102,11 @@ jobs:
       - name: Site pages and the rendered specification are up to date
         run: python -I tools/build_site.py --check
 
+      - name: Registered downstream sets give their acknowledged results, or the change is recorded (docs/downstream.md)
+        run: |
+          node downstream/sets/ap2/make.mjs --check
+          python -I downstream/sets/sendguard-go-signed/make.py --check
+          python -I tools/downstream_check.py
+
       - name: No AI or tool attribution
         run: python -I tools/attribution_check.py
