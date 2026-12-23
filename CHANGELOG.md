@@ -5,6 +5,15 @@ Specification drafts, conformance-suite versions and package versions are listed
 
 
 
+## `--check` compares `need` (unreleased)
+
+A vector's `expect` could already pin `gaps` (v0.3.32), but a top-level `need`, as the two acceptance-only vectors of `interop/w3c-agent-identity/delegation-continuity` carry, was never read: a verifier returning any gap, or none, passed them. Raised on w3c-cg/agent-identity#8, where the delegation-continuity folder writes `need` for some unresolved cases and could pin it for the rest.
+
+- **Spec 15.2.** Where `expect` has `need`, a Verifier passes only if one of the verdict's `gaps` has that `need`. The gap's `ref`, `cause` and other members are not compared, so an `ordering` gap can be named without pinning its bounds. No new value of `need`.
+- **Both reference verifiers' suite checks** (`verifier/python/amep_verifier.py --check`, `verifier/typescript/amep_verifier.mjs`) apply it. No vector, outcome or core source changes; the core suite (933, with stafordtituss/amep#187 merged) and the delegation-continuity folder (34) pass as before.
+- **The packages' own `check-suite`** (`packages/js`, `packages/python`) compared only the outcome and the deciding invariant. Both now also compare `need`, and the members Section 15.2 already names (`within_window`, `basis`, `with_notice`, `blame`, `blame_ref`, `gaps`), so all four suite runners apply the same rule.
+- **CI checks that a wrong pin fails.** `tools/expect_control.py` takes a vector that pins each of those members, gives the pin a wrong value, and requires all four runners to refuse it. For `need` it is `revoked-between-claim-and-commit-acceptance-only` with `ordering` in place of `receipt`.
+
 ## Blame for an effect after a revocation when the call came before it (suite v0.3.35, unreleased)
 
 Proposed as suite v0.3.35 and now built on suite v0.3.43, merged from main; the number v0.3.35 was kept for it. From Kai Karlstrom's review (stafordtituss/amep#168), after his harness run of the W3C delegation-continuity vectors (w3c-cg/agent-identity#8).
