@@ -11,7 +11,7 @@ import sys
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 SDIR = os.path.join(ROOT, "schemas", "v0.2")
-SCHEMAS = {f: json.load(open(os.path.join(SDIR, f))) for f in os.listdir(SDIR) if f.endswith(".json")}
+SCHEMAS = {f: json.load(open(os.path.join(SDIR, f), encoding="utf-8")) for f in os.listdir(SDIR) if f.endswith(".json")}
 # Vectors that are deliberately not schema-valid (they test the verifier's handling of malformed input).
 EXPECTED_INVALID = {"must-reject/malformed-timestamp.json",
                     # v0.3.40: the fuzz witnesses (tools/diff_fuzz.py): one malformed record, packet member or claim set each
@@ -219,7 +219,7 @@ def library_validators():
 def main():
     bad = 0
     lib = library_validators()
-    keys = json.load(open(os.path.join(ROOT, "vectors", "keys.json")))
+    keys = json.load(open(os.path.join(ROOT, "vectors", "keys.json"), encoding="utf-8"))
     for e in validate(keys, SCHEMAS["keyset.json"], SCHEMAS["keyset.json"]):
         print("keys.json:", e); bad += 1
     if lib:
@@ -232,7 +232,7 @@ def main():
                 continue
             n += 1
             name = f"{sub}/{f}"
-            doc = json.load(open(os.path.join(ROOT, "vectors", sub, f)))
+            doc = json.load(open(os.path.join(ROOT, "vectors", sub, f), encoding="utf-8"))
             if "packet_text" in doc:   # text vectors test the parser; validate those whose text parses
                 try:
                     packet = json.loads(doc["packet_text"], object_pairs_hook=_no_dups)

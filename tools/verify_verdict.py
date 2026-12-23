@@ -9,7 +9,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 from amep_protocol.verdicts import PREDICATE_TYPE, SVR_TYPE, verify_envelope  # noqa: E402
 
 try:
-    stmt = verify_envelope(json.load(open(sys.argv[1])), json.load(open(sys.argv[2])), (PREDICATE_TYPE, SVR_TYPE))
+    stmt = verify_envelope(json.load(open(sys.argv[1], encoding="utf-8")), json.load(open(sys.argv[2], encoding="utf-8")), (PREDICATE_TYPE, SVR_TYPE))
 except ValueError as e:
     print(f"not verified: {e}")
     sys.exit(1)

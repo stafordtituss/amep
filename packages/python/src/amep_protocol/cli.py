@@ -31,7 +31,9 @@ EXIT = {"preserved": 0, "violated": 1, "unresolved": 2}
 
 
 def _load(path):
-    with (sys.stdin if path == "-" else open(path, encoding="utf-8")) as f:
+    if path == "-":   # stdin is read as bytes and decoded as UTF-8, not in the locale's encoding
+        return parse_strict(sys.stdin.buffer.read().decode("utf-8"))
+    with open(path, encoding="utf-8") as f:
         return parse_strict(f.read())   # spec 12.1: rejects number literals a double cannot represent exactly
 
 

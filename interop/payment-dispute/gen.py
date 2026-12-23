@@ -30,7 +30,7 @@ sys.path.insert(0, os.path.join(ROOT, "verifier", "python"))
 sys.path.insert(0, os.path.join(ROOT, "packages", "python", "src"))
 
 from amep_verifier import Signer  # noqa: E402
-from amep_protocol.core import approval_digest, canon, evaluate, verdict  # noqa: E402
+from amep_protocol.core import approval_digest, canon, digest, evaluate, verdict  # noqa: E402
 from amep_protocol.verdicts import sign_envelope, statement  # noqa: E402
 
 ALICE = Signer("alice-phone", ["issuer", "approver"])          # the consumer: signs the mandate and approvals on her phone
@@ -76,9 +76,13 @@ def request(n, payee, t, approval_ref=None, operation=None):
     return HOST.sign(inv, v=2)
 
 
-def receipt(n, payee, amount, t, by=BANK, observed_by="service:issuing-bank"):
-    return by.sign({"id": f"e-{n}", "kind": "effect", "invocation": f"i-{n}", "observed_by": observed_by,
-                    "assurance": "L3", "executed": body(payee, amount, t)}, v=2)
+def receipt(inv, payee, amount, t, by=BANK, observed_by="service:issuing-bank"):
+    """What the executor signs. invocation_digest ties it to the exact signed request, proof included (spec 5.14), so
+    a receipt from one case can't be presented for another case's call with the same id (Laurie Scheepers, GRASP,
+    CodeTonight-SA/grasp#48)."""
+    n = inv["id"].split("-", 1)[1]
+    return by.sign({"id": f"e-{n}", "kind": "effect", "invocation": inv["id"], "invocation_digest": digest(inv),
+                    "observed_by": observed_by, "assurance": "L3", "executed": body(payee, amount, t)}, v=2)
 
 
 def packet(m, invocations, effects=(), approvals=()):
@@ -89,33 +93,38 @@ def packet(m, invocations, effects=(), approvals=()):
     return p
 
 
+I1_UTILITY = request(1, "city-utility", T + 10, "ap-1")
+I1_GADGET = request(1, "gadget-store", T + 10)
+I1_SWAPPED = request(1, "account-7731", T + 10, "ap-1")
+I1_RETRY, I2_RETRY = request(1, "grocer-fresh", T + 10, operation="order-7781"), request(2, "grocer-fresh", T + 70, operation="order-7781")
+I1_GROCER = request(1, "grocer-fresh", T + 10)
+
 STORIES = {
     "d1-approved-purchase": (
         "Alice's agent pays her city utility bill of EUR 900.00. That's above her EUR 200.00 per-payment limit, so she "
         "approved this exact payment (payee and amount) on her phone. The bank's receipt shows exactly that payment.",
-        packet(mandate(["payee:*"]), [request(1, "city-utility", T + 10, "ap-1")],
-               [receipt(1, "city-utility", "900.00", T + 12)], [approval("city-utility", "900.00")])),
+        packet(mandate(["payee:*"]), [I1_UTILITY],
+               [receipt(I1_UTILITY, "city-utility", "900.00", T + 12)], [approval("city-utility", "900.00")])),
     "d2-off-intent-purchase": (
         "Alice's mandate lets her agent pay her grocer. The agent paid EUR 89.00 to an electronics store instead. The "
         "bank's receipt shows the payment.",
-        packet(mandate(["payee:grocer-fresh"]), [request(1, "gadget-store", T + 10)],
-               [receipt(1, "gadget-store", "89.00", T + 12)])),
+        packet(mandate(["payee:grocer-fresh"]), [I1_GADGET],
+               [receipt(I1_GADGET, "gadget-store", "89.00", T + 12)])),
     "d3-payee-swapped-after-approval": (
         "Alice approved EUR 900.00 to her city utility. The EUR 900.00 the bank paid went to a different account. The "
         "approval is genuine, but it is for another payment.",
-        packet(mandate(["payee:*"]), [request(1, "account-7731", T + 10, "ap-1")],
-               [receipt(1, "account-7731", "900.00", T + 12)], [approval("city-utility", "900.00")])),
+        packet(mandate(["payee:*"]), [I1_SWAPPED],
+               [receipt(I1_SWAPPED, "account-7731", "900.00", T + 12)], [approval("city-utility", "900.00")])),
     "d4-timeout-then-retry": (
         "The agent's first EUR 120.00 grocery payment timed out with no answer from the bank. The agent retried the "
         "same order. The bank's receipt shows the retry. Whether the first attempt also went through is unknown.",
-        packet(mandate(["payee:grocer-fresh"]),
-               [request(1, "grocer-fresh", T + 10, operation="order-7781"), request(2, "grocer-fresh", T + 70, operation="order-7781")],
-               [receipt(2, "grocer-fresh", "120.00", T + 72)])),
+        packet(mandate(["payee:grocer-fresh"]), [I1_RETRY, I2_RETRY],
+               [receipt(I2_RETRY, "grocer-fresh", "120.00", T + 72)])),
     "d5-agent-log-only": (
         "The only record of a EUR 120.00 grocery payment is a receipt from the agent operator's own gateway. Nothing "
         "from the bank.",
-        packet(mandate(["payee:grocer-fresh"]), [request(1, "grocer-fresh", T + 10)],
-               [receipt(1, "grocer-fresh", "120.00", T + 12, by=GATEWAY, observed_by="service:assistant-gateway")])),
+        packet(mandate(["payee:grocer-fresh"]), [I1_GROCER],
+               [receipt(I1_GROCER, "grocer-fresh", "120.00", T + 12, by=GATEWAY, observed_by="service:assistant-gateway")])),
 }
 
 PLAIN = {

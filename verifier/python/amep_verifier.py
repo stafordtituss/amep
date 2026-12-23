@@ -4221,14 +4221,14 @@ def vectors():
 
 
 def check_dir(d: str) -> int:
-    keys = json.load(open(os.path.join(d, "keys.json")))
+    keys = json.load(open(os.path.join(d, "keys.json"), encoding="utf-8"))
     n = ok = 0
     # from-the-model/ (delegation-continuity): cases from a formal model, each judged against its own `expect`
     for sub in ("positive", "must-reject") + (("from-the-model",) if os.path.isdir(os.path.join(d, "from-the-model")) else ()):
         for f in sorted(os.listdir(os.path.join(d, sub))):
             if not f.endswith(".json"):
                 continue
-            v = json.load(open(os.path.join(d, sub, f)))
+            v = json.load(open(os.path.join(d, sub, f), encoding="utf-8"))
             if "packet_text" in v:
                 r = verdict(evaluate_text(v["packet_text"], keys, state=v.get("state")))
             else:
@@ -4434,7 +4434,7 @@ if __name__ == "__main__":
         for f in os.listdir(f"{out_dir}/{sub}"):
             if f.endswith(".json"):
                 os.remove(f"{out_dir}/{sub}/{f}")
-    json.dump(keys, open(f"{out_dir}/keys.json", "w"), indent=1)
+    json.dump(keys, open(f"{out_dir}/keys.json", "w", encoding="utf-8"), indent=1)
     for name, expect, packet, state in V:
         exp_out, exp_inv = expect[:2]
         doc = {"name": name, "expect": {"outcome": exp_out, "invariant": exp_inv}}

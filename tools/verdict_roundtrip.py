@@ -19,13 +19,13 @@ KEYS = os.path.join(ROOT, "vectors", "keys.json")
 
 def run(cmd, **kw):
     env = dict(os.environ, PYTHONPATH=PY_SRC)
-    return subprocess.run(cmd, cwd=ROOT, env=env, capture_output=True, text=True, **kw)
+    return subprocess.run(cmd, cwd=ROOT, env=env, capture_output=True, text=True, encoding="utf-8", **kw)
 
 
 def main():
     d = tempfile.mkdtemp(prefix="amep-roundtrip-")
     packet = os.path.join(d, "packet.json")
-    json.dump(json.load(open(VECTOR))["packet"], open(packet, "w"))
+    json.dump(json.load(open(VECTOR, encoding="utf-8"))["packet"], open(packet, "w", encoding="utf-8"))
 
     sys.path.insert(0, PY_SRC)
     from amep_protocol import sdk
@@ -33,7 +33,7 @@ def main():
     key_file = os.path.join(d, "verifier-1.key")
     k.save(key_file) if hasattr(k, "save") else open(key_file, "wb").write(k.to_pem())
     pub = os.path.join(d, "pub.json")
-    json.dump({k.kid: k.public_entry()["x"]}, open(pub, "w"))
+    json.dump({k.kid: k.public_entry()["x"]}, open(pub, "w", encoding="utf-8"))
 
     py_env, js_env = os.path.join(d, "py.env.json"), os.path.join(d, "js.env.json")
     py_svr, js_svr = os.path.join(d, "py.svr.json"), os.path.join(d, "js.svr.json")
@@ -55,15 +55,15 @@ def main():
         ok = ok and r.returncode == 0
     if ok:
         # each CLI names itself in predicate.verifier; everything else must be identical
-        a = json.loads(base64.b64decode(json.load(open(py_env))["payload"]))
-        b = json.loads(base64.b64decode(json.load(open(js_env))["payload"]))
+        a = json.loads(base64.b64decode(json.load(open(py_env, encoding="utf-8"))["payload"]))
+        b = json.loads(base64.b64decode(json.load(open(js_env, encoding="utf-8"))["payload"]))
         names = (a["predicate"].pop("verifier", {}).get("name"), b["predicate"].pop("verifier", {}).get("name"))
         same = a == b
         print(("ok   " if same else "FAIL ") + f"signed statements identical apart from the verifier ({names[0]} / {names[1]})")
         ok = same
         # SVRs: identical apart from verifier.id and timeCreated, which name the tool and the time
-        a = json.loads(base64.b64decode(json.load(open(py_svr))["payload"]))
-        b = json.loads(base64.b64decode(json.load(open(js_svr))["payload"]))
+        a = json.loads(base64.b64decode(json.load(open(py_svr, encoding="utf-8"))["payload"]))
+        b = json.loads(base64.b64decode(json.load(open(js_svr, encoding="utf-8"))["payload"]))
         ids = (a["predicate"]["verifier"].pop("id"), b["predicate"]["verifier"].pop("id"))
         a["predicate"].pop("timeCreated"); b["predicate"].pop("timeCreated")
         same = a == b

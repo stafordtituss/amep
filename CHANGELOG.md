@@ -22,6 +22,26 @@ Proposed as suite v0.3.35 and now built on suite v0.3.43, merged from main; the 
 - **`interop/w3c-agent-identity/delegation-continuity`:** `revoked-between-claim-and-commit` and `middle-hop-revoked` now expect `blame: server`.
 - **Both reference verifiers and the browser build.** **Regenerated:** the site, the MCP bundle, and `interop/verdict-record/` (974 records).
 
+## Verifying by hand: five inputs the page let through (unreleased, no suite change)
+
+Laurie Scheepers (GRASP) checked every signed object in the d1 and d2 dispute packages by the steps of `spec/verify-by-hand.md`, without AMEP's code, and reported five inputs those steps accepted that the spec refuses, plus a receipt that verified in the wrong case (CodeTonight-SA/grasp#48). Both reference verifiers already refused all five. The page, and `tools/verify_by_hand.sh` that follows it, did not. The expected results were committed first, in `interop/payment-dispute/by-hand/expected.json`.
+
+- **Step 0 (spec 12.1).** The duplicate-name check now compares the path of each object and array as well as each value (Laurie's command), so `"limits": []` before the real `limits` is found.
+- **Step 1 (spec 12.2).** In a packet that declares `amep_version` "0.3", a proof without `"v": 2` is refused.
+- **Step 2 (spec 12.2, 12.4).** The proof's `alg` must be its key's. A key marked revoked is refused, and the object is placed in its key's `nbf`–`exp` interval (and before `revoked_at`) by its own time. The role table now lists every kind the reference verifiers sign-check, so the script no longer refuses state, closure, forwarding, binding and time records it didn't know.
+- **Approval digests.** The page now leaves `value.period_spent` out of `effect_digest` as well as `t` (Section 5.10), and `value.amount` for a capped approval.
+- **Receipts bound to their call.** Every receipt in the five `interop/payment-dispute` packages now carries `invocation_digest`, so d1's receipt placed in d2 is refused by hand and by both verifiers (`unresolved`, I7). Verdicts are unchanged (5/5 against `expected.json`); the packets, their signed verdicts and their digests change.
+- **CI** runs `interop/payment-dispute/gen.py --check` and `interop/payment-dispute/by-hand/check.py --check` (6/6: refused by both verifiers and by hand).
+- No vector, outcome or core source changes.
+
+## The suite read in the locale's encoding (unreleased, tooling only)
+
+Xinghua Zhao reported on aaif/wg-attestation-and-evidence#1 that `verifier/python/amep_verifier.py --check vectors` stopped with a `UnicodeDecodeError` on a cp936/GBK system, at `positive/identifier-in-nfc-with-non-ascii-characters.json`. `check_dir` opened the vectors and `keys.json` without naming an encoding, so Python decoded them as GBK. Thanks to Xinghua for the report and the exact place it failed.
+
+- **Every text read and write names UTF-8.** In `verifier/python/amep_verifier.py`, `tools/*.py` and `packages/python` (whose CLI now also decodes stdin as UTF-8), along with each subprocess call that decodes the other verifier's output. The JavaScript side already passed `"utf8"` everywhere, and Node doesn't read the locale.
+- **CI checks it.** `tools/encoding_check.py` fails on any text-mode `open()`, `read_text`/`write_text` or `text=True` subprocess call in those folders that doesn't name its encoding, and the conformance workflow also runs the full suite with `EncodingWarning` as an error and again under `LC_ALL=zh_CN.GBK`.
+- No vector, outcome or core source changes.
+
 ## Two spec-text gaps from the automotive cases (suite v0.3.43, unreleased)
 
 Running the in-car cases of `interop/automotive` (stafordtituss/amep#233) against both reference verifiers gave two results the specification text didn't say. Both verifiers already agreed, and their answer was the safer one, so neither verifier changes: the spec gets the text, and the suite gets vectors that pin it. The expected results were committed first, in `interop/automotive-spec-gaps` (cases A1, A2, B1 and B2).
