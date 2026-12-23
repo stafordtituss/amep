@@ -2275,6 +2275,15 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
     }
     const pinned = pk.pinned_adapters || {};
     check(Object.keys(pinned).length > 0 && pinned[interp.adapter] !== interp.version, "unresolved", "I3", "adapter revision not approved (pin mismatch)", { need: "interpretation_pin", ref: refOrDash(inv.interpretation_ref) });
+    if (v03 && chain.length) {
+      // spec 5.4 (v0.3.46), from AMEP's reading of ADAE's DEL-005 (root issuer substitution): where the key set names the
+      // controller of the key that signed the root mandate, that controller must be the mandate's principal. Otherwise the
+      // mandate grants a principal's authority its signer doesn't hold. Not checked where no controller is named, as for
+      // spec 5.5 rule 1.
+      const ctl = controllerOf(chain[0]);
+      check(ctl !== null && chain[0].principal !== ctl, "violated", "I1",
+        `${chain[0].id}: names principal ${chain[0].principal}, but is signed by a key of ${ctl}`, { blame: "delegator" });
+    }
     for (let i = 1; i < chain.length; i++) {
       const [ok, why] = narrower(chain[i].claims, chain[i - 1].claims, v03); check(!ok, "violated", "I1", `${chain[i].id}: ${why}`, { blame: "delegator" });
       const lw = limitsNarrower(chain[i].claims, chain[i - 1].claims); check(!!lw, "violated", "I1", `${chain[i].id}: ${lw}`, { blame: "delegator" });
@@ -2287,6 +2296,14 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
         check(holder !== null && ctl !== null && !allowed.includes(ctl), "violated", "I1",
           `${chain[i].id}: signed by ${ctl}, who holds neither ${chain[i - 1].id} nor the root mandate`, { blame: "delegator" });
       }
+    }
+    if (v03) {
+      // spec 5.5 (v0.3.46), from AMEP's reading of ADAE's DEL-006: a delegation's parent_digest names its exact parent. One
+      // that doesn't match the parent on the chain is a broken link, not just a citation that fails (spec 12.4.1). After the
+      // I1 checks above, so a violation of attenuation still decides.
+      for (let i = 1; i < chain.length; i++)
+        check(Object.hasOwn(chain[i], "parent_digest") && chain[i].parent_digest !== digest(chain[i - 1]), "unresolved", "I7",
+          `${chain[i].id}: parent_digest does not match ${chain[i - 1].id}`, { need: "parent_digest", ref: chain[i].id });
     }
     if (v03) {
       // spec 5.5 (v0.3.13), X16: authority issued to one agent is exercised by that agent. Where the node the call cites names

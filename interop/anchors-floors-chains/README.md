@@ -11,6 +11,8 @@ This folder holds the expected results for a proposed suite v0.3.46, before any 
 
 `expected.json` has every case, with its result today and as proposed, the readings for the real sebbi.pro entry, the findings, and the impact on the existing suite.
 
+**Implemented so far: G6.** Suite v0.3.46 adds the two chain-link rules (spec 5.4 and 5.5) to both reference verifiers and both packages, with 6 vectors (`vectors/*/chain-links--*`). G6-1, G6-3 and G6-4 read as proposed, and G6-2 too on the snapshot-built packet (decision 9, update). No existing vector moves. G1 to G5 and G7 to G13 are still expected results only.
+
 ## How the results were made
 
 Each case marked `probed` was run as a throwaway packet on both reference verifiers, `packages/python` and `packages/js` (0.3.9). They were run on main (2d2f391, suite v0.3.43) and on the v0.3.44 branch (88f7e0f, PR #239). The two verifiers agreed on all 106 packets, and so did the two trees. A case marked `spec` can't be written as a packet today. The packets use test keys, and every key belongs to a different named operator. They aren't committed.
@@ -95,7 +97,9 @@ Moving witnessings changes 10 packets. Moving every citation changes 38 (44 on v
 
 **8. Which time governs (G3).** **Recommended: 3a now, with 3b as spec text.** A registered, witnessed or anchored time is a not-after bound only. A new mode, `anchored`, takes a withdrawal to effect at its anchor. The suite's two vectors that rest on a registration's not-before move to `unresolved` (I6), need `ordering` (G3-4). 3b restores them where a checkpoint after the effect is shown not to include the revocation.
 
-**9. Precedence for 006 (G6).** A delegation whose `parent_digest` doesn't match its parent is `unresolved` (I7), need `parent_digest`. An I1 violation still outranks a malformed parent digest. So DEL-005, whose hop below also carries a stale digest, is `violated` (I1), and DEL-006 is `unresolved` (I7). Both read `preserved` today. No suite vector moves: the 4 that carry `parent_digest` all match.
+**9. Precedence for 006 (G6).** A delegation whose `parent_digest` doesn't match its parent is `unresolved` (I7), need `parent_digest`. An I1 violation still outranks a malformed parent digest. So DEL-005 is `violated` (I1), and DEL-006 is `unresolved` (I7). Both read `preserved` today. No suite vector moves: the 4 that carry `parent_digest` all match.
+
+*Update.* The G6 probes were built from ADAE's corpus as it stood for #81, where every hop below a mutation carried a stale parent digest. Daniel fixed his generator (ADAE ead4aea), and in the snapshot of ADAE#92 nothing below a mutation is stale: every `parent_digest` binds the exact preceding envelope except DEL-006 node-1, the mutation itself. So DEL-005 is decided by I1 alone, with no malformed digest to outrank, and DEL-006 by node-1. The rule that I1 outranks a mismatched digest is kept, and pinned by a suite vector of its own. One consequence for G6-2: its probe, built from the old corpus, carries the stale digest, so under 006 it reads `unresolved` (I7), need `parent_digest`, ref node-1. Built from the snapshot, with no controller named for root-key, it reads `preserved`, as decision 4 expects.
 
 **10. A call that ran with no effects (G8).**
 

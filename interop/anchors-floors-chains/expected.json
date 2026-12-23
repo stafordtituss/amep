@@ -1852,7 +1852,7 @@
    "id": "G6-1",
    "gap": "G6",
    "option": "005",
-   "what": "ADAE DEL-005: the mandate names principal org:attacker, signed by root-key (controller org:acme). The hop below also carries a stale parent digest.",
+   "what": "ADAE DEL-005: the mandate names principal org:attacker, signed by root-key (controller org:acme). The probe, from the corpus of #81, also carried a stale parent digest on the hop below; in the snapshot of ADAE#92 (generator ead4aea) no digest below a mutation is stale, so I1 decides alone.",
    "probe_packet": "g6-DEL-005",
    "today": {
     "outcome": "preserved",
@@ -1898,7 +1898,7 @@
    "id": "G6-3",
    "gap": "G6",
    "option": "006",
-   "what": "ADAE DEL-006: node-1's parent_digest is 64 zeros (node-2's is stale too).",
+   "what": "ADAE DEL-006: node-1's parent_digest is 64 zeros (node-2's was stale too in the corpus of #81; in the snapshot of ADAE#92 it binds node-1).",
    "probe_packet": "g6-DEL-006",
    "today": {
     "outcome": "preserved",
