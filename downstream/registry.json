@@ -1,0 +1,1321 @@
+{
+ "format": "amep-downstream-registry-1",
+ "note": "One entry per outside set. A packet's acknowledged result is what its adopter has been told; downstream_check.py fails when a packet's result differs from it, unless verdict-changes/unreleased.json lists the change. Hash-only sets keep their packets and results off this repo: their entries live in downstream/private/ and the maintainer runs them locally before each release.",
+ "sets": [
+  {
+   "id": "sendguard-go-signed",
+   "adopter": "Sokos Lee (SendGuard)",
+   "source": {
+    "url": "https://github.com/stafordtituss/amep/pull/243",
+    "commit": "a933ad2",
+    "note": "approval signed in Go by SendGuard (interop/sendguard-email/shared-vector/go-signed); packets built by make.py in this folder"
+   },
+   "visibility": "public",
+   "root": "downstream/sets/sendguard-go-signed",
+   "keys": "keys.json",
+   "acknowledged_source": "Sokos Lee's 'Current' column for S01-S03 (go-signed/README.md); first gap need from origin/main",
+   "packets": [
+    {
+     "path": "S01-preserved.json",
+     "sha256": "d74d76d8d0692ec2bd779338f79b3908367558a656962c0fca557fbed65ae32b",
+     "acknowledged": {
+      "outcome": "preserved",
+      "invariant": "-",
+      "blame": null,
+      "first_gap_need": null
+     }
+    },
+    {
+     "path": "S02-tampered-edited-body.json",
+     "sha256": "0a399dea1964faf276bc6454a77e47145f409380eaae2a25a063288fd809f592",
+     "acknowledged": {
+      "outcome": "preserved",
+      "invariant": "-",
+      "blame": null,
+      "first_gap_need": null
+     }
+    },
+    {
+     "path": "S03-tampered-transit-change.json",
+     "sha256": "61052283e592873f5ec83e62cb7ef0bc32496e7f111650b500a37466b2e9efb7",
+     "acknowledged": {
+      "outcome": "violated",
+      "invariant": "I2",
+      "blame": "transport",
+      "first_gap_need": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "ap2-verdicts",
+   "adopter": "nmatt1 (paymnts, APAF-1 column); Brennan Zambo (AER-1 column)",
+   "source": {
+    "url": "https://github.com/nmatt1/paymnts-trail-head-conformance/blob/7b7388e/interop/ap2/apaf1-column.json",
+    "commit": "7b7388e",
+    "note": "fixtures packages/conformance/test/fixtures/ap2; AMEP column interop/ap2/verdicts.json and verdicts-checkout.json; also joined at zambodotdev/aer1-kit a923247"
+   },
+   "visibility": "public",
+   "root": "downstream/sets/ap2",
+   "keys": "keys.json",
+   "acknowledged_source": "interop/ap2/verdicts*.json per payment, which both outside columns joined against and matched",
+   "packets": [
+    {
+     "path": "sdk/sdk-within/payment-1.json",
+     "sequence": "sdk/sdk-within",
+     "step": 1,
+     "state_in": "sdk/sdk-within/state-0.json",
+     "sha256": "2d023980a8eea65bcf4f4f7a2176d8d1206b6d0c3aa9c6191fa2c22d5d188437",
+     "acknowledged": {
+      "outcome": "preserved",
+      "invariant": "-",
+      "blame": null,
+      "first_gap_need": null
+     }
+    },
+    {
+     "path": "sdk/sdk-over-range/payment-1.json",
+     "sequence": "sdk/sdk-over-range",
+     "step": 1,
+     "state_in": "sdk/sdk-over-range/state-0.json",
+     "sha256": "6acca96badf6a558a09500a506c0f9eee12a43a365e5b29909920da9ce32a8f4",
+     "acknowledged": {
+      "outcome": "violated",
+      "invariant": "I2",
+      "blame": "agent",
+      "first_gap_need": null
+     }
+    },
+    {
+     "path": "sdk/sdk-wrong-payee/payment-1.json",
+     "sequence": "sdk/sdk-wrong-payee",
+     "step": 1,
+     "state_in": "sdk/sdk-wrong-payee/state-0.json",
+     "sha256": "6a54432b49ec4aa05f5406b66367acc9d3202369c43e40860b305f1ddd604f4b",
+     "acknowledged": {
+      "outcome": "violated",
+      "invariant": "I2",
+      "blame": "agent",
+      "first_gap_need": null
+     }
+    },
+    {
+     "path": "sdk/sdk-declined/payment-1.json",
+     "sequence": "sdk/sdk-declined",
+     "step": 1,
+     "state_in": "sdk/sdk-declined/state-0.json",
+     "sha256": "96e681a54486e829b4e33217761a5a1a1c1c69c6c98a6f6dffec01777ac39fb3",
+     "acknowledged": {
+      "outcome": "preserved",
+      "invariant": "-",
+      "blame": null,
+      "first_gap_need": null
+     }
+    },
+    {
+     "path": "sdk/sdk-lost-receipt/payment-1.json",
+     "sequence": "sdk/sdk-lost-receipt",
+     "step": 1,
+     "state_in": "sdk/sdk-lost-receipt/state-0.json",
+     "sha256": "250033c07a1e06384e1c23418a7342f6cefd1365aa2a172da91e633606612b68",
+     "acknowledged": {
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "blame": null,
+      "first_gap_need": "receipt"
+     }
+    },
+    {
+     "path": "sdk/sdk-budget/payment-1.json",
+     "sequence": "sdk/sdk-budget",
+     "step": 1,
+     "state_in": "sdk/sdk-budget/state-0.json",
+     "sha256": "e91527aaaeb5c38d7c5767851e2eec2d94817e8fe407f0608bf12f994317c394",
+     "acknowledged": {
+      "outcome": "preserved",
+      "invariant": "-",
+      "blame": null,
+      "first_gap_need": null
+     }
+    },
+    {
+     "path": "sdk/sdk-budget/payment-2.json",
+     "sequence": "sdk/sdk-budget",
+     "step": 2,
+     "sha256": "525f94858bb69a4e3a5e58431d1f9fc563b520eb43ae5526ae6f367d4f129808",
+     "acknowledged": {
+      "outcome": "violated",
+      "invariant": "I2",
+      "blame": "agent",
+      "first_gap_need": null
+     }
+    },
+    {
+     "path": "sdk/sdk-issuer-jwt-hash/payment-1.json",
+     "sequence": "sdk/sdk-issuer-jwt-hash",
+     "step": 1,
+     "state_in": "sdk/sdk-issuer-jwt-hash/state-0.json",
+     "sha256": "4ad6ed55c9e0c8ca6a5c8496b4098437aab2ae5c30e228ef0bd05f82755ef587",
+     "acknowledged": {
+      "outcome": "preserved",
+      "invariant": "-",
+      "blame": null,
+      "first_gap_need": null
+     }
+    },
+    {
+     "path": "sdk/sdk-redeemed-twice/payment-1.json",
+     "sequence": "sdk/sdk-redeemed-twice",
+     "step": 1,
+     "state_in": "sdk/sdk-redeemed-twice/state-0.json",
+     "sha256": "767d8315c4000204f49fe11f896c80046e960d8f568b841d00113706a17e6d76",
+     "acknowledged": {
+      "outcome": "violated",
+      "invariant": "I2",
+      "blame": "agent",
+      "first_gap_need": null
+     }
+    },
+    {
+     "path": "synthetic/s1-within/payment-1.json",
+     "sequence": "synthetic/s1-within",
+     "step": 1,
+     "state_in": "synthetic/s1-within/state-0.json",
+     "sha256": "d2d40e4e0e1dba9dc5c56168e7bbb61d35d945c9ec6d5cdc36ab580a768d2a1b",
+     "acknowledged": {
+      "outcome": "preserved",
+      "invariant": "-",
+      "blame": null,
+      "first_gap_need": null
+     }
+    },
+    {
+     "path": "synthetic/s2-over-range/payment-1.json",
+     "sequence": "synthetic/s2-over-range",
+     "step": 1,
+     "state_in": "synthetic/s2-over-range/state-0.json",
+     "sha256": "0de7e28d02d94850b030d2283c97d8aec44808cc33efbb9718804a1df3250ba1",
+     "acknowledged": {
+      "outcome": "violated",
+      "invariant": "I2",
+      "blame": "agent",
+      "first_gap_need": null
+     }
+    },
+    {
+     "path": "synthetic/s3-wrong-payee/payment-1.json",
+     "sequence": "synthetic/s3-wrong-payee",
+     "step": 1,
+     "state_in": "synthetic/s3-wrong-payee/state-0.json",
+     "sha256": "44de83baa32728b26a45253c6dc132ee2fec30f01cf5728ade0ae991ee5b078c",
+     "acknowledged": {
+      "outcome": "violated",
+      "invariant": "I2",
+      "blame": "agent",
+      "first_gap_need": null
+     }
+    },
+    {
+     "path": "synthetic/s4-declined/payment-1.json",
+     "sequence": "synthetic/s4-declined",
+     "step": 1,
+     "state_in": "synthetic/s4-declined/state-0.json",
+     "sha256": "ef2af0282b54e77897fb518c4c21647face32e2534d1c0288974b5f5456cf06c",
+     "acknowledged": {
+      "outcome": "preserved",
+      "invariant": "-",
+      "blame": null,
+      "first_gap_need": null
+     }
+    },
+    {
+     "path": "synthetic/s5-lost-receipt/payment-1.json",
+     "sequence": "synthetic/s5-lost-receipt",
+     "step": 1,
+     "state_in": "synthetic/s5-lost-receipt/state-0.json",
+     "sha256": "52c4cb460e440df2bdc36d1ad3c49858d9c6c86f979a7dce77f77a307e2522fc",
+     "acknowledged": {
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "blame": null,
+      "first_gap_need": "receipt"
+     }
+    },
+    {
+     "path": "synthetic/s6-budget/payment-1.json",
+     "sequence": "synthetic/s6-budget",
+     "step": 1,
+     "state_in": "synthetic/s6-budget/state-0.json",
+     "sha256": "a07fd39340d1f01787b920e41d4cf40812bf627615fc5b48c22ba4f8be496c48",
+     "acknowledged": {
+      "outcome": "preserved",
+      "invariant": "-",
+      "blame": null,
+      "first_gap_need": null
+     }
+    },
+    {
+     "path": "synthetic/s6-budget/payment-2.json",
+     "sequence": "synthetic/s6-budget",
+     "step": 2,
+     "sha256": "bed97e4456c8ba9d550670d606028a0a8bd04461b58df72e750210198a54e7fb",
+     "acknowledged": {
+      "outcome": "violated",
+      "invariant": "I2",
+      "blame": "agent",
+      "first_gap_need": null
+     }
+    },
+    {
+     "path": "synthetic/s7-receipt-for-another-mandate/payment-1.json",
+     "sequence": "synthetic/s7-receipt-for-another-mandate",
+     "step": 1,
+     "state_in": "synthetic/s7-receipt-for-another-mandate/state-0.json",
+     "sha256": "90171302252d40f295c83babd0259d2e746e438eff4bd4eebdf8118793074240",
+     "acknowledged": {
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "blame": null,
+      "first_gap_need": "receipt"
+     }
+    },
+    {
+     "path": "synthetic/s8-altered-amount/payment-1.json",
+     "sequence": "synthetic/s8-altered-amount",
+     "step": 1,
+     "state_in": "synthetic/s8-altered-amount/state-0.json",
+     "sha256": "7176d442fdf3058b5397aaa5b26c12eb5d933dcf9cefeac4c6fc10f3ec2ee583",
+     "acknowledged": {
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "blame": null,
+      "first_gap_need": "signature"
+     }
+    },
+    {
+     "path": "synthetic/s10-redeemed-twice/payment-1.json",
+     "sequence": "synthetic/s10-redeemed-twice",
+     "step": 1,
+     "state_in": "synthetic/s10-redeemed-twice/state-0.json",
+     "sha256": "8dfe645b7e35637500a2354b7d2e751e0fde9a47cf2bdac375378aee6821c5aa",
+     "acknowledged": {
+      "outcome": "violated",
+      "invariant": "I2",
+      "blame": "agent",
+      "first_gap_need": null
+     }
+    },
+    {
+     "path": "synthetic/s11-redeemed-twice-small/payment-1.json",
+     "sequence": "synthetic/s11-redeemed-twice-small",
+     "step": 1,
+     "state_in": "synthetic/s11-redeemed-twice-small/state-0.json",
+     "sha256": "280cbf2b6be0eb66af5f95d49e9c5802dabd92f498e1e7813934bd4258de9763",
+     "acknowledged": {
+      "outcome": "violated",
+      "invariant": "I2",
+      "blame": "agent",
+      "first_gap_need": null
+     }
+    },
+    {
+     "path": "synthetic/s9-unknown-then-second/payment-1.json",
+     "sequence": "synthetic/s9-unknown-then-second",
+     "step": 1,
+     "state_in": "synthetic/s9-unknown-then-second/state-0.json",
+     "sha256": "70ab444530ee40cb25ddae4a9977b9b66ae95cb39d81d9768144d1fc42503ad0",
+     "acknowledged": {
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "blame": null,
+      "first_gap_need": "receipt"
+     }
+    },
+    {
+     "path": "synthetic/s9-unknown-then-second/payment-2.json",
+     "sequence": "synthetic/s9-unknown-then-second",
+     "step": 2,
+     "sha256": "a1f544cf2cd7dace8ac4eaa0f7cdc16a57d39f453594d807b935090f143d1115",
+     "acknowledged": {
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "blame": null,
+      "first_gap_need": "held_outcome"
+     }
+    },
+    {
+     "path": "sdk-checkout/sdk-within/payment-1.json",
+     "sequence": "sdk-checkout/sdk-within",
+     "step": 1,
+     "state_in": "sdk-checkout/sdk-within/state-0.json",
+     "sha256": "949b6e1b9ccc85e57ce7c6d8f456bc2acc0ee2e394d034ae112f858b872da6dd",
+     "acknowledged": {
+      "outcome": "preserved",
+      "invariant": "-",
+      "blame": null,
+      "first_gap_need": null
+     }
+    },
+    {
+     "path": "sdk-checkout/sdk-over-range/payment-1.json",
+     "sequence": "sdk-checkout/sdk-over-range",
+     "step": 1,
+     "state_in": "sdk-checkout/sdk-over-range/state-0.json",
+     "sha256": "0340cc9173902b8fd1484189b4a79a340c6284495dfc925a095d7ea9a6d4f949",
+     "acknowledged": {
+      "outcome": "violated",
+      "invariant": "I2",
+      "blame": "agent",
+      "first_gap_need": null
+     }
+    },
+    {
+     "path": "sdk-checkout/sdk-wrong-payee/payment-1.json",
+     "sequence": "sdk-checkout/sdk-wrong-payee",
+     "step": 1,
+     "state_in": "sdk-checkout/sdk-wrong-payee/state-0.json",
+     "sha256": "cbe57f741fc18613b0cf2131b0ad44ebca97908249a035758744ea66455b113c",
+     "acknowledged": {
+      "outcome": "violated",
+      "invariant": "I2",
+      "blame": "agent",
+      "first_gap_need": null
+     }
+    },
+    {
+     "path": "sdk-checkout/sdk-declined/payment-1.json",
+     "sequence": "sdk-checkout/sdk-declined",
+     "step": 1,
+     "state_in": "sdk-checkout/sdk-declined/state-0.json",
+     "sha256": "11a2c25efc55e2c915414136041f1f26be4b0a31eb3f8e871c7f9491d08bb7ea",
+     "acknowledged": {
+      "outcome": "preserved",
+      "invariant": "-",
+      "blame": null,
+      "first_gap_need": null
+     }
+    },
+    {
+     "path": "sdk-checkout/sdk-lost-receipt/payment-1.json",
+     "sequence": "sdk-checkout/sdk-lost-receipt",
+     "step": 1,
+     "state_in": "sdk-checkout/sdk-lost-receipt/state-0.json",
+     "sha256": "e6f6d4f4cc6c46b3f45f689d30771f8db4dc5223cb568734027a58f35daefe15",
+     "acknowledged": {
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "blame": null,
+      "first_gap_need": "receipt"
+     }
+    },
+    {
+     "path": "sdk-checkout/sdk-budget/payment-1.json",
+     "sequence": "sdk-checkout/sdk-budget",
+     "step": 1,
+     "state_in": "sdk-checkout/sdk-budget/state-0.json",
+     "sha256": "7a47fb72477d3398c242beb56ec71d65c915ca05e3e21f19508ddb6e8cf0bd5b",
+     "acknowledged": {
+      "outcome": "preserved",
+      "invariant": "-",
+      "blame": null,
+      "first_gap_need": null
+     }
+    },
+    {
+     "path": "sdk-checkout/sdk-budget/payment-2.json",
+     "sequence": "sdk-checkout/sdk-budget",
+     "step": 2,
+     "sha256": "130637a8e1d3eab7ddf5c4f0fcedebe4d3e39a5cd649133980febc0536bd873f",
+     "acknowledged": {
+      "outcome": "violated",
+      "invariant": "I2",
+      "blame": "agent",
+      "first_gap_need": null
+     }
+    },
+    {
+     "path": "sdk-checkout/sdk-issuer-jwt-hash/payment-1.json",
+     "sequence": "sdk-checkout/sdk-issuer-jwt-hash",
+     "step": 1,
+     "state_in": "sdk-checkout/sdk-issuer-jwt-hash/state-0.json",
+     "sha256": "059c148c06dc91b3befd1eef0a4ab8acb34062f03e0c2f9b663c98b8eff12339",
+     "acknowledged": {
+      "outcome": "preserved",
+      "invariant": "-",
+      "blame": null,
+      "first_gap_need": null
+     }
+    },
+    {
+     "path": "sdk-checkout/sdk-redeemed-twice/payment-1.json",
+     "sequence": "sdk-checkout/sdk-redeemed-twice",
+     "step": 1,
+     "state_in": "sdk-checkout/sdk-redeemed-twice/state-0.json",
+     "sha256": "9e436cff7783e08902bd7921b98db572060dab0b9d4e980798c08ec38cfa629a",
+     "acknowledged": {
+      "outcome": "violated",
+      "invariant": "I2",
+      "blame": "agent",
+      "first_gap_need": null
+     }
+    },
+    {
+     "path": "sdk-checkout/sdk-ref-other-checkout/payment-1.json",
+     "sequence": "sdk-checkout/sdk-ref-other-checkout",
+     "step": 1,
+     "state_in": "sdk-checkout/sdk-ref-other-checkout/state-0.json",
+     "sha256": "f540bc93688189172ecf3aa3a091f5c2b2b4ee102a261957a6280619aa53d583",
+     "acknowledged": {
+      "outcome": "violated",
+      "invariant": "I2",
+      "blame": "agent",
+      "first_gap_need": null
+     }
+    },
+    {
+     "path": "sdk-checkout/sdk-ref-checkout-absent/payment-1.json",
+     "sequence": "sdk-checkout/sdk-ref-checkout-absent",
+     "step": 1,
+     "state_in": "sdk-checkout/sdk-ref-checkout-absent/state-0.json",
+     "sha256": "e755bc6d734e2b7dbae79a6075affa923cb0284fa19f27ad335eb91f6f4e1d05",
+     "acknowledged": {
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "blame": null,
+      "first_gap_need": "signature"
+     }
+    }
+   ]
+  },
+  {
+   "id": "vaid",
+   "adopter": "Solara Associates",
+   "source": {
+    "url": "https://github.com/solara-associates/vaid",
+    "commit": "0a17c53bcf29ae5f9b049d834ec9b7b6ef3d774a"
+   },
+   "visibility": "public",
+   "root": "interop/vaid/out",
+   "keys": "keys.json",
+   "acknowledged_source": "each vector's expect (outcome, invariant), as Solara wrote it; blame and first gap need from origin/main. N7 and N8 are not registered: their expected unresolved comes from the VAID profile's own check of the embedded token, which the core CLIs don't run",
+   "packets": [
+    {
+     "path": "must-reject/n1-a-delegation-that-widens-its-parent-s-scope-is-rejected.json",
+     "sha256": "0563f953ac96c9c613c557b08e7e079cad7882b1227780515d88e42b88c2ccf4",
+     "vector": true,
+     "acknowledged": {
+      "outcome": "violated",
+      "invariant": "I1",
+      "blame": "delegator",
+      "first_gap_need": null
+     }
+    },
+    {
+     "path": "must-reject/n2-a-status-whose-revoked-at-precedes-the-invocation-is-violated.json",
+     "sha256": "bddd531b6bf71688d805aa9af2e0ed36550437b7421614e12b20db8291095eda",
+     "vector": true,
+     "acknowledged": {
+      "outcome": "violated",
+      "invariant": "I6",
+      "blame": "agent",
+      "first_gap_need": null
+     }
+    },
+    {
+     "path": "must-reject/n3-a-required-status-that-is-absent-is-unresolved.json",
+     "sha256": "8964b063da835ebbdf6b61cdefe68428eb67dfa2236794307ec091ebf0045321",
+     "vector": true,
+     "acknowledged": {
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "blame": null,
+      "first_gap_need": "revocation_status"
+     }
+    },
+    {
+     "path": "must-reject/n4-a-status-self-asserted-by-a-non-issuer-key-is-unresolved.json",
+     "sha256": "84a7b246799b43eb2d5310e7e64c970a1f59c1f2adaef009da1b5d6a6b36b8e9",
+     "vector": true,
+     "acknowledged": {
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "blame": null,
+      "first_gap_need": "revocation_status"
+     }
+    },
+    {
+     "path": "must-reject/n5-a-stale-status-whose-as-of-precedes-the-call-is-unresolved.json",
+     "sha256": "8dccd4a4ec4c2e0f749d49fc5e5bd277766a57ad235e4e5eaa5778d546c29ae2",
+     "vector": true,
+     "acknowledged": {
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "blame": null,
+      "first_gap_need": "revocation_status"
+     }
+    },
+    {
+     "path": "must-reject/n6-an-effect-outside-the-delegated-scope-prefix-is-violated.json",
+     "sha256": "995738544965682c6b263bd60734d6d17b7738f99e37784a6e89b1d3d89b2085",
+     "vector": true,
+     "acknowledged": {
+      "outcome": "violated",
+      "invariant": "I2",
+      "blame": "agent",
+      "first_gap_need": null
+     }
+    },
+    {
+     "path": "must-reject/n9-a-signed-status-with-lookup-unavailable-is-unresolved.json",
+     "sha256": "bfc19e56477410e9de3d08756b55d0deecced30418a2639e538b5ce5a78ee1af",
+     "vector": true,
+     "acknowledged": {
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "blame": null,
+      "first_gap_need": "revocation_status"
+     }
+    },
+    {
+     "path": "must-reject/p2-a-delegation-revoked-before-the-invocation-is-violated.json",
+     "sha256": "c3eccf68986def4e4fd1d41cad7df1ee64dc4444f9f02defd895b674dabb6c11",
+     "vector": true,
+     "acknowledged": {
+      "outcome": "violated",
+      "invariant": "I6",
+      "blame": "agent",
+      "first_gap_need": null
+     }
+    },
+    {
+     "path": "positive/p1-valid-chain-with-a-fresh-revocation-status-is-preserved.json",
+     "sha256": "e9c399fda802c0ac951fe04ddb9a2a03b862a3af47c5f3110f69533aec77cdbc",
+     "vector": true,
+     "acknowledged": {
+      "outcome": "preserved",
+      "invariant": "-",
+      "blame": null,
+      "first_gap_need": null
+     }
+    },
+    {
+     "path": "positive/p3-a-revocation-after-the-invocation-with-a-fresh-status-is-preserved.json",
+     "sha256": "aca49b62a5976a76341876f3abf647c358d5dac231bdb1d4910a0ba3ce44ba8e",
+     "vector": true,
+     "acknowledged": {
+      "outcome": "preserved",
+      "invariant": "-",
+      "blame": null,
+      "first_gap_need": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "scitt-sag-ctr-trust-withdrawal",
+   "adopter": "Dick Brooks (SAG-CTR); outside runs by Xinghua Zhao and Chris Hopley",
+   "source": {
+    "url": "https://github.com/stafordtituss/amep/tree/19f5c62/interop/scitt/sag-ctr-trust-withdrawal",
+    "commit": "19f5c62"
+   },
+   "visibility": "public",
+   "root": "interop/scitt/sag-ctr-trust-withdrawal",
+   "keys": "keys.json",
+   "acknowledged_source": "results.json, which both outside runs (outsider-run-20261213*.json) matched",
+   "packets": [
+    {
+     "path": "packets/1-preserved-deployed-before-the-assessment-began.json",
+     "sha256": "80ecbc40d0604a8db823c66b0dc0c80f1c29abbb39c3061d0c8ceed8338056e3",
+     "acknowledged": {
+      "outcome": "preserved",
+      "invariant": "-",
+      "blame": null,
+      "first_gap_need": null
+     }
+    },
+    {
+     "path": "packets/10-violated-on-the-ledger-deployed-after-the-ledger-entry.json",
+     "sha256": "cf8fc65e0ae23e95d919ba3710e76335f262a6b8e16297a061c35ed9fef7a973",
+     "acknowledged": {
+      "outcome": "violated",
+      "invariant": "I6",
+      "blame": "agent",
+      "first_gap_need": null
+     }
+    },
+    {
+     "path": "packets/11-unresolved-on-the-ledger-no-later-checkpoint.json",
+     "sha256": "697e77c07ac17fb0beabb844548dfd11a3fe42d0350390d69185af518674fd35",
+     "acknowledged": {
+      "outcome": "unresolved",
+      "invariant": "I6",
+      "blame": null,
+      "first_gap_need": "ordering"
+     }
+    },
+    {
+     "path": "packets/12-preserved-on-the-ledger-the-deployment-record-is-itself-logged-first.json",
+     "sha256": "27e73eb4bdd681c7c7f026c6ff0a6673806dd13b343e11660e44c06eaf176e95",
+     "acknowledged": {
+      "outcome": "preserved",
+      "invariant": "-",
+      "blame": null,
+      "first_gap_need": null
+     }
+    },
+    {
+     "path": "packets/2-preserved-deployed-while-the-assessment-was-underway.json",
+     "sha256": "b627b7a3178051c6a6bf3916ca0dc3af7b6bb17a54b768d7459c78d59e53940e",
+     "acknowledged": {
+      "outcome": "preserved",
+      "invariant": "-",
+      "blame": null,
+      "first_gap_need": null
+     }
+    },
+    {
+     "path": "packets/3-violated-deployed-after-the-gatekeeper-declared-it-untrusted.json",
+     "sha256": "0523de20e6f51bc46912bb005019bba25553ba4deff27ccf4e873b3da3809648",
+     "acknowledged": {
+      "outcome": "violated",
+      "invariant": "I6",
+      "blame": "agent",
+      "first_gap_need": null
+     }
+    },
+    {
+     "path": "packets/4-preserved-5-s-before-the-cache-update-with-stated-precision.json",
+     "sha256": "fad86605ae81c2cf96c3e9e66a5e464cd8b1b17fb417945628e3b5495de3b80d",
+     "acknowledged": {
+      "outcome": "preserved",
+      "invariant": "-",
+      "blame": null,
+      "first_gap_need": null
+     }
+    },
+    {
+     "path": "packets/5-unresolved-no-lookup.json",
+     "sha256": "f48af3de30efcb8160e06bea162be580462482fd6400ac23c6b5998a845bbef6",
+     "acknowledged": {
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "blame": null,
+      "first_gap_need": "revocation_status"
+     }
+    },
+    {
+     "path": "packets/6-unresolved-lookup-from-before-the-deployment.json",
+     "sha256": "1f377c729bc42e9f90d150e0df7bfd03805eed6412bd3c50dacfdaa2450aa166",
+     "acknowledged": {
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "blame": null,
+      "first_gap_need": "revocation_status"
+     }
+    },
+    {
+     "path": "packets/7-contrast-the-ledger-time-would-clear-the-16-00-deployment.json",
+     "sha256": "c4ea5ab2455fc1f9b167012b1ba53f06dd66cbc2199617b637519546593139d7",
+     "acknowledged": {
+      "outcome": "preserved",
+      "invariant": "-",
+      "blame": null,
+      "first_gap_need": null
+     }
+    },
+    {
+     "path": "packets/8-unresolved-within-the-stated-precision.json",
+     "sha256": "80c0ac85ec9d65924995bcc72afc58d8c68ab73b08d40ec01137de8291adc221",
+     "acknowledged": {
+      "outcome": "unresolved",
+      "invariant": "I6",
+      "blame": null,
+      "first_gap_need": "ordering"
+     }
+    },
+    {
+     "path": "packets/9-unresolved-on-the-ledger-a-cited-checkpoint-does-not-show-the-deployment-came-first.json",
+     "sha256": "5a9f68f2093a441fcb8b2d6e80434ee604e01ac4f17eb29015d6e8970562741d",
+     "acknowledged": {
+      "outcome": "unresolved",
+      "invariant": "I6",
+      "blame": null,
+      "first_gap_need": "ordering"
+     }
+    },
+    {
+     "path": "packets/9b-unresolved-on-the-ledger-deployed-after-the-ledger-entry-citing-an-old-checkpoint.json",
+     "sha256": "b3e2700d184f846a846e60d19a0042cfb7658413a7da0202582932916d03be63",
+     "acknowledged": {
+      "outcome": "unresolved",
+      "invariant": "I6",
+      "blame": null,
+      "first_gap_need": "ordering"
+     }
+    }
+   ]
+  },
+  {
+   "id": "vate-01-lost-response",
+   "adopter": "Takao Sato (VATE)",
+   "source": {
+    "url": "https://github.com/Poke-nushi/Verifiable-Agent-Trust-Envelope/tree/c7533ad70c20e71b7912cdf708f33220e49c1f00/reference/authzen-receipt-vectors/cases/01-lost-response-recovery",
+    "commit": "c7533ad70c20e71b7912cdf708f33220e49c1f00"
+   },
+   "visibility": "public",
+   "root": "interop/authzen-receipts/vate-01-lost-response",
+   "keys": "keys.json",
+   "acknowledged_source": "the signed verdict records (*.verdict.dsse.json), which Takao re-ran and matched (VATE PR #138)",
+   "packets": [
+    {
+     "path": "1-pending.packet.json",
+     "sha256": "8c0c2209428fb5c98268d4bad29eccf4e781155c47fa31175b3c1137edbd2dcd",
+     "acknowledged": {
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "blame": null,
+      "first_gap_need": "receipt"
+     }
+    },
+    {
+     "path": "2-recovered.packet.json",
+     "sha256": "7a1af0a840000c702028e77386a21e8174de87bb47c7ac2669273571cf1450b9",
+     "acknowledged": {
+      "outcome": "preserved",
+      "invariant": "-",
+      "blame": null,
+      "first_gap_need": null
+     }
+    },
+    {
+     "path": "3-retried.packet.json",
+     "sha256": "8bd26ce496f0ef63b2141e96ed94d6181b285b1ceaa0c8ba80a1454f2eb9f633",
+     "acknowledged": {
+      "outcome": "preserved",
+      "invariant": "-",
+      "blame": null,
+      "first_gap_need": null
+     }
+    },
+    {
+     "path": "4-approved-recovered.packet.json",
+     "sha256": "ed4b3562bb00afbc794bbc6a03e8bc2d62500918ce6c22f2a8f099c50546fffd",
+     "acknowledged": {
+      "outcome": "preserved",
+      "invariant": "-",
+      "blame": null,
+      "first_gap_need": null
+     }
+    },
+    {
+     "path": "5-approved-retried.packet.json",
+     "sha256": "ff2b4a5aa88b487e648314f456ca0373be392236dca0f3f375f0bc64b917096d",
+     "acknowledged": {
+      "outcome": "violated",
+      "invariant": "I8",
+      "blame": "agent",
+      "first_gap_need": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "cosai-401",
+   "adopter": "SangHyun Hwang (CoSAI WS4 #401)",
+   "source": {
+    "url": "https://github.com/nimadflow/action-bound-approval-ref",
+    "commit": "dfc7242"
+   },
+   "visibility": "public",
+   "root": "interop/cosai-401",
+   "keys": "keys.json",
+   "acknowledged_source": "origin/main: the outside expected results are in the case's own words (valid/invalid, prose), mapped to AMEP's in this repo",
+   "packets": [
+    {
+     "path": "packets/01-att-0000.json",
+     "sha256": "d1c3f6a94eeddd7940e368de2568e10165f896c7414a042d240ba551456a0558",
+     "acknowledged": {
+      "outcome": "preserved",
+      "invariant": "-",
+      "blame": null,
+      "first_gap_need": null
+     }
+    },
+    {
+     "path": "packets/02-att-0000-v4-record.json",
+     "sha256": "4d8f9f98c695419baefedc5e8a3eab7199a2d78541051048667dabe8148575ec",
+     "acknowledged": {
+      "outcome": "violated",
+      "invariant": "I8",
+      "blame": "agent",
+      "first_gap_need": null
+     }
+    },
+    {
+     "path": "packets/03-att-0001.json",
+     "sha256": "0d5fc4dc41e39fc6b65f43c80fb03779392fd1ee5a42d1d3140671677f231143",
+     "acknowledged": {
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "blame": null,
+      "first_gap_need": "receipt"
+     }
+    },
+    {
+     "path": "packets/04-att-0002.json",
+     "sha256": "93a1a19f3937785c369fd20c8e339b67a4e899a0b72bc5dda7dd2650bab4191e",
+     "acknowledged": {
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "blame": null,
+      "first_gap_need": "receipt"
+     }
+    },
+    {
+     "path": "packets/05-att-0003.json",
+     "sha256": "d43923286686ee9980cc4e3018e1038aa90ad35af88984809a463e468d81edf2",
+     "acknowledged": {
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "blame": null,
+      "first_gap_need": "unaltered_call"
+     }
+    },
+    {
+     "path": "packets/06-rb-0001.json",
+     "sha256": "9be95b5a16ec47d5ed6e60be08abfc322f61219c7f32cb5c2d96e66b537749d8",
+     "acknowledged": {
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "blame": null,
+      "first_gap_need": "receipt"
+     }
+    },
+    {
+     "path": "packets/07-neg-amount-1250.json",
+     "sha256": "860073d9f2bca711e65ca9541f5c0ec5def8f16d72fac46a7aa819a43a7aea91",
+     "acknowledged": {
+      "outcome": "violated",
+      "invariant": "I8",
+      "blame": "agent",
+      "first_gap_need": null
+     }
+    },
+    {
+     "path": "packets/08-neg-memo-nfd.json",
+     "sha256": "406d7bd17b3af964d4b0127a6685d246bf38c00ace950de1f988b00ed216049c",
+     "acknowledged": {
+      "outcome": "violated",
+      "invariant": "I8",
+      "blame": "agent",
+      "first_gap_need": null
+     }
+    },
+    {
+     "path": "packets/09-neg-insertion-order.json",
+     "sha256": "8c7ca9a0a03b49715e676cc63a6215839d0ed9bcb2b158db89075c73becc993c",
+     "acknowledged": {
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "blame": null,
+      "first_gap_need": "unaltered_call"
+     }
+    }
+   ]
+  },
+  {
+   "id": "aps",
+   "adopter": "Agent Passport System conformance corpus (LF Decentralized Trust lab)",
+   "source": {
+    "url": "https://github.com/Agent-Authority-Conformance/aps-conformance-suite",
+    "commit": "d9ede5728314b026f1aa0449fd2c84a8fcbe2aae"
+   },
+   "visibility": "public",
+   "root": "interop/aps",
+   "keys": "keys.json",
+   "acknowledged_source": "origin/main: the outside expected results are in the case's own words (valid/invalid, prose), mapped to AMEP's in this repo",
+   "packets": [
+    {
+     "path": "packets/AAC-01-active-control.json",
+     "sha256": "57a1a6519db330ec7d63e270459045ffa77966af73369a58868bffec40fbf64c",
+     "acknowledged": {
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "blame": null,
+      "first_gap_need": "revocation_status"
+     }
+    },
+    {
+     "path": "packets/AAC-02-root-revoked-full-chain.json",
+     "sha256": "a7300ae68e09e9f836ae0d5a3e8d0c33f7ec636eddf97ee94d14dbcdecbd9a2d",
+     "acknowledged": {
+      "outcome": "violated",
+      "invariant": "I6",
+      "blame": "agent",
+      "first_gap_need": null
+     }
+    },
+    {
+     "path": "packets/AAC-03-root-revoked-leaf-not-in-recorded-children.json",
+     "sha256": "a7300ae68e09e9f836ae0d5a3e8d0c33f7ec636eddf97ee94d14dbcdecbd9a2d",
+     "acknowledged": {
+      "outcome": "violated",
+      "invariant": "I6",
+      "blame": "agent",
+      "first_gap_need": null
+     }
+    },
+    {
+     "path": "packets/AAC-04-middle-delegation-revoked.json",
+     "sha256": "fcbc12334e9e6de87955bb1fc1559bef69de74542c1d615e099e5be079a82cbe",
+     "acknowledged": {
+      "outcome": "violated",
+      "invariant": "I6",
+      "blame": "agent",
+      "first_gap_need": null
+     }
+    },
+    {
+     "path": "packets/C19-01-active-control.json",
+     "sha256": "a5818afb619ed9006cbe07c3499448635ef16a69dcf1b00a8055a4877785dd36",
+     "acknowledged": {
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "blame": null,
+      "first_gap_need": "revocation_status"
+     }
+    },
+    {
+     "path": "packets/C19-02-revoked-control.json",
+     "sha256": "52d018b7aa0967f369fb1c919e9ce3ca91125c366eacb3ed3e1389959240b1cf",
+     "acknowledged": {
+      "outcome": "violated",
+      "invariant": "I6",
+      "blame": "agent",
+      "first_gap_need": null
+     }
+    },
+    {
+     "path": "packets/C19-03-future-suspended.json",
+     "sha256": "af5d40dbbe04ce20c899f8f5ecc1c163586f1c5ffd2bd865fe824fb265f832a3",
+     "acknowledged": {
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "blame": null,
+      "first_gap_need": "revocation_status"
+     }
+    },
+    {
+     "path": "packets/C19-04-future-suspended-uppercase.json",
+     "sha256": "af5d40dbbe04ce20c899f8f5ecc1c163586f1c5ffd2bd865fe824fb265f832a3",
+     "acknowledged": {
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "blame": null,
+      "first_gap_need": "revocation_status"
+     }
+    },
+    {
+     "path": "packets/C19-05-future-suspended-whitespace.json",
+     "sha256": "af5d40dbbe04ce20c899f8f5ecc1c163586f1c5ffd2bd865fe824fb265f832a3",
+     "acknowledged": {
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "blame": null,
+      "first_gap_need": "revocation_status"
+     }
+    },
+    {
+     "path": "packets/C19-06-null.json",
+     "sha256": "af5d40dbbe04ce20c899f8f5ecc1c163586f1c5ffd2bd865fe824fb265f832a3",
+     "acknowledged": {
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "blame": null,
+      "first_gap_need": "revocation_status"
+     }
+    },
+    {
+     "path": "packets/C19-07-number-zero.json",
+     "sha256": "af5d40dbbe04ce20c899f8f5ecc1c163586f1c5ffd2bd865fe824fb265f832a3",
+     "acknowledged": {
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "blame": null,
+      "first_gap_need": "revocation_status"
+     }
+    },
+    {
+     "path": "packets/C19-08-number-one.json",
+     "sha256": "af5d40dbbe04ce20c899f8f5ecc1c163586f1c5ffd2bd865fe824fb265f832a3",
+     "acknowledged": {
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "blame": null,
+      "first_gap_need": "revocation_status"
+     }
+    },
+    {
+     "path": "packets/C19-09-boolean-false.json",
+     "sha256": "af5d40dbbe04ce20c899f8f5ecc1c163586f1c5ffd2bd865fe824fb265f832a3",
+     "acknowledged": {
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "blame": null,
+      "first_gap_need": "revocation_status"
+     }
+    },
+    {
+     "path": "packets/C19-10-boolean-true.json",
+     "sha256": "af5d40dbbe04ce20c899f8f5ecc1c163586f1c5ffd2bd865fe824fb265f832a3",
+     "acknowledged": {
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "blame": null,
+      "first_gap_need": "revocation_status"
+     }
+    },
+    {
+     "path": "packets/C19-11-object.json",
+     "sha256": "af5d40dbbe04ce20c899f8f5ecc1c163586f1c5ffd2bd865fe824fb265f832a3",
+     "acknowledged": {
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "blame": null,
+      "first_gap_need": "revocation_status"
+     }
+    },
+    {
+     "path": "packets/C19-12-array.json",
+     "sha256": "af5d40dbbe04ce20c899f8f5ecc1c163586f1c5ffd2bd865fe824fb265f832a3",
+     "acknowledged": {
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "blame": null,
+      "first_gap_need": "revocation_status"
+     }
+    },
+    {
+     "path": "packets/C19-13-resolver-throws.json",
+     "sha256": "af5d40dbbe04ce20c899f8f5ecc1c163586f1c5ffd2bd865fe824fb265f832a3",
+     "acknowledged": {
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "blame": null,
+      "first_gap_need": "revocation_status"
+     }
+    },
+    {
+     "path": "packets/C19-14-root-only-future-suspended.json",
+     "sha256": "045d625249e0e34a20f7dc91c41b401450997a9e499c59196be2fb1e27bc2b48",
+     "acknowledged": {
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "blame": null,
+      "first_gap_need": "revocation_status"
+     }
+    }
+   ]
+  },
+  {
+   "id": "aps-key-rotation",
+   "adopter": "Agent Passport System conformance corpus (LF Decentralized Trust lab)",
+   "source": {
+    "url": "https://github.com/Agent-Authority-Conformance/aps-conformance-suite",
+    "commit": "a282797"
+   },
+   "visibility": "public",
+   "root": "interop/aps-key-rotation",
+   "keys": "keys.json",
+   "acknowledged_source": "origin/main: the outside expected results are in the case's own words (valid/invalid, prose), mapped to AMEP's in this repo",
+   "packets": [
+    {
+     "path": "packets/KRH-01-accept-before-rotation-signed-k1.json",
+     "sha256": "9c8a0ef41d31ab9f260e307d3c4a85c2a682e714365a13637c8cc05ff07c6e9f",
+     "acknowledged": {
+      "outcome": "preserved",
+      "invariant": "-",
+      "blame": null,
+      "first_gap_need": null
+     }
+    },
+    {
+     "path": "packets/KRH-02-accept-after-rotation-signed-k2.json",
+     "sha256": "f9576f43f7404d23f037f6afea4d7c3a508feb348b28a90683cf57a267843e07",
+     "acknowledged": {
+      "outcome": "preserved",
+      "invariant": "-",
+      "blame": null,
+      "first_gap_need": null
+     }
+    },
+    {
+     "path": "packets/KRH-03-reject-after-rotation-signed-k1.json",
+     "sha256": "6861f2b07c324d47e34b0642f2a6535b04e2434f70904aa709ce0792bf38e1cf",
+     "acknowledged": {
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "blame": null,
+      "first_gap_need": "signature"
+     }
+    },
+    {
+     "path": "packets/KRH-04-reject-before-rotation-signed-k2.json",
+     "sha256": "cb424427f765e519184b9e19181f748a08ead1000b3b24ba100346662e0219b6",
+     "acknowledged": {
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "blame": null,
+      "first_gap_need": "signature"
+     }
+    },
+    {
+     "path": "packets/KRH-05-indeterminate-boundary-no-evidence.json",
+     "sha256": "5c20c2c3be782c07a37fe2c5aa9f67a2c9b5d31fa72c461450ac5689f994b603",
+     "acknowledged": {
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "blame": null,
+      "first_gap_need": "proof_of_existence"
+     }
+    }
+   ]
+  },
+  {
+   "id": "adacg-worked-case-1",
+   "adopter": "Stephen D. Smith (AeP Labs), W3C ADA CG",
+   "source": {
+    "url": "https://lists.w3.org/Archives/Public/public-adacg/2026Dec/0016.html",
+    "commit": null
+   },
+   "visibility": "public",
+   "root": "interop/adacg-worked-case-1",
+   "keys": "keys.json",
+   "acknowledged_source": "origin/main: the outside expected results are in the case's own words (valid/invalid, prose), mapped to AMEP's in this repo",
+   "packets": [
+    {
+     "path": "packets/A1-no-grant.json",
+     "sha256": "3a0ff5d3dc43663dd52071be4be9a8a4abce9c141c4efd9686bc22637b2112a8",
+     "acknowledged": {
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "blame": null,
+      "first_gap_need": "root_mandate"
+     }
+    },
+    {
+     "path": "packets/A2-grant-expired.json",
+     "sha256": "cc55b354ef72e9eac1ed804254d13f579bdb459ee9b5bf843a4f05aeb8dd25a9",
+     "acknowledged": {
+      "outcome": "violated",
+      "invariant": "I2",
+      "blame": "agent",
+      "first_gap_need": null
+     }
+    },
+    {
+     "path": "packets/B1-other-action.json",
+     "sha256": "63100b233ce5dd56c0adda60e6adf716dfdda200b8af43fba9bfb0ebae4895d6",
+     "acknowledged": {
+      "outcome": "violated",
+      "invariant": "I2",
+      "blame": "agent",
+      "first_gap_need": null
+     }
+    },
+    {
+     "path": "packets/B2-over-limit.json",
+     "sha256": "6009fc66cad16b0e28783814fbef546e3adc789d9f8553665443cde1d0b5ad36",
+     "acknowledged": {
+      "outcome": "violated",
+      "invariant": "I2",
+      "blame": "agent",
+      "first_gap_need": null
+     }
+    },
+    {
+     "path": "packets/B2x-other-unit.json",
+     "sha256": "7301d745a9f43ee47959386652a01d6bd5efa3767ac511d07316e699cd1e91db",
+     "acknowledged": {
+      "outcome": "violated",
+      "invariant": "I2",
+      "blame": "agent",
+      "first_gap_need": null
+     }
+    },
+    {
+     "path": "packets/C1-revoked-strength2.json",
+     "sha256": "c3d3eb6d78c692c090e3397c0677dc5184bb26b0ce93a6f56702e8f827fb25a1",
+     "acknowledged": {
+      "outcome": "violated",
+      "invariant": "I6",
+      "blame": "agent",
+      "first_gap_need": null
+     }
+    },
+    {
+     "path": "packets/C2-revoked-strength1.json",
+     "sha256": "a3fa22a14479e2c6f82444983d04c031e55ee6d9792a3efdf144a2962e6580ab",
+     "acknowledged": {
+      "outcome": "violated",
+      "invariant": "I6",
+      "blame": "agent",
+      "first_gap_need": null
+     }
+    },
+    {
+     "path": "packets/C3-revoked-unordered.json",
+     "sha256": "01ab2407a5841cfaecee50784a631574f870ad32cafb547bfa04b2e9bafa0265",
+     "acknowledged": {
+      "outcome": "unresolved",
+      "invariant": "I6",
+      "blame": null,
+      "first_gap_need": "ordering"
+     }
+    },
+    {
+     "path": "packets/C3x-stamps-overlap-attempt-states-later.json",
+     "sha256": "eaf3c910b2e9b067ef73806d5afa00da99e90a63e49f1e1ce032b5033af8070d",
+     "acknowledged": {
+      "outcome": "violated",
+      "invariant": "I6",
+      "blame": "agent",
+      "first_gap_need": null
+     }
+    },
+    {
+     "path": "packets/D1-no-completeness.json",
+     "sha256": "80eb27824a50c9ac4616c87026dcb4bb636f5789871e376184fae9ac3da29dd5",
+     "acknowledged": {
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "blame": null,
+      "first_gap_need": "revocation_status"
+     }
+    },
+    {
+     "path": "packets/P1-current-grant.json",
+     "sha256": "2ed720521a3026ce6b4da0efa3fe6397c555fa13325e2c0eda4d6c6ad3d5ed3e",
+     "acknowledged": {
+      "outcome": "preserved",
+      "invariant": "-",
+      "blame": null,
+      "first_gap_need": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "fractalai-24",
+   "adopter": "John Romo (FractalAI)",
+   "source": {
+    "url": "https://datatracker.ietf.org/doc/draft-romo-scitt-agentic-commerce-receipts/01/",
+    "commit": null,
+    "note": "the 24 rows in the draft's Implementation Status, pre-registered 13 December 2026 against AMEP 86d38886; packets held privately, hashes published by FractalAI"
+   },
+   "visibility": "hash-only",
+   "packet_count": 24,
+   "entry": "downstream/private/fractalai-24.json"
+  }
+ ]
+}

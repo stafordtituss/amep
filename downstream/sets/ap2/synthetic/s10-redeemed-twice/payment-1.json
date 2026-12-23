@@ -1,0 +1,174 @@
+{
+ "amep_version": "0.3",
+ "delegations": [],
+ "mandates": [
+  {
+   "id": "m-1",
+   "kind": "mandate",
+   "principal": "ap2-user",
+   "claims": {
+    "actions": [
+     "payments.send"
+    ],
+    "resources": [
+     "payee:merchant_1"
+    ],
+    "ceiling": "financial",
+    "limits": [
+     {
+      "unit": "iso4217:USD",
+      "per_call": "200.00"
+     },
+     {
+      "unit": "iso4217:USD",
+      "per_period": "300.00",
+      "period": 3600
+     }
+    ],
+    "nbf": 1795400000,
+    "exp": 1795403600
+   },
+   "proof": {
+    "kid": "ap2-importer-issuer",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "1bee33d8854feb71f1c348414ea613246a2d07cc77fcb410d2e0fbbf5516ca160b0518f796debd9268b58e0a4f6e459971afe5a23bf909c450289784f8aea503"
+   }
+  }
+ ],
+ "interpretations": [
+  {
+   "id": "a-1",
+   "kind": "interpretation",
+   "source": "curated",
+   "adapter": "ap2-payment-mandate",
+   "version": "1",
+   "proof": {
+    "kid": "ap2-importer-host",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "1e253f403234dbb55aa6dfd4e430283729565bd92a99a13119d238da4c94f09a3542289d8791c3b3fc9a877502d4e26aeae3f6142fafa5c276a61a4c0394c30a"
+   }
+  }
+ ],
+ "intents": [
+  {
+   "id": "n-1",
+   "kind": "intent",
+   "prompt_ref": "ap2-closed:zMRLthjfwhpuJvapbArG3HrF7BnfdSYIo-TowqvPMR0",
+   "claims": {
+    "actions": [
+     "payments.send"
+    ],
+    "resources": [
+     "payee:merchant_1"
+    ],
+    "ceiling": "financial",
+    "exp": 1795403600,
+    "limits": [
+     {
+      "unit": "iso4217:USD",
+      "per_call": "150.00"
+     }
+    ]
+   },
+   "proof": {
+    "kid": "ap2-importer-host",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "1b3d49072fae1c128aa26e62fc18fd9ded6445843dd05a45d0b2be35f1cc50b5d0b87b756010a81f5c6843d98250956946297fc962734b16713d9141e281070e"
+   }
+  }
+ ],
+ "invocations": [
+  {
+   "id": "i-1",
+   "kind": "invocation",
+   "authority_ref": "m-1",
+   "interpretation_ref": "a-1",
+   "intent_ref": "n-1",
+   "actor": "ap2-agent",
+   "t": 1795400060,
+   "declared": {
+    "action": "payments.send",
+    "resource": "payee:merchant_1",
+    "effect": "financial"
+   },
+   "reserve": {
+    "amount": "150.00",
+    "unit": "iso4217:USD"
+   },
+   "x-ap2": {
+    "transaction_id": "txn-1",
+    "closed_hash": "zMRLthjfwhpuJvapbArG3HrF7BnfdSYIo-TowqvPMR0"
+   },
+   "proof": {
+    "kid": "ap2-importer-host",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "e61e46862f6ca1810cbc1b49fae18a094c9524b8384df479ef7f8ea159d157a2b3845df45899dd7465ab3e0b7d6d6bd2eff0cb05bc9bcd135129d621631c560b"
+   }
+  }
+ ],
+ "effects": [
+  {
+   "id": "e-1-1",
+   "kind": "effect",
+   "invocation": "i-1",
+   "observed_by": "ap2-processor:processor.example",
+   "assurance": "L2",
+   "invocation_digest": "f73e8b795b66ba362db167b126153a79bae269eccb8ff44140be5ea5edfda4a7",
+   "executed": {
+    "action": "payments.send",
+    "resource": "payee:merchant_1",
+    "effect": "financial",
+    "released": [],
+    "t": 1795400065,
+    "value": {
+     "amount": "150.00",
+     "unit": "iso4217:USD"
+    }
+   },
+   "x-ap2": {
+    "payment_id": "pay-1",
+    "reference": "zMRLthjfwhpuJvapbArG3HrF7BnfdSYIo-TowqvPMR0"
+   },
+   "proof": {
+    "kid": "ap2-importer-observer",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "6621b0d13a4b32d6f3a60c06c947d47540ee2b6727d8de45dd37d2102c2a22d6f24421fb6a2ed0fb5d387e781d463586a42092d763599a7e762b15c38f57c105"
+   }
+  },
+  {
+   "id": "e-1-2",
+   "kind": "effect",
+   "invocation": "i-1",
+   "observed_by": "ap2-processor:processor.example",
+   "assurance": "L2",
+   "invocation_digest": "f73e8b795b66ba362db167b126153a79bae269eccb8ff44140be5ea5edfda4a7",
+   "executed": {
+    "action": "payments.send",
+    "resource": "payee:merchant_1",
+    "effect": "financial",
+    "released": [],
+    "t": 1795400125,
+    "value": {
+     "amount": "150.00",
+     "unit": "iso4217:USD"
+    }
+   },
+   "x-ap2": {
+    "payment_id": "pay-2",
+    "reference": "zMRLthjfwhpuJvapbArG3HrF7BnfdSYIo-TowqvPMR0"
+   },
+   "proof": {
+    "kid": "ap2-importer-observer",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "162f04d2c74dac9a004fc4c7b0e1e30d92373b8ce222a74a2c8e06f30d116873686e8c1d0b9366f458df357d7d8e808f719d4b462dbb6033c11da7bc4c37d709"
+   }
+  }
+ ],
+ "call_statements": []
+}
