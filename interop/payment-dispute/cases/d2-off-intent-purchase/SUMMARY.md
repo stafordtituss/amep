@@ -18,4 +18,4 @@ PYTHONPATH=packages/python/src python3 -m amep_protocol.cli verify interop/payme
 
 (Or, with `pip install amep-protocol`: `amep-protocol verify packet.json --keys keys.json`.)
 
-The signed verdict (`verdict.dsse.json`) names this packet by SHA-256 `4539047c5d027193c749f0f633548d75fcb2def28a87d84d14c472b0ae559530` and the key set by its digest, so it can't be attached to different evidence. Synthetic data and TEST keys only.
+The signed verdict (`verdict.dsse.json`) names this packet by SHA-256 `8e9b98920573147400f04d016ead47a95ce873138319eaaef544fa9917a2e639` and the key set by its digest, so it can't be attached to different evidence. Synthetic data and TEST keys only.

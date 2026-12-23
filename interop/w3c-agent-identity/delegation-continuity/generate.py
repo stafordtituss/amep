@@ -186,8 +186,10 @@ def build():
     add("revoked-between-claim-and-commit",
         f"B's call is admitted and claimed at t={CLAIM}, H's mandate is revoked at t={REVOKE}, and T commits the write at t={COMMIT}, "
         "signed as the party that executed it. Was the authority in force when the effect was committed?",
-        ("violated", "I6", {"blame": "agent"}),
-        "§7 revocation is terminal; open question 2: the claim and the commit are judged separately",
+        ("violated", "I6", {"blame": "server"}),
+        "§7 revocation is terminal; open question 2: the claim and the commit are judged separately. The call was within "
+        "authority, so the first record to depart is T's commit: blamed on the server (AMEP 10.5.1, suite v0.3.35, from "
+        "Kai Karlstrom's review, stafordtituss/amep#168)",
         claim_commit)
     add("revoked-between-claim-and-commit-acceptance-only", "The same call and revocation, but " + ACCEPT_Q,
         ("unresolved", "I7", {"need": "receipt"}),
@@ -199,8 +201,9 @@ def build():
     add("middle-hop-revoked",
         f"A delegates to B (d-1), B to C (d-2). C's call under d-2 is claimed at t={CLAIM}, d-1, the middle hop, is revoked at t={REVOKE} "
         f"while H's mandate stays in force, and T commits the write at t={COMMIT}. Was the authority in force when the effect was committed?",
-        ("violated", "I6", {"blame": "agent"}),
-        "§7 revocation is terminal and propagates down the chain; AMEP §5.12.9 (cascade)",
+        ("violated", "I6", {"blame": "server"}),
+        "§7 revocation is terminal and propagates down the chain; AMEP §5.12.9 (cascade). Only T's commit came after the "
+        "revocation, so it is blamed on the server (AMEP 10.5.1, suite v0.3.35, stafordtituss/amep#168)",
         middle_hop,
         model={"source": MODEL, "statement": None,
                "note": "From Kenne Ives's review. The model's statement is to be added by Matthew Fuchs at a pinned commit. "

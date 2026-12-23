@@ -55,13 +55,13 @@ def load_corpus():
     corpus = []
     for d in SUITES:
         kp = os.path.join(ROOT, d, "keys.json")
-        keys = json.load(open(kp))
+        keys = json.load(open(kp, encoding="utf-8"))
         for sub in ("positive", "must-reject", "from-the-model"):
             path = os.path.join(ROOT, d, sub)
             if not os.path.isdir(path):
                 continue
             for f in sorted(x for x in os.listdir(path) if x.endswith(".json")):
-                v = json.load(open(os.path.join(path, f)))
+                v = json.load(open(os.path.join(path, f), encoding="utf-8"))
                 if "packet" in v:
                     corpus.append({"name": f"{d}/{sub}/{f}", "suite": d, "keys_path": kp, "keys": keys, "packet": v["packet"],
                                    "state": v.get("state")})
@@ -331,7 +331,7 @@ def main():
                "state": case.get("state"), "field": md[0], "known": known(md), "ops": mops, "ops_before_minimizing": len(ops),
                "python": md[1], "js": md[2], "packet": mpk}
         path = os.path.join(args.out, f"seed{args.seed}-case{i - 1}-{md[0]}.json")
-        json.dump(rec, open(path, "w"), indent=1, ensure_ascii=False)
+        json.dump(rec, open(path, "w", encoding="utf-8"), indent=1, ensure_ascii=False)
         found.append(rec)
         print(f"DISAGREE case {i - 1} [{md[0]}]{' (known: ' + rec['known'] + ')' if rec['known'] else ''} {case['name']} "
               f"ops={json.dumps(mops)[:200]}\n  python: {json.dumps(md[1])[:300]}\n  js:     {json.dumps(md[2])[:300]}", flush=True)

@@ -39,7 +39,7 @@ def find_tool():
 
 
 def valid(tool, schema, instance) -> tuple[bool, str]:
-    r = subprocess.run([tool, schema, "validate", instance], capture_output=True, text=True)
+    r = subprocess.run([tool, schema, "validate", instance], capture_output=True, text=True, encoding="utf-8")
     return r.returncode == 0, (r.stdout + r.stderr).strip()
 
 
@@ -48,8 +48,8 @@ def main():
     with tempfile.TemporaryDirectory() as tmp:
         # keys.json is validated against the keyset rule, which must be the first rule for the tool
         keyset_schema = os.path.join(tmp, "keyset.cddl")
-        with open(keyset_schema, "w") as f:
-            f.write("root = keyset\n" + open(SCHEMA).read())
+        with open(keyset_schema, "w", encoding="utf-8") as f:
+            f.write("root = keyset\n" + open(SCHEMA, encoding="utf-8").read())
         ok, msg = valid(tool, keyset_schema, os.path.join(ROOT, "vectors", "keys.json"))
         if not ok:
             bad += 1; print("keys.json:", msg[:400])

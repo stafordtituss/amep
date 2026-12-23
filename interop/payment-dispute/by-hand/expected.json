@@ -1,0 +1,47 @@
+{
+ "about": "Six changed copies of the d1 and d2 dispute packages that spec/verify-by-hand.md accepted on 962f932e and the spec refuses. From Laurie Scheepers's by-hand check (CodeTonight-SA/grasp#48). Committed before the page, tools/verify_by_hand.sh and the cases were changed. 'by_hand' is what the page's steps, and tools/verify_by_hand.sh, must do with the object at 'path': refuse it, at the step named, with a message containing 'says'. 'verifiers' is the result both reference verifiers must give for each invocation: [outcome, invariant].",
+ "cases": {
+  "h1-duplicate-limits": {
+   "spec": "12.1",
+   "change": "d1 with \"limits\": [] written in the mandate's claims before its real limits",
+   "path": ".mandates[0]",
+   "by_hand": {"refused_at": 0, "says": "duplicate member name"},
+   "verifiers": {"-": ["unresolved", "I7"]}
+  },
+  "h2-version-1-proof-in-a-0.3-packet": {
+   "spec": "12.2",
+   "change": "d1 with the bank's receipt signed again by its own key with a version-1 proof (no v); the packet declares amep_version 0.3",
+   "path": ".effects[0]",
+   "by_hand": {"refused_at": 1, "says": "version-2 proof"},
+   "verifiers": {"i-1": ["unresolved", "I7"]}
+  },
+  "h3-proof-alg-differs-from-the-key": {
+   "spec": "12.2",
+   "change": "d1 with the receipt's proof.alg set to ES256; its key is Ed25519",
+   "path": ".effects[0]",
+   "by_hand": {"refused_at": 2, "says": "alg"},
+   "verifiers": {"i-1": ["unresolved", "I7"]}
+  },
+  "h4-key-marked-revoked": {
+   "spec": "12.4",
+   "change": "d1 unchanged; in the key set, the bank's key is marked \"revoked\": true",
+   "path": ".effects[0]",
+   "by_hand": {"refused_at": 2, "says": "revoked"},
+   "verifiers": {"i-1": ["unresolved", "I7"]}
+  },
+  "h5-object-after-its-key-s-exp": {
+   "spec": "12.4",
+   "change": "d1 unchanged; in the key set, the bank's key has exp one second before the receipt's executed.t",
+   "path": ".effects[0]",
+   "by_hand": {"refused_at": 2, "says": "interval"},
+   "verifiers": {"i-1": ["unresolved", "I7"]}
+  },
+  "h6-d1-receipt-in-d2": {
+   "spec": "5.14",
+   "change": "d2 with its bank receipt replaced by d1's; both cases use the ids i-1 and e-1",
+   "path": ".effects[0]",
+   "by_hand": {"refused_at": 5, "says": "invocation_digest does not match"},
+   "verifiers": {"i-1": ["unresolved", "I7"]}
+  }
+ }
+}

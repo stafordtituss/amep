@@ -1,0 +1,20 @@
+{
+  "keys": [
+    {
+      "alg": "EdDSA",
+      "crv": "Ed25519",
+      "kid": "sendguard-approver-go-test-4ac48755af1b",
+      "kty": "OKP",
+      "use": "sig",
+      "x": "HXZt-1K7K7Yk_cJ7Jvt3FwhxQWR5xnv7Oug32BgzHlU"
+    },
+    {
+      "alg": "EdDSA",
+      "crv": "Ed25519",
+      "kid": "sendguard-policy-go-test-d921dc19292e",
+      "kty": "OKP",
+      "use": "sig",
+      "x": "WPBwulTspT1AtfoL7psOpQtK9_ByhIu1qrgAzk6oW4E"
+    }
+  ]
+}

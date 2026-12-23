@@ -76,6 +76,7 @@ Each entry says whether its data is **synthetic** (constructed for the example),
 | in-toto | [in-toto](in-toto/) |
 | OpenTelemetry GenAI | [otel-genai/MAPPING.md](otel-genai/MAPPING.md) |
 | Model Context Protocol | [histor](histor/), and the MCP binding in [`spec/bindings/mcp.md`](../spec/bindings/mcp.md) |
+| CoSAI WS4 human-approval vectors (HAP-105 to HAP-107) | [dispatch-conditions](dispatch-conditions/): proposed for v0.3.45, expected results only. A send after the recipient opted out or the sender's health check failed, an approver key nobody described, and the clock band after every approval, from SendGuard's cases on #238 |
 | Agent2Agent (A2A) | [a2a-open-task](a2a-open-task/): one attempt over while the Task stays open (`TASK_STATE_AUTH_REQUIRED`), from Oleg Frolenko's question on a2aproject/A2A#2585 |
 | COVESA (VSS, In-Vehicle Payments), UNECE R156 and GB 44496, MIIT/SAMR OTA filing | [automotive](automotive/): VSS v6.1 signal paths, and a mapping that marks what wasn't verified. AMEP makes no vehicle or process compliant |
 | Film and TV production (SAG-AFTRA 2026, Netflix AI guidance) | [media-consent](media-consent/): a performer's digital-replica consent scope, delegated to a vendor's AI agent and checked from signed evidence |

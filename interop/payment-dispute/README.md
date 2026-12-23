@@ -25,6 +25,8 @@ These five are account-to-account transfers. [`card/`](card/README.md) has six c
 
 Two rules do most of the work. **An approval binds the exact payment**, so a genuine approval can't be stretched to a different payee or amount (d3). **Missing evidence is "not established", never "fine"** (d4, d5).
 
+Each bank receipt also carries `invocation_digest`, the SHA-256 of the exact signed request it executed (spec 5.14). The cases reuse the ids `i-1` and `e-1`, so without it a genuine receipt from one case would still verify in another. Laurie Scheepers (GRASP) found that by checking d1 and d2 by hand. See [`by-hand/`](by-hand/README.md).
+
 ## What this answers
 
 - **NYDFS RFI on consumer-facing agentic AI (3 Dec 2026), question 15:** how a consumer's authorization is "documented, transmitted, and maintained as evidence of permission to act".
