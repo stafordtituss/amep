@@ -5,3 +5,5 @@ Laurent Lemonnier (iSoluce) ran a separate reader on the same entry. His packet 
 His answers match the other two readers: T1 not established (-7697 s), T2 undecidable (-5897 s), T3 undecidable (7183 s), T4 held at T (7243 s).
 
 The packet is kept as data. Its script is not run as part of this directory's checks.
+
+Disclosure (added 23 December 2026, at Laurent Lemonnier's request): on 22 December 2026 Laurent agreed in principle to join sebbi.pro's AIRDATA project, with the contract still to be defined and nothing signed. His answer and the 21 December consistency check in this folder came before that. From 22 December on he should not be presented as independent of sebbi.pro.
