@@ -1312,8 +1312,10 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
     return [t - a, t + a, label];
   };
   const ownSkew = o => { const k = keyOfObj(o); return k && "clock_skew" in k ? clockSkew(o) : operatorOf(o) !== null ? DEFAULT_CLOCK_SKEW : 0; };
-  const actorOwn = (o, inv) => o === inv || sameKey(o, inv) || actorSide(o, inv)
-    || (typeof inv.actor === "string" && !!inv.actor && o.observed_by === inv.actor);
+  // spec 5.12.8 (v0.3.35, Kai Karlstrom's review of #187): the actor's own record by its signing key, the invocation's or one
+  // whose controller is the actor; not by observed_by, not by a shared operator. Blame (5.12 rule 1) uses the same test.
+  const actorOwn = (o, inv) => o === inv || sameKey(o, inv)
+    || (typeof inv.actor === "string" && !!inv.actor && controllerOf(o) === inv.actor);
   const revokerSide = (o, rec) => { const op = operatorOf(rec); return op !== null && operatorOf(o) === op; };
   const ownLabel = (o, inv) => actorOwn(o, inv) ? `key_uncompromised:${kidOf(o)}` : `supplier_honest:${operatorOf(o) ?? kidOf(o)}`;
   const clockBasis = (o, rec, inv) => {
@@ -2370,7 +2372,19 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
       opAttempts.get(inv.operation).push({ id, chain: chain.map(n => n.id), holders: chain.map(n => holderOf(n)), actor: inv.actor,
         revoked: revokedAt.filter(x => x[2] !== "status shows the root grantor's standing ended").map(([rT, target, , rec]) => [rT, target, rec]) });
     }
+    // spec 10.5.1 and 5.12 rule 1 (v0.3.35), stafordtituss/amep#168, from Kai Karlstrom's review: blame names the party whose
+    // own signed record is the first to depart from authority. Where the call was within it and only an effect came after the
+    // revocation, that record is the effect's: the server's, unless the effect record is the agent's own (the call's key,
+    // observed_by naming the actor, or a key whose controller is the actor). A shared operator alone doesn't make it the
+    // agent's. Where the call's own order against a revocation was left open, no blame is assigned.
+    const callOpen = [];
     const liveness = (t, what, timed) => {
+      const i6Blame = () => {
+        if (timed === inv) return "agent";
+        if (callOpen.length) return null;
+        // the same test as 5.12.8's admission (actorOwn), so one record can't be the agent's there and not here
+        return actorOwn(timed, inv) ? "agent" : "server";
+      };
       for (const [rT, target, why, rec] of revokedAt) {
         const w = revocationWindow(byId.get(target));
         // spec 5.12.11 (v0.3.33): a grant may say which time a revocation of it takes effect at: its stated time ("issued",
@@ -2394,9 +2408,10 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
         const dec = anchoredOrder(t, timed, rec, rT, w, inv, eff);
         if (dec) {
           const [res, basis, gap] = dec;
-          check(res === "violated", "violated", "I6", `${why} before ${what}, on time evidence`, { blame: "agent", basis });
-          if (res === "before") { if (!bases.has(id)) bases.set(id, new Set()); for (const b of basis) bases.get(id).add(b); }
-          else if (pendingStatus === null)
+          check(res === "violated", "violated", "I6", `${why} before ${what}, on time evidence`, { blame: i6Blame(), basis });
+          if (res === "before") { if (!bases.has(id)) bases.set(id, new Set()); for (const b of basis) bases.get(id).add(b); continue; }
+          if (timed === inv) callOpen.push(target);
+          if (pendingStatus === null)
             pendingStatus = new Stop("unresolved", "I6", `${why}: the time evidence leaves ${what} and the revocation overlapping, so the order is not established`,
               { need: "ordering", ref: target, order: gap, basis });
           continue;
@@ -2420,6 +2435,7 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
         // still declare would reverse it. Deferred like a missing status (spec 5.12 rule 3), so a violation the evidence
         // shows elsewhere still decides.
         const held = separate && basis === "default" && Math.abs(t - (rT + w)) <= skewReach(rec, timed);
+        if (held && timed === inv) callOpen.push(target);
         if (held && pendingStatus === null)
           pendingStatus = new Stop("unresolved", "I6", `${why}: ${what} is ordered ${t < rT + w ? "before" : "after"} it only by `
             + `${defaultBoundText(order, skew)}: `
@@ -2440,6 +2456,7 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
         // spec 5.12.8 (v0.3.25): an order that rests only on a time from the revoker's own operator, which gains from a later
         // action, is not established. The actor's own record of a later time is an admission and still decides.
         if (v03 && revokerSide(timed, rec) && !actorOwn(timed, inv)) {
+          if (timed === inv) callOpen.push(target);
           if (pendingStatus === null) {
             const op = operatorOf(rec);
             pendingStatus = new Stop("unresolved", "I7", `${why} before ${what} only on the time of a key of ${op}, the revoker's own operator, `
@@ -2448,7 +2465,7 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
           }
           continue;
         }
-        check(true, "violated", "I6", `${why} before ${what}`, { blame: "agent", basis: clockBasis(timed, rec, inv) });
+        check(true, "violated", "I6", `${why} before ${what}`, { blame: i6Blame(), basis: clockBasis(timed, rec, inv) });
       }
     };
     // spec 5.12 rule 3 (v0.3.9), stafordtituss/amep#68, from Agent Receipts' grounded-tier corpus (agent-receipts/obsigna#1207):

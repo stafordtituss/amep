@@ -2,7 +2,8 @@
  "name": "revoked between two effects of one invocation (Singletary case 3)",
  "expect": {
   "outcome": "violated",
-  "invariant": "I6"
+  "invariant": "I6",
+  "blame": "server"
  },
  "packet": {
   "mandates": [
