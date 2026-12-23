@@ -1,0 +1,71 @@
+{
+ "_today": "today is what both reference packages (packages/python and packages/js, suite v0.3.43) return for the packet with keys.json. build.py computes the Python reading; the JavaScript package was run over the same files and agrees on all four.",
+ "_proposed": "proposed is the reading once an approval's args_digest is implemented (interop/dispatch-conditions, case group S). It is not in the spec yet.",
+ "packets": {
+  "preserved": {
+   "what": "SendGuard's approval binds args_digest e3d83584...; the runner sends exactly those arguments, and the ESP received them.",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "proposed": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "why": "The approval is signed by sendguard-approver-test-1, which the grant names in approval.by, and its args_digest equals the invocation's, which equals the ESP's."
+  },
+  "tampered-edited-body": {
+   "what": "The runner sends the $129 body under the approval of the $99 one. Host and ESP agree on what was sent.",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "proposed": {
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "agent"
+   },
+   "why": "The approval covers a call only if the invocation's args_digest equals its own. Today the approval's args_digest is an unknown member and is ignored, and the ESP's receipt doesn't carry the message, so nothing sees the change (case S02 in interop/dispatch-conditions)."
+  },
+  "tampered-transit-change": {
+   "what": "The runner signs the approved arguments, and the ESP received the $129 body.",
+   "today": {
+    "outcome": "violated",
+    "invariant": "I2",
+    "blame": "transport"
+   },
+   "proposed": {
+    "outcome": "violated",
+    "invariant": "I2",
+    "blame": "transport"
+   },
+   "why": "Spec 5.14 rule 3, unchanged: the invocation's args_digest differs from the call statement's, so the call was changed in transit. The approval itself still covers the call the host signed (S03)."
+  },
+  "tampered-unlisted-key": {
+   "what": "The approval is signed by sendguard-approver-unlisted, a key in no key set and in no JWKS.",
+   "today": {
+    "outcome": "violated",
+    "invariant": "I2",
+    "blame": "agent",
+    "ignored": [
+     {
+      "ref": "appr_01JFM8Q302",
+      "cause": "no_standing"
+     }
+    ]
+   },
+   "proposed": {
+    "outcome": "violated",
+    "invariant": "I2",
+    "blame": "agent",
+    "ignored": [
+     {
+      "ref": "appr_01JFM8Q302",
+      "cause": "no_standing"
+     }
+    ]
+   },
+   "why": "The grant names only sendguard-approver-test-1 in approval.by, so an approval from any other key has no standing and is ignored (no_standing). Every send needs an approval (risk budget 0), so the send has none: violated (I2), agent (5.10.1, 9.2 rule 2). It reads the same whether or not the verifier has the key, and the same as #240's row for a SendGuard key that approval.by doesn't name."
+  }
+ }
+}
