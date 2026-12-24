@@ -237,7 +237,11 @@ const REFERENCE_SCENARIOS = [
   ["ref-unknown-tag", "The receipt tags its reference with a form nobody has defined (sha3-256:closed_jwt)", () => refRow({ reference_form: "sha3-256:closed_jwt" })],
   ["ref-tag-unsigned", "The tag closed_jwt sits in an unprotected JWS header, outside the signed payload", () => refRow({}, { unprotected: { reference_form: "closed_jwt" } })],
   ["ref-untagged-unmatched", "The receipt carries no tag, and its reference matches neither form for this closed mandate", () => refRow({}, { reference: "not this closed mandate" })],
-  ["ref-declared-mismatch", "The receipt declares closed_jwt, but its reference is in the closed_presentation form", () => refRow({ reference_form: "closed_jwt" }, { reference: "presentation" })],
+  ["ref-declared-mismatch", "The receipt declares closed_jwt, but its reference is this closed mandate's in the closed_presentation form", () => refRow({ reference_form: "closed_jwt" }, { reference: "presentation" })],
+  ["ref-anchored-and-bound", "The receipt names this closed mandate's transaction_id, and its reference binds it", () => refRow({ transaction_id: "txn-1" })],
+  ["ref-anchored-other-mandate", "The receipt names this closed mandate's transaction_id, but its reference binds no closed mandate presented", () =>
+    refRow({ transaction_id: "txn-1" }, { reference: "another closed mandate for the same checkout" })],
+  ["ref-anchored-id-mismatch", "The receipt's reference binds this closed mandate, but it names another transaction_id (txn-9)", () => refRow({ transaction_id: "txn-9" })],
 ];
 
 export function referenceFixtures() {

@@ -384,7 +384,12 @@ export function analyseBundle(bundle, trust) {
     const receipts = (bundle.receipts ?? []).map(j => readReceipt(j, trust.processorJwk))
       .filter(x => [refs.sdk, refs.spec].includes(x.claims?.reference))
       .map(x => {
-        const reference = referenceForm(x, x.claims.reference === refs.sdk ? "closed_jwt" : "closed_presentation");
+        let reference = referenceForm(x, x.claims.reference === refs.sdk ? "closed_jwt" : "closed_presentation");
+        // the reference binds this closed mandate, but the transaction_id the receipt names is another: the processor's
+        // own signed record contradicts itself (see analyseBundle's note on what a receipt binds)
+        if (reference.usable && x.claims.transaction_id !== undefined && x.claims.transaction_id !== c.transaction_id)
+          reference = { label: "id_mismatch", ...(reference.tag !== undefined ? { tag: reference.tag } : {}), usable: false,
+            check: [`receipt transaction_id is the closed mandate's (${x.claims.transaction_id})`, false, `the closed mandate's is ${c.transaction_id}`] };
         return { ...x, checks: reference.check ? [...x.checks, reference.check] : x.checks, reference,
           referenceRule: x.claims.reference === refs.sdk ? "closed issuer JWT (AP2 SDK)" : "closed presentation (spec text)", ...settledOf(x.claims, settlements) };
       });
@@ -403,8 +408,19 @@ export function analyseBundle(bundle, trust) {
     }
     return { n, closed: r, hash: refs.sdk, refs, receipts, presentations: presentations[n], checkout };
   });
-  const orphanReceipts = (bundle.receipts ?? []).map(j => readReceipt(j, trust.processorJwk))
-    .filter(x => !payments.some(p => [p.refs.sdk, p.refs.spec].includes(x.claims?.reference)))
+  // What a receipt binds (AP2 #405). Its reference, a digest, decides which closed mandate it is for. A receipt whose
+  // reference binds no closed mandate here, but which names a closed mandate's transaction_id, is anchored to that
+  // payment by id only. A transaction_id is the checkout's hash, shared by every closed mandate made for that checkout,
+  // so such a receipt is a genuine receipt for another authorization presented beside this one: not evidence for this
+  // payment (spec 5.14 rule 2, as p4-06 reads a statement whose id names a call its digest doesn't). It is attached,
+  // labelled `anchored_elsewhere`, and not used.
+  const unbound = (bundle.receipts ?? []).map(j => readReceipt(j, trust.processorJwk))
+    .filter(x => !payments.some(p => [p.refs.sdk, p.refs.spec].includes(x.claims?.reference)));
+  for (const p of payments) for (const x of unbound)
+    if (x.claims?.transaction_id !== undefined && x.claims.transaction_id === p.closed.claims?.transaction_id)
+      p.receipts.push({ ...x, reference: { label: "anchored_elsewhere", ...(x.claims.reference_form !== undefined ? { tag: String(x.claims.reference_form) } : {}), usable: false },
+        referenceRule: null, ...settledOf(x.claims, settlements) });
+  const orphanReceipts = unbound.filter(x => !payments.some(p => p.receipts.some(y => y.claims === x.claims)))
     // a receipt bound to no payment here: untagged, or tagged, it matches neither form for any closed mandate presented
     .map(x => ({ ...x, referenceLabel: x.claims?.reference_form !== undefined ? "tagged_unmatched" : "untagged_unmatched" }));
   // constraint coverage: what AMEP can express exactly, and what it can't

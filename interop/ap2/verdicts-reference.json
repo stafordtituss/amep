@@ -6,7 +6,7 @@
  "families": {
   "reference": {
    "fixture": "packages/conformance/test/fixtures/ap2/reference-bundles.json",
-   "fixture_sha256": "4e71cad98fe69d54b516aece922fe1533a1decb5e1e52db6e3ac7e153e0d94b5",
+   "fixture_sha256": "59a8188fffafbf21e64baa0b727aa4fc43a4c117db7672cc6d01985e2c554e9f",
    "vectors": {
     "ref-current-tagged": {
      "ap2_checks_failed": [],
@@ -191,6 +191,87 @@
      ],
      "receipt_checks_failed": [
       "receipt reference matches its declared form (closed_jwt)"
+     ],
+     "orphan_receipts": [],
+     "verdict": {
+      "outcome": "unresolved",
+      "invariant": "I7"
+     }
+    },
+    "ref-anchored-and-bound": {
+     "ap2_checks_failed": [],
+     "mapping_problems": [],
+     "payments": [
+      {
+       "payment": 1,
+       "transaction_id": "txn-1",
+       "outcome": "preserved",
+       "invariant": "-",
+       "blame": null,
+       "gaps": [],
+       "reference_form": {
+        "label": "legacy_untagged"
+       }
+      }
+     ],
+     "receipt_checks_failed": [],
+     "orphan_receipts": [],
+     "verdict": {
+      "outcome": "preserved",
+      "invariant": "-"
+     }
+    },
+    "ref-anchored-other-mandate": {
+     "ap2_checks_failed": [],
+     "mapping_problems": [],
+     "payments": [
+      {
+       "payment": 1,
+       "transaction_id": "txn-1",
+       "outcome": "unresolved",
+       "invariant": "I7",
+       "blame": null,
+       "gaps": [
+        {
+         "need": "receipt",
+         "ref": "i-1"
+        }
+       ],
+       "reference_form": {
+        "label": "anchored_elsewhere"
+       }
+      }
+     ],
+     "receipt_checks_failed": [],
+     "orphan_receipts": [],
+     "verdict": {
+      "outcome": "unresolved",
+      "invariant": "I7"
+     }
+    },
+    "ref-anchored-id-mismatch": {
+     "ap2_checks_failed": [],
+     "mapping_problems": [],
+     "payments": [
+      {
+       "payment": 1,
+       "transaction_id": "txn-1",
+       "outcome": "unresolved",
+       "invariant": "I7",
+       "blame": null,
+       "gaps": [
+        {
+         "need": "receipt",
+         "ref": "i-1"
+        }
+       ],
+       "reference_form": {
+        "label": "id_mismatch"
+       }
+      }
+     ],
+     "receipt_checks_failed": [
+      "receipt transaction_id is the closed mandate's (txn-9)"
      ],
      "orphan_receipts": [],
      "verdict": {
