@@ -12,7 +12,7 @@
    }
   ]
  },
- "why": "The opt-in under the design's table: an issuer that wants unbound approvals refused sets both members on its grant.",
+ "why": "The opt-in under the design's table: an issuer that wants unbound approvals refused sets both members in its claims. They sit on B, the chain the call uses: an approval that names no chain can't point a verifier at A. Inside claims, a verifier that doesn't know them reads unresolved (I7), never preserved (review point 6).",
  "packet": {
   "amep_version": "0.3",
   "mandates": [
@@ -34,13 +34,11 @@
      "exp": 100,
      "depth": 0
     },
-    "approval_continuity_max": "pinned",
-    "approval_binding": "required",
     "proof": {
      "kid": "issuer-1",
      "alg": "Ed25519",
      "v": 2,
-     "sig": "4eb593e5047a83fd89ffdec315d6e18edec2e2ff5b44e3d93df511d2bd73ed8da74ea97535237680ec7097233a55b6b6ead91caf7412725389eacdebf513930f"
+     "sig": "0e69420453daec82c900b00cb3bb67baae5a86923565f4318a6e805cecc2d97b9b3aad8565479b9ef19a809f471fd62c22a6bd83154abde4b0305a05deea6f09"
     }
    },
    {
@@ -59,13 +57,15 @@
      ],
      "ceiling": "write_local",
      "exp": 100,
-     "depth": 0
+     "depth": 0,
+     "approval_continuity_max": "pinned",
+     "approval_binding": "required"
     },
     "proof": {
      "kid": "issuer-1",
      "alg": "Ed25519",
      "v": 2,
-     "sig": "edff948462993b30479d1fe36a13ebf5eca94ea6025f3d0bd90817a07ee95d9c5106292223f92a641886304e79631ba7d538eacf98eaf10a47ec6adc3d400601"
+     "sig": "1c6772ba8ee1a62aee28acde9216417da6ce83f3cbfc2a965dc20ccaf7884b8674896c7e56e0f23a32907a836a56086b9322a9f38bd04a1c4276d3d42fc4910b"
     }
    }
   ],
@@ -129,12 +129,12 @@
     },
     "approval_ref": "ap-1",
     "approval_digest": "a43b57fc11dbf57ae6795d229628d69652ea9042f7d3968f31118751b57d5b4c",
-    "authority_digest": "35a7dee5b41edbc30e76d69d7491a42d934fd08b6ab38f955b224173fc944590",
+    "authority_digest": "46bcb09e80ea5de835e4446c78a36ca6ba6bf4c7c7031e7c3dfc5e21a40dfcb0",
     "proof": {
      "kid": "host-1",
      "alg": "Ed25519",
      "v": 2,
-     "sig": "c9f78bc8f3fc0617745818cc713d638ddf6609b714b987124079c5b23fdc11681e39c3e6ef6ff80853fd8839ec6598348ceb4d8bf702b9ea7269d0be40e0000f"
+     "sig": "7d6aeb2bdf2cd1972bcd1257f166718f8fd4bf5bdef3edc4a2ea995585c860908f9025f3e1f3df20a1a1b9d6f7b91e95fcf729d8a6a83a51cbced87c85b3ac0b"
     }
    }
   ],
@@ -145,7 +145,7 @@
     "invocation": "i-1",
     "observed_by": "hook:host",
     "assurance": "L1",
-    "invocation_digest": "3017a9bf9156eaa590b968b1c487459cde8035eaed8d372d491dd76776d8dccf",
+    "invocation_digest": "7390ddca97b8187bdefe784bec797e53f656484997f2bd12b06bc92666cef216",
     "executed": {
      "action": "fs.write",
      "resource": "repo:app/src/auth.ts",
@@ -157,7 +157,7 @@
      "kid": "observer-1",
      "alg": "Ed25519",
      "v": 2,
-     "sig": "19c80dbe8c877e5a21f821f42cf0c69f450fc58451a3a90c70ef6932c79d06ac778352ecd1d09d902f825c67e9fc3ff867a9dc4229e6f92b679a00a3ce960a0d"
+     "sig": "542a451684ca02e667782d65f448201bf92a346b970ed2970077da7092f1f13544124e188fc0e002881f0c520ccd795d836113708b1e48817bf65d22a650c500"
     }
    }
   ]

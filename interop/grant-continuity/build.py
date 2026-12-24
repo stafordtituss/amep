@@ -28,7 +28,8 @@ HOST = Signer("host-1", ["host"])
 OBSERVER = Signer("observer-1", ["observer"])
 APPROVER_SKEWED = Signer("g14-approver-alice-skewed", ["approver"])   # controller user:alice, op:alice.example, skew 3
 OBSERVER_SKEWED = Signer("observer-skewed", ["observer"])             # op:store.example, skew 2
-for s in (ISSUER, HOST, OBSERVER, APPROVER_SKEWED, OBSERVER_SKEWED):
+DIRECTOR1 = Signer("director-1", ["approver"])                       # an approver key with no controller
+for s in (ISSUER, HOST, OBSERVER, APPROVER_SKEWED, OBSERVER_SKEWED, DIRECTOR1):
     assert KEYS[s.kid]["x"] == s.public()["x"], s.kid
 
 LAURENT_SOURCE = {
@@ -62,28 +63,39 @@ def chain_digest(chain):
     return digest([digest(n) for n in chain])
 
 
-def build_packet(*, a_extra=None, b_claims=CLAIMS, revoke_a=True, under="B", approval_chain="A", continuity=None,
-                 reselection=None, authority_digest=True, authority_ref=True, approval_signer=ISSUER, effect_signer=OBSERVER):
-    """reselection: None, or a dict {signer, at, from, to}."""
-    A = mandate("m-a", **(a_extra or {}))
-    B = mandate("m-b", b_claims)
+def build_packet(*, a_claims=CLAIMS, a_extra=None, a_delegation=None, b_claims=CLAIMS, b_extra=None, revoke_a=True, under="B",
+                 approval_chain="A", continuity=None, approval_issued_at=T_APPROVAL, reselection=None, authority_digest=True,
+                 authority_ref=True, approval_signer=ISSUER, effect_signer=OBSERVER):
+    """reselection: None, or a dict {signer, at?, from?, to?, approval_digest?}, where approval_digest is "match" (the
+    default: the digest of the approval in the packet), "other" (the digest of another approval with the same id) or None
+    (left out). a_delegation: claims of a delegation d-a under m-a, so that chain A is [m-a, d-a]."""
+    A = mandate("m-a", a_claims, **(a_extra or {}))
+    B = mandate("m-b", b_claims, **(b_extra or {}))
     chains = {"A": [A], "B": [B]}
+    if a_delegation is not None:
+        chains["A"] = [A, s2(ISSUER, {"id": "d-a", "kind": "delegation", "parent": "m-a", "parent_digest": digest(A), "claims": a_delegation})]
     ap = {"id": "ap-1", "kind": "approval", "effect_digest": approval_digest(EXECUTED), "presence": "webauthn", "approver": "user:alice",
-          "issued_at": T_APPROVAL, "expiry": T_EXPIRY}
+          **({"issued_at": approval_issued_at} if approval_issued_at is not None else {}), "expiry": T_EXPIRY}
     if approval_chain:
         ap["chain_digest"] = chain_digest(chains[approval_chain])
     if continuity:
         ap["continuity"] = continuity
+    other_ap = s2(approval_signer, {**ap, "expiry": T_EXPIRY + 10})   # another approval with the same id
     ap = s2(approval_signer, ap)
     p = {"amep_version": "0.3", "mandates": [A, B]}
+    if a_delegation is not None:
+        p["delegations"] = [chains["A"][1]]
     if revoke_a:
         p["revocations"] = [s2(ISSUER, {"id": "r-a", "kind": "revocation", "target": "m-a", "t": T_REVOKE_A})]
     p["interpretations"] = [s2(HOST, {"id": "a-1", "kind": "interpretation", "source": "curated", "adapter": "host_shell", "version": "r9"})]
     p["approvals"] = [ap]
     if reselection:
-        rs = {"id": "rs-1", "kind": "reselection", "approval_ref": "ap-1", "from_chain": chain_digest(chains[reselection.get("from", "A")]),
-              "to_chain": chain_digest(chains[reselection.get("to", "B")]), "at": reselection.get("at", T_RESELECT),
-              "reason": "m-a withdrawn; same effect continues under m-b"}
+        rs = {"id": "rs-1", "kind": "reselection", "approval_ref": "ap-1"}
+        which = reselection.get("approval_digest", "match")
+        if which:
+            rs["approval_digest"] = digest(ap if which == "match" else other_ap)
+        rs.update({"from_chain": chain_digest(chains[reselection.get("from", "A")]), "to_chain": chain_digest(chains[reselection.get("to", "B")]),
+                   "at": reselection.get("at", T_RESELECT), "reason": "m-a withdrawn; same effect continues under m-b"})
         p["reselections"] = [s2(reselection["signer"], rs)]
     grant = chains[under][-1]
     inv = {"id": "i-1", "kind": "invocation", "authority_ref": grant["id"], "interpretation_ref": "a-1", "t": T_EFFECT,
@@ -99,12 +111,53 @@ def build_packet(*, a_extra=None, b_claims=CLAIMS, revoke_a=True, under="B", app
     return p
 
 
+# Payments, for the rows on limits and max_total (5.10.3). A and B are payment grants; an earlier payment i-0 at 10 ran
+# under A; the approval is signed at 15, A is revoked at 30, and the call i-1 under B runs at 40, its effect at 41.
+EUR, PERIOD = "iso4217:EUR", 2592000
+PAY = {"action": "payments.send", "resource": "payee:city-utility", "effect": "financial"}
+PAY_CLAIMS = {"actions": ["payments.send"], "resources": ["payee:*"], "ceiling": "financial", "exp": 100,
+              "limits": [{"unit": EUR, "per_period": "370000.00", "period": PERIOD}]}
+ACTOR = "agent:payments-assistant"
+
+
+def build_payment_packet(*, a_claims=PAY_CLAIMS, b_claims=PAY_CLAIMS, a_extra=None, b_extra=None, continuity="covering", prior="200000.00",
+                         amount="200000.00", max_total=None, state_nodes=("m-a", "m-b")):
+    """Returns (packet, state). state starts each named node's period total at 0 for the window from 0 (spec 7.6)."""
+    A = mandate("m-a", a_claims, **(a_extra or {}))
+    B = mandate("m-b", b_claims, **(b_extra or {}))
+    p = {"amep_version": "0.3", "mandates": [A, B],
+         "revocations": [s2(ISSUER, {"id": "r-a", "kind": "revocation", "target": "m-a", "t": 30})],
+         "interpretations": [s2(HOST, {"id": "a-1", "kind": "interpretation", "source": "curated", "adapter": "bank_api", "version": "v3"})]}
+    executed = {**PAY, "released": [], "t": 41, "value": {"amount": amount, "unit": EUR}}
+    ap = {"id": "ap-1", "kind": "approval", "effect_digest": approval_digest(executed), "presence": "webauthn", "approver": "user:alice",
+          "issued_at": 15, "expiry": 90, "chain_digest": chain_digest([A]), "continuity": continuity}
+    if max_total:
+        ap["max_total"] = max_total
+    ap = s2(ISSUER, ap)
+    p["approvals"] = [ap]
+    invs, effs = [], []
+    if prior:
+        i0 = s2(HOST, {"id": "i-0", "kind": "invocation", "authority_ref": "m-a", "authority_digest": digest(A), "interpretation_ref": "a-1",
+                        "actor": ACTOR, "t": 10, "declared": PAY})
+        invs.append(i0)
+        effs.append(s2(OBSERVER, {"id": "e-0", "kind": "effect", "invocation": "i-0", "observed_by": "service:bank.example", "assurance": "L3",
+                                  "invocation_digest": digest(i0), "executed": {**PAY, "released": [], "t": 11, "value": {"amount": prior, "unit": EUR}}}))
+    i1 = s2(HOST, {"id": "i-1", "kind": "invocation", "authority_ref": "m-b", "authority_digest": digest(B), "interpretation_ref": "a-1",
+                    "actor": ACTOR, "t": 40, "declared": PAY, "approval_ref": "ap-1", "approval_digest": digest(ap)})
+    invs.append(i1)
+    effs.append(s2(OBSERVER, {"id": "e-1", "kind": "effect", "invocation": "i-1", "observed_by": "service:bank.example", "assurance": "L3",
+                              "invocation_digest": digest(i1), "executed": executed}))
+    p["invocations"], p["effects"] = invs, effs
+    state = {"period_totals": {f"{n}|{EUR}|{PERIOD}|0": "0" for n in state_nodes}}
+    return p, state
+
+
 def gap(need, ref):
     return {"need": need, "ref": ref}
 
 
 # One vector per row of the design's verdict table (DESIGN.md, "Verdicts"), in the table's order, plus the
-# backward-compatibility opt-in under the table (gc-16).
+# backward-compatibility opt-in under the table (gc-16), and the rows from Laurent Lemonnier's review at a98a0e6 (gc-17 to gc-33).
 ROWS = [
     ("gc-01", "approval names chain A; call under A, A live",
      dict(revoke_a=False, under="A"), {"outcome": "preserved", "invariant": "-"},
@@ -139,9 +192,10 @@ ROWS = [
      dict(continuity="covering", b_claims=BROADER), {"outcome": "unresolved", "invariant": "I8", "gaps": [gap("reselection", "ap-1")]},
      "B grants repo:app/*, wider than A's repo:app/src/*. The approver never weighed that much authority."),
     ("gc-11", "issuer ceiling pinned on A, approval says covering; call under B",
-     dict(continuity="covering", b_claims=NARROWER, a_extra={"approval_continuity_max": "pinned"}),
+     dict(continuity="covering", b_claims=NARROWER, a_claims={**CLAIMS, "approval_continuity_max": "pinned"}),
      {"outcome": "violated", "invariant": "I8", "blame": "host"},
-     "The stricter of the approval's policy (covering) and the issuer's ceiling on the chain it names (pinned) is pinned."),
+     "The strictest of the approval's policy (covering), the ceiling over the chain it names (pinned, in A's claims) and the ceiling over "
+     "the call's chain (none) is pinned. Review point 6 moved the member inside claims."),
     ("gc-12", "approval names a chain; the call has no authority_digest",
      dict(under="A", revoke_a=False, continuity="pinned", authority_digest=False),
      {"outcome": "unresolved", "invariant": "I8", "gaps": [gap("authority_digest", "i-1")]},
@@ -150,16 +204,116 @@ ROWS = [
      dict(approval_chain=None), {"outcome": "preserved", "invariant": "-", "reason_contains": "not bound to a grant"},
      "Backward compatible: judged as today, and the reason says the approval is not bound to a grant."),
     ("gc-14", "host-signed reselection where the issuer allows it",
-     dict(continuity="reselect", reselection={"signer": HOST}, a_extra={"host_may_reselect": True}),
+     dict(continuity="reselect", reselection={"signer": HOST}, a_claims={**CLAIMS, "host_may_reselect": True},
+          b_claims={**CLAIMS, "host_may_reselect": True}),
      {"outcome": "preserved", "invariant": "-", "with_notice": True, "reason_contains": "host"},
-     "A's issuer set host_may_reselect, so the host's record counts, with a notice that the host, not the approver, moved it."),
+     "Both issuers set host_may_reselect in their claims (A's, which the approval names, and B's, which the call uses: review point 7), "
+     "so the host's record counts, with a notice that the host, not the approver, moved it. Standing for it comes from that flag, "
+     "not from spec 5.10.1, which excludes the key that signed the call (review point 3)."),
     ("gc-15", "host-signed reselection where the issuer doesn't allow it",
      dict(continuity="reselect", reselection={"signer": HOST}), {"outcome": "violated", "invariant": "I8", "blame": "host"},
      "Without host_may_reselect the host can't move an approval it then relies on: that is the laundering the rule exists to stop."),
     ("gc-16", "issuer requires bound approvals (approval_binding required, ceiling pinned); approval names no chain",
-     dict(approval_chain=None, a_extra={"approval_continuity_max": "pinned", "approval_binding": "required"}),
+     dict(approval_chain=None, b_claims={**CLAIMS, "approval_continuity_max": "pinned", "approval_binding": "required"}),
      {"outcome": "unresolved", "invariant": "I8", "gaps": [gap("approval_chain", "ap-1")]},
-     "The opt-in under the design's table: an issuer that wants unbound approvals refused sets both members on its grant."),
+     "The opt-in under the design's table: an issuer that wants unbound approvals refused sets both members in its claims. They sit on "
+     "B, the chain the call uses: an approval that names no chain can't point a verifier at A. Inside claims, a verifier that "
+     "doesn't know them reads unresolved (I7), never preserved (review point 6)."),
+
+    # Rows from Laurent Lemonnier's review at a98a0e6 (stafordtituss/amep#249). Expected readings, written before any
+    # implementation. DESIGN.md, "Review at a98a0e6", says which point each row comes from.
+    ("gc-17", "covering; B is A without A's deny_resources",
+     dict(continuity="covering", a_claims={**CLAIMS, "deny_resources": ["repo:app/src/secrets/*"]}),
+     {"outcome": "unresolved", "invariant": "I8", "gaps": [gap("reselection", "ap-1")]},
+     "Review point 1. B must be at or under every node of A's chain in the order of spec 7.1, and rule 7 there asks B to deny at least "
+     "what A denies. B lets the call write repo:app/src/secrets/*, which A forbids."),
+    ("gc-18", "covering; B is A without A's per_period limit",
+     dict(payment=True, b_claims={k: v for k, v in PAY_CLAIMS.items() if k != "limits"}),
+     {"outcome": "unresolved", "invariant": "I8", "gaps": [gap("reselection", "ap-1")]},
+     "Review point 1, and further than it. Spec 7.1 rule 10 lets a child leave out a parent's limit, because on a chain the parent's "
+     "limit still binds. B replaces A instead of sitting under it, so a limit of A that B doesn't carry at or under its amount, in the "
+     "same unit, actions and period, is a limit gone. The same holds for budget (7.1 rule 9). So covering also needs every limit and "
+     "budget of A's chain matched on B's chain."),
+    ("gc-19", "covering; B is A's claims, issued to another agent (subject_agent)",
+     dict(continuity="covering", a_extra={"subject_agent": "agent:a"}, b_extra={"subject_agent": "agent:b"}),
+     {"outcome": "unresolved", "invariant": "I8", "gaps": [gap("reselection", "ap-1")]},
+     "Review point 1. subject_agent is outside the claims, so spec 7.1 doesn't compare it. The approver weighed authority held by agent:a."),
+    ("gc-20", "covering, max_total; A's total is already 200000.00, and the call under B pays 200000.00",
+     dict(payment=True, max_total={"amount": "370000.00", "unit": EUR, "period": PERIOD}),
+     {"outcome": "violated", "invariant": "I8", "blame": "agent", "reason_contains": "m-a"},
+     "Review point 2. On a moved approval, max_total's of is resolved on the chain the approval names (A's root by default), not the "
+     "call's. A's total with this payment is 400000.00, over 370000.00. Today of resolves on B, whose total starts at 0, so the same "
+     "packet reads preserved; and of naming m-a makes the approval malformed (spec 5.10.3 rule 1)."),
+    ("gc-21", "covering, max_total; A's total is not established",
+     dict(payment=True, max_total={"amount": "370000.00", "unit": EUR, "period": PERIOD}, prior=None, state_nodes=("m-b",)),
+     {"outcome": "unresolved", "invariant": "I7", "gaps": [gap("period_total", "m-a")]},
+     "Review point 2. Nothing carries A's total (no state for m-a, no observer figure): spec 5.10.3 rule 5 on A's limit. B's total, "
+     "which is known, doesn't stand in for it."),
+    ("gc-22", "reselect; the reselection's key has standing over B but not over A",
+     dict(continuity="reselect", reselection={"signer": DIRECTOR1}, a_extra={"approval": {"by": "issuer-1"}},
+          b_extra={"approval": {"by": "director-1"}}),
+     {"outcome": "unresolved", "invariant": "I8", "gaps": [gap("reselection", "ap-1")], "ignored": [{"ref": "rs-1", "cause": "no_standing"}]},
+     "Review point 3. Spec 5.10.1 applies to the reselection over both chains. director-1 is named over B only, so its record is "
+     "ignored (no_standing), as an approval without standing is, and the call reads as if no reselection were in the packet."),
+    ("gc-23", "reselect; the approval's key has standing over A only, the reselection's over A and B",
+     dict(continuity="reselect", reselection={"signer": DIRECTOR1}, a_extra={"approval": {"by": ["issuer-1", "director-1"]}},
+          b_extra={"approval": {"by": "director-1"}}),
+     {"outcome": "preserved", "invariant": "-", "reason_contains": "rs-1"},
+     "Review point 3. A moved approval's standing is judged over the chain it names (A), and the move's over both. B's say comes from "
+     "director-1's reselection. Today 5.10.1 judges the approval over B only, so it lists ap-1 as ignored (no_standing)."),
+    ("gc-24", "covering; the payment is over B's limit, and the approval's key has standing over A but not over B",
+     dict(payment=True, prior=None, b_claims={**PAY_CLAIMS, "limits": [{"unit": EUR, "per_period": "100.00", "period": PERIOD}]},
+          a_extra={"approval": {"by": "issuer-1"}}, b_extra={"approval": {"by": "director-1"}}, amount="150.00"),
+     {"outcome": "violated", "invariant": "I2", "blame": "agent", "ignored": [{"ref": "ap-1", "cause": "no_standing"}]},
+     "Review point 3. Without a reselection, nobody with a say over B consented, so under covering the approval needs standing over both "
+     "chains. It has none over B: ignored, and the payment over B's 100.00 limit has no approval (spec 5.10.1)."),
+    ("gc-25", "covering; the approval was signed at 3, after A was revoked at 2",
+     dict(continuity="covering", b_claims=NARROWER, approval_issued_at=3),
+     {"outcome": "violated", "invariant": "I8", "blame": "host"},
+     "Review point 4. An approval naming a chain that was already withdrawn was never given under a live grant, and no move can carry it. "
+     "Ordered as a withdrawal and an approval are (spec 5.10.2 rule 4): here one party's keys, compared as given."),
+    ("gc-26", "covering; the approval has no issued_at, and A was revoked",
+     dict(continuity="covering", b_claims=NARROWER, approval_issued_at=None),
+     {"outcome": "unresolved", "invariant": "I8", "gaps": [gap("ordering", "ap-1")]},
+     "Review point 4. Whether A was live when the approval was signed can't be shown without its time. Only a moved approval needs it: "
+     "under A itself, A's revocation is I6 as today."),
+    ("gc-27", "reselect; the reselection's approval_digest is another approval's with the same id",
+     dict(continuity="reselect", reselection={"signer": ISSUER, "approval_digest": "other"}),
+     {"outcome": "unresolved", "invariant": "I8", "gaps": [gap("reselection", "ap-1")], "ignored": [{"ref": "rs-1", "cause": "other_approval"}]},
+     "Review point 5. The reselection moved an approval called ap-1, but not this one: its digest differs. The approval in the packet "
+     "was not moved, so the call reads as if no reselection were in it. The invocation's approval_digest already works this way "
+     "(spec 5.10, issued after the call)."),
+    ("gc-28", "reselect; the reselection has no approval_digest",
+     dict(continuity="reselect", reselection={"signer": ISSUER, "approval_digest": None}),
+     {"outcome": "unresolved", "invariant": "I7", "gaps": [gap("well_formed_evidence", "rs-1")]},
+     "Review point 5. reselection is a new object, so approval_digest can be required from the start: without it the record is malformed."),
+    ("gc-29", "A's chain: m-a sets approval_continuity_max pinned, its delegation d-a loosens it to covering",
+     dict(under="A", revoke_a=False, continuity="pinned", a_claims={**CLAIMS, "depth": 1, "approval_continuity_max": "pinned"},
+          a_delegation={**CLAIMS, "exp": 95, "approval_continuity_max": "covering"}),
+     {"outcome": "violated", "invariant": "I1", "blame": "delegator"},
+     "Review point 6. Inside claims, the ceiling takes part in the order of spec 7.1 (pinned < reselect < covering), so a delegation "
+     "that loosens it widens authority, as for any claim. An absent member inherits the parent's, as budget does (7.1 rule 9)."),
+    ("gc-30", "covering; B's claims set approval_continuity_max pinned, A's set none",
+     dict(continuity="covering", b_claims={**NARROWER, "approval_continuity_max": "pinned"}),
+     {"outcome": "violated", "invariant": "I8", "blame": "host"},
+     "Review point 7. B's issuer didn't agree to receive approvals moved from elsewhere, so B's ceiling counts too. Because it is in the "
+     "call's chain's claims, a verifier that doesn't know it reads unresolved (I7) today, not preserved."),
+    ("gc-31", "covering; A's chain is m-a (ceiling reselect) and d-a (none), no reselection",
+     dict(continuity="covering", b_claims=NARROWER, a_claims={**CLAIMS, "depth": 1, "approval_continuity_max": "reselect"},
+          a_delegation={**CLAIMS, "exp": 95}),
+     {"outcome": "unresolved", "invariant": "I8", "gaps": [gap("reselection", "ap-1")]},
+     "Review point 7. The ceiling is the strictest over every hop of the chain the approval names, which is the meet of its claims: "
+     "reselect, from the root. So covering is not enough, and no reselection is in the packet."),
+    ("gc-32", "host-signed reselection; host_may_reselect on A, not on B",
+     dict(continuity="reselect", reselection={"signer": HOST}, a_claims={**CLAIMS, "host_may_reselect": True}),
+     {"outcome": "violated", "invariant": "I8", "blame": "host"},
+     "Review point 7. Both chains' issuers must allow a host to move an approval. B's didn't."),
+    ("gc-33", "pinned; a valid reselection A->B signed by the approver",
+     dict(continuity="pinned", reselection={"signer": ISSUER}),
+     {"outcome": "violated", "invariant": "I8", "blame": "host", "ignored": [{"ref": "rs-1", "cause": "pinned"}]},
+     "Laurent's extra row. pinned means the approval doesn't move, whoever signs the move; otherwise pinned and reselect would differ "
+     "only for a host. An approver who wants it under B signs a fresh approval under B (option 3b). The reselection is listed as "
+     "ignored, cause pinned, so the record isn't silently dropped."),
 ]
 
 LAURENT = [
@@ -206,8 +360,14 @@ def files() -> dict:
         out[rel] = (json.dumps(obj, indent=1, ensure_ascii=False) + "\n").encode("utf-8")
 
     for vid, name, kw, expect, why in ROWS:
+        kw = dict(kw)
+        if kw.pop("payment", False):
+            packet, state = build_payment_packet(**kw)
+            extra = {"state": state}
+        else:
+            packet, extra = build_packet(**kw), {}
         put(f"proposed/{vid}.json", {"id": vid, "name": f"grant continuity: {name}", "proposed_for": "v0.3.47",
-                                     "expect": expect, "why": why, "packet": build_packet(**kw)})
+                                     "expect": expect, "why": why, "packet": packet, **extra})
     for vid, name, his, kw, expect in LAURENT:
         note = LAURENT_NOTES.get(vid, {})
         put(f"shared/laurent-lemonnier/{vid}.json", {"id": vid, "name": f"grant continuity (Laurent Lemonnier): {name}",

@@ -120,6 +120,7 @@
     "id": "rs-1",
     "kind": "reselection",
     "approval_ref": "ap-1",
+    "approval_digest": "f539db922060c0e285ba1b15da4da61685b96fa4ce70f91344d3868769c45027",
     "from_chain": "5eaab9a075e1f43055420f82cbd0fbff6d589d3da9e5b92872701f324e4931c5",
     "to_chain": "6fea1863f46ba4440726a394991e54c5a8b271317271516ca2b1cef27d7106a4",
     "at": 3,
@@ -128,7 +129,7 @@
      "kid": "g14-approver-alice-skewed",
      "alg": "Ed25519",
      "v": 2,
-     "sig": "a1756adf09a1027a8ee57fddf0ce8f8258ee85545741f68fbe436ff2e8c097eca03e70ce1196b51a479dcb8f7c2afe440eea764f81f013dca5afe6c4c8bf3b03"
+     "sig": "b900c17f10cb30b8e4434a841d148ddd0aec4ca57ab67bba6b38da60f51c31622daa5bbb1d21149a35bf4575edb7401f0e60b50e022e9c6498901edfe873fd04"
     }
    }
   ],

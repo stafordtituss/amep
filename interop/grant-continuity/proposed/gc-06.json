@@ -115,6 +115,7 @@
     "id": "rs-1",
     "kind": "reselection",
     "approval_ref": "ap-1",
+    "approval_digest": "f539db922060c0e285ba1b15da4da61685b96fa4ce70f91344d3868769c45027",
     "from_chain": "5eaab9a075e1f43055420f82cbd0fbff6d589d3da9e5b92872701f324e4931c5",
     "to_chain": "6fea1863f46ba4440726a394991e54c5a8b271317271516ca2b1cef27d7106a4",
     "at": 5,
@@ -123,7 +124,7 @@
      "kid": "issuer-1",
      "alg": "Ed25519",
      "v": 2,
-     "sig": "87a59e51bf476846cd6a4b5f96dc070503e92dca9020a41ae146c132b41f05e6ac44cc59bd7135db9f9ee5763a9e283874b07399fdfd79fc3eb9b953b8ba960f"
+     "sig": "0603cae90472d5100618b9000c13dfc4c077fdb2ee42384415962e7000166977cf57b835f197252af78eeeaab7a42a7db4555ec46b8bad4d67c33f0a880abc07"
     }
    }
   ],

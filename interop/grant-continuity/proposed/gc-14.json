@@ -8,7 +8,7 @@
   "with_notice": true,
   "reason_contains": "host"
  },
- "why": "A's issuer set host_may_reselect, so the host's record counts, with a notice that the host, not the approver, moved it.",
+ "why": "Both issuers set host_may_reselect in their claims (A's, which the approval names, and B's, which the call uses: review point 7), so the host's record counts, with a notice that the host, not the approver, moved it. Standing for it comes from that flag, not from spec 5.10.1, which excludes the key that signed the call (review point 3).",
  "packet": {
   "amep_version": "0.3",
   "mandates": [
@@ -28,14 +28,14 @@
      ],
      "ceiling": "write_local",
      "exp": 100,
-     "depth": 0
+     "depth": 0,
+     "host_may_reselect": true
     },
-    "host_may_reselect": true,
     "proof": {
      "kid": "issuer-1",
      "alg": "Ed25519",
      "v": 2,
-     "sig": "e3ed809ba6e25cdc76801ec857071e8271030aedb7e74a987d4c41a5e0c8cace13b1938e8d3231949b14112959fe16150e848872c47e023af7f968665ce92008"
+     "sig": "08c389c65b9c48bb29d99be2a22b0279821d62ddb20d9b8e39cef912f9cf074d32867c103774aa7e243f5b2952fccc57bd48ca1486c220a0f0509b39decee10e"
     }
    },
    {
@@ -54,13 +54,14 @@
      ],
      "ceiling": "write_local",
      "exp": 100,
-     "depth": 0
+     "depth": 0,
+     "host_may_reselect": true
     },
     "proof": {
      "kid": "issuer-1",
      "alg": "Ed25519",
      "v": 2,
-     "sig": "edff948462993b30479d1fe36a13ebf5eca94ea6025f3d0bd90817a07ee95d9c5106292223f92a641886304e79631ba7d538eacf98eaf10a47ec6adc3d400601"
+     "sig": "ac385babbf8f2088f135314a2742bd651b36d0d62311ed51c805508ab34ad3ce82b6e0acbb45cac12284945be37d8ec87a69bc8ca5c9f7a9dd91a01b0804010c"
     }
    }
   ],
@@ -102,13 +103,13 @@
     "approver": "user:alice",
     "issued_at": 1,
     "expiry": 50,
-    "chain_digest": "0f0917690f6caf778279f143b31d8a58252c6bee5b662f28e1e53e7d14a3f33a",
+    "chain_digest": "0d5f4993e71727ab61ece9e0595ea4930ef19949f1d096d1784e55654d55189d",
     "continuity": "reselect",
     "proof": {
      "kid": "issuer-1",
      "alg": "Ed25519",
      "v": 2,
-     "sig": "ec290387c018635d4c5db9828a04804a61215f3787b50424f783ddab9543f7303b08ad1ad20ba48f5c898cc7688f838d71b9366f847a3b08d529e0ad48e4710c"
+     "sig": "cf0e597b85060d0e4ca3e9dccc423f62395e0aa7feb55ba012ae55a3b94fea22ddd847b7c40cfbc1b4bc39dd380fd552e11f77662975e180b78acb7ce45f9803"
     }
    }
   ],
@@ -117,15 +118,16 @@
     "id": "rs-1",
     "kind": "reselection",
     "approval_ref": "ap-1",
-    "from_chain": "0f0917690f6caf778279f143b31d8a58252c6bee5b662f28e1e53e7d14a3f33a",
-    "to_chain": "6fea1863f46ba4440726a394991e54c5a8b271317271516ca2b1cef27d7106a4",
+    "approval_digest": "f7d379cee7d11d99c1f8bad300b3079481d2f9211cf129cb0847e7461684c989",
+    "from_chain": "0d5f4993e71727ab61ece9e0595ea4930ef19949f1d096d1784e55654d55189d",
+    "to_chain": "4a001e9892388307ccd2676988c8b1c22e5e5d49daf4b80c46c60d52fdcd6b9d",
     "at": 3,
     "reason": "m-a withdrawn; same effect continues under m-b",
     "proof": {
      "kid": "host-1",
      "alg": "Ed25519",
      "v": 2,
-     "sig": "27a47e332734ce79257f1bdf68403e59b10b4a32766572cb8212388c3ba4381b23f41b9be12dda491c3aa6b760ff4bdf8e365a3b9cddc1f045600b3701e80506"
+     "sig": "e9641537efc41463c33b23ce4ddf37be5da894f92966457643e910f510bd470fc059d1baa1e490685ae5262b637393a6bfa7760f87c3fcf7c0c3e61ddf534b07"
     }
    }
   ],
@@ -142,13 +144,13 @@
      "effect": "write_local"
     },
     "approval_ref": "ap-1",
-    "approval_digest": "ad9e1733e1b98f78fa2d73c10d0feed3cb0b2fcdeba557b7c6541c36cad7c14c",
-    "authority_digest": "35a7dee5b41edbc30e76d69d7491a42d934fd08b6ab38f955b224173fc944590",
+    "approval_digest": "f7d379cee7d11d99c1f8bad300b3079481d2f9211cf129cb0847e7461684c989",
+    "authority_digest": "c89bc5db8d7f396ab78e7d346e3f77da51322fa8097a39b6f090b33baec5d004",
     "proof": {
      "kid": "host-1",
      "alg": "Ed25519",
      "v": 2,
-     "sig": "7cdc52f33ff9851920548a0157dfb80ab0ea7e4df6a8734b26b8a5430d60c169596e021ea82524fd0db549cbb848bd9fa366aa1de6a2d064cf17063ce35ba308"
+     "sig": "253ede0764f3eb80bbc03357fa1956c0cbcf4de98c608309d9e3557dc901a5be143b10fa3246a5d970929be4f0d3a4e2344b1231c2541c400d8583f22c3b4800"
     }
    }
   ],
@@ -159,7 +161,7 @@
     "invocation": "i-1",
     "observed_by": "hook:host",
     "assurance": "L1",
-    "invocation_digest": "188fa6c17a4bc460337fb8421cc1fc99b59f820570aac0e2be10c2c75de73aee",
+    "invocation_digest": "fca51fb0db78b5eccd0e9b061898cb2e173ece6bfa316ca0d545dda47e7a1fb3",
     "executed": {
      "action": "fs.write",
      "resource": "repo:app/src/auth.ts",
@@ -171,7 +173,7 @@
      "kid": "observer-1",
      "alg": "Ed25519",
      "v": 2,
-     "sig": "e55a10b9ca1af39e79adbbd36d314d669a1e56a6ade5fb3e4e5efe5bf7ce83523b824f9106a193625c0599a2c8a54d8edc6ea8003d9e66822b95948603d16009"
+     "sig": "f75e9bca1771093814107f0ae0d7fc48d9c804b821f6b45a6027d00ce0122117acf3cca49d4146428e9032a8b9f93f983fe95fd7c021b3835734aa1216c47106"
     }
    }
   ]

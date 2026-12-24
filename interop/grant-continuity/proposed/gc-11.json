@@ -7,7 +7,7 @@
   "invariant": "I8",
   "blame": "host"
  },
- "why": "The stricter of the approval's policy (covering) and the issuer's ceiling on the chain it names (pinned) is pinned.",
+ "why": "The strictest of the approval's policy (covering), the ceiling over the chain it names (pinned, in A's claims) and the ceiling over the call's chain (none) is pinned. Review point 6 moved the member inside claims.",
  "packet": {
   "amep_version": "0.3",
   "mandates": [
@@ -27,14 +27,14 @@
      ],
      "ceiling": "write_local",
      "exp": 100,
-     "depth": 0
+     "depth": 0,
+     "approval_continuity_max": "pinned"
     },
-    "approval_continuity_max": "pinned",
     "proof": {
      "kid": "issuer-1",
      "alg": "Ed25519",
      "v": 2,
-     "sig": "72e636bf71402a20cbf833098524730e8944d957f2bd61f7091a6549a4b0a629567e4356d816c2d79a0c3c82779ba8931f651bbabe331d6c6cab7dfadc24090f"
+     "sig": "801280e33a178c5cb0e8584d5f643b405f64d3f15a704d8df1850211aaa7f87fb895e366186f2c9c2b9cb33ad5f7b5d8a05baca29968ab79cbf1bbe8b6c52d0c"
     }
    },
    {
@@ -101,13 +101,13 @@
     "approver": "user:alice",
     "issued_at": 1,
     "expiry": 50,
-    "chain_digest": "f75b43ee214b26e1bce81fb608e0fe58edaeb03747f34eccc85554cd7714954c",
+    "chain_digest": "36caee84a57697207ad8f07e1d261389effa3f0c38b14d0c68759b0fd51c4a73",
     "continuity": "covering",
     "proof": {
      "kid": "issuer-1",
      "alg": "Ed25519",
      "v": 2,
-     "sig": "704e1c7451b703d4704d77344495a551c3d2a026c28d88bc39fd02c30774df0fdc22ca69e1d6d96752822a9277e463958c5b684914999fd73537bf168f882008"
+     "sig": "c28142494f723ff8401be80f2eb53952409f5a563b3434ebc894496750c6d44e1a72e8c6454cb8ab64d333c4383f2ec682f7142c4c4153f220307f4cdad77903"
     }
    }
   ],
@@ -124,13 +124,13 @@
      "effect": "write_local"
     },
     "approval_ref": "ap-1",
-    "approval_digest": "edce5526261e4e18981d9e6d0910c4fabbe9bb5882c4979e1c12c91cc2fb065e",
+    "approval_digest": "39076cf3f7a872165086442471026c45954df7d7b1a2e17858daa6d4de53d8ae",
     "authority_digest": "45928dd16a19f2cec796b6c70540a5aff36f81d11ee46fb05dc88c95f17945b6",
     "proof": {
      "kid": "host-1",
      "alg": "Ed25519",
      "v": 2,
-     "sig": "f00e558f4455c3413b94abd79df6f13a229885d783f1c253ab1b84ba440f219e1a685bfc25561a1467efceeb7b1c1a40e92b7da4795bf28e6480991a49b26308"
+     "sig": "20573971dcea4ee1869160aa24a8b5ae267b2ff9066ef17bb4a1fec09a64cbc9fa5a979d6d19112dc092fcb0459b5c38df67425f9d03df5ddc92d9d7674c020a"
     }
    }
   ],
@@ -141,7 +141,7 @@
     "invocation": "i-1",
     "observed_by": "hook:host",
     "assurance": "L1",
-    "invocation_digest": "7578e19780edb1ab0b644d40b4f578c57f2a43db1ce3b63bf5b619c72dc355f4",
+    "invocation_digest": "f29a7ba91059fc7e3557f3b9f8c9229f4e277c106a4376d170e57c8357f8f5cd",
     "executed": {
      "action": "fs.write",
      "resource": "repo:app/src/auth.ts",
@@ -153,7 +153,7 @@
      "kid": "observer-1",
      "alg": "Ed25519",
      "v": 2,
-     "sig": "0c5a6e0d99ccb677c2ae09ab0bfe3775bd12b2e1d09cde6b153079f65f56a54bab8de1f9ceb7658f9625075674c80e9a79f4d69e53fed77414c56109985c5803"
+     "sig": "b2f530c0c20d8d51c8855a41f1f916c1594d4f7bed88c20c2eb77c1fcfcd1c66065a4f4d751cbe7ec700fe643e78b1e1994f1fca686a730d1f56f8a1ff88d301"
     }
    }
   ]
