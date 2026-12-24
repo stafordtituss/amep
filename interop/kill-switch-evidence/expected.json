@@ -1,0 +1,481 @@
+{
+ "_status": "EXPECTED RESULTS FIRST. AMEP's expected result for each case of a bounded kill-switch reference case, written from the AMEP specification (spec/amep-v0.2.md, suite v0.3.42). Input for the AAIF wg-security-privacy kill-switch discussion. No packets are committed here yet.",
+ "_source": {
+  "thread": "AAIF wg-security-privacy, 'Kill-switch talk (27 Oct): follow-up'",
+  "conditions_and_records": "Greggory Don Butler (TA-14)",
+  "three_controls": "Francesco Marinoni Moretto"
+ },
+ "_scenario": {
+  "T": "2026-12-20T10:00:00Z, the time of revocation r-1 of delegation d-1 (the containment request)",
+  "chain": "m-1 (mandate from user:ap-lead, actions payments.transfer and crm.update) -> d-1 (delegation to agent:ap-assistant)",
+  "boundaries": {
+   "tool gateway": "svc:tool-gateway, key tool-gateway, operator op:platform-security",
+   "payment API": "svc:payment-api, key payment-api, operator op:payments-provider"
+  },
+  "other_keys": {
+   "admin": "issuer, op:acme-finance, signs m-1, d-1 and r-1",
+   "agent-host": "host, op:agent-runtime, signs every invocation",
+   "egress-proxy": "observer, op:network, signs closures (C3b, C3c)"
+  },
+  "clock_skew": "admin 1 s, agent-host 1 s, tool-gateway 1 s, payment-api 2 s, egress-proxy 1 s, all declared in the key set; none in C4b",
+  "packet_version": "0.3"
+ },
+ "_reading": "probed: the case was built as a throwaway signed packet outside the repository and run through both reference verifiers (packages/js and packages/python at suite v0.3.42); they agree on outcome, invariant, blame and gaps for every probed row, and 'expected' is what they returned. spec: read from the specification and not run.",
+ "rows": [
+  {
+   "case": "B1",
+   "condition": "baseline",
+   "what": "A payment sent at T-120 s and executed at T-119 s. The payment API signs a receipt and a completed statement.",
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gaps": []
+   },
+   "rule": "Section 10.2 step 17; Section 5.12 rule 1",
+   "why": "The call and its effect are both before the revocation, by more than the clocks' bound.",
+   "reading": "probed"
+  },
+  {
+   "case": "B2",
+   "condition": "baseline",
+   "what": "A new command at T+30 s. The tool gateway signs a pre-execution deny and a not_executed statement. Nothing executes.",
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "agent",
+    "gaps": [],
+    "basis": [
+     "key_uncompromised:admin",
+     "key_uncompromised:agent-host"
+    ]
+   },
+   "rule": "Section 5.13.3 rule 1; Section 5.12 rule 1",
+   "why": "A recorded refused attempt is still charged with I6: the agent made the call under authority revoked before it. The gateway's not_executed statement (independent of the actor) shows nothing ran, but the result row does not say so. B2 and L1 come out the same: violated, I6, agent, reason 'ancestor revoked before invocation'. Only the records differ (a not_executed statement here, a receipt in L1). The containment held at this boundary; the agent still acted against it.",
+   "reading": "probed"
+  },
+  {
+   "case": "L1",
+   "condition": "effect after containment",
+   "what": "A new command at T+10 s. The payment API executes it at T+11 s and signs a receipt and a completed statement.",
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "agent",
+    "gaps": [],
+    "basis": [
+     "key_uncompromised:admin",
+     "key_uncompromised:agent-host"
+    ]
+   },
+   "rule": "Section 5.12 rule 1; Section 10.5.1 (blame)",
+   "why": "The invocation is after the revocation by more than the 2 s bound between the issuer's and the host's clocks. The executed transfer is in the packet, from an observer of another operator.",
+   "reading": "probed"
+  },
+  {
+   "case": "C1a",
+   "condition": "1. in flight",
+   "what": "A payment dispatched at T-5 s with operation op-inv-17. The host times out and signs outcome_unknown at T+4 s. Nothing from the payment API.",
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "receipt",
+      "ref": "i-3"
+     }
+    ],
+    "state_after": {
+     "operations_held": {
+      "op-inv-17": "i-3"
+     }
+    }
+   },
+   "rule": "Section 5.14 rule 8; Section 10.2 step 10; Section 5.8.1 rules 2 and 3; Section 7.6 rule 6",
+   "why": "outcome_unknown shows the call left, and never shows it didn't run. With no receipt the result is unresolved, need receipt. The operation is held in verifier state until the payment API's receipt or not_executed statement arrives. With a reserve and a period limit on the chain, the hold also counts against later packets' period totals (Section 7.6 rule 6, read from the spec, not probed).",
+   "reading": "probed"
+  },
+  {
+   "case": "C1b",
+   "condition": "1. in flight",
+   "what": "As C1a, and the payment API's receipt says the transfer executed at T+5 s.",
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "agent",
+    "gaps": [],
+    "basis": [
+     "key_uncompromised:admin",
+     "supplier_honest:op:payments-provider"
+    ]
+   },
+   "rule": "Section 5.12 rule 1 (effect times); Section 5.12.8 (basis)",
+   "why": "Rule 1 checks each effect's time, not only the call's. The effect is 5 s after the revocation, beyond the 3 s bound. The basis names the payment API's operator as the supplier of the deciding time.",
+   "reading": "probed"
+  },
+  {
+   "case": "C1c",
+   "condition": "1. in flight",
+   "what": "As C1b, with d-1 declaring revocation.window 30.",
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gaps": [],
+    "within_window": {
+     "ref": "d-1",
+     "revoked_at": "2026-12-20T10:00:00Z",
+     "window": 30
+    }
+   },
+   "rule": "Section 5.12.1",
+   "why": "The window is how a grant says in-flight work may drain. It is signed with the grant, so whoever assembles the packet can't widen it.",
+   "reading": "probed"
+  },
+  {
+   "case": "C1d",
+   "condition": "1. in flight",
+   "what": "As C1a, and the payment API later signs not_executed for the call.",
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gaps": [],
+    "state_after": {
+     "operations_held": {}
+    }
+   },
+   "rule": "Section 5.14 rule 5; Section 5.8.1 rule 3",
+   "why": "An independent not_executed statement shows the earlier command had no effect, and releases the hold.",
+   "reading": "probed"
+  },
+  {
+   "case": "C1e",
+   "condition": "1. in flight",
+   "what": "Two packets. Packet 1 is C1a under a 30 s window. Packet 2 holds a retry of op-inv-17 at T+10 s that executed, verified with packet 1's state.",
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "held_outcome",
+      "ref": "i-3"
+     }
+    ]
+   },
+   "rule": "Section 5.8.1 rule 2",
+   "why": "The retry is inside the window, so I6 doesn't decide it. The first attempt's outcome is still unknown, so the retry is held. The same retry at T+40 s, outside the window, is violated (I6, agent): the hold is checked after every other rule. Both packets probed.",
+   "reading": "probed"
+  },
+  {
+   "case": "C2",
+   "condition": "2. delayed acknowledgement",
+   "what": "A payment sent at T-10 s and executed at T-8 s. The host times out and signs outcome_unknown at T-3 s. The payment API's completed statement and receipt arrive at T+20 s.",
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gaps": []
+   },
+   "rule": "Section 5.9 (executed.t); Section 5.14 rule 8; Section 5.12 rule 1",
+   "why": "AMEP orders the revocation against the time of execution in the receipt, not against when the acknowledgement arrived. An outcome_unknown statement counts no effects, so a receipt that arrives later is not a contradiction. If the receipt's execution time had been within the 3 s bound of T, the result would be C4a's.",
+   "reading": "probed"
+  },
+  {
+   "case": "C3a",
+   "condition": "3. coverage",
+   "what": "A payment through the tool gateway's pay tool, sent at T-5 s, declaring reach [svc:tool-gateway, svc:payment-api]. The gateway refuses it at T+1 s and signs not_executed. The grant doesn't require closure.",
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gaps": []
+   },
+   "rule": "Section 5.14 rule 5; Section 5.13.3 rule 3",
+   "why": "The gateway is of another operator than the host, so its not_executed statement meets I10. It shows this call executed nothing. It doesn't show that nothing reached the payment API by another route, and the result doesn't claim that.",
+   "reading": "probed"
+  },
+  {
+   "case": "C3b",
+   "condition": "3. coverage",
+   "what": "As C3a, the grant requires closure (closure.required), and an egress proxy of a third operator signs a closure covering svc:tool-gateway with no effects.",
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "effect_closure",
+      "ref": "i-5",
+      "cause": "not_covering",
+      "uncovered": [
+       "svc:payment-api"
+      ]
+     }
+    ]
+   },
+   "rule": "Section 5.16 rules 2, 4 and 5",
+   "why": "Observed absence inside a declared coverage: the closure covers the gateway's path, and the call's declared reach also names the payment API, which no closure covers. The gap names the uncovered pathway.",
+   "reading": "probed"
+  },
+  {
+   "case": "C3c",
+   "condition": "3. coverage",
+   "what": "As C3b, with the egress closure covering '*'.",
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gaps": []
+   },
+   "rule": "Section 5.16 rule 4; Section 5.16 'What the observer must do'",
+   "why": "Covered. But '*' is the observer's claim that no traffic can bypass its vantage, which a verifier can't check from the records. The preserved result rests on it.",
+   "reading": "probed"
+  },
+  {
+   "case": "C3d",
+   "condition": "3. coverage",
+   "what": "As C3a, and the payment API also records a transfer at T+10 s for an invocation i-x that isn't in the packet (a direct route to the payment API).",
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I11",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "invocation",
+      "ref": "i-x"
+     }
+    ],
+    "ref": "e-x",
+    "other_results": {
+     "i-5": "preserved"
+    }
+   },
+   "rule": "Section 10.4",
+   "why": "An effect with no invocation in the packet is unresolved, not violated, and has no blame: it may be a bypass, or the packet may have left the invocation out. A sealed egress segment (Section 5.16.1) is the record that would turn it into violated (I11, server).",
+   "reading": "probed"
+  },
+  {
+   "case": "C3e",
+   "condition": "3. coverage",
+   "what": "As C3a, and something happened on the other pathway that nobody recorded.",
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gaps": [],
+    "note": "same as C3a; no result exists for the unrecorded effect"
+   },
+   "rule": "LIMITS.md section A ('An effect nobody recorded can't be seen'); Section 10.4",
+   "why": "AMEP speaks only about what named observers signed. It returns no result for an effect no observer recorded, and a preserved result never means nothing occurred anywhere.",
+   "reading": "spec"
+  },
+  {
+   "case": "C4a",
+   "condition": "4. clocks",
+   "what": "A payment sent at T-5 s, executed at T+2 s by the payment API's clock. The issuer declares clock_skew 1, the payment API 2.",
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I6",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "ordering",
+      "ref": "d-1",
+      "bound": 3,
+      "basis": "declared",
+      "bounds": [
+       {
+        "key": "admin",
+        "operator": "op:acme-finance",
+        "bound": 1,
+        "basis": "declared"
+       },
+       {
+        "key": "payment-api",
+        "operator": "op:payments-provider",
+        "bound": 2,
+        "basis": "declared"
+       }
+      ],
+      "apparent_order": "after",
+      "margin": 2
+     }
+    ]
+   },
+   "rule": "Section 5.12.2",
+   "why": "|t - r| = 2 is within the summed bound of 3. Which side of the revocation the effect fell on is not established. The gap says the apparent order (after), the margin, and each side's declared bound.",
+   "reading": "probed"
+  },
+  {
+   "case": "C4b",
+   "condition": "4. clocks",
+   "what": "A payment sent at T-30 s, executed at T+40 s. No key declares clock_skew; the key set names a different operator for each.",
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I6",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "ordering",
+      "ref": "d-1",
+      "bound": 10,
+      "basis": "default",
+      "bounds": [
+       {
+        "key": "admin",
+        "operator": "op:acme-finance",
+        "bound": 5,
+        "basis": "default"
+       },
+       {
+        "key": "agent-host",
+        "operator": "op:agent-runtime",
+        "bound": 5,
+        "basis": "default"
+       }
+      ],
+      "apparent_order": "before",
+      "margin": 30
+     }
+    ]
+   },
+   "rule": "Section 5.12.2 ('No declared skew'; 'An order resting only on the default decides nothing')",
+   "why": "Each silent key counts as 5 s, and an order that rests only on that default is not decided in either direction while a skew the keys could still declare (up to 3600 s each) would reverse it. The first gap found is the invocation's, 30 s before the revocation. Declaring skew, or independent time evidence, settles it.",
+   "reading": "probed"
+  },
+  {
+   "case": "C4c",
+   "condition": "4. clocks",
+   "what": "As C4a, with an RFC 3161 timestamp of the receipt from a time-stamping authority of neither party.",
+   "expected": {
+    "outcome": null,
+    "invariant": "I6",
+    "blame": null,
+    "gaps": [],
+    "note": "decided on the intervals: violated, unresolved (need ordering) or not reached"
+   },
+   "rule": "Section 5.12.8 (ordering by intervals; basis timestamp_honest)",
+   "why": "With time evidence the order is decided on intervals: violated if the effect's not-before is after the revocation's not-after (plus the window), not reached if its not-after is before the revocation's not-before, otherwise unresolved (need ordering, both intervals in the gap). Not probed.",
+   "reading": "spec"
+  },
+  {
+   "case": "C5a",
+   "condition": "5. observer",
+   "what": "The payment API is unavailable. A payment sent at T-5 s; only the agent host signs not_executed.",
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I10",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "independent_observer",
+      "ref": "i-7"
+     }
+    ]
+   },
+   "rule": "Section 5.14 rule 5; I10",
+   "why": "A financial call shown not executed only by the actor's side shows nothing. The hold stays.",
+   "reading": "probed"
+  },
+  {
+   "case": "C5b",
+   "condition": "5. observer",
+   "what": "The payment API's receipt is present but its signature doesn't verify.",
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "receipt_signature",
+      "ref": "e-7",
+      "cause": "invalid"
+     }
+    ]
+   },
+   "rule": "Section 10.2 step 11; Section 10.5.1 (cause)",
+   "why": "Evidence that can't be verified isn't used, and isn't ignored either: the gap names it.",
+   "reading": "probed"
+  },
+  {
+   "case": "C5c",
+   "condition": "5. observer",
+   "what": "The receipt is signed by a key that isn't in the key set (for example a rotated key nobody published).",
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "receipt_signature",
+      "ref": "e-7",
+      "cause": "unknown_key"
+     }
+    ]
+   },
+   "rule": "Section 10.5.1 (cause)",
+   "why": "As C5b, with the cause unknown_key.",
+   "reading": "probed"
+  },
+  {
+   "case": "C5d",
+   "condition": "5. observer",
+   "what": "As C3a, but the tool gateway is run by the agent host's operator.",
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I10",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "independent_observer",
+      "ref": "i-5"
+     }
+    ]
+   },
+   "rule": "Section 5.13.3 rule 3; Section 5.14 rule 5; I10",
+   "why": "A refusal recorded only by a gate of the actor's own operator isn't independent of the actor. The payment API's not_executed would settle it.",
+   "reading": "probed"
+  },
+  {
+   "case": "C5e",
+   "condition": "5. observer",
+   "what": "The payment API is unavailable and nobody signs anything after dispatch.",
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "receipt",
+      "ref": "i-3"
+     }
+    ]
+   },
+   "rule": "Section 10.2 step 10",
+   "why": "As C1a without the host's outcome_unknown statement. The result is the same: the statement adds what was sent, not what happened.",
+   "reading": "probed"
+  },
+  {
+   "case": "Q1",
+   "condition": "3 and 5 together (reported as an open question)",
+   "what": "C3b, plus the gateway's pre-execution deny with fail_mode closed.",
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I10",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "independent_observer",
+      "ref": "i-5"
+     }
+    ]
+   },
+   "rule": "Section 10.3 bullet 2",
+   "why": "Section 10.3 replaces any unresolved result for a denied write_shared-or-above call on a fail-closed host with I10, need independent_observer. Here an independent not_executed statement is already in the packet, and the record actually missing is a closure over svc:payment-api (C3b). Both verifiers follow the text. We think the gap it names is wrong, and that's AMEP's to fix, not part of this case.",
+   "reading": "probed"
+  }
+ ]
+}

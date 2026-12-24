@@ -81,6 +81,7 @@ Each entry says whether its data is **synthetic** (constructed for the example),
 | Agent2Agent (A2A) | [a2a-open-task](a2a-open-task/): one attempt over while the Task stays open (`TASK_STATE_AUTH_REQUIRED`), from Oleg Frolenko's question on a2aproject/A2A#2585 |
 | COVESA (VSS, In-Vehicle Payments), UNECE R156 and GB 44496, MIIT/SAMR OTA filing | [automotive](automotive/): VSS v6.1 signal paths, and a mapping that marks what wasn't verified. AMEP makes no vehicle or process compliant |
 | Film and TV production (SAG-AFTRA 2026, Netflix AI guidance) | [media-consent](media-consent/): a performer's digital-replica consent scope, delegated to a vendor's AI agent and checked from signed evidence |
+| AAIF wg-security-privacy | [kill-switch-evidence](kill-switch-evidence/): expected results for a bounded kill-switch case (Greggory Don Butler's five conditions), written before any packets |
 
 ## Other evidence formats
 
