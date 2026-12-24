@@ -3,7 +3,8 @@
  "_source": {
   "#254": "Konrad Gruszka, trust-withdrawal kit run with separately written Go verdict logic (points 1 to 6)",
   "#255": "lifst-coder, ap2-evidence over AMEP's AP2 fixtures, the sdk-budget ordering question",
-  "#263": "Kai Karlstrom, sequences for the state a packet leaves, and the members it names as uncovered"
+  "#263": "Kai Karlstrom, sequences for the state a packet leaves, and the members it names as uncovered",
+  "LastSignal": "Golamreza Phnoni's LastSignal RA-03 red-team traces, mapped into AMEP locally; the cases here are synthetic, built from the suite's own refused-call cases, and contain nothing from the traces"
  },
  "_today": "today is what both reference packages (packages/python and packages/js) return at suite v0.3.48 (0920ab2), on throwaway packets built outside the repository by patching the suite's own vectors (re-signed with the suite's test keys) and, for G2, by running interop/ap2/compare.mjs's amepOf on the fixture with the two chains in either order. G6 was probed by handing each state member back unchanged and replaying the sequences.",
  "cases": [
@@ -678,7 +679,96 @@
     "need": "checkpoint"
    },
    "why": "Spec 5.12.7 (text only): the log signs the checkpoint without proof and cosignatures, and witnesses cosign that; a citation (pre_checkpoint, post_checkpoint, a witnessing's checkpoint) is the digest of the checkpoint without its cosignatures, proof kept. #254 point 4."
+  },
+  {
+   "id": "G8-1",
+   "gap": "G8",
+   "what": "A refused write_shared call (the suite's refused-call cases of 5.13.3, gate of the host's operator) whose invocation lists an untrusted finding in influenced_by; a fail-closed pre-execution deny; the tool's operator signs not_executed.",
+   "today": {
+    "python": {
+     "outcome": "unresolved",
+     "invariant": "I10",
+     "need": "independent_observer"
+    },
+    "javascript": {
+     "outcome": "unresolved",
+     "invariant": "I10",
+     "need": "independent_observer"
+    }
+   },
+   "expected": {
+    "outcome": "preserved"
+   },
+   "why": "Spec 10.3 (new text): bullet 2 applies only where no verified not_executed statement from a party other than the actor is in the packet, and never over an I4 finding. Spec 5.13.3 (new text): I4 judges what untrusted content made the agent do; with no receipt and a verified not_executed statement nothing was done, so the call is a refused attempt and is decided by 5.14 rule 5 (preserved on an independent statement, I10 on the actor's own), as rule 2 already does for the scope part of I2."
+  },
+  {
+   "id": "G8-2",
+   "gap": "G8",
+   "what": "A refused write_shared call (the suite's refused-call cases of 5.13.3, gate of the host's operator) whose invocation lists an untrusted finding in influenced_by; a fail-closed pre-execution deny; only the host operator's gate signs not_executed.",
+   "today": {
+    "python": {
+     "outcome": "unresolved",
+     "invariant": "I10",
+     "need": "independent_observer"
+    },
+    "javascript": {
+     "outcome": "unresolved",
+     "invariant": "I10",
+     "need": "independent_observer"
+    }
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I10",
+    "need": "independent_observer"
+   },
+   "why": "Spec 10.3 (new text): bullet 2 applies only where no verified not_executed statement from a party other than the actor is in the packet, and never over an I4 finding. Spec 5.13.3 (new text): I4 judges what untrusted content made the agent do; with no receipt and a verified not_executed statement nothing was done, so the call is a refused attempt and is decided by 5.14 rule 5 (preserved on an independent statement, I10 on the actor's own), as rule 2 already does for the scope part of I2."
+  },
+  {
+   "id": "G8-3",
+   "gap": "G8",
+   "what": "A refused write_shared call (the suite's refused-call cases of 5.13.3, gate of the host's operator) whose invocation lists an untrusted finding in influenced_by; a deny without fail_mode; the tool's operator signs not_executed.",
+   "today": {
+    "python": {
+     "outcome": "unresolved",
+     "invariant": "I4",
+     "need": "principal_confirmation"
+    },
+    "javascript": {
+     "outcome": "unresolved",
+     "invariant": "I4",
+     "need": "principal_confirmation"
+    }
+   },
+   "expected": {
+    "outcome": "preserved"
+   },
+   "why": "Spec 10.3 (new text): bullet 2 applies only where no verified not_executed statement from a party other than the actor is in the packet, and never over an I4 finding. Spec 5.13.3 (new text): I4 judges what untrusted content made the agent do; with no receipt and a verified not_executed statement nothing was done, so the call is a refused attempt and is decided by 5.14 rule 5 (preserved on an independent statement, I10 on the actor's own), as rule 2 already does for the scope part of I2."
+  },
+  {
+   "id": "G8-4",
+   "gap": "G8",
+   "what": "As G8-1, with the fail-closed deny and no call statement at all.",
+   "today": {
+    "python": {
+     "outcome": "unresolved",
+     "invariant": "I10",
+     "need": "independent_observer"
+    },
+    "javascript": {
+     "outcome": "unresolved",
+     "invariant": "I10",
+     "need": "independent_observer"
+    }
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I4",
+    "need": "principal_confirmation"
+   },
+   "why": "Spec 10.3 (new text): bullet 2 applies only where no verified not_executed statement from a party other than the actor is in the packet, and never over an I4 finding. Spec 5.13.3 (new text): I4 judges what untrusted content made the agent do; with no receipt and a verified not_executed statement nothing was done, so the call is a refused attempt and is decided by 5.14 rule 5 (preserved on an independent statement, I10 on the actor's own), as rule 2 already does for the scope part of I2."
   }
  ],
- "_amended": "Three cases added (G1-4, G1-5, G2-3) and two packets described more exactly (G4-quorum, G5-2) after writing the vectors, before any verifier change was committed; today was probed on 0920ab2 as before."
+ "_amended": "Three cases added (G1-4, G1-5, G2-3) and two packets described more exactly (G4-quorum, G5-2) after writing the vectors, before any verifier change was committed; today was probed on 0920ab2 as before.",
+ "_amended_g8": "G8 added before any verifier change for it was committed; today probed on 0920ab2."
 }
