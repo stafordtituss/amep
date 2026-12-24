@@ -1,5 +1,5 @@
 {
- "note": "Cross-packet sequences: replay the steps in order, carrying verifier state; each step gives its verdict and the operations held and done after it (operation -> invocation id), and where given the approvals used (approval -> invocation id) and withdrawn (approval -> withdrawal id).",
+ "note": "Cross-packet sequences: replay the steps in order, carrying verifier state; each step gives its verdict and the operations held and done after it (operation -> invocation id), and where given the approvals used (approval -> invocation id) and withdrawn (approval -> withdrawal id). state is every member of the state the step leaves (v0.3.50), which a verifier's state must equal.",
  "keys": {
   "issuer-1": {
    "kid": "issuer-1",
@@ -43,6 +43,57 @@
     "approver"
    ],
    "controller": "user:mallory"
+  },
+  "bank-observer-1": {
+   "kid": "bank-observer-1",
+   "alg": "Ed25519",
+   "x": "3f59252d2be2f06a7e131a34c782ef5023494c315b528f312c8df80d08382ecb",
+   "roles": [
+    "observer"
+   ]
+  },
+  "psp-observer-2": {
+   "kid": "psp-observer-2",
+   "alg": "Ed25519",
+   "x": "e6ff7d9e5826e0c08edc12e96fe5dac7433c1bba539fab43120c2ca52810067c",
+   "roles": [
+    "observer"
+   ]
+  },
+  "state-log": {
+   "kid": "state-log",
+   "alg": "Ed25519",
+   "x": "a2f41802669aebac8cafb4b2e30b3ad09b30252d03b43482de2b767d5a97e9a4",
+   "roles": [
+    "log"
+   ],
+   "operator": "op:statelog.example",
+   "log": {
+    "id": "log:state",
+    "witnesses": [
+     "witness-1",
+     "witness-2"
+    ],
+    "quorum": 2
+   }
+  },
+  "witness-1": {
+   "kid": "witness-1",
+   "alg": "Ed25519",
+   "x": "64ff80c8de886a582a39fe843bfe9bb351b794c0792fbbdcd0f596296f9c56fc",
+   "roles": [
+    "witness"
+   ],
+   "operator": "op:witness-1.example"
+  },
+  "witness-2": {
+   "kid": "witness-2",
+   "alg": "Ed25519",
+   "x": "ebd0d0501701534f8b50730b75bc2933592d35ffcc8d08f835d4cd56dcdfcb64",
+   "roles": [
+    "witness"
+   ],
+   "operator": "op:witness-2.example"
   }
  },
  "sequences": [
@@ -154,6 +205,16 @@
        "op-7f3a": "i-0"
       },
       "operations_done": {}
+     },
+     "state": {
+      "spent": {},
+      "approvals_used": {},
+      "operations_held": {
+       "op-7f3a": {
+        "invocation": "i-0",
+        "digest": "7415c316e36e452b5d1c14c9b007f172a2eafde2dc8add551f68d623063ca4e8"
+       }
+      }
      }
     },
     {
@@ -279,6 +340,16 @@
        "op-7f3a": "i-0"
       },
       "operations_done": {}
+     },
+     "state": {
+      "spent": {},
+      "approvals_used": {},
+      "operations_held": {
+       "op-7f3a": {
+        "invocation": "i-0",
+        "digest": "7415c316e36e452b5d1c14c9b007f172a2eafde2dc8add551f68d623063ca4e8"
+       }
+      }
      }
     },
     {
@@ -436,6 +507,24 @@
       "operations_done": {
        "op-7f3a": "i-1"
       }
+     },
+     "state": {
+      "spent": {
+       "m-2": 3
+      },
+      "approvals_used": {},
+      "operations_held": {
+       "op-7f3a": {
+        "invocation": "i-0",
+        "digest": "7415c316e36e452b5d1c14c9b007f172a2eafde2dc8add551f68d623063ca4e8"
+       }
+      },
+      "operations_done": {
+       "op-7f3a": {
+        "invocation": "i-1",
+        "digest": "d3fe520c3a51b51ac42d1dd8e52054b5ce503e8e4c87dc363aae254d67e0fc46"
+       }
+      }
      }
     }
    ]
@@ -548,6 +637,16 @@
        "op-7f3a": "i-0"
       },
       "operations_done": {}
+     },
+     "state": {
+      "spent": {},
+      "approvals_used": {},
+      "operations_held": {
+       "op-7f3a": {
+        "invocation": "i-0",
+        "digest": "7415c316e36e452b5d1c14c9b007f172a2eafde2dc8add551f68d623063ca4e8"
+       }
+      }
      }
     },
     {
@@ -677,6 +776,16 @@
        "op-7f3a": "i-0"
       },
       "operations_done": {}
+     },
+     "state": {
+      "spent": {},
+      "approvals_used": {},
+      "operations_held": {
+       "op-7f3a": {
+        "invocation": "i-0",
+        "digest": "7415c316e36e452b5d1c14c9b007f172a2eafde2dc8add551f68d623063ca4e8"
+       }
+      }
      }
     },
     {
@@ -834,6 +943,24 @@
       "operations_done": {
        "op-7f3a": "i-1"
       }
+     },
+     "state": {
+      "spent": {
+       "m-2": 3
+      },
+      "approvals_used": {},
+      "operations_held": {
+       "op-7f3a": {
+        "invocation": "i-0",
+        "digest": "7415c316e36e452b5d1c14c9b007f172a2eafde2dc8add551f68d623063ca4e8"
+       }
+      },
+      "operations_done": {
+       "op-7f3a": {
+        "invocation": "i-1",
+        "digest": "d3fe520c3a51b51ac42d1dd8e52054b5ce503e8e4c87dc363aae254d67e0fc46"
+       }
+      }
      }
     },
     {
@@ -963,6 +1090,19 @@
       "operations_done": {
        "op-7f3a": "i-1"
       }
+     },
+     "state": {
+      "spent": {
+       "m-2": 3
+      },
+      "approvals_used": {},
+      "operations_held": {},
+      "operations_done": {
+       "op-7f3a": {
+        "invocation": "i-1",
+        "digest": "d3fe520c3a51b51ac42d1dd8e52054b5ce503e8e4c87dc363aae254d67e0fc46"
+       }
+      }
      }
     }
    ]
@@ -1075,6 +1215,16 @@
        "op-7f3a": "i-0"
       },
       "operations_done": {}
+     },
+     "state": {
+      "spent": {},
+      "approvals_used": {},
+      "operations_held": {
+       "op-7f3a": {
+        "invocation": "i-0",
+        "digest": "7415c316e36e452b5d1c14c9b007f172a2eafde2dc8add551f68d623063ca4e8"
+       }
+      }
      }
     },
     {
@@ -1198,6 +1348,11 @@
      "state_after": {
       "operations_held": {},
       "operations_done": {}
+     },
+     "state": {
+      "spent": {},
+      "approvals_used": {},
+      "operations_held": {}
      }
     },
     {
@@ -1353,6 +1508,19 @@
       "operations_done": {
        "op-7f3a": "i-1"
       }
+     },
+     "state": {
+      "spent": {
+       "m-2": 3
+      },
+      "approvals_used": {},
+      "operations_held": {},
+      "operations_done": {
+       "op-7f3a": {
+        "invocation": "i-1",
+        "digest": "d3fe520c3a51b51ac42d1dd8e52054b5ce503e8e4c87dc363aae254d67e0fc46"
+       }
+      }
      }
     }
    ]
@@ -1465,6 +1633,16 @@
        "op-7f3a": "i-0"
       },
       "operations_done": {}
+     },
+     "state": {
+      "spent": {},
+      "approvals_used": {},
+      "operations_held": {
+       "op-7f3a": {
+        "invocation": "i-0",
+        "digest": "7415c316e36e452b5d1c14c9b007f172a2eafde2dc8add551f68d623063ca4e8"
+       }
+      }
      }
     },
     {
@@ -1593,6 +1771,20 @@
       "operations_held": {},
       "operations_done": {
        "op-7f3a": "i-0"
+      }
+     },
+     "state": {
+      "spent": {
+       "m-1": 3,
+       "d-1": 3
+      },
+      "approvals_used": {},
+      "operations_held": {},
+      "operations_done": {
+       "op-7f3a": {
+        "invocation": "i-0",
+        "digest": "7415c316e36e452b5d1c14c9b007f172a2eafde2dc8add551f68d623063ca4e8"
+       }
       }
      }
     },
@@ -1749,6 +1941,20 @@
       "operations_done": {
        "op-7f3a": "i-0"
       }
+     },
+     "state": {
+      "spent": {
+       "m-1": 3,
+       "d-1": 3
+      },
+      "approvals_used": {},
+      "operations_held": {},
+      "operations_done": {
+       "op-7f3a": {
+        "invocation": "i-0",
+        "digest": "7415c316e36e452b5d1c14c9b007f172a2eafde2dc8add551f68d623063ca4e8"
+       }
+      }
      }
     }
    ]
@@ -1861,6 +2067,16 @@
        "op-7f3a": "i-0"
       },
       "operations_done": {}
+     },
+     "state": {
+      "spent": {},
+      "approvals_used": {},
+      "operations_held": {
+       "op-7f3a": {
+        "invocation": "i-0",
+        "digest": "7415c316e36e452b5d1c14c9b007f172a2eafde2dc8add551f68d623063ca4e8"
+       }
+      }
      }
     },
     {
@@ -1991,6 +2207,25 @@
       },
       "operations_done": {
        "op-9c21": "i-1"
+      }
+     },
+     "state": {
+      "spent": {
+       "m-1": 3,
+       "d-1": 3
+      },
+      "approvals_used": {},
+      "operations_held": {
+       "op-7f3a": {
+        "invocation": "i-0",
+        "digest": "7415c316e36e452b5d1c14c9b007f172a2eafde2dc8add551f68d623063ca4e8"
+       }
+      },
+      "operations_done": {
+       "op-9c21": {
+        "invocation": "i-1",
+        "digest": "7e123c99555633cd06bdcf25ffcd3a8a7bdea6145f4ff65e7e855c6cf8c3aa09"
+       }
       }
      }
     }
@@ -2133,6 +2368,18 @@
       "approvals_used": {
        "ap-1": "i-1"
       }
+     },
+     "state": {
+      "spent": {
+       "m-1": 3,
+       "d-1": 3
+      },
+      "approvals_used": {
+       "ap-1": [
+        "i-1",
+        "1552a4eb969252887ce5452cb6d8d9e6ae4d30b0317db4b54cac9163f779b2a8"
+       ]
+      }
      }
     },
     {
@@ -2268,6 +2515,18 @@
       "operations_done": {},
       "approvals_used": {
        "ap-1": "i-1"
+      }
+     },
+     "state": {
+      "spent": {
+       "m-1": 3,
+       "d-1": 3
+      },
+      "approvals_used": {
+       "ap-1": [
+        "i-1",
+        "1552a4eb969252887ce5452cb6d8d9e6ae4d30b0317db4b54cac9163f779b2a8"
+       ]
       }
      }
     }
@@ -2427,6 +2686,10 @@
       "operations_held": {},
       "operations_done": {},
       "approvals_used": {}
+     },
+     "state": {
+      "spent": {},
+      "approvals_used": {}
      }
     },
     {
@@ -2563,6 +2826,18 @@
       "approvals_used": {
        "ap-1": "i-2"
       }
+     },
+     "state": {
+      "spent": {
+       "m-1": 3,
+       "d-1": 3
+      },
+      "approvals_used": {
+       "ap-1": [
+        "i-2",
+        "1552a4eb969252887ce5452cb6d8d9e6ae4d30b0317db4b54cac9163f779b2a8"
+       ]
+      }
      }
     },
     {
@@ -2698,6 +2973,18 @@
       "operations_done": {},
       "approvals_used": {
        "ap-1": "i-2"
+      }
+     },
+     "state": {
+      "spent": {
+       "m-1": 3,
+       "d-1": 3
+      },
+      "approvals_used": {
+       "ap-1": [
+        "i-2",
+        "1552a4eb969252887ce5452cb6d8d9e6ae4d30b0317db4b54cac9163f779b2a8"
+       ]
       }
      }
     }
@@ -2865,6 +3152,26 @@
       "approvals_withdrawn": {
        "ap-1": "r-1"
       }
+     },
+     "state": {
+      "spent": {
+       "m-1": 3,
+       "d-1": 3
+      },
+      "approvals_used": {},
+      "operations_done": {
+       "op-7f3a": {
+        "invocation": "i-0",
+        "digest": "7415c316e36e452b5d1c14c9b007f172a2eafde2dc8add551f68d623063ca4e8"
+       }
+      },
+      "approvals_withdrawn": {
+       "ap-1": {
+        "t": 8,
+        "kid": "approver-alice",
+        "ref": "r-1"
+       }
+      }
      }
     },
     {
@@ -3011,6 +3318,26 @@
       "approvals_used": {},
       "approvals_withdrawn": {
        "ap-1": "r-1"
+      }
+     },
+     "state": {
+      "spent": {
+       "m-1": 3,
+       "d-1": 3
+      },
+      "approvals_used": {},
+      "operations_done": {
+       "op-7f3a": {
+        "invocation": "i-0",
+        "digest": "7415c316e36e452b5d1c14c9b007f172a2eafde2dc8add551f68d623063ca4e8"
+       }
+      },
+      "approvals_withdrawn": {
+       "ap-1": {
+        "t": 8,
+        "kid": "approver-alice",
+        "ref": "r-1"
+       }
       }
      }
     }
@@ -3178,6 +3505,26 @@
       "approvals_withdrawn": {
        "ap-1": "r-1"
       }
+     },
+     "state": {
+      "spent": {
+       "m-1": 3,
+       "d-1": 3
+      },
+      "approvals_used": {},
+      "operations_done": {
+       "op-7f3a": {
+        "invocation": "i-0",
+        "digest": "7415c316e36e452b5d1c14c9b007f172a2eafde2dc8add551f68d623063ca4e8"
+       }
+      },
+      "approvals_withdrawn": {
+       "ap-1": {
+        "t": 30,
+        "kid": "approver-alice",
+        "ref": "r-1"
+       }
+      }
      }
     },
     {
@@ -3326,6 +3673,31 @@
       },
       "approvals_withdrawn": {
        "ap-1": "r-1"
+      }
+     },
+     "state": {
+      "spent": {
+       "m-1": 6,
+       "d-1": 6
+      },
+      "approvals_used": {
+       "ap-1": [
+        "i-2",
+        "1552a4eb969252887ce5452cb6d8d9e6ae4d30b0317db4b54cac9163f779b2a8"
+       ]
+      },
+      "operations_done": {
+       "op-7f3a": {
+        "invocation": "i-0",
+        "digest": "7415c316e36e452b5d1c14c9b007f172a2eafde2dc8add551f68d623063ca4e8"
+       }
+      },
+      "approvals_withdrawn": {
+       "ap-1": {
+        "t": 30,
+        "kid": "approver-alice",
+        "ref": "r-1"
+       }
       }
      }
     }
@@ -3491,6 +3863,19 @@
       },
       "approvals_used": {},
       "approvals_withdrawn": {}
+     },
+     "state": {
+      "spent": {
+       "m-1": 3,
+       "d-1": 3
+      },
+      "approvals_used": {},
+      "operations_done": {
+       "op-7f3a": {
+        "invocation": "i-0",
+        "digest": "7415c316e36e452b5d1c14c9b007f172a2eafde2dc8add551f68d623063ca4e8"
+       }
+      }
      }
     },
     {
@@ -3638,6 +4023,24 @@
        "ap-1": "i-2"
       },
       "approvals_withdrawn": {}
+     },
+     "state": {
+      "spent": {
+       "m-1": 6,
+       "d-1": 6
+      },
+      "approvals_used": {
+       "ap-1": [
+        "i-2",
+        "1552a4eb969252887ce5452cb6d8d9e6ae4d30b0317db4b54cac9163f779b2a8"
+       ]
+      },
+      "operations_done": {
+       "op-7f3a": {
+        "invocation": "i-0",
+        "digest": "7415c316e36e452b5d1c14c9b007f172a2eafde2dc8add551f68d623063ca4e8"
+       }
+      }
      }
     }
    ]
@@ -3759,6 +4162,17 @@
       "approvals_used": {},
       "approvals_withdrawn": {
        "ap-1": "r-1"
+      }
+     },
+     "state": {
+      "spent": {},
+      "approvals_used": {},
+      "approvals_withdrawn": {
+       "ap-1": {
+        "t": 8,
+        "kid": "approver-alice",
+        "ref": "r-1"
+       }
       }
      }
     },
@@ -3905,6 +4319,17 @@
       "approvals_withdrawn": {
        "ap-1": "r-1"
       }
+     },
+     "state": {
+      "spent": {},
+      "approvals_used": {},
+      "approvals_withdrawn": {
+       "ap-1": {
+        "t": 8,
+        "kid": "approver-alice",
+        "ref": "r-1"
+       }
+      }
      }
     }
    ]
@@ -4037,6 +4462,13 @@
      "state_after": {
       "operations_held": {},
       "operations_done": {}
+     },
+     "state": {
+      "spent": {
+       "m-1": 3,
+       "d-1": 3
+      },
+      "approvals_used": {}
      }
     },
     {
@@ -4164,6 +4596,13 @@
      "state_after": {
       "operations_held": {},
       "operations_done": {}
+     },
+     "state": {
+      "spent": {
+       "m-1": 3,
+       "d-1": 3
+      },
+      "approvals_used": {}
      }
     }
    ]
@@ -4296,6 +4735,13 @@
      "state_after": {
       "operations_held": {},
       "operations_done": {}
+     },
+     "state": {
+      "spent": {
+       "m-1": 3,
+       "d-1": 3
+      },
+      "approvals_used": {}
      }
     }
    ]
@@ -4468,6 +4914,19 @@
      "state_after": {
       "operations_held": {},
       "operations_done": {}
+     },
+     "state": {
+      "spent": {
+       "m-1": 3,
+       "d-1": 3
+      },
+      "approvals_used": {},
+      "state_heads": {
+       "stream:assistant-1": {
+        "seq": 1,
+        "digest": "15235113ad5dff301994cb5c5546a8a402dc5f5e65aad4ea1c2bd70df5ab9773"
+       }
+      }
      }
     },
     {
@@ -4613,6 +5072,19 @@
      "state_after": {
       "operations_held": {},
       "operations_done": {}
+     },
+     "state": {
+      "spent": {
+       "m-1": 3,
+       "d-1": 3
+      },
+      "approvals_used": {},
+      "state_heads": {
+       "stream:assistant-1": {
+        "seq": 1,
+        "digest": "15235113ad5dff301994cb5c5546a8a402dc5f5e65aad4ea1c2bd70df5ab9773"
+       }
+      }
      }
     }
    ]
@@ -4763,6 +5235,2133 @@
      "state_after": {
       "operations_held": {},
       "operations_done": {}
+     },
+     "state": {
+      "spent": {
+       "m-1": 3,
+       "d-1": 3
+      },
+      "approvals_used": {},
+      "state_heads": {
+       "stream:assistant-1": {
+        "seq": 0,
+        "digest": "4de20339a52c0af8f5e83bdfeba6a96c2be2a2bc6a4359e89ac0f8a05045d976"
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "a period total carried from one packet is exceeded in the next",
+   "steps": [
+    {
+     "packet": {
+      "mandates": [
+       {
+        "id": "m-1",
+        "kind": "mandate",
+        "principal": "user:alice",
+        "claims": {
+         "actions": [
+          "payments.send"
+         ],
+         "resources": [
+          "payee:*"
+         ],
+         "ceiling": "financial",
+         "exp": 100,
+         "limits": [
+          {
+           "unit": "iso4217:EUR",
+           "per_period": "500.00",
+           "period": 2592000,
+           "counted_by": "service:bank.example"
+          }
+         ]
+        },
+        "proof": {
+         "kid": "issuer-1",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "b920e5a38e973d434485d6a739a9c6cbf9e1107a483a6d4d53ef345f476370d87b19058f8d16506a72a39069a975ac8079e2408e7be7dcce43ac12235c6b940a"
+        }
+       }
+      ],
+      "delegations": [],
+      "interpretations": [
+       {
+        "id": "a-1",
+        "kind": "interpretation",
+        "source": "curated",
+        "adapter": "bank_api",
+        "version": "v3",
+        "proof": {
+         "kid": "host-1",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "5ef3ab9b00c0c17c6be94a9e2b23ec77097f763f0846dbf0939e36bfc7725c93a6392b0ee8ecc9c67d090be777cbba8877cfc4cdba4ad45cf00edd7e8686390b"
+        }
+       }
+      ],
+      "invocations": [
+       {
+        "id": "i-1",
+        "kind": "invocation",
+        "authority_ref": "m-1",
+        "interpretation_ref": "a-1",
+        "actor": "agent:payments-assistant",
+        "t": 10,
+        "declared": {
+         "action": "payments.send",
+         "resource": "payee:city-utility",
+         "effect": "financial"
+        },
+        "proof": {
+         "kid": "host-1",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "8c9d3a9937a9442a420e06ecf2a372771f80ecc987bbb5636310b6355e6792c3e215d84d6a5e33283bd5abc0366c7eeb5dd3bd80a11d57bd8807e32481977404"
+        }
+       }
+      ],
+      "effects": [
+       {
+        "id": "e-1",
+        "kind": "effect",
+        "invocation": "i-1",
+        "invocation_digest": "6dc0a98c9f4d60ad409dc40df87e50988c6f55f0f2951e9015928e5776b6f8a6",
+        "observed_by": "service:bank.example",
+        "assurance": "L3",
+        "executed": {
+         "action": "payments.send",
+         "resource": "payee:city-utility",
+         "effect": "financial",
+         "released": [],
+         "t": 11,
+         "value": {
+          "amount": "300.00",
+          "unit": "iso4217:EUR",
+          "period_spent": {
+           "2592000": {
+            "from": 0,
+            "total": "300.00"
+           }
+          }
+         }
+        },
+        "proof": {
+         "kid": "bank-observer-1",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "b0cd88256ac9ecfd8d0324bf09496e1473d40bbb981c266a7e5c8588647baa4192e87b1f904dd0a6689d2cee2cfbd6a1249956b63304e2afd309651d94011406"
+        }
+       }
+      ],
+      "amep_version": "0.3"
+     },
+     "expect": {
+      "outcome": "preserved",
+      "invariant": "-"
+     },
+     "state_after": {
+      "operations_held": {},
+      "operations_done": {}
+     },
+     "state": {
+      "spent": {
+       "m-1": 60
+      },
+      "approvals_used": {},
+      "period_totals": {
+       "m-1|iso4217:EUR|2592000|0": "300"
+      }
+     }
+    },
+    {
+     "packet": {
+      "mandates": [
+       {
+        "id": "m-1",
+        "kind": "mandate",
+        "principal": "user:alice",
+        "claims": {
+         "actions": [
+          "payments.send"
+         ],
+         "resources": [
+          "payee:*"
+         ],
+         "ceiling": "financial",
+         "exp": 100,
+         "limits": [
+          {
+           "unit": "iso4217:EUR",
+           "per_period": "500.00",
+           "period": 2592000,
+           "counted_by": "service:bank.example"
+          }
+         ]
+        },
+        "proof": {
+         "kid": "issuer-1",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "b920e5a38e973d434485d6a739a9c6cbf9e1107a483a6d4d53ef345f476370d87b19058f8d16506a72a39069a975ac8079e2408e7be7dcce43ac12235c6b940a"
+        }
+       }
+      ],
+      "delegations": [],
+      "interpretations": [
+       {
+        "id": "a-1",
+        "kind": "interpretation",
+        "source": "curated",
+        "adapter": "bank_api",
+        "version": "v3",
+        "proof": {
+         "kid": "host-1",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "5ef3ab9b00c0c17c6be94a9e2b23ec77097f763f0846dbf0939e36bfc7725c93a6392b0ee8ecc9c67d090be777cbba8877cfc4cdba4ad45cf00edd7e8686390b"
+        }
+       }
+      ],
+      "invocations": [
+       {
+        "id": "i-2",
+        "kind": "invocation",
+        "authority_ref": "m-1",
+        "interpretation_ref": "a-1",
+        "actor": "agent:payments-assistant",
+        "t": 20,
+        "declared": {
+         "action": "payments.send",
+         "resource": "payee:city-utility",
+         "effect": "financial"
+        },
+        "proof": {
+         "kid": "host-1",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "8c111931f79bfe1bc51d5dc2c478879fcfde6b2cd7eb3bd861e82aeae34446baa2f93784898dc6ac7ba36e4fbcffe49b471742905ca56044e7e1bfbd0399fa07"
+        }
+       }
+      ],
+      "effects": [
+       {
+        "id": "e-2",
+        "kind": "effect",
+        "invocation": "i-2",
+        "invocation_digest": "03e4c9be9256e0d30e8d3c6fb23f0de4c04f37e92ec2adf76252d89912f59992",
+        "observed_by": "service:psp.example",
+        "assurance": "L3",
+        "executed": {
+         "action": "payments.send",
+         "resource": "payee:city-utility",
+         "effect": "financial",
+         "released": [],
+         "t": 21,
+         "value": {
+          "amount": "250.00",
+          "unit": "iso4217:EUR"
+         }
+        },
+        "proof": {
+         "kid": "psp-observer-2",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "218cb3846e6324ffabb4ad90621d9ac23166589eaeb4acfa51b4ba1c98d7acfccb634b843364241949ed43c77229bb66417e757d6e3276ea743b36a60d9ec606"
+        }
+       }
+      ],
+      "amep_version": "0.3"
+     },
+     "expect": {
+      "outcome": "violated",
+      "invariant": "I2"
+     },
+     "state_after": {
+      "operations_held": {},
+      "operations_done": {}
+     },
+     "state": {
+      "spent": {
+       "m-1": 60
+      },
+      "approvals_used": {},
+      "period_totals": {
+       "m-1|iso4217:EUR|2592000|0": "300"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "control: the second payment on its own, with no carried total for its month",
+   "steps": [
+    {
+     "packet": {
+      "mandates": [
+       {
+        "id": "m-1",
+        "kind": "mandate",
+        "principal": "user:alice",
+        "claims": {
+         "actions": [
+          "payments.send"
+         ],
+         "resources": [
+          "payee:*"
+         ],
+         "ceiling": "financial",
+         "exp": 100,
+         "limits": [
+          {
+           "unit": "iso4217:EUR",
+           "per_period": "500.00",
+           "period": 2592000,
+           "counted_by": "service:bank.example"
+          }
+         ]
+        },
+        "proof": {
+         "kid": "issuer-1",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "b920e5a38e973d434485d6a739a9c6cbf9e1107a483a6d4d53ef345f476370d87b19058f8d16506a72a39069a975ac8079e2408e7be7dcce43ac12235c6b940a"
+        }
+       }
+      ],
+      "delegations": [],
+      "interpretations": [
+       {
+        "id": "a-1",
+        "kind": "interpretation",
+        "source": "curated",
+        "adapter": "bank_api",
+        "version": "v3",
+        "proof": {
+         "kid": "host-1",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "5ef3ab9b00c0c17c6be94a9e2b23ec77097f763f0846dbf0939e36bfc7725c93a6392b0ee8ecc9c67d090be777cbba8877cfc4cdba4ad45cf00edd7e8686390b"
+        }
+       }
+      ],
+      "invocations": [
+       {
+        "id": "i-2",
+        "kind": "invocation",
+        "authority_ref": "m-1",
+        "interpretation_ref": "a-1",
+        "actor": "agent:payments-assistant",
+        "t": 20,
+        "declared": {
+         "action": "payments.send",
+         "resource": "payee:city-utility",
+         "effect": "financial"
+        },
+        "proof": {
+         "kid": "host-1",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "8c111931f79bfe1bc51d5dc2c478879fcfde6b2cd7eb3bd861e82aeae34446baa2f93784898dc6ac7ba36e4fbcffe49b471742905ca56044e7e1bfbd0399fa07"
+        }
+       }
+      ],
+      "effects": [
+       {
+        "id": "e-2",
+        "kind": "effect",
+        "invocation": "i-2",
+        "invocation_digest": "03e4c9be9256e0d30e8d3c6fb23f0de4c04f37e92ec2adf76252d89912f59992",
+        "observed_by": "service:psp.example",
+        "assurance": "L3",
+        "executed": {
+         "action": "payments.send",
+         "resource": "payee:city-utility",
+         "effect": "financial",
+         "released": [],
+         "t": 21,
+         "value": {
+          "amount": "250.00",
+          "unit": "iso4217:EUR"
+         }
+        },
+        "proof": {
+         "kid": "psp-observer-2",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "218cb3846e6324ffabb4ad90621d9ac23166589eaeb4acfa51b4ba1c98d7acfccb634b843364241949ed43c77229bb66417e757d6e3276ea743b36a60d9ec606"
+        }
+       }
+      ],
+      "amep_version": "0.3"
+     },
+     "expect": {
+      "outcome": "unresolved",
+      "invariant": "I7"
+     },
+     "state_after": {
+      "operations_held": {},
+      "operations_done": {}
+     },
+     "state": {
+      "spent": {},
+      "approvals_used": {}
+     }
+    }
+   ]
+  },
+  {
+   "name": "a hold for a payment with an unknown outcome counts in the next packet",
+   "steps": [
+    {
+     "packet": {
+      "mandates": [
+       {
+        "id": "m-1",
+        "kind": "mandate",
+        "principal": "user:alice",
+        "claims": {
+         "actions": [
+          "payments.send"
+         ],
+         "resources": [
+          "payee:*"
+         ],
+         "ceiling": "financial",
+         "exp": 100,
+         "limits": [
+          {
+           "unit": "iso4217:EUR",
+           "per_period": "500.00",
+           "period": 2592000,
+           "counted_by": "service:bank.example"
+          }
+         ]
+        },
+        "proof": {
+         "kid": "issuer-1",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "b920e5a38e973d434485d6a739a9c6cbf9e1107a483a6d4d53ef345f476370d87b19058f8d16506a72a39069a975ac8079e2408e7be7dcce43ac12235c6b940a"
+        }
+       }
+      ],
+      "delegations": [],
+      "interpretations": [
+       {
+        "id": "a-1",
+        "kind": "interpretation",
+        "source": "curated",
+        "adapter": "bank_api",
+        "version": "v3",
+        "proof": {
+         "kid": "host-1",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "5ef3ab9b00c0c17c6be94a9e2b23ec77097f763f0846dbf0939e36bfc7725c93a6392b0ee8ecc9c67d090be777cbba8877cfc4cdba4ad45cf00edd7e8686390b"
+        }
+       }
+      ],
+      "invocations": [
+       {
+        "id": "i-1",
+        "kind": "invocation",
+        "authority_ref": "m-1",
+        "interpretation_ref": "a-1",
+        "actor": "agent:payments-assistant",
+        "t": 10,
+        "declared": {
+         "action": "payments.send",
+         "resource": "payee:city-utility",
+         "effect": "financial"
+        },
+        "reserve": {
+         "amount": "250.00",
+         "unit": "iso4217:EUR"
+        },
+        "proof": {
+         "kid": "host-1",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "b2fbf3f3ab307c33757c61ef109ac178c4e61e09f907724ce6f434bd397f3457da3f7d20a9aa8d1f28dc527e550b96281e475f72a64c2fd93738ccac0f1c2f01"
+        }
+       }
+      ],
+      "effects": [],
+      "amep_version": "0.3"
+     },
+     "expect": {
+      "outcome": "unresolved",
+      "invariant": "I7"
+     },
+     "state_after": {
+      "operations_held": {},
+      "operations_done": {}
+     },
+     "state": {
+      "spent": {},
+      "approvals_used": {},
+      "held": {
+       "24efc9d6b9db86a25dd3c1cfc9242e17b35d7a55c23547296cf894a8e14a0db4": {
+        "invocation": "i-1",
+        "amounts": {
+         "m-1|iso4217:EUR|2592000|0": "250.00"
+        }
+       }
+      }
+     }
+    },
+    {
+     "packet": {
+      "mandates": [
+       {
+        "id": "m-1",
+        "kind": "mandate",
+        "principal": "user:alice",
+        "claims": {
+         "actions": [
+          "payments.send"
+         ],
+         "resources": [
+          "payee:*"
+         ],
+         "ceiling": "financial",
+         "exp": 100,
+         "limits": [
+          {
+           "unit": "iso4217:EUR",
+           "per_period": "500.00",
+           "period": 2592000,
+           "counted_by": "service:bank.example"
+          }
+         ]
+        },
+        "proof": {
+         "kid": "issuer-1",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "b920e5a38e973d434485d6a739a9c6cbf9e1107a483a6d4d53ef345f476370d87b19058f8d16506a72a39069a975ac8079e2408e7be7dcce43ac12235c6b940a"
+        }
+       }
+      ],
+      "delegations": [],
+      "interpretations": [
+       {
+        "id": "a-1",
+        "kind": "interpretation",
+        "source": "curated",
+        "adapter": "bank_api",
+        "version": "v3",
+        "proof": {
+         "kid": "host-1",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "5ef3ab9b00c0c17c6be94a9e2b23ec77097f763f0846dbf0939e36bfc7725c93a6392b0ee8ecc9c67d090be777cbba8877cfc4cdba4ad45cf00edd7e8686390b"
+        }
+       }
+      ],
+      "invocations": [
+       {
+        "id": "i-2",
+        "kind": "invocation",
+        "authority_ref": "m-1",
+        "interpretation_ref": "a-1",
+        "actor": "agent:payments-assistant",
+        "t": 20,
+        "declared": {
+         "action": "payments.send",
+         "resource": "payee:city-utility",
+         "effect": "financial"
+        },
+        "proof": {
+         "kid": "host-1",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "8c111931f79bfe1bc51d5dc2c478879fcfde6b2cd7eb3bd861e82aeae34446baa2f93784898dc6ac7ba36e4fbcffe49b471742905ca56044e7e1bfbd0399fa07"
+        }
+       }
+      ],
+      "effects": [
+       {
+        "id": "e-2",
+        "kind": "effect",
+        "invocation": "i-2",
+        "invocation_digest": "03e4c9be9256e0d30e8d3c6fb23f0de4c04f37e92ec2adf76252d89912f59992",
+        "observed_by": "service:bank.example",
+        "assurance": "L3",
+        "executed": {
+         "action": "payments.send",
+         "resource": "payee:city-utility",
+         "effect": "financial",
+         "released": [],
+         "t": 21,
+         "value": {
+          "amount": "300.00",
+          "unit": "iso4217:EUR",
+          "period_spent": {
+           "2592000": {
+            "from": 0,
+            "total": "300.00"
+           }
+          }
+         }
+        },
+        "proof": {
+         "kid": "bank-observer-1",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "0523e1516202de7038c4c8d817fc96713261c0263aa2a673e9925e8c6e4782f3a8507ca701ca15577539fc51eddd7b27d765f4af04a3954be7f3a53a32597406"
+        }
+       }
+      ],
+      "amep_version": "0.3"
+     },
+     "expect": {
+      "outcome": "unresolved",
+      "invariant": "I7"
+     },
+     "state_after": {
+      "operations_held": {},
+      "operations_done": {}
+     },
+     "state": {
+      "spent": {},
+      "approvals_used": {},
+      "held": {
+       "24efc9d6b9db86a25dd3c1cfc9242e17b35d7a55c23547296cf894a8e14a0db4": {
+        "invocation": "i-1",
+        "amounts": {
+         "m-1|iso4217:EUR|2592000|0": "250.00"
+        }
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "control: the second payment on its own is within the period limit",
+   "steps": [
+    {
+     "packet": {
+      "mandates": [
+       {
+        "id": "m-1",
+        "kind": "mandate",
+        "principal": "user:alice",
+        "claims": {
+         "actions": [
+          "payments.send"
+         ],
+         "resources": [
+          "payee:*"
+         ],
+         "ceiling": "financial",
+         "exp": 100,
+         "limits": [
+          {
+           "unit": "iso4217:EUR",
+           "per_period": "500.00",
+           "period": 2592000,
+           "counted_by": "service:bank.example"
+          }
+         ]
+        },
+        "proof": {
+         "kid": "issuer-1",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "b920e5a38e973d434485d6a739a9c6cbf9e1107a483a6d4d53ef345f476370d87b19058f8d16506a72a39069a975ac8079e2408e7be7dcce43ac12235c6b940a"
+        }
+       }
+      ],
+      "delegations": [],
+      "interpretations": [
+       {
+        "id": "a-1",
+        "kind": "interpretation",
+        "source": "curated",
+        "adapter": "bank_api",
+        "version": "v3",
+        "proof": {
+         "kid": "host-1",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "5ef3ab9b00c0c17c6be94a9e2b23ec77097f763f0846dbf0939e36bfc7725c93a6392b0ee8ecc9c67d090be777cbba8877cfc4cdba4ad45cf00edd7e8686390b"
+        }
+       }
+      ],
+      "invocations": [
+       {
+        "id": "i-2",
+        "kind": "invocation",
+        "authority_ref": "m-1",
+        "interpretation_ref": "a-1",
+        "actor": "agent:payments-assistant",
+        "t": 20,
+        "declared": {
+         "action": "payments.send",
+         "resource": "payee:city-utility",
+         "effect": "financial"
+        },
+        "proof": {
+         "kid": "host-1",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "8c111931f79bfe1bc51d5dc2c478879fcfde6b2cd7eb3bd861e82aeae34446baa2f93784898dc6ac7ba36e4fbcffe49b471742905ca56044e7e1bfbd0399fa07"
+        }
+       }
+      ],
+      "effects": [
+       {
+        "id": "e-2",
+        "kind": "effect",
+        "invocation": "i-2",
+        "invocation_digest": "03e4c9be9256e0d30e8d3c6fb23f0de4c04f37e92ec2adf76252d89912f59992",
+        "observed_by": "service:bank.example",
+        "assurance": "L3",
+        "executed": {
+         "action": "payments.send",
+         "resource": "payee:city-utility",
+         "effect": "financial",
+         "released": [],
+         "t": 21,
+         "value": {
+          "amount": "300.00",
+          "unit": "iso4217:EUR",
+          "period_spent": {
+           "2592000": {
+            "from": 0,
+            "total": "300.00"
+           }
+          }
+         }
+        },
+        "proof": {
+         "kid": "bank-observer-1",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "0523e1516202de7038c4c8d817fc96713261c0263aa2a673e9925e8c6e4782f3a8507ca701ca15577539fc51eddd7b27d765f4af04a3954be7f3a53a32597406"
+        }
+       }
+      ],
+      "amep_version": "0.3"
+     },
+     "expect": {
+      "outcome": "preserved",
+      "invariant": "-"
+     },
+     "state_after": {
+      "operations_held": {},
+      "operations_done": {}
+     },
+     "state": {
+      "spent": {
+       "m-1": 60
+      },
+      "approvals_used": {},
+      "period_totals": {
+       "m-1|iso4217:EUR|2592000|0": "300"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "an approval held for a call with an unknown outcome is still held in the next packet",
+   "steps": [
+    {
+     "packet": {
+      "mandates": [
+       {
+        "id": "m-1",
+        "kind": "mandate",
+        "principal": "user:alice",
+        "claims": {
+         "actions": [
+          "payments.send"
+         ],
+         "resources": [
+          "payee:*"
+         ],
+         "ceiling": "financial",
+         "exp": 100
+        },
+        "proof": {
+         "kid": "issuer-1",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "b57af4f6f19798d8d0a7d67f32f39939bf5a036bb6a5974e1f7d0450b9859643814eb620ce23bbe1f6c5a10f1d8620662bd073a842c7f334ffde23579612e40f"
+        }
+       }
+      ],
+      "delegations": [],
+      "interpretations": [
+       {
+        "id": "a-1",
+        "kind": "interpretation",
+        "source": "curated",
+        "adapter": "bank_api",
+        "version": "v3",
+        "proof": {
+         "kid": "host-1",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "5ef3ab9b00c0c17c6be94a9e2b23ec77097f763f0846dbf0939e36bfc7725c93a6392b0ee8ecc9c67d090be777cbba8877cfc4cdba4ad45cf00edd7e8686390b"
+        }
+       }
+      ],
+      "invocations": [
+       {
+        "id": "i-1",
+        "kind": "invocation",
+        "authority_ref": "m-1",
+        "interpretation_ref": "a-1",
+        "actor": "agent:payments-assistant",
+        "t": 10,
+        "declared": {
+         "action": "payments.send",
+         "resource": "payee:city-utility",
+         "effect": "financial"
+        },
+        "approval_ref": "ap-1",
+        "proof": {
+         "kid": "host-1",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "4cb8dccc278ae7635b828522a0057c243e7adef2737d88df0b76fee8f2e4f51c1c2782479b942fd05ca77b73e6d412f4509ea1de1940d4182ff46eff5469ce06"
+        }
+       }
+      ],
+      "effects": [],
+      "amep_version": "0.3",
+      "approvals": [
+       {
+        "id": "ap-1",
+        "kind": "approval",
+        "effect_digest": "744f8e069a7f66ca4868223849fff6defaa53f90df00920f987d6f93e1e3ce11",
+        "presence": "webauthn",
+        "expiry": 90,
+        "proof": {
+         "kid": "issuer-1",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "062c7f52d552caba7eee4c1d862565a6ac7903ad8d839eae4c6f6d3e64946078befe8dd50d6e82fcdfd65ac6d210b8d1ae5df65b2ad1dda453a8e74ce625a20c"
+        }
+       }
+      ]
+     },
+     "expect": {
+      "outcome": "unresolved",
+      "invariant": "I7"
+     },
+     "state_after": {
+      "operations_held": {},
+      "operations_done": {}
+     },
+     "state": {
+      "spent": {},
+      "approvals_used": {},
+      "approvals_held": {
+       "ap-1": {
+        "invocation": "i-1",
+        "digest": "8e44d98250fa419f8bfa1afc45596f356fefd00d05d7a20b8cd18031d617084b"
+       }
+      }
+     }
+    },
+    {
+     "packet": {
+      "mandates": [
+       {
+        "id": "m-1",
+        "kind": "mandate",
+        "principal": "user:alice",
+        "claims": {
+         "actions": [
+          "payments.send"
+         ],
+         "resources": [
+          "payee:*"
+         ],
+         "ceiling": "financial",
+         "exp": 100
+        },
+        "proof": {
+         "kid": "issuer-1",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "b57af4f6f19798d8d0a7d67f32f39939bf5a036bb6a5974e1f7d0450b9859643814eb620ce23bbe1f6c5a10f1d8620662bd073a842c7f334ffde23579612e40f"
+        }
+       }
+      ],
+      "delegations": [],
+      "interpretations": [
+       {
+        "id": "a-1",
+        "kind": "interpretation",
+        "source": "curated",
+        "adapter": "bank_api",
+        "version": "v3",
+        "proof": {
+         "kid": "host-1",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "5ef3ab9b00c0c17c6be94a9e2b23ec77097f763f0846dbf0939e36bfc7725c93a6392b0ee8ecc9c67d090be777cbba8877cfc4cdba4ad45cf00edd7e8686390b"
+        }
+       }
+      ],
+      "invocations": [
+       {
+        "id": "i-2",
+        "kind": "invocation",
+        "authority_ref": "m-1",
+        "interpretation_ref": "a-1",
+        "actor": "agent:payments-assistant",
+        "t": 20,
+        "declared": {
+         "action": "payments.send",
+         "resource": "payee:city-utility",
+         "effect": "financial"
+        },
+        "approval_ref": "ap-1",
+        "proof": {
+         "kid": "host-1",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "2f2af2fbf42bde5febb1a5f39fb5c16b0f5636dda5b51903c265789b1ce186373771aac7d4658e57bcb060844d32f36d1e46cc3391929126c568636ec9da5701"
+        }
+       }
+      ],
+      "effects": [
+       {
+        "id": "e-2",
+        "kind": "effect",
+        "invocation": "i-2",
+        "invocation_digest": "a5a50484866ae90055ac6eca78dbc50b458e8f0b9e6de827ebd97efc3f55459a",
+        "observed_by": "service:bank.example",
+        "assurance": "L3",
+        "executed": {
+         "action": "payments.send",
+         "resource": "payee:city-utility",
+         "effect": "financial",
+         "released": [],
+         "t": 21,
+         "value": {
+          "amount": "50.00",
+          "unit": "iso4217:EUR"
+         }
+        },
+        "proof": {
+         "kid": "bank-observer-1",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "c00227e8a07837e591908e6bbdff7e6dc4ab37d0fa8d410af4e830a8e118938dc19e299e1abef21af7df218eed13ac63c026ffe8dbdfda75c097df021cb5d80d"
+        }
+       }
+      ],
+      "amep_version": "0.3",
+      "approvals": [
+       {
+        "id": "ap-1",
+        "kind": "approval",
+        "effect_digest": "744f8e069a7f66ca4868223849fff6defaa53f90df00920f987d6f93e1e3ce11",
+        "presence": "webauthn",
+        "expiry": 90,
+        "proof": {
+         "kid": "issuer-1",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "062c7f52d552caba7eee4c1d862565a6ac7903ad8d839eae4c6f6d3e64946078befe8dd50d6e82fcdfd65ac6d210b8d1ae5df65b2ad1dda453a8e74ce625a20c"
+        }
+       }
+      ]
+     },
+     "expect": {
+      "outcome": "unresolved",
+      "invariant": "I7"
+     },
+     "state_after": {
+      "operations_held": {},
+      "operations_done": {}
+     },
+     "state": {
+      "spent": {},
+      "approvals_used": {
+       "ap-1": [
+        "i-2",
+        "744f8e069a7f66ca4868223849fff6defaa53f90df00920f987d6f93e1e3ce11"
+       ]
+      },
+      "approvals_held": {
+       "ap-1": {
+        "invocation": "i-1",
+        "digest": "8e44d98250fa419f8bfa1afc45596f356fefd00d05d7a20b8cd18031d617084b"
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "control: the second call under the approval on its own",
+   "steps": [
+    {
+     "packet": {
+      "mandates": [
+       {
+        "id": "m-1",
+        "kind": "mandate",
+        "principal": "user:alice",
+        "claims": {
+         "actions": [
+          "payments.send"
+         ],
+         "resources": [
+          "payee:*"
+         ],
+         "ceiling": "financial",
+         "exp": 100
+        },
+        "proof": {
+         "kid": "issuer-1",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "b57af4f6f19798d8d0a7d67f32f39939bf5a036bb6a5974e1f7d0450b9859643814eb620ce23bbe1f6c5a10f1d8620662bd073a842c7f334ffde23579612e40f"
+        }
+       }
+      ],
+      "delegations": [],
+      "interpretations": [
+       {
+        "id": "a-1",
+        "kind": "interpretation",
+        "source": "curated",
+        "adapter": "bank_api",
+        "version": "v3",
+        "proof": {
+         "kid": "host-1",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "5ef3ab9b00c0c17c6be94a9e2b23ec77097f763f0846dbf0939e36bfc7725c93a6392b0ee8ecc9c67d090be777cbba8877cfc4cdba4ad45cf00edd7e8686390b"
+        }
+       }
+      ],
+      "invocations": [
+       {
+        "id": "i-2",
+        "kind": "invocation",
+        "authority_ref": "m-1",
+        "interpretation_ref": "a-1",
+        "actor": "agent:payments-assistant",
+        "t": 20,
+        "declared": {
+         "action": "payments.send",
+         "resource": "payee:city-utility",
+         "effect": "financial"
+        },
+        "approval_ref": "ap-1",
+        "proof": {
+         "kid": "host-1",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "2f2af2fbf42bde5febb1a5f39fb5c16b0f5636dda5b51903c265789b1ce186373771aac7d4658e57bcb060844d32f36d1e46cc3391929126c568636ec9da5701"
+        }
+       }
+      ],
+      "effects": [
+       {
+        "id": "e-2",
+        "kind": "effect",
+        "invocation": "i-2",
+        "invocation_digest": "a5a50484866ae90055ac6eca78dbc50b458e8f0b9e6de827ebd97efc3f55459a",
+        "observed_by": "service:bank.example",
+        "assurance": "L3",
+        "executed": {
+         "action": "payments.send",
+         "resource": "payee:city-utility",
+         "effect": "financial",
+         "released": [],
+         "t": 21,
+         "value": {
+          "amount": "50.00",
+          "unit": "iso4217:EUR"
+         }
+        },
+        "proof": {
+         "kid": "bank-observer-1",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "c00227e8a07837e591908e6bbdff7e6dc4ab37d0fa8d410af4e830a8e118938dc19e299e1abef21af7df218eed13ac63c026ffe8dbdfda75c097df021cb5d80d"
+        }
+       }
+      ],
+      "amep_version": "0.3",
+      "approvals": [
+       {
+        "id": "ap-1",
+        "kind": "approval",
+        "effect_digest": "744f8e069a7f66ca4868223849fff6defaa53f90df00920f987d6f93e1e3ce11",
+        "presence": "webauthn",
+        "expiry": 90,
+        "proof": {
+         "kid": "issuer-1",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "062c7f52d552caba7eee4c1d862565a6ac7903ad8d839eae4c6f6d3e64946078befe8dd50d6e82fcdfd65ac6d210b8d1ae5df65b2ad1dda453a8e74ce625a20c"
+        }
+       }
+      ]
+     },
+     "expect": {
+      "outcome": "preserved",
+      "invariant": "-"
+     },
+     "state_after": {
+      "operations_held": {},
+      "operations_done": {}
+     },
+     "state": {
+      "spent": {
+       "m-1": 60
+      },
+      "approvals_used": {
+       "ap-1": [
+        "i-2",
+        "744f8e069a7f66ca4868223849fff6defaa53f90df00920f987d6f93e1e3ce11"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "a log head held from one packet shows a split view in the next",
+   "steps": [
+    {
+     "packet": {
+      "mandates": [
+       {
+        "id": "m-1",
+        "kind": "mandate",
+        "principal": "user:alice",
+        "claims": {
+         "actions": [
+          "fs.*",
+          "process.exec"
+         ],
+         "resources": [
+          "repo:app/*"
+         ],
+         "data": [
+          "source->internal"
+         ],
+         "ceiling": "write_local",
+         "exp": 100,
+         "depth": 2
+        },
+        "state": {
+         "stream": "stream:assistant-1",
+         "log": "log:state"
+        },
+        "proof": {
+         "kid": "issuer-1",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "42d8ba304827fc4243517982515ab4803d4680dfa03920cd560cebe11bb8d4f2546a6a0bb0023f81b0f1305fd7ddcbe8f613c9f261bcaa61a2145dc9b1d82a03"
+        }
+       }
+      ],
+      "delegations": [
+       {
+        "id": "d-1",
+        "kind": "delegation",
+        "parent": "m-1",
+        "claims": {
+         "actions": [
+          "fs.write"
+         ],
+         "resources": [
+          "repo:app/src/*"
+         ],
+         "data": [
+          "source->internal"
+         ],
+         "ceiling": "write_local",
+         "exp": 90,
+         "depth": 1
+        },
+        "proof": {
+         "kid": "issuer-1",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "957c8193fb37d4e3a104139fa1df83d17357076aec57015ae4de7e1d32b9da0cc61f3e84a75853d9e288193baefb4122d3ad6c1c60e35cf2542935d7a364c20f"
+        }
+       }
+      ],
+      "interpretations": [
+       {
+        "id": "a-1",
+        "kind": "interpretation",
+        "source": "curated",
+        "adapter": "host_shell",
+        "version": "r9",
+        "proof": {
+         "kid": "host-1",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "39a6a8663dcd45b7c212805d517d108e3864048bd5b8146837d1d638a4138dca2ed75e828946f9e33e507e9c2efc26a71c216a2e698d868963db309d5523380c"
+        }
+       }
+      ],
+      "invocations": [
+       {
+        "id": "i-1",
+        "kind": "invocation",
+        "authority_ref": "d-1",
+        "interpretation_ref": "a-1",
+        "t": 10,
+        "declared": {
+         "action": "fs.write",
+         "resource": "repo:app/src/auth.ts",
+         "effect": "write_local"
+        },
+        "proof": {
+         "kid": "host-1",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "cb2566b49dfd1ab2204711d122799b4edf4cfaa7713fa72702e1135cd00b1e3fe6823b55eafe25e1b87b6869706c2840d9875868cea1e9c5ee9691984aa5430a"
+        }
+       }
+      ],
+      "effects": [
+       {
+        "id": "e-1",
+        "kind": "effect",
+        "invocation": "i-1",
+        "observed_by": "hook:host",
+        "assurance": "L1",
+        "invocation_digest": "f1fd8c0cbcb9df48b65ef0ea454bfc59eadb6c672d7ca528b1aeb84f11a41d58",
+        "executed": {
+         "action": "fs.write",
+         "resource": "repo:app/src/auth.ts",
+         "effect": "write_local",
+         "released": [],
+         "t": 11
+        },
+        "proof": {
+         "kid": "observer-1",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "185a7e91bd60c4b6fcbd8060cc659454f4f49f56ca952f5e4d5fd76366a388330088cd556f89ad9d8b689e3c82b4422983f29e2d1798a7cdef3513dcde9b5906"
+        }
+       }
+      ],
+      "amep_version": "0.3",
+      "checkpoints": [
+       {
+        "kind": "checkpoint",
+        "log": "log:state",
+        "size": 1,
+        "root": "86117ca9175384b06253097cb8eded005fea22c4646c7e0e969ac60ff97c3e66",
+        "t": 50,
+        "proof": {
+         "kid": "state-log",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "dc30f6876eeaf5f18f5fd3c2ca5ca99e30108794198f4a4e6644e62959f0866f6bccddfbb932005cb5457c8ccaf2d067551103cc81e0989d2f2804267e56ff0d"
+        },
+        "cosignatures": [
+         {
+          "kid": "witness-1",
+          "alg": "Ed25519",
+          "v": 2,
+          "sig": "3f187d26bd885d0bb813d9d71a31ff1816ec167dc587c9390c882f5bb851222d5c1e4f9e8168fb4f69f90b489bc4ce51a62e5646197fb917395b821d7250f60d"
+         },
+         {
+          "kid": "witness-2",
+          "alg": "Ed25519",
+          "v": 2,
+          "sig": "b4fd1fd38ad6158cca3bf9f644b1b7cb9ebdf4249fb205db89484979f796ccad31a2e64197c6968d6ebbf89b73eab436efd9af5df4c48d9bd4291ba24760a903"
+         }
+        ]
+       }
+      ],
+      "inclusions": [
+       {
+        "log": "log:state",
+        "digest": "4de20339a52c0af8f5e83bdfeba6a96c2be2a2bc6a4359e89ac0f8a05045d976",
+        "index": 0,
+        "size": 1,
+        "path": []
+       }
+      ],
+      "states": [
+       {
+        "id": "s-0",
+        "kind": "state",
+        "stream": "stream:assistant-1",
+        "seq": 0,
+        "state": {},
+        "t": 0,
+        "proof": {
+         "kid": "host-1",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "647bfcab83824c340be6aaacded256cd1b175579934f36ab5925b72eb5d7cc9bd6d1bb0d73e364ed937d9332906cf3c42422eb6571074860c8c8716b120f1c02"
+        }
+       },
+       {
+        "id": "s-1",
+        "kind": "state",
+        "stream": "stream:assistant-1",
+        "seq": 1,
+        "prev": "4de20339a52c0af8f5e83bdfeba6a96c2be2a2bc6a4359e89ac0f8a05045d976",
+        "packet": "1bdb1f38c6e955984a7be4f5bc1d0ee96012565db1ae9f398cc5a830b093eecb",
+        "state": {
+         "spent": {
+          "d-1": 3,
+          "m-1": 3
+         },
+         "approvals_used": {}
+        },
+        "t": 12,
+        "proof": {
+         "kid": "host-1",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "8c30bf4a2ce63ae63e54887bc5d1d08edd103a1da619e5135013bfb7bc9f222a431096d3460f7a6c5984d497a482e439efa12c2519c1e687674b10ee9a1ab606"
+        }
+       }
+      ]
+     },
+     "expect": {
+      "outcome": "preserved",
+      "invariant": "-"
+     },
+     "state_after": {
+      "operations_held": {},
+      "operations_done": {}
+     },
+     "state": {
+      "spent": {
+       "m-1": 3,
+       "d-1": 3
+      },
+      "approvals_used": {},
+      "state_heads": {
+       "stream:assistant-1": {
+        "seq": 1,
+        "digest": "60b31ee0325bc4eea8a39998341ae3bb112e5f7427098ee8cad6e9b57a4729e7"
+       }
+      },
+      "log_heads": {
+       "log:state": {
+        "size": 1,
+        "root": "86117ca9175384b06253097cb8eded005fea22c4646c7e0e969ac60ff97c3e66"
+       }
+      }
+     }
+    },
+    {
+     "packet": {
+      "mandates": [
+       {
+        "id": "m-1",
+        "kind": "mandate",
+        "principal": "user:alice",
+        "claims": {
+         "actions": [
+          "fs.*",
+          "process.exec"
+         ],
+         "resources": [
+          "repo:app/*"
+         ],
+         "data": [
+          "source->internal"
+         ],
+         "ceiling": "write_local",
+         "exp": 100,
+         "depth": 2
+        },
+        "state": {
+         "stream": "stream:assistant-1",
+         "log": "log:state"
+        },
+        "proof": {
+         "kid": "issuer-1",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "42d8ba304827fc4243517982515ab4803d4680dfa03920cd560cebe11bb8d4f2546a6a0bb0023f81b0f1305fd7ddcbe8f613c9f261bcaa61a2145dc9b1d82a03"
+        }
+       }
+      ],
+      "delegations": [
+       {
+        "id": "d-1",
+        "kind": "delegation",
+        "parent": "m-1",
+        "claims": {
+         "actions": [
+          "fs.write"
+         ],
+         "resources": [
+          "repo:app/src/*"
+         ],
+         "data": [
+          "source->internal"
+         ],
+         "ceiling": "write_local",
+         "exp": 90,
+         "depth": 1
+        },
+        "proof": {
+         "kid": "issuer-1",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "957c8193fb37d4e3a104139fa1df83d17357076aec57015ae4de7e1d32b9da0cc61f3e84a75853d9e288193baefb4122d3ad6c1c60e35cf2542935d7a364c20f"
+        }
+       }
+      ],
+      "interpretations": [
+       {
+        "id": "a-1",
+        "kind": "interpretation",
+        "source": "curated",
+        "adapter": "host_shell",
+        "version": "r9",
+        "proof": {
+         "kid": "host-1",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "39a6a8663dcd45b7c212805d517d108e3864048bd5b8146837d1d638a4138dca2ed75e828946f9e33e507e9c2efc26a71c216a2e698d868963db309d5523380c"
+        }
+       }
+      ],
+      "invocations": [
+       {
+        "id": "i-2",
+        "kind": "invocation",
+        "authority_ref": "d-1",
+        "interpretation_ref": "a-1",
+        "t": 20,
+        "declared": {
+         "action": "fs.write",
+         "resource": "repo:app/src/auth.ts",
+         "effect": "write_local"
+        },
+        "proof": {
+         "kid": "host-1",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "60cbc518c93a35497f11a391dbed804bed9b44a3375d47ba60d43a9af2a90bc59c74434adb2a4f623761b69946445a8bacc27415b69f0469844573d45c077e0d"
+        }
+       }
+      ],
+      "effects": [
+       {
+        "id": "e-2",
+        "kind": "effect",
+        "invocation": "i-2",
+        "observed_by": "hook:host",
+        "assurance": "L1",
+        "invocation_digest": "039bbc90b100163841eccf7c957b04f3bc662114b930145558afa176c6c40306",
+        "executed": {
+         "action": "fs.write",
+         "resource": "repo:app/src/auth.ts",
+         "effect": "write_local",
+         "released": [],
+         "t": 21
+        },
+        "proof": {
+         "kid": "observer-1",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "93a908f81d3651a74d99d9050bcc9bcabbc76b01d1916ce75690c9e4199d98724ff881104b1b49ed31a69a510ae1743c5e0a7efb8241908547f4886a689dd50d"
+        }
+       }
+      ],
+      "amep_version": "0.3",
+      "checkpoints": [
+       {
+        "kind": "checkpoint",
+        "log": "log:state",
+        "size": 2,
+        "root": "e6b7fba05c2d9bb99f8c1999c7d34348111612be93ad136ab5e073a6192d4307",
+        "t": 50,
+        "proof": {
+         "kid": "state-log",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "cc43280a2f02c1391d4add087c986c8ebfbc879dd526afed096b2c61e5be0c11efdb6bdfa7d48e9a2cab6339b80aee8ebd2db048bc00ad0563caefff3bd3b407"
+        },
+        "cosignatures": [
+         {
+          "kid": "witness-1",
+          "alg": "Ed25519",
+          "v": 2,
+          "sig": "e0dccf16fe9ded9d62825656a270c2d6ddbd0760fc7ef3049a9cab7615e54c6065a2a0a2c02ed0d076844aa37a4d8fcca25f55372c9afdfbf2955867a3fd070a"
+         },
+         {
+          "kid": "witness-2",
+          "alg": "Ed25519",
+          "v": 2,
+          "sig": "187b1bc4734c4f58dc50bdb38e7da7f35166542701e90b268c0a422276d81a80953f13edab7b300080028b15d65cd9d43afec226832c30edf46d3a7bb4e57b00"
+         }
+        ]
+       },
+       {
+        "kind": "checkpoint",
+        "log": "log:state",
+        "size": 1,
+        "root": "455de4a29e5a06f009f9647c82c12e53ead6dbdf59bf1e4fcefe738a552d3aae",
+        "t": 50,
+        "proof": {
+         "kid": "state-log",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "3ba2a6f2fe26c71299b742dbc1177acea1db6a92bd682382d4c523fab617d2101704cad6fb90c5795f496c89bb41f972aebed12dfd6aa1d9a96af66dbf360f04"
+        },
+        "cosignatures": [
+         {
+          "kid": "witness-1",
+          "alg": "Ed25519",
+          "v": 2,
+          "sig": "ff4132d9b1ac17cf5559d09620fc1262c2fd7917b4c86626fc5710ed87ed2bf5452ecfb87b15ab5ab25b07d3cf1f68bc37bfe5c059302856c6b9badf2f0bd408"
+         },
+         {
+          "kid": "witness-2",
+          "alg": "Ed25519",
+          "v": 2,
+          "sig": "340457d44951b6fe01d8bf52d5a8ebf1d2ede9659f9a4714bc405b10b0880471b4557aea065085de6ad799dc32b40fafae235c5a7e41b47f2f1666cbf766c705"
+         }
+        ]
+       }
+      ],
+      "inclusions": [
+       {
+        "log": "log:state",
+        "digest": "60b31ee0325bc4eea8a39998341ae3bb112e5f7427098ee8cad6e9b57a4729e7",
+        "index": 1,
+        "size": 2,
+        "path": [
+         "86117ca9175384b06253097cb8eded005fea22c4646c7e0e969ac60ff97c3e66"
+        ]
+       }
+      ],
+      "states": [
+       {
+        "id": "s-1",
+        "kind": "state",
+        "stream": "stream:assistant-1",
+        "seq": 1,
+        "prev": "4de20339a52c0af8f5e83bdfeba6a96c2be2a2bc6a4359e89ac0f8a05045d976",
+        "packet": "1bdb1f38c6e955984a7be4f5bc1d0ee96012565db1ae9f398cc5a830b093eecb",
+        "state": {
+         "spent": {
+          "d-1": 3,
+          "m-1": 3
+         },
+         "approvals_used": {}
+        },
+        "t": 12,
+        "proof": {
+         "kid": "host-1",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "8c30bf4a2ce63ae63e54887bc5d1d08edd103a1da619e5135013bfb7bc9f222a431096d3460f7a6c5984d497a482e439efa12c2519c1e687674b10ee9a1ab606"
+        }
+       }
+      ]
+     },
+     "expect": {
+      "outcome": "unresolved",
+      "invariant": "I7"
+     },
+     "state_after": {
+      "operations_held": {},
+      "operations_done": {}
+     },
+     "state": {
+      "spent": {
+       "m-1": 3,
+       "d-1": 3
+      },
+      "approvals_used": {},
+      "state_heads": {
+       "stream:assistant-1": {
+        "seq": 1,
+        "digest": "60b31ee0325bc4eea8a39998341ae3bb112e5f7427098ee8cad6e9b57a4729e7"
+       }
+      },
+      "log_heads": {
+       "log:state": {
+        "size": 1,
+        "root": "86117ca9175384b06253097cb8eded005fea22c4646c7e0e969ac60ff97c3e66"
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "control: the second packet on its own shows no split view",
+   "steps": [
+    {
+     "packet": {
+      "mandates": [
+       {
+        "id": "m-1",
+        "kind": "mandate",
+        "principal": "user:alice",
+        "claims": {
+         "actions": [
+          "fs.*",
+          "process.exec"
+         ],
+         "resources": [
+          "repo:app/*"
+         ],
+         "data": [
+          "source->internal"
+         ],
+         "ceiling": "write_local",
+         "exp": 100,
+         "depth": 2
+        },
+        "state": {
+         "stream": "stream:assistant-1",
+         "log": "log:state"
+        },
+        "proof": {
+         "kid": "issuer-1",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "42d8ba304827fc4243517982515ab4803d4680dfa03920cd560cebe11bb8d4f2546a6a0bb0023f81b0f1305fd7ddcbe8f613c9f261bcaa61a2145dc9b1d82a03"
+        }
+       }
+      ],
+      "delegations": [
+       {
+        "id": "d-1",
+        "kind": "delegation",
+        "parent": "m-1",
+        "claims": {
+         "actions": [
+          "fs.write"
+         ],
+         "resources": [
+          "repo:app/src/*"
+         ],
+         "data": [
+          "source->internal"
+         ],
+         "ceiling": "write_local",
+         "exp": 90,
+         "depth": 1
+        },
+        "proof": {
+         "kid": "issuer-1",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "957c8193fb37d4e3a104139fa1df83d17357076aec57015ae4de7e1d32b9da0cc61f3e84a75853d9e288193baefb4122d3ad6c1c60e35cf2542935d7a364c20f"
+        }
+       }
+      ],
+      "interpretations": [
+       {
+        "id": "a-1",
+        "kind": "interpretation",
+        "source": "curated",
+        "adapter": "host_shell",
+        "version": "r9",
+        "proof": {
+         "kid": "host-1",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "39a6a8663dcd45b7c212805d517d108e3864048bd5b8146837d1d638a4138dca2ed75e828946f9e33e507e9c2efc26a71c216a2e698d868963db309d5523380c"
+        }
+       }
+      ],
+      "invocations": [
+       {
+        "id": "i-2",
+        "kind": "invocation",
+        "authority_ref": "d-1",
+        "interpretation_ref": "a-1",
+        "t": 20,
+        "declared": {
+         "action": "fs.write",
+         "resource": "repo:app/src/auth.ts",
+         "effect": "write_local"
+        },
+        "proof": {
+         "kid": "host-1",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "60cbc518c93a35497f11a391dbed804bed9b44a3375d47ba60d43a9af2a90bc59c74434adb2a4f623761b69946445a8bacc27415b69f0469844573d45c077e0d"
+        }
+       }
+      ],
+      "effects": [
+       {
+        "id": "e-2",
+        "kind": "effect",
+        "invocation": "i-2",
+        "observed_by": "hook:host",
+        "assurance": "L1",
+        "invocation_digest": "039bbc90b100163841eccf7c957b04f3bc662114b930145558afa176c6c40306",
+        "executed": {
+         "action": "fs.write",
+         "resource": "repo:app/src/auth.ts",
+         "effect": "write_local",
+         "released": [],
+         "t": 21
+        },
+        "proof": {
+         "kid": "observer-1",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "93a908f81d3651a74d99d9050bcc9bcabbc76b01d1916ce75690c9e4199d98724ff881104b1b49ed31a69a510ae1743c5e0a7efb8241908547f4886a689dd50d"
+        }
+       }
+      ],
+      "amep_version": "0.3",
+      "checkpoints": [
+       {
+        "kind": "checkpoint",
+        "log": "log:state",
+        "size": 2,
+        "root": "e6b7fba05c2d9bb99f8c1999c7d34348111612be93ad136ab5e073a6192d4307",
+        "t": 50,
+        "proof": {
+         "kid": "state-log",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "cc43280a2f02c1391d4add087c986c8ebfbc879dd526afed096b2c61e5be0c11efdb6bdfa7d48e9a2cab6339b80aee8ebd2db048bc00ad0563caefff3bd3b407"
+        },
+        "cosignatures": [
+         {
+          "kid": "witness-1",
+          "alg": "Ed25519",
+          "v": 2,
+          "sig": "e0dccf16fe9ded9d62825656a270c2d6ddbd0760fc7ef3049a9cab7615e54c6065a2a0a2c02ed0d076844aa37a4d8fcca25f55372c9afdfbf2955867a3fd070a"
+         },
+         {
+          "kid": "witness-2",
+          "alg": "Ed25519",
+          "v": 2,
+          "sig": "187b1bc4734c4f58dc50bdb38e7da7f35166542701e90b268c0a422276d81a80953f13edab7b300080028b15d65cd9d43afec226832c30edf46d3a7bb4e57b00"
+         }
+        ]
+       },
+       {
+        "kind": "checkpoint",
+        "log": "log:state",
+        "size": 1,
+        "root": "455de4a29e5a06f009f9647c82c12e53ead6dbdf59bf1e4fcefe738a552d3aae",
+        "t": 50,
+        "proof": {
+         "kid": "state-log",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "3ba2a6f2fe26c71299b742dbc1177acea1db6a92bd682382d4c523fab617d2101704cad6fb90c5795f496c89bb41f972aebed12dfd6aa1d9a96af66dbf360f04"
+        },
+        "cosignatures": [
+         {
+          "kid": "witness-1",
+          "alg": "Ed25519",
+          "v": 2,
+          "sig": "ff4132d9b1ac17cf5559d09620fc1262c2fd7917b4c86626fc5710ed87ed2bf5452ecfb87b15ab5ab25b07d3cf1f68bc37bfe5c059302856c6b9badf2f0bd408"
+         },
+         {
+          "kid": "witness-2",
+          "alg": "Ed25519",
+          "v": 2,
+          "sig": "340457d44951b6fe01d8bf52d5a8ebf1d2ede9659f9a4714bc405b10b0880471b4557aea065085de6ad799dc32b40fafae235c5a7e41b47f2f1666cbf766c705"
+         }
+        ]
+       }
+      ],
+      "inclusions": [
+       {
+        "log": "log:state",
+        "digest": "60b31ee0325bc4eea8a39998341ae3bb112e5f7427098ee8cad6e9b57a4729e7",
+        "index": 1,
+        "size": 2,
+        "path": [
+         "86117ca9175384b06253097cb8eded005fea22c4646c7e0e969ac60ff97c3e66"
+        ]
+       }
+      ],
+      "states": [
+       {
+        "id": "s-1",
+        "kind": "state",
+        "stream": "stream:assistant-1",
+        "seq": 1,
+        "prev": "4de20339a52c0af8f5e83bdfeba6a96c2be2a2bc6a4359e89ac0f8a05045d976",
+        "packet": "1bdb1f38c6e955984a7be4f5bc1d0ee96012565db1ae9f398cc5a830b093eecb",
+        "state": {
+         "spent": {
+          "d-1": 3,
+          "m-1": 3
+         },
+         "approvals_used": {}
+        },
+        "t": 12,
+        "proof": {
+         "kid": "host-1",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "8c30bf4a2ce63ae63e54887bc5d1d08edd103a1da619e5135013bfb7bc9f222a431096d3460f7a6c5984d497a482e439efa12c2519c1e687674b10ee9a1ab606"
+        }
+       }
+      ]
+     },
+     "expect": {
+      "outcome": "preserved",
+      "invariant": "-"
+     },
+     "state_after": {
+      "operations_held": {},
+      "operations_done": {}
+     },
+     "state": {
+      "spent": {
+       "d-1": 6,
+       "m-1": 6
+      },
+      "approvals_used": {},
+      "state_heads": {
+       "stream:assistant-1": {
+        "seq": 1,
+        "digest": "60b31ee0325bc4eea8a39998341ae3bb112e5f7427098ee8cad6e9b57a4729e7"
+       }
+      },
+      "log_heads": {
+       "log:state": {
+        "size": 2,
+        "root": "e6b7fba05c2d9bb99f8c1999c7d34348111612be93ad136ab5e073a6192d4307"
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "two calls at one signed second are one packet, and the next packet is judged after both",
+   "steps": [
+    {
+     "packet": {
+      "mandates": [
+       {
+        "id": "m-1",
+        "kind": "mandate",
+        "principal": "user:alice",
+        "claims": {
+         "actions": [
+          "fs.*",
+          "process.exec"
+         ],
+         "resources": [
+          "repo:app/*"
+         ],
+         "data": [
+          "source->internal"
+         ],
+         "ceiling": "write_local",
+         "exp": 100,
+         "depth": 2
+        },
+        "proof": {
+         "kid": "issuer-1",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "71a1c45384cea9f9903c7a93ce5a8b27af9bd96ad5f52fe6b02bcf9e97951fc417f4e2e532b3926490b6fa7f2c38ea4cd916693bc4d8f275ba75556d580daa06"
+        }
+       }
+      ],
+      "delegations": [
+       {
+        "id": "d-1",
+        "kind": "delegation",
+        "parent": "m-1",
+        "claims": {
+         "actions": [
+          "fs.write"
+         ],
+         "resources": [
+          "repo:app/src/*"
+         ],
+         "data": [
+          "source->internal"
+         ],
+         "ceiling": "write_local",
+         "exp": 90,
+         "depth": 1,
+         "budget": 5
+        },
+        "proof": {
+         "kid": "issuer-1",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "23491b08e1a4a42ac9970b162dc6011f3dc9942a9da3afb2b767566e9ecc7e201794e9ba649863dddb5094b66e75663496b52aec1a1a1c036d77d75cdf636d03"
+        }
+       }
+      ],
+      "interpretations": [
+       {
+        "id": "a-1",
+        "kind": "interpretation",
+        "source": "curated",
+        "adapter": "host_shell",
+        "version": "r9",
+        "proof": {
+         "kid": "host-1",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "39a6a8663dcd45b7c212805d517d108e3864048bd5b8146837d1d638a4138dca2ed75e828946f9e33e507e9c2efc26a71c216a2e698d868963db309d5523380c"
+        }
+       }
+      ],
+      "invocations": [
+       {
+        "id": "i-1",
+        "kind": "invocation",
+        "authority_ref": "d-1",
+        "interpretation_ref": "a-1",
+        "t": 10,
+        "declared": {
+         "action": "fs.write",
+         "resource": "repo:app/src/auth.ts",
+         "effect": "write_local"
+        },
+        "proof": {
+         "kid": "host-1",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "cb2566b49dfd1ab2204711d122799b4edf4cfaa7713fa72702e1135cd00b1e3fe6823b55eafe25e1b87b6869706c2840d9875868cea1e9c5ee9691984aa5430a"
+        }
+       },
+       {
+        "id": "i-2",
+        "kind": "invocation",
+        "authority_ref": "d-1",
+        "interpretation_ref": "a-1",
+        "t": 10,
+        "declared": {
+         "action": "fs.write",
+         "resource": "repo:app/src/auth.ts",
+         "effect": "write_local"
+        },
+        "proof": {
+         "kid": "host-1",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "51176d539972c605fc70dc23386fcae0cbf33e57bdadb6c7c3f9f834d478f41caee98393d5b97669204406dda649103d8786019d3aefa738b6f39f8db40fa704"
+        }
+       }
+      ],
+      "effects": [
+       {
+        "id": "e-1",
+        "kind": "effect",
+        "invocation": "i-1",
+        "observed_by": "hook:host",
+        "assurance": "L1",
+        "invocation_digest": "f1fd8c0cbcb9df48b65ef0ea454bfc59eadb6c672d7ca528b1aeb84f11a41d58",
+        "executed": {
+         "action": "fs.write",
+         "resource": "repo:app/src/auth.ts",
+         "effect": "write_local",
+         "released": [],
+         "t": 11
+        },
+        "proof": {
+         "kid": "observer-1",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "185a7e91bd60c4b6fcbd8060cc659454f4f49f56ca952f5e4d5fd76366a388330088cd556f89ad9d8b689e3c82b4422983f29e2d1798a7cdef3513dcde9b5906"
+        }
+       },
+       {
+        "id": "e-2",
+        "kind": "effect",
+        "invocation": "i-2",
+        "observed_by": "hook:host",
+        "assurance": "L1",
+        "invocation_digest": "84d12a38b1f36408ee91502e70aba870f97092ba829ed9e0814e0c4f84e9b095",
+        "executed": {
+         "action": "fs.write",
+         "resource": "repo:app/src/auth.ts",
+         "effect": "write_local",
+         "released": [],
+         "t": 11
+        },
+        "proof": {
+         "kid": "observer-1",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "3127f0e7c7cd683e00044de2617c75c688f1f3197f72f552d868039d0cbff6e065e5afd49e1f520ab7e6cb6545bcf9deea047a486467ab44f9b5e624c3f3370f"
+        }
+       }
+      ],
+      "amep_version": "0.3"
+     },
+     "expect": {
+      "outcome": "unresolved",
+      "invariant": "I2"
+     },
+     "state_after": {
+      "operations_held": {},
+      "operations_done": {}
+     },
+     "state": {
+      "spent": {
+       "m-1": 3,
+       "d-1": 3
+      },
+      "approvals_used": {}
+     }
+    },
+    {
+     "packet": {
+      "mandates": [
+       {
+        "id": "m-1",
+        "kind": "mandate",
+        "principal": "user:alice",
+        "claims": {
+         "actions": [
+          "fs.*",
+          "process.exec"
+         ],
+         "resources": [
+          "repo:app/*"
+         ],
+         "data": [
+          "source->internal"
+         ],
+         "ceiling": "write_local",
+         "exp": 100,
+         "depth": 2
+        },
+        "proof": {
+         "kid": "issuer-1",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "71a1c45384cea9f9903c7a93ce5a8b27af9bd96ad5f52fe6b02bcf9e97951fc417f4e2e532b3926490b6fa7f2c38ea4cd916693bc4d8f275ba75556d580daa06"
+        }
+       }
+      ],
+      "delegations": [
+       {
+        "id": "d-1",
+        "kind": "delegation",
+        "parent": "m-1",
+        "claims": {
+         "actions": [
+          "fs.write"
+         ],
+         "resources": [
+          "repo:app/src/*"
+         ],
+         "data": [
+          "source->internal"
+         ],
+         "ceiling": "write_local",
+         "exp": 90,
+         "depth": 1,
+         "budget": 5
+        },
+        "proof": {
+         "kid": "issuer-1",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "23491b08e1a4a42ac9970b162dc6011f3dc9942a9da3afb2b767566e9ecc7e201794e9ba649863dddb5094b66e75663496b52aec1a1a1c036d77d75cdf636d03"
+        }
+       }
+      ],
+      "interpretations": [
+       {
+        "id": "a-1",
+        "kind": "interpretation",
+        "source": "curated",
+        "adapter": "host_shell",
+        "version": "r9",
+        "proof": {
+         "kid": "host-1",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "39a6a8663dcd45b7c212805d517d108e3864048bd5b8146837d1d638a4138dca2ed75e828946f9e33e507e9c2efc26a71c216a2e698d868963db309d5523380c"
+        }
+       }
+      ],
+      "invocations": [
+       {
+        "id": "i-3",
+        "kind": "invocation",
+        "authority_ref": "d-1",
+        "interpretation_ref": "a-1",
+        "t": 20,
+        "declared": {
+         "action": "fs.write",
+         "resource": "repo:app/src/auth.ts",
+         "effect": "write_local"
+        },
+        "proof": {
+         "kid": "host-1",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "1f62a7d20a9b588843c759a0b52decc4eeb4af5df37647a1e81e77d5ecd58641757610dbc30304bd6a21a7e8a1dab2d15cb145f067b2cc7a2f26861a11269809"
+        }
+       }
+      ],
+      "effects": [
+       {
+        "id": "e-3",
+        "kind": "effect",
+        "invocation": "i-3",
+        "observed_by": "hook:host",
+        "assurance": "L1",
+        "invocation_digest": "46652df3189b5df7b35ef1674627522c32edb819f8f0c13b047401fa4df4b8b3",
+        "executed": {
+         "action": "fs.write",
+         "resource": "repo:app/src/auth.ts",
+         "effect": "write_local",
+         "released": [],
+         "t": 21
+        },
+        "proof": {
+         "kid": "observer-1",
+         "alg": "Ed25519",
+         "v": 2,
+         "sig": "b1c6209fbbf8d2503a685260356ab3c42b714354628097870595d1a8d25d37d7a3b0abad8ffde7691790c0600961265affeee729bb1f3e8b5ea4b13278648c00"
+        }
+       }
+      ],
+      "amep_version": "0.3"
+     },
+     "expect": {
+      "outcome": "violated",
+      "invariant": "I2"
+     },
+     "state_after": {
+      "operations_held": {},
+      "operations_done": {}
+     },
+     "state": {
+      "spent": {
+       "m-1": 3,
+       "d-1": 3
+      },
+      "approvals_used": {}
      }
     }
    ]

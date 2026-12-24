@@ -243,7 +243,7 @@ class TestSequences(unittest.TestCase):
     def test_operation_state_sequences(self):
         here = os.path.dirname(os.path.abspath(__file__))
         doc = json.load(open(os.path.join(here, "..", "..", "..", "vectors", "sequences", "operation-state.json")))
-        self.assertEqual(len(doc["sequences"]), 15)
+        self.assertEqual(len(doc["sequences"]), 24)
         for seq in doc["sequences"]:
             state = {}
             for n, step in enumerate(seq["steps"]):
@@ -256,6 +256,8 @@ class TestSequences(unittest.TestCase):
                 with self.subTest(seq=seq["name"], step=n + 1):
                     self.assertEqual((r.outcome, r.invariant), (step["expect"]["outcome"], step["expect"]["invariant"]))
                     self.assertEqual(got, step["state_after"])
+                    if "state" in step:   # v0.3.50: every member of the state the step leaves (spec 10.7)
+                        self.assertEqual(json.loads(json.dumps(state)), step["state"])
 
 if __name__ == "__main__":
     unittest.main()
