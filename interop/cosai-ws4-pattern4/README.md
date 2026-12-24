@@ -68,6 +68,10 @@ Daniel ran the nine packets through ADAE (danielcarredano/ADAE#93 at `691e9cb`):
 
 The grant readings are ADAE's from #93, unchanged. p4-08 needs one check beyond the plan as stated: no receipt for the call in the packet. Read on the `not_executed` statement alone, p4-08 would come out no effect.
 
+### ADAE's run
+
+Daniel built the reader in danielcarredano/ADAE#95 (draft, alpha, one author run) and ran it at `1ff0e73`: `tools/amep_pattern4/outcome_results.json`. It writes its own canonical form and signing input and runs no AMEP code. All nine readings match `adae-expected.json`, and the packet hashes match `f92c0960`. p4-02 reads no effect, from the storage service's record `s-svc`. The other eight read no claim, each failing at the check named for it: p4-04 the operator check, p4-05 the signature, p4-06 the binding to the exact call, and p4-08 the receipt beside the statement. Daniel accepted the p4-08 check on #256.
+
 ## Run it
 
 ```
