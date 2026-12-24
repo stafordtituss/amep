@@ -205,6 +205,27 @@
    "adopters_notified": true,
    "occurrences": 2,
    "notified": "2026-12-23, by email to the adopter"
+  },
+  {
+   "packet_sha256": "0a399dea1964faf276bc6454a77e47145f409380eaae2a25a063288fd809f592",
+   "set": "sendguard-go-signed",
+   "where": "sendguard-go-signed: S02-tampered-edited-body.json",
+   "old": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "first_gap_need": null
+   },
+   "new": {
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "agent",
+    "first_gap_need": null
+   },
+   "commit": "0920ab2",
+   "pr": 265,
+   "reason": "Suite v0.3.48, S: an approval that binds the call's arguments (SendGuard S02)",
+   "adopters_notified": false
   }
  ]
 }
