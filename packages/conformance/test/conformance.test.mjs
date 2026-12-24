@@ -553,6 +553,57 @@ describe("profile: AP2 (Agent Payments Protocol)", () => {
   });
 });
 
+// The settled amount (google-agentic-commerce/AP2#424). Expected results, committed before the profile reads it.
+// One payment per bundle: [outcome, invariant, blame, first gap's need], then amount_basis, without and with the
+// profile's strictAmount option, and the gap strictAmount names. "before" is the profile on main (0920ab2): it never read
+// an amount from a receipt, and couldn't map an open mandate in a CAIP-19 asset at all.
+// The Base rows wrap babyblueviper1's five cases (settlement-amount/vectors.json, babyblueviper1/invinoveritas 3eca2f0):
+// the settlement is a real 1.00 USDC payment on Base; the mandate and receipt amounts are his test inputs, not signed AP2
+// objects, signed here with test keys. The split rows are VoiceScapee's gross/fee/net case; the USD rows holistis's and
+// zambodotdev's; s12 pins spec 5.13.3 rule 2 for a declined out-of-scope payment (the BotVow row on AP2 #402).
+const P = "preserved -", V2S = "violated I2 server", U7V = "unresolved I7 value", U7R = "unresolved I7 root_mandate";
+const AMOUNT_EXPECTED = {
+  //                                 before  default  strict  basis               strict basis   strict gap
+  "all_agree":                       [U7R,   P,       P,      "settlement",       "settlement",  null],
+  "receipt_differs_from_mandate":    [U7R,   V2S,     V2S,    "settlement",       "settlement",  null],
+  "receipt_states_no_amount":        [U7R,   P,       P,      "settlement",       "settlement",  null],
+  "settlement_differs_from_receipt": [U7R,   V2S,     V2S,    "settlement",       "settlement",  null],
+  "settlement_not_readable":         [U7R,   P,       U7V,    "receipt",          "none",        "settlement"],
+  "split-gross-fee-net":             [P,     P,       P,      "receipt",          "receipt",     null],
+  "split-net-stated-as-net":         [P,     P,       P,      "receipt",          "receipt",     null],
+  "split-does-not-add-up":           [P,     U7V,     U7V,    "none",             "none",        "interpretable_amount"],
+  "receipt-amount-differs":          [P,     V2S,     V2S,    "receipt",          "receipt",     null],
+  "receipt-no-amount":               [P,     P,       U7V,    "closed_mandate",   "none",        "executed_amount"],
+  "receipt-bare-amount":             [P,     U7V,     U7V,    "none",             "none",        "interpretable_amount"],
+  "receipt-other-currency":          [P,     V2S,     V2S,    "receipt",          "receipt",     null],
+  "s12-over-range-declined":         [P,     P,       P,      null,               null,          null],
+};
+
+describe("profile: AP2, the settled amount (AP2 #424)", () => {
+  const read = r => [r.outcome, r.invariant, r.blame, r.gaps[0]?.need].filter(Boolean).join(" ");
+  test("each bundle's result and amount basis, without and with strictAmount", async () => {
+    const { compareAmount } = await import("../../../interop/ap2/compare.mjs");
+    const got = Object.fromEntries(compareAmount().map(r => [r.id, [read(r.amep.results[0]), read(r.strict.results[0]),
+      r.amep.amounts[0].amount_basis, r.strict.amounts[0].amount_basis, r.strict.amounts[0].amount_gap ?? null]]));
+    assert.deepEqual(got, Object.fromEntries(Object.entries(AMOUNT_EXPECTED).map(([k, v]) => [k, v.slice(1)])));
+  });
+
+  test("the pinned columns: every payment with an executed effect rests on the closed mandate, and no reading moves", async () => {
+    const { amepOf } = await import("../../../interop/ap2/compare.mjs");
+    for (const [file, families] of [["verdicts.json", { sdk: "sdk-bundles.json", synthetic: "bundles.json" }], ["verdicts-checkout.json", { "sdk-checkout": "sdk-bundles-v2.json" }]]) {
+      const pinned = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "interop", "ap2", file), "utf8"));
+      for (const [fam, fx] of Object.entries(families)) {
+        const F = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), "fixtures", "ap2", fx), "utf8"));
+        for (const [name, b] of Object.entries(F.bundles)) {
+          const a = amepOf(analyseBundle(b, F.trust));
+          assert.deepEqual(a.results.map(r => [r.outcome, r.invariant, r.blame]), pinned.families[fam].vectors[name].payments.map(p => [p.outcome, p.invariant, p.blame]), name);
+          for (const m of a.amounts) assert.ok([null, "closed_mandate"].includes(m.amount_basis), `${name}: ${m.amount_basis}`);
+        }
+      }
+    }
+  });
+});
+
 describe("profile: AP2, on bundles produced by AP2's own Python SDK (e1ea56d)", () => {
   const SDK = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), "fixtures", "ap2", "sdk-bundles.json"), "utf8"));
 
