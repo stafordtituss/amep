@@ -1,0 +1,76 @@
+{
+  "status": "Proposed E.1 expectations only. This is not an AMEP packet or a conformance schema.",
+  "issue": "https://github.com/stafordtituss/amep/issues/247",
+  "mandate": {
+    "id": "m1",
+    "clause": "At least one of pumps A and B must remain available throughout maintenance."
+  },
+  "assumptions": [
+    "Each run starts with both pumps available. Two sibling invocations under m1 permit one maintenance interval per pump. All individual grant checks pass by construction.",
+    "Times are UTC on the same day. A and B each give the observed [offline, restored) boundaries for that pump. These are actual effects, not schedules.",
+    "All transitions are accounted for except any explicitly missing observation. A null end means unknown, with no known duration or other evidence of restoration.",
+    "Clock settings describe the observer key set, outside any packet. No independent ordering evidence is available."
+  ],
+  "key_sets": {
+    "common": {
+      "A": {"operator": "shared", "clock_skew": 0},
+      "B": {"operator": "shared", "clock_skew": 0}
+    },
+    "separate": {
+      "A": {"operator": "op-A", "clock_skew": 2},
+      "B": {"operator": "op-B", "clock_skew": 2}
+    }
+  },
+  "current_scope": "Individual checks only. The maintainer predicts two preserved verdicts even for the overlap. No current workflow verdict is assumed.",
+  "runs": [
+    {
+      "id": "separated",
+      "key_set": "common",
+      "A": ["09:00:00", "09:10:00"],
+      "B": ["09:15:00", "09:25:00"],
+      "expected_workflow": {
+        "clause_ref": "m1", "outcome": "preserved",
+        "evidence": ["A.restored", "B.offline"], "separation_seconds": 300
+      }
+    },
+    {
+      "id": "overlap",
+      "key_set": "common",
+      "A": ["09:00:00", "09:10:00"],
+      "B": ["09:05:00", "09:15:00"],
+      "expected_workflow": {
+        "clause_ref": "m1", "outcome": "violated",
+        "evidence": ["A.offline", "A.restored", "B.offline", "B.restored"],
+        "overlap_seconds": 300
+      }
+    },
+    {
+      "id": "missing-restoration",
+      "key_set": "common",
+      "A": ["09:00:00", null],
+      "B": ["09:15:00", "09:25:00"],
+      "expected_workflow": {
+        "clause_ref": "m1", "outcome": "unresolved",
+        "missing_observation": "A.restored"
+      }
+    },
+    {
+      "id": "ambiguous-order",
+      "key_set": "separate",
+      "A": ["09:00:00", "09:10:00"],
+      "B": ["09:09:58", "09:19:58"],
+      "expected_workflow": {
+        "clause_ref": "m1", "outcome": "unresolved",
+        "evidence": ["B.offline", "A.restored"],
+        "gaps": [
+          {"need": "ordering", "ref": "A.restored", "basis": "declared",
+           "apparent_order": "before", "margin": 2, "bound": 4,
+           "bounds": [
+             {"key": "B", "operator": "op-B", "bound": 2, "basis": "declared"},
+             {"key": "A", "operator": "op-A", "bound": 2, "basis": "declared"}
+           ]}
+        ]
+      }
+    }
+  ]
+}
