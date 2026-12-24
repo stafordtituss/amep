@@ -669,6 +669,53 @@ describe("profile: AP2, the settled amount (AP2 #424)", () => {
   });
 });
 
+// The receipt reference form (google-agentic-commerce/AP2#405). Expected results, committed before the profile reads
+// the tag. VoiceScapee's pin: the receipt says which form its `reference` is in, as `reference_form` inside the signed
+// payload (`closed_jwt`, the current #406 definition; `closed_presentation`, the earlier sd_hash-manner text), so a
+// verifier doesn't guess. taheri-h's label `legacy_untagged` marks the try-both reading of an untagged receipt, so it
+// never looks like a tagged pass. Per payment: [AMEP reading, reference label, failed receipt checks, orphan labels].
+const RU = "unresolved I7 receipt";
+const REFERENCE_EXPECTED = {
+  "ref-current-tagged":     ["preserved -", "current",         [], []],
+  "ref-legacy-tagged":      ["preserved -", "legacy_tagged",   [], []],
+  "ref-untagged":           ["preserved -", "legacy_untagged", [], []],
+  // a tag AMEP doesn't know: unknown, naming the tag, never a pass or a failure
+  "ref-unknown-tag":        [RU,            "unknown_form",    [], []],
+  // a tag outside the signed payload (a JWS unprotected header) can be swapped to whichever form matches: unknown
+  "ref-tag-unsigned":       [RU,            "unsigned_tag",    [], []],
+  // untagged and matching neither form: a tampered value and an unnamed form look the same, so unresolved, never violated
+  "ref-untagged-unmatched": [RU,            null,              [], ["untagged_unmatched"]],
+  // a declared form the value doesn't match: a failed AP2 receipt check; AMEP has nobody to convict (as s7, s8)
+  "ref-declared-mismatch":  [RU,            "mismatch",        ["receipt reference matches its declared form (closed_jwt)"], []],
+};
+
+describe("profile: AP2, the receipt reference form (AP2 #405)", () => {
+  const read = r => [r.outcome, r.invariant, r.blame, r.gaps[0]?.need].filter(Boolean).join(" ");
+  test("each bundle's reading, reference label, failed receipt checks and orphans", async () => {
+    const { compareReference } = await import("../../../interop/ap2/compare.mjs");
+    const rows = compareReference();
+    const got = Object.fromEntries(rows.map(r => [r.id, [read(r.amep.results[0]), r.references[0]?.label ?? null, r.receiptChecks, r.orphanLabels]]));
+    assert.deepEqual(got, REFERENCE_EXPECTED);
+    assert.equal(rows.find(r => r.id === "ref-unknown-tag").references[0].tag, "sha3-256:closed_jwt");
+  });
+
+  test("the pinned columns: every receipt there is untagged, and labelled legacy_untagged, and no reading moves", async () => {
+    const { amepOf } = await import("../../../interop/ap2/compare.mjs");
+    const { referenceOf } = await import("../../../interop/ap2/compare.mjs");
+    for (const [file, families] of [["verdicts.json", { sdk: "sdk-bundles.json", synthetic: "bundles.json" }], ["verdicts-checkout.json", { "sdk-checkout": "sdk-bundles-v2.json" }]]) {
+      const pinned = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "interop", "ap2", file), "utf8"));
+      for (const [fam, fx] of Object.entries(families)) {
+        const F = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), "fixtures", "ap2", fx), "utf8"));
+        for (const [name, b] of Object.entries(F.bundles)) {
+          const an = analyseBundle(b, F.trust);
+          assert.deepEqual(amepOf(an).results.map(r => [r.outcome, r.invariant, r.blame]), pinned.families[fam].vectors[name].payments.map(p => [p.outcome, p.invariant, p.blame]), name);
+          for (const p of an.payments) assert.ok([null, "legacy_untagged"].includes(referenceOf(p).label), name);
+        }
+      }
+    }
+  });
+});
+
 describe("profile: AP2, on bundles produced by AP2's own Python SDK (e1ea56d)", () => {
   const SDK = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), "fixtures", "ap2", "sdk-bundles.json"), "utf8"));
 
