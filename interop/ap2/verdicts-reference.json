@@ -1,0 +1,307 @@
+{
+ "format": "amep-ap2-verdicts-1",
+ "verifier": "AMEP ap2 profile (packages/conformance/src/profiles/ap2.mjs) with @stafordtituss/amep from this repository",
+ "note": "One entry per bundle. 'ap2_checks_failed' lists AP2 artifact checks that failed; 'payments' gives AMEP's result per payment, in order, evaluated payment by payment with verifier state carried (spec 10.7). Gaps name the missing record.",
+ "reference_note": "Each payment's 'reference_form' says which form its receipt's reference is in (AP2 #405), from a reference_form tag inside the signed receipt payload: current (closed_jwt), legacy_tagged (closed_presentation), legacy_untagged (no tag: the try-both reading for evidence written before the tag), unknown_form (a tag the profile doesn't know, named), unsigned_tag (a tag outside the signed payload), mismatch (a declared form the value doesn't match: a failed AP2 receipt check, listed in 'receipt_checks_failed'), or null (no receipt bound to the payment). Receipts bound to no payment are listed in 'orphan_receipts' as untagged_unmatched or tagged_unmatched. 'reference_form_of' gives the label of every payment in verdicts.json and verdicts-checkout.json, whose bytes are kept as others pinned them.",
+ "families": {
+  "reference": {
+   "fixture": "packages/conformance/test/fixtures/ap2/reference-bundles.json",
+   "fixture_sha256": "4e71cad98fe69d54b516aece922fe1533a1decb5e1e52db6e3ac7e153e0d94b5",
+   "vectors": {
+    "ref-current-tagged": {
+     "ap2_checks_failed": [],
+     "mapping_problems": [],
+     "payments": [
+      {
+       "payment": 1,
+       "transaction_id": "txn-1",
+       "outcome": "preserved",
+       "invariant": "-",
+       "blame": null,
+       "gaps": [],
+       "reference_form": {
+        "label": "current",
+        "tag": "closed_jwt"
+       }
+      }
+     ],
+     "receipt_checks_failed": [],
+     "orphan_receipts": [],
+     "verdict": {
+      "outcome": "preserved",
+      "invariant": "-"
+     }
+    },
+    "ref-legacy-tagged": {
+     "ap2_checks_failed": [],
+     "mapping_problems": [],
+     "payments": [
+      {
+       "payment": 1,
+       "transaction_id": "txn-1",
+       "outcome": "preserved",
+       "invariant": "-",
+       "blame": null,
+       "gaps": [],
+       "reference_form": {
+        "label": "legacy_tagged",
+        "tag": "closed_presentation"
+       }
+      }
+     ],
+     "receipt_checks_failed": [],
+     "orphan_receipts": [],
+     "verdict": {
+      "outcome": "preserved",
+      "invariant": "-"
+     }
+    },
+    "ref-untagged": {
+     "ap2_checks_failed": [],
+     "mapping_problems": [],
+     "payments": [
+      {
+       "payment": 1,
+       "transaction_id": "txn-1",
+       "outcome": "preserved",
+       "invariant": "-",
+       "blame": null,
+       "gaps": [],
+       "reference_form": {
+        "label": "legacy_untagged"
+       }
+      }
+     ],
+     "receipt_checks_failed": [],
+     "orphan_receipts": [],
+     "verdict": {
+      "outcome": "preserved",
+      "invariant": "-"
+     }
+    },
+    "ref-unknown-tag": {
+     "ap2_checks_failed": [],
+     "mapping_problems": [],
+     "payments": [
+      {
+       "payment": 1,
+       "transaction_id": "txn-1",
+       "outcome": "unresolved",
+       "invariant": "I7",
+       "blame": null,
+       "gaps": [
+        {
+         "need": "receipt",
+         "ref": "i-1"
+        }
+       ],
+       "reference_form": {
+        "label": "unknown_form",
+        "tag": "sha3-256:closed_jwt"
+       }
+      }
+     ],
+     "receipt_checks_failed": [],
+     "orphan_receipts": [],
+     "verdict": {
+      "outcome": "unresolved",
+      "invariant": "I7"
+     }
+    },
+    "ref-tag-unsigned": {
+     "ap2_checks_failed": [],
+     "mapping_problems": [],
+     "payments": [
+      {
+       "payment": 1,
+       "transaction_id": "txn-1",
+       "outcome": "unresolved",
+       "invariant": "I7",
+       "blame": null,
+       "gaps": [
+        {
+         "need": "receipt",
+         "ref": "i-1"
+        }
+       ],
+       "reference_form": {
+        "label": "unsigned_tag",
+        "tag": "closed_jwt"
+       }
+      }
+     ],
+     "receipt_checks_failed": [],
+     "orphan_receipts": [],
+     "verdict": {
+      "outcome": "unresolved",
+      "invariant": "I7"
+     }
+    },
+    "ref-untagged-unmatched": {
+     "ap2_checks_failed": [],
+     "mapping_problems": [],
+     "payments": [
+      {
+       "payment": 1,
+       "transaction_id": "txn-1",
+       "outcome": "unresolved",
+       "invariant": "I7",
+       "blame": null,
+       "gaps": [
+        {
+         "need": "receipt",
+         "ref": "i-1"
+        }
+       ],
+       "reference_form": {
+        "label": null
+       }
+      }
+     ],
+     "receipt_checks_failed": [],
+     "orphan_receipts": [
+      "untagged_unmatched"
+     ],
+     "verdict": {
+      "outcome": "unresolved",
+      "invariant": "I7"
+     }
+    },
+    "ref-declared-mismatch": {
+     "ap2_checks_failed": [],
+     "mapping_problems": [],
+     "payments": [
+      {
+       "payment": 1,
+       "transaction_id": "txn-1",
+       "outcome": "unresolved",
+       "invariant": "I7",
+       "blame": null,
+       "gaps": [
+        {
+         "need": "receipt",
+         "ref": "i-1"
+        }
+       ],
+       "reference_form": {
+        "label": "mismatch",
+        "tag": "closed_jwt"
+       }
+      }
+     ],
+     "receipt_checks_failed": [
+      "receipt reference matches its declared form (closed_jwt)"
+     ],
+     "orphan_receipts": [],
+     "verdict": {
+      "outcome": "unresolved",
+      "invariant": "I7"
+     }
+    }
+   }
+  }
+ },
+ "reference_form_of": {
+  "verdicts.json": {
+   "sdk": {
+    "sdk-within": [
+     "legacy_untagged"
+    ],
+    "sdk-over-range": [
+     "legacy_untagged"
+    ],
+    "sdk-wrong-payee": [
+     "legacy_untagged"
+    ],
+    "sdk-declined": [
+     "legacy_untagged"
+    ],
+    "sdk-lost-receipt": [
+     null
+    ],
+    "sdk-budget": [
+     "legacy_untagged",
+     "legacy_untagged"
+    ],
+    "sdk-issuer-jwt-hash": [
+     "legacy_untagged"
+    ],
+    "sdk-redeemed-twice": [
+     "legacy_untagged"
+    ]
+   },
+   "synthetic": {
+    "s1-within": [
+     "legacy_untagged"
+    ],
+    "s2-over-range": [
+     "legacy_untagged"
+    ],
+    "s3-wrong-payee": [
+     "legacy_untagged"
+    ],
+    "s4-declined": [
+     "legacy_untagged"
+    ],
+    "s5-lost-receipt": [
+     null
+    ],
+    "s6-budget": [
+     "legacy_untagged",
+     "legacy_untagged"
+    ],
+    "s7-receipt-for-another-mandate": [
+     null
+    ],
+    "s8-altered-amount": [
+     "legacy_untagged"
+    ],
+    "s10-redeemed-twice": [
+     "legacy_untagged"
+    ],
+    "s11-redeemed-twice-small": [
+     "legacy_untagged"
+    ],
+    "s9-unknown-then-second": [
+     null,
+     "legacy_untagged"
+    ]
+   }
+  },
+  "verdicts-checkout.json": {
+   "sdk-checkout": {
+    "sdk-within": [
+     "legacy_untagged"
+    ],
+    "sdk-over-range": [
+     "legacy_untagged"
+    ],
+    "sdk-wrong-payee": [
+     "legacy_untagged"
+    ],
+    "sdk-declined": [
+     "legacy_untagged"
+    ],
+    "sdk-lost-receipt": [
+     null
+    ],
+    "sdk-budget": [
+     "legacy_untagged",
+     "legacy_untagged"
+    ],
+    "sdk-issuer-jwt-hash": [
+     "legacy_untagged"
+    ],
+    "sdk-redeemed-twice": [
+     "legacy_untagged"
+    ],
+    "sdk-ref-other-checkout": [
+     "legacy_untagged"
+    ],
+    "sdk-ref-checkout-absent": [
+     "legacy_untagged"
+    ]
+   }
+  }
+ }
+}

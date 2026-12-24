@@ -184,6 +184,28 @@ Conversion is where two checkers start disagreeing about what a value meant. A J
 - Fee recipients are those the processor's signed allocation declares. A processor that declares a stranger as a fee recipient makes that edge part of the gross. The mandate authorizes the gross, fees included, so this is caught only where the gross departs, or where the receipt's split or allocation contradicts the chain.
 - The settlement reader is trusted for which transaction it read; the profile decodes the logs, it doesn't fetch them.
 
+## The receipt reference form (AP2 #405)
+
+AP2 #406 settled on one definition of the receipt `reference`: base64url(SHA-256) of the closed mandate's issuer-signed JWT. The earlier text, the sd_hash manner over the closed presentation, is recognized only in old evidence. VoiceScapee then pinned the next step, and taheri-h added the downgrade angle and the label: the receipt says which form its reference is in, so no verifier has to guess. "Matches no form I know" and "doesn't match the form it declares" are different findings.
+
+**The tag** is `reference_form`, inside the signed receipt payload: `closed_jwt` (current) or `closed_presentation` (the earlier form). Neither the tag nor its values are in AP2's schema yet. Each payment's `reference_form` label (column: [verdicts-reference.json](verdicts-reference.json)):
+
+| Row | Receipt | AMEP | Label |
+|---|---|---|---|
+| `ref-current-tagged` | tagged `closed_jwt`, matches | `preserved` | `current` |
+| `ref-legacy-tagged` | tagged `closed_presentation`, matches | `preserved` | `legacy_tagged` |
+| `ref-untagged` | no tag, matches a known form (try both) | `preserved` | `legacy_untagged` |
+| `ref-unknown-tag` | tagged `sha3-256:closed_jwt`, a form nobody defined | `unresolved` (I7), receipt | `unknown_form`, naming the tag |
+| `ref-tag-unsigned` | the tag sits in an unprotected JWS header | `unresolved` (I7), receipt | `unsigned_tag` |
+| `ref-untagged-unmatched` | no tag, matches neither form | `unresolved` (I7), receipt | orphan, `untagged_unmatched` |
+| `ref-declared-mismatch` | tagged `closed_jwt`, value in the `closed_presentation` form | `unresolved` (I7), receipt; AP2 receipt check fails | `mismatch` |
+
+- **Three labels for a pass.** `current`, `legacy_tagged` and `legacy_untagged` are distinct, so the try-both reading never looks like a tagged pass. taheri-h's `legacy_untagged` rather than plain `legacy`, because a tagged form can become legacy later too.
+- **A tag outside the signed payload counts as no tag on new evidence: unknown.** A tag beside the signature can be swapped to whichever form the value happens to match, which is the downgrade surface taheri-h named.
+- **Untagged and matching neither form is unresolved, never violated.** A tampered value and a form nobody has named yet look the same. That is how `s7` has always read.
+- **A declared form the value doesn't match is a failure, at the AP2-check layer.** It is listed in `receipt_checks_failed`, and AMEP doesn't use the receipt, so the payment is `unresolved` (I7), need `receipt`. Such a receipt can't be told apart from one for another mandate (`s7`) or one altered after signing (`s8`), so AMEP has nobody to convict. The failure lives where `s8`'s does, and the crosswalk keeps the finding (failed check) apart from the disposition (unresolved). An AMEP-level `violated` would need a core rule blaming the party whose record contradicts its own declared form. We're not adding one.
+- **Every receipt in `verdicts.json` and `verdicts-checkout.json` is untagged** and reads `legacy_untagged`, or null where no receipt binds the payment. Those two files keep every byte, and `reference_form_of` in the new file gives the labels. The expected results were committed first, in `packages/conformance/test/conformance.test.mjs`.
+
 ## Findings for AP2
 
 Each was observed in AP2's own code at `e1ea56d`:

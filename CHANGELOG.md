@@ -3,6 +3,13 @@
 Specification drafts, conformance-suite versions and package versions are listed together. Package versions follow PEP 440 (Python) and SemVer (npm).
 
 
+## AP2 profile: the receipt says which reference form it uses (unreleased, no suite change)
+
+From google-agentic-commerce/AP2#405. Thanks to VoiceScapee, who pinned that a receipt should name its reference form rather than leave a verifier to try both, and set out the six rows, with the tag's place inside the signed payload and the untagged-matching-neither case. Thanks also to taheri-h, for the downgrade surface a third form would open and for the label `legacy_untagged`. The expected results were committed first.
+
+- **`reference_form`** inside the signed receipt payload: `closed_jwt` (current, AP2 #406) or `closed_presentation` (the earlier form). Each payment is labelled `current`, `legacy_tagged` or `legacy_untagged`, three distinct labels for a pass. An unknown tag (`unknown_form`, naming it) and a tag outside the signed payload (`unsigned_tag`) are `unresolved`, and so is an untagged receipt matching neither form. A declared form the value doesn't match fails an AP2 receipt check (`mismatch`), and AMEP reads `unresolved` (I7), as for `s7` and `s8`. An AMEP-level `violated` would need a core rule, which isn't added.
+- **Readings:** none of the pinned rows moves. `verdicts.json` and `verdicts-checkout.json` keep every byte; all their receipts are untagged, labelled `legacy_untagged` in the new `interop/ap2/verdicts-reference.json`, with 7 bundles in `reference-bundles.json`.
+
 ## AP2 profile: the settled amount, and an amount that wasn't checked (unreleased, no suite change)
 
 From google-agentic-commerce/AP2#424. Thanks to holistis, who found that AP2's receipts carry no amount and that a verifier which ignores one a receipt does carry passes a wrong amount; to zambodotdev, who split that into two cases, a disclosed amount that differs and one never stated, which must not look the same; to VoiceScapee, for the field shape (minor units as an integer string, currency or asset and network, the source as processor-asserted or chain-observed) and the gross/fee/net row; and to babyblueviper1 (Federico Blanco Sánchez-Llanos), for the settlement case and the five vectors with a real 1.00 USDC payment on Base. Before this, the AP2 profile took every executed amount from the closed mandate: a receipt stating 99999.00 against a 199.00 mandate read `preserved`, and nothing in `verdicts.json` showed that no amount had been checked. The expected results were committed first, in `packages/conformance/test/conformance.test.mjs`.
