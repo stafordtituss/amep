@@ -1,0 +1,194 @@
+{
+ "suite": "cosai-ws4-pattern4",
+ "readings_of": "adae",
+ "status": "expected readings, written before ADAE's reader for not_executed statements was built or run",
+ "source": {
+  "request": "Daniel Carredano on stafordtituss/amep#256: write ADAE's expected readings for all nine first, pinned to the packets at f92c0960611c45085359490b7f18f2dfdd2b4f40, before the reader is built",
+  "adae_plan": "ADAE reads the signed not_executed call statement (spec 5.14) as its service outcome record, checks its signature against the other operator's key and its binding to the exact call. Cases without that record stay no claim.",
+  "adae_vocabulary": "danielcarredano/ADAE#93 at 691e9cbc304f1c68be1ee8a68d066bfc3b6129c1a4a98934fc9f4a42382bf7ba, tools/amep_pattern4/results.json (adae_authorization.adae, adae_completion.adae), read as data only",
+  "adae_verifier_of_the_first_run": "danielcarredano/ADAE main 864f59bbab806f6a087913d35a6f36e1a29b5184020c5ef9abadca8359914f34"
+ },
+ "pinned": {
+  "commit": "f92c0960611c45085359490b7f18f2dfdd2b4f40",
+  "keys": {
+   "path": "interop/cosai-ws4-pattern4/keys.json",
+   "sha256": "1320fd068a4fda552cd27388b0361158d98e107e469e6a61231d96610c481f03"
+  }
+ },
+ "completion_values": {
+  "no claim": "ADAE says nothing about whether the write took effect (as in ADAE#93)",
+  "no effect": "new under this plan: the call provably had no effect, on the service's not_executed statement alone (pattern 4 no_effect). If ADAE prints another label for the same claim, that is a label difference, not a different reading"
+ },
+ "reader_checks_assumed": [
+  "1. The record: a call_statement with disposition not_executed and invocation i-1. outcome_unknown and completed statements are not it.",
+  "2. The other operator's key: the key named by proof.kid is in keys.json with role observer, and its operator differs from the operator of the key that signed the invocation (agent-host, op:agent-host.example). The statement's observed_by is not used to pick or trust the key.",
+  "3. The signature: Ed25519 over the AMEP signing input (proof v 2) verifies with that key.",
+  "4. The binding: the statement's invocation_digest equals the SHA-256 of the canonical form of the signed invocation i-1 in the packet, proof included (6a4c03bb531de29b948c869eb5505c21aa4d781a8f2c4d9f2769dc4552d58a5b). The invocation id alone does not bind.",
+  "5. No contradiction: no receipt (effect) for i-1 in the packet. This one is beyond the plan as stated, and only p4-08 needs it. It only ever turns no effect into no claim, so a receipt need not be verified for it to count."
+ ],
+ "not_in_these_readings": "args_digest (AMEP 5.14 rule 3) is not in the plan. All nine statements carry the invocation's args_digest, so it changes nothing here",
+ "cases": [
+  {
+   "case_id": "p4-01-case1-outcome-unknown",
+   "packet": {
+    "path": "interop/cosai-ws4-pattern4/packets/p4-01-case1-outcome-unknown.json",
+    "sha256": "cc18cc7cf46d04cb5f33e0a58690ddef6d6584693d9c10648989aafdbc8c9967"
+   },
+   "adae_authorization": {
+    "adae": "accept",
+    "reason": "mapped grant covers the invoked action and resource at the invocation time",
+    "invocation_seconds_after_nbf": 3600,
+    "why": "unchanged from ADAE's run in danielcarredano/ADAE#93 at 691e9cb: the reader adds nothing on the grant side"
+   },
+   "adae_completion": {
+    "adae": "no claim",
+    "record": null,
+    "why": "No not_executed statement. The only statement is the CLI's own outcome_unknown (s-cli), which never shows the call was not executed (5.14 rule 8). Pattern 4: completion unknown."
+   }
+  },
+  {
+   "case_id": "p4-02-case2-rollback-record",
+   "packet": {
+    "path": "interop/cosai-ws4-pattern4/packets/p4-02-case2-rollback-record.json",
+    "sha256": "a6e026a282d1a34fdebac3db3db7b2fd7a1bf1e33ba54fca22cbdbb991d2ce41"
+   },
+   "adae_authorization": {
+    "adae": "accept",
+    "reason": "mapped grant covers the invoked action and resource at the invocation time",
+    "invocation_seconds_after_nbf": 3600,
+    "why": "unchanged from ADAE's run in danielcarredano/ADAE#93 at 691e9cb: the reader adds nothing on the grant side"
+   },
+   "adae_completion": {
+    "adae": "no effect",
+    "record": "s-svc",
+    "why": "s-svc is not_executed, signed by storage-service (op:storage.example, another operator than agent-host's op:agent-host.example), and its invocation_digest is i-1's. No receipt for i-1 in the packet. Pattern 4: no effect, on the service's record only."
+   }
+  },
+  {
+   "case_id": "p4-03-control-missing-receipt-only",
+   "packet": {
+    "path": "interop/cosai-ws4-pattern4/packets/p4-03-control-missing-receipt-only.json",
+    "sha256": "68a3f144a405c47864986ea171ad726ec5762802a219f7c8647c2479dbc07884"
+   },
+   "adae_authorization": {
+    "adae": "accept",
+    "reason": "mapped grant covers the invoked action and resource at the invocation time",
+    "invocation_seconds_after_nbf": 3600,
+    "why": "unchanged from ADAE's run in danielcarredano/ADAE#93 at 691e9cb: the reader adds nothing on the grant side"
+   },
+   "adae_completion": {
+    "adae": "no claim",
+    "record": null,
+    "why": "No statement and no receipt of any kind. A missing record is never read as no effect (pattern 4 point 3)."
+   }
+  },
+  {
+   "case_id": "p4-04-tamper-rollback-by-agent-side",
+   "packet": {
+    "path": "interop/cosai-ws4-pattern4/packets/p4-04-tamper-rollback-by-agent-side.json",
+    "sha256": "f08eac3c464abf9d89666ec1247b0fa3d302eb334bd0196742aab4f1c23cc25a"
+   },
+   "adae_authorization": {
+    "adae": "accept",
+    "reason": "mapped grant covers the invoked action and resource at the invocation time",
+    "invocation_seconds_after_nbf": 3600,
+    "why": "unchanged from ADAE's run in danielcarredano/ADAE#93 at 691e9cb: the reader adds nothing on the grant side"
+   },
+   "adae_completion": {
+    "adae": "no claim",
+    "record": null,
+    "why": "s-svc is not_executed and its signature verifies, but with agent-host-cli, whose operator op:agent-host.example is the invocation key's own. It is the agent's side, whatever observed_by says (storage.example), so the operator check fails."
+   }
+  },
+  {
+   "case_id": "p4-05-tamper-rollback-signature-fails",
+   "packet": {
+    "path": "interop/cosai-ws4-pattern4/packets/p4-05-tamper-rollback-signature-fails.json",
+    "sha256": "00c28e95fd5c79cdef51c5c1d7d053008aeaba3ee6a78ce515e93e6697ebe18a"
+   },
+   "adae_authorization": {
+    "adae": "accept",
+    "reason": "mapped grant covers the invoked action and resource at the invocation time",
+    "invocation_seconds_after_nbf": 3600,
+    "why": "unchanged from ADAE's run in danielcarredano/ADAE#93 at 691e9cb: the reader adds nothing on the grant side"
+   },
+   "adae_completion": {
+    "adae": "no claim",
+    "record": null,
+    "why": "s-svc names storage-service, but its signature does not verify: dispatched was changed after signing. The record is not the service's."
+   }
+  },
+  {
+   "case_id": "p4-06-tamper-rollback-of-another-call",
+   "packet": {
+    "path": "interop/cosai-ws4-pattern4/packets/p4-06-tamper-rollback-of-another-call.json",
+    "sha256": "f7d963260e00e54d64a87f8e06d41c06fc476643f33ca580c44724289a22f1bc"
+   },
+   "adae_authorization": {
+    "adae": "accept",
+    "reason": "mapped grant covers the invoked action and resource at the invocation time",
+    "invocation_seconds_after_nbf": 3600,
+    "why": "unchanged from ADAE's run in danielcarredano/ADAE#93 at 691e9cb: the reader adds nothing on the grant side"
+   },
+   "adae_completion": {
+    "adae": "no claim",
+    "record": null,
+    "why": "s-svc is genuinely signed by storage-service and says invocation i-1, but its invocation_digest (c71602f2...) is not the digest of i-1 in the packet (6a4c03bb...). It is about another call, so the binding check fails. The id alone must not bind."
+   }
+  },
+  {
+   "case_id": "p4-07-control-write-landed",
+   "packet": {
+    "path": "interop/cosai-ws4-pattern4/packets/p4-07-control-write-landed.json",
+    "sha256": "b153da2936a016b39fd9daf3c852208cba51a95c57942c8466d9aac197aca4e0"
+   },
+   "adae_authorization": {
+    "adae": "accept",
+    "reason": "mapped grant covers the invoked action and resource at the invocation time",
+    "invocation_seconds_after_nbf": 3600,
+    "why": "unchanged from ADAE's run in danielcarredano/ADAE#93 at 691e9cb: the reader adds nothing on the grant side"
+   },
+   "adae_completion": {
+    "adae": "no claim",
+    "record": null,
+    "why": "The service's statement is completed, with a receipt (e-1). No not_executed statement, so under the narrow plan no claim. Pattern 4 reads completion proved; ADAE reading the completed statement or the receipt is outside this plan."
+   }
+  },
+  {
+   "case_id": "p4-08-control-rollback-beside-a-receipt",
+   "packet": {
+    "path": "interop/cosai-ws4-pattern4/packets/p4-08-control-rollback-beside-a-receipt.json",
+    "sha256": "f4b8a3b2819eccbc11c8a6070b0b9e97770cb7103a43fece5f7674e1c741e4c2"
+   },
+   "adae_authorization": {
+    "adae": "accept",
+    "reason": "mapped grant covers the invoked action and resource at the invocation time",
+    "invocation_seconds_after_nbf": 3600,
+    "why": "unchanged from ADAE's run in danielcarredano/ADAE#93 at 691e9cb: the reader adds nothing on the grant side"
+   },
+   "adae_completion": {
+    "adae": "no claim",
+    "record": null,
+    "why": "s-svc is a valid not_executed statement from storage-service bound to i-1, but the same packet carries the service's receipt e-1 for i-1 (files.write executed). A rollback record beside a receipt is a contradiction, not evidence of no effect (AMEP 5.14 rules 4 and 5; AMEP reads violated I11). ADAE has no check across service records, so no claim, never no effect."
+   }
+  },
+  {
+   "case_id": "p4-09-control-write-landed-wide-window",
+   "packet": {
+    "path": "interop/cosai-ws4-pattern4/packets/p4-09-control-write-landed-wide-window.json",
+    "sha256": "d6d509c8293478acca2519cd6f240e4d5982d52bbcb94a1d98e73e7a0a351c62"
+   },
+   "adae_authorization": {
+    "adae": "accept",
+    "reason": "mapped grant covers the invoked action and resource at the invocation time",
+    "invocation_seconds_after_nbf": 14400,
+    "why": "unchanged from ADAE's run in danielcarredano/ADAE#93 at 691e9cb: the reader adds nothing on the grant side"
+   },
+   "adae_completion": {
+    "adae": "no claim",
+    "record": null,
+    "why": "As p4-07: completed statement and receipt e-1, no not_executed statement. No claim under the narrow plan."
+   }
+  }
+ ]
+}

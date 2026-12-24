@@ -50,6 +50,24 @@ Every case was run on the Python package CLI, the JavaScript package CLI and the
 - **"Authoritative" means another operator.** AMEP checks that the rollback record is signed by a key whose operator isn't the agent host's (I10), with the observer role. It doesn't check that the operator is *the* storage service: that's the key set's provenance.
 - **The exit code and the model message** aren't represented at all. They can't change a verdict here, which is what the pattern says, but no vector shows a verifier refusing them, because AMEP has no record that could carry them.
 
+## ADAE's expected readings
+
+Daniel ran the nine packets through ADAE (danielcarredano/ADAE#93 at `691e9cb`): the grant accepted in all nine, and no claim on completion in all nine, since ADAE had no record for the service's outcome. He then planned a narrow reader: ADAE reads the service's signed `not_executed` call statement (spec 5.14), checks its signature against the other operator's key and its binding to the exact call, and makes no claim without it. `adae-expected.json` holds ADAE's expected readings under that plan, written before the reader was built, pinned to the packets and `keys.json` at `f92c0960611c45085359490b7f18f2dfdd2b4f40` by path and SHA-256. It also lists the checks the readings assume.
+
+| Case | ADAE grant | ADAE completion | Why |
+|---|---|---|---|
+| p4-01 | accept | no claim | only the CLI's `outcome_unknown` |
+| p4-02 | accept | **no effect** | `not_executed` from storage-service, another operator, bound to i-1, no receipt |
+| p4-03 | accept | no claim | no record at all |
+| p4-04 | accept | no claim | signed by the agent host's own operator, whatever `observed_by` says |
+| p4-05 | accept | no claim | signature fails |
+| p4-06 | accept | no claim | bound to another call: the id says i-1, the digest doesn't |
+| p4-07 | accept | no claim | `completed` and a receipt, no `not_executed` |
+| p4-08 | accept | no claim | `not_executed` beside a receipt for the same call is a contradiction, not no effect |
+| p4-09 | accept | no claim | as p4-07 |
+
+The grant readings are ADAE's from #93, unchanged. p4-08 needs one check beyond the plan as stated: no receipt for the call in the packet. Read on the `not_executed` statement alone, p4-08 would come out no effect.
+
 ## Run it
 
 ```
