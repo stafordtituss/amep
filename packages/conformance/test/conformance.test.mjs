@@ -685,9 +685,25 @@ const REFERENCE_EXPECTED = {
   "ref-tag-unsigned":       [RU,            "unsigned_tag",    [], []],
   // untagged and matching neither form: a tampered value and an unnamed form look the same, so unresolved, never violated
   "ref-untagged-unmatched": [RU,            null,              [], ["untagged_unmatched"]],
-  // a declared form the value doesn't match: a failed AP2 receipt check; AMEP has nobody to convict (as s7, s8)
+  // A declared form the value doesn't match, while the value is THIS closed mandate's under the other known form: the
+  // processor's own signed record contradicts itself, and the digest leaves no doubt which payment it is about. Profile
+  // reading today: a failed AP2 receipt check, receipt not used, unresolved (I7). Proposed with a core rule (see
+  // REFERENCE_PROPOSED): violated (I7), blamed on the server, the signer's own signed contradiction (spec 10.2.1, 10.7.1).
   "ref-declared-mismatch":  [RU,            "mismatch",        ["receipt reference matches its declared form (closed_jwt)"], []],
+  // The receipt names this closed mandate's transaction_id and its reference binds it too: a control.
+  "ref-anchored-and-bound": ["preserved -", "legacy_untagged", [], []],
+  // The receipt names this closed mandate's transaction_id, but its reference binds no closed mandate in the evidence.
+  // A transaction_id is the checkout's hash and is shared by every closed mandate made for that checkout (a retry, a
+  // changed amount), so this is a genuine receipt for another authorization, presented beside this one: whether this
+  // payment executed is not established. Spec 5.14 rule 2 ("not evidence for that invocation") and p4-06: unresolved.
+  "ref-anchored-other-mandate": [RU,        "anchored_elsewhere", [], []],
+  // The reference binds this closed mandate, but the transaction_id the receipt names is another: the processor's signed
+  // record contradicts itself, as in ref-declared-mismatch. Today unresolved; proposed violated (I7), server.
+  "ref-anchored-id-mismatch": [RU,          "id_mismatch",     ["receipt transaction_id is the closed mandate's (txn-9)"], []],
 };
+// What the two signed-contradiction rows would read with the core rule proposed in interop/ap2/README.md ("A receipt
+// that contradicts itself"). Not asserted: core doesn't have the rule. Every other row reads as above in both.
+const REFERENCE_PROPOSED = { "ref-declared-mismatch": "violated I7 server", "ref-anchored-id-mismatch": "violated I7 server" };
 
 describe("profile: AP2, the receipt reference form (AP2 #405)", () => {
   const read = r => [r.outcome, r.invariant, r.blame, r.gaps[0]?.need].filter(Boolean).join(" ");
@@ -697,6 +713,8 @@ describe("profile: AP2, the receipt reference form (AP2 #405)", () => {
     const got = Object.fromEntries(rows.map(r => [r.id, [read(r.amep.results[0]), r.references[0]?.label ?? null, r.receiptChecks, r.orphanLabels]]));
     assert.deepEqual(got, REFERENCE_EXPECTED);
     assert.equal(rows.find(r => r.id === "ref-unknown-tag").references[0].tag, "sha3-256:closed_jwt");
+    // the proposal concerns only the rows the profile marks as the processor's own contradiction
+    for (const id of Object.keys(REFERENCE_PROPOSED)) assert.ok(["mismatch", "id_mismatch"].includes(got[id][1]), id);
   });
 
   test("the pinned columns: every receipt there is untagged, and labelled legacy_untagged, and no reading moves", async () => {
