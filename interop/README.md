@@ -54,6 +54,7 @@ Each entry says whether its data is **synthetic** (constructed for the example),
 | Example | What it shows | Data |
 |---|---|---|
 | [scitt/sag-ctr-trust-withdrawal](scitt/sag-ctr-trust-withdrawal/) | A live SAG-CTR Trust Withdrawal: deployments before, during and after it, judged on the time the withdrawal took effect. A joint SCITT test case with Dick Brooks and Steven Mih, published with consent. | real withdrawal, constructed deployments |
+| [scitt/sebbi-anchored](scitt/sebbi-anchored/) | sebbi.pro's anchored receipt as time evidence: an adapter that turns its Bitcoin anchor into a not-after bound, the cases it decides, and what the spec lacks to take it directly. | real anchored receipt, constructed actions |
 | [in-toto](in-toto/) | Signed verdicts as an attestation predicate, and completeness from Observed Effect records | Observed Effect corpus vectors |
 
 ## By standard or framework

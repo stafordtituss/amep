@@ -1,0 +1,108 @@
+# SAG-CTR | iSoluce reading | 20 December 2026
+
+Fixed inputs from https://github.com/stafordtituss/amep/tree/090231200418a36664bd63c2c2eba937c4aa1a79/interop/scitt/as-of-t-sebbi . The file anchored-receipt.json (SHA-256 659fcec4243f87dfa35a5961882c17d85287f1c1dab03d996a68660b11a7a57f) included answers. Only the T field was extracted from those rows. The verdicts and AMEP reader were not consulted. The rule was known. This is a separate recomputation after publication of the bundle, not a pre-reveal commitment. AI assistance was used.
+
+Use Python 3.12 with requirements.txt, then run sha256sum -c SHA256SUMS and python read.py with assertions enabled in this directory. The supplied inputs.json omits the answers array. The four timestamps are explicit in read.py. Re-fetch the two headers from https://mempool.space/api/block/000000000000000000016369adcafa064c0dc61f234896d5f0c4edf88a3f17f7/header and the same path on blockstream.info. The key set matched https://sebbi.pro/.well-known/scitt-keys when fetched.
+
+The working construction used Python json.dumps(sort_keys=True) with default separators and the 64 lowercase hexadecimal characters as the Merkle leaf content after the zero prefix. The 32 raw bytes did not give this batch root. The accepted time is conditional on the policy in this packet and on the supplied chain view. Header agreement is not full Bitcoin node validation. The script does not check historical key authority, the issuer signature, consistency to the current view, absence of forks, or an exact registration time. An early not_established is not evidence of absence.
+
+To reproduce from the public directory, download receipt.cose, sebbi-scitt-keys.cbor and anchored-receipt.json. Save the two 160-character header hex strings as mempool.space.header and blockstream.info.header. Strip the answer field as follows before running the reader.
+
+import json
+a=json.load(open("anchored-receipt.json"))
+a.pop("answers")
+json.dump(a,open("inputs.json","w"),sort_keys=True)
+
+------ requirements.txt ------
+cbor2==6.3.0
+cffi==2.1.1
+cryptography==51.0.1
+opentimestamps==0.5.0
+pycparser==3.12
+pycryptodomex==3.24.2
+python-bitcoinlib==0.12.2
+------ SHA256SUMS ------
+4ba0a2ed5076114a03b72977bb323a81492ed4a9f3e0b130beff769bebc87f3e  read.py
+4d4a0afe5f03e1cb5450294a53d23429e6a4a1b991d018248179dbf23f21cc68  inputs.json
+e3c4fc1851bbd281ed96c1fbac69e1e13fe9e173aff335331c98610b188f5d1d  receipt.cose
+0238538aa42c7c15729e1f1036254de576ee9fe4a5b924ca6fe64e2ff8f25217  blockstream.info.header
+0238538aa42c7c15729e1f1036254de576ee9fe4a5b924ca6fe64e2ff8f25217  mempool.space.header
+36a0fcad25faa2cc8dd0387256bcb4d5964a9e9803d997ed1e38a08867a3d902  sebbi-scitt-keys.cbor
+aa1a4b687c1271b66a75e8f7e888548acabc67031cfc9394bfb3ba581199b9b2  output
+5cb8f187bb57353d83ad701ce9b0020bfc6b1a4a88ba8e69cdfc473ed7577724  requirements.txt
+------ read.py ------
+"""SAG-CTR fixed example only. No verdict fields consumed."""
+import json,base64,hashlib,cbor2,datetime as dt
+from pathlib import Path
+from opentimestamps.core.timestamp import DetachedTimestampFile
+from opentimestamps.core.serialize import BytesDeserializationContext as C
+from opentimestamps.core.notary import BitcoinBlockHeaderAttestation
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+from cryptography.exceptions import InvalidSignature
+def h(b):return hashlib.sha256(b).digest()
+def be(n):return n.to_bytes(8,'big')
+def index_height(index):
+    pos = index + 1
+    while pos & (pos + 1):
+        highest_bit = 1 << (pos.bit_length() - 1)
+        pos -= highest_bit - 1
+    return pos.bit_length() - 1
+a=json.loads(Path('inputs.json').read_text())
+b=a['chain_block'];f=a['forever_proof'];x=b['result']
+s=base64.b64decode(a['statement_cose_base64'])
+assert h(s).hex()==a['entry_id']==x['entry_id']
+rc=Path('receipt.cose').read_bytes()
+assert rc==base64.b64decode(a['receipt']['cose_base64'])
+p,u,m,signature=cbor2.loads(rc).value
+key,=cbor2.loads(Path('sebbi-scitt-keys.cbor').read_bytes())
+assert cbor2.loads(p)[4]==key[2] and m is None and cbor2.loads(p)[395]==3
+k=Ed25519PublicKey.from_public_bytes(key[-2])
+i,path=cbor2.loads(u[396][-1][0])
+assert i==x['mmr_index']==a['receipt']['mmr_index'] and index_height(i)==0
+root=h(b'\0'+be(i+1)+h(b'')+h(s))
+assert root.hex()==x['leaf_sha256']==a['receipt']['leaf_hex']
+for g,z in enumerate(path):
+ assert len(z)==32
+ if index_height(i+1)>g:
+  i+=1;root=h(be(i+1)+z+root)
+ else:
+  i+=2<<g;root=h(be(i+1)+root+z)
+tbs=cbor2.dumps(['Signature1',p,b'',root])
+k.verify(signature,tbs)
+try:k.verify(signature,tbs[:-1]+bytes([tbs[-1]^1]))
+except InvalidSignature:pass
+else:raise ValueError('control failed')
+print('service receipt OK, altered peak rejected',root.hex())
+audit=h(json.dumps({n:b[n] for n in ('prev_hash','ts','event','result')},sort_keys=True).encode())
+assert audit.hex()==b['audit_hash']==f['leaf']
+def batch(d):
+ tree=f['merkle'];i,n=tree['index'],tree['tree_size']-1
+ for z in tree['path']:
+  other=bytes.fromhex(z)
+  if i&1 or i==n:
+   d=h(b'\1'+other+d)
+   while i and not i&1:i>>=1;n>>=1
+  else:d=h(b'\1'+d+other)
+  i>>=1;n>>=1
+ assert n==0
+ return d
+v=batch(h(b'\0'+audit.hex().encode()))
+assert v.hex()==f['merkle']['root']==f['batch']['root'],v.hex()
+assert batch(h(b'\0'+h(audit).hex().encode()))!=v
+stamp=DetachedTimestampFile.deserialize(C(base64.b64decode(f['bitcoin']['proof_ots_base64'])))
+assert stamp.file_digest==v
+head,alt=[bytes.fromhex(Path(t+'.header').read_text()) for t in ('mempool.space','blockstream.info')]
+assert head==alt and len(head)==80 and h(h(head))[::-1].hex()==a['anchor']['bitcoin_block_hash']
+assert any(isinstance(att,BitcoinBlockHeaderAttestation) and att.height==979731 and msg==head[36:68] for msg,att in stamp.timestamp.all_attestations())
+B=int.from_bytes(head[68:72],'little')
+print('audit record, batch path, OTS and header OK',dt.datetime.fromtimestamp(B,dt.timezone.utc))
+for ts in ['2026-12-11T21:00:00Z','2026-12-11T21:30:00Z','2026-12-12T01:08:00Z','2026-12-12T01:09:00Z']:
+ d=int(dt.datetime.fromisoformat(ts).timestamp())-B
+ print(ts,d,'held_at_T' if d>=7200 else 'not_established' if d<=-7200 else 'undecidable')
+------ output ------
+service receipt OK, altered peak rejected 87942fecccc9fb5d07023bd2521187b1ace74652598a51a53445dddf945c5749
+audit record, batch path, OTS and header OK 2026-12-11 23:08:17+00:00
+2026-12-11T21:00:00Z -7697 not_established
+2026-12-11T21:30:00Z -5897 undecidable
+2026-12-12T01:08:00Z 7183 undecidable
+2026-12-12T01:09:00Z 7243 held_at_T
