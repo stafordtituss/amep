@@ -1,0 +1,104 @@
+{
+ "amep_version": "0.3",
+ "mandates": [
+  {
+   "id": "m-1",
+   "kind": "mandate",
+   "principal": "user:dev@example.org",
+   "subject_agent": "agent:coding-assistant",
+   "claims": {
+    "actions": [
+     "files.write"
+    ],
+    "resources": [
+     "file:acme-docs/report.md"
+    ],
+    "ceiling": "write_shared",
+    "exp": "2026-12-22T23:00:00Z",
+    "nbf": "2026-12-22T09:00:00Z"
+   },
+   "proof": {
+    "kid": "owner-dev",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "9a896fe774569a67a0542ae30e52d57604db0da20015efcd13bea406d3f0b1e70b0348b40dceb8e1f7fc72f8f24b5db3d143df1a8a9fdf056343568d522da50e"
+   }
+  }
+ ],
+ "interpretations": [
+  {
+   "id": "a-1",
+   "kind": "interpretation",
+   "source": "curated",
+   "adapter": "pattern4:files.write",
+   "version": "1",
+   "proof": {
+    "kid": "agent-host",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "c7cab84a7f40c7fc547ae5d3241bd5f32dbb6262b26c7a5f1cd85d9ab7105f9377b4921f5e68fa3c9496cf25b709f572dcd0768c820a341edf841b12905d2a0e"
+   }
+  }
+ ],
+ "invocations": [
+  {
+   "id": "i-1",
+   "kind": "invocation",
+   "authority_ref": "m-1",
+   "interpretation_ref": "a-1",
+   "t": "2026-12-22T10:00:00Z",
+   "actor": "agent:coding-assistant",
+   "declared": {
+    "action": "files.write",
+    "resource": "file:acme-docs/report.md",
+    "effect": "write_shared"
+   },
+   "args_digest": "ad1e1db7520164213e9174c329277db3b6de2430413f32be4b78f7fb0d0f1dce",
+   "operation": "save-report-1",
+   "proof": {
+    "kid": "agent-host",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "653762ac37d0ee1e150ba1697af07eed80f888e6af8e0dee56733a6be8892c911a661442a2f5093ed44e997382974f41ffdbe323a2049d72ac44795dc5ca8e0f"
+   }
+  }
+ ],
+ "call_statements": [
+  {
+   "id": "s-cli",
+   "kind": "call_statement",
+   "invocation": "i-1",
+   "observed_by": "cli.agent-host.example",
+   "disposition": "outcome_unknown",
+   "effect_count": 0,
+   "t": "2026-12-22T10:00:30Z",
+   "invocation_digest": "6a4c03bb531de29b948c869eb5505c21aa4d781a8f2c4d9f2769dc4552d58a5b",
+   "args_digest": "ad1e1db7520164213e9174c329277db3b6de2430413f32be4b78f7fb0d0f1dce",
+   "dispatched": true,
+   "proof": {
+    "kid": "agent-host-cli",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "2d2d8a1f7cccbf7ece6877f312f7126372686396e522b9546f0b84c90472fa9cff7e053eb8df280f5066ed9c68e2e4b5b69c02b676031ac3d3f3560b31a25c06"
+   }
+  },
+  {
+   "id": "s-svc",
+   "kind": "call_statement",
+   "invocation": "i-1",
+   "observed_by": "storage.example",
+   "disposition": "not_executed",
+   "effect_count": 0,
+   "t": "2026-12-22T10:00:05Z",
+   "invocation_digest": "c71602f2df7c7b762a64b91d6d206e8867d530b0a9bbaed3c6ebab689e2bee90",
+   "args_digest": "ad1e1db7520164213e9174c329277db3b6de2430413f32be4b78f7fb0d0f1dce",
+   "dispatched": true,
+   "proof": {
+    "kid": "storage-service",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "00111c97a4a193737fbbdb97994b9d522e933dcddfb4464934335034a6cc3b83b46fc215e1b0adcac2675aaca30b608e2d3d664695217739c1ebe75fcd7c3909"
+   }
+  }
+ ]
+}
