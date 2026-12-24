@@ -8,13 +8,14 @@ From Kai Karlstrom's and Muntaser Syed's rows on the W3C public-agent-identity l
 
 The fix is opt-in. A grant asks for it with a claim member, `approval_order: "witnessed"`, strictest over the chain. Since it is a claim member, every verifier built before it fails closed on it today (Section 16: `unresolved` (I7), need `verifier_support`), so nothing deployed reads a grant that asks for witnessed order as `preserved`.
 
-- **O1.** Under `approval_order: "witnessed"`, in an AMEP 0.3 packet, an approval the call relies on counts only if a party other than the approver and the actor shows it existed before the call:
-  - a timestamp (5.12.8) of the **complete signed** approval's digest, from a key of neither party's operator, whose `t + accuracy` is before the call's earliest time. That is the earliest of the invocation's `t` and the `t` of every verified receipt and call statement for the call, each less its key's clock skew, so a host can't make the approval look earlier by dating the call late;
-  - or the server's verified call statement or receipt carries `approval_digest`, the complete approval's digest: the server saw that exact approval with the call.
+- **O1.** Under `approval_order: "witnessed"`, in an AMEP 0.3 packet, an approval the call relies on counts only if a party other than the approver and the actor shows it existed before the call. Two ways, in this order:
+  - the server's verified call statement or receipt carries `approval_digest`, the complete signed approval's digest. The server saw that exact approval with the call, so it existed when the call reached the server. This needs no clock at all, and it's the stronger of the two, as Michael Barbosa put it on the list;
+  - or a timestamp (5.12.8) of the **complete signed** approval's digest, from a key of neither party's operator, whose `t + accuracy` is before the call's earliest time. That is the earliest of the invocation's `t` and the `t` of every verified receipt and call statement for the call, each less its key's clock skew, so a host can't make the approval look earlier by dating the call late.
   
-  Otherwise `unresolved` (I7), need `proof_of_existence`, cause `approval_order`. A seal over the unsigned body (O07, Muntaser's control) shows only that the body existed, not the signature, so it doesn't count.
+  Otherwise `unresolved` (I7), need `proof_of_existence`, cause `approval_order`. A seal over the unsigned body (O07, Muntaser's control) shows only that the body existed, not the signature, so it doesn't count. Where the server records the digest, a late seal changes nothing (O17).
 - **O2.** A server record whose `approval_digest` names a different approval: `unresolved` (I7), need `approval`, as for the host's `approval_digest`. Not `violated`: another digest can be another approval or the same approval signed again, and the packet doesn't show which. It applies whether or not the grant asks for witnessed order (O12), but `approval_digest` on receipts and statements is new, so no earlier packet has it.
 - **O3.** `approval_order` in an unversioned packet, or with a value other than `"witnessed"`: `unresolved` (I7), need `well_formed_evidence`.
+- **O4.** A timestamp may omit `accuracy` (5.12.8). Then the accuracy the key set declares for that time-stamping key applies; with neither, the timestamp bounds nothing. Under O1 that gives `unresolved` (I7), need `proof_of_existence`, cause `accuracy_unknown` (O18), and a key that declares an accuracy is enough (O19). This is Michael Barbosa's note on the list: DEUSPROOF's `check.py` compares the two times with no margin, and the token states no accuracy. Today a timestamp without `accuracy` is malformed, so both read `well_formed_packet`.
 
 Muntaser's key-retired pair (O13, O14) reads the same with or without O: an approver key retired after the call needs proof the approval existed before the end (12.4.1), and only a seal of the complete approval gives it.
 
@@ -36,6 +37,9 @@ Muntaser's key-retired pair (O13, O14) reads the same with or without O: an appr
 | O14 | approver key retired after the call, only the body sealed | unresolved (I7), `verifier_support` | unresolved (I7), `proof_of_existence` |
 | O15 | `approval_order` in an unversioned packet | preserved | unresolved (I7), `well_formed_evidence` |
 | O16 | an `approval_order` other than `witnessed` | unresolved (I7), `verifier_support` | unresolved (I7), `well_formed_evidence` |
+| O17 | the server records the approval's digest, and the only seal is after the call | unresolved (I7), `verifier_support` | preserved |
+| O18 | a seal that states no accuracy, from a key that declares none (Michael) | unresolved (I7), `well_formed_packet` | unresolved (I7), `proof_of_existence`, `accuracy_unknown` |
+| O19 | a seal that states no accuracy, from a key that declares one | unresolved (I7), `well_formed_packet` | preserved |
 
 ## K: an effect timed before its approval (#264)
 
