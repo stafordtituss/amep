@@ -3,6 +3,9 @@
 // implementation can join on vector name and diff.
 //   interop/ap2/verdicts.json           the first families (sdk, synthetic): pinned by others, kept byte-stable
 //   interop/ap2/verdicts-checkout.json  the SDK family with checkouts and payment.reference (make_sdk_bundles_v2.py)
+//   interop/ap2/verdicts-amount.json    the settled amount (AP2 #424): each payment's result as above and under the strict
+//                                       amount reading, with its amount basis; and the amount basis of every payment in
+//                                       the two files above, which keep their bytes
 //
 // Run from the repo root:  node interop/ap2/verdicts.mjs            (rewrite both)
 //                          node interop/ap2/verdicts.mjs --check    (exit 1 if either is out of date)
@@ -11,36 +14,47 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { analyseBundle } from "../../packages/conformance/src/profiles/ap2.mjs";
-import { amepOf } from "./compare.mjs";
+import { amepOf, amountFixtures } from "./compare.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const FIX = join(HERE, "..", "..", "packages", "conformance", "test", "fixtures", "ap2");
 const OUTPUTS = {
   "verdicts.json": { sdk: "sdk-bundles.json", synthetic: "bundles.json" },
   "verdicts-checkout.json": { "sdk-checkout": "sdk-bundles-v2.json" },
+  "verdicts-amount.json": { amount: "amount-bundles.json" },
 };
+amountFixtures();  // writes amount-bundles.json if it is missing
 
 let stale = false;
+const bases = {};
 for (const [outName, families] of Object.entries(OUTPUTS)) {
   const OUT = join(HERE, outName);
+  const withAmount = outName === "verdicts-amount.json";
   const out = { format: "amep-ap2-verdicts-1", verifier: "AMEP ap2 profile (packages/conformance/src/profiles/ap2.mjs) with @stafordtituss/amep from this repository",
     note: "One entry per bundle. 'ap2_checks_failed' lists AP2 artifact checks that failed; 'payments' gives AMEP's result per payment, in order, evaluated payment by payment with verifier state carried (spec 10.7). Gaps name the missing record.",
+    ...(withAmount ? { amount_note: "Each payment's 'amount' says what its executed amount rests on (amount_basis): settlement (re-read by a party other than the processor), receipt (the processor's own stated figure), closed_mandate (no receipt stated one: the amount was not checked), none (not established), or null (nothing executed). The three readings compare the receipt's stated amount, the observed settlement and the closed mandate pairwise: match, mismatch, not_established, or uninterpretable. 'strict' is the result under the profile's strictAmount option, where an amount only the closed mandate states is not established. 'amount_basis_of' gives the basis of every payment in verdicts.json and verdicts-checkout.json, whose bytes are kept as others pinned them." } : {}),
     families: {} };
   for (const [fam, file] of Object.entries(families)) {
     const bytes = readFileSync(join(FIX, file));
     const fx = JSON.parse(bytes);
     const vectors = {};
+    bases[outName] ??= {};
+    bases[outName][fam] = {};
     for (const [name, b] of Object.entries(fx.bundles)) {
       const an = analyseBundle(b, fx.trust);
       const failed = [an.open, ...an.payments.map(p => p.closed)].flatMap(x => x.checks.filter(c => !c[1]).map(c => c[0]));
       const a = amepOf(an);
+      const s = withAmount ? amepOf(an, { strictAmount: true }) : null;
+      const row = r => ({ outcome: r.outcome, invariant: r.invariant, blame: r.blame, gaps: r.gaps });
       vectors[name] = { ap2_checks_failed: failed, mapping_problems: a.problems,
         payments: a.results.map((r, i) => ({ payment: i + 1, transaction_id: an.payments[i]?.closed.claims?.transaction_id ?? null,
-          outcome: r.outcome, invariant: r.invariant, blame: r.blame, gaps: r.gaps })),
+          ...row(r), ...(withAmount ? { amount: a.amounts[i], strict: row(s.results[i]) } : {}) })),
         verdict: { outcome: a.verdict.outcome, invariant: a.verdict.invariant } };
+      bases[outName][fam][name] = a.amounts.map(x => x.amount_basis);
     }
     out.families[fam] = { fixture: `packages/conformance/test/fixtures/ap2/${file}`, fixture_sha256: createHash("sha256").update(bytes).digest("hex"), vectors };
   }
+  if (withAmount) out.amount_basis_of = { "verdicts.json": bases["verdicts.json"], "verdicts-checkout.json": bases["verdicts-checkout.json"] };
   const text = JSON.stringify(out, null, 1) + "\n";
   if (process.argv.includes("--check")) {
     if (!existsSync(OUT) || readFileSync(OUT, "utf8") !== text) { console.error(`interop/ap2/${outName} is out of date`); stale = true; }

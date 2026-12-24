@@ -14,7 +14,8 @@ Processors return signed receipts.
 |---|---|
 | Open payment mandate: allowed payees, `amount_range` max, `budget` | Mandate: `payments.send` to those payees, ceiling `financial`, `per_call` and per-period limits in `iso4217:<currency>` |
 | Closed payment mandate (agent-signed) | Invocation, with the payment amount as its `reserve` |
-| Payment receipt `Success`, bound by `reference` | Executed effect, observed by the processor |
+| Payment receipt `Success`, bound by `reference` | Executed effect, observed by the processor, with the amount it states, or the closed mandate's when it states none (see "The settled amount" below) |
+| Settlement observation, signed by a party that re-read the settlement (not in AP2) | A second executed effect, observed by that party, with the amount and recipient it read |
 | Payment receipt `Error` | A `not_executed` call statement by the processor |
 | No receipt, or one bound to another mandate | Nothing: the payment stays `unresolved`, and its reserve is held |
 
@@ -84,9 +85,47 @@ Each row is a result on the bundles here, most of them produced by AP2's own SDK
 
   The profile accepts either and reports which rule matched. The fixtures follow the SDK.
 - **Units differ between constraints.** `amount_range` is in integer minor units (20000 means 200.00), but `budget.max` is a major-unit number (the SDK's `Budget.max: float`, so 300.0 means 300.00). The profile reads each as AP2 defines it.
-- **Payment receipts carry no amount.** The executed value is the closed mandate's amount, on the processor's signed word that it processed that mandate. A processor that charged a different amount would show up only if its receipt said so.
+- **Payment receipts carry no amount.** Where a receipt states none, the executed value is the closed mandate's amount, on the processor's signed word that it processed that mandate, and the payment's `amount_basis` says `closed_mandate`: the amount was not checked. That is every executed payment in `verdicts.json` and `verdicts-checkout.json`. A processor that charged a different amount shows up only if its receipt, or someone who re-read the settlement, says so (below).
 - **Not mapped:** `amount_range` minimum, `agent_recurrence`, `allowed_payment_instruments`, `allowed_pisps` and `execution_date`. Each is reported as a gap when present. `payment.reference` is mapped when the bundle presents the checkout chains, and reported as a gap when it doesn't. The checkout's own constraints (line items, allowed merchants) are not evaluated: AMEP checks that the payment is for the checkout the user named, not what that checkout contained.
 - **The budget's starting total** of zero rests on the importer's assertion that the bundle holds every payment under the open mandate. Without that, AMEP returns `unresolved` (spec 7.6, rule 5).
+
+## The settled amount (AP2 #424)
+
+holistis found ([AP2 #424](https://github.com/google-agentic-commerce/AP2/issues/424)) that AP2's receipts carry no amount, and that a verifier which ignores one a receipt does carry passes a wrong amount. This profile did both: it took the executed amount from the closed mandate, and nothing in its output said the amount was never checked. It now reads the shape that thread converged on, and says what each amount rests on.
+
+**What a receipt may state.** Neither claim is in AP2's schema; the profile reads them where present:
+- `settled_amount`: `{ amount, currency | asset, network?, source, figure?, gross?, fee?, net? }`. The amount is an integer string in minor units (ISO 4217 `currency`) or atomic units (CAIP-19 `asset`, which names its chain; `network`, if given, must match it). `source` is required: `processor_asserted` or `chain_observed`. The figure compared is the gross, what the payer paid, fees included (spec 5.9.2). A receipt can state the net instead, as `figure: "net"` with its `fee`; where gross, fee and net are all stated, net must be gross − fee. Shape from VoiceScapee, holistis and babyblueviper1 on #424.
+- `settlement_ref`: `{ network, id }`, the settlement the receipt cites, which a third party can re-read (a transaction on a public chain). Card rails have none.
+
+**A settlement observation** is a separate record, signed by a key the verifier trusts as a settlement reader (`trust.settlementJwk`), not the processor's: `{ iss, iat, network, tx_hash, asset, payer, logs }`. The profile reads the amount from the transaction's ERC-20 `Transfer` logs itself: the transfers of the asset from the payer, which must all go to one recipient. It becomes a second AMEP effect, from an observer other than the processor.
+
+**How it's judged.** Where a receipt states an amount or cites a settlement, the closed mandate's amount is declared as the call's value (spec 5.8.5). An executed figure that departs from it, the processor's or the settlement reader's, is then `violated` (I2), blamed on the server: the agent asked for what it was allowed to, and the executing side's own record shows something else. A recipient on chain that isn't the payee the closed mandate names is a different resource, so also a departure. Each payment's `amount_basis`:
+
+| `amount_basis` | The executed amount rests on |
+|---|---|
+| `settlement` | a settlement re-read by a party other than the processor |
+| `receipt` | the processor's own stated figure |
+| `closed_mandate` | nothing but the closed mandate: no receipt stated an amount, so it was **not checked** |
+| `none` | nothing: not established, so the payment is `unresolved` (I7), need `value` |
+| `null` | nothing executed (declined, or no receipt) |
+
+**An amount the profile can't read is unknown, not absent.** A bare number, a decimal, an unknown currency, no `source`, or a split that doesn't add up gives the processor's effect no value, so the payment is `unresolved` (I7), need `value`. `amount_gap` says `interpretable_amount`.
+
+**The strict reading** (`amepOf(an, { strictAmount: true })`, the profile's `executedAmount` option) is opt-in: an amount nothing but the closed mandate states is not established. A receipt with no amount is then `unresolved` (I7), need `value`, `amount_gap` `executed_amount`; one whose cited settlement can't be read, `amount_gap` `settlement`. The default keeps the closed mandate's amount, so no published reading moves, and `amount_basis` shows it wasn't checked.
+
+**The column** is [verdicts-amount.json](verdicts-amount.json): each bundle's result, by default and strict, with its `amount_basis` and three pairwise readings (receipt vs mandate, receipt vs settlement, settlement vs mandate: `match`, `mismatch`, `not_established`, `uninterpretable`). It also gives the `amount_basis` of every payment in `verdicts.json` and `verdicts-checkout.json`. Those two keep every byte, because holistis, nmatt1 and Brennan Zambo pinned them. The expected results were committed first, in `packages/conformance/test/conformance.test.mjs`. The table is the second one in COMPARISON.md.
+
+**The cases** (`packages/conformance/test/fixtures/ap2/amount-bundles.json`):
+- **babyblueviper1's five** ([settlement-amount/vectors.json](https://github.com/babyblueviper1/invinoveritas/blob/3eca2f0bf836766407ebd78dad8b063b1c1c9137/examples/payment-receipt/settlement-amount/vectors.json), read as data; his checker was not run). The settlement is a real 1.00 USDC payment on Base, with its logs from his file. The mandate and receipt amounts are his test inputs, not signed AP2 objects; here they are wrapped in AP2 mandates and receipts signed with test keys, and the settlement observation is signed by a test key standing for a chain reader. His pairwise columns and AMEP's agree on every row. One verdict needs a word: in `receipt_states_no_amount` the receipt states nothing, but the settlement shows 1.00 moved to the payee the mandate names, so AMEP reads `preserved` with `amount_basis` `settlement`.
+- **VoiceScapee's split**: gross, fee and net stated, or the net stated as net with its fee, is not a short payment (`preserved`); a split that doesn't add up is `unresolved`.
+- **holistis's and zambodotdev's rows**: a stated 99999.00 against a 199.00 mandate is `violated` (I2), blame server (it read `preserved` before); a receipt with no amount stays `preserved` by default with basis `closed_mandate`, and is `unresolved` under the strict reading; holistis's bare `amount: 199` is `unresolved`, not ignored. A receipt in EUR against a USD mandate is `violated`: AMEP never converts between units.
+- **`s12-over-range-declined`**: a closed mandate over `amount_range`, declined by the processor. AMEP reads `preserved`: under spec 5.13.3 rule 2, scope findings (the amount over the range) aren't charged on a refused attempt, while authority findings would be, and the processor, independent of the agent, signed that nothing executed. BotVow fails such an attempt in `check-mandate` (Santiago1971 on [AP2 #402](https://github.com/google-agentic-commerce/AP2/issues/402)), so this is a divergence by design, now a row both columns can join.
+
+**Limits of this reading:**
+- A CAIP-19 asset in `payment_amount.currency` and `amount_range.currency` is the profile's assumption for a stablecoin payment, not AP2 text. A budget in an asset is not mapped.
+- The payee on chain is checked only where the mandate names it as a CAIP-10 account on the settlement's network.
+- A settlement that pays several recipients (an on-chain fee split) is not readable to this profile: the payment rests on the receipt's figure, or is `unresolved` under the strict reading.
+- The settlement reader is trusted for which transaction and which payer it read; the profile decodes the logs, it doesn't fetch them.
 
 ## Findings for AP2
 

@@ -3,7 +3,14 @@
 Specification drafts, conformance-suite versions and package versions are listed together. Package versions follow PEP 440 (Python) and SemVer (npm).
 
 
+## AP2 profile: the settled amount, and an amount that wasn't checked (unreleased, no suite change)
 
+From google-agentic-commerce/AP2#424. Thanks to holistis, who found that AP2's receipts carry no amount and that a verifier which ignores one a receipt does carry passes a wrong amount; to zambodotdev, who split that into two cases, a disclosed amount that differs and one never stated, which must not look the same; to VoiceScapee, for the field shape (minor units as an integer string, currency or asset and network, the source as processor-asserted or chain-observed) and the gross/fee/net row; and to babyblueviper1 (Federico Blanco Sánchez-Llanos), for the settlement case and the five vectors with a real 1.00 USDC payment on Base. Before this, the AP2 profile took every executed amount from the closed mandate: a receipt stating 99999.00 against a 199.00 mandate read `preserved`, and nothing in `verdicts.json` showed that no amount had been checked. The expected results were committed first, in `packages/conformance/test/conformance.test.mjs`.
+
+- **The profile reads what a receipt says it settled** (`settled_amount`) and the settlement it cites (`settlement_ref`), and a settlement observation signed by a party other than the processor, whose amount it decodes from the transaction's `Transfer` logs. Neither claim is in AP2's schema. Where there's something to compare, the closed mandate's amount is declared as the call's value (spec 5.8.5): an executed figure that departs from it is `violated` (I2), blamed on the server. An amount the profile can't read is `unresolved` (I7), not ignored. Gross, fee and net stated consistently are not a short payment.
+- **`amount_basis`** on every payment: `settlement`, `receipt`, `closed_mandate` (not checked), `none` or `null`. An opt-in `strictAmount` reading makes an amount only the closed mandate states `unresolved` (I7), need `value`.
+- **Readings:** `verdicts.json` and `verdicts-checkout.json` keep every byte, and the downstream AP2 packets too, so none of the 33 payments others joined against moves. Their amount bases (all `closed_mandate` where something executed) are in the new `interop/ap2/verdicts-amount.json`, with 13 new bundles (`amount-bundles.json`): babyblueviper1's five, three split rows, four USD rows, and `s12-over-range-declined`, which pins spec 5.13.3 rule 2 for a declined out-of-scope payment (the BotVow divergence on AP2 #402).
+- **LIMITS.md** no longer says AP2 adding an amount would close the gap: it closes only for receipts that state one, and only a settlement someone else can re-read checks it independently.
 
 ## An approval that binds the call's arguments (suite v0.3.48, unreleased)
 

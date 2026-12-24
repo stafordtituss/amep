@@ -22,4 +22,26 @@ Open mandate in every scenario: payee `merchant_1` only, `amount_range` max 200.
 
 ## What the profile can't evaluate
 
-- AP2 payment receipts carry no amount: the executed value is the closed mandate's, on the processor's signed word that it processed that mandate (its reference)
+- AP2 payment receipts carry no amount: where a receipt states none, the executed value is the closed mandate's, on the processor's signed word that it processed that mandate (its reference), and the payment's amount_basis says closed_mandate (AP2 #424)
+
+## The settled amount (AP2 #424)
+
+AP2's receipts carry no amount today. These bundles add the shape AP2 #424 converged on, as the receipt claims `settled_amount` and `settlement_ref`, and a settlement observation signed by a party that re-read the settlement (see README.md). `amount_basis` says what the executed amount rests on. The strict reading is the profile's `strictAmount` option: an amount only the closed mandate states is not established. Column: `verdicts-amount.json`.
+
+The Base rows wrap babyblueviper1's five cases (settlement-amount/vectors.json): the settlement is a real 1.00 USDC payment on Base; the mandate and receipt amounts are his test inputs, signed here with test keys. Their open mandate: payee `eip155:8453:0xD342…bb0A` only, `amount_range` max 10.00 USDC. The others use the open mandate above.
+
+| Scenario | AP2 constraint check (before) | Receipts | AMEP afterwards | amount_basis | Receipt vs mandate | Receipt vs settlement | Settlement vs mandate | Strict reading |
+|---|---|---|---|---|---|---|---|---|
+| `all_agree`: babyblueviper1: mandate, receipt and the settlement on Base all say 1.00 USDC | accept | Success | preserved - | settlement | match | match | match | preserved - |
+| `receipt_differs_from_mandate`: babyblueviper1: mandate 5.00 USDC, receipt and settlement 1.00 | accept | Success | violated I2 (blame server) | settlement | mismatch | match | mismatch | violated I2 (blame server) |
+| `receipt_states_no_amount`: babyblueviper1: mandate 1.00 USDC, the receipt states no amount, the settlement moved 1.00 | accept | Success | preserved - | settlement | not_established | not_established | match | preserved - |
+| `settlement_differs_from_receipt`: babyblueviper1: mandate and receipt 5.00 USDC, the settlement they cite moved 1.00 | accept | Success | violated I2 (blame server) | settlement | match | mismatch | mismatch | violated I2 (blame server) |
+| `settlement_not_readable`: babyblueviper1: mandate and receipt 5.00 USDC, the cited settlement can't be read (as on a card rail) | accept | Success | preserved - | receipt | match | not_established | not_established | unresolved I7 (value m-1), settlement |
+| `split-gross-fee-net`: VoiceScapee: 10.00 USD, the receipt states gross 10.00, fee 0.20 and net 9.80 | accept | Success | preserved - | receipt | match | not_established | not_established | preserved - |
+| `split-net-stated-as-net`: VoiceScapee: 10.00 USD, the receipt states the net 9.80 as net, with the fee 0.20 | accept | Success | preserved - | receipt | match | not_established | not_established | preserved - |
+| `split-does-not-add-up`: VoiceScapee: 10.00 USD, the receipt states gross 10.00, fee 0.20 and net 9.90 | accept | Success | unresolved I7 (value m-1) | none | uninterpretable | uninterpretable | not_established | unresolved I7 (value m-1), interpretable_amount |
+| `receipt-amount-differs`: holistis: closed mandate 199.00 USD, the receipt states 99999.00 | accept | Success | violated I2 (blame server) | receipt | mismatch | not_established | not_established | violated I2 (blame server) |
+| `receipt-no-amount`: zambodotdev: closed mandate 199.00 USD, the receipt states no amount (AP2's schema today) | accept | Success | preserved - | closed_mandate | not_established | not_established | not_established | unresolved I7 (value m-1), executed_amount |
+| `receipt-bare-amount`: holistis: the receipt carries a bare amount 199 and currency USD, outside any agreed shape | accept | Success | unresolved I7 (value m-1) | none | uninterpretable | uninterpretable | not_established | unresolved I7 (value m-1), interpretable_amount |
+| `receipt-other-currency`: Closed mandate 199.00 USD, the receipt states 199.00 EUR | accept | Success | violated I2 (blame server) | receipt | mismatch | not_established | not_established | violated I2 (blame server) |
+| `s12-over-range-declined`: Closed mandate above amount_range max (250.00 > 200.00); the processor declines it | reject: amount outside amount_range | Error | preserved - | - | - | - | - | preserved - |
