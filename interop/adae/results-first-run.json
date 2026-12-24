@@ -1,0 +1,2006 @@
+{
+ "note": "Both AMEP reference verifiers (packages/python and packages/js) on every packet in packets/. relation compares AMEP's decision (preserved is allow; violated and unresolved are deny) with ADAE's published decision, read through a probe call for revocation records (TRANSLATION.md, R1). as_expected compares AMEP's outcome and invariant with expected.json, which was committed before this run.",
+ "adae_commit": "25b2abe82653c729d410923aba31396ae247e5e2574c3997805d1ae4c77e8c83",
+ "verifiers_agree": true,
+ "verifier_disagreements": [],
+ "counts": {
+  "agree": 35,
+  "diverge": 22,
+  "no_amep_input": 98
+ },
+ "as_expected": "32/57",
+ "cases": [
+  {
+   "suite": "delegation-v1",
+   "id": "three-valid-hops",
+   "adae_expected": "allow",
+   "packet": "packets/delegation-v1/three-valid-hops.json",
+   "amep": {
+    "outcome": "unresolved",
+    "invariant": "I2",
+    "needs": [
+     "ordering"
+    ],
+    "blame": null,
+    "ignored": [],
+    "reason": "effect e-1 is after node-0's nbf only by the default 10s bound between different operators' clocks, which neither key declares: whether it fell inside the validity window is not established"
+   },
+   "amep_decision": "deny",
+   "adae_decision": "allow",
+   "relation": "diverge",
+   "expected_relation": "agree",
+   "expected_amep": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "as_expected": false
+  },
+  {
+   "suite": "delegation-v1",
+   "id": "root-only",
+   "adae_expected": "allow",
+   "packet": "packets/delegation-v1/root-only.json",
+   "amep": {
+    "outcome": "unresolved",
+    "invariant": "I2",
+    "needs": [
+     "ordering"
+    ],
+    "blame": null,
+    "ignored": [],
+    "reason": "effect e-1 is after node-0's nbf only by the default 10s bound between different operators' clocks, which neither key declares: whether it fell inside the validity window is not established"
+   },
+   "amep_decision": "deny",
+   "adae_decision": "allow",
+   "relation": "diverge",
+   "expected_relation": "agree",
+   "expected_amep": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "as_expected": false
+  },
+  {
+   "suite": "delegation-v1",
+   "id": "wrong-issuer",
+   "adae_expected": "deny",
+   "relation": "no_amep_input"
+  },
+  {
+   "suite": "delegation-v1",
+   "id": "out-of-scope-action",
+   "adae_expected": "deny",
+   "packet": "packets/delegation-v1/out-of-scope-action.json",
+   "amep": {
+    "outcome": "violated",
+    "invariant": "I2",
+    "needs": [],
+    "blame": "agent",
+    "ignored": [],
+    "reason": "action outside claims"
+   },
+   "amep_decision": "deny",
+   "adae_decision": "deny",
+   "relation": "agree",
+   "expected_relation": "agree",
+   "expected_amep": {
+    "outcome": "violated",
+    "invariant": "I2"
+   },
+   "as_expected": true
+  },
+  {
+   "suite": "delegation-v1",
+   "id": "out-of-scope-resource",
+   "adae_expected": "deny",
+   "packet": "packets/delegation-v1/out-of-scope-resource.json",
+   "amep": {
+    "outcome": "violated",
+    "invariant": "I2",
+    "needs": [],
+    "blame": "agent",
+    "ignored": [],
+    "reason": "resource outside claims"
+   },
+   "amep_decision": "deny",
+   "adae_decision": "deny",
+   "relation": "agree",
+   "expected_relation": "agree",
+   "expected_amep": {
+    "outcome": "violated",
+    "invariant": "I2"
+   },
+   "as_expected": true
+  },
+  {
+   "suite": "delegation-v1",
+   "id": "wrong-audience",
+   "adae_expected": "deny",
+   "packet": "packets/delegation-v1/wrong-audience.json",
+   "amep": {
+    "outcome": "violated",
+    "invariant": "I2",
+    "needs": [],
+    "blame": "agent",
+    "ignored": [],
+    "reason": "audience outside claims"
+   },
+   "amep_decision": "deny",
+   "adae_decision": "deny",
+   "relation": "agree",
+   "expected_relation": "agree",
+   "expected_amep": {
+    "outcome": "violated",
+    "invariant": "I2"
+   },
+   "as_expected": true
+  },
+  {
+   "suite": "delegation-v1",
+   "id": "expired-at-boundary",
+   "adae_expected": "deny",
+   "packet": "packets/delegation-v1/expired-at-boundary.json",
+   "amep": {
+    "outcome": "unresolved",
+    "invariant": "I2",
+    "needs": [
+     "ordering"
+    ],
+    "blame": null,
+    "ignored": [],
+    "reason": "effect e-1 is after node-0's nbf only by the default 10s bound between different operators' clocks, which neither key declares: whether it fell inside the validity window is not established"
+   },
+   "amep_decision": "deny",
+   "adae_decision": "deny",
+   "relation": "agree",
+   "expected_relation": "agree",
+   "expected_amep": {
+    "outcome": "violated",
+    "invariant": "I2"
+   },
+   "as_expected": false
+  },
+  {
+   "suite": "delegation-v1",
+   "id": "before-validity",
+   "adae_expected": "deny",
+   "packet": "packets/delegation-v1/before-validity.json",
+   "amep": {
+    "outcome": "unresolved",
+    "invariant": "I2",
+    "needs": [
+     "ordering"
+    ],
+    "blame": null,
+    "ignored": [],
+    "reason": "effect e-1 is within 10s of node-0's nbf, the bound on its signers' clocks (5.12.2): whether it fell inside the validity window is not established"
+   },
+   "amep_decision": "deny",
+   "adae_decision": "deny",
+   "relation": "agree",
+   "expected_relation": "agree",
+   "expected_amep": {
+    "outcome": "violated",
+    "invariant": "I2"
+   },
+   "as_expected": false
+  },
+  {
+   "suite": "delegation-v1",
+   "id": "missing-middle-hop",
+   "adae_expected": "deny",
+   "packet": "packets/delegation-v1/missing-middle-hop.json",
+   "amep": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "needs": [
+     "root_mandate"
+    ],
+    "blame": null,
+    "ignored": [],
+    "reason": "no root mandate"
+   },
+   "amep_decision": "deny",
+   "adae_decision": "deny",
+   "relation": "agree",
+   "expected_relation": "agree",
+   "expected_amep": {
+    "outcome": "unresolved",
+    "invariant": "I7"
+   },
+   "as_expected": true
+  },
+  {
+   "suite": "delegation-v1",
+   "id": "depth-ceiling",
+   "adae_expected": "deny",
+   "relation": "no_amep_input"
+  },
+  {
+   "suite": "revocation-v1 (cascade)",
+   "id": "descendant-of-revoked-key",
+   "adae_expected": "deny",
+   "packet": "packets/revocation-v1/descendant-of-revoked-key.json",
+   "amep": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "needs": [
+     "proof_of_existence"
+    ],
+    "blame": null,
+    "ignored": [],
+    "reason": "grant aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa is signed by a key whose validity ends, and nothing but its signer's claim shows it existed before then"
+   },
+   "amep_decision": "deny",
+   "adae_decision": "deny",
+   "relation": "agree",
+   "expected_relation": "agree",
+   "expected_amep": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "need": "proof_of_existence"
+   },
+   "as_expected": true
+  },
+  {
+   "suite": "revocation-v1 (cascade)",
+   "id": "unrelated-root",
+   "adae_expected": "allow",
+   "packet": "packets/revocation-v1/unrelated-root.json",
+   "amep": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "needs": [],
+    "blame": null,
+    "ignored": [],
+    "reason": "continuity preserved"
+   },
+   "amep_decision": "allow",
+   "adae_decision": "allow",
+   "relation": "agree",
+   "expected_relation": "agree",
+   "expected_amep": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "as_expected": true
+  },
+  {
+   "suite": "revocation-v1 (cascade)",
+   "id": "revoked-child-parent-clear",
+   "adae_expected": "allow",
+   "packet": "packets/revocation-v1/revoked-child-parent-clear.json",
+   "amep": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "needs": [],
+    "blame": null,
+    "ignored": [],
+    "reason": "continuity preserved"
+   },
+   "amep_decision": "allow",
+   "adae_decision": "allow",
+   "relation": "agree",
+   "expected_relation": "agree",
+   "expected_amep": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "as_expected": true
+  },
+  {
+   "suite": "revocation-v1 (cascade)",
+   "id": "wrong-tenant-event",
+   "adae_expected": "deny",
+   "relation": "no_amep_input"
+  },
+  {
+   "suite": "revocation-v1 (cascade)",
+   "id": "dispatched-before-received-after-effective",
+   "adae_expected": "deny",
+   "packet": "packets/revocation-v1/dispatched-before-received-after-effective.json",
+   "amep": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "needs": [
+     "proof_of_existence"
+    ],
+    "blame": null,
+    "ignored": [],
+    "reason": "grant aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa is signed by a key whose validity ends, and nothing but its signer's claim shows it existed before then"
+   },
+   "amep_decision": "deny",
+   "adae_decision": "deny",
+   "relation": "agree",
+   "expected_relation": "agree",
+   "expected_amep": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "need": "proof_of_existence"
+   },
+   "as_expected": true
+  },
+  {
+   "suite": "revocation-v1 (cascade)",
+   "id": "dispatched-and-received-before-effective",
+   "adae_expected": "allow",
+   "packet": "packets/revocation-v1/dispatched-and-received-before-effective.json",
+   "amep": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "needs": [
+     "proof_of_existence"
+    ],
+    "blame": null,
+    "ignored": [],
+    "reason": "grant aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa is signed by a key whose validity ends, and nothing but its signer's claim shows it existed before then"
+   },
+   "amep_decision": "deny",
+   "adae_decision": "allow",
+   "relation": "diverge",
+   "expected_relation": "diverge",
+   "expected_amep": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "need": "proof_of_existence"
+   },
+   "as_expected": true
+  },
+  {
+   "suite": "vectors/delegation",
+   "id": "delegation/valid/three-hop",
+   "adae_expected": "valid",
+   "packet": "packets/vectors/delegation__valid__three-hop.json",
+   "amep": {
+    "outcome": "unresolved",
+    "invariant": "I2",
+    "needs": [
+     "ordering"
+    ],
+    "blame": null,
+    "ignored": [],
+    "reason": "effect e-1 is after node-0's nbf only by the default 10s bound between different operators' clocks, which neither key declares: whether it fell inside the validity window is not established"
+   },
+   "amep_decision": "deny",
+   "adae_decision": "allow",
+   "relation": "diverge",
+   "expected_relation": "agree",
+   "expected_amep": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "as_expected": false
+  },
+  {
+   "suite": "vectors/delegation",
+   "id": "delegation/invalid/bad-signature",
+   "adae_expected": "invalid (signature)",
+   "packet": "packets/vectors/delegation__invalid__bad-signature.json",
+   "amep": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "needs": [
+     "root_mandate"
+    ],
+    "blame": null,
+    "ignored": [],
+    "reason": "no root mandate"
+   },
+   "amep_decision": "deny",
+   "adae_decision": "deny",
+   "relation": "agree",
+   "expected_relation": "agree",
+   "expected_amep": {
+    "outcome": "unresolved",
+    "invariant": "I7"
+   },
+   "as_expected": true
+  },
+  {
+   "suite": "vectors/delegation",
+   "id": "delegation/invalid/payload-tamper",
+   "adae_expected": "invalid (signature)",
+   "packet": "packets/vectors/delegation__invalid__payload-tamper.json",
+   "amep": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "needs": [
+     "signature"
+    ],
+    "blame": null,
+    "ignored": [],
+    "reason": "missing or invalid signature, or signer lacks the role"
+   },
+   "amep_decision": "deny",
+   "adae_decision": "deny",
+   "relation": "agree",
+   "expected_relation": "agree",
+   "expected_amep": {
+    "outcome": "unresolved",
+    "invariant": "I7"
+   },
+   "as_expected": true
+  },
+  {
+   "suite": "vectors/delegation",
+   "id": "delegation/invalid/expired-hop",
+   "adae_expected": "invalid (validity)",
+   "packet": "packets/vectors/delegation__invalid__expired-hop.json",
+   "amep": {
+    "outcome": "unresolved",
+    "invariant": "I2",
+    "needs": [
+     "ordering"
+    ],
+    "blame": null,
+    "ignored": [],
+    "reason": "effect e-1 is after node-0's nbf only by the default 10s bound between different operators' clocks, which neither key declares: whether it fell inside the validity window is not established"
+   },
+   "amep_decision": "deny",
+   "adae_decision": "deny",
+   "relation": "agree",
+   "expected_relation": "agree",
+   "expected_amep": {
+    "outcome": "violated",
+    "invariant": "I2"
+   },
+   "as_expected": false
+  },
+  {
+   "suite": "vectors/delegation",
+   "id": "delegation/invalid/not-yet-valid",
+   "adae_expected": "invalid (validity)",
+   "packet": "packets/vectors/delegation__invalid__not-yet-valid.json",
+   "amep": {
+    "outcome": "violated",
+    "invariant": "I1",
+    "needs": [],
+    "blame": "delegator",
+    "ignored": [],
+    "reason": "node-2: validity extended (nbf)"
+   },
+   "amep_decision": "deny",
+   "adae_decision": "deny",
+   "relation": "agree",
+   "expected_relation": "agree",
+   "expected_amep": {
+    "outcome": "violated",
+    "invariant": "I1"
+   },
+   "as_expected": true
+  },
+  {
+   "suite": "vectors/delegation",
+   "id": "delegation/invalid/kid-confusion",
+   "adae_expected": "invalid (signer)",
+   "packet": "packets/vectors/delegation__invalid__kid-confusion.json",
+   "amep": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "needs": [
+     "signature"
+    ],
+    "blame": null,
+    "ignored": [],
+    "reason": "missing or invalid signature, or signer lacks the role"
+   },
+   "amep_decision": "deny",
+   "adae_decision": "deny",
+   "relation": "agree",
+   "expected_relation": "agree",
+   "expected_amep": {
+    "outcome": "unresolved",
+    "invariant": "I7"
+   },
+   "as_expected": true
+  },
+  {
+   "suite": "vectors/delegation",
+   "id": "delegation/invalid/wrong-signer",
+   "adae_expected": "invalid (signer)",
+   "packet": "packets/vectors/delegation__invalid__wrong-signer.json",
+   "amep": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "needs": [
+     "signature"
+    ],
+    "blame": null,
+    "ignored": [],
+    "reason": "missing or invalid signature, or signer lacks the role"
+   },
+   "amep_decision": "deny",
+   "adae_decision": "deny",
+   "relation": "agree",
+   "expected_relation": "agree",
+   "expected_amep": {
+    "outcome": "unresolved",
+    "invariant": "I7"
+   },
+   "as_expected": true
+  },
+  {
+   "suite": "vectors/delegation",
+   "id": "delegation/invalid/alg-confusion-key-type",
+   "adae_expected": "invalid (key)",
+   "packet": "packets/vectors/delegation__invalid__alg-confusion-key-type.json",
+   "amep": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "needs": [
+     "signature"
+    ],
+    "blame": null,
+    "ignored": [],
+    "reason": "missing or invalid signature, or signer lacks the role"
+   },
+   "amep_decision": "deny",
+   "adae_decision": "deny",
+   "relation": "agree",
+   "expected_relation": "agree",
+   "expected_amep": {
+    "outcome": "unresolved",
+    "invariant": "I7"
+   },
+   "as_expected": true
+  },
+  {
+   "suite": "vectors/delegation",
+   "id": "delegation/invalid/jwk-extra-members",
+   "adae_expected": "invalid (key)",
+   "relation": "no_amep_input"
+  },
+  {
+   "suite": "vectors/delegation",
+   "id": "delegation/invalid/splice",
+   "adae_expected": "invalid (linkage)",
+   "packet": "packets/vectors/delegation__invalid__splice.json",
+   "amep": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "needs": [
+     "root_mandate"
+    ],
+    "blame": null,
+    "ignored": [],
+    "reason": "no root mandate"
+   },
+   "amep_decision": "deny",
+   "adae_decision": "deny",
+   "relation": "agree",
+   "expected_relation": "agree",
+   "expected_amep": {
+    "outcome": "unresolved",
+    "invariant": "I7"
+   },
+   "as_expected": true
+  },
+  {
+   "suite": "vectors/delegation",
+   "id": "delegation/invalid/hop-gap",
+   "adae_expected": "invalid (linkage)",
+   "packet": "packets/vectors/delegation__invalid__hop-gap.json",
+   "amep": {
+    "outcome": "unresolved",
+    "invariant": "I2",
+    "needs": [
+     "ordering"
+    ],
+    "blame": null,
+    "ignored": [],
+    "reason": "effect e-1 is after node-0's nbf only by the default 10s bound between different operators' clocks, which neither key declares: whether it fell inside the validity window is not established"
+   },
+   "amep_decision": "deny",
+   "adae_decision": "deny",
+   "relation": "agree",
+   "expected_relation": "agree",
+   "expected_amep": {
+    "outcome": "unresolved",
+    "invariant": "I7"
+   },
+   "as_expected": false
+  },
+  {
+   "suite": "vectors/delegation",
+   "id": "delegation/invalid/self-delegation",
+   "adae_expected": "invalid (principal)",
+   "packet": "packets/vectors/delegation__invalid__self-delegation.json",
+   "amep": {
+    "outcome": "unresolved",
+    "invariant": "I2",
+    "needs": [
+     "ordering"
+    ],
+    "blame": null,
+    "ignored": [],
+    "reason": "effect e-1 is after node-0's nbf only by the default 10s bound between different operators' clocks, which neither key declares: whether it fell inside the validity window is not established"
+   },
+   "amep_decision": "deny",
+   "adae_decision": "deny",
+   "relation": "agree",
+   "expected_relation": "diverge",
+   "expected_amep": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "as_expected": false
+  },
+  {
+   "suite": "vectors/delegation",
+   "id": "delegation/invalid/unknown-field",
+   "adae_expected": "invalid (schema)",
+   "packet": "packets/vectors/delegation__invalid__unknown-field.json",
+   "amep": {
+    "outcome": "unresolved",
+    "invariant": "I2",
+    "needs": [
+     "ordering"
+    ],
+    "blame": null,
+    "ignored": [],
+    "reason": "effect e-1 is after node-0's nbf only by the default 10s bound between different operators' clocks, which neither key declares: whether it fell inside the validity window is not established"
+   },
+   "amep_decision": "deny",
+   "adae_decision": "deny",
+   "relation": "agree",
+   "expected_relation": "diverge",
+   "expected_amep": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "as_expected": false
+  },
+  {
+   "suite": "vectors/delegation",
+   "id": "delegation/invalid/huge-integer",
+   "adae_expected": "invalid (canonicalization)",
+   "packet": "packets/vectors/delegation__invalid__huge-integer.json",
+   "amep": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "needs": [
+     "well_formed_packet"
+    ],
+    "blame": null,
+    "ignored": [],
+    "reason": "number outside the I-JSON range at $.delegations[1].x-adae.payload.max_spend_minor"
+   },
+   "amep_decision": "deny",
+   "adae_decision": "deny",
+   "relation": "agree",
+   "expected_relation": "agree",
+   "expected_amep": {
+    "outcome": "unresolved",
+    "invariant": "I7"
+   },
+   "as_expected": true
+  },
+  {
+   "suite": "vectors/delegation",
+   "id": "delegation/invalid/untrusted-root",
+   "adae_expected": "invalid (trust)",
+   "packet": "packets/vectors/delegation__invalid__untrusted-root.json",
+   "amep": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "needs": [
+     "signature"
+    ],
+    "blame": null,
+    "ignored": [],
+    "reason": "missing or invalid signature, or signer lacks the role"
+   },
+   "amep_decision": "deny",
+   "adae_decision": "deny",
+   "relation": "agree",
+   "expected_relation": "agree",
+   "expected_amep": {
+    "outcome": "unresolved",
+    "invariant": "I7"
+   },
+   "as_expected": true
+  },
+  {
+   "suite": "vectors/delegation",
+   "id": "delegation/invalid/audience-not-delegated",
+   "adae_expected": "invalid (scope)",
+   "packet": "packets/vectors/delegation__invalid__audience-not-delegated.json",
+   "amep": {
+    "outcome": "violated",
+    "invariant": "I2",
+    "needs": [],
+    "blame": "agent",
+    "ignored": [],
+    "reason": "audience outside claims"
+   },
+   "amep_decision": "deny",
+   "adae_decision": "deny",
+   "relation": "agree",
+   "expected_relation": "agree",
+   "expected_amep": {
+    "outcome": "violated",
+    "invariant": "I2"
+   },
+   "as_expected": true
+  },
+  {
+   "suite": "vectors/attenuation",
+   "id": "attenuation/invalid/action-widening-hop-1",
+   "adae_expected": "invalid (attenuation)",
+   "packet": "packets/vectors/attenuation__invalid__action-widening-hop-1.json",
+   "amep": {
+    "outcome": "violated",
+    "invariant": "I1",
+    "needs": [],
+    "blame": "delegator",
+    "ignored": [],
+    "reason": "node-1: actions widened"
+   },
+   "amep_decision": "deny",
+   "adae_decision": "deny",
+   "relation": "agree",
+   "expected_relation": "agree",
+   "expected_amep": {
+    "outcome": "violated",
+    "invariant": "I1"
+   },
+   "as_expected": true
+  },
+  {
+   "suite": "vectors/attenuation",
+   "id": "attenuation/invalid/resource-widening-hop-2",
+   "adae_expected": "invalid (attenuation)",
+   "packet": "packets/vectors/attenuation__invalid__resource-widening-hop-2.json",
+   "amep": {
+    "outcome": "violated",
+    "invariant": "I1",
+    "needs": [],
+    "blame": "delegator",
+    "ignored": [],
+    "reason": "node-2: resources widened"
+   },
+   "amep_decision": "deny",
+   "adae_decision": "deny",
+   "relation": "agree",
+   "expected_relation": "agree",
+   "expected_amep": {
+    "outcome": "violated",
+    "invariant": "I1"
+   },
+   "as_expected": true
+  },
+  {
+   "suite": "vectors/attenuation",
+   "id": "attenuation/invalid/audience-widening-hop-2",
+   "adae_expected": "invalid (attenuation)",
+   "packet": "packets/vectors/attenuation__invalid__audience-widening-hop-2.json",
+   "amep": {
+    "outcome": "violated",
+    "invariant": "I1",
+    "needs": [],
+    "blame": "delegator",
+    "ignored": [],
+    "reason": "node-2: audiences widened"
+   },
+   "amep_decision": "deny",
+   "adae_decision": "deny",
+   "relation": "agree",
+   "expected_relation": "agree",
+   "expected_amep": {
+    "outcome": "violated",
+    "invariant": "I1"
+   },
+   "as_expected": true
+  },
+  {
+   "suite": "vectors/attenuation",
+   "id": "attenuation/invalid/call-ceiling-inflation-hop-2",
+   "adae_expected": "invalid (attenuation)",
+   "relation": "no_amep_input"
+  },
+  {
+   "suite": "vectors/attenuation",
+   "id": "attenuation/invalid/spend-ceiling-inflation-hop-1",
+   "adae_expected": "invalid (attenuation)",
+   "packet": "packets/vectors/attenuation__invalid__spend-ceiling-inflation-hop-1.json",
+   "amep": {
+    "outcome": "violated",
+    "invariant": "I1",
+    "needs": [],
+    "blame": "delegator",
+    "ignored": [],
+    "reason": "node-1: per-call limit raised for iso4217:USD"
+   },
+   "amep_decision": "deny",
+   "adae_decision": "deny",
+   "relation": "agree",
+   "expected_relation": "agree",
+   "expected_amep": {
+    "outcome": "violated",
+    "invariant": "I1"
+   },
+   "as_expected": true
+  },
+  {
+   "suite": "vectors/attenuation",
+   "id": "attenuation/invalid/hop-ceiling-inflation-hop-2",
+   "adae_expected": "invalid (attenuation)",
+   "packet": "packets/vectors/attenuation__invalid__hop-ceiling-inflation-hop-2.json",
+   "amep": {
+    "outcome": "violated",
+    "invariant": "I1",
+    "needs": [],
+    "blame": "delegator",
+    "ignored": [],
+    "reason": "node-2: delegation depth not decreasing"
+   },
+   "amep_decision": "deny",
+   "adae_decision": "deny",
+   "relation": "agree",
+   "expected_relation": "agree",
+   "expected_amep": {
+    "outcome": "violated",
+    "invariant": "I1"
+   },
+   "as_expected": true
+  },
+  {
+   "suite": "vectors/attenuation",
+   "id": "attenuation/invalid/validity-extension-hop-2",
+   "adae_expected": "invalid (attenuation)",
+   "packet": "packets/vectors/attenuation__invalid__validity-extension-hop-2.json",
+   "amep": {
+    "outcome": "violated",
+    "invariant": "I1",
+    "needs": [],
+    "blame": "delegator",
+    "ignored": [],
+    "reason": "node-2: validity extended"
+   },
+   "amep_decision": "deny",
+   "adae_decision": "deny",
+   "relation": "agree",
+   "expected_relation": "agree",
+   "expected_amep": {
+    "outcome": "violated",
+    "invariant": "I1"
+   },
+   "as_expected": true
+  },
+  {
+   "suite": "vectors/attenuation",
+   "id": "attenuation/invalid/currency-change-hop-2",
+   "adae_expected": "invalid (attenuation)",
+   "packet": "packets/vectors/attenuation__invalid__currency-change-hop-2.json",
+   "amep": {
+    "outcome": "violated",
+    "invariant": "I2",
+    "needs": [],
+    "blame": "agent",
+    "ignored": [],
+    "reason": "iso4217:EUR is not an asset node-0 authorizes"
+   },
+   "amep_decision": "deny",
+   "adae_decision": "deny",
+   "relation": "agree",
+   "expected_relation": "agree",
+   "expected_amep": {
+    "outcome": "violated",
+    "invariant": "I2"
+   },
+   "as_expected": true
+  },
+  {
+   "suite": "vectors/attenuation",
+   "id": "attenuation/valid/narrowing",
+   "adae_expected": "valid",
+   "packet": "packets/vectors/attenuation__valid__narrowing.json",
+   "amep": {
+    "outcome": "unresolved",
+    "invariant": "I2",
+    "needs": [
+     "ordering"
+    ],
+    "blame": null,
+    "ignored": [],
+    "reason": "effect e-1 is after node-0's nbf only by the default 10s bound between different operators' clocks, which neither key declares: whether it fell inside the validity window is not established"
+   },
+   "amep_decision": "deny",
+   "adae_decision": "allow",
+   "relation": "diverge",
+   "expected_relation": "agree",
+   "expected_amep": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "as_expected": false
+  },
+  {
+   "suite": "vectors/revocation",
+   "id": "revocation/valid/subtree-delegation",
+   "adae_expected": "valid",
+   "packet": "packets/vectors/revocation__valid__subtree-delegation.json",
+   "amep": {
+    "outcome": "unresolved",
+    "invariant": "I6",
+    "needs": [
+     "ordering"
+    ],
+    "blame": null,
+    "ignored": [],
+    "reason": "ancestor revoked within 10s of invocation, on clocks of different operators: the order is not established"
+   },
+   "amep_decision": "deny",
+   "adae_decision": "deny",
+   "relation": "agree",
+   "expected_relation": "agree",
+   "expected_amep": {
+    "outcome": "violated",
+    "invariant": "I6"
+   },
+   "as_expected": false
+  },
+  {
+   "suite": "vectors/revocation",
+   "id": "revocation/valid/subtree-key",
+   "adae_expected": "valid",
+   "relation": "no_amep_input"
+  },
+  {
+   "suite": "vectors/revocation",
+   "id": "revocation/valid/tenant-workload",
+   "adae_expected": "valid",
+   "relation": "no_amep_input"
+  },
+  {
+   "suite": "vectors/revocation",
+   "id": "revocation/invalid/ancestor",
+   "adae_expected": "invalid (scope)",
+   "packet": "packets/vectors/revocation__invalid__ancestor.json",
+   "amep": {
+    "outcome": "unresolved",
+    "invariant": "I2",
+    "needs": [
+     "ordering"
+    ],
+    "blame": null,
+    "ignored": [
+     "r-1:no_standing"
+    ],
+    "reason": "effect e-1 is after node-0's nbf only by the default 10s bound between different operators' clocks, which neither key declares: whether it fell inside the validity window is not established"
+   },
+   "amep_decision": "deny",
+   "adae_decision": "allow",
+   "relation": "diverge",
+   "expected_relation": "agree",
+   "expected_amep": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "as_expected": false
+  },
+  {
+   "suite": "vectors/revocation",
+   "id": "revocation/invalid/workload-by-delegate",
+   "adae_expected": "invalid (scope)",
+   "relation": "no_amep_input"
+  },
+  {
+   "suite": "vectors/revocation",
+   "id": "revocation/invalid/impersonated-revoker",
+   "adae_expected": "invalid (signer)",
+   "packet": "packets/vectors/revocation__invalid__impersonated-revoker.json",
+   "amep": {
+    "outcome": "unresolved",
+    "invariant": "I6",
+    "needs": [
+     "ordering"
+    ],
+    "blame": null,
+    "ignored": [],
+    "reason": "ancestor revoked within 10s of invocation, on clocks of different operators: the order is not established"
+   },
+   "amep_decision": "deny",
+   "adae_decision": "allow",
+   "relation": "diverge",
+   "expected_relation": "diverge",
+   "expected_amep": {
+    "outcome": "violated",
+    "invariant": "I6"
+   },
+   "as_expected": false
+  },
+  {
+   "suite": "vectors/revocation",
+   "id": "revocation/invalid/cross-tenant",
+   "adae_expected": "invalid (tenant)",
+   "relation": "no_amep_input"
+  },
+  {
+   "suite": "vectors/revocation",
+   "id": "revocation/invalid/alg-none",
+   "adae_expected": "invalid (alg)",
+   "relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-request",
+   "id": "REQ-001",
+   "adae_expected": "accept",
+   "relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-request",
+   "id": "REQ-002",
+   "adae_expected": "reject",
+   "relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-request",
+   "id": "REQ-003",
+   "adae_expected": "reject",
+   "relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-request",
+   "id": "REQ-004",
+   "adae_expected": "accept",
+   "packet": "packets/go-revocation-request/REQ-004.json",
+   "amep": {
+    "outcome": "unresolved",
+    "invariant": "I6",
+    "needs": [
+     "ordering"
+    ],
+    "blame": null,
+    "ignored": [],
+    "reason": "ancestor revoked within 10s of invocation, on clocks of different operators: the order is not established"
+   },
+   "amep_decision": "deny",
+   "adae_decision": "deny",
+   "relation": "agree",
+   "expected_relation": "agree",
+   "expected_amep": {
+    "outcome": "violated",
+    "invariant": "I6"
+   },
+   "as_expected": false
+  },
+  {
+   "suite": "go/revocation-request",
+   "id": "REQ-005",
+   "adae_expected": "accept",
+   "relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-request",
+   "id": "REQ-006",
+   "adae_expected": "accept",
+   "relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-request",
+   "id": "REQ-007",
+   "adae_expected": "reject",
+   "packet": "packets/go-revocation-request/REQ-007.json",
+   "amep": {
+    "outcome": "unresolved",
+    "invariant": "I2",
+    "needs": [
+     "ordering"
+    ],
+    "blame": null,
+    "ignored": [
+     "r-1:no_standing"
+    ],
+    "reason": "effect e-1 is after node-0's nbf only by the default 10s bound between different operators' clocks, which neither key declares: whether it fell inside the validity window is not established"
+   },
+   "amep_decision": "deny",
+   "adae_decision": "allow",
+   "relation": "diverge",
+   "expected_relation": "agree",
+   "expected_amep": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "as_expected": false
+  },
+  {
+   "suite": "go/revocation-request",
+   "id": "REQ-008",
+   "adae_expected": "reject",
+   "relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-request",
+   "id": "REQ-009",
+   "adae_expected": "reject",
+   "packet": "packets/go-revocation-request/REQ-009.json",
+   "amep": {
+    "outcome": "unresolved",
+    "invariant": "I6",
+    "needs": [
+     "ordering"
+    ],
+    "blame": null,
+    "ignored": [],
+    "reason": "ancestor revoked within 10s of invocation, on clocks of different operators: the order is not established"
+   },
+   "amep_decision": "deny",
+   "adae_decision": "allow",
+   "relation": "diverge",
+   "expected_relation": "diverge",
+   "expected_amep": {
+    "outcome": "violated",
+    "invariant": "I6"
+   },
+   "as_expected": false
+  },
+  {
+   "suite": "go/revocation-request",
+   "id": "REQ-010",
+   "adae_expected": "reject",
+   "relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-request",
+   "id": "REQ-011",
+   "adae_expected": "reject",
+   "relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-request",
+   "id": "REQ-012",
+   "adae_expected": "reject",
+   "relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-request",
+   "id": "REQ-013",
+   "adae_expected": "reject",
+   "relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-request",
+   "id": "REQ-014",
+   "adae_expected": "reject",
+   "packet": "packets/go-revocation-request/REQ-014.json",
+   "amep": {
+    "outcome": "unresolved",
+    "invariant": "I6",
+    "needs": [
+     "ordering"
+    ],
+    "blame": null,
+    "ignored": [],
+    "reason": "ancestor revoked: invocation is ordered before it only by the default 10s bound between different operators' clocks, which neither key declares: authority in force at the action is not established"
+   },
+   "amep_decision": "deny",
+   "adae_decision": "allow",
+   "relation": "diverge",
+   "expected_relation": "agree",
+   "expected_amep": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "as_expected": false
+  },
+  {
+   "suite": "go/revocation-request",
+   "id": "REQ-015",
+   "adae_expected": "reject",
+   "packet": "packets/go-revocation-request/REQ-015.json",
+   "amep": {
+    "outcome": "unresolved",
+    "invariant": "I2",
+    "needs": [
+     "ordering"
+    ],
+    "blame": null,
+    "ignored": [],
+    "reason": "effect e-1 is after node-0's nbf only by the default 10s bound between different operators' clocks, which neither key declares: whether it fell inside the validity window is not established"
+   },
+   "amep_decision": "deny",
+   "adae_decision": "allow",
+   "relation": "diverge",
+   "expected_relation": "agree",
+   "expected_amep": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "as_expected": false
+  },
+  {
+   "suite": "go/revocation-request",
+   "id": "REQ-016",
+   "adae_expected": "reject",
+   "packet": "packets/go-revocation-request/REQ-016.json",
+   "amep": {
+    "outcome": "unresolved",
+    "invariant": "I6",
+    "needs": [
+     "ordering"
+    ],
+    "blame": null,
+    "ignored": [],
+    "reason": "ancestor revoked within 10s of invocation, on clocks of different operators: the order is not established"
+   },
+   "amep_decision": "deny",
+   "adae_decision": "allow",
+   "relation": "diverge",
+   "expected_relation": "diverge",
+   "expected_amep": {
+    "outcome": "violated",
+    "invariant": "I6"
+   },
+   "as_expected": false
+  },
+  {
+   "suite": "go/revocation-request",
+   "id": "REQ-017",
+   "adae_expected": "reject",
+   "relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-request",
+   "id": "REQ-018",
+   "adae_expected": "reject",
+   "relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-request",
+   "id": "REQ-019",
+   "adae_expected": "reject",
+   "relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-request",
+   "id": "REQ-020",
+   "adae_expected": "reject",
+   "relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-request",
+   "id": "REQ-021",
+   "adae_expected": "reject",
+   "relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-request",
+   "id": "REQ-022",
+   "adae_expected": "reject",
+   "relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-event",
+   "id": "REV-001",
+   "adae_expected": "accept",
+   "packet": "packets/go-revocation-event/REV-001.json",
+   "amep": {
+    "outcome": "unresolved",
+    "invariant": "I6",
+    "needs": [
+     "ordering"
+    ],
+    "blame": null,
+    "ignored": [],
+    "reason": "ancestor revoked within 10s of invocation, on clocks of different operators: the order is not established"
+   },
+   "amep_decision": "deny",
+   "adae_decision": "deny",
+   "relation": "agree",
+   "expected_relation": "agree",
+   "expected_amep": {
+    "outcome": "violated",
+    "invariant": "I6"
+   },
+   "as_expected": false
+  },
+  {
+   "suite": "go/revocation-event",
+   "id": "REV-002",
+   "adae_expected": "reject",
+   "packet": "packets/go-revocation-event/REV-002.json",
+   "amep": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "needs": [
+     "revocation_signature"
+    ],
+    "blame": null,
+    "ignored": [],
+    "reason": "unverifiable revocation on the chain"
+   },
+   "amep_decision": "deny",
+   "adae_decision": "allow",
+   "relation": "diverge",
+   "expected_relation": "diverge",
+   "expected_amep": {
+    "outcome": "unresolved",
+    "invariant": "I7"
+   },
+   "as_expected": true
+  },
+  {
+   "suite": "go/revocation-event",
+   "id": "REV-003",
+   "adae_expected": "reject",
+   "packet": "packets/go-revocation-event/REV-003.json",
+   "amep": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "needs": [
+     "revocation_signature"
+    ],
+    "blame": null,
+    "ignored": [],
+    "reason": "unverifiable revocation on the chain"
+   },
+   "amep_decision": "deny",
+   "adae_decision": "allow",
+   "relation": "diverge",
+   "expected_relation": "diverge",
+   "expected_amep": {
+    "outcome": "unresolved",
+    "invariant": "I7"
+   },
+   "as_expected": true
+  },
+  {
+   "suite": "go/revocation-event",
+   "id": "REV-004",
+   "adae_expected": "reject",
+   "packet": "packets/go-revocation-event/REV-004.json",
+   "amep": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "needs": [
+     "revocation_signature"
+    ],
+    "blame": null,
+    "ignored": [],
+    "reason": "unverifiable revocation on the chain"
+   },
+   "amep_decision": "deny",
+   "adae_decision": "allow",
+   "relation": "diverge",
+   "expected_relation": "diverge",
+   "expected_amep": {
+    "outcome": "unresolved",
+    "invariant": "I7"
+   },
+   "as_expected": true
+  },
+  {
+   "suite": "go/revocation-event",
+   "id": "REV-005",
+   "adae_expected": "reject",
+   "relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-event",
+   "id": "REV-006",
+   "adae_expected": "reject",
+   "packet": "packets/go-revocation-event/REV-006.json",
+   "amep": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "needs": [
+     "revocation_signature"
+    ],
+    "blame": null,
+    "ignored": [],
+    "reason": "unverifiable revocation on the chain"
+   },
+   "amep_decision": "deny",
+   "adae_decision": "allow",
+   "relation": "diverge",
+   "expected_relation": "diverge",
+   "expected_amep": {
+    "outcome": "unresolved",
+    "invariant": "I7"
+   },
+   "as_expected": true
+  },
+  {
+   "suite": "go/revocation-event",
+   "id": "REV-007",
+   "adae_expected": "reject",
+   "relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-event",
+   "id": "REV-008",
+   "adae_expected": "reject",
+   "relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-event",
+   "id": "REV-009",
+   "adae_expected": "reject",
+   "relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-event",
+   "id": "REV-010",
+   "adae_expected": "reject",
+   "relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-event",
+   "id": "REV-011",
+   "adae_expected": "reject",
+   "packet": "packets/go-revocation-event/REV-011.json",
+   "amep": {
+    "outcome": "unresolved",
+    "invariant": "I2",
+    "needs": [
+     "ordering"
+    ],
+    "blame": null,
+    "ignored": [],
+    "reason": "effect e-1 is after m-1's nbf only by the default 10s bound between different operators' clocks, which neither key declares: whether it fell inside the validity window is not established"
+   },
+   "amep_decision": "deny",
+   "adae_decision": "allow",
+   "relation": "diverge",
+   "expected_relation": "agree",
+   "expected_amep": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "as_expected": false
+  },
+  {
+   "suite": "go/revocation-event",
+   "id": "REV-012",
+   "adae_expected": "reject",
+   "relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-event",
+   "id": "REV-013",
+   "adae_expected": "reject",
+   "relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-event",
+   "id": "REV-014",
+   "adae_expected": "reject",
+   "packet": "packets/go-revocation-event/REV-014.json",
+   "amep": {
+    "outcome": "unresolved",
+    "invariant": "I6",
+    "needs": [
+     "ordering"
+    ],
+    "blame": null,
+    "ignored": [],
+    "reason": "ancestor revoked: invocation is ordered before it only by the default 10s bound between different operators' clocks, which neither key declares: authority in force at the action is not established"
+   },
+   "amep_decision": "deny",
+   "adae_decision": "allow",
+   "relation": "diverge",
+   "expected_relation": "agree",
+   "expected_amep": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "as_expected": false
+  },
+  {
+   "suite": "go/revocation-event",
+   "id": "REV-015",
+   "adae_expected": "reject",
+   "relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-event",
+   "id": "REV-016",
+   "adae_expected": "reject",
+   "relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-event",
+   "id": "REV-017",
+   "adae_expected": "reject",
+   "relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-event",
+   "id": "REV-018",
+   "adae_expected": "reject",
+   "relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-event",
+   "id": "REV-019",
+   "adae_expected": "reject",
+   "packet": "packets/go-revocation-event/REV-019.json",
+   "amep": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "needs": [
+     "revocation_signature"
+    ],
+    "blame": null,
+    "ignored": [],
+    "reason": "unverifiable revocation on the chain"
+   },
+   "amep_decision": "deny",
+   "adae_decision": "allow",
+   "relation": "diverge",
+   "expected_relation": "diverge",
+   "expected_amep": {
+    "outcome": "unresolved",
+    "invariant": "I7"
+   },
+   "as_expected": true
+  },
+  {
+   "suite": "go/revocation-event",
+   "id": "REV-020",
+   "adae_expected": "reject",
+   "relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-event",
+   "id": "REV-021",
+   "adae_expected": "reject",
+   "relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-event",
+   "id": "REV-022",
+   "adae_expected": "reject",
+   "relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-event",
+   "id": "REV-023",
+   "adae_expected": "reject",
+   "relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-event",
+   "id": "REV-024",
+   "adae_expected": "reject",
+   "packet": "packets/go-revocation-event/REV-024.json",
+   "amep": {
+    "outcome": "unresolved",
+    "invariant": "I2",
+    "needs": [
+     "ordering"
+    ],
+    "blame": null,
+    "ignored": [],
+    "reason": "effect e-1 is after m-1's nbf only by the default 10s bound between different operators' clocks, which neither key declares: whether it fell inside the validity window is not established"
+   },
+   "amep_decision": "deny",
+   "adae_decision": "allow",
+   "relation": "diverge",
+   "expected_relation": "agree",
+   "expected_amep": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "as_expected": false
+  },
+  {
+   "suite": "go/revocation-event",
+   "id": "REV-025",
+   "adae_expected": "reject",
+   "packet": "packets/go-revocation-event/REV-025.json",
+   "amep": {
+    "outcome": "unresolved",
+    "invariant": "I6",
+    "needs": [
+     "ordering"
+    ],
+    "blame": null,
+    "ignored": [],
+    "reason": "ancestor revoked within 10s of invocation, on clocks of different operators: the order is not established"
+   },
+   "amep_decision": "deny",
+   "adae_decision": "allow",
+   "relation": "diverge",
+   "expected_relation": "diverge",
+   "expected_amep": {
+    "outcome": "violated",
+    "invariant": "I6"
+   },
+   "as_expected": false
+  },
+  {
+   "suite": "go/revocation-event",
+   "id": "REV-026",
+   "adae_expected": "reject",
+   "relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-event",
+   "id": "REV-027",
+   "adae_expected": "reject",
+   "relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-event",
+   "id": "REV-028",
+   "adae_expected": "reject",
+   "relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-event",
+   "id": "REV-029",
+   "adae_expected": "reject",
+   "relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-event",
+   "id": "REV-030",
+   "adae_expected": "reject",
+   "packet": "packets/go-revocation-event/REV-030.json",
+   "amep": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "needs": [
+     "well_formed_packet"
+    ],
+    "blame": null,
+    "ignored": [],
+    "reason": "malformed packet text: duplicate member name 'kind'"
+   },
+   "amep_decision": "deny",
+   "adae_decision": "allow",
+   "relation": "diverge",
+   "expected_relation": "diverge",
+   "expected_amep": {
+    "outcome": "unresolved",
+    "invariant": "I7"
+   },
+   "as_expected": true
+  },
+  {
+   "suite": "go/revocation-event",
+   "id": "REV-031",
+   "adae_expected": "accept",
+   "relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-event",
+   "id": "REV-032",
+   "adae_expected": "accept",
+   "packet": "packets/go-revocation-event/REV-032.json",
+   "amep": {
+    "outcome": "unresolved",
+    "invariant": "I6",
+    "needs": [
+     "ordering"
+    ],
+    "blame": null,
+    "ignored": [],
+    "reason": "ancestor revoked within 10s of invocation, on clocks of different operators: the order is not established"
+   },
+   "amep_decision": "deny",
+   "adae_decision": "deny",
+   "relation": "agree",
+   "expected_relation": "agree",
+   "expected_amep": {
+    "outcome": "violated",
+    "invariant": "I6"
+   },
+   "as_expected": false
+  },
+  {
+   "suite": "go/revocation-event",
+   "id": "REV-033",
+   "adae_expected": "reject",
+   "relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-freshness",
+   "id": "ACK-001",
+   "adae_expected": "accept",
+   "relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-freshness",
+   "id": "ACK-002",
+   "adae_expected": "reject",
+   "relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-freshness",
+   "id": "ACK-003",
+   "adae_expected": "reject",
+   "relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-freshness",
+   "id": "ACK-004",
+   "adae_expected": "reject",
+   "relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-freshness",
+   "id": "ACK-005",
+   "adae_expected": "reject",
+   "relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-freshness",
+   "id": "ACK-006",
+   "adae_expected": "reject",
+   "relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-freshness",
+   "id": "ACK-007",
+   "adae_expected": "reject",
+   "relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-freshness",
+   "id": "ACK-008",
+   "adae_expected": "reject",
+   "relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-freshness",
+   "id": "ACK-009",
+   "adae_expected": "reject",
+   "relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-freshness",
+   "id": "ACK-010",
+   "adae_expected": "reject",
+   "relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-freshness",
+   "id": "ACK-011",
+   "adae_expected": "reject",
+   "relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-freshness",
+   "id": "ACK-012",
+   "adae_expected": "reject",
+   "relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-freshness",
+   "id": "ACK-013",
+   "adae_expected": "reject",
+   "relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-freshness",
+   "id": "ACK-014",
+   "adae_expected": "reject",
+   "relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-freshness",
+   "id": "ACK-015",
+   "adae_expected": "reject",
+   "relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-freshness",
+   "id": "ACK-016",
+   "adae_expected": "reject",
+   "relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-freshness",
+   "id": "ACK-017",
+   "adae_expected": "reject",
+   "relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-freshness",
+   "id": "ACK-018",
+   "adae_expected": "reject",
+   "relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-freshness",
+   "id": "ACK-019",
+   "adae_expected": "reject",
+   "relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-freshness",
+   "id": "ACK-020",
+   "adae_expected": "reject",
+   "relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-freshness",
+   "id": "ACK-021",
+   "adae_expected": "reject",
+   "relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-freshness",
+   "id": "ACK-022",
+   "adae_expected": "reject",
+   "relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-freshness",
+   "id": "FRESH-001",
+   "adae_expected": "accept",
+   "relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-freshness",
+   "id": "FRESH-002",
+   "adae_expected": "accept",
+   "relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-freshness",
+   "id": "FRESH-003",
+   "adae_expected": "reject",
+   "relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-freshness",
+   "id": "FRESH-004",
+   "adae_expected": "reject",
+   "relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-freshness",
+   "id": "FRESH-005",
+   "adae_expected": "reject",
+   "relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-freshness",
+   "id": "FRESH-006",
+   "adae_expected": "reject",
+   "relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-freshness",
+   "id": "FRESH-007",
+   "adae_expected": "reject",
+   "relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-freshness",
+   "id": "FRESH-008",
+   "adae_expected": "reject",
+   "relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-freshness",
+   "id": "FRESH-009",
+   "adae_expected": "reject",
+   "relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-freshness",
+   "id": "FRESH-010",
+   "adae_expected": "reject",
+   "relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-freshness",
+   "id": "FRESH-011",
+   "adae_expected": "reject",
+   "relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-freshness",
+   "id": "FRESH-012",
+   "adae_expected": "reject",
+   "relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-freshness",
+   "id": "FRESH-013",
+   "adae_expected": "reject",
+   "relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-epoch-chain",
+   "id": "EPOCH-001",
+   "adae_expected": "accept",
+   "relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-epoch-chain",
+   "id": "EPOCH-002",
+   "adae_expected": "accept",
+   "relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-epoch-chain",
+   "id": "EPOCH-003",
+   "adae_expected": "accept",
+   "relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-epoch-chain",
+   "id": "EPOCH-004",
+   "adae_expected": "reject",
+   "relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-epoch-chain",
+   "id": "EPOCH-005",
+   "adae_expected": "reject",
+   "relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-epoch-chain",
+   "id": "EPOCH-006",
+   "adae_expected": "reject",
+   "relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-epoch-chain",
+   "id": "EPOCH-007",
+   "adae_expected": "reject",
+   "relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-epoch-chain",
+   "id": "EPOCH-008",
+   "adae_expected": "reject",
+   "relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-epoch-chain",
+   "id": "EPOCH-009",
+   "adae_expected": "reject",
+   "relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-epoch-chain",
+   "id": "EPOCH-010",
+   "adae_expected": "reject",
+   "relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-epoch-chain",
+   "id": "EPOCH-011",
+   "adae_expected": "reject",
+   "relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-epoch-chain",
+   "id": "EPOCH-012",
+   "adae_expected": "reject",
+   "relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-epoch-chain",
+   "id": "EPOCH-013",
+   "adae_expected": "reject",
+   "relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-epoch-chain",
+   "id": "EPOCH-014",
+   "adae_expected": "reject",
+   "relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-epoch-chain",
+   "id": "EPOCH-015",
+   "adae_expected": "reject",
+   "relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-epoch-chain",
+   "id": "EPOCH-016",
+   "adae_expected": "reject",
+   "relation": "no_amep_input"
+  }
+ ]
+}

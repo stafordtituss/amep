@@ -1,0 +1,64 @@
+{
+ "root-key": {
+  "kid": "root-key",
+  "alg": "Ed25519",
+  "x": "5bdd6b3b5a272d62413fa101a1eeb229ea84918016a7dfab119c67f9c9f7a84f",
+  "roles": [
+   "issuer"
+  ],
+  "controller": "org:acme",
+  "operator": "org:acme",
+  "clock_skew": 0
+ },
+ "agent-a-key": {
+  "kid": "agent-a-key",
+  "alg": "Ed25519",
+  "x": "09eecf9c50d71226a8e9b56bffc7af3af162a394fddff79f4b982c5972d1a983",
+  "roles": [
+   "issuer",
+   "host"
+  ],
+  "controller": "agent:a",
+  "operator": "agent:a",
+  "clock_skew": 0,
+  "lifecycle": {
+   "by": [
+    "revocation-authority-1"
+   ]
+  }
+ },
+ "agent-b-key": {
+  "kid": "agent-b-key",
+  "alg": "Ed25519",
+  "x": "bd6814cc0e97397dd347ecf1e1f9b30c4d4d0a4eb3482b4223b1c43f3ac25564",
+  "roles": [
+   "issuer",
+   "host"
+  ],
+  "controller": "agent:b",
+  "operator": "agent:b",
+  "clock_skew": 0
+ },
+ "revocation-authority-1": {
+  "kid": "revocation-authority-1",
+  "alg": "Ed25519",
+  "x": "73b366f9c4712a99265bc14a3722b0c399feedd2f6181da0043c5ebfbc67d0bc",
+  "roles": [
+   "issuer"
+  ],
+  "controller": "urn:example:revocation-authority",
+  "operator": "urn:example:revocation-authority",
+  "clock_skew": 0
+ },
+ "service:payments-api": {
+  "kid": "service:payments-api",
+  "alg": "Ed25519",
+  "x": "216af8b917525afaa0e8da798b6dbfe6e297b11f420a7d4b5fb955fc2aedf55b",
+  "roles": [
+   "observer"
+  ],
+  "controller": "service:payments-api",
+  "operator": "service:payments-api",
+  "clock_skew": 0
+ }
+}
