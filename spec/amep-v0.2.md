@@ -2318,6 +2318,7 @@ The suite consists of:
 - `vectors/keys.json`: the public keys used by the vectors;
 - `vectors/positive/*.json`: packets that MUST evaluate to `preserved`;
 - `vectors/must-reject/*.json`: packets that MUST evaluate to the stated `violated` or `unresolved` outcome and invariant.
+- `vectors/sequences/operation-state.json`: packets for a Verifier that keeps state (Section 10.7). Each sequence starts from an empty state. Its packets are evaluated in order, each from the state the one before it returned, and each step gives the expected verdict and members of the state after it.
 
 Each vector file has the form:
 

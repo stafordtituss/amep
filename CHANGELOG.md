@@ -5,6 +5,14 @@ Specification drafts, conformance-suite versions and package versions are listed
 
 
 
+## Sequences for the state a packet leaves: a spent budget and a stream's head (unreleased)
+
+Section 10.7.1 names a reset risk budget and a rolled-back stream as what goes wrong when state isn't carried. The vectors for both (`budget-spent-in-earlier-packets`, `carried-state--*`) hand the earlier state to the verifier in `state`, so a verifier that reads it and never updates it passes them all, and no sequence covered either. From Kai Karlstrom.
+
+- **`vectors/sequences/operation-state.json` now has 15 sequences**, 4 of them new, in two pairs. A second call goes over a risk budget only because of what the first spent (`violated`, I2). A second packet starts a stream below the head the first one advanced to (`unresolved`, I7). In each pair the second packet is also a sequence of its own, where it is `preserved`, so the carried state decides and not the packet.
+- **What they catch.** With both reference verifiers changed to return `state_heads` as it came in, every check in CI that runs a verifier, the unit tests included, still passed. With `spent` returned as it came in, all four suite runners and the 11 earlier sequences still passed; only the packages' own unit tests, through `interop/finos-aigf/case-421-family-office`, and the generator failed.
+- **Spec 15.2** lists the sequences file with the rest of the suite and says how to replay it. The sequences are generated in `amep_verifier.py`; no vector, verdict, evaluation logic or package source changes.
+
 ## An approval that binds the call's arguments (suite v0.3.48, unreleased)
 
 From SendGuard's edited-body case. Thanks to Sokos Lee (SendGuard), who brought the case, wrote the fixture and its mapping, and agreed on reusing `args_digest` across the approval, the invocation and the ESP's call statement (#238). The approver says yes to an email offering a $99 plan, and the runner sends one offering $129 under that yes. The host's invocation and the ESP's statement both carry the digest of the $129 body, so they agree, and the approval's `args_digest` for the $99 body was an unknown member that every verifier ignored: `preserved`. The expected results were committed first, in `interop/dispatch-conditions` (fix S, cases S01 to S07) and in `interop/sendguard-email/shared-vector`.

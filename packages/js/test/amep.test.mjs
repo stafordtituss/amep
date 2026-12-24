@@ -315,7 +315,7 @@ test("a declared value blames the party that departed from the request (spec 5.8
 // (spec 5.8.1). From Andrii Akhtanin's review: rejected evidence must not release a hold or record an operation done.
 test("operation-state sequences: verdict and carried state at every step", () => {
   const doc = JSON.parse(readFileSync(join(VECTORS, "sequences", "operation-state.json"), "utf8"));
-  assert.equal(doc.sequences.length, 11);
+  assert.equal(doc.sequences.length, 15);
   for (const seq of doc.sequences) {
     const state = {};
     seq.steps.forEach((step, n) => {
