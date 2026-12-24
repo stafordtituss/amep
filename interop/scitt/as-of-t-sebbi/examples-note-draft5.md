@@ -141,4 +141,4 @@ sebbi.pro's witness network (AIRDATA) checks the same chain. AMEP wrote a second
 
 ## Disclosures
 
-Justin Dobson operates sebbi.pro. Staford Titus Selvaraj runs an AIRDATA witness node (n-848adca62e) on sebbi.pro's network. Laurent Lemonnier agreed in principle on 22 December 2026 to join the AIRDATA project, with the contract still to be defined and nothing signed; his blind answer and his 21 December consistency check came before that, and from now on he should not be read as independent of sebbi.pro. Tiago Pinto reviews AIRDATA releases before they go live. Xinghua Zhao and Jonna1976 have no stated connection to sebbi.pro.
+Justin Dobson operates sebbi.pro. Staford Titus Selvaraj runs an AIRDATA witness node (n-848adca62e) on sebbi.pro's network. Laurent Lemonnier agreed in principle on 22 December 2026 to join the AIRDATA project, with the contract still to be defined and nothing signed; his reading and his 21 December consistency check came before that, and from now on he should not be read as independent of sebbi.pro. Tiago Pinto reviews AIRDATA releases before they go live. Xinghua Zhao and Jonna1976 have no stated connection to sebbi.pro.
