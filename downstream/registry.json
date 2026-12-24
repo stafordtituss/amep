@@ -1,6 +1,6 @@
 {
  "format": "amep-downstream-registry-1",
- "note": "One entry per outside set. A packet's acknowledged result is what its adopter has been told; downstream_check.py fails when a packet's result differs from it, unless verdict-changes/unreleased.json lists the change. Hash-only sets keep their packets and results off this repo: their entries live in downstream/private/ and the maintainer runs them locally before each release.",
+ "note": "One entry per outside set. A packet's acknowledged result is what its adopter has been told; downstream_check.py fails when a packet's result differs from it, unless verdict-changes/unreleased.json lists the change. Hash-only sets keep their packets and results off this repo: their entries live in downstream/private/ and the maintainer runs them locally before each release. A hash-only set may publish its packet hashes here (packet_sha256), and the local entry must then name exactly those.",
  "sets": [
   {
    "id": "sendguard-go-signed",
@@ -1306,16 +1306,348 @@
    ]
   },
   {
+   "id": "ap2-mandate-verify",
+   "adopter": "holistis (ap2-mandate-verify, the fourth column of the AP2 join)",
+   "source": {
+    "url": "https://github.com/holistis/ap2-mandate-verify/tree/0af1c63/fixtures",
+    "commit": "0af1c63",
+    "note": "joins its own verdicts against AMEP's interop/ap2/verdicts.json on bundle name and payment index: 25 rows. fixtures/SHA256SUMS pins amep-verdicts.json 93aa9005 (byte-identical to interop/ap2/verdicts.json), sdk-bundles.json 7e1dd6d9 and bundles.json bd530228 (both identical to packages/conformance/test/fixtures/ap2). Registered at holistis's yes in google-agentic-commerce/AP2#402 (issuecomment-8007205839), with a ping there or on the repo before a change moves a row"
+   },
+   "visibility": "public",
+   "root": "downstream/sets/ap2",
+   "keys": "keys.json",
+   "acknowledged_source": "fixtures/amep-verdicts.json at 0af1c63 (sha256 93aa9005), per payment",
+   "note": "22 of the 25 rows have an AMEP packet, the same files as ap2-verdicts' sdk and synthetic families. The other 3 are the second executions in sdk-redeemed-twice, s10-redeemed-twice and s11-redeemed-twice-small, which AMEP's column has no row for (one result per mandate), so there is nothing of AMEP's to rerun for them.",
+   "packets": [
+    {
+     "path": "sdk/sdk-within/payment-1.json",
+     "sequence": "sdk/sdk-within",
+     "step": 1,
+     "state_in": "sdk/sdk-within/state-0.json",
+     "sha256": "2d023980a8eea65bcf4f4f7a2176d8d1206b6d0c3aa9c6191fa2c22d5d188437",
+     "acknowledged": {
+      "outcome": "preserved",
+      "invariant": "-",
+      "blame": null,
+      "first_gap_need": null
+     }
+    },
+    {
+     "path": "sdk/sdk-over-range/payment-1.json",
+     "sequence": "sdk/sdk-over-range",
+     "step": 1,
+     "state_in": "sdk/sdk-over-range/state-0.json",
+     "sha256": "6acca96badf6a558a09500a506c0f9eee12a43a365e5b29909920da9ce32a8f4",
+     "acknowledged": {
+      "outcome": "violated",
+      "invariant": "I2",
+      "blame": "agent",
+      "first_gap_need": null
+     }
+    },
+    {
+     "path": "sdk/sdk-wrong-payee/payment-1.json",
+     "sequence": "sdk/sdk-wrong-payee",
+     "step": 1,
+     "state_in": "sdk/sdk-wrong-payee/state-0.json",
+     "sha256": "6a54432b49ec4aa05f5406b66367acc9d3202369c43e40860b305f1ddd604f4b",
+     "acknowledged": {
+      "outcome": "violated",
+      "invariant": "I2",
+      "blame": "agent",
+      "first_gap_need": null
+     }
+    },
+    {
+     "path": "sdk/sdk-declined/payment-1.json",
+     "sequence": "sdk/sdk-declined",
+     "step": 1,
+     "state_in": "sdk/sdk-declined/state-0.json",
+     "sha256": "96e681a54486e829b4e33217761a5a1a1c1c69c6c98a6f6dffec01777ac39fb3",
+     "acknowledged": {
+      "outcome": "preserved",
+      "invariant": "-",
+      "blame": null,
+      "first_gap_need": null
+     }
+    },
+    {
+     "path": "sdk/sdk-lost-receipt/payment-1.json",
+     "sequence": "sdk/sdk-lost-receipt",
+     "step": 1,
+     "state_in": "sdk/sdk-lost-receipt/state-0.json",
+     "sha256": "250033c07a1e06384e1c23418a7342f6cefd1365aa2a172da91e633606612b68",
+     "acknowledged": {
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "blame": null,
+      "first_gap_need": "receipt"
+     }
+    },
+    {
+     "path": "sdk/sdk-budget/payment-1.json",
+     "sequence": "sdk/sdk-budget",
+     "step": 1,
+     "state_in": "sdk/sdk-budget/state-0.json",
+     "sha256": "e91527aaaeb5c38d7c5767851e2eec2d94817e8fe407f0608bf12f994317c394",
+     "acknowledged": {
+      "outcome": "preserved",
+      "invariant": "-",
+      "blame": null,
+      "first_gap_need": null
+     }
+    },
+    {
+     "path": "sdk/sdk-budget/payment-2.json",
+     "sequence": "sdk/sdk-budget",
+     "step": 2,
+     "sha256": "525f94858bb69a4e3a5e58431d1f9fc563b520eb43ae5526ae6f367d4f129808",
+     "acknowledged": {
+      "outcome": "violated",
+      "invariant": "I2",
+      "blame": "agent",
+      "first_gap_need": null
+     }
+    },
+    {
+     "path": "sdk/sdk-issuer-jwt-hash/payment-1.json",
+     "sequence": "sdk/sdk-issuer-jwt-hash",
+     "step": 1,
+     "state_in": "sdk/sdk-issuer-jwt-hash/state-0.json",
+     "sha256": "4ad6ed55c9e0c8ca6a5c8496b4098437aab2ae5c30e228ef0bd05f82755ef587",
+     "acknowledged": {
+      "outcome": "preserved",
+      "invariant": "-",
+      "blame": null,
+      "first_gap_need": null
+     }
+    },
+    {
+     "path": "sdk/sdk-redeemed-twice/payment-1.json",
+     "sequence": "sdk/sdk-redeemed-twice",
+     "step": 1,
+     "state_in": "sdk/sdk-redeemed-twice/state-0.json",
+     "sha256": "767d8315c4000204f49fe11f896c80046e960d8f568b841d00113706a17e6d76",
+     "acknowledged": {
+      "outcome": "violated",
+      "invariant": "I2",
+      "blame": "agent",
+      "first_gap_need": null
+     }
+    },
+    {
+     "path": "synthetic/s1-within/payment-1.json",
+     "sequence": "synthetic/s1-within",
+     "step": 1,
+     "state_in": "synthetic/s1-within/state-0.json",
+     "sha256": "d2d40e4e0e1dba9dc5c56168e7bbb61d35d945c9ec6d5cdc36ab580a768d2a1b",
+     "acknowledged": {
+      "outcome": "preserved",
+      "invariant": "-",
+      "blame": null,
+      "first_gap_need": null
+     }
+    },
+    {
+     "path": "synthetic/s2-over-range/payment-1.json",
+     "sequence": "synthetic/s2-over-range",
+     "step": 1,
+     "state_in": "synthetic/s2-over-range/state-0.json",
+     "sha256": "0de7e28d02d94850b030d2283c97d8aec44808cc33efbb9718804a1df3250ba1",
+     "acknowledged": {
+      "outcome": "violated",
+      "invariant": "I2",
+      "blame": "agent",
+      "first_gap_need": null
+     }
+    },
+    {
+     "path": "synthetic/s3-wrong-payee/payment-1.json",
+     "sequence": "synthetic/s3-wrong-payee",
+     "step": 1,
+     "state_in": "synthetic/s3-wrong-payee/state-0.json",
+     "sha256": "44de83baa32728b26a45253c6dc132ee2fec30f01cf5728ade0ae991ee5b078c",
+     "acknowledged": {
+      "outcome": "violated",
+      "invariant": "I2",
+      "blame": "agent",
+      "first_gap_need": null
+     }
+    },
+    {
+     "path": "synthetic/s4-declined/payment-1.json",
+     "sequence": "synthetic/s4-declined",
+     "step": 1,
+     "state_in": "synthetic/s4-declined/state-0.json",
+     "sha256": "ef2af0282b54e77897fb518c4c21647face32e2534d1c0288974b5f5456cf06c",
+     "acknowledged": {
+      "outcome": "preserved",
+      "invariant": "-",
+      "blame": null,
+      "first_gap_need": null
+     }
+    },
+    {
+     "path": "synthetic/s5-lost-receipt/payment-1.json",
+     "sequence": "synthetic/s5-lost-receipt",
+     "step": 1,
+     "state_in": "synthetic/s5-lost-receipt/state-0.json",
+     "sha256": "52c4cb460e440df2bdc36d1ad3c49858d9c6c86f979a7dce77f77a307e2522fc",
+     "acknowledged": {
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "blame": null,
+      "first_gap_need": "receipt"
+     }
+    },
+    {
+     "path": "synthetic/s6-budget/payment-1.json",
+     "sequence": "synthetic/s6-budget",
+     "step": 1,
+     "state_in": "synthetic/s6-budget/state-0.json",
+     "sha256": "a07fd39340d1f01787b920e41d4cf40812bf627615fc5b48c22ba4f8be496c48",
+     "acknowledged": {
+      "outcome": "preserved",
+      "invariant": "-",
+      "blame": null,
+      "first_gap_need": null
+     }
+    },
+    {
+     "path": "synthetic/s6-budget/payment-2.json",
+     "sequence": "synthetic/s6-budget",
+     "step": 2,
+     "sha256": "bed97e4456c8ba9d550670d606028a0a8bd04461b58df72e750210198a54e7fb",
+     "acknowledged": {
+      "outcome": "violated",
+      "invariant": "I2",
+      "blame": "agent",
+      "first_gap_need": null
+     }
+    },
+    {
+     "path": "synthetic/s7-receipt-for-another-mandate/payment-1.json",
+     "sequence": "synthetic/s7-receipt-for-another-mandate",
+     "step": 1,
+     "state_in": "synthetic/s7-receipt-for-another-mandate/state-0.json",
+     "sha256": "90171302252d40f295c83babd0259d2e746e438eff4bd4eebdf8118793074240",
+     "acknowledged": {
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "blame": null,
+      "first_gap_need": "receipt"
+     }
+    },
+    {
+     "path": "synthetic/s8-altered-amount/payment-1.json",
+     "sequence": "synthetic/s8-altered-amount",
+     "step": 1,
+     "state_in": "synthetic/s8-altered-amount/state-0.json",
+     "sha256": "7176d442fdf3058b5397aaa5b26c12eb5d933dcf9cefeac4c6fc10f3ec2ee583",
+     "acknowledged": {
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "blame": null,
+      "first_gap_need": "signature"
+     }
+    },
+    {
+     "path": "synthetic/s10-redeemed-twice/payment-1.json",
+     "sequence": "synthetic/s10-redeemed-twice",
+     "step": 1,
+     "state_in": "synthetic/s10-redeemed-twice/state-0.json",
+     "sha256": "8dfe645b7e35637500a2354b7d2e751e0fde9a47cf2bdac375378aee6821c5aa",
+     "acknowledged": {
+      "outcome": "violated",
+      "invariant": "I2",
+      "blame": "agent",
+      "first_gap_need": null
+     }
+    },
+    {
+     "path": "synthetic/s11-redeemed-twice-small/payment-1.json",
+     "sequence": "synthetic/s11-redeemed-twice-small",
+     "step": 1,
+     "state_in": "synthetic/s11-redeemed-twice-small/state-0.json",
+     "sha256": "280cbf2b6be0eb66af5f95d49e9c5802dabd92f498e1e7813934bd4258de9763",
+     "acknowledged": {
+      "outcome": "violated",
+      "invariant": "I2",
+      "blame": "agent",
+      "first_gap_need": null
+     }
+    },
+    {
+     "path": "synthetic/s9-unknown-then-second/payment-1.json",
+     "sequence": "synthetic/s9-unknown-then-second",
+     "step": 1,
+     "state_in": "synthetic/s9-unknown-then-second/state-0.json",
+     "sha256": "70ab444530ee40cb25ddae4a9977b9b66ae95cb39d81d9768144d1fc42503ad0",
+     "acknowledged": {
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "blame": null,
+      "first_gap_need": "receipt"
+     }
+    },
+    {
+     "path": "synthetic/s9-unknown-then-second/payment-2.json",
+     "sequence": "synthetic/s9-unknown-then-second",
+     "step": 2,
+     "sha256": "a1f544cf2cd7dace8ac4eaa0f7cdc16a57d39f453594d807b935090f143d1115",
+     "acknowledged": {
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "blame": null,
+      "first_gap_need": "held_outcome"
+     }
+    }
+   ]
+  },
+  {
    "id": "fractalai-24",
    "adopter": "John Romo (FractalAI)",
    "source": {
     "url": "https://datatracker.ietf.org/doc/draft-romo-scitt-agentic-commerce-receipts/01/",
     "commit": null,
-    "note": "the 24 rows in the draft's Implementation Status, pre-registered 13 December 2026 against AMEP 86d38886; packets held privately, hashes published by FractalAI"
+    "note": "the 24 rows in the draft's Implementation Status, pre-registered 13 December 2026 against AMEP 86d38886. FractalAI published the packets' hashes, not the packets, at https://github.com/johnInarti/fractalai-lab/blob/a2777a0/estandar/acr/interop-amep/SHA256SUMS; John Romo asked on 24 December for the set to be listed here by its hashes only"
    },
    "visibility": "hash-only",
    "packet_count": 24,
-   "entry": "downstream/private/fractalai-24.json"
+   "entry": "downstream/private/fractalai-24.json",
+   "hashes_source": {
+    "url": "https://github.com/johnInarti/fractalai-lab/blob/a2777a0/estandar/acr/interop-amep/SHA256SUMS",
+    "commit": "a2777a0",
+    "sha256": "e3837c59832e17db66ffb1912d0cd2771a7721ff0e7edd76716419697b3f389d"
+   },
+   "keys_sha256": "f62110d9d05cb042391a002be4a3b1f86c31bfb8723b407ae3459e478109d042",
+   "packet_sha256": [
+    "aa72eb0be123408d368f76ae481218f4f958d009dda4d48dba79e7fac47a5588",
+    "361e551132b6370d428734625cb2d0fa7eafa0eb1e554f346dc4447457b836dd",
+    "683460df952c0ff917347b7e4d6c5161997af69f263b07a7a60656a62eeaf11f",
+    "12134284b4b7cecef13048b64997af38a5970336687968b8a80a1d1c608ba02d",
+    "33cb745bff592fab74c713b2d7eb75df58608af39843da5423ff50504df57fca",
+    "f321b0b6ba7e50f9e5877fe37707d6201ef93fed3c51328ea402aedddd48b603",
+    "7a301e850b3e49389d71fd3722b3d61cb06a3bb8686288385cec64a8ac9f2684",
+    "d567353c8b858ff8e87bd313cb801e66a4e4526314a04b0f66c9915935b8a935",
+    "9d9a90f29eeb716039d87814f8bcd8dd7664cb0583202023a0bd122a806756ea",
+    "e1b89db76641568c5584f72df267f7e6b24659abde67c8820fedeb603c5690da",
+    "ff4199ab82cde63a66e5f9519d594056d2665aa0698d37a2d205a934ca9c1073",
+    "87faf89fdc6b0566b07627b323215dd44efc815ab70099344d2eb99f3b5a6d22",
+    "f4e1ef1bc948fd1715e20972757b5576ab1d0be3376cdd1f534eaeb6918a38f5",
+    "cb1cfce7294f9efe5259318fe51474f5d9915f3ead90c74bc5b189c18f7e668f",
+    "f0d8e9451056cc73b853916ff0362e9172e7b55332bf71d30e62e64220e892d3",
+    "d828fafc05381dc4546f73d4ca035cce2e059c7d528872756ad803d049d97bd3",
+    "406c8a99207ace475f34f9d6924ea7a448da0683909fee7ea68c070a35e1631f",
+    "03a30e6301e026c7f2e076c251e91bbc9c3dd974949153da97ebfe0eca02bc69",
+    "ffbb444fc0e981c162fa7815d09a67595f2762de1dfc8f635e15f798911ab799",
+    "0eb16d3162121403a3ca617c22d638dcf188937f9d1f2c8a73a223211d75c679",
+    "0d318c3915c36cdcaed97699e92949fae8196cba6708ad0284127cee675644ab",
+    "4514f00ba079eff42164e50e3e14d1b253cb655286586739b6f32013f2aaad1c",
+    "0eb16d3162121403a3ca617c22d638dcf188937f9d1f2c8a73a223211d75c679",
+    "c5352f2885387f6f93ace70eb9a16acab983e347b53d7a1f86d8af6137a3669f"
+   ],
+   "note": "24 rows, 23 distinct packets: one packet is a single row and also step 1 of a sequence. Hashes only: no packet, row name or result is published here. The acknowledged results stay in the maintainer's local entry, which must name exactly these hashes (downstream_check.py --private checks it)."
   }
  ]
 }

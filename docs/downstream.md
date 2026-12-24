@@ -11,7 +11,7 @@ When AMEP changes a rule, the result on someone else's packets can change too. O
 ## Registering a set
 
 - **Public:** the packets live in this repo under `downstream/sets/`, with the adopter's own expected results as the acknowledged values. Open a pull request, or ask the maintainer.
-- **Hash-only:** the packets stay with the adopter. Only their SHA-256 and expected results are recorded, in an entry kept out of the repo, and the maintainer reruns them locally before each release with `--private DIR`.
+- **Hash-only:** the packets stay with the adopter, and their expected results are recorded in an entry kept out of the repo. The maintainer reruns them locally before each release with `--private DIR`. If the adopter agrees, the registry also lists the packets' SHA-256 (`packet_sha256`, and `keys_sha256` for the key set), with nothing else: no packet, row name or result. The check then fails unless the local entry names exactly those hashes, so anyone can see which bytes are checked. FractalAI's 24 rows are listed this way.
 
 ## Checking your own set
 

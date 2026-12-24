@@ -142,6 +142,16 @@ def registry_groups(registry_path, private_dir=None, private_entries=None):
                 errors.append(f"{s['id']}: no local entry file {ef}")
                 continue
             entry, pbase = load(ef), private_dir
+            # a hash-only set may publish its packet hashes (and its key set's) in the registry; the local entry must
+            # then name exactly those packets, so the published list is the set that is actually run
+            pub = s.get("packet_sha256")
+            if pub is not None and sorted(pub) != sorted(p["sha256"] for p in entry["packets"]):
+                errors.append(f"{s['id']}: the local entry's packets are not the {len(pub)} hashes published in the registry")
+                continue
+            kf = os.path.join(pbase, entry["keys"])
+            if s.get("keys_sha256") and os.path.exists(kf) and sha256_file(kf) != s["keys_sha256"]:
+                errors.append(f"{s['id']}: {entry['keys']} has sha256 {sha256_file(kf)}, registered {s['keys_sha256']}")
+                continue
         else:
             entry, pbase = s, os.path.join(root, s["root"])
         keys = os.path.join(pbase, entry["keys"])
