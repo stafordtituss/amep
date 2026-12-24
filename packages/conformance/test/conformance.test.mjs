@@ -595,6 +595,19 @@ const AMOUNT_EXPECTED = {
   "receipt-bare-amount":             [P,     U7V,     U7V,    "none",             N,     "interpretable_amount", "interpretable_amount"],
   "receipt-other-currency":          [P,     V2S,     V2S,    "receipt",          X,     null,                  null],
   "s12-over-range-declined":         [P,     P,       P,      null,               null,  null,                  null],
+  // VoiceScapee's amount-form rows (AP2 #424, comment 8040944318): an amount travels only as a canonical integer string
+  // in minor or atomic units; any other form is unreadable and holds, never coerced. A canonical string above 2^53 is
+  // compared exactly: a float comparison would call 9007199254740992 and 9007199254740993 equal.
+  "form-canonical":                  [U7R,   P,       P,      "receipt",          E,     null,                  null],
+  "form-decimal-string":             [U7R,   U7V,     U7V,    "none",             N,     "interpretable_amount", "interpretable_amount"],
+  "form-json-number":                [U7R,   U7V,     U7V,    "none",             N,     "interpretable_amount", "interpretable_amount"],
+  "form-exponent":                   [U7R,   U7V,     U7V,    "none",             N,     "interpretable_amount", "interpretable_amount"],
+  "form-leading-zero":               [U7R,   U7V,     U7V,    "none",             N,     "interpretable_amount", "interpretable_amount"],
+  "form-leading-plus":               [U7R,   U7V,     U7V,    "none",             N,     "interpretable_amount", "interpretable_amount"],
+  "form-whitespace":                 [U7R,   U7V,     U7V,    "none",             N,     "interpretable_amount", "interpretable_amount"],
+  "form-negative":                   [U7R,   U7V,     U7V,    "none",             N,     "interpretable_amount", "interpretable_amount"],
+  "form-above-2-53-exact":           [U7R,   P,       P,      "receipt",          E,     null,                  null],
+  "form-above-2-53-off-by-one":      [U7R,   V2S,     V2S,    "receipt",          X,     null,                  null],
 };
 
 // The combined amount grade, as interop/ap2/README.md publishes it: the worst of the three comparisons, in the order
