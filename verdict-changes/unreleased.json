@@ -225,7 +225,8 @@
    "commit": "0920ab2",
    "pr": 265,
    "reason": "Suite v0.3.48, S: an approval that binds the call's arguments (SendGuard S02)",
-   "adopters_notified": false
+   "adopters_notified": true,
+   "notified": "2026-12-24, on stafordtituss/amep#238"
   }
  ]
 }
