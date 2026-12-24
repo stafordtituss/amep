@@ -32,7 +32,7 @@ const ed = (kid, roles) => new Key(kid, roles, createPrivateKey({
   key: Buffer.concat([Buffer.from("302e020100300506032b657004220420", "hex"), seed(kid)]), format: "der", type: "pkcs8" }));
 const USER = p256("ap2-user"), AGENT = p256("ap2-agent"), PROCESSOR = p256("ap2-processor");
 const I = ed("ap2-importer-issuer", ["issuer"]), H = ed("ap2-importer-host", ["host"]), O = ed("ap2-importer-observer", ["observer"]);
-const AMEP_KEYS = keyset(I, H, O);
+export const AMEP_KEYS = keyset(I, H, O);   // exported for order_check.mjs
 const TRUST = { userJwk: USER.jwk, processorJwk: PROCESSOR.jwk };
 
 const jws = (header, payload, key) => {
@@ -162,12 +162,20 @@ export function amepOf(an) {
   // mandate, so the window starts at zero; without that assertion AMEP would answer unresolved (spec 7.6 rule 5).
   const budget = (claims.limits ?? []).find(l => l.per_period);
   const state = budget ? { period_totals: { [`m-1|${budget.unit}|${budget.period}|0`]: "0.00" } } : {};
-  // Payments are evaluated as they settle: one packet per payment, in order, with verifier state carried between them
-  // (spec 10.7), so an earlier payment's total, or its hold when its outcome is unknown, counts for the later ones.
-  const packets = objs.invocations.map(inv => ({ amep_version: "0.3", delegations: [], mandates: objs.mandates,
-    interpretations: objs.interpretations, intents: (objs.intents ?? []).filter(n => n.id === inv.intent_ref), invocations: [inv], effects: objs.effects.filter(e => e.invocation === inv.id),
-    call_statements: objs.call_statements.filter(c => c.invocation === inv.id) }));
-  const results = packets.flatMap(pk => evaluate(pk, AMEP_KEYS, sigOk, [], state));
+  // Payments are evaluated as they settle, with verifier state carried between packets (spec 10.7), so an earlier payment's
+  // total, or its hold when its outcome is unknown, counts for the later ones. Their order is the signed evidence's, never
+  // the file's (spec 10.2.1): the closed mandates' signed times, all signed by the importer's one key. Payments those times
+  // don't order (the same second) are one packet, where the core leaves a budget crossed only by counting the other first
+  // unresolved, need ordering (spec 10.7, v0.3.50). Until v0.3.50 each payment was its own packet in file order, so
+  // swapping two chains signed at one second moved the violation (lifst-coder, stafordtituss/amep#255).
+  const byTime = new Map();
+  for (const inv of objs.invocations) byTime.set(inv.t, [...(byTime.get(inv.t) ?? []), inv]);
+  const packets = [...byTime.keys()].sort((a, b) => a - b).map(t => byTime.get(t)).map(invs => ({ amep_version: "0.3", delegations: [],
+    mandates: objs.mandates, interpretations: objs.interpretations, intents: (objs.intents ?? []).filter(n => invs.some(i => i.intent_ref === n.id)),
+    invocations: invs, effects: objs.effects.filter(e => invs.some(i => i.id === e.invocation)),
+    call_statements: objs.call_statements.filter(c => invs.some(i => i.id === c.invocation)) }));
+  const byId = new Map(packets.flatMap(pk => evaluate(pk, AMEP_KEYS, sigOk, [], state)).map(r => [r.id, r]));
+  const results = objs.invocations.map(inv => byId.get(inv.id));   // reported in the bundle's order, one per payment
   return { packets, problems, results, verdict: verdict(results) };
 }
 

@@ -24,7 +24,7 @@ let stale = false;
 for (const [outName, families] of Object.entries(OUTPUTS)) {
   const OUT = join(HERE, outName);
   const out = { format: "amep-ap2-verdicts-1", verifier: "AMEP ap2 profile (packages/conformance/src/profiles/ap2.mjs) with @stafordtituss/amep from this repository",
-    note: "One entry per bundle. 'ap2_checks_failed' lists AP2 artifact checks that failed; 'payments' gives AMEP's result per payment, in order, evaluated payment by payment with verifier state carried (spec 10.7). Gaps name the missing record.",
+    note: "One entry per bundle. 'ap2_checks_failed' lists AP2 artifact checks that failed; 'payments' gives AMEP's result per payment, in order, evaluated in the order of their signed times with verifier state carried (spec 10.7), payments signed at the same second together (v0.3.50). Gaps name the missing record.",
     families: {} };
   for (const [fam, file] of Object.entries(families)) {
     const bytes = readFileSync(join(FIX, file));
