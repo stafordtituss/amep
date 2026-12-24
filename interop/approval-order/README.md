@@ -1,6 +1,6 @@
 # Approval order: shown by someone other than the approver (O), and an effect before its approval (K)
 
-Expected results first, for proposed suite v0.3.49. Nothing here changes the spec or a verifier yet. `expected.json` has every case, with today's reading from both reference packages at suite v0.3.48 (0920ab2), which agree on all 21 implemented rows, and the expected reading.
+Expected results first, for suite v0.3.49. **Implemented in suite v0.3.49** (spec 5.10 and 5.10.5): both packages now return the expected reading for O01 to O19 and K01 to K05, and the vectors are in the core suite (`approval-order--*`, and the four `approval-time--`/`approval-window--` effect cases). `expected.json` keeps the v0.3.48 reading as `today_before`; the Today columns below are that reading. K06 is a recommendation only. `expected.json` has every case, with today's reading from both reference packages at suite v0.3.48 (0920ab2), which agree on all 24 implemented rows, and the expected reading.
 
 ## O: the approver's own `issued_at` is the only evidence of order
 

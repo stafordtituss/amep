@@ -4161,6 +4161,115 @@ def vectors():
     add("approval arguments: an approval args_digest in an unversioned packet", ("unresolved", "I7"), lambda p, *a:
         s_case(p, version=None), facts={"gaps": [{"need": "approval", "ref": "ap-1"}]})
 
+    # 32. An approval's order before the call, shown by someone other than the approver (spec 5.10.5, v0.3.49). From Kai
+    # Karlstrom's and Muntaser Syed's rows on the W3C public-agent-identity list ("Sealed approvals before an agent acts"),
+    # with Michael Barbosa's DEUSPROOF seal model. The approver's issued_at is its own claim: an approval signed after the call
+    # and dated before it read preserved. Every key here states clock_skew 0, so the clocks are exact and only the order of
+    # the seal and the call decides. The approval is issued at 5, the call at 10, its receipt at 11 and the statement at 12.
+    OH = Signer("o-host", ["host"])
+    OO = Signer("o-server", ["observer"])
+    OAP = Signer("o-approver", ["approver"])
+    OAR = Signer("o-approver-retired", ["approver"])        # Muntaser's control: an approver key retired at 20
+    OTS = Signer("o-tsa", ["timestamp"])
+    OTA = Signer("o-tsa-approver-operator", ["timestamp"])   # a time-stamping key of the approver's own operator
+    keys[OH.kid] = {**OH.public(), "operator": "op:o-agent.example", "clock_skew": 0}
+    keys[OO.kid] = {**OO.public(), "operator": "op:o-server.example", "clock_skew": 0}
+    keys[OAP.kid] = {**OAP.public(), "controller": "user:alice", "operator": "op:o-approver.example", "clock_skew": 0}
+    keys[OAR.kid] = {**OAR.public(), "controller": "user:alice", "operator": "op:o-approver.example", "clock_skew": 0, "revoked_at": 20}
+    OAS = Signer("o-approver-skew", ["approver"])            # #264's bound rows: an approver key that states clock_skew 2
+    keys[OAS.kid] = {**OAS.public(), "controller": "user:alice", "operator": "op:o-approver.example", "clock_skew": 2}
+    keys[OTS.kid] = {**OTS.public(), "operator": "op:o-tsa.example"}
+    OTD = Signer("o-tsa-declared-accuracy", ["timestamp"])   # Michael Barbosa's point: a token that states no accuracy
+    keys[OTD.kid] = {**OTD.public(), "operator": "op:o-tsa.example", "accuracy": 1}
+    keys[OTA.kid] = {**OTA.public(), "operator": "op:o-approver.example"}
+    OSEND = ("mail.send", "mailto:prospect@acme.example")
+    OBODY = {"action": OSEND[0], "resource": OSEND[1], "effect": "external_send", "t": 11}
+
+    def o_case(p, order="witnessed", seal=None, seal_over="signed", tsa=OTS, accuracy=1, server_digest=None, approver=OAP,
+               stmt_t=12, version="0.3", cite=True, ap_time=None, eff_t=11):
+        """seal: the time of a timestamp of the approval (None: no seal); seal_over: "signed" (the complete approval) or
+        "body" (the approval without its proof); server_digest: "same", "other" or None, on the server's call statement;
+        cite: whether the host's invocation carries approval_digest (Muntaser Syed's pair has no citation, so 12.4.1 decides)."""
+        claims = {"actions": ["mail.*"], "resources": ["*"], "ceiling": "external_send", "exp": 100}
+        if order is not None:
+            claims["approval_order"] = order
+        m = I.sign({"id": "m-1", "kind": "mandate", "principal": "user:alice", "claims": claims}, v=2)
+        ap = approver.sign({"id": "ap-1", "kind": "approval", "effect_digest": approval_digest(OBODY), "presence": "webauthn",
+                            "approver": "user:alice", **(ap_time or {"issued_at": 5}), "expiry": 90}, v=2)
+        inv = OH.sign({"id": "i-1", "kind": "invocation", "authority_ref": "m-1", "interpretation_ref": "a-1", "t": 10, "actor": "agent:a",
+                       "declared": {"action": OSEND[0], "resource": OSEND[1], "effect": "external_send"}, "approval_ref": "ap-1",
+                       **({"approval_digest": digest(ap)} if cite else {})}, v=2)
+        eff = OO.sign({"id": "e-1", "kind": "effect", "invocation": "i-1", "observed_by": "esp:mail.example", "assurance": "L2",
+                       "invocation_digest": digest(inv), "executed": {**OBODY, "t": eff_t}}, v=2)
+        c = {"id": "c-1", "kind": "call_statement", "invocation": "i-1", "invocation_digest": digest(inv), "observed_by": "esp:mail.example",
+             "disposition": "completed", "effect_count": 1, "t": stmt_t}
+        if server_digest is not None:
+            c["approval_digest"] = digest(ap) if server_digest == "same" else "0" * 64
+        p.clear()
+        p.update({"amep_version": "0.3", "mandates": [m],
+                  "interpretations": [OH.sign({"id": "a-1", "kind": "interpretation", "source": "curated", "adapter": "esp_send", "version": "v1"}, v=2)],
+                  "approvals": [ap], "invocations": [inv], "effects": [eff], "call_statements": [OO.sign(c, v=2)]})
+        if seal is not None:
+            sealed = digest(ap) if seal_over == "signed" else digest({k: v for k, v in ap.items() if k != "proof"})
+            p["timestamps"] = [tsa.sign({"kind": "timestamp", "digest": sealed, "t": seal, **({} if accuracy is None else {"accuracy": accuracy})}, v=2)]
+        if version is None:
+            p.pop("amep_version")
+    WIT = {"gaps": [{"need": "proof_of_existence", "ref": "ap-1", "cause": "approval_order"}]}
+    add("approval order: sealed by an independent time-stamping key well before the call", ("preserved", "-"), lambda p, *a:
+        o_case(p, seal=6))
+    add("approval order: the seal's upper bound one second before the call", ("preserved", "-"), lambda p, *a:
+        o_case(p, seal=8))
+    add("approval order: the seal's upper bound at the instant of the call", ("unresolved", "I7"), lambda p, *a:
+        o_case(p, seal=9), facts=WIT)
+    add("approval order: the call between the approval's issued_at and its seal (Kai Karlstrom)", ("unresolved", "I7"), lambda p, *a:
+        o_case(p, seal=15), facts=WIT)
+    add("approval order: the call between issued_at and the seal, where the grant doesn't ask for it", ("preserved", "-"), lambda p, *a:
+        o_case(p, order=None, seal=15))
+    add("approval order: no seal and no server record of the approval", ("unresolved", "I7"), lambda p, *a: o_case(p), facts=WIT)
+    add("approval order: a seal over the approval's unsigned body only (Muntaser Syed)", ("unresolved", "I7"), lambda p, *a:
+        o_case(p, seal=6, seal_over="body"), facts=WIT)
+    add("approval order: a seal from a time-stamping key of the approver's own operator", ("unresolved", "I7"), lambda p, *a:
+        o_case(p, seal=6, tsa=OTA), facts=WIT)
+    add("approval order: the seal is before the host's time, but after the server received the call", ("unresolved", "I7"), lambda p, *a:
+        o_case(p, seal=7, stmt_t=8), facts=WIT)
+    add("approval order: the server's call statement records the approval's digest", ("preserved", "-"), lambda p, *a:
+        o_case(p, server_digest="same"))
+    add("approval order: the server records the approval's digest, and the only seal is after the call", ("preserved", "-"), lambda p, *a:
+        o_case(p, server_digest="same", seal=15))
+    add("approval order: a seal that states no accuracy, from a key that declares none (Michael Barbosa)", ("unresolved", "I7"), lambda p, *a:
+        o_case(p, seal=6, accuracy=None), facts={"gaps": [{"need": "proof_of_existence", "ref": "ap-1", "cause": "accuracy_unknown"}]})
+    add("approval order: a seal that states no accuracy, from a key that declares one", ("preserved", "-"), lambda p, *a:
+        o_case(p, seal=6, accuracy=None, tsa=OTD))
+    add("approval order: the server's call statement records the digest of another approval", ("unresolved", "I7"), lambda p, *a:
+        o_case(p, server_digest="other"), facts={"gaps": [{"need": "approval", "ref": "ap-1"}]})
+    add("approval order: the server records another approval's digest, where the grant doesn't ask for the order", ("unresolved", "I7"),
+        lambda p, *a: o_case(p, order=None, server_digest="other"), facts={"gaps": [{"need": "approval", "ref": "ap-1"}]})
+    add("approval order: an approver key retired after the call, its complete approval sealed before the call (Muntaser Syed)", ("preserved", "-"),
+        lambda p, *a: o_case(p, seal=6, approver=OAR, cite=False))
+    add("approval order: an approver key retired after the call, only the unsigned body sealed (Muntaser Syed)", ("unresolved", "I7"),
+        lambda p, *a: o_case(p, seal=6, seal_over="body", approver=OAR, cite=False), facts={"gaps": [{"need": "proof_of_existence", "ref": "ap-1"}]})
+    add("approval order: approval_order in an unversioned packet", ("unresolved", "I7"), lambda p, *a:
+        o_case(p, seal=6, version=None), facts={"gaps": [{"need": "well_formed_evidence", "ref": "m-1"}]})
+    add("approval order: an approval_order other than witnessed", ("unresolved", "I7"), lambda p, *a:
+        o_case(p, order="sealed", seal=6), facts={"gaps": [{"need": "well_formed_evidence", "ref": "m-1"}]})
+
+    # An effect timed before its approval was issued, or before its nbf (spec 5.10, v0.3.49), stafordtituss/amep#264 by Kai
+    # Karlstrom: both members were compared only with the call's time, so an independent receipt of an effect at 5, under an
+    # approval issued at 9 or valid from 9, read preserved for a call at 10. His two cases, as he wrote them, then the same on
+    # two clocks a bound apart, where the order isn't established.
+    def g_early(p, ap_extra):
+        g_pay(p, ap_extra=ap_extra)
+        p["effects"] = [g_eff("e-1", "i-1", 5, *PAY, "financial")]
+    add("approval time: issued after the effect it covers", ("violated", "I8"), lambda p, *a: g_early(p, {"issued_at": 9}),
+        facts={"blame": "agent"})
+    add("approval window: the effect before nbf", ("violated", "I8"), lambda p, *a: g_early(p, {"nbf": 9}), facts={"blame": "agent"})
+    add("approval time: an effect within the two clocks' bound before the approval's issued_at", ("unresolved", "I8"), lambda p, *a:
+        o_case(p, order=None, approver=OAS, ap_time={"issued_at": 7}, eff_t=6), facts={"need": "ordering"})
+    add("approval window: an effect within the two clocks' bound before the approval's nbf", ("unresolved", "I8"), lambda p, *a:
+        o_case(p, order=None, approver=OAS, ap_time={"nbf": 7}, eff_t=6), facts={"need": "ordering"})
+    add("approval time: an effect beyond the two clocks' bound after the approval's issued_at", ("preserved", "-"), lambda p, *a:
+        o_case(p, order=None, approver=OAS, ap_time={"issued_at": 7}, eff_t=11))
+
     # Mutant witnesses (paper/eval/mutant-witnesses.json): an existing vector with one small change, signed again, that kills
     # a mutant of the core no other vector detects (tools/mutant_witness.py). The expected results there were written
     # from the specification and committed before these packets were generated.

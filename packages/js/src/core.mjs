@@ -73,7 +73,8 @@ function timeEvidenceProblem(pk) {
       try { toTime(x.t); } catch { return `${where}: t must be a time`; }
       if (kind === "timestamp") {
         if (typeof x.digest !== "string" || !/^[0-9a-f]{64}$/.test(x.digest)) return `${where}: digest must be 64 lowercase hex digits`;
-        if (!secondsOk(x.accuracy)) return `${where}: accuracy must be a number of seconds from 0 to ${MAX_ACCURACY}`;
+        // v0.3.49: accuracy may be left out, as an RFC 3161 token may state none; the key set's may stand in (teAccuracy)
+        if ("accuracy" in x && !secondsOk(x.accuracy)) return `${where}: accuracy must be a number of seconds from 0 to ${MAX_ACCURACY}`;
       } else {
         if (typeof x.source !== "string" || !x.source) return `${where}: source must be a non-empty string`;
         if (!Number.isInteger(x.round) || x.round < 0) return `${where}: round must be a non-negative integer`;
@@ -500,7 +501,7 @@ const cost = (x, floor = -1) => {
 const AMOUNT = /^(0|[1-9][0-9]{0,38})(\.[0-9]{1,18})?$/, UNIT = /^[a-z][a-z0-9-]{0,31}:[!-~]{1,128}$/;
 const SCALE = 10n ** 18n;
 const MONEY_UNITS = ["iso4217:", "caip19:"];
-export const CLAIM_MEMBERS = new Set(["actions", "resources", "grants", "data", "ceiling", "exp", "nbf", "purpose", "deny_actions", "deny_resources", "depth", "budget", "limits", "audiences"]);
+export const CLAIM_MEMBERS = new Set(["actions", "resources", "grants", "data", "ceiling", "exp", "nbf", "purpose", "deny_actions", "deny_resources", "depth", "budget", "limits", "audiences", "approval_order"]);
 const LIMIT_MEMBERS = new Set(["unit", "per_effect", "per_call", "per_period", "period", "actions", "counted_by"]);
 const INTEGER_AMOUNT = /^(0|[1-9][0-9]{0,38})$/, PERIOD_KEY = /^[1-9][0-9]{0,15}$/;
 // Amounts in caip19: units are integers in the asset's smallest unit, as the chain records them (spec 5.9.2).
@@ -1080,7 +1081,7 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
     if (k && k.retirement && typeof k.retirement === "object" && (grant ? ["grants", "records"] : ["records"])
       .some(m => Array.isArray(k.retirement[m]) && k.retirement[m].includes(d))) return true;
     const parties = [operatorOf(g)].filter(x => x !== null);
-    for (const x of tsList) if (x.digest === d && teCounts(x, parties) && toTime(x.t) + teAccuracy(x) < end) return true;
+    for (const x of tsList) if (x.digest === d && teCounts(x, parties) && teAccuracy(x) !== null && toTime(x.t) + teAccuracy(x) < end) return true;
     let citers = [];
     if (grant) {
       for (const i of pk.invocations || []) if (i && i.authority_digest === d) {
@@ -1245,24 +1246,46 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
   const tsList = v03 ? (pk.timestamps || []).filter(x => x && typeof x === "object" && !Array.isArray(x)) : [];
   const teList = [...tsList, ...(v03 ? (pk.beacons || []).filter(x => x && typeof x === "object" && !Array.isArray(x)) : [])];
   const teAccuracy = x => {
-    if (x.kind === "timestamp") return x.accuracy;
-    const k = keyOfObj(x), a = k && "accuracy" in k ? k.accuracy : 0;
+    if (x.kind === "timestamp" && "accuracy" in x) return x.accuracy;
+    const k = keyOfObj(x);
+    if (x.kind === "timestamp" && !(k && "accuracy" in k)) return null;   // spec 5.12.8 (v0.3.49): no stated or declared accuracy, so it bounds nothing
+    const a = k && "accuracy" in k ? k.accuracy : 0;
     if (!secondsOk(a)) throw new Malformed(`key ${kidOf(x)}: accuracy must be a number of seconds from 0 to ${MAX_ACCURACY}`);
     return a;
   };
   const teLabel = x => (x.kind === "timestamp" ? "timestamp_honest:" : "beacon_unpredictable:") + String(kidOf(x));
   const teCounts = (x, parties) => verify(x) && !parties.includes(operatorOf(x));
+  // spec 5.10.5 (v0.3.49): that the approval existed before the call, shown by a party other than the approver and the actor:
+  // first, a server's record of the call that carries the complete approval's digest, which needs no clock; or a timestamp of
+  // that digest whose upper bound is before the call's earliest time (the invocation's t, and every receipt's and statement's
+  // for the call, each less its key's clock skew). From Kai Karlstrom's and Muntaser Syed's rows, and Michael Barbosa's
+  // (DEUSPROOF), on W3C public-agent-identity. true, false, or "accuracy_unknown" where the only seals state no accuracy and
+  // their keys declare none.
+  const approvalWitnessed = (ap, inv, recs) => {
+    const d = digest(ap);
+    const parties = [operatorOf(ap), operatorOf(inv)].filter(x => x !== null);
+    if (recs.some(r => r.approval_digest === d && verify(r) && !parties.includes(operatorOf(r)) && !sameOperator(r, ap) && !sameOperator(r, inv)))
+      return true;
+    const times = [];
+    for (const r of [inv, ...recs]) {
+      try { times.push(toTime(ownTime(r)) - clockSkew(r, operatorOf(r) !== null ? DEFAULT_CLOCK_SKEW : 0)); } catch { continue; }
+    }
+    const call = Math.min(...times);
+    const seals = tsList.filter(x => x.digest === d && teCounts(x, parties));
+    if (seals.some(x => teAccuracy(x) !== null && toTime(x.t) + teAccuracy(x) < call)) return true;
+    return seals.length && seals.every(x => teAccuracy(x) === null) ? "accuracy_unknown" : false;
+  };
   const anchorsOf = (rec, parties) => {
     const nb = [], na = [];
     if (!v03 || !rec || typeof rec !== "object") return [nb, na];
     if (Object.hasOwn(rec, "fresh")) {
       const f = rec.fresh;
       if (typeof f !== "string" || !/^[0-9a-f]{64}$/.test(f)) throw new Malformed(`${rec.id ?? rec.kind}: fresh must be the digest of a beacon or a timestamp`);
-      for (const x of teList) if (digest(x) === f && teCounts(x, parties)) nb.push([toTime(x.t) - teAccuracy(x), teLabel(x)]);
+      for (const x of teList) if (digest(x) === f && teCounts(x, parties) && teAccuracy(x) !== null) nb.push([toTime(x.t) - teAccuracy(x), teLabel(x)]);
     }
     if (tsList.length) {
       const d = digest(rec);
-      for (const x of tsList) if (x.digest === d && teCounts(x, parties)) na.push([toTime(x.t) + teAccuracy(x), teLabel(x)]);
+      for (const x of tsList) if (x.digest === d && teCounts(x, parties) && teAccuracy(x) !== null) na.push([toTime(x.t) + teAccuracy(x), teLabel(x)]);
     }
     na.push(...registeredBy(rec, parties));
     return [nb, na];
@@ -1786,17 +1809,20 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
     }
   };
   // spec 5.10 (v0.3.28): an approval issued after the call it covers did not authorize it
-  const approvalTime = (ap, inv) => {
+  // v0.3.49 (#264, Kai Karlstrom): the same for each effect, x its executed body and e its receipt
+  const approvalTime = (ap, inv, x = null, e = null) => {
     if (!("issued_at" in ap)) return;
-    const a = toTime(ap.issued_at), t = toTime(inv.t);
+    const timed = x === null ? inv : isObj(e) ? e : {};
+    const what = x === null ? "the call" : `effect ${timed.id ?? "?"}`;
+    const a = toTime(ap.issued_at), t = toTime(x === null ? inv.t : x.t);
     // one party's two keys can't sign an approval that counts (spec 5.10.1), so the pair is always two parties here
-    const oa = operatorOf(ap), oi = operatorOf(inv);
+    const oa = operatorOf(ap), oi = operatorOf(timed);
     const fb = oa !== null && oi !== null && oa !== oi ? DEFAULT_CLOCK_SKEW : 0;
-    const skew = clockSkew(ap, fb) + clockSkew(inv, fb);
-    const need = skew > 0 && skewBasis(ap, inv, fb) === "default" ? skewReach(ap, inv) : skew;
-    check(a - need > t, "violated", "I8", `approval ${ap.id} was issued after the call`, { blame: "agent" });
-    check(need > 0 && a + need >= t, "unresolved", "I8", `approval ${ap.id} was issued within ${fmt(need)}s of the call, on clocks of different operators: that it came first is not established`,
-      { need: "ordering", ref: String(ap.id), order: orderOf(ap, inv, fb, t, a) });
+    const skew = clockSkew(ap, fb) + clockSkew(timed, fb);
+    const need = skew > 0 && skewBasis(ap, timed, fb) === "default" ? skewReach(ap, timed) : skew;
+    check(a - need > t, "violated", "I8", `approval ${ap.id} was issued after ${what}`, { blame: "agent" });
+    check(need > 0 && a + need >= t, "unresolved", "I8", `approval ${ap.id} was issued within ${fmt(need)}s of ${what}, on clocks of different operators: that it came first is not established`,
+      { need: "ordering", ref: String(ap.id), order: orderOf(ap, timed, fb, t, a) });
   };
 
   // spec 5.10 with 5.12.3 (v0.3.42): an approval's nbf and expiry are instants on its key's clock, the call's time a reading
@@ -1815,9 +1841,9 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
       const s_ = sameOperator(ap, timed) ? 0 : clockSkew(ap, fb) + clockSkew(timed, fb);
       const r = s_ > 0 && skewBasis(ap, timed, fb) === "default" ? skewReach(ap, timed) : s_;
       check(exp !== null && t - r > exp, "violated", "I8", "approval expired", { blame: "agent" });
-      check(isCall && nbf !== null && t + r < nbf, "violated", "I8", "approval not yet valid", { blame: "agent" });
+      check(nbf !== null && t + r < nbf, "violated", "I8", "approval not yet valid", { blame: "agent" });   // each effect too (v0.3.49, #264)
       if (r <= 0) continue;
-      const edge = isCall && nbf !== null && t - r < nbf ? ["nbf", nbf] : exp !== null && t + r > exp ? ["expiry", exp] : null;
+      const edge = nbf !== null && t - r < nbf ? ["nbf", nbf] : exp !== null && t + r > exp ? ["expiry", exp] : null;
       if (edge !== null) bands.push([edge, s_, t, timed, fb, isCall ? "the call" : `effect ${timed.id ?? "?"}`]);
     }
     for (const [[name, at], s_, t, timed, fb, what] of bands) {
@@ -2201,6 +2227,8 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
     if (!v03) for (const x of nodes) {
       check("grants" in x.claims, "unresolved", "I7", `${x.id}: grants require amep_version 0.3`, { need: "well_formed_evidence", ref: x.id });
       check("audiences" in x.claims, "unresolved", "I7", `${x.id}: audiences require amep_version 0.3`, { need: "well_formed_evidence", ref: x.id });
+      // spec 5.10.5 (v0.3.49): approval_order is an AMEP 0.3 member. Ignored, it would read an approval's own date as shown.
+      check("approval_order" in x.claims, "unresolved", "I7", `${x.id}: approval_order requires amep_version 0.3`, { need: "well_formed_evidence", ref: x.id });
     }
     // actor_proof (spec 5.8.4) is an AMEP 0.3 member: ignored, a signature that does not verify would pass unseen.
     if (!v03) check("actor_proof" in inv, "unresolved", "I7", `${id}: actor_proof requires amep_version 0.3`, { need: "well_formed_evidence", ref: id });
@@ -2246,6 +2274,8 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
         check(!(Array.isArray(au) && au.length > 0 && au.every(p => typeof p === "string" && p.length > 0)), "unresolved", "I7",
           `${x.id}: audiences must be a non-empty list of audience patterns`, { need: "well_formed_evidence", ref: x.id });
       }
+      check("approval_order" in x.claims && x.claims.approval_order !== "witnessed", "unresolved", "I7",
+        `${x.id}: approval_order must be "witnessed"`, { need: "well_formed_evidence", ref: x.id });
       for (const lim of x.claims.limits || []) {
         unknown = Object.keys(lim).filter(k => !LIMIT_MEMBERS.has(k) && !isExtensionMember(k)).sort();
         check(unknown.length > 0, "unresolved", "I7", `${x.id}: limit member not understood (${unknown.join(", ")})`, { need: "verifier_support", ref: x.id });
@@ -3119,6 +3149,7 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
         // spec 5.10 (v0.3.28): when the approval was issued, and whether it was withdrawn before the call or an effect
         mt = approvalTotals(ap, chain);   // spec 5.10.3 (v0.3.42): max_total and shown_total
         approvalTime(ap, inv);
+        for (const x of bodies.values()) approvalTime(ap, inv, x, receiptOf.get(x));   // v0.3.49 (#264, Kai Karlstrom): and each effect it covers
         approvalWithdrawal(ap, inv, mine);
       }
       // single use first: an approval another call already used is a violation, whatever holds it (spec 5.10)
@@ -3138,6 +3169,20 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
             "unresolved", "I7", `approval ${showId(ap.id)} is conditioned on a total ${mt.of} keeps no per-period limit for (in ${mt.unit}, over ${mt.period}s)`,
             { need: "approval_total", ref: showId(ap.id) });
         }
+      }
+      if (v03) {
+        // spec 5.10.5 (v0.3.49), O2: a server's record of the approval it saw names another one. Not violated: another digest
+        // can be another approval or the same one signed again.
+        const other = [...stmts, ...mine].find(r => "approval_digest" in r && r.approval_digest !== digest(ap));
+        check(other !== undefined, "unresolved", "I7", `${other ? showId(other.id) : "-"} records an approval other than ${showId(ap.id)} (approval_digest)`,
+          { need: "approval", ref: showId(ap.id) });
+        // O1: under a grant that asks for witnessed order, the approver's own issued_at doesn't show the approval came first
+        const witnessed = [...chain, ...(intent ? [intent] : [])].some(n => n.claims.approval_order === "witnessed");
+        const shown = witnessed ? approvalWitnessed(ap, inv, [...stmts, ...mine]) : true;
+        check(shown !== true, "unresolved", "I7",
+          `approval ${showId(ap.id)}: nothing but its approver shows it existed before ${id} (`
+          + (shown === "accuracy_unknown" ? "its seal states no accuracy, and its key declares none" : "approval_order") + ")",
+          { need: "proof_of_existence", ref: showId(ap.id), cause: shown === "accuracy_unknown" ? "accuracy_unknown" : "approval_order" });
       }
       // spec 5.10.4 (v0.3.48), S2 and S3: under an approval that binds the arguments, a call that doesn't show what it sent
       // can't be shown covered, and nothing shows it isn't. After every check that decides violated. Where the arguments hold

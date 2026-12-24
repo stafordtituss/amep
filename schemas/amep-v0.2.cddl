@@ -73,6 +73,7 @@ claims = {
   ? budget: uint
   ? limits: [+ limit]                          ; quantity limits (spec 7.6)
   ? audiences: [+ tstr .size (1..256)]         ; services the authority may be exercised at (spec 5.3; v0.3.2)
+  ? approval_order: "witnessed"                ; v0.3.49: an approval's order shown by a party other than its approver (spec 5.10.5)
   * extension-key => any
 }
 
@@ -220,6 +221,7 @@ executed-effect = {                            ; [observer]
   executed: executed-body
   ? backend_receipt: any
   ? invocation_digest: hex-digest              ; SHA-256 of JCS(the signed invocation) (spec 5.14)
+  ? approval_digest: hex-digest                ; v0.3.49: the approval the server saw with the call (spec 5.10.5)
   ? source: source-ref                         ; the collector it was made from (spec 12.5.1, v0.3.12)
   ? decision_ref: ref                          ; v0.3.24: the gate decision it executed under (spec 5.13.2)
   ? post_checkpoint: hex-digest                ; v0.3.24: a revocation-log checkpoint seen after the effect (spec 5.12.7)
@@ -268,6 +270,7 @@ call-statement = {                             ; [observer] (spec 5.14, AMEP 0.3
   ? dispatched: bool                           ; whether the call left the dispatching party (v0.3.21); false only with not_executed
   ? invocation_digest: hex-digest
   ? args_digest: hex-digest
+  ? approval_digest: hex-digest                ; v0.3.49: the approval the server saw with the call (spec 5.10.5)
   ? args_unbound: true                         ; v0.3.48 (spec 5.10.4)
   ? source: source-ref
   ? proof: proof
@@ -383,7 +386,7 @@ timestamp = {                                  ; [timestamp] spec 5.12.8 (v0.3.2
   kind: "timestamp"
   digest: hex-digest
   t: amep-time
-  accuracy: (0..3600) / (0.0..3600.0)          ; seconds (RFC 3161 accuracy, Roughtime radius)
+  ? accuracy: (0..3600) / (0.0..3600.0)        ; seconds (RFC 3161 accuracy, Roughtime radius); optional since v0.3.49, then the key's
   ? proof: proof
   * extension-key => any
 }
@@ -513,7 +516,7 @@ key-entry = {
   ? retirement: { ? grants: [* hex-digest], ? records: [* hex-digest] }   ; spec 12.4.1: grants (v0.3.22) and other records (v0.3.28) signed before the end
   ? lifecycle: { by: lifecycle-signers }     ; spec 5.12.5: who may revoke or vouch for grants this key signs (v0.3.23)
   ? log: { id: tstr, ? witnesses: [* tstr], ? quorum: uint }   ; spec 5.12.7: for a log key (v0.3.24)
-  ? accuracy: number                 ; spec 5.12.8: for a beacon key, seconds either side of a round's t (v0.3.25)
+  ? accuracy: number                 ; spec 5.12.8: for a beacon key, seconds either side of a round's t (v0.3.25); for a timestamp key, the accuracy of a timestamp that states none (v0.3.49)
   ? attested: { measurement: tstr, policy_digest: tstr, tcb: int, tcb_min: int, evidence_t: amep-time, max_age: number, ? verifier: tstr }   ; spec 12.5.3 (v0.3.24)
   ? standing: { required: bool, ? by: lifecycle-signers, ? since: amep-time }   ; spec 5.12.4: grants count only with standing from by (v0.3.23)
 }
