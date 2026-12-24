@@ -116,18 +116,38 @@ const SETTLEMENT = { network: "eip155:8453", tx_hash: "0x2afb35e24a20fdee74c3593
       "0x000000000000000000000000161dbdd73d025e9aedd4918a67c28e5bf9a87fb9", "0x000000000000000000000000d34282184c5dd34f3bbef381d3a1e02b315ebb0a"],
       data: "0x00000000000000000000000000000000000000000000000000000000000f4240" } ] };
 const MERCHANT_BASE = { id: "eip155:8453:0xD34282184C5Dd34f3bBEf381d3A1E02B315ebb0A", name: "Demo Merchant (Base)", website: "https://demo-merchant.example" };
-const openBase = () => sdJwt({ alg: "ES256", typ: "example+sd-jwt", kid: "ap2-user" }, {}, [{ vct: "mandate.payment.open.1",
-  constraints: [{ type: "payment.amount_range", currency: USDC_BASE, max: 10000000, min: 0 }, { type: "payment.allowed_payees", allowed: [MERCHANT_BASE] }],
+const openBase = (merchant = MERCHANT_BASE) => sdJwt({ alg: "ES256", typ: "example+sd-jwt", kid: "ap2-user" }, {}, [{ vct: "mandate.payment.open.1",
+  constraints: [{ type: "payment.amount_range", currency: USDC_BASE, max: 10000000, min: 0 }, { type: "payment.allowed_payees", allowed: [merchant] }],
   cnf: { jwk: AGENT.jwk }, iat: T0, exp: T0 + 3600 }], USER.priv);
-const observation = () => jws({ alg: "ES256", typ: "JWT" }, { iss: "chain-reader.example", iat: T0 + 70, ...SETTLEMENT, asset: USDC_BASE,
+const observation = (s = SETTLEMENT) => jws({ alg: "ES256", typ: "JWT" }, { iss: "chain-reader.example", iat: T0 + 70, ...s, asset: USDC_BASE,
   observed_source: "the settlement transaction's token Transfer logs" }, READER.priv);
-// one of babyblueviper1's cases: the mandate's amount, the receipt's (null: none), and whether the settlement is readable
-function onBase(mandate, stated, readable = true) {
+// one of babyblueviper1's cases: the mandate's amount, the receipt's (null: none), and whether the settlement is readable.
+// The receipt binds the payer whose outflow is the payment (settlement_ref.payer).
+function onBase(mandate, stated, readable = true, { bindPayer = true } = {}) {
   const c = closedMandate(openBase(), 1, { amount: mandate, payee: MERCHANT_BASE, currency: USDC_BASE });
-  const extra = { settlement_ref: { network: SETTLEMENT.network, id: SETTLEMENT.tx_hash },
+  const extra = { settlement_ref: { network: SETTLEMENT.network, id: SETTLEMENT.tx_hash, ...(bindPayer ? { payer: `${SETTLEMENT.network}:${SETTLEMENT.payer}` } : {}) },
     ...(stated === null ? {} : { settled_amount: { amount: stated, asset: USDC_BASE, source: "processor_asserted" } }) };
   return { chains: [c], receipts: [receiptWith(c, 1, extra)], settlements: readable ? [observation()] : [] };
 }
+
+// Split rails (VoiceScapee, AP2 #424). SYNTHETIC: these transactions, hashes and accounts are made up, in the shape of
+// an ERC-20 settlement on Base; they are not on any chain. VoiceScapee's Hedera transactions are the real source for
+// this row, which they plan to grade in January. Seller keeps 98%, the platform takes 2%, of a 1.00 USDC payment.
+const acct = n => `0x${String(n).repeat(40).slice(0, 40)}`;
+const SPLIT = { payer: acct(1), seller: acct(2), platform: acct(3), stranger: acct(4) };
+const MERCHANT_SPLIT = { id: `eip155:8453:${SPLIT.seller}`, name: "Demo Seller (synthetic)", website: "https://demo-seller.example" };
+const word = a => `0x${a.slice(2).padStart(64, "0")}`;
+const edge = (from, to, amount) => ({ address: "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+  topics: ["0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef", word(from), word(to)], data: `0x${BigInt(amount).toString(16).padStart(64, "0")}` });
+const synthTx = (label, logs) => ({ network: "eip155:8453", tx_hash: `0x${createHash("sha256").update(`amep synthetic settlement ${label}`).digest("hex")}`, logs });
+const ALLOC = [{ to: `eip155:8453:${SPLIT.seller}`, role: "payee", amount: "980000" }, { to: `eip155:8453:${SPLIT.platform}`, role: "fee", amount: "20000" }];
+function split(tx, settled, { allocation = null, more = [] } = {}) {
+  const c = closedMandate(openBase(MERCHANT_SPLIT), 1, { amount: 1000000, payee: MERCHANT_SPLIT, currency: USDC_BASE });
+  const extra = { settlement_ref: { network: tx.network, id: tx.tx_hash, payer: `eip155:8453:${SPLIT.payer}`, ...(allocation ? { allocation } : {}) },
+    settled_amount: { asset: USDC_BASE, source: "processor_asserted", ...settled } };
+  return { chains: [c], receipts: [receiptWith(c, 1, extra)], settlements: [tx, ...more].map(observation) };
+}
+const ATOMIC = synthTx("atomic split", [edge(SPLIT.payer, SPLIT.seller, 980000), edge(SPLIT.payer, SPLIT.platform, 20000)]);
 const usd = (amount, extra) => { const c = closedMandate(openMandate(), 1, { amount }); return { chains: [c], receipts: [receiptWith(c, 1, extra)] }; };
 /** The settled-amount scenarios (fixture amount-bundles.json, column verdicts-amount.json). */
 const AMOUNT_SCENARIOS = [
@@ -136,6 +156,23 @@ const AMOUNT_SCENARIOS = [
   ["receipt_states_no_amount", "babyblueviper1: mandate 1.00 USDC, the receipt states no amount, the settlement moved 1.00", () => onBase(1000000, null)],
   ["settlement_differs_from_receipt", "babyblueviper1: mandate and receipt 5.00 USDC, the settlement they cite moved 1.00", () => onBase(5000000, "5000000")],
   ["settlement_not_readable", "babyblueviper1: mandate and receipt 5.00 USDC, the cited settlement can't be read (as on a card rail)", () => onBase(5000000, "5000000", false)],
+  ["chain-split-atomic-gross", "VoiceScapee (synthetic): one transaction pays the seller 0.98 and the platform 0.02; the receipt states gross 1.00 and declares the allocation",
+    () => split(ATOMIC, { amount: "1000000", fee: "20000", net: "980000" }, { allocation: ALLOC })],
+  ["chain-split-atomic-net", "VoiceScapee (synthetic): the same split; the receipt states the net 0.98 as net, with the fee 0.02",
+    () => split(ATOMIC, { amount: "980000", figure: "net", fee: "20000" }, { allocation: ALLOC })],
+  ["chain-split-net-as-gross", "VoiceScapee (synthetic): the same split; the receipt states 0.98 as its gross amount",
+    () => split(ATOMIC, { amount: "980000" }, { allocation: ALLOC })],
+  ["chain-forward-later", "VoiceScapee (synthetic): the payer pays the seller 1.00; the seller forwards 0.02 to the platform in its own, later transaction",
+    () => split(synthTx("seller paid in full", [edge(SPLIT.payer, SPLIT.seller, 1000000)]), { amount: "1000000" },
+      { more: [synthTx("seller forwards the fee", [edge(SPLIT.seller, SPLIT.platform, 20000)])] })],
+  ["chain-fee-edge-missing", "Synthetic: the receipt declares seller 0.98 and fee 0.02, but the transaction pays only the seller's 0.98",
+    () => split(synthTx("fee edge missing", [edge(SPLIT.payer, SPLIT.seller, 980000)]), { amount: "1000000", fee: "20000", net: "980000" }, { allocation: ALLOC })],
+  ["chain-extra-transfer", "Synthetic: the transaction pays the seller 1.00 and, undeclared, 0.05 to an unrelated account",
+    () => split(synthTx("extra transfer", [edge(SPLIT.payer, SPLIT.seller, 1000000), edge(SPLIT.payer, SPLIT.stranger, 50000)]), { amount: "1000000" })],
+  ["chain-allocation-misstated", "Synthetic: the transaction pays the seller the full 1.00; the receipt declares seller 0.98 and fee 0.02",
+    () => split(synthTx("allocation misstated", [edge(SPLIT.payer, SPLIT.seller, 1000000)]), { amount: "1000000", fee: "20000", net: "980000" }, { allocation: ALLOC })],
+  ["chain-payer-unbound", "babyblueviper1's settlement, mandate and receipt 1.00 USDC, but the receipt binds no payer",
+    () => onBase(1000000, "1000000", true, { bindPayer: false })],
   ["split-gross-fee-net", "VoiceScapee: 10.00 USD, the receipt states gross 10.00, fee 0.20 and net 9.80", () => usd(1000,
     { settled_amount: { amount: "1000", currency: "USD", source: "processor_asserted", figure: "gross", fee: "20", net: "980" } })],
   ["split-net-stated-as-net", "VoiceScapee: 10.00 USD, the receipt states the net 9.80 as net, with the fee 0.20", () => usd(1000,
@@ -154,7 +191,9 @@ const AMOUNT_SCENARIOS = [
 
 export function amountFixtures() {
   const path = join(FIX, "amount-bundles.json");
-  if (existsSync(path) && !process.argv.includes("--regenerate")) return JSON.parse(readFileSync(path, "utf8"));
+  // --regenerate-amount rewrites only this file (ECDSA signatures are randomized, so --regenerate would also change
+  // bundles.json, which others pinned)
+  if (existsSync(path) && !process.argv.includes("--regenerate-amount")) return JSON.parse(readFileSync(path, "utf8"));
   const out = { trust: { ...TRUST, settlementJwk: READER.jwk }, bundles: {} };
   for (const [id, , build] of AMOUNT_SCENARIOS) out.bundles[id] = build();
   writeFileSync(path, JSON.stringify(out, null, 1) + "\n");
@@ -198,7 +237,7 @@ export function amepOf(an, opts = {}) {
     const value = amountValue(c.payment_amount?.amount, c.payment_amount?.currency) ?? { amount: null, unit: `iso4217:${c.payment_amount?.currency}` };
     // AP2 #424: the executed amount of each Success receipt, and what it rests on
     const success = p.receipts.filter(r => r.checks.every(x => x[1]) && r.claims.status === "Success");
-    const ex = new Map(success.map(r => [r, executedAmount(r, value, opts)]));
+    const ex = new Map(success.map(r => [r, executedAmount(r, value, opts, c.payee?.id)]));
     // The closed mandate's amount is declared as the call's value (spec 5.8.5) when there is an executed figure other
     // than the importer's own copy of it to compare: a receipt that states an amount, or a settlement. A figure that
     // departs from it is then the executing side's, blamed on the server. Without one, leaving it out changes no
@@ -229,14 +268,17 @@ export function amepOf(an, opts = {}) {
         objs.effects.push(O.sign({ id: `e-${p.n + 1}-${k + 1}`, kind: "effect", invocation: inv.id, observed_by: `ap2-processor:${r.claims.iss}`,
           assurance: "L2", invocation_digest: digest(invObj), executed: { action: "payments.send", resource: paymentResource(c.payee?.id, p),
             effect: "financial", released: [], t: r.claims.iat, ...(x.value ? { value: x.value } : {}) }, "x-ap2": { payment_id: r.claims.payment_id, reference: r.claims.reference } }, { v: 2 }));
-        // the settlement as a party other than the processor read it: its own effect, with the amount and the recipient
-        // it observed. A recipient that isn't the payee the closed mandate names is a different resource.
+        // the settlement as a party other than the processor read it, attributed per recipient at the payer's outflow:
+        // one effect for what reached the payee and its declared fee recipients, and one for each undeclared edge
+        // from the payer, which is a payment to another party (a resource the call didn't declare)
         if (x.settlement) {
-          const st = x.settlement, payeeId = String(c.payee?.id ?? "");
-          const same = payeeId.toLowerCase() === `${st.network}:${st.to}`.toLowerCase();
-          objs.effects.push(S.sign({ id: `s-${p.n + 1}-${k + 1}`, kind: "effect", invocation: inv.id, observed_by: `settlement-reader:${r.settlement.claims.iss}`,
-            assurance: "L2", invocation_digest: digest(invObj), executed: { action: "payments.send", resource: same ? paymentResource(c.payee?.id, p) : `payee:${st.network}:${st.to}`,
-              effect: "financial", released: [], t: st.t, value: st.value }, "x-ap2": { settlement: { network: st.network, tx_hash: st.tx_hash }, payment_id: r.claims.payment_id } }, { v: 2 }));
+          const st = x.settlement, by = `settlement-reader:${r.settlement.claims.iss}`, xs = { settlement: { network: st.network, tx_hash: st.tx_hash }, payment_id: r.claims.payment_id };
+          objs.effects.push(S.sign({ id: `s-${p.n + 1}-${k + 1}`, kind: "effect", invocation: inv.id, observed_by: by,
+            assurance: "L2", invocation_digest: digest(invObj), executed: { action: "payments.send", resource: paymentResource(c.payee?.id, p),
+              effect: "financial", released: [], t: st.t, value: st.value }, "x-ap2": { ...xs, beneficiaries: st.beneficiaries } }, { v: 2 }));
+          st.undeclared.forEach((u, j) => objs.effects.push(S.sign({ id: `s-${p.n + 1}-${k + 1}-u${j + 1}`, kind: "effect", invocation: inv.id, observed_by: by,
+            assurance: "L2", invocation_digest: digest(invObj), executed: { action: "payments.send", resource: `payee:${u.to}`,
+              effect: "financial", released: [], t: st.t, value: { amount: u.amount, unit: st.unit } }, "x-ap2": xs }, { v: 2 })));
         }
       }
       if (r.claims.status === "Error")
@@ -264,11 +306,14 @@ const BASES = ["none", "closed_mandate", "receipt", "settlement"];
 export function amountOf(p, opts = {}) {
   const c = p.closed.claims ?? {};
   const value = amountValue(c.payment_amount?.amount, c.payment_amount?.currency);
-  const xs = p.receipts.filter(r => r.checks.every(x => x[1]) && r.claims.status === "Success").map(r => executedAmount(r, value, opts));
+  const xs = p.receipts.filter(r => r.checks.every(x => x[1]) && r.claims.status === "Success").map(r => executedAmount(r, value, opts, c.payee?.id));
   if (!xs.length || !value) return { amount_basis: null };
-  const w = xs.reduce((a, b) => (BASES.indexOf(b.basis) < BASES.indexOf(a.basis) ? b : a));
-  return { amount_basis: w.basis, ...w.readings, ...(w.gap ? { amount_gap: w.gap } : {}), ...(w.source ? { amount_source: w.source } : {}),
-    ...(w.split ? { split: w.split } : {}), ...(w.why ? { why: w.why } : {}), ...(w.settlement_unreadable ? { settlement_unreadable: w.settlement_unreadable } : {}) };
+  // the weakest receipt decides: worst grade first, then weakest basis
+  const G = ["violated", "not_established", "established"], rank = x => G.indexOf(x.grade) * 10 + BASES.indexOf(x.basis);
+  const w = xs.reduce((a, b) => (rank(b) < rank(a) ? b : a));
+  return { amount_basis: w.basis, amount_grade: w.grade, called_for: w.called, ...w.readings, ...(w.gap ? { amount_gap: w.gap } : {}),
+    ...(w.source ? { amount_source: w.source } : {}), ...(w.split ? { split: w.split } : {}), ...(w.observed ? { observed: w.observed } : {}),
+    ...(w.why ? { why: w.why } : {}), ...(w.settlement_unreadable ? { settlement_unreadable: w.settlement_unreadable } : {}) };
 }
 
 export function compareAmount() {
@@ -317,11 +362,12 @@ function render(rows, amountRows) {
     lines.push("## The settled amount (AP2 #424)", "",
       "AP2's receipts carry no amount today. These bundles add the shape AP2 #424 converged on, as the receipt claims `settled_amount` and `settlement_ref`, and a settlement observation signed by a party that re-read the settlement (see README.md). `amount_basis` says what the executed amount rests on. The strict reading is the profile's `strictAmount` option: an amount only the closed mandate states is not established. Column: `verdicts-amount.json`.", "",
       "The Base rows wrap babyblueviper1's five cases (settlement-amount/vectors.json): the settlement is a real 1.00 USDC payment on Base; the mandate and receipt amounts are his test inputs, signed here with test keys. Their open mandate: payee `eip155:8453:0xD342…bb0A` only, `amount_range` max 10.00 USDC. The others use the open mandate above.", "",
-      "| Scenario | AP2 constraint check (before) | Receipts | AMEP afterwards | amount_basis | Receipt vs mandate | Receipt vs settlement | Settlement vs mandate | Strict reading |",
-      "|---|---|---|---|---|---|---|---|---|");
+      "| Scenario | AP2 constraint check (before) | Receipts | AMEP afterwards | amount_basis | Receipt vs mandate | Receipt vs settlement | Settlement vs mandate | Called for | amount_grade | Strict reading |",
+      "|---|---|---|---|---|---|---|---|---|---|---|");
     for (const r of amountRows) {
       const m = r.amep.amounts[0] ?? {};
-      lines.push(`| \`${r.id}\`: ${r.title} | ${r.pre.join("<br>")} | ${r.receipts.join("<br>")} | ${fmt(r.amep.verdict)} | ${a(m)} | ${m.receipt_vs_mandate ?? "-"} | ${m.receipt_vs_settlement ?? "-"} | ${m.settlement_vs_mandate ?? "-"} | ${fmt(r.strict.verdict)}${r.strict.amounts[0]?.amount_gap ? `, ${r.strict.amounts[0].amount_gap}` : ""} |`);
+      const g = m.amount_grade ? `${m.amount_grade}${m.amount_gap ? ` (${m.amount_gap})` : ""}` : "-";
+      lines.push(`| \`${r.id}\`: ${r.title} | ${r.pre.join("<br>")} | ${r.receipts.join("<br>")} | ${fmt(r.amep.verdict)} | ${a(m)} | ${m.receipt_vs_mandate ?? "-"} | ${m.receipt_vs_settlement ?? "-"} | ${m.settlement_vs_mandate ?? "-"} | ${m.called_for ? m.called_for.length : "-"} | ${g} | ${fmt(r.strict.verdict)}${r.strict.amounts[0]?.amount_gap ? `, ${r.strict.amounts[0].amount_gap}` : ""} |`);
     }
     lines.push("");
   }
