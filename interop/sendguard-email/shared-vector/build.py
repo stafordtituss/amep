@@ -200,7 +200,7 @@ EXPECTED = {
     "tampered-edited-body": {
         "what": "The runner sends the $129 body under the approval of the $99 one. Host and ESP agree on what was sent.",
         "proposed": {"outcome": "violated", "invariant": "I8", "blame": "agent"},
-        "why": "The approval covers a call only if the invocation's args_digest equals its own. Today the approval's args_digest is an unknown member and is ignored, and the ESP's receipt doesn't carry the message, so nothing sees the change (case S02 in interop/dispatch-conditions)."},
+        "why": "The approval covers a call only if the invocation's args_digest equals its own. Before suite v0.3.48 the approval's args_digest was an unknown member and was ignored, and the ESP's receipt doesn't carry the message, so nothing saw the change and it read preserved (case S02 in interop/dispatch-conditions; spec 5.10.4)."},
     "tampered-transit-change": {
         "what": "The runner signs the approved arguments, and the ESP received the $129 body.",
         "proposed": {"outcome": "violated", "invariant": "I2", "blame": "transport"},
@@ -273,8 +273,8 @@ def build() -> dict:
     for name, e in EXPECTED.items():
         exp[name] = {"what": e["what"], "today": today[name],
                      "proposed": today[name] if e["proposed"] == "same as today" else e["proposed"], "why": e["why"]}
-    put("expected.json", {"_today": "today is what both reference packages (packages/python and packages/js, suite v0.3.43) return for the packet with keys.json. build.py computes the Python reading; the JavaScript package was run over the same files and agrees on all four.",
-                          "_proposed": "proposed is the reading once an approval's args_digest is implemented (interop/dispatch-conditions, case group S). It is not in the spec yet.",
+    put("expected.json", {"_today": "today is what both reference packages (packages/python and packages/js, suite v0.3.48) return for the packet with keys.json. build.py computes the Python reading; the JavaScript package was run over the same files and agrees on all four.",
+                          "_proposed": "proposed was the reading once an approval's args_digest is implemented (interop/dispatch-conditions, case group S). It is implemented in suite v0.3.48 (spec 5.10.4), so today now equals proposed for all four. Before v0.3.48, at suite v0.3.43 to v0.3.46, tampered-edited-body read preserved: the approval's args_digest was an unknown member and was ignored.",
                           "packets": exp})
     return files
 

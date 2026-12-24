@@ -5,6 +5,17 @@ Specification drafts, conformance-suite versions and package versions are listed
 
 
 
+## An approval that binds the call's arguments (suite v0.3.48, unreleased)
+
+From SendGuard's edited-body case. Thanks to Sokos Lee (SendGuard), who brought the case, wrote the fixture and its mapping, and agreed on reusing `args_digest` across the approval, the invocation and the ESP's call statement (#238). The approver says yes to an email offering a $99 plan, and the runner sends one offering $129 under that yes. The host's invocation and the ESP's statement both carry the digest of the $129 body, so they agree, and the approval's `args_digest` for the $99 body was an unknown member that every verifier ignored: `preserved`. The expected results were committed first, in `interop/dispatch-conditions` (fix S, cases S01 to S07) and in `interop/sendguard-email/shared-vector`.
+
+- **Spec 5.10.4 (new).** An approval may carry `args_digest`, over the full approved arguments. In an AMEP 0.3 packet it then covers a call only if the invocation carries the same `args_digest`; a different one is `violated` (I8), blamed on the agent (S1). An invocation with none is `unresolved` (I7), need `args_digest` (S2). `args_unbound: true` on an invocation or a call statement says the arguments hold numbers outside the I-JSON range; it is never compared, and under such an approval the gap carries `cause` `args_unbound` (S3). A malformed approval `args_digest`, or one in an unversioned packet, is `unresolved` (I7), need `approval`. Sections 5.8, 5.14, 10.5.1, 15.2 and 16 updated.
+- **Deployed verifiers don't fail closed on it.** Nothing on main makes a verifier reject an approval member it doesn't know, so a verifier built before v0.3.48 still reads the edited-body case as `preserved`. Spec 5.10.4 says so, and a `crit`-style member is left open.
+- **Both packages and both reference verifiers** (`packages/python`, `packages/js`, and through them `verifier/python` and `verifier/typescript`). Schemas and CDDL gain the approval's `args_digest` and `args_unbound` on invocations and call statements.
+- **Suite v0.3.48:** 949 core vectors (235 positive, 714 must-reject), 10 new (`approval-arguments--*`), 7 of them must-reject, S01 to S07 among them, built from the suite's own keys with SendGuard's arguments. No existing outcome, invariant, blame, gap or reason changes. `keys.json` is unchanged. v0.3.47 is left to #249.
+- **Readings:** S02, S04, S05 and S06 move from `preserved` to the expected results in both packages; S01, S03 and S07 are unchanged. In the shared vector, `tampered-edited-body` now reads `violated` (I8), agent, so today equals proposed for all four packets.
+- **Regenerated:** Appendix B, the site, the browser page, the MCP bundle, and `interop/verdict-record/`.
+
 ## Chain links: whose authority a mandate grants, and a parent digest that doesn't match (suite v0.3.46, unreleased)
 
 From AMEP's readings of ADAE's delegation vectors (danielcarredano/ADAE#81, rerun on the snapshot of ADAE#92), where two cases read `preserved` and ADAE rejects them. The expected results were committed first, in `interop/anchors-floors-chains` on stafordtituss/amep#245 (G6); the other gaps there are still open on that PR.

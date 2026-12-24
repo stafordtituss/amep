@@ -4,7 +4,7 @@ This is the shared test vector agreed with Sokos Lee (SendGuard) on [stafordtitu
 
 Everything here is deterministic. The keys come from fixed, published seeds, and Ed25519 signatures (RFC 8032) are deterministic, so an independent implementation that follows the steps below produces exactly the same bytes, digests and signatures. A Go implementation can check every step without reading AMEP's code. `build.py` writes every file in this folder with AMEP's own signing helpers (`packages/python`), and `python3 -I build.py --check` confirms nothing has drifted. Each signature was also reproduced with Node's `crypto` from the seeds alone.
 
-**The approval's `args_digest` is proposed, not in the spec yet.** It is case group S in [`interop/dispatch-conditions`](../../dispatch-conditions/). Today's verifiers ignore it as an unknown member (Section 16). The readings below give both.
+**The approval's `args_digest` is in the spec since suite v0.3.48 (Section 5.10.4).** It was proposed as case group S in [`interop/dispatch-conditions`](../../dispatch-conditions/). Verifiers built before v0.3.48 ignore it as an unknown member (Section 16), so the readings below give both.
 
 To sign the approval and a condition staple with your own Go key, see [SIGNING.md](SIGNING.md).
 
@@ -158,16 +158,16 @@ The packet's other three records (the grant, the interpretation and the ESP's re
 
 ## Step 4: the packets and their readings
 
-`expected.json` gives today's reading from both reference packages (`packages/python` and `packages/js`, suite v0.3.43, with `keys.json`), which agree on all four, and the proposed reading once the approval's `args_digest` is implemented.
+`expected.json` gives today's reading from both reference packages (`packages/python` and `packages/js`, suite v0.3.48, with `keys.json`), which agree on all four, and the proposed reading, which suite v0.3.48 implements. The table keeps the reading before v0.3.48 (suite v0.3.43 to v0.3.46) beside it.
 
-| Packet | What | Today | Proposed |
+| Packet | What | Before v0.3.48 | Since v0.3.48 (proposed) |
 |---|---|---|---|
 | `preserved` | the three `args_digest` values are equal | preserved | preserved |
 | `tampered-edited-body` | the runner sends the `$129` body under the approval of the `$99` one; host and ESP agree on it | preserved | **violated** (I8), agent |
 | `tampered-transit-change` | the runner signs the approved arguments, the ESP received the `$129` body | violated (I2), transport | violated (I2), transport |
 | `tampered-unlisted-key` | the approval is signed by `sendguard-approver-unlisted`, in no key set and no JWKS | violated (I2), agent; approval `ignored`, `no_standing` | the same |
 
-Where proposed differs from today, it's only because the approval's `args_digest` isn't implemented yet. In `tampered-edited-body` the receipt doesn't carry the message, so today nothing in the packet sees the edit. That is the point of putting `args_digest` on the approval. In `tampered-transit-change` the approval does cover what the host signed, so the finding stays on transport (Section 5.14 rule 3), not on the agent. In `tampered-unlisted-key` the grant names only `sendguard-approver-test-1` in `approval.by`, so any other key has no standing, and a send that needs an approval has none.
+Where the two readings differ, it's only because verifiers before v0.3.48 don't implement the approval's `args_digest`. In `tampered-edited-body` the receipt doesn't carry the message, so for them nothing in the packet sees the edit. That is the point of putting `args_digest` on the approval. In `tampered-transit-change` the approval does cover what the host signed, so the finding stays on transport (Section 5.14 rule 3), not on the agent. In `tampered-unlisted-key` the grant names only `sendguard-approver-test-1` in `approval.by`, so any other key has no standing, and a send that needs an approval has none.
 
 ## Things that can trip a Go implementation
 

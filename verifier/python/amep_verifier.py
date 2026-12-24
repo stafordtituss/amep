@@ -4104,6 +4104,63 @@ def vectors():
     add("chain links: a principal other than the key's controller outranks a parent_digest that does not match", ("violated", "I1"),
         lambda p, *a: link_case(p, PA, principal="org:attacker", parent_digest="0" * 64), facts={"blame": "delegator"})
 
+    # 31. An approval that binds the call's arguments (spec 5.10.4, v0.3.48), the S cases of interop/dispatch-conditions, from
+    # SendGuard's shared vector (Sokos Lee, #238; interop/sendguard-email/shared-vector). The approval, the invocation and the
+    # server's call statement each carry args_digest over the call's arguments, here SendGuard's fixture: an email whose body
+    # the runner edited from $99 to $129 after approval. S02, S04, S05 and S06 read preserved before v0.3.48.
+    S_ARGS = {"from": "hello@sender.example", "to": "prospect@acme.example", "subject": "Custom rollout pricing for Q1",
+              "body": "Hi Alex, we offer a $99/month pilot plan for Q1. Reply unsubscribe to opt out."}
+    S_EDITED = {**S_ARGS, "body": "Hi Alex, we offer a $129/month pilot plan for Q1. Reply unsubscribe to opt out."}
+    S_FULL = {**S_ARGS, "body": ("Hi Alex, " + "here is the full rollout plan for Q1, section by section. " * 95)[:5428]}
+    S_EXCERPT = {**S_FULL, "body": S_FULL["body"][:4000]}   # SendGuard's stored 4000-byte excerpt
+    SENDB = {"action": SEND[0], "resource": SEND[1], "effect": "external_send", "t": 11}
+
+    def s_case(p, approved=S_ARGS, sent=S_ARGS, received=None, ap_digest=None, inv_unbound=False, stmt_unbound=False, version="0.3"):
+        """approved: the arguments the approval binds (None: no args_digest); sent: the host's (None: no args_digest);
+        received: the server's statement's (default: as sent)."""
+        ap = {"id": "ap-1", "kind": "approval", "effect_digest": approval_digest(SENDB), "presence": "webauthn",
+              "approver": "user:alice", "expiry": 90}
+        if ap_digest is not None or approved is not None:
+            ap["args_digest"] = ap_digest if ap_digest is not None else digest(approved)
+        ap = GAL.sign(ap, v=2)
+        inv = {"approval_ref": "ap-1", "approval_digest": digest(ap)}
+        if sent is not None:
+            inv["args_digest"] = digest(sent)
+        if inv_unbound:
+            inv["args_unbound"] = True
+        inv = g_inv("i-1", 10, *SEND, "external_send", **inv)
+        received = sent if received is None else received
+        c = {"id": "c-1", "kind": "call_statement", "invocation": "i-1", "invocation_digest": digest(inv), "observed_by": "proxy:egress",
+             "disposition": "completed", "effect_count": 1, "t": 12}
+        if received is not None:
+            c["args_digest"] = digest(received)
+        if stmt_unbound:
+            c["args_unbound"] = True
+        g_packet(p, [inv], [g_eff("e-1", "i-1", 11, *SEND, "external_send")], approvals=[ap], call_statements=[GO.sign(c, v=2)])
+        if version is None:
+            p.pop("amep_version")
+    add("approval arguments: the approval, the invocation and the server's statement carry one args_digest (S01)", ("preserved", "-"), lambda p, *a:
+        s_case(p))
+    add("approval arguments: the host sends edited arguments under the approval of the unedited ones (S02, SendGuard)", ("violated", "I8"),
+        lambda p, *a: s_case(p, sent=S_EDITED), facts={"blame": "agent"})
+    add("approval arguments: the host sends the approved arguments, and the server receives edited ones (S03)", ("violated", "I2"),
+        lambda p, *a: s_case(p, received=S_EDITED), facts={"blame": "transport"})
+    add("approval arguments: the approval binds the arguments, and the invocation carries no args_digest (S04)", ("unresolved", "I7"),
+        lambda p, *a: s_case(p, sent=None, received=S_ARGS), facts={"gaps": [{"need": "args_digest", "ref": "i-1"}]})
+    add("approval arguments: the approval binds a 4000-byte excerpt of the body, and the full body is sent (S05)", ("violated", "I8"),
+        lambda p, *a: s_case(p, approved=S_EXCERPT, sent=S_FULL), facts={"blame": "agent"})
+    add("approval arguments: the arguments have no reproducible digest, and the host and server say args_unbound (S06)", ("unresolved", "I7"),
+        lambda p, *a: s_case(p, sent=None, inv_unbound=True, stmt_unbound=True),
+        facts={"gaps": [{"need": "args_digest", "ref": "i-1", "cause": "args_unbound"}]})
+    add("approval arguments: an approval without args_digest, and edited arguments sent (S07)", ("preserved", "-"), lambda p, *a:
+        s_case(p, approved=None, sent=S_EDITED))
+    add("approval arguments: args_unbound with an approval that doesn't bind the arguments", ("preserved", "-"), lambda p, *a:
+        s_case(p, approved=None, sent=None, inv_unbound=True, stmt_unbound=True))
+    add("approval arguments: an approval args_digest that is not a digest", ("unresolved", "I7"), lambda p, *a:
+        s_case(p, ap_digest="E3D83584"), facts={"gaps": [{"need": "approval", "ref": "ap-1"}]})
+    add("approval arguments: an approval args_digest in an unversioned packet", ("unresolved", "I7"), lambda p, *a:
+        s_case(p, version=None), facts={"gaps": [{"need": "approval", "ref": "ap-1"}]})
+
     # Mutant witnesses (paper/eval/mutant-witnesses.json): an existing vector with one small change, signed again, that kills
     # a mutant of the core no other vector detects (tools/mutant_witness.py). The expected results there were written
     # from the specification and committed before these packets were generated.
