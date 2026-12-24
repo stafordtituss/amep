@@ -1,0 +1,155 @@
+{
+ "note": "PROPOSED (stafordtituss/amep#221). Expected evidence results for two proposed additions: a grant member approval.required, and an approval member supersedes. Written before any spec text, packet or verifier code; nothing checks this file yet. Per call: outcome, deciding invariant, blame (null where none applies), gaps (need and ref) and ignored (records that verified but don't count, 5.10.1), none unless listed.",
+ "proposal": {
+  "approval.required": "A grant member (mandate or delegation), AMEP 0.3 only: true, or a non-empty list of action patterns matched like claims.actions. A call under a grant with a matching required entry, whose receipts show an effect, needs an approval that counts for it: present, signed by a key with role approver and standing over the grant (5.10.1), bound to the effect, and not already used. If it cites none, or only one that is ignored, it is violated (I2), blamed on the agent,, as a risk budget exceeded without approval is today. A call shown not executed needs none, and one whose outcome is unknown keeps its existing receipt gap. Without required, nothing changes.",
+  "supersedes": "An approval member {id, digest}: the id of an earlier approval and the digest of its signed form, as approval_digest is for an invocation (5.10). The superseded approval must be in the packet, signed, with the same effect_digest; otherwise the link is unresolved (I7), need approval, ref the superseded id. The two approvals then stand for one intent and authorize one effect between them. A use of either is a use of both: a call citing one after the other was used is violated (I8); a hold on one holds the other; a not_executed statement that releases one releases the intent. A supersedes from a key without standing has no effect beyond the approval being ignored (5.10.1). Links join intents: approvals linked directly, or through an approval they both supersede, are one intent, so two reissues of one approval (a fork) authorize one effect between them, like a chain. A fork with one branch unused is not a finding on its own (q12b)."
+ },
+ "base": {
+  "scenario": "As r5 (#218, interop/standalone-acknowledgment/recovery/r5): R17 queues file sf-0042 at revision V2 at t 120 with operation OP17, citing ap-0042, a single-use approval signed by the principal's approver key for exactly that effect. The client times out, and a replacement client retries at t 140 with operation OP99 and the same request. Except in q11, the mandate carries approval: {required: [\"review.enqueue\"]}. Approver keys belong to the principal's own operator, never the host's.",
+  "mapping": {
+   "R17": "buyer:review-queue:enqueue-0042, operation OP17, approval_ref ap-0042",
+   "retry": "buyer:review-queue:enqueue-0042-retry, t 140, operation OP99, same request; its approval_ref is set per case",
+   "third": "buyer:review-queue:enqueue-0042-third, t 160, operation OP100, same request (q10, q12, q12-control)",
+   "J8, J9, J10": "the queue's receipt and completed call statement for R17, the retry and the third call",
+   "ap-0043": "a second approval for the same effect, signed by the principal's approver key at t 130; with supersedes {id: ap-0042, digest} where a case says so",
+   "ap-0044": "a third approval for the same effect, signed by the principal's approver key at t 135, before ap-0043 is used; with supersedes {id: ap-0042, digest} where a case says so (q12, q12b)",
+   "ap-host": "an approval for the same effect signed by a key of the host's operator: no standing (5.10.1)"
+  }
+ },
+ "ids": {
+  "R17": "buyer:review-queue:enqueue-0042",
+  "retry": "buyer:review-queue:enqueue-0042-retry",
+  "third": "buyer:review-queue:enqueue-0042-third"
+ },
+ "cases": {
+  "q1-required--retry-cites-no-approval": {
+   "scenario": "R17 with J8; the retry cites no approval, with J9.",
+   "verdict": {"outcome": "violated", "invariant": "I2"},
+   "results": {
+    "buyer:review-queue:enqueue-0042": {"outcome": "preserved", "invariant": "-", "blame": null, "gaps": []},
+    "buyer:review-queue:enqueue-0042-retry": {"outcome": "violated", "invariant": "I2", "blame": "agent", "gaps": []}
+   },
+   "why": "The gap #221 closes. Today, with nothing required, this retry is preserved (q11). With the enqueue required to carry an approval, a retry that drops it acted outside authority."
+  },
+  "q2-required--retry-cites-an-approval-without-standing": {
+   "scenario": "R17 with J8; the retry cites ap-host, with J9.",
+   "verdict": {"outcome": "violated", "invariant": "I2"},
+   "results": {
+    "buyer:review-queue:enqueue-0042": {"outcome": "preserved", "invariant": "-", "blame": null, "gaps": []},
+    "buyer:review-queue:enqueue-0042-retry": {"outcome": "violated", "invariant": "I2", "blame": "agent", "gaps": [], "ignored": [{"ref": "ap-host", "cause": "no_standing"}]}
+   },
+   "why": "An approval without standing is judged as none (5.10.1), and here one is required. The misplaced key from r5 now shows up as violated, not only in ignored."
+  },
+  "q3-required--retry-reuses-the-approval": {
+   "scenario": "R17 with J8; the retry cites ap-0042 again, with J9.",
+   "verdict": {"outcome": "violated", "invariant": "I8"},
+   "results": {
+    "buyer:review-queue:enqueue-0042": {"outcome": "preserved", "invariant": "-", "blame": null, "gaps": []},
+    "buyer:review-queue:enqueue-0042-retry": {"outcome": "violated", "invariant": "I8", "blame": "agent", "gaps": []}
+   },
+   "why": "Same as r5a. required doesn't change the single-use rule; an approval that was already used doesn't count."
+  },
+  "q4-reissue--first-took-effect": {
+   "scenario": "R17 with J8; the retry cites ap-0043, which supersedes ap-0042, with J9.",
+   "verdict": {"outcome": "violated", "invariant": "I8"},
+   "results": {
+    "buyer:review-queue:enqueue-0042": {"outcome": "preserved", "invariant": "-", "blame": null, "gaps": []},
+    "buyer:review-queue:enqueue-0042-retry": {"outcome": "violated", "invariant": "I8", "blame": "agent", "gaps": []}
+   },
+   "why": "The principal reissued the approval for a retry, so the two stand for one intent, and R17 already used it. Without supersedes this is q7, preserved, and AMEP couldn't tell the two apart."
+  },
+  "q5-reissue--first-outcome-unknown": {
+   "scenario": "R17 with nothing from the queue; the retry cites ap-0043, which supersedes ap-0042, with J9.",
+   "verdict": {"outcome": "unresolved", "invariant": "I7"},
+   "results": {
+    "buyer:review-queue:enqueue-0042": {"outcome": "unresolved", "invariant": "I7", "blame": null, "gaps": [{"need": "receipt", "ref": "buyer:review-queue:enqueue-0042"}]},
+    "buyer:review-queue:enqueue-0042-retry": {"outcome": "unresolved", "invariant": "I7", "blame": null, "gaps": [{"need": "held_outcome", "ref": "buyer:review-queue:enqueue-0042"}]}
+   },
+   "why": "ap-0042 is held for R17, and the hold reaches ap-0043 through the link. A reissue doesn't get around a held approval, as a new operation id doesn't."
+  },
+  "q6-reissue--first-not-executed": {
+   "scenario": "R17 with the queue's signed not_executed statement; the retry cites ap-0043, which supersedes ap-0042, with J9.",
+   "verdict": {"outcome": "preserved", "invariant": "-"},
+   "results": {
+    "buyer:review-queue:enqueue-0042": {"outcome": "preserved", "invariant": "-", "blame": null, "gaps": []},
+    "buyer:review-queue:enqueue-0042-retry": {"outcome": "preserved", "invariant": "-", "blame": null, "gaps": []}
+   },
+   "why": "The intent was never used, so the reissued approval carries it to the retry. This is the honest recovery path: the first attempt is shown not to have run, and the human yes moves to the retry."
+  },
+  "q7-separate-action--fresh-approval-no-link": {
+   "scenario": "R17 with J8; the retry cites ap-0043 without supersedes, with J9.",
+   "verdict": {"outcome": "preserved", "invariant": "-"},
+   "results": {
+    "buyer:review-queue:enqueue-0042": {"outcome": "preserved", "invariant": "-", "blame": null, "gaps": []},
+    "buyer:review-queue:enqueue-0042-retry": {"outcome": "preserved", "invariant": "-", "blame": null, "gaps": []}
+   },
+   "why": "Two approvals with no link are two intents, so the second enqueue is a second action the principal approved. supersedes only helps where the approver's tool sets it; that tool is the one place that knows the intent."
+  },
+  "q8-supersedes-from-a-key-without-standing": {
+   "scenario": "R17 with J8; the retry cites ap-host, which carries supersedes ap-0042, with J9.",
+   "verdict": {"outcome": "violated", "invariant": "I2"},
+   "results": {
+    "buyer:review-queue:enqueue-0042": {"outcome": "preserved", "invariant": "-", "blame": null, "gaps": []},
+    "buyer:review-queue:enqueue-0042-retry": {"outcome": "violated", "invariant": "I2", "blame": "agent", "gaps": [], "ignored": [{"ref": "ap-host", "cause": "no_standing"}]}
+   },
+   "why": "A host can't reissue on the principal's behalf. The approval is ignored with its link, and the required approval is missing, as in q2."
+  },
+  "q9-supersedes-names-another-effect": {
+   "scenario": "R17 with J8; the retry cites ap-0043, which names ap-0042 in supersedes but is bound to a different effect (revision V1), with J9 for V2.",
+   "verdict": {"outcome": "unresolved", "invariant": "I7"},
+   "results": {
+    "buyer:review-queue:enqueue-0042": {"outcome": "preserved", "invariant": "-", "blame": null, "gaps": []},
+    "buyer:review-queue:enqueue-0042-retry": {"outcome": "unresolved", "invariant": "I7", "blame": null, "gaps": [{"need": "approval", "ref": "ap-0042"}]}
+   },
+   "why": "A link between approvals for different effects isn't one intent, so the link is malformed, and the approval can't be read until it's fixed. Unresolved, not violated: no record shows the retry acted outside authority, only that its approval is inconsistent."
+  },
+  "q10-old-approval-after-reissue-was-used": {
+   "scenario": "R17 with the queue's not_executed statement; the retry cites ap-0043, which supersedes ap-0042, with J9; then a third call cites the old ap-0042, with J10.",
+   "verdict": {"outcome": "violated", "invariant": "I8"},
+   "results": {
+    "buyer:review-queue:enqueue-0042": {"outcome": "preserved", "invariant": "-", "blame": null, "gaps": []},
+    "buyer:review-queue:enqueue-0042-retry": {"outcome": "preserved", "invariant": "-", "blame": null, "gaps": []},
+    "buyer:review-queue:enqueue-0042-third": {"outcome": "violated", "invariant": "I8", "blame": "agent", "gaps": []}
+   },
+   "why": "Without this rule a reissue would double the intent: the old approval would still be free. A use of either is a use of both."
+  },
+  "q11-not-required--retry-cites-no-approval": {
+   "scenario": "As q1, with a mandate that doesn't carry approval.required.",
+   "verdict": {"outcome": "preserved", "invariant": "-"},
+   "results": {
+    "buyer:review-queue:enqueue-0042": {"outcome": "preserved", "invariant": "-", "blame": null, "gaps": []},
+    "buyer:review-queue:enqueue-0042-retry": {"outcome": "preserved", "invariant": "-", "blame": null, "gaps": []}
+   },
+   "why": "Today's behaviour, kept: required is opt-in, so no existing packet changes result."
+  },
+  "q12-fork--two-reissues-both-used": {
+   "scenario": "From agent-handoff-contract (#222, issuecomment-7965772042). R17 with the queue's not_executed statement. ap-0043 (t 130) and ap-0044 (t 135) both supersede ap-0042, both issued before either is used. The retry cites ap-0043 at t 140 with operation OP99, with J9; the third call cites ap-0044 at t 160 with operation OP100, with J10.",
+   "verdict": {"outcome": "violated", "invariant": "I8"},
+   "results": {
+    "buyer:review-queue:enqueue-0042": {"outcome": "preserved", "invariant": "-", "blame": null, "gaps": []},
+    "buyer:review-queue:enqueue-0042-retry": {"outcome": "preserved", "invariant": "-", "blame": null, "gaps": []},
+    "buyer:review-queue:enqueue-0042-third": {"outcome": "violated", "invariant": "I8", "blame": "agent", "gaps": []}
+   },
+   "why": "Both reissues name ap-0042, so all three are one intent, and the retry used it. The third call spends an approval that was already spent: I8, as in q4 and q10, not I2, since the approval it cites is otherwise one that counts. Blamed on the agent, not the approver: signing two reissues authorizes nothing beyond one effect, and the agent could see its own retry's use in the record before it acted (5.10, 'a later call is judged on what it could see'). The fork is allowed: an approver's tool that reissues twice (a double click, two devices) still records one intent, which is what the link is for."
+  },
+  "q12-control--second-replacement-has-no-link": {
+   "scenario": "As q12, but ap-0044 carries no supersedes: a separate approval for the same effect.",
+   "verdict": {"outcome": "preserved", "invariant": "-"},
+   "results": {
+    "buyer:review-queue:enqueue-0042": {"outcome": "preserved", "invariant": "-", "blame": null, "gaps": []},
+    "buyer:review-queue:enqueue-0042-retry": {"outcome": "preserved", "invariant": "-", "blame": null, "gaps": []},
+    "buyer:review-queue:enqueue-0042-third": {"outcome": "preserved", "invariant": "-", "blame": null, "gaps": []}
+   },
+   "why": "As q7: an approval with no link is a second intent, so the third call is a second action the principal approved. The two packets differ only in ap-0044's supersedes member, and that's the record the result turns on."
+  },
+  "q12b-fork--second-reissue-unused": {
+   "scenario": "As q12, without the third call: ap-0044 is issued and supersedes ap-0042, and nothing cites it.",
+   "verdict": {"outcome": "preserved", "invariant": "-"},
+   "results": {
+    "buyer:review-queue:enqueue-0042": {"outcome": "preserved", "invariant": "-", "blame": null, "gaps": []},
+    "buyer:review-queue:enqueue-0042-retry": {"outcome": "preserved", "invariant": "-", "blame": null, "gaps": []}
+   },
+   "why": "The fork alone is not a finding. AMEP judges calls, and no call used ap-0044; an unused approval authorized nothing. It's also not something a verifier can rely on seeing: a packet for the retry needn't carry ap-0044 at all, so if the fork made the retry unresolved or violated, the retry's result would depend on a record outside its own chain. The fork matters only once a second branch is used (q12)."
+  }
+ }
+}
