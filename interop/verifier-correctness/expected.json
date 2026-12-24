@@ -95,6 +95,54 @@
    "why": "Spec 5.10.2 rule 5 applies 5.12.7 to an approval's log: the same gate."
   },
   {
+   "id": "G1-4",
+   "gap": "G1",
+   "what": "Vector 'revocation log: the effect's own receipt is logged before the revocation', with the effect receipt's inclusion moved to a size-7 checkpoint that carries no cosignatures. The revocation stays shown in the witnessed size-8 checkpoint.",
+   "today": {
+    "python": {
+     "outcome": "unresolved",
+     "invariant": "I6",
+     "need": "ordering"
+    },
+    "javascript": {
+     "outcome": "unresolved",
+     "invariant": "I6",
+     "need": "ordering"
+    }
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I6",
+    "need": "ordering"
+   },
+   "why": "Already right: this path asked for the quorum. Pinned so the one admission gate keeps it so."
+  },
+  {
+   "id": "G1-5",
+   "gap": "G1",
+   "what": "Vector 'time bounds: the registration governs, and the effect came before it', with the cosignatures removed from the checkpoint that shows the revocation registered.",
+   "today": {
+    "python": {
+     "outcome": "preserved"
+    },
+    "javascript": {
+     "outcome": "preserved"
+    }
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "revocation_registration",
+      "ref": "r-1",
+      "cause": "registered"
+     }
+    ]
+   },
+   "why": "Spec 5.12.11: a registration is a record shown included (5.12.7) in a verified checkpoint, and 5.12.7 counts a checkpoint only with its quorum. The same gate as G1-1; found grepping every use of a checkpoint."
+  },
+  {
    "id": "G2-1",
    "gap": "G2",
    "what": "interop/ap2 sdk-budget in packages/conformance/test/fixtures/ap2/sdk-bundles.json: two payments, 199.00 and 150.00 USD, against a 300.00 budget. Both closed mandates and both receipts carry iat 1795467227. Read as given, and with the two chains swapped.",
@@ -164,6 +212,25 @@
     }
    },
    "why": "As G2-1."
+  },
+  {
+   "id": "G2-3",
+   "gap": "G2",
+   "what": "Sequence: two calls of 3 points under a 5-point budget at one signed second, in one packet; then a third call, ten seconds later, in the next packet.",
+   "expected": {
+    "steps": [
+     {
+      "outcome": "unresolved",
+      "invariant": "I2",
+      "need": "ordering"
+     },
+     {
+      "outcome": "violated",
+      "invariant": "I2"
+     }
+    ]
+   },
+   "why": "Spec 10.7 (new text): calls the evidence doesn't order are one packet. The carried spend after them counts both."
   },
   {
    "id": "G3-1",
@@ -325,7 +392,7 @@
   {
    "id": "G4-quorum",
    "gap": "G4",
-   "what": "Vector 'revocation log: the call's checkpoint has one witness, quorum two', with the log's quorum written 2.0 in the key set.",
+   "what": "Vector 'revocation log: the call's checkpoint has one witness, quorum two', moved to a log whose key-set entry writes its quorum as 2.0 (a key of its own, revocation-log-quorum-written-2.0, log 'log:revocations-q').",
    "today": {
     "python": {
      "outcome": "violated",
@@ -456,7 +523,7 @@
   {
    "id": "G5-2",
    "gap": "G5",
-   "what": "Vector 'approval withdrawal: within the clocks' bound of the call', with the effect moved to 70 s, a minute after the withdrawal at 8 s.",
+   "what": "Vector 'approval withdrawal: within the clocks' bound of the call' (withdrawal at 8 s, call at 10 s), with the effect at 70 s and its receipt signed by a key that declares its clock (observer-skewed, 2 s), so the effect is clearly after the withdrawal.",
    "today": {
     "python": {
      "outcome": "unresolved",
@@ -514,6 +581,7 @@
      },
      {
       "outcome": "unresolved",
+      "invariant": "I7",
       "need": "held_outcome"
      }
     ],
@@ -611,5 +679,6 @@
    },
    "why": "Spec 5.12.7 (text only): the log signs the checkpoint without proof and cosignatures, and witnesses cosign that; a citation (pre_checkpoint, post_checkpoint, a witnessing's checkpoint) is the digest of the checkpoint without its cosignatures, proof kept. #254 point 4."
   }
- ]
+ ],
+ "_amended": "Three cases added (G1-4, G1-5, G2-3) and two packets described more exactly (G4-quorum, G5-2) after writing the vectors, before any verifier change was committed; today was probed on 0920ab2 as before."
 }
