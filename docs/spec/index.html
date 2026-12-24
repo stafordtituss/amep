@@ -38,7 +38,7 @@
 <section class="page-head"><div class="wrap">
   <span class="kicker">Specification · <b>amep-core 0.3.0-draft.1</b></span>
   <h1>AMEP core <em>specification</em></h1>
-  <p class="lede">The normative text of the Agentic Mandate Evidence Protocol (AMEP), rendered from <a href="https://github.com/stafordtituss/amep/blob/main/spec/amep-v0.2.md"><code>spec/amep-v0.2.md</code></a> (SHA-256 <code title="f57e6603ce2380a850f59c3e584b6cf5c24d1eac9fe1ff0acf13ba54ed014dcd">f57e6603ce23…</code>). Version <b>0.3.0-draft.1 (working draft; v0.2 packets evaluate as before, see Section 16)</b>, dated 2026-11-22.</p>
+  <p class="lede">The normative text of the Agentic Mandate Evidence Protocol (AMEP), rendered from <a href="https://github.com/stafordtituss/amep/blob/main/spec/amep-v0.2.md"><code>spec/amep-v0.2.md</code></a> (SHA-256 <code title="3d328434a31f4e84c55df7f5fc05985820e5230006a3c1de4025693fa303be91">3d328434a31f…</code>). Version <b>0.3.0-draft.1 (working draft; v0.2 packets evaluate as before, see Section 16)</b>, dated 2026-11-22.</p>
 </div></section>
 <section class="prose"><div class="wrap"><div class="col">
 <blockquote><p><b>Which text is this?</b> This page follows the repository's <code>main</code> branch, so it can include changes that are not yet in a release (the CHANGELOG marks them "unreleased"). For the exact text of a release, use the archived copies: <a href="https://github.com/stafordtituss/amep/releases">GitHub releases</a> (each tag carries the specification as released) and the <a href="https://doi.org/10.5281/zenodo.24317758">Zenodo archive, DOI 10.5281/zenodo.24317758</a> (all versions). The <a href="https://datatracker.ietf.org/doc/draft-stafordtituss-agentic-mandate-evidence/">IETF Internet-Draft</a> publishes revisions of the same text.</p></blockquote>
@@ -883,7 +883,7 @@
 <p>A claim of conformance MUST name the specification version, the level, any qualifier, the profile(s), and the version of the conformance suite passed. For example: <i>"AMEP v0.2 Level 2, Attested, AMEP-Coding profile, suite 0.2.0"</i>.</p>
 <h3 id="section-15.2">15.2 Conformance suite</h3>
 <p>The suite consists of:</p>
-<ul><li><code>vectors/keys.json</code>: the public keys used by the vectors;</li><li><code>vectors/positive/*.json</code>: packets that MUST evaluate to <code>preserved</code>;</li><li><code>vectors/must-reject/*.json</code>: packets that MUST evaluate to the stated <code>violated</code> or <code>unresolved</code> outcome and invariant.</li></ul>
+<ul><li><code>vectors/keys.json</code>: the public keys used by the vectors;</li><li><code>vectors/positive/*.json</code>: packets that MUST evaluate to <code>preserved</code>;</li><li><code>vectors/must-reject/*.json</code>: packets that MUST evaluate to the stated <code>violated</code> or <code>unresolved</code> outcome and invariant.</li><li><code>vectors/sequences/operation-state.json</code>: packets for a Verifier that keeps state (Section 10.7). Each sequence starts from an empty state. Its packets are evaluated in order, each from the state the one before it returned, and each step gives the expected verdict and members of the state after it.</li></ul>
 <p>Each vector file has the form:</p>
 <pre><code>{ "name": "&lt;description&gt;",
   "expect": { "outcome": "violated", "invariant": "I6" },

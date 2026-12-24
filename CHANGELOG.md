@@ -5,6 +5,14 @@ Specification drafts, conformance-suite versions and package versions are listed
 
 
 
+## Sequences for the state a packet leaves: a spent budget and a stream's head (unreleased)
+
+Section 10.7.1 names a reset risk budget and a rolled-back stream as what goes wrong when state isn't carried. The vectors for both (`budget-spent-in-earlier-packets`, `carried-state--*`) hand the earlier state to the verifier in `state`, so a verifier that reads it and never updates it passes them all, and no sequence covered either. From Kai Karlstrom.
+
+- **`vectors/sequences/operation-state.json` now has 15 sequences**, 4 of them new, in two pairs. A second call goes over a risk budget only because of what the first spent (`violated`, I2). A second packet starts a stream below the head the first one advanced to (`unresolved`, I7). In each pair the second packet is also a sequence of its own, where it is `preserved`, so the carried state decides and not the packet.
+- **What they catch.** With both reference verifiers changed to return `state_heads` as it came in, every check in CI that runs a verifier, the unit tests included, still passed. With `spent` returned as it came in, all four suite runners and the 11 earlier sequences still passed; only the packages' own unit tests, through `interop/finos-aigf/case-421-family-office`, and the generator failed.
+- **Spec 15.2** lists the sequences file with the rest of the suite and says how to replay it. The sequences are generated in `amep_verifier.py`; no vector, verdict, evaluation logic or package source changes.
+
 ## Chain links: whose authority a mandate grants, and a parent digest that doesn't match (suite v0.3.46, unreleased)
 
 From AMEP's readings of ADAE's delegation vectors (danielcarredano/ADAE#81, rerun on the snapshot of ADAE#92), where two cases read `preserved` and ADAE rejects them. The expected results were committed first, in `interop/anchors-floors-chains` on stafordtituss/amep#245 (G6); the other gaps there are still open on that PR.
