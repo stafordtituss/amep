@@ -5,6 +5,17 @@ Specification drafts, conformance-suite versions and package versions are listed
 
 
 
+## Chain links: whose authority a mandate grants, and a parent digest that doesn't match (suite v0.3.46, unreleased)
+
+From AMEP's readings of ADAE's delegation vectors (danielcarredano/ADAE#81, rerun on the snapshot of ADAE#92), where two cases read `preserved` and ADAE rejects them. The expected results were committed first, in `interop/anchors-floors-chains` on stafordtituss/amep#245 (G6); the other gaps there are still open on that PR.
+
+- **Spec 5.4, DEL-005 (root issuer substitution).** In an AMEP 0.3 packet, where the key set names the `controller` of the key that signed a root mandate, the controller must be the mandate's `principal`. Otherwise `violated` (I1), blamed on the delegator. Where no controller is named, the rule doesn't apply, as for Section 5.5 rule 1.
+- **Spec 5.5, DEL-006 (wrong parent digest).** A delegation's `parent_digest` must be the digest of its parent on the chain. Until now it was read only as a citation (Section 12.4.1), so a wrong one was just a citation that failed. Now it's `unresolved` (I7), need `parent_digest`, `ref` the delegation. It's checked after every hop's attenuation rules, so an I1 violation still decides. Section 10.5.1 lists the new `need`.
+- **Both packages and both reference verifiers** (`packages/python`, `packages/js`, and through them `verifier/python` and `verifier/typescript`).
+- **Suite v0.3.46:** 939 core vectors (232 positive, 707 must-reject), 6 new (`chain-links--*`), 3 of them must-reject. No existing outcome, invariant, blame, gap or reason changes: every result of the 933 is the same as before. `keys.json` is unchanged.
+- **ADAE snapshot readings (ADAE#92):** DEL-005 now reads `violated` (I1), blamed on the delegator, and DEL-006 `unresolved` (I7), need `parent_digest`, ref node-1, both matching ADAE's reject. The other 27 readings don't change.
+- **Regenerated:** Appendix B, the site, the browser page, the MCP bundle, and `interop/verdict-record/` (980 records).
+
 ## `--check` compares `need` (unreleased)
 
 A vector's `expect` could already pin `gaps` (v0.3.32), but a top-level `need`, as the two acceptance-only vectors of `interop/w3c-agent-identity/delegation-continuity` carry, was never read: a verifier returning any gap, or none, passed them. Raised on w3c-cg/agent-identity#8, where the delegation-continuity folder writes `need` for some unresolved cases and could pin it for the rest.
