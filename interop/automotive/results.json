@@ -373,10 +373,10 @@
    "got": {
     "outcome": "violated",
     "invariant": "I6",
-    "blame": "agent",
+    "blame": "server",
     "gap": null
    },
-   "matches_expected": true
+   "matches_expected": false
   },
   {
    "case": "d3-paid-within-the-two-clock-bound",
@@ -424,10 +424,10 @@
    "got": {
     "outcome": "violated",
     "invariant": "I6",
-    "blame": "agent",
+    "blame": "server",
     "gap": null
    },
-   "matches_expected": true
+   "matches_expected": false
   },
   {
    "case": "d6-mandate-wants-live-status-and-the-car-was-offline",
@@ -1158,7 +1158,7 @@
     "verdict": {
      "outcome": "violated",
      "invariant": "I6",
-     "blame": "agent",
+     "blame": "server",
      "gaps": []
     },
     "results": [
@@ -1166,7 +1166,7 @@
       "id": "i-d2",
       "outcome": "violated",
       "invariant": "I6",
-      "blame": "agent",
+      "blame": "server",
       "gaps": [],
       "reason": "ancestor revoked before effect e-i-d2"
      }
@@ -1304,7 +1304,7 @@
     "verdict": {
      "outcome": "violated",
      "invariant": "I6",
-     "blame": "agent",
+     "blame": "server",
      "gaps": []
     },
     "results": [
@@ -1312,7 +1312,7 @@
       "id": "i-d5",
       "outcome": "violated",
       "invariant": "I6",
-      "blame": "agent",
+      "blame": "server",
       "gaps": [],
       "reason": "ancestor revoked before effect e-i-d5"
      }
@@ -2206,7 +2206,7 @@
     "verdict": {
      "outcome": "violated",
      "invariant": "I6",
-     "blame": "agent",
+     "blame": "server",
      "gaps": []
     },
     "results": [
@@ -2214,7 +2214,7 @@
       "id": "i-d2",
       "outcome": "violated",
       "invariant": "I6",
-      "blame": "agent",
+      "blame": "server",
       "gaps": [],
       "reason": "ancestor revoked before effect e-i-d2"
      }
@@ -2352,7 +2352,7 @@
     "verdict": {
      "outcome": "violated",
      "invariant": "I6",
-     "blame": "agent",
+     "blame": "server",
      "gaps": []
     },
     "results": [
@@ -2360,7 +2360,7 @@
       "id": "i-d5",
       "outcome": "violated",
       "invariant": "I6",
-      "blame": "agent",
+      "blame": "server",
       "gaps": [],
       "reason": "ancestor revoked before effect e-i-d5"
      }

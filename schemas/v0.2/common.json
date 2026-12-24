@@ -314,6 +314,10 @@
       "type": "string",
       "minLength": 1
      }
+    },
+    "approval_order": {
+     "description": "witnessed: an approval counts only where a party other than the approver shows it existed before the call (spec 5.10.5, v0.3.49).",
+     "const": "witnessed"
     }
    }
   },

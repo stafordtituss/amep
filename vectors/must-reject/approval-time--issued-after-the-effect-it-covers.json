@@ -1,0 +1,113 @@
+{
+ "name": "approval time: issued after the effect it covers",
+ "expect": {
+  "outcome": "violated",
+  "invariant": "I8",
+  "blame": "agent"
+ },
+ "packet": {
+  "amep_version": "0.3",
+  "mandates": [
+   {
+    "id": "m-1",
+    "kind": "mandate",
+    "principal": "user:alice",
+    "claims": {
+     "actions": [
+      "mail.*",
+      "http.*",
+      "crm.*",
+      "pay.*"
+     ],
+     "resources": [
+      "*"
+     ],
+     "ceiling": "financial",
+     "exp": 100,
+     "budget": 10
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "9c0baa21b8cb7c239f80699b73f84254a291fe9b26df325a305fb7c4413bb5de0656fabdc0ad7aecd07c220b35ddeb4d2c18a8be7717a105d4dd2543c1d34807"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "mcp",
+    "version": "r1",
+    "proof": {
+     "kid": "g14-host",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "9ada6097caea694d7041916468202ebb5687b6e5342c67f3b2bf4da3e5d95f71c388a3f0ba7a0b870e2bdd2574e0953604c4e366a4f9d8a85620d1ac2c1ac409"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "m-1",
+    "interpretation_ref": "a-1",
+    "t": 10,
+    "actor": "agent:a",
+    "declared": {
+     "action": "pay.send",
+     "resource": "merchant:shop.example/order-1",
+     "effect": "financial"
+    },
+    "approval_ref": "ap-1",
+    "proof": {
+     "kid": "g14-host",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "6c3f7e6a6490e9a993bcc9a49299d8f936d423afc063de1d061eb62b2827f41fd9e5921d01f9d57759d15afc8cdd9567ee7fb493563e9f99d3e1a44e0206990e"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-1",
+    "kind": "effect",
+    "invocation": "i-1",
+    "observed_by": "proxy:egress",
+    "assurance": "L2",
+    "executed": {
+     "action": "pay.send",
+     "resource": "merchant:shop.example/order-1",
+     "effect": "financial",
+     "t": 5
+    },
+    "proof": {
+     "kid": "g14-egress",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "977a6cb10ed8422ec6ae5992460819a186f88f5cc784b60085d53844c8736a1d5811dc602f10fb9638d3095a8cccec4e5eecca8e5f7608d7a07e737fcfcbf105"
+    }
+   }
+  ],
+  "approvals": [
+   {
+    "id": "ap-1",
+    "kind": "approval",
+    "effect_digest": "db1a2bc7d72e6ca5635ea320c924362d80a6fb261189da956601aa1bbbe4da08",
+    "presence": "webauthn",
+    "approver": "user:alice",
+    "expiry": 90,
+    "issued_at": 9,
+    "proof": {
+     "kid": "g14-approver-alice",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "6bb404830c5340a5f232dad77d9a25c86c902de651cddbcfdc840a649d37aa6a8c6e5ac822c2cd2cfd617649bcddecd30ba66611cb001b7f6e1d4dfff4c85c0c"
+    }
+   }
+  ]
+ }
+}

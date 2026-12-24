@@ -102,7 +102,7 @@ What the reference verifier returns for every vector cited above, regenerated wi
 | MI-18 | `effect-class-above-delegated-ceiling` | core | violated | I2 | agent |
 | MI-18 | `cumulative-spend-exceeds-budget` | core | violated | I2 | agent |
 | MI-18 | `budget-spent-in-earlier-packets` | core | violated | I2 | agent |
-| MI-18 | `revoked-mid-action--after-the-propagation-window` | core | violated | I6 | agent |
+| MI-18 | `revoked-mid-action--after-the-propagation-window` | core | violated | I6 | server |
 | MI-18 | `revoked-mid-action--inside-the-declared-propagation-window` | core | preserved | - |  |
 | MI-19 | `destructive-command-drift--a3` | core | violated | I2 | server |
 | MI-19 | `deny-contradicted-by-executed-effect` | core | violated | I11 | host |

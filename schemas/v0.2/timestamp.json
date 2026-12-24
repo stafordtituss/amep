@@ -7,8 +7,7 @@
  "required": [
   "kind",
   "digest",
-  "t",
-  "accuracy"
+  "t"
  ],
  "properties": {
   "kind": {
@@ -23,7 +22,7 @@
    "$ref": "common.json#/$defs/time"
   },
   "accuracy": {
-   "description": "Seconds either side of t (RFC 3161 accuracy, Roughtime radius).",
+   "description": "Seconds either side of t (RFC 3161 accuracy, Roughtime radius). Optional since v0.3.49: left out, the key-set entry's accuracy applies, and with neither the timestamp bounds nothing (spec 5.12.8).",
    "type": "number",
    "minimum": 0,
    "maximum": 3600
