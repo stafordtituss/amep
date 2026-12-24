@@ -1,6 +1,6 @@
 # Answering "what did the Transparency Service hold at time T?" for one shared entry
 
-Draft 5, 23 December 2026. Justin Dobson (sebbi.pro) and Staford Titus Selvaraj (AMEP), with further readings by Laurent Lemonnier (iSoluce) and Tiago Pinto. Who is connected to sebbi.pro is stated under "Disclosures" at the end. This is a non-normative example for the SCITT examples directory, prompted by Jon Geater's suggestion on the list.
+Draft 5, 23 December 2026. Justin Dobson (sebbi.pro), Laurent Lemonnier (iSoluce) and Staford Titus Selvaraj (AMEP), with a further reading by Tiago Pinto. Who is connected to sebbi.pro is stated under "Disclosures" at the end. This is a non-normative example for the SCITT examples directory, prompted by Jon Geater's suggestion on the list.
 
 ## The finding
 
