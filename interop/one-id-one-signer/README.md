@@ -1,6 +1,6 @@
 # One id, one signer, two contents (W)
 
-Expected results first, for proposed suite v0.3.52. Nothing here changes the spec or a verifier yet. `expected.json` has every case, with today's reading from both reference packages at v0.3.51 (8c4d2ad), which agree on all 15, and the expected reading.
+Expected results first, for suite v0.3.52. **Implemented in suite v0.3.52** (spec 5.2.1): both packages now return the expected reading for every case, and the vectors are in the core suite (`one-id--one-signer--*`). The Today column below is the reading from before, kept in `expected.json` as `today_before`. `expected.json` has every case, with today's reading from both reference packages at v0.3.51 (8c4d2ad), which agree on all 15, and the expected reading.
 
 ## The gap
 

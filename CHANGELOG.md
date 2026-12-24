@@ -5,6 +5,18 @@ Specification drafts, conformance-suite versions and package versions are listed
 
 
 
+## One id, one signer, two contents (suite v0.3.52, unreleased)
+
+A key that signs two different records under one id contradicts itself. AMEP read that as the signer's contradiction for two calls at one session position and two states at one height, but elsewhere it was a malformed packet, or for withdrawals not noticed at all. The expected results were committed first, in `interop/one-id-one-signer`.
+
+- **Spec 5.2.1 (new), fix W.** In an AMEP 0.3 packet, two verified records with one id, signed by one key, with different content: `violated` (I7), blamed on the signer (`issuer`, `delegator`, `host`, `server`, `approver` or `forwarder`, by kind). From Oleg Frolenko's Sanction Gate packets (math-r-association/sanction-gate @27cc950, `a2-withdrawn` then `a6-ordering-unknown`): two withdrawals with the same id, target and key at 120 and 199, where 5.10.2 rule 7 silently kept the earliest. And from Takao Sato (VATE) on #199: one gate's two receipts under one id were only a malformed packet, which let the assembler drop one.
+- **Across packets:** verifier state now keeps each carried withdrawal's `digest`, so the same contradiction split over two packets is caught. A state written before v0.3.52 has no digest, and rule 7 applies as before.
+- **Unchanged:** distinct ids keep rule 7, one id under two keys keeps rule 7, the same record twice and other duplicates stay as they were, and unversioned packets are unchanged.
+- **Blame value `approver`:** new. As for `issuer` (v0.3.51), every consumer in this repository passes blame through as a string.
+- **Both packages and both reference verifiers**, and the CDDL for the state entry.
+- **Suite v0.3.52:** 1009 core vectors (248 positive, 761 must-reject), 15 new (`one-id--one-signer--*`), all must-reject. No existing outcome, invariant, blame, gap or reason changes.
+- **Thanks** to Oleg Frolenko (Sanction Gate) and Takao Sato (VATE).
+
 ## An organisation's own rule for setting a grant's limits (suite v0.3.51, unreleased)
 
 From Rachel Kimber (Full Circle Impact): individual competence and procedural compliance do not establish organizational governance competence, and accountability lands on the individual. AMEP checked the principal's standing and who controls the root key, but not whether the organisation followed its own declared process for a parameter. The expected results were committed first, in `interop/issuance-policy`. (v0.3.50 is a separate change.)

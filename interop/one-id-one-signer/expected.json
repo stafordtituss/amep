@@ -1,5 +1,5 @@
 {
- "_status": "EXPECTED RESULTS FIRST. Proposed for suite v0.3.52, not in the spec yet. No verifier or spec change is in this commit.",
+ "_status": "EXPECTED RESULTS FIRST, then implemented in suite v0.3.52. The expected readings were committed before any spec or verifier change.",
  "_source": {
   "withdrawals": "Oleg Frolenko, Sanction Gate (math-r-association/sanction-gate @27cc950, reference/python/interop/amep/v0328: a2-withdrawn, then a6-ordering-unknown). The two packets carry signed withdrawals with the same id (withdrawal-TEST-s1), the same target and the same key (TEST-steward), at t=120 and t=199, with different signatures. Spec 5.10.2 rule 7 keeps the earliest and says nothing about the second.",
   "receipts": "Takao Sato (VATE), on stafordtituss/amep#199: one gate signing two different receipts under one id is reported only as a malformed packet, which lets whoever assembles the packet drop one and get a clean reading."
@@ -17,6 +17,11 @@
    "vector": "one-id--one-signer--a-carried-withdrawal-and-one-in-this-packet--same-id-and-key--other-content--oleg-frolenko",
    "what": "a carried withdrawal and one in this packet, same id and key, other content (Oleg Frolenko)",
    "today": {
+    "outcome": "violated",
+    "invariant": "I7",
+    "blame": "approver"
+   },
+   "today_before": {
     "outcome": "unresolved",
     "invariant": "I7",
     "gaps": [
@@ -41,6 +46,11 @@
     "invariant": "I8",
     "blame": "agent"
    },
+   "today_before": {
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "agent"
+   },
    "expected": {
     "outcome": "violated",
     "invariant": "I8",
@@ -52,6 +62,11 @@
    "vector": "one-id--one-signer--the-carried-withdrawal-is-the-same-record-as-the-one-in-this-packet",
    "what": "the carried withdrawal is the same record as the one in this packet",
    "today": {
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "agent"
+   },
+   "today_before": {
     "outcome": "unresolved",
     "invariant": "I7",
     "gaps": [
@@ -73,6 +88,11 @@
    "what": "two withdrawals in one packet, same id and key, both before the call",
    "today": {
     "outcome": "violated",
+    "invariant": "I7",
+    "blame": "approver"
+   },
+   "today_before": {
+    "outcome": "violated",
     "invariant": "I8",
     "blame": "agent"
    },
@@ -88,6 +108,11 @@
    "what": "two withdrawals in one packet, same id and key, one before the call and one after",
    "today": {
     "outcome": "violated",
+    "invariant": "I7",
+    "blame": "approver"
+   },
+   "today_before": {
+    "outcome": "violated",
     "invariant": "I8",
     "blame": "agent"
    },
@@ -102,6 +127,11 @@
    "vector": "one-id--one-signer--two-withdrawals-in-one-packet--same-id-and-key--both-after-the-call",
    "what": "two withdrawals in one packet, same id and key, both after the call",
    "today": {
+    "outcome": "violated",
+    "invariant": "I7",
+    "blame": "approver"
+   },
+   "today_before": {
     "outcome": "preserved",
     "invariant": "-"
    },
@@ -116,6 +146,11 @@
    "vector": "one-id--one-signer--two-withdrawals-with-distinct-ids-by-one-key-keep-the-earliest",
    "what": "two withdrawals with distinct ids by one key keep the earliest",
    "today": {
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "agent"
+   },
+   "today_before": {
     "outcome": "violated",
     "invariant": "I8",
     "blame": "agent"
@@ -135,6 +170,11 @@
     "invariant": "I8",
     "blame": "agent"
    },
+   "today_before": {
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "agent"
+   },
    "expected": {
     "outcome": "violated",
     "invariant": "I8",
@@ -150,6 +190,11 @@
     "invariant": "I8",
     "blame": "agent"
    },
+   "today_before": {
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "agent"
+   },
    "expected": {
     "outcome": "violated",
     "invariant": "I8",
@@ -161,6 +206,11 @@
    "vector": "one-id--one-signer--two-receipts-with-one-id-from-one-observer-key--takao-sato",
    "what": "two receipts with one id from one observer key (Takao Sato)",
    "today": {
+    "outcome": "violated",
+    "invariant": "I7",
+    "blame": "server"
+   },
+   "today_before": {
     "outcome": "unresolved",
     "invariant": "I7",
     "gaps": [
@@ -181,6 +231,16 @@
    "vector": "one-id--one-signer--two-receipts-with-one-id-from-two-observer-keys",
    "what": "two receipts with one id from two observer keys",
    "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "well_formed_packet",
+      "ref": "-"
+     }
+    ]
+   },
+   "today_before": {
     "outcome": "unresolved",
     "invariant": "I7",
     "gaps": [
@@ -215,6 +275,16 @@
      }
     ]
    },
+   "today_before": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "well_formed_packet",
+      "ref": "-"
+     }
+    ]
+   },
    "expected": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -231,6 +301,11 @@
    "vector": "one-id--one-signer--two-calls-with-one-id-from-one-host-key",
    "what": "two calls with one id from one host key",
    "today": {
+    "outcome": "violated",
+    "invariant": "I7",
+    "blame": "host"
+   },
+   "today_before": {
     "outcome": "unresolved",
     "invariant": "I7",
     "gaps": [
@@ -251,6 +326,11 @@
    "vector": "one-id--one-signer--two-approvals-with-one-id-from-one-approver-key",
    "what": "two approvals with one id from one approver key",
    "today": {
+    "outcome": "violated",
+    "invariant": "I7",
+    "blame": "approver"
+   },
+   "today_before": {
     "outcome": "unresolved",
     "invariant": "I7",
     "gaps": [
@@ -280,6 +360,16 @@
      }
     ]
    },
+   "today_before": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "well_formed_packet",
+      "ref": "-"
+     }
+    ]
+   },
    "expected": {
     "outcome": "unresolved",
     "invariant": "I7",
@@ -294,6 +384,7 @@
  ],
  "_counts": {
   "cases": 15,
-  "differ_from_today": 8
- }
+  "differ_from_today": 0
+ },
+ "_implemented": "Implemented in suite v0.3.52 (spec 5.2.1). today is now what both reference packages return at v0.3.52, and today_before what they returned before, as committed first."
 }
