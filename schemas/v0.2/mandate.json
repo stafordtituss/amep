@@ -152,6 +152,14 @@
    "description": "The issuer's claimed time of signing (spec 12.4, v0.3.22): places the grant in its key's validity interval.",
    "$ref": "common.json#/$defs/time"
   },
+  "reviewed_by": {
+   "description": "The reviews its issuer relied on, by digest, under the organisation's issuance policy (spec 5.4.1, v0.3.51). AMEP 0.3 only.",
+   "type": "array",
+   "items": {
+    "type": "string",
+    "pattern": "^[0-9a-f]{64}$"
+   }
+  },
   "gate": {
    "description": "This grant is exercised only through a gate (spec 5.13.2, v0.3.24).",
    "type": "object",

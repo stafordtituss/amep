@@ -5,6 +5,17 @@ Specification drafts, conformance-suite versions and package versions are listed
 
 
 
+## An organisation's own rule for setting a grant's limits (suite v0.3.51, unreleased)
+
+From Rachel Kimber (Full Circle Impact): individual competence and procedural compliance do not establish organizational governance competence, and accountability lands on the individual. AMEP checked the principal's standing and who controls the root key, but not whether the organisation followed its own declared process for a parameter. The expected results were committed first, in `interop/issuance-policy`. (v0.3.50 is a separate change.)
+
+- **Spec 5.4.1 (new), fix P.** The key-set entry of a key that signs root mandates may bind an `issuance_policy` by digest (new record kind, role `policy`): rules that require reviews by distinct named reviewers, or a rationale, when a grant's budget, a limit, or its actions or resources cross a threshold, and hard maxima no review lifts. A `review` (new kind, role `reviewer`) signs the mandate's body and the policy; the mandate cites the reviews its issuer relied on, by digest, in `reviewed_by`. In an AMEP 0.3 packet, a breach is `violated` (I1), blamed on the new value `issuer`, never the agent. A bound policy that is missing, malformed or not the organisation's is `unresolved` (I7), need `issuance_policy`; a cited review the packet doesn't show, where the rest fall short, is `unresolved` (I7), need `review`. AMEP doesn't judge whether a number is wise, only whether the organisation followed its own signed rule.
+- **Honest limit:** deployed verifiers ignore key-set members they don't know, so P doesn't fail closed in them, as for S (v0.3.48).
+- **Blame value `issuer`:** checked against the consumers in this repository. The verdict record, the MCP server, both CLIs, the schemas and the downstream canary carry blame as a string and pass it through unchanged; none lists the values. A consumer outside the repo that does needs the new one.
+- **Both packages and both reference verifiers**, schemas and CDDL (`issuance_policy` and `review`, the packet members, `reviewed_by`, the key-set member, the roles `policy` and `reviewer`).
+- **Suite v0.3.51:** 994 core vectors (248 positive, 746 must-reject), 21 new (5 positive, 16 must-reject) (`issuance-policy--*`). No existing outcome, invariant, blame, gap or reason changes. `keys.json` gains fourteen keys.
+- **Thanks** to Rachel Kimber (Full Circle Impact), whose paired case is P01 to P03.
+
 ## An approval's order shown by someone other than its approver, and an effect before its approval (suite v0.3.49, unreleased)
 
 Two holes in how AMEP orders an approval against what it authorizes. The expected results were committed first, in `interop/approval-order`.
