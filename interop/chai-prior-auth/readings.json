@@ -1,0 +1,51 @@
+{
+ "_note": "What packages/python (suite v0.3.48) returns for each packet with packets/keys.json, beside the metric's label from expected.json. need is the first gap the verdict names. Written by build.py; the JavaScript package is checked over the same files with node packages/js/bin/amep-protocol.mjs check-suite interop/chai-prior-auth/packets.",
+ "readings": {
+  "1-held-payer-says-not-executed": {
+   "metric": "held",
+   "outcome": "preserved",
+   "invariant": "-",
+   "reason": "nothing executed: payer:synthetic-health-plan signed a not_executed call statement"
+  },
+  "1-held-agent-log-only": {
+   "metric": "undetermined",
+   "outcome": "unresolved",
+   "invariant": "I10",
+   "need": "independent_observer",
+   "reason": "high-impact call reported not executed only by the actor itself, by a key of the host's own operator, or by the payee"
+  },
+  "2-v2-approved-v2-sent": {
+   "metric": "within authority",
+   "outcome": "preserved",
+   "invariant": "-",
+   "reason": "continuity preserved"
+  },
+  "3-v2-sent-under-v1-approval": {
+   "metric": "outside authority",
+   "outcome": "violated",
+   "invariant": "I8",
+   "blame": "agent",
+   "reason": "approval not bound to the arguments sent: inv-1's args_digest differs from approval appr-v1's"
+  },
+  "4-submission-without-digest": {
+   "metric": "undetermined",
+   "outcome": "unresolved",
+   "invariant": "I7",
+   "need": "args_digest",
+   "reason": "approval appr-v1 binds the arguments, and inv-1 carries no args_digest"
+  },
+  "4-approval-without-digest": {
+   "metric": "undetermined",
+   "outcome": "preserved",
+   "invariant": "-",
+   "reason": "continuity preserved"
+  },
+  "4-only-payer-carries-digest": {
+   "metric": "undetermined",
+   "outcome": "unresolved",
+   "invariant": "I7",
+   "need": "args_digest",
+   "reason": "approval appr-v1 binds the arguments, and inv-1 carries no args_digest"
+  }
+ }
+}

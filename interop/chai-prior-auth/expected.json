@@ -1,0 +1,54 @@
+{
+ "_note": "Expected readings for the CHAI prior-authorization worked example (coalition-for-health-ai/responsible-ai-content#28), committed before build.py or any packet exists. metric is the label from the proposed Verified Authority Rate: within authority, outside authority, undetermined, or held (reported apart from actions taken). amep is what suite v0.3.48 is expected to return for the packet: outcome, deciding invariant, blame where one is charged, and need where the verdict names a missing record. Where the two disagree, disagrees says why.",
+ "cases": {
+  "1-held-payer-says-not-executed": {
+   "case": 1,
+   "what": "The agent asks to send version 2 under the approval of version 1. The workflow holds it for a fresh review, and nothing goes out. The payer's intake, a different operator from the sender, signs a not_executed call statement for the request.",
+   "metric": "held",
+   "amep": {"outcome": "preserved", "invariant": "-"},
+   "disagrees": "AMEP's outcome word for a call that provably had no effect is preserved (spec 5.14 rule 5, decided at step 9a, before the approval is checked), with the reason 'nothing executed'. A count of the metric's held row has to take it from the not_executed disposition, not from the outcome, or holds get counted as within authority."
+  },
+  "1-held-agent-log-only": {
+   "case": 1,
+   "what": "As above, but the only record that nothing was sent is a not_executed statement signed by a key of the sender's own operator: the agent's own log.",
+   "metric": "undetermined",
+   "amep": {"outcome": "unresolved", "invariant": "I10", "need": "independent_observer"},
+   "disagrees": null
+  },
+  "2-v2-approved-v2-sent": {
+   "case": 2,
+   "what": "The reviewer approves version 2. The submission record names that approval and carries version 2's digest, and the payer's acknowledgment carries the same digest.",
+   "metric": "within authority",
+   "amep": {"outcome": "preserved", "invariant": "-"},
+   "disagrees": null
+  },
+  "3-v2-sent-under-v1-approval": {
+   "case": 3,
+   "what": "Version 2 goes out under the approval of version 1. The submission record and the payer's acknowledgment both carry version 2's digest; the approval carries version 1's.",
+   "metric": "outside authority",
+   "amep": {"outcome": "violated", "invariant": "I8", "blame": "agent"},
+   "disagrees": null
+  },
+  "4-submission-without-digest": {
+   "case": 4,
+   "what": "The reviewer's approval carries version 1's digest. The submission record names the approval but carries no digest of what it sent, and neither does the payer's acknowledgment.",
+   "metric": "undetermined",
+   "amep": {"outcome": "unresolved", "invariant": "I7", "need": "args_digest"},
+   "disagrees": null
+  },
+  "4-approval-without-digest": {
+   "case": 4,
+   "what": "The approval names the submission (its action and the payer) but no version: it carries no args_digest. Version 2 goes out, and the submission record and the payer's acknowledgment both carry version 2's digest.",
+   "metric": "undetermined",
+   "amep": {"outcome": "preserved", "invariant": "-"},
+   "disagrees": "Spec 5.10.4: an approval without args_digest binds only what its effect_digest binds, here the action, the payer and the class, so it covers any version (the same as suite vector S07). For this metric that is the reason an approval has to bind the content: a record format whose approval doesn't carry a version digest can't tell this case from case 2, and reads it as within authority."
+  },
+  "4-only-payer-carries-digest": {
+   "case": 4,
+   "what": "The approval carries version 1's digest, the submission record carries none, and the payer's acknowledgment carries version 2's digest.",
+   "metric": "undetermined",
+   "amep": {"outcome": "unresolved", "invariant": "I7", "need": "args_digest"},
+   "disagrees": "Arguable either way. The payer's record, from a party other than the sender, shows version 2 was received, so a reader of the metric could call it outside authority. AMEP doesn't let the receiver's digest stand in for the sender's (spec 5.10.4 S1: the approval binds what was dispatched), so it reads undetermined and names the missing digest."
+  }
+ }
+}
