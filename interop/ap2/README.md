@@ -146,6 +146,16 @@ A comparison that isn't called for is left out before taking the worst. The conf
 
 One row gives violated with `unresolved` rather than `violated`: `chain-allocation-misstated`. There, the transaction pays the seller the full amount, but the receipt declares a 98/2 allocation. The money reached the payee, so nothing departs from the mandate, and core has no one to convict. But a receipt that contradicts its own settlement can't carry a pass, so the profile holds the value back (`amount_gap` `consistent_receipt`).
 
+**One form for an amount** (VoiceScapee, #424). Every amount in `settled_amount` (`amount`, `gross`, `fee`, `net`) must be a canonical integer string in minor or atomic units: `0`, or a digit 1–9 followed by digits, at most 38 in all. Anything else is unreadable and holds, and nothing is coerced:
+- a decimal string (`"10.00"`);
+- a JSON number (`1000000`);
+- an exponent (`"1e6"`);
+- a leading zero or `+`;
+- whitespace;
+- a negative.
+
+Conversion is where two checkers start disagreeing about what a value meant. A JSON number above 2^53 is already a different number before anyone compares it. A canonical string is compared exactly, digit for digit, never through a float, so `"9007199254740993"` and `"9007199254740992"` are different amounts (`form-*` rows).
+
 **An amount the profile can't read is unknown, not absent.** A bare number, a decimal, an unknown currency, no `source`, or a split that doesn't add up gives the processor's effect no value, so the payment is `unresolved` (I7), need `value`. `amount_gap` says `interpretable_amount`.
 
 **The strict reading** (`amepOf(an, { strictAmount: true })`, the profile's `executedAmount` option) is opt-in: an amount nothing but the closed mandate states is not established. A receipt with no amount is then `unresolved` (I7), need `value`, `amount_gap` `executed_amount`. The default keeps the closed mandate's amount for such a receipt, so no published reading moves, and `amount_basis` and `amount_grade` show it wasn't checked.

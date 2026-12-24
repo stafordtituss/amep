@@ -6,7 +6,7 @@
  "families": {
   "amount": {
    "fixture": "packages/conformance/test/fixtures/ap2/amount-bundles.json",
-   "fixture_sha256": "6dae5d8ce524ef84173aeef761129154483b119eed1a5c7c83bbe5b924997134",
+   "fixture_sha256": "a77e6bb4ed5f2c7f6b5d09f0f7c4738dd804983528982e452a55ec8c32901e09",
    "vectors": {
     "all_agree": {
      "ap2_checks_failed": [],
@@ -1052,6 +1052,433 @@
      "verdict": {
       "outcome": "preserved",
       "invariant": "-"
+     }
+    },
+    "form-canonical": {
+     "ap2_checks_failed": [],
+     "mapping_problems": [],
+     "payments": [
+      {
+       "payment": 1,
+       "transaction_id": "txn-1",
+       "outcome": "preserved",
+       "invariant": "-",
+       "blame": null,
+       "gaps": [],
+       "amount": {
+        "amount_basis": "receipt",
+        "amount_grade": "established",
+        "called_for": [
+         "receipt_vs_mandate"
+        ],
+        "receipt_vs_mandate": "match",
+        "receipt_vs_settlement": "not_established",
+        "settlement_vs_mandate": "not_established",
+        "amount_source": "processor_asserted"
+       },
+       "strict": {
+        "outcome": "preserved",
+        "invariant": "-",
+        "blame": null,
+        "gaps": []
+       }
+      }
+     ],
+     "verdict": {
+      "outcome": "preserved",
+      "invariant": "-"
+     }
+    },
+    "form-decimal-string": {
+     "ap2_checks_failed": [],
+     "mapping_problems": [],
+     "payments": [
+      {
+       "payment": 1,
+       "transaction_id": "txn-1",
+       "outcome": "unresolved",
+       "invariant": "I7",
+       "blame": null,
+       "gaps": [
+        {
+         "need": "value",
+         "ref": "m-1"
+        }
+       ],
+       "amount": {
+        "amount_basis": "none",
+        "amount_grade": "not_established",
+        "called_for": [
+         "receipt_vs_mandate"
+        ],
+        "receipt_vs_mandate": "uninterpretable",
+        "receipt_vs_settlement": "uninterpretable",
+        "settlement_vs_mandate": "not_established",
+        "amount_gap": "interpretable_amount",
+        "why": "amount is not an integer string in minor or atomic units"
+       },
+       "strict": {
+        "outcome": "unresolved",
+        "invariant": "I7",
+        "blame": null,
+        "gaps": [
+         {
+          "need": "value",
+          "ref": "m-1"
+         }
+        ]
+       }
+      }
+     ],
+     "verdict": {
+      "outcome": "unresolved",
+      "invariant": "I7"
+     }
+    },
+    "form-json-number": {
+     "ap2_checks_failed": [],
+     "mapping_problems": [],
+     "payments": [
+      {
+       "payment": 1,
+       "transaction_id": "txn-1",
+       "outcome": "unresolved",
+       "invariant": "I7",
+       "blame": null,
+       "gaps": [
+        {
+         "need": "value",
+         "ref": "m-1"
+        }
+       ],
+       "amount": {
+        "amount_basis": "none",
+        "amount_grade": "not_established",
+        "called_for": [
+         "receipt_vs_mandate"
+        ],
+        "receipt_vs_mandate": "uninterpretable",
+        "receipt_vs_settlement": "uninterpretable",
+        "settlement_vs_mandate": "not_established",
+        "amount_gap": "interpretable_amount",
+        "why": "amount is not an integer string in minor or atomic units"
+       },
+       "strict": {
+        "outcome": "unresolved",
+        "invariant": "I7",
+        "blame": null,
+        "gaps": [
+         {
+          "need": "value",
+          "ref": "m-1"
+         }
+        ]
+       }
+      }
+     ],
+     "verdict": {
+      "outcome": "unresolved",
+      "invariant": "I7"
+     }
+    },
+    "form-exponent": {
+     "ap2_checks_failed": [],
+     "mapping_problems": [],
+     "payments": [
+      {
+       "payment": 1,
+       "transaction_id": "txn-1",
+       "outcome": "unresolved",
+       "invariant": "I7",
+       "blame": null,
+       "gaps": [
+        {
+         "need": "value",
+         "ref": "m-1"
+        }
+       ],
+       "amount": {
+        "amount_basis": "none",
+        "amount_grade": "not_established",
+        "called_for": [
+         "receipt_vs_mandate"
+        ],
+        "receipt_vs_mandate": "uninterpretable",
+        "receipt_vs_settlement": "uninterpretable",
+        "settlement_vs_mandate": "not_established",
+        "amount_gap": "interpretable_amount",
+        "why": "amount is not an integer string in minor or atomic units"
+       },
+       "strict": {
+        "outcome": "unresolved",
+        "invariant": "I7",
+        "blame": null,
+        "gaps": [
+         {
+          "need": "value",
+          "ref": "m-1"
+         }
+        ]
+       }
+      }
+     ],
+     "verdict": {
+      "outcome": "unresolved",
+      "invariant": "I7"
+     }
+    },
+    "form-leading-zero": {
+     "ap2_checks_failed": [],
+     "mapping_problems": [],
+     "payments": [
+      {
+       "payment": 1,
+       "transaction_id": "txn-1",
+       "outcome": "unresolved",
+       "invariant": "I7",
+       "blame": null,
+       "gaps": [
+        {
+         "need": "value",
+         "ref": "m-1"
+        }
+       ],
+       "amount": {
+        "amount_basis": "none",
+        "amount_grade": "not_established",
+        "called_for": [
+         "receipt_vs_mandate"
+        ],
+        "receipt_vs_mandate": "uninterpretable",
+        "receipt_vs_settlement": "uninterpretable",
+        "settlement_vs_mandate": "not_established",
+        "amount_gap": "interpretable_amount",
+        "why": "amount is not an integer string in minor or atomic units"
+       },
+       "strict": {
+        "outcome": "unresolved",
+        "invariant": "I7",
+        "blame": null,
+        "gaps": [
+         {
+          "need": "value",
+          "ref": "m-1"
+         }
+        ]
+       }
+      }
+     ],
+     "verdict": {
+      "outcome": "unresolved",
+      "invariant": "I7"
+     }
+    },
+    "form-leading-plus": {
+     "ap2_checks_failed": [],
+     "mapping_problems": [],
+     "payments": [
+      {
+       "payment": 1,
+       "transaction_id": "txn-1",
+       "outcome": "unresolved",
+       "invariant": "I7",
+       "blame": null,
+       "gaps": [
+        {
+         "need": "value",
+         "ref": "m-1"
+        }
+       ],
+       "amount": {
+        "amount_basis": "none",
+        "amount_grade": "not_established",
+        "called_for": [
+         "receipt_vs_mandate"
+        ],
+        "receipt_vs_mandate": "uninterpretable",
+        "receipt_vs_settlement": "uninterpretable",
+        "settlement_vs_mandate": "not_established",
+        "amount_gap": "interpretable_amount",
+        "why": "amount is not an integer string in minor or atomic units"
+       },
+       "strict": {
+        "outcome": "unresolved",
+        "invariant": "I7",
+        "blame": null,
+        "gaps": [
+         {
+          "need": "value",
+          "ref": "m-1"
+         }
+        ]
+       }
+      }
+     ],
+     "verdict": {
+      "outcome": "unresolved",
+      "invariant": "I7"
+     }
+    },
+    "form-whitespace": {
+     "ap2_checks_failed": [],
+     "mapping_problems": [],
+     "payments": [
+      {
+       "payment": 1,
+       "transaction_id": "txn-1",
+       "outcome": "unresolved",
+       "invariant": "I7",
+       "blame": null,
+       "gaps": [
+        {
+         "need": "value",
+         "ref": "m-1"
+        }
+       ],
+       "amount": {
+        "amount_basis": "none",
+        "amount_grade": "not_established",
+        "called_for": [
+         "receipt_vs_mandate"
+        ],
+        "receipt_vs_mandate": "uninterpretable",
+        "receipt_vs_settlement": "uninterpretable",
+        "settlement_vs_mandate": "not_established",
+        "amount_gap": "interpretable_amount",
+        "why": "amount is not an integer string in minor or atomic units"
+       },
+       "strict": {
+        "outcome": "unresolved",
+        "invariant": "I7",
+        "blame": null,
+        "gaps": [
+         {
+          "need": "value",
+          "ref": "m-1"
+         }
+        ]
+       }
+      }
+     ],
+     "verdict": {
+      "outcome": "unresolved",
+      "invariant": "I7"
+     }
+    },
+    "form-negative": {
+     "ap2_checks_failed": [],
+     "mapping_problems": [],
+     "payments": [
+      {
+       "payment": 1,
+       "transaction_id": "txn-1",
+       "outcome": "unresolved",
+       "invariant": "I7",
+       "blame": null,
+       "gaps": [
+        {
+         "need": "value",
+         "ref": "m-1"
+        }
+       ],
+       "amount": {
+        "amount_basis": "none",
+        "amount_grade": "not_established",
+        "called_for": [
+         "receipt_vs_mandate"
+        ],
+        "receipt_vs_mandate": "uninterpretable",
+        "receipt_vs_settlement": "uninterpretable",
+        "settlement_vs_mandate": "not_established",
+        "amount_gap": "interpretable_amount",
+        "why": "amount is not an integer string in minor or atomic units"
+       },
+       "strict": {
+        "outcome": "unresolved",
+        "invariant": "I7",
+        "blame": null,
+        "gaps": [
+         {
+          "need": "value",
+          "ref": "m-1"
+         }
+        ]
+       }
+      }
+     ],
+     "verdict": {
+      "outcome": "unresolved",
+      "invariant": "I7"
+     }
+    },
+    "form-above-2-53-exact": {
+     "ap2_checks_failed": [],
+     "mapping_problems": [],
+     "payments": [
+      {
+       "payment": 1,
+       "transaction_id": "txn-1",
+       "outcome": "preserved",
+       "invariant": "-",
+       "blame": null,
+       "gaps": [],
+       "amount": {
+        "amount_basis": "receipt",
+        "amount_grade": "established",
+        "called_for": [
+         "receipt_vs_mandate"
+        ],
+        "receipt_vs_mandate": "match",
+        "receipt_vs_settlement": "not_established",
+        "settlement_vs_mandate": "not_established",
+        "amount_source": "processor_asserted"
+       },
+       "strict": {
+        "outcome": "preserved",
+        "invariant": "-",
+        "blame": null,
+        "gaps": []
+       }
+      }
+     ],
+     "verdict": {
+      "outcome": "preserved",
+      "invariant": "-"
+     }
+    },
+    "form-above-2-53-off-by-one": {
+     "ap2_checks_failed": [],
+     "mapping_problems": [],
+     "payments": [
+      {
+       "payment": 1,
+       "transaction_id": "txn-1",
+       "outcome": "violated",
+       "invariant": "I2",
+       "blame": "server",
+       "gaps": [],
+       "amount": {
+        "amount_basis": "receipt",
+        "amount_grade": "violated",
+        "called_for": [
+         "receipt_vs_mandate"
+        ],
+        "receipt_vs_mandate": "mismatch",
+        "receipt_vs_settlement": "not_established",
+        "settlement_vs_mandate": "not_established",
+        "amount_source": "processor_asserted"
+       },
+       "strict": {
+        "outcome": "violated",
+        "invariant": "I2",
+        "blame": "server",
+        "gaps": []
+       }
+      }
+     ],
+     "verdict": {
+      "outcome": "violated",
+      "invariant": "I2"
      }
     }
    }

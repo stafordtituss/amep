@@ -44,7 +44,12 @@ export function majorUnits(minor, currency) {
 // A CAIP-19 asset id, for example eip155:8453/erc20:0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913 (USDC on Base).
 const CAIP19 = /^[-a-z0-9]{3,8}:[-_a-zA-Z0-9]{1,32}\/[-a-z0-9]{3,8}:[-.%a-zA-Z0-9]{1,128}$/;
 export const isCaip19 = id => typeof id === "string" && CAIP19.test(id);
+// The only form an amount may take in a receipt (VoiceScapee, AP2 #424): a canonical integer string in minor or atomic
+// units. No sign, decimal point, exponent, leading zero or whitespace, and never a JSON number, which may already have
+// been rounded before any comparison runs. At most 38 digits, inside AMEP's amount grammar (spec 5.9.2). Anything else
+// is unreadable and holds; nothing is coerced.
 const INT_STRING = /^(0|[1-9][0-9]{0,37})$/;
+const majorFromString = (s, d) => { const p = s.padStart(d + 1, "0"); return d === 0 ? p : `${p.slice(0, -d)}.${p.slice(-d)}`; };
 /**
  * An AP2 amount (an integer in a currency's minor units) as an AMEP value { amount, unit }, or null.
  * AP2's payment_amount.currency is an ISO 4217 code. For a stablecoin payment the profile also accepts a CAIP-19 asset
@@ -57,7 +62,9 @@ export function amountValue(minor, currency) {
     const s = typeof minor === "string" ? minor : Number.isSafeInteger(minor) ? String(minor) : null;
     return s !== null && INT_STRING.test(s) ? { amount: s, unit: `caip19:${currency}` } : null;
   }
-  const amount = majorUnits(minor, currency);
+  // a canonical integer string is converted as a string, digit for digit, so nothing above 2^53 is rounded
+  const d = MINOR_UNITS[currency];
+  const amount = typeof minor === "string" ? (d !== undefined && INT_STRING.test(minor) ? majorFromString(minor, d) : null) : majorUnits(minor, currency);
   return amount === null ? null : { amount, unit: `iso4217:${currency}` };
 }
 
@@ -116,7 +123,7 @@ export function readSettledAmount(rc) {
   if (gross === null) gross = net + fee;
   if (fee !== null && fee > gross) return bad("fee above gross");
   const minor = gross.toString();
-  const value = "currency" in sa ? amountValue(Number(minor), sa.currency) : amountValue(minor, sa.asset);
+  const value = amountValue(minor, "currency" in sa ? sa.currency : sa.asset);
   if (!value) return bad("the gross is not an exact amount in its unit");
   return { status: "ok", value, source: sa.source, figure, ...(fee !== null ? { split: { gross: gross.toString(), fee: fee.toString(), net: (net ?? gross - fee).toString() } } : {}) };
 }

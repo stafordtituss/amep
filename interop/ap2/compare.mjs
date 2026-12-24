@@ -116,8 +116,8 @@ const SETTLEMENT = { network: "eip155:8453", tx_hash: "0x2afb35e24a20fdee74c3593
       "0x000000000000000000000000161dbdd73d025e9aedd4918a67c28e5bf9a87fb9", "0x000000000000000000000000d34282184c5dd34f3bbef381d3a1e02b315ebb0a"],
       data: "0x00000000000000000000000000000000000000000000000000000000000f4240" } ] };
 const MERCHANT_BASE = { id: "eip155:8453:0xD34282184C5Dd34f3bBEf381d3A1E02B315ebb0A", name: "Demo Merchant (Base)", website: "https://demo-merchant.example" };
-const openBase = (merchant = MERCHANT_BASE) => sdJwt({ alg: "ES256", typ: "example+sd-jwt", kid: "ap2-user" }, {}, [{ vct: "mandate.payment.open.1",
-  constraints: [{ type: "payment.amount_range", currency: USDC_BASE, max: 10000000, min: 0 }, { type: "payment.allowed_payees", allowed: [merchant] }],
+const openBase = (merchant = MERCHANT_BASE, max = 10000000) => sdJwt({ alg: "ES256", typ: "example+sd-jwt", kid: "ap2-user" }, {}, [{ vct: "mandate.payment.open.1",
+  constraints: [{ type: "payment.amount_range", currency: USDC_BASE, max, min: 0 }, { type: "payment.allowed_payees", allowed: [merchant] }],
   cnf: { jwk: AGENT.jwk }, iat: T0, exp: T0 + 3600 }], USER.priv);
 const observation = (s = SETTLEMENT) => jws({ alg: "ES256", typ: "JWT" }, { iss: "chain-reader.example", iat: T0 + 70, ...s, asset: USDC_BASE,
   observed_source: "the settlement transaction's token Transfer logs" }, READER.priv);
@@ -146,6 +146,13 @@ function split(tx, settled, { allocation = null, more = [] } = {}) {
   const extra = { settlement_ref: { network: tx.network, id: tx.tx_hash, payer: `eip155:8453:${SPLIT.payer}`, ...(allocation ? { allocation } : {}) },
     settled_amount: { asset: USDC_BASE, source: "processor_asserted", ...settled } };
   return { chains: [c], receipts: [receiptWith(c, 1, extra)], settlements: [tx, ...more].map(observation) };
+}
+// VoiceScapee's amount-form rows (AP2 #424): a 1.00 USDC mandate on Base and a receipt stating its amount in one form,
+// no settlement cited. The two rows above 2^53 put the amount in the asset's atomic units as a string on both sides,
+// since a JSON number that large is rounded before anyone compares it (the open mandate's max too).
+function formRow(stated, mandate = 1000000, max = 10000000) {
+  const c = closedMandate(openBase(MERCHANT_BASE, max), 1, { amount: mandate, payee: MERCHANT_BASE, currency: USDC_BASE });
+  return { chains: [c], receipts: [receiptWith(c, 1, { settled_amount: { amount: stated, asset: USDC_BASE, source: "processor_asserted" } })] };
 }
 const ATOMIC = synthTx("atomic split", [edge(SPLIT.payer, SPLIT.seller, 980000), edge(SPLIT.payer, SPLIT.platform, 20000)]);
 const usd = (amount, extra) => { const c = closedMandate(openMandate(), 1, { amount }); return { chains: [c], receipts: [receiptWith(c, 1, extra)] }; };
@@ -187,6 +194,16 @@ const AMOUNT_SCENARIOS = [
     { settled_amount: { amount: "19900", currency: "EUR", source: "processor_asserted" } })],
   ["s12-over-range-declined", "Closed mandate above amount_range max (250.00 > 200.00); the processor declines it", () => {
     const c = closedMandate(openMandate(), 1, { amount: 25000 }); return { chains: [c], receipts: [receipt(c, 1, "Error")] }; }],
+  ["form-canonical", "VoiceScapee: mandate 1.00 USDC, the receipt states \"1000000\"", () => formRow("1000000")],
+  ["form-decimal-string", "VoiceScapee: the receipt states \"10.00\"", () => formRow("10.00")],
+  ["form-json-number", "VoiceScapee: the receipt states the JSON number 1000000", () => formRow(1000000)],
+  ["form-exponent", "VoiceScapee: the receipt states \"1e6\"", () => formRow("1e6")],
+  ["form-leading-zero", "VoiceScapee: the receipt states \"01000000\"", () => formRow("01000000")],
+  ["form-leading-plus", "VoiceScapee: the receipt states \"+1000000\"", () => formRow("+1000000")],
+  ["form-whitespace", "VoiceScapee: the receipt states \" 1000000\"", () => formRow(" 1000000")],
+  ["form-negative", "VoiceScapee: the receipt states \"-1000000\"", () => formRow("-1000000")],
+  ["form-above-2-53-exact", "VoiceScapee: mandate and receipt both \"9007199254740993\" atomic units, above 2^53", () => formRow("9007199254740993", "9007199254740993", "100000000000000000000")],
+  ["form-above-2-53-off-by-one", "VoiceScapee: mandate \"9007199254740993\", receipt \"9007199254740992\": equal as floats, different amounts", () => formRow("9007199254740992", "9007199254740993", "100000000000000000000")],
 ];
 
 export function amountFixtures() {
