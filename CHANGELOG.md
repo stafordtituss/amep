@@ -5,6 +5,10 @@ Specification drafts, conformance-suite versions and package versions are listed
 
 
 
+## A prior-authorization worked example for CHAI's Verified Authority Rate (unreleased)
+
+`interop/chai-prior-auth`: the four prior-authorization cases from coalition-for-health-ai/responsible-ai-content#28, as signed packets, with the expected readings committed first. Thanks to Moe (moshewho, Clearly Applied AI), who proposed the scenario and its four outcomes, and asked for them to be kept as a worked example apart from the metric's text. A reviewer approves version 1 of a packet, and a corrected note makes version 2: held for fresh review, version 2 approved and sent (`preserved`), version 2 sent under version 1's approval (`violated`, I8, agent), and records that can't show which version was approved or sent (`unresolved`, I7, need `args_digest`). Seven packets in all, built from the suite's own test keys; both reference verifiers agree with `expected.json` on every one. Two readings differ from the metric's labels and are documented: a hold reads `preserved` ("nothing executed"), and an approval without `args_digest` reads `preserved` for a version it never saw (as S07). No spec, package or vector changes; `keys.json` is unchanged.
+
 ## An approval that binds the call's arguments (suite v0.3.48, unreleased)
 
 From SendGuard's edited-body case. Thanks to Sokos Lee (SendGuard), who brought the case, wrote the fixture and its mapping, and agreed on reusing `args_digest` across the approval, the invocation and the ESP's call statement (#238). The approver says yes to an email offering a $99 plan, and the runner sends one offering $129 under that yes. The host's invocation and the ESP's statement both carry the digest of the $129 body, so they agree, and the approval's `args_digest` for the $99 body was an unknown member that every verifier ignored: `preserved`. The expected results were committed first, in `interop/dispatch-conditions` (fix S, cases S01 to S07) and in `interop/sendguard-email/shared-vector`.
