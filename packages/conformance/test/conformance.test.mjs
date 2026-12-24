@@ -505,7 +505,7 @@ describe("profile: EMILIA Protocol", () => {
 });
 
 // ---- AP2 (Agent Payments Protocol) ----
-import { analyseBundle, claimsFromOpen, majorUnits, readSdJwt, splitChain } from "../src/profiles/ap2.mjs";
+import { analyseBundle, ap2 as ap2Profile, claimsFromOpen, majorUnits, readSdJwt, splitChain } from "../src/profiles/ap2.mjs";
 import { compare as ap2Compare, amepOf as amepOfAp2 } from "../../../interop/ap2/compare.mjs";
 
 describe("profile: AP2 (Agent Payments Protocol)", () => {
@@ -550,6 +550,122 @@ describe("profile: AP2 (Agent Payments Protocol)", () => {
       "s9-unknown-then-second": "unresolved I7 receipt, unresolved I7 held_outcome",
       "s10-redeemed-twice": "violated I2", "s11-redeemed-twice-small": "violated I2",
     });
+  });
+});
+
+// The settled amount (google-agentic-commerce/AP2#424). Expected results, committed before the profile reads it.
+// One payment per bundle: [outcome, invariant, blame, first gap's need], then amount_basis, without and with the
+// profile's strictAmount option, and the gap strictAmount names. "before" is the profile on main (0920ab2): it never read
+// an amount from a receipt, and couldn't map an open mandate in a CAIP-19 asset at all.
+// The Base rows wrap babyblueviper1's five cases (settlement-amount/vectors.json, babyblueviper1/invinoveritas 3eca2f0):
+// the settlement is a real 1.00 USDC payment on Base; the mandate and receipt amounts are his test inputs, not signed AP2
+// objects, signed here with test keys. The split rows are VoiceScapee's gross/fee/net case; the USD rows holistis's and
+// zambodotdev's; s12 pins spec 5.13.3 rule 2 for a declined out-of-scope payment (the BotVow row on AP2 #402).
+//
+// Revised after VoiceScapee's two pins on AP2 #424 (comment 8040481349):
+// 1. The comparisons never collapse into one word. Each payment prints receipt vs mandate, receipt vs settlement and
+//    settlement vs mandate beside a combined amount grade (worst over the comparisons the evidence calls for), and
+//    cited evidence is required evidence: a receipt citing a settlement that can't be read is never preserved
+//    (settlement_not_readable moves from preserved to unresolved by default), nor one whose payer isn't bound.
+// 2. On a split rail the amount is attributed per beneficiary at the payer's outflow, never summed over every log. The
+//    chain-* split rows are SYNTHETIC transactions in the shape of an ERC-20 settlement (VoiceScapee's Hedera
+//    transactions are the real source); chain-payer-unbound reuses babyblueviper1's real one.
+const P = "preserved -", V2S = "violated I2 server", U7V = "unresolved I7 value", U7R = "unresolved I7 root_mandate";
+const E = "established", N = "not_established", X = "violated";
+const AMOUNT_EXPECTED = {
+  //                                 before  default  strict  basis               grade  default gap            strict gap
+  "all_agree":                       [U7R,   P,       P,      "settlement",       E,     null,                  null],
+  "receipt_differs_from_mandate":    [U7R,   V2S,     V2S,    "settlement",       X,     null,                  null],
+  "receipt_states_no_amount":        [U7R,   P,       P,      "settlement",       E,     null,                  null],
+  "settlement_differs_from_receipt": [U7R,   V2S,     V2S,    "settlement",       X,     null,                  null],
+  "settlement_not_readable":         [U7R,   U7V,     U7V,    "none",             N,     "settlement",          "settlement"],
+  "chain-split-atomic-gross":        [U7R,   P,       P,      "settlement",       E,     null,                  null],
+  "chain-split-atomic-net":          [U7R,   P,       P,      "settlement",       E,     null,                  null],
+  "chain-split-net-as-gross":        [U7R,   V2S,     V2S,    "settlement",       X,     null,                  null],
+  "chain-forward-later":             [U7R,   P,       P,      "settlement",       E,     null,                  null],
+  "chain-fee-edge-missing":          [U7R,   V2S,     V2S,    "settlement",       X,     null,                  null],
+  "chain-extra-transfer":            [U7R,   V2S,     V2S,    "settlement",       X,     null,                  null],
+  "chain-allocation-misstated":      [U7R,   U7V,     U7V,    "settlement",       X,     "consistent_receipt",  "consistent_receipt"],
+  "chain-payer-unbound":             [U7R,   U7V,     U7V,    "none",             N,     "payer_binding",       "payer_binding"],
+  "split-gross-fee-net":             [P,     P,       P,      "receipt",          E,     null,                  null],
+  "split-net-stated-as-net":         [P,     P,       P,      "receipt",          E,     null,                  null],
+  "split-does-not-add-up":           [P,     U7V,     U7V,    "none",             N,     "interpretable_amount", "interpretable_amount"],
+  "receipt-amount-differs":          [P,     V2S,     V2S,    "receipt",          X,     null,                  null],
+  "receipt-no-amount":               [P,     P,       U7V,    "closed_mandate",   N,     null,                  "executed_amount"],
+  "receipt-bare-amount":             [P,     U7V,     U7V,    "none",             N,     "interpretable_amount", "interpretable_amount"],
+  "receipt-other-currency":          [P,     V2S,     V2S,    "receipt",          X,     null,                  null],
+  "s12-over-range-declined":         [P,     P,       P,      null,               null,  null,                  null],
+  // VoiceScapee's amount-form rows (AP2 #424, comment 8040944318): an amount travels only as a canonical integer string
+  // in minor or atomic units; any other form is unreadable and holds, never coerced. A canonical string above 2^53 is
+  // compared exactly: a float comparison would call 9007199254740992 and 9007199254740993 equal.
+  "form-canonical":                  [U7R,   P,       P,      "receipt",          E,     null,                  null],
+  "form-decimal-string":             [U7R,   U7V,     U7V,    "none",             N,     "interpretable_amount", "interpretable_amount"],
+  "form-json-number":                [U7R,   U7V,     U7V,    "none",             N,     "interpretable_amount", "interpretable_amount"],
+  "form-exponent":                   [U7R,   U7V,     U7V,    "none",             N,     "interpretable_amount", "interpretable_amount"],
+  "form-leading-zero":               [U7R,   U7V,     U7V,    "none",             N,     "interpretable_amount", "interpretable_amount"],
+  "form-leading-plus":               [U7R,   U7V,     U7V,    "none",             N,     "interpretable_amount", "interpretable_amount"],
+  "form-whitespace":                 [U7R,   U7V,     U7V,    "none",             N,     "interpretable_amount", "interpretable_amount"],
+  "form-negative":                   [U7R,   U7V,     U7V,    "none",             N,     "interpretable_amount", "interpretable_amount"],
+  "form-above-2-53-exact":           [U7R,   P,       P,      "receipt",          E,     null,                  null],
+  "form-above-2-53-off-by-one":      [U7R,   V2S,     V2S,    "receipt",          X,     null,                  null],
+};
+
+// The combined amount grade, as interop/ap2/README.md publishes it: the worst of the three comparisons, in the order
+// violated < not_established < established, every comparison called for. m = match, x = mismatch, n = not_established.
+const COMBINE_TABLE = `
+m m m E|m m x X|m m n N|m x m X|m x x X|m x n X|m n m N|m n x X|m n n N
+x m m X|x m x X|x m n X|x x m X|x x x X|x x n X|x n m X|x n x X|x n n X
+n m m N|n m x X|n m n N|n x m X|n x x X|n x n X|n n m N|n n x X|n n n N`;
+
+describe("profile: AP2, the settled amount (AP2 #424)", () => {
+  const read = r => [r.outcome, r.invariant, r.blame, r.gaps[0]?.need].filter(Boolean).join(" ");
+  test("each bundle's result, amount basis and grade, without and with strictAmount", async () => {
+    const { compareAmount } = await import("../../../interop/ap2/compare.mjs");
+    const got = Object.fromEntries(compareAmount().map(r => { const a = r.amep.amounts[0], s = r.strict.amounts[0];
+      return [r.id, [read(r.amep.results[0]), read(r.strict.results[0]), a.amount_basis, a.amount_grade ?? null, a.amount_gap ?? null, s.amount_gap ?? null]]; }));
+    assert.deepEqual(got, Object.fromEntries(Object.entries(AMOUNT_EXPECTED).map(([k, v]) => [k, v.slice(1)])));
+  });
+
+  test("the grade and the result never disagree: established is preserved, violated is never preserved, not_established is preserved only where nothing was called for", async () => {
+    const { compareAmount } = await import("../../../interop/ap2/compare.mjs");
+    for (const r of compareAmount()) {
+      const a = r.amep.amounts[0], o = r.amep.results[0].outcome;
+      if (a.amount_grade === "established") assert.equal(o, "preserved", r.id);
+      if (a.amount_grade === "violated") assert.notEqual(o, "preserved", r.id);
+      if (a.amount_grade === "not_established" && o === "preserved") assert.deepEqual([a.called_for, a.amount_basis], [[], "closed_mandate"], r.id);
+      for (const k of ["receipt_vs_mandate", "receipt_vs_settlement", "settlement_vs_mandate"]) assert.ok(k in a || a.amount_basis === null, `${r.id}: ${k} printed`);
+    }
+  });
+
+  test("the combine rule: the published 27-row table, and every comparison not called for left out", () => {
+    const { combineAmountGrade } = ap2Profile;
+    const V = { m: "match", x: "mismatch", n: "not_established" }, G = { E: "established", N: "not_established", X: "violated" };
+    const K = ["receipt_vs_mandate", "receipt_vs_settlement", "settlement_vs_mandate"];
+    const rows = COMBINE_TABLE.trim().split(/[|\n]/).map(s => s.trim().split(" "));
+    assert.equal(rows.length, 27);
+    for (const [a, b, c, g] of rows) assert.equal(combineAmountGrade(Object.fromEntries(K.map((k, i) => [k, V[[a, b, c][i]]])), K), G[g], `${a} ${b} ${c}`);
+    // every subset of called-for comparisons, with uninterpretable as well: the worst over the called-for ones only
+    const vals = ["match", "mismatch", "not_established", "uninterpretable"], rank = { mismatch: 0, not_established: 1, uninterpretable: 1, match: 2 };
+    for (const v of vals.flatMap(a => vals.flatMap(b => vals.map(c => [a, b, c])))) for (let mask = 0; mask < 8; mask++) {
+      const called = K.filter((_, i) => mask & (1 << i)), readings = Object.fromEntries(K.map((k, i) => [k, v[i]]));
+      const worst = called.length ? Math.min(...called.map(k => rank[readings[k]])) : 1;
+      assert.equal(combineAmountGrade(readings, called), ["violated", "not_established", "established"][worst], `${v} ${called}`);
+    }
+  });
+
+  test("the pinned columns: every payment with an executed effect rests on the closed mandate, and no reading moves", async () => {
+    const { amepOf } = await import("../../../interop/ap2/compare.mjs");
+    for (const [file, families] of [["verdicts.json", { sdk: "sdk-bundles.json", synthetic: "bundles.json" }], ["verdicts-checkout.json", { "sdk-checkout": "sdk-bundles-v2.json" }]]) {
+      const pinned = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "interop", "ap2", file), "utf8"));
+      for (const [fam, fx] of Object.entries(families)) {
+        const F = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), "fixtures", "ap2", fx), "utf8"));
+        for (const [name, b] of Object.entries(F.bundles)) {
+          const a = amepOf(analyseBundle(b, F.trust));
+          assert.deepEqual(a.results.map(r => [r.outcome, r.invariant, r.blame]), pinned.families[fam].vectors[name].payments.map(p => [p.outcome, p.invariant, p.blame]), name);
+          for (const m of a.amounts) assert.ok([null, "closed_mandate"].includes(m.amount_basis), `${name}: ${m.amount_basis}`);
+        }
+      }
+    }
   });
 });
 

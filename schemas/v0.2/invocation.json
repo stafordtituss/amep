@@ -75,6 +75,10 @@
    "type": "string",
    "pattern": "^[0-9a-f]{64}$"
   },
+  "args_unbound": {
+   "description": "The arguments hold a number outside the I-JSON range, so no args_digest is given (spec 5.10.4, v0.3.48).",
+   "const": true
+  },
   "seq": {
    "description": "The host's position for this call in its session, correlation.session_ref (spec 10.2.1, v0.3.28).",
    "type": "integer",

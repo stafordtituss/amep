@@ -201,6 +201,7 @@ schemas["invocation"] = obj("invocation", "Invocation (spec 5.8). Signed by role
     "results_received": {"description": "For each earlier invocation whose result the agent acted on, the digest of that result as the host received it (spec 5.14.2, v0.3.34).", "type": "object", "minProperties": 1, "additionalProperties": {"type": "string", "pattern": "^[0-9a-f]{64}$"}},
     "budget_spent": {"type": "integer", "minimum": 0},
     "args_digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "args_unbound": {"description": "The arguments hold a number outside the I-JSON range, so no args_digest is given (spec 5.10.4, v0.3.48).", "const": True},
     "seq": {"description": "The host's position for this call in its session, correlation.session_ref (spec 10.2.1, v0.3.28).", "type": "integer", "minimum": 0},
     "approval_digest": {"description": "Digest of the exact approval the call relies on (spec 5.10, v0.3.28): the host's commitment, and a citation that it existed.", "type": "string", "pattern": "^[0-9a-f]{64}$"},
     "pre_checkpoint": {"description": "Digest of the revocation-log checkpoint seen before executing (spec 5.12.7, v0.3.24).", "type": "string", "pattern": "^[0-9a-f]{64}$"},
@@ -230,6 +231,7 @@ schemas["call_statement"] = obj("call_statement", "CallStatement (spec 5.14). Si
     "effect_count": {"type": "integer", "minimum": 0}, "t": ref("time"),
     "dispatched": {"description": "Whether the call left the party that dispatches it (spec 5.14, v0.3.21). false only with not_executed.", "type": "boolean"},
     "invocation_digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"}, "args_digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "args_unbound": {"description": "The arguments as received hold a number outside the I-JSON range, so no args_digest is given (spec 5.10.4, v0.3.48).", "const": True},
     "result_digest": {"description": "Digest of the result the server returned (spec 5.14.2, v0.3.34).", "type": "string", "pattern": "^[0-9a-f]{64}$"}, "task": {"description": "The identifier of the task the call ran as, when it ran as one (spec 5.14, v0.3.34).", "type": "string", "minLength": 1}, "source": ref("source"), "proof": ref("proof")}, "call_statement")
 schemas["forwarding"] = obj("forwarding", "ForwardingRecord (spec 5.14.1, v0.3.32). Signed by role forwarder: one hop's account of the arguments of one call as it received them and as it passed them on.",
     ["id", "invocation", "hop", "forwarded_by", "to", "args_in", "args_out", "rewrite", "t"], {
@@ -252,6 +254,7 @@ schemas["approval"] = obj("approval", "ApprovalBinding (spec 5.10). Signed by ro
     "resource_version": {"type": "string"}, "nbf": ref("time"), "expiry": ref("time"), "consumed": {"type": "boolean"},
     "spent_at": {"description": "When the single-use approval is spent (spec 5.10, v0.3.21): on execution (the default) or on dispatch.", "enum": ["execution", "dispatch"]},
     "issued_at": {"description": "The approver's claimed time of signing (spec 5.10, v0.3.28): places the approval in its key's interval.", "$ref": C + "time"},
+    "args_digest": {"description": "The arguments the approval covers (spec 5.10.4, v0.3.48): it covers a call only if the invocation carries the same args_digest.", "type": "string", "pattern": "^[0-9a-f]{64}$"},
     "revocation": {"description": "Who may withdraw this approval, and the revocation log its withdrawals are ordered by (spec 5.10.2, v0.3.28).", "type": "object",
                    "additionalProperties": False, "minProperties": 1, "properties": {"log": {"type": "string", "minLength": 1}, "max_lag": {"type": "integer", "minimum": 0},
                    "trust_post_view": {"type": "boolean"},
