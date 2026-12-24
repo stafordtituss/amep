@@ -669,6 +669,71 @@ describe("profile: AP2, the settled amount (AP2 #424)", () => {
   });
 });
 
+// The receipt reference form (google-agentic-commerce/AP2#405). Expected results, committed before the profile reads
+// the tag. VoiceScapee's pin: the receipt says which form its `reference` is in, as `reference_form` inside the signed
+// payload (`closed_jwt`, the current #406 definition; `closed_presentation`, the earlier sd_hash-manner text), so a
+// verifier doesn't guess. taheri-h's label `legacy_untagged` marks the try-both reading of an untagged receipt, so it
+// never looks like a tagged pass. Per payment: [AMEP reading, reference label, failed receipt checks, orphan labels].
+const RU = "unresolved I7 receipt";
+const REFERENCE_EXPECTED = {
+  "ref-current-tagged":     ["preserved -", "current",         [], []],
+  "ref-legacy-tagged":      ["preserved -", "legacy_tagged",   [], []],
+  "ref-untagged":           ["preserved -", "legacy_untagged", [], []],
+  // a tag AMEP doesn't know: unknown, naming the tag, never a pass or a failure
+  "ref-unknown-tag":        [RU,            "unknown_form",    [], []],
+  // a tag outside the signed payload (a JWS unprotected header) can be swapped to whichever form matches: unknown
+  "ref-tag-unsigned":       [RU,            "unsigned_tag",    [], []],
+  // untagged and matching neither form: a tampered value and an unnamed form look the same, so unresolved, never violated
+  "ref-untagged-unmatched": [RU,            null,              [], ["untagged_unmatched"]],
+  // A declared form the value doesn't match, while the value is THIS closed mandate's under the other known form: the
+  // processor's own signed record contradicts itself, and the digest leaves no doubt which payment it is about. Profile
+  // reading today: a failed AP2 receipt check, receipt not used, unresolved (I7). Proposed with a core rule (see
+  // REFERENCE_PROPOSED): violated (I7), blamed on the server, the signer's own signed contradiction (spec 10.2.1, 10.7.1).
+  "ref-declared-mismatch":  [RU,            "mismatch",        ["receipt reference matches its declared form (closed_jwt)"], []],
+  // The receipt names this closed mandate's transaction_id and its reference binds it too: a control.
+  "ref-anchored-and-bound": ["preserved -", "legacy_untagged", [], []],
+  // The receipt names this closed mandate's transaction_id, but its reference binds no closed mandate in the evidence.
+  // A transaction_id is the checkout's hash and is shared by every closed mandate made for that checkout (a retry, a
+  // changed amount), so this is a genuine receipt for another authorization, presented beside this one: whether this
+  // payment executed is not established. Spec 5.14 rule 2 ("not evidence for that invocation") and p4-06: unresolved.
+  "ref-anchored-other-mandate": [RU,        "anchored_elsewhere", [], []],
+  // The reference binds this closed mandate, but the transaction_id the receipt names is another: the processor's signed
+  // record contradicts itself, as in ref-declared-mismatch. Today unresolved; proposed violated (I7), server.
+  "ref-anchored-id-mismatch": [RU,          "id_mismatch",     ["receipt transaction_id is the closed mandate's (txn-9)"], []],
+};
+// What the two signed-contradiction rows would read with the core rule proposed in interop/ap2/README.md ("A receipt
+// that contradicts itself"). Not asserted: core doesn't have the rule. Every other row reads as above in both.
+const REFERENCE_PROPOSED = { "ref-declared-mismatch": "violated I7 server", "ref-anchored-id-mismatch": "violated I7 server" };
+
+describe("profile: AP2, the receipt reference form (AP2 #405)", () => {
+  const read = r => [r.outcome, r.invariant, r.blame, r.gaps[0]?.need].filter(Boolean).join(" ");
+  test("each bundle's reading, reference label, failed receipt checks and orphans", async () => {
+    const { compareReference } = await import("../../../interop/ap2/compare.mjs");
+    const rows = compareReference();
+    const got = Object.fromEntries(rows.map(r => [r.id, [read(r.amep.results[0]), r.references[0]?.label ?? null, r.receiptChecks, r.orphanLabels]]));
+    assert.deepEqual(got, REFERENCE_EXPECTED);
+    assert.equal(rows.find(r => r.id === "ref-unknown-tag").references[0].tag, "sha3-256:closed_jwt");
+    // the proposal concerns only the rows the profile marks as the processor's own contradiction
+    for (const id of Object.keys(REFERENCE_PROPOSED)) assert.ok(["mismatch", "id_mismatch"].includes(got[id][1]), id);
+  });
+
+  test("the pinned columns: every receipt there is untagged, and labelled legacy_untagged, and no reading moves", async () => {
+    const { amepOf } = await import("../../../interop/ap2/compare.mjs");
+    const { referenceOf } = await import("../../../interop/ap2/compare.mjs");
+    for (const [file, families] of [["verdicts.json", { sdk: "sdk-bundles.json", synthetic: "bundles.json" }], ["verdicts-checkout.json", { "sdk-checkout": "sdk-bundles-v2.json" }]]) {
+      const pinned = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "interop", "ap2", file), "utf8"));
+      for (const [fam, fx] of Object.entries(families)) {
+        const F = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), "fixtures", "ap2", fx), "utf8"));
+        for (const [name, b] of Object.entries(F.bundles)) {
+          const an = analyseBundle(b, F.trust);
+          assert.deepEqual(amepOf(an).results.map(r => [r.outcome, r.invariant, r.blame]), pinned.families[fam].vectors[name].payments.map(p => [p.outcome, p.invariant, p.blame]), name);
+          for (const p of an.payments) assert.ok([null, "legacy_untagged"].includes(referenceOf(p).label), name);
+        }
+      }
+    }
+  });
+});
+
 describe("profile: AP2, on bundles produced by AP2's own Python SDK (e1ea56d)", () => {
   const SDK = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), "fixtures", "ap2", "sdk-bundles.json"), "utf8"));
 

@@ -36,6 +36,8 @@ const I = ed("ap2-importer-issuer", ["issuer"]), H = ed("ap2-importer-host", ["h
 const S = ed("ap2-importer-settlement", ["observer"]);
 const AMEP_KEYS = keyset(I, H, O, S);
 const TRUST = { userJwk: USER.jwk, processorJwk: PROCESSOR.jwk };
+// a receipt AMEP uses: it passes AP2's checks, and its reference form is known and signed (AP2 #405)
+const usable = r => r.checks.every(x => x[1]) && r.reference?.usable !== false;
 
 const jws = (header, payload, key) => {
   const si = `${b64u(JSON.stringify(header))}.${b64u(JSON.stringify(payload))}`;
@@ -217,6 +219,57 @@ export function amountFixtures() {
   return out;
 }
 
+// ---- The receipt reference form (AP2 #405) ----
+// One payment within the mandate, its receipt tagged (or not) with the form of its reference. The earlier form is the
+// SHA-256 of the closed presentation with its disclosures (the leaf hop as presented); the current one, the closed
+// mandate's issuer JWT alone (receiptWith's default).
+function refRow(extra, { unprotected = null, reference = null } = {}) {
+  const c = closedMandate(openMandate(), 1);
+  const leaf = c.split("~~").pop();
+  const ref = reference === "presentation" ? { reference: sha256b64u(leaf) } : reference ? { reference: sha256b64u(reference) } : {};
+  const r = receiptWith(c, 1, { ...ref, ...extra });
+  return { chains: [c], receipts: [unprotected ? { token: r, unprotected } : r] };
+}
+const REFERENCE_SCENARIOS = [
+  ["ref-current-tagged", "The receipt tags its reference closed_jwt, the current form, and it matches", () => refRow({ reference_form: "closed_jwt" })],
+  ["ref-legacy-tagged", "The receipt tags its reference closed_presentation, the earlier form, and it matches", () => refRow({ reference_form: "closed_presentation" }, { reference: "presentation" })],
+  ["ref-untagged", "The receipt carries no tag; its reference matches the current form (every receipt published so far)", () => refRow({})],
+  ["ref-unknown-tag", "The receipt tags its reference with a form nobody has defined (sha3-256:closed_jwt)", () => refRow({ reference_form: "sha3-256:closed_jwt" })],
+  ["ref-tag-unsigned", "The tag closed_jwt sits in an unprotected JWS header, outside the signed payload", () => refRow({}, { unprotected: { reference_form: "closed_jwt" } })],
+  ["ref-untagged-unmatched", "The receipt carries no tag, and its reference matches neither form for this closed mandate", () => refRow({}, { reference: "not this closed mandate" })],
+  ["ref-declared-mismatch", "The receipt declares closed_jwt, but its reference is this closed mandate's in the closed_presentation form", () => refRow({ reference_form: "closed_jwt" }, { reference: "presentation" })],
+  ["ref-anchored-and-bound", "The receipt names this closed mandate's transaction_id, and its reference binds it", () => refRow({ transaction_id: "txn-1" })],
+  ["ref-anchored-other-mandate", "The receipt names this closed mandate's transaction_id, but its reference binds no closed mandate presented", () =>
+    refRow({ transaction_id: "txn-1" }, { reference: "another closed mandate for the same checkout" })],
+  ["ref-anchored-id-mismatch", "The receipt's reference binds this closed mandate, but it names another transaction_id (txn-9)", () => refRow({ transaction_id: "txn-9" })],
+];
+
+export function referenceFixtures() {
+  const path = join(FIX, "reference-bundles.json");
+  // --regenerate-reference rewrites only this file (ECDSA signatures are randomized)
+  if (existsSync(path) && !process.argv.includes("--regenerate-reference")) return JSON.parse(readFileSync(path, "utf8"));
+  const out = { trust: TRUST, bundles: {} };
+  for (const [id, , build] of REFERENCE_SCENARIOS) out.bundles[id] = build();
+  writeFileSync(path, JSON.stringify(out, null, 1) + "\n");
+  return out;
+}
+
+/** One payment's reference form (AP2 #405): its first receipt's { label, tag? }, or { label: null } without one. */
+export function referenceOf(p) {
+  const r = p.receipts[0];
+  return r ? { label: r.reference.label, ...(r.reference.tag !== undefined ? { tag: r.reference.tag } : {}) } : { label: null };
+}
+
+export function compareReference() {
+  const fx = referenceFixtures();
+  return REFERENCE_SCENARIOS.map(([id, title]) => {
+    const an = analyseBundle(fx.bundles[id], fx.trust);
+    return { id, title, amep: amepOf(an), references: an.payments.map(referenceOf),
+      receiptChecks: an.payments.flatMap(p => p.receipts.flatMap(r => r.checks.filter(c => !c[1]).map(c => c[0]))),
+      orphanLabels: an.orphanReceipts.map(r => r.referenceLabel) };
+  });
+}
+
 function fixtures() {
   if (!existsSync(FIX)) mkdirSync(FIX, { recursive: true });
   const path = join(FIX, "bundles.json");
@@ -253,7 +306,7 @@ export function amepOf(an, opts = {}) {
     const c = p.closed.claims ?? {};
     const value = amountValue(c.payment_amount?.amount, c.payment_amount?.currency) ?? { amount: null, unit: `iso4217:${c.payment_amount?.currency}` };
     // AP2 #424: the executed amount of each Success receipt, and what it rests on
-    const success = p.receipts.filter(r => r.checks.every(x => x[1]) && r.claims.status === "Success");
+    const success = p.receipts.filter(r => usable(r) && r.claims.status === "Success");
     const ex = new Map(success.map(r => [r, executedAmount(r, value, opts, c.payee?.id)]));
     // The closed mandate's amount is declared as the call's value (spec 5.8.5) when there is an executed figure other
     // than the importer's own copy of it to compare: a receipt that states an amount, or a settlement. A figure that
@@ -279,7 +332,7 @@ export function amepOf(an, opts = {}) {
     const invObj = signedOk ? H.sign(inv, { v: 2 }) : inv;
     objs.invocations.push(invObj);
     for (const [k, r] of p.receipts.entries()) {
-      if (!r.checks.every(x => x[1])) continue;
+      if (!usable(r)) continue;
       if (r.claims.status === "Success" && value.amount) {
         const x = ex.get(r);
         objs.effects.push(O.sign({ id: `e-${p.n + 1}-${k + 1}`, kind: "effect", invocation: inv.id, observed_by: `ap2-processor:${r.claims.iss}`,
@@ -323,7 +376,7 @@ const BASES = ["none", "closed_mandate", "receipt", "settlement"];
 export function amountOf(p, opts = {}) {
   const c = p.closed.claims ?? {};
   const value = amountValue(c.payment_amount?.amount, c.payment_amount?.currency);
-  const xs = p.receipts.filter(r => r.checks.every(x => x[1]) && r.claims.status === "Success").map(r => executedAmount(r, value, opts, c.payee?.id));
+  const xs = p.receipts.filter(r => usable(r) && r.claims.status === "Success").map(r => executedAmount(r, value, opts, c.payee?.id));
   if (!xs.length || !value) return { amount_basis: null };
   // the weakest receipt decides: worst grade first, then weakest basis
   const G = ["violated", "not_established", "established"], rank = x => G.indexOf(x.grade) * 10 + BASES.indexOf(x.basis);

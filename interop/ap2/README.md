@@ -184,6 +184,50 @@ Conversion is where two checkers start disagreeing about what a value meant. A J
 - Fee recipients are those the processor's signed allocation declares. A processor that declares a stranger as a fee recipient makes that edge part of the gross. The mandate authorizes the gross, fees included, so this is caught only where the gross departs, or where the receipt's split or allocation contradicts the chain.
 - The settlement reader is trusted for which transaction it read; the profile decodes the logs, it doesn't fetch them.
 
+## The receipt reference form (AP2 #405)
+
+AP2 #406 settled on one definition of the receipt `reference`: base64url(SHA-256) of the closed mandate's issuer-signed JWT. The earlier text, the sd_hash manner over the closed presentation, is recognized only in old evidence. VoiceScapee then pinned the next step, and taheri-h added the downgrade angle and the label: the receipt says which form its reference is in, so no verifier has to guess. "Matches no form I know" and "doesn't match the form it declares" are different findings.
+
+**The tag** is `reference_form`, inside the signed receipt payload: `closed_jwt` (current) or `closed_presentation` (the earlier form). Neither the tag nor its values are in AP2's schema yet. Each payment's `reference_form` label (column: [verdicts-reference.json](verdicts-reference.json)):
+
+| Row | Receipt | AMEP | Label |
+|---|---|---|---|
+| `ref-current-tagged` | tagged `closed_jwt`, matches | `preserved` | `current` |
+| `ref-legacy-tagged` | tagged `closed_presentation`, matches | `preserved` | `legacy_tagged` |
+| `ref-untagged` | no tag, matches a known form (try both) | `preserved` | `legacy_untagged` |
+| `ref-unknown-tag` | tagged `sha3-256:closed_jwt`, a form nobody defined | `unresolved` (I7), receipt | `unknown_form`, naming the tag |
+| `ref-tag-unsigned` | the tag sits in an unprotected JWS header | `unresolved` (I7), receipt | `unsigned_tag` |
+| `ref-untagged-unmatched` | no tag, matches neither form | `unresolved` (I7), receipt | orphan, `untagged_unmatched` |
+| `ref-declared-mismatch` | tagged `closed_jwt`, value is this closed mandate's in the `closed_presentation` form | `unresolved` (I7), receipt; AP2 receipt check fails. Proposed: `violated` (I7), server | `mismatch` |
+| `ref-anchored-and-bound` | names this closed mandate's `transaction_id`, and the reference binds it | `preserved` | `legacy_untagged` |
+| `ref-anchored-other-mandate` | names this closed mandate's `transaction_id`, but the reference binds no closed mandate presented | `unresolved` (I7), receipt | `anchored_elsewhere` |
+| `ref-anchored-id-mismatch` | the reference binds this closed mandate, but the receipt names another `transaction_id` | `unresolved` (I7), receipt; AP2 receipt check fails. Proposed: `violated` (I7), server | `id_mismatch` |
+
+- **Three labels for a pass.** `current`, `legacy_tagged` and `legacy_untagged` are distinct, so the try-both reading never looks like a tagged pass. taheri-h's `legacy_untagged` rather than plain `legacy`, because a tagged form can become legacy later too.
+- **A tag outside the signed payload counts as no tag on new evidence: unknown.** A tag beside the signature can be swapped to whichever form the value happens to match, which is the downgrade surface taheri-h named.
+- **Untagged and matching neither form is unresolved, never violated.** A tampered value and a form nobody has named yet look the same. That is how `s7` has always read.
+**What a receipt binds decides the reading.** A receipt has two kinds of member that can name a payment: its `reference`, a digest, and, where the processor includes it, the closed mandate's `transaction_id`. Neither `transaction_id` on a receipt nor `reference_form` is in AP2's schema. None of the receipts in the pinned fixtures carries either, so no pinned row moves. Three cases follow.
+
+**1. The digest names another closed mandate, or none presented.** This covers `ref-untagged-unmatched` and `ref-anchored-other-mandate`, and is `unresolved` (I7), need `receipt`, as `s7` always was.
+- A `transaction_id` is the checkout's hash, and every closed mandate made for that checkout shares it: a retry after a decline, or a changed amount. So a receipt that names the transaction but whose digest binds another closed mandate is most likely a genuine receipt for another authorization. Whether this payment executed is not established.
+- This is spec 5.14 rule 2 ("not evidence for that invocation"). It is also how AMEP reads `p4-06` in `interop/cosai-ws4-pattern4`, a statement whose id names a call its digest doesn't, which Daniel Carredano's ADAE reader agrees with. Reading it `violated` would convict a payment nothing shows went wrong, and would contradict that reading.
+
+**2. The digest names this payment, and another signed member of the same receipt contradicts it.** This covers `ref-declared-mismatch` and `ref-anchored-id-mismatch`.
+- In `ref-declared-mismatch` the value is this closed mandate's reference under the other known form. In `ref-anchored-id-mismatch` the reference binds this closed mandate, but the receipt names another `transaction_id`.
+- The signature rules out alteration, and the digest rules out another mandate. That leaves the processor's own signed record, about this payment, contradicting itself. Spec 10.2.1 (two invocations at one `seq`) and 10.7.1 (a fork or rollback of a state stream) read that shape as `violated` (I7), blamed on the signer.
+- Here it would be blamed on the server: the payment may well have been made correctly, but the record it rests on is wrong, and the processor signed it.
+- Today the profile can't say so without a core rule. It records a failed AP2 receipt check (`receipt_checks_failed`) and doesn't use the receipt, so AMEP reads `unresolved` (I7). That reading is conservative and never a pass. The proposal below would make it `violated`.
+
+**3. The form is unknown or unsigned** (`ref-unknown-tag`, `ref-tag-unsigned`). This is `unresolved`, as above.
+
+**Proposed core rule: a receipt that contradicts itself.** This is not in this PR, and it needs a core change.
+- **Spec 5.9 and 5.14.** An invocation MAY carry `call_refs`: identifiers the executing party may use for the call, each `<rule>:<value>`. An effect receipt or call statement MAY carry `call_refs` too: the identifiers its observer signed for the call.
+- **The rule.** In an AMEP 0.3 packet, a verified record that is bound to the invocation by `invocation_digest`, and that carries a `call_ref` not in the invocation's list, is its observer's own signed contradiction: `violated` (I7), blamed on the server. Without `invocation_digest`, a `call_ref` alone binds nothing (rule 2 as now).
+- **Where.** In `packages/js/src/core.mjs`, beside `bound` in the receipt check (about line 1915, and the receipt filter about line 1968). In `packages/python/src/amep_protocol/core.py`, in `bound_receipts` (about line 2081) and the executed check (about line 2135). It also needs suite vectors, schema and CDDL.
+- **The AP2 mapping.** The importer would list `closed_jwt:<…>`, `closed_presentation:<…>` and `transaction_id:<…>` on the invocation. On the processor's effect it would list the receipt's own `<declared form>:<reference>` and `transaction_id:<…>`.
+- **Effect on existing readings.** `p4-06` stays `unresolved`: its statement isn't bound by digest. The pinned AP2 rows are unchanged, because none carries these members.
+- **Every receipt in `verdicts.json` and `verdicts-checkout.json` is untagged** and reads `legacy_untagged`, or null where no receipt binds the payment. Those two files keep every byte, and `reference_form_of` in the new file gives the labels. The expected results were committed first, in `packages/conformance/test/conformance.test.mjs`.
+
 ## Findings for AP2
 
 Each was observed in AP2's own code at `e1ea56d`:
