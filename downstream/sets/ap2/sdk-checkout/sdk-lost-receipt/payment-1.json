@@ -1,0 +1,115 @@
+{
+ "amep_version": "0.3",
+ "delegations": [],
+ "mandates": [
+  {
+   "id": "m-1",
+   "kind": "mandate",
+   "principal": "ap2-user",
+   "claims": {
+    "actions": [
+     "payments.send"
+    ],
+    "resources": [
+     "payee:merchant_1/checkout:_Bcucow8RcNVT2ERhYis__5mPOpHLz1YbL03h9deXzY"
+    ],
+    "ceiling": "financial",
+    "limits": [
+     {
+      "unit": "iso4217:USD",
+      "per_call": "200.00"
+     },
+     {
+      "unit": "iso4217:USD",
+      "per_period": "300.00",
+      "period": 3600
+     }
+    ],
+    "nbf": 1795540942,
+    "exp": 1795544542
+   },
+   "proof": {
+    "kid": "ap2-importer-issuer",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "8cd3e47f289265393c25b9837231716f2a1287264d8770d69c5b00d91403c846e21b7615e8e99b83933cd3adcc9f18188244a432e710d06e8e9322a37da33a09"
+   }
+  }
+ ],
+ "interpretations": [
+  {
+   "id": "a-1",
+   "kind": "interpretation",
+   "source": "curated",
+   "adapter": "ap2-payment-mandate",
+   "version": "1",
+   "proof": {
+    "kid": "ap2-importer-host",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "1e253f403234dbb55aa6dfd4e430283729565bd92a99a13119d238da4c94f09a3542289d8791c3b3fc9a877502d4e26aeae3f6142fafa5c276a61a4c0394c30a"
+   }
+  }
+ ],
+ "intents": [
+  {
+   "id": "n-1",
+   "kind": "intent",
+   "prompt_ref": "ap2-closed:c8qp2OL3MU7mIstxKFNeubHjkqMEEoo47FliIYlztlY",
+   "claims": {
+    "actions": [
+     "payments.send"
+    ],
+    "resources": [
+     "payee:merchant_1/checkout:_Bcucow8RcNVT2ERhYis__5mPOpHLz1YbL03h9deXzY"
+    ],
+    "ceiling": "financial",
+    "exp": 1795544542,
+    "limits": [
+     {
+      "unit": "iso4217:USD",
+      "per_call": "199.00"
+     }
+    ]
+   },
+   "proof": {
+    "kid": "ap2-importer-host",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "5d0eddd10065d6005580aa54a35e391684304c782343629cd3856f779ca5c6fddfa07df19fbad74b7410824d7d7ca3b694917033adc77a49ec899b1a61a95602"
+   }
+  }
+ ],
+ "invocations": [
+  {
+   "id": "i-1",
+   "kind": "invocation",
+   "authority_ref": "m-1",
+   "interpretation_ref": "a-1",
+   "intent_ref": "n-1",
+   "actor": "ap2-agent",
+   "t": 1795540942,
+   "declared": {
+    "action": "payments.send",
+    "resource": "payee:merchant_1/checkout:_Bcucow8RcNVT2ERhYis__5mPOpHLz1YbL03h9deXzY",
+    "effect": "financial"
+   },
+   "reserve": {
+    "amount": "199.00",
+    "unit": "iso4217:USD"
+   },
+   "x-ap2": {
+    "transaction_id": "UfwsBVV6Aw17MQpITcjyzXT2OLVJGKRERHqXkIxIhiI",
+    "closed_hash": "c8qp2OL3MU7mIstxKFNeubHjkqMEEoo47FliIYlztlY"
+   },
+   "proof": {
+    "kid": "ap2-importer-host",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "e9d752a305645b148f9b5f5395ebf55033273c8e9097ec2cbce3371e7dc1f612707de6425e6d59e4d91d32a6e8185a15a87117473a7e4b4129192254736bbe03"
+   }
+  }
+ ],
+ "effects": [],
+ "call_statements": []
+}

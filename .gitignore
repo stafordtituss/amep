@@ -33,3 +33,6 @@ drafts/
 
 # Anonymous workshop submission source (keep private until review ends)
 paper/laut27/
+
+# Hash-only downstream sets: entries and packets held by the maintainer, never published
+downstream/private/
