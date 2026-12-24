@@ -96,6 +96,8 @@ Agreed with Sokos Lee (SendGuard) on #238. AMEP already has `args_digest`, SHA-2
 
 The packets use the shared vector's keys and records ([`interop/sendguard-email/shared-vector`](../sendguard-email/shared-vector/)), with Sokos Lee's fixture: arguments `from`, `to`, `subject` and `body`, mapped from the `approval.resolved` webhook's `from_email` and `to_email`, and `args_digest` `e3d83584a432677065e7f952c8fb6b93e2ec42b9606eb304007b683a75362d39`. Every key declares `clock_skew` 2, and the grant names SendGuard's key in `approval.by`. Both packages agree on all seven. Proposed: 2 preserved, 3 violated, 2 unresolved, and 4 move from today.
 
+**Implemented in suite v0.3.48** (spec 5.10.4). Both packages now return the proposed reading for all seven, on the same probes, and the suite carries them as core vectors (`approval-arguments--*`, built from the suite's own keys). `expected.json` keeps the reading before v0.3.48 as `today_before`. The Today column below is that reading, at v0.3.43 to v0.3.46.
+
 | Case | What | Today | Proposed |
 |---|---|---|---|
 | S01 | approval, invocation and ESP statement carry the same `args_digest` | preserved | preserved |
@@ -106,7 +108,9 @@ The packets use the shared vector's keys and records ([`interop/sendguard-email/
 | S06 | non-I-JSON numbers: invocation and statement carry `args_unbound`, no `args_digest` | preserved | **unresolved** (I7), `args_digest`, `args_unbound` |
 | S07 | an approval without `args_digest` | preserved | preserved |
 
-Today's readings come from the approval's `args_digest` being an unknown member, which Section 16 says a verifier ignores, and from the receipt carrying no message content. So S02, S04, S05 and S06 read `preserved` in every deployed verifier, as the conditions did before mechanism E. A conditional approval (E) can carry `args_digest` with the same rules. Whether S needs its own fail-closed path for deployed verifiers (a `crit` entry, or binding through the effect body) is open. Least sure: S04, which could also be read as `violated`, since the runner chose not to bind what it sent.
+The Today readings come from the approval's `args_digest` being an unknown member, which Section 16 says a verifier ignores, and from the receipt carrying no message content. A conditional approval (E) can carry `args_digest` with the same rules, once E is in.
+
+**Deployed verifiers still read S02, S04, S05 and S06 as `preserved` until they are upgraded.** v0.3.48 doesn't change that, because nothing on main makes a verifier fail closed on an approval member it doesn't know: Section 16's rule covers unknown claim members only, and `crit` is still only proposed here (in `_predates`), not in the spec. So spec 5.10.4 says it plainly and asks a relying party that depends on the binding to check the verifier a verdict record names. A `crit` entry, or binding the arguments through the effect body, is still open. Least sure: S04, which could also be read as `violated`, since the runner chose not to bind what it sent.
 
 ## Decisions to review
 

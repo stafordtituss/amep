@@ -3043,6 +3043,14 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
         // spec 5.10 (v0.3.28): the host's commitment to the exact approval it relied on
         check("approval_digest" in inv && inv.approval_digest !== digest(ap), "unresolved", "I7",
           `the approval in the packet is not the one ${id} committed to (approval_digest)`, { need: "approval", ref: showId(ap.id) });
+        // spec 5.10.4 (v0.3.48), S1: an approval that carries args_digest covers a call only if the call's invocation carries
+        // the same digest, so the approver's yes, what the host sent and what the server received are tied by one value. From
+        // SendGuard's edited-body case (Sokos Lee, #238): an approval of the $99 body, and the $129 body sent.
+        const ad = ap.args_digest;
+        check("args_digest" in ap && !(typeof ad === "string" && /^[0-9a-f]{64}$/.test(ad)), "unresolved", "I7",
+          `approval ${showId(ap.id)}: args_digest must be a lowercase hex SHA-256 digest`, { need: "approval", ref: showId(ap.id) });
+        check("args_digest" in ap && "args_digest" in inv && inv.args_digest !== ad, "violated", "I8",
+          `approval not bound to the arguments sent: ${id}'s args_digest differs from approval ${showId(ap.id)}'s`, { blame: "agent" });
       }
       // An operation approval (spec 5.10, v0.3) lists the digests of the effects of one call instead of one digest.
       // From Takao Sato's VATE case 1 (openid/authzen#795): one admission covering an operation that writes two files.
@@ -3093,6 +3101,9 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
         check(!!ap.consumed, "violated", "I8", "approval already consumed", { blame: "agent" });
         approvalWindow(ap, inv, x, receiptOf.get(x));   // spec 5.10 with 5.12.3 (v0.3.42)
       }
+      // spec 5.10.4 (v0.3.48): an AMEP 0.3 member. Ignored, it would turn an approval of these arguments into one of any.
+      check(!v03 && "args_digest" in ap, "unresolved", "I7",
+        `approval ${ap.id}: args_digest requires amep_version 0.3`, { need: "approval", ref: showId(ap.id) });
       // spec 5.10.3 (v0.3.42): AMEP 0.3 members. Ignored, they would turn an approval conditioned on a total into one that isn't.
       check(!v03 && ("max_total" in ap || "shown_total" in ap), "unresolved", "I7",
         `approval ${ap.id}: max_total and shown_total require amep_version 0.3`, { need: "approval", ref: showId(ap.id) });
@@ -3128,6 +3139,14 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
             { need: "approval_total", ref: showId(ap.id) });
         }
       }
+      // spec 5.10.4 (v0.3.48), S2 and S3: under an approval that binds the arguments, a call that doesn't show what it sent
+      // can't be shown covered, and nothing shows it isn't. After every check that decides violated. Where the arguments hold
+      // numbers outside the I-JSON range, the host carries args_unbound instead, and the gap says so.
+      const unbound = inv.args_unbound === true;
+      check(v03 && "args_digest" in ap && !("args_digest" in inv), "unresolved", "I7",
+        `approval ${showId(ap.id)} binds the arguments, and ${id} carries no args_digest`
+        + (unbound ? " (args_unbound: its arguments have no reproducible digest)" : ""),
+        { need: "args_digest", ref: id, cause: unbound ? "args_unbound" : undefined });
       // spec 5.10, held approvals: after every check that decides violated, so a hold never hides a violation (the single-use
       // check used to come after it, so a hold placed after the approval's first use hid a double use; found by formal/)
       // this call's receipts show it used the approval, held or not: record the use first, so a third call is a double use

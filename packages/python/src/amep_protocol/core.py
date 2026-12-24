@@ -4410,6 +4410,14 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
             # spec 5.10 (v0.3.28): the host's commitment to the exact approval it relied on
             _check("approval_digest" in inv and inv["approval_digest"] != digest(appr), "unresolved", "I7",
                    f"the approval in the packet is not the one {rid} committed to (approval_digest)", need="approval", ref=show_id(appr.get("id")))
+            # spec 5.10.4 (v0.3.48), S1: an approval that carries args_digest covers a call only if the call's invocation
+            # carries the same digest, so the approver's yes, what the host sent and what the server received are tied by one
+            # value. From SendGuard's edited-body case (Sokos Lee, #238): an approval of the $99 body, and the $129 body sent.
+            ad = appr.get("args_digest")
+            _check("args_digest" in appr and not (isinstance(ad, str) and re.fullmatch(r"[0-9a-f]{64}", ad)), "unresolved", "I7",
+                   f"approval {show_id(appr.get('id'))}: args_digest must be a lowercase hex SHA-256 digest", need="approval", ref=show_id(appr.get("id")))
+            _check("args_digest" in appr and "args_digest" in inv and inv["args_digest"] != ad, "violated", "I8",
+                   f"approval not bound to the arguments sent: {rid}'s args_digest differs from approval {show_id(appr.get('id'))}'s", blame="agent")
         # An operation approval (spec 5.10, v0.3) lists the digests of the effects of one call instead of one digest.
         # From Takao Sato's VATE case 1 (openid/authzen#795): one admission covering an operation that writes two files.
         listed = appr.get("effect_digests") if "effect_digests" in appr else None
@@ -4457,6 +4465,9 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
                 _check(n_exec > 1, "violated", "I8", f"one approval, but the approved effect was executed {n_exec} times", blame="agent")
             _check(bool(appr.get("consumed")), "violated", "I8", "approval already consumed", blame="agent")
             ctx["approval_window"](appr, inv, x, ctx["receipt_of"].get(id(x)))   # spec 5.10 with 5.12.3 (v0.3.42)
+        # spec 5.10.4 (v0.3.48): an AMEP 0.3 member. Ignored, it would turn an approval of these arguments into one of any.
+        _check(not ctx["v03"] and "args_digest" in appr, "unresolved", "I7",
+               f"approval {appr.get('id')}: args_digest requires amep_version 0.3", need="approval", ref=show_id(appr.get("id")))
         # spec 5.10.3 (v0.3.42): AMEP 0.3 members. Ignored, they would turn an approval conditioned on a total into one that isn't.
         _check(not ctx["v03"] and ("max_total" in appr or "shown_total" in appr), "unresolved", "I7",
                f"approval {appr.get('id')}: max_total and shown_total require amep_version 0.3", need="approval", ref=show_id(appr.get("id")))
@@ -4492,6 +4503,13 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
                                and limit_applies(lim, x) for lim in (of_node["claims"].get("limits") or [])),
                        "unresolved", "I7", f"approval {show_id(appr.get('id'))} is conditioned on a total {mt['of']} keeps no per-period limit for "
                        f"(in {mt['unit']}, over {mt['period']}s)", need="approval_total", ref=show_id(appr.get("id")))
+        # spec 5.10.4 (v0.3.48), S2 and S3: under an approval that binds the arguments, a call that doesn't show what it sent
+        # can't be shown covered, and nothing shows it isn't. After every check that decides violated. Where the arguments
+        # hold numbers outside the I-JSON range, the host carries args_unbound instead, and the gap says so.
+        _check(ctx["v03"] and "args_digest" in appr and "args_digest" not in inv, "unresolved", "I7",
+               f"approval {show_id(appr.get('id'))} binds the arguments, and {rid} carries no args_digest"
+               + (" (args_unbound: its arguments have no reproducible digest)" if inv.get("args_unbound") is True else ""),
+               need="args_digest", ref=rid, cause="args_unbound" if inv.get("args_unbound") is True else None)
         # spec 5.10, held approvals: after every check that decides violated, so a hold never hides a violation. (The
         # single-use check used to come after it, so a hold placed by a call after the approval's first use hid a third
         # call's double use as held_outcome. Found by the model check in formal/.)
