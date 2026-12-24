@@ -1,0 +1,167 @@
+{
+ "id": "gc-19",
+ "name": "grant continuity: covering; B is A's claims, issued to another agent (subject_agent)",
+ "proposed_for": "v0.3.47",
+ "expect": {
+  "outcome": "unresolved",
+  "invariant": "I8",
+  "gaps": [
+   {
+    "need": "reselection",
+    "ref": "ap-1"
+   }
+  ]
+ },
+ "why": "Review point 1. subject_agent is outside the claims, so spec 7.1 doesn't compare it. The approver weighed authority held by agent:a.",
+ "packet": {
+  "amep_version": "0.3",
+  "mandates": [
+   {
+    "id": "m-a",
+    "kind": "mandate",
+    "principal": "user:alice",
+    "claims": {
+     "actions": [
+      "fs.write"
+     ],
+     "resources": [
+      "repo:app/src/*"
+     ],
+     "data": [
+      "source->internal"
+     ],
+     "ceiling": "write_local",
+     "exp": 100,
+     "depth": 0
+    },
+    "subject_agent": "agent:a",
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "bdb6c042ea789045ed90089a450820fd10d171daf75f6dcdc5f2792613dc53fb85df2f537be3781c3d5cdcc88a0caa592c08e0ce55dc5da5e5363b01ac11620c"
+    }
+   },
+   {
+    "id": "m-b",
+    "kind": "mandate",
+    "principal": "user:alice",
+    "claims": {
+     "actions": [
+      "fs.write"
+     ],
+     "resources": [
+      "repo:app/src/*"
+     ],
+     "data": [
+      "source->internal"
+     ],
+     "ceiling": "write_local",
+     "exp": 100,
+     "depth": 0
+    },
+    "subject_agent": "agent:b",
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "0677e967d200ed53af1fd54e6e0d672f264c2b91a986c9df7162f57756f9374c09841b45cac7a48549e21caa56d37782ceb8c4aa18c096e8d04be04fe1204c0a"
+    }
+   }
+  ],
+  "revocations": [
+   {
+    "id": "r-a",
+    "kind": "revocation",
+    "target": "m-a",
+    "t": 2,
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "7b1e25475bcd321ecdd64a98624eeef44b16f2968bc8a835f10ad3a91a1d2111dc08cfd77b455aaae68a20e4efc60a9cb5bdfb941ad154ae4fca5462e0b18100"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "host_shell",
+    "version": "r9",
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "39a6a8663dcd45b7c212805d517d108e3864048bd5b8146837d1d638a4138dca2ed75e828946f9e33e507e9c2efc26a71c216a2e698d868963db309d5523380c"
+    }
+   }
+  ],
+  "approvals": [
+   {
+    "id": "ap-1",
+    "kind": "approval",
+    "effect_digest": "1552a4eb969252887ce5452cb6d8d9e6ae4d30b0317db4b54cac9163f779b2a8",
+    "presence": "webauthn",
+    "approver": "user:alice",
+    "issued_at": 1,
+    "expiry": 50,
+    "chain_digest": "667ebbab726a17544e60f3ae59375edd2a5b930fa91e91f8ad9688d7dfedd7b6",
+    "continuity": "covering",
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "fc6546ee26d554d9cccd611afa9f2d7259028f3e92b27255916408fe32b6452c599e2b3cd03a39d54c57e718dd768a68b80e12db1ae9e9307f1472912474cd00"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "m-b",
+    "interpretation_ref": "a-1",
+    "t": 4,
+    "declared": {
+     "action": "fs.write",
+     "resource": "repo:app/src/auth.ts",
+     "effect": "write_local"
+    },
+    "approval_ref": "ap-1",
+    "approval_digest": "4331b5b8cef6ef3e856a73d8bd7693899b1e3435b3f7a20f2b8a3bd84c929f07",
+    "authority_digest": "dde0a18f680c0d0632fc09b6aa047ff68bfe764d8f2a267761e3b41ff0d8853d",
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "a7a476fb0d418cfc2589377af8c0c11bddb461a51905966feb05ca02fdd1aa4f8180a45142d0cdb22874ffda3d779aecbf1d6e09c84846f3ee06b3b233590c0e"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-1",
+    "kind": "effect",
+    "invocation": "i-1",
+    "observed_by": "hook:host",
+    "assurance": "L1",
+    "invocation_digest": "c7806ac22656c82fd1253a8b6b0864d37b097f63cafb08aab553edf432410a99",
+    "executed": {
+     "action": "fs.write",
+     "resource": "repo:app/src/auth.ts",
+     "effect": "write_local",
+     "released": [],
+     "t": 4
+    },
+    "proof": {
+     "kid": "observer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "ed3b31a37296cb1d3341eb5093e87becb73bad169cd92e7afa41630f213fd1ea05833ae1375ec16d65b0e7a9c38de98f5de40ee2180da1d6152e9a4b9450900d"
+    }
+   }
+  ]
+ }
+}

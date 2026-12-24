@@ -1,0 +1,181 @@
+{
+ "id": "gc-14",
+ "name": "grant continuity: host-signed reselection where the issuer allows it",
+ "proposed_for": "v0.3.47",
+ "expect": {
+  "outcome": "preserved",
+  "invariant": "-",
+  "with_notice": true,
+  "reason_contains": "host"
+ },
+ "why": "Both issuers set host_may_reselect in their claims (A's, which the approval names, and B's, which the call uses: review point 7), so the host's record counts, with a notice that the host, not the approver, moved it. Standing for it comes from that flag, not from spec 5.10.1, which excludes the key that signed the call (review point 3).",
+ "packet": {
+  "amep_version": "0.3",
+  "mandates": [
+   {
+    "id": "m-a",
+    "kind": "mandate",
+    "principal": "user:alice",
+    "claims": {
+     "actions": [
+      "fs.write"
+     ],
+     "resources": [
+      "repo:app/src/*"
+     ],
+     "data": [
+      "source->internal"
+     ],
+     "ceiling": "write_local",
+     "exp": 100,
+     "depth": 0,
+     "host_may_reselect": true
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "08c389c65b9c48bb29d99be2a22b0279821d62ddb20d9b8e39cef912f9cf074d32867c103774aa7e243f5b2952fccc57bd48ca1486c220a0f0509b39decee10e"
+    }
+   },
+   {
+    "id": "m-b",
+    "kind": "mandate",
+    "principal": "user:alice",
+    "claims": {
+     "actions": [
+      "fs.write"
+     ],
+     "resources": [
+      "repo:app/src/*"
+     ],
+     "data": [
+      "source->internal"
+     ],
+     "ceiling": "write_local",
+     "exp": 100,
+     "depth": 0,
+     "host_may_reselect": true
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "ac385babbf8f2088f135314a2742bd651b36d0d62311ed51c805508ab34ad3ce82b6e0acbb45cac12284945be37d8ec87a69bc8ca5c9f7a9dd91a01b0804010c"
+    }
+   }
+  ],
+  "revocations": [
+   {
+    "id": "r-a",
+    "kind": "revocation",
+    "target": "m-a",
+    "t": 2,
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "7b1e25475bcd321ecdd64a98624eeef44b16f2968bc8a835f10ad3a91a1d2111dc08cfd77b455aaae68a20e4efc60a9cb5bdfb941ad154ae4fca5462e0b18100"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "host_shell",
+    "version": "r9",
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "39a6a8663dcd45b7c212805d517d108e3864048bd5b8146837d1d638a4138dca2ed75e828946f9e33e507e9c2efc26a71c216a2e698d868963db309d5523380c"
+    }
+   }
+  ],
+  "approvals": [
+   {
+    "id": "ap-1",
+    "kind": "approval",
+    "effect_digest": "1552a4eb969252887ce5452cb6d8d9e6ae4d30b0317db4b54cac9163f779b2a8",
+    "presence": "webauthn",
+    "approver": "user:alice",
+    "issued_at": 1,
+    "expiry": 50,
+    "chain_digest": "0d5f4993e71727ab61ece9e0595ea4930ef19949f1d096d1784e55654d55189d",
+    "continuity": "reselect",
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "cf0e597b85060d0e4ca3e9dccc423f62395e0aa7feb55ba012ae55a3b94fea22ddd847b7c40cfbc1b4bc39dd380fd552e11f77662975e180b78acb7ce45f9803"
+    }
+   }
+  ],
+  "reselections": [
+   {
+    "id": "rs-1",
+    "kind": "reselection",
+    "approval_ref": "ap-1",
+    "approval_digest": "f7d379cee7d11d99c1f8bad300b3079481d2f9211cf129cb0847e7461684c989",
+    "from_chain": "0d5f4993e71727ab61ece9e0595ea4930ef19949f1d096d1784e55654d55189d",
+    "to_chain": "4a001e9892388307ccd2676988c8b1c22e5e5d49daf4b80c46c60d52fdcd6b9d",
+    "at": 3,
+    "reason": "m-a withdrawn; same effect continues under m-b",
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "e9641537efc41463c33b23ce4ddf37be5da894f92966457643e910f510bd470fc059d1baa1e490685ae5262b637393a6bfa7760f87c3fcf7c0c3e61ddf534b07"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "m-b",
+    "interpretation_ref": "a-1",
+    "t": 4,
+    "declared": {
+     "action": "fs.write",
+     "resource": "repo:app/src/auth.ts",
+     "effect": "write_local"
+    },
+    "approval_ref": "ap-1",
+    "approval_digest": "f7d379cee7d11d99c1f8bad300b3079481d2f9211cf129cb0847e7461684c989",
+    "authority_digest": "c89bc5db8d7f396ab78e7d346e3f77da51322fa8097a39b6f090b33baec5d004",
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "253ede0764f3eb80bbc03357fa1956c0cbcf4de98c608309d9e3557dc901a5be143b10fa3246a5d970929be4f0d3a4e2344b1231c2541c400d8583f22c3b4800"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-1",
+    "kind": "effect",
+    "invocation": "i-1",
+    "observed_by": "hook:host",
+    "assurance": "L1",
+    "invocation_digest": "fca51fb0db78b5eccd0e9b061898cb2e173ece6bfa316ca0d545dda47e7a1fb3",
+    "executed": {
+     "action": "fs.write",
+     "resource": "repo:app/src/auth.ts",
+     "effect": "write_local",
+     "released": [],
+     "t": 4
+    },
+    "proof": {
+     "kid": "observer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "f75e9bca1771093814107f0ae0d7fc48d9c804b821f6b45a6027d00ce0122117acf3cca49d4146428e9032a8b9f93f983fe95fd7c021b3835734aa1216c47106"
+    }
+   }
+  ]
+ }
+}

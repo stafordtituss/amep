@@ -54,6 +54,7 @@ Each entry says whether its data is **synthetic** (constructed for the example),
 | Example | What it shows | Data |
 |---|---|---|
 | [scitt/sag-ctr-trust-withdrawal](scitt/sag-ctr-trust-withdrawal/) | A live SAG-CTR Trust Withdrawal: deployments before, during and after it, judged on the time the withdrawal took effect. A joint SCITT test case with Dick Brooks and Steven Mih, published with consent. | real withdrawal, constructed deployments |
+| [grant-continuity](grant-continuity/) | Expected results first for v0.3.47: which grant an approval was given under. An approval bound to its chain by `chain_digest`, pinned by default, moved only by a signed reselection or to a grant no broader than its own, with Laurent Lemonnier's four grant-continuity cases as shared vectors. Probed on both reference packages. | constructed packets |
 | [in-toto](in-toto/) | Signed verdicts as an attestation predicate, and completeness from Observed Effect records | Observed Effect corpus vectors |
 
 ## By standard or framework

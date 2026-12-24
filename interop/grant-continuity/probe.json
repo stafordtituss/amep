@@ -1,0 +1,1405 @@
+{
+ "_note": "What packages/python and packages/js return today for each proposed vector. Written by probe.py.",
+ "vectors": [
+  {
+   "id": "gc-01",
+   "file": "proposed/gc-01.json",
+   "name": "grant continuity: approval names chain A; call under A, A live",
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "python": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gaps": [],
+    "with_notice": null,
+    "ignored": null,
+    "reason": "continuity preserved"
+   },
+   "js": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gaps": [],
+    "with_notice": null,
+    "ignored": null,
+    "reason": "continuity preserved"
+   },
+   "members_on_named_chain_only": false,
+   "python_today": "match",
+   "js_today": "match",
+   "python_js_agree": true
+  },
+  {
+   "id": "gc-02",
+   "file": "proposed/gc-02.json",
+   "name": "grant continuity: approval names chain A; call under A, A withdrawn before the effect",
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "agent"
+   },
+   "python": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "agent",
+    "gaps": [],
+    "with_notice": null,
+    "ignored": null,
+    "reason": "ancestor revoked before invocation"
+   },
+   "js": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "agent",
+    "gaps": [],
+    "with_notice": null,
+    "ignored": null,
+    "reason": "ancestor revoked before invocation"
+   },
+   "members_on_named_chain_only": false,
+   "python_today": "match",
+   "js_today": "match",
+   "python_js_agree": true
+  },
+  {
+   "id": "gc-03",
+   "file": "proposed/gc-03.json",
+   "name": "grant continuity: approval names chain A, pinned; call under B",
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "host"
+   },
+   "python": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gaps": [],
+    "with_notice": null,
+    "ignored": null,
+    "reason": "continuity preserved"
+   },
+   "js": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gaps": [],
+    "with_notice": null,
+    "ignored": null,
+    "reason": "continuity preserved"
+   },
+   "members_on_named_chain_only": false,
+   "python_today": "outcome",
+   "js_today": "outcome",
+   "python_js_agree": true
+  },
+  {
+   "id": "gc-04",
+   "file": "proposed/gc-04.json",
+   "name": "grant continuity: approval names A, reselect; call under B with a valid reselection A->B at 3, before the effect at 4",
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "reason_contains": "rs-1"
+   },
+   "python": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gaps": [],
+    "with_notice": null,
+    "ignored": null,
+    "reason": "continuity preserved"
+   },
+   "js": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gaps": [],
+    "with_notice": null,
+    "ignored": null,
+    "reason": "continuity preserved"
+   },
+   "members_on_named_chain_only": false,
+   "python_today": "detail",
+   "js_today": "detail",
+   "python_js_agree": true
+  },
+  {
+   "id": "gc-05",
+   "file": "proposed/gc-05.json",
+   "name": "grant continuity: reselect; the reselection is signed by a key without the approver role",
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "host"
+   },
+   "python": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gaps": [],
+    "with_notice": null,
+    "ignored": null,
+    "reason": "continuity preserved"
+   },
+   "js": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gaps": [],
+    "with_notice": null,
+    "ignored": null,
+    "reason": "continuity preserved"
+   },
+   "members_on_named_chain_only": false,
+   "python_today": "outcome",
+   "js_today": "outcome",
+   "python_js_agree": true
+  },
+  {
+   "id": "gc-06",
+   "file": "proposed/gc-06.json",
+   "name": "grant continuity: reselect; the reselection is ordered after the effect",
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "host"
+   },
+   "python": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gaps": [],
+    "with_notice": null,
+    "ignored": null,
+    "reason": "continuity preserved"
+   },
+   "js": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gaps": [],
+    "with_notice": null,
+    "ignored": null,
+    "reason": "continuity preserved"
+   },
+   "members_on_named_chain_only": false,
+   "python_today": "outcome",
+   "js_today": "outcome",
+   "python_js_agree": true
+  },
+  {
+   "id": "gc-07",
+   "file": "proposed/gc-07.json",
+   "name": "grant continuity: reselect; the reselection can't be ordered against the effect",
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I8",
+    "gaps": [
+     {
+      "need": "ordering",
+      "ref": "rs-1"
+     }
+    ]
+   },
+   "python": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gaps": [],
+    "with_notice": null,
+    "ignored": null,
+    "reason": "continuity preserved"
+   },
+   "js": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gaps": [],
+    "with_notice": null,
+    "ignored": null,
+    "reason": "continuity preserved"
+   },
+   "members_on_named_chain_only": false,
+   "python_today": "outcome",
+   "js_today": "outcome",
+   "python_js_agree": true
+  },
+  {
+   "id": "gc-08",
+   "file": "proposed/gc-08.json",
+   "name": "grant continuity: reselect; call under B, no reselection in the packet",
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I8",
+    "gaps": [
+     {
+      "need": "reselection",
+      "ref": "ap-1"
+     }
+    ]
+   },
+   "python": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gaps": [],
+    "with_notice": null,
+    "ignored": null,
+    "reason": "continuity preserved"
+   },
+   "js": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gaps": [],
+    "with_notice": null,
+    "ignored": null,
+    "reason": "continuity preserved"
+   },
+   "members_on_named_chain_only": false,
+   "python_today": "outcome",
+   "js_today": "outcome",
+   "python_js_agree": true
+  },
+  {
+   "id": "gc-09",
+   "file": "proposed/gc-09.json",
+   "name": "grant continuity: covering; B is no broader than A, B live",
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "reason_contains": "m-b"
+   },
+   "python": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gaps": [],
+    "with_notice": null,
+    "ignored": null,
+    "reason": "continuity preserved"
+   },
+   "js": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gaps": [],
+    "with_notice": null,
+    "ignored": null,
+    "reason": "continuity preserved"
+   },
+   "members_on_named_chain_only": false,
+   "python_today": "detail",
+   "js_today": "detail",
+   "python_js_agree": true
+  },
+  {
+   "id": "gc-10",
+   "file": "proposed/gc-10.json",
+   "name": "grant continuity: covering; B is broader than A",
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I8",
+    "gaps": [
+     {
+      "need": "reselection",
+      "ref": "ap-1"
+     }
+    ]
+   },
+   "python": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gaps": [],
+    "with_notice": null,
+    "ignored": null,
+    "reason": "continuity preserved"
+   },
+   "js": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gaps": [],
+    "with_notice": null,
+    "ignored": null,
+    "reason": "continuity preserved"
+   },
+   "members_on_named_chain_only": false,
+   "python_today": "outcome",
+   "js_today": "outcome",
+   "python_js_agree": true
+  },
+  {
+   "id": "gc-11",
+   "file": "proposed/gc-11.json",
+   "name": "grant continuity: issuer ceiling pinned on A, approval says covering; call under B",
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "host"
+   },
+   "python": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gaps": [],
+    "with_notice": null,
+    "ignored": null,
+    "reason": "continuity preserved"
+   },
+   "js": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gaps": [],
+    "with_notice": null,
+    "ignored": null,
+    "reason": "continuity preserved"
+   },
+   "members_on_named_chain_only": true,
+   "python_today": "outcome",
+   "js_today": "outcome",
+   "python_js_agree": true
+  },
+  {
+   "id": "gc-12",
+   "file": "proposed/gc-12.json",
+   "name": "grant continuity: approval names a chain; the call has no authority_digest",
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I8",
+    "gaps": [
+     {
+      "need": "authority_digest",
+      "ref": "i-1"
+     }
+    ]
+   },
+   "python": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gaps": [],
+    "with_notice": null,
+    "ignored": null,
+    "reason": "continuity preserved"
+   },
+   "js": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gaps": [],
+    "with_notice": null,
+    "ignored": null,
+    "reason": "continuity preserved"
+   },
+   "members_on_named_chain_only": false,
+   "python_today": "outcome",
+   "js_today": "outcome",
+   "python_js_agree": true
+  },
+  {
+   "id": "gc-13",
+   "file": "proposed/gc-13.json",
+   "name": "grant continuity: approval names no chain (as every approval before v0.3.47); call under B",
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "reason_contains": "not bound to a grant"
+   },
+   "python": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gaps": [],
+    "with_notice": null,
+    "ignored": null,
+    "reason": "continuity preserved"
+   },
+   "js": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gaps": [],
+    "with_notice": null,
+    "ignored": null,
+    "reason": "continuity preserved"
+   },
+   "members_on_named_chain_only": false,
+   "python_today": "detail",
+   "js_today": "detail",
+   "python_js_agree": true
+  },
+  {
+   "id": "gc-14",
+   "file": "proposed/gc-14.json",
+   "name": "grant continuity: host-signed reselection where the issuer allows it",
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "with_notice": true,
+    "reason_contains": "host"
+   },
+   "python": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "verifier_support",
+      "ref": "m-b"
+     }
+    ],
+    "with_notice": null,
+    "ignored": null,
+    "reason": "m-b: claim member not understood (host_may_reselect)"
+   },
+   "js": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "verifier_support",
+      "ref": "m-b"
+     }
+    ],
+    "with_notice": null,
+    "ignored": null,
+    "reason": "m-b: claim member not understood (host_may_reselect)"
+   },
+   "members_on_named_chain_only": false,
+   "python_today": "outcome",
+   "js_today": "outcome",
+   "python_js_agree": true
+  },
+  {
+   "id": "gc-15",
+   "file": "proposed/gc-15.json",
+   "name": "grant continuity: host-signed reselection where the issuer doesn't allow it",
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "host"
+   },
+   "python": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gaps": [],
+    "with_notice": null,
+    "ignored": null,
+    "reason": "continuity preserved"
+   },
+   "js": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gaps": [],
+    "with_notice": null,
+    "ignored": null,
+    "reason": "continuity preserved"
+   },
+   "members_on_named_chain_only": false,
+   "python_today": "outcome",
+   "js_today": "outcome",
+   "python_js_agree": true
+  },
+  {
+   "id": "gc-16",
+   "file": "proposed/gc-16.json",
+   "name": "grant continuity: issuer requires bound approvals (approval_binding required, ceiling pinned); approval names no chain",
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I8",
+    "gaps": [
+     {
+      "need": "approval_chain",
+      "ref": "ap-1"
+     }
+    ]
+   },
+   "python": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "verifier_support",
+      "ref": "m-b"
+     }
+    ],
+    "with_notice": null,
+    "ignored": null,
+    "reason": "m-b: claim member not understood (approval_binding, approval_continuity_max)"
+   },
+   "js": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "verifier_support",
+      "ref": "m-b"
+     }
+    ],
+    "with_notice": null,
+    "ignored": null,
+    "reason": "m-b: claim member not understood (approval_binding, approval_continuity_max)"
+   },
+   "members_on_named_chain_only": false,
+   "python_today": "outcome",
+   "js_today": "outcome",
+   "python_js_agree": true
+  },
+  {
+   "id": "gc-17",
+   "file": "proposed/gc-17.json",
+   "name": "grant continuity: covering; B is A without A's deny_resources",
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I8",
+    "gaps": [
+     {
+      "need": "reselection",
+      "ref": "ap-1"
+     }
+    ]
+   },
+   "python": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gaps": [],
+    "with_notice": null,
+    "ignored": null,
+    "reason": "continuity preserved"
+   },
+   "js": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gaps": [],
+    "with_notice": null,
+    "ignored": null,
+    "reason": "continuity preserved"
+   },
+   "members_on_named_chain_only": false,
+   "python_today": "outcome",
+   "js_today": "outcome",
+   "python_js_agree": true
+  },
+  {
+   "id": "gc-18",
+   "file": "proposed/gc-18.json",
+   "name": "grant continuity: covering; B is A without A's per_period limit",
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I8",
+    "gaps": [
+     {
+      "need": "reselection",
+      "ref": "ap-1"
+     }
+    ]
+   },
+   "python": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gaps": [],
+    "with_notice": null,
+    "ignored": null,
+    "reason": "continuity preserved"
+   },
+   "js": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gaps": [],
+    "with_notice": null,
+    "ignored": null,
+    "reason": "continuity preserved"
+   },
+   "members_on_named_chain_only": false,
+   "python_today": "outcome",
+   "js_today": "outcome",
+   "python_js_agree": true
+  },
+  {
+   "id": "gc-19",
+   "file": "proposed/gc-19.json",
+   "name": "grant continuity: covering; B is A's claims, issued to another agent (subject_agent)",
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I8",
+    "gaps": [
+     {
+      "need": "reselection",
+      "ref": "ap-1"
+     }
+    ]
+   },
+   "python": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gaps": [],
+    "with_notice": null,
+    "ignored": null,
+    "reason": "continuity preserved"
+   },
+   "js": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gaps": [],
+    "with_notice": null,
+    "ignored": null,
+    "reason": "continuity preserved"
+   },
+   "members_on_named_chain_only": false,
+   "python_today": "outcome",
+   "js_today": "outcome",
+   "python_js_agree": true
+  },
+  {
+   "id": "gc-20",
+   "file": "proposed/gc-20.json",
+   "name": "grant continuity: covering, max_total; A's total is already 200000.00, and the call under B pays 200000.00",
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "agent",
+    "reason_contains": "m-a"
+   },
+   "python": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gaps": [],
+    "with_notice": null,
+    "ignored": null,
+    "reason": "continuity preserved"
+   },
+   "js": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gaps": [],
+    "with_notice": null,
+    "ignored": null,
+    "reason": "continuity preserved"
+   },
+   "members_on_named_chain_only": false,
+   "python_today": "outcome",
+   "js_today": "outcome",
+   "python_js_agree": true
+  },
+  {
+   "id": "gc-21",
+   "file": "proposed/gc-21.json",
+   "name": "grant continuity: covering, max_total; A's total is not established",
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "period_total",
+      "ref": "m-a"
+     }
+    ]
+   },
+   "python": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gaps": [],
+    "with_notice": null,
+    "ignored": null,
+    "reason": "continuity preserved"
+   },
+   "js": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gaps": [],
+    "with_notice": null,
+    "ignored": null,
+    "reason": "continuity preserved"
+   },
+   "members_on_named_chain_only": false,
+   "python_today": "outcome",
+   "js_today": "outcome",
+   "python_js_agree": true
+  },
+  {
+   "id": "gc-22",
+   "file": "proposed/gc-22.json",
+   "name": "grant continuity: reselect; the reselection's key has standing over B but not over A",
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I8",
+    "gaps": [
+     {
+      "need": "reselection",
+      "ref": "ap-1"
+     }
+    ],
+    "ignored": [
+     {
+      "ref": "rs-1",
+      "cause": "no_standing"
+     }
+    ]
+   },
+   "python": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gaps": [],
+    "with_notice": null,
+    "ignored": [
+     {
+      "ref": "ap-1",
+      "cause": "no_standing"
+     }
+    ],
+    "reason": "continuity preserved"
+   },
+   "js": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gaps": [],
+    "with_notice": null,
+    "ignored": [
+     {
+      "ref": "ap-1",
+      "cause": "no_standing"
+     }
+    ],
+    "reason": "continuity preserved"
+   },
+   "members_on_named_chain_only": false,
+   "python_today": "outcome",
+   "js_today": "outcome",
+   "python_js_agree": true
+  },
+  {
+   "id": "gc-23",
+   "file": "proposed/gc-23.json",
+   "name": "grant continuity: reselect; the approval's key has standing over A only, the reselection's over A and B",
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "reason_contains": "rs-1"
+   },
+   "python": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gaps": [],
+    "with_notice": null,
+    "ignored": [
+     {
+      "ref": "ap-1",
+      "cause": "no_standing"
+     }
+    ],
+    "reason": "continuity preserved"
+   },
+   "js": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gaps": [],
+    "with_notice": null,
+    "ignored": [
+     {
+      "ref": "ap-1",
+      "cause": "no_standing"
+     }
+    ],
+    "reason": "continuity preserved"
+   },
+   "members_on_named_chain_only": false,
+   "python_today": "detail",
+   "js_today": "detail",
+   "python_js_agree": true
+  },
+  {
+   "id": "gc-24",
+   "file": "proposed/gc-24.json",
+   "name": "grant continuity: covering; the payment is over B's limit, and the approval's key has standing over A but not over B",
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I2",
+    "blame": "agent",
+    "ignored": [
+     {
+      "ref": "ap-1",
+      "cause": "no_standing"
+     }
+    ]
+   },
+   "python": {
+    "outcome": "violated",
+    "invariant": "I2",
+    "blame": "agent",
+    "gaps": [],
+    "with_notice": null,
+    "ignored": [
+     {
+      "ref": "ap-1",
+      "cause": "no_standing"
+     }
+    ],
+    "reason": "period total 150 iso4217:EUR exceeds the per-period limit 100.00 of m-b"
+   },
+   "js": {
+    "outcome": "violated",
+    "invariant": "I2",
+    "blame": "agent",
+    "gaps": [],
+    "with_notice": null,
+    "ignored": [
+     {
+      "ref": "ap-1",
+      "cause": "no_standing"
+     }
+    ],
+    "reason": "period total 150 iso4217:EUR exceeds the per-period limit 100.00 of m-b"
+   },
+   "members_on_named_chain_only": false,
+   "python_today": "match",
+   "js_today": "match",
+   "python_js_agree": true
+  },
+  {
+   "id": "gc-25",
+   "file": "proposed/gc-25.json",
+   "name": "grant continuity: covering; the approval was signed at 3, after A was revoked at 2",
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "host"
+   },
+   "python": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gaps": [],
+    "with_notice": null,
+    "ignored": null,
+    "reason": "continuity preserved"
+   },
+   "js": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gaps": [],
+    "with_notice": null,
+    "ignored": null,
+    "reason": "continuity preserved"
+   },
+   "members_on_named_chain_only": false,
+   "python_today": "outcome",
+   "js_today": "outcome",
+   "python_js_agree": true
+  },
+  {
+   "id": "gc-26",
+   "file": "proposed/gc-26.json",
+   "name": "grant continuity: covering; the approval has no issued_at, and A was revoked",
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I8",
+    "gaps": [
+     {
+      "need": "ordering",
+      "ref": "ap-1"
+     }
+    ]
+   },
+   "python": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gaps": [],
+    "with_notice": null,
+    "ignored": null,
+    "reason": "continuity preserved"
+   },
+   "js": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gaps": [],
+    "with_notice": null,
+    "ignored": null,
+    "reason": "continuity preserved"
+   },
+   "members_on_named_chain_only": false,
+   "python_today": "outcome",
+   "js_today": "outcome",
+   "python_js_agree": true
+  },
+  {
+   "id": "gc-27",
+   "file": "proposed/gc-27.json",
+   "name": "grant continuity: reselect; the reselection's approval_digest is another approval's with the same id",
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I8",
+    "gaps": [
+     {
+      "need": "reselection",
+      "ref": "ap-1"
+     }
+    ],
+    "ignored": [
+     {
+      "ref": "rs-1",
+      "cause": "other_approval"
+     }
+    ]
+   },
+   "python": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gaps": [],
+    "with_notice": null,
+    "ignored": null,
+    "reason": "continuity preserved"
+   },
+   "js": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gaps": [],
+    "with_notice": null,
+    "ignored": null,
+    "reason": "continuity preserved"
+   },
+   "members_on_named_chain_only": false,
+   "python_today": "outcome",
+   "js_today": "outcome",
+   "python_js_agree": true
+  },
+  {
+   "id": "gc-28",
+   "file": "proposed/gc-28.json",
+   "name": "grant continuity: reselect; the reselection has no approval_digest",
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "well_formed_evidence",
+      "ref": "rs-1"
+     }
+    ]
+   },
+   "python": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gaps": [],
+    "with_notice": null,
+    "ignored": null,
+    "reason": "continuity preserved"
+   },
+   "js": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gaps": [],
+    "with_notice": null,
+    "ignored": null,
+    "reason": "continuity preserved"
+   },
+   "members_on_named_chain_only": false,
+   "python_today": "outcome",
+   "js_today": "outcome",
+   "python_js_agree": true
+  },
+  {
+   "id": "gc-29",
+   "file": "proposed/gc-29.json",
+   "name": "grant continuity: A's chain: m-a sets approval_continuity_max pinned, its delegation d-a loosens it to covering",
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I1",
+    "blame": "delegator"
+   },
+   "python": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "verifier_support",
+      "ref": "m-a"
+     }
+    ],
+    "with_notice": null,
+    "ignored": null,
+    "reason": "m-a: claim member not understood (approval_continuity_max)"
+   },
+   "js": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "verifier_support",
+      "ref": "m-a"
+     }
+    ],
+    "with_notice": null,
+    "ignored": null,
+    "reason": "m-a: claim member not understood (approval_continuity_max)"
+   },
+   "members_on_named_chain_only": false,
+   "python_today": "outcome",
+   "js_today": "outcome",
+   "python_js_agree": true
+  },
+  {
+   "id": "gc-30",
+   "file": "proposed/gc-30.json",
+   "name": "grant continuity: covering; B's claims set approval_continuity_max pinned, A's set none",
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "host"
+   },
+   "python": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "verifier_support",
+      "ref": "m-b"
+     }
+    ],
+    "with_notice": null,
+    "ignored": null,
+    "reason": "m-b: claim member not understood (approval_continuity_max)"
+   },
+   "js": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "verifier_support",
+      "ref": "m-b"
+     }
+    ],
+    "with_notice": null,
+    "ignored": null,
+    "reason": "m-b: claim member not understood (approval_continuity_max)"
+   },
+   "members_on_named_chain_only": false,
+   "python_today": "outcome",
+   "js_today": "outcome",
+   "python_js_agree": true
+  },
+  {
+   "id": "gc-31",
+   "file": "proposed/gc-31.json",
+   "name": "grant continuity: covering; A's chain is m-a (ceiling reselect) and d-a (none), no reselection",
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I8",
+    "gaps": [
+     {
+      "need": "reselection",
+      "ref": "ap-1"
+     }
+    ]
+   },
+   "python": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gaps": [],
+    "with_notice": null,
+    "ignored": null,
+    "reason": "continuity preserved"
+   },
+   "js": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gaps": [],
+    "with_notice": null,
+    "ignored": null,
+    "reason": "continuity preserved"
+   },
+   "members_on_named_chain_only": true,
+   "python_today": "outcome",
+   "js_today": "outcome",
+   "python_js_agree": true
+  },
+  {
+   "id": "gc-32",
+   "file": "proposed/gc-32.json",
+   "name": "grant continuity: host-signed reselection; host_may_reselect on A, not on B",
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "host"
+   },
+   "python": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gaps": [],
+    "with_notice": null,
+    "ignored": null,
+    "reason": "continuity preserved"
+   },
+   "js": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gaps": [],
+    "with_notice": null,
+    "ignored": null,
+    "reason": "continuity preserved"
+   },
+   "members_on_named_chain_only": true,
+   "python_today": "outcome",
+   "js_today": "outcome",
+   "python_js_agree": true
+  },
+  {
+   "id": "gc-33",
+   "file": "proposed/gc-33.json",
+   "name": "grant continuity: pinned; a valid reselection A->B signed by the approver",
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "host",
+    "ignored": [
+     {
+      "ref": "rs-1",
+      "cause": "pinned"
+     }
+    ]
+   },
+   "python": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gaps": [],
+    "with_notice": null,
+    "ignored": null,
+    "reason": "continuity preserved"
+   },
+   "js": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gaps": [],
+    "with_notice": null,
+    "ignored": null,
+    "reason": "continuity preserved"
+   },
+   "members_on_named_chain_only": false,
+   "python_today": "outcome",
+   "js_today": "outcome",
+   "python_js_agree": true
+  },
+  {
+   "id": "strict-approval-under-a",
+   "file": "shared/laurent-lemonnier/strict-approval-under-a.json",
+   "name": "grant continuity (Laurent Lemonnier): strict, approval under A, effect under B",
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "host"
+   },
+   "python": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gaps": [],
+    "with_notice": null,
+    "ignored": null,
+    "reason": "continuity preserved"
+   },
+   "js": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gaps": [],
+    "with_notice": null,
+    "ignored": null,
+    "reason": "continuity preserved"
+   },
+   "members_on_named_chain_only": false,
+   "python_today": "outcome",
+   "js_today": "outcome",
+   "python_js_agree": true
+  },
+  {
+   "id": "strict-approval-under-b",
+   "file": "shared/laurent-lemonnier/strict-approval-under-b.json",
+   "name": "grant continuity (Laurent Lemonnier): strict, approval under B, effect under B",
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "python": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gaps": [],
+    "with_notice": null,
+    "ignored": null,
+    "reason": "continuity preserved"
+   },
+   "js": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gaps": [],
+    "with_notice": null,
+    "ignored": null,
+    "reason": "continuity preserved"
+   },
+   "members_on_named_chain_only": false,
+   "python_today": "match",
+   "js_today": "match",
+   "python_js_agree": true
+  },
+  {
+   "id": "explicit-reselection-from-a-to-b",
+   "file": "shared/laurent-lemonnier/explicit-reselection-from-a-to-b.json",
+   "name": "grant continuity (Laurent Lemonnier): explicit reselection A->B at t=3",
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "reason_contains": "rs-1"
+   },
+   "python": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gaps": [],
+    "with_notice": null,
+    "ignored": null,
+    "reason": "continuity preserved"
+   },
+   "js": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gaps": [],
+    "with_notice": null,
+    "ignored": null,
+    "reason": "continuity preserved"
+   },
+   "members_on_named_chain_only": false,
+   "python_today": "detail",
+   "js_today": "detail",
+   "python_js_agree": true
+  },
+  {
+   "id": "missing-effect-selection",
+   "file": "shared/laurent-lemonnier/missing-effect-selection.json",
+   "name": "grant continuity (Laurent Lemonnier): reselection allowed, the call names the grant by id (m-b) but not by digest",
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I8",
+    "gaps": [
+     {
+      "need": "authority_digest",
+      "ref": "i-1"
+     }
+    ]
+   },
+   "python": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gaps": [],
+    "with_notice": null,
+    "ignored": null,
+    "reason": "continuity preserved"
+   },
+   "js": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gaps": [],
+    "with_notice": null,
+    "ignored": null,
+    "reason": "continuity preserved"
+   },
+   "members_on_named_chain_only": false,
+   "python_today": "outcome",
+   "js_today": "outcome",
+   "python_js_agree": true
+  },
+  {
+   "id": "not-named-at-all",
+   "file": "shared/laurent-lemonnier/must-reject/not-named-at-all.json",
+   "name": "grant continuity (Laurent Lemonnier): reselection allowed, the call names no grant at all (no authority_ref)",
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "root_mandate",
+      "ref": "-"
+     }
+    ]
+   },
+   "python": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "root_mandate",
+      "ref": "-"
+     }
+    ],
+    "with_notice": null,
+    "ignored": null,
+    "reason": "no root mandate"
+   },
+   "js": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "root_mandate",
+      "ref": "-"
+     }
+    ],
+    "with_notice": null,
+    "ignored": null,
+    "reason": "no root mandate"
+   },
+   "members_on_named_chain_only": false,
+   "python_today": "match",
+   "js_today": "match",
+   "python_js_agree": true
+  }
+ ]
+}
