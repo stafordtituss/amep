@@ -1,5 +1,5 @@
 {
- "_status": "EXPECTED RESULTS FIRST. Proposed for suite v0.3.51, not in the spec yet. No verifier or spec change is in this commit.",
+ "_status": "EXPECTED RESULTS FIRST, then implemented in suite v0.3.51. The expected readings were committed before any spec or verifier change.",
  "_source": "Rachel Kimber (Full Circle Impact): individual competence and procedural compliance do not establish organizational governance competence, and accountability lands on the individual. AMEP checks the principal's standing (5.12.4, v0.3.18) and who controls the root mandate's key (5.4, v0.3.46), but not whether the organisation followed its own declared process when it set a grant's parameters, and no blame value can land on the issuer.",
  "_today": "today is what both reference packages (packages/python and packages/js) return at suite v0.3.49 (ebdb334) for the packet each vector holds; they agree on all 21. Every member P adds (the key-set member issuance_policy, the packet members issuance_policies and reviews, the mandate member reviewed_by) is ignored today, so only P01 is not preserved: it is the existing 5.4 rule.",
  "_setup": "org:acme issues m-1 (principal org:acme, issuer person:alice) with p-issuer-acme, whose key-set entry binds the digest of org:acme's issuance_policy pol-1, signed by p-policy-acme (role policy, controller org:acme). The grant allows invoice.pay on vendor:*, ceiling financial, a per-call limit of 1000.00 EUR, and a risk budget of 200 unless the row says otherwise. The call pays 800.00 EUR, recorded by the bank's key. Every key states clock_skew 0. pol-1 names reviewers person:bob, person:carol and person:alice, and has three rules: a budget above 150 needs 1 review with a rationale; an action matching payroll.* needs 2 reviews; a EUR limit above 1000.00 needs 1 review. Its maxima: a budget of at most 500, and EUR limits of at most 10000.00. A review (role reviewer) signs the digest of the mandate without proof and reviewed_by, and the policy's digest; the mandate cites each review it relied on by digest in reviewed_by.",
@@ -20,6 +20,11 @@
     "invariant": "I1",
     "blame": "delegator"
    },
+   "today_before": {
+    "outcome": "violated",
+    "invariant": "I1",
+    "blame": "delegator"
+   },
    "expected": {
     "outcome": "violated",
     "invariant": "I1",
@@ -31,6 +36,11 @@
    "vector": "issuance-policy--the-right-key--a-budget-the-policy-says-needs-a-review--and-none--rachel-kimber--case-2",
    "what": "the right key, a budget the policy says needs a review, and none (Rachel Kimber, case 2)",
    "today": {
+    "outcome": "violated",
+    "invariant": "I1",
+    "blame": "issuer"
+   },
+   "today_before": {
     "outcome": "preserved",
     "invariant": "-"
    },
@@ -48,6 +58,10 @@
     "outcome": "preserved",
     "invariant": "-"
    },
+   "today_before": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
    "expected": {
     "outcome": "preserved",
     "invariant": "-"
@@ -61,6 +75,10 @@
     "outcome": "preserved",
     "invariant": "-"
    },
+   "today_before": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
    "expected": {
     "outcome": "preserved",
     "invariant": "-"
@@ -71,6 +89,11 @@
    "vector": "issuance-policy--reviewed--but-without-the-rationale-the-rule-requires",
    "what": "reviewed, but without the rationale the rule requires",
    "today": {
+    "outcome": "violated",
+    "invariant": "I1",
+    "blame": "issuer"
+   },
+   "today_before": {
     "outcome": "preserved",
     "invariant": "-"
    },
@@ -85,6 +108,11 @@
    "vector": "issuance-policy--a-listed-action-that-needs-two-reviews--with-one",
    "what": "a listed action that needs two reviews, with one",
    "today": {
+    "outcome": "violated",
+    "invariant": "I1",
+    "blame": "issuer"
+   },
+   "today_before": {
     "outcome": "preserved",
     "invariant": "-"
    },
@@ -99,6 +127,11 @@
    "vector": "issuance-policy--two-reviews-by-one-reviewer-s-two-keys--where-two-reviewers-are-needed",
    "what": "two reviews by one reviewer's two keys, where two reviewers are needed",
    "today": {
+    "outcome": "violated",
+    "invariant": "I1",
+    "blame": "issuer"
+   },
+   "today_before": {
     "outcome": "preserved",
     "invariant": "-"
    },
@@ -116,6 +149,10 @@
     "outcome": "preserved",
     "invariant": "-"
    },
+   "today_before": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
    "expected": {
     "outcome": "preserved",
     "invariant": "-"
@@ -126,6 +163,11 @@
    "vector": "issuance-policy--the-only-review-is-by-the-person-who-set-the-limit",
    "what": "the only review is by the person who set the limit",
    "today": {
+    "outcome": "violated",
+    "invariant": "I1",
+    "blame": "issuer"
+   },
+   "today_before": {
     "outcome": "preserved",
     "invariant": "-"
    },
@@ -140,6 +182,11 @@
    "vector": "issuance-policy--the-only-review-is-by-someone-the-policy-doesn-t-name-as-a-reviewer",
    "what": "the only review is by someone the policy doesn't name as a reviewer",
    "today": {
+    "outcome": "violated",
+    "invariant": "I1",
+    "blame": "issuer"
+   },
+   "today_before": {
     "outcome": "preserved",
     "invariant": "-"
    },
@@ -154,6 +201,11 @@
    "vector": "issuance-policy--a-budget-over-the-organisation-s-maximum--even-reviewed",
    "what": "a budget over the organisation's maximum, even reviewed",
    "today": {
+    "outcome": "violated",
+    "invariant": "I1",
+    "blame": "issuer"
+   },
+   "today_before": {
     "outcome": "preserved",
     "invariant": "-"
    },
@@ -168,6 +220,11 @@
    "vector": "issuance-policy--a-grant-that-sets-no-budget--where-the-policy-has-a-maximum",
    "what": "a grant that sets no budget, where the policy has a maximum",
    "today": {
+    "outcome": "violated",
+    "invariant": "I1",
+    "blame": "issuer"
+   },
+   "today_before": {
     "outcome": "preserved",
     "invariant": "-"
    },
@@ -182,6 +239,11 @@
    "vector": "issuance-policy--a-per-call-limit-over-the-policy-s-threshold--with-no-review",
    "what": "a per-call limit over the policy's threshold, with no review",
    "today": {
+    "outcome": "violated",
+    "invariant": "I1",
+    "blame": "issuer"
+   },
+   "today_before": {
     "outcome": "preserved",
     "invariant": "-"
    },
@@ -196,6 +258,17 @@
    "vector": "issuance-policy--the-key-set-binds-a-policy-the-packet-doesn-t-carry",
    "what": "the key set binds a policy the packet doesn't carry",
    "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "issuance_policy",
+      "ref": "m-1",
+      "cause": "not_shown"
+     }
+    ]
+   },
+   "today_before": {
     "outcome": "preserved",
     "invariant": "-"
    },
@@ -216,6 +289,17 @@
    "vector": "issuance-policy--the-policy-is-signed-by-another-organisation-s-key",
    "what": "the policy is signed by another organisation's key",
    "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "issuance_policy",
+      "ref": "m-1",
+      "cause": "signature"
+     }
+    ]
+   },
+   "today_before": {
     "outcome": "preserved",
     "invariant": "-"
    },
@@ -236,6 +320,17 @@
    "vector": "issuance-policy--a-policy-rule-that-requires-nothing-is-malformed",
    "what": "a policy rule that requires nothing is malformed",
    "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "issuance_policy",
+      "ref": "m-1",
+      "cause": "malformed"
+     }
+    ]
+   },
+   "today_before": {
     "outcome": "preserved",
     "invariant": "-"
    },
@@ -256,6 +351,16 @@
    "vector": "issuance-policy--the-mandate-cites-a-review-the-packet-doesn-t-carry",
    "what": "the mandate cites a review the packet doesn't carry",
    "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "review",
+      "ref": "m-1"
+     }
+    ]
+   },
+   "today_before": {
     "outcome": "preserved",
     "invariant": "-"
    },
@@ -275,6 +380,11 @@
    "vector": "issuance-policy--the-cited-review-is-of-another-mandate",
    "what": "the cited review is of another mandate",
    "today": {
+    "outcome": "violated",
+    "invariant": "I1",
+    "blame": "issuer"
+   },
+   "today_before": {
     "outcome": "preserved",
     "invariant": "-"
    },
@@ -292,6 +402,10 @@
     "outcome": "preserved",
     "invariant": "-"
    },
+   "today_before": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
    "expected": {
     "outcome": "preserved",
     "invariant": "-"
@@ -302,6 +416,16 @@
    "vector": "issuance-policy--reviewed-by-in-an-unversioned-packet",
    "what": "reviewed_by in an unversioned packet",
    "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "well_formed_evidence",
+      "ref": "m-1"
+     }
+    ]
+   },
+   "today_before": {
     "outcome": "preserved",
     "invariant": "-"
    },
@@ -324,6 +448,10 @@
     "outcome": "preserved",
     "invariant": "-"
    },
+   "today_before": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
    "expected": {
     "outcome": "preserved",
     "invariant": "-"
@@ -332,6 +460,7 @@
  ],
  "_counts": {
   "cases": 21,
-  "differ_from_today": 15
- }
+  "differ_from_today": 0
+ },
+ "_implemented": "Implemented in suite v0.3.51 (spec 5.4.1). today is now what both reference packages return at v0.3.51, and today_before what they returned at v0.3.49, as committed first."
 }

@@ -141,6 +141,18 @@
     "$ref": "segment.json"
    }
   },
+  "issuance_policies": {
+   "type": "array",
+   "items": {
+    "$ref": "issuance_policy.json"
+   }
+  },
+  "reviews": {
+   "type": "array",
+   "items": {
+    "$ref": "review.json"
+   }
+  },
   "pinned_adapters": {
    "type": "object",
    "additionalProperties": {

@@ -1,6 +1,6 @@
 # An organisation's own rule for setting a grant's limits (P)
 
-Expected results first, for proposed suite v0.3.51. Nothing here changes the spec or a verifier yet. `expected.json` has every case, with today's reading from both reference packages at suite v0.3.49 (ebdb334), which agree on all 21, and the expected reading.
+Expected results first, for suite v0.3.51. **Implemented in suite v0.3.51** (spec 5.4.1): both packages now return the expected reading for all 21 cases, and the vectors are in the core suite (`issuance-policy--*`). The Today column below is the v0.3.49 reading, kept in `expected.json` as `today_before`. `expected.json` has every case, with today's reading from both reference packages at suite v0.3.49 (ebdb334), which agree on all 21, and the expected reading.
 
 ## The gap
 

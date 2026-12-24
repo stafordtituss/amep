@@ -1406,5 +1406,161 @@
    "timestamp"
   ],
   "operator": "op:o-approver.example"
+ },
+ "p-issuer-acme": {
+  "kid": "p-issuer-acme",
+  "alg": "Ed25519",
+  "x": "857c192bf3791be23c90cd86ac2a04b70bd198eda6d02d9f766dd0450b99d3d3",
+  "roles": [
+   "issuer"
+  ],
+  "controller": "org:acme",
+  "operator": "op:acme.example",
+  "clock_skew": 0,
+  "issuance_policy": "0085a54f436cfed0591e820d08c149aa1bc28bebfdc552ba6bbfa954abb212c5"
+ },
+ "p-issuer-acme-unbound": {
+  "kid": "p-issuer-acme-unbound",
+  "alg": "Ed25519",
+  "x": "509e8fa8b68b42c214d2defe490e34337f28dbf53e72068b8ee70697fbb1d068",
+  "roles": [
+   "issuer"
+  ],
+  "controller": "org:acme",
+  "operator": "op:acme.example",
+  "clock_skew": 0
+ },
+ "p-issuer-acme-malformed": {
+  "kid": "p-issuer-acme-malformed",
+  "alg": "Ed25519",
+  "x": "5ef8d7e91e459f2578abed61208073dc4c58236dfbde969a33f68a2278bf1182",
+  "roles": [
+   "issuer"
+  ],
+  "controller": "org:acme",
+  "operator": "op:acme.example",
+  "clock_skew": 0,
+  "issuance_policy": "ca40e221fd9c41d0d5dfdc87dfbda647133da02f2d7cafc41c2bdf0dfdfa625b"
+ },
+ "p-issuer-acme-foreign-policy": {
+  "kid": "p-issuer-acme-foreign-policy",
+  "alg": "Ed25519",
+  "x": "74bf281e687a92d2138e502d9aa8213a594a17c011aa76ee2027770555ab5669",
+  "roles": [
+   "issuer"
+  ],
+  "controller": "org:acme",
+  "operator": "op:acme.example",
+  "clock_skew": 0,
+  "issuance_policy": "e02c9fee1af981090517a5060df2a9e8b46e8db3a1b2a167ddfdfa7d9b95abed"
+ },
+ "p-issuer-outsider": {
+  "kid": "p-issuer-outsider",
+  "alg": "Ed25519",
+  "x": "1d551aaeb0680c273dc14992222dd2a720058ba926d065bc4de7d0ff5269752f",
+  "roles": [
+   "issuer"
+  ],
+  "controller": "person:mallory",
+  "operator": "op:acme.example",
+  "clock_skew": 0,
+  "issuance_policy": "0085a54f436cfed0591e820d08c149aa1bc28bebfdc552ba6bbfa954abb212c5"
+ },
+ "p-policy-acme": {
+  "kid": "p-policy-acme",
+  "alg": "Ed25519",
+  "x": "3c48a4611e054c60208cfb9e0f4d0a9b4f469fabfc9dad8c317931113fdb065d",
+  "roles": [
+   "policy"
+  ],
+  "controller": "org:acme",
+  "operator": "op:acme.example",
+  "clock_skew": 0
+ },
+ "p-policy-other": {
+  "kid": "p-policy-other",
+  "alg": "Ed25519",
+  "x": "7b0006e2059aeacdd7a9f7cc00cbe51928d118f42549af974188f8ad48957003",
+  "roles": [
+   "policy"
+  ],
+  "controller": "org:other",
+  "operator": "op:other.example",
+  "clock_skew": 0
+ },
+ "p-reviewer-bob": {
+  "kid": "p-reviewer-bob",
+  "alg": "Ed25519",
+  "x": "819472f5a20459b46c2bc0a31cfa806abd5b116eca774f99ed1f2fb607d80451",
+  "roles": [
+   "reviewer"
+  ],
+  "controller": "person:bob",
+  "operator": "op:acme.example",
+  "clock_skew": 0
+ },
+ "p-reviewer-bob-2": {
+  "kid": "p-reviewer-bob-2",
+  "alg": "Ed25519",
+  "x": "643d71db8e22c35ef7a896472779d96deaf765af0460ab763e0804fa3c6a9193",
+  "roles": [
+   "reviewer"
+  ],
+  "controller": "person:bob",
+  "operator": "op:acme.example",
+  "clock_skew": 0
+ },
+ "p-reviewer-carol": {
+  "kid": "p-reviewer-carol",
+  "alg": "Ed25519",
+  "x": "05b9cf2a12c55151ca83aa79dd6054c36a9e5e09dccf7c59cd80f49c85986117",
+  "roles": [
+   "reviewer"
+  ],
+  "controller": "person:carol",
+  "operator": "op:acme.example",
+  "clock_skew": 0
+ },
+ "p-reviewer-alice": {
+  "kid": "p-reviewer-alice",
+  "alg": "Ed25519",
+  "x": "190296a09fb527801c5f422475237a0cf4eb2b0db075cdeda1e4b123200ae1e0",
+  "roles": [
+   "reviewer"
+  ],
+  "controller": "person:alice",
+  "operator": "op:acme.example",
+  "clock_skew": 0
+ },
+ "p-reviewer-eve": {
+  "kid": "p-reviewer-eve",
+  "alg": "Ed25519",
+  "x": "691e045a09d91a757cfb0cedee4e544573ea77f8052f54be72d13fedff3cd67c",
+  "roles": [
+   "reviewer"
+  ],
+  "controller": "person:eve",
+  "operator": "op:acme.example",
+  "clock_skew": 0
+ },
+ "p-host": {
+  "kid": "p-host",
+  "alg": "Ed25519",
+  "x": "eb86e9c089e2bacefebd727ea290923b2a5dfb7925126bda8d2dbe5e671321ca",
+  "roles": [
+   "host"
+  ],
+  "operator": "op:agent.example",
+  "clock_skew": 0
+ },
+ "p-bank": {
+  "kid": "p-bank",
+  "alg": "Ed25519",
+  "x": "7fd47138e8acaf32c681cbc0b8ccfccd221669d636c8a03aa66befa6cc8d8e65",
+  "roles": [
+   "observer"
+  ],
+  "operator": "op:bank.example",
+  "clock_skew": 0
  }
 }
