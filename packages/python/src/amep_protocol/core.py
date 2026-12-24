@@ -3531,6 +3531,14 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
     pinned = packet.get("pinned_adapters", {})
     _check(bool(pinned) and pinned.get(interp.get("adapter")) != interp.get("version"), "unresolved", "I3", "adapter revision not approved (pin mismatch)", need="interpretation_pin", ref=ref_or_dash(inv.get("interpretation_ref")))
     # 5. attenuation
+    if ctx["v03"] and chain:
+        # spec 5.4 (v0.3.46), from AMEP's reading of ADAE's DEL-005 (root issuer substitution): where the key set names the
+        # controller of the key that signed the root mandate, that controller must be the mandate's principal. Otherwise
+        # the mandate grants a principal's authority its signer doesn't hold. Not checked where no controller is named,
+        # as for spec 5.5 rule 1.
+        ctl = ctx["controller_of"](chain[0])
+        _check(ctl is not None and chain[0].get("principal") != ctl, "violated", "I1",
+               f"{chain[0]['id']}: names principal {chain[0].get('principal')}, but is signed by a key of {ctl}", blame="delegator")
     for p, c in zip(chain, chain[1:]):
         ok, why = narrower(c["claims"], p["claims"], ctx["v03"])
         _check(not ok, "violated", "I1", f"{c['id']}: {why}", blame="delegator")
@@ -3544,6 +3552,13 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
             allowed = {holder, chain[0].get("principal"), chain[0].get("issuer")}
             _check(holder is not None and ctl is not None and ctl not in allowed, "violated", "I1",
                    f"{c['id']}: signed by {ctl}, who holds neither {p['id']} nor the root mandate", blame="delegator")
+    if ctx["v03"]:
+        # spec 5.5 (v0.3.46), from AMEP's reading of ADAE's DEL-006: a delegation's parent_digest names its exact parent.
+        # One that doesn't match the parent on the chain is a broken link, not just a citation that fails (spec 12.4.1).
+        # After the I1 checks above, so a violation of attenuation still decides.
+        for p, c in zip(chain, chain[1:]):
+            _check("parent_digest" in c and c["parent_digest"] != digest(p), "unresolved", "I7",
+                   f"{c['id']}: parent_digest does not match {p['id']}", need="parent_digest", ref=c["id"])
     if ctx["v03"]:
         # spec 5.5 (v0.3.13), X16: authority issued to one agent is exercised by that agent. Where the node the call cites
         # names its holder and the call names its actor, they must be the same.
