@@ -4484,6 +4484,33 @@ def sequences():
     S.append(("a packet with no invocations still carries its verified withdrawal to the next packet", [
         (only_withdrawal(AL, 8), ("unresolved", "I7"), {}, {}, {}, {"ap-1": "r-1"}),
         (cites(), ("violated", "I8"), {}, {}, {}, {"ap-1": "r-1"})]))
+    # what a packet leaves for the next one (spec 10.7 and 10.7.1, rule 6). The vectors that carry a `state` hand it to the
+    # verifier, so one that reads state and never updates it passes them. In each pair below the last packet is judged after
+    # an earlier one, and then on its own, where it is preserved: the carried state decides, not the packet.
+    def call(n, t, grant=(), claims=()):
+        p = chain()
+        p["mandates"] = [I.sign({**{k: v for k, v in p["mandates"][0].items() if k != "proof"}, **dict(grant)}, v=2)]
+        d = {k: v for k, v in p["delegations"][0].items() if k != "proof"}
+        p["delegations"] = [I.sign({**d, "claims": {**d["claims"], **dict(claims)}}, v=2)]
+        i = H.sign({"id": f"i-{n}", "kind": "invocation", "authority_ref": "d-1", "interpretation_ref": "a-1", "t": t, "declared": decl}, v=2)
+        p.update(invocations=[i], effects=[O.sign({"id": f"e-{n}", "kind": "effect", "invocation": f"i-{n}", "observed_by": "hook:host",
+                                                   "assurance": "L1", "invocation_digest": digest(i), "executed": {**decl, "released": [], "t": t + 1}}, v=2)])
+        return p
+    # each call costs 3 points (spec 9.1), and the delegation's budget is 5
+    first_spend, second_spend = (call(n, t, claims={"budget": 5}) for n, t in ((1, 10), (2, 20)))
+    S.append(("a risk budget spent in one packet is still spent in the next", [
+        (first_spend, ("preserved", "-"), {}, {}), (second_spend, ("violated", "I2"), {}, {})]))
+    S.append(("control: the second packet on its own is within the risk budget", [(second_spend, ("preserved", "-"), {}, {})]))
+    # packet 1 continues the stream from s-0 and carries its successor s-1; packet 2 starts from s-0 again and leaves s-1 out
+    STREAM = "stream:assistant-1"
+    s0 = H.sign({"id": "s-0", "kind": "state", "stream": STREAM, "seq": 0, "state": {}, "t": 0}, v=2)
+    advances, rolled_back = (call(n, t, grant={"state": {"stream": STREAM}}) for n, t in ((1, 10), (2, 20)))
+    s1 = H.sign({"id": "s-1", "kind": "state", "stream": STREAM, "seq": 1, "prev": digest(s0), "packet": digest(canonical_packet(advances)),
+                 "state": {"spent": {"d-1": 3, "m-1": 3}, "approvals_used": {}}, "t": 12}, v=2)
+    advances["states"], rolled_back["states"] = [s0, s1], [s0]
+    S.append(("a stream's head advanced in one packet makes an older start in the next stale", [
+        (advances, ("preserved", "-"), {}, {}), (rolled_back, ("unresolved", "I7"), {}, {})]))
+    S.append(("control: the older start on its own is the stream's head", [(rolled_back, ("preserved", "-"), {}, {})]))
     keys = {s.kid: s.public() for s in (I, H, O)}
     keys[AL.kid] = {**AL.public(), "controller": "user:alice"}
     keys[AM.kid] = {**AM.public(), "controller": "user:mallory"}
