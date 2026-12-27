@@ -25,6 +25,10 @@
   "reason": {
    "type": "string"
   },
+  "restore": {
+   "description": "false withholds the authority to undo that the grant's restore gives (spec 5.12.14, v0.3.58).",
+   "type": "boolean"
+  },
   "precision": {
    "description": "Its stated time is truncated to this many seconds, so it may be up to that much later (spec 5.12.11, v0.3.33).",
    "type": "integer",

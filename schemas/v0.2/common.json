@@ -322,6 +322,38 @@
     "epoch_bound": {
      "description": "Approvals under this grant must say the epoch they were given in (spec 5.12.13, v0.3.57).",
      "type": "boolean"
+    },
+    "restore": {
+     "description": "After a revocation, authority to undo what this grant did before it, and only that (spec 5.12.14, v0.3.58).",
+     "type": "object",
+     "required": [
+      "actions",
+      "window"
+     ],
+     "additionalProperties": false,
+     "properties": {
+      "actions": {
+       "type": "array",
+       "minItems": 1,
+       "items": {
+        "type": "string",
+        "minLength": 1
+       }
+      },
+      "resources": {
+       "type": "array",
+       "minItems": 1,
+       "items": {
+        "type": "string",
+        "minLength": 1
+       }
+      },
+      "window": {
+       "type": "number",
+       "exclusiveMinimum": 0,
+       "maximum": 86400
+      }
+     }
     }
    }
   },

@@ -770,7 +770,9 @@ UNIT = re.compile(r"^[a-z][a-z0-9-]{0,31}:[!-~]{1,128}$")
 _SCALE = 10 ** 18
 MONEY_UNITS = ("iso4217:", "caip19:")
 CLAIM_MEMBERS = {"actions", "resources", "grants", "data", "ceiling", "exp", "nbf", "purpose", "deny_actions", "deny_resources",
-                 "depth", "budget", "limits", "audiences", "approval_order", "epoch_bound"}   # epoch_bound: v0.3.57 (spec 5.12.13)
+                 "depth", "budget", "limits", "audiences", "approval_order", "epoch_bound",   # epoch_bound: v0.3.57 (spec 5.12.13)
+                 "restore"}   # v0.3.58 (spec 5.12.14)
+MAX_RESTORE_WINDOW = 86400   # spec 5.12.14 (v0.3.58): authority to undo outlasts a revocation by at most a day
 LIMIT_MEMBERS = {"unit", "per_effect", "per_call", "per_period", "period", "actions", "counted_by"}
 INTEGER_AMOUNT = re.compile(r"^(0|[1-9][0-9]{0,38})$")
 PERIOD_KEY = re.compile(r"^[1-9][0-9]{0,15}$")
@@ -2736,6 +2738,14 @@ def claim_shape_error(c: dict):
     for m in ("depth", "budget"):
         if m in c and not unsigned_integer(c[m]):
             return f"{m} must be an unsigned integer"
+    if "restore" in c:   # spec 5.12.14 (v0.3.58)
+        r = c["restore"]
+        ok = (isinstance(r, dict) and set(r) <= {"actions", "resources", "window"} and isinstance(r.get("actions"), list) and bool(r["actions"])
+              and all(isinstance(x, str) and x for x in r["actions"])
+              and ("resources" not in r or (isinstance(r["resources"], list) and bool(r["resources"]) and all(isinstance(x, str) and x for x in r["resources"])))
+              and isinstance(r.get("window"), (int, float)) and not isinstance(r.get("window"), bool) and 0 < r["window"] <= MAX_RESTORE_WINDOW)
+        if not ok:
+            return f"restore must be {{actions, resources?, window}}, with a window of more than 0 and at most {MAX_RESTORE_WINDOW} seconds"
     return None
 
 
@@ -4011,6 +4021,40 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
     # agent's. Where the call's own order against a revocation was left open, no blame is assigned.
     call_open = []
 
+    def restore_check(t, timed, rec, r_t):
+        """spec 5.12.14 (v0.3.58), from Venkata Ramanaiah Chintha (W3C public-agent-identity): after a revocation or a suspension,
+        a grant with `restore` leaves its holder authority to undo, and only that: an action the grant's restore lists, that
+        names (`reverses`) an effect of this grant executed before the revocation, on that effect's own target, within the
+        window. Returns ("ok", reversed effect id), ("need", None) for a restore action that names nothing, or None."""
+        if not ctx["v03"] or rec.get("restore") is False:
+            return None
+        rs = [n["claims"].get("restore") for n in chain]
+        if not rs or not all(isinstance(r, dict) for r in rs):
+            return None
+        body = inv["declared"] if timed is inv else (timed.get("executed") or {})
+        act, res = body.get("action"), body.get("resource")
+        if not all(isinstance(act, str) and any(pat_match(act, a) for a in r["actions"]) for r in rs):
+            return None
+        rv = inv.get("reverses")
+        if not isinstance(rv, str):
+            return "need", None
+        if timed is not inv and timed.get("reverses") != rv:
+            return None
+        e0 = next((e for e in effects if isinstance(e, dict) and e.get("id") == rv and vsig(e) and isinstance(e.get("executed"), dict)), None)
+        i0 = next((i for i in packet.get("invocations", []) if isinstance(i, dict) and e0 is not None and i.get("id") == e0.get("invocation")), None)
+        try:
+            done_before = (e0 is not None and i0 is not None and i0.get("authority_ref") == inv.get("authority_ref") and vsig(i0)
+                           and ms(to_time(e0["executed"]["t"])) < ms(r_t) and ms(to_time(i0["t"])) < ms(r_t))
+        except (Malformed, KeyError, TypeError, ValueError):
+            done_before = False
+        if not done_before or res != e0["executed"].get("resource"):
+            return None
+        if not all("resources" not in r or any(pat_match(res, x) for x in r["resources"]) for r in rs):
+            return None
+        if ms(t) > ms(r_t) + ms(min(r["window"] for r in rs)):
+            return None
+        return "ok", rv
+
     def liveness(t, what, timed):
         def i6_blame():
             if timed is inv:
@@ -4116,6 +4160,17 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
                     ctx["windows"].setdefault(rid, {"ref": target, "revoked_at": rec["t"] if why == "ancestor revoked" else rec["ended_at"]
                                                     if why == "status shows the root grantor's standing ended" else rec["since"]
                                                     if why == "status shows the grant suspended" else rec["revoked_at"], "window": w})
+                    continue
+                # spec 5.12.14 (v0.3.58): putting back what this grant did before the revocation, as its restore allows
+                rc = restore_check(t, timed, rec, r_t)
+                if rc is not None and rc[0] == "ok":
+                    ctx["bases"].setdefault(rid, set()).add(f"restore:{rc[1]}")
+                    ctx["notes"].setdefault(rid, f"preserved as a restore: {what} reverses {rc[1]}, done before {target} was revoked")
+                    continue
+                if rc is not None:
+                    if ctx["pending_status"] is None:
+                        ctx["pending_status"] = Stop("unresolved", "I6", f"{why} before {what}, an action {target}'s restore lists, which names no effect "
+                                                     "it reverses: whether it puts back what the grant did is not established", need="reverses", ref=rid)
                     continue
                 if held:
                     continue

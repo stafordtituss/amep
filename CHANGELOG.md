@@ -3,6 +3,15 @@
 Specification drafts, conformance-suite versions and package versions are listed together. Package versions follow PEP 440 (Python) and SemVer (npm).
 
 
+## Putting things back after a revocation (suite v0.3.58, unreleased)
+
+From Venkata Ramanaiah Chintha's use case for agents that change live networks (W3C public-agent-identity): with revocation terminal, a change half applied when the grant was revoked leaves no one clearly authorized to reverse it, and the change agent's own rollback read `violated` (I6). Thanks to Venkata. The expected results were committed first, in `interop/restore-after-revocation`. Built on suite v0.3.57 (suspension and epochs). Proposed as v0.3.52, which other open work has taken.
+
+- **Spec 5.12.14 (new).** A grant may carry `restore: {actions, resources?, window}` in its claims (failing closed in older verifiers). After a revocation or a suspension, an action every node's restore lists, by a call that names in `reverses` an effect of the same authority executed before the revocation, on that effect's own target, within the window, is `preserved`, basis `restore:<effect id>`. Anything else is `violated` (I6) as before; a restore action naming nothing is `unresolved` (I6), need `reverses`; a revocation with `restore: false` withholds it.
+- **Both packages and both reference verifiers.** Schemas and CDDL gain the new members.
+- **Suite v0.3.58:** 1037 core vectors (255 positive, 782 must-reject), 9 new (`restore--*`), one deliberately schema-invalid (99 now). **No existing vector changes outcome, invariant, blame, gap or reason.**
+- **Regenerated:** Appendix B, the site, the browser page, the MCP bundle, and `interop/verdict-record/`.
+
 ## Suspension and epochs (suite v0.3.57, unreleased)
 
 From mapping nmatt1's OSSF January corpus (paymnts-trail-head-conformance), row `jan27-unseen-suspension`: statuses at 09:00 and 09:45 both said "not revoked", with a suspension and a reinstatement between them that changed the grant's epoch, and AMEP read the action `preserved`. Thanks to nmatt1. The expected results were committed first, in `interop/suspension-epochs`. Built on suite v0.3.54 (verifier-correctness-core). Proposed as v0.3.51, which main has since used.

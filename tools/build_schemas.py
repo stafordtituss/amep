@@ -78,7 +78,12 @@ schemas["common"] = {
                                   "audiences": {"description": "Services the authority may be exercised at; absent means any (spec 5.3, v0.3.2).",
                                                 "type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
                                   "approval_order": {"description": "witnessed: an approval counts only where a party other than the approver shows it existed before the call (spec 5.10.5, v0.3.49).", "const": "witnessed"},
-                                  "epoch_bound": {"description": "Approvals under this grant must say the epoch they were given in (spec 5.12.13, v0.3.57).", "type": "boolean"}}},
+                                  "epoch_bound": {"description": "Approvals under this grant must say the epoch they were given in (spec 5.12.13, v0.3.57).", "type": "boolean"},
+                                  "restore": {"description": "After a revocation, authority to undo what this grant did before it, and only that (spec 5.12.14, v0.3.58).",
+                                              "type": "object", "required": ["actions", "window"], "additionalProperties": False,
+                                              "properties": {"actions": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+                                                             "resources": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+                                                             "window": {"type": "number", "exclusiveMinimum": 0, "maximum": 86400}}}}},
         "declared": {"type": "object", "required": ["action", "resource", "effect"], "additionalProperties": False,
                      "properties": {"action": {"type": "string"}, "resource": {"type": "string"}, "effect": {"$ref": "#/$defs/effect_class"},
                                     "scope": {"description": "For a call whose effects are not known in advance: the actions and resources its effects may have (spec 5.8, v0.3.3).",
@@ -198,6 +203,7 @@ schemas["interpretation"] = obj("interpretation", "AdapterInterpretation (spec 5
     "adapter": {"type": "string"}, "version": {"type": "string"}, "integrity_hash": {"type": "string"}, "proof": ref("proof")}, "interpretation")
 schemas["invocation"] = obj("invocation", "Invocation (spec 5.8). Signed by role host.", ["id", "authority_ref", "interpretation_ref", "t", "declared"], {
     "id": ref("ref"), "authority_ref": ref("ref"), "interpretation_ref": ref("ref"), "intent_ref": ref("ref"), "approval_ref": ref("ref"),
+    "reverses": {"description": "The effect this call, or this receipt, puts back after a revocation, as its grant's restore allows (spec 5.12.14, v0.3.58).", "$ref": C + "ref"},
     "t": ref("time"), "actor": {"type": "string"}, "declared": ref("declared"), "mediated": ref("executed_body"),
     "influenced_by": {"type": "array", "items": ref("ref")}, "principal_confirmed": {"type": "boolean"},
     "derived_from": {"type": "array", "items": ref("ref")},
@@ -220,6 +226,7 @@ schemas["invocation"] = obj("invocation", "Invocation (spec 5.8). Signed by role
     "proof": ref("proof")}, "invocation")
 schemas["effect"] = obj("effect", "ExecutedEffectReceipt (spec 5.9). Signed by role observer.", ["id", "invocation", "observed_by", "assurance", "executed"], {
     "id": ref("ref"), "invocation": ref("ref"), "observed_by": {"type": "string"}, "assurance": ref("assurance"),
+    "reverses": {"description": "The effect this call, or this receipt, puts back after a revocation, as its grant's restore allows (spec 5.12.14, v0.3.58).", "$ref": C + "ref"},
     "executed": ref("executed_body"), "backend_receipt": {},
     "retention": {"description": "The commitment to keep this record's evidence until a time, by a custodian (spec 10.9, v0.3.34).", "type": "object", "additionalProperties": False, "required": ["until", "by"], "properties": {"until": ref("time"), "by": {"type": "string", "minLength": 1}}}, "invocation_digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"}, "approval_digest": {"description": "The digest of the approval the server saw with the call (spec 5.10.5, v0.3.49).", "type": "string", "pattern": "^[0-9a-f]{64}$"}, "source": ref("source"),
     "decision_ref": {"description": "The gate decision under which the resource executed the call (spec 5.13.2, v0.3.24).", "type": "string"},
@@ -285,6 +292,7 @@ schemas["finding"] = obj("finding", "ContentFinding (spec 5.11). Counts as trust
     "proof": ref("proof")}, "finding")
 schemas["revocation"] = obj("revocation", "Revocation (spec 5.12). Signed by role issuer; unsigned revocations on a chain make it unresolved. Its target may be an approval (a withdrawal, spec 5.10.2, v0.3.28), which the approver's own key may sign.", ["target", "t"], {
     "id": ref("ref"), "target": ref("ref"), "t": ref("time"), "reason": {"type": "string"},
+    "restore": {"description": "false withholds the authority to undo that the grant's restore gives (spec 5.12.14, v0.3.58).", "type": "boolean"},
     "precision": {"description": "Its stated time is truncated to this many seconds, so it may be up to that much later (spec 5.12.11, v0.3.33).", "type": "integer", "minimum": 1, "maximum": 86400},
     "fresh": {"description": "Digest of a beacon round or timestamp this record commits to: it was made no earlier than that time (spec 5.12.8, v0.3.25).", "type": "string", "pattern": "^[0-9a-f]{64}$"},
     "signer": {"description": "The group that signs this record as a body, with proofs (spec 12.5.2, v0.3.23).", "type": "string"},

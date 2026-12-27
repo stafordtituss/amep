@@ -77,6 +77,7 @@ claims = {
   ? audiences: [+ tstr .size (1..256)]         ; services the authority may be exercised at (spec 5.3; v0.3.2)
   ? approval_order: "witnessed"                ; v0.3.49: an approval's order shown by a party other than its approver (spec 5.10.5)
   ? epoch_bound: bool                          ; v0.3.57: approvals must say their epoch (spec 5.12.13)
+  ? restore: { actions: [+ tstr], ? resources: [+ tstr], window: number }   ; v0.3.58: authority to undo after a revocation (spec 5.12.14)
   * extension-key => any
 }
 
@@ -188,6 +189,7 @@ interpretation = {                             ; [host]
 
 invocation = {                                 ; [host]
   id: ref, kind: "invocation"
+  ? reverses: ref                              ; v0.3.58: the effect this call puts back (spec 5.12.14)
   authority_ref: ref
   ? results_received: { + ref => hex-digest }  ; v0.3.34: results acted on, as received (spec 5.14.2)
   ? authority_digest: hex-digest               ; v0.3.22: a citation of the exact grant relied on (spec 12.4.1)
@@ -218,6 +220,7 @@ invocation = {                                 ; [host]
 
 executed-effect = {                            ; [observer]
   id: ref, kind: "effect"
+  ? reverses: ref                              ; v0.3.58: the effect this receipt's effect puts back (spec 5.12.14)
   ? retention: { until: amep-time, by: tstr .size (1..1024) }   ; v0.3.34 (spec 10.9)
   invocation: ref
   observed_by: tstr
@@ -320,6 +323,7 @@ approval = {                                   ; [approver]
 revocation = {                                 ; [issuer]; target may be an approval, signed by its approver (spec 5.10.2, v0.3.28)
   ? id: ref, kind: "revocation"
   target: ref
+  ? restore: false                             ; v0.3.58: withholds the grant's restore (spec 5.12.14)
   t: amep-time
   ? reason: tstr
   ? precision: 1..86400                        ; v0.3.33: its time is truncated to this many seconds (spec 5.12.11)
