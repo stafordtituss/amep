@@ -24,8 +24,8 @@ identifiers:
     description: "Paper: AMEP: Verifiable Evidence That Agent Actions Stayed Within Delegated Authority (Preprints.org)"
 repository-code: "https://github.com/stafordtituss/amep"
 url: "https://stafordtituss.github.io/amep/"
-version: "suite v0.3.24 (packages 0.3.9)"
-date-released: "2026-12-08"
+version: "suite v0.3.51 (packages 0.3.10)"
+date-released: "2026-12-27"
 license:
   - Apache-2.0
 keywords:
