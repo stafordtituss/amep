@@ -1,0 +1,111 @@
+{
+ "_status": "EXPECTED RESULTS FIRST. Proposed for suite v0.3.60, the core rule interop/ap2/README.md proposes (#269). No spec text, verifier or vector change is in this commit.",
+ "_source": "VoiceScapee's and taheri-h's reference-form cases on google-agentic-commerce/AP2#405, and the 'Proposed core rule: a receipt that contradicts itself' in interop/ap2/README.md.",
+ "_today": "both reference packages at suite v0.3.59 (#290); the AP2 rows as interop/ap2/verdicts-reference.json has them.",
+ "_rule": "An invocation MAY carry call_refs, identifiers the executing party may use for the call, each <rule>:<value>. An effect receipt or a call statement MAY carry call_refs its observer signed. In an AMEP 0.3 packet, a verified record bound to the invocation by invocation_digest that carries a call_ref the invocation doesn't list is its observer's own signed contradiction, as two invocations at one seq (10.2.1) and a forked state stream (10.7.1) are its signer's: violated (I7), blamed on the server. Without invocation_digest, a call_ref binds nothing (5.14 rule 2). Where the invocation lists none, a record's call_refs are not compared.",
+ "cases": [
+  {
+   "id": "C1",
+   "what": "An invocation with call_refs [order:A-1]; its receipt, bound by invocation_digest, carries call_refs [order:A-1].",
+   "today": {
+    "outcome": "preserved"
+   },
+   "expected": {
+    "outcome": "preserved"
+   }
+  },
+  {
+   "id": "C2",
+   "what": "As C1, the receipt carries call_refs [order:B-9], which the invocation doesn't list.",
+   "today": {
+    "outcome": "preserved",
+    "note": "call_refs is a member no verifier reads"
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I7",
+    "blame": "server"
+   }
+  },
+  {
+   "id": "C3",
+   "what": "As C2, the receipt with no invocation_digest (bound by its invocation id only).",
+   "today": {
+    "outcome": "preserved"
+   },
+   "expected": {
+    "outcome": "preserved",
+    "why": "without invocation_digest a call_ref binds nothing (spec 5.14 rule 2, as p4-06 in interop/cosai-ws4-pattern4 reads)"
+   }
+  },
+  {
+   "id": "C4",
+   "what": "A call statement bound by invocation_digest, disposition completed, carrying a call_ref the invocation doesn't list.",
+   "today": {
+    "outcome": "preserved"
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I7",
+    "blame": "server"
+   }
+  },
+  {
+   "id": "C5",
+   "what": "An invocation whose call_refs is a string, not a list.",
+   "today": {
+    "outcome": "preserved"
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "need": "well_formed_evidence"
+   }
+  },
+  {
+   "id": "C6",
+   "what": "As C2, in an unversioned packet.",
+   "today": {
+    "outcome": "preserved"
+   },
+   "expected": {
+    "outcome": "preserved",
+    "why": "call_refs is an AMEP 0.3 member"
+   }
+  },
+  {
+   "id": "A1",
+   "what": "interop/ap2 verdicts-reference.json, ref-declared-mismatch payment 1: the receipt tagged closed_jwt, its value this closed mandate's closed_presentation reference.",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "need": "receipt"
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I7",
+    "blame": "server"
+   }
+  },
+  {
+   "id": "A2",
+   "what": "interop/ap2 verdicts-reference.json, ref-anchored-id-mismatch payment 1: the reference binds this closed mandate, the receipt names another transaction_id.",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "need": "receipt"
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I7",
+    "blame": "server"
+   }
+  },
+  {
+   "id": "A3",
+   "what": "Every other row of interop/ap2/verdicts-reference.json, and every row of verdicts.json, verdicts-checkout.json and verdicts-amount.json (the 33 pinned payments among them).",
+   "today": "as committed",
+   "expected": "byte for byte unchanged: the importer adds call_refs only where a receipt is tagged or names a transaction_id, and no pinned receipt does"
+  }
+ ]
+}
