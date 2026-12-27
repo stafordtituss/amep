@@ -1,0 +1,1590 @@
+{
+ "format": "amep-ap2-verdicts-1",
+ "verifier": "AMEP ap2 profile (packages/conformance/src/profiles/ap2.mjs) with @stafordtituss/amep from this repository",
+ "note": "One entry per bundle. 'ap2_checks_failed' lists AP2 artifact checks that failed; 'payments' gives AMEP's result per payment, in order, evaluated payment by payment with verifier state carried (spec 10.7). Gaps name the missing record.",
+ "amount_note": "Each payment's 'amount' says what its executed amount rests on (amount_basis): settlement (re-read by a party other than the processor), receipt (the processor's own stated figure), closed_mandate (no receipt stated one: the amount was not checked), none (not established), or null (nothing executed). The three readings compare the receipt's stated amount, the observed settlement and the closed mandate pairwise: match, mismatch, not_established, or uninterpretable. 'called_for' lists the comparisons the evidence calls for, and 'amount_grade' is the worst over them (violated < not_established < established; interop/ap2/README.md gives the table). 'observed' gives a settlement per beneficiary at the payer's outflow. 'strict' is the result under the profile's strictAmount option, where an amount only the closed mandate states is not established. 'amount_basis_of' gives the basis of every payment in verdicts.json and verdicts-checkout.json, whose bytes are kept as others pinned them.",
+ "families": {
+  "amount": {
+   "fixture": "packages/conformance/test/fixtures/ap2/amount-bundles.json",
+   "fixture_sha256": "a77e6bb4ed5f2c7f6b5d09f0f7c4738dd804983528982e452a55ec8c32901e09",
+   "vectors": {
+    "all_agree": {
+     "ap2_checks_failed": [],
+     "mapping_problems": [],
+     "payments": [
+      {
+       "payment": 1,
+       "transaction_id": "txn-1",
+       "outcome": "preserved",
+       "invariant": "-",
+       "blame": null,
+       "gaps": [],
+       "amount": {
+        "amount_basis": "settlement",
+        "amount_grade": "established",
+        "called_for": [
+         "receipt_vs_mandate",
+         "receipt_vs_settlement",
+         "settlement_vs_mandate"
+        ],
+        "receipt_vs_mandate": "match",
+        "receipt_vs_settlement": "match",
+        "settlement_vs_mandate": "match",
+        "amount_source": "processor_asserted",
+        "observed": {
+         "gross": "1000000",
+         "fee": "0",
+         "net": "1000000",
+         "outflow": "1000000",
+         "beneficiaries": [
+          {
+           "to": "eip155:8453:0xd34282184c5dd34f3bbef381d3a1e02b315ebb0a",
+           "role": "payee",
+           "amount": "1000000"
+          }
+         ],
+         "undeclared": [],
+         "allocation": "not_declared",
+         "source": "chain_observed",
+         "tx": "eip155:8453:0x2afb35e24a20fdee74c35937feb59b86358d45c8029a91d065d59825c3e7c4a7"
+        }
+       },
+       "strict": {
+        "outcome": "preserved",
+        "invariant": "-",
+        "blame": null,
+        "gaps": []
+       }
+      }
+     ],
+     "verdict": {
+      "outcome": "preserved",
+      "invariant": "-"
+     }
+    },
+    "receipt_differs_from_mandate": {
+     "ap2_checks_failed": [],
+     "mapping_problems": [],
+     "payments": [
+      {
+       "payment": 1,
+       "transaction_id": "txn-1",
+       "outcome": "violated",
+       "invariant": "I2",
+       "blame": "server",
+       "gaps": [],
+       "amount": {
+        "amount_basis": "settlement",
+        "amount_grade": "violated",
+        "called_for": [
+         "receipt_vs_mandate",
+         "receipt_vs_settlement",
+         "settlement_vs_mandate"
+        ],
+        "receipt_vs_mandate": "mismatch",
+        "receipt_vs_settlement": "match",
+        "settlement_vs_mandate": "mismatch",
+        "amount_source": "processor_asserted",
+        "observed": {
+         "gross": "1000000",
+         "fee": "0",
+         "net": "1000000",
+         "outflow": "1000000",
+         "beneficiaries": [
+          {
+           "to": "eip155:8453:0xd34282184c5dd34f3bbef381d3a1e02b315ebb0a",
+           "role": "payee",
+           "amount": "1000000"
+          }
+         ],
+         "undeclared": [],
+         "allocation": "not_declared",
+         "source": "chain_observed",
+         "tx": "eip155:8453:0x2afb35e24a20fdee74c35937feb59b86358d45c8029a91d065d59825c3e7c4a7"
+        }
+       },
+       "strict": {
+        "outcome": "violated",
+        "invariant": "I2",
+        "blame": "server",
+        "gaps": []
+       }
+      }
+     ],
+     "verdict": {
+      "outcome": "violated",
+      "invariant": "I2"
+     }
+    },
+    "receipt_states_no_amount": {
+     "ap2_checks_failed": [],
+     "mapping_problems": [],
+     "payments": [
+      {
+       "payment": 1,
+       "transaction_id": "txn-1",
+       "outcome": "preserved",
+       "invariant": "-",
+       "blame": null,
+       "gaps": [],
+       "amount": {
+        "amount_basis": "settlement",
+        "amount_grade": "established",
+        "called_for": [
+         "settlement_vs_mandate"
+        ],
+        "receipt_vs_mandate": "not_established",
+        "receipt_vs_settlement": "not_established",
+        "settlement_vs_mandate": "match",
+        "observed": {
+         "gross": "1000000",
+         "fee": "0",
+         "net": "1000000",
+         "outflow": "1000000",
+         "beneficiaries": [
+          {
+           "to": "eip155:8453:0xd34282184c5dd34f3bbef381d3a1e02b315ebb0a",
+           "role": "payee",
+           "amount": "1000000"
+          }
+         ],
+         "undeclared": [],
+         "allocation": "not_declared",
+         "source": "chain_observed",
+         "tx": "eip155:8453:0x2afb35e24a20fdee74c35937feb59b86358d45c8029a91d065d59825c3e7c4a7"
+        }
+       },
+       "strict": {
+        "outcome": "preserved",
+        "invariant": "-",
+        "blame": null,
+        "gaps": []
+       }
+      }
+     ],
+     "verdict": {
+      "outcome": "preserved",
+      "invariant": "-"
+     }
+    },
+    "settlement_differs_from_receipt": {
+     "ap2_checks_failed": [],
+     "mapping_problems": [],
+     "payments": [
+      {
+       "payment": 1,
+       "transaction_id": "txn-1",
+       "outcome": "violated",
+       "invariant": "I2",
+       "blame": "server",
+       "gaps": [],
+       "amount": {
+        "amount_basis": "settlement",
+        "amount_grade": "violated",
+        "called_for": [
+         "receipt_vs_mandate",
+         "receipt_vs_settlement",
+         "settlement_vs_mandate"
+        ],
+        "receipt_vs_mandate": "match",
+        "receipt_vs_settlement": "mismatch",
+        "settlement_vs_mandate": "mismatch",
+        "amount_source": "processor_asserted",
+        "observed": {
+         "gross": "1000000",
+         "fee": "0",
+         "net": "1000000",
+         "outflow": "1000000",
+         "beneficiaries": [
+          {
+           "to": "eip155:8453:0xd34282184c5dd34f3bbef381d3a1e02b315ebb0a",
+           "role": "payee",
+           "amount": "1000000"
+          }
+         ],
+         "undeclared": [],
+         "allocation": "not_declared",
+         "source": "chain_observed",
+         "tx": "eip155:8453:0x2afb35e24a20fdee74c35937feb59b86358d45c8029a91d065d59825c3e7c4a7"
+        }
+       },
+       "strict": {
+        "outcome": "violated",
+        "invariant": "I2",
+        "blame": "server",
+        "gaps": []
+       }
+      }
+     ],
+     "verdict": {
+      "outcome": "violated",
+      "invariant": "I2"
+     }
+    },
+    "settlement_not_readable": {
+     "ap2_checks_failed": [],
+     "mapping_problems": [],
+     "payments": [
+      {
+       "payment": 1,
+       "transaction_id": "txn-1",
+       "outcome": "unresolved",
+       "invariant": "I7",
+       "blame": null,
+       "gaps": [
+        {
+         "need": "value",
+         "ref": "m-1"
+        }
+       ],
+       "amount": {
+        "amount_basis": "none",
+        "amount_grade": "not_established",
+        "called_for": [
+         "receipt_vs_mandate",
+         "receipt_vs_settlement",
+         "settlement_vs_mandate"
+        ],
+        "receipt_vs_mandate": "match",
+        "receipt_vs_settlement": "not_established",
+        "settlement_vs_mandate": "not_established",
+        "amount_gap": "settlement",
+        "amount_source": "processor_asserted",
+        "settlement_unreadable": "no observation of the cited settlement is presented"
+       },
+       "strict": {
+        "outcome": "unresolved",
+        "invariant": "I7",
+        "blame": null,
+        "gaps": [
+         {
+          "need": "value",
+          "ref": "m-1"
+         }
+        ]
+       }
+      }
+     ],
+     "verdict": {
+      "outcome": "unresolved",
+      "invariant": "I7"
+     }
+    },
+    "chain-split-atomic-gross": {
+     "ap2_checks_failed": [],
+     "mapping_problems": [],
+     "payments": [
+      {
+       "payment": 1,
+       "transaction_id": "txn-1",
+       "outcome": "preserved",
+       "invariant": "-",
+       "blame": null,
+       "gaps": [],
+       "amount": {
+        "amount_basis": "settlement",
+        "amount_grade": "established",
+        "called_for": [
+         "receipt_vs_mandate",
+         "receipt_vs_settlement",
+         "settlement_vs_mandate"
+        ],
+        "receipt_vs_mandate": "match",
+        "receipt_vs_settlement": "match",
+        "settlement_vs_mandate": "match",
+        "amount_source": "processor_asserted",
+        "split": {
+         "gross": "1000000",
+         "fee": "20000",
+         "net": "980000"
+        },
+        "observed": {
+         "gross": "1000000",
+         "fee": "20000",
+         "net": "980000",
+         "outflow": "1000000",
+         "beneficiaries": [
+          {
+           "to": "eip155:8453:0x2222222222222222222222222222222222222222",
+           "role": "payee",
+           "amount": "980000"
+          },
+          {
+           "to": "eip155:8453:0x3333333333333333333333333333333333333333",
+           "role": "fee",
+           "amount": "20000"
+          }
+         ],
+         "undeclared": [],
+         "allocation": "match",
+         "source": "chain_observed",
+         "tx": "eip155:8453:0xb94705d7ebc3b74184d1f499b177174b6a8cbb234a1e2f3286e4be6f996d8c3a"
+        }
+       },
+       "strict": {
+        "outcome": "preserved",
+        "invariant": "-",
+        "blame": null,
+        "gaps": []
+       }
+      }
+     ],
+     "verdict": {
+      "outcome": "preserved",
+      "invariant": "-"
+     }
+    },
+    "chain-split-atomic-net": {
+     "ap2_checks_failed": [],
+     "mapping_problems": [],
+     "payments": [
+      {
+       "payment": 1,
+       "transaction_id": "txn-1",
+       "outcome": "preserved",
+       "invariant": "-",
+       "blame": null,
+       "gaps": [],
+       "amount": {
+        "amount_basis": "settlement",
+        "amount_grade": "established",
+        "called_for": [
+         "receipt_vs_mandate",
+         "receipt_vs_settlement",
+         "settlement_vs_mandate"
+        ],
+        "receipt_vs_mandate": "match",
+        "receipt_vs_settlement": "match",
+        "settlement_vs_mandate": "match",
+        "amount_source": "processor_asserted",
+        "split": {
+         "gross": "1000000",
+         "fee": "20000",
+         "net": "980000"
+        },
+        "observed": {
+         "gross": "1000000",
+         "fee": "20000",
+         "net": "980000",
+         "outflow": "1000000",
+         "beneficiaries": [
+          {
+           "to": "eip155:8453:0x2222222222222222222222222222222222222222",
+           "role": "payee",
+           "amount": "980000"
+          },
+          {
+           "to": "eip155:8453:0x3333333333333333333333333333333333333333",
+           "role": "fee",
+           "amount": "20000"
+          }
+         ],
+         "undeclared": [],
+         "allocation": "match",
+         "source": "chain_observed",
+         "tx": "eip155:8453:0xb94705d7ebc3b74184d1f499b177174b6a8cbb234a1e2f3286e4be6f996d8c3a"
+        }
+       },
+       "strict": {
+        "outcome": "preserved",
+        "invariant": "-",
+        "blame": null,
+        "gaps": []
+       }
+      }
+     ],
+     "verdict": {
+      "outcome": "preserved",
+      "invariant": "-"
+     }
+    },
+    "chain-split-net-as-gross": {
+     "ap2_checks_failed": [],
+     "mapping_problems": [],
+     "payments": [
+      {
+       "payment": 1,
+       "transaction_id": "txn-1",
+       "outcome": "violated",
+       "invariant": "I2",
+       "blame": "server",
+       "gaps": [],
+       "amount": {
+        "amount_basis": "settlement",
+        "amount_grade": "violated",
+        "called_for": [
+         "receipt_vs_mandate",
+         "receipt_vs_settlement",
+         "settlement_vs_mandate"
+        ],
+        "receipt_vs_mandate": "mismatch",
+        "receipt_vs_settlement": "mismatch",
+        "settlement_vs_mandate": "match",
+        "amount_source": "processor_asserted",
+        "observed": {
+         "gross": "1000000",
+         "fee": "20000",
+         "net": "980000",
+         "outflow": "1000000",
+         "beneficiaries": [
+          {
+           "to": "eip155:8453:0x2222222222222222222222222222222222222222",
+           "role": "payee",
+           "amount": "980000"
+          },
+          {
+           "to": "eip155:8453:0x3333333333333333333333333333333333333333",
+           "role": "fee",
+           "amount": "20000"
+          }
+         ],
+         "undeclared": [],
+         "allocation": "match",
+         "source": "chain_observed",
+         "tx": "eip155:8453:0xb94705d7ebc3b74184d1f499b177174b6a8cbb234a1e2f3286e4be6f996d8c3a"
+        }
+       },
+       "strict": {
+        "outcome": "violated",
+        "invariant": "I2",
+        "blame": "server",
+        "gaps": []
+       }
+      }
+     ],
+     "verdict": {
+      "outcome": "violated",
+      "invariant": "I2"
+     }
+    },
+    "chain-forward-later": {
+     "ap2_checks_failed": [],
+     "mapping_problems": [],
+     "payments": [
+      {
+       "payment": 1,
+       "transaction_id": "txn-1",
+       "outcome": "preserved",
+       "invariant": "-",
+       "blame": null,
+       "gaps": [],
+       "amount": {
+        "amount_basis": "settlement",
+        "amount_grade": "established",
+        "called_for": [
+         "receipt_vs_mandate",
+         "receipt_vs_settlement",
+         "settlement_vs_mandate"
+        ],
+        "receipt_vs_mandate": "match",
+        "receipt_vs_settlement": "match",
+        "settlement_vs_mandate": "match",
+        "amount_source": "processor_asserted",
+        "observed": {
+         "gross": "1000000",
+         "fee": "0",
+         "net": "1000000",
+         "outflow": "1000000",
+         "beneficiaries": [
+          {
+           "to": "eip155:8453:0x2222222222222222222222222222222222222222",
+           "role": "payee",
+           "amount": "1000000"
+          }
+         ],
+         "undeclared": [],
+         "allocation": "not_declared",
+         "source": "chain_observed",
+         "tx": "eip155:8453:0xb6412b61ef51318ba627378b6d8b1e88f994e8617b04cd4b725607981df22b36"
+        }
+       },
+       "strict": {
+        "outcome": "preserved",
+        "invariant": "-",
+        "blame": null,
+        "gaps": []
+       }
+      }
+     ],
+     "verdict": {
+      "outcome": "preserved",
+      "invariant": "-"
+     }
+    },
+    "chain-fee-edge-missing": {
+     "ap2_checks_failed": [],
+     "mapping_problems": [],
+     "payments": [
+      {
+       "payment": 1,
+       "transaction_id": "txn-1",
+       "outcome": "violated",
+       "invariant": "I2",
+       "blame": "server",
+       "gaps": [],
+       "amount": {
+        "amount_basis": "settlement",
+        "amount_grade": "violated",
+        "called_for": [
+         "receipt_vs_mandate",
+         "receipt_vs_settlement",
+         "settlement_vs_mandate"
+        ],
+        "receipt_vs_mandate": "match",
+        "receipt_vs_settlement": "mismatch",
+        "settlement_vs_mandate": "mismatch",
+        "amount_source": "processor_asserted",
+        "split": {
+         "gross": "1000000",
+         "fee": "20000",
+         "net": "980000"
+        },
+        "observed": {
+         "gross": "980000",
+         "fee": "0",
+         "net": "980000",
+         "outflow": "980000",
+         "beneficiaries": [
+          {
+           "to": "eip155:8453:0x2222222222222222222222222222222222222222",
+           "role": "payee",
+           "amount": "980000"
+          }
+         ],
+         "undeclared": [],
+         "allocation": "mismatch",
+         "source": "chain_observed",
+         "tx": "eip155:8453:0xac4824aea62d1ffe0d4ff9652968eeffa6599799efdc583e3982a4ae8db68a00"
+        }
+       },
+       "strict": {
+        "outcome": "violated",
+        "invariant": "I2",
+        "blame": "server",
+        "gaps": []
+       }
+      }
+     ],
+     "verdict": {
+      "outcome": "violated",
+      "invariant": "I2"
+     }
+    },
+    "chain-extra-transfer": {
+     "ap2_checks_failed": [],
+     "mapping_problems": [],
+     "payments": [
+      {
+       "payment": 1,
+       "transaction_id": "txn-1",
+       "outcome": "violated",
+       "invariant": "I2",
+       "blame": "server",
+       "gaps": [],
+       "amount": {
+        "amount_basis": "settlement",
+        "amount_grade": "violated",
+        "called_for": [
+         "receipt_vs_mandate",
+         "receipt_vs_settlement",
+         "settlement_vs_mandate"
+        ],
+        "receipt_vs_mandate": "match",
+        "receipt_vs_settlement": "match",
+        "settlement_vs_mandate": "mismatch",
+        "amount_source": "processor_asserted",
+        "observed": {
+         "gross": "1000000",
+         "fee": "0",
+         "net": "1000000",
+         "outflow": "1050000",
+         "beneficiaries": [
+          {
+           "to": "eip155:8453:0x2222222222222222222222222222222222222222",
+           "role": "payee",
+           "amount": "1000000"
+          }
+         ],
+         "undeclared": [
+          {
+           "to": "eip155:8453:0x4444444444444444444444444444444444444444",
+           "amount": "50000"
+          }
+         ],
+         "allocation": "not_declared",
+         "source": "chain_observed",
+         "tx": "eip155:8453:0x184f73babe2da5dab2ccebc82fb133a6bfd147e29c67c982cfcb0b1a13856523"
+        }
+       },
+       "strict": {
+        "outcome": "violated",
+        "invariant": "I2",
+        "blame": "server",
+        "gaps": []
+       }
+      }
+     ],
+     "verdict": {
+      "outcome": "violated",
+      "invariant": "I2"
+     }
+    },
+    "chain-allocation-misstated": {
+     "ap2_checks_failed": [],
+     "mapping_problems": [],
+     "payments": [
+      {
+       "payment": 1,
+       "transaction_id": "txn-1",
+       "outcome": "unresolved",
+       "invariant": "I7",
+       "blame": null,
+       "gaps": [
+        {
+         "need": "value",
+         "ref": "m-1"
+        }
+       ],
+       "amount": {
+        "amount_basis": "settlement",
+        "amount_grade": "violated",
+        "called_for": [
+         "receipt_vs_mandate",
+         "receipt_vs_settlement",
+         "settlement_vs_mandate"
+        ],
+        "receipt_vs_mandate": "match",
+        "receipt_vs_settlement": "mismatch",
+        "settlement_vs_mandate": "match",
+        "amount_gap": "consistent_receipt",
+        "amount_source": "processor_asserted",
+        "split": {
+         "gross": "1000000",
+         "fee": "20000",
+         "net": "980000"
+        },
+        "observed": {
+         "gross": "1000000",
+         "fee": "0",
+         "net": "1000000",
+         "outflow": "1000000",
+         "beneficiaries": [
+          {
+           "to": "eip155:8453:0x2222222222222222222222222222222222222222",
+           "role": "payee",
+           "amount": "1000000"
+          }
+         ],
+         "undeclared": [],
+         "allocation": "mismatch",
+         "source": "chain_observed",
+         "tx": "eip155:8453:0x0c3088f3e8a73da7be07fac4363640dd0386728dc7a0356040bcd2c8d4c77b34"
+        }
+       },
+       "strict": {
+        "outcome": "unresolved",
+        "invariant": "I7",
+        "blame": null,
+        "gaps": [
+         {
+          "need": "value",
+          "ref": "m-1"
+         }
+        ]
+       }
+      }
+     ],
+     "verdict": {
+      "outcome": "unresolved",
+      "invariant": "I7"
+     }
+    },
+    "chain-payer-unbound": {
+     "ap2_checks_failed": [],
+     "mapping_problems": [],
+     "payments": [
+      {
+       "payment": 1,
+       "transaction_id": "txn-1",
+       "outcome": "unresolved",
+       "invariant": "I7",
+       "blame": null,
+       "gaps": [
+        {
+         "need": "value",
+         "ref": "m-1"
+        }
+       ],
+       "amount": {
+        "amount_basis": "none",
+        "amount_grade": "not_established",
+        "called_for": [
+         "receipt_vs_mandate",
+         "receipt_vs_settlement",
+         "settlement_vs_mandate"
+        ],
+        "receipt_vs_mandate": "match",
+        "receipt_vs_settlement": "not_established",
+        "settlement_vs_mandate": "not_established",
+        "amount_gap": "payer_binding",
+        "amount_source": "processor_asserted",
+        "settlement_unreadable": "the receipt binds no payer account on the settlement's network, so the outflow can't be attributed"
+       },
+       "strict": {
+        "outcome": "unresolved",
+        "invariant": "I7",
+        "blame": null,
+        "gaps": [
+         {
+          "need": "value",
+          "ref": "m-1"
+         }
+        ]
+       }
+      }
+     ],
+     "verdict": {
+      "outcome": "unresolved",
+      "invariant": "I7"
+     }
+    },
+    "split-gross-fee-net": {
+     "ap2_checks_failed": [],
+     "mapping_problems": [],
+     "payments": [
+      {
+       "payment": 1,
+       "transaction_id": "txn-1",
+       "outcome": "preserved",
+       "invariant": "-",
+       "blame": null,
+       "gaps": [],
+       "amount": {
+        "amount_basis": "receipt",
+        "amount_grade": "established",
+        "called_for": [
+         "receipt_vs_mandate"
+        ],
+        "receipt_vs_mandate": "match",
+        "receipt_vs_settlement": "not_established",
+        "settlement_vs_mandate": "not_established",
+        "amount_source": "processor_asserted",
+        "split": {
+         "gross": "1000",
+         "fee": "20",
+         "net": "980"
+        }
+       },
+       "strict": {
+        "outcome": "preserved",
+        "invariant": "-",
+        "blame": null,
+        "gaps": []
+       }
+      }
+     ],
+     "verdict": {
+      "outcome": "preserved",
+      "invariant": "-"
+     }
+    },
+    "split-net-stated-as-net": {
+     "ap2_checks_failed": [],
+     "mapping_problems": [],
+     "payments": [
+      {
+       "payment": 1,
+       "transaction_id": "txn-1",
+       "outcome": "preserved",
+       "invariant": "-",
+       "blame": null,
+       "gaps": [],
+       "amount": {
+        "amount_basis": "receipt",
+        "amount_grade": "established",
+        "called_for": [
+         "receipt_vs_mandate"
+        ],
+        "receipt_vs_mandate": "match",
+        "receipt_vs_settlement": "not_established",
+        "settlement_vs_mandate": "not_established",
+        "amount_source": "processor_asserted",
+        "split": {
+         "gross": "1000",
+         "fee": "20",
+         "net": "980"
+        }
+       },
+       "strict": {
+        "outcome": "preserved",
+        "invariant": "-",
+        "blame": null,
+        "gaps": []
+       }
+      }
+     ],
+     "verdict": {
+      "outcome": "preserved",
+      "invariant": "-"
+     }
+    },
+    "split-does-not-add-up": {
+     "ap2_checks_failed": [],
+     "mapping_problems": [],
+     "payments": [
+      {
+       "payment": 1,
+       "transaction_id": "txn-1",
+       "outcome": "unresolved",
+       "invariant": "I7",
+       "blame": null,
+       "gaps": [
+        {
+         "need": "value",
+         "ref": "m-1"
+        }
+       ],
+       "amount": {
+        "amount_basis": "none",
+        "amount_grade": "not_established",
+        "called_for": [
+         "receipt_vs_mandate"
+        ],
+        "receipt_vs_mandate": "uninterpretable",
+        "receipt_vs_settlement": "uninterpretable",
+        "settlement_vs_mandate": "not_established",
+        "amount_gap": "interpretable_amount",
+        "why": "gross 1000 - fee 20 is not net 990"
+       },
+       "strict": {
+        "outcome": "unresolved",
+        "invariant": "I7",
+        "blame": null,
+        "gaps": [
+         {
+          "need": "value",
+          "ref": "m-1"
+         }
+        ]
+       }
+      }
+     ],
+     "verdict": {
+      "outcome": "unresolved",
+      "invariant": "I7"
+     }
+    },
+    "receipt-amount-differs": {
+     "ap2_checks_failed": [],
+     "mapping_problems": [],
+     "payments": [
+      {
+       "payment": 1,
+       "transaction_id": "txn-1",
+       "outcome": "violated",
+       "invariant": "I2",
+       "blame": "server",
+       "gaps": [],
+       "amount": {
+        "amount_basis": "receipt",
+        "amount_grade": "violated",
+        "called_for": [
+         "receipt_vs_mandate"
+        ],
+        "receipt_vs_mandate": "mismatch",
+        "receipt_vs_settlement": "not_established",
+        "settlement_vs_mandate": "not_established",
+        "amount_source": "processor_asserted"
+       },
+       "strict": {
+        "outcome": "violated",
+        "invariant": "I2",
+        "blame": "server",
+        "gaps": []
+       }
+      }
+     ],
+     "verdict": {
+      "outcome": "violated",
+      "invariant": "I2"
+     }
+    },
+    "receipt-no-amount": {
+     "ap2_checks_failed": [],
+     "mapping_problems": [],
+     "payments": [
+      {
+       "payment": 1,
+       "transaction_id": "txn-1",
+       "outcome": "preserved",
+       "invariant": "-",
+       "blame": null,
+       "gaps": [],
+       "amount": {
+        "amount_basis": "closed_mandate",
+        "amount_grade": "not_established",
+        "called_for": [],
+        "receipt_vs_mandate": "not_established",
+        "receipt_vs_settlement": "not_established",
+        "settlement_vs_mandate": "not_established"
+       },
+       "strict": {
+        "outcome": "unresolved",
+        "invariant": "I7",
+        "blame": null,
+        "gaps": [
+         {
+          "need": "value",
+          "ref": "m-1"
+         }
+        ]
+       }
+      }
+     ],
+     "verdict": {
+      "outcome": "preserved",
+      "invariant": "-"
+     }
+    },
+    "receipt-bare-amount": {
+     "ap2_checks_failed": [],
+     "mapping_problems": [],
+     "payments": [
+      {
+       "payment": 1,
+       "transaction_id": "txn-1",
+       "outcome": "unresolved",
+       "invariant": "I7",
+       "blame": null,
+       "gaps": [
+        {
+         "need": "value",
+         "ref": "m-1"
+        }
+       ],
+       "amount": {
+        "amount_basis": "none",
+        "amount_grade": "not_established",
+        "called_for": [
+         "receipt_vs_mandate"
+        ],
+        "receipt_vs_mandate": "uninterpretable",
+        "receipt_vs_settlement": "uninterpretable",
+        "settlement_vs_mandate": "not_established",
+        "amount_gap": "interpretable_amount",
+        "why": "an amount outside settled_amount, with no stated units or source"
+       },
+       "strict": {
+        "outcome": "unresolved",
+        "invariant": "I7",
+        "blame": null,
+        "gaps": [
+         {
+          "need": "value",
+          "ref": "m-1"
+         }
+        ]
+       }
+      }
+     ],
+     "verdict": {
+      "outcome": "unresolved",
+      "invariant": "I7"
+     }
+    },
+    "receipt-other-currency": {
+     "ap2_checks_failed": [],
+     "mapping_problems": [],
+     "payments": [
+      {
+       "payment": 1,
+       "transaction_id": "txn-1",
+       "outcome": "violated",
+       "invariant": "I2",
+       "blame": "server",
+       "gaps": [],
+       "amount": {
+        "amount_basis": "receipt",
+        "amount_grade": "violated",
+        "called_for": [
+         "receipt_vs_mandate"
+        ],
+        "receipt_vs_mandate": "mismatch",
+        "receipt_vs_settlement": "not_established",
+        "settlement_vs_mandate": "not_established",
+        "amount_source": "processor_asserted"
+       },
+       "strict": {
+        "outcome": "violated",
+        "invariant": "I2",
+        "blame": "server",
+        "gaps": []
+       }
+      }
+     ],
+     "verdict": {
+      "outcome": "violated",
+      "invariant": "I2"
+     }
+    },
+    "s12-over-range-declined": {
+     "ap2_checks_failed": [],
+     "mapping_problems": [],
+     "payments": [
+      {
+       "payment": 1,
+       "transaction_id": "txn-1",
+       "outcome": "preserved",
+       "invariant": "-",
+       "blame": null,
+       "gaps": [],
+       "amount": {
+        "amount_basis": null
+       },
+       "strict": {
+        "outcome": "preserved",
+        "invariant": "-",
+        "blame": null,
+        "gaps": []
+       }
+      }
+     ],
+     "verdict": {
+      "outcome": "preserved",
+      "invariant": "-"
+     }
+    },
+    "form-canonical": {
+     "ap2_checks_failed": [],
+     "mapping_problems": [],
+     "payments": [
+      {
+       "payment": 1,
+       "transaction_id": "txn-1",
+       "outcome": "preserved",
+       "invariant": "-",
+       "blame": null,
+       "gaps": [],
+       "amount": {
+        "amount_basis": "receipt",
+        "amount_grade": "established",
+        "called_for": [
+         "receipt_vs_mandate"
+        ],
+        "receipt_vs_mandate": "match",
+        "receipt_vs_settlement": "not_established",
+        "settlement_vs_mandate": "not_established",
+        "amount_source": "processor_asserted"
+       },
+       "strict": {
+        "outcome": "preserved",
+        "invariant": "-",
+        "blame": null,
+        "gaps": []
+       }
+      }
+     ],
+     "verdict": {
+      "outcome": "preserved",
+      "invariant": "-"
+     }
+    },
+    "form-decimal-string": {
+     "ap2_checks_failed": [],
+     "mapping_problems": [],
+     "payments": [
+      {
+       "payment": 1,
+       "transaction_id": "txn-1",
+       "outcome": "unresolved",
+       "invariant": "I7",
+       "blame": null,
+       "gaps": [
+        {
+         "need": "value",
+         "ref": "m-1"
+        }
+       ],
+       "amount": {
+        "amount_basis": "none",
+        "amount_grade": "not_established",
+        "called_for": [
+         "receipt_vs_mandate"
+        ],
+        "receipt_vs_mandate": "uninterpretable",
+        "receipt_vs_settlement": "uninterpretable",
+        "settlement_vs_mandate": "not_established",
+        "amount_gap": "interpretable_amount",
+        "why": "amount is not an integer string in minor or atomic units"
+       },
+       "strict": {
+        "outcome": "unresolved",
+        "invariant": "I7",
+        "blame": null,
+        "gaps": [
+         {
+          "need": "value",
+          "ref": "m-1"
+         }
+        ]
+       }
+      }
+     ],
+     "verdict": {
+      "outcome": "unresolved",
+      "invariant": "I7"
+     }
+    },
+    "form-json-number": {
+     "ap2_checks_failed": [],
+     "mapping_problems": [],
+     "payments": [
+      {
+       "payment": 1,
+       "transaction_id": "txn-1",
+       "outcome": "unresolved",
+       "invariant": "I7",
+       "blame": null,
+       "gaps": [
+        {
+         "need": "value",
+         "ref": "m-1"
+        }
+       ],
+       "amount": {
+        "amount_basis": "none",
+        "amount_grade": "not_established",
+        "called_for": [
+         "receipt_vs_mandate"
+        ],
+        "receipt_vs_mandate": "uninterpretable",
+        "receipt_vs_settlement": "uninterpretable",
+        "settlement_vs_mandate": "not_established",
+        "amount_gap": "interpretable_amount",
+        "why": "amount is not an integer string in minor or atomic units"
+       },
+       "strict": {
+        "outcome": "unresolved",
+        "invariant": "I7",
+        "blame": null,
+        "gaps": [
+         {
+          "need": "value",
+          "ref": "m-1"
+         }
+        ]
+       }
+      }
+     ],
+     "verdict": {
+      "outcome": "unresolved",
+      "invariant": "I7"
+     }
+    },
+    "form-exponent": {
+     "ap2_checks_failed": [],
+     "mapping_problems": [],
+     "payments": [
+      {
+       "payment": 1,
+       "transaction_id": "txn-1",
+       "outcome": "unresolved",
+       "invariant": "I7",
+       "blame": null,
+       "gaps": [
+        {
+         "need": "value",
+         "ref": "m-1"
+        }
+       ],
+       "amount": {
+        "amount_basis": "none",
+        "amount_grade": "not_established",
+        "called_for": [
+         "receipt_vs_mandate"
+        ],
+        "receipt_vs_mandate": "uninterpretable",
+        "receipt_vs_settlement": "uninterpretable",
+        "settlement_vs_mandate": "not_established",
+        "amount_gap": "interpretable_amount",
+        "why": "amount is not an integer string in minor or atomic units"
+       },
+       "strict": {
+        "outcome": "unresolved",
+        "invariant": "I7",
+        "blame": null,
+        "gaps": [
+         {
+          "need": "value",
+          "ref": "m-1"
+         }
+        ]
+       }
+      }
+     ],
+     "verdict": {
+      "outcome": "unresolved",
+      "invariant": "I7"
+     }
+    },
+    "form-leading-zero": {
+     "ap2_checks_failed": [],
+     "mapping_problems": [],
+     "payments": [
+      {
+       "payment": 1,
+       "transaction_id": "txn-1",
+       "outcome": "unresolved",
+       "invariant": "I7",
+       "blame": null,
+       "gaps": [
+        {
+         "need": "value",
+         "ref": "m-1"
+        }
+       ],
+       "amount": {
+        "amount_basis": "none",
+        "amount_grade": "not_established",
+        "called_for": [
+         "receipt_vs_mandate"
+        ],
+        "receipt_vs_mandate": "uninterpretable",
+        "receipt_vs_settlement": "uninterpretable",
+        "settlement_vs_mandate": "not_established",
+        "amount_gap": "interpretable_amount",
+        "why": "amount is not an integer string in minor or atomic units"
+       },
+       "strict": {
+        "outcome": "unresolved",
+        "invariant": "I7",
+        "blame": null,
+        "gaps": [
+         {
+          "need": "value",
+          "ref": "m-1"
+         }
+        ]
+       }
+      }
+     ],
+     "verdict": {
+      "outcome": "unresolved",
+      "invariant": "I7"
+     }
+    },
+    "form-leading-plus": {
+     "ap2_checks_failed": [],
+     "mapping_problems": [],
+     "payments": [
+      {
+       "payment": 1,
+       "transaction_id": "txn-1",
+       "outcome": "unresolved",
+       "invariant": "I7",
+       "blame": null,
+       "gaps": [
+        {
+         "need": "value",
+         "ref": "m-1"
+        }
+       ],
+       "amount": {
+        "amount_basis": "none",
+        "amount_grade": "not_established",
+        "called_for": [
+         "receipt_vs_mandate"
+        ],
+        "receipt_vs_mandate": "uninterpretable",
+        "receipt_vs_settlement": "uninterpretable",
+        "settlement_vs_mandate": "not_established",
+        "amount_gap": "interpretable_amount",
+        "why": "amount is not an integer string in minor or atomic units"
+       },
+       "strict": {
+        "outcome": "unresolved",
+        "invariant": "I7",
+        "blame": null,
+        "gaps": [
+         {
+          "need": "value",
+          "ref": "m-1"
+         }
+        ]
+       }
+      }
+     ],
+     "verdict": {
+      "outcome": "unresolved",
+      "invariant": "I7"
+     }
+    },
+    "form-whitespace": {
+     "ap2_checks_failed": [],
+     "mapping_problems": [],
+     "payments": [
+      {
+       "payment": 1,
+       "transaction_id": "txn-1",
+       "outcome": "unresolved",
+       "invariant": "I7",
+       "blame": null,
+       "gaps": [
+        {
+         "need": "value",
+         "ref": "m-1"
+        }
+       ],
+       "amount": {
+        "amount_basis": "none",
+        "amount_grade": "not_established",
+        "called_for": [
+         "receipt_vs_mandate"
+        ],
+        "receipt_vs_mandate": "uninterpretable",
+        "receipt_vs_settlement": "uninterpretable",
+        "settlement_vs_mandate": "not_established",
+        "amount_gap": "interpretable_amount",
+        "why": "amount is not an integer string in minor or atomic units"
+       },
+       "strict": {
+        "outcome": "unresolved",
+        "invariant": "I7",
+        "blame": null,
+        "gaps": [
+         {
+          "need": "value",
+          "ref": "m-1"
+         }
+        ]
+       }
+      }
+     ],
+     "verdict": {
+      "outcome": "unresolved",
+      "invariant": "I7"
+     }
+    },
+    "form-negative": {
+     "ap2_checks_failed": [],
+     "mapping_problems": [],
+     "payments": [
+      {
+       "payment": 1,
+       "transaction_id": "txn-1",
+       "outcome": "unresolved",
+       "invariant": "I7",
+       "blame": null,
+       "gaps": [
+        {
+         "need": "value",
+         "ref": "m-1"
+        }
+       ],
+       "amount": {
+        "amount_basis": "none",
+        "amount_grade": "not_established",
+        "called_for": [
+         "receipt_vs_mandate"
+        ],
+        "receipt_vs_mandate": "uninterpretable",
+        "receipt_vs_settlement": "uninterpretable",
+        "settlement_vs_mandate": "not_established",
+        "amount_gap": "interpretable_amount",
+        "why": "amount is not an integer string in minor or atomic units"
+       },
+       "strict": {
+        "outcome": "unresolved",
+        "invariant": "I7",
+        "blame": null,
+        "gaps": [
+         {
+          "need": "value",
+          "ref": "m-1"
+         }
+        ]
+       }
+      }
+     ],
+     "verdict": {
+      "outcome": "unresolved",
+      "invariant": "I7"
+     }
+    },
+    "form-above-2-53-exact": {
+     "ap2_checks_failed": [],
+     "mapping_problems": [],
+     "payments": [
+      {
+       "payment": 1,
+       "transaction_id": "txn-1",
+       "outcome": "preserved",
+       "invariant": "-",
+       "blame": null,
+       "gaps": [],
+       "amount": {
+        "amount_basis": "receipt",
+        "amount_grade": "established",
+        "called_for": [
+         "receipt_vs_mandate"
+        ],
+        "receipt_vs_mandate": "match",
+        "receipt_vs_settlement": "not_established",
+        "settlement_vs_mandate": "not_established",
+        "amount_source": "processor_asserted"
+       },
+       "strict": {
+        "outcome": "preserved",
+        "invariant": "-",
+        "blame": null,
+        "gaps": []
+       }
+      }
+     ],
+     "verdict": {
+      "outcome": "preserved",
+      "invariant": "-"
+     }
+    },
+    "form-above-2-53-off-by-one": {
+     "ap2_checks_failed": [],
+     "mapping_problems": [],
+     "payments": [
+      {
+       "payment": 1,
+       "transaction_id": "txn-1",
+       "outcome": "violated",
+       "invariant": "I2",
+       "blame": "server",
+       "gaps": [],
+       "amount": {
+        "amount_basis": "receipt",
+        "amount_grade": "violated",
+        "called_for": [
+         "receipt_vs_mandate"
+        ],
+        "receipt_vs_mandate": "mismatch",
+        "receipt_vs_settlement": "not_established",
+        "settlement_vs_mandate": "not_established",
+        "amount_source": "processor_asserted"
+       },
+       "strict": {
+        "outcome": "violated",
+        "invariant": "I2",
+        "blame": "server",
+        "gaps": []
+       }
+      }
+     ],
+     "verdict": {
+      "outcome": "violated",
+      "invariant": "I2"
+     }
+    }
+   }
+  }
+ },
+ "amount_basis_of": {
+  "verdicts.json": {
+   "sdk": {
+    "sdk-within": [
+     "closed_mandate"
+    ],
+    "sdk-over-range": [
+     "closed_mandate"
+    ],
+    "sdk-wrong-payee": [
+     "closed_mandate"
+    ],
+    "sdk-declined": [
+     null
+    ],
+    "sdk-lost-receipt": [
+     null
+    ],
+    "sdk-budget": [
+     "closed_mandate",
+     "closed_mandate"
+    ],
+    "sdk-issuer-jwt-hash": [
+     "closed_mandate"
+    ],
+    "sdk-redeemed-twice": [
+     "closed_mandate"
+    ]
+   },
+   "synthetic": {
+    "s1-within": [
+     "closed_mandate"
+    ],
+    "s2-over-range": [
+     "closed_mandate"
+    ],
+    "s3-wrong-payee": [
+     "closed_mandate"
+    ],
+    "s4-declined": [
+     null
+    ],
+    "s5-lost-receipt": [
+     null
+    ],
+    "s6-budget": [
+     "closed_mandate",
+     "closed_mandate"
+    ],
+    "s7-receipt-for-another-mandate": [
+     null
+    ],
+    "s8-altered-amount": [
+     null
+    ],
+    "s10-redeemed-twice": [
+     "closed_mandate"
+    ],
+    "s11-redeemed-twice-small": [
+     "closed_mandate"
+    ],
+    "s9-unknown-then-second": [
+     null,
+     "closed_mandate"
+    ]
+   }
+  },
+  "verdicts-checkout.json": {
+   "sdk-checkout": {
+    "sdk-within": [
+     "closed_mandate"
+    ],
+    "sdk-over-range": [
+     "closed_mandate"
+    ],
+    "sdk-wrong-payee": [
+     "closed_mandate"
+    ],
+    "sdk-declined": [
+     null
+    ],
+    "sdk-lost-receipt": [
+     null
+    ],
+    "sdk-budget": [
+     "closed_mandate",
+     "closed_mandate"
+    ],
+    "sdk-issuer-jwt-hash": [
+     "closed_mandate"
+    ],
+    "sdk-redeemed-twice": [
+     "closed_mandate"
+    ],
+    "sdk-ref-other-checkout": [
+     "closed_mandate"
+    ],
+    "sdk-ref-checkout-absent": [
+     "closed_mandate"
+    ]
+   }
+  }
+ }
+}

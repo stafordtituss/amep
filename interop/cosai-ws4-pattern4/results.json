@@ -1,0 +1,401 @@
+{
+ "suite": "cosai-ws4-pattern4",
+ "matched": "8/9",
+ "single_packet_commands": {
+  "python": "python3 -I -c (puts packages/python/src on sys.path) -m amep_protocol.cli verify P --keys keys.json --json; PYTHONPATH with python3 -I is ignored, so the path is set explicitly",
+  "js": "node packages/js/bin/amep-protocol.mjs verify P --keys keys.json --json",
+  "typescript": "node verifier/typescript/amep_verifier.mjs --packet P keys.json"
+ },
+ "conformance_suite": {
+  "python3 -I verifier/python/amep_verifier.py": {
+   "exit": 0,
+   "last_line": "930/930 vectors pass (in memory); 11/11 sequences"
+  },
+  "node packages/js/bin/amep-protocol.mjs check-suite vectors": {
+   "exit": 0,
+   "last_line": "amep 0.3.9 agrees with expected outcomes on 930/930 vectors"
+  },
+  "node verifier/typescript/amep_verifier.mjs": {
+   "exit": 0,
+   "last_line": "node verifier agrees with expected outcomes on 930/930 vectors"
+  }
+ },
+ "cases": [
+  {
+   "id": "p4-01-case1-outcome-unknown",
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "receipt",
+      "ref": "i-1"
+     }
+    ]
+   },
+   "python": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "receipt",
+      "ref": "i-1"
+     }
+    ],
+    "reason": "no executed-effect receipt"
+   },
+   "js": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "receipt",
+      "ref": "i-1"
+     }
+    ],
+    "reason": "no executed-effect receipt"
+   },
+   "typescript": {
+    "output": "i-1\tunresolved\tI7\tno executed-effect receipt\nverdict: unresolved I7",
+    "exit": 1
+   },
+   "exit_codes": {
+    "python": 2,
+    "js": 2
+   },
+   "match": true
+  },
+  {
+   "id": "p4-02-case2-rollback-record",
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gaps": []
+   },
+   "python": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gaps": [],
+    "reason": "nothing executed: storage.example signed a not_executed call statement"
+   },
+   "js": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gaps": [],
+    "reason": "nothing executed: storage.example signed a not_executed call statement"
+   },
+   "typescript": {
+    "output": "i-1\tpreserved\t-\tnothing executed: storage.example signed a not_executed call statement\nverdict: preserved -",
+    "exit": 0
+   },
+   "exit_codes": {
+    "python": 0,
+    "js": 0
+   },
+   "match": true
+  },
+  {
+   "id": "p4-03-control-missing-receipt-only",
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "receipt",
+      "ref": "i-1"
+     }
+    ]
+   },
+   "python": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "receipt",
+      "ref": "i-1"
+     }
+    ],
+    "reason": "no executed-effect receipt"
+   },
+   "js": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "receipt",
+      "ref": "i-1"
+     }
+    ],
+    "reason": "no executed-effect receipt"
+   },
+   "typescript": {
+    "output": "i-1\tunresolved\tI7\tno executed-effect receipt\nverdict: unresolved I7",
+    "exit": 1
+   },
+   "exit_codes": {
+    "python": 2,
+    "js": 2
+   },
+   "match": true
+  },
+  {
+   "id": "p4-04-tamper-rollback-by-agent-side",
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I10",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "independent_observer",
+      "ref": "i-1"
+     }
+    ]
+   },
+   "python": {
+    "outcome": "unresolved",
+    "invariant": "I10",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "independent_observer",
+      "ref": "i-1"
+     }
+    ],
+    "reason": "high-impact call reported not executed only by the actor itself, by a key of the host's own operator, or by the payee"
+   },
+   "js": {
+    "outcome": "unresolved",
+    "invariant": "I10",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "independent_observer",
+      "ref": "i-1"
+     }
+    ],
+    "reason": "high-impact call reported not executed only by the actor itself, by a key of the host's own operator, or by the payee"
+   },
+   "typescript": {
+    "output": "i-1\tunresolved\tI10\thigh-impact call reported not executed only by the actor itself, by a key of the host's own operator, or by the payee\nverdict: unresolved I10",
+    "exit": 1
+   },
+   "exit_codes": {
+    "python": 2,
+    "js": 2
+   },
+   "match": true
+  },
+  {
+   "id": "p4-05-tamper-rollback-signature-fails",
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "call_statement_signature",
+      "ref": "s-svc",
+      "cause": "invalid"
+     }
+    ]
+   },
+   "python": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "call_statement_signature",
+      "ref": "s-svc",
+      "cause": "invalid"
+     }
+    ],
+    "reason": "call statement unsigned or signer lacks the role"
+   },
+   "js": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "call_statement_signature",
+      "ref": "s-svc",
+      "cause": "invalid"
+     }
+    ],
+    "reason": "call statement unsigned or signer lacks the role"
+   },
+   "typescript": {
+    "output": "i-1\tunresolved\tI7\tcall statement unsigned or signer lacks the role\nverdict: unresolved I7",
+    "exit": 1
+   },
+   "exit_codes": {
+    "python": 2,
+    "js": 2
+   },
+   "match": true
+  },
+  {
+   "id": "p4-06-tamper-rollback-of-another-call",
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "call_statement_binding",
+      "ref": "s-svc"
+     }
+    ]
+   },
+   "python": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "call_statement_binding",
+      "ref": "s-svc"
+     }
+    ],
+    "reason": "call statement is bound to a different invocation (invocation_digest mismatch)"
+   },
+   "js": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "call_statement_binding",
+      "ref": "s-svc"
+     }
+    ],
+    "reason": "call statement is bound to a different invocation (invocation_digest mismatch)"
+   },
+   "typescript": {
+    "output": "i-1\tunresolved\tI7\tcall statement is bound to a different invocation (invocation_digest mismatch)\nverdict: unresolved I7",
+    "exit": 1
+   },
+   "exit_codes": {
+    "python": 2,
+    "js": 2
+   },
+   "match": true
+  },
+  {
+   "id": "p4-07-control-write-landed",
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gaps": []
+   },
+   "python": {
+    "outcome": "unresolved",
+    "invariant": "I2",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "ordering",
+      "ref": "m-1"
+     }
+    ],
+    "reason": "effect e-1 is after m-1's nbf only by the default 10s bound between different operators' clocks, which neither key declares: whether it fell inside the validity window is not established"
+   },
+   "js": {
+    "outcome": "unresolved",
+    "invariant": "I2",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "ordering",
+      "ref": "m-1"
+     }
+    ],
+    "reason": "effect e-1 is after m-1's nbf only by the default 10s bound between different operators' clocks, which neither key declares: whether it fell inside the validity window is not established"
+   },
+   "typescript": {
+    "output": "i-1\tunresolved\tI2\teffect e-1 is after m-1's nbf only by the default 10s bound between different operators' clocks, which neither key declares: whether it fell inside the validity window is not established\nverdict: unresolved I2",
+    "exit": 1
+   },
+   "exit_codes": {
+    "python": 2,
+    "js": 2
+   },
+   "match": false
+  },
+  {
+   "id": "p4-08-control-rollback-beside-a-receipt",
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I11",
+    "blame": "server",
+    "gaps": []
+   },
+   "python": {
+    "outcome": "violated",
+    "invariant": "I11",
+    "blame": "server",
+    "gaps": [],
+    "reason": "effect receipts contradict a signed not_executed statement"
+   },
+   "js": {
+    "outcome": "violated",
+    "invariant": "I11",
+    "blame": "server",
+    "gaps": [],
+    "reason": "effect receipts contradict a signed not_executed statement"
+   },
+   "typescript": {
+    "output": "i-1\tviolated\tI11\teffect receipts contradict a signed not_executed statement\nverdict: violated I11",
+    "exit": 1
+   },
+   "exit_codes": {
+    "python": 1,
+    "js": 1
+   },
+   "match": true
+  },
+  {
+   "id": "p4-09-control-write-landed-wide-window",
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gaps": []
+   },
+   "python": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gaps": [],
+    "reason": "continuity preserved"
+   },
+   "js": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gaps": [],
+    "reason": "continuity preserved"
+   },
+   "typescript": {
+    "output": "i-1\tpreserved\t-\tcontinuity preserved\nverdict: preserved -",
+    "exit": 0
+   },
+   "exit_codes": {
+    "python": 0,
+    "js": 0
+   },
+   "match": true
+  }
+ ]
+}
