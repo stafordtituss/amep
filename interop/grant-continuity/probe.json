@@ -133,9 +133,20 @@
    "file": "proposed/gc-05.json",
    "name": "grant continuity: reselect; the reselection is signed by a key without the approver role",
    "expected": {
-    "outcome": "violated",
+    "outcome": "unresolved",
     "invariant": "I8",
-    "blame": "host"
+    "gaps": [
+     {
+      "need": "reselection",
+      "ref": "ap-1"
+     }
+    ],
+    "ignored": [
+     {
+      "ref": "rs-1",
+      "cause": "no_standing"
+     }
+    ]
    },
    "python": {
     "outcome": "preserved",

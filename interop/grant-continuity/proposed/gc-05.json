@@ -3,11 +3,22 @@
  "name": "grant continuity: reselect; the reselection is signed by a key without the approver role",
  "proposed_for": "v0.3.47",
  "expect": {
-  "outcome": "violated",
+  "outcome": "unresolved",
   "invariant": "I8",
-  "blame": "host"
+  "gaps": [
+   {
+    "need": "reselection",
+    "ref": "ap-1"
+   }
+  ],
+  "ignored": [
+   {
+    "ref": "rs-1",
+    "cause": "no_standing"
+   }
+  ]
  },
- "why": "observer-1 has no approver role, so the record is no consent to move, and the call under B has none.",
+ "why": "observer-1 has no approver role, so it has no say over the approval and its record is ignored (no_standing), as in gc-22. The call then reads as gc-08 does, with no reselection in the packet. Read as violated at d193dbc; changed after Laurent Lemonnier's second read at 3d88016: a record from a party without standing must not make the result worse for someone else (the principle of spec 5.10.2 rule 1: a violation must not rest on a party with no say). gc-15 stays violated, because there the host signed the switch itself.",
  "packet": {
   "amep_version": "0.3",
   "mandates": [

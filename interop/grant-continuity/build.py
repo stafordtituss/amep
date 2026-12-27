@@ -172,8 +172,13 @@ ROWS = [
      dict(continuity="reselect", reselection={"signer": ISSUER}), {"outcome": "preserved", "invariant": "-", "reason_contains": "rs-1"},
      "The approver's own key signed the move from A to B, and it is ordered before the effect on one party's clocks."),
     ("gc-05", "reselect; the reselection is signed by a key without the approver role",
-     dict(continuity="reselect", reselection={"signer": OBSERVER}), {"outcome": "violated", "invariant": "I8", "blame": "host"},
-     "observer-1 has no approver role, so the record is no consent to move, and the call under B has none."),
+     dict(continuity="reselect", reselection={"signer": OBSERVER}),
+     {"outcome": "unresolved", "invariant": "I8", "gaps": [gap("reselection", "ap-1")], "ignored": [{"ref": "rs-1", "cause": "no_standing"}]},
+     "observer-1 has no approver role, so it has no say over the approval and its record is ignored (no_standing), as in gc-22. The "
+     "call then reads as gc-08 does, with no reselection in the packet. Read as violated at d193dbc; changed after Laurent "
+     "Lemonnier's second read at 3d88016: a record from a party without standing must not make the result worse for someone else "
+     "(the principle of spec 5.10.2 rule 1: a violation must not rest on a party with no say). gc-15 stays violated, because there "
+     "the host signed the switch itself."),
     ("gc-06", "reselect; the reselection is ordered after the effect",
      dict(continuity="reselect", reselection={"signer": ISSUER, "at": 5}), {"outcome": "violated", "invariant": "I8", "blame": "host"},
      "The move to B is dated 5, after the effect at 4, on keys compared as given: the effect ran under B before any consent to move."),
