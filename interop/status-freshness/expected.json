@@ -1,5 +1,5 @@
 {
- "_status": "EXPECTED RESULTS FIRST, for suite v0.3.56. No spec, verifier or vector change in this commit. today is what both reference packages (packages/python and packages/js) return at aae0cf7 (suite v0.3.49) for the packet each vector will hold; they agree on all 20.",
+ "_status": "EXPECTED RESULTS FIRST, then implemented in suite v0.3.56. The expected readings were committed before any spec or verifier change (b8e9416). today is what both reference packages return at v0.3.56 for each vector, where they agree on all 20 and every one equals expected; today_before is what they returned at aae0cf7 (suite v0.3.49), as committed first.",
  "_source": "Miroslav Milenkovic's payer-side use case on the OpenID AIIM list, 'How old may the authority check be when an agent pays?', with Eshaan Jain, Seunghyun Kim, Francesco Marinoni Moretto and Tejaswi Naidu on the thread. aiim_case names the case of the mapping in README.md each row comes from.",
  "_setup": "A supplier's invoicing agent (i-1, host-1) presents invoice INV-7 at 10:00; the buyer's AP accepts it at 10:00 (e-accept, write_shared) and the buyer's bank releases 1200.00 EUR at 10:30 (e-release, financial), both observed by observer-1. t = 0 is 09:00. Statuses of m-1 are signed by issuer-1, lookup records by host-1. The relying party's bound (F09 to F19) is on the key that signs m-1: lifecycle.status_max_age [{actions: [invoice.*], max_age: 3600}, {actions: [payment.*], effect: financial, max_age: 300}]. reliance.status is the status's digest (none of these statuses has an id).",
  "_rules": {
@@ -17,6 +17,21 @@
    "vector": "status-freshness--a-staple-valid-at-the-call--expired-before-a-later-effect--and-no-status-after-it",
    "what": "a staple valid at the call, expired before a later effect, and no status after it",
    "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "revocation_status",
+      "ref": "m-1",
+      "cause": "stale",
+      "latest_answer": {
+       "as_of": 0,
+       "age": 5400
+      }
+     }
+    ]
+   },
+   "today_before": {
     "outcome": "violated",
     "invariant": "I11",
     "blame": "host"
@@ -44,6 +59,10 @@
    "vector": "status-freshness--a-staple-valid-at-the-call--expired-before-a-later-effect--and-a-status-after-it",
    "what": "a staple valid at the call, expired before a later effect, and a status after it",
    "today": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "today_before": {
     "outcome": "violated",
     "invariant": "I11",
     "blame": "host"
@@ -60,6 +79,21 @@
    "vector": "status-freshness--the-only-answer-is-older-than-the-call",
    "what": "the only answer is older than the call",
    "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "revocation_status",
+      "ref": "m-1",
+      "cause": "stale",
+      "latest_answer": {
+       "as_of": 0,
+       "age": 3600
+      }
+     }
+    ]
+   },
+   "today_before": {
     "outcome": "unresolved",
     "invariant": "I7",
     "gaps": [
@@ -97,6 +131,17 @@
     "gaps": [
      {
       "need": "revocation_status",
+      "ref": "m-1",
+      "cause": "not_recorded"
+     }
+    ]
+   },
+   "today_before": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "revocation_status",
       "ref": "m-1"
      }
     ]
@@ -120,6 +165,22 @@
    "vector": "status-freshness--an-answer-older-than-the-call--then-a-lookup-that-gave-no-answer",
    "what": "an answer older than the call, then a lookup that gave no answer",
    "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "revocation_status",
+      "ref": "m-1",
+      "cause": "not_available",
+      "resolvable_after": 6000,
+      "latest_answer": {
+       "as_of": 0,
+       "age": 3600
+      }
+     }
+    ]
+   },
+   "today_before": {
     "outcome": "unresolved",
     "invariant": "I7",
     "gaps": [
@@ -161,6 +222,21 @@
      {
       "need": "revocation_status",
       "ref": "m-1",
+      "cause": "stale",
+      "latest_answer": {
+       "as_of": 1200,
+       "age": 2400
+      }
+     }
+    ]
+   },
+   "today_before": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "revocation_status",
+      "ref": "m-1",
       "cause": "not_available",
       "resolvable_after": 1200
      }
@@ -192,6 +268,10 @@
     "outcome": "preserved",
     "invariant": "-"
    },
+   "today_before": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
    "expected": {
     "outcome": "preserved",
     "invariant": "-"
@@ -204,6 +284,11 @@
    "vector": "operation-identity--one-invoice-paid-again-to-a-new-destination--the-operation-keyed-on-the-invoice",
    "what": "one invoice paid again to a new destination, the operation keyed on the invoice",
    "today": {
+    "outcome": "violated",
+    "invariant": "I2",
+    "blame": "agent"
+   },
+   "today_before": {
     "outcome": "violated",
     "invariant": "I2",
     "blame": "agent"
@@ -221,6 +306,31 @@
    "vector": "status-max-age--an-invoice-accepted-on-an-hour-old-answer--inside-the-relying-party-s-bound",
    "what": "an invoice accepted on an hour-old answer, inside the relying party's bound",
    "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "basis": [
+     "status_max_age:3600"
+    ],
+    "reliance": {
+     "status": "70fb1422b7945b82e80612a491967d3885e095caf93a0a8fb43255c832027b63",
+     "as_of": 0,
+     "age": 3600,
+     "bound": 3600,
+     "within": true
+    },
+    "gaps": [
+     {
+      "need": "revocation_status",
+      "ref": "m-1",
+      "cause": "stale",
+      "latest_answer": {
+       "as_of": 0,
+       "age": 3600
+      }
+     }
+    ]
+   },
+   "today_before": {
     "outcome": "unresolved",
     "invariant": "I7",
     "gaps": [
@@ -265,6 +375,31 @@
    "today": {
     "outcome": "unresolved",
     "invariant": "I7",
+    "basis": [
+     "status_max_age:300"
+    ],
+    "reliance": {
+     "status": "70fb1422b7945b82e80612a491967d3885e095caf93a0a8fb43255c832027b63",
+     "as_of": 0,
+     "age": 5400,
+     "bound": 300,
+     "within": false
+    },
+    "gaps": [
+     {
+      "need": "revocation_status",
+      "ref": "m-1",
+      "cause": "stale",
+      "latest_answer": {
+       "as_of": 0,
+       "age": 3600
+      }
+     }
+    ]
+   },
+   "today_before": {
+    "outcome": "unresolved",
+    "invariant": "I7",
     "gaps": [
      {
       "need": "revocation_status",
@@ -307,6 +442,31 @@
    "today": {
     "outcome": "unresolved",
     "invariant": "I7",
+    "basis": [
+     "status_max_age:300"
+    ],
+    "reliance": {
+     "status": "48d672c6540d189c0e2f7b4992a2f8ecdaecf26199fb0667ffd264991682d6b9",
+     "as_of": 3480,
+     "age": 120,
+     "bound": 300,
+     "within": true
+    },
+    "gaps": [
+     {
+      "need": "revocation_status",
+      "ref": "m-1",
+      "cause": "stale",
+      "latest_answer": {
+       "as_of": 3480,
+       "age": 120
+      }
+     }
+    ]
+   },
+   "today_before": {
+    "outcome": "unresolved",
+    "invariant": "I7",
     "gaps": [
      {
       "need": "revocation_status",
@@ -347,6 +507,31 @@
    "vector": "status-max-age--an-answer-fresh-for-the-acceptance--past-the-payment-s-bound-at-the-release",
    "what": "an answer fresh for the acceptance, past the payment's bound at the release",
    "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "basis": [
+     "status_max_age:300"
+    ],
+    "reliance": {
+     "status": "d15356b8842e1f583c2bcd5e6cefadd5b7156ca7a13260834cd39957c85f7030",
+     "as_of": 3660,
+     "age": 1740,
+     "bound": 300,
+     "within": false
+    },
+    "gaps": [
+     {
+      "need": "revocation_status",
+      "ref": "m-1",
+      "cause": "stale",
+      "latest_answer": {
+       "as_of": 3660,
+       "age": 1740
+      }
+     }
+    ]
+   },
+   "today_before": {
     "outcome": "unresolved",
     "invariant": "I7",
     "gaps": [
@@ -393,6 +578,11 @@
     "invariant": "I8",
     "blame": "agent"
    },
+   "today_before": {
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "agent"
+   },
    "expected": {
     "outcome": "violated",
     "invariant": "I8",
@@ -410,6 +600,11 @@
     "invariant": "I6",
     "blame": "agent"
    },
+   "today_before": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "agent"
+   },
    "expected": {
     "outcome": "violated",
     "invariant": "I6",
@@ -423,6 +618,21 @@
    "vector": "status-max-age--the-gate-allowed-a-payment-with-no-answer-inside-the-bound",
    "what": "the gate allowed a payment with no answer inside the bound",
    "today": {
+    "outcome": "violated",
+    "invariant": "I11",
+    "blame": "host",
+    "basis": [
+     "status_max_age:300"
+    ],
+    "reliance": {
+     "status": "70fb1422b7945b82e80612a491967d3885e095caf93a0a8fb43255c832027b63",
+     "as_of": 0,
+     "age": 5400,
+     "bound": 300,
+     "within": false
+    }
+   },
+   "today_before": {
     "outcome": "unresolved",
     "invariant": "I7",
     "gaps": [
@@ -455,6 +665,31 @@
    "vector": "status-max-age--the-gate-allowed-a-payment-on-an-answer-inside-the-bound",
    "what": "the gate allowed a payment on an answer inside the bound",
    "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "basis": [
+     "status_max_age:300"
+    ],
+    "reliance": {
+     "status": "b5e34d5f42da625f68950bc8bbaa89d9d4f62fc4a2ff17307fdcf567a79b454f",
+     "as_of": 5280,
+     "age": 120,
+     "bound": 300,
+     "within": true
+    },
+    "gaps": [
+     {
+      "need": "revocation_status",
+      "ref": "m-1",
+      "cause": "stale",
+      "latest_answer": {
+       "as_of": 5280,
+       "age": 120
+      }
+     }
+    ]
+   },
+   "today_before": {
     "outcome": "unresolved",
     "invariant": "I7",
     "gaps": [
@@ -498,6 +733,20 @@
    "what": "a staple inside the bound at the release",
    "today": {
     "outcome": "preserved",
+    "invariant": "-",
+    "basis": [
+     "status_max_age:300"
+    ],
+    "reliance": {
+     "status": "5f24b4254decf3373e28d6d689d733027fc2731e911d29cc7f2bbe8bf4445655",
+     "as_of": 3480,
+     "age": 120,
+     "bound": 300,
+     "within": true
+    }
+   },
+   "today_before": {
+    "outcome": "preserved",
     "invariant": "-"
    },
    "expected": {
@@ -522,6 +771,21 @@
    "vector": "status-max-age--a-day-long-staple--valid-at-the-release-but-past-the-bound--and-the-gate-allowed-it",
    "what": "a day-long staple, valid at the release but past the bound, and the gate allowed it",
    "today": {
+    "outcome": "violated",
+    "invariant": "I11",
+    "blame": "host",
+    "basis": [
+     "status_max_age:300"
+    ],
+    "reliance": {
+     "status": "1622699a64964a4a898c03d492a9f2bb3a7eb589c93997534b3592788c390dcb",
+     "as_of": 0,
+     "age": 5400,
+     "bound": 300,
+     "within": false
+    }
+   },
+   "today_before": {
     "outcome": "preserved",
     "invariant": "-"
    },
@@ -548,6 +812,31 @@
    "vector": "status-max-age--past-the-bound-only-on-the-default-clock-bound-between-two-operators",
    "what": "past the bound only on the default clock bound between two operators",
    "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "basis": [
+     "status_max_age:300"
+    ],
+    "reliance": {
+     "status": "fd089df2a663d0d45543e3411eb4038fd6240c7fd0e6f3266e59e114e94b7869",
+     "as_of": 0,
+     "age": 5400,
+     "bound": 300,
+     "within": null
+    },
+    "gaps": [
+     {
+      "need": "revocation_status",
+      "ref": "m-1",
+      "cause": "stale",
+      "latest_answer": {
+       "as_of": 0,
+       "age": 3600
+      }
+     }
+    ]
+   },
+   "today_before": {
     "outcome": "unresolved",
     "invariant": "I7",
     "gaps": [
@@ -587,9 +876,20 @@
    "id": "F20",
    "gap": "G1",
    "aiim_case": "-",
-   "vector": "status-max-age--a-bound-that-is-not-a-non-negative-number-of-seconds",
-   "what": "a bound that is not a non-negative number of seconds",
+   "vector": "status-max-age--a-bound-that-is-not-a-whole-number-of-seconds",
+   "what": "a bound that is not a whole number of seconds",
+   "note": "renamed before implementation: committed first with max_age -1, now 300.5, which keys.json's schema admits (as it admits clock_skew 7200) and the verifier refuses",
    "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "well_formed_evidence",
+      "ref": "i-1"
+     }
+    ]
+   },
+   "today_before": {
     "outcome": "preserved",
     "invariant": "-"
    },

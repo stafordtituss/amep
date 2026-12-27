@@ -206,7 +206,8 @@ BLAME: dict = {}   # vector name -> the party the verdict must blame, written to
 def facts_ok(r, expect) -> bool:
     # v0.3.32 (spec 5.14.1): blame, blame_ref and gaps too, where a vector pins them
     # spec 15.2: `need` on its own passes when one of the verdict's gaps has that need (ref and bounds not compared)
-    return all(getattr(r, m) == expect[m] for m in ("basis", "with_notice", "blame", "blame_ref", "gaps") if m in expect) and \
+    # v0.3.56 (spec 5.12.13): reliance too
+    return all(getattr(r, m) == expect[m] for m in ("basis", "with_notice", "blame", "blame_ref", "gaps", "reliance") if m in expect) and \
         ("need" not in expect or any(g.get("need") == expect["need"] for g in (r.gaps or [])))
 
 
@@ -4436,7 +4437,7 @@ def status_freshness(I, H, O, keys, add):
     keys[SO.kid] = {**SO.public(), "operator": "op:supplier.example", "lifecycle": {"status_max_age": BOUNDS}}
     keys[BK.kid] = {**BK.public(), "operator": "op:payer-bank.example"}
     SX = Signer("supplier-status-bound-malformed", ["issuer"])
-    keys[SX.kid] = {**SX.public(), "lifecycle": {"status_max_age": [{"actions": ["payment.*"], "max_age": -1}]}}
+    keys[SX.kid] = {**SX.public(), "lifecycle": {"status_max_age": [{"actions": ["payment.*"], "max_age": 300.5}]}}
 
     def packet(p, *, grantor=None, rev=None, statuses=(), revocations=(), effects=("accept", "release"), release_t=T1030, payee="payee:acc-1",
                approval=None, gate=None, operation="invoice:INV-7", bank=None, signer=None):
@@ -4559,7 +4560,7 @@ def status_freshness(I, H, O, keys, add):
     add("status max age: past the bound only on the default clock bound between two operators", ("unresolved", "I7"),
         lambda p, *a: packet(p, grantor=SO, effects=("release",), statuses=[so0900], gate=True, bank=BK),
         facts={"gaps": stale(T0900, 3600), "reliance": rel(so0900, T0900, 5400, 300, None), "basis": ["status_max_age:300"]})
-    add("status max age: a bound that is not a non-negative number of seconds", ("unresolved", "I7"),
+    add("status max age: a bound that is not a whole number of seconds", ("unresolved", "I7"),
         lambda p, *a: packet(p, grantor=SX, statuses=[st(T1030 + 60)]), facts={"gaps": [{"need": "well_formed_evidence", "ref": "i-1"}]})
 
 

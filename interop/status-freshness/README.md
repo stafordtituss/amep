@@ -1,6 +1,6 @@
 # How old may the authority check be when an agent pays?
 
-Expected results first, for suite v0.3.56. `expected.json` has every case, with today's reading from both reference packages at aae0cf7 (suite v0.3.49), which agree on all 20 rows, and the expected reading.
+Expected results first, for suite v0.3.56. **Implemented in suite v0.3.56** (spec 5.8.1, 5.12.6 and 5.12.13): both packages now return the expected reading for F01 to F20, and the vectors are in the core suite (`status-freshness--*`, `status-max-age--*` and `operation-identity--one-invoice-*`). `expected.json` keeps the reading committed first, from both reference packages at aae0cf7 (suite v0.3.49), as `today_before`; they agreed on all 20 rows. F20 was committed first with `max_age` -1, which the key set's schema refuses, so it's 300.5 now: the schema admits it, as it admits a `clock_skew` over 3600, and the verifier refuses it.
 
 From Miroslav Milenkovic's payer-side use case on the OpenID AIIM list, with Eshaan Jain, Seunghyun Kim, Francesco Marinoni Moretto and Tejaswi Naidu on the thread. A supplier's invoicing agent presents an invoice. The buyer's side accepts it at 10:00 and its bank releases the payment at 10:30. The supplier revoked the agent's mandate at 09:20, and the buyer's last revocation answer is from 09:00. The question is how old that answer may be for each step, and what the record should say when it's too old, missing, or never asked for.
 

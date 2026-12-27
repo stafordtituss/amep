@@ -176,7 +176,8 @@
     "gaps": [
      {
       "need": "revocation_status",
-      "ref": "m-1"
+      "ref": "m-1",
+      "cause": "not_recorded"
      }
     ]
    },
@@ -190,7 +191,8 @@
      "gaps": [
       {
        "need": "revocation_status",
-       "ref": "m-1"
+       "ref": "m-1",
+       "cause": "not_recorded"
       }
      ]
     }
@@ -207,7 +209,12 @@
     "gaps": [
      {
       "need": "revocation_status",
-      "ref": "m-1"
+      "ref": "m-1",
+      "cause": "stale",
+      "latest_answer": {
+       "as_of": "2026-12-05T14:00:00Z",
+       "age": 10800
+      }
      }
     ]
    },
@@ -221,7 +228,12 @@
      "gaps": [
       {
        "need": "revocation_status",
-       "ref": "m-1"
+       "ref": "m-1",
+       "cause": "stale",
+       "latest_answer": {
+        "as_of": "2026-12-05T14:00:00Z",
+        "age": 10800
+       }
       }
      ]
     }
