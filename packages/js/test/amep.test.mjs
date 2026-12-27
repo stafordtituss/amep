@@ -1,7 +1,7 @@
 // Tests for the amep npm package. Run: node --test packages/js/test/
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, mkdtempSync, writeFileSync, statSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, writeFileSync, statSync, readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { join, dirname } from "node:path";
 import { tmpdir } from "node:os";
@@ -65,6 +65,36 @@ test("PEM round trip keeps the public key", () => {
 test("CLI passes the conformance suite", { skip: !existsSync(VECTORS) }, () => {
   const out = execFileSync(process.execPath, [BIN, "check-suite", VECTORS], { encoding: "utf8" });
   assert.match(out, /agrees with expected outcomes on (\d+)\/\1 vectors/);
+});
+
+// The released 0.3.9 read only positive/ and must-reject/, so from-the-model/ in the delegation-continuity folder was left
+// out of the count: 31/32 where the folder has 34 (w3c-cg/agent-identity#8).
+function writeSuite(modelExpect) {
+  const dir = mkdtempSync(join(tmpdir(), "amep-suite-"));
+  const ok = build(), bad = structuredClone(ok.packet);
+  bad.effects[0].executed.resource = "repo:app/docs/readme.md";   // changed after signing
+  writeFileSync(join(dir, "keys.json"), JSON.stringify(ok.keys));
+  for (const [sub, name, packet, expect] of [["positive", "ok", ok.packet, { outcome: "preserved", invariant: "-" }],
+    ["must-reject", "bad", bad, { outcome: "unresolved", invariant: "I7" }], ["from-the-model", "model", bad, modelExpect]]) {
+    mkdirSync(join(dir, sub), { recursive: true });
+    writeFileSync(join(dir, sub, `${name}.json`), JSON.stringify({ expect, packet }));
+  }
+  mkdirSync(join(dir, "sequences"));
+  writeFileSync(join(dir, "sequences", "steps.json"), JSON.stringify({ sequences: [] }));
+  return dir;
+}
+
+test("check-suite counts every subfolder, from-the-model/ included", () => {
+  const out = execFileSync(process.execPath, [BIN, "check-suite", writeSuite({ outcome: "unresolved", invariant: "I7" })], { encoding: "utf8" });
+  assert.match(out, /on 3\/3 vectors \(positive 1, must-reject 1, from-the-model 1\)/);
+  assert.match(out, /not read, not single-packet vectors: sequences\/steps\.json/);
+});
+
+test("check-suite fails on a failing vector in a subfolder other than positive/ and must-reject/", () => {
+  const r = spawnSync(process.execPath, [BIN, "check-suite", writeSuite({ outcome: "preserved", invariant: "-" })], { encoding: "utf8" });
+  assert.equal(r.status, 1, r.stdout);
+  assert.match(r.stdout, /FAIL from-the-model\/model\.json/);
+  assert.match(r.stdout, /on 2\/3 vectors/);
 });
 
 test("CLI verify exit codes and keygen file mode", () => {
