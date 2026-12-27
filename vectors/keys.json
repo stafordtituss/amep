@@ -1368,6 +1368,44 @@
   "clock_skew": 0,
   "revoked_at": 20
  },
+ "o-approver-compromised": {
+  "kid": "o-approver-compromised",
+  "alg": "Ed25519",
+  "x": "e74b224430591555746b707c9c6e37c6ee94e18b01082a8a9e7bb10c65deaaec",
+  "roles": [
+   "approver"
+  ],
+  "controller": "user:alice",
+  "operator": "op:o-approver.example",
+  "clock_skew": 0,
+  "suspect_from": 5,
+  "revoked_at": 20
+ },
+ "o-approver-compromised-after-the-call": {
+  "kid": "o-approver-compromised-after-the-call",
+  "alg": "Ed25519",
+  "x": "e998aaa90523415f1a9458da910d9a7a1e003afdc78ec6e559d73d13b796daff",
+  "roles": [
+   "approver"
+  ],
+  "controller": "user:alice",
+  "operator": "op:o-approver.example",
+  "clock_skew": 0,
+  "suspect_from": 15,
+  "revoked_at": 20
+ },
+ "o-approver-revoked-at-issuance": {
+  "kid": "o-approver-revoked-at-issuance",
+  "alg": "Ed25519",
+  "x": "99350757123d881dfa19cf3deff1d021eaacb9c654975ad6a64d1e1f9d1957c2",
+  "roles": [
+   "approver"
+  ],
+  "controller": "user:alice",
+  "operator": "op:o-approver.example",
+  "clock_skew": 0,
+  "revoked_at": 5
+ },
  "o-approver-skew": {
   "kid": "o-approver-skew",
   "alg": "Ed25519",

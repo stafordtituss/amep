@@ -3,7 +3,30 @@
  "expect": {
   "outcome": "unresolved",
   "invariant": "I8",
-  "need": "ordering"
+  "gaps": [
+   {
+    "need": "ordering",
+    "ref": "ap-1",
+    "bound": 2,
+    "basis": "declared",
+    "bounds": [
+     {
+      "key": "o-approver-skew",
+      "operator": "op:o-approver.example",
+      "bound": 2,
+      "basis": "declared"
+     },
+     {
+      "key": "o-server",
+      "operator": "op:o-server.example",
+      "bound": 0,
+      "basis": "declared"
+     }
+    ],
+    "apparent_order": "before",
+    "margin": 1
+   }
+  ]
  },
  "packet": {
   "amep_version": "0.3",

@@ -3,6 +3,16 @@
 Specification drafts, conformance-suite versions and package versions are listed together. Package versions follow PEP 440 (Python) and SemVer (npm).
 
 
+## Approval order: a compromised approver key, and two gap shapes (suite v0.3.56, unreleased)
+
+From Xinghua Zhao's declared-state reading of ten approval-order cases on the W3C public-agent-identity list, using Muntaser Syed's four fields (native verdict, intended check, reason, evidence gap). The expected results were committed first, in `interop/approval-order`. No rule and no verifier changes.
+
+- **Retired or compromised.** O13 reads `preserved` because the approver key was retired after the call. Xinghua asked what happens when the key was revoked because it was compromised. AMEP already tells the two apart by `suspect_from` (Sections 12.4 and 12.4.1), and three new rows show it. O13b, compromise from the approval's issuance, reads `unresolved` (I7), need `proof_of_existence`: a seal after the compromise began shows the approval existed, not that its approver made it. O13c, compromise only after the call, stays `preserved`. O13r, a key revoked at the approval's issuance, is refused (`unresolved` (I7), need `approval`). Sections 12.4.1 and 5.10.5 now say this in one line each.
+- **O14's gap has no `cause`.** That's 12.4.1's gap (the key's interval ends), checked before 5.10.5's, whose gap has `cause` `approval_order` (O04, O07). Noted in the README, `expected.json` and Section 5.10.5.
+- **K03 and K04** pinned `need` at the top level. Their expected readings now use the `gaps` form, and their vectors pin the whole gap with its bound, as the other ordering vectors do. Same readings.
+- **Suite v0.3.56:** 997 core vectors (249 positive, 748 must-reject), 3 new (1 positive, 2 must-reject). No existing outcome, invariant, blame, gap or reason changes. `keys.json` gains three keys.
+- **Thanks** to Xinghua Zhao (the reading, O13b and the two shapes) and Muntaser Syed (the four fields and the key-retired pair).
+
 ## AP2 profile, settlement-amount version 2: grades that say what they rest on (unreleased, no suite change)
 
 From google-agentic-commerce/AP2#424. Thanks to VoiceScapee, who pinned that the grade carries its basis and mode, that the profile version prints beside the field names, and that logs and decoded edges are two evidence grades with a re-read to upgrade one. Thanks to babyblueviper1, who asked whether an observation must carry the logs and pointed at exhibit3, a signed observation of the same transaction. Thanks to ofraMesseJ, for the scale question and for one settlement claimed twice. The expected results were committed first.
