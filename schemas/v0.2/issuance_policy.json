@@ -1,0 +1,124 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://amep.example/schemas/v0.2/issuance_policy.json",
+ "title": "issuance_policy",
+ "description": "An organisation's own signed rule for setting the parameters of the grants it issues (spec 5.4.1, v0.3.51). Bound by digest in the key-set entry of the key that signs its root mandates. Signed by role policy.",
+ "type": "object",
+ "required": [
+  "kind",
+  "id",
+  "controller"
+ ],
+ "properties": {
+  "kind": {
+   "const": "issuance_policy"
+  },
+  "id": {
+   "$ref": "common.json#/$defs/ref"
+  },
+  "controller": {
+   "description": "The organisation: the root mandate's principal, and the controller of the signing key.",
+   "type": "string",
+   "minLength": 1
+  },
+  "reviewers": {
+   "description": "Who may review a grant under this policy.",
+   "type": "array",
+   "items": {
+    "type": "string",
+    "minLength": 1
+   }
+  },
+  "rules": {
+   "description": "A rule applies when the grant meets any of its conditions, and requires reviews by distinct named reviewers, a rationale, or both.",
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "budget_above": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "limit_above": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "unit",
+       "amount"
+      ],
+      "properties": {
+       "unit": {
+        "type": "string"
+       },
+       "amount": {
+        "type": "string"
+       }
+      }
+     },
+     "actions": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+       "type": "string",
+       "minLength": 1
+      }
+     },
+     "resources": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+       "type": "string",
+       "minLength": 1
+      }
+     },
+     "reviews": {
+      "type": "integer",
+      "minimum": 1
+     },
+     "rationale": {
+      "const": true
+     }
+    }
+   }
+  },
+  "maxima": {
+   "description": "Hard ceilings no review lifts.",
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "budget": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "limits": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "unit",
+       "amount"
+      ],
+      "properties": {
+       "unit": {
+        "type": "string"
+       },
+       "amount": {
+        "type": "string"
+       }
+      }
+     }
+    }
+   }
+  },
+  "proof": {
+   "$ref": "common.json#/$defs/proof"
+  }
+ },
+ "patternProperties": {
+  "^x-": {},
+  "\\.": {}
+ },
+ "additionalProperties": false
+}
