@@ -13,6 +13,7 @@ Each entry says whether its data is **synthetic** (constructed for the example),
 |---|---|---|
 | [fhir](fhir/) | A clinical agent writing FHIR medication orders. The grant is a SMART on FHIR launch, the approval is the clinician's passkey sign-off on the exact order, and the receipt is the EHR's own record, pointing at its IHE BALP AuditEvent. Ten cases: wrong patient (agent or EHR at fault), a changed dose, unit or code, privileges ended with nothing revoked, a false completion, and missing records. The README maps the fault categories of a clinical fault-injection study (arXiv:2611.33012) onto what signed records settle. | synthetic |
 | [fhir-prior-auth](fhir-prior-auth/) | A payer's AI denies a prior-authorization request (Da Vinci PAS `ClaimResponse`) under a policy that requires a licensed clinician's review. The approval is the reviewer's passkey sign-off on the exact decision for the exact request, standing is the reviewer's licence in the state the policy names, and the receipt is the requesting provider's EHR record. Eight cases, expected outcomes committed before the first run: no review, an out-of-state reviewer, a review before the documentation or after the denial, another request, a modification approved but a denial sent, and only the payer's own log. | synthetic |
+| [chai-prior-auth](chai-prior-auth/) | A worked example for the Verified Authority Rate proposed to CHAI's Agentic AI T&E Framework (coalition-for-health-ai/responsible-ai-content#28), from Moe's (Clearly Applied AI) scenario there: a reviewer approves version 1 of a prior-authorization packet, and a corrected note makes version 2. Held for fresh review, version 2 approved and sent, version 2 sent under version 1's approval, and records that can't show which version was approved or sent, each beside the metric's label (within, outside, undetermined, held). Expected readings committed first; the metric needs only a version digest on the approval and on the record of what was sent, in any format. | synthetic |
 
 ### Research laboratories
 | Example | What it shows | Data |
@@ -66,6 +67,7 @@ Each entry says whether its data is **synthetic** (constructed for the example),
 | W3C Agent Identity Registry Protocol CG | [w3c-agent-identity/delegation-continuity](w3c-agent-identity/delegation-continuity/), [w3c-agent-identity/aria-ap-bridge](w3c-agent-identity/aria-ap-bridge/) |
 | OpenID Foundation | [oidf-delegated-authorization](oidf-delegated-authorization/MAPPING.md); AuthZEN receipt cases in [authzen-receipts](authzen-receipts/) |
 | HL7 FHIR and IHE BALP | [fhir](fhir/) |
+| Coalition for Health AI (CHAI), Agentic AI T&E Framework | [chai-prior-auth](chai-prior-auth/): a prior-authorization worked example for the proposed Verified Authority Rate (responsible-ai-content#28) |
 | OWASP | [owasp-agentic-evidence](owasp-agentic-evidence/), [owasp-agentic-top10](owasp-agentic-top10/MAPPING.md) |
 | NIST | [nist/AGENT-IDENTITY-TENETS.md](nist/AGENT-IDENTITY-TENETS.md) |
 | EU AI Act, Article 12 | [eu-ai-act/ARTICLE-12.md](eu-ai-act/ARTICLE-12.md) |

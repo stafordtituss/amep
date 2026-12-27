@@ -1,0 +1,139 @@
+{
+ "name": "CHAI prior authorization, 4-only-payer-carries-digest",
+ "metric": "undetermined",
+ "expect": {
+  "outcome": "unresolved",
+  "invariant": "I7",
+  "need": "args_digest"
+ },
+ "packet": {
+  "amep_version": "0.3",
+  "mandates": [
+   {
+    "id": "m-1",
+    "kind": "mandate",
+    "principal": "org:synthetic-clinic",
+    "subject_agent": "agent:prior-auth-agent",
+    "claims": {
+     "actions": [
+      "priorauth.submit"
+     ],
+     "resources": [
+      "payer:synthetic-health-plan/*"
+     ],
+     "ceiling": "external_send",
+     "exp": "2027-12-31T00:00:00.000Z",
+     "budget": 0
+    },
+    "approval": {
+     "by": [
+      "g14-approver-plain"
+     ]
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "7bda96cc018a8554782d7a2757d4dc6433b3fccf72b58fb1a4d7ac1df4990c92a7785d1ff0c9f5a4f2cc00525a5304cf534a23bfd918cf3c5e18670117a9dd0d"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "prior_auth_submit",
+    "version": "v1",
+    "proof": {
+     "kid": "g14-host",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "a7d55df25bec32c01844551e5239505828f3f3ca0a682b5692887d46ff0b81a64e634c81becf5acb70cbc5fc96a498fdb00e9e628ada1b26fc11567a0ebbc700"
+    }
+   }
+  ],
+  "approvals": [
+   {
+    "id": "appr-v1",
+    "kind": "approval",
+    "effect_digest": "82091f86af9652f7803dd7e9c7e63d3363c72aeeb03271438f89d9f68761cbba",
+    "presence": "webauthn",
+    "approver": "user:synthetic-reviewer",
+    "issued_at": "2026-12-21T09:00:00.000Z",
+    "expiry": "2026-12-28T00:00:00.000Z",
+    "args_digest": "cd1826601579ea06736021023864cc07ebba113a68499de9155246377438730f",
+    "proof": {
+     "kid": "g14-approver-plain",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "121980b412a9c291071a4bdddc47fb83e6c00f3d19843727fc19fb5123d43c2e7a83885f0328e23096ea2f5cc71b3a6bc24baa256d0369b5abfd549cae8ea90e"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "inv-1",
+    "kind": "invocation",
+    "authority_ref": "m-1",
+    "interpretation_ref": "a-1",
+    "actor": "agent:prior-auth-agent",
+    "t": "2026-12-21T11:00:00.000Z",
+    "declared": {
+     "action": "priorauth.submit",
+     "resource": "payer:synthetic-health-plan/prior-auth/PA-SYN-0001",
+     "effect": "external_send"
+    },
+    "approval_ref": "appr-v1",
+    "approval_digest": "c9f5ece83d0958490dcc1ae6d3e716e8ceb143f307ed9c77f7b2bbd7fb4271b6",
+    "proof": {
+     "kid": "g14-host",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "93ffd126c2c7c6a2e2c30392254a495e0af83d89b1ba802cdf09c3f33fb40bcece00576b973465671503b1694b09c0cf6a45586e3706051130ce6f06b1e46b00"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-1",
+    "kind": "effect",
+    "invocation": "inv-1",
+    "observed_by": "payer:synthetic-health-plan",
+    "assurance": "L2",
+    "invocation_digest": "bae1fecc359618daa6471e3c2a259e2da61df20d498e54955124bae3c1a2f3f6",
+    "executed": {
+     "action": "priorauth.submit",
+     "resource": "payer:synthetic-health-plan/prior-auth/PA-SYN-0001",
+     "effect": "external_send",
+     "t": "2026-12-21T11:00:02.000Z"
+    },
+    "proof": {
+     "kid": "g14-egress",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "7c02138508360a4c11d7ca74148179d419c5667a4de39c1c1659baf35fe2dfac716c60e3cd8494f030b50c4c71d972fee0138928ba5e03e39fc9a4dff7cf5b05"
+    }
+   }
+  ],
+  "call_statements": [
+   {
+    "id": "cs-1",
+    "kind": "call_statement",
+    "invocation": "inv-1",
+    "observed_by": "payer:synthetic-health-plan",
+    "disposition": "completed",
+    "effect_count": 1,
+    "t": "2026-12-21T11:00:02.000Z",
+    "invocation_digest": "bae1fecc359618daa6471e3c2a259e2da61df20d498e54955124bae3c1a2f3f6",
+    "args_digest": "b2c8ca3dccf857db6793e7fb722361ec84d137095d4283fa50a1ea713d8d3008",
+    "proof": {
+     "kid": "g14-egress",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "c541a6317d356e8f21bfb37007631ecbc72407f811c63e9aaa46248876cc8cd270f908242814bfcbec4d9bc73ce29f135b1cae5db5faced91e2b38f7b242e00d"
+    }
+   }
+  ]
+ }
+}
