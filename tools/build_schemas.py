@@ -147,6 +147,7 @@ schemas["mandate"] = obj("mandate", "PrincipalMandate (spec 5.4). Signed by a ke
     "standing": {"description": "Where the principal's standing to grant can be checked (spec 5.12.4, v0.3.18).", "type": "object",
                  "additionalProperties": False, "required": ["status_ref"], "properties": {"status_ref": {"type": "string"}, "by": {"description": "Keys or groups with standing to revoke or to vouch for this grant (spec 5.12.5, v0.3.23).", "oneOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}]}}},
     "issued_at": {"description": "The issuer's claimed time of signing (spec 12.4, v0.3.22): places the grant in its key's validity interval.", "$ref": C + "time"},
+    "reviewed_by": {"description": "The reviews its issuer relied on, by digest, under the organisation's issuance policy (spec 5.4.1, v0.3.51). AMEP 0.3 only.", "type": "array", "items": {"type": "string", "pattern": "^[0-9a-f]{64}$"}},
     "gate": {"description": "This grant is exercised only through a gate (spec 5.13.2, v0.3.24).", "type": "object", "additionalProperties": False,
              "required": ["required"], "properties": {"required": {"type": "boolean"}, "policy_digest": {"type": "string"}}},
     "closure": {"description": "Calls under this grant need an effect closure to be preserved (spec 5.16, v0.3.26).", "type": "object",
@@ -325,6 +326,24 @@ schemas["timestamp"] = obj("timestamp", "A signed statement that a record existe
 schemas["witnessing"] = obj("witnessing", "A witness's signed statement that it had seen a checkpoint by a time (spec 5.12.11, v0.3.33). Signed by role witness.",
     ["checkpoint", "t"], {"checkpoint": {"description": "Digest of the checkpoint, without its proof and cosignatures.", "type": "string", "pattern": "^[0-9a-f]{64}$"},
     "t": ref("time"), "proof": ref("proof")}, "witnessing")
+UNIT_AMOUNT = {"type": "object", "additionalProperties": False, "required": ["unit", "amount"], "properties": {"unit": {"type": "string"}, "amount": {"type": "string"}}}
+schemas["issuance_policy"] = obj("issuance_policy", "An organisation's own signed rule for setting the parameters of the grants it issues (spec 5.4.1, v0.3.51). Bound by digest in the key-set entry of the key that signs its root mandates. Signed by role policy.",
+    ["id", "controller"], {"id": ref("ref"), "controller": {"description": "The organisation: the root mandate's principal, and the controller of the signing key.", "type": "string", "minLength": 1},
+    "reviewers": {"description": "Who may review a grant under this policy.", "type": "array", "items": {"type": "string", "minLength": 1}},
+    "rules": {"description": "A rule applies when the grant meets any of its conditions, and requires reviews by distinct named reviewers, a rationale, or both.", "type": "array", "items": {"type": "object", "additionalProperties": False,
+        "properties": {"budget_above": {"type": "integer", "minimum": 0}, "limit_above": UNIT_AMOUNT,
+                       "actions": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+                       "resources": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+                       "reviews": {"type": "integer", "minimum": 1}, "rationale": {"const": True}}}},
+    "maxima": {"description": "Hard ceilings no review lifts.", "type": "object", "additionalProperties": False,
+               "properties": {"budget": {"type": "integer", "minimum": 0}, "limits": {"type": "array", "items": UNIT_AMOUNT}}},
+    "proof": ref("proof")}, "issuance_policy")
+schemas["review"] = obj("review", "A reviewer's signed review of a mandate's parameters under an issuance policy (spec 5.4.1, v0.3.51). Signed by role reviewer.",
+    ["id", "mandate_digest", "policy"], {"id": ref("ref"),
+    "mandate_digest": {"description": "Digest of the mandate without proof and reviewed_by.", "type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "policy": {"description": "Digest of the issuance policy.", "type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "rationale_digest": {"description": "Digest of the reviewer's written rationale.", "type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "t": ref("time"), "proof": ref("proof")}, "review")
 schemas["binding"] = obj("binding", "An identity source's signed statement binding a party, as a call names it, to an identity in a scheme (spec 8.3, v0.3.34). Signed by role binder.",
     ["subject", "identity"], {"subject": {"type": "string", "minLength": 1},
     "identity": {"type": "object", "additionalProperties": False, "required": ["scheme", "value"], "properties": {"scheme": {"type": "string", "minLength": 1}, "value": {"type": "string", "minLength": 1}}},
@@ -378,7 +397,7 @@ schemas["packet"] = obj("packet", "A packet of AMEP objects submitted for evalua
     "approvals": arr("approval"), "revocations": arr("revocation"), "statuses": arr("status"), "findings": arr("finding"),
     "decisions": arr("decision"), "call_statements": arr("call_statement"), "forwardings": arr("forwarding"), "checkpoints": arr("checkpoint"), "inclusions": arr("inclusion"),
     "timestamps": arr("timestamp"), "beacons": arr("beacon"), "witnessings": arr("witnessing"), "bindings": arr("binding"),
-    "closures": arr("closure"), "states": arr("state"), "segments": arr("segment"), "pinned_adapters": {"type": "object", "additionalProperties": {"type": "string"}}})
+    "closures": arr("closure"), "states": arr("state"), "segments": arr("segment"), "issuance_policies": arr("issuance_policy"), "reviews": arr("review"), "pinned_adapters": {"type": "object", "additionalProperties": {"type": "string"}}})
 schemas["keyset"] = {
     "$schema": "https://json-schema.org/draft/2020-12/schema", "$id": BASE + "keyset.json", "title": "keyset",
     "description": "Key set served at /.well-known/amep-keys.json (spec 12.4, 12.5).", "type": "object",
@@ -389,7 +408,8 @@ schemas["keyset"] = {
                        "operator": {"type": "string", "minLength": 1, "description": "Identifier of the organisation that controls this key (spec 12.5). Keys with the same operator are one party for observer independence (I10)."},
                        "clock_skew": {"type": "number", "minimum": 0, "description": "The most, in seconds, by which the times this key's signer reports may differ from true time (spec 5.12.2, v0.3.4). Verifiers refuse a value above 3600 as malformed."},
                        "controller": {"type": "string", "minLength": 1, "description": "Identifier of the party that holds this key, such as an agent or a person (spec 12.5, v0.3.13). Used to check who may delegate (spec 5.5) and whose signature an actor_proof is (spec 5.8.4)."},
-                       "roles": {"type": "array", "minItems": 1, "items": {"enum": ["issuer", "host", "observer", "approver", "agent", "log", "witness", "timestamp", "beacon", "forwarder", "binder"]}},
+                       "roles": {"type": "array", "minItems": 1, "items": {"enum": ["issuer", "host", "observer", "approver", "agent", "log", "witness", "timestamp", "beacon", "forwarder", "binder", "policy", "reviewer"]}},
+                       "issuance_policy": {"description": "Digest of the issuance_policy that governs the root mandates this key signs (spec 5.4.1, v0.3.51).", "type": "string", "pattern": "^[0-9a-f]{64}$"},
                        "accuracy": {"type": "number", "minimum": 0, "maximum": 3600, "description": "For a key with role beacon: seconds either side of a round's t (spec 5.12.8, v0.3.25). For a key with role timestamp: the accuracy of a timestamp that states none (v0.3.49)."},
                        "nbf": {"$ref": C + "time"}, "exp": {"$ref": C + "time"}, "revoked": {"type": "boolean"},
                        "revoked_at": {"description": "The instant from which this key signs nothing (spec 12.4, v0.3.22).", "$ref": C + "time"},

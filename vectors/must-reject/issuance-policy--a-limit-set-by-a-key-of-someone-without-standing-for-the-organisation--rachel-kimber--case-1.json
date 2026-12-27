@@ -1,0 +1,170 @@
+{
+ "name": "issuance policy: a limit set by a key of someone without standing for the organisation (Rachel Kimber, case 1)",
+ "expect": {
+  "outcome": "violated",
+  "invariant": "I1",
+  "blame": "delegator"
+ },
+ "packet": {
+  "amep_version": "0.3",
+  "mandates": [
+   {
+    "id": "m-1",
+    "kind": "mandate",
+    "principal": "org:acme",
+    "issuer": "person:alice",
+    "claims": {
+     "actions": [
+      "invoice.pay"
+     ],
+     "resources": [
+      "vendor:*"
+     ],
+     "ceiling": "financial",
+     "exp": 100,
+     "limits": [
+      {
+       "unit": "iso4217:EUR",
+       "per_call": "1000.00"
+      }
+     ],
+     "budget": 200
+    },
+    "reviewed_by": [
+     "2c8589944dd6ccfe810c8fcffef792fc7788255ef3b1f7d000aede6c9c1f92ae"
+    ],
+    "proof": {
+     "kid": "p-issuer-outsider",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "bb7bfe5c968ebbfa8fed5fbbea98606305c3f17e8ab96318a9f765f679afd00bba520cecf22639ea5f54eb9e6d4d86abf565bc235c41e30eea1f105df79abb06"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "bank_pay",
+    "version": "v1",
+    "proof": {
+     "kid": "p-host",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "515a88343795c66b5f3a3e6c2735ff3150880ac8c61c67e2868b2c83ecca20900c4a1387164b9877b7061dfac073f5486a0f2d615e81f18dd885d0718efde004"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "m-1",
+    "interpretation_ref": "a-1",
+    "t": 10,
+    "actor": "agent:payables",
+    "declared": {
+     "action": "invoice.pay",
+     "resource": "vendor:supplies.example/inv-7",
+     "effect": "financial"
+    },
+    "proof": {
+     "kid": "p-host",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "2df8686d24feac622ee2645d1dbb9e341706a795621e4480282cc30c11b7e4b89b7c3bfe572ee8c307a550511dc44915e12e6e8ec242b1ba082d0fb89d019101"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-1",
+    "kind": "effect",
+    "invocation": "i-1",
+    "observed_by": "bank:eu.example",
+    "assurance": "L2",
+    "invocation_digest": "85a41ec3d5ae89e8e4228917edd312c4b1acd603208fdc0e3ba2fbeaf1e45ca9",
+    "executed": {
+     "action": "invoice.pay",
+     "resource": "vendor:supplies.example/inv-7",
+     "effect": "financial",
+     "t": 11,
+     "value": {
+      "unit": "iso4217:EUR",
+      "amount": "800.00"
+     }
+    },
+    "proof": {
+     "kid": "p-bank",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "c1c15e45f9f7d22420f71b5cc64db0274ec42f06dc55acd6957f989d5ebf3b72f3d037753175e7d139fa72ac3e99d128777b6c689ebed47706eac49d631c1c02"
+    }
+   }
+  ],
+  "issuance_policies": [
+   {
+    "id": "pol-1",
+    "kind": "issuance_policy",
+    "controller": "org:acme",
+    "reviewers": [
+     "person:bob",
+     "person:carol",
+     "person:alice"
+    ],
+    "rules": [
+     {
+      "budget_above": 150,
+      "reviews": 1,
+      "rationale": true
+     },
+     {
+      "actions": [
+       "payroll.*"
+      ],
+      "reviews": 2
+     },
+     {
+      "limit_above": {
+       "unit": "iso4217:EUR",
+       "amount": "1000.00"
+      },
+      "reviews": 1
+     }
+    ],
+    "maxima": {
+     "budget": 500,
+     "limits": [
+      {
+       "unit": "iso4217:EUR",
+       "amount": "10000.00"
+      }
+     ]
+    },
+    "proof": {
+     "kid": "p-policy-acme",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "bd1c9b1c9985c2b38fac02f2c3e15d3818c6513511dce99e33e40ba35cab87ff4991f102b2afb5af38844a8afa982a0d91740bc0e352ac02b175481bc5ed0306"
+    }
+   }
+  ],
+  "reviews": [
+   {
+    "id": "rv-1",
+    "kind": "review",
+    "mandate_digest": "5a0d86d6452a44054a6a7dfe292a1bbe4eac9f68815a730071a3190ef4614dea",
+    "policy": "0085a54f436cfed0591e820d08c149aa1bc28bebfdc552ba6bbfa954abb212c5",
+    "t": 3,
+    "rationale_digest": "90c6b0af47b49fa3af79dbb0c1fa58244eaccc128e439db8ec06f0e42892b610",
+    "proof": {
+     "kid": "p-reviewer-bob",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "6cae13e9eb98b77ec71dc4a360d53e70dce9305cbf757e2480855ca9309699b16c9c73c5331927e9460860ceac1a349a60103482588ed6678cd6494961b8b305"
+    }
+   }
+  ]
+ }
+}

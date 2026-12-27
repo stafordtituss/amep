@@ -19,6 +19,7 @@ export const SIGNER_ROLES = {
   closure: ["observer"],                                                       // spec 5.16 (v0.3.26)
   segment: ["observer"],                                                       // spec 5.16.1 (v0.3.27)
   state: ["host"],                                                             // spec 10.7.1 (v0.3.26)
+  issuance_policy: ["policy"], review: ["reviewer"],                           // spec 5.4.1 (v0.3.51)
   // spec 5.8.4 (v0.3.13): the actor's own signature over its invocation, from a key with the agent role
   "invocation.actor": ["agent"],
 };
@@ -891,6 +892,65 @@ const allUnresolved = (pk, reason) => {
   const ids = invs.map(i => isRecord(i) ? showId(i.id) : "?");
   return (ids.length ? ids : ["-"]).map(id => result(id, "unresolved", "I7", reason, null, [{ need: "well_formed_packet", ref: "-" }]));
 };
+// ---------------- spec 5.4.1 (v0.3.51): an organisation's own rule for setting a grant's limits ----------------
+// From Rachel Kimber (Full Circle Impact). The key set binds an issuance_policy to the key that signs root mandates; the
+// mandate cites the reviews its issuer relied on (reviewed_by). AMEP doesn't judge whether a number is wise, only whether
+// the organisation followed its own signed rule. Kept apart from the rest of the evaluation.
+const POLICY_MEMBERS = new Set(["id", "kind", "controller", "reviewers", "rules", "maxima", "proof"]);
+const POLICY_RULE_TRIGGERS = ["budget_above", "limit_above", "actions", "resources"];
+const POLICY_RULE_MEMBERS = new Set([...POLICY_RULE_TRIGGERS, "reviews", "rationale"]);
+const isPlain = x => x !== null && typeof x === "object" && !Array.isArray(x);
+const policyUnitAmount = x => {
+  if (!(isPlain(x) && Object.keys(x).length === 2 && "unit" in x && "amount" in x && typeof x.unit === "string" && UNIT.test(x.unit))) return false;
+  try { amountUnits(x.amount, x.unit); } catch (e) { if (e instanceof Malformed) return false; throw e; }
+  return true;
+};
+export function issuancePolicyProblem(pol) {
+  if (!isPlain(pol) || pol.kind !== "issuance_policy") return "not an issuance_policy";
+  const extra = Object.keys(pol).filter(k => !POLICY_MEMBERS.has(k)).sort();
+  if (extra.length) return `member not understood (${extra.join(", ")})`;
+  if (!(typeof pol.id === "string" && pol.id && typeof pol.controller === "string" && pol.controller)) return "id and controller must be non-empty strings";
+  const rv = "reviewers" in pol ? pol.reviewers : [];
+  if (!(Array.isArray(rv) && rv.every(x => typeof x === "string" && x))) return "reviewers must be a list of identifiers";
+  const rules = "rules" in pol ? pol.rules : [];
+  if (!Array.isArray(rules)) return "rules must be a list";
+  for (const [i, r] of rules.entries()) {
+    if (!isPlain(r) || Object.keys(r).some(k => !POLICY_RULE_MEMBERS.has(k))) return `rule ${i}: not a rule, or a member not understood`;
+    if (!POLICY_RULE_TRIGGERS.some(k => k in r)) return `rule ${i}: names no condition`;
+    if ("reviews" in r && !(unsignedInteger(r.reviews) && r.reviews >= 1)) return `rule ${i}: reviews must be a whole number of at least 1`;
+    if ("rationale" in r && r.rationale !== true) return `rule ${i}: rationale must be true where given`;
+    if (!("reviews" in r) && !("rationale" in r)) return `rule ${i}: requires nothing`;
+    if ("budget_above" in r && !unsignedInteger(r.budget_above)) return `rule ${i}: budget_above must be an unsigned integer`;
+    if ("limit_above" in r && !policyUnitAmount(r.limit_above)) return `rule ${i}: limit_above must be {unit, amount}`;
+    for (const k of ["actions", "resources"])
+      if (k in r && !(Array.isArray(r[k]) && r[k].length && r[k].every(x => typeof x === "string" && x))) return `rule ${i}: ${k} must be a non-empty list of patterns`;
+  }
+  const mx = "maxima" in pol ? pol.maxima : {};
+  if (!(isPlain(mx) && Object.keys(mx).every(k => k === "budget" || k === "limits"))) return "maxima must be {budget?, limits?}";
+  if ("budget" in mx && !unsignedInteger(mx.budget)) return "maxima.budget must be an unsigned integer";
+  if ("limits" in mx && !(Array.isArray(mx.limits) && mx.limits.every(policyUnitAmount))) return "maxima.limits must be a list of {unit, amount}";
+  return null;
+}
+// Whether two action or resource patterns can name a common value (a trailing * matches any suffix)
+const patternsOverlap = (a, b) => {
+  const fa = a.endsWith("*") ? a.slice(0, -1) : null, fb = b.endsWith("*") ? b.slice(0, -1) : null;
+  if (fa === null && fb === null) return a === b;
+  if (fa !== null && fb !== null) return fa.startsWith(fb) || fb.startsWith(fa);
+  return fa !== null ? b.startsWith(fa) : a.startsWith(fb);
+};
+const grantLimitAmounts = (claims, unit) => (Array.isArray(claims.limits) ? claims.limits : [])
+  .filter(l => isPlain(l) && l.unit === unit).flatMap(l => ["per_effect", "per_call", "per_period"].filter(m => m in l).map(m => amountUnits(l[m], unit)));
+const policyRuleApplies = (rule, claims, v03) => {
+  if ("budget_above" in rule && (!("budget" in claims) || claims.budget > rule.budget_above)) return true;
+  const la = rule.limit_above;
+  if (la && grantLimitAmounts(claims, la.unit).some(a => a > amountUnits(la.amount, la.unit))) return true;
+  for (const k of ["actions", "resources"])
+    if (k in rule && grantsOf(claims, v03).some(gr => gr[k].some(g => rule[k].some(x => patternsOverlap(g, x))))) return true;
+  return false;
+};
+// spec 5.4.1: what a review signs: the mandate without proof and without reviewed_by, so the mandate can cite it
+export const reviewedDigest = m => digest(Object.fromEntries(Object.entries(m).filter(([k]) => k !== "proof" && k !== "reviewed_by")));
+
 export function evaluateText(text, keys, sigOk, extraProtected = [], state = {}) {
   let pk;
   try { pk = parseStrict(text); } catch (e) { return [result("-", "unresolved", "I7", `malformed packet text: ${e.message}`, null, [{ need: "well_formed_packet", ref: "-" }])]; }
@@ -1886,6 +1946,52 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
   });
 
   let pendingStatus = null;   // the first missing revocation status of the invocation being evaluated (spec 5.12 rule 3)
+  // spec 5.4.1 (v0.3.51), checked on the root mandate after 5.4's controller check, in an AMEP 0.3 packet. A breach of the
+  // organisation's own signed rule is violated (I1), blamed on the issuer. A policy or review the evidence doesn't show is
+  // unresolved (I7), held as pending so a violation shown elsewhere still decides.
+  const issuancePolicy = root => {
+    const k = keyOfObj(root), bound = k && "issuance_policy" in k ? k.issuance_policy : null;
+    if (bound === null || bound === undefined) return;
+    const mid = root.id;
+    const gap = (need, why, cause) => { if (pendingStatus === null) pendingStatus = new Stop("unresolved", "I7", `${mid}: ${why}`, { need, ref: mid, cause }); };
+    if (!(typeof bound === "string" && HEX64.test(bound))) return gap("issuance_policy", "the key set binds an issuance policy that is not a digest", "malformed");
+    const pol = (Array.isArray(pk.issuance_policies) ? pk.issuance_policies : []).find(x => isPlain(x) && digest(x) === bound) ?? null;
+    if (pol === null) return gap("issuance_policy", "the key set binds an issuance policy the packet doesn't carry", "not_shown");
+    const bad = issuancePolicyProblem(pol);
+    if (bad !== null) return gap("issuance_policy", `its issuance policy is malformed: ${bad}`, "malformed");
+    if (!(verify(pol) && controllerOf(pol) === pol.controller && pol.controller === root.principal))
+      return gap("issuance_policy", `its issuance policy ${pol.id} is not signed by a policy key of ${root.principal}`, "signature");
+    const claims = root.claims, mx = "maxima" in pol ? pol.maxima : {};
+    check("budget" in mx && (!("budget" in claims) || claims.budget > mx.budget), "violated", "I1",
+      `${mid}: a risk budget of ${"budget" in claims ? fmt(claims.budget) : "unlimited"} is over ${pol.id}'s maximum of ${fmt(mx.budget)}`, { blame: "issuer" });
+    for (const lim of mx.limits ?? []) {
+      const top = amountUnits(lim.amount, lim.unit);
+      check(grantLimitAmounts(claims, lim.unit).some(a => a > top), "violated", "I1", `${mid}: a limit in ${lim.unit} over ${pol.id}'s maximum of ${lim.amount}`, { blame: "issuer" });
+    }
+    const cited = "reviewed_by" in root ? root.reviewed_by : [];
+    if (!(Array.isArray(cited) && cited.every(x => typeof x === "string" && HEX64.test(x))))
+      throw new Stop("unresolved", "I7", `${mid}: reviewed_by must be a list of review digests`, { need: "well_formed_evidence", ref: mid });
+    const signerCtl = controllerOf(root), signerKid = kidOf(root);
+    const carried = new Map((Array.isArray(pk.reviews) ? pk.reviews : []).filter(isPlain).map(r => [digest(r), r]));
+    const counted = []; let open = 0;
+    for (const d of cited) {
+      const r = carried.get(d);
+      if (r === undefined || !verify(r)) { open++; continue; }
+      const ctl = controllerOf(r);
+      if (r.kind === "review" && r.mandate_digest === reviewedDigest(root) && r.policy === bound && pol.reviewers.includes(ctl)
+          && ctl !== signerCtl && ctl !== (root.issuer ?? null) && kidOf(r) !== signerKid)
+        counted.push([ctl, typeof r.rationale_digest === "string" && HEX64.test(r.rationale_digest)]);
+    }
+    const distinct = new Set(counted.map(([c]) => c)).size;
+    for (const [i, rule] of pol.rules.entries()) {
+      if (!policyRuleApplies(rule, claims, v03)) continue;
+      const n = rule.reviews ?? 0;
+      if (distinct >= n && (!rule.rationale || counted.some(([, rat]) => rat))) continue;
+      if (open) return gap("review", `${pol.id} rule ${i} needs reviews the packet doesn't show verified, and the mandate cites ${open} it doesn't carry or that don't verify`);
+      check(true, "violated", "I1", `${mid}: issued against ${pol.id} rule ${i}, which requires ${n} review(s) by distinct reviewers it names`
+        + (rule.rationale ? " and a rationale" : "") + `; the mandate cites ${distinct} that count`, { blame: "issuer" });
+    }
+  };
   let receiptOf = new Map();   // executed body -> its receipt, for the invocation being evaluated (v0.3.42)
   for (const [n, inv] of invocations.entries()) {
     const id = showId(inv.id);
@@ -2229,6 +2335,8 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
       check("audiences" in x.claims, "unresolved", "I7", `${x.id}: audiences require amep_version 0.3`, { need: "well_formed_evidence", ref: x.id });
       // spec 5.10.5 (v0.3.49): approval_order is an AMEP 0.3 member. Ignored, it would read an approval's own date as shown.
       check("approval_order" in x.claims, "unresolved", "I7", `${x.id}: approval_order requires amep_version 0.3`, { need: "well_formed_evidence", ref: x.id });
+      // spec 5.4.1 (v0.3.51): reviewed_by is an AMEP 0.3 member
+      check(x.kind === "mandate" && "reviewed_by" in x, "unresolved", "I7", `${x.id}: reviewed_by requires amep_version 0.3`, { need: "well_formed_evidence", ref: x.id });
     }
     // actor_proof (spec 5.8.4) is an AMEP 0.3 member: ignored, a signature that does not verify would pass unseen.
     if (!v03) check("actor_proof" in inv, "unresolved", "I7", `${id}: actor_proof requires amep_version 0.3`, { need: "well_formed_evidence", ref: id });
@@ -2313,6 +2421,7 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
       const ctl = controllerOf(chain[0]);
       check(ctl !== null && chain[0].principal !== ctl, "violated", "I1",
         `${chain[0].id}: names principal ${chain[0].principal}, but is signed by a key of ${ctl}`, { blame: "delegator" });
+      issuancePolicy(chain[0]);   // spec 5.4.1 (v0.3.51): the organisation's own rule
     }
     for (let i = 1; i < chain.length; i++) {
       const [ok, why] = narrower(chain[i].claims, chain[i - 1].claims, v03); check(!ok, "violated", "I1", `${chain[i].id}: ${why}`, { blame: "delegator" });
