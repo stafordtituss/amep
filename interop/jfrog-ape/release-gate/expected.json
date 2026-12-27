@@ -1,6 +1,6 @@
 {
   "amep": {
-    "package": "amep-protocol 0.3.9",
+    "package": "amep-protocol 0.3.10",
     "packets": "AMEP 0.3"
   },
   "cases": {
