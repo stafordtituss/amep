@@ -1,6 +1,6 @@
 # Narrowing a live grant without reissuing it (A, Appendix E.15)
 
-Expected results first, for proposed suite v0.3.53. Nothing here changes the spec or a verifier yet. `expected.json` has every case, with today's reading from both reference packages at v0.3.52 (916dd28), which agree on all 16, and the expected reading.
+Expected results first, for suite v0.3.53. **Implemented in suite v0.3.53** (spec 5.12.13): both packages now return the expected reading for every case, and the vectors are in the core suite (`attenuation--*`). The Today column below is the reading from before, kept in `expected.json` as `today_before`. `expected.json` has every case, with today's reading from both reference packages at v0.3.52 (916dd28), which agree on all 16, and the expected reading.
 
 ## The gap
 

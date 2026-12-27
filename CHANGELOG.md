@@ -30,6 +30,16 @@ From google-agentic-commerce/AP2#424. Thanks to holistis, who found that AP2's r
 
 `interop/chai-prior-auth`: the four prior-authorization cases from coalition-for-health-ai/responsible-ai-content#28, as signed packets, with the expected readings committed first. Thanks to Moe (moshewho, Clearly Applied AI), who proposed the scenario and its four outcomes, and asked for them to be kept as a worked example apart from the metric's text. A reviewer approves version 1 of a packet, and a corrected note makes version 2: held for fresh review, version 2 approved and sent (`preserved`), version 2 sent under version 1's approval (`violated`, I8, agent), and records that can't show which version was approved or sent (`unresolved`, I7, need `args_digest`). Seven packets in all, built from the suite's own test keys; both reference verifiers agree with `expected.json` on every one. Two readings differ from the metric's labels and are documented: a hold reads `preserved` ("nothing executed"), and an approval without `args_digest` reads `preserved` for a version it never saw (as S07). No spec, package or vector changes; `keys.json` is unchanged.
 
+## Narrowing a live grant without reissuing it (suite v0.3.53, unreleased)
+
+From Jon Odalen (Weaveframe): a controller cuts a limit by email, the grant isn't reissued, and a call inside the old limit still reads `preserved`. Appendix E.15 listed narrowing a live hop as open; the only signed way was to revoke and reissue (5.12.10), reissuing every hop below. The expected results were committed first, in `interop/narrowing-live-grant`.
+
+- **Spec 5.12.13 (new), fix A.** An `attenuation` (packet member `attenuations`) is a signed partial revocation: a hop, a time and claims ⊑ the hop's, signed by a party with standing to revoke it. An action outside its claims is judged as if the hop were revoked at that time, with everything that orders a revocation (two clocks, time evidence, window, named time bounds): clearly after it `violated` (I6), within the bound `unresolved` (I6), need `ordering`. The hops below inherit it, with no reissue. One that would widen, or sets a budget or a period limit, is malformed (spent amounts have no defined accounting under a cut, E.15). A status may list the digests of its target's attenuations, and one it lists that the packet doesn't carry is `unresolved` (I7), need `attenuation`.
+- **What it can't show:** a cut nobody signed. That's the job of a live check of the authority in force at the call, like Weaveframe's real-time approach, now said in the spec and in `LIMITS.md`.
+- **Both packages and both reference verifiers**, schemas and CDDL.
+- **Suite v0.3.53:** 1025 core vectors (253 positive, 772 must-reject), 16 new (`attenuation--*`). No existing outcome, invariant, blame, gap or reason changes.
+- **Thanks** to Jon Odalen (Weaveframe).
+
 ## One id, one signer, two contents (suite v0.3.52, unreleased)
 
 A key that signs two different records under one id contradicts itself. AMEP read that as the signer's contradiction for two calls at one session position and two states at one height, but elsewhere it was a malformed packet, or for withdrawals not noticed at all. The expected results were committed first, in `interop/one-id-one-signer`.
