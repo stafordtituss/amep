@@ -4,7 +4,7 @@ This folder is the code behind the AMEP integration in JFrog's Agentic Process E
 
 The verdict statement is an in-toto statement with predicate type `https://github.com/stafordtituss/amep/verdict/v0.3` whose subject is one **session log**, by the same `uri` and `digest.sha256` as its entry in the APE evidence's `sessionsLogs[]`. Its `predicate.mandate` names the owner's delegation scope it was judged against (`name`, `uri`, and the sha256 of the stored file). The scope isn't referenced from the APE evidence, so a session can be judged again when the scope changes. The gate reads the APE process evidence, the verdicts on its sessions and the scopes the receiver accepts. It refuses a verdict about a session the evidence doesn't declare, sets aside a verdict under a mandate the receiver doesn't accept, re-checks each remaining verdict with the AMEP reference verifier, and refuses unless **every session the APE evidence declares has exactly one verdict under an accepted mandate**. Then it applies the receiver's policy to the worst of the sessions' verdicts: `preserved` passes, `violated` is rejected, `unresolved` is held for the APE owner and reviewers.
 
-Version used: `amep-protocol` 0.3.9, AMEP 0.3 packets.
+Version used: `amep-protocol` 0.3.10, AMEP 0.3 packets.
 
 ## Files
 
@@ -39,7 +39,7 @@ PYTHONPATH=../../../../packages/python/src python3 ../gate.py \
   --accepted-mandate delegation-scope.json
 ```
 
-`amep-protocol` 0.3.9 as published on PyPI predates the session-log subject and `predicate.mandate` (both are in this repository's `packages/python`, unreleased), so use this repository's sources with `PYTHONPATH` as above until the next release.
+`amep-protocol` 0.3.10 is the first release with the session-log subject and `predicate.mandate`; 0.3.9 predates both. With an earlier release installed, use this repository's sources with `PYTHONPATH` as above.
 
 A process with several sessions needs one `--amep-verdict` and `--packet` pair per session, in the same order:
 
