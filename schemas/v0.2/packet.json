@@ -144,7 +144,43 @@
   "pinned_adapters": {
    "type": "object",
    "additionalProperties": {
-    "type": "string"
+    "oneOf": [
+     {
+      "type": "string"
+     },
+     {
+      "description": "A pin object (spec 5.7.1, v0.3.55; AMEP 0.3 only): when the check was made, by whom, how long it may be relied on, and whether the version in use must be confirmed by another operator.",
+      "type": "object",
+      "required": [
+       "version",
+       "checked_at"
+      ],
+      "additionalProperties": false,
+      "patternProperties": {
+       "^x-|[.]": {}
+      },
+      "properties": {
+       "version": {
+        "type": "string",
+        "minLength": 1
+       },
+       "checked_at": {
+        "$ref": "common.json#/$defs/time"
+       },
+       "max_age": {
+        "type": "integer",
+        "minimum": 0
+       },
+       "by": {
+        "type": "string",
+        "minLength": 1
+       },
+       "confirm": {
+        "const": "independent"
+       }
+      }
+     }
+    ]
    }
   }
  },

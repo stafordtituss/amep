@@ -697,7 +697,26 @@ export function packetShapeProblem(pk) {
     if (pk[m].some(o => !isRecord(o))) return `${m} must be an array of objects`;
   }
   const pa = Object.hasOwn(pk, "pinned_adapters") ? pk.pinned_adapters : {};
-  if (!isRecord(pa) || Object.values(pa).some(v => typeof v !== "string")) return "pinned_adapters must map adapter ids to versions";
+  if (!isRecord(pa) || Object.values(pa).some(v => typeof v !== "string" && !isRecord(v))) return "pinned_adapters must map adapter ids to versions";
+  for (const [a, v] of Object.entries(pa)) {
+    const bad = pinProblem(v, pk.amep_version === "0.3");
+    if (bad) return `pinned_adapters[${a}]: ${bad}`;
+  }
+  return null;
+}
+const PIN_MEMBERS = new Set(["version", "checked_at", "max_age", "by", "confirm"]);
+// spec 5.7.1 (v0.3.55): a pin is the version string, or, in an AMEP 0.3 packet, an object saying when the check was made, by
+// whom, how long it may be relied on, and whether the version in use must be confirmed by another party
+export function pinProblem(pin, v03) {
+  if (typeof pin === "string") return null;
+  if (!v03) return "an object pin requires amep_version 0.3";
+  const unknown = Object.keys(pin).filter(k => !PIN_MEMBERS.has(k) && !isExtensionMember(k)).sort();
+  if (unknown.length) return `pin member not understood (${unknown.join(", ")})`;
+  if (!(typeof pin.version === "string" && pin.version)) return "version must be a non-empty string";
+  try { toTime(pin.checked_at); } catch { return "checked_at must be a time"; }
+  if (Object.hasOwn(pin, "max_age") && !(unsignedInteger(pin.max_age) && pin.max_age <= Number.MAX_SAFE_INTEGER)) return "max_age must be a whole number of seconds";
+  if (Object.hasOwn(pin, "by") && !(typeof pin.by === "string" && pin.by)) return "by must be a non-empty string";
+  if (Object.hasOwn(pin, "confirm") && pin.confirm !== "independent") return 'confirm must be "independent"';
   return null;
 }
 // an id as results and gaps name it: a non-empty string as it is, anything else "?" (spec 5.1.1, v0.3.40)
@@ -1238,6 +1257,17 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
       && (pk.effects || []).some(e => e && typeof e === "object" && e.invocation === inv.id && e.decision_ref === d.id && kidOf(e) !== gk && kidOf(e) !== kidOf(inv) && verify(e)));
   };
   const sameKey = (a, b) => { const x = kidOf(a); return x !== null && x === kidOf(b); };
+  // spec 12.5.3 and 10.5.1 (v0.3.55): an attested appraisal that didn't count because of its age says so, as a pin does (5.7.1):
+  // no_max_age where it states none, appraisal_expired where the evidence is older than max_age at the call
+  const appraisalCause = (o, inv) => {
+    const k = keyOfObj(o), a = k && k.attested;
+    if (!v03 || !inv || !isRecord(a) || sameKey(o, inv)) return undefined;
+    if (!Object.hasOwn(a, "max_age")) return "no_max_age";
+    if (typeof a.max_age !== "number" || !(a.max_age >= 0)) return undefined;
+    let age;
+    try { age = toTime(inv.t) - toTime(a.evidence_t); } catch { return undefined; }
+    return age > a.max_age ? "appraisal_expired" : undefined;
+  };
   const actorSide = (o, inv) => sameKey(o, inv) || (sameOperator(o, inv) && !attestedIndependent(o, inv)) || sourceSide(o, inv);
 
   // spec 5.12.8 (v0.3.25): time evidence. A timestamp bounds the record whose digest it carries from above (it existed by
@@ -2182,7 +2212,11 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
       check(!intent || intent.kind !== "intent", "unresolved", "I7", "cited intent not found", { need: "intent", ref: refOrDash(inv.intent_ref) });
       needed.push(intent);
     }
-    check(needed.some(o => !verify(o)), "unresolved", "I7", "missing or invalid signature, or signer lacks the role", { need: "signature", ref: id, cause: firstCause(needed) });
+    // spec 10.5.1 (v0.3.55): the gap names the record whose signature was refused, the first in the order checked. Until
+    // v0.3.55 it named the invocation, whichever record it was.
+    const unsigned = needed.find(o => !verify(o));
+    check(unsigned !== undefined, "unresolved", "I7", "missing or invalid signature, or signer lacks the role",
+      { need: "signature", ref: unsigned !== undefined ? showId(unsigned.id) : id, cause: firstCause(needed) });
     // spec 12.4.1 (v0.3.22, stafordtituss/amep#125, from the APS key-rotation-historical family; after ETSI EN 319 102-1's
     // proof of existence): a grant signed by a key whose interval ends (exp or revoked_at) counts only if something other
     // than its signer's claim shows it existed before that end. Without that, whoever holds the key later could backdate.
@@ -2303,8 +2337,38 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
       if (v03) observedBeyondGrant(inv, chain, intent);
       check(true, "unresolved", "I3", "no approved interpretation", { need: "interpretation", ref: refOrDash(inv.interpretation_ref) });
     }
+    const aref = refOrDash(inv.interpretation_ref);
+    // spec 5.7 and 10.2 (v0.3.55): adapter and version are required. Without them the version in use can't be told, which is
+    // not a version that changed: an approved interpretation missing either is malformed, unresolved (I7), whether or not
+    // anything is pinned. From the W3C AIKR trust report's worked cases, where 1b and 1c read the same until v0.3.55.
+    const ad = interp.adapter, ver = interp.version;
+    check(!(typeof ad === "string" && ad && typeof ver === "string" && ver), "unresolved", "I7",
+      `interpretation ${aref}: adapter and version must be non-empty strings`, { need: "well_formed_evidence", ref: aref });
     const pinned = pk.pinned_adapters || {};
-    check(Object.keys(pinned).length > 0 && pinned[interp.adapter] !== interp.version, "unresolved", "I3", "adapter revision not approved (pin mismatch)", { need: "interpretation_pin", ref: refOrDash(inv.interpretation_ref) });
+    const pin = Object.hasOwn(pinned, ad) ? pinned[ad] : undefined;
+    const pv = isRecord(pin) ? pin.version : pin;
+    check(Object.keys(pinned).length > 0 && pv !== ver, "unresolved", "I3", "adapter revision not approved (pin mismatch)", { need: "interpretation_pin", ref: aref });
+    if (isRecord(pin)) {
+      // spec 5.7.1 (v0.3.55): a check covers only the version it was made on, and only while it is current. A pin that states
+      // no maximum age can't be shown current, and one past its maximum age at the call isn't. The age is taken at the call's
+      // time, as for an attested appraisal (12.5.3).
+      check(!Object.hasOwn(pin, "max_age"), "unresolved", "I3", `the pin for ${ad} states no maximum age`, { need: "interpretation_pin", ref: aref, cause: "no_max_age" });
+      check(tInv > toTime(pin.checked_at) + pin.max_age, "unresolved", "I3", `the pin for ${ad} was checked more than ${pin.max_age}s before the call`,
+        { need: "interpretation_pin", ref: aref, cause: "expired" });
+      if (pin.confirm === "independent") {
+        // spec 5.7.1 (v0.3.55): otherwise the version in use is only the host's word. A verified call statement for this call,
+        // from a key of an operator other than the host's, states it in version_in_use.
+        const idg = digest(inv), iop = operatorOf(inv);
+        const otherParty = c => { const cop = operatorOf(c); return iop !== null && cop !== null && cop !== iop && !sameKey(c, inv) && !sourceSide(c, inv); };
+        const said = (pk.call_statements || []).filter(c => isRecord(c) && c.invocation === id && (!Object.hasOwn(c, "invocation_digest") || c.invocation_digest === idg)
+          && isRecord(c.version_in_use) && c.version_in_use.adapter === ad && typeof c.version_in_use.version === "string" && c.version_in_use.version && verify(c) && otherParty(c))
+          .sort((a, b) => showId(a.id) < showId(b.id) ? -1 : showId(a.id) > showId(b.id) ? 1 : 0);
+        const other = said.filter(c => c.version_in_use.version !== pv);
+        check(other.length > 0, "unresolved", "I3", `another party states that a version of ${ad} other than the pinned ${pv} was in use`,
+          { need: "interpretation_pin", ref: other.length ? showId(other[0].id) : "-" });
+        check(!said.length, "unresolved", "I3", `the version of ${ad} in use is stated only by the host's side`, { need: "version_in_use", ref: aref, cause: "self_reported" });
+      }
+    }
     if (v03 && chain.length) {
       // spec 5.4 (v0.3.46), from AMEP's reading of ADAE's DEL-005 (root issuer substitution): where the key set names the
       // controller of the key that signed the root mandate, that controller must be the mandate's principal. Otherwise the
@@ -2952,7 +3016,7 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
         if (e.observed_by === inv.actor || actorSide(e, inv)) admission(e, inv, claims, intent ? [...chain, intent] : chain);
         const corr = (e.observed_by === inv.actor || e.assurance === "L0" || actorSide(e, inv) || payeeSide(e, inv) || hopSide(e, inv)) && corroborated(e);
         check(!corr && (e.observed_by === inv.actor || e.assurance === "L0"), "unresolved", "I10", "high-impact effect only self-reported", { need: "independent_observer", ref: showId(e.id) });
-        check(!corr && sameOperator(e, inv) && !(attestedIndependent(e, inv) && !sameKey(e, inv)), "unresolved", "I10", "high-impact effect observed only by a key of the host's own operator", { need: "independent_observer", ref: showId(e.id) });
+        check(!corr && sameOperator(e, inv) && !(attestedIndependent(e, inv) && !sameKey(e, inv)), "unresolved", "I10", "high-impact effect observed only by a key of the host's own operator", { need: "independent_observer", ref: showId(e.id), cause: appraisalCause(e, inv) });
         check(!corr && sourceSide(e, inv), "unresolved", "I10", "high-impact effect recorded from a source on the actor's side, or one not shown to be another party (source)", { need: "independent_observer", ref: showId(e.id) });
         check(!corr && payeeSide(e, inv), "unresolved", "I10", "payment recorded only by the payee's own key: a figure from the party that moved the money, or from the payer's side, is needed", { need: "independent_observer", ref: showId(e.id) });
         // spec 5.14.1 (v0.3.32): a hop that forwarded the call is on its path, not an independent observer of its effect

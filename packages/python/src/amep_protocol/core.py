@@ -1355,6 +1355,24 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
                            and kid_of(e, v03) != gk and kid_of(e, v03) != kid_of(inv, v03) and vsig(e) for e in packet.get("effects", []))
                    for d in packet.get("decisions", []))
 
+    def appraisal_cause(o, inv):
+        # spec 12.5.3 and 10.5.1 (v0.3.55): an attested appraisal that didn't count because of its age says so, as a pin does
+        # (5.7.1): no_max_age where it states none, appraisal_expired where the evidence is older than max_age at the call
+        k = key_of_obj(o)
+        a = k.get("attested") if k else None
+        if not v03 or not isinstance(inv, dict) or not isinstance(a, dict) or same_key(o, inv):
+            return None
+        if "max_age" not in a:
+            return "no_max_age"
+        m = a["max_age"]
+        if isinstance(m, bool) or not isinstance(m, (int, float)) or not m >= 0:
+            return None
+        try:
+            age = to_time(inv.get("t")) - to_time(a.get("evidence_t"))
+        except (Malformed, TypeError, ValueError, KeyError):
+            return None
+        return "appraisal_expired" if age > m else None
+
     def same_key(a, b):
         x = kid_of(a, v03)
         return x is not None and x == kid_of(b, v03)
@@ -1727,7 +1745,7 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
     # approval id -> (invocation id, body digest) of its first use, including uses in earlier packets
     approval_use: dict[str, tuple] = {k: tuple(v) for k, v in state.get("approvals_used", {}).items()}
     ctx = {"anchors_of": anchors_of, "own_skew": own_skew, "segment_results": {}, "anchored_order": anchored_order, "effective_bound": effective_bound, "logged_before": logged_before, "registrations": registrations, "revoker_side": revoker_side, "actor_own": actor_own, "controller_of": controller_of, "clock_basis": clock_basis, "bases": {},
-           "attested_independent": attested_independent, "same_key": same_key, "verified_cps": verified_cps, "cp_by_digest": cp_by_digest,
+           "attested_independent": attested_independent, "appraisal_cause": appraisal_cause, "same_key": same_key, "verified_cps": verified_cps, "cp_by_digest": cp_by_digest,
            "equivocating": equivocating, "witnessed": witnessed, "leaf_of": leaf_of, "inclusion_of": inclusion_of, "included": included, "bound_decision": bound_decision,
            "key_of_obj": key_of_obj, "kid_of": lambda o: kid_of(o, v03),
            "standing_over": standing_over, "required_standing": required_standing, "ignored": {}, "attempts": {},
@@ -2581,8 +2599,40 @@ def packet_shape_problem(packet: dict):
             if any(not isinstance(o, dict) for o in packet[m]):
                 return f"{m} must be an array of objects"
     pa = packet.get("pinned_adapters", {})
-    if not isinstance(pa, dict) or any(not isinstance(v, str) for v in pa.values()):
+    if not isinstance(pa, dict) or any(not isinstance(v, (str, dict)) for v in pa.values()):
         return "pinned_adapters must map adapter ids to versions"
+    for a, v in pa.items():
+        bad = pin_problem(v, packet.get("amep_version") == "0.3")
+        if bad:
+            return f"pinned_adapters[{a}]: {bad}"
+    return None
+
+
+PIN_MEMBERS = ("version", "checked_at", "max_age", "by", "confirm")
+
+
+def pin_problem(pin, v03: bool):
+    """spec 5.7.1 (v0.3.55): a pin is the version string, or, in an AMEP 0.3 packet, an object saying when the check was
+    made, by whom, how long it may be relied on, and whether the version in use must be confirmed by another party."""
+    if isinstance(pin, str):
+        return None
+    if not v03:
+        return "an object pin requires amep_version 0.3"
+    unknown = sorted(k for k in pin if k not in PIN_MEMBERS and not is_extension_member(k))
+    if unknown:
+        return f"pin member not understood ({', '.join(unknown)})"
+    if not (isinstance(pin.get("version"), str) and pin["version"]):
+        return "version must be a non-empty string"
+    try:
+        to_time(pin.get("checked_at"))
+    except Malformed:
+        return "checked_at must be a time"
+    if "max_age" in pin and not (unsigned_integer(pin["max_age"]) and pin["max_age"] <= MAX_SAFE_INT):
+        return "max_age must be a whole number of seconds"
+    if "by" in pin and not (isinstance(pin["by"], str) and pin["by"]):
+        return "by must be a non-empty string"
+    if "confirm" in pin and pin["confirm"] != "independent":
+        return 'confirm must be "independent"'
     return None
 
 
@@ -3443,8 +3493,11 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
         intent = objs.get(inv["intent_ref"])
         _check(not intent or intent.get("kind") != "intent", "unresolved", "I7", "cited intent not found", need="intent", ref=ref_or_dash(inv.get("intent_ref")))
         needed.append(intent)
-    _check(any(not vsig(o) for o in needed), "unresolved", "I7", "missing or invalid signature, or signer lacks the role", need="signature", ref=rid,
-           cause=first_cause(needed))
+    # spec 10.5.1 (v0.3.55): the gap names the record whose signature was refused, the first in the order checked. Until
+    # v0.3.55 it named the invocation, whichever record it was.
+    unsigned = next((o for o in needed if not vsig(o)), None)
+    _check(unsigned is not None, "unresolved", "I7", "missing or invalid signature, or signer lacks the role", need="signature",
+           ref=show_id(unsigned.get("id")) if unsigned is not None else rid, cause=first_cause(needed))
     # spec 12.4.1 (v0.3.22, stafordtituss/amep#125, from the APS key-rotation-historical family; after ETSI EN 319 102-1's
     # proof of existence): a grant signed by a key whose interval ends counts only if something other than its signer's
     # claim shows it existed before that end
@@ -3563,8 +3616,44 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
         if ctx["v03"]:
             _observed_beyond_grant(inv, chain, intent, effects, vsig, extra_protected, ctx)
         _check(True, "unresolved", "I3", "no approved interpretation", need="interpretation", ref=ref_or_dash(inv.get("interpretation_ref")))
+    aref = ref_or_dash(inv.get("interpretation_ref"))
+    # spec 5.7 and 10.2 (v0.3.55): adapter and version are required. Without them the version in use can't be told, which
+    # is not a version that changed: an approved interpretation missing either is malformed, unresolved (I7), whether or not
+    # anything is pinned. From the W3C AIKR trust report's worked cases, where 1b and 1c read the same until v0.3.55.
+    ad, ver = interp.get("adapter"), interp.get("version")
+    _check(not (isinstance(ad, str) and ad and isinstance(ver, str) and ver), "unresolved", "I7",
+           f"interpretation {aref}: adapter and version must be non-empty strings", need="well_formed_evidence", ref=aref)
     pinned = packet.get("pinned_adapters", {})
-    _check(bool(pinned) and pinned.get(interp.get("adapter")) != interp.get("version"), "unresolved", "I3", "adapter revision not approved (pin mismatch)", need="interpretation_pin", ref=ref_or_dash(inv.get("interpretation_ref")))
+    pin = pinned.get(ad)
+    pv = pin.get("version") if isinstance(pin, dict) else pin
+    _check(bool(pinned) and pv != ver, "unresolved", "I3", "adapter revision not approved (pin mismatch)", need="interpretation_pin", ref=aref)
+    if isinstance(pin, dict):
+        # spec 5.7.1 (v0.3.55): a check covers only the version it was made on, and only while it is current. A pin that
+        # states no maximum age can't be shown current, and one past its maximum age at the call isn't. The age is taken at
+        # the call's time, as for an attested appraisal (12.5.3).
+        _check("max_age" not in pin, "unresolved", "I3", f"the pin for {ad} states no maximum age", need="interpretation_pin", ref=aref,
+               cause="no_max_age")
+        _check(t_inv > to_time(pin["checked_at"]) + pin["max_age"], "unresolved", "I3",
+               f"the pin for {ad} was checked more than {pin['max_age']}s before the call", need="interpretation_pin", ref=aref, cause="expired")
+        if pin.get("confirm") == "independent":
+            # spec 5.7.1 (v0.3.55): otherwise the version in use is only the host's word. A verified call statement for this
+            # call, from a key of an operator other than the host's, states it in version_in_use.
+            idg = digest(inv)
+            iop = ctx["operator_of"](inv)
+
+            def other_party(c):
+                cop = ctx["operator_of"](c)
+                return (iop is not None and cop is not None and cop != iop and not ctx["same_key"](c, inv)
+                        and not ctx["source_side"](c, inv))
+            said = sorted((c for c in packet.get("call_statements", []) if isinstance(c, dict) and c.get("invocation") == rid
+                           and ("invocation_digest" not in c or c["invocation_digest"] == idg) and isinstance(c.get("version_in_use"), dict)
+                           and c["version_in_use"].get("adapter") == ad and isinstance(c["version_in_use"].get("version"), str)
+                           and c["version_in_use"]["version"] and vsig(c) and other_party(c)), key=lambda c: show_id(c.get("id")))
+            other = [c for c in said if c["version_in_use"]["version"] != pv]
+            _check(bool(other), "unresolved", "I3", f"another party states that a version of {ad} other than the pinned {pv} was in use",
+                   need="interpretation_pin", ref=show_id(other[0].get("id")) if other else "-")
+            _check(not said, "unresolved", "I3", f"the version of {ad} in use is stated only by the host's side", need="version_in_use", ref=aref,
+                   cause="self_reported")
     # 5. attenuation
     if ctx["v03"] and chain:
         # spec 5.4 (v0.3.46), from AMEP's reading of ADAE's DEL-005 (root issuer substitution): where the key set names the
@@ -4319,7 +4408,7 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
             corr = (selfish or ctx["actor_side"](e, inv) or ctx["payee_side"](e, inv) or ctx["hop_side"](e, inv)) and corroborated(e)
             _check(not corr and selfish, "unresolved", "I10", "high-impact effect only self-reported", need="independent_observer", ref=show_id(e.get("id")))
             _check(not corr and ctx["same_operator"](e, inv) and not (ctx["attested_independent"](e, inv) and not ctx["same_key"](e, inv)), "unresolved", "I10", "high-impact effect observed only by a key of the host's own operator",
-                   need="independent_observer", ref=show_id(e.get("id")))
+                   need="independent_observer", ref=show_id(e.get("id")), cause=ctx["appraisal_cause"](e, inv))
             _check(not corr and ctx["source_side"](e, inv), "unresolved", "I10",
                    "high-impact effect recorded from a source on the actor's side, or one not shown to be another party (source)",
                    need="independent_observer", ref=show_id(e.get("id")))

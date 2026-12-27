@@ -27,7 +27,7 @@ amep-packet = {
   ? closures: [* effect-closure]               ; spec 5.16 (v0.3.26)
   ? states: [* state-record]                   ; spec 10.7.1 (v0.3.26)
   ? segments: [* egress-segment]               ; spec 5.16.1 (v0.3.27)
-  ? pinned_adapters: { * tstr => tstr }         ; adapter id => approved version
+  ? pinned_adapters: { * tstr => tstr / pin }   ; adapter id => approved version, or a pin (v0.3.55, spec 5.7.1)
   * extension-key => any
 }
 
@@ -172,11 +172,20 @@ intent = {                                     ; [issuer, host]
   * extension-key => any
 }
 
+pin = {                                        ; spec 5.7.1 (v0.3.55), AMEP 0.3 only
+  version: tstr .size (1..1024)
+  checked_at: amep-time
+  ? max_age: uint                              ; seconds after checked_at
+  ? by: tstr .size (1..1024)
+  ? confirm: "independent"                     ; the version in use confirmed by another operator's call statement
+  * extension-key => any
+}
+
 interpretation = {                             ; [host]
   id: ref, kind: "interpretation"
   source: "curated" / "customer" / "provider_hint" / "judge" / "none"
-  adapter: tstr
-  version: tstr
+  adapter: tstr .size (1..1024)
+  version: tstr .size (1..1024)                ; required (v0.3.55: a non-empty string)
   ? integrity_hash: tstr
   ? proof: proof
   * extension-key => any
@@ -271,6 +280,7 @@ call-statement = {                             ; [observer] (spec 5.14, AMEP 0.3
   ? invocation_digest: hex-digest
   ? args_digest: hex-digest
   ? approval_digest: hex-digest                ; v0.3.49: the approval the server saw with the call (spec 5.10.5)
+  ? version_in_use: { adapter: tstr .size (1..1024), version: tstr .size (1..1024) }   ; v0.3.55 (spec 5.7.1)
   ? args_unbound: true                         ; v0.3.48 (spec 5.10.4)
   ? source: source-ref
   ? proof: proof
@@ -517,6 +527,6 @@ key-entry = {
   ? lifecycle: { by: lifecycle-signers }     ; spec 5.12.5: who may revoke or vouch for grants this key signs (v0.3.23)
   ? log: { id: tstr, ? witnesses: [* tstr], ? quorum: uint }   ; spec 5.12.7: for a log key (v0.3.24)
   ? accuracy: number                 ; spec 5.12.8: for a beacon key, seconds either side of a round's t (v0.3.25); for a timestamp key, the accuracy of a timestamp that states none (v0.3.49)
-  ? attested: { measurement: tstr, policy_digest: tstr, tcb: int, tcb_min: int, evidence_t: amep-time, max_age: number, ? verifier: tstr }   ; spec 12.5.3 (v0.3.24)
+  ? attested: { measurement: tstr, policy_digest: tstr, tcb: int, tcb_min: int, evidence_t: amep-time, ? max_age: number, ? verifier: tstr }   ; spec 12.5.3 (v0.3.24)
   ? standing: { required: bool, ? by: lifecycle-signers, ? since: amep-time }   ; spec 5.12.4: grants count only with standing from by (v0.3.23)
 }

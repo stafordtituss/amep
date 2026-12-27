@@ -193,7 +193,7 @@ schemas["intent"] = obj("intent", "IntentCertificate (spec 5.6).", ["id", "claim
     "derivation": {"enum": ["template", "judge", "confirmed"]}, "proof": ref("proof")}, "intent")
 schemas["interpretation"] = obj("interpretation", "AdapterInterpretation (spec 5.7). Signed by role host.", ["id", "source", "adapter", "version"], {
     "id": ref("ref"), "source": {"enum": ["curated", "customer", "provider_hint", "judge", "none"]},
-    "adapter": {"type": "string"}, "version": {"type": "string"}, "integrity_hash": {"type": "string"}, "proof": ref("proof")}, "interpretation")
+    "adapter": {"type": "string", "minLength": 1}, "version": {"type": "string", "minLength": 1, "description": "Required, a non-empty string: without it the version in use can't be told (spec 5.7, v0.3.55)."}, "integrity_hash": {"type": "string"}, "proof": ref("proof")}, "interpretation")
 schemas["invocation"] = obj("invocation", "Invocation (spec 5.8). Signed by role host.", ["id", "authority_ref", "interpretation_ref", "t", "declared"], {
     "id": ref("ref"), "authority_ref": ref("ref"), "interpretation_ref": ref("ref"), "intent_ref": ref("ref"), "approval_ref": ref("ref"),
     "t": ref("time"), "actor": {"type": "string"}, "declared": ref("declared"), "mediated": ref("executed_body"),
@@ -233,6 +233,9 @@ schemas["call_statement"] = obj("call_statement", "CallStatement (spec 5.14). Si
     "dispatched": {"description": "Whether the call left the party that dispatches it (spec 5.14, v0.3.21). false only with not_executed.", "type": "boolean"},
     "invocation_digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"}, "args_digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
     "approval_digest": {"description": "The digest of the approval the server saw with the call (spec 5.10.5, v0.3.49).", "type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "version_in_use": {"description": "The adapter version the call was executed under, as this observer saw it (spec 5.7.1, v0.3.55).", "type": "object",
+                       "additionalProperties": False, "required": ["adapter", "version"],
+                       "properties": {"adapter": {"type": "string", "minLength": 1}, "version": {"type": "string", "minLength": 1}}},
     "args_unbound": {"description": "The arguments as received hold a number outside the I-JSON range, so no args_digest is given (spec 5.10.4, v0.3.48).", "const": True},
     "result_digest": {"description": "Digest of the result the server returned (spec 5.14.2, v0.3.34).", "type": "string", "pattern": "^[0-9a-f]{64}$"}, "task": {"description": "The identifier of the task the call ran as, when it ran as one (spec 5.14, v0.3.34).", "type": "string", "minLength": 1}, "source": ref("source"), "proof": ref("proof")}, "call_statement")
 schemas["forwarding"] = obj("forwarding", "ForwardingRecord (spec 5.14.1, v0.3.32). Signed by role forwarder: one hop's account of the arguments of one call as it received them and as it passed them on.",
@@ -378,7 +381,11 @@ schemas["packet"] = obj("packet", "A packet of AMEP objects submitted for evalua
     "approvals": arr("approval"), "revocations": arr("revocation"), "statuses": arr("status"), "findings": arr("finding"),
     "decisions": arr("decision"), "call_statements": arr("call_statement"), "forwardings": arr("forwarding"), "checkpoints": arr("checkpoint"), "inclusions": arr("inclusion"),
     "timestamps": arr("timestamp"), "beacons": arr("beacon"), "witnessings": arr("witnessing"), "bindings": arr("binding"),
-    "closures": arr("closure"), "states": arr("state"), "segments": arr("segment"), "pinned_adapters": {"type": "object", "additionalProperties": {"type": "string"}}})
+    "closures": arr("closure"), "states": arr("state"), "segments": arr("segment"), "pinned_adapters": {"type": "object", "additionalProperties": {"oneOf": [{"type": "string"}, {
+        "description": "A pin object (spec 5.7.1, v0.3.55; AMEP 0.3 only): when the check was made, by whom, how long it may be relied on, and whether the version in use must be confirmed by another operator.",
+        "type": "object", "required": ["version", "checked_at"], "additionalProperties": False, "patternProperties": {"^x-|[.]": {}},
+        "properties": {"version": {"type": "string", "minLength": 1}, "checked_at": {"$ref": C + "time"},
+                       "max_age": {"type": "integer", "minimum": 0}, "by": {"type": "string", "minLength": 1}, "confirm": {"const": "independent"}}}]}}})
 schemas["keyset"] = {
     "$schema": "https://json-schema.org/draft/2020-12/schema", "$id": BASE + "keyset.json", "title": "keyset",
     "description": "Key set served at /.well-known/amep-keys.json (spec 12.4, 12.5).", "type": "object",
@@ -402,7 +409,7 @@ schemas["keyset"] = {
                                "additionalProperties": False, "required": ["id"], "properties": {"id": {"type": "string"}, "witnesses": {"type": "array", "items": {"type": "string"}},
                                                                                                     "quorum": {"type": "integer", "minimum": 0}}},
                        "attested": {"description": "The relying party's record of an attestation result for this key (spec 12.5.3, v0.3.24; RFC 9334).", "type": "object",
-                                    "additionalProperties": False, "required": ["measurement", "policy_digest", "tcb", "tcb_min", "evidence_t", "max_age"],
+                                    "additionalProperties": False, "required": ["measurement", "policy_digest", "tcb", "tcb_min", "evidence_t"],
                                     "properties": {"measurement": {"type": "string", "pattern": "^[0-9a-f]{64,128}$"}, "policy_digest": {"type": "string"},
                                                    "tcb": {"type": "integer"}, "tcb_min": {"type": "integer"}, "evidence_t": {"$ref": C + "time"},
                                                    "max_age": {"type": "number", "minimum": 0}, "verifier": {"type": "string"}}},

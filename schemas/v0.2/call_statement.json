@@ -57,6 +57,25 @@
    "type": "string",
    "pattern": "^[0-9a-f]{64}$"
   },
+  "version_in_use": {
+   "description": "The adapter version the call was executed under, as this observer saw it (spec 5.7.1, v0.3.55).",
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "adapter",
+    "version"
+   ],
+   "properties": {
+    "adapter": {
+     "type": "string",
+     "minLength": 1
+    },
+    "version": {
+     "type": "string",
+     "minLength": 1
+    }
+   }
+  },
   "args_unbound": {
    "description": "The arguments as received hold a number outside the I-JSON range, so no args_digest is given (spec 5.10.4, v0.3.48).",
    "const": true
