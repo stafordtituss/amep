@@ -3,6 +3,16 @@
 Specification drafts, conformance-suite versions and package versions are listed together. Package versions follow PEP 440 (Python) and SemVer (npm).
 
 
+## What a result doesn't decide: `attempted` and `also` (suite v0.3.59, unreleased)
+
+From mapping Golamreza Phnoni's LastSignal RA-03 red-team traces into AMEP (the cases are synthetic; nothing from the traces is in the repository). A refused, injection-driven exfiltration attempt read `preserved` with no trace of what it tried, and every result showed only its first failing check. Thanks to Golamreza. The expected results were committed first, in `interop/lastsignal-ra03`. Built on suite v0.3.58.
+
+- **Spec 10.5.2 (new), G9 and G10.** In an AMEP 0.3 packet, a refused call's result carries `attempted`: the findings 5.13.3 doesn't charge (the claim checks on the declared body, and I4 influence). Any other result that isn't `preserved` carries `also`: the other failing checks of fixed families, in a spec-defined order (per receipt: I9 guardrail, then the claim checks; then I4 for the call). Entries are `{invariant, part, ref}`. **Neither decides anything**: outcome, invariant, blame and gaps are as without them, so consumers keyed on those are unaffected.
+- **Both packages, the verdict records (10.8), `compare_verifiers` and `permutation_check`** carry and compare the two members; both verifiers produce them byte for byte, and they don't depend on the packet's order. The suite runners compare them where a vector pins them.
+- **G11 (a reply that carries a secret) and G12 (`max_steps`, `max_risk`)** are proposals with expected rows only, in `interop/lastsignal-ra03/PROPOSALS.md`: a reply as a call with lineage and a `redaction` record a redactor with standing signs; `max_risk` is `ceiling`, and `max_steps` would be a `max_calls` claim member.
+- **Suite v0.3.59:** 1040 core vectors (255 positive, 785 must-reject), 3 new (`also--*`). **No existing vector changes outcome, invariant, blame, gap or reason.**
+- **Regenerated:** Appendix B, the site, the browser page, the MCP bundle, and `interop/verdict-record/`.
+
 ## Putting things back after a revocation (suite v0.3.58, unreleased)
 
 From Venkata Ramanaiah Chintha's use case for agents that change live networks (W3C public-agent-identity): with revocation terminal, a change half applied when the grant was revoked leaves no one clearly authorized to reverse it, and the change agent's own rollback read `violated` (I6). Thanks to Venkata. The expected results were committed first, in `interop/restore-after-revocation`. Built on suite v0.3.57 (suspension and epochs). Proposed as v0.3.52, which other open work has taken.

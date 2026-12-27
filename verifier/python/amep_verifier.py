@@ -4613,6 +4613,22 @@ def vectors():
                "restore: the rollback reverses an effect of its own, done after the revocation", "restore: a grant without restore, and the agent rolls back (as before)"):
         BLAME[n_] = "agent"
 
+    # 35. What a result doesn't show (spec 10.5.2, v0.3.59), from Golamreza Phnoni's LastSignal RA-03 traces: `also`, the other
+    # failing checks of fixed families behind the deciding one. Neither member decides; these pin it.
+    def outside(p, O, eid="e-1", t=11, resource="repo:app/README.md", released=None):
+        e = {**{k: v for k, v in p["effects"][0].items() if k != "proof"}, "id": eid,
+             "executed": {**p["effects"][0]["executed"], "resource": resource, "t": t, **({"released": released} if released else {})}}
+        return O.sign(e)
+    add("also: a receipt outside the grant's resources, and another that releases a secret", ("violated", "I2"), lambda p, I, H, O, X:
+        (p.update(effects=[outside(p, O), outside(p, O, "e-2", 12, "repo:app/src/auth.ts", ["secret->external"])]), v03(p, I, H, O)),
+        facts={"also": [{"invariant": "I5", "part": "release", "ref": "e-2"}]})
+    add("also: a call shaped by an unverified finding, whose receipt is outside the grant's resources", ("violated", "I4"), lambda p, I, H, O, X: (
+        p.update(invocations=[H.sign({**p["invocations"][0], "influenced_by": ["f-1"]})]), p.update(effects=[outside(p, O)]), v03(p, I, H, O)),
+        facts={"also": [{"invariant": "I2", "part": "scope", "ref": "e-1"}]})
+    add("also: a call under a revoked root, whose receipt is outside the grant's resources", ("violated", "I6"), lambda p, I, H, O, X: (
+        p.update(effects=[outside(p, O)]), v03(p, I, H, O), p.update(revocations=[I.sign({"kind": "revocation", "target": "m-1", "t": 5}, v=2)])),
+        facts={"also": [{"invariant": "I2", "part": "scope", "ref": "e-1"}]})
+
     # Mutant witnesses (paper/eval/mutant-witnesses.json): an existing vector with one small change, signed again, that kills
     # a mutant of the core no other vector detects (tools/mutant_witness.py). The expected results there were written
     # from the specification and committed before these packets were generated.
