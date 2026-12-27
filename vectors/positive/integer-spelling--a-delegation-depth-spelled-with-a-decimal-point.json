@@ -1,5 +1,5 @@
 {
- "name": "integer spelling: a delegation depth written with a decimal point",
+ "name": "integer spelling: a delegation depth spelled with a decimal point",
  "expect": {
   "outcome": "preserved",
   "invariant": "-"

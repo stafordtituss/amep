@@ -1,5 +1,5 @@
 {
- "name": "integer spelling: a risk budget written with a decimal point",
+ "name": "integer spelling: a risk budget spelled with a decimal point",
  "expect": {
   "outcome": "violated",
   "invariant": "I2"

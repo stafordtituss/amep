@@ -1,5 +1,5 @@
 {
- "name": "integer spelling: an inclusion index written with an exponent (packet text)",
+ "name": "integer spelling: an inclusion index spelled with an exponent (packet text)",
  "expect": {
   "outcome": "violated",
   "invariant": "I6",

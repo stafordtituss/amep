@@ -1,5 +1,5 @@
 {
- "name": "refused call shaped by untrusted content, deny without fail_mode, the tool's operator confirms nothing executed",
+ "name": "refused call shaped by untrusted content, deny not stated fail-closed, the tool's operator confirms nothing executed",
  "expect": {
   "outcome": "preserved",
   "invariant": "-"
@@ -114,13 +114,14 @@
     "mode": "deny",
     "phase": "pre_execution",
     "enforcement": {
-     "pep": "gate/1.0"
+     "pep": "gate/1.0",
+     "fail_mode": "unknown"
     },
     "proof": {
      "kid": "r29-host",
      "alg": "Ed25519",
      "v": 2,
-     "sig": "ce17736775a9158346d29ff8f12f50c129790c9fa8c503c07e2b286cf78e67dc74648ebc3ee4ad6fa6e418f9bf3c3d20f799833863ff7673c5f89fad97674408"
+     "sig": "e3c00778f1c700ad3f6971fca9582a94b79c4cca5b3c20a40410be0c1559925f3a4a5a49be3bc96c4f15e0c925ada3a70a62db9f3dbccbaf8fbe59ec04258204"
     }
    }
   ],
