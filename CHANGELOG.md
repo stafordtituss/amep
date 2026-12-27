@@ -5,7 +5,7 @@ Specification drafts, conformance-suite versions and package versions are listed
 
 ## 0.3.10 (prepared, not yet published)
 
-`amep-protocol` 0.3.10 on PyPI and `@stafordtituss/amep` 0.3.10 on npm, with suite v0.3.48: 949 core vectors (235 positive, 714 must-reject), 16 approval-path vectors and 27 delegation-continuity vectors (2 of them in `from-the-model/`), 992 in all, plus eleven cross-packet sequences (28 steps). Both packages agree with every expected result, and so do both reference verifiers. 0.3.9 shipped suite v0.3.24, so this release carries suites v0.3.25 to v0.3.48; each has its own entry below.
+`amep-protocol` 0.3.10 on PyPI and `@stafordtituss/amep` 0.3.10 on npm, with suite v0.3.49: 973 core vectors (243 positive, 730 must-reject), 16 approval-path vectors and 27 delegation-continuity vectors (2 of them in `from-the-model/`), 1016 in all, plus eleven cross-packet sequences (28 steps). Both packages agree with every expected result, and so do both reference verifiers. 0.3.9 shipped suite v0.3.24, so this release carries suites v0.3.25 to v0.3.49; each has its own entry below.
 
 Prepared so that outside readers can reproduce the W3C delegation-continuity folder (w3c-cg/agent-identity#8, 34 vectors) against a released verifier. The outside-party run by Muntaser Syed and Marius Silaghi (Florida Tech), and Kai Karlstrom's comparison of AMEP revisions, found three things against 0.3.9:
 - **`check-suite` skipped `from-the-model/`**, so 0.3.9 counted 32 of the folder's 34. Fixed here: every subfolder is read and named in the count (stafordtituss/amep#273, entry below).
@@ -18,6 +18,7 @@ With 0.3.10, `check-suite` on that folder reports 34/34 `(positive 8, must-rejec
 - **Blame (suite v0.3.35, #187):** where the call came before a revocation and only the effect after it, blame moves from `agent` to `server`. No outcome or deciding invariant changes.
 - **What a citation shows (suite v0.3.33):** a revocation, or an approval's withdrawal, logged at or above the checkpoint an effect receipt cited moves from `preserved` to `unresolved` (I6, or I8), unless the effect's own receipt is logged before it or the grant sets `trust_post_view`.
 - **Approval arguments (suite v0.3.48):** an approval with `args_digest` now binds the call's arguments, so an edited body under it is `violated` (I8), where 0.3.9 ignored the member and read `preserved`.
+- **Approval order (suite v0.3.49, #264):** an approval's `issued_at` and `nbf` are now compared with each effect, not only the call, so an independent receipt of an effect before the approval is `violated` (I8) or, within the clock bound, `unresolved`; and a grant can ask for an approval's order to be shown by someone other than the approver (spec 5.10.5).
 - **Chain links (suite v0.3.46):** a root mandate signed by a key whose controller isn't its principal is `violated` (I1), and a wrong `parent_digest` is `unresolved` (I7).
 - **Malformed input (suites v0.3.38 to v0.3.41):** claim members of the wrong form, depths that aren't unsigned integers and empty audiences lists are malformed (`unresolved`, I7); each entry says what 0.3.9 did with them.
 - **Results gain members:** `basis` and `with_notice` (v0.3.25), `blame_ref` (v0.3.32), and gap `cause` values.
