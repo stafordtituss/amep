@@ -1,0 +1,26 @@
+{
+ "ap2-importer-issuer": {
+  "kid": "ap2-importer-issuer",
+  "alg": "Ed25519",
+  "x": "6d4b6181206aa4158330f1aff8bdc183a37c1d5bbd0e215ef7dd8d889e0a2f1a",
+  "roles": [
+   "issuer"
+  ]
+ },
+ "ap2-importer-host": {
+  "kid": "ap2-importer-host",
+  "alg": "Ed25519",
+  "x": "4736a6161a6eb5678b60fe2aa3954c105d9e6e0981f95f37b4e8e83bcd4488cb",
+  "roles": [
+   "host"
+  ]
+ },
+ "ap2-importer-observer": {
+  "kid": "ap2-importer-observer",
+  "alg": "Ed25519",
+  "x": "3159a98cbbd3a3cd91f587f07ab564cd69be830943dbf7045be3cf9f094fda4e",
+  "roles": [
+   "observer"
+  ]
+ }
+}

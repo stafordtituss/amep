@@ -1,0 +1,130 @@
+{
+ "amep_version": "0.3",
+ "mandates": [
+  {
+   "id": "m-1",
+   "kind": "mandate",
+   "principal": "org:acme-sales",
+   "subject_agent": "agent:sdr-agent-prod",
+   "claims": {
+    "actions": [
+     "email.send"
+    ],
+    "resources": [
+     "mailto:*"
+    ],
+    "ceiling": "external_send",
+    "exp": "2027-12-31T00:00:00.000Z",
+    "budget": 0
+   },
+   "approval": {
+    "by": [
+     "sendguard-approver-go-test-4ac48755af1b"
+    ]
+   },
+   "proof": {
+    "kid": "acme-issuer-test-1",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "c9199d72e8e078bb4a79220b175d18a3d4d8c3234e7175ba55b7e1d0ea58c4517567304489d4d251893b9c0a9096b8d36fcf13e3a33f6fd009db6591bdb8fb01"
+   }
+  }
+ ],
+ "interpretations": [
+  {
+   "id": "a-1",
+   "kind": "interpretation",
+   "source": "curated",
+   "adapter": "esp_send",
+   "version": "v1",
+   "proof": {
+    "kid": "runner-host-test-1",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "0208a5bf6e0039dd9a7f4b0987b599b81d44f73f722588563a102dd5f66bd65901efd3141dcaa3f06985b80d1162d9ca7c07d8a6141643f55ef7254eee38dd00"
+   }
+  }
+ ],
+ "approvals": [
+  {
+   "args_digest": "e3d83584a432677065e7f952c8fb6b93e2ec42b9606eb304007b683a75362d39",
+   "effect_digest": "5581484a45b83342ec7ab22490dc5ab77378d8916dce5e2dabe28835270911da",
+   "expiry": "2026-12-24T09:00:00.000Z",
+   "id": "appr_01JFM8Q302",
+   "issued_at": "2026-12-21T09:00:00.000Z",
+   "kind": "approval",
+   "presence": "chat_user",
+   "proof": {
+    "alg": "Ed25519",
+    "kid": "sendguard-approver-go-test-4ac48755af1b",
+    "sig": "ce319cb9779f20a9416cc83a8be5ac41cd7914d0ea45c128b6aeb080c3bd6b5cd060c9cb9bd50059d540eed05e93641783cc881d1933ddb3899858b3d57b9c0f",
+    "v": 2
+   }
+  }
+ ],
+ "invocations": [
+  {
+   "id": "inv-1",
+   "kind": "invocation",
+   "authority_ref": "m-1",
+   "interpretation_ref": "a-1",
+   "actor": "agent:sdr-agent-prod",
+   "t": "2026-12-21T09:15:00.000Z",
+   "declared": {
+    "action": "email.send",
+    "resource": "mailto:prospect@acme.example",
+    "effect": "external_send"
+   },
+   "approval_ref": "appr_01JFM8Q302",
+   "approval_digest": "8bab903b49cdf7a95cd905097818c54ec97b2e2da347c41a7a07155bcb140a74",
+   "args_digest": "f75b03a33baa4038b60f64d615011d14df632a39cc1286d6014915b91001ce3f",
+   "proof": {
+    "kid": "runner-host-test-1",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "64bae86030343de257f00ec1d1717f3d1630f6e2cd358c76fd2e60496aee96c1fe86da21a2f6df85fd5cd4e9b047f31fec68535d20b955f9ba6ed5611220450a"
+   }
+  }
+ ],
+ "effects": [
+  {
+   "id": "e-1",
+   "kind": "effect",
+   "invocation": "inv-1",
+   "observed_by": "esp:mail.example",
+   "assurance": "L3",
+   "invocation_digest": "cb2995a3c1987516cedf2172273b2696b57ae13f090de551ffa260d8dd6514fc",
+   "executed": {
+    "action": "email.send",
+    "resource": "mailto:prospect@acme.example",
+    "effect": "external_send",
+    "t": "2026-12-21T09:15:01.000Z"
+   },
+   "proof": {
+    "kid": "esp-observer-test-1",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "83eb6b4da606d6e3c40b6db1b31dcee04eb5343e8dc983b32596f10f318d200fb71f83eeabe1a4fd1088fdaad226f45f7539e0ebe7e52b4323080eb60e9a6d0f"
+   }
+  }
+ ],
+ "call_statements": [
+  {
+   "id": "cs-1",
+   "kind": "call_statement",
+   "invocation": "inv-1",
+   "observed_by": "esp:mail.example",
+   "disposition": "completed",
+   "effect_count": 1,
+   "t": "2026-12-21T09:15:01.000Z",
+   "invocation_digest": "cb2995a3c1987516cedf2172273b2696b57ae13f090de551ffa260d8dd6514fc",
+   "args_digest": "f75b03a33baa4038b60f64d615011d14df632a39cc1286d6014915b91001ce3f",
+   "proof": {
+    "kid": "esp-observer-test-1",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "4420bdafe1b15315214f4e97ebe6cf69ae514c1e1b749cabba8c7732a9ed0f2af4b7c805a0fe81e575812b4662f166394b15ececd71ed3f94a6e77123a5b4109"
+   }
+  }
+ ]
+}

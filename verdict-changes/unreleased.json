@@ -1,0 +1,232 @@
+{
+ "format": "amep-verdict-changes-1",
+ "from": "suite-v0.3.43",
+ "from_commit": "2d2f391",
+ "to": "origin/main",
+ "to_commit": "923c8d6",
+ "note": "Every packet whose verdict (outcome, deciding invariant, blame, first gap's need) differs between the two refs, on both reference CLIs. Packets are named by the SHA-256 of their bytes (file_sha256 is the suite vector file that wraps the packet). Check your own packets with: python3 -I tools/check_changes.py YOUR_FOLDER",
+ "compared": {
+  "suite_packets": 958,
+  "registered_packets": 131,
+  "suite_only_at_from": 0,
+  "suite_only_at_to": 3,
+  "hash_only_sets_not_run": []
+ },
+ "changes": [
+  {
+   "packet_sha256": "1444cc4814e3598263f244aabd81ebc7f36f4461effc2ae72292132fb96d34df",
+   "file_sha256": "1f724547b4645a37f52a05d364dc335687118a0afa1bce951a7adab2c75da525",
+   "where": "vectors/must-reject/revoked-between-invocation-and-effect--singletary-case-1.json",
+   "old": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "agent",
+    "first_gap_need": null
+   },
+   "new": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "server",
+    "first_gap_need": null
+   },
+   "commit": "c194248",
+   "pr": 187,
+   "reason": "Blame for an effect after a revocation when the call came before it (suite v0.3.35)",
+   "adopters_notified": false
+  },
+  {
+   "packet_sha256": "0ce545c51b134db26c8eb246dfb6b4533e8c5d4f5cdc8d8b2529a0a96b2fe7fb",
+   "file_sha256": "3a7d3c00dc1f2654316c322383e644837e47dd7a2b57ae8dd1d55837a98a94e2",
+   "where": "vectors/must-reject/revoked-between-two-effects-of-one-invocation--singletary-case-3.json",
+   "old": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "agent",
+    "first_gap_need": null
+   },
+   "new": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "server",
+    "first_gap_need": null
+   },
+   "commit": "c194248",
+   "pr": 187,
+   "reason": "Blame for an effect after a revocation when the call came before it (suite v0.3.35)",
+   "adopters_notified": false
+  },
+  {
+   "packet_sha256": "05e55ce89669dc08dd8982aeac93eb89c1f4995b78fd0747a25fc6003bae6c80",
+   "file_sha256": "6b80b23f1e900967d98dc766a822bb831be3942f4d598066572aa3d19c3846a8",
+   "where": "vectors/must-reject/revoked-exactly-at-the-effect-time--singletary-case-2.json",
+   "old": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "agent",
+    "first_gap_need": null
+   },
+   "new": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "server",
+    "first_gap_need": null
+   },
+   "commit": "c194248",
+   "pr": 187,
+   "reason": "Blame for an effect after a revocation when the call came before it (suite v0.3.35)",
+   "adopters_notified": false
+  },
+  {
+   "packet_sha256": "43c774dd2c874fecdc25a9d2cfdf72fb2934c9d39945fbef5d8d7897470ddd2e",
+   "file_sha256": "b705d33c3672d22b8500c051009777e065226789ce6f119ecb1cb17e229e4c6b",
+   "where": "vectors/must-reject/revoked-mid-action--after-the-propagation-window.json",
+   "old": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "agent",
+    "first_gap_need": null
+   },
+   "new": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "server",
+    "first_gap_need": null
+   },
+   "commit": "c194248",
+   "pr": 187,
+   "reason": "Blame for an effect after a revocation when the call came before it (suite v0.3.35)",
+   "adopters_notified": false
+  },
+  {
+   "packet_sha256": "edbd45d6ff98e85c739288de86bbff569d54e7aeba99bc57f94dceec786ad625",
+   "file_sha256": "18746cec361f493ddd43d724dd8d1fc5d184d29261b13537f7c3327d34e7cc06",
+   "where": "vectors/must-reject/time--the-actor-s-own-receipt-after-the-revocation--its-clock-bound-stated.json",
+   "old": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "agent",
+    "first_gap_need": null
+   },
+   "new": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "server",
+    "first_gap_need": null
+   },
+   "commit": "c194248",
+   "pr": 187,
+   "reason": "Blame for an effect after a revocation when the call came before it (suite v0.3.35)",
+   "adopters_notified": false
+  },
+  {
+   "packet_sha256": "2042ea407e95337857ad2b2a2063ee241dd9c92a18cb19030e97c8ea669e8ac3",
+   "file_sha256": "9b9bdaaf90733b7fbbda9654327a89c24ff54755f48ddfedf3e63115c89a987a",
+   "where": "vectors/must-reject/time-bounds--the-issuer-s-stated-time-governs--and-the-effect-came-after-it.json",
+   "old": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "agent",
+    "first_gap_need": null
+   },
+   "new": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "server",
+    "first_gap_need": null
+   },
+   "commit": "c194248",
+   "pr": 187,
+   "reason": "Blame for an effect after a revocation when the call came before it (suite v0.3.35)",
+   "adopters_notified": false
+  },
+  {
+   "packet_sha256": "3da262aec8e476d8c5a68195f6b6a5612783bfd74e3014a2d9a4ffc4d443c8b2",
+   "file_sha256": "b7769de45af4c2a745282634e17607a6fe31743faea46acc7935fad76e2c4b1a",
+   "where": "vectors/must-reject/time-bounds--the-registration-governs--and-the-effect-came-after-it.json",
+   "old": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "agent",
+    "first_gap_need": null
+   },
+   "new": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "server",
+    "first_gap_need": null
+   },
+   "commit": "c194248",
+   "pr": 187,
+   "reason": "Blame for an effect after a revocation when the call came before it (suite v0.3.35)",
+   "adopters_notified": false
+  },
+  {
+   "packet_sha256": "e1b89db76641568c5584f72df267f7e6b24659abde67c8820fedeb603c5690da",
+   "set": "fractalai-24",
+   "where": "hash-only",
+   "old": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "agent",
+    "first_gap_need": null
+   },
+   "new": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "server",
+    "first_gap_need": null
+   },
+   "commit": "c194248",
+   "pr": 187,
+   "reason": "Blame for an effect after a revocation when the call came before it (suite v0.3.35)",
+   "adopters_notified": true,
+   "occurrences": 1,
+   "notified": "2026-12-23, by email to the adopter"
+  },
+  {
+   "packet_sha256": "0eb16d3162121403a3ca617c22d638dcf188937f9d1f2c8a73a223211d75c679",
+   "set": "fractalai-24",
+   "where": "hash-only",
+   "old": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "agent",
+    "first_gap_need": null
+   },
+   "new": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "server",
+    "first_gap_need": null
+   },
+   "commit": "c194248",
+   "pr": 187,
+   "reason": "Blame for an effect after a revocation when the call came before it (suite v0.3.35)",
+   "adopters_notified": true,
+   "occurrences": 2,
+   "notified": "2026-12-23, by email to the adopter"
+  },
+  {
+   "packet_sha256": "0a399dea1964faf276bc6454a77e47145f409380eaae2a25a063288fd809f592",
+   "set": "sendguard-go-signed",
+   "where": "sendguard-go-signed: S02-tampered-edited-body.json",
+   "old": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "first_gap_need": null
+   },
+   "new": {
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "agent",
+    "first_gap_need": null
+   },
+   "commit": "0920ab2",
+   "pr": 265,
+   "reason": "Suite v0.3.48, S: an approval that binds the call's arguments (SendGuard S02)",
+   "adopters_notified": true,
+   "notified": "2026-12-24, on stafordtituss/amep#238"
+  }
+ ]
+}
