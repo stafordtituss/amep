@@ -481,3 +481,33 @@ class SignatureCause(unittest.TestCase):
     def test_other_gaps_carry_no_cause(self):
         v = json.load(open(os.path.join(VECTORS, "must-reject/self-approval-signed-by-host-key.json")))
         self.assertTrue(all("cause" not in g for g in self.gaps(v["packet"])))
+
+
+class KeyEnd(unittest.TestCase):
+    """spec 12.4.1 (v0.3.57): a result names the end of the relied-on approval's key interval, and which field gives it."""
+    O13 = "positive/approval-order--an-approver-key-retired-after-the-call--its-complete-approval-sealed-before-the-call--muntaser-syed.json"
+
+    def run_with(self, change=None):
+        keys = json.load(open(os.path.join(VECTORS, "keys.json")))
+        if change:
+            keys["o-approver-retired"] = change(dict(keys["o-approver-retired"]))
+        packet = json.load(open(os.path.join(VECTORS, self.O13)))["packet"]
+        return evaluate(packet, keys)[0], keys, packet
+
+    def test_retired(self):
+        r, _, _ = self.run_with()
+        self.assertEqual((r.outcome, r.key_end), ("preserved", {"key": "o-approver-retired", "reason": "retired", "at": 20}))
+
+    def test_a_tie_reads_compromised_and_exp_reads_expired(self):
+        r, _, _ = self.run_with(lambda k: {**k, "suspect_from": 20})
+        self.assertEqual(r.key_end["reason"], "compromised")
+        r, _, _ = self.run_with(lambda k: {**{f: v for f, v in k.items() if f != "revoked_at"}, "exp": 30})
+        self.assertEqual(r.key_end, {"key": "o-approver-retired", "reason": "expired", "at": 30})
+
+    def test_absent_without_an_end_and_carried_in_the_verdict_record(self):
+        r, _, _ = self.run_with(lambda k: {f: v for f, v in k.items() if f != "revoked_at"})
+        self.assertIsNone(r.key_end)
+        from amep_protocol import verdicts
+        r, keys, packet = self.run_with()
+        rec = verdicts.verdict_record(json.dumps(packet).encode(), keys, [r])
+        self.assertEqual(rec["results"][0]["key_end"], {"key": "o-approver-retired", "reason": "retired", "at": 20})

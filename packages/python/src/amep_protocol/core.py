@@ -913,6 +913,7 @@ class Result:
     basis: list | None = None                  # the assumptions an ordering decided on time evidence rests on (spec 5.12.8)
     with_notice: bool | None = None            # violated, and the actor's own record shows it had seen the revocation (5.12.8)
     blame_ref: list | None = None              # violated on a forwarding chain: the hop, or the two ends of the link, blamed (5.14.1)
+    key_end: dict | None = None                # the end of the relied-on approval's key interval: {key, reason, at} (12.4.1, v0.3.57)
 
 
 class Stop(Exception):
@@ -1229,6 +1230,21 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
         except (Malformed, TypeError, ValueError):
             return float("-inf")
         return min(ends) if ends else None
+
+    def key_end_of(o):
+        # spec 12.4.1 (v0.3.57): the end of a record's key interval, and which key-set field gives it, so a reading names
+        # the end it relied on. On a tie the most cautious reason wins. None where the key has no end or an end is malformed.
+        k = key_of_obj(o)
+        if k is None:
+            return None
+        try:
+            ends = [(to_time(k[f]), rank, f) for rank, f in enumerate(("suspect_from", "revoked_at", "exp")) if f in k]
+        except (Malformed, TypeError, ValueError):
+            return None
+        if not ends:
+            return None
+        _, _, f = min(ends)
+        return {"key": kid_of(o, v03), "reason": {"suspect_from": "compromised", "revoked_at": "retired", "exp": "expired"}[f], "at": k[f]}
 
     def record_existed(o):
         # spec 12.4.1 (v0.3.28): every kind of record, not only grants, needs proof of existence where its key's interval ends
@@ -1727,7 +1743,7 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
             pass
     # approval id -> (invocation id, body digest) of its first use, including uses in earlier packets
     approval_use: dict[str, tuple] = {k: tuple(v) for k, v in state.get("approvals_used", {}).items()}
-    ctx = {"anchors_of": anchors_of, "own_skew": own_skew, "segment_results": {}, "anchored_order": anchored_order, "effective_bound": effective_bound, "logged_before": logged_before, "registrations": registrations, "revoker_side": revoker_side, "actor_own": actor_own, "controller_of": controller_of, "clock_basis": clock_basis, "bases": {},
+    ctx = {"key_end_of": key_end_of, "key_end": {}, "anchors_of": anchors_of, "own_skew": own_skew, "segment_results": {}, "anchored_order": anchored_order, "effective_bound": effective_bound, "logged_before": logged_before, "registrations": registrations, "revoker_side": revoker_side, "actor_own": actor_own, "controller_of": controller_of, "clock_basis": clock_basis, "bases": {},
            "attested_independent": attested_independent, "same_key": same_key, "verified_cps": verified_cps, "cp_by_digest": cp_by_digest,
            "equivocating": equivocating, "witnessed": witnessed, "leaf_of": leaf_of, "inclusion_of": inclusion_of, "included": included, "bound_decision": bound_decision,
            "key_of_obj": key_of_obj, "kid_of": lambda o: kid_of(o, v03),
@@ -2311,6 +2327,9 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
     out += list(ctx["pairs"].values())
     if stream is not None:
         out += _stream_close(stream, state, caller_state)
+    for r in out:   # spec 12.4.1 (v0.3.57): the approver key's end the reading relied on
+        if r.invocation in ctx["key_end"]:
+            r.key_end = dict(ctx["key_end"][r.invocation])
     return out
 
 
@@ -4606,6 +4625,9 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
     if ctx["v03"]:
         _closure_reconcile(inv, packet, mine, stmts, effects_of, eff_claims, closure_required, vsig, extra_protected, ctx, inv_digest)
     if has_approval:
+        ke = ctx["key_end_of"](appr) if ctx["v03"] and isinstance(appr, dict) else None
+        if ke is not None:   # spec 12.4.1 (v0.3.57): the result names the approver key's end it relied on (Xinghua Zhao)
+            ctx["key_end"][rid] = ke
         # spec 12.4.1 (v0.3.28): an approval signed by a key whose interval ends needs proof it existed before the end
         _check(isinstance(appr, dict) and ctx["v03"] and ctx["vsig_raw"](appr) and not vsig(appr), "unresolved", "I7",
                f"approval {appr.get('id') if isinstance(appr, dict) else '?'} is signed by a key whose validity ends, and nothing but its signer's claim shows it existed before then",

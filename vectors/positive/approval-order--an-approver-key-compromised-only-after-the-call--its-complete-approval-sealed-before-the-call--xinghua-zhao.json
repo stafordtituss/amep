@@ -2,7 +2,12 @@
  "name": "approval order: an approver key compromised only after the call, its complete approval sealed before the call (Xinghua Zhao)",
  "expect": {
   "outcome": "preserved",
-  "invariant": "-"
+  "invariant": "-",
+  "key_end": {
+   "key": "o-approver-compromised-after-the-call",
+   "reason": "compromised",
+   "at": 15
+  }
  },
  "packet": {
   "amep_version": "0.3",

@@ -360,3 +360,21 @@ test("operation-state sequences: verdict and carried state at every step", () =>
     });
   }
 });
+
+// Spec 12.4.1 (v0.3.57): a result names the end of the relied-on approval's key interval, and which field gives it.
+test("key_end: retired, compromised on a tie, expired, absent without an end, and in the verdict record", () => {
+  const O13 = "positive/approval-order--an-approver-key-retired-after-the-call--its-complete-approval-sealed-before-the-call--muntaser-syed.json";
+  const packet = JSON.parse(readFileSync(join(VECTORS, O13), "utf8")).packet;
+  const runWith = change => {
+    const keys = JSON.parse(readFileSync(join(VECTORS, "keys.json"), "utf8"));
+    if (change) keys["o-approver-retired"] = change({ ...keys["o-approver-retired"] });
+    return [evaluate(structuredClone(packet), keys, sigOk)[0], keys];
+  };
+  const [r, keys] = runWith();
+  assert.deepEqual([r.outcome, r.key_end], ["preserved", { key: "o-approver-retired", reason: "retired", at: 20 }]);
+  assert.equal(runWith(k => ({ ...k, suspect_from: 20 }))[0].key_end.reason, "compromised");
+  assert.deepEqual(runWith(k => { delete k.revoked_at; return { ...k, exp: 30 }; })[0].key_end, { key: "o-approver-retired", reason: "expired", at: 30 });
+  assert.equal(runWith(k => { delete k.revoked_at; return k; })[0].key_end, undefined);
+  const rec = verdicts.verdictRecord(Buffer.from(JSON.stringify(packet)), keys, [r]);
+  assert.deepEqual(rec.results[0].key_end, { key: "o-approver-retired", reason: "retired", at: 20 });
+});

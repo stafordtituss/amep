@@ -2,7 +2,12 @@
  "name": "approval order: an approver key retired after the call, its complete approval sealed before the call (Muntaser Syed)",
  "expect": {
   "outcome": "preserved",
-  "invariant": "-"
+  "invariant": "-",
+  "key_end": {
+   "key": "o-approver-retired",
+   "reason": "retired",
+   "at": 20
+  }
  },
  "packet": {
   "amep_version": "0.3",

@@ -36,6 +36,8 @@ def _result(r) -> dict:
         out["with_notice"] = True
     if r.blame_ref:   # spec 5.14.1 (v0.3.32)
         out["blame_ref"] = list(r.blame_ref)
+    if getattr(r, "key_end", None):   # spec 12.4.1 (v0.3.57)
+        out["key_end"] = dict(r.key_end)
     return out
 
 

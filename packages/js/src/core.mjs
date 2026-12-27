@@ -1135,6 +1135,18 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
       return ends.length ? Math.min(...ends) : null;
     } catch { return -Infinity; }
   };
+  // spec 12.4.1 (v0.3.57): the end of a record's key interval, and which key-set field gives it, so a reading names the end it
+  // relied on. On a tie the most cautious reason wins. null where the key has no end or an end is malformed.
+  const keyEnds = new Map();
+  const keyEndOf = o => {
+    const k = keyOfObj(o); if (!k) return null;
+    let best = null;
+    try {
+      for (const f of ["suspect_from", "revoked_at", "exp"]) if (f in k) { const t = toTime(k[f]); if (best === null || t < best.t) best = { t, f }; }
+    } catch { return null; }
+    if (best === null) return null;
+    return { key: kidOf(o), reason: { suspect_from: "compromised", revoked_at: "retired", exp: "expired" }[best.f], at: k[best.f] };
+  };
   const recordExisted = o => { const end = grantKeyEnd(o); return end === null || existedBefore(o, end); };
   const existedBefore = (g, end) => {
     const k = keyOfObj(g), d = digest(g), grant = g.kind === "mandate" || g.kind === "delegation";
@@ -3173,6 +3185,8 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
     // 14b. effect closure (spec 5.16, v0.3.26)
     if (v03) closureReconcile(inv, mine, stmts, effectsOf, claims, closureRequired, invDigest);
     if (hasApproval) {
+      const ke = v03 && isObj(ap) ? keyEndOf(ap) : null;
+      if (ke !== null) keyEnds.set(id, ke);   // spec 12.4.1 (v0.3.57): the result names the approver key's end it relied on (Xinghua Zhao)
       // spec 12.4.1 (v0.3.28): an approval signed by a key whose interval ends needs proof it existed before the end
       check(isObj(ap) && v03 && verifyRaw(ap) && !verify(ap), "unresolved", "I7",
         `approval ${isObj(ap) ? ap.id : "?"} is signed by a key whose validity ends, and nothing but its signer's claim shows it existed before then`,
@@ -3606,6 +3620,7 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
       Object.assign(callerState, state, { state_heads: heads }, logHeads !== null ? { log_heads: logHeads } : {});
     }
   }
+  for (const r of out) if (keyEnds.has(r.id)) r.key_end = { ...keyEnds.get(r.id) };   // spec 12.4.1 (v0.3.57)
   return out;
 }
 

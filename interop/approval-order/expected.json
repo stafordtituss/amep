@@ -848,5 +848,5 @@
   "implemented_rows": 24,
   "differ_from_today": 0
  },
- "_followup": "Added after Xinghua Zhao's declared-state reading of ten cases (O01, O04, O07, O10, O13, O14, O18, K01, K03, K05) on the list, using Muntaser Syed's four fields (native verdict, intended check, reason, evidence gap). Today, for O13b, O13c and O13r, is what both reference packages return at 8608f15, before any change: AMEP already tells a retired key from a compromised one, by suspect_from (12.4, 12.4.1), so the three rows document the reading and change no verifier. O14 and K03 carry notes; K03's and K04's expected is restated in the gaps form, with the same reading."
+ "_followup": "Added after Xinghua Zhao's declared-state reading of ten cases (O01, O04, O07, O10, O13, O14, O18, K01, K03, K05) on the list, using Muntaser Syed's four fields (native verdict, intended check, reason, evidence gap). Today, for O13b, O13c and O13r, is what both reference packages return at 8608f15, before any change: AMEP already tells a retired key from a compromised one, by suspect_from (12.4, 12.4.1), so the three rows document the reading and their outcomes need no verifier change; key_end (rule O5) is the one addition. O14 and K03 carry notes; K03's and K04's expected is restated in the gaps form, with the same reading."
 }

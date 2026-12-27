@@ -8,7 +8,12 @@
     "need": "proof_of_existence",
     "ref": "ap-1"
    }
-  ]
+  ],
+  "key_end": {
+   "key": "o-approver-compromised",
+   "reason": "compromised",
+   "at": 5
+  }
  },
  "packet": {
   "amep_version": "0.3",

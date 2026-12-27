@@ -206,7 +206,7 @@ BLAME: dict = {}   # vector name -> the party the verdict must blame, written to
 def facts_ok(r, expect) -> bool:
     # v0.3.32 (spec 5.14.1): blame, blame_ref and gaps too, where a vector pins them
     # spec 15.2: `need` on its own passes when one of the verdict's gaps has that need (ref and bounds not compared)
-    return all(getattr(r, m) == expect[m] for m in ("basis", "with_notice", "blame", "blame_ref", "gaps") if m in expect) and \
+    return all(getattr(r, m) == expect[m] for m in ("basis", "with_notice", "blame", "blame_ref", "gaps", "key_end") if m in expect) and \
         ("need" not in expect or any(g.get("need") == expect["need"] for g in (r.gaps or [])))
 
 
@@ -4253,16 +4253,18 @@ def vectors():
     add("approval order: the server records another approval's digest, where the grant doesn't ask for the order", ("unresolved", "I7"),
         lambda p, *a: o_case(p, order=None, server_digest="other"), facts={"gaps": [{"need": "approval", "ref": "ap-1"}]})
     add("approval order: an approver key retired after the call, its complete approval sealed before the call (Muntaser Syed)", ("preserved", "-"),
-        lambda p, *a: o_case(p, seal=6, approver=OAR, cite=False))
+        lambda p, *a: o_case(p, seal=6, approver=OAR, cite=False), facts={"key_end": {"key": OAR.kid, "reason": "retired", "at": 20}})
     add("approval order: an approver key retired after the call, only the unsigned body sealed (Muntaser Syed)", ("unresolved", "I7"),
         lambda p, *a: o_case(p, seal=6, seal_over="body", approver=OAR, cite=False), facts={"gaps": [{"need": "proof_of_existence", "ref": "ap-1"}]})
     add("approval order: an approver key compromised from the approval's issuance, its complete approval sealed before the call (Xinghua Zhao)",
         ("unresolved", "I7"), lambda p, *a: o_case(p, seal=6, approver=OAC, cite=False),
-        facts={"gaps": [{"need": "proof_of_existence", "ref": "ap-1"}]})
+        facts={"gaps": [{"need": "proof_of_existence", "ref": "ap-1"}], "key_end": {"key": OAC.kid, "reason": "compromised", "at": 5}})
     add("approval order: an approver key compromised only after the call, its complete approval sealed before the call (Xinghua Zhao)",
-        ("preserved", "-"), lambda p, *a: o_case(p, seal=6, approver=OAL, cite=False))
+        ("preserved", "-"), lambda p, *a: o_case(p, seal=6, approver=OAL, cite=False),
+        facts={"key_end": {"key": OAL.kid, "reason": "compromised", "at": 15}})
     add("approval order: an approver key revoked at the approval's issuance, its complete approval sealed before the call (Xinghua Zhao)",
-        ("unresolved", "I7"), lambda p, *a: o_case(p, seal=6, approver=OAV, cite=False), facts={"gaps": [{"need": "approval", "ref": "ap-1"}]})
+        ("unresolved", "I7"), lambda p, *a: o_case(p, seal=6, approver=OAV, cite=False),
+        facts={"gaps": [{"need": "approval", "ref": "ap-1"}], "key_end": {"key": OAV.kid, "reason": "retired", "at": 5}})
     add("approval order: approval_order in an unversioned packet", ("unresolved", "I7"), lambda p, *a:
         o_case(p, seal=6, version=None), facts={"gaps": [{"need": "well_formed_evidence", "ref": "m-1"}]})
     add("approval order: an approval_order other than witnessed", ("unresolved", "I7"), lambda p, *a:

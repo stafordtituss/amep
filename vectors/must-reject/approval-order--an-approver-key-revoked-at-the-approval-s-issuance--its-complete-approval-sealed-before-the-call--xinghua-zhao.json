@@ -8,7 +8,12 @@
     "need": "approval",
     "ref": "ap-1"
    }
-  ]
+  ],
+  "key_end": {
+   "key": "o-approver-revoked-at-issuance",
+   "reason": "retired",
+   "at": 5
+  }
  },
  "packet": {
   "amep_version": "0.3",
