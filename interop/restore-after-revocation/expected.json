@@ -1,0 +1,126 @@
+{
+ "_status": "EXPECTED RESULTS FIRST. Proposed for suite v0.3.52, not in the spec. No spec text, verifier or vector change is in this commit.",
+ "_source": "Venkata Ramanaiah Chintha's use case for agents that change live networks (W3C public-agent-identity, December 2026): with revocation terminal, a change half applied when the grant was revoked leaves no one clearly authorized to reverse it. In AMEP a rollback by the change agent after the revocation reads violated (I6), though undoing is the safe outcome.",
+ "_today": "both reference packages at suite v0.3.51 (PR #278), which agree on every case. In an AMEP 0.3 packet restore is a claim member they don't know, so every case but the control reads unresolved (I7), need verifier_support.",
+ "_proposal": "A grant MAY carry restore: {actions, resources?, window} in its claims (so a verifier that predates it fails closed). After a revocation or a suspension of a node on the chain, an action every node's restore lists, by a call that names in reverses (on the invocation, and on each receipt) an effect of a call under the same authority executed before the revocation, on that effect's own target, within the smallest window, is preserved, with basis restore:<effect id>. Anything else is decided as today (violated, I6). A restore action that names nothing is unresolved (I6), need reverses. A revocation with restore: false withholds it. The packet's i-1 changes repo:app/src/auth.ts at 10 (e-1 at 11); m-1 is revoked at 15; i-2 is the rollback at 20, or 80 past a 60 s window.",
+ "cases": [
+  {
+   "case": "restore: the grant revoked mid-plan, and the change agent puts back what it changed, within the window",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "need": "verifier_support"
+   },
+   "expected": {
+    "outcome": "preserved",
+    "basis_of_i-2": [
+     "restore:e-1"
+    ]
+   }
+  },
+  {
+   "case": "restore: the rollback comes after the restore window",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "need": "verifier_support"
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "agent"
+   }
+  },
+  {
+   "case": "restore: the rollback changes a target the agent never touched",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "need": "verifier_support"
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "agent"
+   }
+  },
+  {
+   "case": "restore: a new change, not a rollback, after the revocation",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "need": "verifier_support"
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "agent"
+   }
+  },
+  {
+   "case": "restore: the revocation withholds restore, and the agent rolls back",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "need": "verifier_support"
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "agent"
+   }
+  },
+  {
+   "case": "restore: a restore action after the revocation that names nothing it reverses",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "need": "verifier_support"
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I6",
+    "need": "reverses"
+   }
+  },
+  {
+   "case": "restore: the rollback reverses an effect of its own, done after the revocation",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "need": "verifier_support"
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "agent"
+   }
+  },
+  {
+   "case": "restore: a grant without restore, and the agent rolls back (as before)",
+   "today": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "agent"
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "agent"
+   }
+  },
+  {
+   "case": "restore: a restore member with no actions (malformed)",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "need": "verifier_support"
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "need": "well_formed_evidence"
+   }
+  }
+ ]
+}
