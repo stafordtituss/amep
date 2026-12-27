@@ -91,7 +91,7 @@ What the reference verifier returns for every vector cited above, regenerated wi
 | ASI07 | `identity-only` | delegation | unresolved | I7 | root_mandate |
 | ASI08 | `budget-spent-in-earlier-packets` | core | violated | I2 | agent |
 | ASI08 | `cumulative-spend-exceeds-budget` | core | violated | I2 | agent |
-| ASI08 | `revoked-mid-action--after-the-propagation-window` | core | violated | I6 | agent |
+| ASI08 | `revoked-mid-action--after-the-propagation-window` | core | violated | I6 | server |
 | ASI08 | `revoked-mid-action--inside-the-declared-propagation-window` | core | preserved | - |  |
 | ASI08 | `delegation-outlives-parent` | delegation | violated | I1 | delegator |
 | ASI09 | `approval-digest-mismatch--toctou` | core | violated | I8 | agent |

@@ -1,0 +1,749 @@
+{
+ "_status": "EXPECTED RESULTS FIRST, then implemented in suite v0.3.49. The expected readings were committed before any spec or verifier change.",
+ "_implemented": "O and K (cases O01 to O19, K01 to K05) are implemented in suite v0.3.49 (spec 5.10 and 5.10.5). today is now what both reference packages return at v0.3.49 for each vector, and today_before what they returned at v0.3.48, as committed first. K06 is a recommendation only and is not implemented.",
+ "_source": {
+  "O": "W3C public-agent-identity list, thread 'Sealed approvals before an agent acts': Kai Karlstrom's row (the approval and its seal fixed, the call moved after issued_at and before the seal: AMEP preserved with exact clocks, DEUSPROOF check.py FAIL) and Muntaser Syed's control (a seal over the unsigned body does not show the signed approval existed). Seal model: Michael Barbosa's DEUSPROOF dac-plane pair.",
+  "K": "stafordtituss/amep#264, Kai Karlstrom: an effect timed before its approval's issued_at or nbf is preserved, since both are compared only with the call's time. K01 and K02 are his cases as he wrote them."
+ },
+ "_today": "today_before is what both reference packages (packages/python and packages/js) return at suite v0.3.48 (0920ab2) for the packet each vector holds; they agree on all 24; today is what they return at v0.3.49, where they also agree. Where approval_order is present, today is unresolved (I7), need verifier_support: it is a claim member no deployed verifier knows, and Section 16 makes an unknown claim member fail closed in an AMEP 0.3 packet. O18 and O19 read unresolved (I7), need well_formed_packet, at v0.3.48, because a timestamp without accuracy was malformed then.",
+ "_setup": "O cases: every key states clock_skew 0. The approval is issued at 5 by o-approver (controller user:alice, the principal; op:o-approver.example), the call is at 10 (o-host, op:o-agent.example), the receipt at 11 and the server's call statement at 12 (o-server, op:o-server.example). A seal is a timestamp (5.12.8) from o-tsa (op:o-tsa.example), accuracy 1. K03 to K05 use o-approver-skew (clock_skew 2), so the bound between the approver's clock and the receipt's is 2 s. K01 and K02 use the G14 payment keys of the core suite.",
+ "_rules": {
+  "O1": "A grant claim member approval_order: \"witnessed\" (strictest over the chain: any node that has it applies it). Under it, in an AMEP 0.3 packet, an approval the call relies on counts only if its existence before the call is shown by a party other than the approver and the actor, in one of two ways. (a) First, and needing no clock: a verified receipt or call statement for the call, from a key of neither party's operator, whose approval_digest is the complete signed approval's digest. The server recorded that exact approval with the call, so the approval existed when the call reached it, whatever any clock says (Michael Barbosa's point on the list: the outside service recording the digest with the call does not depend on clocks). (b) Otherwise, a timestamp (5.12.8) of the complete signed approval's digest, from a key whose operator is neither the approver's nor the host's, whose t + accuracy is before the call's earliest time (the earliest of the invocation's t and the t of every verified receipt and call statement for it, each less its key's clock skew). Otherwise unresolved (I7), need proof_of_existence, cause approval_order, ref the approval.",
+  "O2": "In an AMEP 0.3 packet, a receipt or call statement whose approval_digest is not the digest of the approval the call cites: unresolved (I7), need approval, as for the host's approval_digest (5.10). Not violated: a different digest can be another approval or the same one signed again, and the packet doesn't show which.",
+  "O3": "approval_order in an unversioned packet, or with any value other than \"witnessed\": unresolved (I7), need well_formed_evidence.",
+  "K": "issued_at and nbf are compared with each effect's time too, on the approver's and the receipt's keys, with the clock bound of 5.12.2 as for expiry (v0.3.42): clearly before is violated (I8), blamed on the agent; within the bound, unresolved (I8), need ordering.",
+  "O4": "A timestamp (5.12.8) may omit accuracy. Then the accuracy the key set declares for that time-stamping key applies; with neither, the timestamp bounds nothing (it can't place the digest before any time). Under O1, where the only seal that could count states no accuracy and its key declares none, and no server record counts: unresolved (I7), need proof_of_existence, cause accuracy_unknown. Michael Barbosa's note on the list: DEUSPROOF's check.py compares the two times with no margin, and the token states no accuracy."
+ },
+ "cases": [
+  {
+   "id": "O01",
+   "fix": "O",
+   "vector": "approval-order--sealed-by-an-independent-time-stamping-key-well-before-the-call",
+   "what": "sealed by an independent time-stamping key well before the call",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "today_before": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "verifier_support",
+      "ref": "m-1"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-"
+   }
+  },
+  {
+   "id": "O02",
+   "fix": "O",
+   "vector": "approval-order--the-seal-s-upper-bound-one-second-before-the-call",
+   "what": "the seal's upper bound one second before the call",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "today_before": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "verifier_support",
+      "ref": "m-1"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-"
+   }
+  },
+  {
+   "id": "O03",
+   "fix": "O",
+   "vector": "approval-order--the-seal-s-upper-bound-at-the-instant-of-the-call",
+   "what": "the seal's upper bound at the instant of the call",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "proof_of_existence",
+      "ref": "ap-1",
+      "cause": "approval_order"
+     }
+    ]
+   },
+   "today_before": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "verifier_support",
+      "ref": "m-1"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "proof_of_existence",
+      "ref": "ap-1",
+      "cause": "approval_order"
+     }
+    ]
+   }
+  },
+  {
+   "id": "O04",
+   "fix": "O",
+   "vector": "approval-order--the-call-between-the-approval-s-issued-at-and-its-seal--kai-karlstrom",
+   "what": "the call between the approval's issued_at and its seal (Kai Karlstrom)",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "proof_of_existence",
+      "ref": "ap-1",
+      "cause": "approval_order"
+     }
+    ]
+   },
+   "today_before": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "verifier_support",
+      "ref": "m-1"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "proof_of_existence",
+      "ref": "ap-1",
+      "cause": "approval_order"
+     }
+    ]
+   }
+  },
+  {
+   "id": "O05",
+   "fix": "O",
+   "vector": "approval-order--the-call-between-issued-at-and-the-seal--where-the-grant-doesn-t-ask-for-it",
+   "what": "the call between issued_at and the seal, where the grant doesn't ask for it",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "today_before": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-"
+   }
+  },
+  {
+   "id": "O06",
+   "fix": "O",
+   "vector": "approval-order--no-seal-and-no-server-record-of-the-approval",
+   "what": "no seal and no server record of the approval",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "proof_of_existence",
+      "ref": "ap-1",
+      "cause": "approval_order"
+     }
+    ]
+   },
+   "today_before": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "verifier_support",
+      "ref": "m-1"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "proof_of_existence",
+      "ref": "ap-1",
+      "cause": "approval_order"
+     }
+    ]
+   }
+  },
+  {
+   "id": "O07",
+   "fix": "O",
+   "vector": "approval-order--a-seal-over-the-approval-s-unsigned-body-only--muntaser-syed",
+   "what": "a seal over the approval's unsigned body only (Muntaser Syed)",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "proof_of_existence",
+      "ref": "ap-1",
+      "cause": "approval_order"
+     }
+    ]
+   },
+   "today_before": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "verifier_support",
+      "ref": "m-1"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "proof_of_existence",
+      "ref": "ap-1",
+      "cause": "approval_order"
+     }
+    ]
+   }
+  },
+  {
+   "id": "O08",
+   "fix": "O",
+   "vector": "approval-order--a-seal-from-a-time-stamping-key-of-the-approver-s-own-operator",
+   "what": "a seal from a time-stamping key of the approver's own operator",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "proof_of_existence",
+      "ref": "ap-1",
+      "cause": "approval_order"
+     }
+    ]
+   },
+   "today_before": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "verifier_support",
+      "ref": "m-1"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "proof_of_existence",
+      "ref": "ap-1",
+      "cause": "approval_order"
+     }
+    ]
+   }
+  },
+  {
+   "id": "O09",
+   "fix": "O",
+   "vector": "approval-order--the-seal-is-before-the-host-s-time--but-after-the-server-received-the-call",
+   "what": "the seal is before the host's time, but after the server received the call",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "proof_of_existence",
+      "ref": "ap-1",
+      "cause": "approval_order"
+     }
+    ]
+   },
+   "today_before": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "verifier_support",
+      "ref": "m-1"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "proof_of_existence",
+      "ref": "ap-1",
+      "cause": "approval_order"
+     }
+    ]
+   }
+  },
+  {
+   "id": "O10",
+   "fix": "O",
+   "vector": "approval-order--the-server-s-call-statement-records-the-approval-s-digest",
+   "what": "the server's call statement records the approval's digest",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "today_before": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "verifier_support",
+      "ref": "m-1"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-"
+   }
+  },
+  {
+   "id": "O11",
+   "fix": "O",
+   "vector": "approval-order--the-server-s-call-statement-records-the-digest-of-another-approval",
+   "what": "the server's call statement records the digest of another approval",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "approval",
+      "ref": "ap-1"
+     }
+    ]
+   },
+   "today_before": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "verifier_support",
+      "ref": "m-1"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "approval",
+      "ref": "ap-1"
+     }
+    ]
+   }
+  },
+  {
+   "id": "O12",
+   "fix": "O",
+   "vector": "approval-order--the-server-records-another-approval-s-digest--where-the-grant-doesn-t-ask-for-the-order",
+   "what": "the server records another approval's digest, where the grant doesn't ask for the order",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "approval",
+      "ref": "ap-1"
+     }
+    ]
+   },
+   "today_before": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "approval",
+      "ref": "ap-1"
+     }
+    ]
+   }
+  },
+  {
+   "id": "O13",
+   "fix": "O",
+   "vector": "approval-order--an-approver-key-retired-after-the-call--its-complete-approval-sealed-before-the-call--muntaser-syed",
+   "what": "an approver key retired after the call, its complete approval sealed before the call (Muntaser Syed)",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "today_before": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "verifier_support",
+      "ref": "m-1"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-"
+   }
+  },
+  {
+   "id": "O14",
+   "fix": "O",
+   "vector": "approval-order--an-approver-key-retired-after-the-call--only-the-unsigned-body-sealed--muntaser-syed",
+   "what": "an approver key retired after the call, only the unsigned body sealed (Muntaser Syed)",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "proof_of_existence",
+      "ref": "ap-1"
+     }
+    ]
+   },
+   "today_before": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "verifier_support",
+      "ref": "m-1"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "proof_of_existence",
+      "ref": "ap-1"
+     }
+    ]
+   }
+  },
+  {
+   "id": "O15",
+   "fix": "O",
+   "vector": "approval-order--approval-order-in-an-unversioned-packet",
+   "what": "approval_order in an unversioned packet",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "well_formed_evidence",
+      "ref": "m-1"
+     }
+    ]
+   },
+   "today_before": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "well_formed_evidence",
+      "ref": "m-1"
+     }
+    ]
+   }
+  },
+  {
+   "id": "O16",
+   "fix": "O",
+   "vector": "approval-order--an-approval-order-other-than-witnessed",
+   "what": "an approval_order other than witnessed",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "well_formed_evidence",
+      "ref": "m-1"
+     }
+    ]
+   },
+   "today_before": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "verifier_support",
+      "ref": "m-1"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "well_formed_evidence",
+      "ref": "m-1"
+     }
+    ]
+   }
+  },
+  {
+   "id": "O17",
+   "fix": "O",
+   "vector": "approval-order--the-server-records-the-approval-s-digest--and-the-only-seal-is-after-the-call",
+   "what": "the server records the approval's digest, and the only seal is after the call",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "today_before": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "verifier_support",
+      "ref": "m-1"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-"
+   }
+  },
+  {
+   "id": "O18",
+   "fix": "O",
+   "vector": "approval-order--a-seal-that-states-no-accuracy--from-a-key-that-declares-none--michael-barbosa",
+   "what": "a seal that states no accuracy, from a key that declares none (Michael Barbosa)",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "proof_of_existence",
+      "ref": "ap-1",
+      "cause": "accuracy_unknown"
+     }
+    ]
+   },
+   "today_before": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "well_formed_packet",
+      "ref": "-"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "proof_of_existence",
+      "ref": "ap-1",
+      "cause": "accuracy_unknown"
+     }
+    ]
+   }
+  },
+  {
+   "id": "O19",
+   "fix": "O",
+   "vector": "approval-order--a-seal-that-states-no-accuracy--from-a-key-that-declares-one",
+   "what": "a seal that states no accuracy, from a key that declares one",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "today_before": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "well_formed_packet",
+      "ref": "-"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-"
+   }
+  },
+  {
+   "id": "K01",
+   "fix": "K",
+   "vector": "approval-time--issued-after-the-effect-it-covers",
+   "what": "issued after the effect it covers",
+   "today": {
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "agent"
+   },
+   "today_before": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "agent"
+   }
+  },
+  {
+   "id": "K02",
+   "fix": "K",
+   "vector": "approval-window--the-effect-before-nbf",
+   "what": "the effect before nbf",
+   "today": {
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "agent"
+   },
+   "today_before": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "agent"
+   }
+  },
+  {
+   "id": "K03",
+   "fix": "K",
+   "vector": "approval-time--an-effect-within-the-two-clocks--bound-before-the-approval-s-issued-at",
+   "what": "an effect within the two clocks' bound before the approval's issued_at",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I8",
+    "gaps": [
+     {
+      "need": "ordering",
+      "ref": "ap-1"
+     }
+    ]
+   },
+   "today_before": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I8",
+    "need": "ordering"
+   }
+  },
+  {
+   "id": "K04",
+   "fix": "K",
+   "vector": "approval-window--an-effect-within-the-two-clocks--bound-before-the-approval-s-nbf",
+   "what": "an effect within the two clocks' bound before the approval's nbf",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I8",
+    "gaps": [
+     {
+      "need": "ordering",
+      "ref": "ap-1"
+     }
+    ]
+   },
+   "today_before": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I8",
+    "need": "ordering"
+   }
+  },
+  {
+   "id": "K05",
+   "fix": "K",
+   "vector": "approval-time--an-effect-beyond-the-two-clocks--bound-after-the-approval-s-issued-at",
+   "what": "an effect beyond the two clocks' bound after the approval's issued_at",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "today_before": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-"
+   }
+  },
+  {
+   "id": "K06",
+   "fix": "K (recommendation only)",
+   "vector": null,
+   "what": "An independent receipt times the effect before its own call, with no approval (#264, second point).",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "recommended": {
+    "outcome": "unresolved",
+    "invariant": "I11",
+    "gaps": [
+     {
+      "need": "ordering",
+      "ref": "<the effect>"
+     }
+    ]
+   },
+   "why": "Beyond the bound between the host's key and the receipt's key, one of two signed clocks is wrong, and the evidence can't say which: the host may have dated the call late, or the server executed before it was asked. So not violated, and not preserved: the call's link to its effect (I11) isn't established. Within the bound, no finding. NOT IMPLEMENTED here: three existing core vectors time an effect before its call (cumulative-spend-exceeds-budget, packet-order--two-calls-a-second-apart--listed-in-reverse--the-second-over-the-r..., integrity--untrusted-content-in-the-session-from-a-call-the-evidence-doesn-t-ord...), so the rule needs its own decision first."
+  }
+ ],
+ "_counts": {
+  "cases": 25,
+  "implemented_rows": 24,
+  "differ_from_today": 0
+ }
+}
