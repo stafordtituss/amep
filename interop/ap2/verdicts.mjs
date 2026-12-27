@@ -15,7 +15,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { analyseBundle } from "../../packages/conformance/src/profiles/ap2.mjs";
+import { ISO4217_TABLE, SETTLEMENT_FIELDS, SETTLEMENT_PROFILE, analyseBundle } from "../../packages/conformance/src/profiles/ap2.mjs";
 import { amepOf, amountFixtures, referenceFixtures, referenceOf } from "./compare.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -30,13 +30,14 @@ amountFixtures();  // writes amount-bundles.json if it is missing
 referenceFixtures();  // and reference-bundles.json
 
 let stale = false;
-const bases = {}, forms = {};
+const bases = {}, forms = {}, grades = {};
 for (const [outName, families] of Object.entries(OUTPUTS)) {
   const OUT = join(HERE, outName);
   const withAmount = outName === "verdicts-amount.json", withReference = outName === "verdicts-reference.json";
   const out = { format: "amep-ap2-verdicts-1", verifier: "AMEP ap2 profile (packages/conformance/src/profiles/ap2.mjs) with @stafordtituss/amep from this repository",
     note: "One entry per bundle. 'ap2_checks_failed' lists AP2 artifact checks that failed; 'payments' gives AMEP's result per payment, in order, evaluated payment by payment with verifier state carried (spec 10.7). Gaps name the missing record.",
-    ...(withAmount ? { amount_note: "Each payment's 'amount' says what its executed amount rests on (amount_basis): settlement (re-read by a party other than the processor), receipt (the processor's own stated figure), closed_mandate (no receipt stated one: the amount was not checked), none (not established), or null (nothing executed). The three readings compare the receipt's stated amount, the observed settlement and the closed mandate pairwise: match, mismatch, not_established, or uninterpretable. 'called_for' lists the comparisons the evidence calls for, and 'amount_grade' is the worst over them (violated < not_established < established; interop/ap2/README.md gives the table). 'observed' gives a settlement per beneficiary at the payer's outflow. 'strict' is the result under the profile's strictAmount option, where an amount only the closed mandate states is not established. 'amount_basis_of' gives the basis of every payment in verdicts.json and verdicts-checkout.json, whose bytes are kept as others pinned them." } : {}),
+    ...(withAmount ? { amount_note: "Each payment's 'amount' says what its executed amount rests on (amount_basis): settlement (re-read by a party other than the processor), receipt (the processor's own stated figure), closed_mandate (no receipt stated one: the amount was not checked), none (not established), or null (nothing executed). The three readings compare the receipt's stated amount, the observed settlement and the closed mandate pairwise: match, mismatch, not_established, or uninterpretable. 'called_for' lists the comparisons the evidence calls for, and 'amount_grade' is the worst over them (violated < not_established < established; interop/ap2/README.md gives the table). 'observed' gives a settlement per beneficiary at the payer's outflow. 'strict' is the result under the profile's strictAmount option, where an amount only the closed mandate states is not established. 'amount_basis_of' gives the basis of every payment in verdicts.json and verdicts-checkout.json, whose bytes are kept as others pinned them. Profile version 2: every 'amount', the strict one included, prints its 'mode' (default or strict) and 'profile' beside its basis, so a defaulted amount never prints like a checked one; 'observation' gives a settlement observation's evidence grade (logs_carried, edges_decoder_trusted, edges_reread naming who re-read and when, edges_contradicted, processor_signed, scheme_unknown, scheme_unsupported) and its signature scheme; 'settlement_share' gives a payment's share of a settlement other payments also cite. 'amount_grade_of' gives basis, mode and profile for every payment in verdicts.json and verdicts-checkout.json.",
+      profile: SETTLEMENT_PROFILE, fields: SETTLEMENT_FIELDS, iso4217_table: ISO4217_TABLE } : {}),
     ...(withReference ? { reference_note: "Each payment's 'reference_form' says which form its receipt's reference is in (AP2 #405), from a reference_form tag inside the signed receipt payload: current (closed_jwt), legacy_tagged (closed_presentation), legacy_untagged (no tag: the try-both reading for evidence written before the tag), unknown_form (a tag the profile doesn't know, named), unsigned_tag (a tag outside the signed payload), mismatch (a declared form the value doesn't match: a failed AP2 receipt check, listed in 'receipt_checks_failed'), or null (no receipt bound to the payment). Receipts bound to no payment are listed in 'orphan_receipts' as untagged_unmatched or tagged_unmatched. 'reference_form_of' gives the label of every payment in verdicts.json and verdicts-checkout.json, whose bytes are kept as others pinned them." } : {}),
     families: {} };
   for (const [fam, file] of Object.entries(families)) {
@@ -53,18 +54,21 @@ for (const [outName, families] of Object.entries(OUTPUTS)) {
       const row = r => ({ outcome: r.outcome, invariant: r.invariant, blame: r.blame, gaps: r.gaps });
       vectors[name] = { ap2_checks_failed: failed, mapping_problems: a.problems,
         payments: a.results.map((r, i) => ({ payment: i + 1, transaction_id: an.payments[i]?.closed.claims?.transaction_id ?? null,
-          ...row(r), ...(withAmount ? { amount: a.amounts[i], strict: row(s.results[i]) } : {}),
+          ...row(r), ...(withAmount ? { amount: a.amounts[i], strict: { ...row(s.results[i]), amount: s.amounts[i] } } : {}),
           ...(withReference ? { reference_form: referenceOf(an.payments[i]) } : {}) })),
         ...(withReference ? { receipt_checks_failed: an.payments.flatMap(p => p.receipts.flatMap(x => x.checks.filter(c => !c[1]).map(c => c[0]))),
           orphan_receipts: an.orphanReceipts.map(x => x.referenceLabel) } : {}),
         verdict: { outcome: a.verdict.outcome, invariant: a.verdict.invariant } };
       bases[outName][fam][name] = a.amounts.map(x => x.amount_basis);
+      (grades[outName] ??= {})[fam] ??= {};
+      grades[outName][fam][name] = a.amounts.map(x => ({ amount_basis: x.amount_basis, mode: x.mode, profile: x.profile }));
       (forms[outName] ??= {})[fam] ??= {};
       forms[outName][fam][name] = an.payments.map(p => referenceOf(p).label);
     }
     out.families[fam] = { fixture: `packages/conformance/test/fixtures/ap2/${file}`, fixture_sha256: createHash("sha256").update(bytes).digest("hex"), vectors };
   }
   if (withAmount) out.amount_basis_of = { "verdicts.json": bases["verdicts.json"], "verdicts-checkout.json": bases["verdicts-checkout.json"] };
+  if (withAmount) out.amount_grade_of = { "verdicts.json": grades["verdicts.json"], "verdicts-checkout.json": grades["verdicts-checkout.json"] };
   if (withReference) out.reference_form_of = { "verdicts.json": forms["verdicts.json"], "verdicts-checkout.json": forms["verdicts-checkout.json"] };
   const text = JSON.stringify(out, null, 1) + "\n";
   if (process.argv.includes("--check")) {
