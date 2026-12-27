@@ -618,6 +618,10 @@ const AMOUNT_EXPECTED = {
   "obs-signed-by-processor":         [U7R,   U7V,     U7V,    "none",             N,     "settlement",          "settlement"],
   "obs-scheme-unknown":              [U7R,   U7V,     U7V,    "none",             N,     "settlement",          "settlement"],
   "obs-exhibit3-bip340":             [U7R,   U7V,     U7V,    "none",             N,     "settlement",          "settlement"],
+  // BIP-340 checked in-house (the signature-scheme registry): babyblueviper1's real exhibit3 counts like any decoded-edges
+  // observation; the same event with its amount changed and its id recomputed doesn't verify.
+  "obs-exhibit3-real":               [U7R,   P,       U7V,    "settlement",       E,     null,                  "settlement_reread"],
+  "obs-exhibit3-altered":            [U7R,   U7V,     U7V,    "none",             N,     "settlement",          "settlement"],
   // Scale (ofraMesseJ): ISO 4217 exponents from the profile's pinned table; CAIP-19 amounts carry `decimals`.
   "scale-asset-no-decimals":         [U7R,   U7V,     U7V,    "none",             N,     "interpretable_amount", "interpretable_amount"],
   "scale-asset-decimals-disagree":   [U7R,   U7V,     U7V,    "none",             N,     "interpretable_amount", "interpretable_amount"],
@@ -646,7 +650,9 @@ const AMOUNT_OBSERVATION = {
   "obs-edges-reread-contradicts": ["edges_contradicted", "jws-ES256/1"],
   "obs-signed-by-processor":      ["processor_signed", "jws-ES256/1"],
   "obs-scheme-unknown":           ["scheme_unknown", "x-example-sig/1"],
-  "obs-exhibit3-bip340":          ["scheme_unsupported", "nostr-bip340/1"],
+  "obs-exhibit3-bip340":          ["unverified", "nostr-bip340/1"],
+  "obs-exhibit3-real":            ["edges_decoder_trusted", "nostr-bip340/1"],
+  "obs-exhibit3-altered":         ["unverified", "nostr-bip340/1"],
 };
 const AMOUNT_PROFILE = "amep-ap2-settlement/2";
 
