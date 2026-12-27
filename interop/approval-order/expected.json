@@ -12,7 +12,8 @@
   "O2": "In an AMEP 0.3 packet, a receipt or call statement whose approval_digest is not the digest of the approval the call cites: unresolved (I7), need approval, as for the host's approval_digest (5.10). Not violated: a different digest can be another approval or the same one signed again, and the packet doesn't show which.",
   "O3": "approval_order in an unversioned packet, or with any value other than \"witnessed\": unresolved (I7), need well_formed_evidence.",
   "K": "issued_at and nbf are compared with each effect's time too, on the approver's and the receipt's keys, with the clock bound of 5.12.2 as for expiry (v0.3.42): clearly before is violated (I8), blamed on the agent; within the bound, unresolved (I8), need ordering.",
-  "O4": "A timestamp (5.12.8) may omit accuracy. Then the accuracy the key set declares for that time-stamping key applies; with neither, the timestamp bounds nothing (it can't place the digest before any time). Under O1, where the only seal that could count states no accuracy and its key declares none, and no server record counts: unresolved (I7), need proof_of_existence, cause accuracy_unknown. Michael Barbosa's note on the list: DEUSPROOF's check.py compares the two times with no margin, and the token states no accuracy."
+  "O4": "A timestamp (5.12.8) may omit accuracy. Then the accuracy the key set declares for that time-stamping key applies; with neither, the timestamp bounds nothing (it can't place the digest before any time). Under O1, where the only seal that could count states no accuracy and its key declares none, and no server record counts: unresolved (I7), need proof_of_existence, cause accuracy_unknown. Michael Barbosa's note on the list: DEUSPROOF's check.py compares the two times with no margin, and the token states no accuracy.",
+  "O5": "A result whose evaluation relied on an approval, in an AMEP 0.3 packet, whose key's interval ends (exp, revoked_at or suspect_from in the key set) carries key_end: {key, reason, at}. at is the end, the earliest of the three; reason is which field gives it: suspect_from compromised, revoked_at retired, exp expired (on a tie, compromised, then retired, then expired). Absent where the approval's key has no end. Additive: no outcome, invariant, blame or gap changes. From Xinghua Zhao's point that two receivers can both print preserved on O13 for different reasons: the reading now names the key's end it relied on. today for O13, O13b, O13c and O13r is the reading before key_end (8608f15)."
  },
  "cases": [
   {
@@ -420,7 +421,12 @@
    },
    "expected": {
     "outcome": "preserved",
-    "invariant": "-"
+    "invariant": "-",
+    "key_end": {
+     "key": "o-approver-retired",
+     "reason": "retired",
+     "at": 20
+    }
    }
   },
   {
@@ -483,7 +489,12 @@
       "need": "proof_of_existence",
       "ref": "ap-1"
      }
-    ]
+    ],
+    "key_end": {
+     "key": "o-approver-compromised",
+     "reason": "compromised",
+     "at": 5
+    }
    },
    "note": "O13 with a key revoked because it was compromised, not retired: the key set gives suspect_from 5, the approval's issued_at, and revoked_at 20, after the call. 12.4.1 ends the key's interval at the earliest of exp, revoked_at and suspect_from, so the seal (t 6, accuracy 1) must show the approval existed before 5, and it can't. The seal proves the signed approval existed before the call, not that the approver made it: anyone holding the key from 5 could have. unresolved, not violated: AMEP never reports violated on a key's timing alone, and nothing shows the approval was forged either."
   },
@@ -498,7 +509,12 @@
    },
    "expected": {
     "outcome": "preserved",
-    "invariant": "-"
+    "invariant": "-",
+    "key_end": {
+     "key": "o-approver-compromised-after-the-call",
+     "reason": "compromised",
+     "at": 15
+    }
    },
    "note": "The control for O13b: suspect_from 15, after the call, revoked_at 20. The seal shows the approval existed before the compromise could have begun, so it counts. This is why a compromise doesn't void every approval its key ever signed."
   },
@@ -525,7 +541,12 @@
       "need": "approval",
       "ref": "ap-1"
      }
-    ]
+    ],
+    "key_end": {
+     "key": "o-approver-revoked-at-issuance",
+     "reason": "retired",
+     "at": 5
+    }
    },
    "note": "revoked_at 5, the approval's issued_at: the approval's own time is outside its key's interval (12.4, which excludes revoked_at), so its signature is refused (cause key_status) and no seal can bring it back."
   },
