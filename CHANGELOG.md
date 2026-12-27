@@ -3,6 +3,23 @@
 Specification drafts, conformance-suite versions and package versions are listed together. Package versions follow PEP 440 (Python) and SemVer (npm).
 
 
+## AP2 profile, settlement-amount version 2: grades that say what they rest on (unreleased, no suite change)
+
+From google-agentic-commerce/AP2#424. Thanks to VoiceScapee, who pinned that the grade carries its basis and mode, that the profile version prints beside the field names, and that logs and decoded edges are two evidence grades with a re-read to upgrade one. Thanks to babyblueviper1, who asked whether an observation must carry the logs and pointed at exhibit3, a signed observation of the same transaction. Thanks to ofraMesseJ, for the scale question and for one settlement claimed twice. The expected results were committed first.
+
+- **Basis, mode and profile in every amount result.** `mode` (default or strict) and `profile` (`amep-ap2-settlement/2`) print beside `amount_basis`, in the strict result too. `verdicts-amount.json` names the profile, the field names and the ISO table. `amount_grade_of` covers the pinned files.
+- **Observation grades:**
+  - `logs_carried`;
+  - `edges_decoder_trusted`, which counts only by default;
+  - `edges_reread`, naming who re-read and when;
+  - `edges_contradicted`, `processor_signed`, `scheme_unknown` and `scheme_unsupported`, all `unresolved`.
+  The signature scheme prints beside each observation. BIP-340 (`nostr-bip340/1`) is known but not checked: no vetted implementation is among this repository's dependencies, and adding one is left to the maintainer.
+- **Scale.** ISO 4217 exponents come from a table pinned to the profile version. Every CAIP-19 amount carries `decimals`; one missing, or disagreeing between mandate and receipt, is unreadable.
+- **Settlement reuse.** Claims on one transaction are served in the order of the processor's receipt times. A claim it no longer covers is `violated` (I2), server. Claims it can't order are `unresolved`. A batch that covers every claim is `preserved`.
+- **Readings:** none of the 31 existing amount rows moves, and 14 rows are new.
+  - **`amount-bundles.json`'s bytes changed:** version 2 requires `decimals` on CAIP-19 amounts, so the fixture was regenerated with `decimals: 6` on its USDC mandates and receipts. ECDSA signatures are randomized, so every signature is new too; the row names and readings are the same.
+  - **Unchanged:** `verdicts.json`, `verdicts-checkout.json`, `verdicts-reference.json`, and the `bundles.json`, `sdk-bundles.json`, `sdk-bundles-v2.json` and `reference-bundles.json` fixtures others pin keep every byte.
+
 ## AP2 profile: the receipt says which reference form it uses (unreleased, no suite change)
 
 From google-agentic-commerce/AP2#405. Thanks to VoiceScapee, who pinned that a receipt should name its reference form rather than leave a verifier to try both, and set out the six rows, with the tag's place inside the signed payload and the untagged-matching-neither case. Thanks also to taheri-h, for the downgrade surface a third form would open and for the label `legacy_untagged`. The expected results were committed first.

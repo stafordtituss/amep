@@ -25,8 +25,20 @@ export const b64u = buf => Buffer.from(buf).toString("base64url");
 const unb64u = s => Buffer.from(s, "base64url");
 export const sha256b64u = text => b64u(createHash("sha256").update(text, "ascii").digest());
 
-// ISO 4217 minor units for the currencies the profile maps; anything else is a gap, never guessed.
-export const MINOR_UNITS = { USD: 2, EUR: 2, GBP: 2, AED: 2, INR: 2, SGD: 2, CHF: 2, JPY: 0, KRW: 0 };
+/**
+ * The settlement-amount profile's version (AP2 #424, VoiceScapee's pin). It is printed beside every amount result, with
+ * the field names it reads: `settled_amount`, `settlement_ref` and `allocation` are this profile's until AP2 names its
+ * own, so a later rename, or a change in what a name means, is a new version, never the same names read differently.
+ *   1: the first reading (#266).
+ *   2: CAIP-19 amounts carry `decimals`; ISO 4217 exponents come from the table below, pinned to this version; an
+ *      observation's evidence grade and signature scheme; settlement reuse across payments.
+ */
+export const SETTLEMENT_PROFILE = "amep-ap2-settlement/2";
+export const SETTLEMENT_FIELDS = ["settled_amount", "settlement_ref", "allocation"];
+// ISO 4217 minor units (exponents) for the currencies the profile maps; anything else is a gap, never guessed. The
+// table is part of SETTLEMENT_PROFILE: a changed exponent is a new profile version (ofraMesseJ's scale question).
+export const ISO4217_TABLE = "iso4217-exponents/amep-ap2-settlement-2";
+export const MINOR_UNITS = { USD: 2, EUR: 2, GBP: 2, AED: 2, INR: 2, SGD: 2, CHF: 2, JPY: 0, KRW: 0, BHD: 3, KWD: 3, JOD: 3, OMR: 3, TND: 3, CLP: 0, ISK: 0, VND: 0 };
 /** A major-unit number (AP2's budget max, e.g. 300.0) as an exact decimal string, or null if it isn't exact. */
 export function majorDecimal(major, currency) {
   const d = MINOR_UNITS[currency];
@@ -56,8 +68,22 @@ const majorFromString = (s, d) => { const p = s.padStart(d + 1, "0"); return d =
  * id there, with the amount in the asset's atomic units, as AMEP's caip19: units take it (spec 5.9.2): no decimals
  * lookup, no conversion. That is the profile's assumption, not AP2 text. A verifier never converts between units, so
  * a USD mandate settled in USDC has no exact comparison.
+ *
+ * Scale (profile version 2, ofraMesseJ on AP2 #424). An integer means nothing without its exponent: 1000000 is 1.00
+ * USDC at 6 decimals and 0.000000000001 ETH at 18. An ISO 4217 currency takes its exponent from MINOR_UNITS, pinned to
+ * the profile version; a `decimals` stated beside it must agree, or the amount is unreadable. A CAIP-19 asset has no
+ * such registry, so its amount MUST carry `decimals` beside it (an integer, 0 to 77); without one, or where the
+ * mandate's and the receipt's disagree, the amount is unreadable. The AMEP value stays in atomic units either way.
  */
-export function amountValue(minor, currency) {
+export const decimalsOk = d => Number.isSafeInteger(d) && d >= 0 && d <= 77;
+export function scaleOf(currency, decimals) {
+  if (isCaip19(currency)) return decimalsOk(decimals) ? decimals : null;
+  const d = MINOR_UNITS[currency];
+  if (d === undefined) return null;
+  return decimals === undefined || decimals === d ? d : null;
+}
+export function amountValue(minor, currency, decimals) {
+  if (scaleOf(currency, decimals) === null && (isCaip19(currency) || decimals !== undefined)) return null;
   if (isCaip19(currency)) {
     const s = typeof minor === "string" ? minor : Number.isSafeInteger(minor) ? String(minor) : null;
     return s !== null && INT_STRING.test(s) ? { amount: s, unit: `caip19:${currency}` } : null;
@@ -90,7 +116,7 @@ export function readSettledAmount(rc) {
   }
   const bad = why => ({ status: "uninterpretable", why });
   if (!sa || typeof sa !== "object" || Array.isArray(sa)) return bad("settled_amount is not an object");
-  const known = ["amount", "currency", "asset", "network", "source", "figure", "gross", "fee", "net"];
+  const known = ["amount", "currency", "asset", "network", "decimals", "source", "figure", "gross", "fee", "net"];
   const extra = Object.keys(sa).filter(k => !known.includes(k));
   if (extra.length) return bad(`settled_amount member not understood (${extra.join(", ")})`);
   const ints = ["amount", "gross", "fee", "net"].filter(k => k in sa);
@@ -104,7 +130,9 @@ export function readSettledAmount(rc) {
   } else {
     if (!isCaip19(sa.asset)) return bad("asset is not a CAIP-19 asset id");
     if ("network" in sa && sa.network !== sa.asset.split("/")[0]) return bad(`network ${sa.network} is not the asset's chain`);
+    if (!decimalsOk(sa.decimals)) return bad("an asset amount needs its decimals beside it (profile version 2)");
   }
+  if (scaleOf(sa.currency ?? sa.asset, sa.decimals) === null) return bad(`decimals ${sa.decimals} disagree with ${sa.currency}'s exponent in ${ISO4217_TABLE}`);
   if (!["processor_asserted", "chain_observed"].includes(sa.source)) return bad("source must say processor_asserted or chain_observed");
   const figure = sa.figure ?? "gross";
   if (!["gross", "net"].includes(figure)) return bad(`figure ${sa.figure} is neither gross nor net`);
@@ -123,9 +151,9 @@ export function readSettledAmount(rc) {
   if (gross === null) gross = net + fee;
   if (fee !== null && fee > gross) return bad("fee above gross");
   const minor = gross.toString();
-  const value = amountValue(minor, "currency" in sa ? sa.currency : sa.asset);
+  const value = amountValue(minor, "currency" in sa ? sa.currency : sa.asset, sa.decimals);
   if (!value) return bad("the gross is not an exact amount in its unit");
-  return { status: "ok", value, source: sa.source, figure, ...(fee !== null ? { split: { gross: gross.toString(), fee: fee.toString(), net: (net ?? gross - fee).toString() } } : {}) };
+  return { status: "ok", value, decimals: scaleOf(sa.currency ?? sa.asset, sa.decimals), source: sa.source, figure, ...(fee !== null ? { split: { gross: gross.toString(), fee: fee.toString(), net: (net ?? gross - fee).toString() } } : {}) };
 }
 
 const TRANSFER = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef";
@@ -139,29 +167,76 @@ const addrOfTopic = t => (typeof t === "string" && /^0x0{24}[0-9a-fA-F]{40}$/.te
  * the payment is decided by attributeSettlement, from the payer the receipt binds. Returns { claims, checks, readable,
  * observed?, why? }, observed = { edges, unit, network, tx_hash, t }.
  */
-export function readSettlement(jwt, readerJwk) {
+//
+// Profile version 2 (AP2 #424: babyblueviper1's question, VoiceScapee's answer). An observation is presented either as a
+// compact JWS, or as { scheme, ... } naming its signature scheme. The scheme is printed beside it, versioned:
+//   - "jws-ES256/1": a compact JWS, ES256, verified against trust.settlementJwk. The only scheme this verifier checks.
+//   - "nostr-bip340/1": a Nostr event (NIP-01) signed with BIP-340 Schnorr over secp256k1, as babyblueviper1's
+//     exhibit3 is. Known, but not checked here (no BIP-340 implementation among this repository's dependencies), so
+//     `scheme_unsupported`: unknown, never passed.
+//   - anything else: `scheme_unknown`. Unknown, never passed, never read as unreadable-or-fine.
+// Its payload carries either the transaction's `logs`, which the profile decodes itself (grade `logs_carried`), or the
+// decoded `edges` [{ from, to, amount }] beside `tx_hash` (grade `edges_decoder_trusted`): then the verifier trusts
+// the signer's decoding until it re-reads the transaction itself (see analyseBundle, `verifier_rereads`). Either way the
+// signer must not be the processor: an observation the processor's key signed is `processor_signed`, and discharges
+// nothing. `grade` and `scheme` are returned beside `readable`.
+export const OBSERVATION_SCHEMES = { "jws-ES256/1": "checked", "nostr-bip340/1": "unsupported" };
+const HEX_ADDR = /^0x[0-9a-fA-F]{40}$/;
+export function readSettlement(obs, readerJwk, processorJwk) {
+  const named = obs && typeof obs === "object" ? obs : null;
   let header, payload, signingInput, sig;
-  try { ({ header, payload, signingInput, sig } = jwsParts(jwt)); } catch {
-    return { claims: null, checks: [["well-formed settlement observation", false, "does not parse"]], readable: false, why: "does not parse" };
+  if (named && named.scheme !== "jws-ES256/1") {
+    const scheme = String(named.scheme ?? "(none)");
+    const grade = OBSERVATION_SCHEMES[scheme] === "unsupported" ? "scheme_unsupported" : "scheme_unknown";
+    // where the wrapper names the transaction, it is used to attach the observation to the receipt that cites it, never
+    // as evidence
+    return { claims: { network: named.network, tx_hash: named.tx_hash }, checks: [], readable: false, scheme, grade,
+      why: grade === "scheme_unsupported" ? `signature scheme ${scheme} is not checked by this verifier` : `signature scheme ${scheme} is not one this profile knows` };
   }
-  const checks = [["alg ES256", header.alg === "ES256", `alg ${header.alg}`],
-    ["signature", !!readerJwk && es256ok(readerJwk, signingInput, sig), "ES256 by the settlement reader key the verifier trusts"]];
-  const out = { claims: payload, checks, readable: false };
-  if (!checks.every(c => c[1])) return { ...out, why: "the observation doesn't verify" };
+  const token = named ? named.token : obs;
+  try { ({ header, payload, signingInput, sig } = jwsParts(token)); } catch {
+    return { claims: null, checks: [["well-formed settlement observation", false, "does not parse"]], readable: false, scheme: "jws/1", grade: "malformed", why: "does not parse" };
+  }
+  const scheme = `jws-${header.alg}/1`;
+  if (OBSERVATION_SCHEMES[scheme] !== "checked")
+    return { claims: payload, checks: [["alg ES256", false, `alg ${header.alg}`]], readable: false, scheme, grade: "scheme_unknown", why: `signature scheme ${scheme} is not one this profile knows` };
+  const byReader = !!readerJwk && es256ok(readerJwk, signingInput, sig);
+  const checks = [["alg ES256", true, "alg ES256"], ["signature", byReader, "ES256 by the settlement reader key the verifier trusts"]];
+  const out = { claims: payload, checks, readable: false, scheme };
+  if (!byReader && processorJwk && es256ok(processorJwk, signingInput, sig))
+    return { ...out, grade: "processor_signed", why: "the observation is signed by the processor's key: a settlement needs a signer that isn't the processor" };
+  if (!byReader) return { ...out, grade: "unverified", why: "the observation doesn't verify" };
   const p = payload;
   if (!isCaip19(p.asset) || !/^erc20:0x[0-9a-fA-F]{40}$/.test(p.asset.split("/")[1]) || p.asset.split("/")[0] !== p.network)
-    return { ...out, why: "the asset is not an ERC-20 CAIP-19 id on the observation's network" };
-  if (!Array.isArray(p.logs)) return { ...out, why: "no logs" };
-  const contract = p.asset.split(":").pop().toLowerCase();
-  const edges = [];
-  for (const l of p.logs) {
-    if (String(l?.address).toLowerCase() !== contract || l?.topics?.[0] !== TRANSFER) continue;
-    const from = addrOfTopic(l.topics[1]), to = addrOfTopic(l.topics[2]);
-    if (!from || !to || typeof l.data !== "string" || !/^0x[0-9a-fA-F]{1,64}$/.test(l.data)) return { ...out, why: "a Transfer log that doesn't decode" };
-    edges.push({ from, to, amount: BigInt(l.data).toString() });
+    return { ...out, grade: "malformed", why: "the asset is not an ERC-20 CAIP-19 id on the observation's network" };
+  const at = { unit: `caip19:${p.asset}`, network: p.network, tx_hash: p.tx_hash, t: p.iat };
+  if (Array.isArray(p.logs)) {
+    const contract = p.asset.split(":").pop().toLowerCase();
+    const edges = [];
+    for (const l of p.logs) {
+      if (String(l?.address).toLowerCase() !== contract || l?.topics?.[0] !== TRANSFER) continue;
+      const from = addrOfTopic(l.topics[1]), to = addrOfTopic(l.topics[2]);
+      if (!from || !to || typeof l.data !== "string" || !/^0x[0-9a-fA-F]{1,64}$/.test(l.data)) return { ...out, grade: "malformed", why: "a Transfer log that doesn't decode" };
+      edges.push({ from, to, amount: BigInt(l.data).toString() });
+    }
+    return { ...out, readable: true, grade: "logs_carried", observed: { edges, ...at } };
   }
-  return { ...out, readable: true, observed: { edges, unit: `caip19:${p.asset}`, network: p.network, tx_hash: p.tx_hash, t: p.iat } };
+  const edges = readEdges(p.edges);
+  if (!edges) return { ...out, grade: "malformed", why: "neither logs nor well-formed edges [{ from, to, amount }]" };
+  if (typeof p.tx_hash !== "string" || !p.tx_hash) return { ...out, grade: "malformed", why: "decoded edges without the tx_hash they were read from" };
+  return { ...out, readable: true, grade: "edges_decoder_trusted", observed: { edges, ...at } };
 }
+/** Edges [{ from, to, amount }]: addresses as hex, amounts as canonical integer strings. Null if malformed. */
+export function readEdges(xs) {
+  if (!Array.isArray(xs) || !xs.length) return null;
+  const out = [];
+  for (const e of xs) {
+    if (!e || !HEX_ADDR.test(e.from) || !HEX_ADDR.test(e.to) || typeof e.amount !== "string" || !INT_STRING.test(e.amount)) return null;
+    out.push({ from: e.from.toLowerCase(), to: e.to.toLowerCase(), amount: e.amount });
+  }
+  return out;
+}
+const edgeSet = es => es.map(e => `${e.from}>${e.to}:${e.amount}`).sort().join(",");
 
 const caip10 = (network, id) => {
   const s = String(id ?? "");
@@ -358,7 +433,22 @@ export function readCheckout(token, trust) {
 export function analyseBundle(bundle, trust) {
   const gaps = new Set();
   const checkouts = (bundle.checkouts ?? []).map(t => readCheckout(t, trust));
-  const settlements = (bundle.settlements ?? []).map(t => readSettlement(t, trust.settlementJwk));
+  const settlements = (bundle.settlements ?? []).map(t => readSettlement(t, trust.settlementJwk, trust.processorJwk));
+  // The verifying side's own re-reads of a settlement (VoiceScapee's upgrade rule): { network, tx_hash, by, at, edges }.
+  // These are the verifier's records, not the parties' evidence. An observation that carries decoded edges is upgraded
+  // to `edges_reread` only where a re-read of the same transaction found the same edges, and the result names who
+  // re-read and when; a re-read that finds other edges contradicts the observation (`edges_contradicted`), which then
+  // discharges nothing.
+  for (const s of settlements) {
+    if (s.grade !== "edges_decoder_trusted") continue;
+    const re = (bundle.verifier_rereads ?? []).find(x => x?.network === s.observed.network && String(x?.tx_hash).toLowerCase() === String(s.observed.tx_hash).toLowerCase());
+    if (!re) continue;
+    const edges = readEdges(re.edges);
+    if (edges && typeof re.by === "string" && Number.isInteger(re.at) && edgeSet(edges) === edgeSet(s.observed.edges))
+      Object.assign(s, { grade: "edges_reread", reread: { by: re.by, at: re.at } });
+    else Object.assign(s, { grade: "edges_contradicted", readable: false, reread: { by: re.by, at: re.at },
+      why: "the verifying side's own re-read of the transaction found other edges than the observation's signer decoded" });
+  }
   // The same closed mandate presented more than once is one authorization, not several (AP2 #346: a verifier that
   // doesn't remember acceptance can be shown it twice). It becomes one payment, with every receipt that references it.
   const seen = new Map();
@@ -423,6 +513,7 @@ export function analyseBundle(bundle, trust) {
   const orphanReceipts = unbound.filter(x => !payments.some(p => p.receipts.some(y => y.claims === x.claims)))
     // a receipt bound to no payment here: untagged, or tagged, it matches neither form for any closed mandate presented
     .map(x => ({ ...x, referenceLabel: x.claims?.reference_form !== undefined ? "tagged_unmatched" : "untagged_unmatched" }));
+  settlementShares(payments);
   // constraint coverage: what AMEP can express exactly, and what it can't
   for (const k of constraints) {
     if (k.type === "payment.amount_range" && k.min) gaps.add("payment.amount_range min: AMEP limits are ceilings; a minimum is not evaluated");
@@ -438,6 +529,50 @@ export function analyseBundle(bundle, trust) {
   if (rs.some(r => r.amount.status === "absent"))
     gaps.add("AP2 payment receipts carry no amount: where a receipt states none, the executed value is the closed mandate's, on the processor's signed word that it processed that mandate (its reference), and the payment's amount_basis says closed_mandate (AP2 #424)");
   return { open, payments, orphanReceipts, constraints, gaps: [...gaps] };
+}
+
+/**
+ * One settlement cited by several payments (ofraMesseJ on AP2 #424): the mirror of one payment charged twice. A batch
+ * can pay several payments in one transaction, so a shared transaction is not wrong in itself. What matters is whether
+ * the settlement covers every claim on it. Each Success receipt that cites a readable settlement claims its stated
+ * gross, or the closed mandate's amount where it states none. Claims on one transaction, to one payee, are served in
+ * the order of the processor's signed receipt times (`iat`): spec 10.2.1, order from what records sign, never from how a
+ * bundle lists them. Each takes what is left, up to its claim; the last takes whatever remains, so a shortfall or a
+ * surplus shows on the claim it falls to. A claim the settlement no longer covers is the processor's record departing
+ * from what executed: that payment's settlement effect carries what was left for it, and core reads the departure as
+ * violated (I2), server (spec 5.8.5). Where the settlement doesn't cover every claim and two claims share one receipt
+ * time, which claim it paid isn't established: those claims read unresolved (gap `settlement_reused`). Undeclared edges
+ * are counted once, on the first claim. Annotates each receipt with `share`.
+ */
+function settlementShares(payments) {
+  const groups = new Map();
+  for (const p of payments) {
+    const c = p.closed.claims ?? {};
+    const closed = amountValue(c.payment_amount?.amount, c.payment_amount?.currency, c.payment_amount?.decimals);
+    for (const r of p.receipts) {
+      if (r.claims?.status !== "Success" || !r.checks.every(x => x[1]) || r.reference?.usable === false || !r.settlement?.readable) continue;
+      const a = attributeSettlement(r.settlement.observed, c.payee?.id, r.settlementRef);
+      if (!a.readable) continue;
+      const claim = r.amount?.status === "ok" ? r.amount.value : r.amount?.status === "absent" ? closed : null;
+      if (!claim || claim.unit !== a.unit) continue;
+      const key = `${a.network}|${String(a.tx_hash).toLowerCase()}|${String(c.payee?.id).toLowerCase()}`;
+      (groups.get(key) ?? groups.set(key, []).get(key)).push({ r, a, claim: BigInt(claim.amount), t: r.claims.iat });
+    }
+  }
+  for (const xs of groups.values()) {
+    if (xs.length < 2) continue;
+    xs.sort((x, y) => x.t - y.t);
+    const total = BigInt(xs[0].a.value.amount), wanted = xs.reduce((s, x) => s + x.claim, 0n);
+    const tied = new Set(xs.filter((x, i) => xs.some((y, j) => i !== j && y.t === x.t)).map(x => x.r));
+    let left = total;
+    xs.forEach((x, i) => {
+      const last = i === xs.length - 1;
+      const take = last ? left : (left < x.claim ? left : x.claim);
+      left -= take;
+      x.r.share = { claimants: xs.length, order: i + 1, settlement_total: total.toString(), share: take.toString(), first: i === 0,
+        ambiguous: wanted > total && tied.has(x.r) };
+    });
+  }
 }
 
 /**
@@ -490,10 +625,13 @@ export function combineAmountGrade(readings, called) {
  * Returns { value (for the processor's effect, or null), settlement (the attributed settlement, or null), basis,
  *   readings: { receipt_vs_mandate, receipt_vs_settlement, settlement_vs_mandate }, called, grade, gap, ... }.
  */
-export function executedAmount(r, closed, { strictAmount = false } = {}, payeeId = null) {
+export function executedAmount(r, closed, { strictAmount = false } = {}, payeeId = null, closedDecimals = undefined) {
   const eq = (a, b) => !!a && !!b && a.unit === b.unit && a.amount === b.amount;
   const cmp = (a, b) => (!a || !b ? "not_established" : eq(a, b) ? "match" : "mismatch");
-  const ra = r.amount ?? { status: "absent" };
+  let ra = r.amount ?? { status: "absent" };
+  // scale: the receipt's decimals and the mandate's must be the same exponent (profile version 2)
+  if (ra.status === "ok" && closedDecimals !== undefined && ra.decimals !== closedDecimals)
+    ra = { status: "uninterpretable", why: `the receipt states decimals ${ra.decimals}, the closed mandate ${closedDecimals}` };
   const stated = ra.status === "ok" ? ra.value : null;
   const cited = !!r.settlementRef;
   let st = null, unreadable = null;
@@ -501,6 +639,15 @@ export function executedAmount(r, closed, { strictAmount = false } = {}, payeeId
     const a = r.settlement?.readable ? attributeSettlement(r.settlement.observed, payeeId, r.settlementRef) : null;
     if (a?.readable) st = a;
     else unreadable = a ?? { need: "settlement", why: r.settlement?.why ?? "no observation of the cited settlement is presented" };
+  }
+  // edges decoded by the observation's signer count only by default: the strict reading wants the chain-rederivable
+  // forms, logs carried or a re-read by the verifying side
+  if (st && strictAmount && r.settlement.grade === "edges_decoder_trusted")
+    { st = null; unreadable = { need: "settlement_reread", why: "decoded edges that nobody on the verifying side has re-read" }; }
+  // a settlement shared by several payments: this payment's share of it (settlementShares)
+  if (st && r.share) {
+    if (r.share.ambiguous) { st = null; unreadable = { need: "settlement_reused", why: "one settlement is claimed by payments the evidence can't order, and it doesn't cover them all" }; }
+    else st = { ...st, value: { amount: r.share.share, unit: st.unit }, undeclared: r.share.first ? st.undeclared : [] };
   }
   const states = ra.status !== "absent" || Array.isArray(r.settlementRef?.allocation);
   const bad = ra.status === "uninterpretable" ? "uninterpretable" : null;
@@ -522,8 +669,12 @@ export function executedAmount(r, closed, { strictAmount = false } = {}, payeeId
   // the receipt contradicts its settlement, yet every figure that reaches AMEP agrees with the mandate: hold it
   if (value && grade === "violated" && eq(value, closed) && (!st || (eq(st.value, closed) && !st.undeclared.length))) { value = null; gap = "consistent_receipt"; }
   const basis = st ? "settlement" : value && stated ? "receipt" : value ? "closed_mandate" : "none";
-  return { value, settlement: st, basis, readings, called, grade, gap, ...(ra.status === "ok" ? { source: ra.source, figure: ra.figure, ...(ra.split ? { split: ra.split } : {}) } : {}),
+  const so = r.settlement;
+  return { value, settlement: st, basis, readings, called, grade, gap, mode: strictAmount ? "strict" : "default",
+    ...(ra.status === "ok" ? { source: ra.source, figure: ra.figure, ...(ra.split ? { split: ra.split } : {}) } : {}),
     ...(bad ? { why: ra.why } : {}), ...(unreadable ? { settlement_unreadable: unreadable.why } : {}),
+    ...(so ? { observation: { grade: so.grade, scheme: so.scheme, ...(so.reread ? { reread: so.reread } : {}) } } : {}),
+    ...(r.share ? { settlement_share: { claimants: r.share.claimants, order: r.share.order, total: r.share.settlement_total, share: r.share.share, ...(r.share.ambiguous ? { ambiguous: true } : {}) } } : {}),
     ...(st ? { observed: { ...st.split, beneficiaries: st.beneficiaries, undeclared: st.undeclared, allocation: st.allocation, source: "chain_observed", tx: `${st.network}:${st.tx_hash}` } } : {}) };
 }
 
@@ -538,7 +689,7 @@ export function claimsFromOpen(oc, constraints) {
     if (k.type === "payment.allowed_payees" && Array.isArray(k.allowed))
       out.resources = k.allowed.map(p => `payee:${p.id}`);
     if (k.type === "payment.amount_range") {
-      const max = amountValue(k.max, k.currency);
+      const max = amountValue(k.max, k.currency, k.decimals);
       if (max === null) problems.push(`amount_range max ${k.max} ${k.currency} is not an integer amount in a known currency's minor units`);
       else out.limits.push({ unit: max.unit, per_call: max.amount });
     }
