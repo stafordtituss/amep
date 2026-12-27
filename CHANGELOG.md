@@ -26,6 +26,23 @@ With 0.3.10, `check-suite` on that folder reports 34/34 `(positive 8, must-rejec
 
 `--check` and `check-suite` also compare `need` where a vector pins it (entry below).
 
+## AP2 profile, settlement-amount version 2: grades that say what they rest on (unreleased, no suite change)
+
+From google-agentic-commerce/AP2#424. Thanks to VoiceScapee, who pinned that the grade carries its basis and mode, that the profile version prints beside the field names, and that logs and decoded edges are two evidence grades with a re-read to upgrade one. Thanks to babyblueviper1, who asked whether an observation must carry the logs and pointed at exhibit3, a signed observation of the same transaction. Thanks to ofraMesseJ, for the scale question and for one settlement claimed twice. The expected results were committed first.
+
+- **Basis, mode and profile in every amount result.** `mode` (default or strict) and `profile` (`amep-ap2-settlement/2`) print beside `amount_basis`, in the strict result too. `verdicts-amount.json` names the profile, the field names and the ISO table. `amount_grade_of` covers the pinned files.
+- **Observation grades:**
+  - `logs_carried`;
+  - `edges_decoder_trusted`, which counts only by default;
+  - `edges_reread`, naming who re-read and when;
+  - `edges_contradicted`, `processor_signed`, `scheme_unknown` and `scheme_unsupported`, all `unresolved`.
+  The signature scheme prints beside each observation. BIP-340 (`nostr-bip340/1`) is known but not checked: no vetted implementation is among this repository's dependencies, and adding one is left to the maintainer.
+- **Scale.** ISO 4217 exponents come from a table pinned to the profile version. Every CAIP-19 amount carries `decimals`; one missing, or disagreeing between mandate and receipt, is unreadable.
+- **Settlement reuse.** Claims on one transaction are served in the order of the processor's receipt times. A claim it no longer covers is `violated` (I2), server. Claims it can't order are `unresolved`. A batch that covers every claim is `preserved`.
+- **Readings:** none of the 31 existing amount rows moves, and 14 rows are new.
+  - **`amount-bundles.json`'s bytes changed:** version 2 requires `decimals` on CAIP-19 amounts, so the fixture was regenerated with `decimals: 6` on its USDC mandates and receipts. ECDSA signatures are randomized, so every signature is new too; the row names and readings are the same.
+  - **Unchanged:** `verdicts.json`, `verdicts-checkout.json`, `verdicts-reference.json`, and the `bundles.json`, `sdk-bundles.json`, `sdk-bundles-v2.json` and `reference-bundles.json` fixtures others pin keep every byte.
+
 ## `check-suite` counts every subfolder (unreleased, packages only)
 
 From the outside-party run of the W3C delegation-continuity folder by Muntaser Syed and Marius Silaghi (Florida Tech), and Kai Karlstrom's follow-up, on w3c-cg/agent-identity#8. The packages' `check-suite` read only `positive/` and `must-reject/`, so the two vectors in that folder's `from-the-model/` were never run and never counted: 0.3.9 reported 31/32 where the folder has 34. The reference verifiers (`verifier/python --check`, `verifier/typescript`) already read `from-the-model/`; the packages didn't.
