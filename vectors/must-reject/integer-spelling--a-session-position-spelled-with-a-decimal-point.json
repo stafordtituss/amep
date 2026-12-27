@@ -1,5 +1,5 @@
 {
- "name": "integer spelling: a session position written with a decimal point",
+ "name": "integer spelling: a session position spelled with a decimal point",
  "expect": {
   "outcome": "violated",
   "invariant": "I4"

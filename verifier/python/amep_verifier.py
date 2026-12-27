@@ -4238,15 +4238,15 @@ def vectors():
             ("a session position", "packet order: the host's session sequence orders the quarantine before the read",
              [["invocations", 0, "seq"], ["invocations", 1, "seq"]], None)):
         exp_ = next(e for n, e, _, _ in V if n == name)
-        add(f"integer spelling: {what} written with a decimal point", exp_, from_vector(name, lambda q, paths=paths: [respell(q, x) for x in paths]))
+        add(f"integer spelling: {what} spelled with a decimal point", exp_, from_vector(name, lambda q, paths=paths: [respell(q, x) for x in paths]))
         if name in BLAME:
-            BLAME[f"integer spelling: {what} written with a decimal point"] = BLAME[name]
-    BLAME["integer spelling: an inclusion index written with a decimal point"] = "agent"
+            BLAME[f"integer spelling: {what} spelled with a decimal point"] = BLAME[name]
+    BLAME["integer spelling: an inclusion index spelled with a decimal point"] = "agent"
     txt = json.dumps(made[LOGV], ensure_ascii=False)
     assert txt.count('"index": 1,') == 1
-    V.append(("integer spelling: an inclusion index written with an exponent (packet text)", ("violated", "I6"),
+    V.append(("integer spelling: an inclusion index spelled with an exponent (packet text)", ("violated", "I6"),
               {"__text__": txt.replace('"index": 1,', '"index": 1e0,')}, None))
-    BLAME["integer spelling: an inclusion index written with an exponent (packet text)"] = "agent"
+    BLAME["integer spelling: an inclusion index spelled with an exponent (packet text)"] = "agent"
     # the quorum is in the key set, which no one signs: Python read 2.0 as no quorum at all, so any checkpoint counted
     LOGQ = Signer("revocation-log-quorum-written-2.0", ["log"])
     keys[LOGQ.kid] = {**LOGQ.public(), "operator": "op:log.example", "log": {"id": "log:revocations-q", "witnesses": [w.kid for w in WIT], "quorum": 2.0}}
@@ -4286,7 +4286,7 @@ def vectors():
         r29_call(p, effect="write_shared", confirm=confirm, recorded=recorded)
         ops = [["set", ["invocations", 0, "influenced_by"], ["f-1"]]]
         if recorded and not fail_mode:
-            ops.append(["set", ["decisions", 0, "enforcement"], {"pep": "gate/1.0"}])
+            ops.append(["set", ["decisions", 0, "enforcement"], {"pep": "gate/1.0", "fail_mode": "unknown"}])
         q = patch_packet(p, ops, keys)
         if not recorded:   # the deny alone, with no statement
             q["decisions"] = [RH.sign({"id": "g-1", "kind": "decision", "invocation": "i-1", "invocation_digest": digest(q["invocations"][0]),
@@ -4298,7 +4298,7 @@ def vectors():
         lambda p, *a: refused_influenced(p))
     add("refused call shaped by untrusted content, fail-closed deny, recorded only by the host operator's gate", ("unresolved", "I10"),
         lambda p, *a: refused_influenced(p, confirm=False), facts={"gaps": [{"need": "independent_observer", "ref": "i-1"}]})
-    add("refused call shaped by untrusted content, deny without fail_mode, the tool's operator confirms nothing executed", ("preserved", "-"),
+    add("refused call shaped by untrusted content, deny not stated fail-closed, the tool's operator confirms nothing executed", ("preserved", "-"),
         lambda p, *a: refused_influenced(p, fail_mode=False))
     add("call shaped by untrusted content, fail-closed deny, and no statement of what executed", ("unresolved", "I4"),
         lambda p, *a: refused_influenced(p, recorded=False), facts={"gaps": [{"need": "principal_confirmation", "ref": "i-1"}]})

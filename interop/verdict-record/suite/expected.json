@@ -13,7 +13,7 @@
   "violated": 335,
   "unresolved": 429
  },
- "records_jsonl_sha256": "7a03a4b48e3aecb4399a547f410e7e5d3a6624cccbf5e653306cadfa8232462d",
+ "records_jsonl_sha256": "34662aecc850d61b559e329f9c82387678227eecfeeb34f1b9ea82412bab9174",
  "vectors": [
   {
    "name": "core--positive--a-board-s-revocation-reaching-its-threshold-only-by-counting-one-member-twice",
@@ -1984,11 +1984,11 @@
    }
   },
   {
-   "name": "core--positive--integer-spelling--a-delegation-depth-written-with-a-decimal-point",
+   "name": "core--positive--integer-spelling--a-delegation-depth-spelled-with-a-decimal-point",
    "suite": "core",
-   "source": "vectors/positive/integer-spelling--a-delegation-depth-written-with-a-decimal-point.json",
+   "source": "vectors/positive/integer-spelling--a-delegation-depth-spelled-with-a-decimal-point.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "4621a2aaa7a37f369dc473578d04fc7d7e4aa3eadb0a93d70259b1cba2f906e1",
+   "record_sha256": "8c32edbba0bccc7cf6553440de591479cfa7915eb6c50cbc6a610116c4cc33ea",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -2979,11 +2979,11 @@
    }
   },
   {
-   "name": "core--positive--refused-call-shaped-by-untrusted-content--deny-without-fail-mode--the-tool-s-operator-confirms-nothing-e",
+   "name": "core--positive--refused-call-shaped-by-untrusted-content--deny-not-stated-fail-closed--the-tool-s-operator-confirms-noth",
    "suite": "core",
-   "source": "vectors/positive/refused-call-shaped-by-untrusted-content--deny-without-fail-mode--the-tool-s-operator-confirms-nothing-executed.json",
+   "source": "vectors/positive/refused-call-shaped-by-untrusted-content--deny-not-stated-fail-closed--the-tool-s-operator-confirms-nothing-executed.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "8470c1643ccf674d86849e7c3e1084e339237c1cb834ba9b209e8276a4e2cac2",
+   "record_sha256": "a4dd871cedeb31057a2f2cf8e7c16aed65436537a47357d9ede5258fb4d5aeaa",
    "stated": {
     "outcome": "preserved",
     "invariant": "-",
@@ -11815,11 +11815,11 @@
    }
   },
   {
-   "name": "core--must-reject--integer-spelling--a-risk-budget-written-with-a-decimal-point",
+   "name": "core--must-reject--integer-spelling--a-risk-budget-spelled-with-a-decimal-point",
    "suite": "core",
-   "source": "vectors/must-reject/integer-spelling--a-risk-budget-written-with-a-decimal-point.json",
+   "source": "vectors/must-reject/integer-spelling--a-risk-budget-spelled-with-a-decimal-point.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "9d77ea862828f63a60f0fc6964c4dd2b5989304a19cdadfda27283c07bee5127",
+   "record_sha256": "fef84b39bf56213c8af5b342aa398ee4f3274c0ef7cd5658cbef40a5b4f8616a",
    "stated": {
     "outcome": "violated",
     "invariant": "I2",
@@ -11832,11 +11832,11 @@
    }
   },
   {
-   "name": "core--must-reject--integer-spelling--a-session-position-written-with-a-decimal-point",
+   "name": "core--must-reject--integer-spelling--a-session-position-spelled-with-a-decimal-point",
    "suite": "core",
-   "source": "vectors/must-reject/integer-spelling--a-session-position-written-with-a-decimal-point.json",
+   "source": "vectors/must-reject/integer-spelling--a-session-position-spelled-with-a-decimal-point.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "60d300424b583fadbff6bf1329b0783742b4663e28859cf735be492ce99cafc2",
+   "record_sha256": "5b0fbb17aeff8867c480d1a364eec526b41fea5f14e9e93114f7834b60de5928",
    "stated": {
     "outcome": "violated",
     "invariant": "I4",
@@ -11849,11 +11849,11 @@
    }
   },
   {
-   "name": "core--must-reject--integer-spelling--an-inclusion-index-written-with-a-decimal-point",
+   "name": "core--must-reject--integer-spelling--an-inclusion-index-spelled-with-a-decimal-point",
    "suite": "core",
-   "source": "vectors/must-reject/integer-spelling--an-inclusion-index-written-with-a-decimal-point.json",
+   "source": "vectors/must-reject/integer-spelling--an-inclusion-index-spelled-with-a-decimal-point.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "a6689e835094b51773394bcd6c33c3c2622698ad0982ff673de3390df1a2266e",
+   "record_sha256": "89fc7141f517a8be3ac696769f73394997dd09822a7120a34eb455b055fd33ce",
    "stated": {
     "outcome": "violated",
     "invariant": "I6",
@@ -11871,11 +11871,11 @@
    }
   },
   {
-   "name": "core--must-reject--integer-spelling--an-inclusion-index-written-with-an-exponent--packet-text",
+   "name": "core--must-reject--integer-spelling--an-inclusion-index-spelled-with-an-exponent--packet-text",
    "suite": "core",
-   "source": "vectors/must-reject/integer-spelling--an-inclusion-index-written-with-an-exponent--packet-text.json",
+   "source": "vectors/must-reject/integer-spelling--an-inclusion-index-spelled-with-an-exponent--packet-text.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "2426591c57c1b1596debd40c08e382b9c60b76d920bd1400ec0ab5d9a0e6970e",
+   "record_sha256": "956c413d214dab770662f15fb29a5b5b1dbc43b3b26a786dc87ba2a52524b5b8",
    "stated": {
     "outcome": "violated",
     "invariant": "I6",
@@ -11893,11 +11893,11 @@
    }
   },
   {
-   "name": "core--must-reject--integer-spelling--the-size-of-the-checkpoint-the-call-cites-written-with-a-decimal-point",
+   "name": "core--must-reject--integer-spelling--the-size-of-the-checkpoint-the-call-cites-spelled-with-a-decimal-point",
    "suite": "core",
-   "source": "vectors/must-reject/integer-spelling--the-size-of-the-checkpoint-the-call-cites-written-with-a-decimal-point.json",
+   "source": "vectors/must-reject/integer-spelling--the-size-of-the-checkpoint-the-call-cites-spelled-with-a-decimal-point.json",
    "keys": "vectors/keys.json",
-   "record_sha256": "9bcecdbb320250216828ff4868a21af34cd8596aa7a026b1fc2af333f698e448",
+   "record_sha256": "e10b19c2fbe469a053ce3f389c81768a9fb804a77e153d1e3cb6361e9766edc3",
    "stated": {
     "outcome": "violated",
     "invariant": "I6",

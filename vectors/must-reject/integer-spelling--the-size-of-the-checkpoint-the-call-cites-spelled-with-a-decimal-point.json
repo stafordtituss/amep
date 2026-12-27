@@ -1,9 +1,8 @@
 {
- "name": "integer spelling: an inclusion index written with a decimal point",
+ "name": "integer spelling: the size of the checkpoint the call cites spelled with a decimal point",
  "expect": {
   "outcome": "violated",
-  "invariant": "I6",
-  "blame": "agent"
+  "invariant": "I6"
  },
  "packet": {
   "mandates": [
@@ -142,7 +141,7 @@
    {
     "log": "log:revocations",
     "digest": "5b8ded3a49b9d4bd073c1aea0c92693d55d058a1b41db943b39710b761172c1d",
-    "index": 1.0,
+    "index": 1,
     "size": 8,
     "path": [
      "3a7822a8ac43076aa697fde5d66e3653841baa601bec613d77280ec1d3bba3c0",
@@ -182,7 +181,7 @@
    {
     "kind": "checkpoint",
     "log": "log:revocations",
-    "size": 3,
+    "size": 3.0,
     "root": "ce88a4e4cf25559b7f8f4e652950b8e023f35b10844fc6275dd2037d94ed7412",
     "t": 9,
     "proof": {

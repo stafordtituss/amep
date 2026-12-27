@@ -727,7 +727,7 @@
   {
    "id": "G8-3",
    "gap": "G8",
-   "what": "A refused write_shared call (the suite's refused-call cases of 5.13.3, gate of the host's operator) whose invocation lists an untrusted finding in influenced_by; a deny without fail_mode; the tool's operator signs not_executed.",
+   "what": "A refused write_shared call (the suite's refused-call cases of 5.13.3, gate of the host's operator) whose invocation lists an untrusted finding in influenced_by; a deny whose fail_mode is unknown (not stated closed; the schemas require the member); the tool's operator signs not_executed.",
    "today": {
     "python": {
      "outcome": "unresolved",
