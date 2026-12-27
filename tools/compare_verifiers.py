@@ -30,7 +30,8 @@ def python_results():
                 res = evaluate_text(v["packet_text"], keys, state=st) if "packet_text" in v else evaluate(v["packet"], keys, state=st)
                 out[f"{d}/{sub}/{f}"] = [{"id": r.invocation, "outcome": r.outcome, "invariant": r.invariant,
                                           "blame": r.blame, "gaps": r.gaps, "within_window": r.within_window, "ignored": r.ignored,
-                                          "basis": r.basis, "with_notice": r.with_notice, "blame_ref": r.blame_ref} for r in res]
+                                          "basis": r.basis, "with_notice": r.with_notice, "blame_ref": r.blame_ref,
+                                          "attempted": r.attempted, "also": r.also} for r in res]   # v0.3.53 (spec 10.5.2)
     return out
 
 

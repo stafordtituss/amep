@@ -1689,6 +1689,43 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
     if (d.mode === "quarantine" && d.phase === "pre_execution" && typeof d.invocation === "string" && order.has(d.invocation))
       for (const f of d.quarantined || []) { if (!quarantined.has(f)) quarantined.set(f, []); quarantined.get(f).push(d.invocation); }
 
+  // spec 10.5.2 (v0.3.53): for a refused call (no receipt, a verified not_executed statement), the findings 5.13.3 doesn't
+  // charge (attempted); for any other call, the failing checks of the fixed families other than the deciding one (also). The
+  // families, in this order: for each verified receipt bound to the call, in canonical order, I9 (guardrail), then I2 or I5
+  // (scope or release, the claim checks of 7.4); then, for the call, I4 (influence). Each entry is {invariant, part, ref}.
+  const annotations = (inv_, res) => {
+    const rid_ = inv_.id, chain_ = chainNodes(inv_);
+    if (!chain_.length || !chain_.every(n => isObj(n.claims) && claimShapeError(n.claims) === null)) return [null, null];
+    let c = chain_[0].claims;
+    for (const n of chain_.slice(1)) c = meet(n.claims, c, v03);
+    const intent_ = typeof inv_.intent_ref === "string" ? obj(inv_.intent_ref) : undefined;
+    if (isObj(intent_) && isObj(intent_.claims)) c = meet(intent_.claims, c, v03);
+    const di = digest(inv_);
+    const mine_ = effects.filter(e => isObj(e) && e.invocation === rid_ && verify(e) && (e.invocation_digest ?? di) === di && isObj(e.executed));
+    const refused_ = !mine_.length && (Array.isArray(pk.call_statements) ? pk.call_statements : [])
+      .some(c_ => isObj(c_) && c_.invocation === rid_ && c_.disposition === "not_executed" && verify(c_));
+    const untrusted_ = Array.isArray(inv_.influenced_by) ? inv_.influenced_by.filter(f => !(obj(f) && verify(obj(f)) && obj(f).integrity_label === "trusted")) : [];
+    for (const j of Array.isArray(inv_.derived_from) ? inv_.derived_from : []) for (const x of itaint.get(j) || []) if (!untrusted_.includes(x)) untrusted_.push(x);
+    const dc_ = declClass(inv_);
+    const influenced = untrusted_.length > 0 && (dc_ === null || dc_ > 0) && !principalConfirms(inv_, untrusted_);
+    const claim = (x, ref) => {
+      const [ok, why] = effectOk(x, c, v03, purposeOf(x, inv_, v03));
+      return ok ? [] : [{ invariant: why.startsWith("released") ? "I5" : "I2", part: why.startsWith("released") ? "release" : "scope", ref }];
+    };
+    if (refused_)
+      return [[...claim({ ...inv_.declared, released: [], t: inv_.t }, rid_), ...(influenced ? [{ invariant: "I4", part: "influence", ref: rid_ }] : [])], null];
+    let found = [];
+    for (const e of mine_) {
+      const x = e.executed;
+      if (isGuardrail(x.resource ?? "", extraProtected)) found.push({ invariant: "I9", part: "guardrail", ref: showId(e.id) });
+      found.push(...claim(x, showId(e.id)));
+    }
+    if (influenced && mine_.length) found.push({ invariant: "I4", part: "influence", ref: rid_ });
+    if (res.outcome === "preserved" || (res.gaps || []).some(g => String(g.need ?? "").startsWith("well_formed"))) return [null, null];
+    const k = found.findIndex(f => f.invariant === res.invariant);   // the deciding check itself
+    if (k >= 0) found = [...found.slice(0, k), ...found.slice(k + 1)];
+    return [null, found];
+  };
   const chainNodes = inv => {
     const out_ = [], seen = new Set();
     let node = inv && typeof inv === "object" ? obj(inv.authority_ref) : undefined;
@@ -3769,6 +3806,15 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
   }
   // spec 10.7.1 (v0.3.26): the stream's evidence of a fork or a rollback; the packet's own successor record checked against
   // recomputation; and, when the stream was continued, the carried state and the head this verifier now holds
+  // spec 10.5.2 (v0.3.53), from Golamreza Phnoni's LastSignal RA-03 traces: what the deciding result doesn't show. Neither
+  // member decides anything: outcome, invariant, blame and gaps are as without them.
+  if (v03) for (const r of out) {
+    const i_ = invocations.find(x => isObj(x) && x.id === r.id);
+    if (!i_) continue;
+    let ann; try { ann = annotations(i_, r); } catch { continue; }   // an annotation never turns into a result
+    if (ann[0] && ann[0].length) r.attempted = ann[0];
+    if (ann[1] && ann[1].length) r.also = ann[1];
+  }
   // spec 5.16.1 (v0.3.27): egress in a sealed window bound to no call
   out.push(...segmentResults.values());
   out.push(...pairs.values());   // spec 10.2.1 (v0.3.28): a single-use approval or an operation used by two unordered calls

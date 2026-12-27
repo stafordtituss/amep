@@ -950,6 +950,8 @@ class Result:
     basis: list | None = None                  # the assumptions an ordering decided on time evidence rests on (spec 5.12.8)
     with_notice: bool | None = None            # violated, and the actor's own record shows it had seen the revocation (5.12.8)
     blame_ref: list | None = None              # violated on a forwarding chain: the hop, or the two ends of the link, blamed (5.14.1)
+    attempted: list | None = None              # v0.3.53 (10.5.2): a refused call's findings 5.13.3 doesn't charge: [{invariant, part, ref}]
+    also: list | None = None                   # v0.3.53 (10.5.2): the other failing checks of the fixed families: [{invariant, part, ref}]
 
 
 class Stop(Exception):
@@ -2197,6 +2199,54 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
     ctx.update(itaint=itaint, ancestors=ancestors, influence_required=influence_required, bound_receipts=bound_receipts,
                independent_of=independent_of, untrusted_read=untrusted_read)
 
+    def annotations(inv_, res):
+        """spec 10.5.2 (v0.3.53): for a refused call (no receipt, a verified not_executed statement), the findings 5.13.3 doesn't
+        charge (`attempted`); for any other call, the failing checks of the fixed families other than the deciding one
+        (`also`). The families, in this order: for each verified receipt bound to the call, in canonical order, I9 (guardrail),
+        then I2 or I5 (scope or release, the claim checks of 7.4); then, for the call, I4 (influence). Each entry is
+        {invariant, part, ref}."""
+        rid_ = inv_["id"]
+        chain_ = chain_nodes(inv_)
+        if not chain_ or not all(isinstance(n.get("claims"), dict) and claim_shape_error(n["claims"]) is None for n in chain_):
+            return None, None
+        c = chain_[0]["claims"]
+        for n in chain_[1:]:
+            c = meet(n["claims"], c, v03)
+        intent_ = objs.get(inv_.get("intent_ref")) if isinstance(inv_.get("intent_ref"), str) else None
+        if isinstance(intent_, dict) and isinstance(intent_.get("claims"), dict):
+            c = meet(intent_["claims"], c, v03)
+        di = digest(inv_)
+        mine_ = [e for e in effects if isinstance(e, dict) and e.get("invocation") == rid_ and vsig(e) and e.get("invocation_digest", di) == di
+                 and isinstance(e.get("executed"), dict)]
+        refused_ = not mine_ and any(c_.get("invocation") == rid_ and c_.get("disposition") == "not_executed" and vsig(c_) for c_ in call_statements)
+        untrusted_ = [f for f in inv_.get("influenced_by", []) if not (objs.get(f) and vsig(objs[f]) and objs[f].get("integrity_label") == "trusted")] \
+            if isinstance(inv_.get("influenced_by"), list) else []
+        for j in inv_.get("derived_from", []) if isinstance(inv_.get("derived_from"), list) else []:
+            untrusted_ += [x for x in ctx["itaint"].get(j, []) if x not in untrusted_]
+        dc_ = decl_class(inv_)
+        influenced = bool(untrusted_) and (dc_ is None or dc_ > 0) and not principal_confirms(inv_, objs, vsig, untrusted_, ctx)
+
+        def claim(x, ref):
+            ok, why = effect_ok(x, c, v03, purpose_of(x, inv_, v03))
+            return [] if ok else [{"invariant": "I5" if why.startswith("released") else "I2", "part": "release" if why.startswith("released") else "scope", "ref": ref}]
+        if refused_:
+            att = claim({**inv_["declared"], "released": [], "t": inv_["t"]}, rid_) + ([{"invariant": "I4", "part": "influence", "ref": rid_}] if influenced else [])
+            return att, None
+        found = []
+        for e in mine_:
+            x = e["executed"]
+            if is_guardrail(x.get("resource", ""), extra_protected):
+                found.append({"invariant": "I9", "part": "guardrail", "ref": show_id(e.get("id"))})
+            found += claim(x, show_id(e.get("id")))
+        if influenced and mine_:
+            found.append({"invariant": "I4", "part": "influence", "ref": rid_})
+        if res.outcome == "preserved" or any(str(g.get("need", "")).startswith("well_formed") for g in res.gaps or []):
+            return None, None
+        k = next((n for n, f in enumerate(found) if f["invariant"] == res.invariant), None)   # the deciding check itself
+        if k is not None:
+            found = found[:k] + found[k + 1:]
+        return None, found
+
     def settle(inv):
         """spec 5.8.1 (v0.3.2): commit a change to carried outcome state only on evidence that passed its checks. A receipt
         that verifies, from an observer that counts for this call (I10), makes the operation done; a verified, independent
@@ -2366,6 +2416,18 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
         wd_out = record_withdrawals()
         if wd_out or "approvals_withdrawn" in state:
             state["approvals_withdrawn"] = wd_out
+    # spec 10.5.2 (v0.3.53), from Golamreza Phnoni's LastSignal RA-03 traces: what the deciding result doesn't show. Neither
+    # member decides anything: outcome, invariant, blame and gaps are as without them.
+    if v03:
+        for r in out:
+            i_ = next((x for x in invocations if isinstance(x, dict) and x.get("id") == r.invocation), None)
+            if i_ is None:
+                continue
+            try:
+                att, also = annotations(i_, r)
+            except Exception:   # noqa: BLE001  an annotation never turns into a result
+                continue
+            r.attempted, r.also = att or None, also or None
     # spec 5.16.1 (v0.3.27): egress in a sealed window bound to no call
     out += list(ctx["segment_results"].values())
     # spec 10.2.1 (v0.3.28): a single-use approval or an operation used by two calls the evidence doesn't order
