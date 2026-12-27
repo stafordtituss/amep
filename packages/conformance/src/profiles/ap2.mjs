@@ -282,13 +282,43 @@ export function readSdJwt(token, issuerJwk, expectTyp) {
   return { header, claims, extra, presentation, issuerJwt: jwt, checks };
 }
 
-/** A signed AP2 receipt (a plain ES256 JWT). */
+/** A signed AP2 receipt (a plain ES256 JWT), or { token, unprotected } where the token came with an unsigned header
+ *  (as in a JWS JSON serialization); the unprotected members are kept apart, since nothing signs them. */
 export function readReceipt(jwt, processorJwk) {
+  const unprotected = jwt && typeof jwt === "object" ? jwt.unprotected ?? null : null;
+  const token = jwt && typeof jwt === "object" ? jwt.token : jwt;
   try {
-    const { header, payload, signingInput, sig } = jwsParts(jwt);
-    return { claims: payload, checks: [["alg ES256", header.alg === "ES256", `alg ${header.alg}`],
+    const { header, payload, signingInput, sig } = jwsParts(token);
+    return { claims: payload, unprotected, checks: [["alg ES256", header.alg === "ES256", `alg ${header.alg}`],
       ["signature", es256ok(processorJwk, signingInput, sig), "ES256 by the processor key the verifier trusts"]] };
-  } catch { return { claims: null, checks: [["well-formed receipt JWT", false, "does not parse"]] }; }
+  } catch { return { claims: null, unprotected, checks: [["well-formed receipt JWT", false, "does not parse"]] }; }
+}
+
+/**
+ * The form of a receipt's `reference` (AP2 #405). AP2 #406 defines it as base64url(SHA-256) of the closed mandate's
+ * issuer-signed JWT; the earlier text described the sd_hash manner, over the closed presentation with its disclosures.
+ * VoiceScapee's pin, with taheri-h: the receipt says which form it uses, as `reference_form` inside the signed payload,
+ * so a verifier doesn't guess, and a downgrade can't be slipped in by swapping a tag nobody signed.
+ *   - `closed_jwt` (current) or `closed_presentation` (the earlier form), matching: label `current` or `legacy_tagged`.
+ *   - A tag the profile doesn't know: `unknown_form`, naming the tag. Not used, so the payment is unresolved.
+ *   - A known tag whose form the value doesn't match: a failed AP2 receipt check, label `mismatch`. Not used. Such a
+ *     receipt can't be told apart from one for another mandate (s7) or one altered after signing (s8), so AMEP has
+ *     nobody to convict: the failure lives at the AP2-check layer, as for s8.
+ *   - No signed tag, but one outside the signed payload (an unprotected header): `unsigned_tag`, unknown. Not used.
+ *   - No tag at all: the try-both reading, kept for evidence written before the tag existed: `legacy_untagged`, so it
+ *     never looks like a tagged pass.
+ * `matched` is the form the value matches (closed_jwt or closed_presentation). Returns { label, tag?, usable, check? }.
+ */
+export const REFERENCE_FORMS = { closed_jwt: "current", closed_presentation: "legacy_tagged" };
+export function referenceForm(x, matched) {
+  const tag = x.claims?.reference_form;
+  if (tag !== undefined) {
+    if (typeof tag !== "string" || !(tag in REFERENCE_FORMS)) return { label: "unknown_form", tag: String(tag), usable: false };
+    if (tag === matched) return { label: REFERENCE_FORMS[tag], tag, usable: true };
+    return { label: "mismatch", tag, usable: false, check: [`receipt reference matches its declared form (${tag})`, false, `the value is in the ${matched} form`] };
+  }
+  if (x.unprotected && "reference_form" in x.unprotected) return { label: "unsigned_tag", tag: String(x.unprotected.reference_form), usable: false };
+  return { label: "legacy_untagged", usable: true };
 }
 
 /**
@@ -353,8 +383,16 @@ export function analyseBundle(bundle, trust) {
     const refs = { sdk: sha256b64u(r.issuerJwt ?? ""), spec: sha256b64u(r.presentation ?? "") };
     const receipts = (bundle.receipts ?? []).map(j => readReceipt(j, trust.processorJwk))
       .filter(x => [refs.sdk, refs.spec].includes(x.claims?.reference))
-      .map(x => ({ ...x, referenceRule: x.claims.reference === refs.sdk ? "closed issuer JWT (AP2 SDK)" : "closed presentation (spec text)",
-        ...settledOf(x.claims, settlements) }));
+      .map(x => {
+        let reference = referenceForm(x, x.claims.reference === refs.sdk ? "closed_jwt" : "closed_presentation");
+        // the reference binds this closed mandate, but the transaction_id the receipt names is another: the processor's
+        // own signed record contradicts itself (see analyseBundle's note on what a receipt binds)
+        if (reference.usable && x.claims.transaction_id !== undefined && x.claims.transaction_id !== c.transaction_id)
+          reference = { label: "id_mismatch", ...(reference.tag !== undefined ? { tag: reference.tag } : {}), usable: false,
+            check: [`receipt transaction_id is the closed mandate's (${x.claims.transaction_id})`, false, `the closed mandate's is ${c.transaction_id}`] };
+        return { ...x, checks: reference.check ? [...x.checks, reference.check] : x.checks, reference,
+          referenceRule: x.claims.reference === refs.sdk ? "closed issuer JWT (AP2 SDK)" : "closed presentation (spec text)", ...settledOf(x.claims, settlements) };
+      });
     if (receipts.filter(x => x.claims?.status === "Success").length > 1)
       r.checks.push(["one Success receipt per closed mandate", true, `${receipts.length} receipts reference this closed mandate (presented ${presentations[n]} time(s)): more than one payment under one consent (AP2 #346)`]);
     // checkout binding: only when the open mandate carries payment.reference
@@ -370,8 +408,21 @@ export function analyseBundle(bundle, trust) {
     }
     return { n, closed: r, hash: refs.sdk, refs, receipts, presentations: presentations[n], checkout };
   });
-  const orphanReceipts = (bundle.receipts ?? []).map(j => readReceipt(j, trust.processorJwk))
+  // What a receipt binds (AP2 #405). Its reference, a digest, decides which closed mandate it is for. A receipt whose
+  // reference binds no closed mandate here, but which names a closed mandate's transaction_id, is anchored to that
+  // payment by id only. A transaction_id is the checkout's hash, shared by every closed mandate made for that checkout,
+  // so such a receipt is a genuine receipt for another authorization presented beside this one: not evidence for this
+  // payment (spec 5.14 rule 2, as p4-06 reads a statement whose id names a call its digest doesn't). It is attached,
+  // labelled `anchored_elsewhere`, and not used.
+  const unbound = (bundle.receipts ?? []).map(j => readReceipt(j, trust.processorJwk))
     .filter(x => !payments.some(p => [p.refs.sdk, p.refs.spec].includes(x.claims?.reference)));
+  for (const p of payments) for (const x of unbound)
+    if (x.claims?.transaction_id !== undefined && x.claims.transaction_id === p.closed.claims?.transaction_id)
+      p.receipts.push({ ...x, reference: { label: "anchored_elsewhere", ...(x.claims.reference_form !== undefined ? { tag: String(x.claims.reference_form) } : {}), usable: false },
+        referenceRule: null, ...settledOf(x.claims, settlements) });
+  const orphanReceipts = unbound.filter(x => !payments.some(p => p.receipts.some(y => y.claims === x.claims)))
+    // a receipt bound to no payment here: untagged, or tagged, it matches neither form for any closed mandate presented
+    .map(x => ({ ...x, referenceLabel: x.claims?.reference_form !== undefined ? "tagged_unmatched" : "untagged_unmatched" }));
   // constraint coverage: what AMEP can express exactly, and what it can't
   for (const k of constraints) {
     if (k.type === "payment.amount_range" && k.min) gaps.add("payment.amount_range min: AMEP limits are ceilings; a minimum is not evaluated");
@@ -512,5 +563,5 @@ export function claimsFromOpen(oc, constraints) {
 /** The AMEP resource for one payment: payee, and the open checkout it was made under when payment.reference applies. */
 export const paymentResource = (payeeId, p) => `payee:${payeeId}${p.checkout ? `/checkout:${p.checkout.openHash}` : ""}`;
 
-export const ap2 = { id: "ap2", analyseBundle, claimsFromOpen, readSdJwt, readReceipt, readCheckout, readSettledAmount, readSettlement, attributeSettlement, executedAmount, combineAmountGrade,
+export const ap2 = { id: "ap2", analyseBundle, claimsFromOpen, readSdJwt, readReceipt, referenceForm, readCheckout, readSettledAmount, readSettlement, attributeSettlement, executedAmount, combineAmountGrade,
   paymentResource, majorUnits, majorDecimal, amountValue, splitChain };
