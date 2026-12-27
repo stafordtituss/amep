@@ -52,6 +52,11 @@
    "type": "string",
    "pattern": "^[0-9a-f]{64}$"
   },
+  "approval_digest": {
+   "description": "The digest of the approval the server saw with the call (spec 5.10.5, v0.3.49).",
+   "type": "string",
+   "pattern": "^[0-9a-f]{64}$"
+  },
   "args_unbound": {
    "description": "The arguments as received hold a number outside the I-JSON range, so no args_digest is given (spec 5.10.4, v0.3.48).",
    "const": true

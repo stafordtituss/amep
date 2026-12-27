@@ -1324,5 +1324,87 @@
    "approver"
   ],
   "controller": "user:alice"
+ },
+ "o-host": {
+  "kid": "o-host",
+  "alg": "Ed25519",
+  "x": "65ad91834e74ec7203646e1306296e328836dcee7b9c2ac69ee6b8e8107094fe",
+  "roles": [
+   "host"
+  ],
+  "operator": "op:o-agent.example",
+  "clock_skew": 0
+ },
+ "o-server": {
+  "kid": "o-server",
+  "alg": "Ed25519",
+  "x": "2a41e36f9c7e7a0402da0611b733242c1294c674cea9d7688b5798ca1fcad9a5",
+  "roles": [
+   "observer"
+  ],
+  "operator": "op:o-server.example",
+  "clock_skew": 0
+ },
+ "o-approver": {
+  "kid": "o-approver",
+  "alg": "Ed25519",
+  "x": "fc3057de7165ed6ea379bb3715aece36b725bd1762fcd53d7efa82c23601067f",
+  "roles": [
+   "approver"
+  ],
+  "controller": "user:alice",
+  "operator": "op:o-approver.example",
+  "clock_skew": 0
+ },
+ "o-approver-retired": {
+  "kid": "o-approver-retired",
+  "alg": "Ed25519",
+  "x": "2ea6efe9c644ca150ed2e14fd50ae76fcb972fb0bf0e8174b36ca75bb4acb4fc",
+  "roles": [
+   "approver"
+  ],
+  "controller": "user:alice",
+  "operator": "op:o-approver.example",
+  "clock_skew": 0,
+  "revoked_at": 20
+ },
+ "o-approver-skew": {
+  "kid": "o-approver-skew",
+  "alg": "Ed25519",
+  "x": "0fdac2f77a34ee135d7fc39e2859ea2e127275760c01217d3bca9f6ba0602ac1",
+  "roles": [
+   "approver"
+  ],
+  "controller": "user:alice",
+  "operator": "op:o-approver.example",
+  "clock_skew": 2
+ },
+ "o-tsa": {
+  "kid": "o-tsa",
+  "alg": "Ed25519",
+  "x": "c3270ca0b81321dcdfd40bad0a0c923286f74cb5c1358975867af253e4578692",
+  "roles": [
+   "timestamp"
+  ],
+  "operator": "op:o-tsa.example"
+ },
+ "o-tsa-declared-accuracy": {
+  "kid": "o-tsa-declared-accuracy",
+  "alg": "Ed25519",
+  "x": "c6711626b744aeb9ad2c3a8a058a379767c5fa8e55ab8d7074f9083628f7b7e8",
+  "roles": [
+   "timestamp"
+  ],
+  "operator": "op:o-tsa.example",
+  "accuracy": 1
+ },
+ "o-tsa-approver-operator": {
+  "kid": "o-tsa-approver-operator",
+  "alg": "Ed25519",
+  "x": "7c40ded00efded38fce4b81a3055b0dfae09478c4910651f48515a33bd3fd7ba",
+  "roles": [
+   "timestamp"
+  ],
+  "operator": "op:o-approver.example"
  }
 }
