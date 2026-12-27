@@ -12,16 +12,16 @@ Every row links to the public record. The full entries, in the reviewers' own wo
 
 ## The baseline
 
-**Release 0.3.9** (`amep-protocol` 0.3.9 on PyPI, `@stafordtituss/amep` 0.3.9 on npm), conformance suite v0.3.24. Suite digests are as printed by `amep-conformance verify`, SHA-256 over the key set and every vector file:
+**Release 0.3.10** (`amep-protocol` 0.3.10 on PyPI, `@stafordtituss/amep` 0.3.10 on npm), conformance suite v0.3.51. Suite digests are as printed by `amep-conformance verify`, SHA-256 over the key set and every vector file in `positive/` and `must-reject/`:
 
 | Suite | Vectors | Digest |
 |---|---|---|
-| core (`vectors/`) | 496 (135 positive, 361 must-reject) | `d7c4211450e21acd977022ea2b364f58076520b98562df7d6d93281baabfd483` |
+| core (`vectors/`) | 994 (248 positive, 746 must-reject) | `cec66234f85311373b4011c47018662ecc1b1b338432bf1e73989667d4e547c7` |
 | approval-path attacks (`interop/approval-path-attacks/`) | 16 | `371db5321167b1f29f72262399d29b0a2f4fd7c2bdd4a3df96dfa314298a3eb9` |
-| delegation continuity (`interop/w3c-agent-identity/delegation-continuity/`) | 23 | `8117e7e2f1d53de8722f5657dbea8a76a3a1187ef32ab3e642b2cb37ed038f05` |
-| cross-packet sequences (`vectors/sequences/operation-state.json`) | 7 sequences, 20 steps | file SHA-256 `8e6f4616d763bb80e9ab448c78bda950432d6669f24a642f27a7e96493e90bb4` |
+| delegation continuity (`interop/w3c-agent-identity/delegation-continuity/`) | 27 (25 in `positive/` and `must-reject/`, which the digest covers, and 2 in `from-the-model/`) | `046b3ffef779f5dbcd412997669f5144fbffb3049093ac8f181bb0f269650c1d` |
+| cross-packet sequences (`vectors/sequences/operation-state.json`) | 11 sequences, 28 steps | file SHA-256 `ee9ef6cdeadf6b8ba9e2abe36645a2bbc414ca704155ff5f4fd69068a43a55b8` |
 
-Earlier results below were against earlier suites. Each row says which, and none of them is a claim about 0.3.9 unless it says so.
+Earlier results below were against earlier suites. Each row says which, and none of them is a claim about 0.3.10 unless it says so.
 
 ## 1. Independent implementations
 

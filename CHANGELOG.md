@@ -3,6 +3,55 @@
 Specification drafts, conformance-suite versions and package versions are listed together. Package versions follow PEP 440 (Python) and SemVer (npm).
 
 
+## 0.3.10 (prepared, not yet published)
+
+`amep-protocol` 0.3.10 on PyPI and `@stafordtituss/amep` 0.3.10 on npm, with suite v0.3.51: 994 core vectors (248 positive, 746 must-reject), 16 approval-path vectors and 27 delegation-continuity vectors (2 of them in `from-the-model/`), 1037 in all, plus eleven cross-packet sequences (28 steps). Both packages agree with every expected result, and so do both reference verifiers. 0.3.9 shipped suite v0.3.24, so this release carries suites v0.3.25 to v0.3.51 (v0.3.50 is a separate change, not in this release); each has its own entry below.
+
+Prepared so that outside readers can reproduce the W3C delegation-continuity folder (w3c-cg/agent-identity#8, 34 vectors) against a released verifier. The outside-party run by Muntaser Syed and Marius Silaghi (Florida Tech), and Kai Karlstrom's comparison of AMEP revisions, found three things against 0.3.9:
+- **`check-suite` skipped `from-the-model/`**, so 0.3.9 counted 32 of the folder's 34. Fixed here: every subfolder is read and named in the count (stafordtituss/amep#273, entry below).
+- **0.3.9 returned `unresolved` (I6) for `revoked-after-commit-log-order`**, whose expected result is `preserved`. The expected result is right. Since suite v0.3.33 (spec 5.12.7, "What a citation shows"), an effect receipt from outside the call's side, shown included in a verified, witnessed checkpoint below the revocation's index, places the effect first. 0.3.9 predates that and ordered a revocation only against the checkpoints the call and its effect cite. No change was needed on `main`: both packages return `preserved` there, and with that checkpoint below its witness quorum, `unresolved` (I6), need `ordering`.
+- **Two of the folder's blame pins were stale** after stafordtituss/amep#187 (suite v0.3.35, below). They're updated on the folder's branch.
+
+With 0.3.10, `check-suite` on that folder reports 34/34 `(positive 8, must-reject 24, from-the-model 2)` in both packages, and the two give the same outcome, invariant, blame, need and basis for all 34.
+
+**Readings that change from 0.3.9.** Most of what's new is new rules for evidence 0.3.9 ignored, but some results change:
+- **Blame (suite v0.3.35, #187):** where the call came before a revocation and only the effect after it, blame moves from `agent` to `server`. No outcome or deciding invariant changes.
+- **What a citation shows (suite v0.3.33):** a revocation, or an approval's withdrawal, logged at or above the checkpoint an effect receipt cited moves from `preserved` to `unresolved` (I6, or I8), unless the effect's own receipt is logged before it or the grant sets `trust_post_view`.
+- **Approval arguments (suite v0.3.48):** an approval with `args_digest` now binds the call's arguments, so an edited body under it is `violated` (I8), where 0.3.9 ignored the member and read `preserved`.
+- **An organisation's own issuance policy (suite v0.3.51, spec 5.4.1):** a key that signs root mandates may bind an `issuance_policy`; a mandate that crosses one of its thresholds without the reviews it requires, or exceeds a hard maximum, is `violated` (I1), blamed on the new value `issuer`. A consumer outside this repository that lists blame values needs `issuer`. Only packets whose key set binds a policy are affected.
+- **Approval order (suite v0.3.49, #264):** an approval's `issued_at` and `nbf` are now compared with each effect, not only the call, so an independent receipt of an effect before the approval is `violated` (I8) or, within the clock bound, `unresolved`; and a grant can ask for an approval's order to be shown by someone other than the approver (spec 5.10.5).
+- **Chain links (suite v0.3.46):** a root mandate signed by a key whose controller isn't its principal is `violated` (I1), and a wrong `parent_digest` is `unresolved` (I7).
+- **Malformed input (suites v0.3.38 to v0.3.41):** claim members of the wrong form, depths that aren't unsigned integers and empty audiences lists are malformed (`unresolved`, I7); each entry says what 0.3.9 did with them.
+- **Results gain members:** `basis` and `with_notice` (v0.3.25), `blame_ref` (v0.3.32), and gap `cause` values.
+
+`--check` and `check-suite` also compare `need` where a vector pins it (entry below).
+
+## AP2 profile, settlement-amount version 2: grades that say what they rest on (unreleased, no suite change)
+
+From google-agentic-commerce/AP2#424. Thanks to VoiceScapee, who pinned that the grade carries its basis and mode, that the profile version prints beside the field names, and that logs and decoded edges are two evidence grades with a re-read to upgrade one. Thanks to babyblueviper1, who asked whether an observation must carry the logs and pointed at exhibit3, a signed observation of the same transaction. Thanks to ofraMesseJ, for the scale question and for one settlement claimed twice. The expected results were committed first.
+
+- **Basis, mode and profile in every amount result.** `mode` (default or strict) and `profile` (`amep-ap2-settlement/2`) print beside `amount_basis`, in the strict result too. `verdicts-amount.json` names the profile, the field names and the ISO table. `amount_grade_of` covers the pinned files.
+- **Observation grades:**
+  - `logs_carried`;
+  - `edges_decoder_trusted`, which counts only by default;
+  - `edges_reread`, naming who re-read and when;
+  - `edges_contradicted`, `processor_signed`, `scheme_unknown` and `scheme_unsupported`, all `unresolved`.
+  The signature scheme prints beside each observation. BIP-340 (`nostr-bip340/1`) is known but not checked: no vetted implementation is among this repository's dependencies, and adding one is left to the maintainer.
+- **Scale.** ISO 4217 exponents come from a table pinned to the profile version. Every CAIP-19 amount carries `decimals`; one missing, or disagreeing between mandate and receipt, is unreadable.
+- **Settlement reuse.** Claims on one transaction are served in the order of the processor's receipt times. A claim it no longer covers is `violated` (I2), server. Claims it can't order are `unresolved`. A batch that covers every claim is `preserved`.
+- **Readings:** none of the 31 existing amount rows moves, and 14 rows are new.
+  - **`amount-bundles.json`'s bytes changed:** version 2 requires `decimals` on CAIP-19 amounts, so the fixture was regenerated with `decimals: 6` on its USDC mandates and receipts. ECDSA signatures are randomized, so every signature is new too; the row names and readings are the same.
+  - **Unchanged:** `verdicts.json`, `verdicts-checkout.json`, `verdicts-reference.json`, and the `bundles.json`, `sdk-bundles.json`, `sdk-bundles-v2.json` and `reference-bundles.json` fixtures others pin keep every byte.
+
+## `check-suite` counts every subfolder (unreleased, packages only)
+
+From the outside-party run of the W3C delegation-continuity folder by Muntaser Syed and Marius Silaghi (Florida Tech), and Kai Karlstrom's follow-up, on w3c-cg/agent-identity#8. The packages' `check-suite` read only `positive/` and `must-reject/`, so the two vectors in that folder's `from-the-model/` were never run and never counted: 0.3.9 reported 31/32 where the folder has 34. The reference verifiers (`verifier/python --check`, `verifier/typescript`) already read `from-the-model/`; the packages didn't.
+
+- **`amep-protocol check-suite DIR`** (both packages) now reads every subfolder of DIR, `positive/` and `must-reject/` first, and prints the count per folder beside the total: `34/34 vectors (positive 8, must-reject 24, from-the-model 2)`. A JSON file that isn't a single-packet vector (`vectors/sequences/`, for one) is listed as not read, not skipped in silence. A vector with no `expect` fails.
+- **Tests:** two per package, committed first and failing before the change: a suite with a `from-the-model/` folder is counted 3/3 with its folders named, and a failing vector there fails the suite.
+- **No vector, outcome or core source changes.** On main, the core suite stays 949/949 in both packages, with `sequences/operation-state.json` now listed as not read.
+
+
 ## AP2 profile: the receipt says which reference form it uses (unreleased, no suite change)
 
 From google-agentic-commerce/AP2#405. Thanks to VoiceScapee, who pinned that a receipt should name its reference form rather than leave a verifier to try both, and set out the six rows, with the tag's place inside the signed payload and the untagged-matching-neither case. Thanks also to taheri-h, for the downgrade surface a third form would open and for the label `legacy_untagged`. The expected results were committed first.
@@ -40,8 +89,19 @@ From the worked cases for the W3C AIKR trust report. Thanks to Francesco Marinon
 - **Spec 10.5.1: a signature gap names the record whose signature failed.** The step-2 `signature` gap named the invocation whichever record it was: the interpretation in case 1d, the mandate in a key-anchor run. It now names the first refused record in the order checked.
 - **Spec 12.5.3: why an attested appraisal didn't count.** The I10 gap for a receipt from the host's operator whose key's appraisal is too old, or states no `max_age`, carries cause `appraisal_expired` or `no_max_age`. `max_age` is now optional in the key set's schema; without it the appraisal is never shown fresh.
 - **Both packages and both reference verifiers**, schemas and CDDL (pin objects, `version_in_use` on call statements, `version` and `adapter` non-empty, `attested.max_age` optional).
-- **Suite v0.3.55:** 989 core vectors (246 positive, 743 must-reject), 16 new (15 `interpretation-pins--*` and `attested-gate-whose-appraisal-states-no-max-age`), 13 of them must-reject. No existing outcome, invariant or blame changes. Gap changes on existing vectors, none of which pins its gaps: the `signature` gap's `ref` moves from `i-1` to `m-1` in `forged-mandate--attacker-key`, `grant-claims-issuance-after-its-key-s-end`, `grant-claims-issuance-after-its-key-s-revocation`, `grant-claims-issuance-before-its-key-s-start`, `mandate-minted-by-host-key` and `mandate-signed-by-a-revoked-issuer-key`, to `n-2` in `unsigned-intent`, and to `d-1` in delegation-continuity's `self-issued-delegation`; `attested-gate-with-evidence-older-than-its-max-age` gains cause `appraisal_expired`. One unit test in each package that pinned the old `ref` now pins `m-1`. `keys.json` gains three keys. The downstream canary is clean.
+- **Suite v0.3.55:** 1010 core vectors (251 positive, 759 must-reject), 16 new (15 `interpretation-pins--*` and `attested-gate-whose-appraisal-states-no-max-age`), 13 of them must-reject. No existing outcome, invariant or blame changes. Gap changes on existing vectors, none of which pins its gaps: the `signature` gap's `ref` moves from `i-1` to `m-1` in `forged-mandate--attacker-key`, `grant-claims-issuance-after-its-key-s-end`, `grant-claims-issuance-after-its-key-s-revocation`, `grant-claims-issuance-before-its-key-s-start`, `mandate-minted-by-host-key` and `mandate-signed-by-a-revoked-issuer-key`, to `n-2` in `unsigned-intent`, and to `d-1` in delegation-continuity's `self-issued-delegation`; `attested-gate-with-evidence-older-than-its-max-age` gains cause `appraisal_expired`. One unit test in each package that pinned the old `ref` now pins `m-1`. `keys.json` gains three keys. The downstream canary is clean.
 - **Regenerated:** Appendix B, the site, the browser page, the MCP bundle, and `interop/verdict-record/`.
+
+## An organisation's own rule for setting a grant's limits (suite v0.3.51, unreleased)
+
+From Rachel Kimber (Full Circle Impact): individual competence and procedural compliance do not establish organizational governance competence, and accountability lands on the individual. AMEP checked the principal's standing and who controls the root key, but not whether the organisation followed its own declared process for a parameter. The expected results were committed first, in `interop/issuance-policy`. (v0.3.50 is a separate change.)
+
+- **Spec 5.4.1 (new), fix P.** The key-set entry of a key that signs root mandates may bind an `issuance_policy` by digest (new record kind, role `policy`): rules that require reviews by distinct named reviewers, or a rationale, when a grant's budget, a limit, or its actions or resources cross a threshold, and hard maxima no review lifts. A `review` (new kind, role `reviewer`) signs the mandate's body and the policy; the mandate cites the reviews its issuer relied on, by digest, in `reviewed_by`. In an AMEP 0.3 packet, a breach is `violated` (I1), blamed on the new value `issuer`, never the agent. A bound policy that is missing, malformed or not the organisation's is `unresolved` (I7), need `issuance_policy`; a cited review the packet doesn't show, where the rest fall short, is `unresolved` (I7), need `review`. AMEP doesn't judge whether a number is wise, only whether the organisation followed its own signed rule.
+- **Honest limit:** deployed verifiers ignore key-set members they don't know, so P doesn't fail closed in them, as for S (v0.3.48).
+- **Blame value `issuer`:** checked against the consumers in this repository. The verdict record, the MCP server, both CLIs, the schemas and the downstream canary carry blame as a string and pass it through unchanged; none lists the values. A consumer outside the repo that does needs the new one.
+- **Both packages and both reference verifiers**, schemas and CDDL (`issuance_policy` and `review`, the packet members, `reviewed_by`, the key-set member, the roles `policy` and `reviewer`).
+- **Suite v0.3.51:** 994 core vectors (248 positive, 746 must-reject), 21 new (5 positive, 16 must-reject) (`issuance-policy--*`). No existing outcome, invariant, blame, gap or reason changes. `keys.json` gains fourteen keys.
+- **Thanks** to Rachel Kimber (Full Circle Impact), whose paired case is P01 to P03.
 
 ## An approval's order shown by someone other than its approver, and an effect before its approval (suite v0.3.49, unreleased)
 
