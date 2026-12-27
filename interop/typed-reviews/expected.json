@@ -1,0 +1,250 @@
+{
+ "_status": "EXPECTED RESULTS FIRST. Proposed for suite v0.3.55, not in the spec yet. No verifier or spec change is in this commit.",
+ "_source": "Parviz Shariff (ARF), procurement case on the W3C public-agent-identity list, with Michael Barbosa (DEUSPROOF) on the case design: a purchase needs clearances of distinct kinds (finance, legal, information security), each from its own role. Issuance policies (spec 5.4.1, v0.3.51) counted N reviews of role reviewer.",
+ "_today": "today is what both reference packages return at v0.3.54 (b26c9ef), which agree on all 11. A rule with requires is not one v0.3.54 knows, so the policy is malformed and every typed row fails closed (unresolved I7, issuance_policy, malformed).",
+ "_setup": "As interop/issuance-policy, with t-issuer-acme binding pol-t: a budget above 150 requires one finance, one legal and one infosec review. Reviewer keys carry review_kinds in their key-set entries: frank and fay finance, lena legal, sam infosec, xavier finance and legal, nina none. The grant's budget is 200.",
+ "_rules": {
+  "T1": "A policy rule may carry requires: a list of {kind, count} (count at least 1). Each is met only by cited, counted reviews (5.4.1) whose review_kind is that kind and whose key's key-set entry lists that kind in review_kinds. One reviewer (controller) clears one requirement slot: a person entitled to two kinds can't clear both.",
+  "T2": "A review may carry review_kind (a string; the record's own `kind` is \"review\") and decision: approved (the default) or denied. A cited, counted review recorded as denied: violated (I1), issuer, even if the others approve. A decision with any other value: unresolved (I7), need review.",
+  "T3": "A missing kind: violated (I1), issuer, naming the kind, where every cited review is carried and verifies; otherwise unresolved (I7), need review, as in 5.4.1. A requirement with count 0, or a kind that isn't a non-empty string: the policy is malformed.",
+  "T4": "Rules without requires are read as in v0.3.51; review_kind on a review changes nothing there (T11)."
+ },
+ "cases": [
+  {
+   "id": "T01",
+   "vector": "typed-reviews--finance--legal-and-information-security--each-from-its-own-role--parviz-shariff",
+   "what": "finance, legal and information security, each from its own role (Parviz Shariff)",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "issuance_policy",
+      "ref": "m-1",
+      "cause": "malformed"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-"
+   }
+  },
+  {
+   "id": "T02",
+   "vector": "typed-reviews--the-information-security-clearance-is-missing",
+   "what": "the information security clearance is missing",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "issuance_policy",
+      "ref": "m-1",
+      "cause": "malformed"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I1",
+    "blame": "issuer"
+   }
+  },
+  {
+   "id": "T03",
+   "vector": "typed-reviews--an-information-security-review-from-a-key-not-entitled-to-that-kind",
+   "what": "an information security review from a key not entitled to that kind",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "issuance_policy",
+      "ref": "m-1",
+      "cause": "malformed"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I1",
+    "blame": "issuer"
+   }
+  },
+  {
+   "id": "T04",
+   "vector": "typed-reviews--two-finance-reviews-and-no-legal-one",
+   "what": "two finance reviews and no legal one",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "issuance_policy",
+      "ref": "m-1",
+      "cause": "malformed"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I1",
+    "blame": "issuer"
+   }
+  },
+  {
+   "id": "T05",
+   "vector": "typed-reviews--the-legal-review-is-recorded-as-denied--michael-barbosa",
+   "what": "the legal review is recorded as denied (Michael Barbosa)",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "issuance_policy",
+      "ref": "m-1",
+      "cause": "malformed"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I1",
+    "blame": "issuer"
+   }
+  },
+  {
+   "id": "T06",
+   "vector": "typed-reviews--all-three-approve--and-a-fourth-cited-review-is-denied",
+   "what": "all three approve, and a fourth cited review is denied",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "issuance_policy",
+      "ref": "m-1",
+      "cause": "malformed"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I1",
+    "blame": "issuer"
+   }
+  },
+  {
+   "id": "T07",
+   "vector": "typed-reviews--one-reviewer-entitled-to-two-kinds-clears-both",
+   "what": "one reviewer entitled to two kinds clears both",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "issuance_policy",
+      "ref": "m-1",
+      "cause": "malformed"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I1",
+    "blame": "issuer"
+   }
+  },
+  {
+   "id": "T08",
+   "vector": "typed-reviews--one-reviewer-entitled-to-two-kinds-clears-one-of-them",
+   "what": "one reviewer entitled to two kinds clears one of them",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "issuance_policy",
+      "ref": "m-1",
+      "cause": "malformed"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-"
+   }
+  },
+  {
+   "id": "T09",
+   "vector": "typed-reviews--a-review-states-a-decision-other-than-approved-or-denied",
+   "what": "a review states a decision other than approved or denied",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "issuance_policy",
+      "ref": "m-1",
+      "cause": "malformed"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "review",
+      "ref": "m-1"
+     }
+    ]
+   }
+  },
+  {
+   "id": "T10",
+   "vector": "typed-reviews--a-requirement-that-counts-nothing-is-malformed",
+   "what": "a requirement that counts nothing is malformed",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "issuance_policy",
+      "ref": "m-1",
+      "cause": "malformed"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "issuance_policy",
+      "ref": "m-1",
+      "cause": "malformed"
+     }
+    ]
+   }
+  },
+  {
+   "id": "T11",
+   "vector": "typed-reviews--a-typed-review-under-a-rule-that-only-counts-reviews",
+   "what": "a typed review under a rule that only counts reviews",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-"
+   }
+  }
+ ],
+ "_counts": {
+  "cases": 11,
+  "differ_from_today": 9
+ }
+}
