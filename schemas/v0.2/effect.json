@@ -28,6 +28,10 @@
   "assurance": {
    "$ref": "common.json#/$defs/assurance"
   },
+  "reverses": {
+   "description": "The effect this call, or this receipt, puts back after a revocation, as its grant's restore allows (spec 5.12.14, v0.3.52).",
+   "$ref": "common.json#/$defs/ref"
+  },
   "executed": {
    "$ref": "common.json#/$defs/executed_body"
   },

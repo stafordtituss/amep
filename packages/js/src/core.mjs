@@ -507,7 +507,8 @@ const AMOUNT = /^(0|[1-9][0-9]{0,38})(\.[0-9]{1,18})?$/, UNIT = /^[a-z][a-z0-9-]
 const SCALE = 10n ** 18n;
 const MONEY_UNITS = ["iso4217:", "caip19:"];
 export const CLAIM_MEMBERS = new Set(["actions", "resources", "grants", "data", "ceiling", "exp", "nbf", "purpose", "deny_actions", "deny_resources", "depth", "budget", "limits", "audiences",
-  "epoch_bound"]);   // epoch_bound: v0.3.51 (spec 5.12.13)
+  "epoch_bound", "restore"]);   // epoch_bound: v0.3.51 (spec 5.12.13); restore: v0.3.52 (spec 5.12.14)
+const MAX_RESTORE_WINDOW = 86400;   // spec 5.12.14 (v0.3.52): authority to undo outlasts a revocation by at most a day
 // spec 5.12.13 (v0.3.51): a status's state, epoch and since, where present, and since on a suspension
 const STATUS_STATES = ["active", "suspended", "revoked"];
 function statusEpochProblem(st) {
@@ -766,6 +767,12 @@ export function claimShapeError(c) {
   if ("ceiling" in c && !(typeof c.ceiling === "string" && CEILING.includes(c.ceiling))) return "ceiling must be an effect class";
   if ("purpose" in c && typeof c.purpose !== "string") return "purpose must be a string";
   for (const m of ["depth", "budget"]) if (m in c && !unsignedInteger(c[m])) return `${m} must be an unsigned integer`;
+  if ("restore" in c) {   // spec 5.12.14 (v0.3.52)
+    const r = c.restore, strs = v => Array.isArray(v) && v.length > 0 && v.every(x => typeof x === "string" && x.length > 0);
+    const ok = isRecord(r) && Object.keys(r).every(k => ["actions", "resources", "window"].includes(k)) && strs(r.actions)
+      && (!("resources" in r) || strs(r.resources)) && typeof r.window === "number" && Number.isFinite(r.window) && r.window > 0 && r.window <= MAX_RESTORE_WINDOW;
+    if (!ok) return `restore must be {actions, resources?, window}, with a window of more than 0 and at most ${MAX_RESTORE_WINDOW} seconds`;
+  }
   return null;
 }
 function revocationWindow(node) {
@@ -2496,6 +2503,29 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
     // observed_by naming the actor, or a key whose controller is the actor). A shared operator alone doesn't make it the
     // agent's. Where the call's own order against a revocation was left open, no blame is assigned.
     const callOpen = [];
+    // spec 5.12.14 (v0.3.52), from Venkata Ramanaiah Chintha (W3C public-agent-identity): after a revocation or a suspension, a
+    // grant with `restore` leaves its holder authority to undo, and only that: an action the grant's restore lists, that names
+    // (`reverses`) an effect of this grant executed before the revocation, on that effect's own target, within the window.
+    // Returns ["ok", reversed effect id], ["need", null] for a restore action that names nothing, or null.
+    const restoreCheck = (t, timed, rec, rT) => {
+      if (!v03 || rec.restore === false) return null;
+      const rs = chain.map(n => (n.claims || {}).restore);
+      if (!rs.length || !rs.every(isObj)) return null;
+      const body = timed === inv ? inv.declared : (timed.executed || {});
+      const act = body.action, res = body.resource;
+      if (!rs.every(r => typeof act === "string" && r.actions.some(a => patMatch(act, a)))) return null;
+      const rv = inv.reverses;
+      if (typeof rv !== "string") return ["need", null];
+      if (timed !== inv && timed.reverses !== rv) return null;
+      const e0 = effects.find(e => isObj(e) && e.id === rv && verify(e) && isObj(e.executed)) ?? null;
+      const i0 = e0 ? (pk.invocations || []).find(i => isObj(i) && i.id === e0.invocation) ?? null : null;
+      let doneBefore = false;
+      try { doneBefore = !!(e0 && i0 && i0.authority_ref === inv.authority_ref && verify(i0) && ms(toTime(e0.executed.t)) < ms(rT) && ms(toTime(i0.t)) < ms(rT)); } catch { doneBefore = false; }
+      if (!doneBefore || res !== e0.executed.resource) return null;
+      if (!rs.every(r => !("resources" in r) || r.resources.some(x => patMatch(res, x)))) return null;
+      if (ms(t) > ms(rT) + ms(Math.min(...rs.map(r => r.window)))) return null;
+      return ["ok", rv];
+    };
     const liveness = (t, what, timed) => {
       const i6Blame = () => {
         if (timed === inv) return "agent";
@@ -2593,6 +2623,20 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
           // spec 5.12.1 (v0.3.5), stafordtituss/amep#41: the same fact as a structured member, so a consumer can count
           // these results apart from effects before any revocation without parsing the reason
           if (!windows.has(id)) windows.set(id, { ref: target, revoked_at: why === "ancestor revoked" ? rec.t : why === "status shows the root grantor's standing ended" ? rec.ended_at : why === "status shows the grant suspended" ? rec.since : rec.revoked_at, window: w });
+          continue;
+        }
+        // spec 5.12.14 (v0.3.52): putting back what this grant did before the revocation, as its restore allows
+        const rc = restoreCheck(t, timed, rec, rT);
+        if (rc !== null && rc[0] === "ok") {
+          if (!bases.has(id)) bases.set(id, new Set());
+          bases.get(id).add(`restore:${rc[1]}`);
+          if (!notes.has(id)) notes.set(id, `preserved as a restore: ${what} reverses ${rc[1]}, done before ${target} was revoked`);
+          continue;
+        }
+        if (rc !== null) {
+          if (pendingStatus === null)
+            pendingStatus = new Stop("unresolved", "I6", `${why} before ${what}, an action ${target}'s restore lists, which names no effect it reverses: whether it puts back what the grant did is not established`,
+              { need: "reverses", ref: id });
           continue;
         }
         if (held) continue;

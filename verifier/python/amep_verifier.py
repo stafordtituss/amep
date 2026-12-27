@@ -4348,6 +4348,44 @@ def vectors():
                "epochs: an approval given in epoch 3, and the grant in epoch 4 since before the call", "epochs: one signer's statuses for a grant whose epoch goes backwards"):
         BLAME[n_] = FACTS.pop(n_)["blame"]
 
+    # 34. Putting things back after a revocation (spec 5.12.14, v0.3.52), from Venkata Ramanaiah Chintha's use case for agents
+    # that change live networks (W3C public-agent-identity): with revocation terminal, a change half applied when the grant
+    # was revoked had no one authorized to undo it, and the change agent's own rollback read violated (I6). i-1 changes
+    # repo:app/src/auth.ts at 10 (effect e-1 at 11); m-1 is revoked at 15; i-2 is the rollback at rb (its effect at rb + 1).
+    def restore_case(p, I, H, O, rb=20, window=60, reverses="e-1", resource=None, action=None, no_restore=False, restore=True,
+                     malformed=False, eff_reverses=True):
+        if restore:
+            r = {"actions": ["fs.write"], "window": window} if not malformed else {"actions": [], "window": window}
+            for k in ("mandates", "delegations"):
+                p[k] = [{**p[k][0], "claims": {**p[k][0]["claims"], "restore": r}}]
+        v03(p, I, H, O)
+        decl = {**p["invocations"][0]["declared"], **({"resource": resource} if resource else {}), **({"action": action} if action else {})}
+        i2 = {**rs2(p["invocations"][0]), "id": "i-2", "t": rb, "declared": decl, **({"reverses": reverses} if reverses else {})}
+        i2 = H.sign(i2, v=2)
+        e2 = {**rs2(p["effects"][0]), "id": "e-2", "invocation": "i-2", "executed": {**p["effects"][0]["executed"], **{k: v for k, v in decl.items() if k != "effect"}, "t": rb + 1},
+              **({"reverses": reverses} if reverses and eff_reverses else {})}
+        p["invocations"].append(i2)
+        p["effects"].append(O.sign(e2, v=2))
+        p["revocations"] = [I.sign({"id": "r-1", "kind": "revocation", "target": "m-1", "t": 15, **({"restore": False} if no_restore else {})}, v=2)]
+    add("restore: the grant revoked mid-plan, and the change agent puts back what it changed, within the window", ("preserved", "-"),
+        lambda p, I, H, O, X: restore_case(p, I, H, O))   # i-2's own result carries basis restore:e-1
+    add("restore: the rollback comes after the restore window", ("violated", "I6"), lambda p, I, H, O, X: restore_case(p, I, H, O, rb=80))
+    add("restore: the rollback changes a target the agent never touched", ("violated", "I6"), lambda p, I, H, O, X:
+        restore_case(p, I, H, O, resource="repo:app/src/session.ts"))
+    add("restore: a new change, not a rollback, after the revocation", ("violated", "I6"), lambda p, I, H, O, X: restore_case(p, I, H, O, reverses=None, action="fs.delete"))
+    add("restore: the revocation withholds restore, and the agent rolls back", ("violated", "I6"), lambda p, I, H, O, X: restore_case(p, I, H, O, no_restore=True))
+    add("restore: a restore action after the revocation that names nothing it reverses", ("unresolved", "I6"), lambda p, I, H, O, X:
+        restore_case(p, I, H, O, reverses=None), facts={"gaps": [{"need": "reverses", "ref": "i-2"}]})
+    add("restore: the rollback reverses an effect of its own, done after the revocation", ("violated", "I6"), lambda p, I, H, O, X:
+        restore_case(p, I, H, O, reverses="e-2"))
+    add("restore: a grant without restore, and the agent rolls back (as before)", ("violated", "I6"), lambda p, I, H, O, X: restore_case(p, I, H, O, restore=False))
+    add("restore: a restore member with no actions (malformed)", ("unresolved", "I7"), lambda p, I, H, O, X: restore_case(p, I, H, O, malformed=True),
+        facts={"gaps": [{"need": "well_formed_evidence", "ref": "m-1"}]})
+    for n_ in ("restore: the rollback comes after the restore window", "restore: the rollback changes a target the agent never touched",
+               "restore: a new change, not a rollback, after the revocation", "restore: the revocation withholds restore, and the agent rolls back",
+               "restore: the rollback reverses an effect of its own, done after the revocation", "restore: a grant without restore, and the agent rolls back (as before)"):
+        BLAME[n_] = "agent"
+
     # Mutant witnesses (paper/eval/mutant-witnesses.json): an existing vector with one small change, signed again, that kills
     # a mutant of the core no other vector detects (tools/mutant_witness.py). The expected results there were written
     # from the specification and committed before these packets were generated.

@@ -30,6 +30,15 @@ From google-agentic-commerce/AP2#424. Thanks to holistis, who found that AP2's r
 
 `interop/chai-prior-auth`: the four prior-authorization cases from coalition-for-health-ai/responsible-ai-content#28, as signed packets, with the expected readings committed first. Thanks to Moe (moshewho, Clearly Applied AI), who proposed the scenario and its four outcomes, and asked for them to be kept as a worked example apart from the metric's text. A reviewer approves version 1 of a packet, and a corrected note makes version 2: held for fresh review, version 2 approved and sent (`preserved`), version 2 sent under version 1's approval (`violated`, I8, agent), and records that can't show which version was approved or sent (`unresolved`, I7, need `args_digest`). Seven packets in all, built from the suite's own test keys; both reference verifiers agree with `expected.json` on every one. Two readings differ from the metric's labels and are documented: a hold reads `preserved` ("nothing executed"), and an approval without `args_digest` reads `preserved` for a version it never saw (as S07). No spec, package or vector changes; `keys.json` is unchanged.
 
+## Putting things back after a revocation (suite v0.3.52, unreleased)
+
+From Venkata Ramanaiah Chintha's use case for agents that change live networks (W3C public-agent-identity): with revocation terminal, a change half applied when the grant was revoked leaves no one clearly authorized to reverse it, and the change agent's own rollback read `violated` (I6). Thanks to Venkata. The expected results were committed first, in `interop/restore-after-revocation`. Built on suite v0.3.51 (#278).
+
+- **Spec 5.12.14 (new).** A grant may carry `restore: {actions, resources?, window}` in its claims (failing closed in older verifiers). After a revocation or a suspension, an action every node's restore lists, by a call that names in `reverses` an effect of the same authority executed before the revocation, on that effect's own target, within the window, is `preserved`, basis `restore:<effect id>`. Anything else is `violated` (I6) as before; a restore action naming nothing is `unresolved` (I6), need `reverses`; a revocation with `restore: false` withholds it.
+- **Both packages and both reference verifiers.** Schemas and CDDL gain the new members.
+- **Suite v0.3.52:** 992 core vectors (242 positive, 750 must-reject), 9 new (`restore--*`), one deliberately schema-invalid (98 now). **No existing vector changes outcome, invariant, blame, gap or reason.**
+- **Regenerated:** Appendix B, the site, the browser page, the MCP bundle, and `interop/verdict-record/`.
+
 ## Suspension and epochs (suite v0.3.51, unreleased)
 
 From mapping nmatt1's OSSF January corpus (paymnts-trail-head-conformance), row `jan27-unseen-suspension`: statuses at 09:00 and 09:45 both said "not revoked", with a suspension and a reinstatement between them that changed the grant's epoch, and AMEP read the action `preserved`. Thanks to nmatt1. The expected results were committed first, in `interop/suspension-epochs`. Built on suite v0.3.50 (#272).
