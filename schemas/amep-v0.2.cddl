@@ -77,6 +77,7 @@ claims = {
   ? limits: [+ limit]                          ; quantity limits (spec 7.6)
   ? audiences: [+ tstr .size (1..256)]         ; services the authority may be exercised at (spec 5.3; v0.3.2)
   ? approval_order: "witnessed"                ; v0.3.49: an approval's order shown by a party other than its approver (spec 5.10.5)
+  ? approval_args: "bound"                     ; v0.3.54: an approval covers the call only if it binds its arguments (spec 5.10.6)
   * extension-key => any
 }
 

@@ -503,7 +503,7 @@ const cost = (x, floor = -1) => {
 const AMOUNT = /^(0|[1-9][0-9]{0,38})(\.[0-9]{1,18})?$/, UNIT = /^[a-z][a-z0-9-]{0,31}:[!-~]{1,128}$/;
 const SCALE = 10n ** 18n;
 const MONEY_UNITS = ["iso4217:", "caip19:"];
-export const CLAIM_MEMBERS = new Set(["actions", "resources", "grants", "data", "ceiling", "exp", "nbf", "purpose", "deny_actions", "deny_resources", "depth", "budget", "limits", "audiences", "approval_order"]);
+export const CLAIM_MEMBERS = new Set(["actions", "resources", "grants", "data", "ceiling", "exp", "nbf", "purpose", "deny_actions", "deny_resources", "depth", "budget", "limits", "audiences", "approval_order", "approval_args"]);
 const LIMIT_MEMBERS = new Set(["unit", "per_effect", "per_call", "per_period", "period", "actions", "counted_by"]);
 const INTEGER_AMOUNT = /^(0|[1-9][0-9]{0,38})$/, PERIOD_KEY = /^[1-9][0-9]{0,15}$/;
 // Amounts in caip19: units are integers in the asset's smallest unit, as the chain records them (spec 5.9.2).
@@ -2435,6 +2435,8 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
       check("audiences" in x.claims, "unresolved", "I7", `${x.id}: audiences require amep_version 0.3`, { need: "well_formed_evidence", ref: x.id });
       // spec 5.10.5 (v0.3.49): approval_order is an AMEP 0.3 member. Ignored, it would read an approval's own date as shown.
       check("approval_order" in x.claims, "unresolved", "I7", `${x.id}: approval_order requires amep_version 0.3`, { need: "well_formed_evidence", ref: x.id });
+      // spec 5.10.6 (v0.3.54): approval_args is an AMEP 0.3 member. Ignored, an approval that binds nothing would cover the call.
+      check("approval_args" in x.claims, "unresolved", "I7", `${x.id}: approval_args requires amep_version 0.3`, { need: "well_formed_evidence", ref: x.id });
       // spec 5.4.1 (v0.3.51): reviewed_by is an AMEP 0.3 member
       check(x.kind === "mandate" && "reviewed_by" in x, "unresolved", "I7", `${x.id}: reviewed_by requires amep_version 0.3`, { need: "well_formed_evidence", ref: x.id });
     }
@@ -2484,6 +2486,8 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
       }
       check("approval_order" in x.claims && x.claims.approval_order !== "witnessed", "unresolved", "I7",
         `${x.id}: approval_order must be "witnessed"`, { need: "well_formed_evidence", ref: x.id });
+      check("approval_args" in x.claims && x.claims.approval_args !== "bound", "unresolved", "I7",
+        `${x.id}: approval_args must be "bound"`, { need: "well_formed_evidence", ref: x.id });
       for (const lim of x.claims.limits || []) {
         unknown = Object.keys(lim).filter(k => !LIMIT_MEMBERS.has(k) && !isExtensionMember(k)).sort();
         check(unknown.length > 0, "unresolved", "I7", `${x.id}: limit member not understood (${unknown.join(", ")})`, { need: "verifier_support", ref: x.id });
@@ -3444,6 +3448,12 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
       // spec 5.10.4 (v0.3.48), S2 and S3: under an approval that binds the arguments, a call that doesn't show what it sent
       // can't be shown covered, and nothing shows it isn't. After every check that decides violated. Where the arguments hold
       // numbers outside the I-JSON range, the host carries args_unbound instead, and the gap says so.
+      // spec 5.10.6 (v0.3.54), from Sokos Lee (#238): under a grant that asks for argument binding, an approval that binds no
+      // arguments doesn't cover the call. Not violated: it doesn't say the arguments differ, only that it binds none.
+      const argsBound = [...chain, ...(intent ? [intent] : [])].some(n => n.claims.approval_args === "bound");
+      check(v03 && argsBound && !("args_digest" in ap), "unresolved", "I7",
+        `the grant asks for approvals that bind the arguments (approval_args), and approval ${showId(ap.id)} binds none`,
+        { need: "args_digest", ref: showId(ap.id), cause: "approval_unbound" });
       const unbound = inv.args_unbound === true;
       check(v03 && "args_digest" in ap && !("args_digest" in inv), "unresolved", "I7",
         `approval ${showId(ap.id)} binds the arguments, and ${id} carries no args_digest`

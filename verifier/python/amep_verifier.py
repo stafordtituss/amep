@@ -4522,6 +4522,34 @@ def vectors():
     add("attenuation: the cut between the call and its effect", ("violated", "I6"), lambda p, *a: a_case(p, cut_t=10.5),
         facts={"blame": "server"})
 
+    # 36. approval_args: argument binding that fails closed in older verifiers (spec 5.10.6, v0.3.54). From Sokos Lee on #238:
+    # a verifier built before v0.3.48 ignores an approval's args_digest and reads SendGuard's S02 as preserved, and `crit`
+    # alone doesn't help, because old verifiers ignore it too. A claim member is what deployed verifiers already refuse
+    # (Section 16: verifier_support). Under approval_args: "bound", an approval without args_digest doesn't cover the call.
+    def x_case(p, member="bound", version="0.3", **s_kw):
+        s_case(p, **s_kw)
+        claims = {"actions": ["mail.*", "http.*", "crm.*", "pay.*"], "resources": ["*"], "ceiling": "financial", "exp": 100}
+        if member is not None:
+            claims["approval_args"] = member
+        p["mandates"] = [I.sign({"id": "m-1", "kind": "mandate", "principal": "user:alice", "claims": claims}, v=2)]
+        if version is None:
+            p.pop("amep_version")
+    add("approval args bound: the approval, the call and the server carry one args_digest", ("preserved", "-"), lambda p, *a: x_case(p))
+    add("approval args bound: the approval carries no args_digest (Sokos Lee)", ("unresolved", "I7"), lambda p, *a: x_case(p, approved=None),
+        facts={"gaps": [{"need": "args_digest", "ref": "ap-1", "cause": "approval_unbound"}]})
+    add("approval args bound: an approval without args_digest, and edited arguments sent", ("unresolved", "I7"), lambda p, *a:
+        x_case(p, approved=None, sent=S_EDITED), facts={"gaps": [{"need": "args_digest", "ref": "ap-1", "cause": "approval_unbound"}]})
+    add("approval args bound: edited arguments sent under the approval of the unedited ones (S02, Sokos Lee)", ("violated", "I8"), lambda p, *a:
+        x_case(p, sent=S_EDITED), facts={"blame": "agent"})
+    add("approval args bound: the approval binds the arguments, and the call carries no args_digest", ("unresolved", "I7"), lambda p, *a:
+        x_case(p, sent=None, received=S_ARGS), facts={"gaps": [{"need": "args_digest", "ref": "i-1"}]})
+    add("approval args bound: approval_args in an unversioned packet", ("unresolved", "I7"), lambda p, *a: x_case(p, approved=None, version=None),
+        facts={"gaps": [{"need": "well_formed_evidence", "ref": "m-1"}]})
+    add("approval args bound: an approval_args other than bound", ("unresolved", "I7"), lambda p, *a: x_case(p, member="digest"),
+        facts={"gaps": [{"need": "well_formed_evidence", "ref": "m-1"}]})
+    add("approval args bound: a grant that doesn't ask for it, and an approval without args_digest", ("preserved", "-"), lambda p, *a:
+        x_case(p, member=None, approved=None, sent=S_EDITED))
+
     # Mutant witnesses (paper/eval/mutant-witnesses.json): an existing vector with one small change, signed again, that kills
     # a mutant of the core no other vector detects (tools/mutant_witness.py). The expected results there were written
     # from the specification and committed before these packets were generated.

@@ -736,7 +736,7 @@ UNIT = re.compile(r"^[a-z][a-z0-9-]{0,31}:[!-~]{1,128}$")
 _SCALE = 10 ** 18
 MONEY_UNITS = ("iso4217:", "caip19:")
 CLAIM_MEMBERS = {"actions", "resources", "grants", "data", "ceiling", "exp", "nbf", "purpose", "deny_actions", "deny_resources",
-                 "depth", "budget", "limits", "audiences", "approval_order"}
+                 "depth", "budget", "limits", "audiences", "approval_order", "approval_args"}
 LIMIT_MEMBERS = {"unit", "per_effect", "per_call", "per_period", "period", "actions", "counted_by"}
 INTEGER_AMOUNT = re.compile(r"^(0|[1-9][0-9]{0,38})$")
 PERIOD_KEY = re.compile(r"^[1-9][0-9]{0,15}$")
@@ -3846,6 +3846,9 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
             # spec 5.10.5 (v0.3.49): approval_order is an AMEP 0.3 member. Ignored, it would read an approval's own date as shown.
             _check("approval_order" in n["claims"], "unresolved", "I7", f"{n['id']}: approval_order requires amep_version 0.3",
                    need="well_formed_evidence", ref=n['id'])
+            # spec 5.10.6 (v0.3.54): approval_args is an AMEP 0.3 member. Ignored, an approval that binds nothing would cover the call.
+            _check("approval_args" in n["claims"], "unresolved", "I7", f"{n['id']}: approval_args requires amep_version 0.3",
+                   need="well_formed_evidence", ref=n['id'])
             # spec 5.4.1 (v0.3.51): reviewed_by is an AMEP 0.3 member
             _check(n.get("kind") == "mandate" and "reviewed_by" in n, "unresolved", "I7", f"{n['id']}: reviewed_by requires amep_version 0.3",
                    need="well_formed_evidence", ref=n['id'])
@@ -3894,6 +3897,8 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
                        f"{n['id']}: audiences must be a non-empty list of audience patterns", need="well_formed_evidence", ref=n['id'])
             _check("approval_order" in n["claims"] and n["claims"]["approval_order"] != "witnessed", "unresolved", "I7",
                    f"{n['id']}: approval_order must be \"witnessed\"", need="well_formed_evidence", ref=n['id'])
+            _check("approval_args" in n["claims"] and n["claims"]["approval_args"] != "bound", "unresolved", "I7",
+                   f"{n['id']}: approval_args must be \"bound\"", need="well_formed_evidence", ref=n['id'])
             for lim in n["claims"].get("limits", []):
                 unknown = sorted(k for k in lim if k not in LIMIT_MEMBERS and not is_extension_member(k))
                 _check(bool(unknown), "unresolved", "I7", f"{n['id']}: limit member not understood ({', '.join(unknown)})", need="verifier_support", ref=n['id'])
@@ -4921,6 +4926,12 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
         # spec 5.10.4 (v0.3.48), S2 and S3: under an approval that binds the arguments, a call that doesn't show what it sent
         # can't be shown covered, and nothing shows it isn't. After every check that decides violated. Where the arguments
         # hold numbers outside the I-JSON range, the host carries args_unbound instead, and the gap says so.
+        # spec 5.10.6 (v0.3.54), from Sokos Lee (#238): under a grant that asks for argument binding, an approval that binds
+        # no arguments doesn't cover the call. Not violated: it doesn't say the arguments differ, only that it binds none.
+        args_bound = any(n["claims"].get("approval_args") == "bound" for n in chain + ([intent] if intent else []))
+        _check(ctx["v03"] and args_bound and "args_digest" not in appr, "unresolved", "I7",
+               f"the grant asks for approvals that bind the arguments (approval_args), and approval {show_id(appr.get('id'))} binds none",
+               need="args_digest", ref=show_id(appr.get("id")), cause="approval_unbound")
         _check(ctx["v03"] and "args_digest" in appr and "args_digest" not in inv, "unresolved", "I7",
                f"approval {show_id(appr.get('id'))} binds the arguments, and {rid} carries no args_digest"
                + (" (args_unbound: its arguments have no reproducible digest)" if inv.get("args_unbound") is True else ""),

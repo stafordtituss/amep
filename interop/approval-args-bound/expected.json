@@ -1,5 +1,5 @@
 {
- "_status": "EXPECTED RESULTS FIRST. Proposed for suite v0.3.54, not in the spec yet. No verifier or spec change is in this commit.",
+ "_status": "EXPECTED RESULTS FIRST, then implemented in suite v0.3.54. The expected readings were committed before any spec or verifier change.",
  "_source": "Sokos Lee (SendGuard) on stafordtituss/amep#238: a verifier built before v0.3.48 ignores an approval's args_digest and reads S02 (the $129 body sent under an approval of the $99 body) as preserved, and a `crit` list doesn't help, because old verifiers ignore it too.",
  "_today": "today is what both reference packages return at v0.3.53 (81669cb), which agree on all 8. That is also what every verifier before this change returns: approval_args is a claim member none of them knows, so in an AMEP 0.3 packet it fails closed (Section 16: unresolved (I7), need verifier_support). In an unversioned packet unknown claim members are ignored, so X06 reads preserved today; this change makes the member malformed there.",
  "_setup": "The S cases of interop/dispatch-conditions (SendGuard's fixture, spec 5.10.4), with the root mandate's claims carrying approval_args unless the row says otherwise.",
@@ -15,6 +15,10 @@
    "vector": "approval-args-bound--the-approval--the-call-and-the-server-carry-one-args-digest",
    "what": "the approval, the call and the server carry one args_digest",
    "today": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "today_before": {
     "outcome": "unresolved",
     "invariant": "I7",
     "gaps": [
@@ -34,6 +38,17 @@
    "vector": "approval-args-bound--the-approval-carries-no-args-digest--sokos-lee",
    "what": "the approval carries no args_digest (Sokos Lee)",
    "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "args_digest",
+      "ref": "ap-1",
+      "cause": "approval_unbound"
+     }
+    ]
+   },
+   "today_before": {
     "outcome": "unresolved",
     "invariant": "I7",
     "gaps": [
@@ -64,6 +79,17 @@
     "invariant": "I7",
     "gaps": [
      {
+      "need": "args_digest",
+      "ref": "ap-1",
+      "cause": "approval_unbound"
+     }
+    ]
+   },
+   "today_before": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
       "need": "verifier_support",
       "ref": "m-1"
      }
@@ -86,6 +112,11 @@
    "vector": "approval-args-bound--edited-arguments-sent-under-the-approval-of-the-unedited-ones--s02--sokos-lee",
    "what": "edited arguments sent under the approval of the unedited ones (S02, Sokos Lee)",
    "today": {
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "agent"
+   },
+   "today_before": {
     "outcome": "unresolved",
     "invariant": "I7",
     "gaps": [
@@ -106,6 +137,16 @@
    "vector": "approval-args-bound--the-approval-binds-the-arguments--and-the-call-carries-no-args-digest",
    "what": "the approval binds the arguments, and the call carries no args_digest",
    "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "args_digest",
+      "ref": "i-1"
+     }
+    ]
+   },
+   "today_before": {
     "outcome": "unresolved",
     "invariant": "I7",
     "gaps": [
@@ -131,6 +172,16 @@
    "vector": "approval-args-bound--approval-args-in-an-unversioned-packet",
    "what": "approval_args in an unversioned packet",
    "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "well_formed_evidence",
+      "ref": "m-1"
+     }
+    ]
+   },
+   "today_before": {
     "outcome": "preserved",
     "invariant": "-"
    },
@@ -150,6 +201,16 @@
    "vector": "approval-args-bound--an-approval-args-other-than-bound",
    "what": "an approval_args other than bound",
    "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "well_formed_evidence",
+      "ref": "m-1"
+     }
+    ]
+   },
+   "today_before": {
     "outcome": "unresolved",
     "invariant": "I7",
     "gaps": [
@@ -178,6 +239,10 @@
     "outcome": "preserved",
     "invariant": "-"
    },
+   "today_before": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
    "expected": {
     "outcome": "preserved",
     "invariant": "-"
@@ -186,6 +251,7 @@
  ],
  "_counts": {
   "cases": 8,
-  "differ_from_today": 7
- }
+  "differ_from_today": 0
+ },
+ "_implemented": "Implemented in suite v0.3.54 (spec 5.10.6). today is now what both reference packages return at v0.3.54, and today_before what they returned before, as committed first."
 }

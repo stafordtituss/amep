@@ -318,6 +318,10 @@
     "approval_order": {
      "description": "witnessed: an approval counts only where a party other than the approver shows it existed before the call (spec 5.10.5, v0.3.49).",
      "const": "witnessed"
+    },
+    "approval_args": {
+     "description": "bound: an approval covers the call only if it binds the call's arguments with args_digest (spec 5.10.6, v0.3.54).",
+     "const": "bound"
     }
    }
   },

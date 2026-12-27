@@ -30,6 +30,16 @@ From google-agentic-commerce/AP2#424. Thanks to holistis, who found that AP2's r
 
 `interop/chai-prior-auth`: the four prior-authorization cases from coalition-for-health-ai/responsible-ai-content#28, as signed packets, with the expected readings committed first. Thanks to Moe (moshewho, Clearly Applied AI), who proposed the scenario and its four outcomes, and asked for them to be kept as a worked example apart from the metric's text. A reviewer approves version 1 of a packet, and a corrected note makes version 2: held for fresh review, version 2 approved and sent (`preserved`), version 2 sent under version 1's approval (`violated`, I8, agent), and records that can't show which version was approved or sent (`unresolved`, I7, need `args_digest`). Seven packets in all, built from the suite's own test keys; both reference verifiers agree with `expected.json` on every one. Two readings differ from the metric's labels and are documented: a hold reads `preserved` ("nothing executed"), and an approval without `args_digest` reads `preserved` for a version it never saw (as S07). No spec, package or vector changes; `keys.json` is unchanged.
 
+## approval_args: argument binding that fails closed in older verifiers (suite v0.3.54, unreleased)
+
+From Sokos Lee (SendGuard) on #238: a verifier built before v0.3.48 ignores an approval's `args_digest` and reads S02 as `preserved`, and `crit` doesn't help, because older verifiers ignore it too. The expected results were committed first, in `interop/approval-args-bound`.
+
+- **Spec 5.10.6 (new).** A grant claim member `approval_args: "bound"`, strictest over the chain. Under it an approval without `args_digest` doesn't cover the call: `unresolved` (I7), need `args_digest`, `ref` the approval, cause `approval_unbound`. Not `violated`, because such an approval doesn't say the arguments differ, only that it binds none. 5.10.4 applies unchanged under it (S02 stays `violated` (I8), agent). Every verifier before v0.3.54 already fails closed on the member in an AMEP 0.3 packet (Section 16, `verifier_support`). In an unversioned packet, or with another value, it is malformed.
+- **Relying parties** can also check which verifier build a verdict record names.
+- **Both packages and both reference verifiers**, schemas and CDDL.
+- **Suite v0.3.54:** 1033 core vectors (255 positive, 778 must-reject), 8 new (`approval-args-bound--*`). No existing outcome, invariant, blame, gap or reason changes.
+- **Thanks** to Sokos Lee.
+
 ## Narrowing a live grant without reissuing it (suite v0.3.53, unreleased)
 
 From Jon Odalen (Weaveframe): a controller cuts a limit by email, the grant isn't reissued, and a call inside the old limit still reads `preserved`. Appendix E.15 listed narrowing a live hop as open; the only signed way was to revoke and reissue (5.12.10), reissuing every hop below. The expected results were committed first, in `interop/narrowing-live-grant`.
