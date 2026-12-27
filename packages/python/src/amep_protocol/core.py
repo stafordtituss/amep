@@ -2205,6 +2205,8 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
         (`also`). The families, in this order: for each verified receipt bound to the call, in canonical order, I9 (guardrail),
         then I2 or I5 (scope or release, the claim checks of 7.4); then, for the call, I4 (influence). Each entry is
         {invariant, part, ref}."""
+        if invocation_problem(inv_) is not None:   # a malformed call is reported as such, and annotated with nothing
+            return None, None
         rid_ = inv_["id"]
         chain_ = chain_nodes(inv_)
         if not chain_ or not all(isinstance(n.get("claims"), dict) and claim_shape_error(n["claims"]) is None for n in chain_):
@@ -2217,7 +2219,7 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
             c = meet(intent_["claims"], c, v03)
         di = digest(inv_)
         mine_ = [e for e in effects if isinstance(e, dict) and e.get("invocation") == rid_ and vsig(e) and e.get("invocation_digest", di) == di
-                 and isinstance(e.get("executed"), dict)]
+                 and isinstance(e.get("executed"), dict) and receipt_problem(e) is None]
         refused_ = not mine_ and any(c_.get("invocation") == rid_ and c_.get("disposition") == "not_executed" and vsig(c_) for c_ in call_statements)
         untrusted_ = [f for f in inv_.get("influenced_by", []) if not (objs.get(f) and vsig(objs[f]) and objs[f].get("integrity_label") == "trusted")] \
             if isinstance(inv_.get("influenced_by"), list) else []

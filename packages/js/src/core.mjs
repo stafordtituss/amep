@@ -1694,6 +1694,7 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
   // families, in this order: for each verified receipt bound to the call, in canonical order, I9 (guardrail), then I2 or I5
   // (scope or release, the claim checks of 7.4); then, for the call, I4 (influence). Each entry is {invariant, part, ref}.
   const annotations = (inv_, res) => {
+    if (invocationProblem(inv_) !== null) return [null, null];   // a malformed call is reported as such, and annotated with nothing
     const rid_ = inv_.id, chain_ = chainNodes(inv_);
     if (!chain_.length || !chain_.every(n => isObj(n.claims) && claimShapeError(n.claims) === null)) return [null, null];
     let c = chain_[0].claims;
@@ -1701,7 +1702,7 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
     const intent_ = typeof inv_.intent_ref === "string" ? obj(inv_.intent_ref) : undefined;
     if (isObj(intent_) && isObj(intent_.claims)) c = meet(intent_.claims, c, v03);
     const di = digest(inv_);
-    const mine_ = effects.filter(e => isObj(e) && e.invocation === rid_ && verify(e) && (e.invocation_digest ?? di) === di && isObj(e.executed));
+    const mine_ = effects.filter(e => isObj(e) && e.invocation === rid_ && verify(e) && (e.invocation_digest ?? di) === di && isObj(e.executed) && receiptProblem(e) === null);
     const refused_ = !mine_.length && (Array.isArray(pk.call_statements) ? pk.call_statements : [])
       .some(c_ => isObj(c_) && c_.invocation === rid_ && c_.disposition === "not_executed" && verify(c_));
     const untrusted_ = Array.isArray(inv_.influenced_by) ? inv_.influenced_by.filter(f => !(obj(f) && verify(obj(f)) && obj(f).integrity_label === "trusted")) : [];
