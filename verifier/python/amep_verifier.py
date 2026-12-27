@@ -1926,6 +1926,7 @@ def vectors():
     # revocation logs (spec 5.12.7): a log key, three witnesses of other operators, quorum two
     LOGK = Signer("revocation-log", ["log"])
     WIT = [Signer(f"witness-{n}", ["witness"]) for n in range(1, 4)]
+    WITNESS_SIGNERS = WIT
     keys[LOGK.kid] = {**LOGK.public(), "operator": "op:log.example", "log": {"id": "log:revocations", "witnesses": [w.kid for w in WIT], "quorum": 2}}
     for n, w in enumerate(WIT, 1):
         keys[w.kid] = {**w.public(), "operator": "op:log.example" if n == 3 else f"op:witness-{n}.example"}
@@ -4161,11 +4162,237 @@ def vectors():
     add("approval arguments: an approval args_digest in an unversioned packet", ("unresolved", "I7"), lambda p, *a:
         s_case(p, version=None), facts={"gaps": [{"need": "approval", "ref": "ap-1"}]})
 
-    # 32. Verifier correctness (suite v0.3.50), the cases of interop/verifier-correctness, whose expected results were committed
+    # 32. An approval's order before the call, shown by someone other than the approver (spec 5.10.5, v0.3.49). From Kai
+    # Karlstrom's and Muntaser Syed's rows on the W3C public-agent-identity list ("Sealed approvals before an agent acts"),
+    # with Michael Barbosa's DEUSPROOF seal model. The approver's issued_at is its own claim: an approval signed after the call
+    # and dated before it read preserved. Every key here states clock_skew 0, so the clocks are exact and only the order of
+    # the seal and the call decides. The approval is issued at 5, the call at 10, its receipt at 11 and the statement at 12.
+    OH = Signer("o-host", ["host"])
+    OO = Signer("o-server", ["observer"])
+    OAP = Signer("o-approver", ["approver"])
+    OAR = Signer("o-approver-retired", ["approver"])        # Muntaser's control: an approver key retired at 20
+    OTS = Signer("o-tsa", ["timestamp"])
+    OTA = Signer("o-tsa-approver-operator", ["timestamp"])   # a time-stamping key of the approver's own operator
+    keys[OH.kid] = {**OH.public(), "operator": "op:o-agent.example", "clock_skew": 0}
+    keys[OO.kid] = {**OO.public(), "operator": "op:o-server.example", "clock_skew": 0}
+    keys[OAP.kid] = {**OAP.public(), "controller": "user:alice", "operator": "op:o-approver.example", "clock_skew": 0}
+    keys[OAR.kid] = {**OAR.public(), "controller": "user:alice", "operator": "op:o-approver.example", "clock_skew": 0, "revoked_at": 20}
+    OAS = Signer("o-approver-skew", ["approver"])            # #264's bound rows: an approver key that states clock_skew 2
+    keys[OAS.kid] = {**OAS.public(), "controller": "user:alice", "operator": "op:o-approver.example", "clock_skew": 2}
+    keys[OTS.kid] = {**OTS.public(), "operator": "op:o-tsa.example"}
+    OTD = Signer("o-tsa-declared-accuracy", ["timestamp"])   # Michael Barbosa's point: a token that states no accuracy
+    keys[OTD.kid] = {**OTD.public(), "operator": "op:o-tsa.example", "accuracy": 1}
+    keys[OTA.kid] = {**OTA.public(), "operator": "op:o-approver.example"}
+    OSEND = ("mail.send", "mailto:prospect@acme.example")
+    OBODY = {"action": OSEND[0], "resource": OSEND[1], "effect": "external_send", "t": 11}
+
+    def o_case(p, order="witnessed", seal=None, seal_over="signed", tsa=OTS, accuracy=1, server_digest=None, approver=OAP,
+               stmt_t=12, version="0.3", cite=True, ap_time=None, eff_t=11):
+        """seal: the time of a timestamp of the approval (None: no seal); seal_over: "signed" (the complete approval) or
+        "body" (the approval without its proof); server_digest: "same", "other" or None, on the server's call statement;
+        cite: whether the host's invocation carries approval_digest (Muntaser Syed's pair has no citation, so 12.4.1 decides)."""
+        claims = {"actions": ["mail.*"], "resources": ["*"], "ceiling": "external_send", "exp": 100}
+        if order is not None:
+            claims["approval_order"] = order
+        m = I.sign({"id": "m-1", "kind": "mandate", "principal": "user:alice", "claims": claims}, v=2)
+        ap = approver.sign({"id": "ap-1", "kind": "approval", "effect_digest": approval_digest(OBODY), "presence": "webauthn",
+                            "approver": "user:alice", **(ap_time or {"issued_at": 5}), "expiry": 90}, v=2)
+        inv = OH.sign({"id": "i-1", "kind": "invocation", "authority_ref": "m-1", "interpretation_ref": "a-1", "t": 10, "actor": "agent:a",
+                       "declared": {"action": OSEND[0], "resource": OSEND[1], "effect": "external_send"}, "approval_ref": "ap-1",
+                       **({"approval_digest": digest(ap)} if cite else {})}, v=2)
+        eff = OO.sign({"id": "e-1", "kind": "effect", "invocation": "i-1", "observed_by": "esp:mail.example", "assurance": "L2",
+                       "invocation_digest": digest(inv), "executed": {**OBODY, "t": eff_t}}, v=2)
+        c = {"id": "c-1", "kind": "call_statement", "invocation": "i-1", "invocation_digest": digest(inv), "observed_by": "esp:mail.example",
+             "disposition": "completed", "effect_count": 1, "t": stmt_t}
+        if server_digest is not None:
+            c["approval_digest"] = digest(ap) if server_digest == "same" else "0" * 64
+        p.clear()
+        p.update({"amep_version": "0.3", "mandates": [m],
+                  "interpretations": [OH.sign({"id": "a-1", "kind": "interpretation", "source": "curated", "adapter": "esp_send", "version": "v1"}, v=2)],
+                  "approvals": [ap], "invocations": [inv], "effects": [eff], "call_statements": [OO.sign(c, v=2)]})
+        if seal is not None:
+            sealed = digest(ap) if seal_over == "signed" else digest({k: v for k, v in ap.items() if k != "proof"})
+            p["timestamps"] = [tsa.sign({"kind": "timestamp", "digest": sealed, "t": seal, **({} if accuracy is None else {"accuracy": accuracy})}, v=2)]
+        if version is None:
+            p.pop("amep_version")
+    WIT = {"gaps": [{"need": "proof_of_existence", "ref": "ap-1", "cause": "approval_order"}]}
+    add("approval order: sealed by an independent time-stamping key well before the call", ("preserved", "-"), lambda p, *a:
+        o_case(p, seal=6))
+    add("approval order: the seal's upper bound one second before the call", ("preserved", "-"), lambda p, *a:
+        o_case(p, seal=8))
+    add("approval order: the seal's upper bound at the instant of the call", ("unresolved", "I7"), lambda p, *a:
+        o_case(p, seal=9), facts=WIT)
+    add("approval order: the call between the approval's issued_at and its seal (Kai Karlstrom)", ("unresolved", "I7"), lambda p, *a:
+        o_case(p, seal=15), facts=WIT)
+    add("approval order: the call between issued_at and the seal, where the grant doesn't ask for it", ("preserved", "-"), lambda p, *a:
+        o_case(p, order=None, seal=15))
+    add("approval order: no seal and no server record of the approval", ("unresolved", "I7"), lambda p, *a: o_case(p), facts=WIT)
+    add("approval order: a seal over the approval's unsigned body only (Muntaser Syed)", ("unresolved", "I7"), lambda p, *a:
+        o_case(p, seal=6, seal_over="body"), facts=WIT)
+    add("approval order: a seal from a time-stamping key of the approver's own operator", ("unresolved", "I7"), lambda p, *a:
+        o_case(p, seal=6, tsa=OTA), facts=WIT)
+    add("approval order: the seal is before the host's time, but after the server received the call", ("unresolved", "I7"), lambda p, *a:
+        o_case(p, seal=7, stmt_t=8), facts=WIT)
+    add("approval order: the server's call statement records the approval's digest", ("preserved", "-"), lambda p, *a:
+        o_case(p, server_digest="same"))
+    add("approval order: the server records the approval's digest, and the only seal is after the call", ("preserved", "-"), lambda p, *a:
+        o_case(p, server_digest="same", seal=15))
+    add("approval order: a seal that states no accuracy, from a key that declares none (Michael Barbosa)", ("unresolved", "I7"), lambda p, *a:
+        o_case(p, seal=6, accuracy=None), facts={"gaps": [{"need": "proof_of_existence", "ref": "ap-1", "cause": "accuracy_unknown"}]})
+    add("approval order: a seal that states no accuracy, from a key that declares one", ("preserved", "-"), lambda p, *a:
+        o_case(p, seal=6, accuracy=None, tsa=OTD))
+    add("approval order: the server's call statement records the digest of another approval", ("unresolved", "I7"), lambda p, *a:
+        o_case(p, server_digest="other"), facts={"gaps": [{"need": "approval", "ref": "ap-1"}]})
+    add("approval order: the server records another approval's digest, where the grant doesn't ask for the order", ("unresolved", "I7"),
+        lambda p, *a: o_case(p, order=None, server_digest="other"), facts={"gaps": [{"need": "approval", "ref": "ap-1"}]})
+    add("approval order: an approver key retired after the call, its complete approval sealed before the call (Muntaser Syed)", ("preserved", "-"),
+        lambda p, *a: o_case(p, seal=6, approver=OAR, cite=False))
+    add("approval order: an approver key retired after the call, only the unsigned body sealed (Muntaser Syed)", ("unresolved", "I7"),
+        lambda p, *a: o_case(p, seal=6, seal_over="body", approver=OAR, cite=False), facts={"gaps": [{"need": "proof_of_existence", "ref": "ap-1"}]})
+    add("approval order: approval_order in an unversioned packet", ("unresolved", "I7"), lambda p, *a:
+        o_case(p, seal=6, version=None), facts={"gaps": [{"need": "well_formed_evidence", "ref": "m-1"}]})
+    add("approval order: an approval_order other than witnessed", ("unresolved", "I7"), lambda p, *a:
+        o_case(p, order="sealed", seal=6), facts={"gaps": [{"need": "well_formed_evidence", "ref": "m-1"}]})
+
+    # An effect timed before its approval was issued, or before its nbf (spec 5.10, v0.3.49), stafordtituss/amep#264 by Kai
+    # Karlstrom: both members were compared only with the call's time, so an independent receipt of an effect at 5, under an
+    # approval issued at 9 or valid from 9, read preserved for a call at 10. His two cases, as he wrote them, then the same on
+    # two clocks a bound apart, where the order isn't established.
+    def g_early(p, ap_extra):
+        g_pay(p, ap_extra=ap_extra)
+        p["effects"] = [g_eff("e-1", "i-1", 5, *PAY, "financial")]
+    add("approval time: issued after the effect it covers", ("violated", "I8"), lambda p, *a: g_early(p, {"issued_at": 9}),
+        facts={"blame": "agent"})
+    add("approval window: the effect before nbf", ("violated", "I8"), lambda p, *a: g_early(p, {"nbf": 9}), facts={"blame": "agent"})
+    add("approval time: an effect within the two clocks' bound before the approval's issued_at", ("unresolved", "I8"), lambda p, *a:
+        o_case(p, order=None, approver=OAS, ap_time={"issued_at": 7}, eff_t=6), facts={"need": "ordering"})
+    add("approval window: an effect within the two clocks' bound before the approval's nbf", ("unresolved", "I8"), lambda p, *a:
+        o_case(p, order=None, approver=OAS, ap_time={"nbf": 7}, eff_t=6), facts={"need": "ordering"})
+    add("approval time: an effect beyond the two clocks' bound after the approval's issued_at", ("preserved", "-"), lambda p, *a:
+        o_case(p, order=None, approver=OAS, ap_time={"issued_at": 7}, eff_t=11))
+
+    # 33. An organisation's own rule for setting a grant's limits (spec 5.4.1, v0.3.51). From Rachel Kimber (Full Circle
+    # Impact): individual competence and procedural compliance do not establish organizational governance competence, and
+    # accountability lands on the individual. AMEP checked the principal's standing (5.12.4) and who controls the root key
+    # (5.4), but not whether the organisation followed its own declared process for a parameter. Here the key set binds an
+    # issuance_policy to the issuer key by digest, the mandate cites the reviews its issuer relied on (reviewed_by), and a
+    # review signs the mandate's body. A breach of the organisation's own signed rule is violated (I1), blamed on the issuer.
+    PPI = Signer("p-issuer-acme", ["issuer"])                 # org:acme's issuing key, its entry binds the policy
+    PPN = Signer("p-issuer-acme-unbound", ["issuer"])         # org:acme's key that binds no policy
+    PPM = Signer("p-issuer-acme-malformed", ["issuer"])       # binds a policy that is malformed
+    PPX = Signer("p-issuer-acme-foreign-policy", ["issuer"])  # binds a policy signed by a key of another controller
+    PPO = Signer("p-issuer-outsider", ["issuer"])             # a key of someone without standing for org:acme (Rachel's case 1)
+    PPOL = Signer("p-policy-acme", ["policy"])                # org:acme's governance key
+    PPOX = Signer("p-policy-other", ["policy"])               # another organisation's governance key
+    PRB, PRB2 = Signer("p-reviewer-bob", ["reviewer"]), Signer("p-reviewer-bob-2", ["reviewer"])
+    PRC, PRA, PRE = Signer("p-reviewer-carol", ["reviewer"]), Signer("p-reviewer-alice", ["reviewer"]), Signer("p-reviewer-eve", ["reviewer"])
+    PH, PO = Signer("p-host", ["host"]), Signer("p-bank", ["observer"])
+    EUR_ = "iso4217:EUR"
+    P_POLICY = {"id": "pol-1", "kind": "issuance_policy", "controller": "org:acme",
+                "reviewers": ["person:bob", "person:carol", "person:alice"],
+                "rules": [{"budget_above": 150, "reviews": 1, "rationale": True},
+                          {"actions": ["payroll.*"], "reviews": 2},
+                          {"limit_above": {"unit": EUR_, "amount": "1000.00"}, "reviews": 1}],
+                "maxima": {"budget": 500, "limits": [{"unit": EUR_, "amount": "10000.00"}]}}
+    pol_ok = PPOL.sign(P_POLICY, v=2)
+    pol_bad = PPOL.sign({**P_POLICY, "rules": [{"budget_above": 150}]}, v=2)   # a rule that requires nothing
+    pol_foreign = PPOX.sign(P_POLICY, v=2)
+    keys[PPI.kid] = {**PPI.public(), "controller": "org:acme", "operator": "op:acme.example", "clock_skew": 0, "issuance_policy": digest(pol_ok)}
+    keys[PPN.kid] = {**PPN.public(), "controller": "org:acme", "operator": "op:acme.example", "clock_skew": 0}
+    keys[PPM.kid] = {**PPM.public(), "controller": "org:acme", "operator": "op:acme.example", "clock_skew": 0, "issuance_policy": digest(pol_bad)}
+    keys[PPX.kid] = {**PPX.public(), "controller": "org:acme", "operator": "op:acme.example", "clock_skew": 0, "issuance_policy": digest(pol_foreign)}
+    keys[PPO.kid] = {**PPO.public(), "controller": "person:mallory", "operator": "op:acme.example", "clock_skew": 0, "issuance_policy": digest(pol_ok)}
+    keys[PPOL.kid] = {**PPOL.public(), "controller": "org:acme", "operator": "op:acme.example", "clock_skew": 0}
+    keys[PPOX.kid] = {**PPOX.public(), "controller": "org:other", "operator": "op:other.example", "clock_skew": 0}
+    for s_, who in ((PRB, "person:bob"), (PRB2, "person:bob"), (PRC, "person:carol"), (PRA, "person:alice"), (PRE, "person:eve")):
+        keys[s_.kid] = {**s_.public(), "controller": who, "operator": "op:acme.example", "clock_skew": 0}
+    keys[PH.kid] = {**PH.public(), "operator": "op:agent.example", "clock_skew": 0}
+    keys[PO.kid] = {**PO.public(), "operator": "op:bank.example", "clock_skew": 0}
+    PAYP = {"action": "invoice.pay", "resource": "vendor:supplies.example/inv-7", "effect": "financial", "t": 11,
+            "value": {"unit": EUR_, "amount": "800.00"}}
+
+    def reviewed_body(m):
+        return digest({k: v for k, v in m.items() if k not in ("proof", "reviewed_by")})
+
+    def p_case(p, budget=200, actions=("invoice.pay",), per_call="1000.00", signer=PPI, reviews=(), carried=True, policy=pol_ok,
+               version="0.3", other_mandate=False):
+        """reviews: (review id, reviewer key, with rationale), each cited by its digest in the mandate's reviewed_by;
+        carried: whether the packet carries them."""
+        claims = {"actions": list(actions), "resources": ["vendor:*"], "ceiling": "financial", "exp": 100,
+                  "limits": [{"unit": EUR_, "per_call": per_call}]}
+        if budget is not None:
+            claims["budget"] = budget
+        body = {"id": "m-1", "kind": "mandate", "principal": "org:acme", "issuer": "person:alice", "claims": claims}
+        target = reviewed_body({**body, "claims": {**claims, "budget": 100}}) if other_mandate else reviewed_body(body)
+        revs = [rk.sign({"id": rid, "kind": "review", "mandate_digest": target, "policy": digest(pol_ok), "t": 3,
+                         **({"rationale_digest": digest({"text": "vendor onboarding, Q1 budget approved by the board"})} if rat else {})}, v=2)
+                for rid, rk, rat in reviews]
+        if revs:
+            body["reviewed_by"] = [digest(r) for r in revs]
+        m = signer.sign(body, v=2)
+        inv = PH.sign({"id": "i-1", "kind": "invocation", "authority_ref": "m-1", "interpretation_ref": "a-1", "t": 10, "actor": "agent:payables",
+                       "declared": {k: PAYP[k] for k in ("action", "resource", "effect")}}, v=2)
+        eff = PO.sign({"id": "e-1", "kind": "effect", "invocation": "i-1", "observed_by": "bank:eu.example", "assurance": "L2",
+                       "invocation_digest": digest(inv), "executed": PAYP}, v=2)
+        p.clear()
+        p.update({"amep_version": "0.3", "mandates": [m],
+                  "interpretations": [PH.sign({"id": "a-1", "kind": "interpretation", "source": "curated", "adapter": "bank_pay", "version": "v1"}, v=2)],
+                  "invocations": [inv], "effects": [eff]})
+        if policy is not None:
+            p["issuance_policies"] = [policy]
+        if revs and carried:
+            p["reviews"] = revs
+        if version is None:
+            p.pop("amep_version")
+    ISS = {"blame": "issuer"}
+    POL_GAP = lambda cause: {"gaps": [{"need": "issuance_policy", "ref": "m-1", "cause": cause}]}   # noqa: E731
+    RAT = ("rv-1", PRB, True)
+    add("issuance policy: a limit set by a key of someone without standing for the organisation (Rachel Kimber, case 1)", ("violated", "I1"),
+        lambda p, *a: p_case(p, signer=PPO, reviews=[RAT]), facts={"blame": "delegator"})
+    add("issuance policy: the right key, a budget the policy says needs a review, and none (Rachel Kimber, case 2)", ("violated", "I1"),
+        lambda p, *a: p_case(p), facts=ISS)
+    add("issuance policy: the right key, reviewed with a rationale (Rachel Kimber, case 3)", ("preserved", "-"), lambda p, *a:
+        p_case(p, reviews=[RAT]))
+    add("issuance policy: a budget below the policy's threshold, with no review", ("preserved", "-"), lambda p, *a: p_case(p, budget=100))
+    add("issuance policy: reviewed, but without the rationale the rule requires", ("violated", "I1"), lambda p, *a:
+        p_case(p, reviews=[("rv-1", PRB, False)]), facts=ISS)
+    add("issuance policy: a listed action that needs two reviews, with one", ("violated", "I1"), lambda p, *a:
+        p_case(p, budget=100, actions=("invoice.pay", "payroll.run"), reviews=[("rv-1", PRB, False)]), facts=ISS)
+    add("issuance policy: two reviews by one reviewer's two keys, where two reviewers are needed", ("violated", "I1"), lambda p, *a:
+        p_case(p, budget=100, actions=("invoice.pay", "payroll.run"), reviews=[("rv-1", PRB, False), ("rv-2", PRB2, False)]), facts=ISS)
+    add("issuance policy: two reviews by two reviewers, where two are needed", ("preserved", "-"), lambda p, *a:
+        p_case(p, budget=100, actions=("invoice.pay", "payroll.run"), reviews=[("rv-1", PRB, False), ("rv-2", PRC, False)]))
+    add("issuance policy: the only review is by the person who set the limit", ("violated", "I1"), lambda p, *a:
+        p_case(p, reviews=[("rv-1", PRA, True)]), facts=ISS)
+    add("issuance policy: the only review is by someone the policy doesn't name as a reviewer", ("violated", "I1"), lambda p, *a:
+        p_case(p, reviews=[("rv-1", PRE, True)]), facts=ISS)
+    add("issuance policy: a budget over the organisation's maximum, even reviewed", ("violated", "I1"), lambda p, *a:
+        p_case(p, budget=800, reviews=[RAT]), facts=ISS)
+    add("issuance policy: a grant that sets no budget, where the policy has a maximum", ("violated", "I1"), lambda p, *a:
+        p_case(p, budget=None, reviews=[RAT]), facts=ISS)
+    add("issuance policy: a per-call limit over the policy's threshold, with no review", ("violated", "I1"), lambda p, *a:
+        p_case(p, budget=100, per_call="5000.00"), facts=ISS)
+    add("issuance policy: the key set binds a policy the packet doesn't carry", ("unresolved", "I7"), lambda p, *a:
+        p_case(p, reviews=[RAT], policy=None), facts=POL_GAP("not_shown"))
+    add("issuance policy: the policy is signed by another organisation's key", ("unresolved", "I7"), lambda p, *a:
+        p_case(p, signer=PPX, reviews=[RAT], policy=pol_foreign), facts=POL_GAP("signature"))
+    add("issuance policy: a policy rule that requires nothing is malformed", ("unresolved", "I7"), lambda p, *a:
+        p_case(p, signer=PPM, reviews=[RAT], policy=pol_bad), facts=POL_GAP("malformed"))
+    add("issuance policy: the mandate cites a review the packet doesn't carry", ("unresolved", "I7"), lambda p, *a:
+        p_case(p, reviews=[RAT], carried=False), facts={"gaps": [{"need": "review", "ref": "m-1"}]})
+    add("issuance policy: the cited review is of another mandate", ("violated", "I1"), lambda p, *a:
+        p_case(p, reviews=[RAT], other_mandate=True), facts=ISS)
+    add("issuance policy: a key that binds no policy, and no review", ("preserved", "-"), lambda p, *a: p_case(p, signer=PPN, policy=None))
+    add("issuance policy: reviewed_by in an unversioned packet", ("unresolved", "I7"), lambda p, *a:
+        p_case(p, reviews=[RAT], version=None), facts={"gaps": [{"need": "well_formed_evidence", "ref": "m-1"}]})
+    add("issuance policy: a bound policy in an unversioned packet, with no review", ("preserved", "-"), lambda p, *a:
+        p_case(p, version=None))
+    # 40. Verifier correctness (suite v0.3.54; proposed as v0.3.50), the cases of interop/verifier-correctness, whose expected results were committed
     # before any of this. From Konrad Gruszka's run of the SCITT trust-withdrawal kit with verdict logic written separately in
     # Go (stafordtituss/amep#254). Each is an earlier vector of this suite with one change; a change outside what a signature
     # covers (an unsigned member, a cosignature, the spelling of a number) needs no new signature.
     made = {n: p_ for n, _, p_, _ in V}
+    WIT = WITNESS_SIGNERS   # the log's witnesses (section on revocation logs); a later section rebinds the name
 
     def from_vector(name, change, sign=False):
         def build(p, *a):

@@ -1,12 +1,19 @@
 {
  "format": "amep-ap2-verdicts-1",
  "verifier": "AMEP ap2 profile (packages/conformance/src/profiles/ap2.mjs) with @stafordtituss/amep from this repository",
- "note": "One entry per bundle. 'ap2_checks_failed' lists AP2 artifact checks that failed; 'payments' gives AMEP's result per payment, in order, evaluated in the order of their signed times with verifier state carried (spec 10.7), payments signed at the same second together (v0.3.50). Gaps name the missing record.",
- "amount_note": "Each payment's 'amount' says what its executed amount rests on (amount_basis): settlement (re-read by a party other than the processor), receipt (the processor's own stated figure), closed_mandate (no receipt stated one: the amount was not checked), none (not established), or null (nothing executed). The three readings compare the receipt's stated amount, the observed settlement and the closed mandate pairwise: match, mismatch, not_established, or uninterpretable. 'called_for' lists the comparisons the evidence calls for, and 'amount_grade' is the worst over them (violated < not_established < established; interop/ap2/README.md gives the table). 'observed' gives a settlement per beneficiary at the payer's outflow. 'strict' is the result under the profile's strictAmount option, where an amount only the closed mandate states is not established. 'amount_basis_of' gives the basis of every payment in verdicts.json and verdicts-checkout.json, whose bytes are kept as others pinned them.",
+ "note": "One entry per bundle. 'ap2_checks_failed' lists AP2 artifact checks that failed; 'payments' gives AMEP's result per payment, in order, evaluated in the order of their signed times with verifier state carried (spec 10.7), payments signed at the same second together (v0.3.54). Gaps name the missing record.",
+ "amount_note": "Each payment's 'amount' says what its executed amount rests on (amount_basis): settlement (re-read by a party other than the processor), receipt (the processor's own stated figure), closed_mandate (no receipt stated one: the amount was not checked), none (not established), or null (nothing executed). The three readings compare the receipt's stated amount, the observed settlement and the closed mandate pairwise: match, mismatch, not_established, or uninterpretable. 'called_for' lists the comparisons the evidence calls for, and 'amount_grade' is the worst over them (violated < not_established < established; interop/ap2/README.md gives the table). 'observed' gives a settlement per beneficiary at the payer's outflow. 'strict' is the result under the profile's strictAmount option, where an amount only the closed mandate states is not established. 'amount_basis_of' gives the basis of every payment in verdicts.json and verdicts-checkout.json, whose bytes are kept as others pinned them. Profile version 2: every 'amount', the strict one included, prints its 'mode' (default or strict) and 'profile' beside its basis, so a defaulted amount never prints like a checked one; 'observation' gives a settlement observation's evidence grade (logs_carried, edges_decoder_trusted, edges_reread naming who re-read and when, edges_contradicted, processor_signed, scheme_unknown, scheme_unsupported) and its signature scheme; 'settlement_share' gives a payment's share of a settlement other payments also cite. 'amount_grade_of' gives basis, mode and profile for every payment in verdicts.json and verdicts-checkout.json.",
+ "profile": "amep-ap2-settlement/2",
+ "fields": [
+  "settled_amount",
+  "settlement_ref",
+  "allocation"
+ ],
+ "iso4217_table": "iso4217-exponents/amep-ap2-settlement-2",
  "families": {
   "amount": {
    "fixture": "packages/conformance/test/fixtures/ap2/amount-bundles.json",
-   "fixture_sha256": "a77e6bb4ed5f2c7f6b5d09f0f7c4738dd804983528982e452a55ec8c32901e09",
+   "fixture_sha256": "94c95c9b1bed392a52ca4b72ca71612c7d3e9076511a2937e3e6cae174ce14fa",
    "vectors": {
     "all_agree": {
      "ap2_checks_failed": [],
@@ -21,6 +28,8 @@
        "gaps": [],
        "amount": {
         "amount_basis": "settlement",
+        "mode": "default",
+        "profile": "amep-ap2-settlement/2",
         "amount_grade": "established",
         "called_for": [
          "receipt_vs_mandate",
@@ -31,6 +40,10 @@
         "receipt_vs_settlement": "match",
         "settlement_vs_mandate": "match",
         "amount_source": "processor_asserted",
+        "observation": {
+         "grade": "logs_carried",
+         "scheme": "jws-ES256/1"
+        },
         "observed": {
          "gross": "1000000",
          "fee": "0",
@@ -53,7 +66,43 @@
         "outcome": "preserved",
         "invariant": "-",
         "blame": null,
-        "gaps": []
+        "gaps": [],
+        "amount": {
+         "amount_basis": "settlement",
+         "mode": "strict",
+         "profile": "amep-ap2-settlement/2",
+         "amount_grade": "established",
+         "called_for": [
+          "receipt_vs_mandate",
+          "receipt_vs_settlement",
+          "settlement_vs_mandate"
+         ],
+         "receipt_vs_mandate": "match",
+         "receipt_vs_settlement": "match",
+         "settlement_vs_mandate": "match",
+         "amount_source": "processor_asserted",
+         "observation": {
+          "grade": "logs_carried",
+          "scheme": "jws-ES256/1"
+         },
+         "observed": {
+          "gross": "1000000",
+          "fee": "0",
+          "net": "1000000",
+          "outflow": "1000000",
+          "beneficiaries": [
+           {
+            "to": "eip155:8453:0xd34282184c5dd34f3bbef381d3a1e02b315ebb0a",
+            "role": "payee",
+            "amount": "1000000"
+           }
+          ],
+          "undeclared": [],
+          "allocation": "not_declared",
+          "source": "chain_observed",
+          "tx": "eip155:8453:0x2afb35e24a20fdee74c35937feb59b86358d45c8029a91d065d59825c3e7c4a7"
+         }
+        }
        }
       }
      ],
@@ -75,6 +124,8 @@
        "gaps": [],
        "amount": {
         "amount_basis": "settlement",
+        "mode": "default",
+        "profile": "amep-ap2-settlement/2",
         "amount_grade": "violated",
         "called_for": [
          "receipt_vs_mandate",
@@ -85,6 +136,10 @@
         "receipt_vs_settlement": "match",
         "settlement_vs_mandate": "mismatch",
         "amount_source": "processor_asserted",
+        "observation": {
+         "grade": "logs_carried",
+         "scheme": "jws-ES256/1"
+        },
         "observed": {
          "gross": "1000000",
          "fee": "0",
@@ -107,7 +162,43 @@
         "outcome": "violated",
         "invariant": "I2",
         "blame": "server",
-        "gaps": []
+        "gaps": [],
+        "amount": {
+         "amount_basis": "settlement",
+         "mode": "strict",
+         "profile": "amep-ap2-settlement/2",
+         "amount_grade": "violated",
+         "called_for": [
+          "receipt_vs_mandate",
+          "receipt_vs_settlement",
+          "settlement_vs_mandate"
+         ],
+         "receipt_vs_mandate": "mismatch",
+         "receipt_vs_settlement": "match",
+         "settlement_vs_mandate": "mismatch",
+         "amount_source": "processor_asserted",
+         "observation": {
+          "grade": "logs_carried",
+          "scheme": "jws-ES256/1"
+         },
+         "observed": {
+          "gross": "1000000",
+          "fee": "0",
+          "net": "1000000",
+          "outflow": "1000000",
+          "beneficiaries": [
+           {
+            "to": "eip155:8453:0xd34282184c5dd34f3bbef381d3a1e02b315ebb0a",
+            "role": "payee",
+            "amount": "1000000"
+           }
+          ],
+          "undeclared": [],
+          "allocation": "not_declared",
+          "source": "chain_observed",
+          "tx": "eip155:8453:0x2afb35e24a20fdee74c35937feb59b86358d45c8029a91d065d59825c3e7c4a7"
+         }
+        }
        }
       }
      ],
@@ -129,6 +220,8 @@
        "gaps": [],
        "amount": {
         "amount_basis": "settlement",
+        "mode": "default",
+        "profile": "amep-ap2-settlement/2",
         "amount_grade": "established",
         "called_for": [
          "settlement_vs_mandate"
@@ -136,6 +229,10 @@
         "receipt_vs_mandate": "not_established",
         "receipt_vs_settlement": "not_established",
         "settlement_vs_mandate": "match",
+        "observation": {
+         "grade": "logs_carried",
+         "scheme": "jws-ES256/1"
+        },
         "observed": {
          "gross": "1000000",
          "fee": "0",
@@ -158,7 +255,40 @@
         "outcome": "preserved",
         "invariant": "-",
         "blame": null,
-        "gaps": []
+        "gaps": [],
+        "amount": {
+         "amount_basis": "settlement",
+         "mode": "strict",
+         "profile": "amep-ap2-settlement/2",
+         "amount_grade": "established",
+         "called_for": [
+          "settlement_vs_mandate"
+         ],
+         "receipt_vs_mandate": "not_established",
+         "receipt_vs_settlement": "not_established",
+         "settlement_vs_mandate": "match",
+         "observation": {
+          "grade": "logs_carried",
+          "scheme": "jws-ES256/1"
+         },
+         "observed": {
+          "gross": "1000000",
+          "fee": "0",
+          "net": "1000000",
+          "outflow": "1000000",
+          "beneficiaries": [
+           {
+            "to": "eip155:8453:0xd34282184c5dd34f3bbef381d3a1e02b315ebb0a",
+            "role": "payee",
+            "amount": "1000000"
+           }
+          ],
+          "undeclared": [],
+          "allocation": "not_declared",
+          "source": "chain_observed",
+          "tx": "eip155:8453:0x2afb35e24a20fdee74c35937feb59b86358d45c8029a91d065d59825c3e7c4a7"
+         }
+        }
        }
       }
      ],
@@ -180,6 +310,8 @@
        "gaps": [],
        "amount": {
         "amount_basis": "settlement",
+        "mode": "default",
+        "profile": "amep-ap2-settlement/2",
         "amount_grade": "violated",
         "called_for": [
          "receipt_vs_mandate",
@@ -190,6 +322,10 @@
         "receipt_vs_settlement": "mismatch",
         "settlement_vs_mandate": "mismatch",
         "amount_source": "processor_asserted",
+        "observation": {
+         "grade": "logs_carried",
+         "scheme": "jws-ES256/1"
+        },
         "observed": {
          "gross": "1000000",
          "fee": "0",
@@ -212,7 +348,43 @@
         "outcome": "violated",
         "invariant": "I2",
         "blame": "server",
-        "gaps": []
+        "gaps": [],
+        "amount": {
+         "amount_basis": "settlement",
+         "mode": "strict",
+         "profile": "amep-ap2-settlement/2",
+         "amount_grade": "violated",
+         "called_for": [
+          "receipt_vs_mandate",
+          "receipt_vs_settlement",
+          "settlement_vs_mandate"
+         ],
+         "receipt_vs_mandate": "match",
+         "receipt_vs_settlement": "mismatch",
+         "settlement_vs_mandate": "mismatch",
+         "amount_source": "processor_asserted",
+         "observation": {
+          "grade": "logs_carried",
+          "scheme": "jws-ES256/1"
+         },
+         "observed": {
+          "gross": "1000000",
+          "fee": "0",
+          "net": "1000000",
+          "outflow": "1000000",
+          "beneficiaries": [
+           {
+            "to": "eip155:8453:0xd34282184c5dd34f3bbef381d3a1e02b315ebb0a",
+            "role": "payee",
+            "amount": "1000000"
+           }
+          ],
+          "undeclared": [],
+          "allocation": "not_declared",
+          "source": "chain_observed",
+          "tx": "eip155:8453:0x2afb35e24a20fdee74c35937feb59b86358d45c8029a91d065d59825c3e7c4a7"
+         }
+        }
        }
       }
      ],
@@ -239,6 +411,8 @@
        ],
        "amount": {
         "amount_basis": "none",
+        "mode": "default",
+        "profile": "amep-ap2-settlement/2",
         "amount_grade": "not_established",
         "called_for": [
          "receipt_vs_mandate",
@@ -261,7 +435,24 @@
           "need": "value",
           "ref": "m-1"
          }
-        ]
+        ],
+        "amount": {
+         "amount_basis": "none",
+         "mode": "strict",
+         "profile": "amep-ap2-settlement/2",
+         "amount_grade": "not_established",
+         "called_for": [
+          "receipt_vs_mandate",
+          "receipt_vs_settlement",
+          "settlement_vs_mandate"
+         ],
+         "receipt_vs_mandate": "match",
+         "receipt_vs_settlement": "not_established",
+         "settlement_vs_mandate": "not_established",
+         "amount_gap": "settlement",
+         "amount_source": "processor_asserted",
+         "settlement_unreadable": "no observation of the cited settlement is presented"
+        }
        }
       }
      ],
@@ -283,6 +474,8 @@
        "gaps": [],
        "amount": {
         "amount_basis": "settlement",
+        "mode": "default",
+        "profile": "amep-ap2-settlement/2",
         "amount_grade": "established",
         "called_for": [
          "receipt_vs_mandate",
@@ -297,6 +490,10 @@
          "gross": "1000000",
          "fee": "20000",
          "net": "980000"
+        },
+        "observation": {
+         "grade": "logs_carried",
+         "scheme": "jws-ES256/1"
         },
         "observed": {
          "gross": "1000000",
@@ -325,7 +522,53 @@
         "outcome": "preserved",
         "invariant": "-",
         "blame": null,
-        "gaps": []
+        "gaps": [],
+        "amount": {
+         "amount_basis": "settlement",
+         "mode": "strict",
+         "profile": "amep-ap2-settlement/2",
+         "amount_grade": "established",
+         "called_for": [
+          "receipt_vs_mandate",
+          "receipt_vs_settlement",
+          "settlement_vs_mandate"
+         ],
+         "receipt_vs_mandate": "match",
+         "receipt_vs_settlement": "match",
+         "settlement_vs_mandate": "match",
+         "amount_source": "processor_asserted",
+         "split": {
+          "gross": "1000000",
+          "fee": "20000",
+          "net": "980000"
+         },
+         "observation": {
+          "grade": "logs_carried",
+          "scheme": "jws-ES256/1"
+         },
+         "observed": {
+          "gross": "1000000",
+          "fee": "20000",
+          "net": "980000",
+          "outflow": "1000000",
+          "beneficiaries": [
+           {
+            "to": "eip155:8453:0x2222222222222222222222222222222222222222",
+            "role": "payee",
+            "amount": "980000"
+           },
+           {
+            "to": "eip155:8453:0x3333333333333333333333333333333333333333",
+            "role": "fee",
+            "amount": "20000"
+           }
+          ],
+          "undeclared": [],
+          "allocation": "match",
+          "source": "chain_observed",
+          "tx": "eip155:8453:0xb94705d7ebc3b74184d1f499b177174b6a8cbb234a1e2f3286e4be6f996d8c3a"
+         }
+        }
        }
       }
      ],
@@ -347,6 +590,8 @@
        "gaps": [],
        "amount": {
         "amount_basis": "settlement",
+        "mode": "default",
+        "profile": "amep-ap2-settlement/2",
         "amount_grade": "established",
         "called_for": [
          "receipt_vs_mandate",
@@ -361,6 +606,10 @@
          "gross": "1000000",
          "fee": "20000",
          "net": "980000"
+        },
+        "observation": {
+         "grade": "logs_carried",
+         "scheme": "jws-ES256/1"
         },
         "observed": {
          "gross": "1000000",
@@ -389,7 +638,53 @@
         "outcome": "preserved",
         "invariant": "-",
         "blame": null,
-        "gaps": []
+        "gaps": [],
+        "amount": {
+         "amount_basis": "settlement",
+         "mode": "strict",
+         "profile": "amep-ap2-settlement/2",
+         "amount_grade": "established",
+         "called_for": [
+          "receipt_vs_mandate",
+          "receipt_vs_settlement",
+          "settlement_vs_mandate"
+         ],
+         "receipt_vs_mandate": "match",
+         "receipt_vs_settlement": "match",
+         "settlement_vs_mandate": "match",
+         "amount_source": "processor_asserted",
+         "split": {
+          "gross": "1000000",
+          "fee": "20000",
+          "net": "980000"
+         },
+         "observation": {
+          "grade": "logs_carried",
+          "scheme": "jws-ES256/1"
+         },
+         "observed": {
+          "gross": "1000000",
+          "fee": "20000",
+          "net": "980000",
+          "outflow": "1000000",
+          "beneficiaries": [
+           {
+            "to": "eip155:8453:0x2222222222222222222222222222222222222222",
+            "role": "payee",
+            "amount": "980000"
+           },
+           {
+            "to": "eip155:8453:0x3333333333333333333333333333333333333333",
+            "role": "fee",
+            "amount": "20000"
+           }
+          ],
+          "undeclared": [],
+          "allocation": "match",
+          "source": "chain_observed",
+          "tx": "eip155:8453:0xb94705d7ebc3b74184d1f499b177174b6a8cbb234a1e2f3286e4be6f996d8c3a"
+         }
+        }
        }
       }
      ],
@@ -411,6 +706,8 @@
        "gaps": [],
        "amount": {
         "amount_basis": "settlement",
+        "mode": "default",
+        "profile": "amep-ap2-settlement/2",
         "amount_grade": "violated",
         "called_for": [
          "receipt_vs_mandate",
@@ -421,6 +718,10 @@
         "receipt_vs_settlement": "mismatch",
         "settlement_vs_mandate": "match",
         "amount_source": "processor_asserted",
+        "observation": {
+         "grade": "logs_carried",
+         "scheme": "jws-ES256/1"
+        },
         "observed": {
          "gross": "1000000",
          "fee": "20000",
@@ -448,7 +749,48 @@
         "outcome": "violated",
         "invariant": "I2",
         "blame": "server",
-        "gaps": []
+        "gaps": [],
+        "amount": {
+         "amount_basis": "settlement",
+         "mode": "strict",
+         "profile": "amep-ap2-settlement/2",
+         "amount_grade": "violated",
+         "called_for": [
+          "receipt_vs_mandate",
+          "receipt_vs_settlement",
+          "settlement_vs_mandate"
+         ],
+         "receipt_vs_mandate": "mismatch",
+         "receipt_vs_settlement": "mismatch",
+         "settlement_vs_mandate": "match",
+         "amount_source": "processor_asserted",
+         "observation": {
+          "grade": "logs_carried",
+          "scheme": "jws-ES256/1"
+         },
+         "observed": {
+          "gross": "1000000",
+          "fee": "20000",
+          "net": "980000",
+          "outflow": "1000000",
+          "beneficiaries": [
+           {
+            "to": "eip155:8453:0x2222222222222222222222222222222222222222",
+            "role": "payee",
+            "amount": "980000"
+           },
+           {
+            "to": "eip155:8453:0x3333333333333333333333333333333333333333",
+            "role": "fee",
+            "amount": "20000"
+           }
+          ],
+          "undeclared": [],
+          "allocation": "match",
+          "source": "chain_observed",
+          "tx": "eip155:8453:0xb94705d7ebc3b74184d1f499b177174b6a8cbb234a1e2f3286e4be6f996d8c3a"
+         }
+        }
        }
       }
      ],
@@ -470,6 +812,8 @@
        "gaps": [],
        "amount": {
         "amount_basis": "settlement",
+        "mode": "default",
+        "profile": "amep-ap2-settlement/2",
         "amount_grade": "established",
         "called_for": [
          "receipt_vs_mandate",
@@ -480,6 +824,10 @@
         "receipt_vs_settlement": "match",
         "settlement_vs_mandate": "match",
         "amount_source": "processor_asserted",
+        "observation": {
+         "grade": "logs_carried",
+         "scheme": "jws-ES256/1"
+        },
         "observed": {
          "gross": "1000000",
          "fee": "0",
@@ -502,7 +850,43 @@
         "outcome": "preserved",
         "invariant": "-",
         "blame": null,
-        "gaps": []
+        "gaps": [],
+        "amount": {
+         "amount_basis": "settlement",
+         "mode": "strict",
+         "profile": "amep-ap2-settlement/2",
+         "amount_grade": "established",
+         "called_for": [
+          "receipt_vs_mandate",
+          "receipt_vs_settlement",
+          "settlement_vs_mandate"
+         ],
+         "receipt_vs_mandate": "match",
+         "receipt_vs_settlement": "match",
+         "settlement_vs_mandate": "match",
+         "amount_source": "processor_asserted",
+         "observation": {
+          "grade": "logs_carried",
+          "scheme": "jws-ES256/1"
+         },
+         "observed": {
+          "gross": "1000000",
+          "fee": "0",
+          "net": "1000000",
+          "outflow": "1000000",
+          "beneficiaries": [
+           {
+            "to": "eip155:8453:0x2222222222222222222222222222222222222222",
+            "role": "payee",
+            "amount": "1000000"
+           }
+          ],
+          "undeclared": [],
+          "allocation": "not_declared",
+          "source": "chain_observed",
+          "tx": "eip155:8453:0xb6412b61ef51318ba627378b6d8b1e88f994e8617b04cd4b725607981df22b36"
+         }
+        }
        }
       }
      ],
@@ -524,6 +908,8 @@
        "gaps": [],
        "amount": {
         "amount_basis": "settlement",
+        "mode": "default",
+        "profile": "amep-ap2-settlement/2",
         "amount_grade": "violated",
         "called_for": [
          "receipt_vs_mandate",
@@ -538,6 +924,10 @@
          "gross": "1000000",
          "fee": "20000",
          "net": "980000"
+        },
+        "observation": {
+         "grade": "logs_carried",
+         "scheme": "jws-ES256/1"
         },
         "observed": {
          "gross": "980000",
@@ -561,7 +951,48 @@
         "outcome": "violated",
         "invariant": "I2",
         "blame": "server",
-        "gaps": []
+        "gaps": [],
+        "amount": {
+         "amount_basis": "settlement",
+         "mode": "strict",
+         "profile": "amep-ap2-settlement/2",
+         "amount_grade": "violated",
+         "called_for": [
+          "receipt_vs_mandate",
+          "receipt_vs_settlement",
+          "settlement_vs_mandate"
+         ],
+         "receipt_vs_mandate": "match",
+         "receipt_vs_settlement": "mismatch",
+         "settlement_vs_mandate": "mismatch",
+         "amount_source": "processor_asserted",
+         "split": {
+          "gross": "1000000",
+          "fee": "20000",
+          "net": "980000"
+         },
+         "observation": {
+          "grade": "logs_carried",
+          "scheme": "jws-ES256/1"
+         },
+         "observed": {
+          "gross": "980000",
+          "fee": "0",
+          "net": "980000",
+          "outflow": "980000",
+          "beneficiaries": [
+           {
+            "to": "eip155:8453:0x2222222222222222222222222222222222222222",
+            "role": "payee",
+            "amount": "980000"
+           }
+          ],
+          "undeclared": [],
+          "allocation": "mismatch",
+          "source": "chain_observed",
+          "tx": "eip155:8453:0xac4824aea62d1ffe0d4ff9652968eeffa6599799efdc583e3982a4ae8db68a00"
+         }
+        }
        }
       }
      ],
@@ -583,6 +1014,8 @@
        "gaps": [],
        "amount": {
         "amount_basis": "settlement",
+        "mode": "default",
+        "profile": "amep-ap2-settlement/2",
         "amount_grade": "violated",
         "called_for": [
          "receipt_vs_mandate",
@@ -593,6 +1026,10 @@
         "receipt_vs_settlement": "match",
         "settlement_vs_mandate": "mismatch",
         "amount_source": "processor_asserted",
+        "observation": {
+         "grade": "logs_carried",
+         "scheme": "jws-ES256/1"
+        },
         "observed": {
          "gross": "1000000",
          "fee": "0",
@@ -620,7 +1057,48 @@
         "outcome": "violated",
         "invariant": "I2",
         "blame": "server",
-        "gaps": []
+        "gaps": [],
+        "amount": {
+         "amount_basis": "settlement",
+         "mode": "strict",
+         "profile": "amep-ap2-settlement/2",
+         "amount_grade": "violated",
+         "called_for": [
+          "receipt_vs_mandate",
+          "receipt_vs_settlement",
+          "settlement_vs_mandate"
+         ],
+         "receipt_vs_mandate": "match",
+         "receipt_vs_settlement": "match",
+         "settlement_vs_mandate": "mismatch",
+         "amount_source": "processor_asserted",
+         "observation": {
+          "grade": "logs_carried",
+          "scheme": "jws-ES256/1"
+         },
+         "observed": {
+          "gross": "1000000",
+          "fee": "0",
+          "net": "1000000",
+          "outflow": "1050000",
+          "beneficiaries": [
+           {
+            "to": "eip155:8453:0x2222222222222222222222222222222222222222",
+            "role": "payee",
+            "amount": "1000000"
+           }
+          ],
+          "undeclared": [
+           {
+            "to": "eip155:8453:0x4444444444444444444444444444444444444444",
+            "amount": "50000"
+           }
+          ],
+          "allocation": "not_declared",
+          "source": "chain_observed",
+          "tx": "eip155:8453:0x184f73babe2da5dab2ccebc82fb133a6bfd147e29c67c982cfcb0b1a13856523"
+         }
+        }
        }
       }
      ],
@@ -647,6 +1125,8 @@
        ],
        "amount": {
         "amount_basis": "settlement",
+        "mode": "default",
+        "profile": "amep-ap2-settlement/2",
         "amount_grade": "violated",
         "called_for": [
          "receipt_vs_mandate",
@@ -662,6 +1142,10 @@
          "gross": "1000000",
          "fee": "20000",
          "net": "980000"
+        },
+        "observation": {
+         "grade": "logs_carried",
+         "scheme": "jws-ES256/1"
         },
         "observed": {
          "gross": "1000000",
@@ -690,7 +1174,49 @@
           "need": "value",
           "ref": "m-1"
          }
-        ]
+        ],
+        "amount": {
+         "amount_basis": "settlement",
+         "mode": "strict",
+         "profile": "amep-ap2-settlement/2",
+         "amount_grade": "violated",
+         "called_for": [
+          "receipt_vs_mandate",
+          "receipt_vs_settlement",
+          "settlement_vs_mandate"
+         ],
+         "receipt_vs_mandate": "match",
+         "receipt_vs_settlement": "mismatch",
+         "settlement_vs_mandate": "match",
+         "amount_gap": "consistent_receipt",
+         "amount_source": "processor_asserted",
+         "split": {
+          "gross": "1000000",
+          "fee": "20000",
+          "net": "980000"
+         },
+         "observation": {
+          "grade": "logs_carried",
+          "scheme": "jws-ES256/1"
+         },
+         "observed": {
+          "gross": "1000000",
+          "fee": "0",
+          "net": "1000000",
+          "outflow": "1000000",
+          "beneficiaries": [
+           {
+            "to": "eip155:8453:0x2222222222222222222222222222222222222222",
+            "role": "payee",
+            "amount": "1000000"
+           }
+          ],
+          "undeclared": [],
+          "allocation": "mismatch",
+          "source": "chain_observed",
+          "tx": "eip155:8453:0x0c3088f3e8a73da7be07fac4363640dd0386728dc7a0356040bcd2c8d4c77b34"
+         }
+        }
        }
       }
      ],
@@ -717,6 +1243,8 @@
        ],
        "amount": {
         "amount_basis": "none",
+        "mode": "default",
+        "profile": "amep-ap2-settlement/2",
         "amount_grade": "not_established",
         "called_for": [
          "receipt_vs_mandate",
@@ -728,6 +1256,10 @@
         "settlement_vs_mandate": "not_established",
         "amount_gap": "payer_binding",
         "amount_source": "processor_asserted",
+        "observation": {
+         "grade": "logs_carried",
+         "scheme": "jws-ES256/1"
+        },
         "settlement_unreadable": "the receipt binds no payer account on the settlement's network, so the outflow can't be attributed"
        },
        "strict": {
@@ -739,7 +1271,28 @@
           "need": "value",
           "ref": "m-1"
          }
-        ]
+        ],
+        "amount": {
+         "amount_basis": "none",
+         "mode": "strict",
+         "profile": "amep-ap2-settlement/2",
+         "amount_grade": "not_established",
+         "called_for": [
+          "receipt_vs_mandate",
+          "receipt_vs_settlement",
+          "settlement_vs_mandate"
+         ],
+         "receipt_vs_mandate": "match",
+         "receipt_vs_settlement": "not_established",
+         "settlement_vs_mandate": "not_established",
+         "amount_gap": "payer_binding",
+         "amount_source": "processor_asserted",
+         "observation": {
+          "grade": "logs_carried",
+          "scheme": "jws-ES256/1"
+         },
+         "settlement_unreadable": "the receipt binds no payer account on the settlement's network, so the outflow can't be attributed"
+        }
        }
       }
      ],
@@ -761,6 +1314,8 @@
        "gaps": [],
        "amount": {
         "amount_basis": "receipt",
+        "mode": "default",
+        "profile": "amep-ap2-settlement/2",
         "amount_grade": "established",
         "called_for": [
          "receipt_vs_mandate"
@@ -779,7 +1334,25 @@
         "outcome": "preserved",
         "invariant": "-",
         "blame": null,
-        "gaps": []
+        "gaps": [],
+        "amount": {
+         "amount_basis": "receipt",
+         "mode": "strict",
+         "profile": "amep-ap2-settlement/2",
+         "amount_grade": "established",
+         "called_for": [
+          "receipt_vs_mandate"
+         ],
+         "receipt_vs_mandate": "match",
+         "receipt_vs_settlement": "not_established",
+         "settlement_vs_mandate": "not_established",
+         "amount_source": "processor_asserted",
+         "split": {
+          "gross": "1000",
+          "fee": "20",
+          "net": "980"
+         }
+        }
        }
       }
      ],
@@ -801,6 +1374,8 @@
        "gaps": [],
        "amount": {
         "amount_basis": "receipt",
+        "mode": "default",
+        "profile": "amep-ap2-settlement/2",
         "amount_grade": "established",
         "called_for": [
          "receipt_vs_mandate"
@@ -819,7 +1394,25 @@
         "outcome": "preserved",
         "invariant": "-",
         "blame": null,
-        "gaps": []
+        "gaps": [],
+        "amount": {
+         "amount_basis": "receipt",
+         "mode": "strict",
+         "profile": "amep-ap2-settlement/2",
+         "amount_grade": "established",
+         "called_for": [
+          "receipt_vs_mandate"
+         ],
+         "receipt_vs_mandate": "match",
+         "receipt_vs_settlement": "not_established",
+         "settlement_vs_mandate": "not_established",
+         "amount_source": "processor_asserted",
+         "split": {
+          "gross": "1000",
+          "fee": "20",
+          "net": "980"
+         }
+        }
        }
       }
      ],
@@ -846,6 +1439,8 @@
        ],
        "amount": {
         "amount_basis": "none",
+        "mode": "default",
+        "profile": "amep-ap2-settlement/2",
         "amount_grade": "not_established",
         "called_for": [
          "receipt_vs_mandate"
@@ -865,7 +1460,21 @@
           "need": "value",
           "ref": "m-1"
          }
-        ]
+        ],
+        "amount": {
+         "amount_basis": "none",
+         "mode": "strict",
+         "profile": "amep-ap2-settlement/2",
+         "amount_grade": "not_established",
+         "called_for": [
+          "receipt_vs_mandate"
+         ],
+         "receipt_vs_mandate": "uninterpretable",
+         "receipt_vs_settlement": "uninterpretable",
+         "settlement_vs_mandate": "not_established",
+         "amount_gap": "interpretable_amount",
+         "why": "gross 1000 - fee 20 is not net 990"
+        }
        }
       }
      ],
@@ -887,6 +1496,8 @@
        "gaps": [],
        "amount": {
         "amount_basis": "receipt",
+        "mode": "default",
+        "profile": "amep-ap2-settlement/2",
         "amount_grade": "violated",
         "called_for": [
          "receipt_vs_mandate"
@@ -900,7 +1511,20 @@
         "outcome": "violated",
         "invariant": "I2",
         "blame": "server",
-        "gaps": []
+        "gaps": [],
+        "amount": {
+         "amount_basis": "receipt",
+         "mode": "strict",
+         "profile": "amep-ap2-settlement/2",
+         "amount_grade": "violated",
+         "called_for": [
+          "receipt_vs_mandate"
+         ],
+         "receipt_vs_mandate": "mismatch",
+         "receipt_vs_settlement": "not_established",
+         "settlement_vs_mandate": "not_established",
+         "amount_source": "processor_asserted"
+        }
        }
       }
      ],
@@ -922,6 +1546,8 @@
        "gaps": [],
        "amount": {
         "amount_basis": "closed_mandate",
+        "mode": "default",
+        "profile": "amep-ap2-settlement/2",
         "amount_grade": "not_established",
         "called_for": [],
         "receipt_vs_mandate": "not_established",
@@ -937,7 +1563,18 @@
           "need": "value",
           "ref": "m-1"
          }
-        ]
+        ],
+        "amount": {
+         "amount_basis": "none",
+         "mode": "strict",
+         "profile": "amep-ap2-settlement/2",
+         "amount_grade": "not_established",
+         "called_for": [],
+         "receipt_vs_mandate": "not_established",
+         "receipt_vs_settlement": "not_established",
+         "settlement_vs_mandate": "not_established",
+         "amount_gap": "executed_amount"
+        }
        }
       }
      ],
@@ -964,6 +1601,8 @@
        ],
        "amount": {
         "amount_basis": "none",
+        "mode": "default",
+        "profile": "amep-ap2-settlement/2",
         "amount_grade": "not_established",
         "called_for": [
          "receipt_vs_mandate"
@@ -983,7 +1622,21 @@
           "need": "value",
           "ref": "m-1"
          }
-        ]
+        ],
+        "amount": {
+         "amount_basis": "none",
+         "mode": "strict",
+         "profile": "amep-ap2-settlement/2",
+         "amount_grade": "not_established",
+         "called_for": [
+          "receipt_vs_mandate"
+         ],
+         "receipt_vs_mandate": "uninterpretable",
+         "receipt_vs_settlement": "uninterpretable",
+         "settlement_vs_mandate": "not_established",
+         "amount_gap": "interpretable_amount",
+         "why": "an amount outside settled_amount, with no stated units or source"
+        }
        }
       }
      ],
@@ -1005,6 +1658,8 @@
        "gaps": [],
        "amount": {
         "amount_basis": "receipt",
+        "mode": "default",
+        "profile": "amep-ap2-settlement/2",
         "amount_grade": "violated",
         "called_for": [
          "receipt_vs_mandate"
@@ -1018,7 +1673,20 @@
         "outcome": "violated",
         "invariant": "I2",
         "blame": "server",
-        "gaps": []
+        "gaps": [],
+        "amount": {
+         "amount_basis": "receipt",
+         "mode": "strict",
+         "profile": "amep-ap2-settlement/2",
+         "amount_grade": "violated",
+         "called_for": [
+          "receipt_vs_mandate"
+         ],
+         "receipt_vs_mandate": "mismatch",
+         "receipt_vs_settlement": "not_established",
+         "settlement_vs_mandate": "not_established",
+         "amount_source": "processor_asserted"
+        }
        }
       }
      ],
@@ -1039,13 +1707,20 @@
        "blame": null,
        "gaps": [],
        "amount": {
-        "amount_basis": null
+        "amount_basis": null,
+        "mode": "default",
+        "profile": "amep-ap2-settlement/2"
        },
        "strict": {
         "outcome": "preserved",
         "invariant": "-",
         "blame": null,
-        "gaps": []
+        "gaps": [],
+        "amount": {
+         "amount_basis": null,
+         "mode": "strict",
+         "profile": "amep-ap2-settlement/2"
+        }
        }
       }
      ],
@@ -1067,6 +1742,8 @@
        "gaps": [],
        "amount": {
         "amount_basis": "receipt",
+        "mode": "default",
+        "profile": "amep-ap2-settlement/2",
         "amount_grade": "established",
         "called_for": [
          "receipt_vs_mandate"
@@ -1080,7 +1757,20 @@
         "outcome": "preserved",
         "invariant": "-",
         "blame": null,
-        "gaps": []
+        "gaps": [],
+        "amount": {
+         "amount_basis": "receipt",
+         "mode": "strict",
+         "profile": "amep-ap2-settlement/2",
+         "amount_grade": "established",
+         "called_for": [
+          "receipt_vs_mandate"
+         ],
+         "receipt_vs_mandate": "match",
+         "receipt_vs_settlement": "not_established",
+         "settlement_vs_mandate": "not_established",
+         "amount_source": "processor_asserted"
+        }
        }
       }
      ],
@@ -1107,6 +1797,8 @@
        ],
        "amount": {
         "amount_basis": "none",
+        "mode": "default",
+        "profile": "amep-ap2-settlement/2",
         "amount_grade": "not_established",
         "called_for": [
          "receipt_vs_mandate"
@@ -1126,7 +1818,21 @@
           "need": "value",
           "ref": "m-1"
          }
-        ]
+        ],
+        "amount": {
+         "amount_basis": "none",
+         "mode": "strict",
+         "profile": "amep-ap2-settlement/2",
+         "amount_grade": "not_established",
+         "called_for": [
+          "receipt_vs_mandate"
+         ],
+         "receipt_vs_mandate": "uninterpretable",
+         "receipt_vs_settlement": "uninterpretable",
+         "settlement_vs_mandate": "not_established",
+         "amount_gap": "interpretable_amount",
+         "why": "amount is not an integer string in minor or atomic units"
+        }
        }
       }
      ],
@@ -1153,6 +1859,8 @@
        ],
        "amount": {
         "amount_basis": "none",
+        "mode": "default",
+        "profile": "amep-ap2-settlement/2",
         "amount_grade": "not_established",
         "called_for": [
          "receipt_vs_mandate"
@@ -1172,7 +1880,21 @@
           "need": "value",
           "ref": "m-1"
          }
-        ]
+        ],
+        "amount": {
+         "amount_basis": "none",
+         "mode": "strict",
+         "profile": "amep-ap2-settlement/2",
+         "amount_grade": "not_established",
+         "called_for": [
+          "receipt_vs_mandate"
+         ],
+         "receipt_vs_mandate": "uninterpretable",
+         "receipt_vs_settlement": "uninterpretable",
+         "settlement_vs_mandate": "not_established",
+         "amount_gap": "interpretable_amount",
+         "why": "amount is not an integer string in minor or atomic units"
+        }
        }
       }
      ],
@@ -1199,6 +1921,8 @@
        ],
        "amount": {
         "amount_basis": "none",
+        "mode": "default",
+        "profile": "amep-ap2-settlement/2",
         "amount_grade": "not_established",
         "called_for": [
          "receipt_vs_mandate"
@@ -1218,7 +1942,21 @@
           "need": "value",
           "ref": "m-1"
          }
-        ]
+        ],
+        "amount": {
+         "amount_basis": "none",
+         "mode": "strict",
+         "profile": "amep-ap2-settlement/2",
+         "amount_grade": "not_established",
+         "called_for": [
+          "receipt_vs_mandate"
+         ],
+         "receipt_vs_mandate": "uninterpretable",
+         "receipt_vs_settlement": "uninterpretable",
+         "settlement_vs_mandate": "not_established",
+         "amount_gap": "interpretable_amount",
+         "why": "amount is not an integer string in minor or atomic units"
+        }
        }
       }
      ],
@@ -1245,6 +1983,8 @@
        ],
        "amount": {
         "amount_basis": "none",
+        "mode": "default",
+        "profile": "amep-ap2-settlement/2",
         "amount_grade": "not_established",
         "called_for": [
          "receipt_vs_mandate"
@@ -1264,7 +2004,21 @@
           "need": "value",
           "ref": "m-1"
          }
-        ]
+        ],
+        "amount": {
+         "amount_basis": "none",
+         "mode": "strict",
+         "profile": "amep-ap2-settlement/2",
+         "amount_grade": "not_established",
+         "called_for": [
+          "receipt_vs_mandate"
+         ],
+         "receipt_vs_mandate": "uninterpretable",
+         "receipt_vs_settlement": "uninterpretable",
+         "settlement_vs_mandate": "not_established",
+         "amount_gap": "interpretable_amount",
+         "why": "amount is not an integer string in minor or atomic units"
+        }
        }
       }
      ],
@@ -1291,6 +2045,8 @@
        ],
        "amount": {
         "amount_basis": "none",
+        "mode": "default",
+        "profile": "amep-ap2-settlement/2",
         "amount_grade": "not_established",
         "called_for": [
          "receipt_vs_mandate"
@@ -1310,7 +2066,21 @@
           "need": "value",
           "ref": "m-1"
          }
-        ]
+        ],
+        "amount": {
+         "amount_basis": "none",
+         "mode": "strict",
+         "profile": "amep-ap2-settlement/2",
+         "amount_grade": "not_established",
+         "called_for": [
+          "receipt_vs_mandate"
+         ],
+         "receipt_vs_mandate": "uninterpretable",
+         "receipt_vs_settlement": "uninterpretable",
+         "settlement_vs_mandate": "not_established",
+         "amount_gap": "interpretable_amount",
+         "why": "amount is not an integer string in minor or atomic units"
+        }
        }
       }
      ],
@@ -1337,6 +2107,8 @@
        ],
        "amount": {
         "amount_basis": "none",
+        "mode": "default",
+        "profile": "amep-ap2-settlement/2",
         "amount_grade": "not_established",
         "called_for": [
          "receipt_vs_mandate"
@@ -1356,7 +2128,21 @@
           "need": "value",
           "ref": "m-1"
          }
-        ]
+        ],
+        "amount": {
+         "amount_basis": "none",
+         "mode": "strict",
+         "profile": "amep-ap2-settlement/2",
+         "amount_grade": "not_established",
+         "called_for": [
+          "receipt_vs_mandate"
+         ],
+         "receipt_vs_mandate": "uninterpretable",
+         "receipt_vs_settlement": "uninterpretable",
+         "settlement_vs_mandate": "not_established",
+         "amount_gap": "interpretable_amount",
+         "why": "amount is not an integer string in minor or atomic units"
+        }
        }
       }
      ],
@@ -1383,6 +2169,8 @@
        ],
        "amount": {
         "amount_basis": "none",
+        "mode": "default",
+        "profile": "amep-ap2-settlement/2",
         "amount_grade": "not_established",
         "called_for": [
          "receipt_vs_mandate"
@@ -1402,7 +2190,21 @@
           "need": "value",
           "ref": "m-1"
          }
-        ]
+        ],
+        "amount": {
+         "amount_basis": "none",
+         "mode": "strict",
+         "profile": "amep-ap2-settlement/2",
+         "amount_grade": "not_established",
+         "called_for": [
+          "receipt_vs_mandate"
+         ],
+         "receipt_vs_mandate": "uninterpretable",
+         "receipt_vs_settlement": "uninterpretable",
+         "settlement_vs_mandate": "not_established",
+         "amount_gap": "interpretable_amount",
+         "why": "amount is not an integer string in minor or atomic units"
+        }
        }
       }
      ],
@@ -1424,6 +2226,8 @@
        "gaps": [],
        "amount": {
         "amount_basis": "receipt",
+        "mode": "default",
+        "profile": "amep-ap2-settlement/2",
         "amount_grade": "established",
         "called_for": [
          "receipt_vs_mandate"
@@ -1437,7 +2241,20 @@
         "outcome": "preserved",
         "invariant": "-",
         "blame": null,
-        "gaps": []
+        "gaps": [],
+        "amount": {
+         "amount_basis": "receipt",
+         "mode": "strict",
+         "profile": "amep-ap2-settlement/2",
+         "amount_grade": "established",
+         "called_for": [
+          "receipt_vs_mandate"
+         ],
+         "receipt_vs_mandate": "match",
+         "receipt_vs_settlement": "not_established",
+         "settlement_vs_mandate": "not_established",
+         "amount_source": "processor_asserted"
+        }
        }
       }
      ],
@@ -1459,6 +2276,8 @@
        "gaps": [],
        "amount": {
         "amount_basis": "receipt",
+        "mode": "default",
+        "profile": "amep-ap2-settlement/2",
         "amount_grade": "violated",
         "called_for": [
          "receipt_vs_mandate"
@@ -1472,13 +2291,1392 @@
         "outcome": "violated",
         "invariant": "I2",
         "blame": "server",
-        "gaps": []
+        "gaps": [],
+        "amount": {
+         "amount_basis": "receipt",
+         "mode": "strict",
+         "profile": "amep-ap2-settlement/2",
+         "amount_grade": "violated",
+         "called_for": [
+          "receipt_vs_mandate"
+         ],
+         "receipt_vs_mandate": "mismatch",
+         "receipt_vs_settlement": "not_established",
+         "settlement_vs_mandate": "not_established",
+         "amount_source": "processor_asserted"
+        }
        }
       }
      ],
      "verdict": {
       "outcome": "violated",
       "invariant": "I2"
+     }
+    },
+    "obs-edges-decoder-trusted": {
+     "ap2_checks_failed": [],
+     "mapping_problems": [],
+     "payments": [
+      {
+       "payment": 1,
+       "transaction_id": "txn-1",
+       "outcome": "preserved",
+       "invariant": "-",
+       "blame": null,
+       "gaps": [],
+       "amount": {
+        "amount_basis": "settlement",
+        "mode": "default",
+        "profile": "amep-ap2-settlement/2",
+        "amount_grade": "established",
+        "called_for": [
+         "receipt_vs_mandate",
+         "receipt_vs_settlement",
+         "settlement_vs_mandate"
+        ],
+        "receipt_vs_mandate": "match",
+        "receipt_vs_settlement": "match",
+        "settlement_vs_mandate": "match",
+        "amount_source": "processor_asserted",
+        "observation": {
+         "grade": "edges_decoder_trusted",
+         "scheme": "jws-ES256/1"
+        },
+        "observed": {
+         "gross": "1000000",
+         "fee": "0",
+         "net": "1000000",
+         "outflow": "1000000",
+         "beneficiaries": [
+          {
+           "to": "eip155:8453:0xd34282184c5dd34f3bbef381d3a1e02b315ebb0a",
+           "role": "payee",
+           "amount": "1000000"
+          }
+         ],
+         "undeclared": [],
+         "allocation": "not_declared",
+         "source": "chain_observed",
+         "tx": "eip155:8453:0x2afb35e24a20fdee74c35937feb59b86358d45c8029a91d065d59825c3e7c4a7"
+        }
+       },
+       "strict": {
+        "outcome": "unresolved",
+        "invariant": "I7",
+        "blame": null,
+        "gaps": [
+         {
+          "need": "value",
+          "ref": "m-1"
+         }
+        ],
+        "amount": {
+         "amount_basis": "none",
+         "mode": "strict",
+         "profile": "amep-ap2-settlement/2",
+         "amount_grade": "not_established",
+         "called_for": [
+          "receipt_vs_mandate",
+          "receipt_vs_settlement",
+          "settlement_vs_mandate"
+         ],
+         "receipt_vs_mandate": "match",
+         "receipt_vs_settlement": "not_established",
+         "settlement_vs_mandate": "not_established",
+         "amount_gap": "settlement_reread",
+         "amount_source": "processor_asserted",
+         "observation": {
+          "grade": "edges_decoder_trusted",
+          "scheme": "jws-ES256/1"
+         },
+         "settlement_unreadable": "decoded edges that nobody on the verifying side has re-read"
+        }
+       }
+      }
+     ],
+     "verdict": {
+      "outcome": "preserved",
+      "invariant": "-"
+     }
+    },
+    "obs-edges-reread": {
+     "ap2_checks_failed": [],
+     "mapping_problems": [],
+     "payments": [
+      {
+       "payment": 1,
+       "transaction_id": "txn-1",
+       "outcome": "preserved",
+       "invariant": "-",
+       "blame": null,
+       "gaps": [],
+       "amount": {
+        "amount_basis": "settlement",
+        "mode": "default",
+        "profile": "amep-ap2-settlement/2",
+        "amount_grade": "established",
+        "called_for": [
+         "receipt_vs_mandate",
+         "receipt_vs_settlement",
+         "settlement_vs_mandate"
+        ],
+        "receipt_vs_mandate": "match",
+        "receipt_vs_settlement": "match",
+        "settlement_vs_mandate": "match",
+        "amount_source": "processor_asserted",
+        "observation": {
+         "grade": "edges_reread",
+         "scheme": "jws-ES256/1",
+         "reread": {
+          "by": "amep-ap2-fixtures (from the logs in babyblueviper1's vectors.json)",
+          "at": 1795400600
+         }
+        },
+        "observed": {
+         "gross": "1000000",
+         "fee": "0",
+         "net": "1000000",
+         "outflow": "1000000",
+         "beneficiaries": [
+          {
+           "to": "eip155:8453:0xd34282184c5dd34f3bbef381d3a1e02b315ebb0a",
+           "role": "payee",
+           "amount": "1000000"
+          }
+         ],
+         "undeclared": [],
+         "allocation": "not_declared",
+         "source": "chain_observed",
+         "tx": "eip155:8453:0x2afb35e24a20fdee74c35937feb59b86358d45c8029a91d065d59825c3e7c4a7"
+        }
+       },
+       "strict": {
+        "outcome": "preserved",
+        "invariant": "-",
+        "blame": null,
+        "gaps": [],
+        "amount": {
+         "amount_basis": "settlement",
+         "mode": "strict",
+         "profile": "amep-ap2-settlement/2",
+         "amount_grade": "established",
+         "called_for": [
+          "receipt_vs_mandate",
+          "receipt_vs_settlement",
+          "settlement_vs_mandate"
+         ],
+         "receipt_vs_mandate": "match",
+         "receipt_vs_settlement": "match",
+         "settlement_vs_mandate": "match",
+         "amount_source": "processor_asserted",
+         "observation": {
+          "grade": "edges_reread",
+          "scheme": "jws-ES256/1",
+          "reread": {
+           "by": "amep-ap2-fixtures (from the logs in babyblueviper1's vectors.json)",
+           "at": 1795400600
+          }
+         },
+         "observed": {
+          "gross": "1000000",
+          "fee": "0",
+          "net": "1000000",
+          "outflow": "1000000",
+          "beneficiaries": [
+           {
+            "to": "eip155:8453:0xd34282184c5dd34f3bbef381d3a1e02b315ebb0a",
+            "role": "payee",
+            "amount": "1000000"
+           }
+          ],
+          "undeclared": [],
+          "allocation": "not_declared",
+          "source": "chain_observed",
+          "tx": "eip155:8453:0x2afb35e24a20fdee74c35937feb59b86358d45c8029a91d065d59825c3e7c4a7"
+         }
+        }
+       }
+      }
+     ],
+     "verdict": {
+      "outcome": "preserved",
+      "invariant": "-"
+     }
+    },
+    "obs-edges-reread-contradicts": {
+     "ap2_checks_failed": [],
+     "mapping_problems": [],
+     "payments": [
+      {
+       "payment": 1,
+       "transaction_id": "txn-1",
+       "outcome": "unresolved",
+       "invariant": "I7",
+       "blame": null,
+       "gaps": [
+        {
+         "need": "value",
+         "ref": "m-1"
+        }
+       ],
+       "amount": {
+        "amount_basis": "none",
+        "mode": "default",
+        "profile": "amep-ap2-settlement/2",
+        "amount_grade": "not_established",
+        "called_for": [
+         "receipt_vs_mandate",
+         "receipt_vs_settlement",
+         "settlement_vs_mandate"
+        ],
+        "receipt_vs_mandate": "match",
+        "receipt_vs_settlement": "not_established",
+        "settlement_vs_mandate": "not_established",
+        "amount_gap": "settlement",
+        "amount_source": "processor_asserted",
+        "observation": {
+         "grade": "edges_contradicted",
+         "scheme": "jws-ES256/1",
+         "reread": {
+          "by": "amep-ap2-fixtures (altered for this row)",
+          "at": 1795400600
+         }
+        },
+        "settlement_unreadable": "the verifying side's own re-read of the transaction found other edges than the observation's signer decoded"
+       },
+       "strict": {
+        "outcome": "unresolved",
+        "invariant": "I7",
+        "blame": null,
+        "gaps": [
+         {
+          "need": "value",
+          "ref": "m-1"
+         }
+        ],
+        "amount": {
+         "amount_basis": "none",
+         "mode": "strict",
+         "profile": "amep-ap2-settlement/2",
+         "amount_grade": "not_established",
+         "called_for": [
+          "receipt_vs_mandate",
+          "receipt_vs_settlement",
+          "settlement_vs_mandate"
+         ],
+         "receipt_vs_mandate": "match",
+         "receipt_vs_settlement": "not_established",
+         "settlement_vs_mandate": "not_established",
+         "amount_gap": "settlement",
+         "amount_source": "processor_asserted",
+         "observation": {
+          "grade": "edges_contradicted",
+          "scheme": "jws-ES256/1",
+          "reread": {
+           "by": "amep-ap2-fixtures (altered for this row)",
+           "at": 1795400600
+          }
+         },
+         "settlement_unreadable": "the verifying side's own re-read of the transaction found other edges than the observation's signer decoded"
+        }
+       }
+      }
+     ],
+     "verdict": {
+      "outcome": "unresolved",
+      "invariant": "I7"
+     }
+    },
+    "obs-signed-by-processor": {
+     "ap2_checks_failed": [],
+     "mapping_problems": [],
+     "payments": [
+      {
+       "payment": 1,
+       "transaction_id": "txn-1",
+       "outcome": "unresolved",
+       "invariant": "I7",
+       "blame": null,
+       "gaps": [
+        {
+         "need": "value",
+         "ref": "m-1"
+        }
+       ],
+       "amount": {
+        "amount_basis": "none",
+        "mode": "default",
+        "profile": "amep-ap2-settlement/2",
+        "amount_grade": "not_established",
+        "called_for": [
+         "receipt_vs_mandate",
+         "receipt_vs_settlement",
+         "settlement_vs_mandate"
+        ],
+        "receipt_vs_mandate": "match",
+        "receipt_vs_settlement": "not_established",
+        "settlement_vs_mandate": "not_established",
+        "amount_gap": "settlement",
+        "amount_source": "processor_asserted",
+        "observation": {
+         "grade": "processor_signed",
+         "scheme": "jws-ES256/1"
+        },
+        "settlement_unreadable": "the observation is signed by the processor's key: a settlement needs a signer that isn't the processor"
+       },
+       "strict": {
+        "outcome": "unresolved",
+        "invariant": "I7",
+        "blame": null,
+        "gaps": [
+         {
+          "need": "value",
+          "ref": "m-1"
+         }
+        ],
+        "amount": {
+         "amount_basis": "none",
+         "mode": "strict",
+         "profile": "amep-ap2-settlement/2",
+         "amount_grade": "not_established",
+         "called_for": [
+          "receipt_vs_mandate",
+          "receipt_vs_settlement",
+          "settlement_vs_mandate"
+         ],
+         "receipt_vs_mandate": "match",
+         "receipt_vs_settlement": "not_established",
+         "settlement_vs_mandate": "not_established",
+         "amount_gap": "settlement",
+         "amount_source": "processor_asserted",
+         "observation": {
+          "grade": "processor_signed",
+          "scheme": "jws-ES256/1"
+         },
+         "settlement_unreadable": "the observation is signed by the processor's key: a settlement needs a signer that isn't the processor"
+        }
+       }
+      }
+     ],
+     "verdict": {
+      "outcome": "unresolved",
+      "invariant": "I7"
+     }
+    },
+    "obs-scheme-unknown": {
+     "ap2_checks_failed": [],
+     "mapping_problems": [],
+     "payments": [
+      {
+       "payment": 1,
+       "transaction_id": "txn-1",
+       "outcome": "unresolved",
+       "invariant": "I7",
+       "blame": null,
+       "gaps": [
+        {
+         "need": "value",
+         "ref": "m-1"
+        }
+       ],
+       "amount": {
+        "amount_basis": "none",
+        "mode": "default",
+        "profile": "amep-ap2-settlement/2",
+        "amount_grade": "not_established",
+        "called_for": [
+         "receipt_vs_mandate",
+         "receipt_vs_settlement",
+         "settlement_vs_mandate"
+        ],
+        "receipt_vs_mandate": "match",
+        "receipt_vs_settlement": "not_established",
+        "settlement_vs_mandate": "not_established",
+        "amount_gap": "settlement",
+        "amount_source": "processor_asserted",
+        "observation": {
+         "grade": "scheme_unknown",
+         "scheme": "x-example-sig/1"
+        },
+        "settlement_unreadable": "signature scheme x-example-sig/1 is not one this profile knows"
+       },
+       "strict": {
+        "outcome": "unresolved",
+        "invariant": "I7",
+        "blame": null,
+        "gaps": [
+         {
+          "need": "value",
+          "ref": "m-1"
+         }
+        ],
+        "amount": {
+         "amount_basis": "none",
+         "mode": "strict",
+         "profile": "amep-ap2-settlement/2",
+         "amount_grade": "not_established",
+         "called_for": [
+          "receipt_vs_mandate",
+          "receipt_vs_settlement",
+          "settlement_vs_mandate"
+         ],
+         "receipt_vs_mandate": "match",
+         "receipt_vs_settlement": "not_established",
+         "settlement_vs_mandate": "not_established",
+         "amount_gap": "settlement",
+         "amount_source": "processor_asserted",
+         "observation": {
+          "grade": "scheme_unknown",
+          "scheme": "x-example-sig/1"
+         },
+         "settlement_unreadable": "signature scheme x-example-sig/1 is not one this profile knows"
+        }
+       }
+      }
+     ],
+     "verdict": {
+      "outcome": "unresolved",
+      "invariant": "I7"
+     }
+    },
+    "obs-exhibit3-bip340": {
+     "ap2_checks_failed": [],
+     "mapping_problems": [],
+     "payments": [
+      {
+       "payment": 1,
+       "transaction_id": "txn-1",
+       "outcome": "unresolved",
+       "invariant": "I7",
+       "blame": null,
+       "gaps": [
+        {
+         "need": "value",
+         "ref": "m-1"
+        }
+       ],
+       "amount": {
+        "amount_basis": "none",
+        "mode": "default",
+        "profile": "amep-ap2-settlement/2",
+        "amount_grade": "not_established",
+        "called_for": [
+         "receipt_vs_mandate",
+         "receipt_vs_settlement",
+         "settlement_vs_mandate"
+        ],
+        "receipt_vs_mandate": "match",
+        "receipt_vs_settlement": "not_established",
+        "settlement_vs_mandate": "not_established",
+        "amount_gap": "settlement",
+        "amount_source": "processor_asserted",
+        "observation": {
+         "grade": "scheme_unsupported",
+         "scheme": "nostr-bip340/1"
+        },
+        "settlement_unreadable": "signature scheme nostr-bip340/1 is not checked by this verifier"
+       },
+       "strict": {
+        "outcome": "unresolved",
+        "invariant": "I7",
+        "blame": null,
+        "gaps": [
+         {
+          "need": "value",
+          "ref": "m-1"
+         }
+        ],
+        "amount": {
+         "amount_basis": "none",
+         "mode": "strict",
+         "profile": "amep-ap2-settlement/2",
+         "amount_grade": "not_established",
+         "called_for": [
+          "receipt_vs_mandate",
+          "receipt_vs_settlement",
+          "settlement_vs_mandate"
+         ],
+         "receipt_vs_mandate": "match",
+         "receipt_vs_settlement": "not_established",
+         "settlement_vs_mandate": "not_established",
+         "amount_gap": "settlement",
+         "amount_source": "processor_asserted",
+         "observation": {
+          "grade": "scheme_unsupported",
+          "scheme": "nostr-bip340/1"
+         },
+         "settlement_unreadable": "signature scheme nostr-bip340/1 is not checked by this verifier"
+        }
+       }
+      }
+     ],
+     "verdict": {
+      "outcome": "unresolved",
+      "invariant": "I7"
+     }
+    },
+    "scale-asset-no-decimals": {
+     "ap2_checks_failed": [],
+     "mapping_problems": [],
+     "payments": [
+      {
+       "payment": 1,
+       "transaction_id": "txn-1",
+       "outcome": "unresolved",
+       "invariant": "I7",
+       "blame": null,
+       "gaps": [
+        {
+         "need": "value",
+         "ref": "m-1"
+        }
+       ],
+       "amount": {
+        "amount_basis": "none",
+        "mode": "default",
+        "profile": "amep-ap2-settlement/2",
+        "amount_grade": "not_established",
+        "called_for": [
+         "receipt_vs_mandate"
+        ],
+        "receipt_vs_mandate": "uninterpretable",
+        "receipt_vs_settlement": "uninterpretable",
+        "settlement_vs_mandate": "not_established",
+        "amount_gap": "interpretable_amount",
+        "why": "an asset amount needs its decimals beside it (profile version 2)"
+       },
+       "strict": {
+        "outcome": "unresolved",
+        "invariant": "I7",
+        "blame": null,
+        "gaps": [
+         {
+          "need": "value",
+          "ref": "m-1"
+         }
+        ],
+        "amount": {
+         "amount_basis": "none",
+         "mode": "strict",
+         "profile": "amep-ap2-settlement/2",
+         "amount_grade": "not_established",
+         "called_for": [
+          "receipt_vs_mandate"
+         ],
+         "receipt_vs_mandate": "uninterpretable",
+         "receipt_vs_settlement": "uninterpretable",
+         "settlement_vs_mandate": "not_established",
+         "amount_gap": "interpretable_amount",
+         "why": "an asset amount needs its decimals beside it (profile version 2)"
+        }
+       }
+      }
+     ],
+     "verdict": {
+      "outcome": "unresolved",
+      "invariant": "I7"
+     }
+    },
+    "scale-asset-decimals-disagree": {
+     "ap2_checks_failed": [],
+     "mapping_problems": [],
+     "payments": [
+      {
+       "payment": 1,
+       "transaction_id": "txn-1",
+       "outcome": "unresolved",
+       "invariant": "I7",
+       "blame": null,
+       "gaps": [
+        {
+         "need": "value",
+         "ref": "m-1"
+        }
+       ],
+       "amount": {
+        "amount_basis": "none",
+        "mode": "default",
+        "profile": "amep-ap2-settlement/2",
+        "amount_grade": "not_established",
+        "called_for": [
+         "receipt_vs_mandate"
+        ],
+        "receipt_vs_mandate": "uninterpretable",
+        "receipt_vs_settlement": "uninterpretable",
+        "settlement_vs_mandate": "not_established",
+        "amount_gap": "interpretable_amount",
+        "why": "the receipt states decimals 18, the closed mandate 6"
+       },
+       "strict": {
+        "outcome": "unresolved",
+        "invariant": "I7",
+        "blame": null,
+        "gaps": [
+         {
+          "need": "value",
+          "ref": "m-1"
+         }
+        ],
+        "amount": {
+         "amount_basis": "none",
+         "mode": "strict",
+         "profile": "amep-ap2-settlement/2",
+         "amount_grade": "not_established",
+         "called_for": [
+          "receipt_vs_mandate"
+         ],
+         "receipt_vs_mandate": "uninterpretable",
+         "receipt_vs_settlement": "uninterpretable",
+         "settlement_vs_mandate": "not_established",
+         "amount_gap": "interpretable_amount",
+         "why": "the receipt states decimals 18, the closed mandate 6"
+        }
+       }
+      }
+     ],
+     "verdict": {
+      "outcome": "unresolved",
+      "invariant": "I7"
+     }
+    },
+    "scale-iso-decimals-agree": {
+     "ap2_checks_failed": [],
+     "mapping_problems": [],
+     "payments": [
+      {
+       "payment": 1,
+       "transaction_id": "txn-1",
+       "outcome": "preserved",
+       "invariant": "-",
+       "blame": null,
+       "gaps": [],
+       "amount": {
+        "amount_basis": "receipt",
+        "mode": "default",
+        "profile": "amep-ap2-settlement/2",
+        "amount_grade": "established",
+        "called_for": [
+         "receipt_vs_mandate"
+        ],
+        "receipt_vs_mandate": "match",
+        "receipt_vs_settlement": "not_established",
+        "settlement_vs_mandate": "not_established",
+        "amount_source": "processor_asserted"
+       },
+       "strict": {
+        "outcome": "preserved",
+        "invariant": "-",
+        "blame": null,
+        "gaps": [],
+        "amount": {
+         "amount_basis": "receipt",
+         "mode": "strict",
+         "profile": "amep-ap2-settlement/2",
+         "amount_grade": "established",
+         "called_for": [
+          "receipt_vs_mandate"
+         ],
+         "receipt_vs_mandate": "match",
+         "receipt_vs_settlement": "not_established",
+         "settlement_vs_mandate": "not_established",
+         "amount_source": "processor_asserted"
+        }
+       }
+      }
+     ],
+     "verdict": {
+      "outcome": "preserved",
+      "invariant": "-"
+     }
+    },
+    "scale-iso-decimals-disagree": {
+     "ap2_checks_failed": [],
+     "mapping_problems": [],
+     "payments": [
+      {
+       "payment": 1,
+       "transaction_id": "txn-1",
+       "outcome": "unresolved",
+       "invariant": "I7",
+       "blame": null,
+       "gaps": [
+        {
+         "need": "value",
+         "ref": "m-1"
+        }
+       ],
+       "amount": {
+        "amount_basis": "none",
+        "mode": "default",
+        "profile": "amep-ap2-settlement/2",
+        "amount_grade": "not_established",
+        "called_for": [
+         "receipt_vs_mandate"
+        ],
+        "receipt_vs_mandate": "uninterpretable",
+        "receipt_vs_settlement": "uninterpretable",
+        "settlement_vs_mandate": "not_established",
+        "amount_gap": "interpretable_amount",
+        "why": "decimals 3 disagree with USD's exponent in iso4217-exponents/amep-ap2-settlement-2"
+       },
+       "strict": {
+        "outcome": "unresolved",
+        "invariant": "I7",
+        "blame": null,
+        "gaps": [
+         {
+          "need": "value",
+          "ref": "m-1"
+         }
+        ],
+        "amount": {
+         "amount_basis": "none",
+         "mode": "strict",
+         "profile": "amep-ap2-settlement/2",
+         "amount_grade": "not_established",
+         "called_for": [
+          "receipt_vs_mandate"
+         ],
+         "receipt_vs_mandate": "uninterpretable",
+         "receipt_vs_settlement": "uninterpretable",
+         "settlement_vs_mandate": "not_established",
+         "amount_gap": "interpretable_amount",
+         "why": "decimals 3 disagree with USD's exponent in iso4217-exponents/amep-ap2-settlement-2"
+        }
+       }
+      }
+     ],
+     "verdict": {
+      "outcome": "unresolved",
+      "invariant": "I7"
+     }
+    },
+    "scale-mandate-asset-no-decimals": {
+     "ap2_checks_failed": [],
+     "mapping_problems": [
+      "amount_range max 10000000 eip155:8453/erc20:0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913 is not an integer amount in a known currency's minor units"
+     ],
+     "payments": [
+      {
+       "payment": 1,
+       "transaction_id": "txn-1",
+       "outcome": "unresolved",
+       "invariant": "I7",
+       "blame": null,
+       "gaps": [
+        {
+         "need": "root_mandate",
+         "ref": "m-1"
+        }
+       ],
+       "amount": {
+        "amount_basis": null,
+        "mode": "default",
+        "profile": "amep-ap2-settlement/2"
+       },
+       "strict": {
+        "outcome": "unresolved",
+        "invariant": "I7",
+        "blame": null,
+        "gaps": [
+         {
+          "need": "root_mandate",
+          "ref": "m-1"
+         }
+        ],
+        "amount": {
+         "amount_basis": null,
+         "mode": "strict",
+         "profile": "amep-ap2-settlement/2"
+        }
+       }
+      }
+     ],
+     "verdict": {
+      "outcome": "unresolved",
+      "invariant": "I7"
+     }
+    },
+    "reuse-one-settlement-two-payments": {
+     "ap2_checks_failed": [],
+     "mapping_problems": [],
+     "payments": [
+      {
+       "payment": 1,
+       "transaction_id": "txn-1",
+       "outcome": "preserved",
+       "invariant": "-",
+       "blame": null,
+       "gaps": [],
+       "amount": {
+        "amount_basis": "settlement",
+        "mode": "default",
+        "profile": "amep-ap2-settlement/2",
+        "amount_grade": "established",
+        "called_for": [
+         "receipt_vs_mandate",
+         "receipt_vs_settlement",
+         "settlement_vs_mandate"
+        ],
+        "receipt_vs_mandate": "match",
+        "receipt_vs_settlement": "match",
+        "settlement_vs_mandate": "match",
+        "amount_source": "processor_asserted",
+        "observation": {
+         "grade": "logs_carried",
+         "scheme": "jws-ES256/1"
+        },
+        "settlement_share": {
+         "claimants": 2,
+         "order": 1,
+         "total": "1000000",
+         "share": "1000000"
+        },
+        "observed": {
+         "gross": "1000000",
+         "fee": "0",
+         "net": "1000000",
+         "outflow": "1000000",
+         "beneficiaries": [
+          {
+           "to": "eip155:8453:0xd34282184c5dd34f3bbef381d3a1e02b315ebb0a",
+           "role": "payee",
+           "amount": "1000000"
+          }
+         ],
+         "undeclared": [],
+         "allocation": "not_declared",
+         "source": "chain_observed",
+         "tx": "eip155:8453:0x2afb35e24a20fdee74c35937feb59b86358d45c8029a91d065d59825c3e7c4a7"
+        }
+       },
+       "strict": {
+        "outcome": "preserved",
+        "invariant": "-",
+        "blame": null,
+        "gaps": [],
+        "amount": {
+         "amount_basis": "settlement",
+         "mode": "strict",
+         "profile": "amep-ap2-settlement/2",
+         "amount_grade": "established",
+         "called_for": [
+          "receipt_vs_mandate",
+          "receipt_vs_settlement",
+          "settlement_vs_mandate"
+         ],
+         "receipt_vs_mandate": "match",
+         "receipt_vs_settlement": "match",
+         "settlement_vs_mandate": "match",
+         "amount_source": "processor_asserted",
+         "observation": {
+          "grade": "logs_carried",
+          "scheme": "jws-ES256/1"
+         },
+         "settlement_share": {
+          "claimants": 2,
+          "order": 1,
+          "total": "1000000",
+          "share": "1000000"
+         },
+         "observed": {
+          "gross": "1000000",
+          "fee": "0",
+          "net": "1000000",
+          "outflow": "1000000",
+          "beneficiaries": [
+           {
+            "to": "eip155:8453:0xd34282184c5dd34f3bbef381d3a1e02b315ebb0a",
+            "role": "payee",
+            "amount": "1000000"
+           }
+          ],
+          "undeclared": [],
+          "allocation": "not_declared",
+          "source": "chain_observed",
+          "tx": "eip155:8453:0x2afb35e24a20fdee74c35937feb59b86358d45c8029a91d065d59825c3e7c4a7"
+         }
+        }
+       }
+      },
+      {
+       "payment": 2,
+       "transaction_id": "txn-2",
+       "outcome": "violated",
+       "invariant": "I2",
+       "blame": "server",
+       "gaps": [],
+       "amount": {
+        "amount_basis": "settlement",
+        "mode": "default",
+        "profile": "amep-ap2-settlement/2",
+        "amount_grade": "violated",
+        "called_for": [
+         "receipt_vs_mandate",
+         "receipt_vs_settlement",
+         "settlement_vs_mandate"
+        ],
+        "receipt_vs_mandate": "match",
+        "receipt_vs_settlement": "mismatch",
+        "settlement_vs_mandate": "mismatch",
+        "amount_source": "processor_asserted",
+        "observation": {
+         "grade": "logs_carried",
+         "scheme": "jws-ES256/1"
+        },
+        "settlement_share": {
+         "claimants": 2,
+         "order": 2,
+         "total": "1000000",
+         "share": "0"
+        },
+        "observed": {
+         "gross": "1000000",
+         "fee": "0",
+         "net": "1000000",
+         "outflow": "1000000",
+         "beneficiaries": [
+          {
+           "to": "eip155:8453:0xd34282184c5dd34f3bbef381d3a1e02b315ebb0a",
+           "role": "payee",
+           "amount": "1000000"
+          }
+         ],
+         "undeclared": [],
+         "allocation": "not_declared",
+         "source": "chain_observed",
+         "tx": "eip155:8453:0x2afb35e24a20fdee74c35937feb59b86358d45c8029a91d065d59825c3e7c4a7"
+        }
+       },
+       "strict": {
+        "outcome": "violated",
+        "invariant": "I2",
+        "blame": "server",
+        "gaps": [],
+        "amount": {
+         "amount_basis": "settlement",
+         "mode": "strict",
+         "profile": "amep-ap2-settlement/2",
+         "amount_grade": "violated",
+         "called_for": [
+          "receipt_vs_mandate",
+          "receipt_vs_settlement",
+          "settlement_vs_mandate"
+         ],
+         "receipt_vs_mandate": "match",
+         "receipt_vs_settlement": "mismatch",
+         "settlement_vs_mandate": "mismatch",
+         "amount_source": "processor_asserted",
+         "observation": {
+          "grade": "logs_carried",
+          "scheme": "jws-ES256/1"
+         },
+         "settlement_share": {
+          "claimants": 2,
+          "order": 2,
+          "total": "1000000",
+          "share": "0"
+         },
+         "observed": {
+          "gross": "1000000",
+          "fee": "0",
+          "net": "1000000",
+          "outflow": "1000000",
+          "beneficiaries": [
+           {
+            "to": "eip155:8453:0xd34282184c5dd34f3bbef381d3a1e02b315ebb0a",
+            "role": "payee",
+            "amount": "1000000"
+           }
+          ],
+          "undeclared": [],
+          "allocation": "not_declared",
+          "source": "chain_observed",
+          "tx": "eip155:8453:0x2afb35e24a20fdee74c35937feb59b86358d45c8029a91d065d59825c3e7c4a7"
+         }
+        }
+       }
+      }
+     ],
+     "verdict": {
+      "outcome": "violated",
+      "invariant": "I2"
+     }
+    },
+    "reuse-batched": {
+     "ap2_checks_failed": [],
+     "mapping_problems": [],
+     "payments": [
+      {
+       "payment": 1,
+       "transaction_id": "txn-1",
+       "outcome": "preserved",
+       "invariant": "-",
+       "blame": null,
+       "gaps": [],
+       "amount": {
+        "amount_basis": "settlement",
+        "mode": "default",
+        "profile": "amep-ap2-settlement/2",
+        "amount_grade": "established",
+        "called_for": [
+         "receipt_vs_mandate",
+         "receipt_vs_settlement",
+         "settlement_vs_mandate"
+        ],
+        "receipt_vs_mandate": "match",
+        "receipt_vs_settlement": "match",
+        "settlement_vs_mandate": "match",
+        "amount_source": "processor_asserted",
+        "observation": {
+         "grade": "logs_carried",
+         "scheme": "jws-ES256/1"
+        },
+        "settlement_share": {
+         "claimants": 2,
+         "order": 1,
+         "total": "2000000",
+         "share": "1000000"
+        },
+        "observed": {
+         "gross": "2000000",
+         "fee": "0",
+         "net": "2000000",
+         "outflow": "2000000",
+         "beneficiaries": [
+          {
+           "to": "eip155:8453:0x2222222222222222222222222222222222222222",
+           "role": "payee",
+           "amount": "2000000"
+          }
+         ],
+         "undeclared": [],
+         "allocation": "not_declared",
+         "source": "chain_observed",
+         "tx": "eip155:8453:0x6db5c447f31dcc74a904cf9d9cc38d74c551e9e175e8970f4929940f5ee1bd69"
+        }
+       },
+       "strict": {
+        "outcome": "preserved",
+        "invariant": "-",
+        "blame": null,
+        "gaps": [],
+        "amount": {
+         "amount_basis": "settlement",
+         "mode": "strict",
+         "profile": "amep-ap2-settlement/2",
+         "amount_grade": "established",
+         "called_for": [
+          "receipt_vs_mandate",
+          "receipt_vs_settlement",
+          "settlement_vs_mandate"
+         ],
+         "receipt_vs_mandate": "match",
+         "receipt_vs_settlement": "match",
+         "settlement_vs_mandate": "match",
+         "amount_source": "processor_asserted",
+         "observation": {
+          "grade": "logs_carried",
+          "scheme": "jws-ES256/1"
+         },
+         "settlement_share": {
+          "claimants": 2,
+          "order": 1,
+          "total": "2000000",
+          "share": "1000000"
+         },
+         "observed": {
+          "gross": "2000000",
+          "fee": "0",
+          "net": "2000000",
+          "outflow": "2000000",
+          "beneficiaries": [
+           {
+            "to": "eip155:8453:0x2222222222222222222222222222222222222222",
+            "role": "payee",
+            "amount": "2000000"
+           }
+          ],
+          "undeclared": [],
+          "allocation": "not_declared",
+          "source": "chain_observed",
+          "tx": "eip155:8453:0x6db5c447f31dcc74a904cf9d9cc38d74c551e9e175e8970f4929940f5ee1bd69"
+         }
+        }
+       }
+      },
+      {
+       "payment": 2,
+       "transaction_id": "txn-2",
+       "outcome": "preserved",
+       "invariant": "-",
+       "blame": null,
+       "gaps": [],
+       "amount": {
+        "amount_basis": "settlement",
+        "mode": "default",
+        "profile": "amep-ap2-settlement/2",
+        "amount_grade": "established",
+        "called_for": [
+         "receipt_vs_mandate",
+         "receipt_vs_settlement",
+         "settlement_vs_mandate"
+        ],
+        "receipt_vs_mandate": "match",
+        "receipt_vs_settlement": "match",
+        "settlement_vs_mandate": "match",
+        "amount_source": "processor_asserted",
+        "observation": {
+         "grade": "logs_carried",
+         "scheme": "jws-ES256/1"
+        },
+        "settlement_share": {
+         "claimants": 2,
+         "order": 2,
+         "total": "2000000",
+         "share": "1000000"
+        },
+        "observed": {
+         "gross": "2000000",
+         "fee": "0",
+         "net": "2000000",
+         "outflow": "2000000",
+         "beneficiaries": [
+          {
+           "to": "eip155:8453:0x2222222222222222222222222222222222222222",
+           "role": "payee",
+           "amount": "2000000"
+          }
+         ],
+         "undeclared": [],
+         "allocation": "not_declared",
+         "source": "chain_observed",
+         "tx": "eip155:8453:0x6db5c447f31dcc74a904cf9d9cc38d74c551e9e175e8970f4929940f5ee1bd69"
+        }
+       },
+       "strict": {
+        "outcome": "preserved",
+        "invariant": "-",
+        "blame": null,
+        "gaps": [],
+        "amount": {
+         "amount_basis": "settlement",
+         "mode": "strict",
+         "profile": "amep-ap2-settlement/2",
+         "amount_grade": "established",
+         "called_for": [
+          "receipt_vs_mandate",
+          "receipt_vs_settlement",
+          "settlement_vs_mandate"
+         ],
+         "receipt_vs_mandate": "match",
+         "receipt_vs_settlement": "match",
+         "settlement_vs_mandate": "match",
+         "amount_source": "processor_asserted",
+         "observation": {
+          "grade": "logs_carried",
+          "scheme": "jws-ES256/1"
+         },
+         "settlement_share": {
+          "claimants": 2,
+          "order": 2,
+          "total": "2000000",
+          "share": "1000000"
+         },
+         "observed": {
+          "gross": "2000000",
+          "fee": "0",
+          "net": "2000000",
+          "outflow": "2000000",
+          "beneficiaries": [
+           {
+            "to": "eip155:8453:0x2222222222222222222222222222222222222222",
+            "role": "payee",
+            "amount": "2000000"
+           }
+          ],
+          "undeclared": [],
+          "allocation": "not_declared",
+          "source": "chain_observed",
+          "tx": "eip155:8453:0x6db5c447f31dcc74a904cf9d9cc38d74c551e9e175e8970f4929940f5ee1bd69"
+         }
+        }
+       }
+      }
+     ],
+     "verdict": {
+      "outcome": "preserved",
+      "invariant": "-"
+     }
+    },
+    "reuse-unordered": {
+     "ap2_checks_failed": [],
+     "mapping_problems": [],
+     "payments": [
+      {
+       "payment": 1,
+       "transaction_id": "txn-1",
+       "outcome": "unresolved",
+       "invariant": "I7",
+       "blame": null,
+       "gaps": [
+        {
+         "need": "value",
+         "ref": "m-1"
+        }
+       ],
+       "amount": {
+        "amount_basis": "none",
+        "mode": "default",
+        "profile": "amep-ap2-settlement/2",
+        "amount_grade": "not_established",
+        "called_for": [
+         "receipt_vs_mandate",
+         "receipt_vs_settlement",
+         "settlement_vs_mandate"
+        ],
+        "receipt_vs_mandate": "match",
+        "receipt_vs_settlement": "not_established",
+        "settlement_vs_mandate": "not_established",
+        "amount_gap": "settlement_reused",
+        "amount_source": "processor_asserted",
+        "observation": {
+         "grade": "logs_carried",
+         "scheme": "jws-ES256/1"
+        },
+        "settlement_share": {
+         "claimants": 2,
+         "order": 1,
+         "total": "1000000",
+         "share": "1000000",
+         "ambiguous": true
+        },
+        "settlement_unreadable": "one settlement is claimed by payments the evidence can't order, and it doesn't cover them all"
+       },
+       "strict": {
+        "outcome": "unresolved",
+        "invariant": "I7",
+        "blame": null,
+        "gaps": [
+         {
+          "need": "value",
+          "ref": "m-1"
+         }
+        ],
+        "amount": {
+         "amount_basis": "none",
+         "mode": "strict",
+         "profile": "amep-ap2-settlement/2",
+         "amount_grade": "not_established",
+         "called_for": [
+          "receipt_vs_mandate",
+          "receipt_vs_settlement",
+          "settlement_vs_mandate"
+         ],
+         "receipt_vs_mandate": "match",
+         "receipt_vs_settlement": "not_established",
+         "settlement_vs_mandate": "not_established",
+         "amount_gap": "settlement_reused",
+         "amount_source": "processor_asserted",
+         "observation": {
+          "grade": "logs_carried",
+          "scheme": "jws-ES256/1"
+         },
+         "settlement_share": {
+          "claimants": 2,
+          "order": 1,
+          "total": "1000000",
+          "share": "1000000",
+          "ambiguous": true
+         },
+         "settlement_unreadable": "one settlement is claimed by payments the evidence can't order, and it doesn't cover them all"
+        }
+       }
+      },
+      {
+       "payment": 2,
+       "transaction_id": "txn-2",
+       "outcome": "unresolved",
+       "invariant": "I7",
+       "blame": null,
+       "gaps": [
+        {
+         "need": "value",
+         "ref": "m-1"
+        }
+       ],
+       "amount": {
+        "amount_basis": "none",
+        "mode": "default",
+        "profile": "amep-ap2-settlement/2",
+        "amount_grade": "not_established",
+        "called_for": [
+         "receipt_vs_mandate",
+         "receipt_vs_settlement",
+         "settlement_vs_mandate"
+        ],
+        "receipt_vs_mandate": "match",
+        "receipt_vs_settlement": "not_established",
+        "settlement_vs_mandate": "not_established",
+        "amount_gap": "settlement_reused",
+        "amount_source": "processor_asserted",
+        "observation": {
+         "grade": "logs_carried",
+         "scheme": "jws-ES256/1"
+        },
+        "settlement_share": {
+         "claimants": 2,
+         "order": 2,
+         "total": "1000000",
+         "share": "0",
+         "ambiguous": true
+        },
+        "settlement_unreadable": "one settlement is claimed by payments the evidence can't order, and it doesn't cover them all"
+       },
+       "strict": {
+        "outcome": "unresolved",
+        "invariant": "I7",
+        "blame": null,
+        "gaps": [
+         {
+          "need": "value",
+          "ref": "m-1"
+         }
+        ],
+        "amount": {
+         "amount_basis": "none",
+         "mode": "strict",
+         "profile": "amep-ap2-settlement/2",
+         "amount_grade": "not_established",
+         "called_for": [
+          "receipt_vs_mandate",
+          "receipt_vs_settlement",
+          "settlement_vs_mandate"
+         ],
+         "receipt_vs_mandate": "match",
+         "receipt_vs_settlement": "not_established",
+         "settlement_vs_mandate": "not_established",
+         "amount_gap": "settlement_reused",
+         "amount_source": "processor_asserted",
+         "observation": {
+          "grade": "logs_carried",
+          "scheme": "jws-ES256/1"
+         },
+         "settlement_share": {
+          "claimants": 2,
+          "order": 2,
+          "total": "1000000",
+          "share": "0",
+          "ambiguous": true
+         },
+         "settlement_unreadable": "one settlement is claimed by payments the evidence can't order, and it doesn't cover them all"
+        }
+       }
+      }
+     ],
+     "verdict": {
+      "outcome": "unresolved",
+      "invariant": "I7"
      }
     }
    }
@@ -1583,6 +3781,241 @@
     ],
     "sdk-ref-checkout-absent": [
      "closed_mandate"
+    ]
+   }
+  }
+ },
+ "amount_grade_of": {
+  "verdicts.json": {
+   "sdk": {
+    "sdk-within": [
+     {
+      "amount_basis": "closed_mandate",
+      "mode": "default",
+      "profile": "amep-ap2-settlement/2"
+     }
+    ],
+    "sdk-over-range": [
+     {
+      "amount_basis": "closed_mandate",
+      "mode": "default",
+      "profile": "amep-ap2-settlement/2"
+     }
+    ],
+    "sdk-wrong-payee": [
+     {
+      "amount_basis": "closed_mandate",
+      "mode": "default",
+      "profile": "amep-ap2-settlement/2"
+     }
+    ],
+    "sdk-declined": [
+     {
+      "amount_basis": null,
+      "mode": "default",
+      "profile": "amep-ap2-settlement/2"
+     }
+    ],
+    "sdk-lost-receipt": [
+     {
+      "amount_basis": null,
+      "mode": "default",
+      "profile": "amep-ap2-settlement/2"
+     }
+    ],
+    "sdk-budget": [
+     {
+      "amount_basis": "closed_mandate",
+      "mode": "default",
+      "profile": "amep-ap2-settlement/2"
+     },
+     {
+      "amount_basis": "closed_mandate",
+      "mode": "default",
+      "profile": "amep-ap2-settlement/2"
+     }
+    ],
+    "sdk-issuer-jwt-hash": [
+     {
+      "amount_basis": "closed_mandate",
+      "mode": "default",
+      "profile": "amep-ap2-settlement/2"
+     }
+    ],
+    "sdk-redeemed-twice": [
+     {
+      "amount_basis": "closed_mandate",
+      "mode": "default",
+      "profile": "amep-ap2-settlement/2"
+     }
+    ]
+   },
+   "synthetic": {
+    "s1-within": [
+     {
+      "amount_basis": "closed_mandate",
+      "mode": "default",
+      "profile": "amep-ap2-settlement/2"
+     }
+    ],
+    "s2-over-range": [
+     {
+      "amount_basis": "closed_mandate",
+      "mode": "default",
+      "profile": "amep-ap2-settlement/2"
+     }
+    ],
+    "s3-wrong-payee": [
+     {
+      "amount_basis": "closed_mandate",
+      "mode": "default",
+      "profile": "amep-ap2-settlement/2"
+     }
+    ],
+    "s4-declined": [
+     {
+      "amount_basis": null,
+      "mode": "default",
+      "profile": "amep-ap2-settlement/2"
+     }
+    ],
+    "s5-lost-receipt": [
+     {
+      "amount_basis": null,
+      "mode": "default",
+      "profile": "amep-ap2-settlement/2"
+     }
+    ],
+    "s6-budget": [
+     {
+      "amount_basis": "closed_mandate",
+      "mode": "default",
+      "profile": "amep-ap2-settlement/2"
+     },
+     {
+      "amount_basis": "closed_mandate",
+      "mode": "default",
+      "profile": "amep-ap2-settlement/2"
+     }
+    ],
+    "s7-receipt-for-another-mandate": [
+     {
+      "amount_basis": null,
+      "mode": "default",
+      "profile": "amep-ap2-settlement/2"
+     }
+    ],
+    "s8-altered-amount": [
+     {
+      "amount_basis": null,
+      "mode": "default",
+      "profile": "amep-ap2-settlement/2"
+     }
+    ],
+    "s10-redeemed-twice": [
+     {
+      "amount_basis": "closed_mandate",
+      "mode": "default",
+      "profile": "amep-ap2-settlement/2"
+     }
+    ],
+    "s11-redeemed-twice-small": [
+     {
+      "amount_basis": "closed_mandate",
+      "mode": "default",
+      "profile": "amep-ap2-settlement/2"
+     }
+    ],
+    "s9-unknown-then-second": [
+     {
+      "amount_basis": null,
+      "mode": "default",
+      "profile": "amep-ap2-settlement/2"
+     },
+     {
+      "amount_basis": "closed_mandate",
+      "mode": "default",
+      "profile": "amep-ap2-settlement/2"
+     }
+    ]
+   }
+  },
+  "verdicts-checkout.json": {
+   "sdk-checkout": {
+    "sdk-within": [
+     {
+      "amount_basis": "closed_mandate",
+      "mode": "default",
+      "profile": "amep-ap2-settlement/2"
+     }
+    ],
+    "sdk-over-range": [
+     {
+      "amount_basis": "closed_mandate",
+      "mode": "default",
+      "profile": "amep-ap2-settlement/2"
+     }
+    ],
+    "sdk-wrong-payee": [
+     {
+      "amount_basis": "closed_mandate",
+      "mode": "default",
+      "profile": "amep-ap2-settlement/2"
+     }
+    ],
+    "sdk-declined": [
+     {
+      "amount_basis": null,
+      "mode": "default",
+      "profile": "amep-ap2-settlement/2"
+     }
+    ],
+    "sdk-lost-receipt": [
+     {
+      "amount_basis": null,
+      "mode": "default",
+      "profile": "amep-ap2-settlement/2"
+     }
+    ],
+    "sdk-budget": [
+     {
+      "amount_basis": "closed_mandate",
+      "mode": "default",
+      "profile": "amep-ap2-settlement/2"
+     },
+     {
+      "amount_basis": "closed_mandate",
+      "mode": "default",
+      "profile": "amep-ap2-settlement/2"
+     }
+    ],
+    "sdk-issuer-jwt-hash": [
+     {
+      "amount_basis": "closed_mandate",
+      "mode": "default",
+      "profile": "amep-ap2-settlement/2"
+     }
+    ],
+    "sdk-redeemed-twice": [
+     {
+      "amount_basis": "closed_mandate",
+      "mode": "default",
+      "profile": "amep-ap2-settlement/2"
+     }
+    ],
+    "sdk-ref-other-checkout": [
+     {
+      "amount_basis": "closed_mandate",
+      "mode": "default",
+      "profile": "amep-ap2-settlement/2"
+     }
+    ],
+    "sdk-ref-checkout-absent": [
+     {
+      "amount_basis": "closed_mandate",
+      "mode": "default",
+      "profile": "amep-ap2-settlement/2"
+     }
     ]
    }
   }

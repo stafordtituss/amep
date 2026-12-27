@@ -57,6 +57,7 @@ SIGNER_ROLES = {
     "closure": {"observer"},                                                          # spec 5.16 (v0.3.26)
     "segment": {"observer"},                                                          # spec 5.16.1 (v0.3.27)
     "state": {"host"},                                                                # spec 10.7.1 (v0.3.26)
+    "issuance_policy": {"policy"}, "review": {"reviewer"},                            # spec 5.4.1 (v0.3.51)
     # spec 5.8.4 (v0.3.13): the actor's own signature over its invocation, from a key with the agent role
     "invocation.actor": {"agent"},
 }
@@ -769,7 +770,7 @@ UNIT = re.compile(r"^[a-z][a-z0-9-]{0,31}:[!-~]{1,128}$")
 _SCALE = 10 ** 18
 MONEY_UNITS = ("iso4217:", "caip19:")
 CLAIM_MEMBERS = {"actions", "resources", "grants", "data", "ceiling", "exp", "nbf", "purpose", "deny_actions", "deny_resources",
-                 "depth", "budget", "limits", "audiences"}
+                 "depth", "budget", "limits", "audiences", "approval_order"}
 LIMIT_MEMBERS = {"unit", "per_effect", "per_call", "per_period", "period", "actions", "counted_by"}
 INTEGER_AMOUNT = re.compile(r"^(0|[1-9][0-9]{0,38})$")
 PERIOD_KEY = re.compile(r"^[1-9][0-9]{0,15}$")
@@ -1011,7 +1012,8 @@ def time_evidence_problem(packet: dict):
             if kind == "timestamp":
                 if not (isinstance(x.get("digest"), str) and re.fullmatch(r"[0-9a-f]{64}", x["digest"])):
                     return f"{where}: digest must be 64 lowercase hex digits"
-                if not _seconds_ok(x.get("accuracy")):
+                # v0.3.49: accuracy may be left out, as an RFC 3161 token may state none; the key set's may stand in (te_accuracy)
+                if "accuracy" in x and not _seconds_ok(x.get("accuracy")):
                     return f"{where}: accuracy must be a number of seconds from 0 to {MAX_ACCURACY}"
             else:
                 if not (isinstance(x.get("source"), str) and x["source"]):
@@ -1285,7 +1287,7 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
             return True
         parties = {p for p in (operator_of(g),) if p is not None}
         for x in ts_list:
-            if x.get("digest") == d and te_counts(x, parties) and ms(to_time(x["t"])) + ms(te_accuracy(x)) < ms(end):
+            if x.get("digest") == d and te_counts(x, parties) and te_accuracy(x) is not None and ms(to_time(x["t"])) + ms(te_accuracy(x)) < ms(end):
                 return True
         citers = []
         if grant:
@@ -1543,9 +1545,11 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
     te_list = ts_list + ([x for x in packet.get("beacons", []) if isinstance(x, dict)] if v03 else [])
 
     def te_accuracy(x):
-        if x.get("kind") == "timestamp":
+        if x.get("kind") == "timestamp" and "accuracy" in x:
             return x["accuracy"]
         k = key_of_obj(x)
+        if x.get("kind") == "timestamp" and not (k and "accuracy" in k):
+            return None   # spec 5.12.8 (v0.3.49): no stated or declared accuracy, so the timestamp bounds nothing
         a = k.get("accuracy", 0) if k else 0
         if not _seconds_ok(a):
             raise Malformed(f"key {kid_of(x, v03)}: accuracy must be a number of seconds from 0 to {MAX_ACCURACY}")
@@ -1557,6 +1561,30 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
     def te_counts(x, parties):
         return vsig(x) and operator_of(x) not in parties
 
+    def approval_witnessed(ap, inv, recs):
+        """spec 5.10.5 (v0.3.49): that the approval existed before the call, shown by a party other than the approver and the
+        actor: first, a server's record of the call that carries the complete approval's digest, which needs no clock; or a
+        timestamp of that digest whose upper bound is before the call's earliest time (the invocation's t, and every receipt's
+        and statement's for the call, each less its key's clock skew). From Kai Karlstrom's and Muntaser Syed's rows, and
+        Michael Barbosa's (DEUSPROOF), on W3C public-agent-identity. True, False, or "accuracy_unknown" where the only seals
+        state no accuracy and their keys declare none."""
+        d = digest(ap)
+        parties = {x for x in (operator_of(ap), operator_of(inv)) if x is not None}
+        if any(r.get("approval_digest") == d and vsig(r) and operator_of(r) not in parties and not same_operator(r, ap)
+               and not same_operator(r, inv) for r in recs):
+            return True
+        times = []
+        for r in [inv] + list(recs):
+            try:
+                times.append(to_time(own_time(r)) - clock_skew(r, DEFAULT_CLOCK_SKEW if operator_of(r) is not None else 0))
+            except (Malformed, TypeError, ValueError):
+                continue
+        call = min(times)
+        seals = [x for x in ts_list if x.get("digest") == d and te_counts(x, parties)]
+        if any(te_accuracy(x) is not None and to_time(x["t"]) + te_accuracy(x) < call for x in seals):
+            return True
+        return "accuracy_unknown" if seals and all(te_accuracy(x) is None for x in seals) else False
+
     def anchors_of(rec, parties):
         nb, na = [], []
         if not v03 or not isinstance(rec, dict):
@@ -1566,12 +1594,12 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
             if not (isinstance(f, str) and re.fullmatch(r"[0-9a-f]{64}", f)):
                 raise Malformed(f"{rec.get('id', rec.get('kind'))}: fresh must be the digest of a beacon or a timestamp")
             for x in te_list:
-                if digest(x) == f and te_counts(x, parties):
+                if digest(x) == f and te_counts(x, parties) and te_accuracy(x) is not None:
                     nb.append((to_time(x["t"]) - te_accuracy(x), te_label(x)))
         if ts_list:
             d = digest(rec)
             for x in ts_list:
-                if x.get("digest") == d and te_counts(x, parties):
+                if x.get("digest") == d and te_counts(x, parties) and te_accuracy(x) is not None:
                     na.append((to_time(x["t"]) + te_accuracy(x), te_label(x)))
         na.extend(registered_by(rec, parties))
         return nb, na
@@ -1747,7 +1775,7 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
            "equivocating": equivocating, "leaf_of": leaf_of, "inclusion_of": inclusion_of, "included": included, "bound_decision": bound_decision,
            "key_of_obj": key_of_obj, "kid_of": lambda o: kid_of(o, v03),
            "standing_over": standing_over, "required_standing": required_standing, "ignored": {}, "attempts": {},
-           "proof_set": lambda o: proof_set(o, keys, v03), "grant_key_end": grant_key_end, "existed_before": existed_before, "order_of": order_of, "skew_reach": skew_reach, "skew_basis": skew_basis, "v03": v03, "totals": totals, "prior_windows": prior_windows, "same_operator": same_operator, "actor_side": actor_side, "source_side": source_side, "payee_side": payee_side, "operator_of": operator_of, "controller_of": controller_of, "notes": {}, "windows": {}, "clock_skew": clock_skew,
+           "proof_set": lambda o: proof_set(o, keys, v03), "grant_key_end": grant_key_end, "existed_before": existed_before, "approval_witnessed": approval_witnessed, "order_of": order_of, "skew_reach": skew_reach, "skew_basis": skew_basis, "v03": v03, "totals": totals, "prior_windows": prior_windows, "same_operator": same_operator, "actor_side": actor_side, "source_side": source_side, "payee_side": payee_side, "operator_of": operator_of, "controller_of": controller_of, "notes": {}, "windows": {}, "clock_skew": clock_skew,
            "held": {d: h for d, h in held_in.items() if d not in present}, "new_held": {}, "first_cause": first_cause,
            # spec 5.10, held approvals (v0.3): approvals held for earlier invocations whose outcome is unknown; one held by an
            # invocation in this packet is set aside, since this packet decides that invocation afresh
@@ -2065,21 +2093,24 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
                    need="ordering", ref=str(r.get("id", ap.get("id"))), order={"log": lg, "index": i, "log_range": [pre["size"], post["size"] if post else None],
                                                                               **({"cause": "post_checkpoint_not_after"} if past else {})})
 
-    def approval_time(ap, inv):
+    def approval_time(ap, inv, x=None, e=None):
         """spec 5.10 (v0.3.28): an approval's issued_at places it in its key's interval, and an approval issued after the call
-        it covers did not authorize it: violated (I8). Within the two clocks' bound the order is not established."""
+        it covers did not authorize it: violated (I8). Within the two clocks' bound the order is not established.
+        v0.3.49 (#264, Kai Karlstrom): the same for each effect, x its executed body and e its receipt."""
         if "issued_at" not in ap:
             return
-        a, t = to_time(ap["issued_at"]), to_time(inv["t"])
+        timed = inv if x is None else (e if isinstance(e, dict) else {})
+        what = "the call" if x is None else f"effect {timed.get('id', '?')}"
+        a, t = to_time(ap["issued_at"]), to_time(inv["t"] if x is None else x["t"])
         # one party's two keys can't sign an approval that counts (spec 5.10.1), so the pair is always two parties here
-        oa, oi = operator_of(ap), operator_of(inv)
+        oa, oi = operator_of(ap), operator_of(timed)
         fb = DEFAULT_CLOCK_SKEW if oa is not None and oi is not None and oa != oi else 0
-        skew = clock_skew(ap, fb) + clock_skew(inv, fb)
-        need = skew_reach(ap, inv) if skew > 0 and skew_basis(ap, inv, fb) == "default" else skew
-        _check(ms(a) - ms(need) > ms(t), "violated", "I8", f"approval {ap.get('id')} was issued after the call", blame="agent")
-        _check(need > 0 and ms(a) + ms(need) >= ms(t), "unresolved", "I8", f"approval {ap.get('id')} was issued within {need:g}s of the call, on clocks of "
+        skew = clock_skew(ap, fb) + clock_skew(timed, fb)
+        need = skew_reach(ap, timed) if skew > 0 and skew_basis(ap, timed, fb) == "default" else skew
+        _check(ms(a) - ms(need) > ms(t), "violated", "I8", f"approval {ap.get('id')} was issued after {what}", blame="agent")
+        _check(need > 0 and ms(a) + ms(need) >= ms(t), "unresolved", "I8", f"approval {ap.get('id')} was issued within {need:g}s of {what}, on clocks of "
                "different operators: that it came first is not established", need="ordering", ref=str(ap.get("id")),
-               order=order_of(ap, inv, fb, t, a))
+               order=order_of(ap, timed, fb, t, a))
 
     def approval_window(ap, inv, x, e):
         """spec 5.10 with 5.12.3 (v0.3.42): an approval's nbf and expiry are instants on its key's clock, the call's time a
@@ -2100,10 +2131,10 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
             s_ = 0 if same_operator(ap, timed) else clock_skew(ap, fb) + clock_skew(timed, fb)
             r = skew_reach(ap, timed) if s_ > 0 and skew_basis(ap, timed, fb) == "default" else s_
             _check(exp is not None and ms(t) - ms(r) > ms(exp), "violated", "I8", "approval expired", blame="agent")
-            _check(is_call and nbf is not None and ms(t) + ms(r) < ms(nbf), "violated", "I8", "approval not yet valid", blame="agent")
+            _check(nbf is not None and ms(t) + ms(r) < ms(nbf), "violated", "I8", "approval not yet valid", blame="agent")   # each effect too (v0.3.49, #264)
             if r <= 0:
                 continue
-            edge = (("nbf", nbf) if is_call and nbf is not None and ms(t) - ms(r) < ms(nbf)
+            edge = (("nbf", nbf) if nbf is not None and ms(t) - ms(r) < ms(nbf)
                     else ("expiry", exp) if exp is not None and ms(t) + ms(r) > ms(exp) else None)
             if edge is not None:
                 bands.append((edge, s_, t, timed, fb, "the call" if is_call else f"effect {timed.get('id', '?')}"))
@@ -2828,6 +2859,171 @@ def _patterns(v) -> bool:
     return isinstance(v, list) and bool(v) and all(isinstance(p, str) and p for p in v)
 
 
+# ---------------- spec 5.4.1 (v0.3.51): an organisation's own rule for setting a grant's limits ----------------
+# From Rachel Kimber (Full Circle Impact): individual competence and procedural compliance do not establish organizational
+# governance competence, and accountability lands on the individual. The key set binds an issuance_policy to the key that
+# signs root mandates; the mandate cites the reviews its issuer relied on (reviewed_by). AMEP doesn't judge whether a number
+# is wise, only whether the organisation followed its own signed rule. Kept apart from the rest of the evaluation.
+POLICY_MEMBERS = {"id", "kind", "controller", "reviewers", "rules", "maxima", "proof"}
+POLICY_RULE_TRIGGERS = ("budget_above", "limit_above", "actions", "resources")
+POLICY_RULE_MEMBERS = set(POLICY_RULE_TRIGGERS) | {"reviews", "rationale"}
+HEX64 = re.compile(r"^[0-9a-f]{64}$")
+
+
+def _policy_unit_amount(x) -> bool:
+    if not (isinstance(x, dict) and set(x) == {"unit", "amount"} and isinstance(x["unit"], str) and UNIT.match(x["unit"])):
+        return False
+    try:
+        amount_units(x["amount"], x["unit"])
+    except Malformed:
+        return False
+    return True
+
+
+def issuance_policy_problem(pol) -> str | None:
+    """spec 5.4.1: the form of an issuance_policy. Every member is checked, and an unknown one makes it malformed, since it
+    may be a rule this verifier can't apply."""
+    if not isinstance(pol, dict) or pol.get("kind") != "issuance_policy":
+        return "not an issuance_policy"
+    extra = sorted(k for k in pol if k not in POLICY_MEMBERS)
+    if extra:
+        return f"member not understood ({', '.join(extra)})"
+    if not (isinstance(pol.get("id"), str) and pol["id"] and isinstance(pol.get("controller"), str) and pol["controller"]):
+        return "id and controller must be non-empty strings"
+    rv = pol.get("reviewers", [])
+    if not (isinstance(rv, list) and all(isinstance(x, str) and x for x in rv)):
+        return "reviewers must be a list of identifiers"
+    rules = pol.get("rules", [])
+    if not isinstance(rules, list):
+        return "rules must be a list"
+    for i, r in enumerate(rules):
+        if not isinstance(r, dict) or any(k not in POLICY_RULE_MEMBERS for k in r):
+            return f"rule {i}: not a rule, or a member not understood"
+        if not any(k in r for k in POLICY_RULE_TRIGGERS):
+            return f"rule {i}: names no condition"
+        if "reviews" in r and not (unsigned_integer(r["reviews"]) and r["reviews"] >= 1):
+            return f"rule {i}: reviews must be a whole number of at least 1"
+        if "rationale" in r and r["rationale"] is not True:
+            return f"rule {i}: rationale must be true where given"
+        if "reviews" not in r and "rationale" not in r:
+            return f"rule {i}: requires nothing"
+        if "budget_above" in r and not unsigned_integer(r["budget_above"]):
+            return f"rule {i}: budget_above must be an unsigned integer"
+        if "limit_above" in r and not _policy_unit_amount(r["limit_above"]):
+            return f"rule {i}: limit_above must be {{unit, amount}}"
+        for k in ("actions", "resources"):
+            if k in r and not (isinstance(r[k], list) and r[k] and all(isinstance(x, str) and x for x in r[k])):
+                return f"rule {i}: {k} must be a non-empty list of patterns"
+    mx = pol.get("maxima", {})
+    if not (isinstance(mx, dict) and all(k in ("budget", "limits") for k in mx)):
+        return "maxima must be {budget?, limits?}"
+    if "budget" in mx and not unsigned_integer(mx["budget"]):
+        return "maxima.budget must be an unsigned integer"
+    if "limits" in mx and not (isinstance(mx["limits"], list) and all(_policy_unit_amount(x) for x in mx["limits"])):
+        return "maxima.limits must be a list of {unit, amount}"
+    return None
+
+
+def _patterns_overlap(a: str, b: str) -> bool:
+    """Whether two action or resource patterns can name a common value (a trailing * matches any suffix)."""
+    fa, fb = (a[:-1] if a.endswith("*") else None), (b[:-1] if b.endswith("*") else None)
+    if fa is None and fb is None:
+        return a == b
+    if fa is not None and fb is not None:
+        return fa.startswith(fb) or fb.startswith(fa)
+    return (b.startswith(fa)) if fa is not None else a.startswith(fb)
+
+
+def _grant_limit_amounts(claims, unit):
+    """Every amount a grant's limits state in a unit (per_effect, per_call, per_period), in units of 10^-18."""
+    out = []
+    for lim in claims.get("limits") or []:
+        if isinstance(lim, dict) and lim.get("unit") == unit:
+            for m in ("per_effect", "per_call", "per_period"):
+                if m in lim:
+                    out.append(amount_units(lim[m], unit))
+    return out
+
+
+def _policy_rule_applies(rule, claims, v03) -> bool:
+    if "budget_above" in rule and ("budget" not in claims or claims["budget"] > rule["budget_above"]):
+        return True
+    la = rule.get("limit_above")
+    if la and any(a > amount_units(la["amount"], la["unit"]) for a in _grant_limit_amounts(claims, la["unit"])):
+        return True
+    for k in ("actions", "resources"):
+        if k in rule and any(_patterns_overlap(g, x) for gr in grants_of(claims, v03) for g in gr[k] for x in rule[k]):
+            return True
+    return False
+
+
+def reviewed_digest(m: dict) -> str:
+    """spec 5.4.1: what a review signs: the mandate without proof and without reviewed_by, so the mandate can cite it."""
+    return digest({k: v for k, v in m.items() if k not in ("proof", "reviewed_by")})
+
+
+def _issuance_policy(root, packet, vsig, ctx):
+    """spec 5.4.1 (v0.3.51), checked on the root mandate after 5.4's controller check, in an AMEP 0.3 packet. A breach of
+    the organisation's own signed rule is violated (I1), blamed on the issuer. A policy or review the evidence doesn't show
+    is unresolved (I7), held as pending so a violation shown elsewhere still decides."""
+    k = ctx["key_of_obj"](root)
+    bound = k.get("issuance_policy") if k else None
+    if bound is None:
+        return
+    mid = root["id"]
+
+    def gap(need, why, cause=None):
+        if ctx["pending_status"] is None:
+            ctx["pending_status"] = Stop("unresolved", "I7", f"{mid}: {why}", need=need, ref=mid, cause=cause)
+
+    if not (isinstance(bound, str) and HEX64.match(bound)):
+        return gap("issuance_policy", "the key set binds an issuance policy that is not a digest", "malformed")
+    pol = next((x for x in packet.get("issuance_policies") or [] if isinstance(x, dict) and digest(x) == bound), None)
+    if pol is None:
+        return gap("issuance_policy", "the key set binds an issuance policy the packet doesn't carry", "not_shown")
+    bad = issuance_policy_problem(pol)
+    if bad is not None:
+        return gap("issuance_policy", f"its issuance policy is malformed: {bad}", "malformed")
+    if not (vsig(pol) and ctx["controller_of"](pol) == pol["controller"] == root.get("principal")):
+        return gap("issuance_policy", f"its issuance policy {pol['id']} is not signed by a policy key of {root.get('principal')}", "signature")
+    claims, v03 = root["claims"], ctx["v03"]
+    mx = pol.get("maxima", {})
+    _check("budget" in mx and ("budget" not in claims or claims["budget"] > mx["budget"]), "violated", "I1",
+           f"{mid}: a risk budget of {claims.get('budget', 'unlimited')} is over {pol['id']}'s maximum of {mx.get('budget')}", blame="issuer")
+    for lim in mx.get("limits", []):
+        top = amount_units(lim["amount"], lim["unit"])
+        _check(any(a > top for a in _grant_limit_amounts(claims, lim["unit"])), "violated", "I1",
+               f"{mid}: a limit in {lim['unit']} over {pol['id']}'s maximum of {lim['amount']}", blame="issuer")
+    cited = root.get("reviewed_by", [])
+    if not (isinstance(cited, list) and all(isinstance(x, str) and HEX64.match(x) for x in cited)):
+        raise Stop("unresolved", "I7", f"{mid}: reviewed_by must be a list of review digests", need="well_formed_evidence", ref=mid)
+    signer_ctl, signer_kid = ctx["controller_of"](root), ctx["kid_of"](root)
+    carried = {digest(r): r for r in packet.get("reviews") or [] if isinstance(r, dict)}
+    counted, open_ = [], 0
+    for d in cited:
+        r = carried.get(d)
+        if r is None or not vsig(r):
+            open_ += 1
+            continue
+        ctl = ctx["controller_of"](r)
+        if (r.get("kind") == "review" and r.get("mandate_digest") == reviewed_digest(root) and r.get("policy") == bound
+                and ctl in pol["reviewers"] and ctl not in (signer_ctl, root.get("issuer")) and ctx["kid_of"](r) != signer_kid):
+            counted.append((ctl, isinstance(r.get("rationale_digest"), str) and bool(HEX64.match(r["rationale_digest"]))))
+    for i, rule in enumerate(pol["rules"]):
+        if not _policy_rule_applies(rule, claims, v03):
+            continue
+        n = rule.get("reviews", 0)
+        ok = len({c for c, _ in counted}) >= n and (not rule.get("rationale") or any(rat for _, rat in counted))
+        if ok:
+            continue
+        if open_:
+            return gap("review", f"{pol['id']} rule {i} needs reviews the packet doesn't show verified, and the mandate cites "
+                       f"{open_} it doesn't carry or that don't verify")
+        _check(True, "violated", "I1", f"{mid}: issued against {pol['id']} rule {i}, which requires {n} review(s) by distinct "
+               f"reviewers it names" + (" and a rationale" if rule.get("rationale") else "") +
+               f"; the mandate cites {len({c for c, _ in counted})} that count", blame="issuer")
+
+
 def _closure_and_state_members(inv, chain, ctx) -> bool:
     """spec 5.16 and 10.7.1 (v0.3.26): the grant members `closure` and `state`, and the declaration's `reach`. They are
     AMEP 0.3 members: ignored by a v0.2 verifier they would let a call pass without the closure, or the state, the
@@ -3522,6 +3718,12 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
                    need="well_formed_evidence", ref=n['id'])
             _check("audiences" in n["claims"], "unresolved", "I7", f"{n['id']}: audiences require amep_version 0.3",
                    need="well_formed_evidence", ref=n['id'])
+            # spec 5.10.5 (v0.3.49): approval_order is an AMEP 0.3 member. Ignored, it would read an approval's own date as shown.
+            _check("approval_order" in n["claims"], "unresolved", "I7", f"{n['id']}: approval_order requires amep_version 0.3",
+                   need="well_formed_evidence", ref=n['id'])
+            # spec 5.4.1 (v0.3.51): reviewed_by is an AMEP 0.3 member
+            _check(n.get("kind") == "mandate" and "reviewed_by" in n, "unresolved", "I7", f"{n['id']}: reviewed_by requires amep_version 0.3",
+                   need="well_formed_evidence", ref=n['id'])
         # actor_proof (spec 5.8.4) is an AMEP 0.3 member: ignored, a signature that does not verify would pass unseen.
         _check("actor_proof" in inv, "unresolved", "I7", f"{rid}: actor_proof requires amep_version 0.3",
                need="well_formed_evidence", ref=rid)
@@ -3565,6 +3767,8 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
                 au = n["claims"]["audiences"]
                 _check(not (isinstance(au, list) and au and all(isinstance(p, str) and p for p in au)), "unresolved", "I7",
                        f"{n['id']}: audiences must be a non-empty list of audience patterns", need="well_formed_evidence", ref=n['id'])
+            _check("approval_order" in n["claims"] and n["claims"]["approval_order"] != "witnessed", "unresolved", "I7",
+                   f"{n['id']}: approval_order must be \"witnessed\"", need="well_formed_evidence", ref=n['id'])
             for lim in n["claims"].get("limits", []):
                 unknown = sorted(k for k in lim if k not in LIMIT_MEMBERS and not is_extension_member(k))
                 _check(bool(unknown), "unresolved", "I7", f"{n['id']}: limit member not understood ({', '.join(unknown)})", need="verifier_support", ref=n['id'])
@@ -3600,6 +3804,7 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
         ctl = ctx["controller_of"](chain[0])
         _check(ctl is not None and chain[0].get("principal") != ctl, "violated", "I1",
                f"{chain[0]['id']}: names principal {chain[0].get('principal')}, but is signed by a key of {ctl}", blame="delegator")
+        _issuance_policy(chain[0], packet, vsig, ctx)   # spec 5.4.1 (v0.3.51): the organisation's own rule
     for p, c in zip(chain, chain[1:]):
         ok, why = narrower(c["claims"], p["claims"], ctx["v03"])
         _check(not ok, "violated", "I1", f"{c['id']}: {why}", blame="delegator")
@@ -4559,6 +4764,8 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
             # spec 5.10.3 (v0.3.42): max_total and shown_total
             ctx["mt"] = _approval_totals(appr, chain)
             ctx["approval_time"](appr, inv)
+            for x in bodies.values():   # v0.3.49 (#264, Kai Karlstrom): and each effect it covers
+                ctx["approval_time"](appr, inv, x, ctx["receipt_of"].get(id(x)))
             ctx["approval_withdrawal"](appr, inv, mine)
         # single use first: an approval another call already used is a violation, whatever holds it (spec 5.10)
         for d in bodies:
@@ -4578,6 +4785,19 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
                                and limit_applies(lim, x) for lim in (of_node["claims"].get("limits") or [])),
                        "unresolved", "I7", f"approval {show_id(appr.get('id'))} is conditioned on a total {mt['of']} keeps no per-period limit for "
                        f"(in {mt['unit']}, over {mt['period']}s)", need="approval_total", ref=show_id(appr.get("id")))
+        if ctx["v03"]:
+            # spec 5.10.5 (v0.3.49), O2: a server's record of the approval it saw names another one. Not violated: another digest
+            # can be another approval or the same one signed again.
+            other = next((r for r in stmts + mine if "approval_digest" in r and r["approval_digest"] != digest(appr)), None)
+            _check(other is not None, "unresolved", "I7", f"{show_id(other.get('id')) if other else '-'} records an approval other than "
+                   f"{show_id(appr.get('id'))} (approval_digest)", need="approval", ref=show_id(appr.get("id")))
+            # O1: under a grant that asks for witnessed order, the approver's own issued_at doesn't show the approval came first
+            witnessed = any(n["claims"].get("approval_order") == "witnessed" for n in chain + ([intent] if intent else []))
+            shown = ctx["approval_witnessed"](appr, inv, stmts + mine) if witnessed else True
+            _check(shown is not True, "unresolved", "I7",
+                   f"approval {show_id(appr.get('id'))}: nothing but its approver shows it existed before {rid} ("
+                   + ("its seal states no accuracy, and its key declares none" if shown == "accuracy_unknown" else "approval_order") + ")",
+                   need="proof_of_existence", ref=show_id(appr.get("id")), cause="accuracy_unknown" if shown == "accuracy_unknown" else "approval_order")
         # spec 5.10.4 (v0.3.48), S2 and S3: under an approval that binds the arguments, a call that doesn't show what it sent
         # can't be shown covered, and nothing shows it isn't. After every check that decides violated. Where the arguments
         # hold numbers outside the I-JSON range, the host carries args_unbound instead, and the gap says so.

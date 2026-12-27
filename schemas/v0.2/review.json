@@ -1,0 +1,47 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://amep.example/schemas/v0.2/review.json",
+ "title": "review",
+ "description": "A reviewer's signed review of a mandate's parameters under an issuance policy (spec 5.4.1, v0.3.51). Signed by role reviewer.",
+ "type": "object",
+ "required": [
+  "kind",
+  "id",
+  "mandate_digest",
+  "policy"
+ ],
+ "properties": {
+  "kind": {
+   "const": "review"
+  },
+  "id": {
+   "$ref": "common.json#/$defs/ref"
+  },
+  "mandate_digest": {
+   "description": "Digest of the mandate without proof and reviewed_by.",
+   "type": "string",
+   "pattern": "^[0-9a-f]{64}$"
+  },
+  "policy": {
+   "description": "Digest of the issuance policy.",
+   "type": "string",
+   "pattern": "^[0-9a-f]{64}$"
+  },
+  "rationale_digest": {
+   "description": "Digest of the reviewer's written rationale.",
+   "type": "string",
+   "pattern": "^[0-9a-f]{64}$"
+  },
+  "t": {
+   "$ref": "common.json#/$defs/time"
+  },
+  "proof": {
+   "$ref": "common.json#/$defs/proof"
+  }
+ },
+ "patternProperties": {
+  "^x-": {},
+  "\\.": {}
+ },
+ "additionalProperties": false
+}

@@ -1,7 +1,7 @@
 {
  "format": "amep-ap2-verdicts-1",
  "verifier": "AMEP ap2 profile (packages/conformance/src/profiles/ap2.mjs) with @stafordtituss/amep from this repository",
- "note": "One entry per bundle. 'ap2_checks_failed' lists AP2 artifact checks that failed; 'payments' gives AMEP's result per payment, in order, evaluated in the order of their signed times with verifier state carried (spec 10.7), payments signed at the same second together (v0.3.50). Gaps name the missing record.",
+ "note": "One entry per bundle. 'ap2_checks_failed' lists AP2 artifact checks that failed; 'payments' gives AMEP's result per payment, in order, evaluated in the order of their signed times with verifier state carried (spec 10.7), payments signed at the same second together (v0.3.54). Gaps name the missing record.",
  "families": {
   "sdk-checkout": {
    "fixture": "packages/conformance/test/fixtures/ap2/sdk-bundles-v2.json",

@@ -19,7 +19,7 @@ Processors return signed receipts.
 | Payment receipt `Error` | A `not_executed` call statement by the processor |
 | No receipt, or one bound to another mandate | Nothing: the payment stays `unresolved`, and its reserve is held |
 
-Payments are evaluated as they settle, with verifier state carried between packets. So an earlier payment counts toward the budget, and an unknown one is held. *(v0.3.50)* Which payment is earlier comes from the closed mandates' signed times, never from the order of the chains in the file, which nobody signed. Payments signed at the same second are one packet, so a budget crossed only by counting one of them first leaves both `unresolved` (I2), need `ordering`: `sdk-budget` in both SDK families, where the two payments carry one `iat`. Until v0.3.50 the first chain in the file was `preserved` and the second `violated`, and swapping them swapped the results. Asked by lifst-coder (ap2-evidence, stafordtituss/amep#255).
+Payments are evaluated as they settle, with verifier state carried between packets. So an earlier payment counts toward the budget, and an unknown one is held. *(v0.3.54)* Which payment is earlier comes from the closed mandates' signed times, never from the order of the chains in the file, which nobody signed. Payments signed at the same second are one packet, so a budget crossed only by counting one of them first leaves both `unresolved` (I2), need `ordering`: `sdk-budget` in both SDK families, where the two payments carry one `iat`. Until then the first chain in the file was `preserved` and the second `violated`, and swapping them swapped the results. Asked by lifst-coder (ap2-evidence, stafordtituss/amep#255).
 
 ## Results
 
@@ -183,6 +183,62 @@ Conversion is where two checkers start disagreeing about what a value meant. A J
 - The payee on chain is checked only where the mandate names it as a CAIP-10 account on the settlement's network.
 - Fee recipients are those the processor's signed allocation declares. A processor that declares a stranger as a fee recipient makes that edge part of the gross. The mandate authorizes the gross, fees included, so this is caught only where the gross departs, or where the receipt's split or allocation contradicts the chain.
 - The settlement reader is trusted for which transaction it read; the profile decodes the logs, it doesn't fetch them.
+
+### Profile version 2: grades that say what they rest on
+
+From the next round on #424: VoiceScapee (8043942273, 8048200507), babyblueviper1 (8044678405), and ofraMesseJ's questions on scale and on one settlement claimed twice. The expected results were committed first. Every row above keeps its reading. Only their CAIP-19 amounts gained `decimals`, which version 2 requires, so `amount-bundles.json` was regenerated.
+
+**The grade carries its basis and its mode.** Every payment's amount result prints `amount_basis`, `mode` (`default` or `strict`) and `profile` inside the result itself, and so does the strict result in `verdicts-amount.json`. A defaulted closed-mandate amount can therefore never print the same `preserved` as a chain-observed one, and two readers who chose different modes can see why they differ. `amount_grade_of` gives basis, mode and profile for every payment in the two pinned files, which keep every byte.
+
+**The profile version prints beside the field names.** `settled_amount`, `settlement_ref` and `allocation` are this profile's names until AP2 picks its own. `verdicts-amount.json` prints `profile: "amep-ap2-settlement/2"` and `fields` beside them, and every amount result names the profile. A later rename, or a name changing meaning, is a new version, never the same names read differently. Version 1 was #266.
+
+**Two evidence grades for a settlement observation, and the scheme beside it.** babyblueviper1 asked whether an observation must carry the logs, or could carry decoded edges plus `tx_hash`. VoiceScapee answered: both load, never at the same grade.
+
+| `observation.grade` | What the observation is | Default | Strict |
+|---|---|---|---|
+| `logs_carried` | the transaction's logs; the profile decodes them itself | counts | counts |
+| `edges_decoder_trusted` | decoded edges and `tx_hash`, from a signer that isn't the processor; the verifier trusts its decoding | counts | `unresolved`, need `settlement_reread` |
+| `edges_reread` | the same, and the verifying side recorded its own re-read of the transaction with the same edges; the result names who re-read and when | counts | counts |
+| `edges_contradicted` | the verifying side's re-read found other edges | `unresolved` | `unresolved` |
+| `processor_signed` | signed by the processor's key: a settlement needs a signer that isn't the processor | `unresolved` | `unresolved` |
+| `scheme_unknown` | a signature scheme nobody defined | `unresolved` | `unresolved` |
+| `scheme_unsupported` | a known scheme this verifier doesn't check | `unresolved` | `unresolved` |
+
+- **Re-reads** are the verifier's own records (`verifier_rereads` in a bundle: `{ network, tx_hash, by, at, edges }`), not evidence from the parties.
+- **The signature scheme** prints, versioned, beside every observation: `jws-ES256/1` is checked; `nostr-bip340/1` is known but not checked; anything else is unknown. An unknown or unchecked scheme is never passed, and never read as unreadable-but-fine.
+- **BIP-340 isn't checked yet.** babyblueviper1's signed observation of the real transaction, [exhibit3_settled_receipt.json](https://github.com/babyblueviper1/invinoveritas/blob/ea7bb174cb721f8fce7ad74256249dbbe9dfb56a/examples/payment-receipt/exhibit3_settled_receipt.json), is a Nostr event signed with BIP-340 over secp256k1, carrying the decoded values rather than the logs. This repository has no BIP-340 implementation among its dependencies, and a signature check is no place for hand-rolled curve arithmetic. So the `obs-exhibit3-bip340` row is **synthetic**, in exhibit3's shape, and reads `scheme_unsupported`. **Open question:** checking BIP-340 would need a vetted library such as `@noble/curves`. That's the maintainer's call, and once it's added, exhibit3 loads as `edges_decoder_trusted`.
+
+**Scale (ofraMesseJ).** An integer means nothing without its exponent: `1000000` is 1.00 USDC at 6 decimals and 0.000000000001 ETH at 18. Two verifiers that assume different exponents agree on the digits and disagree on the money. So in version 2:
+- an ISO 4217 currency takes its exponent from the profile's pinned table (`iso4217-exponents/amep-ap2-settlement-2`); a `decimals` stated beside it must agree;
+- a CAIP-19 asset has no such registry, so every amount in one (mandate `payment_amount`, `amount_range`, receipt `settled_amount`) MUST carry `decimals`;
+- missing, or disagreeing between the mandate and the receipt, the amount is unreadable: `unresolved` (I7), `amount_gap` `interpretable_amount`. A mandate without them doesn't map at all (`root_mandate`).
+
+Comparison stays in atomic units, so the exponent is never used to convert. It is checked so that both parties provably meant the same amount. A changed exponent in the table is a new profile version.
+
+**One settlement claimed twice (ofraMesseJ).** This is the mirror of one payment charged twice: one transaction cited by several payments. A batch can pay several payments in one transaction, so sharing a transaction isn't wrong in itself. What matters is whether the transaction covers every claim on it.
+- **Order.** Claims on one transaction, to one payee, are served in the order of the processor's signed receipt times, never the order a bundle lists them in (spec 10.2.1).
+- **A claim the settlement no longer covers** gets what's left as its settlement value. Core reads the departure as `violated` (I2), server (spec 5.8.5): the processor signed a settlement it had already used.
+- **Unordered claims.** Where the transaction doesn't cover every claim and two claims carry the same receipt time, which one it paid isn't established: all of them are `unresolved`, `amount_gap` `settlement_reused`.
+- **A batch that covers every claim** reads `preserved` for each.
+- **The output.** Each payment prints `settlement_share` (claimants, order, total, share).
+- **Consistency.** This matches the queued rule that maps AP2's `transaction_id` to AMEP's `operation`: one consent can't take effect twice, and one settlement can't pay twice.
+
+| Row | Default | Strict | Notes |
+|---|---|---|---|
+| `obs-edges-decoder-trusted` | `preserved`, settlement | `unresolved`, `settlement_reread` | grade `edges_decoder_trusted` |
+| `obs-edges-reread` | `preserved` | `preserved` | grade `edges_reread`, names who and when |
+| `obs-edges-reread-contradicts` | `unresolved`, settlement | same | grade `edges_contradicted` |
+| `obs-signed-by-processor` | `unresolved`, settlement | same | grade `processor_signed` |
+| `obs-scheme-unknown` | `unresolved`, settlement | same | `x-example-sig/1` |
+| `obs-exhibit3-bip340` (synthetic) | `unresolved`, settlement | same | `nostr-bip340/1`, unsupported |
+| `scale-asset-no-decimals` | `unresolved`, interpretable_amount | same | |
+| `scale-asset-decimals-disagree` | `unresolved`, interpretable_amount | same | 18 against 6 |
+| `scale-iso-decimals-agree` | `preserved` | `preserved` | USD, 2 |
+| `scale-iso-decimals-disagree` | `unresolved`, interpretable_amount | same | USD, 3 |
+| `scale-mandate-asset-no-decimals` | `unresolved` (I7), root_mandate | same | |
+| `reuse-one-settlement-two-payments` | `preserved`, then `violated` (I2), server | same | 1.00 moved once, two claims |
+| `reuse-batched` (synthetic) | `preserved`, `preserved` | same | 2.00 moved, two claims of 1.00 |
+| `reuse-unordered` | `unresolved`, `unresolved` | same | same receipt time, `settlement_reused` |
 
 ## The receipt reference form (AP2 #405)
 
