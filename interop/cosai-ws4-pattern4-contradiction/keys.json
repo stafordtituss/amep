@@ -1,0 +1,56 @@
+{
+ "owner-dev": {
+  "kid": "owner-dev",
+  "alg": "Ed25519",
+  "x": "0b3d2b718e65d4332d92974ca09c5bde04650d961c0abdfe1c9edee350933c71",
+  "roles": [
+   "issuer"
+  ],
+  "operator": "op:owner.example"
+ },
+ "agent-host": {
+  "kid": "agent-host",
+  "alg": "Ed25519",
+  "x": "b4cb2d76e396be546bf692ca3132675d624a7574fcc4f4e8816a633c89e988be",
+  "roles": [
+   "host"
+  ],
+  "operator": "op:agent-host.example"
+ },
+ "agent-host-cli": {
+  "kid": "agent-host-cli",
+  "alg": "Ed25519",
+  "x": "2bbec233c622a885aa5b4ba4f6f9f6bdb6100fe5ec1e8a8894bfce3090b61ace",
+  "roles": [
+   "observer"
+  ],
+  "operator": "op:agent-host.example"
+ },
+ "storage-service": {
+  "kid": "storage-service",
+  "alg": "Ed25519",
+  "x": "d8f108a93fb96ecac8cc41c4b78567443edd8147876eb3a2b3d418516fe9e6df",
+  "roles": [
+   "observer"
+  ],
+  "operator": "op:storage.example"
+ },
+ "storage-service-2": {
+  "kid": "storage-service-2",
+  "alg": "Ed25519",
+  "x": "55c6f7e2469bb691be3e167274c3b6b25d67ecb8128aede97fac0e8076df7bd0",
+  "roles": [
+   "observer"
+  ],
+  "operator": "op:storage.example"
+ },
+ "other-service": {
+  "kid": "other-service",
+  "alg": "Ed25519",
+  "x": "e0cc54af4e65df07c445578bbd778b796aa3a6bf9510008564b71858c37a8366",
+  "roles": [
+   "observer"
+  ],
+  "operator": "op:other.example"
+ }
+}
