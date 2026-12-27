@@ -13,6 +13,29 @@ From google-agentic-commerce/AP2#424. Thanks to babyblueviper1 (Federico Blanco 
 - **CI.** The exam in both languages, and 607 mutated cases on which JavaScript and Python must agree (`tools/scheme_check.py`). The AP2 columns and COMPARISON.md are now checked in CI too.
 - **Readings.** `obs-exhibit3-real` (new): babyblueviper1's real exhibit3, `edges_decoder_trusted`, `preserved` by default and `unresolved` (`settlement_reread`) under strict. `obs-exhibit3-altered` (new): the same event with its amount changed, `unverified`. The synthetic `obs-exhibit3-bip340` row is now really checked: still `unresolved`, settlement, but its grade reads `unverified` instead of `scheme_unsupported`. No other row moves. `verdicts.json`, `verdicts-checkout.json` and `verdicts-reference.json` keep every byte; `amount-bundles.json` gains the two rows and the trusted key, and keeps the bytes of every row it had.
 
+## 0.3.10 (prepared, not yet published)
+
+`amep-protocol` 0.3.10 on PyPI and `@stafordtituss/amep` 0.3.10 on npm, with suite v0.3.51: 994 core vectors (248 positive, 746 must-reject), 16 approval-path vectors and 27 delegation-continuity vectors (2 of them in `from-the-model/`), 1037 in all, plus eleven cross-packet sequences (28 steps). Both packages agree with every expected result, and so do both reference verifiers. 0.3.9 shipped suite v0.3.24, so this release carries suites v0.3.25 to v0.3.51 (v0.3.50 is a separate change, not in this release); each has its own entry below.
+
+Prepared so that outside readers can reproduce the W3C delegation-continuity folder (w3c-cg/agent-identity#8, 34 vectors) against a released verifier. The outside-party run by Muntaser Syed and Marius Silaghi (Florida Tech), and Kai Karlstrom's comparison of AMEP revisions, found three things against 0.3.9:
+- **`check-suite` skipped `from-the-model/`**, so 0.3.9 counted 32 of the folder's 34. Fixed here: every subfolder is read and named in the count (stafordtituss/amep#273, entry below).
+- **0.3.9 returned `unresolved` (I6) for `revoked-after-commit-log-order`**, whose expected result is `preserved`. The expected result is right. Since suite v0.3.33 (spec 5.12.7, "What a citation shows"), an effect receipt from outside the call's side, shown included in a verified, witnessed checkpoint below the revocation's index, places the effect first. 0.3.9 predates that and ordered a revocation only against the checkpoints the call and its effect cite. No change was needed on `main`: both packages return `preserved` there, and with that checkpoint below its witness quorum, `unresolved` (I6), need `ordering`.
+- **Two of the folder's blame pins were stale** after stafordtituss/amep#187 (suite v0.3.35, below). They're updated on the folder's branch.
+
+With 0.3.10, `check-suite` on that folder reports 34/34 `(positive 8, must-reject 24, from-the-model 2)` in both packages, and the two give the same outcome, invariant, blame, need and basis for all 34.
+
+**Readings that change from 0.3.9.** Most of what's new is new rules for evidence 0.3.9 ignored, but some results change:
+- **Blame (suite v0.3.35, #187):** where the call came before a revocation and only the effect after it, blame moves from `agent` to `server`. No outcome or deciding invariant changes.
+- **What a citation shows (suite v0.3.33):** a revocation, or an approval's withdrawal, logged at or above the checkpoint an effect receipt cited moves from `preserved` to `unresolved` (I6, or I8), unless the effect's own receipt is logged before it or the grant sets `trust_post_view`.
+- **Approval arguments (suite v0.3.48):** an approval with `args_digest` now binds the call's arguments, so an edited body under it is `violated` (I8), where 0.3.9 ignored the member and read `preserved`.
+- **An organisation's own issuance policy (suite v0.3.51, spec 5.4.1):** a key that signs root mandates may bind an `issuance_policy`; a mandate that crosses one of its thresholds without the reviews it requires, or exceeds a hard maximum, is `violated` (I1), blamed on the new value `issuer`. A consumer outside this repository that lists blame values needs `issuer`. Only packets whose key set binds a policy are affected.
+- **Approval order (suite v0.3.49, #264):** an approval's `issued_at` and `nbf` are now compared with each effect, not only the call, so an independent receipt of an effect before the approval is `violated` (I8) or, within the clock bound, `unresolved`; and a grant can ask for an approval's order to be shown by someone other than the approver (spec 5.10.5).
+- **Chain links (suite v0.3.46):** a root mandate signed by a key whose controller isn't its principal is `violated` (I1), and a wrong `parent_digest` is `unresolved` (I7).
+- **Malformed input (suites v0.3.38 to v0.3.41):** claim members of the wrong form, depths that aren't unsigned integers and empty audiences lists are malformed (`unresolved`, I7); each entry says what 0.3.9 did with them.
+- **Results gain members:** `basis` and `with_notice` (v0.3.25), `blame_ref` (v0.3.32), and gap `cause` values.
+
+`--check` and `check-suite` also compare `need` where a vector pins it (entry below).
+
 ## AP2 profile, settlement-amount version 2: grades that say what they rest on (unreleased, no suite change)
 
 From google-agentic-commerce/AP2#424. Thanks to VoiceScapee, who pinned that the grade carries its basis and mode, that the profile version prints beside the field names, and that logs and decoded edges are two evidence grades with a re-read to upgrade one. Thanks to babyblueviper1, who asked whether an observation must carry the logs and pointed at exhibit3, a signed observation of the same transaction. Thanks to ofraMesseJ, for the scale question and for one settlement claimed twice. The expected results were committed first.
