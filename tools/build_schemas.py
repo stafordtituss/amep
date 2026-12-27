@@ -76,7 +76,8 @@ schemas["common"] = {
                                   "depth": {"type": "integer", "minimum": 0}, "budget": {"type": "integer", "minimum": 0},
                                   "limits": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/limit"}},
                                   "audiences": {"description": "Services the authority may be exercised at; absent means any (spec 5.3, v0.3.2).",
-                                                "type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}}}},
+                                                "type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+                                  "epoch_bound": {"description": "Approvals under this grant must say the epoch they were given in (spec 5.12.13, v0.3.51).", "type": "boolean"}}},
         "declared": {"type": "object", "required": ["action", "resource", "effect"], "additionalProperties": False,
                      "properties": {"action": {"type": "string"}, "resource": {"type": "string"}, "effect": {"$ref": "#/$defs/effect_class"},
                                     "scope": {"description": "For a call whose effects are not known in advance: the actions and resources its effects may have (spec 5.8, v0.3.3).",
@@ -255,6 +256,7 @@ schemas["approval"] = obj("approval", "ApprovalBinding (spec 5.10). Signed by ro
     "spent_at": {"description": "When the single-use approval is spent (spec 5.10, v0.3.21): on execution (the default) or on dispatch.", "enum": ["execution", "dispatch"]},
     "issued_at": {"description": "The approver's claimed time of signing (spec 5.10, v0.3.28): places the approval in its key's interval.", "$ref": C + "time"},
     "args_digest": {"description": "The arguments the approval covers (spec 5.10.4, v0.3.48): it covers a call only if the invocation carries the same args_digest.", "type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "epoch": {"description": "The epoch of its grant the approval was given in (spec 5.12.13, v0.3.51): it doesn't cover a call after the grant moved to a later one.", "type": "integer", "minimum": 0},
     "revocation": {"description": "Who may withdraw this approval, and the revocation log its withdrawals are ordered by (spec 5.10.2, v0.3.28).", "type": "object",
                    "additionalProperties": False, "minProperties": 1, "properties": {"log": {"type": "string", "minLength": 1}, "max_lag": {"type": "integer", "minimum": 0},
                    "trust_post_view": {"type": "boolean"},
@@ -291,6 +293,9 @@ schemas["status"] = obj("status", "Revocation status assertion (spec 5.12). Sign
     "lookup": {"description": "answered, or a signed account of a lookup that gave no answer or was never made (spec 5.12.6, v0.3.24).", "enum": ["answered", "unavailable", "not_attempted"]},
     "retry_after": {"description": "When an unavailable lookup can be retried (spec 5.12.6, v0.3.24).", "$ref": C + "time"},
     "source": {"description": "Where the answer came from: a live cache, a signed statement, or a transparency log (spec 5.12.12, v0.3.33).", "enum": ["cache", "statement", "log"]},
+    "state": {"description": "The grant's state (spec 5.12.13, v0.3.51): active, suspended (from since, until a later active status) or revoked.", "enum": ["active", "suspended", "revoked"]},
+    "epoch": {"description": "The grant's epoch (spec 5.12.13, v0.3.51): never decreasing in one signer's statuses for one grant.", "type": "integer", "minimum": 0},
+    "since": {"description": "When the state or the epoch began (spec 5.12.13, v0.3.51); required on a suspension.", "$ref": C + "time"},
     "signer": {"description": "The group that signs this record as a body, with proofs (spec 12.5.2, v0.3.23).", "type": "string"},
     "proofs": {"description": "A proof set: one version-2 proof per member of the signer group (spec 12.5.2, v0.3.23).", "type": "array", "minItems": 1, "items": ref("proof")}, "proof": ref("proof")}, "status")
 schemas["decision"] = obj("decision", "ContinuityDecision (spec 5.13). Signed by role host.", ["invocation", "outcome", "phase"], {

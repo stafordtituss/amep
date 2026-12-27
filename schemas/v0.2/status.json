@@ -59,6 +59,23 @@
     "log"
    ]
   },
+  "state": {
+   "description": "The grant's state (spec 5.12.13, v0.3.51): active, suspended (from since, until a later active status) or revoked.",
+   "enum": [
+    "active",
+    "suspended",
+    "revoked"
+   ]
+  },
+  "epoch": {
+   "description": "The grant's epoch (spec 5.12.13, v0.3.51): never decreasing in one signer's statuses for one grant.",
+   "type": "integer",
+   "minimum": 0
+  },
+  "since": {
+   "description": "When the state or the epoch began (spec 5.12.13, v0.3.51); required on a suspension.",
+   "$ref": "common.json#/$defs/time"
+  },
   "signer": {
    "description": "The group that signs this record as a body, with proofs (spec 12.5.2, v0.3.23).",
    "type": "string"

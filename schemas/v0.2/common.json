@@ -314,6 +314,10 @@
       "type": "string",
       "minLength": 1
      }
+    },
+    "epoch_bound": {
+     "description": "Approvals under this grant must say the epoch they were given in (spec 5.12.13, v0.3.51).",
+     "type": "boolean"
     }
    }
   },
