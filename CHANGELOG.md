@@ -3,6 +3,15 @@
 Specification drafts, conformance-suite versions and package versions are listed together. Package versions follow PEP 440 (Python) and SemVer (npm).
 
 
+## `check-suite` counts every subfolder (unreleased, packages only)
+
+From the outside-party run of the W3C delegation-continuity folder by Muntaser Syed and Marius Silaghi (Florida Tech), and Kai Karlstrom's follow-up, on w3c-cg/agent-identity#8. The packages' `check-suite` read only `positive/` and `must-reject/`, so the two vectors in that folder's `from-the-model/` were never run and never counted: 0.3.9 reported 31/32 where the folder has 34. The reference verifiers (`verifier/python --check`, `verifier/typescript`) already read `from-the-model/`; the packages didn't.
+
+- **`amep-protocol check-suite DIR`** (both packages) now reads every subfolder of DIR, `positive/` and `must-reject/` first, and prints the count per folder beside the total: `34/34 vectors (positive 8, must-reject 24, from-the-model 2)`. A JSON file that isn't a single-packet vector (`vectors/sequences/`, for one) is listed as not read, not skipped in silence. A vector with no `expect` fails.
+- **Tests:** two per package, committed first and failing before the change: a suite with a `from-the-model/` folder is counted 3/3 with its folders named, and a failing vector there fails the suite.
+- **No vector, outcome or core source changes.** On main, the core suite stays 949/949 in both packages, with `sequences/operation-state.json` now listed as not read.
+
+
 ## AP2 profile: the receipt says which reference form it uses (unreleased, no suite change)
 
 From google-agentic-commerce/AP2#405. Thanks to VoiceScapee, who pinned that a receipt should name its reference form rather than leave a verifier to try both, and set out the six rows, with the tag's place inside the signed payload and the untagged-matching-neither case. Thanks also to taheri-h, for the downgrade surface a third form would open and for the label `legacy_untagged`. The expected results were committed first.
