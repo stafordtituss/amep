@@ -3,6 +3,78 @@
 Specification drafts, conformance-suite versions and package versions are listed together. Package versions follow PEP 440 (Python) and SemVer (npm).
 
 
+## approval_args: argument binding that fails closed in older verifiers (suite v0.3.54, unreleased)
+
+From Sokos Lee (SendGuard) on #238: a verifier built before v0.3.48 ignores an approval's `args_digest` and reads S02 as `preserved`, and `crit` doesn't help, because older verifiers ignore it too. The expected results were committed first, in `interop/approval-args-bound`.
+
+- **Spec 5.10.6 (new).** A grant claim member `approval_args: "bound"`, strictest over the chain. Under it an approval without `args_digest` doesn't cover the call: `unresolved` (I7), need `args_digest`, `ref` the approval, cause `approval_unbound`. Not `violated`, because such an approval doesn't say the arguments differ, only that it binds none. 5.10.4 applies unchanged under it (S02 stays `violated` (I8), agent). Every verifier before v0.3.54 already fails closed on the member in an AMEP 0.3 packet (Section 16, `verifier_support`). In an unversioned packet, or with another value, it is malformed.
+- **Relying parties** can also check which verifier build a verdict record names.
+- **Both packages and both reference verifiers**, schemas and CDDL.
+- **Suite v0.3.54:** 1033 core vectors (255 positive, 778 must-reject), 8 new (`approval-args-bound--*`). No existing outcome, invariant, blame, gap or reason changes.
+- **Thanks** to Sokos Lee.
+
+## Narrowing a live grant without reissuing it (suite v0.3.53, unreleased)
+
+From Jon Odalen (Weaveframe): a controller cuts a limit by email, the grant isn't reissued, and a call inside the old limit still reads `preserved`. Appendix E.15 listed narrowing a live hop as open; the only signed way was to revoke and reissue (5.12.10), reissuing every hop below. The expected results were committed first, in `interop/narrowing-live-grant`.
+
+- **Spec 5.12.13 (new), fix A.** An `attenuation` (packet member `attenuations`) is a signed partial revocation: a hop, a time and claims ⊑ the hop's, signed by a party with standing to revoke it. An action outside its claims is judged as if the hop were revoked at that time, with everything that orders a revocation (two clocks, time evidence, window, named time bounds): clearly after it `violated` (I6), within the bound `unresolved` (I6), need `ordering`. The hops below inherit it, with no reissue. One that would widen, or sets a budget or a period limit, is malformed (spent amounts have no defined accounting under a cut, E.15). A status may list the digests of its target's attenuations, and one it lists that the packet doesn't carry is `unresolved` (I7), need `attenuation`.
+- **What it can't show:** a cut nobody signed. That's the job of a live check of the authority in force at the call, like Weaveframe's real-time approach, now said in the spec and in `LIMITS.md`.
+- **Both packages and both reference verifiers**, schemas and CDDL.
+- **Suite v0.3.53:** 1025 core vectors (253 positive, 772 must-reject), 16 new (`attenuation--*`). No existing outcome, invariant, blame, gap or reason changes.
+- **Thanks** to Jon Odalen (Weaveframe).
+
+## One id, one signer, two contents (suite v0.3.52, unreleased)
+
+A key that signs two different records under one id contradicts itself. AMEP read that as the signer's contradiction for two calls at one session position and two states at one height, but elsewhere it was a malformed packet, or for withdrawals not noticed at all. The expected results were committed first, in `interop/one-id-one-signer`.
+
+- **Spec 5.2.1 (new), fix W.** In an AMEP 0.3 packet, two verified records with one id, signed by one key, with different content: `violated` (I7), blamed on the signer (`issuer`, `delegator`, `host`, `server`, `approver` or `forwarder`, by kind). From Oleg Frolenko's Sanction Gate packets (math-r-association/sanction-gate @27cc950, `a2-withdrawn` then `a6-ordering-unknown`): two withdrawals with the same id, target and key at 120 and 199, where 5.10.2 rule 7 silently kept the earliest. And from Takao Sato (VATE) on #199: one gate's two receipts under one id were only a malformed packet, which let the assembler drop one.
+- **Across packets:** verifier state now keeps each carried withdrawal's `digest`, so the same contradiction split over two packets is caught. A state written before v0.3.52 has no digest, and rule 7 applies as before.
+- **Unchanged:** distinct ids keep rule 7, one id under two keys keeps rule 7, the same record twice and other duplicates stay as they were, and unversioned packets are unchanged.
+- **Blame value `approver`:** new. As for `issuer` (v0.3.51), every consumer in this repository passes blame through as a string.
+- **Both packages and both reference verifiers**, and the CDDL for the state entry.
+- **Suite v0.3.52:** 1009 core vectors (248 positive, 761 must-reject), 15 new (`one-id--one-signer--*`), all must-reject. No existing outcome, invariant, blame, gap or reason changes.
+- **Thanks** to Oleg Frolenko (Sanction Gate) and Takao Sato (VATE).
+
+## 0.3.10 (prepared, not yet published)
+
+`amep-protocol` 0.3.10 on PyPI and `@stafordtituss/amep` 0.3.10 on npm, with suite v0.3.51: 994 core vectors (248 positive, 746 must-reject), 16 approval-path vectors and 27 delegation-continuity vectors (2 of them in `from-the-model/`), 1037 in all, plus eleven cross-packet sequences (28 steps). Both packages agree with every expected result, and so do both reference verifiers. 0.3.9 shipped suite v0.3.24, so this release carries suites v0.3.25 to v0.3.51 (v0.3.50 is a separate change, not in this release); each has its own entry below.
+
+Prepared so that outside readers can reproduce the W3C delegation-continuity folder (w3c-cg/agent-identity#8, 34 vectors) against a released verifier. The outside-party run by Muntaser Syed and Marius Silaghi (Florida Tech), and Kai Karlstrom's comparison of AMEP revisions, found three things against 0.3.9:
+- **`check-suite` skipped `from-the-model/`**, so 0.3.9 counted 32 of the folder's 34. Fixed here: every subfolder is read and named in the count (stafordtituss/amep#273, entry below).
+- **0.3.9 returned `unresolved` (I6) for `revoked-after-commit-log-order`**, whose expected result is `preserved`. The expected result is right. Since suite v0.3.33 (spec 5.12.7, "What a citation shows"), an effect receipt from outside the call's side, shown included in a verified, witnessed checkpoint below the revocation's index, places the effect first. 0.3.9 predates that and ordered a revocation only against the checkpoints the call and its effect cite. No change was needed on `main`: both packages return `preserved` there, and with that checkpoint below its witness quorum, `unresolved` (I6), need `ordering`.
+- **Two of the folder's blame pins were stale** after stafordtituss/amep#187 (suite v0.3.35, below). They're updated on the folder's branch.
+
+With 0.3.10, `check-suite` on that folder reports 34/34 `(positive 8, must-reject 24, from-the-model 2)` in both packages, and the two give the same outcome, invariant, blame, need and basis for all 34.
+
+**Readings that change from 0.3.9.** Most of what's new is new rules for evidence 0.3.9 ignored, but some results change:
+- **Blame (suite v0.3.35, #187):** where the call came before a revocation and only the effect after it, blame moves from `agent` to `server`. No outcome or deciding invariant changes.
+- **What a citation shows (suite v0.3.33):** a revocation, or an approval's withdrawal, logged at or above the checkpoint an effect receipt cited moves from `preserved` to `unresolved` (I6, or I8), unless the effect's own receipt is logged before it or the grant sets `trust_post_view`.
+- **Approval arguments (suite v0.3.48):** an approval with `args_digest` now binds the call's arguments, so an edited body under it is `violated` (I8), where 0.3.9 ignored the member and read `preserved`.
+- **An organisation's own issuance policy (suite v0.3.51, spec 5.4.1):** a key that signs root mandates may bind an `issuance_policy`; a mandate that crosses one of its thresholds without the reviews it requires, or exceeds a hard maximum, is `violated` (I1), blamed on the new value `issuer`. A consumer outside this repository that lists blame values needs `issuer`. Only packets whose key set binds a policy are affected.
+- **Approval order (suite v0.3.49, #264):** an approval's `issued_at` and `nbf` are now compared with each effect, not only the call, so an independent receipt of an effect before the approval is `violated` (I8) or, within the clock bound, `unresolved`; and a grant can ask for an approval's order to be shown by someone other than the approver (spec 5.10.5).
+- **Chain links (suite v0.3.46):** a root mandate signed by a key whose controller isn't its principal is `violated` (I1), and a wrong `parent_digest` is `unresolved` (I7).
+- **Malformed input (suites v0.3.38 to v0.3.41):** claim members of the wrong form, depths that aren't unsigned integers and empty audiences lists are malformed (`unresolved`, I7); each entry says what 0.3.9 did with them.
+- **Results gain members:** `basis` and `with_notice` (v0.3.25), `blame_ref` (v0.3.32), and gap `cause` values.
+
+`--check` and `check-suite` also compare `need` where a vector pins it (entry below).
+
+## AP2 profile, settlement-amount version 2: grades that say what they rest on (unreleased, no suite change)
+
+From google-agentic-commerce/AP2#424. Thanks to VoiceScapee, who pinned that the grade carries its basis and mode, that the profile version prints beside the field names, and that logs and decoded edges are two evidence grades with a re-read to upgrade one. Thanks to babyblueviper1, who asked whether an observation must carry the logs and pointed at exhibit3, a signed observation of the same transaction. Thanks to ofraMesseJ, for the scale question and for one settlement claimed twice. The expected results were committed first.
+
+- **Basis, mode and profile in every amount result.** `mode` (default or strict) and `profile` (`amep-ap2-settlement/2`) print beside `amount_basis`, in the strict result too. `verdicts-amount.json` names the profile, the field names and the ISO table. `amount_grade_of` covers the pinned files.
+- **Observation grades:**
+  - `logs_carried`;
+  - `edges_decoder_trusted`, which counts only by default;
+  - `edges_reread`, naming who re-read and when;
+  - `edges_contradicted`, `processor_signed`, `scheme_unknown` and `scheme_unsupported`, all `unresolved`.
+  The signature scheme prints beside each observation. BIP-340 (`nostr-bip340/1`) is known but not checked: no vetted implementation is among this repository's dependencies, and adding one is left to the maintainer.
+- **Scale.** ISO 4217 exponents come from a table pinned to the profile version. Every CAIP-19 amount carries `decimals`; one missing, or disagreeing between mandate and receipt, is unreadable.
+- **Settlement reuse.** Claims on one transaction are served in the order of the processor's receipt times. A claim it no longer covers is `violated` (I2), server. Claims it can't order are `unresolved`. A batch that covers every claim is `preserved`.
+- **Readings:** none of the 31 existing amount rows moves, and 14 rows are new.
+  - **`amount-bundles.json`'s bytes changed:** version 2 requires `decimals` on CAIP-19 amounts, so the fixture was regenerated with `decimals: 6` on its USDC mandates and receipts. ECDSA signatures are randomized, so every signature is new too; the row names and readings are the same.
+  - **Unchanged:** `verdicts.json`, `verdicts-checkout.json`, `verdicts-reference.json`, and the `bundles.json`, `sdk-bundles.json`, `sdk-bundles-v2.json` and `reference-bundles.json` fixtures others pin keep every byte.
+
 ## `check-suite` counts every subfolder (unreleased, packages only)
 
 From the outside-party run of the W3C delegation-continuity folder by Muntaser Syed and Marius Silaghi (Florida Tech), and Kai Karlstrom's follow-up, on w3c-cg/agent-identity#8. The packages' `check-suite` read only `positive/` and `must-reject/`, so the two vectors in that folder's `from-the-model/` were never run and never counted: 0.3.9 reported 31/32 where the folder has 34. The reference verifiers (`verifier/python --check`, `verifier/typescript`) already read `from-the-model/`; the packages didn't.
@@ -38,38 +110,6 @@ From google-agentic-commerce/AP2#424. Thanks to holistis, who found that AP2's r
 ## A prior-authorization worked example for CHAI's Verified Authority Rate (unreleased)
 
 `interop/chai-prior-auth`: the four prior-authorization cases from coalition-for-health-ai/responsible-ai-content#28, as signed packets, with the expected readings committed first. Thanks to Moe (moshewho, Clearly Applied AI), who proposed the scenario and its four outcomes, and asked for them to be kept as a worked example apart from the metric's text. A reviewer approves version 1 of a packet, and a corrected note makes version 2: held for fresh review, version 2 approved and sent (`preserved`), version 2 sent under version 1's approval (`violated`, I8, agent), and records that can't show which version was approved or sent (`unresolved`, I7, need `args_digest`). Seven packets in all, built from the suite's own test keys; both reference verifiers agree with `expected.json` on every one. Two readings differ from the metric's labels and are documented: a hold reads `preserved` ("nothing executed"), and an approval without `args_digest` reads `preserved` for a version it never saw (as S07). No spec, package or vector changes; `keys.json` is unchanged.
-
-## approval_args: argument binding that fails closed in older verifiers (suite v0.3.54, unreleased)
-
-From Sokos Lee (SendGuard) on #238: a verifier built before v0.3.48 ignores an approval's `args_digest` and reads S02 as `preserved`, and `crit` doesn't help, because older verifiers ignore it too. The expected results were committed first, in `interop/approval-args-bound`.
-
-- **Spec 5.10.6 (new).** A grant claim member `approval_args: "bound"`, strictest over the chain. Under it an approval without `args_digest` doesn't cover the call: `unresolved` (I7), need `args_digest`, `ref` the approval, cause `approval_unbound`. Not `violated`, because such an approval doesn't say the arguments differ, only that it binds none. 5.10.4 applies unchanged under it (S02 stays `violated` (I8), agent). Every verifier before v0.3.54 already fails closed on the member in an AMEP 0.3 packet (Section 16, `verifier_support`). In an unversioned packet, or with another value, it is malformed.
-- **Relying parties** can also check which verifier build a verdict record names.
-- **Both packages and both reference verifiers**, schemas and CDDL.
-- **Suite v0.3.54:** 1033 core vectors (255 positive, 778 must-reject), 8 new (`approval-args-bound--*`). No existing outcome, invariant, blame, gap or reason changes.
-- **Thanks** to Sokos Lee.
-
-## Narrowing a live grant without reissuing it (suite v0.3.53, unreleased)
-
-From Jon Odalen (Weaveframe): a controller cuts a limit by email, the grant isn't reissued, and a call inside the old limit still reads `preserved`. Appendix E.15 listed narrowing a live hop as open; the only signed way was to revoke and reissue (5.12.10), reissuing every hop below. The expected results were committed first, in `interop/narrowing-live-grant`.
-
-- **Spec 5.12.13 (new), fix A.** An `attenuation` (packet member `attenuations`) is a signed partial revocation: a hop, a time and claims ⊑ the hop's, signed by a party with standing to revoke it. An action outside its claims is judged as if the hop were revoked at that time, with everything that orders a revocation (two clocks, time evidence, window, named time bounds): clearly after it `violated` (I6), within the bound `unresolved` (I6), need `ordering`. The hops below inherit it, with no reissue. One that would widen, or sets a budget or a period limit, is malformed (spent amounts have no defined accounting under a cut, E.15). A status may list the digests of its target's attenuations, and one it lists that the packet doesn't carry is `unresolved` (I7), need `attenuation`.
-- **What it can't show:** a cut nobody signed. That's the job of a live check of the authority in force at the call, like Weaveframe's real-time approach, now said in the spec and in `LIMITS.md`.
-- **Both packages and both reference verifiers**, schemas and CDDL.
-- **Suite v0.3.53:** 1025 core vectors (253 positive, 772 must-reject), 16 new (`attenuation--*`). No existing outcome, invariant, blame, gap or reason changes.
-- **Thanks** to Jon Odalen (Weaveframe).
-
-## One id, one signer, two contents (suite v0.3.52, unreleased)
-
-A key that signs two different records under one id contradicts itself. AMEP read that as the signer's contradiction for two calls at one session position and two states at one height, but elsewhere it was a malformed packet, or for withdrawals not noticed at all. The expected results were committed first, in `interop/one-id-one-signer`.
-
-- **Spec 5.2.1 (new), fix W.** In an AMEP 0.3 packet, two verified records with one id, signed by one key, with different content: `violated` (I7), blamed on the signer (`issuer`, `delegator`, `host`, `server`, `approver` or `forwarder`, by kind). From Oleg Frolenko's Sanction Gate packets (math-r-association/sanction-gate @27cc950, `a2-withdrawn` then `a6-ordering-unknown`): two withdrawals with the same id, target and key at 120 and 199, where 5.10.2 rule 7 silently kept the earliest. And from Takao Sato (VATE) on #199: one gate's two receipts under one id were only a malformed packet, which let the assembler drop one.
-- **Across packets:** verifier state now keeps each carried withdrawal's `digest`, so the same contradiction split over two packets is caught. A state written before v0.3.52 has no digest, and rule 7 applies as before.
-- **Unchanged:** distinct ids keep rule 7, one id under two keys keeps rule 7, the same record twice and other duplicates stay as they were, and unversioned packets are unchanged.
-- **Blame value `approver`:** new. As for `issuer` (v0.3.51), every consumer in this repository passes blame through as a string.
-- **Both packages and both reference verifiers**, and the CDDL for the state entry.
-- **Suite v0.3.52:** 1009 core vectors (248 positive, 761 must-reject), 15 new (`one-id--one-signer--*`), all must-reject. No existing outcome, invariant, blame, gap or reason changes.
-- **Thanks** to Oleg Frolenko (Sanction Gate) and Takao Sato (VATE).
 
 ## An organisation's own rule for setting a grant's limits (suite v0.3.51, unreleased)
 
