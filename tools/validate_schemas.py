@@ -20,6 +20,9 @@ EXPECTED_INVALID = {"must-reject/malformed-timestamp.json",
                     "must-reject/approval-order--an-approval-order-other-than-witnessed.json",
                     # v0.3.54 (spec 5.10.6): an approval_args other than bound
                     "must-reject/approval-args-bound--an-approval-args-other-than-bound.json",
+                    # v0.3.55 (spec 5.4.1, typed reviews): a requirement that counts nothing, and a decision that is neither
+                    "must-reject/typed-reviews--a-requirement-that-counts-nothing-is-malformed.json",
+                    "must-reject/typed-reviews--a-review-states-a-decision-other-than-approved-or-denied.json",
                     # v0.3.40: the fuzz witnesses (tools/diff_fuzz.py): one malformed record, packet member or claim set each
                     "must-reject/fuzz-witness--an-invocation-whose-declared-effect-is-missing.json",
                     "must-reject/fuzz-witness--a-receipt-whose-executed-effect-class-is-outside-the-vocabulary.json",

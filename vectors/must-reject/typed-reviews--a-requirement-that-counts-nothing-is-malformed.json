@@ -1,0 +1,191 @@
+{
+ "name": "typed reviews: a requirement that counts nothing is malformed",
+ "expect": {
+  "outcome": "unresolved",
+  "invariant": "I7",
+  "gaps": [
+   {
+    "need": "issuance_policy",
+    "ref": "m-1",
+    "cause": "malformed"
+   }
+  ]
+ },
+ "packet": {
+  "amep_version": "0.3",
+  "mandates": [
+   {
+    "id": "m-1",
+    "kind": "mandate",
+    "principal": "org:acme",
+    "issuer": "person:alice",
+    "claims": {
+     "actions": [
+      "invoice.pay"
+     ],
+     "resources": [
+      "vendor:*"
+     ],
+     "ceiling": "financial",
+     "exp": 100,
+     "budget": 200,
+     "limits": [
+      {
+       "unit": "iso4217:EUR",
+       "per_call": "1000.00"
+      }
+     ]
+    },
+    "reviewed_by": [
+     "52d685fe2318702091c86bcec056ffcc725447c78e6113f2821763906fbc0b63",
+     "a49cc9ff9590498b165851975a9a4f5d4a910a6090f538503a64c843b9af1a27",
+     "482b861c1217f0caa28e7ce0da731f74091b710d6d98d4a64e2bb01ef07f6570"
+    ],
+    "proof": {
+     "kid": "t-issuer-acme-malformed",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "2b392e41e524b7b0b9137968857938df6036f9327568f95a4a8a6b9a4e63a8d6f192c3af044ce5a33b514175081e2436900a9d916fde7be6210b0cf85bfb8405"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "bank_pay",
+    "version": "v1",
+    "proof": {
+     "kid": "p-host",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "515a88343795c66b5f3a3e6c2735ff3150880ac8c61c67e2868b2c83ecca20900c4a1387164b9877b7061dfac073f5486a0f2d615e81f18dd885d0718efde004"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "m-1",
+    "interpretation_ref": "a-1",
+    "t": 10,
+    "actor": "agent:payables",
+    "declared": {
+     "action": "invoice.pay",
+     "resource": "vendor:supplies.example/inv-7",
+     "effect": "financial"
+    },
+    "proof": {
+     "kid": "p-host",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "2df8686d24feac622ee2645d1dbb9e341706a795621e4480282cc30c11b7e4b89b7c3bfe572ee8c307a550511dc44915e12e6e8ec242b1ba082d0fb89d019101"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-1",
+    "kind": "effect",
+    "invocation": "i-1",
+    "observed_by": "bank:eu.example",
+    "assurance": "L2",
+    "invocation_digest": "85a41ec3d5ae89e8e4228917edd312c4b1acd603208fdc0e3ba2fbeaf1e45ca9",
+    "executed": {
+     "action": "invoice.pay",
+     "resource": "vendor:supplies.example/inv-7",
+     "effect": "financial",
+     "t": 11,
+     "value": {
+      "unit": "iso4217:EUR",
+      "amount": "800.00"
+     }
+    },
+    "proof": {
+     "kid": "p-bank",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "c1c15e45f9f7d22420f71b5cc64db0274ec42f06dc55acd6957f989d5ebf3b72f3d037753175e7d139fa72ac3e99d128777b6c689ebed47706eac49d631c1c02"
+    }
+   }
+  ],
+  "issuance_policies": [
+   {
+    "id": "pol-t",
+    "kind": "issuance_policy",
+    "controller": "org:acme",
+    "reviewers": [
+     "person:frank",
+     "person:fay",
+     "person:lena",
+     "person:sam",
+     "person:xavier",
+     "person:nina"
+    ],
+    "rules": [
+     {
+      "budget_above": 150,
+      "requires": [
+       {
+        "kind": "finance",
+        "count": 0
+       }
+      ]
+     }
+    ],
+    "proof": {
+     "kid": "p-policy-acme",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "75abccb88603ad85f499aa4a94dc128987c38b5eef02047c0c660525169adf3ef45c123ee9e4dae7636c43f450cba73e5958828df659845e841e5bd20e11ee05"
+    }
+   }
+  ],
+  "reviews": [
+   {
+    "id": "rv-f",
+    "kind": "review",
+    "mandate_digest": "5a0d86d6452a44054a6a7dfe292a1bbe4eac9f68815a730071a3190ef4614dea",
+    "policy": "41a9775fec7cb666a912763b0a5e2a2b3ce41fe0a259160714b02fe5279fca5e",
+    "t": 3,
+    "review_kind": "finance",
+    "proof": {
+     "kid": "t-reviewer-frank-finance",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "c0122c432f77b58af6a5ef3b3a95e0d64c84508170b0de4853b3294015ede7d3a444d8862febccf92759e71d354b148680db9df5e1ba2ccf1e4d94b72bebb10a"
+    }
+   },
+   {
+    "id": "rv-l",
+    "kind": "review",
+    "mandate_digest": "5a0d86d6452a44054a6a7dfe292a1bbe4eac9f68815a730071a3190ef4614dea",
+    "policy": "41a9775fec7cb666a912763b0a5e2a2b3ce41fe0a259160714b02fe5279fca5e",
+    "t": 3,
+    "review_kind": "legal",
+    "proof": {
+     "kid": "t-reviewer-lena-legal",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "febdd1a7c3cf6c1af56f193e9c405b4ff050013275b5e61e6f62e41ea176d6e04f9d98e62183809d3f3bd21cc541f0dbfedc34500b10b60dacf4b4b881489d00"
+    }
+   },
+   {
+    "id": "rv-s",
+    "kind": "review",
+    "mandate_digest": "5a0d86d6452a44054a6a7dfe292a1bbe4eac9f68815a730071a3190ef4614dea",
+    "policy": "41a9775fec7cb666a912763b0a5e2a2b3ce41fe0a259160714b02fe5279fca5e",
+    "t": 3,
+    "review_kind": "infosec",
+    "proof": {
+     "kid": "t-reviewer-sam-infosec",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "7e0eaccd68450137509d0ed20ccfa0542a38088e92cdb148007aa3ceb7b39cec6df90a8cbe2c5efa126a4b7cda3de75d74771ac8ca689a6d0850bece8eac900b"
+    }
+   }
+  ]
+ }
+}

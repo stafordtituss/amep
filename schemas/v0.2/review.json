@@ -27,6 +27,18 @@
    "type": "string",
    "pattern": "^[0-9a-f]{64}$"
   },
+  "review_kind": {
+   "description": "The kind of clearance this review gives, such as finance or legal (spec 5.4.1, v0.3.55).",
+   "type": "string",
+   "minLength": 1
+  },
+  "decision": {
+   "description": "approved (the default) or denied (spec 5.4.1, v0.3.55).",
+   "enum": [
+    "approved",
+    "denied"
+   ]
+  },
   "rationale_digest": {
    "description": "Digest of the reviewer's written rationale.",
    "type": "string",

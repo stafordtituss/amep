@@ -1626,5 +1626,111 @@
   ],
   "operator": "op:bank.example",
   "clock_skew": 0
+ },
+ "t-issuer-acme": {
+  "kid": "t-issuer-acme",
+  "alg": "Ed25519",
+  "x": "66ee83bdab5876c1c7f6484c6725562490d8cec81ea0003cee39a599dbc3efdd",
+  "roles": [
+   "issuer"
+  ],
+  "controller": "org:acme",
+  "operator": "op:acme.example",
+  "clock_skew": 0,
+  "issuance_policy": "1390e5a84e25f9f842e11f73df3adfe9ee575409c0cecfa036ac6bd95cf05d66"
+ },
+ "t-issuer-acme-malformed": {
+  "kid": "t-issuer-acme-malformed",
+  "alg": "Ed25519",
+  "x": "b038448044e624efce02eb3dfcecec334e88045c3a11750babcd79e8ad8c052f",
+  "roles": [
+   "issuer"
+  ],
+  "controller": "org:acme",
+  "operator": "op:acme.example",
+  "clock_skew": 0,
+  "issuance_policy": "41a9775fec7cb666a912763b0a5e2a2b3ce41fe0a259160714b02fe5279fca5e"
+ },
+ "t-reviewer-frank-finance": {
+  "kid": "t-reviewer-frank-finance",
+  "alg": "Ed25519",
+  "x": "c976ed8dd8610ccdc395bf0e131ed725e40511977403be216fec112c34090391",
+  "roles": [
+   "reviewer"
+  ],
+  "controller": "person:frank",
+  "operator": "op:acme.example",
+  "clock_skew": 0,
+  "review_kinds": [
+   "finance"
+  ]
+ },
+ "t-reviewer-fay-finance": {
+  "kid": "t-reviewer-fay-finance",
+  "alg": "Ed25519",
+  "x": "eb7a1bb4eb8e17d62cf6a5c45dfe11a78718a73479ef9c2444a81c357d627c98",
+  "roles": [
+   "reviewer"
+  ],
+  "controller": "person:fay",
+  "operator": "op:acme.example",
+  "clock_skew": 0,
+  "review_kinds": [
+   "finance"
+  ]
+ },
+ "t-reviewer-lena-legal": {
+  "kid": "t-reviewer-lena-legal",
+  "alg": "Ed25519",
+  "x": "6dd1d99ae28b48b7237faae7eebbb39aa9c825d60be7b64a420a282a8312c57a",
+  "roles": [
+   "reviewer"
+  ],
+  "controller": "person:lena",
+  "operator": "op:acme.example",
+  "clock_skew": 0,
+  "review_kinds": [
+   "legal"
+  ]
+ },
+ "t-reviewer-sam-infosec": {
+  "kid": "t-reviewer-sam-infosec",
+  "alg": "Ed25519",
+  "x": "c5271bfee70bd08aea8aaf4b45bba0e4b822a6114843e36e4e81a6f61164f465",
+  "roles": [
+   "reviewer"
+  ],
+  "controller": "person:sam",
+  "operator": "op:acme.example",
+  "clock_skew": 0,
+  "review_kinds": [
+   "infosec"
+  ]
+ },
+ "t-reviewer-xavier-finance-legal": {
+  "kid": "t-reviewer-xavier-finance-legal",
+  "alg": "Ed25519",
+  "x": "c88c06747c9ff1e8e5cfc52e6ba0283ed3b000cebe8376c1b151f8ddc638891d",
+  "roles": [
+   "reviewer"
+  ],
+  "controller": "person:xavier",
+  "operator": "op:acme.example",
+  "clock_skew": 0,
+  "review_kinds": [
+   "finance",
+   "legal"
+  ]
+ },
+ "t-reviewer-nina-untyped": {
+  "kid": "t-reviewer-nina-untyped",
+  "alg": "Ed25519",
+  "x": "2391624585a702d53416ae4522035989bff563e00ad324897354fef9cea85bf5",
+  "roles": [
+   "reviewer"
+  ],
+  "controller": "person:nina",
+  "operator": "op:acme.example",
+  "clock_skew": 0
  }
 }

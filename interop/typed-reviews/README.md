@@ -1,6 +1,6 @@
 # Typed reviews: clearances of distinct kinds (T)
 
-Expected results first, for proposed suite v0.3.55. Nothing here changes the spec or a verifier yet. `expected.json` has every case, with today's reading from both reference packages at v0.3.54 (b26c9ef), which agree on all 11, and the expected reading.
+Expected results first, for suite v0.3.55. **Implemented in suite v0.3.55** (spec 5.4.1): both packages now return the expected reading for every case, and the vectors are in the core suite (`typed-reviews--*`). The Today column below is the reading from before, kept in `expected.json` as `today_before`. `expected.json` has every case, with today's reading from both reference packages at v0.3.54 (b26c9ef), which agree on all 11, and the expected reading.
 
 ## The gap
 

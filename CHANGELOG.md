@@ -39,6 +39,15 @@ From google-agentic-commerce/AP2#424. Thanks to holistis, who found that AP2's r
 
 `interop/chai-prior-auth`: the four prior-authorization cases from coalition-for-health-ai/responsible-ai-content#28, as signed packets, with the expected readings committed first. Thanks to Moe (moshewho, Clearly Applied AI), who proposed the scenario and its four outcomes, and asked for them to be kept as a worked example apart from the metric's text. A reviewer approves version 1 of a packet, and a corrected note makes version 2: held for fresh review, version 2 approved and sent (`preserved`), version 2 sent under version 1's approval (`violated`, I8, agent), and records that can't show which version was approved or sent (`unresolved`, I7, need `args_digest`). Seven packets in all, built from the suite's own test keys; both reference verifiers agree with `expected.json` on every one. Two readings differ from the metric's labels and are documented: a hold reads `preserved` ("nothing executed"), and an approval without `args_digest` reads `preserved` for a version it never saw (as S07). No spec, package or vector changes; `keys.json` is unchanged.
 
+## Typed reviews: clearances of distinct kinds (suite v0.3.55, unreleased)
+
+From Parviz Shariff's (ARF) procurement case on the W3C public-agent-identity list, with Michael Barbosa (DEUSPROOF) on the case design: a purchase needs finance, legal and information security clearances, each from its own role. Issuance policies counted N reviews. The expected results were committed first, in `interop/typed-reviews`.
+
+- **Spec 5.4.1, typed reviews.** A policy rule may carry `requires: [{kind, count}]`, met only by reviews whose `review_kind` is that kind from a key whose key-set entry lists it in `review_kinds`, one reviewer per slot. A missing kind is `violated` (I1), issuer, naming it. A review may carry `decision`; a cited review recorded as `denied` is a breach even if the others approve. A verifier before v0.3.55 finds the policy malformed and fails closed.
+- **Both packages and both reference verifiers**, schemas and CDDL.
+- **Suite v0.3.55:** 1044 core vectors (258 positive, 786 must-reject), 11 new (`typed-reviews--*`). No existing outcome, invariant, blame, gap or reason changes.
+- **Thanks** to Parviz Shariff (ARF) and Michael Barbosa (DEUSPROOF).
+
 ## approval_args: argument binding that fails closed in older verifiers (suite v0.3.54, unreleased)
 
 From Sokos Lee (SendGuard) on #238: a verifier built before v0.3.48 ignores an approval's `args_digest` and reads S02 as `preserved`, and `crit` doesn't help, because older verifiers ignore it too. The expected results were committed first, in `interop/approval-args-bound`.
