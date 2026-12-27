@@ -1,6 +1,6 @@
 # Approval order: shown by someone other than the approver (O), and an effect before its approval (K)
 
-Expected results first, for suite v0.3.49. **Implemented in suite v0.3.49** (spec 5.10 and 5.10.5): both packages now return the expected reading for O01 to O19 and K01 to K05, and the vectors are in the core suite (`approval-order--*`, and the four `approval-time--`/`approval-window--` effect cases). `expected.json` keeps the v0.3.48 reading as `today_before`; the Today columns below are that reading. K06 is a recommendation only. `expected.json` has every case, with today's reading from both reference packages at suite v0.3.48 (0920ab2), which agree on all 24 implemented rows, and the expected reading.
+Expected results first, for suite v0.3.49. **Implemented in suite v0.3.49** (spec 5.10 and 5.10.5): both packages now return the expected reading for O01 to O19 and K01 to K05, and the vectors are in the core suite (`approval-order--*`, and the four `approval-time--`/`approval-window--` effect cases). `expected.json` keeps the v0.3.48 reading as `today_before`; the Today columns below are that reading, except for O13b, O13c and O13r, added later, whose Today is both packages' reading at 8608f15. K06 is a recommendation only. `expected.json` has every case, with today's reading from both reference packages at suite v0.3.48 (0920ab2), which agree on all 24 implemented rows, and the expected reading.
 
 ## O: the approver's own `issued_at` is the only evidence of order
 
@@ -19,6 +19,10 @@ The fix is opt-in. A grant asks for it with a claim member, `approval_order: "wi
 
 Muntaser's key-retired pair (O13, O14) reads the same with or without O: an approver key retired after the call needs proof the approval existed before the end (12.4.1), and only a seal of the complete approval gives it.
 
+O14's gap has no `cause`, and O04's and O07's have `approval_order`, because they're two rules. O14 fails 12.4.1: its key's interval ends, and nothing shows the signed approval existed before the end. 12.4.1 is checked first, so its gap, which carries no cause, is the one reported. O04 and O07 are under a key whose interval never ends, so only 5.10.5 decides them. So a `proof_of_existence` gap on an approval with no cause is the key's lifecycle, and one with `approval_order` or `accuracy_unknown` is the order rule. Xinghua Zhao pointed out the difference, reading the ten cases with Muntaser's four fields.
+
+**Retired or compromised (O13b, O13c, O13r).** Xinghua's second point: O13 reads `preserved` because retirement is benign, and a key revoked because it was compromised must not. AMEP already tells the two apart, in the key set (12.4, 12.4.1). A key with only `revoked_at` was retired. A key with `suspect_from` was compromised from then, however late the compromise was found and `revoked_at` set. Its interval ends at `suspect_from`, so a seal counts only if it shows the approval existed before the compromise could have begun. A seal after that shows the signed approval existed, not that its approver made it. O13b (compromise from the approval's issuance, revoked after the call) reads `unresolved` (I7), need `proof_of_existence`. It isn't `violated`, since AMEP never reports `violated` on a key's timing alone, and nothing shows the approval was forged either. O13c (compromise only after the call) stays `preserved`, so a compromise doesn't void every honest approval its key signed before. O13r (a key revoked at the approval's issuance) is refused outright, cause `key_status`, and no seal brings it back. All three read this way at 8608f15, in both packages, so no verifier changes.
+
 | Case | What | Today | Expected |
 |---|---|---|---|
 | O01 | sealed by an independent TSA well before the call | unresolved (I7), `verifier_support` | preserved |
@@ -35,6 +39,9 @@ Muntaser's key-retired pair (O13, O14) reads the same with or without O: an appr
 | O12 | the same, where the grant doesn't ask for the order | preserved | unresolved (I7), `approval` |
 | O13 | approver key retired after the call, complete approval sealed | unresolved (I7), `verifier_support` | preserved |
 | O14 | approver key retired after the call, only the body sealed | unresolved (I7), `verifier_support` | unresolved (I7), `proof_of_existence` |
+| O13b | approver key compromised from the approval's issuance, complete approval sealed (Xinghua Zhao) | unresolved (I7), `proof_of_existence` | unresolved (I7), `proof_of_existence` |
+| O13c | approver key compromised only after the call, complete approval sealed (Xinghua Zhao) | preserved | preserved |
+| O13r | approver key revoked at the approval's issuance, complete approval sealed (Xinghua Zhao) | unresolved (I7), `approval` | unresolved (I7), `approval` |
 | O15 | `approval_order` in an unversioned packet | preserved | unresolved (I7), `well_formed_evidence` |
 | O16 | an `approval_order` other than `witnessed` | unresolved (I7), `verifier_support` | unresolved (I7), `well_formed_evidence` |
 | O17 | the server records the approval's digest, and the only seal is after the call | unresolved (I7), `verifier_support` | preserved |
@@ -43,7 +50,7 @@ Muntaser's key-retired pair (O13, O14) reads the same with or without O: an appr
 
 ## K: an effect timed before its approval (#264)
 
-stafordtituss/amep#264, Kai Karlstrom. Section 5.10 compares an approval's `issued_at`, and since v0.3.42 its `nbf`, only with the call's time. An independent receipt of an effect at 5, under an approval issued at 9 (or valid from 9), with the call at 10, reads `preserved`; a mandate's `nbf` of 9 gives `violated` (I2). The fix compares both with each effect too, on the approver's and the receipt's keys, with the clock bound of 5.12.2, as `expiry` already is: clearly before is `violated` (I8), blamed on the agent, and within the bound `unresolved` (I8), need `ordering`. K01 and K02 are Kai's cases as he wrote them.
+stafordtituss/amep#264, Kai Karlstrom. Section 5.10 compares an approval's `issued_at`, and since v0.3.42 its `nbf`, only with the call's time. An independent receipt of an effect at 5, under an approval issued at 9 (or valid from 9), with the call at 10, reads `preserved`; a mandate's `nbf` of 9 gives `violated` (I2). The fix compares both with each effect too, on the approver's and the receipt's keys, with the clock bound of 5.12.2, as `expiry` already is: clearly before is `violated` (I8), blamed on the agent, and within the bound `unresolved` (I8), need `ordering`. K01 and K02 are Kai's cases as he wrote them. K03's and K04's expected readings pinned `need` on its own; they now use the `gaps` form the other rows use, with the same reading (Xinghua Zhao).
 
 | Case | What | Today | Expected |
 |---|---|---|---|

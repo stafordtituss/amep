@@ -457,7 +457,77 @@
       "ref": "ap-1"
      }
     ]
-   }
+   },
+   "note": "The gap carries no cause because it is Section 12.4.1's, not 5.10.5's: the approver key's interval ends (revoked_at 20), and nothing shows the signed approval existed before then, since only its unsigned body is sealed. 12.4.1 is checked first, so its gap is the one reported; the same packet without approval_order reads the same. O04 and O07 carry cause approval_order because their key's interval never ends, so only 5.10.5 decides them. Pointed out by Xinghua Zhao."
+  },
+  {
+   "id": "O13b",
+   "fix": "O",
+   "vector": "approval-order--an-approver-key-compromised-from-the-approval-s-issuance--its-complete-approval-sealed-before-the-call--xinghua-zhao",
+   "what": "an approver key compromised from the approval's issuance, its complete approval sealed before the call (Xinghua Zhao)",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "proof_of_existence",
+      "ref": "ap-1"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "proof_of_existence",
+      "ref": "ap-1"
+     }
+    ]
+   },
+   "note": "O13 with a key revoked because it was compromised, not retired: the key set gives suspect_from 5, the approval's issued_at, and revoked_at 20, after the call. 12.4.1 ends the key's interval at the earliest of exp, revoked_at and suspect_from, so the seal (t 6, accuracy 1) must show the approval existed before 5, and it can't. The seal proves the signed approval existed before the call, not that the approver made it: anyone holding the key from 5 could have. unresolved, not violated: AMEP never reports violated on a key's timing alone, and nothing shows the approval was forged either."
+  },
+  {
+   "id": "O13c",
+   "fix": "O",
+   "vector": "approval-order--an-approver-key-compromised-only-after-the-call--its-complete-approval-sealed-before-the-call--xinghua-zhao",
+   "what": "an approver key compromised only after the call, its complete approval sealed before the call (Xinghua Zhao)",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "note": "The control for O13b: suspect_from 15, after the call, revoked_at 20. The seal shows the approval existed before the compromise could have begun, so it counts. This is why a compromise doesn't void every approval its key ever signed."
+  },
+  {
+   "id": "O13r",
+   "fix": "O",
+   "vector": "approval-order--an-approver-key-revoked-at-the-approval-s-issuance--its-complete-approval-sealed-before-the-call--xinghua-zhao",
+   "what": "an approver key revoked at the approval's issuance, its complete approval sealed before the call (Xinghua Zhao)",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "approval",
+      "ref": "ap-1"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "approval",
+      "ref": "ap-1"
+     }
+    ]
+   },
+   "note": "revoked_at 5, the approval's issued_at: the approval's own time is outside its key's interval (12.4, which excludes revoked_at), so its signature is refused (cause key_status) and no seal can bring it back."
   },
   {
    "id": "O15",
@@ -673,8 +743,14 @@
    "expected": {
     "outcome": "unresolved",
     "invariant": "I8",
-    "need": "ordering"
-   }
+    "gaps": [
+     {
+      "need": "ordering",
+      "ref": "ap-1"
+     }
+    ]
+   },
+   "note": "Expected restated in the gaps form the other rows use (it pinned need at the top level, Xinghua Zhao; K04 had the same shape and is restated too); the reading is unchanged. The vector now pins the whole gap, with its bound, as the other ordering vectors do."
   },
   {
    "id": "K04",
@@ -698,7 +774,12 @@
    "expected": {
     "outcome": "unresolved",
     "invariant": "I8",
-    "need": "ordering"
+    "gaps": [
+     {
+      "need": "ordering",
+      "ref": "ap-1"
+     }
+    ]
    }
   },
   {
@@ -745,5 +826,6 @@
   "cases": 25,
   "implemented_rows": 24,
   "differ_from_today": 0
- }
+ },
+ "_followup": "Added after Xinghua Zhao's declared-state reading of ten cases (O01, O04, O07, O10, O13, O14, O18, K01, K03, K05) on the list, using Muntaser Syed's four fields (native verdict, intended check, reason, evidence gap). Today, for O13b, O13c and O13r, is what both reference packages return at 8608f15, before any change: AMEP already tells a retired key from a compromised one, by suspect_from (12.4, 12.4.1), so the three rows document the reading and change no verifier. O14 and K03 carry notes; K03's and K04's expected is restated in the gaps form, with the same reading."
 }
