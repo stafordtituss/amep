@@ -3,6 +3,15 @@
 Specification drafts, conformance-suite versions and package versions are listed together. Package versions follow PEP 440 (Python) and SemVer (npm).
 
 
+## Suspension and epochs (suite v0.3.57, unreleased)
+
+From mapping nmatt1's OSSF January corpus (paymnts-trail-head-conformance), row `jan27-unseen-suspension`: statuses at 09:00 and 09:45 both said "not revoked", with a suspension and a reinstatement between them that changed the grant's epoch, and AMEP read the action `preserved`. Thanks to nmatt1. The expected results were committed first, in `interop/suspension-epochs`. Built on suite v0.3.54 (verifier-correctness-core). Proposed as v0.3.51, which main has since used.
+
+- **Spec 5.12.13 (new).** A status may carry `state` (`active`, `suspended`, `revoked`), `epoch` and `since`. A suspension takes authority away from its `since` until a later active status, with the clocks of 5.12.2: `violated` (I6), not terminal. An approval may carry the `epoch` it was given in; a status in a higher epoch, begun before the call, means it no longer covers the call: `violated` (I8), agent, or `unresolved` (I8), need `ordering`, where that order isn't established. `epoch_bound: true` in claims requires an epoch on approvals (`unresolved` (I7), need `epoch`), and fails closed in older verifiers. One signer's statuses whose epoch goes back are a signed contradiction: `violated` (I7), blamed on `issuer`, a new blame value.
+- **Both packages and both reference verifiers.** Schemas and CDDL gain the new members.
+- **Suite v0.3.57:** 1028 core vectors (254 positive, 774 must-reject), 12 new (`suspension--*`, `epochs--*`), one of them deliberately schema-invalid (98 now). **No existing vector changes outcome, invariant, blame, gap or reason.**
+- **Regenerated:** Appendix B, the site, the browser page, the MCP bundle, and `interop/verdict-record/`.
+
 ## Verifier correctness: witnessed checkpoints, unordered packets, exact clocks, integral numbers, late effects, state tests (suite v0.3.54, unreleased)
 
 Six gaps on AMEP's side, from Konrad Gruszka's run of the SCITT trust-withdrawal kit with verdict logic he wrote separately in Go (#254), lifst-coder's ap2-evidence column over AMEP's AP2 fixtures (#255), and Kai Karlstrom's sequences for the state a packet leaves (#263, merged here with his commit as it is), plus one more from mapping Golamreza Phnoni's LastSignal RA-03 red-team traces into AMEP. Thanks to Konrad (G1, G3, G4, G5, G7), lifst-coder (G2), Kai (G6) and Golamreza (G8). The expected results were committed first, in `interop/verifier-correctness`. Each fix comes with a check in CI for its class of bug, not only its instance. The core of #272: its AP2 profile part, which moves the `sdk-budget` rows of `interop/ap2/verdicts*.json`, stays on #272 until the adopters who pin those rows have looked; nothing here changes an AP2 row. Proposed as v0.3.50; v0.3.52, v0.3.53, v0.3.55 and v0.3.56 are taken by other open work.

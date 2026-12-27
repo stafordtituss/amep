@@ -84,6 +84,11 @@
    "type": "string",
    "pattern": "^[0-9a-f]{64}$"
   },
+  "epoch": {
+   "description": "The epoch of its grant the approval was given in (spec 5.12.13, v0.3.57): it doesn't cover a call after the grant moved to a later one.",
+   "type": "integer",
+   "minimum": 0
+  },
   "revocation": {
    "description": "Who may withdraw this approval, and the revocation log its withdrawals are ordered by (spec 5.10.2, v0.3.28).",
    "type": "object",

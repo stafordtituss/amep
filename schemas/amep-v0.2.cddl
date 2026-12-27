@@ -76,6 +76,7 @@ claims = {
   ? limits: [+ limit]                          ; quantity limits (spec 7.6)
   ? audiences: [+ tstr .size (1..256)]         ; services the authority may be exercised at (spec 5.3; v0.3.2)
   ? approval_order: "witnessed"                ; v0.3.49: an approval's order shown by a party other than its approver (spec 5.10.5)
+  ? epoch_bound: bool                          ; v0.3.57: approvals must say their epoch (spec 5.12.13)
   * extension-key => any
 }
 
@@ -308,6 +309,7 @@ approval = {                                   ; [approver]
   ? consumed: bool
   ? spent_at: "execution" / "dispatch"         ; when the single-use approval is spent (v0.3.21); execution by default
   ? args_digest: hex-digest                    ; v0.3.48: the arguments it covers (spec 5.10.4)
+  ? epoch: uint                                ; v0.3.57: the grant's epoch it was given in (spec 5.12.13)
   ? findings: [+ ref]                          ; v0.3.3: a principal's confirmation names the findings shown (spec 5.11); v0.3.28: or receipts
   approval-issued-and-totals                   ; issued_at (v0.3.28), max_total and shown_total (v0.3.42)
   ? revocation: { ? log: tstr .size (1..1024), ? max_lag: uint, ? trust_post_view: bool, ? by: lifecycle-signers }   ; v0.3.28: withdrawal (spec 5.10.2)
@@ -337,6 +339,9 @@ revocation-status = {                          ; [issuer]
   ? lookup: "answered" / "unavailable" / "not_attempted"   ; v0.3.24 (spec 5.12.6)
   ? retry_after: amep-time                     ; v0.3.24: when an unavailable lookup can be retried
   ? source: "cache" / "statement" / "log"      ; v0.3.33: where the answer came from (spec 5.12.12)
+  ? state: "active" / "suspended" / "revoked"  ; v0.3.57: the grant's state (spec 5.12.13)
+  ? epoch: uint                                ; v0.3.57: the grant's epoch, never decreasing per signer
+  ? since: amep-time                           ; v0.3.57: when the state or epoch began; required on a suspension
   ? signer: tstr, ? proofs: [+ proof]          ; v0.3.23: signed by a group as a body (spec 12.5.2), instead of proof
   ? proof: proof
 }
