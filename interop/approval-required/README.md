@@ -36,6 +36,8 @@ The approver's tool is the one place that knows whether a new yes is a retry or 
 
 `q12`, `q12-control` and `q12b` are agent-handoff-contract's branching variation of `q10` ([comment](https://github.com/stafordtituss/amep/pull/222#issuecomment-7965772042)). They're numbered 12 because `q11` was taken. They add one sentence to the proposed `supersedes` rule: links join intents, so approvals linked directly or through an approval they both supersede are one intent, a fork as much as a chain.
 
+**Signed Edit Verifier's column (out of scope for q12).** agent-handoff-contract read Signed Edit Verifier's `receiver.py` at c3c1e26, with AI assistance, without running these cases ([comment](https://github.com/stafordtituss/amep/pull/222#issuecomment-8006887100), wording agreed [here](https://github.com/stafordtituss/amep/pull/222#issuecomment-8047927086)). Its reuse check is per approval ID: it compares the ID presented in the packet with a set of consumed IDs the caller supplies, and its approval format has no `supersedes`. So it can't express what separates q12 from its control, and a fresh replacement ID passes unless the caller lists it as consumed. Its column for q12, q12-control and q12b is recorded as out of scope, not as a disagreement. It agrees with q12b that issuing two replacements is not by itself a violation.
+
 ## What it doesn't do
 
 - **It can't make an approver's tool set `supersedes`.** A fresh approval with no link is a second intent (q7). The proposal makes the intent checkable once it's recorded. It doesn't guess it.
