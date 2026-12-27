@@ -658,10 +658,12 @@ function approvalsHeldOf(state) {
 // the two clocks as if the withdrawal were in that packet.
 function approvalsWithdrawnOf(state) {
   const h = "approvals_withdrawn" in state ? state.approvals_withdrawn : {};
+  // v0.3.52 (spec 5.2.1): an entry may also hold the withdrawal's digest, so a later packet can't sign another under its id
   const ok = h && typeof h === "object" && !Array.isArray(h) && Object.values(h).every(v =>
-    v && typeof v === "object" && !Array.isArray(v) && Object.keys(v).sort().join() === "kid,ref,t"
-    && typeof v.kid === "string" && v.kid.length > 0 && typeof v.ref === "string");
-  if (!ok) throw new Malformed("state.approvals_withdrawn must map approval ids to {t, kid, ref}");
+    v && typeof v === "object" && !Array.isArray(v) && ["kid,ref,t", "digest,kid,ref,t"].includes(Object.keys(v).sort().join())
+    && typeof v.kid === "string" && v.kid.length > 0 && typeof v.ref === "string"
+    && (!("digest" in v) || (typeof v.digest === "string" && /^[0-9a-f]{64}$/.test(v.digest))));
+  if (!ok) throw new Malformed("state.approvals_withdrawn must map approval ids to {t, kid, ref}, with digest where known");
   for (const v of Object.values(h)) toTime(v.t);
   return h;
 }
@@ -907,6 +909,21 @@ function approvalTotals(ap, chain) {
 // ---- evaluation (spec 10) ----
 // state (spec 10.6): { approvals_used: {id: [invocation, digest]}, spent: {node: points}, period_totals: {key: amount} },
 // read on entry and updated on exit, so approval single use, risk budgets and period limits hold across packets.
+// spec 5.2.1 (v0.3.52): one id, one signer, two contents. The kinds whose records carry an id, checked for it, and the party a
+// record of each kind is signed by. From Oleg Frolenko's Sanction Gate withdrawals and Takao Sato's receipt case (#199).
+const EQUIVOCATION_KINDS = ["mandates", "delegations", "intents", "interpretations", "invocations", "effects", "approvals", "findings",
+  "call_statements", "forwardings", "revocations"];
+const SIGNER_PARTY = { mandate: "issuer", delegation: "delegator", interpretation: "host", invocation: "host", decision: "host",
+  effect: "server", call_statement: "server", approval: "approver", forwarding: "forwarder" };
+const signerParty = (o, keys, kid) => {
+  const k = typeof kid === "string" && Object.hasOwn(keys, kid) ? keys[kid] : null;
+  const roles = k && Array.isArray(k.roles) ? k.roles : [];
+  if (o.kind === "revocation") return roles.includes("approver") && !roles.includes("issuer") ? "approver" : "issuer";
+  if (o.kind === "intent" || o.kind === "finding") return roles.includes("host") ? "host" : (o.kind === "intent" ? "issuer" : "server");
+  return Object.hasOwn(SIGNER_PARTY, o.kind) ? SIGNER_PARTY[o.kind] : "host";
+};
+// spec 5.2.1 (v0.3.52): a signer's own contradiction under one id taints every result, as a malformed packet does
+const allViolated = (pk, reason, blame) => allUnresolved(pk, reason).map(r => result(r.id, "violated", "I7", reason, blame));
 const allUnresolved = (pk, reason) => {
   let invs = Array.isArray(pk.invocations) ? pk.invocations : [];
   if (invs.every(isRecord) && !unsafeNumber(pk)) {   // spec 10.2.1 (v0.3.28): results in canonical order
@@ -1005,10 +1022,13 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
   if (v03) { const te = timeEvidenceProblem(pk); if (te) return allUnresolved(pk, `malformed packet: ${te}`); }
   // Object ids are unique within a packet (spec 5.2, v0.3): two objects with one id would let a receipt or a
   // statement be read as evidence for the wrong one.
+  // spec 5.2.1 (v0.3.52): two records with one id signed by one key decide before a duplicate id, once signatures can be
+  // checked (below), so the duplicate's malformed result waits for that
   const seenIds = new Set();
+  let duplicate = null;
   for (const kind of ["mandates", "delegations", "intents", "interpretations", "invocations", "effects", "approvals", "findings", "call_statements", "forwardings"])
     for (const o of kind !== "forwardings" ? pk[kind] || [] : Array.isArray(pk[kind]) ? pk[kind] : []) if (o && typeof o === "object" && typeof o.id === "string") {
-      if (seenIds.has(o.id)) return allUnresolved(pk, `malformed packet: duplicate object id ${JSON.stringify(o.id)}`);
+      if (seenIds.has(o.id) && duplicate === null) duplicate = `malformed packet: duplicate object id ${JSON.stringify(o.id)}`;
       seenIds.add(o.id);
     }
   // spec 10.2.1 (v0.3.28): evaluate in the order the records sign, never in the order the packet happens to list them
@@ -1086,6 +1106,44 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
     if (!ed25519StrictOk(k.x, o.proof.sig)) return false;
     try { return sigOk(o, k); } catch { return false; }
   };
+  // spec 5.2.1 (v0.3.52): two verified records with one id, signed by one key, with different content; or (carried) a
+  // withdrawal whose id and key are those of one carried in verifier state, with another digest. Returns [reason, blame].
+  const equivocation = (lists, carried = null) => {
+    const signed = o => {
+      if (verifyRaw(o)) return true;
+      // a withdrawal may be signed by the approver's own key (spec 5.10.2), as withdrawalSigned accepts it
+      const kid = kidOf(o), k = kid !== null && Object.hasOwn(keys, kid) ? keys[kid] : null;
+      const roles = k && Array.isArray(k.roles) ? k.roles : [];
+      if (!(o.kind === "revocation" && roles.includes("approver") && !roles.includes("issuer") && o.proof && typeof o.proof === "object")) return false;
+      const saved = keys[kid]; keys[kid] = { ...k, roles: ["issuer"] };
+      try { return verifyRaw(o); } finally { keys[kid] = saved; }
+    };
+    const groups = new Map();
+    for (const m of EQUIVOCATION_KINDS) for (const o of Array.isArray(lists[m]) ? lists[m] : []) {
+      const kid = isObj(o) ? kidOf(o) : null;
+      if (!isObj(o) || typeof o.id !== "string" || typeof kid !== "string") continue;
+      const g = JSON.stringify([o.id, kid]);
+      if (!groups.has(g)) groups.set(g, []);
+      groups.get(g).push(o);
+    }
+    for (const [g, os] of groups) {
+      const [oid, kid] = JSON.parse(g);
+      const ds = new Map();
+      for (const o of os) { const d = digest(o); if (!ds.has(d)) ds.set(d, o); }
+      if (ds.size > 1) {
+        const both = [...ds.values()].filter(signed);
+        if (both.length > 1) return [`${oid}: key ${kid} signed two different records under this id: its own signed contradiction`, signerParty(both[0], keys, kid)];
+      }
+    }
+    for (const w of carried ? Object.values(carried) : []) {
+      if (!("digest" in w)) continue;
+      for (const o of groups.get(JSON.stringify([w.ref, w.kid])) ?? [])
+        if (o.kind === "revocation" && digest(o) !== w.digest && signed(o))
+          return [`${w.ref}: key ${w.kid} signed a withdrawal under this id other than the one carried from an earlier packet: its own signed contradiction`,
+            signerParty(o, keys, w.kid)];
+    }
+    return null;
+  };
   // spec 12.5 (v0.3): a key may name the operator that controls it. Two keys with the same operator are one party for
   // observer independence (I10), whatever identifiers their records use.
   const operatorOf = o => { const kid = kidOf(o);
@@ -1100,6 +1158,8 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
   // key is the actor, whatever it puts in observed_by. Found by the exhaustive model check in formal/ (v0.3.2).
   const kidOf = o => (o && typeof o === "object" && o.proof && typeof o.proof === "object" && typeof o.proof.kid === "string") ? o.proof.kid
     : (v03 && o && typeof o === "object" && Array.isArray(o.proofs) && typeof o.signer === "string") ? o.signer : null;
+  if (v03) { const eq = equivocation(pk); if (eq) return allViolated(pk, ...eq); }
+  if (duplicate !== null) return allUnresolved(pk, duplicate);
   // spec 12.5.1 (v0.3.12): a receipt or call statement may name the collector its record was made from (`source`). A record
   // made from the actor's side is the actor's, whoever signs it. It counts as independent only if its source is shown to be
   // another party: not the invocation's key, and, where the invocation's key names an operator, a source whose operator (from
@@ -1659,6 +1719,10 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
   let heldIn, apprHeldIn, opsHeldIn, opsDoneIn, wdIn;
   try { heldIn = heldOf(state); apprHeldIn = approvalsHeldOf(state); opsHeldIn = operationsOf(state, "operations_held"); opsDoneIn = operationsOf(state, "operations_done"); wdIn = approvalsWithdrawnOf(state); }
   catch (e) { return allUnresolved(pk, `malformed verifier state: ${e.message}`); }
+  if (v03 && Object.values(wdIn).some(w => "digest" in w)) {   // spec 5.2.1 (v0.3.52): across packets
+    const eq = equivocation({ revocations: pk.revocations ?? [] }, wdIn);
+    if (eq) return allViolated(pk, ...eq);
+  }
   const present = new Set();
   for (const i of pk.invocations || []) { try { present.add(digest(i)); } catch { /* reported by its own evaluation */ } }
   const held = Object.fromEntries(Object.entries(heldIn).filter(([d]) => !present.has(d))), newHeld = {};
@@ -1884,7 +1948,7 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
         const kid = kidOf(r);
         if (typeof kid !== "string" || !withdrawalStanding(r, ap, by, principals)) continue;
         const cur = Object.hasOwn(out_, ap.id) ? out_[ap.id] : null;
-        if (cur === null || t < toTime(cur.t)) out_[ap.id] = { t: r.t, kid, ref: showId(r.id ?? ap.id) };
+        if (cur === null || t < toTime(cur.t)) out_[ap.id] = { t: r.t, kid, ref: showId(r.id ?? ap.id), digest: digest(r) };   // digest: v0.3.52 (spec 5.2.1)
       }
     }
     return out_;

@@ -905,10 +905,13 @@ def approvals_withdrawn_of(state: dict) -> dict:
     verified withdrawal, with standing, that this verifier has seen. Its time and its signer's key are kept, so a later
     packet orders it on the two clocks as if the withdrawal were in that packet."""
     h = state.get("approvals_withdrawn", {})
+    # v0.3.52 (spec 5.2.1): an entry may also hold the withdrawal's digest, so a later packet can't sign another under its id
     if not isinstance(h, dict) or not all(
-            isinstance(k, str) and isinstance(v, dict) and set(v) == {"t", "kid", "ref"}
-            and isinstance(v["kid"], str) and bool(v["kid"]) and isinstance(v["ref"], str) for k, v in h.items()):
-        raise Malformed("state.approvals_withdrawn must map approval ids to {t, kid, ref}")
+            isinstance(k, str) and isinstance(v, dict) and set(v) in ({"t", "kid", "ref"}, {"t", "kid", "ref", "digest"})
+            and isinstance(v["kid"], str) and bool(v["kid"]) and isinstance(v["ref"], str)
+            and ("digest" not in v or (isinstance(v["digest"], str) and re.fullmatch(r"[0-9a-f]{64}", v["digest"]) is not None))
+            for k, v in h.items()):
+        raise Malformed("state.approvals_withdrawn must map approval ids to {t, kid, ref}, with digest where known")
     for v in h.values():
         to_time(v["t"])
     return h
@@ -974,6 +977,68 @@ def _check(cond, outcome, invariant, reason, blame=None, need=None, ref=None, ca
 
 
 SUPPORTED_VERSIONS = (None, "0.2", "0.3")
+
+
+# spec 5.2.1 (v0.3.52): one id, one signer, two contents. The kinds whose records carry an id, checked for it, and the
+# party a record of each kind is signed by. From Oleg Frolenko's Sanction Gate withdrawals and Takao Sato's receipt case (#199).
+EQUIVOCATION_KINDS = ("mandates", "delegations", "intents", "interpretations", "invocations", "effects", "approvals", "findings",
+                      "call_statements", "forwardings", "revocations")
+SIGNER_PARTY = {"mandate": "issuer", "delegation": "delegator", "interpretation": "host", "invocation": "host", "decision": "host",
+                "effect": "server", "call_statement": "server", "approval": "approver", "forwarding": "forwarder"}
+
+
+def signer_party(o: dict, keys: dict, v03: bool) -> str:
+    """spec 5.2.1 (v0.3.52): the party a record's own signature makes answerable for it, by its kind and, where a kind may be
+    signed by more than one role, by its key's roles."""
+    k = keys.get(kid_of(o, v03)) if isinstance(kid_of(o, v03), str) else None
+    roles = k.get("roles", []) if isinstance(k, dict) and isinstance(k.get("roles"), list) else []
+    kind = o.get("kind")
+    if kind == "revocation":
+        return "approver" if "approver" in roles and "issuer" not in roles else "issuer"
+    if kind in ("intent", "finding"):
+        return "host" if "host" in roles else ("issuer" if kind == "intent" else "server")
+    return SIGNER_PARTY.get(kind, "host")
+
+
+def _all_violated(packet, reason, blame):
+    """spec 5.2.1 (v0.3.52): a signer's own contradiction under one id taints every result, as a malformed packet does."""
+    return [Result(r.invocation, "violated", "I7", reason, blame=blame) for r in _all_unresolved(packet, reason)]
+
+
+def _equivocation(packet, vsig_raw, keys, v03, carried=None):
+    """spec 5.2.1 (v0.3.52): two verified records with one id, signed by one key, with different content; or (carried) a
+    withdrawal whose id and key are those of one carried in verifier state, with another digest. Returns (reason, blame)."""
+    def signed(o):
+        if vsig_raw(o):
+            return True
+        # a withdrawal may be signed by the approver's own key (spec 5.10.2), as withdrawal_signed accepts it
+        k = keys.get(kid_of(o, v03)) if isinstance(kid_of(o, v03), str) else None
+        roles = (k.get("roles") or []) if isinstance(k, dict) else []
+        return (o.get("kind") == "revocation" and "approver" in roles and "issuer" not in roles and isinstance(o.get("proof"), dict)
+                and verify_sig(o, {**keys, o["proof"]["kid"]: {**k, "roles": ["issuer"]}}, require_v2=True))
+    groups: dict = {}
+    for m in EQUIVOCATION_KINDS:
+        lst = packet.get(m)
+        for o in lst if isinstance(lst, list) else []:
+            if isinstance(o, dict) and isinstance(o.get("id"), str) and isinstance(kid_of(o, v03), str):
+                groups.setdefault((o["id"], kid_of(o, v03)), []).append(o)
+    for (oid, kid), os_ in groups.items():
+        ds = {}
+        for o in os_:
+            ds.setdefault(digest(o), o)
+        if len(ds) > 1:
+            both = [o for o in ds.values() if signed(o)]
+            if len(both) > 1:
+                party = signer_party(both[0], keys, v03)
+                return (f"{oid}: key {kid} signed two different records under this id: its own signed contradiction", party)
+    for w in carried.values() if carried else []:
+        if "digest" not in w:
+            continue
+        for o in groups.get((w["ref"], w["kid"]), []):
+            if o.get("kind") == "revocation" and digest(o) != w["digest"] and signed(o):
+                return (f"{w['ref']}: key {w['kid']} signed a withdrawal under this id other than the one carried from an earlier "
+                        "packet: its own signed contradiction", signer_party(o, keys, v03))
+    return None
 
 
 def _all_unresolved(packet, reason):
@@ -1114,6 +1179,9 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
     first_cause = lambda os_: next((cause_of(o) for o in os_ if not vsig(o)), None)   # noqa: E731
     # Object ids are unique within a packet (spec 5.2, v0.3): two objects with one id would let a receipt or a
     # statement be read as evidence for the wrong one.
+    eq = _equivocation(packet, vsig_raw, keys, v03) if v03 else None   # spec 5.2.1 (v0.3.52)
+    if eq is not None:
+        return _all_violated(packet, *eq)
     seen_ids = set()
     for kind in ("mandates", "delegations", "intents", "interpretations", "invocations", "effects", "approvals",
                  "findings", "call_statements", "forwardings"):
@@ -1762,6 +1830,10 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
         wd_in = approvals_withdrawn_of(state)
     except Malformed as e:
         return _all_unresolved(packet, f"malformed verifier state: {e}")
+    if v03 and any("digest" in w for w in wd_in.values()):   # spec 5.2.1 (v0.3.52): across packets
+        eq = _equivocation({"revocations": packet.get("revocations", [])}, vsig_raw, keys, v03, carried=wd_in)
+        if eq is not None:
+            return _all_violated(packet, *eq)
     present = set()
     for i in packet.get("invocations", []):
         try:
@@ -2050,7 +2122,8 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
                     continue
                 cur = out_.get(ap["id"])
                 if cur is None or t < to_time(cur["t"]):
-                    out_[ap["id"]] = {"t": r["t"], "kid": kid, "ref": show_id(r.get("id") if r.get("id") is not None else ap["id"])}
+                    out_[ap["id"]] = {"t": r["t"], "kid": kid, "ref": show_id(r.get("id") if r.get("id") is not None else ap["id"]),
+                                      "digest": digest(r)}   # v0.3.52 (spec 5.2.1)
         return out_
 
     def withdrawal_logged(ap, inv, counting, lg, gate, mine):
