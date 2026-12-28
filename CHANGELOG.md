@@ -3,13 +3,13 @@
 Specification drafts, conformance-suite versions and package versions are listed together. Package versions follow PEP 440 (Python) and SemVer (npm).
 
 
-## Typed reviews: clearances of distinct kinds (suite v0.3.55, unreleased)
+## Typed reviews: clearances of distinct kinds (suite v0.3.56, unreleased)
 
 From Parviz Shariff's (ARF) procurement case on the W3C public-agent-identity list, with Michael Barbosa (DEUSPROOF) on the case design: a purchase needs finance, legal and information security clearances, each from its own role. Issuance policies counted N reviews. The expected results were committed first, in `interop/typed-reviews`.
 
-- **Spec 5.4.1, typed reviews.** A policy rule may carry `requires: [{kind, count}]`, met only by reviews whose `review_kind` is that kind from a key whose key-set entry lists it in `review_kinds`, one reviewer per slot. A missing kind is `violated` (I1), issuer, naming it. A review may carry `decision`; a cited review recorded as `denied` is a breach even if the others approve. A verifier before v0.3.55 finds the policy malformed and fails closed.
+- **Spec 5.4.1, typed reviews.** A policy rule may carry `requires: [{kind, count}]`, met only by reviews whose `review_kind` is that kind from a key whose key-set entry lists it in `review_kinds`, one reviewer per slot. A missing kind is `violated` (I1), issuer, naming it. A review may carry `decision`; a cited review recorded as `denied` is a breach even if the others approve. A verifier before v0.3.56 finds the policy malformed and fails closed.
 - **Both packages and both reference verifiers**, schemas and CDDL.
-- **Suite v0.3.55:** 11 new core vectors (`typed-reviews--*`); with everything below merged in, 1071 core vectors (261 positive, 810 must-reject). No existing outcome, invariant, blame, gap or reason changes.
+- **Suite v0.3.56:** 11 new core vectors (`typed-reviews--*`); with everything below merged in, 1071 core vectors (261 positive, 810 must-reject). No existing outcome, invariant, blame, gap or reason changes.
 - **Thanks** to Parviz Shariff (ARF) and Michael Barbosa (DEUSPROOF).
 
 ## approval_args: argument binding that fails closed in older verifiers (suite v0.3.54, unreleased)

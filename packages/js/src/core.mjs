@@ -960,8 +960,8 @@ const allUnresolved = (pk, reason) => {
 // the organisation followed its own signed rule. Kept apart from the rest of the evaluation.
 const POLICY_MEMBERS = new Set(["id", "kind", "controller", "reviewers", "rules", "maxima", "proof"]);
 const POLICY_RULE_TRIGGERS = ["budget_above", "limit_above", "actions", "resources"];
-const POLICY_RULE_MEMBERS = new Set([...POLICY_RULE_TRIGGERS, "reviews", "rationale", "requires"]);   // requires: v0.3.55
-// spec 5.4.1 (v0.3.55): whether reviewers (controller -> the kinds it cleared) can fill every slot of requires, one per slot
+const POLICY_RULE_MEMBERS = new Set([...POLICY_RULE_TRIGGERS, "reviews", "rationale", "requires"]);   // requires: v0.3.56
+// spec 5.4.1 (v0.3.56): whether reviewers (controller -> the kinds it cleared) can fill every slot of requires, one per slot
 const typedSlotsMet = (requires, reviewers) => {
   const slots = requires.flatMap(r => Array(r.count).fill(r.kind));
   const ents = [...reviewers.entries()];
@@ -2136,7 +2136,7 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
           && ctl !== signerCtl && ctl !== (root.issuer ?? null) && kidOf(r) !== signerKid)
       {
         counted.push([ctl, typeof r.rationale_digest === "string" && HEX64.test(r.rationale_digest)]);
-        // spec 5.4.1 (v0.3.55): a review's decision, and the kind it clears where its key is entitled to that kind
+        // spec 5.4.1 (v0.3.56): a review's decision, and the kind it clears where its key is entitled to that kind
         const dec = "decision" in r ? r.decision : "approved";
         if (dec !== "approved" && dec !== "denied") return gap("review", `review ${showId(r.id)}: decision must be approved or denied`);
         check(dec === "denied", "violated", "I1", `${mid}: issued although review ${showId(r.id)} by ${ctl} denied it`, { blame: "issuer" });

@@ -2999,12 +2999,12 @@ def _patterns(v) -> bool:
 # is wise, only whether the organisation followed its own signed rule. Kept apart from the rest of the evaluation.
 POLICY_MEMBERS = {"id", "kind", "controller", "reviewers", "rules", "maxima", "proof"}
 POLICY_RULE_TRIGGERS = ("budget_above", "limit_above", "actions", "resources")
-POLICY_RULE_MEMBERS = set(POLICY_RULE_TRIGGERS) | {"reviews", "rationale", "requires"}   # requires: v0.3.55, typed reviews
-REVIEW_DECISIONS = ("approved", "denied")   # spec 5.4.1 (v0.3.55)
+POLICY_RULE_MEMBERS = set(POLICY_RULE_TRIGGERS) | {"reviews", "rationale", "requires"}   # requires: v0.3.56, typed reviews
+REVIEW_DECISIONS = ("approved", "denied")   # spec 5.4.1 (v0.3.56)
 
 
 def typed_slots_met(requires, reviewers) -> bool:
-    """spec 5.4.1 (v0.3.55): whether reviewers (controller -> the kinds it cleared, each from a key entitled to it) can fill
+    """spec 5.4.1 (v0.3.56): whether reviewers (controller -> the kinds it cleared, each from a key entitled to it) can fill
     every slot of requires, one reviewer per slot."""
     slots = [r["kind"] for r in requires for _ in range(int(r["count"]))]
     def fill(k, used):
@@ -3158,7 +3158,7 @@ def _issuance_policy(root, packet, vsig, ctx):
         if (r.get("kind") == "review" and r.get("mandate_digest") == reviewed_digest(root) and r.get("policy") == bound
                 and ctl in pol["reviewers"] and ctl not in (signer_ctl, root.get("issuer")) and ctx["kid_of"](r) != signer_kid):
             counted.append((ctl, isinstance(r.get("rationale_digest"), str) and bool(HEX64.match(r["rationale_digest"]))))
-            # spec 5.4.1 (v0.3.55): a review's decision, and the kind it clears where its key is entitled to that kind
+            # spec 5.4.1 (v0.3.56): a review's decision, and the kind it clears where its key is entitled to that kind
             dec = r.get("decision", "approved")
             if dec not in REVIEW_DECISIONS:
                 return gap("review", f"review {show_id(r.get('id'))}: decision must be approved or denied")

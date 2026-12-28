@@ -1,5 +1,5 @@
 {
- "_status": "EXPECTED RESULTS FIRST, then implemented in suite v0.3.55. The expected readings were committed before any spec or verifier change.",
+ "_status": "EXPECTED RESULTS FIRST, then implemented in suite v0.3.56. The expected readings were committed before any spec or verifier change.",
  "_source": "Parviz Shariff (ARF), procurement case on the W3C public-agent-identity list, with Michael Barbosa (DEUSPROOF) on the case design: a purchase needs clearances of distinct kinds (finance, legal, information security), each from its own role. Issuance policies (spec 5.4.1, v0.3.51) counted N reviews of role reviewer.",
  "_today": "today is what both reference packages return at v0.3.54 (b26c9ef), which agree on all 11. A rule with requires is not one v0.3.54 knows, so the policy is malformed and every typed row fails closed (unresolved I7, issuance_policy, malformed).",
  "_setup": "As interop/issuance-policy, with t-issuer-acme binding pol-t: a budget above 150 requires one finance, one legal and one infosec review. Reviewer keys carry review_kinds in their key-set entries: frank and fay finance, lena legal, sam infosec, xavier finance and legal, nina none. The grant's budget is 200.",
@@ -310,5 +310,5 @@
   "cases": 11,
   "differ_from_today": 0
  },
- "_implemented": "Implemented in suite v0.3.55 (spec 5.4.1). today is now what both reference packages return at v0.3.55, and today_before what they returned before, as committed first."
+ "_implemented": "Implemented in suite v0.3.56 (spec 5.4.1). today is now what both reference packages return at v0.3.56, and today_before what they returned before, as committed first."
 }

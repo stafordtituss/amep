@@ -4693,7 +4693,7 @@ def vectors():
     add("approval args bound: a grant that doesn't ask for it, and an approval without args_digest", ("preserved", "-"), lambda p, *a:
         x_case(p, member=None, approved=None, sent=S_EDITED))
 
-    # 37. Typed reviews (spec 5.4.1, v0.3.55). From Parviz Shariff's (ARF) procurement case on the W3C public-agent-identity
+    # 37. Typed reviews (spec 5.4.1, v0.3.56). From Parviz Shariff's (ARF) procurement case on the W3C public-agent-identity
     # list, with Michael Barbosa (DEUSPROOF) on the case design: a purchase needs clearances of distinct kinds (finance,
     # legal, information security), each from its own role. P counted N reviews of role reviewer. Now a rule may require
     # reviews by kind, each satisfied only by a review of that kind from a key whose key-set entry carries that kind, one
