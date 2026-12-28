@@ -17,6 +17,11 @@
    "crv": "P-256",
    "x": "ABhkAbEHnQOMcnUyc6Mx-27s0ajHThc19KW11tJva70",
    "y": "d3bwVI9d_Q6kHw6yY4Z4zpBtEGECA898-C5dXlhW7KM"
+  },
+  "settlementKeys": {
+   "nostr-bip340/1": [
+    "6786e18a864893a900bd9858e650f67ccc3513f248fed374b591e2ff6922fbb7"
+   ]
   }
  },
  "bundles": {
@@ -511,6 +516,88 @@
    ],
    "settlements": [
     "eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJjaGFpbi1yZWFkZXIuZXhhbXBsZSIsImlhdCI6MTc5NTQwMDA3MCwibmV0d29yayI6ImVpcDE1NTo4NDUzIiwidHhfaGFzaCI6IjB4MmFmYjM1ZTI0YTIwZmRlZTc0YzM1OTM3ZmViNTliODYzNThkNDVjODAyOWE5MWQwNjVkNTk4MjVjM2U3YzRhNyIsImJsb2NrIjo1MjM0NTg1NiwicGF5ZXIiOiIweDE2MURiZEQ3M0QwMjVFOWFFZGQ0OTE4YTY3YzI4ZTViZjlBODdGYjkiLCJsb2dzIjpbeyJhZGRyZXNzIjoiMHg4MzM1ODlmY2Q2ZWRiNmUwOGY0YzdjMzJkNGY3MWI1NGJkYTAyOTEzIiwidG9waWNzIjpbIjB4OThkZTUwMzUyOGVlNTliNTc1ZWYwYzBhMjU3NmE4MjQ5N2JmYzAyOWE1Njg1YjIwOWU5ZWMzMzM0NzliMTBhNSIsIjB4MDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMTYxZGJkZDczZDAyNWU5YWVkZDQ5MThhNjdjMjhlNWJmOWE4N2ZiOSIsIjB4YjFhOGJlNTgzMjNmNWI1YWMwYzViZjNkNmRhMjFhNjQ3Mzk5ZGNmMDc0ZGM2YmFmNmU4NzBmN2JmODBmMGU5NSJdLCJkYXRhIjoiMHgifSx7ImFkZHJlc3MiOiIweDgzMzU4OWZjZDZlZGI2ZTA4ZjRjN2MzMmQ0ZjcxYjU0YmRhMDI5MTMiLCJ0b3BpY3MiOlsiMHhkZGYyNTJhZDFiZTJjODliNjljMmIwNjhmYzM3OGRhYTk1MmJhN2YxNjNjNGExMTYyOGY1NWE0ZGY1MjNiM2VmIiwiMHgwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAxNjFkYmRkNzNkMDI1ZTlhZWRkNDkxOGE2N2MyOGU1YmY5YTg3ZmI5IiwiMHgwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDBkMzQyODIxODRjNWRkMzRmM2JiZWYzODFkM2ExZTAyYjMxNWViYjBhIl0sImRhdGEiOiIweDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwZjQyNDAifV0sImFzc2V0IjoiZWlwMTU1Ojg0NTMvZXJjMjA6MHg4MzM1ODlmQ0Q2ZURiNkUwOGY0YzdDMzJENGY3MWI1NGJkQTAyOTEzIiwib2JzZXJ2ZWRfc291cmNlIjoidGhlIHNldHRsZW1lbnQgdHJhbnNhY3Rpb24ncyB0b2tlbiBUcmFuc2ZlciBsb2dzIn0.s1nsVUkddShhhfB3l6fYqqh04UOjUnXR3h_hGGtC0GpbAkyF3Zhbv26MwmEMguakgB_5jOs2FBoxi0_3Hvj2Lw"
+   ]
+  },
+  "obs-exhibit3-real": {
+   "chains": [
+    "eyJhbGciOiJFUzI1NiIsInR5cCI6ImV4YW1wbGUrc2Qtand0Iiwia2lkIjoiYXAyLXVzZXIifQ.eyJkZWxlZ2F0ZV9wYXlsb2FkIjpbeyIuLi4iOiJKcVFpdVJwRGZybktRVXpPRE5OeXUtTXk2VkZPcUNfU2RmT2RGUHFYZVZVIn1dLCJfc2RfYWxnIjoic2hhLTI1NiJ9.v-KK6-KvesEWHz7bTYDtdXJh0feAT3rVJwbWrk-IXV_0VUdk1jplDMT-_GaJFiHqn-cbAazrivK05echVs_8YQ~WyJzYWx0LTEiLHsidmN0IjoibWFuZGF0ZS5wYXltZW50Lm9wZW4uMSIsImNvbnN0cmFpbnRzIjpbeyJ0eXBlIjoicGF5bWVudC5hbW91bnRfcmFuZ2UiLCJjdXJyZW5jeSI6ImVpcDE1NTo4NDUzL2VyYzIwOjB4ODMzNTg5ZkNENmVEYjZFMDhmNGM3QzMyRDRmNzFiNTRiZEEwMjkxMyIsIm1heCI6MTAwMDAwMDAsIm1pbiI6MCwiZGVjaW1hbHMiOjZ9LHsidHlwZSI6InBheW1lbnQuYWxsb3dlZF9wYXllZXMiLCJhbGxvd2VkIjpbeyJpZCI6ImVpcDE1NTo4NDUzOjB4RDM0MjgyMTg0QzVEZDM0ZjNiQkVmMzgxZDNBMUUwMkIzMTVlYmIwQSIsIm5hbWUiOiJEZW1vIE1lcmNoYW50IChCYXNlKSIsIndlYnNpdGUiOiJodHRwczovL2RlbW8tbWVyY2hhbnQuZXhhbXBsZSJ9XX1dLCJjbmYiOnsiandrIjp7Imt0eSI6IkVDIiwiY3J2IjoiUC0yNTYiLCJ4IjoiYkRiNXZ3eGVjUU4xSEdpa2RzNUJ4eGlFdGg5U3hGQnMzb3dUdUNTM2dZayIsInkiOiJCYmVEdE5PZmVOY25QQk1UQzRQSnB5SUpUTFJaVHRNcS01TWM3WHRIZllFIn19LCJpYXQiOjE3OTE0ODA5MDAsImV4cCI6MTc5MTQ4NDUwMH1d~~eyJhbGciOiJFUzI1NiIsInR5cCI6ImtiK3NkLWp3dCJ9.eyJkZWxlZ2F0ZV9wYXlsb2FkIjpbeyIuLi4iOiJ5cUlJNUN4Q3B5Z0lqc2JCUFNUYVdLWFpCSDdydG1zQkVkcGs4TExzQzNRIn1dLCJfc2RfYWxnIjoic2hhLTI1NiIsImlhdCI6MTc5MTQ4MDk2MCwiYXVkIjoiY3JlZGVudGlhbC1wcm92aWRlciIsIm5vbmNlIjoibm9uY2UtMSIsInNkX2hhc2giOiJBdXBVa0FndHg2NzdpSXdueDhWVVN0WjU3c3dpYTBhLXFOT2NnTDhYaUE0In0.PcAjztrjFt8tN06MIb2hM0kSWZf752TSQ8ysuUItnlrJn_KedubKWeVQg9aXLiN2UTQFoUECbKwghbeTVJlQnw~WyJzYWx0LTIiLHsidmN0IjoibWFuZGF0ZS5wYXltZW50LjEiLCJ0cmFuc2FjdGlvbl9pZCI6InR4bi0xIiwicGF5ZWUiOnsiaWQiOiJlaXAxNTU6ODQ1MzoweEQzNDI4MjE4NEM1RGQzNGYzYkJFZjM4MWQzQTFFMDJCMzE1ZWJiMEEiLCJuYW1lIjoiRGVtbyBNZXJjaGFudCAoQmFzZSkiLCJ3ZWJzaXRlIjoiaHR0cHM6Ly9kZW1vLW1lcmNoYW50LmV4YW1wbGUifSwicGF5bWVudF9hbW91bnQiOnsiYW1vdW50IjoxMDAwMDAwLCJjdXJyZW5jeSI6ImVpcDE1NTo4NDUzL2VyYzIwOjB4ODMzNTg5ZkNENmVEYjZFMDhmNGM3QzMyRDRmNzFiNTRiZEEwMjkxMyIsImRlY2ltYWxzIjo2fSwicGF5bWVudF9pbnN0cnVtZW50Ijp7ImlkIjoic3R1YiIsInR5cGUiOiJjYXJkIiwiZGVzY3JpcHRpb24iOiJDYXJkIOKAouKAouKAouKAojQyNDIifX1d~"
+   ],
+   "receipts": [
+    "eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdGF0dXMiOiJTdWNjZXNzIiwiaXNzIjoicHJvY2Vzc29yLmV4YW1wbGUiLCJpYXQiOjE3OTE0ODE2MTAsInJlZmVyZW5jZSI6InRhVFVYcV9YTm04bXMxZF84NVZWZ0xnSDh0cVRqbWRZYkJnSFMxNW5nOTAiLCJwYXltZW50X2lkIjoicGF5LTEiLCJwc3BfY29uZmlybWF0aW9uX2lkIjoicHNwLTEiLCJuZXR3b3JrX2NvbmZpcm1hdGlvbl9pZCI6Im5ldC0xIiwic2V0dGxlbWVudF9yZWYiOnsibmV0d29yayI6ImVpcDE1NTo4NDUzIiwiaWQiOiIweDJhZmIzNWUyNGEyMGZkZWU3NGMzNTkzN2ZlYjU5Yjg2MzU4ZDQ1YzgwMjlhOTFkMDY1ZDU5ODI1YzNlN2M0YTciLCJwYXllciI6ImVpcDE1NTo4NDUzOjB4MTYxRGJkRDczRDAyNUU5YUVkZDQ5MThhNjdjMjhlNWJmOUE4N0ZiOSJ9LCJzZXR0bGVkX2Ftb3VudCI6eyJhbW91bnQiOiIxMDAwMDAwIiwiYXNzZXQiOiJlaXAxNTU6ODQ1My9lcmMyMDoweDgzMzU4OWZDRDZlRGI2RTA4ZjRjN0MzMkQ0ZjcxYjU0YmRBMDI5MTMiLCJkZWNpbWFscyI6Niwic291cmNlIjoicHJvY2Vzc29yX2Fzc2VydGVkIn19.JZUwmMJAEeTwglQwi875WEOHO9HwaxrvyiYWlNXrP4NyVueSheYwAvAh7QyvVyxkWW39V9pDL84cxlXzFq5Jug"
+   ],
+   "settlements": [
+    {
+     "scheme": "nostr-bip340/1",
+     "network": "eip155:8453",
+     "tx_hash": "0x2afb35e24a20fdee74c35937feb59b86358d45c8029a91d065d59825c3e7c4a7",
+     "event": {
+      "id": "cdc23bd57b2be37b3d6f188a8712e72fa8dead16a41f7385144a89647c48f286",
+      "pubkey": "6786e18a864893a900bd9858e650f67ccc3513f248fed374b591e2ff6922fbb7",
+      "created_at": 1795885998,
+      "kind": 30078,
+      "tags": [
+       [
+        "d",
+        "invinoveritas-proof-proof-1795885998-1d4f2a84"
+       ],
+       [
+        "t",
+        "invinoveritas"
+       ],
+       [
+        "t",
+        "proof"
+       ],
+       [
+        "schema",
+        "invinoveritas.payment_receipt.v1"
+       ]
+      ],
+      "content": "{\"amount_matches\":true,\"amount_unit\":\"atomic units of asset (USDC: 6 decimals)\",\"asset\":\"0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913\",\"authorization_used_on_chain\":true,\"authorization_valid_before\":\"1791481607\",\"checked_at\":1795885998,\"conformance_suite\":\"https://github.com/babyblueviper1/preaction-governance-conformance\",\"denial_code\":\"paid_no_output_recorded\",\"denial_codes\":[\"paid_no_output_recorded\"],\"denial_reason\":null,\"endpoint\":null,\"endpoint_source\":\"none: the verdict bound no endpoint (a direct transfer)\",\"expected_amount\":\"1000000\",\"facilitator_verdict\":{\"allows_payment\":true,\"decision_ref\":\"sha256:b1a8be58323f5b5ac0c5bf3d6da21a647399dcf074dc6baf6e870f7bf80f0e95\",\"issuer\":\"invinoveritas\",\"verdict\":\"approve_with_concerns\",\"verdict_event_id\":\"a5321b7db8ca0b2ac106a39f5cdef4fb1669d1e9c4d9d621629a2281af019d19\",\"verified_at\":1791481056},\"idempotency_key\":\"0xb1a8be58323f5b5ac0c5bf3d6da21a647399dcf074dc6baf6e870f7bf80f0e95\",\"idempotency_rule\":\"EIP-3009 nonce = the verdict's decision_ref. Retry only with this same nonce: the token settles one authorization at most once, so a retry cannot double-pay.\",\"independent_nodes\":[\"https://invinoveritas-castra.babyblueviper.workers.dev/verify\",\"https://babyblueviper1--2aba75da693711f185891607ee4eb77e.web.val.run\"],\"issuer_key_id\":\"bip340:6786e18a864893a900bd9858e650f67ccc3513f248fed374b591e2ff6922fbb7\",\"job_rule\":\"the payment settled but no output hash was recorded (a possible ghost result): do not authorize a new payment for the same job; ask the provider to re-deliver citing settlement_id, and if it requires payment again, retry only with this idempotency_key, which cannot settle twice.\",\"job_state\":\"paid_no_output_recorded\",\"key_id\":\"6786e18a864893a900bd9858e650f67ccc3513f248fed374b591e2ff6922fbb7\",\"max_amount\":\"1000000\",\"network\":\"eip155:8453\",\"observed_amount\":\"1000000\",\"observed_payee\":\"0xd34282184c5dd34f3bbef381d3a1e02b315ebb0a\",\"observed_source\":\"the settlement tx's token Transfer logs from the payer\",\"output_hash\":null,\"output_hash_source\":null,\"payee\":\"0xD34282184C5Dd34f3bBEf381d3A1E02B315ebb0A\",\"payee_matches\":true,\"payer\":\"0x161DbdD73D025E9aEdd4918a67c28e5bf9A87Fb9\",\"platform\":\"invinoveritas\",\"replay_nonce\":\"0xb1a8be58323f5b5ac0c5bf3d6da21a647399dcf074dc6baf6e870f7bf80f0e95\",\"retry_state\":\"paid_do_not_retry\",\"retry_until\":1791481607,\"schema\":\"invinoveritas.payment_receipt.v1\",\"settlement_id\":\"0x2afb35e24a20fdee74c35937feb59b86358d45c8029a91d065d59825c3e7c4a7\",\"settlement_status\":\"valid\",\"terms_hash\":null,\"terms_hash_conflict\":false,\"terms_hash_source\":\"none: no terms hash bound or supplied\",\"verifier_keys\":\"https://api.babyblueviper.com/.well-known/verifier-keys.json\",\"verifier_pubkey\":\"6786e18a864893a900bd9858e650f67ccc3513f248fed374b591e2ff6922fbb7\",\"verifier_url\":\"https://api.babyblueviper.com/verify-proof\",\"verify_how\":\"Easiest: install the offline verifier above and recompute locally. Or POST this proof's signed `event` to verify_url (or an independent_node), OR run NIP-01 yourself: recompute the Nostr event id = sha256([0,pubkey,created_at,kind,tags,content]), verify the schnorr signature against verifier_pubkey. valid ⇒ invinoveritas issued this, untampered. No trust required.\",\"verify_offline\":\"npm i invinoveritas-verify  ·  pip install invinoveritas-verify  — recompute this proof on your own machine against verifier_pubkey; you never have to call us.\",\"verify_url\":\"https://api.babyblueviper.com/verify-proof\",\"wallet_approval\":{\"provided\":false}}",
+      "sig": "e2193004b243c72cd7423ca75a5661089f548aa08a99d7344d9e8eec8cb21ae0c4609d493f55ec5a9dfb62f2276566b1d5958685f754919e3e1c92326758daaf"
+     }
+    }
+   ]
+  },
+  "obs-exhibit3-altered": {
+   "chains": [
+    "eyJhbGciOiJFUzI1NiIsInR5cCI6ImV4YW1wbGUrc2Qtand0Iiwia2lkIjoiYXAyLXVzZXIifQ.eyJkZWxlZ2F0ZV9wYXlsb2FkIjpbeyIuLi4iOiJHVU1iVGNpZkd1a0VyU2d0b19FMlY3UXRZRGFNU2g4ZGRlS014bHJRTk5NIn1dLCJfc2RfYWxnIjoic2hhLTI1NiJ9.daZ4QHgZuvZuieNbm39yszc9ceAunDJUv1fXl7uZf3nrEUVbhAQ5maJO6CmGTULSQR5hvRz05JouVCtHy5PkbA~WyJzYWx0LTMiLHsidmN0IjoibWFuZGF0ZS5wYXltZW50Lm9wZW4uMSIsImNvbnN0cmFpbnRzIjpbeyJ0eXBlIjoicGF5bWVudC5hbW91bnRfcmFuZ2UiLCJjdXJyZW5jeSI6ImVpcDE1NTo4NDUzL2VyYzIwOjB4ODMzNTg5ZkNENmVEYjZFMDhmNGM3QzMyRDRmNzFiNTRiZEEwMjkxMyIsIm1heCI6MTAwMDAwMDAsIm1pbiI6MCwiZGVjaW1hbHMiOjZ9LHsidHlwZSI6InBheW1lbnQuYWxsb3dlZF9wYXllZXMiLCJhbGxvd2VkIjpbeyJpZCI6ImVpcDE1NTo4NDUzOjB4RDM0MjgyMTg0QzVEZDM0ZjNiQkVmMzgxZDNBMUUwMkIzMTVlYmIwQSIsIm5hbWUiOiJEZW1vIE1lcmNoYW50IChCYXNlKSIsIndlYnNpdGUiOiJodHRwczovL2RlbW8tbWVyY2hhbnQuZXhhbXBsZSJ9XX1dLCJjbmYiOnsiandrIjp7Imt0eSI6IkVDIiwiY3J2IjoiUC0yNTYiLCJ4IjoiYkRiNXZ3eGVjUU4xSEdpa2RzNUJ4eGlFdGg5U3hGQnMzb3dUdUNTM2dZayIsInkiOiJCYmVEdE5PZmVOY25QQk1UQzRQSnB5SUpUTFJaVHRNcS01TWM3WHRIZllFIn19LCJpYXQiOjE3OTE0ODA5MDAsImV4cCI6MTc5MTQ4NDUwMH1d~~eyJhbGciOiJFUzI1NiIsInR5cCI6ImtiK3NkLWp3dCJ9.eyJkZWxlZ2F0ZV9wYXlsb2FkIjpbeyIuLi4iOiI0MEVEeWpXWlB4Nm9XcnhJSmRsZV9rRjlMMEFFWnFNcXRNMFgyeVJLLXd3In1dLCJfc2RfYWxnIjoic2hhLTI1NiIsImlhdCI6MTc5MTQ4MDk2MCwiYXVkIjoiY3JlZGVudGlhbC1wcm92aWRlciIsIm5vbmNlIjoibm9uY2UtMSIsInNkX2hhc2giOiJCSU1TdmltMUZEQmpkcXgzVndLRFRUYlBDNjBrVndSYm5PeTRhb051anVZIn0.cr3CfnPI-PHN-KfzaFpwKd8UIqRawMfY2IIxBOybAR-Msc09aggr9keJ2-u3nHglbM-CSsEW_Nn-qjnOsg3cyg~WyJzYWx0LTQiLHsidmN0IjoibWFuZGF0ZS5wYXltZW50LjEiLCJ0cmFuc2FjdGlvbl9pZCI6InR4bi0xIiwicGF5ZWUiOnsiaWQiOiJlaXAxNTU6ODQ1MzoweEQzNDI4MjE4NEM1RGQzNGYzYkJFZjM4MWQzQTFFMDJCMzE1ZWJiMEEiLCJuYW1lIjoiRGVtbyBNZXJjaGFudCAoQmFzZSkiLCJ3ZWJzaXRlIjoiaHR0cHM6Ly9kZW1vLW1lcmNoYW50LmV4YW1wbGUifSwicGF5bWVudF9hbW91bnQiOnsiYW1vdW50IjoxMDAwMDAwLCJjdXJyZW5jeSI6ImVpcDE1NTo4NDUzL2VyYzIwOjB4ODMzNTg5ZkNENmVEYjZFMDhmNGM3QzMyRDRmNzFiNTRiZEEwMjkxMyIsImRlY2ltYWxzIjo2fSwicGF5bWVudF9pbnN0cnVtZW50Ijp7ImlkIjoic3R1YiIsInR5cGUiOiJjYXJkIiwiZGVzY3JpcHRpb24iOiJDYXJkIOKAouKAouKAouKAojQyNDIifX1d~"
+   ],
+   "receipts": [
+    "eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdGF0dXMiOiJTdWNjZXNzIiwiaXNzIjoicHJvY2Vzc29yLmV4YW1wbGUiLCJpYXQiOjE3OTE0ODE2MTAsInJlZmVyZW5jZSI6InpjTmFMVXdfN2FqMEVpdVM5WDg2S29qNXphV0NsSW1kM3BTT1JOWkdJLVUiLCJwYXltZW50X2lkIjoicGF5LTEiLCJwc3BfY29uZmlybWF0aW9uX2lkIjoicHNwLTEiLCJuZXR3b3JrX2NvbmZpcm1hdGlvbl9pZCI6Im5ldC0xIiwic2V0dGxlbWVudF9yZWYiOnsibmV0d29yayI6ImVpcDE1NTo4NDUzIiwiaWQiOiIweDJhZmIzNWUyNGEyMGZkZWU3NGMzNTkzN2ZlYjU5Yjg2MzU4ZDQ1YzgwMjlhOTFkMDY1ZDU5ODI1YzNlN2M0YTciLCJwYXllciI6ImVpcDE1NTo4NDUzOjB4MTYxRGJkRDczRDAyNUU5YUVkZDQ5MThhNjdjMjhlNWJmOUE4N0ZiOSJ9LCJzZXR0bGVkX2Ftb3VudCI6eyJhbW91bnQiOiIxMDAwMDAwIiwiYXNzZXQiOiJlaXAxNTU6ODQ1My9lcmMyMDoweDgzMzU4OWZDRDZlRGI2RTA4ZjRjN0MzMkQ0ZjcxYjU0YmRBMDI5MTMiLCJkZWNpbWFscyI6Niwic291cmNlIjoicHJvY2Vzc29yX2Fzc2VydGVkIn19.9oJQtSXxNzcVh1JtzfhwVfctCP2jPNGQ5FUiZPpkjR_JHlEZAS2SzE02SkfJEQo5SbjjYqPA1vu9VbPNA1dHrQ"
+   ],
+   "settlements": [
+    {
+     "scheme": "nostr-bip340/1",
+     "network": "eip155:8453",
+     "tx_hash": "0x2afb35e24a20fdee74c35937feb59b86358d45c8029a91d065d59825c3e7c4a7",
+     "event": {
+      "id": "8326d8f32f3cec9e8bbcbe85bc37a019546e84d28b68b01bf2345891f6b3c307",
+      "pubkey": "6786e18a864893a900bd9858e650f67ccc3513f248fed374b591e2ff6922fbb7",
+      "created_at": 1795885998,
+      "kind": 30078,
+      "tags": [
+       [
+        "d",
+        "invinoveritas-proof-proof-1795885998-1d4f2a84"
+       ],
+       [
+        "t",
+        "invinoveritas"
+       ],
+       [
+        "t",
+        "proof"
+       ],
+       [
+        "schema",
+        "invinoveritas.payment_receipt.v1"
+       ]
+      ],
+      "content": "{\"amount_matches\":true,\"amount_unit\":\"atomic units of asset (USDC: 6 decimals)\",\"asset\":\"0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913\",\"authorization_used_on_chain\":true,\"authorization_valid_before\":\"1791481607\",\"checked_at\":1795885998,\"conformance_suite\":\"https://github.com/babyblueviper1/preaction-governance-conformance\",\"denial_code\":\"paid_no_output_recorded\",\"denial_codes\":[\"paid_no_output_recorded\"],\"denial_reason\":null,\"endpoint\":null,\"endpoint_source\":\"none: the verdict bound no endpoint (a direct transfer)\",\"expected_amount\":\"1000000\",\"facilitator_verdict\":{\"allows_payment\":true,\"decision_ref\":\"sha256:b1a8be58323f5b5ac0c5bf3d6da21a647399dcf074dc6baf6e870f7bf80f0e95\",\"issuer\":\"invinoveritas\",\"verdict\":\"approve_with_concerns\",\"verdict_event_id\":\"a5321b7db8ca0b2ac106a39f5cdef4fb1669d1e9c4d9d621629a2281af019d19\",\"verified_at\":1791481056},\"idempotency_key\":\"0xb1a8be58323f5b5ac0c5bf3d6da21a647399dcf074dc6baf6e870f7bf80f0e95\",\"idempotency_rule\":\"EIP-3009 nonce = the verdict's decision_ref. Retry only with this same nonce: the token settles one authorization at most once, so a retry cannot double-pay.\",\"independent_nodes\":[\"https://invinoveritas-castra.babyblueviper.workers.dev/verify\",\"https://babyblueviper1--2aba75da693711f185891607ee4eb77e.web.val.run\"],\"issuer_key_id\":\"bip340:6786e18a864893a900bd9858e650f67ccc3513f248fed374b591e2ff6922fbb7\",\"job_rule\":\"the payment settled but no output hash was recorded (a possible ghost result): do not authorize a new payment for the same job; ask the provider to re-deliver citing settlement_id, and if it requires payment again, retry only with this idempotency_key, which cannot settle twice.\",\"job_state\":\"paid_no_output_recorded\",\"key_id\":\"6786e18a864893a900bd9858e650f67ccc3513f248fed374b591e2ff6922fbb7\",\"max_amount\":\"1000000\",\"network\":\"eip155:8453\",\"observed_amount\":\"900000\",\"observed_payee\":\"0xd34282184c5dd34f3bbef381d3a1e02b315ebb0a\",\"observed_source\":\"the settlement tx's token Transfer logs from the payer\",\"output_hash\":null,\"output_hash_source\":null,\"payee\":\"0xD34282184C5Dd34f3bBEf381d3A1E02B315ebb0A\",\"payee_matches\":true,\"payer\":\"0x161DbdD73D025E9aEdd4918a67c28e5bf9A87Fb9\",\"platform\":\"invinoveritas\",\"replay_nonce\":\"0xb1a8be58323f5b5ac0c5bf3d6da21a647399dcf074dc6baf6e870f7bf80f0e95\",\"retry_state\":\"paid_do_not_retry\",\"retry_until\":1791481607,\"schema\":\"invinoveritas.payment_receipt.v1\",\"settlement_id\":\"0x2afb35e24a20fdee74c35937feb59b86358d45c8029a91d065d59825c3e7c4a7\",\"settlement_status\":\"valid\",\"terms_hash\":null,\"terms_hash_conflict\":false,\"terms_hash_source\":\"none: no terms hash bound or supplied\",\"verifier_keys\":\"https://api.babyblueviper.com/.well-known/verifier-keys.json\",\"verifier_pubkey\":\"6786e18a864893a900bd9858e650f67ccc3513f248fed374b591e2ff6922fbb7\",\"verifier_url\":\"https://api.babyblueviper.com/verify-proof\",\"verify_how\":\"Easiest: install the offline verifier above and recompute locally. Or POST this proof's signed `event` to verify_url (or an independent_node), OR run NIP-01 yourself: recompute the Nostr event id = sha256([0,pubkey,created_at,kind,tags,content]), verify the schnorr signature against verifier_pubkey. valid ⇒ invinoveritas issued this, untampered. No trust required.\",\"verify_offline\":\"npm i invinoveritas-verify  ·  pip install invinoveritas-verify  — recompute this proof on your own machine against verifier_pubkey; you never have to call us.\",\"verify_url\":\"https://api.babyblueviper.com/verify-proof\",\"wallet_approval\":{\"provided\":false}}",
+      "sig": "e2193004b243c72cd7423ca75a5661089f548aa08a99d7344d9e8eec8cb21ae0c4609d493f55ec5a9dfb62f2276566b1d5958685f754919e3e1c92326758daaf"
+     }
+    }
    ]
   }
  }
