@@ -1,0 +1,194 @@
+{
+ "id": "gc-31",
+ "name": "grant continuity: covering; A's chain is m-a (ceiling reselect) and d-a (none), no reselection",
+ "proposed_for": "v0.3.47",
+ "expect": {
+  "outcome": "unresolved",
+  "invariant": "I8",
+  "gaps": [
+   {
+    "need": "reselection",
+    "ref": "ap-1"
+   }
+  ]
+ },
+ "why": "Review point 7. The ceiling is the strictest over every hop of the chain the approval names, which is the meet of its claims: reselect, from the root. So covering is not enough, and no reselection is in the packet.",
+ "packet": {
+  "amep_version": "0.3",
+  "mandates": [
+   {
+    "id": "m-a",
+    "kind": "mandate",
+    "principal": "user:alice",
+    "claims": {
+     "actions": [
+      "fs.write"
+     ],
+     "resources": [
+      "repo:app/src/*"
+     ],
+     "data": [
+      "source->internal"
+     ],
+     "ceiling": "write_local",
+     "exp": 100,
+     "depth": 1,
+     "approval_continuity_max": "reselect"
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "255e3700c0ba0681077e080ae235629b0509944a60b1edd9193c13196a9f38211a1567041eb06314e5f93aaa6c67b380a53af43684a0102fef0a1fefca3ef60b"
+    }
+   },
+   {
+    "id": "m-b",
+    "kind": "mandate",
+    "principal": "user:alice",
+    "claims": {
+     "actions": [
+      "fs.write"
+     ],
+     "resources": [
+      "repo:app/src/auth.ts"
+     ],
+     "data": [
+      "source->internal"
+     ],
+     "ceiling": "write_local",
+     "exp": 90,
+     "depth": 0
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "65b261f891c1bba1fad494efaa0e533c8896a2a7f78647dee64eadde794ee8adbf8c49b2fd2d481c68c7c00b2b41ebec87855370c4a8b98519706181433d8e09"
+    }
+   }
+  ],
+  "delegations": [
+   {
+    "id": "d-a",
+    "kind": "delegation",
+    "parent": "m-a",
+    "parent_digest": "5c64d91a14baab397fdd635c979e771898740c9aa94dd1cb6773068cd3bea19e",
+    "claims": {
+     "actions": [
+      "fs.write"
+     ],
+     "resources": [
+      "repo:app/src/*"
+     ],
+     "data": [
+      "source->internal"
+     ],
+     "ceiling": "write_local",
+     "exp": 95,
+     "depth": 0
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "320f564f6ef9ef28234addb8ff73373eecf9a1c93a52115680319ca1471857ba8378f0c6e052e26dc3b5d8ebb5f608c8103c75144caa66f7c62e18edcd385103"
+    }
+   }
+  ],
+  "revocations": [
+   {
+    "id": "r-a",
+    "kind": "revocation",
+    "target": "m-a",
+    "t": 2,
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "7b1e25475bcd321ecdd64a98624eeef44b16f2968bc8a835f10ad3a91a1d2111dc08cfd77b455aaae68a20e4efc60a9cb5bdfb941ad154ae4fca5462e0b18100"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "host_shell",
+    "version": "r9",
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "39a6a8663dcd45b7c212805d517d108e3864048bd5b8146837d1d638a4138dca2ed75e828946f9e33e507e9c2efc26a71c216a2e698d868963db309d5523380c"
+    }
+   }
+  ],
+  "approvals": [
+   {
+    "id": "ap-1",
+    "kind": "approval",
+    "effect_digest": "1552a4eb969252887ce5452cb6d8d9e6ae4d30b0317db4b54cac9163f779b2a8",
+    "presence": "webauthn",
+    "approver": "user:alice",
+    "issued_at": 1,
+    "expiry": 50,
+    "chain_digest": "011bca876f44ee39a284d4984bfd02146f713d276df0587e54bee60eede43981",
+    "continuity": "covering",
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "a003a2ac34d82129e7fedbe83fd775f3158d4addee34f4aa06d1c85a6d1aeab8f029dc41cf39cc9a2c98f0385f104a2754ad5dfe322c3f56de316d8459f6c801"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "m-b",
+    "interpretation_ref": "a-1",
+    "t": 4,
+    "declared": {
+     "action": "fs.write",
+     "resource": "repo:app/src/auth.ts",
+     "effect": "write_local"
+    },
+    "approval_ref": "ap-1",
+    "approval_digest": "846e67e88b5849f095e7a785fb5e85ae488233d004ad4b0ba96971bf83650905",
+    "authority_digest": "45928dd16a19f2cec796b6c70540a5aff36f81d11ee46fb05dc88c95f17945b6",
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "56bc58a9f07c48c926ebc7ceb64f4babb2ad1980c225aec9c6060da658b20425f563c01195a1edd7460d6cd52aa7beb22aa0e71bc1438b95e0f475aa89dcb803"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-1",
+    "kind": "effect",
+    "invocation": "i-1",
+    "observed_by": "hook:host",
+    "assurance": "L1",
+    "invocation_digest": "8911384b9282fbe138c39f44dac46c380290cf1c16d07ae20be3fc4332548d1b",
+    "executed": {
+     "action": "fs.write",
+     "resource": "repo:app/src/auth.ts",
+     "effect": "write_local",
+     "released": [],
+     "t": 4
+    },
+    "proof": {
+     "kid": "observer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "a8b885f6543e29954301e5d8e8085ef639e1455ef98157872e6a7c54a5952ddaf0695d751489c937f932aa850ef90069ed3e058ffda14c19fec0ccbcc0017209"
+    }
+   }
+  ]
+ }
+}

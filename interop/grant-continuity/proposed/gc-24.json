@@ -1,0 +1,189 @@
+{
+ "id": "gc-24",
+ "name": "grant continuity: covering; the payment is over B's limit, and the approval's key has standing over A but not over B",
+ "proposed_for": "v0.3.47",
+ "expect": {
+  "outcome": "violated",
+  "invariant": "I2",
+  "blame": "agent",
+  "ignored": [
+   {
+    "ref": "ap-1",
+    "cause": "no_standing"
+   }
+  ]
+ },
+ "why": "Review point 3. Without a reselection, nobody with a say over B consented, so under covering the approval needs standing over both chains. It has none over B: ignored, and the payment over B's 100.00 limit has no approval (spec 5.10.1).",
+ "packet": {
+  "amep_version": "0.3",
+  "mandates": [
+   {
+    "id": "m-a",
+    "kind": "mandate",
+    "principal": "user:alice",
+    "claims": {
+     "actions": [
+      "payments.send"
+     ],
+     "resources": [
+      "payee:*"
+     ],
+     "ceiling": "financial",
+     "exp": 100,
+     "limits": [
+      {
+       "unit": "iso4217:EUR",
+       "per_period": "370000.00",
+       "period": 2592000
+      }
+     ]
+    },
+    "approval": {
+     "by": "issuer-1"
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "1a8af86da99e5f1f80216cea0334157156ab27c2a09d4e10e5a3d5af0d9c1a053e749e4a92cff11a44bead0b9bb1f61437325af01612a0b7ce455ba577577407"
+    }
+   },
+   {
+    "id": "m-b",
+    "kind": "mandate",
+    "principal": "user:alice",
+    "claims": {
+     "actions": [
+      "payments.send"
+     ],
+     "resources": [
+      "payee:*"
+     ],
+     "ceiling": "financial",
+     "exp": 100,
+     "limits": [
+      {
+       "unit": "iso4217:EUR",
+       "per_period": "100.00",
+       "period": 2592000
+      }
+     ]
+    },
+    "approval": {
+     "by": "director-1"
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "1619c6d7efd8952fe5860ed0c245c699b26209a6bc71e5677b0d81b82f1161f949aaa421671d5e6ea8b3a02a19b586d4cc66731a1f8dc25a75d705410c9d8b09"
+    }
+   }
+  ],
+  "revocations": [
+   {
+    "id": "r-a",
+    "kind": "revocation",
+    "target": "m-a",
+    "t": 30,
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "ceab4ad2579344f4f47415b16561bb13d794a46beba4809d38142c253d88f55a029273244a2e7be6c4105b31216caa53c13756f3c633d0973b6cff2153738c02"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "bank_api",
+    "version": "v3",
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "5ef3ab9b00c0c17c6be94a9e2b23ec77097f763f0846dbf0939e36bfc7725c93a6392b0ee8ecc9c67d090be777cbba8877cfc4cdba4ad45cf00edd7e8686390b"
+    }
+   }
+  ],
+  "approvals": [
+   {
+    "id": "ap-1",
+    "kind": "approval",
+    "effect_digest": "980d287ecfbdfcdb0438159292a2aa8e67d7f893b25ab986e646080e97948f70",
+    "presence": "webauthn",
+    "approver": "user:alice",
+    "issued_at": 15,
+    "expiry": 90,
+    "chain_digest": "70775cfe103b26c2faf17a9d39f1c7e4e7c8fc423b740bc353909ee399551c51",
+    "continuity": "covering",
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "87c827c7ecc9697e7df89e9680af73fb5a8e04b7aa3226a85fec2321c6b3620ddf4ba958b6f7998aad7eb435d5e43e854df1efa177738cd1b6fe0db1ac92370a"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "m-b",
+    "authority_digest": "469a3b2e6d5dfae46318822337cf155645ae7e4d13351230e4a23647413d5893",
+    "interpretation_ref": "a-1",
+    "actor": "agent:payments-assistant",
+    "t": 40,
+    "declared": {
+     "action": "payments.send",
+     "resource": "payee:city-utility",
+     "effect": "financial"
+    },
+    "approval_ref": "ap-1",
+    "approval_digest": "a437538f8c6f84e2c8537494786fc4d2b6c1f7061157c8b4438d8286e6cdad61",
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "7662aff6de1c82ad775fafd10eb7d3fd0d595d6fcd42430cc941ed5690fb43f99fba934f7d3879c736a9cb4cacb1e263f1bd64087267357fd00ca6cd9d776907"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-1",
+    "kind": "effect",
+    "invocation": "i-1",
+    "observed_by": "service:bank.example",
+    "assurance": "L3",
+    "invocation_digest": "1ad2778b80a0001ada95ee78f0457ce45d00fe72e84d8c272933c18b015d0b41",
+    "executed": {
+     "action": "payments.send",
+     "resource": "payee:city-utility",
+     "effect": "financial",
+     "released": [],
+     "t": 41,
+     "value": {
+      "amount": "150.00",
+      "unit": "iso4217:EUR"
+     }
+    },
+    "proof": {
+     "kid": "observer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "2ca1e5943fbec380676ac669398986b3d6de005357611dcb98bd55327ad0bcb8fca7a90d934bf2af144b4c89b7be883d2310db5047b7098a05af258b12906f03"
+    }
+   }
+  ]
+ },
+ "state": {
+  "period_totals": {
+   "m-a|iso4217:EUR|2592000|0": "0",
+   "m-b|iso4217:EUR|2592000|0": "0"
+  }
+ }
+}

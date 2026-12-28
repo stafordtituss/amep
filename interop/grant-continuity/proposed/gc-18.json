@@ -1,0 +1,220 @@
+{
+ "id": "gc-18",
+ "name": "grant continuity: covering; B is A without A's per_period limit",
+ "proposed_for": "v0.3.47",
+ "expect": {
+  "outcome": "unresolved",
+  "invariant": "I8",
+  "gaps": [
+   {
+    "need": "reselection",
+    "ref": "ap-1"
+   }
+  ]
+ },
+ "why": "Review point 1, and further than it. Spec 7.1 rule 10 lets a child leave out a parent's limit, because on a chain the parent's limit still binds. B replaces A instead of sitting under it, so a limit of A that B doesn't carry at or under its amount, in the same unit, actions and period, is a limit gone. The same holds for budget (7.1 rule 9). So covering also needs every limit and budget of A's chain matched on B's chain.",
+ "packet": {
+  "amep_version": "0.3",
+  "mandates": [
+   {
+    "id": "m-a",
+    "kind": "mandate",
+    "principal": "user:alice",
+    "claims": {
+     "actions": [
+      "payments.send"
+     ],
+     "resources": [
+      "payee:*"
+     ],
+     "ceiling": "financial",
+     "exp": 100,
+     "limits": [
+      {
+       "unit": "iso4217:EUR",
+       "per_period": "370000.00",
+       "period": 2592000
+      }
+     ]
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "ade204177178c376b33f40ede7fa59025a94afeba36cc610f330656f09607c677646a71c1f6145ea893266a5986e032850114803e71486d1dd9b8277f15a2108"
+    }
+   },
+   {
+    "id": "m-b",
+    "kind": "mandate",
+    "principal": "user:alice",
+    "claims": {
+     "actions": [
+      "payments.send"
+     ],
+     "resources": [
+      "payee:*"
+     ],
+     "ceiling": "financial",
+     "exp": 100
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "c06a31a257a98224442b32b2839c2853949bbcea288abb684426855973a3e67c086fe5a10dd58175e4e0e5162657777198194d13c538d8736db9c3379cbe2d00"
+    }
+   }
+  ],
+  "revocations": [
+   {
+    "id": "r-a",
+    "kind": "revocation",
+    "target": "m-a",
+    "t": 30,
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "ceab4ad2579344f4f47415b16561bb13d794a46beba4809d38142c253d88f55a029273244a2e7be6c4105b31216caa53c13756f3c633d0973b6cff2153738c02"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "bank_api",
+    "version": "v3",
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "5ef3ab9b00c0c17c6be94a9e2b23ec77097f763f0846dbf0939e36bfc7725c93a6392b0ee8ecc9c67d090be777cbba8877cfc4cdba4ad45cf00edd7e8686390b"
+    }
+   }
+  ],
+  "approvals": [
+   {
+    "id": "ap-1",
+    "kind": "approval",
+    "effect_digest": "7c655b5e134d879f93389316b02da97bb5c73c04c4534ed22fe1a68de4771e9a",
+    "presence": "webauthn",
+    "approver": "user:alice",
+    "issued_at": 15,
+    "expiry": 90,
+    "chain_digest": "9152e914cbf7f53d04a76523305c10c192052cb56daff55f0ab354708c3a5361",
+    "continuity": "covering",
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "745287fae969580a0ece5b0c9ced49b5c69c5c1bfc719ef49710a002ba245689ed4015a271fb96f9a2a6151f986cdf3ae07d4e7c0795145e7e5de86351467503"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-0",
+    "kind": "invocation",
+    "authority_ref": "m-a",
+    "authority_digest": "40dc4dfa9713368df4f367928d47b3da4e5f87bf0b37cec1f7573acf7c3c9fb1",
+    "interpretation_ref": "a-1",
+    "actor": "agent:payments-assistant",
+    "t": 10,
+    "declared": {
+     "action": "payments.send",
+     "resource": "payee:city-utility",
+     "effect": "financial"
+    },
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "58dbc2a2673b39b0e23ac4680f10ad5c00210e54bff6e884acfc6b2c472eb2fd1e98398220c4cbd37a382abd0bb0a124c52d7a06815f018f0a84a8e85e845209"
+    }
+   },
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "m-b",
+    "authority_digest": "4be487c28ef9ddc7abe8468794204779cafd77625c8b5be86e32320f41b33687",
+    "interpretation_ref": "a-1",
+    "actor": "agent:payments-assistant",
+    "t": 40,
+    "declared": {
+     "action": "payments.send",
+     "resource": "payee:city-utility",
+     "effect": "financial"
+    },
+    "approval_ref": "ap-1",
+    "approval_digest": "20271aa82d960f31f80e013f1c8a1fea8ff4c45451f798039c6e0eb32825a339",
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "6b3d0b74d6736c67b64e1f7763084d79dd5fff4c021263bc4b99ff38b6e0a1823b1193218678b7b6802c1d4be46a68999f7d133f67406a2f19d426bdbc50ea06"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-0",
+    "kind": "effect",
+    "invocation": "i-0",
+    "observed_by": "service:bank.example",
+    "assurance": "L3",
+    "invocation_digest": "55a0f2ae732980f54746e122e5e8682c3fe97aa0f5ac6584081834fcfa8c2321",
+    "executed": {
+     "action": "payments.send",
+     "resource": "payee:city-utility",
+     "effect": "financial",
+     "released": [],
+     "t": 11,
+     "value": {
+      "amount": "200000.00",
+      "unit": "iso4217:EUR"
+     }
+    },
+    "proof": {
+     "kid": "observer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "ffbd9e356e1a5b2c3c63c9d3096ae4cd8a2ecaf496b73314712afc606d6a98d482f27bba3c858e967fe9520648655168ae395cb338894aa80ea3e9f518e9a10d"
+    }
+   },
+   {
+    "id": "e-1",
+    "kind": "effect",
+    "invocation": "i-1",
+    "observed_by": "service:bank.example",
+    "assurance": "L3",
+    "invocation_digest": "478075efbaaf328af1ec924c124026838e61237535cb7d0ecb1cd8bcddb7b212",
+    "executed": {
+     "action": "payments.send",
+     "resource": "payee:city-utility",
+     "effect": "financial",
+     "released": [],
+     "t": 41,
+     "value": {
+      "amount": "200000.00",
+      "unit": "iso4217:EUR"
+     }
+    },
+    "proof": {
+     "kid": "observer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "c6e4713f5e8a4c8d3ac4ac27bb44b4970feef25cfe8a830c305a5de011da243f5da68a5efd5c479845b9234d2630493c9b71bbd4ee19be0ab331d5506140a104"
+    }
+   }
+  ]
+ },
+ "state": {
+  "period_totals": {
+   "m-a|iso4217:EUR|2592000|0": "0",
+   "m-b|iso4217:EUR|2592000|0": "0"
+  }
+ }
+}

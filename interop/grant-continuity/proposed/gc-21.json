@@ -1,0 +1,186 @@
+{
+ "id": "gc-21",
+ "name": "grant continuity: covering, max_total; A's total is not established",
+ "proposed_for": "v0.3.47",
+ "expect": {
+  "outcome": "unresolved",
+  "invariant": "I7",
+  "gaps": [
+   {
+    "need": "period_total",
+    "ref": "m-a"
+   }
+  ]
+ },
+ "why": "Review point 2. Nothing carries A's total (no state for m-a, no observer figure): spec 5.10.3 rule 5 on A's limit. B's total, which is known, doesn't stand in for it.",
+ "packet": {
+  "amep_version": "0.3",
+  "mandates": [
+   {
+    "id": "m-a",
+    "kind": "mandate",
+    "principal": "user:alice",
+    "claims": {
+     "actions": [
+      "payments.send"
+     ],
+     "resources": [
+      "payee:*"
+     ],
+     "ceiling": "financial",
+     "exp": 100,
+     "limits": [
+      {
+       "unit": "iso4217:EUR",
+       "per_period": "370000.00",
+       "period": 2592000
+      }
+     ]
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "ade204177178c376b33f40ede7fa59025a94afeba36cc610f330656f09607c677646a71c1f6145ea893266a5986e032850114803e71486d1dd9b8277f15a2108"
+    }
+   },
+   {
+    "id": "m-b",
+    "kind": "mandate",
+    "principal": "user:alice",
+    "claims": {
+     "actions": [
+      "payments.send"
+     ],
+     "resources": [
+      "payee:*"
+     ],
+     "ceiling": "financial",
+     "exp": 100,
+     "limits": [
+      {
+       "unit": "iso4217:EUR",
+       "per_period": "370000.00",
+       "period": 2592000
+      }
+     ]
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "68c92067ce1273f62ecdc222c9a1958dbe65a112a81c3af23f2e210da62c3f600c968fbdf956ae74ee7e77e7461018cec39b09612e61d56cc812ccf4753cf60f"
+    }
+   }
+  ],
+  "revocations": [
+   {
+    "id": "r-a",
+    "kind": "revocation",
+    "target": "m-a",
+    "t": 30,
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "ceab4ad2579344f4f47415b16561bb13d794a46beba4809d38142c253d88f55a029273244a2e7be6c4105b31216caa53c13756f3c633d0973b6cff2153738c02"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "bank_api",
+    "version": "v3",
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "5ef3ab9b00c0c17c6be94a9e2b23ec77097f763f0846dbf0939e36bfc7725c93a6392b0ee8ecc9c67d090be777cbba8877cfc4cdba4ad45cf00edd7e8686390b"
+    }
+   }
+  ],
+  "approvals": [
+   {
+    "id": "ap-1",
+    "kind": "approval",
+    "effect_digest": "7c655b5e134d879f93389316b02da97bb5c73c04c4534ed22fe1a68de4771e9a",
+    "presence": "webauthn",
+    "approver": "user:alice",
+    "issued_at": 15,
+    "expiry": 90,
+    "chain_digest": "9152e914cbf7f53d04a76523305c10c192052cb56daff55f0ab354708c3a5361",
+    "continuity": "covering",
+    "max_total": {
+     "amount": "370000.00",
+     "unit": "iso4217:EUR",
+     "period": 2592000
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "f270681c44e5896de39fa15af445bd1b5db54087e606435a9ba950c04d208f9ba1a54ffc3f7a55c381fe8cd844150f8d7381f4ef4995bca06064f5f9b524c503"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "m-b",
+    "authority_digest": "c33ef27376afbd1d195317a2f2c6cd188f37fd9cb35e23d9b423053de9d20daa",
+    "interpretation_ref": "a-1",
+    "actor": "agent:payments-assistant",
+    "t": 40,
+    "declared": {
+     "action": "payments.send",
+     "resource": "payee:city-utility",
+     "effect": "financial"
+    },
+    "approval_ref": "ap-1",
+    "approval_digest": "219f1244006592c316a00a78db45e326724af7a1e52b1e1566bd9845c192e868",
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "bfcb15144d7378986bf57c5ba9af5a1d02dc75a876cae7f7ab828db248db74115473c9f2bf1a5f0cceed87900c298029a511665136702e8441fe9d3203881f0c"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-1",
+    "kind": "effect",
+    "invocation": "i-1",
+    "observed_by": "service:bank.example",
+    "assurance": "L3",
+    "invocation_digest": "cf9e6f42cafeb623ff11dd2934654068dcde94e20d6fc652bb533b29a813e316",
+    "executed": {
+     "action": "payments.send",
+     "resource": "payee:city-utility",
+     "effect": "financial",
+     "released": [],
+     "t": 41,
+     "value": {
+      "amount": "200000.00",
+      "unit": "iso4217:EUR"
+     }
+    },
+    "proof": {
+     "kid": "observer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "b73cf1adbec1f2b94b545e89e9c2b7da1efd4a85116f7e965a64f2967b6ae7bdbd1615dee054930857540a7e11a6af1ab6c6c65cd3a7fccb4485bc3679d82b03"
+    }
+   }
+  ]
+ },
+ "state": {
+  "period_totals": {
+   "m-b|iso4217:EUR|2592000|0": "0"
+  }
+ }
+}
