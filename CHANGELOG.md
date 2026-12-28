@@ -15,6 +15,16 @@ From Xinghua Zhao's declared-state reading of ten approval-order cases on the W3
 - **Regenerated:** Appendix B, the site, the browser page, the MCP bundle and its test count, and `interop/verdict-record/` (its held module pins the new core digest).
 - **Thanks** to Xinghua Zhao (the reading, O13b and the two shapes) and Muntaser Syed (the four fields and the key-retired pair).
 
+## Signature schemes: BIP-340 verified in-house, and a registry with official test vectors as the entry exam (unreleased, no suite change)
+
+From google-agentic-commerce/AP2#424. Thanks to babyblueviper1 (Federico Blanco Sánchez-Llanos), whose exhibit3 is a real BIP-340-signed observation of a real payment, and to VoiceScapee, whose evidence grades it now loads into. The expected results were committed first.
+
+- **BIP-340, in-house, no new dependency.** Verification only, in plain JavaScript (`packages/conformance/src/schemes/bip340.mjs`) and, separately, in plain Python (`tools/schemes/bip340.py`). Nostr events are checked by their NIP-01 id.
+- **A scheme registry with an entry exam.** A scheme counts only once its verifier passes its official test vectors, pinned by SHA-256; otherwise it reads `scheme_unsupported`. BIP-340's own vectors (bitcoin/bips `79c931e`, BSD-2-Clause) pass 19 of 19 in both languages. Results carry `checked_by`.
+- **Plug-ins.** A caller registers a verifier for a scheme AMEP doesn't ship (`register`, `register_scheme`), and it takes the same exam. Nothing is active unless registered, and nothing loads from the network.
+- **CI.** The exam in both languages, and 607 mutated cases on which JavaScript and Python must agree (`tools/scheme_check.py`). The AP2 columns and COMPARISON.md are now checked in CI too.
+- **Readings.** `obs-exhibit3-real` (new): babyblueviper1's real exhibit3, `edges_decoder_trusted`, `preserved` by default and `unresolved` (`settlement_reread`) under strict. `obs-exhibit3-altered` (new): the same event with its amount changed, `unverified`. The synthetic `obs-exhibit3-bip340` row is now really checked: still `unresolved`, settlement, but its grade reads `unverified` instead of `scheme_unsupported`. No other row moves. `verdicts.json`, `verdicts-checkout.json` and `verdicts-reference.json` keep every byte; `amount-bundles.json` gains the two rows and the trusted key, and keeps the bytes of every row it had.
+
 ## One id, one signer, two contents (suite v0.3.52, unreleased)
 
 A key that signs two different records under one id contradicts itself. AMEP read that as the signer's contradiction for two calls at one session position and two states at one height, but elsewhere it was a malformed packet, or for withdrawals not noticed at all. The expected results were committed first, in `interop/one-id-one-signer`.
