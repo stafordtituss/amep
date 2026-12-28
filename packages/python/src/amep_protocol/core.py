@@ -913,10 +913,11 @@ class Result:
     basis: list | None = None                  # the assumptions an ordering decided on time evidence rests on (spec 5.12.8)
     with_notice: bool | None = None            # violated, and the actor's own record shows it had seen the revocation (5.12.8)
     blame_ref: list | None = None              # violated on a forwarding chain: the hop, or the two ends of the link, blamed (5.14.1)
+    contradiction: dict | None = None          # violated (I11), a service against itself: the two records, keys and call (5.14 rule 4)
 
 
 class Stop(Exception):
-    def __init__(self, outcome, invariant, reason, blame=None, need=None, ref=None, cause=None, order=None, basis=None, notice=None, blame_ref=None):
+    def __init__(self, outcome, invariant, reason, blame=None, need=None, ref=None, cause=None, order=None, basis=None, notice=None, blame_ref=None, contradiction=None):
         # spec 10.5 (v0.3): a violation names the party whose own signed record departs from authority; an
         # unresolved result names the one piece of evidence that would let the evaluation continue. order (v0.3.20,
         # spec 5.12.2): on a gap that rests on the order of two clocks, the bound it turned on, its basis, the bound and
@@ -929,11 +930,14 @@ class Stop(Exception):
         self.notice = True if notice and outcome == "violated" else None
         # spec 5.14.1 (v0.3.32): which forwarding hop, or which link of the chain, the blame names
         self.blame_ref = [str(x) for x in blame_ref] if blame_ref and outcome == "violated" else None
+        # spec 5.14 rule 4 (v0.3.60): the proof a contradiction rests on, which anyone can check without the packet
+        self.contradiction = contradiction if contradiction and outcome == "violated" else None
 
 
-def _check(cond, outcome, invariant, reason, blame=None, need=None, ref=None, cause=None, order=None, basis=None, notice=None, blame_ref=None):
+def _check(cond, outcome, invariant, reason, blame=None, need=None, ref=None, cause=None, order=None, basis=None, notice=None, blame_ref=None,
+           contradiction=None):
     if cond:
-        raise Stop(outcome, invariant, reason, blame, need, ref, cause, order, basis, notice, blame_ref)
+        raise Stop(outcome, invariant, reason, blame, need, ref, cause, order, basis, notice, blame_ref, contradiction)
 
 
 SUPPORTED_VERSIONS = (None, "0.2", "0.3")
@@ -2218,10 +2222,12 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
         except Stop as s:
             p = ctx["pending_status"]
             u = p if p is not None and s.r[0] != "violated" else s
-            out.append(Result(rid, *u.r, ignored=ctx["ignored"].get(rid), basis=u.basis, with_notice=u.notice, blame_ref=u.blame_ref))
+            out.append(Result(rid, *u.r, ignored=ctx["ignored"].get(rid), basis=u.basis, with_notice=u.notice, blame_ref=u.blame_ref,
+                              contradiction=u.contradiction))
         except (Malformed, KeyError, TypeError, ValueError, AttributeError) as e:
             p = ctx["pending_status"]
-            out.append(Result(rid, *p.r, ignored=ctx["ignored"].get(rid), basis=p.basis, with_notice=p.notice, blame_ref=p.blame_ref) if p is not None else
+            out.append(Result(rid, *p.r, ignored=ctx["ignored"].get(rid), basis=p.basis, with_notice=p.notice, blame_ref=p.blame_ref,
+                              contradiction=p.contradiction) if p is not None else
                        Result(rid, "unresolved", "I7", f"malformed evidence: {e}", gaps=[{"need": "well_formed_evidence", "ref": str(rid)}],
                               ignored=ctx["ignored"].get(rid)))
         settle(inv)
@@ -4370,7 +4376,31 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
     _check(bool(rewritten) and not not_executed, "violated", "I2",
            "the arguments the server received differ from those the host signed (changed in transit)", blame="transport")
     _check(bool(rewritten), "unresolved", "I7", "the arguments were changed in transit; the server executed nothing", need="unaltered_call", ref=rid)
-    _check(not_executed and bool(mine), "violated", "I11", "effect receipts contradict a signed not_executed statement", blame="server")
+    # spec 5.14 rule 4 (v0.3.52): a receipt beside a not_executed statement is equivocation only when both are the same
+    # service's records about this call: the statement verified and bound (rules 1 and 2, above), the receipt verifying and
+    # not bound to another call, both under one key or keys of one named operator (spec 12.5), and, for a call of
+    # write_shared or above, a statement from a party other than the actor (rule 5's test). Otherwise neither record
+    # convicts the server: a receipt that doesn't verify or is bound elsewhere is refused at step 14, and the agent host's
+    # own not_executed shows nothing. From giskard09 (Rama) on CoSAI WS4 #410, reading the cores at f92c096: rule 4 used to
+    # blame the server on any receipt naming the call (interop/cosai-ws4-pattern4-contradiction).
+    hi = max(CEILING.index(inv["declared"]["effect"]), -1 if dc is None else dc) >= CEILING.index("write_shared")
+
+    def actors_own(c):
+        return hi and (c.get("observed_by") == inv.get("actor") or ctx["actor_side"](c, inv) or ctx["payee_side"](c, inv)
+                       or ctx["hop_side"](c, inv))
+    said_not = [c for c in stmts if c["disposition"] == "not_executed" and not actors_own(c)]
+    contra = [(e, c) for e in mine if vsig(e) and not ("invocation_digest" in e and e["invocation_digest"] != inv_digest)
+              for c in said_not if ctx["same_operator"](e, c)]
+    if contra:
+        # the blame carries its proof: both records by digest, the key or keys they verify under (and the operator, where
+        # the key set names one), and the digest of the call both are bound to. Anyone holding the two records and the keys
+        # can check it without the rest of the packet; where no such proof can be written, nothing is blamed.
+        e, c = contra[0]
+        proof = {"statement": {"id": show_id(c.get("id")), "digest": digest(c)}, "receipt": {"id": show_id(e.get("id")), "digest": digest(e)},
+                 "keys": sorted({kid_of(c, ctx["v03"]), kid_of(e, ctx["v03"])}), "invocation_digest": inv_digest}
+        if ctx["operator_of"](c) is not None and ctx["operator_of"](c) == ctx["operator_of"](e):
+            proof["operator"] = ctx["operator_of"](c)
+        _check(True, "violated", "I11", "effect receipts contradict a signed not_executed statement", blame="server", contradiction=proof)
     def hold_unknown():
         """An unknown outcome holds what the call could have used: its reserve against period limits (spec 7.6 rule 6),
         its approval (5.10) and its operation (5.8.1), until evidence another party can check shows what happened."""
@@ -4404,9 +4434,7 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
         # provably nothing was executed, so the call cannot have exceeded its authority; for a high-impact call the
         # statement must come from a party other than the actor (I10). A statement that fails that test shows nothing, so
         # the outcome stays unknown and the holds stay (v0.3.2, from Brennan Zambo's review of #24).
-        hi = max(CEILING.index(inv["declared"]["effect"]), -1 if dc is None else dc) >= CEILING.index("write_shared")
-        self_only = hi and all(c.get("observed_by") == inv.get("actor") or ctx["actor_side"](c, inv) or ctx["payee_side"](c, inv)
-                               or ctx["hop_side"](c, inv) for c in stmts if c["disposition"] == "not_executed")
+        self_only = all(actors_own(c) for c in stmts if c["disposition"] == "not_executed")
         if self_only:
             hold_unknown()
         elif not any(c["disposition"] == "not_executed" and c.get("dispatched") is False
@@ -4599,7 +4627,9 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
     for c in stmts:
         if c["disposition"] == "outcome_unknown":
             continue   # promises no count (spec 5.14, v0.3.21)
-        k = sum(1 for e in mine if e.get("observed_by") == c.get("observed_by"))
+        # v0.3.52: the observer's receipts are those naming it under the statement's own key or operator (spec 12.5); a
+        # receipt another party signed in its name neither convicts it nor makes up its count
+        k = sum(1 for e in mine if e.get("observed_by") == c.get("observed_by") and ctx["same_operator"](e, c))
         _check(k > c["effect_count"], "violated", "I7", f"{k} receipts from {c.get('observed_by')} but its call statement counts {c['effect_count']}", blame="server")
         _check(k < c["effect_count"], "unresolved", "I7", f"call statement promises {c['effect_count']} receipts from {c.get('observed_by')}, {k} present (lost or withheld)", need="receipt", ref=rid)
     # 14b. effect closure (spec 5.16, v0.3.26)

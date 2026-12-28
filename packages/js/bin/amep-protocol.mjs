@@ -21,7 +21,7 @@ const load = p => parseStrict(readFileSync(p === "-" ? 0 : p, "utf8"));   // spe
 // spec 15.2: outcome and deciding invariant, plus whatever else the vector's `expect` pins. `need` passes when one of the
 // verdict's gaps has that need; the gap's ref and bounds are not compared.
 const meets = (r, expect) => r.outcome === expect.outcome && r.invariant === expect.invariant &&
-  ["within_window", "basis", "with_notice", "blame", "blame_ref", "gaps"].every(m => !(m in expect) || canon(r[m] ?? null) === canon(expect[m])) &&
+  ["within_window", "basis", "with_notice", "blame", "blame_ref", "gaps", "contradiction"].every(m => !(m in expect) || canon(r[m] ?? null) === canon(expect[m])) &&
   (!("need" in expect) || (r.gaps ?? []).some(g => g.need === expect.need));
 const roleList = s => (s || "").split(",").filter(Boolean);
 

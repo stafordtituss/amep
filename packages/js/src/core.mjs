@@ -34,7 +34,7 @@ class Malformed extends Error {}
 // spec 10.5 (v0.3): a violation names the party whose own signed record departs from authority; an unresolved result
 // names the one piece of evidence that would let the evaluation continue
 class Stop {
-  constructor(outcome, invariant, reason, { blame, need, ref, cause, order, basis, notice, blameRef } = {}) {
+  constructor(outcome, invariant, reason, { blame, need, ref, cause, order, basis, notice, blameRef, contradiction } = {}) {
     // order (v0.3.20, spec 5.12.2): on a gap that rests on the order of two clocks, the bound it turned on, its basis, the
     // bound and basis of each source, and the order the times suggest with its margin
     Object.assign(this, { outcome, invariant, reason, blame: outcome === "violated" ? blame ?? null : null,
@@ -44,12 +44,15 @@ class Stop {
     this.notice = notice && outcome === "violated" ? true : null;
     // spec 5.14.1 (v0.3.32): which forwarding hop, or which link of the chain, the blame names
     this.blameRef = blameRef && blameRef.length && outcome === "violated" ? blameRef.map(String) : null;
+    // spec 5.14 rule 4 (v0.3.60): the proof a contradiction rests on, which anyone can check without the packet
+    this.contradiction = contradiction && outcome === "violated" ? contradiction : null;
   }
 }
 const check = (cond, outcome, invariant, reason, tags) => { if (cond) throw new Stop(outcome, invariant, reason, tags); };
-const result = (id, outcome, invariant, reason, blame = null, gaps = [], withinWindow = null, ignored = null, basis = null, withNotice = null, blameRef = null) =>
+const result = (id, outcome, invariant, reason, blame = null, gaps = [], withinWindow = null, ignored = null, basis = null, withNotice = null, blameRef = null, contradiction = null) =>
   ({ id, outcome, invariant, reason, blame, gaps, ...(withinWindow ? { within_window: withinWindow } : {}), ...(ignored && ignored.length ? { ignored } : {}),
-     ...(basis && basis.length ? { basis } : {}), ...(withNotice ? { with_notice: true } : {}), ...(blameRef && blameRef.length ? { blame_ref: blameRef } : {}) });
+     ...(basis && basis.length ? { basis } : {}), ...(withNotice ? { with_notice: true } : {}), ...(blameRef && blameRef.length ? { blame_ref: blameRef } : {}),
+     ...(contradiction ? { contradiction } : {}) });
 
 // spec 5.12.8 (v0.3.25): timestamps and beacons in an AMEP 0.3 packet must be well formed, or the packet is malformed
 const MAX_ACCURACY = 3600;
@@ -2020,7 +2023,7 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
         bases.get(id) ? [...bases.get(id)].sort() : null));
     } catch (e0) {
       const e = pendingStatus && !(e0 instanceof Stop && e0.outcome === "violated") ? pendingStatus : e0;
-      if (e instanceof Stop) out.push(result(id, e.outcome, e.invariant, e.reason, e.blame, e.gaps, null, ignoredOf.get(id), e.basis, e.notice, e.blameRef));
+      if (e instanceof Stop) out.push(result(id, e.outcome, e.invariant, e.reason, e.blame, e.gaps, null, ignoredOf.get(id), e.basis, e.notice, e.blameRef, e.contradiction));
       else out.push(result(id, "unresolved", "I7", `malformed evidence: ${e.message}`, null, [{ need: "well_formed_evidence", ref: String(id) }], null, ignoredOf.get(id)));
     }
     settle(inv);
@@ -2973,7 +2976,27 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
     const rewritten = stmts.filter(c => !placed.includes(c) && sentArgs !== undefined && sentArgs !== null && "args_digest" in c && c.args_digest !== sentArgs);
     check(rewritten.length > 0 && !notExecuted, "violated", "I2", "the arguments the server received differ from those the host signed (changed in transit)", { blame: "transport" });
     check(rewritten.length > 0, "unresolved", "I7", "the arguments were changed in transit; the server executed nothing", { need: "unaltered_call", ref: id });
-    check(notExecuted && mine.length > 0, "violated", "I11", "effect receipts contradict a signed not_executed statement", { blame: "server" });
+    // spec 5.14 rule 4 (v0.3.52): a receipt beside a not_executed statement is equivocation only when both are the same
+    // service's records about this call: the statement verified and bound (rules 1 and 2, above), the receipt verifying and
+    // not bound to another call, both under one key or keys of one named operator (spec 12.5), and, for a call of
+    // write_shared or above, a statement from a party other than the actor (rule 5's test). Otherwise neither record
+    // convicts the server: a receipt that doesn't verify or is bound elsewhere is refused at step 14, and the agent host's
+    // own not_executed shows nothing. From giskard09 (Rama) on CoSAI WS4 #410, reading the cores at f92c096: rule 4 used to
+    // blame the server on any receipt naming the call (interop/cosai-ws4-pattern4-contradiction).
+    const hi = Math.max(CEILING.indexOf(inv.declared.effect), dc ?? -1) >= HI;
+    const actorsOwn = c => hi && (c.observed_by === inv.actor || actorSide(c, inv) || payeeSide(c, inv) || hopSide(c, inv));
+    const saidNot = stmts.filter(c => c.disposition === "not_executed" && !actorsOwn(c));
+    const contra = mine.filter(e => verify(e) && !("invocation_digest" in e && e.invocation_digest !== invDigest)).flatMap(e => saidNot.filter(c => sameOperator(e, c)).map(c => [e, c]));
+    if (contra.length) {
+      // the blame carries its proof: both records by digest, the key or keys they verify under (and the operator, where the
+      // key set names one), and the digest of the call both are bound to. Anyone holding the two records and the keys can
+      // check it without the rest of the packet; where no such proof can be written, nothing is blamed.
+      const [e, c] = contra[0];
+      const proof = { statement: { id: showId(c.id), digest: digest(c) }, receipt: { id: showId(e.id), digest: digest(e) },
+        keys: [...new Set([kidOf(c), kidOf(e)])].sort(), invocation_digest: invDigest };
+      if (operatorOf(c) !== null && operatorOf(c) === operatorOf(e)) proof.operator = operatorOf(c);
+      check(true, "violated", "I11", "effect receipts contradict a signed not_executed statement", { blame: "server", contradiction: proof });
+    }
     // An unknown outcome holds what the call could have used: its reserve against period limits (spec 7.6 rule 6), its
     // approval (5.10) and its operation (5.8.1), until evidence another party can check shows what happened.
     const holdUnknown = () => {
@@ -3000,8 +3023,7 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
       // provably nothing was executed; for a high-impact call the statement must come from a party other than the actor (I10).
       // A statement that fails that test shows nothing, so the outcome stays unknown and the holds stay (v0.3.2; a release
       // must not rest on the word of the party that benefits from it, from Brennan Zambo's review of #24).
-      const hi = Math.max(CEILING.indexOf(inv.declared.effect), dc ?? -1) >= HI;
-      const selfOnly = hi && stmts.filter(c => c.disposition === "not_executed").every(c => c.observed_by === inv.actor || actorSide(c, inv) || payeeSide(c, inv) || hopSide(c, inv));
+      const selfOnly = stmts.filter(c => c.disposition === "not_executed").every(actorsOwn);
       if (selfOnly) holdUnknown();
       else if (!stmts.some(c => c.disposition === "not_executed" && c.dispatched === false
           && !(hi && (c.observed_by === inv.actor || actorSide(c, inv) || payeeSide(c, inv) || hopSide(c, inv))))) spendAtDispatch();
@@ -3166,7 +3188,9 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
     // every receipt a statement promises must be present, and no more (spec 5.14)
     for (const c of stmts) {
       if (c.disposition === "outcome_unknown") continue;   // promises no count (spec 5.14, v0.3.21)
-      const k = mine.filter(e => e.observed_by === c.observed_by).length;
+      // v0.3.52: the observer's receipts are those naming it under the statement's own key or operator (spec 12.5); a receipt
+      // another party signed in its name neither convicts it nor makes up its count
+      const k = mine.filter(e => e.observed_by === c.observed_by && sameOperator(e, c)).length;
       check(k > c.effect_count, "violated", "I7", `${k} receipts from ${c.observed_by} but its call statement counts ${c.effect_count}`, { blame: "server" });
       check(k < c.effect_count, "unresolved", "I7", `call statement promises ${c.effect_count} receipts from ${c.observed_by}, ${k} present (lost or withheld)`, { need: "receipt", ref: id });
     }

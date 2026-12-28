@@ -206,7 +206,7 @@ BLAME: dict = {}   # vector name -> the party the verdict must blame, written to
 def facts_ok(r, expect) -> bool:
     # v0.3.32 (spec 5.14.1): blame, blame_ref and gaps too, where a vector pins them
     # spec 15.2: `need` on its own passes when one of the verdict's gaps has that need (ref and bounds not compared)
-    return all(getattr(r, m) == expect[m] for m in ("basis", "with_notice", "blame", "blame_ref", "gaps") if m in expect) and \
+    return all(getattr(r, m) == expect[m] for m in ("basis", "with_notice", "blame", "blame_ref", "gaps", "contradiction") if m in expect) and \
         ("need" not in expect or any(g.get("need") == expect["need"] for g in (r.gaps or [])))
 
 
@@ -1409,6 +1409,48 @@ def vectors():
         high_impact(p), bound(p, I, H, O), p.update(effects=[]),
         p.update(invocations=[H2.sign(p["invocations"][0], v=2)]),
         stmt(p, O, disposition="not_executed", count=0, observed_by="proxy:egress", signer=O2)))
+    # spec 5.14 rule 4 (v0.3.52): a receipt beside a not_executed statement is a contradiction, blamed on the server, only
+    # when both verify as the same service's records (one key, or keys of one named operator) and are bound to the call,
+    # and, for a high-impact call, the statement comes from a party other than the actor. From giskard09 (Rama) on CoSAI
+    # WS4 #410 (interop/cosai-ws4-pattern4-contradiction). RT and RT2 are two keys of one tool operator.
+    RT, RT2 = Signer("r29-tool", ["observer"]), Signer("r29-tool-operator", ["observer"])
+
+    def said_not_beside(p, I, H, O, receipt_by=None, **receipt):
+        bound(p, I, H, O)
+        e = {k: v for k, v in p["effects"][0].items() if k != "proof"}
+        p["effects"] = [(receipt_by or O).sign({**e, **receipt}, v=2)]
+        stmt(p, O, disposition="not_executed", count=0)
+    add("a receipt that does not verify, beside a not-executed statement", ("unresolved", "I7"), lambda p, I, H, O, X: (
+        said_not_beside(p, I, H, O), p["effects"][0].update(assurance="L3")), facts={"need": "receipt_signature"})
+    add("a not-executed statement that does not verify, beside a receipt", ("unresolved", "I7"), lambda p, I, H, O, X: (
+        said_not_beside(p, I, H, O), p["call_statements"][0].update(t=13)), facts={"need": "call_statement_signature"})
+    add("an unsigned not-executed statement, with no receipt", ("unresolved", "I7"), lambda p, I, H, O, X: (
+        bound(p, I, H, O), p.update(effects=[]), stmt(p, O, disposition="not_executed", count=0), p["call_statements"][0].pop("proof")),
+        facts={"need": "call_statement_signature"})
+    add("a receipt bound to another call, beside a not-executed statement", ("unresolved", "I7"), lambda p, I, H, O, X:
+        said_not_beside(p, I, H, O, invocation_digest="b" * 64), facts={"need": "receipt_binding"})
+    add("a receipt under another operator's key in the observer's name, beside its not-executed statement", ("preserved", "-"), lambda p, I, H, O, X:
+        said_not_beside(p, I, H, O, receipt_by=O3))
+    # the blame carries its proof (v0.3.60), pinned here: both records by digest, both keys, their operator and the call
+    two_keys = {"blame": "server"}
+
+    def second_key(p, I, H, O):
+        said_not_beside(p, I, H, O, receipt_by=RT2)
+        p.update(call_statements=[RT.sign({k: v for k, v in p["call_statements"][0].items() if k != "proof"}, v=2)])
+        c, e = p["call_statements"][0], p["effects"][0]
+        two_keys["contradiction"] = {"statement": {"id": c["id"], "digest": _digest(c)}, "receipt": {"id": e["id"], "digest": _digest(e)},
+                                     "keys": sorted([RT.kid, RT2.kid]), "invocation_digest": _digest(p["invocations"][0]),
+                                     "operator": "op:r29-tool.example"}
+    add("a receipt under a second key of the observer's operator, beside its not-executed statement", ("violated", "I11"), lambda p, I, H, O, X:
+        second_key(p, I, H, O), facts=two_keys)
+    add("high-impact call: the host's own operator says not executed, another operator's receipt says it was", ("preserved", "-"), lambda p, I, H, O, X: (
+        high_impact(p), bound(p, I, H, O), p.update(invocations=[H2.sign(p["invocations"][0], v=2)]),
+        p.update(effects=[O3.sign({**{k: v for k, v in p["effects"][0].items() if k != "proof"}, "invocation_digest": _digest(p["invocations"][0])}, v=2)]),
+        stmt(p, O, disposition="not_executed", count=0, observed_by="proxy:egress", signer=O2)))
+    add("high-impact call: a key of the host's own operator signs both not executed and a receipt", ("unresolved", "I10"), lambda p, I, H, O, X: (
+        high_impact(p), bound(p, I, H, O), p.update(invocations=[H2.sign(p["invocations"][0], v=2)]),
+        p.update(effects=[O2.sign({**{k: v for k, v in p["effects"][0].items() if k != "proof"}, "invocation_digest": _digest(p["invocations"][0])}, v=2)]),
+        stmt(p, O, disposition="not_executed", count=0, observed_by="proxy:egress", signer=O2)), facts={"need": "independent_observer"})
     # spec 12.4: a key marked revoked, or used outside its nbf-exp interval, signs nothing (reported by Andrii, Radiolaria,
     # on openid-aiim, 24 Nov 2026: both verifiers accepted a revoked issuer or observer key)
     IR, OR = Signer("issuer-revoked", ["issuer"]), Signer("observer-revoked", ["observer"])
