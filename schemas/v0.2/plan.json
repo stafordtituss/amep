@@ -1,0 +1,57 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://amep.example/schemas/v0.2/plan.json",
+ "title": "plan",
+ "description": "A plan of one grant's effects for compensating authority: which belong together and which depend on which (spec 5.12.14, v0.3.58). Signed by role issuer or host.",
+ "type": "object",
+ "required": [
+  "kind",
+  "id",
+  "authority_ref",
+  "members"
+ ],
+ "properties": {
+  "kind": {
+   "const": "plan"
+  },
+  "id": {
+   "$ref": "common.json#/$defs/ref"
+  },
+  "authority_ref": {
+   "$ref": "common.json#/$defs/ref"
+  },
+  "members": {
+   "type": "array",
+   "minItems": 1,
+   "uniqueItems": true,
+   "items": {
+    "$ref": "common.json#/$defs/ref"
+   }
+  },
+  "edges": {
+   "description": "[a, b]: b depends on a, so b is reversed first.",
+   "type": "array",
+   "items": {
+    "type": "array",
+    "minItems": 2,
+    "maxItems": 2,
+    "items": {
+     "$ref": "common.json#/$defs/ref"
+    }
+   }
+  },
+  "window": {
+   "type": "number",
+   "exclusiveMinimum": 0,
+   "maximum": 86400
+  },
+  "proof": {
+   "$ref": "common.json#/$defs/proof"
+  }
+ },
+ "patternProperties": {
+  "^x-": {},
+  "\\.": {}
+ },
+ "additionalProperties": false
+}

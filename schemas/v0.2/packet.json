@@ -153,6 +153,12 @@
     "$ref": "review.json"
    }
   },
+  "plans": {
+   "type": "array",
+   "items": {
+    "$ref": "plan.json"
+   }
+  },
   "pinned_adapters": {
    "type": "object",
    "additionalProperties": {

@@ -153,6 +153,28 @@
      "v": 2,
      "sig": "185a7e91bd60c4b6fcbd8060cc659454f4f49f56ca952f5e4d5fd76366a388330088cd556f89ad9d8b689e3c82b4422983f29e2d1798a7cdef3513dcde9b5906"
     }
+   },
+   {
+    "id": "e-2",
+    "kind": "effect",
+    "invocation": "i-2",
+    "observed_by": "hook:host",
+    "assurance": "L0",
+    "executed": {
+     "action": "fs.write",
+     "resource": "repo:app/src/auth.ts",
+     "effect": "write_local",
+     "released": [],
+     "t": 21
+    },
+    "invocation_digest": "d0512f43c7ba50abacef8979de0a93cd131424a998c5ce26c9dc799da4400d00",
+    "reverses": "e-1",
+    "proof": {
+     "kid": "observer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "8c7e9a65a40050c6a21d2244474cc23549430cf2a7fb76becd941f0ba63077d836b18d3d695a402b8acaa08d7ef5132bcb2711761e92be8baee9528fe4255f04"
+    }
    }
   ],
   "amep_version": "0.3",

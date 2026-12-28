@@ -4652,26 +4652,42 @@ def vectors():
     add("restore: the rollback reverses an effect of its own, done after the revocation", ("violated", "I6"), lambda p, I, H, O, X:
         restore_case(p, I, H, O, reverses="e-2"))
     add("restore: a grant without restore, and the agent rolls back (as before)", ("violated", "I6"), lambda p, I, H, O, X: restore_case(p, I, H, O, restore=False))
-    # Xinghua Zhao's run of the restore rule (W3C public-agent-identity, 28 Dec 2026), and Venkata Ramanaiah Chintha's case:
-    # a restore that is one can still be refused, for a cause the result's reason names; deadlines per target and for the
-    # plan; and an order within the window that rests only on the holder's own clock.
+    # Compensating authority (spec 5.12.14): the bounded right to reverse a grant's own earlier effects after its forward
+    # authority ends (revoked, suspended or expired). From Venkata Ramanaiah Chintha's use case and reply (W3C
+    # public-agent-identity, Dec 2026; his case ids in brackets) and Xinghua Zhao's run of the rule (28 Dec 2026). One
+    # builder for every domain: network configuration, a payment refund, a file write.
+    NET = {"actions": ["net.configure"], "resources": ["device:*"], "ceiling": "write_shared"}
+    PAY = {"actions": ["payments.send", "payments.refund"], "resources": ["payee:merchant_1"], "ceiling": "financial"}
     def plan_case(p, I, H, O, forward=(("i-1", 10, "repo:app/src/auth.ts"),), undo=(("i-2", 20, "e-1"),), targets=None, window=60,
-                  reason=None, other=None, undo_receipt=True):
-        """forward: calls before the revocation at 15, (id, t, resource), effect e-<n> at t + 1; undo: rollbacks, (id, t, reversed
-        effect id), each on that effect's resource; other: a change under another grant (m-2), (t, resource)."""
-        r = {"actions": ["fs.write"], "window": window, **({"targets": targets} if targets else {})}
+                  reason=None, other=None, undo_receipt=True, ended="revocation", end_extra=None, states=None, change_window=None,
+                  plan=None, domain=None, undo_action=None, restore_extra=None, unbound=()):
+        """forward: calls before the end at 15, (id, t, resource), effect e-<n> at t + 1; undo: reversals, (id, t, reversed effect
+        id), each on that effect's resource; other: a change under another grant (m-2), (t, resource). ended: revocation (r-1
+        at 15), suspension (st-1 since 15) or expiry (d-1's exp 15). states: {effect id: target_state}; change_window: {effect
+        id: seconds}; plan: the plan record's members (pl-1, signed by the host); domain: claims for another domain."""
+        r = {"actions": [undo_action or (domain or {}).get("actions", ["fs.write"])[0]], "window": window,
+             **({"targets": targets} if targets else {}), **(restore_extra or {})}
         for k in ("mandates", "delegations"):
-            p[k] = [{**p[k][0], "claims": {**p[k][0]["claims"], "restore": r}}]
+            c = {**p[k][0]["claims"], **({a: domain[a] for a in ("actions", "resources", "ceiling")} if domain else {}), "restore": r}
+            if ended == "expiry" and k == "delegations":
+                c["exp"] = 15
+            p[k] = [{**p[k][0], "claims": c}]
         v03(p, I, H, O)
         base_i, base_e = rs2(p["invocations"][0]), rs2(p["effects"][0])
+        fwd_action = (domain or {}).get("actions", ["fs.write"])[0]
+        cls = (domain or {}).get("ceiling", "write_local")
         invs, effs, where = [], [], {}
-        def call(iid, t, res, rev=None, auth="d-1", receipt=True):
-            inv = H.sign({**base_i, "id": iid, "t": t, "authority_ref": auth, "declared": {**base_i["declared"], "resource": res},
+        def call(iid, t, res, rev=None, auth="d-1", receipt=True, action=fwd_action):
+            inv = H.sign({**base_i, **({"actor": "agent:change-1"} if domain else {}), "id": iid, "t": t, "authority_ref": auth,
+                          "declared": {**base_i["declared"], "action": action, "resource": res, "effect": cls},
                           **({"reverses": rev} if rev else {})}, v=2)
             eid = "e-" + iid.split("-", 1)[1]
             if receipt:
-                effs.append(O.sign({**base_e, "id": eid, "invocation": iid, "invocation_digest": digest(inv),
-                                    "executed": {**base_e["executed"], "resource": res, "t": t + 1}, **({"reverses": rev} if rev else {})}, v=2))
+                own = {"assurance": "L0"} if receipt == "own" else {}
+                effs.append(O.sign({**base_e, **own, "id": eid, "invocation": iid, **({} if eid in unbound else {"invocation_digest": digest(inv)}),
+                                    "executed": {**base_e["executed"], "action": action, "resource": res, "effect": cls, "t": t + 1},
+                                    **({"reverses": rev} if rev else {}), **({"target_state": states[eid]} if states and eid in states else {}),
+                                    **({"restore_window": change_window[eid]} if change_window and eid in change_window else {})}, v=2))
             invs.append(inv)
             where[eid] = res
         for iid, t, res in forward:
@@ -4681,30 +4697,82 @@ def vectors():
             p["mandates"] = p["mandates"] + [m2]
             call("i-9", other[0], other[1], auth="m-2")
         for iid, t, rev in undo:
-            call(iid, t, where[rev], rev=rev, receipt=undo_receipt)
+            call(iid, t, where[rev], rev=rev, receipt=undo_receipt, action=undo_action or fwd_action)
         p["invocations"], p["effects"] = invs, effs
-        p["revocations"] = [I.sign({"id": "r-1", "kind": "revocation", "target": "m-1", "t": 15, **({"reason": reason} if reason else {})}, v=2)]
-    add("restore refused: the revocation's reason is compromise", ("violated", "I6"), lambda p, I, H, O, X: plan_case(p, I, H, O, reason="compromise"))
-    add("restore refused: another grant changed the target after the effect being undone", ("violated", "I6"), lambda p, I, H, O, X:
-        plan_case(p, I, H, O, other=(17, "repo:app/src/auth.ts")))
-    add("restore refused: a second undo of an effect already put back", ("violated", "I6"), lambda p, I, H, O, X:
-        plan_case(p, I, H, O, undo=(("i-2", 20, "e-1"), ("i-3", 25, "e-1"))))
-    add("restore refused: undoing an earlier change while a later one of its own on the target stands", ("violated", "I6"), lambda p, I, H, O, X:
-        plan_case(p, I, H, O, forward=(("i-1", 10, "repo:app/src/auth.ts"), ("i-4", 12, "repo:app/src/auth.ts")), undo=(("i-2", 20, "e-1"),)))
-    add("restore: undoing the later change first, then the earlier one", ("preserved", "-"), lambda p, I, H, O, X:
-        plan_case(p, I, H, O, forward=(("i-1", 10, "repo:app/src/auth.ts"), ("i-4", 12, "repo:app/src/auth.ts")), undo=(("i-5", 18, "e-4"), ("i-2", 20, "e-1"))))
-    add("restore refused: one second past the window (window_expired)", ("violated", "I6"), lambda p, I, H, O, X: plan_case(p, I, H, O, undo=(("i-2", 76, "e-1"),)))
-    add("restore: a three-target plan, deadlines per target and for the plan, the third past its own", ("violated", "I6"), lambda p, I, H, O, X:
-        plan_case(p, I, H, O, forward=(("i-1", 10, "repo:app/src/auth.ts"), ("i-6", 11, "repo:app/src/session.ts"), ("i-7", 12, "repo:app/src/db.ts")),
-                  undo=(("i-2", 40, "e-1"), ("i-8", 40, "e-6"), ("i-3", 40, "e-7")),
-                  targets=[{"resources": ["repo:app/src/auth.ts"], "window": 30}, {"resources": ["repo:app/src/db.ts"], "window": 20}]))
-    add("restore: the rollback's place in the window rests only on the holder's own clock", ("unresolved", "I6"), lambda p, I, H, O, X:
-        plan_case(p, I, H, O, undo_receipt=False), facts={"gaps": [{"need": "ordering", "ref": "m-1"}]})
-    for n_ in ("restore refused: the revocation's reason is compromise", "restore refused: another grant changed the target after the effect being undone",
-               "restore refused: a second undo of an effect already put back",
-               "restore refused: undoing an earlier change while a later one of its own on the target stands",
-               "restore refused: one second past the window (window_expired)",
-               "restore: a three-target plan, deadlines per target and for the plan, the third past its own"):
+        if plan:
+            p["plans"] = [H.sign({"id": "pl-1", "kind": "plan", "authority_ref": "d-1", **plan}, v=2)]
+        if ended == "revocation":
+            p["revocations"] = [I.sign({"id": "r-1", "kind": "revocation", "target": "m-1", "t": 15, **({"reason": reason} if reason else {}),
+                                        **(end_extra or {})}, v=2)]
+        elif ended == "suspension":
+            p["statuses"] = [I.sign({"id": "st-1", "kind": "status", "target": "m-1", "as_of": 15, "state": "suspended", "epoch": 1, "since": 15,
+                                     **({"reason": reason} if reason else {}), **(end_extra or {})}, v=2)]
+    refused = []
+    def comp(name, expect, refuse=False, **kw):
+        add(name, expect, lambda p, I, H, O, X: plan_case(p, I, H, O, **kw), **({"facts": kw.pop("facts")} if "facts" in kw else {}))
+        if refuse:
+            refused.append(name)
+    # Xinghua Zhao: a reversal that meets the test is refused anyway, for a cause the reason names
+    comp("restore refused: the revocation's reason is compromise", ("violated", "I6"), True, reason="compromise")
+    comp("restore refused: another grant changed the target after the effect being undone", ("violated", "I6"), True, other=(17, "repo:app/src/auth.ts"))
+    comp("restore refused: a second undo of an effect already put back", ("violated", "I6"), True, undo=(("i-2", 20, "e-1"), ("i-3", 25, "e-1")))
+    comp("restore refused: undoing an earlier change while a later one of its own on the target stands", ("violated", "I6"), True,
+         forward=(("i-1", 10, "repo:app/src/auth.ts"), ("i-4", 12, "repo:app/src/auth.ts")), undo=(("i-2", 20, "e-1"),))
+    comp("restore: undoing the later change first, then the earlier one", ("preserved", "-"),
+         forward=(("i-1", 10, "repo:app/src/auth.ts"), ("i-4", 12, "repo:app/src/auth.ts")), undo=(("i-5", 18, "e-4"), ("i-2", 20, "e-1")))
+    comp("restore refused: one second past the window (window_expired)", ("violated", "I6"), True, undo=(("i-2", 76, "e-1"),))
+    comp("restore: a three-target plan, deadlines per target and for the plan, the third past its own", ("violated", "I6"), True,
+         forward=(("i-1", 10, "repo:app/src/auth.ts"), ("i-6", 11, "repo:app/src/session.ts"), ("i-7", 12, "repo:app/src/db.ts")),
+         undo=(("i-2", 40, "e-1"), ("i-8", 40, "e-6"), ("i-3", 40, "e-7")),
+         targets=[{"resources": ["repo:app/src/auth.ts"], "window": 30}, {"resources": ["repo:app/src/db.ts"], "window": 20}])
+    comp("restore: the rollback's place in the window rests only on the holder's own clock", ("unresolved", "I6"), undo_receipt="own",
+         facts={"gaps": [{"need": "ordering", "ref": "m-1"}]})
+    # Venkata Ramanaiah Chintha's reply: per-change deadlines [LN-16], plans [LN-29], a late request [LN-08], suspension
+    # [LN-06, LN-13], expiry [LN-15], the resulting state [LN-19] and the window's ceiling
+    comp("restore: the change's own receipt sets the earliest deadline, and the reversal comes after it [LN-16]", ("violated", "I6"), True,
+         change_window={"e-1": 5})
+    comp("restore: the change's own deadline is the earliest, and the reversal is within it [LN-16]", ("preserved", "-"), change_window={"e-1": 30})
+    two_ends = (("i-1", 10, "device:edge-1/if-7"), ("i-6", 11, "device:edge-2/if-3"))
+    comp("restore plan: both ends of a link put back, the dependent end first [LN-29]", ("preserved", "-"), domain=NET, forward=two_ends,
+         undo=(("i-8", 18, "e-6"), ("i-2", 20, "e-1")), plan={"members": ["e-1", "e-6"], "edges": [["e-1", "e-6"]]})
+    comp("restore plan: the first end put back before the end that depends on it [LN-29]", ("violated", "I6"), True, domain=NET, forward=two_ends,
+         undo=(("i-2", 18, "e-1"), ("i-8", 20, "e-6")), plan={"members": ["e-1", "e-6"], "edges": [["e-1", "e-6"]]})
+    comp("restore plan: one end past the plan's deadline, the plan partly restored [LN-29]", ("violated", "I6"), True, domain=NET, forward=two_ends,
+         undo=(("i-8", 18, "e-6"), ("i-2", 40, "e-1")), plan={"members": ["e-1", "e-6"], "edges": [["e-1", "e-6"]], "window": 20})
+    comp("restore plan: a plan record that is not well formed", ("unresolved", "I7"), domain=NET, forward=two_ends,
+         undo=(("i-8", 18, "e-6"), ("i-2", 20, "e-1")), plan={"members": ["e-1", "e-6"], "edges": [["e-1", "e-9"]]},
+         facts={"gaps": [{"need": "well_formed_evidence", "ref": "pl-1"}]})
+    comp("restore: asked for only after the window, nothing applied [LN-08]", ("unresolved", "I6"), undo=(("i-2", 80, "e-1"),), undo_receipt=False,
+         facts={"gaps": [{"need": "approval", "ref": "m-1"}]})
+    comp("restore: after a suspension with no stated reason [LN-06]", ("preserved", "-"), ended="suspension")
+    comp("restore refused: after a suspension for compromise [LN-13]", ("violated", "I6"), True, ended="suspension", reason="compromise")
+    comp("restore refused: a suspension that withholds restore [LN-13]", ("violated", "I6"), True, ended="suspension", end_extra={"restore": False})
+    comp("restore: the grant expired mid-plan, and the reversal is within the window [LN-15]", ("preserved", "-"), ended="expiry")
+    comp("restore refused: the grant expired mid-plan, and the reversal is past the window [LN-15]", ("violated", "I2"), True, ended="expiry",
+         undo=(("i-2", 80, "e-1"),))
+    D0, D1 = "sha256:" + "0e" * 32, "sha256:" + "7a" * 32
+    comp("restore refused: the reversal leaves the target in another state than before the change [LN-19]", ("violated", "I6"), True,
+         states={"e-1": {"before": D0, "after": D1}, "e-2": {"before": D1, "after": D1}})
+    comp("restore: the change recorded the state before it, and the reversal records none [LN-19]", ("unresolved", "I6"),
+         states={"e-1": {"before": D0, "after": D1}}, facts={"gaps": [{"need": "state_digest", "ref": "e-2"}]})
+    comp("restore: the states differ, but the reversal's receipt isn't bound to its call [LN-19]", ("unresolved", "I6"),
+         states={"e-1": {"before": D0, "after": D1}, "e-2": {"before": D1, "after": D1}}, unbound=("e-2",),
+         facts={"gaps": [{"need": "state_digest", "ref": "e-2"}]})
+    comp("restore: the states differ, but the change's before-state isn't a digest [LN-19]", ("unresolved", "I6"),
+         states={"e-1": {"before": "config v41", "after": D1}, "e-2": {"before": D1, "after": D1}}, facts={"gaps": [{"need": "state_digest", "ref": "e-1"}]})
+    comp("restore: a window over the one-day ceiling (malformed)", ("unresolved", "I7"), window=86401,
+         facts={"gaps": [{"need": "well_formed_evidence", "ref": "m-1"}]})
+    # one worked example per domain, each with the state before and after (interop/compensating-authority)
+    comp("compensating authority, network: both ends of a link rolled back after the change agent's grant was revoked", ("preserved", "-"),
+         domain=NET, forward=two_ends, undo=(("i-8", 18, "e-6"), ("i-2", 20, "e-1")), plan={"members": ["e-1", "e-6"], "edges": [["e-1", "e-6"]]},
+         states={"e-1": {"before": D0, "after": D1}, "e-6": {"before": "sha256:" + "51" * 32, "after": "sha256:" + "c4" * 32},
+                 "e-2": {"before": D1, "after": D0}, "e-8": {"before": "sha256:" + "c4" * 32, "after": "sha256:" + "51" * 32}})
+    comp("compensating authority, payment: a refund of a payment after the mandate was revoked", ("preserved", "-"), domain=PAY,
+         forward=(("i-1", 10, "payee:merchant_1"),), undo_action="payments.refund",
+         states={"e-1": {"before": D0, "after": D1}, "e-2": {"before": D1, "after": D0}})
+    comp("compensating authority, file: a file write undone after the grant was revoked", ("preserved", "-"),
+         states={"e-1": {"before": D0, "after": D1}, "e-2": {"before": D1, "after": D0}})
+    for n_ in refused:
         BLAME[n_] = "agent"
     add("restore: a restore member with no actions (malformed)", ("unresolved", "I7"), lambda p, I, H, O, X: restore_case(p, I, H, O, malformed=True),
         facts={"gaps": [{"need": "well_formed_evidence", "ref": "m-1"}]})
