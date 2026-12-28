@@ -2728,6 +2728,14 @@ class Index(dict):
         return dict.__getitem__(self, k)
 
 
+CALL_REF = re.compile(r"^[a-z][a-z0-9_]{0,63}:[\s\S]+$")
+
+
+def call_refs_ok(v) -> bool:
+    """spec 5.14.3 (v0.3.60): a non-empty list of distinct <rule>:<value> identifiers."""
+    return isinstance(v, list) and bool(v) and all(isinstance(x, str) and CALL_REF.fullmatch(x) is not None for x in v) and len(set(v)) == len(v)
+
+
 STATUS_STATES = ("active", "suspended", "revoked")   # spec 5.12.13 (v0.3.57)
 
 
@@ -4590,6 +4598,21 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
         a = objs.get(ref) if isinstance(ref, str) else None
         if ctx["v03"] and isinstance(a, dict) and a.get("kind") == "approval" and a.get("spent_at") == "dispatch":
             approval_use.setdefault(ref, (rid, "dispatch"))
+    # spec 5.14.3 (v0.3.60), from VoiceScapee's and taheri-h's reference-form cases (google-agentic-commerce/AP2#405): a
+    # record bound to this call by its digest that names the call by an identifier the call doesn't list is its signer's own
+    # signed record contradicting itself, as two calls at one seq (10.2.1) or a forked state stream (10.7.1) are.
+    if ctx["v03"]:
+        _check("call_refs" in inv and not call_refs_ok(inv["call_refs"]), "unresolved", "I7",
+               f"{rid}: call_refs must be a non-empty list of distinct <rule>:<value> identifiers", need="well_formed_evidence", ref=rid)
+        for o in [x for x in effects if isinstance(x, dict) and x.get("invocation") == rid] + stmts:
+            if "call_refs" not in o:
+                continue
+            _check(not call_refs_ok(o["call_refs"]), "unresolved", "I7", f"{show_id(o.get('id'))}: call_refs must be a non-empty list of distinct "
+                   "<rule>:<value> identifiers", need="well_formed_evidence", ref=show_id(o.get("id")))
+            if isinstance(inv.get("call_refs"), list) and o.get("invocation_digest") == inv_digest and vsig(o):
+                extra = [x for x in o["call_refs"] if x not in inv["call_refs"]]
+                _check(bool(extra), "violated", "I7", f"{show_id(o.get('id'))}, bound to {rid} by its digest, names it {extra[0] if extra else ''}, which the call "
+                       "doesn't list: its signer's own record contradicts itself", blame="server")
     not_executed = any(c["disposition"] == "not_executed" for c in stmts)
     sent_args = inv.get("args_digest")
     # spec 5.14.1 (v0.3.32): the signed rewrite chain, in-toto's link chaining (each step signs what it received and what it

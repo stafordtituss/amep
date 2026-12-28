@@ -204,6 +204,7 @@ schemas["interpretation"] = obj("interpretation", "AdapterInterpretation (spec 5
 schemas["invocation"] = obj("invocation", "Invocation (spec 5.8). Signed by role host.", ["id", "authority_ref", "interpretation_ref", "t", "declared"], {
     "id": ref("ref"), "authority_ref": ref("ref"), "interpretation_ref": ref("ref"), "intent_ref": ref("ref"), "approval_ref": ref("ref"),
     "reverses": {"description": "The effect this call, or this receipt, puts back after a revocation, as its grant's restore allows (spec 5.12.14, v0.3.58).", "$ref": C + "ref"},
+    "call_refs": {"description": "Identifiers the executing party may use for the call (on an invocation), or that its observer signed for it (on a receipt or a call statement), each <rule>:<value> (spec 5.14.3, v0.3.60).", "type": "array", "minItems": 1, "uniqueItems": True, "items": {"type": "string", "pattern": "^[a-z][a-z0-9_]{0,63}:[\\s\\S]+$"}},
     "t": ref("time"), "actor": {"type": "string"}, "declared": ref("declared"), "mediated": ref("executed_body"),
     "influenced_by": {"type": "array", "items": ref("ref")}, "principal_confirmed": {"type": "boolean"},
     "derived_from": {"type": "array", "items": ref("ref")},
@@ -227,6 +228,7 @@ schemas["invocation"] = obj("invocation", "Invocation (spec 5.8). Signed by role
 schemas["effect"] = obj("effect", "ExecutedEffectReceipt (spec 5.9). Signed by role observer.", ["id", "invocation", "observed_by", "assurance", "executed"], {
     "id": ref("ref"), "invocation": ref("ref"), "observed_by": {"type": "string"}, "assurance": ref("assurance"),
     "reverses": {"description": "The effect this call, or this receipt, puts back after a revocation, as its grant's restore allows (spec 5.12.14, v0.3.58).", "$ref": C + "ref"},
+    "call_refs": {"description": "Identifiers the executing party may use for the call (on an invocation), or that its observer signed for it (on a receipt or a call statement), each <rule>:<value> (spec 5.14.3, v0.3.60).", "type": "array", "minItems": 1, "uniqueItems": True, "items": {"type": "string", "pattern": "^[a-z][a-z0-9_]{0,63}:[\\s\\S]+$"}},
     "executed": ref("executed_body"), "backend_receipt": {},
     "retention": {"description": "The commitment to keep this record's evidence until a time, by a custodian (spec 10.9, v0.3.34).", "type": "object", "additionalProperties": False, "required": ["until", "by"], "properties": {"until": ref("time"), "by": {"type": "string", "minLength": 1}}}, "invocation_digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"}, "approval_digest": {"description": "The digest of the approval the server saw with the call (spec 5.10.5, v0.3.49).", "type": "string", "pattern": "^[0-9a-f]{64}$"}, "source": ref("source"),
     "decision_ref": {"description": "The gate decision under which the resource executed the call (spec 5.13.2, v0.3.24).", "type": "string"},
@@ -237,6 +239,7 @@ schemas["effect"] = obj("effect", "ExecutedEffectReceipt (spec 5.9). Signed by r
 schemas["call_statement"] = obj("call_statement", "CallStatement (spec 5.14). Signed by role observer: the observer's account of one tool call.",
     ["invocation", "observed_by", "disposition", "effect_count", "t"], {
     "id": ref("ref"), "invocation": ref("ref"), "observed_by": {"type": "string"},
+    "call_refs": {"description": "Identifiers the executing party may use for the call (on an invocation), or that its observer signed for it (on a receipt or a call statement), each <rule>:<value> (spec 5.14.3, v0.3.60).", "type": "array", "minItems": 1, "uniqueItems": True, "items": {"type": "string", "pattern": "^[a-z][a-z0-9_]{0,63}:[\\s\\S]+$"}},
     "disposition": {"enum": ["completed", "not_executed", "failed_after_effects", "outcome_unknown"]},
     "effect_count": {"type": "integer", "minimum": 0}, "t": ref("time"),
     "dispatched": {"description": "Whether the call left the party that dispatches it (spec 5.14, v0.3.21). false only with not_executed.", "type": "boolean"},

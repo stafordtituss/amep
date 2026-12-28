@@ -3,6 +3,15 @@
 Specification drafts, conformance-suite versions and package versions are listed together. Package versions follow PEP 440 (Python) and SemVer (npm).
 
 
+## A record that contradicts itself: `call_refs` (suite v0.3.60, unreleased)
+
+The core rule `interop/ap2/README.md` proposed for VoiceScapee's and taheri-h's reference-form cases (google-agentic-commerce/AP2#405). Thanks to both. The expected results were committed first, in `interop/call-refs`. Built on suite v0.3.59.
+
+- **Spec 5.14.3 (new).** An invocation may carry `call_refs`, identifiers the executing party may use for the call (`<rule>:<value>`); a receipt or a call statement may carry the ones its observer signed. In an AMEP 0.3 packet, a verified record bound by `invocation_digest` that carries an identifier the call doesn't list is its signer's own signed contradiction, as 10.2.1 and 10.7.1 read theirs: `violated` (I7), blamed on the server. Without `invocation_digest` it binds nothing (5.14 rule 2, as `p4-06` reads).
+- **The AP2 profile** lists `call_refs` only where a receipt names the payment by more than its digest (a `reference_form` tag or a `transaction_id`). **Moves two rows** of `interop/ap2/verdicts-reference.json`: `ref-declared-mismatch` and `ref-anchored-id-mismatch`, from `unresolved` (I7), need `receipt`, to `violated` (I7), server, with each bundle's verdict. `verdicts.json`, `verdicts-checkout.json` and `verdicts-amount.json` keep every byte, and no other row moves.
+- **Both packages and both reference verifiers.** Schemas and CDDL gain `call_refs`.
+- **Suite v0.3.60:** 1046 core vectors (258 positive, 788 must-reject), 6 new (`call-refs--*`), one deliberately schema-invalid (100 now). **No existing vector changes outcome, invariant, blame, gap or reason.**
+
 ## What a result doesn't decide: `attempted` and `also` (suite v0.3.59, unreleased)
 
 From mapping Golamreza Phnoni's LastSignal RA-03 red-team traces into AMEP (the cases are synthetic; nothing from the traces is in the repository). A refused, injection-driven exfiltration attempt read `preserved` with no trace of what it tried, and every result showed only its first failing check. Thanks to Golamreza. The expected results were committed first, in `interop/lastsignal-ra03`. Built on suite v0.3.58.

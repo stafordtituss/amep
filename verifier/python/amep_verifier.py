@@ -4629,6 +4629,45 @@ def vectors():
         p.update(effects=[outside(p, O)]), v03(p, I, H, O), p.update(revocations=[I.sign({"kind": "revocation", "target": "m-1", "t": 5}, v=2)])),
         facts={"also": [{"invariant": "I2", "part": "scope", "ref": "e-1"}]})
 
+    # 36. A receipt that contradicts itself (spec 5.14.3, v0.3.60), the core rule interop/ap2/README.md proposed for AP2 #405
+    # (VoiceScapee and taheri-h): a record bound to the call by its digest that names the call by an identifier the call
+    # doesn't list is its signer's own signed contradiction.
+    def refs_case(p, I, H, O, inv_refs=("order:A-1",), rec_refs=("order:A-1",), bound=True, stmt=False, version="0.3"):
+        inv = {**{k: v for k, v in p["invocations"][0].items() if k != "proof"}, **({"call_refs": inv_refs if isinstance(inv_refs, str) else list(inv_refs)} if inv_refs is not None else {})}
+        p["invocations"] = [inv]
+        v03(p, I, H, O)
+        di = digest(p["invocations"][0])
+        e = {k: v for k, v in p["effects"][0].items() if k != "proof"}
+        if bound:
+            e["invocation_digest"] = di
+        if not stmt and rec_refs is not None:
+            e["call_refs"] = list(rec_refs)
+        p["effects"] = [O.sign(e, v=2)]
+        if stmt:
+            p["call_statements"] = [O.sign({"id": "c-1", "kind": "call_statement", "invocation": "i-1", "invocation_digest": di, "observed_by": "hook:host",
+                                             "disposition": "completed", "effect_count": 1, "t": 12, "call_refs": list(rec_refs)}, v=2)]
+        if version is None:
+            p.pop("amep_version")
+            for k in ("mandates", "delegations", "interpretations", "invocations", "effects"):
+                p[k] = [(I if k in ("mandates", "delegations") else H if k in ("interpretations", "invocations") else O).sign(
+                    {x: y for x, y in o.items() if x != "proof"}) for o in p[k]]
+            e = {x: y for x, y in p["effects"][0].items() if x != "proof"}
+            p["effects"] = [O.sign({**e, "invocation_digest": digest(p["invocations"][0])})]
+    add("call refs: the receipt, bound by digest, names the call by an identifier the call lists", ("preserved", "-"), lambda p, I, H, O, X: refs_case(p, I, H, O))
+    add("call refs: the receipt, bound by digest, names the call by an identifier the call doesn't list", ("violated", "I7"), lambda p, I, H, O, X:
+        refs_case(p, I, H, O, rec_refs=("order:B-9",)))
+    add("call refs: an identifier the call doesn't list, on a receipt bound by id only", ("preserved", "-"), lambda p, I, H, O, X:
+        refs_case(p, I, H, O, rec_refs=("order:B-9",), bound=False))
+    add("call refs: a call statement, bound by digest, names the call by an identifier the call doesn't list", ("violated", "I7"), lambda p, I, H, O, X:
+        refs_case(p, I, H, O, rec_refs=("order:B-9",), stmt=True))
+    add("call refs: call_refs that is not a list (malformed)", ("unresolved", "I7"), lambda p, I, H, O, X: refs_case(p, I, H, O, inv_refs="order:A-1"),
+        facts={"gaps": [{"need": "well_formed_evidence", "ref": "i-1"}]})
+    add("call refs: an identifier the call doesn't list, in an unversioned packet", ("preserved", "-"), lambda p, I, H, O, X:
+        refs_case(p, I, H, O, rec_refs=("order:B-9",), version=None))
+    for n_ in ("call refs: the receipt, bound by digest, names the call by an identifier the call doesn't list",
+               "call refs: a call statement, bound by digest, names the call by an identifier the call doesn't list"):
+        BLAME[n_] = "server"
+
     # Mutant witnesses (paper/eval/mutant-witnesses.json): an existing vector with one small change, signed again, that kills
     # a mutant of the core no other vector detects (tools/mutant_witness.py). The expected results there were written
     # from the specification and committed before these packets were generated.

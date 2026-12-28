@@ -190,6 +190,7 @@ interpretation = {                             ; [host]
 invocation = {                                 ; [host]
   id: ref, kind: "invocation"
   ? reverses: ref                              ; v0.3.58: the effect this call puts back (spec 5.12.14)
+  ? call_refs: [+ tstr]                        ; v0.3.60: identifiers the executing party may use for the call (spec 5.14.3)
   authority_ref: ref
   ? results_received: { + ref => hex-digest }  ; v0.3.34: results acted on, as received (spec 5.14.2)
   ? authority_digest: hex-digest               ; v0.3.22: a citation of the exact grant relied on (spec 12.4.1)
@@ -221,6 +222,7 @@ invocation = {                                 ; [host]
 executed-effect = {                            ; [observer]
   id: ref, kind: "effect"
   ? reverses: ref                              ; v0.3.58: the effect this receipt's effect puts back (spec 5.12.14)
+  ? call_refs: [+ tstr]                        ; v0.3.60: identifiers its observer signed for the call (spec 5.14.3)
   ? retention: { until: amep-time, by: tstr .size (1..1024) }   ; v0.3.34 (spec 10.9)
   invocation: ref
   observed_by: tstr
@@ -267,6 +269,7 @@ forwarding-record = {                          ; [forwarder] (spec 5.14.1, v0.3.
 
 call-statement = {                             ; [observer] (spec 5.14, AMEP 0.3)
   ? id: ref, kind: "call_statement"
+  ? call_refs: [+ tstr]                        ; v0.3.60: identifiers its observer signed for the call (spec 5.14.3)
   invocation: ref
   ? result_digest: hex-digest                  ; v0.3.34: the result the server returned (spec 5.14.2)
   ? task: tstr                                 ; v0.3.34: the task the call ran as (spec 5.14)
