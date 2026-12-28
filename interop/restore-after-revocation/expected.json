@@ -185,7 +185,8 @@
    "expected": {
     "outcome": "preserved",
     "basis_of_i-5": [
-     "restore:e-4"
+     "restore:e-4",
+     "restore_deadline:grant"
     ],
     "basis_of_i-2": [
      "restore:e-1",
@@ -349,8 +350,10 @@
     "basis_of_i-2": [
      "restore:e-1",
      "restore_deadline:grant"
-    ]
-   }
+    ],
+    "review_required_of_i-2": true
+   },
+   "_reconciled": "Xinghua Zhao (29 Dec): preserved only because the grant states the restore right and the suspension doesn't withhold it; restore-only, with an operator review after (review_required), not a plain allow"
   },
   {
    "case": "restore refused: after a suspension for compromise [LN-13]",
@@ -489,8 +492,35 @@
      "restore_deadline:grant"
     ]
    }
+  },
+  {
+   "case": "restore: the states differ, but the reversal's receipt isn't bound to its call [LN-19]",
+   "round": "xinghua-29dec",
+   "today": {
+    "outcome": "preserved"
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I6",
+    "need": "state_digest",
+    "ref": "e-2"
+   }
+  },
+  {
+   "case": "restore: the states differ, but the change's before-state isn't a digest [LN-19]",
+   "round": "xinghua-29dec",
+   "today": {
+    "outcome": "preserved"
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I6",
+    "need": "state_digest",
+    "ref": "e-1"
+   }
   }
  ],
  "_update_xinghua": "EXPECTED RESULTS FIRST for the second round, from Xinghua Zhao's run of the rule (W3C public-agent-identity, 28 Dec 2026). 'today' is #288's head before this round (7a94dc7), where both packages agree. A restore that is one can still be refused: the revocation's reason is compromise, or the holder's key has suspect_from at or before the undo (compromise); another authority changed the target after the effect being undone (later_change); the effect was already put back (already_restored); a later change of the grant's own on the same target still stands (out_of_order). Each stays violated (I6), blamed as today, and the reason names the cause, as does a restore past its window (window_expired). restore may carry targets: [{resources, window}]; a target's deadline is the earlier of its own and the plan's. An undo whose only record of its time is the holder's own (no receipt from another party) is unresolved (I6), need ordering.",
- "_update_venkat": "EXPECTED RESULTS FIRST for the third round: compensating authority, the bounded right to reverse a grant's own earlier effects after its forward authority ends, by revocation, suspension or expiry. From Venkata Ramanaiah Chintha's reply (W3C public-agent-identity, 28 Dec 2026; his case ids in brackets, built from his email text) with Xinghua Zhao's round. 'today' is #288 at c93c7da. One shape for every domain: a reversal names the effect it puts back (reverses); effects and reversals MAY record target_state {before, after} digests, and a reversal whose after differs from the change's before is refused (state_mismatch), while one present without the other is unresolved (I6), need state_digest; a change's receipt MAY carry restore_window (seconds from the change); a plan record (kind plan: authority_ref, members, edges, window?) declares which effects go together and which depend on which, reversal goes in reverse order of the edges (out_of_order), and when one member is refused and another restored, the restored ones' reasons name the plan partly restored. The deadline is the earliest of the change's own, the plan's, the target's and the grant's (the last three counted from the end of authority), and the basis names which decided (restore_deadline:<source>). A reversal asked for after its deadline with nothing applied is unresolved (I6), need approval, cause window_expired; one applied after it is violated. A suspension withholds restore only with restore: false or a compromise reason. Expiry ends forward authority the same way a revocation does. The first two rounds' preserved reversals gain restore_deadline:grant in their basis."
+ "_update_venkat": "EXPECTED RESULTS FIRST for the third round: compensating authority, the bounded right to reverse a grant's own earlier effects after its forward authority ends, by revocation, suspension or expiry. From Venkata Ramanaiah Chintha's reply (W3C public-agent-identity, 28 Dec 2026; his case ids in brackets, built from his email text) with Xinghua Zhao's round. 'today' is #288 at c93c7da. One shape for every domain: a reversal names the effect it puts back (reverses); effects and reversals MAY record target_state {before, after} digests, and a reversal whose after differs from the change's before is refused (state_mismatch), while one present without the other is unresolved (I6), need state_digest; a change's receipt MAY carry restore_window (seconds from the change); a plan record (kind plan: authority_ref, members, edges, window?) declares which effects go together and which depend on which, reversal goes in reverse order of the edges (out_of_order), and when one member is refused and another restored, the restored ones' reasons name the plan partly restored. The deadline is the earliest of the change's own, the plan's, the target's and the grant's (the last three counted from the end of authority), and the basis names which decided (restore_deadline:<source>). A reversal asked for after its deadline with nothing applied is unresolved (I6), need approval, cause window_expired; one applied after it is violated. A suspension withholds restore only with restore: false or a compromise reason. Expiry ends forward authority the same way a revocation does. The first two rounds' preserved reversals gain restore_deadline:grant in their basis.",
+ "_update_xinghua_29dec": "EXPECTED RESULTS FIRST, from Xinghua Zhao's reply (29 Dec 2026), reconciling her reading and Venkat's. A reversal after a suspension is preserved only when the grant states the restore right and the suspension doesn't withhold it, and its result then carries review_required: true (restore-only, operator review after), so it isn't read as a plain allow. A state mismatch is violated only between two established digests: each of the form <algorithm>:<hex>, in a receipt bound to its own call by invocation_digest. Otherwise it is unresolved (I6), need state_digest, never violated on unprovenanced material. 'partly restored' stays a plan label in the reason beside the per-effect verdicts. 'today' is #288 at 1d9a459."
 }
