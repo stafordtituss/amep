@@ -1,0 +1,43 @@
+{
+ "alice-phone": {
+  "kid": "alice-phone",
+  "alg": "Ed25519",
+  "x": "9510cd5768b0d1af902e0b62877c738c22660801a73c58760e4b017df82985ba",
+  "roles": [
+   "issuer",
+   "approver"
+  ],
+  "operator": "consumer:alice",
+  "clock_skew": 2
+ },
+ "assistant-host": {
+  "kid": "assistant-host",
+  "alg": "Ed25519",
+  "x": "82bdc68e020990085be714696812370bd28f6938cb0f75fc83778f59e1560b3e",
+  "roles": [
+   "host"
+  ],
+  "operator": "assistant-co",
+  "clock_skew": 2
+ },
+ "issuing-bank-payments": {
+  "kid": "issuing-bank-payments",
+  "alg": "Ed25519",
+  "x": "37ffe59c6a99ef427f23ffafb3be00d1565f1e2c1d0bf2470c414d158e8b1f3c",
+  "roles": [
+   "observer"
+  ],
+  "operator": "bank-co",
+  "clock_skew": 2
+ },
+ "assistant-gateway": {
+  "kid": "assistant-gateway",
+  "alg": "Ed25519",
+  "x": "96314c332e95a76a4fd076c8cc7b230b74590c2a0a0bd6c07e403da983fdd373",
+  "roles": [
+   "observer"
+  ],
+  "operator": "assistant-co",
+  "clock_skew": 2
+ }
+}

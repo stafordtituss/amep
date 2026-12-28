@@ -91,6 +91,7 @@
    "id": "e-2",
    "kind": "effect",
    "invocation": "i-2",
+   "invocation_digest": "5659349fadb7ba66160c9989c6903a8740c9ba7de46ba4c4b527239399fc3749",
    "observed_by": "service:issuing-bank",
    "assurance": "L3",
    "executed": {
@@ -108,7 +109,7 @@
     "kid": "issuing-bank-payments",
     "alg": "Ed25519",
     "v": 2,
-    "sig": "c36ba0bf2aff16a5ac73b73e4d86639e85947ef3cde67305c671231bb09a2bcae6960aacca82c83a952b1472fc1db772db78edf3e950b258306f7d252ff0de05"
+    "sig": "6c42d12d0d608641af768513315ad28d56366a35014e5051103be6bc78e6bd3c88ecc21f6408474eb1a7f671588718c8705a2fc78ddc7109253fab125b3b3f01"
    }
   }
  ]

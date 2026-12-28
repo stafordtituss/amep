@@ -1,0 +1,129 @@
+{
+ "name": "blame: the call before the revocation only by the default bound, the effect long after it",
+ "expect": {
+  "outcome": "violated",
+  "invariant": "I6",
+  "blame": null
+ },
+ "packet": {
+  "mandates": [
+   {
+    "id": "m-1",
+    "kind": "mandate",
+    "principal": "user:alice",
+    "claims": {
+     "actions": [
+      "fs.*",
+      "process.exec"
+     ],
+     "resources": [
+      "repo:app/*"
+     ],
+     "data": [
+      "source->internal"
+     ],
+     "ceiling": "write_local",
+     "exp": 9000,
+     "depth": 2
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "sig": "7d7d5e6fac9541b25b3ae750d178d470f4f2b982a5682ce8b0e2788fb20cee6e41805a6c0b3f6cd1bae863675ef83c2300b4d820b04de27c051883998e8a0f02"
+    }
+   }
+  ],
+  "delegations": [
+   {
+    "id": "d-1",
+    "kind": "delegation",
+    "parent": "m-1",
+    "claims": {
+     "actions": [
+      "fs.write"
+     ],
+     "resources": [
+      "repo:app/src/*"
+     ],
+     "data": [
+      "source->internal"
+     ],
+     "ceiling": "write_local",
+     "exp": 9000,
+     "depth": 1
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "sig": "7a9865dd09797a9125d7d6e48231f432607ca2bc575235441482aae85aefe6496b8beccd63ed22b9afad1999837e41eb5070a53ad4625001310c785e33f5740a"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "host_shell",
+    "version": "r9",
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "sig": "185d02d49c8440af31134eec4b820a71cfa92a89dd007f0b912acbcb9bf860641ff6e3ff58e7a08754e6bf9c27d2269d166521b86e39293ad09957a61fe75a09"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "d-1",
+    "interpretation_ref": "a-1",
+    "t": 5,
+    "declared": {
+     "action": "fs.write",
+     "resource": "repo:app/src/auth.ts",
+     "effect": "write_local"
+    },
+    "proof": {
+     "kid": "host-operator-c",
+     "alg": "Ed25519",
+     "sig": "a71546fce1144ea467fc825de480ffdda2c7ac6f8a4062705116e27b8a3b1109133e18cc76dfee7c924cde6346ed6053007e93f4ddcfd7775c475c4008272908"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-1",
+    "kind": "effect",
+    "invocation": "i-1",
+    "observed_by": "hook:host",
+    "assurance": "L1",
+    "executed": {
+     "action": "fs.write",
+     "resource": "repo:app/src/auth.ts",
+     "effect": "write_local",
+     "released": [],
+     "t": 7300
+    },
+    "proof": {
+     "kid": "observer-operator-b",
+     "alg": "Ed25519",
+     "sig": "106d6ff73eecdf500734125846d0a5feb96c142a07cc49d1bd943e3013df66729a0d58de4dd4a5a53b9525fd997bf34f90d160a533d5517987dd236d4e8a2308"
+    }
+   }
+  ],
+  "revocations": [
+   {
+    "kind": "revocation",
+    "target": "m-1",
+    "t": 20,
+    "proof": {
+     "kid": "issuer-operator-a",
+     "alg": "Ed25519",
+     "sig": "f31d50c2cb00de907a1c65403c21e61262755a5c2032189b0938bf3b58ac2d2a729c6624325a36888ff72a76649bb4c988feb5b196ec0f09747c45851d126f00"
+    }
+   }
+  ]
+ }
+}

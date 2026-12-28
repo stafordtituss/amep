@@ -1,0 +1,44 @@
+{
+ "keys": [
+  {
+   "kty": "OKP",
+   "crv": "Ed25519",
+   "kid": "acme-issuer-test-1",
+   "alg": "EdDSA",
+   "use": "sig",
+   "x": "hAOIibhJXXxorypEz5Sjyn0tEkBNOktotR8Ph1GjmDc"
+  },
+  {
+   "kty": "OKP",
+   "crv": "Ed25519",
+   "kid": "sendguard-approver-test-1",
+   "alg": "EdDSA",
+   "use": "sig",
+   "x": "XkUGGDG_sCuM9qkJJQGtM9qYzRCjocEBPp1m0ZmDHBg"
+  },
+  {
+   "kty": "OKP",
+   "crv": "Ed25519",
+   "kid": "runner-host-test-1",
+   "alg": "EdDSA",
+   "use": "sig",
+   "x": "pmA7-O-9zN7k8LeaLEUxNmp8HpV-pOnacXXL_6j0C9E"
+  },
+  {
+   "kty": "OKP",
+   "crv": "Ed25519",
+   "kid": "esp-observer-test-1",
+   "alg": "EdDSA",
+   "use": "sig",
+   "x": "P_SI7yzRZwqY5j0BRVsdd6txWNxSXFOoAi6LOVsveyk"
+  },
+  {
+   "kty": "OKP",
+   "crv": "Ed25519",
+   "kid": "sendguard-policy-test-1",
+   "alg": "EdDSA",
+   "use": "sig",
+   "x": "RFgpTQa_OxyXuUOFoajx4A7MnFtFX9E7_QWFrCQYa8I"
+  }
+ ]
+}

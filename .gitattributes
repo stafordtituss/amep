@@ -4,3 +4,5 @@
 # (13 Dec 2026) about the same trap in the AER-1 kit.
 * text=auto eol=lf
 LICENSE-SPEC.md -text
+# Official test vectors kept byte for byte as published (CRLF included): their SHA-256 is the pin the exam checks.
+packages/conformance/src/schemes/vectors/**/*.csv -text

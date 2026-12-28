@@ -26,7 +26,7 @@ def check_commits(rng: str) -> int:
     """Blockers in the commits of a git range: AI authors or committers, and message lines crediting an AI."""
     sep = "\x1e"
     out = subprocess.run(["git", "log", "--format=%H%x1f%an <%ae>%x1f%cn <%ce>%x1f%B" + sep, rng],
-                         cwd=ROOT, capture_output=True, text=True, check=True).stdout
+                         cwd=ROOT, capture_output=True, text=True, encoding="utf-8", check=True).stdout
     bad = []
     for entry in filter(str.strip, out.split(sep)):
         sha, author, committer, body = entry.strip().split("\x1f", 3)

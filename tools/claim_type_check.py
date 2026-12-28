@@ -62,7 +62,7 @@ def main() -> int:
     stdin = json.dumps({"core": "file://" + os.path.join(ROOT, "packages", "js", "src", "core.mjs"),
                         "index": "file://" + os.path.join(ROOT, "packages", "js", "src", "index.mjs"),
                         "keys": keys, "packets": packets})
-    run = subprocess.run(["node", "--input-type=commonjs", "-e", JS], input=stdin, capture_output=True, text=True)
+    run = subprocess.run(["node", "--input-type=commonjs", "-e", JS], input=stdin, capture_output=True, text=True, encoding="utf-8")
     if run.returncode:
         print(run.stderr, file=sys.stderr)
         return 1

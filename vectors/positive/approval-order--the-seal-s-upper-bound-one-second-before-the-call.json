@@ -1,0 +1,143 @@
+{
+ "name": "approval order: the seal's upper bound one second before the call",
+ "expect": {
+  "outcome": "preserved",
+  "invariant": "-"
+ },
+ "packet": {
+  "amep_version": "0.3",
+  "mandates": [
+   {
+    "id": "m-1",
+    "kind": "mandate",
+    "principal": "user:alice",
+    "claims": {
+     "actions": [
+      "mail.*"
+     ],
+     "resources": [
+      "*"
+     ],
+     "ceiling": "external_send",
+     "exp": 100,
+     "approval_order": "witnessed"
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "0505136bc492ef43938797e6264a66d92deddff02f534636e0d0a4c5246240ca71c9aace4cc7018fa160227fe76d9321e5c1c01e3bbd9d0b6ae06810479e200d"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "esp_send",
+    "version": "v1",
+    "proof": {
+     "kid": "o-host",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "07b51bdfd9666964da30eb58d2946b534931e26c41378185f14ab6ebb425050516a8964ed844d3da6c43f8b368b1e118a3809a18e3b89c8dc9a45c16f0b26800"
+    }
+   }
+  ],
+  "approvals": [
+   {
+    "id": "ap-1",
+    "kind": "approval",
+    "effect_digest": "47d28187a3c60f87e1e964fbbf7e8b3835463d875071d38a988dea3d0e820c30",
+    "presence": "webauthn",
+    "approver": "user:alice",
+    "issued_at": 5,
+    "expiry": 90,
+    "proof": {
+     "kid": "o-approver",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "ba55ccb76e8b3a032099dfbadc6ac595019dfa107b5e244cfc1c18ab7dec571f76cf544f801193d7470e15f4fe1815beef3050fc8be54d90e22c78c06fadfe0c"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "m-1",
+    "interpretation_ref": "a-1",
+    "t": 10,
+    "actor": "agent:a",
+    "declared": {
+     "action": "mail.send",
+     "resource": "mailto:prospect@acme.example",
+     "effect": "external_send"
+    },
+    "approval_ref": "ap-1",
+    "approval_digest": "47804f56c66a40884680127ada74d6ddcfd70b3c27f0f8fd1becbaa30c4f0f06",
+    "proof": {
+     "kid": "o-host",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "0aa8d9404fd2680de8faa5ea955ae66e7ee3e245b5acccbd8dee7ee03446c4f1ed5feb64ac1197ae73846ddf6a7bcc137b38744023ea878f34cb9da762c68501"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-1",
+    "kind": "effect",
+    "invocation": "i-1",
+    "observed_by": "esp:mail.example",
+    "assurance": "L2",
+    "invocation_digest": "cb4e1dd845bc16ecdee440910e2d9acfea7363a44c102dbe8605223e59132806",
+    "executed": {
+     "action": "mail.send",
+     "resource": "mailto:prospect@acme.example",
+     "effect": "external_send",
+     "t": 11
+    },
+    "proof": {
+     "kid": "o-server",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "516d582b3d1a1ea20dd18a9518f5e5962e34e35340bc9ecd6ec63b69499f0850e5f676800dbef5c9856b86449fc6123d83ef3dc377219816794ef802546e2a0f"
+    }
+   }
+  ],
+  "call_statements": [
+   {
+    "id": "c-1",
+    "kind": "call_statement",
+    "invocation": "i-1",
+    "invocation_digest": "cb4e1dd845bc16ecdee440910e2d9acfea7363a44c102dbe8605223e59132806",
+    "observed_by": "esp:mail.example",
+    "disposition": "completed",
+    "effect_count": 1,
+    "t": 12,
+    "proof": {
+     "kid": "o-server",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "403ad0f4af9bdc8a9c91c0f02a6fd70b07e7ccf4903b747146987461e404d7e499cd81b825fc214a9e6ae8c268ccc6305ca59421195d9f836d85517526649e0b"
+    }
+   }
+  ],
+  "timestamps": [
+   {
+    "kind": "timestamp",
+    "digest": "47804f56c66a40884680127ada74d6ddcfd70b3c27f0f8fd1becbaa30c4f0f06",
+    "t": 8,
+    "accuracy": 1,
+    "proof": {
+     "kid": "o-tsa",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "fa31337a61b1e26837da5b3d72c18b4b6514ade4056f8ef786cd62e3ed2d2f46ae4af5a427cc3df0cda959d17fd0a1c12a8b1d83ae0c0c31e3568779cf708f04"
+    }
+   }
+  ]
+ }
+}

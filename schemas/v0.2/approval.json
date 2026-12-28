@@ -79,6 +79,11 @@
    "description": "The approver's claimed time of signing (spec 5.10, v0.3.28): places the approval in its key's interval.",
    "$ref": "common.json#/$defs/time"
   },
+  "args_digest": {
+   "description": "The arguments the approval covers (spec 5.10.4, v0.3.48): it covers a call only if the invocation carries the same args_digest.",
+   "type": "string",
+   "pattern": "^[0-9a-f]{64}$"
+  },
   "revocation": {
    "description": "Who may withdraw this approval, and the revocation log its withdrawals are ordered by (spec 5.10.2, v0.3.28).",
    "type": "object",

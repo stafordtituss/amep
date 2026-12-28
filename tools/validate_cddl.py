@@ -19,8 +19,9 @@ def json_number_model(v):
     """JSON has one number type, and JCS (RFC 8785), which every signature covers, writes 1.0 as 1. The cddl tool
     reads a JSON 1.0 as a float, so `uint` would refuse it while JSON Schema's "integer" and both verifiers accept
     it. Integral floats are written as integers before validation, so CDDL sees the value the signature covers.
-    Zero (so -0 keeps its sign) and values beyond 2**53 are left as they are, for the JCS edge-case vectors."""
-    if isinstance(v, float) and v.is_integer() and abs(v) <= 2 ** 53 and v != 0:
+    Negative zero (so -0 keeps its sign) and values beyond 2**53 are left as they are, for the JCS edge-case vectors.
+    v0.3.50: so is the key set, and 0.0 is 0 (spec 12.1: an integer member is any number with an integral value)."""
+    if isinstance(v, float) and v.is_integer() and abs(v) <= 2 ** 53 and not (v == 0 and str(v) == "-0.0"):
         return int(v)
     if isinstance(v, dict):
         return {k: json_number_model(x) for k, x in v.items()}
@@ -39,7 +40,7 @@ def find_tool():
 
 
 def valid(tool, schema, instance) -> tuple[bool, str]:
-    r = subprocess.run([tool, schema, "validate", instance], capture_output=True, text=True)
+    r = subprocess.run([tool, schema, "validate", instance], capture_output=True, text=True, encoding="utf-8")
     return r.returncode == 0, (r.stdout + r.stderr).strip()
 
 
@@ -48,9 +49,12 @@ def main():
     with tempfile.TemporaryDirectory() as tmp:
         # keys.json is validated against the keyset rule, which must be the first rule for the tool
         keyset_schema = os.path.join(tmp, "keyset.cddl")
-        with open(keyset_schema, "w") as f:
-            f.write("root = keyset\n" + open(SCHEMA).read())
-        ok, msg = valid(tool, keyset_schema, os.path.join(ROOT, "vectors", "keys.json"))
+        with open(keyset_schema, "w", encoding="utf-8") as f:
+            f.write("root = keyset\n" + open(SCHEMA, encoding="utf-8").read())
+        keys_model = os.path.join(tmp, "keys.json")
+        with open(keys_model, "w", encoding="utf-8") as out:
+            json.dump(json_number_model(json.load(open(os.path.join(ROOT, "vectors", "keys.json"), encoding="utf-8"))), out, ensure_ascii=False)
+        ok, msg = valid(tool, keyset_schema, keys_model)
         if not ok:
             bad += 1; print("keys.json:", msg[:400])
         for sub in ("positive", "must-reject"):

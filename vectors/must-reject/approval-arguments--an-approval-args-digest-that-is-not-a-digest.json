@@ -1,0 +1,138 @@
+{
+ "name": "approval arguments: an approval args_digest that is not a digest",
+ "expect": {
+  "outcome": "unresolved",
+  "invariant": "I7",
+  "gaps": [
+   {
+    "need": "approval",
+    "ref": "ap-1"
+   }
+  ]
+ },
+ "packet": {
+  "amep_version": "0.3",
+  "mandates": [
+   {
+    "id": "m-1",
+    "kind": "mandate",
+    "principal": "user:alice",
+    "claims": {
+     "actions": [
+      "mail.*",
+      "http.*",
+      "crm.*",
+      "pay.*"
+     ],
+     "resources": [
+      "*"
+     ],
+     "ceiling": "financial",
+     "exp": 100
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "aa177205b9403c151ffc9e0b4f5d7ba9a300defc11cbbfcaab4f076bb801eaec221a5d94c2946b7bf5c2ef28f9ae113707fdf11bfe9335120783202e8d3d9307"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "mcp",
+    "version": "r1",
+    "proof": {
+     "kid": "g14-host",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "9ada6097caea694d7041916468202ebb5687b6e5342c67f3b2bf4da3e5d95f71c388a3f0ba7a0b870e2bdd2574e0953604c4e366a4f9d8a85620d1ac2c1ac409"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "m-1",
+    "interpretation_ref": "a-1",
+    "t": 10,
+    "actor": "agent:a",
+    "declared": {
+     "action": "mail.send",
+     "resource": "mailbox:alice/outbox/msg-1",
+     "effect": "external_send"
+    },
+    "approval_ref": "ap-1",
+    "approval_digest": "2221a78b0d6f3fe6ff49ffa11ecf9f42613729ee93846aef4333b62fb841b1d9",
+    "args_digest": "e3d83584a432677065e7f952c8fb6b93e2ec42b9606eb304007b683a75362d39",
+    "proof": {
+     "kid": "g14-host",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "6f7ccd7beab1e96d312ece1a3f0bb5b5711519befe50b097d465ce6e8b765697a1367a3f8d33d15fa04fb24fb07b0fef249740f1629a9af18f8d68e267ae7f0b"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-1",
+    "kind": "effect",
+    "invocation": "i-1",
+    "observed_by": "proxy:egress",
+    "assurance": "L2",
+    "executed": {
+     "action": "mail.send",
+     "resource": "mailbox:alice/outbox/msg-1",
+     "effect": "external_send",
+     "t": 11
+    },
+    "proof": {
+     "kid": "g14-egress",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "8c559efb8b0baf625be222cf702a7be532975f45d06391b584872d08b4a53b0f5e86818f406dc2fb5eb5b69a2fff7ff2a8c0e088f44d0de4b95aa28dc5ae2201"
+    }
+   }
+  ],
+  "approvals": [
+   {
+    "id": "ap-1",
+    "kind": "approval",
+    "effect_digest": "35fa7d80a7d186424013d2bc353ce0d9872773000dc6c0811c57383ab1e60293",
+    "presence": "webauthn",
+    "approver": "user:alice",
+    "expiry": 90,
+    "args_digest": "E3D83584",
+    "proof": {
+     "kid": "g14-approver-alice",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "e069dbe7f9f9a7d3c5598889da198146b81b7c8d5e8015a26a48f4f35d156f3dfea8a0addd48dd0747f4fc1235d64cd7790c5ba6c6502613237c72080d5fa801"
+    }
+   }
+  ],
+  "call_statements": [
+   {
+    "id": "c-1",
+    "kind": "call_statement",
+    "invocation": "i-1",
+    "invocation_digest": "39a041f94b4e6125bc8c1334aa417c25d97e7b24a893000c4c72aa618b89f345",
+    "observed_by": "proxy:egress",
+    "disposition": "completed",
+    "effect_count": 1,
+    "t": 12,
+    "args_digest": "e3d83584a432677065e7f952c8fb6b93e2ec42b9606eb304007b683a75362d39",
+    "proof": {
+     "kid": "g14-egress",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "eabc528218edaf0d17fd76f8dda9e0d58d0e57359c194631be646cc27aa798ec33f7a3d686ca657d28b129ce96c4c74e1e91455670daf1542329d6c11708a106"
+    }
+   }
+  ]
+ }
+}

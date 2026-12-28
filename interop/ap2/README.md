@@ -14,7 +14,8 @@ Processors return signed receipts.
 |---|---|
 | Open payment mandate: allowed payees, `amount_range` max, `budget` | Mandate: `payments.send` to those payees, ceiling `financial`, `per_call` and per-period limits in `iso4217:<currency>` |
 | Closed payment mandate (agent-signed) | Invocation, with the payment amount as its `reserve` |
-| Payment receipt `Success`, bound by `reference` | Executed effect, observed by the processor |
+| Payment receipt `Success`, bound by `reference` | Executed effect, observed by the processor, with the amount it states, or the closed mandate's when it states none (see "The settled amount" below) |
+| Settlement observation, signed by a party that re-read the settlement (not in AP2) | A second executed effect, observed by that party, with the amount and recipient it read |
 | Payment receipt `Error` | A `not_executed` call statement by the processor |
 | No receipt, or one bound to another mandate | Nothing: the payment stays `unresolved`, and its reserve is held |
 
@@ -84,9 +85,233 @@ Each row is a result on the bundles here, most of them produced by AP2's own SDK
 
   The profile accepts either and reports which rule matched. The fixtures follow the SDK.
 - **Units differ between constraints.** `amount_range` is in integer minor units (20000 means 200.00), but `budget.max` is a major-unit number (the SDK's `Budget.max: float`, so 300.0 means 300.00). The profile reads each as AP2 defines it.
-- **Payment receipts carry no amount.** The executed value is the closed mandate's amount, on the processor's signed word that it processed that mandate. A processor that charged a different amount would show up only if its receipt said so.
+- **Payment receipts carry no amount.** Where a receipt states none, the executed value is the closed mandate's amount, on the processor's signed word that it processed that mandate, and the payment's `amount_basis` says `closed_mandate`: the amount was not checked. That is every executed payment in `verdicts.json` and `verdicts-checkout.json`. A processor that charged a different amount shows up only if its receipt, or someone who re-read the settlement, says so (below).
 - **Not mapped:** `amount_range` minimum, `agent_recurrence`, `allowed_payment_instruments`, `allowed_pisps` and `execution_date`. Each is reported as a gap when present. `payment.reference` is mapped when the bundle presents the checkout chains, and reported as a gap when it doesn't. The checkout's own constraints (line items, allowed merchants) are not evaluated: AMEP checks that the payment is for the checkout the user named, not what that checkout contained.
 - **The budget's starting total** of zero rests on the importer's assertion that the bundle holds every payment under the open mandate. Without that, AMEP returns `unresolved` (spec 7.6, rule 5).
+
+## The settled amount (AP2 #424)
+
+holistis found ([AP2 #424](https://github.com/google-agentic-commerce/AP2/issues/424)) that AP2's receipts carry no amount, and that a verifier which ignores one a receipt does carry passes a wrong amount. This profile did both: it took the executed amount from the closed mandate, and nothing in its output said the amount was never checked. It now reads the shape that thread converged on, and says what each amount rests on.
+
+**What a receipt may state.** Neither claim is in AP2's schema; the profile reads them where present:
+- `settled_amount`: `{ amount, currency | asset, network?, source, figure?, gross?, fee?, net? }`. The amount is an integer string in minor units (ISO 4217 `currency`) or atomic units (CAIP-19 `asset`, which names its chain; `network`, if given, must match it). `source` is required: `processor_asserted` or `chain_observed`. The figure compared is the gross, what the payer paid, fees included (spec 5.9.2). A receipt can state the net instead, as `figure: "net"` with its `fee`; where gross, fee and net are all stated, net must be gross − fee. Shape from VoiceScapee, holistis and babyblueviper1 on #424.
+- `settlement_ref`: `{ network, id, payer, allocation? }`, the settlement the receipt cites, which a third party can re-read (a transaction on a public chain), the payer whose outflow is the payment (a CAIP-10 account), and optionally the allocation: `[{ to, role: "payee" | "fee", amount }]`. Card rails have none.
+
+**A settlement observation** is a separate record, signed by a key the verifier trusts as a settlement reader (`trust.settlementJwk`), not the processor's: `{ iss, iat, network, tx_hash, asset, logs }`. The profile decodes the transaction's ERC-20 `Transfer` logs itself into edges (from, to, amount in atomic units).
+
+**A split is an allocation, measured at the payer's outflow** (VoiceScapee's second pin on #424). The payment is the edges from the payer the signed receipt binds, in the transaction it cites. Each edge counts for its own recipient, never summed over every log:
+- an edge to the payee the closed mandate names is the payee's net;
+- an edge to a fee recipient the allocation declares is the fee;
+- any other edge from the payer is undeclared. It becomes its own effect, to a party the call didn't declare, so `violated` (I2), a resource departure.
+
+What reached the payee and the declared fee recipients is the gross, and that is compared with the mandate. A declared fee edge that is missing makes the payment short: `violated` (I2), server. The declared allocation is also compared with the observed edges as multisets (`allocation`: match, mismatch, not_declared). The output prints gross, fee, net, the payer's whole outflow, each beneficiary with its amount, and the undeclared edges, all `chain_observed`. Without a bound payer, or with no outflow from it, nothing can be attributed: `amount_gap` `payer_binding`.
+
+**Two shapes, one outcome.** VoiceScapee's split contract settles 98% to the seller and 2% to the platform in one transaction. Their x402 settlement paid the seller 100%, and the seller then forwarded 2% in a transaction of its own. Both read `preserved`. In the first, the payer's outflow is two declared edges whose sum is the gross. In the second, the payer's outflow is one edge of the full amount to the seller. What the seller does with its money afterwards is the seller's own business, not part of the payment: its edge isn't from the payer, and it isn't in the cited transaction.
+
+**How it's judged.** Where a receipt states an amount or cites a settlement, the closed mandate's amount is declared as the call's value (spec 5.8.5). An executed figure that departs from it, the processor's or the settlement reader's, is then `violated` (I2), blamed on the server: the agent asked for what it was allowed to, and the executing side's own record shows something else. A recipient on chain that isn't the payee the closed mandate names is a different resource, so also a departure. Each payment's `amount_basis`:
+
+| `amount_basis` | The executed amount rests on |
+|---|---|
+| `settlement` | a settlement re-read by a party other than the processor |
+| `receipt` | the processor's own stated figure |
+| `closed_mandate` | nothing but the closed mandate: no receipt stated an amount, so it was **not checked** |
+| `none` | nothing: not established, so the payment is `unresolved` (I7), need `value` |
+| `null` | nothing executed (declined, or no receipt) |
+
+**Cited evidence is required evidence** (VoiceScapee's first pin on #424). Anything a signed record cites becomes an obligation the verifier has to discharge. Until it does, the payment is never `preserved`. Here that is the receipt's `settlement_ref`. A cited settlement that isn't presented, doesn't verify, or can't be attributed leaves the processor's effect without a value: `unresolved` (I7), need `value`, with `amount_gap` naming what was cited (`settlement`, or `payer_binding`). This is spec principle P4 ("missing, unsigned or unverifiable evidence yields `unresolved`, never `preserved`") applied to what a signed record names, so it needs no core change. The citation sits inside the signed receipt, so whoever assembles the bundle can't drop it to get a pass. `settlement_not_readable`, `preserved` in the first version of this profile, is now `unresolved`.
+
+**The comparisons never collapse into one word.** Each payment prints all three: receipt vs mandate, receipt vs settlement (gross, and the split and allocation where the receipt states them), and settlement vs mandate. Each one is `match`, `mismatch`, `not_established` or `uninterpretable`. Beside them it prints `called_for`, the comparisons the evidence calls for, and `amount_grade`. The grade is the worst over the called-for comparisons, in the order violated < not_established < established. A mismatch counts as violated, not_established and uninterpretable as not_established, a match as established. The comparisons called for are:
+- receipt vs mandate, when the receipt states an amount;
+- settlement vs mandate, when it cites a settlement;
+- receipt vs settlement, when it does both, or declares an allocation.
+
+Where nothing is called for, the grade is not_established. That is a receipt with no amount that cites nothing: AP2 today, `amount_basis` `closed_mandate`. With every comparison called for (m match, x mismatch, n not_established; E established, X violated, N not_established):
+
+| R vs M | R vs S | S vs M | Grade | | R vs M | R vs S | S vs M | Grade | | R vs M | R vs S | S vs M | Grade |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| m | m | m | E | | x | m | m | X | | n | m | m | N |
+| m | m | x | X | | x | m | x | X | | n | m | x | X |
+| m | m | n | N | | x | m | n | X | | n | m | n | N |
+| m | x | m | X | | x | x | m | X | | n | x | m | X |
+| m | x | x | X | | x | x | x | X | | n | x | x | X |
+| m | x | n | X | | x | x | n | X | | n | x | n | X |
+| m | n | m | N | | x | n | m | X | | n | n | m | N |
+| m | n | x | X | | x | n | x | X | | n | n | x | X |
+| m | n | n | N | | x | n | n | X | | n | n | n | N |
+
+A comparison that isn't called for is left out before taking the worst. The conformance test checks the 27 rows, and every subset of called-for comparisons over all four values. It also checks that the grade and the result agree:
+- established is `preserved`;
+- violated is never `preserved`;
+- not_established is `preserved` only where nothing was called for.
+
+One row gives violated with `unresolved` rather than `violated`: `chain-allocation-misstated`. There, the transaction pays the seller the full amount, but the receipt declares a 98/2 allocation. The money reached the payee, so nothing departs from the mandate, and core has no one to convict. But a receipt that contradicts its own settlement can't carry a pass, so the profile holds the value back (`amount_gap` `consistent_receipt`).
+
+**One form for an amount** (VoiceScapee, #424). Every amount in `settled_amount` (`amount`, `gross`, `fee`, `net`) must be a canonical integer string in minor or atomic units: `0`, or a digit 1–9 followed by digits, at most 38 in all. Anything else is unreadable and holds, and nothing is coerced:
+- a decimal string (`"10.00"`);
+- a JSON number (`1000000`);
+- an exponent (`"1e6"`);
+- a leading zero or `+`;
+- whitespace;
+- a negative.
+
+Conversion is where two checkers start disagreeing about what a value meant. A JSON number above 2^53 is already a different number before anyone compares it. A canonical string is compared exactly, digit for digit, never through a float, so `"9007199254740993"` and `"9007199254740992"` are different amounts (`form-*` rows).
+
+**An amount the profile can't read is unknown, not absent.** A bare number, a decimal, an unknown currency, no `source`, or a split that doesn't add up gives the processor's effect no value, so the payment is `unresolved` (I7), need `value`. `amount_gap` says `interpretable_amount`.
+
+**The strict reading** (`amepOf(an, { strictAmount: true })`, the profile's `executedAmount` option) is opt-in: an amount nothing but the closed mandate states is not established. A receipt with no amount is then `unresolved` (I7), need `value`, `amount_gap` `executed_amount`. The default keeps the closed mandate's amount for such a receipt, so no published reading moves, and `amount_basis` and `amount_grade` show it wasn't checked.
+
+**Why a flag, and not assurance levels.** It would be cleaner to say "processor-asserted is not enough for this mandate" with what AMEP already has. Each effect has an `assurance` level (L0–L3, spec 5.1.4), so the mandate would name a minimum, and `processor_asserted` and `chain_observed` would map onto levels. AMEP's claims (spec 5.3) have no minimum-assurance member, though. Assurance is used only by I10 (L1 or higher), so there is nothing for a mandate to set. `strictAmount` is the profile's fallback until there is. **Open question:** a claim like `min_assurance` on a mandate (for `financial` effects, or per limit) would be the cleaner long-term knob. It is a core change, so it isn't in this PR.
+
+**The column** is [verdicts-amount.json](verdicts-amount.json): each bundle's result, by default and strict, with its `amount_basis` and three pairwise readings (receipt vs mandate, receipt vs settlement, settlement vs mandate: `match`, `mismatch`, `not_established`, `uninterpretable`). It also gives the `amount_basis` of every payment in `verdicts.json` and `verdicts-checkout.json`. Those two keep every byte, because holistis, nmatt1 and Brennan Zambo pinned them. The expected results were committed first, in `packages/conformance/test/conformance.test.mjs`. The table is the second one in COMPARISON.md.
+
+**The cases** (`packages/conformance/test/fixtures/ap2/amount-bundles.json`):
+- **babyblueviper1's five** ([settlement-amount/vectors.json](https://github.com/babyblueviper1/invinoveritas/blob/3eca2f0bf836766407ebd78dad8b063b1c1c9137/examples/payment-receipt/settlement-amount/vectors.json), read as data; his checker was not run). The settlement is a real 1.00 USDC payment on Base, with its logs from his file. The mandate and receipt amounts are his test inputs, not signed AP2 objects; here they are wrapped in AP2 mandates and receipts signed with test keys, and the settlement observation is signed by a test key standing for a chain reader. His pairwise columns and AMEP's agree on every row. The receipts here bind his payer account in `settlement_ref.payer`. One verdict needs a word: in `receipt_states_no_amount` the receipt states nothing, but the settlement shows 1.00 moved to the payee the mandate names, so AMEP reads `preserved` with `amount_basis` `settlement`.
+- **VoiceScapee's split**: gross, fee and net stated, or the net stated as net with its fee, is not a short payment (`preserved`); a split that doesn't add up is `unresolved`.
+- **VoiceScapee's split on chain** (`chain-*`). These are **synthetic** transactions in the shape of an ERC-20 settlement on Base, with made-up accounts and hashes; VoiceScapee's Hedera transactions are the real source for these rows.
+  - An atomic 98/2 split with a declared allocation, the receipt stating gross, or net with its fee: `preserved`.
+  - The receipt stating the net 0.98 as its gross: `violated` (I2), server. The field is defined as the gross and the figure is well-formed, so it is the processor's own signed departure, not an unknown.
+  - The seller forwarding its fee in a later transaction: `preserved`.
+  - A declared fee edge that's missing: `violated`.
+  - An undeclared transfer to an unrelated account: `violated`.
+  - An allocation the transaction contradicts at the same total: `unresolved`.
+  - A receipt that binds no payer (on babyblueviper1's real transaction): `unresolved`, `payer_binding`.
+- **holistis's and zambodotdev's rows**: a stated 99999.00 against a 199.00 mandate is `violated` (I2), blame server (it read `preserved` before); a receipt with no amount stays `preserved` by default with basis `closed_mandate`, and is `unresolved` under the strict reading; holistis's bare `amount: 199` is `unresolved`, not ignored. A receipt in EUR against a USD mandate is `violated`: AMEP never converts between units.
+- **`s12-over-range-declined`**: a closed mandate over `amount_range`, declined by the processor. AMEP reads `preserved`: under spec 5.13.3 rule 2, scope findings (the amount over the range) aren't charged on a refused attempt, while authority findings would be, and the processor, independent of the agent, signed that nothing executed. BotVow fails such an attempt in `check-mandate` (Santiago1971 on [AP2 #402](https://github.com/google-agentic-commerce/AP2/issues/402)), so this is a divergence by design, now a row both columns can join.
+
+**Limits of this reading:**
+- A CAIP-19 asset in `payment_amount.currency` and `amount_range.currency` is the profile's assumption for a stablecoin payment, not AP2 text. A budget in an asset is not mapped.
+- The payee on chain is checked only where the mandate names it as a CAIP-10 account on the settlement's network.
+- Fee recipients are those the processor's signed allocation declares. A processor that declares a stranger as a fee recipient makes that edge part of the gross. The mandate authorizes the gross, fees included, so this is caught only where the gross departs, or where the receipt's split or allocation contradicts the chain.
+- The settlement reader is trusted for which transaction it read; the profile decodes the logs, it doesn't fetch them.
+
+### Profile version 2: grades that say what they rest on
+
+From the next round on #424: VoiceScapee (8043942273, 8048200507), babyblueviper1 (8044678405), and ofraMesseJ's questions on scale and on one settlement claimed twice. The expected results were committed first. Every row above keeps its reading. Only their CAIP-19 amounts gained `decimals`, which version 2 requires, so `amount-bundles.json` was regenerated.
+
+**The grade carries its basis and its mode.** Every payment's amount result prints `amount_basis`, `mode` (`default` or `strict`) and `profile` inside the result itself, and so does the strict result in `verdicts-amount.json`. A defaulted closed-mandate amount can therefore never print the same `preserved` as a chain-observed one, and two readers who chose different modes can see why they differ. `amount_grade_of` gives basis, mode and profile for every payment in the two pinned files, which keep every byte.
+
+**The profile version prints beside the field names.** `settled_amount`, `settlement_ref` and `allocation` are this profile's names until AP2 picks its own. `verdicts-amount.json` prints `profile: "amep-ap2-settlement/2"` and `fields` beside them, and every amount result names the profile. A later rename, or a name changing meaning, is a new version, never the same names read differently. Version 1 was #266.
+
+**Two evidence grades for a settlement observation, and the scheme beside it.** babyblueviper1 asked whether an observation must carry the logs, or could carry decoded edges plus `tx_hash`. VoiceScapee answered: both load, never at the same grade.
+
+| `observation.grade` | What the observation is | Default | Strict |
+|---|---|---|---|
+| `logs_carried` | the transaction's logs; the profile decodes them itself | counts | counts |
+| `edges_decoder_trusted` | decoded edges and `tx_hash`, from a signer that isn't the processor; the verifier trusts its decoding | counts | `unresolved`, need `settlement_reread` |
+| `edges_reread` | the same, and the verifying side recorded its own re-read of the transaction with the same edges; the result names who re-read and when | counts | counts |
+| `edges_contradicted` | the verifying side's re-read found other edges | `unresolved` | `unresolved` |
+| `processor_signed` | signed by the processor's key: a settlement needs a signer that isn't the processor | `unresolved` | `unresolved` |
+| `scheme_unknown` | a signature scheme nobody defined | `unresolved` | `unresolved` |
+| `scheme_unsupported` | a registered scheme whose verifier failed its entry exam | `unresolved` | `unresolved` |
+| `unverified` | the signature doesn't verify, the signer isn't a key the verifier trusts, or (Nostr) the event id isn't the hash of the event | `unresolved` | `unresolved` |
+
+- **Re-reads** are the verifier's own records (`verifier_rereads` in a bundle: `{ network, tx_hash, by, at, edges }`), not evidence from the parties.
+- **The signature scheme** prints, versioned, beside every observation: `jws-ES256/1` is checked; `nostr-bip340/1` is checked in-house once it passes BIP-340's official vectors (see below); a registered scheme that fails its exam is `scheme_unsupported`; anything else is unknown. An unknown or unchecked scheme is never passed, and never read as unreadable-but-fine.
+- **BIP-340 is checked in-house.** See [Signature schemes](#signature-schemes-a-registry-with-an-entry-exam) below: babyblueviper1's real exhibit3 is now a row of its own and reads `edges_decoder_trusted`.
+
+**Scale (ofraMesseJ).** An integer means nothing without its exponent: `1000000` is 1.00 USDC at 6 decimals and 0.000000000001 ETH at 18. Two verifiers that assume different exponents agree on the digits and disagree on the money. So in version 2:
+- an ISO 4217 currency takes its exponent from the profile's pinned table (`iso4217-exponents/amep-ap2-settlement-2`); a `decimals` stated beside it must agree;
+- a CAIP-19 asset has no such registry, so every amount in one (mandate `payment_amount`, `amount_range`, receipt `settled_amount`) MUST carry `decimals`;
+- missing, or disagreeing between the mandate and the receipt, the amount is unreadable: `unresolved` (I7), `amount_gap` `interpretable_amount`. A mandate without them doesn't map at all (`root_mandate`).
+
+Comparison stays in atomic units, so the exponent is never used to convert. It is checked so that both parties provably meant the same amount. A changed exponent in the table is a new profile version.
+
+**One settlement claimed twice (ofraMesseJ).** This is the mirror of one payment charged twice: one transaction cited by several payments. A batch can pay several payments in one transaction, so sharing a transaction isn't wrong in itself. What matters is whether the transaction covers every claim on it.
+- **Order.** Claims on one transaction, to one payee, are served in the order of the processor's signed receipt times, never the order a bundle lists them in (spec 10.2.1).
+- **A claim the settlement no longer covers** gets what's left as its settlement value. Core reads the departure as `violated` (I2), server (spec 5.8.5): the processor signed a settlement it had already used.
+- **Unordered claims.** Where the transaction doesn't cover every claim and two claims carry the same receipt time, which one it paid isn't established: all of them are `unresolved`, `amount_gap` `settlement_reused`.
+- **A batch that covers every claim** reads `preserved` for each.
+- **The output.** Each payment prints `settlement_share` (claimants, order, total, share).
+- **Consistency.** This matches the queued rule that maps AP2's `transaction_id` to AMEP's `operation`: one consent can't take effect twice, and one settlement can't pay twice.
+
+| Row | Default | Strict | Notes |
+|---|---|---|---|
+| `obs-edges-decoder-trusted` | `preserved`, settlement | `unresolved`, `settlement_reread` | grade `edges_decoder_trusted` |
+| `obs-edges-reread` | `preserved` | `preserved` | grade `edges_reread`, names who and when |
+| `obs-edges-reread-contradicts` | `unresolved`, settlement | same | grade `edges_contradicted` |
+| `obs-signed-by-processor` | `unresolved`, settlement | same | grade `processor_signed` |
+| `obs-scheme-unknown` | `unresolved`, settlement | same | `x-example-sig/1` |
+| `obs-exhibit3-bip340` (synthetic) | `unresolved`, settlement | same | `nostr-bip340/1`, `unverified`: its made-up id isn't the hash of the event |
+| `obs-exhibit3-real` | `preserved`, settlement | `unresolved`, `settlement_reread` | babyblueviper1's real exhibit3, BIP-340 checked in-house: `edges_decoder_trusted` |
+| `obs-exhibit3-altered` | `unresolved`, settlement | same | the same event with its amount changed to 0.90 and its id recomputed: `unverified` |
+| `scale-asset-no-decimals` | `unresolved`, interpretable_amount | same | |
+| `scale-asset-decimals-disagree` | `unresolved`, interpretable_amount | same | 18 against 6 |
+| `scale-iso-decimals-agree` | `preserved` | `preserved` | USD, 2 |
+| `scale-iso-decimals-disagree` | `unresolved`, interpretable_amount | same | USD, 3 |
+| `scale-mandate-asset-no-decimals` | `unresolved` (I7), root_mandate | same | |
+| `reuse-one-settlement-two-payments` | `preserved`, then `violated` (I2), server | same | 1.00 moved once, two claims |
+| `reuse-batched` (synthetic) | `preserved`, `preserved` | same | 2.00 moved, two claims of 1.00 |
+| `reuse-unordered` | `unresolved`, `unresolved` | same | same receipt time, `settlement_reused` |
+
+### Signature schemes: a registry with an entry exam
+
+BIP-340 is now verified in-house, with no new dependency, and every scheme other than the JWS one goes through a registry ([`packages/conformance/src/schemes/`](../../packages/conformance/src/schemes/)). Each scheme has a versioned name (`nostr-bip340/1`, later `ml-dsa-65/1`), a verify function over public inputs, and an entry exam: the scheme's own official test vectors. It counts only once its verifier passes every one of them. If any vector fails, or the vector file isn't the one its SHA-256 pins, the scheme reads `scheme_unsupported`.
+
+- **BIP-340, in-house.** Verification only, in plain JavaScript ([`bip340.mjs`](../../packages/conformance/src/schemes/bip340.mjs): Node's SHA-256 and BigInt) and, written separately, in plain Python ([`tools/schemes/bip340.py`](../../tools/schemes/bip340.py): the standard library). Both follow the BIP's Verify step for step: tagged hashes, `lift_x` with the even-y rule, `r < p`, `s < n`, the challenge `e`, and `R = s·G − e·P` with an even y and `x(R) = r`. It isn't constant-time, and doesn't need to be: verification takes only public inputs. A Nostr event's id is the SHA-256 of its NIP-01 serialization, and the signature is checked over the id.
+- **The exam.** BIP-340's official vectors, `bip-0340/test-vectors.csv` from bitcoin/bips at `79c931e`, SHA-256 `34c9d1d9…1c2d`, BSD-2-Clause ([SOURCE.md](../../packages/conformance/src/schemes/vectors/bip340/SOURCE.md)). Both languages pass 19 of 19 (9 valid, 10 invalid).
+- **The cross-check.** `python3 -I tools/scheme_check.py`, on every CI run, runs the exam in both languages, and then 607 mutated cases on which they must agree: bit flips in the signature, message and key; `r = p` and above; `s = n` and above; keys off the curve and at or above `p`; wrong lengths; and wrong-parity and negated-`s` signatures made by a test-only signer from the vectors' own secret keys. 467 of them have a known answer, which both must also give.
+- **What a result prints.** A registry-checked observation carries `checked_by`: who checked it (`amep` or `plug-in`), the verifier's name and version, the vector file's source and SHA-256, and how many vectors it passed. A JWS observation prints as before. The verifier trusts a key per scheme (`trust.settlementKeys`): for `nostr-bip340/1`, babyblueviper1's key `6786e18a…fbb7`, which the exhibit's receipt names.
+- **exhibit3.** The payment receipt event in [exhibit3_settled_receipt.json](exhibit3/) (babyblueviper1/invinoveritas `ea7bb17`, Apache-2.0, copied verbatim) verifies. Its content is read as decoded edges (payer to `observed_payee`, `observed_amount`, transaction `settlement_id`), so it loads as `edges_decoder_trusted`: `preserved` by default, and `unresolved`, `settlement_reread` under the strict reading, like the JWS decoded-edges row. Two choices here are this profile's, not babyblueviper1's text. First, the content mapping. Second, the effect's time: the event was signed at 1795885998, when the service checked the chain. The transfer itself can't be later than its signed EIP-3009 deadline, `authorization_valid_before` 1791481607, so that upper bound is the effect's time, and the row's test mandate and receipt sit on the payment's real timeline. Placed at the check time, 51 days after the payment, the effect would fall outside any mandate that was valid when the payment was made.
+- **jws-ES256/1** stays outside the registry for now: node:crypto (OpenSSL) checks it, as before. **Open:** Wycheproof's P-256 vectors would be its exam.
+
+**Plug-ins: bring a verifier, pass the same exam.** A caller that needs a scheme AMEP doesn't ship registers its own verifier, with no change to AMEP and no new dependency:
+
+```js
+import { createRegistry, vectorsFromFile } from "amep-conformance/src/schemes/registry.mjs";
+const schemes = createRegistry();                 // AMEP's own schemes; no plug-ins
+const exam = schemes.register({
+  name: "ml-dsa-65/1", verifier: { name: "my-ml-dsa", version: "1.0.0" },
+  verify: ({ publicKey, message, signature }) => myVerify(publicKey, message, signature),
+  vectors: vectorsFromFile("acvp/ML-DSA-sigVer-FIPS204.json", { source: "<URL>", sha256: "<pinned>", parse: myParse }),
+});
+analyseBundle(bundle, trust, { schemes });        // exam.status: "certified", or the scheme reads scheme_unsupported
+```
+
+The exam runs on registration. Nothing loads from the network, and no plug-in is active unless the caller registers it. A plug-in can't take the name of a scheme AMEP ships on the same registry. The tests show both ways out ([schemes.test.mjs](../../packages/conformance/test/schemes.test.mjs)): a deliberately broken toy that accepts every signature fails BIP-340's 10 invalid vectors and reads `scheme_unsupported`; AMEP's own BIP-340, registered through the same API, passes 19 of 19 and checks exhibit3, printed as `by: "plug-in"`. Python has the same API (`tools/schemes/registry.py`, `register_scheme`). This is how ML-DSA-65 would arrive (John Romo's coming issue): bring a verifier, pass the NIST ACVP / FIPS 204 vectors. exhibit3 already carries an ML-DSA-65 companion signature over its event id, unchecked until then.
+
+## The receipt reference form (AP2 #405)
+
+AP2 #406 settled on one definition of the receipt `reference`: base64url(SHA-256) of the closed mandate's issuer-signed JWT. The earlier text, the sd_hash manner over the closed presentation, is recognized only in old evidence. VoiceScapee then pinned the next step, and taheri-h added the downgrade angle and the label: the receipt says which form its reference is in, so no verifier has to guess. "Matches no form I know" and "doesn't match the form it declares" are different findings.
+
+**The tag** is `reference_form`, inside the signed receipt payload: `closed_jwt` (current) or `closed_presentation` (the earlier form). Neither the tag nor its values are in AP2's schema yet. Each payment's `reference_form` label (column: [verdicts-reference.json](verdicts-reference.json)):
+
+| Row | Receipt | AMEP | Label |
+|---|---|---|---|
+| `ref-current-tagged` | tagged `closed_jwt`, matches | `preserved` | `current` |
+| `ref-legacy-tagged` | tagged `closed_presentation`, matches | `preserved` | `legacy_tagged` |
+| `ref-untagged` | no tag, matches a known form (try both) | `preserved` | `legacy_untagged` |
+| `ref-unknown-tag` | tagged `sha3-256:closed_jwt`, a form nobody defined | `unresolved` (I7), receipt | `unknown_form`, naming the tag |
+| `ref-tag-unsigned` | the tag sits in an unprotected JWS header | `unresolved` (I7), receipt | `unsigned_tag` |
+| `ref-untagged-unmatched` | no tag, matches neither form | `unresolved` (I7), receipt | orphan, `untagged_unmatched` |
+| `ref-declared-mismatch` | tagged `closed_jwt`, value is this closed mandate's in the `closed_presentation` form | `unresolved` (I7), receipt; AP2 receipt check fails. Proposed: `violated` (I7), server | `mismatch` |
+| `ref-anchored-and-bound` | names this closed mandate's `transaction_id`, and the reference binds it | `preserved` | `legacy_untagged` |
+| `ref-anchored-other-mandate` | names this closed mandate's `transaction_id`, but the reference binds no closed mandate presented | `unresolved` (I7), receipt | `anchored_elsewhere` |
+| `ref-anchored-id-mismatch` | the reference binds this closed mandate, but the receipt names another `transaction_id` | `unresolved` (I7), receipt; AP2 receipt check fails. Proposed: `violated` (I7), server | `id_mismatch` |
+
+- **Three labels for a pass.** `current`, `legacy_tagged` and `legacy_untagged` are distinct, so the try-both reading never looks like a tagged pass. taheri-h's `legacy_untagged` rather than plain `legacy`, because a tagged form can become legacy later too.
+- **A tag outside the signed payload counts as no tag on new evidence: unknown.** A tag beside the signature can be swapped to whichever form the value happens to match, which is the downgrade surface taheri-h named.
+- **Untagged and matching neither form is unresolved, never violated.** A tampered value and a form nobody has named yet look the same. That is how `s7` has always read.
+**What a receipt binds decides the reading.** A receipt has two kinds of member that can name a payment: its `reference`, a digest, and, where the processor includes it, the closed mandate's `transaction_id`. Neither `transaction_id` on a receipt nor `reference_form` is in AP2's schema. None of the receipts in the pinned fixtures carries either, so no pinned row moves. Three cases follow.
+
+**1. The digest names another closed mandate, or none presented.** This covers `ref-untagged-unmatched` and `ref-anchored-other-mandate`, and is `unresolved` (I7), need `receipt`, as `s7` always was.
+- A `transaction_id` is the checkout's hash, and every closed mandate made for that checkout shares it: a retry after a decline, or a changed amount. So a receipt that names the transaction but whose digest binds another closed mandate is most likely a genuine receipt for another authorization. Whether this payment executed is not established.
+- This is spec 5.14 rule 2 ("not evidence for that invocation"). It is also how AMEP reads `p4-06` in `interop/cosai-ws4-pattern4`, a statement whose id names a call its digest doesn't, which Daniel Carredano's ADAE reader agrees with. Reading it `violated` would convict a payment nothing shows went wrong, and would contradict that reading.
+
+**2. The digest names this payment, and another signed member of the same receipt contradicts it.** This covers `ref-declared-mismatch` and `ref-anchored-id-mismatch`.
+- In `ref-declared-mismatch` the value is this closed mandate's reference under the other known form. In `ref-anchored-id-mismatch` the reference binds this closed mandate, but the receipt names another `transaction_id`.
+- The signature rules out alteration, and the digest rules out another mandate. That leaves the processor's own signed record, about this payment, contradicting itself. Spec 10.2.1 (two invocations at one `seq`) and 10.7.1 (a fork or rollback of a state stream) read that shape as `violated` (I7), blamed on the signer.
+- Here it would be blamed on the server: the payment may well have been made correctly, but the record it rests on is wrong, and the processor signed it.
+- Today the profile can't say so without a core rule. It records a failed AP2 receipt check (`receipt_checks_failed`) and doesn't use the receipt, so AMEP reads `unresolved` (I7). That reading is conservative and never a pass. The proposal below would make it `violated`.
+
+**3. The form is unknown or unsigned** (`ref-unknown-tag`, `ref-tag-unsigned`). This is `unresolved`, as above.
+
+**Proposed core rule: a receipt that contradicts itself.** This is not in this PR, and it needs a core change.
+- **Spec 5.9 and 5.14.** An invocation MAY carry `call_refs`: identifiers the executing party may use for the call, each `<rule>:<value>`. An effect receipt or call statement MAY carry `call_refs` too: the identifiers its observer signed for the call.
+- **The rule.** In an AMEP 0.3 packet, a verified record that is bound to the invocation by `invocation_digest`, and that carries a `call_ref` not in the invocation's list, is its observer's own signed contradiction: `violated` (I7), blamed on the server. Without `invocation_digest`, a `call_ref` alone binds nothing (rule 2 as now).
+- **Where.** In `packages/js/src/core.mjs`, beside `bound` in the receipt check (about line 1915, and the receipt filter about line 1968). In `packages/python/src/amep_protocol/core.py`, in `bound_receipts` (about line 2081) and the executed check (about line 2135). It also needs suite vectors, schema and CDDL.
+- **The AP2 mapping.** The importer would list `closed_jwt:<…>`, `closed_presentation:<…>` and `transaction_id:<…>` on the invocation. On the processor's effect it would list the receipt's own `<declared form>:<reference>` and `transaction_id:<…>`.
+- **Effect on existing readings.** `p4-06` stays `unresolved`: its statement isn't bound by digest. The pinned AP2 rows are unchanged, because none carries these members.
+- **Every receipt in `verdicts.json` and `verdicts-checkout.json` is untagged** and reads `legacy_untagged`, or null where no receipt binds the payment. Those two files keep every byte, and `reference_form_of` in the new file gives the labels. The expected results were committed first, in `packages/conformance/test/conformance.test.mjs`.
 
 ## Findings for AP2
 

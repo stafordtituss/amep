@@ -1,0 +1,24 @@
+{
+ "id": "cs-recipient-1",
+ "kind": "condition_status",
+ "condition": "recipient_not_suppressed",
+ "subject": "b5286c4c8443e5fe722dfc4b692133fd84ae608ad201bf83f0feb7e552f4aa2c",
+ "holds": true,
+ "as_of": "2026-12-21T09:14:40.125Z",
+ "observed_at": "2026-12-21T09:14:39.500Z",
+ "rev": 41,
+ "inputs": [
+  {
+   "input": "workspace_optout",
+   "observed_at": "2026-12-21T09:14:40.000Z"
+  },
+  {
+   "input": "blocklist",
+   "observed_at": "2026-12-21T09:14:39.750Z"
+  },
+  {
+   "input": "esp_suppression",
+   "observed_at": "2026-12-21T09:14:39.500Z"
+  }
+ ]
+}

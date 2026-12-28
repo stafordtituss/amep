@@ -4,10 +4,11 @@
   "outcome": "violated",
   "invariant": "I6",
   "basis": [
-   "key_uncompromised:time-actor-receipt",
-   "key_uncompromised:time-revoker"
+   "key_uncompromised:time-revoker",
+   "supplier_honest:op:agent-t.example"
   ],
-  "with_notice": null
+  "with_notice": null,
+  "blame": "server"
  },
  "packet": {
   "mandates": [

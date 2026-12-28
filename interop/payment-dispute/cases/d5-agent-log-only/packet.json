@@ -70,6 +70,7 @@
    "id": "e-1",
    "kind": "effect",
    "invocation": "i-1",
+   "invocation_digest": "b4bdc5216458bad9792d4c5c46a7b5d36a686deeef582d19b562aac619a3a1b6",
    "observed_by": "service:assistant-gateway",
    "assurance": "L3",
    "executed": {
@@ -87,7 +88,7 @@
     "kid": "assistant-gateway",
     "alg": "Ed25519",
     "v": 2,
-    "sig": "abe682917cba5533b8c60a2f1f32a4144edd4937a16b7a641e619522c5601c9b44f00a05a53c2fec430b33fff5ea0735e8aee5ab88e8fdabec0dbb724368a30c"
+    "sig": "dc727a8bc63dd92f63a1b2c545724aaa22c03027bab7fd7ede1ec86b8af96bf4dce29e587aa7c21fcc324cf99e224e0af90e94d8895b68a52724a2718b8aba07"
    }
   }
  ]

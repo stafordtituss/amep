@@ -153,7 +153,7 @@ def sequence_rows():
 def suite_digest(d):
     import subprocess
     out = subprocess.run(["node", "-e", f"import('./packages/conformance/src/verify.mjs').then(m => console.log(m.loadSuite({json.dumps(d)}).sha256))"],
-                         cwd=ROOT, capture_output=True, text=True, check=True)
+                         cwd=ROOT, capture_output=True, text=True, encoding="utf-8", check=True)
     return out.stdout.strip()
 
 

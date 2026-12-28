@@ -7,6 +7,7 @@ To be added, or to change how you're described, open an issue or a pull request.
 ## Implementations and independent runs
 
 - **Brennan Zambo** (Zambo): the first independent implementation of the AMEP verifier, zambo-amep-verify, written from the specification and the vectors alone ([#19](https://github.com/stafordtituss/amep/issues/19)). Also the AER-1 conformance run ([#11](https://github.com/stafordtituss/amep/issues/11)), the review that removed the fail-closed shortcut ([#15](https://github.com/stafordtituss/amep/issues/15)), four specification clarifications, and the review of operation identity that tightened what releases a hold ([#24](https://github.com/stafordtituss/amep/pull/24)).
+- **Laurie Scheepers** (GRASP): an independent check of the d1 and d2 dispute packages, by the steps of `spec/verify-by-hand.md` and by a checker in plain Python written from the spec, with neither verifier's code. It found five inputs the page accepted and the spec refuses, and a bank receipt that still verified in the other case ([CodeTonight-SA/grasp#48](https://github.com/CodeTonight-SA/grasp/issues/48); `interop/payment-dispute/by-hand/`).
 - **nmatt1** (paymnts): the APAF-1 verifier column over AMEP's AP2 fixtures, and the `payment.reference` finding that led to AP2 checkout binding ([AP2 #402](https://github.com/google-agentic-commerce/AP2/issues/402)).
 
 ## Reviews and findings that changed the specification

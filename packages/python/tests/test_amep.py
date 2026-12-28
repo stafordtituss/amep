@@ -169,6 +169,47 @@ class SuiteTest(unittest.TestCase):
         self.assertEqual(code, 0, out.getvalue())
 
 
+def write_suite(tmp, model_expect):
+    """A small suite: positive/, must-reject/, from-the-model/ (as in the W3C delegation-continuity folder), and a
+    subfolder holding a file that is not a single-packet vector."""
+    ok, keys = build()
+    bad = json.loads(json.dumps(ok))
+    bad["effects"][0]["executed"]["resource"] = "repo:app/docs/readme.md"   # changed after signing
+    json.dump(keys, open(os.path.join(tmp, "keys.json"), "w"))
+    rows = (("positive", "ok", ok, {"outcome": "preserved", "invariant": "-"}),
+            ("must-reject", "bad", bad, {"outcome": "unresolved", "invariant": "I7"}),
+            ("from-the-model", "model", bad, model_expect))
+    for sub, name, packet, expect in rows:
+        os.makedirs(os.path.join(tmp, sub), exist_ok=True)
+        json.dump({"expect": expect, "packet": packet}, open(os.path.join(tmp, sub, name + ".json"), "w"))
+    os.makedirs(os.path.join(tmp, "sequences"))
+    json.dump({"sequences": []}, open(os.path.join(tmp, "sequences", "steps.json"), "w"))
+
+
+class CheckSuiteTest(unittest.TestCase):
+    # The released 0.3.9 read only positive/ and must-reject/, so from-the-model/ in the delegation-continuity folder was
+    # left out of the count: 31/32 where the folder has 34 (w3c-cg/agent-identity#8).
+    def run_suite(self, model_expect):
+        with tempfile.TemporaryDirectory() as tmp:
+            write_suite(tmp, model_expect)
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                code = main(["check-suite", tmp])
+        return code, out.getvalue()
+
+    def test_every_subfolder_is_counted(self):
+        code, out = self.run_suite({"outcome": "unresolved", "invariant": "I7"})
+        self.assertEqual(code, 0, out)
+        self.assertIn("on 3/3 vectors (positive 1, must-reject 1, from-the-model 1)", out)
+        self.assertIn("not read, not single-packet vectors: sequences/steps.json", out)
+
+    def test_a_subfolder_vector_that_fails_fails_the_suite(self):
+        code, out = self.run_suite({"outcome": "preserved", "invariant": "-"})
+        self.assertEqual(code, 1, out)
+        self.assertIn("FAIL from-the-model/model.json", out)
+        self.assertIn("on 2/3 vectors", out)
+
+
 class CliTest(unittest.TestCase):
     def test_verify_exit_codes(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -202,7 +243,7 @@ class TestSequences(unittest.TestCase):
     def test_operation_state_sequences(self):
         here = os.path.dirname(os.path.abspath(__file__))
         doc = json.load(open(os.path.join(here, "..", "..", "..", "vectors", "sequences", "operation-state.json")))
-        self.assertEqual(len(doc["sequences"]), 11)
+        self.assertEqual(len(doc["sequences"]), 24)
         for seq in doc["sequences"]:
             state = {}
             for n, step in enumerate(seq["steps"]):
@@ -215,6 +256,8 @@ class TestSequences(unittest.TestCase):
                 with self.subTest(seq=seq["name"], step=n + 1):
                     self.assertEqual((r.outcome, r.invariant), (step["expect"]["outcome"], step["expect"]["invariant"]))
                     self.assertEqual(got, step["state_after"])
+                    if "state" in step:   # v0.3.50: every member of the state the step leaves (spec 10.7)
+                        self.assertEqual(json.loads(json.dumps(state)), step["state"])
 
 if __name__ == "__main__":
     unittest.main()

@@ -28,6 +28,10 @@ python -I verifier/python/amep_verifier.py --check vectors
 node verifier/typescript/amep_verifier.mjs vectors
 python -I tools/permutation_check.py        # every verdict is independent of the order of the packet's arrays
 python -I tools/claim_type_check.py        # every claim member of the wrong form is refused, the same way, by both verifiers
+python -I tools/sequence_order_check.py     # packets the evidence doesn't order give the same results in either order
+python -I tools/checkpoint_quorum_check.py  # a checkpoint without its witness quorum shows nothing
+python -I tools/clock_boundary_check.py     # both verifiers match an exact reference at every clock bound
+python -I tools/spelling_check.py           # 5, 5.0 and 5e0 give the same results
 node verifier/browser/build.mjs && node verifier/browser/test_page.mjs
 python tools/validate_schemas.py
 python -I tools/vector_index.py --check

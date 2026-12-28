@@ -63,16 +63,16 @@ def main():
     want, bad, n_vec, n_perm = {}, [], 0, 0
     try:
         for d in SUITES:
-            keys = json.load(open(os.path.join(ROOT, d, "keys.json")))
+            keys = json.load(open(os.path.join(ROOT, d, "keys.json"), encoding="utf-8"))
             out_dir = os.path.join(tmp, d.replace("/", "_"))
             os.makedirs(os.path.join(out_dir, "must-reject"))
-            json.dump(keys, open(os.path.join(out_dir, "keys.json"), "w"))
+            json.dump(keys, open(os.path.join(out_dir, "keys.json"), "w", encoding="utf-8"))
             for sub in ("positive", "must-reject"):
                 path = os.path.join(ROOT, d, sub)
                 if not os.path.isdir(path):
                     continue
                 for f in sorted(x for x in os.listdir(path) if x.endswith(".json")):
-                    v = json.load(open(os.path.join(path, f)))
+                    v = json.load(open(os.path.join(path, f), encoding="utf-8"))
                     if "packet" not in v or not isinstance(v["packet"], dict):
                         continue
                     st = v.get("state")
@@ -85,11 +85,11 @@ def main():
                         if got != base:
                             bad.append(("python", name, base, got))
                         fn = f"{len(want):05d}.json"
-                        json.dump({"name": name, "packet": p, **({"state": st} if st else {})}, open(os.path.join(out_dir, "must-reject", fn), "w"))
+                        json.dump({"name": name, "packet": p, **({"state": st} if st else {})}, open(os.path.join(out_dir, "must-reject", fn), "w", encoding="utf-8"))
                         want[f"{out_dir}/must-reject/{fn}"] = (name, base)
         dirs = sorted({os.path.dirname(os.path.dirname(k)) for k in want})
         js = json.loads(subprocess.run(["node", os.path.join(ROOT, "tools", "js_results.mjs"), *dirs], cwd=ROOT,
-                                       capture_output=True, text=True, check=True).stdout)
+                                       capture_output=True, text=True, encoding="utf-8", check=True).stdout)
         for k, (name, base) in want.items():
             got = js_record(js.get(k, []))
             if got != base:
