@@ -46,9 +46,32 @@ def js(pkt):
     return norm(deciding(d["results"], d["verdict"])), p.returncode
 
 
+def deciding_contradiction(pkt):
+    p = run(["node", "packages/js/bin/amep-protocol.mjs", "verify", pkt, "--keys", KEYS, "--json"])
+    d = json.loads(p.stdout)
+    return next((r.get("contradiction") for r in d["results"] if r.get("contradiction")), None)
+
+
 def ts(pkt):
     p = run(["node", "verifier/typescript/amep_verifier.mjs", "--packet", pkt, KEYS])
     return p.stdout.strip(), p.returncode
+
+
+def check_proof(proof, pkt):
+    """The contradiction member re-checked from the two records and the keys alone (spec 10.5.1, v0.3.60): both verify
+    under the keys it names, both digests match, both are bound to the call it names, and one is not_executed."""
+    sys.path.insert(0, os.path.join(ROOT, "packages/python/src"))
+    from amep_protocol.core import digest, verify_sig
+    keys = json.load(open(KEYS, encoding="utf-8"))
+    p = json.load(open(os.path.join(ROOT, pkt), encoding="utf-8"))
+    st = next(o for o in p.get("call_statements", []) if o.get("id") == proof["statement"]["id"])
+    rc = next(o for o in p.get("effects", []) if o.get("id") == proof["receipt"]["id"])
+    return all([digest(st) == proof["statement"]["digest"], digest(rc) == proof["receipt"]["digest"],
+                {st["proof"]["kid"], rc["proof"]["kid"]} == set(proof["keys"]),
+                verify_sig(st, keys, require_v2=True), verify_sig(rc, keys, require_v2=True),
+                st.get("invocation_digest") == rc.get("invocation_digest") == proof["invocation_digest"],
+                st.get("disposition") == "not_executed",
+                len({keys[k].get("operator") for k in proof["keys"]}) == 1 or len(proof["keys"]) == 1])
 
 
 rows, ok = [], 0
@@ -59,10 +82,13 @@ for c in expected["cases"]:
     same = lambda r: {k: r[k] for k in ("outcome", "invariant", "blame", "gaps")} == want
     match = same(pr) and same(jr) and want["outcome"] in tout and want["invariant"] in tout
     ok += match
-    rows.append({"id": c["id"], "expected": want, "python": pr, "js": jr,
+    pc = deciding_contradiction(pkt)
+    proof = {"contradiction": pc, "rechecked_from_two_records": check_proof(pc, pkt)} if pc else None
+    rows.append({"id": c["id"], "expected": want, "python": pr, "js": jr, "proof": proof,
                  "typescript": {"output": tout, "exit": texit}, "exit_codes": {"python": pexit, "js": jexit},
                  "match": match})
-    print(("MATCH " if match else "DIFF  ") + c["id"], pr["outcome"], pr["invariant"], pr["blame"], pr["gaps"])
+    print(("MATCH " if match else "DIFF  ") + c["id"], pr["outcome"], pr["invariant"], pr["blame"], pr["gaps"],
+          "proof re-checked" if proof and proof["rechecked_from_two_records"] else ("PROOF FAILS" if proof else ""))
 
 # The whole conformance suite on the same tree, so a reader can see the verifiers these readings came from agree on it.
 suite = {}
