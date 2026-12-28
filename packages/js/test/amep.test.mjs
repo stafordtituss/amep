@@ -363,7 +363,7 @@ test("operation-state sequences: verdict and carried state at every step", () =>
   }
 });
 
-// Spec 12.4.1 (v0.3.57): a result names the end of the relied-on approval's key interval, and which field gives it.
+// Spec 12.4.1 (v0.3.58): a result names the end of the relied-on approval's key interval, and which field gives it.
 test("key_end: retired, compromised on a tie, expired, absent without an end, and in the verdict record", () => {
   const O13 = "positive/approval-order--an-approver-key-retired-after-the-call--its-complete-approval-sealed-before-the-call--muntaser-syed.json";
   const packet = JSON.parse(readFileSync(join(VECTORS, O13), "utf8")).packet;
