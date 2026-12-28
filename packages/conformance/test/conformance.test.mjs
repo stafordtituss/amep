@@ -608,7 +608,53 @@ const AMOUNT_EXPECTED = {
   "form-negative":                   [U7R,   U7V,     U7V,    "none",             N,     "interpretable_amount", "interpretable_amount"],
   "form-above-2-53-exact":           [U7R,   P,       P,      "receipt",          E,     null,                  null],
   "form-above-2-53-off-by-one":      [U7R,   V2S,     V2S,    "receipt",          X,     null,                  null],
+  // Settlement-amount profile version 2 (AP2 #424: VoiceScapee 8043942273 and 8048200507, babyblueviper1 8044678405,
+  // and ofraMesseJ's scale and settlement-reuse questions). The rows above keep their readings; their CAIP-19 amounts
+  // now carry `decimals`, as version 2 requires.
+  // The evidence grade of a settlement observation. All use babyblueviper1's real 1.00 USDC payment on Base.
+  "obs-edges-decoder-trusted":       [U7R,   P,       U7V,    "settlement",       E,     null,                  "settlement_reread"],
+  "obs-edges-reread":                [U7R,   P,       P,      "settlement",       E,     null,                  null],
+  "obs-edges-reread-contradicts":    [U7R,   U7V,     U7V,    "none",             N,     "settlement",          "settlement"],
+  "obs-signed-by-processor":         [U7R,   U7V,     U7V,    "none",             N,     "settlement",          "settlement"],
+  "obs-scheme-unknown":              [U7R,   U7V,     U7V,    "none",             N,     "settlement",          "settlement"],
+  "obs-exhibit3-bip340":             [U7R,   U7V,     U7V,    "none",             N,     "settlement",          "settlement"],
+  // BIP-340 checked in-house (the signature-scheme registry): babyblueviper1's real exhibit3 counts like any decoded-edges
+  // observation; the same event with its amount changed and its id recomputed doesn't verify.
+  "obs-exhibit3-real":               [U7R,   P,       U7V,    "settlement",       E,     null,                  "settlement_reread"],
+  "obs-exhibit3-altered":            [U7R,   U7V,     U7V,    "none",             N,     "settlement",          "settlement"],
+  // Scale (ofraMesseJ): ISO 4217 exponents from the profile's pinned table; CAIP-19 amounts carry `decimals`.
+  "scale-asset-no-decimals":         [U7R,   U7V,     U7V,    "none",             N,     "interpretable_amount", "interpretable_amount"],
+  "scale-asset-decimals-disagree":   [U7R,   U7V,     U7V,    "none",             N,     "interpretable_amount", "interpretable_amount"],
+  "scale-iso-decimals-agree":        [P,     P,       P,      "receipt",          E,     null,                  null],
+  "scale-iso-decimals-disagree":     [P,     U7V,     U7V,    "none",             N,     "interpretable_amount", "interpretable_amount"],
+  "scale-mandate-asset-no-decimals": [U7R,   U7R,     U7R,    null,               null,  null,                  null],
+  // Settlement reuse (ofraMesseJ): one settlement cited by two payments. Payment 1 here; payment 2 in AMOUNT_REUSE.
+  "reuse-one-settlement-two-payments": [U7R, P,       P,      "settlement",       E,     null,                  null],
+  "reuse-batched":                   [U7R,   P,       P,      "settlement",       E,     null,                  null],
+  "reuse-unordered":                 [U7R,   U7V,     U7V,    "none",             N,     "settlement_reused",   "settlement_reused"],
 };
+// Every payment of the reuse rows: [default reading, amount_basis, amount_grade, amount_gap]. The settlement is consumed
+// in the order of the processor's signed receipt times. A second claim on a settlement the first already used up is the
+// processor's record departing from what executed: violated (I2), server. Two claims the evidence can't order, on a
+// settlement that covers only one, are both unresolved: which one it paid isn't established.
+const AMOUNT_REUSE = {
+  "reuse-one-settlement-two-payments": [[P, "settlement", E, null], [V2S, "settlement", X, null]],
+  "reuse-batched":                     [[P, "settlement", E, null], [P, "settlement", E, null]],
+  "reuse-unordered":                   [[U7V, "none", N, "settlement_reused"], [U7V, "none", N, "settlement_reused"]],
+};
+// What the observation rows print about the evidence: observation_grade, and the scheme named beside it.
+const AMOUNT_OBSERVATION = {
+  "all_agree":                    ["logs_carried", "jws-ES256/1"],
+  "obs-edges-decoder-trusted":    ["edges_decoder_trusted", "jws-ES256/1"],
+  "obs-edges-reread":             ["edges_reread", "jws-ES256/1"],
+  "obs-edges-reread-contradicts": ["edges_contradicted", "jws-ES256/1"],
+  "obs-signed-by-processor":      ["processor_signed", "jws-ES256/1"],
+  "obs-scheme-unknown":           ["scheme_unknown", "x-example-sig/1"],
+  "obs-exhibit3-bip340":          ["unverified", "nostr-bip340/1"],
+  "obs-exhibit3-real":            ["edges_decoder_trusted", "nostr-bip340/1"],
+  "obs-exhibit3-altered":         ["unverified", "nostr-bip340/1"],
+};
+const AMOUNT_PROFILE = "amep-ap2-settlement/2";
 
 // The combined amount grade, as interop/ap2/README.md publishes it: the worst of the three comparisons, in the order
 // violated < not_established < established, every comparison called for. m = match, x = mismatch, n = not_established.
@@ -635,6 +681,38 @@ describe("profile: AP2, the settled amount (AP2 #424)", () => {
       if (a.amount_grade === "not_established" && o === "preserved") assert.deepEqual([a.called_for, a.amount_basis], [[], "closed_mandate"], r.id);
       for (const k of ["receipt_vs_mandate", "receipt_vs_settlement", "settlement_vs_mandate"]) assert.ok(k in a || a.amount_basis === null, `${r.id}: ${k} printed`);
     }
+  });
+
+  test("the grade carries its basis, its mode and the profile version, in every payment's result", async () => {
+    const { compareAmount } = await import("../../../interop/ap2/compare.mjs");
+    for (const r of compareAmount()) for (const [run, mode] of [[r.amep, "default"], [r.strict, "strict"]]) for (const a of run.amounts) {
+      assert.equal(a.mode, mode, r.id);
+      assert.equal(a.profile, AMOUNT_PROFILE, r.id);
+      assert.ok("amount_basis" in a, r.id);
+    }
+  });
+
+  test("settlement reuse: every payment of the rows where one settlement is cited twice", async () => {
+    const { compareAmount } = await import("../../../interop/ap2/compare.mjs");
+    const rows = Object.fromEntries(compareAmount().map(r => [r.id, r]));
+    for (const [id, want] of Object.entries(AMOUNT_REUSE))
+      assert.deepEqual(rows[id].amep.results.map((x, i) => [read(x), rows[id].amep.amounts[i].amount_basis, rows[id].amep.amounts[i].amount_grade, rows[id].amep.amounts[i].amount_gap ?? null]), want, id);
+    for (const r of Object.values(rows)) r.amep.results.forEach((x, i) => {
+      const a = r.amep.amounts[i];
+      if (a.amount_grade === "established") assert.equal(x.outcome, "preserved", `${r.id} ${i}`);
+      if (a.amount_grade === "violated") assert.notEqual(x.outcome, "preserved", `${r.id} ${i}`);
+    });
+  });
+
+  test("the observation's evidence grade and signature scheme are printed beside it", async () => {
+    const { compareAmount } = await import("../../../interop/ap2/compare.mjs");
+    const rows = Object.fromEntries(compareAmount().map(r => [r.id, r]));
+    for (const [id, [grade, scheme]] of Object.entries(AMOUNT_OBSERVATION)) {
+      const o = rows[id].amep.amounts[0].observation;
+      assert.deepEqual([o?.grade, o?.scheme], [grade, scheme], id);
+    }
+    const re = rows["obs-edges-reread"].amep.amounts[0].observation.reread;
+    assert.ok(re && typeof re.by === "string" && Number.isInteger(re.at), "the re-read names who and when");
   });
 
   test("the combine rule: the published 27-row table, and every comparison not called for left out", () => {

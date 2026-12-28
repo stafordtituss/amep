@@ -4271,6 +4271,170 @@ def vectors():
     add("approval time: an effect beyond the two clocks' bound after the approval's issued_at", ("preserved", "-"), lambda p, *a:
         o_case(p, order=None, approver=OAS, ap_time={"issued_at": 7}, eff_t=11))
 
+    # 33. An organisation's own rule for setting a grant's limits (spec 5.4.1, v0.3.51). From Rachel Kimber (Full Circle
+    # Impact): individual competence and procedural compliance do not establish organizational governance competence, and
+    # accountability lands on the individual. AMEP checked the principal's standing (5.12.4) and who controls the root key
+    # (5.4), but not whether the organisation followed its own declared process for a parameter. Here the key set binds an
+    # issuance_policy to the issuer key by digest, the mandate cites the reviews its issuer relied on (reviewed_by), and a
+    # review signs the mandate's body. A breach of the organisation's own signed rule is violated (I1), blamed on the issuer.
+    PPI = Signer("p-issuer-acme", ["issuer"])                 # org:acme's issuing key, its entry binds the policy
+    PPN = Signer("p-issuer-acme-unbound", ["issuer"])         # org:acme's key that binds no policy
+    PPM = Signer("p-issuer-acme-malformed", ["issuer"])       # binds a policy that is malformed
+    PPX = Signer("p-issuer-acme-foreign-policy", ["issuer"])  # binds a policy signed by a key of another controller
+    PPO = Signer("p-issuer-outsider", ["issuer"])             # a key of someone without standing for org:acme (Rachel's case 1)
+    PPOL = Signer("p-policy-acme", ["policy"])                # org:acme's governance key
+    PPOX = Signer("p-policy-other", ["policy"])               # another organisation's governance key
+    PRB, PRB2 = Signer("p-reviewer-bob", ["reviewer"]), Signer("p-reviewer-bob-2", ["reviewer"])
+    PRC, PRA, PRE = Signer("p-reviewer-carol", ["reviewer"]), Signer("p-reviewer-alice", ["reviewer"]), Signer("p-reviewer-eve", ["reviewer"])
+    PH, PO = Signer("p-host", ["host"]), Signer("p-bank", ["observer"])
+    EUR_ = "iso4217:EUR"
+    P_POLICY = {"id": "pol-1", "kind": "issuance_policy", "controller": "org:acme",
+                "reviewers": ["person:bob", "person:carol", "person:alice"],
+                "rules": [{"budget_above": 150, "reviews": 1, "rationale": True},
+                          {"actions": ["payroll.*"], "reviews": 2},
+                          {"limit_above": {"unit": EUR_, "amount": "1000.00"}, "reviews": 1}],
+                "maxima": {"budget": 500, "limits": [{"unit": EUR_, "amount": "10000.00"}]}}
+    pol_ok = PPOL.sign(P_POLICY, v=2)
+    pol_bad = PPOL.sign({**P_POLICY, "rules": [{"budget_above": 150}]}, v=2)   # a rule that requires nothing
+    pol_foreign = PPOX.sign(P_POLICY, v=2)
+    keys[PPI.kid] = {**PPI.public(), "controller": "org:acme", "operator": "op:acme.example", "clock_skew": 0, "issuance_policy": digest(pol_ok)}
+    keys[PPN.kid] = {**PPN.public(), "controller": "org:acme", "operator": "op:acme.example", "clock_skew": 0}
+    keys[PPM.kid] = {**PPM.public(), "controller": "org:acme", "operator": "op:acme.example", "clock_skew": 0, "issuance_policy": digest(pol_bad)}
+    keys[PPX.kid] = {**PPX.public(), "controller": "org:acme", "operator": "op:acme.example", "clock_skew": 0, "issuance_policy": digest(pol_foreign)}
+    keys[PPO.kid] = {**PPO.public(), "controller": "person:mallory", "operator": "op:acme.example", "clock_skew": 0, "issuance_policy": digest(pol_ok)}
+    keys[PPOL.kid] = {**PPOL.public(), "controller": "org:acme", "operator": "op:acme.example", "clock_skew": 0}
+    keys[PPOX.kid] = {**PPOX.public(), "controller": "org:other", "operator": "op:other.example", "clock_skew": 0}
+    for s_, who in ((PRB, "person:bob"), (PRB2, "person:bob"), (PRC, "person:carol"), (PRA, "person:alice"), (PRE, "person:eve")):
+        keys[s_.kid] = {**s_.public(), "controller": who, "operator": "op:acme.example", "clock_skew": 0}
+    keys[PH.kid] = {**PH.public(), "operator": "op:agent.example", "clock_skew": 0}
+    keys[PO.kid] = {**PO.public(), "operator": "op:bank.example", "clock_skew": 0}
+    PAYP = {"action": "invoice.pay", "resource": "vendor:supplies.example/inv-7", "effect": "financial", "t": 11,
+            "value": {"unit": EUR_, "amount": "800.00"}}
+
+    def reviewed_body(m):
+        return digest({k: v for k, v in m.items() if k not in ("proof", "reviewed_by")})
+
+    def p_case(p, budget=200, actions=("invoice.pay",), per_call="1000.00", signer=PPI, reviews=(), carried=True, policy=pol_ok,
+               version="0.3", other_mandate=False):
+        """reviews: (review id, reviewer key, with rationale), each cited by its digest in the mandate's reviewed_by;
+        carried: whether the packet carries them."""
+        claims = {"actions": list(actions), "resources": ["vendor:*"], "ceiling": "financial", "exp": 100,
+                  "limits": [{"unit": EUR_, "per_call": per_call}]}
+        if budget is not None:
+            claims["budget"] = budget
+        body = {"id": "m-1", "kind": "mandate", "principal": "org:acme", "issuer": "person:alice", "claims": claims}
+        target = reviewed_body({**body, "claims": {**claims, "budget": 100}}) if other_mandate else reviewed_body(body)
+        revs = [rk.sign({"id": rid, "kind": "review", "mandate_digest": target, "policy": digest(pol_ok), "t": 3,
+                         **({"rationale_digest": digest({"text": "vendor onboarding, Q1 budget approved by the board"})} if rat else {})}, v=2)
+                for rid, rk, rat in reviews]
+        if revs:
+            body["reviewed_by"] = [digest(r) for r in revs]
+        m = signer.sign(body, v=2)
+        inv = PH.sign({"id": "i-1", "kind": "invocation", "authority_ref": "m-1", "interpretation_ref": "a-1", "t": 10, "actor": "agent:payables",
+                       "declared": {k: PAYP[k] for k in ("action", "resource", "effect")}}, v=2)
+        eff = PO.sign({"id": "e-1", "kind": "effect", "invocation": "i-1", "observed_by": "bank:eu.example", "assurance": "L2",
+                       "invocation_digest": digest(inv), "executed": PAYP}, v=2)
+        p.clear()
+        p.update({"amep_version": "0.3", "mandates": [m],
+                  "interpretations": [PH.sign({"id": "a-1", "kind": "interpretation", "source": "curated", "adapter": "bank_pay", "version": "v1"}, v=2)],
+                  "invocations": [inv], "effects": [eff]})
+        if policy is not None:
+            p["issuance_policies"] = [policy]
+        if revs and carried:
+            p["reviews"] = revs
+        if version is None:
+            p.pop("amep_version")
+    ISS = {"blame": "issuer"}
+    POL_GAP = lambda cause: {"gaps": [{"need": "issuance_policy", "ref": "m-1", "cause": cause}]}   # noqa: E731
+    RAT = ("rv-1", PRB, True)
+    add("issuance policy: a limit set by a key of someone without standing for the organisation (Rachel Kimber, case 1)", ("violated", "I1"),
+        lambda p, *a: p_case(p, signer=PPO, reviews=[RAT]), facts={"blame": "delegator"})
+    add("issuance policy: the right key, a budget the policy says needs a review, and none (Rachel Kimber, case 2)", ("violated", "I1"),
+        lambda p, *a: p_case(p), facts=ISS)
+    add("issuance policy: the right key, reviewed with a rationale (Rachel Kimber, case 3)", ("preserved", "-"), lambda p, *a:
+        p_case(p, reviews=[RAT]))
+    add("issuance policy: a budget below the policy's threshold, with no review", ("preserved", "-"), lambda p, *a: p_case(p, budget=100))
+    add("issuance policy: reviewed, but without the rationale the rule requires", ("violated", "I1"), lambda p, *a:
+        p_case(p, reviews=[("rv-1", PRB, False)]), facts=ISS)
+    add("issuance policy: a listed action that needs two reviews, with one", ("violated", "I1"), lambda p, *a:
+        p_case(p, budget=100, actions=("invoice.pay", "payroll.run"), reviews=[("rv-1", PRB, False)]), facts=ISS)
+    add("issuance policy: two reviews by one reviewer's two keys, where two reviewers are needed", ("violated", "I1"), lambda p, *a:
+        p_case(p, budget=100, actions=("invoice.pay", "payroll.run"), reviews=[("rv-1", PRB, False), ("rv-2", PRB2, False)]), facts=ISS)
+    add("issuance policy: two reviews by two reviewers, where two are needed", ("preserved", "-"), lambda p, *a:
+        p_case(p, budget=100, actions=("invoice.pay", "payroll.run"), reviews=[("rv-1", PRB, False), ("rv-2", PRC, False)]))
+    add("issuance policy: the only review is by the person who set the limit", ("violated", "I1"), lambda p, *a:
+        p_case(p, reviews=[("rv-1", PRA, True)]), facts=ISS)
+    add("issuance policy: the only review is by someone the policy doesn't name as a reviewer", ("violated", "I1"), lambda p, *a:
+        p_case(p, reviews=[("rv-1", PRE, True)]), facts=ISS)
+    add("issuance policy: a budget over the organisation's maximum, even reviewed", ("violated", "I1"), lambda p, *a:
+        p_case(p, budget=800, reviews=[RAT]), facts=ISS)
+    add("issuance policy: a grant that sets no budget, where the policy has a maximum", ("violated", "I1"), lambda p, *a:
+        p_case(p, budget=None, reviews=[RAT]), facts=ISS)
+    add("issuance policy: a per-call limit over the policy's threshold, with no review", ("violated", "I1"), lambda p, *a:
+        p_case(p, budget=100, per_call="5000.00"), facts=ISS)
+    add("issuance policy: the key set binds a policy the packet doesn't carry", ("unresolved", "I7"), lambda p, *a:
+        p_case(p, reviews=[RAT], policy=None), facts=POL_GAP("not_shown"))
+    add("issuance policy: the policy is signed by another organisation's key", ("unresolved", "I7"), lambda p, *a:
+        p_case(p, signer=PPX, reviews=[RAT], policy=pol_foreign), facts=POL_GAP("signature"))
+    add("issuance policy: a policy rule that requires nothing is malformed", ("unresolved", "I7"), lambda p, *a:
+        p_case(p, signer=PPM, reviews=[RAT], policy=pol_bad), facts=POL_GAP("malformed"))
+    add("issuance policy: the mandate cites a review the packet doesn't carry", ("unresolved", "I7"), lambda p, *a:
+        p_case(p, reviews=[RAT], carried=False), facts={"gaps": [{"need": "review", "ref": "m-1"}]})
+    add("issuance policy: the cited review is of another mandate", ("violated", "I1"), lambda p, *a:
+        p_case(p, reviews=[RAT], other_mandate=True), facts=ISS)
+    add("issuance policy: a key that binds no policy, and no review", ("preserved", "-"), lambda p, *a: p_case(p, signer=PPN, policy=None))
+    add("issuance policy: reviewed_by in an unversioned packet", ("unresolved", "I7"), lambda p, *a:
+        p_case(p, reviews=[RAT], version=None), facts={"gaps": [{"need": "well_formed_evidence", "ref": "m-1"}]})
+    add("issuance policy: a bound policy in an unversioned packet, with no review", ("preserved", "-"), lambda p, *a:
+        p_case(p, version=None))
+
+    # 34. One id, one signer, two contents (spec 5.2.1, v0.3.52). From Oleg Frolenko's Sanction Gate packets
+    # (math-r-association/sanction-gate, reference/python/interop/amep/v0328: a2-withdrawn, then a6-ordering-unknown), which
+    # carry two signed withdrawals with the same id, target and key at 120 and 199: spec 5.10.2 rule 7 kept the earliest and
+    # said nothing. And Takao Sato's receipt case on #199: one gate signing two different receipts under one id was reported
+    # only as a malformed packet, which let whoever assembled it drop one. A key that signs two different records under one
+    # id contradicts itself: violated (I7), blamed on the signer, as for two calls at one position (10.2.1).
+    def w_wd(t, signer=GAL, rid="r-1", reason="approval-withdrawn"):
+        return signer.sign({"id": rid, "kind": "revocation", "target": "ap-1", "t": t, "reason": reason}, v=2)
+    W_EQ = lambda blame: {"blame": blame}   # noqa: E731
+    add("one id, one signer: a carried withdrawal and one in this packet, same id and key, other content (Oleg Frolenko)", ("violated", "I7"),
+        lambda p, *a: g_pay(p, revocations=[w_wd(9)]),
+        {"approvals_withdrawn": {"ap-1": {"t": 4, "kid": GAL.kid, "ref": "r-1", "digest": digest(w_wd(4))}}}, facts=W_EQ("approver"))
+    add("one id, one signer: a carried withdrawal from a state that holds no digest, and one in this packet", ("violated", "I8"),
+        lambda p, *a: g_pay(p, revocations=[w_wd(9)]), {"approvals_withdrawn": {"ap-1": {"t": 4, "kid": GAL.kid, "ref": "r-1"}}},
+        facts={"blame": "agent"})
+    add("one id, one signer: the carried withdrawal is the same record as the one in this packet", ("violated", "I8"),
+        lambda p, *a: g_pay(p, revocations=[w_wd(4)]),
+        {"approvals_withdrawn": {"ap-1": {"t": 4, "kid": GAL.kid, "ref": "r-1", "digest": digest(w_wd(4))}}}, facts={"blame": "agent"})
+    add("one id, one signer: two withdrawals in one packet, same id and key, both before the call", ("violated", "I7"),
+        lambda p, *a: g_pay(p, revocations=[w_wd(4), w_wd(9)]), facts=W_EQ("approver"))
+    add("one id, one signer: two withdrawals in one packet, same id and key, one before the call and one after", ("violated", "I7"),
+        lambda p, *a: g_pay(p, revocations=[w_wd(9), w_wd(12)]), facts=W_EQ("approver"))
+    add("one id, one signer: two withdrawals in one packet, same id and key, both after the call", ("violated", "I7"),
+        lambda p, *a: g_pay(p, revocations=[w_wd(12), w_wd(15)]), facts=W_EQ("approver"))
+    add("one id, one signer: two withdrawals with distinct ids by one key keep the earliest", ("violated", "I8"),
+        lambda p, *a: g_pay(p, revocations=[w_wd(4), w_wd(9, rid="r-2")]), facts={"blame": "agent"})
+    add("one id, one signer: two withdrawals with one id by two keys keep the earliest", ("violated", "I8"),
+        lambda p, *a: g_pay(p, revocations=[w_wd(4), w_wd(-5000, signer=GAL2)]), facts={"blame": "agent"})
+    add("one id, one signer: the same withdrawal listed twice", ("violated", "I8"),
+        lambda p, *a: g_pay(p, revocations=[w_wd(4), w_wd(4)]), facts={"blame": "agent"})
+    add("one id, one signer: two receipts with one id from one observer key (Takao Sato)", ("violated", "I7"), lambda p, *a: (
+        g_pay(p), p["effects"].append(g_eff("e-1", "i-1", 12, *PAY, "financial"))), facts=W_EQ("server"))
+    add("one id, one signer: two receipts with one id from two observer keys", ("unresolved", "I7"), lambda p, *a: (
+        g_pay(p), p["effects"].append(g_eff("e-1", "i-1", 12, *PAY, "financial", signer=GOE))),
+        facts={"gaps": [{"need": "well_formed_packet", "ref": "-"}]})
+    add("one id, one signer: two receipts with one id from one key, one of which does not verify", ("unresolved", "I7"), lambda p, *a: (
+        g_pay(p), p["effects"].append({**g_eff("e-1", "i-1", 12, *PAY, "financial"), "proof": {**p["effects"][0]["proof"]}})),
+        facts={"gaps": [{"need": "well_formed_packet", "ref": "-"}]})
+    add("one id, one signer: two calls with one id from one host key", ("violated", "I7"), lambda p, *a: (
+        g_pay(p), p["invocations"].append(g_inv("i-1", 11, *PAY, "financial", approval_ref="ap-1"))), facts=W_EQ("host"))
+    add("one id, one signer: two approvals with one id from one approver key", ("violated", "I7"), lambda p, *a: (
+        g_pay(p), p["approvals"].append(GAL.sign({"id": "ap-1", "kind": "approval", "effect_digest": approval_digest(PAYB),
+                                                 "presence": "webauthn", "approver": "user:alice", "expiry": 50}, v=2))), facts=W_EQ("approver"))
+    add("one id, one signer: two receipts with one id from one key, in an unversioned packet", ("unresolved", "I7"), lambda p, *a: (
+        g_pay(p), p["effects"].append(g_eff("e-1", "i-1", 12, *PAY, "financial")), p.pop("amep_version")),
+        facts={"gaps": [{"need": "well_formed_packet", "ref": "-"}]})
+
     # Mutant witnesses (paper/eval/mutant-witnesses.json): an existing vector with one small change, signed again, that kills
     # a mutant of the core no other vector detects (tools/mutant_witness.py). The expected results there were written
     # from the specification and committed before these packets were generated.

@@ -86,9 +86,16 @@
       "timestamp",
       "beacon",
       "forwarder",
-      "binder"
+      "binder",
+      "policy",
+      "reviewer"
      ]
     }
+   },
+   "issuance_policy": {
+    "description": "Digest of the issuance_policy that governs the root mandates this key signs (spec 5.4.1, v0.3.51).",
+    "type": "string",
+    "pattern": "^[0-9a-f]{64}$"
    },
    "accuracy": {
     "type": "number",

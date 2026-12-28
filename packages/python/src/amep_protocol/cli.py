@@ -84,22 +84,42 @@ def _meets(r, expect):
         ("need" not in expect or any(g.get("need") == expect["need"] for g in (r.gaps or [])))
 
 
+def _suite_folders(d):
+    # positive/ and must-reject/ first, then every other subfolder (from-the-model/ in the delegation-continuity folder),
+    # so that no folder of vectors is left out of the count without saying so
+    subs = sorted(s for s in os.listdir(d) if not s.startswith(".") and os.path.isdir(os.path.join(d, s)))
+    return [s for s in ("positive", "must-reject") if s in subs] + [s for s in subs if s not in ("positive", "must-reject")]
+
+
 def cmd_check_suite(a):
     keys = _load(os.path.join(a.dir, "keys.json"))
     n = ok = 0
-    for sub in ("positive", "must-reject"):
+    per, other = [], []
+    for sub in _suite_folders(a.dir):
+        m = 0
         for f in sorted(os.listdir(os.path.join(a.dir, sub))):
             if not f.endswith(".json"):
                 continue
             v = _load(os.path.join(a.dir, sub, f))
+            if not (isinstance(v, dict) and ("packet" in v or "packet_text" in v)):
+                other.append(f"{sub}/{f}")   # not a single-packet vector (vectors/sequences/, for one): listed, not counted
+                continue
+            n += 1
+            m += 1
+            if not isinstance(v.get("expect"), dict):
+                print(f"FAIL {sub}/{f}: no expect")
+                continue
             r = verdict(evaluate_text(v["packet_text"], keys, state=v.get("state")) if "packet_text" in v
                         else evaluate(v["packet"], keys, state=v.get("state")))
-            n += 1
             if _meets(r, v["expect"]):
                 ok += 1
             else:
                 print(f"FAIL {sub}/{f}: got {r.outcome}/{r.invariant} ({r.reason})")
-    print(f"amep-protocol {__version__} agrees with expected outcomes on {ok}/{n} vectors")
+        if m:
+            per.append(f"{sub} {m}")
+    print(f"amep-protocol {__version__} agrees with expected outcomes on {ok}/{n} vectors ({', '.join(per) or 'none found'})")
+    if other:
+        print(f"not read, not single-packet vectors: {', '.join(other)}")
     return 0 if ok == n and n else 1
 
 

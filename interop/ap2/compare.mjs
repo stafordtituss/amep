@@ -14,7 +14,8 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { digest, evaluate, verdict } from "../../packages/js/src/core.mjs";
 import { Key, keyset, sigOk } from "../../packages/js/src/node.mjs";
-import { amountValue, analyseBundle, b64u, claimsFromOpen, executedAmount, paymentResource, sha256b64u } from "../../packages/conformance/src/profiles/ap2.mjs";
+import { nostrEventId } from "../../packages/conformance/src/schemes/bip340.mjs";
+import { SETTLEMENT_FIELDS, SETTLEMENT_PROFILE, scaleOf, amountValue, analyseBundle, b64u, claimsFromOpen, executedAmount, paymentResource, sha256b64u } from "../../packages/conformance/src/profiles/ap2.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const FIX = join(HERE, "..", "..", "packages", "conformance", "test", "fixtures", "ap2");
@@ -61,9 +62,9 @@ const CONSTRAINTS = [
 const openMandate = () => sdJwt({ alg: "ES256", typ: "example+sd-jwt", kid: "ap2-user" }, {},
   [{ vct: "mandate.payment.open.1", constraints: CONSTRAINTS, cnf: { jwk: AGENT.jwk }, iat: T0, exp: T0 + 3600 }], USER.priv);
 // a payment mandate chain as AP2 serializes it: "<open>~~<closed_jwt>~<disclosures>~"
-function closedMandate(open, n, { amount = 19900, payee = MERCHANT, iat = T0 + 60 * n, currency = "USD" } = {}) {
+function closedMandate(open, n, { amount = 19900, payee = MERCHANT, iat = T0 + 60 * n, currency = "USD", decimals } = {}) {
   const closed = sdJwt({ alg: "ES256", typ: "kb+sd-jwt" }, { iat, aud: "credential-provider", nonce: `nonce-${n}`, sd_hash: sha256b64u(open) },
-    [{ vct: "mandate.payment.1", transaction_id: `txn-${n}`, payee, payment_amount: { amount, currency },
+    [{ vct: "mandate.payment.1", transaction_id: `txn-${n}`, payee, payment_amount: { amount, currency, ...(decimals !== undefined ? { decimals } : {}) },
        payment_instrument: { id: "stub", type: "card", description: "Card ••••4242" } }], AGENT.priv);
   return `${open}~${closed}`;
 }
@@ -118,18 +119,37 @@ const SETTLEMENT = { network: "eip155:8453", tx_hash: "0x2afb35e24a20fdee74c3593
       "0x000000000000000000000000161dbdd73d025e9aedd4918a67c28e5bf9a87fb9", "0x000000000000000000000000d34282184c5dd34f3bbef381d3a1e02b315ebb0a"],
       data: "0x00000000000000000000000000000000000000000000000000000000000f4240" } ] };
 const MERCHANT_BASE = { id: "eip155:8453:0xD34282184C5Dd34f3bBEf381d3A1E02B315ebb0A", name: "Demo Merchant (Base)", website: "https://demo-merchant.example" };
-const openBase = (merchant = MERCHANT_BASE, max = 10000000) => sdJwt({ alg: "ES256", typ: "example+sd-jwt", kid: "ap2-user" }, {}, [{ vct: "mandate.payment.open.1",
-  constraints: [{ type: "payment.amount_range", currency: USDC_BASE, max, min: 0 }, { type: "payment.allowed_payees", allowed: [merchant] }],
-  cnf: { jwk: AGENT.jwk }, iat: T0, exp: T0 + 3600 }], USER.priv);
-const observation = (s = SETTLEMENT) => jws({ alg: "ES256", typ: "JWT" }, { iss: "chain-reader.example", iat: T0 + 70, ...s, asset: USDC_BASE,
-  observed_source: "the settlement transaction's token Transfer logs" }, READER.priv);
+// Profile version 2: every CAIP-19 amount carries its decimals (USDC: 6), on the mandates and on the receipts.
+const USDC_DECIMALS = 6;
+const openBase = (merchant = MERCHANT_BASE, max = 10000000, decimals = USDC_DECIMALS, t0 = T0) => sdJwt({ alg: "ES256", typ: "example+sd-jwt", kid: "ap2-user" }, {}, [{ vct: "mandate.payment.open.1",
+  constraints: [{ type: "payment.amount_range", currency: USDC_BASE, max, min: 0, ...(decimals != null ? { decimals } : {}) }, { type: "payment.allowed_payees", allowed: [merchant] }],
+  cnf: { jwk: AGENT.jwk }, iat: t0, exp: t0 + 3600 }], USER.priv);
+const observation = (s = SETTLEMENT, key = READER.priv) => jws({ alg: "ES256", typ: "JWT" }, { iss: "chain-reader.example", iat: T0 + 70, ...s, asset: USDC_BASE,
+  observed_source: "the settlement transaction's token Transfer logs" }, key);
+// The same transaction as decoded edges and its tx_hash, without the logs (babyblueviper1's question on #424): the
+// verifier then trusts the signer's decoding until its own side re-reads the transaction.
+const EDGES = [{ from: SETTLEMENT.payer, to: "0xD34282184C5Dd34f3bBEf381d3A1E02B315ebb0A", amount: "1000000" }];
+const edgesObservation = () => jws({ alg: "ES256", typ: "JWT" }, { iss: "chain-reader.example", iat: T0 + 70, network: SETTLEMENT.network,
+  tx_hash: SETTLEMENT.tx_hash, asset: USDC_BASE, edges: EDGES, observed_source: "decoded from the settlement transaction's Transfer logs by the signer" }, READER.priv);
 // one of babyblueviper1's cases: the mandate's amount, the receipt's (null: none), and whether the settlement is readable.
 // The receipt binds the payer whose outflow is the payment (settlement_ref.payer).
-function onBase(mandate, stated, readable = true, { bindPayer = true } = {}) {
-  const c = closedMandate(openBase(), 1, { amount: mandate, payee: MERCHANT_BASE, currency: USDC_BASE });
+// `t0` places the mandates on another timeline (the open mandate's iat; the closed one 60 s later).
+function onBase(mandate, stated, readable = true, { bindPayer = true, settlements = null, n = 1, iat, t0 } = {}) {
+  const c = closedMandate(t0 === undefined ? openBase() : openBase(MERCHANT_BASE, 10000000, USDC_DECIMALS, t0), n,
+    { amount: mandate, payee: MERCHANT_BASE, currency: USDC_BASE, decimals: USDC_DECIMALS, ...(t0 !== undefined ? { iat: t0 + 60 * n } : {}) });
   const extra = { settlement_ref: { network: SETTLEMENT.network, id: SETTLEMENT.tx_hash, ...(bindPayer ? { payer: `${SETTLEMENT.network}:${SETTLEMENT.payer}` } : {}) },
-    ...(stated === null ? {} : { settled_amount: { amount: stated, asset: USDC_BASE, source: "processor_asserted" } }) };
-  return { chains: [c], receipts: [receiptWith(c, 1, extra)], settlements: readable ? [observation()] : [] };
+    ...(stated === null ? {} : { settled_amount: { amount: stated, asset: USDC_BASE, decimals: USDC_DECIMALS, source: "processor_asserted" } }),
+    ...(iat !== undefined ? { iat } : {}) };
+  return { chains: [c], receipts: [receiptWith(c, n, extra)], settlements: settlements ?? (readable ? [observation()] : []) };
+}
+// Two payments under one open mandate, each citing the same settlement (ofraMesseJ's reuse question). `iats` are the
+// processor's receipt times; equal times leave the two unordered.
+function twoOnOne(settlement, iats, merchant = MERCHANT_BASE, payer = SETTLEMENT.payer) {
+  const o = openBase(merchant);
+  const [a, b] = [1, 2].map(n => closedMandate(o, n, { amount: 1000000, payee: merchant, currency: USDC_BASE, decimals: USDC_DECIMALS }));
+  const rc = (c, n) => receiptWith(c, n, { iat: iats[n - 1], settlement_ref: { network: settlement.network, id: settlement.tx_hash, payer: `${settlement.network}:${payer}` },
+    settled_amount: { amount: "1000000", asset: USDC_BASE, decimals: USDC_DECIMALS, source: "processor_asserted" } });
+  return { chains: [a, b], receipts: [rc(a, 1), rc(b, 2)], settlements: [observation(settlement)] };
 }
 
 // Split rails (VoiceScapee, AP2 #424). SYNTHETIC: these transactions, hashes and accounts are made up, in the shape of
@@ -144,20 +164,40 @@ const edge = (from, to, amount) => ({ address: "0x833589fcd6edb6e08f4c7c32d4f71b
 const synthTx = (label, logs) => ({ network: "eip155:8453", tx_hash: `0x${createHash("sha256").update(`amep synthetic settlement ${label}`).digest("hex")}`, logs });
 const ALLOC = [{ to: `eip155:8453:${SPLIT.seller}`, role: "payee", amount: "980000" }, { to: `eip155:8453:${SPLIT.platform}`, role: "fee", amount: "20000" }];
 function split(tx, settled, { allocation = null, more = [] } = {}) {
-  const c = closedMandate(openBase(MERCHANT_SPLIT), 1, { amount: 1000000, payee: MERCHANT_SPLIT, currency: USDC_BASE });
+  const c = closedMandate(openBase(MERCHANT_SPLIT), 1, { amount: 1000000, payee: MERCHANT_SPLIT, currency: USDC_BASE, decimals: USDC_DECIMALS });
   const extra = { settlement_ref: { network: tx.network, id: tx.tx_hash, payer: `eip155:8453:${SPLIT.payer}`, ...(allocation ? { allocation } : {}) },
-    settled_amount: { asset: USDC_BASE, source: "processor_asserted", ...settled } };
-  return { chains: [c], receipts: [receiptWith(c, 1, extra)], settlements: [tx, ...more].map(observation) };
+    settled_amount: { asset: USDC_BASE, decimals: USDC_DECIMALS, source: "processor_asserted", ...settled } };
+  return { chains: [c], receipts: [receiptWith(c, 1, extra)], settlements: [tx, ...more].map(s => observation(s)) };
 }
 // VoiceScapee's amount-form rows (AP2 #424): a 1.00 USDC mandate on Base and a receipt stating its amount in one form,
 // no settlement cited. The two rows above 2^53 put the amount in the asset's atomic units as a string on both sides,
 // since a JSON number that large is rounded before anyone compares it (the open mandate's max too).
-function formRow(stated, mandate = 1000000, max = 10000000) {
-  const c = closedMandate(openBase(MERCHANT_BASE, max), 1, { amount: mandate, payee: MERCHANT_BASE, currency: USDC_BASE });
-  return { chains: [c], receipts: [receiptWith(c, 1, { settled_amount: { amount: stated, asset: USDC_BASE, source: "processor_asserted" } })] };
+// `null` for receiptDecimals or mandateDecimals leaves the decimals out
+function formRow(stated, mandate = 1000000, max = 10000000, scale = {}) {
+  const receiptDecimals = "receiptDecimals" in scale ? scale.receiptDecimals ?? undefined : USDC_DECIMALS;
+  const mandateDecimals = "mandateDecimals" in scale ? scale.mandateDecimals ?? undefined : USDC_DECIMALS;
+  const c = closedMandate(openBase(MERCHANT_BASE, max, mandateDecimals ?? null), 1, { amount: mandate, payee: MERCHANT_BASE, currency: USDC_BASE, decimals: mandateDecimals });
+  return { chains: [c], receipts: [receiptWith(c, 1, { settled_amount: { amount: stated, asset: USDC_BASE, ...(receiptDecimals !== undefined ? { decimals: receiptDecimals } : {}), source: "processor_asserted" } })] };
 }
 const ATOMIC = synthTx("atomic split", [edge(SPLIT.payer, SPLIT.seller, 980000), edge(SPLIT.payer, SPLIT.platform, 20000)]);
 const usd = (amount, extra) => { const c = closedMandate(openMandate(), 1, { amount }); return { chains: [c], receipts: [receiptWith(c, 1, extra)] }; };
+// babyblueviper1's exhibit3, as published (see interop/ap2/exhibit3/SOURCE.md). The observation is the signed event in
+// the service's response; its key is the one the receipt names (issuer_key_id bip340:6786e18a…), which the fixture's
+// verifier trusts for nostr-bip340/1 settlement observations.
+const EXHIBIT3 = join(HERE, "exhibit3", "exhibit3_settled_receipt.json");
+const EX3_TIMELINE = { t0: 1791480900, iat: 1791481610 };
+const EXHIBIT3_KEY = "6786e18a864893a900bd9858e650f67ccc3513f248fed374b591e2ff6922fbb7";
+function exhibit3Event() {
+  if (!existsSync(EXHIBIT3)) throw new Error("interop/ap2/exhibit3/exhibit3_settled_receipt.json is missing (babyblueviper1/invinoveritas ea7bb17, examples/payment-receipt)");
+  return JSON.parse(readFileSync(EXHIBIT3, "utf8")).response.event;
+}
+function alteredExhibit3() {
+  const ev = exhibit3Event();
+  const content = ev.content.replace('"observed_amount":"1000000"', '"observed_amount":"900000"');
+  if (content === ev.content) throw new Error("exhibit3: observed_amount not found");
+  const altered = { ...ev, content };
+  return { ...altered, id: nostrEventId(altered) };
+}
 /** The settled-amount scenarios (fixture amount-bundles.json, column verdicts-amount.json). */
 const AMOUNT_SCENARIOS = [
   ["all_agree", "babyblueviper1: mandate, receipt and the settlement on Base all say 1.00 USDC", () => onBase(1000000, "1000000")],
@@ -206,16 +246,69 @@ const AMOUNT_SCENARIOS = [
   ["form-negative", "VoiceScapee: the receipt states \"-1000000\"", () => formRow("-1000000")],
   ["form-above-2-53-exact", "VoiceScapee: mandate and receipt both \"9007199254740993\" atomic units, above 2^53", () => formRow("9007199254740993", "9007199254740993", "100000000000000000000")],
   ["form-above-2-53-off-by-one", "VoiceScapee: mandate \"9007199254740993\", receipt \"9007199254740992\": equal as floats, different amounts", () => formRow("9007199254740992", "9007199254740993", "100000000000000000000")],
+  // Profile version 2. The evidence grade of a settlement observation (babyblueviper1 and VoiceScapee on #424), on
+  // babyblueviper1's real transaction. The re-read records are the verifying side's own: here a stand-in for this
+  // repository's test run, which read the same transaction from the logs in his vectors file.
+  ["obs-edges-decoder-trusted", "The observation carries decoded edges and the tx_hash, not the logs, from a reader that isn't the processor",
+    () => onBase(1000000, "1000000", true, { settlements: [edgesObservation()] })],
+  ["obs-edges-reread", "The same, and the verifying side re-read the transaction and found the same edges",
+    () => ({ ...onBase(1000000, "1000000", true, { settlements: [edgesObservation()] }),
+      verifier_rereads: [{ network: SETTLEMENT.network, tx_hash: SETTLEMENT.tx_hash, by: "amep-ap2-fixtures (from the logs in babyblueviper1's vectors.json)", at: T0 + 600, edges: EDGES }] })],
+  ["obs-edges-reread-contradicts", "The same, but the verifying side's re-read found 0.90, not the 1.00 the signer decoded",
+    () => ({ ...onBase(1000000, "1000000", true, { settlements: [edgesObservation()] }),
+      verifier_rereads: [{ network: SETTLEMENT.network, tx_hash: SETTLEMENT.tx_hash, by: "amep-ap2-fixtures (altered for this row)", at: T0 + 600, edges: [{ ...EDGES[0], amount: "900000" }] }] })],
+  ["obs-signed-by-processor", "The observation carries the logs, but the processor's key signed it",
+    () => onBase(1000000, "1000000", true, { settlements: [observation(SETTLEMENT, PROCESSOR.priv)] })],
+  ["obs-scheme-unknown", "The observation names a signature scheme nobody has defined (x-example-sig/1)",
+    () => onBase(1000000, "1000000", true, { settlements: [{ scheme: "x-example-sig/1", network: SETTLEMENT.network, tx_hash: SETTLEMENT.tx_hash, payload: { edges: EDGES }, sig: "00" }] })],
+  // SYNTHETIC: shaped like babyblueviper1's exhibit3 (a Nostr event signed with BIP-340 over secp256k1), but the id,
+  // key and signature here are made up. Since BIP-340 is checked in-house, this row is a real check: its id is not the
+  // hash of the event, so it reads `unverified`. The real event is the next row.
+  ["obs-exhibit3-bip340", "SYNTHETIC: an observation signed with BIP-340 over secp256k1, as a Nostr event, in the shape of babyblueviper1's exhibit3",
+    () => onBase(1000000, "1000000", true, { settlements: [{ scheme: "nostr-bip340/1", network: SETTLEMENT.network, tx_hash: SETTLEMENT.tx_hash,
+      event: { id: "0".repeat(64), pubkey: "1".repeat(64), created_at: T0 + 70, kind: 30078, tags: [["t", "synthetic"]],
+        content: JSON.stringify({ network: SETTLEMENT.network, settlement_id: SETTLEMENT.tx_hash, observed_amount: "1000000", payer: SETTLEMENT.payer, payee: EDGES[0].to }),
+        sig: "2".repeat(128) } }] })],
+  // babyblueviper1's real exhibit3 (Federico Blanco Sánchez-Llanos, babyblueviper1/invinoveritas ea7bb17,
+  // examples/payment-receipt/exhibit3_settled_receipt.json, Apache-2.0, copied verbatim to interop/ap2/exhibit3/): the
+  // signed Nostr event the invinoveritas service returned for the real 1.00 USDC payment on Base, decoded edges and tx_hash, checked
+  // with the in-house BIP-340 verifier. The mandate and receipt around it are this repository's test objects, placed on
+  // the real payment's timeline: the verdict approved the transfer at 1791481056, inside an EIP-3009 authorization
+  // window of 1791480947 to 1791481607, so the open mandate starts at 1791480900 and the processor's receipt follows at
+  // 1791481610. The event was signed later (1791481607 bounds the transfer; created_at, 1795885998, is when the service checked).
+  ["obs-exhibit3-real", "babyblueviper1's real exhibit3: a Nostr event signed with BIP-340, carrying the decoded payment and the tx_hash of the real transaction on Base",
+    () => onBase(1000000, "1000000", true, { ...EX3_TIMELINE, settlements: [{ scheme: "nostr-bip340/1", network: SETTLEMENT.network, tx_hash: SETTLEMENT.tx_hash, event: exhibit3Event() }] })],
+  ["obs-exhibit3-altered", "The same event with its observed_amount changed to 0.90 and its id recomputed: the signature no longer verifies",
+    () => onBase(1000000, "1000000", true, { ...EX3_TIMELINE, settlements: [{ scheme: "nostr-bip340/1", network: SETTLEMENT.network, tx_hash: SETTLEMENT.tx_hash, event: alteredExhibit3() }] })],
+  // Scale (ofraMesseJ): an exponent is part of an amount's meaning.
+  ["scale-asset-no-decimals", "The receipt states 1.00 USDC in atomic units without its decimals", () => formRow("1000000", 1000000, 10000000, { receiptDecimals: null })],
+  ["scale-asset-decimals-disagree", "The receipt states decimals 18 for USDC; the mandate says 6", () => formRow("1000000", 1000000, 10000000, { receiptDecimals: 18 })],
+  ["scale-iso-decimals-agree", "Closed mandate 10.00 USD; the receipt states 1000 with decimals 2, as the ISO table says", () => usd(1000,
+    { settled_amount: { amount: "1000", currency: "USD", decimals: 2, source: "processor_asserted" } })],
+  ["scale-iso-decimals-disagree", "Closed mandate 10.00 USD; the receipt states 1000 with decimals 3", () => usd(1000,
+    { settled_amount: { amount: "1000", currency: "USD", decimals: 3, source: "processor_asserted" } })],
+  ["scale-mandate-asset-no-decimals", "The open and closed mandates state USDC amounts without decimals", () => formRow("1000000", 1000000, 10000000, { mandateDecimals: null })],
+  // Settlement reuse (ofraMesseJ): one settlement, two payments of 1.00 each, the mirror of one payment charged twice.
+  ["reuse-one-settlement-two-payments", "Two payments of 1.00 cite babyblueviper1's transaction, which moved 1.00 once; the receipts are 60 s apart",
+    () => twoOnOne(SETTLEMENT, [T0 + 65, T0 + 125])],
+  ["reuse-batched", "SYNTHETIC: two payments of 1.00 cite one transaction that paid the seller 2.00",
+    () => twoOnOne(synthTx("batch of two", [edge(SPLIT.payer, SPLIT.seller, 2000000)]), [T0 + 65, T0 + 125], MERCHANT_SPLIT, SPLIT.payer)],
+  ["reuse-unordered", "Two payments of 1.00 cite the transaction that moved 1.00 once, and their receipts carry the same time",
+    () => twoOnOne(SETTLEMENT, [T0 + 65, T0 + 65])],
 ];
 
 export function amountFixtures() {
   const path = join(FIX, "amount-bundles.json");
   // --regenerate-amount rewrites only this file (ECDSA signatures are randomized, so --regenerate would also change
   // bundles.json, which others pinned)
-  if (existsSync(path) && !process.argv.includes("--regenerate-amount")) return JSON.parse(readFileSync(path, "utf8"));
-  const out = { trust: { ...TRUST, settlementJwk: READER.jwk }, bundles: {} };
-  for (const [id, , build] of AMOUNT_SCENARIOS) out.bundles[id] = build();
-  writeFileSync(path, JSON.stringify(out, null, 1) + "\n");
+  // Rows added since the file was written are built and appended; the rows already there keep their bytes.
+  const fresh = !existsSync(path) || process.argv.includes("--regenerate-amount");
+  const out = fresh ? { trust: { ...TRUST, settlementJwk: READER.jwk }, bundles: {} } : JSON.parse(readFileSync(path, "utf8"));
+  let changed = fresh;
+  // the keys the verifier trusts for registry-checked observation schemes (nostr-bip340/1: babyblueviper1's key)
+  if (!out.trust.settlementKeys) { out.trust.settlementKeys = { "nostr-bip340/1": [EXHIBIT3_KEY] }; changed = true; }
+  for (const [id, , build] of AMOUNT_SCENARIOS) if (!(id in out.bundles)) { out.bundles[id] = build(); changed = true; }
+  if (changed) writeFileSync(path, JSON.stringify(out, null, 1) + "\n");
   return out;
 }
 
@@ -304,10 +397,10 @@ export function amepOf(an, opts = {}) {
   if (openOk && !problems.length) objs.mandates.push(I.sign({ id: "m-1", kind: "mandate", principal: "ap2-user", claims }, { v: 2 }));
   for (const p of an.payments) {
     const c = p.closed.claims ?? {};
-    const value = amountValue(c.payment_amount?.amount, c.payment_amount?.currency) ?? { amount: null, unit: `iso4217:${c.payment_amount?.currency}` };
+    const value = amountValue(c.payment_amount?.amount, c.payment_amount?.currency, c.payment_amount?.decimals) ?? { amount: null, unit: `iso4217:${c.payment_amount?.currency}` };
     // AP2 #424: the executed amount of each Success receipt, and what it rests on
     const success = p.receipts.filter(r => usable(r) && r.claims.status === "Success");
-    const ex = new Map(success.map(r => [r, executedAmount(r, value, opts, c.payee?.id)]));
+    const ex = new Map(success.map(r => [r, executedAmount(r, value, opts, c.payee?.id, scaleOf(c.payment_amount?.currency, c.payment_amount?.decimals) ?? undefined)]));
     // The closed mandate's amount is declared as the call's value (spec 5.8.5) when there is an executed figure other
     // than the importer's own copy of it to compare: a receipt that states an amount, or a settlement. A figure that
     // departs from it is then the executing side's, blamed on the server. Without one, leaving it out changes no
@@ -375,14 +468,17 @@ export function amepOf(an, opts = {}) {
 const BASES = ["none", "closed_mandate", "receipt", "settlement"];
 export function amountOf(p, opts = {}) {
   const c = p.closed.claims ?? {};
-  const value = amountValue(c.payment_amount?.amount, c.payment_amount?.currency);
-  const xs = p.receipts.filter(r => usable(r) && r.claims.status === "Success").map(r => executedAmount(r, value, opts, c.payee?.id));
-  if (!xs.length || !value) return { amount_basis: null };
+  const value = amountValue(c.payment_amount?.amount, c.payment_amount?.currency, c.payment_amount?.decimals);
+  const xs = p.receipts.filter(r => usable(r) && r.claims.status === "Success").map(r => executedAmount(r, value, opts, c.payee?.id, scaleOf(c.payment_amount?.currency, c.payment_amount?.decimals) ?? undefined));
+  // the grade carries its basis, its mode and the profile version, in the result itself (VoiceScapee, AP2 #424)
+  const head = { mode: opts.strictAmount ? "strict" : "default", profile: SETTLEMENT_PROFILE };
+  if (!xs.length || !value) return { amount_basis: null, ...head };
   // the weakest receipt decides: worst grade first, then weakest basis
   const G = ["violated", "not_established", "established"], rank = x => G.indexOf(x.grade) * 10 + BASES.indexOf(x.basis);
   const w = xs.reduce((a, b) => (rank(b) < rank(a) ? b : a));
-  return { amount_basis: w.basis, amount_grade: w.grade, called_for: w.called, ...w.readings, ...(w.gap ? { amount_gap: w.gap } : {}),
-    ...(w.source ? { amount_source: w.source } : {}), ...(w.split ? { split: w.split } : {}), ...(w.observed ? { observed: w.observed } : {}),
+  return { amount_basis: w.basis, ...head, amount_grade: w.grade, called_for: w.called, ...w.readings, ...(w.gap ? { amount_gap: w.gap } : {}),
+    ...(w.source ? { amount_source: w.source } : {}), ...(w.split ? { split: w.split } : {}), ...(w.observation ? { observation: w.observation } : {}),
+    ...(w.settlement_share ? { settlement_share: w.settlement_share } : {}), ...(w.observed ? { observed: w.observed } : {}),
     ...(w.why ? { why: w.why } : {}), ...(w.settlement_unreadable ? { settlement_unreadable: w.settlement_unreadable } : {}) };
 }
 

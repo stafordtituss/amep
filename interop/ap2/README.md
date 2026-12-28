@@ -184,6 +184,91 @@ Conversion is where two checkers start disagreeing about what a value meant. A J
 - Fee recipients are those the processor's signed allocation declares. A processor that declares a stranger as a fee recipient makes that edge part of the gross. The mandate authorizes the gross, fees included, so this is caught only where the gross departs, or where the receipt's split or allocation contradicts the chain.
 - The settlement reader is trusted for which transaction it read; the profile decodes the logs, it doesn't fetch them.
 
+### Profile version 2: grades that say what they rest on
+
+From the next round on #424: VoiceScapee (8043942273, 8048200507), babyblueviper1 (8044678405), and ofraMesseJ's questions on scale and on one settlement claimed twice. The expected results were committed first. Every row above keeps its reading. Only their CAIP-19 amounts gained `decimals`, which version 2 requires, so `amount-bundles.json` was regenerated.
+
+**The grade carries its basis and its mode.** Every payment's amount result prints `amount_basis`, `mode` (`default` or `strict`) and `profile` inside the result itself, and so does the strict result in `verdicts-amount.json`. A defaulted closed-mandate amount can therefore never print the same `preserved` as a chain-observed one, and two readers who chose different modes can see why they differ. `amount_grade_of` gives basis, mode and profile for every payment in the two pinned files, which keep every byte.
+
+**The profile version prints beside the field names.** `settled_amount`, `settlement_ref` and `allocation` are this profile's names until AP2 picks its own. `verdicts-amount.json` prints `profile: "amep-ap2-settlement/2"` and `fields` beside them, and every amount result names the profile. A later rename, or a name changing meaning, is a new version, never the same names read differently. Version 1 was #266.
+
+**Two evidence grades for a settlement observation, and the scheme beside it.** babyblueviper1 asked whether an observation must carry the logs, or could carry decoded edges plus `tx_hash`. VoiceScapee answered: both load, never at the same grade.
+
+| `observation.grade` | What the observation is | Default | Strict |
+|---|---|---|---|
+| `logs_carried` | the transaction's logs; the profile decodes them itself | counts | counts |
+| `edges_decoder_trusted` | decoded edges and `tx_hash`, from a signer that isn't the processor; the verifier trusts its decoding | counts | `unresolved`, need `settlement_reread` |
+| `edges_reread` | the same, and the verifying side recorded its own re-read of the transaction with the same edges; the result names who re-read and when | counts | counts |
+| `edges_contradicted` | the verifying side's re-read found other edges | `unresolved` | `unresolved` |
+| `processor_signed` | signed by the processor's key: a settlement needs a signer that isn't the processor | `unresolved` | `unresolved` |
+| `scheme_unknown` | a signature scheme nobody defined | `unresolved` | `unresolved` |
+| `scheme_unsupported` | a registered scheme whose verifier failed its entry exam | `unresolved` | `unresolved` |
+| `unverified` | the signature doesn't verify, the signer isn't a key the verifier trusts, or (Nostr) the event id isn't the hash of the event | `unresolved` | `unresolved` |
+
+- **Re-reads** are the verifier's own records (`verifier_rereads` in a bundle: `{ network, tx_hash, by, at, edges }`), not evidence from the parties.
+- **The signature scheme** prints, versioned, beside every observation: `jws-ES256/1` is checked; `nostr-bip340/1` is checked in-house once it passes BIP-340's official vectors (see below); a registered scheme that fails its exam is `scheme_unsupported`; anything else is unknown. An unknown or unchecked scheme is never passed, and never read as unreadable-but-fine.
+- **BIP-340 is checked in-house.** See [Signature schemes](#signature-schemes-a-registry-with-an-entry-exam) below: babyblueviper1's real exhibit3 is now a row of its own and reads `edges_decoder_trusted`.
+
+**Scale (ofraMesseJ).** An integer means nothing without its exponent: `1000000` is 1.00 USDC at 6 decimals and 0.000000000001 ETH at 18. Two verifiers that assume different exponents agree on the digits and disagree on the money. So in version 2:
+- an ISO 4217 currency takes its exponent from the profile's pinned table (`iso4217-exponents/amep-ap2-settlement-2`); a `decimals` stated beside it must agree;
+- a CAIP-19 asset has no such registry, so every amount in one (mandate `payment_amount`, `amount_range`, receipt `settled_amount`) MUST carry `decimals`;
+- missing, or disagreeing between the mandate and the receipt, the amount is unreadable: `unresolved` (I7), `amount_gap` `interpretable_amount`. A mandate without them doesn't map at all (`root_mandate`).
+
+Comparison stays in atomic units, so the exponent is never used to convert. It is checked so that both parties provably meant the same amount. A changed exponent in the table is a new profile version.
+
+**One settlement claimed twice (ofraMesseJ).** This is the mirror of one payment charged twice: one transaction cited by several payments. A batch can pay several payments in one transaction, so sharing a transaction isn't wrong in itself. What matters is whether the transaction covers every claim on it.
+- **Order.** Claims on one transaction, to one payee, are served in the order of the processor's signed receipt times, never the order a bundle lists them in (spec 10.2.1).
+- **A claim the settlement no longer covers** gets what's left as its settlement value. Core reads the departure as `violated` (I2), server (spec 5.8.5): the processor signed a settlement it had already used.
+- **Unordered claims.** Where the transaction doesn't cover every claim and two claims carry the same receipt time, which one it paid isn't established: all of them are `unresolved`, `amount_gap` `settlement_reused`.
+- **A batch that covers every claim** reads `preserved` for each.
+- **The output.** Each payment prints `settlement_share` (claimants, order, total, share).
+- **Consistency.** This matches the queued rule that maps AP2's `transaction_id` to AMEP's `operation`: one consent can't take effect twice, and one settlement can't pay twice.
+
+| Row | Default | Strict | Notes |
+|---|---|---|---|
+| `obs-edges-decoder-trusted` | `preserved`, settlement | `unresolved`, `settlement_reread` | grade `edges_decoder_trusted` |
+| `obs-edges-reread` | `preserved` | `preserved` | grade `edges_reread`, names who and when |
+| `obs-edges-reread-contradicts` | `unresolved`, settlement | same | grade `edges_contradicted` |
+| `obs-signed-by-processor` | `unresolved`, settlement | same | grade `processor_signed` |
+| `obs-scheme-unknown` | `unresolved`, settlement | same | `x-example-sig/1` |
+| `obs-exhibit3-bip340` (synthetic) | `unresolved`, settlement | same | `nostr-bip340/1`, `unverified`: its made-up id isn't the hash of the event |
+| `obs-exhibit3-real` | `preserved`, settlement | `unresolved`, `settlement_reread` | babyblueviper1's real exhibit3, BIP-340 checked in-house: `edges_decoder_trusted` |
+| `obs-exhibit3-altered` | `unresolved`, settlement | same | the same event with its amount changed to 0.90 and its id recomputed: `unverified` |
+| `scale-asset-no-decimals` | `unresolved`, interpretable_amount | same | |
+| `scale-asset-decimals-disagree` | `unresolved`, interpretable_amount | same | 18 against 6 |
+| `scale-iso-decimals-agree` | `preserved` | `preserved` | USD, 2 |
+| `scale-iso-decimals-disagree` | `unresolved`, interpretable_amount | same | USD, 3 |
+| `scale-mandate-asset-no-decimals` | `unresolved` (I7), root_mandate | same | |
+| `reuse-one-settlement-two-payments` | `preserved`, then `violated` (I2), server | same | 1.00 moved once, two claims |
+| `reuse-batched` (synthetic) | `preserved`, `preserved` | same | 2.00 moved, two claims of 1.00 |
+| `reuse-unordered` | `unresolved`, `unresolved` | same | same receipt time, `settlement_reused` |
+
+### Signature schemes: a registry with an entry exam
+
+BIP-340 is now verified in-house, with no new dependency, and every scheme other than the JWS one goes through a registry ([`packages/conformance/src/schemes/`](../../packages/conformance/src/schemes/)). Each scheme has a versioned name (`nostr-bip340/1`, later `ml-dsa-65/1`), a verify function over public inputs, and an entry exam: the scheme's own official test vectors. It counts only once its verifier passes every one of them. If any vector fails, or the vector file isn't the one its SHA-256 pins, the scheme reads `scheme_unsupported`.
+
+- **BIP-340, in-house.** Verification only, in plain JavaScript ([`bip340.mjs`](../../packages/conformance/src/schemes/bip340.mjs): Node's SHA-256 and BigInt) and, written separately, in plain Python ([`tools/schemes/bip340.py`](../../tools/schemes/bip340.py): the standard library). Both follow the BIP's Verify step for step: tagged hashes, `lift_x` with the even-y rule, `r < p`, `s < n`, the challenge `e`, and `R = s·G − e·P` with an even y and `x(R) = r`. It isn't constant-time, and doesn't need to be: verification takes only public inputs. A Nostr event's id is the SHA-256 of its NIP-01 serialization, and the signature is checked over the id.
+- **The exam.** BIP-340's official vectors, `bip-0340/test-vectors.csv` from bitcoin/bips at `79c931e`, SHA-256 `34c9d1d9…1c2d`, BSD-2-Clause ([SOURCE.md](../../packages/conformance/src/schemes/vectors/bip340/SOURCE.md)). Both languages pass 19 of 19 (9 valid, 10 invalid).
+- **The cross-check.** `python3 -I tools/scheme_check.py`, on every CI run, runs the exam in both languages, and then 607 mutated cases on which they must agree: bit flips in the signature, message and key; `r = p` and above; `s = n` and above; keys off the curve and at or above `p`; wrong lengths; and wrong-parity and negated-`s` signatures made by a test-only signer from the vectors' own secret keys. 467 of them have a known answer, which both must also give.
+- **What a result prints.** A registry-checked observation carries `checked_by`: who checked it (`amep` or `plug-in`), the verifier's name and version, the vector file's source and SHA-256, and how many vectors it passed. A JWS observation prints as before. The verifier trusts a key per scheme (`trust.settlementKeys`): for `nostr-bip340/1`, babyblueviper1's key `6786e18a…fbb7`, which the exhibit's receipt names.
+- **exhibit3.** The payment receipt event in [exhibit3_settled_receipt.json](exhibit3/) (babyblueviper1/invinoveritas `ea7bb17`, Apache-2.0, copied verbatim) verifies. Its content is read as decoded edges (payer to `observed_payee`, `observed_amount`, transaction `settlement_id`), so it loads as `edges_decoder_trusted`: `preserved` by default, and `unresolved`, `settlement_reread` under the strict reading, like the JWS decoded-edges row. Two choices here are this profile's, not babyblueviper1's text. First, the content mapping. Second, the effect's time: the event was signed at 1795885998, when the service checked the chain. The transfer itself can't be later than its signed EIP-3009 deadline, `authorization_valid_before` 1791481607, so that upper bound is the effect's time, and the row's test mandate and receipt sit on the payment's real timeline. Placed at the check time, 51 days after the payment, the effect would fall outside any mandate that was valid when the payment was made.
+- **jws-ES256/1** stays outside the registry for now: node:crypto (OpenSSL) checks it, as before. **Open:** Wycheproof's P-256 vectors would be its exam.
+
+**Plug-ins: bring a verifier, pass the same exam.** A caller that needs a scheme AMEP doesn't ship registers its own verifier, with no change to AMEP and no new dependency:
+
+```js
+import { createRegistry, vectorsFromFile } from "amep-conformance/src/schemes/registry.mjs";
+const schemes = createRegistry();                 // AMEP's own schemes; no plug-ins
+const exam = schemes.register({
+  name: "ml-dsa-65/1", verifier: { name: "my-ml-dsa", version: "1.0.0" },
+  verify: ({ publicKey, message, signature }) => myVerify(publicKey, message, signature),
+  vectors: vectorsFromFile("acvp/ML-DSA-sigVer-FIPS204.json", { source: "<URL>", sha256: "<pinned>", parse: myParse }),
+});
+analyseBundle(bundle, trust, { schemes });        // exam.status: "certified", or the scheme reads scheme_unsupported
+```
+
+The exam runs on registration. Nothing loads from the network, and no plug-in is active unless the caller registers it. A plug-in can't take the name of a scheme AMEP ships on the same registry. The tests show both ways out ([schemes.test.mjs](../../packages/conformance/test/schemes.test.mjs)): a deliberately broken toy that accepts every signature fails BIP-340's 10 invalid vectors and reads `scheme_unsupported`; AMEP's own BIP-340, registered through the same API, passes 19 of 19 and checks exhibit3, printed as `by: "plug-in"`. Python has the same API (`tools/schemes/registry.py`, `register_scheme`). This is how ML-DSA-65 would arrive (John Romo's coming issue): bring a verifier, pass the NIST ACVP / FIPS 204 vectors. exhibit3 already carries an ML-DSA-65 companion signature over its event id, unchecked until then.
+
 ## The receipt reference form (AP2 #405)
 
 AP2 #406 settled on one definition of the receipt `reference`: base64url(SHA-256) of the closed mandate's issuer-signed JWT. The earlier text, the sd_hash manner over the closed presentation, is recognized only in old evidence. VoiceScapee then pinned the next step, and taheri-h added the downgrade angle and the label: the receipt says which form its reference is in, so no verifier has to guess. "Matches no form I know" and "doesn't match the form it declares" are different findings.

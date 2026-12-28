@@ -13,9 +13,79 @@ From Miroslav Milenkovic's payer-side use case on the OpenID AIIM list ("How old
 - **Spec 5.12.13 (new), a relying party's bound on a status's age (G1, G2).** The key-set entry of the key that signs a node may carry `lifecycle.status_max_age`, a list of `{actions?, effect?, max_age}`, so acceptance and release get separate bounds. The age runs from the status's `as_of` to each action on the clock bound of 5.12.2, and an order resting only on the default bound decides nothing. The bound never makes a result `preserved`, since the grantor didn't sign it: the result gains `reliance` (`status`, `as_of`, `age`, `bound`, `within`) and basis `status_max_age:<seconds>`. Where a gate's pre-execution allow let an effect through with no status within the bound, that is `violated` (I11), blamed on the host, on top of a staple too. The bound lives on the issuer key's entry, as `lifecycle.by` and `attested.max_age` do: the key set is the input the relying party controls and a packet's assembler can't widen. A verifier before v0.3.56 ignores the member.
 - **Open questions, no code:** what the buyer did while the status was unresolved (G4, `recourse` and `undoable_until`), and a status source that started answering late (G5, `answering_since`), each with proposed rules and expected readings in `interop/status-freshness/README.md`.
 - **Both packages and both reference verifiers**, the four suite runners and `tools/expect_control.py` (`reliance` is a pinnable member), `compare_verifiers`, the fuzzers, verdict records (`reliance` on a result), the key set's JSON Schema and CDDL.
-- **Suite v0.3.56:** 993 core vectors (246 positive, 747 must-reject), 20 new (`status-freshness--*`, `status-max-age--*`, `operation-identity--one-invoice-*`), 17 of them must-reject. No existing outcome, invariant, blame or reason changes (checked against aae0cf7's package on every core and delegation-continuity vector). Six existing v0.3 vectors' gaps gain `cause` `not_recorded` or `stale` with `latest_answer`, and published interop results gain the same members. `keys.json` gains four keys.
+- **Suite v0.3.56:** 1029 core vectors (251 positive, 778 must-reject), 20 new (`status-freshness--*`, `status-max-age--*`, `operation-identity--one-invoice-*`), 17 of them must-reject. No existing outcome, invariant, blame or reason changes (checked against main's package at 81d9a77 on every core and delegation-continuity vector). Six existing v0.3 vectors' gaps gain `cause` `not_recorded` or `stale` with `latest_answer`, and published interop results gain the same members. `keys.json` gains four keys.
 - **Thanks** to Miroslav Milenkovic, who brought the use case and its cases, and to Eshaan Jain, Seunghyun Kim, Francesco Marinoni Moretto and Tejaswi Naidu, for their replies on the OpenID AIIM use-case thread.
 - **Regenerated:** Appendix B, the site, the browser page, the MCP bundle, and `interop/verdict-record/`.
+
+## Signature schemes: BIP-340 verified in-house, and a registry with official test vectors as the entry exam (unreleased, no suite change)
+
+From google-agentic-commerce/AP2#424. Thanks to babyblueviper1 (Federico Blanco Sánchez-Llanos), whose exhibit3 is a real BIP-340-signed observation of a real payment, and to VoiceScapee, whose evidence grades it now loads into. The expected results were committed first.
+
+- **BIP-340, in-house, no new dependency.** Verification only, in plain JavaScript (`packages/conformance/src/schemes/bip340.mjs`) and, separately, in plain Python (`tools/schemes/bip340.py`). Nostr events are checked by their NIP-01 id.
+- **A scheme registry with an entry exam.** A scheme counts only once its verifier passes its official test vectors, pinned by SHA-256; otherwise it reads `scheme_unsupported`. BIP-340's own vectors (bitcoin/bips `79c931e`, BSD-2-Clause) pass 19 of 19 in both languages. Results carry `checked_by`.
+- **Plug-ins.** A caller registers a verifier for a scheme AMEP doesn't ship (`register`, `register_scheme`), and it takes the same exam. Nothing is active unless registered, and nothing loads from the network.
+- **CI.** The exam in both languages, and 607 mutated cases on which JavaScript and Python must agree (`tools/scheme_check.py`). The AP2 columns and COMPARISON.md are now checked in CI too.
+- **Readings.** `obs-exhibit3-real` (new): babyblueviper1's real exhibit3, `edges_decoder_trusted`, `preserved` by default and `unresolved` (`settlement_reread`) under strict. `obs-exhibit3-altered` (new): the same event with its amount changed, `unverified`. The synthetic `obs-exhibit3-bip340` row is now really checked: still `unresolved`, settlement, but its grade reads `unverified` instead of `scheme_unsupported`. No other row moves. `verdicts.json`, `verdicts-checkout.json` and `verdicts-reference.json` keep every byte; `amount-bundles.json` gains the two rows and the trusted key, and keeps the bytes of every row it had.
+
+## One id, one signer, two contents (suite v0.3.52, unreleased)
+
+A key that signs two different records under one id contradicts itself. AMEP read that as the signer's contradiction for two calls at one session position and two states at one height, but elsewhere it was a malformed packet, or for withdrawals not noticed at all. The expected results were committed first, in `interop/one-id-one-signer`.
+
+- **Spec 5.2.1 (new), fix W.** In an AMEP 0.3 packet, two verified records with one id, signed by one key, with different content: `violated` (I7), blamed on the signer (`issuer`, `delegator`, `host`, `server`, `approver` or `forwarder`, by kind). From Oleg Frolenko's Sanction Gate packets (math-r-association/sanction-gate @27cc950, `a2-withdrawn` then `a6-ordering-unknown`): two withdrawals with the same id, target and key at 120 and 199, where 5.10.2 rule 7 silently kept the earliest. And from Takao Sato (VATE) on #199: one gate's two receipts under one id were only a malformed packet, which let the assembler drop one.
+- **Across packets:** verifier state now keeps each carried withdrawal's `digest`, so the same contradiction split over two packets is caught. A state written before v0.3.52 has no digest, and rule 7 applies as before.
+- **Unchanged:** distinct ids keep rule 7, one id under two keys keeps rule 7, the same record twice and other duplicates stay as they were, and unversioned packets are unchanged.
+- **Blame value `approver`:** new. As for `issuer` (v0.3.51), every consumer in this repository passes blame through as a string.
+- **Both packages and both reference verifiers**, and the CDDL for the state entry.
+- **Suite v0.3.52:** 1009 core vectors (248 positive, 761 must-reject), 15 new (`one-id--one-signer--*`), all must-reject. No existing outcome, invariant, blame, gap or reason changes.
+- **Thanks** to Oleg Frolenko (Sanction Gate) and Takao Sato (VATE).
+
+## 0.3.10 (prepared, not yet published)
+
+`amep-protocol` 0.3.10 on PyPI and `@stafordtituss/amep` 0.3.10 on npm, with suite v0.3.51: 994 core vectors (248 positive, 746 must-reject), 16 approval-path vectors and 27 delegation-continuity vectors (2 of them in `from-the-model/`), 1037 in all, plus eleven cross-packet sequences (28 steps). Both packages agree with every expected result, and so do both reference verifiers. 0.3.9 shipped suite v0.3.24, so this release carries suites v0.3.25 to v0.3.51 (v0.3.50 is a separate change, not in this release); each has its own entry below.
+
+Prepared so that outside readers can reproduce the W3C delegation-continuity folder (w3c-cg/agent-identity#8, 34 vectors) against a released verifier. The outside-party run by Muntaser Syed and Marius Silaghi (Florida Tech), and Kai Karlstrom's comparison of AMEP revisions, found three things against 0.3.9:
+- **`check-suite` skipped `from-the-model/`**, so 0.3.9 counted 32 of the folder's 34. Fixed here: every subfolder is read and named in the count (stafordtituss/amep#273, entry below).
+- **0.3.9 returned `unresolved` (I6) for `revoked-after-commit-log-order`**, whose expected result is `preserved`. The expected result is right. Since suite v0.3.33 (spec 5.12.7, "What a citation shows"), an effect receipt from outside the call's side, shown included in a verified, witnessed checkpoint below the revocation's index, places the effect first. 0.3.9 predates that and ordered a revocation only against the checkpoints the call and its effect cite. No change was needed on `main`: both packages return `preserved` there, and with that checkpoint below its witness quorum, `unresolved` (I6), need `ordering`.
+- **Two of the folder's blame pins were stale** after stafordtituss/amep#187 (suite v0.3.35, below). They're updated on the folder's branch.
+
+With 0.3.10, `check-suite` on that folder reports 34/34 `(positive 8, must-reject 24, from-the-model 2)` in both packages, and the two give the same outcome, invariant, blame, need and basis for all 34.
+
+**Readings that change from 0.3.9.** Most of what's new is new rules for evidence 0.3.9 ignored, but some results change:
+- **Blame (suite v0.3.35, #187):** where the call came before a revocation and only the effect after it, blame moves from `agent` to `server`. No outcome or deciding invariant changes.
+- **What a citation shows (suite v0.3.33):** a revocation, or an approval's withdrawal, logged at or above the checkpoint an effect receipt cited moves from `preserved` to `unresolved` (I6, or I8), unless the effect's own receipt is logged before it or the grant sets `trust_post_view`.
+- **Approval arguments (suite v0.3.48):** an approval with `args_digest` now binds the call's arguments, so an edited body under it is `violated` (I8), where 0.3.9 ignored the member and read `preserved`.
+- **An organisation's own issuance policy (suite v0.3.51, spec 5.4.1):** a key that signs root mandates may bind an `issuance_policy`; a mandate that crosses one of its thresholds without the reviews it requires, or exceeds a hard maximum, is `violated` (I1), blamed on the new value `issuer`. A consumer outside this repository that lists blame values needs `issuer`. Only packets whose key set binds a policy are affected.
+- **Approval order (suite v0.3.49, #264):** an approval's `issued_at` and `nbf` are now compared with each effect, not only the call, so an independent receipt of an effect before the approval is `violated` (I8) or, within the clock bound, `unresolved`; and a grant can ask for an approval's order to be shown by someone other than the approver (spec 5.10.5).
+- **Chain links (suite v0.3.46):** a root mandate signed by a key whose controller isn't its principal is `violated` (I1), and a wrong `parent_digest` is `unresolved` (I7).
+- **Malformed input (suites v0.3.38 to v0.3.41):** claim members of the wrong form, depths that aren't unsigned integers and empty audiences lists are malformed (`unresolved`, I7); each entry says what 0.3.9 did with them.
+- **Results gain members:** `basis` and `with_notice` (v0.3.25), `blame_ref` (v0.3.32), and gap `cause` values.
+
+`--check` and `check-suite` also compare `need` where a vector pins it (entry below).
+
+## AP2 profile, settlement-amount version 2: grades that say what they rest on (unreleased, no suite change)
+
+From google-agentic-commerce/AP2#424. Thanks to VoiceScapee, who pinned that the grade carries its basis and mode, that the profile version prints beside the field names, and that logs and decoded edges are two evidence grades with a re-read to upgrade one. Thanks to babyblueviper1, who asked whether an observation must carry the logs and pointed at exhibit3, a signed observation of the same transaction. Thanks to ofraMesseJ, for the scale question and for one settlement claimed twice. The expected results were committed first.
+
+- **Basis, mode and profile in every amount result.** `mode` (default or strict) and `profile` (`amep-ap2-settlement/2`) print beside `amount_basis`, in the strict result too. `verdicts-amount.json` names the profile, the field names and the ISO table. `amount_grade_of` covers the pinned files.
+- **Observation grades:**
+  - `logs_carried`;
+  - `edges_decoder_trusted`, which counts only by default;
+  - `edges_reread`, naming who re-read and when;
+  - `edges_contradicted`, `processor_signed`, `scheme_unknown` and `scheme_unsupported`, all `unresolved`.
+  The signature scheme prints beside each observation. BIP-340 (`nostr-bip340/1`) is known but not checked: no vetted implementation is among this repository's dependencies, and adding one is left to the maintainer.
+- **Scale.** ISO 4217 exponents come from a table pinned to the profile version. Every CAIP-19 amount carries `decimals`; one missing, or disagreeing between mandate and receipt, is unreadable.
+- **Settlement reuse.** Claims on one transaction are served in the order of the processor's receipt times. A claim it no longer covers is `violated` (I2), server. Claims it can't order are `unresolved`. A batch that covers every claim is `preserved`.
+- **Readings:** none of the 31 existing amount rows moves, and 14 rows are new.
+  - **`amount-bundles.json`'s bytes changed:** version 2 requires `decimals` on CAIP-19 amounts, so the fixture was regenerated with `decimals: 6` on its USDC mandates and receipts. ECDSA signatures are randomized, so every signature is new too; the row names and readings are the same.
+  - **Unchanged:** `verdicts.json`, `verdicts-checkout.json`, `verdicts-reference.json`, and the `bundles.json`, `sdk-bundles.json`, `sdk-bundles-v2.json` and `reference-bundles.json` fixtures others pin keep every byte.
+
+## `check-suite` counts every subfolder (unreleased, packages only)
+
+From the outside-party run of the W3C delegation-continuity folder by Muntaser Syed and Marius Silaghi (Florida Tech), and Kai Karlstrom's follow-up, on w3c-cg/agent-identity#8. The packages' `check-suite` read only `positive/` and `must-reject/`, so the two vectors in that folder's `from-the-model/` were never run and never counted: 0.3.9 reported 31/32 where the folder has 34. The reference verifiers (`verifier/python --check`, `verifier/typescript`) already read `from-the-model/`; the packages didn't.
+
+- **`amep-protocol check-suite DIR`** (both packages) now reads every subfolder of DIR, `positive/` and `must-reject/` first, and prints the count per folder beside the total: `34/34 vectors (positive 8, must-reject 24, from-the-model 2)`. A JSON file that isn't a single-packet vector (`vectors/sequences/`, for one) is listed as not read, not skipped in silence. A vector with no `expect` fails.
+- **Tests:** two per package, committed first and failing before the change: a suite with a `from-the-model/` folder is counted 3/3 with its folders named, and a failing vector there fails the suite.
+- **No vector, outcome or core source changes.** On main, the core suite stays 949/949 in both packages, with `sequences/operation-state.json` now listed as not read.
 
 
 ## AP2 profile: the receipt says which reference form it uses (unreleased, no suite change)
@@ -44,6 +114,17 @@ From google-agentic-commerce/AP2#424. Thanks to holistis, who found that AP2's r
 ## A prior-authorization worked example for CHAI's Verified Authority Rate (unreleased)
 
 `interop/chai-prior-auth`: the four prior-authorization cases from coalition-for-health-ai/responsible-ai-content#28, as signed packets, with the expected readings committed first. Thanks to Moe (moshewho, Clearly Applied AI), who proposed the scenario and its four outcomes, and asked for them to be kept as a worked example apart from the metric's text. A reviewer approves version 1 of a packet, and a corrected note makes version 2: held for fresh review, version 2 approved and sent (`preserved`), version 2 sent under version 1's approval (`violated`, I8, agent), and records that can't show which version was approved or sent (`unresolved`, I7, need `args_digest`). Seven packets in all, built from the suite's own test keys; both reference verifiers agree with `expected.json` on every one. Two readings differ from the metric's labels and are documented: a hold reads `preserved` ("nothing executed"), and an approval without `args_digest` reads `preserved` for a version it never saw (as S07). No spec, package or vector changes; `keys.json` is unchanged.
+
+## An organisation's own rule for setting a grant's limits (suite v0.3.51, unreleased)
+
+From Rachel Kimber (Full Circle Impact): individual competence and procedural compliance do not establish organizational governance competence, and accountability lands on the individual. AMEP checked the principal's standing and who controls the root key, but not whether the organisation followed its own declared process for a parameter. The expected results were committed first, in `interop/issuance-policy`. (v0.3.50 is a separate change.)
+
+- **Spec 5.4.1 (new), fix P.** The key-set entry of a key that signs root mandates may bind an `issuance_policy` by digest (new record kind, role `policy`): rules that require reviews by distinct named reviewers, or a rationale, when a grant's budget, a limit, or its actions or resources cross a threshold, and hard maxima no review lifts. A `review` (new kind, role `reviewer`) signs the mandate's body and the policy; the mandate cites the reviews its issuer relied on, by digest, in `reviewed_by`. In an AMEP 0.3 packet, a breach is `violated` (I1), blamed on the new value `issuer`, never the agent. A bound policy that is missing, malformed or not the organisation's is `unresolved` (I7), need `issuance_policy`; a cited review the packet doesn't show, where the rest fall short, is `unresolved` (I7), need `review`. AMEP doesn't judge whether a number is wise, only whether the organisation followed its own signed rule.
+- **Honest limit:** deployed verifiers ignore key-set members they don't know, so P doesn't fail closed in them, as for S (v0.3.48).
+- **Blame value `issuer`:** checked against the consumers in this repository. The verdict record, the MCP server, both CLIs, the schemas and the downstream canary carry blame as a string and pass it through unchanged; none lists the values. A consumer outside the repo that does needs the new one.
+- **Both packages and both reference verifiers**, schemas and CDDL (`issuance_policy` and `review`, the packet members, `reviewed_by`, the key-set member, the roles `policy` and `reviewer`).
+- **Suite v0.3.51:** 994 core vectors (248 positive, 746 must-reject), 21 new (5 positive, 16 must-reject) (`issuance-policy--*`). No existing outcome, invariant, blame, gap or reason changes. `keys.json` gains fourteen keys.
+- **Thanks** to Rachel Kimber (Full Circle Impact), whose paired case is P01 to P03.
 
 ## An approval's order shown by someone other than its approver, and an effect before its approval (suite v0.3.49, unreleased)
 
