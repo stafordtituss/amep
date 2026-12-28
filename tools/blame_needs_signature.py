@@ -37,6 +37,7 @@ SUITES = ["vectors", "interop/approval-path-attacks", "interop/w3c-agent-identit
 _GATE = "spec 5.13 and 5.13.2, decisions and gates (I11, host): the receipt that shows the call executed, or the call itself, isn't verified first"
 _TAINT = "spec 10.1 rule 9 and 5.9.4, untrusted content (I4, agent): violated where any receipt names the call, verified or not"
 _QUAR = "spec 5.13, quarantine (I4, host): judged before the call's own signature is checked"
+_ATTEN = "spec 5.12.13 attenuations (I6, agent): an effect receipt bound to another call is read as this call's effect after the cut"
 _BOUND = ("spec 5.13.2, decisions bound to the call (I11, host): a decision bound to another call is read as the gate allowing this one; whether "
           "that is the host's admission or not its record of this call is open")
 OPEN = {(f"vectors/must-reject/{v}.json", c, r): why for v, c, r, why in [
@@ -66,6 +67,11 @@ OPEN = {(f"vectors/must-reject/{v}.json", c, r): why for v, c, r, why in [
     ("packet-order--the-host-s-session-sequence-orders-the-quarantine-before-the-read", "sig", "invocations/i-2", _QUAR),
     ("quarantined-content-reached-the-agent--a1", "sig", "invocations/i-2", _QUAR),
     ("unsigned-finding-claims-trusted", "sig", "effects/e-1", _TAINT),
+    # found after main's suite v0.3.53 (A, narrowing a live grant) and v0.3.54 merged in
+    ("attenuation--a-delegation-below-inherits-the-root-s-cut--without-being-reissued", "bind", "effects/e-1", _ATTEN),
+    ("attenuation--a-fresh-status-lists-the-attenuation--and-the-packet-carries-it", "bind", "effects/e-1", _ATTEN),
+    ("attenuation--the-cut-signed-as-an-attenuation-before-the-call--jon-odalen", "bind", "effects/e-1", _ATTEN),
+    ("integer-spelling--a-session-position-spelled-with-a-decimal-point", "sig", "invocations/i-2", _QUAR),
 ]}
 
 
