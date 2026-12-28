@@ -346,7 +346,7 @@ test("a declared value blames the party that departed from the request (spec 5.8
 // (spec 5.8.1). From Andrii Akhtanin's review: rejected evidence must not release a hold or record an operation done.
 test("operation-state sequences: verdict and carried state at every step", () => {
   const doc = JSON.parse(readFileSync(join(VECTORS, "sequences", "operation-state.json"), "utf8"));
-  assert.equal(doc.sequences.length, 11);
+  assert.equal(doc.sequences.length, 24);
   for (const seq of doc.sequences) {
     const state = {};
     seq.steps.forEach((step, n) => {
@@ -358,6 +358,8 @@ test("operation-state sequences: verdict and carried state at every step", () =>
         got.approvals_withdrawn = Object.fromEntries(Object.entries(state.approvals_withdrawn || {}).map(([a, w]) => [a, w.ref]));
       assert.deepEqual([v.outcome, v.invariant], [step.expect.outcome, step.expect.invariant], `${seq.name}, step ${n + 1}`);
       assert.deepEqual(got, step.state_after, `${seq.name}, step ${n + 1}`);
+      // v0.3.50: every member of the state the step leaves, as both cores must leave it (spec 10.7)
+      if ("state" in step) assert.deepEqual(JSON.parse(JSON.stringify(state)), step.state, `${seq.name}, step ${n + 1}: state`);
     });
   }
 });
