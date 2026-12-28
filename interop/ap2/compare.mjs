@@ -15,7 +15,7 @@ import { fileURLToPath } from "node:url";
 import { digest, evaluate, verdict } from "../../packages/js/src/core.mjs";
 import { Key, keyset, sigOk } from "../../packages/js/src/node.mjs";
 import { nostrEventId } from "../../packages/conformance/src/schemes/bip340.mjs";
-import { SETTLEMENT_FIELDS, SETTLEMENT_PROFILE, scaleOf, amountValue, analyseBundle, b64u, claimsFromOpen, executedAmount, paymentResource, sha256b64u } from "../../packages/conformance/src/profiles/ap2.mjs";
+import { SETTLEMENT_FIELDS, SETTLEMENT_PROFILE, scaleOf, amountValue, analyseBundle, b64u, budgetUnitOf, claimsFromOpen, executedAmount, paymentResource, readCompleteness, sha256b64u } from "../../packages/conformance/src/profiles/ap2.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const FIX = join(HERE, "..", "..", "packages", "conformance", "test", "fixtures", "ap2");
@@ -363,6 +363,92 @@ export function compareReference() {
   });
 }
 
+// ---- Completeness of the payments shown (AP2 #424) ----
+// Roberto Locatelli's row (agent-payment-chain v0.24.0, tests/fixtures_spend, Apache-2.0; his comment of 28 December,
+// read as data, nothing of his run): three payments under one open mandate on Base Sepolia, 0.09 + 0.08 + 0.03 of a
+// test token, budget max 20 with no unit stated, and the payer account's movements over the mandate's life as the
+// record that the payments shown are all of them. SYNTHETIC here: the token, the accounts, the transactions and the
+// statements are made up, signed with test keys; his files carry no AP2 receipt, and these do. VoiceScapee's pins on
+// the row (28 December) are the rest: sources counted by operator, a statement graded as a coverage claim, a shared
+// account, another token, a card rail never preserved, and an unstated unit printed beside the verdict.
+const SEP = "eip155:84532";
+const SEP_ACCT = { payer: acct(6), merchant: acct(7), stranger: acct(8) };
+const TOKEN_ADDR = acct(5), TOKEN = `${SEP}/erc20:${TOKEN_ADDR}`, OTHER_TOKEN = `${SEP}/erc20:${acct(9)}`;
+const MERCHANT_SEP = { id: `${SEP}:${SEP_ACCT.merchant}`, name: "Demo Merchant (Base Sepolia, synthetic)", website: "https://demo-merchant.example" };
+// statement observers: two operators, the first with two keys
+const STMT_A = p256("ap2-statement-observer-a"), STMT_A2 = p256("ap2-statement-observer-a-2"), STMT_B = p256("ap2-statement-observer-b");
+const COMPLETENESS_TRUST = { ...TRUST, settlementJwk: READER.jwk, statementObservers: [
+  { jwk: STMT_A.jwk, operator: "observer-a.example" }, { jwk: STMT_A2.jwk, operator: "observer-a.example" }, { jwk: STMT_B.jwk, operator: "observer-b.example" }] };
+const openSep = ({ instrument = true } = {}) => sdJwt({ alg: "ES256", typ: "example+sd-jwt", kid: "ap2-user" }, {}, [{ vct: "mandate.payment.open.1",
+  constraints: [{ type: "payment.amount_range", currency: TOKEN, max: 100000, min: 0, decimals: 6 }, { type: "payment.allowed_payees", allowed: [MERCHANT_SEP] },
+    { type: "payment.budget", currency: TOKEN, decimals: 6, max: 20 },
+    ...(instrument ? [{ type: "payment.allowed_payment_instruments", allowed: [{ type: "onchain_account", id: `${SEP}:${SEP_ACCT.payer}`, description: "the payer's account (synthetic)" }] }] : [])],
+  cnf: { jwk: AGENT.jwk }, iat: T0, exp: T0 + 3600 }], USER.priv);
+const sepTx = (n, amount, to = SEP_ACCT.merchant) => ({ network: SEP, tx_hash: `0x${createHash("sha256").update(`amep synthetic completeness payment ${n}`).digest("hex")}`,
+  logs: [{ address: TOKEN_ADDR, topics: ["0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef", word(SEP_ACCT.payer), word(to)], data: `0x${BigInt(amount).toString(16).padStart(64, "0")}` }] });
+const sepObservation = (tx, n) => jws({ alg: "ES256", typ: "JWT" }, { iss: "chain-reader.example", iat: T0 + 60 * n + 10, ...tx, asset: TOKEN,
+  observed_source: "the settlement transaction's token Transfer logs" }, READER.priv);
+const movement = (tx, n, amount, to = SEP_ACCT.merchant) => ({ tx: tx.tx_hash, to: `${SEP}:${to}`, amount: String(amount), t: T0 + 60 * n + 10 });
+const statement = (key, movements, { node = "node1", asset = TOKEN, window = { from: T0, to: T0 + 3600 }, iss = "statements.observer.example" } = {}) =>
+  jws({ alg: "ES256", typ: "JWT" }, { iss, iat: T0 + 3700, node, account: `${SEP}:${SEP_ACCT.payer}`, asset, window, movements }, key.priv);
+/** Three payments under one open mandate; `show` the ones the bundle holds, `card` those settled off the account, and
+ *  `statements(all)` the statements, from every movement the account made ([[tx, n, amount], ...]). */
+function sepBundle({ amounts = [90000, 80000, 30000], show = [1, 2, 3], card = [], instrument = true, statements = null } = {}) {
+  const o = openSep({ instrument });
+  const all = amounts.map((a, i) => [sepTx(i + 1, a), i + 1, a]);
+  const out = { chains: [], receipts: [], settlements: [] };
+  for (const [tx, n, a] of all) {
+    if (!show.includes(n)) continue;
+    const c = closedMandate(o, n, { amount: a, payee: MERCHANT_SEP, currency: TOKEN, decimals: 6 });
+    out.chains.push(c);
+    if (card.includes(n)) { out.receipts.push(receiptWith(c, n, {})); continue; }
+    out.receipts.push(receiptWith(c, n, { settlement_ref: { network: SEP, id: tx.tx_hash, payer: `${SEP}:${SEP_ACCT.payer}` } }));
+    out.settlements.push(sepObservation(tx, n));
+  }
+  if (statements) out.account_statements = statements(all.filter(([, n]) => !card.includes(n)).map(([tx, n, a]) => movement(tx, n, a)));
+  return out;
+}
+const AB = ms => [statement(STMT_A, ms, { node: "node1" }), statement(STMT_B, ms, { node: "node2", iss: "statements.observer-b.example" })];
+const without = (ms, n) => ms.filter((_, i) => i !== n - 1);
+const COMPLETENESS_SCENARIOS = [
+  ["rl-all-shown", "Roberto Locatelli: all three payments shown (0.09 + 0.08 + 0.03); two independent statements list the same three", () => sepBundle({ statements: AB })],
+  ["rl-second-left-out", "Roberto Locatelli: the second payment left out of the bundle; the statements list all three", () => sepBundle({ show: [1, 3], statements: AB })],
+  ["rl-third-left-out", "Roberto Locatelli: the third payment left out of the bundle; the statements list all three", () => sepBundle({ show: [1, 2], statements: AB })],
+  ["cs-asserted", "The same three payments, no statement: the importer's assertion", () => sepBundle()],
+  ["cs-single-statement", "One statement from one observer", () => sepBundle({ statements: ms => [statement(STMT_A, ms)] })],
+  ["cs-one-signer-two-nodes", "VoiceScapee: two agreeing lists under two node names, one signer", () => sepBundle({ statements: ms => [statement(STMT_A, ms, { node: "node1" }), statement(STMT_A, ms, { node: "node2" })] })],
+  ["cs-one-operator-two-keys", "Two agreeing lists signed by two keys of one operator", () => sepBundle({ statements: ms => [statement(STMT_A, ms, { node: "node1" }), statement(STMT_A2, ms, { node: "node2" })] })],
+  ["cs-shown-not-in-statement", "All three shown; neither statement lists the second", () => sepBundle({ statements: ms => AB(without(ms, 2)) })],
+  ["cs-window-short", "One statement whose window ends half-way through the mandate's hour", () => sepBundle({ statements: ms => [statement(STMT_A, ms, { window: { from: T0, to: T0 + 1800 } })] })],
+  ["cs-other-token", "One statement of the same account, in another token", () => sepBundle({ statements: ms => [statement(STMT_A, ms, { asset: OTHER_TOKEN })] })],
+  ["cs-shared-account", "The open mandate names no one account it may be paid from; two statements of the payer's account", () => sepBundle({ instrument: false, statements: AB })],
+  ["cs-card-rail", "The second payment settles on a card rail: its receipt cites no settlement; the statements list the other two", () => sepBundle({ card: [2], statements: AB })],
+  ["cs-statements-disagree", "Two independent statements; one also lists 0.05 to another account, which the bundle doesn't show", () => sepBundle({ statements: ms => [
+    statement(STMT_A, ms, { node: "node1" }), statement(STMT_B, [...ms, movement(sepTx(4, 50000, SEP_ACCT.stranger), 4, 50000, SEP_ACCT.stranger)], { node: "node2", iss: "statements.observer-b.example" })] })],
+  ["cs-statement-amount", "Both statements list the second payment's transaction as 0.07, not 0.08", () => sepBundle({ statements: ms => AB(ms.map((m, i) => (i === 1 ? { ...m, amount: "70000" } : m))) })],
+  ["cs-both-omit-same", "Roberto Locatelli's limit: the second payment left out of the bundle, and both statements leave it out too", () => sepBundle({ show: [1, 3], statements: ms => AB(without(ms, 2)) })],
+  ["cs-processor-signed", "One statement, signed by the processor's key", () => sepBundle({ statements: ms => [statement(PROCESSOR, ms)] })],
+  ["cs-agent-signed", "One statement, signed by the agent's key", () => sepBundle({ statements: ms => [statement(AGENT, ms)] })],
+  ["cs-unit-readings-disagree", "0.09 + 0.08 + 0.08 against budget max 20, no unit: over it as hundredths (0.20), within it as whole tokens (20.00)", () => sepBundle({ amounts: [90000, 80000, 80000], statements: AB })],
+];
+export function completenessFixtures() {
+  const path = join(FIX, "completeness-bundles.json");
+  // rows added later are appended; the rows already there keep their bytes (ECDSA signatures are randomized)
+  const fresh = !existsSync(path) || process.argv.includes("--regenerate-completeness");
+  const out = fresh ? { trust: COMPLETENESS_TRUST, bundles: {} } : JSON.parse(readFileSync(path, "utf8"));
+  let changed = fresh;
+  for (const [id, , build] of COMPLETENESS_SCENARIOS) if (!(id in out.bundles)) { out.bundles[id] = build(); changed = true; }
+  if (changed) writeFileSync(path, JSON.stringify(out, null, 1) + "\n");
+  return out;
+}
+export function compareCompleteness() {
+  const fx = completenessFixtures();
+  return COMPLETENESS_SCENARIOS.map(([id, title]) => {
+    const an = analyseBundle(fx.bundles[id], fx.trust);
+    return { id, title, amep: amepOf(an), strict: amepOf(an, { strictCompleteness: true }) };
+  });
+}
+
 function fixtures() {
   if (!existsSync(FIX)) mkdirSync(FIX, { recursive: true });
   const path = join(FIX, "bundles.json");
@@ -390,7 +476,22 @@ function ap2PrePayment(open, c) {
  *  amount basis. Options: { strictAmount } (packages/conformance/src/profiles/ap2.mjs, executedAmount). */
 export function amepOf(an, opts = {}) {
   const oc = an.open.claims ?? {};
-  const { claims, problems } = claimsFromOpen(oc, an.constraints);
+  // A budget whose unit nothing states (an asset budget, AP2 #340) is read both ways. Where the readings give the same
+  // rows, that is the result, and the ambiguity is printed beside it; a payment they read differently is unresolved,
+  // need budget_unit: one reading is never picked silently (VoiceScapee, AP2 #424).
+  const bu = budgetUnitOf(an.constraints);
+  if (bu && bu.kind === "asset" && !bu.stated && !opts.budgetReading) {
+    const [lo, hi] = ["minor", "major"].map(budgetReading => amepOf(an, { ...opts, budgetReading }));
+    const key = r => JSON.stringify([r.outcome, r.invariant, r.blame, r.gaps]);
+    const agree = lo.results.length === hi.results.length && lo.results.every((r, i) => key(r) === key(hi.results[i]));
+    const results = lo.results.map((r, i) => (key(r) === key(hi.results[i]) ? r : { id: r.id, outcome: "unresolved", invariant: "I7",
+      reason: `the budget states no unit: read as hundredths it gives ${r.outcome} ${r.invariant}, read as whole units ${hi.results[i].outcome} ${hi.results[i].invariant}`,
+      blame: null, gaps: [{ need: "budget_unit", ref: "m-1" }] }));
+    const lim = x => (x.packets[0]?.mandates[0]?.claims.limits ?? []).find(l => l.per_period)?.per_period ?? null;
+    return { ...lo, results, verdict: verdict(results), budget_unit: { unit: "unstated", readings: { minor: lim(lo), major: lim(hi) }, readings_agree: agree },
+      readings: { minor: lo.results, major: hi.results } };
+  }
+  const { claims, problems } = claimsFromOpen(oc, an.constraints, { budgetReading: opts.budgetReading });
   const openOk = an.open.checks.every(c => c[1]);
   const objs = { mandates: [], interpretations: [H.sign({ id: "a-1", kind: "interpretation", source: "curated", adapter: "ap2-payment-mandate", version: "1" }, { v: 2 })],
     invocations: [], effects: [], call_statements: [] };
@@ -451,15 +552,22 @@ export function amepOf(an, opts = {}) {
   }
   // A budget window needs a starting total. The importer asserts that the bundle holds every payment under this open
   // mandate, so the window starts at zero; without that assertion AMEP would answer unresolved (spec 7.6 rule 5).
+  // An account statement can stand in place of that assertion (AP2 #424, Roberto Locatelli): readCompleteness says what
+  // the starting total rests on. Where it isn't established, the window isn't seeded, so core answers unresolved (I7,
+  // period_total) for every payment under the budget, and the result names what completeness is missing first.
   const budget = (claims.limits ?? []).find(l => l.per_period);
-  const state = budget ? { period_totals: { [`m-1|${budget.unit}|${budget.period}|0`]: "0.00" } } : {};
+  const completeness = readCompleteness(an, budget ?? null, opts);
+  const state = budget && completeness.established ? { period_totals: { [`m-1|${budget.unit}|${budget.period}|0`]: budget.unit.startsWith("caip19:") ? "0" : "0.00" } } : {};
   // Payments are evaluated as they settle: one packet per payment, in order, with verifier state carried between them
   // (spec 10.7), so an earlier payment's total, or its hold when its outcome is unknown, counts for the later ones.
   const packets = objs.invocations.map(inv => ({ amep_version: "0.3", delegations: [], mandates: objs.mandates,
     interpretations: objs.interpretations, intents: (objs.intents ?? []).filter(n => n.id === inv.intent_ref), invocations: [inv], effects: objs.effects.filter(e => e.invocation === inv.id),
     call_statements: objs.call_statements.filter(c => c.invocation === inv.id) }));
-  const results = packets.flatMap(pk => evaluate(pk, AMEP_KEYS, sigOk, [], state));
-  return { packets, problems, results, verdict: verdict(results), amounts: an.payments.map(p => amountOf(p, opts)) };
+  const named = completeness.reasons.map(x => ({ need: x.need, ref: x.ref }));
+  const results = packets.flatMap(pk => evaluate(pk, AMEP_KEYS, sigOk, [], state))
+    .map(r => (named.length && r.outcome === "unresolved" && r.gaps.some(g => g.need === "period_total") ? { ...r, gaps: [...named, ...r.gaps] } : r));
+  return { packets, problems, results, verdict: verdict(results), amounts: an.payments.map(p => amountOf(p, opts)), completeness,
+    ...(bu ? { budget_unit: bu.kind === "currency" ? { unit: bu.unit, basis: bu.basis } : { unit: bu.unit } } : {}) };
 }
 
 /** One payment's amount basis (AP2 #424): what its executed amount rests on, over its Success receipts, weakest first:
@@ -505,7 +613,7 @@ export function compare() {
   });
 }
 
-function render(rows, amountRows) {
+function render(rows, amountRows, completenessRows) {
   const fmt = r => `${r.outcome} ${r.invariant}${r.blame ? ` (blame ${r.blame})` : ""}${r.gaps?.length ? ` (${r.gaps.map(g => `${g.need} ${g.ref}${g.cause ? `, ${g.cause}` : ""}`).join("; ")})` : ""}`;
   const lines = [
     "# AMEP evaluates AP2 payments afterwards",
@@ -537,11 +645,23 @@ function render(rows, amountRows) {
     }
     lines.push("");
   }
+  if (completenessRows) {
+    lines.push("## Completeness of the payments shown (AP2 #424)", "",
+      "Whether the payments a bundle shows are every payment under its open mandate, from account statements: signed lists of every outgoing movement of the one account the mandate may be paid from, by observers that are neither the processor nor the agent (Roberto Locatelli's row; VoiceScapee's pins). SYNTHETIC: three payments of a test token on Base Sepolia, 0.09 + 0.08 + 0.03, under one open mandate with budget max 20 and no unit stated. `completeness_basis` says what the budget's starting total rests on; the strict reading is the profile's `strictCompleteness` option. Column: `verdicts-completeness.json`.", "",
+      "| Scenario | Payments shown | AMEP afterwards, per payment | completeness_basis | Independent sources | Named | Budget unit | Strict reading |",
+      "|---|---|---|---|---|---|---|---|");
+    for (const r of completenessRows) {
+      const c = r.amep.completeness, u = r.amep.budget_unit;
+      const named = [...new Set(c.reasons.map(x => x.need))].join(", ") || "-";
+      lines.push(`| \`${r.id}\`: ${r.title} | ${r.amep.results.length} | ${r.amep.results.map(x => `${x.id}: ${fmt(x)}`).join("<br>")} | ${c.completeness_basis} | ${c.independent_sources ?? "-"} | ${named} | ${u ? `${u.unit}${u.readings_agree !== undefined ? `, readings_agree: ${u.readings_agree}` : ""}` : "-"} | ${fmt(r.strict.verdict)} |`);
+    }
+    lines.push("");
+  }
   return lines.join("\n");
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const text = render(compare(), compareAmount());
+  const text = render(compare(), compareAmount(), compareCompleteness());
   if (process.argv.includes("--check")) {
     const cur = existsSync(OUT) ? readFileSync(OUT, "utf8") : "";
     if (cur !== text) { console.error("interop/ap2/COMPARISON.md is out of date: run node interop/ap2/compare.mjs"); process.exit(1); }

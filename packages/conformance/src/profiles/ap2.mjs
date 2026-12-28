@@ -611,7 +611,10 @@ export function analyseBundle(bundle, trust, { schemes = defaultRegistry() } = {
   const rs = payments.flatMap(p => p.receipts.filter(r => r.claims?.status === "Success"));
   if (rs.some(r => r.amount.status === "absent"))
     gaps.add("AP2 payment receipts carry no amount: where a receipt states none, the executed value is the closed mandate's, on the processor's signed word that it processed that mandate (its reference), and the payment's amount_basis says closed_mandate (AP2 #424)");
-  return { open, payments, orphanReceipts, constraints, gaps: [...gaps] };
+  // Account statements (AP2 #424, Roberto Locatelli): read only where the bundle presents them, so a bundle without them
+  // reads as before, on the importer's assertion (readCompleteness)
+  const statements = Array.isArray(bundle.account_statements) ? { statements: bundle.account_statements.map(t => readStatement(t, trust, agentJwk)) } : {};
+  return { open, payments, orphanReceipts, constraints, gaps: [...gaps], ...statements };
 }
 
 /**
@@ -761,8 +764,160 @@ export function executedAmount(r, closed, { strictAmount = false } = {}, payeeId
     ...(st ? { observed: { ...st.split, beneficiaries: st.beneficiaries, undeclared: st.undeclared, allocation: st.allocation, source: "chain_observed", tx: `${st.network}:${st.tx_hash}` } } : {}) };
 }
 
-/** The open mandate's constraints as AMEP claims, only where AMEP expresses them exactly. */
-export function claimsFromOpen(oc, constraints) {
+// ---- Completeness of the payments shown (AP2 #424: Roberto Locatelli's row, VoiceScapee's pins) ----
+/**
+ * The completeness profile's version, printed beside every completeness reading. `account_statements` is this
+ * profile's name for the record until AP2 names its own.
+ *   1: account statements as the record that the payments shown are every payment under the open mandate.
+ */
+export const COMPLETENESS_PROFILE = "amep-ap2-completeness/1";
+const CAIP10 = /^[-a-z0-9]{3,8}:[-_a-zA-Z0-9]{1,32}:[-.%a-zA-Z0-9]{1,128}$/;
+const jwkKey = jwk => (jwk ? sha256b64u(JSON.stringify({ crv: jwk.crv, kty: jwk.kty, x: jwk.x, y: jwk.y })) : null);
+/**
+ * An account statement: every outgoing movement of one account in one asset over a window, signed by an observer the
+ * verifier trusts for statements (trust.statementObservers: [{ jwk, operator }]). Compact JWS, ES256, payload
+ *   { iss, iat, node?, account: "<CAIP-10>", asset: "<CAIP-19>", window: { from, to },
+ *     movements: [{ tx, to: "<CAIP-10>", amount: "<integer string, atomic units>", t }] }.
+ * A statement is a coverage claim (VoiceScapee): it says the list is the account's whole list for the window, and it
+ * is believed only as far as its observer is. Its signer must be neither the processor nor the agent: a statement
+ * either signed discharges nothing (`processor_signed`, `agent_signed`). Sources are counted by operator, never by
+ * node name or key: one key under two node names, or two keys of one operator, is one source.
+ * Returns { grade: "verified" | "processor_signed" | "agent_signed" | "unverified" | "malformed" | "scheme_unknown", ... }.
+ */
+export function readStatement(token, trust, agentJwk) {
+  let parts;
+  try { parts = jwsParts(token); } catch { return { grade: "malformed", why: "does not parse" }; }
+  const { header, payload: p, signingInput, sig } = parts;
+  if (header?.alg !== "ES256") return { grade: "scheme_unknown", why: `signature scheme jws-${header?.alg}/1 is not one this profile reads for statements` };
+  const by = jwk => !!jwk && es256ok(jwk, signingInput, sig);
+  const banned = new Set([jwkKey(trust.processorJwk), jwkKey(agentJwk)].filter(Boolean));
+  const obs = (trust.statementObservers ?? []).find(o => by(o.jwk) && !banned.has(jwkKey(o.jwk)));
+  if (!obs) {
+    if (by(trust.processorJwk)) return { grade: "processor_signed", why: "signed by the processor's key: a statement needs an observer that is neither the processor nor the agent" };
+    if (by(agentJwk)) return { grade: "agent_signed", why: "signed by the agent's key: a statement needs an observer that is neither the processor nor the agent" };
+    return { grade: "unverified", why: "not signed by an observer the verifier trusts for account statements" };
+  }
+  const w = p?.window;
+  const ms = Array.isArray(p?.movements) ? p.movements : null;
+  const okMove = m => m && typeof m.tx === "string" && m.tx && CAIP10.test(String(m.to)) && typeof m.amount === "string" && INT_STRING.test(m.amount) && Number.isSafeInteger(m.t);
+  if (!p || !CAIP10.test(String(p.account)) || !isCaip19(p.asset) || !w || !Number.isSafeInteger(w.from) || !Number.isSafeInteger(w.to) || w.from > w.to || !ms || !ms.every(okMove))
+    return { grade: "malformed", why: "a statement needs account (CAIP-10), asset (CAIP-19), window { from, to } and movements [{ tx, to, amount, t }]" };
+  const chain = p.account.split(":").slice(0, 2).join(":");
+  return { grade: "verified", key: jwkKey(obs.jwk), operator: String(obs.operator), iss: p.iss ?? null, node: p.node ?? null,
+    account: p.account.toLowerCase(), asset: p.asset, window: { from: w.from, to: w.to },
+    movements: ms.map(m => ({ ref: `${chain}:${m.tx.toLowerCase()}`, to: m.to.toLowerCase(), amount: m.amount, t: m.t })) };
+}
+/** The one account the open mandate may be paid from: a single allowed payment instrument whose id is a CAIP-10
+ *  account (the profile's reading, not AP2 text). { account } or { account: null, why }. */
+export function payerAccountOf(constraints) {
+  const k = constraints.find(x => x?.type === "payment.allowed_payment_instruments");
+  const xs = Array.isArray(k?.allowed) ? k.allowed : null;
+  if (!xs) return { account: null, why: "the open mandate names no account it may be paid from, so the account may serve other mandates too" };
+  if (xs.length !== 1 || !CAIP10.test(String(xs[0]?.id))) return { account: null, why: "the open mandate allows more than one instrument, or one that is not an account: a statement of one account can't show every payment" };
+  return { account: xs[0].id.toLowerCase() };
+}
+// the order reasons are printed in
+const COMPLETENESS_NEEDS = ["account_statement", "shared_account", "statement_account", "statement_asset", "statement_window", "statements_disagree",
+  "payments_not_shown", "payment_not_in_statement", "card_or_bank_rail", "statement_amount", "second_statement"];
+/**
+ * Whether the payments a bundle shows are every payment under its open mandate, and what that rests on. `budget` is
+ * the AMEP per-period limit the open mandate's budget maps to (null: no budget, nothing to complete).
+ * completeness_basis:
+ *   - asserted: no statement is presented; the importer asserts the bundle holds every payment (as before). The strict
+ *     reading (strictCompleteness) doesn't take the assertion: need account_statement.
+ *   - statement: one source; statements: two or more independent sources (distinct operators), all read below.
+ *   - none: statements were presented and none verifies: need account_statement, never the assertion instead.
+ * With statements, every outgoing movement in the window must be among the payments shown (else payments_not_shown,
+ * naming the movement), every payment shown must be in every statement (payment_not_in_statement) with its amount
+ * (statement_amount), and every payment shown must settle on the account (card_or_bank_rail where its receipt cites no
+ * settlement). The statement must be of the mandate's one account (shared_account where the mandate names none;
+ * statement_account where it is another), in the budget's asset (statement_asset), over a window that covers the
+ * mandate's life (statement_window); independent statements must list the same movements (statements_disagree). Under
+ * the strict reading one source is not enough (second_statement). Any reason leaves the budget's starting total
+ * unknown: never preserved on it, never violated by it.
+ */
+export function readCompleteness(an, budget, { strictCompleteness = false } = {}) {
+  const head = { mode: strictCompleteness ? "strict" : "default", profile: COMPLETENESS_PROFILE };
+  if (!budget) return { completeness_basis: null, ...head, reasons: [], established: true };
+  const oc = an.open.claims ?? {};
+  const reasons = [];
+  const add = (need, ref, why) => { if (!reasons.some(r => r.need === need && r.ref === ref)) reasons.push({ need, ref, why }); };
+  const done = (basis, extra = {}) => {
+    reasons.sort((a, b) => COMPLETENESS_NEEDS.indexOf(a.need) - COMPLETENESS_NEEDS.indexOf(b.need) || (a.ref < b.ref ? -1 : a.ref > b.ref ? 1 : 0));
+    return { completeness_basis: basis, ...head, ...extra, reasons, established: reasons.length === 0 };
+  };
+  if (!an.statements) {
+    if (strictCompleteness) add("account_statement", "m-1", "the strict reading doesn't take the importer's assertion that the bundle holds every payment");
+    return done("asserted");
+  }
+  const ok = an.statements.filter(s => s.grade === "verified");
+  const sources = an.statements.map(s => s.grade === "verified"
+    ? { grade: s.grade, operator: s.operator, key: s.key, iss: s.iss, node: s.node, account: s.account, asset: s.asset, window: s.window }
+    : { grade: s.grade, why: s.why });
+  if (!ok.length) { add("account_statement", "m-1", `no statement presented verifies (${an.statements.map(s => s.grade).join(", ")})`); return done("none", { sources, independent_sources: 0 }); }
+  const independent = new Set(ok.map(s => s.operator)).size;
+  const payer = payerAccountOf(an.constraints);
+  if (!payer.account) add("shared_account", "m-1", payer.why);
+  const nbf = oc.iat, exp = oc.exp;
+  const relevant = [];
+  for (const s of ok) {
+    if (payer.account && s.account !== payer.account) { add("statement_account", s.account, "the statement is of another account than the one the mandate may be paid from"); continue; }
+    if (`caip19:${s.asset}` !== budget.unit) { add("statement_asset", s.asset, "a statement of another asset can't show the payments in the budget's"); continue; }
+    if (!(s.window.from <= nbf && s.window.to >= exp)) add("statement_window", `${s.window.from}..${s.window.to}`, `the window doesn't cover the mandate's life, ${nbf}..${exp}`);
+    relevant.push(s);
+  }
+  const inWindow = s => s.movements.filter(m => m.t >= nbf && m.t <= s.window.to);
+  const listed = new Map();
+  for (const s of relevant) for (const m of inWindow(s)) listed.set(m.ref, m);
+  for (const s of relevant) for (const ref of listed.keys())
+    if (!inWindow(s).some(m => m.ref === ref)) add("statements_disagree", ref, "one statement lists this movement and another doesn't");
+  const shown = new Set();
+  for (const p of an.payments) {
+    const c = p.closed.claims ?? {};
+    for (const r of p.receipts) {
+      if (r.claims?.status !== "Success" || !r.checks.every(x => x[1]) || r.reference?.usable === false) continue;
+      const ref = r.settlementRef;
+      if (!ref) { add("card_or_bank_rail", String(c.transaction_id), "the receipt cites no settlement on the account: a card or bank settlement can't be read from it"); continue; }
+      const key = `${ref.network}:${ref.id.toLowerCase()}`;
+      shown.add(key);
+      const want = r.amount?.status === "ok" ? r.amount.value.amount : amountValue(c.payment_amount?.amount, c.payment_amount?.currency, c.payment_amount?.decimals)?.amount;
+      for (const s of relevant) {
+        const m = s.movements.find(x => x.ref === key);
+        if (!m) add("payment_not_in_statement", key, "a payment the bundle shows is not in the statement, so the statement is not the account's whole list");
+        else if (m.amount !== want) add("statement_amount", key, `the statement lists ${m.amount}, the payment ${want}`);
+      }
+    }
+  }
+  for (const ref of listed.keys()) if (!shown.has(ref)) add("payments_not_shown", ref, "the account paid this, and no payment the bundle shows is it");
+  if (strictCompleteness && independent < 2) add("second_statement", "m-1", "the strict reading wants two statements from independent observers");
+  return done(independent >= 2 ? "statements" : "statement", { sources, independent_sources: independent,
+    ...(ok.length > independent ? { sources_note: `${ok.length} statements, ${independent} independent source${independent === 1 ? "" : "s"}: sources are counted by operator, never by node name or key` } : {}) });
+}
+
+/**
+ * The open mandate's budget unit. AP2's SDK defines budget.max for an ISO 4217 currency as a major-unit float, and the
+ * profile reads it so. For a CAIP-19 asset nothing defines it (AP2 #340): with a `unit` member ("major" or "minor") it
+ * is stated; without one it is unstated, and the budget is read both ways (amepOf). Null: no budget.
+ */
+export function budgetUnitOf(constraints) {
+  const k = constraints.find(x => x?.type === "payment.budget");
+  if (!k) return null;
+  if (!isCaip19(k.currency)) return { kind: "currency", unit: "major", basis: "ap2_sdk Budget.max" };
+  return ["major", "minor"].includes(k.unit) ? { kind: "asset", unit: k.unit, stated: true } : { kind: "asset", unit: "unstated", stated: false };
+}
+// An asset budget max in atomic units, read as whole tokens (major) or hundredths (minor), or null if it isn't exact.
+function assetBudget(max, decimals, reading) {
+  if (!decimalsOk(decimals) || typeof max !== "number" || !Number.isFinite(max) || max < 0) return null;
+  const d = reading === "major" ? decimals : decimals - 2;
+  if (d < 0) return null;
+  const s = max.toFixed(d);
+  if (Number(s) !== max) return null;
+  return BigInt(s.replace(".", "")).toString();
+}
+
+/** The open mandate's constraints as AMEP claims, only where AMEP expresses them exactly. `budgetReading` ("major" or
+ *  "minor") reads an asset budget whose unit is unstated. */
+export function claimsFromOpen(oc, constraints, { budgetReading } = {}) {
   const out = { actions: ["payments.send"], resources: ["payee:*"], ceiling: "financial", limits: [] };
   const problems = [];
   if (Number.isInteger(oc.iat)) out.nbf = oc.iat;
@@ -776,7 +931,15 @@ export function claimsFromOpen(oc, constraints) {
       if (max === null) problems.push(`amount_range max ${k.max} ${k.currency} is not an integer amount in a known currency's minor units`);
       else out.limits.push({ unit: max.unit, per_call: max.amount });
     }
-    if (k.type === "payment.budget") {
+    if (k.type === "payment.budget" && isCaip19(k.currency)) {
+      // an asset budget: in atomic units, as the stated unit or the caller's reading says (AP2 #340, budgetUnitOf)
+      const reading = ["major", "minor"].includes(k.unit) ? k.unit : budgetReading;
+      const max = reading ? assetBudget(k.max, k.decimals, reading) : null;
+      if (!reading) problems.push(`budget max ${k.max} ${k.currency} states no unit (AP2 #340)`);
+      else if (max === null) problems.push(`budget max ${k.max} ${k.currency} is not an exact amount read as ${reading} units with decimals ${k.decimals}`);
+      else if (!out.exp || !out.nbf) problems.push("a budget needs the open mandate's iat and exp to fix its window");
+      else out.limits.push({ unit: `caip19:${k.currency}`, per_period: max, period: out.exp - out.nbf });
+    } else if (k.type === "payment.budget") {
       // unlike amount_range (integer minor units), AP2's budget max is a major-unit number (SDK: Budget.max: float)
       const max = majorDecimal(k.max, k.currency);
       if (max === null) problems.push(`budget max ${k.max} ${k.currency} is not an exact amount in a known currency's units`);
@@ -798,4 +961,5 @@ export function claimsFromOpen(oc, constraints) {
 export const paymentResource = (payeeId, p) => `payee:${payeeId}${p.checkout ? `/checkout:${p.checkout.openHash}` : ""}`;
 
 export const ap2 = { id: "ap2", analyseBundle, claimsFromOpen, readSdJwt, readReceipt, referenceForm, readCheckout, readSettledAmount, readSettlement, attributeSettlement, executedAmount, combineAmountGrade,
+  readStatement, payerAccountOf, readCompleteness, budgetUnitOf,
   paymentResource, majorUnits, majorDecimal, amountValue, splitChain };

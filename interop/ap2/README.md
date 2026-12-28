@@ -87,7 +87,7 @@ Each row is a result on the bundles here, most of them produced by AP2's own SDK
 - **Units differ between constraints.** `amount_range` is in integer minor units (20000 means 200.00), but `budget.max` is a major-unit number (the SDK's `Budget.max: float`, so 300.0 means 300.00). The profile reads each as AP2 defines it.
 - **Payment receipts carry no amount.** Where a receipt states none, the executed value is the closed mandate's amount, on the processor's signed word that it processed that mandate, and the payment's `amount_basis` says `closed_mandate`: the amount was not checked. That is every executed payment in `verdicts.json` and `verdicts-checkout.json`. A processor that charged a different amount shows up only if its receipt, or someone who re-read the settlement, says so (below).
 - **Not mapped:** `amount_range` minimum, `agent_recurrence`, `allowed_payment_instruments`, `allowed_pisps` and `execution_date`. Each is reported as a gap when present. `payment.reference` is mapped when the bundle presents the checkout chains, and reported as a gap when it doesn't. The checkout's own constraints (line items, allowed merchants) are not evaluated: AMEP checks that the payment is for the checkout the user named, not what that checkout contained.
-- **The budget's starting total** of zero rests on the importer's assertion that the bundle holds every payment under the open mandate. Without that, AMEP returns `unresolved` (spec 7.6, rule 5).
+- **The budget's starting total** of zero rests on the importer's assertion that the bundle holds every payment under the open mandate. Without that, AMEP returns `unresolved` (spec 7.6, rule 5). An account statement can now stand in place of the assertion, and every reading prints which one it rests on (see "Completeness of the payments shown" below).
 
 ## The settled amount (AP2 #424)
 
@@ -312,6 +312,59 @@ AP2 #406 settled on one definition of the receipt `reference`: base64url(SHA-256
 - **The AP2 mapping.** The importer would list `closed_jwt:<…>`, `closed_presentation:<…>` and `transaction_id:<…>` on the invocation. On the processor's effect it would list the receipt's own `<declared form>:<reference>` and `transaction_id:<…>`.
 - **Effect on existing readings.** `p4-06` stays `unresolved`: its statement isn't bound by digest. The pinned AP2 rows are unchanged, because none carries these members.
 - **Every receipt in `verdicts.json` and `verdicts-checkout.json` is untagged** and reads `legacy_untagged`, or null where no receipt binds the payment. Those two files keep every byte, and `reference_form_of` in the new file gives the labels. The expected results were committed first, in `packages/conformance/test/conformance.test.mjs`.
+
+## Completeness of the payments shown (AP2 #424)
+
+Roberto Locatelli found the case every row above misses ([AP2 #424](https://github.com/google-agentic-commerce/AP2/issues/424), 28 December): **the account paid, and nobody showed that payment.** Every payment a bundle shows can agree with its own settlement while the total under the mandate is still not the real one. Receipts can't show this, even in principle. The account can, when the open mandate names the one account it may be paid from: list every movement out of it while the mandate lasted, and ask that each one be among the payments shown. His tool, agent-payment-chain (Apache-2.0, v0.24.0), does this with two lists of the account's movements. VoiceScapee's reply on the thread set the grades below. Both are credited for the shape; this profile's reading of it is ours.
+
+**The record.** An account statement is a compact JWS (ES256) signed by an observer the verifier trusts for statements (`trust.statementObservers: [{ jwk, operator }]`), presented in the bundle as `account_statements`:
+- payload `{ iss, iat, node?, account (CAIP-10), asset (CAIP-19), window: { from, to }, movements: [{ tx, to (CAIP-10), amount (integer string, atomic units), t }] }`;
+- `movements` is the account's whole list of outgoing movements in the asset over the window. That is the claim the observer signs;
+- the signer must be neither the processor nor the agent (the open mandate's `cnf` key). A statement either one signed discharges nothing.
+
+The one account the mandate may be paid from is read from `payment.allowed_payment_instruments` when it lists exactly one instrument whose `id` is a CAIP-10 account. That is the profile's reading, not AP2 text.
+
+**What the budget reading rests on** is printed with every bundle as `completeness_basis`:
+
+| `completeness_basis` | The budget's starting total rests on |
+|---|---|
+| `asserted` | the importer's assertion that the bundle holds every payment (no statement presented; every bundle before this) |
+| `statement` | one source |
+| `statements` | two or more independent sources that agree |
+| `none` | statements were presented and none verifies: need `account_statement`, never the assertion instead |
+| `null` | no budget, nothing to complete |
+
+**Sources are counted by operator** (VoiceScapee). Two agreeing lists under two node names from one signer are one source, and so are two keys of one operator. The reading prints each statement's operator, key, node, account, asset and window, `independent_sources`, and a `sources_note` when there are more statements than sources.
+
+**A statement is a coverage claim, so it is graded as one.** With statements, the budget reading is established only when all of these hold. Otherwise it names what is missing:
+- every outgoing movement in the window is among the payments shown. If not: `payments_not_shown`, naming the movement;
+- every payment shown is in every statement (`payment_not_in_statement`), with the same amount (`statement_amount`);
+- every payment shown cites a settlement on the account. A card or bank settlement can't be read from it: `card_or_bank_rail`;
+- the mandate names one account it may be paid from (`shared_account`), and the statement is of that account (`statement_account`);
+- the statement is in the budget's asset (`statement_asset`: another token is not seen);
+- the window covers the mandate's life (`statement_window`: a settlement after the list ends is not seen);
+- independent statements list the same movements (`statements_disagree`).
+
+Any of these leaves the window's starting total unknown. Core then answers `unresolved` (I7) for every payment under the budget, and the result names the completeness need first, before core's own `period_total`. It is never `preserved` on completeness, and never `violated` by it: a movement nobody showed may have been a payment under this mandate, or one under another mandate from a shared account. The evidence can't tell which, so it doesn't accuse anyone. This is conservative. Every payment in the window is held, including payments made before the unshown movement, since the statement's times and the processor's are different clocks.
+
+**The strict reading** (`amepOf(an, { strictCompleteness: true })`) takes neither the importer's assertion (need `account_statement`) nor a single source (need `second_statement`). The default keeps the assertion, so no published reading moves. `verdicts.json`, `verdicts-checkout.json`, `verdicts-amount.json` and `verdicts-reference.json` keep every byte, and `completeness_basis_of` in the new file gives their basis: `asserted` wherever there is a budget.
+
+**A budget unit nothing states is printed, never resolved** (VoiceScapee; AP2 #340). AP2's SDK defines `budget.max` for an ISO 4217 currency as a major-unit float, and the profile reads it so (`budget_unit: { unit: "major", basis: "ap2_sdk Budget.max" }`). For a CAIP-19 asset nothing defines it. With a `unit` member (`major` or `minor`) the profile reads it as stated. Without one, it reads the budget both ways, as whole tokens and as hundredths, and prints `budget_unit: { unit: "unstated", readings: { minor, major }, readings_agree }`. Where the readings give the same rows, as in Roberto's three, that is the result. A payment they read differently is `unresolved`, need `budget_unit`.
+
+**The cases** (`packages/conformance/test/fixtures/ap2/completeness-bundles.json`, column [verdicts-completeness.json](verdicts-completeness.json), table in COMPARISON.md). All of them are **synthetic**: the token, the accounts, the transactions and the statements are made up, in the shape of Roberto's set on Base Sepolia, signed with test keys. His files carry no AP2 receipt (in this thread's terms they are settlements without a receipt); these wrap each payment in an AP2 closed mandate and a receipt citing its settlement. His tool was not run.
+- **His three rows.** All three shown (0.09 + 0.08 + 0.03) with two independent statements: `preserved` ×3, basis `statements`. The second left out, or the third: each payment shown is `unresolved`, need `payments_not_shown` naming the left-out transaction. The same files, each passing on its own.
+- **The sources.** A single statement, one signer under two node names, and one operator with two keys: `preserved` with basis `statement` by default, and `unresolved` (`second_statement`) under the strict reading. No statement: basis `asserted`, and `unresolved` (`account_statement`) under the strict reading.
+- **The limits.** A shown payment no statement lists, a short window, a statement in another token, a mandate that names no one account, a card rail, two statements that disagree, a statement amount that differs, and a statement signed by the processor or the agent: each `unresolved` with its named need.
+- **Roberto's limit, as a row** (`cs-both-omit-same`). Two independent statements that leave out the same payment are believed: `preserved`. That is the coverage claim, printed beside the verdict as its basis.
+- **The unit.** 0.09 + 0.08 + 0.08 against max 20 with no unit is over it as hundredths and within it as whole tokens: the third payment is `unresolved`, need `budget_unit`.
+
+**Limits of this reading.** These are Roberto's limits, and they stay true here:
+- it works only while the account serves one mandate. Any other payment out of it is `payments_not_shown`, never a violation;
+- two observers can omit the same payment, and their lists are then believed. Counting operators makes "two" mean two, not that either is complete;
+- a payment in another token, or one that settles after the window ends, isn't seen. A card or bank settlement can't be read this way;
+- the observer is trusted for what the chain holds. The profile checks the list against the payments, not against the chain.
+
+**The same shape on Hedera** (VoiceScapee). A mirror node's account listing over the mandate's window is the same record: account `0.0.<n>`, asset, window, movements. One mirror answer is one source, however complete it looks. This profile's settlement reader decodes ERC-20 transfers only, so there are no Hedera rows yet. The statement reader itself is network-neutral.
 
 ## Findings for AP2
 

@@ -2,6 +2,15 @@
 
 Specification drafts, conformance-suite versions and package versions are listed together. Package versions follow PEP 440 (Python) and SemVer (npm).
 
+## AP2 profile: account statements, the record that the payments shown are all of them (unreleased, no suite change)
+
+From google-agentic-commerce/AP2#424. Thanks to Roberto Locatelli (agent-payment-chain), who found the case receipts can't show: an account that paid, and a payment nobody showed. He proposed the payer account's movement list as the completeness record. Thanks also to VoiceScapee, whose pins on it set the grades.
+
+- **What changed.** The AP2 budget's starting total rested on the importer's assertion that the bundle holds every payment under the open mandate. An `account_statement` can now stand in its place: a signed list of every outgoing movement of the one account the mandate may be paid from, over its life, by an observer that is neither the processor nor the agent. Every reading prints `completeness_basis`: `asserted`, `statement`, `statements` (two independent sources, counted by operator, never by node name or key), or `none`.
+- **Graded as a coverage claim.** Movements nobody showed (`payments_not_shown`, named), a shown payment missing from a statement, a different amount, a short window, another token, a shared account, a card or bank rail, or statements that disagree: each leaves the starting total unknown, so the payments under the budget are `unresolved` (I7), never preserved on it and never violated by it. The strict reading (`strictCompleteness`) takes neither the assertion nor a single source.
+- **An unstated budget unit** for an asset (AP2 #340) is read both ways and printed beside the verdict (`unit: unstated, readings_agree`). A payment the readings disagree on is `unresolved`, need `budget_unit`.
+- **Readings.** 18 new synthetic rows in `interop/ap2/verdicts-completeness.json` and COMPARISON.md: Roberto's three, and VoiceScapee's limits. The expected results were committed first. `verdicts.json`, `verdicts-checkout.json`, `verdicts-amount.json` and `verdicts-reference.json` keep every byte, and every bundle in them reads `asserted` (`completeness_basis_of`). No core change, no vector changes.
+
 
 ## Verifier correctness: witnessed checkpoints, unordered packets, exact clocks, integral numbers, late effects, state tests (suite v0.3.54, unreleased)
 
