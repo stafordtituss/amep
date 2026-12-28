@@ -1,0 +1,42 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://amep.example/schemas/v0.2/attenuation.json",
+ "title": "attenuation",
+ "description": "A signed partial revocation of a hop: its claims are met with narrower ones for actions after t (spec 5.12.13, v0.3.53). Signed by role issuer, with standing to revoke the target.",
+ "type": "object",
+ "required": [
+  "kind",
+  "id",
+  "target",
+  "t",
+  "claims"
+ ],
+ "properties": {
+  "kind": {
+   "const": "attenuation"
+  },
+  "id": {
+   "$ref": "common.json#/$defs/ref"
+  },
+  "target": {
+   "$ref": "common.json#/$defs/ref"
+  },
+  "t": {
+   "$ref": "common.json#/$defs/time"
+  },
+  "claims": {
+   "$ref": "common.json#/$defs/claims"
+  },
+  "reason": {
+   "type": "string"
+  },
+  "proof": {
+   "$ref": "common.json#/$defs/proof"
+  }
+ },
+ "patternProperties": {
+  "^x-": {},
+  "\\.": {}
+ },
+ "additionalProperties": false
+}

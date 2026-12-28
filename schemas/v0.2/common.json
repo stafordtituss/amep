@@ -320,7 +320,7 @@
      "const": "witnessed"
     },
     "epoch_bound": {
-     "description": "Approvals under this grant must say the epoch they were given in (spec 5.12.13, v0.3.57).",
+     "description": "Approvals under this grant must say the epoch they were given in (spec 5.12.14, v0.3.57).",
      "type": "boolean"
     }
    }

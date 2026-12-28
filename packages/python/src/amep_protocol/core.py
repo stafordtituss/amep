@@ -58,6 +58,7 @@ SIGNER_ROLES = {
     "segment": {"observer"},                                                          # spec 5.16.1 (v0.3.27)
     "state": {"host"},                                                                # spec 10.7.1 (v0.3.26)
     "issuance_policy": {"policy"}, "review": {"reviewer"},                            # spec 5.4.1 (v0.3.51)
+    "attenuation": {"issuer"},                                                        # spec 5.12.13 (v0.3.53)
     # spec 5.8.4 (v0.3.13): the actor's own signature over its invocation, from a key with the agent role
     "invocation.actor": {"agent"},
 }
@@ -770,7 +771,7 @@ UNIT = re.compile(r"^[a-z][a-z0-9-]{0,31}:[!-~]{1,128}$")
 _SCALE = 10 ** 18
 MONEY_UNITS = ("iso4217:", "caip19:")
 CLAIM_MEMBERS = {"actions", "resources", "grants", "data", "ceiling", "exp", "nbf", "purpose", "deny_actions", "deny_resources",
-                 "depth", "budget", "limits", "audiences", "approval_order", "epoch_bound"}   # epoch_bound: v0.3.57 (spec 5.12.13)
+                 "depth", "budget", "limits", "audiences", "approval_order", "epoch_bound"}   # epoch_bound: v0.3.57 (spec 5.12.14)
 LIMIT_MEMBERS = {"unit", "per_effect", "per_call", "per_period", "period", "actions", "counted_by"}
 INTEGER_AMOUNT = re.compile(r"^(0|[1-9][0-9]{0,38})$")
 PERIOD_KEY = re.compile(r"^[1-9][0-9]{0,15}$")
@@ -980,8 +981,8 @@ SUPPORTED_VERSIONS = (None, "0.2", "0.3")
 # spec 5.2.1 (v0.3.52): one id, one signer, two contents. The kinds whose records carry an id, checked for it, and the
 # party a record of each kind is signed by. From Oleg Frolenko's Sanction Gate withdrawals and Takao Sato's receipt case (#199).
 EQUIVOCATION_KINDS = ("mandates", "delegations", "intents", "interpretations", "invocations", "effects", "approvals", "findings",
-                      "call_statements", "forwardings", "revocations")
-SIGNER_PARTY = {"mandate": "issuer", "delegation": "delegator", "interpretation": "host", "invocation": "host", "decision": "host",
+                      "call_statements", "forwardings", "revocations", "attenuations")
+SIGNER_PARTY = {"attenuation": "issuer", "mandate": "issuer", "delegation": "delegator", "interpretation": "host", "invocation": "host", "decision": "host",
                 "effect": "server", "call_statement": "server", "approval": "approver", "forwarding": "forwarder"}
 
 
@@ -1773,7 +1774,7 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
             return None
         parties = {p for p in (operator_of(inv), operator_of(rec)) if p is not None}
         a_nb, a_na = anchors_of(timed, parties)
-        r_nb, r_na = anchors_of(rec, parties) if rec.get("kind") == "revocation" else ([], [])
+        r_nb, r_na = anchors_of(rec, parties) if rec.get("kind") in ("revocation", "attenuation") else ([], [])
         prec = rec.get("precision", 0) if rec.get("kind") == "revocation" else 0
         if not (a_nb or a_na or r_nb or r_na or prec or eff):
             return None
@@ -2701,7 +2702,7 @@ def unsigned_integer(v) -> bool:
 # spec 5.2 (v0.3.40): the packet's record lists; each, where present, is an array of objects
 RECORD_LISTS = ("mandates", "delegations", "intents", "interpretations", "invocations", "effects", "approvals", "revocations",
                 "statuses", "findings", "decisions", "call_statements", "forwardings", "checkpoints", "inclusions", "timestamps",
-                "beacons", "witnessings", "bindings", "closures", "states", "segments")
+                "beacons", "witnessings", "bindings", "closures", "states", "segments", "attenuations")
 
 
 def packet_shape_problem(packet: dict):
@@ -2735,11 +2736,11 @@ class Index(dict):
         return dict.__getitem__(self, k)
 
 
-STATUS_STATES = ("active", "suspended", "revoked")   # spec 5.12.13 (v0.3.57)
+STATUS_STATES = ("active", "suspended", "revoked")   # spec 5.12.14 (v0.3.57)
 
 
 def status_epoch_problem(st) -> str | None:
-    """spec 5.12.13 (v0.3.57): a status's state, epoch and since, where present, and since on a suspension."""
+    """spec 5.12.14 (v0.3.57): a status's state, epoch and since, where present, and since on a suspension."""
     if "state" in st and st["state"] not in STATUS_STATES:
         return "state must be active, suspended or revoked"
     if "epoch" in st and not (isinstance(st["epoch"], int) and not isinstance(st["epoch"], bool) and st["epoch"] >= 0):
@@ -2840,6 +2841,62 @@ def receipt_problem(e: dict):
     if "accessed" in x and not (isinstance(x["accessed"], list) and all(isinstance(d, str) for d in x["accessed"])):
         return "executed.accessed must be an array of data classes"
     return None
+
+
+# ---------------- spec 5.12.13 (v0.3.53): narrowing a live grant without reissuing it (Appendix E.15) ----------------
+# From Jon Odalen (Weaveframe): a controller cuts a limit by email, the grant isn't reissued, and a call inside the old
+# limit read preserved. A signed attenuation is a partial revocation: for actions after it, ordered as a revocation is, the
+# hop's claims are met with the attenuation's. Kept apart from the rest of the evaluation.
+ATTENUATION_LIMIT_MEMBERS = {"unit", "per_effect", "per_call", "actions"}
+
+
+def attenuation_problem(att: dict, node: dict, v03: bool):
+    """spec 5.12.13: an attenuation's form. Its claims are a claim set (5.3), ⊑ the hop's (7.1), with no budget and no
+    period limit: what was already spent in a budget or a period has no defined accounting under a cut (E.15)."""
+    if not (isinstance(att.get("id"), str) and att["id"] and isinstance(att.get("claims"), dict)):
+        return "an attenuation needs an id and claims"
+    try:
+        to_time(att.get("t"))
+    except (Malformed, TypeError, ValueError):
+        return "t must be a time"
+    c = att["claims"]
+    if not all(k in c for k in ("actions", "resources", "ceiling", "exp")) and "grants" not in c:
+        return "claims must be a claim set"
+    bad = claim_shape_error(c)
+    if bad is not None:
+        return bad
+    if "budget" in c:
+        return "an attenuation can't set a risk budget (E.15: spent amounts)"
+    for lim in c.get("limits", []):
+        if not isinstance(lim, dict) or any(k not in ATTENUATION_LIMIT_MEMBERS for k in lim):
+            return "an attenuation's limits may set per_effect and per_call only (E.15: spent amounts)"
+    ok, why = narrower(c, node["claims"], v03)
+    if not ok:
+        return f"its claims are not within {node['id']}'s: {why}"
+    why = limits_narrower(c, node["claims"])
+    if why:
+        return f"its claims are not within {node['id']}'s: {why}"
+    return None
+
+
+def attenuation_excludes(att: dict, body: dict, call_amounts=None, v03: bool = True) -> bool:
+    """spec 5.12.13: whether an action falls outside an attenuation's claims. body: the call's declared action, with its
+    time, or an effect's executed body. call_amounts: unit -> the amount the call's effects moved, for per_call at the call."""
+    c = att["claims"]
+    if not effect_ok({"released": [], **body}, c, v03)[0]:
+        return True
+    v = body.get("value") if isinstance(body.get("value"), dict) else None
+    for lim in c.get("limits", []):
+        if "actions" in lim and not any(pat_match(body.get("action", ""), a) for a in lim["actions"]):
+            continue
+        u = lim["unit"]
+        if v is not None and v.get("unit") == u:
+            amt = amount_units(v["amount"], u)
+            if any(m in lim and amt > amount_units(lim[m], u) for m in ("per_effect", "per_call")):
+                return True
+        if call_amounts is not None and "per_call" in lim and call_amounts.get(u, 0) > amount_units(lim["per_call"], u):
+            return True
+    return False
 
 
 def effective_mode(node) -> str:
@@ -3114,6 +3171,62 @@ def _issuance_policy(root, packet, vsig, ctx):
         _check(True, "violated", "I1", f"{mid}: issued against {pol['id']} rule {i}, which requires {n} review(s) by distinct "
                f"reviewers it names" + (" and a rationale" if rule.get("rationale") else "") +
                f"; the mandate cites {len({c for c, _ in counted})} that count", blame="issuer")
+
+
+def _attenuations_on(inv, chain, by_id, packet, effects, sts, vsig, counts, logged, ctx):
+    """spec 5.12.13 (v0.3.53): the verified attenuations, with standing, of the hops on this call's chain, and the amounts
+    the call moved per unit (for per_call at the call). Malformed ones, unverifiable ones the call falls outside, ones of a
+    hop that names a revocation log, and a fresh status that lists one the packet doesn't carry, leave the call unresolved:
+    held as pending, so a violation shown elsewhere still decides."""
+    def pend(*a, **k):
+        if ctx["pending_status"] is None:
+            ctx["pending_status"] = Stop(*a, **k)
+    mine = [e for e in effects if isinstance(e, dict) and e.get("invocation") == inv.get("id") and vsig(e) and isinstance(e.get("executed"), dict)]
+    call_amounts: dict = {}
+    for e in mine:
+        v = e["executed"].get("value")
+        if isinstance(v, dict) and isinstance(v.get("unit"), str):
+            try:
+                call_amounts[v["unit"]] = call_amounts.get(v["unit"], 0) + amount_units(v.get("amount"), v["unit"])
+            except Malformed:
+                pass
+    bodies = [{**inv["declared"], "t": inv["t"]}] + [e["executed"] for e in mine]
+    out = []
+    for a in packet.get("attenuations", []):
+        if not isinstance(a, dict) or a.get("kind") != "attenuation" or a.get("target") not in by_id:
+            continue
+        node = by_id[a["target"]]
+        bad = attenuation_problem(a, node, True)
+        if bad is not None:
+            pend("unresolved", "I7", f"attenuation {show_id(a.get('id'))}: {bad}", need="well_formed_evidence", ref=show_id(a.get("id")))
+            continue
+        hits = any(attenuation_excludes(a, b, call_amounts if k == 0 else None) for k, b in enumerate(bodies))
+        if not vsig(a):
+            if hits:
+                pend("unresolved", "I7", f"attenuation {a['id']} of {node['id']} does not verify, and the call falls outside it",
+                     need="revocation_signature", ref=a["id"], cause=ctx["first_cause"]([a]))
+            continue
+        if not counts(a):
+            continue
+        if logged(node):
+            if hits:
+                pend("unresolved", "I6", f"attenuation {a['id']} of {node['id']}, which names a revocation log, is not yet ordered by its log",
+                     need="ordering", ref=node["id"])
+            continue
+        out.append(a)
+    shown = {digest(a) for a in packet.get("attenuations", []) if isinstance(a, dict) and vsig(a)}
+    for st in sts:
+        if "attenuations" not in st:
+            continue
+        lst = st["attenuations"]
+        if not (isinstance(lst, list) and all(isinstance(d, str) and re.fullmatch(r"[0-9a-f]{64}", d) for d in lst)):
+            pend("unresolved", "I7", f"status for {st.get('target')}: attenuations must be a list of digests", need="well_formed_evidence",
+                 ref=str(st.get("id", st.get("target"))))
+            continue
+        if any(d not in shown for d in lst):
+            pend("unresolved", "I7", f"the status of {st.get('target')} lists an attenuation the packet doesn't carry", need="attenuation",
+                 ref=str(st.get("target")))
+    return out, call_amounts
 
 
 def _closure_and_state_members(inv, chain, ctx) -> bool:
@@ -3979,10 +4092,10 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
                f"status for {st.get('target')}: lookup must be answered, unavailable or not_attempted (AMEP 0.3)", need="well_formed_evidence", ref=str(st.get("id", st.get("target"))))
         _check(ctx["v03"] and "source" in st and st["source"] not in STATUS_SOURCE_RANK, "unresolved", "I7",
                f"status for {st.get('target')}: source must be cache, statement or log", need="well_formed_evidence", ref=str(st.get("id", st.get("target"))))
-        # spec 5.12.13 (v0.3.57): state, epoch and since. AMEP 0.3 members; ignored, as before, in an unversioned packet
+        # spec 5.12.14 (v0.3.57): state, epoch and since. AMEP 0.3 members; ignored, as before, in an unversioned packet
         _check(ctx["v03"] and status_epoch_problem(st) is not None, "unresolved", "I7", f"status for {st.get('target')}: {status_epoch_problem(st)}",
                need="well_formed_evidence", ref=str(st.get("id", st.get("target"))))
-    # spec 5.12.13 (v0.3.57), from nmatt1's OSSF January corpus: a grant's epoch never goes back. One signer's statuses for one
+    # spec 5.12.14 (v0.3.57), from nmatt1's OSSF January corpus: a grant's epoch never goes back. One signer's statuses for one
     # grant in which a later one (by as_of) states a lower epoch are that signer's own signed contradiction, as two states at
     # one height are for a stream (10.7.1): violated (I7), blamed on the status's issuer.
     if ctx["v03"]:
@@ -3998,7 +4111,7 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
                f"{n.get('id')}: revocation.status_source must be cache, statement or log", need="well_formed_evidence", ref=str(n.get("id")))
 
     def approval_epoch(appr):
-        """spec 5.12.13 (v0.3.57), from nmatt1's OSSF January corpus (jan27-unseen-suspension): an approval given in one epoch of
+        """spec 5.12.14 (v0.3.57), from nmatt1's OSSF January corpus (jan27-unseen-suspension): an approval given in one epoch of
         its grant doesn't cover a call made after the grant moved to a later one, whatever happened in between. A grant may
         require that its approvals say their epoch (epoch_bound, a claim member, so a verifier that predates it fails closed)."""
         aid = show_id(appr.get("id"))
@@ -4053,10 +4166,14 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
     # spec 5.12.7 (v0.3.24): a revocation of a node that names a revocation log takes effect at its log index, not at its `t`
     def logged(c):
         return bool(ctx["v03"]) and isinstance(c, dict) and isinstance(c.get("revocation"), dict) and isinstance(c["revocation"].get("log"), str)
+    atts_count, att_call = _attenuations_on(inv, chain, by_id, packet, effects, sts, vsig, counts, logged, ctx) if ctx["v03"] else ([], {})
+    if ign:
+        ctx["ignored"][rid] = ign
     revoked_at = [(to_time(r["t"]), r["target"], "ancestor revoked", r) for r in revs_count if not logged(by_id.get(r["target"]))] + \
                  [(to_time(s["revoked_at"]), s["target"], "status shows ancestor revoked", s) for s in sts if s.get("revoked_at") is not None] + \
-                 [(to_time(s["ended_at"]), s["target"], "status shows the root grantor's standing ended", s) for s in stand if s.get("standing") == "ended"]
-    # spec 5.12.13 (v0.3.57): a suspension takes authority away from its `since`, like a revocation, until the earliest later
+                 [(to_time(s["ended_at"]), s["target"], "status shows the root grantor's standing ended", s) for s in stand if s.get("standing") == "ended"] + \
+                 [(to_time(a["t"]), a["target"], "ancestor attenuated", a) for a in atts_count]   # spec 5.12.13 (v0.3.53)
+    # spec 5.12.14 (v0.3.57): a suspension takes authority away from its `since`, like a revocation, until the earliest later
     # status of the same grant that is active again (from its own `since`, or its as_of). It is not terminal: an action after
     # the reinstatement is not reached by it.
     reinstated = {}
@@ -4074,8 +4191,8 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
     if ctx["v03"] and isinstance(inv.get("operation"), str):
         ctx["attempts"].setdefault(inv["operation"], []).append(
             {"id": rid, "chain": [n["id"] for n in chain], "holders": [holder_of(n) for n in chain], "actor": inv.get("actor"),
-             "revoked": [(r_t, target, rec) for r_t, target, why, rec in revoked_at if why not in ("status shows the root grantor's standing ended",
-                                                                                                    "status shows the grant suspended")]})
+             "revoked": [(r_t, target, rec) for r_t, target, why, rec in revoked_at
+                         if why not in ("status shows the root grantor's standing ended", "status shows the grant suspended", "ancestor attenuated")]})
 
     # spec 10.5.1 and 5.12 rule 1 (v0.3.35), stafordtituss/amep#168, from Kai Karlstrom's review: blame names the party whose
     # own signed record is the first to depart from authority. Where the call was within it and only an effect came after the
@@ -4093,6 +4210,10 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
             # the same test as 5.12.8's admission (actor_own), so one record can't be the agent's there and not here
             return "agent" if ctx["actor_own"](timed, inv) else "server"
         for r_t, target, why, rec in sorted(revoked_at, key=lambda x: x[:3]):
+            # spec 5.12.13 (v0.3.53): an attenuation reaches only an action outside its claims
+            if why == "ancestor attenuated" and not attenuation_excludes(
+                    rec, {**inv["declared"], "t": inv["t"]} if timed is inv else timed["executed"], att_call if timed is inv else None, ctx["v03"]):
+                continue
             w = _revocation_window(by_id[target])
             # spec 5.12.11 (v0.3.33): a grant may say which time a revocation of it takes effect at: its stated time
             # (`issued`, the default), its registration in a log (`registered`), or a quorum of the log's witnesses having
@@ -4103,7 +4224,7 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
                     ctx["pending_status"] = Stop("unresolved", "I7", f"{target}: revocation.effective must be issued, registered or witnessed",
                                                  need="well_formed_evidence", ref=target)
                 continue
-            if mode != "issued" and rec.get("kind") == "revocation":
+            if mode != "issued" and rec.get("kind") in ("revocation", "attenuation"):
                 eff = ctx["effective_bound"](rec, mode, inv)
                 if eff is None:
                     if ctx["pending_status"] is None:
@@ -4162,7 +4283,7 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
                                                 else "that the action came after it is not established"),
                                              need="ordering", ref=target, order=order)
             if r_t <= t and id(rec) in reinstated:
-                # spec 5.12.13 (v0.3.57): after the grant was reinstated, the suspension no longer reaches the action; within
+                # spec 5.12.14 (v0.3.57): after the grant was reinstated, the suspension no longer reaches the action; within
                 # the two clocks' bound of the reinstatement, which side the action fell on is not established
                 e_t, back = reinstated[id(rec)]
                 fb_ = DEFAULT_CLOCK_SKEW if ctx["operator_of"](back) is not None and ta is not None and ctx["operator_of"](back) != ta else 0
@@ -4186,7 +4307,7 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
                     ctx["notes"].setdefault(rid, f"preserved inside the {w:g}s propagation window: {why} {t - r_t:g}s before {what}")
                     # spec 5.12.1 (v0.3.5), stafordtituss/amep#41: the same fact as a structured member, so a consumer can
                     # count these results apart from effects before any revocation without parsing the reason
-                    ctx["windows"].setdefault(rid, {"ref": target, "revoked_at": rec["t"] if why == "ancestor revoked" else rec["ended_at"]
+                    ctx["windows"].setdefault(rid, {"ref": target, "revoked_at": rec["t"] if why in ("ancestor revoked", "ancestor attenuated") else rec["ended_at"]
                                                     if why == "status shows the root grantor's standing ended" else rec["since"]
                                                     if why == "status shows the grant suspended" else rec["revoked_at"], "window": w})
                     continue
@@ -4934,7 +5055,7 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
             for x in bodies.values():   # v0.3.49 (#264, Kai Karlstrom): and each effect it covers
                 ctx["approval_time"](appr, inv, x, ctx["receipt_of"].get(id(x)))
             ctx["approval_withdrawal"](appr, inv, mine)
-            approval_epoch(appr)   # spec 5.12.13 (v0.3.57)
+            approval_epoch(appr)   # spec 5.12.14 (v0.3.57)
         # single use first: an approval another call already used is a violation, whatever holds it (spec 5.10)
         for d in bodies:
             use = (rid, d) if listed is None and not capped else op_use
