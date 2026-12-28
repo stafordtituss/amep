@@ -35,6 +35,7 @@ python -I tools/spelling_check.py           # 5, 5.0 and 5e0 give the same resul
 node verifier/browser/build.mjs && node verifier/browser/test_page.mjs
 python tools/validate_schemas.py
 python -I tools/vector_index.py --check
+python -I tools/capability_index.py         # every vector's capabilities, the registry (spec 19.12) and both cores agree
 python -I paper/eval/mutation.py --check
 python -I tools/build_site.py --check   # after changing the spec or site/pages/, run it without --check
 ```

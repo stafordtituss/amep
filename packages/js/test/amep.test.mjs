@@ -362,3 +362,39 @@ test("operation-state sequences: verdict and carried state at every step", () =>
     });
   }
 });
+
+// spec 16.1 (v0.3.61): a packet's requires, crit-style, and the capability levels of spec 15.1.1
+test("a missing capability gives no verdict and leaves state as it came", async () => {
+  const keys = JSON.parse(readFileSync(join(VECTORS, "keys.json"), "utf8"));
+  const v = JSON.parse(readFileSync(join(VECTORS, "must-reject", "requires--a-missing-capability-leaves-verifier-state-as-it-came.json"), "utf8"));
+  const state = { spent: { "m-1": 1 }, approvals_used: {} };
+  const r = verdict(evaluate(v.packet, keys, sigOk, [], state));
+  assert.equal(r.outcome, "unresolved");
+  assert.deepEqual(r.gaps, [{ need: "verifier_support", ref: "example_future/1", cause: "capability_missing" }]);
+  assert.deepEqual(state, { spent: { "m-1": 1 }, approvals_used: {} });
+  const { requires, ...p } = v.packet;
+  evaluate(p, keys, sigOk, [], state);
+  assert.ok("ap-1" in state.approvals_used);
+});
+
+test("verdict records name the capabilities, and check-suite reports them", async () => {
+  const { CAPABILITIES, requiredCapabilities } = await import("../src/core.mjs");
+  const keys = JSON.parse(readFileSync(join(VECTORS, "keys.json"), "utf8"));
+  const v = JSON.parse(readFileSync(join(VECTORS, "positive", "valid-preserved-flow.json"), "utf8"));
+  const bytes = Buffer.from(JSON.stringify(v.packet));
+  assert.deepEqual(verdicts.verdictRecord(bytes, keys, evaluate(v.packet, keys, sigOk)).capabilities, [...CAPABILITIES].sort());
+  for (const bad of ["core/2", [], ["core/2", "core/2"], ["core"], ["Core/1"], ["core/0"], [1]])
+    assert.ok(requiredCapabilities({ requires: bad })[1], JSON.stringify(bad));
+  const index = JSON.parse(readFileSync(join(VECTORS, "capabilities.json"), "utf8"));
+  assert.deepEqual(Object.keys(index.capabilities).sort(), [...CAPABILITIES].sort());
+  const { report, parseClaim } = await import("../src/capabilities.mjs");
+  const passed = Object.fromEntries(Object.entries(index.vectors).map(([p, t]) => [p, t.length === 1 && t[0] === "core/1"]));
+  const rep = report(passed, index, ["core-0.3.12+approval_order/1"]);
+  assert.ok(rep.levels["core-0.3.12"].holds);
+  assert.ok(!rep.levels["core-0.3.61"].holds);
+  assert.ok(!rep.claims["core-0.3.12+approval_order/1"].holds);
+  assert.throws(() => parseClaim("core-2025", index));
+  const out = spawnSync(process.execPath, [BIN, "check-suite", VECTORS, "--report-capabilities", "--claim", "core-0.3.12"], { encoding: "utf8" });
+  assert.equal(out.status, 0);
+  assert.match(out.stdout, /core-0\.3\.12 +349\/349/);
+});

@@ -2,19 +2,20 @@
 // amep-protocol command-line tool (JavaScript). Same commands and exit codes as the Python package:
 //   amep-protocol verify PACKET --keys KEYS [--state FILE] [--state-out FILE] [--protected PATH ...] [--json]
 //                          [--verdict-out FILE] [--svr-out FILE [--verifier-id URI]] [--sign-with KEY --sign-kid KID]
-//   amep-protocol check-suite DIR
+//   amep-protocol check-suite DIR [--report-capabilities] [--claim LEVEL[+CAPABILITY...] ...]
 //   amep-protocol keygen --kid KID --roles issuer,approver --out PREFIX
 //   amep-protocol sign OBJECT --key PEM --kid KID [--roles ROLES]
 //   amep-protocol approval-digest BODY
 //   amep-protocol version
 // verify exits 0 preserved, 1 violated, 2 unresolved, 3 usage or input error.
-import { readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { evaluate, evaluateText, verdict, approvalDigest, canon, parseStrict } from "../src/core.mjs";
 import { sigOk, Key, ROLES } from "../src/node.mjs";
 import { VERSION, SPEC_VERSION } from "../src/index.mjs";
 import { statement, signEnvelope, svrStatement } from "../src/verdict.mjs";
+import { report, formatReport } from "../src/capabilities.mjs";
 
 const EXIT = { preserved: 0, violated: 1, unresolved: 2 };
 const load = p => parseStrict(readFileSync(p === "-" ? 0 : p, "utf8"));   // spec 12.1: strict number literals
@@ -31,7 +32,8 @@ function run(argv) {
     keys: { type: "string" }, state: { type: "string" }, "state-out": { type: "string" },
     protected: { type: "string", multiple: true }, json: { type: "boolean" },
     kid: { type: "string" }, roles: { type: "string" }, out: { type: "string" }, key: { type: "string" },
-    "verdict-out": { type: "string" }, "sign-with": { type: "string" }, "sign-kid": { type: "string" }, "svr-out": { type: "string" }, "verifier-id": { type: "string" } } });
+    "verdict-out": { type: "string" }, "sign-with": { type: "string" }, "sign-kid": { type: "string" }, "svr-out": { type: "string" }, "verifier-id": { type: "string" },
+    "report-capabilities": { type: "boolean" }, claim: { type: "string", multiple: true } } });
   switch (cmd) {
     case "verify": {
       if (!pos[0] || !o.keys) throw new Error("usage: amep-protocol verify PACKET --keys KEYS");
@@ -56,7 +58,7 @@ function run(argv) {
       return EXIT[v.outcome];
     }
     case "check-suite": {
-      const dir = pos[0]; const keys = load(join(dir, "keys.json")); let n = 0, ok = 0; const per = [], other = [];
+      const dir = pos[0]; const keys = load(join(dir, "keys.json")); let n = 0, ok = 0; const per = [], other = [], passed = {};
       // positive/ and must-reject/ first, then every other subfolder (from-the-model/ in the delegation-continuity folder),
       // so that no folder of vectors is left out of the count without saying so
       const subs = readdirSync(dir).filter(s => !s.startsWith(".") && statSync(join(dir, s)).isDirectory()).sort();
@@ -70,12 +72,19 @@ function run(argv) {
           if (!v.expect || typeof v.expect !== "object") { console.log(`FAIL ${sub}/${f}: no expect`); continue; }
           const st = v.state ? structuredClone(v.state) : {};
           const r = verdict(v.packet_text !== undefined ? evaluateText(v.packet_text, keys, sigOk, [], st) : evaluate(v.packet, keys, sigOk, [], st));
-          if (meets(r, v.expect)) ok++; else console.log(`FAIL ${sub}/${f}: got ${r.outcome}/${r.invariant} (${r.reason})`);
+          const good = meets(r, v.expect); passed[`${sub}/${f.slice(0, -5)}`] = good;
+          if (good) ok++; else console.log(`FAIL ${sub}/${f}: got ${r.outcome}/${r.invariant} (${r.reason})`);
         }
         if (m) per.push(`${sub} ${m}`);
       }
       console.log(`amep ${VERSION} agrees with expected outcomes on ${ok}/${n} vectors (${per.join(", ") || "none found"})`);
       if (other.length) console.log(`not read, not single-packet vectors: ${other.join(", ")}`);
+      if (o["report-capabilities"] || o.claim) {   // spec 15.1 (v0.3.61): per-capability pass rates and conformance levels
+        if (!existsSync(join(dir, "capabilities.json"))) { console.log(`no capabilities.json in ${dir}: this suite tags no capabilities`); return 1; }
+        const rep = report(passed, load(join(dir, "capabilities.json")), o.claim || []);
+        console.log(formatReport(rep));
+        if (o.claim) return Object.values(rep.claims).every(c => c.holds) ? 0 : 1;
+      }
       return ok === n && n ? 0 : 1;
     }
     case "keygen": {

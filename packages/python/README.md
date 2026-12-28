@@ -56,6 +56,8 @@ amep-protocol sign mandate.json --key issuer-1.key.pem --kid issuer-1 --roles is
 
 ```
 amep-protocol check-suite vectors/
+amep-protocol check-suite vectors/ --report-capabilities              # pass rates per capability and level (spec 15.1.1)
+amep-protocol check-suite vectors/ --claim core-0.3.12+approval_order/1   # exit 0 only if the claim holds
 ```
 
 License: Apache 2.0. "AMEP" is a trademark of Staford Titus Selvaraj.

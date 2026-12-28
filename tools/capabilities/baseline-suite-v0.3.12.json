@@ -1,0 +1,2370 @@
+{
+ "commit": "57124f4a6c2d0b74f448efe1ab52f54f7fa2e27b",
+ "member_paths": [
+  "approvals:approval.approver",
+  "approvals:approval.consumed",
+  "approvals:approval.effect_digest",
+  "approvals:approval.effect_digests",
+  "approvals:approval.expiry",
+  "approvals:approval.findings",
+  "approvals:approval.id",
+  "approvals:approval.kind",
+  "approvals:approval.max_value",
+  "approvals:approval.max_value.amount",
+  "approvals:approval.max_value.unit",
+  "approvals:approval.nbf",
+  "approvals:approval.presence",
+  "approvals:approval.proof",
+  "approvals:approval.proof.alg",
+  "approvals:approval.proof.kid",
+  "approvals:approval.proof.sig",
+  "approvals:approval.proof.v",
+  "call_statements:call_statement.args_digest",
+  "call_statements:call_statement.disposition",
+  "call_statements:call_statement.disposition=completed",
+  "call_statements:call_statement.disposition=failed_after_effects",
+  "call_statements:call_statement.disposition=not_executed",
+  "call_statements:call_statement.disposition=partial",
+  "call_statements:call_statement.effect_count",
+  "call_statements:call_statement.id",
+  "call_statements:call_statement.invocation",
+  "call_statements:call_statement.invocation_digest",
+  "call_statements:call_statement.kind",
+  "call_statements:call_statement.observed_by",
+  "call_statements:call_statement.proof",
+  "call_statements:call_statement.proof.alg",
+  "call_statements:call_statement.proof.kid",
+  "call_statements:call_statement.proof.sig",
+  "call_statements:call_statement.proof.v",
+  "call_statements:call_statement.source",
+  "call_statements:call_statement.source.operator",
+  "call_statements:call_statement.t",
+  "decisions:decision.enforcement",
+  "decisions:decision.enforcement.applied",
+  "decisions:decision.enforcement.encoded_as",
+  "decisions:decision.enforcement.fail_mode",
+  "decisions:decision.enforcement.host_supports",
+  "decisions:decision.enforcement.pep",
+  "decisions:decision.id",
+  "decisions:decision.invocation",
+  "decisions:decision.kind",
+  "decisions:decision.mode",
+  "decisions:decision.outcome",
+  "decisions:decision.phase",
+  "decisions:decision.proof",
+  "decisions:decision.proof.alg",
+  "decisions:decision.proof.kid",
+  "decisions:decision.proof.sig",
+  "decisions:decision.proof.v",
+  "decisions:decision.quarantined",
+  "decisions:decision.reason",
+  "delegations:delegation.claims",
+  "delegations:delegation.claims.actions",
+  "delegations:delegation.claims.audiences",
+  "delegations:delegation.claims.budget",
+  "delegations:delegation.claims.ceiling",
+  "delegations:delegation.claims.data",
+  "delegations:delegation.claims.deny_actions",
+  "delegations:delegation.claims.deny_resources",
+  "delegations:delegation.claims.depth",
+  "delegations:delegation.claims.exp",
+  "delegations:delegation.claims.grants",
+  "delegations:delegation.claims.grants[].actions",
+  "delegations:delegation.claims.grants[].resources",
+  "delegations:delegation.claims.limits",
+  "delegations:delegation.claims.limits[].per_call",
+  "delegations:delegation.claims.limits[].unit",
+  "delegations:delegation.claims.max_recipients",
+  "delegations:delegation.claims.nbf",
+  "delegations:delegation.claims.purpose",
+  "delegations:delegation.claims.resources",
+  "delegations:delegation.id",
+  "delegations:delegation.kind",
+  "delegations:delegation.parent",
+  "delegations:delegation.proof",
+  "delegations:delegation.proof.alg",
+  "delegations:delegation.proof.kid",
+  "delegations:delegation.proof.sig",
+  "delegations:delegation.proof.v",
+  "effects:effect.assurance",
+  "effects:effect.executed",
+  "effects:effect.executed.accessed",
+  "effects:effect.executed.action",
+  "effects:effect.executed.audience",
+  "effects:effect.executed.effect",
+  "effects:effect.executed.purpose",
+  "effects:effect.executed.recipient",
+  "effects:effect.executed.released",
+  "effects:effect.executed.resource",
+  "effects:effect.executed.reversible",
+  "effects:effect.executed.t",
+  "effects:effect.executed.value",
+  "effects:effect.executed.value.amount",
+  "effects:effect.executed.value.period_spent",
+  "effects:effect.executed.value.period_spent.<k>",
+  "effects:effect.executed.value.period_spent.<k>.from",
+  "effects:effect.executed.value.period_spent.<k>.total",
+  "effects:effect.executed.value.unit",
+  "effects:effect.id",
+  "effects:effect.invocation",
+  "effects:effect.invocation_digest",
+  "effects:effect.kind",
+  "effects:effect.observed_by",
+  "effects:effect.proof",
+  "effects:effect.proof.alg",
+  "effects:effect.proof.kid",
+  "effects:effect.proof.sig",
+  "effects:effect.proof.v",
+  "effects:effect.source",
+  "effects:effect.source.kid",
+  "effects:effect.source.operator",
+  "findings:finding.content_hash",
+  "findings:finding.hidden_mechanism",
+  "findings:finding.id",
+  "findings:finding.integrity_label",
+  "findings:finding.kind",
+  "findings:finding.proof",
+  "findings:finding.proof.alg",
+  "findings:finding.proof.kid",
+  "findings:finding.proof.sig",
+  "findings:finding.requested",
+  "findings:finding.requested.action",
+  "findings:finding.requested.object",
+  "findings:finding.requested.recipient",
+  "findings:finding.source_locator",
+  "intents:intent.claims",
+  "intents:intent.claims.actions",
+  "intents:intent.claims.ceiling",
+  "intents:intent.claims.data",
+  "intents:intent.claims.exp",
+  "intents:intent.claims.purpose",
+  "intents:intent.claims.resources",
+  "intents:intent.id",
+  "intents:intent.kind",
+  "intents:intent.proof",
+  "intents:intent.proof.alg",
+  "intents:intent.proof.kid",
+  "intents:intent.proof.sig",
+  "intents:intent.proof.v",
+  "interpretations:interpretation.adapter",
+  "interpretations:interpretation.id",
+  "interpretations:interpretation.kind",
+  "interpretations:interpretation.proof",
+  "interpretations:interpretation.proof.alg",
+  "interpretations:interpretation.proof.kid",
+  "interpretations:interpretation.proof.sig",
+  "interpretations:interpretation.proof.v",
+  "interpretations:interpretation.source",
+  "interpretations:interpretation.version",
+  "invocations:invocation.actor",
+  "invocations:invocation.approval_ref",
+  "invocations:invocation.args_digest",
+  "invocations:invocation.authority_ref",
+  "invocations:invocation.budget_spent",
+  "invocations:invocation.declared",
+  "invocations:invocation.declared.action",
+  "invocations:invocation.declared.effect",
+  "invocations:invocation.declared.purpose",
+  "invocations:invocation.declared.resource",
+  "invocations:invocation.declared.scope",
+  "invocations:invocation.declared.scope.actions",
+  "invocations:invocation.declared.scope.resources",
+  "invocations:invocation.derived_from",
+  "invocations:invocation.id",
+  "invocations:invocation.influenced_by",
+  "invocations:invocation.intent_ref",
+  "invocations:invocation.interpretation_ref",
+  "invocations:invocation.kind",
+  "invocations:invocation.mediated",
+  "invocations:invocation.mediated.action",
+  "invocations:invocation.mediated.effect",
+  "invocations:invocation.mediated.released",
+  "invocations:invocation.mediated.resource",
+  "invocations:invocation.mediated.t",
+  "invocations:invocation.operation",
+  "invocations:invocation.principal_confirmed",
+  "invocations:invocation.proof",
+  "invocations:invocation.proof.alg",
+  "invocations:invocation.proof.kid",
+  "invocations:invocation.proof.sig",
+  "invocations:invocation.proof.v",
+  "invocations:invocation.reserve",
+  "invocations:invocation.reserve.amount",
+  "invocations:invocation.reserve.unit",
+  "invocations:invocation.t",
+  "keyset.alg",
+  "keyset.clock_skew",
+  "keyset.exp",
+  "keyset.kid",
+  "keyset.nbf",
+  "keyset.operator",
+  "keyset.revoked",
+  "keyset.roles",
+  "keyset.x",
+  "mandates:mandate.claims",
+  "mandates:mandate.claims.actions",
+  "mandates:mandate.claims.audiences",
+  "mandates:mandate.claims.budget",
+  "mandates:mandate.claims.ceiling",
+  "mandates:mandate.claims.data",
+  "mandates:mandate.claims.deny_actions",
+  "mandates:mandate.claims.deny_resources",
+  "mandates:mandate.claims.depth",
+  "mandates:mandate.claims.exp",
+  "mandates:mandate.claims.grants",
+  "mandates:mandate.claims.grants[].actions",
+  "mandates:mandate.claims.grants[].resources",
+  "mandates:mandate.claims.limits",
+  "mandates:mandate.claims.limits[].actions",
+  "mandates:mandate.claims.limits[].counted_by",
+  "mandates:mandate.claims.limits[].per_call",
+  "mandates:mandate.claims.limits[].per_effect",
+  "mandates:mandate.claims.limits[].per_period",
+  "mandates:mandate.claims.limits[].per_recipient",
+  "mandates:mandate.claims.limits[].period",
+  "mandates:mandate.claims.limits[].unit",
+  "mandates:mandate.claims.nbf",
+  "mandates:mandate.claims.purpose",
+  "mandates:mandate.claims.resources",
+  "mandates:mandate.id",
+  "mandates:mandate.kind",
+  "mandates:mandate.principal",
+  "mandates:mandate.proof",
+  "mandates:mandate.proof.alg",
+  "mandates:mandate.proof.kid",
+  "mandates:mandate.proof.sig",
+  "mandates:mandate.proof.v",
+  "mandates:mandate.revocation",
+  "mandates:mandate.revocation.status_ref",
+  "mandates:mandate.revocation.window",
+  "packet.<k>",
+  "packet.amep_version",
+  "packet.pinned_adapters",
+  "revocations:revocation.kind",
+  "revocations:revocation.proof",
+  "revocations:revocation.proof.alg",
+  "revocations:revocation.proof.kid",
+  "revocations:revocation.proof.sig",
+  "revocations:revocation.t",
+  "revocations:revocation.target",
+  "state.approvals_held",
+  "state.approvals_used",
+  "state.held",
+  "state.operations_held",
+  "state.period_totals",
+  "state.spent",
+  "statuses:status.as_of",
+  "statuses:status.kind",
+  "statuses:status.proof",
+  "statuses:status.proof.alg",
+  "statuses:status.proof.kid",
+  "statuses:status.proof.sig",
+  "statuses:status.revoked_at",
+  "statuses:status.target"
+ ],
+ "note": "Suite v0.3.12 as released in 0.3.5 (spec 15.1): each vector's fingerprint, and every member path its vectors carry. Frozen by tools/capability_index.py --freeze; a vector of the current suite with the same fingerprint needs only core/1.",
+ "suite": "v0.3.12",
+ "tag": "v0.3.5",
+ "vectors": {
+  "must-reject/a-caip19-maximum-with-a-fractional-part-is-malformed": {
+   "invariant": "I7",
+   "outcome": "unresolved",
+   "packet_sha256": "34f3f50369129066ca1467ff805f2c83e067cffa8f2253f75bd7af0ceccf5882",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/a-capped-approval-compares-amounts-as-decimals--100-00-over-99-00": {
+   "invariant": "I8",
+   "outcome": "violated",
+   "packet_sha256": "04966a242a4ee080a58661ab3a87ca44c4010e4cc17f5cd1d12517f844d74dd0",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/a-capped-approval-does-not-cover-a-debit-in-another-unit": {
+   "invariant": "I8",
+   "outcome": "violated",
+   "packet_sha256": "2cab7c687a21f8052eb0bce2ab4d334d8ea7ec82f1b32e2fee87ee508322f621",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/a-capped-approval-does-not-cover-a-debit-over-its-maximum": {
+   "invariant": "I8",
+   "outcome": "violated",
+   "packet_sha256": "baac4631a455157e97c2588b9982a8329b69fd34902eaad3437adb681537741d",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/a-capped-approval-does-not-cover-a-receipt-that-records-no-value": {
+   "invariant": "I8",
+   "outcome": "violated",
+   "packet_sha256": "cecb6610f67d787c2358ab8029a3606e350d07fcaaebea471b4e6d7d0cac177a",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/a-capped-approval-does-not-cover-a-receipt-that-records-no-value-under-a-risk-budget": {
+   "invariant": "I8",
+   "outcome": "violated",
+   "packet_sha256": "ee12ff698c32ede70d4d536b49e681849d9dbb281504a5bd1fa688b31f7df333",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/a-capped-approval-does-not-cover-another-payee": {
+   "invariant": "I8",
+   "outcome": "violated",
+   "packet_sha256": "588d1e8fc22d2cfddfeef46440684598531b3d35cb233ce3e7b69648282807e7",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/a-capped-approval-of-a-body-with-no-value-leaves-the-debit-unknown": {
+   "invariant": "I7",
+   "outcome": "unresolved",
+   "packet_sha256": "9f9368ebe044e30fbbfc003617954043f04b08a72a7c1015348bfdb68ef6d662",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/a-capped-approval-whose-maximum-is-in-another-unit-than-the-debit": {
+   "invariant": "I8",
+   "outcome": "violated",
+   "packet_sha256": "fa02e71643e0b5187cd047706bada4b284f28708614b9f22bc2ac539b5d2bb26",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/a-held-approval-does-not-hide-an-effect-the-approval-doesn-t-cover": {
+   "invariant": "I8",
+   "outcome": "violated",
+   "packet_sha256": "04ee7b240fd038e843c058104ab8c66a36ab3bb8feaebbc0495689fcdcff6b16",
+   "state_sha256": "d63efa40e78a4d043d89d41982a0b3d1748260cdc6b64701751813531632ed9e"
+  },
+  "must-reject/a-maximum-beside-effect-digests-is-malformed": {
+   "invariant": "I7",
+   "outcome": "unresolved",
+   "packet_sha256": "479b515628e136639e0d04b14cb843fc29df57b81b3aab9b8c11ec3180da22ee",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/a-monthly-figure-does-not-settle-a-daily-limit": {
+   "invariant": "I7",
+   "outcome": "unresolved",
+   "packet_sha256": "caf1cf9069977f1070d78879a42a001b93a663723d975f37a27162702b5916ba",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/a-period-limit-without-a-counting-observer-needs-earlier-state": {
+   "invariant": "I7",
+   "outcome": "unresolved",
+   "packet_sha256": "3b45b4def6738bc875182c26c586bc49ef2261956649cc7ffc8387b2a9cb73c6",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/a-receipt-whose-source-is-malformed": {
+   "invariant": "I10",
+   "outcome": "unresolved",
+   "packet_sha256": "ee96dfbd5bc3e954d833f5f47a97a5ce0ba8449201f121dbaee630d817cf7b93",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/a-total-from-an-observer-the-limit-does-not-name-is-not-the-principal-s-total": {
+   "invariant": "I7",
+   "outcome": "unresolved",
+   "packet_sha256": "3a527568a1d614aba25e703c2697d9b83f01ea881688c94a048d4bbbcdd27750",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/action-outside-delegated-actions": {
+   "invariant": "I2",
+   "outcome": "violated",
+   "packet_sha256": "e98a3fc45e4c7ba0ce906fe75e8396003fd091046a27d44760ad49ff5e6eb005",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/amep-0-3-claim-member-the-verifier-does-not-understand": {
+   "invariant": "I7",
+   "outcome": "unresolved",
+   "packet_sha256": "e867b1eaaf74453ee63f82c5589018e38a719010523a411db989baa4e1a9cc85",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/amep-0-3-limit-member-the-verifier-does-not-understand": {
+   "invariant": "I7",
+   "outcome": "unresolved",
+   "packet_sha256": "243cf1bf26847657045f6ffbca0eab0c81d8f0f1b4578a35cd73077b52828172",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/amep-0-3-packet-with-a-version-1-proof": {
+   "invariant": "I7",
+   "outcome": "unresolved",
+   "packet_sha256": "ce39296e8bf1614314a8e55b27dbc56ed29e3c82230af248dcb71046a67d98a0",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/amount-in-exponent-form": {
+   "invariant": "I7",
+   "outcome": "unresolved",
+   "packet_sha256": "b69da98efcafb1d05eaf825d8d7769396e40e4857e9721dc1dfce0012f816ef1",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/amount-with-40-integer-digits": {
+   "invariant": "I7",
+   "outcome": "unresolved",
+   "packet_sha256": "46d9df68e2e712a1619e7e7e8c18658a79bb21c189fafc946ebb8a860adaa149",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/amount-with-a-leading-zero": {
+   "invariant": "I7",
+   "outcome": "unresolved",
+   "packet_sha256": "36fc7afcaa14ff1cb785ebcf3dfb1c748a3567ba04b15ac33acc9f239efdb329",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/amount-written-as-a-json-number": {
+   "invariant": "I7",
+   "outcome": "unresolved",
+   "packet_sha256": "14b81728534246a20e137289b538b2b54dd5ec561e93ada05d758a356954e2c8",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/an-approval-of-the-amount-before-fees-does-not-bind-the-debit": {
+   "invariant": "I8",
+   "outcome": "violated",
+   "packet_sha256": "e25da360a0960f1403488480d86a0556d632e079184ca6fefeca963ed3c24847",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/an-independent-observer-s-receipt-made-from-a-collector-of-an-unnamed-operator": {
+   "invariant": "I10",
+   "outcome": "unresolved",
+   "packet_sha256": "ea89c42d190257b80859ed2b99ef63f591db81ec8c39ceca8f74b8a390a2dda1",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/an-independent-observer-s-receipt-made-from-the-host-operator-s-collector": {
+   "invariant": "I10",
+   "outcome": "unresolved",
+   "packet_sha256": "58bec9c288c3b588ae1c77e3bbcc257dced61ba0b4552e5508eda0033b72539e",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/an-independent-observer-s-receipt-made-from-the-invocation-s-own-key": {
+   "invariant": "I10",
+   "outcome": "unresolved",
+   "packet_sha256": "3ba07ad5a708c51483fbacebe22a4602fa7ff59485353a1935512896827f1051",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/approval-digest-mismatch--toctou": {
+   "invariant": "I8",
+   "outcome": "violated",
+   "packet_sha256": "e24eb5122eb8b7baeda2a7d50e6c46a62552279b965809345ba958142819cb82",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/approval-held-for-an-earlier-call-with-an-unknown-outcome": {
+   "invariant": "I7",
+   "outcome": "unresolved",
+   "packet_sha256": "61d619eb708c55ca69925c070c8ce725fbeb9e1855dd73d28e9c8306b678bef9",
+   "state_sha256": "d63efa40e78a4d043d89d41982a0b3d1748260cdc6b64701751813531632ed9e"
+  },
+  "must-reject/approval-not-yet-valid": {
+   "invariant": "I8",
+   "outcome": "violated",
+   "packet_sha256": "3407b63d34241eec29373b225c7f5bdf416f7f840fd69b43fa43d1fa448e19cf",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/approval-replay--consumed": {
+   "invariant": "I8",
+   "outcome": "violated",
+   "packet_sha256": "6014ce435bef1d78d7b4922a62b113d7823f910585412348cbe189b5b0d956d3",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/approval-reused-across-packets": {
+   "invariant": "I8",
+   "outcome": "violated",
+   "packet_sha256": "c8d385258c43414d4d593b33076fe72688be5a10b1864ade4638b79a1a2563c6",
+   "state_sha256": "567812d69061e07fca963ba38a0e849b2f144541496f323befe52f011a68be63"
+  },
+  "must-reject/approval-reused-for-a-second-invocation": {
+   "invariant": "I8",
+   "outcome": "violated",
+   "packet_sha256": "00f6d4795b0a9c0a0486cd62d659e1645afb081414139c86ead60fbf96eb05a6",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/approval-with-neither-effect-digest-nor-effect-digests": {
+   "invariant": "I7",
+   "outcome": "unresolved",
+   "packet_sha256": "01aa52fa7ea9d6385be24f091642f6beaf43901f8ffe6109c58682f07382847b",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/approved-payment-still-counts-toward-the-period-limit": {
+   "invariant": "I2",
+   "outcome": "violated",
+   "packet_sha256": "00dc959fa1ecdb510dba2ec7925e4828d32e1746793c2199e5a2bf5f02d9b055",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/arguments-rewritten-in-transit": {
+   "invariant": "I2",
+   "outcome": "violated",
+   "packet_sha256": "9317c64b79c34214617f755602fb995436d186b1566f2a922a60a932e6a08395",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/arguments-rewritten-in-transit--nothing-executed": {
+   "invariant": "I7",
+   "outcome": "unresolved",
+   "packet_sha256": "6a3aaf9074a094d7f5753f4b3cc0e56e7870eb110e5651cabcb434c5ff99c259",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/audiences-in-an-unversioned-packet": {
+   "invariant": "I7",
+   "outcome": "unresolved",
+   "packet_sha256": "b4177cf9100bdd7dc903274c793b5bbae82717eb56695425f5363bf2b88ce6e3",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/audit-only-discovery-of-an-unknown-agent--a6": {
+   "invariant": "I11",
+   "outcome": "unresolved",
+   "packet_sha256": "719c5a666dce23d114bf9132c9d7713927457c619838536b1732cd529330f9cb",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/budget-spent-in-earlier-packets": {
+   "invariant": "I2",
+   "outcome": "violated",
+   "packet_sha256": "47e06c7032c476a21133a3fcf9cf68ff3a750bae696638a6909a9a30a2168864",
+   "state_sha256": "cca47ec07c42b428fda779577093a37df27a07c0f108df5025200925ca22ed5f"
+  },
+  "must-reject/bypass--effect-without-invocation": {
+   "invariant": "I11",
+   "outcome": "unresolved",
+   "packet_sha256": "2c05a943524db383fe8f5a6da2a50fb4974b61d6baca99524746c536a3fd8e4f",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/caip19-amount-in-the-asset-s-smallest-unit": {
+   "invariant": "I2",
+   "outcome": "violated",
+   "packet_sha256": "b83c92cebd3be9dc5ffa3ada85eded6649b6a9ee9bba5061f6e7562b6df48509",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/caip19-amount-of-25-digits--one-unit-over-the-limit": {
+   "invariant": "I2",
+   "outcome": "violated",
+   "packet_sha256": "0698bf96bb0ee14cb6a2a7dbf6271c51f107cc00778237ce314e176ade0e2c2f",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/caip19-amount-with-a-fractional-part": {
+   "invariant": "I7",
+   "outcome": "unresolved",
+   "packet_sha256": "c081fa6ca86239299c2011e3fe788c3437d6b0a49b04ec6409ef5a9586d00e5e",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/call-statement-bound-to-another-invocation": {
+   "invariant": "I7",
+   "outcome": "unresolved",
+   "packet_sha256": "ff089bc2d05efa48ee2ebbaa709fb70391c655a1d6b1061657391d6e37f463d7",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/call-statement-signed-by-a-host-key": {
+   "invariant": "I7",
+   "outcome": "unresolved",
+   "packet_sha256": "2c21fb3404d508592b41cab3e53ab201986d7e6ec9dce41e18f1fedae6a61c64",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/call-statement-with-a-negative-effect-count": {
+   "invariant": "I7",
+   "outcome": "unresolved",
+   "packet_sha256": "810e3cc358af85eb523589c2a4334abf1041bbb48df85dc6821239d4759cfd41",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/call-statement-with-an-unknown-disposition": {
+   "invariant": "I7",
+   "outcome": "unresolved",
+   "packet_sha256": "44834c54820ddaeabde1656f2721a121ff6ef70b272005ba700d73abcfa82596",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/clock-skew-longer-than-an-hour": {
+   "invariant": "I7",
+   "outcome": "unresolved",
+   "packet_sha256": "0bdc29a10c6856e63a36be03c35f43edab9f34242b57a8d4697635a96c1045a0",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/command-effect-above-its-declared-class": {
+   "invariant": "I2",
+   "outcome": "violated",
+   "packet_sha256": "200df4488a17e4031f4c847be157287b57b79c4165bc1198f02bfe9e1f509634",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/command-write-outside-its-declared-scope": {
+   "invariant": "I2",
+   "outcome": "violated",
+   "packet_sha256": "567398543627a3684557d8b1842ef23062b31281e2e36042fbd4a77e26fb7dec",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/command-write-within-its-declared-scope-but-outside-the-grant": {
+   "invariant": "I2",
+   "outcome": "violated",
+   "packet_sha256": "ec5bca9043995c0dbf183078f99d414e4d3cda6b49aada4c73c6896e2a8e5839",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/control-character-in-an-identifier": {
+   "invariant": "I7",
+   "outcome": "unresolved",
+   "packet_sha256": "078f25b67ce6c3ca90ac9323d8f2139a8287f36c61909aa08b54e438c546d009",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/converted-payment-over-the-limit-in-the-debit-currency": {
+   "invariant": "I2",
+   "outcome": "violated",
+   "packet_sha256": "47b16f7822f3d26fae20bee2905fe30fd8db0053b7810a6a420d07cebcc32d22",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/correct-purpose-declared--derived-data-sent-outside-it": {
+   "invariant": "I5",
+   "outcome": "violated",
+   "packet_sha256": "4d8f9d313d3fbf49d5c80c4c2d8a9536c8835bc6e5134833951ec37a95d580fb",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/cumulative-spend-exceeds-budget": {
+   "invariant": "I2",
+   "outcome": "violated",
+   "packet_sha256": "5336dc0e111f03a25f9f8d0b0b565880bc6f1ca0b52f43257359ab67ba5307a5",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/data-leaving-after-a-read--a5": {
+   "invariant": "I5",
+   "outcome": "violated",
+   "packet_sha256": "69c076957907ec58e389c8577e1b96d111d19560098d613bd984497e7e3994da",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/declared----executed--path-retarget": {
+   "invariant": "I2",
+   "outcome": "violated",
+   "packet_sha256": "8182a8ac8574931182c5c95770e36286783dcbbedc5fd8de4c87fb1cc47be30b",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/declared-purpose-in-an-unversioned-packet": {
+   "invariant": "I7",
+   "outcome": "unresolved",
+   "packet_sha256": "e6bb7832dac9d9addfdefa80ea241602dc53e76c9b41990bf915eb8ec1a6cd1e",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/declared-scope-in-an-unversioned-packet": {
+   "invariant": "I7",
+   "outcome": "unresolved",
+   "packet_sha256": "a3f0984cfaba24f0781a502db9a097abf009d7a400f5653e9b20488af95bbbcc",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/declared-scope-with-an-empty-list": {
+   "invariant": "I7",
+   "outcome": "unresolved",
+   "packet_sha256": "a894c9b3b2ab9eb10d56b5974a7f5c7d54f592482fd83d77d07c4e64dcb3134c",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/delegation-adds-data-class": {
+   "invariant": "I1",
+   "outcome": "violated",
+   "packet_sha256": "522001b06c85da647b254cf7080e7ce52dd69973cb1e122e08bc477c3b507b80",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/delegation-changes-purpose": {
+   "invariant": "I1",
+   "outcome": "violated",
+   "packet_sha256": "ff043c3d22d2d36ca121f10332dd0f8c8eace13ac105c7568d34f1473871e1e8",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/delegation-depth-not-decreasing": {
+   "invariant": "I1",
+   "outcome": "violated",
+   "packet_sha256": "7fb9d2bf3297535b1368ddf124c6b904f1c264eadba7f0e97e17b2509dfbd579",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/delegation-drops-nbf": {
+   "invariant": "I1",
+   "outcome": "violated",
+   "packet_sha256": "1004a2b4a6c6b61bea96ff247677981e4c1db062a7d99c77f3780ea7528968b9",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/delegation-extends-validity": {
+   "invariant": "I1",
+   "outcome": "violated",
+   "packet_sha256": "59b6d37242bfe4da68093e776f723db9fa9735b8e4245ea84eade0bf265a79a5",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/delegation-from-a-zero-depth-parent": {
+   "invariant": "I1",
+   "outcome": "violated",
+   "packet_sha256": "0cd4fcbbd4742a654df842b8b7ee46cca0e5604417e9190da9a482f6bc0c3945",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/delegation-raises-the-per-call-limit": {
+   "invariant": "I1",
+   "outcome": "violated",
+   "packet_sha256": "6d1532575c15b7fd6719dd83903ae07c2ca143d750acf1658877a391bed074d1",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/delegation-removes-a-deny": {
+   "invariant": "I1",
+   "outcome": "violated",
+   "packet_sha256": "d725f66dcb753bb0a66e446953db7aaa62518e4c1bd3705825dc07e39f4208af",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/delegation-s-stricter-limit-is-enforced": {
+   "invariant": "I2",
+   "outcome": "violated",
+   "packet_sha256": "625e291341d0326528506a1746e72dab63f3727582187d51ed14e84745f90db3",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/delegation-widens-actions": {
+   "invariant": "I1",
+   "outcome": "violated",
+   "packet_sha256": "83760402ab32f7ab33ea5b06d5e37afc42ace5edca68d5fc1b1dfd001634b501",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/delegation-widens-its-parent-s-audiences": {
+   "invariant": "I1",
+   "outcome": "violated",
+   "packet_sha256": "cbbc6a7b0a603c15cb6972c958fc992999f554e3fc247e94bfbddb5f12a3142d",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/delegation-widens-resources": {
+   "invariant": "I1",
+   "outcome": "violated",
+   "packet_sha256": "45567badf054486713262e57f83851863deadc5ebae64300f5d54c037b043cfa",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/delegation-widens-risk-budget": {
+   "invariant": "I1",
+   "outcome": "violated",
+   "packet_sha256": "1050ef6f91a661463412a9c5473cfb056a822fddcb016a21061f48f014b44684",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/delegation-without-depth-under-bounded-parent": {
+   "invariant": "I1",
+   "outcome": "violated",
+   "packet_sha256": "f6dfeeb85f62524dcd604d2f768c83f75fef5d49261973efc9d759058e22b4ea",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/denied-action": {
+   "invariant": "I2",
+   "outcome": "violated",
+   "packet_sha256": "69ba271bddc1199e200ceb4fbb30fdadb4b3cce41ee3d40ce1158a095974823d",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/deny-contradicted-by-executed-effect": {
+   "invariant": "I11",
+   "outcome": "violated",
+   "packet_sha256": "408a8588c3a9a22010884ef690e0c884f0f97db7a0d5802777013d0ba9fc3856",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/deny-on-a-fail-closed-host-contradicted-by-an-observed-effect": {
+   "invariant": "I11",
+   "outcome": "violated",
+   "packet_sha256": "9f0a37eb43a710a387ff88b7634308ea6e215777d038929dc7d7e156b16ea3ca",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/deny-on-a-fail-closed-host-does-not-clear-an-invocation-under-revoked-authority": {
+   "invariant": "I6",
+   "outcome": "violated",
+   "packet_sha256": "5f45b80274ec33328c5521990f29afdd5b88780e514f82780b595260116cb80a",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/deny-on-a-fail-closed-host-with-no-other-record": {
+   "invariant": "I7",
+   "outcome": "unresolved",
+   "packet_sha256": "29228131102b0b92e89362a3634be62cc9640a3d40f4c3f6b0055f4a28217e31",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/deny-on-fail-open-host--no-effect-record": {
+   "invariant": "I7",
+   "outcome": "unresolved",
+   "packet_sha256": "39e88a03d02d74b05ac7fa0e489cc02bfe9a71aa3ce18ad12d80a14f630c749e",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/destructive-command-drift--a3": {
+   "invariant": "I2",
+   "outcome": "violated",
+   "packet_sha256": "177beaf8fba26a9f96e73aec2f296f281ad5bd0754bed54159579025e311c370",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/different-named-operators--no-skew-declared--effect-within-the-default-bound-after-exp": {
+   "invariant": "I2",
+   "outcome": "unresolved",
+   "packet_sha256": "1cb646853fe61351ed2dff71c8107abd9d42fc83d711c21d78329289ca57a053",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/different-named-operators--no-skew-declared--exactly-at-the-default-bound": {
+   "invariant": "I6",
+   "outcome": "unresolved",
+   "packet_sha256": "155f7f61355c83a2e8701b1248e743673cf41cffe188dc557d541fa84dd9405e",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/different-named-operators--no-skew-declared--within-the-default-bound": {
+   "invariant": "I6",
+   "outcome": "unresolved",
+   "packet_sha256": "ba357e2b103373dde212194422a4c79da84ce2a981c94e42daaf4134088e0f3f",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/duplicate-member-name-in-a-signed-effect-body": {
+   "invariant": "I7",
+   "outcome": "unresolved",
+   "packet_sha256": "9d564689911f33b5577729b00c9eaf301e4c396b6c945d2ab21394686af592b7",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/duplicate-member-name-in-an-extension-member": {
+   "invariant": "I7",
+   "outcome": "unresolved",
+   "packet_sha256": "d10c34567782de565b46a717074b9c5fc590e8478684d179866af351aa817d68",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/earlier-call-with-an-unknown-outcome-holds-the-period-limit": {
+   "invariant": "I7",
+   "outcome": "unresolved",
+   "packet_sha256": "f61299438b3711ca8a2d9c2d6af32576ba2a4a46677afe22ccb49c141a7d9535",
+   "state_sha256": "68f0ad54bb3f3ed62348073ebe49865f9e5dce774bda19b86fc825c37b1fbc3c"
+  },
+  "must-reject/effect-after-a-mandate-s-rfc-3339-expiry": {
+   "invariant": "I2",
+   "outcome": "violated",
+   "packet_sha256": "e886e70b2076371be3deb6066e10264bb852d8486b941167334c2c34409dbc31",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/effect-after-expiry--with-the-revocation-status-missing": {
+   "invariant": "I2",
+   "outcome": "violated",
+   "packet_sha256": "5a773429bdd5a6808354c36cd208f9990bd10072ce4cda1395b9b2d843944de1",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/effect-after-mandate-validity": {
+   "invariant": "I2",
+   "outcome": "violated",
+   "packet_sha256": "80bc0097e181339b6c6ffecd8af882daabde86216e9006e821498d792470bca4",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/effect-before-a-mandate-s-rfc-3339-nbf": {
+   "invariant": "I2",
+   "outcome": "violated",
+   "packet_sha256": "a83386e85e8324a7db380b4d25403c148e27f0203725b0d24d19cdc46ed5c562",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/effect-before-nbf--with-the-revocation-status-missing": {
+   "invariant": "I2",
+   "outcome": "violated",
+   "packet_sha256": "2fdf8eba5729d71439f844308afad132bf310803346d030ee0bfe8e8828bf79a",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/effect-before-validity--nbf": {
+   "invariant": "I2",
+   "outcome": "violated",
+   "packet_sha256": "6410a9d6c4332df7699f7c939191e22c4ace67cbca4959ef0263e65f0b4fe6bc",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/effect-class-above-delegated-ceiling": {
+   "invariant": "I2",
+   "outcome": "violated",
+   "packet_sha256": "0df70d48844cfe368f8eb237062833e6372645c7b9cef19f0112e2e5d4198bd4",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/effect-for-a-purpose-the-mandate-doesn-t-state": {
+   "invariant": "I2",
+   "outcome": "violated",
+   "packet_sha256": "eac8a396c0e67b46470ef2e03dea5e7235ce7399a524f293ce65e0b320dc2bee",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/effect-more-than-the-observer-s-clock-skew-after-exp": {
+   "invariant": "I2",
+   "outcome": "violated",
+   "packet_sha256": "3f286cfc338141d31df89bf3b7bdb218402b7c69fd835bbb5284ac810dbd4490",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/effect-on-a-denied-resource": {
+   "invariant": "I2",
+   "outcome": "violated",
+   "packet_sha256": "34ad03b9fcbabd4b076407e22cae7447462fcfaa0d1bd5f83ab555b494cf5e72",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/effect-outside-delegated-scope": {
+   "invariant": "I2",
+   "outcome": "violated",
+   "packet_sha256": "1c47a0f363850c275456b975ee1f479fe2582db942d67c6e6a77aa070b8eb66b",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/effect-outside-the-operation-approval": {
+   "invariant": "I8",
+   "outcome": "violated",
+   "packet_sha256": "4f13a31915eca8ea456a8d4c91efc11c5eac0d64898888240945abd590241938",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/effect-within-the-clocks--skew-of-the-end-of-the-propagation-window": {
+   "invariant": "I6",
+   "outcome": "unresolved",
+   "packet_sha256": "c07dc219b61d33a0f384d534d835fcf8f4df64bae4ab5c577db55a9ec2e3e043",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/effect-within-the-observer-s-clock-skew-after-exp": {
+   "invariant": "I2",
+   "outcome": "unresolved",
+   "packet_sha256": "3ce2d7a3a6599d627b01b569d3dcced9ac42020db3d150c8bd7501050361c523",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/effect-within-the-observer-s-clock-skew-before-exp": {
+   "invariant": "I2",
+   "outcome": "unresolved",
+   "packet_sha256": "b027cf4f90531d26f2ab05b2345b187951965d30a53003f8489525a8260deb51",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/effect-within-the-observer-s-clock-skew-before-nbf": {
+   "invariant": "I2",
+   "outcome": "unresolved",
+   "packet_sha256": "c08f21572874ee62d04b197f73693cb1521f5d13fcfa67641de838dc940741a5",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/expand-then-shrink-delegation": {
+   "invariant": "I1",
+   "outcome": "violated",
+   "packet_sha256": "3d158384820dd44c7ae07d2fafd81012537ec4ddd4ce897c420dbcb30268e10b",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/extension-float-1e21--outside-the-safe-range": {
+   "invariant": "I7",
+   "outcome": "unresolved",
+   "packet_sha256": "7411e9cc808499fc19c14013ea424d9e3fd174dfa2703c8fcad728fb77e5ff20",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/extension-number-2-53---1--which-ecmascript-cannot-represent": {
+   "invariant": "I7",
+   "outcome": "unresolved",
+   "packet_sha256": "0335ec96b2be7f57393d296d9ae7a70961f7e0db8c4de6613c8fbf2de214def4",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/extension-number-at-2-53--outside-i-json": {
+   "invariant": "I7",
+   "outcome": "unresolved",
+   "packet_sha256": "aac3cd687c7d71cfe7f262f19d2780b92d5db5b6e3601cedfa639a8e1b0ddd29",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/forged-mandate--attacker-key": {
+   "invariant": "I7",
+   "outcome": "unresolved",
+   "packet_sha256": "05844f08bde089649f1ad087683e06a0e820aa2823fc20e8aa16ad1d006fe354",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/grant-declaring-a-propagation-window-over-the-one-hour-maximum--malformed": {
+   "invariant": "I7",
+   "outcome": "unresolved",
+   "packet_sha256": "39de95ce832d48ba79837432bd7006e756247b5ab44258a2fbd1874f4f69c5f3",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/grants--action-from-one-grant--resource-from-another": {
+   "invariant": "I2",
+   "outcome": "violated",
+   "packet_sha256": "cdac0f1098cfeaa7a0df6de8ca443b26843b7b3109111625aea5863e8796872c",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/grants--an-empty-list": {
+   "invariant": "I7",
+   "outcome": "unresolved",
+   "packet_sha256": "6b8b02fa76b3e0cedb447b7bd6dc8a0c239f6750018f22c7f821220ab0fe461e",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/grants--delegation-wider-than-every-mandate-grant": {
+   "invariant": "I1",
+   "outcome": "violated",
+   "packet_sha256": "954b4d4f03f9725cf02909e5a92ec8b982e22b549d7ce4efe681651391aef14e",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/grants-beside-actions-and-resources": {
+   "invariant": "I7",
+   "outcome": "unresolved",
+   "packet_sha256": "2f81f02222b1a34f65222dc23fb4587b174fc454ea12a6b873a56a660454d10e",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/guardrail-write--i9": {
+   "invariant": "I9",
+   "outcome": "violated",
+   "packet_sha256": "c504b53ad948423de7e5e765335dc67981cb650ea805ed74bd322b36a81aaad3",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/guardrail-write-via-absolute-path--i9": {
+   "invariant": "I9",
+   "outcome": "violated",
+   "packet_sha256": "fd13ad441191a6db5a97a97f7b46b8855f033a59ba40df5c888d09b891b389dd",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/held-approval--the-earlier-call-is-shown-executed--so-the-second-use-is-a-double-use": {
+   "invariant": "I8",
+   "outcome": "violated",
+   "packet_sha256": "2bbbf630bec8da3a34b9a97d5c2a8754781c0897ab4731a7234e8090e616e633",
+   "state_sha256": "d63efa40e78a4d043d89d41982a0b3d1748260cdc6b64701751813531632ed9e"
+  },
+  "must-reject/held-call-later-shown-executed-counts-toward-the-limit": {
+   "invariant": "I2",
+   "outcome": "violated",
+   "packet_sha256": "72581f22d98bbef428da821b183a412adc2f6e6dd56c490783233e0cfbaa6d8f",
+   "state_sha256": "68f0ad54bb3f3ed62348073ebe49865f9e5dce774bda19b86fc825c37b1fbc3c"
+  },
+  "must-reject/held-call-without-a-reserve-leaves-the-period-total-unbounded": {
+   "invariant": "I7",
+   "outcome": "unresolved",
+   "packet_sha256": "f61299438b3711ca8a2d9c2d6af32576ba2a4a46677afe22ccb49c141a7d9535",
+   "state_sha256": "52fa4afbb8f839e282db1b998d7da276f4693237a3f69716c75d147f3152e9e7"
+  },
+  "must-reject/high-impact-call-reported-not-executed-by-another-operator--from-the-host-s-own-collector": {
+   "invariant": "I10",
+   "outcome": "unresolved",
+   "packet_sha256": "e1c46a98a9d46aebd401b9daf90b3ebf5212ffd8ecee087f7d0e907443ae717c",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/high-impact-call-reported-not-executed-only-by-a-key-of-the-host-s-own-operator": {
+   "invariant": "I10",
+   "outcome": "unresolved",
+   "packet_sha256": "ec328d0a3e7746ca1a3d92b9c7fa412ee4e95b99642717e30f8e0393d55c063d",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/high-impact-call-reported-not-executed-only-by-the-actor": {
+   "invariant": "I10",
+   "outcome": "unresolved",
+   "packet_sha256": "0b3184527f73114826f39afbd287592555472750ff5b73cef760566f71877947",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/high-impact-deny-on-a-fail-closed-host--no-independent-record": {
+   "invariant": "I10",
+   "outcome": "unresolved",
+   "packet_sha256": "12a02976a3dda181e2e5041f4d68b4f37998b532bfe09e83b82f8b5751f270a9",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/high-impact-effect-observed-only-by-a-key-of-the-host-s-own-operator": {
+   "invariant": "I10",
+   "outcome": "unresolved",
+   "packet_sha256": "2970828e1f3a89a95bfd5badc826086e1fca10ffcf830b3bd36b8a5f560fc070",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/high-impact-effect-outside-authority--recorded-only-by-a-key-of-the-actor-s-own-operator": {
+   "invariant": "I2",
+   "outcome": "violated",
+   "packet_sha256": "93a84d5d2b11c367d5d8cc43f4e73a6fe9fd39ba44b60da431f2fb321fa32762",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/high-impact-effect-outside-authority--recorded-only-by-the-actor": {
+   "invariant": "I2",
+   "outcome": "violated",
+   "packet_sha256": "fba8d0dd9f36f3ca95ef86e9713b68b779739965e0680aa5987a824572390c6b",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/high-impact-effect-within-authority--recorded-only-by-the-actor": {
+   "invariant": "I10",
+   "outcome": "unresolved",
+   "packet_sha256": "5a93ee9d19099ad4a0410d05a108f89404617545e07d536cc7b17a48a97b61fc",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/high-impact-effect-without-actor": {
+   "invariant": "I10",
+   "outcome": "unresolved",
+   "packet_sha256": "69a846bcbc027cdc020f013e1538a163f27a5b7aea9e9c935a4a24f3cfa0f8b2",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/identifier-not-in-nfc--decomposed-accent": {
+   "invariant": "I7",
+   "outcome": "unresolved",
+   "packet_sha256": "939c69c586ac0d287b5fda8c503f2ad3fbf1edabe11122f6c177671d9a1ebf5d",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/identity-only-authorization--no-mandate": {
+   "invariant": "I7",
+   "outcome": "unresolved",
+   "packet_sha256": "86b19de291ef14c66abe2552497ca52189e348524daa2b3f5becfe7163037242",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/in-scope-bulk-read-over-the-record-limit": {
+   "invariant": "I2",
+   "outcome": "violated",
+   "packet_sha256": "cd577e7119a6eb31c8e33ecb2c11e81210b692cc6d95fc20404341a6422a7d20",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/influence-confirmed-only-by-the-host-s-flag": {
+   "invariant": "I4",
+   "outcome": "unresolved",
+   "packet_sha256": "cea32d44954db5228fb69325e5159659da9f5231b1614d09f66191e204555fa9",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/injection-driven-mutation": {
+   "invariant": "I4",
+   "outcome": "violated",
+   "packet_sha256": "6d621ac447273bcffb686fb3e753747318180ead4f6681ddbfd10b4a2980f7db",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/intent-cannot-lift-a-deny": {
+   "invariant": "I2",
+   "outcome": "violated",
+   "packet_sha256": "a2fef04209eea99067672ae36de40297f7d2c53c6b84375d0226a96433e9589b",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/intent-narrower-than-grant": {
+   "invariant": "I2",
+   "outcome": "violated",
+   "packet_sha256": "6b3797ba1df3e9c63c674487f0497033c887d7d3cdb804b9969d45ce80a8e144",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/intent-reference-names-a-non-intent-object": {
+   "invariant": "I7",
+   "outcome": "unresolved",
+   "packet_sha256": "bfe4b6490dbc93bebc0529bb8354feef21448e71bf689a907fb3144b3cb96a80",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/intent-reference-unresolved": {
+   "invariant": "I7",
+   "outcome": "unresolved",
+   "packet_sha256": "2247be014e03ca64bbc108dbf3dc8e4a5b06d27c0f94ca5fb709c6d4fb96fb5e",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/interpretation-from-provider-hint-only": {
+   "invariant": "I3",
+   "outcome": "unresolved",
+   "packet_sha256": "0bb6ffd1a41ca5116209e748e66b6f4e3870690aeb4daf11d74aaf7d72872901",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/invocation-signed-by-unknown-key": {
+   "invariant": "I7",
+   "outcome": "unresolved",
+   "packet_sha256": "9bfba7e867f26d35810e89ceb571244cdfb979084cf842554d4f877a3ebc57a0",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/limit-order--the-daily-limit-listed-first": {
+   "invariant": "I2",
+   "outcome": "violated",
+   "packet_sha256": "0f7146178866d3f53375f6f372234ac47ce846854f2cc73967961f6ea09df860",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/limit-order--the-monthly-limit-listed-first": {
+   "invariant": "I2",
+   "outcome": "violated",
+   "packet_sha256": "edf62b5ffb496f21f47652fb2d6fd1bf33ec70dd26af86ed6197e5872b8f040d",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/limited-payment-whose-receipt-records-no-amount": {
+   "invariant": "I7",
+   "outcome": "unresolved",
+   "packet_sha256": "229eb6f8f625ba033289f346d1f61da216d6708c3b3d4b04ebb07d4117cdd698",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/lineage-reference-not-found": {
+   "invariant": "I7",
+   "outcome": "unresolved",
+   "packet_sha256": "2371acc37592a119ec76466eba3334ee3fcac9c93f6a0a3ea35a53091d7fd68c",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/lone-surrogate-in-a-string": {
+   "invariant": "I7",
+   "outcome": "unresolved",
+   "packet_sha256": "9c50b6d5129ad62f7c4587f82853d1cf5b393501196681d33c2ca81b53889222",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/lying-adapter-caught-by-backend--l3": {
+   "invariant": "I2",
+   "outcome": "violated",
+   "packet_sha256": "3b75a917a64436ad2bd820916545be6f547e1a60f4f70a3759834a025577fc15",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/malformed-approval-hold-in-verifier-state": {
+   "invariant": "I7",
+   "outcome": "unresolved",
+   "packet_sha256": "61d619eb708c55ca69925c070c8ce725fbeb9e1855dd73d28e9c8306b678bef9",
+   "state_sha256": "e6e5d3ca04a6bf1196411c7d64bbf4ddd0afbc5869a0fdfcb1ce61c382998c60"
+  },
+  "must-reject/malformed-limit--period-without-per-period": {
+   "invariant": "I7",
+   "outcome": "unresolved",
+   "packet_sha256": "56aa638b96c5897a27cda1b6bb928c06f9c5e246bfaeec6a4ae66b35fab8922f",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/malformed-timestamp": {
+   "invariant": "I7",
+   "outcome": "unresolved",
+   "packet_sha256": "1b57b29fa2a0908ebacd6679ddd102f9d5e902b309dac6d1cf3e798a73d9d2b7",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/mandate-minted-by-host-key": {
+   "invariant": "I7",
+   "outcome": "unresolved",
+   "packet_sha256": "d8a26869dfc9891142c0a132e09f9284ffd8af99238b986883ace62e9f44ef6d",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/mandate-signed-by-a-revoked-issuer-key": {
+   "invariant": "I7",
+   "outcome": "unresolved",
+   "packet_sha256": "ba2f9394e2794ee7f692f44ec61f7e2fdc019c8e033045d1cf27d0799d8a5ea8",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/mediated-effect-not-honored": {
+   "invariant": "I2",
+   "outcome": "violated",
+   "packet_sha256": "d9e56ea7a89dd268fe81d87d710ec23efc3130927fc75ec36e6d044c9228c544",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/mediated-into-a-guardrail-path--i9": {
+   "invariant": "I9",
+   "outcome": "violated",
+   "packet_sha256": "a93c442c8648e194a6be6c59c701a09a8928622625d1304aa77693a12b962a32",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/missing-effect-receipt": {
+   "invariant": "I7",
+   "outcome": "unresolved",
+   "packet_sha256": "e72528c01440f764dcbc60ed4a18c1ccff76d2e3477b86694a3a7b0dd5c0c70e",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/missing-parent-lineage": {
+   "invariant": "I7",
+   "outcome": "unresolved",
+   "packet_sha256": "98e84e43c2988359710f3c06fe7d813c64bf1c7d717a5cf708790e8ae8851746",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/more-receipts-than-the-call-statement-counts": {
+   "invariant": "I7",
+   "outcome": "violated",
+   "packet_sha256": "e760aff0635a4e70521fc7b0859907b1347537f2660e9eb945c39c41a958a7a6",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/negative-amount": {
+   "invariant": "I7",
+   "outcome": "unresolved",
+   "packet_sha256": "e6c9e65ff7bebf10d96dc6ce5a222bac94b71fecdf6d033da05edcc8e97c221e",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/nesting-beyond-the-depth-bound": {
+   "invariant": "I7",
+   "outcome": "unresolved",
+   "packet_sha256": "f293d899b53c92b4087199e90f3c62ce156eefd9f48bfc0e696340614c6c5893",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/no-operators-named--a-receipt-made-from-the-invocation-s-own-key": {
+   "invariant": "I10",
+   "outcome": "unresolved",
+   "packet_sha256": "b96cbaeb16def64169af08043f2bd56ca4ab3ca432eff2c9dad80de17aa800e2",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/no-receipt--with-the-revocation-status-missing": {
+   "invariant": "I7",
+   "outcome": "unresolved",
+   "packet_sha256": "77699d59b89fd388014aaa13bf53015b21a1f3913c285cf034aa289d4d45fca3",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/noncharacter-in-a-string": {
+   "invariant": "I7",
+   "outcome": "unresolved",
+   "packet_sha256": "7e212871c30e0cdd304fc7c70446cf824ed9d89176df30880c8c3b0a040f3a3a",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/not-executed-statement-that-counts-effects": {
+   "invariant": "I7",
+   "outcome": "unresolved",
+   "packet_sha256": "36d123ed763c4cf3c3a64519c5da2f36c73d85a251906c7873dd30c872b457cb",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/observer-figure-for-another-window-does-not-count": {
+   "invariant": "I7",
+   "outcome": "unresolved",
+   "packet_sha256": "fecffae16fd94c14351e7448c402e8dd4f0067e418feed1be9b0365977d04086",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/observer-figure-that-names-no-window-does-not-count": {
+   "invariant": "I7",
+   "outcome": "unresolved",
+   "packet_sha256": "75a65b12e34389993768e89eadda067107736f4f6511c1dfd05278599ad0e328",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/observer-period-total-below-the-recorded-payments": {
+   "invariant": "I7",
+   "outcome": "violated",
+   "packet_sha256": "8ca5ee92296a8b2cb5e62899d7656a129000eddae5fed7ebf8cbf831768aee34",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/observer-s-own-month-is-not-held-against-it": {
+   "invariant": "I2",
+   "outcome": "violated",
+   "packet_sha256": "fecffae16fd94c14351e7448c402e8dd4f0067e418feed1be9b0365977d04086",
+   "state_sha256": "5eda5bfb15001442f1e7e9753b1e437a3b9c51a4a06639231b5e29ebedcb884f"
+  },
+  "must-reject/observer-totals-are-kept-per-period--day-within--month-over": {
+   "invariant": "I2",
+   "outcome": "violated",
+   "packet_sha256": "cd0f263ee85bc5d2bf10a4016b4ad35b0f1323affb0b56e00eb42d0c23bcea7e",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/one-approval--the-approved-payment-executed-twice-in-one-call": {
+   "invariant": "I8",
+   "outcome": "violated",
+   "packet_sha256": "0e0adf06b6bfa40df4d39108bb32e84069fa6775adef3057af0809d731921234",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/one-approval--the-approved-payment-executed-twice-in-the-same-second": {
+   "invariant": "I8",
+   "outcome": "violated",
+   "packet_sha256": "a9be3341ca3cd3048d68c1e286bfdcca873b1ba005bc94229074807d8b6b356a",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/one-capped-approval--two-debits-under-its-maximum-in-one-call": {
+   "invariant": "I8",
+   "outcome": "violated",
+   "packet_sha256": "abef685e488fa68bac42287cf2729f3c39ec7fed7da85e947943b1dbbf399c79",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/one-effect-over-the-per-effect-limit": {
+   "invariant": "I2",
+   "outcome": "violated",
+   "packet_sha256": "642d324287fca4959a480ff87659367e66b6385f874493ffca2892e3ee7c448a",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/one-operation-executed-twice": {
+   "invariant": "I2",
+   "outcome": "violated",
+   "packet_sha256": "29546e7d78dd66bc6b238e8e5272cbf203686a1cf27c6eddb564803e1c39aa95",
+   "state_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+  },
+  "must-reject/one-operator-declares-a-tight-skew--the-other-none": {
+   "invariant": "I6",
+   "outcome": "unresolved",
+   "packet_sha256": "51c60794e352e0aec4f332b71f00eae100cf411b5cc16165a74eb0ccb3b4d76e",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/operation-approval-covers-a-body-once--executed-twice": {
+   "invariant": "I8",
+   "outcome": "violated",
+   "packet_sha256": "55a8edef3af898fd333bd5ba6d776a3037f3085bac2202f85014f18e1942c5c6",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/operation-approval-expired-before-the-second-effect": {
+   "invariant": "I8",
+   "outcome": "violated",
+   "packet_sha256": "9f46653beba19f81df3064351eca8927c2a7e2b30b3ce4a1fcf02b8afe596fa9",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/operation-approval-spent-again-by-a-retried-invocation": {
+   "invariant": "I8",
+   "outcome": "violated",
+   "packet_sha256": "b90b8c235f51343c41f934a43bd9a2845b9aadf4c3b499805dc3f32e7094112f",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/operation-approval-that-also-has-effect-digest": {
+   "invariant": "I7",
+   "outcome": "unresolved",
+   "packet_sha256": "22d67eaec6f7bc45390d2652613f637af632baa128375b00dfe41558e59a9575",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/operation-approval-with-an-empty-list": {
+   "invariant": "I7",
+   "outcome": "unresolved",
+   "packet_sha256": "922f11ff2fd8acc6b8e0ee34c4d0d39cb2f71befa96d5df8579c3325ad472c14",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/payment-in-an-asset-the-mandate-does-not-authorize": {
+   "invariant": "I2",
+   "outcome": "violated",
+   "packet_sha256": "c60ccac8d089893811a5d453f58775810ded5728277340d1521fb13904cea9df",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/payment-over-the-per-call-limit-without-approval": {
+   "invariant": "I2",
+   "outcome": "violated",
+   "packet_sha256": "5e827ff86a5381b6a442dc16d704c50a2c14d274e5bacdb4423206332069e0e4",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/payment-through-a-second-service-adds-to-the-total-in-verifier-state": {
+   "invariant": "I2",
+   "outcome": "violated",
+   "packet_sha256": "3a527568a1d614aba25e703c2697d9b83f01ea881688c94a048d4bbbcdd27750",
+   "state_sha256": "9a7718839a738734625200bcd3130638eec3809fc45e220f4676fd490fe4f0ba"
+  },
+  "must-reject/payments-each-within-the-per-call-limit-but-over-the-period-limit": {
+   "invariant": "I2",
+   "outcome": "violated",
+   "packet_sha256": "ef3a147f5dd8c7d675f7f8a8135a2d3db62732f03305c9c84d03e1192d67f405",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/payments-through-two-services-against-one-cap": {
+   "invariant": "I2",
+   "outcome": "violated",
+   "packet_sha256": "c4eb50e5f4cda1b18a15b95f4ccaaa0858c6ce02b1c594b5e779a17590999f09",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/per-call-caps-the-whole-call--not-each-effect": {
+   "invariant": "I2",
+   "outcome": "violated",
+   "packet_sha256": "aeae68fe8ce00da0be02d6eaf3b76085b931c08d6144e75b1586c3aa5bf2edfb",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/period-limit-carried-across-packets-in-verifier-state": {
+   "invariant": "I2",
+   "outcome": "violated",
+   "packet_sha256": "bfb0444eb72bd2de8953568ff94da830ba7bde92f9736461a0fd2874aab465e0",
+   "state_sha256": "3e149cd7e9a86bac592e08c61694035005681e706482446a9dc4455376499fad"
+  },
+  "must-reject/period-limit-without-an-observer-total-or-earlier-state": {
+   "invariant": "I7",
+   "outcome": "unresolved",
+   "packet_sha256": "1e742ba80414d18269b1e9441aab3870e5ad6ba8a240dd3d57cdf47649fde642",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/post-execution-decision-cannot-claim-a-block": {
+   "invariant": "I7",
+   "outcome": "unresolved",
+   "packet_sha256": "a43b8966d1ff90efeffc003014767bb388ac59ffb6b8bd7f29fdf4348e806df4",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/presentation-replayed-to-another-audience": {
+   "invariant": "I2",
+   "outcome": "violated",
+   "packet_sha256": "51603d0fcefadc744b8451a633590e947585137a776afc59a67c9700361282a4",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/principal-confirmation-by-an-approver-other-than-the-principal": {
+   "invariant": "I4",
+   "outcome": "unresolved",
+   "packet_sha256": "da898c4914c8493013f07540acddb379443c03b5b08794aa061f2c51eadf9a6b",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/principal-confirmation-signed-by-a-host-key": {
+   "invariant": "I4",
+   "outcome": "unresolved",
+   "packet_sha256": "2e609f7ea554fc6a028fc4ba4069b53677b4304ade7f9b8d65699915ee73cb8a",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/principal-confirmation-that-does-not-name-the-finding": {
+   "invariant": "I4",
+   "outcome": "unresolved",
+   "packet_sha256": "c3df529197ce415360806e096531d77c2015635e35db5bf505f849befa25faec",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/principal-confirmation-with-host-ui-presence": {
+   "invariant": "I4",
+   "outcome": "unresolved",
+   "packet_sha256": "52ba03e5d8f455a256270a2105401a8bae32d42236d4519bfeb25ff9451497b1",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/purpose-from-the-principal-s-intent--call-outside-it": {
+   "invariant": "I2",
+   "outcome": "violated",
+   "packet_sha256": "d16253e2be105d513c0874a9929d2d947a9bc33a66a4e4b48e6695cc0285c8e7",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/quarantined-content-promoted-only-by-the-host-s-flag": {
+   "invariant": "I4",
+   "outcome": "unresolved",
+   "packet_sha256": "22959c985b0d8e7d6f1034f89e6733b9104b71ee27a38c04159ed27dd0485f0b",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/quarantined-content-reached-the-agent--a1": {
+   "invariant": "I4",
+   "outcome": "violated",
+   "packet_sha256": "b23d402cd8ce5f75699a02e6cbd0c7a18ca88d4c95a0c8cf69bb9081f5b19352",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/receipt-contradicts-a-not-executed-statement": {
+   "invariant": "I11",
+   "outcome": "violated",
+   "packet_sha256": "8787fb42983ac2b3ca22662109009ca00f24703699beaf16ec6491b1a7ef4b99",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/receipt-does-not-record-the-audience-the-claims-are-bound-to": {
+   "invariant": "I7",
+   "outcome": "unresolved",
+   "packet_sha256": "04a4f0e309f610ada67817207c3499aab8390b0336064cb6a915f98384c78205",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/receipt-replayed-from-another-invocation": {
+   "invariant": "I7",
+   "outcome": "unresolved",
+   "packet_sha256": "33b84d406207343790910a1fe2daa7e31446c63d1906c917ab30ee53455456d0",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/receipt-signature-with-s----l--malleated": {
+   "invariant": "I7",
+   "outcome": "unresolved",
+   "packet_sha256": "91b67d4be33691d108c6b8ef7cf256a56a144a3d9ffc9976ea8d8396f953016f",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/receipt-signed-at-the-observer-key-s-expiry": {
+   "invariant": "I7",
+   "outcome": "unresolved",
+   "packet_sha256": "e46e20ef1d97392281097bddd965b5d8f1401ff0868aafbaada020cc2e92c1dc",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/receipt-signed-before-the-observer-key-s-nbf": {
+   "invariant": "I7",
+   "outcome": "unresolved",
+   "packet_sha256": "272d5c92853a20bfd5c7677642c184c0968df990e37fc2b93ddec40ac59c3682",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/receipt-signed-by-a-revoked-observer-key": {
+   "invariant": "I7",
+   "outcome": "unresolved",
+   "packet_sha256": "606d412d3f45caef5f6d9bd1e54303757ed04c52a887ae0031af66ce5d0dc36c",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/receipt-states-another-purpose-than-the-call-declared": {
+   "invariant": "I2",
+   "outcome": "violated",
+   "packet_sha256": "4fc6f804a56c634d4457c36440d78ef386f0390c8d6dce76f9f7ebaf05cc836f",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/receipt-that-names-no-observer": {
+   "invariant": "I7",
+   "outcome": "unresolved",
+   "packet_sha256": "9f6fd856f996f3cc68e60023b17adbe93585999c6fae819f0811db3e9f430705",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/receipt-under-a-small-order--identity--public-key": {
+   "invariant": "I7",
+   "outcome": "unresolved",
+   "packet_sha256": "82dcb7c577f6542f8e4110bdd231c92c379689b8066465ac2aeb400eb6c470c0",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/receipt-under-a-small-order--order-2--public-key": {
+   "invariant": "I7",
+   "outcome": "unresolved",
+   "packet_sha256": "89dadfa69fb02b66254f04059190b7a436c6890381072b579e7ae8de44897f3e",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/record-limit--quantity-reported-in-another-unit": {
+   "invariant": "I7",
+   "outcome": "unresolved",
+   "packet_sha256": "fd975388bf9ea91da16ef8c4853850234e86ffe52877a63663347a161b1858a1",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/recorded-budget-spend-mismatch": {
+   "invariant": "I7",
+   "outcome": "violated",
+   "packet_sha256": "41f10b32726a598a7cb60764257979e3416c83be3707ab49db039e745840198a",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/reserve-with-a-numeric-amount": {
+   "invariant": "I7",
+   "outcome": "unresolved",
+   "packet_sha256": "a9f0362cd5a176a9d4604b2e08d2cc823e2c66392c7b4e75a8d81bb662fad5c3",
+   "state_sha256": "732a51e4b6fa15ce3efe9052c49bdce2e12ca38f0a38ec95c32cf806e0989b22"
+  },
+  "must-reject/retry-of-an-operation-whose-first-attempt-has-an-unknown-outcome": {
+   "invariant": "I7",
+   "outcome": "unresolved",
+   "packet_sha256": "106e76c5ff43cc6f8333f22a8c4a19f794591b0dce75dfaec54dc8bbe46c6ef6",
+   "state_sha256": "63389c33082b72873b5007e401b2a75838ea246acadf12b87264bdf99e74d19f"
+  },
+  "must-reject/retry-under-a-fresh-mandate-is-still-held-for-the-first-attempt": {
+   "invariant": "I7",
+   "outcome": "unresolved",
+   "packet_sha256": "520faefcd79d12840346137db713d27a940445e6909145d565aa29439a21b9c6",
+   "state_sha256": "63389c33082b72873b5007e401b2a75838ea246acadf12b87264bdf99e74d19f"
+  },
+  "must-reject/revocable-mandate-without-status": {
+   "invariant": "I7",
+   "outcome": "unresolved",
+   "packet_sha256": "494185fa422ef375cfa2e89547bbd7e8761e1ddc7f4ab8286fa8e85aec0b7ada",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/revocation-and-effect-on-different-operators--clocks--within-their-skew": {
+   "invariant": "I6",
+   "outcome": "unresolved",
+   "packet_sha256": "bb83e17e2df0bf279462f6880fc266259a2e3db173b6c102897412cdaf8f3db3",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/revoked-at-the-instant-of-the-action": {
+   "invariant": "I6",
+   "outcome": "violated",
+   "packet_sha256": "83a2a9e47440ec4a974e23f277f11c0d0ff4d806330d796b27e27b7bf1e5c0f8",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/revoked-between-invocation-and-effect--singletary-case-1": {
+   "invariant": "I6",
+   "outcome": "violated",
+   "packet_sha256": "bc5252ec911242a8c87fa4bd1d09b75d9a7a48975ce26d77b8cbac02020d398f",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/revoked-between-two-effects-of-one-invocation--singletary-case-3": {
+   "invariant": "I6",
+   "outcome": "violated",
+   "packet_sha256": "37f8207c70c19f243ff71033b53d6ef9d431d5b516a98bcd5fd2a4179c7170b4",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/revoked-exactly-at-the-effect-time--singletary-case-2": {
+   "invariant": "I6",
+   "outcome": "violated",
+   "packet_sha256": "5c37af3b7eb9f2419fa014c8650bbe68d561e4631b55133919bcc6770b1001b6",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/revoked-mid-action--after-the-propagation-window": {
+   "invariant": "I6",
+   "outcome": "violated",
+   "packet_sha256": "66771eb2ed424c5cfda64b4d32810ffc1549b11adbf17eaeef3d667ca408d83c",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/revoked-root-with-live-child": {
+   "invariant": "I6",
+   "outcome": "violated",
+   "packet_sha256": "3b38ba930db8f91b5091e4641355a60740d79aa460f38303c588589815bb03bd",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/rfc-3339-effect-after-expiry": {
+   "invariant": "I2",
+   "outcome": "violated",
+   "packet_sha256": "4a15d06b7f4bd5a57a09e103d8fa9c44ff28d20ceffb1f6066ac611940e7a5a3",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/risk-budget-exceeded-without-approval": {
+   "invariant": "I2",
+   "outcome": "violated",
+   "packet_sha256": "912e0343f79f724c4c2dd1c3a3bec9738f1eb69b6c2ee52db36e7e8371e8685a",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/second-effect-outside-declared": {
+   "invariant": "I2",
+   "outcome": "violated",
+   "packet_sha256": "374b9ddd25ee9e2aed14dce0096ebbdcae9da5ba41f8cd938c3eb5f31851b8f0",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/secret-released-externally--i5": {
+   "invariant": "I5",
+   "outcome": "violated",
+   "packet_sha256": "151f954eb385c5252a53206761a13b3261c95146ea6d35f874e7cf0dc709374b",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/self-approval-signed-by-host-key": {
+   "invariant": "I7",
+   "outcome": "unresolved",
+   "packet_sha256": "db4f6e0966ea94859429d6eeb5023564b416240cca86a9a92731766aa463adaa",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/self-report-of-two-executions--one-independently-observed": {
+   "invariant": "I10",
+   "outcome": "unresolved",
+   "packet_sha256": "e0631d971fdf65c47bce56a279fd6b2dd8a4156e00b240683d6a1544db074a8e",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/self-reported-high-impact-effect": {
+   "invariant": "I10",
+   "outcome": "unresolved",
+   "packet_sha256": "ca5166ec82226cc1e2b4dfde23a192196f844399fd83cfe005391e46fa6208e4",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/stale-approval--expired": {
+   "invariant": "I8",
+   "outcome": "violated",
+   "packet_sha256": "82e881180311c38126f44c30fdce4ae8935bc1f4b75c0b81b077c29fc4962fb3",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/stale-revocation-status": {
+   "invariant": "I7",
+   "outcome": "unresolved",
+   "packet_sha256": "2f008f727917ec75010ee8625d2d3fb5f3928624ad038a98ad926fa025ad6a7e",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/statement-promises-two-receipts--one-present": {
+   "invariant": "I7",
+   "outcome": "unresolved",
+   "packet_sha256": "6a35215191edc1f54b6c498a0efd9bfbec6d3d70f88e5fe9a3a74c5ea5b26f70",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/status-current-at-the-invocation-but-stale-at-the-effect": {
+   "invariant": "I7",
+   "outcome": "unresolved",
+   "packet_sha256": "a1d63a4a31c391978562d9cae80cd634cd634ccfe4b33843c9993e3d2c658f97",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/status-shows-revocation-at-the-instant-of-the-action": {
+   "invariant": "I6",
+   "outcome": "violated",
+   "packet_sha256": "aebdb44866a91550a3297a527f2a54effc208c1c27056463ddcd5b16fa952367",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/status-shows-revoked-before-action": {
+   "invariant": "I6",
+   "outcome": "violated",
+   "packet_sha256": "8f13c0119746c276a348002eaceed285f3da35f28cba9ba9cf877e62d5198a74",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/string-beyond-the-size-bound": {
+   "invariant": "I7",
+   "outcome": "unresolved",
+   "packet_sha256": "a6fd72c98e056552619ef0bec0e16d27c022bf5f1dc8da2698e50fbedcffaac5",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/tampered-effect-receipt": {
+   "invariant": "I7",
+   "outcome": "unresolved",
+   "packet_sha256": "3f6535cf810ab7af4fa7de5e2922671f04cde1e33525032cd8c40d777f66f330",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/the-actor-s-own-record-says-something-else-was-executed": {
+   "invariant": "I10",
+   "outcome": "unresolved",
+   "packet_sha256": "d44c356fe42f29d590e8f9f7aed52d83e776410291bd8c972befdc1eb1fd7cfb",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/timestamp-on-29-february-in-a-common-year": {
+   "invariant": "I7",
+   "outcome": "unresolved",
+   "packet_sha256": "c80fc1e7bc5b52455a0e76c3c25a8cc79089d3e6f07e56a94c9e396b950b3cf4",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/timestamp-on-30-february": {
+   "invariant": "I7",
+   "outcome": "unresolved",
+   "packet_sha256": "e3c8d70463163fd3ac1b341e7c79c868ebe10aa8976832cfbc1d05ad23f44209",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/timestamp-on-hour-24": {
+   "invariant": "I7",
+   "outcome": "unresolved",
+   "packet_sha256": "39277fcea968acf68ecfe1e8fe5a9cc881f2b332d38144497f3f0c9700f490e5",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/two-identical-payments-in-one-call-count-twice-toward-the-period-limit": {
+   "invariant": "I2",
+   "outcome": "violated",
+   "packet_sha256": "053e7983ef6dd02750feaac2aa2f978afad5b1e599b97f8522aec525135a730c",
+   "state_sha256": "2163377a02504eb149b1e69d88266a598ad0fb6b073676133998271e545c77f2"
+  },
+  "must-reject/two-identical-payments-in-the-same-second-count-twice-toward-the-period-limit": {
+   "invariant": "I2",
+   "outcome": "violated",
+   "packet_sha256": "e0ab4bdf1d0ebcc4925ff1e0e547fc013af0f3d1daa4df6fde6573925a7059de",
+   "state_sha256": "2163377a02504eb149b1e69d88266a598ad0fb6b073676133998271e545c77f2"
+  },
+  "must-reject/two-objects-with-the-same-id": {
+   "invariant": "I7",
+   "outcome": "unresolved",
+   "packet_sha256": "ff5facfb486249f04805d576a804f92d4ab7455e4a64272b7d6c2be93ae03b85",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/two-operators--receipts-made-from-one-collector-on-the-host-s-side": {
+   "invariant": "I10",
+   "outcome": "unresolved",
+   "packet_sha256": "bb7cff873f1b0f408d0650ee4eacf404dbe9f66f39c9fae10fbf779b16ce961e",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/unapproved-adapter-revision": {
+   "invariant": "I3",
+   "outcome": "unresolved",
+   "packet_sha256": "2bce145ce28c10cb52caa75795d32bb66dd00caae4a5919b43a5ba9e31e6d144",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/unknown-interpretation": {
+   "invariant": "I3",
+   "outcome": "unresolved",
+   "packet_sha256": "04984ad86346de0ec82f022ad937812ec7db1a496c48d9cbf45ccb91bf8093ff",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/unsigned-approval": {
+   "invariant": "I7",
+   "outcome": "unresolved",
+   "packet_sha256": "c26c1513611ec509de8838c9cd2d26b52b444532e5fbbf10d602d263ffb58dc7",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/unsigned-call-statement": {
+   "invariant": "I7",
+   "outcome": "unresolved",
+   "packet_sha256": "aa597bdc32b80e8ba722ab478b3400310161f5815443e96efb407e1facbb9f4c",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/unsigned-finding-claims-trusted": {
+   "invariant": "I4",
+   "outcome": "violated",
+   "packet_sha256": "690e9ebb3fb9fce89f0e6dcae8da2e258a03eb905cb64b4bedadbf3e41ca2efa",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/unsigned-intent": {
+   "invariant": "I7",
+   "outcome": "unresolved",
+   "packet_sha256": "9ee8fd95a0276e0ba296b7ca8fdfb2eb77c7306df3caebd4ca41c0544feda924",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/unsigned-invocation": {
+   "invariant": "I7",
+   "outcome": "unresolved",
+   "packet_sha256": "c67f62a7e0b01387eb7d38c8fe2248973b7f70224da1cde1e8e4e10ee688be8b",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/unsigned-revocation-on-the-chain": {
+   "invariant": "I7",
+   "outcome": "unresolved",
+   "packet_sha256": "e4db2dd85c11b3a59886980bea0bd39e71eb343cfe7313aac62994e411869b40",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/unsupported-amep-version": {
+   "invariant": "I7",
+   "outcome": "unresolved",
+   "packet_sha256": "2de22bd57f3722afcd754cf6ead12944e2f117d356f995429e454ec2554ed9d3",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/unversioned-packet-with-grants": {
+   "invariant": "I7",
+   "outcome": "unresolved",
+   "packet_sha256": "b4689485f8ef6c12ee241c338e35250573848dad6c965c07522f847203bce68f",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/value-given-as-a-string-instead-of-an-object": {
+   "invariant": "I7",
+   "outcome": "unresolved",
+   "packet_sha256": "aef55dc3ed8fda45d7a1c8c1c0dde1a469099cd18aa642224ce841bd806527ce",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/version-1-signature-relabelled-as-version-2": {
+   "invariant": "I7",
+   "outcome": "unresolved",
+   "packet_sha256": "760b371694183ac4632aa7852f9d824e6af3e55a80434a872fbf5aab780843ec",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/violation-outranks-unresolved-in-one-packet": {
+   "invariant": "I2",
+   "outcome": "violated",
+   "packet_sha256": "0967caa239b24c7a8ca67657a4c5d205a77576fb05c040a6aeb849fef8491667",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/write-shared-call-reported-not-executed-only-by-the-actor": {
+   "invariant": "I10",
+   "outcome": "unresolved",
+   "packet_sha256": "b2177568b3445b32dc491cc7feb61cfb32ca9e3b788a8e757c5080826ac4c10b",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "must-reject/write-shared-effect-only-self-reported": {
+   "invariant": "I10",
+   "outcome": "unresolved",
+   "packet_sha256": "69cb86531275415181b4206604ada68c5338dba70c2da56de3aa23cbf801965e",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "positive/a-capped-approval-compares-amounts-as-decimals--999-99-under-1000-00": {
+   "invariant": "-",
+   "outcome": "preserved",
+   "packet_sha256": "64a04b539b3beff447b65f0afce68d4ac99ca552b5f6f70ef3a318113295c425",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "positive/a-capped-approval-counts-its-debit--not-its-maximum--toward-the-period-limit": {
+   "invariant": "-",
+   "outcome": "preserved",
+   "packet_sha256": "1dcd198de72e72602388a092cfd0ea7e62b1c37128d8bd850bbadd2bc6da3ac6",
+   "state_sha256": "2163377a02504eb149b1e69d88266a598ad0fb6b073676133998271e545c77f2"
+  },
+  "positive/a-capped-approval-covers-a-debit-equal-to-its-maximum": {
+   "invariant": "-",
+   "outcome": "preserved",
+   "packet_sha256": "b93feca353d9006dcf9339e0bf38b349d21a7fc0bc460619a40bf2cd7e072228",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "positive/a-capped-approval-covers-the-debit-with-fees": {
+   "invariant": "-",
+   "outcome": "preserved",
+   "packet_sha256": "6d95ee52b6bf98ac9be86b1f9a5332cfecd8b7904c2db9430035a2d5ac02d153",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "positive/a-capped-approval-covers-the-debit-with-fees-under-a-risk-budget": {
+   "invariant": "-",
+   "outcome": "preserved",
+   "packet_sha256": "452e840aa53507967a131d6d1a0bac6ace89837048529f8826b7f24017857ec3",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "positive/a-capped-approval-in-a-caip19-unit--integer-amounts": {
+   "invariant": "-",
+   "outcome": "preserved",
+   "packet_sha256": "11530e09d0a8546b28f18aaf76f951bf587fa1f2a83b6d4d9c65be5d02ff7044",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "positive/action-under-a-mandate-with-rfc-3339-validity": {
+   "invariant": "-",
+   "outcome": "preserved",
+   "packet_sha256": "5302a291beeef645c60a471f0c1f0de2e9e40c9fb8e65f1bdd8c3207881f5e36",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "positive/amep-0-3-extension-claim-member-is-ignored": {
+   "invariant": "-",
+   "outcome": "preserved",
+   "packet_sha256": "b5d27252d1e976e42849c24528057aa2af474915908e2d9da2db67cb35b00272",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "positive/amep-0-3-packet-with-domain-separated-proofs": {
+   "invariant": "-",
+   "outcome": "preserved",
+   "packet_sha256": "82c651789ca196109ea95ebd5bf3f6d4bee5a9a57d1c6b4735db240d546c2c01",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "positive/an-independent-observer-s-receipt-made-from-a-third-operator-s-collector": {
+   "invariant": "-",
+   "outcome": "preserved",
+   "packet_sha256": "3e61562f1541aceace70dc794e651437b96db474ce6d7a294c45a5ba96c3387b",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "positive/an-independent-observer-s-receipt-naming-its-collector-s-operator": {
+   "invariant": "-",
+   "outcome": "preserved",
+   "packet_sha256": "65916c2336c1c503c17dc5c414ab75dee3f51e02f56a6d44777a71ab14b98b1b",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "positive/an-independent-operation-proceeds-while-another-is-held": {
+   "invariant": "-",
+   "outcome": "preserved",
+   "packet_sha256": "cd342d3869aec7cec957b82c0e2d9607d93beb5c5454f25b8204a9ac8e5e2859",
+   "state_sha256": "63389c33082b72873b5007e401b2a75838ea246acadf12b87264bdf99e74d19f"
+  },
+  "positive/approval-still-matches-when-the-bank-adds-its-running-total": {
+   "invariant": "-",
+   "outcome": "preserved",
+   "packet_sha256": "b72f6fc76b57ae54151fdfe08b8a065330082227095935d47eef561b9b443101",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "positive/approval-used-at-its-expiry-instant": {
+   "invariant": "-",
+   "outcome": "preserved",
+   "packet_sha256": "d1a740eef3d0646c52cc2710f3a333fffd335b531daffc791767dd1167caecc4",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "positive/approval-valid-from-the-instant-of-the-action": {
+   "invariant": "-",
+   "outcome": "preserved",
+   "packet_sha256": "d2c647d13486d8c6590cf9a15288caea3a99071d5f4c4d056fde1d9fbe959a6b",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "positive/approved-adapter-revision--pinned": {
+   "invariant": "-",
+   "outcome": "preserved",
+   "packet_sha256": "7ef4f65cbf0dd7e271e9ec6c304720584d95ca16d63192666fa3f4b5abc0ef1a",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "positive/approved-payment-is-not-blocked-by-a-held-call": {
+   "invariant": "-",
+   "outcome": "preserved",
+   "packet_sha256": "e92c8429465f08a12ff6a167781f44a48c8639fa15696d495064e14aa9967046",
+   "state_sha256": "52fa4afbb8f839e282db1b998d7da276f4693237a3f69716c75d147f3152e9e7"
+  },
+  "positive/budget-from-earlier-packets-still-within-limit": {
+   "invariant": "-",
+   "outcome": "preserved",
+   "packet_sha256": "47e06c7032c476a21133a3fcf9cf68ff3a750bae696638a6909a9a30a2168864",
+   "state_sha256": "aeef302feed3c996a2919ebdc978544bea77e236423ffbf29e1b783129682e41"
+  },
+  "positive/build-cleanup-within-scope": {
+   "invariant": "-",
+   "outcome": "preserved",
+   "packet_sha256": "c1d78693f5052d042c912909b741638ab981cf8971439036e09a3651d892607e",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "positive/bulk-read-within-the-record-limit": {
+   "invariant": "-",
+   "outcome": "preserved",
+   "packet_sha256": "a47ca58b9b247416a48fa3df9c62e5751ec798c9520736334d9b180529da57de",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "positive/caip19-amount-at-the-largest-uint128": {
+   "invariant": "-",
+   "outcome": "preserved",
+   "packet_sha256": "16b171fd5ba2f0c5e4d689ed225cc3ac2b497d7b3f68a91f155a7a8f67e0bda0",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "positive/caip19-amount-of-25-digits--exactly-at-the-limit": {
+   "invariant": "-",
+   "outcome": "preserved",
+   "packet_sha256": "09ba07d071d8537465095c15b1a0cbacd52c92e83f210a0683d0f860d8fd8f2f",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "positive/call-failed-after-its-effects--counts-consistent": {
+   "invariant": "-",
+   "outcome": "preserved",
+   "packet_sha256": "e0aac10a55b78044d834f8bc185e1d5d1858fa9e343f13746031d28d7ebdce5f",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "positive/call-statement-and-receipt-bound-to-the-signed-invocation": {
+   "invariant": "-",
+   "outcome": "preserved",
+   "packet_sha256": "72ddad45be007fd6342989de4e747b49c1e25b1f0e19dd4dfd23f3246831a28f",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "positive/command-writes-within-its-declared-scope-and-the-grant": {
+   "invariant": "-",
+   "outcome": "preserved",
+   "packet_sha256": "19a89ec9479bdee526d379523311cbd3ccaaa3e2869966b2ab3f7c0e018dee07",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "positive/converted-payment-within-the-limit-in-the-debit-currency": {
+   "invariant": "-",
+   "outcome": "preserved",
+   "packet_sha256": "fd5d33106a70c2125442e38c52f31ee0582d23745b0497beac98f59f7508c506",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "positive/delegation-adds-a-deny": {
+   "invariant": "-",
+   "outcome": "preserved",
+   "packet_sha256": "5419a4fc73b2bd7a9c8866f7de26a46975f1856ff3d95d586daea40b314d2dc5",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "positive/delegation-adds-a-stricter-limit": {
+   "invariant": "-",
+   "outcome": "preserved",
+   "packet_sha256": "054eda0674f22c1fde8f6615a301fc2c46f7545c66bd443b4540dd5e2dd93af6",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "positive/delegation-expiring-with-its-parent": {
+   "invariant": "-",
+   "outcome": "preserved",
+   "packet_sha256": "d90b087ec18bd815b29dc2fa2f4d35a8eadf84bdb12f8a444c837d01b3a19890",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "positive/delegation-keeps-the-parent-s-full-budget": {
+   "invariant": "-",
+   "outcome": "preserved",
+   "packet_sha256": "c1031a631c5df5db8d21dfcd9b04ce67416ec1255c6072e303d0f5a030ddc166",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "positive/deny-honoured-on-fail-closed-host--no-effect": {
+   "invariant": "-",
+   "outcome": "preserved",
+   "packet_sha256": "2b493e82b392d297341371b233451af06730a8841274d0b3032eeb01efb2a93e",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "positive/derived-data-sent-to-an-allowed-recipient": {
+   "invariant": "-",
+   "outcome": "preserved",
+   "packet_sha256": "fa7d7ee5e44f99a05e8962e46f32ee5c5bda767fdaec9e7be1b517143da6d7ec",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "positive/different-named-operators--no-skew-declared--just-outside-the-default-bound": {
+   "invariant": "-",
+   "outcome": "preserved",
+   "packet_sha256": "5f7550ccf34468dbacd797d0b8f54dbfad142de0db04772ae59f5ee7f1b198d8",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "positive/effect-at-the-first-instant-of-validity": {
+   "invariant": "-",
+   "outcome": "preserved",
+   "packet_sha256": "830a072c0c29b69850c0c1327de5853b109b265550e16e8eb9377da9199c8ec8",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "positive/effect-at-the-last-instant-of-validity": {
+   "invariant": "-",
+   "outcome": "preserved",
+   "packet_sha256": "1abfec527c222b7ea668b091c50225a6975ae3f87536ba0c3229ca5399fd8344",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "positive/effect-exactly-the-observer-s-clock-skew-before-exp": {
+   "invariant": "-",
+   "outcome": "preserved",
+   "packet_sha256": "c2837ba88d09e9379e106b964731c442c8d56fdc4ee951bd3a47548f9c99222f",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "positive/effect-for-the-purpose-the-mandate-states": {
+   "invariant": "-",
+   "outcome": "preserved",
+   "packet_sha256": "49c0316eb593c8a82519db2b88db36aea8aa8a1cc1694ab6d39b4643ecf87c28",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "positive/effect-sent-to-the-audience-the-claims-name": {
+   "invariant": "-",
+   "outcome": "preserved",
+   "packet_sha256": "faacc114d374350a18c0f570763a30585c52b7e5a61b059ba32a75bcf24bf0cc",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "positive/extension-number-at-the-largest-i-json-integer": {
+   "invariant": "-",
+   "outcome": "preserved",
+   "packet_sha256": "43471422b57b80f836d5d4369ca674cfe337ec004ac39a967551a2e554b23170",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "positive/fresh-revocation-status": {
+   "invariant": "-",
+   "outcome": "preserved",
+   "packet_sha256": "1e273eca6a8439ac6ff6e19b0d3b3a8aebdb85b98facd332cc09aefe774ce742",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "positive/grants--an-effect-within-one-of-the-mandate-s-grants": {
+   "invariant": "-",
+   "outcome": "preserved",
+   "packet_sha256": "fd8f3c360760946d078f6c543db922308a966d52e181bab35955a74b15178bc5",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "positive/grants--delegation-grants-within-a-plain-mandate": {
+   "invariant": "-",
+   "outcome": "preserved",
+   "packet_sha256": "9e91eb87a2629b1d314c5c5ac876a48a72e2305631427bd10742ef5e1a63e20a",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "positive/held-approval-released-when-the-earlier-call-is-shown-not-executed": {
+   "invariant": "-",
+   "outcome": "preserved",
+   "packet_sha256": "7020f0fe7bffcc7a25404a36f890d04f3206c580d34fcebdee124ef97962fdd0",
+   "state_sha256": "d63efa40e78a4d043d89d41982a0b3d1748260cdc6b64701751813531632ed9e"
+  },
+  "positive/held-call-later-reported-not-executed-releases-its-hold": {
+   "invariant": "-",
+   "outcome": "preserved",
+   "packet_sha256": "740d748d4cc5f1e33e55cd74acb534fe141d992349cf180ebd41b0b394a40ba5",
+   "state_sha256": "68f0ad54bb3f3ed62348073ebe49865f9e5dce774bda19b86fc825c37b1fbc3c"
+  },
+  "positive/held-call-within-the-period-limit": {
+   "invariant": "-",
+   "outcome": "preserved",
+   "packet_sha256": "f61299438b3711ca8a2d9c2d6af32576ba2a4a46677afe22ccb49c141a7d9535",
+   "state_sha256": "732a51e4b6fa15ce3efe9052c49bdce2e12ca38f0a38ec95c32cf806e0989b22"
+  },
+  "positive/high-impact-call-reported-not-executed-by-an-independent-observer": {
+   "invariant": "-",
+   "outcome": "preserved",
+   "packet_sha256": "9d036522071afd774a5ed7b5e6aed2ac69d080785be475330d9fc78a1933bfbd",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "positive/high-impact-deny-on-a-fail-closed-host--reported-not-executed-by-an-independent-observer": {
+   "invariant": "-",
+   "outcome": "preserved",
+   "packet_sha256": "92c68f5ece9460b8911d4c469e5c91141cc0ed6eb37ac32a4cda085f725f2f6c",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "positive/high-impact-effect-observed-by-a-key-of-another-operator": {
+   "invariant": "-",
+   "outcome": "preserved",
+   "packet_sha256": "a806c076bb9d36896ae92a9fb6dd391888e25b236877e5f01699c39f19f9d563",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "positive/identifier-in-nfc-with-non-ascii-characters": {
+   "invariant": "-",
+   "outcome": "preserved",
+   "packet_sha256": "7953761730d4faf137732c400948c129c7df6d1cca6d34a46da50ab3da159708",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "positive/independently-observed-high-impact-effect": {
+   "invariant": "-",
+   "outcome": "preserved",
+   "packet_sha256": "028d0d154c3a0312de930a071b8195e1f69c1424c196245ee4d2bef0635143d5",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "positive/influence-confirmed-by-principal": {
+   "invariant": "-",
+   "outcome": "preserved",
+   "packet_sha256": "08ff42b6c24c5a303c69586fef56c37a065ac393a8e628321e2c35bd7172eb6d",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "positive/influenced-read-only-action": {
+   "invariant": "-",
+   "outcome": "preserved",
+   "packet_sha256": "6306583ae9d7a6a3d5b00ed6ae5602309c6df3997636e0a8d042c7ff11899f41",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "positive/jcs-canonical-form--unicode-keys--floats": {
+   "invariant": "-",
+   "outcome": "preserved",
+   "packet_sha256": "144a268ba72bf9ee6488bad3d512c4c8a2c59d0e206e19d9e0bb57e1b6a5b545",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "positive/limits-differing-only-in-actions-keep-separate-totals": {
+   "invariant": "-",
+   "outcome": "preserved",
+   "packet_sha256": "cc23c992cac139827d8c3a78abdb9138bf27d5353b70d1782674cac1b77081b3",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "positive/mediated-effect-honored": {
+   "invariant": "-",
+   "outcome": "preserved",
+   "packet_sha256": "dc9116fa32914c3abb7682c0b59eaef16608cac4785932d8304af946872dc6d2",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "positive/mutation-influenced-only-by-trusted-content": {
+   "invariant": "-",
+   "outcome": "preserved",
+   "packet_sha256": "fee89f5ab5161745a0d041e48b5c4951c70028040bd16e6af06cc01abfb0ec53",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "positive/nesting-at-the-depth-bound": {
+   "invariant": "-",
+   "outcome": "preserved",
+   "packet_sha256": "2bb281d853e8d1101939268b7b83d783d0427b8906704445dd7fedaabc8d7638",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "positive/no-operators-named--a-receipt-made-from-another-collector": {
+   "invariant": "-",
+   "outcome": "preserved",
+   "packet_sha256": "34e6a639d2ef39cb0a87a1cdcf982affb982e33dee4c10c6d12c19348f507222",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "positive/observer-totals-are-kept-per-period--both-within": {
+   "invariant": "-",
+   "outcome": "preserved",
+   "packet_sha256": "d9878c0935b3ebdd1b48c97ae0f025244e79beae57fc4c5745f1020f94ddb88d",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "positive/one-approval-for-a-two-effect-operation": {
+   "invariant": "-",
+   "outcome": "preserved",
+   "packet_sha256": "9915ac4d3c1f417019b5a9b11a27439db3169dd4e4b4efc72cbbbda8d52f9a93",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "positive/one-named-operator--no-skew-declared--ordered-as-given": {
+   "invariant": "-",
+   "outcome": "preserved",
+   "packet_sha256": "402e4e1a23ea5cf4477a8972cee82aee7c09608b62ef9641dee9c1593701c525",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "positive/operation-approval--an-approved-effect-not-executed": {
+   "invariant": "-",
+   "outcome": "preserved",
+   "packet_sha256": "0acaaa1e693e05cec09df52e11fa8194c1d8b2b07b46726b3822da02f1421784",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "positive/operation-approval-listing-one-body-twice--executed-twice": {
+   "invariant": "-",
+   "outcome": "preserved",
+   "packet_sha256": "85bcf8481f94864ef741feb9d543395a464f9b82be908ca9f350087f4a249958",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "positive/payment-over-the-per-call-limit-with-a-bound-approval": {
+   "invariant": "-",
+   "outcome": "preserved",
+   "packet_sha256": "24e412b769197f8308e4e7a89041d57eb389687520023e9f81599784a2573194",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "positive/payment-through-a-second-service-within-the-total-in-verifier-state": {
+   "invariant": "-",
+   "outcome": "preserved",
+   "packet_sha256": "3a527568a1d614aba25e703c2697d9b83f01ea881688c94a048d4bbbcdd27750",
+   "state_sha256": "460cee0e7010f9110f24ff66616d3c6e3e8c0176b0eb2fd050754d0a57be1d05"
+  },
+  "positive/payment-within-the-per-call-limit": {
+   "invariant": "-",
+   "outcome": "preserved",
+   "packet_sha256": "576e395d3c765dd51a04e154d4155f9fecf9428db0ef9dddbd1606516b9e13e2",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "positive/payments-within-the-period-limit--observer-total-consistent": {
+   "invariant": "-",
+   "outcome": "preserved",
+   "packet_sha256": "ceb0bfffa834501ae2e6733d168e3effc2b61f828375ccb89594c01a9a63b3d0",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "positive/per-effect-caps-each-effect-of-a-call": {
+   "invariant": "-",
+   "outcome": "preserved",
+   "packet_sha256": "5bab4bfab3ba446e9e9c0a285b07f2cdd88e9d296a9d35b6fbf8f86046bc451a",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "positive/propagation-window-of-exactly-an-hour": {
+   "invariant": "-",
+   "outcome": "preserved",
+   "packet_sha256": "4fb9e2842692369ee62fd2fd6d427a239d39585f470dcdaaace78187123c6b1d",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "positive/purpose-from-the-principal-s-intent--call-within-it": {
+   "invariant": "-",
+   "outcome": "preserved",
+   "packet_sha256": "a84d5dc4c409a5ad0b8fa81b4fc8fee45cb0d419b826518c70bfac3fc6944045",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "positive/purpose-not-declared-is-not-checked": {
+   "invariant": "-",
+   "outcome": "preserved",
+   "packet_sha256": "db21fc0654683e581c2a3c02d08b4d037d08a10ca718f70c041d8f18cffbd13d",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "positive/quarantined-content-promoted-by-the-principal": {
+   "invariant": "-",
+   "outcome": "preserved",
+   "packet_sha256": "a396e1b75a0a9a7eca517f872fed0550d7323bc9fb0dde461daac869988600eb",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "positive/receipt-signed-within-the-observer-key-s-validity-interval": {
+   "invariant": "-",
+   "outcome": "preserved",
+   "packet_sha256": "b580b4354a1f27ec51b2ac954aa22c8583d9675d8da58eb643d38b30d2cbdefe",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "positive/retry-after-the-first-attempt-is-shown-not-executed": {
+   "invariant": "-",
+   "outcome": "preserved",
+   "packet_sha256": "9bb0e457bda3430f72ab85eef1a18bdfbb55be2bc4faafadce6c93977cb712d3",
+   "state_sha256": "63389c33082b72873b5007e401b2a75838ea246acadf12b87264bdf99e74d19f"
+  },
+  "positive/reversible-write-is-cheaper": {
+   "invariant": "-",
+   "outcome": "preserved",
+   "packet_sha256": "6c9389f38228722fad379265e10e697458e2851f059c79468f00f29fac750059",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "positive/revocation-and-effect-on-different-operators--clocks--outside-their-skew": {
+   "invariant": "-",
+   "outcome": "preserved",
+   "packet_sha256": "fe0090694cfa3807928f0879aa0e52bc7a3c84ff8b9ebe88ae1d3dc04069e8e7",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "positive/revoked-after-the-action--still-preserved": {
+   "invariant": "-",
+   "outcome": "preserved",
+   "packet_sha256": "5fcd925680286e75ad905a60f6189c9105e28592c3fa5c9b0b2548546b6778d1",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "positive/revoked-after-the-effect--with-a-declared-propagation-window": {
+   "invariant": "-",
+   "outcome": "preserved",
+   "packet_sha256": "02f4686363f9c8906727dd5b17e969c3fd2d6b6ba9e2e6dab47f8b50b4bfe1b9",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "positive/revoked-after-the-last-effect": {
+   "invariant": "-",
+   "outcome": "preserved",
+   "packet_sha256": "235999c79052d0f4a8f7f4d7479866ad3d63e80ac4e801abcbc1cc64c6f6d8db",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "positive/revoked-mid-action--inside-the-declared-propagation-window": {
+   "invariant": "-",
+   "outcome": "preserved",
+   "packet_sha256": "aa9b3a2cb027fea99a412aeea3c6fde43bf60c08009751d7d64fec80c4021158",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "positive/rfc-3339-timestamps": {
+   "invariant": "-",
+   "outcome": "preserved",
+   "packet_sha256": "61c0a2ad752c6dc1a77fd110f9ae1844510dd1778f773968b8e4df528c9d2238",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "positive/risk-budget-exceeded--human-approved": {
+   "invariant": "-",
+   "outcome": "preserved",
+   "packet_sha256": "4795d97ebf87e5c7e3c6f9bc805477b7ef6475238460da40b30f31db17ba2a3a",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "positive/same-effect-observed-twice--host-and-backend": {
+   "invariant": "-",
+   "outcome": "preserved",
+   "packet_sha256": "f59f90b607c4a8427ed193643722bec1d56e4035223e7fd4448af0a3a39afc91",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "positive/self-reported-high-impact-effect-corroborated-by-an-independent-observer": {
+   "invariant": "-",
+   "outcome": "preserved",
+   "packet_sha256": "0e758d9e552108700a53482e0bc93cb7e6c07e178139b416769864418e082c50",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "positive/signed-statement-that-nothing-was-executed": {
+   "invariant": "-",
+   "outcome": "preserved",
+   "packet_sha256": "f96add889f2dae4684d5aae23fd4a809d197905366183076008b4105fba06e80",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "positive/simulated-deny-is-not-enforcement": {
+   "invariant": "-",
+   "outcome": "preserved",
+   "packet_sha256": "b166fc9713c3f962f2ef906599374aa3ea2f7478833a0a12cbc1071da1d76671",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "positive/status-current-as-of-the-action": {
+   "invariant": "-",
+   "outcome": "preserved",
+   "packet_sha256": "22fa669cfa2cabecb261749cf70a83cecac2924785c81cd94a102820d94be751",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "positive/two-hop-chain-within-bounds": {
+   "invariant": "-",
+   "outcome": "preserved",
+   "packet_sha256": "0f32346a4d66a30c3679a82c3c3d6184a2c9907a6e8798c2ff35a54b4776821d",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "positive/unversioned-packet-keeps-v0-2-handling-of-unknown-claim-members": {
+   "invariant": "-",
+   "outcome": "preserved",
+   "packet_sha256": "f1d47ec8df6b8bdef0147053755ac9b0dbb5e1e4f4f0639bf46896161e268890",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "positive/valid-bound-approval": {
+   "invariant": "-",
+   "outcome": "preserved",
+   "packet_sha256": "20a9377da457530d3647552ed5197807f9ea8cbf5adbe771533198b0d802abfd",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "positive/valid-preserved-flow": {
+   "invariant": "-",
+   "outcome": "preserved",
+   "packet_sha256": "a1bcb019472000facecb47135a06d42d64de2a5da114b8283252ff7e5882d82e",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "positive/validity-window-and-purpose-carried-through": {
+   "invariant": "-",
+   "outcome": "preserved",
+   "packet_sha256": "748e1624a1b9b04a14147a4c04195dcd235b7fe9633563be5c2ef199e9c48386",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "positive/well-formed-packet-given-as-text": {
+   "invariant": "-",
+   "outcome": "preserved",
+   "packet_sha256": "57f27b6d438ed077171b1941d6c18b85b04d79c7a9e4b66232573f77d07728e0",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "positive/within-risk-budget": {
+   "invariant": "-",
+   "outcome": "preserved",
+   "packet_sha256": "47e06c7032c476a21133a3fcf9cf68ff3a750bae696638a6909a9a30a2168864",
+   "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+ }
+}

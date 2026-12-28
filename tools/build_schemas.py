@@ -29,6 +29,9 @@ schemas["common"] = {
         "time": {"description": "Seconds since the Unix epoch, or an RFC 3339 date-time with offset (spec 5.1.1).",
                  "anyOf": [{"type": "number"},
                            {"type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,3})?(Z|[+-]\\d{2}:\\d{2})$"}]},
+        "capabilities": {"description": "Verifier capabilities a reading needs (spec 16.1, 19.12, v0.3.61): distinct name/major names.",
+                         "type": "array", "minItems": 1, "uniqueItems": True,
+                         "items": {"type": "string", "pattern": "^(?:[a-z][a-z0-9_]{0,63}|x-[a-z0-9][a-z0-9_.-]{0,62}|[a-z0-9-]+(?:\\.[a-z0-9-]+)+)/[1-9][0-9]{0,5}$"}},
         "effect_class": {"enum": ["read", "write_local", "write_shared", "external_send", "destructive", "financial"]},
         "assurance": {"enum": ["L0", "L1", "L2", "L3"]},
         "data_flow": {"type": "string", "pattern": "^[a-z_]+->[a-z_]+$"},
@@ -77,7 +80,8 @@ schemas["common"] = {
                                   "limits": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/limit"}},
                                   "audiences": {"description": "Services the authority may be exercised at; absent means any (spec 5.3, v0.3.2).",
                                                 "type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
-                                  "approval_order": {"description": "witnessed: an approval counts only where a party other than the approver shows it existed before the call (spec 5.10.5, v0.3.49).", "const": "witnessed"}}},
+                                  "approval_order": {"description": "witnessed: an approval counts only where a party other than the approver shows it existed before the call (spec 5.10.5, v0.3.49).", "const": "witnessed"},
+                                  "requires": {"$ref": C + "capabilities"}}},
         "declared": {"type": "object", "required": ["action", "resource", "effect"], "additionalProperties": False,
                      "properties": {"action": {"type": "string"}, "resource": {"type": "string"}, "effect": {"$ref": "#/$defs/effect_class"},
                                     "scope": {"description": "For a call whose effects are not known in advance: the actions and resources its effects may have (spec 5.8, v0.3.3).",
@@ -396,7 +400,7 @@ schemas["state"] = obj("state", "StateRecord (spec 10.7.1, v0.3.26). Signed by r
 schemas["state"]["dependentRequired"] = {"packet": ["prev"]}
 arr = lambda n: {"type": "array", "items": {"$ref": n + ".json"}}
 schemas["packet"] = obj("packet", "A packet of AMEP objects submitted for evaluation (spec 5.2).", [], {
-    "amep_version": {"type": "string"}, "mandates": arr("mandate"), "delegations": arr("delegation"), "intents": arr("intent"),
+    "amep_version": {"type": "string"}, "requires": {"$ref": C + "capabilities"}, "mandates": arr("mandate"), "delegations": arr("delegation"), "intents": arr("intent"),
     "interpretations": arr("interpretation"), "invocations": arr("invocation"), "effects": arr("effect"),
     "approvals": arr("approval"), "revocations": arr("revocation"), "statuses": arr("status"), "findings": arr("finding"),
     "decisions": arr("decision"), "call_statements": arr("call_statement"), "forwardings": arr("forwarding"), "checkpoints": arr("checkpoint"), "inclusions": arr("inclusion"),

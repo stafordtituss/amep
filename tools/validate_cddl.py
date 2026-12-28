@@ -39,6 +39,11 @@ def find_tool():
     return found
 
 
+# Invalid only by a rule CDDL has no operator for: distinct entries of an array (requires, spec 16.1, v0.3.61). The JSON
+# Schema (uniqueItems) and both verifiers refuse it; the CDDL check accepts either answer.
+CDDL_CANNOT_SAY = {"must-reject/requires--that-names-a-capability-twice.json"}
+
+
 def valid(tool, schema, instance) -> tuple[bool, str]:
     r = subprocess.run([tool, schema, "validate", instance], capture_output=True, text=True, encoding="utf-8")
     return r.returncode == 0, (r.stdout + r.stderr).strip()
@@ -72,7 +77,7 @@ def main():
                     json.dump(json_number_model(doc["packet"]), out, ensure_ascii=False)
                 ok, msg = valid(tool, SCHEMA, packet)
                 if name in EXPECTED_INVALID:
-                    if ok:
+                    if ok and name not in CDDL_CANNOT_SAY:
                         bad += 1; print(f"{name}: expected CDDL errors, found none")
                 elif not ok:
                     bad += 1; print(f"{name}: {msg[:400]}")

@@ -4,7 +4,7 @@
 // of the record, which is deterministic: two conforming verifiers produce the same bytes.
 // Carried as an in-toto Statement v1 and signed in a DSSE envelope.
 import { createHash, createPublicKey, sign as edSign, verify as edVerify } from "node:crypto";
-import { canon, verdict, ed25519StrictOk, parseStrict } from "./core.mjs";
+import { CAPABILITIES, canon, verdict, ed25519StrictOk, parseStrict } from "./core.mjs";
 
 export const PREDICATE_TYPE = "https://github.com/stafordtituss/amep/verdict/v0.3";
 export const STATEMENT_TYPE = "https://in-toto.io/Statement/v1";
@@ -26,6 +26,8 @@ export function verdictRecord(packetBytes, keys, results, verifier) {
   const rec = {
     packet: { sha256: sha256(packetBytes) },
     keyset: { sha256: sha256(Buffer.from(canon(keys), "utf8")) },
+    // spec 10.8 (v0.3.61): a relying party can check afterwards that the verifier implemented what the packet uses
+    capabilities: [...CAPABILITIES].sort(),
     verdict: { outcome: v.outcome, invariant: v.invariant, blame: v.blame ?? null, gaps: [...(v.gaps ?? [])],
       ...(v.blame_ref && v.blame_ref.length ? { blame_ref: [...v.blame_ref] } : {}) },
     results: results.map(resultOf),
@@ -84,7 +86,9 @@ export function svrStatement(packetBytes, keys, results, verifierId, timeCreated
     predicate: {
       verifier: { id: verifierId, policies: [
         { name: "amep-keyset", digest: { sha256: sha256(Buffer.from(canon(keys), "utf8")) } },
-        { name: `amep-${SPEC_VERSION}`, uri: RULES_URI }] },
+        { name: `amep-${SPEC_VERSION}`, uri: RULES_URI },
+        // spec 10.8 (v0.3.61): the capabilities applied, by the SHA-256 of the JCS form of their sorted list
+        { name: "amep-capabilities", digest: { sha256: sha256(Buffer.from(canon([...CAPABILITIES].sort()), "utf8")) } }] },
       timeCreated, properties: passed ? [SVR_PRESERVED] : [] } };
 }
 

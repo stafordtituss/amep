@@ -16,6 +16,42 @@
     "keyset": {
       "sha256": "4ba67740384bb8b49293f779b7d8be8abd9b7f62520f6fd2607528c0e17a346a"
     },
+    "capabilities": [
+      "actor_proof/1",
+      "approval_args/1",
+      "approval_lifecycle/1",
+      "approval_order/1",
+      "approval_spend/1",
+      "attenuation/1",
+      "attested_independence/1",
+      "bound_decisions/1",
+      "call_order/1",
+      "carried_state/1",
+      "class_floors/1",
+      "closure_window/1",
+      "controllers/1",
+      "core/1",
+      "core/2",
+      "effect_closure/1",
+      "forwarding/1",
+      "integrity_lineage/1",
+      "issuance_policy/1",
+      "middle_hop/1",
+      "named_time_bounds/1",
+      "payee_binding/1",
+      "proof_of_existence/1",
+      "requested_value/1",
+      "requires/1",
+      "resolved_names/1",
+      "results_received/1",
+      "retention/1",
+      "revocation_log/1",
+      "revocation_standing/1",
+      "root_standing/1",
+      "running_total/1",
+      "status_source/1",
+      "time_evidence/1"
+    ],
     "verdict": {
       "outcome": "violated",
       "invariant": "I2",
@@ -61,7 +97,7 @@
     ],
     "verifier": {
       "name": "amep-protocol",
-      "version": "0.3.9"
+      "version": "0.3.10"
     }
   }
 }

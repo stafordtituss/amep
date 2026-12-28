@@ -31,6 +31,7 @@ amep-packet = {
   ? reviews: [* review]                        ; spec 5.4.1 (v0.3.51)
   ? attenuations: [* attenuation]              ; spec 5.12.13 (v0.3.53)
   ? pinned_adapters: { * tstr => tstr }         ; adapter id => approved version
+  ? requires: capabilities                     ; spec 16.1 (v0.3.61): verifier capabilities the reading needs
   * extension-key => any
 }
 
@@ -43,6 +44,8 @@ assurance = "L0" / "L1" / "L2" / "L3"
 data-flow = tstr .regexp "[a-z_]+->[a-z_]+"     ; data_class->recipient_class
 extension-key = tstr .regexp "x-.*|.*\\..*"      ; x- prefix or reverse-DNS (spec 16)
 proof = { alg: "Ed25519" / "ES256", kid: tstr, sig: tstr, ? timestamp_token: tstr, ? v: 1 / 2 }   ; v 2: domain-separated (spec 12.2)
+; spec 16.1 and 19.12 (v0.3.61): name/major; distinct entries (CDDL can't say so; the verifiers and the JSON Schema do)
+capabilities = [+ tstr .regexp "([a-z][a-z0-9_]{0,63}|x-[a-z0-9][a-z0-9_.-]{0,62}|[a-z0-9-]+(\\.[a-z0-9-]+)+)/[1-9][0-9]{0,5}"]
 
 ; exact decimal string and unit of a quantity (spec 5.9.2, AMEP 0.3)
 amount = tstr .regexp "(0|[1-9][0-9]{0,38})(\\.[0-9]{1,18})?"
@@ -77,6 +80,7 @@ claims = {
   ? limits: [+ limit]                          ; quantity limits (spec 7.6)
   ? audiences: [+ tstr .size (1..256)]         ; services the authority may be exercised at (spec 5.3; v0.3.2)
   ? approval_order: "witnessed"                ; v0.3.49: an approval's order shown by a party other than its approver (spec 5.10.5)
+  ? requires: capabilities                     ; v0.3.61: signed verifier capabilities the packet's reading needs (spec 16.1)
   * extension-key => any
 }
 

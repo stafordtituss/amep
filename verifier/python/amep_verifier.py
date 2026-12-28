@@ -4665,6 +4665,66 @@ def vectors():
     add("attenuation: the cut between the call and its effect", ("violated", "I6"), lambda p, *a: a_case(p, cut_t=10.5),
         facts={"blame": "server"})
 
+    # Required capabilities (spec 16.1, v0.3.61), interop/required-capabilities R01 to R18, committed first. A packet names the
+    # verifier capabilities its reading needs in `requires`, or a grant in its signed claims; a verifier that lacks one gives no
+    # verdict. From Sokos Lee's X06 (#238, #279): in an unversioned packet an unknown claim member is ignored.
+    def rq_v03(p):
+        p["amep_version"] = "0.3"
+        for kind, s in (("mandates", I), ("delegations", I), ("interpretations", H), ("invocations", H), ("effects", O), ("approvals", I)):
+            p[kind] = [s.sign(o, v=2) for o in p.get(kind, [])]
+
+    def rq(versioned=True, **top):
+        def mutate(p, I, H, O, X, extra=None):
+            if extra:
+                extra(p)
+            p.update(top)
+            if versioned:
+                rq_v03(p)
+        return mutate
+
+    def rq_claims(which, **kw):
+        return lambda p: p.update({which: [I.sign({**p[which][0], "claims": {**p[which][0]["claims"], **kw}})]})
+
+    def rq_with(extra, versioned=True, **top):
+        m = rq(versioned, **top)
+        return lambda p, I, H, O, X: m(p, I, H, O, X, extra)
+
+    def rq_missing(*caps):
+        return {"gaps": [{"need": "verifier_support", "ref": c, "cause": "capability_missing"} for c in caps]}
+
+    def rq_approved(p):
+        p["approvals"] = [I.sign({"id": "ap-1", "kind": "approval", "effect_digest": approval_digest(p["effects"][0]["executed"]),
+                                  "presence": "webauthn", "expiry": 50})]
+        p["invocations"] = [H.sign({**p["invocations"][0], "approval_ref": "ap-1"})]
+
+    def rq_retarget(p):
+        p["effects"] = [O.sign({**p["effects"][0], "executed": {**p["effects"][0]["executed"], "resource": "repo:app/.env"}})]
+    rq_wfp = {"gaps": [{"need": "well_formed_packet", "ref": "-"}]}
+    add("requires: a capability the verifier implements", ("preserved", "-"), rq(requires=["approval_args/1"]))
+    add("requires: a capability no verifier implements", ("unresolved", "I7"), rq(requires=["example_future/1"]), facts=rq_missing("example_future/1"))
+    add("requires: a missing capability gives no verdict, not even a violation", ("unresolved", "I7"),
+        rq_with(rq_retarget, requires=["example_future/1"]), facts=rq_missing("example_future/1"))
+    add("requires: in an unversioned packet", ("unresolved", "I7"), rq(False, requires=["example_future/1"]), facts=rq_missing("example_future/1"))
+    add("requires: makes an unversioned packet strict about unknown claim members", ("unresolved", "I7"),
+        rq_with(rq_claims("delegations", max_recipients=3), False, requires=["core/2"]), facts={"gaps": [{"need": "verifier_support", "ref": "d-1"}]})
+    add("requires: an implemented capability in an unversioned packet", ("preserved", "-"), rq(False, requires=["core/2"]))
+    add("requires: that is not an array", ("unresolved", "I7"), rq(requires="approval_args/1"), facts=rq_wfp)
+    add("requires: that is empty", ("unresolved", "I7"), rq(requires=[]), facts=rq_wfp)
+    add("requires: that names a capability twice", ("unresolved", "I7"), rq(requires=["core/2", "core/2"]), facts=rq_wfp)
+    add("requires: a name without a version", ("unresolved", "I7"), rq(requires=["approval_args"]), facts=rq_wfp)
+    add("requires: signed in the mandate's claims", ("unresolved", "I7"), rq_with(rq_claims("mandates", requires=["example_future/1"])),
+        facts=rq_missing("example_future/1"))
+    add("requires: signed in a delegation's claims, and implemented", ("preserved", "-"), rq_with(rq_claims("delegations", requires=["approval_args/1"])))
+    add("requires: signed in a grant of an unversioned packet", ("unresolved", "I7"),
+        rq_with(rq_claims("delegations", requires=["example_future/1"]), False), facts=rq_missing("example_future/1"))
+    add("requires: an extension capability", ("unresolved", "I7"), rq(requires=["x-acme-geofence/1"]), facts=rq_missing("x-acme-geofence/1"))
+    add("requires: a reverse-DNS capability", ("unresolved", "I7"), rq(requires=["com.example.geofence/2"]), facts=rq_missing("com.example.geofence/2"))
+    add("requires: two missing capabilities in two places", ("unresolved", "I7"),
+        rq_with(rq_claims("delegations", requires=["example_future/1"]), requires=["zeta_future/1"]), facts=rq_missing("example_future/1", "zeta_future/1"))
+    add("requires: with an unsupported amep_version", ("unresolved", "I7"), rq(False, requires=["example_future/1"], amep_version="0.4"), facts=rq_wfp)
+    add("requires: a missing capability leaves verifier state as it came", ("unresolved", "I7"),
+        rq_with(rq_approved, requires=["example_future/1"]), facts=rq_missing("example_future/1"))
+
     # Mutant witnesses (paper/eval/mutant-witnesses.json): an existing vector with one small change, signed again, that kills
     # a mutant of the core no other vector detects (tools/mutant_witness.py). The expected results there were written
     # from the specification and committed before these packets were generated.
@@ -5174,6 +5234,7 @@ if __name__ == "__main__":
             if f.endswith(".json"):
                 os.remove(f"{out_dir}/{sub}/{f}")
     json.dump(keys, open(f"{out_dir}/keys.json", "w", encoding="utf-8"), indent=1)
+    written = {}
     for name, expect, packet, state in V:
         exp_out, exp_inv = expect[:2]
         doc = {"name": name, "expect": {"outcome": exp_out, "invariant": exp_inv}}
@@ -5196,6 +5257,7 @@ if __name__ == "__main__":
         slug = "".join(ch if ch.isalnum() else "-" for ch in name.lower()).strip("-")
         folder = "positive" if exp_out == "preserved" else "must-reject"
         json.dump(doc, open(f"{out_dir}/{folder}/{slug}.json", "w", encoding="utf-8"), indent=1, ensure_ascii=False)
+        written[f"{folder}/{slug}"] = json.loads(json.dumps(doc))
         if isinstance(r, Exception):
             print(f"FAIL  {name:45} -> raised {type(r).__name__}: {r}")
             continue
@@ -5204,6 +5266,12 @@ if __name__ == "__main__":
         passed += ok
         if not ok:
             print(f"FAIL  {name:45} -> {r.outcome:10} {r.invariant:3} {r.reason} {r.basis} {r.with_notice} {r.blame}  (expected {exp_out}/{exp_inv} {FACTS.get(name)} {BLAME.get(name)})")
+    # spec 15.1 (v0.3.61): the capabilities each vector needs, and the conformance levels (vectors/capabilities.json)
+    from amep_protocol import capabilities as CAPS
+    index = CAPS.build_index(written, json.loads(json.dumps(keys)), CAPS.load_baseline(os.path.join(out_dir, "..")))
+    with open(f"{out_dir}/capabilities.json", "w", encoding="utf-8") as f:
+        json.dump(index, f, indent=1, ensure_ascii=False)
+        f.write("\n")
     skeys, seqs = sequences()
     os.makedirs(f"{out_dir}/sequences", exist_ok=True)
     doc = {"note": "Cross-packet sequences: replay the steps in order, carrying verifier state; each step gives its verdict "

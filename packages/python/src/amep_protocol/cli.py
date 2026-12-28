@@ -2,7 +2,7 @@
 
   amep-protocol verify PACKET --keys KEYS [--state FILE] [--state-out FILE] [--protected PATH ...] [--json]
                          [--verdict-out FILE] [--svr-out FILE [--verifier-id URI]] [--sign-with KEY --sign-kid KID]
-  amep-protocol check-suite DIR
+  amep-protocol check-suite DIR [--report-capabilities] [--claim LEVEL[+CAPABILITY...] ...]
   amep-protocol keygen --kid KID --roles issuer,approver --out PREFIX
   amep-protocol sign OBJECT --key PEM --kid KID [--roles ROLES]
   amep-protocol approval-digest BODY
@@ -94,7 +94,7 @@ def _suite_folders(d):
 def cmd_check_suite(a):
     keys = _load(os.path.join(a.dir, "keys.json"))
     n = ok = 0
-    per, other = [], []
+    per, other, passed = [], [], {}
     for sub in _suite_folders(a.dir):
         m = 0
         for f in sorted(os.listdir(os.path.join(a.dir, sub))):
@@ -111,7 +111,9 @@ def cmd_check_suite(a):
                 continue
             r = verdict(evaluate_text(v["packet_text"], keys, state=v.get("state")) if "packet_text" in v
                         else evaluate(v["packet"], keys, state=v.get("state")))
-            if _meets(r, v["expect"]):
+            good = _meets(r, v["expect"])
+            passed[f"{sub}/{f[:-5]}"] = good
+            if good:
                 ok += 1
             else:
                 print(f"FAIL {sub}/{f}: got {r.outcome}/{r.invariant} ({r.reason})")
@@ -120,6 +122,16 @@ def cmd_check_suite(a):
     print(f"amep-protocol {__version__} agrees with expected outcomes on {ok}/{n} vectors ({', '.join(per) or 'none found'})")
     if other:
         print(f"not read, not single-packet vectors: {', '.join(other)}")
+    if a.report_capabilities or a.claim:   # spec 15.1 (v0.3.61): per-capability pass rates and conformance levels
+        from .capabilities import format_report, report
+        idx = os.path.join(a.dir, "capabilities.json")
+        if not os.path.exists(idx):
+            print(f"no capabilities.json in {a.dir}: this suite tags no capabilities")
+            return 1
+        rep = report(passed, _load(idx), a.claim or ())
+        print(format_report(rep))
+        if a.claim:
+            return 0 if all(c["holds"] for c in rep["claims"].values()) else 1
     return 0 if ok == n and n else 1
 
 
@@ -166,6 +178,10 @@ def main(argv=None) -> int:
     v.set_defaults(fn=cmd_verify)
     c = sub.add_parser("check-suite", help="run a conformance suite directory")
     c.add_argument("dir")
+    c.add_argument("--report-capabilities", action="store_true",
+                   help="also report pass rates per capability and per conformance level (spec 15.1, DIR/capabilities.json)")
+    c.add_argument("--claim", action="append",
+                   help="a level and capabilities beyond it, e.g. core-0.3.12+approval_order/1; exit 0 only if every claim holds")
     c.set_defaults(fn=cmd_check_suite)
     k = sub.add_parser("keygen", help="create an Ed25519 key with roles")
     k.add_argument("--kid", required=True)

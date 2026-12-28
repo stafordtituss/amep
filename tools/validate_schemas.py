@@ -127,7 +127,11 @@ EXPECTED_INVALID = {"must-reject/malformed-timestamp.json",
                     # v0.3.32: a forwarding record or a grant's rewrite member that is malformed (spec 5.14.1)
                     "must-reject/rewrite-chain--a-forwarding-record-whose-hop-is-not-a-positive-integer.json",
                     "must-reject/rewrite-chain--a-forwarding-record-with-a-rewrite-class-outside-the-vocabulary.json",
-                    "must-reject/rewrite-chain--a-grant-whose-rewrite-member-names-a-class-outside-the-vocabulary.json"}
+                    "must-reject/rewrite-chain--a-grant-whose-rewrite-member-names-a-class-outside-the-vocabulary.json",
+                    # v0.3.61: a malformed requires list, and an unknown claim member in a versioned-strict packet (spec 16.1)
+                    "must-reject/requires--that-is-not-an-array.json", "must-reject/requires--that-is-empty.json",
+                    "must-reject/requires--that-names-a-capability-twice.json", "must-reject/requires--a-name-without-a-version.json",
+                    "must-reject/requires--makes-an-unversioned-packet-strict-about-unknown-claim-members.json"}
 
 def _no_dups(pairs):
     if len({k for k, _ in pairs}) != len(pairs):
@@ -179,6 +183,8 @@ def validate(v, s, doc, path="$"):
     if isinstance(v, list):
         if len(v) < s.get("minItems", 0):
             errs.append(f"{path}: too few items")
+        if s.get("uniqueItems") and len({json.dumps(x, sort_keys=True) for x in v}) != len(v):   # v0.3.61: requires
+            errs.append(f"{path}: items not unique")
         if "items" in s:
             for i, x in enumerate(v):
                 errs += validate(x, s["items"], doc, f"{path}[{i}]")

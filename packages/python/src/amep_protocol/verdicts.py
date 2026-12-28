@@ -16,7 +16,7 @@ import hashlib
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
-from .core import canon, ed25519_strict_ok, parse_strict, verdict
+from .core import CAPABILITIES, canon, ed25519_strict_ok, parse_strict, verdict
 
 PREDICATE_TYPE = "https://github.com/stafordtituss/amep/verdict/v0.3"
 STATEMENT_TYPE = "https://in-toto.io/Statement/v1"
@@ -41,11 +41,14 @@ def _result(r) -> dict:
 
 def verdict_record(packet_bytes: bytes, keys: dict, results: list, verifier: dict | None = None) -> dict:
     """The predicate: the packet (by SHA-256 of the exact bytes evaluated), the key set (by SHA-256 of its JCS form),
-    the packet verdict and every result. `verifier` ({"name", "version"}) is optional and informative."""
+    the capabilities the verifier implements (spec 10.8 and 16.1, v0.3.61), the packet verdict and every result.
+    `verifier` ({"name", "version"}) is optional and informative."""
     v = verdict(results)
     rec = {
         "packet": {"sha256": hashlib.sha256(packet_bytes).hexdigest()},
         "keyset": {"sha256": hashlib.sha256(canon(keys)).hexdigest()},
+        # spec 10.8 (v0.3.61): a relying party can check afterwards that the verifier implemented what the packet uses
+        "capabilities": sorted(CAPABILITIES),
         "verdict": {"outcome": v.outcome, "invariant": v.invariant, "blame": v.blame, "gaps": list(v.gaps),
                     **({"blame_ref": list(v.blame_ref)} if v.blame_ref else {})},
         "results": [_result(r) for r in results],
@@ -115,7 +118,9 @@ def svr_statement(packet_bytes: bytes, keys: dict, results: list, verifier_id: s
             "predicate": {
                 "verifier": {"id": verifier_id, "policies": [
                     {"name": "amep-keyset", "digest": {"sha256": hashlib.sha256(canon(keys)).hexdigest()}},
-                    {"name": f"amep-{SPEC_VERSION}", "uri": RULES_URI}]},
+                    {"name": f"amep-{SPEC_VERSION}", "uri": RULES_URI},
+                    # spec 10.8 (v0.3.61): the capabilities applied, by the SHA-256 of the JCS form of their sorted list
+                    {"name": "amep-capabilities", "digest": {"sha256": hashlib.sha256(canon(sorted(CAPABILITIES))).hexdigest()}}]},
                 "timeCreated": time_created,
                 "properties": [SVR_PRESERVED] if passed else []}}
 
@@ -158,3 +163,17 @@ def verify_envelope(env: dict, public_keys: dict, predicate_types: tuple = (PRED
             raise ValueError(f"predicate type {stmt.get('predicateType')!r} is not one of {list(predicate_types)}")
         return stmt
     raise ValueError("no signature verifies with the given keys")
+
+
+def capabilities_not_applied(record: dict, packet, keys: dict) -> list:
+    """spec 10.8 and 16.1 (v0.3.61): the capabilities the packet requires or engages (by the members the registry gives,
+    spec 19.12) that the verdict record doesn't list, sorted. Non-empty means the reading didn't apply those rules, so its
+    `preserved` says nothing about them. A record from before v0.3.61 lists none, so everything the packet engages is named."""
+    from .capabilities import engaged
+    from .core import required_capabilities
+    listed = set(record.get("capabilities") or [])
+    wanted = set(engaged(packet, keys))
+    if isinstance(packet, dict):
+        req, bad = required_capabilities(packet)
+        wanted |= set(req or ())
+    return sorted(wanted - listed)

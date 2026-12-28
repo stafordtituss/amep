@@ -509,7 +509,7 @@ const cost = (x, floor = -1) => {
 const AMOUNT = /^(0|[1-9][0-9]{0,38})(\.[0-9]{1,18})?$/, UNIT = /^[a-z][a-z0-9-]{0,31}:[!-~]{1,128}$/;
 const SCALE = 10n ** 18n;
 const MONEY_UNITS = ["iso4217:", "caip19:"];
-export const CLAIM_MEMBERS = new Set(["actions", "resources", "grants", "data", "ceiling", "exp", "nbf", "purpose", "deny_actions", "deny_resources", "depth", "budget", "limits", "audiences", "approval_order"]);
+export const CLAIM_MEMBERS = new Set(["actions", "resources", "grants", "data", "ceiling", "exp", "nbf", "purpose", "deny_actions", "deny_resources", "depth", "budget", "limits", "audiences", "approval_order", "requires"]);
 const LIMIT_MEMBERS = new Set(["unit", "per_effect", "per_call", "per_period", "period", "actions", "counted_by"]);
 const INTEGER_AMOUNT = /^(0|[1-9][0-9]{0,38})$/, PERIOD_KEY = /^[1-9][0-9]{0,15}$/;
 // Amounts in caip19: units are integers in the asset's smallest unit, as the chain records them (spec 5.9.2).
@@ -951,6 +951,37 @@ const allUnresolved = (pk, reason) => {
   const ids = invs.map(i => isRecord(i) ? showId(i.id) : "?");
   return (ids.length ? ids : ["-"]).map(id => result(id, "unresolved", "I7", reason, null, [{ need: "well_formed_packet", ref: "-" }]));
 };
+// spec 16.1 and 19.12 (v0.3.61): the verifier capabilities this core implements. A packet names the ones its reading needs in
+// `requires`, or a grant in `claims.requires`; a verifier that lacks one gives no verdict. Verdict records name this list
+// (spec 10.8). From Sokos Lee's X06 (#238, #279): a rule that rides in a claim member fails closed only in AMEP 0.3 packets.
+export const CAPABILITIES = Object.freeze(["actor_proof/1", "approval_args/1", "approval_lifecycle/1", "approval_order/1", "approval_spend/1",
+  "attenuation/1", "attested_independence/1", "bound_decisions/1", "call_order/1", "carried_state/1", "class_floors/1",
+  "closure_window/1", "controllers/1", "core/1", "core/2", "effect_closure/1", "forwarding/1", "integrity_lineage/1",
+  "issuance_policy/1", "middle_hop/1", "named_time_bounds/1", "payee_binding/1", "proof_of_existence/1",
+  "requested_value/1", "requires/1", "resolved_names/1", "results_received/1", "retention/1", "revocation_log/1",
+  "revocation_standing/1", "root_standing/1", "running_total/1", "status_source/1", "time_evidence/1"]);
+const CAPABILITY_NAME = /^(?:[a-z][a-z0-9_]{0,63}|x-[a-z0-9][a-z0-9_.-]{0,62}|[a-z0-9-]+(?:\.[a-z0-9-]+)+)\/[1-9][0-9]{0,5}$/;
+// spec 16.1 (v0.3.61): the union of the packet's `requires` and every grant's signed `claims.requires`. A list that is not a
+// non-empty array of distinct well-formed names makes the packet malformed. Every grant counts, verified or not: an unverified
+// one can only fail closed.
+export function requiredCapabilities(pk) {
+  const lists = "requires" in pk ? [["requires", pk.requires]] : [];
+  for (const m of ["mandates", "delegations", "intents"])
+    for (const o of Array.isArray(pk[m]) ? pk[m] : [])
+      if (isRecord(o) && isRecord(o.claims) && "requires" in o.claims) lists.push([`${showId(o.id)}: claims.requires`, o.claims.requires]);
+  const names = new Set();
+  for (const [where, r] of lists) {
+    if (!(Array.isArray(r) && r.length && r.every(x => typeof x === "string" && CAPABILITY_NAME.test(x)) && new Set(r).size === r.length))
+      return [null, `${where} must be a non-empty array of distinct capability names (name/major)`];
+    for (const x of r) names.add(x);
+  }
+  return [names, null];
+}
+const allMissing = (pk, missing) => {
+  const ms = [...missing].sort();
+  return allUnresolved(pk, `this verifier doesn't implement the capabilities the packet requires (${ms.join(", ")})`)
+    .map(r => ({ ...r, gaps: ms.map(c => ({ need: "verifier_support", ref: c, cause: "capability_missing" })) }));
+};
 // ---------------- spec 5.4.1 (v0.3.51): an organisation's own rule for setting a grant's limits ----------------
 // From Rachel Kimber (Full Circle Impact). The key set binds an issuance_policy to the key that signs root mandates; the
 // mandate cites the reviews its issuer relied on (reviewed_by). AMEP doesn't judge whether a number is wise, only whether
@@ -1037,7 +1068,15 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
   if (bad) return allUnresolved(pk, `malformed packet: ${bad}`); // spec 5.2 (v0.3.40): record lists are arrays of objects
   const version = pk.amep_version ?? null;
   if (![null, "0.2", "0.3"].includes(version)) return allUnresolved(pk, `unsupported amep_version ${JSON.stringify(version)}`); // spec 16
+  // spec 16.1 (v0.3.61): crit-style. A capability the packet requires and this verifier doesn't implement could change any
+  // result, a violation included, so no result is given, and the state is left as it came in.
+  const [requiredCaps, badRequires] = requiredCapabilities(pk);
+  if (badRequires) return allUnresolved(pk, `malformed packet: ${badRequires}`);
+  const missingCaps = [...requiredCaps].filter(c => !CAPABILITIES.includes(c));
+  if (missingCaps.length) return allMissing(pk, missingCaps);
   const v03 = version === "0.3";
+  // spec 16 and 16.1: unknown claim members fail closed in an AMEP 0.3 packet, and in an unversioned one that carries requires
+  const strict = v03 || requiredCaps.size > 0;
   if (v03) { const te = timeEvidenceProblem(pk); if (te) return allUnresolved(pk, `malformed packet: ${te}`); }
   // Object ids are unique within a packet (spec 5.2, v0.3): two objects with one id would let a receipt or a
   // statement be read as evidence for the wrong one.
@@ -2508,7 +2547,7 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
       try { checkReserve(inv.reserve); }
       catch (e) { if (!(e instanceof Malformed)) throw e; check(true, "unresolved", "I7", `${id}: ${e.message}`, { need: "reserve", ref: id }); }
     }
-    if (v03) for (const x of nodes) {
+    if (strict) for (const x of nodes) {   // spec 16.1 (v0.3.61): versioned-strict where the packet carries requires (X06, #279)
       let unknown = Object.keys(x.claims).filter(k => !CLAIM_MEMBERS.has(k) && !isExtensionMember(k)).sort();
       check(unknown.length > 0, "unresolved", "I7", `${x.id}: claim member not understood (${unknown.join(", ")})`, { need: "verifier_support", ref: x.id });
       if ("grants" in x.claims) {

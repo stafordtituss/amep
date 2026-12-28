@@ -1,6 +1,6 @@
 # Required capabilities and conformance levels
 
-Expected results first, for suite v0.3.61. `expected.json` has every case, with today's reading from both reference packages on `main` at b8a4c7b, and the expected reading. No spec or verifier change is in this commit.
+Expected results first, for suite v0.3.61. **Implemented in suite v0.3.61** (spec 15.1.1, 16.1, 19.12 and 10.8): both packages return the expected reading for every case, and the vectors are in the core suite (`requires--*`). The Today column is the reading from before, from both reference packages on `main` at b8a4c7b, and again at 92fdaa6 (after #277), where it is the same for all 18. `expected.json` has every case.
 
 ## Gap 1: a guarantee an older verifier loses without saying so
 
@@ -48,5 +48,53 @@ Brennan Zambo's rerun of his independent verifier, zambo-amep-verify 0.2.0, agai
 | R16 | the packet requires `zeta_future/1`, d-1's claims `example_future/1` | unresolved (I7), `verifier_support`, d-1 | unresolved (I7), two gaps, `example_future/1` and `zeta_future/1` |
 | R17 | `amep_version` 0.4 and a requires | unresolved (I7), `well_formed_packet` | unresolved (I7), `well_formed_packet` |
 | R18 | requires `example_future/1`, with an approval the state would record as used | preserved, ap-1 recorded | unresolved (I7), `verifier_support`, state unchanged |
+
+## Levels on three of our own released builds
+
+Each column is this repository's Python package at a tag, run unchanged on suite v0.3.61 (`python3 -I tools/conformance_levels.py --from-tag TAG`), judged on outcome and deciding invariant, as implementation reports have been. A cell is passed / vectors that need the capability; a vector counts for every capability it needs, so a vector that needs a later capability as well can fail in an earlier one's row.
+
+| Capability | Introduced | 0.3.5 (suite v0.3.12) | tag `suite-v0.3.42` | 0.3.10 (suite v0.3.51) |
+|---|---|---|---|---|
+| `core/1` | v0.3.12 | 349/349 | 349/349 | 349/349 |
+| `core/2` | v0.3.61 | 63/109 | 106/109 | 106/109 |
+| `controllers/1` | v0.3.13 | 140/317 | 257/317 | 294/317 |
+| `actor_proof/1` | v0.3.13 | 1/5 | 5/5 | 5/5 |
+| `resolved_names/1` | v0.3.17 | 5/9 | 9/9 | 9/9 |
+| `root_standing/1` | v0.3.18 | 7/18 | 18/18 | 18/18 |
+| `approval_spend/1` | v0.3.21 | 20/37 | 35/37 | 35/37 |
+| `proof_of_existence/1` | v0.3.22 | 14/39 | 36/39 | 39/39 |
+| `revocation_standing/1` | v0.3.23 | 5/15 | 15/15 | 15/15 |
+| `revocation_log/1` | v0.3.24 | 12/70 | 62/70 | 62/70 |
+| `bound_decisions/1` | v0.3.24 | 16/37 | 34/37 | 34/37 |
+| `attested_independence/1` | v0.3.24 | 3/4 | 4/4 | 4/4 |
+| `time_evidence/1` | v0.3.25 | 17/41 | 34/41 | 40/41 |
+| `effect_closure/1` | v0.3.26 | 6/27 | 27/27 | 27/27 |
+| `carried_state/1` | v0.3.26 | 4/24 | 24/24 | 24/24 |
+| `closure_window/1` | v0.3.27 | 3/17 | 17/17 | 17/17 |
+| `class_floors/1` | v0.3.28 | 0/3 | 3/3 | 3/3 |
+| `call_order/1` | v0.3.28 | 3/7 | 6/7 | 6/7 |
+| `approval_lifecycle/1` | v0.3.28 | 28/78 | 58/78 | 75/78 |
+| `integrity_lineage/1` | v0.3.28 | 3/12 | 12/12 | 12/12 |
+| `middle_hop/1` | v0.3.30 | 10/14 | 14/14 | 14/14 |
+| `requested_value/1` | v0.3.31 | 22/34 | 34/34 | 34/34 |
+| `forwarding/1` | v0.3.32 | 23/43 | 43/43 | 43/43 |
+| `named_time_bounds/1` | v0.3.33 | 3/14 | 13/14 | 13/14 |
+| `status_source/1` | v0.3.33 | 4/10 | 10/10 | 10/10 |
+| `results_received/1` | v0.3.34 | 3/6 | 6/6 | 6/6 |
+| `payee_binding/1` | v0.3.34 | 2/10 | 10/10 | 10/10 |
+| `retention/1` | v0.3.34 | 1/5 | 5/5 | 5/5 |
+| `running_total/1` | v0.3.42 | 5/21 | 21/21 | 21/21 |
+| `approval_args/1` | v0.3.48 | 3/9 | 3/9 | 9/9 |
+| `approval_order/1` | v0.3.49 | 10/18 | 10/18 | 18/18 |
+| `issuance_policy/1` | v0.3.51 | 4/20 | 4/20 | 20/20 |
+| `attenuation/1` | v0.3.53 | 4/14 | 4/14 | 4/14 |
+| `requires/1` | v0.3.61 | 5/18 | 5/18 | 5/18 |
+| level `core-0.3.12` | | **349/349, holds** | 349/349, holds | 349/349, holds |
+| level `core-0.3.61` | | 412/458 | 455/458 | 455/458 |
+| level `full-0.3.61` | | 644/1065 | 981/1065 | 1018/1065 |
+
+The steps fall where the registry says they should. Each build passes the vectors that need only capabilities introduced by its suite, except where a later correction moved one: the tag `suite-v0.3.42` misses 28 of those 877, and 0.3.10 21 of its 924, all of them corrections made after that build's suite, between v0.3.43 and v0.3.54 (witnessed checkpoints, integral numbers, one id one signer, chain links, late effects, the approval window, a fail-closed deny). And each passes few of the vectors of capabilities introduced after its suite. That's the check that the tags and the introduction versions are right, short of an outside implementation. The three `core/2` misses of the later builds are the exact clock bounds and the late effect of v0.3.54. Under the old reading, the 0.3.5 column is "60.5%".
+
+Brennan's own per-vector results aren't in this repository, so his 603 of 927 isn't recomputed here. Run as `tools/conformance_levels.py --results FILE`, with `{"positive/<slug>": [outcome, invariant], ...}`, it would give the same table for his build.
 
 Thanks to Sokos Lee for X06, and to Brennan Zambo, whose rerun is the reason for levels.

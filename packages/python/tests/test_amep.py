@@ -483,3 +483,81 @@ class SignatureCause(unittest.TestCase):
     def test_other_gaps_carry_no_cause(self):
         v = json.load(open(os.path.join(VECTORS, "must-reject/self-approval-signed-by-host-key.json")))
         self.assertTrue(all("cause" not in g for g in self.gaps(v["packet"])))
+
+
+class RequiredCapabilities(unittest.TestCase):
+    """spec 16.1 (v0.3.61): a packet's requires, crit-style, and the capability levels of spec 15.1.1."""
+
+    def vector(self, name):
+        v = json.load(open(os.path.join(VECTORS, name)))
+        return v, json.load(open(os.path.join(VECTORS, "keys.json")))
+
+    def test_a_missing_capability_leaves_state_as_it_came(self):
+        v, keys = self.vector("must-reject/requires--a-missing-capability-leaves-verifier-state-as-it-came.json")
+        state = {"spent": {"m-1": 1}, "approvals_used": {}}
+        r = verdict(evaluate(v["packet"], keys, state=state))
+        self.assertEqual((r.outcome, r.invariant), ("unresolved", "I7"))
+        self.assertEqual(r.gaps, [{"need": "verifier_support", "ref": "example_future/1", "cause": "capability_missing"}])
+        self.assertEqual(state, {"spent": {"m-1": 1}, "approvals_used": {}})
+        p = {k: x for k, x in v["packet"].items() if k != "requires"}   # the same packet read, ap-1 recorded
+        evaluate(p, keys, state=state)
+        self.assertIn("ap-1", state["approvals_used"])
+
+    def test_every_capability_is_registered_and_implemented(self):
+        from amep_protocol import capabilities
+        from amep_protocol.core import CAPABILITIES, required_capabilities
+        self.assertEqual(sorted(CAPABILITIES), sorted(capabilities.REGISTRY))
+        self.assertEqual(required_capabilities({"requires": ["core/2"], "delegations": [{"claims": {"requires": ["x-a/1"]}}]}),
+                         ({"core/2", "x-a/1"}, None))
+        for bad in ("core/2", [], ["core/2", "core/2"], ["core"], ["Core/1"], ["core/0"], [1]):
+            self.assertIsNotNone(required_capabilities({"requires": bad})[1], bad)
+
+    def test_verdict_record_names_the_capabilities(self):
+        from amep_protocol import evaluate_text, verdicts
+        from amep_protocol.core import CAPABILITIES
+        v, keys = self.vector("positive/valid-preserved-flow.json")
+        data = json.dumps(v["packet"]).encode()
+        rec = verdicts.verdict_record(data, keys, evaluate_text(data.decode(), keys))
+        self.assertEqual(rec["capabilities"], sorted(CAPABILITIES))
+        svr = verdicts.svr_statement(data, keys, evaluate_text(data.decode(), keys), "https://example.com/v", "2026-12-28T00:00:00Z")
+        self.assertIn("amep-capabilities", [p["name"] for p in svr["predicate"]["verifier"]["policies"]])
+
+    def test_engaged_names_what_a_packet_uses(self):
+        from amep_protocol import capabilities
+        v, keys = self.vector("must-reject/requires--signed-in-the-mandate-s-claims.json")
+        self.assertIn("requires/1", capabilities.engaged(v["packet"], keys))
+        v, keys = self.vector("positive/valid-preserved-flow.json")
+        self.assertEqual(capabilities.engaged(v["packet"], keys), [])
+
+    def test_report_and_claims(self):
+        from amep_protocol import capabilities
+        index = json.load(open(os.path.join(VECTORS, "capabilities.json")))
+        passed = {p: t == ["core/1"] for p, t in index["vectors"].items()}   # an implementation of suite v0.3.12 only
+        r = capabilities.report(passed, index, ["core-0.3.12", "core-0.3.12+approval_order/1"])
+        self.assertTrue(r["levels"]["core-0.3.12"]["holds"])
+        self.assertFalse(r["levels"]["core-0.3.61"]["holds"])
+        self.assertFalse(r["claims"]["core-0.3.12+approval_order/1"]["holds"])
+        with self.assertRaises(ValueError):
+            capabilities.parse_claim("core-2025", index)
+
+    def test_check_suite_reports_capabilities(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = main(["check-suite", VECTORS, "--report-capabilities", "--claim", "core-0.3.12"])
+        self.assertEqual(code, 0)
+        self.assertIn("core-0.3.12", out.getvalue())
+        self.assertIn("requires/1", out.getvalue())
+
+
+class CapabilitiesNotApplied(unittest.TestCase):
+    """spec 10.8 and 16.1 (v0.3.61): what a relying party checks afterwards."""
+
+    def test_an_older_record_names_what_it_left_out(self):
+        from amep_protocol import evaluate_text, verdicts
+        v = json.load(open(os.path.join(VECTORS, "positive", "requires--signed-in-a-delegation-s-claims--and-implemented.json")))
+        keys = json.load(open(os.path.join(VECTORS, "keys.json")))
+        data = json.dumps(v["packet"]).encode()
+        rec = verdicts.verdict_record(data, keys, evaluate_text(data.decode(), keys))
+        self.assertEqual(verdicts.capabilities_not_applied(rec, v["packet"], keys), [])
+        old = {k: x for k, x in rec.items() if k != "capabilities"}   # a record from before v0.3.61
+        self.assertEqual(verdicts.capabilities_not_applied(old, v["packet"], keys), ["approval_args/1", "requires/1"])

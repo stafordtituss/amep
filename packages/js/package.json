@@ -8,7 +8,8 @@
     "./core": "./src/core.mjs",
     "./sdk": "./src/sdk.mjs",
     "./node": "./src/node.mjs",
-    "./verdict": "./src/verdict.mjs"
+    "./verdict": "./src/verdict.mjs",
+    "./capabilities": "./src/capabilities.mjs"
   },
   "bin": {
     "amep-protocol": "bin/amep-protocol.mjs"

@@ -771,7 +771,7 @@ UNIT = re.compile(r"^[a-z][a-z0-9-]{0,31}:[!-~]{1,128}$")
 _SCALE = 10 ** 18
 MONEY_UNITS = ("iso4217:", "caip19:")
 CLAIM_MEMBERS = {"actions", "resources", "grants", "data", "ceiling", "exp", "nbf", "purpose", "deny_actions", "deny_resources",
-                 "depth", "budget", "limits", "audiences", "approval_order"}
+                 "depth", "budget", "limits", "audiences", "approval_order", "requires"}
 LIMIT_MEMBERS = {"unit", "per_effect", "per_call", "per_period", "period", "actions", "counted_by"}
 INTEGER_AMOUNT = re.compile(r"^(0|[1-9][0-9]{0,38})$")
 PERIOD_KEY = re.compile(r"^[1-9][0-9]{0,15}$")
@@ -977,6 +977,45 @@ def _check(cond, outcome, invariant, reason, blame=None, need=None, ref=None, ca
 
 SUPPORTED_VERSIONS = (None, "0.2", "0.3")
 
+# spec 16.1 and 19.12 (v0.3.61): the verifier capabilities this core implements. A packet names the ones its reading needs in
+# `requires`, or a grant in `claims.requires`; a verifier that lacks one gives no verdict. Verdict records name this list
+# (spec 10.8). From Sokos Lee's X06 (#238, #279): a rule that rides in a claim member fails closed only in AMEP 0.3 packets.
+CAPABILITIES = ("actor_proof/1", "approval_args/1", "approval_lifecycle/1", "approval_order/1", "approval_spend/1",
+                "attenuation/1", "attested_independence/1", "bound_decisions/1", "call_order/1", "carried_state/1", "class_floors/1",
+                "closure_window/1", "controllers/1", "core/1", "core/2", "effect_closure/1", "forwarding/1", "integrity_lineage/1",
+                "issuance_policy/1", "middle_hop/1", "named_time_bounds/1", "payee_binding/1", "proof_of_existence/1",
+                "requested_value/1", "requires/1", "resolved_names/1", "results_received/1", "retention/1", "revocation_log/1",
+                "revocation_standing/1", "root_standing/1", "running_total/1", "status_source/1", "time_evidence/1")
+CAPABILITY_NAME = re.compile(r"^(?:[a-z][a-z0-9_]{0,63}|x-[a-z0-9][a-z0-9_.-]{0,62}|[a-z0-9-]+(?:\.[a-z0-9-]+)+)/[1-9][0-9]{0,5}$")
+REQUIRES_KINDS = ("mandates", "delegations", "intents")
+
+
+def required_capabilities(packet: dict):
+    """spec 16.1 (v0.3.61): the capabilities a packet requires, the union of its own `requires` and every grant's signed
+    `claims.requires`. Returns (names, problem): a list that is not a non-empty array of distinct well-formed names is a
+    problem, and the packet is malformed. Every grant counts, verified or not: an unverified one can only fail closed."""
+    lists = [("requires", packet["requires"])] if "requires" in packet else []
+    for m in REQUIRES_KINDS:
+        for o in packet.get(m, []):
+            if isinstance(o, dict) and isinstance(o.get("claims"), dict) and "requires" in o["claims"]:
+                lists.append((f"{show_id(o.get('id'))}: claims.requires", o["claims"]["requires"]))
+    names: set = set()
+    for where, r in lists:
+        if not (isinstance(r, list) and r and all(isinstance(x, str) and CAPABILITY_NAME.match(x) for x in r) and len(set(r)) == len(r)):
+            return None, f"{where} must be a non-empty array of distinct capability names (name/major)"
+        names |= set(r)
+    return names, None
+
+
+def _all_missing(packet, missing):
+    """spec 16.1 (v0.3.61): no verdict for a packet that requires a capability this verifier doesn't implement."""
+    gaps = [{"need": "verifier_support", "ref": c, "cause": "capability_missing"} for c in sorted(missing)]
+    out = []
+    for r in _all_unresolved(packet, f"this verifier doesn't implement the capabilities the packet requires ({', '.join(sorted(missing))})"):
+        r.gaps = [dict(g) for g in gaps]
+        out.append(r)
+    return out
+
 
 # spec 5.2.1 (v0.3.52): one id, one signer, two contents. The kinds whose records carry an id, checked for it, and the
 # party a record of each kind is signed by. From Oleg Frolenko's Sanction Gate withdrawals and Takao Sato's receipt case (#199).
@@ -1147,6 +1186,14 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
     version = packet.get("amep_version")
     if version not in SUPPORTED_VERSIONS:   # spec 16: never evaluate rules this verifier does not implement
         return _all_unresolved(packet, f"unsupported amep_version {version!r}")
+    # spec 16.1 (v0.3.61): crit-style. A capability the packet requires and this verifier doesn't implement could change any
+    # result, a violation included, so no result is given, and the state is left as it came in.
+    required, bad = required_capabilities(packet)
+    if bad:
+        return _all_unresolved(packet, f"malformed packet: {bad}")
+    missing = required - set(CAPABILITIES)
+    if missing:
+        return _all_missing(packet, missing)
     v03 = version == "0.3"
     bad = time_evidence_problem(packet) if v03 else None
     if bad:
@@ -1848,7 +1895,7 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
            "equivocating": equivocating, "leaf_of": leaf_of, "inclusion_of": inclusion_of, "included": included, "bound_decision": bound_decision,
            "key_of_obj": key_of_obj, "kid_of": lambda o: kid_of(o, v03),
            "standing_over": standing_over, "required_standing": required_standing, "ignored": {}, "attempts": {},
-           "proof_set": lambda o: proof_set(o, keys, v03), "grant_key_end": grant_key_end, "existed_before": existed_before, "approval_witnessed": approval_witnessed, "order_of": order_of, "skew_reach": skew_reach, "skew_basis": skew_basis, "v03": v03, "totals": totals, "prior_windows": prior_windows, "same_operator": same_operator, "actor_side": actor_side, "source_side": source_side, "payee_side": payee_side, "operator_of": operator_of, "controller_of": controller_of, "notes": {}, "windows": {}, "clock_skew": clock_skew,
+           "proof_set": lambda o: proof_set(o, keys, v03), "grant_key_end": grant_key_end, "existed_before": existed_before, "approval_witnessed": approval_witnessed, "order_of": order_of, "skew_reach": skew_reach, "skew_basis": skew_basis, "v03": v03, "strict": v03 or bool(required), "totals": totals, "prior_windows": prior_windows, "same_operator": same_operator, "actor_side": actor_side, "source_side": source_side, "payee_side": payee_side, "operator_of": operator_of, "controller_of": controller_of, "notes": {}, "windows": {}, "clock_skew": clock_skew,
            "held": {d: h for d, h in held_in.items() if d not in present}, "new_held": {}, "first_cause": first_cause,
            # spec 5.10, held approvals (v0.3): approvals held for earlier invocations whose outcome is unknown; one held by an
            # invocation in this packet is set aside, since this packet decides that invocation afresh
@@ -3937,7 +3984,9 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
             check_reserve(inv["reserve"])
         except Malformed as e:
             _check(True, "unresolved", "I7", f"{rid}: {e}", need="reserve", ref=rid)
-    if ctx["v03"]:
+    # spec 16 and 16.1 (v0.3.61): unknown claim members fail closed in an AMEP 0.3 packet, and in an unversioned packet that
+    # carries `requires` (versioned-strict). Without that, X06 (#279): an unversioned packet's unknown member is ignored.
+    if ctx["strict"]:
         for n in chain + ([intent] if intent else []):
             unknown = sorted(k for k in n["claims"] if k not in CLAIM_MEMBERS and not is_extension_member(k))
             _check(bool(unknown), "unresolved", "I7", f"{n['id']}: claim member not understood ({', '.join(unknown)})", need="verifier_support", ref=n['id'])

@@ -9,6 +9,9 @@
   "amep_version": {
    "type": "string"
   },
+  "requires": {
+   "$ref": "common.json#/$defs/capabilities"
+  },
   "mandates": {
    "type": "array",
    "items": {
