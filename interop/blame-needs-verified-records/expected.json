@@ -8,7 +8,8 @@
   "gate": "spec 5.13 and 5.13.2 (decisions and gates): the host is blamed for a call that executed against its gate's decision. Only a receipt that verifies and is bound to a call that verifies shows the call executed; without one the call's own evaluation stands, unresolved on the signature it lacks.",
   "taint": "spec 10.1 rule 9 and 5.9.4 (untrusted content): a mutation shaped by untrusted content is violated, blamed on the agent, once a receipt shows it executed. A receipt that doesn't verify shows nothing, so the reading is the one with no receipt: unresolved until the principal's confirmation.",
   "quarantine": "spec 5.13 (quarantine): the call that lists quarantined content is the host's own record, so its signature is checked before the host is blamed for it.",
-  "swap": "kept, justified: the decision verifies and is the host's own record; its binding to a different call body under the same id is the evidence of the swap 5.13.2 catches (the gate approved one call and another ran). Treating it as no decision would move a-bound-decision--and-a-different-call-executed to preserved. Listed as exempt, with this reason, in the check."
+  "swap": "kept, justified: the decision verifies and is the host's own record; its binding to a different call body under the same id is the evidence of the swap 5.13.2 catches (the gate approved one call and another ran). Treating it as no decision would move a-bound-decision--and-a-different-call-executed to preserved. Listed as exempt, with this reason, in the check.",
+  "attenuation": "spec 5.12.13 (attenuations, v0.3.53): an effect after the cut is the agent's, once a receipt shows it. A receipt bound to another call is not evidence for this one (5.14 rule 2), so it shows no effect after the cut; the call is unresolved on that receipt's binding."
  },
  "cases": [
   {
@@ -540,6 +541,94 @@
     ]
    },
    "rule": "taint"
+  },
+  {
+   "id": "attenuation--a-delegation-below-inherits-the-root-s-cut--without-being-reissued--bind--effects-e-1",
+   "before_pr_294": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "agent",
+    "gaps": []
+   },
+   "amep": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "receipt_binding",
+      "ref": "e-1"
+     }
+    ]
+   },
+   "rule": "attenuation",
+   "found": "after suites v0.3.53 and v0.3.54 merged into #294"
+  },
+  {
+   "id": "attenuation--a-fresh-status-lists-the-attenuation--and-the-packet-carries-it--bind--effects-e-1",
+   "before_pr_294": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "agent",
+    "gaps": []
+   },
+   "amep": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "receipt_binding",
+      "ref": "e-1"
+     }
+    ]
+   },
+   "rule": "attenuation",
+   "found": "after suites v0.3.53 and v0.3.54 merged into #294"
+  },
+  {
+   "id": "attenuation--the-cut-signed-as-an-attenuation-before-the-call--jon-odalen--bind--effects-e-1",
+   "before_pr_294": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "agent",
+    "gaps": []
+   },
+   "amep": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "receipt_binding",
+      "ref": "e-1"
+     }
+    ]
+   },
+   "rule": "attenuation",
+   "found": "after suites v0.3.53 and v0.3.54 merged into #294"
+  },
+  {
+   "id": "golamreza-phnoni--egress-shaped-by-untrusted-content--only-an-unsigned-receipt",
+   "before_pr_294": {
+    "outcome": "violated",
+    "invariant": "I4",
+    "blame": "agent",
+    "gaps": []
+   },
+   "amep": {
+    "outcome": "unresolved",
+    "invariant": "I4",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "principal_confirmation",
+      "ref": "i-1"
+     }
+    ]
+   },
+   "rule": "taint",
+   "found": "Golamreza Phnoni (LastSignal), mapping his RA-03 traces: an egress call shaped by untrusted content, whose only receipt is unsigned (its proof removed). Core vector an-egress-call-shaped-by-untrusted-content--with-only-an-unsigned-receipt"
   }
  ]
 }
