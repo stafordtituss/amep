@@ -465,7 +465,7 @@
      }
     ]
    },
-   "note": "The gap carries no cause because it is Section 12.4.1's, not 5.10.5's: the approver key's interval ends (revoked_at 20), and nothing shows the signed approval existed before then, since only its unsigned body is sealed. 12.4.1 is checked first, so its gap is the one reported; the same packet without approval_order reads the same. O04 and O07 carry cause approval_order because their key's interval never ends, so only 5.10.5 decides them. Pointed out by Xinghua Zhao."
+   "note": "The gap carries no cause because it is Section 12.4.1's, not 5.10.5's: the approver key's interval ends (revoked_at 20), and nothing shows the signed approval existed before then, since only its unsigned body is sealed. 12.4.1 is checked first, so its gap is the one reported; the same packet without approval_order reads the same. O04 and O07 carry a cause (sealed_late and wrong_object since O6) because their key's interval never ends, so only 5.10.5 decides them. Pointed out by Xinghua Zhao."
   },
   {
    "id": "O13b",

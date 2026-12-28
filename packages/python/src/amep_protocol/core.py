@@ -941,6 +941,10 @@ def _check(cond, outcome, invariant, reason, blame=None, need=None, ref=None, ca
 
 
 SUPPORTED_VERSIONS = (None, "0.2", "0.3")
+# spec 5.10.5: why a seal didn't show an approval existed before its call, by cause (v0.3.57, Kai Karlstrom, Michael Barbosa, Xinghua Zhao)
+WITNESS_WHY = {"accuracy_unknown": "its seal states no accuracy, and its key declares none",
+               "sealed_late": "sealed_late: no seal of the signed approval is before the call; this shows only that nothing proves it came first",
+               "wrong_object": "wrong_object: the seal in time covers the approval's unsigned body, not the signed approval"}
 
 
 # spec 5.2.1 (v0.3.52): one id, one signer, two contents. The kinds whose records carry an id, checked for it, and the
@@ -1579,7 +1583,8 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
         timestamp of that digest whose upper bound is before the call's earliest time (the invocation's t, and every receipt's
         and statement's for the call, each less its key's clock skew). From Kai Karlstrom's and Muntaser Syed's rows, and
         Michael Barbosa's (DEUSPROOF), on W3C public-agent-identity. True, False, or "accuracy_unknown" where the only seals
-        state no accuracy and their keys declare none."""
+        state no accuracy and their keys declare none. v0.3.57: or "sealed_late" where a seal of the complete approval with a
+        bound exists but none is before the call, and "wrong_object" where a seal in time covers only the unsigned body."""
         d = digest(ap)
         parties = {x for x in (operator_of(ap), operator_of(inv)) if x is not None}
         if any(r.get("approval_digest") == d and vsig(r) and operator_of(r) not in parties and not same_operator(r, ap)
@@ -1595,7 +1600,15 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
         seals = [x for x in ts_list if x.get("digest") == d and te_counts(x, parties)]
         if any(te_accuracy(x) is not None and to_time(x["t"]) + te_accuracy(x) < call for x in seals):
             return True
-        return "accuracy_unknown" if seals and all(te_accuracy(x) is None for x in seals) else False
+        if seals and all(te_accuracy(x) is None for x in seals):
+            return "accuracy_unknown"
+        if any(te_accuracy(x) is not None for x in seals):
+            return "sealed_late"   # v0.3.57: nothing shows the approval came first, which is not to say it came late
+        body = digest({k: v for k, v in ap.items() if k != "proof"})
+        if any(x.get("digest") == body and te_counts(x, parties) and te_accuracy(x) is not None and to_time(x["t"]) + te_accuracy(x) < call
+               for x in ts_list):
+            return "wrong_object"   # v0.3.57: in time, but of the unsigned body, not the signed approval
+        return False
 
     def anchors_of(rec, parties):
         nb, na = [], []
@@ -4815,9 +4828,8 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
             witnessed = any(n["claims"].get("approval_order") == "witnessed" for n in chain + ([intent] if intent else []))
             shown = ctx["approval_witnessed"](appr, inv, stmts + mine) if witnessed else True
             _check(shown is not True, "unresolved", "I7",
-                   f"approval {show_id(appr.get('id'))}: nothing but its approver shows it existed before {rid} ("
-                   + ("its seal states no accuracy, and its key declares none" if shown == "accuracy_unknown" else "approval_order") + ")",
-                   need="proof_of_existence", ref=show_id(appr.get("id")), cause="accuracy_unknown" if shown == "accuracy_unknown" else "approval_order")
+                   f"approval {show_id(appr.get('id'))}: nothing but its approver shows it existed before {rid} (" + WITNESS_WHY.get(shown, "approval_order") + ")",
+                   need="proof_of_existence", ref=show_id(appr.get("id")), cause=shown if shown in WITNESS_WHY else "approval_order")
         # spec 5.10.4 (v0.3.48), S2 and S3: under an approval that binds the arguments, a call that doesn't show what it sent
         # can't be shown covered, and nothing shows it isn't. After every check that decides violated. Where the arguments
         # hold numbers outside the I-JSON range, the host carries args_unbound instead, and the gap says so.

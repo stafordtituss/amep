@@ -46,6 +46,10 @@ class Stop {
     this.blameRef = blameRef && blameRef.length && outcome === "violated" ? blameRef.map(String) : null;
   }
 }
+// spec 5.10.5: why a seal didn't show an approval existed before its call, by cause (v0.3.57, Kai Karlstrom, Michael Barbosa, Xinghua Zhao)
+const WITNESS_WHY = { accuracy_unknown: "its seal states no accuracy, and its key declares none",
+  sealed_late: "sealed_late: no seal of the signed approval is before the call; this shows only that nothing proves it came first",
+  wrong_object: "wrong_object: the seal in time covers the approval's unsigned body, not the signed approval" };
 const check = (cond, outcome, invariant, reason, tags) => { if (cond) throw new Stop(outcome, invariant, reason, tags); };
 const result = (id, outcome, invariant, reason, blame = null, gaps = [], withinWindow = null, ignored = null, basis = null, withNotice = null, blameRef = null) =>
   ({ id, outcome, invariant, reason, blame, gaps, ...(withinWindow ? { within_window: withinWindow } : {}), ...(ignored && ignored.length ? { ignored } : {}),
@@ -1405,7 +1409,12 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
     const call = Math.min(...times);
     const seals = tsList.filter(x => x.digest === d && teCounts(x, parties));
     if (seals.some(x => teAccuracy(x) !== null && toTime(x.t) + teAccuracy(x) < call)) return true;
-    return seals.length && seals.every(x => teAccuracy(x) === null) ? "accuracy_unknown" : false;
+    if (seals.length && seals.every(x => teAccuracy(x) === null)) return "accuracy_unknown";
+    if (seals.some(x => teAccuracy(x) !== null)) return "sealed_late";   // v0.3.57: nothing shows the approval came first, which is not to say it came late
+    const { proof: _p, ...unsigned } = ap; const body = digest(unsigned);
+    if (tsList.some(x => x.digest === body && teCounts(x, parties) && teAccuracy(x) !== null && toTime(x.t) + teAccuracy(x) < call))
+      return "wrong_object";   // v0.3.57: in time, but of the unsigned body, not the signed approval
+    return false;
   };
   const anchorsOf = (rec, parties) => {
     const nb = [], na = [];
@@ -3367,9 +3376,8 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
         const witnessed = [...chain, ...(intent ? [intent] : [])].some(n => n.claims.approval_order === "witnessed");
         const shown = witnessed ? approvalWitnessed(ap, inv, [...stmts, ...mine]) : true;
         check(shown !== true, "unresolved", "I7",
-          `approval ${showId(ap.id)}: nothing but its approver shows it existed before ${id} (`
-          + (shown === "accuracy_unknown" ? "its seal states no accuracy, and its key declares none" : "approval_order") + ")",
-          { need: "proof_of_existence", ref: showId(ap.id), cause: shown === "accuracy_unknown" ? "accuracy_unknown" : "approval_order" });
+          `approval ${showId(ap.id)}: nothing but its approver shows it existed before ${id} (${WITNESS_WHY[shown] ?? "approval_order"})`,
+          { need: "proof_of_existence", ref: showId(ap.id), cause: shown in WITNESS_WHY ? shown : "approval_order" });
       }
       // spec 5.10.4 (v0.3.48), S2 and S3: under an approval that binds the arguments, a call that doesn't show what it sent
       // can't be shown covered, and nothing shows it isn't. After every check that decides violated. Where the arguments hold

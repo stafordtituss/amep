@@ -4223,23 +4223,26 @@ def vectors():
         if version is None:
             p.pop("amep_version")
     WIT = {"gaps": [{"need": "proof_of_existence", "ref": "ap-1", "cause": "approval_order"}]}
+    # v0.3.57 (Kai Karlstrom, Michael Barbosa, Xinghua Zhao): the right object sealed too late, and the wrong object sealed in time
+    LATE = {"gaps": [{"need": "proof_of_existence", "ref": "ap-1", "cause": "sealed_late"}]}
+    WRONG = {"gaps": [{"need": "proof_of_existence", "ref": "ap-1", "cause": "wrong_object"}]}
     add("approval order: sealed by an independent time-stamping key well before the call", ("preserved", "-"), lambda p, *a:
         o_case(p, seal=6))
     add("approval order: the seal's upper bound one second before the call", ("preserved", "-"), lambda p, *a:
         o_case(p, seal=8))
     add("approval order: the seal's upper bound at the instant of the call", ("unresolved", "I7"), lambda p, *a:
-        o_case(p, seal=9), facts=WIT)
+        o_case(p, seal=9), facts=LATE)
     add("approval order: the call between the approval's issued_at and its seal (Kai Karlstrom)", ("unresolved", "I7"), lambda p, *a:
-        o_case(p, seal=15), facts=WIT)
+        o_case(p, seal=15), facts=LATE)
     add("approval order: the call between issued_at and the seal, where the grant doesn't ask for it", ("preserved", "-"), lambda p, *a:
         o_case(p, order=None, seal=15))
     add("approval order: no seal and no server record of the approval", ("unresolved", "I7"), lambda p, *a: o_case(p), facts=WIT)
     add("approval order: a seal over the approval's unsigned body only (Muntaser Syed)", ("unresolved", "I7"), lambda p, *a:
-        o_case(p, seal=6, seal_over="body"), facts=WIT)
+        o_case(p, seal=6, seal_over="body"), facts=WRONG)
     add("approval order: a seal from a time-stamping key of the approver's own operator", ("unresolved", "I7"), lambda p, *a:
         o_case(p, seal=6, tsa=OTA), facts=WIT)
     add("approval order: the seal is before the host's time, but after the server received the call", ("unresolved", "I7"), lambda p, *a:
-        o_case(p, seal=7, stmt_t=8), facts=WIT)
+        o_case(p, seal=7, stmt_t=8), facts=LATE)
     add("approval order: the server's call statement records the approval's digest", ("preserved", "-"), lambda p, *a:
         o_case(p, server_digest="same"))
     add("approval order: the server records the approval's digest, and the only seal is after the call", ("preserved", "-"), lambda p, *a:
