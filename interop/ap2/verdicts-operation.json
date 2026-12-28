@@ -1,0 +1,153 @@
+{
+ "format": "amep-ap2-verdicts-1",
+ "verifier": "AMEP ap2 profile (packages/conformance/src/profiles/ap2.mjs) with @stafordtituss/amep from this repository",
+ "note": "One entry per bundle. 'ap2_checks_failed' lists AP2 artifact checks that failed; 'payments' gives AMEP's result per payment, in order, evaluated in the order of their signed times with verifier state carried (spec 10.7), payments signed at the same second together (v0.3.54). Gaps name the missing record.",
+ "families": {
+  "operation": {
+   "fixture": "packages/conformance/test/fixtures/ap2/operation-bundles.json",
+   "fixture_sha256": "0b8415d425825705751fb0d81cd19ec058a3c58a429e2bb4f962ae886baac992",
+   "vectors": {
+    "op-two-mandates-one-checkout": {
+     "ap2_checks_failed": [],
+     "mapping_problems": [],
+     "payments": [
+      {
+       "payment": 1,
+       "transaction_id": "txn-1",
+       "outcome": "preserved",
+       "invariant": "-",
+       "blame": null,
+       "gaps": []
+      },
+      {
+       "payment": 2,
+       "transaction_id": "txn-1",
+       "outcome": "violated",
+       "invariant": "I2",
+       "blame": "agent",
+       "gaps": []
+      }
+     ],
+     "verdict": {
+      "outcome": "violated",
+      "invariant": "I2"
+     }
+    },
+    "op-retry-after-decline": {
+     "ap2_checks_failed": [],
+     "mapping_problems": [],
+     "payments": [
+      {
+       "payment": 1,
+       "transaction_id": "txn-1",
+       "outcome": "preserved",
+       "invariant": "-",
+       "blame": null,
+       "gaps": []
+      },
+      {
+       "payment": 2,
+       "transaction_id": "txn-1",
+       "outcome": "preserved",
+       "invariant": "-",
+       "blame": null,
+       "gaps": []
+      }
+     ],
+     "verdict": {
+      "outcome": "preserved",
+      "invariant": "-"
+     }
+    },
+    "op-retry-after-unknown": {
+     "ap2_checks_failed": [],
+     "mapping_problems": [],
+     "payments": [
+      {
+       "payment": 1,
+       "transaction_id": "txn-1",
+       "outcome": "unresolved",
+       "invariant": "I7",
+       "blame": null,
+       "gaps": [
+        {
+         "need": "receipt",
+         "ref": "i-1"
+        }
+       ]
+      },
+      {
+       "payment": 2,
+       "transaction_id": "txn-1",
+       "outcome": "unresolved",
+       "invariant": "I7",
+       "blame": null,
+       "gaps": [
+        {
+         "need": "held_outcome",
+         "ref": "i-1"
+        }
+       ]
+      }
+     ],
+     "verdict": {
+      "outcome": "unresolved",
+      "invariant": "I7"
+     }
+    },
+    "op-two-checkouts": {
+     "ap2_checks_failed": [],
+     "mapping_problems": [],
+     "payments": [
+      {
+       "payment": 1,
+       "transaction_id": "txn-1",
+       "outcome": "preserved",
+       "invariant": "-",
+       "blame": null,
+       "gaps": []
+      },
+      {
+       "payment": 2,
+       "transaction_id": "txn-2",
+       "outcome": "preserved",
+       "invariant": "-",
+       "blame": null,
+       "gaps": []
+      }
+     ],
+     "verdict": {
+      "outcome": "preserved",
+      "invariant": "-"
+     }
+    },
+    "op-recurring-one-checkout-id": {
+     "ap2_checks_failed": [],
+     "mapping_problems": [],
+     "payments": [
+      {
+       "payment": 1,
+       "transaction_id": "txn-1",
+       "outcome": "preserved",
+       "invariant": "-",
+       "blame": null,
+       "gaps": []
+      },
+      {
+       "payment": 2,
+       "transaction_id": "txn-1",
+       "outcome": "preserved",
+       "invariant": "-",
+       "blame": null,
+       "gaps": []
+      }
+     ],
+     "verdict": {
+      "outcome": "preserved",
+      "invariant": "-"
+     }
+    }
+   }
+  }
+ }
+}

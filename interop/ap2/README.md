@@ -313,6 +313,26 @@ AP2 #406 settled on one definition of the receipt `reference`: base64url(SHA-256
 - **Effect on existing readings.** `p4-06` stays `unresolved`: its statement isn't bound by digest. The pinned AP2 rows are unchanged, because none carries these members.
 - **Every receipt in `verdicts.json` and `verdicts-checkout.json` is untagged** and reads `legacy_untagged`, or null where no receipt binds the payment. Those two files keep every byte, and `reference_form_of` in the new file gives the labels. The expected results were committed first, in `packages/conformance/test/conformance.test.mjs`.
 
+## One checkout, one execution (importer version 2)
+
+So here's a double charge AMEP didn't catch: two closed mandates for one checkout, so one `transaction_id`, and both get processed. Each closed mandate was its own payment, so the second read `preserved`. holistis and DSHCorrectover raised it. Importer version 2 maps the closed mandate's `transaction_id` onto the invocation's `operation` (spec 5.8.1, as `ap2-transaction:<id>`). That's AMEP's existing single-execution rule, not a new one: one checkout takes effect at most once, an unknown outcome holds it, and a signed `Error` receipt (a `not_executed` statement) releases it for a retry. A recurring open mandate (`payment.agent_recurrence`) pays one checkout id more than once by design, so its closed mandates get no operation.
+
+The expected results went in first (`operation-expected.json`); the bundles are synthetic (`operation-bundles.json`), and the column is `verdicts-operation.json`:
+
+| Bundle | Importer 1 | Importer 2 |
+|---|---|---|
+| `op-two-mandates-one-checkout`: two closed mandates for txn-1, both processed | preserved, preserved | preserved, **violated (I2), agent**: executed twice |
+| `op-retry-after-decline`: the first declined, a second for txn-1 processed | preserved, preserved | preserved, preserved |
+| `op-retry-after-unknown`: the first has no receipt, a second for txn-1 processed | unresolved (I7) receipt, preserved | unresolved (I7) receipt, **unresolved (I7) held_outcome** |
+| `op-two-checkouts` (control): txn-1 and txn-2, both processed | preserved, preserved | preserved, preserved |
+| `op-recurring-one-checkout-id`: a recurring open mandate, txn-1 twice | preserved, preserved | preserved, preserved |
+
+**Importer versions.** `amepOf(an, { importer })` takes the version, 2 by default, and the interpretation record in every packet says which (`version: "2"`). Version 1 builds the packets exactly as before, for anyone who compares packets.
+
+**Verdict changes.** `verdicts.json`, `verdicts-checkout.json`, `verdicts-amount.json` and `verdicts-reference.json` keep every byte, and so does every fixture: no pinned bundle has two closed mandates for one checkout, so no pinned payment moves. (`sdk-redeemed-twice` and `s10`/`s11` present one closed mandate twice, which the profile already reads as one payment over its own per-call limit, `violated` (I2), so they read the same.) What changes is the packets the importer builds: each invocation now carries `operation`, and the interpretation's version is 2.
+
+**For adopters (AP2 #402).** If you evaluate AP2 bundles with this profile and keep the AMEP packets it builds, pass `{ importer: 1 }` to get the old packets back, or re-pin them. A payment that retries a checkout should reuse its `transaction_id`, and a new checkout should get a new one; otherwise the rule can't tell a retry from a second charge.
+
 ## Findings for AP2
 
 Each was observed in AP2's own code at `e1ea56d`:
