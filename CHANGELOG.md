@@ -9,8 +9,9 @@ From Sokos Lee (SendGuard) on #238: a verifier built before v0.3.48 ignores an a
 
 - **Spec 5.10.6 (new).** A grant claim member `approval_args: "bound"`, strictest over the chain. Under it an approval without `args_digest` doesn't cover the call: `unresolved` (I7), need `args_digest`, `ref` the approval, cause `approval_unbound`. Not `violated`, because such an approval doesn't say the arguments differ, only that it binds none. 5.10.4 applies unchanged under it (S02 stays `violated` (I8), agent). Every verifier before v0.3.54 already fails closed on the member in an AMEP 0.3 packet (Section 16, `verifier_support`). In an unversioned packet, or with another value, it is malformed.
 - **Relying parties** can also check which verifier build a verdict record names.
+- **Sokos Lee's findings on #279.** `approval_unbound` returned before the approval's single use was recorded and before `max_total`; it is now held until the end, so a second use or an exceeded `max_total` still reads `violated` (I8). And an attenuation (5.12.13) accepted `approval_args` and ignored it; an attenuation that carries `approval_args` or `approval_order` is now malformed. Five vectors, X09 to X13.
 - **Both packages and both reference verifiers**, schemas and CDDL.
-- **Suite v0.3.54:** 1033 core vectors (255 positive, 778 must-reject), 8 new (`approval-args-bound--*`). No existing outcome, invariant, blame, gap or reason changes.
+- **Suite v0.3.54:** 1038 core vectors (255 positive, 783 must-reject), 13 new (`approval-args-bound--*`). No existing outcome, invariant, blame, gap or reason changes.
 - **Thanks** to Sokos Lee.
 
 ## Narrowing a live grant without reissuing it (suite v0.3.53, unreleased)
