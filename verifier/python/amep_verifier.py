@@ -206,7 +206,7 @@ BLAME: dict = {}   # vector name -> the party the verdict must blame, written to
 def facts_ok(r, expect) -> bool:
     # v0.3.32 (spec 5.14.1): blame, blame_ref and gaps too, where a vector pins them
     # spec 15.2: `need` on its own passes when one of the verdict's gaps has that need (ref and bounds not compared)
-    # v0.3.56 (spec 5.12.13): reliance too
+    # v0.3.56 (spec 5.12.14): reliance too
     return all(getattr(r, m) == expect[m] for m in ("basis", "with_notice", "blame", "blame_ref", "gaps", "reliance") if m in expect) and \
         ("need" not in expect or any(g.get("need") == expect["need"] for g in (r.gaps or [])))
 
@@ -4578,6 +4578,94 @@ def vectors():
         g_pay(p), p["effects"].append(g_eff("e-1", "i-1", 12, *PAY, "financial")), p.pop("amep_version")),
         facts={"gaps": [{"need": "well_formed_packet", "ref": "-"}]})
 
+    # 35. Narrowing a live grant without reissuing it (spec 5.12.13, v0.3.53, Appendix E.15). From Jon Odalen (Weaveframe):
+    # an issuer signs a limit into a grant, a controller later cuts it by email, the grant isn't reissued, and a call inside
+    # the old limit still reads preserved. An attenuation is a signed partial revocation: the hop's claims are met with
+    # narrower ones for actions after it, ordered as a revocation is. The grant pays invoices, 1000.00 EUR per call; the
+    # call pays 800.00 EUR at 10, the bank records it at 11, and the cut is to 500.00 EUR per call.
+    AAI = Signer("a-issuer-acme", ["issuer"])                       # org:acme's issuing key
+    AAC = Signer("a-controller-acme", ["issuer"])                   # org:acme's controller, who cuts the limit
+    AAS = Signer("a-controller-acme-skewed", ["issuer"])            # the same, on a clock that may be 3s off
+    AAX = Signer("a-outsider", ["issuer"])                          # a key of another organisation, with no standing
+    AAH, AAO = Signer("a-host", ["host"]), Signer("a-bank", ["observer"])
+    keys[AAI.kid] = {**AAI.public(), "controller": "org:acme", "operator": "op:acme.example", "clock_skew": 0}
+    keys[AAC.kid] = {**AAC.public(), "controller": "org:acme", "operator": "op:acme.example", "clock_skew": 0}
+    keys[AAS.kid] = {**AAS.public(), "controller": "org:acme", "operator": "op:acme-finance.example", "clock_skew": 3}
+    keys[AAX.kid] = {**AAX.public(), "controller": "org:other", "operator": "op:other.example", "clock_skew": 0}
+    keys[AAH.kid] = {**AAH.public(), "operator": "op:agent.example", "clock_skew": 0}
+    keys[AAO.kid] = {**AAO.public(), "operator": "op:bank.example", "clock_skew": 0}
+    A_CLAIMS = {"actions": ["invoice.pay"], "resources": ["vendor:*"], "ceiling": "financial", "exp": 100,
+                "limits": [{"unit": EUR_, "per_call": "1000.00"}]}
+    A_PAY = {"action": "invoice.pay", "resource": "vendor:supplies.example/inv-7", "effect": "financial", "t": 11,
+             "value": {"unit": EUR_, "amount": "800.00"}}
+    A_CUT = {**A_CLAIMS, "limits": [{"unit": EUR_, "per_call": "500.00"}]}
+
+    def a_case(p, cut=A_CUT, cut_t=5, signer=AAC, target="m-1", carried=True, delegated=False, status=None, version="0.3",
+               forge=False, eff_t=11):
+        """cut: the attenuation's claims (None: the cut was never signed); carried: whether the packet carries it;
+        status: None, "stale" (as_of before the call), "lists" (fresh, listing the attenuation) or "fresh" (fresh, listing none)."""
+        m = {"id": "m-1", "kind": "mandate", "principal": "org:acme", "claims": A_CLAIMS}
+        if status is not None:
+            m["revocation"] = {"status_ref": "https://acme.example/status/m-1"}
+        m = AAI.sign(m, v=2)
+        p.clear()
+        p.update({"amep_version": "0.3", "mandates": [m],
+                  "interpretations": [AAH.sign({"id": "a-1", "kind": "interpretation", "source": "curated", "adapter": "bank_pay", "version": "v1"}, v=2)]})
+        ref = "m-1"
+        if delegated:
+            p["delegations"] = [AAI.sign({"id": "d-1", "kind": "delegation", "parent": "m-1", "claims": A_CLAIMS}, v=2)]
+            ref = "d-1"
+        inv = AAH.sign({"id": "i-1", "kind": "invocation", "authority_ref": ref, "interpretation_ref": "a-1", "t": 10, "actor": "agent:payables",
+                        "declared": {k: A_PAY[k] for k in ("action", "resource", "effect")}}, v=2)
+        p["invocations"] = [inv]
+        p["effects"] = [AAO.sign({"id": "e-1", "kind": "effect", "invocation": "i-1", "observed_by": "bank:eu.example", "assurance": "L2",
+                                  "invocation_digest": digest(inv), "executed": {**A_PAY, "t": eff_t}}, v=2)]
+        att = None
+        if cut is not None:
+            att = signer.sign({"id": "at-1", "kind": "attenuation", "target": target, "t": cut_t, "claims": cut,
+                               "reason": "limit cut by the controller"}, v=2)
+            if forge:
+                att = {**att, "proof": {**att["proof"], "sig": "00" * 64}}
+            if carried:
+                p["attenuations"] = [att]
+        if status is not None:
+            st = {"id": "st-1", "kind": "status", "target": "m-1", "as_of": 4 if status == "stale" else 12}
+            if status == "lists":
+                st["attenuations"] = [digest(att)]
+            p["statuses"] = [AAC.sign(st, v=2)]
+        if version is None:
+            p.pop("amep_version")
+    A_ORDER = {"need": "ordering"}
+    add("attenuation: a limit cut by email and never signed (Jon Odalen)", ("preserved", "-"), lambda p, *a: a_case(p, cut=None))
+    add("attenuation: the cut signed as an attenuation before the call (Jon Odalen)", ("violated", "I6"), lambda p, *a: a_case(p),
+        facts={"blame": "agent"})
+    add("attenuation: the cut signed after the effect", ("preserved", "-"), lambda p, *a: a_case(p, cut_t=12))
+    add("attenuation: the cut within the clocks' bound of the call", ("unresolved", "I6"), lambda p, *a: a_case(p, cut_t=9, signer=AAS),
+        facts=A_ORDER)
+    add("attenuation: a cut the call stays within", ("preserved", "-"), lambda p, *a:
+        a_case(p, cut={**A_CLAIMS, "limits": [{"unit": EUR_, "per_call": "900.00"}]}))
+    add("attenuation: the resources cut to exclude the call's", ("violated", "I6"), lambda p, *a:
+        a_case(p, cut={**A_CLAIMS, "resources": ["vendor:approved.example/*"]}), facts={"blame": "agent"})
+    add("attenuation: an attenuation that would widen the limit", ("unresolved", "I7"), lambda p, *a:
+        a_case(p, cut={**A_CLAIMS, "limits": [{"unit": EUR_, "per_call": "5000.00"}]}), facts={"gaps": [{"need": "well_formed_evidence", "ref": "at-1"}]})
+    add("attenuation: a delegation below inherits the root's cut, without being reissued", ("violated", "I6"), lambda p, *a:
+        a_case(p, delegated=True), facts={"blame": "agent"})
+    add("attenuation: the grant names a status source, and the only status predates the call (Jon Odalen)", ("unresolved", "I7"), lambda p, *a:
+        a_case(p, carried=False, status="stale"), facts={"need": "revocation_status"})
+    add("attenuation: a fresh status lists an attenuation the packet doesn't carry", ("unresolved", "I7"), lambda p, *a:
+        a_case(p, carried=False, status="lists"), facts={"gaps": [{"need": "attenuation", "ref": "m-1"}]})
+    add("attenuation: a fresh status lists the attenuation, and the packet carries it", ("violated", "I6"), lambda p, *a:
+        a_case(p, status="lists"), facts={"blame": "agent"})
+    add("attenuation: by a key with no standing over the grant", ("preserved", "-"), lambda p, *a: a_case(p, signer=AAX))
+    add("attenuation: an attenuation that does not verify, which the call falls outside", ("unresolved", "I7"), lambda p, *a:
+        a_case(p, forge=True), facts={"need": "revocation_signature"})
+    add("attenuation: an attenuation in an unversioned packet", ("preserved", "-"), lambda p, *a: a_case(p, version=None))
+    add("attenuation: an attenuation with a per-period limit", ("unresolved", "I7"), lambda p, *a:
+        a_case(p, cut={**A_CLAIMS, "limits": [{"unit": EUR_, "per_call": "1000.00", "per_period": "500.00", "period": 86400}]}),
+        facts={"gaps": [{"need": "well_formed_evidence", "ref": "at-1"}]})
+    add("attenuation: the cut between the call and its effect", ("violated", "I6"), lambda p, *a: a_case(p, cut_t=10.5),
+        facts={"blame": "server"})
+
     # Mutant witnesses (paper/eval/mutant-witnesses.json): an existing vector with one small change, signed again, that kills
     # a mutant of the core no other vector detects (tools/mutant_witness.py). The expected results there were written
     # from the specification and committed before these packets were generated.
@@ -4728,7 +4816,7 @@ def vectors():
 
 
 def status_freshness(I, H, O, keys, add):
-    """How old may the authority check be when an agent pays (spec 5.12 rule 3, 5.12.6, 5.12.13 and 5.8.1, v0.3.56).
+    """How old may the authority check be when an agent pays (spec 5.12 rule 3, 5.12.6, 5.12.14 and 5.8.1, v0.3.56).
 
     From Miroslav Milenkovic's payer-side use case on the OpenID AIIM list, with Eshaan Jain, Seunghyun Kim, Francesco
     Marinoni Moretto and Tejaswi Naidu: a supplier's invoicing agent presents an invoice at 10:00, the buyer accepts it at
@@ -4830,7 +4918,7 @@ def status_freshness(I, H, O, keys, add):
         lambda p, *a: second_release(p, "invoice:INV-7|dest:acc-1", "invoice:INV-7|dest:acc-9"))
     add("operation identity: one invoice paid again to a new destination, the operation keyed on the invoice", ("violated", "I2"),
         lambda p, *a: second_release(p, "invoice:INV-7", "invoice:INV-7"))
-    # G1/G2 (spec 5.12.13): the relying party's bound on a status's age, by action, on the issuer key's entry
+    # G1/G2 (spec 5.12.14): the relying party's bound on a status's age, by action, on the issuer key's entry
     s0900, s0958, s1001 = st(T0900), st(T0958), st(T1001)
     add("status max age: an invoice accepted on an hour-old answer, inside the relying party's bound", ("unresolved", "I7"),
         lambda p, *a: packet(p, grantor=SB, effects=("accept",), statuses=[s0900]),

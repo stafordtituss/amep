@@ -246,7 +246,7 @@
       ]
      },
      "status_max_age": {
-      "description": "The relying party's bound on the age of the status an action under grants this key signs rests on, per action; the smallest matching max_age applies (spec 5.12.13, v0.3.56).",
+      "description": "The relying party's bound on the age of the status an action under grants this key signs rests on, per action; the smallest matching max_age applies (spec 5.12.14, v0.3.56).",
       "type": "array",
       "minItems": 1,
       "items": {
@@ -278,7 +278,7 @@
         "max_age": {
          "type": "number",
          "minimum": 0,
-         "description": "Seconds, a whole number from 0 to 3155760000; the verifier refuses any other (spec 5.12.13)."
+         "description": "Seconds, a whole number from 0 to 3155760000; the verifier refuses any other (spec 5.12.14)."
         }
        }
       }
