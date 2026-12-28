@@ -8,8 +8,12 @@ invariant, and the blamed party where the vector pins one) differs from the expe
   RULE    delete one rejection rule of the claim algebra (a `return False, ...` in narrower, effect_ok, verify_sig)
   BOUND   flip one boundary comparison (< <-> <=, > <-> >=) in a time, ceiling, depth or budget test
   VERDICT fail-open (checks that yield `unresolved` let evaluation continue) and swapped verdict precedence
+  STATE   (v0.3.50) hand one member of verifier state back as it came in: one mutant for every member the core reads or
+          writes, found automatically (spec 10.7). Killed by a sequence (vectors/sequences) whose verdicts, or whose
+          state_after members, then differ. The full `state` pin of each step is left out, so that every member needs a
+          sequence whose outcome turns on it, not only a recorded value. From Kai Karlstrom's #263.
 
-Run from the repository root:  python3 paper/eval/mutation.py [--json out.json]
+Run from the repository root:  python3 paper/eval/mutation.py [--json out.json] [--check] [--only STATE]
 """
 from __future__ import annotations
 
@@ -25,6 +29,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 CORE = os.path.join(ROOT, "packages/python/src/amep_protocol/core.py")
 SUITES = {"core": os.path.join(ROOT, "vectors"),
           "delegation": os.path.join(ROOT, "interop/w3c-agent-identity/delegation-continuity")}
+SEQUENCES = os.path.join(ROOT, "vectors", "sequences", "operation-state.json")
 
 
 def load_suite(d):
@@ -119,6 +124,57 @@ def mutants(src):
             yield ("VERDICT", i, "precedence", l.replace('("violated", "unresolved")', '("unresolved", "violated")'))
 
 
+def run_sequences(mod, doc):
+    """Names of the sequences whose verdicts or state_after members differ (spec 10.7), replayed with carried state."""
+    fails = []
+    for seq in doc["sequences"]:
+        state = {}
+        for step in seq["steps"]:
+            try:
+                r = mod.verdict(mod.evaluate(json.loads(json.dumps(step["packet"])), doc["keys"], state=state))
+                got = {k: {o: h["invocation"] for o, h in state.get(k, {}).items()} for k in ("operations_held", "operations_done")}
+                if "approvals_used" in step["state_after"]:
+                    got["approvals_used"] = {a: u[0] for a, u in state.get("approvals_used", {}).items()}
+                if "approvals_withdrawn" in step["state_after"]:
+                    got["approvals_withdrawn"] = {a: w["ref"] for a, w in state.get("approvals_withdrawn", {}).items()}
+                ok = (r.outcome, r.invariant) == (step["expect"]["outcome"], step["expect"]["invariant"]) and got == step["state_after"]
+            except Exception:   # a crash is a detected difference
+                ok = False
+            if not ok:
+                fails.append(seq["name"])
+                break
+    return fails
+
+
+def state_members(src, mod, doc):
+    """Every member of verifier state: the ones spec 10.7 lists (STATE_MEMBERS), the ones the core assigns, and the ones a
+    sequence leaves behind. A member added later is found here without anyone listing it."""
+    found = set(getattr(mod, "STATE_MEMBERS", ())) | set(re.findall(r'state\["(\w+)"\]\s*=', src))
+    for seq in doc["sequences"]:
+        state = {}
+        for step in seq["steps"]:
+            mod.evaluate(json.loads(json.dumps(step["packet"])), doc["keys"], state=state)
+            found |= set(state)
+    return sorted(found)
+
+
+def unchanged(mod, member):
+    """The core, except that it hands `member` of verifier state back as it came in."""
+    inner = mod.evaluate
+
+    def evaluate(packet, keys, extra_protected=(), state=None):
+        had = isinstance(state, dict) and member in state
+        old = json.loads(json.dumps(state[member])) if had else None
+        r = inner(packet, keys, extra_protected, state)
+        if isinstance(state, dict):
+            if had:
+                state[member] = old
+            else:
+                state.pop(member, None)
+        return r
+    return types.SimpleNamespace(evaluate=evaluate, evaluate_text=mod.evaluate_text, verdict=mod.verdict)
+
+
 def main():
     src = open(CORE).read()
     suites = {k: load_suite(d) for k, d in SUITES.items()}
@@ -127,7 +183,10 @@ def main():
         assert not run(base, s), f"unmutated core fails suite {k}"
     lines = src.splitlines(keepends=True)
     results = []
-    for n, (op, ln, label, new) in enumerate(mutants(src)):
+    only = sys.argv[sys.argv.index("--only") + 1] if "--only" in sys.argv else None   # e.g. --only STATE, the CI step
+    for n, (op, ln, label, new) in enumerate(mutants(src) if only in (None, "CHECK", "RULE", "BOUND", "VERDICT") else []):
+        if only is not None and op != only:
+            continue
         mut = "".join(lines[:ln - 1] + [new] + lines[ln:])
         try:
             mod = build(mut, f"amep_core_m{n}")
@@ -137,6 +196,14 @@ def main():
         kills = {k: run(mod, s) for k, s in suites.items()}
         results.append({"op": op, "line": ln, "label": label, "src": lines[ln - 1].strip()[:110],
                         "killed_by_core": kills["core"], "killed_by_delegation": kills["delegation"]})
+    # STATE (v0.3.50): one mutant per member of verifier state, killed by the sequences (or a suite vector that carries state)
+    seqs = json.load(open(SEQUENCES, encoding="utf-8"))
+    assert not run_sequences(base, seqs), "unmutated core fails the sequences"
+    for m in (state_members(src, base, seqs) if only in (None, "STATE") else []):
+        mut = unchanged(base, m)
+        killed = run_sequences(mut, seqs) + run(mut, [x for x in suites["core"] if x[1].get("state")])
+        results.append({"op": "STATE", "line": 0, "label": m, "src": f"verifier state member {m} handed back unchanged",
+                        "killed_by_core": killed, "killed_by_delegation": []})
     by = {}
     for r in results:
         b = by.setdefault(r["op"], {"n": 0, "core": 0, "deleg": 0, "either": 0})
@@ -192,6 +259,9 @@ EQUIVALENT = {
     # verifier agrees. A vector covers it. (The inclusion check before it was listed here too, but it is not equivalent:
     # an inclusion proof that is present and does not verify reads on without it. Killed by the mutant-witness vector.)
     '_check(pre is None, "unresolved", "I7", f"the call cites no witnessed checkpoint of log {lg}, so the withdrawa',
+    # v0.3.50 (spec 5.12.7): a revocation not shown included in an admitted checkpoint. Without this check its index is
+    # None, and the comparison with the cited checkpoint's size raises: the same unresolved (I7). Vectors cover it (G1).
+    '_check(i is None, "unresolved", "I7", f"revocation of {n[\'id\']} is not shown included in log {lg}"',
     # v0.3.28 (spec 10.2.1): without the form check, the next statement's reason indexes the missing session position
     # and raises: the same unresolved (I7). A vector covers it.
     '_check(session_of(inv, True) is None, "unresolved", "I7", f"{rid}: seq must be a non-negative integer, with co',
@@ -201,10 +271,10 @@ EQUIVALENT = {
     # v0.3.30 (spec 5.12.10): a restoring hop within the clocks' bound of the revocation, not shown to predate it, fails the
     # next check (dated before the revocation, no proof of existence) with the same unresolved (I6). Kept for the gap it
     # names (ordering, not proof_of_existence), on which the JavaScript verifier agrees. A vector covers it.
-    '_check(gt + nr >= r_t, "unresolved", "I6", f"{g[\'id\']}, which restores authority for operation',
+    '_check(ms(gt) + ms(nr) >= ms(r_t), "unresolved", "I6", f"{g[\'id\']}, which restores authority for operation',   # v0.3.50: exact ms
     # spec 5.12.2 (v0.3.20): `before` only chooses the words "before" or "after" in the reason of the deferred default-bound
     # ordering hold. Outcome, invariant, gaps and order members are the same either way (paper/eval/mutant-witnesses.json).
-    'before = t < r_t + w',
+    'before = T < B',   # v0.3.50: before = t < r_t + w, compared in exact milliseconds
     # v0.3.40: the claim-set presence check and the call-statement observer check. With either deleted, the same malformed
     # input raises a few lines later and evaluate() returns the same unresolved (I7); only the gap moves to the invocation,
     # and this tool compares outcomes, not gaps. Vectors cover both (claims that aren't an object; observed_by not a string).

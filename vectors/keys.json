@@ -1563,6 +1563,24 @@
   "operator": "op:bank.example",
   "clock_skew": 0
  },
+ "revocation-log-quorum-written-2.0": {
+  "kid": "revocation-log-quorum-written-2.0",
+  "alg": "Ed25519",
+  "x": "eb73d0ad15b15fcebdc91d31ef31b178429875d22cffcd42a955e60fd942f98f",
+  "roles": [
+   "log"
+  ],
+  "operator": "op:log.example",
+  "log": {
+   "id": "log:revocations-q",
+   "witnesses": [
+    "witness-1",
+    "witness-2",
+    "witness-3"
+   ],
+   "quorum": 2.0
+  }
+ },
  "supplier-status-bound": {
   "kid": "supplier-status-bound",
   "alg": "Ed25519",
