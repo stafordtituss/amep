@@ -105,5 +105,15 @@ jobs:
       - name: Site pages and the rendered specification are up to date
         run: python -I tools/build_site.py --check
 
+      - name: Signature schemes pass their official test vectors (BIP-340 in JavaScript and Python), and both agree on every mutated case
+        run: |
+          node --test packages/conformance/test/schemes.test.mjs
+          python -I tools/scheme_check.py
+
+      - name: AP2 profile columns and COMPARISON.md are up to date
+        run: |
+          node interop/ap2/verdicts.mjs --check
+          node interop/ap2/compare.mjs --check
+
       - name: No AI or tool attribution
         run: python -I tools/attribution_check.py
