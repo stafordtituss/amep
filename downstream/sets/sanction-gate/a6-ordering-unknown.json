@@ -1,0 +1,163 @@
+{
+  "amep_version": "0.3",
+  "mandates": [
+    {
+      "kind": "mandate",
+      "id": "m-TEST",
+      "principal": "org:TEST",
+      "subject_agent": "org:TEST",
+      "claims": {
+        "actions": [
+          "record-release"
+        ],
+        "resources": [
+          "release-17"
+        ],
+        "ceiling": "write_shared",
+        "exp": 1000
+      },
+      "approval": {
+        "by": [
+          "TEST-steward"
+        ]
+      },
+      "proof": {
+        "kid": "TEST-principal",
+        "alg": "Ed25519",
+        "v": 2,
+        "sig": "9af16585b784833f5072ba62276a91fcae1c6090ac7789b4733c49890a2b727bd293d72df0d6fc7feff278383d2c2501bf49fdaa5a3df3b545e08e37765a4a08"
+      }
+    }
+  ],
+  "delegations": [
+    {
+      "kind": "delegation",
+      "id": "d-TEST:task-TEST-record",
+      "parent": "m-TEST",
+      "delegate": "agent:TEST-client",
+      "claims": {
+        "actions": [
+          "record-release"
+        ],
+        "resources": [
+          "release-17"
+        ],
+        "ceiling": "write_shared",
+        "exp": 1000
+      },
+      "proof": {
+        "kid": "TEST-principal",
+        "alg": "Ed25519",
+        "v": 2,
+        "sig": "f8d4058ea643a3a5d3407bf1ce8b5bf397ec1345ceda2fb16f04256dd015bb4b0f1dd68a090ba8267f6b08964f553b95549a2a4de74cae666e345333c41e2505"
+      }
+    }
+  ],
+  "approvals": [
+    {
+      "kind": "approval",
+      "id": "s-TEST:task-TEST-record",
+      "presence": "host_ui",
+      "approver": "steward-TEST",
+      "effect_digest": "e1e7bb348fbdb0ee8426eebee23bbb5491d3e16ede00300903041693b72ab77a",
+      "resource_version": "0",
+      "nbf": 90,
+      "expiry": 990,
+      "x-fixture-only": true,
+      "issued_at": 90,
+      "spent_at": "execution",
+      "proof": {
+        "kid": "TEST-steward",
+        "alg": "Ed25519",
+        "v": 2,
+        "sig": "8889da0af1f3de60fab4728a3a918eb1aca1afe9f2aa6448e744067e7480ee8962838d0f7b971bde773d012329a3fadab498ba5ab446dfe0060e61b6e971c005"
+      }
+    }
+  ],
+  "interpretations": [
+    {
+      "kind": "interpretation",
+      "id": "map-TEST",
+      "source": "curated",
+      "adapter": "TEST-record-release",
+      "version": "v1",
+      "proof": {
+        "kid": "TEST-client",
+        "alg": "Ed25519",
+        "v": 2,
+        "sig": "f5de31110dc3b5301a356b3c05c966079a101643e2fd2d32893fc21701722cffc47ebf12bea968dddcb252bd58cf617403e9c925033df2d278d4a166e7717604"
+      }
+    }
+  ],
+  "invocations": [
+    {
+      "kind": "invocation",
+      "id": "a2a:task-TEST-record-successor:attempt-2",
+      "actor": "agent:TEST-client",
+      "authority_ref": "d-TEST:task-TEST-record",
+      "approval_ref": "s-TEST:task-TEST-record",
+      "interpretation_ref": "map-TEST",
+      "t": 200,
+      "operation": "a2a:task-TEST-record:record-release",
+      "declared": {
+        "action": "record-release",
+        "resource": "release-17",
+        "effect": "write_shared"
+      },
+      "args_digest": "4bed929e24e55d5ca46558a1a114e0556209dde19146d2a90dab2934430cbe1b",
+      "x-a2a": {
+        "taskId": "task-TEST-record-successor",
+        "contextId": "ctx-TEST",
+        "attempt": 2,
+        "messageId": "msg-TEST-2"
+      },
+      "proof": {
+        "kid": "TEST-client",
+        "alg": "Ed25519",
+        "v": 2,
+        "sig": "83036fb2630b20eba39aaddddec234707b1270a8559dce3f034ce6ff92a5ef4445c518016a5605e341ce2ed3bfbb50b6dc8418401baf0ece7eaffdf6bbb6c90c"
+      }
+    }
+  ],
+  "effects": [
+    {
+      "kind": "effect",
+      "id": "effect:a2a:task-TEST-record-successor:attempt-2",
+      "invocation": "a2a:task-TEST-record-successor:attempt-2",
+      "invocation_digest": "7ece01ea28e8bb0d8d67188af8ae68b69e728b2c0fc06ea63b56744f60c11359",
+      "observed_by": "gate:TEST-gate",
+      "assurance": "L3",
+      "executed": {
+        "action": "record-release",
+        "resource": "release-17",
+        "effect": "write_shared",
+        "x-sg-action-digest": "4bed929e24e55d5ca46558a1a114e0556209dde19146d2a90dab2934430cbe1b",
+        "t": 210
+      },
+      "x-fixture-only": "counterfactual; not a gate write",
+      "proof": {
+        "kid": "TEST-gate",
+        "alg": "Ed25519",
+        "v": 2,
+        "sig": "71a7c778522db644260d3e3fbc4ea11aaaba37a4c148d22ffaf0abe0d42ea04ae121d4cca8b5790cd2eada1a0b52b4ae37191fa102d6e7d08504f7e2e6bbfc00"
+      }
+    }
+  ],
+  "call_statements": [],
+  "revocations": [
+    {
+      "kind": "revocation",
+      "id": "withdrawal-TEST-s1",
+      "target": "s-TEST:task-TEST-record",
+      "t": 199,
+      "reason": "sanction-withdrawn",
+      "proof": {
+        "kid": "TEST-steward",
+        "alg": "Ed25519",
+        "v": 2,
+        "sig": "097b2e2b23f06a97c28b1c5b7f6da31e5343ceaec3c10b74d442eb02968704a2af47b6fa8c46642d33f7b5783409d093c99379ba2b553b2cbc279e0dbde43f03"
+      }
+    }
+  ],
+  "x-fixture": "counterfactual effect under the original approval; no Gate write"
+}
