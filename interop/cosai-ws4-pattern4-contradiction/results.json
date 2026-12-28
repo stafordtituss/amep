@@ -9,7 +9,7 @@
  "conformance_suite": {
   "python3 -I verifier/python/amep_verifier.py": {
    "exit": 0,
-   "last_line": "1055/1055 vectors pass (in memory); 24/24 sequences"
+   "last_line": "1067/1067 vectors pass (in memory); 24/24 sequences"
   },
   "node packages/js/bin/amep-protocol.mjs check-suite vectors": {
    "exit": 0,
@@ -17,7 +17,7 @@
   },
   "node verifier/typescript/amep_verifier.mjs": {
    "exit": 0,
-   "last_line": "node verifier agrees with expected outcomes on 1055/1055 vectors"
+   "last_line": "node verifier agrees with expected outcomes on 1067/1067 vectors"
   }
  },
  "cases": [
