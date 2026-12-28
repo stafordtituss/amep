@@ -227,6 +227,7 @@ executed-effect = {                            ; [observer]
   ? invocation_digest: hex-digest              ; SHA-256 of JCS(the signed invocation) (spec 5.14)
   ? approval_digest: hex-digest                ; v0.3.49: the approval the server saw with the call (spec 5.10.5)
   ? source: source-ref                         ; the collector it was made from (spec 12.5.1, v0.3.12)
+  ? performed_with: hex-digest                 ; v0.3.61: the backend credential that performed it, by fingerprint (spec 10.4.1)
   ? decision_ref: ref                          ; v0.3.24: the gate decision it executed under (spec 5.13.2)
   ? post_checkpoint: hex-digest                ; v0.3.24: a revocation-log checkpoint seen after the effect (spec 5.12.7)
   ? pre_checkpoint: hex-digest                 ; v0.3.25: a checkpoint the observer saw before the effect (spec 5.12.8)
@@ -526,7 +527,7 @@ enforcement = {
 }
 
 ; ---------------- key set (spec 12.4, 12.5) ----------------
-keyset = { * tstr => key-entry / group-entry }
+keyset = { * tstr => key-entry / group-entry / credential-entry }
 lifecycle-signers = tstr / [* tstr]                   ; keys or groups (spec 5.12.5, v0.3.23)
 group-entry = {                                       ; spec 12.5.2 (v0.3.23): a body of keys with a threshold
   kid: tstr
@@ -535,6 +536,16 @@ group-entry = {                                       ; spec 12.5.2 (v0.3.23): a
   ? operator: tstr .size (1..1000)
   ? controller: tstr .size (1..1000)
   ? clock_skew: number
+}
+credential-entry = {                                  ; spec 12.4.2 (v0.3.61): a backend credential, by fingerprint; signs nothing
+  kid: tstr
+  credential: { fingerprint: hex-digest, ? service: tstr }   ; SHA-256 of the credential's identifier, never of its secret
+  ? controller: tstr .size (1..1000)                  ; the party that holds it
+  ? operator: tstr .size (1..1000)                    ; the organisation that controls it
+  ? nbf: amep-time
+  ? exp: amep-time
+  ? revoked: bool
+  ? revoked_at: amep-time
 }
 key-entry = {
   kid: tstr

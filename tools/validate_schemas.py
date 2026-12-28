@@ -127,7 +127,9 @@ EXPECTED_INVALID = {"must-reject/malformed-timestamp.json",
                     # v0.3.32: a forwarding record or a grant's rewrite member that is malformed (spec 5.14.1)
                     "must-reject/rewrite-chain--a-forwarding-record-whose-hop-is-not-a-positive-integer.json",
                     "must-reject/rewrite-chain--a-forwarding-record-with-a-rewrite-class-outside-the-vocabulary.json",
-                    "must-reject/rewrite-chain--a-grant-whose-rewrite-member-names-a-class-outside-the-vocabulary.json"}
+                    "must-reject/rewrite-chain--a-grant-whose-rewrite-member-names-a-class-outside-the-vocabulary.json",
+                    # v0.3.61 (spec 10.4.1): performed_with that is not a fingerprint
+                    "must-reject/credential-bound-effect--performed-with-is-not-a-sha-256-fingerprint.json"}
 
 def _no_dups(pairs):
     if len({k for k, _ in pairs}) != len(pairs):

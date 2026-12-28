@@ -41,6 +41,36 @@
       }
      ]
     }
+   },
+   {
+    "required": [
+     "kid",
+     "credential"
+    ],
+    "not": {
+     "anyOf": [
+      {
+       "required": [
+        "alg"
+       ]
+      },
+      {
+       "required": [
+        "x"
+       ]
+      },
+      {
+       "required": [
+        "roles"
+       ]
+      },
+      {
+       "required": [
+        "group"
+       ]
+      }
+     ]
+    }
    }
   ],
   "properties": {
@@ -200,6 +230,25 @@
      },
      "verifier": {
       "type": "string"
+     }
+    }
+   },
+   "credential": {
+    "description": "A backend credential, such as an API key or an OAuth client, registered by fingerprint to the controller and operator of this entry, which signs nothing (spec 12.4.2, v0.3.61).",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "fingerprint"
+    ],
+    "properties": {
+     "fingerprint": {
+      "description": "SHA-256, as lowercase hex, of the credential's identifier, never of its secret.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+     },
+     "service": {
+      "type": "string",
+      "minLength": 1
      }
     }
    },
