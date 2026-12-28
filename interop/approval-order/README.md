@@ -27,42 +27,44 @@ O14's gap has no `cause`, and O04's and O07's have one (now `sealed_late` and `w
 
 **The reading names the key's end it relied on (O5).** Xinghua's point stands even where the outcome is right: O13 printed `basis: null`, so two receivers could both print `preserved` on it, one assuming the retirement was benign and one having checked. In an AMEP 0.3 packet, a result whose evaluation relied on an approval whose key's interval ends now carries `key_end: {key, reason, at}`. `at` is the end (the earliest of `exp`, `revoked_at` and `suspect_from`), and `reason` says which field gave it: `suspect_from` is `compromised`, `revoked_at` is `retired`, `exp` is `expired`. It's absent where the key has no end, and it changes no outcome, invariant, blame or gap. Expected: O13 `retired` at 20, O13b `compromised` at 5, O13c `compromised` at 15, O13r `retired` at 5. Whether a later compromise statement should change an earlier reading (held at the call against known now) and who may state a key's end are left to #242 and #239.
 
-| Case | What | Today | Expected |
-|---|---|---|---|
-| O01 | sealed by an independent TSA well before the call | unresolved (I7), `verifier_support` | preserved |
-| O02 | the seal's upper bound one second before the call | unresolved (I7), `verifier_support` | preserved |
-| O03 | the seal's upper bound at the instant of the call | unresolved (I7), `verifier_support` | unresolved (I7), `proof_of_existence`, `sealed_late` |
-| O04 | the call between `issued_at` and the seal (Kai) | unresolved (I7), `verifier_support` | unresolved (I7), `proof_of_existence`, `sealed_late` |
-| O05 | the same, where the grant doesn't ask for it | preserved | preserved |
-| O06 | no seal, no server record | unresolved (I7), `verifier_support` | unresolved (I7), `proof_of_existence`, `approval_order` |
-| O07 | a seal over the unsigned body only (Muntaser) | unresolved (I7), `verifier_support` | unresolved (I7), `proof_of_existence`, `wrong_object` |
-| O08 | a seal from a TSA of the approver's operator | unresolved (I7), `verifier_support` | unresolved (I7), `proof_of_existence`, `approval_order` |
-| O09 | the seal before the host's time, after the server's | unresolved (I7), `verifier_support` | unresolved (I7), `proof_of_existence`, `sealed_late` |
-| O10 | the server's statement records the approval's digest | unresolved (I7), `verifier_support` | preserved |
-| O11 | the server's statement records another approval's digest | unresolved (I7), `verifier_support` | unresolved (I7), `approval` |
-| O12 | the same, where the grant doesn't ask for the order | preserved | unresolved (I7), `approval` |
-| O13 | approver key retired after the call, complete approval sealed | unresolved (I7), `verifier_support` | preserved |
-| O14 | approver key retired after the call, only the body sealed | unresolved (I7), `verifier_support` | unresolved (I7), `proof_of_existence` |
-| O13b | approver key compromised from the approval's issuance, complete approval sealed (Xinghua Zhao) | unresolved (I7), `proof_of_existence` | unresolved (I7), `proof_of_existence` |
-| O13c | approver key compromised only after the call, complete approval sealed (Xinghua Zhao) | preserved | preserved |
-| O13r | approver key revoked at the approval's issuance, complete approval sealed (Xinghua Zhao) | unresolved (I7), `approval` | unresolved (I7), `approval` |
-| O15 | `approval_order` in an unversioned packet | preserved | unresolved (I7), `well_formed_evidence` |
-| O16 | an `approval_order` other than `witnessed` | unresolved (I7), `verifier_support` | unresolved (I7), `well_formed_evidence` |
-| O17 | the server records the approval's digest, and the only seal is after the call | unresolved (I7), `verifier_support` | preserved |
-| O18 | a seal that states no accuracy, from a key that declares none (Michael) | unresolved (I7), `well_formed_packet` | unresolved (I7), `proof_of_existence`, `accuracy_unknown` |
-| O19 | a seal that states no accuracy, from a key that declares one | unresolved (I7), `well_formed_packet` | preserved |
+| Case | What | 5.10.5 applies | Today | Expected |
+|---|---|---|---|---|
+| O01 | sealed by an independent TSA well before the call | yes | unresolved (I7), `verifier_support` | preserved |
+| O02 | the seal's upper bound one second before the call | yes | unresolved (I7), `verifier_support` | preserved |
+| O03 | the seal's upper bound at the instant of the call | yes | unresolved (I7), `verifier_support` | unresolved (I7), `proof_of_existence`, `sealed_late` |
+| O04 | the call between `issued_at` and the seal (Kai) | yes | unresolved (I7), `verifier_support` | unresolved (I7), `proof_of_existence`, `sealed_late` |
+| O05 | the same, where the grant doesn't ask for it | no (the grant doesn't ask) | preserved | preserved |
+| O06 | no seal, no server record | yes | unresolved (I7), `verifier_support` | unresolved (I7), `proof_of_existence`, `approval_order` |
+| O07 | a seal over the unsigned body only (Muntaser) | yes | unresolved (I7), `verifier_support` | unresolved (I7), `proof_of_existence`, `wrong_object` |
+| O08 | a seal from a TSA of the approver's operator | yes | unresolved (I7), `verifier_support` | unresolved (I7), `proof_of_existence`, `approval_order` |
+| O09 | the seal before the host's time, after the server's | yes | unresolved (I7), `verifier_support` | unresolved (I7), `proof_of_existence`, `sealed_late` |
+| O10 | the server's statement records the approval's digest | yes | unresolved (I7), `verifier_support` | preserved |
+| O11 | the server's statement records another approval's digest | yes | unresolved (I7), `verifier_support` | unresolved (I7), `approval` |
+| O12 | the same, where the grant doesn't ask for the order | no (the grant doesn't ask) | preserved | unresolved (I7), `approval` |
+| O13 | approver key retired after the call, complete approval sealed | yes | unresolved (I7), `verifier_support` | preserved |
+| O14 | approver key retired after the call, only the body sealed | yes; 12.4.1 decides first | unresolved (I7), `verifier_support` | unresolved (I7), `proof_of_existence` |
+| O13b | approver key compromised from the approval's issuance, complete approval sealed (Xinghua Zhao) | yes; 12.4.1 decides first | unresolved (I7), `proof_of_existence` | unresolved (I7), `proof_of_existence` |
+| O13c | approver key compromised only after the call, complete approval sealed (Xinghua Zhao) | yes | preserved | preserved |
+| O13r | approver key revoked at the approval's issuance, complete approval sealed (Xinghua Zhao) | yes; the signature is refused first | unresolved (I7), `approval` | unresolved (I7), `approval` |
+| O15 | `approval_order` in an unversioned packet | no (malformed, refused first) | preserved | unresolved (I7), `well_formed_evidence` |
+| O16 | an `approval_order` other than `witnessed` | no (malformed, refused first) | unresolved (I7), `verifier_support` | unresolved (I7), `well_formed_evidence` |
+| O17 | the server records the approval's digest, and the only seal is after the call | yes | unresolved (I7), `verifier_support` | preserved |
+| O18 | a seal that states no accuracy, from a key that declares none (Michael) | yes | unresolved (I7), `well_formed_packet` | unresolved (I7), `proof_of_existence`, `accuracy_unknown` |
+| O19 | a seal that states no accuracy, from a key that declares one | yes | unresolved (I7), `well_formed_packet` | preserved |
 
 ## K: an effect timed before its approval (#264)
 
-stafordtituss/amep#264, Kai Karlstrom. Section 5.10 compares an approval's `issued_at`, and since v0.3.42 its `nbf`, only with the call's time. An independent receipt of an effect at 5, under an approval issued at 9 (or valid from 9), with the call at 10, reads `preserved`; a mandate's `nbf` of 9 gives `violated` (I2). The fix compares both with each effect too, on the approver's and the receipt's keys, with the clock bound of 5.12.2, as `expiry` already is: clearly before is `violated` (I8), blamed on the agent, and within the bound `unresolved` (I8), need `ordering`. K01 and K02 are Kai's cases as he wrote them. K03's and K04's expected readings pinned `need` on its own; they now use the `gaps` form the other rows use, with the same reading (Xinghua Zhao).
+stafordtituss/amep#264, Kai Karlstrom. Section 5.10 compares an approval's `issued_at`, and since v0.3.42 its `nbf`, only with the call's time. An independent receipt of an effect at 5, under an approval issued at 9 (or valid from 9), with the call at 10, reads `preserved`; a mandate's `nbf` of 9 gives `violated` (I2). The fix compares both with each effect too, on the approver's and the receipt's keys, with the clock bound of 5.12.2, as `expiry` already is: clearly before is `violated` (I8), blamed on the agent, and within the bound `unresolved` (I8), need `ordering`. **Out of scope is not a verdict.** Muntaser Syed's point on the list: Michael Barbosa's column marks the K rows "not covered", since a timestamp check has nothing to say about times only the approver signs, and a check outside its scope must not read like a verdict. AMEP's result can't show that difference today. Where the grant doesn't ask for witnessed order, 5.10.5 isn't evaluated at all, and the result looks the same as one where it was evaluated and held: K05, O05 and O01 all read `preserved` with no member saying which. An `unresolved` or `violated` from 5.10.5 always names it, through `proof_of_existence` and its `cause`. The "5.10.5 applies" column says it for these rows, read from the grant's claims (`approval_order: "witnessed"` anywhere on the chain), and that's also how a receiver can tell. No result member is added here: one that says which rules were evaluated would have to cover every rule, not just this one, so it's a change of its own.
 
-| Case | What | Today | Expected |
-|---|---|---|---|
-| K01 | issued after the effect it covers | preserved | violated (I8), agent |
-| K02 | the effect before `nbf` | preserved | violated (I8), agent |
-| K03 | an effect within the bound before `issued_at` | preserved | unresolved (I8), `ordering` |
-| K04 | an effect within the bound before `nbf` | preserved | unresolved (I8), `ordering` |
-| K05 | an effect beyond the bound after `issued_at` | preserved | preserved |
-| K06 | an effect timed before its own call, no approval | preserved | recommended: unresolved (I11), `ordering`; **not implemented** |
+K01 and K02 are Kai's cases as he wrote them. K03's and K04's expected readings pinned `need` on its own; they now use the `gaps` form the other rows use, with the same reading (Xinghua Zhao).
+
+| Case | What | 5.10.5 applies | Today | Expected |
+|---|---|---|---|---|
+| K01 | issued after the effect it covers | no (no approval_order) | preserved | violated (I8), agent |
+| K02 | the effect before `nbf` | no (no approval_order) | preserved | violated (I8), agent |
+| K03 | an effect within the bound before `issued_at` | no (no approval_order) | preserved | unresolved (I8), `ordering` |
+| K04 | an effect within the bound before `nbf` | no (no approval_order) | preserved | unresolved (I8), `ordering` |
+| K05 | an effect beyond the bound after `issued_at` | no (no approval_order) | preserved | preserved |
+| K06 | an effect timed before its own call, no approval | no (no approval_order) | preserved | recommended: unresolved (I11), `ordering`; **not implemented** |
 
 K06 is Kai's second point. Beyond the bound between the host's key and the receipt's, one of two signed clocks is wrong and the evidence can't say which: the host may have dated the call late, or the server executed before it was asked. So I'd read it `unresolved`, not `violated` and not `preserved`, with the call's link to its effect (I11) the thing not established. It isn't implemented here, because three existing core vectors time an effect before its call, and that needs its own decision first.
