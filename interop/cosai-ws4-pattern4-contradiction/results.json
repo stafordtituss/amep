@@ -1,0 +1,440 @@
+{
+ "suite": "cosai-ws4-pattern4-contradiction",
+ "matched": "9/9",
+ "single_packet_commands": {
+  "python": "python3 -I -c (puts packages/python/src on sys.path) -m amep_protocol.cli verify P --keys keys.json --json; PYTHONPATH with python3 -I is ignored, so the path is set explicitly",
+  "js": "node packages/js/bin/amep-protocol.mjs verify P --keys keys.json --json",
+  "typescript": "node verifier/typescript/amep_verifier.mjs --packet P keys.json"
+ },
+ "conformance_suite": {
+  "python3 -I verifier/python/amep_verifier.py": {
+   "exit": 0,
+   "last_line": "1017/1017 vectors pass (in memory); 11/11 sequences"
+  },
+  "node packages/js/bin/amep-protocol.mjs check-suite vectors": {
+   "exit": 0,
+   "last_line": "not read, not single-packet vectors: sequences/operation-state.json"
+  },
+  "node verifier/typescript/amep_verifier.mjs": {
+   "exit": 0,
+   "last_line": "node verifier agrees with expected outcomes on 1017/1017 vectors"
+  }
+ },
+ "cases": [
+  {
+   "id": "i11-01-p4-08-as-is",
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I11",
+    "blame": "server",
+    "gaps": []
+   },
+   "python": {
+    "outcome": "violated",
+    "invariant": "I11",
+    "blame": "server",
+    "gaps": [],
+    "reason": "effect receipts contradict a signed not_executed statement"
+   },
+   "js": {
+    "outcome": "violated",
+    "invariant": "I11",
+    "blame": "server",
+    "gaps": [],
+    "reason": "effect receipts contradict a signed not_executed statement"
+   },
+   "proof": {
+    "contradiction": {
+     "statement": {
+      "id": "s-svc",
+      "digest": "fe784c83138051c37361421cec9c2fb648775a5be7efdf44215278db2a21fc82"
+     },
+     "receipt": {
+      "id": "e-1",
+      "digest": "dcad2b7ee32453f21e0d3ffc15e6fd470362f60ccb3685ee8b3bc5c485b93a70"
+     },
+     "keys": [
+      "storage-service"
+     ],
+     "invocation_digest": "6a4c03bb531de29b948c869eb5505c21aa4d781a8f2c4d9f2769dc4552d58a5b",
+     "operator": "op:storage.example"
+    },
+    "rechecked_from_two_records": true
+   },
+   "typescript": {
+    "output": "i-1\tviolated\tI11\teffect receipts contradict a signed not_executed statement\nverdict: violated I11",
+    "exit": 1
+   },
+   "exit_codes": {
+    "python": 1,
+    "js": 1
+   },
+   "match": true
+  },
+  {
+   "id": "i11-02-p4-08-wide-window",
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I11",
+    "blame": "server",
+    "gaps": []
+   },
+   "python": {
+    "outcome": "violated",
+    "invariant": "I11",
+    "blame": "server",
+    "gaps": [],
+    "reason": "effect receipts contradict a signed not_executed statement"
+   },
+   "js": {
+    "outcome": "violated",
+    "invariant": "I11",
+    "blame": "server",
+    "gaps": [],
+    "reason": "effect receipts contradict a signed not_executed statement"
+   },
+   "proof": {
+    "contradiction": {
+     "statement": {
+      "id": "s-svc",
+      "digest": "fe784c83138051c37361421cec9c2fb648775a5be7efdf44215278db2a21fc82"
+     },
+     "receipt": {
+      "id": "e-1",
+      "digest": "dcad2b7ee32453f21e0d3ffc15e6fd470362f60ccb3685ee8b3bc5c485b93a70"
+     },
+     "keys": [
+      "storage-service"
+     ],
+     "invocation_digest": "6a4c03bb531de29b948c869eb5505c21aa4d781a8f2c4d9f2769dc4552d58a5b",
+     "operator": "op:storage.example"
+    },
+    "rechecked_from_two_records": true
+   },
+   "typescript": {
+    "output": "i-1\tviolated\tI11\teffect receipts contradict a signed not_executed statement\nverdict: violated I11",
+    "exit": 1
+   },
+   "exit_codes": {
+    "python": 1,
+    "js": 1
+   },
+   "match": true
+  },
+  {
+   "id": "i11-03-not-executed-signed-by-the-agent-host",
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gaps": []
+   },
+   "python": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gaps": [],
+    "reason": "continuity preserved"
+   },
+   "js": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gaps": [],
+    "reason": "continuity preserved"
+   },
+   "proof": null,
+   "typescript": {
+    "output": "i-1\tpreserved\t-\tcontinuity preserved\nverdict: preserved -",
+    "exit": 0
+   },
+   "exit_codes": {
+    "python": 0,
+    "js": 0
+   },
+   "match": true
+  },
+  {
+   "id": "i11-04-not-executed-signature-fails",
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "call_statement_signature",
+      "ref": "s-svc",
+      "cause": "invalid"
+     }
+    ]
+   },
+   "python": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "call_statement_signature",
+      "ref": "s-svc",
+      "cause": "invalid"
+     }
+    ],
+    "reason": "call statement unsigned or signer lacks the role"
+   },
+   "js": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "call_statement_signature",
+      "ref": "s-svc",
+      "cause": "invalid"
+     }
+    ],
+    "reason": "call statement unsigned or signer lacks the role"
+   },
+   "proof": null,
+   "typescript": {
+    "output": "i-1\tunresolved\tI7\tcall statement unsigned or signer lacks the role\nverdict: unresolved I7",
+    "exit": 1
+   },
+   "exit_codes": {
+    "python": 2,
+    "js": 2
+   },
+   "match": true
+  },
+  {
+   "id": "i11-05-not-executed-of-another-call",
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "call_statement_binding",
+      "ref": "s-svc"
+     }
+    ]
+   },
+   "python": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "call_statement_binding",
+      "ref": "s-svc"
+     }
+    ],
+    "reason": "call statement is bound to a different invocation (invocation_digest mismatch)"
+   },
+   "js": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "call_statement_binding",
+      "ref": "s-svc"
+     }
+    ],
+    "reason": "call statement is bound to a different invocation (invocation_digest mismatch)"
+   },
+   "proof": null,
+   "typescript": {
+    "output": "i-1\tunresolved\tI7\tcall statement is bound to a different invocation (invocation_digest mismatch)\nverdict: unresolved I7",
+    "exit": 1
+   },
+   "exit_codes": {
+    "python": 2,
+    "js": 2
+   },
+   "match": true
+  },
+  {
+   "id": "i11-06-receipt-signature-fails",
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "receipt_signature",
+      "ref": "e-1",
+      "cause": "invalid"
+     }
+    ]
+   },
+   "python": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "receipt_signature",
+      "ref": "e-1",
+      "cause": "invalid"
+     }
+    ],
+    "reason": "effect receipt unsigned or signer lacks the role"
+   },
+   "js": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "receipt_signature",
+      "ref": "e-1",
+      "cause": "invalid"
+     }
+    ],
+    "reason": "effect receipt unsigned or signer lacks the role"
+   },
+   "proof": null,
+   "typescript": {
+    "output": "i-1\tunresolved\tI7\teffect receipt unsigned or signer lacks the role\nverdict: unresolved I7",
+    "exit": 1
+   },
+   "exit_codes": {
+    "python": 2,
+    "js": 2
+   },
+   "match": true
+  },
+  {
+   "id": "i11-07-receipt-of-another-call",
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "receipt_binding",
+      "ref": "e-1"
+     }
+    ]
+   },
+   "python": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "receipt_binding",
+      "ref": "e-1"
+     }
+    ],
+    "reason": "receipt e-1 is bound to a different invocation (invocation_digest mismatch)"
+   },
+   "js": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "receipt_binding",
+      "ref": "e-1"
+     }
+    ],
+    "reason": "receipt e-1 is bound to a different invocation (invocation_digest mismatch)"
+   },
+   "proof": null,
+   "typescript": {
+    "output": "i-1\tunresolved\tI7\treceipt e-1 is bound to a different invocation (invocation_digest mismatch)\nverdict: unresolved I7",
+    "exit": 1
+   },
+   "exit_codes": {
+    "python": 2,
+    "js": 2
+   },
+   "match": true
+  },
+  {
+   "id": "i11-08-receipt-by-another-operator",
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gaps": []
+   },
+   "python": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gaps": [],
+    "reason": "continuity preserved"
+   },
+   "js": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gaps": [],
+    "reason": "continuity preserved"
+   },
+   "proof": null,
+   "typescript": {
+    "output": "i-1\tpreserved\t-\tcontinuity preserved\nverdict: preserved -",
+    "exit": 0
+   },
+   "exit_codes": {
+    "python": 0,
+    "js": 0
+   },
+   "match": true
+  },
+  {
+   "id": "i11-09-receipt-by-another-key-of-the-service",
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I11",
+    "blame": "server",
+    "gaps": []
+   },
+   "python": {
+    "outcome": "violated",
+    "invariant": "I11",
+    "blame": "server",
+    "gaps": [],
+    "reason": "effect receipts contradict a signed not_executed statement"
+   },
+   "js": {
+    "outcome": "violated",
+    "invariant": "I11",
+    "blame": "server",
+    "gaps": [],
+    "reason": "effect receipts contradict a signed not_executed statement"
+   },
+   "proof": {
+    "contradiction": {
+     "statement": {
+      "id": "s-svc",
+      "digest": "fe784c83138051c37361421cec9c2fb648775a5be7efdf44215278db2a21fc82"
+     },
+     "receipt": {
+      "id": "e-1",
+      "digest": "04d6483a52cfd2757886b90c5219aae9f404c1f0f9f851d27131146cc43dee72"
+     },
+     "keys": [
+      "storage-service",
+      "storage-service-2"
+     ],
+     "invocation_digest": "6a4c03bb531de29b948c869eb5505c21aa4d781a8f2c4d9f2769dc4552d58a5b",
+     "operator": "op:storage.example"
+    },
+    "rechecked_from_two_records": true
+   },
+   "typescript": {
+    "output": "i-1\tviolated\tI11\teffect receipts contradict a signed not_executed statement\nverdict: violated I11",
+    "exit": 1
+   },
+   "exit_codes": {
+    "python": 1,
+    "js": 1
+   },
+   "match": true
+  }
+ ]
+}
