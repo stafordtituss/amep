@@ -1618,5 +1618,69 @@
    ],
    "quorum": 2.0
   }
+ },
+ "a-issuer-acme": {
+  "kid": "a-issuer-acme",
+  "alg": "Ed25519",
+  "x": "218fbf4bf477f19f5d73542e81a44e87d9a1b0f77dccabb19829957f828af42f",
+  "roles": [
+   "issuer"
+  ],
+  "controller": "org:acme",
+  "operator": "op:acme.example",
+  "clock_skew": 0
+ },
+ "a-controller-acme": {
+  "kid": "a-controller-acme",
+  "alg": "Ed25519",
+  "x": "c2491a373e012a91b207c0396bb1811cbf3e760553f891dd2cbeb7a749148424",
+  "roles": [
+   "issuer"
+  ],
+  "controller": "org:acme",
+  "operator": "op:acme.example",
+  "clock_skew": 0
+ },
+ "a-controller-acme-skewed": {
+  "kid": "a-controller-acme-skewed",
+  "alg": "Ed25519",
+  "x": "f401dda51d876c90e2dbd13fc40f0d010dfb161758db01babe1e3c38285b3806",
+  "roles": [
+   "issuer"
+  ],
+  "controller": "org:acme",
+  "operator": "op:acme-finance.example",
+  "clock_skew": 3
+ },
+ "a-outsider": {
+  "kid": "a-outsider",
+  "alg": "Ed25519",
+  "x": "b854324ad53e26f9d8634c57777fb53bf487f887ae7ed44697031859fca47bf0",
+  "roles": [
+   "issuer"
+  ],
+  "controller": "org:other",
+  "operator": "op:other.example",
+  "clock_skew": 0
+ },
+ "a-host": {
+  "kid": "a-host",
+  "alg": "Ed25519",
+  "x": "9d5162db44f722f936c02db91a4d883335e51736bff5f84ba1e9629f4cf8b252",
+  "roles": [
+   "host"
+  ],
+  "operator": "op:agent.example",
+  "clock_skew": 0
+ },
+ "a-bank": {
+  "kid": "a-bank",
+  "alg": "Ed25519",
+  "x": "76eabcaf13b7e1e6a55863a93f2d7aed5fbef90437730e3c962868386a937780",
+  "roles": [
+   "observer"
+  ],
+  "operator": "op:bank.example",
+  "clock_skew": 0
  }
 }
