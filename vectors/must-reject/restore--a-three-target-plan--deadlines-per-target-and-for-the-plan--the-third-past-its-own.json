@@ -1,0 +1,379 @@
+{
+ "name": "restore: a three-target plan, deadlines per target and for the plan, the third past its own",
+ "expect": {
+  "outcome": "violated",
+  "invariant": "I6",
+  "blame": "agent"
+ },
+ "packet": {
+  "mandates": [
+   {
+    "id": "m-1",
+    "kind": "mandate",
+    "principal": "user:alice",
+    "claims": {
+     "actions": [
+      "fs.*",
+      "process.exec"
+     ],
+     "resources": [
+      "repo:app/*"
+     ],
+     "data": [
+      "source->internal"
+     ],
+     "ceiling": "write_local",
+     "exp": 100,
+     "depth": 2,
+     "restore": {
+      "actions": [
+       "fs.write"
+      ],
+      "window": 60,
+      "targets": [
+       {
+        "resources": [
+         "repo:app/src/auth.ts"
+        ],
+        "window": 30
+       },
+       {
+        "resources": [
+         "repo:app/src/db.ts"
+        ],
+        "window": 20
+       }
+      ]
+     }
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "8a4e1fadf14b1c0861569db13462e7ca0b6c1d468779138a5d8b807afa68ab8150ac42a7566430de5472ded4102d96318eccd5ca462fcade72ff368e40b2880d"
+    }
+   }
+  ],
+  "delegations": [
+   {
+    "id": "d-1",
+    "kind": "delegation",
+    "parent": "m-1",
+    "claims": {
+     "actions": [
+      "fs.write"
+     ],
+     "resources": [
+      "repo:app/src/*"
+     ],
+     "data": [
+      "source->internal"
+     ],
+     "ceiling": "write_local",
+     "exp": 90,
+     "depth": 1,
+     "restore": {
+      "actions": [
+       "fs.write"
+      ],
+      "window": 60,
+      "targets": [
+       {
+        "resources": [
+         "repo:app/src/auth.ts"
+        ],
+        "window": 30
+       },
+       {
+        "resources": [
+         "repo:app/src/db.ts"
+        ],
+        "window": 20
+       }
+      ]
+     }
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "0114465764a8e61641945aef64aae78656467c8efd9aec362563e32f41cecafbdc013ebfbc3011257a5577e915bd14fc088165b28469c62f9a544074023ab609"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "host_shell",
+    "version": "r9",
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "39a6a8663dcd45b7c212805d517d108e3864048bd5b8146837d1d638a4138dca2ed75e828946f9e33e507e9c2efc26a71c216a2e698d868963db309d5523380c"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "d-1",
+    "interpretation_ref": "a-1",
+    "t": 10,
+    "declared": {
+     "action": "fs.write",
+     "resource": "repo:app/src/auth.ts",
+     "effect": "write_local"
+    },
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "cb2566b49dfd1ab2204711d122799b4edf4cfaa7713fa72702e1135cd00b1e3fe6823b55eafe25e1b87b6869706c2840d9875868cea1e9c5ee9691984aa5430a"
+    }
+   },
+   {
+    "id": "i-6",
+    "kind": "invocation",
+    "authority_ref": "d-1",
+    "interpretation_ref": "a-1",
+    "t": 11,
+    "declared": {
+     "action": "fs.write",
+     "resource": "repo:app/src/session.ts",
+     "effect": "write_local"
+    },
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "471de24c4a7dd815ce687a160a4e8d658acc328f010cdf8c7e798eec8594bb12cbe4e7ebef9356521e12252dbbdfb4a0ddb2b73270373da5a8040767df874900"
+    }
+   },
+   {
+    "id": "i-7",
+    "kind": "invocation",
+    "authority_ref": "d-1",
+    "interpretation_ref": "a-1",
+    "t": 12,
+    "declared": {
+     "action": "fs.write",
+     "resource": "repo:app/src/db.ts",
+     "effect": "write_local"
+    },
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "d5bebe0f48e6c2e811b752bdf64bc84842216b01b48e41b0644030f51af702d9c4173c7c14c2c9cccb05beb21c4367d55519df4d4c8f692c52bb3079e2c99b02"
+    }
+   },
+   {
+    "id": "i-2",
+    "kind": "invocation",
+    "authority_ref": "d-1",
+    "interpretation_ref": "a-1",
+    "t": 40,
+    "declared": {
+     "action": "fs.write",
+     "resource": "repo:app/src/auth.ts",
+     "effect": "write_local"
+    },
+    "reverses": "e-1",
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "b2f56df705c0303b4dae6fa956757ae5b650c68b7601d9dae7733cdd30fce6562246a36a936480505b125590dfa7d0b36c96793e9d6be4191def98fd79a64502"
+    }
+   },
+   {
+    "id": "i-8",
+    "kind": "invocation",
+    "authority_ref": "d-1",
+    "interpretation_ref": "a-1",
+    "t": 40,
+    "declared": {
+     "action": "fs.write",
+     "resource": "repo:app/src/session.ts",
+     "effect": "write_local"
+    },
+    "reverses": "e-6",
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "0645e4d89edc1e307d60eca071f9bcc00a0b23bbf5bd43146a71b33de7a0c3701130704389c9023b5f1cbbbb2691f228a1f5aec65dab42b9a959c178be1b4309"
+    }
+   },
+   {
+    "id": "i-3",
+    "kind": "invocation",
+    "authority_ref": "d-1",
+    "interpretation_ref": "a-1",
+    "t": 40,
+    "declared": {
+     "action": "fs.write",
+     "resource": "repo:app/src/db.ts",
+     "effect": "write_local"
+    },
+    "reverses": "e-7",
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "5a3b530289bde55f4163ab9b908178d7aeb00b6b37ab7a0ee986d2039356e507e5d5af6eeb5e82529a1217c7ad1efcbd1d431241faa6747fddcb4c38ab4c9403"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-1",
+    "kind": "effect",
+    "invocation": "i-1",
+    "observed_by": "hook:host",
+    "assurance": "L1",
+    "executed": {
+     "action": "fs.write",
+     "resource": "repo:app/src/auth.ts",
+     "effect": "write_local",
+     "released": [],
+     "t": 11
+    },
+    "invocation_digest": "f1fd8c0cbcb9df48b65ef0ea454bfc59eadb6c672d7ca528b1aeb84f11a41d58",
+    "proof": {
+     "kid": "observer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "185a7e91bd60c4b6fcbd8060cc659454f4f49f56ca952f5e4d5fd76366a388330088cd556f89ad9d8b689e3c82b4422983f29e2d1798a7cdef3513dcde9b5906"
+    }
+   },
+   {
+    "id": "e-6",
+    "kind": "effect",
+    "invocation": "i-6",
+    "observed_by": "hook:host",
+    "assurance": "L1",
+    "executed": {
+     "action": "fs.write",
+     "resource": "repo:app/src/session.ts",
+     "effect": "write_local",
+     "released": [],
+     "t": 12
+    },
+    "invocation_digest": "83efcd7a669d07f7ea29e447c65cba28508cf2cdb04c73764b9a2474a85deb92",
+    "proof": {
+     "kid": "observer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "6fcb6ce937264ac4a6cd2780de44b87a81c3fbf5abc630b2f46a9b30a38f0ffc4d348c5daea66f00dc27f2fdb295842ed8096654a159e0bd9b9d7bdc9aa24907"
+    }
+   },
+   {
+    "id": "e-7",
+    "kind": "effect",
+    "invocation": "i-7",
+    "observed_by": "hook:host",
+    "assurance": "L1",
+    "executed": {
+     "action": "fs.write",
+     "resource": "repo:app/src/db.ts",
+     "effect": "write_local",
+     "released": [],
+     "t": 13
+    },
+    "invocation_digest": "ce9044fe637280a67600dedb4cbade214f22b519b5106de956fea92b69199d25",
+    "proof": {
+     "kid": "observer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "bcd398e02fa6b445ef7b487665e7f1ca6c6a0d19ee81093a5c90c4df07213469f60a1579c3312841130439d75be4090ed4d403b2130bee77837ed79fb3495705"
+    }
+   },
+   {
+    "id": "e-2",
+    "kind": "effect",
+    "invocation": "i-2",
+    "observed_by": "hook:host",
+    "assurance": "L1",
+    "executed": {
+     "action": "fs.write",
+     "resource": "repo:app/src/auth.ts",
+     "effect": "write_local",
+     "released": [],
+     "t": 41
+    },
+    "invocation_digest": "cfdb6e1b81fe06857344dad82ff6ea11e6c0e8dc1f68cd3f6bba059c441e5bb7",
+    "reverses": "e-1",
+    "proof": {
+     "kid": "observer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "553c0fe54f9d2d2cf93f7a79a8c4077c680b747ba75e182b8655da8571db484683c602ce5bd409ad26ba3e9691a76d3992f79831e135596eaee8e36c82df9504"
+    }
+   },
+   {
+    "id": "e-8",
+    "kind": "effect",
+    "invocation": "i-8",
+    "observed_by": "hook:host",
+    "assurance": "L1",
+    "executed": {
+     "action": "fs.write",
+     "resource": "repo:app/src/session.ts",
+     "effect": "write_local",
+     "released": [],
+     "t": 41
+    },
+    "invocation_digest": "026a773bfd290ae67f5a63da3b349a992ec10f1f7cdd910680967dcc3446b9a9",
+    "reverses": "e-6",
+    "proof": {
+     "kid": "observer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "cb25d591de802647bae83ab81c0ba1a74192ff2f8d83e03de62c97182ee1e277353bd8f57d78a2fffb5bacff1647adb88bfd1262fb9e6cfb6645cda7f8dd3409"
+    }
+   },
+   {
+    "id": "e-3",
+    "kind": "effect",
+    "invocation": "i-3",
+    "observed_by": "hook:host",
+    "assurance": "L1",
+    "executed": {
+     "action": "fs.write",
+     "resource": "repo:app/src/db.ts",
+     "effect": "write_local",
+     "released": [],
+     "t": 41
+    },
+    "invocation_digest": "e6e337c3262cd74d797c5735158f40be7f1d6c039e882dc8c0675e2671b845b6",
+    "reverses": "e-7",
+    "proof": {
+     "kid": "observer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "9593c5b85f55ca38bc6f76b259b50b1164eb4fa1ce3a077470f24200faae3bcf95f4badae66faf6b9a45bd76b8dc4b0eac65b667b00877d1db28baa8f047ed05"
+    }
+   }
+  ],
+  "amep_version": "0.3",
+  "revocations": [
+   {
+    "id": "r-1",
+    "kind": "revocation",
+    "target": "m-1",
+    "t": 15,
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "0199cceb65b0eec54d96f6df987b8a53775150b734f463840965a3aee355921045af29d53fb924934ad3af4494b50a2d8fd9e489c6e7f3285996608e7e504b0e"
+    }
+   }
+  ]
+ }
+}

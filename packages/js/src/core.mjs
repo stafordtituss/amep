@@ -773,9 +773,13 @@ export function claimShapeError(c) {
   for (const m of ["depth", "budget"]) if (m in c && !unsignedInteger(c[m])) return `${m} must be an unsigned integer`;
   if ("restore" in c) {   // spec 5.12.14 (v0.3.58)
     const r = c.restore, strs = v => Array.isArray(v) && v.length > 0 && v.every(x => typeof x === "string" && x.length > 0);
-    const ok = isRecord(r) && Object.keys(r).every(k => ["actions", "resources", "window"].includes(k)) && strs(r.actions)
-      && (!("resources" in r) || strs(r.resources)) && typeof r.window === "number" && Number.isFinite(r.window) && r.window > 0 && r.window <= MAX_RESTORE_WINDOW;
-    if (!ok) return `restore must be {actions, resources?, window}, with a window of more than 0 and at most ${MAX_RESTORE_WINDOW} seconds`;
+    const win = v => typeof v === "number" && Number.isFinite(v) && v > 0 && v <= MAX_RESTORE_WINDOW;
+    const ok = isRecord(r) && Object.keys(r).every(k => ["actions", "resources", "window", "targets"].includes(k)) && strs(r.actions)
+      && (!("resources" in r) || strs(r.resources)) && win(r.window)
+      // v0.3.58, Xinghua Zhao: a deadline per target, beside the plan's own
+      && (!("targets" in r) || (Array.isArray(r.targets) && r.targets.length > 0 && r.targets.every(x =>
+        isRecord(x) && Object.keys(x).length === 2 && "resources" in x && "window" in x && strs(x.resources) && win(x.window))));
+    if (!ok) return `restore must be {actions, resources?, window, targets?}, each window more than 0 and at most ${MAX_RESTORE_WINDOW} seconds, each target {resources, window}`;
   }
   return null;
 }
@@ -2726,7 +2730,24 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
       try { doneBefore = !!(e0 && i0 && i0.authority_ref === inv.authority_ref && verify(i0) && ms(toTime(e0.executed.t)) < ms(rT) && ms(toTime(i0.t)) < ms(rT)); } catch { doneBefore = false; }
       if (!doneBefore || res !== e0.executed.resource) return null;
       if (!rs.every(r => !("resources" in r) || r.resources.some(x => patMatch(res, x)))) return null;
-      if (ms(t) > ms(rT) + ms(Math.min(...rs.map(r => r.window)))) return null;
+      // v0.3.58, from Xinghua Zhao's run (W3C public-agent-identity, 28 Dec): a restore that is one, refused for a cause
+      const t0 = toTime(e0.executed.t), at = e => toTime(e.executed.t);
+      const vfx = effects.filter(e => isObj(e) && isObj(e.executed) && verify(e));
+      const invOf = new Map((pk.invocations || []).filter(i => isObj(i) && typeof i.id === "string").map(i => [i.id, i]));
+      const authOf = e => (invOf.get(e.invocation) || {}).authority_ref;
+      const kh = keyOfObj(inv) || {};
+      if (rec.reason === "compromise" || rec.reason === "key_compromise" || ("suspect_from" in kh && ms(toTime(kh.suspect_from)) <= ms(t)))
+        return ["refused", "compromise"];   // a holder that may be compromised doesn't keep acting, even to undo
+      if (vfx.some(e => e.executed.resource === res && ms(t0) < ms(at(e)) && ms(at(e)) < ms(t) && authOf(e) !== undefined && authOf(e) !== inv.authority_ref))
+        return ["refused", "later_change"];   // another authority changed the target since: undoing would clobber it
+      if (vfx.some(e => e.reverses === rv && e.invocation !== inv.id && (invOf.get(e.invocation) || {}).reverses === rv && ms(at(e)) < ms(t)))
+        return ["refused", "already_restored"];
+      const later = vfx.filter(e => e !== e0 && e.executed.resource === res && ms(t0) < ms(at(e)) && ms(at(e)) < ms(rT)
+        && authOf(e) === inv.authority_ref && !e.reverses);
+      if (later.some(e => !vfx.some(f => f.reverses === e.id && ms(at(f)) < ms(t)))) return ["refused", "out_of_order"];   // undo the later change first
+      const deadline = Math.min(...rs.map(r => r.window), ...rs.flatMap(r => (r.targets || []).filter(x => x.resources.some(y => patMatch(res, y))).map(x => x.window)));
+      if (ms(t) > ms(rT) + ms(deadline)) return ["refused", "window_expired"];
+      if (!vfx.some(e => e.invocation === inv.id && e.reverses === rv && !actorSide(e, inv))) return ["clock", null];   // only the holder's own clock
       return ["ok", rv];
     };
     const liveness = (t, what, timed) => {
@@ -2836,12 +2857,19 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
           if (!notes.has(id)) notes.set(id, `preserved as a restore: ${what} reverses ${rc[1]}, done before ${target} was revoked`);
           continue;
         }
-        if (rc !== null) {
+        if (rc !== null && rc[0] === "need") {
           if (pendingStatus === null)
             pendingStatus = new Stop("unresolved", "I6", `${why} before ${what}, an action ${target}'s restore lists, which names no effect it reverses: whether it puts back what the grant did is not established`,
               { need: "reverses", ref: id });
           continue;
         }
+        if (rc !== null && rc[0] === "clock") {
+          if (pendingStatus === null)
+            pendingStatus = new Stop("unresolved", "I6", `${what} undoes what ${target}'s holder did, but that it came within the restore window rests only on the holder's own clock`,
+              { need: "ordering", ref: target });
+          continue;
+        }
+        const refused = rc !== null && rc[0] === "refused" ? `; restore refused (${rc[1]})` : "";
         if (held) continue;
         // spec 5.12.8 (v0.3.25): an order that rests only on a time from the revoker's own operator, which gains from a later
         // action, is not established. The actor's own record of a later time is an admission and still decides.
@@ -2855,7 +2883,7 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
           }
           continue;
         }
-        check(true, "violated", "I6", `${why} before ${what}`, { blame: i6Blame(), basis: clockBasis(timed, rec, inv) });
+        check(true, "violated", "I6", `${why} before ${what}${refused}`, { blame: i6Blame(), basis: clockBasis(timed, rec, inv) });
       }
     };
     // spec 5.12 rule 3 (v0.3.9), stafordtituss/amep#68, from Agent Receipts' grounded-tier corpus (agent-receipts/obsigna#1207):

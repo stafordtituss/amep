@@ -83,7 +83,11 @@ schemas["common"] = {
                                               "type": "object", "required": ["actions", "window"], "additionalProperties": False,
                                               "properties": {"actions": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
                                                              "resources": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
-                                                             "window": {"type": "number", "exclusiveMinimum": 0, "maximum": 86400}}}}},
+                                                             "window": {"type": "number", "exclusiveMinimum": 0, "maximum": 86400},
+                                                             "targets": {"type": "array", "minItems": 1, "items": {
+                                                                 "type": "object", "required": ["resources", "window"], "additionalProperties": False,
+                                                                 "properties": {"resources": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+                                                                                "window": {"type": "number", "exclusiveMinimum": 0, "maximum": 86400}}}}}}}},
         "declared": {"type": "object", "required": ["action", "resource", "effect"], "additionalProperties": False,
                      "properties": {"action": {"type": "string"}, "resource": {"type": "string"}, "effect": {"$ref": "#/$defs/effect_class"},
                                     "scope": {"description": "For a call whose effects are not known in advance: the actions and resources its effects may have (spec 5.8, v0.3.3).",

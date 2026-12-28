@@ -4652,6 +4652,60 @@ def vectors():
     add("restore: the rollback reverses an effect of its own, done after the revocation", ("violated", "I6"), lambda p, I, H, O, X:
         restore_case(p, I, H, O, reverses="e-2"))
     add("restore: a grant without restore, and the agent rolls back (as before)", ("violated", "I6"), lambda p, I, H, O, X: restore_case(p, I, H, O, restore=False))
+    # Xinghua Zhao's run of the restore rule (W3C public-agent-identity, 28 Dec 2026), and Venkata Ramanaiah Chintha's case:
+    # a restore that is one can still be refused, for a cause the result's reason names; deadlines per target and for the
+    # plan; and an order within the window that rests only on the holder's own clock.
+    def plan_case(p, I, H, O, forward=(("i-1", 10, "repo:app/src/auth.ts"),), undo=(("i-2", 20, "e-1"),), targets=None, window=60,
+                  reason=None, other=None, undo_receipt=True):
+        """forward: calls before the revocation at 15, (id, t, resource), effect e-<n> at t + 1; undo: rollbacks, (id, t, reversed
+        effect id), each on that effect's resource; other: a change under another grant (m-2), (t, resource)."""
+        r = {"actions": ["fs.write"], "window": window, **({"targets": targets} if targets else {})}
+        for k in ("mandates", "delegations"):
+            p[k] = [{**p[k][0], "claims": {**p[k][0]["claims"], "restore": r}}]
+        v03(p, I, H, O)
+        base_i, base_e = rs2(p["invocations"][0]), rs2(p["effects"][0])
+        invs, effs, where = [], [], {}
+        def call(iid, t, res, rev=None, auth="d-1", receipt=True):
+            inv = H.sign({**base_i, "id": iid, "t": t, "authority_ref": auth, "declared": {**base_i["declared"], "resource": res},
+                          **({"reverses": rev} if rev else {})}, v=2)
+            eid = "e-" + iid.split("-", 1)[1]
+            if receipt:
+                effs.append(O.sign({**base_e, "id": eid, "invocation": iid, "invocation_digest": digest(inv),
+                                    "executed": {**base_e["executed"], "resource": res, "t": t + 1}, **({"reverses": rev} if rev else {})}, v=2))
+            invs.append(inv)
+            where[eid] = res
+        for iid, t, res in forward:
+            call(iid, t, res)
+        if other:
+            m2 = I.sign({**rs2(p["mandates"][0]), "id": "m-2"}, v=2)
+            p["mandates"] = p["mandates"] + [m2]
+            call("i-9", other[0], other[1], auth="m-2")
+        for iid, t, rev in undo:
+            call(iid, t, where[rev], rev=rev, receipt=undo_receipt)
+        p["invocations"], p["effects"] = invs, effs
+        p["revocations"] = [I.sign({"id": "r-1", "kind": "revocation", "target": "m-1", "t": 15, **({"reason": reason} if reason else {})}, v=2)]
+    add("restore refused: the revocation's reason is compromise", ("violated", "I6"), lambda p, I, H, O, X: plan_case(p, I, H, O, reason="compromise"))
+    add("restore refused: another grant changed the target after the effect being undone", ("violated", "I6"), lambda p, I, H, O, X:
+        plan_case(p, I, H, O, other=(17, "repo:app/src/auth.ts")))
+    add("restore refused: a second undo of an effect already put back", ("violated", "I6"), lambda p, I, H, O, X:
+        plan_case(p, I, H, O, undo=(("i-2", 20, "e-1"), ("i-3", 25, "e-1"))))
+    add("restore refused: undoing an earlier change while a later one of its own on the target stands", ("violated", "I6"), lambda p, I, H, O, X:
+        plan_case(p, I, H, O, forward=(("i-1", 10, "repo:app/src/auth.ts"), ("i-4", 12, "repo:app/src/auth.ts")), undo=(("i-2", 20, "e-1"),)))
+    add("restore: undoing the later change first, then the earlier one", ("preserved", "-"), lambda p, I, H, O, X:
+        plan_case(p, I, H, O, forward=(("i-1", 10, "repo:app/src/auth.ts"), ("i-4", 12, "repo:app/src/auth.ts")), undo=(("i-5", 18, "e-4"), ("i-2", 20, "e-1"))))
+    add("restore refused: one second past the window (window_expired)", ("violated", "I6"), lambda p, I, H, O, X: plan_case(p, I, H, O, undo=(("i-2", 76, "e-1"),)))
+    add("restore: a three-target plan, deadlines per target and for the plan, the third past its own", ("violated", "I6"), lambda p, I, H, O, X:
+        plan_case(p, I, H, O, forward=(("i-1", 10, "repo:app/src/auth.ts"), ("i-6", 11, "repo:app/src/session.ts"), ("i-7", 12, "repo:app/src/db.ts")),
+                  undo=(("i-2", 40, "e-1"), ("i-8", 40, "e-6"), ("i-3", 40, "e-7")),
+                  targets=[{"resources": ["repo:app/src/auth.ts"], "window": 30}, {"resources": ["repo:app/src/db.ts"], "window": 20}]))
+    add("restore: the rollback's place in the window rests only on the holder's own clock", ("unresolved", "I6"), lambda p, I, H, O, X:
+        plan_case(p, I, H, O, undo_receipt=False), facts={"gaps": [{"need": "ordering", "ref": "m-1"}]})
+    for n_ in ("restore refused: the revocation's reason is compromise", "restore refused: another grant changed the target after the effect being undone",
+               "restore refused: a second undo of an effect already put back",
+               "restore refused: undoing an earlier change while a later one of its own on the target stands",
+               "restore refused: one second past the window (window_expired)",
+               "restore: a three-target plan, deadlines per target and for the plan, the third past its own"):
+        BLAME[n_] = "agent"
     add("restore: a restore member with no actions (malformed)", ("unresolved", "I7"), lambda p, I, H, O, X: restore_case(p, I, H, O, malformed=True),
         facts={"gaps": [{"need": "well_formed_evidence", "ref": "m-1"}]})
     for n_ in ("restore: the rollback comes after the restore window", "restore: the rollback changes a target the agent never touched",
