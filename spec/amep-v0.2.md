@@ -268,9 +268,10 @@ A packet groups the objects to be evaluated. All members are OPTIONAL arrays exc
 | `closures` | EffectClosure objects (Section 5.16) *(v0.3.26)* |
 | `segments` | Sealed segments of observers' egress logs (Section 5.16.1) *(v0.3.27)* |
 | `states` | State records of a stream (Section 10.7.1) *(v0.3.26)* |
+| `redactions` | Redactions of committed effects (Section 5.9.5) *(v0.3.61)* |
 | `pinned_adapters` | map of adapter id → approved version |
 
-*(v0.3.40)* A member of this table, or one of the record lists other sections define (`checkpoints`, `inclusions`, `witnessings`, `timestamps`, `beacons`, `bindings`, *(v0.3.51)* `issuance_policies` and `reviews`, and *(v0.3.53)* `attenuations`), that is present and is not an array of objects, or a `pinned_adapters` that is not a map of strings, makes the packet malformed: every invocation in it is `unresolved` (I7), need `well_formed_packet`. A record whose `id` is not a string (Section 5.1.1) is found by no reference. Found by differential fuzzing of the two reference verifiers (`tools/diff_fuzz.py`), on which such packets made one or both raise instead of giving a result.
+*(v0.3.40)* A member of this table, or one of the record lists other sections define (`checkpoints`, `inclusions`, `witnessings`, `timestamps`, `beacons`, `bindings`, *(v0.3.51)* `issuance_policies` and `reviews`, *(v0.3.53)* `attenuations`, and *(v0.3.61)* `redactions`), that is present and is not an array of objects, or a `pinned_adapters` that is not a map of strings, makes the packet malformed: every invocation in it is `unresolved` (I7), need `well_formed_packet`. A record whose `id` is not a string (Section 5.1.1) is found by no reference. Found by differential fuzzing of the two reference verifiers (`tools/diff_fuzz.py`), on which such packets made one or both raise instead of giving a result.
 
 Object `id`s are unique within a packet (v0.3): a packet in which two objects share an `id` is malformed, and every invocation in it is `unresolved` (I7). Otherwise a receipt or statement could be read as evidence for the wrong object. *(v0.3.52)* Except where Section 5.2.1 applies: the same key's two different records under one `id` are not a malformed packet but a contradiction.
 
@@ -568,6 +569,9 @@ What was executed, recorded by an observer.
 | `invocation_digest` | no | SHA-256 of the canonical form of the signed invocation, **including its proof**, that this effect results from (Section 5.14). *(v0.3)* |
 | `approval_digest` | no | *(v0.3.49)* The digest of the complete signed approval the server saw with the call (Section 5.10.5). |
 | `source` | no | The collector this record was made from: `{ kid?, operator? }`, at least one (Section 12.5.1). *(v0.3.12)* |
+| `effects_commitment` | no | *(v0.3.61)* `{ count, root }`: the set of effects the observer says the call produced, committed to as a tree (Section 5.9.5). |
+| `commitment_salt` | with `effects_commitment` | *(v0.3.61)* This effect's salt in the commitment: 32 to 128 lowercase hex digits (Section 5.9.5). |
+| `commitment_proof` | with `effects_commitment` | *(v0.3.61)* `{ index, path }`: this effect's inclusion in the commitment (Section 5.9.5). |
 | `proof` | **yes**¹ | Signed by the observer. |
 
 **Executed-effect body:**
@@ -644,6 +648,45 @@ Information-flow systems for agents, such as FIDES and CaMeL, track integrity la
 Hosts already have to be conservative with `derived_from` (Section 5.9.1), so the label rides on an obligation that exists. Rule 2 is the ingress counterpart of a closure (Section 5.16): two books kept by different parties, the observer's record of what entered the session and the host's record of what shaped the call, and an omission charged to the party whose book should have held the entry.
 
 `integrity` and `influence` are AMEP 0.3 members: in an unversioned packet they are malformed (`unresolved`, I7), since ignoring an `untrusted` label would let the call pass. Integrity across sessions, through what an agent writes to memory and reads back later, is open issue E.10.
+
+#### 5.9.5 What a call's receipts commit to: missing and redacted effects *(v0.3.61)*
+
+A receipt covers one effect. A call statement says how many receipts its observer issued (Section 5.14), and a closure is an independent account of what the call sent out (Section 5.16). Neither lets the executing party bind, when it signs, *which* effects one call produced. Without a statement and a closure, a packet that leaves out one of three receipts reads `preserved`. A packet also had no way to show that an effect exists while keeping its contents back. An outside assessment of AMEP (28 December 2026) named missing and selectively disclosed effects as an open architectural challenge. The expected results were committed first, in `interop/effects-commitment/`. Redaction follows Golamreza Phnoni's G11 proposal (`interop/lastsignal-ra03/PROPOSALS.md`), from his LastSignal RA-03 red-team traces.
+
+**The commitment.** A receipt MAY carry `effects_commitment: { count, root }`. `count` is an integer of at least 1. `root` is the root (RFC 9162, Section 2.1.1) of the tree whose `count` leaves are the effects its observer says the call produced. Each leaf is an entry `{ "call": <invocation digest>, "effect": <effect identity>, "salt": <hex> }`, the effect identity being that of Section 5.10. The entry's digest, as UTF-8, is hashed with the `0x00` prefix, as for a segment (Section 5.16.1). A receipt that carries the commitment carries its own `commitment_salt`, the salt of its leaf, and `commitment_proof: { index, path }`, its inclusion proof (RFC 9162, Section 2.1.3.2). Each effect's salt is its own and unpredictable, so a redacted leaf can't be found by hashing candidate bodies. Once one receipt of an observer for a call carries a commitment, every receipt of that observer for the call does.
+
+**A redaction** (`kind: "redaction"`, packet member `redactions`) shows one committed effect as its leaf digest only.
+
+| Field | Req. | Meaning |
+|---|---|---|
+| `id`, `kind` | **yes** | |
+| `invocation`, `invocation_digest` | **yes** | The call, and its digest, as in Section 5.14. |
+| `observed_by` | **yes** | The observer whose commitment holds the effect. |
+| `leaf` | **yes** | The digest of the effect's entry (64 lowercase hex digits). |
+| `effects_commitment`, `commitment_proof` | **yes** | The commitment, and the leaf's inclusion proof in it. |
+| `redacted` | **yes** | The members of the executed-effect body it withholds: a non-empty list of distinct names. |
+| `t` | **yes** | Time of the redaction. |
+| `proof` | **yes**¹ | Signed by a key with role `redactor`. |
+
+**Standing to redact.** A redaction counts only if its key is the observer's own operator's, or its key-set entry names that operator in `redacts_for`, a list of operators (Section 12.5). An archive or a privacy officer can be given standing for one service this way, and nobody else can hide that service's effects.
+
+Rules, in an AMEP 0.3 packet, applied in Section 10.2 at step 14a, after the receipt counts of Section 5.14:
+
+1. **Form.** A receipt that carries any of `effects_commitment`, `commitment_salt` and `commitment_proof` must carry all three, well formed. A receipt of an observer whose other receipts for the call carry a commitment must carry one too. A verified redaction must be well formed. Otherwise `unresolved` (I7), need `well_formed_evidence`.
+2. **The signer's own contradictions.** Each of the following is `violated` (I7), blamed on the server:
+   - a receipt whose leaf its own `commitment_proof` doesn't show in its own `effects_commitment`: an effect of the call that the commitment it signs doesn't include;
+   - two receipts of one observer for one call with different commitments;
+   - a call statement of the observer, other than `not_executed` or `outcome_unknown`, whose `effect_count` isn't the commitment's `count`: one receipt covers one effect.
+
+   Each applies only where the records are one accountable party's: signed by one key, or by keys of one operator (Section 12.5). The result then carries `contradiction`, a proof anyone holding the records and the key set can check without the rest of the packet: `rule` (`"5.9.5"`), `records` (each `{ id, digest }`), `keys`, `operator` where the key set names one, `invocation_digest`, and the commitment(s), the leaf and its index, or the statement's `effect_count`. Records under one `observed_by` but from keys of different operators that commit to different sets show nobody wrong: `unresolved` (I7), need `effects_commitment`, cause `other_operator`. A Verifier MUST NOT blame a party here on records that are not its own.
+3. **What the packet shows.** The committed effects the packet shows are the observer's receipts for the call whose leaves the commitment includes, each at its own index, and the redactions that count. A redaction counts when it verifies, its `invocation_digest` is the call's, its redactor has standing, its commitment is the observer's, its leaf is included at its index, and no receipt shows that index. A redaction that fails any of these is listed in the result's `ignored`, with `cause` `signature`, `binding`, `no_standing`, `not_in_commitment` or `shown`, and counts for nothing.
+4. **Fewer than committed.** If the packet shows fewer committed effects than `count`, the result is `unresolved` (I7), need `effects`, cause `missing`. It is never `preserved`.
+5. **A redacted effect.** A redaction that counts keeps its effect in the count. Its contents are not shown, so they can't support a `preserved` reading: the result is `unresolved` (I7), need `redacted`, with the redaction's `id` as ref and `fields`, the members it withholds, sorted.
+
+   Rules 4 and 5 are deferred like a missing status (Section 5.12, rule 3), so a violation the evidence shows elsewhere, by a shown effect or another rule, still decides.
+6. `effects_commitment`, `commitment_salt`, `commitment_proof` and `redactions` are AMEP 0.3 members. In an unversioned packet, a receipt or redaction that carries them is malformed: `unresolved` (I7), need `well_formed_evidence`.
+
+**What it does and doesn't establish.** The commitment binds the service to its own account of the call, in advance and as one record. A packet assembled afterwards can't drop an effect the service recorded, and the service can't add one it didn't commit to without contradicting itself. It doesn't show that the service recorded every effect: a service that executes four effects and commits to three is caught only by an independent closure (Section 5.16). A redaction hides an effect's contents, not its existence. Showing some members of a redacted effect and checking them against the leaf would need a digest per member in the leaf. That is left open, and so is a grant member that requires a commitment.
 
 ### 5.10 ApprovalBinding (`kind: "approval"`)
 
@@ -1833,6 +1876,12 @@ For each invocation `i` **in canonical order** (Section 10.2.1; until v0.3.28, i
         that changed the arguments (narrowing only).
 14a. Call statements, rule 6 (Section 5.14): each statement's effect_count
     against the receipts from its observer.
+    (v0.3.61, 5.9.5) Effects commitment: a receipt outside its own commitment,
+    two commitments of one observer, or a statement count that isn't the
+    commitment's, from one accountable party                       → violated    I7 (server, contradiction)
+    from keys of different operators                               → unresolved  I7 (effects_commitment), deferred
+    fewer committed effects shown than counted                     → unresolved  I7 (effects), deferred
+    a redaction that counts                                        → unresolved  I7 (redacted), deferred
 14b. Effect closure (Section 5.16, v0.3.26): each closure that counts,
     reconciled with B. An effect it shows that B lacks             → violated    I2, I9, I5 or I7
     A required closure missing, disagreeing or not covering the
@@ -1949,6 +1998,8 @@ Each result carries two further members. Both are derived only from the signed e
 
 **`blame_ref`** *(v0.3.32)*, on a `violated` result that a forwarding chain decides (Section 5.14.1), names what the blame points at: for `forwarder`, the `id`s of the hops' forwarding records; for `transport`, the two ends of the link, each the `id` of the invocation, a forwarding record or a call statement. Otherwise it is absent. A result blamed on `transport` without a chain carries none, as before.
 
+**`contradiction`** *(v0.3.61)*, on a `violated` (I7) result of Section 5.9.5 rule 2, is the proof the blame rests on: `rule` (`"5.9.5"`), `records` (each `{ id, digest }`, the digest of the signed record as in `invocation_digest`), `keys` (the sorted `kid`s they verify under), `operator` where the key set names one for all of them, `invocation_digest`, and what the records contradict each other on (`commitment`, `leaf` and `index`; `commitments`; or `commitment` and `effect_count`). Anyone holding the records and those keys can check the blame without the rest of the packet. Otherwise it is absent. A verdict record carries it with the result (Section 10.8).
+
 **`gaps`** (on `unresolved` results; otherwise empty) lists the evidence that would let the evaluation continue, as `{need, ref}`, with `cause` on signature gaps (below). `ref` is the id of the object concerned, or `-`. *(v0.3.40)* A reference that is not a non-empty string (a missing `authority_ref`, or an `interpretation_ref` given as a number) is reported as `-`, and a record whose own `id` is not one as `?`, so that every Verifier prints the same `ref`. Values of `need`:
 
 | Value | Meaning |
@@ -1975,12 +2026,15 @@ Each result carries two further members. Both are derived only from the signed e
 | `reserve` | The invocation's `reserve` is malformed (Section 5.8). *(v0.3)* |
 | `verifier_support` | The packet uses a claim member this Verifier does not implement (Section 16). |
 | `effect_closure` | *(v0.3.26)* Closures that count, agree with the receipts and cover the call's reach, where its grant requires closure (Section 5.16). Carries `cause` (`missing`, `signature`, `binding`, `not_independent`, `disagrees` or `not_covering`), and `uncovered` for `not_covering`. |
+| `effects` | *(v0.3.61)* Every effect an observer's commitment counts, shown in full or as a redaction that counts (Section 5.9.5). Carries `cause` `missing`. |
+| `redacted` | *(v0.3.61)* The contents of an effect a redaction withholds; ref is the redaction, and `fields` the members it withholds (Section 5.9.5). |
+| `effects_commitment` | *(v0.3.61)* One commitment for the call, where records under one observer name, from keys of different operators, commit to different sets (Section 5.9.5). Carries `cause` `other_operator`. |
 | `consistent_state` | *(v0.3.26)* A signed carried state that continues the stream the grant names (Section 10.7.1). Carries `cause` (`missing`, `broken_link`, `stale`, `multiple_streams`, `fork` or `rollback`). |
 | `egress_segment` | *(v0.3.27)* A closure sealed in a segment of its observer's egress log that contains the call (Section 5.16.1). Carries `cause` (`missing`, `equivocation`, `not_in_segment`, `gap`, `outside_window` or `ordering`). |
 | `proof_of_existence` | *(v0.3.22; v0.3.28 for every kind of record)* A record signed by a key whose interval ends (`exp`, `revoked_at`, or `suspect_from`) needs a retirement manifest entry, a citation by another operator's record before the end, or a timestamp before the end (Section 12.4.1). For a grant or an approval the gap names the record; for other records it is the signature gap's `cause`. *(v0.3.49)* Under a grant with `approval_order: "witnessed"`, also an approval whose existence before the call nothing but its approver shows, with `cause` `approval_order`, or `accuracy_unknown` where the only seals that would count state no accuracy and their keys declare none (Section 5.10.5). |
 | `witnessed_state` | *(v0.3.27)* The stream's start shown logged at its height, current and witnessed after the calls (Section 10.7.2). Carries `cause` (`no_inclusion`, `no_quorum`, `not_current`, `not_fresh` or `log_equivocation`). The need names what is missing, as `revocation_inclusion` and `checkpoint` do for a revocation log: the state may well be consistent, but it isn't shown witnessed. |
 
-**`cause`** *(v0.3)*. A gap whose `need` is `signature`, `receipt_signature`, `call_statement_signature`, `revocation_signature` or *(v0.3.32)* `forwarding_signature` also carries `cause`, saying why the signature was refused. No other gap carries it, except those whose sections define their own causes: `revocation_status` and `status_staple` (Section 5.12.6), `effect_closure` (Section 5.16), `consistent_state` (Section 10.7.1), *(v0.3.27)* `egress_segment` (Section 5.16.1) and `witnessed_state` (Section 10.7.2), *(v0.3.48)* `args_digest` (Section 5.10.4), *(v0.3.49)* `proof_of_existence` with `approval_order` or `accuracy_unknown` (Section 5.10.5), *(v0.3.51)* `issuance_policy` (Section 5.4.1), and *(v0.3.54)* `revocation_inclusion` (`no_quorum`, Section 5.12.7). When several objects' signatures are refused, it is the cause for the first of them, in the order the evaluation checks them. A Verifier MUST determine it in this order:
+**`cause`** *(v0.3)*. A gap whose `need` is `signature`, `receipt_signature`, `call_statement_signature`, `revocation_signature` or *(v0.3.32)* `forwarding_signature` also carries `cause`, saying why the signature was refused. No other gap carries it, except those whose sections define their own causes: `revocation_status` and `status_staple` (Section 5.12.6), `effect_closure` (Section 5.16), `consistent_state` (Section 10.7.1), *(v0.3.27)* `egress_segment` (Section 5.16.1) and `witnessed_state` (Section 10.7.2), *(v0.3.48)* `args_digest` (Section 5.10.4), *(v0.3.49)* `proof_of_existence` with `approval_order` or `accuracy_unknown` (Section 5.10.5), *(v0.3.51)* `issuance_policy` (Section 5.4.1), *(v0.3.54)* `revocation_inclusion` (`no_quorum`, Section 5.12.7), and *(v0.3.61)* `effects` and `effects_commitment` (Section 5.9.5). When several objects' signatures are refused, it is the cause for the first of them, in the order the evaluation checks them. A Verifier MUST determine it in this order:
 
 | Value | Condition |
 |---|---|
@@ -2263,6 +2317,7 @@ A valid signature only shows that a key signed an object. It does not show that 
 | `approval` | `approver` |
 | `issuance_policy` | `policy` *(v0.3.51, Section 5.4.1)* |
 | `attenuation` | `issuer` *(v0.3.53, Section 5.12.13)* |
+| `redaction` | `redactor` *(v0.3.61, Section 5.9.5)* |
 | `review` | `reviewer` *(v0.3.51, Section 5.4.1)* |
 | `revocation` whose `target` is an approval | `issuer` or `approver` *(v0.3.28, Section 5.10.2)* |
 | `finding` | `host`, `observer` |
@@ -2289,12 +2344,15 @@ Deployments SHOULD keep `approver` keys in hardware bound to a person (for examp
 | An approval (Section 5.10.1, v0.3.28) | the root principal, or a key a grant names in `approval.by`; never the actor or the host's operator |
 | An approval's withdrawal (Section 5.10.2, v0.3.28) | the approval's own key or controller, the root principal, or a key named in `revocation.by` or `approval.by` |
 | A rewrite of a call's arguments in transit (Section 5.14.1, v0.3.32) | a key, or a key of an operator, that a grant on the chain names in `rewrite` for that rewrite class |
+| A redaction of a committed effect (Section 5.9.5, v0.3.61) | a key of the observer's own operator, or one whose key-set entry names that operator in `redacts_for` |
 
 Until v0.3.23, two places checked the role but not the standing: a revocation or revocation status (Section 5.12), and a standing status (Section 5.12.4). Section 5.12.5 now checks standing for both, from `controller` and from `by`. A fact a profile relies on SHOULD still come only from a party with standing over that fact. Stated by Kenne Ives on the W3C Agent Identity CG list, on the delegation-continuity vectors ("a role check isn't a check that the signer has any say over the grant"), and generalised by Matthew Fuchs in his formal model of the use case.
 
 **Operators** *(v0.3)*. A key MAY carry `operator`, an identifier of the organisation that controls it. Different keys, and the different identifiers their records use, can still belong to one party. When the key that signed an effect receipt or a `not_executed` statement and the key that signed the invocation both carry `operator` and the values are equal, the observer is not independent of the host, and I10 is not met. A key set that names no operators leaves I10 to the identifiers in the records and to the keys themselves: a record signed by the invocation's own key is the actor's *(v0.3.2)*. Deployments that rely on I10 SHOULD name the operator of every `host` and `observer` key.
 
 **Controllers** *(v0.3.13)*. A key MAY carry `controller`, an identifier of the party that holds it: an agent, a person or a service, in the identifiers the packet uses for `principal`, `subject_agent`, `delegate` and `actor`. Like `operator`, it is the verifier's trusted input about the key, not something the signer asserts. Section 5.5 uses it to check who may delegate, Section 5.8.4 to check whose signature an `actor_proof` is, and Section 8.2 to tell the payee's own records of a payment *(v0.3.16)*. An operator is an organisation, and one organisation can run many agents, so the two are separate members.
+
+**Redactors** *(v0.3.61)*. A `redactor` key MAY carry `redacts_for`, a list of operators whose committed effects it may redact (Section 5.9.5), in addition to its own operator's. Like `operator`, it is the verifier's trusted input about the key.
 
 **Groups** *(v0.3.23)*. A key-set entry MAY define a group in place of a key: `kid`, `roles`, and `group` with `members` (key ids) and `threshold` (an integer of at least 1), and no `alg` or `x`. It may also carry `operator` and `controller`. Section 12.5.2 says how a group signs.
 

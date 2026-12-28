@@ -59,6 +59,7 @@ SIGNER_ROLES = {
     "state": {"host"},                                                                # spec 10.7.1 (v0.3.26)
     "issuance_policy": {"policy"}, "review": {"reviewer"},                            # spec 5.4.1 (v0.3.51)
     "attenuation": {"issuer"},                                                        # spec 5.12.13 (v0.3.53)
+    "redaction": {"redactor"},                                                        # spec 5.9.5 (v0.3.61)
     # spec 5.8.4 (v0.3.13): the actor's own signature over its invocation, from a key with the agent role
     "invocation.actor": {"agent"},
 }
@@ -952,10 +953,12 @@ class Result:
     basis: list | None = None                  # the assumptions an ordering decided on time evidence rests on (spec 5.12.8)
     with_notice: bool | None = None            # violated, and the actor's own record shows it had seen the revocation (5.12.8)
     blame_ref: list | None = None              # violated on a forwarding chain: the hop, or the two ends of the link, blamed (5.14.1)
+    contradiction: dict | None = None          # violated on a signer's own contradiction: the records that show it (5.9.5)
 
 
 class Stop(Exception):
-    def __init__(self, outcome, invariant, reason, blame=None, need=None, ref=None, cause=None, order=None, basis=None, notice=None, blame_ref=None):
+    def __init__(self, outcome, invariant, reason, blame=None, need=None, ref=None, cause=None, order=None, basis=None, notice=None, blame_ref=None,
+                 contradiction=None):
         # spec 10.5 (v0.3): a violation names the party whose own signed record departs from authority; an
         # unresolved result names the one piece of evidence that would let the evaluation continue. order (v0.3.20,
         # spec 5.12.2): on a gap that rests on the order of two clocks, the bound it turned on, its basis, the bound and
@@ -968,11 +971,14 @@ class Stop(Exception):
         self.notice = True if notice and outcome == "violated" else None
         # spec 5.14.1 (v0.3.32): which forwarding hop, or which link of the chain, the blame names
         self.blame_ref = [str(x) for x in blame_ref] if blame_ref and outcome == "violated" else None
+        # spec 5.9.5 (v0.3.61): the portable proof of a signer's own contradiction, which the blame rests on
+        self.contradiction = contradiction if contradiction and outcome == "violated" else None
 
 
-def _check(cond, outcome, invariant, reason, blame=None, need=None, ref=None, cause=None, order=None, basis=None, notice=None, blame_ref=None):
+def _check(cond, outcome, invariant, reason, blame=None, need=None, ref=None, cause=None, order=None, basis=None, notice=None, blame_ref=None,
+           contradiction=None):
     if cond:
-        raise Stop(outcome, invariant, reason, blame, need, ref, cause, order, basis, notice, blame_ref)
+        raise Stop(outcome, invariant, reason, blame, need, ref, cause, order, basis, notice, blame_ref, contradiction)
 
 
 SUPPORTED_VERSIONS = (None, "0.2", "0.3")
@@ -2344,10 +2350,12 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
         except Stop as s:
             p = ctx["pending_status"]
             u = p if p is not None and s.r[0] != "violated" else s
-            out.append(Result(rid, *u.r, ignored=ctx["ignored"].get(rid), basis=u.basis, with_notice=u.notice, blame_ref=u.blame_ref))
+            out.append(Result(rid, *u.r, ignored=ctx["ignored"].get(rid), basis=u.basis, with_notice=u.notice, blame_ref=u.blame_ref,
+                              contradiction=u.contradiction))
         except (Malformed, KeyError, TypeError, ValueError, AttributeError) as e:
             p = ctx["pending_status"]
-            out.append(Result(rid, *p.r, ignored=ctx["ignored"].get(rid), basis=p.basis, with_notice=p.notice, blame_ref=p.blame_ref) if p is not None else
+            out.append(Result(rid, *p.r, ignored=ctx["ignored"].get(rid), basis=p.basis, with_notice=p.notice, blame_ref=p.blame_ref,
+                              contradiction=p.contradiction) if p is not None else
                        Result(rid, "unresolved", "I7", f"malformed evidence: {e}", gaps=[{"need": "well_formed_evidence", "ref": str(rid)}],
                               ignored=ctx["ignored"].get(rid)))
         settle(inv)
@@ -2702,7 +2710,7 @@ def unsigned_integer(v) -> bool:
 # spec 5.2 (v0.3.40): the packet's record lists; each, where present, is an array of objects
 RECORD_LISTS = ("mandates", "delegations", "intents", "interpretations", "invocations", "effects", "approvals", "revocations",
                 "statuses", "findings", "decisions", "call_statements", "forwardings", "checkpoints", "inclusions", "timestamps",
-                "beacons", "witnessings", "bindings", "closures", "states", "segments", "attenuations")
+                "beacons", "witnessings", "bindings", "closures", "states", "segments", "attenuations", "redactions")
 
 
 def packet_shape_problem(packet: dict):
@@ -3432,6 +3440,134 @@ def _closures(inv, packet, mine, stmts, vsig, ctx, inv_digest):
 def _closure_item_id(x) -> str:
     return x["digest"] if set(x) == {"digest"} else approval_digest(x)
 
+
+# ---- what a call's receipts commit to (spec 5.9.5, v0.3.61) ----
+COMMIT_MEMBERS = ("effects_commitment", "commitment_salt", "commitment_proof")
+_HEX64 = re.compile(r"[0-9a-f]{64}")
+_SALT = re.compile(r"[0-9a-f]{32,128}")
+
+
+def _integral(v) -> bool:
+    # spec 12.1 (v0.3.54): an integer is any number with an integral value, so 3 and 3.0 read the same
+    return not isinstance(v, bool) and isinstance(v, (int, float)) and math.isfinite(v) and v == int(v)
+
+
+def _commitment_ok(c) -> bool:
+    return (isinstance(c, dict) and set(c) == {"count", "root"} and _integral(c["count"])
+            and c["count"] >= 1 and isinstance(c["root"], str) and _HEX64.fullmatch(c["root"]) is not None)
+
+
+def _commit_proof_ok(q) -> bool:
+    return isinstance(q, dict) and set(q) == {"index", "path"} and _integral(q["index"]) and isinstance(q["path"], list)
+
+
+def _redaction_ok(r) -> bool:
+    need = {"id", "kind", "invocation", "invocation_digest", "observed_by", "leaf", "effects_commitment", "commitment_proof", "redacted", "t", "proof"}
+    return (isinstance(r, dict) and set(r) <= need | {"source"} and need - {"proof"} <= set(r) and isinstance(r["id"], str) and r["id"]
+            and isinstance(r["leaf"], str) and _HEX64.fullmatch(r["leaf"]) is not None and _commitment_ok(r["effects_commitment"])
+            and _commit_proof_ok(r["commitment_proof"]) and isinstance(r["redacted"], list) and len(r["redacted"]) > 0
+            and all(isinstance(x, str) and x for x in r["redacted"]) and len(set(r["redacted"])) == len(r["redacted"])
+            and isinstance(r["observed_by"], str) and isinstance(r["t"], (int, float)) and not isinstance(r["t"], bool) and math.isfinite(r["t"]))
+
+
+def commitment_leaf(inv_digest: str, executed: dict, salt: str) -> str:
+    """spec 5.9.5: the entry a committed effect is a leaf of, as its digest (the redacted form shows only this)."""
+    return digest({"call": inv_digest, "effect": approval_digest(executed), "salt": salt})
+
+
+def _effects_commitment(inv, packet, mine, stmts, vsig, ctx, inv_digest):
+    """spec 5.9.5 (v0.3.61): an observer's receipts for a call MAY commit to the whole set of effects it says the call produced
+    (effects_commitment: count and RFC 9162 root over salted leaves). A packet that shows fewer than committed, in full or as
+    redactions with standing, is unresolved (I7), need effects; a counted redaction keeps the effect in the count but can't
+    support a preserved reading (need redacted). A receipt outside its own commitment, two commitments for one call, or a
+    call statement whose count differs, is the signer's own contradiction: violated (I7), server, with its proof, where the
+    records are one accountable party's (same key or operator); otherwise unresolved (I7), need effects_commitment."""
+    rid = inv["id"]
+    reds = [r for r in packet.get("redactions", []) if isinstance(r, dict) and r.get("invocation") == rid]
+    with_c = [e for e in mine if any(m in e for m in COMMIT_MEMBERS)]
+    if not ctx["v03"]:
+        for o in with_c + reds:
+            _check(True, "unresolved", "I7", f"{o.get('id', '?')}: an effects commitment or a redaction is an AMEP 0.3 member",
+                   need="well_formed_evidence", ref=o.get("id", "?"))
+        return
+    for e in with_c:
+        ok = _commitment_ok(e.get("effects_commitment")) and isinstance(e.get("commitment_salt"), str) \
+            and _SALT.fullmatch(e["commitment_salt"]) is not None and _commit_proof_ok(e.get("commitment_proof"))
+        _check(not ok, "unresolved", "I7", f"receipt {e.get('id', '?')}: effects_commitment needs {{count, root}}, commitment_salt and commitment_proof {{index, path}}",
+               need="well_formed_evidence", ref=e.get("id", "?"))
+    included, same_op, kid_of_, op_of = ctx["included"], ctx["same_operator"], ctx["kid_of"], ctx["operator_of"]
+
+    def leaf_of(d):   # RFC 9162: the leaf's entry digest, as UTF-8, hashed with the 0x00 prefix (as in spec 5.16.1)
+        return hashlib.sha256(b"\x00" + d.encode()).hexdigest()
+
+    def pend(*a, **k):
+        if ctx["pending_status"] is None:
+            ctx["pending_status"] = Stop(*a, **k)
+
+    def proof_of(records, **extra):
+        ks = sorted({str(kid_of_(o)) for o in records})
+        ops = {op_of(o) for o in records}
+        return {"rule": "5.9.5", "records": [{"id": str(o.get("id", "?")), "digest": digest(o)} for o in records], "keys": ks,
+                **({"operator": next(iter(ops))} if len(ops) == 1 and None not in ops else {}), "invocation_digest": inv_digest, **extra}
+    for obs in sorted({str(e.get("observed_by")) for e in with_c}):
+        rs = [e for e in mine if str(e.get("observed_by")) == obs]
+        for e in rs:
+            _check("effects_commitment" not in e, "unresolved", "I7", f"receipt {e.get('id', '?')} of {obs} carries no effects_commitment, "
+                   "and another of its receipts for the call does", need="well_formed_evidence", ref=e.get("id", "?"))
+        first = rs[0]
+        c0 = first["effects_commitment"]
+        for e in rs[1:]:
+            if canon(e["effects_commitment"]) == canon(c0):
+                continue
+            if same_op(first, e):
+                _check(True, "violated", "I7", f"receipts {first.get('id', '?')} and {e.get('id', '?')} of {obs} commit to different sets of effects for {rid}",
+                       blame="server", contradiction=proof_of([first, e], commitments=[c0, e["effects_commitment"]]))
+            pend("unresolved", "I7", f"receipts {first.get('id', '?')} and {e.get('id', '?')}, under {obs} but from keys of different operators, "
+                 f"commit to different sets of effects for {rid}: neither record shows the other wrong", need="effects_commitment", ref=e.get("id", "?"), cause="other_operator")
+        seen = set()
+        for e in rs:
+            c, q = e["effects_commitment"], e["commitment_proof"]
+            leaf = commitment_leaf(inv_digest, e["executed"], e["commitment_salt"])
+            if not included(leaf_of(leaf), int(q["index"]), int(c["count"]), q["path"], c["root"]):
+                _check(True, "violated", "I7", f"receipt {e.get('id', '?')} of {obs} records an effect of {rid} that the commitment it signs doesn't include",
+                       blame="server", contradiction=proof_of([e], commitment=c, leaf=leaf, index=int(q["index"])))
+            if canon(c) == canon(c0):
+                seen.add(int(q["index"]))
+        for c in stmts:
+            if c.get("observed_by") != obs or c.get("disposition") in ("outcome_unknown", "not_executed") or c.get("effect_count") == c0["count"]:
+                continue
+            if same_op(first, c):
+                _check(True, "violated", "I7", f"{obs}'s call statement {c.get('id', '?')} counts {c.get('effect_count')} receipts, and its commitment "
+                       f"{c0['count']} effects of {rid}", blame="server", contradiction=proof_of([first, c], commitment=c0, effect_count=c.get("effect_count")))
+        counted = []
+        for r in sorted(reds, key=lambda x: str(x.get("id"))):
+            if str(r.get("observed_by")) != obs:
+                continue
+            ign = ctx["ignored"].setdefault(rid, [])
+            if not vsig(r):
+                ign.append({"ref": str(r.get("id", "?")), "cause": "signature"})
+                continue
+            _check(not _redaction_ok(r), "unresolved", "I7", f"redaction {r.get('id', '?')} is malformed", need="well_formed_evidence", ref=r.get("id", "?"))
+            k = ctx["key_of_obj"](r) or {}
+            named = k.get("redacts_for") if isinstance(k.get("redacts_for"), list) else []
+            standing = (op_of(r) is not None and op_of(r) == op_of(first)) or (op_of(first) is not None and op_of(first) in named)
+            q = r["commitment_proof"]
+            cause = ("binding" if r["invocation_digest"] != inv_digest else "no_standing" if not standing
+                     else "not_in_commitment" if canon(r["effects_commitment"]) != canon(c0) or not included(leaf_of(r["leaf"]), int(q["index"]), int(c0["count"]), q["path"], c0["root"])
+                     else "shown" if int(q["index"]) in seen else None)
+            if cause is not None:
+                ign.append({"ref": r["id"], "cause": cause})
+                continue
+            seen.add(int(q["index"]))
+            counted.append(r)
+        if not ctx["ignored"].get(rid):
+            ctx["ignored"].pop(rid, None)
+        if len(seen) < c0["count"]:
+            pend("unresolved", "I7", f"{obs} commits to {c0['count']} effects of {rid}, and the packet shows {len(seen)} of them, in full or redacted",
+                 need="effects", ref=rid, cause="missing")
+        for r in counted:
+            pend("unresolved", "I7", f"redaction {r['id']} keeps an effect of {rid} in {obs}'s count and withholds {', '.join(sorted(r['redacted']))}: "
+                 "its contents can't support a preserved reading", need="redacted", ref=r["id"], order={"fields": sorted(r["redacted"])})
 
 def _closure_reconcile(inv, packet, mine, stmts, effects_of, eff_claims, required, vsig, extra_protected, ctx, inv_digest):
     """spec 5.16 (v0.3.26): double-entry reconciliation of the executor's record (the call's effects B, spec 10.2) against
@@ -4872,6 +5008,8 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
         k = sum(1 for e in mine if e.get("observed_by") == c.get("observed_by"))
         _check(k > c["effect_count"], "violated", "I7", f"{k} receipts from {c.get('observed_by')} but its call statement counts {c['effect_count']}", blame="server")
         _check(k < c["effect_count"], "unresolved", "I7", f"call statement promises {c['effect_count']} receipts from {c.get('observed_by')}, {k} present (lost or withheld)", need="receipt", ref=rid)
+    # 14a2. what the observer's receipts commit to (spec 5.9.5, v0.3.61)
+    _effects_commitment(inv, packet, mine, stmts, vsig, ctx, inv_digest)
     # 14b. effect closure (spec 5.16, v0.3.26)
     if ctx["v03"]:
         _closure_reconcile(inv, packet, mine, stmts, effects_of, eff_claims, closure_required, vsig, extra_protected, ctx, inv_digest)

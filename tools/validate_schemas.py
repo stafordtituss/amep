@@ -14,6 +14,8 @@ SDIR = os.path.join(ROOT, "schemas", "v0.2")
 SCHEMAS = {f: json.load(open(os.path.join(SDIR, f), encoding="utf-8")) for f in os.listdir(SDIR) if f.endswith(".json")}
 # Vectors that are deliberately not schema-valid (they test the verifier's handling of malformed input).
 EXPECTED_INVALID = {"must-reject/malformed-timestamp.json",
+                    # v0.3.61 (spec 5.9.5): a receipt that carries its commitment and no salt
+                    "must-reject/effects-commitment--a-receipt-that-carries-the-commitment-and-no-salt.json",
                     # v0.3.48 (spec 5.10.4): an approval args_digest that is not a digest
                     "must-reject/approval-arguments--an-approval-args-digest-that-is-not-a-digest.json",
                     # v0.3.49 (spec 5.10.5): an approval_order other than witnessed

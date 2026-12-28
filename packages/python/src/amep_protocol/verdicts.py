@@ -12,6 +12,7 @@ from __future__ import annotations
 import base64
 import datetime
 import hashlib
+import json
 
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
@@ -36,6 +37,8 @@ def _result(r) -> dict:
         out["with_notice"] = True
     if r.blame_ref:   # spec 5.14.1 (v0.3.32)
         out["blame_ref"] = list(r.blame_ref)
+    if r.contradiction:   # spec 5.9.5 (v0.3.61): the records the blame rests on, so the record carries its own proof
+        out["contradiction"] = json.loads(json.dumps(r.contradiction))
     return out
 
 

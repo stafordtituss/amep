@@ -88,8 +88,17 @@
       "forwarder",
       "binder",
       "policy",
-      "reviewer"
+      "reviewer",
+      "redactor"
      ]
+    }
+   },
+   "redacts_for": {
+    "description": "For a key with role redactor: operators whose committed effects it may redact, besides its own operator's (spec 5.9.5, v0.3.61).",
+    "type": "array",
+    "items": {
+     "type": "string",
+     "minLength": 1
     }
    },
    "issuance_policy": {

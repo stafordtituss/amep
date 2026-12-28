@@ -1644,5 +1644,78 @@
   ],
   "operator": "op:bank.example",
   "clock_skew": 0
+ },
+ "c-issuer": {
+  "kid": "c-issuer",
+  "alg": "Ed25519",
+  "x": "e1b992e418891819d0bab27126d8b9f5a57e9c265723288dacf97edb512c289c",
+  "roles": [
+   "issuer"
+  ],
+  "clock_skew": 0,
+  "operator": "op:acme.example"
+ },
+ "c-host": {
+  "kid": "c-host",
+  "alg": "Ed25519",
+  "x": "175d1896a9c80364b5f6966d821f5b51d6b01a17f13a22319e59118931e9ebf1",
+  "roles": [
+   "host"
+  ],
+  "clock_skew": 0,
+  "operator": "op:agent.example"
+ },
+ "c-service": {
+  "kid": "c-service",
+  "alg": "Ed25519",
+  "x": "5ae0e6adf9764e290b61a96baf98489edd02941bc2c8880d2067a38f9fcedc64",
+  "roles": [
+   "observer"
+  ],
+  "clock_skew": 0,
+  "operator": "op:service.example"
+ },
+ "c-witness": {
+  "kid": "c-witness",
+  "alg": "Ed25519",
+  "x": "aeeb5f637dd88d0a7915e3e6c56b80887e7bc1730aa2b088079848917a3af75e",
+  "roles": [
+   "observer"
+  ],
+  "clock_skew": 0,
+  "operator": "op:witness.example"
+ },
+ "c-redactor": {
+  "kid": "c-redactor",
+  "alg": "Ed25519",
+  "x": "ad89a9adc0e55a621e255b927f5e79f29eac048a887fa90fe22ff965d16e466a",
+  "roles": [
+   "redactor"
+  ],
+  "clock_skew": 0,
+  "operator": "op:service.example"
+ },
+ "c-redactor-archive": {
+  "kid": "c-redactor-archive",
+  "alg": "Ed25519",
+  "x": "d3878344f995fd48b42c4d127eb477e664d13c5cd366799300d463d0ced6a17d",
+  "roles": [
+   "redactor"
+  ],
+  "clock_skew": 0,
+  "operator": "op:archive.example",
+  "redacts_for": [
+   "op:service.example"
+  ]
+ },
+ "c-redactor-outsider": {
+  "kid": "c-redactor-outsider",
+  "alg": "Ed25519",
+  "x": "31efc4616133f4b597d7f63077277fb435daaf978a52397c0757661de0136599",
+  "roles": [
+   "redactor"
+  ],
+  "clock_skew": 0,
+  "operator": "op:other.example"
  }
 }
