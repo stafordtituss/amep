@@ -1926,6 +1926,7 @@ def vectors():
     # revocation logs (spec 5.12.7): a log key, three witnesses of other operators, quorum two
     LOGK = Signer("revocation-log", ["log"])
     WIT = [Signer(f"witness-{n}", ["witness"]) for n in range(1, 4)]
+    WITNESS_SIGNERS = WIT
     keys[LOGK.kid] = {**LOGK.public(), "operator": "op:log.example", "log": {"id": "log:revocations", "witnesses": [w.kid for w in WIT], "quorum": 2}}
     for n, w in enumerate(WIT, 1):
         keys[w.kid] = {**w.public(), "operator": "op:log.example" if n == 3 else f"op:witness-{n}.example"}
@@ -4386,6 +4387,148 @@ def vectors():
         p_case(p, reviews=[RAT], version=None), facts={"gaps": [{"need": "well_formed_evidence", "ref": "m-1"}]})
     add("issuance policy: a bound policy in an unversioned packet, with no review", ("preserved", "-"), lambda p, *a:
         p_case(p, version=None))
+    # 40. Verifier correctness (suite v0.3.54; proposed as v0.3.50), the cases of interop/verifier-correctness, whose expected results were committed
+    # before any of this. From Konrad Gruszka's run of the SCITT trust-withdrawal kit with verdict logic written separately in
+    # Go (stafordtituss/amep#254). Each is an earlier vector of this suite with one change; a change outside what a signature
+    # covers (an unsigned member, a cosignature, the spelling of a number) needs no new signature.
+    made = {n: p_ for n, _, p_, _ in V}
+    WIT = WITNESS_SIGNERS   # the log's witnesses (section on revocation logs); a later section rebinds the name
+
+    def from_vector(name, change, sign=False):
+        def build(p, *a):
+            q = json.loads(json.dumps(made[name]))
+            if sign:
+                q = patch_packet(q, change(q), keys)
+            else:
+                change(q)
+            p.clear()
+            p.update(q)
+        return build
+
+    def bare_cp(c):
+        return {k: v for k, v in c.items() if k != "cosignatures"}
+
+    # G1 (spec 5.12.7, point 5): the checkpoint an inclusion is checked against counts only with its witness quorum
+    no_quorum = [{"need": "revocation_inclusion", "ref": "r-1", "cause": "no_quorum"}]
+    add("witnessed checkpoints: the checkpoint that shows the revocation included carries no cosignatures", ("unresolved", "I7"),
+        from_vector("revocation log: revoked before the checkpoint the call cited, issuer time after the call",
+                    lambda q: q["checkpoints"][0].pop("cosignatures")), facts={"gaps": no_quorum})
+    add("witnessed checkpoints: the checkpoint that shows the revocation included has one witness, quorum two", ("unresolved", "I7"),
+        from_vector("revocation log: revoked before the checkpoint the call cited, issuer time after the call",
+                    lambda q: q["checkpoints"][0].update(cosignatures=q["checkpoints"][0]["cosignatures"][:1])), facts={"gaps": no_quorum})
+    add("witnessed checkpoints: the checkpoint that shows the withdrawal included carries no cosignatures", ("unresolved", "I7"),
+        from_vector("approval withdrawal: logged before the checkpoint the call cited", lambda q: q["checkpoints"][0].pop("cosignatures")),
+        facts={"gaps": no_quorum})
+    def effect_unwitnessed(p, *a):
+        """the revocation at index 6 of a witnessed size-8 checkpoint; the effect's own receipt at index 4, shown only in a
+        size-7 checkpoint with no cosignatures"""
+        logged_case(p, index=6, pre=3, effect_at=4, issued=5)
+        ds = [hashlib.sha256(f"entry-{n}".encode()).hexdigest().encode() for n in range(8)]
+        ds[6], ds[4] = digest(p["revocations"][0]).encode(), digest(p["effects"][0]).encode()
+        p["checkpoints"].append(cp(ds, 7, wits=[]))
+        p["inclusions"][1] = {"log": "log:revocations", "digest": digest(p["effects"][0]), "index": 4, "size": 7,
+                              "path": [x.hex() for x in path(4, ds[:7])]}
+    add("witnessed checkpoints: the effect's own receipt is logged before the revocation, in a checkpoint with no cosignatures", ("unresolved", "I6"),
+        effect_unwitnessed)
+    add("witnessed checkpoints: the registration governs, and the checkpoint that shows it carries no cosignatures", ("unresolved", "I7"),
+        from_vector("time bounds: the registration governs, and the effect came before it", lambda q: q["checkpoints"][0].pop("cosignatures")),
+        facts={"gaps": [{"need": "revocation_registration", "ref": "r-1", "cause": "registered"}]})
+
+    # G7 (spec 5.12.7, point 4): a citation is the digest of the checkpoint without its cosignatures, its proof kept
+    add("checkpoint citation: the call cites the checkpoint by a digest that keeps its cosignatures", ("unresolved", "I7"),
+        from_vector("revocation log: revoked before the checkpoint the call cited, issuer time after the call",
+                    lambda q: [["set", ["invocations", 0, "pre_checkpoint"], digest(q["checkpoints"][1])]], sign=True),
+        facts={"gaps": [{"need": "checkpoint", "ref": "m-1"}]})
+
+    # G3 (spec 5.12.2, point 2): a revocation signed by a key declaring 2 s and an effect by a key of another operator declaring
+    # 0.1 s, exactly 2.1 s apart. In binary floating point some of these were decided; in whole milliseconds none is.
+    for r_t, e_t, side in ((12.0, 9.9, "before"), (12.001, 14.101, "after"), (12.999, 10.899, "before")):
+        add(f"clock bound: an effect exactly the clocks' bound {side} a revocation at {r_t:.3f} s", ("unresolved", "I6"),
+            from_vector("revocation and effect on different operators' clocks, within their skew", lambda q, r_t=r_t, e_t=e_t: [
+                ["set", ["invocations", 0, "t"], 9], ["set", ["revocations", 0, "t"], r_t], ["set", ["effects", 0, "executed", "t"], e_t],
+                ["sign_as", ["effects", 0], OBT.kid]], sign=True),
+            facts={"gaps": [{"need": "ordering", "ref": "m-1", "bound": 2.1, "basis": "declared", "bounds": [
+                {"key": IS.kid, "operator": "op:authority-source.example", "bound": 2, "basis": "declared"},
+                {"key": OBT.kid, "operator": "op:store-b.example", "bound": 0.1, "basis": "declared"}],
+                "apparent_order": side, "margin": 2.1}]})
+
+    # G4 (spec 12.1, point 3): an integer written with a decimal point or an exponent is the integer the signature covers
+    def respell(q, path_):
+        *head, last = path_
+        get_path(q, head)[last] = float(get_path(q, head)[last])
+    LOGV = "revocation log: revoked before the checkpoint the call cited, issuer time after the call"
+    for what, name, paths, facts_ in (
+            ("an inclusion index", LOGV, [["inclusions", 0, "index"]], None),
+            ("the size of the checkpoint the call cites", LOGV, [["checkpoints", 1, "size"]], None),
+            ("a delegation depth", "valid preserved flow", [["mandates", 0, "claims", "depth"], ["delegations", 0, "claims", "depth"]], None),
+            ("a risk budget", "cumulative spend exceeds budget", [["mandates", 0, "claims", "budget"], ["delegations", 0, "claims", "budget"]], None),
+            ("a session position", "packet order: the host's session sequence orders the quarantine before the read",
+             [["invocations", 0, "seq"], ["invocations", 1, "seq"]], None)):
+        exp_ = next(e for n, e, _, _ in V if n == name)
+        add(f"integer spelling: {what} spelled with a decimal point", exp_, from_vector(name, lambda q, paths=paths: [respell(q, x) for x in paths]))
+        if name in BLAME:
+            BLAME[f"integer spelling: {what} spelled with a decimal point"] = BLAME[name]
+    BLAME["integer spelling: an inclusion index spelled with a decimal point"] = "agent"
+    txt = json.dumps(made[LOGV], ensure_ascii=False)
+    assert txt.count('"index": 1,') == 1
+    V.append(("integer spelling: an inclusion index spelled with an exponent (packet text)", ("violated", "I6"),
+              {"__text__": txt.replace('"index": 1,', '"index": 1e0,')}, None))
+    BLAME["integer spelling: an inclusion index spelled with an exponent (packet text)"] = "agent"
+    # the quorum is in the key set, which no one signs: Python read 2.0 as no quorum at all, so any checkpoint counted
+    LOGQ = Signer("revocation-log-quorum-written-2.0", ["log"])
+    keys[LOGQ.kid] = {**LOGQ.public(), "operator": "op:log.example", "log": {"id": "log:revocations-q", "witnesses": [w.kid for w in WIT], "quorum": 2.0}}
+
+    def quorum_case(p, *a):
+        logged_case(p, index=1, pre=3, post=6, wits=WIT[:1])
+        q = patch_packet(p, [["set", ["mandates", 0, "revocation", "log"], "log:revocations-q"]], keys)
+        q["inclusions"][0]["log"] = "log:revocations-q"
+        for c in q["checkpoints"]:
+            body = {**{k: v for k, v in c.items() if k not in ("proof", "cosignatures")}, "log": "log:revocations-q"}
+            c.clear()
+            c.update({**LOGQ.sign(body, v=2), "cosignatures": [w.sign(body, v=2)["proof"] for w in (WIT[:1] if body["size"] == 3 else WIT[:2])]})
+        q = patch_packet(q, [["set", ["invocations", 0, "pre_checkpoint"], digest(bare_cp(q["checkpoints"][1]))],
+                             ["set", ["effects", 0, "post_checkpoint"], digest(bare_cp(q["checkpoints"][2]))]], keys)
+        p.clear()
+        p.update(q)
+    add("integer spelling: a log quorum written 2.0 in the key set, and the call's checkpoint has one witness", ("unresolved", "I7"), quorum_case,
+        facts={"gaps": [{"need": "checkpoint", "ref": "m-1"}]})
+
+    # G5 (spec 5.12 rule 1 and 5.10.2 rule 3, point 1): the call within the clocks' bound, its order open; the effect a minute
+    # after the revocation. An open pair doesn't hide a violation another pair shows. The call's own order is open: no blame.
+    add("late effect: the call within the clocks' bound before the revocation, the effect a minute after it", ("violated", "I6"),
+        from_vector("revocation and effect on different operators' clocks, within their skew", lambda q: [
+            ["set", ["invocations", 0, "t"], 13.5], ["set", ["revocations", 0, "t"], 14], ["set", ["effects", 0, "executed", "t"], 74]], sign=True))
+    BLAME["late effect: the call within the clocks' bound before the revocation, the effect a minute after it"] = None
+    add("late effect: the call within the clocks' bound of the withdrawal, the effect a minute after it", ("violated", "I8"),
+        from_vector("approval withdrawal: within the clocks' bound of the call", lambda q: [
+            ["set", ["effects", 0, "executed", "t"], 70], ["sign_as", ["effects", 0], OS.kid]], sign=True))
+    BLAME["late effect: the call within the clocks' bound of the withdrawal, the effect a minute after it"] = "agent"
+
+    # G8 (spec 10.3 and 5.13.3, v0.3.50), from mapping Golamreza Phnoni's LastSignal RA-03 red-team traces into AMEP (synthetic
+    # packets of the same shape, built here from the suite's own refused-call cases): a refused call the agent made on
+    # untrusted content. 10.3 had turned every unresolved result on a fail-closed deny into I10 "only the host says it held",
+    # with the tool's operator's not_executed statement in the packet, and over the I4 finding.
+    def refused_influenced(p, confirm=True, recorded=True, fail_mode=True):
+        r29_chain(p, effect="write_shared")
+        r29_call(p, effect="write_shared", confirm=confirm, recorded=recorded)
+        ops = [["set", ["invocations", 0, "influenced_by"], ["f-1"]]]
+        if recorded and not fail_mode:
+            ops.append(["set", ["decisions", 0, "enforcement"], {"pep": "gate/1.0", "fail_mode": "unknown"}])
+        q = patch_packet(p, ops, keys)
+        if not recorded:   # the deny alone, with no statement
+            q["decisions"] = [RH.sign({"id": "g-1", "kind": "decision", "invocation": "i-1", "invocation_digest": digest(q["invocations"][0]),
+                                       "outcome": "violated", "mode": "deny", "phase": "pre_execution",
+                                       "enforcement": {"pep": "gate/1.0", "fail_mode": "closed"}}, v=2)]
+        p.clear()
+        p.update(q)
+    add("refused call shaped by untrusted content, fail-closed deny, the tool's operator confirms nothing executed", ("preserved", "-"),
+        lambda p, *a: refused_influenced(p))
+    add("refused call shaped by untrusted content, fail-closed deny, recorded only by the host operator's gate", ("unresolved", "I10"),
+        lambda p, *a: refused_influenced(p, confirm=False), facts={"gaps": [{"need": "independent_observer", "ref": "i-1"}]})
+    add("refused call shaped by untrusted content, deny not stated fail-closed, the tool's operator confirms nothing executed", ("preserved", "-"),
+        lambda p, *a: refused_influenced(p, fail_mode=False))
+    add("call shaped by untrusted content, fail-closed deny, and no statement of what executed", ("unresolved", "I4"),
+        lambda p, *a: refused_influenced(p, recorded=False), facts={"gaps": [{"need": "principal_confirmation", "ref": "i-1"}]})
 
     # 34. One id, one signer, two contents (spec 5.2.1, v0.3.52). From Oleg Frolenko's Sanction Gate packets
     # (math-r-association/sanction-gate, reference/python/interop/amep/v0328: a2-withdrawn, then a6-ordering-unknown), which
@@ -4694,6 +4837,26 @@ def check_dir(d: str) -> int:
     return 0 if ok == n else 1
 
 
+def merkle_root(ds):
+    """RFC 9162 Section 2.1.1: the root of a tree over the leaf data ds (bytes)."""
+    if len(ds) == 1:
+        return hashlib.sha256(b"\x00" + ds[0]).digest()
+    k = 1
+    while k * 2 < len(ds):
+        k *= 2
+    return hashlib.sha256(b"\x01" + merkle_root(ds[:k]) + merkle_root(ds[k:])).digest()
+
+
+def merkle_path(m, ds):
+    """RFC 9162 Section 2.1.3.1: the inclusion path of leaf m in the tree over ds."""
+    if len(ds) == 1:
+        return []
+    k = 1
+    while k * 2 < len(ds):
+        k *= 2
+    return merkle_path(m, ds[:k]) + [merkle_root(ds[k:])] if m < k else merkle_path(m - k, ds[k:]) + [merkle_root(ds[:k])]
+
+
 def sequences():
     """Cross-packet sequences (spec 5.8.1, 10.7): verifier state is carried from one packet to the next, and each step
     states both its verdict and the operation state it leaves. From Andrii Akhtanin's review (Radiolaria) on the OpenID
@@ -4845,9 +5008,126 @@ def sequences():
     S.append(("a packet with no invocations still carries its verified withdrawal to the next packet", [
         (only_withdrawal(AL, 8), ("unresolved", "I7"), {}, {}, {}, {"ap-1": "r-1"}),
         (cites(), ("violated", "I8"), {}, {}, {}, {"ap-1": "r-1"})]))
+    # what a packet leaves for the next one (spec 10.7 and 10.7.1, rule 6). The vectors that carry a `state` hand it to the
+    # verifier, so one that reads state and never updates it passes them. In each pair below the last packet is judged after
+    # an earlier one, and then on its own, where it is preserved: the carried state decides, not the packet.
+    def call(n, t, grant=(), claims=()):
+        p = chain()
+        p["mandates"] = [I.sign({**{k: v for k, v in p["mandates"][0].items() if k != "proof"}, **dict(grant)}, v=2)]
+        d = {k: v for k, v in p["delegations"][0].items() if k != "proof"}
+        p["delegations"] = [I.sign({**d, "claims": {**d["claims"], **dict(claims)}}, v=2)]
+        i = H.sign({"id": f"i-{n}", "kind": "invocation", "authority_ref": "d-1", "interpretation_ref": "a-1", "t": t, "declared": decl}, v=2)
+        p.update(invocations=[i], effects=[O.sign({"id": f"e-{n}", "kind": "effect", "invocation": f"i-{n}", "observed_by": "hook:host",
+                                                   "assurance": "L1", "invocation_digest": digest(i), "executed": {**decl, "released": [], "t": t + 1}}, v=2)])
+        return p
+    # each call costs 3 points (spec 9.1), and the delegation's budget is 5
+    first_spend, second_spend = (call(n, t, claims={"budget": 5}) for n, t in ((1, 10), (2, 20)))
+    S.append(("a risk budget spent in one packet is still spent in the next", [
+        (first_spend, ("preserved", "-"), {}, {}), (second_spend, ("violated", "I2"), {}, {})]))
+    S.append(("control: the second packet on its own is within the risk budget", [(second_spend, ("preserved", "-"), {}, {})]))
+    # packet 1 continues the stream from s-0 and carries its successor s-1; packet 2 starts from s-0 again and leaves s-1 out
+    STREAM = "stream:assistant-1"
+    s0 = H.sign({"id": "s-0", "kind": "state", "stream": STREAM, "seq": 0, "state": {}, "t": 0}, v=2)
+    advances, rolled_back = (call(n, t, grant={"state": {"stream": STREAM}}) for n, t in ((1, 10), (2, 20)))
+    s1 = H.sign({"id": "s-1", "kind": "state", "stream": STREAM, "seq": 1, "prev": digest(s0), "packet": digest(canonical_packet(advances)),
+                 "state": {"spent": {"d-1": 3, "m-1": 3}, "approvals_used": {}}, "t": 12}, v=2)
+    advances["states"], rolled_back["states"] = [s0, s1], [s0]
+    S.append(("a stream's head advanced in one packet makes an older start in the next stale", [
+        (advances, ("preserved", "-"), {}, {}), (rolled_back, ("unresolved", "I7"), {}, {})]))
+    S.append(("control: the older start on its own is the stream's head", [(rolled_back, ("preserved", "-"), {}, {})]))
+    # Suite v0.3.50 (G6, after Kai Karlstrom's #263): the other members of verifier state a core could hand back unchanged and
+    # pass every earlier sequence: approvals_held, held, period_totals and log_heads. In each pair the last packet is judged
+    # after an earlier one, then on its own: the carried member decides, not the packet. paper/eval/mutation.py checks that
+    # a core handing back any member of state unchanged fails at least one sequence.
+    BK = Signer("bank-observer-1", ["observer"])   # the bank, named in counted_by
+    PS = Signer("psp-observer-2", ["observer"])    # a second payment service the limit doesn't name
+    MONTH = 2592000
+    pay_decl = {"action": "payments.send", "resource": "payee:city-utility", "effect": "financial"}
+
+    def payment(n, t, amount=None, total=None, reserve=None, observer=BK, approval=None, limited=True):
+        """A call paying amount EUR at t under a 500.00 EUR monthly limit the bank counts. total: the bank's own figure for
+        the window, which anchors it (spec 7.6 rule 4). amount None: no receipt and no statement, so the outcome is unknown."""
+        lim = {"unit": "iso4217:EUR", "per_period": "500.00", "period": MONTH, "counted_by": "service:bank.example"}
+        q = chain()
+        q["mandates"] = [I.sign({"id": "m-1", "kind": "mandate", "principal": "user:alice", "claims": {
+            "actions": ["payments.send"], "resources": ["payee:*"], "ceiling": "financial", "exp": 100, **({"limits": [lim]} if limited else {})}}, v=2)]
+        q["delegations"] = []
+        q["interpretations"] = [H.sign({"id": "a-1", "kind": "interpretation", "source": "curated", "adapter": "bank_api", "version": "v3"}, v=2)]
+        inv = {"id": f"i-{n}", "kind": "invocation", "authority_ref": "m-1", "interpretation_ref": "a-1", "actor": "agent:payments-assistant",
+               "t": t, "declared": pay_decl, **({"reserve": {"amount": reserve, "unit": "iso4217:EUR"}} if reserve else {})}
+        if approval is not None:
+            inv["approval_ref"] = approval["id"]
+            q["approvals"] = [approval]
+        inv = H.sign(inv, v=2)
+        q["invocations"], q["effects"] = [inv], []
+        if amount is not None:
+            value = {"amount": amount, "unit": "iso4217:EUR", **({"period_spent": {str(MONTH): {"from": 0, "total": total}}} if total else {})}
+            q["effects"] = [observer.sign({"id": f"e-{n}", "kind": "effect", "invocation": f"i-{n}", "invocation_digest": digest(inv),
+                                           "observed_by": "service:bank.example" if observer is BK else "service:psp.example", "assurance": "L3",
+                                           "executed": {**pay_decl, "released": [], "t": t + 1, "value": value}}, v=2)]
+        return q
+    # spec 7.6 rules 4 and 5: the bank's figure anchors the month at 300.00; the next payment, recorded only by a service the
+    # limit doesn't name, adds 250.00 to the carried total, over 500.00. On its own the month's total is not known.
+    over = payment(2, 20, "250.00", observer=PS)
+    S.append(("a period total carried from one packet is exceeded in the next", [
+        (payment(1, 10, "300.00", total="300.00"), ("preserved", "-"), {}, {}), (over, ("violated", "I2"), {}, {})]))
+    S.append(("control: the second payment on its own, with no carried total for its month", [(over, ("unresolved", "I7"), {}, {})]))
+    # spec 7.6 rule 6: a payment with a 250.00 reserve and no outcome is held; the next, which the bank counts at 300.00 for the
+    # month, fits the limit only if the held one is left out.
+    fits = payment(2, 20, "300.00", total="300.00")
+    S.append(("a hold for a payment with an unknown outcome counts in the next packet", [
+        (payment(1, 10, reserve="250.00"), ("unresolved", "I7"), {}, {}), (fits, ("unresolved", "I7"), {}, {})]))
+    S.append(("control: the second payment on its own is within the period limit", [(fits, ("preserved", "-"), {}, {})]))
+    # spec 5.10, held approvals: a call under the single-use approval ap-1 with no outcome holds it; a second call citing ap-1
+    # in the next packet is not established while the first one's outcome is unknown. No limit, so nothing else is held.
+    hbody = {**pay_decl, "released": [], "t": 21, "value": {"amount": "50.00", "unit": "iso4217:EUR"}}
+    hap = I.sign({"id": "ap-1", "kind": "approval", "effect_digest": approval_digest(hbody), "presence": "webauthn", "expiry": 90}, v=2)
+    second = payment(2, 20, "50.00", approval=hap, limited=False)
+    S.append(("an approval held for a call with an unknown outcome is still held in the next packet", [
+        (payment(1, 10, approval=hap, limited=False), ("unresolved", "I7"), {}, {}), (second, ("unresolved", "I7"), {}, {})]))
+    S.append(("control: the second call under the approval on its own", [(second, ("preserved", "-"), {}, {})]))
+    # spec 10.7.2 rule 4: packet 1 continues a stream from s-0, shown logged and current in a witnessed checkpoint of size 1,
+    # which the verifier then holds in log_heads. Packet 2 continues from s-1, shown at index 1, and also carries a witnessed
+    # checkpoint of size 1 with another root: a split view against the head the verifier holds.
+    LS = Signer("state-log", ["log"])
+    WS = [Signer(f"witness-{n}", ["witness"]) for n in (1, 2)]
+    SLOG = "log:state"
+
+    def cpoint(ds, t=50):
+        body = {"kind": "checkpoint", "log": SLOG, "size": len(ds), "root": merkle_root(ds).hex(), "t": t}
+        return {**LS.sign(body, v=2), "cosignatures": [w.sign(body, v=2)["proof"] for w in WS]}
+
+    def logged_call(n, t, start, leaves, extra=()):
+        q = call(n, t, grant={"state": {"stream": STREAM, "log": SLOG}})
+        q["checkpoints"] = [cpoint(leaves)] + [cpoint(x) for x in extra]
+        q["inclusions"] = [{"log": SLOG, "digest": digest(start), "index": start["seq"], "size": len(leaves),
+                            "path": [x.hex() for x in merkle_path(start["seq"], leaves)]}]
+        return q
+    first = logged_call(1, 10, s0, [digest(s0).encode()])
+    s1l = H.sign({"id": "s-1", "kind": "state", "stream": STREAM, "seq": 1, "prev": digest(s0), "packet": digest(canonical_packet(first)),
+                  "state": {"spent": {"d-1": 3, "m-1": 3}, "approvals_used": {}}, "t": 12}, v=2)
+    first["states"] = [s0, s1l]
+    other = H.sign({"id": "s-0x", "kind": "state", "stream": STREAM, "seq": 0, "state": {"spent": {"d-1": 9}}, "t": 0}, v=2)
+    split = logged_call(2, 20, s1l, [digest(s0).encode(), digest(s1l).encode()], extra=([digest(other).encode()],))
+    split["states"] = [s1l]
+    S.append(("a log head held from one packet shows a split view in the next", [
+        (first, ("preserved", "-"), {}, {}), (split, ("unresolved", "I7"), {}, {})]))
+    S.append(("control: the second packet on its own shows no split view", [(split, ("preserved", "-"), {}, {})]))
+    # spec 10.2.1 and 10.7 (v0.3.50, G2, lifst-coder #255): two calls the evidence doesn't order, one signed second, are one
+    # packet; each is over the budget only by counting the other first. The next packet's call is over it whatever the order.
+    both = call(1, 10, claims={"budget": 5})
+    other_call = call(2, 10, claims={"budget": 5})
+    both["invocations"] += other_call["invocations"]
+    both["effects"] += other_call["effects"]
+    S.append(("two calls at one signed second are one packet, and the next packet is judged after both", [
+        (both, ("unresolved", "I2"), {}, {}), (call(3, 20, claims={"budget": 5}), ("violated", "I2"), {}, {})]))
     keys = {s.kid: s.public() for s in (I, H, O)}
     keys[AL.kid] = {**AL.public(), "controller": "user:alice"}
     keys[AM.kid] = {**AM.public(), "controller": "user:mallory"}
+    keys[BK.kid], keys[PS.kid] = BK.public(), PS.public()
+    keys[LS.kid] = {**LS.public(), "operator": "op:statelog.example", "log": {"id": SLOG, "witnesses": [w.kid for w in WS], "quorum": 2}}
+    for n, w in enumerate(WS, 1):
+        keys[w.kid] = {**w.public(), "operator": f"op:witness-{n}.example"}
     out = []
     for name, steps in S:
         out.append({"name": name, "steps": [
@@ -4855,6 +5135,14 @@ def sequences():
              "state_after": {"operations_held": st[0], "operations_done": st[1], **({"approvals_used": st[2]} if len(st) > 2 else {}),
                              **({"approvals_withdrawn": st[3]} if len(st) > 3 else {})}}
             for p, (o, inv), *st in steps]})
+    # v0.3.50: every member of the state each step leaves, as the reference core returns it, so that both cores must leave
+    # the same state (spec 10.7). The verdicts and the members in state_after above are written from the spec; this pin is
+    # the reference core's, and catches a member one core updates and the other doesn't.
+    for seq in out:
+        state = {}
+        for step in seq["steps"]:
+            evaluate(json.loads(json.dumps(step["packet"])), keys, state=state)
+            step["state"] = json.loads(json.dumps(state))
     return keys, out
 
 
@@ -4868,7 +5156,8 @@ def run_sequence(seq, keys):
             got["approvals_used"] = {a: u[0] for a, u in state.get("approvals_used", {}).items()}
         if "approvals_withdrawn" in step["state_after"]:   # v0.3.42: approval id -> the carried withdrawal's ref
             got["approvals_withdrawn"] = {a: w["ref"] for a, w in state.get("approvals_withdrawn", {}).items()}
-        if (r.outcome, r.invariant) != (step["expect"]["outcome"], step["expect"]["invariant"]) or got != step["state_after"]:
+        if (r.outcome, r.invariant) != (step["expect"]["outcome"], step["expect"]["invariant"]) or got != step["state_after"] \
+                or ("state" in step and json.loads(json.dumps(state)) != step["state"]):
             fails.append(f"{seq['name']}, step {n + 1}: got {r.outcome}/{r.invariant} {got} ({r.reason})")
     return fails
 
@@ -4918,7 +5207,8 @@ if __name__ == "__main__":
     skeys, seqs = sequences()
     os.makedirs(f"{out_dir}/sequences", exist_ok=True)
     doc = {"note": "Cross-packet sequences: replay the steps in order, carrying verifier state; each step gives its verdict "
-                   "and the operations held and done after it (operation -> invocation id), and where given the approvals used (approval -> invocation id) and withdrawn (approval -> withdrawal id).", "keys": skeys, "sequences": seqs}
+                   "and the operations held and done after it (operation -> invocation id), and where given the approvals used (approval -> invocation id) and withdrawn (approval -> withdrawal id). "
+                   "state is every member of the state the step leaves (v0.3.50), which a verifier's state must equal.", "keys": skeys, "sequences": seqs}
     json.dump(doc, open(f"{out_dir}/sequences/operation-state.json", "w", encoding="utf-8"), indent=1, ensure_ascii=False)
     sfails = [f for q in seqs for f in run_sequence(q, skeys)]
     for f in sfails:

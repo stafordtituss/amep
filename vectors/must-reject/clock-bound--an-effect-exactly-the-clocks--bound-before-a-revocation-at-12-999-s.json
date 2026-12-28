@@ -1,0 +1,152 @@
+{
+ "name": "clock bound: an effect exactly the clocks' bound before a revocation at 12.999 s",
+ "expect": {
+  "outcome": "unresolved",
+  "invariant": "I6",
+  "gaps": [
+   {
+    "need": "ordering",
+    "ref": "m-1",
+    "bound": 2.1,
+    "basis": "declared",
+    "bounds": [
+     {
+      "key": "issuer-skewed",
+      "operator": "op:authority-source.example",
+      "bound": 2,
+      "basis": "declared"
+     },
+     {
+      "key": "observer-operator-b-tight",
+      "operator": "op:store-b.example",
+      "bound": 0.1,
+      "basis": "declared"
+     }
+    ],
+    "apparent_order": "before",
+    "margin": 2.1
+   }
+  ]
+ },
+ "packet": {
+  "mandates": [
+   {
+    "id": "m-1",
+    "kind": "mandate",
+    "principal": "user:alice",
+    "claims": {
+     "actions": [
+      "fs.*",
+      "process.exec"
+     ],
+     "resources": [
+      "repo:app/*"
+     ],
+     "data": [
+      "source->internal"
+     ],
+     "ceiling": "write_local",
+     "exp": 100,
+     "depth": 2
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "sig": "a304f205fe39051b7d74ed0834b3b2a037373d16b28549edc6e190520ed92801700c5a4cdfd80a5de5d27737fc39114f173721acaf52f6baec22343a153e3f01"
+    }
+   }
+  ],
+  "delegations": [
+   {
+    "id": "d-1",
+    "kind": "delegation",
+    "parent": "m-1",
+    "claims": {
+     "actions": [
+      "fs.write"
+     ],
+     "resources": [
+      "repo:app/src/*"
+     ],
+     "data": [
+      "source->internal"
+     ],
+     "ceiling": "write_local",
+     "exp": 90,
+     "depth": 1
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "sig": "30b641f10bb3a83443762272c142231a860b948b58397c6ed14f8566e6f817edc1c06148bb0438043cde2cac99fdfeeb58a6ddb201aa19e1ec6abab03687150c"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "host_shell",
+    "version": "r9",
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "sig": "185d02d49c8440af31134eec4b820a71cfa92a89dd007f0b912acbcb9bf860641ff6e3ff58e7a08754e6bf9c27d2269d166521b86e39293ad09957a61fe75a09"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "d-1",
+    "interpretation_ref": "a-1",
+    "t": 9,
+    "declared": {
+     "action": "fs.write",
+     "resource": "repo:app/src/auth.ts",
+     "effect": "write_local"
+    },
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "sig": "5ddb29ac55fcee8778c744aacd2777acf5048b5240eb56ba16bacde9375a392a1231d8a39ffd901858610b05282b90e4bdd8eab86d8f6c30763cae0dc6151008"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-1",
+    "kind": "effect",
+    "invocation": "i-1",
+    "observed_by": "hook:host",
+    "assurance": "L1",
+    "executed": {
+     "action": "fs.write",
+     "resource": "repo:app/src/auth.ts",
+     "effect": "write_local",
+     "released": [],
+     "t": 10.899
+    },
+    "proof": {
+     "kid": "observer-operator-b-tight",
+     "alg": "Ed25519",
+     "sig": "41fc0119de1510b90c109c453a8851a6a207e9da95ffc3a0cf38050f124ab3eb7f2cc045d9448bacaf9d3b1a7d5d1756afe4eca5d7739467efbfc1f1fc8b6c0e"
+    }
+   }
+  ],
+  "revocations": [
+   {
+    "kind": "revocation",
+    "target": "m-1",
+    "t": 12.999,
+    "proof": {
+     "kid": "issuer-skewed",
+     "alg": "Ed25519",
+     "sig": "9d18120856c2af634922197ccc382daf97adfea6a74a56acce0d673ca4849b4e86f11a93e87d746ab48c8ff822e0d0c94e1c45466b338933c67c23fc52498b0f"
+    }
+   }
+  ]
+ }
+}

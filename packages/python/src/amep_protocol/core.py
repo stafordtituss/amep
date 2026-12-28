@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import os
 import re
 import sys
@@ -86,6 +87,20 @@ def is_guardrail(resource: str, extra=()) -> bool:
 RFC3339 = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?(Z|[+-]\d{2}:\d{2})$")
 
 
+def ms(x) -> int:
+    """spec 5.12.2 (v0.3.50), stafordtituss/amep#254 (Konrad Gruszka, point 2): a time or a duration in seconds, as a whole number
+    of milliseconds. Every comparison of a time with a clock bound, a window or another duration is made on these integers, so
+    an action exactly on the bound is on it: in binary floating point, 14.101 - 12.001 is 2.0999999999999996, not 2.1.
+    Times have at most millisecond precision (spec 5.1.1), so this is exact for them; a finer number is rounded half up,
+    the same way by every verifier (an IEEE 754 multiplication, then floor). The JavaScript core's ms() is the same."""
+    return math.floor(x * 1000 + 0.5)
+
+
+def seconds(m: int):
+    """Whole milliseconds back to seconds, for a gap's members: an int where whole, as JSON writes it."""
+    return m // 1000 if m % 1000 == 0 else m / 1000
+
+
 def to_time(v) -> float:
     if isinstance(v, bool):
         raise Malformed("time must be a number or an RFC 3339 string")
@@ -165,6 +180,26 @@ def unsafe_number(v, path: str = "$"):
     if isinstance(v, dict):
         return next((p for k, x in v.items() if (p := unsafe_number(x, f"{path}.{k}"))), None)
     return None
+
+
+def signed_value(v):
+    """spec 12.1 (v0.3.50), stafordtituss/amep#254 (Konrad Gruszka, point 3): the value a signature covers. A proof signs the
+    RFC 8785 form, which writes 5.0, 5e0 and 5 alike as 5, so a JSON number with an integral value is that integer, whatever
+    its spelling. JSON.parse already reads it so; Python's json reads 5.0 as a float, and a check for an integer then
+    turned on bytes no one signed. Evaluation reads every input through this, so it decides only on what is signed."""
+    if isinstance(v, float) and v.is_integer() and abs(v) <= MAX_SAFE_INT:
+        return int(v)
+    if isinstance(v, dict):
+        return {k: signed_value(x) for k, x in v.items()}
+    if isinstance(v, list):
+        return [signed_value(x) for x in v]
+    return v
+
+
+def _signed_value_in_place(d: dict):
+    """signed_value for verifier state, which evaluation updates in place and hands back (spec 10.7)."""
+    for k, x in list(d.items()):
+        d[k] = signed_value(x)
 
 
 def _strict_float(s: str) -> float:
@@ -1099,6 +1134,10 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
     bad = unsafe_number(packet)
     if bad:   # spec 12.1: such a packet cannot be canonicalized the same way by every verifier
         return _all_unresolved(packet, f"number outside the I-JSON range at {bad}")
+    # spec 12.1 (v0.3.50): decide on the values the signatures cover, not on how the numbers are spelled
+    packet, keys = signed_value(packet), signed_value(keys) if isinstance(keys, dict) else keys
+    if isinstance(state, dict):
+        _signed_value_in_place(state)
     bad = malformed_reason(packet)
     if bad:   # spec 12.1 (v0.3): not well-formed I-JSON within AMEP's bounds
         return _all_unresolved(packet, f"malformed packet: {bad}")
@@ -1280,7 +1319,8 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
         basis = ("default" if any(x["basis"] == "default" for x in bounds)
                  else "assumed" if any(x["basis"] == "assumed" for x in bounds) else "declared")
         return {"bound": bounds[0]["bound"] + bounds[1]["bound"], "basis": basis, "bounds": bounds,
-                "apparent_order": "before" if t < boundary else "after" if t > boundary else "at", "margin": abs(t - boundary)}
+                "apparent_order": "before" if ms(t) < ms(boundary) else "after" if ms(t) > ms(boundary) else "at",
+                "margin": seconds(abs(ms(t) - ms(boundary)))}
 
     def key_of_obj(o):
         kid = kid_of(o, v03)
@@ -1316,7 +1356,7 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
             return True
         parties = {p for p in (operator_of(g),) if p is not None}
         for x in ts_list:
-            if x.get("digest") == d and te_counts(x, parties) and te_accuracy(x) is not None and to_time(x["t"]) + te_accuracy(x) < end:
+            if x.get("digest") == d and te_counts(x, parties) and te_accuracy(x) is not None and ms(to_time(x["t"])) + ms(te_accuracy(x)) < ms(end):
                 return True
         citers = []
         if grant:
@@ -1343,7 +1383,7 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
             ga, ca = operator_of(g), operator_of(c)
             fb = DEFAULT_CLOCK_SKEW if ga is not None and ca is not None and ga != ca else 0
             need = skew_reach(g, c) if skew_basis(g, c, fb) == "default" else clock_skew(g, fb) + clock_skew(c, fb)
-            if t + need < end:
+            if ms(t) + ms(need) < ms(end):
                 return True
         return False
 
@@ -1417,7 +1457,7 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
             age = to_time(inv.get("t")) - to_time(a.get("evidence_t"))
         except (Malformed, TypeError, ValueError, KeyError):
             return False
-        if not (0 <= age <= a["max_age"]):
+        if not (0 <= ms(age) <= ms(a["max_age"])):
             return False
         gk = kid_of(o, v03)
         return any(isinstance(d, dict) and kid_of(d, v03) == gk and d.get("invocation") == inv.get("id") and d.get("policy_digest") == a["policy_digest"] and vsig(d)
@@ -1444,15 +1484,12 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
         return (c.get("kind") == "checkpoint" and isinstance(c.get("log"), str) and isinstance(c.get("size"), int) and not isinstance(c.get("size"), bool)
                 and c["size"] >= 0 and isinstance(c.get("root"), str) and re.fullmatch(r"[0-9a-f]{64}", c["root"]) is not None
                 and log_of(c) is not None and vsig(cp_bare(c)))
-    verified_cps = [c for c in checkpoints if cp_ok(c)]
+    signed_cps = [c for c in checkpoints if cp_ok(c)]   # signed by their log; used only through admitted(), below
+    equivocating = {a["log"] for a in signed_cps for b in signed_cps if a["log"] == b["log"] and a["size"] == b["size"] and a["root"] != b["root"]}
 
-    def cp_by_digest(d):
-        if not isinstance(d, str):
-            return None
-        return next((c for c in verified_cps if digest(cp_bare(c)) == d), None)
-    equivocating = {a["log"] for a in verified_cps for b in verified_cps if a["log"] == b["log"] and a["size"] == b["size"] and a["root"] != b["root"]}
-
-    def witnessed(c, inv):
+    def witnessed(c, parties):
+        """c carries its quorum of cosignatures (spec 5.12.7): one version-2 proof per named witness, over the checkpoint
+        without proof and cosignatures, from witness keys of an operator other than the log's and the parties'."""
         lg = log_of(c)
         q = lg.get("quorum") if isinstance(lg.get("quorum"), int) and not isinstance(lg.get("quorum"), bool) else 0
         if q <= 0:
@@ -1464,7 +1501,7 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
                 continue
             k = keys.get(cs["kid"])
             if (not isinstance(k, dict) or k.get("alg") != "Ed25519" or "witness" not in (k.get("roles") or []) or not isinstance(k.get("operator"), str)
-                    or k["operator"] == operator_of(inv) or k["operator"] == operator_of(c)):
+                    or k["operator"] in parties or k["operator"] == operator_of(c)):
                 continue
             try:
                 pub, sig = bytes.fromhex(k["x"]), bytes.fromhex(cs["sig"])
@@ -1475,6 +1512,42 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
             except (InvalidSignature, ValueError, KeyError, TypeError, Malformed):
                 continue
         return len(seen) >= q
+
+    # spec 5.12.7 (v0.3.50), stafordtituss/amep#254 (Konrad Gruszka, point 5): one admission gate for checkpoints. A checkpoint
+    # counts only signed by its log and cosigned by the log's quorum of witnesses, of operators other than the log's and the
+    # parties' (the call's, and for a time bound, the revoker's too). Every rule that uses a checkpoint (a revocation's or a
+    # withdrawal's inclusion, the checkpoints a call or an effect cites, an effect receipt's own inclusion, a registration, a
+    # status from a log, a stream's start) reaches one only through admitted(), so none can count an unwitnessed one.
+    # Until v0.3.50 the inclusion of a revocation or a withdrawal was checked against any signed checkpoint.
+    admission = {}
+
+    def admitted(c, parties):
+        key = (id(c), frozenset(x for x in parties if x is not None))
+        if key not in admission:
+            admission[key] = any(c is x for x in signed_cps) and witnessed(c, key[1])
+        return admission[key]
+
+    def call_parties(inv):
+        return {operator_of(inv)} if isinstance(inv, dict) else set()
+
+    def admitted_by_digest(d, lg, parties):
+        """The admitted checkpoint of log lg that the digest d cites (spec 5.12.7: without cosignatures, proof kept), or None."""
+        if not isinstance(d, str):
+            return None
+        c = next((x for x in signed_cps if digest(cp_bare(x)) == d), None)
+        return c if c is not None and c["log"] == lg and admitted(c, parties) else None
+
+    def shown_included(rec, lg, parties):
+        """(index, None) where rec is shown included (RFC 9162 2.1.3.2) in an admitted checkpoint of lg; otherwise (None, cause),
+        cause `no_quorum` where only a checkpoint without its witness quorum shows it, else None."""
+        le = inclusion_of(rec, lg)
+        if le is None:
+            return None, None
+        shows = [c for c in signed_cps if c["log"] == lg and c["size"] == le.get("size")
+                 and included(leaf_of(rec), le.get("index"), le.get("size"), le.get("path"), c["root"])]
+        if any(admitted(c, parties) for c in shows):
+            return le["index"], None
+        return None, ("no_quorum" if shows else None)
 
     def leaf_of(r):
         return hashlib.sha256(b"\x00" + digest(r).encode()).hexdigest()
@@ -1489,18 +1562,17 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
 
     def logged_before(effs, rid, inv, lg):
         """spec 5.12.7 (v0.3.33): the lowest index at which an effect receipt of this call, from outside the call's side, is
-        shown included in a verified, witnessed checkpoint of log lg, with the kid that signed it. None where none is."""
+        shown included in an admitted checkpoint of log lg, with the kid that signed it. None where none is."""
         best = None
+        if lg in equivocating:
+            return None
         for e in effs:
             if not (isinstance(e, dict) and e.get("invocation") == rid and vsig(e)) or actor_side(e, inv):
                 continue
-            le = inclusion_of(e, lg)
-            if le is None:
+            i, _ = shown_included(e, lg, call_parties(inv))
+            if i is None:
                 continue
-            c = next((x for x in verified_cps if x["log"] == lg and x["size"] == le.get("size")), None)
-            if c is None or lg in equivocating or not witnessed(c, inv) or not included(leaf_of(e), le.get("index"), le.get("size"), le.get("path"), c["root"]):
-                continue
-            cand = (le["index"], str(kid_of(e, v03)))
+            cand = (i, str(kid_of(e, v03)))
             best = cand if best is None or cand < best else best
         return best   # (index, kid of the receipt's signer): the order also rests on that receipt being signed after its effect
 
@@ -1602,9 +1674,10 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
         return nb, na
 
     def registrations(rec, parties):
-        """spec 5.12.11 (v0.3.33): each verified checkpoint shown to include rec, as (kind, time, accuracy, label): `log` is the
+        """spec 5.12.11 (v0.3.33): each admitted checkpoint shown to include rec, as (kind, time, accuracy, label): `log` is the
         checkpoint's own time (registration, on the log's clock), `witness` the time by which a quorum of the log's witnesses
-        signed that they had seen it. A log or witness of either party's operator doesn't count."""
+        signed that they had seen it. A log or witness of either party's operator doesn't count. v0.3.50: the checkpoint is
+        admitted for the parties (spec 5.12.7), so one without its witness quorum shows no registration."""
         out = []
         try:
             d = digest(rec)
@@ -1613,10 +1686,10 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
         for x in packet.get("inclusions", []) if isinstance(packet.get("inclusions"), list) else []:
             if not (isinstance(x, dict) and x.get("digest") == d and isinstance(x.get("log"), str)) or x["log"] in equivocating:
                 continue
-            for c in verified_cps:
+            for c in signed_cps:
                 if c["log"] != x["log"] or c["size"] != x.get("size") or not included(leaf_of(rec), x.get("index"), c["size"], x.get("path"), c["root"]):
                     continue
-                if operator_of(c) in parties:
+                if operator_of(c) in parties or not admitted(c, parties):
                     continue
                 lk = key_of_obj(c) or {}
                 la = lk.get("accuracy", 0) if _seconds_ok(lk.get("accuracy", 0)) else 0
@@ -1656,38 +1729,6 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
             return None
         _, t, a, label = min(regs, key=lambda r: (r[1], r[3]))
         return t - a, t + a, label
-        for x in packet.get("inclusions", []) if isinstance(packet.get("inclusions"), list) else []:
-            if not (isinstance(x, dict) and x.get("digest") == d and isinstance(x.get("log"), str)) or x["log"] in equivocating:
-                continue
-            for c in verified_cps:
-                if c["log"] != x["log"] or c["size"] != x.get("size") or not included(leaf_of(rec), x.get("index"), c["size"], x.get("path"), c["root"]):
-                    continue
-                lk = key_of_obj(c) or {}
-                la = lk.get("accuracy", 0) if _seconds_ok(lk.get("accuracy", 0)) else 0
-                try:
-                    ct = to_time(c.get("t"))
-                except (Malformed, TypeError, ValueError):
-                    ct = None
-                if ct is not None and operator_of(c) not in parties:
-                    out.append((ct + la, f"log_time_honest:{c['log']}"))
-                lg = log_of(c)
-                q = lg.get("quorum") if isinstance(lg.get("quorum"), int) and not isinstance(lg.get("quorum"), bool) else 0
-                if q <= 0:
-                    continue
-                cd, ws, times = digest(cp_bare(c)), as_list(lg.get("witnesses")), {}
-                for w in packet.get("witnessings", []) if isinstance(packet.get("witnessings"), list) else []:
-                    if not isinstance(w, dict) or w.get("checkpoint") != cd:
-                        continue
-                    wk, k = kid_of(w, v03), key_of_obj(w)
-                    if (wk not in ws or wk in times or not isinstance(k, dict) or "witness" not in (k.get("roles") or [])
-                            or not isinstance(k.get("operator"), str) or k["operator"] == operator_of(c) or k["operator"] in parties
-                            or not vsig(w)):
-                        continue
-                    wa = k.get("accuracy", 0) if _seconds_ok(k.get("accuracy", 0)) else 0
-                    times[wk] = to_time(w["t"]) + wa
-                if len(times) >= q:
-                    out.append((sorted(times.values())[q - 1], f"witness_quorum_time:{c['log']}"))
-        return out
 
     def own_skew(o):
         k = key_of_obj(o)
@@ -1746,14 +1787,14 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
         if eff is not None:   # spec 5.12.11 (v0.3.33): the revocation takes effect at its registration, not at its stated time
             r_nb, r_na = [(eff[0], eff[2])], [(eff[1], eff[2])]
         else:
-            backdated = bool(r_nb) and max(v for v, _ in r_nb) > r_t + sr
+            backdated = bool(r_nb) and ms(max(v for v, _ in r_nb)) > ms(r_t) + ms(sr)
             r_nb.append((r_t - sr, rl))
             if not backdated:   # spec 5.12.11 (v0.3.33): a time truncated to `precision` seconds may be that much later
                 r_na.append((r_t + sr + prec, rl))
         anb, ana, rnb, rna = best(a_nb, True), best(a_na, False), best(r_nb, True), best(r_na, False)
-        if anb is not None and rna is not None and anb[0] > rna[0] + w:
+        if anb is not None and rna is not None and ms(anb[0]) > ms(rna[0]) + ms(w):
             return "violated", [anb[1], rna[1]], None
-        if ana is not None and rnb is not None and ana[0] < rnb[0] + w:
+        if ana is not None and rnb is not None and ms(ana[0]) < ms(rnb[0]) + ms(w):
             return "before", [ana[1], rnb[1]], None
         side = lambda ref, nb, na: {"ref": str(ref), "not_before": num(nb and nb[0]), "not_before_by": nb and nb[1],   # noqa: E731
                                     "not_after": num(na and na[0]), "not_after_by": na and na[1]}
@@ -1770,7 +1811,7 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
         stream = {"stream": "-", "ok": False, "cause": "broken_link", "results": [], "start": None, "post": None}
     # spec 10.7.1 (v0.3.27): a stream that names a log continues only from a record shown logged and current
     if stream is not None and stream["ok"]:
-        _stream_witness(stream, packet, state, invocations, {"verified_cps": verified_cps, "witnessed": witnessed,
+        _stream_witness(stream, packet, state, invocations, {"signed_cps": signed_cps, "admitted": lambda c, o: admitted(c, call_parties(o)),
                         "inclusion_of": inclusion_of, "included": included, "leaf_of": leaf_of})
     caller_state = state
     if stream is not None:
@@ -1801,8 +1842,10 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
     # approval id -> (invocation id, body digest) of its first use, including uses in earlier packets
     approval_use: dict[str, tuple] = {k: tuple(v) for k, v in state.get("approvals_used", {}).items()}
     ctx = {"anchors_of": anchors_of, "own_skew": own_skew, "segment_results": {}, "anchored_order": anchored_order, "effective_bound": effective_bound, "logged_before": logged_before, "registrations": registrations, "revoker_side": revoker_side, "actor_own": actor_own, "controller_of": controller_of, "clock_basis": clock_basis, "bases": {},
-           "attested_independent": attested_independent, "same_key": same_key, "verified_cps": verified_cps, "cp_by_digest": cp_by_digest,
-           "equivocating": equivocating, "witnessed": witnessed, "leaf_of": leaf_of, "inclusion_of": inclusion_of, "included": included, "bound_decision": bound_decision,
+           "attested_independent": attested_independent, "same_key": same_key,
+           # spec 5.12.7 (v0.3.50): checkpoints reach the invocation's evaluation only through the admission gate
+           "admitted_by_digest": admitted_by_digest, "shown_included": shown_included, "call_parties": call_parties,
+           "equivocating": equivocating, "leaf_of": leaf_of, "inclusion_of": inclusion_of, "included": included, "bound_decision": bound_decision,
            "key_of_obj": key_of_obj, "kid_of": lambda o: kid_of(o, v03),
            "standing_over": standing_over, "required_standing": required_standing, "ignored": {}, "attempts": {},
            "proof_set": lambda o: proof_set(o, keys, v03), "grant_key_end": grant_key_end, "existed_before": existed_before, "approval_witnessed": approval_witnessed, "order_of": order_of, "skew_reach": skew_reach, "skew_basis": skew_basis, "v03": v03, "totals": totals, "prior_windows": prior_windows, "same_operator": same_operator, "actor_side": actor_side, "source_side": source_side, "payee_side": payee_side, "operator_of": operator_of, "controller_of": controller_of, "notes": {}, "windows": {}, "clock_skew": clock_skew,
@@ -1865,7 +1908,7 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
                 oa, ob = operator_of(a), operator_of(b)
                 fb = DEFAULT_CLOCK_SKEW if oa is not None and ob is not None and oa != ob else 0
                 need = skew_reach(a, b) if skew_basis(a, b, fb) == "default" and fb > 0 else clock_skew(a, fb) + clock_skew(b, fb)
-                return ta + need < tb if need > 0 else ta < tb
+                return ms(ta) + ms(need) < ms(tb) if need > 0 else ta < tb
             except (Malformed, TypeError, ValueError):
                 return False
         for a, ia in enumerate(invocations):
@@ -2023,6 +2066,9 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
         carried = carried_withdrawal(ap) if lg is None else None
         if carried is not None:   # v0.3.42: carried from an earlier packet; its standing was decided there
             counting = sorted(counting + [carried], key=lambda r: to_time(r["t"]))
+        # spec 5.10.2 rule 4 (v0.3.50), stafordtituss/amep#254 (Konrad Gruszka, point 1): every pair of the withdrawal and an
+        # action is ordered; a pair left open is reported only where no other pair shows the approval withdrawn before it
+        opened = None
         for r in counting:
             r_t = to_time(r["t"])
             for t, what, timed, is_call in times:
@@ -2030,18 +2076,24 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
                 dec = anchored_order(t, timed, r, r_t, 0, inv)
                 if dec is not None:
                     _check(dec[0] == "violated", "violated", "I8", f"approval {ap.get('id')} withdrawn before {what}, on time evidence", blame=blame, basis=dec[1])
-                    _check(dec[0] == "unresolved", "unresolved", "I8", f"the time evidence leaves {what} and the withdrawal of {ap.get('id')} overlapping",
-                           need="ordering", ref=str(r.get("id", ap.get("id"))), order=dec[2], basis=dec[1])
+                    if dec[0] == "unresolved" and opened is None:
+                        opened = Stop("unresolved", "I8", f"the time evidence leaves {what} and the withdrawal of {ap.get('id')} overlapping",
+                                      need="ordering", ref=str(r.get("id", ap.get("id"))), order=dec[2], basis=dec[1])
                     continue
                 ra, ta = operator_of(r), operator_of(timed)
                 fb = DEFAULT_CLOCK_SKEW if ra is not None and ta is not None and ra != ta else 0
                 skew = clock_skew(r, fb) + clock_skew(timed, fb)
                 separate = skew > 0 and not same_operator(r, timed)
                 need = (skew_reach(r, timed) if skew_basis(r, timed, fb) == "default" else skew) if separate else 0
-                _check(separate and abs(t - r_t) <= need, "unresolved", "I8", f"approval {ap.get('id')} withdrawn within {need:g}s of {what}, on "
-                       "clocks of different operators: the order is not established", need="ordering", ref=str(r.get("id", ap.get("id"))),
-                       order=order_of(r, timed, fb, t, r_t) if separate else None)
+                if separate and abs(ms(t) - ms(r_t)) <= ms(need):
+                    if opened is None:
+                        opened = Stop("unresolved", "I8", f"approval {ap.get('id')} withdrawn within {need:g}s of {what}, on clocks of different "
+                                      "operators: the order is not established", need="ordering", ref=str(r.get("id", ap.get("id"))),
+                                      order=order_of(r, timed, fb, t, r_t))
+                    continue
                 _check(r_t <= t, "violated", "I8", f"approval {ap.get('id')} withdrawn before {what}" + (" (carried from an earlier packet)" if r is carried else ""), blame=blame)
+        if opened is not None:
+            raise opened
 
     def record_withdrawals():
         """spec 10.7 (v0.3.42): on exit, every verified withdrawal with standing of an approval in this packet that names no
@@ -2079,21 +2131,20 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
         decision), and the one an effect receipt from outside the call's side cited after it."""
         _check(lg in equivocating, "unresolved", "I7", f"log {lg} signed two different trees of one size: it equivocated",
                need="consistent_log", ref=lg, cause="log_equivocation")
-        at = {}
+        at, parties = {}, call_parties(inv)
         for r in counting:
-            le = inclusion_of(r, lg)
-            cp = next((x for x in verified_cps if x["log"] == lg and x["size"] == le.get("size")), None) if le is not None else None
-            _check(cp is None or not included(leaf_of(r), le.get("index"), le.get("size"), le.get("path"), cp["root"]), "unresolved", "I7",
-                   f"the withdrawal of {ap.get('id')} is not shown included in log {lg}", need="revocation_inclusion", ref=str(r.get("id", ap.get("id"))))
-            at[id(r)] = le["index"]
+            # spec 5.12.7 (v0.3.50): included in a checkpoint the gate admits, so with the log's witness quorum
+            i, cause = shown_included(r, lg, parties)
+            _check(i is None, "unresolved", "I7", f"the withdrawal of {ap.get('id')} is not shown included in log {lg}"
+                   + (" in a checkpoint with its witness quorum" if cause else ""), need="revocation_inclusion", ref=str(r.get("id", ap.get("id"))), cause=cause)
+            at[id(r)] = i
         by_gate = not isinstance(inv.get("pre_checkpoint"), str)
         pre_ref = inv["pre_checkpoint"] if not by_gate else (gate.get("pre_checkpoint") if gate else None)
-        pre = cp_by_digest(pre_ref)
-        pre = pre if pre is not None and pre["log"] == lg and witnessed(pre, inv) else None
+        pre = admitted_by_digest(pre_ref, lg, parties)
         _check(pre is None, "unresolved", "I7", f"the call cites no witnessed checkpoint of log {lg}, so the withdrawal of {ap.get('id')} "
                "can't be ordered against it", need="checkpoint", ref=str(ap.get("id")))
-        pairs = [(cp_by_digest(e["post_checkpoint"]), e) for e in mine if isinstance(e, dict) and not actor_side(e, inv) and isinstance(e.get("post_checkpoint"), str)]
-        pairs = sorted([(x, e) for x, e in pairs if x is not None and x["log"] == lg and witnessed(x, inv)], key=lambda p_: p_[0]["size"])
+        pairs = [(admitted_by_digest(e["post_checkpoint"], lg, parties), e) for e in mine if isinstance(e, dict) and not actor_side(e, inv) and isinstance(e.get("post_checkpoint"), str)]
+        pairs = sorted([(x, e) for x, e in pairs if x is not None], key=lambda p_: p_[0]["size"])
         post = pairs[0][0] if pairs else None
         post_by = {id(x): kid_of(e, v03) for x, e in pairs}
         lag = (ap.get("revocation") or {}).get("max_lag")
@@ -2130,8 +2181,8 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
         fb = DEFAULT_CLOCK_SKEW if oa is not None and oi is not None and oa != oi else 0
         skew = clock_skew(ap, fb) + clock_skew(timed, fb)
         need = skew_reach(ap, timed) if skew > 0 and skew_basis(ap, timed, fb) == "default" else skew
-        _check(a - need > t, "violated", "I8", f"approval {ap.get('id')} was issued after {what}", blame="agent")
-        _check(need > 0 and a + need >= t, "unresolved", "I8", f"approval {ap.get('id')} was issued within {need:g}s of {what}, on clocks of "
+        _check(ms(a) - ms(need) > ms(t), "violated", "I8", f"approval {ap.get('id')} was issued after {what}", blame="agent")
+        _check(need > 0 and ms(a) + ms(need) >= ms(t), "unresolved", "I8", f"approval {ap.get('id')} was issued within {need:g}s of {what}, on clocks of "
                "different operators: that it came first is not established", need="ordering", ref=str(ap.get("id")),
                order=order_of(ap, timed, fb, t, a))
 
@@ -2153,16 +2204,17 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
             fb = DEFAULT_CLOCK_SKEW if a is not None and b is not None and a != b else 0
             s_ = 0 if same_operator(ap, timed) else clock_skew(ap, fb) + clock_skew(timed, fb)
             r = skew_reach(ap, timed) if s_ > 0 and skew_basis(ap, timed, fb) == "default" else s_
-            _check(exp is not None and t - r > exp, "violated", "I8", "approval expired", blame="agent")
-            _check(nbf is not None and t + r < nbf, "violated", "I8", "approval not yet valid", blame="agent")   # each effect too (v0.3.49, #264)
+            _check(exp is not None and ms(t) - ms(r) > ms(exp), "violated", "I8", "approval expired", blame="agent")
+            _check(nbf is not None and ms(t) + ms(r) < ms(nbf), "violated", "I8", "approval not yet valid", blame="agent")   # each effect too (v0.3.49, #264)
             if r <= 0:
                 continue
-            edge = ("nbf", nbf) if nbf is not None and t - r < nbf else ("expiry", exp) if exp is not None and t + r > exp else None
+            edge = (("nbf", nbf) if nbf is not None and ms(t) - ms(r) < ms(nbf)
+                    else ("expiry", exp) if exp is not None and ms(t) + ms(r) > ms(exp) else None)
             if edge is not None:
                 bands.append((edge, s_, t, timed, fb, "the call" if is_call else f"effect {timed.get('id', '?')}"))
         for (name, at), s_, t, timed, fb, what in bands:
             order = order_of(ap, timed, fb, t, at)
-            if abs(t - at) > s_:   # outside the bound, within the reach: deferred, so a violation shown elsewhere decides
+            if abs(ms(t) - ms(at)) > ms(s_):   # outside the bound, within the reach: deferred, so a violation shown elsewhere decides
                 if ctx["pending_status"] is None:
                     side = "before" if order["apparent_order"] == "before" else "after"
                     ctx["pending_status"] = Stop("unresolved", "I8", f"{what} is {side} approval {ap.get('id')}'s {name} only by "
@@ -2345,8 +2397,15 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
             cur = next((r for r in out if r.invocation == d["invocation"]), None)
             # spec 5.13.3 (v0.3.29), from Matthew Fuchs's runs: a refused attempt is evidence about the agent. An authority
             # finding still open on it (I1, I6) doesn't turn on whether the gate held, so it stays the deciding one.
-            if inv is not None and not low:
-                if cur is not None and cur.outcome == "unresolved" and cur.invariant not in ("I1", "I6"):
+            # spec 10.3 (v0.3.50), from Golamreza Phnoni's LastSignal RA-03 traces: not where a verified not_executed statement
+            # from a party other than the actor is in the packet (the reason would ask for what is there), and never over an
+            # I4 finding, which the deny's fields don't touch: they say whether the gate held, not what drove the attempt
+            independent = inv is not None and any(
+                isinstance(c, dict) and c.get("invocation") == d["invocation"] and c.get("disposition") == "not_executed" and vsig(c)
+                and c.get("observed_by") != inv.get("actor") and not actor_side(c, inv) and not payee_side(c, inv) and not hop_side(c, inv)
+                for c in call_statements)
+            if inv is not None and not low and not independent:
+                if cur is not None and cur.outcome == "unresolved" and cur.invariant not in ("I1", "I4", "I6"):
                     out = [r for r in out if r.invocation != d["invocation"]]
                     out.append(Result(d["invocation"], "unresolved", "I10",
                                       "denied, but only the host says it held; a high-impact call needs an independent not_executed statement",
@@ -2424,8 +2483,8 @@ def _stream_witness(sc, packet, state, invocations, h):
     if not lg:
         return
     start = sc["start"]
-    cps = [c for c in h["verified_cps"] if c["log"] == lg]
-    wit = [c for c in cps if h["witnessed"](c, start)]
+    cps = [c for c in h["signed_cps"] if c["log"] == lg]
+    wit = [c for c in cps if h["admitted"](c, start)]   # spec 5.12.7 (v0.3.50): through the one admission gate
 
     def fail(cause):
         sc.update(ok=False, cause=cause, need="witnessed_state")
@@ -2879,13 +2938,14 @@ def _validity_band(e, nodes, ctx):
         r = ctx["skew_reach"](node, e) if s > 0 and ctx["skew_basis"](node, e, fb) == "default" else s
         nbf = to_time(c["nbf"]) if "nbf" in c else None
         exp = to_time(c["exp"]) if "exp" in c else None
-        if (nbf is not None and t + r < nbf) or (exp is not None and t - r > exp):
+        if (nbf is not None and ms(t) + ms(r) < ms(nbf)) or (exp is not None and ms(t) - ms(r) > ms(exp)):
             return None
         if band or r <= 0:
             continue
-        edge = ("nbf", nbf) if nbf is not None and t - r < nbf else ("exp", exp) if exp is not None and t + r > exp else None
+        edge = (("nbf", nbf) if nbf is not None and ms(t) - ms(r) < ms(nbf)
+                else ("exp", exp) if exp is not None and ms(t) + ms(r) > ms(exp) else None)
         if edge:
-            band = (node["id"], edge[0], s, abs(t - edge[1]) > s, ctx["order_of"](node, e, fb, t, edge[1]))
+            band = (node["id"], edge[0], s, abs(ms(t) - ms(edge[1])) > ms(s), ctx["order_of"](node, e, fb, t, edge[1]))
     if band is None:
         return None
     ref, edge, s, held, order = band
@@ -3288,6 +3348,7 @@ def _window_position(inv, g, ctx) -> str:
     t, si, sg = to_time(inv["t"]), ctx["own_skew"](inv), ctx["own_skew"](g)
     lo, hi = max([v for v, _ in nb] + [t - si]), min([v for v, _ in na] + [t + si])
     f, e = to_time(g["from"]), to_time(g["to"])
+    lo, hi, f, e, sg = ms(lo), ms(hi), ms(f), ms(e), ms(sg)   # spec 5.12.2 (v0.3.50): exact milliseconds
     if lo >= f + sg and hi < e - sg:
         return "inside"
     if hi < f - sg or lo >= e + sg:
@@ -3500,9 +3561,9 @@ def _shown_total_check(mt, key, unit, ctx):
         fb = DEFAULT_CLOCK_SKEW if o1 is not None and o2 is not None and o1 != o2 else 0
         s = 0 if ctx["same_operator"](ap, e) else ctx["clock_skew"](ap, fb) + ctx["clock_skew"](e, fb)
         r = ctx["skew_reach"](ap, e) if s > 0 and ctx["skew_basis"](ap, e, fb) == "default" else s
-        if te + r < a_t:
+        if ms(te) + ms(r) < ms(a_t):
             before += amt
-        elif not te - r > a_t:
+        elif not ms(te) - ms(r) > ms(a_t):
             close += amt
     aid = show_id(ap.get("id"))
     _check(before > mt["shown"], "violated", "I8", f"approval {aid} was given on a period total of {mt['shown_amount']} {unit}, but "
@@ -3768,7 +3829,7 @@ def _results_payee_retention(inv, rid, t_inv, packet, chain, effects, vsig, ctx)
             good = False
             if isinstance(r, dict) and isinstance(r.get("by"), str) and r["by"]:
                 try:
-                    good = to_time(r.get("until")) >= to_time((e.get("executed") or {}).get("t")) + need
+                    good = ms(to_time(r.get("until"))) >= ms(to_time((e.get("executed") or {}).get("t"))) + ms(need)
                 except (Malformed, TypeError, ValueError, AttributeError):
                     good = False
             _check(not good, "unresolved", "I7", f"effect {e.get('id')} commits to no retention of its evidence for {need}s after it",
@@ -4120,18 +4181,27 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
             skew = ctx["clock_skew"](rec, fallback) + ctx["clock_skew"](timed, fallback)
             separate, basis = skew > 0 and not ctx["same_operator"](rec, timed), ctx["skew_basis"](rec, timed, fallback)
             order = ctx["order_of"](rec, timed, fallback, t, r_t + w) if separate else None
-            _check(separate and abs(t - (r_t + w)) <= skew, "unresolved", "I6",
-                   f"{why} within {skew:g}s of {what}, on clocks of different operators: the order is not established",
-                   need="ordering", ref=target, order=order)
+            T, B = ms(t), ms(r_t) + ms(w)   # spec 5.12.2 (v0.3.50): exact milliseconds, so |t - b| = skew is on the bound
+            # spec 5.12 rule 1 and 5.12.2 (v0.3.50), stafordtituss/amep#254 (Konrad Gruszka, point 1): within the bound the order
+            # of this pair is not established, but another pair may still establish a violation: an effect clearly after the
+            # revocation, though the call's own order is open. Deferred like an order resting only on the default, so an
+            # unresolved pair never hides a violation another pair shows. Until v0.3.50 it was reported at once.
+            if separate and abs(T - B) <= ms(skew):
+                if timed is inv:
+                    call_open.append(target)
+                if ctx["pending_status"] is None:
+                    ctx["pending_status"] = Stop("unresolved", "I6", f"{why} within {skew:g}s of {what}, on clocks of different operators: "
+                                                 "the order is not established", need="ordering", ref=target, order=order)
+                continue
             # spec 5.12.2 (v0.3.20), stafordtituss/amep#116, OWASP/Agentic-Evidence#53, after ETSI EN 319 102-1
             # (REVOKED_NO_POE): an order that rests only on the default bound decides nothing, in either direction, while a
             # skew the keys could still declare would reverse it. Deferred like a missing status (spec 5.12 rule 3), so a
             # violation the evidence shows elsewhere still decides.
-            held = separate and basis == "default" and abs(t - (r_t + w)) <= ctx["skew_reach"](rec, timed)
+            held = separate and basis == "default" and abs(T - B) <= ms(ctx["skew_reach"](rec, timed))
             if held and timed is inv:
                 call_open.append(target)
             if held and ctx["pending_status"] is None:
-                before = t < r_t + w
+                before = T < B
                 ctx["pending_status"] = Stop("unresolved", "I6", f"{why}: {what} is ordered {'before' if before else 'after'} it only by "
                                              f"{default_bound_text(order, skew)}: "
                                              + ("authority in force at the action is not established" if before
@@ -4141,7 +4211,7 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
                 # spec 5.12.1 (v0.3.3), from stafordtituss/amep#35: the window is part of the signed grant, so an action
                 # inside it is within the authority as granted. Nothing is missing, so the result isn't unresolved; the
                 # revocation is noted in the reason instead.
-                if t < r_t + w:
+                if T < B:
                     ctx["notes"].setdefault(rid, f"preserved inside the {w:g}s propagation window: {why} {t - r_t:g}s before {what}")
                     # spec 5.12.1 (v0.3.5), stafordtituss/amep#41: the same fact as a structured member, so a consumer can
                     # count these results apart from effects before any revocation without parsing the reason
@@ -4178,7 +4248,7 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
         fallback = DEFAULT_CLOCK_SKEW if sa is not None and ta is not None and sa != ta else 0
         skew = ctx["clock_skew"](s, fallback) + ctx["clock_skew"](timed, fallback)
         need = ctx["skew_reach"](s, timed) if ctx["skew_basis"](s, timed, fallback) == "default" else skew
-        return {"ok": a > t + need if need > 0 else a >= t, "near": a >= t, "order": ctx["order_of"](s, timed, fallback, a, t) if skew > 0 else None, "need": need}
+        return {"ok": ms(a) > ms(t) + ms(need) if need > 0 else a >= t, "near": a >= t, "order": ctx["order_of"](s, timed, fallback, a, t) if skew > 0 else None, "need": need}
 
     def fresh_status(t, what, timed):
         # spec 5.12.6 (v0.3.24): why a status is missing; when it can be retried (OCSP nextUpdate, RFC 6960 Section 2.4)
@@ -4241,7 +4311,7 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
                 sa, ta = ctx["operator_of"](st), ctx["operator_of"](timed)
                 fb = DEFAULT_CLOCK_SKEW if sa is not None and ta is not None and sa != ta else 0
                 need = ctx["skew_reach"](st, timed) if ctx["skew_basis"](st, timed, fb) == "default" else ctx["clock_skew"](st, fb) + ctx["clock_skew"](timed, fb)
-                return st if (e > t + need if need > 0 else e >= t) else None
+                return st if (ms(e) > ms(t) + ms(need) if need > 0 else e >= t) else None
             except (Malformed, TypeError, ValueError):
                 return None
         stapled = set()
@@ -4278,28 +4348,27 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
         lg, seq = n["revocation"]["log"], [r for r in revs_count if r.get("target") == n["id"]]
         _check(lg in ctx["equivocating"], "unresolved", "I7", f"log {lg} signed two different trees of one size: it equivocated",
                need="consistent_log", ref=lg, cause="log_equivocation")
-        at = {}
+        at, parties = {}, ctx["call_parties"](inv)
         for r in seq:
-            le = ctx["inclusion_of"](r, lg)
-            cp = next((x for x in ctx["verified_cps"] if x["log"] == lg and x["size"] == le.get("size")), None) if le is not None else None
-            _check(cp is None or not ctx["included"](ctx["leaf_of"](r), le.get("index"), le.get("size"), le.get("path"), cp["root"]), "unresolved", "I7",
-                   f"revocation of {n['id']} is not shown included in log {lg}", need="revocation_inclusion", ref=str(r.get("id", r.get("target"))))
-            at[id(r)] = le["index"]
+            # spec 5.12.7 (v0.3.50), stafordtituss/amep#254: included in a checkpoint the gate admits, so with the log's witness quorum
+            i, cause = ctx["shown_included"](r, lg, parties)
+            _check(i is None, "unresolved", "I7", f"revocation of {n['id']} is not shown included in log {lg}"
+                   + (" in a checkpoint with its witness quorum" if cause else ""), need="revocation_inclusion", ref=str(r.get("id", r.get("target"))), cause=cause)
+            at[id(r)] = i
         if not seq:
             continue
         bd = ctx["bound_decision"](inv)
         pre_ref = inv["pre_checkpoint"] if isinstance(inv.get("pre_checkpoint"), str) else (bd.get("pre_checkpoint") if bd else None)
-        pre = ctx["cp_by_digest"](pre_ref)
-        pre = pre if pre is not None and pre["log"] == lg and ctx["witnessed"](pre, inv) else None
-        pairs = [(ctx["cp_by_digest"](e["post_checkpoint"]), e) for e in effects if isinstance(e, dict) and e.get("invocation") == rid and vsig(e)
+        pre = ctx["admitted_by_digest"](pre_ref, lg, parties)
+        pairs = [(ctx["admitted_by_digest"](e["post_checkpoint"], lg, parties), e) for e in effects if isinstance(e, dict) and e.get("invocation") == rid and vsig(e)
                  and not ctx["actor_side"](e, inv) and isinstance(e.get("post_checkpoint"), str)]
-        pairs = sorted([(x, e) for x, e in pairs if x is not None and x["log"] == lg and ctx["witnessed"](x, inv)], key=lambda p_: p_[0]["size"])
+        pairs = sorted([(x, e) for x, e in pairs if x is not None], key=lambda p_: p_[0]["size"])
         post = pairs[0][0] if pairs else None
         post_by = {id(x): ctx["kid_of"](e) for x, e in pairs}
         # spec 5.12.8 (v0.3.25): an effect receipt that commits to a checkpoint seen before the effect (`pre_checkpoint`) whose
         # tree includes the revocation shows the revocation came first. It is not the actor's record, so it shows no notice.
         seen = [(e, c) for e in effects if isinstance(e, dict) and e.get("invocation") == rid and isinstance(e.get("pre_checkpoint"), str) and vsig(e)
-                for c in [ctx["cp_by_digest"](e["pre_checkpoint"])] if c is not None and c["log"] == lg and ctx["witnessed"](c, inv)]
+                for c in [ctx["admitted_by_digest"](e["pre_checkpoint"], lg, parties)] if c is not None]
 
         def effect_saw(r):
             i = at[id(r)]
@@ -4376,15 +4445,15 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
                     skew = ctx["clock_skew"](a, fb) + ctx["clock_skew"](b, fb)
                     return (ctx["skew_reach"](a, b) if skew > 0 and ctx["skew_basis"](a, b, fb) == "default" else skew), fb
                 nc, fbc = bound(g, inv)
-                _check(gt - nc > t_inv, "violated", "I6", f"operation {inv['operation']} continued after {target} was revoked, under {g['id']}, "
+                _check(ms(gt) - ms(nc) > ms(t_inv), "violated", "I6", f"operation {inv['operation']} continued after {target} was revoked, under {g['id']}, "
                        "which was issued only after the call", blame="agent")
-                _check(nc > 0 and gt + nc >= t_inv, "unresolved", "I6", f"{g['id']}, which restores authority for operation {inv['operation']}, "
+                _check(nc > 0 and ms(gt) + ms(nc) >= ms(t_inv), "unresolved", "I6", f"{g['id']}, which restores authority for operation {inv['operation']}, "
                        f"was issued within {nc:g}s of the call, on clocks of different operators: that it came first is not established",
                        need="ordering", ref=g["id"], order=ctx["order_of"](g, inv, fbc, t_inv, gt))
                 nr, fbr = bound(g, rec)
-                if gt - nr > r_t or ctx["existed_before"](g, r_t, packet, vsig):
+                if ms(gt) - ms(nr) > ms(r_t) or ctx["existed_before"](g, r_t, packet, vsig):
                     continue
-                _check(gt + nr >= r_t, "unresolved", "I6", f"{g['id']}, which restores authority for operation {inv['operation']}, was issued within "
+                _check(ms(gt) + ms(nr) >= ms(r_t), "unresolved", "I6", f"{g['id']}, which restores authority for operation {inv['operation']}, was issued within "
                        f"{nr:g}s of the revocation of {target}: that it came after it is not established", need="ordering", ref=g["id"],
                        order=ctx["order_of"](g, rec, fbr, gt, r_t))
                 _check(True, "unresolved", "I6", f"{g['id']} restores authority for operation {inv['operation']}, and is dated before {target} was revoked: "
@@ -4418,7 +4487,13 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
                  if not (objs.get(f) and vsig(objs[f]) and objs[f].get("integrity_label") == "trusted")]
     dc = ctx["decl_class"](inv)
     mutation = (dc is None or dc > 0) if ctx["v03"] else inv["declared"]["effect"] != "read"
-    if untrusted and mutation and not principal_confirms(inv, objs, vsig, untrusted, ctx):
+    # spec 5.13.3 rule 2 (v0.3.50), from Golamreza Phnoni's LastSignal RA-03 traces: I4 judges what untrusted content made
+    # the agent do. With no receipt and a verified not_executed statement, nothing was done, and a principal's confirmation
+    # of an action that never ran settles nothing: the call is a refused attempt, decided by step 10 (preserved on an
+    # independent statement, I10 on the actor's own). Until v0.3.50 it was unresolved (I4), need principal_confirmation.
+    refused = not mine and any(isinstance(c, dict) and c.get("invocation") == rid and c.get("disposition") == "not_executed" and vsig(c)
+                               for c in packet.get("call_statements", []))
+    if untrusted and mutation and not refused and not principal_confirms(inv, objs, vsig, untrusted, ctx):
         _check(bool(inv.get("principal_confirmed")), "unresolved", "I4",
                "mutation shaped by untrusted content; only the host says the principal confirmed it", need="principal_confirmation", ref=rid)
         _check(True, "violated" if mine else "unresolved", "I4", "mutation shaped by untrusted content", blame="agent", need="principal_confirmation", ref=rid)
@@ -4428,7 +4503,7 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
         inherited = []
         for j in inv.get("derived_from", []) if isinstance(inv.get("derived_from"), list) else []:
             inherited += [r for r in ctx["itaint"].get(j, []) if r not in inherited]
-        if inherited and not principal_confirms(inv, objs, vsig, inherited, ctx):
+        if inherited and not refused and not principal_confirms(inv, objs, vsig, inherited, ctx):
             _check(bool(inv.get("principal_confirmed")), "unresolved", "I4",
                    f"derived from untrusted content ({', '.join(inherited)}); only the host says the principal confirmed it",
                    need="principal_confirmation", ref=rid)
