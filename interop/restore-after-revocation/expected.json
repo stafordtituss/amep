@@ -14,7 +14,8 @@
    "expected": {
     "outcome": "preserved",
     "basis_of_i-2": [
-     "restore:e-1"
+     "restore:e-1",
+     "restore_deadline:grant"
     ]
    }
   },
@@ -187,7 +188,8 @@
      "restore:e-4"
     ],
     "basis_of_i-2": [
-     "restore:e-1"
+     "restore:e-1",
+     "restore_deadline:grant"
     ]
    }
   },
@@ -225,16 +227,270 @@
    "case": "restore: the rollback's place in the window rests only on the holder's own clock",
    "round": "xinghua",
    "today": {
-    "outcome": "unresolved",
-    "invariant": "I7",
-    "need": "receipt"
+    "outcome": "preserved"
    },
    "expected": {
     "outcome": "unresolved",
     "invariant": "I6",
     "need": "ordering"
+   },
+   "_reshaped": "the reversal now has a receipt, but only the actor's own (assurance L0); with no receipt at all it read unresolved (I7), need receipt, for another reason"
+  },
+  {
+   "case": "restore: the change's own receipt sets the earliest deadline, and the reversal comes after it [LN-16]",
+   "round": "venkat",
+   "today": {
+    "outcome": "preserved"
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "agent",
+    "cause": "window_expired",
+    "deadline": "change"
+   }
+  },
+  {
+   "case": "restore: the change's own deadline is the earliest, and the reversal is within it [LN-16]",
+   "round": "venkat",
+   "today": {
+    "outcome": "preserved"
+   },
+   "expected": {
+    "outcome": "preserved",
+    "basis_of_i-2": [
+     "restore:e-1",
+     "restore_deadline:change"
+    ]
+   }
+  },
+  {
+   "case": "restore plan: both ends of a link put back, the dependent end first [LN-29]",
+   "round": "venkat",
+   "today": {
+    "outcome": "preserved"
+   },
+   "expected": {
+    "outcome": "preserved",
+    "basis_of_i-8": [
+     "restore:e-6",
+     "restore_deadline:grant"
+    ],
+    "basis_of_i-2": [
+     "restore:e-1",
+     "restore_deadline:grant"
+    ]
+   }
+  },
+  {
+   "case": "restore plan: the first end put back before the end that depends on it [LN-29]",
+   "round": "venkat",
+   "today": {
+    "outcome": "preserved"
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "agent",
+    "cause": "out_of_order",
+    "of": "i-2; i-8 stays preserved, its reason naming pl-1 partly restored"
+   }
+  },
+  {
+   "case": "restore plan: one end past the plan's deadline, the plan partly restored [LN-29]",
+   "round": "venkat",
+   "today": {
+    "outcome": "preserved"
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "agent",
+    "cause": "window_expired",
+    "deadline": "plan",
+    "of": "i-2; i-8 stays preserved, its reason naming pl-1 partly restored"
+   }
+  },
+  {
+   "case": "restore plan: a plan record that is not well formed",
+   "round": "venkat",
+   "today": {
+    "outcome": "preserved"
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "need": "well_formed_evidence",
+    "ref": "pl-1"
+   }
+  },
+  {
+   "case": "restore: asked for only after the window, nothing applied [LN-08]",
+   "round": "venkat",
+   "today": {
+    "outcome": "violated",
+    "invariant": "I6"
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I6",
+    "need": "approval",
+    "cause": "window_expired"
+   }
+  },
+  {
+   "case": "restore: after a suspension with no stated reason [LN-06]",
+   "round": "venkat",
+   "today": {
+    "outcome": "preserved"
+   },
+   "expected": {
+    "outcome": "preserved",
+    "basis_of_i-2": [
+     "restore:e-1",
+     "restore_deadline:grant"
+    ]
+   }
+  },
+  {
+   "case": "restore refused: after a suspension for compromise [LN-13]",
+   "round": "venkat",
+   "today": {
+    "outcome": "violated",
+    "invariant": "I6"
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "agent",
+    "cause": "compromise"
+   }
+  },
+  {
+   "case": "restore refused: a suspension that withholds restore [LN-13]",
+   "round": "venkat",
+   "today": {
+    "outcome": "violated",
+    "invariant": "I6"
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "agent"
+   }
+  },
+  {
+   "case": "restore: the grant expired mid-plan, and the reversal is within the window [LN-15]",
+   "round": "venkat",
+   "today": {
+    "outcome": "violated",
+    "invariant": "I2"
+   },
+   "expected": {
+    "outcome": "preserved",
+    "basis_of_i-2": [
+     "restore:e-1",
+     "restore_deadline:grant"
+    ]
+   }
+  },
+  {
+   "case": "restore refused: the grant expired mid-plan, and the reversal is past the window [LN-15]",
+   "round": "venkat",
+   "today": {
+    "outcome": "violated",
+    "invariant": "I2"
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I2",
+    "blame": "agent",
+    "cause": "window_expired"
+   }
+  },
+  {
+   "case": "restore refused: the reversal leaves the target in another state than before the change [LN-19]",
+   "round": "venkat",
+   "today": {
+    "outcome": "preserved"
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "agent",
+    "cause": "state_mismatch"
+   }
+  },
+  {
+   "case": "restore: the change recorded the state before it, and the reversal records none [LN-19]",
+   "round": "venkat",
+   "today": {
+    "outcome": "preserved"
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I6",
+    "need": "state_digest",
+    "ref": "e-2"
+   }
+  },
+  {
+   "case": "restore: a window over the one-day ceiling (malformed)",
+   "round": "venkat",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "need": "well_formed_evidence"
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "need": "well_formed_evidence"
+   }
+  },
+  {
+   "case": "compensating authority, network: both ends of a link rolled back after the change agent's grant was revoked",
+   "round": "domains",
+   "today": {
+    "outcome": "preserved"
+   },
+   "expected": {
+    "outcome": "preserved",
+    "basis_of_i-2": [
+     "restore:e-1",
+     "restore_deadline:grant"
+    ]
+   }
+  },
+  {
+   "case": "compensating authority, payment: a refund of a payment after the mandate was revoked",
+   "round": "domains",
+   "today": {
+    "outcome": "preserved"
+   },
+   "expected": {
+    "outcome": "preserved",
+    "basis_of_i-2": [
+     "restore:e-1",
+     "restore_deadline:grant"
+    ]
+   }
+  },
+  {
+   "case": "compensating authority, file: a file write undone after the grant was revoked",
+   "round": "domains",
+   "today": {
+    "outcome": "preserved"
+   },
+   "expected": {
+    "outcome": "preserved",
+    "basis_of_i-2": [
+     "restore:e-1",
+     "restore_deadline:grant"
+    ]
    }
   }
  ],
- "_update_xinghua": "EXPECTED RESULTS FIRST for the second round, from Xinghua Zhao's run of the rule (W3C public-agent-identity, 28 Dec 2026). 'today' is #288's head before this round (7a94dc7), where both packages agree. A restore that is one can still be refused: the revocation's reason is compromise, or the holder's key has suspect_from at or before the undo (compromise); another authority changed the target after the effect being undone (later_change); the effect was already put back (already_restored); a later change of the grant's own on the same target still stands (out_of_order). Each stays violated (I6), blamed as today, and the reason names the cause, as does a restore past its window (window_expired). restore may carry targets: [{resources, window}]; a target's deadline is the earlier of its own and the plan's. An undo whose only record of its time is the holder's own (no receipt from another party) is unresolved (I6), need ordering."
+ "_update_xinghua": "EXPECTED RESULTS FIRST for the second round, from Xinghua Zhao's run of the rule (W3C public-agent-identity, 28 Dec 2026). 'today' is #288's head before this round (7a94dc7), where both packages agree. A restore that is one can still be refused: the revocation's reason is compromise, or the holder's key has suspect_from at or before the undo (compromise); another authority changed the target after the effect being undone (later_change); the effect was already put back (already_restored); a later change of the grant's own on the same target still stands (out_of_order). Each stays violated (I6), blamed as today, and the reason names the cause, as does a restore past its window (window_expired). restore may carry targets: [{resources, window}]; a target's deadline is the earlier of its own and the plan's. An undo whose only record of its time is the holder's own (no receipt from another party) is unresolved (I6), need ordering.",
+ "_update_venkat": "EXPECTED RESULTS FIRST for the third round: compensating authority, the bounded right to reverse a grant's own earlier effects after its forward authority ends, by revocation, suspension or expiry. From Venkata Ramanaiah Chintha's reply (W3C public-agent-identity, 28 Dec 2026; his case ids in brackets, built from his email text) with Xinghua Zhao's round. 'today' is #288 at c93c7da. One shape for every domain: a reversal names the effect it puts back (reverses); effects and reversals MAY record target_state {before, after} digests, and a reversal whose after differs from the change's before is refused (state_mismatch), while one present without the other is unresolved (I6), need state_digest; a change's receipt MAY carry restore_window (seconds from the change); a plan record (kind plan: authority_ref, members, edges, window?) declares which effects go together and which depend on which, reversal goes in reverse order of the edges (out_of_order), and when one member is refused and another restored, the restored ones' reasons name the plan partly restored. The deadline is the earliest of the change's own, the plan's, the target's and the grant's (the last three counted from the end of authority), and the basis names which decided (restore_deadline:<source>). A reversal asked for after its deadline with nothing applied is unresolved (I6), need approval, cause window_expired; one applied after it is violated. A suspension withholds restore only with restore: false or a compromise reason. Expiry ends forward authority the same way a revocation does. The first two rounds' preserved reversals gain restore_deadline:grant in their basis."
 }
