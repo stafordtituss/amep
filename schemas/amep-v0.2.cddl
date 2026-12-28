@@ -29,6 +29,7 @@ amep-packet = {
   ? segments: [* egress-segment]               ; spec 5.16.1 (v0.3.27)
   ? issuance_policies: [* issuance-policy]     ; spec 5.4.1 (v0.3.51)
   ? reviews: [* review]                        ; spec 5.4.1 (v0.3.51)
+  ? attenuations: [* attenuation]              ; spec 5.12.13 (v0.3.53)
   ? pinned_adapters: { * tstr => tstr }         ; adapter id => approved version
   * extension-key => any
 }
@@ -337,8 +338,19 @@ revocation-status = {                          ; [issuer]
   ? lookup: "answered" / "unavailable" / "not_attempted"   ; v0.3.24 (spec 5.12.6)
   ? retry_after: amep-time                     ; v0.3.24: when an unavailable lookup can be retried
   ? source: "cache" / "statement" / "log"      ; v0.3.33: where the answer came from (spec 5.12.12)
+  ? attenuations: [* hex-digest]               ; v0.3.53: every attenuation of the target as of as_of (spec 5.12.13)
   ? signer: tstr, ? proofs: [+ proof]          ; v0.3.23: signed by a group as a body (spec 12.5.2), instead of proof
   ? proof: proof
+}
+
+attenuation = {                                ; [issuer] spec 5.12.13 (v0.3.53): a signed partial revocation of a hop
+  id: ref, kind: "attenuation"
+  target: ref
+  t: amep-time
+  claims: claims
+  ? reason: tstr
+  ? proof: proof
+  * extension-key => any
 }
 
 content-finding = {                            ; [host, observer]
