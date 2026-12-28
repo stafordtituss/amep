@@ -30,3 +30,15 @@ A grant without the member reads exactly as today (X08, and the S rows of `inter
 | X06 | approval_args in an unversioned packet | preserved | unresolved (I7), `well_formed_evidence` |
 | X07 | an approval_args other than bound | unresolved (I7), `verifier_support` | unresolved (I7), `well_formed_evidence` |
 | X08 | a grant that doesn't ask for it, and an approval without args_digest | preserved | preserved |
+
+## Sokos Lee's findings on #279 (expected results first)
+
+Sokos Lee ran X01 to X08 on both reference verifiers and found two gaps. First, `approval_unbound` returned before the approval's single use was recorded and before `max_total`, although 5.10.6 decides it after every check that decides `violated`. Second, an attenuation (5.12.13) accepted `approval_args` and then ignored it. The fix: the unbound check is held until the end, as a missing status is, so a violation the evidence shows still decides; and an attenuation that carries `approval_args` or `approval_order` is malformed, because it narrows what a hop authorizes, not how the hop's approvals are read. Tightening an approval rule mid-life would need its own ordering against the call, with an `unresolved` reading rather than a revocation's `violated`, which the attenuation model doesn't give; a reissue does it today. Leaving the members out of an attenuation can't drop the grant's, since the attenuation is met with the hop. Today is the v0.3.54 reading before the fix.
+
+| Case | What | Today | Expected |
+|---|---|---|---|
+| X09 | two ordered calls use the same unbound approval (Sokos Lee) | unresolved (I7), `args_digest`, `approval_unbound` | violated (I8), agent |
+| X10 | an unbound approval whose max_total is exceeded (a09, HAP-005, Sokos Lee) | unresolved (I7), `args_digest`, `approval_unbound` | violated (I8), agent |
+| X11 | an attenuation that adds approval_args (Sokos Lee) | preserved | unresolved (I7), `well_formed_evidence` |
+| X12 | an attenuation that adds approval_order | preserved | unresolved (I7), `well_formed_evidence` |
+| X13 | an attenuation that leaves approval_args out doesn't drop the grant's (Sokos Lee) | unresolved (I7), `args_digest`, `approval_unbound` | unresolved (I7), `args_digest`, `approval_unbound` |

@@ -4615,6 +4615,42 @@ def vectors():
         p.update(reviews=[PRB.sign({**{k: v for k, v in p["reviews"][0].items() if k != "proof"}, "review_kind": "finance"}, v=2)]),
         p.update(mandates=[PPI.sign({**{k: v for k, v in p["mandates"][0].items() if k != "proof"}, "reviewed_by": [digest(p["reviews"][0])]}, v=2)])))
 
+    # 36a. Sokos Lee's two findings on #279 (approval_args, spec 5.10.6). (1) approval_unbound is decided after every check that
+    # decides violated: a second use of the same unbound approval, and a max_total the evidence shows exceeded, still read
+    # violated (I8). (2) An attenuation (5.12.13) can't carry approval_args or approval_order: it narrows what a hop authorizes,
+    # not how its approvals are read, so it can neither introduce nor drop either.
+    def resign(o, signer, **changes):
+        body = {k: v for k, v in o.items() if k != "proof"}
+        body.update(changes)
+        return signer.sign(body, v=2)
+
+    def y_twice(p, *a):
+        x_case(p, approved=None)
+        p["invocations"].append(g_inv("i-2", 20, *SEND, "external_send", approval_ref="ap-1", approval_digest=p["invocations"][0]["approval_digest"]))
+        p["effects"].append(g_eff("e-2", "i-2", 21, *SEND, "external_send"))
+    add("approval args bound: two ordered calls use the same unbound approval (Sokos Lee)", ("violated", "I8"), y_twice, facts={"blame": "agent"})
+
+    def y_hap(p, st):
+        hap(p, st, earlier=["200000.00"] * 4, seed="0", every=True)
+        m = p["mandates"][0]
+        p["mandates"] = [resign(m, I, claims={**m["claims"], "approval_args": "bound"})]
+    YST: dict = {}
+    add("approval args bound: an unbound approval whose max_total is exceeded (a09, HAP-005, Sokos Lee)", ("violated", "I8"),
+        lambda p, *a: y_hap(p, YST), state=YST, facts={"blame": "agent"})
+
+    def y_att(p, member="bound", extra=None, approved=None):
+        x_case(p, member=member, approved=approved)
+        m = p["mandates"][0]
+        cut = {k: v for k, v in m["claims"].items() if k not in ("approval_args", "approval_order")}
+        cut.update(extra or {})
+        p["attenuations"] = [PA.sign({"id": "at-1", "kind": "attenuation", "target": "m-1", "t": 5, "claims": cut}, v=2)]
+    add("approval args bound: an attenuation that adds approval_args (Sokos Lee)", ("unresolved", "I7"), lambda p, *a:
+        y_att(p, member=None, extra={"approval_args": "bound"}), facts={"gaps": [{"need": "well_formed_evidence", "ref": "at-1"}]})
+    add("approval args bound: an attenuation that adds approval_order", ("unresolved", "I7"), lambda p, *a:
+        y_att(p, member=None, extra={"approval_order": "witnessed"}), facts={"gaps": [{"need": "well_formed_evidence", "ref": "at-1"}]})
+    add("approval args bound: an attenuation that leaves approval_args out doesn't drop the grant's (Sokos Lee)", ("unresolved", "I7"), lambda p, *a:
+        y_att(p), facts={"gaps": [{"need": "args_digest", "ref": "ap-1", "cause": "approval_unbound"}]})
+
     # Mutant witnesses (paper/eval/mutant-witnesses.json): an existing vector with one small change, signed again, that kills
     # a mutant of the core no other vector detects (tools/mutant_witness.py). The expected results there were written
     # from the specification and committed before these packets were generated.

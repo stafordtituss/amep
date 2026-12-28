@@ -765,6 +765,9 @@ export function attenuationProblem(att, node, v03) {
   if (!(typeof att.id === "string" && att.id && isObj(att.claims))) return "an attenuation needs an id and claims";
   try { toTime(att.t); } catch { return "t must be a time"; }
   const c = att.claims;
+  // v0.3.54 (Sokos Lee, #279): an attenuation narrows what a hop authorizes, not how its approvals are read
+  if ("approval_args" in c || "approval_order" in c)
+    return "an attenuation can't carry approval_args or approval_order: it narrows what a hop authorizes, not how its approvals are read";
   if (!["actions", "resources", "ceiling", "exp"].every(k => k in c) && !("grants" in c)) return "claims must be a claim set";
   const bad = claimShapeError(c);
   if (bad) return bad;
@@ -3480,9 +3483,11 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
       // spec 5.10.6 (v0.3.54), from Sokos Lee (#238): under a grant that asks for argument binding, an approval that binds no
       // arguments doesn't cover the call. Not violated: it doesn't say the arguments differ, only that it binds none.
       const argsBound = [...chain, ...(intent ? [intent] : [])].some(n => n.claims.approval_args === "bound");
-      check(v03 && argsBound && !("args_digest" in ap), "unresolved", "I7",
-        `the grant asks for approvals that bind the arguments (approval_args), and approval ${showId(ap.id)} binds none`,
-        { need: "args_digest", ref: showId(ap.id), cause: "approval_unbound" });
+      // Held until the end, as a missing status is (Sokos Lee, #279), so a violation shown later (a second use of the approval,
+      // an exceeded max_total) still decides, as the section says.
+      if (v03 && argsBound && !("args_digest" in ap) && pendingStatus === null)
+        pendingStatus = new Stop("unresolved", "I7", `the grant asks for approvals that bind the arguments (approval_args), and approval ${showId(ap.id)} binds none`,
+          { need: "args_digest", ref: showId(ap.id), cause: "approval_unbound" });
       const unbound = inv.args_unbound === true;
       check(v03 && "args_digest" in ap && !("args_digest" in inv), "unresolved", "I7",
         `approval ${showId(ap.id)} binds the arguments, and ${id} carries no args_digest`

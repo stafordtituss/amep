@@ -247,11 +247,160 @@
     "outcome": "preserved",
     "invariant": "-"
    }
+  },
+  {
+   "id": "X09",
+   "vector": "approval-args-bound--two-ordered-calls-use-the-same-unbound-approval--sokos-lee",
+   "what": "two ordered calls use the same unbound approval (Sokos Lee)",
+   "today": {
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "agent"
+   },
+   "today_before": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "args_digest",
+      "ref": "ap-1",
+      "cause": "approval_unbound"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "agent"
+   }
+  },
+  {
+   "id": "X10",
+   "vector": "approval-args-bound--an-unbound-approval-whose-max-total-is-exceeded--a09--hap-005--sokos-lee",
+   "what": "an unbound approval whose max_total is exceeded (a09, HAP-005, Sokos Lee)",
+   "today": {
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "agent"
+   },
+   "today_before": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "args_digest",
+      "ref": "ap-1",
+      "cause": "approval_unbound"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "agent"
+   }
+  },
+  {
+   "id": "X11",
+   "vector": "approval-args-bound--an-attenuation-that-adds-approval-args--sokos-lee",
+   "what": "an attenuation that adds approval_args (Sokos Lee)",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "well_formed_evidence",
+      "ref": "at-1"
+     }
+    ]
+   },
+   "today_before": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "well_formed_evidence",
+      "ref": "at-1"
+     }
+    ]
+   }
+  },
+  {
+   "id": "X12",
+   "vector": "approval-args-bound--an-attenuation-that-adds-approval-order",
+   "what": "an attenuation that adds approval_order",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "well_formed_evidence",
+      "ref": "at-1"
+     }
+    ]
+   },
+   "today_before": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "well_formed_evidence",
+      "ref": "at-1"
+     }
+    ]
+   }
+  },
+  {
+   "id": "X13",
+   "vector": "approval-args-bound--an-attenuation-that-leaves-approval-args-out-doesn-t-drop-the-grant-s--sokos-lee",
+   "what": "an attenuation that leaves approval_args out doesn't drop the grant's (Sokos Lee)",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "args_digest",
+      "ref": "ap-1",
+      "cause": "approval_unbound"
+     }
+    ]
+   },
+   "today_before": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "args_digest",
+      "ref": "ap-1",
+      "cause": "approval_unbound"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "args_digest",
+      "ref": "ap-1",
+      "cause": "approval_unbound"
+     }
+    ]
+   }
   }
  ],
  "_counts": {
-  "cases": 8,
+  "cases": 13,
   "differ_from_today": 0
  },
- "_implemented": "Implemented in suite v0.3.54 (spec 5.10.6). today is now what both reference packages return at v0.3.54, and today_before what they returned before, as committed first."
+ "_implemented": "Implemented in suite v0.3.54 (spec 5.10.6). today is now what both reference packages return at v0.3.54, and today_before what they returned before, as committed first.",
+ "_sokos_lee_279": "X09 to X13 are Sokos Lee's two findings on #279 (comment 8139079808), committed as expected results before the fix: today and today_before are both v0.3.54 as first implemented, before the fix. (1) approval_unbound is decided after every check that decides violated (5.10.6), so a second use of the same unbound approval (X09) and a max_total the evidence shows exceeded (X10, a09/HAP-005 under approval_args) read violated (I8). (2) An attenuation (5.12.13) narrows what a hop authorizes, not how its approvals are read, so it can't carry approval_args or approval_order: malformed (X11, X12). Leaving them out of an attenuation can't drop the grant's, since an attenuation is met with the hop (X13). Fixed in the same suite: today is now the reading after the fix, today_before the one before."
 }

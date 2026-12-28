@@ -9,7 +9,7 @@ From Parviz Shariff's (ARF) procurement case on the W3C public-agent-identity li
 
 - **Spec 5.4.1, typed reviews.** A policy rule may carry `requires: [{kind, count}]`, met only by reviews whose `review_kind` is that kind from a key whose key-set entry lists it in `review_kinds`, one reviewer per slot. A missing kind is `violated` (I1), issuer, naming it. A review may carry `decision`; a cited review recorded as `denied` is a breach even if the others approve. A verifier before v0.3.55 finds the policy malformed and fails closed.
 - **Both packages and both reference verifiers**, schemas and CDDL.
-- **Suite v0.3.55:** 1044 core vectors (258 positive, 786 must-reject), 11 new (`typed-reviews--*`). No existing outcome, invariant, blame, gap or reason changes.
+- **Suite v0.3.55:** 1049 core vectors (258 positive, 791 must-reject), 11 new (`typed-reviews--*`). No existing outcome, invariant, blame, gap or reason changes.
 - **Thanks** to Parviz Shariff (ARF) and Michael Barbosa (DEUSPROOF).
 
 ## approval_args: argument binding that fails closed in older verifiers (suite v0.3.54, unreleased)
@@ -18,8 +18,9 @@ From Sokos Lee (SendGuard) on #238: a verifier built before v0.3.48 ignores an a
 
 - **Spec 5.10.6 (new).** A grant claim member `approval_args: "bound"`, strictest over the chain. Under it an approval without `args_digest` doesn't cover the call: `unresolved` (I7), need `args_digest`, `ref` the approval, cause `approval_unbound`. Not `violated`, because such an approval doesn't say the arguments differ, only that it binds none. 5.10.4 applies unchanged under it (S02 stays `violated` (I8), agent). Every verifier before v0.3.54 already fails closed on the member in an AMEP 0.3 packet (Section 16, `verifier_support`). In an unversioned packet, or with another value, it is malformed.
 - **Relying parties** can also check which verifier build a verdict record names.
+- **Sokos Lee's findings on #279.** `approval_unbound` returned before the approval's single use was recorded and before `max_total`; it is now held until the end, so a second use or an exceeded `max_total` still reads `violated` (I8). And an attenuation (5.12.13) accepted `approval_args` and ignored it; an attenuation that carries `approval_args` or `approval_order` is now malformed. Five vectors, X09 to X13.
 - **Both packages and both reference verifiers**, schemas and CDDL.
-- **Suite v0.3.54:** 1033 core vectors (255 positive, 778 must-reject), 8 new (`approval-args-bound--*`). No existing outcome, invariant, blame, gap or reason changes.
+- **Suite v0.3.54:** 1038 core vectors (255 positive, 783 must-reject), 13 new (`approval-args-bound--*`). No existing outcome, invariant, blame, gap or reason changes.
 - **Thanks** to Sokos Lee.
 
 ## Narrowing a live grant without reissuing it (suite v0.3.53, unreleased)
