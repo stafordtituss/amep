@@ -3,6 +3,16 @@
 Specification drafts, conformance-suite versions and package versions are listed together. Package versions follow PEP 440 (Python) and SemVer (npm).
 
 
+## Narrowing a live grant without reissuing it (suite v0.3.53, unreleased)
+
+From Jon Odalen (Weaveframe): a controller cuts a limit by email, the grant isn't reissued, and a call inside the old limit still reads `preserved`. Appendix E.15 listed narrowing a live hop as open; the only signed way was to revoke and reissue (5.12.10), reissuing every hop below. The expected results were committed first, in `interop/narrowing-live-grant`.
+
+- **Spec 5.12.13 (new), fix A.** An `attenuation` (packet member `attenuations`) is a signed partial revocation: a hop, a time and claims ⊑ the hop's, signed by a party with standing to revoke it. An action outside its claims is judged as if the hop were revoked at that time, with everything that orders a revocation (two clocks, time evidence, window, named time bounds): clearly after it `violated` (I6), within the bound `unresolved` (I6), need `ordering`. The hops below inherit it, with no reissue. One that would widen, or sets a budget or a period limit, is malformed (spent amounts have no defined accounting under a cut, E.15). A status may list the digests of its target's attenuations, and one it lists that the packet doesn't carry is `unresolved` (I7), need `attenuation`.
+- **What it can't show:** a cut nobody signed. That's the job of a live check of the authority in force at the call, like Weaveframe's real-time approach, now said in the spec and in `LIMITS.md`.
+- **Both packages and both reference verifiers**, schemas and CDDL.
+- **Suite v0.3.53:** 16 new core vectors; with the v0.3.54 verifier-correctness vectors merged in, 1047 core vectors (256 positive, 791 must-reject) (`attenuation--*`). No existing outcome, invariant, blame, gap or reason changes.
+- **Thanks** to Jon Odalen (Weaveframe).
+
 ## Verifier correctness: witnessed checkpoints, unordered packets, exact clocks, integral numbers, late effects, state tests (suite v0.3.54, unreleased)
 
 Six gaps on AMEP's side, from Konrad Gruszka's run of the SCITT trust-withdrawal kit with verdict logic he wrote separately in Go (#254), lifst-coder's ap2-evidence column over AMEP's AP2 fixtures (#255), and Kai Karlstrom's sequences for the state a packet leaves (#263, merged here with his commit as it is), plus one more from mapping Golamreza Phnoni's LastSignal RA-03 red-team traces into AMEP. Thanks to Konrad (G1, G3, G4, G5, G7), lifst-coder (G2), Kai (G6) and Golamreza (G8). The expected results were committed first, in `interop/verifier-correctness`. Each fix comes with a check in CI for its class of bug, not only its instance. The core of #272: its AP2 profile part, which moves the `sdk-budget` rows of `interop/ap2/verdicts*.json`, stays on #272 until the adopters who pin those rows have looked; nothing here changes an AP2 row. Proposed as v0.3.50; v0.3.52, v0.3.53, v0.3.55 and v0.3.56 are taken by other open work.

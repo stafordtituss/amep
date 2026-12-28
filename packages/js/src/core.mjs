@@ -20,6 +20,7 @@ export const SIGNER_ROLES = {
   segment: ["observer"],                                                       // spec 5.16.1 (v0.3.27)
   state: ["host"],                                                             // spec 10.7.1 (v0.3.26)
   issuance_policy: ["policy"], review: ["reviewer"],                           // spec 5.4.1 (v0.3.51)
+  attenuation: ["issuer"],                                                     // spec 5.12.13 (v0.3.53)
   // spec 5.8.4 (v0.3.13): the actor's own signature over its invocation, from a key with the agent role
   "invocation.actor": ["agent"],
 };
@@ -762,6 +763,41 @@ export function claimShapeError(c) {
   for (const m of ["depth", "budget"]) if (m in c && !unsignedInteger(c[m])) return `${m} must be an unsigned integer`;
   return null;
 }
+// ---------------- spec 5.12.13 (v0.3.53): narrowing a live grant without reissuing it (Appendix E.15) ----------------
+// From Jon Odalen (Weaveframe). A signed attenuation is a partial revocation: for actions after it, ordered as a revocation is,
+// the hop's claims are met with the attenuation's. Kept apart from the rest of the evaluation.
+const ATTENUATION_LIMIT_MEMBERS = new Set(["unit", "per_effect", "per_call", "actions"]);
+export function attenuationProblem(att, node, v03) {
+  if (!(typeof att.id === "string" && att.id && isObj(att.claims))) return "an attenuation needs an id and claims";
+  try { toTime(att.t); } catch { return "t must be a time"; }
+  const c = att.claims;
+  if (!["actions", "resources", "ceiling", "exp"].every(k => k in c) && !("grants" in c)) return "claims must be a claim set";
+  const bad = claimShapeError(c);
+  if (bad) return bad;
+  if ("budget" in c) return "an attenuation can't set a risk budget (E.15: spent amounts)";
+  for (const lim of c.limits ?? []) if (!isObj(lim) || Object.keys(lim).some(k => !ATTENUATION_LIMIT_MEMBERS.has(k)))
+    return "an attenuation's limits may set per_effect and per_call only (E.15: spent amounts)";
+  const [ok, why] = narrower(c, node.claims, v03);
+  if (!ok) return `its claims are not within ${node.id}'s: ${why}`;
+  const lw = limitsNarrower(c, node.claims);
+  if (lw) return `its claims are not within ${node.id}'s: ${lw}`;
+  return null;
+}
+export function attenuationExcludes(att, body, callAmounts = null, v03 = true) {
+  const c = att.claims;
+  if (!effectOk({ released: [], ...body }, c, v03)[0]) return true;
+  const v = isObj(body.value) ? body.value : null;
+  for (const lim of c.limits ?? []) {
+    if ("actions" in lim && !lim.actions.some(a => patMatch(body.action ?? "", a))) continue;
+    const u = lim.unit;
+    if (v !== null && v.unit === u) {
+      const amt = amountUnits(v.amount, u);
+      if (["per_effect", "per_call"].some(m => m in lim && amt > amountUnits(lim[m], u))) return true;
+    }
+    if (callAmounts !== null && "per_call" in lim && (callAmounts.get(u) ?? 0n) > amountUnits(lim.per_call, u)) return true;
+  }
+  return false;
+}
 function revocationWindow(node) {
   const w = (node.revocation || {}).window ?? 0;
   if (typeof w !== "number" || !Number.isFinite(w) || w < 0) throw new Malformed("revocation window must be a non-negative number of seconds");
@@ -895,8 +931,8 @@ function approvalTotals(ap, chain) {
 // spec 5.2.1 (v0.3.52): one id, one signer, two contents. The kinds whose records carry an id, checked for it, and the party a
 // record of each kind is signed by. From Oleg Frolenko's Sanction Gate withdrawals and Takao Sato's receipt case (#199).
 const EQUIVOCATION_KINDS = ["mandates", "delegations", "intents", "interpretations", "invocations", "effects", "approvals", "findings",
-  "call_statements", "forwardings", "revocations"];
-const SIGNER_PARTY = { mandate: "issuer", delegation: "delegator", interpretation: "host", invocation: "host", decision: "host",
+  "call_statements", "forwardings", "revocations", "attenuations"];
+const SIGNER_PARTY = { attenuation: "issuer", mandate: "issuer", delegation: "delegator", interpretation: "host", invocation: "host", decision: "host",
   effect: "server", call_statement: "server", approval: "approver", forwarding: "forwarder" };
 const signerParty = (o, keys, kid) => {
   const k = typeof kid === "string" && Object.hasOwn(keys, kid) ? keys[kid] : null;
@@ -1506,7 +1542,7 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
     if (!v03) return null;
     const parties = [operatorOf(inv), operatorOf(rec)].filter(p => p !== null);
     const [aNb, aNa] = anchorsOf(timed, parties);
-    const [rNb, rNa] = rec.kind === "revocation" ? anchorsOf(rec, parties) : [[], []];
+    const [rNb, rNa] = rec.kind === "revocation" || rec.kind === "attenuation" ? anchorsOf(rec, parties) : [[], []];
     const prec = rec.kind === "revocation" && Number.isInteger(rec.precision) ? rec.precision : 0;
     if (!(aNb.length || aNa.length || rNb.length || rNa.length || prec || eff)) return null;
     const s = ownSkew(timed);
@@ -2613,6 +2649,51 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
     // mandate at its end time. Raised by Cliff Singletary on audit@ietf.org, 4 Dec 2026.
     const stand = v03 ? allSts.filter(s => "standing" in s) : [];
     const sts = allSts.filter(s => !stand.includes(s));
+    // spec 5.12.13 (v0.3.53): the verified attenuations, with standing, of the hops on this chain. Malformed ones, unverifiable
+    // ones the call falls outside, ones of a hop that names a revocation log, and a fresh status that lists one the packet
+    // doesn't carry, leave the call unresolved: held as pending, so a violation shown elsewhere still decides.
+    const attsCount = [], attCall = new Map();
+    if (v03) {
+      const pend = (...a) => { if (pendingStatus === null) pendingStatus = new Stop(...a); };
+      const mine = effects.filter(e => isObj(e) && e.invocation === inv.id && verify(e) && isObj(e.executed));
+      for (const e of mine) {
+        const v = e.executed.value;
+        if (isObj(v) && typeof v.unit === "string") {
+          try { attCall.set(v.unit, (attCall.get(v.unit) ?? 0n) + amountUnits(v.amount, v.unit)); } catch (err) { if (!(err instanceof Malformed)) throw err; }
+        }
+      }
+      const bodies = [{ ...inv.declared, t: inv.t }, ...mine.map(e => e.executed)];
+      const loggedNode = c => c && isObj(c.revocation) && typeof c.revocation.log === "string";
+      for (const a of Array.isArray(pk.attenuations) ? pk.attenuations : []) {
+        if (!isObj(a) || a.kind !== "attenuation" || !byId.has(a.target)) continue;
+        const node = byId.get(a.target);
+        const bad = attenuationProblem(a, node, true);
+        if (bad) { pend("unresolved", "I7", `attenuation ${showId(a.id)}: ${bad}`, { need: "well_formed_evidence", ref: showId(a.id) }); continue; }
+        const hits = bodies.some((b, k) => attenuationExcludes(a, b, k === 0 ? attCall : null));
+        if (!verify(a)) {
+          if (hits) pend("unresolved", "I7", `attenuation ${a.id} of ${node.id} does not verify, and the call falls outside it`,
+            { need: "revocation_signature", ref: a.id, cause: firstCause([a]) });
+          continue;
+        }
+        if (!counts(a)) continue;
+        if (loggedNode(node)) {
+          if (hits) pend("unresolved", "I6", `attenuation ${a.id} of ${node.id}, which names a revocation log, is not yet ordered by its log`, { need: "ordering", ref: node.id });
+          continue;
+        }
+        attsCount.push(a);
+      }
+      const shown = new Set((Array.isArray(pk.attenuations) ? pk.attenuations : []).filter(a => isObj(a) && verify(a)).map(a => digest(a)));
+      for (const st of sts) {
+        if (!("attenuations" in st)) continue;
+        const lst = st.attenuations;
+        if (!(Array.isArray(lst) && lst.every(d => typeof d === "string" && /^[0-9a-f]{64}$/.test(d)))) {
+          pend("unresolved", "I7", `status for ${st.target}: attenuations must be a list of digests`, { need: "well_formed_evidence", ref: String(st.id ?? st.target) });
+          continue;
+        }
+        if (lst.some(d => !shown.has(d))) pend("unresolved", "I7", `the status of ${st.target} lists an attenuation the packet doesn't carry`, { need: "attenuation", ref: String(st.target) });
+      }
+      if (ign.length) ignoredOf.set(id, ign);
+    }
     // spec 5.12.12 (v0.3.33): a source requirement gates only the statuses that clear rule 3. A status can show authority
     // revoked, never restore it, so one that shows a revocation counts from any source.
     const stsClear = sts.filter(sourceOk);
@@ -2625,14 +2706,15 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
     const logged = c => v03 && c && c.revocation && typeof c.revocation === "object" && typeof c.revocation.log === "string";
     const revokedAt = [...revsCount.filter(r => !logged(byId.get(r.target))).map(r => [toTime(r.t), r.target, "ancestor revoked", r]),
       ...sts.filter(s => s.revoked_at != null).map(s => [toTime(s.revoked_at), s.target, "status shows ancestor revoked", s]),
-      ...stand.filter(s => s.standing === "ended").map(s => [toTime(s.ended_at), s.target, "status shows the root grantor's standing ended", s])]
+      ...stand.filter(s => s.standing === "ended").map(s => [toTime(s.ended_at), s.target, "status shows the root grantor's standing ended", s]),
+      ...attsCount.map(a => [toTime(a.t), a.target, "ancestor attenuated", a])]   // spec 5.12.13 (v0.3.53)
       .sort((a, b) => a[0] - b[0] || (a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0) || (a[2] < b[2] ? -1 : a[2] > b[2] ? 1 : 0));
     // spec 5.12.10 (v0.3.30): every attempt of an operation, with the hops it went through and the counting revocations of
     // them, so that a later attempt of the same operation under another path can be judged as a continuation
     if (v03 && typeof inv.operation === "string") {
       if (!opAttempts.has(inv.operation)) opAttempts.set(inv.operation, []);
       opAttempts.get(inv.operation).push({ id, chain: chain.map(n => n.id), holders: chain.map(n => holderOf(n)), actor: inv.actor,
-        revoked: revokedAt.filter(x => x[2] !== "status shows the root grantor's standing ended").map(([rT, target, , rec]) => [rT, target, rec]) });
+        revoked: revokedAt.filter(x => x[2] !== "status shows the root grantor's standing ended" && x[2] !== "ancestor attenuated").map(([rT, target, , rec]) => [rT, target, rec]) });
     }
     // spec 10.5.1 and 5.12 rule 1 (v0.3.35), stafordtituss/amep#168, from Kai Karlstrom's review: blame names the party whose
     // own signed record is the first to depart from authority. Where the call was within it and only an effect came after the
@@ -2648,6 +2730,8 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
         return actorOwn(timed, inv) ? "agent" : "server";
       };
       for (const [rT, target, why, rec] of revokedAt) {
+        // spec 5.12.13 (v0.3.53): an attenuation reaches only an action outside its claims
+        if (why === "ancestor attenuated" && !attenuationExcludes(rec, timed === inv ? { ...inv.declared, t: inv.t } : timed.executed, timed === inv ? attCall : null, v03)) continue;
         const w = revocationWindow(byId.get(target));
         // spec 5.12.11 (v0.3.33): a grant may say which time a revocation of it takes effect at: its stated time ("issued",
         // the default), its registration in a log ("registered"), or a quorum of the log's witnesses having seen it ("witnessed")
@@ -2658,7 +2742,7 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
             { need: "well_formed_evidence", ref: target });
           continue;
         }
-        if (mode !== "issued" && rec.kind === "revocation") {
+        if (mode !== "issued" && (rec.kind === "revocation" || rec.kind === "attenuation")) {
           eff = effectiveBound(rec, mode, inv);
           if (!eff) {
             if (pendingStatus === null) pendingStatus = new Stop("unresolved", "I7", `${why}, but ${target} takes revocations to effect when ${mode}, and none is shown ${mode}`,
@@ -2720,7 +2804,7 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
           if (!notes.has(id)) notes.set(id, `preserved inside the ${fmt(w)}s propagation window: ${why} ${fmt(t - rT)}s before ${what}`);
           // spec 5.12.1 (v0.3.5), stafordtituss/amep#41: the same fact as a structured member, so a consumer can count
           // these results apart from effects before any revocation without parsing the reason
-          if (!windows.has(id)) windows.set(id, { ref: target, revoked_at: why === "ancestor revoked" ? rec.t : why === "status shows the root grantor's standing ended" ? rec.ended_at : rec.revoked_at, window: w });
+          if (!windows.has(id)) windows.set(id, { ref: target, revoked_at: why === "ancestor revoked" || why === "ancestor attenuated" ? rec.t : why === "status shows the root grantor's standing ended" ? rec.ended_at : rec.revoked_at, window: w });
           continue;
         }
         if (held) continue;
