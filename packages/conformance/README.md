@@ -106,6 +106,19 @@ Templates fill from the record's own fields.
 - **By digest.** If a record's input commitment equals the invocation's `args_digest` (SHA-256 of the RFC 8785 form of the arguments), the binding is made by digest.
 - **Asserted.** Otherwise the caller names the invocation with `--invocation`, and the report says the binding is asserted by the importer.
 
+## Signature schemes: a registry with an entry exam
+
+`src/schemes/` holds the signature schemes the import profiles check beyond JWS, with no dependency:
+
+- **`bip340.mjs`**: BIP-340 (Schnorr over secp256k1) verification only, in plain JavaScript (Node's SHA-256 and BigInt), and Nostr (NIP-01) event ids. It isn't constant-time, and doesn't need to be: verification takes only public inputs. `tools/schemes/bip340.py` is a separate Python version.
+- **`registry.mjs`**: each scheme has a versioned name (`nostr-bip340/1`), a verify function, and an entry exam, its official test vectors pinned by SHA-256 (`vectors/bip340/`, from bitcoin/bips, BSD-2-Clause). A scheme counts only if its verifier passes every vector; otherwise it reads `scheme_unsupported`. Results it checked carry `checked_by`: AMEP or a plug-in, the verifier's name and version, the vector file and the count passed.
+- **Plug-ins**: `createRegistry().register({ name, verifier, verify, vectors })` adds a verifier for a scheme AMEP doesn't ship, and runs the same exam. Nothing loads from the network, and nothing is active unless the caller registers it. Pass the registry to the AP2 profile with `analyseBundle(bundle, trust, { schemes })`. That's how ML-DSA-65 would arrive: bring a verifier, pass the NIST ACVP / FIPS 204 vectors. `interop/ap2/README.md` walks through an example.
+
+```bash
+node --test packages/conformance/test/schemes.test.mjs   # exam, plug-ins, the AP2 BIP-340 rows (no npm install needed)
+python3 -I tools/scheme_check.py                          # the exam in Python too, and the JS/Python differential check
+```
+
 ## Tests
 
 ```bash
