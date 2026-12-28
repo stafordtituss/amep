@@ -1,0 +1,96 @@
+{
+ "name": "rotation: a grant by the outgoing key in the overlap, neither listed nor cited",
+ "expect": {
+  "outcome": "unresolved",
+  "invariant": "I7"
+ },
+ "why": "nothing independent shows the grant existed before 1000; whoever holds kl-issuer-2026 afterwards could have backdated it. Need proof_of_existence, never violated on timing alone.",
+ "spec": "12.4.1",
+ "packet": {
+  "amep_version": "0.3",
+  "mandates": [
+   {
+    "id": "m-unanchored",
+    "kind": "mandate",
+    "principal": "user:alice",
+    "subject_agent": "agent:a",
+    "issued_at": 950,
+    "claims": {
+     "actions": [
+      "mail.send"
+     ],
+     "resources": [
+      "mailbox:alice/outbox/*"
+     ],
+     "ceiling": "external_send",
+     "exp": 5000
+    },
+    "proof": {
+     "kid": "kl-issuer-2026",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "405ccbe93cbc4621b356e54d9014f5afc4af396bcce9fac54644ac051fe57d014afbe8ed03210ff28a5b9060ff0a44fe9a94cf973811a56f6c48d3dca4e8090a"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "mcp",
+    "version": "r1",
+    "proof": {
+     "kid": "kl-host",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "21bee5ecdbc05925c40922e84fe668c9d35b058a6a6bbdeb0f1de2e21d0b340804c264ea518de6f4b1f16803726cbafa684650bff26db4c55715b9805ab2b909"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "m-unanchored",
+    "interpretation_ref": "a-1",
+    "t": 960,
+    "actor": "agent:a",
+    "declared": {
+     "action": "mail.send",
+     "resource": "mailbox:alice/outbox/msg-1",
+     "effect": "external_send"
+    },
+    "proof": {
+     "kid": "kl-host",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "a96200ab60b9663ca2fafa0f19426b5a532cc9e8cf7bedad9c123b3f344de493e6587c1b4f5fd69de7635bbb59d30f2bf132331fc57130b7d0325bdf1ee5420a"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-1",
+    "kind": "effect",
+    "invocation": "i-1",
+    "invocation_digest": "0f65808c6624917c8603e5f1ab21df2a748f1de530860887a3f6a42f7b09d0df",
+    "observed_by": "proxy:egress",
+    "assurance": "L2",
+    "executed": {
+     "action": "mail.send",
+     "resource": "mailbox:alice/outbox/msg-1",
+     "effect": "external_send",
+     "released": [],
+     "t": 961
+    },
+    "proof": {
+     "kid": "kl-obs-2027",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "bef9363a743740db76a560f5fe322d6372004b1907ad79bd3dc74569c4d49309ac88c5112ba191a4230d127f381f48627e9321f38201686b91572ec36fc6470d"
+    }
+   }
+  ]
+ }
+}

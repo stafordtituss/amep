@@ -1,0 +1,111 @@
+{
+ "name": "compromise: a receipt dated 701, between suspect_from and revoked_at",
+ "expect": {
+  "outcome": "unresolved",
+  "invariant": "I7"
+ },
+ "why": "a record whose own time is in the suspect window can't show it existed before 600, so it is unresolved, never preserved and never violated on its timing.",
+ "spec": "12.4.1 (suspected compromise)",
+ "packet": {
+  "amep_version": "0.3",
+  "mandates": [
+   {
+    "id": "m-1",
+    "kind": "mandate",
+    "principal": "user:alice",
+    "subject_agent": "agent:a",
+    "issued_at": 1,
+    "claims": {
+     "actions": [
+      "mail.send"
+     ],
+     "resources": [
+      "mailbox:alice/outbox/*"
+     ],
+     "ceiling": "external_send",
+     "exp": 5000
+    },
+    "proof": {
+     "kid": "kl-issuer-root",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "72a95c8767bae61a17f9a262735eb44d7ff1d1b08a15e51b50b21cd130f0221dafa56395fb431afbec5dbc709b51b1e687b60b2bf7ba6a04b5663954fcd51409"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "mcp",
+    "version": "r1",
+    "proof": {
+     "kid": "kl-host",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "21bee5ecdbc05925c40922e84fe668c9d35b058a6a6bbdeb0f1de2e21d0b340804c264ea518de6f4b1f16803726cbafa684650bff26db4c55715b9805ab2b909"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "m-1",
+    "interpretation_ref": "a-1",
+    "t": 700,
+    "actor": "agent:a",
+    "declared": {
+     "action": "mail.send",
+     "resource": "mailbox:alice/outbox/msg-1",
+     "effect": "external_send"
+    },
+    "authority_digest": "92f8179800b4760fdb70ca9e65c2e85d0afc905c20b968ae4b3aba6ebcbbfcd4",
+    "proof": {
+     "kid": "kl-host",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "fdcf65d739e8aa55d81a4fcb7a08ca577a8ec84d6b97315986b2936b12aa62e21c5ffeeeb6fc577b5865ad208ea77a549e4dd44bf8c015b65aaa8bf48b664a08"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-1",
+    "kind": "effect",
+    "invocation": "i-1",
+    "invocation_digest": "6534459a0eadaf0278c5031adb0784eafdfc2619f0856c2f80cba8fb55e46df8",
+    "observed_by": "proxy:egress",
+    "assurance": "L2",
+    "executed": {
+     "action": "mail.send",
+     "resource": "mailbox:alice/outbox/msg-1",
+     "effect": "external_send",
+     "released": [],
+     "t": 701
+    },
+    "proof": {
+     "kid": "kl-obs-compromised",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "3c169d432765571cc2dc450264bc2f7a35d3b90e0767d1e47959b956986c63e380f0e6edff8430d9ae59dd00288e44dffc343ab5dfbff418d13d68d67e4b0205"
+    }
+   }
+  ],
+  "timestamps": [
+   {
+    "kind": "timestamp",
+    "digest": "19c23aed073ff3c1fd54b41c7395451a32c8950913fbec9e95473cd984835df5",
+    "t": 702,
+    "accuracy": 1,
+    "proof": {
+     "kid": "kl-tsa",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "1912c8e94bc11b642f708922c60e4c00f55b184cbc3467283dd7c4c7e83a78aa2c5297e31c0bd2c9fa6354fd2cf43542d271a5c46562bcd5d42ee6855874ec00"
+    }
+   }
+  ]
+ }
+}

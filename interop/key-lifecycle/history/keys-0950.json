@@ -1,0 +1,103 @@
+{
+ "kl-issuer-2026": {
+  "kid": "kl-issuer-2026",
+  "alg": "Ed25519",
+  "x": "32a44b1d1807a51b78c4c1b04487fee64adb68cfe27a997fd2a7f99652d67a26",
+  "roles": [
+   "issuer"
+  ],
+  "operator": "op:bank.example",
+  "clock_skew": 1,
+  "nbf": 0,
+  "exp": 1000,
+  "retirement": {
+   "grants": [
+    "fa0ec66b2f1e4858e8231f5adf8af80c6a2ca42176facab75a5b0aba8a4bbf50"
+   ]
+  }
+ },
+ "kl-issuer-2027": {
+  "kid": "kl-issuer-2027",
+  "alg": "Ed25519",
+  "x": "469896f672064c7fd210157085af82681a77e9c2fbe01f2fada4986e76063824",
+  "roles": [
+   "issuer"
+  ],
+  "operator": "op:bank.example",
+  "clock_skew": 1,
+  "nbf": 900
+ },
+ "kl-issuer-root": {
+  "kid": "kl-issuer-root",
+  "alg": "Ed25519",
+  "x": "99cc8dc123c9a023a05bdc77c1d7916d6418c31a02dcb36243cb7eb6416c41ab",
+  "roles": [
+   "issuer"
+  ],
+  "operator": "op:bank.example",
+  "clock_skew": 1
+ },
+ "kl-host": {
+  "kid": "kl-host",
+  "alg": "Ed25519",
+  "x": "3f18e5490c402936a0ca38c2ded3a94f465dba9cd3d0e7beec468f9a74d36da0",
+  "roles": [
+   "host"
+  ],
+  "operator": "op:agent-runtime.example",
+  "clock_skew": 1
+ },
+ "kl-obs-retired": {
+  "kid": "kl-obs-retired",
+  "alg": "Ed25519",
+  "x": "d2fd00bf6d579109bfb7f5dc0c0512453a457048d8332ec98a6362d2faca7f2a",
+  "roles": [
+   "observer"
+  ],
+  "operator": "op:storage.example",
+  "clock_skew": 1,
+  "revoked_at": 1000
+ },
+ "kl-obs-compromised": {
+  "kid": "kl-obs-compromised",
+  "alg": "Ed25519",
+  "x": "d0720e7faa67f22215cf8e1404d980af39f2fe98985f8ed59737084325ea786c",
+  "roles": [
+   "observer"
+  ],
+  "operator": "op:storage.example",
+  "clock_skew": 1
+ },
+ "kl-obs-voided": {
+  "kid": "kl-obs-voided",
+  "alg": "Ed25519",
+  "x": "ad09a2de965dc42d3deeabb344af1cc551e735126fa2215e02dc2c3b249a6338",
+  "roles": [
+   "observer"
+  ],
+  "operator": "op:storage.example",
+  "clock_skew": 1,
+  "revoked": true
+ },
+ "kl-obs-2027": {
+  "kid": "kl-obs-2027",
+  "alg": "Ed25519",
+  "x": "6ccb0abdaa2e08b97101d0a381641fbd0d7e269b6e2cad45d0a1c326cc9edb06",
+  "roles": [
+   "observer"
+  ],
+  "operator": "op:storage.example",
+  "clock_skew": 1,
+  "nbf": 900
+ },
+ "kl-tsa": {
+  "kid": "kl-tsa",
+  "alg": "Ed25519",
+  "x": "394f2df8cf8e910ba9957b0f11a6e8248b434aecb8610b383dc5b4a65926b2da",
+  "roles": [
+   "timestamp"
+  ],
+  "operator": "op:tsa.example",
+  "accuracy": 1
+ }
+}
