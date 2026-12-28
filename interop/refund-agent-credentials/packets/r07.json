@@ -1,0 +1,143 @@
+{
+ "amep_version": "0.3",
+ "mandates": [
+  {
+   "id": "m-1",
+   "kind": "mandate",
+   "principal": "org:shop",
+   "subject_agent": "agent:refund-bot",
+   "claims": {
+    "actions": [
+     "payments.refund"
+    ],
+    "resources": [
+     "payments:charge/*"
+    ],
+    "ceiling": "financial",
+    "exp": 1798848000
+   },
+   "proof": {
+    "kid": "rac-shop-issuer",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "f5ebd6d95a5f77003c2fbc468a0f9fb3242088b03ce759595879928cf7304ffdc6a92a483dd144d5b8f873fddb868bde9d69ae9bf8e395eebab7412935ce370a"
+   }
+  }
+ ],
+ "interpretations": [
+  {
+   "id": "a-1",
+   "kind": "interpretation",
+   "source": "curated",
+   "adapter": "payments_mcp",
+   "version": "r3",
+   "proof": {
+    "kid": "rac-agent-host",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "6bea632718ce38375b7e9d2400e0cf6c3b7e64fb813776dfe22f0dee0885d3210acd4bdcf8b276aac519de52386164f499b26fd414999387f0568cbd120b4d0f"
+   }
+  }
+ ],
+ "invocations": [
+  {
+   "id": "i-1",
+   "kind": "invocation",
+   "authority_ref": "m-1",
+   "interpretation_ref": "a-1",
+   "actor": "agent:refund-bot",
+   "t": 1798762200,
+   "declared": {
+    "action": "payments.refund",
+    "resource": "payments:charge/ch_SYNTHETIC_0001",
+    "effect": "financial"
+   },
+   "proof": {
+    "kid": "rac-agent-host",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "56a3a6c1eef66b8bc052488f2a984de551babd27bed3c56342eb59c19cacffb59797cca95f222ced8a2d52e3f029d2c8bb7ea9ae7d0df974556b84d641d20e0f"
+   }
+  }
+ ],
+ "effects": [
+  {
+   "id": "e-1",
+   "kind": "effect",
+   "invocation": "i-1",
+   "observed_by": "checker:payments-watch",
+   "assurance": "L3",
+   "executed": {
+    "action": "payments.refund",
+    "resource": "payments:charge/ch_SYNTHETIC_0001",
+    "effect": "financial",
+    "audience": "api.payments.example",
+    "value": {
+     "amount": "25.00",
+     "unit": "iso4217:USD"
+    },
+    "t": 1798762201
+   },
+   "backend_receipt": {
+    "object": "refund",
+    "id": "re_SYNTHETIC_0001",
+    "charge": "ch_SYNTHETIC_0001",
+    "amount": 2500,
+    "currency": "usd",
+    "status": "succeeded",
+    "created": 1798762201,
+    "request": {
+     "id": "req_SYNTHETIC_0001",
+     "source": "api",
+     "key_id": "key_SYNTHETIC_agent_refunds_2"
+    }
+   },
+   "performed_with": "4bf1e1f132269516fab98a3d985dc1847260e58656136247bcd24ea9ea319126",
+   "proof": {
+    "kid": "rac-checker",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "e3b03fec5bda77083d9202488cba4c5cf961c00043d961503e6c0711fc260728b4cb4d76fb3d69870f5efa10326935a9b121082ddc8e410ae725780986589c0c"
+   }
+  },
+  {
+   "id": "e-2",
+   "kind": "effect",
+   "invocation": "unreported:re_SYNTHETIC_0002",
+   "observed_by": "shop:refund-log",
+   "assurance": "L3",
+   "executed": {
+    "action": "payments.refund",
+    "resource": "payments:charge/ch_SYNTHETIC_0002",
+    "effect": "financial",
+    "audience": "api.payments.example",
+    "value": {
+     "amount": "25.00",
+     "unit": "iso4217:USD"
+    },
+    "t": 1798763400
+   },
+   "backend_receipt": {
+    "object": "refund",
+    "id": "re_SYNTHETIC_0002",
+    "charge": "ch_SYNTHETIC_0002",
+    "amount": 2500,
+    "currency": "usd",
+    "status": "succeeded",
+    "created": 1798763400,
+    "request": {
+     "id": "req_SYNTHETIC_0002",
+     "source": "api",
+     "key_id": "key_SYNTHETIC_agent_refunds_2"
+    }
+   },
+   "performed_with": "4bf1e1f132269516fab98a3d985dc1847260e58656136247bcd24ea9ea319126",
+   "proof": {
+    "kid": "rac-shop-observer",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "a7dfb7ad1c1dc320caba5628db1a4709d99b656064390325739bf6cbc42e2bd818d49dfc392653d917e43135cc37b577362c44453157e332fc590350ea60a500"
+   }
+  }
+ ]
+}

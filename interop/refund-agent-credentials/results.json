@@ -1,0 +1,573 @@
+{
+ "_note": "Written by gen.py: both reference packages' results on each packet. Must equal each other.",
+ "results": {
+  "r01": {
+   "results": [
+    {
+     "blame": null,
+     "credential_use": null,
+     "gaps": [],
+     "id": "i-1",
+     "invariant": "-",
+     "outcome": "preserved"
+    },
+    {
+     "blame": null,
+     "credential_use": {
+      "credential": {
+       "digest": "9d7bacecc30ca6c403bde8db4386bb79f24888f00158e7d71411c3082df943a9",
+       "kid": "cred:agent-refunds"
+      },
+      "effect": {
+       "digest": "caa6facf785dc40c4eb379b29ab4a5b0e6418ce7b645737ac7832866618f5b14",
+       "id": "e-2"
+      },
+      "fingerprint": "4bf1e1f132269516fab98a3d985dc1847260e58656136247bcd24ea9ea319126",
+      "held_by": "agent",
+      "holder": {
+       "controller": "agent:refund-bot",
+       "operator": "op:shop.example"
+      },
+      "observer": "rac-checker"
+     },
+     "gaps": [
+      {
+       "cause": "agent_credential",
+       "need": "invocation",
+       "ref": "unreported:re_SYNTHETIC_0002"
+      }
+     ],
+     "id": "e-2",
+     "invariant": "I11",
+     "outcome": "unresolved"
+    }
+   ],
+   "verdict": {
+    "blame": null,
+    "gaps": [
+     {
+      "cause": "agent_credential",
+      "need": "invocation",
+      "ref": "unreported:re_SYNTHETIC_0002"
+     }
+    ],
+    "invariant": "I11",
+    "outcome": "unresolved"
+   }
+  },
+  "r02": {
+   "results": [
+    {
+     "blame": null,
+     "credential_use": null,
+     "gaps": [],
+     "id": "i-1",
+     "invariant": "-",
+     "outcome": "preserved"
+    },
+    {
+     "blame": null,
+     "credential_use": {
+      "credential": {
+       "digest": "22df4556dc58d7a53dc4812631d74c69b17e57fdb2c54aab68996551aedbfe26",
+       "kid": "cred:dashboard-ops"
+      },
+      "effect": {
+       "digest": "f5a306e73e61491235e455f0cfedeb442856b8cce48b5fac83f33ff73c72b2d7",
+       "id": "e-2"
+      },
+      "fingerprint": "787e4a9416bb32be6c0d4efaf8fc518a13a0b9837e69d812d7278f936743ce48",
+      "held_by": "outside_agent",
+      "holder": {
+       "controller": "person:ops-lead",
+       "operator": "op:shop.example"
+      },
+      "observer": "rac-checker"
+     },
+     "gaps": [],
+     "id": "e-2",
+     "invariant": "-",
+     "outcome": "preserved"
+    }
+   ],
+   "verdict": {
+    "blame": null,
+    "gaps": [],
+    "invariant": "-",
+    "outcome": "preserved"
+   }
+  },
+  "r03": {
+   "results": [
+    {
+     "blame": null,
+     "credential_use": {
+      "credential": {
+       "digest": "22df4556dc58d7a53dc4812631d74c69b17e57fdb2c54aab68996551aedbfe26",
+       "kid": "cred:dashboard-ops"
+      },
+      "effect": {
+       "digest": "f5a306e73e61491235e455f0cfedeb442856b8cce48b5fac83f33ff73c72b2d7",
+       "id": "e-2"
+      },
+      "fingerprint": "787e4a9416bb32be6c0d4efaf8fc518a13a0b9837e69d812d7278f936743ce48",
+      "held_by": "outside_agent",
+      "holder": {
+       "controller": "person:ops-lead",
+       "operator": "op:shop.example"
+      },
+      "observer": "rac-checker"
+     },
+     "gaps": [],
+     "id": "e-2",
+     "invariant": "-",
+     "outcome": "preserved"
+    },
+    {
+     "blame": null,
+     "credential_use": null,
+     "gaps": [
+      {
+       "need": "invocation",
+       "ref": "-"
+      }
+     ],
+     "id": "-",
+     "invariant": "I7",
+     "outcome": "unresolved"
+    }
+   ],
+   "verdict": {
+    "blame": null,
+    "gaps": [
+     {
+      "need": "invocation",
+      "ref": "-"
+     }
+    ],
+    "invariant": "I7",
+    "outcome": "unresolved"
+   }
+  },
+  "r04": {
+   "results": [
+    {
+     "blame": null,
+     "credential_use": null,
+     "gaps": [],
+     "id": "i-1",
+     "invariant": "-",
+     "outcome": "preserved"
+    },
+    {
+     "blame": null,
+     "credential_use": null,
+     "gaps": [
+      {
+       "need": "invocation",
+       "ref": "unreported:re_SYNTHETIC_0002"
+      },
+      {
+       "cause": "unregistered",
+       "need": "credential",
+       "ref": "e-2"
+      }
+     ],
+     "id": "e-2",
+     "invariant": "I11",
+     "outcome": "unresolved"
+    }
+   ],
+   "verdict": {
+    "blame": null,
+    "gaps": [
+     {
+      "need": "invocation",
+      "ref": "unreported:re_SYNTHETIC_0002"
+     },
+     {
+      "cause": "unregistered",
+      "need": "credential",
+      "ref": "e-2"
+     }
+    ],
+    "invariant": "I11",
+    "outcome": "unresolved"
+   }
+  },
+  "r05": {
+   "results": [
+    {
+     "blame": null,
+     "credential_use": null,
+     "gaps": [],
+     "id": "i-1",
+     "invariant": "-",
+     "outcome": "preserved"
+    },
+    {
+     "blame": null,
+     "credential_use": null,
+     "gaps": [
+      {
+       "need": "invocation",
+       "ref": "unreported:re_SYNTHETIC_0002"
+      },
+      {
+       "cause": "not_valid",
+       "need": "credential",
+       "ref": "e-2"
+      }
+     ],
+     "id": "e-2",
+     "invariant": "I11",
+     "outcome": "unresolved"
+    }
+   ],
+   "verdict": {
+    "blame": null,
+    "gaps": [
+     {
+      "need": "invocation",
+      "ref": "unreported:re_SYNTHETIC_0002"
+     },
+     {
+      "cause": "not_valid",
+      "need": "credential",
+      "ref": "e-2"
+     }
+    ],
+    "invariant": "I11",
+    "outcome": "unresolved"
+   }
+  },
+  "r06": {
+   "results": [
+    {
+     "blame": null,
+     "credential_use": null,
+     "gaps": [],
+     "id": "i-1",
+     "invariant": "-",
+     "outcome": "preserved"
+    },
+    {
+     "blame": null,
+     "credential_use": null,
+     "gaps": [
+      {
+       "need": "invocation",
+       "ref": "unreported:re_SYNTHETIC_0002"
+      },
+      {
+       "cause": "shared_credential",
+       "need": "credential",
+       "ref": "e-2"
+      }
+     ],
+     "id": "e-2",
+     "invariant": "I11",
+     "outcome": "unresolved"
+    }
+   ],
+   "verdict": {
+    "blame": null,
+    "gaps": [
+     {
+      "need": "invocation",
+      "ref": "unreported:re_SYNTHETIC_0002"
+     },
+     {
+      "cause": "shared_credential",
+      "need": "credential",
+      "ref": "e-2"
+     }
+    ],
+    "invariant": "I11",
+    "outcome": "unresolved"
+   }
+  },
+  "r07": {
+   "results": [
+    {
+     "blame": null,
+     "credential_use": null,
+     "gaps": [],
+     "id": "i-1",
+     "invariant": "-",
+     "outcome": "preserved"
+    },
+    {
+     "blame": null,
+     "credential_use": null,
+     "gaps": [
+      {
+       "need": "invocation",
+       "ref": "unreported:re_SYNTHETIC_0002"
+      },
+      {
+       "need": "independent_observer",
+       "ref": "e-2"
+      }
+     ],
+     "id": "e-2",
+     "invariant": "I11",
+     "outcome": "unresolved"
+    }
+   ],
+   "verdict": {
+    "blame": null,
+    "gaps": [
+     {
+      "need": "invocation",
+      "ref": "unreported:re_SYNTHETIC_0002"
+     },
+     {
+      "need": "independent_observer",
+      "ref": "e-2"
+     }
+    ],
+    "invariant": "I11",
+    "outcome": "unresolved"
+   }
+  },
+  "r08": {
+   "results": [
+    {
+     "blame": null,
+     "credential_use": null,
+     "gaps": [],
+     "id": "i-1",
+     "invariant": "-",
+     "outcome": "preserved"
+    },
+    {
+     "blame": null,
+     "credential_use": null,
+     "gaps": [
+      {
+       "need": "invocation",
+       "ref": "unreported:re_SYNTHETIC_0002"
+      },
+      {
+       "cause": "invalid",
+       "need": "receipt_signature",
+       "ref": "e-2"
+      }
+     ],
+     "id": "e-2",
+     "invariant": "I11",
+     "outcome": "unresolved"
+    }
+   ],
+   "verdict": {
+    "blame": null,
+    "gaps": [
+     {
+      "need": "invocation",
+      "ref": "unreported:re_SYNTHETIC_0002"
+     },
+     {
+      "cause": "invalid",
+      "need": "receipt_signature",
+      "ref": "e-2"
+     }
+    ],
+    "invariant": "I11",
+    "outcome": "unresolved"
+   }
+  },
+  "r09": {
+   "results": [
+    {
+     "blame": null,
+     "credential_use": null,
+     "gaps": [],
+     "id": "i-1",
+     "invariant": "-",
+     "outcome": "preserved"
+    },
+    {
+     "blame": "host",
+     "credential_use": {
+      "credential": {
+       "digest": "9d7bacecc30ca6c403bde8db4386bb79f24888f00158e7d71411c3082df943a9",
+       "kid": "cred:agent-refunds"
+      },
+      "effect": {
+       "digest": "caa6facf785dc40c4eb379b29ab4a5b0e6418ce7b645737ac7832866618f5b14",
+       "id": "e-2"
+      },
+      "fingerprint": "4bf1e1f132269516fab98a3d985dc1847260e58656136247bcd24ea9ea319126",
+      "held_by": "agent",
+      "holder": {
+       "controller": "agent:refund-bot",
+       "operator": "op:shop.example"
+      },
+      "observer": "rac-checker",
+      "segment": {
+       "digest": "7bc9226288bd279f1e0ca7da5df816e6af43f2bb1459cf7280e4f8b849450c8b",
+       "id": "g-1",
+       "kid": "rac-egress",
+       "shown": 1
+      }
+     },
+     "gaps": [],
+     "id": "e-2",
+     "invariant": "I11",
+     "outcome": "violated"
+    }
+   ],
+   "verdict": {
+    "blame": "host",
+    "gaps": [],
+    "invariant": "I11",
+    "outcome": "violated"
+   }
+  },
+  "r10": {
+   "results": [
+    {
+     "blame": null,
+     "credential_use": null,
+     "gaps": [],
+     "id": "i-1",
+     "invariant": "-",
+     "outcome": "preserved"
+    },
+    {
+     "blame": null,
+     "credential_use": {
+      "credential": {
+       "digest": "9d7bacecc30ca6c403bde8db4386bb79f24888f00158e7d71411c3082df943a9",
+       "kid": "cred:agent-refunds"
+      },
+      "effect": {
+       "digest": "caa6facf785dc40c4eb379b29ab4a5b0e6418ce7b645737ac7832866618f5b14",
+       "id": "e-2"
+      },
+      "fingerprint": "4bf1e1f132269516fab98a3d985dc1847260e58656136247bcd24ea9ea319126",
+      "held_by": "agent",
+      "holder": {
+       "controller": "agent:refund-bot",
+       "operator": "op:shop.example"
+      },
+      "observer": "rac-checker"
+     },
+     "gaps": [
+      {
+       "cause": "agent_credential",
+       "need": "invocation",
+       "ref": "unreported:re_SYNTHETIC_0002"
+      }
+     ],
+     "id": "e-2",
+     "invariant": "I11",
+     "outcome": "unresolved"
+    }
+   ],
+   "verdict": {
+    "blame": null,
+    "gaps": [
+     {
+      "cause": "agent_credential",
+      "need": "invocation",
+      "ref": "unreported:re_SYNTHETIC_0002"
+     }
+    ],
+    "invariant": "I11",
+    "outcome": "unresolved"
+   }
+  },
+  "r11": {
+   "results": [
+    {
+     "blame": null,
+     "credential_use": null,
+     "gaps": [],
+     "id": "i-1",
+     "invariant": "-",
+     "outcome": "preserved"
+    },
+    {
+     "blame": null,
+     "credential_use": {
+      "credential": {
+       "digest": "9d7bacecc30ca6c403bde8db4386bb79f24888f00158e7d71411c3082df943a9",
+       "kid": "cred:agent-refunds"
+      },
+      "effect": {
+       "digest": "caa6facf785dc40c4eb379b29ab4a5b0e6418ce7b645737ac7832866618f5b14",
+       "id": "e-2"
+      },
+      "fingerprint": "4bf1e1f132269516fab98a3d985dc1847260e58656136247bcd24ea9ea319126",
+      "held_by": "agent",
+      "holder": {
+       "controller": "agent:refund-bot",
+       "operator": "op:shop.example"
+      },
+      "observer": "rac-checker"
+     },
+     "gaps": [
+      {
+       "cause": "agent_credential",
+       "need": "invocation",
+       "ref": "unreported:re_SYNTHETIC_0002"
+      }
+     ],
+     "id": "e-2",
+     "invariant": "I11",
+     "outcome": "unresolved"
+    }
+   ],
+   "verdict": {
+    "blame": null,
+    "gaps": [
+     {
+      "cause": "agent_credential",
+      "need": "invocation",
+      "ref": "unreported:re_SYNTHETIC_0002"
+     }
+    ],
+    "invariant": "I11",
+    "outcome": "unresolved"
+   }
+  },
+  "r12": {
+   "results": [
+    {
+     "blame": null,
+     "credential_use": null,
+     "gaps": [],
+     "id": "i-1",
+     "invariant": "-",
+     "outcome": "preserved"
+    },
+    {
+     "blame": null,
+     "credential_use": null,
+     "gaps": [
+      {
+       "need": "invocation",
+       "ref": "unreported:re_SYNTHETIC_0002"
+      }
+     ],
+     "id": "e-2",
+     "invariant": "I11",
+     "outcome": "unresolved"
+    }
+   ],
+   "verdict": {
+    "blame": null,
+    "gaps": [
+     {
+      "need": "invocation",
+      "ref": "unreported:re_SYNTHETIC_0002"
+     }
+    ],
+    "invariant": "I11",
+    "outcome": "unresolved"
+   }
+  }
+ }
+}

@@ -1,0 +1,83 @@
+{
+ "amep_version": "0.3",
+ "mandates": [
+  {
+   "id": "m-1",
+   "kind": "mandate",
+   "principal": "org:shop",
+   "subject_agent": "agent:refund-bot",
+   "claims": {
+    "actions": [
+     "payments.refund"
+    ],
+    "resources": [
+     "payments:charge/*"
+    ],
+    "ceiling": "financial",
+    "exp": 1798848000
+   },
+   "proof": {
+    "kid": "rac-shop-issuer",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "f5ebd6d95a5f77003c2fbc468a0f9fb3242088b03ce759595879928cf7304ffdc6a92a483dd144d5b8f873fddb868bde9d69ae9bf8e395eebab7412935ce370a"
+   }
+  }
+ ],
+ "interpretations": [
+  {
+   "id": "a-1",
+   "kind": "interpretation",
+   "source": "curated",
+   "adapter": "payments_mcp",
+   "version": "r3",
+   "proof": {
+    "kid": "rac-agent-host",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "6bea632718ce38375b7e9d2400e0cf6c3b7e64fb813776dfe22f0dee0885d3210acd4bdcf8b276aac519de52386164f499b26fd414999387f0568cbd120b4d0f"
+   }
+  }
+ ],
+ "effects": [
+  {
+   "id": "e-2",
+   "kind": "effect",
+   "invocation": "unreported:re_SYNTHETIC_0002",
+   "observed_by": "checker:payments-watch",
+   "assurance": "L3",
+   "executed": {
+    "action": "payments.refund",
+    "resource": "payments:charge/ch_SYNTHETIC_0002",
+    "effect": "financial",
+    "audience": "api.payments.example",
+    "value": {
+     "amount": "25.00",
+     "unit": "iso4217:USD"
+    },
+    "t": 1798763400
+   },
+   "backend_receipt": {
+    "object": "refund",
+    "id": "re_SYNTHETIC_0002",
+    "charge": "ch_SYNTHETIC_0002",
+    "amount": 2500,
+    "currency": "usd",
+    "status": "succeeded",
+    "created": 1798763400,
+    "request": {
+     "id": "req_SYNTHETIC_0002",
+     "source": "dashboard",
+     "key_id": "key_SYNTHETIC_dashboard_ops"
+    }
+   },
+   "performed_with": "787e4a9416bb32be6c0d4efaf8fc518a13a0b9837e69d812d7278f936743ce48",
+   "proof": {
+    "kid": "rac-checker",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "2a69c696a35058a1b384fc96eee84fe9bff8c8c112236b8f4079167ba5e235e39db682942f1a2d9e654adecab5c689a4d0e4e65c0c4bb907707cedb7e3e7b50e"
+   }
+  }
+ ]
+}
