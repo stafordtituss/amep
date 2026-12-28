@@ -2,7 +2,7 @@
 Run from the repo root:
   python3 -I tools/vector_index.py           print the index
   python3 -I tools/vector_index.py --write   replace the index between the vector-index markers in spec/amep-v0.2.md
-  python3 -I tools/vector_index.py --check   exit 1 if the spec's index is out of date
+  python3 -I tools/vector_index.py --check   exit 1 if the spec's index, or a suite count in spec 15.2 or packages/conformance/README.md, is out of date
 """
 import json
 import os
@@ -32,24 +32,61 @@ def build() -> str:
     return "\n".join(lines)
 
 
+README = os.path.join(ROOT, "packages", "conformance", "README.md")
+# the suites amep-conformance runs by default (packages/conformance/README.md)
+DEFAULT_SUITES = [VEC, os.path.join(ROOT, "interop", "approval-path-attacks"),
+                  os.path.join(ROOT, "interop", "w3c-agent-identity", "delegation-continuity")]
+
+
+def suite_counts(d):
+    """(positive, must-reject, given as packet text) for the suite in d"""
+    n = {}
+    text = 0
+    for sub in ("positive", "must-reject"):
+        fs = [f for f in os.listdir(os.path.join(d, sub)) if f.endswith(".json")] if os.path.isdir(os.path.join(d, sub)) else []
+        n[sub] = len(fs)
+        text += sum("packet_text" in json.load(open(os.path.join(d, sub, f), encoding="utf-8")) for f in fs)
+    return n["positive"], n["must-reject"], text
+
+
+def counted(text, readme):
+    """The spec and the conformance README with every suite count they state written from the suites (Konrad Gruszka's
+    run 4 report: the README said 826 vectors, 785 in the core suite, long after both had grown). Hand-written counts
+    went stale; these can't, as --check fails when they differ."""
+    import re
+    pos, rej, txt = suite_counts(VEC)
+    core = pos + rej
+    text = re.sub(r"(Suite v[0-9.]+ has )\d+( vectors \()\d+( positive, )\d+( must-reject\))",
+                  lambda m: f"{m[1]}{core}{m[2]}{pos}{m[3]}{rej}{m[4]}", text, count=1)
+    text = re.sub(r"(agree on all )\d+(\. Because they share an author)", lambda m: f"{m[1]}{core}{m[2]}", text, count=1)
+    text = re.sub(r"(The )\d+( vectors whose packet is given as text)", lambda m: f"{m[1]}{txt}{m[2]}", text, count=1)
+    sizes = [sum(suite_counts(d)[:2]) for d in DEFAULT_SUITES]
+    readme = re.sub(r"\d+( vectors in all \()\d+, \d+ and \d+;",
+                    lambda m: f"{sum(sizes)}{m[1]}{sizes[0]}, {sizes[1]} and {sizes[2]};", readme, count=1)
+    return text, readme
+
+
 def main():
     index = build()
     if len(sys.argv) == 1:
         print(index)
         return 0
     text = open(SPEC, encoding="utf-8").read()
+    readme = open(README, encoding="utf-8").read()
     head, _, rest = text.partition(START)
     old, _, tail = rest.partition(END)
     if not rest or not tail and END not in rest:
         print("vector-index markers not found in the spec"); return 1
-    new = f"{head}{START}\n{index}\n{END}{tail}"
+    new, new_readme = counted(f"{head}{START}\n{index}\n{END}{tail}", readme)
     if sys.argv[1] == "--check":
-        ok = new == text
-        print("spec Appendix B is up to date" if ok else "spec Appendix B is OUT OF DATE: run tools/vector_index.py --write")
+        ok = new == text and new_readme == readme
+        print("spec Appendix B and the suite counts in spec 15.2 and packages/conformance/README.md are up to date" if ok else
+              "spec Appendix B, or a suite count in spec 15.2 or packages/conformance/README.md, is OUT OF DATE: run tools/vector_index.py --write")
         return 0 if ok else 1
     if sys.argv[1] == "--write":
         open(SPEC, "w", encoding="utf-8").write(new)
-        print("spec Appendix B updated")
+        open(README, "w", encoding="utf-8").write(new_readme)
+        print("spec Appendix B and the suite counts updated")
         return 0
     print(__doc__); return 2
 

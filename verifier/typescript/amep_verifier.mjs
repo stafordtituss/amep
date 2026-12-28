@@ -26,18 +26,20 @@ if (process.argv[2] === "--packet") {
 
 const dir = process.argv[2] || "vectors";
 const keys = JSON.parse(readFileSync(join(dir, "keys.json"), "utf8"));
-let ok = 0, n = 0; const fails = [];
+let ok = 0, n = 0, oi = 0; const fails = [];   // oi: outcome and invariant only; ok: every check of spec 15.2
 // from-the-model/ (delegation-continuity): cases from a formal model, each judged against its own `expect`
 const subs = ["positive", "must-reject", ...(existsSync(join(dir, "from-the-model")) ? ["from-the-model"] : [])];
 for (const sub of subs) for (const f of readdirSync(join(dir, sub)).filter(f => f.endsWith(".json")).sort()) {
   const d = JSON.parse(readFileSync(join(dir, sub, f), "utf8")); const st = d.state ? structuredClone(d.state) : {};
   const r = verdict(d.packet_text !== undefined ? evaluateText(d.packet_text, keys, sigOk, [], st) : evaluate(d.packet, keys, sigOk, [], st));
-  n++; if (r.outcome === d.expect.outcome && r.invariant === d.expect.invariant &&
+  n++; if (r.outcome === d.expect.outcome && r.invariant === d.expect.invariant) oi++;
+  if (r.outcome === d.expect.outcome && r.invariant === d.expect.invariant &&
     (!("within_window" in d.expect) || JSON.stringify(r.within_window ?? null) === JSON.stringify(d.expect.within_window)) &&
     ["basis", "with_notice", "blame"].every(m => !(m in d.expect) || JSON.stringify(r[m] ?? null) === JSON.stringify(d.expect[m])) &&   // spec 5.12.8; blame, spec 15.2 (v0.3.31)
     ["blame_ref", "gaps"].every(m => !(m in d.expect) || canon(r[m] ?? null) === canon(d.expect[m])) &&   // spec 5.14.1 (v0.3.32)
     (!("need" in d.expect) || (r.gaps ?? []).some(g => g.need === d.expect.need))) ok++;   // spec 15.2: one of the verdict's gaps has that need
   else fails.push(`${sub}/${f}: got ${r.outcome}/${r.invariant} (${r.reason})`);
 }
-console.log(`node verifier agrees with expected outcomes on ${ok}/${n} vectors`); if (fails.length) console.log(fails.join("\n"));
+// spec 15.2 (v0.3.61): two counts, as Konrad Gruszka's run 4 report gave them: outcome and invariant, and every check
+console.log(`node verifier agrees with expected outcomes on ${ok}/${n} vectors (outcome+invariant: ${oi}/${n}; all spec 15.2 checks: ${ok}/${n})`); if (fails.length) console.log(fails.join("\n"));
 process.exit(ok === n ? 0 : 1);

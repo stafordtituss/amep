@@ -50,7 +50,7 @@ async function main(argv) {
       const r = await verifyImplementation({ cmd: o.cmd, suites, name: o.name, version: o.version,
         onProgress: o.quiet ? undefined : (s, f, ok) => { if (!ok) process.stderr.write(`  miss  ${s}/${f}\n`); } });
       for (const s of r.suites) console.log(`${s.name.padEnd(28)} ${String(s.agree).padStart(4)}/${s.vectors}   positive ${s.positive.agree}/${s.positive.vectors}, must-reject ${s.must_reject.agree}/${s.must_reject.vectors}   sha256 ${s.sha256.slice(0, 16)}`);
-      console.log(`overall: ${r.totals.agree}/${r.totals.vectors} verdicts agree`);
+      console.log(`overall: ${r.totals.agree}/${r.totals.vectors} verdicts agree (outcome+invariant); all spec 15.2 checks: ${r.totals.agree_all}/${r.totals.vectors}`);
       if (o.json) writeFileSync(o.json, JSON.stringify(r, null, 1));
       if (o.md) writeFileSync(o.md, markdownReport(r) + "\n");
       return r.totals.agree === r.totals.vectors ? 0 : 1;

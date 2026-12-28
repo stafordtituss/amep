@@ -3171,6 +3171,10 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
       for (const r of mine) if (independent(r) && identityOf(r) === d) byIndep.set(r.observed_by, (byIndep.get(r.observed_by) ?? 0) + 1);
       return Math.max(0, ...byIndep.values()) >= mineCount;
     };
+    // spec 10.2 step 11 (v0.3.61), from Konrad Gruszka's run 4 report, question 6: every receipt is verified before any is
+    // judged, so a receipt that doesn't verify is found whatever its id, and never after another receipt's order was held
+    for (const e of mine)
+      check(!verify(e), "unresolved", "I7", "effect receipt unsigned or signer lacks the role", { need: "receipt_signature", ref: showId(e.id), cause: firstCause([e]) });
     for (const e of mine) {
       check(!verify(e), "unresolved", "I7", "effect receipt unsigned or signer lacks the role", { need: "receipt_signature", ref: showId(e.id), cause: firstCause([e]) });
       // spec 10.2 step 11 (v0.3.40): the executed body's form, right after the signature, before anything judges or counts it

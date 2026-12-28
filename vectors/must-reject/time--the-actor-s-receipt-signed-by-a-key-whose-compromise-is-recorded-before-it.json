@@ -4,7 +4,14 @@
   "outcome": "unresolved",
   "invariant": "I7",
   "basis": null,
-  "with_notice": null
+  "with_notice": null,
+  "gaps": [
+   {
+    "need": "receipt_signature",
+    "ref": "e-0",
+    "cause": "key_status"
+   }
+  ]
  },
  "packet": {
   "mandates": [

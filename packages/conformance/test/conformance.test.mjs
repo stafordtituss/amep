@@ -23,6 +23,9 @@ describe("verify mode", () => {
     const r = await verifyImplementation({ suites, name: "amep-js",
       cmd: `${JSON.stringify(process.execPath)} ${JSON.stringify(join(REPO, "packages/js/bin/amep-protocol.mjs"))} verify {packet} --keys {keys} {state} --json` });
     assert.equal(r.totals.agree, r.totals.vectors);
+    // spec 15.2 (v0.3.61): the second count, every check a vector pins, from Konrad Gruszka's run 4 report
+    assert.equal(r.totals.agree_all, r.totals.vectors);
+    assert.match(markdownReport(r), /\*\*All spec 15\.2 checks:\*\* \d+\/\d+/);
     assert.equal(r.suites[0].sha256.length, 64);
     assert.match(markdownReport(r), /\*\*Overall:\*\* \d+\/\d+/);
   });
@@ -34,6 +37,7 @@ describe("verify mode", () => {
     const r = await verifyImplementation({ suites, cmd: `${JSON.stringify(process.execPath)} ${JSON.stringify(naive)} {packet}` });
     assert.equal(r.suites[0].positive.agree, r.suites[0].positive.vectors);
     assert.equal(r.suites[0].must_reject.agree, 0);
+    assert.ok(r.totals.agree_all <= r.totals.agree);
   });
 
   test("a verifier that crashes or prints no JSON counts as a miss, never a pass", async () => {

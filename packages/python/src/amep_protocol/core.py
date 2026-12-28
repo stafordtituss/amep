@@ -4620,6 +4620,13 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
                 by_indep[r["observed_by"]] = by_indep.get(r["observed_by"], 0) + 1
         return max(by_indep.values(), default=0) >= mine_count
 
+    # spec 10.2 step 11 (v0.3.61), from Konrad Gruszka's run 4 report, question 6: every receipt is verified before any is
+    # judged, so a receipt that doesn't verify is found whatever its id, and never after another receipt's order was held.
+    # Until v0.3.61 receipts were verified one by one in canonical order, so renaming a refused receipt to sort after
+    # another changed the result's gap and basis.
+    for e in mine:
+        _check(not vsig(e), "unresolved", "I7", "effect receipt unsigned or signer lacks the role", need="receipt_signature", ref=show_id(e.get("id")),
+               cause=first_cause([e]))
     for e in mine:
         _check(not vsig(e), "unresolved", "I7", "effect receipt unsigned or signer lacks the role", need="receipt_signature", ref=show_id(e.get("id")),
                cause=first_cause([e]))

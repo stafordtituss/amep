@@ -14,7 +14,7 @@
    "const": "witnessing"
   },
   "checkpoint": {
-   "description": "Digest of the checkpoint, without its proof and cosignatures.",
+   "description": "The checkpoint's citation digest (spec 12.3): SHA-256 of its canonical form without cosignatures, the log's proof kept.",
    "type": "string",
    "pattern": "^[0-9a-f]{64}$"
   },

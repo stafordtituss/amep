@@ -324,7 +324,7 @@ schemas["timestamp"] = obj("timestamp", "A signed statement that a record existe
     "accuracy": {"description": "Seconds either side of t (RFC 3161 accuracy, Roughtime radius). Optional since v0.3.49: left out, the key-set entry's accuracy applies, and with neither the timestamp bounds nothing (spec 5.12.8).", "type": "number", "minimum": 0, "maximum": 3600},
     "proof": ref("proof")}, "timestamp")
 schemas["witnessing"] = obj("witnessing", "A witness's signed statement that it had seen a checkpoint by a time (spec 5.12.11, v0.3.33). Signed by role witness.",
-    ["checkpoint", "t"], {"checkpoint": {"description": "Digest of the checkpoint, without its proof and cosignatures.", "type": "string", "pattern": "^[0-9a-f]{64}$"},
+    ["checkpoint", "t"], {"checkpoint": {"description": "The checkpoint's citation digest (spec 12.3): SHA-256 of its canonical form without cosignatures, the log's proof kept.", "type": "string", "pattern": "^[0-9a-f]{64}$"},
     "t": ref("time"), "proof": ref("proof")}, "witnessing")
 UNIT_AMOUNT = {"type": "object", "additionalProperties": False, "required": ["unit", "amount"], "properties": {"unit": {"type": "string"}, "amount": {"type": "string"}}}
 schemas["issuance_policy"] = obj("issuance_policy", "An organisation's own signed rule for setting the parameters of the grants it issues (spec 5.4.1, v0.3.51). Bound by digest in the key-set entry of the key that signs its root mandates. Signed by role policy.",

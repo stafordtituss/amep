@@ -55,12 +55,27 @@ function runOne(argvTemplate, files, timeoutMs) {
         const o = JSON.parse(stdout);
         const v = o.verdict ?? o;
         if (typeof v.outcome !== "string") throw new Error("no outcome");
-        res({ outcome: v.outcome, invariant: v.invariant ?? "-", reason: v.reason });
+        res({ ...v, outcome: v.outcome, invariant: v.invariant ?? "-", reason: v.reason });
       } catch {
         res({ outcome: "error", invariant: "-", reason: (stderr || err?.message || "no JSON on stdout").toString().split("\n")[0].slice(0, 200) });
       }
     });
   });
+}
+
+const stable = x => Array.isArray(x) ? `[${x.map(stable).join(",")}]`
+  : x && typeof x === "object" ? `{${Object.keys(x).sort().map(k => JSON.stringify(k) + ":" + stable(x[k])).join(",")}}` : JSON.stringify(x ?? null);
+
+/**
+ * Every check of spec 15.2, beyond outcome and invariant: within_window, basis, with_notice, blame, blame_ref and gaps
+ * where the vector's expect has them, compared as the verdict prints them (absent is null), and need, where one of the
+ * verdict's gaps must have it. A verifier that prints only outcome and invariant passes these only where expect has none.
+ */
+export function allChecks(expect, got) {
+  if (got.outcome !== expect.outcome || got.invariant !== expect.invariant) return false;
+  for (const m of ["within_window", "basis", "with_notice", "blame", "blame_ref", "gaps"])
+    if (m in expect && stable(got[m]) !== stable(expect[m])) return false;
+  return !("need" in expect) || (Array.isArray(got.gaps) && got.gaps.some(g => g && g.need === expect.need));
 }
 
 /**
@@ -72,11 +87,11 @@ export async function verifyImplementation({ cmd, suites, name = "unnamed", vers
   if (!argvTemplate.length) throw new Error("empty --cmd");
   const tmp = mkdtempSync(join(tmpdir(), "amep-conformance-"));
   const report = { tool: "amep-conformance", tool_version: TOOL_VERSION, ran_at: new Date().toISOString(),
-    implementation: { name, version, command: cmd }, suites: [], totals: { vectors: 0, agree: 0 }, misses: [] };
+    implementation: { name, version, command: cmd }, suites: [], totals: { vectors: 0, agree: 0, agree_all: 0 }, misses: [] };
   try {
     for (const s of suites) {
       const keys = join(tmp, "keys.json"); writeFileSync(keys, s.keysText);
-      const res = { name: s.name, sha256: s.sha256, vectors: s.vectors.length, agree: 0,
+      const res = { name: s.name, sha256: s.sha256, vectors: s.vectors.length, agree: 0, agree_all: 0,
         positive: { vectors: 0, agree: 0 }, must_reject: { vectors: 0, agree: 0 } };
       for (const v of s.vectors) {
         const packet = join(tmp, "packet.json"); writeFileSync(packet, v.packetText);
@@ -87,10 +102,13 @@ export async function verifyImplementation({ cmd, suites, name = "unnamed", vers
         const bucket = v.file.startsWith("positive/") ? res.positive : res.must_reject;
         bucket.vectors++; if (ok) { bucket.agree++; res.agree++; }
         else report.misses.push({ suite: s.name, vector: v.file, name: v.name, expected: v.expect, got });
+        // spec 15.2 (v0.3.61): the second count, every check, from Konrad Gruszka's run 4 report
+        if (allChecks(v.expect, got)) res.agree_all++;
+        else if (ok) report.misses.push({ suite: s.name, vector: v.file, name: v.name, expected: v.expect, got, check: "all" });
         onProgress?.(s.name, v.file, ok);
       }
       report.suites.push(res);
-      report.totals.vectors += res.vectors; report.totals.agree += res.agree;
+      report.totals.vectors += res.vectors; report.totals.agree += res.agree; report.totals.agree_all += res.agree_all;
     }
   } finally {
     rmSync(tmp, { recursive: true, force: true });
@@ -109,6 +127,7 @@ export function markdownReport(r) {
     ...r.suites.map(s => `| ${s.name} | \`${s.sha256.slice(0, 16)}\` | ${s.positive.agree}/${s.positive.vectors} | ${s.must_reject.agree}/${s.must_reject.vectors} | **${s.agree}/${s.vectors}** |`),
     "",
     `**Overall:** ${r.totals.agree}/${r.totals.vectors} verdicts agree with the expected outcome and deciding invariant.`,
+    `**All spec 15.2 checks:** ${r.totals.agree_all}/${r.totals.vectors} also agree on within_window, basis, with_notice, blame, blame_ref, gaps and need, where a vector pins them.`,
   ];
   if (r.misses.length) {
     lines.push("", "<details><summary>Disagreements</summary>", "", "| Suite | Vector | Expected | Got |", "|---|---|---|---|");

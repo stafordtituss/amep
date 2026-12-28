@@ -4440,6 +4440,56 @@ def vectors():
                     lambda q: [["set", ["invocations", 0, "pre_checkpoint"], digest(q["checkpoints"][1])]], sign=True),
         facts={"gaps": [{"need": "checkpoint", "ref": "m-1"}]})
 
+    # Konrad Gruszka's run 4 report, questions 1 and 2 (spec 12.2, 12.3): one definition of what the log signs and of what a
+    # citation hashes. A citation that drops the log's proof as well cites nothing, as one that keeps the cosignatures doesn't;
+    # and a log proof made over the cosignatures too is not the log's signature of the checkpoint.
+    add("checkpoint citation: the call cites the checkpoint by a digest without the log's proof", ("unresolved", "I7"),
+        from_vector("revocation log: revoked before the checkpoint the call cited, issuer time after the call",
+                    lambda q: [["set", ["invocations", 0, "pre_checkpoint"],
+                                digest({k: v for k, v in q["checkpoints"][1].items() if k not in ("proof", "cosignatures")})]], sign=True),
+        facts={"gaps": [{"need": "checkpoint", "ref": "m-1"}]})
+
+    def log_signs_cosignatures(q):
+        c = q["checkpoints"][1]
+        c["proof"] = LOGK.sign({k: v for k, v in c.items() if k != "proof"}, v=2)["proof"]   # over the cosignatures too
+        inv = {k: v for k, v in q["invocations"][0].items() if k != "proof"}
+        q["invocations"] = [H.sign({**inv, "pre_checkpoint": digest(bare_cp(c))}, v=2)]
+    add("checkpoint signing input: the log's proof also signs the checkpoint's cosignatures", ("unresolved", "I7"),
+        from_vector("revocation log: revoked before the checkpoint the call cited, issuer time after the call", log_signs_cosignatures),
+        facts={"gaps": [{"need": "checkpoint", "ref": "m-1"}]})
+
+    # Konrad Gruszka's run 4 report, question 6 (spec 10.2 step 11): a reading must not turn on record ids. Every receipt is
+    # verified before any is judged, so the refused receipt decides under either name. Until v0.3.61, renamed to sort after
+    # the revoker's observer, it read need witnessed_time with basis supplier_honest:op:authority-t.example.
+    COMPROMISED = "time: the actor's receipt signed by a key whose compromise is recorded before it"
+    FACTS[COMPROMISED] = {**FACTS.get(COMPROMISED, {}), "gaps": [{"need": "receipt_signature", "ref": "e-0", "cause": "key_status"}]}
+    add("time: the actor's receipt signed by a key whose compromise is recorded before it, its id sorting after the other receipt", ("unresolved", "I7"),
+        from_vector(COMPROMISED, lambda q: [["set", ["effects", 0, "id"], "e-9"]], sign=True),
+        facts={"basis": None, "with_notice": None, "gaps": [{"need": "receipt_signature", "ref": "e-9", "cause": "key_status"}]})
+
+    # Konrad Gruszka's run 4 report, question 4 (spec 12.1, number literals): a non-integer literal is refused when its exact
+    # decimal value differs from that of the RFC 8785 form of the double it parses to. 0.1 and 1.50 are kept, though neither
+    # is exactly a binary double; 1200.0000000000000001 is refused, as it would share a signature and a digest with 1200.
+    def literal_text(value, literal):
+        p = base(I, H, O)
+        p["invocations"] = [H.sign({**p["invocations"][0], "x-rate": value})]
+        text = json.dumps(p, ensure_ascii=False)
+        needle = f'"x-rate": {json.dumps(value)}'
+        assert text.count(needle) == 1
+        return text.replace(needle, f'"x-rate": {literal}')
+    text_add("number literal: 0.1 in a signed member, the shortest form of its double", ("preserved", "-"), literal_text(0.1, "0.1"))
+    text_add("number literal: 1.50 in a signed member signed as 1.5", ("preserved", "-"), literal_text(1.5, "1.50"))
+    text_add("number literal: 1200.0000000000000001 in a signed member signed as 1200", ("unresolved", "I7"),
+             literal_text(1200, "1200.0000000000000001"))
+    FACTS["number literal: 1200.0000000000000001 in a signed member signed as 1200"] = {"gaps": [{"need": "well_formed_packet", "ref": "-"}]}
+
+    # Konrad Gruszka's run 4 report, appendix B (e) (spec 5.2, 5.10): an approval's revocation member has a fixed form. An
+    # unknown member inside it is malformed, an x- one too: the unknown-member rule is for a record's own members.
+    add("approval withdrawal: an x- member inside an approval's revocation member", ("unresolved", "I7"),
+        from_vector("approval withdrawal: an approval's revocation member that is malformed",
+                    lambda q: [["set", ["approvals", 0, "revocation"], {"x-note": "withdrawals by email"}]], sign=True),
+        facts={"gaps": [{"need": "approval", "ref": "ap-1"}]})
+
     # G3 (spec 5.12.2, point 2): a revocation signed by a key declaring 2 s and an effect by a key of another operator declaring
     # 0.1 s, exactly 2.1 s apart. In binary floating point some of these were decided; in whole milliseconds none is.
     for r_t, e_t, side in ((12.0, 9.9, "before"), (12.001, 14.101, "after"), (12.999, 10.899, "before")):
@@ -4727,7 +4777,7 @@ def vectors():
 
 def check_dir(d: str) -> int:
     keys = json.load(open(os.path.join(d, "keys.json"), encoding="utf-8"))
-    n = ok = 0
+    n = ok = oi = 0
     # from-the-model/ (delegation-continuity): cases from a formal model, each judged against its own `expect`
     for sub in ("positive", "must-reject") + (("from-the-model",) if os.path.isdir(os.path.join(d, "from-the-model")) else ()):
         for f in sorted(os.listdir(os.path.join(d, sub))):
@@ -4739,13 +4789,15 @@ def check_dir(d: str) -> int:
             else:
                 r = verdict(evaluate(v["packet"], keys, state=v.get("state")))
             n += 1
+            oi += (r.outcome, r.invariant) == (v["expect"]["outcome"], v["expect"]["invariant"])
             if (r.outcome, r.invariant) == (v["expect"]["outcome"], v["expect"]["invariant"]) and \
                     ("within_window" not in v["expect"] or r.within_window == v["expect"]["within_window"]) and facts_ok(r, v["expect"]) and \
                     ("blame" not in v["expect"] or r.blame == v["expect"]["blame"]):
                 ok += 1
             else:
                 print(f"FAIL {sub}/{f}: got {r.outcome}/{r.invariant} ({r.reason})")
-    print(f"python verifier agrees with expected outcomes on {ok}/{n} vectors (from disk)")
+    # spec 15.2 (v0.3.61): two counts, as Konrad Gruszka's run 4 report gave them: outcome and invariant, and every check
+    print(f"python verifier agrees with expected outcomes on {ok}/{n} vectors (from disk; outcome+invariant: {oi}/{n}; all spec 15.2 checks: {ok}/{n})")
     return 0 if ok == n else 1
 
 
