@@ -20,6 +20,8 @@
 // The open mandate's key is the one the verifier trusts for the user (AP2 resolves it by kid or x5c); the closed
 // mandate is signed by the open mandate's `cnf` key; a receipt by the processor key the verifier trusts.
 import { createHash, createPublicKey, verify as cryptoVerify } from "node:crypto";
+import { nostrEventId } from "../schemes/bip340.mjs";
+import { checkedBy, defaultRegistry } from "../schemes/registry.mjs";
 
 export const b64u = buf => Buffer.from(buf).toString("base64url");
 const unb64u = s => Buffer.from(s, "base64url");
@@ -170,35 +172,58 @@ const addrOfTopic = t => (typeof t === "string" && /^0x0{24}[0-9a-fA-F]{40}$/.te
 //
 // Profile version 2 (AP2 #424: babyblueviper1's question, VoiceScapee's answer). An observation is presented either as a
 // compact JWS, or as { scheme, ... } naming its signature scheme. The scheme is printed beside it, versioned:
-//   - "jws-ES256/1": a compact JWS, ES256, verified against trust.settlementJwk. The only scheme this verifier checks.
-//   - "nostr-bip340/1": a Nostr event (NIP-01) signed with BIP-340 Schnorr over secp256k1, as babyblueviper1's
-//     exhibit3 is. Known, but not checked here (no BIP-340 implementation among this repository's dependencies), so
-//     `scheme_unsupported`: unknown, never passed.
+//   - "jws-ES256/1": a compact JWS, ES256, verified against trust.settlementJwk with node:crypto (OpenSSL). It is not
+//     under the scheme registry's exam yet (open: Wycheproof's P-256 vectors would be its exam).
+//   - a scheme in the signature-scheme registry (../schemes/registry.mjs) that passed its entry exam, the scheme's
+//     official test vectors: checked. AMEP ships one, "nostr-bip340/1": a Nostr event (NIP-01) signed with BIP-340
+//     Schnorr over secp256k1, as babyblueviper1's exhibit3 is, verified in-house (../schemes/bip340.mjs) and examined
+//     against the BIP's own vectors. A caller can register a plug-in verifier for another scheme on its own registry
+//     (analyseBundle's `schemes` option), and it counts once it passes the same kind of exam.
+//   - a registered scheme that failed its exam: `scheme_unsupported`. Unknown, never passed.
 //   - anything else: `scheme_unknown`. Unknown, never passed, never read as unreadable-or-fine.
+// A registry-checked observation is signed by a key the verifier trusts for that scheme (trust.settlementKeys
+// { "<scheme>": [hex public keys] }), and its result carries `checked_by`: the exam record of the verifier that checked
+// it (AMEP itself or a plug-in, its name and version, the vector file's source and SHA-256, the vectors passed).
+// Envelopes:
+//   - nostr-bip340/1: { scheme, event }. The event id must be the SHA-256 of its NIP-01 serialization, and the BIP-340
+//     signature over the id must verify for event.pubkey. Its content is JSON: either this profile's payload
+//     ({ network, tx_hash, asset, logs | edges }), or babyblueviper1's invinoveritas.payment_receipt.v1, read as decoded
+//     edges: { from: payer, to: observed_payee, amount: observed_amount } in transaction settlement_id, only where
+//     settlement_status is "valid", with authorization_valid_before as the latest time it executed (the mapping is this
+//     profile's reading of that schema, not babyblueviper1's text).
+//   - any other registered scheme: { scheme, key (hex), payload (base64url of the signed bytes, a JSON payload as
+//     above), sig (hex) }, the signature over the payload bytes.
 // Its payload carries either the transaction's `logs`, which the profile decodes itself (grade `logs_carried`), or the
 // decoded `edges` [{ from, to, amount }] beside `tx_hash` (grade `edges_decoder_trusted`): then the verifier trusts
 // the signer's decoding until it re-reads the transaction itself (see analyseBundle, `verifier_rereads`). Either way the
 // signer must not be the processor: an observation the processor's key signed is `processor_signed`, and discharges
 // nothing. `grade` and `scheme` are returned beside `readable`.
-export const OBSERVATION_SCHEMES = { "jws-ES256/1": "checked", "nostr-bip340/1": "unsupported" };
+/** How this profile reads a scheme name: "checked", "unsupported" or undefined, on the given registry. */
+export const observationScheme = (scheme, schemes = defaultRegistry()) => (scheme === "jws-ES256/1" ? "checked" : schemes.status(scheme));
 const HEX_ADDR = /^0x[0-9a-fA-F]{40}$/;
-export function readSettlement(obs, readerJwk, processorJwk) {
+const hexBytes = s => (typeof s === "string" && s.length % 2 === 0 && /^[0-9a-fA-F]*$/.test(s) ? Buffer.from(s, "hex") : null);
+export function readSettlement(obs, readerJwk, processorJwk, { schemes = defaultRegistry(), keys = {} } = {}) {
   const named = obs && typeof obs === "object" ? obs : null;
   let header, payload, signingInput, sig;
   if (named && named.scheme !== "jws-ES256/1") {
     const scheme = String(named.scheme ?? "(none)");
-    const grade = OBSERVATION_SCHEMES[scheme] === "unsupported" ? "scheme_unsupported" : "scheme_unknown";
+    const status = observationScheme(scheme, schemes);
     // where the wrapper names the transaction, it is used to attach the observation to the receipt that cites it, never
     // as evidence
-    return { claims: { network: named.network, tx_hash: named.tx_hash }, checks: [], readable: false, scheme, grade,
-      why: grade === "scheme_unsupported" ? `signature scheme ${scheme} is not checked by this verifier` : `signature scheme ${scheme} is not one this profile knows` };
+    const at = { network: named.network, tx_hash: named.tx_hash };
+    if (status !== "checked") {
+      const grade = status === "unsupported" ? "scheme_unsupported" : "scheme_unknown";
+      return { claims: at, checks: [], readable: false, scheme, grade,
+        why: grade === "scheme_unsupported" ? `signature scheme ${scheme} did not pass its entry exam (${schemes.exam(scheme)?.why})` : `signature scheme ${scheme} is not one this profile knows` };
+    }
+    return readRegistered(named, scheme, schemes, keys[scheme] ?? []);
   }
   const token = named ? named.token : obs;
   try { ({ header, payload, signingInput, sig } = jwsParts(token)); } catch {
     return { claims: null, checks: [["well-formed settlement observation", false, "does not parse"]], readable: false, scheme: "jws/1", grade: "malformed", why: "does not parse" };
   }
   const scheme = `jws-${header.alg}/1`;
-  if (OBSERVATION_SCHEMES[scheme] !== "checked")
+  if (scheme !== "jws-ES256/1")
     return { claims: payload, checks: [["alg ES256", false, `alg ${header.alg}`]], readable: false, scheme, grade: "scheme_unknown", why: `signature scheme ${scheme} is not one this profile knows` };
   const byReader = !!readerJwk && es256ok(readerJwk, signingInput, sig);
   const checks = [["alg ES256", true, "alg ES256"], ["signature", byReader, "ES256 by the settlement reader key the verifier trusts"]];
@@ -206,7 +231,61 @@ export function readSettlement(obs, readerJwk, processorJwk) {
   if (!byReader && processorJwk && es256ok(processorJwk, signingInput, sig))
     return { ...out, grade: "processor_signed", why: "the observation is signed by the processor's key: a settlement needs a signer that isn't the processor" };
   if (!byReader) return { ...out, grade: "unverified", why: "the observation doesn't verify" };
-  const p = payload;
+  return readObservationPayload(out, payload);
+}
+// An observation in a registry-checked scheme: the envelope's signature, by a key the verifier trusts for the scheme.
+function readRegistered(named, scheme, schemes, trusted) {
+  const checked_by = checkedBy(schemes.exam(scheme));
+  const at = { network: named.network, tx_hash: named.tx_hash };
+  const no = (grade, why, checks = []) => ({ claims: at, checks, readable: false, scheme, grade, checked_by, why });
+  let key, message, signature, payload, t, iss;
+  if (scheme === "nostr-bip340/1") {
+    const ev = named.event;
+    const wf = ev && typeof ev === "object" && typeof ev.pubkey === "string" && typeof ev.id === "string" && typeof ev.sig === "string" &&
+      Number.isSafeInteger(ev.created_at) && Number.isSafeInteger(ev.kind) && Array.isArray(ev.tags) && typeof ev.content === "string";
+    if (!wf || !/^[0-9a-f]{64}$/.test(ev.id) || !/^[0-9a-f]{64}$/.test(ev.pubkey) || !/^[0-9a-f]{128}$/.test(ev.sig))
+      return no("malformed", "not a well-formed NIP-01 event");
+    const idOk = nostrEventId(ev) === ev.id;
+    if (!idOk) return no("unverified", "the event id is not the SHA-256 of its NIP-01 serialization", [["NIP-01 event id", false, "id is not the hash of the event"]]);
+    [key, message, signature] = [Buffer.from(ev.pubkey, "hex"), Buffer.from(ev.id, "hex"), Buffer.from(ev.sig, "hex")];
+    try { payload = JSON.parse(ev.content); } catch { payload = null; }
+    [t, iss] = [ev.created_at, `nostr:${ev.pubkey}`];
+  } else {
+    [key, signature] = [hexBytes(named.key), hexBytes(named.sig)];
+    message = typeof named.payload === "string" ? Buffer.from(named.payload, "base64url") : null;
+    if (!key || !signature || !message) return no("malformed", "an observation needs key (hex), payload (base64url) and sig (hex)");
+    try { payload = JSON.parse(message.toString("utf8")); } catch { payload = null; }
+    [t, iss] = [payload?.iat, `${scheme}:${named.key.toLowerCase()}`];
+  }
+  const sigOk = schemes.verify(scheme, { publicKey: key, message, signature });
+  const byTrusted = sigOk && trusted.map(k => String(k).toLowerCase()).includes(key.toString("hex"));
+  const checks = [...(scheme === "nostr-bip340/1" ? [["NIP-01 event id", true, "id is the SHA-256 of the event"]] : []),
+    ["signature", sigOk, `${scheme}, checked by ${checked_by.verifier.name} ${checked_by.verifier.version} (${checked_by.by})`],
+    ["signer", byTrusted, `a key the verifier trusts for ${scheme} settlement observations`]];
+  if (!sigOk) return no("unverified", `the ${scheme} signature doesn't verify`, checks);
+  if (!byTrusted) return no("unverified", `signed by a key the verifier doesn't trust for ${scheme} settlement observations`, checks);
+  const p = payloadOf(payload);
+  if (!p) return { ...no("malformed", "the signed content is not a settlement observation this profile reads", checks) };
+  const when = p.executed_by ?? t;
+  return readObservationPayload({ claims: { ...p, iss, iat: t }, checks, readable: false, scheme, checked_by }, { ...p, iat: when });
+}
+// The signed content as this profile's observation payload, or null.
+function payloadOf(c) {
+  if (!c || typeof c !== "object" || Array.isArray(c)) return null;
+  if (c.schema === "invinoveritas.payment_receipt.v1") {
+    if (c.settlement_status !== "valid" || typeof c.network !== "string" || typeof c.settlement_id !== "string") return null;
+    const asset = isCaip19(c.asset) ? c.asset : HEX_ADDR.test(String(c.asset)) ? `${c.network}/erc20:${c.asset}` : null;
+    const to = c.observed_payee ?? c.payee;
+    // The event's created_at is when the signer checked the chain, which can be long after the payment. The latest time
+    // the transfer can have executed is signed too: its EIP-3009 authorization deadline (the token refuses it after
+    // authorization_valid_before). That upper bound is the effect's time; without it, the check time is used.
+    const by = /^[0-9]{1,12}$/.test(String(c.authorization_valid_before)) ? Number(c.authorization_valid_before) : undefined;
+    return asset ? { network: c.network, tx_hash: c.settlement_id, asset, edges: [{ from: c.payer, to, amount: c.observed_amount }], ...(by !== undefined ? { executed_by: by } : {}) } : null;
+  }
+  return "network" in c && "asset" in c ? c : null;
+}
+// The payload of a verified observation, signed by a party that isn't the processor: its logs or its decoded edges.
+function readObservationPayload(out, p) {
   if (!isCaip19(p.asset) || !/^erc20:0x[0-9a-fA-F]{40}$/.test(p.asset.split("/")[1]) || p.asset.split("/")[0] !== p.network)
     return { ...out, grade: "malformed", why: "the asset is not an ERC-20 CAIP-19 id on the observation's network" };
   const at = { unit: `caip19:${p.asset}`, network: p.network, tx_hash: p.tx_hash, t: p.iat };
@@ -430,10 +509,14 @@ export function readCheckout(token, trust) {
   return { openHash: sha256b64u(open.presentation ?? ""), checkoutHash: cc.checkout_hash ?? null, checks };
 }
 
-export function analyseBundle(bundle, trust) {
+/**
+ * `schemes`: the signature-scheme registry observations are checked against. The default holds the schemes AMEP ships
+ * and no plug-ins; a caller that registers a plug-in passes its own (createRegistry() from ../schemes/registry.mjs).
+ */
+export function analyseBundle(bundle, trust, { schemes = defaultRegistry() } = {}) {
   const gaps = new Set();
   const checkouts = (bundle.checkouts ?? []).map(t => readCheckout(t, trust));
-  const settlements = (bundle.settlements ?? []).map(t => readSettlement(t, trust.settlementJwk, trust.processorJwk));
+  const settlements = (bundle.settlements ?? []).map(t => readSettlement(t, trust.settlementJwk, trust.processorJwk, { schemes, keys: trust.settlementKeys ?? {} }));
   // The verifying side's own re-reads of a settlement (VoiceScapee's upgrade rule): { network, tx_hash, by, at, edges }.
   // These are the verifier's records, not the parties' evidence. An observation that carries decoded edges is upgraded
   // to `edges_reread` only where a re-read of the same transaction found the same edges, and the result names who
@@ -673,7 +756,7 @@ export function executedAmount(r, closed, { strictAmount = false } = {}, payeeId
   return { value, settlement: st, basis, readings, called, grade, gap, mode: strictAmount ? "strict" : "default",
     ...(ra.status === "ok" ? { source: ra.source, figure: ra.figure, ...(ra.split ? { split: ra.split } : {}) } : {}),
     ...(bad ? { why: ra.why } : {}), ...(unreadable ? { settlement_unreadable: unreadable.why } : {}),
-    ...(so ? { observation: { grade: so.grade, scheme: so.scheme, ...(so.reread ? { reread: so.reread } : {}) } } : {}),
+    ...(so ? { observation: { grade: so.grade, scheme: so.scheme, ...(so.reread ? { reread: so.reread } : {}), ...(so.checked_by ? { checked_by: so.checked_by } : {}) } } : {}),
     ...(r.share ? { settlement_share: { claimants: r.share.claimants, order: r.share.order, total: r.share.settlement_total, share: r.share.share, ...(r.share.ambiguous ? { ambiguous: true } : {}) } } : {}),
     ...(st ? { observed: { ...st.split, beneficiaries: st.beneficiaries, undeclared: st.undeclared, allocation: st.allocation, source: "chain_observed", tx: `${st.network}:${st.tx_hash}` } } : {}) };
 }

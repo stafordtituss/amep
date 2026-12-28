@@ -10,7 +10,7 @@ The core rule `interop/ap2/README.md` proposed for VoiceScapee's and taheri-h's 
 - **Spec 5.14.3 (new).** An invocation may carry `call_refs`, identifiers the executing party may use for the call (`<rule>:<value>`); a receipt or a call statement may carry the ones its observer signed. In an AMEP 0.3 packet, a verified record bound by `invocation_digest` that carries an identifier the call doesn't list is its signer's own signed contradiction, as 10.2.1 and 10.7.1 read theirs: `violated` (I7), blamed on the server. Without `invocation_digest` it binds nothing (5.14 rule 2, as `p4-06` reads).
 - **The AP2 profile** lists `call_refs` only where a receipt names the payment by more than its digest (a `reference_form` tag or a `transaction_id`). **Moves two rows** of `interop/ap2/verdicts-reference.json`: `ref-declared-mismatch` and `ref-anchored-id-mismatch`, from `unresolved` (I7), need `receipt`, to `violated` (I7), server, with each bundle's verdict. `verdicts.json`, `verdicts-checkout.json` and `verdicts-amount.json` keep every byte, and no other row moves.
 - **Both packages and both reference verifiers.** Schemas and CDDL gain `call_refs`.
-- **Suite v0.3.60:** 1046 core vectors (258 positive, 788 must-reject), 6 new (`call-refs--*`), one deliberately schema-invalid (100 now). **No existing vector changes outcome, invariant, blame, gap or reason.**
+- **Suite v0.3.60:** 1061 core vectors (258 positive, 803 must-reject), 6 new (`call-refs--*`), one deliberately schema-invalid (100 now). **No existing vector changes outcome, invariant, blame, gap or reason.**
 
 ## What a result doesn't decide: `attempted` and `also` (suite v0.3.59, unreleased)
 
@@ -19,7 +19,7 @@ From mapping Golamreza Phnoni's LastSignal RA-03 red-team traces into AMEP (the 
 - **Spec 10.5.2 (new), G9 and G10.** In an AMEP 0.3 packet, a refused call's result carries `attempted`: the findings 5.13.3 doesn't charge (the claim checks on the declared body, and I4 influence). Any other result that isn't `preserved` carries `also`: the other failing checks of fixed families, in a spec-defined order (per receipt: I9 guardrail, then the claim checks; then I4 for the call). Entries are `{invariant, part, ref}`. **Neither decides anything**: outcome, invariant, blame and gaps are as without them, so consumers keyed on those are unaffected.
 - **Both packages, the verdict records (10.8), `compare_verifiers` and `permutation_check`** carry and compare the two members; both verifiers produce them byte for byte, and they don't depend on the packet's order. The suite runners compare them where a vector pins them.
 - **G11 (a reply that carries a secret) and G12 (`max_steps`, `max_risk`)** are proposals with expected rows only, in `interop/lastsignal-ra03/PROPOSALS.md`: a reply as a call with lineage and a `redaction` record a redactor with standing signs; `max_risk` is `ceiling`, and `max_steps` would be a `max_calls` claim member.
-- **Suite v0.3.59:** 1040 core vectors (255 positive, 785 must-reject), 3 new (`also--*`). **No existing vector changes outcome, invariant, blame, gap or reason.**
+- **Suite v0.3.59:** 1055 core vectors (255 positive, 800 must-reject), 3 new (`also--*`). **No existing vector changes outcome, invariant, blame, gap or reason.**
 - **Regenerated:** Appendix B, the site, the browser page, the MCP bundle, and `interop/verdict-record/`.
 
 ## Putting things back after a revocation (suite v0.3.58, unreleased)
@@ -28,16 +28,16 @@ From Venkata Ramanaiah Chintha's use case for agents that change live networks (
 
 - **Spec 5.12.14 (new).** A grant may carry `restore: {actions, resources?, window}` in its claims (failing closed in older verifiers). After a revocation or a suspension, an action every node's restore lists, by a call that names in `reverses` an effect of the same authority executed before the revocation, on that effect's own target, within the window, is `preserved`, basis `restore:<effect id>`. Anything else is `violated` (I6) as before; a restore action naming nothing is `unresolved` (I6), need `reverses`; a revocation with `restore: false` withholds it.
 - **Both packages and both reference verifiers.** Schemas and CDDL gain the new members.
-- **Suite v0.3.58:** 1037 core vectors (255 positive, 782 must-reject), 9 new (`restore--*`), one deliberately schema-invalid (99 now). **No existing vector changes outcome, invariant, blame, gap or reason.**
+- **Suite v0.3.58:** 1052 core vectors (255 positive, 797 must-reject), 9 new (`restore--*`), one deliberately schema-invalid (99 now). **No existing vector changes outcome, invariant, blame, gap or reason.**
 - **Regenerated:** Appendix B, the site, the browser page, the MCP bundle, and `interop/verdict-record/`.
 
 ## Suspension and epochs (suite v0.3.57, unreleased)
 
 From mapping nmatt1's OSSF January corpus (paymnts-trail-head-conformance), row `jan27-unseen-suspension`: statuses at 09:00 and 09:45 both said "not revoked", with a suspension and a reinstatement between them that changed the grant's epoch, and AMEP read the action `preserved`. Thanks to nmatt1. The expected results were committed first, in `interop/suspension-epochs`. Built on suite v0.3.54 (verifier-correctness-core). Proposed as v0.3.51, which main has since used.
 
-- **Spec 5.12.13 (new).** A status may carry `state` (`active`, `suspended`, `revoked`), `epoch` and `since`. A suspension takes authority away from its `since` until a later active status, with the clocks of 5.12.2: `violated` (I6), not terminal. An approval may carry the `epoch` it was given in; a status in a higher epoch, begun before the call, means it no longer covers the call: `violated` (I8), agent, or `unresolved` (I8), need `ordering`, where that order isn't established. `epoch_bound: true` in claims requires an epoch on approvals (`unresolved` (I7), need `epoch`), and fails closed in older verifiers. One signer's statuses whose epoch goes back are a signed contradiction: `violated` (I7), blamed on `issuer`, a new blame value.
+- **Spec 5.12.13 (new).** A status may carry `state` (`active`, `suspended`, `revoked`), `epoch` and `since`. A suspension takes authority away from its `since` until a later active status, with the clocks of 5.12.2: `violated` (I6), not terminal. An approval may carry the `epoch` it was given in; a status in a higher epoch, begun before the call, means it no longer covers the call: `violated` (I8), agent, or `unresolved` (I8), need `ordering`, where that order isn't established. `epoch_bound: true` in claims requires an epoch on approvals (`unresolved` (I7), need `epoch`), and fails closed in older verifiers. One signer's statuses whose epoch goes back are a signed contradiction: `violated` (I7), blamed on `issuer`, the blame value v0.3.51 added, which now also names a status signer.
 - **Both packages and both reference verifiers.** Schemas and CDDL gain the new members.
-- **Suite v0.3.57:** 1028 core vectors (254 positive, 774 must-reject), 12 new (`suspension--*`, `epochs--*`), one of them deliberately schema-invalid (98 now). **No existing vector changes outcome, invariant, blame, gap or reason.**
+- **Suite v0.3.57:** 1043 core vectors (254 positive, 789 must-reject), 12 new (`suspension--*`, `epochs--*`), one of them deliberately schema-invalid (98 now). **No existing vector changes outcome, invariant, blame, gap or reason.**
 - **Regenerated:** Appendix B, the site, the browser page, the MCP bundle, and `interop/verdict-record/`.
 
 ## Verifier correctness: witnessed checkpoints, unordered packets, exact clocks, integral numbers, late effects, state tests (suite v0.3.54, unreleased)
@@ -52,7 +52,7 @@ Six gaps on AMEP's side, from Konrad Gruszka's run of the SCITT trust-withdrawal
 - **G6. Every member of verifier state is tested (spec 10.7, 15.2).** With Kai's four sequences, a core that handed back `approvals_held`, `held`, `log_heads` or `period_totals` unchanged still passed. Eight more sequences (24 in all) close that, and each step now pins the whole state it leaves, in both packages' tests. **Check:** `paper/eval/mutation.py` has a new operator, `STATE`, that hands each member back unchanged, found automatically from the core and the sequences, so a member added later without a sequence fails `--check`.
 - **G7. What the log signs and what a citation hashes (spec 5.12.7, 5.12.11), text only.** The log and the witnesses sign the checkpoint without `proof` and `cosignatures`; a citation is its digest without `cosignatures`, proof kept. 5.12.11 said otherwise for a witnessing; neither core ever did that (#254, point 4). The kit's README now says its pinned sebbi.pro receipt is an MMR proof (VDS 3), not RFC 9162 (point 6).
 - **G8. A fail-closed deny no longer rewrites what the packet shows (spec 10.3, 5.13.3).** Any unresolved result for a high-impact call under a fail-closed deny became I10, "only the host says it held", with the tool's operator's `not_executed` statement in the packet and over the I4 finding. Now 10.3 leaves such a result alone, and never touches I4; and a call with no receipt and a verified `not_executed` statement is a refused attempt, not charged I4 (5.13.3 rule 2): `preserved` on an independent statement, `unresolved` (I10) on the actor's own.
-- **Suite v0.3.54:** 1016 core vectors (251 positive, 765 must-reject), 22 new, and 24 sequences. `keys.json` gains one key, a log whose quorum is written `2.0`. **No existing vector changes outcome, invariant, blame, gap or reason**, in either package.
+- **Suite v0.3.54:** 1031 core vectors (251 positive, 780 must-reject), 22 new, and 24 sequences. `keys.json` gains one key, a log whose quorum is written `2.0`. **No existing vector changes outcome, invariant, blame, gap or reason**, in either package.
 - **Regenerated:** Appendix B, the site, the browser page, the MCP bundle, and `interop/verdict-record/`.
 
 ## Sequences for the state a packet leaves: a spent budget and a stream's head (unreleased)
@@ -62,6 +62,28 @@ Section 10.7.1 names a reset risk budget and a rolled-back stream as what goes w
 - **`vectors/sequences/operation-state.json` now has 15 sequences**, 4 of them new, in two pairs. A second call goes over a risk budget only because of what the first spent (`violated`, I2). A second packet starts a stream below the head the first one advanced to (`unresolved`, I7). In each pair the second packet is also a sequence of its own, where it is `preserved`, so the carried state decides and not the packet.
 - **What they catch.** With both reference verifiers changed to return `state_heads` as it came in, every check in CI that runs a verifier, the unit tests included, still passed. With `spent` returned as it came in, all four suite runners and the 11 earlier sequences still passed; only the packages' own unit tests, through `interop/finos-aigf/case-421-family-office`, and the generator failed.
 - **Spec 15.2** lists the sequences file with the rest of the suite and says how to replay it. The sequences are generated in `amep_verifier.py`; no vector, verdict, evaluation logic or package source changes.
+
+## Signature schemes: BIP-340 verified in-house, and a registry with official test vectors as the entry exam (unreleased, no suite change)
+
+From google-agentic-commerce/AP2#424. Thanks to babyblueviper1 (Federico Blanco Sánchez-Llanos), whose exhibit3 is a real BIP-340-signed observation of a real payment, and to VoiceScapee, whose evidence grades it now loads into. The expected results were committed first.
+
+- **BIP-340, in-house, no new dependency.** Verification only, in plain JavaScript (`packages/conformance/src/schemes/bip340.mjs`) and, separately, in plain Python (`tools/schemes/bip340.py`). Nostr events are checked by their NIP-01 id.
+- **A scheme registry with an entry exam.** A scheme counts only once its verifier passes its official test vectors, pinned by SHA-256; otherwise it reads `scheme_unsupported`. BIP-340's own vectors (bitcoin/bips `79c931e`, BSD-2-Clause) pass 19 of 19 in both languages. Results carry `checked_by`.
+- **Plug-ins.** A caller registers a verifier for a scheme AMEP doesn't ship (`register`, `register_scheme`), and it takes the same exam. Nothing is active unless registered, and nothing loads from the network.
+- **CI.** The exam in both languages, and 607 mutated cases on which JavaScript and Python must agree (`tools/scheme_check.py`). The AP2 columns and COMPARISON.md are now checked in CI too.
+- **Readings.** `obs-exhibit3-real` (new): babyblueviper1's real exhibit3, `edges_decoder_trusted`, `preserved` by default and `unresolved` (`settlement_reread`) under strict. `obs-exhibit3-altered` (new): the same event with its amount changed, `unverified`. The synthetic `obs-exhibit3-bip340` row is now really checked: still `unresolved`, settlement, but its grade reads `unverified` instead of `scheme_unsupported`. No other row moves. `verdicts.json`, `verdicts-checkout.json` and `verdicts-reference.json` keep every byte; `amount-bundles.json` gains the two rows and the trusted key, and keeps the bytes of every row it had.
+
+## One id, one signer, two contents (suite v0.3.52, unreleased)
+
+A key that signs two different records under one id contradicts itself. AMEP read that as the signer's contradiction for two calls at one session position and two states at one height, but elsewhere it was a malformed packet, or for withdrawals not noticed at all. The expected results were committed first, in `interop/one-id-one-signer`.
+
+- **Spec 5.2.1 (new), fix W.** In an AMEP 0.3 packet, two verified records with one id, signed by one key, with different content: `violated` (I7), blamed on the signer (`issuer`, `delegator`, `host`, `server`, `approver` or `forwarder`, by kind). From Oleg Frolenko's Sanction Gate packets (math-r-association/sanction-gate @27cc950, `a2-withdrawn` then `a6-ordering-unknown`): two withdrawals with the same id, target and key at 120 and 199, where 5.10.2 rule 7 silently kept the earliest. And from Takao Sato (VATE) on #199: one gate's two receipts under one id were only a malformed packet, which let the assembler drop one.
+- **Across packets:** verifier state now keeps each carried withdrawal's `digest`, so the same contradiction split over two packets is caught. A state written before v0.3.52 has no digest, and rule 7 applies as before.
+- **Unchanged:** distinct ids keep rule 7, one id under two keys keeps rule 7, the same record twice and other duplicates stay as they were, and unversioned packets are unchanged.
+- **Blame value `approver`:** new. As for `issuer` (v0.3.51), every consumer in this repository passes blame through as a string.
+- **Both packages and both reference verifiers**, and the CDDL for the state entry.
+- **Suite v0.3.52:** 1009 core vectors (248 positive, 761 must-reject), 15 new (`one-id--one-signer--*`), all must-reject. No existing outcome, invariant, blame, gap or reason changes.
+- **Thanks** to Oleg Frolenko (Sanction Gate) and Takao Sato (VATE).
 
 ## 0.3.10 (prepared, not yet published)
 
