@@ -1,6 +1,6 @@
 # What a call's receipts commit to: missing and redacted effects (suite v0.3.61)
 
-Expected results first, for suite v0.3.61 (spec 5.9.5). `expected.json` has every case. Its Today column is what the Python reference package returns at main 92fdaa6, and the Expected column is the reading the rule below gives. The expected readings were committed before any spec or verifier change.
+Expected results first, for suite v0.3.61 (spec 5.9.5). **Implemented in suite v0.3.61**: both packages now return the expected reading for every case, and the vectors are in the core suite (`effects-commitment--*`). `expected.json` has every case. Its Today column is what the Python reference package returns at main 92fdaa6, and the Expected column is the reading the rule below gives. The expected readings were committed before any spec or verifier change.
 
 ## The gap
 
