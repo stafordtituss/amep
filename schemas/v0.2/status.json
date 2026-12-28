@@ -51,6 +51,14 @@
    "description": "When an unavailable lookup can be retried (spec 5.12.6, v0.3.24).",
    "$ref": "common.json#/$defs/time"
   },
+  "attenuations": {
+   "description": "The digests of every attenuation of the target as of as_of (spec 5.12.13, v0.3.53).",
+   "type": "array",
+   "items": {
+    "type": "string",
+    "pattern": "^[0-9a-f]{64}$"
+   }
+  },
   "source": {
    "description": "Where the answer came from: a live cache, a signed statement, or a transparency log (spec 5.12.12, v0.3.33).",
    "enum": [

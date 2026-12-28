@@ -296,6 +296,7 @@ schemas["status"] = obj("status", "Revocation status assertion (spec 5.12). Sign
     "ended_at": ref("time"), "exp": {"description": "Until when the status may be relied on, as a staple (spec 5.12.6, v0.3.24).", "$ref": C + "time"},
     "lookup": {"description": "answered, or a signed account of a lookup that gave no answer or was never made (spec 5.12.6, v0.3.24).", "enum": ["answered", "unavailable", "not_attempted"]},
     "retry_after": {"description": "When an unavailable lookup can be retried (spec 5.12.6, v0.3.24).", "$ref": C + "time"},
+    "attenuations": {"description": "The digests of every attenuation of the target as of as_of (spec 5.12.13, v0.3.53).", "type": "array", "items": {"type": "string", "pattern": "^[0-9a-f]{64}$"}},
     "source": {"description": "Where the answer came from: a live cache, a signed statement, or a transparency log (spec 5.12.12, v0.3.33).", "enum": ["cache", "statement", "log"]},
     "signer": {"description": "The group that signs this record as a body, with proofs (spec 12.5.2, v0.3.23).", "type": "string"},
     "proofs": {"description": "A proof set: one version-2 proof per member of the signer group (spec 12.5.2, v0.3.23).", "type": "array", "minItems": 1, "items": ref("proof")}, "proof": ref("proof")}, "status")
@@ -347,6 +348,9 @@ schemas["review"] = obj("review", "A reviewer's signed review of a mandate's par
     "policy": {"description": "Digest of the issuance policy.", "type": "string", "pattern": "^[0-9a-f]{64}$"},
     "rationale_digest": {"description": "Digest of the reviewer's written rationale.", "type": "string", "pattern": "^[0-9a-f]{64}$"},
     "t": ref("time"), "proof": ref("proof")}, "review")
+schemas["attenuation"] = obj("attenuation", "A signed partial revocation of a hop: its claims are met with narrower ones for actions after t (spec 5.12.13, v0.3.53). Signed by role issuer, with standing to revoke the target.",
+    ["id", "target", "t", "claims"], {"id": ref("ref"), "target": ref("ref"), "t": ref("time"), "claims": ref("claims"), "reason": {"type": "string"},
+    "proof": ref("proof")}, "attenuation")
 schemas["binding"] = obj("binding", "An identity source's signed statement binding a party, as a call names it, to an identity in a scheme (spec 8.3, v0.3.34). Signed by role binder.",
     ["subject", "identity"], {"subject": {"type": "string", "minLength": 1},
     "identity": {"type": "object", "additionalProperties": False, "required": ["scheme", "value"], "properties": {"scheme": {"type": "string", "minLength": 1}, "value": {"type": "string", "minLength": 1}}},
@@ -400,7 +404,7 @@ schemas["packet"] = obj("packet", "A packet of AMEP objects submitted for evalua
     "approvals": arr("approval"), "revocations": arr("revocation"), "statuses": arr("status"), "findings": arr("finding"),
     "decisions": arr("decision"), "call_statements": arr("call_statement"), "forwardings": arr("forwarding"), "checkpoints": arr("checkpoint"), "inclusions": arr("inclusion"),
     "timestamps": arr("timestamp"), "beacons": arr("beacon"), "witnessings": arr("witnessing"), "bindings": arr("binding"),
-    "closures": arr("closure"), "states": arr("state"), "segments": arr("segment"), "issuance_policies": arr("issuance_policy"), "reviews": arr("review"), "pinned_adapters": {"type": "object", "additionalProperties": {"oneOf": [{"type": "string"}, {
+    "closures": arr("closure"), "states": arr("state"), "segments": arr("segment"), "issuance_policies": arr("issuance_policy"), "reviews": arr("review"), "attenuations": arr("attenuation"), "pinned_adapters": {"type": "object", "additionalProperties": {"oneOf": [{"type": "string"}, {
         "description": "A pin object (spec 5.7.1, v0.3.55; AMEP 0.3 only): when the check was made, by whom, how long it may be relied on, and whether the version in use must be confirmed by another operator.",
         "type": "object", "required": ["version", "checked_at"], "additionalProperties": False, "patternProperties": {"^x-|[.]": {}},
         "properties": {"version": {"type": "string", "minLength": 1}, "checked_at": {"$ref": C + "time"},
