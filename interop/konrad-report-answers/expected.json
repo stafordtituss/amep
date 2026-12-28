@@ -1,0 +1,247 @@
+{
+ "_status": "Expected results first. Every case below is fixed before any spec text changes. No case changes what either reference package returns: each pins a reading both packages already take and the text did not state.",
+ "_source": "Konrad Gruszka, run 4 of his Python verifier written from the spec at f37b45ce03908ee0f1cc58284c5f44d80f8b54eb (890/933 on all checks of spec 15.2, 901/933 on outcome and invariant).",
+ "_today": "main b8a4c7bb (71dcf17 and #292), both reference packages",
+ "cases": [
+  {
+   "id": "K1",
+   "question": "1",
+   "vector": "must-reject/checkpoint-citation--the-call-cites-the-checkpoint-by-a-digest-without-the-log-s-proof.json",
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "checkpoint",
+      "ref": "m-1"
+     }
+    ]
+   },
+   "today": {
+    "python": {
+     "outcome": "unresolved",
+     "invariant": "I7",
+     "basis": null,
+     "gaps": [
+      {
+       "need": "checkpoint",
+       "ref": "m-1"
+      }
+     ]
+    },
+    "javascript": {
+     "outcome": "unresolved",
+     "invariant": "I7",
+     "basis": null,
+     "gaps": [
+      {
+       "need": "checkpoint",
+       "ref": "m-1"
+      }
+     ]
+    }
+   },
+   "why": "Spec 12.3 (new single definition) and 5.12.7: a citation is SHA-256 of the checkpoint's canonical form without cosignatures, the log's proof kept. A digest that drops the proof too, the reading 5.12.11 and the witnessing schema gave until now, cites nothing: the call cites no witnessed checkpoint, unresolved (I7), need checkpoint."
+  },
+  {
+   "id": "K2",
+   "question": "2",
+   "vector": "must-reject/checkpoint-signing-input--the-log-s-proof-also-signs-the-checkpoint-s-cosignatures.json",
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "checkpoint",
+      "ref": "m-1"
+     }
+    ]
+   },
+   "today": {
+    "python": {
+     "outcome": "unresolved",
+     "invariant": "I7",
+     "basis": null,
+     "gaps": [
+      {
+       "need": "checkpoint",
+       "ref": "m-1"
+      }
+     ]
+    },
+    "javascript": {
+     "outcome": "unresolved",
+     "invariant": "I7",
+     "basis": null,
+     "gaps": [
+      {
+       "need": "checkpoint",
+       "ref": "m-1"
+      }
+     ]
+    }
+   },
+   "why": "Spec 12.2 (new): the signing input removes proof and, on a checkpoint, cosignatures. A log proof made over the cosignatures too is not the log's signature of the checkpoint, so the cited checkpoint is not admitted: unresolved (I7), need checkpoint."
+  },
+  {
+   "id": "K3",
+   "question": "4",
+   "vector": "positive/number-literal--0-1-in-a-signed-member--the-shortest-form-of-its-double.json",
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "today": {
+    "python": {
+     "outcome": "preserved",
+     "invariant": "-",
+     "basis": null,
+     "gaps": []
+    },
+    "javascript": {
+     "outcome": "preserved",
+     "invariant": "-",
+     "basis": null,
+     "gaps": []
+    }
+   },
+   "why": "Spec 12.1 (new wording): a non-integer literal is refused only where its exact decimal value differs from that of the RFC 8785 form of the double it parses to. 0.1 is that form, so it is kept, though 0.1 is not exactly a binary double."
+  },
+  {
+   "id": "K4",
+   "question": "4",
+   "vector": "positive/number-literal--1-50-in-a-signed-member-signed-as-1-5.json",
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "today": {
+    "python": {
+     "outcome": "preserved",
+     "invariant": "-",
+     "basis": null,
+     "gaps": []
+    },
+    "javascript": {
+     "outcome": "preserved",
+     "invariant": "-",
+     "basis": null,
+     "gaps": []
+    }
+   },
+   "why": "Spec 12.1: 1.50 and 1.5 have one exact decimal value, so the literal is kept, and the signature over 1.5 verifies."
+  },
+  {
+   "id": "K5",
+   "question": "4",
+   "vector": "must-reject/number-literal--1200-0000000000000001-in-a-signed-member-signed-as-1200.json",
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "well_formed_packet",
+      "ref": "-"
+     }
+    ]
+   },
+   "today": {
+    "python": {
+     "outcome": "unresolved",
+     "invariant": "I7",
+     "basis": null,
+     "gaps": [
+      {
+       "need": "well_formed_packet",
+       "ref": "-"
+      }
+     ]
+    },
+    "javascript": {
+     "outcome": "unresolved",
+     "invariant": "I7",
+     "basis": null,
+     "gaps": [
+      {
+       "need": "well_formed_packet",
+       "ref": "-"
+      }
+     ]
+    }
+   },
+   "why": "Spec 12.1: 1200.0000000000000001 parses to the double 1200, whose RFC 8785 form is 1200, a different decimal value. The text is malformed: unresolved (I7), need well_formed_packet, ref '-'. Without the rule the signature over 1200 verifies and the packet reads preserved."
+  },
+  {
+   "id": "K6",
+   "question": "B(e)",
+   "vector": "must-reject/approval-withdrawal--an-x--member-inside-an-approval-s-revocation-member.json",
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "approval",
+      "ref": "ap-1"
+     }
+    ]
+   },
+   "today": {
+    "python": {
+     "outcome": "unresolved",
+     "invariant": "I7",
+     "basis": null,
+     "gaps": [
+      {
+       "need": "approval",
+       "ref": "ap-1"
+      }
+     ]
+    },
+    "javascript": {
+     "outcome": "unresolved",
+     "invariant": "I7",
+     "basis": null,
+     "gaps": [
+      {
+       "need": "approval",
+       "ref": "ap-1"
+      }
+     ]
+    }
+   },
+   "why": "Spec 5.2 and 5.10 (new wording): the unknown-member rule is for a record's own members. An approval's revocation member has a fixed form, {log?, by?, max_lag?, trust_post_view?}, and any other member inside it, x- included, makes the approval malformed: unresolved (I7), need approval."
+  }
+ ],
+ "readings_pinned_by_existing_vectors": [
+  {
+   "question": "6",
+   "vector": "must-reject/time--the-actor-s-receipt-signed-by-a-key-whose-compromise-is-recorded-before-it.json",
+   "reading": "Spec 10.2 steps 11 to 14, now written out: each receipt is checked in canonical order, its signature and key status (12.4) first, then its independence, then liveness at its time. e-0 comes before e-1 and is refused at step 11, so no order is ever decided and the result has no basis. Unchanged."
+  },
+  {
+   "question": "B(a)",
+   "vector": "positive/approval-withdrawal--by-a-key-with-no-standing-over-the-approval.json",
+   "reading": "Spec 5.10.2 rule 1, now explicit: a controller on the approval's own key is something stated, so standing is decided; the withdrawing key names no controller and no by names it, so the withdrawal has no standing. Unchanged."
+  },
+  {
+   "question": "B(b)",
+   "vector": "positive/time--the-call-stamped-before-a-revocation-made-after-a-later-beacon-round--inside-the-grant.json",
+   "reading": "Spec 5.12.8, now explicit: supplier_honest names the key's operator, or the key id where its key-set entry names none. Unchanged."
+  },
+  {
+   "question": "B(c)",
+   "vector": "must-reject/time--the-call-stamped--the-revocation-with-no-beacon-round.json and must-reject/time--anchored-on-both-sides--overlapping.json",
+   "reading": "Spec 5.12.8, now explicit: an unresolved (I6) result on intervals carries a basis, the labels of every bound its ordering gap names (the *_by members that are not null). Unchanged."
+  },
+  {
+   "question": "B(d)",
+   "vector": "must-reject/revocation-log--revoked-after-the-checkpoint-the-effect-cited--which-alone-does-not-show-the-effect-came-first.json and must-reject/approval-withdrawal--logged-after-the-checkpoint-the-effect-cited--which-alone-does-not-show-the-effect-came-first.json",
+   "reading": "Spec 5.12.7, now explicit: log_range is [the pre size, the post size or null]; ref is the revoked node for a grant (as every I6 gap) and the withdrawal for an approval (as every withdrawal-ordering gap). Unchanged."
+  },
+  {
+   "question": "B(f)",
+   "vector": "must-reject/carried-withdrawal--a-malformed-entry-in-verifier-state.json",
+   "reading": "Spec 10.7, now explicit: an approvals_withdrawn entry without ref is malformed state, so every result is unresolved (I7), need well_formed_packet, ref '-'. Unchanged."
+  }
+ ]
+}
