@@ -210,6 +210,55 @@
     }
    },
    "why": "Spec 5.2 and 5.10 (new wording): the unknown-member rule is for a record's own members. An approval's revocation member has a fixed form, {log?, by?, max_lag?, trust_post_view?}, and any other member inside it, x- included, makes the approval malformed: unresolved (I7), need approval."
+  },
+  {
+   "id": "K7",
+   "question": "6",
+   "vector": "must-reject/time--the-actor-s-receipt-signed-by-a-key-whose-compromise-is-recorded-before-it--its-id-sorting-after-the-other-receipt.json",
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "basis": null,
+    "with_notice": null,
+    "gaps": [
+     {
+      "need": "receipt_signature",
+      "ref": "e-9",
+      "cause": "key_status"
+     }
+    ]
+   },
+   "today": {
+    "python": {
+     "outcome": "unresolved",
+     "invariant": "I7",
+     "basis": [
+      "supplier_honest:op:authority-t.example"
+     ],
+     "gaps": [
+      {
+       "need": "witnessed_time",
+       "ref": "m-1",
+       "supplier": "op:authority-t.example"
+      }
+     ]
+    },
+    "javascript": {
+     "outcome": "unresolved",
+     "invariant": "I7",
+     "basis": [
+      "supplier_honest:op:authority-t.example"
+     ],
+     "gaps": [
+      {
+       "need": "witnessed_time",
+       "ref": "m-1",
+       "supplier": "op:authority-t.example"
+      }
+     ]
+    }
+   },
+   "why": "Spec 10.2 step 11 (v0.3.61): every receipt of the call is verified, key status included, before any is judged. The same packet as the existing vector with the refused receipt renamed e-0 to e-9, so it sorts after the revoker's observer e-1. Today the observer's order on the revoker's own time is held first and decides (need witnessed_time, basis supplier_honest); expected: the refused receipt decides under either name, as in the existing vector, whose gap is now pinned too. This is the one case here that changes what both packages return; across the three default suites no other verdict member changes."
   }
  ],
  "readings_pinned_by_existing_vectors": [
@@ -243,5 +292,6 @@
    "vector": "must-reject/carried-withdrawal--a-malformed-entry-in-verifier-state.json",
    "reading": "Spec 10.7, now explicit: an approvals_withdrawn entry without ref is malformed state, so every result is unresolved (I7), need well_formed_packet, ref '-'. Unchanged."
   }
- ]
+ ],
+ "_status_amended": "K7 was added after the first commit (de3256a5), before the change it pins: question 6 turned out to be a gap in both packages, where a reading turned on a receipt's id."
 }
