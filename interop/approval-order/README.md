@@ -17,6 +17,8 @@ The fix is opt-in. A grant asks for it with a claim member, `approval_order: "wi
 - **O3.** `approval_order` in an unversioned packet, or with a value other than `"witnessed"`: `unresolved` (I7), need `well_formed_evidence`.
 - **O4.** A timestamp may omit `accuracy` (5.12.8). Then the accuracy the key set declares for that time-stamping key applies; with neither, the timestamp bounds nothing. Under O1 that gives `unresolved` (I7), need `proof_of_existence`, cause `accuracy_unknown` (O18), and a key that declares an accuracy is enough (O19). This is Michael Barbosa's note on the list: DEUSPROOF's `check.py` compares the two times with no margin, and the token states no accuracy. Today a timestamp without `accuracy` is malformed, so both read `well_formed_packet`.
 
+- **O6.** The cause says which way the evidence fell short. `accuracy_unknown` first (O4). Then `sealed_late`: an independent seal of the complete signed approval, with a bound, but none before the call's earliest time (O03, O04, O09). That only shows nothing proves the approval came first, not that it came late. Then `wrong_object`: an independent seal in time, but of the approval's unsigned body (O07). Otherwise `approval_order` (O06, O08). Kai Karlstrom, Michael Barbosa and Xinghua Zhao all asked for this, since O04 and O07 gave the same need, cause and reason. The outcome and need don't change.
+
 Muntaser's key-retired pair (O13, O14) reads the same with or without O: an approver key retired after the call needs proof the approval existed before the end (12.4.1), and only a seal of the complete approval gives it.
 
 O14's gap has no `cause`, and O04's and O07's have `approval_order`, because they're two rules. O14 fails 12.4.1: its key's interval ends, and nothing shows the signed approval existed before the end. 12.4.1 is checked first, so its gap, which carries no cause, is the one reported. O04 and O07 are under a key whose interval never ends, so only 5.10.5 decides them. So a `proof_of_existence` gap on an approval with no cause is the key's lifecycle, and one with `approval_order` or `accuracy_unknown` is the order rule. Xinghua Zhao pointed out the difference, reading the ten cases with Muntaser's four fields.
@@ -29,13 +31,13 @@ O14's gap has no `cause`, and O04's and O07's have `approval_order`, because the
 |---|---|---|---|
 | O01 | sealed by an independent TSA well before the call | unresolved (I7), `verifier_support` | preserved |
 | O02 | the seal's upper bound one second before the call | unresolved (I7), `verifier_support` | preserved |
-| O03 | the seal's upper bound at the instant of the call | unresolved (I7), `verifier_support` | unresolved (I7), `proof_of_existence`, `approval_order` |
-| O04 | the call between `issued_at` and the seal (Kai) | unresolved (I7), `verifier_support` | unresolved (I7), `proof_of_existence`, `approval_order` |
+| O03 | the seal's upper bound at the instant of the call | unresolved (I7), `verifier_support` | unresolved (I7), `proof_of_existence`, `sealed_late` |
+| O04 | the call between `issued_at` and the seal (Kai) | unresolved (I7), `verifier_support` | unresolved (I7), `proof_of_existence`, `sealed_late` |
 | O05 | the same, where the grant doesn't ask for it | preserved | preserved |
 | O06 | no seal, no server record | unresolved (I7), `verifier_support` | unresolved (I7), `proof_of_existence`, `approval_order` |
-| O07 | a seal over the unsigned body only (Muntaser) | unresolved (I7), `verifier_support` | unresolved (I7), `proof_of_existence`, `approval_order` |
+| O07 | a seal over the unsigned body only (Muntaser) | unresolved (I7), `verifier_support` | unresolved (I7), `proof_of_existence`, `wrong_object` |
 | O08 | a seal from a TSA of the approver's operator | unresolved (I7), `verifier_support` | unresolved (I7), `proof_of_existence`, `approval_order` |
-| O09 | the seal before the host's time, after the server's | unresolved (I7), `verifier_support` | unresolved (I7), `proof_of_existence`, `approval_order` |
+| O09 | the seal before the host's time, after the server's | unresolved (I7), `verifier_support` | unresolved (I7), `proof_of_existence`, `sealed_late` |
 | O10 | the server's statement records the approval's digest | unresolved (I7), `verifier_support` | preserved |
 | O11 | the server's statement records another approval's digest | unresolved (I7), `verifier_support` | unresolved (I7), `approval` |
 | O12 | the same, where the grant doesn't ask for the order | preserved | unresolved (I7), `approval` |

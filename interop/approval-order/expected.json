@@ -13,7 +13,8 @@
   "O3": "approval_order in an unversioned packet, or with any value other than \"witnessed\": unresolved (I7), need well_formed_evidence.",
   "K": "issued_at and nbf are compared with each effect's time too, on the approver's and the receipt's keys, with the clock bound of 5.12.2 as for expiry (v0.3.42): clearly before is violated (I8), blamed on the agent; within the bound, unresolved (I8), need ordering.",
   "O4": "A timestamp (5.12.8) may omit accuracy. Then the accuracy the key set declares for that time-stamping key applies; with neither, the timestamp bounds nothing (it can't place the digest before any time). Under O1, where the only seal that could count states no accuracy and its key declares none, and no server record counts: unresolved (I7), need proof_of_existence, cause accuracy_unknown. Michael Barbosa's note on the list: DEUSPROOF's check.py compares the two times with no margin, and the token states no accuracy.",
-  "O5": "A result whose evaluation relied on an approval, in an AMEP 0.3 packet, whose key's interval ends (exp, revoked_at or suspect_from in the key set) carries key_end: {key, reason, at}. at is the end, the earliest of the three; reason is which field gives it: suspect_from compromised, revoked_at retired, exp expired (on a tie, compromised, then retired, then expired). Absent where the approval's key has no end. Additive: no outcome, invariant, blame or gap changes. From Xinghua Zhao's point that two receivers can both print preserved on O13 for different reasons: the reading now names the key's end it relied on. today for O13, O13b, O13c and O13r is the reading before key_end (8608f15)."
+  "O5": "A result whose evaluation relied on an approval, in an AMEP 0.3 packet, whose key's interval ends (exp, revoked_at or suspect_from in the key set) carries key_end: {key, reason, at}. at is the end, the earliest of the three; reason is which field gives it: suspect_from compromised, revoked_at retired, exp expired (on a tie, compromised, then retired, then expired). Absent where the approval's key has no end. Additive: no outcome, invariant, blame or gap changes. From Xinghua Zhao's point that two receivers can both print preserved on O13 for different reasons: the reading now names the key's end it relied on. today for O13, O13b, O13c and O13r is the reading before key_end (8608f15).",
+  "O6": "Under O1, the gap's cause says which way the evidence fell short, so two receivers who agree on the outcome can't disagree on the reason unseen. accuracy_unknown first, as in O4. Then sealed_late: an independent seal of the complete signed approval exists with a bound, but none is before the call's earliest time (O03, O04, O09). It shows only that nothing proves the approval came first, not that it came after the call. Then wrong_object: an independent seal before the call's earliest time covers the approval's unsigned body, not the signed approval (O07, Muntaser Syed's control). Otherwise approval_order, as before (O06 no seal, O08 a seal from the approver's own operator). need proof_of_existence, the outcome and the invariant don't change. Asked for by Kai Karlstrom, Michael Barbosa and Xinghua Zhao: O04 (the right object, sealed too late) and O07 (the wrong object, sealed in time) returned the same need, cause and reason."
  },
  "cases": [
   {
@@ -97,7 +98,7 @@
      {
       "need": "proof_of_existence",
       "ref": "ap-1",
-      "cause": "approval_order"
+      "cause": "sealed_late"
      }
     ]
    }
@@ -135,7 +136,7 @@
      {
       "need": "proof_of_existence",
       "ref": "ap-1",
-      "cause": "approval_order"
+      "cause": "sealed_late"
      }
     ]
    }
@@ -229,7 +230,7 @@
      {
       "need": "proof_of_existence",
       "ref": "ap-1",
-      "cause": "approval_order"
+      "cause": "wrong_object"
      }
     ]
    }
@@ -305,7 +306,7 @@
      {
       "need": "proof_of_existence",
       "ref": "ap-1",
-      "cause": "approval_order"
+      "cause": "sealed_late"
      }
     ]
    }
