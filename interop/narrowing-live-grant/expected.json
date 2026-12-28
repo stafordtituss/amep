@@ -1,0 +1,384 @@
+{
+ "_status": "EXPECTED RESULTS FIRST, then implemented in suite v0.3.53. The expected readings were committed before any spec or verifier change.",
+ "_source": "Jon Odalen (Weaveframe), in a LinkedIn exchange with the maintainer: the issuer sets a window or limit and signs it into the grant; a controller later cuts the limit by email and the grant isn't reissued; the signed limit stays valid, and a call inside it still comes back preserved. Spec Appendix E.15 ('Narrowing a live hop (attenuation)') lists this as open: today the only way is to revoke and reissue (5.12.10), at the cost of reissuing every hop below.",
+ "_today": "today is what both reference packages (packages/python and packages/js) return at v0.3.52 (916dd28) for the packet each vector holds; they agree on all 16. An attenuation is not a record AMEP defines today, so every packet reads as if it weren't there.",
+ "_setup": "org:acme's mandate m-1 (signed by a-issuer-acme, controller org:acme) allows invoice.pay on vendor:*, ceiling financial, 1000.00 EUR per call. The call (a-host) pays 800.00 EUR at 10, and the bank's key records it at 11. The controller's key a-controller-acme (controller org:acme, so with standing to revoke m-1, 5.12.5) signs the cut: an attenuation of m-1 at 5, to 500.00 EUR per call. Every key states clock_skew 0, except a-controller-acme-skewed (3 s, another operator).",
+ "_rules": {
+  "A1": "An attenuation (kind attenuation, packet member attenuations) names a hop (target), a time t and claims, signed by a key with role issuer that has standing to revoke the hop (5.12.5). Its claims are a claim set ⊑ the hop's (7.1), with no risk budget and no period limit (E.15: what was already spent has no defined accounting under a cut).",
+  "A2": "In an AMEP 0.3 packet, an action (the call, or an effect) that falls outside an attenuation's claims is judged as if the hop were revoked at the attenuation's time, with everything that orders a revocation: the two clocks (5.12.2), time evidence (5.12.8), the hop's window (5.12.1), named time bounds (5.12.11). Clearly after it: violated (I6), blamed as for a revocation (the agent for the call, the server for an effect after a call before it). Within the bound: unresolved (I6), need ordering. Before it, or inside the attenuation's claims: unaffected. An attenuation of a hop narrows every hop below it, which is never reissued (the chain's meet, 7.3).",
+  "A3": "An attenuation that isn't ⊑ the hop's claims, or sets a budget or a period limit, is malformed: unresolved (I7), need well_formed_evidence, ref the attenuation. One that doesn't verify, where the call or an effect falls outside it: unresolved (I7), need revocation_signature. One without standing is listed in ignored, cause no_standing, and changes nothing. One of a hop that names a revocation log is not yet ordered by it: unresolved (I6), need ordering.",
+  "A4": "A status (5.12) may list attenuations, the digests of every attenuation of its target as of its as_of. A status that lists one the packet doesn't carry: unresolved (I7), need attenuation. So a grant that names status_ref can't have a cut hidden from the packet, as long as the status is fresh (rule 3).",
+  "A5": "A cut nobody signed (an email, a phone call) is invisible to any after-the-fact verifier. That is the job of a live check that reads the authority in force at the moment of the call, such as Weaveframe's real-time approach; AMEP can only check what was signed."
+ },
+ "cases": [
+  {
+   "id": "A01",
+   "vector": "attenuation--a-limit-cut-by-email-and-never-signed--jon-odalen",
+   "what": "a limit cut by email and never signed (Jon Odalen)",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "today_before": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-"
+   }
+  },
+  {
+   "id": "A02",
+   "vector": "attenuation--the-cut-signed-as-an-attenuation-before-the-call--jon-odalen",
+   "what": "the cut signed as an attenuation before the call (Jon Odalen)",
+   "today": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "agent"
+   },
+   "today_before": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "agent"
+   }
+  },
+  {
+   "id": "A03",
+   "vector": "attenuation--the-cut-signed-after-the-effect",
+   "what": "the cut signed after the effect",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "today_before": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-"
+   }
+  },
+  {
+   "id": "A04",
+   "vector": "attenuation--the-cut-within-the-clocks--bound-of-the-call",
+   "what": "the cut within the clocks' bound of the call",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I6",
+    "gaps": [
+     {
+      "need": "ordering",
+      "ref": "m-1",
+      "bound": 3,
+      "basis": "declared",
+      "bounds": [
+       {
+        "key": "a-controller-acme-skewed",
+        "operator": "op:acme-finance.example",
+        "bound": 3,
+        "basis": "declared"
+       },
+       {
+        "key": "a-host",
+        "operator": "op:agent.example",
+        "bound": 0,
+        "basis": "declared"
+       }
+      ],
+      "apparent_order": "after",
+      "margin": 1
+     }
+    ]
+   },
+   "today_before": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I6",
+    "need": "ordering"
+   }
+  },
+  {
+   "id": "A05",
+   "vector": "attenuation--a-cut-the-call-stays-within",
+   "what": "a cut the call stays within",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "today_before": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-"
+   }
+  },
+  {
+   "id": "A06",
+   "vector": "attenuation--the-resources-cut-to-exclude-the-call-s",
+   "what": "the resources cut to exclude the call's",
+   "today": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "agent"
+   },
+   "today_before": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "agent"
+   }
+  },
+  {
+   "id": "A07",
+   "vector": "attenuation--an-attenuation-that-would-widen-the-limit",
+   "what": "an attenuation that would widen the limit",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "well_formed_evidence",
+      "ref": "at-1"
+     }
+    ]
+   },
+   "today_before": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "well_formed_evidence",
+      "ref": "at-1"
+     }
+    ]
+   }
+  },
+  {
+   "id": "A08",
+   "vector": "attenuation--a-delegation-below-inherits-the-root-s-cut--without-being-reissued",
+   "what": "a delegation below inherits the root's cut, without being reissued",
+   "today": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "agent"
+   },
+   "today_before": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "agent"
+   }
+  },
+  {
+   "id": "A09",
+   "vector": "attenuation--the-grant-names-a-status-source--and-the-only-status-predates-the-call--jon-odalen",
+   "what": "the grant names a status source, and the only status predates the call (Jon Odalen)",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "revocation_status",
+      "ref": "m-1"
+     }
+    ]
+   },
+   "today_before": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "revocation_status",
+      "ref": "m-1"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "need": "revocation_status"
+   }
+  },
+  {
+   "id": "A10",
+   "vector": "attenuation--a-fresh-status-lists-an-attenuation-the-packet-doesn-t-carry",
+   "what": "a fresh status lists an attenuation the packet doesn't carry",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "attenuation",
+      "ref": "m-1"
+     }
+    ]
+   },
+   "today_before": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "attenuation",
+      "ref": "m-1"
+     }
+    ]
+   }
+  },
+  {
+   "id": "A11",
+   "vector": "attenuation--a-fresh-status-lists-the-attenuation--and-the-packet-carries-it",
+   "what": "a fresh status lists the attenuation, and the packet carries it",
+   "today": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "agent"
+   },
+   "today_before": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "agent"
+   }
+  },
+  {
+   "id": "A12",
+   "vector": "attenuation--by-a-key-with-no-standing-over-the-grant",
+   "what": "by a key with no standing over the grant",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "today_before": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-"
+   }
+  },
+  {
+   "id": "A13",
+   "vector": "attenuation--an-attenuation-that-does-not-verify--which-the-call-falls-outside",
+   "what": "an attenuation that does not verify, which the call falls outside",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "revocation_signature",
+      "ref": "at-1",
+      "cause": "invalid"
+     }
+    ]
+   },
+   "today_before": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "need": "revocation_signature"
+   }
+  },
+  {
+   "id": "A14",
+   "vector": "attenuation--an-attenuation-in-an-unversioned-packet",
+   "what": "an attenuation in an unversioned packet",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "today_before": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-"
+   }
+  },
+  {
+   "id": "A15",
+   "vector": "attenuation--an-attenuation-with-a-per-period-limit",
+   "what": "an attenuation with a per-period limit",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "well_formed_evidence",
+      "ref": "at-1"
+     }
+    ]
+   },
+   "today_before": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "well_formed_evidence",
+      "ref": "at-1"
+     }
+    ]
+   }
+  },
+  {
+   "id": "A16",
+   "vector": "attenuation--the-cut-between-the-call-and-its-effect",
+   "what": "the cut between the call and its effect",
+   "today": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "server"
+   },
+   "today_before": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "server"
+   }
+  }
+ ],
+ "_counts": {
+  "cases": 16,
+  "differ_from_today": 0
+ },
+ "_implemented": "Implemented in suite v0.3.53 (spec 5.12.13). today is now what both reference packages return at v0.3.53, and today_before what they returned before, as committed first."
+}

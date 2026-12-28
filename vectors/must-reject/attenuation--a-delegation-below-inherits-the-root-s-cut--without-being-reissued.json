@@ -1,0 +1,162 @@
+{
+ "name": "attenuation: a delegation below inherits the root's cut, without being reissued",
+ "expect": {
+  "outcome": "violated",
+  "invariant": "I6",
+  "blame": "agent"
+ },
+ "packet": {
+  "amep_version": "0.3",
+  "mandates": [
+   {
+    "id": "m-1",
+    "kind": "mandate",
+    "principal": "org:acme",
+    "claims": {
+     "actions": [
+      "invoice.pay"
+     ],
+     "resources": [
+      "vendor:*"
+     ],
+     "ceiling": "financial",
+     "exp": 100,
+     "limits": [
+      {
+       "unit": "iso4217:EUR",
+       "per_call": "1000.00"
+      }
+     ]
+    },
+    "proof": {
+     "kid": "a-issuer-acme",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "b24e4e1db1bb10fbfcbbbec7b01771b72d7a0e8d08d28fe7c70b87c69b65c74e7ba48925dc02a0614abfbc63b44419c4cf4158e199797363179f0c6207519f07"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "bank_pay",
+    "version": "v1",
+    "proof": {
+     "kid": "a-host",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "5d74b9e1652139bcdc96189e9380f9fb6991548b1901771874f59c3434c3972870f71df607429d80706a86a701bbfb195b3d3fdf1fbeda4a5a550ae54f1b440e"
+    }
+   }
+  ],
+  "delegations": [
+   {
+    "id": "d-1",
+    "kind": "delegation",
+    "parent": "m-1",
+    "claims": {
+     "actions": [
+      "invoice.pay"
+     ],
+     "resources": [
+      "vendor:*"
+     ],
+     "ceiling": "financial",
+     "exp": 100,
+     "limits": [
+      {
+       "unit": "iso4217:EUR",
+       "per_call": "1000.00"
+      }
+     ]
+    },
+    "proof": {
+     "kid": "a-issuer-acme",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "d0e5b46a728f122b424bfb0755c3ea71c9c685afab1be8ad90dd5bdbc4963a5abd843b4f76ad66a300ec46f4970afa6ba1eb76709ad48984a860044777737008"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "d-1",
+    "interpretation_ref": "a-1",
+    "t": 10,
+    "actor": "agent:payables",
+    "declared": {
+     "action": "invoice.pay",
+     "resource": "vendor:supplies.example/inv-7",
+     "effect": "financial"
+    },
+    "proof": {
+     "kid": "a-host",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "86fa30cbf512cce18d439957fdfdda7e5f18fd15443e744b8e5d390a57dd91d45db04926d05194b56ee325f69d1f8151349ff5e018eceb87a50aab0103e29600"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-1",
+    "kind": "effect",
+    "invocation": "i-1",
+    "observed_by": "bank:eu.example",
+    "assurance": "L2",
+    "invocation_digest": "d368ae414c44b7d0487d854236b027bbd481b35ba0c35edcda2153bc238b0f7c",
+    "executed": {
+     "action": "invoice.pay",
+     "resource": "vendor:supplies.example/inv-7",
+     "effect": "financial",
+     "t": 11,
+     "value": {
+      "unit": "iso4217:EUR",
+      "amount": "800.00"
+     }
+    },
+    "proof": {
+     "kid": "a-bank",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "1f01ca1f32c7603e9f3a11da07e15cb257ec09efcaffbe5f1d117c243014fd0ee3e14abfed40c9482c88ccc086ede538d3e539b291de1d99921a902adf3f5207"
+    }
+   }
+  ],
+  "attenuations": [
+   {
+    "id": "at-1",
+    "kind": "attenuation",
+    "target": "m-1",
+    "t": 5,
+    "claims": {
+     "actions": [
+      "invoice.pay"
+     ],
+     "resources": [
+      "vendor:*"
+     ],
+     "ceiling": "financial",
+     "exp": 100,
+     "limits": [
+      {
+       "unit": "iso4217:EUR",
+       "per_call": "500.00"
+      }
+     ]
+    },
+    "reason": "limit cut by the controller",
+    "proof": {
+     "kid": "a-controller-acme",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "6953277bc5df3b4dc56641828c70608af15146cd9cb3ca2197f9a99f108d77632505915b6fea0c5dabedcfce55916da8ebe2bbf8f4e7051e3306676ba46dcc09"
+    }
+   }
+  ]
+ }
+}
