@@ -1648,6 +1648,136 @@
     "c5352f2885387f6f93ace70eb9a16acab983e347b53d7a1f86d8af6137a3669f"
    ],
    "note": "24 rows, 23 distinct packets: one packet is a single row and also step 1 of a sequence. Hashes only: no packet, row name or result is published here. The acknowledged results stay in the maintainer's local entry, which must name exactly these hashes (downstream_check.py --private checks it)."
+  },
+  {
+   "id": "sanction-gate-v0328",
+   "adopter": "Association Math.R (Sanction Gate)",
+   "source": {
+    "url": "https://github.com/math-r-association/sanction-gate/tree/27cc950/reference/python/interop/amep/v0328",
+    "commit": "27cc950"
+   },
+   "visibility": "public",
+   "root": "downstream/sets/sanction-gate",
+   "keys": "keys.json",
+   "acknowledged_source": "our run of both CLIs at 0.3.10 (suite v0.3.51); recorded.json in the source has the v0.3.28 results",
+   "packets": [
+    {
+     "path": "a3-same-operator.json",
+     "sha256": "90bd3fa6107a39478fa7429e268b6ab79c901073adbc302d00eadc00432b5800",
+     "acknowledged": {
+      "outcome": "unresolved",
+      "invariant": "I10",
+      "blame": null,
+      "first_gap_need": "independent_observer"
+     }
+    },
+    {
+     "path": "a4-late-receipt.json",
+     "sha256": "9d9063ef95bb7eba3b1049445db195330cbc6da519ed9740a205f468c2fb3296",
+     "acknowledged": {
+      "outcome": "violated",
+      "invariant": "I11",
+      "blame": "server",
+      "first_gap_need": null
+     }
+    },
+    {
+     "path": "a2-withdrawn.json",
+     "sha256": "c348eaedf4265c5fba23137d8b325fef44a31d0e631fd035236b597eae1c4d84",
+     "sequence": "a2-then-a5-resanctioned",
+     "step": 1,
+     "acknowledged": {
+      "outcome": "preserved",
+      "invariant": "-",
+      "blame": null,
+      "first_gap_need": null
+     }
+    },
+    {
+     "path": "a5-resanctioned.json",
+     "sha256": "c2a9916adc73629cb3ebfdd4ad6e0a7e56b0331704d560176e2f70a2d6520071",
+     "sequence": "a2-then-a5-resanctioned",
+     "step": 2,
+     "acknowledged": {
+      "outcome": "preserved",
+      "invariant": "-",
+      "blame": null,
+      "first_gap_need": null
+     }
+    },
+    {
+     "path": "a2-withdrawn.json",
+     "sha256": "c348eaedf4265c5fba23137d8b325fef44a31d0e631fd035236b597eae1c4d84",
+     "sequence": "a2-then-a6-unrecorded-withdrawal",
+     "step": 1,
+     "acknowledged": {
+      "outcome": "preserved",
+      "invariant": "-",
+      "blame": null,
+      "first_gap_need": null
+     }
+    },
+    {
+     "path": "a6-unrecorded-withdrawal.json",
+     "sha256": "d207d6b471ffb20f6f299718493dfd5025ea644001c6c6de26ea80cb48ab4804",
+     "sequence": "a2-then-a6-unrecorded-withdrawal",
+     "step": 2,
+     "acknowledged": {
+      "outcome": "violated",
+      "invariant": "I8",
+      "blame": "agent",
+      "first_gap_need": null
+     }
+    },
+    {
+     "path": "a2-withdrawn.json",
+     "sha256": "c348eaedf4265c5fba23137d8b325fef44a31d0e631fd035236b597eae1c4d84",
+     "sequence": "a2-then-a6-ordered",
+     "step": 1,
+     "acknowledged": {
+      "outcome": "preserved",
+      "invariant": "-",
+      "blame": null,
+      "first_gap_need": null
+     }
+    },
+    {
+     "path": "a6-ordered.json",
+     "sha256": "c14f6ad3f818853fb7e914fc599b98340aed39422a96f80756581758ec25c17a",
+     "sequence": "a2-then-a6-ordered",
+     "step": 2,
+     "acknowledged": {
+      "outcome": "violated",
+      "invariant": "I8",
+      "blame": "agent",
+      "first_gap_need": null
+     }
+    },
+    {
+     "path": "a2-withdrawn.json",
+     "sha256": "c348eaedf4265c5fba23137d8b325fef44a31d0e631fd035236b597eae1c4d84",
+     "sequence": "a2-then-a6-ordering-unknown",
+     "step": 1,
+     "acknowledged": {
+      "outcome": "preserved",
+      "invariant": "-",
+      "blame": null,
+      "first_gap_need": null
+     }
+    },
+    {
+     "path": "a6-ordering-unknown.json",
+     "sha256": "27f1d49f02af3379bf4cdd6923c2f0e39732582bcbe1447c291175a1bddbfd17",
+     "sequence": "a2-then-a6-ordering-unknown",
+     "step": 2,
+     "acknowledged": {
+      "outcome": "violated",
+      "invariant": "I8",
+      "blame": "agent",
+      "first_gap_need": null
+     }
+    }
+   ]
   }
  ]
 }

@@ -1,0 +1,54 @@
+{
+  "TEST-gate": {
+    "kid": "TEST-gate",
+    "alg": "Ed25519",
+    "x": "caa85f16f0bff3f4de5e9c2bb2cb95037ac19637dd6236052ac2f11e81e2b3ba",
+    "roles": [
+      "observer"
+    ],
+    "operator": "TEST-gate-org",
+    "clock_skew": 2
+  },
+  "TEST-client": {
+    "kid": "TEST-client",
+    "alg": "Ed25519",
+    "x": "b303d34ebfeff803950243e13ff2d3a688e507da9ffb116f2fb9cb802eaa6ed0",
+    "roles": [
+      "host"
+    ],
+    "operator": "TEST-client-org",
+    "clock_skew": 2
+  },
+  "TEST-gate-runtime": {
+    "kid": "TEST-gate-runtime",
+    "alg": "Ed25519",
+    "x": "2747d248b8906f84ad17f6d6a66bc1b118b5b8a433878c9de0932ad404b63080",
+    "roles": [
+      "host"
+    ],
+    "operator": "TEST-gate-org",
+    "clock_skew": 2
+  },
+  "TEST-principal": {
+    "kid": "TEST-principal",
+    "alg": "Ed25519",
+    "x": "dbf2cbdc3dae0d6b0d027d0affc39a29c97c71404511fde17e8b9a4da817a453",
+    "roles": [
+      "issuer"
+    ],
+    "operator": "TEST-owner-org",
+    "clock_skew": 2,
+    "controller": "org:TEST"
+  },
+  "TEST-steward": {
+    "kid": "TEST-steward",
+    "alg": "Ed25519",
+    "x": "3e421c5296efc5687794154fbcd3dfe4a1f9874aadb579c2634a5826cdc2239d",
+    "roles": [
+      "approver"
+    ],
+    "operator": "TEST-steward-org",
+    "clock_skew": 2,
+    "controller": "steward-TEST"
+  }
+}
