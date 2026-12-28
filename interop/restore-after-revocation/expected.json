@@ -121,6 +121,120 @@
     "invariant": "I7",
     "need": "well_formed_evidence"
    }
+  },
+  {
+   "case": "restore refused: the revocation's reason is compromise",
+   "round": "xinghua",
+   "today": {
+    "outcome": "preserved"
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "agent",
+    "cause": "compromise"
+   }
+  },
+  {
+   "case": "restore refused: another grant changed the target after the effect being undone",
+   "round": "xinghua",
+   "today": {
+    "outcome": "preserved"
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "agent",
+    "cause": "later_change"
+   }
+  },
+  {
+   "case": "restore refused: a second undo of an effect already put back",
+   "round": "xinghua",
+   "today": {
+    "outcome": "preserved"
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "agent",
+    "cause": "already_restored",
+    "of": "i-3; i-2 stays preserved"
+   }
+  },
+  {
+   "case": "restore refused: undoing an earlier change while a later one of its own on the target stands",
+   "round": "xinghua",
+   "today": {
+    "outcome": "preserved"
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "agent",
+    "cause": "out_of_order"
+   }
+  },
+  {
+   "case": "restore: undoing the later change first, then the earlier one",
+   "round": "xinghua",
+   "today": {
+    "outcome": "preserved"
+   },
+   "expected": {
+    "outcome": "preserved",
+    "basis_of_i-5": [
+     "restore:e-4"
+    ],
+    "basis_of_i-2": [
+     "restore:e-1"
+    ]
+   }
+  },
+  {
+   "case": "restore refused: one second past the window (window_expired)",
+   "round": "xinghua",
+   "today": {
+    "outcome": "violated",
+    "invariant": "I6"
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "agent",
+    "cause": "window_expired"
+   }
+  },
+  {
+   "case": "restore: a three-target plan, deadlines per target and for the plan, the third past its own",
+   "round": "xinghua",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "need": "well_formed_evidence"
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "agent",
+    "cause": "window_expired",
+    "of": "i-3 (db.ts, 20 s); i-2 (auth.ts, 30 s) and i-8 (session.ts, plan's 60 s) preserved"
+   }
+  },
+  {
+   "case": "restore: the rollback's place in the window rests only on the holder's own clock",
+   "round": "xinghua",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "need": "receipt"
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I6",
+    "need": "ordering"
+   }
   }
- ]
+ ],
+ "_update_xinghua": "EXPECTED RESULTS FIRST for the second round, from Xinghua Zhao's run of the rule (W3C public-agent-identity, 28 Dec 2026). 'today' is #288's head before this round (7a94dc7), where both packages agree. A restore that is one can still be refused: the revocation's reason is compromise, or the holder's key has suspect_from at or before the undo (compromise); another authority changed the target after the effect being undone (later_change); the effect was already put back (already_restored); a later change of the grant's own on the same target still stands (out_of_order). Each stays violated (I6), blamed as today, and the reason names the cause, as does a restore past its window (window_expired). restore may carry targets: [{resources, window}]; a target's deadline is the earlier of its own and the plan's. An undo whose only record of its time is the holder's own (no receipt from another party) is unresolved (I6), need ordering."
 }
