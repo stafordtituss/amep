@@ -93,7 +93,7 @@
     }
    },
    "review_kinds": {
-    "description": "For a key with role reviewer: the kinds of review it may give (spec 5.4.1, v0.3.55).",
+    "description": "For a key with role reviewer: the kinds of review it may give (spec 5.4.1, v0.3.56).",
     "type": "array",
     "items": {
      "type": "string",

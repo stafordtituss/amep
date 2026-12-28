@@ -1,6 +1,6 @@
 # approval_args: argument binding that fails closed in older verifiers (X)
 
-Expected results first, for suite v0.3.54. **Implemented in suite v0.3.54** (spec 5.10.6): both packages now return the expected reading for every case, and the vectors are in the core suite (`approval-args-bound--*`). The Today column below is the reading from before, kept in `expected.json` as `today_before`. `expected.json` has every case, with today's reading from both reference packages at v0.3.53 (81669cb), which agree on all 8, and the expected reading.
+Expected results first, for suite v0.3.55. **Implemented in suite v0.3.55** (spec 5.10.6): both packages now return the expected reading for every case, and the vectors are in the core suite (`approval-args-bound--*`). The Today column below is the reading from before, kept in `expected.json` as `today_before`. `expected.json` has every case, with today's reading from both reference packages at v0.3.53 (81669cb), which agree on all 8, and the expected reading.
 
 ## The gap
 
@@ -33,7 +33,7 @@ A grant without the member reads exactly as today (X08, and the S rows of `inter
 
 ## Sokos Lee's findings on #279 (expected results first)
 
-Sokos Lee ran X01 to X08 on both reference verifiers and found two gaps. First, `approval_unbound` returned before the approval's single use was recorded and before `max_total`, although 5.10.6 decides it after every check that decides `violated`. Second, an attenuation (5.12.13) accepted `approval_args` and then ignored it. The fix: the unbound check is held until the end, as a missing status is, so a violation the evidence shows still decides; and an attenuation that carries `approval_args` or `approval_order` is malformed, because it narrows what a hop authorizes, not how the hop's approvals are read. Tightening an approval rule mid-life would need its own ordering against the call, with an `unresolved` reading rather than a revocation's `violated`, which the attenuation model doesn't give; a reissue does it today. Leaving the members out of an attenuation can't drop the grant's, since the attenuation is met with the hop. Today is the v0.3.54 reading before the fix.
+Sokos Lee ran X01 to X08 on both reference verifiers and found two gaps. First, `approval_unbound` returned before the approval's single use was recorded and before `max_total`, although 5.10.6 decides it after every check that decides `violated`. Second, an attenuation (5.12.13) accepted `approval_args` and then ignored it. The fix: the unbound check is held until the end, as a missing status is, so a violation the evidence shows still decides; and an attenuation that carries `approval_args` or `approval_order` is malformed, because it narrows what a hop authorizes, not how the hop's approvals are read. Tightening an approval rule mid-life would need its own ordering against the call, with an `unresolved` reading rather than a revocation's `violated`, which the attenuation model doesn't give; a reissue does it today. Leaving the members out of an attenuation can't drop the grant's, since the attenuation is met with the hop. Today is the reading before the fix.
 
 | Case | What | Today | Expected |
 |---|---|---|---|

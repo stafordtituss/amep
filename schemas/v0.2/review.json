@@ -28,12 +28,12 @@
    "pattern": "^[0-9a-f]{64}$"
   },
   "review_kind": {
-   "description": "The kind of clearance this review gives, such as finance or legal (spec 5.4.1, v0.3.55).",
+   "description": "The kind of clearance this review gives, such as finance or legal (spec 5.4.1, v0.3.56).",
    "type": "string",
    "minLength": 1
   },
   "decision": {
-   "description": "approved (the default) or denied (spec 5.4.1, v0.3.55).",
+   "description": "approved (the default) or denied (spec 5.4.1, v0.3.56).",
    "enum": [
     "approved",
     "denied"
