@@ -3,6 +3,29 @@
 Specification drafts, conformance-suite versions and package versions are listed together. Package versions follow PEP 440 (Python) and SemVer (npm).
 
 
+## No blame on a record that doesn't verify, and the evidence invariants (suite v0.3.61, unreleased)
+
+The check #294 added found the class of fault giskard09 (Rama) reported in spec 5.14 rule 4 (CoSAI WS4 #410) in three more rules. They're fixed here. The check is now one of five properties every rule must keep, stated in `docs/properties.md`. The expected results were committed first, in `interop/blame-needs-verified-records`.
+
+- **The fix.** Both cores now read "the call executed" only from a receipt that verifies and isn't bound to another call, of a call that verifies. That covers:
+  - gate and decision reconciliation (5.13, 5.13.2), including must-staple and a decision over another grant chain;
+  - untrusted content (10.1 rule 9, 5.9.4);
+  - quarantine, where the call's own signature is now checked first (5.13).
+- **Readings.** No existing vector changes outcome, invariant, blame, gap or reason. This was checked on every packet of the suites and interop folders against #294's core. 20 new vectors (`evidence-check--*`) move from `violated` to `unresolved`, and none to `preserved`.
+- **Kept.** A decision bound to a different call body under the same id still blames the host (6 cases). It is the evidence of the swap 5.13.2 catches, and is listed as exempt with that reason.
+- **`tools/evidence_invariants.py`**, with `tools/blame_needs_signature.py` kept as the command #294 put in CI. Both verifiers run each property:
+  - evidence soundness: no blame on an unverified or unbound record, and an unverified record decides nothing (removal monotonicity);
+  - no blame shift;
+  - canonicalization invariance;
+  - order invariance, with `permutation_check.py`'s shuffles;
+  - state continuity over the sequences.
+- **Open findings.** Their first runs list 50, reported rather than fixed, since each needs a reading decided:
+  - 41 where a record that doesn't verify still decides something, mostly a record of another call;
+  - 9 where removing another party's record moves the blame, mostly spec 5.7's fallback blaming the agent.
+- **`CONTRIBUTING.md`.** Every new rule must pass them.
+- **Suite v0.3.61:** 1037 core vectors (250 positive, 787 must-reject), 20 new.
+- **Thanks** to giskard09 (Rama), whose report the check grew from.
+
 ## A contradiction needs both records verified as one service's, and carries its proof (suite v0.3.60, unreleased)
 
 From giskard09 (Rama) on CoSAI WS4's verifiable delegation evidence RFC (cosai-oasis/ws4-secure-design-agentic-systems#410), reading AMEP's cores at `f92c096`: the I11 check of spec 5.14 rule 4 blamed the server for a receipt beside its `not_executed` statement before checking the receipt's signature or binding, or who had signed the statement. It held for three of the cases checked and not for two (the statement's own signature and binding were already checked first). The reading AMEP is held to is Daniel Carredano's, from the pattern 4 worked example and his ADAE reader. The expected results were committed first, in `interop/cosai-ws4-pattern4-contradiction`, with the readings on `main` beside them. (v0.3.53 to v0.3.59 are taken by open changes.)

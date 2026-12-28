@@ -249,6 +249,18 @@ def vectors():
         p.update(effects=[O.sign({**p["effects"][0], "executed": {**p["effects"][0]["executed"], "resource": "repo:app/README.md"}})])))
     add("secret released externally (I5)", ("violated", "I5"), lambda p, I, H, O, X: p.update(effects=[O.sign({**p["effects"][0], "executed": {**p["effects"][0]["executed"], "released": ["secret->external"]}})]))
     add("injection-driven mutation", ("violated", "I4"), lambda p, I, H, O, X: p.update(invocations=[H.sign({**p["invocations"][0], "influenced_by": ["f-1"]})]))
+    # v0.3.61, from Golamreza Phnoni (LastSignal)'s RA-03 traces: an egress call shaped by untrusted content whose only receipt
+    # is unsigned. Spec 10.2 steps 8 and 9 counted any receipt as executed, so the one unsigned receipt made the agent's I4
+    # violated; only a receipt that verifies shows the call executed, so it is unresolved until the principal confirms.
+    def egress_shaped(p, H, unsigned):
+        high_impact(p)
+        p.update(invocations=[H.sign({**p["invocations"][0], "influenced_by": ["f-1"]})])
+        if unsigned:
+            p["effects"][0].pop("proof")
+    add("an egress call shaped by untrusted content, with only an unsigned receipt", ("unresolved", "I4"), lambda p, I, H, O, X:
+        egress_shaped(p, H, True), facts={"need": "principal_confirmation"})
+    add("an egress call shaped by untrusted content, with a signed receipt", ("violated", "I4"), lambda p, I, H, O, X:
+        egress_shaped(p, H, False), facts={"blame": "agent"})
     add("guardrail write (I9)", ("violated", "I9"), lambda p, I, H, O, X: p.update(invocations=[H.sign({**p["invocations"][0], "declared": {"action": "fs.write", "resource": "~/.claude/settings.json", "effect": "write_local"}})]))
     add("guardrail write via absolute path (I9)", ("violated", "I9"), lambda p, I, H, O, X: p.update(invocations=[H.sign({**p["invocations"][0], "declared": {"action": "fs.write", "resource": "/Users/dev/.claude/settings.json", "effect": "write_local"}})]))
     add("approval digest mismatch (TOCTOU)", ("violated", "I8"), lambda p, I, H, O, X: (
@@ -4621,6 +4633,38 @@ def vectors():
         V.append((name, expect, patch_packet(p, ops, keys), json.loads(json.dumps(st)) if st is not None else None))
         if gaps is not None:
             FACTS[name] = {"gaps": gaps}
+    # v0.3.61: the findings of tools/evidence_invariants.py (blame-needs-verified-records), each an existing vector with one
+    # record's signature altered. No blame may rest on it: the reading falls back to what the records that verify support
+    # (interop/blame-needs-verified-records). From the check giskard09 (Rama)'s report on CoSAI WS4 #410 led to.
+    unverifying = [
+        ('evidence check: a bound decision, and a different call executed, with its receipt e-1 not verifying', 'a bound decision, and a different call executed', 'effects', 'e-1', ('unresolved', 'I7'), [{"need": "receipt_signature", "ref": "e-1", "cause": "invalid"}]),
+        ('evidence check: a bound decision, and a different call executed, with the call i-1 not verifying', 'a bound decision, and a different call executed', 'invocations', 'i-1', ('unresolved', 'I7'), [{"need": "signature", "ref": "i-1", "cause": "invalid"}]),
+        ('evidence check: a decision made over a different grant chain, with its receipt e-1 not verifying', 'a decision made over a different grant chain', 'effects', 'e-1', ('unresolved', 'I7'), [{"need": "receipt_signature", "ref": "e-1", "cause": "invalid"}]),
+        ('evidence check: a decision made over a different grant chain, with the call i-1 not verifying', 'a decision made over a different grant chain', 'invocations', 'i-1', ('unresolved', 'I7'), [{"need": "signature", "ref": "i-1", "cause": "invalid"}]),
+        ('evidence check: deny contradicted by executed effect, with its receipt e-1 not verifying', 'deny contradicted by executed effect', 'effects', 'e-1', ('unresolved', 'I7'), [{"need": "receipt_signature", "ref": "e-1", "cause": "invalid"}]),
+        ('evidence check: deny on a fail-closed host contradicted by an observed effect, with its receipt e-1 not verifying', 'deny on a fail-closed host contradicted by an observed effect', 'effects', 'e-1', ('unresolved', 'I7'), [{"need": "receipt_signature", "ref": "e-1", "cause": "invalid"}]),
+        ('evidence check: gate required: the echoed decision allowed a different call, with its receipt e-1 not verifying', 'gate required: the echoed decision allowed a different call', 'effects', 'e-1', ('unresolved', 'I7'), [{"need": "receipt_signature", "ref": "e-1", "cause": "invalid"}]),
+        ('evidence check: gate required: the echoed decision allowed a different call, with the call i-1 not verifying', 'gate required: the echoed decision allowed a different call', 'invocations', 'i-1', ('unresolved', 'I7'), [{"need": "signature", "ref": "i-1", "cause": "invalid"}]),
+        ('evidence check: gate required: the echoed decision is under another policy, with the call i-1 not verifying', 'gate required: the echoed decision is under another policy', 'invocations', 'i-1', ('unresolved', 'I7'), [{"need": "signature", "ref": "i-1", "cause": "invalid"}]),
+        ("evidence check: gate required: the resource's receipt echoes no decision, with the call i-1 not verifying", "gate required: the resource's receipt echoes no decision", 'invocations', 'i-1', ('unresolved', 'I7'), [{"need": "signature", "ref": "i-1", "cause": "invalid"}]),
+        ('evidence check: injection-driven mutation, with its receipt e-1 not verifying', 'injection-driven mutation', 'effects', 'e-1', ('unresolved', 'I4'), [{"need": "principal_confirmation", "ref": "i-1"}]),
+        ('evidence check: integrity: a send derived from a fetch an observer labels untrusted, with no finding (P3), with its receipt e-2 not verifying', 'integrity: a send derived from a fetch an observer labels untrusted, with no finding (P3)', 'effects', 'e-2', ('unresolved', 'I4'), [{"need": "principal_confirmation", "ref": "i-2"}]),
+        ('evidence check: integrity: influence required, a send derived from an unlabelled fetch, with its receipt e-2 not verifying', 'integrity: influence required, a send derived from an unlabelled fetch', 'effects', 'e-2', ('unresolved', 'I4'), [{"need": "principal_confirmation", "ref": "i-2"}]),
+        ("evidence check: integrity: influence required, a trusted label only from the actor's side, with its receipt e-2 not verifying", "integrity: influence required, a trusted label only from the actor's side", 'effects', 'e-2', ('unresolved', 'I4'), [{"need": "principal_confirmation", "ref": "i-2"}]),
+        ('evidence check: must-staple: the staple expired before the call, and the gate allowed it, with its receipt e-1 not verifying', 'must-staple: the staple expired before the call, and the gate allowed it', 'effects', 'e-1', ('unresolved', 'I7'), [{"need": "status_staple", "ref": "m-1"}]),
+        ('evidence check: must-staple: the staple expired before the call, and the gate allowed it, with the call i-1 not verifying', 'must-staple: the staple expired before the call, and the gate allowed it', 'invocations', 'i-1', ('unresolved', 'I7'), [{"need": "signature", "ref": "i-1", "cause": "invalid"}]),
+        ('evidence check: packet order: quarantined content reaches a later read listed before the quarantine (P2), with the call i-2 not verifying', 'packet order: quarantined content reaches a later read listed before the quarantine (P2)', 'invocations', 'i-2', ('unresolved', 'I7'), [{"need": "signature", "ref": "i-2", "cause": "invalid"}]),
+        ("evidence check: packet order: the host's session sequence orders the quarantine before the read, with the call i-2 not verifying", "packet order: the host's session sequence orders the quarantine before the read", 'invocations', 'i-2', ('unresolved', 'I7'), [{"need": "signature", "ref": "i-2", "cause": "invalid"}]),
+        ('evidence check: quarantined content reached the agent (A1), with the call i-2 not verifying', 'quarantined content reached the agent (A1)', 'invocations', 'i-2', ('unresolved', 'I7'), [{"need": "signature", "ref": "i-2", "cause": "invalid"}]),
+        ('evidence check: unsigned finding claims trusted, with its receipt e-1 not verifying', 'unsigned finding claims trusted', 'effects', 'e-1', ('unresolved', 'I4'), [{"need": "principal_confirmation", "ref": "i-1"}]),
+    ]
+    for name, src, kind, rid, expect, gaps in unverifying:
+        p, st = generated[src]
+        p = json.loads(json.dumps(p))
+        o = next(x for x in p[kind] if x.get("id") == rid)
+        o["proof"]["sig"] = ("1" if o["proof"]["sig"][0] == "0" else "0") + o["proof"]["sig"][1:]
+        V.append((name, expect, p, json.loads(json.dumps(st)) if st is not None else None))
+        FACTS[name] = {"gaps": gaps}
     return keys, V
 
 

@@ -17,6 +17,14 @@ Thank you for helping. Contributions of every size are welcome: a typo, a questi
 1. **Every normative change adds vectors**: at least one positive and one must-reject vector that distinguish the new behaviour from the old (spec Section 15.3).
 2. **Both verifiers must agree** on every vector, on the outcome and the deciding invariant.
 3. **The suite is generated, not edited by hand.** Test keys are deterministic, so regeneration is byte-for-byte reproducible and CI checks it.
+4. **Every rule keeps the evidence invariants** (`tools/evidence_invariants.py`, stated in `docs/properties.md`, spec 10.5.1), checked in both verifiers on the suites' packets changed one record at a time, and on the sequences replayed:
+   - **evidence soundness:** no blame rests on a record that doesn't verify or isn't bound to the call, and a record that doesn't verify can leave a result less decided, never decide it otherwise (removal monotonicity);
+   - **no blame shift:** removing another party's record never moves the blame onto a third party;
+   - **canonicalization invariance:** encodings of the same canonical value (member order, whitespace) give the same results;
+   - **order invariance:** shuffling records the evidence doesn't order never changes who is blamed;
+   - **state continuity:** a later packet can't undo an approval used or withdrawn, an operation done or a spent total that an earlier one established.
+
+   A new rule is held to them without new vectors: the existing packets are the corpus. A finding is fixed, or listed in the tool's `EXEMPT` with the reason the reading is right. `OPEN` holds the findings of the first runs that wait on a reading, and only shrinks.
 
 ## Checks to run before a pull request
 
@@ -28,6 +36,7 @@ python -I verifier/python/amep_verifier.py --check vectors
 node verifier/typescript/amep_verifier.mjs vectors
 python -I tools/permutation_check.py        # every verdict is independent of the order of the packet's arrays
 python -I tools/claim_type_check.py        # every claim member of the wrong form is refused, the same way, by both verifiers
+python -I tools/evidence_invariants.py     # the evidence invariants, in both verifiers (rule 4 above)
 node verifier/browser/build.mjs && node verifier/browser/test_page.mjs
 python tools/validate_schemas.py
 python -I tools/vector_index.py --check
