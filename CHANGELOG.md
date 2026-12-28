@@ -23,7 +23,7 @@ Six gaps on AMEP's side, from Konrad Gruszka's run of the SCITT trust-withdrawal
 - **G6. Every member of verifier state is tested (spec 10.7, 15.2).** With Kai's four sequences, a core that handed back `approvals_held`, `held`, `log_heads` or `period_totals` unchanged still passed. Eight more sequences (24 in all) close that, and each step now pins the whole state it leaves, in both packages' tests. **Check:** `paper/eval/mutation.py` has a new operator, `STATE`, that hands each member back unchanged, found automatically from the core and the sequences, so a member added later without a sequence fails `--check`.
 - **G7. What the log signs and what a citation hashes (spec 5.12.7, 5.12.11), text only.** The log and the witnesses sign the checkpoint without `proof` and `cosignatures`; a citation is its digest without `cosignatures`, proof kept. 5.12.11 said otherwise for a witnessing; neither core ever did that (#254, point 4). The kit's README now says its pinned sebbi.pro receipt is an MMR proof (VDS 3), not RFC 9162 (point 6).
 - **G8. A fail-closed deny no longer rewrites what the packet shows (spec 10.3, 5.13.3).** Any unresolved result for a high-impact call under a fail-closed deny became I10, "only the host says it held", with the tool's operator's `not_executed` statement in the packet and over the I4 finding. Now 10.3 leaves such a result alone, and never touches I4; and a call with no receipt and a verified `not_executed` statement is a refused attempt, not charged I4 (5.13.3 rule 2): `preserved` on an independent statement, `unresolved` (I10) on the actor's own.
-- **Suite v0.3.54:** 1016 core vectors (251 positive, 765 must-reject), 22 new, and 24 sequences. `keys.json` gains one key, a log whose quorum is written `2.0`. **No existing vector changes outcome, invariant, blame, gap or reason**, in either package.
+- **Suite v0.3.54:** 1031 core vectors (251 positive, 780 must-reject), 22 new, and 24 sequences. `keys.json` gains one key, a log whose quorum is written `2.0`. **No existing vector changes outcome, invariant, blame, gap or reason**, in either package.
 - **Regenerated:** Appendix B, the site, the browser page, the MCP bundle, and `interop/verdict-record/`.
 
 ## Sequences for the state a packet leaves: a spent budget and a stream's head (unreleased)
@@ -33,6 +33,28 @@ Section 10.7.1 names a reset risk budget and a rolled-back stream as what goes w
 - **`vectors/sequences/operation-state.json` now has 15 sequences**, 4 of them new, in two pairs. A second call goes over a risk budget only because of what the first spent (`violated`, I2). A second packet starts a stream below the head the first one advanced to (`unresolved`, I7). In each pair the second packet is also a sequence of its own, where it is `preserved`, so the carried state decides and not the packet.
 - **What they catch.** With both reference verifiers changed to return `state_heads` as it came in, every check in CI that runs a verifier, the unit tests included, still passed. With `spent` returned as it came in, all four suite runners and the 11 earlier sequences still passed; only the packages' own unit tests, through `interop/finos-aigf/case-421-family-office`, and the generator failed.
 - **Spec 15.2** lists the sequences file with the rest of the suite and says how to replay it. The sequences are generated in `amep_verifier.py`; no vector, verdict, evaluation logic or package source changes.
+
+## Signature schemes: BIP-340 verified in-house, and a registry with official test vectors as the entry exam (unreleased, no suite change)
+
+From google-agentic-commerce/AP2#424. Thanks to babyblueviper1 (Federico Blanco Sánchez-Llanos), whose exhibit3 is a real BIP-340-signed observation of a real payment, and to VoiceScapee, whose evidence grades it now loads into. The expected results were committed first.
+
+- **BIP-340, in-house, no new dependency.** Verification only, in plain JavaScript (`packages/conformance/src/schemes/bip340.mjs`) and, separately, in plain Python (`tools/schemes/bip340.py`). Nostr events are checked by their NIP-01 id.
+- **A scheme registry with an entry exam.** A scheme counts only once its verifier passes its official test vectors, pinned by SHA-256; otherwise it reads `scheme_unsupported`. BIP-340's own vectors (bitcoin/bips `79c931e`, BSD-2-Clause) pass 19 of 19 in both languages. Results carry `checked_by`.
+- **Plug-ins.** A caller registers a verifier for a scheme AMEP doesn't ship (`register`, `register_scheme`), and it takes the same exam. Nothing is active unless registered, and nothing loads from the network.
+- **CI.** The exam in both languages, and 607 mutated cases on which JavaScript and Python must agree (`tools/scheme_check.py`). The AP2 columns and COMPARISON.md are now checked in CI too.
+- **Readings.** `obs-exhibit3-real` (new): babyblueviper1's real exhibit3, `edges_decoder_trusted`, `preserved` by default and `unresolved` (`settlement_reread`) under strict. `obs-exhibit3-altered` (new): the same event with its amount changed, `unverified`. The synthetic `obs-exhibit3-bip340` row is now really checked: still `unresolved`, settlement, but its grade reads `unverified` instead of `scheme_unsupported`. No other row moves. `verdicts.json`, `verdicts-checkout.json` and `verdicts-reference.json` keep every byte; `amount-bundles.json` gains the two rows and the trusted key, and keeps the bytes of every row it had.
+
+## One id, one signer, two contents (suite v0.3.52, unreleased)
+
+A key that signs two different records under one id contradicts itself. AMEP read that as the signer's contradiction for two calls at one session position and two states at one height, but elsewhere it was a malformed packet, or for withdrawals not noticed at all. The expected results were committed first, in `interop/one-id-one-signer`.
+
+- **Spec 5.2.1 (new), fix W.** In an AMEP 0.3 packet, two verified records with one id, signed by one key, with different content: `violated` (I7), blamed on the signer (`issuer`, `delegator`, `host`, `server`, `approver` or `forwarder`, by kind). From Oleg Frolenko's Sanction Gate packets (math-r-association/sanction-gate @27cc950, `a2-withdrawn` then `a6-ordering-unknown`): two withdrawals with the same id, target and key at 120 and 199, where 5.10.2 rule 7 silently kept the earliest. And from Takao Sato (VATE) on #199: one gate's two receipts under one id were only a malformed packet, which let the assembler drop one.
+- **Across packets:** verifier state now keeps each carried withdrawal's `digest`, so the same contradiction split over two packets is caught. A state written before v0.3.52 has no digest, and rule 7 applies as before.
+- **Unchanged:** distinct ids keep rule 7, one id under two keys keeps rule 7, the same record twice and other duplicates stay as they were, and unversioned packets are unchanged.
+- **Blame value `approver`:** new. As for `issuer` (v0.3.51), every consumer in this repository passes blame through as a string.
+- **Both packages and both reference verifiers**, and the CDDL for the state entry.
+- **Suite v0.3.52:** 1009 core vectors (248 positive, 761 must-reject), 15 new (`one-id--one-signer--*`), all must-reject. No existing outcome, invariant, blame, gap or reason changes.
+- **Thanks** to Oleg Frolenko (Sanction Gate) and Takao Sato (VATE).
 
 ## 0.3.10 (prepared, not yet published)
 

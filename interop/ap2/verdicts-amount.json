@@ -13,7 +13,7 @@
  "families": {
   "amount": {
    "fixture": "packages/conformance/test/fixtures/ap2/amount-bundles.json",
-   "fixture_sha256": "94c95c9b1bed392a52ca4b72ca71612c7d3e9076511a2937e3e6cae174ce14fa",
+   "fixture_sha256": "98c693748a758a2352bbc9a6aba646c76943f82413b0cd08810ec4fb1287c668",
    "vectors": {
     "all_agree": {
      "ap2_checks_failed": [],
@@ -2771,10 +2771,23 @@
         "amount_gap": "settlement",
         "amount_source": "processor_asserted",
         "observation": {
-         "grade": "scheme_unsupported",
-         "scheme": "nostr-bip340/1"
+         "grade": "unverified",
+         "scheme": "nostr-bip340/1",
+         "checked_by": {
+          "by": "amep",
+          "verifier": {
+           "name": "amep-bip340-js",
+           "version": "1"
+          },
+          "vectors": {
+           "source": "https://github.com/bitcoin/bips/blob/79c931ea252c154f3afee2e2ca2c174f329e97cc/bip-0340/test-vectors.csv",
+           "sha256": "34c9d1d9c3a88d524bc80778540dc43f8306ec249a7485293063c376db851c2d",
+           "count": 19
+          },
+          "passed": 19
+         }
         },
-        "settlement_unreadable": "signature scheme nostr-bip340/1 is not checked by this verifier"
+        "settlement_unreadable": "the event id is not the SHA-256 of its NIP-01 serialization"
        },
        "strict": {
         "outcome": "unresolved",
@@ -2802,10 +2815,23 @@
          "amount_gap": "settlement",
          "amount_source": "processor_asserted",
          "observation": {
-          "grade": "scheme_unsupported",
-          "scheme": "nostr-bip340/1"
+          "grade": "unverified",
+          "scheme": "nostr-bip340/1",
+          "checked_by": {
+           "by": "amep",
+           "verifier": {
+            "name": "amep-bip340-js",
+            "version": "1"
+           },
+           "vectors": {
+            "source": "https://github.com/bitcoin/bips/blob/79c931ea252c154f3afee2e2ca2c174f329e97cc/bip-0340/test-vectors.csv",
+            "sha256": "34c9d1d9c3a88d524bc80778540dc43f8306ec249a7485293063c376db851c2d",
+            "count": 19
+           },
+           "passed": 19
+          }
          },
-         "settlement_unreadable": "signature scheme nostr-bip340/1 is not checked by this verifier"
+         "settlement_unreadable": "the event id is not the SHA-256 of its NIP-01 serialization"
         }
        }
       }
@@ -3670,6 +3696,220 @@
           "ambiguous": true
          },
          "settlement_unreadable": "one settlement is claimed by payments the evidence can't order, and it doesn't cover them all"
+        }
+       }
+      }
+     ],
+     "verdict": {
+      "outcome": "unresolved",
+      "invariant": "I7"
+     }
+    },
+    "obs-exhibit3-real": {
+     "ap2_checks_failed": [],
+     "mapping_problems": [],
+     "payments": [
+      {
+       "payment": 1,
+       "transaction_id": "txn-1",
+       "outcome": "preserved",
+       "invariant": "-",
+       "blame": null,
+       "gaps": [],
+       "amount": {
+        "amount_basis": "settlement",
+        "mode": "default",
+        "profile": "amep-ap2-settlement/2",
+        "amount_grade": "established",
+        "called_for": [
+         "receipt_vs_mandate",
+         "receipt_vs_settlement",
+         "settlement_vs_mandate"
+        ],
+        "receipt_vs_mandate": "match",
+        "receipt_vs_settlement": "match",
+        "settlement_vs_mandate": "match",
+        "amount_source": "processor_asserted",
+        "observation": {
+         "grade": "edges_decoder_trusted",
+         "scheme": "nostr-bip340/1",
+         "checked_by": {
+          "by": "amep",
+          "verifier": {
+           "name": "amep-bip340-js",
+           "version": "1"
+          },
+          "vectors": {
+           "source": "https://github.com/bitcoin/bips/blob/79c931ea252c154f3afee2e2ca2c174f329e97cc/bip-0340/test-vectors.csv",
+           "sha256": "34c9d1d9c3a88d524bc80778540dc43f8306ec249a7485293063c376db851c2d",
+           "count": 19
+          },
+          "passed": 19
+         }
+        },
+        "observed": {
+         "gross": "1000000",
+         "fee": "0",
+         "net": "1000000",
+         "outflow": "1000000",
+         "beneficiaries": [
+          {
+           "to": "eip155:8453:0xd34282184c5dd34f3bbef381d3a1e02b315ebb0a",
+           "role": "payee",
+           "amount": "1000000"
+          }
+         ],
+         "undeclared": [],
+         "allocation": "not_declared",
+         "source": "chain_observed",
+         "tx": "eip155:8453:0x2afb35e24a20fdee74c35937feb59b86358d45c8029a91d065d59825c3e7c4a7"
+        }
+       },
+       "strict": {
+        "outcome": "unresolved",
+        "invariant": "I7",
+        "blame": null,
+        "gaps": [
+         {
+          "need": "value",
+          "ref": "m-1"
+         }
+        ],
+        "amount": {
+         "amount_basis": "none",
+         "mode": "strict",
+         "profile": "amep-ap2-settlement/2",
+         "amount_grade": "not_established",
+         "called_for": [
+          "receipt_vs_mandate",
+          "receipt_vs_settlement",
+          "settlement_vs_mandate"
+         ],
+         "receipt_vs_mandate": "match",
+         "receipt_vs_settlement": "not_established",
+         "settlement_vs_mandate": "not_established",
+         "amount_gap": "settlement_reread",
+         "amount_source": "processor_asserted",
+         "observation": {
+          "grade": "edges_decoder_trusted",
+          "scheme": "nostr-bip340/1",
+          "checked_by": {
+           "by": "amep",
+           "verifier": {
+            "name": "amep-bip340-js",
+            "version": "1"
+           },
+           "vectors": {
+            "source": "https://github.com/bitcoin/bips/blob/79c931ea252c154f3afee2e2ca2c174f329e97cc/bip-0340/test-vectors.csv",
+            "sha256": "34c9d1d9c3a88d524bc80778540dc43f8306ec249a7485293063c376db851c2d",
+            "count": 19
+           },
+           "passed": 19
+          }
+         },
+         "settlement_unreadable": "decoded edges that nobody on the verifying side has re-read"
+        }
+       }
+      }
+     ],
+     "verdict": {
+      "outcome": "preserved",
+      "invariant": "-"
+     }
+    },
+    "obs-exhibit3-altered": {
+     "ap2_checks_failed": [],
+     "mapping_problems": [],
+     "payments": [
+      {
+       "payment": 1,
+       "transaction_id": "txn-1",
+       "outcome": "unresolved",
+       "invariant": "I7",
+       "blame": null,
+       "gaps": [
+        {
+         "need": "value",
+         "ref": "m-1"
+        }
+       ],
+       "amount": {
+        "amount_basis": "none",
+        "mode": "default",
+        "profile": "amep-ap2-settlement/2",
+        "amount_grade": "not_established",
+        "called_for": [
+         "receipt_vs_mandate",
+         "receipt_vs_settlement",
+         "settlement_vs_mandate"
+        ],
+        "receipt_vs_mandate": "match",
+        "receipt_vs_settlement": "not_established",
+        "settlement_vs_mandate": "not_established",
+        "amount_gap": "settlement",
+        "amount_source": "processor_asserted",
+        "observation": {
+         "grade": "unverified",
+         "scheme": "nostr-bip340/1",
+         "checked_by": {
+          "by": "amep",
+          "verifier": {
+           "name": "amep-bip340-js",
+           "version": "1"
+          },
+          "vectors": {
+           "source": "https://github.com/bitcoin/bips/blob/79c931ea252c154f3afee2e2ca2c174f329e97cc/bip-0340/test-vectors.csv",
+           "sha256": "34c9d1d9c3a88d524bc80778540dc43f8306ec249a7485293063c376db851c2d",
+           "count": 19
+          },
+          "passed": 19
+         }
+        },
+        "settlement_unreadable": "the nostr-bip340/1 signature doesn't verify"
+       },
+       "strict": {
+        "outcome": "unresolved",
+        "invariant": "I7",
+        "blame": null,
+        "gaps": [
+         {
+          "need": "value",
+          "ref": "m-1"
+         }
+        ],
+        "amount": {
+         "amount_basis": "none",
+         "mode": "strict",
+         "profile": "amep-ap2-settlement/2",
+         "amount_grade": "not_established",
+         "called_for": [
+          "receipt_vs_mandate",
+          "receipt_vs_settlement",
+          "settlement_vs_mandate"
+         ],
+         "receipt_vs_mandate": "match",
+         "receipt_vs_settlement": "not_established",
+         "settlement_vs_mandate": "not_established",
+         "amount_gap": "settlement",
+         "amount_source": "processor_asserted",
+         "observation": {
+          "grade": "unverified",
+          "scheme": "nostr-bip340/1",
+          "checked_by": {
+           "by": "amep",
+           "verifier": {
+            "name": "amep-bip340-js",
+            "version": "1"
+           },
+           "vectors": {
+            "source": "https://github.com/bitcoin/bips/blob/79c931ea252c154f3afee2e2ca2c174f329e97cc/bip-0340/test-vectors.csv",
+            "sha256": "34c9d1d9c3a88d524bc80778540dc43f8306ec249a7485293063c376db851c2d",
+            "count": 19
+           },
+           "passed": 19
+          }
+         },
+         "settlement_unreadable": "the nostr-bip340/1 signature doesn't verify"
         }
        }
       }

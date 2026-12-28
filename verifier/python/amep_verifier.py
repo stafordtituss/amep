@@ -4530,6 +4530,53 @@ def vectors():
     add("call shaped by untrusted content, fail-closed deny, and no statement of what executed", ("unresolved", "I4"),
         lambda p, *a: refused_influenced(p, recorded=False), facts={"gaps": [{"need": "principal_confirmation", "ref": "i-1"}]})
 
+    # 34. One id, one signer, two contents (spec 5.2.1, v0.3.52). From Oleg Frolenko's Sanction Gate packets
+    # (math-r-association/sanction-gate, reference/python/interop/amep/v0328: a2-withdrawn, then a6-ordering-unknown), which
+    # carry two signed withdrawals with the same id, target and key at 120 and 199: spec 5.10.2 rule 7 kept the earliest and
+    # said nothing. And Takao Sato's receipt case on #199: one gate signing two different receipts under one id was reported
+    # only as a malformed packet, which let whoever assembled it drop one. A key that signs two different records under one
+    # id contradicts itself: violated (I7), blamed on the signer, as for two calls at one position (10.2.1).
+    def w_wd(t, signer=GAL, rid="r-1", reason="approval-withdrawn"):
+        return signer.sign({"id": rid, "kind": "revocation", "target": "ap-1", "t": t, "reason": reason}, v=2)
+    W_EQ = lambda blame: {"blame": blame}   # noqa: E731
+    add("one id, one signer: a carried withdrawal and one in this packet, same id and key, other content (Oleg Frolenko)", ("violated", "I7"),
+        lambda p, *a: g_pay(p, revocations=[w_wd(9)]),
+        {"approvals_withdrawn": {"ap-1": {"t": 4, "kid": GAL.kid, "ref": "r-1", "digest": digest(w_wd(4))}}}, facts=W_EQ("approver"))
+    add("one id, one signer: a carried withdrawal from a state that holds no digest, and one in this packet", ("violated", "I8"),
+        lambda p, *a: g_pay(p, revocations=[w_wd(9)]), {"approvals_withdrawn": {"ap-1": {"t": 4, "kid": GAL.kid, "ref": "r-1"}}},
+        facts={"blame": "agent"})
+    add("one id, one signer: the carried withdrawal is the same record as the one in this packet", ("violated", "I8"),
+        lambda p, *a: g_pay(p, revocations=[w_wd(4)]),
+        {"approvals_withdrawn": {"ap-1": {"t": 4, "kid": GAL.kid, "ref": "r-1", "digest": digest(w_wd(4))}}}, facts={"blame": "agent"})
+    add("one id, one signer: two withdrawals in one packet, same id and key, both before the call", ("violated", "I7"),
+        lambda p, *a: g_pay(p, revocations=[w_wd(4), w_wd(9)]), facts=W_EQ("approver"))
+    add("one id, one signer: two withdrawals in one packet, same id and key, one before the call and one after", ("violated", "I7"),
+        lambda p, *a: g_pay(p, revocations=[w_wd(9), w_wd(12)]), facts=W_EQ("approver"))
+    add("one id, one signer: two withdrawals in one packet, same id and key, both after the call", ("violated", "I7"),
+        lambda p, *a: g_pay(p, revocations=[w_wd(12), w_wd(15)]), facts=W_EQ("approver"))
+    add("one id, one signer: two withdrawals with distinct ids by one key keep the earliest", ("violated", "I8"),
+        lambda p, *a: g_pay(p, revocations=[w_wd(4), w_wd(9, rid="r-2")]), facts={"blame": "agent"})
+    add("one id, one signer: two withdrawals with one id by two keys keep the earliest", ("violated", "I8"),
+        lambda p, *a: g_pay(p, revocations=[w_wd(4), w_wd(-5000, signer=GAL2)]), facts={"blame": "agent"})
+    add("one id, one signer: the same withdrawal listed twice", ("violated", "I8"),
+        lambda p, *a: g_pay(p, revocations=[w_wd(4), w_wd(4)]), facts={"blame": "agent"})
+    add("one id, one signer: two receipts with one id from one observer key (Takao Sato)", ("violated", "I7"), lambda p, *a: (
+        g_pay(p), p["effects"].append(g_eff("e-1", "i-1", 12, *PAY, "financial"))), facts=W_EQ("server"))
+    add("one id, one signer: two receipts with one id from two observer keys", ("unresolved", "I7"), lambda p, *a: (
+        g_pay(p), p["effects"].append(g_eff("e-1", "i-1", 12, *PAY, "financial", signer=GOE))),
+        facts={"gaps": [{"need": "well_formed_packet", "ref": "-"}]})
+    add("one id, one signer: two receipts with one id from one key, one of which does not verify", ("unresolved", "I7"), lambda p, *a: (
+        g_pay(p), p["effects"].append({**g_eff("e-1", "i-1", 12, *PAY, "financial"), "proof": {**p["effects"][0]["proof"]}})),
+        facts={"gaps": [{"need": "well_formed_packet", "ref": "-"}]})
+    add("one id, one signer: two calls with one id from one host key", ("violated", "I7"), lambda p, *a: (
+        g_pay(p), p["invocations"].append(g_inv("i-1", 11, *PAY, "financial", approval_ref="ap-1"))), facts=W_EQ("host"))
+    add("one id, one signer: two approvals with one id from one approver key", ("violated", "I7"), lambda p, *a: (
+        g_pay(p), p["approvals"].append(GAL.sign({"id": "ap-1", "kind": "approval", "effect_digest": approval_digest(PAYB),
+                                                 "presence": "webauthn", "approver": "user:alice", "expiry": 50}, v=2))), facts=W_EQ("approver"))
+    add("one id, one signer: two receipts with one id from one key, in an unversioned packet", ("unresolved", "I7"), lambda p, *a: (
+        g_pay(p), p["effects"].append(g_eff("e-1", "i-1", 12, *PAY, "financial")), p.pop("amep_version")),
+        facts={"gaps": [{"need": "well_formed_packet", "ref": "-"}]})
+
     # Mutant witnesses (paper/eval/mutant-witnesses.json): an existing vector with one small change, signed again, that kills
     # a mutant of the core no other vector detects (tools/mutant_witness.py). The expected results there were written
     # from the specification and committed before these packets were generated.

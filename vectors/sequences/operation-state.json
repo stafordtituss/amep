@@ -3169,7 +3169,8 @@
        "ap-1": {
         "t": 8,
         "kid": "approver-alice",
-        "ref": "r-1"
+        "ref": "r-1",
+        "digest": "741c0ccff5ea156a0a3c8f2f40f28b5c5af9cf9dbbbccbda63e67ddf707e2801"
        }
       }
      }
@@ -3336,7 +3337,8 @@
        "ap-1": {
         "t": 8,
         "kid": "approver-alice",
-        "ref": "r-1"
+        "ref": "r-1",
+        "digest": "741c0ccff5ea156a0a3c8f2f40f28b5c5af9cf9dbbbccbda63e67ddf707e2801"
        }
       }
      }
@@ -3522,7 +3524,8 @@
        "ap-1": {
         "t": 30,
         "kid": "approver-alice",
-        "ref": "r-1"
+        "ref": "r-1",
+        "digest": "48f7ef06e416b0e53ec13ecdd772b1fc564cd8c1fb232d048b5561090734a723"
        }
       }
      }
@@ -3696,7 +3699,8 @@
        "ap-1": {
         "t": 30,
         "kid": "approver-alice",
-        "ref": "r-1"
+        "ref": "r-1",
+        "digest": "48f7ef06e416b0e53ec13ecdd772b1fc564cd8c1fb232d048b5561090734a723"
        }
       }
      }
@@ -4171,7 +4175,8 @@
        "ap-1": {
         "t": 8,
         "kid": "approver-alice",
-        "ref": "r-1"
+        "ref": "r-1",
+        "digest": "741c0ccff5ea156a0a3c8f2f40f28b5c5af9cf9dbbbccbda63e67ddf707e2801"
        }
       }
      }
@@ -4327,7 +4332,8 @@
        "ap-1": {
         "t": 8,
         "kid": "approver-alice",
-        "ref": "r-1"
+        "ref": "r-1",
+        "digest": "741c0ccff5ea156a0a3c8f2f40f28b5c5af9cf9dbbbccbda63e67ddf707e2801"
        }
       }
      }
