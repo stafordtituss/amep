@@ -9,7 +9,7 @@ From Parviz Shariff's (ARF) procurement case on the W3C public-agent-identity li
 
 - **Spec 5.4.1, typed reviews.** A policy rule may carry `requires: [{kind, count}]`, met only by reviews whose `review_kind` is that kind from a key whose key-set entry lists it in `review_kinds`, one reviewer per slot. A missing kind is `violated` (I1), issuer, naming it. A review may carry `decision`; a cited review recorded as `denied` is a breach even if the others approve. A verifier before v0.3.56 finds the policy malformed and fails closed.
 - **Both packages and both reference verifiers**, schemas and CDDL.
-- **Suite v0.3.56:** 11 new core vectors (`typed-reviews--*`); with everything below merged in, 1071 core vectors (261 positive, 810 must-reject). No existing outcome, invariant, blame, gap or reason changes.
+- **Suite v0.3.56:** 11 new core vectors (`typed-reviews--*`); with everything below merged in, 1083 core vectors (264 positive, 819 must-reject). No existing outcome, invariant, blame, gap or reason changes.
 - **Thanks** to Parviz Shariff (ARF) and Michael Barbosa (DEUSPROOF).
 
 ## approval_args: argument binding that fails closed in older verifiers (suite v0.3.55, unreleased)
@@ -20,8 +20,17 @@ From Sokos Lee (SendGuard) on #238: a verifier built before v0.3.48 ignores an a
 - **Relying parties** can also check which verifier build a verdict record names.
 - **Sokos Lee's findings on #279.** `approval_unbound` returned before the approval's single use was recorded and before `max_total`; it is now held until the end, so a second use or an exceeded `max_total` still reads `violated` (I8). And an attenuation (5.12.13) accepted `approval_args` and ignored it; an attenuation that carries `approval_args` or `approval_order` is now malformed. Five vectors, X09 to X13.
 - **Both packages and both reference verifiers**, schemas and CDDL.
-- **Suite v0.3.55 (approval_args):** 13 new core vectors (`approval-args-bound--*`); with everything below merged in, 1060 core vectors (258 positive, 802 must-reject). No existing outcome, invariant, blame, gap or reason changes.
+- **Suite v0.3.55 (approval_args):** 13 new core vectors (`approval-args-bound--*`); with everything below merged in, 1072 core vectors (261 positive, 811 must-reject). No existing outcome, invariant, blame, gap or reason changes.
 - **Thanks** to Sokos Lee.
+
+## Suspension and epochs (suite v0.3.57, unreleased)
+
+From mapping nmatt1's OSSF January corpus (paymnts-trail-head-conformance), row `jan27-unseen-suspension`: statuses at 09:00 and 09:45 both said "not revoked", with a suspension and a reinstatement between them that changed the grant's epoch, and AMEP read the action `preserved`. Thanks to nmatt1. The expected results were committed first, in `interop/suspension-epochs`. Built on suite v0.3.54 (verifier-correctness-core). Proposed as v0.3.51, which main has since used.
+
+- **Spec 5.12.14 (new).** A status may carry `state` (`active`, `suspended`, `revoked`), `epoch` and `since`. A suspension takes authority away from its `since` until a later active status, with the clocks of 5.12.2: `violated` (I6), not terminal. An approval may carry the `epoch` it was given in; a status in a higher epoch, begun before the call, means it no longer covers the call: `violated` (I8), agent, or `unresolved` (I8), need `ordering`, where that order isn't established. `epoch_bound: true` in claims requires an epoch on approvals (`unresolved` (I7), need `epoch`), and fails closed in older verifiers. One signer's statuses whose epoch goes back are a signed contradiction: `violated` (I7), blamed on `issuer`, the blame value v0.3.51 added, which now also names a status signer.
+- **Both packages and both reference verifiers.** Schemas and CDDL gain the new members.
+- **Suite v0.3.57:** 1059 core vectors (259 positive, 800 must-reject) with the v0.3.53 attenuation vectors merged in, 12 new (`suspension--*`, `epochs--*`), one of them deliberately schema-invalid (98 now). **No existing vector changes outcome, invariant, blame, gap or reason.**
+- **Regenerated:** Appendix B, the site, the browser page, the MCP bundle, and `interop/verdict-record/`.
 
 ## Narrowing a live grant without reissuing it (suite v0.3.53, unreleased)
 
