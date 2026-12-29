@@ -32,7 +32,7 @@
    "$ref": "common.json#/$defs/ref"
   },
   "reverses": {
-   "description": "The effect this call, or this receipt, puts back after a revocation, as its grant's restore allows (spec 5.12.16, v0.3.58).",
+   "description": "The effect this call, or this receipt, puts back after a revocation, as its grant's restore allows (spec 5.12.16, v0.3.59).",
    "$ref": "common.json#/$defs/ref"
   },
   "t": {

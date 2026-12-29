@@ -2,7 +2,7 @@
  "$schema": "https://json-schema.org/draft/2020-12/schema",
  "$id": "https://amep.example/schemas/v0.2/plan.json",
  "title": "plan",
- "description": "A plan of one grant's effects for compensating authority: which belong together and which depend on which (spec 5.12.16, v0.3.58). Signed by role issuer or host.",
+ "description": "A plan of one grant's effects for compensating authority: which belong together and which depend on which (spec 5.12.16, v0.3.59). Signed by role issuer or host.",
  "type": "object",
  "required": [
   "kind",

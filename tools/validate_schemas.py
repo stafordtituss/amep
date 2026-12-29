@@ -14,8 +14,10 @@ SDIR = os.path.join(ROOT, "schemas", "v0.2")
 SCHEMAS = {f: json.load(open(os.path.join(SDIR, f), encoding="utf-8")) for f in os.listdir(SDIR) if f.endswith(".json")}
 # Vectors that are deliberately not schema-valid (they test the verifier's handling of malformed input).
 EXPECTED_INVALID = {"must-reject/malformed-timestamp.json",
-                    # v0.3.58 (spec 5.12.16): a restore with no actions
+                    # v0.3.59 (spec 5.12.16): a restore with no actions
                     "must-reject/restore--a-restore-member-with-no-actions--malformed.json",
+                    # v0.3.57 (spec 5.12.14): an approval whose epoch is negative (a mutation guard)
+                    "must-reject/epochs--an-approval-whose-epoch-is-negative--malformed---and-a-status-in-epoch-0-since-before-the-call.json",
                     # v0.3.51 (spec 5.12.14): a status state outside the vocabulary
                     "must-reject/suspension--a-status-whose-state-is-not-active--suspended-or-revoked--malformed.json",
                     # v0.3.48 (spec 5.10.4): an approval args_digest that is not a digest

@@ -85,11 +85,11 @@
    "$ref": "common.json#/$defs/time"
   },
   "reason": {
-   "description": "Why the grant was suspended; compromise withholds its restore (spec 5.12.16, v0.3.58).",
+   "description": "Why the grant was suspended; compromise withholds its restore (spec 5.12.16, v0.3.59).",
    "type": "string"
   },
   "restore": {
-   "description": "false withholds the authority to undo that the grant's restore gives (spec 5.12.16, v0.3.58).",
+   "description": "false withholds the authority to undo that the grant's restore gives (spec 5.12.16, v0.3.59).",
    "type": "boolean"
   },
   "signer": {

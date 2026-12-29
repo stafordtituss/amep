@@ -79,7 +79,7 @@ schemas["common"] = {
                                                 "type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
                                   "approval_order": {"description": "witnessed: an approval counts only where a party other than the approver shows it existed before the call (spec 5.10.5, v0.3.49).", "const": "witnessed"},
                                   "epoch_bound": {"description": "Approvals under this grant must say the epoch they were given in (spec 5.12.14, v0.3.57).", "type": "boolean"},
-                                  "restore": {"description": "After a revocation, authority to undo what this grant did before it, and only that (spec 5.12.16, v0.3.58).",
+                                  "restore": {"description": "After a revocation, authority to undo what this grant did before it, and only that (spec 5.12.16, v0.3.59).",
                                               "type": "object", "required": ["actions", "window"], "additionalProperties": False,
                                               "properties": {"actions": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
                                                              "resources": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
@@ -207,7 +207,7 @@ schemas["interpretation"] = obj("interpretation", "AdapterInterpretation (spec 5
     "adapter": {"type": "string"}, "version": {"type": "string"}, "integrity_hash": {"type": "string"}, "proof": ref("proof")}, "interpretation")
 schemas["invocation"] = obj("invocation", "Invocation (spec 5.8). Signed by role host.", ["id", "authority_ref", "interpretation_ref", "t", "declared"], {
     "id": ref("ref"), "authority_ref": ref("ref"), "interpretation_ref": ref("ref"), "intent_ref": ref("ref"), "approval_ref": ref("ref"),
-    "reverses": {"description": "The effect this call, or this receipt, puts back after a revocation, as its grant's restore allows (spec 5.12.16, v0.3.58).", "$ref": C + "ref"},
+    "reverses": {"description": "The effect this call, or this receipt, puts back after a revocation, as its grant's restore allows (spec 5.12.16, v0.3.59).", "$ref": C + "ref"},
     "t": ref("time"), "actor": {"type": "string"}, "declared": ref("declared"), "mediated": ref("executed_body"),
     "influenced_by": {"type": "array", "items": ref("ref")}, "principal_confirmed": {"type": "boolean"},
     "derived_from": {"type": "array", "items": ref("ref")},
@@ -230,10 +230,10 @@ schemas["invocation"] = obj("invocation", "Invocation (spec 5.8). Signed by role
     "proof": ref("proof")}, "invocation")
 schemas["effect"] = obj("effect", "ExecutedEffectReceipt (spec 5.9). Signed by role observer.", ["id", "invocation", "observed_by", "assurance", "executed"], {
     "id": ref("ref"), "invocation": ref("ref"), "observed_by": {"type": "string"}, "assurance": ref("assurance"),
-    "reverses": {"description": "The effect this call, or this receipt, puts back after a revocation, as its grant's restore allows (spec 5.12.16, v0.3.58).", "$ref": C + "ref"},
-    "target_state": {"description": "Digests of the target's state before and after this effect, so a reversal can be checked against the state it puts back (spec 5.12.16, v0.3.58).",
+    "reverses": {"description": "The effect this call, or this receipt, puts back after a revocation, as its grant's restore allows (spec 5.12.16, v0.3.59).", "$ref": C + "ref"},
+    "target_state": {"description": "Digests of the target's state before and after this effect, so a reversal can be checked against the state it puts back (spec 5.12.16, v0.3.59).",
                      "type": "object", "additionalProperties": False, "properties": {"before": {"type": "string", "minLength": 1}, "after": {"type": "string", "minLength": 1}}},
-    "restore_window": {"description": "Seconds after this effect within which it may be reversed under the grant's restore (spec 5.12.16, v0.3.58).",
+    "restore_window": {"description": "Seconds after this effect within which it may be reversed under the grant's restore (spec 5.12.16, v0.3.59).",
                        "type": "number", "exclusiveMinimum": 0, "maximum": 86400},
     "executed": ref("executed_body"), "backend_receipt": {},
     "retention": {"description": "The commitment to keep this record's evidence until a time, by a custodian (spec 10.9, v0.3.34).", "type": "object", "additionalProperties": False, "required": ["until", "by"], "properties": {"until": ref("time"), "by": {"type": "string", "minLength": 1}}}, "invocation_digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"}, "approval_digest": {"description": "The digest of the approval the server saw with the call (spec 5.10.5, v0.3.49).", "type": "string", "pattern": "^[0-9a-f]{64}$"}, "source": ref("source"),
@@ -300,7 +300,7 @@ schemas["finding"] = obj("finding", "ContentFinding (spec 5.11). Counts as trust
     "proof": ref("proof")}, "finding")
 schemas["revocation"] = obj("revocation", "Revocation (spec 5.12). Signed by role issuer; unsigned revocations on a chain make it unresolved. Its target may be an approval (a withdrawal, spec 5.10.2, v0.3.28), which the approver's own key may sign.", ["target", "t"], {
     "id": ref("ref"), "target": ref("ref"), "t": ref("time"), "reason": {"type": "string"},
-    "restore": {"description": "false withholds the authority to undo that the grant's restore gives (spec 5.12.16, v0.3.58).", "type": "boolean"},
+    "restore": {"description": "false withholds the authority to undo that the grant's restore gives (spec 5.12.16, v0.3.59).", "type": "boolean"},
     "precision": {"description": "Its stated time is truncated to this many seconds, so it may be up to that much later (spec 5.12.11, v0.3.33).", "type": "integer", "minimum": 1, "maximum": 86400},
     "fresh": {"description": "Digest of a beacon round or timestamp this record commits to: it was made no earlier than that time (spec 5.12.8, v0.3.25).", "type": "string", "pattern": "^[0-9a-f]{64}$"},
     "signer": {"description": "The group that signs this record as a body, with proofs (spec 12.5.2, v0.3.23).", "type": "string"},
@@ -316,8 +316,8 @@ schemas["status"] = obj("status", "Revocation status assertion (spec 5.12). Sign
     "state": {"description": "The grant's state (spec 5.12.14, v0.3.57): active, suspended (from since, until a later active status) or revoked.", "enum": ["active", "suspended", "revoked"]},
     "epoch": {"description": "The grant's epoch (spec 5.12.14, v0.3.57): never decreasing in one signer's statuses for one grant.", "type": "integer", "minimum": 0},
     "since": {"description": "When the state or the epoch began (spec 5.12.14, v0.3.57); required on a suspension.", "$ref": C + "time"},
-    "reason": {"description": "Why the grant was suspended; compromise withholds its restore (spec 5.12.16, v0.3.58).", "type": "string"},
-    "restore": {"description": "false withholds the authority to undo that the grant's restore gives (spec 5.12.16, v0.3.58).", "type": "boolean"},
+    "reason": {"description": "Why the grant was suspended; compromise withholds its restore (spec 5.12.16, v0.3.59).", "type": "string"},
+    "restore": {"description": "false withholds the authority to undo that the grant's restore gives (spec 5.12.16, v0.3.59).", "type": "boolean"},
     "signer": {"description": "The group that signs this record as a body, with proofs (spec 12.5.2, v0.3.23).", "type": "string"},
     "proofs": {"description": "A proof set: one version-2 proof per member of the signer group (spec 12.5.2, v0.3.23).", "type": "array", "minItems": 1, "items": ref("proof")}, "proof": ref("proof")}, "status")
 schemas["decision"] = obj("decision", "ContinuityDecision (spec 5.13). Signed by role host.", ["invocation", "outcome", "phase"], {
@@ -362,7 +362,7 @@ schemas["issuance_policy"] = obj("issuance_policy", "An organisation's own signe
     "maxima": {"description": "Hard ceilings no review lifts.", "type": "object", "additionalProperties": False,
                "properties": {"budget": {"type": "integer", "minimum": 0}, "limits": {"type": "array", "items": UNIT_AMOUNT}}},
     "proof": ref("proof")}, "issuance_policy")
-schemas["plan"] = obj("plan", "A plan of one grant's effects for compensating authority: which belong together and which depend on which (spec 5.12.16, v0.3.58). Signed by role issuer or host.",
+schemas["plan"] = obj("plan", "A plan of one grant's effects for compensating authority: which belong together and which depend on which (spec 5.12.16, v0.3.59). Signed by role issuer or host.",
     ["id", "authority_ref", "members"], {"id": ref("ref"), "authority_ref": ref("ref"),
     "members": {"type": "array", "minItems": 1, "uniqueItems": True, "items": ref("ref")},
     "edges": {"description": "[a, b]: b depends on a, so b is reversed first.", "type": "array", "items": {"type": "array", "minItems": 2, "maxItems": 2, "items": ref("ref")}},
@@ -462,7 +462,12 @@ schemas["keyset"] = {
                                  "additionalProperties": False, "required": ["members", "threshold"],
                                  "properties": {"members": {"type": "array", "minItems": 1, "items": {"type": "string"}}, "threshold": {"type": "integer", "minimum": 1}}},
                        "lifecycle": {"description": "The relying party's choice of who may revoke or vouch for grants this key signs (spec 5.12.5, v0.3.23).", "type": "object",
-                                     "additionalProperties": False, "required": ["by"], "properties": {"by": {"description": "Keys or groups with standing to revoke or to vouch for this grant (spec 5.12.5, v0.3.23).", "oneOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}]}}},
+                                     "additionalProperties": False, "minProperties": 1, "properties": {"by": {"description": "Keys or groups with standing to revoke or to vouch for this grant (spec 5.12.5, v0.3.23).", "oneOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}]},
+                                                    "status_max_age": {"description": "The relying party's bound on the age of the status an action under grants this key signs rests on, per action; the smallest matching max_age applies (spec 5.12.15, v0.3.58).",
+                                                                       "type": "array", "minItems": 1, "items": {"type": "object", "additionalProperties": False, "required": ["max_age"],
+                                                                       "properties": {"actions": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+                                                                                      "effect": {"type": "string", "enum": ["read", "write_local", "write_shared", "external_send", "destructive", "financial"]},
+                                                                                      "max_age": {"type": "number", "minimum": 0, "description": "Seconds, a whole number from 0 to 3155760000; the verifier refuses any other (spec 5.12.15)."}}}}}},
                        "standing": {"description": "Grants this key signs count only with a standing status from by, dated at or after since (spec 5.12.4, v0.3.23).", "type": "object",
                                     "additionalProperties": False, "required": ["required"],
                                     "properties": {"required": {"type": "boolean"}, "by": {"description": "Keys or groups with standing to revoke or to vouch for this grant (spec 5.12.5, v0.3.23).", "oneOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}]}, "since": {"$ref": C + "time"}}}}}}

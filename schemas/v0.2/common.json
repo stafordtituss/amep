@@ -324,7 +324,7 @@
      "type": "boolean"
     },
     "restore": {
-     "description": "After a revocation, authority to undo what this grant did before it, and only that (spec 5.12.16, v0.3.58).",
+     "description": "After a revocation, authority to undo what this grant did before it, and only that (spec 5.12.16, v0.3.59).",
      "type": "object",
      "required": [
       "actions",
