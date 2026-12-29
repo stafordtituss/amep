@@ -1,6 +1,6 @@
 # Interpretation pins: a check covers only the version it was made on
 
-Expected results first, for suite v0.3.58. **Implemented in suite v0.3.58** (spec 5.7, 5.7.1, 10.5.1 and 12.5.3): both packages now return the expected reading on every row, and the vectors are in the core suite (`interpretation-pins--*` and `attested-gate-whose-appraisal-states-no-max-age`). `expected.json` has every case, with today's reading from both reference packages at suite v0.3.49 (aae0cf7), which agree on every row, and the expected reading.
+Expected results first, for suite v0.3.59. **Implemented in suite v0.3.59** (spec 5.7, 5.7.1, 10.5.1 and 12.5.3): both packages now return the expected reading on every row, and the vectors are in the core suite (`interpretation-pins--*` and `attested-gate-whose-appraisal-states-no-max-age`). `expected.json` has every case, with today's reading from both reference packages at suite v0.3.49 (aae0cf7), which agree on every row, and the expected reading.
 
 From the worked cases for the W3C AIKR trust report: a check covers only the version it was made on (Francesco Marinoni Moretto's sentence in aikr-trust #27), and a check with a maximum age must not be presented as current once it has passed (Xinghua Zhao's criterion-8 row ST-2). Cases 1a to 1d are the report's, built against AMEP's interpretation pins (Section 5.7, I3). Three gaps came out of them.
 

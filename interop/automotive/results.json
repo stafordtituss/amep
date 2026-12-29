@@ -1326,7 +1326,12 @@
      "gaps": [
       {
        "need": "revocation_status",
-       "ref": "m-driver-live"
+       "ref": "m-driver-live",
+       "cause": "stale",
+       "latest_answer": {
+        "as_of": "2026-12-18T09:45:00+08:00",
+        "age": 720
+       }
       }
      ]
     },
@@ -1339,7 +1344,12 @@
       "gaps": [
        {
         "need": "revocation_status",
-        "ref": "m-driver-live"
+        "ref": "m-driver-live",
+        "cause": "stale",
+        "latest_answer": {
+         "as_of": "2026-12-18T09:45:00+08:00",
+         "age": 720
+        }
        }
       ],
       "reason": "no signed revocation status for m-driver-live as of the invocation"
@@ -2374,7 +2384,12 @@
      "gaps": [
       {
        "need": "revocation_status",
-       "ref": "m-driver-live"
+       "ref": "m-driver-live",
+       "cause": "stale",
+       "latest_answer": {
+        "as_of": "2026-12-18T09:45:00+08:00",
+        "age": 720
+       }
       }
      ]
     },
@@ -2387,7 +2402,12 @@
       "gaps": [
        {
         "need": "revocation_status",
-        "ref": "m-driver-live"
+        "ref": "m-driver-live",
+        "cause": "stale",
+        "latest_answer": {
+         "as_of": "2026-12-18T09:45:00+08:00",
+         "age": 720
+        }
        }
       ],
       "reason": "no signed revocation status for m-driver-live as of the invocation"

@@ -195,7 +195,7 @@ schemas["intent"] = obj("intent", "IntentCertificate (spec 5.6).", ["id", "claim
     "derivation": {"enum": ["template", "judge", "confirmed"]}, "proof": ref("proof")}, "intent")
 schemas["interpretation"] = obj("interpretation", "AdapterInterpretation (spec 5.7). Signed by role host.", ["id", "source", "adapter", "version"], {
     "id": ref("ref"), "source": {"enum": ["curated", "customer", "provider_hint", "judge", "none"]},
-    "adapter": {"type": "string", "minLength": 1}, "version": {"type": "string", "minLength": 1, "description": "Required, a non-empty string: without it the version in use can't be told (spec 5.7, v0.3.58)."}, "integrity_hash": {"type": "string"}, "proof": ref("proof")}, "interpretation")
+    "adapter": {"type": "string", "minLength": 1}, "version": {"type": "string", "minLength": 1, "description": "Required, a non-empty string: without it the version in use can't be told (spec 5.7, v0.3.59)."}, "integrity_hash": {"type": "string"}, "proof": ref("proof")}, "interpretation")
 schemas["invocation"] = obj("invocation", "Invocation (spec 5.8). Signed by role host.", ["id", "authority_ref", "interpretation_ref", "t", "declared"], {
     "id": ref("ref"), "authority_ref": ref("ref"), "interpretation_ref": ref("ref"), "intent_ref": ref("ref"), "approval_ref": ref("ref"),
     "t": ref("time"), "actor": {"type": "string"}, "declared": ref("declared"), "mediated": ref("executed_body"),
@@ -235,7 +235,7 @@ schemas["call_statement"] = obj("call_statement", "CallStatement (spec 5.14). Si
     "dispatched": {"description": "Whether the call left the party that dispatches it (spec 5.14, v0.3.21). false only with not_executed.", "type": "boolean"},
     "invocation_digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"}, "args_digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
     "approval_digest": {"description": "The digest of the approval the server saw with the call (spec 5.10.5, v0.3.49).", "type": "string", "pattern": "^[0-9a-f]{64}$"},
-    "version_in_use": {"description": "The adapter version the call was executed under, as this observer saw it (spec 5.7.1, v0.3.58).", "type": "object",
+    "version_in_use": {"description": "The adapter version the call was executed under, as this observer saw it (spec 5.7.1, v0.3.59).", "type": "object",
                        "additionalProperties": False, "required": ["adapter", "version"],
                        "properties": {"adapter": {"type": "string", "minLength": 1}, "version": {"type": "string", "minLength": 1}}},
     "args_unbound": {"description": "The arguments as received hold a number outside the I-JSON range, so no args_digest is given (spec 5.10.4, v0.3.48).", "const": True},
@@ -410,7 +410,7 @@ schemas["packet"] = obj("packet", "A packet of AMEP objects submitted for evalua
     "decisions": arr("decision"), "call_statements": arr("call_statement"), "forwardings": arr("forwarding"), "checkpoints": arr("checkpoint"), "inclusions": arr("inclusion"),
     "timestamps": arr("timestamp"), "beacons": arr("beacon"), "witnessings": arr("witnessing"), "bindings": arr("binding"),
     "closures": arr("closure"), "states": arr("state"), "segments": arr("segment"), "issuance_policies": arr("issuance_policy"), "reviews": arr("review"), "attenuations": arr("attenuation"), "pinned_adapters": {"type": "object", "additionalProperties": {"oneOf": [{"type": "string"}, {
-        "description": "A pin object (spec 5.7.1, v0.3.58; AMEP 0.3 only): when the check was made, by whom, how long it may be relied on, and whether the version in use must be confirmed by another operator.",
+        "description": "A pin object (spec 5.7.1, v0.3.59; AMEP 0.3 only): when the check was made, by whom, how long it may be relied on, and whether the version in use must be confirmed by another operator.",
         "type": "object", "required": ["version", "checked_at"], "additionalProperties": False, "patternProperties": {"^x-|[.]": {}},
         "properties": {"version": {"type": "string", "minLength": 1}, "checked_at": {"$ref": C + "time"},
                        "max_age": {"type": "integer", "minimum": 0}, "by": {"type": "string", "minLength": 1}, "confirm": {"const": "independent"}}}]}}})
@@ -446,7 +446,12 @@ schemas["keyset"] = {
                                  "additionalProperties": False, "required": ["members", "threshold"],
                                  "properties": {"members": {"type": "array", "minItems": 1, "items": {"type": "string"}}, "threshold": {"type": "integer", "minimum": 1}}},
                        "lifecycle": {"description": "The relying party's choice of who may revoke or vouch for grants this key signs (spec 5.12.5, v0.3.23).", "type": "object",
-                                     "additionalProperties": False, "required": ["by"], "properties": {"by": {"description": "Keys or groups with standing to revoke or to vouch for this grant (spec 5.12.5, v0.3.23).", "oneOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}]}}},
+                                     "additionalProperties": False, "minProperties": 1, "properties": {"by": {"description": "Keys or groups with standing to revoke or to vouch for this grant (spec 5.12.5, v0.3.23).", "oneOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}]},
+                                                    "status_max_age": {"description": "The relying party's bound on the age of the status an action under grants this key signs rests on, per action; the smallest matching max_age applies (spec 5.12.15, v0.3.58).",
+                                                                       "type": "array", "minItems": 1, "items": {"type": "object", "additionalProperties": False, "required": ["max_age"],
+                                                                       "properties": {"actions": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+                                                                                      "effect": {"type": "string", "enum": ["read", "write_local", "write_shared", "external_send", "destructive", "financial"]},
+                                                                                      "max_age": {"type": "number", "minimum": 0, "description": "Seconds, a whole number from 0 to 3155760000; the verifier refuses any other (spec 5.12.15)."}}}}}},
                        "standing": {"description": "Grants this key signs count only with a standing status from by, dated at or after since (spec 5.12.4, v0.3.23).", "type": "object",
                                     "additionalProperties": False, "required": ["required"],
                                     "properties": {"required": {"type": "boolean"}, "by": {"description": "Keys or groups with standing to revoke or to vouch for this grant (spec 5.12.5, v0.3.23).", "oneOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}]}, "since": {"$ref": C + "time"}}}}}}

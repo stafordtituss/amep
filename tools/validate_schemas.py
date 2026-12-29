@@ -14,7 +14,7 @@ SDIR = os.path.join(ROOT, "schemas", "v0.2")
 SCHEMAS = {f: json.load(open(os.path.join(SDIR, f), encoding="utf-8")) for f in os.listdir(SDIR) if f.endswith(".json")}
 # Vectors that are deliberately not schema-valid (they test the verifier's handling of malformed input).
 EXPECTED_INVALID = {"must-reject/malformed-timestamp.json",
-                    # v0.3.58 (spec 5.7, 5.7.1): an interpretation with no version or a number for one, and a pin member not understood
+                    # v0.3.59 (spec 5.7, 5.7.1): an interpretation with no version or a number for one, and a pin member not understood
                     "must-reject/interpretation-pins--an-interpretation-that-states-no-version--aikr-case-1c.json",
                     "must-reject/interpretation-pins--an-interpretation-that-states-no-version--with-nothing-pinned.json",
                     "must-reject/interpretation-pins--an-interpretation-whose-version-is-a-number.json",

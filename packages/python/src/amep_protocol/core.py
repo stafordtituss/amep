@@ -114,6 +114,11 @@ def to_time(v) -> float:
     raise Malformed(f"malformed time {v!r}")
 
 
+def secs(v):
+    """A number of seconds as both verifiers print it: a whole number as an integer."""
+    return int(v) if isinstance(v, float) and v.is_integer() else v
+
+
 # ---------------- RFC 8785 canonical form (spec 12.1) ----------------
 # I-JSON (RFC 7493): numbers beyond +/-(2^53 - 1) are not interoperable. Python keeps such integers exact while
 # ECMAScript rounds them to a double, so two verifiers would canonicalize the same packet differently. Spec 12.1
@@ -952,6 +957,7 @@ class Result:
     basis: list | None = None                  # the assumptions an ordering decided on time evidence rests on (spec 5.12.8)
     with_notice: bool | None = None            # violated, and the actor's own record shows it had seen the revocation (5.12.8)
     blame_ref: list | None = None              # violated on a forwarding chain: the hop, or the two ends of the link, blamed (5.14.1)
+    reliance: dict | None = None               # the status relied on under the relying party's bound: {status, as_of, age, bound, within} (5.12.15)
 
 
 class Stop(Exception):
@@ -968,6 +974,7 @@ class Stop(Exception):
         self.notice = True if notice and outcome == "violated" else None
         # spec 5.14.1 (v0.3.32): which forwarding hop, or which link of the chain, the blame names
         self.blame_ref = [str(x) for x in blame_ref] if blame_ref and outcome == "violated" else None
+        self.reliance = None   # spec 5.12.15 (v0.3.58): the status relied on under the relying party's bound
 
 
 def _check(cond, outcome, invariant, reason, blame=None, need=None, ref=None, cause=None, order=None, basis=None, notice=None, blame_ref=None):
@@ -976,6 +983,20 @@ def _check(cond, outcome, invariant, reason, blame=None, need=None, ref=None, ca
 
 
 SUPPORTED_VERSIONS = (None, "0.2", "0.3")
+
+
+def _weakest(entries):
+    # spec 5.12.15 (v0.3.58): the reliance a result reports is the weakest of its actions': outside the bound, then not
+    # established, then inside it; among equals, the one furthest past its bound; the first in evaluation order on a tie
+    if not entries:
+        return None
+    rank = {False: 0, None: 1, True: 2}
+    return sorted(entries, key=lambda x: (rank[x["within"]], -(x["age"] - x["bound"])))[0]
+
+
+def _with_bound(basis, rel):
+    # spec 5.12.15 (v0.3.58): a result that reports a reliance rests on the relying party's bound, so its basis names it
+    return sorted(set(basis or []) | {f"status_max_age:{rel['bound']}"}) if rel is not None else basis
 
 
 # spec 5.2.1 (v0.3.52): one id, one signer, two contents. The kinds whose records carry an id, checked for it, and the
@@ -1404,6 +1425,31 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
         st = k.get("standing") if k else None
         return st if v03 and isinstance(node, dict) and node.get("kind") == "mandate" and isinstance(st, dict) and st.get("required") is True else None
 
+    # spec 5.12.15 (v0.3.58), from Milenkovic's AIIM use case: a relying party's bound on the age of the status an action rests
+    # on, per action, on the key-set entry of the key that signed the node, as lifecycle.by (5.12.5) and attested.max_age
+    # (12.5.3) are. The smallest max_age among the entries that match the action applies.
+    def status_max_age(node, timed):
+        k = key_of_obj(node) if v03 else None
+        lc = k.get("lifecycle") if k else None
+        if not isinstance(lc, dict) or "status_max_age" not in lc:
+            return None
+        rules, kid = lc["status_max_age"], kid_of(node, v03)
+        if not isinstance(rules, list) or not rules:
+            raise Malformed(f"key {kid}: lifecycle.status_max_age must be a non-empty list")
+        for r in rules:
+            m = r.get("max_age") if isinstance(r, dict) else None
+            if (not isinstance(r, dict) or not set(r) <= {"actions", "effect", "max_age"} or isinstance(m, bool)
+                    or not (isinstance(m, int) or (isinstance(m, float) and m.is_integer()))
+                    or not 0 <= m <= MAX_RETENTION or ("effect" in r and r["effect"] not in CEILING)
+                    or ("actions" in r and not (isinstance(r["actions"], list) and r["actions"] and all(isinstance(a, str) and a for a in r["actions"])))):
+                raise Malformed(f"key {kid}: each lifecycle.status_max_age entry is {{actions?, effect?, max_age}}, max_age a whole number of seconds "
+                                f"from 0 to {MAX_RETENTION}")
+        x = timed.get("executed") if isinstance(timed.get("executed"), dict) else timed.get("declared") if isinstance(timed.get("declared"), dict) else {}
+        act, cls = x.get("action"), x.get("effect")
+        hits = [secs(r["max_age"]) for r in rules if ("actions" not in r or (isinstance(act, str) and any(pat_match(act, a) for a in r["actions"])))
+                and ("effect" not in r or r["effect"] == cls)]
+        return min(hits) if hits else None
+
     def standing_over(rec, target, chain_nodes, member):
         if not v03 or target is None:
             return True
@@ -1466,7 +1512,7 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
                    for d in packet.get("decisions", []))
 
     def appraisal_cause(o, inv):
-        # spec 12.5.3 and 10.5.1 (v0.3.58): an attested appraisal that didn't count because of its age says so, as a pin does
+        # spec 12.5.3 and 10.5.1 (v0.3.59): an attested appraisal that didn't count because of its age says so, as a pin does
         # (5.7.1): no_max_age where it states none, appraisal_expired where the evidence is older than max_age at the call
         k = key_of_obj(o)
         a = k.get("attested") if k else None
@@ -1866,6 +1912,7 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
            "equivocating": equivocating, "leaf_of": leaf_of, "inclusion_of": inclusion_of, "included": included, "bound_decision": bound_decision,
            "key_of_obj": key_of_obj, "kid_of": lambda o: kid_of(o, v03),
            "standing_over": standing_over, "required_standing": required_standing, "ignored": {}, "attempts": {},
+           "status_max_age": status_max_age, "reliance": {},
            "proof_set": lambda o: proof_set(o, keys, v03), "grant_key_end": grant_key_end, "existed_before": existed_before, "approval_witnessed": approval_witnessed, "order_of": order_of, "skew_reach": skew_reach, "skew_basis": skew_basis, "v03": v03, "totals": totals, "prior_windows": prior_windows, "same_operator": same_operator, "actor_side": actor_side, "source_side": source_side, "payee_side": payee_side, "operator_of": operator_of, "controller_of": controller_of, "notes": {}, "windows": {}, "clock_skew": clock_skew,
            "held": {d: h for d, h in held_in.items() if d not in present}, "new_held": {}, "first_cause": first_cause,
            # spec 5.10, held approvals (v0.3): approvals held for earlier invocations whose outcome is unknown; one held by an
@@ -2354,15 +2401,18 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
                 _check(True, "unresolved", "I4", f"{rid} lists {open_[0][0]}, which {open_[0][1]} quarantined, and the evidence doesn't order "
                        "the two calls: whether the content reached the agent after the quarantine is not established", need="ordering", ref=open_[0][1])
             why = _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects, spent, approval_use, extra_protected, order, taint, ctx)
+            rel = _weakest(ctx["reliance"].get(rid))   # spec 5.12.15 (v0.3.58): only on a result the whole evaluation reached
             if ctx["pending_status"] is not None:
+                ctx["pending_status"].reliance = rel
                 raise ctx["pending_status"]
             out.append(Result(rid, "preserved", "-", why or ctx["notes"].get(rid) or "continuity preserved",
                               within_window=ctx["windows"].get(rid), ignored=ctx["ignored"].get(rid),
-                              basis=sorted(ctx["bases"][rid]) if ctx["bases"].get(rid) else None))
+                              basis=_with_bound(sorted(ctx["bases"][rid]) if ctx["bases"].get(rid) else None, rel), reliance=rel))
         except Stop as s:
             p = ctx["pending_status"]
             u = p if p is not None and s.r[0] != "violated" else s
-            out.append(Result(rid, *u.r, ignored=ctx["ignored"].get(rid), basis=u.basis, with_notice=u.notice, blame_ref=u.blame_ref))
+            out.append(Result(rid, *u.r, ignored=ctx["ignored"].get(rid), basis=_with_bound(u.basis, u.reliance), with_notice=u.notice,
+                              blame_ref=u.blame_ref, reliance=u.reliance))
         except (Malformed, KeyError, TypeError, ValueError, AttributeError) as e:
             p = ctx["pending_status"]
             out.append(Result(rid, *p.r, ignored=ctx["ignored"].get(rid), basis=p.basis, with_notice=p.notice, blame_ref=p.blame_ref) if p is not None else
@@ -2746,7 +2796,7 @@ PIN_MEMBERS = ("version", "checked_at", "max_age", "by", "confirm")
 
 
 def pin_problem(pin, v03: bool):
-    """spec 5.7.1 (v0.3.58): a pin is the version string, or, in an AMEP 0.3 packet, an object saying when the check was
+    """spec 5.7.1 (v0.3.59): a pin is the version string, or, in an AMEP 0.3 packet, an object saying when the check was
     made, by whom, how long it may be relied on, and whether the version in use must be confirmed by another party."""
     if isinstance(pin, str):
         return None
@@ -3925,8 +3975,8 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
         intent = objs.get(inv["intent_ref"])
         _check(not intent or intent.get("kind") != "intent", "unresolved", "I7", "cited intent not found", need="intent", ref=ref_or_dash(inv.get("intent_ref")))
         needed.append(intent)
-    # spec 10.5.1 (v0.3.58): the gap names the record whose signature was refused, the first in the order checked. Until
-    # v0.3.58 it named the invocation, whichever record it was.
+    # spec 10.5.1 (v0.3.59): the gap names the record whose signature was refused, the first in the order checked. Until
+    # v0.3.59 it named the invocation, whichever record it was.
     unsigned = next((o for o in needed if not vsig(o)), None)
     _check(unsigned is not None, "unresolved", "I7", "missing or invalid signature, or signer lacks the role", need="signature",
            ref=show_id(unsigned.get("id")) if unsigned is not None else rid, cause=first_cause(needed))
@@ -4052,9 +4102,9 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
             _observed_beyond_grant(inv, chain, intent, effects, vsig, extra_protected, ctx)
         _check(True, "unresolved", "I3", "no approved interpretation", need="interpretation", ref=ref_or_dash(inv.get("interpretation_ref")))
     aref = ref_or_dash(inv.get("interpretation_ref"))
-    # spec 5.7 and 10.2 (v0.3.58): adapter and version are required. Without them the version in use can't be told, which
+    # spec 5.7 and 10.2 (v0.3.59): adapter and version are required. Without them the version in use can't be told, which
     # is not a version that changed: an approved interpretation missing either is malformed, unresolved (I7), whether or not
-    # anything is pinned. From the W3C AIKR trust report's worked cases, where 1b and 1c read the same until v0.3.58.
+    # anything is pinned. From the W3C AIKR trust report's worked cases, where 1b and 1c read the same until v0.3.59.
     ad, ver = interp.get("adapter"), interp.get("version")
     _check(not (isinstance(ad, str) and ad and isinstance(ver, str) and ver), "unresolved", "I7",
            f"interpretation {aref}: adapter and version must be non-empty strings", need="well_formed_evidence", ref=aref)
@@ -4063,7 +4113,7 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
     pv = pin.get("version") if isinstance(pin, dict) else pin
     _check(bool(pinned) and pv != ver, "unresolved", "I3", "adapter revision not approved (pin mismatch)", need="interpretation_pin", ref=aref)
     if isinstance(pin, dict):
-        # spec 5.7.1 (v0.3.58): a check covers only the version it was made on, and only while it is current. A pin that
+        # spec 5.7.1 (v0.3.59): a check covers only the version it was made on, and only while it is current. A pin that
         # states no maximum age can't be shown current, and one past its maximum age at the call isn't. The age is taken at
         # the call's time, as for an attested appraisal (12.5.3).
         _check("max_age" not in pin, "unresolved", "I3", f"the pin for {ad} states no maximum age", need="interpretation_pin", ref=aref,
@@ -4071,7 +4121,7 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
         _check(t_inv > to_time(pin["checked_at"]) + pin["max_age"], "unresolved", "I3",
                f"the pin for {ad} was checked more than {pin['max_age']}s before the call", need="interpretation_pin", ref=aref, cause="expired")
         if pin.get("confirm") == "independent":
-            # spec 5.7.1 (v0.3.58): otherwise the version in use is only the host's word. A verified call statement for this
+            # spec 5.7.1 (v0.3.59): otherwise the version in use is only the host's word. A verified call statement for this
             # call, from a key of an operator other than the host's, states it in version_in_use.
             idg = digest(inv)
             iop = ctx["operator_of"](inv)
@@ -4434,12 +4484,35 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
 
     def fresh_status(t, what, timed):
         # spec 5.12.6 (v0.3.24): why a status is missing; when it can be retried (OCSP nextUpdate, RFC 6960 Section 2.4)
-        def missing_status(n, label, what):
+        def missing_status(n, label, what, answers=()):
             mine_ = [a for a in attempts if a.get("target") == n["id"] and ("standing" in a) == (label != "revocation status")]
             unavailable = [a for a in mine_ if a.get("lookup") == "unavailable"]
             skipped = [a for a in mine_ if a.get("lookup") == "not_attempted"]
+            # spec 5.12.6 rule 1 (v0.3.58), from Milenkovic's AIIM use case: an answer too old, a lookup with no answer, one never
+            # made, and nothing recorded are four different gaps. The latest answer is carried, with its age at the action,
+            # whatever the cause; `stale` where it is the node's latest record, `not_recorded` where there is no record at all.
+            latest = None
+            if ctx["v03"]:
+                for s_ in answers:
+                    if s_.get("target") == n["id"]:
+                        try:
+                            a_ = to_time(s_["as_of"])
+                        except (Malformed, KeyError, TypeError, ValueError):
+                            continue
+                        if latest is None or a_ > latest[0]:
+                            latest = (a_, s_["as_of"])
+            tried = []
+            for a in mine_:
+                try:
+                    tried.append(to_time(a["as_of"]))
+                except (Malformed, KeyError, TypeError, ValueError):
+                    pass
             cause = ("no_standing" if n["id"] in no_standing else "source_insufficient" if n["id"] in insufficient
-                     else "not_available" if unavailable else "not_attempted" if skipped else None)
+                     else "stale" if latest is not None and not (tried and max(tried) >= latest[0])
+                     else "not_available" if unavailable else "not_attempted" if skipped
+                     else "not_recorded" if ctx["v03"] and latest is None and not any(
+                         isinstance(x, dict) and x.get("target") == n["id"] and ("standing" in x) == (label != "revocation status") for x in statuses)
+                     else None)
             retries = []
             for a in unavailable:
                 if "retry_after" in a:
@@ -4452,8 +4525,10 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
                    else " from a source as strong as the grant requires" if cause == "source_insufficient"
                    else ": the lookup was made and gave no answer" if cause == "not_available"
                    else ": the lookup was never made" if cause == "not_attempted" else "")
+            extra = {**({"resolvable_after": retry[1]} if retry and cause != "stale" else {}),
+                     **({"latest_answer": {"as_of": latest[1], "age": secs((ms(t) - ms(latest[0])) / 1000)}} if latest is not None else {})}
             return Stop("unresolved", "I7", f"no signed {label} for {n['id']} as of {what}{why}", need="revocation_status", ref=n["id"], cause=cause,
-                        order={"resolvable_after": retry[1]} if retry else None)
+                        order=extra or None)
 
         def look(lst, n, label):
             if ctx["pending_status"] is not None:
@@ -4470,7 +4545,7 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
             ctx["pending_status"] = (
                 Stop("unresolved", "I7", f"{label} for {n['id']} is dated within {near['need']:g}s after {what}, on clocks of different operators: "
                      f"that it reflects the state at {what} is not established", need="revocation_status", ref=n["id"], order=near["order"])
-                if near else missing_status(n, label, what))
+                if near else missing_status(n, label, what, lst))
         # spec 5.12.4 (v0.3.23): a mandate signed by a key whose key-set entry requires standing must name a source for it
         root = chain[0] if chain else None
         if (root is not None and ctx["required_standing"](root) is not None
@@ -4480,7 +4555,7 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
         executed = any(isinstance(e, dict) and e.get("invocation") == rid for e in effects)
 
         # spec 5.12.6 (v0.3.24), must-staple (RFC 7633)
-        def staple(n, d):
+        def staple(n, d, t_, timed_):
             if not d or not isinstance(d.get("staple"), str):
                 return None
             st = next((x for x in sts if x.get("target") == n["id"] and digest(x) == d["staple"]), None)
@@ -4488,31 +4563,70 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
                 return None
             try:
                 e = to_time(st["exp"])
-                if ctx["same_operator"](st, timed):
-                    return st if e >= t else None
-                sa, ta = ctx["operator_of"](st), ctx["operator_of"](timed)
+                if ctx["same_operator"](st, timed_):
+                    return st if e >= t_ else None
+                sa, ta = ctx["operator_of"](st), ctx["operator_of"](timed_)
                 fb = DEFAULT_CLOCK_SKEW if sa is not None and ta is not None and sa != ta else 0
-                need = ctx["skew_reach"](st, timed) if ctx["skew_basis"](st, timed, fb) == "default" else ctx["clock_skew"](st, fb) + ctx["clock_skew"](timed, fb)
-                return st if (ms(e) > ms(t) + ms(need) if need > 0 else e >= t) else None
+                need = ctx["skew_reach"](st, timed_) if ctx["skew_basis"](st, timed_, fb) == "default" else ctx["clock_skew"](st, fb) + ctx["clock_skew"](timed_, fb)
+                return st if (ms(e) > ms(t_) + ms(need) if need > 0 else e >= t_) else None
             except (Malformed, TypeError, ValueError):
                 return None
-        stapled = set()
+
+        # spec 5.12.15 (v0.3.58), from Milenkovic's AIIM use case: the relying party's bound on a status's age for this action,
+        # on the key-set entry of the key that signed the node. It never clears an action (the grantor didn't sign it); it says
+        # how old the answer relied on was (reliance), and a gate that allowed an effect with no answer inside it admits that.
+        def rely(n, st_list, covered):
+            b = ctx["status_max_age"](n, timed)
+            if b is None or covered:
+                return None
+            entries = []
+            for s_ in st_list:
+                a_ = to_time(s_["as_of"])
+                age = ms(t) - ms(a_)   # spec 5.12.2 (v0.3.50): compared in exact milliseconds
+                if ctx["same_operator"](s_, timed):
+                    need = 0
+                else:
+                    sa, ta = ctx["operator_of"](s_), ctx["operator_of"](timed)
+                    fb = DEFAULT_CLOCK_SKEW if sa is not None and ta is not None and sa != ta else 0
+                    need = ctx["skew_reach"](s_, timed) if ctx["skew_basis"](s_, timed, fb) == "default" else ctx["clock_skew"](s_, fb) + ctx["clock_skew"](timed, fb)
+                within = True if age + ms(need) <= ms(b) else False if age - ms(need) > ms(b) else None
+                entries.append((a_, {"status": s_["id"] if isinstance(s_.get("id"), str) else digest(s_), "as_of": s_["as_of"], "age": secs(age / 1000),
+                                     "bound": b, "within": within}))
+            if entries:   # the latest answer is the one relied on
+                ctx["reliance"].setdefault(rid, []).append(sorted(entries, key=lambda x: -x[0])[0][1])
+            if timed is not inv and ctx["bound_decision"](inv) and not any(x["within"] is not False for _, x in entries):
+                last = sorted(entries, key=lambda x: -x[0])[0][1] if entries else None
+                s_ = Stop("violated", "I11", f"the gate allowed {what} with no status of {n['id']} within the {b:g}s the relying party allows for it",
+                          blame="host", basis=[f"status_max_age:{secs(b)}"])
+                s_.reliance = last
+                raise s_
+            return None
+        stapled, fallback = set(), set()
         for n in chain:
             if not (ctx["v03"] and isinstance(n.get("revocation"), dict) and n["revocation"].get("staple") is True):
                 continue
             d = ctx["bound_decision"](inv)
-            if staple(n, d):
+            sp = staple(n, d, t, timed)
+            if sp:
                 stapled.add(n["id"])
+                mine_ = [s_ for s_ in sts_clear if s_["target"] == n["id"]]
+                rely(n, [sp] + [s_ for s_ in mine_ if s_ is not sp], any(fresh(s_, t, timed)["ok"] for s_ in mine_))
+                continue
+            # spec 5.12.6 rule 2 (v0.3.58): a staple valid at the call, expired before a later effect. The gate's decision at the
+            # call was right; the effect falls back to rule 3, a fresh status at the effect.
+            if timed is not inv and staple(n, d, t_inv, inv):
+                fallback.add(n["id"])
                 continue
             _check(bool(d) and executed, "violated", "I11", f"the gate allowed the call without a valid status staple for {n['id']}, which {n['id']} requires", blame="host")
             if ctx["pending_status"] is None:
-                m = missing_status(n, "revocation status", what)
-                g = m.r[4][0] if m.r[4] else {}
+                m = missing_status(n, "revocation status", what, sts_clear)
+                g = {k: v for k, v in (m.r[4][0] if m.r[4] else {}).items() if k not in ("need", "ref", "cause")}
                 ctx["pending_status"] = Stop("unresolved", "I7", m.r[2].replace("no signed revocation status", "no valid status staple"),
-                                             need="status_staple", ref=n["id"], cause=g.get("cause"),
-                                             order={"resolvable_after": g["resolvable_after"]} if g.get("resolvable_after") else None)
+                                             need="status_staple", ref=n["id"], cause=(m.r[4][0] if m.r[4] else {}).get("cause"), order=g or None)
         for n in chain:
-            if (n.get("revocation") or {}).get("status_ref") and n["id"] not in stapled:
+            if ((n.get("revocation") or {}).get("status_ref") or n["id"] in fallback) and n["id"] not in stapled:
+                mine_ = [s_ for s_ in sts_clear if s_["target"] == n["id"]]
+                rely(n, mine_, any(fresh(s_, t, timed)["ok"] for s_ in mine_))
                 look(sts_clear, n, "revocation status")
         for n in chain:
             if ctx["v03"] and n.get("kind") == "mandate" and isinstance(n.get("standing"), dict) and n["standing"].get("status_ref"):
