@@ -34,7 +34,7 @@
   "version": {
    "type": "string",
    "minLength": 1,
-   "description": "Required, a non-empty string: without it the version in use can't be told (spec 5.7, v0.3.55)."
+   "description": "Required, a non-empty string: without it the version in use can't be told (spec 5.7, v0.3.58)."
   },
   "integrity_hash": {
    "type": "string"

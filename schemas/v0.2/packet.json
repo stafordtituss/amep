@@ -167,7 +167,7 @@
       "type": "string"
      },
      {
-      "description": "A pin object (spec 5.7.1, v0.3.55; AMEP 0.3 only): when the check was made, by whom, how long it may be relied on, and whether the version in use must be confirmed by another operator.",
+      "description": "A pin object (spec 5.7.1, v0.3.58; AMEP 0.3 only): when the check was made, by whom, how long it may be relied on, and whether the version in use must be confirmed by another operator.",
       "type": "object",
       "required": [
        "version",

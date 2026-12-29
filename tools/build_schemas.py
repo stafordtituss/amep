@@ -77,7 +77,8 @@ schemas["common"] = {
                                   "limits": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/limit"}},
                                   "audiences": {"description": "Services the authority may be exercised at; absent means any (spec 5.3, v0.3.2).",
                                                 "type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
-                                  "approval_order": {"description": "witnessed: an approval counts only where a party other than the approver shows it existed before the call (spec 5.10.5, v0.3.49).", "const": "witnessed"}}},
+                                  "approval_order": {"description": "witnessed: an approval counts only where a party other than the approver shows it existed before the call (spec 5.10.5, v0.3.49).", "const": "witnessed"},
+                                  "epoch_bound": {"description": "Approvals under this grant must say the epoch they were given in (spec 5.12.14, v0.3.57).", "type": "boolean"}}},
         "declared": {"type": "object", "required": ["action", "resource", "effect"], "additionalProperties": False,
                      "properties": {"action": {"type": "string"}, "resource": {"type": "string"}, "effect": {"$ref": "#/$defs/effect_class"},
                                     "scope": {"description": "For a call whose effects are not known in advance: the actions and resources its effects may have (spec 5.8, v0.3.3).",
@@ -194,7 +195,7 @@ schemas["intent"] = obj("intent", "IntentCertificate (spec 5.6).", ["id", "claim
     "derivation": {"enum": ["template", "judge", "confirmed"]}, "proof": ref("proof")}, "intent")
 schemas["interpretation"] = obj("interpretation", "AdapterInterpretation (spec 5.7). Signed by role host.", ["id", "source", "adapter", "version"], {
     "id": ref("ref"), "source": {"enum": ["curated", "customer", "provider_hint", "judge", "none"]},
-    "adapter": {"type": "string", "minLength": 1}, "version": {"type": "string", "minLength": 1, "description": "Required, a non-empty string: without it the version in use can't be told (spec 5.7, v0.3.55)."}, "integrity_hash": {"type": "string"}, "proof": ref("proof")}, "interpretation")
+    "adapter": {"type": "string", "minLength": 1}, "version": {"type": "string", "minLength": 1, "description": "Required, a non-empty string: without it the version in use can't be told (spec 5.7, v0.3.58)."}, "integrity_hash": {"type": "string"}, "proof": ref("proof")}, "interpretation")
 schemas["invocation"] = obj("invocation", "Invocation (spec 5.8). Signed by role host.", ["id", "authority_ref", "interpretation_ref", "t", "declared"], {
     "id": ref("ref"), "authority_ref": ref("ref"), "interpretation_ref": ref("ref"), "intent_ref": ref("ref"), "approval_ref": ref("ref"),
     "t": ref("time"), "actor": {"type": "string"}, "declared": ref("declared"), "mediated": ref("executed_body"),
@@ -234,7 +235,7 @@ schemas["call_statement"] = obj("call_statement", "CallStatement (spec 5.14). Si
     "dispatched": {"description": "Whether the call left the party that dispatches it (spec 5.14, v0.3.21). false only with not_executed.", "type": "boolean"},
     "invocation_digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"}, "args_digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
     "approval_digest": {"description": "The digest of the approval the server saw with the call (spec 5.10.5, v0.3.49).", "type": "string", "pattern": "^[0-9a-f]{64}$"},
-    "version_in_use": {"description": "The adapter version the call was executed under, as this observer saw it (spec 5.7.1, v0.3.55).", "type": "object",
+    "version_in_use": {"description": "The adapter version the call was executed under, as this observer saw it (spec 5.7.1, v0.3.58).", "type": "object",
                        "additionalProperties": False, "required": ["adapter", "version"],
                        "properties": {"adapter": {"type": "string", "minLength": 1}, "version": {"type": "string", "minLength": 1}}},
     "args_unbound": {"description": "The arguments as received hold a number outside the I-JSON range, so no args_digest is given (spec 5.10.4, v0.3.48).", "const": True},
@@ -261,6 +262,7 @@ schemas["approval"] = obj("approval", "ApprovalBinding (spec 5.10). Signed by ro
     "spent_at": {"description": "When the single-use approval is spent (spec 5.10, v0.3.21): on execution (the default) or on dispatch.", "enum": ["execution", "dispatch"]},
     "issued_at": {"description": "The approver's claimed time of signing (spec 5.10, v0.3.28): places the approval in its key's interval.", "$ref": C + "time"},
     "args_digest": {"description": "The arguments the approval covers (spec 5.10.4, v0.3.48): it covers a call only if the invocation carries the same args_digest.", "type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "epoch": {"description": "The epoch of its grant the approval was given in (spec 5.12.14, v0.3.57): it doesn't cover a call after the grant moved to a later one.", "type": "integer", "minimum": 0},
     "revocation": {"description": "Who may withdraw this approval, and the revocation log its withdrawals are ordered by (spec 5.10.2, v0.3.28).", "type": "object",
                    "additionalProperties": False, "minProperties": 1, "properties": {"log": {"type": "string", "minLength": 1}, "max_lag": {"type": "integer", "minimum": 0},
                    "trust_post_view": {"type": "boolean"},
@@ -298,6 +300,9 @@ schemas["status"] = obj("status", "Revocation status assertion (spec 5.12). Sign
     "retry_after": {"description": "When an unavailable lookup can be retried (spec 5.12.6, v0.3.24).", "$ref": C + "time"},
     "attenuations": {"description": "The digests of every attenuation of the target as of as_of (spec 5.12.13, v0.3.53).", "type": "array", "items": {"type": "string", "pattern": "^[0-9a-f]{64}$"}},
     "source": {"description": "Where the answer came from: a live cache, a signed statement, or a transparency log (spec 5.12.12, v0.3.33).", "enum": ["cache", "statement", "log"]},
+    "state": {"description": "The grant's state (spec 5.12.14, v0.3.57): active, suspended (from since, until a later active status) or revoked.", "enum": ["active", "suspended", "revoked"]},
+    "epoch": {"description": "The grant's epoch (spec 5.12.14, v0.3.57): never decreasing in one signer's statuses for one grant.", "type": "integer", "minimum": 0},
+    "since": {"description": "When the state or the epoch began (spec 5.12.14, v0.3.57); required on a suspension.", "$ref": C + "time"},
     "signer": {"description": "The group that signs this record as a body, with proofs (spec 12.5.2, v0.3.23).", "type": "string"},
     "proofs": {"description": "A proof set: one version-2 proof per member of the signer group (spec 12.5.2, v0.3.23).", "type": "array", "minItems": 1, "items": ref("proof")}, "proof": ref("proof")}, "status")
 schemas["decision"] = obj("decision", "ContinuityDecision (spec 5.13). Signed by role host.", ["invocation", "outcome", "phase"], {
@@ -405,7 +410,7 @@ schemas["packet"] = obj("packet", "A packet of AMEP objects submitted for evalua
     "decisions": arr("decision"), "call_statements": arr("call_statement"), "forwardings": arr("forwarding"), "checkpoints": arr("checkpoint"), "inclusions": arr("inclusion"),
     "timestamps": arr("timestamp"), "beacons": arr("beacon"), "witnessings": arr("witnessing"), "bindings": arr("binding"),
     "closures": arr("closure"), "states": arr("state"), "segments": arr("segment"), "issuance_policies": arr("issuance_policy"), "reviews": arr("review"), "attenuations": arr("attenuation"), "pinned_adapters": {"type": "object", "additionalProperties": {"oneOf": [{"type": "string"}, {
-        "description": "A pin object (spec 5.7.1, v0.3.55; AMEP 0.3 only): when the check was made, by whom, how long it may be relied on, and whether the version in use must be confirmed by another operator.",
+        "description": "A pin object (spec 5.7.1, v0.3.58; AMEP 0.3 only): when the check was made, by whom, how long it may be relied on, and whether the version in use must be confirmed by another operator.",
         "type": "object", "required": ["version", "checked_at"], "additionalProperties": False, "patternProperties": {"^x-|[.]": {}},
         "properties": {"version": {"type": "string", "minLength": 1}, "checked_at": {"$ref": C + "time"},
                        "max_age": {"type": "integer", "minimum": 0}, "by": {"type": "string", "minLength": 1}, "confirm": {"const": "independent"}}}]}}})

@@ -1,5 +1,5 @@
 {
- "_status": "EXPECTED RESULTS FIRST, committed before any spec or verifier change. Implemented in suite v0.3.55: both packages return the expected reading on every row.",
+ "_status": "EXPECTED RESULTS FIRST, committed before any spec or verifier change. Implemented in suite v0.3.58: both packages return the expected reading on every row.",
  "_source": "Worked cases for the W3C AIKR trust report (a check covers only the version it was made on; a check with a maximum age is not current once it has passed). Francesco Marinoni Moretto's sentence in aikr-trust #27, and Xinghua Zhao's criterion-8 row ST-2. Cases 1a to 1d are the report's; P05 to P17 and A01 to A02 are AMEP's.",
  "_today": "today is what both reference packages (packages/python and packages/js) return at suite v0.3.49 (aae0cf7) for the packet each vector holds; they agree on every row.",
  "_setup": "The core suite's base flow: a local write under m-1 and d-1, the call i-1 at 10 mapped by a-1 (curated, host_shell), its receipt e-1 at 11. P03 to P17 sign the interpretation and the call with pin-host (op:pin-agent.example) and the receipt and the call statement c-1 (at 12) with pin-server (op:pin-server.example); pin-host-observer is an observer key of op:pin-agent.example. Every pin key states clock_skew 0. P07 to P17 are AMEP 0.3 packets.",

@@ -58,7 +58,7 @@
    "pattern": "^[0-9a-f]{64}$"
   },
   "version_in_use": {
-   "description": "The adapter version the call was executed under, as this observer saw it (spec 5.7.1, v0.3.55).",
+   "description": "The adapter version the call was executed under, as this observer saw it (spec 5.7.1, v0.3.58).",
    "type": "object",
    "additionalProperties": false,
    "required": [

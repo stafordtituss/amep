@@ -771,7 +771,7 @@ UNIT = re.compile(r"^[a-z][a-z0-9-]{0,31}:[!-~]{1,128}$")
 _SCALE = 10 ** 18
 MONEY_UNITS = ("iso4217:", "caip19:")
 CLAIM_MEMBERS = {"actions", "resources", "grants", "data", "ceiling", "exp", "nbf", "purpose", "deny_actions", "deny_resources",
-                 "depth", "budget", "limits", "audiences", "approval_order"}
+                 "depth", "budget", "limits", "audiences", "approval_order", "epoch_bound"}   # epoch_bound: v0.3.57 (spec 5.12.14)
 LIMIT_MEMBERS = {"unit", "per_effect", "per_call", "per_period", "period", "actions", "counted_by"}
 INTEGER_AMOUNT = re.compile(r"^(0|[1-9][0-9]{0,38})$")
 PERIOD_KEY = re.compile(r"^[1-9][0-9]{0,15}$")
@@ -1466,7 +1466,7 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
                    for d in packet.get("decisions", []))
 
     def appraisal_cause(o, inv):
-        # spec 12.5.3 and 10.5.1 (v0.3.55): an attested appraisal that didn't count because of its age says so, as a pin does
+        # spec 12.5.3 and 10.5.1 (v0.3.58): an attested appraisal that didn't count because of its age says so, as a pin does
         # (5.7.1): no_max_age where it states none, appraisal_expired where the evidence is older than max_age at the call
         k = key_of_obj(o)
         a = k.get("attested") if k else None
@@ -2746,7 +2746,7 @@ PIN_MEMBERS = ("version", "checked_at", "max_age", "by", "confirm")
 
 
 def pin_problem(pin, v03: bool):
-    """spec 5.7.1 (v0.3.55): a pin is the version string, or, in an AMEP 0.3 packet, an object saying when the check was
+    """spec 5.7.1 (v0.3.58): a pin is the version string, or, in an AMEP 0.3 packet, an object saying when the check was
     made, by whom, how long it may be relied on, and whether the version in use must be confirmed by another party."""
     if isinstance(pin, str):
         return None
@@ -2784,6 +2784,25 @@ class Index(dict):
         if not isinstance(k, str):
             raise KeyError(k)
         return dict.__getitem__(self, k)
+
+
+STATUS_STATES = ("active", "suspended", "revoked")   # spec 5.12.14 (v0.3.57)
+
+
+def status_epoch_problem(st) -> str | None:
+    """spec 5.12.14 (v0.3.57): a status's state, epoch and since, where present, and since on a suspension."""
+    if "state" in st and st["state"] not in STATUS_STATES:
+        return "state must be active, suspended or revoked"
+    if "epoch" in st and not (isinstance(st["epoch"], int) and not isinstance(st["epoch"], bool) and st["epoch"] >= 0):
+        return "epoch must be a non-negative integer"
+    if st.get("state") == "suspended" and "since" not in st:
+        return "a suspended status must say since when"
+    if "since" in st:
+        try:
+            to_time(st["since"])
+        except (Malformed, TypeError, ValueError):
+            return "since must be a time"
+    return None
 
 
 def signer_roles(kind) -> set:
@@ -3906,8 +3925,8 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
         intent = objs.get(inv["intent_ref"])
         _check(not intent or intent.get("kind") != "intent", "unresolved", "I7", "cited intent not found", need="intent", ref=ref_or_dash(inv.get("intent_ref")))
         needed.append(intent)
-    # spec 10.5.1 (v0.3.55): the gap names the record whose signature was refused, the first in the order checked. Until
-    # v0.3.55 it named the invocation, whichever record it was.
+    # spec 10.5.1 (v0.3.58): the gap names the record whose signature was refused, the first in the order checked. Until
+    # v0.3.58 it named the invocation, whichever record it was.
     unsigned = next((o for o in needed if not vsig(o)), None)
     _check(unsigned is not None, "unresolved", "I7", "missing or invalid signature, or signer lacks the role", need="signature",
            ref=show_id(unsigned.get("id")) if unsigned is not None else rid, cause=first_cause(needed))
@@ -4033,9 +4052,9 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
             _observed_beyond_grant(inv, chain, intent, effects, vsig, extra_protected, ctx)
         _check(True, "unresolved", "I3", "no approved interpretation", need="interpretation", ref=ref_or_dash(inv.get("interpretation_ref")))
     aref = ref_or_dash(inv.get("interpretation_ref"))
-    # spec 5.7 and 10.2 (v0.3.55): adapter and version are required. Without them the version in use can't be told, which
+    # spec 5.7 and 10.2 (v0.3.58): adapter and version are required. Without them the version in use can't be told, which
     # is not a version that changed: an approved interpretation missing either is malformed, unresolved (I7), whether or not
-    # anything is pinned. From the W3C AIKR trust report's worked cases, where 1b and 1c read the same until v0.3.55.
+    # anything is pinned. From the W3C AIKR trust report's worked cases, where 1b and 1c read the same until v0.3.58.
     ad, ver = interp.get("adapter"), interp.get("version")
     _check(not (isinstance(ad, str) and ad and isinstance(ver, str) and ver), "unresolved", "I7",
            f"interpretation {aref}: adapter and version must be non-empty strings", need="well_formed_evidence", ref=aref)
@@ -4044,7 +4063,7 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
     pv = pin.get("version") if isinstance(pin, dict) else pin
     _check(bool(pinned) and pv != ver, "unresolved", "I3", "adapter revision not approved (pin mismatch)", need="interpretation_pin", ref=aref)
     if isinstance(pin, dict):
-        # spec 5.7.1 (v0.3.55): a check covers only the version it was made on, and only while it is current. A pin that
+        # spec 5.7.1 (v0.3.58): a check covers only the version it was made on, and only while it is current. A pin that
         # states no maximum age can't be shown current, and one past its maximum age at the call isn't. The age is taken at
         # the call's time, as for an attested appraisal (12.5.3).
         _check("max_age" not in pin, "unresolved", "I3", f"the pin for {ad} states no maximum age", need="interpretation_pin", ref=aref,
@@ -4052,7 +4071,7 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
         _check(t_inv > to_time(pin["checked_at"]) + pin["max_age"], "unresolved", "I3",
                f"the pin for {ad} was checked more than {pin['max_age']}s before the call", need="interpretation_pin", ref=aref, cause="expired")
         if pin.get("confirm") == "independent":
-            # spec 5.7.1 (v0.3.55): otherwise the version in use is only the host's word. A verified call statement for this
+            # spec 5.7.1 (v0.3.58): otherwise the version in use is only the host's word. A verified call statement for this
             # call, from a key of an operator other than the host's, states it in version_in_use.
             idg = digest(inv)
             iop = ctx["operator_of"](inv)
@@ -4162,10 +4181,54 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
                f"status for {st.get('target')}: lookup must be answered, unavailable or not_attempted (AMEP 0.3)", need="well_formed_evidence", ref=str(st.get("id", st.get("target"))))
         _check(ctx["v03"] and "source" in st and st["source"] not in STATUS_SOURCE_RANK, "unresolved", "I7",
                f"status for {st.get('target')}: source must be cache, statement or log", need="well_formed_evidence", ref=str(st.get("id", st.get("target"))))
+        # spec 5.12.14 (v0.3.57): state, epoch and since. AMEP 0.3 members; ignored, as before, in an unversioned packet
+        _check(ctx["v03"] and status_epoch_problem(st) is not None, "unresolved", "I7", f"status for {st.get('target')}: {status_epoch_problem(st)}",
+               need="well_formed_evidence", ref=str(st.get("id", st.get("target"))))
+    # spec 5.12.14 (v0.3.57), from nmatt1's OSSF January corpus: a grant's epoch never goes back. One signer's statuses for one
+    # grant in which a later one (by as_of) states a lower epoch are that signer's own signed contradiction, as two states at
+    # one height are for a stream (10.7.1): violated (I7), blamed on the status's issuer.
+    if ctx["v03"]:
+        eps = [x for x in statuses if x.get("target") in ids and vsig(x) and isinstance(x.get("epoch"), int) and not isinstance(x.get("epoch"), bool)]
+        for a in eps:
+            for b in eps:
+                if ctx["kid_of"](a) == ctx["kid_of"](b) and a.get("target") == b.get("target") and to_time(a["as_of"]) < to_time(b["as_of"]) and a["epoch"] > b["epoch"]:
+                    _check(True, "violated", "I7", f"the statuses {show_id(a.get('id'))} and {show_id(b.get('id'))} of {a['target']}, signed by one key, "
+                           f"put the grant in epoch {a['epoch']} and then in epoch {b['epoch']}: its epoch went back", blame="issuer")
     for n in chain:
         rv = n.get("revocation") if isinstance(n.get("revocation"), dict) else {}
         _check(ctx["v03"] and "status_source" in rv and rv["status_source"] not in STATUS_SOURCE_RANK, "unresolved", "I7",
                f"{n.get('id')}: revocation.status_source must be cache, statement or log", need="well_formed_evidence", ref=str(n.get("id")))
+
+    def approval_epoch(appr):
+        """spec 5.12.14 (v0.3.57), from nmatt1's OSSF January corpus (jan27-unseen-suspension): an approval given in one epoch of
+        its grant doesn't cover a call made after the grant moved to a later one, whatever happened in between. A grant may
+        require that its approvals say their epoch (epoch_bound, a claim member, so a verifier that predates it fails closed)."""
+        aid = show_id(appr.get("id"))
+        ep = appr.get("epoch")
+        _check("epoch" in appr and not (isinstance(ep, int) and not isinstance(ep, bool) and ep >= 0), "unresolved", "I7",
+               f"approval {aid}: epoch must be a non-negative integer", need="approval", ref=aid)
+        _check(ep is None and any(isinstance(n.get("claims"), dict) and n["claims"].get("epoch_bound") is True for n in chain), "unresolved", "I7",
+               f"the grant requires its approvals to say the epoch they were given in, and approval {aid} says none", need="epoch", ref=aid)
+        if ep is None:
+            return
+        t, opened = to_time(inv["t"]), None
+        for st in sorted([x for x in sts if x.get("target") in ids and isinstance(x.get("epoch"), int) and not isinstance(x.get("epoch"), bool)
+                          and x["epoch"] > ep], key=lambda x: (to_time(x["as_of"]), show_id(x.get("id")))):
+            oa, ob = ctx["operator_of"](st), ctx["operator_of"](inv)
+            fb = DEFAULT_CLOCK_SKEW if oa is not None and ob is not None and oa != ob else 0
+            skew = 0 if ctx["same_operator"](st, inv) else ctx["clock_skew"](st, fb) + ctx["clock_skew"](inv, fb)
+            need = ctx["skew_reach"](st, inv) if skew > 0 and ctx["skew_basis"](st, inv, fb) == "default" else skew
+            began = to_time(st["since"]) if "since" in st else None
+            T = began if began is not None else to_time(st["as_of"])
+            if need > 0 and abs(ms(T) - ms(t)) <= ms(need) or (began is None and ms(T) > ms(t)):
+                opened = opened or Stop("unresolved", "I8", f"approval {aid} was given in epoch {ep}; status {show_id(st.get('id'))} puts {st['target']} in "
+                                        f"epoch {st['epoch']}" + (f" from {st['since']}" if began is not None else ", not saying since when")
+                                        + ": whether that was before the call is not established", need="ordering", ref=show_id(st.get("id")))
+                continue
+            _check(ms(T) <= ms(t), "violated", "I8", f"approval {aid} was given in epoch {ep}, and {st['target']} was in epoch {st['epoch']} "
+                   f"from {st.get('since', st['as_of'])}, before the call", blame="agent")
+        if opened is not None:
+            raise opened
 
     def issuer_signed(st):
         k = ctx["key_of_obj"](st)
@@ -4199,6 +4262,18 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
                  [(to_time(s["revoked_at"]), s["target"], "status shows ancestor revoked", s) for s in sts if s.get("revoked_at") is not None] + \
                  [(to_time(s["ended_at"]), s["target"], "status shows the root grantor's standing ended", s) for s in stand if s.get("standing") == "ended"] + \
                  [(to_time(a["t"]), a["target"], "ancestor attenuated", a) for a in atts_count]   # spec 5.12.13 (v0.3.53)
+    # spec 5.12.14 (v0.3.57): a suspension takes authority away from its `since`, like a revocation, until the earliest later
+    # status of the same grant that is active again (from its own `since`, or its as_of). It is not terminal: an action after
+    # the reinstatement is not reached by it.
+    reinstated = {}
+    if ctx["v03"]:
+        for s_ in [x for x in sts if x.get("state") == "suspended"]:
+            st0 = to_time(s_["since"])
+            back = sorted((to_time(x.get("since", x["as_of"])), show_id(x.get("id")), x) for x in sts
+                          if x.get("target") == s_["target"] and x.get("state") == "active" and to_time(x.get("since", x["as_of"])) > st0)
+            revoked_at.append((st0, s_["target"], "status shows the grant suspended", s_))
+            if back:
+                reinstated[id(s_)] = (back[0][0], back[0][2])
 
     # spec 5.12.10 (v0.3.30): every attempt of an operation, with the hops it went through and the counting revocations of
     # them, so that a later attempt of the same operation under another path can be judged as a continuation
@@ -4206,7 +4281,7 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
         ctx["attempts"].setdefault(inv["operation"], []).append(
             {"id": rid, "chain": [n["id"] for n in chain], "holders": [holder_of(n) for n in chain], "actor": inv.get("actor"),
              "revoked": [(r_t, target, rec) for r_t, target, why, rec in revoked_at
-                         if why not in ("status shows the root grantor's standing ended", "ancestor attenuated")]})
+                         if why not in ("status shows the root grantor's standing ended", "status shows the grant suspended", "ancestor attenuated")]})
 
     # spec 10.5.1 and 5.12 rule 1 (v0.3.35), stafordtituss/amep#168, from Kai Karlstrom's review: blame names the party whose
     # own signed record is the first to depart from authority. Where the call was within it and only an effect came after the
@@ -4296,6 +4371,23 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
                                              + ("authority in force at the action is not established" if before
                                                 else "that the action came after it is not established"),
                                              need="ordering", ref=target, order=order)
+            if r_t <= t and id(rec) in reinstated:
+                # spec 5.12.14 (v0.3.57): after the grant was reinstated, the suspension no longer reaches the action; within
+                # the two clocks' bound of the reinstatement, which side the action fell on is not established
+                e_t, back = reinstated[id(rec)]
+                fb_ = DEFAULT_CLOCK_SKEW if ctx["operator_of"](back) is not None and ta is not None and ctx["operator_of"](back) != ta else 0
+                sk_ = 0 if ctx["same_operator"](back, timed) else ctx["clock_skew"](back, fb_) + ctx["clock_skew"](timed, fb_)
+                if ms(t) > ms(e_t) + ms(sk_):
+                    continue
+                if ms(t) >= ms(e_t) - ms(sk_) and sk_ > 0:
+                    if timed is inv:
+                        call_open.append(target)
+                    if ctx["pending_status"] is None:
+                        ctx["pending_status"] = Stop("unresolved", "I6", f"{what} is within {sk_:g}s of the reinstatement of {target}: whether it fell inside "
+                                                     "the suspension is not established", need="ordering", ref=target)
+                    continue
+                if ms(t) >= ms(e_t):
+                    continue
             if r_t <= t:
                 # spec 5.12.1 (v0.3.3), from stafordtituss/amep#35: the window is part of the signed grant, so an action
                 # inside it is within the authority as granted. Nothing is missing, so the result isn't unresolved; the
@@ -4305,7 +4397,8 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
                     # spec 5.12.1 (v0.3.5), stafordtituss/amep#41: the same fact as a structured member, so a consumer can
                     # count these results apart from effects before any revocation without parsing the reason
                     ctx["windows"].setdefault(rid, {"ref": target, "revoked_at": rec["t"] if why in ("ancestor revoked", "ancestor attenuated") else rec["ended_at"]
-                                                    if why == "status shows the root grantor's standing ended" else rec["revoked_at"], "window": w})
+                                                    if why == "status shows the root grantor's standing ended" else rec["since"]
+                                                    if why == "status shows the grant suspended" else rec["revoked_at"], "window": w})
                     continue
                 if held:
                     continue
@@ -5051,6 +5144,7 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
             for x in bodies.values():   # v0.3.49 (#264, Kai Karlstrom): and each effect it covers
                 ctx["approval_time"](appr, inv, x, ctx["receipt_of"].get(id(x)))
             ctx["approval_withdrawal"](appr, inv, mine)
+            approval_epoch(appr)   # spec 5.12.14 (v0.3.57)
         # single use first: an approval another call already used is a violation, whatever holds it (spec 5.10)
         for d in bodies:
             use = (rid, d) if listed is None and not capped else op_use

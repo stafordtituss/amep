@@ -509,7 +509,17 @@ const cost = (x, floor = -1) => {
 const AMOUNT = /^(0|[1-9][0-9]{0,38})(\.[0-9]{1,18})?$/, UNIT = /^[a-z][a-z0-9-]{0,31}:[!-~]{1,128}$/;
 const SCALE = 10n ** 18n;
 const MONEY_UNITS = ["iso4217:", "caip19:"];
-export const CLAIM_MEMBERS = new Set(["actions", "resources", "grants", "data", "ceiling", "exp", "nbf", "purpose", "deny_actions", "deny_resources", "depth", "budget", "limits", "audiences", "approval_order"]);
+export const CLAIM_MEMBERS = new Set(["actions", "resources", "grants", "data", "ceiling", "exp", "nbf", "purpose", "deny_actions", "deny_resources", "depth", "budget", "limits", "audiences", "approval_order",
+  "epoch_bound"]);   // epoch_bound: v0.3.57 (spec 5.12.14)
+// spec 5.12.14 (v0.3.57): a status's state, epoch and since, where present, and since on a suspension
+const STATUS_STATES = ["active", "suspended", "revoked"];
+function statusEpochProblem(st) {
+  if ("state" in st && !STATUS_STATES.includes(st.state)) return "state must be active, suspended or revoked";
+  if ("epoch" in st && !(Number.isInteger(st.epoch) && st.epoch >= 0)) return "epoch must be a non-negative integer";
+  if (st.state === "suspended" && !("since" in st)) return "a suspended status must say since when";
+  if ("since" in st) { try { toTime(st.since); } catch { return "since must be a time"; } }
+  return null;
+}
 const LIMIT_MEMBERS = new Set(["unit", "per_effect", "per_call", "per_period", "period", "actions", "counted_by"]);
 const INTEGER_AMOUNT = /^(0|[1-9][0-9]{0,38})$/, PERIOD_KEY = /^[1-9][0-9]{0,15}$/;
 // Amounts in caip19: units are integers in the asset's smallest unit, as the chain records them (spec 5.9.2).
@@ -715,7 +725,7 @@ export function packetShapeProblem(pk) {
   return null;
 }
 const PIN_MEMBERS = new Set(["version", "checked_at", "max_age", "by", "confirm"]);
-// spec 5.7.1 (v0.3.55): a pin is the version string, or, in an AMEP 0.3 packet, an object saying when the check was made, by
+// spec 5.7.1 (v0.3.58): a pin is the version string, or, in an AMEP 0.3 packet, an object saying when the check was made, by
 // whom, how long it may be relied on, and whether the version in use must be confirmed by another party
 export function pinProblem(pin, v03) {
   if (typeof pin === "string") return null;
@@ -1447,7 +1457,7 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
       && (pk.effects || []).some(e => e && typeof e === "object" && e.invocation === inv.id && e.decision_ref === d.id && kidOf(e) !== gk && kidOf(e) !== kidOf(inv) && verify(e)));
   };
   const sameKey = (a, b) => { const x = kidOf(a); return x !== null && x === kidOf(b); };
-  // spec 12.5.3 and 10.5.1 (v0.3.55): an attested appraisal that didn't count because of its age says so, as a pin does (5.7.1):
+  // spec 12.5.3 and 10.5.1 (v0.3.58): an attested appraisal that didn't count because of its age says so, as a pin does (5.7.1):
   // no_max_age where it states none, appraisal_expired where the evidence is older than max_age at the call
   const appraisalCause = (o, inv) => {
     const k = keyOfObj(o), a = k && k.attested;
@@ -2460,8 +2470,8 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
       check(!intent || intent.kind !== "intent", "unresolved", "I7", "cited intent not found", { need: "intent", ref: refOrDash(inv.intent_ref) });
       needed.push(intent);
     }
-    // spec 10.5.1 (v0.3.55): the gap names the record whose signature was refused, the first in the order checked. Until
-    // v0.3.55 it named the invocation, whichever record it was.
+    // spec 10.5.1 (v0.3.58): the gap names the record whose signature was refused, the first in the order checked. Until
+    // v0.3.58 it named the invocation, whichever record it was.
     const unsigned = needed.find(o => !verify(o));
     check(unsigned !== undefined, "unresolved", "I7", "missing or invalid signature, or signer lacks the role",
       { need: "signature", ref: unsigned !== undefined ? showId(unsigned.id) : id, cause: firstCause(needed) });
@@ -2588,9 +2598,9 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
       check(true, "unresolved", "I3", "no approved interpretation", { need: "interpretation", ref: refOrDash(inv.interpretation_ref) });
     }
     const aref = refOrDash(inv.interpretation_ref);
-    // spec 5.7 and 10.2 (v0.3.55): adapter and version are required. Without them the version in use can't be told, which is
+    // spec 5.7 and 10.2 (v0.3.58): adapter and version are required. Without them the version in use can't be told, which is
     // not a version that changed: an approved interpretation missing either is malformed, unresolved (I7), whether or not
-    // anything is pinned. From the W3C AIKR trust report's worked cases, where 1b and 1c read the same until v0.3.55.
+    // anything is pinned. From the W3C AIKR trust report's worked cases, where 1b and 1c read the same until v0.3.58.
     const ad = interp.adapter, ver = interp.version;
     check(!(typeof ad === "string" && ad && typeof ver === "string" && ver), "unresolved", "I7",
       `interpretation ${aref}: adapter and version must be non-empty strings`, { need: "well_formed_evidence", ref: aref });
@@ -2599,14 +2609,14 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
     const pv = isRecord(pin) ? pin.version : pin;
     check(Object.keys(pinned).length > 0 && pv !== ver, "unresolved", "I3", "adapter revision not approved (pin mismatch)", { need: "interpretation_pin", ref: aref });
     if (isRecord(pin)) {
-      // spec 5.7.1 (v0.3.55): a check covers only the version it was made on, and only while it is current. A pin that states
+      // spec 5.7.1 (v0.3.58): a check covers only the version it was made on, and only while it is current. A pin that states
       // no maximum age can't be shown current, and one past its maximum age at the call isn't. The age is taken at the call's
       // time, as for an attested appraisal (12.5.3).
       check(!Object.hasOwn(pin, "max_age"), "unresolved", "I3", `the pin for ${ad} states no maximum age`, { need: "interpretation_pin", ref: aref, cause: "no_max_age" });
       check(tInv > toTime(pin.checked_at) + pin.max_age, "unresolved", "I3", `the pin for ${ad} was checked more than ${pin.max_age}s before the call`,
         { need: "interpretation_pin", ref: aref, cause: "expired" });
       if (pin.confirm === "independent") {
-        // spec 5.7.1 (v0.3.55): otherwise the version in use is only the host's word. A verified call statement for this call,
+        // spec 5.7.1 (v0.3.58): otherwise the version in use is only the host's word. A verified call statement for this call,
         // from a key of an operator other than the host's, states it in version_in_use.
         const idg = digest(inv), iop = operatorOf(inv);
         const otherParty = c => { const cop = operatorOf(c); return iop !== null && cop !== null && cop !== iop && !sameKey(c, inv) && !sourceSide(c, inv); };
@@ -2695,9 +2705,21 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
     for (const st of statuses.filter(x => ids.has(x.target) && verify(x)))
       check(!["answered", "unavailable", "not_attempted"].includes(lookupOf(st)) || (lookupOf(st) !== "answered" && !v03), "unresolved", "I7",
         `status for ${st.target}: lookup must be answered, unavailable or not_attempted (AMEP 0.3)`, { need: "well_formed_evidence", ref: String(st.id ?? st.target) });
-    for (const st of statuses.filter(x => ids.has(x.target) && verify(x)))
+    for (const st of statuses.filter(x => ids.has(x.target) && verify(x))) {
       check(v03 && Object.hasOwn(st, "source") && !Object.hasOwn(STATUS_SOURCE_RANK, st.source), "unresolved", "I7",
         `status for ${st.target}: source must be cache, statement or log`, { need: "well_formed_evidence", ref: String(st.id ?? st.target) });
+      // spec 5.12.14 (v0.3.57): state, epoch and since. AMEP 0.3 members; ignored, as before, in an unversioned packet
+      check(v03 && statusEpochProblem(st) !== null, "unresolved", "I7", `status for ${st.target}: ${statusEpochProblem(st)}`, { need: "well_formed_evidence", ref: String(st.id ?? st.target) });
+    }
+    // spec 5.12.14 (v0.3.57), from nmatt1's OSSF January corpus: a grant's epoch never goes back. One signer's statuses for one
+    // grant in which a later one (by as_of) states a lower epoch are that signer's own signed contradiction, as two states at
+    // one height are for a stream (10.7.1): violated (I7), blamed on the status's issuer.
+    if (v03) {
+      const eps = statuses.filter(x => ids.has(x.target) && verify(x) && Number.isInteger(x.epoch));
+      for (const a of eps) for (const b of eps)
+        check(kidOf(a) === kidOf(b) && a.target === b.target && toTime(a.as_of) < toTime(b.as_of) && a.epoch > b.epoch, "violated", "I7",
+          `the statuses ${showId(a.id)} and ${showId(b.id)} of ${a.target}, signed by one key, put the grant in epoch ${a.epoch} and then in epoch ${b.epoch}: its epoch went back`, { blame: "issuer" });
+    }
     for (const c of chain) {
       const rv = c.revocation && typeof c.revocation === "object" && !Array.isArray(c.revocation) ? c.revocation : {};
       check(v03 && Object.hasOwn(rv, "status_source") && !Object.hasOwn(STATUS_SOURCE_RANK, rv.status_source), "unresolved", "I7",
@@ -2713,6 +2735,40 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
     // mandate at its end time. Raised by Cliff Singletary on audit@ietf.org, 4 Dec 2026.
     const stand = v03 ? allSts.filter(s => "standing" in s) : [];
     const sts = allSts.filter(s => !stand.includes(s));
+    const reinstated = new Map();   // spec 5.12.14 (v0.3.57): a suspension -> [the time it ended, the status that ended it]
+    if (v03) for (const s_ of sts.filter(x => x.state === "suspended")) {
+      const s0 = toTime(s_.since);
+      const back = sts.filter(x => x.target === s_.target && x.state === "active" && toTime(x.since ?? x.as_of) > s0)
+        .map(x => [toTime(x.since ?? x.as_of), showId(x.id), x]).sort((a, b) => a[0] - b[0] || (a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0));
+      if (back.length) reinstated.set(s_, [back[0][0], back[0][2]]);
+    }
+    // spec 5.12.14 (v0.3.57), from nmatt1's OSSF January corpus (jan27-unseen-suspension): an approval given in one epoch of its
+    // grant doesn't cover a call made after the grant moved to a later one. A grant may require that its approvals say their
+    // epoch (epoch_bound, a claim member, so a verifier that predates it fails closed).
+    const approvalEpoch = appr => {
+      const aid = showId(appr.id), ep = appr.epoch;
+      check("epoch" in appr && !(Number.isInteger(ep) && ep >= 0), "unresolved", "I7", `approval ${aid}: epoch must be a non-negative integer`, { need: "approval", ref: aid });
+      check(ep === undefined && chain.some(n => isObj(n.claims) && n.claims.epoch_bound === true), "unresolved", "I7",
+        `the grant requires its approvals to say the epoch they were given in, and approval ${aid} says none`, { need: "epoch", ref: aid });
+      if (ep === undefined) return;
+      const t = toTime(inv.t); let opened = null;
+      const later = sts.filter(x => ids.has(x.target) && Number.isInteger(x.epoch) && x.epoch > ep)
+        .map(x => [toTime(x.as_of), showId(x.id), x]).sort((a, b) => a[0] - b[0] || (a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0)).map(x => x[2]);
+      for (const st of later) {
+        const oa = operatorOf(st), ob = operatorOf(inv);
+        const fb = oa !== null && ob !== null && oa !== ob ? DEFAULT_CLOCK_SKEW : 0;
+        const skew = sameOperator(st, inv) ? 0 : clockSkew(st, fb) + clockSkew(inv, fb);
+        const need = skew > 0 && skewBasis(st, inv, fb) === "default" ? skewReach(st, inv) : skew;
+        const began = "since" in st ? toTime(st.since) : null, T = began !== null ? began : toTime(st.as_of);
+        if ((need > 0 && Math.abs(ms(T) - ms(t)) <= ms(need)) || (began === null && ms(T) > ms(t))) {
+          opened ??= new Stop("unresolved", "I8", `approval ${aid} was given in epoch ${ep}; status ${showId(st.id)} puts ${st.target} in epoch ${st.epoch}`
+            + (began !== null ? ` from ${st.since}` : ", not saying since when") + ": whether that was before the call is not established", { need: "ordering", ref: showId(st.id) });
+          continue;
+        }
+        check(ms(T) <= ms(t), "violated", "I8", `approval ${aid} was given in epoch ${ep}, and ${st.target} was in epoch ${st.epoch} from ${st.since ?? st.as_of}, before the call`, { blame: "agent" });
+      }
+      if (opened !== null) throw opened;
+    };
     // spec 5.12.13 (v0.3.53): the verified attenuations, with standing, of the hops on this chain. Malformed ones, unverifiable
     // ones the call falls outside, ones of a hop that names a revocation log, and a fresh status that lists one the packet
     // doesn't carry, leave the call unresolved: held as pending, so a violation shown elsewhere still decides.
@@ -2771,6 +2827,9 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
     const revokedAt = [...revsCount.filter(r => !logged(byId.get(r.target))).map(r => [toTime(r.t), r.target, "ancestor revoked", r]),
       ...sts.filter(s => s.revoked_at != null).map(s => [toTime(s.revoked_at), s.target, "status shows ancestor revoked", s]),
       ...stand.filter(s => s.standing === "ended").map(s => [toTime(s.ended_at), s.target, "status shows the root grantor's standing ended", s]),
+      // spec 5.12.14 (v0.3.57): a suspension takes authority away from its since, like a revocation, until the earliest later
+      // status of the same grant that is active again (from its own since, or its as_of). It is not terminal.
+      ...(v03 ? sts.filter(s => s.state === "suspended").map(s => [toTime(s.since), s.target, "status shows the grant suspended", s]) : []),
       ...attsCount.map(a => [toTime(a.t), a.target, "ancestor attenuated", a])]   // spec 5.12.13 (v0.3.53)
       .sort((a, b) => a[0] - b[0] || (a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0) || (a[2] < b[2] ? -1 : a[2] > b[2] ? 1 : 0));
     // spec 5.12.10 (v0.3.30): every attempt of an operation, with the hops it went through and the counting revocations of
@@ -2778,7 +2837,7 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
     if (v03 && typeof inv.operation === "string") {
       if (!opAttempts.has(inv.operation)) opAttempts.set(inv.operation, []);
       opAttempts.get(inv.operation).push({ id, chain: chain.map(n => n.id), holders: chain.map(n => holderOf(n)), actor: inv.actor,
-        revoked: revokedAt.filter(x => x[2] !== "status shows the root grantor's standing ended" && x[2] !== "ancestor attenuated").map(([rT, target, , rec]) => [rT, target, rec]) });
+        revoked: revokedAt.filter(x => x[2] !== "status shows the root grantor's standing ended" && x[2] !== "status shows the grant suspended" && x[2] !== "ancestor attenuated").map(([rT, target, , rec]) => [rT, target, rec]) });
     }
     // spec 10.5.1 and 5.12 rule 1 (v0.3.35), stafordtituss/amep#168, from Kai Karlstrom's review: blame names the party whose
     // own signed record is the first to depart from authority. Where the call was within it and only an effect came after the
@@ -2861,6 +2920,22 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
             + (T < B ? "authority in force at the action is not established" : "that the action came after it is not established"),
             { need: "ordering", ref: target, order });
         if (rT > t) continue;
+        if (reinstated.has(rec)) {
+          // spec 5.12.14 (v0.3.57): after the grant was reinstated, the suspension no longer reaches the action; within the two
+          // clocks' bound of the reinstatement, which side the action fell on is not established
+          const [eT, back] = reinstated.get(rec);
+          const fb_ = operatorOf(back) !== null && ta !== null && operatorOf(back) !== ta ? DEFAULT_CLOCK_SKEW : 0;
+          const sk_ = sameOperator(back, timed) ? 0 : clockSkew(back, fb_) + clockSkew(timed, fb_);
+          if (ms(t) > ms(eT) + ms(sk_)) continue;
+          if (ms(t) >= ms(eT) - ms(sk_) && sk_ > 0) {
+            if (timed === inv) callOpen.push(target);
+            if (pendingStatus === null)
+              pendingStatus = new Stop("unresolved", "I6", `${what} is within ${fmt(sk_)}s of the reinstatement of ${target}: whether it fell inside the suspension is not established`,
+                { need: "ordering", ref: target });
+            continue;
+          }
+          if (ms(t) >= ms(eT)) continue;
+        }
         // spec 5.12.1 (v0.3.3), from stafordtituss/amep#35: the window is part of the signed grant, so an action inside it
         // is within the authority as granted. Nothing is missing, so the result isn't unresolved; the revocation is
         // noted in the reason instead.
@@ -2868,7 +2943,7 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
           if (!notes.has(id)) notes.set(id, `preserved inside the ${fmt(w)}s propagation window: ${why} ${fmt(t - rT)}s before ${what}`);
           // spec 5.12.1 (v0.3.5), stafordtituss/amep#41: the same fact as a structured member, so a consumer can count
           // these results apart from effects before any revocation without parsing the reason
-          if (!windows.has(id)) windows.set(id, { ref: target, revoked_at: why === "ancestor revoked" || why === "ancestor attenuated" ? rec.t : why === "status shows the root grantor's standing ended" ? rec.ended_at : rec.revoked_at, window: w });
+          if (!windows.has(id)) windows.set(id, { ref: target, revoked_at: why === "ancestor revoked" || why === "ancestor attenuated" ? rec.t : why === "status shows the root grantor's standing ended" ? rec.ended_at : why === "status shows the grant suspended" ? rec.since : rec.revoked_at, window: w });
           continue;
         }
         if (held) continue;
@@ -3530,6 +3605,7 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
         approvalTime(ap, inv);
         for (const x of bodies.values()) approvalTime(ap, inv, x, receiptOf.get(x));   // v0.3.49 (#264, Kai Karlstrom): and each effect it covers
         approvalWithdrawal(ap, inv, mine);
+        approvalEpoch(ap);   // spec 5.12.14 (v0.3.57)
       }
       // single use first: an approval another call already used is a violation, whatever holds it (spec 5.10)
       for (const d of bodies.keys()) {
