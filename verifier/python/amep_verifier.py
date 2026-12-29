@@ -4741,7 +4741,7 @@ def vectors():
         return hashlib.sha256(f"c-salt-{k}".encode()).hexdigest()[:32]
 
     def c_case(p, shown=(0, 1, 2), n=3, redact=None, redactor=None, redacted=("resource", "content_hash"), version="0.3",
-               not_in=None, second=None, no_salt=None, statement=None, outside=None, redaction_leaf=None, other_op=None):
+               not_in=None, second=None, no_salt=None, statement=None, outside=None, redaction_leaf=None, other_op=None, bare=None):
         """shown: the receipts the packet carries, by effect; n: the effects the commitment counts (the first n of four);
         redact: the effect shown as a redaction, by redactor; not_in: an effect whose receipt the commitment leaves out,
         with a proof that fails; second: a receipt carrying another commitment, over all four; no_salt: a receipt with its
@@ -4774,6 +4774,9 @@ def vectors():
                  "invocation_digest": idg, "executed": bodies[k], "effects_commitment": c, "commitment_salt": c_salt(k), "commitment_proof": pr}
             if k == no_salt:
                 del e["commitment_salt"]
+            if k == bare:
+                for m_ in ("effects_commitment", "commitment_salt", "commitment_proof"):
+                    del e[m_]
             effects.append((CW_ if k == other_op else CS_).sign(e, v=sv))
         p.clear()
         p.update({"amep_version": version, "mandates": [m], "invocations": [inv], "effects": effects,
@@ -4814,6 +4817,12 @@ def vectors():
         c_case(p, statement=3))
     add("effects commitment: a receipt that carries the commitment and no salt", ("unresolved", "I7"), lambda p, *a:
         c_case(p, no_salt=1), facts={"gaps": [{"need": "well_formed_evidence", "ref": "e-2"}]})
+    # Two more, added after the implementation, from an ad-hoc mutation run of _effects_commitment (outside what
+    # paper/eval/mutation.py mutates): without them, deleting the checks they hit changed only the gap.
+    add("effects commitment: one receipt of the service carries no commitment, and its others do", ("unresolved", "I7"), lambda p, *a:
+        c_case(p, bare=2), facts={"gaps": [{"need": "well_formed_evidence", "ref": "e-3"}]})
+    add("effects commitment: a redaction that names no member it withholds", ("unresolved", "I7"), lambda p, *a:
+        c_case(p, shown=(0, 1), redact=2, redacted=()), facts={"gaps": [{"need": "well_formed_evidence", "ref": "r-1"}]})
     add("effects commitment: a commitment in an unversioned packet", ("unresolved", "I7"), lambda p, *a:
         c_case(p, version=None), facts={"need": "well_formed_evidence"})
 

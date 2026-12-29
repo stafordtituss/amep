@@ -16,6 +16,7 @@ SCHEMAS = {f: json.load(open(os.path.join(SDIR, f), encoding="utf-8")) for f in 
 EXPECTED_INVALID = {"must-reject/malformed-timestamp.json",
                     # v0.3.61 (spec 5.9.5): a receipt that carries its commitment and no salt
                     "must-reject/effects-commitment--a-receipt-that-carries-the-commitment-and-no-salt.json",
+                    "must-reject/effects-commitment--a-redaction-that-names-no-member-it-withholds.json",
                     # v0.3.51 (spec 5.12.14): a status state outside the vocabulary
                     "must-reject/suspension--a-status-whose-state-is-not-active--suspended-or-revoked--malformed.json",
                     # v0.3.48 (spec 5.10.4): an approval args_digest that is not a digest

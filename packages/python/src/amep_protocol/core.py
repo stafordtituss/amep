@@ -982,8 +982,7 @@ class Stop(Exception):
         self.contradiction = contradiction if contradiction and outcome == "violated" else None
 
 
-def _check(cond, outcome, invariant, reason, blame=None, need=None, ref=None, cause=None, order=None, basis=None, notice=None, blame_ref=None,
-           contradiction=None):
+def _check(cond, outcome, invariant, reason, blame=None, need=None, ref=None, cause=None, order=None, basis=None, notice=None, blame_ref=None, contradiction=None):
     if cond:
         raise Stop(outcome, invariant, reason, blame, need, ref, cause, order, basis, notice, blame_ref, contradiction)
 

@@ -239,6 +239,43 @@
     "invariant": "I7",
     "need": "well_formed_evidence"
    }
+  },
+  {
+   "id": "C15",
+   "vector": "effects commitment: one receipt of the service carries no commitment, and its others do",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "well_formed_evidence",
+      "ref": "e-3"
+     }
+    ]
+   }
+  },
+  {
+   "id": "C16",
+   "vector": "effects commitment: a redaction that names no member it withholds",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "well_formed_evidence",
+      "ref": "r-1"
+     }
+    ]
+   }
   }
- ]
+ ],
+ "_added_after": "C15 and C16 were added after the implementation, from an ad-hoc mutation run of the new function (which paper/eval/mutation.py doesn't mutate): without them, deleting the checks they hit changed only the gap. Their today is main 8bb2baf."
 }

@@ -46,6 +46,10 @@ A call statement fixes the count, but not *which* effects. Leaving the count out
 | C12 | all three shown, and the service's call statement counts three | preserved | preserved |
 | C13 | a receipt that carries the commitment and no salt | preserved | unresolved (I7), `well_formed_evidence` |
 | C14 | a commitment in an unversioned packet | preserved | unresolved (I7), `well_formed_evidence` |
+| C15 | one receipt of the service carries no commitment, and its others do | preserved | unresolved (I7), `well_formed_evidence` |
+| C16 | a redaction that names no member it withholds | preserved | unresolved (I7), `well_formed_evidence` |
+
+C15 and C16 were added after the implementation. The mutation harness (`paper/eval/mutation.py`) mutates only `evaluate`, `_evaluate_invocation` and `_check_limit`, so the new function was mutated by hand: each check, pending gap and count in `_effects_commitment` was deleted, and each same-party test inverted. Before these two rows, deleting the checks they hit changed only the gap. With them, all 14 mutants are killed: 9 on outcome, invariant and blame, and the other 5 by the gaps the vectors pin.
 
 ## What it doesn't do
 
