@@ -3,7 +3,7 @@
 For every single-packet vector of the three suites, this shuffles every top-level array of the packet (invocations,
 effects, decisions, call statements, closures, revocations and the rest), several times with a fixed seed and once
 reversed, and requires both reference verifiers to return the same verdict record (spec 10.8) as for the packet as
-stored: the same results, in the same order, with the same outcome, invariant, blame, gaps, (v0.3.32) blame_ref and (v0.3.58) key_end. Only the packet digest
+stored: the same results, in the same order, with the same outcome, invariant, blame, gaps, (v0.3.32) blame_ref and (v0.3.59) key_end. Only the packet digest
 differs, since the bytes do.
 
 Run from the repo root:  python3 -I tools/permutation_check.py [--rounds N]

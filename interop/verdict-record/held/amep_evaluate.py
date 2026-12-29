@@ -14,7 +14,7 @@ import os
 import sys
 from pathlib import Path
 
-CORE_SHA256 = "5a8e824b4a3fb7e26835ea3ff13c191487712e9325aa02f5aea333c67fcade7d"
+CORE_SHA256 = "222ecf1e619d89d68fc213e1f69494eb7e8c42110fcaf890b94ce3e7ba78d3e5"
 RULE_NAME = "urn:amep:rule:evaluate:core-sha256:" + CORE_SHA256
 VECTOR_FORMAT = "urn:amep:format:conformance-vector"
 KEYSET_FORMAT = "urn:amep:format:keyset"

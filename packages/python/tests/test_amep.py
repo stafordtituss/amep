@@ -486,7 +486,7 @@ class SignatureCause(unittest.TestCase):
 
 
 class KeyEnd(unittest.TestCase):
-    """spec 12.4.1 (v0.3.58): a result names the end of the relied-on approval's key interval, and which field gives it."""
+    """spec 12.4.1 (v0.3.59): a result names the end of the relied-on approval's key interval, and which field gives it."""
     O13 = "positive/approval-order--an-approver-key-retired-after-the-call--its-complete-approval-sealed-before-the-call--muntaser-syed.json"
 
     def run_with(self, change=None):
