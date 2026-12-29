@@ -78,8 +78,8 @@ schemas["common"] = {
                                   "audiences": {"description": "Services the authority may be exercised at; absent means any (spec 5.3, v0.3.2).",
                                                 "type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
                                   "approval_order": {"description": "witnessed: an approval counts only where a party other than the approver shows it existed before the call (spec 5.10.5, v0.3.49).", "const": "witnessed"},
-                                  "epoch_bound": {"description": "Approvals under this grant must say the epoch they were given in (spec 5.12.13, v0.3.57).", "type": "boolean"},
-                                  "restore": {"description": "After a revocation, authority to undo what this grant did before it, and only that (spec 5.12.14, v0.3.58).",
+                                  "epoch_bound": {"description": "Approvals under this grant must say the epoch they were given in (spec 5.12.14, v0.3.57).", "type": "boolean"},
+                                  "restore": {"description": "After a revocation, authority to undo what this grant did before it, and only that (spec 5.12.16, v0.3.58).",
                                               "type": "object", "required": ["actions", "window"], "additionalProperties": False,
                                               "properties": {"actions": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
                                                              "resources": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
@@ -207,7 +207,7 @@ schemas["interpretation"] = obj("interpretation", "AdapterInterpretation (spec 5
     "adapter": {"type": "string"}, "version": {"type": "string"}, "integrity_hash": {"type": "string"}, "proof": ref("proof")}, "interpretation")
 schemas["invocation"] = obj("invocation", "Invocation (spec 5.8). Signed by role host.", ["id", "authority_ref", "interpretation_ref", "t", "declared"], {
     "id": ref("ref"), "authority_ref": ref("ref"), "interpretation_ref": ref("ref"), "intent_ref": ref("ref"), "approval_ref": ref("ref"),
-    "reverses": {"description": "The effect this call, or this receipt, puts back after a revocation, as its grant's restore allows (spec 5.12.14, v0.3.58).", "$ref": C + "ref"},
+    "reverses": {"description": "The effect this call, or this receipt, puts back after a revocation, as its grant's restore allows (spec 5.12.16, v0.3.58).", "$ref": C + "ref"},
     "t": ref("time"), "actor": {"type": "string"}, "declared": ref("declared"), "mediated": ref("executed_body"),
     "influenced_by": {"type": "array", "items": ref("ref")}, "principal_confirmed": {"type": "boolean"},
     "derived_from": {"type": "array", "items": ref("ref")},
@@ -230,10 +230,10 @@ schemas["invocation"] = obj("invocation", "Invocation (spec 5.8). Signed by role
     "proof": ref("proof")}, "invocation")
 schemas["effect"] = obj("effect", "ExecutedEffectReceipt (spec 5.9). Signed by role observer.", ["id", "invocation", "observed_by", "assurance", "executed"], {
     "id": ref("ref"), "invocation": ref("ref"), "observed_by": {"type": "string"}, "assurance": ref("assurance"),
-    "reverses": {"description": "The effect this call, or this receipt, puts back after a revocation, as its grant's restore allows (spec 5.12.14, v0.3.58).", "$ref": C + "ref"},
-    "target_state": {"description": "Digests of the target's state before and after this effect, so a reversal can be checked against the state it puts back (spec 5.12.14, v0.3.58).",
+    "reverses": {"description": "The effect this call, or this receipt, puts back after a revocation, as its grant's restore allows (spec 5.12.16, v0.3.58).", "$ref": C + "ref"},
+    "target_state": {"description": "Digests of the target's state before and after this effect, so a reversal can be checked against the state it puts back (spec 5.12.16, v0.3.58).",
                      "type": "object", "additionalProperties": False, "properties": {"before": {"type": "string", "minLength": 1}, "after": {"type": "string", "minLength": 1}}},
-    "restore_window": {"description": "Seconds after this effect within which it may be reversed under the grant's restore (spec 5.12.14, v0.3.58).",
+    "restore_window": {"description": "Seconds after this effect within which it may be reversed under the grant's restore (spec 5.12.16, v0.3.58).",
                        "type": "number", "exclusiveMinimum": 0, "maximum": 86400},
     "executed": ref("executed_body"), "backend_receipt": {},
     "retention": {"description": "The commitment to keep this record's evidence until a time, by a custodian (spec 10.9, v0.3.34).", "type": "object", "additionalProperties": False, "required": ["until", "by"], "properties": {"until": ref("time"), "by": {"type": "string", "minLength": 1}}}, "invocation_digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"}, "approval_digest": {"description": "The digest of the approval the server saw with the call (spec 5.10.5, v0.3.49).", "type": "string", "pattern": "^[0-9a-f]{64}$"}, "source": ref("source"),
@@ -274,7 +274,7 @@ schemas["approval"] = obj("approval", "ApprovalBinding (spec 5.10). Signed by ro
     "spent_at": {"description": "When the single-use approval is spent (spec 5.10, v0.3.21): on execution (the default) or on dispatch.", "enum": ["execution", "dispatch"]},
     "issued_at": {"description": "The approver's claimed time of signing (spec 5.10, v0.3.28): places the approval in its key's interval.", "$ref": C + "time"},
     "args_digest": {"description": "The arguments the approval covers (spec 5.10.4, v0.3.48): it covers a call only if the invocation carries the same args_digest.", "type": "string", "pattern": "^[0-9a-f]{64}$"},
-    "epoch": {"description": "The epoch of its grant the approval was given in (spec 5.12.13, v0.3.57): it doesn't cover a call after the grant moved to a later one.", "type": "integer", "minimum": 0},
+    "epoch": {"description": "The epoch of its grant the approval was given in (spec 5.12.14, v0.3.57): it doesn't cover a call after the grant moved to a later one.", "type": "integer", "minimum": 0},
     "revocation": {"description": "Who may withdraw this approval, and the revocation log its withdrawals are ordered by (spec 5.10.2, v0.3.28).", "type": "object",
                    "additionalProperties": False, "minProperties": 1, "properties": {"log": {"type": "string", "minLength": 1}, "max_lag": {"type": "integer", "minimum": 0},
                    "trust_post_view": {"type": "boolean"},
@@ -300,7 +300,7 @@ schemas["finding"] = obj("finding", "ContentFinding (spec 5.11). Counts as trust
     "proof": ref("proof")}, "finding")
 schemas["revocation"] = obj("revocation", "Revocation (spec 5.12). Signed by role issuer; unsigned revocations on a chain make it unresolved. Its target may be an approval (a withdrawal, spec 5.10.2, v0.3.28), which the approver's own key may sign.", ["target", "t"], {
     "id": ref("ref"), "target": ref("ref"), "t": ref("time"), "reason": {"type": "string"},
-    "restore": {"description": "false withholds the authority to undo that the grant's restore gives (spec 5.12.14, v0.3.58).", "type": "boolean"},
+    "restore": {"description": "false withholds the authority to undo that the grant's restore gives (spec 5.12.16, v0.3.58).", "type": "boolean"},
     "precision": {"description": "Its stated time is truncated to this many seconds, so it may be up to that much later (spec 5.12.11, v0.3.33).", "type": "integer", "minimum": 1, "maximum": 86400},
     "fresh": {"description": "Digest of a beacon round or timestamp this record commits to: it was made no earlier than that time (spec 5.12.8, v0.3.25).", "type": "string", "pattern": "^[0-9a-f]{64}$"},
     "signer": {"description": "The group that signs this record as a body, with proofs (spec 12.5.2, v0.3.23).", "type": "string"},
@@ -311,12 +311,13 @@ schemas["status"] = obj("status", "Revocation status assertion (spec 5.12). Sign
     "ended_at": ref("time"), "exp": {"description": "Until when the status may be relied on, as a staple (spec 5.12.6, v0.3.24).", "$ref": C + "time"},
     "lookup": {"description": "answered, or a signed account of a lookup that gave no answer or was never made (spec 5.12.6, v0.3.24).", "enum": ["answered", "unavailable", "not_attempted"]},
     "retry_after": {"description": "When an unavailable lookup can be retried (spec 5.12.6, v0.3.24).", "$ref": C + "time"},
+    "attenuations": {"description": "The digests of every attenuation of the target as of as_of (spec 5.12.13, v0.3.53).", "type": "array", "items": {"type": "string", "pattern": "^[0-9a-f]{64}$"}},
     "source": {"description": "Where the answer came from: a live cache, a signed statement, or a transparency log (spec 5.12.12, v0.3.33).", "enum": ["cache", "statement", "log"]},
-    "state": {"description": "The grant's state (spec 5.12.13, v0.3.57): active, suspended (from since, until a later active status) or revoked.", "enum": ["active", "suspended", "revoked"]},
-    "epoch": {"description": "The grant's epoch (spec 5.12.13, v0.3.57): never decreasing in one signer's statuses for one grant.", "type": "integer", "minimum": 0},
-    "since": {"description": "When the state or the epoch began (spec 5.12.13, v0.3.57); required on a suspension.", "$ref": C + "time"},
-    "reason": {"description": "Why the grant was suspended; compromise withholds its restore (spec 5.12.14, v0.3.58).", "type": "string"},
-    "restore": {"description": "false withholds the authority to undo that the grant's restore gives (spec 5.12.14, v0.3.58).", "type": "boolean"},
+    "state": {"description": "The grant's state (spec 5.12.14, v0.3.57): active, suspended (from since, until a later active status) or revoked.", "enum": ["active", "suspended", "revoked"]},
+    "epoch": {"description": "The grant's epoch (spec 5.12.14, v0.3.57): never decreasing in one signer's statuses for one grant.", "type": "integer", "minimum": 0},
+    "since": {"description": "When the state or the epoch began (spec 5.12.14, v0.3.57); required on a suspension.", "$ref": C + "time"},
+    "reason": {"description": "Why the grant was suspended; compromise withholds its restore (spec 5.12.16, v0.3.58).", "type": "string"},
+    "restore": {"description": "false withholds the authority to undo that the grant's restore gives (spec 5.12.16, v0.3.58).", "type": "boolean"},
     "signer": {"description": "The group that signs this record as a body, with proofs (spec 12.5.2, v0.3.23).", "type": "string"},
     "proofs": {"description": "A proof set: one version-2 proof per member of the signer group (spec 12.5.2, v0.3.23).", "type": "array", "minItems": 1, "items": ref("proof")}, "proof": ref("proof")}, "status")
 schemas["decision"] = obj("decision", "ContinuityDecision (spec 5.13). Signed by role host.", ["invocation", "outcome", "phase"], {
@@ -361,7 +362,7 @@ schemas["issuance_policy"] = obj("issuance_policy", "An organisation's own signe
     "maxima": {"description": "Hard ceilings no review lifts.", "type": "object", "additionalProperties": False,
                "properties": {"budget": {"type": "integer", "minimum": 0}, "limits": {"type": "array", "items": UNIT_AMOUNT}}},
     "proof": ref("proof")}, "issuance_policy")
-schemas["plan"] = obj("plan", "A plan of one grant's effects for compensating authority: which belong together and which depend on which (spec 5.12.14, v0.3.58). Signed by role issuer or host.",
+schemas["plan"] = obj("plan", "A plan of one grant's effects for compensating authority: which belong together and which depend on which (spec 5.12.16, v0.3.58). Signed by role issuer or host.",
     ["id", "authority_ref", "members"], {"id": ref("ref"), "authority_ref": ref("ref"),
     "members": {"type": "array", "minItems": 1, "uniqueItems": True, "items": ref("ref")},
     "edges": {"description": "[a, b]: b depends on a, so b is reversed first.", "type": "array", "items": {"type": "array", "minItems": 2, "maxItems": 2, "items": ref("ref")}},
@@ -372,6 +373,9 @@ schemas["review"] = obj("review", "A reviewer's signed review of a mandate's par
     "policy": {"description": "Digest of the issuance policy.", "type": "string", "pattern": "^[0-9a-f]{64}$"},
     "rationale_digest": {"description": "Digest of the reviewer's written rationale.", "type": "string", "pattern": "^[0-9a-f]{64}$"},
     "t": ref("time"), "proof": ref("proof")}, "review")
+schemas["attenuation"] = obj("attenuation", "A signed partial revocation of a hop: its claims are met with narrower ones for actions after t (spec 5.12.13, v0.3.53). Signed by role issuer, with standing to revoke the target.",
+    ["id", "target", "t", "claims"], {"id": ref("ref"), "target": ref("ref"), "t": ref("time"), "claims": ref("claims"), "reason": {"type": "string"},
+    "proof": ref("proof")}, "attenuation")
 schemas["binding"] = obj("binding", "An identity source's signed statement binding a party, as a call names it, to an identity in a scheme (spec 8.3, v0.3.34). Signed by role binder.",
     ["subject", "identity"], {"subject": {"type": "string", "minLength": 1},
     "identity": {"type": "object", "additionalProperties": False, "required": ["scheme", "value"], "properties": {"scheme": {"type": "string", "minLength": 1}, "value": {"type": "string", "minLength": 1}}},
@@ -425,7 +429,7 @@ schemas["packet"] = obj("packet", "A packet of AMEP objects submitted for evalua
     "approvals": arr("approval"), "revocations": arr("revocation"), "statuses": arr("status"), "findings": arr("finding"),
     "decisions": arr("decision"), "call_statements": arr("call_statement"), "forwardings": arr("forwarding"), "checkpoints": arr("checkpoint"), "inclusions": arr("inclusion"),
     "timestamps": arr("timestamp"), "beacons": arr("beacon"), "witnessings": arr("witnessing"), "bindings": arr("binding"),
-    "closures": arr("closure"), "states": arr("state"), "segments": arr("segment"), "issuance_policies": arr("issuance_policy"), "reviews": arr("review"), "plans": arr("plan"), "pinned_adapters": {"type": "object", "additionalProperties": {"type": "string"}}})
+    "closures": arr("closure"), "states": arr("state"), "segments": arr("segment"), "issuance_policies": arr("issuance_policy"), "reviews": arr("review"), "plans": arr("plan"), "attenuations": arr("attenuation"), "pinned_adapters": {"type": "object", "additionalProperties": {"type": "string"}}})
 schemas["keyset"] = {
     "$schema": "https://json-schema.org/draft/2020-12/schema", "$id": BASE + "keyset.json", "title": "keyset",
     "description": "Key set served at /.well-known/amep-keys.json (spec 12.4, 12.5).", "type": "object",

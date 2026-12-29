@@ -36,7 +36,7 @@ def _result(r) -> dict:
         out["with_notice"] = True
     if r.blame_ref:   # spec 5.14.1 (v0.3.32)
         out["blame_ref"] = list(r.blame_ref)
-    if r.review_required:   # spec 5.12.14 (v0.3.58)
+    if r.review_required:   # spec 5.12.16 (v0.3.58)
         out["review_required"] = True
     return out
 

@@ -20,7 +20,8 @@ export const SIGNER_ROLES = {
   segment: ["observer"],                                                       // spec 5.16.1 (v0.3.27)
   state: ["host"],                                                             // spec 10.7.1 (v0.3.26)
   issuance_policy: ["policy"], review: ["reviewer"],                           // spec 5.4.1 (v0.3.51)
-  plan: ["issuer", "host"],                                                     // spec 5.12.14 (v0.3.58)
+  plan: ["issuer", "host"],                                                     // spec 5.12.16 (v0.3.58)
+  attenuation: ["issuer"],                                                     // spec 5.12.13 (v0.3.53)
   // spec 5.8.4 (v0.3.13): the actor's own signature over its invocation, from a key with the agent role
   "invocation.actor": ["agent"],
 };
@@ -511,12 +512,12 @@ const AMOUNT = /^(0|[1-9][0-9]{0,38})(\.[0-9]{1,18})?$/, UNIT = /^[a-z][a-z0-9-]
 const SCALE = 10n ** 18n;
 const MONEY_UNITS = ["iso4217:", "caip19:"];
 export const CLAIM_MEMBERS = new Set(["actions", "resources", "grants", "data", "ceiling", "exp", "nbf", "purpose", "deny_actions", "deny_resources", "depth", "budget", "limits", "audiences", "approval_order",
-  "epoch_bound", "restore"]);   // epoch_bound: v0.3.57 (spec 5.12.13); restore: v0.3.58 (spec 5.12.14)
-const MAX_RESTORE_WINDOW = 86400;   // spec 5.12.14 (v0.3.58): authority to undo outlasts a revocation by at most a day
-const DEADLINE_SOURCES = ["change", "plan", "target", "grant"];
-const DIGEST_FORM = /^[a-z0-9-]{1,32}:[0-9a-f]{32,128}$/;   // spec 5.12.14: target_state digests, <algorithm>:<hex>   // spec 5.12.14: on a tie, the first named decides
+  "epoch_bound", "restore"]);   // epoch_bound: v0.3.57 (spec 5.12.14); restore: v0.3.58 (spec 5.12.14)
+const MAX_RESTORE_WINDOW = 86400;   // spec 5.12.16 (v0.3.58): authority to undo outlasts a revocation by at most a day
+const DEADLINE_SOURCES = ["change", "plan", "target", "grant"];   // spec 5.12.16: on a tie, the first named decides
+const DIGEST_FORM = /^[a-z0-9-]{1,32}:[0-9a-f]{32,128}$/;   // spec 5.12.16: target_state digests, <algorithm>:<hex>
 const restoreWindowOk = v => typeof v === "number" && Number.isFinite(v) && v > 0 && v <= MAX_RESTORE_WINDOW;
-/** spec 5.12.14 (v0.3.58): a plan record: the effects of one grant that belong together, and which depend on which
+/** spec 5.12.16 (v0.3.58): a plan record: the effects of one grant that belong together, and which depend on which
  *  (edges [a, b]: b depends on a, so b is reversed first). */
 function planProblem(g, grants) {
   const m = g.members;
@@ -529,7 +530,7 @@ function planProblem(g, grants) {
   if ("window" in g && !restoreWindowOk(g.window)) return `a plan's window must be more than 0 and at most ${MAX_RESTORE_WINDOW} seconds`;
   return null;
 }
-// spec 5.12.13 (v0.3.57): a status's state, epoch and since, where present, and since on a suspension
+// spec 5.12.14 (v0.3.57): a status's state, epoch and since, where present, and since on a suspension
 const STATUS_STATES = ["active", "suspended", "revoked"];
 function statusEpochProblem(st) {
   if ("state" in st && !STATUS_STATES.includes(st.state)) return "state must be active, suspended or revoked";
@@ -789,7 +790,7 @@ export function claimShapeError(c) {
   if ("ceiling" in c && !(typeof c.ceiling === "string" && CEILING.includes(c.ceiling))) return "ceiling must be an effect class";
   if ("purpose" in c && typeof c.purpose !== "string") return "purpose must be a string";
   for (const m of ["depth", "budget"]) if (m in c && !unsignedInteger(c[m])) return `${m} must be an unsigned integer`;
-  if ("restore" in c) {   // spec 5.12.14 (v0.3.58)
+  if ("restore" in c) {   // spec 5.12.16 (v0.3.58)
     const r = c.restore, strs = v => Array.isArray(v) && v.length > 0 && v.every(x => typeof x === "string" && x.length > 0);
     const win = v => typeof v === "number" && Number.isFinite(v) && v > 0 && v <= MAX_RESTORE_WINDOW;
     const ok = isRecord(r) && Object.keys(r).every(k => ["actions", "resources", "window", "targets"].includes(k)) && strs(r.actions)
@@ -800,6 +801,41 @@ export function claimShapeError(c) {
     if (!ok) return `restore must be {actions, resources?, window, targets?}, each window more than 0 and at most ${MAX_RESTORE_WINDOW} seconds, each target {resources, window}`;
   }
   return null;
+}
+// ---------------- spec 5.12.13 (v0.3.53): narrowing a live grant without reissuing it (Appendix E.15) ----------------
+// From Jon Odalen (Weaveframe). A signed attenuation is a partial revocation: for actions after it, ordered as a revocation is,
+// the hop's claims are met with the attenuation's. Kept apart from the rest of the evaluation.
+const ATTENUATION_LIMIT_MEMBERS = new Set(["unit", "per_effect", "per_call", "actions"]);
+export function attenuationProblem(att, node, v03) {
+  if (!(typeof att.id === "string" && att.id && isObj(att.claims))) return "an attenuation needs an id and claims";
+  try { toTime(att.t); } catch { return "t must be a time"; }
+  const c = att.claims;
+  if (!["actions", "resources", "ceiling", "exp"].every(k => k in c) && !("grants" in c)) return "claims must be a claim set";
+  const bad = claimShapeError(c);
+  if (bad) return bad;
+  if ("budget" in c) return "an attenuation can't set a risk budget (E.15: spent amounts)";
+  for (const lim of c.limits ?? []) if (!isObj(lim) || Object.keys(lim).some(k => !ATTENUATION_LIMIT_MEMBERS.has(k)))
+    return "an attenuation's limits may set per_effect and per_call only (E.15: spent amounts)";
+  const [ok, why] = narrower(c, node.claims, v03);
+  if (!ok) return `its claims are not within ${node.id}'s: ${why}`;
+  const lw = limitsNarrower(c, node.claims);
+  if (lw) return `its claims are not within ${node.id}'s: ${lw}`;
+  return null;
+}
+export function attenuationExcludes(att, body, callAmounts = null, v03 = true) {
+  const c = att.claims;
+  if (!effectOk({ released: [], ...body }, c, v03)[0]) return true;
+  const v = isObj(body.value) ? body.value : null;
+  for (const lim of c.limits ?? []) {
+    if ("actions" in lim && !lim.actions.some(a => patMatch(body.action ?? "", a))) continue;
+    const u = lim.unit;
+    if (v !== null && v.unit === u) {
+      const amt = amountUnits(v.amount, u);
+      if (["per_effect", "per_call"].some(m => m in lim && amt > amountUnits(lim[m], u))) return true;
+    }
+    if (callAmounts !== null && "per_call" in lim && (callAmounts.get(u) ?? 0n) > amountUnits(lim.per_call, u)) return true;
+  }
+  return false;
 }
 function revocationWindow(node) {
   const w = (node.revocation || {}).window ?? 0;
@@ -934,8 +970,8 @@ function approvalTotals(ap, chain) {
 // spec 5.2.1 (v0.3.52): one id, one signer, two contents. The kinds whose records carry an id, checked for it, and the party a
 // record of each kind is signed by. From Oleg Frolenko's Sanction Gate withdrawals and Takao Sato's receipt case (#199).
 const EQUIVOCATION_KINDS = ["mandates", "delegations", "intents", "interpretations", "invocations", "effects", "approvals", "findings",
-  "call_statements", "forwardings", "revocations"];
-const SIGNER_PARTY = { mandate: "issuer", delegation: "delegator", interpretation: "host", invocation: "host", decision: "host",
+  "call_statements", "forwardings", "revocations", "attenuations"];
+const SIGNER_PARTY = { attenuation: "issuer", mandate: "issuer", delegation: "delegator", interpretation: "host", invocation: "host", decision: "host",
   effect: "server", call_statement: "server", approval: "approver", forwarding: "forwarder" };
 const signerParty = (o, keys, kid) => {
   const k = typeof kid === "string" && Object.hasOwn(keys, kid) ? keys[kid] : null;
@@ -1545,7 +1581,7 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
     if (!v03) return null;
     const parties = [operatorOf(inv), operatorOf(rec)].filter(p => p !== null);
     const [aNb, aNa] = anchorsOf(timed, parties);
-    const [rNb, rNa] = rec.kind === "revocation" ? anchorsOf(rec, parties) : [[], []];
+    const [rNb, rNa] = rec.kind === "revocation" || rec.kind === "attenuation" ? anchorsOf(rec, parties) : [[], []];
     const prec = rec.kind === "revocation" && Number.isInteger(rec.precision) ? rec.precision : 0;
     if (!(aNb.length || aNa.length || rNb.length || rNa.length || prec || eff)) return null;
     const s = ownSkew(timed);
@@ -1621,7 +1657,7 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
   // otherwise be read as the string it joins to
   const obj = k => typeof k === "string" && Object.hasOwn(objs, k) ? objs[k] : undefined;
   const notes = new Map();   // per invocation: a note for a preserved result (spec 5.12.1)
-  const restores = new Map(), review = new Set();   // per reversed effect: each reversal of it, restored or the cause it was refused for (spec 5.12.14)
+  const restores = new Map(), review = new Set();   // per reversed effect: each reversal of it, restored or the cause it was refused for (spec 5.12.16)
   const windows = new Map(); // per invocation: the revocation a preserved result fell inside the window of (spec 5.12.1)
   // spec 5.11 (v0.3.3), from stafordtituss/amep#34: a principal's confirmation of a call shaped by untrusted or
   // quarantined content is an approval (spec 5.10) signed by an approver key that lists, in `findings`, every finding the
@@ -2177,7 +2213,7 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
     return m && r.outcome === "preserved" ? result(r.id, "unresolved", m[0], `${r.id} counts before ${m[1]} only by the canonical order: the evidence doesn't order the two calls, and in the other order ${r.id} would not hold`,
       null, [{ need: "ordering", ref: m[1] }], null, r.ignored ?? null) : r;
   });
-  // spec 5.12.14 (v0.3.58) [LN-29]: a plan with one member's reversal refused and another's restored is partly restored.
+  // spec 5.12.16 (v0.3.58) [LN-29]: a plan with one member's reversal refused and another's restored is partly restored.
   // Each verdict stays; the restored members' reasons name the refused one.
   for (const pl of v03 && Array.isArray(pk.plans) ? pk.plans : []) {
     if (!(isObj(pl) && Array.isArray(pl.members))) continue;
@@ -2649,10 +2685,10 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
     for (const st of statuses.filter(x => ids.has(x.target) && verify(x))) {
       check(v03 && Object.hasOwn(st, "source") && !Object.hasOwn(STATUS_SOURCE_RANK, st.source), "unresolved", "I7",
         `status for ${st.target}: source must be cache, statement or log`, { need: "well_formed_evidence", ref: String(st.id ?? st.target) });
-      // spec 5.12.13 (v0.3.57): state, epoch and since. AMEP 0.3 members; ignored, as before, in an unversioned packet
+      // spec 5.12.14 (v0.3.57): state, epoch and since. AMEP 0.3 members; ignored, as before, in an unversioned packet
       check(v03 && statusEpochProblem(st) !== null, "unresolved", "I7", `status for ${st.target}: ${statusEpochProblem(st)}`, { need: "well_formed_evidence", ref: String(st.id ?? st.target) });
     }
-    // spec 5.12.13 (v0.3.57), from nmatt1's OSSF January corpus: a grant's epoch never goes back. One signer's statuses for one
+    // spec 5.12.14 (v0.3.57), from nmatt1's OSSF January corpus: a grant's epoch never goes back. One signer's statuses for one
     // grant in which a later one (by as_of) states a lower epoch are that signer's own signed contradiction, as two states at
     // one height are for a stream (10.7.1): violated (I7), blamed on the status's issuer.
     if (v03) {
@@ -2676,14 +2712,14 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
     // mandate at its end time. Raised by Cliff Singletary on audit@ietf.org, 4 Dec 2026.
     const stand = v03 ? allSts.filter(s => "standing" in s) : [];
     const sts = allSts.filter(s => !stand.includes(s));
-    const reinstated = new Map();   // spec 5.12.13 (v0.3.57): a suspension -> [the time it ended, the status that ended it]
+    const reinstated = new Map();   // spec 5.12.14 (v0.3.57): a suspension -> [the time it ended, the status that ended it]
     if (v03) for (const s_ of sts.filter(x => x.state === "suspended")) {
       const s0 = toTime(s_.since);
       const back = sts.filter(x => x.target === s_.target && x.state === "active" && toTime(x.since ?? x.as_of) > s0)
         .map(x => [toTime(x.since ?? x.as_of), showId(x.id), x]).sort((a, b) => a[0] - b[0] || (a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0));
       if (back.length) reinstated.set(s_, [back[0][0], back[0][2]]);
     }
-    // spec 5.12.13 (v0.3.57), from nmatt1's OSSF January corpus (jan27-unseen-suspension): an approval given in one epoch of its
+    // spec 5.12.14 (v0.3.57), from nmatt1's OSSF January corpus (jan27-unseen-suspension): an approval given in one epoch of its
     // grant doesn't cover a call made after the grant moved to a later one. A grant may require that its approvals say their
     // epoch (epoch_bound, a claim member, so a verifier that predates it fails closed).
     const approvalEpoch = appr => {
@@ -2710,6 +2746,51 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
       }
       if (opened !== null) throw opened;
     };
+    // spec 5.12.13 (v0.3.53): the verified attenuations, with standing, of the hops on this chain. Malformed ones, unverifiable
+    // ones the call falls outside, ones of a hop that names a revocation log, and a fresh status that lists one the packet
+    // doesn't carry, leave the call unresolved: held as pending, so a violation shown elsewhere still decides.
+    const attsCount = [], attCall = new Map();
+    if (v03) {
+      const pend = (...a) => { if (pendingStatus === null) pendingStatus = new Stop(...a); };
+      const mine = effects.filter(e => isObj(e) && e.invocation === inv.id && verify(e) && isObj(e.executed));
+      for (const e of mine) {
+        const v = e.executed.value;
+        if (isObj(v) && typeof v.unit === "string") {
+          try { attCall.set(v.unit, (attCall.get(v.unit) ?? 0n) + amountUnits(v.amount, v.unit)); } catch (err) { if (!(err instanceof Malformed)) throw err; }
+        }
+      }
+      const bodies = [{ ...inv.declared, t: inv.t }, ...mine.map(e => e.executed)];
+      const loggedNode = c => c && isObj(c.revocation) && typeof c.revocation.log === "string";
+      for (const a of Array.isArray(pk.attenuations) ? pk.attenuations : []) {
+        if (!isObj(a) || a.kind !== "attenuation" || !byId.has(a.target)) continue;
+        const node = byId.get(a.target);
+        const bad = attenuationProblem(a, node, true);
+        if (bad) { pend("unresolved", "I7", `attenuation ${showId(a.id)}: ${bad}`, { need: "well_formed_evidence", ref: showId(a.id) }); continue; }
+        const hits = bodies.some((b, k) => attenuationExcludes(a, b, k === 0 ? attCall : null));
+        if (!verify(a)) {
+          if (hits) pend("unresolved", "I7", `attenuation ${a.id} of ${node.id} does not verify, and the call falls outside it`,
+            { need: "revocation_signature", ref: a.id, cause: firstCause([a]) });
+          continue;
+        }
+        if (!counts(a)) continue;
+        if (loggedNode(node)) {
+          if (hits) pend("unresolved", "I6", `attenuation ${a.id} of ${node.id}, which names a revocation log, is not yet ordered by its log`, { need: "ordering", ref: node.id });
+          continue;
+        }
+        attsCount.push(a);
+      }
+      const shown = new Set((Array.isArray(pk.attenuations) ? pk.attenuations : []).filter(a => isObj(a) && verify(a)).map(a => digest(a)));
+      for (const st of sts) {
+        if (!("attenuations" in st)) continue;
+        const lst = st.attenuations;
+        if (!(Array.isArray(lst) && lst.every(d => typeof d === "string" && /^[0-9a-f]{64}$/.test(d)))) {
+          pend("unresolved", "I7", `status for ${st.target}: attenuations must be a list of digests`, { need: "well_formed_evidence", ref: String(st.id ?? st.target) });
+          continue;
+        }
+        if (lst.some(d => !shown.has(d))) pend("unresolved", "I7", `the status of ${st.target} lists an attenuation the packet doesn't carry`, { need: "attenuation", ref: String(st.target) });
+      }
+      if (ign.length) ignoredOf.set(id, ign);
+    }
     // spec 5.12.12 (v0.3.33): a source requirement gates only the statuses that clear rule 3. A status can show authority
     // revoked, never restore it, so one that shows a revocation counts from any source.
     const stsClear = sts.filter(sourceOk);
@@ -2723,16 +2804,17 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
     const revokedAt = [...revsCount.filter(r => !logged(byId.get(r.target))).map(r => [toTime(r.t), r.target, "ancestor revoked", r]),
       ...sts.filter(s => s.revoked_at != null).map(s => [toTime(s.revoked_at), s.target, "status shows ancestor revoked", s]),
       ...stand.filter(s => s.standing === "ended").map(s => [toTime(s.ended_at), s.target, "status shows the root grantor's standing ended", s]),
-      // spec 5.12.13 (v0.3.57): a suspension takes authority away from its since, like a revocation, until the earliest later
+      // spec 5.12.14 (v0.3.57): a suspension takes authority away from its since, like a revocation, until the earliest later
       // status of the same grant that is active again (from its own since, or its as_of). It is not terminal.
-      ...(v03 ? sts.filter(s => s.state === "suspended").map(s => [toTime(s.since), s.target, "status shows the grant suspended", s]) : [])]
+      ...(v03 ? sts.filter(s => s.state === "suspended").map(s => [toTime(s.since), s.target, "status shows the grant suspended", s]) : []),
+      ...attsCount.map(a => [toTime(a.t), a.target, "ancestor attenuated", a])]   // spec 5.12.13 (v0.3.53)
       .sort((a, b) => a[0] - b[0] || (a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0) || (a[2] < b[2] ? -1 : a[2] > b[2] ? 1 : 0));
     // spec 5.12.10 (v0.3.30): every attempt of an operation, with the hops it went through and the counting revocations of
     // them, so that a later attempt of the same operation under another path can be judged as a continuation
     if (v03 && typeof inv.operation === "string") {
       if (!opAttempts.has(inv.operation)) opAttempts.set(inv.operation, []);
       opAttempts.get(inv.operation).push({ id, chain: chain.map(n => n.id), holders: chain.map(n => holderOf(n)), actor: inv.actor,
-        revoked: revokedAt.filter(x => x[2] !== "status shows the root grantor's standing ended" && x[2] !== "status shows the grant suspended").map(([rT, target, , rec]) => [rT, target, rec]) });
+        revoked: revokedAt.filter(x => x[2] !== "status shows the root grantor's standing ended" && x[2] !== "status shows the grant suspended" && x[2] !== "ancestor attenuated").map(([rT, target, , rec]) => [rT, target, rec]) });
     }
     // spec 10.5.1 and 5.12 rule 1 (v0.3.35), stafordtituss/amep#168, from Kai Karlstrom's review: blame names the party whose
     // own signed record is the first to depart from authority. Where the call was within it and only an effect came after the
@@ -2740,7 +2822,7 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
     // observed_by naming the actor, or a key whose controller is the actor). A shared operator alone doesn't make it the
     // agent's. Where the call's own order against a revocation was left open, no blame is assigned.
     const callOpen = [];
-    // spec 5.12.14 (v0.3.58), from Venkata Ramanaiah Chintha (W3C public-agent-identity): after a revocation or a suspension, a
+    // spec 5.12.16 (v0.3.58), from Venkata Ramanaiah Chintha (W3C public-agent-identity): after a revocation or a suspension, a
     // grant with `restore` leaves its holder authority to undo, and only that: an action the grant's restore lists, that names
     // (`reverses`) an effect of this grant executed before the revocation, on that effect's own target, within the window.
     // Returns ["ok", reversed effect id], ["need", null] for a restore action that names nothing, or null.
@@ -2811,7 +2893,7 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
       if (rev.length && rev.every(e => e.observed_by === inv.actor || e.assurance === "L0" || actorSide(e, inv))) return ["clock", null];   // only the holder's own record
       return ["ok", rv, src];
     };
-    /** What a reversal check means for the call (spec 5.12.14): "skip" when it is within authority or deferred, else the suffix
+    /** What a reversal check means for the call (spec 5.12.16): "skip" when it is within authority or deferred, else the suffix
      *  for the violation's reason. */
     const restoreOutcome = (rc, what, target, why) => {
       if (rc === null) return "";
@@ -2848,6 +2930,8 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
         return actorOwn(timed, inv) ? "agent" : "server";
       };
       for (const [rT, target, why, rec] of revokedAt) {
+        // spec 5.12.13 (v0.3.53): an attenuation reaches only an action outside its claims
+        if (why === "ancestor attenuated" && !attenuationExcludes(rec, timed === inv ? { ...inv.declared, t: inv.t } : timed.executed, timed === inv ? attCall : null, v03)) continue;
         const w = revocationWindow(byId.get(target));
         // spec 5.12.11 (v0.3.33): a grant may say which time a revocation of it takes effect at: its stated time ("issued",
         // the default), its registration in a log ("registered"), or a quorum of the log's witnesses having seen it ("witnessed")
@@ -2858,7 +2942,7 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
             { need: "well_formed_evidence", ref: target });
           continue;
         }
-        if (mode !== "issued" && rec.kind === "revocation") {
+        if (mode !== "issued" && (rec.kind === "revocation" || rec.kind === "attenuation")) {
           eff = effectiveBound(rec, mode, inv);
           if (!eff) {
             if (pendingStatus === null) pendingStatus = new Stop("unresolved", "I7", `${why}, but ${target} takes revocations to effect when ${mode}, and none is shown ${mode}`,
@@ -2914,7 +2998,7 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
             { need: "ordering", ref: target, order });
         if (rT > t) continue;
         if (reinstated.has(rec)) {
-          // spec 5.12.13 (v0.3.57): after the grant was reinstated, the suspension no longer reaches the action; within the two
+          // spec 5.12.14 (v0.3.57): after the grant was reinstated, the suspension no longer reaches the action; within the two
           // clocks' bound of the reinstatement, which side the action fell on is not established
           const [eT, back] = reinstated.get(rec);
           const fb_ = operatorOf(back) !== null && ta !== null && operatorOf(back) !== ta ? DEFAULT_CLOCK_SKEW : 0;
@@ -2936,10 +3020,10 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
           if (!notes.has(id)) notes.set(id, `preserved inside the ${fmt(w)}s propagation window: ${why} ${fmt(t - rT)}s before ${what}`);
           // spec 5.12.1 (v0.3.5), stafordtituss/amep#41: the same fact as a structured member, so a consumer can count
           // these results apart from effects before any revocation without parsing the reason
-          if (!windows.has(id)) windows.set(id, { ref: target, revoked_at: why === "ancestor revoked" ? rec.t : why === "status shows the root grantor's standing ended" ? rec.ended_at : why === "status shows the grant suspended" ? rec.since : rec.revoked_at, window: w });
+          if (!windows.has(id)) windows.set(id, { ref: target, revoked_at: why === "ancestor revoked" || why === "ancestor attenuated" ? rec.t : why === "status shows the root grantor's standing ended" ? rec.ended_at : why === "status shows the grant suspended" ? rec.since : rec.revoked_at, window: w });
           continue;
         }
-        // spec 5.12.14 (v0.3.58): putting back what this grant did before the revocation, as its restore allows
+        // spec 5.12.16 (v0.3.58): putting back what this grant did before the revocation, as its restore allows
         const refused = restoreOutcome(restoreCheck(t, timed, rec, rT), what, target, why);
         if (refused === "skip") continue;
         if (held) continue;
@@ -3452,7 +3536,7 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
       if (vb?.held && pendingStatus === null) pendingStatus = new Stop("unresolved", "I2", vb.reason, { need: "ordering", ref: vb.ref, order: vb.order });
       let [ok, why] = effectOk(x, claims, v03, purposeOf(x, inv, v03));
       if (!ok && why === "after validity" && v03) {
-        // spec 5.12.14 (v0.3.58) [LN-15]: a grant that ran out mid-plan leaves the same right to undo as a revocation
+        // spec 5.12.16 (v0.3.58) [LN-15]: a grant that ran out mid-plan leaves the same right to undo as a revocation
         const exps = chain.filter(n => "exp" in n.claims).map(n => toTime(n.claims.exp));
         if (exps.length) {
           const o = restoreOutcome(restoreCheck(toTime(x.t), e, {}, Math.min(...exps)), `receipt ${showId(e.id)}`, inv.authority_ref, "the grant expired");
@@ -3609,7 +3693,7 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
         approvalTime(ap, inv);
         for (const x of bodies.values()) approvalTime(ap, inv, x, receiptOf.get(x));   // v0.3.49 (#264, Kai Karlstrom): and each effect it covers
         approvalWithdrawal(ap, inv, mine);
-        approvalEpoch(ap);   // spec 5.12.13 (v0.3.57)
+        approvalEpoch(ap);   // spec 5.12.14 (v0.3.57)
       }
       // single use first: an approval another call already used is a violation, whatever holds it (spec 5.10)
       for (const d of bodies.keys()) {

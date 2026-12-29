@@ -51,6 +51,14 @@
    "description": "When an unavailable lookup can be retried (spec 5.12.6, v0.3.24).",
    "$ref": "common.json#/$defs/time"
   },
+  "attenuations": {
+   "description": "The digests of every attenuation of the target as of as_of (spec 5.12.13, v0.3.53).",
+   "type": "array",
+   "items": {
+    "type": "string",
+    "pattern": "^[0-9a-f]{64}$"
+   }
+  },
   "source": {
    "description": "Where the answer came from: a live cache, a signed statement, or a transparency log (spec 5.12.12, v0.3.33).",
    "enum": [
@@ -60,7 +68,7 @@
    ]
   },
   "state": {
-   "description": "The grant's state (spec 5.12.13, v0.3.57): active, suspended (from since, until a later active status) or revoked.",
+   "description": "The grant's state (spec 5.12.14, v0.3.57): active, suspended (from since, until a later active status) or revoked.",
    "enum": [
     "active",
     "suspended",
@@ -68,20 +76,20 @@
    ]
   },
   "epoch": {
-   "description": "The grant's epoch (spec 5.12.13, v0.3.57): never decreasing in one signer's statuses for one grant.",
+   "description": "The grant's epoch (spec 5.12.14, v0.3.57): never decreasing in one signer's statuses for one grant.",
    "type": "integer",
    "minimum": 0
   },
   "since": {
-   "description": "When the state or the epoch began (spec 5.12.13, v0.3.57); required on a suspension.",
+   "description": "When the state or the epoch began (spec 5.12.14, v0.3.57); required on a suspension.",
    "$ref": "common.json#/$defs/time"
   },
   "reason": {
-   "description": "Why the grant was suspended; compromise withholds its restore (spec 5.12.14, v0.3.58).",
+   "description": "Why the grant was suspended; compromise withholds its restore (spec 5.12.16, v0.3.58).",
    "type": "string"
   },
   "restore": {
-   "description": "false withholds the authority to undo that the grant's restore gives (spec 5.12.14, v0.3.58).",
+   "description": "false withholds the authority to undo that the grant's restore gives (spec 5.12.16, v0.3.58).",
    "type": "boolean"
   },
   "signer": {

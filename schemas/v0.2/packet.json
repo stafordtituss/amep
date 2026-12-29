@@ -159,6 +159,12 @@
     "$ref": "plan.json"
    }
   },
+  "attenuations": {
+   "type": "array",
+   "items": {
+    "$ref": "attenuation.json"
+   }
+  },
   "pinned_adapters": {
    "type": "object",
    "additionalProperties": {

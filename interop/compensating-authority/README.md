@@ -1,6 +1,6 @@
 # Compensating authority: one primitive, three domains
 
-Compensating authority is the bounded right to reverse your own earlier effects after your forward authority ends, whether the grant was revoked, suspended or expired (spec 5.12.14). It came from Venkata Ramanaiah Chintha's use case for agents that change live networks, and Xinghua Zhao's run of the rule (W3C public-agent-identity, December 2026). Nothing in it is specific to networks, so the same shapes cover the three domains below:
+Compensating authority is the bounded right to reverse your own earlier effects after your forward authority ends, whether the grant was revoked, suspended or expired (spec 5.12.16). It came from Venkata Ramanaiah Chintha's use case for agents that change live networks, and Xinghua Zhao's run of the rule (W3C public-agent-identity, December 2026). Nothing in it is specific to networks, so the same shapes cover the three domains below:
 
 - a grant's `restore` claim says which actions may reverse, on which resources, for how long (`window`, at most a day, with optional `targets` deadlines);
 - a reversal names what it puts back (`reverses: <effect id>`), on the invocation and on its receipt;
