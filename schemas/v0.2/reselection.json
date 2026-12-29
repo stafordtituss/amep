@@ -1,0 +1,56 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://amep.example/schemas/v0.2/reselection.json",
+ "title": "reselection",
+ "description": "A signed record that an approval moves from the chain it was given under to another (spec 5.10.7, v0.3.61). Signed by role approver, or by role host where the claims of both chains set host_may_reselect.",
+ "type": "object",
+ "required": [
+  "kind",
+  "id",
+  "approval_ref",
+  "approval_digest",
+  "from_chain",
+  "to_chain",
+  "at"
+ ],
+ "properties": {
+  "kind": {
+   "const": "reselection"
+  },
+  "id": {
+   "$ref": "common.json#/$defs/ref"
+  },
+  "approval_ref": {
+   "$ref": "common.json#/$defs/ref"
+  },
+  "approval_digest": {
+   "description": "Digest of the exact approval it moves.",
+   "type": "string",
+   "pattern": "^[0-9a-f]{64}$"
+  },
+  "from_chain": {
+   "description": "The chain digest the approval names.",
+   "type": "string",
+   "pattern": "^[0-9a-f]{64}$"
+  },
+  "to_chain": {
+   "description": "The chain digest of the call's chain.",
+   "type": "string",
+   "pattern": "^[0-9a-f]{64}$"
+  },
+  "at": {
+   "$ref": "common.json#/$defs/time"
+  },
+  "reason": {
+   "type": "string"
+  },
+  "proof": {
+   "$ref": "common.json#/$defs/proof"
+  }
+ },
+ "patternProperties": {
+  "^x-": {},
+  "\\.": {}
+ },
+ "additionalProperties": false
+}

@@ -20,6 +20,7 @@ export const SIGNER_ROLES = {
   segment: ["observer"],                                                       // spec 5.16.1 (v0.3.27)
   state: ["host"],                                                             // spec 10.7.1 (v0.3.26)
   issuance_policy: ["policy"], review: ["reviewer"],                           // spec 5.4.1 (v0.3.51)
+  reselection: ["approver", "host"],                                           // spec 5.10.7 (v0.3.61): a host only where both chains allow it
   // spec 5.8.4 (v0.3.13): the actor's own signature over its invocation, from a key with the agent role
   "invocation.actor": ["agent"],
 };
@@ -508,7 +509,8 @@ const cost = (x, floor = -1) => {
 const AMOUNT = /^(0|[1-9][0-9]{0,38})(\.[0-9]{1,18})?$/, UNIT = /^[a-z][a-z0-9-]{0,31}:[!-~]{1,128}$/;
 const SCALE = 10n ** 18n;
 const MONEY_UNITS = ["iso4217:", "caip19:"];
-export const CLAIM_MEMBERS = new Set(["actions", "resources", "grants", "data", "ceiling", "exp", "nbf", "purpose", "deny_actions", "deny_resources", "depth", "budget", "limits", "audiences", "approval_order"]);
+export const CLAIM_MEMBERS = new Set(["actions", "resources", "grants", "data", "ceiling", "exp", "nbf", "purpose", "deny_actions", "deny_resources", "depth", "budget", "limits", "audiences", "approval_order",
+  "approval_continuity_max", "approval_binding", "host_may_reselect"]);   // spec 5.10.7 (v0.3.61)
 const LIMIT_MEMBERS = new Set(["unit", "per_effect", "per_call", "per_period", "period", "actions", "counted_by"]);
 const INTEGER_AMOUNT = /^(0|[1-9][0-9]{0,38})$/, PERIOD_KEY = /^[1-9][0-9]{0,15}$/;
 // Amounts in caip19: units are integers in the asset's smallest unit, as the chain records them (spec 5.9.2).
@@ -680,6 +682,83 @@ function limitsNarrower(c, p) {
   }
   return null;
 }
+
+// ---- grant continuity (spec 5.10.7, v0.3.61) ----
+// Which grant an approval was given under. From Laurent Lemonnier's grant-continuity cases and review (stafordtituss/amep#249).
+// An approval binds the digest of the exact chain it was given under (chain_digest, as a gate decision does in 5.13.2), not
+// the id of a grant, so a reissued id or a sibling grant never matches it.
+export const CONTINUITY = ["pinned", "reselect", "covering"];   // strictest first (spec 7.1: pinned < reselect < covering)
+// the members of a grant outside its claims that tighten what a call under it may do: under covering, each must be on the
+// call's chain with the same value (approval is compared without by, which standing checks on both chains)
+const TIGHTENING = ["revocation", "standing", "gate", "closure", "state", "floors", "approval", "influence", "rewrite", "payee_binding", "retention"];
+// the members of a grant that say what it is, not what it allows; covering compares principal, issuer and holder itself
+const GRANT_IDENTITY = ["id", "kind", "principal", "issuer", "subject_agent", "delegate", "parent", "parent_digest", "claims", "issued_at",
+  "reviewed_by", "token", "proof"];
+// spec 5.13.2: the digest of the list of a chain's digests, root first
+export const chainDigestOf = chain => digest(chain.map(n => digest(n)));
+// spec 5.10.7 (v0.3.61): what a chain's issuers set for approvals given under it, over its effective claims (7.3): [the
+// loosest continuity they allow, as an index of CONTINUITY; whether they require approvals bound to a chain; whether a host
+// may move an approval]. The strictest value over the chain wins; an absent member inherits its parent's, and a root that
+// says nothing allows covering, requires nothing and lets no host move an approval.
+export function continuityPolicy(chain) {
+  let ceil = CONTINUITY.length - 1, binding = false, host = null;
+  chain.forEach((n, i) => {
+    const c = isObj(n) && isObj(n.claims) ? n.claims : {};
+    if (CONTINUITY.includes(c.approval_continuity_max)) ceil = Math.min(ceil, CONTINUITY.indexOf(c.approval_continuity_max));
+    binding = binding || c.approval_binding === "required";
+    if ("host_may_reselect" in c) host = i === 0 ? c.host_may_reselect === true : (host === true && c.host_may_reselect === true);
+  });
+  return [ceil, binding, host === true];
+}
+// spec 7.1 (v0.3.61): a node may tighten the continuity members of its claims, never loosen them
+function continuityLoosened(chain, i) {
+  const [ceil, , host] = continuityPolicy(chain.slice(0, i)), c = chain[i].claims;
+  if (CONTINUITY.includes(c.approval_continuity_max) && CONTINUITY.indexOf(c.approval_continuity_max) > ceil)
+    return `approval_continuity_max loosened (${c.approval_continuity_max} under ${CONTINUITY[ceil]})`;
+  if (c.host_may_reselect === true && !host) return "host_may_reselect loosened";
+  return null;
+}
+// spec 5.10.7 (v0.3.61), covering: null where the chain B a call relies on is no broader than the chain A its approval was
+// given under, else why not. B must be at or under every node of A in the order of 7.1, with depth at or under rather than
+// below (B replaces A, it isn't A's child); every limit and budget of A's chain must be on B's at or under it (7.1 lets a
+// child leave them out only because the parent's still bind); the same holder, root principal and root issuer; and every
+// tightening member of A's grants on B's chain with the same value. A member the comparison doesn't know makes the two not
+// comparable.
+export function noBroader(b, a, v03, kidOf) {
+  let eff = b[0].claims;
+  for (const n of b.slice(1)) eff = meet(n.claims, eff, v03);
+  const budgets = b.filter(n => "budget" in n.claims).map(n => n.claims.budget);
+  const bLimits = b.flatMap(n => (n.claims.limits || []).filter(isObj));
+  const depth = b[b.length - 1].claims.depth;
+  const [bCeil, bBinding, bHost] = continuityPolicy(b), [aCeil, aBinding, aHost] = continuityPolicy(a);
+  if (bCeil > aCeil || (aBinding && !bBinding) || (bHost && !aHost)) return "its continuity members are looser";
+  const noDepth = c => Object.fromEntries(Object.entries(c).filter(([k]) => k !== "depth"));
+  for (const n of a) {
+    const ac = n.claims;
+    const unknown = Object.keys(ac).filter(k => !CLAIM_MEMBERS.has(k)).sort();
+    if (unknown.length) return `${n.id}: not comparable (${unknown.join(", ")})`;
+    const [ok, why] = narrower(noDepth(eff), noDepth(ac), v03);
+    if (!ok) return `${why} against ${n.id}`;
+    if ("depth" in ac && (depth === undefined || depth > ac.depth)) return `depth above ${n.id}'s`;
+    if ("budget" in ac && !budgets.some(x => x <= ac.budget)) return `no risk budget at or under ${n.id}'s`;
+    for (const lim of ac.limits || []) {
+      const same = bLimits.filter(x => x.unit === lim.unit && JSON.stringify(x.actions) === JSON.stringify(lim.actions));
+      for (const k of ["per_effect", "per_call", "per_period"])
+        if (k in lim && !same.some(x => k in x && (k !== "per_period" || x.period === lim.period) && amountUnits(x[k]) <= amountUnits(lim[k])))
+          return `no ${k.replace("_", "-")} limit at or under ${n.id}'s in ${lim.unit}`;
+    }
+    for (const [k, v] of Object.entries(n)) {
+      if (GRANT_IDENTITY.includes(k) || isExtensionMember(k)) continue;
+      if (!TIGHTENING.includes(k)) return `${n.id}: not comparable (${k})`;
+      const strip = k === "approval" ? x => isObj(x) ? Object.fromEntries(Object.entries(x).filter(([m]) => m !== "by")) : x : x => x;
+      if (!b.some(m => k in m && canon(strip(m[k])) === canon(strip(v)))) return `${k} of ${n.id} not on its chain`;
+    }
+  }
+  const ha = holderOf(a[a.length - 1]), hb = holderOf(b[b.length - 1]);
+  if (ha !== hb) return `issued to ${hb ?? "any agent"}, not ${ha ?? "any agent"}`;
+  if (a[0].principal !== b[0].principal || a[0].issuer !== b[0].issuer || kidOf(a[0]) !== kidOf(b[0])) return "another root principal or issuer";
+  return null;
+}
 export const MAX_REVOCATION_WINDOW = 3600;
 export const DEFAULT_CLOCK_SKEW = 5;          // spec 5.12.2 (v0.3.7): for a key of a named operator that declares none   // spec 5.12.1 (v0.3.3): a window may not outlast an hour
 // spec 5.12.2 (v0.3.20): how a reason names an order that rests on the default bound. Where both keys are silent the whole
@@ -695,7 +774,7 @@ export const unsignedInteger = v => typeof v === "number" && Number.isInteger(v)
 // spec 5.2 (v0.3.40): the packet's record lists; each, where present, is an array of objects
 const RECORD_LISTS = ["mandates", "delegations", "intents", "interpretations", "invocations", "effects", "approvals", "revocations",
   "statuses", "findings", "decisions", "call_statements", "forwardings", "checkpoints", "inclusions", "timestamps",
-  "beacons", "witnessings", "bindings", "closures", "states", "segments"];
+  "beacons", "witnessings", "bindings", "closures", "states", "segments", "reselections"];
 const isRecord = v => !!v && typeof v === "object" && !Array.isArray(v);
 // spec 5.2 (v0.3.40): a record list that is not an array of objects, or a pinned_adapters that is not a map of strings, makes
 // the packet malformed. Found by differential fuzzing (tools/diff_fuzz.py): such packets made a verifier raise.
@@ -760,6 +839,11 @@ export function claimShapeError(c) {
   if ("ceiling" in c && !(typeof c.ceiling === "string" && CEILING.includes(c.ceiling))) return "ceiling must be an effect class";
   if ("purpose" in c && typeof c.purpose !== "string") return "purpose must be a string";
   for (const m of ["depth", "budget"]) if (m in c && !unsignedInteger(c[m])) return `${m} must be an unsigned integer`;
+  // spec 5.10.7 (v0.3.61): what the issuer allows for approvals given under the grant
+  if ("approval_continuity_max" in c && !(typeof c.approval_continuity_max === "string" && CONTINUITY.includes(c.approval_continuity_max)))
+    return "approval_continuity_max must be pinned, reselect or covering";
+  if ("approval_binding" in c && c.approval_binding !== "required") return 'approval_binding must be "required"';
+  if ("host_may_reselect" in c && typeof c.host_may_reselect !== "boolean") return "host_may_reselect must be true or false";
   return null;
 }
 function revocationWindow(node) {
@@ -895,13 +979,15 @@ function approvalTotals(ap, chain) {
 // spec 5.2.1 (v0.3.52): one id, one signer, two contents. The kinds whose records carry an id, checked for it, and the party a
 // record of each kind is signed by. From Oleg Frolenko's Sanction Gate withdrawals and Takao Sato's receipt case (#199).
 const EQUIVOCATION_KINDS = ["mandates", "delegations", "intents", "interpretations", "invocations", "effects", "approvals", "findings",
-  "call_statements", "forwardings", "revocations"];
+  "call_statements", "forwardings", "revocations", "reselections"];
 const SIGNER_PARTY = { mandate: "issuer", delegation: "delegator", interpretation: "host", invocation: "host", decision: "host",
   effect: "server", call_statement: "server", approval: "approver", forwarding: "forwarder" };
 const signerParty = (o, keys, kid) => {
   const k = typeof kid === "string" && Object.hasOwn(keys, kid) ? keys[kid] : null;
   const roles = k && Array.isArray(k.roles) ? k.roles : [];
   if (o.kind === "revocation") return roles.includes("approver") && !roles.includes("issuer") ? "approver" : "issuer";
+  // spec 5.10.7 (v0.3.61): signed by the approver, or by the host where both chains allow it
+  if (o.kind === "reselection") return roles.includes("approver") ? "approver" : "host";
   if (o.kind === "intent" || o.kind === "finding") return roles.includes("host") ? "host" : (o.kind === "intent" ? "issuer" : "server");
   return Object.hasOwn(SIGNER_PARTY, o.kind) ? SIGNER_PARTY[o.kind] : "host";
 };
@@ -1009,8 +1095,8 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
   // checked (below), so the duplicate's malformed result waits for that
   const seenIds = new Set();
   let duplicate = null;
-  for (const kind of ["mandates", "delegations", "intents", "interpretations", "invocations", "effects", "approvals", "findings", "call_statements", "forwardings"])
-    for (const o of kind !== "forwardings" ? pk[kind] || [] : Array.isArray(pk[kind]) ? pk[kind] : []) if (o && typeof o === "object" && typeof o.id === "string") {
+  for (const kind of ["mandates", "delegations", "intents", "interpretations", "invocations", "effects", "approvals", "findings", "call_statements", "forwardings", "reselections"])
+    for (const o of !["forwardings", "reselections"].includes(kind) ? pk[kind] || [] : Array.isArray(pk[kind]) ? pk[kind] : []) if (o && typeof o === "object" && typeof o.id === "string") {
       if (seenIds.has(o.id) && duplicate === null) duplicate = `malformed packet: duplicate object id ${JSON.stringify(o.id)}`;
       seenIds.add(o.id);
     }
@@ -1803,9 +1889,15 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
   };
   const asIds = v => typeof v === "string" ? [v] : Array.isArray(v) ? v.filter(x => typeof x === "string") : [];
   const approvalBy = chain => chain.filter(n => n.approval && typeof n.approval === "object" && !Array.isArray(n.approval)).flatMap(n => asIds(n.approval.by));
-  // spec 5.10.1 (v0.3.28): null if the approval counts for the call, else why it is ignored
+  // spec 5.10.1 (v0.3.28): null if the approval counts for the call, else why it is ignored. spec 5.10.7 (v0.3.61): an
+  // approval given under another chain than the call's is judged over the chain it names, and under covering, where no
+  // reselection carries the say of B's side, over both.
   const approvalStanding = (ap, inv) => {
-    const chain = chainNodes(inv), by = approvalBy(chain), ctl = controllerOf(ap), kid = kidOf(ap);
+    for (const ch of standingChains(ap, chainNodes(inv))) { const why = standingOn(ap, inv, ch); if (why !== null) return why; }
+    return null;
+  };
+  const standingOn = (ap, inv, chain) => {
+    const by = approvalBy(chain), ctl = controllerOf(ap), kid = kidOf(ap);
     const hop = operatorOf(inv), aop = operatorOf(ap);
     if ((ctl !== null && ctl === inv.actor) || sameKey(ap, inv) || (hop !== null && hop === aop)) return "no_standing";
     if (ctl === null && !by.length) return null;
@@ -2051,6 +2143,192 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
   });
 
   let pendingStatus = null;   // the first missing revocation status of the invocation being evaluated (spec 5.12 rule 3)
+  // spec 5.10.7 (v0.3.61): grant continuity. From Laurent Lemonnier's cases and review (stafordtituss/amep#249).
+  const namedCache = new Map();
+  // the chain in the packet, root first, whose chain digest (5.13.2) is d; null where there is none
+  const namedChain = d => {
+    if (!namedCache.has(d)) {
+      let found = null;
+      for (const kind of ["mandates", "delegations"]) for (const n of pk[kind] || []) {
+        if (found !== null || !isObj(n) || obj(n.id) !== n) continue;
+        const ch = [], seen = new Set();
+        let node = n;
+        while (isObj(node) && !seen.has(node.id)) { seen.add(node.id); ch.unshift(node); node = obj(node.parent); }
+        if (ch[0].kind === "mandate" && ch.every(x => isObj(x.claims)) && chainDigestOf(ch) === d) found = ch;
+      }
+      namedCache.set(d, found);
+    }
+    return namedCache.get(d);
+  };
+  const boundDigest = ap => { const d = v03 && isObj(ap) ? ap.chain_digest : undefined; return typeof d === "string" && HEX64.test(d) ? d : null; };
+  const ownMode = ap => { const m = "continuity" in ap ? ap.continuity : "pinned"; return typeof m === "string" && CONTINUITY.includes(m) ? CONTINUITY.indexOf(m) : 0; };
+  // the chains an approval's standing is judged over (5.10.1 with 5.10.7): the call's, or for an approval moved from the chain
+  // it names, that chain, and under covering the call's too
+  const standingChains = (ap, chain) => {
+    const d = boundDigest(ap);
+    if (d === null || !chain.length || chainDigestOf(chain) === d) return [chain];
+    const a = namedChain(d);
+    if (a === null) return [chain];
+    const mode = Math.min(ownMode(ap), continuityPolicy(a)[0], continuityPolicy(chain)[0]);
+    return mode === 2 ? [a, chain] : [a];
+  };
+  // spec 5.10.7: a reselection's own form
+  const reselectionProblem = r => {
+    if (r.kind !== "reselection") return "kind must be reselection";
+    if (!(typeof r.id === "string" && r.id.length > 0)) return "id must be a non-empty string";
+    for (const m of ["approval_digest", "from_chain", "to_chain"]) if (!(typeof r[m] === "string" && HEX64.test(r[m]))) return `${m} must be a lowercase hex SHA-256 digest`;
+    if (!("at" in r) || !timeOk(r.at)) return "at must be a time";
+    if ("reason" in r && typeof r.reason !== "string") return "reason must be a string";
+    return null;
+  };
+  // the bound on the order of two records' times (5.12.2), as for an approval and the call (5.10): [bound, fallback]
+  const twoClocks = (a, b) => {
+    const oa = operatorOf(a), ob = operatorOf(b);
+    const fb = oa !== null && ob !== null && oa !== ob ? DEFAULT_CLOCK_SKEW : 0;
+    const skew = clockSkew(a, fb) + clockSkew(b, fb);
+    return [skew > 0 && skewBasis(a, b, fb) === "default" ? skewReach(a, b) : skew, fb];
+  };
+  // spec 5.10.7: a moved approval counts only if the chain it names was live when it was signed. null, or the Stop.
+  const givenLive = (ap, inv, a, basis) => {
+    const aid = showId(ap.id), rid = inv.id, by = new Map(a.map(n => [n.id, n]));
+    let found = null;
+    for (const r of pk.revocations || []) {
+      if (!(isObj(r) && typeof r.target === "string" && by.has(r.target) && timeOk(r.t) && verify(r) && standingOver(r, by.get(r.target), a, "revocation"))) continue;
+      const rt = toTime(r.t);
+      if ("issued_at" in ap) {
+        const at = toTime(ap.issued_at), [need, fb] = twoClocks(ap, r);
+        if (ms(at) - ms(need) > ms(rt))
+          return new Stop("violated", "I8", `approval ${aid} was signed after ${r.target}, on the chain it names, was revoked: it was never given under a live grant, and no move carries it to ${rid}`,
+            { blame: "host", basis });
+        if (need > 0 && ms(at) + ms(need) >= ms(rt) && found === null)
+          found = new Stop("unresolved", "I8", `approval ${aid} was signed within ${fmt(need)}s of the revocation of ${r.target}, on the chain it names: that it was given under a live grant is not established`,
+            { need: "ordering", ref: aid, order: orderOf(ap, r, fb, at, rt), basis });
+      } else {
+        const [need] = twoClocks(r, inv);
+        if (ms(rt) - ms(need) > ms(toTime(inv.t))) continue;
+        if (found === null)
+          found = new Stop("unresolved", "I8", `approval ${aid} carries no issued_at, and ${r.target}, on the chain it names, was revoked before ${rid}: that it was given under a live grant is not established`,
+            { need: "ordering", ref: aid, basis });
+      }
+    }
+    return found;
+  };
+  const notices = new Set();   // per invocation: a preserved result whose approval the host moved (spec 5.10.7, v0.3.61)
+  // spec 5.10.7 (v0.3.61): an approval covers a call only under the chain it was given under, unless it may move and was moved.
+  // Violations decide at once; what would only be unresolved is held, as a missing status is (5.12 rule 3), so a violation
+  // shown elsewhere still decides. Returns the chain the approval names where it was moved, else null.
+  const approvalContinuity = (ap, inv, chain, mine) => {
+    const rid = inv.id, aid = showId(ap.id);
+    for (const m of ["chain_digest", "continuity"])
+      check(!v03 && m in ap, "unresolved", "I7", `approval ${aid}: ${m} requires amep_version 0.3`, { need: "approval", ref: aid });
+    if (!v03) return null;
+    check("chain_digest" in ap && boundDigest(ap) === null, "unresolved", "I7", `approval ${aid}: chain_digest must be a lowercase hex SHA-256 digest`, { need: "approval", ref: aid });
+    check("continuity" in ap && (!("chain_digest" in ap) || !(typeof ap.continuity === "string" && CONTINUITY.includes(ap.continuity))),
+      "unresolved", "I7", `approval ${aid}: continuity must be pinned, reselect or covering, beside chain_digest`, { need: "approval", ref: aid });
+    const rss = (pk.reselections || []).filter(r => isObj(r) && r.approval_ref === ap.id);
+    for (const r of rss) {
+      const bad = reselectionProblem(r);
+      check(bad !== null, "unresolved", "I7", `reselection ${showId(r.id)}: ${bad}`, { need: "well_formed_evidence", ref: showId(r.id) });
+    }
+    const hold = stop => { if (pendingStatus === null) pendingStatus = stop; };
+    const ignore = (r, cause) => { if (!ignoredOf.has(rid)) ignoredOf.set(rid, []); ignoredOf.get(rid).push({ ref: showId(r.id), cause }); };
+    const [cCeil, cBinding, cHost] = continuityPolicy(chain);
+    const d = boundDigest(ap);
+    if (d === null) {
+      if (cBinding)
+        hold(new Stop("unresolved", "I8", `${chain[chain.length - 1].id} requires approvals bound to the grant chain they were given under (approval_binding), and approval ${aid} names none`,
+          { need: "approval_chain", ref: aid }));
+      else if ((pk.mandates || []).filter(isObj).length > 1 && !notes.has(rid))
+        notes.set(rid, `continuity preserved; approval ${aid} is not bound to a grant (no chain_digest), so which of the packet's grants it was given under is not shown`);
+      return null;
+    }
+    const basis = [`approval_chain:${d}`], leaf = chain[chain.length - 1];
+    if (inv.authority_digest !== digest(leaf)) {
+      hold(new Stop("unresolved", "I8", `approval ${aid} is bound to the grant chain it was given under, and ${rid} `
+        + (!("authority_digest" in inv) ? "doesn't name the grant it used by digest (authority_digest)"
+          : `names by digest a grant other than the ${leaf.id} in the packet (authority_digest)`), { need: "authority_digest", ref: rid, basis }));
+      return null;
+    }
+    const addBasis = () => { if (!bases.has(rid)) bases.set(rid, new Set()); for (const b of basis) bases.get(rid).add(b); };
+    if (chainDigestOf(chain) === d) { addBasis(); return null; }
+    const a = namedChain(d);
+    for (const n of a ?? []) {   // the chain the approval names is read as the call's chain is: its claim sets well formed first (5.3)
+      const bad = claimsPresenceProblem(n.claims) ?? claimShapeError(n.claims);
+      check(bad !== null, "unresolved", "I7", `${n.id}: ${bad}`, { need: "well_formed_evidence", ref: n.id });
+      try { if ("limits" in n.claims) checkLimits(n.claims.limits); } catch (e) {
+        if (e instanceof Malformed) check(true, "unresolved", "I7", `${n.id}: ${e.message}`, { need: "well_formed_evidence", ref: n.id });
+        throw e;
+      }
+    }
+    const mode = Math.min(ownMode(ap), cCeil, a !== null ? continuityPolicy(a)[0] : 2);
+    const live = a !== null ? givenLive(ap, inv, a, basis) : null;
+    if (live !== null && live.outcome === "violated") throw live;
+    const named = a !== null ? `${a[a.length - 1].id}'s chain` : "the chain it names";
+    if (mode === 0) {
+      for (const r of rss) ignore(r, "pinned");
+      const pin = ownMode(ap) === 0 ? "by the approval" : a !== null && continuityPolicy(a)[0] === 0 ? "by the claims of the chain it names" : `by the claims of ${leaf.id}'s chain`;
+      check(true, "violated", "I8", `approval ${aid} is pinned (${pin}) to the grant chain it was given under (${named}), and ${rid} relies on ${leaf.id}'s`,
+        { blame: "host", basis });
+    }
+    if (a === null) {
+      hold(new Stop("unresolved", "I8", `approval ${aid} names a grant chain that is not in the packet`, { need: "approval_chain", ref: aid, basis }));
+      return null;
+    }
+    const aLeaf = a[a.length - 1];
+    let wider = null;
+    if (mode === 2) {
+      wider = noBroader(chain, a, v03, kidOf);
+      if (wider === null) {
+        if (live !== null) hold(live);
+        notes.set(rid, `continuity preserved: approval ${aid}, given under ${aLeaf.id}, covers ${rid} under ${leaf.id}, which is no broader`);
+        addBasis();
+        return a;
+      }
+    }
+    const aHost = continuityPolicy(a)[2];
+    let moved = null, byHost = false, worse = null, open_ = null;
+    for (const r of rss) {
+      if (r.approval_digest !== digest(ap)) { ignore(r, "other_approval"); continue; }
+      if (r.from_chain !== d || r.to_chain !== chainDigestOf(chain)) { ignore(r, "other_chain"); continue; }
+      if (!verify(r)) { if (sigCause(r) === "role") ignore(r, "no_standing"); continue; }
+      const k = keyOfObj(r) || {}, roles = Array.isArray(k.roles) ? k.roles : [];
+      const host = sameKey(r, inv) || (operatorOf(inv) !== null && operatorOf(inv) === operatorOf(r)) || !roles.includes("approver");
+      if (host && !(aHost && cHost)) {
+        worse = worse ?? new Stop("violated", "I8", `the host moved approval ${aid} from ${aLeaf.id} to ${leaf.id} itself (reselection ${showId(r.id)}), and the claims of both chains don't let a host move it (host_may_reselect)`,
+          { blame: "host", basis });
+        continue;
+      }
+      if (!host && (standingOn(r, inv, a) !== null || standingOn(r, inv, chain) !== null)) { ignore(r, "no_standing"); continue; }
+      let late = null;
+      for (const e of mine) {
+        const at = toTime(r.at), t = toTime(e.executed.t), [need, fb] = twoClocks(r, e);
+        if (ms(at) - ms(need) > ms(t)) {
+          late = new Stop("violated", "I8", `reselection ${showId(r.id)} moved approval ${aid} to ${leaf.id} after effect ${e.id ?? "?"} had run under it`, { blame: "host", basis });
+          break;
+        }
+        if (need > 0 && ms(at) + ms(need) >= ms(t) && late === null)
+          late = new Stop("unresolved", "I8", `reselection ${showId(r.id)} is within ${fmt(need)}s of effect ${e.id ?? "?"}, on clocks of different operators: that the approval was moved before the effect is not established`,
+            { need: "ordering", ref: showId(r.id), order: orderOf(r, e, fb, t, at), basis });
+      }
+      if (late === null) { if (moved === null || (byHost && !host)) { moved = r; byHost = host; } }
+      else if (late.outcome === "violated") worse = worse ?? late;
+      else open_ = open_ ?? late;
+    }
+    if (moved === null) {
+      if (worse !== null) throw worse;
+      if (open_ !== null) { hold(open_); return a; }
+      hold(new Stop("unresolved", "I8", `approval ${aid} was given under ${aLeaf.id}, and `
+        + (wider ? `${leaf.id} is broader (${wider})` : `may move to ${leaf.id} only by a reselection`) + ": no reselection in the packet moves it",
+        { need: "reselection", ref: aid, basis }));
+      return a;
+    }
+    if (live !== null) hold(live);
+    notes.set(rid, `continuity preserved: approval ${aid} moved from ${aLeaf.id} to ${leaf.id} by reselection ${showId(moved.id)}`
+      + (byHost ? ", signed by the host, not the approver (host_may_reselect)" : ""));
+    addBasis();
+    if (byHost) notices.add(rid);
+    return a;
+  };
   // spec 5.4.1 (v0.3.51), checked on the root mandate after 5.4's controller check, in an AMEP 0.3 packet. A breach of the
   // organisation's own signed rule is violated (I1), blamed on the issuer. A policy or review the evidence doesn't show is
   // unresolved (I7), held as pending so a violation shown elsewhere still decides.
@@ -2122,7 +2400,7 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
       const why = evalInvocation(inv);
       if (pendingStatus) throw pendingStatus;
       out.push(result(id, "preserved", "-", why || notes.get(id) || "continuity preserved", null, [], windows.get(id) ?? null, ignoredOf.get(id),
-        bases.get(id) ? [...bases.get(id)].sort() : null));
+        bases.get(id) ? [...bases.get(id)].sort() : null, notices.has(id) ? true : null));   // spec 5.10.7 (v0.3.61): moved by the host
     } catch (e0) {
       const e = pendingStatus && !(e0 instanceof Stop && e0.outcome === "violated") ? pendingStatus : e0;
       if (e instanceof Stop) out.push(result(id, e.outcome, e.invariant, e.reason, e.blame, e.gaps, null, ignoredOf.get(id), e.basis, e.notice, e.blameRef));
@@ -2441,6 +2719,9 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
       check("audiences" in x.claims, "unresolved", "I7", `${x.id}: audiences require amep_version 0.3`, { need: "well_formed_evidence", ref: x.id });
       // spec 5.10.5 (v0.3.49): approval_order is an AMEP 0.3 member. Ignored, it would read an approval's own date as shown.
       check("approval_order" in x.claims, "unresolved", "I7", `${x.id}: approval_order requires amep_version 0.3`, { need: "well_formed_evidence", ref: x.id });
+      // spec 5.10.7 (v0.3.61): AMEP 0.3 members. Ignored, they would let an approval move that the issuer pinned.
+      const gc = ["approval_continuity_max", "approval_binding", "host_may_reselect"].filter(m => m in x.claims);
+      check(gc.length > 0, "unresolved", "I7", `${x.id}: ${gc.join(", ")} requires amep_version 0.3`, { need: "well_formed_evidence", ref: x.id });
       // spec 5.4.1 (v0.3.51): reviewed_by is an AMEP 0.3 member
       check(x.kind === "mandate" && "reviewed_by" in x, "unresolved", "I7", `${x.id}: reviewed_by requires amep_version 0.3`, { need: "well_formed_evidence", ref: x.id });
     }
@@ -2532,6 +2813,7 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
     for (let i = 1; i < chain.length; i++) {
       const [ok, why] = narrower(chain[i].claims, chain[i - 1].claims, v03); check(!ok, "violated", "I1", `${chain[i].id}: ${why}`, { blame: "delegator" });
       const lw = limitsNarrower(chain[i].claims, chain[i - 1].claims); check(!!lw, "violated", "I1", `${chain[i].id}: ${lw}`, { blame: "delegator" });
+      const cw = v03 ? continuityLoosened(chain, i) : null; check(!!cw, "violated", "I1", `${chain[i].id}: ${cw}`, { blame: "delegator" });   // spec 7.1 and 5.10.7 (v0.3.61)
       if (v03) {
         // spec 5.5 (v0.3.13), from Matthew Fuchs (X15) and Kenne Ives (delegation-continuity, open question 1): only the holder
         // of the parent, or the root mandate's principal or issuer, may delegate it. Checked where the parent names its holder
@@ -3145,6 +3427,7 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
     if (intent) claims = meet(intent.claims, claims, v03);
     let ap = "approval_ref" in inv ? obj(inv.approval_ref) : undefined;
     let mt = null;   // the max_total of the approval this invocation cites (spec 5.10.3, v0.3.42)
+    let mtMoved = null;   // and where it was moved from another chain, that chain's node it counts on (spec 5.10.7, v0.3.61)
     let hasApproval = "approval_ref" in inv;
     // spec 5.10.1 (v0.3.28): an approval counts only from a signer with standing over the grant; otherwise it is listed as
     // ignored, and the call is judged as if it cited none
@@ -3313,6 +3596,8 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
         check("args_digest" in ap && "args_digest" in inv && inv.args_digest !== ad, "violated", "I8",
           `approval not bound to the arguments sent: ${id}'s args_digest differs from approval ${showId(ap.id)}'s`, { blame: "agent" });
       }
+      // spec 5.10.7 (v0.3.61): the grant chain the approval was given under, and whether it may move to the call's
+      const movedFrom = approvalContinuity(ap, inv, chain, mine);
       // An operation approval (spec 5.10, v0.3) lists the digests of the effects of one call instead of one digest.
       // From Takao Sato's VATE case 1 (openid/authzen#795): one admission covering an operation that writes two files.
       const listed = "effect_digests" in ap ? ap.effect_digests : null;
@@ -3378,7 +3663,7 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
           && (!("trust_post_view" in rv) || typeof rv.trust_post_view === "boolean")),   // v0.3.33 (spec 5.12.7)
           "unresolved", "I7", `approval ${ap.id}: revocation must be {log?, by?, max_lag?, trust_post_view?}`, { need: "approval", ref: showId(ap.id) });
         // spec 5.10 (v0.3.28): when the approval was issued, and whether it was withdrawn before the call or an effect
-        mt = approvalTotals(ap, chain);   // spec 5.10.3 (v0.3.42): max_total and shown_total
+        mt = approvalTotals(ap, movedFrom ?? chain);   // spec 5.10.3 (v0.3.42): max_total and shown_total; 5.10.7: of resolves on the chain the approval names
         approvalTime(ap, inv);
         for (const x of bodies.values()) approvalTime(ap, inv, x, receiptOf.get(x));   // v0.3.49 (#264, Kai Karlstrom): and each effect it covers
         approvalWithdrawal(ap, inv, mine);
@@ -3392,7 +3677,9 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
       }
       if (mt !== null) {
         // spec 5.10.3 (v0.3.42): the total must be one the grant counts, in the debit's unit
-        const ofNode = chain.find(n => n.id === mt.of);
+        const ofNode = (movedFrom ?? chain).find(n => n.id === mt.of);
+        // spec 5.10.7 (v0.3.61): a moved approval's max_total stays on the total of the chain it was given under
+        if (movedFrom && chain.every(n => n.id !== mt.of)) mtMoved = [mt, ofNode, `approval_chain:${ap.chain_digest}`];
         for (const x of bodies.values()) {
           const v = x.value;
           check(isObj(v) && v.unit !== mt.unit, "violated", "I8", `the debit is in ${isObj(v) ? v.unit : "?"}, the approval's max_total in ${mt.unit}`, { blame: "agent" });
@@ -3460,6 +3747,7 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
       }
     }
     for (const o of ["violated", "unresolved"]) { const d = deferred.find(e => e.outcome === o); if (d) throw d; }
+    if (mtMoved !== null && ap) movedTotalCheck(...mtMoved);
     // spec 5.10.3 (v0.3.42): what the approver was shown. The effects counted under the window in this packet that the
     // evidence orders strictly before the approval's issued_at, on the two clocks (5.12.2, the reach where the bound is the
     // default), must not come to more than shown_total: otherwise violated (I8), blamed on the host that showed it. Effects
@@ -3485,6 +3773,27 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
       check(pre + close + carried > m.shown, "unresolved", "I8", `approval ${aid} was given on a period total of ${m.shownAmount} ${unit}; spending that can't be `
         + `ordered against its issued_at (${unitsStr(close)} ${unit} too close to call, ${unitsStr(carried)} ${unit} carried in) could make what was spent before it more`,
         { need: "ordering", ref: aid });
+    }
+    // spec 5.10.7 with 5.10.3 (v0.3.61): an approval moved from the chain it was given under covers its effect only while the
+    // total of the node its max_total names on that chain, this effect included, stays at or under its ceiling. The call's own
+    // chain starts a total of its own, which doesn't stand in for it. Checked as 5.10.3 checks the call's own node.
+    function movedTotalCheck(m, ofNode, basis) {
+      const aid = showId(m.ap.id);
+      for (const [x] of effectsOf) {
+        const v = x.value;
+        const lim = (ofNode.claims.limits || []).find(l => isObj(l) && "per_period" in l && l.unit === m.unit && l.period === m.period && limitApplies(l, x));
+        if (lim === undefined || !isObj(v)) continue;
+        const unit = m.unit, amt = amountUnits(v.amount, unit), key = periodKey(ofNode, lim, unit, x.t);
+        const total = (totals.get(key) ?? 0n) + amt;
+        const unord = v03 ? (lcharges.get(key) || []).filter(ch => ch[0] !== current && !before(ch[0], current)) : [];
+        check(total - unord.reduce((s_, ch) => s_ + ch[1], 0n) > m.cap, "violated", "I8",
+          `period total ${unitsStr(total)} ${unit} of ${ofNode.id}, on the chain approval ${aid} was given under, is over its max_total of ${m.amount}`, { blame: "agent", basis: [basis] });
+        check(total > m.cap, "unresolved", "I8", `period total of ${ofNode.id} is over approval ${aid}'s max_total only by counting `
+          + `${unord.length ? unord[0][0] : ""} first, and the evidence doesn't order it before ${current}`, { need: "ordering", ref: unord.length ? unord[0][0] : "-", basis: [basis] });
+        if (m.shown !== null) shownTotalCheck(m, key, unit);
+        check(!priorWindows.has(key), "unresolved", "I7", `period total for ${ofNode.id}, on the chain approval ${aid} was given under, cannot be established: no earlier state for this window`,
+          { need: "period_total", ref: ofNode.id, basis: [basis] });
+      }
     }
     // One applicable limit of node for one effect x (spec 7.6 rules 3 to 6). Throws Stop on the first failed check.
     function checkLimit(node, i, lim, x, v, unit, amt, obs, callSum) {

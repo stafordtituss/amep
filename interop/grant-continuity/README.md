@@ -1,6 +1,8 @@
 # Grant continuity: which grant an approval was given under (expected results first, proposed for v0.3.47)
 
-This folder holds the expected results for a proposed suite v0.3.47, before any spec, package or verifier change, so they can be reviewed first. It was prompted by Laurent Lemonnier's grant-continuity cases (Laurent-Lemonnier/dps-scitt-decision-layer@53c6e669a3db6f84f910896954e1f86ac41dd817, `interop/decision-evidence/grant-continuity/cases.json`).
+This folder holds the expected results for a proposed suite v0.3.47, committed before any spec, package or verifier change so they could be reviewed first.
+
+**Implemented in suite v0.3.61** (spec 5.10.7; v0.3.55 to v0.3.60 were taken by other open work). Both reference packages now read all 38 vectors exactly as `expect` pins them, the `ignored` lists and `reason_contains` included, and the 38 are in the core suite (`vectors/`, section 41 of the generator). [PROBE.md](PROBE.md) grades both packages against every pinned member; what both returned before the implementation is kept in [PROBE-759602e.md](PROBE-759602e.md). Every result that rests on a chain-bound approval names `approval_chain:<chain_digest>` in its basis. It was prompted by Laurent Lemonnier's grant-continuity cases (Laurent-Lemonnier/dps-scitt-decision-layer@53c6e669a3db6f84f910896954e1f86ac41dd817, `interop/decision-evidence/grant-continuity/cases.json`).
 
 ## The gap
 
@@ -104,10 +106,10 @@ These are places where the design left something open. Each is a proposal, open 
 ## Files
 
 - `build.py` writes every vector (`--check` fails if a file would change).
-- `probe.py` and `probe.mjs` run both reference packages on every vector and write `PROBE.md` and `probe.json` (`--check` likewise).
+- `probe.py` and `probe.mjs` run both reference packages on every vector, grade them against `expect` and write `PROBE.md` and `probe.json` (`--check` fails if either would change, or if either package departs from any expected result). `probe-759602e.json` and `PROBE-759602e.md` are the readings before the implementation, frozen.
 - `DESIGN.md` is the design text.
 
-These vectors live outside `vectors/`, so the suite both verifiers check is unchanged: 930 of 930 on `verifier/python/amep_verifier.py --check vectors`, `packages/js` `check-suite vectors` and `verifier/typescript/amep_verifier.mjs vectors`.
+At 759602e these vectors lived outside `vectors/`, and the suite both verifiers checked was unchanged. Since suite v0.3.61 the generator (`verifier/python/amep_verifier.py`) reads them from this folder into the core suite, so a change here is a change to the suite.
 
 ## Credits
 

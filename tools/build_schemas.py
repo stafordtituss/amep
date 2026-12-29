@@ -77,7 +77,10 @@ schemas["common"] = {
                                   "limits": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/limit"}},
                                   "audiences": {"description": "Services the authority may be exercised at; absent means any (spec 5.3, v0.3.2).",
                                                 "type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
-                                  "approval_order": {"description": "witnessed: an approval counts only where a party other than the approver shows it existed before the call (spec 5.10.5, v0.3.49).", "const": "witnessed"}}},
+                                  "approval_order": {"description": "witnessed: an approval counts only where a party other than the approver shows it existed before the call (spec 5.10.5, v0.3.49).", "const": "witnessed"},
+                                  "approval_continuity_max": {"description": "The loosest continuity an approval given under, or moved to, this grant may use; the strictest over a chain wins (spec 5.10.7, v0.3.61). AMEP 0.3 only.", "enum": ["pinned", "reselect", "covering"]},
+                                  "approval_binding": {"description": "required: an approval a call under this grant relies on must name the chain it was given under (spec 5.10.7, v0.3.61). AMEP 0.3 only.", "const": "required"},
+                                  "host_may_reselect": {"description": "The host may sign a reselection moving an approval to or from this grant, where the other chain allows it too (spec 5.10.7, v0.3.61). AMEP 0.3 only.", "type": "boolean"}}},
         "declared": {"type": "object", "required": ["action", "resource", "effect"], "additionalProperties": False,
                      "properties": {"action": {"type": "string"}, "resource": {"type": "string"}, "effect": {"$ref": "#/$defs/effect_class"},
                                     "scope": {"description": "For a call whose effects are not known in advance: the actions and resources its effects may have (spec 5.8, v0.3.3).",
@@ -270,9 +273,17 @@ schemas["approval"] = obj("approval", "ApprovalBinding (spec 5.10). Signed by ro
                     "properties": {"amount": ref("amount"), "unit": ref("unit")}},
     "findings": {"description": "For a principal's confirmation: the ids of the findings, or of the receipts of untrusted content (v0.3.28), the principal was shown (spec 5.11, v0.3.3).",
                  "type": "array", "minItems": 1, "items": ref("ref")},
+    "chain_digest": {"description": "The chain the approval was given under: the digest of the list of its grants' digests, root first, as for a gate decision (spec 5.10.7, v0.3.61; 5.13.2).", "type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "continuity": {"description": "Whether the approval may cover a call under another chain: pinned (the default), reselect (only with a reselection) or covering (any live chain no broader than the one it names) (spec 5.10.7, v0.3.61).", "enum": ["pinned", "reselect", "covering"]},
     "proof": ref("proof")}, "approval")
 schemas["approval"]["oneOf"] = [{"required": ["effect_digest"]}, {"required": ["effect_digests"]}]
-schemas["approval"]["dependentRequired"] = {"max_value": ["effect_digest"], "shown_total": ["max_total", "issued_at"]}
+schemas["approval"]["dependentRequired"] = {"max_value": ["effect_digest"], "shown_total": ["max_total", "issued_at"], "continuity": ["chain_digest"]}
+schemas["reselection"] = obj("reselection", "A signed record that an approval moves from the chain it was given under to another (spec 5.10.7, v0.3.61). Signed by role approver, or by role host where the claims of both chains set host_may_reselect.",
+    ["id", "approval_ref", "approval_digest", "from_chain", "to_chain", "at"], {"id": ref("ref"), "approval_ref": ref("ref"),
+    "approval_digest": {"description": "Digest of the exact approval it moves.", "type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "from_chain": {"description": "The chain digest the approval names.", "type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "to_chain": {"description": "The chain digest of the call's chain.", "type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "at": ref("time"), "reason": {"type": "string"}, "proof": ref("proof")}, "reselection")
 schemas["finding"] = obj("finding", "ContentFinding (spec 5.11). Counts as trusted only when signed (role host or observer).",
     ["id", "source_locator", "content_hash", "integrity_label"], {
     "id": ref("ref"), "source_locator": {"type": "string"}, "content_hash": {"type": "string"},
@@ -397,7 +408,7 @@ schemas["packet"] = obj("packet", "A packet of AMEP objects submitted for evalua
     "approvals": arr("approval"), "revocations": arr("revocation"), "statuses": arr("status"), "findings": arr("finding"),
     "decisions": arr("decision"), "call_statements": arr("call_statement"), "forwardings": arr("forwarding"), "checkpoints": arr("checkpoint"), "inclusions": arr("inclusion"),
     "timestamps": arr("timestamp"), "beacons": arr("beacon"), "witnessings": arr("witnessing"), "bindings": arr("binding"),
-    "closures": arr("closure"), "states": arr("state"), "segments": arr("segment"), "issuance_policies": arr("issuance_policy"), "reviews": arr("review"), "pinned_adapters": {"type": "object", "additionalProperties": {"type": "string"}}})
+    "closures": arr("closure"), "states": arr("state"), "segments": arr("segment"), "issuance_policies": arr("issuance_policy"), "reviews": arr("review"), "reselections": arr("reselection"), "pinned_adapters": {"type": "object", "additionalProperties": {"type": "string"}}})
 schemas["keyset"] = {
     "$schema": "https://json-schema.org/draft/2020-12/schema", "$id": BASE + "keyset.json", "title": "keyset",
     "description": "Key set served at /.well-known/amep-keys.json (spec 12.4, 12.5).", "type": "object",

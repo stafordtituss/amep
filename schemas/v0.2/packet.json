@@ -153,6 +153,12 @@
     "$ref": "review.json"
    }
   },
+  "reselections": {
+   "type": "array",
+   "items": {
+    "$ref": "reselection.json"
+   }
+  },
   "pinned_adapters": {
    "type": "object",
    "additionalProperties": {

@@ -4577,6 +4577,45 @@ def vectors():
         g_pay(p), p["effects"].append(g_eff("e-1", "i-1", 12, *PAY, "financial")), p.pop("amep_version")),
         facts={"gaps": [{"need": "well_formed_packet", "ref": "-"}]})
 
+    # 41. Grant continuity: which grant an approval was given under (spec 5.10.7, suite v0.3.61; proposed as v0.3.47). The
+    # cases of interop/grant-continuity, whose expected results were committed first on stafordtituss/amep#249, from Laurent
+    # Lemonnier's grant-continuity cases (Laurent-Lemonnier/dps-scitt-decision-layer@53c6e66) and his two reviews: the 33
+    # rows of the design, his four cases under his ids, and his literal case as a must-reject vector. The packets are that
+    # folder's, written by its build.py with this suite's keys; each vector pins what the folder expects, and where the result
+    # rests on an approval bound to a chain, that chain's digest in the basis (5.12.8).
+    gc_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "interop", "grant-continuity")
+    gc_files = [os.path.join(gc_dir, "proposed", f) for f in sorted(os.listdir(os.path.join(gc_dir, "proposed"))) if f.endswith(".json")] + \
+        [os.path.join(gc_dir, "shared", "laurent-lemonnier", f"{i}.json") for i in
+         ("strict-approval-under-a", "strict-approval-under-b", "explicit-reselection-from-a-to-b", "missing-effect-selection")] + \
+        [os.path.join(gc_dir, "shared", "laurent-lemonnier", "must-reject", "not-named-at-all.json")]
+    # decided before the rule is reached, or by an approval that names no chain: no approval_chain in the basis
+    gc_unbound = ("gc-02", "gc-13", "gc-16", "gc-24", "gc-28", "gc-29", "not-named-at-all")
+    # an ordering gap carries its bounds (5.12.2), which follow from the key set
+    gc_gaps = {"gc-07": [{"need": "ordering", "ref": "rs-1", "bound": 5, "basis": "declared", "bounds": [
+        {"key": "g14-approver-alice-skewed", "operator": "op:alice.example", "bound": 3, "basis": "declared"},
+        {"key": "observer-skewed", "operator": "op:store.example", "bound": 2, "basis": "declared"}], "apparent_order": "after", "margin": 1}]}
+    for f in gc_files:
+        g = json.load(open(f, encoding="utf-8"))
+        ex, name = g["expect"], g["name"]
+        V.append((name, (ex["outcome"], ex["invariant"]), g["packet"], json.loads(json.dumps(g["state"])) if "state" in g else None))
+        facts = {}
+        if "gaps" in ex:
+            facts["gaps"] = gc_gaps.get(g["id"], ex["gaps"])
+        if "with_notice" in ex:
+            facts["with_notice"] = ex["with_notice"]
+        if g["id"] not in gc_unbound:
+            facts["basis"] = [f"approval_chain:{g['packet']['approvals'][0]['chain_digest']}"]
+        if facts:
+            FACTS[name] = facts
+        if "blame" in ex:
+            BLAME[name] = ex["blame"]
+    # the issuer's members are AMEP 0.3 members (spec 5.10.7): in an unversioned packet the grant that carries them is malformed,
+    # since a v0.2 verifier, which doesn't read unknown claim members, would let an approval move that the issuer pinned
+    unversioned = json.load(open(os.path.join(gc_dir, "proposed", "gc-16.json"), encoding="utf-8"))["packet"]
+    unversioned.pop("amep_version")
+    V.append(("grant continuity: the issuer's continuity members in an unversioned packet", ("unresolved", "I7"), unversioned, None))
+    FACTS["grant continuity: the issuer's continuity members in an unversioned packet"] = {"gaps": [{"need": "well_formed_evidence", "ref": "m-b"}]}
+
     # Mutant witnesses (paper/eval/mutant-witnesses.json): an existing vector with one small change, signed again, that kills
     # a mutant of the core no other vector detects (tools/mutant_witness.py). The expected results there were written
     # from the specification and committed before these packets were generated.

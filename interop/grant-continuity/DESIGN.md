@@ -159,3 +159,4 @@ Laurent read 3d88016, again without running the verifiers.
 1. Write the vectors as expected results (proposed/), each one pinned, including Laurent's four as shared vectors pinned to his commit.
 2. Probe both verifiers: today, every case that should read violated or unresolved reads preserved. That's the evidence of the gap.
 3. Draft PR, expected results only. Implementation follows review (Laurent's and Zambo's).
+4. Implemented in suite v0.3.61 as spec 5.10.7, in both reference packages, with the 38 vectors in the core suite (see README.md and PROBE.md).

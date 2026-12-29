@@ -318,6 +318,22 @@
     "approval_order": {
      "description": "witnessed: an approval counts only where a party other than the approver shows it existed before the call (spec 5.10.5, v0.3.49).",
      "const": "witnessed"
+    },
+    "approval_continuity_max": {
+     "description": "The loosest continuity an approval given under, or moved to, this grant may use; the strictest over a chain wins (spec 5.10.7, v0.3.61). AMEP 0.3 only.",
+     "enum": [
+      "pinned",
+      "reselect",
+      "covering"
+     ]
+    },
+    "approval_binding": {
+     "description": "required: an approval a call under this grant relies on must name the chain it was given under (spec 5.10.7, v0.3.61). AMEP 0.3 only.",
+     "const": "required"
+    },
+    "host_may_reselect": {
+     "description": "The host may sign a reselection moving an approval to or from this grant, where the other chain allows it too (spec 5.10.7, v0.3.61). AMEP 0.3 only.",
+     "type": "boolean"
     }
    }
   },

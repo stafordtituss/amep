@@ -169,6 +169,19 @@
     "$ref": "common.json#/$defs/ref"
    }
   },
+  "chain_digest": {
+   "description": "The chain the approval was given under: the digest of the list of its grants' digests, root first, as for a gate decision (spec 5.10.7, v0.3.61; 5.13.2).",
+   "type": "string",
+   "pattern": "^[0-9a-f]{64}$"
+  },
+  "continuity": {
+   "description": "Whether the approval may cover a call under another chain: pinned (the default), reselect (only with a reselection) or covering (any live chain no broader than the one it names) (spec 5.10.7, v0.3.61).",
+   "enum": [
+    "pinned",
+    "reselect",
+    "covering"
+   ]
+  },
   "proof": {
    "$ref": "common.json#/$defs/proof"
   }
@@ -197,6 +210,9 @@
   "shown_total": [
    "max_total",
    "issued_at"
+  ],
+  "continuity": [
+   "chain_digest"
   ]
  }
 }

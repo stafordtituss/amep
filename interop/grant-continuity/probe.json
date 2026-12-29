@@ -1,5 +1,5 @@
 {
- "_note": "What packages/python and packages/js return today for each proposed vector. Written by probe.py.",
+ "_note": "What packages/python and packages/js return for each grant-continuity vector, graded against its expect. Written by probe.py.",
  "vectors": [
   {
    "id": "gc-01",
@@ -16,6 +16,9 @@
     "gaps": [],
     "with_notice": null,
     "ignored": null,
+    "basis": [
+     "approval_chain:5eaab9a075e1f43055420f82cbd0fbff6d589d3da9e5b92872701f324e4931c5"
+    ],
     "reason": "continuity preserved"
    },
    "js": {
@@ -25,12 +28,15 @@
     "gaps": [],
     "with_notice": null,
     "ignored": null,
+    "basis": [
+     "approval_chain:5eaab9a075e1f43055420f82cbd0fbff6d589d3da9e5b92872701f324e4931c5"
+    ],
     "reason": "continuity preserved"
    },
-   "members_on_named_chain_only": false,
-   "python_today": "match",
-   "js_today": "match",
-   "python_js_agree": true
+   "python_grade": "match",
+   "js_grade": "match",
+   "python_js_agree": true,
+   "before": "preserved"
   },
   {
    "id": "gc-02",
@@ -48,6 +54,7 @@
     "gaps": [],
     "with_notice": null,
     "ignored": null,
+    "basis": null,
     "reason": "ancestor revoked before invocation"
    },
    "js": {
@@ -57,12 +64,13 @@
     "gaps": [],
     "with_notice": null,
     "ignored": null,
+    "basis": null,
     "reason": "ancestor revoked before invocation"
    },
-   "members_on_named_chain_only": false,
-   "python_today": "match",
-   "js_today": "match",
-   "python_js_agree": true
+   "python_grade": "match",
+   "js_grade": "match",
+   "python_js_agree": true,
+   "before": "violated I6, agent"
   },
   {
    "id": "gc-03",
@@ -74,27 +82,33 @@
     "blame": "host"
    },
    "python": {
-    "outcome": "preserved",
-    "invariant": "-",
-    "blame": null,
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "host",
     "gaps": [],
     "with_notice": null,
     "ignored": null,
-    "reason": "continuity preserved"
+    "basis": [
+     "approval_chain:5eaab9a075e1f43055420f82cbd0fbff6d589d3da9e5b92872701f324e4931c5"
+    ],
+    "reason": "approval ap-1 is pinned (by the approval) to the grant chain it was given under (m-a's chain), and i-1 relies on m-b's"
    },
    "js": {
-    "outcome": "preserved",
-    "invariant": "-",
-    "blame": null,
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "host",
     "gaps": [],
     "with_notice": null,
     "ignored": null,
-    "reason": "continuity preserved"
+    "basis": [
+     "approval_chain:5eaab9a075e1f43055420f82cbd0fbff6d589d3da9e5b92872701f324e4931c5"
+    ],
+    "reason": "approval ap-1 is pinned (by the approval) to the grant chain it was given under (m-a's chain), and i-1 relies on m-b's"
    },
-   "members_on_named_chain_only": false,
-   "python_today": "outcome",
-   "js_today": "outcome",
-   "python_js_agree": true
+   "python_grade": "match",
+   "js_grade": "match",
+   "python_js_agree": true,
+   "before": "preserved"
   },
   {
    "id": "gc-04",
@@ -112,7 +126,10 @@
     "gaps": [],
     "with_notice": null,
     "ignored": null,
-    "reason": "continuity preserved"
+    "basis": [
+     "approval_chain:5eaab9a075e1f43055420f82cbd0fbff6d589d3da9e5b92872701f324e4931c5"
+    ],
+    "reason": "continuity preserved: approval ap-1 moved from m-a to m-b by reselection rs-1"
    },
    "js": {
     "outcome": "preserved",
@@ -121,12 +138,15 @@
     "gaps": [],
     "with_notice": null,
     "ignored": null,
-    "reason": "continuity preserved"
+    "basis": [
+     "approval_chain:5eaab9a075e1f43055420f82cbd0fbff6d589d3da9e5b92872701f324e4931c5"
+    ],
+    "reason": "continuity preserved: approval ap-1 moved from m-a to m-b by reselection rs-1"
    },
-   "members_on_named_chain_only": false,
-   "python_today": "detail",
-   "js_today": "detail",
-   "python_js_agree": true
+   "python_grade": "match",
+   "js_grade": "match",
+   "python_js_agree": true,
+   "before": "preserved"
   },
   {
    "id": "gc-05",
@@ -149,27 +169,53 @@
     ]
    },
    "python": {
-    "outcome": "preserved",
-    "invariant": "-",
+    "outcome": "unresolved",
+    "invariant": "I8",
     "blame": null,
-    "gaps": [],
+    "gaps": [
+     {
+      "need": "reselection",
+      "ref": "ap-1"
+     }
+    ],
     "with_notice": null,
-    "ignored": null,
-    "reason": "continuity preserved"
+    "ignored": [
+     {
+      "ref": "rs-1",
+      "cause": "no_standing"
+     }
+    ],
+    "basis": [
+     "approval_chain:5eaab9a075e1f43055420f82cbd0fbff6d589d3da9e5b92872701f324e4931c5"
+    ],
+    "reason": "approval ap-1 was given under m-a, and may move to m-b only by a reselection: no reselection in the packet moves it"
    },
    "js": {
-    "outcome": "preserved",
-    "invariant": "-",
+    "outcome": "unresolved",
+    "invariant": "I8",
     "blame": null,
-    "gaps": [],
+    "gaps": [
+     {
+      "need": "reselection",
+      "ref": "ap-1"
+     }
+    ],
     "with_notice": null,
-    "ignored": null,
-    "reason": "continuity preserved"
+    "ignored": [
+     {
+      "ref": "rs-1",
+      "cause": "no_standing"
+     }
+    ],
+    "basis": [
+     "approval_chain:5eaab9a075e1f43055420f82cbd0fbff6d589d3da9e5b92872701f324e4931c5"
+    ],
+    "reason": "approval ap-1 was given under m-a, and may move to m-b only by a reselection: no reselection in the packet moves it"
    },
-   "members_on_named_chain_only": false,
-   "python_today": "outcome",
-   "js_today": "outcome",
-   "python_js_agree": true
+   "python_grade": "match",
+   "js_grade": "match",
+   "python_js_agree": true,
+   "before": "preserved"
   },
   {
    "id": "gc-06",
@@ -181,27 +227,33 @@
     "blame": "host"
    },
    "python": {
-    "outcome": "preserved",
-    "invariant": "-",
-    "blame": null,
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "host",
     "gaps": [],
     "with_notice": null,
     "ignored": null,
-    "reason": "continuity preserved"
+    "basis": [
+     "approval_chain:5eaab9a075e1f43055420f82cbd0fbff6d589d3da9e5b92872701f324e4931c5"
+    ],
+    "reason": "reselection rs-1 moved approval ap-1 to m-b after effect e-1 had run under it"
    },
    "js": {
-    "outcome": "preserved",
-    "invariant": "-",
-    "blame": null,
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "host",
     "gaps": [],
     "with_notice": null,
     "ignored": null,
-    "reason": "continuity preserved"
+    "basis": [
+     "approval_chain:5eaab9a075e1f43055420f82cbd0fbff6d589d3da9e5b92872701f324e4931c5"
+    ],
+    "reason": "reselection rs-1 moved approval ap-1 to m-b after effect e-1 had run under it"
    },
-   "members_on_named_chain_only": false,
-   "python_today": "outcome",
-   "js_today": "outcome",
-   "python_js_agree": true
+   "python_grade": "match",
+   "js_grade": "match",
+   "python_js_agree": true,
+   "before": "preserved"
   },
   {
    "id": "gc-07",
@@ -218,27 +270,43 @@
     ]
    },
    "python": {
-    "outcome": "preserved",
-    "invariant": "-",
+    "outcome": "unresolved",
+    "invariant": "I8",
     "blame": null,
-    "gaps": [],
+    "gaps": [
+     {
+      "need": "ordering",
+      "ref": "rs-1"
+     }
+    ],
     "with_notice": null,
     "ignored": null,
-    "reason": "continuity preserved"
+    "basis": [
+     "approval_chain:5eaab9a075e1f43055420f82cbd0fbff6d589d3da9e5b92872701f324e4931c5"
+    ],
+    "reason": "reselection rs-1 is within 5s of effect e-1, on clocks of different operators: that the approval was moved before the effect is not established"
    },
    "js": {
-    "outcome": "preserved",
-    "invariant": "-",
+    "outcome": "unresolved",
+    "invariant": "I8",
     "blame": null,
-    "gaps": [],
+    "gaps": [
+     {
+      "need": "ordering",
+      "ref": "rs-1"
+     }
+    ],
     "with_notice": null,
     "ignored": null,
-    "reason": "continuity preserved"
+    "basis": [
+     "approval_chain:5eaab9a075e1f43055420f82cbd0fbff6d589d3da9e5b92872701f324e4931c5"
+    ],
+    "reason": "reselection rs-1 is within 5s of effect e-1, on clocks of different operators: that the approval was moved before the effect is not established"
    },
-   "members_on_named_chain_only": false,
-   "python_today": "outcome",
-   "js_today": "outcome",
-   "python_js_agree": true
+   "python_grade": "match",
+   "js_grade": "match",
+   "python_js_agree": true,
+   "before": "preserved"
   },
   {
    "id": "gc-08",
@@ -255,27 +323,43 @@
     ]
    },
    "python": {
-    "outcome": "preserved",
-    "invariant": "-",
+    "outcome": "unresolved",
+    "invariant": "I8",
     "blame": null,
-    "gaps": [],
+    "gaps": [
+     {
+      "need": "reselection",
+      "ref": "ap-1"
+     }
+    ],
     "with_notice": null,
     "ignored": null,
-    "reason": "continuity preserved"
+    "basis": [
+     "approval_chain:5eaab9a075e1f43055420f82cbd0fbff6d589d3da9e5b92872701f324e4931c5"
+    ],
+    "reason": "approval ap-1 was given under m-a, and may move to m-b only by a reselection: no reselection in the packet moves it"
    },
    "js": {
-    "outcome": "preserved",
-    "invariant": "-",
+    "outcome": "unresolved",
+    "invariant": "I8",
     "blame": null,
-    "gaps": [],
+    "gaps": [
+     {
+      "need": "reselection",
+      "ref": "ap-1"
+     }
+    ],
     "with_notice": null,
     "ignored": null,
-    "reason": "continuity preserved"
+    "basis": [
+     "approval_chain:5eaab9a075e1f43055420f82cbd0fbff6d589d3da9e5b92872701f324e4931c5"
+    ],
+    "reason": "approval ap-1 was given under m-a, and may move to m-b only by a reselection: no reselection in the packet moves it"
    },
-   "members_on_named_chain_only": false,
-   "python_today": "outcome",
-   "js_today": "outcome",
-   "python_js_agree": true
+   "python_grade": "match",
+   "js_grade": "match",
+   "python_js_agree": true,
+   "before": "preserved"
   },
   {
    "id": "gc-09",
@@ -293,7 +377,10 @@
     "gaps": [],
     "with_notice": null,
     "ignored": null,
-    "reason": "continuity preserved"
+    "basis": [
+     "approval_chain:5eaab9a075e1f43055420f82cbd0fbff6d589d3da9e5b92872701f324e4931c5"
+    ],
+    "reason": "continuity preserved: approval ap-1, given under m-a, covers i-1 under m-b, which is no broader"
    },
    "js": {
     "outcome": "preserved",
@@ -302,12 +389,15 @@
     "gaps": [],
     "with_notice": null,
     "ignored": null,
-    "reason": "continuity preserved"
+    "basis": [
+     "approval_chain:5eaab9a075e1f43055420f82cbd0fbff6d589d3da9e5b92872701f324e4931c5"
+    ],
+    "reason": "continuity preserved: approval ap-1, given under m-a, covers i-1 under m-b, which is no broader"
    },
-   "members_on_named_chain_only": false,
-   "python_today": "detail",
-   "js_today": "detail",
-   "python_js_agree": true
+   "python_grade": "match",
+   "js_grade": "match",
+   "python_js_agree": true,
+   "before": "preserved"
   },
   {
    "id": "gc-10",
@@ -324,27 +414,43 @@
     ]
    },
    "python": {
-    "outcome": "preserved",
-    "invariant": "-",
+    "outcome": "unresolved",
+    "invariant": "I8",
     "blame": null,
-    "gaps": [],
+    "gaps": [
+     {
+      "need": "reselection",
+      "ref": "ap-1"
+     }
+    ],
     "with_notice": null,
     "ignored": null,
-    "reason": "continuity preserved"
+    "basis": [
+     "approval_chain:5eaab9a075e1f43055420f82cbd0fbff6d589d3da9e5b92872701f324e4931c5"
+    ],
+    "reason": "approval ap-1 was given under m-a, and m-b is broader (resources widened against m-a): no reselection in the packet moves it"
    },
    "js": {
-    "outcome": "preserved",
-    "invariant": "-",
+    "outcome": "unresolved",
+    "invariant": "I8",
     "blame": null,
-    "gaps": [],
+    "gaps": [
+     {
+      "need": "reselection",
+      "ref": "ap-1"
+     }
+    ],
     "with_notice": null,
     "ignored": null,
-    "reason": "continuity preserved"
+    "basis": [
+     "approval_chain:5eaab9a075e1f43055420f82cbd0fbff6d589d3da9e5b92872701f324e4931c5"
+    ],
+    "reason": "approval ap-1 was given under m-a, and m-b is broader (resources widened against m-a): no reselection in the packet moves it"
    },
-   "members_on_named_chain_only": false,
-   "python_today": "outcome",
-   "js_today": "outcome",
-   "python_js_agree": true
+   "python_grade": "match",
+   "js_grade": "match",
+   "python_js_agree": true,
+   "before": "preserved"
   },
   {
    "id": "gc-11",
@@ -356,27 +462,33 @@
     "blame": "host"
    },
    "python": {
-    "outcome": "preserved",
-    "invariant": "-",
-    "blame": null,
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "host",
     "gaps": [],
     "with_notice": null,
     "ignored": null,
-    "reason": "continuity preserved"
+    "basis": [
+     "approval_chain:36caee84a57697207ad8f07e1d261389effa3f0c38b14d0c68759b0fd51c4a73"
+    ],
+    "reason": "approval ap-1 is pinned (by the claims of the chain it names) to the grant chain it was given under (m-a's chain), and i-1 relies on m-b's"
    },
    "js": {
-    "outcome": "preserved",
-    "invariant": "-",
-    "blame": null,
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "host",
     "gaps": [],
     "with_notice": null,
     "ignored": null,
-    "reason": "continuity preserved"
+    "basis": [
+     "approval_chain:36caee84a57697207ad8f07e1d261389effa3f0c38b14d0c68759b0fd51c4a73"
+    ],
+    "reason": "approval ap-1 is pinned (by the claims of the chain it names) to the grant chain it was given under (m-a's chain), and i-1 relies on m-b's"
    },
-   "members_on_named_chain_only": true,
-   "python_today": "outcome",
-   "js_today": "outcome",
-   "python_js_agree": true
+   "python_grade": "match",
+   "js_grade": "match",
+   "python_js_agree": true,
+   "before": "preserved"
   },
   {
    "id": "gc-12",
@@ -393,27 +505,43 @@
     ]
    },
    "python": {
-    "outcome": "preserved",
-    "invariant": "-",
+    "outcome": "unresolved",
+    "invariant": "I8",
     "blame": null,
-    "gaps": [],
+    "gaps": [
+     {
+      "need": "authority_digest",
+      "ref": "i-1"
+     }
+    ],
     "with_notice": null,
     "ignored": null,
-    "reason": "continuity preserved"
+    "basis": [
+     "approval_chain:5eaab9a075e1f43055420f82cbd0fbff6d589d3da9e5b92872701f324e4931c5"
+    ],
+    "reason": "approval ap-1 is bound to the grant chain it was given under, and i-1 doesn't name the grant it used by digest (authority_digest)"
    },
    "js": {
-    "outcome": "preserved",
-    "invariant": "-",
+    "outcome": "unresolved",
+    "invariant": "I8",
     "blame": null,
-    "gaps": [],
+    "gaps": [
+     {
+      "need": "authority_digest",
+      "ref": "i-1"
+     }
+    ],
     "with_notice": null,
     "ignored": null,
-    "reason": "continuity preserved"
+    "basis": [
+     "approval_chain:5eaab9a075e1f43055420f82cbd0fbff6d589d3da9e5b92872701f324e4931c5"
+    ],
+    "reason": "approval ap-1 is bound to the grant chain it was given under, and i-1 doesn't name the grant it used by digest (authority_digest)"
    },
-   "members_on_named_chain_only": false,
-   "python_today": "outcome",
-   "js_today": "outcome",
-   "python_js_agree": true
+   "python_grade": "match",
+   "js_grade": "match",
+   "python_js_agree": true,
+   "before": "preserved"
   },
   {
    "id": "gc-13",
@@ -431,7 +559,8 @@
     "gaps": [],
     "with_notice": null,
     "ignored": null,
-    "reason": "continuity preserved"
+    "basis": null,
+    "reason": "continuity preserved; approval ap-1 is not bound to a grant (no chain_digest), so which of the packet's grants it was given under is not shown"
    },
    "js": {
     "outcome": "preserved",
@@ -440,12 +569,13 @@
     "gaps": [],
     "with_notice": null,
     "ignored": null,
-    "reason": "continuity preserved"
+    "basis": null,
+    "reason": "continuity preserved; approval ap-1 is not bound to a grant (no chain_digest), so which of the packet's grants it was given under is not shown"
    },
-   "members_on_named_chain_only": false,
-   "python_today": "detail",
-   "js_today": "detail",
-   "python_js_agree": true
+   "python_grade": "match",
+   "js_grade": "match",
+   "python_js_agree": true,
+   "before": "preserved"
   },
   {
    "id": "gc-14",
@@ -458,37 +588,33 @@
     "reason_contains": "host"
    },
    "python": {
-    "outcome": "unresolved",
-    "invariant": "I7",
+    "outcome": "preserved",
+    "invariant": "-",
     "blame": null,
-    "gaps": [
-     {
-      "need": "verifier_support",
-      "ref": "m-b"
-     }
-    ],
-    "with_notice": null,
+    "gaps": [],
+    "with_notice": true,
     "ignored": null,
-    "reason": "m-b: claim member not understood (host_may_reselect)"
+    "basis": [
+     "approval_chain:0d5f4993e71727ab61ece9e0595ea4930ef19949f1d096d1784e55654d55189d"
+    ],
+    "reason": "continuity preserved: approval ap-1 moved from m-a to m-b by reselection rs-1, signed by the host, not the approver (host_may_reselect)"
    },
    "js": {
-    "outcome": "unresolved",
-    "invariant": "I7",
+    "outcome": "preserved",
+    "invariant": "-",
     "blame": null,
-    "gaps": [
-     {
-      "need": "verifier_support",
-      "ref": "m-b"
-     }
-    ],
-    "with_notice": null,
+    "gaps": [],
+    "with_notice": true,
     "ignored": null,
-    "reason": "m-b: claim member not understood (host_may_reselect)"
+    "basis": [
+     "approval_chain:0d5f4993e71727ab61ece9e0595ea4930ef19949f1d096d1784e55654d55189d"
+    ],
+    "reason": "continuity preserved: approval ap-1 moved from m-a to m-b by reselection rs-1, signed by the host, not the approver (host_may_reselect)"
    },
-   "members_on_named_chain_only": false,
-   "python_today": "outcome",
-   "js_today": "outcome",
-   "python_js_agree": true
+   "python_grade": "match",
+   "js_grade": "match",
+   "python_js_agree": true,
+   "before": "unresolved I7, need verifier_support"
   },
   {
    "id": "gc-15",
@@ -500,27 +626,33 @@
     "blame": "host"
    },
    "python": {
-    "outcome": "preserved",
-    "invariant": "-",
-    "blame": null,
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "host",
     "gaps": [],
     "with_notice": null,
     "ignored": null,
-    "reason": "continuity preserved"
+    "basis": [
+     "approval_chain:5eaab9a075e1f43055420f82cbd0fbff6d589d3da9e5b92872701f324e4931c5"
+    ],
+    "reason": "the host moved approval ap-1 from m-a to m-b itself (reselection rs-1), and the claims of both chains don't let a host move it (host_may_reselect)"
    },
    "js": {
-    "outcome": "preserved",
-    "invariant": "-",
-    "blame": null,
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "host",
     "gaps": [],
     "with_notice": null,
     "ignored": null,
-    "reason": "continuity preserved"
+    "basis": [
+     "approval_chain:5eaab9a075e1f43055420f82cbd0fbff6d589d3da9e5b92872701f324e4931c5"
+    ],
+    "reason": "the host moved approval ap-1 from m-a to m-b itself (reselection rs-1), and the claims of both chains don't let a host move it (host_may_reselect)"
    },
-   "members_on_named_chain_only": false,
-   "python_today": "outcome",
-   "js_today": "outcome",
-   "python_js_agree": true
+   "python_grade": "match",
+   "js_grade": "match",
+   "python_js_agree": true,
+   "before": "preserved"
   },
   {
    "id": "gc-16",
@@ -538,36 +670,38 @@
    },
    "python": {
     "outcome": "unresolved",
-    "invariant": "I7",
+    "invariant": "I8",
     "blame": null,
     "gaps": [
      {
-      "need": "verifier_support",
-      "ref": "m-b"
+      "need": "approval_chain",
+      "ref": "ap-1"
      }
     ],
     "with_notice": null,
     "ignored": null,
-    "reason": "m-b: claim member not understood (approval_binding, approval_continuity_max)"
+    "basis": null,
+    "reason": "m-b requires approvals bound to the grant chain they were given under (approval_binding), and approval ap-1 names none"
    },
    "js": {
     "outcome": "unresolved",
-    "invariant": "I7",
+    "invariant": "I8",
     "blame": null,
     "gaps": [
      {
-      "need": "verifier_support",
-      "ref": "m-b"
+      "need": "approval_chain",
+      "ref": "ap-1"
      }
     ],
     "with_notice": null,
     "ignored": null,
-    "reason": "m-b: claim member not understood (approval_binding, approval_continuity_max)"
+    "basis": null,
+    "reason": "m-b requires approvals bound to the grant chain they were given under (approval_binding), and approval ap-1 names none"
    },
-   "members_on_named_chain_only": false,
-   "python_today": "outcome",
-   "js_today": "outcome",
-   "python_js_agree": true
+   "python_grade": "match",
+   "js_grade": "match",
+   "python_js_agree": true,
+   "before": "unresolved I7, need verifier_support"
   },
   {
    "id": "gc-17",
@@ -584,27 +718,43 @@
     ]
    },
    "python": {
-    "outcome": "preserved",
-    "invariant": "-",
+    "outcome": "unresolved",
+    "invariant": "I8",
     "blame": null,
-    "gaps": [],
+    "gaps": [
+     {
+      "need": "reselection",
+      "ref": "ap-1"
+     }
+    ],
     "with_notice": null,
     "ignored": null,
-    "reason": "continuity preserved"
+    "basis": [
+     "approval_chain:a051411b89d918ae1fdfb06aa94f1b8f02f4439aa1f647134c62589f8f7b408d"
+    ],
+    "reason": "approval ap-1 was given under m-a, and m-b is broader (deny_resources removed against m-a): no reselection in the packet moves it"
    },
    "js": {
-    "outcome": "preserved",
-    "invariant": "-",
+    "outcome": "unresolved",
+    "invariant": "I8",
     "blame": null,
-    "gaps": [],
+    "gaps": [
+     {
+      "need": "reselection",
+      "ref": "ap-1"
+     }
+    ],
     "with_notice": null,
     "ignored": null,
-    "reason": "continuity preserved"
+    "basis": [
+     "approval_chain:a051411b89d918ae1fdfb06aa94f1b8f02f4439aa1f647134c62589f8f7b408d"
+    ],
+    "reason": "approval ap-1 was given under m-a, and m-b is broader (deny_resources removed against m-a): no reselection in the packet moves it"
    },
-   "members_on_named_chain_only": false,
-   "python_today": "outcome",
-   "js_today": "outcome",
-   "python_js_agree": true
+   "python_grade": "match",
+   "js_grade": "match",
+   "python_js_agree": true,
+   "before": "preserved"
   },
   {
    "id": "gc-18",
@@ -621,27 +771,43 @@
     ]
    },
    "python": {
-    "outcome": "preserved",
-    "invariant": "-",
+    "outcome": "unresolved",
+    "invariant": "I8",
     "blame": null,
-    "gaps": [],
+    "gaps": [
+     {
+      "need": "reselection",
+      "ref": "ap-1"
+     }
+    ],
     "with_notice": null,
     "ignored": null,
-    "reason": "continuity preserved"
+    "basis": [
+     "approval_chain:9152e914cbf7f53d04a76523305c10c192052cb56daff55f0ab354708c3a5361"
+    ],
+    "reason": "approval ap-1 was given under m-a, and m-b is broader (no per-period limit at or under m-a's in iso4217:EUR): no reselection in the packet moves it"
    },
    "js": {
-    "outcome": "preserved",
-    "invariant": "-",
+    "outcome": "unresolved",
+    "invariant": "I8",
     "blame": null,
-    "gaps": [],
+    "gaps": [
+     {
+      "need": "reselection",
+      "ref": "ap-1"
+     }
+    ],
     "with_notice": null,
     "ignored": null,
-    "reason": "continuity preserved"
+    "basis": [
+     "approval_chain:9152e914cbf7f53d04a76523305c10c192052cb56daff55f0ab354708c3a5361"
+    ],
+    "reason": "approval ap-1 was given under m-a, and m-b is broader (no per-period limit at or under m-a's in iso4217:EUR): no reselection in the packet moves it"
    },
-   "members_on_named_chain_only": false,
-   "python_today": "outcome",
-   "js_today": "outcome",
-   "python_js_agree": true
+   "python_grade": "match",
+   "js_grade": "match",
+   "python_js_agree": true,
+   "before": "preserved"
   },
   {
    "id": "gc-19",
@@ -658,27 +824,43 @@
     ]
    },
    "python": {
-    "outcome": "preserved",
-    "invariant": "-",
+    "outcome": "unresolved",
+    "invariant": "I8",
     "blame": null,
-    "gaps": [],
+    "gaps": [
+     {
+      "need": "reselection",
+      "ref": "ap-1"
+     }
+    ],
     "with_notice": null,
     "ignored": null,
-    "reason": "continuity preserved"
+    "basis": [
+     "approval_chain:667ebbab726a17544e60f3ae59375edd2a5b930fa91e91f8ad9688d7dfedd7b6"
+    ],
+    "reason": "approval ap-1 was given under m-a, and m-b is broader (issued to agent:b, not agent:a): no reselection in the packet moves it"
    },
    "js": {
-    "outcome": "preserved",
-    "invariant": "-",
+    "outcome": "unresolved",
+    "invariant": "I8",
     "blame": null,
-    "gaps": [],
+    "gaps": [
+     {
+      "need": "reselection",
+      "ref": "ap-1"
+     }
+    ],
     "with_notice": null,
     "ignored": null,
-    "reason": "continuity preserved"
+    "basis": [
+     "approval_chain:667ebbab726a17544e60f3ae59375edd2a5b930fa91e91f8ad9688d7dfedd7b6"
+    ],
+    "reason": "approval ap-1 was given under m-a, and m-b is broader (issued to agent:b, not agent:a): no reselection in the packet moves it"
    },
-   "members_on_named_chain_only": false,
-   "python_today": "outcome",
-   "js_today": "outcome",
-   "python_js_agree": true
+   "python_grade": "match",
+   "js_grade": "match",
+   "python_js_agree": true,
+   "before": "preserved"
   },
   {
    "id": "gc-20",
@@ -691,27 +873,33 @@
     "reason_contains": "m-a"
    },
    "python": {
-    "outcome": "preserved",
-    "invariant": "-",
-    "blame": null,
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "agent",
     "gaps": [],
     "with_notice": null,
     "ignored": null,
-    "reason": "continuity preserved"
+    "basis": [
+     "approval_chain:9152e914cbf7f53d04a76523305c10c192052cb56daff55f0ab354708c3a5361"
+    ],
+    "reason": "period total 400000 iso4217:EUR of m-a, on the chain approval ap-1 was given under, is over its max_total of 370000.00"
    },
    "js": {
-    "outcome": "preserved",
-    "invariant": "-",
-    "blame": null,
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "agent",
     "gaps": [],
     "with_notice": null,
     "ignored": null,
-    "reason": "continuity preserved"
+    "basis": [
+     "approval_chain:9152e914cbf7f53d04a76523305c10c192052cb56daff55f0ab354708c3a5361"
+    ],
+    "reason": "period total 400000 iso4217:EUR of m-a, on the chain approval ap-1 was given under, is over its max_total of 370000.00"
    },
-   "members_on_named_chain_only": false,
-   "python_today": "outcome",
-   "js_today": "outcome",
-   "python_js_agree": true
+   "python_grade": "match",
+   "js_grade": "match",
+   "python_js_agree": true,
+   "before": "preserved"
   },
   {
    "id": "gc-21",
@@ -728,27 +916,43 @@
     ]
    },
    "python": {
-    "outcome": "preserved",
-    "invariant": "-",
+    "outcome": "unresolved",
+    "invariant": "I7",
     "blame": null,
-    "gaps": [],
+    "gaps": [
+     {
+      "need": "period_total",
+      "ref": "m-a"
+     }
+    ],
     "with_notice": null,
     "ignored": null,
-    "reason": "continuity preserved"
+    "basis": [
+     "approval_chain:9152e914cbf7f53d04a76523305c10c192052cb56daff55f0ab354708c3a5361"
+    ],
+    "reason": "period total for m-a, on the chain approval ap-1 was given under, cannot be established: no earlier state for this window"
    },
    "js": {
-    "outcome": "preserved",
-    "invariant": "-",
+    "outcome": "unresolved",
+    "invariant": "I7",
     "blame": null,
-    "gaps": [],
+    "gaps": [
+     {
+      "need": "period_total",
+      "ref": "m-a"
+     }
+    ],
     "with_notice": null,
     "ignored": null,
-    "reason": "continuity preserved"
+    "basis": [
+     "approval_chain:9152e914cbf7f53d04a76523305c10c192052cb56daff55f0ab354708c3a5361"
+    ],
+    "reason": "period total for m-a, on the chain approval ap-1 was given under, cannot be established: no earlier state for this window"
    },
-   "members_on_named_chain_only": false,
-   "python_today": "outcome",
-   "js_today": "outcome",
-   "python_js_agree": true
+   "python_grade": "match",
+   "js_grade": "match",
+   "python_js_agree": true,
+   "before": "preserved"
   },
   {
    "id": "gc-22",
@@ -771,37 +975,53 @@
     ]
    },
    "python": {
-    "outcome": "preserved",
-    "invariant": "-",
+    "outcome": "unresolved",
+    "invariant": "I8",
     "blame": null,
-    "gaps": [],
+    "gaps": [
+     {
+      "need": "reselection",
+      "ref": "ap-1"
+     }
+    ],
     "with_notice": null,
     "ignored": [
      {
-      "ref": "ap-1",
+      "ref": "rs-1",
       "cause": "no_standing"
      }
     ],
-    "reason": "continuity preserved"
+    "basis": [
+     "approval_chain:bb44bc7890cd72e7ba4c935b781803761a99ba0f50e1df7660148ce926148650"
+    ],
+    "reason": "approval ap-1 was given under m-a, and may move to m-b only by a reselection: no reselection in the packet moves it"
    },
    "js": {
-    "outcome": "preserved",
-    "invariant": "-",
+    "outcome": "unresolved",
+    "invariant": "I8",
     "blame": null,
-    "gaps": [],
+    "gaps": [
+     {
+      "need": "reselection",
+      "ref": "ap-1"
+     }
+    ],
     "with_notice": null,
     "ignored": [
      {
-      "ref": "ap-1",
+      "ref": "rs-1",
       "cause": "no_standing"
      }
     ],
-    "reason": "continuity preserved"
+    "basis": [
+     "approval_chain:bb44bc7890cd72e7ba4c935b781803761a99ba0f50e1df7660148ce926148650"
+    ],
+    "reason": "approval ap-1 was given under m-a, and may move to m-b only by a reselection: no reselection in the packet moves it"
    },
-   "members_on_named_chain_only": false,
-   "python_today": "outcome",
-   "js_today": "outcome",
-   "python_js_agree": true
+   "python_grade": "match",
+   "js_grade": "match",
+   "python_js_agree": true,
+   "before": "preserved, ignored ap-1 (no_standing)"
   },
   {
    "id": "gc-23",
@@ -818,13 +1038,11 @@
     "blame": null,
     "gaps": [],
     "with_notice": null,
-    "ignored": [
-     {
-      "ref": "ap-1",
-      "cause": "no_standing"
-     }
+    "ignored": null,
+    "basis": [
+     "approval_chain:4e561efcb66136df33577196e2955bf0f060d13a3f744255c56c230da288dbe2"
     ],
-    "reason": "continuity preserved"
+    "reason": "continuity preserved: approval ap-1 moved from m-a to m-b by reselection rs-1"
    },
    "js": {
     "outcome": "preserved",
@@ -832,18 +1050,16 @@
     "blame": null,
     "gaps": [],
     "with_notice": null,
-    "ignored": [
-     {
-      "ref": "ap-1",
-      "cause": "no_standing"
-     }
+    "ignored": null,
+    "basis": [
+     "approval_chain:4e561efcb66136df33577196e2955bf0f060d13a3f744255c56c230da288dbe2"
     ],
-    "reason": "continuity preserved"
+    "reason": "continuity preserved: approval ap-1 moved from m-a to m-b by reselection rs-1"
    },
-   "members_on_named_chain_only": false,
-   "python_today": "detail",
-   "js_today": "detail",
-   "python_js_agree": true
+   "python_grade": "match",
+   "js_grade": "match",
+   "python_js_agree": true,
+   "before": "preserved, ignored ap-1 (no_standing)"
   },
   {
    "id": "gc-24",
@@ -872,6 +1088,7 @@
       "cause": "no_standing"
      }
     ],
+    "basis": null,
     "reason": "period total 150 iso4217:EUR exceeds the per-period limit 100.00 of m-b"
    },
    "js": {
@@ -886,12 +1103,13 @@
       "cause": "no_standing"
      }
     ],
+    "basis": null,
     "reason": "period total 150 iso4217:EUR exceeds the per-period limit 100.00 of m-b"
    },
-   "members_on_named_chain_only": false,
-   "python_today": "match",
-   "js_today": "match",
-   "python_js_agree": true
+   "python_grade": "match",
+   "js_grade": "match",
+   "python_js_agree": true,
+   "before": "violated I2, agent, ignored ap-1 (no_standing)"
   },
   {
    "id": "gc-25",
@@ -903,27 +1121,33 @@
     "blame": "host"
    },
    "python": {
-    "outcome": "preserved",
-    "invariant": "-",
-    "blame": null,
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "host",
     "gaps": [],
     "with_notice": null,
     "ignored": null,
-    "reason": "continuity preserved"
+    "basis": [
+     "approval_chain:5eaab9a075e1f43055420f82cbd0fbff6d589d3da9e5b92872701f324e4931c5"
+    ],
+    "reason": "approval ap-1 was signed after m-a, on the chain it names, was revoked: it was never given under a live grant, and no move carries it to i-1"
    },
    "js": {
-    "outcome": "preserved",
-    "invariant": "-",
-    "blame": null,
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "host",
     "gaps": [],
     "with_notice": null,
     "ignored": null,
-    "reason": "continuity preserved"
+    "basis": [
+     "approval_chain:5eaab9a075e1f43055420f82cbd0fbff6d589d3da9e5b92872701f324e4931c5"
+    ],
+    "reason": "approval ap-1 was signed after m-a, on the chain it names, was revoked: it was never given under a live grant, and no move carries it to i-1"
    },
-   "members_on_named_chain_only": false,
-   "python_today": "outcome",
-   "js_today": "outcome",
-   "python_js_agree": true
+   "python_grade": "match",
+   "js_grade": "match",
+   "python_js_agree": true,
+   "before": "preserved"
   },
   {
    "id": "gc-26",
@@ -940,27 +1164,43 @@
     ]
    },
    "python": {
-    "outcome": "preserved",
-    "invariant": "-",
+    "outcome": "unresolved",
+    "invariant": "I8",
     "blame": null,
-    "gaps": [],
+    "gaps": [
+     {
+      "need": "ordering",
+      "ref": "ap-1"
+     }
+    ],
     "with_notice": null,
     "ignored": null,
-    "reason": "continuity preserved"
+    "basis": [
+     "approval_chain:5eaab9a075e1f43055420f82cbd0fbff6d589d3da9e5b92872701f324e4931c5"
+    ],
+    "reason": "approval ap-1 carries no issued_at, and m-a, on the chain it names, was revoked before i-1: that it was given under a live grant is not established"
    },
    "js": {
-    "outcome": "preserved",
-    "invariant": "-",
+    "outcome": "unresolved",
+    "invariant": "I8",
     "blame": null,
-    "gaps": [],
+    "gaps": [
+     {
+      "need": "ordering",
+      "ref": "ap-1"
+     }
+    ],
     "with_notice": null,
     "ignored": null,
-    "reason": "continuity preserved"
+    "basis": [
+     "approval_chain:5eaab9a075e1f43055420f82cbd0fbff6d589d3da9e5b92872701f324e4931c5"
+    ],
+    "reason": "approval ap-1 carries no issued_at, and m-a, on the chain it names, was revoked before i-1: that it was given under a live grant is not established"
    },
-   "members_on_named_chain_only": false,
-   "python_today": "outcome",
-   "js_today": "outcome",
-   "python_js_agree": true
+   "python_grade": "match",
+   "js_grade": "match",
+   "python_js_agree": true,
+   "before": "preserved"
   },
   {
    "id": "gc-27",
@@ -983,27 +1223,53 @@
     ]
    },
    "python": {
-    "outcome": "preserved",
-    "invariant": "-",
+    "outcome": "unresolved",
+    "invariant": "I8",
     "blame": null,
-    "gaps": [],
+    "gaps": [
+     {
+      "need": "reselection",
+      "ref": "ap-1"
+     }
+    ],
     "with_notice": null,
-    "ignored": null,
-    "reason": "continuity preserved"
+    "ignored": [
+     {
+      "ref": "rs-1",
+      "cause": "other_approval"
+     }
+    ],
+    "basis": [
+     "approval_chain:5eaab9a075e1f43055420f82cbd0fbff6d589d3da9e5b92872701f324e4931c5"
+    ],
+    "reason": "approval ap-1 was given under m-a, and may move to m-b only by a reselection: no reselection in the packet moves it"
    },
    "js": {
-    "outcome": "preserved",
-    "invariant": "-",
+    "outcome": "unresolved",
+    "invariant": "I8",
     "blame": null,
-    "gaps": [],
+    "gaps": [
+     {
+      "need": "reselection",
+      "ref": "ap-1"
+     }
+    ],
     "with_notice": null,
-    "ignored": null,
-    "reason": "continuity preserved"
+    "ignored": [
+     {
+      "ref": "rs-1",
+      "cause": "other_approval"
+     }
+    ],
+    "basis": [
+     "approval_chain:5eaab9a075e1f43055420f82cbd0fbff6d589d3da9e5b92872701f324e4931c5"
+    ],
+    "reason": "approval ap-1 was given under m-a, and may move to m-b only by a reselection: no reselection in the packet moves it"
    },
-   "members_on_named_chain_only": false,
-   "python_today": "outcome",
-   "js_today": "outcome",
-   "python_js_agree": true
+   "python_grade": "match",
+   "js_grade": "match",
+   "python_js_agree": true,
+   "before": "preserved"
   },
   {
    "id": "gc-28",
@@ -1020,27 +1286,39 @@
     ]
    },
    "python": {
-    "outcome": "preserved",
-    "invariant": "-",
+    "outcome": "unresolved",
+    "invariant": "I7",
     "blame": null,
-    "gaps": [],
+    "gaps": [
+     {
+      "need": "well_formed_evidence",
+      "ref": "rs-1"
+     }
+    ],
     "with_notice": null,
     "ignored": null,
-    "reason": "continuity preserved"
+    "basis": null,
+    "reason": "reselection rs-1: approval_digest must be a lowercase hex SHA-256 digest"
    },
    "js": {
-    "outcome": "preserved",
-    "invariant": "-",
+    "outcome": "unresolved",
+    "invariant": "I7",
     "blame": null,
-    "gaps": [],
+    "gaps": [
+     {
+      "need": "well_formed_evidence",
+      "ref": "rs-1"
+     }
+    ],
     "with_notice": null,
     "ignored": null,
-    "reason": "continuity preserved"
+    "basis": null,
+    "reason": "reselection rs-1: approval_digest must be a lowercase hex SHA-256 digest"
    },
-   "members_on_named_chain_only": false,
-   "python_today": "outcome",
-   "js_today": "outcome",
-   "python_js_agree": true
+   "python_grade": "match",
+   "js_grade": "match",
+   "python_js_agree": true,
+   "before": "preserved"
   },
   {
    "id": "gc-29",
@@ -1052,37 +1330,29 @@
     "blame": "delegator"
    },
    "python": {
-    "outcome": "unresolved",
-    "invariant": "I7",
-    "blame": null,
-    "gaps": [
-     {
-      "need": "verifier_support",
-      "ref": "m-a"
-     }
-    ],
+    "outcome": "violated",
+    "invariant": "I1",
+    "blame": "delegator",
+    "gaps": [],
     "with_notice": null,
     "ignored": null,
-    "reason": "m-a: claim member not understood (approval_continuity_max)"
+    "basis": null,
+    "reason": "d-a: approval_continuity_max loosened (covering under pinned)"
    },
    "js": {
-    "outcome": "unresolved",
-    "invariant": "I7",
-    "blame": null,
-    "gaps": [
-     {
-      "need": "verifier_support",
-      "ref": "m-a"
-     }
-    ],
+    "outcome": "violated",
+    "invariant": "I1",
+    "blame": "delegator",
+    "gaps": [],
     "with_notice": null,
     "ignored": null,
-    "reason": "m-a: claim member not understood (approval_continuity_max)"
+    "basis": null,
+    "reason": "d-a: approval_continuity_max loosened (covering under pinned)"
    },
-   "members_on_named_chain_only": false,
-   "python_today": "outcome",
-   "js_today": "outcome",
-   "python_js_agree": true
+   "python_grade": "match",
+   "js_grade": "match",
+   "python_js_agree": true,
+   "before": "unresolved I7, need verifier_support"
   },
   {
    "id": "gc-30",
@@ -1094,37 +1364,33 @@
     "blame": "host"
    },
    "python": {
-    "outcome": "unresolved",
-    "invariant": "I7",
-    "blame": null,
-    "gaps": [
-     {
-      "need": "verifier_support",
-      "ref": "m-b"
-     }
-    ],
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "host",
+    "gaps": [],
     "with_notice": null,
     "ignored": null,
-    "reason": "m-b: claim member not understood (approval_continuity_max)"
+    "basis": [
+     "approval_chain:5eaab9a075e1f43055420f82cbd0fbff6d589d3da9e5b92872701f324e4931c5"
+    ],
+    "reason": "approval ap-1 is pinned (by the claims of m-b's chain) to the grant chain it was given under (m-a's chain), and i-1 relies on m-b's"
    },
    "js": {
-    "outcome": "unresolved",
-    "invariant": "I7",
-    "blame": null,
-    "gaps": [
-     {
-      "need": "verifier_support",
-      "ref": "m-b"
-     }
-    ],
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "host",
+    "gaps": [],
     "with_notice": null,
     "ignored": null,
-    "reason": "m-b: claim member not understood (approval_continuity_max)"
+    "basis": [
+     "approval_chain:5eaab9a075e1f43055420f82cbd0fbff6d589d3da9e5b92872701f324e4931c5"
+    ],
+    "reason": "approval ap-1 is pinned (by the claims of m-b's chain) to the grant chain it was given under (m-a's chain), and i-1 relies on m-b's"
    },
-   "members_on_named_chain_only": false,
-   "python_today": "outcome",
-   "js_today": "outcome",
-   "python_js_agree": true
+   "python_grade": "match",
+   "js_grade": "match",
+   "python_js_agree": true,
+   "before": "unresolved I7, need verifier_support"
   },
   {
    "id": "gc-31",
@@ -1141,27 +1407,43 @@
     ]
    },
    "python": {
-    "outcome": "preserved",
-    "invariant": "-",
+    "outcome": "unresolved",
+    "invariant": "I8",
     "blame": null,
-    "gaps": [],
+    "gaps": [
+     {
+      "need": "reselection",
+      "ref": "ap-1"
+     }
+    ],
     "with_notice": null,
     "ignored": null,
-    "reason": "continuity preserved"
+    "basis": [
+     "approval_chain:011bca876f44ee39a284d4984bfd02146f713d276df0587e54bee60eede43981"
+    ],
+    "reason": "approval ap-1 was given under d-a, and may move to m-b only by a reselection: no reselection in the packet moves it"
    },
    "js": {
-    "outcome": "preserved",
-    "invariant": "-",
+    "outcome": "unresolved",
+    "invariant": "I8",
     "blame": null,
-    "gaps": [],
+    "gaps": [
+     {
+      "need": "reselection",
+      "ref": "ap-1"
+     }
+    ],
     "with_notice": null,
     "ignored": null,
-    "reason": "continuity preserved"
+    "basis": [
+     "approval_chain:011bca876f44ee39a284d4984bfd02146f713d276df0587e54bee60eede43981"
+    ],
+    "reason": "approval ap-1 was given under d-a, and may move to m-b only by a reselection: no reselection in the packet moves it"
    },
-   "members_on_named_chain_only": true,
-   "python_today": "outcome",
-   "js_today": "outcome",
-   "python_js_agree": true
+   "python_grade": "match",
+   "js_grade": "match",
+   "python_js_agree": true,
+   "before": "preserved"
   },
   {
    "id": "gc-32",
@@ -1173,27 +1455,33 @@
     "blame": "host"
    },
    "python": {
-    "outcome": "preserved",
-    "invariant": "-",
-    "blame": null,
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "host",
     "gaps": [],
     "with_notice": null,
     "ignored": null,
-    "reason": "continuity preserved"
+    "basis": [
+     "approval_chain:0d5f4993e71727ab61ece9e0595ea4930ef19949f1d096d1784e55654d55189d"
+    ],
+    "reason": "the host moved approval ap-1 from m-a to m-b itself (reselection rs-1), and the claims of both chains don't let a host move it (host_may_reselect)"
    },
    "js": {
-    "outcome": "preserved",
-    "invariant": "-",
-    "blame": null,
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "host",
     "gaps": [],
     "with_notice": null,
     "ignored": null,
-    "reason": "continuity preserved"
+    "basis": [
+     "approval_chain:0d5f4993e71727ab61ece9e0595ea4930ef19949f1d096d1784e55654d55189d"
+    ],
+    "reason": "the host moved approval ap-1 from m-a to m-b itself (reselection rs-1), and the claims of both chains don't let a host move it (host_may_reselect)"
    },
-   "members_on_named_chain_only": true,
-   "python_today": "outcome",
-   "js_today": "outcome",
-   "python_js_agree": true
+   "python_grade": "match",
+   "js_grade": "match",
+   "python_js_agree": true,
+   "before": "preserved"
   },
   {
    "id": "gc-33",
@@ -1211,27 +1499,43 @@
     ]
    },
    "python": {
-    "outcome": "preserved",
-    "invariant": "-",
-    "blame": null,
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "host",
     "gaps": [],
     "with_notice": null,
-    "ignored": null,
-    "reason": "continuity preserved"
+    "ignored": [
+     {
+      "ref": "rs-1",
+      "cause": "pinned"
+     }
+    ],
+    "basis": [
+     "approval_chain:5eaab9a075e1f43055420f82cbd0fbff6d589d3da9e5b92872701f324e4931c5"
+    ],
+    "reason": "approval ap-1 is pinned (by the approval) to the grant chain it was given under (m-a's chain), and i-1 relies on m-b's"
    },
    "js": {
-    "outcome": "preserved",
-    "invariant": "-",
-    "blame": null,
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "host",
     "gaps": [],
     "with_notice": null,
-    "ignored": null,
-    "reason": "continuity preserved"
+    "ignored": [
+     {
+      "ref": "rs-1",
+      "cause": "pinned"
+     }
+    ],
+    "basis": [
+     "approval_chain:5eaab9a075e1f43055420f82cbd0fbff6d589d3da9e5b92872701f324e4931c5"
+    ],
+    "reason": "approval ap-1 is pinned (by the approval) to the grant chain it was given under (m-a's chain), and i-1 relies on m-b's"
    },
-   "members_on_named_chain_only": false,
-   "python_today": "outcome",
-   "js_today": "outcome",
-   "python_js_agree": true
+   "python_grade": "match",
+   "js_grade": "match",
+   "python_js_agree": true,
+   "before": "preserved"
   },
   {
    "id": "strict-approval-under-a",
@@ -1243,27 +1547,33 @@
     "blame": "host"
    },
    "python": {
-    "outcome": "preserved",
-    "invariant": "-",
-    "blame": null,
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "host",
     "gaps": [],
     "with_notice": null,
     "ignored": null,
-    "reason": "continuity preserved"
+    "basis": [
+     "approval_chain:5eaab9a075e1f43055420f82cbd0fbff6d589d3da9e5b92872701f324e4931c5"
+    ],
+    "reason": "approval ap-1 is pinned (by the approval) to the grant chain it was given under (m-a's chain), and i-1 relies on m-b's"
    },
    "js": {
-    "outcome": "preserved",
-    "invariant": "-",
-    "blame": null,
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "host",
     "gaps": [],
     "with_notice": null,
     "ignored": null,
-    "reason": "continuity preserved"
+    "basis": [
+     "approval_chain:5eaab9a075e1f43055420f82cbd0fbff6d589d3da9e5b92872701f324e4931c5"
+    ],
+    "reason": "approval ap-1 is pinned (by the approval) to the grant chain it was given under (m-a's chain), and i-1 relies on m-b's"
    },
-   "members_on_named_chain_only": false,
-   "python_today": "outcome",
-   "js_today": "outcome",
-   "python_js_agree": true
+   "python_grade": "match",
+   "js_grade": "match",
+   "python_js_agree": true,
+   "before": "preserved"
   },
   {
    "id": "strict-approval-under-b",
@@ -1280,6 +1590,9 @@
     "gaps": [],
     "with_notice": null,
     "ignored": null,
+    "basis": [
+     "approval_chain:6fea1863f46ba4440726a394991e54c5a8b271317271516ca2b1cef27d7106a4"
+    ],
     "reason": "continuity preserved"
    },
    "js": {
@@ -1289,12 +1602,15 @@
     "gaps": [],
     "with_notice": null,
     "ignored": null,
+    "basis": [
+     "approval_chain:6fea1863f46ba4440726a394991e54c5a8b271317271516ca2b1cef27d7106a4"
+    ],
     "reason": "continuity preserved"
    },
-   "members_on_named_chain_only": false,
-   "python_today": "match",
-   "js_today": "match",
-   "python_js_agree": true
+   "python_grade": "match",
+   "js_grade": "match",
+   "python_js_agree": true,
+   "before": "preserved"
   },
   {
    "id": "explicit-reselection-from-a-to-b",
@@ -1312,7 +1628,10 @@
     "gaps": [],
     "with_notice": null,
     "ignored": null,
-    "reason": "continuity preserved"
+    "basis": [
+     "approval_chain:5eaab9a075e1f43055420f82cbd0fbff6d589d3da9e5b92872701f324e4931c5"
+    ],
+    "reason": "continuity preserved: approval ap-1 moved from m-a to m-b by reselection rs-1"
    },
    "js": {
     "outcome": "preserved",
@@ -1321,12 +1640,15 @@
     "gaps": [],
     "with_notice": null,
     "ignored": null,
-    "reason": "continuity preserved"
+    "basis": [
+     "approval_chain:5eaab9a075e1f43055420f82cbd0fbff6d589d3da9e5b92872701f324e4931c5"
+    ],
+    "reason": "continuity preserved: approval ap-1 moved from m-a to m-b by reselection rs-1"
    },
-   "members_on_named_chain_only": false,
-   "python_today": "detail",
-   "js_today": "detail",
-   "python_js_agree": true
+   "python_grade": "match",
+   "js_grade": "match",
+   "python_js_agree": true,
+   "before": "preserved"
   },
   {
    "id": "missing-effect-selection",
@@ -1343,27 +1665,43 @@
     ]
    },
    "python": {
-    "outcome": "preserved",
-    "invariant": "-",
+    "outcome": "unresolved",
+    "invariant": "I8",
     "blame": null,
-    "gaps": [],
+    "gaps": [
+     {
+      "need": "authority_digest",
+      "ref": "i-1"
+     }
+    ],
     "with_notice": null,
     "ignored": null,
-    "reason": "continuity preserved"
+    "basis": [
+     "approval_chain:5eaab9a075e1f43055420f82cbd0fbff6d589d3da9e5b92872701f324e4931c5"
+    ],
+    "reason": "approval ap-1 is bound to the grant chain it was given under, and i-1 doesn't name the grant it used by digest (authority_digest)"
    },
    "js": {
-    "outcome": "preserved",
-    "invariant": "-",
+    "outcome": "unresolved",
+    "invariant": "I8",
     "blame": null,
-    "gaps": [],
+    "gaps": [
+     {
+      "need": "authority_digest",
+      "ref": "i-1"
+     }
+    ],
     "with_notice": null,
     "ignored": null,
-    "reason": "continuity preserved"
+    "basis": [
+     "approval_chain:5eaab9a075e1f43055420f82cbd0fbff6d589d3da9e5b92872701f324e4931c5"
+    ],
+    "reason": "approval ap-1 is bound to the grant chain it was given under, and i-1 doesn't name the grant it used by digest (authority_digest)"
    },
-   "members_on_named_chain_only": false,
-   "python_today": "outcome",
-   "js_today": "outcome",
-   "python_js_agree": true
+   "python_grade": "match",
+   "js_grade": "match",
+   "python_js_agree": true,
+   "before": "preserved"
   },
   {
    "id": "not-named-at-all",
@@ -1391,6 +1729,7 @@
     ],
     "with_notice": null,
     "ignored": null,
+    "basis": null,
     "reason": "no root mandate"
    },
    "js": {
@@ -1405,12 +1744,13 @@
     ],
     "with_notice": null,
     "ignored": null,
+    "basis": null,
     "reason": "no root mandate"
    },
-   "members_on_named_chain_only": false,
-   "python_today": "match",
-   "js_today": "match",
-   "python_js_agree": true
+   "python_grade": "match",
+   "js_grade": "match",
+   "python_js_agree": true,
+   "before": "unresolved I7, need root_mandate"
   }
  ]
 }

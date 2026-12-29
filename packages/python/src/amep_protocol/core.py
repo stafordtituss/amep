@@ -58,6 +58,7 @@ SIGNER_ROLES = {
     "segment": {"observer"},                                                          # spec 5.16.1 (v0.3.27)
     "state": {"host"},                                                                # spec 10.7.1 (v0.3.26)
     "issuance_policy": {"policy"}, "review": {"reviewer"},                            # spec 5.4.1 (v0.3.51)
+    "reselection": {"approver", "host"},                                              # spec 5.10.7 (v0.3.61): a host only where both chains allow it
     # spec 5.8.4 (v0.3.13): the actor's own signature over its invocation, from a key with the agent role
     "invocation.actor": {"agent"},
 }
@@ -770,7 +771,8 @@ UNIT = re.compile(r"^[a-z][a-z0-9-]{0,31}:[!-~]{1,128}$")
 _SCALE = 10 ** 18
 MONEY_UNITS = ("iso4217:", "caip19:")
 CLAIM_MEMBERS = {"actions", "resources", "grants", "data", "ceiling", "exp", "nbf", "purpose", "deny_actions", "deny_resources",
-                 "depth", "budget", "limits", "audiences", "approval_order"}
+                 "depth", "budget", "limits", "audiences", "approval_order",
+                 "approval_continuity_max", "approval_binding", "host_may_reselect"}   # spec 5.10.7 (v0.3.61)
 LIMIT_MEMBERS = {"unit", "per_effect", "per_call", "per_period", "period", "actions", "counted_by"}
 INTEGER_AMOUNT = re.compile(r"^(0|[1-9][0-9]{0,38})$")
 PERIOD_KEY = re.compile(r"^[1-9][0-9]{0,15}$")
@@ -937,6 +939,102 @@ def limits_narrower(child: dict, parent: dict):
     return None
 
 
+# ---------------- grant continuity (spec 5.10.7, v0.3.61) ----------------
+# Which grant an approval was given under. From Laurent Lemonnier's grant-continuity cases and review (stafordtituss/amep#249).
+# An approval binds the digest of the exact chain it was given under (chain_digest, as a gate decision does in 5.13.2), not
+# the id of a grant, so a reissued id or a sibling grant never matches it.
+CONTINUITY = ("pinned", "reselect", "covering")   # strictest first (spec 7.1: pinned < reselect < covering)
+# the members of a grant outside its claims that tighten what a call under it may do: under covering, each must be on the
+# call's chain with the same value (approval is compared without by, which standing checks on both chains)
+TIGHTENING = ("revocation", "standing", "gate", "closure", "state", "floors", "approval", "influence", "rewrite", "payee_binding", "retention")
+# the members of a grant that say what it is, not what it allows; covering compares principal, issuer and holder itself
+GRANT_IDENTITY = ("id", "kind", "principal", "issuer", "subject_agent", "delegate", "parent", "parent_digest", "claims", "issued_at",
+                  "reviewed_by", "token", "proof")
+
+
+def chain_digest_of(chain) -> str:
+    """spec 5.13.2: the digest of the list of a chain's digests, root first."""
+    return digest([digest(n) for n in chain])
+
+
+def continuity_policy(chain) -> tuple:
+    """spec 5.10.7 (v0.3.61): what a chain's issuers set for approvals given under it, over its effective claims (7.3):
+    (the loosest continuity they allow, as an index of CONTINUITY; whether they require approvals bound to a chain; whether
+    a host may move an approval). The strictest value over the chain wins; an absent member inherits its parent's, and a
+    root that says nothing allows covering, requires nothing and lets no host move an approval."""
+    ceil, binding, host = len(CONTINUITY) - 1, False, None
+    for i, n in enumerate(chain):
+        c = n.get("claims") if isinstance(n, dict) and isinstance(n.get("claims"), dict) else {}
+        if c.get("approval_continuity_max") in CONTINUITY:
+            ceil = min(ceil, CONTINUITY.index(c["approval_continuity_max"]))
+        binding = binding or c.get("approval_binding") == "required"
+        if "host_may_reselect" in c:
+            host = c["host_may_reselect"] is True if i == 0 else (host is True and c["host_may_reselect"] is True)
+    return ceil, binding, host is True
+
+
+def continuity_loosened(chain, i) -> str | None:
+    """spec 7.1 (v0.3.61): a node may tighten the continuity members of its claims, never loosen them."""
+    ceil, _, host = continuity_policy(chain[:i])
+    c = chain[i]["claims"]
+    if c.get("approval_continuity_max") in CONTINUITY and CONTINUITY.index(c["approval_continuity_max"]) > ceil:
+        return f"approval_continuity_max loosened ({c['approval_continuity_max']} under {CONTINUITY[ceil]})"
+    if c.get("host_may_reselect") is True and not host:
+        return "host_may_reselect loosened"
+    return None
+
+
+def no_broader(b_chain, a_chain, v03: bool = True) -> str | None:
+    """spec 5.10.7 (v0.3.61), covering: None where the chain B a call relies on is no broader than the chain A its approval
+    was given under, else why not. B must be at or under every node of A in the order of 7.1, with depth at or under rather
+    than below (B replaces A, it isn't A's child); every limit and budget of A's chain must be on B's at or under it (7.1
+    lets a child leave them out only because the parent's still bind); the same holder, root principal and root issuer;
+    and every tightening member of A's grants on B's chain with the same value. A member the comparison doesn't know makes
+    the two not comparable."""
+    eff = b_chain[0]["claims"]
+    for n in b_chain[1:]:
+        eff = meet(n["claims"], eff, v03)
+    budgets = [n["claims"]["budget"] for n in b_chain if "budget" in n["claims"]]
+    b_limits = [lim for n in b_chain for lim in n["claims"].get("limits", []) if isinstance(lim, dict)]
+    depth = b_chain[-1]["claims"].get("depth")
+    b_ceil, b_binding, b_host = continuity_policy(b_chain)
+    a_ceil, a_binding, a_host = continuity_policy(a_chain)
+    if b_ceil > a_ceil or (a_binding and not b_binding) or (b_host and not a_host):
+        return "its continuity members are looser"
+    for a in a_chain:
+        ac = a["claims"]
+        unknown = sorted(k for k in ac if k not in CLAIM_MEMBERS)
+        if unknown:
+            return f"{a['id']}: not comparable ({', '.join(unknown)})"
+        ok, why = narrower({k: v for k, v in eff.items() if k != "depth"}, {k: v for k, v in ac.items() if k != "depth"}, v03)
+        if not ok:
+            return f"{why} against {a['id']}"
+        if "depth" in ac and (depth is None or depth > ac["depth"]):
+            return f"depth above {a['id']}'s"
+        if "budget" in ac and not any(b <= ac["budget"] for b in budgets):
+            return f"no risk budget at or under {a['id']}'s"
+        for lim in ac.get("limits", []):
+            same = [x for x in b_limits if x.get("unit") == lim.get("unit") and x.get("actions") == lim.get("actions")]
+            for k in ("per_effect", "per_call", "per_period"):
+                if k in lim and not any(k in x and (k != "per_period" or x.get("period") == lim.get("period"))
+                                        and amount_units(x[k]) <= amount_units(lim[k]) for x in same):
+                    return f"no {k.replace('_', '-')} limit at or under {a['id']}'s in {lim.get('unit')}"
+        for k, v in a.items():
+            if k in GRANT_IDENTITY or is_extension_member(k):
+                continue
+            if k not in TIGHTENING:
+                return f"{a['id']}: not comparable ({k})"
+            strip = (lambda x: {m: y for m, y in x.items() if m != "by"} if isinstance(x, dict) else x) if k == "approval" else (lambda x: x)
+            if not any(k in b and canon(strip(b[k])) == canon(strip(v)) for b in b_chain):
+                return f"{k} of {a['id']} not on its chain"
+    if holder_of(a_chain[-1]) != holder_of(b_chain[-1]):
+        return f"issued to {holder_of(b_chain[-1]) or 'any agent'}, not {holder_of(a_chain[-1]) or 'any agent'}"
+    if a_chain[0].get("principal") != b_chain[0].get("principal") or a_chain[0].get("issuer") != b_chain[0].get("issuer") \
+            or kid_of(a_chain[0], v03) != kid_of(b_chain[0], v03):
+        return "another root principal or issuer"
+    return None
+
+
 # ---------------- evaluation (spec 10) ----------------
 @dataclass
 class Result:
@@ -980,7 +1078,7 @@ SUPPORTED_VERSIONS = (None, "0.2", "0.3")
 # spec 5.2.1 (v0.3.52): one id, one signer, two contents. The kinds whose records carry an id, checked for it, and the
 # party a record of each kind is signed by. From Oleg Frolenko's Sanction Gate withdrawals and Takao Sato's receipt case (#199).
 EQUIVOCATION_KINDS = ("mandates", "delegations", "intents", "interpretations", "invocations", "effects", "approvals", "findings",
-                      "call_statements", "forwardings", "revocations")
+                      "call_statements", "forwardings", "revocations", "reselections")
 SIGNER_PARTY = {"mandate": "issuer", "delegation": "delegator", "interpretation": "host", "invocation": "host", "decision": "host",
                 "effect": "server", "call_statement": "server", "approval": "approver", "forwarding": "forwarder"}
 
@@ -993,6 +1091,8 @@ def signer_party(o: dict, keys: dict, v03: bool) -> str:
     kind = o.get("kind")
     if kind == "revocation":
         return "approver" if "approver" in roles and "issuer" not in roles else "issuer"
+    if kind == "reselection":   # spec 5.10.7 (v0.3.61): signed by the approver, or by the host where both chains allow it
+        return "approver" if "approver" in roles else "host"
     if kind in ("intent", "finding"):
         return "host" if "host" in roles else ("issuer" if kind == "intent" else "server")
     return SIGNER_PARTY.get(kind, "host")
@@ -1182,8 +1282,8 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
         return _all_violated(packet, *eq)
     seen_ids = set()
     for kind in ("mandates", "delegations", "intents", "interpretations", "invocations", "effects", "approvals",
-                 "findings", "call_statements", "forwardings"):
-        for o in packet.get(kind, []) if kind != "forwardings" or isinstance(packet.get(kind), list) else []:
+                 "findings", "call_statements", "forwardings", "reselections"):
+        for o in packet.get(kind, []) if kind not in ("forwardings", "reselections") or isinstance(packet.get(kind), list) else []:
             if isinstance(o, dict) and isinstance(o.get("id"), str):
                 if o["id"] in seen_ids:
                     return _all_unresolved(packet, f"malformed packet: duplicate object id {o['id']!r}")
@@ -1968,8 +2068,17 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
         """spec 5.10.1 (v0.3.28): None if the approval counts for the call, else the cause it is ignored. It counts from a key
         whose controller is the root mandate's principal, or that a grant on the chain names in `approval.by`. Never from
         the actor, the call's own key or a key of the host's operator. Decided only where it is stated: the approval key
-        names a controller, or a grant names who may approve; otherwise it counts as before."""
+        names a controller, or a grant names who may approve; otherwise it counts as before.
+        spec 5.10.7 (v0.3.61): an approval given under another chain than the call's is judged over the chain it names, and
+        under covering, where no reselection carries the say of B's side, over both."""
         chain = chain_nodes(inv)
+        for ch in standing_chains(ap, chain):
+            why = standing_on(ap, inv, ch)
+            if why is not None:
+                return why
+        return None
+
+    def standing_on(ap, inv, chain):
         by = [k_ for n in chain if isinstance(n.get("approval"), dict) for k_ in as_ids(n["approval"].get("by"))]
         ctl, kid = controller_of(ap), kid_of(ap, v03)
         hop, aop = operator_of(inv), operator_of(ap)
@@ -2223,7 +2332,239 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
             _check(True, "unresolved", "I8", f"{what} is within {s_:g}s of approval {ap.get('id')}'s {name}, the bound on the two "
                    "clocks (5.12.2): whether the approval was in force is not established", need="ordering", ref=str(ap.get("id")), order=order)
 
+    # spec 5.10.7 (v0.3.61): grant continuity. From Laurent Lemonnier's cases and review (stafordtituss/amep#249).
+    named_cache: dict = {}
+
+    def named_chain(d):
+        """The chain in the packet, root first, whose chain digest (5.13.2) is d; None where there is none."""
+        if d not in named_cache:
+            found = None
+            for kind in ("mandates", "delegations"):
+                for n in packet.get(kind, []):
+                    if found is not None or not isinstance(n, dict) or objs.get(n.get("id")) is not n:
+                        continue
+                    ch, node, seen = [], n, set()
+                    while isinstance(node, dict) and node.get("id") not in seen:
+                        seen.add(node.get("id")); ch.append(node); node = objs.get(node.get("parent"))
+                    ch.reverse()
+                    if ch[0].get("kind") == "mandate" and all(isinstance(x.get("claims"), dict) for x in ch) and chain_digest_of(ch) == d:
+                        found = ch
+            named_cache[d] = found
+        return named_cache[d]
+
+    def bound_digest(ap):
+        d = ap.get("chain_digest") if v03 and isinstance(ap, dict) else None
+        return d if isinstance(d, str) and HEX64.match(d) else None
+
+    def own_mode(ap):
+        m = ap.get("continuity", "pinned")
+        return CONTINUITY.index(m) if isinstance(m, str) and m in CONTINUITY else 0
+
+    def standing_chains(ap, chain):
+        """The chains an approval's standing is judged over (5.10.1 with 5.10.7): the call's, or for an approval moved from
+        the chain it names, that chain, and under covering the call's too."""
+        d = bound_digest(ap)
+        if d is None or not chain or chain_digest_of(chain) == d:
+            return [chain]
+        a = named_chain(d)
+        if a is None:
+            return [chain]
+        mode = min(own_mode(ap), continuity_policy(a)[0], continuity_policy(chain)[0])
+        return [a, chain] if mode == 2 else [a]
+
+    def reselection_problem(r):
+        """spec 5.10.7: a reselection's own form."""
+        if r.get("kind") != "reselection":
+            return "kind must be reselection"
+        if not (isinstance(r.get("id"), str) and r["id"]):
+            return "id must be a non-empty string"
+        for m in ("approval_digest", "from_chain", "to_chain"):
+            if not (isinstance(r.get(m), str) and HEX64.match(r[m])):
+                return f"{m} must be a lowercase hex SHA-256 digest"
+        if "at" not in r or not _time_ok(r["at"]):
+            return "at must be a time"
+        if "reason" in r and not isinstance(r["reason"], str):
+            return "reason must be a string"
+        return None
+
+    def two_clocks(a, b):
+        """The bound on the order of two records' times (5.12.2), as for an approval and the call (5.10): (bound, fallback)."""
+        oa, ob = operator_of(a), operator_of(b)
+        fb = DEFAULT_CLOCK_SKEW if oa is not None and ob is not None and oa != ob else 0
+        skew = clock_skew(a, fb) + clock_skew(b, fb)
+        return (skew_reach(a, b) if skew > 0 and skew_basis(a, b, fb) == "default" else skew), fb
+
+    def given_live(ap, inv, a, basis):
+        """spec 5.10.7: a moved approval counts only if the chain it names was live when it was signed. None, or the Stop."""
+        aid, rid, by = show_id(ap.get("id")), inv.get("id"), {n["id"]: n for n in a}
+        found = None
+        for r in packet.get("revocations", []):
+            if not (isinstance(r, dict) and isinstance(r.get("target"), str) and r["target"] in by and _time_ok(r.get("t")) and vsig(r)
+                    and standing_over(r, by[r["target"]], a, "revocation")):
+                continue
+            rt = to_time(r["t"])
+            if "issued_at" in ap:
+                at, (need, fb) = to_time(ap["issued_at"]), two_clocks(ap, r)
+                if ms(at) - ms(need) > ms(rt):
+                    return Stop("violated", "I8", f"approval {aid} was signed after {r['target']}, on the chain it names, was revoked: it was "
+                                f"never given under a live grant, and no move carries it to {rid}", blame="host", basis=basis)
+                if need > 0 and ms(at) + ms(need) >= ms(rt) and found is None:
+                    found = Stop("unresolved", "I8", f"approval {aid} was signed within {need:g}s of the revocation of {r['target']}, on the chain "
+                                 "it names: that it was given under a live grant is not established", need="ordering", ref=aid,
+                                 order=order_of(ap, r, fb, at, rt), basis=basis)
+            else:
+                need, _ = two_clocks(r, inv)
+                if ms(rt) - ms(need) > ms(to_time(inv["t"])):
+                    continue
+                if found is None:
+                    found = Stop("unresolved", "I8", f"approval {aid} carries no issued_at, and {r['target']}, on the chain it names, was revoked "
+                                 f"before {rid}: that it was given under a live grant is not established", need="ordering", ref=aid, basis=basis)
+        return found
+
+    def approval_continuity(ap, inv, chain, mine):
+        """spec 5.10.7 (v0.3.61): an approval covers a call only under the chain it was given under, unless it may move and
+        was moved. Violations decide at once; what would only be unresolved is held, as a missing status is (5.12 rule 3),
+        so a violation shown elsewhere still decides. Returns the chain the approval names where it was moved, else None."""
+        rid, aid = inv["id"], show_id(ap.get("id"))
+        for m in ("chain_digest", "continuity"):
+            _check(not v03 and m in ap, "unresolved", "I7", f"approval {aid}: {m} requires amep_version 0.3", need="approval", ref=aid)
+        if not v03:
+            return None
+        _check("chain_digest" in ap and bound_digest(ap) is None, "unresolved", "I7",
+               f"approval {aid}: chain_digest must be a lowercase hex SHA-256 digest", need="approval", ref=aid)
+        _check("continuity" in ap and ("chain_digest" not in ap or not (isinstance(ap["continuity"], str) and ap["continuity"] in CONTINUITY)),
+               "unresolved", "I7", f"approval {aid}: continuity must be pinned, reselect or covering, beside chain_digest", need="approval", ref=aid)
+        rss = [r for r in packet.get("reselections", []) if isinstance(r, dict) and r.get("approval_ref") == ap.get("id")]
+        for r in rss:
+            bad = reselection_problem(r)
+            _check(bad is not None, "unresolved", "I7", f"reselection {show_id(r.get('id'))}: {bad}", need="well_formed_evidence", ref=show_id(r.get("id")))
+
+        def hold(stop):
+            if ctx["pending_status"] is None:
+                ctx["pending_status"] = stop
+
+        def ignore(r, cause):
+            ctx["ignored"].setdefault(rid, []).append({"ref": show_id(r.get("id")), "cause": cause})
+
+        c_ceil, c_binding, c_host = continuity_policy(chain)
+        d = bound_digest(ap)
+        if d is None:
+            if c_binding:
+                hold(Stop("unresolved", "I8", f"{chain[-1]['id']} requires approvals bound to the grant chain they were given under "
+                          f"(approval_binding), and approval {aid} names none", need="approval_chain", ref=aid))
+            elif sum(1 for n in packet.get("mandates", []) if isinstance(n, dict)) > 1:
+                ctx["notes"].setdefault(rid, f"continuity preserved; approval {aid} is not bound to a grant (no chain_digest), so which of the "
+                                             "packet's grants it was given under is not shown")
+            return None
+        basis = [f"approval_chain:{d}"]
+        if inv.get("authority_digest") != digest(chain[-1]):
+            hold(Stop("unresolved", "I8", f"approval {aid} is bound to the grant chain it was given under, and {rid} "
+                      + ("doesn't name the grant it used by digest (authority_digest)" if "authority_digest" not in inv
+                         else f"names by digest a grant other than the {chain[-1]['id']} in the packet (authority_digest)"),
+                      need="authority_digest", ref=rid, basis=basis))
+            return None
+        if chain_digest_of(chain) == d:
+            ctx["bases"].setdefault(rid, set()).update(basis)
+            return None
+        a = named_chain(d)
+        for n in a or []:   # the chain the approval names is read as the call's chain is: its claim sets well formed first (5.3)
+            bad = claims_presence_problem(n["claims"]) or claim_shape_error(n["claims"])
+            _check(bad is not None, "unresolved", "I7", f"{n['id']}: {bad}", need="well_formed_evidence", ref=n["id"])
+            try:
+                if "limits" in n["claims"]:
+                    check_limits(n["claims"]["limits"])
+            except Malformed as e:
+                _check(True, "unresolved", "I7", f"{n['id']}: {e}", need="well_formed_evidence", ref=n["id"])
+        mode = min(own_mode(ap), c_ceil, continuity_policy(a)[0] if a is not None else 2)
+        live = given_live(ap, inv, a, basis) if a is not None else None
+        if live is not None and live.r[0] == "violated":
+            raise live
+        named = f"{a[-1]['id']}'s chain" if a is not None else "the chain it names"
+        if mode == 0:
+            for r in rss:
+                ignore(r, "pinned")
+            pin = ("by the approval" if own_mode(ap) == 0 else "by the claims of the chain it names" if a is not None and continuity_policy(a)[0] == 0
+                   else f"by the claims of {chain[-1]['id']}'s chain")
+            _check(True, "violated", "I8", f"approval {aid} is pinned ({pin}) to the grant chain it was given under ({named}), and {rid} "
+                   f"relies on {chain[-1]['id']}'s", blame="host", basis=basis)
+        if a is None:
+            hold(Stop("unresolved", "I8", f"approval {aid} names a grant chain that is not in the packet", need="approval_chain", ref=aid, basis=basis))
+            return None
+        if mode == 2:
+            wider = no_broader(chain, a, v03)
+            if wider is None:
+                if live is not None:
+                    hold(live)
+                ctx["notes"][rid] = (f"continuity preserved: approval {aid}, given under {a[-1]['id']}, covers {rid} under {chain[-1]['id']}, "
+                                     "which is no broader")
+                ctx["bases"].setdefault(rid, set()).update(basis)
+                return a
+        else:
+            wider = None
+        a_host = continuity_policy(a)[2]
+        moved, by_host, worse, open_ = None, False, None, None
+        for r in rss:
+            if r.get("approval_digest") != digest(ap):
+                ignore(r, "other_approval")
+                continue
+            if r["from_chain"] != d or r["to_chain"] != chain_digest_of(chain):
+                ignore(r, "other_chain")
+                continue
+            if not vsig(r):
+                if cause_of(r) == "role":
+                    ignore(r, "no_standing")
+                continue
+            k = key_of_obj(r) or {}
+            roles = k.get("roles") if isinstance(k.get("roles"), list) else []
+            host = same_key(r, inv) or (operator_of(inv) is not None and operator_of(inv) == operator_of(r)) or "approver" not in roles
+            if host and not (a_host and c_host):
+                worse = worse or Stop("violated", "I8", f"the host moved approval {aid} from {a[-1]['id']} to {chain[-1]['id']} itself "
+                                      f"(reselection {show_id(r.get('id'))}), and the claims of both chains don't let a host move it "
+                                      "(host_may_reselect)", blame="host", basis=basis)
+                continue
+            if not host and (standing_on(r, inv, a) is not None or standing_on(r, inv, chain) is not None):
+                ignore(r, "no_standing")
+                continue
+            late = None
+            for e in mine:
+                at, t = to_time(r["at"]), to_time(e["executed"]["t"])
+                need, fb = two_clocks(r, e)
+                if ms(at) - ms(need) > ms(t):
+                    late = Stop("violated", "I8", f"reselection {show_id(r.get('id'))} moved approval {aid} to {chain[-1]['id']} after effect "
+                                f"{e.get('id', '?')} had run under it", blame="host", basis=basis)
+                    break
+                if need > 0 and ms(at) + ms(need) >= ms(t) and late is None:
+                    late = Stop("unresolved", "I8", f"reselection {show_id(r.get('id'))} is within {need:g}s of effect {e.get('id', '?')}, on clocks "
+                                "of different operators: that the approval was moved before the effect is not established",
+                                need="ordering", ref=show_id(r.get("id")), order=order_of(r, e, fb, t, at), basis=basis)
+            if late is None:
+                if moved is None or (by_host and not host):
+                    moved, by_host = r, host
+            elif late.r[0] == "violated":
+                worse = worse or late
+            else:
+                open_ = open_ or late
+        if moved is None:
+            if worse is not None:
+                raise worse
+            if open_ is not None:
+                hold(open_)
+                return a
+            hold(Stop("unresolved", "I8", f"approval {aid} was given under {a[-1]['id']}, and "
+                      + (f"{chain[-1]['id']} is broader ({wider})" if wider else f"may move to {chain[-1]['id']} only by a reselection")
+                      + ": no reselection in the packet moves it", need="reselection", ref=aid, basis=basis))
+            return a
+        if live is not None:
+            hold(live)
+        ctx["notes"][rid] = (f"continuity preserved: approval {aid} moved from {a[-1]['id']} to {chain[-1]['id']} by reselection "
+                             f"{show_id(moved.get('id'))}" + (", signed by the host, not the approver (host_may_reselect)" if by_host else ""))
+        ctx["bases"].setdefault(rid, set()).update(basis)
+        if by_host:
+            ctx["notices"].add(rid)
+        return a
+
     ctx.update(rewrite_standing=rewrite_standing, hop_side=hop_side, rw_ref=None, approval_window=approval_window)
+    ctx.update(approval_continuity=approval_continuity, notices=set())
     ctx.update(unordered_double_use=unordered_double_use, ordered_charges=ordered_charges, approval_standing=approval_standing,
                approval_withdrawal=approval_withdrawal, approval_time=approval_time)
 
@@ -2316,6 +2657,7 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
         ctx["pending_status"] = None   # the first missing revocation status of this invocation (spec 5.12 rule 3)
         ctx["current"] = rid
         ctx["mt"] = None   # the max_total of the approval this invocation cites (spec 5.10.3, v0.3.42)
+        ctx["mt_moved"] = None   # and where it was moved from another chain, that chain's node it counts on (spec 5.10.7, v0.3.61)
         try:
             # spec 10.2 (v0.3.40): the invocation's own form, before every step, the quarantine check included
             bad = invocation_problem(inv)
@@ -2339,7 +2681,8 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
                 raise ctx["pending_status"]
             out.append(Result(rid, "preserved", "-", why or ctx["notes"].get(rid) or "continuity preserved",
                               within_window=ctx["windows"].get(rid), ignored=ctx["ignored"].get(rid),
-                              basis=sorted(ctx["bases"][rid]) if ctx["bases"].get(rid) else None))
+                              basis=sorted(ctx["bases"][rid]) if ctx["bases"].get(rid) else None,
+                              with_notice=True if rid in ctx["notices"] else None))   # spec 5.10.7 (v0.3.61): moved by the host
         except Stop as s:
             p = ctx["pending_status"]
             u = p if p is not None and s.r[0] != "violated" else s
@@ -2701,7 +3044,7 @@ def unsigned_integer(v) -> bool:
 # spec 5.2 (v0.3.40): the packet's record lists; each, where present, is an array of objects
 RECORD_LISTS = ("mandates", "delegations", "intents", "interpretations", "invocations", "effects", "approvals", "revocations",
                 "statuses", "findings", "decisions", "call_statements", "forwardings", "checkpoints", "inclusions", "timestamps",
-                "beacons", "witnessings", "bindings", "closures", "states", "segments")
+                "beacons", "witnessings", "bindings", "closures", "states", "segments", "reselections")
 
 
 def packet_shape_problem(packet: dict):
@@ -2790,6 +3133,13 @@ def claim_shape_error(c: dict):
     for m in ("depth", "budget"):
         if m in c and not unsigned_integer(c[m]):
             return f"{m} must be an unsigned integer"
+    # spec 5.10.7 (v0.3.61): what the issuer allows for approvals given under the grant
+    if "approval_continuity_max" in c and not (isinstance(c["approval_continuity_max"], str) and c["approval_continuity_max"] in CONTINUITY):
+        return "approval_continuity_max must be pinned, reselect or covering"
+    if "approval_binding" in c and c["approval_binding"] != "required":
+        return 'approval_binding must be "required"'
+    if "host_may_reselect" in c and not isinstance(c["host_may_reselect"], bool):
+        return "host_may_reselect must be true or false"
     return None
 
 
@@ -3430,6 +3780,33 @@ def _approval_totals(appr, chain):
     return out
 
 
+def _moved_total_check(mt, of_node, basis, effects_of, ctx):
+    """spec 5.10.7 with 5.10.3 (v0.3.61): an approval moved from the chain it was given under covers its effect only while the
+    total of the node its max_total names on that chain, this effect included, stays at or under its ceiling. The call's
+    own chain starts a total of its own, which doesn't stand in for it. Checked as 5.10.3 checks the call's own node."""
+    aid = show_id(mt["ap"].get("id"))
+    for x, _d, _obs in effects_of:
+        v = x.get("value")
+        lim = next((lim for lim in (of_node["claims"].get("limits") or []) if isinstance(lim, dict) and "per_period" in lim
+                    and lim.get("unit") == mt["unit"] and lim.get("period") == mt["period"] and limit_applies(lim, x)), None)
+        if lim is None or not isinstance(v, dict):
+            continue
+        unit = mt["unit"]
+        amt = amount_units(v["amount"], unit)
+        key = period_key(of_node, lim, unit, x["t"])
+        total = ctx["totals"].get(key, 0) + amt
+        unord = [ch for ch in ctx["lcharges"].get(key, []) if ch[0] != ctx["current"] and not ctx["before"](ch[0], ctx["current"])] if ctx["v03"] else []
+        _check(total - sum(ch[1] for ch in unord) > mt["cap"], "violated", "I8", f"period total {_units_str(total)} {unit} of {of_node['id']}, "
+               f"on the chain approval {aid} was given under, is over its max_total of {mt['amount']}", blame="agent", basis=[basis])
+        _check(total > mt["cap"], "unresolved", "I8", f"period total of {of_node['id']} is over approval {aid}'s max_total only by counting "
+               f"{unord[0][0] if unord else ''} first, and the evidence doesn't order it before {ctx['current']}", need="ordering",
+               ref=unord[0][0] if unord else "-", basis=[basis])
+        if mt["shown"] is not None:
+            _shown_total_check(mt, key, unit, ctx)
+        _check(key not in ctx["prior_windows"], "unresolved", "I7", f"period total for {of_node['id']}, on the chain approval {aid} was given "
+               "under, cannot be established: no earlier state for this window", need="period_total", ref=of_node["id"], basis=[basis])
+
+
 def _shown_total_check(mt, key, unit, ctx):
     """spec 5.10.3 (v0.3.42): what the approver was shown. The effects counted under the window in this packet that the
     evidence orders strictly before the approval's issued_at, on the two clocks (5.12.2, the reach where the bound is the
@@ -3794,6 +4171,9 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
             # spec 5.10.5 (v0.3.49): approval_order is an AMEP 0.3 member. Ignored, it would read an approval's own date as shown.
             _check("approval_order" in n["claims"], "unresolved", "I7", f"{n['id']}: approval_order requires amep_version 0.3",
                    need="well_formed_evidence", ref=n['id'])
+            # spec 5.10.7 (v0.3.61): AMEP 0.3 members. Ignored, they would let an approval move that the issuer pinned.
+            gc = [m for m in ("approval_continuity_max", "approval_binding", "host_may_reselect") if m in n["claims"]]
+            _check(bool(gc), "unresolved", "I7", f"{n['id']}: {', '.join(gc)} requires amep_version 0.3", need="well_formed_evidence", ref=n['id'])
             # spec 5.4.1 (v0.3.51): reviewed_by is an AMEP 0.3 member
             _check(n.get("kind") == "mandate" and "reviewed_by" in n, "unresolved", "I7", f"{n['id']}: reviewed_by requires amep_version 0.3",
                    need="well_formed_evidence", ref=n['id'])
@@ -3882,6 +4262,8 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
         ok, why = narrower(c["claims"], p["claims"], ctx["v03"])
         _check(not ok, "violated", "I1", f"{c['id']}: {why}", blame="delegator")
         why = limits_narrower(c["claims"], p["claims"])
+        _check(bool(why), "violated", "I1", f"{c['id']}: {why}", blame="delegator")
+        why = continuity_loosened(chain, chain.index(c)) if ctx["v03"] else None   # spec 7.1 and 5.10.7 (v0.3.61)
         _check(bool(why), "violated", "I1", f"{c['id']}: {why}", blame="delegator")
         if ctx["v03"]:
             # spec 5.5 (v0.3.13), from Matthew Fuchs (X15) and Kenne Ives (delegation-continuity, open question 1): only the
@@ -4771,6 +5153,8 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
                    f"approval {show_id(appr.get('id'))}: args_digest must be a lowercase hex SHA-256 digest", need="approval", ref=show_id(appr.get("id")))
             _check("args_digest" in appr and "args_digest" in inv and inv["args_digest"] != ad, "violated", "I8",
                    f"approval not bound to the arguments sent: {rid}'s args_digest differs from approval {show_id(appr.get('id'))}'s", blame="agent")
+        # spec 5.10.7 (v0.3.61): the grant chain the approval was given under, and whether it may move to the call's
+        moved_from = ctx["approval_continuity"](appr, inv, chain, mine)
         # An operation approval (spec 5.10, v0.3) lists the digests of the effects of one call instead of one digest.
         # From Takao Sato's VATE case 1 (openid/authzen#795): one admission covering an operation that writes two files.
         listed = appr.get("effect_digests") if "effect_digests" in appr else None
@@ -4835,7 +5219,7 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
                    and ("trust_post_view" not in rv or isinstance(rv["trust_post_view"], bool))),   # v0.3.33 (spec 5.12.7)
                    "unresolved", "I7", f"approval {appr.get('id')}: revocation must be {{log?, by?, max_lag?, trust_post_view?}}", need="approval", ref=show_id(appr.get("id")))
             # spec 5.10.3 (v0.3.42): max_total and shown_total
-            ctx["mt"] = _approval_totals(appr, chain)
+            ctx["mt"] = _approval_totals(appr, moved_from or chain)   # 5.10.7: of resolves on the chain the approval names
             ctx["approval_time"](appr, inv)
             for x in bodies.values():   # v0.3.49 (#264, Kai Karlstrom): and each effect it covers
                 ctx["approval_time"](appr, inv, x, ctx["receipt_of"].get(id(x)))
@@ -4849,7 +5233,10 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
         mt = ctx["mt"]
         if mt is not None:
             # spec 5.10.3 (v0.3.42): the total must be one the grant counts, in the debit's unit
-            of_node = next(n for n in chain if n.get("id") == mt["of"])
+            of_node = next(n for n in moved_from or chain if n.get("id") == mt["of"])
+            # spec 5.10.7 (v0.3.61): a moved approval's max_total stays on the total of the chain it was given under
+            if moved_from and all(n.get("id") != mt["of"] for n in chain):
+                ctx["mt_moved"] = (mt, of_node, f"approval_chain:{appr['chain_digest']}")
             for x in bodies.values():
                 v = x.get("value")
                 _check(isinstance(v, dict) and v.get("unit") != mt["unit"], "violated", "I8",
@@ -4922,6 +5309,8 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
         stop = next((d for d in deferred if d.r[0] == o), None)
         if stop:
             raise stop
+    if ctx.get("mt_moved") is not None and appr:
+        _moved_total_check(*ctx["mt_moved"], effects_of, ctx)
     # 17. risk budget: recorded spend must match receipts; over budget needs a bound approval
     # spec 9.1 (v0.3.28): each effect is charged at the higher of its class and its action's class floor
     c = sum(cost(x, class_floor(x.get("action"), chain) if ctx["v03"] else -1) for x, _, _ in effects_of)
