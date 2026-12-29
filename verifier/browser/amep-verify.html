@@ -2617,9 +2617,8 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
       const counted = [];
       for (const r of [...reds].sort((a, b) => cmpLabel(String(a.id), String(b.id)))) {
         if (String(r.observed_by) !== obs) continue;
-        if (!ignoredOf.has(rid)) ignoredOf.set(rid, []);
-        const ign = ignoredOf.get(rid);
-        if (!verify(r)) { ign.push({ ref: String(r.id ?? "?"), cause: "signature" }); continue; }
+        const ign = entry => { if (!ignoredOf.has(rid)) ignoredOf.set(rid, []); ignoredOf.get(rid).push(entry); };
+        if (!verify(r)) { ign({ ref: String(r.id ?? "?"), cause: "signature" }); continue; }
         check(!redactionOk(r), "unresolved", "I7", `redaction ${r.id ?? "?"} is malformed`, { need: "well_formed_evidence", ref: showId(r.id ?? "?") });
         const k = keyOfObj(r) ?? {};
         const named = Array.isArray(k.redacts_for) ? k.redacts_for : [];
@@ -2628,11 +2627,10 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
         const cause = r.invocation_digest !== invDigest ? "binding" : !standing ? "no_standing"
           : canon(r.effects_commitment) !== canon(c0) || !included(leafHash(r.leaf), q.index, c0.count, q.path, c0.root) ? "not_in_commitment"
           : seen.has(q.index) ? "shown" : null;
-        if (cause !== null) { ign.push({ ref: r.id, cause }); continue; }
+        if (cause !== null) { ign({ ref: r.id, cause }); continue; }
         seen.add(q.index);
         counted.push(r);
       }
-      if (ignoredOf.has(rid) && !ignoredOf.get(rid).length) ignoredOf.delete(rid);
       if (seen.size < c0.count)
         pend("unresolved", "I7", `${obs} commits to ${c0.count} effects of ${rid}, and the packet shows ${seen.size} of them, in full or redacted`,
           { need: "effects", ref: rid, cause: "missing" });

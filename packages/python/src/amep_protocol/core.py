@@ -3611,9 +3611,10 @@ def _effects_commitment(inv, packet, mine, stmts, vsig, ctx, inv_digest):
         for r in sorted(reds, key=lambda x: str(x.get("id"))):
             if str(r.get("observed_by")) != obs:
                 continue
-            ign = ctx["ignored"].setdefault(rid, [])
+            def ign(entry):
+                ctx["ignored"].setdefault(rid, []).append(entry)
             if not vsig(r):
-                ign.append({"ref": str(r.get("id", "?")), "cause": "signature"})
+                ign({"ref": str(r.get("id", "?")), "cause": "signature"})
                 continue
             _check(not _redaction_ok(r), "unresolved", "I7", f"redaction {r.get('id', '?')} is malformed", need="well_formed_evidence", ref=r.get("id", "?"))
             k = ctx["key_of_obj"](r) or {}
@@ -3624,12 +3625,10 @@ def _effects_commitment(inv, packet, mine, stmts, vsig, ctx, inv_digest):
                      else "not_in_commitment" if canon(r["effects_commitment"]) != canon(c0) or not included(leaf_of(r["leaf"]), int(q["index"]), int(c0["count"]), q["path"], c0["root"])
                      else "shown" if int(q["index"]) in seen else None)
             if cause is not None:
-                ign.append({"ref": r["id"], "cause": cause})
+                ign({"ref": r["id"], "cause": cause})
                 continue
             seen.add(int(q["index"]))
             counted.append(r)
-        if not ctx["ignored"].get(rid):
-            ctx["ignored"].pop(rid, None)
         if len(seen) < c0["count"]:
             pend("unresolved", "I7", f"{obs} commits to {c0['count']} effects of {rid}, and the packet shows {len(seen)} of them, in full or redacted",
                  need="effects", ref=rid, cause="missing")
