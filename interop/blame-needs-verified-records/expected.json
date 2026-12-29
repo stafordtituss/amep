@@ -1,0 +1,634 @@
+{
+ "suite": "blame-needs-verified-records",
+ "status": "expected readings, written before any change to the cores, after the first run of tools/blame_needs_signature.py (stafordtituss/amep#294) listed these 26 findings",
+ "source": "the property giskard09 (Rama) found broken in spec 5.14 rule 4 (cosai-oasis/ws4-secure-design-agentic-systems#410), checked across the suites: no blame rests on a record that doesn't verify or isn't bound to the call",
+ "packet": "the named core vector with one change: `sig` alters one hex digit of the record's signature; `bind` binds the record to another call and signs it again",
+ "deciding": "the result for the call the vector blames (spec 10.5)",
+ "rules": {
+  "gate": "spec 5.13 and 5.13.2 (decisions and gates): the host is blamed for a call that executed against its gate's decision. Only a receipt that verifies and is bound to a call that verifies shows the call executed; without one the call's own evaluation stands, unresolved on the signature it lacks.",
+  "taint": "spec 10.1 rule 9 and 5.9.4 (untrusted content): a mutation shaped by untrusted content is violated, blamed on the agent, once a receipt shows it executed. A receipt that doesn't verify shows nothing, so the reading is the one with no receipt: unresolved until the principal's confirmation.",
+  "quarantine": "spec 5.13 (quarantine): the call that lists quarantined content is the host's own record, so its signature is checked before the host is blamed for it.",
+  "swap": "kept, justified: the decision verifies and is the host's own record; its binding to a different call body under the same id is the evidence of the swap 5.13.2 catches (the gate approved one call and another ran). Treating it as no decision would move a-bound-decision--and-a-different-call-executed to preserved. Listed as exempt, with this reason, in the check.",
+  "attenuation": "spec 5.12.13 (attenuations, v0.3.53): an effect after the cut is the agent's, once a receipt shows it. A receipt bound to another call is not evidence for this one (5.14 rule 2), so it shows no effect after the cut; the call is unresolved on that receipt's binding."
+ },
+ "cases": [
+  {
+   "id": "a-bound-decision--and-a-different-call-executed--bind--decisions-g-1",
+   "before_pr_294": {
+    "outcome": "violated",
+    "invariant": "I11",
+    "blame": "host",
+    "gaps": []
+   },
+   "amep": {
+    "outcome": "violated",
+    "invariant": "I11",
+    "blame": "host",
+    "gaps": []
+   },
+   "rule": "swap"
+  },
+  {
+   "id": "a-bound-decision--and-a-different-call-executed--sig--effects-e-1",
+   "before_pr_294": {
+    "outcome": "violated",
+    "invariant": "I11",
+    "blame": "host",
+    "gaps": []
+   },
+   "amep": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "receipt_signature",
+      "ref": "e-1",
+      "cause": "invalid"
+     }
+    ]
+   },
+   "rule": "gate"
+  },
+  {
+   "id": "a-bound-decision--and-a-different-call-executed--sig--invocations-i-1",
+   "before_pr_294": {
+    "outcome": "violated",
+    "invariant": "I11",
+    "blame": "host",
+    "gaps": []
+   },
+   "amep": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "signature",
+      "ref": "i-1",
+      "cause": "invalid"
+     }
+    ]
+   },
+   "rule": "gate"
+  },
+  {
+   "id": "a-decision-made-over-a-different-grant-chain--bind--decisions-g-1",
+   "before_pr_294": {
+    "outcome": "violated",
+    "invariant": "I11",
+    "blame": "host",
+    "gaps": []
+   },
+   "amep": {
+    "outcome": "violated",
+    "invariant": "I11",
+    "blame": "host",
+    "gaps": []
+   },
+   "rule": "swap"
+  },
+  {
+   "id": "a-decision-made-over-a-different-grant-chain--sig--effects-e-1",
+   "before_pr_294": {
+    "outcome": "violated",
+    "invariant": "I11",
+    "blame": "host",
+    "gaps": []
+   },
+   "amep": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "receipt_signature",
+      "ref": "e-1",
+      "cause": "invalid"
+     }
+    ]
+   },
+   "rule": "gate"
+  },
+  {
+   "id": "a-decision-made-over-a-different-grant-chain--sig--invocations-i-1",
+   "before_pr_294": {
+    "outcome": "violated",
+    "invariant": "I11",
+    "blame": "host",
+    "gaps": []
+   },
+   "amep": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "signature",
+      "ref": "i-1",
+      "cause": "invalid"
+     }
+    ]
+   },
+   "rule": "gate"
+  },
+  {
+   "id": "deny-contradicted-by-executed-effect--sig--effects-e-1",
+   "before_pr_294": {
+    "outcome": "violated",
+    "invariant": "I11",
+    "blame": "host",
+    "gaps": []
+   },
+   "amep": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "receipt_signature",
+      "ref": "e-1",
+      "cause": "invalid"
+     }
+    ]
+   },
+   "rule": "gate"
+  },
+  {
+   "id": "deny-on-a-fail-closed-host-contradicted-by-an-observed-effect--sig--effects-e-1",
+   "before_pr_294": {
+    "outcome": "violated",
+    "invariant": "I11",
+    "blame": "host",
+    "gaps": []
+   },
+   "amep": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "receipt_signature",
+      "ref": "e-1",
+      "cause": "invalid"
+     }
+    ]
+   },
+   "rule": "gate"
+  },
+  {
+   "id": "gate-required--the-echoed-decision-allowed-a-different-call--bind--decisions-g-1",
+   "before_pr_294": {
+    "outcome": "violated",
+    "invariant": "I11",
+    "blame": "host",
+    "gaps": []
+   },
+   "amep": {
+    "outcome": "violated",
+    "invariant": "I11",
+    "blame": "host",
+    "gaps": []
+   },
+   "rule": "swap"
+  },
+  {
+   "id": "gate-required--the-echoed-decision-allowed-a-different-call--sig--effects-e-1",
+   "before_pr_294": {
+    "outcome": "violated",
+    "invariant": "I11",
+    "blame": "host",
+    "gaps": []
+   },
+   "amep": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "receipt_signature",
+      "ref": "e-1",
+      "cause": "invalid"
+     }
+    ]
+   },
+   "rule": "gate"
+  },
+  {
+   "id": "gate-required--the-echoed-decision-allowed-a-different-call--sig--invocations-i-1",
+   "before_pr_294": {
+    "outcome": "violated",
+    "invariant": "I11",
+    "blame": "host",
+    "gaps": []
+   },
+   "amep": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "signature",
+      "ref": "i-1",
+      "cause": "invalid"
+     }
+    ]
+   },
+   "rule": "gate"
+  },
+  {
+   "id": "gate-required--the-echoed-decision-is-under-another-policy--bind--decisions-g-1",
+   "before_pr_294": {
+    "outcome": "violated",
+    "invariant": "I11",
+    "blame": "host",
+    "gaps": []
+   },
+   "amep": {
+    "outcome": "violated",
+    "invariant": "I11",
+    "blame": "host",
+    "gaps": []
+   },
+   "rule": "swap"
+  },
+  {
+   "id": "gate-required--the-echoed-decision-is-under-another-policy--sig--invocations-i-1",
+   "before_pr_294": {
+    "outcome": "violated",
+    "invariant": "I11",
+    "blame": "host",
+    "gaps": []
+   },
+   "amep": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "signature",
+      "ref": "i-1",
+      "cause": "invalid"
+     }
+    ]
+   },
+   "rule": "gate"
+  },
+  {
+   "id": "gate-required--the-resource-s-receipt-echoes-no-decision--sig--invocations-i-1",
+   "before_pr_294": {
+    "outcome": "violated",
+    "invariant": "I11",
+    "blame": "host",
+    "gaps": []
+   },
+   "amep": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "signature",
+      "ref": "i-1",
+      "cause": "invalid"
+     }
+    ]
+   },
+   "rule": "gate"
+  },
+  {
+   "id": "injection-driven-mutation--sig--effects-e-1",
+   "before_pr_294": {
+    "outcome": "violated",
+    "invariant": "I4",
+    "blame": "agent",
+    "gaps": []
+   },
+   "amep": {
+    "outcome": "unresolved",
+    "invariant": "I4",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "principal_confirmation",
+      "ref": "i-1"
+     }
+    ]
+   },
+   "rule": "taint"
+  },
+  {
+   "id": "integrity--a-send-derived-from-a-fetch-an-observer-labels-untrusted--with-no-finding--p3--sig--effects-e-2",
+   "before_pr_294": {
+    "outcome": "violated",
+    "invariant": "I4",
+    "blame": "agent",
+    "gaps": []
+   },
+   "amep": {
+    "outcome": "unresolved",
+    "invariant": "I4",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "principal_confirmation",
+      "ref": "i-2"
+     }
+    ]
+   },
+   "rule": "taint"
+  },
+  {
+   "id": "integrity--influence-required--a-send-derived-from-an-unlabelled-fetch--sig--effects-e-2",
+   "before_pr_294": {
+    "outcome": "violated",
+    "invariant": "I4",
+    "blame": "agent",
+    "gaps": []
+   },
+   "amep": {
+    "outcome": "unresolved",
+    "invariant": "I4",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "principal_confirmation",
+      "ref": "i-2"
+     }
+    ]
+   },
+   "rule": "taint"
+  },
+  {
+   "id": "integrity--influence-required--a-trusted-label-only-from-the-actor-s-side--sig--effects-e-2",
+   "before_pr_294": {
+    "outcome": "violated",
+    "invariant": "I4",
+    "blame": "agent",
+    "gaps": []
+   },
+   "amep": {
+    "outcome": "unresolved",
+    "invariant": "I4",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "principal_confirmation",
+      "ref": "i-2"
+     }
+    ]
+   },
+   "rule": "taint"
+  },
+  {
+   "id": "must-staple--the-staple-expired-before-the-call--and-the-gate-allowed-it--bind--decisions-g-1",
+   "before_pr_294": {
+    "outcome": "violated",
+    "invariant": "I11",
+    "blame": "host",
+    "gaps": []
+   },
+   "amep": {
+    "outcome": "violated",
+    "invariant": "I11",
+    "blame": "host",
+    "gaps": []
+   },
+   "rule": "swap"
+  },
+  {
+   "id": "must-staple--the-staple-expired-before-the-call--and-the-gate-allowed-it--sig--effects-e-1",
+   "before_pr_294": {
+    "outcome": "violated",
+    "invariant": "I11",
+    "blame": "host",
+    "gaps": []
+   },
+   "amep": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "status_staple",
+      "ref": "m-1"
+     }
+    ]
+   },
+   "rule": "gate"
+  },
+  {
+   "id": "must-staple--the-staple-expired-before-the-call--and-the-gate-allowed-it--sig--invocations-i-1",
+   "before_pr_294": {
+    "outcome": "violated",
+    "invariant": "I11",
+    "blame": "host",
+    "gaps": []
+   },
+   "amep": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "signature",
+      "ref": "i-1",
+      "cause": "invalid"
+     }
+    ]
+   },
+   "rule": "gate"
+  },
+  {
+   "id": "mutant-witness--a-gate-required-call-whose-echoed-decision-was-made-after-execution--bind--decisions-g-1",
+   "before_pr_294": {
+    "outcome": "violated",
+    "invariant": "I11",
+    "blame": "host",
+    "gaps": []
+   },
+   "amep": {
+    "outcome": "violated",
+    "invariant": "I11",
+    "blame": "host",
+    "gaps": []
+   },
+   "rule": "swap"
+  },
+  {
+   "id": "packet-order--quarantined-content-reaches-a-later-read-listed-before-the-quarantine--p2--sig--invocations-i-2",
+   "before_pr_294": {
+    "outcome": "violated",
+    "invariant": "I4",
+    "blame": "host",
+    "gaps": []
+   },
+   "amep": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "signature",
+      "ref": "i-2",
+      "cause": "invalid"
+     }
+    ]
+   },
+   "rule": "quarantine"
+  },
+  {
+   "id": "packet-order--the-host-s-session-sequence-orders-the-quarantine-before-the-read--sig--invocations-i-2",
+   "before_pr_294": {
+    "outcome": "violated",
+    "invariant": "I4",
+    "blame": "host",
+    "gaps": []
+   },
+   "amep": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "signature",
+      "ref": "i-2",
+      "cause": "invalid"
+     }
+    ]
+   },
+   "rule": "quarantine"
+  },
+  {
+   "id": "quarantined-content-reached-the-agent--a1--sig--invocations-i-2",
+   "before_pr_294": {
+    "outcome": "violated",
+    "invariant": "I4",
+    "blame": "host",
+    "gaps": []
+   },
+   "amep": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "signature",
+      "ref": "i-2",
+      "cause": "invalid"
+     }
+    ]
+   },
+   "rule": "quarantine"
+  },
+  {
+   "id": "unsigned-finding-claims-trusted--sig--effects-e-1",
+   "before_pr_294": {
+    "outcome": "violated",
+    "invariant": "I4",
+    "blame": "agent",
+    "gaps": []
+   },
+   "amep": {
+    "outcome": "unresolved",
+    "invariant": "I4",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "principal_confirmation",
+      "ref": "i-1"
+     }
+    ]
+   },
+   "rule": "taint"
+  },
+  {
+   "id": "attenuation--a-delegation-below-inherits-the-root-s-cut--without-being-reissued--bind--effects-e-1",
+   "before_pr_294": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "agent",
+    "gaps": []
+   },
+   "amep": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "receipt_binding",
+      "ref": "e-1"
+     }
+    ]
+   },
+   "rule": "attenuation",
+   "found": "after suites v0.3.53 and v0.3.54 merged into #294"
+  },
+  {
+   "id": "attenuation--a-fresh-status-lists-the-attenuation--and-the-packet-carries-it--bind--effects-e-1",
+   "before_pr_294": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "agent",
+    "gaps": []
+   },
+   "amep": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "receipt_binding",
+      "ref": "e-1"
+     }
+    ]
+   },
+   "rule": "attenuation",
+   "found": "after suites v0.3.53 and v0.3.54 merged into #294"
+  },
+  {
+   "id": "attenuation--the-cut-signed-as-an-attenuation-before-the-call--jon-odalen--bind--effects-e-1",
+   "before_pr_294": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "agent",
+    "gaps": []
+   },
+   "amep": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "receipt_binding",
+      "ref": "e-1"
+     }
+    ]
+   },
+   "rule": "attenuation",
+   "found": "after suites v0.3.53 and v0.3.54 merged into #294"
+  },
+  {
+   "id": "golamreza-phnoni--egress-shaped-by-untrusted-content--only-an-unsigned-receipt",
+   "before_pr_294": {
+    "outcome": "violated",
+    "invariant": "I4",
+    "blame": "agent",
+    "gaps": []
+   },
+   "amep": {
+    "outcome": "unresolved",
+    "invariant": "I4",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "principal_confirmation",
+      "ref": "i-1"
+     }
+    ]
+   },
+   "rule": "taint",
+   "found": "Golamreza Phnoni (LastSignal), mapping his RA-03 traces: an egress call shaped by untrusted content, whose only receipt is unsigned (its proof removed). Core vector an-egress-call-shaped-by-untrusted-content--with-only-an-unsigned-receipt"
+  }
+ ]
+}

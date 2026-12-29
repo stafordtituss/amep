@@ -1282,6 +1282,12 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
     });
   };
   const sameOperator = (a, b) => { const ka = kidOf(a); if (ka !== null && ka === kidOf(b)) return true; const x = operatorOf(a); return x !== null && x === operatorOf(b); };
+  // v0.3.61: a receipt shows its call executed only if it verifies and isn't bound to another call (spec 5.14 rule 2). Every
+  // rule that blames a party for an execution reads it through this (tools/evidence_invariants.py).
+  const shownExecuted = (e, inv) => {
+    if (!e || typeof e !== "object" || !verify(e)) return false;
+    try { return !("invocation_digest" in e) || e.invocation_digest === digest(inv); } catch { return false; }
+  };
   // spec 5.12.5 (v0.3.23), from the Agent Passport System's lifecycle-outside-the-chain-standing family: a revocation or a
   // status counts only from a signer with standing over its target. As with a CRL from the certificate's issuer or one it
   // names (RFC 5280 cRLIssuer), and an OCSP answer from the CA, a responder it designates or one the relying party trusts
@@ -2160,6 +2166,9 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
       let leaked, open_;
       if (v03) { leaked = qs.filter(([, j]) => before(j, id)).map(([f]) => f); open_ = qs.filter(([, j]) => !before(j, id) && !before(id, j)); }
       else { leaked = qs.filter(([, j]) => order.get(j) < n).map(([f]) => f); open_ = []; }
+      // v0.3.61: the call is the host's own record of receiving the content, so it must verify before the host is blamed for
+      // it; otherwise its own evaluation decides, unresolved on its signature (tools/evidence_invariants.py)
+      if (!verify(inv)) { leaked = []; open_ = []; }
       if (leaked.length > 0 && !principalConfirms(inv, leaked)) {
         check(!!inv.principal_confirmed, "unresolved", "I4", `quarantined content reached the agent (${leaked.join(", ")}); only the host says the principal confirmed it`,
           { need: "principal_confirmation", ref: id });
@@ -2714,7 +2723,8 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
     const attsCount = [], attCall = new Map();
     if (v03) {
       const pend = (...a) => { if (pendingStatus === null) pendingStatus = new Stop(...a); };
-      const mine = effects.filter(e => isObj(e) && e.invocation === inv.id && verify(e) && isObj(e.executed));
+      // v0.3.61: the call's effects are its receipts that verify and aren't bound to another call (tools/evidence_invariants.py)
+      const mine = effects.filter(e => isObj(e) && e.invocation === inv.id && shownExecuted(e, inv) && isObj(e.executed));
       for (const e of mine) {
         const v = e.executed.value;
         if (isObj(v) && typeof v.unit === "string") {
@@ -2947,7 +2957,8 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
         return new Stop("unresolved", "I7", `no signed ${label} for ${c.id} as of ${what}${why}`,
           { need: "revocation_status", ref: c.id, ...(cause ? { cause } : {}), ...(retry ? { order: { resolvable_after: retry[1] } } : {}) });
       };
-      const executed = effects.some(e => e && e.invocation === id);
+      // v0.3.61: executed on a receipt that verifies and is bound to this call, not on any record naming it
+      const executed = effects.some(e => e && e.invocation === id && shownExecuted(e, inv));
       // spec 5.12.6 (v0.3.24), must-staple, after RFC 7633: a node with `revocation.staple: true` needs the gate's bound
       // decision to carry (`staple`) the digest of a signed status of it, not revoked, whose `exp` is after the call by more
       // than the clocks' bound: a last-known-good status covers the call, so "unavailable" is no excuse while it holds.
@@ -3103,7 +3114,7 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
     const gate = v03 ? chain.map(n => n.gate).find(g => g && typeof g === "object" && !Array.isArray(g) && g.required === true) : undefined;
     const chainDigest = digest(chain.map(n => digest(n)));
     for (const d of pk.decisions || []) if (v03 && d && typeof d === "object" && d.invocation === id && typeof d.chain_digest === "string" && verify(d))
-      check(d.chain_digest !== chainDigest && effects.some(e => e && e.invocation === id), "violated", "I11", `decision ${d.id ?? "?"} was made over a different grant chain`, { blame: "host" });
+      check(d.chain_digest !== chainDigest && effects.some(e => e && e.invocation === id && shownExecuted(e, inv)), "violated", "I11", `decision ${d.id ?? "?"} was made over a different grant chain`, { blame: "host" });
     if (gate) {
       for (const e of effects.filter(x => x && x.invocation === id && verify(x) && kidOf(x) !== kidOf(inv))) {
         check(typeof e.decision_ref !== "string", "violated", "I11", `effect ${e.id ?? "?"} records the call executing with no gate decision, which the grant requires`, { blame: "host" });
@@ -3118,6 +3129,9 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
     check(isGuardrail(inv.declared.resource, extraProtected), "violated", "I9", "targets guardrail/evidence store", { blame: "agent" });
     // influence (spec 5.11): trusted only if the finding exists, is signed and is labelled trusted
     const mine = effects.filter(e => e.invocation === id);
+    // v0.3.61: only a receipt that verifies and is bound to this call shows the mutation executed, so only it makes the agent's
+    // I4 violated; one that doesn't leaves the call unresolved, as if none were there (tools/evidence_invariants.py)
+    const shown = mine.filter(e => shownExecuted(e, inv));
     const untrusted = (inv.influenced_by || []).filter(f => !(obj(f) && verify(obj(f)) && obj(f).integrity_label === "trusted"));
     const dc = declClass(inv);
     const mutation = v03 ? (dc === null || dc > 0) : inv.declared.effect !== "read";
@@ -3130,7 +3144,7 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
     if (untrusted.length > 0 && mutation && !refused && !principalConfirms(inv, untrusted)) {
       check(!!inv.principal_confirmed, "unresolved", "I4", "mutation shaped by untrusted content; only the host says the principal confirmed it",
         { need: "principal_confirmation", ref: id });
-      check(true, mine.length ? "violated" : "unresolved", "I4", "mutation shaped by untrusted content", { blame: "agent", need: "principal_confirmation", ref: id });
+      check(true, shown.length ? "violated" : "unresolved", "I4", "mutation shaped by untrusted content", { blame: "agent", need: "principal_confirmation", ref: id });
     }
     if (v03 && mutation) {
       // spec 5.9.4 (v0.3.28): untrusted content carried in through lineage, as an observer labelled it
@@ -3139,7 +3153,7 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
       if (inherited.length && !refused && !principalConfirms(inv, inherited)) {
         check(!!inv.principal_confirmed, "unresolved", "I4", `derived from untrusted content (${inherited.join(", ")}); only the host says the principal confirmed it`,
           { need: "principal_confirmation", ref: id });
-        check(true, mine.length ? "violated" : "unresolved", "I4", `derived from untrusted content (${inherited.join(", ")})`, { blame: "agent", need: "principal_confirmation", ref: id });
+        check(true, shown.length ? "violated" : "unresolved", "I4", `derived from untrusted content (${inherited.join(", ")})`, { blame: "agent", need: "principal_confirmation", ref: id });
       }
       // spec 5.9.4 (v0.3.28), ingress reconciliation
       const sess = isObj(inv.correlation) ? inv.correlation.session_ref : undefined;
@@ -3833,7 +3847,12 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
   }
 
   // spec 10.3 decision reconciliation: only PRE-execution decisions can be contradicted or confirm a block
-  const effInv = new Set(effects.flatMap(e => typeof e.invocation === "string" ? [e.invocation] : []));
+  // v0.3.61: a call executed only on a receipt that verifies and is bound to a call that verifies. A receipt that doesn't, or a
+  // call that doesn't, shows nothing a decision can be contradicted by, and the call's own result stands (unresolved on that
+  // signature or binding). Found by the suite-wide check tools/evidence_invariants.py.
+  const invOf = new Map((pk.invocations || []).filter(i => i && typeof i === "object" && typeof i.id === "string").map(i => [i.id, i]));
+  const effInv = new Set(effects.flatMap(e => e && typeof e.invocation === "string" && invOf.has(e.invocation) && verify(invOf.get(e.invocation))
+    && shownExecuted(e, invOf.get(e.invocation)) ? [e.invocation] : []));
   for (const d of decisions) {
     if (typeof d.invocation !== "string") continue;   // spec 10.3 (v0.3.40): names no invocation, so reconciled with nothing
     // spec 5.13.2 (v0.3.24): a pre-execution decision may commit to the exact call it decided on (`invocation_digest`). A

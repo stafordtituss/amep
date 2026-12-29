@@ -1222,6 +1222,16 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
         k = keys.get(kid) if isinstance(kid, str) else None
         return k["operator"] if isinstance(k, dict) and isinstance(k.get("operator"), str) else None
 
+    def shown_executed(e, inv):
+        # v0.3.61: a receipt shows its call executed only if it verifies and isn't bound to another call (spec 5.14 rule 2).
+        # Every rule that blames a party for an execution reads it through this (tools/evidence_invariants.py).
+        if not isinstance(e, dict) or not vsig(e):
+            return False
+        try:
+            return "invocation_digest" not in e or e["invocation_digest"] == digest(inv)
+        except Exception:
+            return False
+
     def controller_of(o):
         # spec 12.5 (v0.3.13): a key may name the party that holds it (`controller`), as the verifier's trusted input
         kid = kid_of(o, v03)
@@ -1852,7 +1862,7 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
            "equivocating": equivocating, "leaf_of": leaf_of, "inclusion_of": inclusion_of, "included": included, "bound_decision": bound_decision,
            "key_of_obj": key_of_obj, "kid_of": lambda o: kid_of(o, v03),
            "standing_over": standing_over, "required_standing": required_standing, "ignored": {}, "attempts": {},
-           "proof_set": lambda o: proof_set(o, keys, v03), "grant_key_end": grant_key_end, "existed_before": existed_before, "approval_witnessed": approval_witnessed, "order_of": order_of, "skew_reach": skew_reach, "skew_basis": skew_basis, "v03": v03, "totals": totals, "prior_windows": prior_windows, "same_operator": same_operator, "actor_side": actor_side, "source_side": source_side, "payee_side": payee_side, "operator_of": operator_of, "controller_of": controller_of, "notes": {}, "windows": {}, "clock_skew": clock_skew,
+           "proof_set": lambda o: proof_set(o, keys, v03), "grant_key_end": grant_key_end, "existed_before": existed_before, "approval_witnessed": approval_witnessed, "order_of": order_of, "skew_reach": skew_reach, "skew_basis": skew_basis, "v03": v03, "totals": totals, "prior_windows": prior_windows, "same_operator": same_operator, "shown_executed": shown_executed, "actor_side": actor_side, "source_side": source_side, "payee_side": payee_side, "operator_of": operator_of, "controller_of": controller_of, "notes": {}, "windows": {}, "clock_skew": clock_skew,
            "held": {d: h for d, h in held_in.items() if d not in present}, "new_held": {}, "first_cause": first_cause,
            # spec 5.10, held approvals (v0.3): approvals held for earlier invocations whose outcome is unknown; one held by an
            # invocation in this packet is set aside, since this packet decides that invocation afresh
@@ -2331,6 +2341,10 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
                 open_ = [(f, j) for f, j in qs if not before(j, rid) and not before(rid, j)]
             else:
                 leaked, open_ = [f for f, j in qs if order[j] < n], []
+            # v0.3.61: the call is the host's own record of receiving the content, so it must verify before the host is blamed
+            # for it; otherwise its own evaluation decides, unresolved on its signature (tools/evidence_invariants.py)
+            if not vsig(inv):
+                leaked, open_ = [], []
             if leaked and not principal_confirms(inv, objs, vsig, leaked, ctx):
                 _check(bool(inv.get("principal_confirmed")), "unresolved", "I4",
                        f"quarantined content reached the agent ({', '.join(leaked)}); only the host says the principal confirmed it",
@@ -2369,7 +2383,12 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
 
     # spec 10.3: decision reconciliation. Only PRE-execution decisions can be contradicted or confirm a block;
     # a post-execution decision is detection and a simulation is hypothetical (spec 5.13).
-    eff_by_inv = {e["invocation"] for e in effects if isinstance(e.get("invocation"), str)}
+    # v0.3.61: a call executed only on a receipt that verifies and is bound to a call that verifies. A receipt that doesn't,
+    # or a call that doesn't, shows nothing a decision can be contradicted by, and the call's own result stands (unresolved on
+    # that signature or binding). Found by the suite-wide check tools/evidence_invariants.py.
+    inv_of = {i["id"]: i for i in invocations if isinstance(i, dict) and isinstance(i.get("id"), str)}
+    eff_by_inv = {e["invocation"] for e in effects if isinstance(e, dict) and isinstance(e.get("invocation"), str) and e["invocation"] in inv_of
+                  and vsig(inv_of[e["invocation"]]) and shown_executed(e, inv_of[e["invocation"]])}
     for d in decisions:
         # spec 5.13.2 (v0.3.24): a pre-execution decision that commits to the exact call; a different call executed
         if not isinstance(d.get("invocation"), str):   # spec 10.3 (v0.3.40): names no invocation, so reconciled with nothing
@@ -3187,7 +3206,9 @@ def _attenuations_on(inv, chain, by_id, packet, effects, sts, vsig, counts, logg
     def pend(*a, **k):
         if ctx["pending_status"] is None:
             ctx["pending_status"] = Stop(*a, **k)
-    mine = [e for e in effects if isinstance(e, dict) and e.get("invocation") == inv.get("id") and vsig(e) and isinstance(e.get("executed"), dict)]
+    # v0.3.61: the call's effects are its receipts that verify and aren't bound to another call (tools/evidence_invariants.py)
+    mine = [e for e in effects if isinstance(e, dict) and e.get("invocation") == inv.get("id") and ctx["shown_executed"](e, inv)
+            and isinstance(e.get("executed"), dict)]
     call_amounts: dict = {}
     for e in mine:
         v = e["executed"].get("value")
@@ -4394,7 +4415,8 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
                 and not (isinstance(root.get("standing"), dict) and root["standing"].get("status_ref")) and ctx["pending_status"] is None):
             ctx["pending_status"] = Stop("unresolved", "I7", f"the key that signed {root['id']} requires a status of its standing, and {root['id']} names no source for one",
                                          need="issuer_standing", ref=root["id"])
-        executed = any(isinstance(e, dict) and e.get("invocation") == rid for e in effects)
+        # v0.3.61: executed on a receipt that verifies and is bound to this call, not on any record naming it
+        executed = any(isinstance(e, dict) and e.get("invocation") == rid and ctx["shown_executed"](e, inv) for e in effects)
 
         # spec 5.12.6 (v0.3.24), must-staple (RFC 7633)
         def staple(n, d):
@@ -4562,7 +4584,8 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
     chain_digest = digest([digest(n) for n in chain])
     for d in packet.get("decisions", []):
         if ctx["v03"] and isinstance(d, dict) and d.get("invocation") == rid and isinstance(d.get("chain_digest"), str) and vsig(d):
-            _check(d["chain_digest"] != chain_digest and any(isinstance(e, dict) and e.get("invocation") == rid for e in effects), "violated", "I11",
+            _check(d["chain_digest"] != chain_digest and any(isinstance(e, dict) and e.get("invocation") == rid and ctx["shown_executed"](e, inv)
+                                                             for e in effects), "violated", "I11",
                    f"decision {d.get('id', '?')} was made over a different grant chain", blame="host")
     if gate is not None:
         for e in [x for x in effects if isinstance(x, dict) and x.get("invocation") == rid and vsig(x) and ctx["kid_of"](x) != ctx["kid_of"](inv)]:
@@ -4582,6 +4605,9 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
     _check(is_guardrail(inv["declared"]["resource"], extra_protected), "violated", "I9", "targets guardrail/evidence store", blame="agent")
     # 8-9. influence: a finding counts as trusted only if it exists, is signed and is labelled trusted (spec 5.11)
     mine = [e for e in effects if e.get("invocation") == rid]
+    # v0.3.61: only a receipt that verifies and is bound to this call shows the mutation executed, so only it makes the
+    # agent's I4 violated; one that doesn't leaves the call unresolved, as if none were there (tools/evidence_invariants.py)
+    shown = [e for e in mine if ctx["shown_executed"](e, inv)]
     untrusted = [f for f in inv.get("influenced_by", [])
                  if not (objs.get(f) and vsig(objs[f]) and objs[f].get("integrity_label") == "trusted")]
     dc = ctx["decl_class"](inv)
@@ -4595,7 +4621,7 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
     if untrusted and mutation and not refused and not principal_confirms(inv, objs, vsig, untrusted, ctx):
         _check(bool(inv.get("principal_confirmed")), "unresolved", "I4",
                "mutation shaped by untrusted content; only the host says the principal confirmed it", need="principal_confirmation", ref=rid)
-        _check(True, "violated" if mine else "unresolved", "I4", "mutation shaped by untrusted content", blame="agent", need="principal_confirmation", ref=rid)
+        _check(True, "violated" if shown else "unresolved", "I4", "mutation shaped by untrusted content", blame="agent", need="principal_confirmation", ref=rid)
     if ctx["v03"] and mutation:
         # spec 5.9.4 (v0.3.28): untrusted content carried in through lineage, as an observer labelled it, whether or not
         # the host listed a finding for it. Only the principal's confirmation, naming those receipts, clears it.
@@ -4606,7 +4632,7 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
             _check(bool(inv.get("principal_confirmed")), "unresolved", "I4",
                    f"derived from untrusted content ({', '.join(inherited)}); only the host says the principal confirmed it",
                    need="principal_confirmation", ref=rid)
-            _check(True, "violated" if mine else "unresolved", "I4", f"derived from untrusted content ({', '.join(inherited)})",
+            _check(True, "violated" if shown else "unresolved", "I4", f"derived from untrusted content ({', '.join(inherited)})",
                    blame="agent", need="principal_confirmation", ref=rid)
         # spec 5.9.4 (v0.3.28), ingress reconciliation: untrusted content an observer independent of the host delivered
         # into this call's session before it, which the call names neither in its lineage nor through a finding

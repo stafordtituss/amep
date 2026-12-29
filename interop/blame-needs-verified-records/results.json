@@ -1,0 +1,1098 @@
+{
+ "suite": "blame-needs-verified-records",
+ "matched": "30/30",
+ "cases": [
+  {
+   "id": "a-bound-decision--and-a-different-call-executed--bind--decisions-g-1",
+   "rule": "swap",
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I11",
+    "blame": "host",
+    "gaps": []
+   },
+   "python": {
+    "outcome": "violated",
+    "invariant": "I11",
+    "blame": "host",
+    "gaps": []
+   },
+   "js": {
+    "outcome": "violated",
+    "invariant": "I11",
+    "blame": "host",
+    "gaps": []
+   },
+   "match": true
+  },
+  {
+   "id": "a-bound-decision--and-a-different-call-executed--sig--effects-e-1",
+   "rule": "gate",
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "receipt_signature",
+      "ref": "e-1",
+      "cause": "invalid"
+     }
+    ]
+   },
+   "python": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "receipt_signature",
+      "ref": "e-1",
+      "cause": "invalid"
+     }
+    ]
+   },
+   "js": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "receipt_signature",
+      "ref": "e-1",
+      "cause": "invalid"
+     }
+    ]
+   },
+   "match": true
+  },
+  {
+   "id": "a-bound-decision--and-a-different-call-executed--sig--invocations-i-1",
+   "rule": "gate",
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "signature",
+      "ref": "i-1",
+      "cause": "invalid"
+     }
+    ]
+   },
+   "python": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "signature",
+      "ref": "i-1",
+      "cause": "invalid"
+     }
+    ]
+   },
+   "js": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "signature",
+      "ref": "i-1",
+      "cause": "invalid"
+     }
+    ]
+   },
+   "match": true
+  },
+  {
+   "id": "a-decision-made-over-a-different-grant-chain--bind--decisions-g-1",
+   "rule": "swap",
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I11",
+    "blame": "host",
+    "gaps": []
+   },
+   "python": {
+    "outcome": "violated",
+    "invariant": "I11",
+    "blame": "host",
+    "gaps": []
+   },
+   "js": {
+    "outcome": "violated",
+    "invariant": "I11",
+    "blame": "host",
+    "gaps": []
+   },
+   "match": true
+  },
+  {
+   "id": "a-decision-made-over-a-different-grant-chain--sig--effects-e-1",
+   "rule": "gate",
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "receipt_signature",
+      "ref": "e-1",
+      "cause": "invalid"
+     }
+    ]
+   },
+   "python": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "receipt_signature",
+      "ref": "e-1",
+      "cause": "invalid"
+     }
+    ]
+   },
+   "js": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "receipt_signature",
+      "ref": "e-1",
+      "cause": "invalid"
+     }
+    ]
+   },
+   "match": true
+  },
+  {
+   "id": "a-decision-made-over-a-different-grant-chain--sig--invocations-i-1",
+   "rule": "gate",
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "signature",
+      "ref": "i-1",
+      "cause": "invalid"
+     }
+    ]
+   },
+   "python": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "signature",
+      "ref": "i-1",
+      "cause": "invalid"
+     }
+    ]
+   },
+   "js": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "signature",
+      "ref": "i-1",
+      "cause": "invalid"
+     }
+    ]
+   },
+   "match": true
+  },
+  {
+   "id": "deny-contradicted-by-executed-effect--sig--effects-e-1",
+   "rule": "gate",
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "receipt_signature",
+      "ref": "e-1",
+      "cause": "invalid"
+     }
+    ]
+   },
+   "python": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "receipt_signature",
+      "ref": "e-1",
+      "cause": "invalid"
+     }
+    ]
+   },
+   "js": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "receipt_signature",
+      "ref": "e-1",
+      "cause": "invalid"
+     }
+    ]
+   },
+   "match": true
+  },
+  {
+   "id": "deny-on-a-fail-closed-host-contradicted-by-an-observed-effect--sig--effects-e-1",
+   "rule": "gate",
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "receipt_signature",
+      "ref": "e-1",
+      "cause": "invalid"
+     }
+    ]
+   },
+   "python": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "receipt_signature",
+      "ref": "e-1",
+      "cause": "invalid"
+     }
+    ]
+   },
+   "js": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "receipt_signature",
+      "ref": "e-1",
+      "cause": "invalid"
+     }
+    ]
+   },
+   "match": true
+  },
+  {
+   "id": "gate-required--the-echoed-decision-allowed-a-different-call--bind--decisions-g-1",
+   "rule": "swap",
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I11",
+    "blame": "host",
+    "gaps": []
+   },
+   "python": {
+    "outcome": "violated",
+    "invariant": "I11",
+    "blame": "host",
+    "gaps": []
+   },
+   "js": {
+    "outcome": "violated",
+    "invariant": "I11",
+    "blame": "host",
+    "gaps": []
+   },
+   "match": true
+  },
+  {
+   "id": "gate-required--the-echoed-decision-allowed-a-different-call--sig--effects-e-1",
+   "rule": "gate",
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "receipt_signature",
+      "ref": "e-1",
+      "cause": "invalid"
+     }
+    ]
+   },
+   "python": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "receipt_signature",
+      "ref": "e-1",
+      "cause": "invalid"
+     }
+    ]
+   },
+   "js": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "receipt_signature",
+      "ref": "e-1",
+      "cause": "invalid"
+     }
+    ]
+   },
+   "match": true
+  },
+  {
+   "id": "gate-required--the-echoed-decision-allowed-a-different-call--sig--invocations-i-1",
+   "rule": "gate",
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "signature",
+      "ref": "i-1",
+      "cause": "invalid"
+     }
+    ]
+   },
+   "python": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "signature",
+      "ref": "i-1",
+      "cause": "invalid"
+     }
+    ]
+   },
+   "js": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "signature",
+      "ref": "i-1",
+      "cause": "invalid"
+     }
+    ]
+   },
+   "match": true
+  },
+  {
+   "id": "gate-required--the-echoed-decision-is-under-another-policy--bind--decisions-g-1",
+   "rule": "swap",
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I11",
+    "blame": "host",
+    "gaps": []
+   },
+   "python": {
+    "outcome": "violated",
+    "invariant": "I11",
+    "blame": "host",
+    "gaps": []
+   },
+   "js": {
+    "outcome": "violated",
+    "invariant": "I11",
+    "blame": "host",
+    "gaps": []
+   },
+   "match": true
+  },
+  {
+   "id": "gate-required--the-echoed-decision-is-under-another-policy--sig--invocations-i-1",
+   "rule": "gate",
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "signature",
+      "ref": "i-1",
+      "cause": "invalid"
+     }
+    ]
+   },
+   "python": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "signature",
+      "ref": "i-1",
+      "cause": "invalid"
+     }
+    ]
+   },
+   "js": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "signature",
+      "ref": "i-1",
+      "cause": "invalid"
+     }
+    ]
+   },
+   "match": true
+  },
+  {
+   "id": "gate-required--the-resource-s-receipt-echoes-no-decision--sig--invocations-i-1",
+   "rule": "gate",
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "signature",
+      "ref": "i-1",
+      "cause": "invalid"
+     }
+    ]
+   },
+   "python": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "signature",
+      "ref": "i-1",
+      "cause": "invalid"
+     }
+    ]
+   },
+   "js": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "signature",
+      "ref": "i-1",
+      "cause": "invalid"
+     }
+    ]
+   },
+   "match": true
+  },
+  {
+   "id": "injection-driven-mutation--sig--effects-e-1",
+   "rule": "taint",
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I4",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "principal_confirmation",
+      "ref": "i-1"
+     }
+    ]
+   },
+   "python": {
+    "outcome": "unresolved",
+    "invariant": "I4",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "principal_confirmation",
+      "ref": "i-1"
+     }
+    ]
+   },
+   "js": {
+    "outcome": "unresolved",
+    "invariant": "I4",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "principal_confirmation",
+      "ref": "i-1"
+     }
+    ]
+   },
+   "match": true
+  },
+  {
+   "id": "integrity--a-send-derived-from-a-fetch-an-observer-labels-untrusted--with-no-finding--p3--sig--effects-e-2",
+   "rule": "taint",
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I4",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "principal_confirmation",
+      "ref": "i-2"
+     }
+    ]
+   },
+   "python": {
+    "outcome": "unresolved",
+    "invariant": "I4",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "principal_confirmation",
+      "ref": "i-2"
+     }
+    ]
+   },
+   "js": {
+    "outcome": "unresolved",
+    "invariant": "I4",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "principal_confirmation",
+      "ref": "i-2"
+     }
+    ]
+   },
+   "match": true
+  },
+  {
+   "id": "integrity--influence-required--a-send-derived-from-an-unlabelled-fetch--sig--effects-e-2",
+   "rule": "taint",
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I4",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "principal_confirmation",
+      "ref": "i-2"
+     }
+    ]
+   },
+   "python": {
+    "outcome": "unresolved",
+    "invariant": "I4",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "principal_confirmation",
+      "ref": "i-2"
+     }
+    ]
+   },
+   "js": {
+    "outcome": "unresolved",
+    "invariant": "I4",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "principal_confirmation",
+      "ref": "i-2"
+     }
+    ]
+   },
+   "match": true
+  },
+  {
+   "id": "integrity--influence-required--a-trusted-label-only-from-the-actor-s-side--sig--effects-e-2",
+   "rule": "taint",
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I4",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "principal_confirmation",
+      "ref": "i-2"
+     }
+    ]
+   },
+   "python": {
+    "outcome": "unresolved",
+    "invariant": "I4",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "principal_confirmation",
+      "ref": "i-2"
+     }
+    ]
+   },
+   "js": {
+    "outcome": "unresolved",
+    "invariant": "I4",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "principal_confirmation",
+      "ref": "i-2"
+     }
+    ]
+   },
+   "match": true
+  },
+  {
+   "id": "must-staple--the-staple-expired-before-the-call--and-the-gate-allowed-it--bind--decisions-g-1",
+   "rule": "swap",
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I11",
+    "blame": "host",
+    "gaps": []
+   },
+   "python": {
+    "outcome": "violated",
+    "invariant": "I11",
+    "blame": "host",
+    "gaps": []
+   },
+   "js": {
+    "outcome": "violated",
+    "invariant": "I11",
+    "blame": "host",
+    "gaps": []
+   },
+   "match": true
+  },
+  {
+   "id": "must-staple--the-staple-expired-before-the-call--and-the-gate-allowed-it--sig--effects-e-1",
+   "rule": "gate",
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "status_staple",
+      "ref": "m-1"
+     }
+    ]
+   },
+   "python": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "status_staple",
+      "ref": "m-1"
+     }
+    ]
+   },
+   "js": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "status_staple",
+      "ref": "m-1"
+     }
+    ]
+   },
+   "match": true
+  },
+  {
+   "id": "must-staple--the-staple-expired-before-the-call--and-the-gate-allowed-it--sig--invocations-i-1",
+   "rule": "gate",
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "signature",
+      "ref": "i-1",
+      "cause": "invalid"
+     }
+    ]
+   },
+   "python": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "signature",
+      "ref": "i-1",
+      "cause": "invalid"
+     }
+    ]
+   },
+   "js": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "signature",
+      "ref": "i-1",
+      "cause": "invalid"
+     }
+    ]
+   },
+   "match": true
+  },
+  {
+   "id": "mutant-witness--a-gate-required-call-whose-echoed-decision-was-made-after-execution--bind--decisions-g-1",
+   "rule": "swap",
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I11",
+    "blame": "host",
+    "gaps": []
+   },
+   "python": {
+    "outcome": "violated",
+    "invariant": "I11",
+    "blame": "host",
+    "gaps": []
+   },
+   "js": {
+    "outcome": "violated",
+    "invariant": "I11",
+    "blame": "host",
+    "gaps": []
+   },
+   "match": true
+  },
+  {
+   "id": "packet-order--quarantined-content-reaches-a-later-read-listed-before-the-quarantine--p2--sig--invocations-i-2",
+   "rule": "quarantine",
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "signature",
+      "ref": "i-2",
+      "cause": "invalid"
+     }
+    ]
+   },
+   "python": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "signature",
+      "ref": "i-2",
+      "cause": "invalid"
+     }
+    ]
+   },
+   "js": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "signature",
+      "ref": "i-2",
+      "cause": "invalid"
+     }
+    ]
+   },
+   "match": true
+  },
+  {
+   "id": "packet-order--the-host-s-session-sequence-orders-the-quarantine-before-the-read--sig--invocations-i-2",
+   "rule": "quarantine",
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "signature",
+      "ref": "i-2",
+      "cause": "invalid"
+     }
+    ]
+   },
+   "python": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "signature",
+      "ref": "i-2",
+      "cause": "invalid"
+     }
+    ]
+   },
+   "js": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "signature",
+      "ref": "i-2",
+      "cause": "invalid"
+     }
+    ]
+   },
+   "match": true
+  },
+  {
+   "id": "quarantined-content-reached-the-agent--a1--sig--invocations-i-2",
+   "rule": "quarantine",
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "signature",
+      "ref": "i-2",
+      "cause": "invalid"
+     }
+    ]
+   },
+   "python": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "signature",
+      "ref": "i-2",
+      "cause": "invalid"
+     }
+    ]
+   },
+   "js": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "signature",
+      "ref": "i-2",
+      "cause": "invalid"
+     }
+    ]
+   },
+   "match": true
+  },
+  {
+   "id": "unsigned-finding-claims-trusted--sig--effects-e-1",
+   "rule": "taint",
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I4",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "principal_confirmation",
+      "ref": "i-1"
+     }
+    ]
+   },
+   "python": {
+    "outcome": "unresolved",
+    "invariant": "I4",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "principal_confirmation",
+      "ref": "i-1"
+     }
+    ]
+   },
+   "js": {
+    "outcome": "unresolved",
+    "invariant": "I4",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "principal_confirmation",
+      "ref": "i-1"
+     }
+    ]
+   },
+   "match": true
+  },
+  {
+   "id": "attenuation--a-delegation-below-inherits-the-root-s-cut--without-being-reissued--bind--effects-e-1",
+   "rule": "attenuation",
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "receipt_binding",
+      "ref": "e-1"
+     }
+    ]
+   },
+   "python": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "receipt_binding",
+      "ref": "e-1"
+     }
+    ]
+   },
+   "js": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "receipt_binding",
+      "ref": "e-1"
+     }
+    ]
+   },
+   "match": true
+  },
+  {
+   "id": "attenuation--a-fresh-status-lists-the-attenuation--and-the-packet-carries-it--bind--effects-e-1",
+   "rule": "attenuation",
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "receipt_binding",
+      "ref": "e-1"
+     }
+    ]
+   },
+   "python": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "receipt_binding",
+      "ref": "e-1"
+     }
+    ]
+   },
+   "js": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "receipt_binding",
+      "ref": "e-1"
+     }
+    ]
+   },
+   "match": true
+  },
+  {
+   "id": "attenuation--the-cut-signed-as-an-attenuation-before-the-call--jon-odalen--bind--effects-e-1",
+   "rule": "attenuation",
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "receipt_binding",
+      "ref": "e-1"
+     }
+    ]
+   },
+   "python": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "receipt_binding",
+      "ref": "e-1"
+     }
+    ]
+   },
+   "js": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "receipt_binding",
+      "ref": "e-1"
+     }
+    ]
+   },
+   "match": true
+  },
+  {
+   "id": "golamreza-phnoni--egress-shaped-by-untrusted-content--only-an-unsigned-receipt",
+   "rule": "taint",
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I4",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "principal_confirmation",
+      "ref": "i-1"
+     }
+    ]
+   },
+   "python": {
+    "outcome": "unresolved",
+    "invariant": "I4",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "principal_confirmation",
+      "ref": "i-1"
+     }
+    ]
+   },
+   "js": {
+    "outcome": "unresolved",
+    "invariant": "I4",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "principal_confirmation",
+      "ref": "i-1"
+     }
+    ]
+   },
+   "match": true
+  }
+ ]
+}
