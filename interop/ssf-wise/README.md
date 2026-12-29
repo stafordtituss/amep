@@ -35,7 +35,7 @@ Every event carries `evidence_ref` ([openid/ssf-wise-profile#62](https://github.
 | 3. No receipt, and the revocation status missing | `unresolved` (I7) | none |
 | 4. A call under the same hop, before the revocation | `preserved` | none |
 
-4 of 4 matched the expected events on the first run. The verifier's and the authority's events in case 1 share a `txn`, so a Receiver sees one cause. WISE asks that of one Transmitter's SETs; using it across the two is this mapping's choice.
+4 of 4 matched the expected events on the first run. Each `evidence_ref` cites `records.jsonl` at `d1cfc55`, so its digest is over that commit's line, not today's: `records-d1cfc55.jsonl` holds those four lines unchanged, and `--check` confirms they are the lines in that file at that commit. Until 29 December `gen.py` hashed the current `records.jsonl` instead, so a regeneration after the suite grew would have written digests that don't match the file the link points to. The verifier's and the authority's events in case 1 share a `txn`, so a Receiver sees one cause. WISE asks that of one Transmitter's SETs; using it across the two is this mapping's choice.
 
 ```
 python3 -I interop/ssf-wise/gen.py            # write events/ and check
