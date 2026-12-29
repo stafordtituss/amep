@@ -4896,6 +4896,16 @@ def vectors():
         o["proof"]["sig"] = ("1" if o["proof"]["sig"][0] == "0" else "0") + o["proof"]["sig"][1:]
         V.append((name, expect, p, json.loads(json.dumps(st)) if st is not None else None))
         FACTS[name] = {"gaps": gaps}
+    # the same check after suite v0.3.53: an attenuation's receipt bound to another call (5.14 rule 2) shows no effect after the cut
+    for src in ("attenuation: a delegation below inherits the root's cut, without being reissued",
+                "attenuation: a fresh status lists the attenuation, and the packet carries it",
+                "attenuation: the cut signed as an attenuation before the call (Jon Odalen)"):
+        p, st = generated[src]
+        n = next(k for k, e in enumerate(p["effects"]) if e.get("id") == "e-1")
+        name = f"evidence check: {src}, with its receipt e-1 bound to another call"
+        V.append((name, ("unresolved", "I7"), patch_packet(p, [["set", ["effects", n, "invocation_digest"], "0" * 64]], keys),
+                  json.loads(json.dumps(st)) if st is not None else None))
+        FACTS[name] = {"gaps": [{"need": "receipt_binding", "ref": "e-1"}]}
     return keys, V
 
 

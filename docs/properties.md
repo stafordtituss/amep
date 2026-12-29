@@ -14,12 +14,12 @@ Notation: for a packet P and a signed record r in it, P − r is P without r, an
 
 **1a. No blame on an unverified or unbound record** (`blame-needs-verified-records`). For each result of P that blames a party, and each record r about its call, let P′ be P[r̃], or P with r bound to another call and signed again. If P′ still has that result, then P − r must have it too. A blame that stands in P′ but goes with P − r rested on r without r verifying, or without r being bound to the call.
 
-The property comes from giskard09 (Rama)'s reading of the I11 check of spec 5.14 rule 4 (cosai-oasis/ws4-secure-design-agentic-systems#410). Its first run also found the gate, untrusted-content and quarantine rules doing the same (`interop/blame-needs-verified-records`), and all of them are fixed. A decision bound to a different call body under the same id is exempt: that binding is the evidence of the swap spec 5.13.2 catches.
+The property comes from giskard09 (Rama)'s reading of the I11 check of spec 5.14 rule 4 (cosai-oasis/ws4-secure-design-agentic-systems#410). Its first runs also found the gate, untrusted-content, quarantine and attenuation rules doing the same (`interop/blame-needs-verified-records`), and all of them are fixed. Golamreza Phnoni (LastSignal) found the untrusted-content case independently, mapping his RA-03 traces: an egress call whose only receipt is unsigned read `violated`. A decision bound to a different call body under the same id is exempt: that binding is the evidence of the swap spec 5.13.2 catches.
 
 **1b. An unverified record decides nothing: removal monotonicity** (`unverified-decides-nothing`). For each record r of P, every result of P[r̃] equals the result for the same call in P − r, or is `unresolved`. Deleting a record that doesn't verify never turns a decided result into another decided one. It can only take away an `unresolved` that the bad record caused.
 
-Its first run lists 41 open findings:
-- 38 where a record of another call that doesn't verify still counts for this one, through lineage and taint, a quarantine's order, an approval's or an operation's use, or a hold released on a dispatch statement;
+Its first runs list 42 open findings:
+- 39 where a record of another call that doesn't verify still counts for this one, through lineage and taint, a quarantine's order, an approval's or an operation's use, or a hold released on a dispatch statement;
 - 3 where an approval the call cites that doesn't verify reads `violated`, while the same approval missing reads `unresolved`.
 
 ## 2. No blame shift (`no-blame-shift`)
@@ -38,7 +38,9 @@ Signatures and digests are over the canonical form of RFC 8785 (spec 12.2), so e
 - no whitespace;
 - indentation with CRLF line ends.
 
-Integer spellings such as `5.0` for `5` are not part of the property. Spec 12.1 bounds number literals but does not make them the same value, and AMEP refuses integer members that aren't integral, so `5.0` is different input, not a re-encoding. No findings.
+- every integer spelled `N.0`, and again `Ne0`, since RFC 8785 writes `5`, `5.0` and `5e0` alike (spec 12.1, v0.3.50; this uses the respelling of `tools/spelling_check.py`).
+
+No findings.
 
 ## 4. Order invariance (`order-invariance`)
 

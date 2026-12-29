@@ -3187,7 +3187,9 @@ def _attenuations_on(inv, chain, by_id, packet, effects, sts, vsig, counts, logg
     def pend(*a, **k):
         if ctx["pending_status"] is None:
             ctx["pending_status"] = Stop(*a, **k)
-    mine = [e for e in effects if isinstance(e, dict) and e.get("invocation") == inv.get("id") and vsig(e) and isinstance(e.get("executed"), dict)]
+    # v0.3.61: the call's effects are its receipts that verify and aren't bound to another call (tools/evidence_invariants.py)
+    mine = [e for e in effects if isinstance(e, dict) and e.get("invocation") == inv.get("id") and ctx["shown_executed"](e, inv)
+            and isinstance(e.get("executed"), dict)]
     call_amounts: dict = {}
     for e in mine:
         v = e["executed"].get("value")

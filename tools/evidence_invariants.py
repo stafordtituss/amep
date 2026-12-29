@@ -23,9 +23,8 @@ the corpus. docs/properties.md states them for citation. The first two together 
       invariant; it must not blame a third party for it.
   canonicalization-invariance
       Each packet is given as text in other encodings of the same signed canonical value (RFC 8785, spec 12.2): every
-      object's members in reverse order, no whitespace, and indented with CRLF line ends. Every result must be the same.
-      (Integer spellings such as 5.0 for 5 are not tried: spec 12.1 leaves number literals to the parser, and AMEP's
-      integer members are refused unless integral, so 5.0 is a different input, not a re-encoding.)
+      object's members in reverse order, no whitespace, indented with CRLF line ends, and every integer spelled N.0 and Ne0
+      (spec 12.1, v0.3.50, with tools/spelling_check.py's respelling). Every result must be the same.
   order-invariance
       Each packet's top-level arrays are shuffled with tools/permutation_check.py's seeded shuffles, and reversed, where the
       records have no order between them but the one spec 10.2.1 establishes from the signed evidence. Who is blamed, for
@@ -94,6 +93,9 @@ _APPROVAL_SCOPE = ("without the approval, the request itself is out of scope, so
 _STAPLE = ("without the status, the gate allowed the call without a valid staple, blamed on the host (5.12.6), where with it the "
            "status shows the grant revoked, blamed on the agent: likely right, to be confirmed")
 OPEN = {
+    # found after suites v0.3.53 and v0.3.54 merged in
+    ("unverified-decides-nothing", "vectors/must-reject/integer-spelling--a-session-position-spelled-with-a-decimal-point.json", "sig",
+     "invocations/i-1"): _OTHER_CALL,
     ("unverified-decides-nothing", "vectors/positive/approval-spent-at-dispatch--the-earlier-call-was-never-sent--and-the-retry-reuses-it.json", "sig", "call_statements/c-0"): _OTHER_CALL,
     ("unverified-decides-nothing", "vectors/positive/approval-spent-at-execution--the-earlier-call-was-not-executed--and-the-retry-reuses-it.json", "sig", "call_statements/c-0"): _OTHER_CALL,
     ("unverified-decides-nothing", "vectors/positive/derived-data-sent-to-an-allowed-recipient.json", "sig", "invocations/i-1"): _OTHER_CALL,
@@ -256,10 +258,26 @@ def _reversed_members(x):
     return x
 
 
+_SPELLING: list = []
+
+
+def _spelling():
+    if not _SPELLING:
+        spec = _util.spec_from_file_location("spelling_check", os.path.join(ROOT, "tools", "spelling_check.py"))
+        mod = _util.module_from_spec(spec)
+        sys.path.insert(0, os.path.join(ROOT, "tools"))
+        spec.loader.exec_module(mod)
+        _SPELLING.append(mod)
+    return _SPELLING[0]
+
+
 def canonicalization_invariance(v, keys, base):
     texts = {"reversed-members": json.dumps(_reversed_members(v["packet"]), ensure_ascii=False),
              "compact": json.dumps(v["packet"], separators=(",", ":"), ensure_ascii=False),
              "indented-crlf": json.dumps(v["packet"], indent=3, ensure_ascii=True).replace("\n", "\r\n")}
+    compact = texts["compact"]
+    for form in ("N.0", "Ne0"):
+        texts[f"integers-{form}"] = _spelling().respell(compact, form)
     for name, text in texts.items():
         def judge(ev):
             if by_id(ev["changed"]) != by_id(base):

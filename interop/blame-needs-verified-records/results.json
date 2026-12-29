@@ -1,6 +1,6 @@
 {
  "suite": "blame-needs-verified-records",
- "matched": "26/26",
+ "matched": "30/30",
  "cases": [
   {
    "id": "a-bound-decision--and-a-different-call-executed--bind--decisions-g-1",
@@ -906,6 +906,158 @@
   },
   {
    "id": "unsigned-finding-claims-trusted--sig--effects-e-1",
+   "rule": "taint",
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I4",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "principal_confirmation",
+      "ref": "i-1"
+     }
+    ]
+   },
+   "python": {
+    "outcome": "unresolved",
+    "invariant": "I4",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "principal_confirmation",
+      "ref": "i-1"
+     }
+    ]
+   },
+   "js": {
+    "outcome": "unresolved",
+    "invariant": "I4",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "principal_confirmation",
+      "ref": "i-1"
+     }
+    ]
+   },
+   "match": true
+  },
+  {
+   "id": "attenuation--a-delegation-below-inherits-the-root-s-cut--without-being-reissued--bind--effects-e-1",
+   "rule": "attenuation",
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "receipt_binding",
+      "ref": "e-1"
+     }
+    ]
+   },
+   "python": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "receipt_binding",
+      "ref": "e-1"
+     }
+    ]
+   },
+   "js": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "receipt_binding",
+      "ref": "e-1"
+     }
+    ]
+   },
+   "match": true
+  },
+  {
+   "id": "attenuation--a-fresh-status-lists-the-attenuation--and-the-packet-carries-it--bind--effects-e-1",
+   "rule": "attenuation",
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "receipt_binding",
+      "ref": "e-1"
+     }
+    ]
+   },
+   "python": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "receipt_binding",
+      "ref": "e-1"
+     }
+    ]
+   },
+   "js": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "receipt_binding",
+      "ref": "e-1"
+     }
+    ]
+   },
+   "match": true
+  },
+  {
+   "id": "attenuation--the-cut-signed-as-an-attenuation-before-the-call--jon-odalen--bind--effects-e-1",
+   "rule": "attenuation",
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "receipt_binding",
+      "ref": "e-1"
+     }
+    ]
+   },
+   "python": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "receipt_binding",
+      "ref": "e-1"
+     }
+    ]
+   },
+   "js": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "receipt_binding",
+      "ref": "e-1"
+     }
+    ]
+   },
+   "match": true
+  },
+  {
+   "id": "golamreza-phnoni--egress-shaped-by-untrusted-content--only-an-unsigned-receipt",
    "rule": "taint",
    "expected": {
     "outcome": "unresolved",

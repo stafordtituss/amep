@@ -2667,7 +2667,8 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
     const attsCount = [], attCall = new Map();
     if (v03) {
       const pend = (...a) => { if (pendingStatus === null) pendingStatus = new Stop(...a); };
-      const mine = effects.filter(e => isObj(e) && e.invocation === inv.id && verify(e) && isObj(e.executed));
+      // v0.3.61: the call's effects are its receipts that verify and aren't bound to another call (tools/evidence_invariants.py)
+      const mine = effects.filter(e => isObj(e) && e.invocation === inv.id && shownExecuted(e, inv) && isObj(e.executed));
       for (const e of mine) {
         const v = e.executed.value;
         if (isObj(v) && typeof v.unit === "string") {
