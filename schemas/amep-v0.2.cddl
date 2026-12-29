@@ -558,6 +558,7 @@ enforcement = {
 ; ---------------- key set (spec 12.4, 12.5) ----------------
 keyset = { * tstr => key-entry / group-entry }
 lifecycle-signers = tstr / [* tstr]                   ; keys or groups (spec 5.12.5, v0.3.23)
+status-max-age = { ? actions: [+ tstr .size (1..10000)], ? effect: effect-class, max_age: number }   ; spec 5.12.15 (v0.3.58): a whole number of seconds, which the verifier checks
 group-entry = {                                       ; spec 12.5.2 (v0.3.23): a body of keys with a threshold
   kid: tstr
   roles: [+ ("issuer" / "host" / "observer" / "approver" / "agent" / "log" / "witness" / "timestamp" / "beacon" / "forwarder" / "binder" / "policy" / "reviewer" / "redactor")]
@@ -580,7 +581,7 @@ key-entry = {
   ? revoked_at: amep-time            ; spec 12.4: signs nothing from this instant (v0.3.22)
   ? suspect_from: amep-time          ; spec 12.4.1: the earliest time a compromise may have begun (v0.3.28)
   ? retirement: { ? grants: [* hex-digest], ? records: [* hex-digest] }   ; spec 12.4.1: grants (v0.3.22) and other records (v0.3.28) signed before the end
-  ? lifecycle: { by: lifecycle-signers }     ; spec 5.12.5: who may revoke or vouch for grants this key signs (v0.3.23)
+  ? lifecycle: { ? by: lifecycle-signers, ? status_max_age: [+ status-max-age] }   ; spec 5.12.5: who may revoke or vouch for grants this key signs (v0.3.23); 5.12.15: the relying party's bound on a status's age (v0.3.58)
   ? log: { id: tstr, ? witnesses: [* tstr], ? quorum: uint }   ; spec 5.12.7: for a log key (v0.3.24)
   ? issuance_policy: hex-digest      ; spec 5.4.1: the policy governing root mandates this key signs (v0.3.51)
   ? accuracy: number                 ; spec 5.12.8: for a beacon key, seconds either side of a round's t (v0.3.25); for a timestamp key, the accuracy of a timestamp that states none (v0.3.49)

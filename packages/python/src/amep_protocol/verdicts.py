@@ -37,6 +37,8 @@ def _result(r) -> dict:
         out["with_notice"] = True
     if r.blame_ref:   # spec 5.14.1 (v0.3.32)
         out["blame_ref"] = list(r.blame_ref)
+    if r.reliance:   # spec 5.12.15 (v0.3.58)
+        out["reliance"] = dict(r.reliance)
     if r.contradiction:   # spec 5.9.5 (v0.3.61): the records the blame rests on, so the record carries its own proof
         out["contradiction"] = json.loads(json.dumps(r.contradiction))
     return out

@@ -1717,5 +1717,83 @@
   ],
   "clock_skew": 0,
   "operator": "op:other.example"
+ },
+ "supplier-status-bound": {
+  "kid": "supplier-status-bound",
+  "alg": "Ed25519",
+  "x": "3499665a9fb6a51cb06487a43b34db32c3cd8ed48716e457e200563ff6eba6b1",
+  "roles": [
+   "issuer"
+  ],
+  "lifecycle": {
+   "status_max_age": [
+    {
+     "actions": [
+      "invoice.*"
+     ],
+     "max_age": 3600
+    },
+    {
+     "actions": [
+      "payment.*"
+     ],
+     "effect": "financial",
+     "max_age": 300
+    }
+   ]
+  }
+ },
+ "supplier-status-bound-op": {
+  "kid": "supplier-status-bound-op",
+  "alg": "Ed25519",
+  "x": "5006b4e0429c6b230fd4ab3646184d901bafbcee191524a2973aa77010d81be6",
+  "roles": [
+   "issuer"
+  ],
+  "operator": "op:supplier.example",
+  "lifecycle": {
+   "status_max_age": [
+    {
+     "actions": [
+      "invoice.*"
+     ],
+     "max_age": 3600
+    },
+    {
+     "actions": [
+      "payment.*"
+     ],
+     "effect": "financial",
+     "max_age": 300
+    }
+   ]
+  }
+ },
+ "payer-bank-op": {
+  "kid": "payer-bank-op",
+  "alg": "Ed25519",
+  "x": "f6a1c94b2010589fc96192189022377a5c9f26bf5bc76a50cdb8cc0847fa08d4",
+  "roles": [
+   "observer"
+  ],
+  "operator": "op:payer-bank.example"
+ },
+ "supplier-status-bound-malformed": {
+  "kid": "supplier-status-bound-malformed",
+  "alg": "Ed25519",
+  "x": "0e19c1ef354686b00da3cc8d526996ed343523d85d38f0d4e80f5837fe2f3363",
+  "roles": [
+   "issuer"
+  ],
+  "lifecycle": {
+   "status_max_age": [
+    {
+     "actions": [
+      "payment.*"
+     ],
+     "max_age": 300.5
+    }
+   ]
+  }
  }
 }

@@ -461,7 +461,12 @@ schemas["keyset"] = {
                                  "additionalProperties": False, "required": ["members", "threshold"],
                                  "properties": {"members": {"type": "array", "minItems": 1, "items": {"type": "string"}}, "threshold": {"type": "integer", "minimum": 1}}},
                        "lifecycle": {"description": "The relying party's choice of who may revoke or vouch for grants this key signs (spec 5.12.5, v0.3.23).", "type": "object",
-                                     "additionalProperties": False, "required": ["by"], "properties": {"by": {"description": "Keys or groups with standing to revoke or to vouch for this grant (spec 5.12.5, v0.3.23).", "oneOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}]}}},
+                                     "additionalProperties": False, "minProperties": 1, "properties": {"by": {"description": "Keys or groups with standing to revoke or to vouch for this grant (spec 5.12.5, v0.3.23).", "oneOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}]},
+                                                    "status_max_age": {"description": "The relying party's bound on the age of the status an action under grants this key signs rests on, per action; the smallest matching max_age applies (spec 5.12.15, v0.3.58).",
+                                                                       "type": "array", "minItems": 1, "items": {"type": "object", "additionalProperties": False, "required": ["max_age"],
+                                                                       "properties": {"actions": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+                                                                                      "effect": {"type": "string", "enum": ["read", "write_local", "write_shared", "external_send", "destructive", "financial"]},
+                                                                                      "max_age": {"type": "number", "minimum": 0, "description": "Seconds, a whole number from 0 to 3155760000; the verifier refuses any other (spec 5.12.15)."}}}}}},
                        "standing": {"description": "Grants this key signs count only with a standing status from by, dated at or after since (spec 5.12.4, v0.3.23).", "type": "object",
                                     "additionalProperties": False, "required": ["required"],
                                     "properties": {"required": {"type": "boolean"}, "by": {"description": "Keys or groups with standing to revoke or to vouch for this grant (spec 5.12.5, v0.3.23).", "oneOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}]}, "since": {"$ref": C + "time"}}}}}}
