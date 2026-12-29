@@ -3176,7 +3176,6 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
     for (const e of mine)
       check(!verify(e), "unresolved", "I7", "effect receipt unsigned or signer lacks the role", { need: "receipt_signature", ref: showId(e.id), cause: firstCause([e]) });
     for (const e of mine) {
-      check(!verify(e), "unresolved", "I7", "effect receipt unsigned or signer lacks the role", { need: "receipt_signature", ref: showId(e.id), cause: firstCause([e]) });
       // spec 10.2 step 11 (v0.3.40): the executed body's form, right after the signature, before anything judges or counts it
       const badReceipt = receiptProblem(e);
       check(badReceipt !== null, "unresolved", "I7", `receipt ${showId(e.id)}: ${badReceipt}`, { need: "well_formed_evidence", ref: showId(e.id) });

@@ -4628,8 +4628,6 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
         _check(not vsig(e), "unresolved", "I7", "effect receipt unsigned or signer lacks the role", need="receipt_signature", ref=show_id(e.get("id")),
                cause=first_cause([e]))
     for e in mine:
-        _check(not vsig(e), "unresolved", "I7", "effect receipt unsigned or signer lacks the role", need="receipt_signature", ref=show_id(e.get("id")),
-               cause=first_cause([e]))
         # spec 10.2 step 11 (v0.3.40): the executed body's form, right after the signature, before anything judges or counts it
         bad = receipt_problem(e)
         _check(bad is not None, "unresolved", "I7", f"receipt {show_id(e.get('id'))}: {bad}", need="well_formed_evidence", ref=show_id(e.get("id")))
