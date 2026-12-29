@@ -24,7 +24,7 @@ The check #294 added found the class of fault giskard09 (Rama) reported in spec 
   - 42 where a record that doesn't verify still decides something, mostly a record of another call;
   - 9 where removing another party's record moves the blame, mostly spec 5.7's fallback blaming the agent.
 - **`CONTRIBUTING.md`.** Every new rule must pass them.
-- **Suite v0.3.61:** 1080 core vectors (258 positive, 822 must-reject), 25 new.
+- **Suite v0.3.61:** 1092 core vectors (261 positive, 831 must-reject), 25 new.
 - **Thanks** to giskard09 (Rama), whose report the check grew from, and to Golamreza Phnoni (LastSignal), whose traces showed the untrusted-content case.
 
 ## A contradiction needs both records verified as one service's, and carries its proof (suite v0.3.60, unreleased)
@@ -37,6 +37,15 @@ From giskard09 (Rama) on CoSAI WS4's verifiable delegation evidence RFC (cosai-o
 - **`tools/blame_needs_signature.py`, in CI.** For every blamed result of the three suites, it alters each signature of a record about the call, and binds each to another call, in both verifiers, and fails where the blame survives but goes when the record is removed. On `main` it finds the 5.14 cases. Its first run also lists 26 cases in three other rules, kept open in the tool rather than fixed here: gate decisions (5.13.2), which blame the host on a receipt or a call that doesn't verify; untrusted content (10.1 rule 9), `violated` where any receipt names the call; and quarantine (5.13), judged before the call's own signature. A new case fails the check.
 - **Suite v0.3.60:** 1017 core vectors (250 positive, 767 must-reject), 8 new. No existing vector changes outcome, invariant, blame, gap or reason; checked on every packet of the suites and the interop folders against `main`'s core.
 - **Thanks** to giskard09 (Rama), for reading the code closely enough to find it, and to Daniel Carredano, whose reader and check 5 on #256 set the reading.
+
+## Suspension and epochs (suite v0.3.57, unreleased)
+
+From mapping nmatt1's OSSF January corpus (paymnts-trail-head-conformance), row `jan27-unseen-suspension`: statuses at 09:00 and 09:45 both said "not revoked", with a suspension and a reinstatement between them that changed the grant's epoch, and AMEP read the action `preserved`. Thanks to nmatt1. The expected results were committed first, in `interop/suspension-epochs`. Built on suite v0.3.54 (verifier-correctness-core). Proposed as v0.3.51, which main has since used.
+
+- **Spec 5.12.14 (new).** A status may carry `state` (`active`, `suspended`, `revoked`), `epoch` and `since`. A suspension takes authority away from its `since` until a later active status, with the clocks of 5.12.2: `violated` (I6), not terminal. An approval may carry the `epoch` it was given in; a status in a higher epoch, begun before the call, means it no longer covers the call: `violated` (I8), agent, or `unresolved` (I8), need `ordering`, where that order isn't established. `epoch_bound: true` in claims requires an epoch on approvals (`unresolved` (I7), need `epoch`), and fails closed in older verifiers. One signer's statuses whose epoch goes back are a signed contradiction: `violated` (I7), blamed on `issuer`, the blame value v0.3.51 added, which now also names a status signer.
+- **Both packages and both reference verifiers.** Schemas and CDDL gain the new members.
+- **Suite v0.3.57:** 1059 core vectors (259 positive, 800 must-reject) with the v0.3.53 attenuation vectors merged in, 12 new (`suspension--*`, `epochs--*`), one of them deliberately schema-invalid (98 now). **No existing vector changes outcome, invariant, blame, gap or reason.**
+- **Regenerated:** Appendix B, the site, the browser page, the MCP bundle, and `interop/verdict-record/`.
 
 ## Narrowing a live grant without reissuing it (suite v0.3.53, unreleased)
 

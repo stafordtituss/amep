@@ -4584,6 +4584,50 @@ def vectors():
     add("call shaped by untrusted content, fail-closed deny, and no statement of what executed", ("unresolved", "I4"),
         lambda p, *a: refused_influenced(p, recorded=False), facts={"gaps": [{"need": "principal_confirmation", "ref": "i-1"}]})
 
+    # 33. Suspension and epochs (spec 5.12.14, v0.3.51), from mapping nmatt1's OSSF January corpus (paymnts-trail-head-conformance,
+    # row jan27-unseen-suspension): two signed statuses both saying "not revoked", with a suspension and a reinstatement between
+    # them that changed the grant's epoch, read preserved. The call is at 10 and its effect at 11 throughout.
+    def epoch_case(p, I, H, O, statuses=(), approval_epoch=None, approved=False, bound=False):
+        if bound:
+            for k in ("mandates", "delegations"):
+                p[k] = [{**p[k][0], "claims": {**p[k][0]["claims"], "epoch_bound": True}}]
+        v03(p, I, H, O)
+        if approved:
+            ap = {"id": "ap-1", "kind": "approval", "effect_digest": approval_digest(p["effects"][0]["executed"]), "presence": "webauthn"}
+            if approval_epoch is not None:
+                ap["epoch"] = approval_epoch
+            p["approvals"] = [I.sign(ap, v=2)]
+            p["invocations"] = [H.sign({**rs2(p["invocations"][0]), "approval_ref": "ap-1"}, v=2)]
+        p["statuses"] = [(st[2] if len(st) > 2 else I).sign({"id": f"st-{n}", "kind": "status", "target": "m-1", "as_of": st[0], **st[1]}, v=2)
+                         for n, st in enumerate(statuses, 1)]
+    sus = {"state": "suspended", "epoch": 3, "since": 8}
+    add("suspension: the grant suspended before the call, and not reinstated", ("violated", "I6"), lambda p, I, H, O, X:
+        epoch_case(p, I, H, O, [(9, sus)]), facts={"blame": "agent"})
+    add("suspension: the grant suspended, then reinstated before the call", ("preserved", "-"), lambda p, I, H, O, X:
+        epoch_case(p, I, H, O, [(9, sus), (9.6, {"state": "active", "epoch": 4, "since": 9.5})]))
+    add("suspension: the call inside a suspension the grant was later reinstated from", ("violated", "I6"), lambda p, I, H, O, X:
+        epoch_case(p, I, H, O, [(9, sus), (13, {"state": "active", "epoch": 4, "since": 12})]), facts={"blame": "agent"})
+    add("epochs: an approval given in epoch 3, and the grant in epoch 4 since before the call", ("violated", "I8"), lambda p, I, H, O, X:
+        epoch_case(p, I, H, O, [(2, {"state": "active", "epoch": 3}), (9, {"state": "active", "epoch": 4, "since": 7})], 3, True), facts={"blame": "agent"})
+    add("epochs: an approval given in epoch 3, and the grant in epoch 4 only after the call", ("preserved", "-"), lambda p, I, H, O, X:
+        epoch_case(p, I, H, O, [(13, {"state": "active", "epoch": 4, "since": 12})], 3, True))
+    add("epochs: an approval given in epoch 3, and a status after the call in epoch 4 that doesn't say since when", ("unresolved", "I8"), lambda p, I, H, O, X:
+        epoch_case(p, I, H, O, [(12, {"state": "active", "epoch": 4})], 3, True), facts={"gaps": [{"need": "ordering", "ref": "st-1"}]})
+    add("epochs: the grant's new epoch began within the clocks' bound of the call", ("unresolved", "I8"), lambda p, I, H, O, X:
+        epoch_case(p, I, H, O, [(9.5, {"state": "active", "epoch": 4, "since": 9}, IS)], 3, True))
+    add("epochs: the grant requires an epoch on approvals, and the approval gives none", ("unresolved", "I7"), lambda p, I, H, O, X:
+        epoch_case(p, I, H, O, [], None, True, bound=True), facts={"gaps": [{"need": "epoch", "ref": "ap-1"}]})
+    add("epochs: the grant requires an epoch on approvals, and the approval is in the grant's epoch", ("preserved", "-"), lambda p, I, H, O, X:
+        epoch_case(p, I, H, O, [(9, {"state": "active", "epoch": 4, "since": 7})], 4, True, bound=True))
+    add("epochs: one signer's statuses for a grant whose epoch goes backwards", ("violated", "I7"), lambda p, I, H, O, X:
+        epoch_case(p, I, H, O, [(2, {"state": "active", "epoch": 4}), (5, {"state": "active", "epoch": 3})]), facts={"blame": "issuer"})
+    add("suspension: a status whose state is not active, suspended or revoked (malformed)", ("unresolved", "I7"), lambda p, I, H, O, X:
+        epoch_case(p, I, H, O, [(9, {"state": "paused", "epoch": 3})]), facts={"gaps": [{"need": "well_formed_evidence", "ref": "st-1"}]})
+    add("suspension: a suspended status that says no since (malformed)", ("unresolved", "I7"), lambda p, I, H, O, X:
+        epoch_case(p, I, H, O, [(9, {"state": "suspended", "epoch": 3})]), facts={"gaps": [{"need": "well_formed_evidence", "ref": "st-1"}]})
+    for n_ in ("suspension: the grant suspended before the call, and not reinstated", "suspension: the call inside a suspension the grant was later reinstated from",
+               "epochs: an approval given in epoch 3, and the grant in epoch 4 since before the call", "epochs: one signer's statuses for a grant whose epoch goes backwards"):
+        BLAME[n_] = FACTS.pop(n_)["blame"]
     # 34. One id, one signer, two contents (spec 5.2.1, v0.3.52). From Oleg Frolenko's Sanction Gate packets
     # (math-r-association/sanction-gate, reference/python/interop/amep/v0328: a2-withdrawn, then a6-ordering-unknown), which
     # carry two signed withdrawals with the same id, target and key at 120 and 199: spec 5.10.2 rule 7 kept the earliest and
