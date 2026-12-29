@@ -981,7 +981,14 @@ const allUnresolved = (pk, reason) => {
 // the organisation followed its own signed rule. Kept apart from the rest of the evaluation.
 const POLICY_MEMBERS = new Set(["id", "kind", "controller", "reviewers", "rules", "maxima", "proof"]);
 const POLICY_RULE_TRIGGERS = ["budget_above", "limit_above", "actions", "resources"];
-const POLICY_RULE_MEMBERS = new Set([...POLICY_RULE_TRIGGERS, "reviews", "rationale"]);
+const POLICY_RULE_MEMBERS = new Set([...POLICY_RULE_TRIGGERS, "reviews", "rationale", "requires"]);   // requires: v0.3.56
+// spec 5.4.1 (v0.3.56): whether reviewers (controller -> the kinds it cleared) can fill every slot of requires, one per slot
+const typedSlotsMet = (requires, reviewers) => {
+  const slots = requires.flatMap(r => Array(r.count).fill(r.kind));
+  const ents = [...reviewers.entries()];
+  const fill = (k, used) => k === slots.length || ents.some(([c, kinds]) => !used.has(c) && kinds.has(slots[k]) && fill(k + 1, new Set([...used, c])));
+  return slots.length <= ents.length && fill(0, new Set());
+};
 const isPlain = x => x !== null && typeof x === "object" && !Array.isArray(x);
 const policyUnitAmount = x => {
   if (!(isPlain(x) && Object.keys(x).length === 2 && "unit" in x && "amount" in x && typeof x.unit === "string" && UNIT.test(x.unit))) return false;
@@ -1002,7 +1009,10 @@ export function issuancePolicyProblem(pol) {
     if (!POLICY_RULE_TRIGGERS.some(k => k in r)) return `rule ${i}: names no condition`;
     if ("reviews" in r && !(unsignedInteger(r.reviews) && r.reviews >= 1)) return `rule ${i}: reviews must be a whole number of at least 1`;
     if ("rationale" in r && r.rationale !== true) return `rule ${i}: rationale must be true where given`;
-    if (!("reviews" in r) && !("rationale" in r)) return `rule ${i}: requires nothing`;
+    if ("requires" in r && !(Array.isArray(r.requires) && r.requires.length && r.requires.every(q =>
+      isPlain(q) && Object.keys(q).length === 2 && "kind" in q && "count" in q && typeof q.kind === "string" && q.kind && unsignedInteger(q.count) && q.count >= 1)))
+      return `rule ${i}: requires must be a non-empty list of {kind, count}, each count at least 1`;
+    if (!("reviews" in r) && !("rationale" in r) && !("requires" in r)) return `rule ${i}: requires nothing`;
     if ("budget_above" in r && !unsignedInteger(r.budget_above)) return `rule ${i}: budget_above must be an unsigned integer`;
     if ("limit_above" in r && !policyUnitAmount(r.limit_above)) return `rule ${i}: limit_above must be {unit, amount}`;
     for (const k of ["actions", "resources"])
@@ -2160,20 +2170,39 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
       throw new Stop("unresolved", "I7", `${mid}: reviewed_by must be a list of review digests`, { need: "well_formed_evidence", ref: mid });
     const signerCtl = controllerOf(root), signerKid = kidOf(root);
     const carried = new Map((Array.isArray(pk.reviews) ? pk.reviews : []).filter(isPlain).map(r => [digest(r), r]));
-    const counted = []; let open = 0;
+    const counted = [], typed = new Map(); let open = 0;
     for (const d of cited) {
       const r = carried.get(d);
       if (r === undefined || !verify(r)) { open++; continue; }
       const ctl = controllerOf(r);
       if (r.kind === "review" && r.mandate_digest === reviewedDigest(root) && r.policy === bound && pol.reviewers.includes(ctl)
           && ctl !== signerCtl && ctl !== (root.issuer ?? null) && kidOf(r) !== signerKid)
+      {
         counted.push([ctl, typeof r.rationale_digest === "string" && HEX64.test(r.rationale_digest)]);
+        // spec 5.4.1 (v0.3.56): a review's decision, and the kind it clears where its key is entitled to that kind
+        const dec = "decision" in r ? r.decision : "approved";
+        if (dec !== "approved" && dec !== "denied") return gap("review", `review ${showId(r.id)}: decision must be approved or denied`);
+        check(dec === "denied", "violated", "I1", `${mid}: issued although review ${showId(r.id)} by ${ctl} denied it`, { blame: "issuer" });
+        const kk = keyOfObj(r) ?? {};
+        const entitled = Array.isArray(kk.review_kinds) ? kk.review_kinds : [];
+        if (typeof r.review_kind === "string" && entitled.includes(r.review_kind)) {
+          if (!typed.has(ctl)) typed.set(ctl, new Set());
+          typed.get(ctl).add(r.review_kind);
+        }
+      }
     }
     const distinct = new Set(counted.map(([c]) => c)).size;
     for (const [i, rule] of pol.rules.entries()) {
       if (!policyRuleApplies(rule, claims, v03)) continue;
       const n = rule.reviews ?? 0;
-      if (distinct >= n && (!rule.rationale || counted.some(([, rat]) => rat))) continue;
+      const ok = distinct >= n && (!rule.rationale || counted.some(([, rat]) => rat));
+      if (ok && "requires" in rule && !typedSlotsMet(rule.requires, typed)) {
+        if (open) return gap("review", `${pol.id} rule ${i} needs typed reviews the packet doesn't show verified, and the mandate cites ${open} it doesn't carry or that don't verify`);
+        const short = rule.requires.filter(q => [...typed.values()].filter(ks => ks.has(q.kind)).length < q.count).map(q => q.kind);
+        check(true, "violated", "I1", `${mid}: issued against ${pol.id} rule ${i}, without the clearance of `
+          + (short.length ? short.join(", ") : "every kind it requires, each from its own reviewer"), { blame: "issuer" });
+      }
+      if (ok) continue;
       if (open) return gap("review", `${pol.id} rule ${i} needs reviews the packet doesn't show verified, and the mandate cites ${open} it doesn't carry or that don't verify`);
       check(true, "violated", "I1", `${mid}: issued against ${pol.id} rule ${i}, which requires ${n} review(s) by distinct reviewers it names`
         + (rule.rationale ? " and a rationale" : "") + `; the mandate cites ${distinct} that count`, { blame: "issuer" });

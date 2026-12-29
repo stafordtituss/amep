@@ -78,6 +78,29 @@
      },
      "rationale": {
       "const": true
+     },
+     "requires": {
+      "description": "Reviews by kind, each from a reviewer whose key carries that kind (v0.3.56).",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "kind",
+        "count"
+       ],
+       "properties": {
+        "kind": {
+         "type": "string",
+         "minLength": 1
+        },
+        "count": {
+         "type": "integer",
+         "minimum": 1
+        }
+       }
+      }
      }
     }
    }

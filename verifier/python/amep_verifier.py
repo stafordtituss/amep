@@ -4738,6 +4738,71 @@ def vectors():
     add("approval args bound: a grant that doesn't ask for it, and an approval without args_digest", ("preserved", "-"), lambda p, *a:
         x_case(p, member=None, approved=None, sent=S_EDITED))
 
+    # 37. Typed reviews (spec 5.4.1, v0.3.56). From Parviz Shariff's (ARF) procurement case on the W3C public-agent-identity
+    # list, with Michael Barbosa (DEUSPROOF) on the case design: a purchase needs clearances of distinct kinds (finance,
+    # legal, information security), each from its own role. P counted N reviews of role reviewer. Now a rule may require
+    # reviews by kind, each satisfied only by a review of that kind from a key whose key-set entry carries that kind, one
+    # reviewer per clearance; and a cited review recorded as denied is a breach even if the others approve.
+    PTI = Signer("t-issuer-acme", ["issuer"])                   # binds the typed policy
+    PTM = Signer("t-issuer-acme-malformed", ["issuer"])         # binds a typed policy whose requirement counts nothing
+    T_POLICY = {"id": "pol-t", "kind": "issuance_policy", "controller": "org:acme",
+                "reviewers": ["person:frank", "person:fay", "person:lena", "person:sam", "person:xavier", "person:nina"],
+                "rules": [{"budget_above": 150, "requires": [{"kind": "finance", "count": 1}, {"kind": "legal", "count": 1},
+                                                              {"kind": "infosec", "count": 1}]}]}
+    pol_t = PPOL.sign(T_POLICY, v=2)
+    pol_t_bad = PPOL.sign({**T_POLICY, "rules": [{"budget_above": 150, "requires": [{"kind": "finance", "count": 0}]}]}, v=2)
+    keys[PTI.kid] = {**PTI.public(), "controller": "org:acme", "operator": "op:acme.example", "clock_skew": 0, "issuance_policy": digest(pol_t)}
+    keys[PTM.kid] = {**PTM.public(), "controller": "org:acme", "operator": "op:acme.example", "clock_skew": 0, "issuance_policy": digest(pol_t_bad)}
+    TRF, TRY = Signer("t-reviewer-frank-finance", ["reviewer"]), Signer("t-reviewer-fay-finance", ["reviewer"])
+    TRL, TRS = Signer("t-reviewer-lena-legal", ["reviewer"]), Signer("t-reviewer-sam-infosec", ["reviewer"])
+    TRX, TRN = Signer("t-reviewer-xavier-finance-legal", ["reviewer"]), Signer("t-reviewer-nina-untyped", ["reviewer"])
+    for s_, who, kinds in ((TRF, "person:frank", ["finance"]), (TRY, "person:fay", ["finance"]), (TRL, "person:lena", ["legal"]),
+                           (TRS, "person:sam", ["infosec"]), (TRX, "person:xavier", ["finance", "legal"]), (TRN, "person:nina", None)):
+        keys[s_.kid] = {**s_.public(), "controller": who, "operator": "op:acme.example", "clock_skew": 0,
+                        **({"review_kinds": kinds} if kinds else {})}
+
+    def t_case(p, reviews, signer=PTI, policy=pol_t):
+        """reviews: (review id, reviewer key, kind or None, decision or None), each cited in the mandate's reviewed_by."""
+        claims = {"actions": ["invoice.pay"], "resources": ["vendor:*"], "ceiling": "financial", "exp": 100, "budget": 200,
+                  "limits": [{"unit": EUR_, "per_call": "1000.00"}]}
+        body = {"id": "m-1", "kind": "mandate", "principal": "org:acme", "issuer": "person:alice", "claims": claims}
+        revs = [rk.sign({"id": rid, "kind": "review", "mandate_digest": reviewed_body(body), "policy": digest(policy), "t": 3,
+                         **({"review_kind": kind} if kind else {}), **({"decision": dec} if dec else {})}, v=2)
+                for rid, rk, kind, dec in reviews]
+        if revs:
+            body["reviewed_by"] = [digest(r) for r in revs]
+        p_case(p, signer=signer, policy=policy)
+        m = signer.sign(body, v=2)
+        p["mandates"] = [m]
+        if revs:
+            p["reviews"] = revs
+        else:
+            p.pop("reviews", None)
+    T3 = [("rv-f", TRF, "finance", None), ("rv-l", TRL, "legal", None), ("rv-s", TRS, "infosec", None)]
+    add("typed reviews: finance, legal and information security, each from its own role (Parviz Shariff)", ("preserved", "-"),
+        lambda p, *a: t_case(p, T3))
+    add("typed reviews: the information security clearance is missing", ("violated", "I1"), lambda p, *a: t_case(p, T3[:2]), facts=ISS)
+    add("typed reviews: an information security review from a key not entitled to that kind", ("violated", "I1"), lambda p, *a:
+        t_case(p, T3[:2] + [("rv-s", TRN, "infosec", None)]), facts=ISS)
+    add("typed reviews: two finance reviews and no legal one", ("violated", "I1"), lambda p, *a:
+        t_case(p, [T3[0], ("rv-y", TRY, "finance", None), T3[2]]), facts=ISS)
+    add("typed reviews: the legal review is recorded as denied (Michael Barbosa)", ("violated", "I1"), lambda p, *a:
+        t_case(p, [T3[0], ("rv-l", TRL, "legal", "denied"), T3[2]]), facts=ISS)
+    add("typed reviews: all three approve, and a fourth cited review is denied", ("violated", "I1"), lambda p, *a:
+        t_case(p, T3 + [("rv-y", TRY, "finance", "denied")]), facts=ISS)
+    add("typed reviews: one reviewer entitled to two kinds clears both", ("violated", "I1"), lambda p, *a:
+        t_case(p, [("rv-x1", TRX, "finance", None), ("rv-x2", TRX, "legal", None), T3[2]]), facts=ISS)
+    add("typed reviews: one reviewer entitled to two kinds clears one of them", ("preserved", "-"), lambda p, *a:
+        t_case(p, [("rv-x1", TRX, "finance", None), T3[1], T3[2]]))
+    add("typed reviews: a review states a decision other than approved or denied", ("unresolved", "I7"), lambda p, *a:
+        t_case(p, [T3[0], ("rv-l", TRL, "legal", "pending"), T3[2]]), facts={"gaps": [{"need": "review", "ref": "m-1"}]})
+    add("typed reviews: a requirement that counts nothing is malformed", ("unresolved", "I7"), lambda p, *a:
+        t_case(p, T3, signer=PTM, policy=pol_t_bad), facts=POL_GAP("malformed"))
+    add("typed reviews: a typed review under a rule that only counts reviews", ("preserved", "-"), lambda p, *a: (
+        p_case(p, reviews=[RAT]),
+        p.update(reviews=[PRB.sign({**{k: v for k, v in p["reviews"][0].items() if k != "proof"}, "review_kind": "finance"}, v=2)]),
+        p.update(mandates=[PPI.sign({**{k: v for k, v in p["mandates"][0].items() if k != "proof"}, "reviewed_by": [digest(p["reviews"][0])]}, v=2)])))
+
     # 36a. Sokos Lee's two findings on #279 (approval_args, spec 5.10.6). (1) approval_unbound is decided after every check that
     # decides violated: a second use of the same unbound approval, and a max_total the evidence shows exceeded, still read
     # violated (I8). (2) An attenuation (5.12.13) can't carry approval_args or approval_order: it narrows what a hop authorizes,

@@ -3068,7 +3068,19 @@ def _patterns(v) -> bool:
 # is wise, only whether the organisation followed its own signed rule. Kept apart from the rest of the evaluation.
 POLICY_MEMBERS = {"id", "kind", "controller", "reviewers", "rules", "maxima", "proof"}
 POLICY_RULE_TRIGGERS = ("budget_above", "limit_above", "actions", "resources")
-POLICY_RULE_MEMBERS = set(POLICY_RULE_TRIGGERS) | {"reviews", "rationale"}
+POLICY_RULE_MEMBERS = set(POLICY_RULE_TRIGGERS) | {"reviews", "rationale", "requires"}   # requires: v0.3.56, typed reviews
+REVIEW_DECISIONS = ("approved", "denied")   # spec 5.4.1 (v0.3.56)
+
+
+def typed_slots_met(requires, reviewers) -> bool:
+    """spec 5.4.1 (v0.3.56): whether reviewers (controller -> the kinds it cleared, each from a key entitled to it) can fill
+    every slot of requires, one reviewer per slot."""
+    slots = [r["kind"] for r in requires for _ in range(int(r["count"]))]
+    def fill(k, used):
+        if k == len(slots):
+            return True
+        return any(c not in used and slots[k] in kinds and fill(k + 1, used | {c}) for c, kinds in reviewers.items())
+    return len(slots) <= len(reviewers) and fill(0, frozenset())
 HEX64 = re.compile(r"^[0-9a-f]{64}$")
 
 
@@ -3107,7 +3119,11 @@ def issuance_policy_problem(pol) -> str | None:
             return f"rule {i}: reviews must be a whole number of at least 1"
         if "rationale" in r and r["rationale"] is not True:
             return f"rule {i}: rationale must be true where given"
-        if "reviews" not in r and "rationale" not in r:
+        if "requires" in r and not (isinstance(r["requires"], list) and r["requires"] and all(
+                isinstance(q, dict) and set(q) == {"kind", "count"} and isinstance(q["kind"], str) and q["kind"]
+                and unsigned_integer(q["count"]) and q["count"] >= 1 for q in r["requires"])):
+            return f"rule {i}: requires must be a non-empty list of {{kind, count}}, each count at least 1"
+        if "reviews" not in r and "rationale" not in r and "requires" not in r:
             return f"rule {i}: requires nothing"
         if "budget_above" in r and not unsigned_integer(r["budget_above"]):
             return f"rule {i}: budget_above must be an unsigned integer"
@@ -3201,7 +3217,7 @@ def _issuance_policy(root, packet, vsig, ctx):
         raise Stop("unresolved", "I7", f"{mid}: reviewed_by must be a list of review digests", need="well_formed_evidence", ref=mid)
     signer_ctl, signer_kid = ctx["controller_of"](root), ctx["kid_of"](root)
     carried = {digest(r): r for r in packet.get("reviews") or [] if isinstance(r, dict)}
-    counted, open_ = [], 0
+    counted, open_, typed = [], 0, {}
     for d in cited:
         r = carried.get(d)
         if r is None or not vsig(r):
@@ -3211,11 +3227,27 @@ def _issuance_policy(root, packet, vsig, ctx):
         if (r.get("kind") == "review" and r.get("mandate_digest") == reviewed_digest(root) and r.get("policy") == bound
                 and ctl in pol["reviewers"] and ctl not in (signer_ctl, root.get("issuer")) and ctx["kid_of"](r) != signer_kid):
             counted.append((ctl, isinstance(r.get("rationale_digest"), str) and bool(HEX64.match(r["rationale_digest"]))))
+            # spec 5.4.1 (v0.3.56): a review's decision, and the kind it clears where its key is entitled to that kind
+            dec = r.get("decision", "approved")
+            if dec not in REVIEW_DECISIONS:
+                return gap("review", f"review {show_id(r.get('id'))}: decision must be approved or denied")
+            _check(dec == "denied", "violated", "I1", f"{mid}: issued although review {show_id(r.get('id'))} by {ctl} denied it", blame="issuer")
+            kk = ctx["key_of_obj"](r) or {}
+            entitled = kk.get("review_kinds") if isinstance(kk.get("review_kinds"), list) else []
+            if isinstance(r.get("review_kind"), str) and r["review_kind"] in entitled:
+                typed.setdefault(ctl, set()).add(r["review_kind"])
     for i, rule in enumerate(pol["rules"]):
         if not _policy_rule_applies(rule, claims, v03):
             continue
         n = rule.get("reviews", 0)
         ok = len({c for c, _ in counted}) >= n and (not rule.get("rationale") or any(rat for _, rat in counted))
+        if ok and "requires" in rule and not typed_slots_met(rule["requires"], typed):
+            if open_:
+                return gap("review", f"{pol['id']} rule {i} needs typed reviews the packet doesn't show verified, and the mandate cites "
+                           f"{open_} it doesn't carry or that don't verify")
+            short = [q["kind"] for q in rule["requires"] if sum(1 for ks in typed.values() if q["kind"] in ks) < q["count"]]
+            _check(True, "violated", "I1", f"{mid}: issued against {pol['id']} rule {i}, without the clearance of "
+                   + (", ".join(short) if short else "every kind it requires, each from its own reviewer"), blame="issuer")
         if ok:
             continue
         if open_:
