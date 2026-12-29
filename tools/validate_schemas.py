@@ -13,7 +13,8 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 SDIR = os.path.join(ROOT, "schemas", "v0.2")
 SCHEMAS = {f: json.load(open(os.path.join(SDIR, f), encoding="utf-8")) for f in os.listdir(SDIR) if f.endswith(".json")}
 # Vectors that are deliberately not schema-valid (they test the verifier's handling of malformed input).
-EXPECTED_INVALID = {"must-reject/malformed-timestamp.json",
+EXPECTED_INVALID = {"must-reject/restore--a-window-over-the-one-day-ceiling--malformed.json",
+                    "must-reject/malformed-timestamp.json",
                     # v0.3.59 (spec 5.12.16): a restore with no actions
                     "must-reject/restore--a-restore-member-with-no-actions--malformed.json",
                     # v0.3.57 (spec 5.12.14): an approval whose epoch is negative (a mutation guard)
@@ -180,11 +181,24 @@ def validate(v, s, doc, path="$"):
             errs.append(f"{path}: {v!r} does not match {s['pattern']}")
         if len(v) < s.get("minLength", 0):
             errs.append(f"{path}: too short")
-    if is_type(v, "number") and "minimum" in s and v < s["minimum"]:
-        errs.append(f"{path}: below minimum")
+        if "maxLength" in s and len(v) > s["maxLength"]:
+            errs.append(f"{path}: too long")
+    # Every bound keyword the schemas use is checked here: one left out lets a vector over it pass this validator
+    # while jsonschema refuses it, as `maximum` did until v0.3.59 (restore's one-day window ceiling).
+    if is_type(v, "number"):
+        if "minimum" in s and v < s["minimum"]:
+            errs.append(f"{path}: below minimum")
+        if "maximum" in s and v > s["maximum"]:
+            errs.append(f"{path}: above maximum")
+        if "exclusiveMinimum" in s and v <= s["exclusiveMinimum"]:
+            errs.append(f"{path}: not above exclusiveMinimum")
+        if "exclusiveMaximum" in s and v >= s["exclusiveMaximum"]:
+            errs.append(f"{path}: not below exclusiveMaximum")
     if isinstance(v, list):
         if len(v) < s.get("minItems", 0):
             errs.append(f"{path}: too few items")
+        if "maxItems" in s and len(v) > s["maxItems"]:
+            errs.append(f"{path}: too many items")
         if "items" in s:
             for i, x in enumerate(v):
                 errs += validate(x, s["items"], doc, f"{path}[{i}]")
