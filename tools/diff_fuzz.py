@@ -45,7 +45,7 @@ from amep_verifier import patch_packet  # noqa: E402
 SUITES = ["vectors", "interop/approval-path-attacks", "interop/w3c-agent-identity/delegation-continuity"]
 TYPE_SWAPS = [None, "", 0, -1, 1.5, True, [], {}, "x"]
 RFC3339 = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$")
-FIELDS = ("outcome", "invariant", "blame", "blame_ref", "gaps", "within_window", "ignored", "basis", "with_notice")
+FIELDS = ("outcome", "invariant", "blame", "blame_ref", "gaps", "within_window", "ignored", "basis", "with_notice", "reliance")
 # Disagreements already known and being fixed elsewhere: (label, predicate on the differing field and both results)
 KNOWN = [("basis missing on a deferred default-bound ordering hold",
           lambda field, p, j: field == "basis" and any(g.get("need") == "ordering" for g in (p.get("gaps") or []) + (j.get("gaps") or [])))]
@@ -209,7 +209,7 @@ def py_results(case, packet):
         return {"crash": f"{type(e).__name__}: {e}"}
     return {"results": [norm({"id": r.invocation, "outcome": r.outcome, "invariant": r.invariant, "blame": r.blame, "gaps": r.gaps,
                               "within_window": r.within_window, "ignored": r.ignored, "basis": r.basis, "with_notice": r.with_notice,
-                              "blame_ref": r.blame_ref}) for r in res]}
+                              "blame_ref": r.blame_ref, "reliance": r.reliance}) for r in res]}
 
 
 class JS:
