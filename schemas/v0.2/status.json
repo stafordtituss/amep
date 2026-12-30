@@ -85,7 +85,7 @@
    "$ref": "common.json#/$defs/time"
   },
   "reason": {
-   "description": "Why the grant was suspended; compromise withholds its restore (spec 5.12.16, v0.3.59).",
+   "description": "Why the grant was suspended; compromise, key_compromise and malfunction refuse the holder's own restore (spec 5.12.16, v0.3.59, v0.3.63).",
    "type": "string"
   },
   "restore": {

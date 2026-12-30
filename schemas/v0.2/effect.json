@@ -2,12 +2,11 @@
  "$schema": "https://json-schema.org/draft/2020-12/schema",
  "$id": "https://amep.example/schemas/v0.2/effect.json",
  "title": "effect",
- "description": "ExecutedEffectReceipt (spec 5.9). Signed by role observer.",
+ "description": "ExecutedEffectReceipt (spec 5.9). Signed by role observer. A receiver's own revert names no invocation, only the effect it reverses (spec 5.12.16, v0.3.63).",
  "type": "object",
  "required": [
   "kind",
   "id",
-  "invocation",
   "observed_by",
   "assurance",
   "executed"
@@ -52,6 +51,57 @@
    "type": "number",
    "exclusiveMinimum": 0,
    "maximum": 86400
+  },
+  "restore_to": {
+   "description": "The restore point, committed at the change: the digest of the state a reversal must leave (spec 5.12.16, v0.3.63).",
+   "type": "string",
+   "pattern": "^[a-z0-9-]{1,32}:[0-9a-f]{32,128}$"
+  },
+  "restore_by": {
+   "description": "Keys of the parties besides the holder that may undo this effect, committed at the change (spec 5.12.16, v0.3.63).",
+   "oneOf": [
+    {
+     "type": "string",
+     "minLength": 1
+    },
+    {
+     "type": "array",
+     "minItems": 1,
+     "items": {
+      "type": "string",
+      "minLength": 1
+     }
+    }
+   ]
+  },
+  "restore_operator": {
+   "description": "Operators whose keys may undo this effect, committed at the change (spec 5.12.16, v0.3.63).",
+   "oneOf": [
+    {
+     "type": "string",
+     "minLength": 1
+    },
+    {
+     "type": "array",
+     "minItems": 1,
+     "items": {
+      "type": "string",
+      "minLength": 1
+     }
+    }
+   ]
+  },
+  "restore_kind": {
+   "description": "exact (the default) puts the prior state back; compensate leaves compensate_to (spec 5.12.16, v0.3.63).",
+   "enum": [
+    "exact",
+    "compensate"
+   ]
+  },
+  "compensate_to": {
+   "description": "For restore_kind compensate: the digest of the state the compensation leaves (spec 5.12.16, v0.3.63).",
+   "type": "string",
+   "pattern": "^[a-z0-9-]{1,32}:[0-9a-f]{32,128}$"
   },
   "executed": {
    "$ref": "common.json#/$defs/executed_body"
@@ -106,6 +156,10 @@
    "type": "string",
    "pattern": "^[0-9a-f]{64}$"
   },
+  "revert_on_timeout": {
+   "description": "The receiver puts this change back on its own if nobody confirms it (spec 5.12.16, v0.3.63; RFC 6241, 8.4).",
+   "type": "boolean"
+  },
   "proof": {
    "$ref": "common.json#/$defs/proof"
   }
@@ -114,5 +168,17 @@
   "^x-": {},
   "\\.": {}
  },
- "additionalProperties": false
+ "additionalProperties": false,
+ "anyOf": [
+  {
+   "required": [
+    "invocation"
+   ]
+  },
+  {
+   "required": [
+    "reverses"
+   ]
+  }
+ ]
 }

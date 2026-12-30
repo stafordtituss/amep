@@ -3,6 +3,21 @@
 Specification drafts, conformance-suite versions and package versions are listed together. Package versions follow PEP 440 (Python) and SemVer (npm).
 
 
+## Restoring after a revocation, part two: another named party, a holder that failed its own check, a receiver's own revert, and one undo for several changes (suite v0.3.63, unreleased)
+
+Follow-ups to spec 5.12.16 from the W3C public-agent-identity thread on Venkata Ramanaiah Chintha's use case v0.2 ("Contribution interest: use case for agents that change live networks"). Stacked on the v0.3.59 entry below. Expected results were written in the generator before the first run, and every one held in all four runners.
+
+- **A holder that is no longer fit (LN-31, Francesco Marinoni Moretto, with Xinghua Zhao, Jiahui Miao and Muntaser Syed).** A revocation or suspension `reason` of `malfunction` (the holder's own check failed) refuses the holder's own reversal, cause `actor_unfit`, as `compromise`/`key_compromise` already did (cause `compromise`). The right survives for a named party. A later `active` status lifting the suspension (5.12.14) gives the holder its forward authority back.
+- **Another named party (R4(b)).** `restore` may carry `by` (keys) and `operator`, as `rewrite` does. A reversal signed by a named key, or a key of a named operator, by a party that isn't the holder, is judged as a reversal without the holder's disqualification; its own key must verify, and `restore: false` still withholds. Any other call of that party's under the grant is `violated` (I2) as before.
+- **Terms fixed at the change (R5, Venkata Ramanaiah Chintha).** The change's receipt may commit `restore_to` (the restore point), `restore_by` and `restore_operator`. They only narrow: a named party not also named on the receipt is refused (`not_committed`).
+- **Compensation approved in advance (LN-20, Venkata Ramanaiah Chintha).** `restore_kind: "compensate"` with `compensate_to` on the receipt, approved by the plan's `compensate` with a plan `t` before the end, makes the reversal judged against `compensate_to`. A plan dated after the end is refused (`terms_after_end`); without approval it is an exact restore, as before.
+- **A receiver's own revert (LN-09, R4 option a, Venkata Ramanaiah Chintha).** A confirmed commit nobody confirmed, rolled back by the receiver itself (RFC 6241, 8.4), was an orphan effect, `unresolved` (I11), and failed the JSON Schema. An effect with no `invocation` that names `reverses`, signed by the change receipt's own key, on its target, at or after its `restore_window` ends (or any time after it, where the receipt committed `revert_on_timeout`), is now `preserved` and charges nobody. `invocation` is optional in the schemas for this shape only.
+- **One undo of several changes (LN-30, Xinghua Zhao and Muntaser Syed).** `reverses` may be a list (at most 256). Atomic by default, the refused member named in the reason; a plan with `separable: true` judges each member alone, with `restore_refused:<id>:<cause>` in the basis. The authority verdict doesn't claim the targets were put back (Muntaser's point): that stays with each member's receipt.
+- **Open question.** A suspension with no stated reason still gives a restore-only result with `review_required` (Xinghua's reading of the fixture). Jiahui Miao and Muntaser Syed would read it `unresolved` under a current-competence requirement; that's open.
+- **Schemas and CDDL** gain the members with bounds; `tools/validate_schemas.py`'s built-in validator now checks `uniqueItems`.
+- **Suite v0.3.63:** 1154 core vectors (286 positive, 868 must-reject), 34 new, two of them deliberately schema-invalid (103 now).
+- **Regenerated:** Appendix B, the site, the browser page, the MCP bundle, and `interop/verdict-record/`.
+
 ## Putting things back after a revocation (suite v0.3.59, unreleased)
 
 From Venkata Ramanaiah Chintha's use case for agents that change live networks (W3C public-agent-identity): with revocation terminal, a change half applied when the grant was revoked leaves no one clearly authorized to reverse it, and the change agent's own rollback read `violated` (I6). Thanks to Venkata. The expected results were committed first, in `interop/restore-after-revocation`. Built on suite v0.3.57 (suspension and epochs). Proposed as v0.3.52, which other open work has taken.

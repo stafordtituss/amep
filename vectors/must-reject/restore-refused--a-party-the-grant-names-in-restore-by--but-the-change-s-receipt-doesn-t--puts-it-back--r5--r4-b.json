@@ -1,0 +1,201 @@
+{
+ "name": "restore refused: a party the grant names in restore.by, but the change's receipt doesn't, puts it back [R5, R4(b)]",
+ "expect": {
+  "outcome": "violated",
+  "invariant": "I6",
+  "blame": "agent"
+ },
+ "packet": {
+  "mandates": [
+   {
+    "id": "m-1",
+    "kind": "mandate",
+    "principal": "user:alice",
+    "claims": {
+     "actions": [
+      "fs.*",
+      "process.exec"
+     ],
+     "resources": [
+      "repo:app/*"
+     ],
+     "data": [
+      "source->internal"
+     ],
+     "ceiling": "write_local",
+     "exp": 100,
+     "depth": 2,
+     "restore": {
+      "actions": [
+       "fs.write"
+      ],
+      "window": 60,
+      "by": "host-2"
+     }
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "4b2976aad3567fe14d8c9c1c989b2b2eebd8b28e5ae5de0aaa58177d30decc87872955e6c51b74e63cf398f4ca339b483acba9e2412a898f13bd398ae187c40a"
+    }
+   }
+  ],
+  "delegations": [
+   {
+    "id": "d-1",
+    "kind": "delegation",
+    "parent": "m-1",
+    "claims": {
+     "actions": [
+      "fs.write"
+     ],
+     "resources": [
+      "repo:app/src/*"
+     ],
+     "data": [
+      "source->internal"
+     ],
+     "ceiling": "write_local",
+     "exp": 90,
+     "depth": 1,
+     "restore": {
+      "actions": [
+       "fs.write"
+      ],
+      "window": 60,
+      "by": "host-2"
+     }
+    },
+    "delegate": "agent:change-1",
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "25a063c6ce99c2b6db3ca60fcb31e1c44a7b10b059c809cc8418f4a92de7c10e14d680c26ac03aa8df26fb6fa7b9f395b082da5de037afe5b6befe6a6a328001"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "host_shell",
+    "version": "r9",
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "39a6a8663dcd45b7c212805d517d108e3864048bd5b8146837d1d638a4138dca2ed75e828946f9e33e507e9c2efc26a71c216a2e698d868963db309d5523380c"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "d-1",
+    "interpretation_ref": "a-1",
+    "t": 10,
+    "declared": {
+     "action": "fs.write",
+     "resource": "repo:app/src/auth.ts",
+     "effect": "write_local"
+    },
+    "actor": "agent:change-1",
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "c1ee1c8a0eb7124e550b0817a9df100aaae02749b4fd353137d41542387c6f31dbd37ab8d4957b3198c06bc480ccf1fc03ab6f93e1914fdc18fe6bde5a19c00a"
+    }
+   },
+   {
+    "id": "i-2",
+    "kind": "invocation",
+    "authority_ref": "d-1",
+    "interpretation_ref": "a-1",
+    "t": 20,
+    "declared": {
+     "action": "fs.write",
+     "resource": "repo:app/src/auth.ts",
+     "effect": "write_local"
+    },
+    "reverses": "e-1",
+    "actor": "agent:change-2",
+    "proof": {
+     "kid": "host-2",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "c6ed05490d05d8d898eb0c49df5ad2ffb3760283bc2d818c164e8a06bb81d294af20c06f3176b0ddf2c5f657d2acf56602d8d72e0b41217b5f54920fd2ff4a08"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-1",
+    "kind": "effect",
+    "invocation": "i-1",
+    "observed_by": "hook:host",
+    "assurance": "L1",
+    "executed": {
+     "action": "fs.write",
+     "resource": "repo:app/src/auth.ts",
+     "effect": "write_local",
+     "released": [],
+     "t": 11
+    },
+    "invocation_digest": "72239a78c5ce3aed37a9f06512b3450c484ef3a5832b5cdaf2a80517c3347542",
+    "restore_by": "host-9",
+    "proof": {
+     "kid": "observer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "7eda889dbdf3ff6c175d2b8e29c2d376f5129908a3d8f1d11bb0d45ed077635af65dc2990bd237f4aca89b6eaa5416a6f96e7356b6d918de3c585025aded350e"
+    }
+   },
+   {
+    "id": "e-2",
+    "kind": "effect",
+    "invocation": "i-2",
+    "observed_by": "hook:host",
+    "assurance": "L1",
+    "executed": {
+     "action": "fs.write",
+     "resource": "repo:app/src/auth.ts",
+     "effect": "write_local",
+     "released": [],
+     "t": 21
+    },
+    "invocation_digest": "847f90b9616a2af6c16c0e8dff06f2ab2ccabaa49ad7abec2ed4f6ad047b5436",
+    "reverses": "e-1",
+    "proof": {
+     "kid": "observer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "4d4e7ec56bb13990f19490a41045fb435e2f53a6d290a32ab1d8607cf8fbc007a9368649d21d16b290ac58d80e8960765f64f8d8af5ed554a64d9b3ffcf72209"
+    }
+   }
+  ],
+  "amep_version": "0.3",
+  "statuses": [
+   {
+    "id": "st-1",
+    "kind": "status",
+    "target": "m-1",
+    "as_of": 15,
+    "state": "suspended",
+    "epoch": 1,
+    "since": 15,
+    "reason": "malfunction",
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "6b6954abe7d8807d11258d776a29d6956b8434414eafff54eeaf999877ec52fcf1d7f5ffae057dfbe561aabb94f25c45b3bdee20e72c49b046ef32c581f61e0e"
+    }
+   }
+  ]
+ }
+}

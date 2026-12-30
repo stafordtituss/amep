@@ -527,6 +527,14 @@ const MAX_RESTORE_WINDOW = 86400;   // spec 5.12.16 (v0.3.59): authority to undo
 const DEADLINE_SOURCES = ["change", "plan", "target", "grant"];   // spec 5.12.16: on a tie, the first named decides
 const DIGEST_FORM = /^[a-z0-9-]{1,32}:[0-9a-f]{32,128}$/;   // spec 5.12.16: target_state digests, <algorithm>:<hex>
 const restoreWindowOk = v => typeof v === "number" && Number.isFinite(v) && v > 0 && v <= MAX_RESTORE_WINDOW;
+// spec 5.12.16 (v0.3.63) [LN-31]: the reasons for a revocation or a suspension that disqualify the holder from acting at all,
+// even to undo, and the cause each gives. The right to restore survives them: a party the grant names in restore.by may use it.
+const DISQUALIFYING = new Map([["compromise", "compromise"], ["key_compromise", "compromise"], ["malfunction", "actor_unfit"]]);
+const MAX_REVERSES = 256;   // spec 5.12.16 (v0.3.63) [LN-30]: the most effects one call may put back
+/** spec 5.12.16 (v0.3.63) [LN-30]: what a call's `reverses` names: one effect id, or a non-empty list of distinct ones. null
+ *  where it is of another form. */
+const reversesMembers = v => typeof v === "string" ? [v]
+  : Array.isArray(v) && v.length > 0 && v.length <= MAX_REVERSES && v.every(m => typeof m === "string" && m.length > 0) && new Set(v).size === v.length ? [...v] : null;
 /** spec 5.12.16 (v0.3.59): a plan record: the effects of one grant that belong together, and which depend on which
  *  (edges [a, b]: b depends on a, so b is reversed first). */
 function planProblem(g, grants) {
@@ -538,6 +546,12 @@ function planProblem(g, grants) {
   if (!(Array.isArray(e) && e.every(x => Array.isArray(x) && x.length === 2 && m.includes(x[0]) && m.includes(x[1]) && x[0] !== x[1])))
     return "a plan's edges must be pairs of two of its members";
   if ("window" in g && !restoreWindowOk(g.window)) return `a plan's window must be more than 0 and at most ${MAX_RESTORE_WINDOW} seconds`;
+  if ("separable" in g && typeof g.separable !== "boolean") return "a plan's separable must be true or false";   // v0.3.63 [LN-30]
+  // v0.3.63 [LN-20]: a compensation approved in advance: {effect id: the digest of the state it leaves}, with the plan's time
+  if ("t" in g && !timeOk(g.t)) return "a plan's t must be a time";
+  const c = g.compensate;
+  if ("compensate" in g && !(isObj(c) && Object.keys(c).length > 0 && "t" in g && Object.entries(c).every(([k, v]) => m.includes(k) && typeof v === "string" && DIGEST_FORM.test(v))))
+    return "a plan's compensate must map some of its members to digests, and the plan must have a t";
   return null;
 }
 // spec 5.12.14 (v0.3.57): a status's state, epoch and since, where present, and since on a suspension
@@ -803,12 +817,14 @@ export function claimShapeError(c) {
   if ("restore" in c) {   // spec 5.12.16 (v0.3.59)
     const r = c.restore, strs = v => Array.isArray(v) && v.length > 0 && v.every(x => typeof x === "string" && x.length > 0);
     const win = v => typeof v === "number" && Number.isFinite(v) && v > 0 && v <= MAX_RESTORE_WINDOW;
-    const ok = isRecord(r) && Object.keys(r).every(k => ["actions", "resources", "window", "targets"].includes(k)) && strs(r.actions)
+    const ok = isRecord(r) && Object.keys(r).every(k => ["actions", "resources", "window", "targets", "by", "operator"].includes(k)) && strs(r.actions)
+      // v0.3.63 [LN-31, R4(b)]: the other parties that may restore, by key or operator, as rewrite names them (5.14.1)
+      && ["by", "operator"].every(m => !(m in r) || idsOk(r[m]))
       && (!("resources" in r) || strs(r.resources)) && win(r.window)
       // v0.3.59, Xinghua Zhao: a deadline per target, beside the plan's own
       && (!("targets" in r) || (Array.isArray(r.targets) && r.targets.length > 0 && r.targets.every(x =>
         isRecord(x) && Object.keys(x).length === 2 && "resources" in x && "window" in x && strs(x.resources) && win(x.window))));
-    if (!ok) return `restore must be {actions, resources?, window, targets?}, each window more than 0 and at most ${MAX_RESTORE_WINDOW} seconds, each target {resources, window}`;
+    if (!ok) return `restore must be {actions, resources?, window, targets?, by?, operator?}, each window more than 0 and at most ${MAX_RESTORE_WINDOW} seconds, each target {resources, window}, by and operator each an id or a non-empty list of them`;
   }
   return null;
 }
@@ -1688,7 +1704,21 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
   // otherwise be read as the string it joins to
   const obj = k => typeof k === "string" && Object.hasOwn(objs, k) ? objs[k] : undefined;
   const notes = new Map();   // per invocation: a note for a preserved result (spec 5.12.1)
-  const restores = new Map(), review = new Set();   // per reversed effect: each reversal of it, restored or the cause it was refused for (spec 5.12.16)
+  const restores = new Map(), review = new Set(), restoreReached = new Set();
+  // spec 5.12.16 (v0.3.63) [LN-09], Venkata Ramanaiah Chintha (R4 option a): a receiver that puts a change back on its own, as
+  // NETCONF's confirmed commit does when nobody confirms in time (RFC 6241, 8.4). An effect with no invocation, signed by the key
+  // that signed the receipt of the change it reverses, on the same target, at or after that receipt's restore_window ends, or at
+  // any time where that receipt committed revert_on_timeout. No agent acted, so nothing is charged. The reason, or null.
+  const receiverRevert = e => {
+    if (!(v03 && isObj(e) && !("invocation" in e) && typeof e.reverses === "string" && isObj(e.executed) && receiptProblem(e) === null && verify(e))) return null;
+    const e0 = (pk.effects || []).find(x => isObj(x) && x !== e && x.id === e.reverses && isObj(x.executed) && receiptProblem(x) === null && verify(x)) ?? null;
+    if (e0 === null || kidOf(e0) !== kidOf(e) || e0.executed.resource !== e.executed.resource) return null;
+    let t, t0;
+    try { t = toTime(e.executed.t); t0 = toTime(e0.executed.t); } catch { return null; }
+    if (e0.revert_on_timeout === true && ms(t0) < ms(t)) return `receiver revert: ${showId(e.id)} puts back ${e0.id}, as its receipt committed (revert_on_timeout); no agent acted`;
+    if (restoreWindowOk(e0.restore_window) && ms(t) >= ms(t0 + e0.restore_window)) return `receiver revert: ${showId(e.id)} puts back ${e0.id} at the end of its restore_window, unconfirmed; no agent acted`;
+    return null;
+  };   // per reversed effect: each reversal of it, restored or the cause it was refused for (spec 5.12.16)
   const windows = new Map(); // per invocation: the revocation a preserved result fell inside the window of (spec 5.12.1)
   // spec 5.11 (v0.3.3), from stafordtituss/amep#34: a principal's confirmation of a call shaped by untrusted or
   // quarantined content is an approval (spec 5.10) signed by an approver key that lists, in `findings`, every finding the
@@ -2671,11 +2701,18 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
         check(Object.hasOwn(chain[i], "parent_digest") && chain[i].parent_digest !== digest(chain[i - 1]), "unresolved", "I7",
           `${chain[i].id}: parent_digest does not match ${chain[i - 1].id}`, { need: "parent_digest", ref: chain[i].id });
     }
+    let restorer = false;
     if (v03) {
       // spec 5.5 (v0.3.13), X16: authority issued to one agent is exercised by that agent. Where the node the call cites names
       // its holder and the call names its actor, they must be the same.
       const holder = holderOf(chain[chain.length - 1]);
-      check(holder !== null && typeof inv.actor === "string" && inv.actor !== holder, "violated", "I2",
+      const notHolder = holder !== null && typeof inv.actor === "string" && inv.actor !== holder;
+      // spec 5.12.16 (v0.3.63) [R4(b), LN-31]: a party a grant of the chain names in restore.by (its key) or restore.operator (its
+      // key's operator) may put back what the holder did. Only a reversal, after forward authority ends, and only as restore
+      // allows: checked at the end of the walk, once liveness has said whether it was one.
+      restorer = notHolder && "reverses" in inv && chain.some(n => isObj((n.claims || {}).restore) && (asIds(n.claims.restore.by).includes(kidOf(inv))
+        || (operatorOf(inv) !== null && asIds(n.claims.restore.operator).includes(operatorOf(inv)))));
+      check(notHolder && !restorer, "violated", "I2",
         `${id}: actor ${inv.actor} is not ${holder}, to whom ${chain[chain.length - 1].id} was issued`, { blame: "agent" });
     }
     // liveness (spec 5.12), at the invocation and at each effect's own time. A revocation still inside the revoked
@@ -2859,22 +2896,63 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
     // spec 5.12.16 (v0.3.59), from Venkata Ramanaiah Chintha (W3C public-agent-identity): after a revocation or a suspension, a
     // grant with `restore` leaves its holder authority to undo, and only that: an action the grant's restore lists, that names
     // (`reverses`) an effect of this grant executed before the revocation, on that effect's own target, within the window.
-    // Returns ["ok", reversed effect id], ["need", null] for a restore action that names nothing, or null.
+    // Returns ["ok", id, source] for one effect, ["ok", ids, sources, refused] for a call that puts back several (v0.3.63,
+    // LN-30), ["need", null] for a restore action that names nothing, ["refused", cause, source, member], another array where
+    // it is not decided, or null.
     const restoreCheck = (t, timed, rec, rT) => {
       if (!v03 || rec.restore === false) return null;
       const rs = chain.map(n => (n.claims || {}).restore);
       if (!rs.length || !rs.every(isObj)) return null;
       const body = timed === inv ? inv.declared : (timed.executed || {});
-      const act = body.action, res = body.resource;
+      const act = body.action;
       if (!rs.every(r => typeof act === "string" && r.actions.some(a => patMatch(act, a)))) return null;
       const rv = inv.reverses;
-      if (typeof rv !== "string") return ["need", null];
-      if (timed !== inv && timed.reverses !== rv) return null;
+      if (typeof rv !== "string" && !Array.isArray(rv)) return ["need", null];
+      const members = reversesMembers(rv);
+      if (members === null) return ["bad", id, "reverses"];
+      const listed = Array.isArray(rv);
+      let todo;
+      if (timed !== inv) {
+        // each receipt names the one effect it put back: the call's, or for a call that puts back several, one of them
+        const mineRv = timed.reverses;
+        if (listed ? !(typeof mineRv === "string" && members.includes(mineRv)) : mineRv !== rv) return null;
+        todo = [mineRv];
+      } else todo = members;
+      const rcs = todo.map(m => [m, restoreMember(t, timed, rec, rT, rs, m, listed, members)]);
+      if (!listed) return rcs[0][1];
+      // v0.3.63 [LN-30], from Xinghua Zhao and Muntaser Syed: one undo of several changes is atomic, every member passing or the
+      // whole refused (or undecided), unless a plan that names them all says they are separable: then each is judged alone
+      if (rcs.some(([, rc]) => rc === null)) return null;
+      const sep = timed === inv && separable(members);
+      const refused = rcs.filter(([, rc]) => rc[0] === "refused");
+      if (refused.length && (!sep || refused.length === rcs.length)) {
+        const [m, rc] = refused[0];
+        return ["refused", rc[1], rc.length > 2 ? rc[2] : null, m];
+      }
+      const rest = rcs.filter(([, rc]) => rc[0] !== "refused");
+      const other = rest.find(([, rc]) => rc[0] !== "ok");
+      if (other !== undefined) return other[1];
+      return ["ok", rest.map(([m]) => m), rest.map(([, rc]) => rc[2]), refused.map(([m, rc]) => [m, rc[1]])];
+    };
+    // spec 5.12.16 (v0.3.63) [LN-30]: a verified, well-formed plan of this grant names every member and says separable
+    const separable = members => (Array.isArray(pk.plans) ? pk.plans : []).some(g => isObj(g) && g.separable === true && Array.isArray(g.members)
+      && members.every(m => g.members.includes(m)) && planProblem(g, chain.map(n => n.id)) === null && verify(g));
+    // one effect a reversal puts back, judged as spec 5.12.16 says
+    const restoreMember = (t, timed, rec, rT, rs, rv, listed, members) => {
+      const body = timed === inv ? inv.declared : (timed.executed || {});
+      let res = body.resource;
       const e0 = effects.find(e => isObj(e) && e.id === rv && verify(e) && isObj(e.executed)) ?? null;
       const i0 = e0 ? (pk.invocations || []).find(i => isObj(i) && i.id === e0.invocation) ?? null : null;
       let doneBefore = false;
       try { doneBefore = !!(e0 && i0 && i0.authority_ref === inv.authority_ref && verify(i0) && ms(toTime(e0.executed.t)) < ms(rT) && ms(toTime(i0.t)) < ms(rT)); } catch { doneBefore = false; }
-      if (!doneBefore || res !== e0.executed.resource) return null;
+      if (!doneBefore) return null;
+      if (listed && timed === inv) {
+        // v0.3.63 [LN-30]: a call that puts back several changes acts on each one's own target, which it declares (its resource,
+        // or one of its scope's resources, Section 5.8.2)
+        const r0 = e0.executed.resource, sc = inv.declared.scope;
+        if (r0 === res || (isObj(sc) && Array.isArray(sc.resources) && sc.resources.some(p => patMatch(r0, p)))) res = r0;
+      }
+      if (res !== e0.executed.resource) return null;
       if (!rs.every(r => !("resources" in r) || r.resources.some(x => patMatch(res, x)))) return null;
       // v0.3.59, compensating authority. From Xinghua Zhao's run (W3C public-agent-identity, 28 Dec) and Venkata Ramanaiah
       // Chintha's reply (his case ids in brackets): a reversal that is one, refused for a cause; its deadline; its plan; its state
@@ -2890,18 +2968,40 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
         }
       }
       if ("restore_window" in e0 && !restoreWindowOk(e0.restore_window)) return ["bad", rv];
+      // v0.3.63 [R5], Venkata Ramanaiah Chintha: the change's own receipt may fix the undo terms when the change is made, before
+      // anyone knew authority would end: the restore point (restore_to) and who besides the holder may undo it
+      const digestOk = v => typeof v === "string" && DIGEST_FORM.test(v);
+      if ([["restore_to", digestOk], ["restore_by", idsOk], ["restore_operator", idsOk], ["restore_kind", v => v === "exact" || v === "compensate"],
+        ["compensate_to", digestOk]].some(([m, ok]) => m in e0 && !ok(e0[m])) || ("compensate_to" in e0) !== (e0.restore_kind === "compensate"))
+        return ["bad", rv, "terms"];
+      // v0.3.63 [LN-20]: an undo that compensates instead of restoring the exact prior state counts as one only where the change's
+      // receipt says so (restore_kind compensate, compensate_to) and a plan of the grant, dated before the end, approved the same
+      let compensated = null;
+      if (e0.restore_kind === "compensate" && plan !== null && isObj(plan.compensate) && plan.compensate[rv] === e0.compensate_to) {
+        if (ms(toTime(plan.t)) >= ms(rT)) return ["refused", "terms_after_end"];   // the terms are fixed when the change is made
+        compensated = e0.compensate_to;
+      }
       const kh = keyOfObj(inv) || {};
-      if (rec.reason === "compromise" || rec.reason === "key_compromise" || ("suspect_from" in kh && ms(toTime(kh.suspect_from)) <= ms(t)))
-        return ["refused", "compromise"];   // a holder that may be compromised doesn't keep acting, even to undo
+      // v0.3.63 [LN-31], from Francesco Marinoni Moretto, with Xinghua Zhao, Jiahui Miao and Muntaser Syed: a reason that
+      // disqualifies the holder (compromise, or a malfunction: its own check failed) refuses the holder's own undo, not the right;
+      // a party restore.by names may still use it. Whoever acts, a key that may be compromised doesn't keep acting.
+      if (!restorer && typeof rec.reason === "string" && DISQUALIFYING.has(rec.reason)) return ["refused", DISQUALIFYING.get(rec.reason)];
+      if ("suspect_from" in kh && ms(toTime(kh.suspect_from)) <= ms(t)) return ["refused", "compromise"];
+      // [R5]: committed restorers only narrow: a party the grant names must be named on the change's receipt too
+      if (restorer && ("restore_by" in e0 || "restore_operator" in e0) && !(asIds(e0.restore_by).includes(kidOf(inv))
+        || (operatorOf(inv) !== null && asIds(e0.restore_operator).includes(operatorOf(inv))))) return ["refused", "not_committed"];
       if (vfx.some(e => e.executed.resource === res && ms(t0) < ms(at(e)) && ms(at(e)) < ms(t) && authOf(e) !== undefined && authOf(e) !== inv.authority_ref))
         return ["refused", "later_change"];   // another authority changed the target since: undoing would clobber it
-      if (vfx.some(e => e.reverses === rv && e.invocation !== inv.id && (invOf.get(e.invocation) || {}).reverses === rv && ms(at(e)) < ms(t)))
+      if (vfx.some(e => e.reverses === rv && e.invocation !== inv.id && ms(at(e)) < ms(t)
+        && ((reversesMembers((invOf.get(e.invocation) || {}).reverses) || []).includes(rv) || receiverRevert(e) !== null)))   // [LN-09]: the receiver put it back already
         return ["refused", "already_restored"];
-      // what depends on the effect is reversed first: a later change of the grant's own on the same target, and the plan's edges [LN-29]
+      // what depends on the effect is reversed first: a later change of the grant's own on the same target, and the plan's edges [LN-29].
+      // v0.3.63 [LN-30]: at the call, a dependent this same call also puts back isn't standing in its way; its receipts show the order
       const later = vfx.filter(e => e !== e0 && e.executed.resource === res && ms(t0) < ms(at(e)) && ms(at(e)) < ms(rT)
         && authOf(e) === inv.authority_ref && !e.reverses);
       for (const x of plan?.edges ?? []) if (x[0] === rv) later.push(...vfx.filter(e => e.id === x[1] && !e.reverses));
-      if (later.some(e => !vfx.some(f => f.reverses === e.id && ms(at(f)) < ms(t)))) return ["refused", "out_of_order"];
+      const sameCall = new Set(timed === inv ? members.filter(m => m !== rv) : []);
+      if (later.some(e => !sameCall.has(e.id) && !vfx.some(f => f.reverses === e.id && ms(at(f)) < ms(t)))) return ["refused", "out_of_order"];
       // the deadline: the earliest of the change's own [LN-16], the plan's, the target's and the grant's, the last three counted
       // from the end of forward authority
       const srcs = [["grant", rT + Math.min(...rs.map(r => r.window))]];
@@ -2916,7 +3016,9 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
       const state = (e, side) => isObj(e.target_state) && typeof e.target_state[side] === "string" ? e.target_state[side] : null;
       // the digest is in a receipt bound to its own call by invocation_digest, and has a digest's form
       const bound = e => { const i = invOf.get(e.invocation); return i !== undefined && e.invocation_digest === digest(i); };
-      const before = state(e0, "before"), afters = rev.map(e => [e, state(e, "after")]);
+      // the state to put the target back to: the compensation approved, the restore point committed [R5], else the state before
+      const before = compensated !== null ? compensated : "restore_to" in e0 ? e0.restore_to : state(e0, "before");
+      const afters = rev.map(e => [e, state(e, "after")]);
       if (rev.length && (before !== null || afters.some(([, a]) => a !== null))) {   // [LN-19]
         // a mismatch decides only between two digests that are established: never on unprovenanced material
         const gap = before === null || !DIGEST_FORM.test(before) || !bound(e0) ? e0
@@ -2931,13 +3033,20 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
      *  for the violation's reason. */
     const restoreOutcome = (rc, what, target, why) => {
       if (rc === null) return "";
-      const defer = (...a) => { if (pendingStatus === null) pendingStatus = new Stop(...a); return "skip"; };
+      const mark = (m, c) => { if (!restores.has(m)) restores.set(m, new Map()); restores.get(m).set(id, c); };
+      const defer = (...a) => { restoreReached.add(id); if (pendingStatus === null) pendingStatus = new Stop(...a); return "skip"; };
       if (rc[0] === "ok") {
+        const [ids, srcs, refused] = typeof rc[1] === "string" ? [[rc[1]], [rc[2]], []] : [rc[1], rc[2], rc[3]];
         if (!bases.has(id)) bases.set(id, new Set());
-        bases.get(id).add(`restore:${rc[1]}`).add(`restore_deadline:${rc[2]}`);
-        if (!notes.has(id)) notes.set(id, `preserved as a restore: ${what} reverses ${rc[1]}, done before ${target}'s authority ended`);
-        if (!restores.has(rc[1])) restores.set(rc[1], new Map());
-        restores.get(rc[1]).set(id, "restored");
+        const b = bases.get(id);
+        for (const x of ids) b.add(`restore:${x}`);
+        for (const x of srcs) b.add(`restore_deadline:${x}`);
+        for (const [m, c] of refused) b.add(`restore_refused:${m}:${c}`);   // v0.3.63 [LN-30]: a separable member refused, and not applied
+        if (!notes.has(id)) notes.set(id, `preserved as a restore: ${what} reverses ${ids.join(", ")}, done before ${target}'s authority ended`
+          + (Array.isArray(rc[1]) ? "; within compensating authority, and whether each target was put back is its own receipt's" : ""));
+        for (const x of ids) mark(x, "restored");
+        for (const [m, c] of refused) mark(m, c);
+        restoreReached.add(id);
         if (why === "status shows the grant suspended") review.add(id);   // a suspension may be lifted or explained later: an operator reviews it
         return "skip";
       }
@@ -2949,13 +3058,19 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
         { need: "approval", ref: target });
       if (rc[0] === "state") return defer("unresolved", "I6", `${what} undoes what ${target}'s holder did, but its target_state digests are not both shown, well formed and bound: whether it put the target back is not established`,
         { need: "state_digest", ref: rc[1] });
-      if (rc[0] === "bad") return defer("unresolved", "I7", `${rc[1]}: a plan or restore_window that is not well formed`, { need: "well_formed_evidence", ref: rc[1] });
-      if (inv.reverses) {
-        if (!restores.has(inv.reverses)) restores.set(inv.reverses, new Map());
-        restores.get(inv.reverses).set(id, rc[1]);
+      if (rc[0] === "bad") {
+        if (rc.length > 2 && rc[2] === "terms") return defer("unresolved", "I7", `${rc[1]}: restore_to and compensate_to must be digests, compensate_to given exactly where restore_kind is compensate, and restore_by and restore_operator each an id or a non-empty list of them`,
+          { need: "well_formed_evidence", ref: rc[1] });
+        if (rc.length > 2) return defer("unresolved", "I7", `${rc[1]}: reverses must be an effect id, or a non-empty list of at most ${MAX_REVERSES} distinct ones`,
+          { need: "well_formed_evidence", ref: rc[1] });
+        return defer("unresolved", "I7", `${rc[1]}: a plan or restore_window that is not well formed`, { need: "well_formed_evidence", ref: rc[1] });
       }
-      return `; restore refused (${rc[1]})` + (rc.length > 2 ? `, the deadline being the ${rc[2]}'s` : "");
+      const [cause, src, member] = [rc[1], rc.length > 2 ? rc[2] : null, rc.length > 3 ? rc[3] : null];
+      const key = member !== null ? member : typeof inv.reverses === "string" && inv.reverses ? inv.reverses : null;
+      if (key !== null) mark(key, cause);
+      return `; restore refused (${cause}` + (member !== null ? ` on ${member}` : "") + ")" + (src ? `, the deadline being the ${src}'s` : "");
     };
+
     const liveness = (t, what, timed) => {
       const i6Blame = () => {
         if (timed === inv) return "agent";
@@ -3666,6 +3781,10 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
       if (!byObserver.has(e.observed_by)) byObserver.set(e.observed_by, new Map());
       const m = byObserver.get(e.observed_by); if (!m.has(d)) m.set(d, []); m.get(d).push(e);
     }
+    // spec 5.12.16 (v0.3.63) [R4(b)]: a party restore.by names acts under the grant only to put back what the holder did, after
+    // forward authority ends. Any other call of its is a call by a party the grant wasn't issued to, as before.
+    check(restorer && !restoreReached.has(id), "violated", "I2",
+      `${id}: actor ${inv.actor} is not ${holderOf(chain[chain.length - 1])}, to whom ${chain[chain.length - 1].id} was issued`, { blame: "agent" });
     // spec 10.2 (v0.3): the same effect recorded by several observers counts once, but within one observer every receipt
     // is its own effect. An effect occurs as often as the most any one observer recorded it, taken from that observer's
     // receipts. Raised by Carlos Vendrell Felici (stafordtituss/amep#10): two identical payments in one call counted as one.
@@ -4095,9 +4214,12 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
   // spec 10.4 (v0.3.3), from stafordtituss/amep#36: an invocation missing from this packet may have been left out by
   // whoever assembled it. AMEP can't assume the packet is complete (LIMITS.md, section A), so absence is a missing
   // record, not proof of a bypass, and no party is blamed for it.
-  for (const e of effects) if (!invIds.has(e.invocation))
-    out.push(result(e.id ?? "?", "unresolved", "I11", `effect names invocation ${e.invocation}, which is not in this packet: a bypass, or a packet that left it out`,
+  for (const e of effects) {
+    const rr = receiverRevert(e);
+    if (rr !== null) { out.push(result(showId(e.id), "preserved", "-", rr)); continue; }
+    if (!invIds.has(e.invocation)) out.push(result(e.id ?? "?", "unresolved", "I11", (e.invocation !== undefined && e.invocation !== null ? `effect names invocation ${e.invocation}, which is not in this packet` : "effect names no invocation") + ": a bypass, or a packet that left it out",
       null, [{ need: "invocation", ref: refOrDash(e.invocation) }]));
+  }
   state.spent = spent;
   state.approvals_used = approvalUse;
   if (totals.size) state.period_totals = Object.fromEntries([...totals].map(([k, v]) => [k, unitsStr(v)]));

@@ -32,8 +32,20 @@
    "$ref": "common.json#/$defs/ref"
   },
   "reverses": {
-   "description": "The effect this call, or this receipt, puts back after a revocation, as its grant's restore allows (spec 5.12.16, v0.3.59).",
-   "$ref": "common.json#/$defs/ref"
+   "description": "The effect this call puts back after a revocation, as its grant's restore allows (spec 5.12.16, v0.3.59), or a list of the effects it puts back in one undo (v0.3.63).",
+   "oneOf": [
+    {
+     "$ref": "common.json#/$defs/ref"
+    },
+    {
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 256,
+     "items": {
+      "$ref": "common.json#/$defs/ref"
+     }
+    }
+   ]
   },
   "t": {
    "$ref": "common.json#/$defs/time"

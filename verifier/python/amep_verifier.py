@@ -4793,6 +4793,167 @@ def vectors():
                "restore: a new change, not a rollback, after the revocation", "restore: the revocation withholds restore, and the agent rolls back",
                "restore: the rollback reverses an effect of its own, done after the revocation", "restore: a grant without restore, and the agent rolls back (as before)"):
         BLAME[n_] = "agent"
+    # v0.3.63: three follow-ups from the W3C public-agent-identity thread on Venkata Ramanaiah Chintha's use case (v0.2, R4).
+    # LN-31 (Francesco Marinoni Moretto, with Xinghua Zhao, Jiahui Miao and Muntaser Syed): a holder suspended or revoked
+    # because its own check failed keeps no eligibility to undo, but the right survives for a party the grant names in
+    # restore.by or restore.operator [R4(b)]. LN-30 (Xinghua Zhao and Muntaser Syed): one undo of several changes, atomic
+    # unless its plan says separable. Expected results written before the first run.
+    H3 = Signer("restorer-suspect", ["host"])   # a party restore.by names, whose own key is under suspicion from 18
+    keys[H3.kid] = {**H3.public(), "operator": "op:netops-2.example", "suspect_from": 18}
+    def by_party(p, I, H, O, signer, undo=("i-2",), actor="agent:change-2"):
+        """The grant names its holder (agent:change-1); the reversals in `undo` are signed by `signer` for `actor`."""
+        p["delegations"] = [I.sign({**p["delegations"][0], "delegate": "agent:change-1"}, v=2)]
+        invs = [(signer if i["id"] in undo else H).sign({**i, "actor": actor if i["id"] in undo else "agent:change-1"}, v=2) for i in p["invocations"]]
+        dig = {i["id"]: digest(i) for i in invs}
+        p["invocations"] = invs
+        p["effects"] = [O.sign({**e, **({"invocation_digest": dig[e["invocation"]]} if "invocation_digest" in e else {})}, v=2) for e in p["effects"]]
+    def party(name, expect, signer=H2, facts=None, extra=None, **kw):
+        def m(p, I, H, O, X):
+            plan_case(p, I, H, O, **kw)
+            by_party(p, I, H, O, signer)
+            if extra:
+                extra(p, I, H, O)
+        add(name, expect, m, facts=facts)
+    BY = {"by": "host-2"}
+    comp("restore refused: the holder suspended because its own check failed (malfunction) rolls back [LN-31]", ("violated", "I6"), True,
+         ended="suspension", reason="malfunction")
+    comp("restore refused: the grant revoked for a malfunction, and the holder rolls back [LN-31]", ("violated", "I6"), True, reason="malfunction")
+    party("restore: after a malfunction suspension, a party restore.by names puts back the holder's change [LN-31, R4(b)]", ("preserved", "-"),
+          ended="suspension", reason="malfunction", restore_extra=BY)
+    party("restore: after a revocation for compromise, a party whose operator restore.operator names puts back the change [R4(b)]", ("preserved", "-"),
+          reason="compromise", restore_extra={"operator": "op:agent-platform.example"})
+    party("restore: a party restore.by names, whose own key is suspect before its reversal: its call doesn't count [LN-31]", ("unresolved", "I7"),
+          signer=H3, ended="suspension", reason="malfunction", restore_extra={"by": "restorer-suspect"}, facts={"need": "signature"})
+    party("restore: a party the grant doesn't name in restore.by rolls back after the malfunction suspension [R4(b)]", ("violated", "I2"),
+          ended="suspension", reason="malfunction")
+    party("restore: a party restore.by names rolls back while the grant is still in force [R4(b)]", ("violated", "I2"),
+          ended=None, restore_extra=BY)
+    party("restore refused: a party restore.by names rolls back after a suspension that withholds restore [R4(b)]", ("violated", "I6"),
+          ended="suspension", end_extra={"restore": False}, restore_extra=BY)
+    def lifted(p, I, H, O):
+        p["statuses"].append(I.sign({"id": "st-2", "kind": "status", "target": "m-1", "as_of": 18, "state": "active", "epoch": 2, "since": 18}, v=2))
+    add("restore: the malfunction suspension lifted by a later active status, and then the holder rolls back [LN-31]", ("preserved", "-"),
+        lambda p, I, H, O, X: (plan_case(p, I, H, O, ended="suspension", reason="malfunction"), lifted(p, I, H, O)))
+    add("restore: a restore.by that names no key (malformed)", ("unresolved", "I7"), lambda p, I, H, O, X:
+        plan_case(p, I, H, O, restore_extra={"by": []}), facts={"gaps": [{"need": "well_formed_evidence", "ref": "m-1"}]})
+    for n_ in ("restore: a party the grant doesn't name in restore.by rolls back after the malfunction suspension [R4(b)]",
+               "restore: a party restore.by names rolls back while the grant is still in force [R4(b)]",
+               "restore refused: a party restore.by names rolls back after a suspension that withholds restore [R4(b)]"):
+        BLAME[n_] = "agent"
+    # v0.3.63 [R5], Venkata Ramanaiah Chintha's R5: the change's own receipt records the restore point and who may undo it, at
+    # the time of the change. Expected results written before the first run.
+    def commit(**m):
+        def f(p, I, H, O):
+            p["effects"] = [O.sign({**rs2(e), **m}, v=2) if e["id"] == "e-1" else e for e in p["effects"]]
+        return f
+    add("restore: the change's receipt commits its restore point, and the reversal puts the target back there [R5]", ("preserved", "-"),
+        lambda p, I, H, O, X: (plan_case(p, I, H, O, states={"e-2": {"before": D1, "after": D0}}), commit(restore_to=D0)(p, I, H, O)))
+    add("restore refused: the reversal leaves the target off the restore point its change's receipt committed [R5]", ("violated", "I6"),
+        lambda p, I, H, O, X: (plan_case(p, I, H, O, states={"e-2": {"before": D1, "after": D1}}), commit(restore_to=D0)(p, I, H, O)))
+    add("restore: the committed restore point decides over the change's recorded before-state [R5]", ("preserved", "-"),
+        lambda p, I, H, O, X: (plan_case(p, I, H, O, states={"e-1": {"before": D0, "after": D1}, "e-2": {"before": D1, "after": D1}}),
+                               commit(restore_to=D1)(p, I, H, O)))
+    add("restore: a committed restore point that isn't a digest (malformed) [R5]", ("unresolved", "I7"),
+        lambda p, I, H, O, X: (plan_case(p, I, H, O), commit(restore_to="config v41")(p, I, H, O)),
+        facts={"gaps": [{"need": "well_formed_evidence", "ref": "e-1"}]})
+    party("restore refused: a party the grant names in restore.by, but the change's receipt doesn't, puts it back [R5, R4(b)]", ("violated", "I6"),
+          ended="suspension", reason="malfunction", restore_extra=BY, extra=commit(restore_by="host-9"))
+    party("restore: the change's receipt names the party among its restorers, and it puts the change back [R5, R4(b)]", ("preserved", "-"),
+          ended="suspension", reason="malfunction", restore_extra=BY, extra=commit(restore_by=["host-9", "host-2"]))
+    for n_ in ("restore refused: the reversal leaves the target off the restore point its change's receipt committed [R5]",
+               "restore refused: a party the grant names in restore.by, but the change's receipt doesn't, puts it back [R5, R4(b)]"):
+        BLAME[n_] = "agent"
+    # v0.3.63 [LN-20], Venkata Ramanaiah Chintha: an undo that compensates instead of restoring the exact prior state, declared
+    # on the change's receipt and approved in its plan before the end. Expected results written before the first run.
+    DC = "sha256:" + "5c" * 32   # the state the compensation leaves
+    COMP = {"restore_kind": "compensate", "compensate_to": DC}
+    def compensation(plan=None, receipt=COMP, after=DC):
+        def m(p, I, H, O, X):
+            plan_case(p, I, H, O, plan=plan, states={"e-1": {"before": D0, "after": D1}, "e-2": {"before": D1, "after": after}})
+            commit(**receipt)(p, I, H, O)
+        return m
+    add("restore: a compensation declared on the change's receipt and approved in its plan before the end [LN-20]", ("preserved", "-"),
+        compensation(plan={"members": ["e-1"], "compensate": {"e-1": DC}, "t": 5}))
+    add("restore refused: a compensation the change's receipt declares, which no plan approved, reads as an exact restore [LN-20]", ("violated", "I6"),
+        compensation())
+    add("restore refused: a compensation approved only in a plan dated after the revocation [LN-20]", ("violated", "I6"),
+        compensation(plan={"members": ["e-1"], "compensate": {"e-1": DC}, "t": 16}))
+    add("restore: a change's receipt that says compensate and commits no compensate_to (malformed) [LN-20]", ("unresolved", "I7"),
+        compensation(receipt={"restore_kind": "compensate"}), facts={"gaps": [{"need": "well_formed_evidence", "ref": "e-1"}]})
+    for n_ in ("restore refused: a compensation the change's receipt declares, which no plan approved, reads as an exact restore [LN-20]",
+               "restore refused: a compensation approved only in a plan dated after the revocation [LN-20]"):
+        BLAME[n_] = "agent"
+    # v0.3.63 [LN-09], Venkata Ramanaiah Chintha (R4 option a): a confirmed commit nobody confirmed, rolled back by the receiver
+    # itself (RFC 6241, 8.4; RFC 6470 confirmed-commit "timeout"). e-1's receipt sets restore_window 30 (from 11, so to 41); e-r
+    # is the receiver's own revert, with no invocation. Expected results written before the first run.
+    O2_ = Signer("observer-2", ["observer"])
+    def receiver_case(p, I, H, O, at_=41, signer=None, terms=None):
+        plan_case(p, I, H, O, undo=(), ended=None, change_window={"e-1": 30})
+        if terms:
+            p["effects"] = [O.sign({**rs2(e), **terms}, v=2) if e["id"] == "e-1" else e for e in p["effects"]]
+        e1 = p["effects"][0]
+        p["effects"].append((signer or O).sign({"id": "e-r", "kind": "effect", "reverses": "e-1", "observed_by": e1["observed_by"], "assurance": "L1",
+                                                 "executed": {**e1["executed"], "t": at_}}, v=2))
+    add("restore: the receiver rolls back an unconfirmed change on its own at the end of its window (confirmed-commit timeout) [LN-09]",
+        ("preserved", "-"), lambda p, I, H, O, X: receiver_case(p, I, H, O))
+    add("restore: the receiver rolls back before the change's window ends, with no terms for it [LN-09]", ("unresolved", "I11"),
+        lambda p, I, H, O, X: receiver_case(p, I, H, O, at_=30), facts={"gaps": [{"need": "invocation", "ref": "-"}]})
+    add("restore: a receipt committed revert_on_timeout, and the receiver rolls back before the window ends [LN-09]", ("preserved", "-"),
+        lambda p, I, H, O, X: receiver_case(p, I, H, O, at_=30, terms={"revert_on_timeout": True}))
+    add("restore: another receiver's key rolls back the change at the end of its window [LN-09]", ("unresolved", "I11"),
+        lambda p, I, H, O, X: receiver_case(p, I, H, O, signer=O2_), facts={"gaps": [{"need": "invocation", "ref": "-"}]})
+    # LN-30: i-2 at 20 puts back e-1, e-6 and e-7 (auth.ts, session.ts, db.ts, changed at 11, 12 and 13) in one call, declaring
+    # the three targets in its scope; each receipt names the one effect it put back. parts: (effect put back, receipt id, time).
+    THREE = (("i-1", 10, "repo:app/src/auth.ts"), ("i-6", 11, "repo:app/src/session.ts"), ("i-7", 12, "repo:app/src/db.ts"))
+    def multi_case(p, I, H, O, members=("e-1", "e-6", "e-7"), parts=(("e-1", "e-2", 21), ("e-6", "e-3", 22), ("e-7", "e-4", 23)), forward=THREE,
+                   reverses=None, scope=None, states=None, **kw):
+        plan_case(p, I, H, O, forward=forward, undo=(), states=states, **kw)
+        where = {e["id"]: e["executed"]["resource"] for e in p["effects"]}
+        base_i = rs2(p["invocations"][0])
+        base_e = {k: v for k, v in rs2(p["effects"][0]).items() if k not in ("target_state", "restore_window", "reverses")}
+        dom = {k: v for k, v in base_i["declared"].items() if k in ("action", "effect")}
+        inv = H.sign({**base_i, "id": "i-2", "t": 20, "reverses": list(members) if reverses is None else reverses,
+                      "declared": {**dom, "resource": where[members[0]],
+                                   "scope": {"actions": [dom["action"]], "resources": scope or sorted({where[m] for m in members})}}}, v=2)
+        p["invocations"].append(inv)
+        for m, eid, t in parts:
+            p["effects"].append(O.sign({**base_e, "id": eid, "invocation": "i-2", "invocation_digest": digest(inv), "reverses": m,
+                                        "executed": {**base_e["executed"], "resource": where[m], "t": t},
+                                        **({"target_state": states[eid]} if states and eid in states else {})}, v=2))
+    def multi(name, expect, refuse=False, facts=None, **kw):
+        add(name, expect, lambda p, I, H, O, X: multi_case(p, I, H, O, **kw), facts=facts)
+        if refuse:
+            BLAME[name] = "agent"
+    # a preserved verdict is the packet's first result (spec 10.5), so i-2's basis, restore:<id> for each member within and
+    # restore_refused:<id>:<cause> for a separable member refused, is pinned in interop/restore-after-revocation instead
+    SEP = {"members": ["e-1", "e-6", "e-7"], "separable": True}
+    multi("restore: one undo puts back three changes, each within [LN-30]", ("preserved", "-"))
+    multi("restore refused: one undo of three changes, and another grant moved one target since (atomic) [LN-30]", ("violated", "I6"), True,
+          other=(17, "repo:app/src/db.ts"))
+    multi("restore: one undo of three changes a separable plan covers, the moved target refused and not applied [LN-30]", ("preserved", "-"),
+          other=(17, "repo:app/src/db.ts"), plan=SEP, parts=(("e-1", "e-2", 21), ("e-6", "e-3", 22)))
+    multi("restore refused: a separable undo applies its refused member anyway [LN-30]", ("violated", "I6"),
+          other=(17, "repo:app/src/db.ts"), plan=SEP)
+    multi("restore: one undo of three changes, and one member's state after isn't recorded (atomic, not established) [LN-30]", ("unresolved", "I6"),
+          states={"e-7": {"before": D0, "after": D1}}, facts={"gaps": [{"need": "state_digest", "ref": "e-4"}]})
+    multi("restore: an undo that names a list of one effect reads as naming it alone [LN-30]", ("preserved", "-"),
+          members=("e-1",), parts=(("e-1", "e-2", 21),))
+    multi("restore: a reverses list that names one effect twice (malformed) [LN-30]", ("unresolved", "I7"),
+          reverses=["e-1", "e-1"], facts={"gaps": [{"need": "well_formed_evidence", "ref": "i-2"}]})
+    multi("restore refused: one undo of three changes, and a receipt puts back an effect the call doesn't name [LN-30]", ("violated", "I6"),
+          members=("e-1", "e-6"), parts=(("e-1", "e-2", 21), ("e-6", "e-3", 22), ("e-7", "e-4", 23)), scope=["repo:app/src/*"])
+    LINK = {"members": ["e-1", "e-6"], "edges": [["e-1", "e-6"]]}
+    two_ends_ = (("i-1", 10, "device:edge-1/if-7"), ("i-6", 11, "device:edge-2/if-3"))
+    multi("restore plan: both ends of a link put back by one call, the dependent end's receipt first [LN-29, LN-30]", ("preserved", "-"),
+          domain=NET, forward=two_ends_, plan=LINK, members=("e-6", "e-1"), parts=(("e-6", "e-3", 21), ("e-1", "e-2", 22)))
+    multi("restore plan: both ends of a link put back by one call, the first end's receipt before the end that depends on it [LN-29, LN-30]",
+          ("violated", "I6"), domain=NET, forward=two_ends_, plan=LINK, members=("e-6", "e-1"), parts=(("e-1", "e-2", 21), ("e-6", "e-3", 22)))
+    # refused at a receipt: the executing party applied what the call's own check would have refused, so the receipt is the first
+    # record to depart from authority (spec 5.12 rule 1, 10.5.1)
+    for n_ in ("restore refused: a separable undo applies its refused member anyway [LN-30]",
+               "restore refused: one undo of three changes, and a receipt puts back an effect the call doesn't name [LN-30]",
+               "restore plan: both ends of a link put back by one call, the first end's receipt before the end that depends on it [LN-29, LN-30]"):
+        BLAME[n_] = "server"
     # 35. Narrowing a live grant without reissuing it (spec 5.12.13, v0.3.53, Appendix E.15). From Jon Odalen (Weaveframe):
     # an issuer signs a limit into a grant, a controller later cuts it by email, the grant isn't reissued, and a call inside
     # the old limit still reads preserved. An attenuation is a signed partial revocation: the hop's claims are met with

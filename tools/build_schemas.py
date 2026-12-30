@@ -87,7 +87,9 @@ schemas["common"] = {
                                                              "targets": {"type": "array", "minItems": 1, "items": {
                                                                  "type": "object", "required": ["resources", "window"], "additionalProperties": False,
                                                                  "properties": {"resources": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
-                                                                                "window": {"type": "number", "exclusiveMinimum": 0, "maximum": 86400}}}}}}}},
+                                                                                "window": {"type": "number", "exclusiveMinimum": 0, "maximum": 86400}}}},
+                                                             "by": {"description": "Keys of other parties that may restore, as rewrite names them (spec 5.12.16, v0.3.63).", **{"oneOf": [{"type": "string", "minLength": 1}, {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}}]}},
+                                                             "operator": {"description": "Operators whose keys may restore (spec 5.12.16, v0.3.63).", **{"oneOf": [{"type": "string", "minLength": 1}, {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}}]}}}}}},
         "declared": {"type": "object", "required": ["action", "resource", "effect"], "additionalProperties": False,
                      "properties": {"action": {"type": "string"}, "resource": {"type": "string"}, "effect": {"$ref": "#/$defs/effect_class"},
                                     "scope": {"description": "For a call whose effects are not known in advance: the actions and resources its effects may have (spec 5.8, v0.3.3).",
@@ -207,7 +209,8 @@ schemas["interpretation"] = obj("interpretation", "AdapterInterpretation (spec 5
     "adapter": {"type": "string"}, "version": {"type": "string"}, "integrity_hash": {"type": "string"}, "proof": ref("proof")}, "interpretation")
 schemas["invocation"] = obj("invocation", "Invocation (spec 5.8). Signed by role host.", ["id", "authority_ref", "interpretation_ref", "t", "declared"], {
     "id": ref("ref"), "authority_ref": ref("ref"), "interpretation_ref": ref("ref"), "intent_ref": ref("ref"), "approval_ref": ref("ref"),
-    "reverses": {"description": "The effect this call, or this receipt, puts back after a revocation, as its grant's restore allows (spec 5.12.16, v0.3.59).", "$ref": C + "ref"},
+    "reverses": {"description": "The effect this call puts back after a revocation, as its grant's restore allows (spec 5.12.16, v0.3.59), or a list of the effects it puts back in one undo (v0.3.63).",
+                 "oneOf": [ref("ref"), {"type": "array", "minItems": 1, "maxItems": 256, "items": ref("ref")}]},   # distinct: the verifiers check it, as CDDL can't say it
     "t": ref("time"), "actor": {"type": "string"}, "declared": ref("declared"), "mediated": ref("executed_body"),
     "influenced_by": {"type": "array", "items": ref("ref")}, "principal_confirmed": {"type": "boolean"},
     "derived_from": {"type": "array", "items": ref("ref")},
@@ -228,20 +231,27 @@ schemas["invocation"] = obj("invocation", "Invocation (spec 5.8). Signed by role
                 "properties": {"amount": ref("amount"), "unit": ref("unit")}},
     "correlation": {"type": "object", "additionalProperties": False, "properties": {k: {"type": "string"} for k in ("session_ref", "prompt_ref", "tool_use_ref", "traceparent")}},
     "proof": ref("proof")}, "invocation")
-schemas["effect"] = obj("effect", "ExecutedEffectReceipt (spec 5.9). Signed by role observer.", ["id", "invocation", "observed_by", "assurance", "executed"], {
+schemas["effect"] = obj("effect", "ExecutedEffectReceipt (spec 5.9). Signed by role observer. A receiver's own revert names no invocation, only the effect it reverses (spec 5.12.16, v0.3.63).", ["id", "observed_by", "assurance", "executed"], {
     "id": ref("ref"), "invocation": ref("ref"), "observed_by": {"type": "string"}, "assurance": ref("assurance"),
     "reverses": {"description": "The effect this call, or this receipt, puts back after a revocation, as its grant's restore allows (spec 5.12.16, v0.3.59).", "$ref": C + "ref"},
     "target_state": {"description": "Digests of the target's state before and after this effect, so a reversal can be checked against the state it puts back (spec 5.12.16, v0.3.59).",
                      "type": "object", "additionalProperties": False, "properties": {"before": {"type": "string", "minLength": 1}, "after": {"type": "string", "minLength": 1}}},
     "restore_window": {"description": "Seconds after this effect within which it may be reversed under the grant's restore (spec 5.12.16, v0.3.59).",
                        "type": "number", "exclusiveMinimum": 0, "maximum": 86400},
+    "restore_to": {"description": "The restore point, committed at the change: the digest of the state a reversal must leave (spec 5.12.16, v0.3.63).", **{"type": "string", "pattern": "^[a-z0-9-]{1,32}:[0-9a-f]{32,128}$"}},
+    "restore_by": {"description": "Keys of the parties besides the holder that may undo this effect, committed at the change (spec 5.12.16, v0.3.63).", **{"oneOf": [{"type": "string", "minLength": 1}, {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}}]}},
+    "restore_operator": {"description": "Operators whose keys may undo this effect, committed at the change (spec 5.12.16, v0.3.63).", **{"oneOf": [{"type": "string", "minLength": 1}, {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}}]}},
+    "restore_kind": {"description": "exact (the default) puts the prior state back; compensate leaves compensate_to (spec 5.12.16, v0.3.63).", "enum": ["exact", "compensate"]},
+    "compensate_to": {"description": "For restore_kind compensate: the digest of the state the compensation leaves (spec 5.12.16, v0.3.63).", **{"type": "string", "pattern": "^[a-z0-9-]{1,32}:[0-9a-f]{32,128}$"}},
     "executed": ref("executed_body"), "backend_receipt": {},
     "retention": {"description": "The commitment to keep this record's evidence until a time, by a custodian (spec 10.9, v0.3.34).", "type": "object", "additionalProperties": False, "required": ["until", "by"], "properties": {"until": ref("time"), "by": {"type": "string", "minLength": 1}}}, "invocation_digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"}, "approval_digest": {"description": "The digest of the approval the server saw with the call (spec 5.10.5, v0.3.49).", "type": "string", "pattern": "^[0-9a-f]{64}$"}, "source": ref("source"),
     "decision_ref": {"description": "The gate decision under which the resource executed the call (spec 5.13.2, v0.3.24).", "type": "string"},
     "post_checkpoint": {"description": "Digest of a revocation-log checkpoint seen after the effect (spec 5.12.7, v0.3.24).", "type": "string", "pattern": "^[0-9a-f]{64}$"},
     "pre_checkpoint": {"description": "Digest of a revocation-log checkpoint the observer saw before the effect (spec 5.12.8, v0.3.25).", "type": "string", "pattern": "^[0-9a-f]{64}$"},
     "fresh": {"description": "Digest of a beacon round or timestamp this record commits to: it was made no earlier than that time (spec 5.12.8, v0.3.25).", "type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "revert_on_timeout": {"description": "The receiver puts this change back on its own if nobody confirms it (spec 5.12.16, v0.3.63; RFC 6241, 8.4).", "type": "boolean"},
     "proof": ref("proof")}, "effect")
+schemas["effect"]["anyOf"] = [{"required": ["invocation"]}, {"required": ["reverses"]}]   # v0.3.63 [LN-09]: a receiver's revert
 schemas["call_statement"] = obj("call_statement", "CallStatement (spec 5.14). Signed by role observer: the observer's account of one tool call.",
     ["invocation", "observed_by", "disposition", "effect_count", "t"], {
     "id": ref("ref"), "invocation": ref("ref"), "observed_by": {"type": "string"},
@@ -316,7 +326,7 @@ schemas["status"] = obj("status", "Revocation status assertion (spec 5.12). Sign
     "state": {"description": "The grant's state (spec 5.12.14, v0.3.57): active, suspended (from since, until a later active status) or revoked.", "enum": ["active", "suspended", "revoked"]},
     "epoch": {"description": "The grant's epoch (spec 5.12.14, v0.3.57): never decreasing in one signer's statuses for one grant.", "type": "integer", "minimum": 0},
     "since": {"description": "When the state or the epoch began (spec 5.12.14, v0.3.57); required on a suspension.", "$ref": C + "time"},
-    "reason": {"description": "Why the grant was suspended; compromise withholds its restore (spec 5.12.16, v0.3.59).", "type": "string"},
+    "reason": {"description": "Why the grant was suspended; compromise, key_compromise and malfunction refuse the holder's own restore (spec 5.12.16, v0.3.59, v0.3.63).", "type": "string"},
     "restore": {"description": "false withholds the authority to undo that the grant's restore gives (spec 5.12.16, v0.3.59).", "type": "boolean"},
     "signer": {"description": "The group that signs this record as a body, with proofs (spec 12.5.2, v0.3.23).", "type": "string"},
     "proofs": {"description": "A proof set: one version-2 proof per member of the signer group (spec 12.5.2, v0.3.23).", "type": "array", "minItems": 1, "items": ref("proof")}, "proof": ref("proof")}, "status")
@@ -366,7 +376,13 @@ schemas["plan"] = obj("plan", "A plan of one grant's effects for compensating au
     ["id", "authority_ref", "members"], {"id": ref("ref"), "authority_ref": ref("ref"),
     "members": {"type": "array", "minItems": 1, "uniqueItems": True, "items": ref("ref")},
     "edges": {"description": "[a, b]: b depends on a, so b is reversed first.", "type": "array", "items": {"type": "array", "minItems": 2, "maxItems": 2, "items": ref("ref")}},
-    "window": {"type": "number", "exclusiveMinimum": 0, "maximum": 86400}, "proof": ref("proof")}, "plan")
+    "window": {"type": "number", "exclusiveMinimum": 0, "maximum": 86400},
+    "separable": {"description": "true: a call that puts back several members judges each alone; otherwise all or none (spec 5.12.16, v0.3.63).", "type": "boolean"},
+    "t": {"description": "When the plan was made; required with compensate (spec 5.12.16, v0.3.63).", "$ref": C + "time"},
+    "compensate": {"description": "Compensations approved in advance: member effect id to the digest of the state the compensation leaves (spec 5.12.16, v0.3.63).",
+                   "type": "object", "minProperties": 1, "additionalProperties": {"type": "string", "pattern": "^[a-z0-9-]{1,32}:[0-9a-f]{32,128}$"}},
+    "proof": ref("proof")}, "plan")
+schemas["plan"]["dependentRequired"] = {"compensate": ["t"]}
 schemas["review"] = obj("review", "A reviewer's signed review of a mandate's parameters under an issuance policy (spec 5.4.1, v0.3.51). Signed by role reviewer.",
     ["id", "mandate_digest", "policy"], {"id": ref("ref"),
     "mandate_digest": {"description": "Digest of the mandate without proof and reviewed_by.", "type": "string", "pattern": "^[0-9a-f]{64}$"},

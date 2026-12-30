@@ -1581,6 +1581,16 @@
    "quorum": 2.0
   }
  },
+ "restorer-suspect": {
+  "kid": "restorer-suspect",
+  "alg": "Ed25519",
+  "x": "7993a34cd44695bc0a98209d96bd54356d90be6b615d3b4ae7c7dd79f06e3684",
+  "roles": [
+   "host"
+  ],
+  "operator": "op:netops-2.example",
+  "suspect_from": 18
+ },
  "a-issuer-acme": {
   "kid": "a-issuer-acme",
   "alg": "Ed25519",

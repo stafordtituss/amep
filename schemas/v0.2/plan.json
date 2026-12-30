@@ -45,6 +45,23 @@
    "exclusiveMinimum": 0,
    "maximum": 86400
   },
+  "separable": {
+   "description": "true: a call that puts back several members judges each alone; otherwise all or none (spec 5.12.16, v0.3.63).",
+   "type": "boolean"
+  },
+  "t": {
+   "description": "When the plan was made; required with compensate (spec 5.12.16, v0.3.63).",
+   "$ref": "common.json#/$defs/time"
+  },
+  "compensate": {
+   "description": "Compensations approved in advance: member effect id to the digest of the state the compensation leaves (spec 5.12.16, v0.3.63).",
+   "type": "object",
+   "minProperties": 1,
+   "additionalProperties": {
+    "type": "string",
+    "pattern": "^[a-z0-9-]{1,32}:[0-9a-f]{32,128}$"
+   }
+  },
   "proof": {
    "$ref": "common.json#/$defs/proof"
   }
@@ -53,5 +70,10 @@
   "^x-": {},
   "\\.": {}
  },
- "additionalProperties": false
+ "additionalProperties": false,
+ "dependentRequired": {
+  "compensate": [
+   "t"
+  ]
+ }
 }
