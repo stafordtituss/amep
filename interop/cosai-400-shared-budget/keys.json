@@ -1,0 +1,33 @@
+{
+ "acme-treasury": {
+  "kid": "acme-treasury",
+  "alg": "Ed25519",
+  "x": "9408efd4e32dde1e89c1b577142f4b6ee430b9c05f92747268881130df0aa6a3",
+  "roles": [
+   "issuer"
+  ],
+  "operator": "org:acme",
+  "clock_skew": 2
+ },
+ "parent-gate": {
+  "kid": "parent-gate",
+  "alg": "Ed25519",
+  "x": "19e338f7bba03297a52c01ac89dc2ae7232947d4fe754d9e06b1a66fdb246f4e",
+  "roles": [
+   "issuer",
+   "host"
+  ],
+  "operator": "org:acme",
+  "clock_skew": 2
+ },
+ "bank-payments": {
+  "kid": "bank-payments",
+  "alg": "Ed25519",
+  "x": "f8b182a9bb3ce1f65b47a6fcb05fcd3affee5278b05b2c3771f78e63bb0e953e",
+  "roles": [
+   "observer"
+  ],
+  "operator": "bank-co",
+  "clock_skew": 2
+ }
+}
