@@ -19,6 +19,14 @@ Follow-ups to spec 5.12.16 from the W3C public-agent-identity thread on Venkata 
 - **Suite v0.3.63:** 1160 core vectors (287 positive, 873 must-reject), 40 new, three of them deliberately schema-invalid (104 now).
 - **Regenerated:** Appendix B, the site, the browser page, the MCP bundle, and `interop/verdict-record/`.
 
+## AP2 profile: payments the evidence doesn't order are one packet (G2 of #272, no suite change)
+
+lifst-coder's ap2-evidence column over AMEP's AP2 fixtures (stafordtituss/amep#255) found that `interop/ap2` evaluated one packet per payment in file order: `sdk-budget`'s two payments, 199.00 and 150.00 against a 300.00 budget, signed at the same second, read `preserved` and `violated`, and swapping the two chains swapped the results. Spec 10.7 (suite v0.3.54) says calls the evidence doesn't order are one packet; this applies it to the AP2 profile. Thanks to lifst-coder. Held until the adopters who pin these rows (holistis, nmatt1, zambodotdev, AP2#402) have looked.
+
+- **The profile orders packets by the closed mandates' signed times**, and puts payments of one second in one packet. Results are reported in the bundle's order.
+- **Moves four rows:** `sdk-budget` payments 1 and 2 in `interop/ap2/verdicts.json` and `verdicts-checkout.json` (`preserved` and `violated` (I2), agent, to `unresolved` (I2), need `ordering`, for both), and each bundle's verdict (`violated` to `unresolved`). The four verdict files' `note` line says how payments are ordered. No other row of any AP2 file moves.
+- **Check:** `interop/ap2/order_check.mjs` evaluates every multi-payment bundle in every order of its chains, and shows it catches the old one-packet-per-payment split. CI runs it with `verdicts.mjs --check`.
+
 ## Putting things back after a revocation (suite v0.3.59, unreleased)
 
 From Venkata Ramanaiah Chintha's use case for agents that change live networks (W3C public-agent-identity): with revocation terminal, a change half applied when the grant was revoked leaves no one clearly authorized to reverse it, and the change agent's own rollback read `violated` (I6). Thanks to Venkata. The expected results were committed first, in `interop/restore-after-revocation`. Built on suite v0.3.57 (suspension and epochs). Proposed as v0.3.52, which other open work has taken.

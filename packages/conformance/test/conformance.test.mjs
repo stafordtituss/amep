@@ -828,7 +828,7 @@ describe("profile: AP2, on bundles produced by AP2's own Python SDK (e1ea56d)", 
       [id, amepOfAp2(analyseBundle(b, SDK.trust)).results.map(x => `${x.outcome} ${x.invariant}`).join(", ")]));
     assert.deepEqual(got, {
       "sdk-within": "preserved -", "sdk-over-range": "violated I2", "sdk-wrong-payee": "violated I2", "sdk-declined": "preserved -",
-      "sdk-lost-receipt": "unresolved I7", "sdk-budget": "preserved -, violated I2", "sdk-issuer-jwt-hash": "preserved -",
+      "sdk-lost-receipt": "unresolved I7", "sdk-budget": "unresolved I2, unresolved I2", "sdk-issuer-jwt-hash": "preserved -",
       "sdk-redeemed-twice": "violated I2",
     });
   });
@@ -866,7 +866,7 @@ describe("profile: AP2 checkout binding (payment.reference), on SDK bundles with
       [id, amepOfAp2(analyseBundle(b, V2.trust)).results.map(x => `${x.outcome} ${x.invariant}`).join(", ")]));
     assert.deepEqual(got, {
       "sdk-within": "preserved -", "sdk-over-range": "violated I2", "sdk-wrong-payee": "violated I2", "sdk-declined": "preserved -",
-      "sdk-lost-receipt": "unresolved I7", "sdk-budget": "preserved -, violated I2", "sdk-issuer-jwt-hash": "preserved -",
+      "sdk-lost-receipt": "unresolved I7", "sdk-budget": "unresolved I2, unresolved I2", "sdk-issuer-jwt-hash": "preserved -",
       "sdk-redeemed-twice": "violated I2",
       "sdk-ref-other-checkout": "violated I2", "sdk-ref-checkout-absent": "unresolved I7",
     });
