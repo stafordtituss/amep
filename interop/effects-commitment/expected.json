@@ -1,0 +1,281 @@
+{
+ "_status": "EXPECTED RESULTS FIRST, for suite v0.3.61 (spec 5.9.5). The expected readings were committed before any spec or verifier change.",
+ "_source": "An outside assessment of AMEP (28 December 2026) named missing and selectively disclosed effects as an open architectural challenge. Redaction follows Golamreza Phnoni's G11 proposal (interop/lastsignal-ra03/PROPOSALS.md, PR #290), from his LastSignal RA-03 red-team traces.",
+ "_today": "today is what the Python reference package (packages/python) returns at main 92fdaa6 for the packet each vector holds. AMEP doesn't define effects_commitment, commitment_salt, commitment_proof or redactions today, so every packet reads as if they weren't there.",
+ "_setup": "c-issuer's mandate m-1 allows fs.write on repo:app/src/*, ceiling write_local. The call i-1 (c-host) writes repo:app/src/auth.ts. The service's key c-service (op:service.example, observed_by svc:files) signs three receipts, e-1 to e-3, at 11, 12 and 13, each carrying effects_commitment { count, root } over all three, its own commitment_salt and its commitment_proof { index, path }. Every key states clock_skew 0.",
+ "_rules": {
+  "C1": "A receipt MAY carry effects_commitment { count, root }: the RFC 9162 root over the leaves its observer says the call produced. Each leaf is the digest of { call: the invocation digest, effect: the effect's identity (spec 5.10), salt }. A receipt that carries it carries its own commitment_salt and commitment_proof. Once one receipt of an observer for a call carries it, every receipt of that observer for the call does.",
+  "C2": "A packet that shows fewer of the committed effects than count, in full or redacted, is unresolved (I7), need effects, cause missing: never preserved. Deferred, so a violation shown elsewhere still decides.",
+  "C3": "A receipt whose effect its own commitment doesn't include, two receipts of one observer for one call with different commitments, or a call statement whose effect_count differs from the commitment's count, is the signer's own signed contradiction: violated (I7), blamed on the server, with a portable proof (the result's contradiction member). Only where the records are one accountable party's: the same key, or keys of one operator. Otherwise unresolved (I7), need effects_commitment, cause other_operator.",
+  "C4": "A redaction (kind redaction, packet member redactions, role redactor) shows a committed effect as its leaf only, with its inclusion proof and the members it withholds. It counts toward the commitment only if it verifies, is bound to the call, its leaf is in the commitment, and its redactor has standing: a key of the observer's own operator, or one the key set names for that operator (redacts_for). Otherwise it is listed in ignored, and counts for nothing.",
+  "C5": "A counted redaction keeps the effect in the count, but its contents can't support a preserved reading: unresolved (I7), need redacted, naming the redaction and the members it withholds. Deferred, so a violation shown elsewhere still decides.",
+  "C6": "effects_commitment, commitment_salt, commitment_proof and redactions are AMEP 0.3 members: in an unversioned packet the record is malformed, unresolved (I7)."
+ },
+ "cases": [
+  {
+   "id": "C01",
+   "vector": "effects commitment: all three effects shown, each in the commitment",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-"
+   }
+  },
+  {
+   "id": "C02",
+   "vector": "effects commitment: the packet leaves out one of the three effects",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "effects",
+      "ref": "i-1",
+      "cause": "missing"
+     }
+    ]
+   }
+  },
+  {
+   "id": "C03",
+   "vector": "effects commitment: two shown, the third redacted by the service's own redactor",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "redacted",
+      "ref": "r-1",
+      "fields": [
+       "content_hash",
+       "resource"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "C04",
+   "vector": "effects commitment: the third redacted by a redactor the key set names for the service",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "redacted",
+      "ref": "r-1",
+      "fields": [
+       "content_hash",
+       "resource"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "C05",
+   "vector": "effects commitment: the third redacted by a redactor with no standing",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "effects",
+      "ref": "i-1",
+      "cause": "missing"
+     }
+    ]
+   }
+  },
+  {
+   "id": "C06",
+   "vector": "effects commitment: a redaction whose leaf is not in the commitment",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "effects",
+      "ref": "i-1",
+      "cause": "missing"
+     }
+    ]
+   }
+  },
+  {
+   "id": "C07",
+   "vector": "effects commitment: a redacted effect, and a shown one outside the declaration",
+   "today": {
+    "outcome": "violated",
+    "invariant": "I2",
+    "blame": "server"
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I2",
+    "blame": "server"
+   }
+  },
+  {
+   "id": "C08",
+   "vector": "effects commitment: a receipt whose effect its own commitment doesn't include",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I7",
+    "blame": "server"
+   }
+  },
+  {
+   "id": "C09",
+   "vector": "effects commitment: two receipts of the service commit to different sets",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I7",
+    "blame": "server"
+   }
+  },
+  {
+   "id": "C10",
+   "vector": "effects commitment: another operator's key, under the service's name, commits to another set",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "effects_commitment",
+      "ref": "e-3",
+      "cause": "other_operator"
+     }
+    ]
+   }
+  },
+  {
+   "id": "C11",
+   "vector": "effects commitment: the service's call statement counts two receipts, its commitment three effects",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I7",
+    "blame": "server"
+   }
+  },
+  {
+   "id": "C12",
+   "vector": "effects commitment: all three shown, and the service's call statement counts three",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-"
+   }
+  },
+  {
+   "id": "C13",
+   "vector": "effects commitment: a receipt that carries the commitment and no salt",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "well_formed_evidence",
+      "ref": "e-2"
+     }
+    ]
+   }
+  },
+  {
+   "id": "C14",
+   "vector": "effects commitment: a commitment in an unversioned packet",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "need": "well_formed_evidence"
+   }
+  },
+  {
+   "id": "C15",
+   "vector": "effects commitment: one receipt of the service carries no commitment, and its others do",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "well_formed_evidence",
+      "ref": "e-3"
+     }
+    ]
+   }
+  },
+  {
+   "id": "C16",
+   "vector": "effects commitment: a redaction that names no member it withholds",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "well_formed_evidence",
+      "ref": "r-1"
+     }
+    ]
+   }
+  }
+ ],
+ "_added_after": "C15 and C16 were added after the implementation, from an ad-hoc mutation run of the new function (which paper/eval/mutation.py doesn't mutate): without them, deleting the checks they hit changed only the gap. Their today is main 8bb2baf."
+}

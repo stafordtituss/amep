@@ -19,7 +19,9 @@ const resultOf = r => ({ id: r.id, outcome: r.outcome, invariant: r.invariant, b
   ...(r.within_window ? { within_window: { ...r.within_window } } : {}),
   ...(r.basis && r.basis.length ? { basis: [...r.basis] } : {}), ...(r.with_notice ? { with_notice: true } : {}),   // spec 5.12.8 (v0.3.25)
   ...(r.blame_ref && r.blame_ref.length ? { blame_ref: [...r.blame_ref] } : {}),   // spec 5.14.1 (v0.3.32)
-  ...(r.reliance ? { reliance: { ...r.reliance } } : {}) });   // spec 5.12.15 (v0.3.58)
+  ...(r.reliance ? { reliance: { ...r.reliance } } : {}),   // spec 5.12.15 (v0.3.58)
+  // spec 5.9.5 (v0.3.61): the records the blame rests on, so the record carries its own proof
+  ...(r.contradiction ? { contradiction: JSON.parse(JSON.stringify(r.contradiction)) } : {}) });
 
 /** The predicate. packetBytes: the exact bytes evaluated (Buffer or string, UTF-8). */
 export function verdictRecord(packetBytes, keys, results, verifier) {

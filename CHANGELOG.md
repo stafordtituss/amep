@@ -2,6 +2,17 @@
 
 Specification drafts, conformance-suite versions and package versions are listed together. Package versions follow PEP 440 (Python) and SemVer (npm).
 
+## What a call's receipts commit to: missing and redacted effects (suite v0.3.61, unreleased)
+
+An outside assessment of AMEP (28 December 2026) named missing and selectively disclosed effects as an open architectural challenge. With three receipts for one call, a packet that showed two read `preserved` unless a call statement or a closure said otherwise. A statement fixes the count, but not which effects, and nothing let a packet show that an effect exists while keeping its contents back. Redaction follows Golamreza Phnoni's G11 proposal (#290), from his LastSignal RA-03 traces. Thanks to Golamreza. The expected results were committed first, in `interop/effects-commitment`.
+
+- **Spec 5.9.5 (new).** A receipt MAY carry `effects_commitment` `{ count, root }`: the RFC 9162 root over a salted leaf per effect its observer says the call produced, with its own `commitment_salt` and `commitment_proof`. A packet that shows fewer committed effects than `count` is `unresolved` (I7), need `effects`, cause `missing`, never `preserved`.
+- **The signer's own contradiction, with its proof.** A receipt outside its own commitment, two commitments of one observer for one call, or a call statement whose `effect_count` differs, is `violated` (I7), blamed on the server. Only where the records are one party's, one key or one operator. The result carries `contradiction` (spec 10.5.1): the records and their digests, keys, operator, the call's digest and what they contradict each other on, so anyone can check the blame without the rest of the packet. Records under one observer name from keys of two operators show nobody wrong: `unresolved` (I7), need `effects_commitment`, cause `other_operator`. Verdict records carry `contradiction` too.
+- **Redactions.** A new record, `redaction` (role `redactor`, packet member `redactions`), shows a committed effect as its leaf digest only. It counts only with standing per the key set, a key of the observer's operator or one naming it in `redacts_for`. Without standing, unbound, or not in the commitment, it is listed in `ignored`. A counted redaction keeps the effect in the count, and its contents can't support a pass: `unresolved` (I7), need `redacted`, with the `fields` it withholds.
+- **Both packages and both reference verifiers.** Schemas and CDDL gain the new members and the redaction record. `compare_verifiers` now also compares `contradiction`.
+- **Suite v0.3.61:** 1095 core vectors (264 positive, 831 must-reject), 16 new (`effects-commitment--*`), two of them deliberately schema-invalid (100 now). Two of the 16 came from mutating the new function by hand, since `mutation.py` mutates only the three evaluation functions: all 14 mutants of `_effects_commitment` are killed, 5 of them only by the gaps the vectors pin. **No existing vector changes outcome, invariant, blame, gap or reason**, in either package.
+- **Regenerated:** Appendix B, the site, the browser page, the MCP bundle, and `interop/verdict-record/`.
+
 
 ## How old may the authority check be when an agent pays (suite v0.3.58, unreleased)
 

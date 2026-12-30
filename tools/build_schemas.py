@@ -226,7 +226,28 @@ schemas["effect"] = obj("effect", "ExecutedEffectReceipt (spec 5.9). Signed by r
     "post_checkpoint": {"description": "Digest of a revocation-log checkpoint seen after the effect (spec 5.12.7, v0.3.24).", "type": "string", "pattern": "^[0-9a-f]{64}$"},
     "pre_checkpoint": {"description": "Digest of a revocation-log checkpoint the observer saw before the effect (spec 5.12.8, v0.3.25).", "type": "string", "pattern": "^[0-9a-f]{64}$"},
     "fresh": {"description": "Digest of a beacon round or timestamp this record commits to: it was made no earlier than that time (spec 5.12.8, v0.3.25).", "type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "effects_commitment": {"description": "The set of effects the observer says the call produced: count and the RFC 9162 root over their salted leaves (spec 5.9.5, v0.3.61).", "type": "object",
+                           "additionalProperties": False, "required": ["count", "root"],
+                           "properties": {"count": {"type": "integer", "minimum": 1}, "root": {"type": "string", "pattern": "^[0-9a-f]{64}$"}}},
+    "commitment_salt": {"description": "This effect's salt in the commitment (spec 5.9.5, v0.3.61).", "type": "string", "pattern": "^[0-9a-f]{32,128}$"},
+    "commitment_proof": {"description": "The leaf's inclusion proof in the commitment (spec 5.9.5, v0.3.61; RFC 9162 Section 2.1.3).", "type": "object",
+                         "additionalProperties": False, "required": ["index", "path"],
+                         "properties": {"index": {"type": "integer", "minimum": 0}, "path": {"type": "array", "items": {"type": "string", "pattern": "^[0-9a-f]{64}$"}}}},
     "proof": ref("proof")}, "effect")
+schemas["effect"]["dependentRequired"] = {"effects_commitment": ["commitment_salt", "commitment_proof"],
+                                          "commitment_salt": ["effects_commitment"], "commitment_proof": ["effects_commitment"]}
+schemas["redaction"] = obj("redaction", "A committed effect shown as its leaf digest only (spec 5.9.5, v0.3.61). Signed by role redactor, with standing for the observer's operator.",
+    ["id", "invocation", "invocation_digest", "observed_by", "leaf", "effects_commitment", "commitment_proof", "redacted", "t"], {
+    "id": ref("ref"), "invocation": ref("ref"), "invocation_digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "observed_by": {"type": "string"}, "leaf": {"description": "The digest of the effect's entry { call, effect, salt }.", "type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "effects_commitment": {"description": "The set of effects the observer says the call produced: count and the RFC 9162 root over their salted leaves (spec 5.9.5, v0.3.61).", "type": "object",
+                           "additionalProperties": False, "required": ["count", "root"],
+                           "properties": {"count": {"type": "integer", "minimum": 1}, "root": {"type": "string", "pattern": "^[0-9a-f]{64}$"}}},
+    "commitment_proof": {"description": "The leaf's inclusion proof in the commitment (spec 5.9.5, v0.3.61; RFC 9162 Section 2.1.3).", "type": "object",
+                         "additionalProperties": False, "required": ["index", "path"],
+                         "properties": {"index": {"type": "integer", "minimum": 0}, "path": {"type": "array", "items": {"type": "string", "pattern": "^[0-9a-f]{64}$"}}}},
+    "redacted": {"description": "The members of the executed-effect body it withholds.", "type": "array", "minItems": 1, "uniqueItems": True, "items": {"type": "string", "minLength": 1}},
+    "t": ref("time"), "source": ref("source"), "proof": ref("proof")}, "redaction")
 schemas["call_statement"] = obj("call_statement", "CallStatement (spec 5.14). Signed by role observer: the observer's account of one tool call.",
     ["invocation", "observed_by", "disposition", "effect_count", "t"], {
     "id": ref("ref"), "invocation": ref("ref"), "observed_by": {"type": "string"},
@@ -406,7 +427,7 @@ schemas["packet"] = obj("packet", "A packet of AMEP objects submitted for evalua
     "approvals": arr("approval"), "revocations": arr("revocation"), "statuses": arr("status"), "findings": arr("finding"),
     "decisions": arr("decision"), "call_statements": arr("call_statement"), "forwardings": arr("forwarding"), "checkpoints": arr("checkpoint"), "inclusions": arr("inclusion"),
     "timestamps": arr("timestamp"), "beacons": arr("beacon"), "witnessings": arr("witnessing"), "bindings": arr("binding"),
-    "closures": arr("closure"), "states": arr("state"), "segments": arr("segment"), "issuance_policies": arr("issuance_policy"), "reviews": arr("review"), "attenuations": arr("attenuation"), "pinned_adapters": {"type": "object", "additionalProperties": {"type": "string"}}})
+    "closures": arr("closure"), "states": arr("state"), "segments": arr("segment"), "issuance_policies": arr("issuance_policy"), "reviews": arr("review"), "attenuations": arr("attenuation"), "redactions": arr("redaction"), "pinned_adapters": {"type": "object", "additionalProperties": {"type": "string"}}})
 schemas["keyset"] = {
     "$schema": "https://json-schema.org/draft/2020-12/schema", "$id": BASE + "keyset.json", "title": "keyset",
     "description": "Key set served at /.well-known/amep-keys.json (spec 12.4, 12.5).", "type": "object",
@@ -417,7 +438,8 @@ schemas["keyset"] = {
                        "operator": {"type": "string", "minLength": 1, "description": "Identifier of the organisation that controls this key (spec 12.5). Keys with the same operator are one party for observer independence (I10)."},
                        "clock_skew": {"type": "number", "minimum": 0, "description": "The most, in seconds, by which the times this key's signer reports may differ from true time (spec 5.12.2, v0.3.4). Verifiers refuse a value above 3600 as malformed."},
                        "controller": {"type": "string", "minLength": 1, "description": "Identifier of the party that holds this key, such as an agent or a person (spec 12.5, v0.3.13). Used to check who may delegate (spec 5.5) and whose signature an actor_proof is (spec 5.8.4)."},
-                       "roles": {"type": "array", "minItems": 1, "items": {"enum": ["issuer", "host", "observer", "approver", "agent", "log", "witness", "timestamp", "beacon", "forwarder", "binder", "policy", "reviewer"]}},
+                       "roles": {"type": "array", "minItems": 1, "items": {"enum": ["issuer", "host", "observer", "approver", "agent", "log", "witness", "timestamp", "beacon", "forwarder", "binder", "policy", "reviewer", "redactor"]}},
+                       "redacts_for": {"description": "For a key with role redactor: operators whose committed effects it may redact, besides its own operator's (spec 5.9.5, v0.3.61).", "type": "array", "items": {"type": "string", "minLength": 1}},
                        "issuance_policy": {"description": "Digest of the issuance_policy that governs the root mandates this key signs (spec 5.4.1, v0.3.51).", "type": "string", "pattern": "^[0-9a-f]{64}$"},
                        "accuracy": {"type": "number", "minimum": 0, "maximum": 3600, "description": "For a key with role beacon: seconds either side of a round's t (spec 5.12.8, v0.3.25). For a key with role timestamp: the accuracy of a timestamp that states none (v0.3.49)."},
                        "nbf": {"$ref": C + "time"}, "exp": {"$ref": C + "time"}, "revoked": {"type": "boolean"},

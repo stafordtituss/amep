@@ -30,6 +30,7 @@ amep-packet = {
   ? issuance_policies: [* issuance-policy]     ; spec 5.4.1 (v0.3.51)
   ? reviews: [* review]                        ; spec 5.4.1 (v0.3.51)
   ? attenuations: [* attenuation]              ; spec 5.12.13 (v0.3.53)
+  ? redactions: [* redaction]                  ; spec 5.9.5 (v0.3.61)
   ? pinned_adapters: { * tstr => tstr }         ; adapter id => approved version
   * extension-key => any
 }
@@ -232,6 +233,30 @@ executed-effect = {                            ; [observer]
   ? post_checkpoint: hex-digest                ; v0.3.24: a revocation-log checkpoint seen after the effect (spec 5.12.7)
   ? pre_checkpoint: hex-digest                 ; v0.3.25: a checkpoint the observer saw before the effect (spec 5.12.8)
   ? fresh: hex-digest                          ; v0.3.25: a beacon round or timestamp it commits to (spec 5.12.8)
+  ? effects-commitment-members                 ; v0.3.61: what the observer's receipts for the call commit to (spec 5.9.5)
+  ? proof: proof
+  * extension-key => any
+}
+
+; v0.3.61 (spec 5.9.5): the set of effects an observer says the call produced, and this effect's leaf in it
+effects-commitment = { count: uint .ge 1, root: hex-digest }
+commitment-proof = { index: uint, path: [* hex-digest] }
+effects-commitment-members = (
+  effects_commitment: effects-commitment
+  commitment_salt: tstr .regexp "[0-9a-f]{32,128}"
+  commitment_proof: commitment-proof
+)
+redaction = {                                  ; [redactor] spec 5.9.5 (v0.3.61): a committed effect shown as its leaf digest only
+  id: ref, kind: "redaction"
+  invocation: ref
+  invocation_digest: hex-digest
+  observed_by: tstr
+  leaf: hex-digest                             ; the digest of the effect's entry { call, effect, salt }
+  effects_commitment: effects-commitment
+  commitment_proof: commitment-proof
+  redacted: [+ tstr .size (1..1024)]           ; the members of the executed body it withholds
+  t: amep-time
+  ? source: source-ref
   ? proof: proof
   * extension-key => any
 }
@@ -536,7 +561,7 @@ lifecycle-signers = tstr / [* tstr]                   ; keys or groups (spec 5.1
 status-max-age = { ? actions: [+ tstr .size (1..10000)], ? effect: effect-class, max_age: number }   ; spec 5.12.15 (v0.3.58): a whole number of seconds, which the verifier checks
 group-entry = {                                       ; spec 12.5.2 (v0.3.23): a body of keys with a threshold
   kid: tstr
-  roles: [+ ("issuer" / "host" / "observer" / "approver" / "agent" / "log" / "witness" / "timestamp" / "beacon" / "forwarder" / "binder" / "policy" / "reviewer")]
+  roles: [+ ("issuer" / "host" / "observer" / "approver" / "agent" / "log" / "witness" / "timestamp" / "beacon" / "forwarder" / "binder" / "policy" / "reviewer" / "redactor")]
   group: { members: [+ tstr], threshold: uint .ge 1 }
   ? operator: tstr .size (1..1000)
   ? controller: tstr .size (1..1000)
@@ -546,7 +571,7 @@ key-entry = {
   kid: tstr
   alg: "Ed25519" / "ES256"
   x: tstr
-  roles: [+ ("issuer" / "host" / "observer" / "approver" / "agent" / "log" / "witness" / "timestamp" / "beacon" / "forwarder" / "binder" / "policy" / "reviewer")]
+  roles: [+ ("issuer" / "host" / "observer" / "approver" / "agent" / "log" / "witness" / "timestamp" / "beacon" / "forwarder" / "binder" / "policy" / "reviewer" / "redactor")]
   ? operator: tstr .size (1..1000)   ; spec 12.5: the organisation that controls this key (v0.3)
   ? controller: tstr .size (1..1000) ; spec 12.5: the party that holds this key (v0.3.13)
   ? clock_skew: number               ; spec 5.12.2: seconds, 0 to 3600 (verifiers refuse more) (v0.3.4)
@@ -562,4 +587,5 @@ key-entry = {
   ? accuracy: number                 ; spec 5.12.8: for a beacon key, seconds either side of a round's t (v0.3.25); for a timestamp key, the accuracy of a timestamp that states none (v0.3.49)
   ? attested: { measurement: tstr, policy_digest: tstr, tcb: int, tcb_min: int, evidence_t: amep-time, max_age: number, ? verifier: tstr }   ; spec 12.5.3 (v0.3.24)
   ? standing: { required: bool, ? by: lifecycle-signers, ? since: amep-time }   ; spec 5.12.4: grants count only with standing from by (v0.3.23)
+  ? redacts_for: [* tstr]            ; spec 5.9.5: for a redactor key, operators whose committed effects it may redact (v0.3.61)
 }

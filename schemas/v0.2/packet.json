@@ -159,6 +159,12 @@
     "$ref": "attenuation.json"
    }
   },
+  "redactions": {
+   "type": "array",
+   "items": {
+    "$ref": "redaction.json"
+   }
+  },
   "pinned_adapters": {
    "type": "object",
    "additionalProperties": {

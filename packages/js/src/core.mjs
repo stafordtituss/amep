@@ -21,6 +21,7 @@ export const SIGNER_ROLES = {
   state: ["host"],                                                             // spec 10.7.1 (v0.3.26)
   issuance_policy: ["policy"], review: ["reviewer"],                           // spec 5.4.1 (v0.3.51)
   attenuation: ["issuer"],                                                     // spec 5.12.13 (v0.3.53)
+  redaction: ["redactor"],                                                     // spec 5.9.5 (v0.3.61)
   // spec 5.8.4 (v0.3.13): the actor's own signature over its invocation, from a key with the agent role
   "invocation.actor": ["agent"],
 };
@@ -35,7 +36,7 @@ class Malformed extends Error {}
 // spec 10.5 (v0.3): a violation names the party whose own signed record departs from authority; an unresolved result
 // names the one piece of evidence that would let the evaluation continue
 class Stop {
-  constructor(outcome, invariant, reason, { blame, need, ref, cause, order, basis, notice, blameRef } = {}) {
+  constructor(outcome, invariant, reason, { blame, need, ref, cause, order, basis, notice, blameRef, contradiction } = {}) {
     // order (v0.3.20, spec 5.12.2): on a gap that rests on the order of two clocks, the bound it turned on, its basis, the
     // bound and basis of each source, and the order the times suggest with its margin
     Object.assign(this, { outcome, invariant, reason, blame: outcome === "violated" ? blame ?? null : null,
@@ -46,13 +47,15 @@ class Stop {
     // spec 5.14.1 (v0.3.32): which forwarding hop, or which link of the chain, the blame names
     this.blameRef = blameRef && blameRef.length && outcome === "violated" ? blameRef.map(String) : null;
     this.reliance = null;   // spec 5.12.15 (v0.3.58): the status relied on under the relying party's bound
+    // spec 5.9.5 (v0.3.61): the portable proof of a signer's own contradiction, which the blame rests on
+    this.contradiction = contradiction && outcome === "violated" ? contradiction : null;
   }
 }
 const check = (cond, outcome, invariant, reason, tags) => { if (cond) throw new Stop(outcome, invariant, reason, tags); };
-const result = (id, outcome, invariant, reason, blame = null, gaps = [], withinWindow = null, ignored = null, basis = null, withNotice = null, blameRef = null, reliance = null) =>
+const result = (id, outcome, invariant, reason, blame = null, gaps = [], withinWindow = null, ignored = null, basis = null, withNotice = null, blameRef = null, reliance = null, contradiction = null) =>
   ({ id, outcome, invariant, reason, blame, gaps, ...(withinWindow ? { within_window: withinWindow } : {}), ...(ignored && ignored.length ? { ignored } : {}),
      ...(basis && basis.length ? { basis } : {}), ...(withNotice ? { with_notice: true } : {}), ...(blameRef && blameRef.length ? { blame_ref: blameRef } : {}),
-     ...(reliance ? { reliance } : {}) });
+     ...(reliance ? { reliance } : {}), ...(contradiction ? { contradiction } : {}) });
 // spec 5.12.15 (v0.3.58): the reliance a result reports is the weakest of its actions': outside the bound, then not established,
 // then inside it; among equals, the one furthest past its bound; the first in evaluation order on a tie
 const weakest = entries => {
@@ -388,6 +391,20 @@ export function causalOrder(invocations, v03) {
 }
 // the packet with every top-level array in canonical order; evaluation reads only this form, and the packet digest a state
 // record names (spec 10.7.1) is taken over it
+// ---- what a call's receipts commit to (spec 5.9.5, v0.3.61) ----
+const COMMIT_MEMBERS = ["effects_commitment", "commitment_salt", "commitment_proof"];
+const SALT = /^[0-9a-f]{32,128}$/;
+const keysExactly = (o, ks) => Object.keys(o).length === ks.length && ks.every(k => Object.hasOwn(o, k));
+const commitmentOk = c => isObj(c) && keysExactly(c, ["count", "root"]) && Number.isInteger(c.count) && c.count >= 1 && typeof c.root === "string" && HEX64.test(c.root);
+const commitProofOk = q => isObj(q) && keysExactly(q, ["index", "path"]) && Number.isInteger(q.index) && Array.isArray(q.path);
+const REDACTION_MEMBERS = ["id", "kind", "invocation", "invocation_digest", "observed_by", "leaf", "effects_commitment", "commitment_proof", "redacted", "t"];
+const redactionOk = r => isObj(r) && Object.keys(r).every(k => [...REDACTION_MEMBERS, "proof", "source"].includes(k)) && REDACTION_MEMBERS.every(k => Object.hasOwn(r, k))
+  && typeof r.id === "string" && r.id.length > 0 && typeof r.leaf === "string" && HEX64.test(r.leaf) && commitmentOk(r.effects_commitment)
+  && commitProofOk(r.commitment_proof) && Array.isArray(r.redacted) && r.redacted.length > 0 && r.redacted.every(x => typeof x === "string" && x.length > 0)
+  && new Set(r.redacted).size === r.redacted.length && typeof r.observed_by === "string" && typeof r.t === "number" && Number.isFinite(r.t);
+/** spec 5.9.5: the entry a committed effect is a leaf of, as its digest (the redacted form shows only this). */
+export const commitmentLeaf = (invDigest, executed, salt) => digest({ call: invDigest, effect: approvalDigest(executed), salt });
+
 export function canonicalPacket(pk) {
   const v03 = pk.amep_version === "0.3", out = { ...pk };
   for (const [k, v] of Object.entries(pk)) if (Array.isArray(v))
@@ -717,7 +734,7 @@ export const unsignedInteger = v => typeof v === "number" && Number.isInteger(v)
 // spec 5.2 (v0.3.40): the packet's record lists; each, where present, is an array of objects
 const RECORD_LISTS = ["mandates", "delegations", "intents", "interpretations", "invocations", "effects", "approvals", "revocations",
   "statuses", "findings", "decisions", "call_statements", "forwardings", "checkpoints", "inclusions", "timestamps",
-  "beacons", "witnessings", "bindings", "closures", "states", "segments"];
+  "beacons", "witnessings", "bindings", "closures", "states", "segments", "redactions"];
 const isRecord = v => !!v && typeof v === "object" && !Array.isArray(v);
 // spec 5.2 (v0.3.40): a record list that is not an array of objects, or a pinned_adapters that is not a map of strings, makes
 // the packet malformed. Found by differential fuzzing (tools/diff_fuzz.py): such packets made a verifier raise.
@@ -2206,7 +2223,7 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
     } catch (e0) {
       const e = pendingStatus && !(e0 instanceof Stop && e0.outcome === "violated") ? pendingStatus : e0;
       if (e instanceof Stop) out.push(result(id, e.outcome, e.invariant, e.reason, e.blame, e.gaps, null, ignoredOf.get(id), withBound(e.basis, e.reliance), e.notice,
-        e.blameRef, e.reliance));
+        e.blameRef, e.reliance, e.contradiction));
       else out.push(result(id, "unresolved", "I7", `malformed evidence: ${e.message}`, null, [{ need: "well_formed_evidence", ref: String(id) }], null, ignoredOf.get(id)));
     }
     settle(inv);
@@ -2454,6 +2471,88 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
       return null;
     }
     return first ?? "missing";
+  }
+  // spec 5.9.5 (v0.3.61): an observer's receipts for a call MAY commit to the whole set of effects it says the call produced
+  // (effects_commitment: count and RFC 9162 root over salted leaves). A packet that shows fewer than committed, in full or as
+  // redactions with standing, is unresolved (I7), need effects; a counted redaction keeps the effect in the count but can't
+  // support a preserved reading (need redacted). A receipt outside its own commitment, two commitments for one call, or a
+  // call statement whose count differs, is the signer's own contradiction: violated (I7), server, with its proof, where the
+  // records are one accountable party's (same key or operator); otherwise unresolved (I7), need effects_commitment.
+  function effectsCommitment(inv, mine, stmts, invDigest) {
+    const rid = inv.id;
+    const reds = (Array.isArray(pk.redactions) ? pk.redactions : []).filter(r => isObj(r) && r.invocation === rid);
+    const withC = mine.filter(e => COMMIT_MEMBERS.some(m => m in e));
+    if (!v03) {
+      for (const o of [...withC, ...reds])
+        check(true, "unresolved", "I7", `${o.id ?? "?"}: an effects commitment or a redaction is an AMEP 0.3 member`, { need: "well_formed_evidence", ref: showId(o.id ?? "?") });
+      return;
+    }
+    for (const e of withC) {
+      const ok = commitmentOk(e.effects_commitment) && typeof e.commitment_salt === "string" && SALT.test(e.commitment_salt) && commitProofOk(e.commitment_proof);
+      check(!ok, "unresolved", "I7", `receipt ${e.id ?? "?"}: effects_commitment needs {count, root}, commitment_salt and commitment_proof {index, path}`,
+        { need: "well_formed_evidence", ref: showId(e.id ?? "?") });
+    }
+    const leafHash = d => mh(Uint8Array.of(0), new TextEncoder().encode(d));   // RFC 9162, as in spec 5.16.1
+    const pend = (...a) => { if (pendingStatus === null) pendingStatus = new Stop(...a); };
+    const proofOf = (records, extra) => {
+      const ks = [...new Set(records.map(o => String(kidOf(o))))].sort(cmpLabel);
+      const ops = new Set(records.map(o => operatorOf(o)));
+      return { rule: "5.9.5", records: records.map(o => ({ id: String(o.id ?? "?"), digest: digest(o) })), keys: ks,
+        ...(ops.size === 1 && !ops.has(null) ? { operator: [...ops][0] } : {}), invocation_digest: invDigest, ...extra };
+    };
+    for (const obs of [...new Set(withC.map(e => String(e.observed_by)))].sort(cmpLabel)) {
+      const rs = mine.filter(e => String(e.observed_by) === obs);
+      for (const e of rs)
+        check(!("effects_commitment" in e), "unresolved", "I7", `receipt ${e.id ?? "?"} of ${obs} carries no effects_commitment, and another of its receipts for the call does`,
+          { need: "well_formed_evidence", ref: showId(e.id ?? "?") });
+      const first = rs[0], c0 = first.effects_commitment;
+      for (const e of rs.slice(1)) {
+        if (canon(e.effects_commitment) === canon(c0)) continue;
+        if (sameOperator(first, e))
+          check(true, "violated", "I7", `receipts ${first.id ?? "?"} and ${e.id ?? "?"} of ${obs} commit to different sets of effects for ${rid}`,
+            { blame: "server", contradiction: proofOf([first, e], { commitments: [c0, e.effects_commitment] }) });
+        pend("unresolved", "I7", `receipts ${first.id ?? "?"} and ${e.id ?? "?"}, under ${obs} but from keys of different operators, commit to different sets of effects for ${rid}: `
+          + "neither record shows the other wrong", { need: "effects_commitment", ref: e.id ?? "?", cause: "other_operator" });
+      }
+      const seen = new Set();
+      for (const e of rs) {
+        const c = e.effects_commitment, q = e.commitment_proof;
+        const leaf = commitmentLeaf(invDigest, e.executed, e.commitment_salt);
+        check(!included(leafHash(leaf), q.index, c.count, q.path, c.root), "violated", "I7",
+          `receipt ${e.id ?? "?"} of ${obs} records an effect of ${rid} that the commitment it signs doesn't include`,
+          { blame: "server", contradiction: proofOf([e], { commitment: c, leaf, index: q.index }) });
+        if (canon(c) === canon(c0)) seen.add(q.index);
+      }
+      for (const c of stmts) {
+        if (c.observed_by !== obs || ["outcome_unknown", "not_executed"].includes(c.disposition) || c.effect_count === c0.count) continue;
+        if (sameOperator(first, c))
+          check(true, "violated", "I7", `${obs}'s call statement ${c.id ?? "?"} counts ${c.effect_count} receipts, and its commitment ${c0.count} effects of ${rid}`,
+            { blame: "server", contradiction: proofOf([first, c], { commitment: c0, effect_count: c.effect_count }) });
+      }
+      const counted = [];
+      for (const r of [...reds].sort((a, b) => cmpLabel(String(a.id), String(b.id)))) {
+        if (String(r.observed_by) !== obs) continue;
+        const ign = entry => { if (!ignoredOf.has(rid)) ignoredOf.set(rid, []); ignoredOf.get(rid).push(entry); };
+        if (!verify(r)) { ign({ ref: String(r.id ?? "?"), cause: "signature" }); continue; }
+        check(!redactionOk(r), "unresolved", "I7", `redaction ${r.id ?? "?"} is malformed`, { need: "well_formed_evidence", ref: showId(r.id ?? "?") });
+        const k = keyOfObj(r) ?? {};
+        const named = Array.isArray(k.redacts_for) ? k.redacts_for : [];
+        const standing = (operatorOf(r) !== null && operatorOf(r) === operatorOf(first)) || (operatorOf(first) !== null && named.includes(operatorOf(first)));
+        const q = r.commitment_proof;
+        const cause = r.invocation_digest !== invDigest ? "binding" : !standing ? "no_standing"
+          : canon(r.effects_commitment) !== canon(c0) || !included(leafHash(r.leaf), q.index, c0.count, q.path, c0.root) ? "not_in_commitment"
+          : seen.has(q.index) ? "shown" : null;
+        if (cause !== null) { ign({ ref: r.id, cause }); continue; }
+        seen.add(q.index);
+        counted.push(r);
+      }
+      if (seen.size < c0.count)
+        pend("unresolved", "I7", `${obs} commits to ${c0.count} effects of ${rid}, and the packet shows ${seen.size} of them, in full or redacted`,
+          { need: "effects", ref: rid, cause: "missing" });
+      for (const r of counted)
+        pend("unresolved", "I7", `redaction ${r.id} keeps an effect of ${rid} in ${obs}'s count and withholds ${[...r.redacted].sort(cmpLabel).join(", ")}: `
+          + "its contents can't support a preserved reading", { need: "redacted", ref: r.id, order: { fields: [...r.redacted].sort(cmpLabel) } });
+    }
   }
   function evalInvocation(inv) {
     const id = inv.id, tInv = toTime(inv.t);
@@ -3539,6 +3638,8 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
       check(k > c.effect_count, "violated", "I7", `${k} receipts from ${c.observed_by} but its call statement counts ${c.effect_count}`, { blame: "server" });
       check(k < c.effect_count, "unresolved", "I7", `call statement promises ${c.effect_count} receipts from ${c.observed_by}, ${k} present (lost or withheld)`, { need: "receipt", ref: id });
     }
+    // 14a2. what the observer's receipts commit to (spec 5.9.5, v0.3.61)
+    effectsCommitment(inv, mine, stmts, invDigest);
     // 14b. effect closure (spec 5.16, v0.3.26)
     if (v03) closureReconcile(inv, mine, stmts, effectsOf, claims, closureRequired, invDigest);
     if (hasApproval) {

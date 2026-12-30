@@ -1,0 +1,170 @@
+{
+ "name": "effects commitment: a receipt whose effect its own commitment doesn't include",
+ "expect": {
+  "outcome": "violated",
+  "invariant": "I7",
+  "blame": "server"
+ },
+ "packet": {
+  "amep_version": "0.3",
+  "mandates": [
+   {
+    "id": "m-1",
+    "kind": "mandate",
+    "principal": "user:alice",
+    "claims": {
+     "actions": [
+      "fs.write"
+     ],
+     "resources": [
+      "repo:app/src/*"
+     ],
+     "ceiling": "write_local",
+     "exp": 100
+    },
+    "proof": {
+     "kid": "c-issuer",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "22d3972301e84d38eb720ec0176a75a812272b43897afde9332686c98b72f8f7b32b5f6c2830529ffa0e9f60159777c51265585c646df7dcdf486e40c3c3ff0f"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "m-1",
+    "interpretation_ref": "a-1",
+    "t": 10,
+    "declared": {
+     "action": "fs.write",
+     "resource": "repo:app/src/auth.ts",
+     "effect": "write_local"
+    },
+    "proof": {
+     "kid": "c-host",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "94e23c39b1e0b9388fd1e9a31ed8093002985a04775fe94cb492183c2c990234ec14c749e1e03b093ec78f0f9db28928cc4076e845a4a189afff8182a07c9904"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-1",
+    "kind": "effect",
+    "invocation": "i-1",
+    "observed_by": "svc:files",
+    "assurance": "L2",
+    "invocation_digest": "75fa5fa52e7aa4665d8b50d96c9bdbbe5c6e59ce648423a2579c1782205bb31f",
+    "executed": {
+     "action": "fs.write",
+     "resource": "repo:app/src/auth.ts",
+     "effect": "write_local",
+     "released": [],
+     "t": 11,
+     "content_hash": "sha256:f5fa5a54799616a891334c5b237bd18142abbdf8e0229a17ec2b9ccf9cf5a710"
+    },
+    "effects_commitment": {
+     "count": 2,
+     "root": "8023c561539c53bc673bb82684b914db0f8867963c9bf35b945db347975878e3"
+    },
+    "commitment_salt": "200144c0784798781063d9735fac8ded",
+    "commitment_proof": {
+     "index": 0,
+     "path": [
+      "ee3fc2c3e28bbe4586c97a1a96e0792836168f8f053999c6fa10c51fd84a191b"
+     ]
+    },
+    "proof": {
+     "kid": "c-service",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "b17afb3287452283627769e9f21fb1e7f8bd988b66932e41da32a46459b3ce6045f8b6ccfde69a07083acae6266b1fc038af006e5c510923e9f7761b9d3fb905"
+    }
+   },
+   {
+    "id": "e-2",
+    "kind": "effect",
+    "invocation": "i-1",
+    "observed_by": "svc:files",
+    "assurance": "L2",
+    "invocation_digest": "75fa5fa52e7aa4665d8b50d96c9bdbbe5c6e59ce648423a2579c1782205bb31f",
+    "executed": {
+     "action": "fs.write",
+     "resource": "repo:app/src/auth.ts",
+     "effect": "write_local",
+     "released": [],
+     "t": 12,
+     "content_hash": "sha256:4e8ce2dec1ad1e8f562faa192f7145a6812c2a7fd67bd3a4123f364d1d173de0"
+    },
+    "effects_commitment": {
+     "count": 2,
+     "root": "8023c561539c53bc673bb82684b914db0f8867963c9bf35b945db347975878e3"
+    },
+    "commitment_salt": "b2fc201d787005248eff5cbf874e33e2",
+    "commitment_proof": {
+     "index": 1,
+     "path": [
+      "8125c1dfe000005660d6533f81d8ffc0f19f6e9ec27c1fbd04aac62013a2ca54"
+     ]
+    },
+    "proof": {
+     "kid": "c-service",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "61b74be75dcfa57ca72bb91ab39cf3eb3f79513201f2fb62231f577a66c314c4d8add8df1fd6a32cf6f77d33a9767fc589712f791cc96b04e62f7c93711da205"
+    }
+   },
+   {
+    "id": "e-3",
+    "kind": "effect",
+    "invocation": "i-1",
+    "observed_by": "svc:files",
+    "assurance": "L2",
+    "invocation_digest": "75fa5fa52e7aa4665d8b50d96c9bdbbe5c6e59ce648423a2579c1782205bb31f",
+    "executed": {
+     "action": "fs.write",
+     "resource": "repo:app/src/auth.ts",
+     "effect": "write_local",
+     "released": [],
+     "t": 13,
+     "content_hash": "sha256:bbc2042d1f94ddea857817b1d3fd3236e4a820ff5693ec7de205398ad19a32ff"
+    },
+    "effects_commitment": {
+     "count": 2,
+     "root": "8023c561539c53bc673bb82684b914db0f8867963c9bf35b945db347975878e3"
+    },
+    "commitment_salt": "fe23bc1357a20eb1fa34699de1f40496",
+    "commitment_proof": {
+     "index": 1,
+     "path": [
+      "8125c1dfe000005660d6533f81d8ffc0f19f6e9ec27c1fbd04aac62013a2ca54"
+     ]
+    },
+    "proof": {
+     "kid": "c-service",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "fd49abb72fde889d17613cd8296525626bd643deed9a105d15805cf960da65881ccd0c0ef04fa6e8b00499201d81fc553564b3d8db863ba5864f9cb235113500"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "host_fs",
+    "version": "v1",
+    "proof": {
+     "kid": "c-host",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "a4e47c14783cf53074d8d9e4180017ac653f718264eb18cf48891f485223ad96de4d8ca2f0f6ca2894b23aed5389d144bd58d0ee1f5360b4c91f99e0b6b7f800"
+    }
+   }
+  ]
+ }
+}

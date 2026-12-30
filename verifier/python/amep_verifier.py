@@ -4710,6 +4710,122 @@ def vectors():
     add("attenuation: the cut between the call and its effect", ("violated", "I6"), lambda p, *a: a_case(p, cut_t=10.5),
         facts={"blame": "server"})
 
+    # 36. What a call's receipts commit to, and what a packet may leave out or redact (spec 5.9.5, v0.3.61). An outside
+    # assessment of AMEP named missing and selectively disclosed effects as an open architectural challenge: a call statement
+    # counts receipts and a closure needs an independent vantage, but nothing let the executing service bind, in advance, the
+    # whole set of effects it says one call produced, so a packet could leave one out. Redaction is Golamreza Phnoni's G11
+    # idea (interop/lastsignal-ra03/PROPOSALS.md, PR #290, from his LastSignal RA-03 traces): a redactor with standing may
+    # withhold an effect's contents. Here the effect stays in the count, as a salted digest only. The call (c-host) writes
+    # repo:app/src/auth.ts three times; the service (c-service, op:service.example) signs three receipts, each carrying the
+    # commitment to all three, its own salt and its inclusion proof.
+    CI_, CH_ = Signer("c-issuer", ["issuer"]), Signer("c-host", ["host"])
+    CS_ = Signer("c-service", ["observer"])                       # the service that executes the call
+    CW_ = Signer("c-witness", ["observer"])                       # another operator's key, using the service's observer name
+    CR_ = Signer("c-redactor", ["redactor"])                      # the service's own redactor: same operator
+    CD_ = Signer("c-redactor-archive", ["redactor"])              # an archive's redactor, named by the key set for the service
+    CX_ = Signer("c-redactor-outsider", ["redactor"])             # a redactor of another operator, with no standing
+    keys[CI_.kid] = {**CI_.public(), "clock_skew": 0, "operator": "op:acme.example"}
+    keys[CH_.kid] = {**CH_.public(), "clock_skew": 0, "operator": "op:agent.example"}
+    keys[CS_.kid] = {**CS_.public(), "clock_skew": 0, "operator": "op:service.example"}
+    keys[CW_.kid] = {**CW_.public(), "clock_skew": 0, "operator": "op:witness.example"}
+    keys[CR_.kid] = {**CR_.public(), "clock_skew": 0, "operator": "op:service.example"}
+    keys[CD_.kid] = {**CD_.public(), "clock_skew": 0, "operator": "op:archive.example", "redacts_for": ["op:service.example"]}
+    keys[CX_.kid] = {**CX_.public(), "clock_skew": 0, "operator": "op:other.example"}
+    C_CLAIMS = {"actions": ["fs.write"], "resources": ["repo:app/src/*"], "ceiling": "write_local", "exp": 100}
+
+    def c_body(k, resource="repo:app/src/auth.ts"):
+        return {"action": "fs.write", "resource": resource, "effect": "write_local", "released": [], "t": 11 + k,
+                "content_hash": "sha256:" + hashlib.sha256(f"c-write-{k}".encode()).hexdigest()}
+
+    def c_salt(k):
+        return hashlib.sha256(f"c-salt-{k}".encode()).hexdigest()[:32]
+
+    def c_case(p, shown=(0, 1, 2), n=3, redact=None, redactor=None, redacted=("resource", "content_hash"), version="0.3",
+               not_in=None, second=None, no_salt=None, statement=None, outside=None, redaction_leaf=None, other_op=None, bare=None):
+        """shown: the receipts the packet carries, by effect; n: the effects the commitment counts (the first n of four);
+        redact: the effect shown as a redaction, by redactor; not_in: an effect whose receipt the commitment leaves out,
+        with a proof that fails; second: a receipt carrying another commitment, over all four; no_salt: a receipt with its
+        commitment and no salt; statement: the effect_count of the service's call statement; outside: an effect executed
+        on another resource; redaction_leaf: a leaf for the redaction that is not the effect's; other_op: a receipt signed by
+        another operator's key, under the service's observer name, carrying another commitment."""
+        sv = 2 if version is not None else 1
+        m = CI_.sign({"id": "m-1", "kind": "mandate", "principal": "user:alice", "claims": C_CLAIMS}, v=sv)
+        inv = CH_.sign({"id": "i-1", "kind": "invocation", "authority_ref": "m-1", "interpretation_ref": "a-1", "t": 10,
+                        "declared": {"action": "fs.write", "resource": "repo:app/src/auth.ts", "effect": "write_local"}}, v=sv)
+        idg = digest(inv)
+        bodies = [c_body(k, "repo:app/docs/notes.md" if k == outside else "repo:app/src/auth.ts") for k in range(4)]
+        entries = [{"call": idg, "effect": approval_digest(b), "salt": c_salt(k)} for k, b in enumerate(bodies)]
+        data = [digest(e).encode() for e in entries]
+
+        def commitment(size):
+            return {"count": size, "root": merkle_root(data[:size]).hex()}
+
+        def proof(k, size):
+            return {"index": k, "path": [x.hex() for x in merkle_path(k, data[:size])]}
+        effects = []
+        for k in shown:
+            if k == not_in:
+                c, pr = commitment(n), proof(n - 1, n)           # its leaf is not in the tree it cites
+            elif k == second:
+                c, pr = commitment(4), proof(k, 4)
+            else:
+                c, pr = commitment(n), proof(k, n)
+            e = {"id": f"e-{k + 1}", "kind": "effect", "invocation": "i-1", "observed_by": "svc:files", "assurance": "L2",
+                 "invocation_digest": idg, "executed": bodies[k], "effects_commitment": c, "commitment_salt": c_salt(k), "commitment_proof": pr}
+            if k == no_salt:
+                del e["commitment_salt"]
+            if k == bare:
+                for m_ in ("effects_commitment", "commitment_salt", "commitment_proof"):
+                    del e[m_]
+            effects.append((CW_ if k == other_op else CS_).sign(e, v=sv))
+        p.clear()
+        p.update({"amep_version": version, "mandates": [m], "invocations": [inv], "effects": effects,
+                  "interpretations": [CH_.sign({"id": "a-1", "kind": "interpretation", "source": "curated", "adapter": "host_fs", "version": "v1"}, v=sv)]})
+        if version is None:
+            p.pop("amep_version")
+        if redact is not None:
+            leaf = redaction_leaf if redaction_leaf is not None else digest(entries[redact])
+            p["redactions"] = [(redactor or CR_).sign({"id": "r-1", "kind": "redaction", "invocation": "i-1", "invocation_digest": idg,
+                                                       "observed_by": "svc:files", "leaf": leaf, "effects_commitment": commitment(n),
+                                                       "commitment_proof": proof(redact, n), "redacted": list(redacted), "t": 20}, v=sv)]
+        if statement is not None:
+            p["call_statements"] = [CS_.sign({"id": "c-1", "kind": "call_statement", "invocation": "i-1", "observed_by": "svc:files",
+                                              "disposition": "completed", "effect_count": statement, "t": 15, "invocation_digest": idg}, v=sv)]
+    C_SRV = {"blame": "server"}
+    add("effects commitment: all three effects shown, each in the commitment", ("preserved", "-"), lambda p, *a: c_case(p))
+    add("effects commitment: the packet leaves out one of the three effects", ("unresolved", "I7"), lambda p, *a: c_case(p, shown=(0, 1)),
+        facts={"gaps": [{"need": "effects", "ref": "i-1", "cause": "missing"}]})
+    add("effects commitment: two shown, the third redacted by the service's own redactor", ("unresolved", "I7"), lambda p, *a:
+        c_case(p, shown=(0, 1), redact=2), facts={"gaps": [{"need": "redacted", "ref": "r-1", "fields": ["content_hash", "resource"]}]})
+    add("effects commitment: the third redacted by a redactor the key set names for the service", ("unresolved", "I7"), lambda p, *a:
+        c_case(p, shown=(0, 1), redact=2, redactor=CD_), facts={"gaps": [{"need": "redacted", "ref": "r-1", "fields": ["content_hash", "resource"]}]})
+    add("effects commitment: the third redacted by a redactor with no standing", ("unresolved", "I7"), lambda p, *a:
+        c_case(p, shown=(0, 1), redact=2, redactor=CX_), facts={"gaps": [{"need": "effects", "ref": "i-1", "cause": "missing"}]})
+    add("effects commitment: a redaction whose leaf is not in the commitment", ("unresolved", "I7"), lambda p, *a:
+        c_case(p, shown=(0, 1), redact=2, redaction_leaf="0" * 64), facts={"gaps": [{"need": "effects", "ref": "i-1", "cause": "missing"}]})
+    add("effects commitment: a redacted effect, and a shown one outside the declaration", ("violated", "I2"), lambda p, *a:
+        c_case(p, shown=(0, 1), redact=2, outside=1), facts=C_SRV)
+    add("effects commitment: a receipt whose effect its own commitment doesn't include", ("violated", "I7"), lambda p, *a:
+        c_case(p, n=2, not_in=2), facts=C_SRV)
+    add("effects commitment: two receipts of the service commit to different sets", ("violated", "I7"), lambda p, *a:
+        c_case(p, second=2), facts=C_SRV)
+    add("effects commitment: another operator's key, under the service's name, commits to another set", ("unresolved", "I7"), lambda p, *a:
+        c_case(p, second=2, other_op=2), facts={"gaps": [{"need": "effects_commitment", "ref": "e-3", "cause": "other_operator"}]})
+    add("effects commitment: the service's call statement counts two receipts, its commitment three effects", ("violated", "I7"), lambda p, *a:
+        c_case(p, shown=(0, 1), statement=2), facts=C_SRV)
+    add("effects commitment: all three shown, and the service's call statement counts three", ("preserved", "-"), lambda p, *a:
+        c_case(p, statement=3))
+    add("effects commitment: a receipt that carries the commitment and no salt", ("unresolved", "I7"), lambda p, *a:
+        c_case(p, no_salt=1), facts={"gaps": [{"need": "well_formed_evidence", "ref": "e-2"}]})
+    # Two more, added after the implementation, from an ad-hoc mutation run of _effects_commitment (outside what
+    # paper/eval/mutation.py mutates): without them, deleting the checks they hit changed only the gap.
+    add("effects commitment: one receipt of the service carries no commitment, and its others do", ("unresolved", "I7"), lambda p, *a:
+        c_case(p, bare=2), facts={"gaps": [{"need": "well_formed_evidence", "ref": "e-3"}]})
+    add("effects commitment: a redaction that names no member it withholds", ("unresolved", "I7"), lambda p, *a:
+        c_case(p, shown=(0, 1), redact=2, redacted=()), facts={"gaps": [{"need": "well_formed_evidence", "ref": "r-1"}]})
+    add("effects commitment: a commitment in an unversioned packet", ("unresolved", "I7"), lambda p, *a:
+        c_case(p, version=None), facts={"need": "well_formed_evidence"})
+
     # Mutant witnesses (paper/eval/mutant-witnesses.json): an existing vector with one small change, signed again, that kills
     # a mutant of the core no other vector detects (tools/mutant_witness.py). The expected results there were written
     # from the specification and committed before these packets were generated.
