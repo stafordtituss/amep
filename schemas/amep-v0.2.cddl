@@ -231,6 +231,8 @@ executed-effect = {                            ; [observer]
   ? restore_kind: "exact" / "compensate"       ; v0.3.63: compensate leaves compensate_to, not the prior state (LN-20)
   ? compensate_to: state-digest                ; v0.3.63: the state a compensation leaves
   ? revert_on_timeout: bool                    ; v0.3.63: the receiver reverts it if nobody confirms (LN-09)
+  ? on_later_change: "forbid" / "preserve"     ; v0.3.63: the restoration contract over another authority's later change (LN-30)
+  ? preserve_to: state-digest                  ; v0.3.63: on a later change, the state an undo that keeps it must leave
   ? retention: { until: amep-time, by: tstr .size (1..1024) }   ; v0.3.34 (spec 10.9)
   ? invocation: ref                            ; v0.3.63: absent only on a receiver's own revert, which names reverses (spec 5.12.16)
   observed_by: tstr

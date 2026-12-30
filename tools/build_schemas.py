@@ -249,6 +249,8 @@ schemas["effect"] = obj("effect", "ExecutedEffectReceipt (spec 5.9). Signed by r
     "post_checkpoint": {"description": "Digest of a revocation-log checkpoint seen after the effect (spec 5.12.7, v0.3.24).", "type": "string", "pattern": "^[0-9a-f]{64}$"},
     "pre_checkpoint": {"description": "Digest of a revocation-log checkpoint the observer saw before the effect (spec 5.12.8, v0.3.25).", "type": "string", "pattern": "^[0-9a-f]{64}$"},
     "fresh": {"description": "Digest of a beacon round or timestamp this record commits to: it was made no earlier than that time (spec 5.12.8, v0.3.25).", "type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "on_later_change": {"description": "The restoration contract, committed at the change: forbid (the default) refuses an undo over another authority's later change; preserve lets it go ahead keeping that change (spec 5.12.16, v0.3.63).", "enum": ["forbid", "preserve"]},
+    "preserve_to": {"description": "On a later change's receipt: the digest of the state an undo of the earlier change must leave to keep this one (spec 5.12.16, v0.3.63).", **{"type": "string", "pattern": "^[a-z0-9-]{1,32}:[0-9a-f]{32,128}$"}},
     "revert_on_timeout": {"description": "The receiver puts this change back on its own if nobody confirms it (spec 5.12.16, v0.3.63; RFC 6241, 8.4).", "type": "boolean"},
     "proof": ref("proof")}, "effect")
 schemas["effect"]["anyOf"] = [{"required": ["invocation"]}, {"required": ["reverses"]}]   # v0.3.63 [LN-09]: a receiver's revert

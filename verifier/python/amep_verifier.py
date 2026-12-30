@@ -4902,6 +4902,39 @@ def vectors():
         lambda p, I, H, O, X: receiver_case(p, I, H, O, at_=30, terms={"revert_on_timeout": True}))
     add("restore: another receiver's key rolls back the change at the end of its window [LN-09]", ("unresolved", "I11"),
         lambda p, I, H, O, X: receiver_case(p, I, H, O, signer=O2_), facts={"gaps": [{"need": "invocation", "ref": "-"}]})
+    # v0.3.63 [LN-30], Muntaser Syed (Florida Tech, 30 Dec): the readings of an undo after another authority's change differ
+    # only by the restoration contract, so the change's receipt commits it (on_later_change), and under preserve the later
+    # change's own receipt commits the state that keeps it (preserve_to); Xinghua Zhao's NOT EVALUABLE reading where it doesn't.
+    # The other grant changes auth.ts at 17 (e-9 at 18). Expected results written before the first run.
+    DP = "sha256:" + "9d" * 32   # the state with e-1 undone and e-9 kept
+    def patch(eid, **m):
+        def f(p, I, H, O):
+            p["effects"] = [O.sign({**rs2(e), **m}, v=2) if e["id"] == eid else e for e in p["effects"]]
+        return f
+    def contract(on=None, preserve_to=None, after=DP, unbound=()):
+        def m(p, I, H, O, X):
+            plan_case(p, I, H, O, other=(17, "repo:app/src/auth.ts"), unbound=unbound,
+                      states={"e-1": {"before": D0, "after": D1}, "e-2": {"before": D1, "after": after}})
+            if on:
+                patch("e-1", on_later_change=on)(p, I, H, O)
+            if preserve_to:
+                patch("e-9", preserve_to=preserve_to)(p, I, H, O)
+        return m
+    add("restore refused: the change's receipt forbids undoing over a later change, and another grant changed the target [LN-30]",
+        ("violated", "I6"), contract(on="forbid"))
+    add("restore: the change's receipt lets the undo keep a later change, and the target ends in the state that change's receipt committed [LN-30]",
+        ("preserved", "-"), contract(on="preserve", preserve_to=DP))
+    add("restore: the undo may keep a later change, but that change's receipt commits no state to keep it in [LN-30]", ("unresolved", "I6"),
+        contract(on="preserve"), facts={"gaps": [{"need": "state_digest", "ref": "e-9"}]})
+    add("restore refused: the undo may keep a later change, and the target ends elsewhere than that change's committed state [LN-30]",
+        ("violated", "I6"), contract(on="preserve", preserve_to=DP, after=D0))
+    add("restore: a later change to the target whose receipt isn't bound to its call [LN-30]", ("unresolved", "I6"),
+        contract(unbound=("e-9",)), facts={"gaps": [{"need": "verified_change", "ref": "e-9"}]})
+    add("restore: a receipt whose on_later_change is neither forbid nor preserve (malformed) [LN-30]", ("unresolved", "I7"),
+        contract(on="ignore"), facts={"gaps": [{"need": "well_formed_evidence", "ref": "e-1"}]})
+    for n_ in ("restore refused: the change's receipt forbids undoing over a later change, and another grant changed the target [LN-30]",
+               "restore refused: the undo may keep a later change, and the target ends elsewhere than that change's committed state [LN-30]"):
+        BLAME[n_] = "agent"
     # LN-30: i-2 at 20 puts back e-1, e-6 and e-7 (auth.ts, session.ts, db.ts, changed at 11, 12 and 13) in one call, declaring
     # the three targets in its scope; each receipt names the one effect it put back. parts: (effect put back, receipt id, time).
     THREE = (("i-1", 10, "repo:app/src/auth.ts"), ("i-6", 11, "repo:app/src/session.ts"), ("i-7", 12, "repo:app/src/db.ts"))

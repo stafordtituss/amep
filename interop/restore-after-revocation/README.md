@@ -36,6 +36,7 @@ From the same thread, on Venkata's use case v0.2: Francesco Marinoni Moretto's L
 | restore: one undo of three changes a separable plan covers, the moved target refused and not applied [LN-30] | unresolved/I6/reverses | preserved/- |
 | restore: one undo puts back three changes, each within [LN-30] | unresolved/I6/reverses | preserved/- |
 | restore: the change's receipt commits its restore point, and the reversal puts the target back there [R5] | unresolved/I6/state_digest | preserved/- |
+| restore: the change's receipt lets the undo keep a later change, and the target ends in the state that change's receipt committed [LN-30] | violated/I6 | preserved/- |
 | restore: the change's receipt names the party among its restorers, and it puts the change back [R5, R4(b)] | unresolved/I7/well_formed_evidence | preserved/- |
 | restore: the committed restore point decides over the change's recorded before-state [R5] | violated/I6 | preserved/- |
 | restore: the malfunction suspension lifted by a later active status, and then the holder rolls back [LN-31] | preserved/- | preserved/- |
@@ -43,13 +44,16 @@ From the same thread, on Venkata's use case v0.2: Francesco Marinoni Moretto's L
 | restore plan: both ends of a link put back by one call, the dependent end's receipt first [LN-29, LN-30] | unresolved/I6/reverses | preserved/- |
 | restore: a change's receipt that says compensate and commits no compensate_to (malformed) [LN-20] | violated/I6 | unresolved/I7 |
 | restore: a committed restore point that isn't a digest (malformed) [R5] | preserved/- | unresolved/I7 |
+| restore: a later change to the target whose receipt isn't bound to its call [LN-30] | violated/I6 | unresolved/I6 |
 | restore: a party restore.by names, whose own key is suspect before its reversal: its call doesn't count [LN-31] | unresolved/I7/well_formed_evidence | unresolved/I7 |
 | restore: a party restore.by names rolls back while the grant is still in force [R4(b)] | unresolved/I7/well_formed_evidence | violated/I2 |
 | restore: a party the grant doesn't name in restore.by rolls back after the malfunction suspension [R4(b)] | violated/I2 | violated/I2 |
+| restore: a receipt whose on_later_change is neither forbid nor preserve (malformed) [LN-30] | violated/I6 | unresolved/I7 |
 | restore: a reverses list that names one effect twice (malformed) [LN-30] | unresolved/I6/reverses | unresolved/I7 |
 | restore: another receiver's key rolls back the change at the end of its window [LN-09] | unresolved/I11/invocation | unresolved/I11 |
 | restore: one undo of three changes, and one member's state after isn't recorded (atomic, not established) [LN-30] | unresolved/I6/reverses | unresolved/I6 |
 | restore: the receiver rolls back before the change's window ends, with no terms for it [LN-09] | unresolved/I11/invocation | unresolved/I11 |
+| restore: the undo may keep a later change, but that change's receipt commits no state to keep it in [LN-30] | violated/I6 | unresolved/I6 |
 | restore plan: both ends of a link put back by one call, the first end's receipt before the end that depends on it [LN-29, LN-30] | unresolved/I6/reverses | violated/I6 |
 | restore refused: a compensation approved only in a plan dated after the revocation [LN-20] | violated/I6 | violated/I6 |
 | restore refused: a compensation the change's receipt declares, which no plan approved, reads as an exact restore [LN-20] | violated/I6 | violated/I6 |
@@ -58,8 +62,10 @@ From the same thread, on Venkata's use case v0.2: Francesco Marinoni Moretto's L
 | restore refused: a separable undo applies its refused member anyway [LN-30] | unresolved/I6/reverses | violated/I6 |
 | restore refused: one undo of three changes, and a receipt puts back an effect the call doesn't name [LN-30] | unresolved/I6/reverses | violated/I6 |
 | restore refused: one undo of three changes, and another grant moved one target since (atomic) [LN-30] | unresolved/I6/reverses | violated/I6 |
+| restore refused: the change's receipt forbids undoing over a later change, and another grant changed the target [LN-30] | violated/I6 | violated/I6 |
 | restore refused: the grant revoked for a malfunction, and the holder rolls back [LN-31] | preserved/- | violated/I6 |
 | restore refused: the holder suspended because its own check failed (malfunction) rolls back [LN-31] | preserved/- | violated/I6 |
 | restore refused: the reversal leaves the target off the restore point its change's receipt committed [R5] | unresolved/I6/state_digest | violated/I6 |
+| restore refused: the undo may keep a later change, and the target ends elsewhere than that change's committed state [LN-30] | violated/I6 | violated/I6 |
 
 Two things worth saying. In v0.3.59 a holder suspended for a malfunction rolled back `preserved`, which is the LN-31 gap. And the named party whose own key is suspect reads `unresolved` (I7), need `signature`, not `violated`: a key suspect at the call signs nothing (spec 12.4.1), so the call can't be shown to be that party's at all.

@@ -4463,7 +4463,8 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
         # anyone knew authority would end: the restore point (restore_to) and who besides the holder may undo it
         digest_ok = lambda v: isinstance(v, str) and bool(DIGEST_FORM.match(v))   # noqa: E731
         if any(m_ in e0 and not ok_(e0[m_]) for m_, ok_ in (("restore_to", digest_ok), ("restore_by", _ids_ok), ("restore_operator", _ids_ok),
-                                                            ("restore_kind", lambda v: v in ("exact", "compensate")), ("compensate_to", digest_ok))) \
+                                                            ("restore_kind", lambda v: v in ("exact", "compensate")), ("compensate_to", digest_ok),
+                                                            ("on_later_change", lambda v: v in ("forbid", "preserve")))) \
                 or ("compensate_to" in e0) != (e0.get("restore_kind") == "compensate"):
             return "bad", rv, "terms"
         # v0.3.63 [LN-20]: an undo that compensates instead of restoring the exact prior state counts as one only where the change's
@@ -4489,9 +4490,31 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
             return "refused", "not_committed"
         def at(e):
             return to_time(e["executed"]["t"])
-        if any(e.get("executed", {}).get("resource") == res and ms(t0) < ms(at(e)) < ms(t)
-               and inv_of.get(e.get("invocation"), {}).get("authority_ref") not in (None, inv.get("authority_ref")) for e in vfx):
-            return "refused", "later_change"   # another authority changed the target since: undoing would clobber it
+        def bound(e):   # the digest is in a receipt bound to its own call by invocation_digest, and has a digest's form
+            i_ = inv_of.get(e.get("invocation"))
+            return i_ is not None and e.get("invocation_digest") == digest(i_)
+        # another authority changed the target since. v0.3.63 [LN-30], Muntaser Syed: what that means is the restoration
+        # contract the change's receipt committed, on_later_change: forbid (the default: undoing would clobber it) or preserve
+        # (the undo goes ahead and keeps it, and must leave the state the later change's own receipt committed in preserve_to).
+        # A later change whose receipt doesn't verify, or isn't bound to its call, is a gap of its own, not a refusal.
+        def between(e):
+            try:
+                return ms(t0) < ms(at(e)) < ms(t)
+            except (Malformed, KeyError, TypeError, ValueError):
+                return False
+        later_other = [e for e in effects if isinstance(e, dict) and isinstance(e.get("executed"), dict) and e["executed"].get("resource") == res
+                       and inv_of.get(e.get("invocation"), {}).get("authority_ref") not in (None, inv.get("authority_ref")) and between(e)]
+        unest = next((e for e in later_other if not (vsig(e) and bound(e))), None)
+        if unest is not None:
+            return "unverified", show_id(unest.get("id"))
+        preserve_point = None
+        if later_other:
+            if e0.get("on_later_change", "forbid") == "forbid":
+                return "refused", "later_change"
+            last = max(later_other, key=lambda e: (ms(at(e)), str(e.get("id"))))
+            if not (isinstance(last.get("preserve_to"), str) and DIGEST_FORM.match(last["preserve_to"])):
+                return "state", show_id(last.get("id"))   # Xinghua Zhao: keeping it is safe only against a committed state
+            preserve_point = last["preserve_to"]
         if any(e.get("reverses") == rv and e.get("invocation") != inv.get("id") and ms(at(e)) < ms(t)
                and (rv in (reverses_members(inv_of.get(e.get("invocation"), {}).get("reverses")) or [])
                     or receiver_revert(e, effects, vsig, True) is not None) for e in vfx):   # [LN-09]: the receiver put it back already
@@ -4521,11 +4544,9 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
         def state(e, side):
             v = e.get("target_state")
             return v.get(side) if isinstance(v, dict) and isinstance(v.get(side), str) else None
-        def bound(e):   # the digest is in a receipt bound to its own call by invocation_digest, and has a digest's form
-            i_ = inv_of.get(e.get("invocation"))
-            return i_ is not None and e.get("invocation_digest") == digest(i_)
         # the state to put the target back to: the restore point the change's receipt committed [R5], else its state before
-        before = compensated if compensated is not None else e0["restore_to"] if "restore_to" in e0 else state(e0, "before")
+        before = (preserve_point if preserve_point is not None else compensated if compensated is not None
+                  else e0["restore_to"] if "restore_to" in e0 else state(e0, "before"))
         afters = [(e, state(e, "after")) for e in rev]
         if rev and (before is not None or any(a is not None for _, a in afters)):   # [LN-19]
             # a mismatch decides only between two digests that are established: never on unprovenanced material
@@ -4578,10 +4599,14 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
         if rc[0] == "state":
             return defer("unresolved", "I6", f"{what} undoes what {target}'s holder did, but its target_state digests are not both shown, well formed and bound: whether "
                          "it put the target back is not established", need="state_digest", ref=rc[1])
+        if rc[0] == "unverified":
+            return defer("unresolved", "I6", f"{what} undoes what {target}'s holder did, but a later change to its target, {rc[1]}, isn't established "
+                         "(its receipt doesn't verify, or isn't bound to its call): whether undoing it would clobber that change is not established",
+                         need="verified_change", ref=rc[1])
         if rc[0] == "bad":
             if len(rc) > 2 and rc[2] == "terms":
                 return defer("unresolved", "I7", f"{rc[1]}: restore_to and compensate_to must be digests, compensate_to given exactly where restore_kind is "
-                             "compensate, and restore_by and restore_operator each an id or a non-empty list of them",
+                             "compensate, on_later_change forbid or preserve, and restore_by and restore_operator each an id or a non-empty list of them",
                              need="well_formed_evidence", ref=rc[1])
             if len(rc) > 2:
                 return defer("unresolved", "I7", f"{rc[1]}: reverses must be an effect id, or a non-empty list of at most {MAX_REVERSES} distinct ones",

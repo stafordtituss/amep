@@ -2972,7 +2972,7 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
       // anyone knew authority would end: the restore point (restore_to) and who besides the holder may undo it
       const digestOk = v => typeof v === "string" && DIGEST_FORM.test(v);
       if ([["restore_to", digestOk], ["restore_by", idsOk], ["restore_operator", idsOk], ["restore_kind", v => v === "exact" || v === "compensate"],
-        ["compensate_to", digestOk]].some(([m, ok]) => m in e0 && !ok(e0[m])) || ("compensate_to" in e0) !== (e0.restore_kind === "compensate"))
+        ["compensate_to", digestOk], ["on_later_change", v => v === "forbid" || v === "preserve"]].some(([m, ok]) => m in e0 && !ok(e0[m])) || ("compensate_to" in e0) !== (e0.restore_kind === "compensate"))
         return ["bad", rv, "terms"];
       // v0.3.63 [LN-20]: an undo that compensates instead of restoring the exact prior state counts as one only where the change's
       // receipt says so (restore_kind compensate, compensate_to) and a plan of the grant, dated before the end, approved the same
@@ -2990,8 +2990,24 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
       // [R5]: committed restorers only narrow: a party the grant names must be named on the change's receipt too
       if (restorer && ("restore_by" in e0 || "restore_operator" in e0) && !(asIds(e0.restore_by).includes(kidOf(inv))
         || (operatorOf(inv) !== null && asIds(e0.restore_operator).includes(operatorOf(inv))))) return ["refused", "not_committed"];
-      if (vfx.some(e => e.executed.resource === res && ms(t0) < ms(at(e)) && ms(at(e)) < ms(t) && authOf(e) !== undefined && authOf(e) !== inv.authority_ref))
-        return ["refused", "later_change"];   // another authority changed the target since: undoing would clobber it
+      // the digest is in a receipt bound to its own call by invocation_digest, and has a digest's form
+      const bound = e => { const i = invOf.get(e.invocation); return i !== undefined && e.invocation_digest === digest(i); };
+      // another authority changed the target since. v0.3.63 [LN-30], Muntaser Syed: what that means is the restoration contract the
+      // change's receipt committed, on_later_change: forbid (the default: undoing would clobber it) or preserve (the undo goes ahead
+      // and keeps it, and must leave the state the later change's own receipt committed in preserve_to). A later change whose
+      // receipt doesn't verify, or isn't bound to its call, is a gap of its own, not a refusal.
+      const between = e => { try { return ms(t0) < ms(at(e)) && ms(at(e)) < ms(t); } catch { return false; } };
+      const laterOther = effects.filter(e => isObj(e) && isObj(e.executed) && e.executed.resource === res
+        && authOf(e) !== undefined && authOf(e) !== null && authOf(e) !== inv.authority_ref && between(e));
+      const unest = laterOther.find(e => !(verify(e) && bound(e)));
+      if (unest !== undefined) return ["unverified", showId(unest.id)];
+      let preservePoint = null;
+      if (laterOther.length) {
+        if ((e0.on_later_change ?? "forbid") === "forbid") return ["refused", "later_change"];
+        const last = laterOther.reduce((m, e) => ms(at(e)) > ms(at(m)) || (ms(at(e)) === ms(at(m)) && String(e.id) > String(m.id)) ? e : m);
+        if (!(typeof last.preserve_to === "string" && DIGEST_FORM.test(last.preserve_to))) return ["state", showId(last.id)];   // Xinghua Zhao: keeping it is safe only against a committed state
+        preservePoint = last.preserve_to;
+      }
       if (vfx.some(e => e.reverses === rv && e.invocation !== inv.id && ms(at(e)) < ms(t)
         && ((reversesMembers((invOf.get(e.invocation) || {}).reverses) || []).includes(rv) || receiverRevert(e) !== null)))   // [LN-09]: the receiver put it back already
         return ["refused", "already_restored"];
@@ -3014,10 +3030,8 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
       if (ms(t) > ms(deadline)) return mine.length ? ["refused", "window_expired", src] : ["late", src];
       const rev = vfx.filter(e => e.invocation === inv.id && e.reverses === rv);
       const state = (e, side) => isObj(e.target_state) && typeof e.target_state[side] === "string" ? e.target_state[side] : null;
-      // the digest is in a receipt bound to its own call by invocation_digest, and has a digest's form
-      const bound = e => { const i = invOf.get(e.invocation); return i !== undefined && e.invocation_digest === digest(i); };
       // the state to put the target back to: the compensation approved, the restore point committed [R5], else the state before
-      const before = compensated !== null ? compensated : "restore_to" in e0 ? e0.restore_to : state(e0, "before");
+      const before = preservePoint !== null ? preservePoint : compensated !== null ? compensated : "restore_to" in e0 ? e0.restore_to : state(e0, "before");
       const afters = rev.map(e => [e, state(e, "after")]);
       if (rev.length && (before !== null || afters.some(([, a]) => a !== null))) {   // [LN-19]
         // a mismatch decides only between two digests that are established: never on unprovenanced material
@@ -3058,8 +3072,10 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
         { need: "approval", ref: target });
       if (rc[0] === "state") return defer("unresolved", "I6", `${what} undoes what ${target}'s holder did, but its target_state digests are not both shown, well formed and bound: whether it put the target back is not established`,
         { need: "state_digest", ref: rc[1] });
+      if (rc[0] === "unverified") return defer("unresolved", "I6", `${what} undoes what ${target}'s holder did, but a later change to its target, ${rc[1]}, isn't established (its receipt doesn't verify, or isn't bound to its call): whether undoing it would clobber that change is not established`,
+        { need: "verified_change", ref: rc[1] });
       if (rc[0] === "bad") {
-        if (rc.length > 2 && rc[2] === "terms") return defer("unresolved", "I7", `${rc[1]}: restore_to and compensate_to must be digests, compensate_to given exactly where restore_kind is compensate, and restore_by and restore_operator each an id or a non-empty list of them`,
+        if (rc.length > 2 && rc[2] === "terms") return defer("unresolved", "I7", `${rc[1]}: restore_to and compensate_to must be digests, compensate_to given exactly where restore_kind is compensate, on_later_change forbid or preserve, and restore_by and restore_operator each an id or a non-empty list of them`,
           { need: "well_formed_evidence", ref: rc[1] });
         if (rc.length > 2) return defer("unresolved", "I7", `${rc[1]}: reverses must be an effect id, or a non-empty list of at most ${MAX_REVERSES} distinct ones`,
           { need: "well_formed_evidence", ref: rc[1] });
