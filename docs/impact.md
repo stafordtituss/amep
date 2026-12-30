@@ -45,6 +45,8 @@ Last updated: 6 December 2026.
 | Who | What | Record |
 |---|---|---|
 | Brennan Zambo | An independent verifier, [zambo-amep-verify](https://github.com/zambodotdev/zambo-amep-verify), written from the specification and vectors alone. It agrees on all 228 single-packet core vectors | [#18](https://github.com/stafordtituss/amep/issues/18), [#19](https://github.com/stafordtituss/amep/issues/19) |
+| DarkEdges (Nicholas Irving), an Australian identity and access consultancy | [amep-demo](https://github.com/DarkEdgesAU/amep-demo), "Was the agent still allowed to pay?": a CFO revokes an agent's payment authority at 10:05, and the browser signs each party's records and gives AMEP's verdict. It vendors `@stafordtituss/amep` 0.3.10 unchanged, and says it is an independent demonstration, not endorsed by AMEP | created 30 December 2026 |
+| DarkEdges (Nicholas Irving) | [aauth-response-signer](https://github.com/DarkEdgesAU/aauth-response-signer), a response signer for an AI gateway (an Envoy proxy-wasm module). Its CI runs AMEP's shared AAuth response-signing cases: all 25 cases, 31 of 31 results as expected ([TEST-REPORT.md](https://github.com/DarkEdgesAU/aauth-response-signer/blob/main/TEST-REPORT.md)) | December 2026 |
 
 ## Outside runs of AMEP's suite
 

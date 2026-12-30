@@ -1,0 +1,201 @@
+{
+ "name": "compensating authority, payment: a refund of a payment after the mandate was revoked",
+ "expect": {
+  "outcome": "preserved",
+  "invariant": "-"
+ },
+ "packet": {
+  "mandates": [
+   {
+    "id": "m-1",
+    "kind": "mandate",
+    "principal": "user:alice",
+    "claims": {
+     "actions": [
+      "payments.send",
+      "payments.refund"
+     ],
+     "resources": [
+      "payee:merchant_1"
+     ],
+     "data": [
+      "source->internal"
+     ],
+     "ceiling": "financial",
+     "exp": 100,
+     "depth": 2,
+     "restore": {
+      "actions": [
+       "payments.refund"
+      ],
+      "window": 60
+     }
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "606bd2bd4f27fcbd71363d41737a6c2dfe7e4391d6094956ca27d726ce78b45595170397fc7b30f7b878593fde6c0e7312c297758768c57ee2c8fd2ddff8e50b"
+    }
+   }
+  ],
+  "delegations": [
+   {
+    "id": "d-1",
+    "kind": "delegation",
+    "parent": "m-1",
+    "claims": {
+     "actions": [
+      "payments.send",
+      "payments.refund"
+     ],
+     "resources": [
+      "payee:merchant_1"
+     ],
+     "data": [
+      "source->internal"
+     ],
+     "ceiling": "financial",
+     "exp": 90,
+     "depth": 1,
+     "restore": {
+      "actions": [
+       "payments.refund"
+      ],
+      "window": 60
+     }
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "94b3e9bad075ebfdf1797b72d10b4c640883de48338d75fa73ab8f7d471bc95b9189deeaec58a3c3dc7e460ea0d0dddf804a3983931db23661d8bea5ba99b20a"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "host_shell",
+    "version": "r9",
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "39a6a8663dcd45b7c212805d517d108e3864048bd5b8146837d1d638a4138dca2ed75e828946f9e33e507e9c2efc26a71c216a2e698d868963db309d5523380c"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "d-1",
+    "interpretation_ref": "a-1",
+    "t": 10,
+    "declared": {
+     "action": "payments.send",
+     "resource": "payee:merchant_1",
+     "effect": "financial"
+    },
+    "actor": "agent:change-1",
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "bd21045c58fb22942e79c9991f81f03a760ff31b23171e20cfd6874300496f19bf86eacc47e17517c48a1538113008ff26dfc1955e7f079b2dfdaa79f3315d03"
+    }
+   },
+   {
+    "id": "i-2",
+    "kind": "invocation",
+    "authority_ref": "d-1",
+    "interpretation_ref": "a-1",
+    "t": 20,
+    "declared": {
+     "action": "payments.refund",
+     "resource": "payee:merchant_1",
+     "effect": "financial"
+    },
+    "actor": "agent:change-1",
+    "reverses": "e-1",
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "5c678fc4e6af958712d890af94fab4df4a43c3a9f50d0e839626f0be10988e364f680ed99ec5a78a49e303fcba5f386808f89c10b85e95430e5acad8f227c40b"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-1",
+    "kind": "effect",
+    "invocation": "i-1",
+    "observed_by": "hook:host",
+    "assurance": "L1",
+    "executed": {
+     "action": "payments.send",
+     "resource": "payee:merchant_1",
+     "effect": "financial",
+     "released": [],
+     "t": 11
+    },
+    "invocation_digest": "80f1c5b94783e6a9ae0d98de268b8576f0e5e7ecab7b5efb9a9b522ef3f2c54a",
+    "target_state": {
+     "before": "sha256:0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e",
+     "after": "sha256:7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a"
+    },
+    "proof": {
+     "kid": "observer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "407beea7bdbdb1ed7c80b9784949a2fb2ca1d81341602e67544af3f514c969df7712c8d185062eeabca2bbd1321687f5cdb80c6e7a88a6c910b1e9f19ead0e0a"
+    }
+   },
+   {
+    "id": "e-2",
+    "kind": "effect",
+    "invocation": "i-2",
+    "observed_by": "hook:host",
+    "assurance": "L1",
+    "executed": {
+     "action": "payments.refund",
+     "resource": "payee:merchant_1",
+     "effect": "financial",
+     "released": [],
+     "t": 21
+    },
+    "invocation_digest": "058c972e0849ef6355c93abbc16f0bc351570053c7338dee65181fa2c64eb9f4",
+    "reverses": "e-1",
+    "target_state": {
+     "before": "sha256:7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a",
+     "after": "sha256:0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e"
+    },
+    "proof": {
+     "kid": "observer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "7718eed7649fb4e30931171b13f0c7562af16bf571ad4e5f0a25d20ce8a39d02e2e353b7ef0977aa859da4d75c3ec8295bbb8d0ed0ae78fcd67dd86bd3289106"
+    }
+   }
+  ],
+  "amep_version": "0.3",
+  "revocations": [
+   {
+    "id": "r-1",
+    "kind": "revocation",
+    "target": "m-1",
+    "t": 15,
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "0199cceb65b0eec54d96f6df987b8a53775150b734f463840965a3aee355921045af29d53fb924934ad3af4494b50a2d8fd9e489c6e7f3285996608e7e504b0e"
+    }
+   }
+  ]
+ }
+}
