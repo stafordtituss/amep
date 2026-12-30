@@ -4856,7 +4856,96 @@ def vectors():
         if gaps is not None:
             FACTS[name] = {"gaps": gaps}
     status_freshness(I, H, O, keys, add)
+    reacquisition(I, H, O, add)
     return keys, V
+
+
+def reacquisition(I, H, O, add):
+    """A hop that takes back what an earlier hop gave up (spec 7.1 and 10.2 step 5, suite v0.3.62).
+
+    Every vector before this in which a delegation widens its parent was one hop deep, so a verifier that compared each hop
+    with the root mandate only, not with its own parent, passed them all. Raised on cosai-oasis/ws4-secure-design-agentic-
+    systems#410 by flying-coyote (a Keycloak lab where root-only checks missed every re-acquisition) and giskard09 (Giskard /
+    Rama), and seen in ADAE by Daniel Carredano (danielcarredano/ADAE#104). Here the root grants X, hop 1 narrows one member
+    of the claim set (spec 7.1, and audiences and grants from 5.3), and hop 2 takes it back while staying within the root.
+    I1 is checked for each consecutive pair, so each is violated (I1), blamed on the delegator. One positive control: the
+    same chain, with hop 2 within hop 1."""
+    EUR = "iso4217:EUR"
+    BASE = {"actions": ["payment:create", "payment:read"], "resources": ["payee:*"], "data": ["invoice->bank"],
+            "ceiling": "financial", "exp": 100}
+
+    def chain(p, root=None, hop1=None, hop2=None, call="payment:create", audience=None):
+        """root -> d-1 -> d-2, each a dict of members changed from BASE (None drops the member), and a call through d-2."""
+        def claims(depth, delta):
+            c = {**BASE, "depth": depth}
+            for k, v in (delta or {}).items():
+                if v is None:
+                    c.pop(k, None)
+                else:
+                    c[k] = v
+            return c
+        p.clear()
+        p["amep_version"] = "0.3"
+        p["mandates"] = [I.sign({"id": "m-1", "kind": "mandate", "principal": "user:alice", "claims": claims(3, root)}, v=2)]
+        p["delegations"] = [I.sign({"id": "d-1", "kind": "delegation", "parent": "m-1", "claims": claims(2, hop1)}, v=2),
+                            I.sign({"id": "d-2", "kind": "delegation", "parent": "d-1", "claims": claims(1, hop2)}, v=2)]
+        p["interpretations"] = [H.sign({"id": "a-1", "kind": "interpretation", "source": "curated", "adapter": "bank_api", "version": "v3"}, v=2)]
+        effect = "financial" if call == "payment:create" else "read"
+        inv = H.sign({"id": "i-1", "kind": "invocation", "authority_ref": "d-2", "interpretation_ref": "a-1", "actor": "agent:payments-assistant",
+                      "t": 10, "declared": {"action": call, "resource": "payee:city-utility", "effect": effect}}, v=2)
+        x = {"action": call, "resource": "payee:city-utility", "effect": effect, "released": [], "t": 11}
+        if call == "payment:create":
+            x["value"] = {"amount": "84.10", "unit": EUR}
+        if audience:
+            x["audience"] = audience
+        p["invocations"] = [inv]
+        p["effects"] = [O.sign({"id": "e-1", "kind": "effect", "invocation": "i-1", "observed_by": "service:bank.example", "assurance": "L3",
+                                "executed": x, "invocation_digest": digest(inv)}, v=2)]
+
+    def case(name, expect, **kw):
+        add(name, expect, lambda p, *a: chain(p, **kw))
+        if expect[0] == "violated":
+            BLAME[name] = "delegator"
+
+    V1 = ("violated", "I1")
+    # giskard09's example on CoSAI #410: the root grants payment:create and payment:read, hop 1 keeps payment:read only,
+    # and hop 2 grants both again, then uses payment:create
+    case("re-acquisition: hop 2 takes back an action hop 1 gave up (giskard09)", V1,
+         hop1={"actions": ["payment:read"]})
+    case("re-acquisition: the same chain, hop 2 within hop 1", ("preserved", "-"),
+         hop1={"actions": ["payment:read"]}, hop2={"actions": ["payment:read"]}, call="payment:read")
+    case("re-acquisition: hop 2 takes back resources hop 1 gave up", V1,
+         hop1={"resources": ["payee:city-utility"]})
+    case("re-acquisition: hop 2 takes back a data flow hop 1 gave up", V1,
+         root={"data": ["invoice->bank", "invoice->payee"]}, hop2={"data": ["invoice->bank", "invoice->payee"]})
+    case("re-acquisition: hop 2 raises the ceiling hop 1 lowered", V1,
+         hop1={"ceiling": "destructive"})
+    case("re-acquisition: hop 2 extends the validity hop 1 shortened", V1,
+         hop1={"exp": 50}, hop2={"exp": 90})
+    case("re-acquisition: hop 2 moves back the start hop 1 set later", V1,
+         root={"nbf": 0}, hop1={"nbf": 5}, hop2={"nbf": 1})
+    case("re-acquisition: hop 2 drops the purpose hop 1 set", V1,
+         hop1={"purpose": "invoice-settlement"})
+    case("re-acquisition: hop 2 lifts an action deny hop 1 added", V1,
+         root={"actions": ["payment:*"]}, hop1={"actions": ["payment:*"], "deny_actions": ["payment:refund"]}, hop2={"actions": ["payment:*"]})
+    case("re-acquisition: hop 2 lifts a resource deny hop 1 added", V1,
+         hop1={"deny_resources": ["payee:offshore-*"]})
+    case("re-acquisition: hop 2 drops the audiences hop 1 set", V1,
+         hop1={"audiences": ["tool:bank-api"]}, audience="tool:bank-api")
+    case("re-acquisition: hop 2 raises the depth hop 1 lowered", V1,
+         hop1={"depth": 1}, hop2={"depth": 2})
+    case("re-acquisition: hop 2 raises the risk budget hop 1 lowered", V1,
+         root={"budget": 10}, hop1={"budget": 5}, hop2={"budget": 8})
+    for m, (r, h1, h2) in {"per_effect": ("500.00", "100.00", "400.00"), "per_call": ("500.00", "100.00", "400.00")}.items():
+        case(f"re-acquisition: hop 2 raises the {m.replace('_', '-')} limit hop 1 lowered", V1,
+             root={"limits": [{"unit": EUR, m: r}]}, hop1={"limits": [{"unit": EUR, m: h1}]}, hop2={"limits": [{"unit": EUR, m: h2}]})
+    lim = lambda amt: [{"unit": EUR, "per_period": amt, "period": 2592000, "counted_by": "service:bank.example"}]  # noqa: E731
+    case("re-acquisition: hop 2 raises the per-period limit hop 1 lowered", V1,
+         root={"limits": lim("1000.00")}, hop1={"limits": lim("200.00")}, hop2={"limits": lim("800.00")})
+    G = [{"actions": ["payment:create"], "resources": ["payee:*"]}, {"actions": ["payment:read"], "resources": ["ledger:*"]}]
+    case("re-acquisition: hop 2 takes back a grant hop 1 gave up", V1,
+         root={"actions": None, "resources": None, "grants": G}, hop1={"actions": None, "resources": None, "grants": G[:1]},
+         hop2={"actions": None, "resources": None, "grants": G})
 
 
 def status_freshness(I, H, O, keys, add):
