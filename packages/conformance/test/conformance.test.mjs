@@ -870,8 +870,10 @@ const COMPLETENESS_EXPECTED = {
   // Only A shown, and its transaction moved twice the amount: the second transfer is named as not shown
   "ix-a-shown-tx-moved-twice": [[CU("payments_not_shown")], "statements", ["payments_not_shown"], [CU("payments_not_shown")]],
   // A+A: one payment shown twice (one closed mandate, two receipts citing one transfer), the history A, B. Still read
-  // as given twice (AP2 #346: violated, blamed on the agent, as s10), and B is still named as not shown.
-  "ix-a-shown-twice":      [["violated I2 agent"], "statements", ["payments_not_shown"], ["violated I2 agent"]],
+  // as given twice: violated. The transfer moved 0.07 once, so the second Success receipt claims a share of nothing, and
+  // the processor's record departs from what executed: blamed on the server, as reuse-one-settlement-two-payments (s10,
+  // with no settlement to read, blames the agent). B is still named as not shown.
+  "ix-a-shown-twice":      [["violated I2 server"], "statements", ["payments_not_shown"], ["violated I2 server"]],
   // B+B: A shown, the history two other payments of the same amount. Two entries of the right amount never stand in
   // for A: both are named as not shown, and A as not in the statement.
   "ix-a-shown-history-b-c": [[CU("payments_not_shown")], "statements", ["payments_not_shown", "payment_not_in_statement"], [CU("payments_not_shown")]],
