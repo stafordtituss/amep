@@ -812,6 +812,148 @@ describe("profile: AP2, the receipt reference form (AP2 #405)", () => {
   });
 });
 
+// Completeness of the payments shown under an open mandate (google-agentic-commerce/AP2#424: Roberto Locatelli's row of
+// 28 December, and VoiceScapee's pins on it). Expected results, committed before the profile reads account statements.
+// Until now the budget's starting total rested on the importer's assertion that the bundle holds every payment under
+// the open mandate. An account statement, a signed list of every outgoing movement of the one account the mandate may
+// be paid from, over the mandate's life, by an observer that is neither the processor nor the agent, can stand in its
+// place. Per bundle: [each payment's reading, completeness_basis, the needs completeness names, the strict reading].
+// A reading is "outcome invariant [blame] [first need]"; null leaves the strict reading unpinned. SYNTHETIC: every
+// account, token and transaction here is made up, in the shape of Roberto's three payments under one open mandate on
+// Base Sepolia (0.09 + 0.08 + 0.03, budget max 20, no unit stated).
+const P_ = "preserved -";
+const CU = need => `unresolved I7 ${need}`;
+const COMPLETENESS_EXPECTED = {
+  // Roberto's three rows. All three shown, two independent statements agree: the budget reading rests on them.
+  "rl-all-shown":          [[P_, P_, P_], "statements", [], [P_, P_, P_]],
+  // The second payment left out of the bundle: the shown payments are the same files, and each passes on its own, but
+  // the account paid once more than the bundle shows. Not established, naming the movement; never violated, because the
+  // evidence can't say whether that payment was under this mandate.
+  "rl-second-left-out":    [[CU("payments_not_shown"), CU("payments_not_shown")], "statements", ["payments_not_shown"], [CU("payments_not_shown"), CU("payments_not_shown")]],
+  "rl-third-left-out":     [[CU("payments_not_shown"), CU("payments_not_shown")], "statements", ["payments_not_shown"], [CU("payments_not_shown"), CU("payments_not_shown")]],
+  // No statement: the importer's assertion, as for every bundle before. The strict reading doesn't take it.
+  "cs-asserted":           [[P_, P_, P_], "asserted", [], [CU("account_statement"), CU("account_statement"), CU("account_statement")]],
+  // One statement is one source: enough by default, not under the strict reading.
+  "cs-single-statement":   [[P_, P_, P_], "statement", [], [CU("second_statement"), CU("second_statement"), CU("second_statement")]],
+  // VoiceScapee: two lists under two node names from one signer are one source, however many names it uses
+  "cs-one-signer-two-nodes": [[P_, P_, P_], "statement", [], [CU("second_statement"), CU("second_statement"), CU("second_statement")]],
+  // and two keys of one operator are one source too
+  "cs-one-operator-two-keys": [[P_, P_, P_], "statement", [], [CU("second_statement"), CU("second_statement"), CU("second_statement")]],
+  // a payment the bundle shows that no statement lists: the statement isn't the account's whole list
+  "cs-shown-not-in-statement": [[CU("payment_not_in_statement"), CU("payment_not_in_statement"), CU("payment_not_in_statement")], "statements", ["payment_not_in_statement"], null],
+  // a statement window that ends before the mandate does
+  "cs-window-short":       [[CU("statement_window"), CU("statement_window"), CU("statement_window")], "statement", ["statement_window"], null],
+  // a statement of another token can't show the payments in this one
+  "cs-other-token":        [[CU("statement_asset"), CU("statement_asset"), CU("statement_asset")], "statement", ["statement_asset"], null],
+  // the open mandate names no one account it may be paid from: the account may serve other mandates too
+  "cs-shared-account":     [[CU("shared_account"), CU("shared_account"), CU("shared_account")], "statements", ["shared_account"], null],
+  // one payment settled on a card rail: no movement of the account can be matched to it
+  "cs-card-rail":          [[CU("card_or_bank_rail"), CU("card_or_bank_rail"), CU("card_or_bank_rail")], "statements", ["card_or_bank_rail"], null],
+  // two independent statements that disagree: one lists a movement the other doesn't, and the bundle doesn't show it
+  "cs-statements-disagree": [[CU("statements_disagree"), CU("statements_disagree"), CU("statements_disagree")], "statements", ["statements_disagree", "payments_not_shown"], null],
+  // the statement lists the second payment's transaction with another amount
+  "cs-statement-amount":   [[CU("statement_amount"), CU("statement_amount"), CU("statement_amount")], "statements", ["statement_amount"], null],
+  // Roberto's limit, printed: two statements that leave out the same payment are believed
+  "cs-both-omit-same":     [[P_, P_], "statements", [], [P_, P_]],
+  // a statement the processor signed, or the agent, discharges nothing
+  "cs-processor-signed":   [[CU("account_statement"), CU("account_statement"), CU("account_statement")], "none", ["account_statement"], null],
+  "cs-agent-signed":       [[CU("account_statement"), CU("account_statement"), CU("account_statement")], "none", ["account_statement"], null],
+  // The budget states no unit (AP2 #340). Read as hundredths (0.20) or as whole tokens (20.00), 0.09 + 0.08 + 0.08 is
+  // over one and not the other: the third payment is not established, need budget_unit, never one reading picked.
+  "cs-unit-readings-disagree": [[P_, P_, CU("budget_unit")], "statements", [], null],
+  // Movement identity (AP2 #424, 30 December). holistis (Abdellah Ouadoudi): one transaction can hold two equal
+  // transfers, so a movement is (tx, index), the index being the transfer's log index; suirindo (Tomohiro Iida): two
+  // entries of one amount can be A+A, A+B or B+B. Payments of 0.07 here, so both budget readings agree.
+  // A+B: two real payments settled in one transaction, each with its own index, both shown. Established: this is the
+  // row agent-payment-chain 0.26.1 reads as a_payment_is_given_twice.
+  "ix-a-and-b-one-tx":     [[P_, P_], "statements", [], [P_, P_]],
+  // Only A shown, and its transaction moved twice the amount: the second transfer is named as not shown
+  "ix-a-shown-tx-moved-twice": [[CU("payments_not_shown")], "statements", ["payments_not_shown"], [CU("payments_not_shown")]],
+  // A+A: one payment shown twice (one closed mandate, two receipts citing one transfer), the history A, B. Still read
+  // as given twice: violated. The transfer moved 0.07 once, so the second Success receipt claims a share of nothing, and
+  // the processor's record departs from what executed: blamed on the server, as reuse-one-settlement-two-payments (s10,
+  // with no settlement to read, blames the agent). B is still named as not shown.
+  "ix-a-shown-twice":      [["violated I2 server"], "statements", ["payments_not_shown"], ["violated I2 server"]],
+  // B+B: A shown, the history two other payments of the same amount. Two entries of the right amount never stand in
+  // for A: both are named as not shown, and A as not in the statement.
+  "ix-a-shown-history-b-c": [[CU("payments_not_shown")], "statements", ["payments_not_shown", "payment_not_in_statement"], [CU("payments_not_shown")]],
+  // A statement that lists one (tx, index) twice is malformed, so nothing verifies
+  "ix-same-index-twice":   [[CU("account_statement"), CU("account_statement")], "none", ["account_statement"], [CU("account_statement"), CU("account_statement")]],
+  // A statement that lists two movements of one transaction, neither with its index, can't tell them apart: refused,
+  // movements_ambiguous
+  "ix-same-tx-no-index":   [[CU("account_statement"), CU("account_statement")], "none", ["account_statement"], [CU("account_statement"), CU("account_statement")]],
+  // A and B settled in one transaction, both shown, but their receipts cite the transaction without an index while
+  // the statements give one: which transfer each payment is isn't established (settlement_index), so neither transfer
+  // counts as shown
+  "ix-receipts-no-index":  [[CU("settlement_index"), CU("settlement_index")], "statements", ["settlement_index", "payments_not_shown"], null],
+  // Independence by origin (suirindo, AP2 #402): two sources that repeat one upstream record are one. A statement may
+  // carry a signed `origin`, the upstream source it read the chain from. Two operators reading one origin are one
+  // independent source; two operators, two origins, two. Roberto's three payments, all shown.
+  "or-two-operators-one-origin":  [[P_, P_, P_], "statement", [], [CU("second_statement"), CU("second_statement"), CU("second_statement")]],
+  "or-two-operators-two-origins": [[P_, P_, P_], "statements", [], [P_, P_, P_]],
+  // one statement states its origin, the other doesn't: the unstated one counts as its own origin, as before, flagged
+  "or-one-origin-unstated":       [[P_, P_, P_], "statements", [], [P_, P_, P_]],
+};
+// VoiceScapee's pin: an unstated unit is printed beside the verdict, with whether the readings agree
+const UNIT_AGREE = { "rl-all-shown": true, "cs-unit-readings-disagree": false };
+
+describe("profile: AP2, completeness of the payments shown (AP2 #424, account statements)", () => {
+  const read = r => [r.outcome, r.invariant, r.blame, r.gaps[0]?.need].filter(Boolean).join(" ");
+  test("each bundle's readings, completeness basis and named needs, by default and strict", async () => {
+    const { compareCompleteness } = await import("../../../interop/ap2/compare.mjs");
+    const rows = compareCompleteness();
+    const got = Object.fromEntries(rows.map(r => [r.id, [r.amep.results.map(read), r.amep.completeness.completeness_basis,
+      [...new Set(r.amep.completeness.reasons.map(x => x.need))], COMPLETENESS_EXPECTED[r.id]?.[3] === null ? null : r.strict.results.map(read)]]));
+    assert.deepEqual(got, COMPLETENESS_EXPECTED);
+    for (const [id, agree] of Object.entries(UNIT_AGREE)) {
+      const u = rows.find(r => r.id === id).amep.budget_unit;
+      assert.equal(u.unit, "unstated", id);
+      assert.equal(u.readings_agree, agree, id);
+    }
+    // the movement left out is named, by its transaction
+    const left = rows.find(r => r.id === "rl-second-left-out").amep.completeness.reasons.find(x => x.need === "payments_not_shown");
+    assert.match(left.ref, /^eip155:84532:0x[0-9a-f]{64}$/);
+    // the sources print: one signer under two node names is one source
+    assert.equal(rows.find(r => r.id === "cs-one-signer-two-nodes").amep.completeness.independent_sources, 1);
+    assert.equal(rows.find(r => r.id === "rl-all-shown").amep.completeness.independent_sources, 2);
+    for (const r of rows) assert.equal(r.amep.completeness.profile, "amep-ap2-completeness/1", r.id);
+    // movement identity: a movement in a transaction of several transfers is named by its index
+    const notShown = id => rows.find(r => r.id === id).amep.completeness.reasons.filter(x => x.need === "payments_not_shown").map(x => x.ref);
+    assert.equal(notShown("ix-a-shown-tx-moved-twice").length, 1);
+    assert.match(notShown("ix-a-shown-tx-moved-twice")[0], /^eip155:84532:0x[0-9a-f]{64}#1$/);
+    assert.equal(notShown("ix-a-shown-twice").length, 1);
+    assert.equal(notShown("ix-a-shown-history-b-c").length, 2);
+    assert.equal(rows.find(r => r.id === "ix-a-and-b-one-tx").amep.completeness.independent_sources, 2);
+    // a refused statement says why, by name
+    for (const [id, grade] of [["ix-same-index-twice", "malformed"], ["ix-same-tx-no-index", "movements_ambiguous"]]) {
+      const ss = rows.find(r => r.id === id).amep.completeness.sources;
+      assert.ok(ss.length === 2 && ss.every(s => s.grade === grade && typeof s.why === "string"), id);
+    }
+    // independence by origin: readers and independent origins print apart, and an unstated origin is flagged
+    const cmp = id => rows.find(r => r.id === id).amep.completeness;
+    for (const [id, readers, origins, sources, unstated] of [["or-two-operators-one-origin", 2, 1, 1, false], ["or-two-operators-two-origins", 2, 2, 2, false],
+      ["or-one-origin-unstated", 2, 2, 2, true], ["rl-all-shown", 2, 2, 2, true]]) {
+      const c = cmp(id);
+      assert.deepEqual([c.readers, c.independent_origins, c.independent_sources, c.origin_unstated === true], [readers, origins, sources, unstated], id);
+    }
+  });
+
+  test("completeness never moves a reading in the pinned columns: their basis is asserted", async () => {
+    const { amepOf } = await import("../../../interop/ap2/compare.mjs");
+    for (const [file, families] of [["verdicts.json", { sdk: "sdk-bundles.json", synthetic: "bundles.json" }], ["verdicts-checkout.json", { "sdk-checkout": "sdk-bundles-v2.json" }]]) {
+      const pinned = JSON.parse(readFileSync(join(REPO, "interop", "ap2", file), "utf8"));
+      for (const [fam, fx] of Object.entries(families)) {
+        const F = JSON.parse(readFileSync(join(HERE, "fixtures", "ap2", fx), "utf8"));
+        for (const [name, b] of Object.entries(F.bundles)) {
+          const a = amepOf(analyseBundle(b, F.trust));
+          assert.deepEqual(a.results.map(r => [r.outcome, r.invariant, r.blame, r.gaps]), pinned.families[fam].vectors[name].payments.map(p => [p.outcome, p.invariant, p.blame, p.gaps]), name);
+          assert.ok(["asserted", null].includes(a.completeness.completeness_basis), name);
+        }
+      }
+    }
+  });
+});
+
 describe("profile: AP2, on bundles produced by AP2's own Python SDK (e1ea56d)", () => {
   const SDK = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), "fixtures", "ap2", "sdk-bundles.json"), "utf8"));
 
