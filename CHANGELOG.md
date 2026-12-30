@@ -2,6 +2,10 @@
 
 Specification drafts, conformance-suite versions and package versions are listed together. Package versions follow PEP 440 (Python) and SemVer (npm).
 
+## Drift against APE's published AMEP examples, caught on AMEP's side (unreleased, tooling only)
+
+Carmit Hershman (JFrog) preferred not to add CI to jfrog/agentic-process-evidence and suggested catching drift from AMEP's side instead (jfrog/agentic-process-evidence#18). `interop/jfrog-ape/upstream/2d13bcc/` vendors APE's three AMEP verdict statements byte for byte, pinned in `PINNED.json`, and `interop/jfrog-ape/upstream/check.py` finds each statement's packet, key set and mandate in this repository by digest and re-runs the Python reference verifier on it. `release-gate/check.py` runs it, so an AMEP change that would change a verdict JFrog published fails AMEP's CI. No suite version, vector, outcome or core source changes.
+
 
 ## How old may the authority check be when an agent pays (suite v0.3.58, unreleased)
 
