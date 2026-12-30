@@ -436,6 +436,30 @@ function ixBundle(shown, moves) {
   out.account_statements = AB(moves);
   return out;
 }
+// Which payment each equal transfer paid (holistis, AP2 #424, 31 December; prior art: his test,
+// holistis/agent-receipt-verify test/settlement-amount.mjs, read as a reference, not run). With EIP-3009
+// (transferWithAuthorization) the token logs AuthorizationUsed(authorizer, nonce) and then that authorization's Transfer.
+// SYNTHETIC: one transaction, two equal transfers of 700 from the payer to the merchant, each under its own nonce.
+const NX_AMOUNT = 700, nxNonce = label => `0x${createHash("sha256").update(`amep synthetic eip-3009 nonce ${label}`).digest("hex")}`;
+const NX_N1 = nxNonce("1"), NX_N2 = nxNonce("2"), NX_N3 = nxNonce("3");
+const NX_TX = { network: SEP, tx_hash: `0x${createHash("sha256").update("amep synthetic completeness transaction two authorizations").digest("hex")}`,
+  logs: [NX_N1, NX_N2].flatMap((nonce, i) => [
+    { address: TOKEN_ADDR, topics: ["0x98de503528ee59b575ef0c0a2576a82497bfc029a5685b209e9ec333479b10a5", word(SEP_ACCT.payer), nonce], data: "0x", logIndex: 2 * i },
+    { address: TOKEN_ADDR, topics: ["0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef", word(SEP_ACCT.payer), word(SEP_ACCT.merchant)],
+      data: `0x${BigInt(NX_AMOUNT).toString(16).padStart(64, "0")}`, logIndex: 2 * i + 1 }]) };
+const NX_MOVES = [[1, NX_N1], [3, NX_N2]].map(([index, nonce], i) => ({ tx: NX_TX.tx_hash, index, nonce, to: `${SEP}:${SEP_ACCT.merchant}`, amount: String(NX_AMOUNT), t: T0 + 60 * (i + 1) + 10 }));
+/** Payments of 700 settled in NX_TX: `shown` [[n, nonce], ...] (nonce undefined: the receipt names neither nonce nor index). */
+function nxBundle(shown) {
+  const o = openSep();
+  const out = { chains: [], receipts: [], settlements: [sepObservation(NX_TX, 1)] };
+  for (const [n, nonce] of shown) {
+    const c = closedMandate(o, n, { amount: NX_AMOUNT, payee: MERCHANT_SEP, currency: TOKEN, decimals: 6 });
+    out.chains.push(c);
+    out.receipts.push(receiptWith(c, n, { settlement_ref: { network: SEP, id: NX_TX.tx_hash, payer: `${SEP}:${SEP_ACCT.payer}`, ...(nonce ? { nonce } : {}) } }));
+  }
+  out.account_statements = AB(NX_MOVES);
+  return out;
+}
 const IX_AB = ixTx("a and b", [IX_A, IX_A]), IX_TA = ixTx("a", [IX_A]), IX_TB = ixTx("b", [IX_A]), IX_TC = ixTx("c", [IX_A]);
 const COMPLETENESS_SCENARIOS = [
   ["rl-all-shown", "Roberto Locatelli: all three payments shown (0.09 + 0.08 + 0.03); two independent statements list the same three", () => sepBundle({ statements: AB })],
@@ -478,6 +502,10 @@ const COMPLETENESS_SCENARIOS = [
     () => sepBundle({ statements: ms => [statement(STMT_A, ms, { node: "node1", origin: "rpc.upstream-1.example" }), statement(STMT_B, ms, { node: "node2", iss: "statements.observer-b.example", origin: "rpc.upstream-2.example" })] })],
   ["or-one-origin-unstated", "Two operators' statements; one states its upstream node, the other doesn't",
     () => sepBundle({ statements: ms => [statement(STMT_A, ms, { node: "node1", origin: "rpc.upstream-1.example" }), statement(STMT_B, ms, { node: "node2", iss: "statements.observer-b.example" })] })],
+  ["nx-nonce-matched", "holistis: two equal transfers of 700 in one transaction, each under its own EIP-3009 authorization; both payments name their nonce",
+    () => nxBundle([[1, NX_N1], [2, NX_N2]])],
+  ["nx-no-nonce", "The same transaction; neither payment names a nonce or an index", () => nxBundle([[1], [2]])],
+  ["nx-nonce-matches-nothing", "The same transaction; the one payment shown names a nonce neither transfer carries", () => nxBundle([[1, NX_N3]])],
 ];
 export function completenessFixtures() {
   const path = join(FIX, "completeness-bundles.json");

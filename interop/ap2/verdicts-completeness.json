@@ -7,7 +7,7 @@
  "families": {
   "completeness": {
    "fixture": "packages/conformance/test/fixtures/ap2/completeness-bundles.json",
-   "fixture_sha256": "54a3828d80463136a4f2c41d00022b70b9f5388afa8a305497ad9aabc1e8b98a",
+   "fixture_sha256": "a7e6eb0f6d8dfe001569d57feee7e2dccb0badaeeecea30ed81458320f7d95c0",
    "vectors": {
     "rl-all-shown": {
      "ap2_checks_failed": [],
@@ -3905,11 +3905,11 @@
       "sources": [
        {
         "grade": "movements_ambiguous",
-        "why": "the statement lists 2 movements of eip155:84532:0x807b83a2a13af1262d48b9b4edac26ab5bf212f9755788bf224fb6a7e95ae202 and doesn't give each its index, so they can't be told apart"
+        "why": "the statement lists 2 movements of eip155:84532:0x807b83a2a13af1262d48b9b4edac26ab5bf212f9755788bf224fb6a7e95ae202 and doesn't give each its index or nonce, so they can't be told apart"
        },
        {
         "grade": "movements_ambiguous",
-        "why": "the statement lists 2 movements of eip155:84532:0x807b83a2a13af1262d48b9b4edac26ab5bf212f9755788bf224fb6a7e95ae202 and doesn't give each its index, so they can't be told apart"
+        "why": "the statement lists 2 movements of eip155:84532:0x807b83a2a13af1262d48b9b4edac26ab5bf212f9755788bf224fb6a7e95ae202 and doesn't give each its index or nonce, so they can't be told apart"
        }
       ],
       "independent_sources": 0,
@@ -3936,11 +3936,11 @@
       "sources": [
        {
         "grade": "movements_ambiguous",
-        "why": "the statement lists 2 movements of eip155:84532:0x807b83a2a13af1262d48b9b4edac26ab5bf212f9755788bf224fb6a7e95ae202 and doesn't give each its index, so they can't be told apart"
+        "why": "the statement lists 2 movements of eip155:84532:0x807b83a2a13af1262d48b9b4edac26ab5bf212f9755788bf224fb6a7e95ae202 and doesn't give each its index or nonce, so they can't be told apart"
        },
        {
         "grade": "movements_ambiguous",
-        "why": "the statement lists 2 movements of eip155:84532:0x807b83a2a13af1262d48b9b4edac26ab5bf212f9755788bf224fb6a7e95ae202 and doesn't give each its index, so they can't be told apart"
+        "why": "the statement lists 2 movements of eip155:84532:0x807b83a2a13af1262d48b9b4edac26ab5bf212f9755788bf224fb6a7e95ae202 and doesn't give each its index or nonce, so they can't be told apart"
        }
       ],
       "independent_sources": 0,
@@ -3969,7 +3969,7 @@
        "blame": null,
        "gaps": [
         {
-         "need": "settlement_index",
+         "need": "settlement_nonce",
          "ref": "eip155:84532:0x807b83a2a13af1262d48b9b4edac26ab5bf212f9755788bf224fb6a7e95ae202"
         },
         {
@@ -3991,7 +3991,7 @@
         "blame": null,
         "gaps": [
          {
-          "need": "settlement_index",
+          "need": "settlement_nonce",
           "ref": "eip155:84532:0x807b83a2a13af1262d48b9b4edac26ab5bf212f9755788bf224fb6a7e95ae202"
          },
          {
@@ -4017,7 +4017,7 @@
        "blame": null,
        "gaps": [
         {
-         "need": "settlement_index",
+         "need": "settlement_nonce",
          "ref": "eip155:84532:0x807b83a2a13af1262d48b9b4edac26ab5bf212f9755788bf224fb6a7e95ae202"
         },
         {
@@ -4039,7 +4039,7 @@
         "blame": null,
         "gaps": [
          {
-          "need": "settlement_index",
+          "need": "settlement_nonce",
           "ref": "eip155:84532:0x807b83a2a13af1262d48b9b4edac26ab5bf212f9755788bf224fb6a7e95ae202"
          },
          {
@@ -4098,9 +4098,9 @@
       "origin_unstated": true,
       "reasons": [
        {
-        "need": "settlement_index",
+        "need": "settlement_nonce",
         "ref": "eip155:84532:0x807b83a2a13af1262d48b9b4edac26ab5bf212f9755788bf224fb6a7e95ae202",
-        "why": "the receipt cites the transaction and no index, and the statement lists 2 movements of it: which one is this payment isn't established"
+        "why": "the transaction holds 2 equal transfers, and the receipt names neither its authorization nonce nor its index: which one this payment is isn't established"
        },
        {
         "need": "payments_not_shown",
@@ -4162,9 +4162,9 @@
       "origin_unstated": true,
       "reasons": [
        {
-        "need": "settlement_index",
+        "need": "settlement_nonce",
         "ref": "eip155:84532:0x807b83a2a13af1262d48b9b4edac26ab5bf212f9755788bf224fb6a7e95ae202",
-        "why": "the receipt cites the transaction and no index, and the statement lists 2 movements of it: which one is this payment isn't established"
+        "why": "the transaction holds 2 equal transfers, and the receipt names neither its authorization nonce nor its index: which one this payment is isn't established"
        },
        {
         "need": "payments_not_shown",
@@ -4632,6 +4632,512 @@
      "verdict": {
       "outcome": "preserved",
       "invariant": "-"
+     }
+    },
+    "nx-nonce-matched": {
+     "ap2_checks_failed": [],
+     "mapping_problems": [],
+     "payments": [
+      {
+       "payment": 1,
+       "transaction_id": "txn-1",
+       "outcome": "preserved",
+       "invariant": "-",
+       "blame": null,
+       "gaps": [],
+       "strict": {
+        "outcome": "preserved",
+        "invariant": "-",
+        "blame": null,
+        "gaps": []
+       }
+      },
+      {
+       "payment": 2,
+       "transaction_id": "txn-2",
+       "outcome": "preserved",
+       "invariant": "-",
+       "blame": null,
+       "gaps": [],
+       "strict": {
+        "outcome": "preserved",
+        "invariant": "-",
+        "blame": null,
+        "gaps": []
+       }
+      }
+     ],
+     "completeness": {
+      "completeness_basis": "statements",
+      "mode": "default",
+      "profile": "amep-ap2-completeness/1",
+      "sources": [
+       {
+        "grade": "verified",
+        "operator": "observer-a.example",
+        "key": "eGEU0kq3ZvDrPiisH7IikI3ONUR_GKFuE7E6yQ1_-3o",
+        "iss": "statements.observer.example",
+        "node": "node1",
+        "origin": null,
+        "account": "eip155:84532:0x6666666666666666666666666666666666666666",
+        "asset": "eip155:84532/erc20:0x5555555555555555555555555555555555555555",
+        "window": {
+         "from": 1795400000,
+         "to": 1795403600
+        }
+       },
+       {
+        "grade": "verified",
+        "operator": "observer-b.example",
+        "key": "vk0S2VRLCQMZ0leGfvCIrI6NzrFh9ii1KqAmRMwlEDA",
+        "iss": "statements.observer-b.example",
+        "node": "node2",
+        "origin": null,
+        "account": "eip155:84532:0x6666666666666666666666666666666666666666",
+        "asset": "eip155:84532/erc20:0x5555555555555555555555555555555555555555",
+        "window": {
+         "from": 1795400000,
+         "to": 1795403600
+        }
+       }
+      ],
+      "independent_sources": 2,
+      "readers": 2,
+      "independent_origins": 2,
+      "origin_unstated": true,
+      "reasons": []
+     },
+     "budget_unit": {
+      "unit": "unstated",
+      "readings": {
+       "minor": "200000",
+       "major": "20000000"
+      },
+      "readings_agree": true
+     },
+     "strict_completeness": {
+      "completeness_basis": "statements",
+      "mode": "strict",
+      "profile": "amep-ap2-completeness/1",
+      "sources": [
+       {
+        "grade": "verified",
+        "operator": "observer-a.example",
+        "key": "eGEU0kq3ZvDrPiisH7IikI3ONUR_GKFuE7E6yQ1_-3o",
+        "iss": "statements.observer.example",
+        "node": "node1",
+        "origin": null,
+        "account": "eip155:84532:0x6666666666666666666666666666666666666666",
+        "asset": "eip155:84532/erc20:0x5555555555555555555555555555555555555555",
+        "window": {
+         "from": 1795400000,
+         "to": 1795403600
+        }
+       },
+       {
+        "grade": "verified",
+        "operator": "observer-b.example",
+        "key": "vk0S2VRLCQMZ0leGfvCIrI6NzrFh9ii1KqAmRMwlEDA",
+        "iss": "statements.observer-b.example",
+        "node": "node2",
+        "origin": null,
+        "account": "eip155:84532:0x6666666666666666666666666666666666666666",
+        "asset": "eip155:84532/erc20:0x5555555555555555555555555555555555555555",
+        "window": {
+         "from": 1795400000,
+         "to": 1795403600
+        }
+       }
+      ],
+      "independent_sources": 2,
+      "readers": 2,
+      "independent_origins": 2,
+      "origin_unstated": true,
+      "reasons": []
+     },
+     "verdict": {
+      "outcome": "preserved",
+      "invariant": "-"
+     }
+    },
+    "nx-no-nonce": {
+     "ap2_checks_failed": [],
+     "mapping_problems": [],
+     "payments": [
+      {
+       "payment": 1,
+       "transaction_id": "txn-1",
+       "outcome": "unresolved",
+       "invariant": "I7",
+       "blame": null,
+       "gaps": [
+        {
+         "need": "settlement_nonce",
+         "ref": "eip155:84532:0x2c67aa814826620b3da35d1876a0f8ae4fb073854420c2933d3c8fa225fc1de4"
+        },
+        {
+         "need": "payments_not_shown",
+         "ref": "eip155:84532:0x2c67aa814826620b3da35d1876a0f8ae4fb073854420c2933d3c8fa225fc1de4#1"
+        },
+        {
+         "need": "payments_not_shown",
+         "ref": "eip155:84532:0x2c67aa814826620b3da35d1876a0f8ae4fb073854420c2933d3c8fa225fc1de4#3"
+        },
+        {
+         "need": "period_total",
+         "ref": "m-1"
+        }
+       ],
+       "strict": {
+        "outcome": "unresolved",
+        "invariant": "I7",
+        "blame": null,
+        "gaps": [
+         {
+          "need": "settlement_nonce",
+          "ref": "eip155:84532:0x2c67aa814826620b3da35d1876a0f8ae4fb073854420c2933d3c8fa225fc1de4"
+         },
+         {
+          "need": "payments_not_shown",
+          "ref": "eip155:84532:0x2c67aa814826620b3da35d1876a0f8ae4fb073854420c2933d3c8fa225fc1de4#1"
+         },
+         {
+          "need": "payments_not_shown",
+          "ref": "eip155:84532:0x2c67aa814826620b3da35d1876a0f8ae4fb073854420c2933d3c8fa225fc1de4#3"
+         },
+         {
+          "need": "period_total",
+          "ref": "m-1"
+         }
+        ]
+       }
+      },
+      {
+       "payment": 2,
+       "transaction_id": "txn-2",
+       "outcome": "unresolved",
+       "invariant": "I7",
+       "blame": null,
+       "gaps": [
+        {
+         "need": "settlement_nonce",
+         "ref": "eip155:84532:0x2c67aa814826620b3da35d1876a0f8ae4fb073854420c2933d3c8fa225fc1de4"
+        },
+        {
+         "need": "payments_not_shown",
+         "ref": "eip155:84532:0x2c67aa814826620b3da35d1876a0f8ae4fb073854420c2933d3c8fa225fc1de4#1"
+        },
+        {
+         "need": "payments_not_shown",
+         "ref": "eip155:84532:0x2c67aa814826620b3da35d1876a0f8ae4fb073854420c2933d3c8fa225fc1de4#3"
+        },
+        {
+         "need": "period_total",
+         "ref": "m-1"
+        }
+       ],
+       "strict": {
+        "outcome": "unresolved",
+        "invariant": "I7",
+        "blame": null,
+        "gaps": [
+         {
+          "need": "settlement_nonce",
+          "ref": "eip155:84532:0x2c67aa814826620b3da35d1876a0f8ae4fb073854420c2933d3c8fa225fc1de4"
+         },
+         {
+          "need": "payments_not_shown",
+          "ref": "eip155:84532:0x2c67aa814826620b3da35d1876a0f8ae4fb073854420c2933d3c8fa225fc1de4#1"
+         },
+         {
+          "need": "payments_not_shown",
+          "ref": "eip155:84532:0x2c67aa814826620b3da35d1876a0f8ae4fb073854420c2933d3c8fa225fc1de4#3"
+         },
+         {
+          "need": "period_total",
+          "ref": "m-1"
+         }
+        ]
+       }
+      }
+     ],
+     "completeness": {
+      "completeness_basis": "statements",
+      "mode": "default",
+      "profile": "amep-ap2-completeness/1",
+      "sources": [
+       {
+        "grade": "verified",
+        "operator": "observer-a.example",
+        "key": "eGEU0kq3ZvDrPiisH7IikI3ONUR_GKFuE7E6yQ1_-3o",
+        "iss": "statements.observer.example",
+        "node": "node1",
+        "origin": null,
+        "account": "eip155:84532:0x6666666666666666666666666666666666666666",
+        "asset": "eip155:84532/erc20:0x5555555555555555555555555555555555555555",
+        "window": {
+         "from": 1795400000,
+         "to": 1795403600
+        }
+       },
+       {
+        "grade": "verified",
+        "operator": "observer-b.example",
+        "key": "vk0S2VRLCQMZ0leGfvCIrI6NzrFh9ii1KqAmRMwlEDA",
+        "iss": "statements.observer-b.example",
+        "node": "node2",
+        "origin": null,
+        "account": "eip155:84532:0x6666666666666666666666666666666666666666",
+        "asset": "eip155:84532/erc20:0x5555555555555555555555555555555555555555",
+        "window": {
+         "from": 1795400000,
+         "to": 1795403600
+        }
+       }
+      ],
+      "independent_sources": 2,
+      "readers": 2,
+      "independent_origins": 2,
+      "origin_unstated": true,
+      "reasons": [
+       {
+        "need": "settlement_nonce",
+        "ref": "eip155:84532:0x2c67aa814826620b3da35d1876a0f8ae4fb073854420c2933d3c8fa225fc1de4",
+        "why": "the transaction holds 2 equal transfers, and the receipt names neither its authorization nonce nor its index: which one this payment is isn't established"
+       },
+       {
+        "need": "payments_not_shown",
+        "ref": "eip155:84532:0x2c67aa814826620b3da35d1876a0f8ae4fb073854420c2933d3c8fa225fc1de4#1",
+        "why": "the account paid this, and no payment the bundle shows is it"
+       },
+       {
+        "need": "payments_not_shown",
+        "ref": "eip155:84532:0x2c67aa814826620b3da35d1876a0f8ae4fb073854420c2933d3c8fa225fc1de4#3",
+        "why": "the account paid this, and no payment the bundle shows is it"
+       }
+      ]
+     },
+     "budget_unit": {
+      "unit": "unstated",
+      "readings": {
+       "minor": "200000",
+       "major": "20000000"
+      },
+      "readings_agree": true
+     },
+     "strict_completeness": {
+      "completeness_basis": "statements",
+      "mode": "strict",
+      "profile": "amep-ap2-completeness/1",
+      "sources": [
+       {
+        "grade": "verified",
+        "operator": "observer-a.example",
+        "key": "eGEU0kq3ZvDrPiisH7IikI3ONUR_GKFuE7E6yQ1_-3o",
+        "iss": "statements.observer.example",
+        "node": "node1",
+        "origin": null,
+        "account": "eip155:84532:0x6666666666666666666666666666666666666666",
+        "asset": "eip155:84532/erc20:0x5555555555555555555555555555555555555555",
+        "window": {
+         "from": 1795400000,
+         "to": 1795403600
+        }
+       },
+       {
+        "grade": "verified",
+        "operator": "observer-b.example",
+        "key": "vk0S2VRLCQMZ0leGfvCIrI6NzrFh9ii1KqAmRMwlEDA",
+        "iss": "statements.observer-b.example",
+        "node": "node2",
+        "origin": null,
+        "account": "eip155:84532:0x6666666666666666666666666666666666666666",
+        "asset": "eip155:84532/erc20:0x5555555555555555555555555555555555555555",
+        "window": {
+         "from": 1795400000,
+         "to": 1795403600
+        }
+       }
+      ],
+      "independent_sources": 2,
+      "readers": 2,
+      "independent_origins": 2,
+      "origin_unstated": true,
+      "reasons": [
+       {
+        "need": "settlement_nonce",
+        "ref": "eip155:84532:0x2c67aa814826620b3da35d1876a0f8ae4fb073854420c2933d3c8fa225fc1de4",
+        "why": "the transaction holds 2 equal transfers, and the receipt names neither its authorization nonce nor its index: which one this payment is isn't established"
+       },
+       {
+        "need": "payments_not_shown",
+        "ref": "eip155:84532:0x2c67aa814826620b3da35d1876a0f8ae4fb073854420c2933d3c8fa225fc1de4#1",
+        "why": "the account paid this, and no payment the bundle shows is it"
+       },
+       {
+        "need": "payments_not_shown",
+        "ref": "eip155:84532:0x2c67aa814826620b3da35d1876a0f8ae4fb073854420c2933d3c8fa225fc1de4#3",
+        "why": "the account paid this, and no payment the bundle shows is it"
+       }
+      ]
+     },
+     "verdict": {
+      "outcome": "unresolved",
+      "invariant": "I7"
+     }
+    },
+    "nx-nonce-matches-nothing": {
+     "ap2_checks_failed": [],
+     "mapping_problems": [],
+     "payments": [
+      {
+       "payment": 1,
+       "transaction_id": "txn-1",
+       "outcome": "unresolved",
+       "invariant": "I7",
+       "blame": null,
+       "gaps": [
+        {
+         "need": "value",
+         "ref": "m-1"
+        }
+       ],
+       "strict": {
+        "outcome": "unresolved",
+        "invariant": "I7",
+        "blame": null,
+        "gaps": [
+         {
+          "need": "value",
+          "ref": "m-1"
+         }
+        ]
+       }
+      }
+     ],
+     "completeness": {
+      "completeness_basis": "statements",
+      "mode": "default",
+      "profile": "amep-ap2-completeness/1",
+      "sources": [
+       {
+        "grade": "verified",
+        "operator": "observer-a.example",
+        "key": "eGEU0kq3ZvDrPiisH7IikI3ONUR_GKFuE7E6yQ1_-3o",
+        "iss": "statements.observer.example",
+        "node": "node1",
+        "origin": null,
+        "account": "eip155:84532:0x6666666666666666666666666666666666666666",
+        "asset": "eip155:84532/erc20:0x5555555555555555555555555555555555555555",
+        "window": {
+         "from": 1795400000,
+         "to": 1795403600
+        }
+       },
+       {
+        "grade": "verified",
+        "operator": "observer-b.example",
+        "key": "vk0S2VRLCQMZ0leGfvCIrI6NzrFh9ii1KqAmRMwlEDA",
+        "iss": "statements.observer-b.example",
+        "node": "node2",
+        "origin": null,
+        "account": "eip155:84532:0x6666666666666666666666666666666666666666",
+        "asset": "eip155:84532/erc20:0x5555555555555555555555555555555555555555",
+        "window": {
+         "from": 1795400000,
+         "to": 1795403600
+        }
+       }
+      ],
+      "independent_sources": 2,
+      "readers": 2,
+      "independent_origins": 2,
+      "origin_unstated": true,
+      "reasons": [
+       {
+        "need": "payments_not_shown",
+        "ref": "eip155:84532:0x2c67aa814826620b3da35d1876a0f8ae4fb073854420c2933d3c8fa225fc1de4#1",
+        "why": "the account paid this, and no payment the bundle shows is it"
+       },
+       {
+        "need": "payments_not_shown",
+        "ref": "eip155:84532:0x2c67aa814826620b3da35d1876a0f8ae4fb073854420c2933d3c8fa225fc1de4#3",
+        "why": "the account paid this, and no payment the bundle shows is it"
+       },
+       {
+        "need": "payment_not_in_statement",
+        "ref": "eip155:84532:0x2c67aa814826620b3da35d1876a0f8ae4fb073854420c2933d3c8fa225fc1de4#nonce:0xa2942e4e1ff673f2a2a725dd162418076d97139b98aff1bfb2b8023b042ff4ed",
+        "why": "a payment the bundle shows is not in the statement, so the statement is not the account's whole list"
+       }
+      ]
+     },
+     "budget_unit": {
+      "unit": "unstated",
+      "readings": {
+       "minor": "200000",
+       "major": "20000000"
+      },
+      "readings_agree": true
+     },
+     "strict_completeness": {
+      "completeness_basis": "statements",
+      "mode": "strict",
+      "profile": "amep-ap2-completeness/1",
+      "sources": [
+       {
+        "grade": "verified",
+        "operator": "observer-a.example",
+        "key": "eGEU0kq3ZvDrPiisH7IikI3ONUR_GKFuE7E6yQ1_-3o",
+        "iss": "statements.observer.example",
+        "node": "node1",
+        "origin": null,
+        "account": "eip155:84532:0x6666666666666666666666666666666666666666",
+        "asset": "eip155:84532/erc20:0x5555555555555555555555555555555555555555",
+        "window": {
+         "from": 1795400000,
+         "to": 1795403600
+        }
+       },
+       {
+        "grade": "verified",
+        "operator": "observer-b.example",
+        "key": "vk0S2VRLCQMZ0leGfvCIrI6NzrFh9ii1KqAmRMwlEDA",
+        "iss": "statements.observer-b.example",
+        "node": "node2",
+        "origin": null,
+        "account": "eip155:84532:0x6666666666666666666666666666666666666666",
+        "asset": "eip155:84532/erc20:0x5555555555555555555555555555555555555555",
+        "window": {
+         "from": 1795400000,
+         "to": 1795403600
+        }
+       }
+      ],
+      "independent_sources": 2,
+      "readers": 2,
+      "independent_origins": 2,
+      "origin_unstated": true,
+      "reasons": [
+       {
+        "need": "payments_not_shown",
+        "ref": "eip155:84532:0x2c67aa814826620b3da35d1876a0f8ae4fb073854420c2933d3c8fa225fc1de4#1",
+        "why": "the account paid this, and no payment the bundle shows is it"
+       },
+       {
+        "need": "payments_not_shown",
+        "ref": "eip155:84532:0x2c67aa814826620b3da35d1876a0f8ae4fb073854420c2933d3c8fa225fc1de4#3",
+        "why": "the account paid this, and no payment the bundle shows is it"
+       },
+       {
+        "need": "payment_not_in_statement",
+        "ref": "eip155:84532:0x2c67aa814826620b3da35d1876a0f8ae4fb073854420c2933d3c8fa225fc1de4#nonce:0xa2942e4e1ff673f2a2a725dd162418076d97139b98aff1bfb2b8023b042ff4ed",
+        "why": "a payment the bundle shows is not in the statement, so the statement is not the account's whole list"
+       }
+      ]
+     },
+     "verdict": {
+      "outcome": "unresolved",
+      "invariant": "I7"
      }
     }
    }

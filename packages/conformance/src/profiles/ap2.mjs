@@ -159,6 +159,10 @@ export function readSettledAmount(rc) {
 }
 
 const TRANSFER = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef";
+// EIP-3009 AuthorizationUsed(address indexed authorizer, bytes32 indexed nonce), as USDC logs it before the Transfer of
+// a transferWithAuthorization (topic as in babyblueviper1's published Base transaction, settlement-amount/vectors.json)
+const AUTHORIZATION_USED = "0x98de503528ee59b575ef0c0a2576a82497bfc029a5685b209e9ec333479b10a5";
+const NONCE = /^0x[0-9a-fA-F]{64}$/;
 const addrOfTopic = t => (typeof t === "string" && /^0x0{24}[0-9a-fA-F]{40}$/.test(t) ? `0x${t.slice(26).toLowerCase()}` : null);
 /**
  * A settlement observation: a record signed by a party that re-read the settlement itself (for example a chain reader),
@@ -292,12 +296,21 @@ function readObservationPayload(out, p) {
   if (Array.isArray(p.logs)) {
     const contract = p.asset.split(":").pop().toLowerCase();
     const edges = [];
+    // an authorization used, waiting for its authorizer's Transfer (holistis, AP2 #424: the nonce names the transfer)
+    const pending = new Map();
     for (const l of p.logs) {
+      if (String(l?.address).toLowerCase() === contract && l?.topics?.[0] === AUTHORIZATION_USED) {
+        const by = addrOfTopic(l.topics[1]);
+        if (by && NONCE.test(String(l.topics[2]))) pending.set(by, l.topics[2].toLowerCase());
+        continue;
+      }
       if (String(l?.address).toLowerCase() !== contract || l?.topics?.[0] !== TRANSFER) continue;
       const from = addrOfTopic(l.topics[1]), to = addrOfTopic(l.topics[2]);
       if (!from || !to || typeof l.data !== "string" || !/^0x[0-9a-fA-F]{1,64}$/.test(l.data)) return { ...out, grade: "malformed", why: "a Transfer log that doesn't decode" };
       if ("logIndex" in l && !isIndex(l.logIndex)) return { ...out, grade: "malformed", why: "a Transfer log whose logIndex is not a non-negative integer" };
-      edges.push({ from, to, amount: BigInt(l.data).toString(), ...(isIndex(l.logIndex) ? { index: l.logIndex } : {}) });
+      const nonce = pending.get(from);
+      pending.delete(from);
+      edges.push({ from, to, amount: BigInt(l.data).toString(), ...(isIndex(l.logIndex) ? { index: l.logIndex } : {}), ...(nonce ? { nonce } : {}) });
     }
     return { ...out, readable: true, grade: "logs_carried", observed: { edges, ...at } };
   }
@@ -332,6 +345,10 @@ const caip10 = (network, id) => {
  *     transaction that is this payment: its log index. With it, the payment is that transfer alone; an observation that
  *     doesn't number its transfers can't say which one it is (not readable, need settlement). Without it, as before:
  *     every edge from the payer in the transaction.
+ *   - `nonce` (holistis, AP2 #424, 31 December) names the EIP-3009 authorization the payment was made under: the
+ *     transfer is the one the token logged right after AuthorizationUsed with that nonce. An observation whose logs
+ *     carry no authorization can't say which transfer it is (need settlement). This only helps where the nonce was tied
+ *     to the order before it was signed: otherwise it names a transfer, not what the transfer was for.
  *   - The payer must be bound by the signed receipt. The payment is the edges from that payer in the cited transaction;
  *     an edge from anyone else (for example the seller forwarding a fee later, in its own transaction or this one) is
  *     not part of it. Without a bound payer, or with no outflow from it, nothing can be attributed: not readable,
@@ -354,8 +371,12 @@ export function attributeSettlement(observed, payeeId, ref) {
   const indexed = ref && isIndex(ref.index);
   if (indexed && !observed.edges.every(e => isIndex(e.index)))
     return { ...out, readable: false, need: "settlement", why: `the receipt names transfer ${ref.index} of the transaction, and the observation doesn't number its transfers` };
-  const mine = observed.edges.filter(e => e.from === payer && (!indexed || e.index === ref.index));
-  if (!mine.length) return { ...out, readable: false, need: "payer_binding", why: indexed ? `no transfer ${ref.index} from the bound payer in the cited transaction` : "no outflow from the bound payer in the cited transaction" };
+  if (ref && "nonce" in ref && !NONCE.test(String(ref.nonce))) return { ...out, readable: false, need: "settlement", why: "the receipt's settlement nonce is not a 32-byte hex string" };
+  const nonce = ref && "nonce" in ref ? String(ref.nonce).toLowerCase() : null;
+  if (nonce && !observed.edges.some(e => e.nonce))
+    return { ...out, readable: false, need: "settlement", why: "the receipt names an authorization nonce, and the observation carries no authorization for its transfers" };
+  const mine = observed.edges.filter(e => e.from === payer && (!indexed || e.index === ref.index) && (!nonce || e.nonce === nonce));
+  if (!mine.length) return { ...out, readable: false, need: "payer_binding", why: nonce ? "no transfer from the bound payer under the receipt's authorization nonce in the cited transaction" : indexed ? `no transfer ${ref.index} from the bound payer in the cited transaction` : "no outflow from the bound payer in the cited transaction" };
   const alloc = Array.isArray(ref?.allocation) ? ref.allocation : null;
   if (alloc && !alloc.every(a => caip10(observed.network, a?.to) && ["payee", "fee"].includes(a?.role) && typeof a?.amount === "string" && INT_STRING.test(a.amount)))
     return { ...out, readable: false, need: "settlement", why: "the receipt's allocation is not a list of { to (CAIP-10), role payee|fee, amount (integer string) }" };
@@ -652,7 +673,7 @@ function settlementShares(payments) {
       if (!a.readable) continue;
       const claim = r.amount?.status === "ok" ? r.amount.value : r.amount?.status === "absent" ? closed : null;
       if (!claim || claim.unit !== a.unit) continue;
-      const key = `${a.network}|${String(a.tx_hash).toLowerCase()}|${String(c.payee?.id).toLowerCase()}|${isIndex(r.settlementRef?.index) ? r.settlementRef.index : ""}`;
+      const key = `${a.network}|${String(a.tx_hash).toLowerCase()}|${String(c.payee?.id).toLowerCase()}|${isIndex(r.settlementRef?.index) ? r.settlementRef.index : ""}|${typeof r.settlementRef?.nonce === "string" ? r.settlementRef.nonce.toLowerCase() : ""}`;
       (groups.get(key) ?? groups.set(key, []).get(key)).push({ r, a, claim: BigInt(claim.amount), t: r.claims.iat });
     }
   }
@@ -789,12 +810,14 @@ const jwkKey = jwk => (jwk ? sha256b64u(JSON.stringify({ crv: jwk.crv, kty: jwk.
  * An account statement: every outgoing movement of one account in one asset over a window, signed by an observer the
  * verifier trusts for statements (trust.statementObservers: [{ jwk, operator }]). Compact JWS, ES256, payload
  *   { iss, iat, node?, origin?, account: "<CAIP-10>", asset: "<CAIP-19>", window: { from, to },
- *     movements: [{ tx, index?, to: "<CAIP-10>", amount: "<integer string, atomic units>", t }] }.
+ *     movements: [{ tx, index?, nonce?, to: "<CAIP-10>", amount: "<integer string, atomic units>", t }] }.
  * A movement is identified by (tx, index) (AP2 #424: holistis, one transaction can hold two equal transfers). `index`
  * is the transfer's index within its transaction: the log index of an EVM token transfer, or the output index on a
  * UTXO chain, a non-negative integer. It may be left out where the transaction holds one movement of the account. A
  * statement that lists one (tx, index) twice is malformed; one that lists two movements of one transaction without
- * telling them apart by index is refused, `movements_ambiguous`.
+ * telling them apart by index or nonce is refused, `movements_ambiguous`. `nonce` (holistis, 31 December) is the EIP-3009
+ * authorization nonce of the transfer (32-byte hex): one nonce listed twice is malformed, since an authorization is
+ * used once.
  * A statement is a coverage claim (VoiceScapee): it says the list is the account's whole list for the window, and it
  * is believed only as far as its observer is. Its signer must be neither the processor nor the agent: a statement
  * either signed discharges nothing (`processor_signed`, `agent_signed`). Sources are counted by operator, never by
@@ -819,31 +842,35 @@ export function readStatement(token, trust, agentJwk) {
   const w = p?.window;
   const ms = Array.isArray(p?.movements) ? p.movements : null;
   const okMove = m => m && typeof m.tx === "string" && m.tx && CAIP10.test(String(m.to)) && typeof m.amount === "string" && INT_STRING.test(m.amount) && Number.isSafeInteger(m.t)
-    && (!("index" in m) || isIndex(m.index));
+    && (!("index" in m) || isIndex(m.index)) && (!("nonce" in m) || NONCE.test(String(m.nonce)));
   if (p && "origin" in p && (typeof p.origin !== "string" || !p.origin))
     return { grade: "malformed", why: "a statement's origin, where it states one, is a non-empty string" };
   if (!p || !CAIP10.test(String(p.account)) || !isCaip19(p.asset) || !w || !Number.isSafeInteger(w.from) || !Number.isSafeInteger(w.to) || w.from > w.to || !ms || !ms.every(okMove))
-    return { grade: "malformed", why: "a statement needs account (CAIP-10), asset (CAIP-19), window { from, to } and movements [{ tx, index?, to, amount, t }]" };
+    return { grade: "malformed", why: "a statement needs account (CAIP-10), asset (CAIP-19), window { from, to } and movements [{ tx, index?, nonce?, to, amount, t }]" };
   const chain = p.account.split(":").slice(0, 2).join(":");
-  const movements = ms.map(m => ({ ref: movementRef(`${chain}:${m.tx.toLowerCase()}`, m.index), tx: `${chain}:${m.tx.toLowerCase()}`,
-    ...(isIndex(m.index) ? { index: m.index } : {}), to: m.to.toLowerCase(), amount: m.amount, t: m.t }));
+  const movements = ms.map(m => ({ ref: movementRef(`${chain}:${m.tx.toLowerCase()}`, m.index, m.nonce), tx: `${chain}:${m.tx.toLowerCase()}`,
+    ...(isIndex(m.index) ? { index: m.index } : {}), ...("nonce" in m ? { nonce: m.nonce.toLowerCase() } : {}), to: m.to.toLowerCase(), amount: m.amount, t: m.t }));
   // movement identity: (tx, index)
+  const nonces = movements.filter(m => m.nonce).map(m => m.nonce);
+  if (new Set(nonces).size < nonces.length) return { grade: "malformed", why: "the statement lists one authorization nonce twice: an authorization is used once" };
   const byTx = new Map();
   for (const m of movements) (byTx.get(m.tx) ?? byTx.set(m.tx, []).get(m.tx)).push(m);
   for (const [tx, xs] of byTx) {
     if (xs.length < 2) continue;
     const ixs = xs.filter(m => "index" in m).map(m => m.index);
     if (new Set(ixs).size < ixs.length) return { grade: "malformed", why: `the statement lists transfer ${ixs.find((x, i) => ixs.indexOf(x) !== i)} of ${tx} twice: a movement is listed once` };
-    if (ixs.length < xs.length) return { grade: "movements_ambiguous", why: `the statement lists ${xs.length} movements of ${tx} and doesn't give each its index, so they can't be told apart` };
+    if (xs.some(m => !("index" in m) && !m.nonce)) return { grade: "movements_ambiguous", why: `the statement lists ${xs.length} movements of ${tx} and doesn't give each its index or nonce, so they can't be told apart` };
   }
   return { grade: "verified", key: jwkKey(obs.jwk), operator: String(obs.operator), iss: p.iss ?? null, node: p.node ?? null, origin: p.origin ?? null,
     account: p.account.toLowerCase(), asset: p.asset, window: { from: w.from, to: w.to }, movements };
 }
 // How a movement is named: "<CAIP-2>:<tx>", and "#<index>" where it gives one
-const movementRef = (tx, index) => (isIndex(index) ? `${tx}#${index}` : tx);
+const movementRef = (tx, index, nonce) => (isIndex(index) ? `${tx}#${index}` : typeof nonce === "string" ? `${tx}#nonce:${nonce.toLowerCase()}` : tx);
 // Two movements, or a payment's settlement and a movement, are the same where the transaction is, and the index is
 // when both give one
-const sameMovement = (a, b) => a.tx === b.tx && (!("index" in a) || !("index" in b) || a.index === b.index);
+const sameMovement = (a, b) => a.tx === b.tx && (!("index" in a) || !("index" in b) || a.index === b.index) && (!a.nonce || !b.nonce || a.nonce === b.nonce);
+// A payment that names its authorization nonce matches only the movement carrying that nonce (holistis)
+const paidBy = (m, paid) => sameMovement(m, paid) && (!paid.nonce || m.nonce === paid.nonce);
 /** The one account the open mandate may be paid from: a single allowed payment instrument whose id is a CAIP-10
  *  account (the profile's reading, not AP2 text). { account } or { account: null, why }. */
 export function payerAccountOf(constraints) {
@@ -855,7 +882,7 @@ export function payerAccountOf(constraints) {
 }
 // the order reasons are printed in
 const COMPLETENESS_NEEDS = ["account_statement", "shared_account", "statement_account", "statement_asset", "statement_window", "statements_disagree",
-  "settlement_index", "payments_not_shown", "payment_not_in_statement", "card_or_bank_rail", "statement_amount", "second_statement"];
+  "settlement_index", "settlement_nonce", "payments_not_shown", "payment_not_in_statement", "card_or_bank_rail", "statement_amount", "second_statement"];
 /**
  * Whether the payments a bundle shows are every payment under its open mandate, and what that rests on. `budget` is
  * the AMEP per-period limit the open mandate's budget maps to (null: no budget, nothing to complete).
@@ -872,7 +899,9 @@ const COMPLETENESS_NEEDS = ["account_statement", "shared_account", "statement_ac
  * (statement_amount), and every payment shown must settle on the account (card_or_bank_rail where its receipt cites no
  * settlement). A payment matches a movement by transaction, and by index when both give one (AP2 #424, holistis); a
  * payment whose receipt gives no index, citing a transaction a statement lists several movements of, isn't established
- * as any one of them (settlement_index), and none of them counts as shown. The statement must be of the mandate's one account (shared_account where the mandate names none;
+ * as any one of them, and none of them counts as shown: settlement_nonce where those movements are equal (same payee
+ * and amount: only the authorization nonce, or the index, can say which), settlement_index where they differ. A payment
+ * that names its EIP-3009 nonce matches only the movement carrying it (holistis). The statement must be of the mandate's one account (shared_account where the mandate names none;
  * statement_account where it is another), in the budget's asset (statement_asset), over a window that covers the
  * mandate's life (statement_window); independent statements must list the same movements (statements_disagree). Under
  * the strict reading one source is not enough (second_statement). Any reason leaves the budget's starting total
@@ -933,13 +962,16 @@ export function readCompleteness(an, budget, { strictCompleteness = false } = {}
       if (r.claims?.status !== "Success" || !r.checks.every(x => x[1]) || r.reference?.usable === false) continue;
       const ref = r.settlementRef;
       if (!ref) { add("card_or_bank_rail", String(c.transaction_id), "the receipt cites no settlement on the account: a card or bank settlement can't be read from it"); continue; }
-      const paid = { tx: `${ref.network}:${ref.id.toLowerCase()}`, ...("index" in ref ? { index: ref.index } : {}) };
-      const key = movementRef(paid.tx, ref.index);
+      const paid = { tx: `${ref.network}:${ref.id.toLowerCase()}`, ...("index" in ref ? { index: ref.index } : {}), ...(typeof ref.nonce === "string" ? { nonce: ref.nonce.toLowerCase() } : {}) };
+      const key = movementRef(paid.tx, ref.index, ref.nonce);
       if ("index" in ref && !isIndex(ref.index)) { add("settlement_index", key, "the receipt's settlement index is not a non-negative integer"); continue; }
+      if ("nonce" in ref && !NONCE.test(String(ref.nonce))) { add("settlement_nonce", key, "the receipt's settlement nonce is not a 32-byte hex string"); continue; }
       const want = r.amount?.status === "ok" ? r.amount.value.amount : amountValue(c.payment_amount?.amount, c.payment_amount?.currency, c.payment_amount?.decimals)?.amount;
       for (const s of relevant) {
-        const ms = s.movements.filter(x => sameMovement(x, paid));
+        const ms = s.movements.filter(x => paidBy(x, paid));
         if (!ms.length) add("payment_not_in_statement", key, "a payment the bundle shows is not in the statement, so the statement is not the account's whole list");
+        else if (ms.length > 1 && ms.every(x => x.to === ms[0].to && x.amount === ms[0].amount))
+          add("settlement_nonce", key, `the transaction holds ${ms.length} equal transfers, and the receipt names neither its authorization nonce nor its index: which one this payment is isn't established`);
         else if (ms.length > 1) add("settlement_index", key, `the receipt cites the transaction and no index, and the statement lists ${ms.length} movements of it: which one is this payment isn't established`);
         else {
           shown.push(ms[0]);
