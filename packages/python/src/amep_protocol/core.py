@@ -10,7 +10,7 @@ import os
 import re
 import sys
 import unicodedata
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace as dc_replace
 from datetime import datetime
 from decimal import Decimal
 
@@ -58,6 +58,7 @@ SIGNER_ROLES = {
     "segment": {"observer"},                                                          # spec 5.16.1 (v0.3.27)
     "state": {"host"},                                                                # spec 10.7.1 (v0.3.26)
     "issuance_policy": {"policy"}, "review": {"reviewer"},                            # spec 5.4.1 (v0.3.51)
+    "plan": {"issuer", "host"},                                                       # spec 5.12.16 (v0.3.59)
     "attenuation": {"issuer"},                                                        # spec 5.12.13 (v0.3.53)
     # spec 5.8.4 (v0.3.13): the actor's own signature over its invocation, from a key with the agent role
     "invocation.actor": {"agent"},
@@ -776,7 +777,31 @@ UNIT = re.compile(r"^[a-z][a-z0-9-]{0,31}:[!-~]{1,128}$")
 _SCALE = 10 ** 18
 MONEY_UNITS = ("iso4217:", "caip19:")
 CLAIM_MEMBERS = {"actions", "resources", "grants", "data", "ceiling", "exp", "nbf", "purpose", "deny_actions", "deny_resources",
-                 "depth", "budget", "limits", "audiences", "approval_order", "epoch_bound"}   # epoch_bound: v0.3.57 (spec 5.12.14)
+                 "depth", "budget", "limits", "audiences", "approval_order", "epoch_bound",   # epoch_bound: v0.3.57 (spec 5.12.14)
+                 "restore"}   # v0.3.59 (spec 5.12.16)
+MAX_RESTORE_WINDOW = 86400   # spec 5.12.16 (v0.3.59): authority to undo outlasts a revocation by at most a day
+DEADLINE_SOURCES = ("change", "plan", "target", "grant")   # spec 5.12.16: on a tie, the first named decides
+DIGEST_FORM = re.compile(r"^[a-z0-9-]{1,32}:[0-9a-f]{32,128}$")   # spec 5.12.16: target_state digests, <algorithm>:<hex>
+
+
+def restore_window_ok(v) -> bool:
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and 0 < v <= MAX_RESTORE_WINDOW
+
+
+def plan_problem(g, grants) -> str | None:
+    """spec 5.12.16 (v0.3.59): a plan record: the effects of one grant that belong together, and which depend on which
+    (edges [a, b]: b depends on a, so b is reversed first)."""
+    ms_ = g.get("members")
+    if not (isinstance(g.get("id"), str) and g["id"] and g.get("kind") == "plan" and g.get("authority_ref") in grants):
+        return "a plan must have an id and kind plan, and name a grant of the chain in authority_ref"
+    if not (isinstance(ms_, list) and ms_ and all(isinstance(m, str) and m for m in ms_) and len(set(ms_)) == len(ms_)):
+        return "a plan's members must be distinct effect ids"
+    e = g.get("edges", [])
+    if not (isinstance(e, list) and all(isinstance(x, list) and len(x) == 2 and x[0] in ms_ and x[1] in ms_ and x[0] != x[1] for x in e)):
+        return "a plan's edges must be pairs of two of its members"
+    if "window" in g and not restore_window_ok(g["window"]):
+        return f"a plan's window must be more than 0 and at most {MAX_RESTORE_WINDOW} seconds"
+    return None
 LIMIT_MEMBERS = {"unit", "per_effect", "per_call", "per_period", "period", "actions", "counted_by"}
 INTEGER_AMOUNT = re.compile(r"^(0|[1-9][0-9]{0,38})$")
 PERIOD_KEY = re.compile(r"^[1-9][0-9]{0,15}$")
@@ -958,6 +983,7 @@ class Result:
     with_notice: bool | None = None            # violated, and the actor's own record shows it had seen the revocation (5.12.8)
     blame_ref: list | None = None              # violated on a forwarding chain: the hop, or the two ends of the link, blamed (5.14.1)
     reliance: dict | None = None               # the status relied on under the relying party's bound: {status, as_of, age, bound, within} (5.12.15)
+    review_required: bool | None = None        # preserved as a restore after a suspension: restore-only, operator review after (5.12.16)
 
 
 class Stop(Exception):
@@ -2389,7 +2415,8 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
                 raise ctx["pending_status"]
             out.append(Result(rid, "preserved", "-", why or ctx["notes"].get(rid) or "continuity preserved",
                               within_window=ctx["windows"].get(rid), ignored=ctx["ignored"].get(rid),
-                              basis=_with_bound(sorted(ctx["bases"][rid]) if ctx["bases"].get(rid) else None, rel), reliance=rel))
+                              basis=_with_bound(sorted(ctx["bases"][rid]) if ctx["bases"].get(rid) else None, rel), reliance=rel,
+                              review_required=True if rid in ctx.get("review", ()) else None))
         except Stop as s:
             p = ctx["pending_status"]
             u = p if p is not None and s.r[0] != "violated" else s
@@ -2410,6 +2437,18 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
             out[k] = Result(r.invocation, "unresolved", m[0], f"{r.invocation} counts before {m[1]} only by the canonical order: the evidence "
                             f"doesn't order the two calls, and in the other order {r.invocation} would not hold", gaps=[{"need": "ordering", "ref": m[1]}],
                             ignored=r.ignored)
+
+    # spec 5.12.16 (v0.3.59) [LN-29]: a plan with one member's reversal refused and another's restored is partly restored.
+    # Each verdict stays; the restored members' reasons name the refused one.
+    for pl in packet.get("plans", []) if v03 else []:
+        if not (isinstance(pl, dict) and isinstance(pl.get("members"), list)):
+            continue
+        st_ = [(m, r_, c) for m in pl["members"] if isinstance(m, str) for r_, c in ctx.get("restores", {}).get(m, {}).items()]
+        bad_ = [x for x in st_ if x[2] != "restored"]
+        good_ = {x[1] for x in st_ if x[2] == "restored"}
+        if bad_ and good_:
+            note_ = f"; plan {show_id(pl.get('id'))} partly restored: {bad_[0][1]}'s reversal of {bad_[0][0]} was refused ({bad_[0][2]})"
+            out = [dc_replace(r, reason=r.reason + note_) if r.invocation in good_ and r.outcome == "preserved" else r for r in out]
 
     # spec 10.3: decision reconciliation. Only PRE-execution decisions can be contradicted or confirm a block;
     # a post-execution decision is detection and a simulation is hypothetical (spec 5.13).
@@ -2752,7 +2791,7 @@ def unsigned_integer(v) -> bool:
 # spec 5.2 (v0.3.40): the packet's record lists; each, where present, is an array of objects
 RECORD_LISTS = ("mandates", "delegations", "intents", "interpretations", "invocations", "effects", "approvals", "revocations",
                 "statuses", "findings", "decisions", "call_statements", "forwardings", "checkpoints", "inclusions", "timestamps",
-                "beacons", "witnessings", "bindings", "closures", "states", "segments", "attenuations")
+                "beacons", "witnessings", "bindings", "closures", "states", "segments", "plans", "attenuations")
 
 
 def packet_shape_problem(packet: dict):
@@ -2860,6 +2899,18 @@ def claim_shape_error(c: dict):
     for m in ("depth", "budget"):
         if m in c and not unsigned_integer(c[m]):
             return f"{m} must be an unsigned integer"
+    if "restore" in c:   # spec 5.12.16 (v0.3.59)
+        r = c["restore"]
+        strs = lambda v: isinstance(v, list) and bool(v) and all(isinstance(x, str) and x for x in v)   # noqa: E731
+        win = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool) and 0 < v <= MAX_RESTORE_WINDOW   # noqa: E731
+        ok = (isinstance(r, dict) and set(r) <= {"actions", "resources", "window", "targets"} and strs(r.get("actions"))
+              and ("resources" not in r or strs(r["resources"])) and win(r.get("window"))
+              # v0.3.59, Xinghua Zhao: a deadline per target, beside the plan's own
+              and ("targets" not in r or (isinstance(r["targets"], list) and bool(r["targets"]) and all(
+                  isinstance(x, dict) and set(x) == {"resources", "window"} and strs(x["resources"]) and win(x["window"]) for x in r["targets"]))))
+        if not ok:
+            return (f"restore must be {{actions, resources?, window, targets?}}, each window more than 0 and at most {MAX_RESTORE_WINDOW} seconds, "
+                    "each target {resources, window}")
     return None
 
 
@@ -4251,6 +4302,133 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
     # agent's. Where the call's own order against a revocation was left open, no blame is assigned.
     call_open = []
 
+    def restore_check(t, timed, rec, r_t):
+        """spec 5.12.16 (v0.3.59), from Venkata Ramanaiah Chintha (W3C public-agent-identity): after a revocation or a suspension,
+        a grant with `restore` leaves its holder authority to undo, and only that: an action the grant's restore lists, that
+        names (`reverses`) an effect of this grant executed before the revocation, on that effect's own target, within the
+        window. Returns ("ok", reversed effect id), ("need", None) for a restore action that names nothing, or None."""
+        if not ctx["v03"] or rec.get("restore") is False:
+            return None
+        rs = [n["claims"].get("restore") for n in chain]
+        if not rs or not all(isinstance(r, dict) for r in rs):
+            return None
+        body = inv["declared"] if timed is inv else (timed.get("executed") or {})
+        act, res = body.get("action"), body.get("resource")
+        if not all(isinstance(act, str) and any(pat_match(act, a) for a in r["actions"]) for r in rs):
+            return None
+        rv = inv.get("reverses")
+        if not isinstance(rv, str):
+            return "need", None
+        if timed is not inv and timed.get("reverses") != rv:
+            return None
+        e0 = next((e for e in effects if isinstance(e, dict) and e.get("id") == rv and vsig(e) and isinstance(e.get("executed"), dict)), None)
+        i0 = next((i for i in packet.get("invocations", []) if isinstance(i, dict) and e0 is not None and i.get("id") == e0.get("invocation")), None)
+        try:
+            done_before = (e0 is not None and i0 is not None and i0.get("authority_ref") == inv.get("authority_ref") and vsig(i0)
+                           and ms(to_time(e0["executed"]["t"])) < ms(r_t) and ms(to_time(i0["t"])) < ms(r_t))
+        except (Malformed, KeyError, TypeError, ValueError):
+            done_before = False
+        if not done_before or res != e0["executed"].get("resource"):
+            return None
+        if not all("resources" not in r or any(pat_match(res, x) for x in r["resources"]) for r in rs):
+            return None
+        # v0.3.59, compensating authority. From Xinghua Zhao's run (W3C public-agent-identity, 28 Dec) and Venkata Ramanaiah
+        # Chintha's reply (his case ids in brackets): a reversal that is one, refused for a cause; its deadline; its plan; its state
+        t0 = to_time(e0["executed"]["t"])
+        vfx = [e for e in effects if isinstance(e, dict) and isinstance(e.get("executed"), dict) and vsig(e)]
+        inv_of = {i.get("id"): i for i in packet.get("invocations", []) if isinstance(i, dict) and isinstance(i.get("id"), str)}
+        plan = None
+        for g in packet.get("plans", []):
+            if isinstance(g, dict) and isinstance(g.get("members"), list) and rv in g["members"]:
+                if plan_problem(g, [n["id"] for n in chain]) is not None or not vsig(g):
+                    return "bad", show_id(g.get("id"))
+                plan = plan or g
+        if "restore_window" in e0 and not restore_window_ok(e0["restore_window"]):
+            return "bad", rv
+        kh = ctx["key_of_obj"](inv) or {}
+        if rec.get("reason") in ("compromise", "key_compromise") or ("suspect_from" in kh and ms(to_time(kh["suspect_from"])) <= ms(t)):
+            return "refused", "compromise"   # a holder that may be compromised doesn't keep acting, even to undo
+        def at(e):
+            return to_time(e["executed"]["t"])
+        if any(e.get("executed", {}).get("resource") == res and ms(t0) < ms(at(e)) < ms(t)
+               and inv_of.get(e.get("invocation"), {}).get("authority_ref") not in (None, inv.get("authority_ref")) for e in vfx):
+            return "refused", "later_change"   # another authority changed the target since: undoing would clobber it
+        if any(e.get("reverses") == rv and e.get("invocation") != inv.get("id") and inv_of.get(e.get("invocation"), {}).get("reverses") == rv
+               and ms(at(e)) < ms(t) for e in vfx):
+            return "refused", "already_restored"
+        # what depends on the effect is reversed first: a later change of the grant's own on the same target, and the plan's edges [LN-29]
+        later = [e for e in vfx if e is not e0 and e.get("executed", {}).get("resource") == res and ms(t0) < ms(at(e)) < ms(r_t)
+                 and inv_of.get(e.get("invocation"), {}).get("authority_ref") == inv.get("authority_ref") and not e.get("reverses")]
+        later += [e for b_ in (x[1] for x in (plan or {}).get("edges", []) if x[0] == rv) for e in vfx if e.get("id") == b_ and not e.get("reverses")]
+        if any(not any(f.get("reverses") == e.get("id") and ms(at(f)) < ms(t) for f in vfx) for e in later):
+            return "refused", "out_of_order"
+        # the deadline: the earliest of the change's own [LN-16], the plan's, the target's and the grant's, the last three
+        # counted from the end of forward authority
+        srcs = [("grant", r_t + min(r["window"] for r in rs))]
+        srcs += [("target", r_t + x["window"]) for r in rs for x in r.get("targets", []) if any(pat_match(res, y) for y in x["resources"])]
+        if plan is not None and "window" in plan:
+            srcs.append(("plan", r_t + plan["window"]))
+        if "restore_window" in e0:
+            srcs.append(("change", t0 + e0["restore_window"]))
+        src, deadline = min(srcs, key=lambda x: (ms(x[1]), DEADLINE_SOURCES.index(x[0])))
+        mine = [e for e in effects if isinstance(e, dict) and e.get("invocation") == inv.get("id")]
+        if ms(t) > ms(deadline):
+            # asked for only, nothing applied: it needs a new approval; applied anyway: refused [LN-08]
+            return ("late", src) if not mine else ("refused", "window_expired", src)
+        rev = [e for e in vfx if e.get("invocation") == inv.get("id") and e.get("reverses") == rv]
+        def state(e, side):
+            v = e.get("target_state")
+            return v.get(side) if isinstance(v, dict) and isinstance(v.get(side), str) else None
+        def bound(e):   # the digest is in a receipt bound to its own call by invocation_digest, and has a digest's form
+            i_ = inv_of.get(e.get("invocation"))
+            return i_ is not None and e.get("invocation_digest") == digest(i_)
+        before, afters = state(e0, "before"), [(e, state(e, "after")) for e in rev]
+        if rev and (before is not None or any(a is not None for _, a in afters)):   # [LN-19]
+            # a mismatch decides only between two digests that are established: never on unprovenanced material
+            gap = (rv if before is None or not DIGEST_FORM.match(before) or not bound(e0) else
+                   next((show_id(e.get("id")) for e, a in afters if a is None or not DIGEST_FORM.match(a) or not bound(e)), None))
+            if gap is not None:
+                return "state", gap
+            if any(a != before for _, a in afters):
+                return "refused", "state_mismatch"
+        if rev and all(e.get("observed_by") == inv.get("actor") or e.get("assurance") == "L0" or ctx["actor_side"](e, inv) for e in rev):
+            return "clock", None   # its time within the window rests only on the holder's own record
+        return "ok", rv, src
+
+    def restore_outcome(rc, what, target, why):
+        """What a reversal check means for the call (spec 5.12.16): "skip" when it is within authority or deferred, else the
+        suffix for the violation's reason."""
+        if rc is None:
+            return ""
+        def defer(*a, **k):
+            if ctx["pending_status"] is None:
+                ctx["pending_status"] = Stop(*a, **k)
+            return "skip"
+        if rc[0] == "ok":
+            ctx["bases"].setdefault(rid, set()).update({f"restore:{rc[1]}", f"restore_deadline:{rc[2]}"})
+            ctx["notes"].setdefault(rid, f"preserved as a restore: {what} reverses {rc[1]}, done before {target}'s authority ended")
+            ctx.setdefault("restores", {}).setdefault(rc[1], {})[rid] = "restored"
+            if why == "status shows the grant suspended":
+                ctx.setdefault("review", set()).add(rid)   # a suspension may be lifted or explained later: an operator reviews it
+            return "skip"
+        if rc[0] == "need":
+            return defer("unresolved", "I6", f"{why} before {what}, an action {target}'s restore lists, which names no effect it reverses: "
+                         "whether it puts back what the grant did is not established", need="reverses", ref=rid)
+        if rc[0] == "clock":
+            return defer("unresolved", "I6", f"{what} undoes what {target}'s holder did, but that it came within the restore window rests "
+                         "only on the holder's own record", need="ordering", ref=target)
+        if rc[0] == "late":
+            return defer("unresolved", "I6", f"{why} before {what}, asked for after its restore deadline ({rc[1]}) and not applied: "
+                         "restore refused (window_expired); it needs a new approval", need="approval", ref=target)
+        if rc[0] == "state":
+            return defer("unresolved", "I6", f"{what} undoes what {target}'s holder did, but its target_state digests are not both shown, well formed and bound: whether "
+                         "it put the target back is not established", need="state_digest", ref=rc[1])
+        if rc[0] == "bad":
+            return defer("unresolved", "I7", f"{rc[1]}: a plan or restore_window that is not well formed", need="well_formed_evidence", ref=rc[1])
+        if inv.get("reverses"):
+            ctx.setdefault("restores", {}).setdefault(inv["reverses"], {})[rid] = rc[1]
+        return f"; restore refused ({rc[1]})" + (f", the deadline being the {rc[2]}'s" if len(rc) > 2 else "")
+
     def liveness(t, what, timed):
         def i6_blame():
             if timed is inv:
@@ -4361,6 +4539,10 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
                                                     if why == "status shows the root grantor's standing ended" else rec["since"]
                                                     if why == "status shows the grant suspended" else rec["revoked_at"], "window": w})
                     continue
+                # spec 5.12.16 (v0.3.59): putting back what this grant did before the revocation, as its restore allows
+                refused = restore_outcome(restore_check(t, timed, rec, r_t), what, target, why)
+                if refused == "skip":
+                    continue
                 if held:
                     continue
                 # spec 5.12.8 (v0.3.25): an order that rests only on a time from the revoker's own operator, which gains from a
@@ -4374,7 +4556,7 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
                                                      "which gains from a later action: a time from an instrument independent of it is needed",
                                                      need="witnessed_time", ref=target, order={"supplier": op}, basis=[f"supplier_honest:{op}"])
                     continue
-                _check(True, "violated", "I6", f"{why} before {what}", blame=i6_blame(), basis=ctx["clock_basis"](timed, rec, inv))
+                _check(True, "violated", "I6", f"{why} before {what}{refused}", blame=i6_blame(), basis=ctx["clock_basis"](timed, rec, inv))
 
     # spec 5.12 rule 3 (v0.3.9), stafordtituss/amep#68, from Agent Receipts' grounded-tier corpus (agent-receipts/obsigna#1207):
     # a status can only show authority revoked, never restore it. So a missing status doesn't stop the evaluation: it is
@@ -5024,6 +5206,12 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
         if held and ctx["pending_status"] is None:
             ctx["pending_status"] = Stop("unresolved", "I2", vb[1], need="ordering", ref=vb[0], order=vb[2])
         ok, why = effect_ok(x, eff_claims, ctx["v03"], purpose_of(x, inv, ctx["v03"]))
+        if not ok and why == "after validity" and ctx["v03"]:
+            # spec 5.12.16 (v0.3.59) [LN-15]: a grant that ran out mid-plan leaves the same right to undo as a revocation
+            exps = [to_time(n["claims"]["exp"]) for n in chain if "exp" in n["claims"]]
+            if exps:
+                out_ = restore_outcome(restore_check(to_time(x["t"]), e, {}, min(exps)), f"receipt {show_id(e.get('id'))}", inv["authority_ref"], "the grant expired")
+                ok, why = (True, why) if out_ == "skip" else (ok, why + out_)
         _check(not ok and not (held and why.endswith("validity")), "violated", "I5" if why.startswith("released") else "I2", why + via, **_rb(ctx, "agent"))
         # spec 5.3 (v0.3.2): where the claims name audiences, the receipt must say where the effect was sent
         _check("audiences" in eff_claims and not (isinstance(x.get("audience"), str) and x["audience"]), "unresolved", "I7",

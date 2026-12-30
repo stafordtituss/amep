@@ -38,6 +38,8 @@ def _result(r) -> dict:
         out["blame_ref"] = list(r.blame_ref)
     if r.reliance:   # spec 5.12.15 (v0.3.58)
         out["reliance"] = dict(r.reliance)
+    if r.review_required:   # spec 5.12.16 (v0.3.59)
+        out["review_required"] = True
     return out
 
 
