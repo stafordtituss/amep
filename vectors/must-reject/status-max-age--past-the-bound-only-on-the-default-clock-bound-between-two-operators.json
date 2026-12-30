@@ -1,0 +1,202 @@
+{
+ "name": "status max age: past the bound only on the default clock bound between two operators",
+ "expect": {
+  "outcome": "unresolved",
+  "invariant": "I7",
+  "gaps": [
+   {
+    "need": "revocation_status",
+    "ref": "m-1",
+    "cause": "stale",
+    "latest_answer": {
+     "as_of": 0,
+     "age": 3600
+    }
+   }
+  ],
+  "reliance": {
+   "status": "fd089df2a663d0d45543e3411eb4038fd6240c7fd0e6f3266e59e114e94b7869",
+   "as_of": 0,
+   "age": 5400,
+   "bound": 300,
+   "within": null
+  },
+  "basis": [
+   "status_max_age:300"
+  ]
+ },
+ "packet": {
+  "amep_version": "0.3",
+  "mandates": [
+   {
+    "id": "m-1",
+    "kind": "mandate",
+    "principal": "org:supplier",
+    "claims": {
+     "actions": [
+      "invoice.*",
+      "payment.*"
+     ],
+     "resources": [
+      "buyer:acme/*",
+      "payee:*"
+     ],
+     "data": [],
+     "ceiling": "financial",
+     "exp": 200000,
+     "depth": 2,
+     "limits": [
+      {
+       "unit": "iso4217:EUR",
+       "per_effect": "50000.00"
+      }
+     ]
+    },
+    "revocation": {
+     "status_ref": "https://supplier.example/status/m-1"
+    },
+    "proof": {
+     "kid": "supplier-status-bound-op",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "17f398da06e2c2e7caa0294f113428bfb2472d1530c5dd790015bafb8641dfac0b44596223fb4f5986814122b0e78d451958b5a2c19f2b3c129fbb1b8fdcf80b"
+    }
+   }
+  ],
+  "delegations": [
+   {
+    "id": "d-1",
+    "kind": "delegation",
+    "parent": "m-1",
+    "claims": {
+     "actions": [
+      "invoice.*",
+      "payment.*"
+     ],
+     "resources": [
+      "buyer:acme/*",
+      "payee:*"
+     ],
+     "data": [],
+     "ceiling": "financial",
+     "exp": 200000,
+     "depth": 1,
+     "limits": [
+      {
+       "unit": "iso4217:EUR",
+       "per_effect": "50000.00"
+      }
+     ]
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "34921ca2489225787892616024cc3e94f9647a6e2eff8b6ab9a434b5b1aeb31fa2aa372c3f801a20081be99c1bfe2dc31917aa2e247f690cecdcd093203e6e05"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "ap_gateway",
+    "version": "r1",
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "92d19dad18b8bfea9aeb2171b8fe894d156f5f2cb623ee33cd70b157c4d7c8c6b7668e77819503c27b352354b4aab97b9e80eb33a736741a6f519d0a5efc0100"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "d-1",
+    "interpretation_ref": "a-1",
+    "t": 3600,
+    "actor": "agent:invoicing-1",
+    "operation": "invoice:INV-7",
+    "declared": {
+     "action": "invoice.present",
+     "resource": "payee:acc-1",
+     "effect": "financial",
+     "scope": {
+      "actions": [
+       "invoice.accept",
+       "payment.release"
+      ],
+      "resources": [
+       "payee:*"
+      ]
+     }
+    },
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "024d9fed2a1b2fd6d9d869d9f32b8ebef7f70bc078ffa73210ac1971a62a174bb08cf8fbe8992841138224ac9a8b76f3bc3b9e0220d464b4e0b711696e72ca02"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-release",
+    "kind": "effect",
+    "invocation": "i-1",
+    "observed_by": "bank:buyer",
+    "assurance": "L2",
+    "executed": {
+     "action": "payment.release",
+     "resource": "payee:acc-1",
+     "effect": "financial",
+     "released": [],
+     "value": {
+      "amount": "1200.00",
+      "unit": "iso4217:EUR"
+     },
+     "t": 5400
+    },
+    "proof": {
+     "kid": "payer-bank-op",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "b9bb172a7431b9f4d802fa18ad55da5d85dca2a3287df6089fa8c002d3a5f03f7ad2fd88ccce32ac3a1877ec710de30960aa1121ba81a98f00b44eaf5e7e910a"
+    }
+   }
+  ],
+  "statuses": [
+   {
+    "kind": "status",
+    "target": "m-1",
+    "as_of": 0,
+    "proof": {
+     "kid": "supplier-status-bound-op",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "05af21f35516ffa3a4f8ff513b8f3236d9fc49f40b744ae021659f854804339c610fdcaf34f56fc4cecc9abb9ad7d96ae6da7e036e1952c202b3d659567e7404"
+    }
+   }
+  ],
+  "decisions": [
+   {
+    "id": "g-1",
+    "kind": "decision",
+    "invocation": "i-1",
+    "outcome": "preserved",
+    "mode": "allow",
+    "phase": "pre_execution",
+    "invocation_digest": "8dc9b2ccf1dbfac47996dac081ec2bbd3134bee0e3b751897db3ecc049e10025",
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "83e646d8fab7f99cfed32b2ad637af0aae7943d27832775f5ea8294dd7c5e84d89c4d7f688c1d8c7e5d2bd67aa707939b6d6870002702e225fbb2e7ca5f8bd04"
+    }
+   }
+  ]
+ }
+}
