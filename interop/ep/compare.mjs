@@ -100,7 +100,7 @@ function render({ receipts, predicates }) {
     "|---|---|---|---|---|",
     ...predicates.map(r => `| \`${r.id}\` | \`${r.ep}\` | ${cell(r)} | ${r.relation} | ${why(r)} |`),
     "",
-    `**Summary:** AMEP can express ${comparable.length} of the ${predicates.length} predicate vectors exactly, and agrees with EP on ${agree} of those ${comparable.length}. The one difference, \`absent_pass\`, is a design choice, explained in the README. Of the other ${predicates.length - comparable.length}, ${predicates.filter(r => r.amep.na && /importer refuses/.test(r.amep.na)).length} are malformed inputs the importer refuses, as EP does. The rest use predicates AMEP has no exact form for: exact values, sets, minimums, ranges and counts.`,
+    `**Summary:** AMEP can express ${comparable.length} of the ${predicates.length} predicate vectors exactly, and agrees with EP on ${agree} of those ${comparable.length}. ${(() => { const d = comparable.filter(r => r.relation !== "agree").map(r => `\`${r.id}\``); return d.length === 1 ? `The one difference, ${d[0]}, is a design choice, explained in the README.` : `The ${d.length} differences (${d.join(", ")}) are one design choice, explained in the README: EMILIA checks whether the predictions held, while AMEP also checks whether every observed effect was allowed.`; })()} Of the other ${predicates.length - comparable.length}, ${predicates.filter(r => r.amep.na && /importer refuses/.test(r.amep.na)).length} are malformed inputs the importer refuses, as EP does. The rest use predicates AMEP has no exact form for: exact values, sets, minimums, ranges and counts.`,
   ].join("\n") + "\n";
 }
 

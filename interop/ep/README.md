@@ -4,7 +4,7 @@
 
 The AMEP profile (`packages/conformance/src/profiles/ep.mjs`) is tested on two of EP's published suites:
 - **`receipts.v1`** (22 vectors, as of EP's #1049): EP-RECEIPT-v1, checked by EP's own rules. The checker was written clean-room, from what the vectors and EP's verifier README and design notes state, without reading or running EP's code.
-- **`outcome-binding.v1`, predicate vectors** (24): EP's outcome for each, beside AMEP's verdict. EP's predictions are re-expressed as AMEP claims, signed by the importer, only where AMEP has an exact form.
+- **`outcome-binding.v1`, predicate vectors** (25): EP's outcome for each, beside AMEP's verdict. EP's predictions are re-expressed as AMEP claims, signed by the importer, only where AMEP has an exact form.
 
 [COMPARISON.md](COMPARISON.md) has the results, vector by vector. Regenerate it with `node interop/ep/compare.mjs`; add `--check` to test that it's current.
 
@@ -13,8 +13,8 @@ The AMEP profile (`packages/conformance/src/profiles/ep.mjs`) is tested on two o
 | | |
 |---|---|
 | **Receipts** | Agrees with EP's expected result on **22 of 22**, including key-order independence, nested-parameter tampering, wrong keys, a legacy anchor refused by default, the bound and lifted v2 anchors, a two-step proof in position order, and a proof over 20 steps refused. The first rerun after #1049 agreed on 21: the 20-step limit is in EP's CONFORMANCE.md, and AMEP's checker had missed it |
-| **Outcome binding: agree** (6 of the 7 that can be compared) | A payment within its bound is `preserved`. Over its bound, it's `violated` I2. An unpredicted account closure is `violated` I2. Amounts written as JSON numbers are `unresolved` I7 on both sides, in the prediction or the observation. A predicted payment with no observed effect is `unresolved` I7 (no receipt) |
-| **Outcome binding: differ** (1) | `absent_pass`, a design difference (below) |
+| **Outcome binding: agree** (6 of the 8 that can be compared) | A payment within its bound is `preserved`. Over its bound, it's `violated` I2. An unpredicted account closure is `violated` I2. Amounts written as JSON numbers are `unresolved` I7 on both sides, in the prediction or the observation. A predicted payment with no observed effect is `unresolved` I7 (no receipt) |
+| **Outcome binding: differ** (2) | `absent_pass` and `effects_that_no_prediction_names_do_not_change_the_outcome`, one design difference (below) |
 | **Not comparable** (17) | 14 use predicates AMEP has no exact form for. 3 are malformed inputs the importer refuses, as EP does |
 
 ## What the comparison found
@@ -25,13 +25,13 @@ The AMEP profile (`packages/conformance/src/profiles/ep.mjs`) is tested on two o
 - Every proof in the vectors is a single step with the sibling on the right, and in each v2 proof the sibling also sorts after the leaf. So the vectors can't tell position order from sorted order.
 - `reject_tampered_anchor` carries a legacy anchor (no `alg`), so a verifier refuses it for the format before reaching the proof. No vector has a v2 anchor whose leaf is bound but whose root is wrong.
 
-A multi-step v2 proof vector, with a left sibling that sorts after the node, would pin both hashing choices. A v2 vector with a tampered root would test the proof check itself. This is worth raising with EP's author, in the same spirit as the DRP findings.
+A multi-step v2 proof vector, with a left sibling that sorts after the node, would pin both hashing choices. A v2 vector with a tampered root would test the proof check itself. EP added both in emiliaprotocol/emilia-protocol#1049, after AMEP's report (#965).
 
 **2. In the predicate vectors, an effect nobody predicted passes.**
-- In `absent_pass`, the approver predicts only that an account is *not* closed. The executor reports a payment, and EP returns `in_bounds`: predictions bound only the effect types they name.
+- In `absent_pass`, the approver predicts only that an account is *not* closed. The executor reports a payment, and EP returns `in_bounds`: predictions bound only the effect types they name. `effects_that_no_prediction_names_do_not_change_the_outcome` (added in #1049) pins the same rule.
 - AMEP's claims are an allowlist, so a payment the approver never granted is `violated` I2.
 
-Neither is wrong; they answer different questions:
+Neither is wrong. In Iman Schrock's words: EMILIA checks whether the predictions held, while AMEP also checks whether every observed effect was allowed. So:
 - EP's asks whether the predicted outcomes held;
 - AMEP's asks whether everything that executed was authorized.
 
