@@ -884,6 +884,13 @@ const COMPLETENESS_EXPECTED = {
   // the statements give one: which transfer each payment is isn't established (settlement_index), so neither transfer
   // counts as shown
   "ix-receipts-no-index":  [[CU("settlement_index"), CU("settlement_index")], "statements", ["settlement_index", "payments_not_shown"], null],
+  // Independence by origin (suirindo, AP2 #402): two sources that repeat one upstream record are one. A statement may
+  // carry a signed `origin`, the upstream source it read the chain from. Two operators reading one origin are one
+  // independent source; two operators, two origins, two. Roberto's three payments, all shown.
+  "or-two-operators-one-origin":  [[P_, P_, P_], "statement", [], [CU("second_statement"), CU("second_statement"), CU("second_statement")]],
+  "or-two-operators-two-origins": [[P_, P_, P_], "statements", [], [P_, P_, P_]],
+  // one statement states its origin, the other doesn't: the unstated one counts as its own origin, as before, flagged
+  "or-one-origin-unstated":       [[P_, P_, P_], "statements", [], [P_, P_, P_]],
 };
 // VoiceScapee's pin: an unstated unit is printed beside the verdict, with whether the readings agree
 const UNIT_AGREE = { "rl-all-shown": true, "cs-unit-readings-disagree": false };
@@ -919,6 +926,13 @@ describe("profile: AP2, completeness of the payments shown (AP2 #424, account st
     for (const [id, grade] of [["ix-same-index-twice", "malformed"], ["ix-same-tx-no-index", "movements_ambiguous"]]) {
       const ss = rows.find(r => r.id === id).amep.completeness.sources;
       assert.ok(ss.length === 2 && ss.every(s => s.grade === grade && typeof s.why === "string"), id);
+    }
+    // independence by origin: readers and independent origins print apart, and an unstated origin is flagged
+    const cmp = id => rows.find(r => r.id === id).amep.completeness;
+    for (const [id, readers, origins, sources, unstated] of [["or-two-operators-one-origin", 2, 1, 1, false], ["or-two-operators-two-origins", 2, 2, 2, false],
+      ["or-one-origin-unstated", 2, 2, 2, true], ["rl-all-shown", 2, 2, 2, true]]) {
+      const c = cmp(id);
+      assert.deepEqual([c.readers, c.independent_origins, c.independent_sources, c.origin_unstated === true], [readers, origins, sources, unstated], id);
     }
   });
 
