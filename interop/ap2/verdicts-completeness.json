@@ -2,12 +2,12 @@
  "format": "amep-ap2-verdicts-1",
  "verifier": "AMEP ap2 profile (packages/conformance/src/profiles/ap2.mjs) with @stafordtituss/amep from this repository",
  "note": "One entry per bundle. 'ap2_checks_failed' lists AP2 artifact checks that failed; 'payments' gives AMEP's result per payment, in order, evaluated payment by payment with verifier state carried (spec 10.7). Gaps name the missing record.",
- "completeness_note": "Whether the payments a bundle shows are every payment under its open mandate (AP2 #424: Roberto Locatelli's row, VoiceScapee's pins), and what the budget's starting total rests on. 'completeness_basis': asserted (no statement: the importer asserts the bundle holds every payment, as for every bundle before), statement (one source), statements (two or more independent sources, counted by operator, never by node name or key), none (statements presented, none verifies), or null (no budget). 'sources' gives each statement's observer, operator, key, node, account, asset and window: a statement is a coverage claim, believed as far as its observer is. 'reasons' name what isn't established, each with the movement, payment or window it is about; any reason leaves the starting total unknown, so the payments under the budget are unresolved (I7), never preserved on it and never violated by it. 'strict' is the result under the profile's strictCompleteness option, where the assertion and a single source are not enough. 'budget_unit' prints a budget unit nothing states (AP2 #340) beside the verdict, with both readings and whether they agree; a payment they read differently is unresolved, need budget_unit. 'completeness_basis_of' gives the basis of every bundle in the other four files, whose bytes are kept.",
+ "completeness_note": "Whether the payments a bundle shows are every payment under its open mandate (AP2 #424: Roberto Locatelli's row, VoiceScapee's pins), and what the budget's starting total rests on. 'completeness_basis': asserted (no statement: the importer asserts the bundle holds every payment, as for every bundle before), statement (one source), statements (two or more independent sources, counted by operator and by stated origin, never by node name or key; 'readers' and 'independent_origins' print apart, and 'origin_unstated' flags a statement that names no origin), none (statements presented, none verifies), or null (no budget). 'sources' gives each statement's observer, operator, key, node, account, asset and window: a statement is a coverage claim, believed as far as its observer is. 'reasons' name what isn't established, each with the movement (named '<chain>:<tx>', and '#<index>' where it gives one), payment or window it is about; any reason leaves the starting total unknown, so the payments under the budget are unresolved (I7), never preserved on it and never violated by it. 'strict' is the result under the profile's strictCompleteness option, where the assertion and a single source are not enough. 'budget_unit' prints a budget unit nothing states (AP2 #340) beside the verdict, with both readings and whether they agree; a payment they read differently is unresolved, need budget_unit. 'completeness_basis_of' gives the basis of every bundle in the other four files, whose bytes are kept.",
  "completeness_profile": "amep-ap2-completeness/1",
  "families": {
   "completeness": {
    "fixture": "packages/conformance/test/fixtures/ap2/completeness-bundles.json",
-   "fixture_sha256": "2629fe8f45d52f7a4bfeb53d2ed08c3605dca99141cf9d81dc733fc24c5edf5a",
+   "fixture_sha256": "54a3828d80463136a4f2c41d00022b70b9f5388afa8a305497ad9aabc1e8b98a",
    "vectors": {
     "rl-all-shown": {
      "ap2_checks_failed": [],
@@ -67,6 +67,7 @@
         "key": "eGEU0kq3ZvDrPiisH7IikI3ONUR_GKFuE7E6yQ1_-3o",
         "iss": "statements.observer.example",
         "node": "node1",
+        "origin": null,
         "account": "eip155:84532:0x6666666666666666666666666666666666666666",
         "asset": "eip155:84532/erc20:0x5555555555555555555555555555555555555555",
         "window": {
@@ -80,6 +81,7 @@
         "key": "vk0S2VRLCQMZ0leGfvCIrI6NzrFh9ii1KqAmRMwlEDA",
         "iss": "statements.observer-b.example",
         "node": "node2",
+        "origin": null,
         "account": "eip155:84532:0x6666666666666666666666666666666666666666",
         "asset": "eip155:84532/erc20:0x5555555555555555555555555555555555555555",
         "window": {
@@ -89,6 +91,9 @@
        }
       ],
       "independent_sources": 2,
+      "readers": 2,
+      "independent_origins": 2,
+      "origin_unstated": true,
       "reasons": []
      },
      "budget_unit": {
@@ -110,6 +115,7 @@
         "key": "eGEU0kq3ZvDrPiisH7IikI3ONUR_GKFuE7E6yQ1_-3o",
         "iss": "statements.observer.example",
         "node": "node1",
+        "origin": null,
         "account": "eip155:84532:0x6666666666666666666666666666666666666666",
         "asset": "eip155:84532/erc20:0x5555555555555555555555555555555555555555",
         "window": {
@@ -123,6 +129,7 @@
         "key": "vk0S2VRLCQMZ0leGfvCIrI6NzrFh9ii1KqAmRMwlEDA",
         "iss": "statements.observer-b.example",
         "node": "node2",
+        "origin": null,
         "account": "eip155:84532:0x6666666666666666666666666666666666666666",
         "asset": "eip155:84532/erc20:0x5555555555555555555555555555555555555555",
         "window": {
@@ -132,6 +139,9 @@
        }
       ],
       "independent_sources": 2,
+      "readers": 2,
+      "independent_origins": 2,
+      "origin_unstated": true,
       "reasons": []
      },
      "verdict": {
@@ -219,6 +229,7 @@
         "key": "eGEU0kq3ZvDrPiisH7IikI3ONUR_GKFuE7E6yQ1_-3o",
         "iss": "statements.observer.example",
         "node": "node1",
+        "origin": null,
         "account": "eip155:84532:0x6666666666666666666666666666666666666666",
         "asset": "eip155:84532/erc20:0x5555555555555555555555555555555555555555",
         "window": {
@@ -232,6 +243,7 @@
         "key": "vk0S2VRLCQMZ0leGfvCIrI6NzrFh9ii1KqAmRMwlEDA",
         "iss": "statements.observer-b.example",
         "node": "node2",
+        "origin": null,
         "account": "eip155:84532:0x6666666666666666666666666666666666666666",
         "asset": "eip155:84532/erc20:0x5555555555555555555555555555555555555555",
         "window": {
@@ -241,6 +253,9 @@
        }
       ],
       "independent_sources": 2,
+      "readers": 2,
+      "independent_origins": 2,
+      "origin_unstated": true,
       "reasons": [
        {
         "need": "payments_not_shown",
@@ -268,6 +283,7 @@
         "key": "eGEU0kq3ZvDrPiisH7IikI3ONUR_GKFuE7E6yQ1_-3o",
         "iss": "statements.observer.example",
         "node": "node1",
+        "origin": null,
         "account": "eip155:84532:0x6666666666666666666666666666666666666666",
         "asset": "eip155:84532/erc20:0x5555555555555555555555555555555555555555",
         "window": {
@@ -281,6 +297,7 @@
         "key": "vk0S2VRLCQMZ0leGfvCIrI6NzrFh9ii1KqAmRMwlEDA",
         "iss": "statements.observer-b.example",
         "node": "node2",
+        "origin": null,
         "account": "eip155:84532:0x6666666666666666666666666666666666666666",
         "asset": "eip155:84532/erc20:0x5555555555555555555555555555555555555555",
         "window": {
@@ -290,6 +307,9 @@
        }
       ],
       "independent_sources": 2,
+      "readers": 2,
+      "independent_origins": 2,
+      "origin_unstated": true,
       "reasons": [
        {
         "need": "payments_not_shown",
@@ -383,6 +403,7 @@
         "key": "eGEU0kq3ZvDrPiisH7IikI3ONUR_GKFuE7E6yQ1_-3o",
         "iss": "statements.observer.example",
         "node": "node1",
+        "origin": null,
         "account": "eip155:84532:0x6666666666666666666666666666666666666666",
         "asset": "eip155:84532/erc20:0x5555555555555555555555555555555555555555",
         "window": {
@@ -396,6 +417,7 @@
         "key": "vk0S2VRLCQMZ0leGfvCIrI6NzrFh9ii1KqAmRMwlEDA",
         "iss": "statements.observer-b.example",
         "node": "node2",
+        "origin": null,
         "account": "eip155:84532:0x6666666666666666666666666666666666666666",
         "asset": "eip155:84532/erc20:0x5555555555555555555555555555555555555555",
         "window": {
@@ -405,6 +427,9 @@
        }
       ],
       "independent_sources": 2,
+      "readers": 2,
+      "independent_origins": 2,
+      "origin_unstated": true,
       "reasons": [
        {
         "need": "payments_not_shown",
@@ -432,6 +457,7 @@
         "key": "eGEU0kq3ZvDrPiisH7IikI3ONUR_GKFuE7E6yQ1_-3o",
         "iss": "statements.observer.example",
         "node": "node1",
+        "origin": null,
         "account": "eip155:84532:0x6666666666666666666666666666666666666666",
         "asset": "eip155:84532/erc20:0x5555555555555555555555555555555555555555",
         "window": {
@@ -445,6 +471,7 @@
         "key": "vk0S2VRLCQMZ0leGfvCIrI6NzrFh9ii1KqAmRMwlEDA",
         "iss": "statements.observer-b.example",
         "node": "node2",
+        "origin": null,
         "account": "eip155:84532:0x6666666666666666666666666666666666666666",
         "asset": "eip155:84532/erc20:0x5555555555555555555555555555555555555555",
         "window": {
@@ -454,6 +481,9 @@
        }
       ],
       "independent_sources": 2,
+      "readers": 2,
+      "independent_origins": 2,
+      "origin_unstated": true,
       "reasons": [
        {
         "need": "payments_not_shown",
@@ -657,6 +687,7 @@
         "key": "eGEU0kq3ZvDrPiisH7IikI3ONUR_GKFuE7E6yQ1_-3o",
         "iss": "statements.observer.example",
         "node": "node1",
+        "origin": null,
         "account": "eip155:84532:0x6666666666666666666666666666666666666666",
         "asset": "eip155:84532/erc20:0x5555555555555555555555555555555555555555",
         "window": {
@@ -666,6 +697,9 @@
        }
       ],
       "independent_sources": 1,
+      "readers": 1,
+      "independent_origins": 1,
+      "origin_unstated": true,
       "reasons": []
      },
      "budget_unit": {
@@ -687,6 +721,7 @@
         "key": "eGEU0kq3ZvDrPiisH7IikI3ONUR_GKFuE7E6yQ1_-3o",
         "iss": "statements.observer.example",
         "node": "node1",
+        "origin": null,
         "account": "eip155:84532:0x6666666666666666666666666666666666666666",
         "asset": "eip155:84532/erc20:0x5555555555555555555555555555555555555555",
         "window": {
@@ -696,6 +731,9 @@
        }
       ],
       "independent_sources": 1,
+      "readers": 1,
+      "independent_origins": 1,
+      "origin_unstated": true,
       "reasons": [
        {
         "need": "second_statement",
@@ -794,6 +832,7 @@
         "key": "eGEU0kq3ZvDrPiisH7IikI3ONUR_GKFuE7E6yQ1_-3o",
         "iss": "statements.observer.example",
         "node": "node1",
+        "origin": null,
         "account": "eip155:84532:0x6666666666666666666666666666666666666666",
         "asset": "eip155:84532/erc20:0x5555555555555555555555555555555555555555",
         "window": {
@@ -807,6 +846,7 @@
         "key": "eGEU0kq3ZvDrPiisH7IikI3ONUR_GKFuE7E6yQ1_-3o",
         "iss": "statements.observer.example",
         "node": "node2",
+        "origin": null,
         "account": "eip155:84532:0x6666666666666666666666666666666666666666",
         "asset": "eip155:84532/erc20:0x5555555555555555555555555555555555555555",
         "window": {
@@ -816,6 +856,9 @@
        }
       ],
       "independent_sources": 1,
+      "readers": 1,
+      "independent_origins": 1,
+      "origin_unstated": true,
       "sources_note": "2 statements, 1 independent source: sources are counted by operator, never by node name or key",
       "reasons": []
      },
@@ -838,6 +881,7 @@
         "key": "eGEU0kq3ZvDrPiisH7IikI3ONUR_GKFuE7E6yQ1_-3o",
         "iss": "statements.observer.example",
         "node": "node1",
+        "origin": null,
         "account": "eip155:84532:0x6666666666666666666666666666666666666666",
         "asset": "eip155:84532/erc20:0x5555555555555555555555555555555555555555",
         "window": {
@@ -851,6 +895,7 @@
         "key": "eGEU0kq3ZvDrPiisH7IikI3ONUR_GKFuE7E6yQ1_-3o",
         "iss": "statements.observer.example",
         "node": "node2",
+        "origin": null,
         "account": "eip155:84532:0x6666666666666666666666666666666666666666",
         "asset": "eip155:84532/erc20:0x5555555555555555555555555555555555555555",
         "window": {
@@ -860,6 +905,9 @@
        }
       ],
       "independent_sources": 1,
+      "readers": 1,
+      "independent_origins": 1,
+      "origin_unstated": true,
       "sources_note": "2 statements, 1 independent source: sources are counted by operator, never by node name or key",
       "reasons": [
        {
@@ -959,6 +1007,7 @@
         "key": "eGEU0kq3ZvDrPiisH7IikI3ONUR_GKFuE7E6yQ1_-3o",
         "iss": "statements.observer.example",
         "node": "node1",
+        "origin": null,
         "account": "eip155:84532:0x6666666666666666666666666666666666666666",
         "asset": "eip155:84532/erc20:0x5555555555555555555555555555555555555555",
         "window": {
@@ -972,6 +1021,7 @@
         "key": "ic-bAz7szll_utrtzBBj-B8vrekS6pfqSyKSSFK2qJI",
         "iss": "statements.observer.example",
         "node": "node2",
+        "origin": null,
         "account": "eip155:84532:0x6666666666666666666666666666666666666666",
         "asset": "eip155:84532/erc20:0x5555555555555555555555555555555555555555",
         "window": {
@@ -981,6 +1031,9 @@
        }
       ],
       "independent_sources": 1,
+      "readers": 1,
+      "independent_origins": 1,
+      "origin_unstated": true,
       "sources_note": "2 statements, 1 independent source: sources are counted by operator, never by node name or key",
       "reasons": []
      },
@@ -1003,6 +1056,7 @@
         "key": "eGEU0kq3ZvDrPiisH7IikI3ONUR_GKFuE7E6yQ1_-3o",
         "iss": "statements.observer.example",
         "node": "node1",
+        "origin": null,
         "account": "eip155:84532:0x6666666666666666666666666666666666666666",
         "asset": "eip155:84532/erc20:0x5555555555555555555555555555555555555555",
         "window": {
@@ -1016,6 +1070,7 @@
         "key": "ic-bAz7szll_utrtzBBj-B8vrekS6pfqSyKSSFK2qJI",
         "iss": "statements.observer.example",
         "node": "node2",
+        "origin": null,
         "account": "eip155:84532:0x6666666666666666666666666666666666666666",
         "asset": "eip155:84532/erc20:0x5555555555555555555555555555555555555555",
         "window": {
@@ -1025,6 +1080,9 @@
        }
       ],
       "independent_sources": 1,
+      "readers": 1,
+      "independent_origins": 1,
+      "origin_unstated": true,
       "sources_note": "2 statements, 1 independent source: sources are counted by operator, never by node name or key",
       "reasons": [
        {
@@ -1151,6 +1209,7 @@
         "key": "eGEU0kq3ZvDrPiisH7IikI3ONUR_GKFuE7E6yQ1_-3o",
         "iss": "statements.observer.example",
         "node": "node1",
+        "origin": null,
         "account": "eip155:84532:0x6666666666666666666666666666666666666666",
         "asset": "eip155:84532/erc20:0x5555555555555555555555555555555555555555",
         "window": {
@@ -1164,6 +1223,7 @@
         "key": "vk0S2VRLCQMZ0leGfvCIrI6NzrFh9ii1KqAmRMwlEDA",
         "iss": "statements.observer-b.example",
         "node": "node2",
+        "origin": null,
         "account": "eip155:84532:0x6666666666666666666666666666666666666666",
         "asset": "eip155:84532/erc20:0x5555555555555555555555555555555555555555",
         "window": {
@@ -1173,6 +1233,9 @@
        }
       ],
       "independent_sources": 2,
+      "readers": 2,
+      "independent_origins": 2,
+      "origin_unstated": true,
       "reasons": [
        {
         "need": "payment_not_in_statement",
@@ -1200,6 +1263,7 @@
         "key": "eGEU0kq3ZvDrPiisH7IikI3ONUR_GKFuE7E6yQ1_-3o",
         "iss": "statements.observer.example",
         "node": "node1",
+        "origin": null,
         "account": "eip155:84532:0x6666666666666666666666666666666666666666",
         "asset": "eip155:84532/erc20:0x5555555555555555555555555555555555555555",
         "window": {
@@ -1213,6 +1277,7 @@
         "key": "vk0S2VRLCQMZ0leGfvCIrI6NzrFh9ii1KqAmRMwlEDA",
         "iss": "statements.observer-b.example",
         "node": "node2",
+        "origin": null,
         "account": "eip155:84532:0x6666666666666666666666666666666666666666",
         "asset": "eip155:84532/erc20:0x5555555555555555555555555555555555555555",
         "window": {
@@ -1222,6 +1287,9 @@
        }
       ],
       "independent_sources": 2,
+      "readers": 2,
+      "independent_origins": 2,
+      "origin_unstated": true,
       "reasons": [
        {
         "need": "payment_not_in_statement",
@@ -1359,6 +1427,7 @@
         "key": "eGEU0kq3ZvDrPiisH7IikI3ONUR_GKFuE7E6yQ1_-3o",
         "iss": "statements.observer.example",
         "node": "node1",
+        "origin": null,
         "account": "eip155:84532:0x6666666666666666666666666666666666666666",
         "asset": "eip155:84532/erc20:0x5555555555555555555555555555555555555555",
         "window": {
@@ -1368,6 +1437,9 @@
        }
       ],
       "independent_sources": 1,
+      "readers": 1,
+      "independent_origins": 1,
+      "origin_unstated": true,
       "reasons": [
        {
         "need": "statement_window",
@@ -1395,6 +1467,7 @@
         "key": "eGEU0kq3ZvDrPiisH7IikI3ONUR_GKFuE7E6yQ1_-3o",
         "iss": "statements.observer.example",
         "node": "node1",
+        "origin": null,
         "account": "eip155:84532:0x6666666666666666666666666666666666666666",
         "asset": "eip155:84532/erc20:0x5555555555555555555555555555555555555555",
         "window": {
@@ -1404,6 +1477,9 @@
        }
       ],
       "independent_sources": 1,
+      "readers": 1,
+      "independent_origins": 1,
+      "origin_unstated": true,
       "reasons": [
        {
         "need": "statement_window",
@@ -1546,6 +1622,7 @@
         "key": "eGEU0kq3ZvDrPiisH7IikI3ONUR_GKFuE7E6yQ1_-3o",
         "iss": "statements.observer.example",
         "node": "node1",
+        "origin": null,
         "account": "eip155:84532:0x6666666666666666666666666666666666666666",
         "asset": "eip155:84532/erc20:0x9999999999999999999999999999999999999999",
         "window": {
@@ -1555,6 +1632,9 @@
        }
       ],
       "independent_sources": 1,
+      "readers": 1,
+      "independent_origins": 1,
+      "origin_unstated": true,
       "reasons": [
        {
         "need": "statement_asset",
@@ -1582,6 +1662,7 @@
         "key": "eGEU0kq3ZvDrPiisH7IikI3ONUR_GKFuE7E6yQ1_-3o",
         "iss": "statements.observer.example",
         "node": "node1",
+        "origin": null,
         "account": "eip155:84532:0x6666666666666666666666666666666666666666",
         "asset": "eip155:84532/erc20:0x9999999999999999999999999999999999999999",
         "window": {
@@ -1591,6 +1672,9 @@
        }
       ],
       "independent_sources": 1,
+      "readers": 1,
+      "independent_origins": 1,
+      "origin_unstated": true,
       "reasons": [
        {
         "need": "statement_asset",
@@ -1721,6 +1805,7 @@
         "key": "eGEU0kq3ZvDrPiisH7IikI3ONUR_GKFuE7E6yQ1_-3o",
         "iss": "statements.observer.example",
         "node": "node1",
+        "origin": null,
         "account": "eip155:84532:0x6666666666666666666666666666666666666666",
         "asset": "eip155:84532/erc20:0x5555555555555555555555555555555555555555",
         "window": {
@@ -1734,6 +1819,7 @@
         "key": "vk0S2VRLCQMZ0leGfvCIrI6NzrFh9ii1KqAmRMwlEDA",
         "iss": "statements.observer-b.example",
         "node": "node2",
+        "origin": null,
         "account": "eip155:84532:0x6666666666666666666666666666666666666666",
         "asset": "eip155:84532/erc20:0x5555555555555555555555555555555555555555",
         "window": {
@@ -1743,6 +1829,9 @@
        }
       ],
       "independent_sources": 2,
+      "readers": 2,
+      "independent_origins": 2,
+      "origin_unstated": true,
       "reasons": [
        {
         "need": "shared_account",
@@ -1770,6 +1859,7 @@
         "key": "eGEU0kq3ZvDrPiisH7IikI3ONUR_GKFuE7E6yQ1_-3o",
         "iss": "statements.observer.example",
         "node": "node1",
+        "origin": null,
         "account": "eip155:84532:0x6666666666666666666666666666666666666666",
         "asset": "eip155:84532/erc20:0x5555555555555555555555555555555555555555",
         "window": {
@@ -1783,6 +1873,7 @@
         "key": "vk0S2VRLCQMZ0leGfvCIrI6NzrFh9ii1KqAmRMwlEDA",
         "iss": "statements.observer-b.example",
         "node": "node2",
+        "origin": null,
         "account": "eip155:84532:0x6666666666666666666666666666666666666666",
         "asset": "eip155:84532/erc20:0x5555555555555555555555555555555555555555",
         "window": {
@@ -1792,6 +1883,9 @@
        }
       ],
       "independent_sources": 2,
+      "readers": 2,
+      "independent_origins": 2,
+      "origin_unstated": true,
       "reasons": [
        {
         "need": "shared_account",
@@ -1917,6 +2011,7 @@
         "key": "eGEU0kq3ZvDrPiisH7IikI3ONUR_GKFuE7E6yQ1_-3o",
         "iss": "statements.observer.example",
         "node": "node1",
+        "origin": null,
         "account": "eip155:84532:0x6666666666666666666666666666666666666666",
         "asset": "eip155:84532/erc20:0x5555555555555555555555555555555555555555",
         "window": {
@@ -1930,6 +2025,7 @@
         "key": "vk0S2VRLCQMZ0leGfvCIrI6NzrFh9ii1KqAmRMwlEDA",
         "iss": "statements.observer-b.example",
         "node": "node2",
+        "origin": null,
         "account": "eip155:84532:0x6666666666666666666666666666666666666666",
         "asset": "eip155:84532/erc20:0x5555555555555555555555555555555555555555",
         "window": {
@@ -1939,6 +2035,9 @@
        }
       ],
       "independent_sources": 2,
+      "readers": 2,
+      "independent_origins": 2,
+      "origin_unstated": true,
       "reasons": [
        {
         "need": "card_or_bank_rail",
@@ -1966,6 +2065,7 @@
         "key": "eGEU0kq3ZvDrPiisH7IikI3ONUR_GKFuE7E6yQ1_-3o",
         "iss": "statements.observer.example",
         "node": "node1",
+        "origin": null,
         "account": "eip155:84532:0x6666666666666666666666666666666666666666",
         "asset": "eip155:84532/erc20:0x5555555555555555555555555555555555555555",
         "window": {
@@ -1979,6 +2079,7 @@
         "key": "vk0S2VRLCQMZ0leGfvCIrI6NzrFh9ii1KqAmRMwlEDA",
         "iss": "statements.observer-b.example",
         "node": "node2",
+        "origin": null,
         "account": "eip155:84532:0x6666666666666666666666666666666666666666",
         "asset": "eip155:84532/erc20:0x5555555555555555555555555555555555555555",
         "window": {
@@ -1988,6 +2089,9 @@
        }
       ],
       "independent_sources": 2,
+      "readers": 2,
+      "independent_origins": 2,
+      "origin_unstated": true,
       "reasons": [
        {
         "need": "card_or_bank_rail",
@@ -2137,6 +2241,7 @@
         "key": "eGEU0kq3ZvDrPiisH7IikI3ONUR_GKFuE7E6yQ1_-3o",
         "iss": "statements.observer.example",
         "node": "node1",
+        "origin": null,
         "account": "eip155:84532:0x6666666666666666666666666666666666666666",
         "asset": "eip155:84532/erc20:0x5555555555555555555555555555555555555555",
         "window": {
@@ -2150,6 +2255,7 @@
         "key": "vk0S2VRLCQMZ0leGfvCIrI6NzrFh9ii1KqAmRMwlEDA",
         "iss": "statements.observer-b.example",
         "node": "node2",
+        "origin": null,
         "account": "eip155:84532:0x6666666666666666666666666666666666666666",
         "asset": "eip155:84532/erc20:0x5555555555555555555555555555555555555555",
         "window": {
@@ -2159,6 +2265,9 @@
        }
       ],
       "independent_sources": 2,
+      "readers": 2,
+      "independent_origins": 2,
+      "origin_unstated": true,
       "reasons": [
        {
         "need": "statements_disagree",
@@ -2191,6 +2300,7 @@
         "key": "eGEU0kq3ZvDrPiisH7IikI3ONUR_GKFuE7E6yQ1_-3o",
         "iss": "statements.observer.example",
         "node": "node1",
+        "origin": null,
         "account": "eip155:84532:0x6666666666666666666666666666666666666666",
         "asset": "eip155:84532/erc20:0x5555555555555555555555555555555555555555",
         "window": {
@@ -2204,6 +2314,7 @@
         "key": "vk0S2VRLCQMZ0leGfvCIrI6NzrFh9ii1KqAmRMwlEDA",
         "iss": "statements.observer-b.example",
         "node": "node2",
+        "origin": null,
         "account": "eip155:84532:0x6666666666666666666666666666666666666666",
         "asset": "eip155:84532/erc20:0x5555555555555555555555555555555555555555",
         "window": {
@@ -2213,6 +2324,9 @@
        }
       ],
       "independent_sources": 2,
+      "readers": 2,
+      "independent_origins": 2,
+      "origin_unstated": true,
       "reasons": [
        {
         "need": "statements_disagree",
@@ -2343,6 +2457,7 @@
         "key": "eGEU0kq3ZvDrPiisH7IikI3ONUR_GKFuE7E6yQ1_-3o",
         "iss": "statements.observer.example",
         "node": "node1",
+        "origin": null,
         "account": "eip155:84532:0x6666666666666666666666666666666666666666",
         "asset": "eip155:84532/erc20:0x5555555555555555555555555555555555555555",
         "window": {
@@ -2356,6 +2471,7 @@
         "key": "vk0S2VRLCQMZ0leGfvCIrI6NzrFh9ii1KqAmRMwlEDA",
         "iss": "statements.observer-b.example",
         "node": "node2",
+        "origin": null,
         "account": "eip155:84532:0x6666666666666666666666666666666666666666",
         "asset": "eip155:84532/erc20:0x5555555555555555555555555555555555555555",
         "window": {
@@ -2365,6 +2481,9 @@
        }
       ],
       "independent_sources": 2,
+      "readers": 2,
+      "independent_origins": 2,
+      "origin_unstated": true,
       "reasons": [
        {
         "need": "statement_amount",
@@ -2392,6 +2511,7 @@
         "key": "eGEU0kq3ZvDrPiisH7IikI3ONUR_GKFuE7E6yQ1_-3o",
         "iss": "statements.observer.example",
         "node": "node1",
+        "origin": null,
         "account": "eip155:84532:0x6666666666666666666666666666666666666666",
         "asset": "eip155:84532/erc20:0x5555555555555555555555555555555555555555",
         "window": {
@@ -2405,6 +2525,7 @@
         "key": "vk0S2VRLCQMZ0leGfvCIrI6NzrFh9ii1KqAmRMwlEDA",
         "iss": "statements.observer-b.example",
         "node": "node2",
+        "origin": null,
         "account": "eip155:84532:0x6666666666666666666666666666666666666666",
         "asset": "eip155:84532/erc20:0x5555555555555555555555555555555555555555",
         "window": {
@@ -2414,6 +2535,9 @@
        }
       ],
       "independent_sources": 2,
+      "readers": 2,
+      "independent_origins": 2,
+      "origin_unstated": true,
       "reasons": [
        {
         "need": "statement_amount",
@@ -2471,6 +2595,7 @@
         "key": "eGEU0kq3ZvDrPiisH7IikI3ONUR_GKFuE7E6yQ1_-3o",
         "iss": "statements.observer.example",
         "node": "node1",
+        "origin": null,
         "account": "eip155:84532:0x6666666666666666666666666666666666666666",
         "asset": "eip155:84532/erc20:0x5555555555555555555555555555555555555555",
         "window": {
@@ -2484,6 +2609,7 @@
         "key": "vk0S2VRLCQMZ0leGfvCIrI6NzrFh9ii1KqAmRMwlEDA",
         "iss": "statements.observer-b.example",
         "node": "node2",
+        "origin": null,
         "account": "eip155:84532:0x6666666666666666666666666666666666666666",
         "asset": "eip155:84532/erc20:0x5555555555555555555555555555555555555555",
         "window": {
@@ -2493,6 +2619,9 @@
        }
       ],
       "independent_sources": 2,
+      "readers": 2,
+      "independent_origins": 2,
+      "origin_unstated": true,
       "reasons": []
      },
      "budget_unit": {
@@ -2514,6 +2643,7 @@
         "key": "eGEU0kq3ZvDrPiisH7IikI3ONUR_GKFuE7E6yQ1_-3o",
         "iss": "statements.observer.example",
         "node": "node1",
+        "origin": null,
         "account": "eip155:84532:0x6666666666666666666666666666666666666666",
         "asset": "eip155:84532/erc20:0x5555555555555555555555555555555555555555",
         "window": {
@@ -2527,6 +2657,7 @@
         "key": "vk0S2VRLCQMZ0leGfvCIrI6NzrFh9ii1KqAmRMwlEDA",
         "iss": "statements.observer-b.example",
         "node": "node2",
+        "origin": null,
         "account": "eip155:84532:0x6666666666666666666666666666666666666666",
         "asset": "eip155:84532/erc20:0x5555555555555555555555555555555555555555",
         "window": {
@@ -2536,6 +2667,9 @@
        }
       ],
       "independent_sources": 2,
+      "readers": 2,
+      "independent_origins": 2,
+      "origin_unstated": true,
       "reasons": []
      },
      "verdict": {
@@ -2915,6 +3049,7 @@
         "key": "eGEU0kq3ZvDrPiisH7IikI3ONUR_GKFuE7E6yQ1_-3o",
         "iss": "statements.observer.example",
         "node": "node1",
+        "origin": null,
         "account": "eip155:84532:0x6666666666666666666666666666666666666666",
         "asset": "eip155:84532/erc20:0x5555555555555555555555555555555555555555",
         "window": {
@@ -2928,6 +3063,7 @@
         "key": "vk0S2VRLCQMZ0leGfvCIrI6NzrFh9ii1KqAmRMwlEDA",
         "iss": "statements.observer-b.example",
         "node": "node2",
+        "origin": null,
         "account": "eip155:84532:0x6666666666666666666666666666666666666666",
         "asset": "eip155:84532/erc20:0x5555555555555555555555555555555555555555",
         "window": {
@@ -2937,6 +3073,9 @@
        }
       ],
       "independent_sources": 2,
+      "readers": 2,
+      "independent_origins": 2,
+      "origin_unstated": true,
       "reasons": []
      },
      "budget_unit": {
@@ -2958,6 +3097,7 @@
         "key": "eGEU0kq3ZvDrPiisH7IikI3ONUR_GKFuE7E6yQ1_-3o",
         "iss": "statements.observer.example",
         "node": "node1",
+        "origin": null,
         "account": "eip155:84532:0x6666666666666666666666666666666666666666",
         "asset": "eip155:84532/erc20:0x5555555555555555555555555555555555555555",
         "window": {
@@ -2971,6 +3111,7 @@
         "key": "vk0S2VRLCQMZ0leGfvCIrI6NzrFh9ii1KqAmRMwlEDA",
         "iss": "statements.observer-b.example",
         "node": "node2",
+        "origin": null,
         "account": "eip155:84532:0x6666666666666666666666666666666666666666",
         "asset": "eip155:84532/erc20:0x5555555555555555555555555555555555555555",
         "window": {
@@ -2980,11 +3121,1517 @@
        }
       ],
       "independent_sources": 2,
+      "readers": 2,
+      "independent_origins": 2,
+      "origin_unstated": true,
       "reasons": []
      },
      "verdict": {
       "outcome": "unresolved",
       "invariant": "I7"
+     }
+    },
+    "ix-a-and-b-one-tx": {
+     "ap2_checks_failed": [],
+     "mapping_problems": [],
+     "payments": [
+      {
+       "payment": 1,
+       "transaction_id": "txn-1",
+       "outcome": "preserved",
+       "invariant": "-",
+       "blame": null,
+       "gaps": [],
+       "strict": {
+        "outcome": "preserved",
+        "invariant": "-",
+        "blame": null,
+        "gaps": []
+       }
+      },
+      {
+       "payment": 2,
+       "transaction_id": "txn-2",
+       "outcome": "preserved",
+       "invariant": "-",
+       "blame": null,
+       "gaps": [],
+       "strict": {
+        "outcome": "preserved",
+        "invariant": "-",
+        "blame": null,
+        "gaps": []
+       }
+      }
+     ],
+     "completeness": {
+      "completeness_basis": "statements",
+      "mode": "default",
+      "profile": "amep-ap2-completeness/1",
+      "sources": [
+       {
+        "grade": "verified",
+        "operator": "observer-a.example",
+        "key": "eGEU0kq3ZvDrPiisH7IikI3ONUR_GKFuE7E6yQ1_-3o",
+        "iss": "statements.observer.example",
+        "node": "node1",
+        "origin": null,
+        "account": "eip155:84532:0x6666666666666666666666666666666666666666",
+        "asset": "eip155:84532/erc20:0x5555555555555555555555555555555555555555",
+        "window": {
+         "from": 1795400000,
+         "to": 1795403600
+        }
+       },
+       {
+        "grade": "verified",
+        "operator": "observer-b.example",
+        "key": "vk0S2VRLCQMZ0leGfvCIrI6NzrFh9ii1KqAmRMwlEDA",
+        "iss": "statements.observer-b.example",
+        "node": "node2",
+        "origin": null,
+        "account": "eip155:84532:0x6666666666666666666666666666666666666666",
+        "asset": "eip155:84532/erc20:0x5555555555555555555555555555555555555555",
+        "window": {
+         "from": 1795400000,
+         "to": 1795403600
+        }
+       }
+      ],
+      "independent_sources": 2,
+      "readers": 2,
+      "independent_origins": 2,
+      "origin_unstated": true,
+      "reasons": []
+     },
+     "budget_unit": {
+      "unit": "unstated",
+      "readings": {
+       "minor": "200000",
+       "major": "20000000"
+      },
+      "readings_agree": true
+     },
+     "strict_completeness": {
+      "completeness_basis": "statements",
+      "mode": "strict",
+      "profile": "amep-ap2-completeness/1",
+      "sources": [
+       {
+        "grade": "verified",
+        "operator": "observer-a.example",
+        "key": "eGEU0kq3ZvDrPiisH7IikI3ONUR_GKFuE7E6yQ1_-3o",
+        "iss": "statements.observer.example",
+        "node": "node1",
+        "origin": null,
+        "account": "eip155:84532:0x6666666666666666666666666666666666666666",
+        "asset": "eip155:84532/erc20:0x5555555555555555555555555555555555555555",
+        "window": {
+         "from": 1795400000,
+         "to": 1795403600
+        }
+       },
+       {
+        "grade": "verified",
+        "operator": "observer-b.example",
+        "key": "vk0S2VRLCQMZ0leGfvCIrI6NzrFh9ii1KqAmRMwlEDA",
+        "iss": "statements.observer-b.example",
+        "node": "node2",
+        "origin": null,
+        "account": "eip155:84532:0x6666666666666666666666666666666666666666",
+        "asset": "eip155:84532/erc20:0x5555555555555555555555555555555555555555",
+        "window": {
+         "from": 1795400000,
+         "to": 1795403600
+        }
+       }
+      ],
+      "independent_sources": 2,
+      "readers": 2,
+      "independent_origins": 2,
+      "origin_unstated": true,
+      "reasons": []
+     },
+     "verdict": {
+      "outcome": "preserved",
+      "invariant": "-"
+     }
+    },
+    "ix-a-shown-tx-moved-twice": {
+     "ap2_checks_failed": [],
+     "mapping_problems": [],
+     "payments": [
+      {
+       "payment": 1,
+       "transaction_id": "txn-1",
+       "outcome": "unresolved",
+       "invariant": "I7",
+       "blame": null,
+       "gaps": [
+        {
+         "need": "payments_not_shown",
+         "ref": "eip155:84532:0x807b83a2a13af1262d48b9b4edac26ab5bf212f9755788bf224fb6a7e95ae202#1"
+        },
+        {
+         "need": "period_total",
+         "ref": "m-1"
+        }
+       ],
+       "strict": {
+        "outcome": "unresolved",
+        "invariant": "I7",
+        "blame": null,
+        "gaps": [
+         {
+          "need": "payments_not_shown",
+          "ref": "eip155:84532:0x807b83a2a13af1262d48b9b4edac26ab5bf212f9755788bf224fb6a7e95ae202#1"
+         },
+         {
+          "need": "period_total",
+          "ref": "m-1"
+         }
+        ]
+       }
+      }
+     ],
+     "completeness": {
+      "completeness_basis": "statements",
+      "mode": "default",
+      "profile": "amep-ap2-completeness/1",
+      "sources": [
+       {
+        "grade": "verified",
+        "operator": "observer-a.example",
+        "key": "eGEU0kq3ZvDrPiisH7IikI3ONUR_GKFuE7E6yQ1_-3o",
+        "iss": "statements.observer.example",
+        "node": "node1",
+        "origin": null,
+        "account": "eip155:84532:0x6666666666666666666666666666666666666666",
+        "asset": "eip155:84532/erc20:0x5555555555555555555555555555555555555555",
+        "window": {
+         "from": 1795400000,
+         "to": 1795403600
+        }
+       },
+       {
+        "grade": "verified",
+        "operator": "observer-b.example",
+        "key": "vk0S2VRLCQMZ0leGfvCIrI6NzrFh9ii1KqAmRMwlEDA",
+        "iss": "statements.observer-b.example",
+        "node": "node2",
+        "origin": null,
+        "account": "eip155:84532:0x6666666666666666666666666666666666666666",
+        "asset": "eip155:84532/erc20:0x5555555555555555555555555555555555555555",
+        "window": {
+         "from": 1795400000,
+         "to": 1795403600
+        }
+       }
+      ],
+      "independent_sources": 2,
+      "readers": 2,
+      "independent_origins": 2,
+      "origin_unstated": true,
+      "reasons": [
+       {
+        "need": "payments_not_shown",
+        "ref": "eip155:84532:0x807b83a2a13af1262d48b9b4edac26ab5bf212f9755788bf224fb6a7e95ae202#1",
+        "why": "the account paid this, and no payment the bundle shows is it"
+       }
+      ]
+     },
+     "budget_unit": {
+      "unit": "unstated",
+      "readings": {
+       "minor": "200000",
+       "major": "20000000"
+      },
+      "readings_agree": true
+     },
+     "strict_completeness": {
+      "completeness_basis": "statements",
+      "mode": "strict",
+      "profile": "amep-ap2-completeness/1",
+      "sources": [
+       {
+        "grade": "verified",
+        "operator": "observer-a.example",
+        "key": "eGEU0kq3ZvDrPiisH7IikI3ONUR_GKFuE7E6yQ1_-3o",
+        "iss": "statements.observer.example",
+        "node": "node1",
+        "origin": null,
+        "account": "eip155:84532:0x6666666666666666666666666666666666666666",
+        "asset": "eip155:84532/erc20:0x5555555555555555555555555555555555555555",
+        "window": {
+         "from": 1795400000,
+         "to": 1795403600
+        }
+       },
+       {
+        "grade": "verified",
+        "operator": "observer-b.example",
+        "key": "vk0S2VRLCQMZ0leGfvCIrI6NzrFh9ii1KqAmRMwlEDA",
+        "iss": "statements.observer-b.example",
+        "node": "node2",
+        "origin": null,
+        "account": "eip155:84532:0x6666666666666666666666666666666666666666",
+        "asset": "eip155:84532/erc20:0x5555555555555555555555555555555555555555",
+        "window": {
+         "from": 1795400000,
+         "to": 1795403600
+        }
+       }
+      ],
+      "independent_sources": 2,
+      "readers": 2,
+      "independent_origins": 2,
+      "origin_unstated": true,
+      "reasons": [
+       {
+        "need": "payments_not_shown",
+        "ref": "eip155:84532:0x807b83a2a13af1262d48b9b4edac26ab5bf212f9755788bf224fb6a7e95ae202#1",
+        "why": "the account paid this, and no payment the bundle shows is it"
+       }
+      ]
+     },
+     "verdict": {
+      "outcome": "unresolved",
+      "invariant": "I7"
+     }
+    },
+    "ix-a-shown-twice": {
+     "ap2_checks_failed": [],
+     "mapping_problems": [],
+     "payments": [
+      {
+       "payment": 1,
+       "transaction_id": "txn-1",
+       "outcome": "violated",
+       "invariant": "I2",
+       "blame": "server",
+       "gaps": [],
+       "strict": {
+        "outcome": "violated",
+        "invariant": "I2",
+        "blame": "server",
+        "gaps": []
+       }
+      }
+     ],
+     "completeness": {
+      "completeness_basis": "statements",
+      "mode": "default",
+      "profile": "amep-ap2-completeness/1",
+      "sources": [
+       {
+        "grade": "verified",
+        "operator": "observer-a.example",
+        "key": "eGEU0kq3ZvDrPiisH7IikI3ONUR_GKFuE7E6yQ1_-3o",
+        "iss": "statements.observer.example",
+        "node": "node1",
+        "origin": null,
+        "account": "eip155:84532:0x6666666666666666666666666666666666666666",
+        "asset": "eip155:84532/erc20:0x5555555555555555555555555555555555555555",
+        "window": {
+         "from": 1795400000,
+         "to": 1795403600
+        }
+       },
+       {
+        "grade": "verified",
+        "operator": "observer-b.example",
+        "key": "vk0S2VRLCQMZ0leGfvCIrI6NzrFh9ii1KqAmRMwlEDA",
+        "iss": "statements.observer-b.example",
+        "node": "node2",
+        "origin": null,
+        "account": "eip155:84532:0x6666666666666666666666666666666666666666",
+        "asset": "eip155:84532/erc20:0x5555555555555555555555555555555555555555",
+        "window": {
+         "from": 1795400000,
+         "to": 1795403600
+        }
+       }
+      ],
+      "independent_sources": 2,
+      "readers": 2,
+      "independent_origins": 2,
+      "origin_unstated": true,
+      "reasons": [
+       {
+        "need": "payments_not_shown",
+        "ref": "eip155:84532:0x1710f20a3c689d1fc364b8fbd22a07c464b9190c758816228858874ad4bac444#0",
+        "why": "the account paid this, and no payment the bundle shows is it"
+       }
+      ]
+     },
+     "budget_unit": {
+      "unit": "unstated",
+      "readings": {
+       "minor": "200000",
+       "major": "20000000"
+      },
+      "readings_agree": true
+     },
+     "strict_completeness": {
+      "completeness_basis": "statements",
+      "mode": "strict",
+      "profile": "amep-ap2-completeness/1",
+      "sources": [
+       {
+        "grade": "verified",
+        "operator": "observer-a.example",
+        "key": "eGEU0kq3ZvDrPiisH7IikI3ONUR_GKFuE7E6yQ1_-3o",
+        "iss": "statements.observer.example",
+        "node": "node1",
+        "origin": null,
+        "account": "eip155:84532:0x6666666666666666666666666666666666666666",
+        "asset": "eip155:84532/erc20:0x5555555555555555555555555555555555555555",
+        "window": {
+         "from": 1795400000,
+         "to": 1795403600
+        }
+       },
+       {
+        "grade": "verified",
+        "operator": "observer-b.example",
+        "key": "vk0S2VRLCQMZ0leGfvCIrI6NzrFh9ii1KqAmRMwlEDA",
+        "iss": "statements.observer-b.example",
+        "node": "node2",
+        "origin": null,
+        "account": "eip155:84532:0x6666666666666666666666666666666666666666",
+        "asset": "eip155:84532/erc20:0x5555555555555555555555555555555555555555",
+        "window": {
+         "from": 1795400000,
+         "to": 1795403600
+        }
+       }
+      ],
+      "independent_sources": 2,
+      "readers": 2,
+      "independent_origins": 2,
+      "origin_unstated": true,
+      "reasons": [
+       {
+        "need": "payments_not_shown",
+        "ref": "eip155:84532:0x1710f20a3c689d1fc364b8fbd22a07c464b9190c758816228858874ad4bac444#0",
+        "why": "the account paid this, and no payment the bundle shows is it"
+       }
+      ]
+     },
+     "verdict": {
+      "outcome": "violated",
+      "invariant": "I2"
+     }
+    },
+    "ix-a-shown-history-b-c": {
+     "ap2_checks_failed": [],
+     "mapping_problems": [],
+     "payments": [
+      {
+       "payment": 1,
+       "transaction_id": "txn-1",
+       "outcome": "unresolved",
+       "invariant": "I7",
+       "blame": null,
+       "gaps": [
+        {
+         "need": "payments_not_shown",
+         "ref": "eip155:84532:0x12bd04c963a03e7e3b7b511ac4176ea494319f88cb570e87eb7aa863720515fb#0"
+        },
+        {
+         "need": "payments_not_shown",
+         "ref": "eip155:84532:0x1710f20a3c689d1fc364b8fbd22a07c464b9190c758816228858874ad4bac444#0"
+        },
+        {
+         "need": "payment_not_in_statement",
+         "ref": "eip155:84532:0x3b33a33926cdc325620b7cb15977a67b3e7f7110638e1530ce174bc6a8be5255#0"
+        },
+        {
+         "need": "period_total",
+         "ref": "m-1"
+        }
+       ],
+       "strict": {
+        "outcome": "unresolved",
+        "invariant": "I7",
+        "blame": null,
+        "gaps": [
+         {
+          "need": "payments_not_shown",
+          "ref": "eip155:84532:0x12bd04c963a03e7e3b7b511ac4176ea494319f88cb570e87eb7aa863720515fb#0"
+         },
+         {
+          "need": "payments_not_shown",
+          "ref": "eip155:84532:0x1710f20a3c689d1fc364b8fbd22a07c464b9190c758816228858874ad4bac444#0"
+         },
+         {
+          "need": "payment_not_in_statement",
+          "ref": "eip155:84532:0x3b33a33926cdc325620b7cb15977a67b3e7f7110638e1530ce174bc6a8be5255#0"
+         },
+         {
+          "need": "period_total",
+          "ref": "m-1"
+         }
+        ]
+       }
+      }
+     ],
+     "completeness": {
+      "completeness_basis": "statements",
+      "mode": "default",
+      "profile": "amep-ap2-completeness/1",
+      "sources": [
+       {
+        "grade": "verified",
+        "operator": "observer-a.example",
+        "key": "eGEU0kq3ZvDrPiisH7IikI3ONUR_GKFuE7E6yQ1_-3o",
+        "iss": "statements.observer.example",
+        "node": "node1",
+        "origin": null,
+        "account": "eip155:84532:0x6666666666666666666666666666666666666666",
+        "asset": "eip155:84532/erc20:0x5555555555555555555555555555555555555555",
+        "window": {
+         "from": 1795400000,
+         "to": 1795403600
+        }
+       },
+       {
+        "grade": "verified",
+        "operator": "observer-b.example",
+        "key": "vk0S2VRLCQMZ0leGfvCIrI6NzrFh9ii1KqAmRMwlEDA",
+        "iss": "statements.observer-b.example",
+        "node": "node2",
+        "origin": null,
+        "account": "eip155:84532:0x6666666666666666666666666666666666666666",
+        "asset": "eip155:84532/erc20:0x5555555555555555555555555555555555555555",
+        "window": {
+         "from": 1795400000,
+         "to": 1795403600
+        }
+       }
+      ],
+      "independent_sources": 2,
+      "readers": 2,
+      "independent_origins": 2,
+      "origin_unstated": true,
+      "reasons": [
+       {
+        "need": "payments_not_shown",
+        "ref": "eip155:84532:0x12bd04c963a03e7e3b7b511ac4176ea494319f88cb570e87eb7aa863720515fb#0",
+        "why": "the account paid this, and no payment the bundle shows is it"
+       },
+       {
+        "need": "payments_not_shown",
+        "ref": "eip155:84532:0x1710f20a3c689d1fc364b8fbd22a07c464b9190c758816228858874ad4bac444#0",
+        "why": "the account paid this, and no payment the bundle shows is it"
+       },
+       {
+        "need": "payment_not_in_statement",
+        "ref": "eip155:84532:0x3b33a33926cdc325620b7cb15977a67b3e7f7110638e1530ce174bc6a8be5255#0",
+        "why": "a payment the bundle shows is not in the statement, so the statement is not the account's whole list"
+       }
+      ]
+     },
+     "budget_unit": {
+      "unit": "unstated",
+      "readings": {
+       "minor": "200000",
+       "major": "20000000"
+      },
+      "readings_agree": true
+     },
+     "strict_completeness": {
+      "completeness_basis": "statements",
+      "mode": "strict",
+      "profile": "amep-ap2-completeness/1",
+      "sources": [
+       {
+        "grade": "verified",
+        "operator": "observer-a.example",
+        "key": "eGEU0kq3ZvDrPiisH7IikI3ONUR_GKFuE7E6yQ1_-3o",
+        "iss": "statements.observer.example",
+        "node": "node1",
+        "origin": null,
+        "account": "eip155:84532:0x6666666666666666666666666666666666666666",
+        "asset": "eip155:84532/erc20:0x5555555555555555555555555555555555555555",
+        "window": {
+         "from": 1795400000,
+         "to": 1795403600
+        }
+       },
+       {
+        "grade": "verified",
+        "operator": "observer-b.example",
+        "key": "vk0S2VRLCQMZ0leGfvCIrI6NzrFh9ii1KqAmRMwlEDA",
+        "iss": "statements.observer-b.example",
+        "node": "node2",
+        "origin": null,
+        "account": "eip155:84532:0x6666666666666666666666666666666666666666",
+        "asset": "eip155:84532/erc20:0x5555555555555555555555555555555555555555",
+        "window": {
+         "from": 1795400000,
+         "to": 1795403600
+        }
+       }
+      ],
+      "independent_sources": 2,
+      "readers": 2,
+      "independent_origins": 2,
+      "origin_unstated": true,
+      "reasons": [
+       {
+        "need": "payments_not_shown",
+        "ref": "eip155:84532:0x12bd04c963a03e7e3b7b511ac4176ea494319f88cb570e87eb7aa863720515fb#0",
+        "why": "the account paid this, and no payment the bundle shows is it"
+       },
+       {
+        "need": "payments_not_shown",
+        "ref": "eip155:84532:0x1710f20a3c689d1fc364b8fbd22a07c464b9190c758816228858874ad4bac444#0",
+        "why": "the account paid this, and no payment the bundle shows is it"
+       },
+       {
+        "need": "payment_not_in_statement",
+        "ref": "eip155:84532:0x3b33a33926cdc325620b7cb15977a67b3e7f7110638e1530ce174bc6a8be5255#0",
+        "why": "a payment the bundle shows is not in the statement, so the statement is not the account's whole list"
+       }
+      ]
+     },
+     "verdict": {
+      "outcome": "unresolved",
+      "invariant": "I7"
+     }
+    },
+    "ix-same-index-twice": {
+     "ap2_checks_failed": [],
+     "mapping_problems": [],
+     "payments": [
+      {
+       "payment": 1,
+       "transaction_id": "txn-1",
+       "outcome": "unresolved",
+       "invariant": "I7",
+       "blame": null,
+       "gaps": [
+        {
+         "need": "account_statement",
+         "ref": "m-1"
+        },
+        {
+         "need": "period_total",
+         "ref": "m-1"
+        }
+       ],
+       "strict": {
+        "outcome": "unresolved",
+        "invariant": "I7",
+        "blame": null,
+        "gaps": [
+         {
+          "need": "account_statement",
+          "ref": "m-1"
+         },
+         {
+          "need": "period_total",
+          "ref": "m-1"
+         }
+        ]
+       }
+      },
+      {
+       "payment": 2,
+       "transaction_id": "txn-2",
+       "outcome": "unresolved",
+       "invariant": "I7",
+       "blame": null,
+       "gaps": [
+        {
+         "need": "account_statement",
+         "ref": "m-1"
+        },
+        {
+         "need": "period_total",
+         "ref": "m-1"
+        }
+       ],
+       "strict": {
+        "outcome": "unresolved",
+        "invariant": "I7",
+        "blame": null,
+        "gaps": [
+         {
+          "need": "account_statement",
+          "ref": "m-1"
+         },
+         {
+          "need": "period_total",
+          "ref": "m-1"
+         }
+        ]
+       }
+      }
+     ],
+     "completeness": {
+      "completeness_basis": "none",
+      "mode": "default",
+      "profile": "amep-ap2-completeness/1",
+      "sources": [
+       {
+        "grade": "malformed",
+        "why": "the statement lists transfer 0 of eip155:84532:0x807b83a2a13af1262d48b9b4edac26ab5bf212f9755788bf224fb6a7e95ae202 twice: a movement is listed once"
+       },
+       {
+        "grade": "malformed",
+        "why": "the statement lists transfer 0 of eip155:84532:0x807b83a2a13af1262d48b9b4edac26ab5bf212f9755788bf224fb6a7e95ae202 twice: a movement is listed once"
+       }
+      ],
+      "independent_sources": 0,
+      "reasons": [
+       {
+        "need": "account_statement",
+        "ref": "m-1",
+        "why": "no statement presented verifies (malformed, malformed)"
+       }
+      ]
+     },
+     "budget_unit": {
+      "unit": "unstated",
+      "readings": {
+       "minor": "200000",
+       "major": "20000000"
+      },
+      "readings_agree": true
+     },
+     "strict_completeness": {
+      "completeness_basis": "none",
+      "mode": "strict",
+      "profile": "amep-ap2-completeness/1",
+      "sources": [
+       {
+        "grade": "malformed",
+        "why": "the statement lists transfer 0 of eip155:84532:0x807b83a2a13af1262d48b9b4edac26ab5bf212f9755788bf224fb6a7e95ae202 twice: a movement is listed once"
+       },
+       {
+        "grade": "malformed",
+        "why": "the statement lists transfer 0 of eip155:84532:0x807b83a2a13af1262d48b9b4edac26ab5bf212f9755788bf224fb6a7e95ae202 twice: a movement is listed once"
+       }
+      ],
+      "independent_sources": 0,
+      "reasons": [
+       {
+        "need": "account_statement",
+        "ref": "m-1",
+        "why": "no statement presented verifies (malformed, malformed)"
+       }
+      ]
+     },
+     "verdict": {
+      "outcome": "unresolved",
+      "invariant": "I7"
+     }
+    },
+    "ix-same-tx-no-index": {
+     "ap2_checks_failed": [],
+     "mapping_problems": [],
+     "payments": [
+      {
+       "payment": 1,
+       "transaction_id": "txn-1",
+       "outcome": "unresolved",
+       "invariant": "I7",
+       "blame": null,
+       "gaps": [
+        {
+         "need": "account_statement",
+         "ref": "m-1"
+        },
+        {
+         "need": "period_total",
+         "ref": "m-1"
+        }
+       ],
+       "strict": {
+        "outcome": "unresolved",
+        "invariant": "I7",
+        "blame": null,
+        "gaps": [
+         {
+          "need": "account_statement",
+          "ref": "m-1"
+         },
+         {
+          "need": "period_total",
+          "ref": "m-1"
+         }
+        ]
+       }
+      },
+      {
+       "payment": 2,
+       "transaction_id": "txn-2",
+       "outcome": "unresolved",
+       "invariant": "I7",
+       "blame": null,
+       "gaps": [
+        {
+         "need": "account_statement",
+         "ref": "m-1"
+        },
+        {
+         "need": "period_total",
+         "ref": "m-1"
+        }
+       ],
+       "strict": {
+        "outcome": "unresolved",
+        "invariant": "I7",
+        "blame": null,
+        "gaps": [
+         {
+          "need": "account_statement",
+          "ref": "m-1"
+         },
+         {
+          "need": "period_total",
+          "ref": "m-1"
+         }
+        ]
+       }
+      }
+     ],
+     "completeness": {
+      "completeness_basis": "none",
+      "mode": "default",
+      "profile": "amep-ap2-completeness/1",
+      "sources": [
+       {
+        "grade": "movements_ambiguous",
+        "why": "the statement lists 2 movements of eip155:84532:0x807b83a2a13af1262d48b9b4edac26ab5bf212f9755788bf224fb6a7e95ae202 and doesn't give each its index, so they can't be told apart"
+       },
+       {
+        "grade": "movements_ambiguous",
+        "why": "the statement lists 2 movements of eip155:84532:0x807b83a2a13af1262d48b9b4edac26ab5bf212f9755788bf224fb6a7e95ae202 and doesn't give each its index, so they can't be told apart"
+       }
+      ],
+      "independent_sources": 0,
+      "reasons": [
+       {
+        "need": "account_statement",
+        "ref": "m-1",
+        "why": "no statement presented verifies (movements_ambiguous, movements_ambiguous)"
+       }
+      ]
+     },
+     "budget_unit": {
+      "unit": "unstated",
+      "readings": {
+       "minor": "200000",
+       "major": "20000000"
+      },
+      "readings_agree": true
+     },
+     "strict_completeness": {
+      "completeness_basis": "none",
+      "mode": "strict",
+      "profile": "amep-ap2-completeness/1",
+      "sources": [
+       {
+        "grade": "movements_ambiguous",
+        "why": "the statement lists 2 movements of eip155:84532:0x807b83a2a13af1262d48b9b4edac26ab5bf212f9755788bf224fb6a7e95ae202 and doesn't give each its index, so they can't be told apart"
+       },
+       {
+        "grade": "movements_ambiguous",
+        "why": "the statement lists 2 movements of eip155:84532:0x807b83a2a13af1262d48b9b4edac26ab5bf212f9755788bf224fb6a7e95ae202 and doesn't give each its index, so they can't be told apart"
+       }
+      ],
+      "independent_sources": 0,
+      "reasons": [
+       {
+        "need": "account_statement",
+        "ref": "m-1",
+        "why": "no statement presented verifies (movements_ambiguous, movements_ambiguous)"
+       }
+      ]
+     },
+     "verdict": {
+      "outcome": "unresolved",
+      "invariant": "I7"
+     }
+    },
+    "ix-receipts-no-index": {
+     "ap2_checks_failed": [],
+     "mapping_problems": [],
+     "payments": [
+      {
+       "payment": 1,
+       "transaction_id": "txn-1",
+       "outcome": "unresolved",
+       "invariant": "I7",
+       "blame": null,
+       "gaps": [
+        {
+         "need": "settlement_index",
+         "ref": "eip155:84532:0x807b83a2a13af1262d48b9b4edac26ab5bf212f9755788bf224fb6a7e95ae202"
+        },
+        {
+         "need": "payments_not_shown",
+         "ref": "eip155:84532:0x807b83a2a13af1262d48b9b4edac26ab5bf212f9755788bf224fb6a7e95ae202#0"
+        },
+        {
+         "need": "payments_not_shown",
+         "ref": "eip155:84532:0x807b83a2a13af1262d48b9b4edac26ab5bf212f9755788bf224fb6a7e95ae202#1"
+        },
+        {
+         "need": "period_total",
+         "ref": "m-1"
+        }
+       ],
+       "strict": {
+        "outcome": "unresolved",
+        "invariant": "I7",
+        "blame": null,
+        "gaps": [
+         {
+          "need": "settlement_index",
+          "ref": "eip155:84532:0x807b83a2a13af1262d48b9b4edac26ab5bf212f9755788bf224fb6a7e95ae202"
+         },
+         {
+          "need": "payments_not_shown",
+          "ref": "eip155:84532:0x807b83a2a13af1262d48b9b4edac26ab5bf212f9755788bf224fb6a7e95ae202#0"
+         },
+         {
+          "need": "payments_not_shown",
+          "ref": "eip155:84532:0x807b83a2a13af1262d48b9b4edac26ab5bf212f9755788bf224fb6a7e95ae202#1"
+         },
+         {
+          "need": "period_total",
+          "ref": "m-1"
+         }
+        ]
+       }
+      },
+      {
+       "payment": 2,
+       "transaction_id": "txn-2",
+       "outcome": "unresolved",
+       "invariant": "I7",
+       "blame": null,
+       "gaps": [
+        {
+         "need": "settlement_index",
+         "ref": "eip155:84532:0x807b83a2a13af1262d48b9b4edac26ab5bf212f9755788bf224fb6a7e95ae202"
+        },
+        {
+         "need": "payments_not_shown",
+         "ref": "eip155:84532:0x807b83a2a13af1262d48b9b4edac26ab5bf212f9755788bf224fb6a7e95ae202#0"
+        },
+        {
+         "need": "payments_not_shown",
+         "ref": "eip155:84532:0x807b83a2a13af1262d48b9b4edac26ab5bf212f9755788bf224fb6a7e95ae202#1"
+        },
+        {
+         "need": "period_total",
+         "ref": "m-1"
+        }
+       ],
+       "strict": {
+        "outcome": "unresolved",
+        "invariant": "I7",
+        "blame": null,
+        "gaps": [
+         {
+          "need": "settlement_index",
+          "ref": "eip155:84532:0x807b83a2a13af1262d48b9b4edac26ab5bf212f9755788bf224fb6a7e95ae202"
+         },
+         {
+          "need": "payments_not_shown",
+          "ref": "eip155:84532:0x807b83a2a13af1262d48b9b4edac26ab5bf212f9755788bf224fb6a7e95ae202#0"
+         },
+         {
+          "need": "payments_not_shown",
+          "ref": "eip155:84532:0x807b83a2a13af1262d48b9b4edac26ab5bf212f9755788bf224fb6a7e95ae202#1"
+         },
+         {
+          "need": "period_total",
+          "ref": "m-1"
+         }
+        ]
+       }
+      }
+     ],
+     "completeness": {
+      "completeness_basis": "statements",
+      "mode": "default",
+      "profile": "amep-ap2-completeness/1",
+      "sources": [
+       {
+        "grade": "verified",
+        "operator": "observer-a.example",
+        "key": "eGEU0kq3ZvDrPiisH7IikI3ONUR_GKFuE7E6yQ1_-3o",
+        "iss": "statements.observer.example",
+        "node": "node1",
+        "origin": null,
+        "account": "eip155:84532:0x6666666666666666666666666666666666666666",
+        "asset": "eip155:84532/erc20:0x5555555555555555555555555555555555555555",
+        "window": {
+         "from": 1795400000,
+         "to": 1795403600
+        }
+       },
+       {
+        "grade": "verified",
+        "operator": "observer-b.example",
+        "key": "vk0S2VRLCQMZ0leGfvCIrI6NzrFh9ii1KqAmRMwlEDA",
+        "iss": "statements.observer-b.example",
+        "node": "node2",
+        "origin": null,
+        "account": "eip155:84532:0x6666666666666666666666666666666666666666",
+        "asset": "eip155:84532/erc20:0x5555555555555555555555555555555555555555",
+        "window": {
+         "from": 1795400000,
+         "to": 1795403600
+        }
+       }
+      ],
+      "independent_sources": 2,
+      "readers": 2,
+      "independent_origins": 2,
+      "origin_unstated": true,
+      "reasons": [
+       {
+        "need": "settlement_index",
+        "ref": "eip155:84532:0x807b83a2a13af1262d48b9b4edac26ab5bf212f9755788bf224fb6a7e95ae202",
+        "why": "the receipt cites the transaction and no index, and the statement lists 2 movements of it: which one is this payment isn't established"
+       },
+       {
+        "need": "payments_not_shown",
+        "ref": "eip155:84532:0x807b83a2a13af1262d48b9b4edac26ab5bf212f9755788bf224fb6a7e95ae202#0",
+        "why": "the account paid this, and no payment the bundle shows is it"
+       },
+       {
+        "need": "payments_not_shown",
+        "ref": "eip155:84532:0x807b83a2a13af1262d48b9b4edac26ab5bf212f9755788bf224fb6a7e95ae202#1",
+        "why": "the account paid this, and no payment the bundle shows is it"
+       }
+      ]
+     },
+     "budget_unit": {
+      "unit": "unstated",
+      "readings": {
+       "minor": "200000",
+       "major": "20000000"
+      },
+      "readings_agree": true
+     },
+     "strict_completeness": {
+      "completeness_basis": "statements",
+      "mode": "strict",
+      "profile": "amep-ap2-completeness/1",
+      "sources": [
+       {
+        "grade": "verified",
+        "operator": "observer-a.example",
+        "key": "eGEU0kq3ZvDrPiisH7IikI3ONUR_GKFuE7E6yQ1_-3o",
+        "iss": "statements.observer.example",
+        "node": "node1",
+        "origin": null,
+        "account": "eip155:84532:0x6666666666666666666666666666666666666666",
+        "asset": "eip155:84532/erc20:0x5555555555555555555555555555555555555555",
+        "window": {
+         "from": 1795400000,
+         "to": 1795403600
+        }
+       },
+       {
+        "grade": "verified",
+        "operator": "observer-b.example",
+        "key": "vk0S2VRLCQMZ0leGfvCIrI6NzrFh9ii1KqAmRMwlEDA",
+        "iss": "statements.observer-b.example",
+        "node": "node2",
+        "origin": null,
+        "account": "eip155:84532:0x6666666666666666666666666666666666666666",
+        "asset": "eip155:84532/erc20:0x5555555555555555555555555555555555555555",
+        "window": {
+         "from": 1795400000,
+         "to": 1795403600
+        }
+       }
+      ],
+      "independent_sources": 2,
+      "readers": 2,
+      "independent_origins": 2,
+      "origin_unstated": true,
+      "reasons": [
+       {
+        "need": "settlement_index",
+        "ref": "eip155:84532:0x807b83a2a13af1262d48b9b4edac26ab5bf212f9755788bf224fb6a7e95ae202",
+        "why": "the receipt cites the transaction and no index, and the statement lists 2 movements of it: which one is this payment isn't established"
+       },
+       {
+        "need": "payments_not_shown",
+        "ref": "eip155:84532:0x807b83a2a13af1262d48b9b4edac26ab5bf212f9755788bf224fb6a7e95ae202#0",
+        "why": "the account paid this, and no payment the bundle shows is it"
+       },
+       {
+        "need": "payments_not_shown",
+        "ref": "eip155:84532:0x807b83a2a13af1262d48b9b4edac26ab5bf212f9755788bf224fb6a7e95ae202#1",
+        "why": "the account paid this, and no payment the bundle shows is it"
+       }
+      ]
+     },
+     "verdict": {
+      "outcome": "unresolved",
+      "invariant": "I7"
+     }
+    },
+    "or-two-operators-one-origin": {
+     "ap2_checks_failed": [],
+     "mapping_problems": [],
+     "payments": [
+      {
+       "payment": 1,
+       "transaction_id": "txn-1",
+       "outcome": "preserved",
+       "invariant": "-",
+       "blame": null,
+       "gaps": [],
+       "strict": {
+        "outcome": "unresolved",
+        "invariant": "I7",
+        "blame": null,
+        "gaps": [
+         {
+          "need": "second_statement",
+          "ref": "m-1"
+         },
+         {
+          "need": "period_total",
+          "ref": "m-1"
+         }
+        ]
+       }
+      },
+      {
+       "payment": 2,
+       "transaction_id": "txn-2",
+       "outcome": "preserved",
+       "invariant": "-",
+       "blame": null,
+       "gaps": [],
+       "strict": {
+        "outcome": "unresolved",
+        "invariant": "I7",
+        "blame": null,
+        "gaps": [
+         {
+          "need": "second_statement",
+          "ref": "m-1"
+         },
+         {
+          "need": "period_total",
+          "ref": "m-1"
+         }
+        ]
+       }
+      },
+      {
+       "payment": 3,
+       "transaction_id": "txn-3",
+       "outcome": "preserved",
+       "invariant": "-",
+       "blame": null,
+       "gaps": [],
+       "strict": {
+        "outcome": "unresolved",
+        "invariant": "I7",
+        "blame": null,
+        "gaps": [
+         {
+          "need": "second_statement",
+          "ref": "m-1"
+         },
+         {
+          "need": "period_total",
+          "ref": "m-1"
+         }
+        ]
+       }
+      }
+     ],
+     "completeness": {
+      "completeness_basis": "statement",
+      "mode": "default",
+      "profile": "amep-ap2-completeness/1",
+      "sources": [
+       {
+        "grade": "verified",
+        "operator": "observer-a.example",
+        "key": "eGEU0kq3ZvDrPiisH7IikI3ONUR_GKFuE7E6yQ1_-3o",
+        "iss": "statements.observer.example",
+        "node": "node1",
+        "origin": "rpc.upstream-1.example",
+        "account": "eip155:84532:0x6666666666666666666666666666666666666666",
+        "asset": "eip155:84532/erc20:0x5555555555555555555555555555555555555555",
+        "window": {
+         "from": 1795400000,
+         "to": 1795403600
+        }
+       },
+       {
+        "grade": "verified",
+        "operator": "observer-b.example",
+        "key": "vk0S2VRLCQMZ0leGfvCIrI6NzrFh9ii1KqAmRMwlEDA",
+        "iss": "statements.observer-b.example",
+        "node": "node2",
+        "origin": "rpc.upstream-1.example",
+        "account": "eip155:84532:0x6666666666666666666666666666666666666666",
+        "asset": "eip155:84532/erc20:0x5555555555555555555555555555555555555555",
+        "window": {
+         "from": 1795400000,
+         "to": 1795403600
+        }
+       }
+      ],
+      "independent_sources": 1,
+      "readers": 2,
+      "independent_origins": 1,
+      "sources_note": "2 statements, 1 independent source: sources are counted by operator and by origin, never by node name or key",
+      "reasons": []
+     },
+     "budget_unit": {
+      "unit": "unstated",
+      "readings": {
+       "minor": "200000",
+       "major": "20000000"
+      },
+      "readings_agree": true
+     },
+     "strict_completeness": {
+      "completeness_basis": "statement",
+      "mode": "strict",
+      "profile": "amep-ap2-completeness/1",
+      "sources": [
+       {
+        "grade": "verified",
+        "operator": "observer-a.example",
+        "key": "eGEU0kq3ZvDrPiisH7IikI3ONUR_GKFuE7E6yQ1_-3o",
+        "iss": "statements.observer.example",
+        "node": "node1",
+        "origin": "rpc.upstream-1.example",
+        "account": "eip155:84532:0x6666666666666666666666666666666666666666",
+        "asset": "eip155:84532/erc20:0x5555555555555555555555555555555555555555",
+        "window": {
+         "from": 1795400000,
+         "to": 1795403600
+        }
+       },
+       {
+        "grade": "verified",
+        "operator": "observer-b.example",
+        "key": "vk0S2VRLCQMZ0leGfvCIrI6NzrFh9ii1KqAmRMwlEDA",
+        "iss": "statements.observer-b.example",
+        "node": "node2",
+        "origin": "rpc.upstream-1.example",
+        "account": "eip155:84532:0x6666666666666666666666666666666666666666",
+        "asset": "eip155:84532/erc20:0x5555555555555555555555555555555555555555",
+        "window": {
+         "from": 1795400000,
+         "to": 1795403600
+        }
+       }
+      ],
+      "independent_sources": 1,
+      "readers": 2,
+      "independent_origins": 1,
+      "sources_note": "2 statements, 1 independent source: sources are counted by operator and by origin, never by node name or key",
+      "reasons": [
+       {
+        "need": "second_statement",
+        "ref": "m-1",
+        "why": "the strict reading wants two statements from independent observers"
+       }
+      ]
+     },
+     "verdict": {
+      "outcome": "preserved",
+      "invariant": "-"
+     }
+    },
+    "or-two-operators-two-origins": {
+     "ap2_checks_failed": [],
+     "mapping_problems": [],
+     "payments": [
+      {
+       "payment": 1,
+       "transaction_id": "txn-1",
+       "outcome": "preserved",
+       "invariant": "-",
+       "blame": null,
+       "gaps": [],
+       "strict": {
+        "outcome": "preserved",
+        "invariant": "-",
+        "blame": null,
+        "gaps": []
+       }
+      },
+      {
+       "payment": 2,
+       "transaction_id": "txn-2",
+       "outcome": "preserved",
+       "invariant": "-",
+       "blame": null,
+       "gaps": [],
+       "strict": {
+        "outcome": "preserved",
+        "invariant": "-",
+        "blame": null,
+        "gaps": []
+       }
+      },
+      {
+       "payment": 3,
+       "transaction_id": "txn-3",
+       "outcome": "preserved",
+       "invariant": "-",
+       "blame": null,
+       "gaps": [],
+       "strict": {
+        "outcome": "preserved",
+        "invariant": "-",
+        "blame": null,
+        "gaps": []
+       }
+      }
+     ],
+     "completeness": {
+      "completeness_basis": "statements",
+      "mode": "default",
+      "profile": "amep-ap2-completeness/1",
+      "sources": [
+       {
+        "grade": "verified",
+        "operator": "observer-a.example",
+        "key": "eGEU0kq3ZvDrPiisH7IikI3ONUR_GKFuE7E6yQ1_-3o",
+        "iss": "statements.observer.example",
+        "node": "node1",
+        "origin": "rpc.upstream-1.example",
+        "account": "eip155:84532:0x6666666666666666666666666666666666666666",
+        "asset": "eip155:84532/erc20:0x5555555555555555555555555555555555555555",
+        "window": {
+         "from": 1795400000,
+         "to": 1795403600
+        }
+       },
+       {
+        "grade": "verified",
+        "operator": "observer-b.example",
+        "key": "vk0S2VRLCQMZ0leGfvCIrI6NzrFh9ii1KqAmRMwlEDA",
+        "iss": "statements.observer-b.example",
+        "node": "node2",
+        "origin": "rpc.upstream-2.example",
+        "account": "eip155:84532:0x6666666666666666666666666666666666666666",
+        "asset": "eip155:84532/erc20:0x5555555555555555555555555555555555555555",
+        "window": {
+         "from": 1795400000,
+         "to": 1795403600
+        }
+       }
+      ],
+      "independent_sources": 2,
+      "readers": 2,
+      "independent_origins": 2,
+      "reasons": []
+     },
+     "budget_unit": {
+      "unit": "unstated",
+      "readings": {
+       "minor": "200000",
+       "major": "20000000"
+      },
+      "readings_agree": true
+     },
+     "strict_completeness": {
+      "completeness_basis": "statements",
+      "mode": "strict",
+      "profile": "amep-ap2-completeness/1",
+      "sources": [
+       {
+        "grade": "verified",
+        "operator": "observer-a.example",
+        "key": "eGEU0kq3ZvDrPiisH7IikI3ONUR_GKFuE7E6yQ1_-3o",
+        "iss": "statements.observer.example",
+        "node": "node1",
+        "origin": "rpc.upstream-1.example",
+        "account": "eip155:84532:0x6666666666666666666666666666666666666666",
+        "asset": "eip155:84532/erc20:0x5555555555555555555555555555555555555555",
+        "window": {
+         "from": 1795400000,
+         "to": 1795403600
+        }
+       },
+       {
+        "grade": "verified",
+        "operator": "observer-b.example",
+        "key": "vk0S2VRLCQMZ0leGfvCIrI6NzrFh9ii1KqAmRMwlEDA",
+        "iss": "statements.observer-b.example",
+        "node": "node2",
+        "origin": "rpc.upstream-2.example",
+        "account": "eip155:84532:0x6666666666666666666666666666666666666666",
+        "asset": "eip155:84532/erc20:0x5555555555555555555555555555555555555555",
+        "window": {
+         "from": 1795400000,
+         "to": 1795403600
+        }
+       }
+      ],
+      "independent_sources": 2,
+      "readers": 2,
+      "independent_origins": 2,
+      "reasons": []
+     },
+     "verdict": {
+      "outcome": "preserved",
+      "invariant": "-"
+     }
+    },
+    "or-one-origin-unstated": {
+     "ap2_checks_failed": [],
+     "mapping_problems": [],
+     "payments": [
+      {
+       "payment": 1,
+       "transaction_id": "txn-1",
+       "outcome": "preserved",
+       "invariant": "-",
+       "blame": null,
+       "gaps": [],
+       "strict": {
+        "outcome": "preserved",
+        "invariant": "-",
+        "blame": null,
+        "gaps": []
+       }
+      },
+      {
+       "payment": 2,
+       "transaction_id": "txn-2",
+       "outcome": "preserved",
+       "invariant": "-",
+       "blame": null,
+       "gaps": [],
+       "strict": {
+        "outcome": "preserved",
+        "invariant": "-",
+        "blame": null,
+        "gaps": []
+       }
+      },
+      {
+       "payment": 3,
+       "transaction_id": "txn-3",
+       "outcome": "preserved",
+       "invariant": "-",
+       "blame": null,
+       "gaps": [],
+       "strict": {
+        "outcome": "preserved",
+        "invariant": "-",
+        "blame": null,
+        "gaps": []
+       }
+      }
+     ],
+     "completeness": {
+      "completeness_basis": "statements",
+      "mode": "default",
+      "profile": "amep-ap2-completeness/1",
+      "sources": [
+       {
+        "grade": "verified",
+        "operator": "observer-a.example",
+        "key": "eGEU0kq3ZvDrPiisH7IikI3ONUR_GKFuE7E6yQ1_-3o",
+        "iss": "statements.observer.example",
+        "node": "node1",
+        "origin": "rpc.upstream-1.example",
+        "account": "eip155:84532:0x6666666666666666666666666666666666666666",
+        "asset": "eip155:84532/erc20:0x5555555555555555555555555555555555555555",
+        "window": {
+         "from": 1795400000,
+         "to": 1795403600
+        }
+       },
+       {
+        "grade": "verified",
+        "operator": "observer-b.example",
+        "key": "vk0S2VRLCQMZ0leGfvCIrI6NzrFh9ii1KqAmRMwlEDA",
+        "iss": "statements.observer-b.example",
+        "node": "node2",
+        "origin": null,
+        "account": "eip155:84532:0x6666666666666666666666666666666666666666",
+        "asset": "eip155:84532/erc20:0x5555555555555555555555555555555555555555",
+        "window": {
+         "from": 1795400000,
+         "to": 1795403600
+        }
+       }
+      ],
+      "independent_sources": 2,
+      "readers": 2,
+      "independent_origins": 2,
+      "origin_unstated": true,
+      "reasons": []
+     },
+     "budget_unit": {
+      "unit": "unstated",
+      "readings": {
+       "minor": "200000",
+       "major": "20000000"
+      },
+      "readings_agree": true
+     },
+     "strict_completeness": {
+      "completeness_basis": "statements",
+      "mode": "strict",
+      "profile": "amep-ap2-completeness/1",
+      "sources": [
+       {
+        "grade": "verified",
+        "operator": "observer-a.example",
+        "key": "eGEU0kq3ZvDrPiisH7IikI3ONUR_GKFuE7E6yQ1_-3o",
+        "iss": "statements.observer.example",
+        "node": "node1",
+        "origin": "rpc.upstream-1.example",
+        "account": "eip155:84532:0x6666666666666666666666666666666666666666",
+        "asset": "eip155:84532/erc20:0x5555555555555555555555555555555555555555",
+        "window": {
+         "from": 1795400000,
+         "to": 1795403600
+        }
+       },
+       {
+        "grade": "verified",
+        "operator": "observer-b.example",
+        "key": "vk0S2VRLCQMZ0leGfvCIrI6NzrFh9ii1KqAmRMwlEDA",
+        "iss": "statements.observer-b.example",
+        "node": "node2",
+        "origin": null,
+        "account": "eip155:84532:0x6666666666666666666666666666666666666666",
+        "asset": "eip155:84532/erc20:0x5555555555555555555555555555555555555555",
+        "window": {
+         "from": 1795400000,
+         "to": 1795403600
+        }
+       }
+      ],
+      "independent_sources": 2,
+      "readers": 2,
+      "independent_origins": 2,
+      "origin_unstated": true,
+      "reasons": []
+     },
+     "verdict": {
+      "outcome": "preserved",
+      "invariant": "-"
      }
     }
    }

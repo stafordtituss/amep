@@ -364,8 +364,8 @@ export function compareReference() {
 }
 
 // ---- Completeness of the payments shown (AP2 #424) ----
-// Roberto Locatelli's row (agent-payment-chain v0.24.0, tests/fixtures_spend, Apache-2.0; his comment of 28 December,
-// read as data, nothing of his run): three payments under one open mandate on Base Sepolia, 0.09 + 0.08 + 0.03 of a
+// Roberto Locatelli's row (agent-payment-chain, tests/fixtures_spend, Apache-2.0; his comment of 28 December, posted
+// with v0.24.0, read as data, nothing of his run; cite v0.26.1, as earlier versions carry GHSA-27fc-4g58-pv42): three payments under one open mandate on Base Sepolia, 0.09 + 0.08 + 0.03 of a
 // test token, budget max 20 with no unit stated, and the payer account's movements over the mandate's life as the
 // record that the payments shown are all of them. SYNTHETIC here: the token, the accounts, the transactions and the
 // statements are made up, signed with test keys; his files carry no AP2 receipt, and these do. VoiceScapee's pins on
@@ -389,8 +389,8 @@ const sepTx = (n, amount, to = SEP_ACCT.merchant) => ({ network: SEP, tx_hash: `
 const sepObservation = (tx, n) => jws({ alg: "ES256", typ: "JWT" }, { iss: "chain-reader.example", iat: T0 + 60 * n + 10, ...tx, asset: TOKEN,
   observed_source: "the settlement transaction's token Transfer logs" }, READER.priv);
 const movement = (tx, n, amount, to = SEP_ACCT.merchant) => ({ tx: tx.tx_hash, to: `${SEP}:${to}`, amount: String(amount), t: T0 + 60 * n + 10 });
-const statement = (key, movements, { node = "node1", asset = TOKEN, window = { from: T0, to: T0 + 3600 }, iss = "statements.observer.example" } = {}) =>
-  jws({ alg: "ES256", typ: "JWT" }, { iss, iat: T0 + 3700, node, account: `${SEP}:${SEP_ACCT.payer}`, asset, window, movements }, key.priv);
+const statement = (key, movements, { node = "node1", asset = TOKEN, window = { from: T0, to: T0 + 3600 }, iss = "statements.observer.example", origin } = {}) =>
+  jws({ alg: "ES256", typ: "JWT" }, { iss, iat: T0 + 3700, node, ...(origin !== undefined ? { origin } : {}), account: `${SEP}:${SEP_ACCT.payer}`, asset, window, movements }, key.priv);
 /** Three payments under one open mandate; `show` the ones the bundle holds, `card` those settled off the account, and
  *  `statements(all)` the statements, from every movement the account made ([[tx, n, amount], ...]). */
 function sepBundle({ amounts = [90000, 80000, 30000], show = [1, 2, 3], card = [], instrument = true, statements = null } = {}) {
@@ -410,6 +410,33 @@ function sepBundle({ amounts = [90000, 80000, 30000], show = [1, 2, 3], card = [
 }
 const AB = ms => [statement(STMT_A, ms, { node: "node1" }), statement(STMT_B, ms, { node: "node2", iss: "statements.observer-b.example" })];
 const without = (ms, n) => ms.filter((_, i) => i !== n - 1);
+// Movement identity (AP2 #424, 30 December). holistis (Abdellah Ouadoudi): one transaction can hold two equal
+// transfers, so a movement is (tx, index), the index being the transfer's log index. suirindo (Tomohiro Iida): two
+// entries of one amount can be A+A, A+B or B+B. SYNTHETIC: payments of 0.07 of the test token, transactions made up,
+// each Transfer log carrying its logIndex.
+const ixTx = (label, amounts) => ({ network: SEP, tx_hash: `0x${createHash("sha256").update(`amep synthetic completeness transaction ${label}`).digest("hex")}`,
+  logs: amounts.map((a, i) => ({ address: TOKEN_ADDR, topics: ["0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef", word(SEP_ACCT.payer), word(SEP_ACCT.merchant)],
+    data: `0x${BigInt(a).toString(16).padStart(64, "0")}`, logIndex: i })) });
+const IX_A = 70000;
+const ixMove = (tx, n, index) => ({ tx: tx.tx_hash, ...(index === undefined ? {} : { index }), to: `${SEP}:${SEP_ACCT.merchant}`, amount: String(IX_A), t: T0 + 60 * n + 10 });
+/** Payments of 0.07 under one open mandate: `shown` [[n, tx, index, receipts = 1], ...] (index undefined: the receipt
+ *  gives none; two receipts: one payment shown twice), and the movements two independent statements list. */
+function ixBundle(shown, moves) {
+  const o = openSep();
+  const out = { chains: [], receipts: [], settlements: [] };
+  const txs = new Set();
+  for (const [n, tx, index, times = 1] of shown) {
+    const c = closedMandate(o, n, { amount: IX_A, payee: MERCHANT_SEP, currency: TOKEN, decimals: 6 });
+    for (let k = 0; k < times; k++) {
+      out.chains.push(c);
+      out.receipts.push(receiptWith(c, n + 10 * k, { settlement_ref: { network: SEP, id: tx.tx_hash, payer: `${SEP}:${SEP_ACCT.payer}`, ...(index === undefined ? {} : { index }) } }));
+    }
+    if (!txs.has(tx.tx_hash)) { txs.add(tx.tx_hash); out.settlements.push(sepObservation(tx, n)); }
+  }
+  out.account_statements = AB(moves);
+  return out;
+}
+const IX_AB = ixTx("a and b", [IX_A, IX_A]), IX_TA = ixTx("a", [IX_A]), IX_TB = ixTx("b", [IX_A]), IX_TC = ixTx("c", [IX_A]);
 const COMPLETENESS_SCENARIOS = [
   ["rl-all-shown", "Roberto Locatelli: all three payments shown (0.09 + 0.08 + 0.03); two independent statements list the same three", () => sepBundle({ statements: AB })],
   ["rl-second-left-out", "Roberto Locatelli: the second payment left out of the bundle; the statements list all three", () => sepBundle({ show: [1, 3], statements: AB })],
@@ -430,6 +457,27 @@ const COMPLETENESS_SCENARIOS = [
   ["cs-processor-signed", "One statement, signed by the processor's key", () => sepBundle({ statements: ms => [statement(PROCESSOR, ms)] })],
   ["cs-agent-signed", "One statement, signed by the agent's key", () => sepBundle({ statements: ms => [statement(AGENT, ms)] })],
   ["cs-unit-readings-disagree", "0.09 + 0.08 + 0.08 against budget max 20, no unit: over it as hundredths (0.20), within it as whole tokens (20.00)", () => sepBundle({ amounts: [90000, 80000, 80000], statements: AB })],
+  ["ix-a-and-b-one-tx", "suirindo's A+B: two payments of 0.07 settled in one transaction, transfers 0 and 1, both shown; the statements list both by index",
+    () => ixBundle([[1, IX_AB, 0], [2, IX_AB, 1]], [ixMove(IX_AB, 1, 0), ixMove(IX_AB, 2, 1)])],
+  ["ix-a-shown-tx-moved-twice", "holistis: only A shown, and its transaction moved 0.07 twice; the statements list transfers 0 and 1",
+    () => ixBundle([[1, IX_AB, 0]], [ixMove(IX_AB, 1, 0), ixMove(IX_AB, 2, 1)])],
+  ["ix-a-shown-twice", "suirindo's A+A: A shown twice (one closed mandate, two receipts citing one transfer); the statements list A and B",
+    () => ixBundle([[1, IX_TA, 0, 2]], [ixMove(IX_TA, 1, 0), ixMove(IX_TB, 2, 0)])],
+  ["ix-a-shown-history-b-c", "suirindo's B+B: A shown; the statements list two other payments of 0.07, B and C, and not A",
+    () => ixBundle([[1, IX_TA, 0]], [ixMove(IX_TB, 2, 0), ixMove(IX_TC, 3, 0)])],
+  ["ix-same-index-twice", "A and B in one transaction, both shown; the statements list transfer 0 twice",
+    () => ixBundle([[1, IX_AB, 0], [2, IX_AB, 1]], [ixMove(IX_AB, 1, 0), ixMove(IX_AB, 2, 1), ixMove(IX_AB, 1, 0)])],
+  ["ix-same-tx-no-index", "A and B in one transaction, both shown; the statements list two movements of it, neither with its index",
+    () => ixBundle([[1, IX_AB, 0], [2, IX_AB, 1]], [ixMove(IX_AB, 1), ixMove(IX_AB, 2)])],
+  ["ix-receipts-no-index", "A and B in one transaction, both shown, their receipts citing it without an index; the statements list transfers 0 and 1",
+    () => ixBundle([[1, IX_AB], [2, IX_AB]], [ixMove(IX_AB, 1, 0), ixMove(IX_AB, 2, 1)])],
+  // Independence by origin (suirindo, AP2 #402): the upstream source each statement read the chain from, signed
+  ["or-two-operators-one-origin", "suirindo: two operators' statements, both read from one upstream node",
+    () => sepBundle({ statements: ms => [statement(STMT_A, ms, { node: "node1", origin: "rpc.upstream-1.example" }), statement(STMT_B, ms, { node: "node2", iss: "statements.observer-b.example", origin: "rpc.upstream-1.example" })] })],
+  ["or-two-operators-two-origins", "Two operators' statements, read from two upstream nodes",
+    () => sepBundle({ statements: ms => [statement(STMT_A, ms, { node: "node1", origin: "rpc.upstream-1.example" }), statement(STMT_B, ms, { node: "node2", iss: "statements.observer-b.example", origin: "rpc.upstream-2.example" })] })],
+  ["or-one-origin-unstated", "Two operators' statements; one states its upstream node, the other doesn't",
+    () => sepBundle({ statements: ms => [statement(STMT_A, ms, { node: "node1", origin: "rpc.upstream-1.example" }), statement(STMT_B, ms, { node: "node2", iss: "statements.observer-b.example" })] })],
 ];
 export function completenessFixtures() {
   const path = join(FIX, "completeness-bundles.json");
