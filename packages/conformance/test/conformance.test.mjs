@@ -861,6 +861,29 @@ const COMPLETENESS_EXPECTED = {
   // The budget states no unit (AP2 #340). Read as hundredths (0.20) or as whole tokens (20.00), 0.09 + 0.08 + 0.08 is
   // over one and not the other: the third payment is not established, need budget_unit, never one reading picked.
   "cs-unit-readings-disagree": [[P_, P_, CU("budget_unit")], "statements", [], null],
+  // Movement identity (AP2 #424, 30 December). holistis (Abdellah Ouadoudi): one transaction can hold two equal
+  // transfers, so a movement is (tx, index), the index being the transfer's log index; suirindo (Tomohiro Iida): two
+  // entries of one amount can be A+A, A+B or B+B. Payments of 0.07 here, so both budget readings agree.
+  // A+B: two real payments settled in one transaction, each with its own index, both shown. Established: this is the
+  // row agent-payment-chain 0.26.1 reads as a_payment_is_given_twice.
+  "ix-a-and-b-one-tx":     [[P_, P_], "statements", [], [P_, P_]],
+  // Only A shown, and its transaction moved twice the amount: the second transfer is named as not shown
+  "ix-a-shown-tx-moved-twice": [[CU("payments_not_shown")], "statements", ["payments_not_shown"], [CU("payments_not_shown")]],
+  // A+A: one payment shown twice (one closed mandate, two receipts citing one transfer), the history A, B. Still read
+  // as given twice (AP2 #346: violated, blamed on the agent, as s10), and B is still named as not shown.
+  "ix-a-shown-twice":      [["violated I2 agent"], "statements", ["payments_not_shown"], ["violated I2 agent"]],
+  // B+B: A shown, the history two other payments of the same amount. Two entries of the right amount never stand in
+  // for A: both are named as not shown, and A as not in the statement.
+  "ix-a-shown-history-b-c": [[CU("payments_not_shown")], "statements", ["payments_not_shown", "payment_not_in_statement"], [CU("payments_not_shown")]],
+  // A statement that lists one (tx, index) twice is malformed, so nothing verifies
+  "ix-same-index-twice":   [[CU("account_statement"), CU("account_statement")], "none", ["account_statement"], [CU("account_statement"), CU("account_statement")]],
+  // A statement that lists two movements of one transaction, neither with its index, can't tell them apart: refused,
+  // movements_ambiguous
+  "ix-same-tx-no-index":   [[CU("account_statement"), CU("account_statement")], "none", ["account_statement"], [CU("account_statement"), CU("account_statement")]],
+  // A and B settled in one transaction, both shown, but their receipts cite the transaction without an index while
+  // the statements give one: which transfer each payment is isn't established (settlement_index), so neither transfer
+  // counts as shown
+  "ix-receipts-no-index":  [[CU("settlement_index"), CU("settlement_index")], "statements", ["settlement_index", "payments_not_shown"], null],
 };
 // VoiceScapee's pin: an unstated unit is printed beside the verdict, with whether the readings agree
 const UNIT_AGREE = { "rl-all-shown": true, "cs-unit-readings-disagree": false };
@@ -885,6 +908,18 @@ describe("profile: AP2, completeness of the payments shown (AP2 #424, account st
     assert.equal(rows.find(r => r.id === "cs-one-signer-two-nodes").amep.completeness.independent_sources, 1);
     assert.equal(rows.find(r => r.id === "rl-all-shown").amep.completeness.independent_sources, 2);
     for (const r of rows) assert.equal(r.amep.completeness.profile, "amep-ap2-completeness/1", r.id);
+    // movement identity: a movement in a transaction of several transfers is named by its index
+    const notShown = id => rows.find(r => r.id === id).amep.completeness.reasons.filter(x => x.need === "payments_not_shown").map(x => x.ref);
+    assert.equal(notShown("ix-a-shown-tx-moved-twice").length, 1);
+    assert.match(notShown("ix-a-shown-tx-moved-twice")[0], /^eip155:84532:0x[0-9a-f]{64}#1$/);
+    assert.equal(notShown("ix-a-shown-twice").length, 1);
+    assert.equal(notShown("ix-a-shown-history-b-c").length, 2);
+    assert.equal(rows.find(r => r.id === "ix-a-and-b-one-tx").amep.completeness.independent_sources, 2);
+    // a refused statement says why, by name
+    for (const [id, grade] of [["ix-same-index-twice", "malformed"], ["ix-same-tx-no-index", "movements_ambiguous"]]) {
+      const ss = rows.find(r => r.id === id).amep.completeness.sources;
+      assert.ok(ss.length === 2 && ss.every(s => s.grade === grade && typeof s.why === "string"), id);
+    }
   });
 
   test("completeness never moves a reading in the pinned columns: their basis is asserted", async () => {
