@@ -175,6 +175,7 @@ schemas["delegation"] = obj("delegation", "Delegation (spec 5.5). Signed by a ke
     "gate": {"description": "This grant is exercised only through a gate (spec 5.13.2, v0.3.24).", "type": "object", "additionalProperties": False,
              "required": ["required"], "properties": {"required": {"type": "boolean"}, "policy_digest": {"type": "string"}}},
     "parent_digest": {"description": "Digest of the exact parent grant (spec 12.4.1, v0.3.22): a citation that it existed.", "type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "effective_digest": {"description": "Digest of the effective claims this delegation received, the meet from the root down to its parent (spec 5.5, 7.3, v0.3.62).", "type": "string", "pattern": "^[0-9a-f]{64}$"},
     "closure": {"description": "Calls under this grant need an effect closure to be preserved (spec 5.16, v0.3.26).", "type": "object",
                 "additionalProperties": False, "required": ["required"], "properties": {"required": {"type": "boolean"},
                 "window": {"description": "The closure must also be sealed in a segment of its observer's egress log (spec 5.16.1, v0.3.27).", "type": "boolean"}}},

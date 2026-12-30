@@ -2630,6 +2630,15 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
       for (let i = 1; i < chain.length; i++)
         check(Object.hasOwn(chain[i], "parent_digest") && chain[i].parent_digest !== digest(chain[i - 1]), "unresolved", "I7",
           `${chain[i].id}: parent_digest does not match ${chain[i - 1].id}`, { need: "parent_digest", ref: chain[i].id });
+      // spec 5.5 (v0.3.62): a delegation's effective_digest commits to the effective claims it received, the meet folded from
+      // the root down to its parent (spec 7.3), so a receiver holding those claims can check the hop in one step. From
+      // flying-coyote's materialized parent-authority check on CoSAI WS4 #410. After the I1 checks, as parent_digest.
+      let eff = chain[0].claims;
+      for (let i = 1; i < chain.length; i++) {
+        check(Object.hasOwn(chain[i], "effective_digest") && chain[i].effective_digest !== digest(eff), "unresolved", "I7",
+          `${chain[i].id}: effective_digest does not match the effective claims of ${chain[i - 1].id}`, { need: "effective_digest", ref: chain[i].id });
+        eff = meet(chain[i].claims, eff, true);
+      }
     }
     if (v03) {
       // spec 5.5 (v0.3.13), X16: authority issued to one agent is exercised by that agent. Where the node the call cites names

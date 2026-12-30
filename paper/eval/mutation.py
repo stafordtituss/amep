@@ -12,8 +12,12 @@ invariant, and the blamed party where the vector pins one) differs from the expe
           writes, found automatically (spec 10.7). Killed by a sequence (vectors/sequences) whose verdicts, or whose
           state_after members, then differ. The full `state` pin of each step is left out, so that every member needs a
           sequence whose outcome turns on it, not only a recorded value. From Kai Karlstrom's #263.
+  ROOT    (v0.3.62) check attenuation (I1) against the root mandate only, not against each hop's own parent: one mutant
+          for the whole claim set, one per member of spec 7.1 (and audiences and grants, spec 5.3), and one for the
+          limits. Killed by the re-acquisition vectors, in which a hop takes back what an earlier hop gave up while
+          staying within the root (CoSAI WS4 #410).
 
-Run from the repository root:  python3 paper/eval/mutation.py [--json out.json] [--check] [--only STATE]
+Run from the repository root:  python3 paper/eval/mutation.py [--json out.json] [--check] [--only STATE|ROOT|...]
 """
 from __future__ import annotations
 
@@ -122,6 +126,27 @@ def mutants(src):
             yield ("VERDICT", i, "fail-open", l.replace("if cond:", 'if cond and outcome != "unresolved":'))
         if 'for o in ("violated", "unresolved"):' in l:
             yield ("VERDICT", i, "precedence", l.replace('("violated", "unresolved")', '("unresolved", "violated")'))
+    # ROOT (v0.3.62): a hop compared with the root mandate instead of its own parent, for the whole claim set, for one
+    # member of it at a time (the parent's member replaced by the root's, or dropped where the root has none), and for the
+    # limits. A one-hop chain can't tell the two apart. Before v0.3.62 only three multi-hop vectors killed any of these
+    # (whole claims, resources, depth); the other twelve survived (flying-coyote and giskard09,
+    # cosai-oasis/ws4-secure-design-agentic-systems#410; Daniel Carredano, danielcarredano/ADAE#104).
+    for i, l in enumerate(lines, 1):
+        if not (in_fn(i, "_evaluate_invocation") and re.search(r'narrower\(c\["claims"\], p\["claims"\]', l)):
+            continue
+        if "limits_narrower" in l:
+            yield ("ROOT", i, "I1 limits against the root only", l.replace('p["claims"]', 'chain[0]["claims"]', 1))
+            continue
+        yield ("ROOT", i, "I1 claims against the root only", l.replace('p["claims"]', 'chain[0]["claims"]', 1))
+        for m in ROOT_MEMBERS:
+            parent = (f'{{**{{k: v for k, v in p["claims"].items() if k != "{m}"}}, '
+                      f'**{{k: v for k, v in chain[0]["claims"].items() if k == "{m}"}}}}')
+            yield ("ROOT", i, f"I1 {m} against the root only", l.replace('p["claims"]', parent, 1))
+
+
+# the members of a claim set that ⊑ compares (spec 7.1, and audiences and grants, spec 5.3), one ROOT mutant each
+ROOT_MEMBERS = ("actions", "resources", "grants", "data", "ceiling", "exp", "nbf", "purpose", "deny_actions",
+                "deny_resources", "audiences", "budget", "depth")
 
 
 def run_sequences(mod, doc):
@@ -184,7 +209,7 @@ def main():
     lines = src.splitlines(keepends=True)
     results = []
     only = sys.argv[sys.argv.index("--only") + 1] if "--only" in sys.argv else None   # e.g. --only STATE, the CI step
-    for n, (op, ln, label, new) in enumerate(mutants(src) if only in (None, "CHECK", "RULE", "BOUND", "VERDICT") else []):
+    for n, (op, ln, label, new) in enumerate(mutants(src) if only in (None, "CHECK", "RULE", "BOUND", "VERDICT", "ROOT") else []):
         if only is not None and op != only:
             continue
         mut = "".join(lines[:ln - 1] + [new] + lines[ln:])

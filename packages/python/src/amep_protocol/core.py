@@ -4080,6 +4080,14 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
         for p, c in zip(chain, chain[1:]):
             _check("parent_digest" in c and c["parent_digest"] != digest(p), "unresolved", "I7",
                    f"{c['id']}: parent_digest does not match {p['id']}", need="parent_digest", ref=c["id"])
+        # spec 5.5 (v0.3.62): a delegation's effective_digest commits to the effective claims it received, the meet folded
+        # from the root down to its parent (spec 7.3), so a receiver holding those claims can check the hop in one step. From
+        # flying-coyote's materialized parent-authority check on CoSAI WS4 #410. After the I1 checks, as parent_digest.
+        eff = chain[0]["claims"]
+        for p, c in zip(chain, chain[1:]):
+            _check("effective_digest" in c and c["effective_digest"] != digest(eff), "unresolved", "I7",
+                   f"{c['id']}: effective_digest does not match the effective claims of {p['id']}", need="effective_digest", ref=c["id"])
+            eff = meet(c["claims"], eff, True)
     if ctx["v03"]:
         # spec 5.5 (v0.3.13), X16: authority issued to one agent is exercised by that agent. Where the node the call cites
         # names its holder and the call names its actor, they must be the same.

@@ -4870,12 +4870,15 @@ def reacquisition(I, H, O, add):
     of the claim set (spec 7.1, and audiences and grants from 5.3), and hop 2 takes it back while staying within the root.
     I1 is checked for each consecutive pair, so each is violated (I1), blamed on the delegator. One positive control: the
     same chain, with hop 2 within hop 1."""
+    from amep_protocol.core import meet
     EUR = "iso4217:EUR"
     BASE = {"actions": ["payment:create", "payment:read"], "resources": ["payee:*"], "data": ["invoice->bank"],
             "ceiling": "financial", "exp": 100}
 
-    def chain(p, root=None, hop1=None, hop2=None, call="payment:create", audience=None):
-        """root -> d-1 -> d-2, each a dict of members changed from BASE (None drops the member), and a call through d-2."""
+    def chain(p, root=None, hop1=None, hop2=None, call="payment:create", audience=None, eff=None):
+        """root -> d-1 -> d-2, each a dict of members changed from BASE (None drops the member), and a call through d-2.
+        eff: hop id -> its effective_digest (spec 5.5, v0.3.62): "honest" (the meet from the root down to its parent),
+        "root" (the root's claims, as a root-only issuer would commit to), or a digest as given."""
         def claims(depth, delta):
             c = {**BASE, "depth": depth}
             for k, v in (delta or {}).items():
@@ -4887,8 +4890,15 @@ def reacquisition(I, H, O, add):
         p.clear()
         p["amep_version"] = "0.3"
         p["mandates"] = [I.sign({"id": "m-1", "kind": "mandate", "principal": "user:alice", "claims": claims(3, root)}, v=2)]
-        p["delegations"] = [I.sign({"id": "d-1", "kind": "delegation", "parent": "m-1", "claims": claims(2, hop1)}, v=2),
-                            I.sign({"id": "d-2", "kind": "delegation", "parent": "d-1", "claims": claims(1, hop2)}, v=2)]
+        m, d1 = claims(3, root), claims(2, hop1)
+        d = [{"id": "d-1", "kind": "delegation", "parent": "m-1", "claims": d1},
+             {"id": "d-2", "kind": "delegation", "parent": "d-1", "claims": claims(1, hop2)}]
+        honest = {"d-1": m, "d-2": meet(d1, m, True)}
+        for n in d:
+            e = (eff or {}).get(n["id"])
+            if e is not None:
+                n["effective_digest"] = digest(honest[n["id"]]) if e == "honest" else digest(m) if e == "root" else e
+        p["delegations"] = [I.sign(n, v=2) for n in d]
         p["interpretations"] = [H.sign({"id": "a-1", "kind": "interpretation", "source": "curated", "adapter": "bank_api", "version": "v3"}, v=2)]
         effect = "financial" if call == "payment:create" else "read"
         inv = H.sign({"id": "i-1", "kind": "invocation", "authority_ref": "d-2", "interpretation_ref": "a-1", "actor": "agent:payments-assistant",
@@ -4946,6 +4956,28 @@ def reacquisition(I, H, O, add):
     case("re-acquisition: hop 2 takes back a grant hop 1 gave up", V1,
          root={"actions": None, "resources": None, "grants": G}, hop1={"actions": None, "resources": None, "grants": G[:1]},
          hop2={"actions": None, "resources": None, "grants": G})
+
+    # A delegation's effective_digest (spec 5.5, v0.3.62): the digest of the effective claims it received, the meet folded
+    # from the root down to its parent (spec 7.3). A receiver that holds those claims checks the hop against them in one
+    # step, without walking the chain; the verifier recomputes the meet. From flying-coyote's materialized parent-authority
+    # check on CoSAI #410 (Pattern 6, "carry the parent's remaining scope on each hop").
+    narrow = {"actions": ["payment:read"]}
+    case("effective digest: each hop commits to the effective claims it received", ("preserved", "-"),
+         hop1=narrow, hop2=narrow, call="payment:read", eff={"d-1": "honest", "d-2": "honest"})
+    case("effective digest: on the first hop only, absent on the second", ("preserved", "-"),
+         hop1=narrow, hop2=narrow, call="payment:read", eff={"d-1": "honest"})
+    add("effective digest: hop 2 commits to the root's claims, not what hop 1 left it", ("unresolved", "I7"),
+        lambda p, *a: chain(p, hop1=narrow, hop2=narrow, call="payment:read", eff={"d-1": "honest", "d-2": "root"}),
+        facts={"gaps": [{"need": "effective_digest", "ref": "d-2"}]})
+    add("effective digest: a digest that matches nothing", ("unresolved", "I7"),
+        lambda p, *a: chain(p, hop1=narrow, hop2=narrow, call="payment:read", eff={"d-1": "0" * 64}),
+        facts={"gaps": [{"need": "effective_digest", "ref": "d-1"}]})
+    # an honest commitment doesn't make a widening hop narrower: I1 is checked first, and decides
+    case("effective digest: hop 2 takes back an action, its effective digest honest", V1,
+         hop1=narrow, eff={"d-1": "honest", "d-2": "honest"})
+    # and a wrong commitment doesn't hide a widening either
+    case("effective digest: hop 2 takes back an action, and commits to the root's claims", V1,
+         hop1=narrow, eff={"d-1": "honest", "d-2": "root"})
 
 
 def status_freshness(I, H, O, keys, add):

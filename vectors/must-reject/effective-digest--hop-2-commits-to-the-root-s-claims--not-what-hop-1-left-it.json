@@ -1,0 +1,157 @@
+{
+ "name": "effective digest: hop 2 commits to the root's claims, not what hop 1 left it",
+ "expect": {
+  "outcome": "unresolved",
+  "invariant": "I7",
+  "gaps": [
+   {
+    "need": "effective_digest",
+    "ref": "d-2"
+   }
+  ]
+ },
+ "packet": {
+  "amep_version": "0.3",
+  "mandates": [
+   {
+    "id": "m-1",
+    "kind": "mandate",
+    "principal": "user:alice",
+    "claims": {
+     "actions": [
+      "payment:create",
+      "payment:read"
+     ],
+     "resources": [
+      "payee:*"
+     ],
+     "data": [
+      "invoice->bank"
+     ],
+     "ceiling": "financial",
+     "exp": 100,
+     "depth": 3
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "4fbb9e173e02223d332ed6287329f2b5fcaf8522e52151474ccd707b915459cc2af8f908c0a8c41ec34a3e7897044007f761e49babed47295984abbfa9e3b10f"
+    }
+   }
+  ],
+  "delegations": [
+   {
+    "id": "d-1",
+    "kind": "delegation",
+    "parent": "m-1",
+    "claims": {
+     "actions": [
+      "payment:read"
+     ],
+     "resources": [
+      "payee:*"
+     ],
+     "data": [
+      "invoice->bank"
+     ],
+     "ceiling": "financial",
+     "exp": 100,
+     "depth": 2
+    },
+    "effective_digest": "f90b36722864ddba8b514c6e446fd71d5714825660889dc448ea4b4fdbccd69d",
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "9efcbb6a29759f4914ecb48f96532f8459be362a985e360018980b6ffccab4a0ecd140878dc4680d803af2bd2c15b52dec5007e900d9f26979a162b5366a5203"
+    }
+   },
+   {
+    "id": "d-2",
+    "kind": "delegation",
+    "parent": "d-1",
+    "claims": {
+     "actions": [
+      "payment:read"
+     ],
+     "resources": [
+      "payee:*"
+     ],
+     "data": [
+      "invoice->bank"
+     ],
+     "ceiling": "financial",
+     "exp": 100,
+     "depth": 1
+    },
+    "effective_digest": "f90b36722864ddba8b514c6e446fd71d5714825660889dc448ea4b4fdbccd69d",
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "04be2643a4f628c065322fe53d1dff564219bd178f1dfdc687085328290a1eb45fc1cbe75090679c22215818821f7d27e6f188f8d0de80c77ce369deefc2d908"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "bank_api",
+    "version": "v3",
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "5ef3ab9b00c0c17c6be94a9e2b23ec77097f763f0846dbf0939e36bfc7725c93a6392b0ee8ecc9c67d090be777cbba8877cfc4cdba4ad45cf00edd7e8686390b"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "d-2",
+    "interpretation_ref": "a-1",
+    "actor": "agent:payments-assistant",
+    "t": 10,
+    "declared": {
+     "action": "payment:read",
+     "resource": "payee:city-utility",
+     "effect": "read"
+    },
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "eb4e6944a0f60213ade89e3b6c5f16120f46c6c042a4b5f1a4616ffeecf35a3b7cda4570f9102d063ee3db093762516b4b468a9c91d871dd04b53ce6a8cf0a07"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-1",
+    "kind": "effect",
+    "invocation": "i-1",
+    "observed_by": "service:bank.example",
+    "assurance": "L3",
+    "executed": {
+     "action": "payment:read",
+     "resource": "payee:city-utility",
+     "effect": "read",
+     "released": [],
+     "t": 11
+    },
+    "invocation_digest": "c41660cbc0d50df851164dab03b4263c2d42999ab4078b9619999a725d37ecbe",
+    "proof": {
+     "kid": "observer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "175a48af1f6368d32128787373ab4a8ab04d4b9d260b6bf9b8fdc79307b954d210a81a2b3d2cf6635899df6e21801b5113b9541c311a97ac5b740a109ef16301"
+    }
+   }
+  ]
+ }
+}
