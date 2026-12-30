@@ -1,0 +1,260 @@
+{
+ "amep_version": "0.3",
+ "mandates": [
+  {
+   "id": "m-1",
+   "kind": "mandate",
+   "principal": "org:acme",
+   "subject_agent": "agent:parent",
+   "claims": {
+    "actions": [
+     "payments.send"
+    ],
+    "resources": [
+     "payee:*"
+    ],
+    "ceiling": "financial",
+    "nbf": 1798588800,
+    "exp": 1798675200,
+    "depth": 1,
+    "limits": [
+     {
+      "unit": "iso4217:USD",
+      "per_period": "100.00",
+      "period": 86400
+     }
+    ]
+   },
+   "state": {
+    "stream": "ledger:parent"
+   },
+   "proof": {
+    "kid": "acme-treasury",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "3a13956eee2200ff3c78218beae7df5b79e9c3ba5d688f1fae28fe42daeb08a4211d920e0567197008cd346290f8a3f8612a8372cdc2004ea05492a85d4e7f0c"
+   }
+  }
+ ],
+ "delegations": [
+  {
+   "id": "d-A",
+   "kind": "delegation",
+   "parent": "m-1",
+   "delegate": "agent:A",
+   "claims": {
+    "actions": [
+     "payments.send"
+    ],
+    "resources": [
+     "payee:*"
+    ],
+    "ceiling": "financial",
+    "nbf": 1798588800,
+    "exp": 1798675200,
+    "depth": 0,
+    "limits": [
+     {
+      "unit": "iso4217:USD",
+      "per_period": "60.00",
+      "period": 86400
+     }
+    ]
+   },
+   "proof": {
+    "kid": "parent-gate",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "86f980c8ca5040a986294c8a6893eaea045fae326439d24945659a42b9e934f5f751d8dd6f1612c04ca5dcaba0660f7850d744187694fe3a6b7c0259ca138007"
+   }
+  },
+  {
+   "id": "d-B",
+   "kind": "delegation",
+   "parent": "m-1",
+   "delegate": "agent:B",
+   "claims": {
+    "actions": [
+     "payments.send"
+    ],
+    "resources": [
+     "payee:*"
+    ],
+    "ceiling": "financial",
+    "nbf": 1798588800,
+    "exp": 1798675200,
+    "depth": 0,
+    "limits": [
+     {
+      "unit": "iso4217:USD",
+      "per_period": "40.00",
+      "period": 86400
+     }
+    ]
+   },
+   "proof": {
+    "kid": "parent-gate",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "0d1037085091c0bec3746947b378ab3dd40607d70f262a138de6dd1cc1bb252ff7b47b39883286ac7aab73e4858d4f28d1ef0498f6d81d93db137fc7f70e7808"
+   }
+  }
+ ],
+ "interpretations": [
+  {
+   "id": "a-1",
+   "kind": "interpretation",
+   "source": "curated",
+   "adapter": "payments",
+   "version": "v1",
+   "proof": {
+    "kid": "parent-gate",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "71387b7860f31c99b99ceacc49f439d21ea568f05600e4d9e5ff2acf1c7af08ccc561edf2c62d0c231f7bb1ade4ed2758bb133b045310865989e6c1266cb1008"
+   }
+  }
+ ],
+ "invocations": [
+  {
+   "id": "i-a1",
+   "kind": "invocation",
+   "authority_ref": "d-A",
+   "interpretation_ref": "a-1",
+   "actor": "agent:A",
+   "t": 1798621200,
+   "declared": {
+    "action": "payments.send",
+    "resource": "payee:supplier",
+    "effect": "financial"
+   },
+   "proof": {
+    "kid": "parent-gate",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "2d6684d400587d48c6ac1aaa42680fb76657f5cd7e92d53787abbec09115a98e7d0301f2cf6d7e8321995ec94168e59547418c7c0ee2963462e5cc28782c5300"
+   }
+  },
+  {
+   "id": "i-b1",
+   "kind": "invocation",
+   "authority_ref": "d-B",
+   "interpretation_ref": "a-1",
+   "actor": "agent:B",
+   "t": 1798621800,
+   "declared": {
+    "action": "payments.send",
+    "resource": "payee:supplier",
+    "effect": "financial"
+   },
+   "proof": {
+    "kid": "parent-gate",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "414c7f85475db7c65cb77e14f2cc08eea4b15e64c5ed3ef711088fc2239191813d5db1baab1eb19098e4e152f603cdd25bd4816dca288d2064866d361bc76d0e"
+   }
+  }
+ ],
+ "effects": [
+  {
+   "id": "e-a1",
+   "kind": "effect",
+   "invocation": "i-a1",
+   "invocation_digest": "4307c8bb04d7dbc64a4a877b809bc0b6aea37d45e7b4b68d919f4612102e4162",
+   "observed_by": "service:bank",
+   "assurance": "L3",
+   "executed": {
+    "action": "payments.send",
+    "resource": "payee:supplier",
+    "effect": "financial",
+    "released": [],
+    "t": 1798621202,
+    "value": {
+     "amount": "50.00",
+     "unit": "iso4217:USD"
+    }
+   },
+   "proof": {
+    "kid": "bank-payments",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "8545c0bdb3f752f5e2b0be410665e0b098bc661d1991648e77ad0414bef8aff84a58a1e3a22dd9ef039728d8cad9619bd72da490f69634fd7bf36a8802627405"
+   }
+  },
+  {
+   "id": "e-b1",
+   "kind": "effect",
+   "invocation": "i-b1",
+   "invocation_digest": "c6342993f0f7d7f9c9fbc7f8348e3debd67af1a2b8e355bd724172a87ef82d83",
+   "observed_by": "service:bank",
+   "assurance": "L3",
+   "executed": {
+    "action": "payments.send",
+    "resource": "payee:supplier",
+    "effect": "financial",
+    "released": [],
+    "t": 1798621802,
+    "value": {
+     "amount": "30.00",
+     "unit": "iso4217:USD"
+    }
+   },
+   "proof": {
+    "kid": "bank-payments",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "d8951bcec8e8579f17567b97f0fe1467f592e2a067ea5ca47a47ebe012ca4e83bb0dbd1374f3619535115f07e3f842d550d800bfe20845a78d58b4724872ce06"
+   }
+  }
+ ],
+ "states": [
+  {
+   "id": "s-0",
+   "kind": "state",
+   "stream": "ledger:parent",
+   "seq": 0,
+   "state": {
+    "period_totals": {
+     "m-1|iso4217:USD|86400|0": "0",
+     "d-A|iso4217:USD|86400|0": "0",
+     "d-B|iso4217:USD|86400|0": "0"
+    }
+   },
+   "t": 1798588800,
+   "proof": {
+    "kid": "parent-gate",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "bb0fb881dd56098fae1ee406dfde3e3b1e7826070503517080193de8071c2226d0e3f1a1e884ec93e5395ad6d304b821c4bb2ca0b1d16204b00e1e6ccabf2900"
+   }
+  },
+  {
+   "id": "s-1",
+   "kind": "state",
+   "stream": "ledger:parent",
+   "seq": 1,
+   "prev": "971b110a7827887637ca283663032a1018a8634ec85bd5acc4c781a873fb8866",
+   "packet": "9cdb882ecffae6883e75a360e5a2f8f6ff0ad77a971c8abbe305a62bfb73e32c",
+   "state": {
+    "period_totals": {
+     "m-1|iso4217:USD|86400|0": "80",
+     "d-A|iso4217:USD|86400|0": "50",
+     "d-B|iso4217:USD|86400|0": "30"
+    },
+    "spent": {
+     "m-1": 120,
+     "d-A": 60,
+     "d-B": 60
+    },
+    "approvals_used": {}
+   },
+   "t": 1798621860,
+   "proof": {
+    "kid": "parent-gate",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "270f29629b95c00ad03088ae6adbaf8e7a10aeec15a4bbec3447a42320bdee52c58cee66ad690310f9877014ae9029be65946a6691e4ca27465c4e0a8b613405"
+   }
+  }
+ ]
+}

@@ -1,0 +1,39 @@
+{
+ "_note": "Christian Munoz's four shared-budget cases (cosai-oasis/ws4-secure-design-agentic-systems#400, 30 Dec 2026), with the readings Staford gave there. Per call (invocation id): [outcome, deciding invariant, needs of the gaps for unresolved results, blame for violated results]. pool_spent_after and a_spent_after are the totals of the parent's $100 window and of A's $60 window once the packet is counted. Case 4 is two packets in order. Written before the generator.",
+ "c1-valid-spending": {
+  "i-a1": ["preserved", "-", [], null],
+  "i-b1": ["preserved", "-", [], null],
+  "pool_spent_after": "80.00"
+ },
+ "c2a-parent-over-allocated": {
+  "i-a1": ["preserved", "-", [], null],
+  "i-b1": ["violated", "I2", [], "delegator"]
+ },
+ "c2b-agent-past-its-allocation": {
+  "i-a1": ["preserved", "-", [], null],
+  "i-b1": ["violated", "I2", [], "agent"]
+ },
+ "c3-missing-history": {
+  "i-a1": ["unresolved", "I7", ["consistent_state"], null],
+  "i-b1": ["unresolved", "I7", ["root_mandate"], null]
+ },
+ "c4-delayed-report/1-at-revocation": {
+  "i-a1": ["preserved", "-", [], null],
+  "i-a2": ["unresolved", "I7", ["receipt"], null]
+ },
+ "c4-delayed-report/2-b-spends-after-revocation": {
+  "i-b1": ["unresolved", "I7", ["held_outcome"], null]
+ },
+ "c4b-reconciled": {
+  "i-a1": ["preserved", "-", [], null],
+  "i-a2": ["preserved", "-", [], null],
+  "i-b1": ["preserved", "-", [], null],
+  "pool_spent_after": "100.00",
+  "a_spent_after": "35.00"
+ },
+ "c4c-late-spend-too-close-to-revocation": {
+  "i-a1": ["preserved", "-", [], null],
+  "i-a2": ["unresolved", "I6", ["ordering"], null],
+  "i-b1": ["preserved", "-", [], null]
+ }
+}
