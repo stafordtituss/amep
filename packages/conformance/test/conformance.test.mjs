@@ -901,8 +901,9 @@ const COMPLETENESS_EXPECTED = {
   "nx-nonce-matched":      [[P_, P_], "statements", [], [P_, P_]],
   // Neither names a nonce or an index: which transfer each paid isn't established, never guessed
   "nx-no-nonce":           [[CU("settlement_nonce"), CU("settlement_nonce")], "statements", ["settlement_nonce", "payments_not_shown"], null],
-  // The payment names a nonce no movement carries: it is not in the statement, and both transfers are not shown
-  "nx-nonce-matches-nothing": [[CU("payments_not_shown")], "statements", ["payments_not_shown", "payment_not_in_statement"], null],
+  // The payment names a nonce no movement carries: it is not in the statement, and both transfers are not shown. Its
+  // own cited settlement can't be read at that nonce either, so the payment's first need is its value
+  "nx-nonce-matches-nothing": [[CU("value")],"statements", ["payments_not_shown", "payment_not_in_statement"], null],
 };
 // VoiceScapee's pin: an unstated unit is printed beside the verdict, with whether the readings agree
 const UNIT_AGREE = { "rl-all-shown": true, "cs-unit-readings-disagree": false };
