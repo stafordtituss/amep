@@ -3,7 +3,7 @@
 [EMILIA Protocol](https://github.com/emiliaprotocol/emilia-protocol) (EP; draft-schrock-ep-authorization-receipts) signs authorization receipts for high-risk agent actions, and binds an approval to the outcome. The approver signs **predicted** effects with bounds, an executor signs the **observed** effects, and a verifier returns `in_bounds`, `divergent` or `incomparable`. Those are the same three answers AMEP gives: `preserved`, `violated`, `unresolved`.
 
 The AMEP profile (`packages/conformance/src/profiles/ep.mjs`) is tested on two of EP's published suites:
-- **`receipts.v1`** (14 vectors): EP-RECEIPT-v1, checked by EP's own rules. The checker was written clean-room, from what the vectors and EP's verifier README and design notes state, without reading or running EP's code.
+- **`receipts.v1`** (22 vectors, as of EP's #1049): EP-RECEIPT-v1, checked by EP's own rules. The checker was written clean-room, from what the vectors and EP's verifier README and design notes state, without reading or running EP's code.
 - **`outcome-binding.v1`, predicate vectors** (24): EP's outcome for each, beside AMEP's verdict. EP's predictions are re-expressed as AMEP claims, signed by the importer, only where AMEP has an exact form.
 
 [COMPARISON.md](COMPARISON.md) has the results, vector by vector. Regenerate it with `node interop/ep/compare.mjs`; add `--check` to test that it's current.
@@ -12,7 +12,7 @@ The AMEP profile (`packages/conformance/src/profiles/ep.mjs`) is tested on two o
 
 | | |
 |---|---|
-| **Receipts** | Agrees with EP's expected result on **14 of 14**, including key-order independence, nested-parameter tampering, wrong keys, a legacy anchor refused by default, and the bound and lifted v2 anchors |
+| **Receipts** | Agrees with EP's expected result on **22 of 22**, including key-order independence, nested-parameter tampering, wrong keys, a legacy anchor refused by default, the bound and lifted v2 anchors, a two-step proof in position order, and a proof over 20 steps refused. The first rerun after #1049 agreed on 21: the 20-step limit is in EP's CONFORMANCE.md, and AMEP's checker had missed it |
 | **Outcome binding: agree** (6 of the 7 that can be compared) | A payment within its bound is `preserved`. Over its bound, it's `violated` I2. An unpredicted account closure is `violated` I2. Amounts written as JSON numbers are `unresolved` I7 on both sides, in the prediction or the observation. A predicted payment with no observed effect is `unresolved` I7 (no receipt) |
 | **Outcome binding: differ** (1) | `absent_pass`, a design difference (below) |
 | **Not comparable** (17) | 14 use predicates AMEP has no exact form for. 3 are malformed inputs the importer refuses, as EP does |

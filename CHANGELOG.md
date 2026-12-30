@@ -3,6 +3,11 @@
 Specification drafts, conformance-suite versions and package versions are listed together. Package versions follow PEP 440 (Python) and SemVer (npm).
 
 
+
+## EMILIA Protocol vectors repinned (interop only, unreleased)
+
+Repinned to EMILIA Protocol's conformance vectors after emiliaprotocol/emilia-protocol#1049, which put the EP-MERKLE-v2 branch rule in EP's documents after AMEP's report (#965). The clean-room checker now also refuses a proof of more than 20 steps, a limit EP's CONFORMANCE.md states and the checker had missed. All 22 receipt vectors agree. EP's new vector for an effect no prediction names differs for the same documented reason as `absent_pass`: AMEP's claims are an allowlist.
+
 ## How old may the authority check be when an agent pays (suite v0.3.58, unreleased)
 
 From Miroslav Milenkovic's payer-side use case on the OpenID AIIM list ("How old may the authority check be when an agent pays?"). A supplier's invoicing agent presents an invoice, the buyer accepts it at 10:00 and its bank releases the payment at 10:30, on a revocation answer from 09:00. Mapping the thread's cases onto AMEP (30 packets, `interop/status-freshness`) found four gaps. The expected results were committed first, in `interop/status-freshness`.
