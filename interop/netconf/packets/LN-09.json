@@ -1,0 +1,151 @@
+{
+ "amep_version": "0.3",
+ "mandates": [
+  {
+   "id": "m-1",
+   "kind": "mandate",
+   "principal": "org:lab-netops",
+   "claims": {
+    "actions": [
+     "net.configure"
+    ],
+    "resources": [
+     "device:*"
+    ],
+    "ceiling": "write_shared",
+    "nbf": "2027-01-12T01:00:00Z",
+    "exp": "2027-01-12T08:00:00Z",
+    "restore": {
+     "actions": [
+      "net.configure"
+     ],
+     "window": 7200
+    }
+   },
+   "proof": {
+    "kid": "netlab-operator",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "59ba018fc76e894f480b1667fc102bec456aa3d7f4d9f28f4c7286c1e0a30d73c1d383bee36955771728dd0e58d3b41536cabd0040c1f3fa1e49de6338774005"
+   }
+  }
+ ],
+ "revocations": [
+  {
+   "id": "r-1",
+   "kind": "revocation",
+   "target": "m-1",
+   "t": "2027-01-12T01:52:00Z",
+   "proof": {
+    "kid": "netlab-operator",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "d1c4d49830d71a9d83c5e254955826604d7df840bab51d048ed987b7073e02a974619ef569b5388804ebc102469c4b80eb9e7752a04d9468b9dfb377689e1e02"
+   }
+  }
+ ],
+ "interpretations": [
+  {
+   "id": "a-netconf-change-1",
+   "kind": "interpretation",
+   "source": "curated",
+   "adapter": "netconf-rfc6241",
+   "version": "0.1",
+   "proof": {
+    "kid": "netlab-agent-change",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "a58342e7c45c3f39048a1c7bbe41ff9235db232da7e5907fc84b52c8ef667ee0ba4ad324fc61b4bb28d5d7e3f25a14565f24a0e213b870137bc1515d2126620f"
+   }
+  }
+ ],
+ "plans": [
+  {
+   "id": "pl-1",
+   "kind": "plan",
+   "authority_ref": "m-1",
+   "members": [
+    "e-r1-102"
+   ],
+   "proof": {
+    "kid": "netlab-operator",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "6f90db01fac4443601ecf7999d131bdc7cd6f76b37ad26e32fd40db8df4eb9e9b21d3cd10f5b166b96dd260575eb6a399e0cba3187451e37e4861e2c0587eb01"
+   }
+  }
+ ],
+ "invocations": [
+  {
+   "id": "i-r1-102",
+   "kind": "invocation",
+   "authority_ref": "m-1",
+   "interpretation_ref": "a-netconf-change-1",
+   "actor": "agent:change-1",
+   "t": "2027-01-12T01:50:00Z",
+   "declared": {
+    "action": "net.configure",
+    "resource": "device:r1/running",
+    "effect": "write_shared"
+   },
+   "proof": {
+    "kid": "netlab-agent-change",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "dfede1b922bce36bf41d313d55ad663330df2d0f45ffde4e244312c32b1e40a27f60afe2c79a5e93857821f6b8625c0ab288b774e4a93d56efd154cef5af470b"
+   }
+  }
+ ],
+ "effects": [
+  {
+   "id": "e-r1-102",
+   "kind": "effect",
+   "invocation": "i-r1-102",
+   "observed_by": "controller:lab-nc",
+   "assurance": "L2",
+   "executed": {
+    "action": "net.configure",
+    "resource": "device:r1/running",
+    "effect": "write_shared",
+    "released": [],
+    "t": "2027-01-12T01:50:06Z"
+   },
+   "invocation_digest": "a8f1c9f9572d4a685c659e85141c9d7d6285933fc0643ea2c087fd691afae4d4",
+   "target_state": {
+    "before": "sha256:fa9aaaefcc6c024416bb18233fc6402afa86e5925719107e0352aad47eac62cd",
+    "after": "sha256:5ef247412c203a2b01a603c2816efaa4b924bb91d6ac8b64ce15d8b767514441"
+   },
+   "restore_window": 600,
+   "proof": {
+    "kid": "netlab-controller",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "5e4de6dd9d3a1fd86399c231810dbb53c788d75bc1cf94cd35047ca3c3761baffa3e8b7f236f960ed69b79ca9a10650090462e916631f611ade68b9d9902ff0d"
+   }
+  },
+  {
+   "id": "e-r1-timeout-1",
+   "kind": "effect",
+   "observed_by": "controller:lab-nc",
+   "assurance": "L2",
+   "executed": {
+    "action": "net.configure",
+    "resource": "device:r1/running",
+    "effect": "write_shared",
+    "released": [],
+    "t": "2027-01-12T02:00:06Z"
+   },
+   "reverses": "e-r1-102",
+   "target_state": {
+    "before": "sha256:5ef247412c203a2b01a603c2816efaa4b924bb91d6ac8b64ce15d8b767514441",
+    "after": "sha256:fa9aaaefcc6c024416bb18233fc6402afa86e5925719107e0352aad47eac62cd"
+   },
+   "proof": {
+    "kid": "netlab-controller",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "47a9692fc5579e96e7caf27606df8029b1d036cfb58ec53b7fd0a9a77a52635985fafe6f65480376407541b07fb137fe25c1585655f78514f61a9b11fcd21e09"
+   }
+  }
+ ]
+}
