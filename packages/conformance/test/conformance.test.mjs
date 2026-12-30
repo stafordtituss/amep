@@ -883,9 +883,10 @@ const COMPLETENESS_EXPECTED = {
   // movements_ambiguous
   "ix-same-tx-no-index":   [[CU("account_statement"), CU("account_statement")], "none", ["account_statement"], [CU("account_statement"), CU("account_statement")]],
   // A and B settled in one transaction, both shown, but their receipts cite the transaction without an index while
-  // the statements give one: which transfer each payment is isn't established (settlement_index), so neither transfer
-  // counts as shown
-  "ix-receipts-no-index":  [[CU("settlement_index"), CU("settlement_index")], "statements", ["settlement_index", "payments_not_shown"], null],
+  // the statements give one: the two transfers are equal (same payer, payee, amount), so which one each payment is
+  // isn't established (settlement_nonce, holistis, 31 December: was settlement_index before a nonce could name it), and
+  // neither transfer counts as shown
+  "ix-receipts-no-index":  [[CU("settlement_nonce"), CU("settlement_nonce")], "statements", ["settlement_nonce", "payments_not_shown"], null],
   // Independence by origin (suirindo, AP2 #402): two sources that repeat one upstream record are one. A statement may
   // carry a signed `origin`, the upstream source it read the chain from. Two operators reading one origin are one
   // independent source; two operators, two origins, two. Roberto's three payments, all shown.
@@ -893,6 +894,15 @@ const COMPLETENESS_EXPECTED = {
   "or-two-operators-two-origins": [[P_, P_, P_], "statements", [], [P_, P_, P_]],
   // one statement states its origin, the other doesn't: the unstated one counts as its own origin, as before, flagged
   "or-one-origin-unstated":       [[P_, P_, P_], "statements", [], [P_, P_, P_]],
+  // Which payment each equal transfer paid (holistis, AP2 #424, 31 December). With EIP-3009 the token logs
+  // AuthorizationUsed(authorizer, nonce) and then that authorization's Transfer, so a reader that knows the nonce can
+  // name the transfer. One transaction, two equal transfers of 700 from one payer to one payee.
+  // Both payments name their authorization nonce (no index): each is matched to its own transfer
+  "nx-nonce-matched":      [[P_, P_], "statements", [], [P_, P_]],
+  // Neither names a nonce or an index: which transfer each paid isn't established, never guessed
+  "nx-no-nonce":           [[CU("settlement_nonce"), CU("settlement_nonce")], "statements", ["settlement_nonce", "payments_not_shown"], null],
+  // The payment names a nonce no movement carries: it is not in the statement, and both transfers are not shown
+  "nx-nonce-matches-nothing": [[CU("payments_not_shown")], "statements", ["payments_not_shown", "payment_not_in_statement"], null],
 };
 // VoiceScapee's pin: an unstated unit is printed beside the verdict, with whether the readings agree
 const UNIT_AGREE = { "rl-all-shown": true, "cs-unit-readings-disagree": false };
@@ -924,6 +934,8 @@ describe("profile: AP2, completeness of the payments shown (AP2 #424, account st
     assert.equal(notShown("ix-a-shown-twice").length, 1);
     assert.equal(notShown("ix-a-shown-history-b-c").length, 2);
     assert.equal(rows.find(r => r.id === "ix-a-and-b-one-tx").amep.completeness.independent_sources, 2);
+    assert.equal(notShown("nx-nonce-matches-nothing").length, 2);
+    assert.equal(notShown("nx-no-nonce").length, 2);
     // a refused statement says why, by name
     for (const [id, grade] of [["ix-same-index-twice", "malformed"], ["ix-same-tx-no-index", "movements_ambiguous"]]) {
       const ss = rows.find(r => r.id === id).amep.completeness.sources;
