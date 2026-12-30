@@ -225,6 +225,16 @@ CI runs all of these on every push and pull request, and fails if the committed 
 
 **Finding what the suite misses.** `python3 -I paper/eval/mutation.py --check` seeds faults into the Python evaluator and reports any that no vector detects. For each one, `python3 -I tools/mutant_witness.py` searches for the smallest change to an existing vector, signed again with the test keys, on which the faulty and the real evaluator disagree. Vectors made from those witnesses are listed in [`paper/eval/mutant-witnesses.json`](paper/eval/mutant-witnesses.json), each with the result the specification gives and the section it comes from.
 
+**What a lazy verifier scores.** `python3 -I tools/negative_controls.py` runs three deliberately lazy verifiers over the 1102 core vectors (suite v0.3.62), so you can see what a shortcut costs and how well the suite tells it apart from a correct verifier:
+
+| Lazy reading | Vectors right | Vectors that catch it |
+|---|---|---|
+| Permit everything: every call `preserved` (Xinghua Zhao's baseline) | 265 | 837 |
+| Root-only attenuation: each hop checked against the root mandate, not its own parent | 1083 | 19 |
+| Own clock: signed timestamps taken as stated, every clock bound 0 | 1050 | 52 |
+
+Before v0.3.62 the root-only reading was caught by a single vector; the re-acquisition vectors, from flying-coyote, giskard09 and Daniel Carredano on [CoSAI WS4 #410](https://github.com/cosai-oasis/ws4-secure-design-agentic-systems/issues/410), added the rest. The counts are recorded as floors, and `--check` fails if a change leaves the suite catching any reading less often.
+
 **Differential fuzzing.** `python3 -I tools/diff_fuzz.py --minutes 10 --seed 1` takes vectors from the three suites, makes a few random structural changes to each (seeded, so every case replays with `--replay N`), signs every record that verified before again, and runs both reference verifiers. It compares each result's outcome, invariant, blame, gaps with their ordering members, `basis` and the rest, minimizes any disagreement to the fewest changes, and saves it as a reproducer in `diff-fuzz-out/`. Add `--well-typed` to keep every record schema-shaped and reach past the form checks. A reproducer is not a vector: the spec-correct answer has to be worked out first.
 
 **Changing the specification:** open an issue, then an `AMEP-Proposal-N` document in [`proposals/`](proposals/). Every normative change needs at least one positive and one must-reject vector. See [CONTRIBUTING.md](CONTRIBUTING.md), [RESEARCH.md](RESEARCH.md) for open problems, and [CHANGELOG.md](CHANGELOG.md).
