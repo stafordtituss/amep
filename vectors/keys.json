@@ -556,6 +556,23 @@
    "max_age": 60
   }
  },
+ "gate-attested-no-max-age": {
+  "kid": "gate-attested-no-max-age",
+  "alg": "Ed25519",
+  "x": "6037be6cc727a26d0f70bb0f6ba6301a537be685def9dcd0a11ac9165461f815",
+  "roles": [
+   "host",
+   "observer"
+  ],
+  "operator": "op:agent-platform.example",
+  "attested": {
+   "measurement": "a858d2e222e2aa57ffbdcd316cef8a337919e918331384ca727dfba530af0f35",
+   "policy_digest": "policy:payments-v3",
+   "tcb": 7,
+   "tcb_min": 7,
+   "evidence_t": 5
+  }
+ },
  "time-revoker": {
   "kid": "time-revoker",
   "alg": "Ed25519",
@@ -1643,6 +1660,36 @@
    "observer"
   ],
   "operator": "op:bank.example",
+  "clock_skew": 0
+ },
+ "pin-host": {
+  "kid": "pin-host",
+  "alg": "Ed25519",
+  "x": "c593ec77691d66f5e5d0c3461e366402638e623de64ea964ceb5369701a7ce1a",
+  "roles": [
+   "host"
+  ],
+  "operator": "op:pin-agent.example",
+  "clock_skew": 0
+ },
+ "pin-server": {
+  "kid": "pin-server",
+  "alg": "Ed25519",
+  "x": "6d7ce95ba930cc962c69009b2d7a50db74398854fe407a1f3d6edd089d0360ca",
+  "roles": [
+   "observer"
+  ],
+  "operator": "op:pin-server.example",
+  "clock_skew": 0
+ },
+ "pin-host-observer": {
+  "kid": "pin-host-observer",
+  "alg": "Ed25519",
+  "x": "2f73baad6919f5adcde90eb1f4131f9131532148f4a7eebe7ca56e81d0ab593a",
+  "roles": [
+   "observer"
+  ],
+  "operator": "op:pin-agent.example",
   "clock_skew": 0
  },
  "supplier-status-bound": {

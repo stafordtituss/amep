@@ -220,7 +220,8 @@ test("a signature gap says why the signature was refused (spec 10.5.1)", () => {
   }
   const v = JSON.parse(readFileSync(join(VECTORS, "must-reject/payment-over-the-per-call-limit-without-approval.json"), "utf8"));
   const p = structuredClone(v.packet); p.mandates[0].principal = "user:mallory";
-  assert.deepEqual(gaps(p), [{ need: "signature", ref: "i-1", cause: "invalid" }]);
+  // spec 10.5.1 (v0.3.59): the gap names the record whose signature was refused, here the mandate
+  assert.deepEqual(gaps(p), [{ need: "signature", ref: "m-1", cause: "invalid" }]);
   const s = JSON.parse(readFileSync(join(VECTORS, "must-reject/self-approval-signed-by-host-key.json"), "utf8"));
   assert.ok(gaps(s.packet).every(x => !("cause" in x)));
 });

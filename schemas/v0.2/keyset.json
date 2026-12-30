@@ -174,8 +174,7 @@
      "policy_digest",
      "tcb",
      "tcb_min",
-     "evidence_t",
-     "max_age"
+     "evidence_t"
     ],
     "properties": {
      "measurement": {

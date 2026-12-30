@@ -2038,10 +2038,11 @@ def vectors():
     RK = Signer("resource-own-operator", ["observer"])
     MEAS = hashlib.sha256(b"gate build 4.2.0").hexdigest()
 
-    def attested_case(p, name, tcb=7, evidence_t=5, echo=True):
+    def attested_case(p, name, tcb=7, evidence_t=5, echo=True, max_age=60):
         GK = Signer(f"gate-attested-{name}", ["host", "observer"])   # one key per case: the key set is shared by the suite
         keys[GK.kid] = {**GK.public(), "operator": "op:agent-platform.example",
-                        "attested": {"measurement": MEAS, "policy_digest": POLICY, "tcb": tcb, "tcb_min": 7, "evidence_t": evidence_t, "max_age": 60}}
+                        "attested": {"measurement": MEAS, "policy_digest": POLICY, "tcb": tcb, "tcb_min": 7, "evidence_t": evidence_t,
+                                     **({} if max_age is None else {"max_age": max_age})}}
         keys[RK.kid] = {**RK.public(), "operator": "op:agent-platform.example"}
         high_impact(p)
         v03(p, I, H, O)
@@ -2056,6 +2057,9 @@ def vectors():
     add("attested gate below its TCB floor", ("unresolved", "I10"), lambda p, *a: attested_case(p, "old-tcb", tcb=6))
     add("attested gate with evidence older than its max age", ("unresolved", "I10"), lambda p, *a: attested_case(p, "stale", evidence_t=-100))
     add("attested gate with no resource-side enforcement shown", ("unresolved", "I10"), lambda p, *a: attested_case(p, "no-echo", echo=False))
+    # spec 12.5.3 and 10.5.1 (v0.3.59): an appraisal that states no maximum age is never shown fresh, and the gap says why
+    add("attested gate whose appraisal states no max age", ("unresolved", "I10"), lambda p, *a: attested_case(p, "no-max-age", max_age=None),
+        facts={"gaps": [{"need": "independent_observer", "ref": "e-1", "cause": "no_max_age"}]})
 
     # Time evidence, notice and trust basis (spec 5.12.8, v0.3.25), stafordtituss/amep#133. From the W3C Agent Declaration
     # and Assurance CG's first worked case (Bae of iLands; Michael Barbosa and Stephen D. Smith): who supplied the action's
@@ -4709,6 +4713,75 @@ def vectors():
         facts={"gaps": [{"need": "well_formed_evidence", "ref": "at-1"}]})
     add("attenuation: the cut between the call and its effect", ("violated", "I6"), lambda p, *a: a_case(p, cut_t=10.5),
         facts={"blame": "server"})
+
+    # 36. A check covers only the version it was made on (spec 5.7 and 5.7.1, v0.3.59). From the worked cases for the W3C AIKR
+    # trust report (interop/interpretation-pins): an interpretation pinned at r9 with r10 in use (case 1b) and one that states
+    # no version (case 1c) read the same, unresolved (I3), interpretation_pin, though only the first shows the version
+    # changed. A pin was a bare string, with no time, checker or maximum age. Every key here names its operator and states
+    # clock_skew 0. The call is at 10, its receipt at 11 and the server's call statement at 12.
+    PH = Signer("pin-host", ["host"])
+    PS = Signer("pin-server", ["observer"])
+    PHS = Signer("pin-host-observer", ["observer"])   # an observer key of the host's own operator
+    keys[PH.kid] = {**PH.public(), "operator": "op:pin-agent.example", "clock_skew": 0}
+    keys[PS.kid] = {**PS.public(), "operator": "op:pin-server.example", "clock_skew": 0}
+    keys[PHS.kid] = {**PHS.public(), "operator": "op:pin-agent.example", "clock_skew": 0}
+
+    def pin_case(p, pin="r9", version="r9", stated=None, stater=PS, version_member="0.3", unsigned_interpretation=False):
+        """pin: the pin for host_shell (None: nothing pinned); version: the interpretation's (None: the member left out);
+        stated: the version the server's call statement gives in version_in_use (None: no statement); stater: its key."""
+        sv = 2 if version_member == "0.3" else 1
+        interp = {k: v for k, v in p["interpretations"][0].items() if k not in ("proof", "version")}
+        if version is not None:
+            interp["version"] = version
+        p["mandates"] = [I.sign(p["mandates"][0], v=sv)]
+        p["delegations"] = [I.sign(p["delegations"][0], v=sv)]
+        p["interpretations"] = [PH.sign(interp, v=sv)]
+        if unsigned_interpretation:   # case 1d: the version in use stated, but the statement doesn't verify
+            p["interpretations"][0]["proof"] = {**p["interpretations"][0]["proof"], "sig": "00" * 64}
+        inv = PH.sign(p["invocations"][0], v=sv)
+        p["invocations"] = [inv]
+        p["effects"] = [PS.sign({**p["effects"][0], "observed_by": "fs:server"}, v=sv)]
+        if stated is not None:
+            p["call_statements"] = [stater.sign({"id": "c-1", "kind": "call_statement", "invocation": "i-1", "invocation_digest": digest(inv),
+                                                 "observed_by": "fs:server", "disposition": "completed", "effect_count": 1, "t": 12,
+                                                 "version_in_use": {"adapter": "host_shell", "version": stated}}, v=sv)]
+        if version_member is not None:
+            p["amep_version"] = version_member
+        if pin is not None:
+            p["pinned_adapters"] = {"host_shell": pin}
+    CHECKED = {"version": "r9", "checked_at": 4, "max_age": 10, "by": "user:alice"}
+    CONFIRM = {**CHECKED, "confirm": "independent"}
+    WFI = {"gaps": [{"need": "well_formed_evidence", "ref": "a-1"}]}
+    add("interpretation pins: an interpretation that states no version (AIKR case 1c)", ("unresolved", "I7"), lambda p, *a:
+        pin_case(p, version=None, version_member=None), facts=WFI)
+    add("interpretation pins: an interpretation that states no version, with nothing pinned", ("unresolved", "I7"), lambda p, *a:
+        pin_case(p, pin=None, version=None), facts=WFI)
+    add("interpretation pins: an interpretation whose version is a number", ("unresolved", "I7"), lambda p, *a:
+        pin_case(p, version=9), facts=WFI)
+    add("interpretation pins: the interpretation's signature fails (AIKR case 1d)", ("unresolved", "I7"), lambda p, *a:
+        pin_case(p, version_member=None, unsigned_interpretation=True), facts={"gaps": [{"need": "signature", "ref": "a-1", "cause": "invalid"}]})
+    add("interpretation pins: a pin checked within its maximum age", ("preserved", "-"), lambda p, *a: pin_case(p, pin=CHECKED))
+    add("interpretation pins: a pin checked exactly its maximum age before the call", ("preserved", "-"), lambda p, *a:
+        pin_case(p, pin={**CHECKED, "checked_at": 0}))
+    add("interpretation pins: a pin past its maximum age at the call", ("unresolved", "I3"), lambda p, *a:
+        pin_case(p, pin={**CHECKED, "checked_at": -1}), facts={"gaps": [{"need": "interpretation_pin", "ref": "a-1", "cause": "expired"}]})
+    add("interpretation pins: a pin that states when it was checked and no maximum age", ("unresolved", "I3"), lambda p, *a:
+        pin_case(p, pin={k: v for k, v in CHECKED.items() if k != "max_age"}),
+        facts={"gaps": [{"need": "interpretation_pin", "ref": "a-1", "cause": "no_max_age"}]})
+    add("interpretation pins: a current pin of r9 with r10 in use (AIKR case 1b)", ("unresolved", "I3"), lambda p, *a:
+        pin_case(p, pin=CHECKED, version="r10"), facts={"gaps": [{"need": "interpretation_pin", "ref": "a-1"}]})
+    add("interpretation pins: an object pin in an unversioned packet", ("unresolved", "I7"), lambda p, *a:
+        pin_case(p, pin=CHECKED, version_member=None), facts={"gaps": [{"need": "well_formed_packet", "ref": "-"}]})
+    add("interpretation pins: a pin member not understood", ("unresolved", "I7"), lambda p, *a:
+        pin_case(p, pin={**CHECKED, "scope": "repo:app/*"}), facts={"gaps": [{"need": "well_formed_packet", "ref": "-"}]})
+    add("interpretation pins: the version in use confirmed by the server's call statement", ("preserved", "-"), lambda p, *a:
+        pin_case(p, pin=CONFIRM, stated="r9"))
+    add("interpretation pins: a pin that asks for confirmation, and only the host states the version in use", ("unresolved", "I3"), lambda p, *a:
+        pin_case(p, pin=CONFIRM), facts={"gaps": [{"need": "version_in_use", "ref": "a-1", "cause": "self_reported"}]})
+    add("interpretation pins: the version in use confirmed only by a key of the host's own operator", ("unresolved", "I3"), lambda p, *a:
+        pin_case(p, pin=CONFIRM, stated="r9", stater=PHS), facts={"gaps": [{"need": "version_in_use", "ref": "a-1", "cause": "self_reported"}]})
+    add("interpretation pins: the server states r10 in use where the host states the pinned r9", ("unresolved", "I3"), lambda p, *a:
+        pin_case(p, pin=CONFIRM, stated="r10"), facts={"gaps": [{"need": "interpretation_pin", "ref": "c-1"}]})
 
     # Mutant witnesses (paper/eval/mutant-witnesses.json): an existing vector with one small change, signed again, that kills
     # a mutant of the core no other vector detects (tools/mutant_witness.py). The expected results there were written

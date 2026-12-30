@@ -478,7 +478,8 @@ class SignatureCause(unittest.TestCase):
         v = json.load(open(os.path.join(VECTORS, "must-reject/payment-over-the-per-call-limit-without-approval.json")))
         p = json.loads(json.dumps(v["packet"]))
         p["mandates"][0]["principal"] = "user:mallory"
-        self.assertEqual(self.gaps(p), [{"need": "signature", "ref": "i-1", "cause": "invalid"}])
+        # spec 10.5.1 (v0.3.59): the gap names the record whose signature was refused, here the mandate
+        self.assertEqual(self.gaps(p), [{"need": "signature", "ref": "m-1", "cause": "invalid"}])
 
     def test_other_gaps_carry_no_cause(self):
         v = json.load(open(os.path.join(VECTORS, "must-reject/self-approval-signed-by-host-key.json")))

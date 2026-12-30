@@ -1,0 +1,137 @@
+{
+ "name": "interpretation pins: a pin member not understood",
+ "expect": {
+  "outcome": "unresolved",
+  "invariant": "I7",
+  "gaps": [
+   {
+    "need": "well_formed_packet",
+    "ref": "-"
+   }
+  ]
+ },
+ "packet": {
+  "mandates": [
+   {
+    "id": "m-1",
+    "kind": "mandate",
+    "principal": "user:alice",
+    "claims": {
+     "actions": [
+      "fs.*",
+      "process.exec"
+     ],
+     "resources": [
+      "repo:app/*"
+     ],
+     "data": [
+      "source->internal"
+     ],
+     "ceiling": "write_local",
+     "exp": 100,
+     "depth": 2
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "71a1c45384cea9f9903c7a93ce5a8b27af9bd96ad5f52fe6b02bcf9e97951fc417f4e2e532b3926490b6fa7f2c38ea4cd916693bc4d8f275ba75556d580daa06"
+    }
+   }
+  ],
+  "delegations": [
+   {
+    "id": "d-1",
+    "kind": "delegation",
+    "parent": "m-1",
+    "claims": {
+     "actions": [
+      "fs.write"
+     ],
+     "resources": [
+      "repo:app/src/*"
+     ],
+     "data": [
+      "source->internal"
+     ],
+     "ceiling": "write_local",
+     "exp": 90,
+     "depth": 1
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "957c8193fb37d4e3a104139fa1df83d17357076aec57015ae4de7e1d32b9da0cc61f3e84a75853d9e288193baefb4122d3ad6c1c60e35cf2542935d7a364c20f"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "host_shell",
+    "version": "r9",
+    "proof": {
+     "kid": "pin-host",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "1b82a2c41572fd303331ebe86576e02d28afb72a4065d42d65bcce78c70b52eb4605eb9d48aa51fb2a346163e4b2824858b602cbecd46ebf51bc9f47fe38fb0d"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "d-1",
+    "interpretation_ref": "a-1",
+    "t": 10,
+    "declared": {
+     "action": "fs.write",
+     "resource": "repo:app/src/auth.ts",
+     "effect": "write_local"
+    },
+    "proof": {
+     "kid": "pin-host",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "0a86c1735a9b1d367a7bab37fa3d4a1fbaa1854cf2b0cecfc649245f15a78a30ec7167f6e3c53772c6c587f539fc03dac631d7babb5fa0b6e12fbc6e47f6b70a"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-1",
+    "kind": "effect",
+    "invocation": "i-1",
+    "observed_by": "fs:server",
+    "assurance": "L1",
+    "executed": {
+     "action": "fs.write",
+     "resource": "repo:app/src/auth.ts",
+     "effect": "write_local",
+     "released": [],
+     "t": 11
+    },
+    "proof": {
+     "kid": "pin-server",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "4921cfd9a9b5466858660268c53859b466285e2aba8a6b91492bc2a32ed2e62ea3b0ac85110a52b411fe81dc198f95dfc623a7b90d6d2d4f49475a24fa3d7a07"
+    }
+   }
+  ],
+  "amep_version": "0.3",
+  "pinned_adapters": {
+   "host_shell": {
+    "version": "r9",
+    "checked_at": 4,
+    "max_age": 10,
+    "by": "user:alice",
+    "scope": "repo:app/*"
+   }
+  }
+ }
+}

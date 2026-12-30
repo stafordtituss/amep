@@ -1198,7 +1198,7 @@
         }
        ],
        "apparent_order": "before",
-       "margin": 1.0
+       "margin": 1
       }
      ]
     },
@@ -1229,7 +1229,7 @@
          }
         ],
         "apparent_order": "before",
-        "margin": 1.0
+        "margin": 1
        }
       ],
       "reason": "ancestor revoked within 3s of invocation, on clocks of different operators: the order is not established"
@@ -1262,7 +1262,7 @@
         }
        ],
        "apparent_order": "after",
-       "margin": 40.0
+       "margin": 40
       }
      ]
     },
@@ -1293,7 +1293,7 @@
          }
         ],
         "apparent_order": "after",
-        "margin": 40.0
+        "margin": 40
        }
       ],
       "reason": "ancestor revoked: effect e-i-d4 is ordered after it only by the 6s bound between different operators' clocks, with the default 5s for key parking-network-gate, which declares no skew: that the action came after it is not established"
@@ -1454,7 +1454,7 @@
         }
        ],
        "apparent_order": "before",
-       "margin": 10.0
+       "margin": 10
       }
      ]
     },
@@ -1485,7 +1485,7 @@
          }
         ],
         "apparent_order": "before",
-        "margin": 10.0
+        "margin": 10
        }
       ],
       "reason": "approval ap-ota withdrawn within 31s of effect e-i-e5, on clocks of different operators: the order is not established"
@@ -1600,7 +1600,7 @@
         }
        ],
        "apparent_order": "after",
-       "margin": 1.0
+       "margin": 1
       }
      ]
     },
@@ -1631,7 +1631,7 @@
          }
         ],
         "apparent_order": "after",
-        "margin": 1.0
+        "margin": 1
        }
       ],
       "reason": "the call is within 2s of approval ap-ra's expiry, the bound on the two clocks (5.12.2): whether the approval was in force is not established"

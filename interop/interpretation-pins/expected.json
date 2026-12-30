@@ -1,0 +1,689 @@
+{
+ "_status": "EXPECTED RESULTS FIRST, committed before any spec or verifier change. Implemented in suite v0.3.59: both packages return the expected reading on every row.",
+ "_source": "Worked cases for the W3C AIKR trust report (a check covers only the version it was made on; a check with a maximum age is not current once it has passed). Francesco Marinoni Moretto's sentence in aikr-trust #27, and Xinghua Zhao's criterion-8 row ST-2. Cases 1a to 1d are the report's; P05 to P17 and A01 to A02 are AMEP's.",
+ "_today": "today is what both reference packages (packages/python and packages/js) return at suite v0.3.49 (aae0cf7) for the packet each vector holds; they agree on every row.",
+ "_setup": "The core suite's base flow: a local write under m-1 and d-1, the call i-1 at 10 mapped by a-1 (curated, host_shell), its receipt e-1 at 11. P03 to P17 sign the interpretation and the call with pin-host (op:pin-agent.example) and the receipt and the call statement c-1 (at 12) with pin-server (op:pin-server.example); pin-host-observer is an observer key of op:pin-agent.example. Every pin key states clock_skew 0. P07 to P17 are AMEP 0.3 packets.",
+ "_rules": {
+  "G1": "An approved interpretation whose adapter or version is not a non-empty string is malformed (5.7 makes both required; 10.2 makes an object needed by a step that misses a required member unresolved (I7)): unresolved (I7), need well_formed_evidence, ref the interpretation, whether or not anything is pinned. A version that changed stays unresolved (I3), interpretation_pin. I7 rather than a new I3 need, because 10.2 already says so for every other record and both verifiers were the ones out of line.",
+  "G2": "In an AMEP 0.3 packet, a pin MAY be an object {version, checked_at, max_age?, by?, confirm?}. A version other than the one in use: unresolved (I3), interpretation_pin, as for a string pin. No max_age: unresolved (I3), interpretation_pin, cause no_max_age. checked_at + max_age before the call's t: unresolved (I3), interpretation_pin, cause expired. A string pin is read as before: it is the relying party's standing policy, with no age. An object pin in an unversioned packet, or one of the wrong form or with a member not understood (other than x-), makes the packet malformed: unresolved (I7), well_formed_packet.",
+  "G3": "A pin with confirm: \"independent\" also needs a verified call statement for the call, from a key whose operator is named and differs from the host key's (and not the host's key, nor made from the host's side, 12.5.1), whose version_in_use names the adapter and the pinned version. None: unresolved (I3), need version_in_use, cause self_reported, ref the interpretation. One that states another version: unresolved (I3), interpretation_pin, ref the statement.",
+  "small-a": "A signature gap at step 2 names the record whose signature was refused, the first in the order checked (chain root first, then the invocation, the interpretation and the intent), not the invocation.",
+  "small-b": "The I10 gap for a receipt from the host's operator whose key's attested appraisal didn't count because of its age carries cause no_max_age (no max_age) or appraisal_expired (evidence older than max_age at the call)."
+ },
+ "cases": [
+  {
+   "id": "P01",
+   "fix": "G2",
+   "aikr_case": "1a",
+   "vector": "approved-adapter-revision--pinned",
+   "what": "a string pin of r9 with r9 in use (case 1a)",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-"
+   }
+  },
+  {
+   "id": "P02",
+   "fix": "G2",
+   "aikr_case": "1b",
+   "vector": "unapproved-adapter-revision",
+   "what": "a string pin of r8 with r9 in use (case 1b, as the suite had it)",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I3",
+    "gaps": [
+     {
+      "need": "interpretation_pin",
+      "ref": "a-1"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I3",
+    "gaps": [
+     {
+      "need": "interpretation_pin",
+      "ref": "a-1"
+     }
+    ]
+   }
+  },
+  {
+   "id": "P03",
+   "fix": "G1",
+   "aikr_case": "1c",
+   "vector": "interpretation-pins--an-interpretation-that-states-no-version--aikr-case-1c",
+   "what": "a string pin of r9, and an interpretation that states no version (case 1c)",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I3",
+    "gaps": [
+     {
+      "need": "interpretation_pin",
+      "ref": "a-1"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "well_formed_evidence",
+      "ref": "a-1"
+     }
+    ]
+   }
+  },
+  {
+   "id": "P04",
+   "fix": "small-a",
+   "aikr_case": "1d",
+   "vector": "interpretation-pins--the-interpretation-s-signature-fails--aikr-case-1d",
+   "what": "the interpretation states r9, and its signature fails (case 1d)",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "signature",
+      "ref": "i-1",
+      "cause": "invalid"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "signature",
+      "ref": "a-1",
+      "cause": "invalid"
+     }
+    ]
+   }
+  },
+  {
+   "id": "P05",
+   "fix": "G1",
+   "vector": "interpretation-pins--an-interpretation-that-states-no-version--with-nothing-pinned",
+   "what": "no version, and nothing pinned",
+   "today": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "well_formed_evidence",
+      "ref": "a-1"
+     }
+    ]
+   }
+  },
+  {
+   "id": "P06",
+   "fix": "G1",
+   "vector": "interpretation-pins--an-interpretation-whose-version-is-a-number",
+   "what": "a version that is a number",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I3",
+    "gaps": [
+     {
+      "need": "interpretation_pin",
+      "ref": "a-1"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "well_formed_evidence",
+      "ref": "a-1"
+     }
+    ]
+   }
+  },
+  {
+   "id": "P07",
+   "fix": "G2",
+   "vector": "interpretation-pins--a-pin-checked-within-its-maximum-age",
+   "what": "an object pin checked at 4 with max_age 10, the call at 10",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "well_formed_packet",
+      "ref": "-"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-"
+   }
+  },
+  {
+   "id": "P08",
+   "fix": "G2",
+   "vector": "interpretation-pins--a-pin-checked-exactly-its-maximum-age-before-the-call",
+   "what": "checked at 0 with max_age 10: exactly its age at the call",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "well_formed_packet",
+      "ref": "-"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-"
+   }
+  },
+  {
+   "id": "P09",
+   "fix": "G2",
+   "vector": "interpretation-pins--a-pin-past-its-maximum-age-at-the-call",
+   "what": "checked at -1 with max_age 10: one second past",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "well_formed_packet",
+      "ref": "-"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I3",
+    "gaps": [
+     {
+      "need": "interpretation_pin",
+      "ref": "a-1",
+      "cause": "expired"
+     }
+    ]
+   }
+  },
+  {
+   "id": "P10",
+   "fix": "G2",
+   "vector": "interpretation-pins--a-pin-that-states-when-it-was-checked-and-no-maximum-age",
+   "what": "an object pin with checked_at and no max_age",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "well_formed_packet",
+      "ref": "-"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I3",
+    "gaps": [
+     {
+      "need": "interpretation_pin",
+      "ref": "a-1",
+      "cause": "no_max_age"
+     }
+    ]
+   }
+  },
+  {
+   "id": "P11",
+   "fix": "G2",
+   "aikr_case": "1b",
+   "vector": "interpretation-pins--a-current-pin-of-r9-with-r10-in-use--aikr-case-1b",
+   "what": "a current object pin of r9 with r10 in use (case 1b)",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "well_formed_packet",
+      "ref": "-"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I3",
+    "gaps": [
+     {
+      "need": "interpretation_pin",
+      "ref": "a-1"
+     }
+    ]
+   }
+  },
+  {
+   "id": "P12",
+   "fix": "G2",
+   "vector": "interpretation-pins--an-object-pin-in-an-unversioned-packet",
+   "what": "an object pin in an unversioned packet",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "well_formed_packet",
+      "ref": "-"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "well_formed_packet",
+      "ref": "-"
+     }
+    ]
+   }
+  },
+  {
+   "id": "P13",
+   "fix": "G2",
+   "vector": "interpretation-pins--a-pin-member-not-understood",
+   "what": "an object pin with a member not understood",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "well_formed_packet",
+      "ref": "-"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "well_formed_packet",
+      "ref": "-"
+     }
+    ]
+   }
+  },
+  {
+   "id": "P14",
+   "fix": "G3",
+   "vector": "interpretation-pins--the-version-in-use-confirmed-by-the-server-s-call-statement",
+   "what": "confirm: independent, and the server's call statement states r9",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "well_formed_packet",
+      "ref": "-"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-"
+   }
+  },
+  {
+   "id": "P15",
+   "fix": "G3",
+   "vector": "interpretation-pins--a-pin-that-asks-for-confirmation--and-only-the-host-states-the-version-in-use",
+   "what": "confirm: independent, and only the host states the version",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "well_formed_packet",
+      "ref": "-"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I3",
+    "gaps": [
+     {
+      "need": "version_in_use",
+      "ref": "a-1",
+      "cause": "self_reported"
+     }
+    ]
+   }
+  },
+  {
+   "id": "P16",
+   "fix": "G3",
+   "vector": "interpretation-pins--the-version-in-use-confirmed-only-by-a-key-of-the-host-s-own-operator",
+   "what": "confirm: independent, stated only by a key of the host's operator",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "well_formed_packet",
+      "ref": "-"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I3",
+    "gaps": [
+     {
+      "need": "version_in_use",
+      "ref": "a-1",
+      "cause": "self_reported"
+     }
+    ]
+   }
+  },
+  {
+   "id": "P17",
+   "fix": "G3",
+   "vector": "interpretation-pins--the-server-states-r10-in-use-where-the-host-states-the-pinned-r9",
+   "what": "confirm: independent, the server states r10, the host the pinned r9",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "well_formed_packet",
+      "ref": "-"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I3",
+    "gaps": [
+     {
+      "need": "interpretation_pin",
+      "ref": "c-1"
+     }
+    ]
+   }
+  },
+  {
+   "id": "A01",
+   "fix": "small-b",
+   "vector": "attested-gate-whose-appraisal-states-no-max-age",
+   "what": "an attested gate whose appraisal states no max_age",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I10",
+    "gaps": [
+     {
+      "need": "independent_observer",
+      "ref": "e-1"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I10",
+    "gaps": [
+     {
+      "need": "independent_observer",
+      "ref": "e-1",
+      "cause": "no_max_age"
+     }
+    ]
+   }
+  },
+  {
+   "id": "A02",
+   "fix": "small-b",
+   "vector": "attested-gate-with-evidence-older-than-its-max-age",
+   "what": "an attested gate whose evidence is older than max_age (existing vector)",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I10",
+    "gaps": [
+     {
+      "need": "independent_observer",
+      "ref": "e-1"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I10",
+    "gaps": [
+     {
+      "need": "independent_observer",
+      "ref": "e-1",
+      "cause": "appraisal_expired"
+     }
+    ]
+   }
+  }
+ ],
+ "_existing_gap_changes": "Existing vectors whose gaps change (ref or cause only; no outcome, invariant or blame changes, and none of them pins gaps in its expect)",
+ "existing": [
+  {
+   "vector": "interop/w3c-agent-identity/delegation-continuity/must-reject/self-issued-delegation.json",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "signature",
+      "ref": "i-1",
+      "cause": "unknown_key"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "signature",
+      "ref": "d-1",
+      "cause": "unknown_key"
+     }
+    ]
+   }
+  },
+  {
+   "vector": "vectors/must-reject/forged-mandate--attacker-key.json",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "signature",
+      "ref": "i-1",
+      "cause": "unknown_key"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "signature",
+      "ref": "m-1",
+      "cause": "unknown_key"
+     }
+    ]
+   }
+  },
+  {
+   "vector": "vectors/must-reject/grant-claims-issuance-after-its-key-s-end.json",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "signature",
+      "ref": "i-1",
+      "cause": "key_status"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "signature",
+      "ref": "m-1",
+      "cause": "key_status"
+     }
+    ]
+   }
+  },
+  {
+   "vector": "vectors/must-reject/grant-claims-issuance-after-its-key-s-revocation.json",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "signature",
+      "ref": "i-1",
+      "cause": "key_status"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "signature",
+      "ref": "m-1",
+      "cause": "key_status"
+     }
+    ]
+   }
+  },
+  {
+   "vector": "vectors/must-reject/grant-claims-issuance-before-its-key-s-start.json",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "signature",
+      "ref": "i-1",
+      "cause": "key_status"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "signature",
+      "ref": "m-1",
+      "cause": "key_status"
+     }
+    ]
+   }
+  },
+  {
+   "vector": "vectors/must-reject/mandate-minted-by-host-key.json",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "signature",
+      "ref": "i-1",
+      "cause": "role"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "signature",
+      "ref": "m-1",
+      "cause": "role"
+     }
+    ]
+   }
+  },
+  {
+   "vector": "vectors/must-reject/mandate-signed-by-a-revoked-issuer-key.json",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "signature",
+      "ref": "i-1",
+      "cause": "key_status"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "signature",
+      "ref": "m-1",
+      "cause": "key_status"
+     }
+    ]
+   }
+  },
+  {
+   "vector": "vectors/must-reject/unsigned-intent.json",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "signature",
+      "ref": "i-1",
+      "cause": "missing"
+     }
+    ]
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "signature",
+      "ref": "n-2",
+      "cause": "missing"
+     }
+    ]
+   }
+  }
+ ]
+}
