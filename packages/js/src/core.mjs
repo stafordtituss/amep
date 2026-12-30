@@ -520,7 +520,7 @@ const cost = (x, floor = -1) => {
 const AMOUNT = /^(0|[1-9][0-9]{0,38})(\.[0-9]{1,18})?$/, UNIT = /^[a-z][a-z0-9-]{0,31}:[!-~]{1,128}$/;
 const SCALE = 10n ** 18n;
 const MONEY_UNITS = ["iso4217:", "caip19:"];
-export const CLAIM_MEMBERS = new Set(["actions", "resources", "grants", "data", "ceiling", "exp", "nbf", "purpose", "deny_actions", "deny_resources", "depth", "budget", "limits", "audiences", "approval_order",
+export const CLAIM_MEMBERS = new Set(["actions", "resources", "grants", "data", "ceiling", "exp", "nbf", "purpose", "deny_actions", "deny_resources", "depth", "budget", "limits", "audiences", "approval_order", "approval_args",
   "epoch_bound"]);   // epoch_bound: v0.3.57 (spec 5.12.14)
 // spec 5.12.14 (v0.3.57): a status's state, epoch and since, where present, and since on a suspension
 const STATUS_STATES = ["active", "suspended", "revoked"];
@@ -792,6 +792,9 @@ export function attenuationProblem(att, node, v03) {
   if (!(typeof att.id === "string" && att.id && isObj(att.claims))) return "an attenuation needs an id and claims";
   try { toTime(att.t); } catch { return "t must be a time"; }
   const c = att.claims;
+  // v0.3.55 (Sokos Lee, #279): an attenuation narrows what a hop authorizes, not how its approvals are read
+  if ("approval_args" in c || "approval_order" in c)
+    return "an attenuation can't carry approval_args or approval_order: it narrows what a hop authorizes, not how its approvals are read";
   if (!["actions", "resources", "ceiling", "exp"].every(k => k in c) && !("grants" in c)) return "claims must be a claim set";
   const bad = claimShapeError(c);
   if (bad) return bad;
@@ -2522,6 +2525,8 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
       check("audiences" in x.claims, "unresolved", "I7", `${x.id}: audiences require amep_version 0.3`, { need: "well_formed_evidence", ref: x.id });
       // spec 5.10.5 (v0.3.49): approval_order is an AMEP 0.3 member. Ignored, it would read an approval's own date as shown.
       check("approval_order" in x.claims, "unresolved", "I7", `${x.id}: approval_order requires amep_version 0.3`, { need: "well_formed_evidence", ref: x.id });
+      // spec 5.10.6 (v0.3.55): approval_args is an AMEP 0.3 member. Ignored, an approval that binds nothing would cover the call.
+      check("approval_args" in x.claims, "unresolved", "I7", `${x.id}: approval_args requires amep_version 0.3`, { need: "well_formed_evidence", ref: x.id });
       // spec 5.4.1 (v0.3.51): reviewed_by is an AMEP 0.3 member
       check(x.kind === "mandate" && "reviewed_by" in x, "unresolved", "I7", `${x.id}: reviewed_by requires amep_version 0.3`, { need: "well_formed_evidence", ref: x.id });
     }
@@ -2571,6 +2576,8 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
       }
       check("approval_order" in x.claims && x.claims.approval_order !== "witnessed", "unresolved", "I7",
         `${x.id}: approval_order must be "witnessed"`, { need: "well_formed_evidence", ref: x.id });
+      check("approval_args" in x.claims && x.claims.approval_args !== "bound", "unresolved", "I7",
+        `${x.id}: approval_args must be "bound"`, { need: "well_formed_evidence", ref: x.id });
       for (const lim of x.claims.limits || []) {
         unknown = Object.keys(lim).filter(k => !LIMIT_MEMBERS.has(k) && !isExtensionMember(k)).sort();
         check(unknown.length > 0, "unresolved", "I7", `${x.id}: limit member not understood (${unknown.join(", ")})`, { need: "verifier_support", ref: x.id });
@@ -3666,6 +3673,14 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
       // spec 5.10.4 (v0.3.48), S2 and S3: under an approval that binds the arguments, a call that doesn't show what it sent
       // can't be shown covered, and nothing shows it isn't. After every check that decides violated. Where the arguments hold
       // numbers outside the I-JSON range, the host carries args_unbound instead, and the gap says so.
+      // spec 5.10.6 (v0.3.55), from Sokos Lee (#238): under a grant that asks for argument binding, an approval that binds no
+      // arguments doesn't cover the call. Not violated: it doesn't say the arguments differ, only that it binds none.
+      const argsBound = [...chain, ...(intent ? [intent] : [])].some(n => n.claims.approval_args === "bound");
+      // Held until the end, as a missing status is (Sokos Lee, #279), so a violation shown later (a second use of the approval,
+      // an exceeded max_total) still decides, as the section says.
+      if (v03 && argsBound && !("args_digest" in ap) && pendingStatus === null)
+        pendingStatus = new Stop("unresolved", "I7", `the grant asks for approvals that bind the arguments (approval_args), and approval ${showId(ap.id)} binds none`,
+          { need: "args_digest", ref: showId(ap.id), cause: "approval_unbound" });
       const unbound = inv.args_unbound === true;
       check(v03 && "args_digest" in ap && !("args_digest" in inv), "unresolved", "I7",
         `approval ${showId(ap.id)} binds the arguments, and ${id} carries no args_digest`

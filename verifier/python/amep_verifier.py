@@ -4710,6 +4710,70 @@ def vectors():
     add("attenuation: the cut between the call and its effect", ("violated", "I6"), lambda p, *a: a_case(p, cut_t=10.5),
         facts={"blame": "server"})
 
+    # 36. approval_args: argument binding that fails closed in older verifiers (spec 5.10.6, v0.3.54). From Sokos Lee on #238:
+    # a verifier built before v0.3.48 ignores an approval's args_digest and reads SendGuard's S02 as preserved, and `crit`
+    # alone doesn't help, because old verifiers ignore it too. A claim member is what deployed verifiers already refuse
+    # (Section 16: verifier_support). Under approval_args: "bound", an approval without args_digest doesn't cover the call.
+    def x_case(p, member="bound", version="0.3", **s_kw):
+        s_case(p, **s_kw)
+        claims = {"actions": ["mail.*", "http.*", "crm.*", "pay.*"], "resources": ["*"], "ceiling": "financial", "exp": 100}
+        if member is not None:
+            claims["approval_args"] = member
+        p["mandates"] = [I.sign({"id": "m-1", "kind": "mandate", "principal": "user:alice", "claims": claims}, v=2)]
+        if version is None:
+            p.pop("amep_version")
+    add("approval args bound: the approval, the call and the server carry one args_digest", ("preserved", "-"), lambda p, *a: x_case(p))
+    add("approval args bound: the approval carries no args_digest (Sokos Lee)", ("unresolved", "I7"), lambda p, *a: x_case(p, approved=None),
+        facts={"gaps": [{"need": "args_digest", "ref": "ap-1", "cause": "approval_unbound"}]})
+    add("approval args bound: an approval without args_digest, and edited arguments sent", ("unresolved", "I7"), lambda p, *a:
+        x_case(p, approved=None, sent=S_EDITED), facts={"gaps": [{"need": "args_digest", "ref": "ap-1", "cause": "approval_unbound"}]})
+    add("approval args bound: edited arguments sent under the approval of the unedited ones (S02, Sokos Lee)", ("violated", "I8"), lambda p, *a:
+        x_case(p, sent=S_EDITED), facts={"blame": "agent"})
+    add("approval args bound: the approval binds the arguments, and the call carries no args_digest", ("unresolved", "I7"), lambda p, *a:
+        x_case(p, sent=None, received=S_ARGS), facts={"gaps": [{"need": "args_digest", "ref": "i-1"}]})
+    add("approval args bound: approval_args in an unversioned packet", ("unresolved", "I7"), lambda p, *a: x_case(p, approved=None, version=None),
+        facts={"gaps": [{"need": "well_formed_evidence", "ref": "m-1"}]})
+    add("approval args bound: an approval_args other than bound", ("unresolved", "I7"), lambda p, *a: x_case(p, member="digest"),
+        facts={"gaps": [{"need": "well_formed_evidence", "ref": "m-1"}]})
+    add("approval args bound: a grant that doesn't ask for it, and an approval without args_digest", ("preserved", "-"), lambda p, *a:
+        x_case(p, member=None, approved=None, sent=S_EDITED))
+
+    # 36a. Sokos Lee's two findings on #279 (approval_args, spec 5.10.6). (1) approval_unbound is decided after every check that
+    # decides violated: a second use of the same unbound approval, and a max_total the evidence shows exceeded, still read
+    # violated (I8). (2) An attenuation (5.12.13) can't carry approval_args or approval_order: it narrows what a hop authorizes,
+    # not how its approvals are read, so it can neither introduce nor drop either.
+    def resign(o, signer, **changes):
+        body = {k: v for k, v in o.items() if k != "proof"}
+        body.update(changes)
+        return signer.sign(body, v=2)
+
+    def y_twice(p, *a):
+        x_case(p, approved=None)
+        p["invocations"].append(g_inv("i-2", 20, *SEND, "external_send", approval_ref="ap-1", approval_digest=p["invocations"][0]["approval_digest"]))
+        p["effects"].append(g_eff("e-2", "i-2", 21, *SEND, "external_send"))
+    add("approval args bound: two ordered calls use the same unbound approval (Sokos Lee)", ("violated", "I8"), y_twice, facts={"blame": "agent"})
+
+    def y_hap(p, st):
+        hap(p, st, earlier=["200000.00"] * 4, seed="0", every=True)
+        m = p["mandates"][0]
+        p["mandates"] = [resign(m, I, claims={**m["claims"], "approval_args": "bound"})]
+    YST: dict = {}
+    add("approval args bound: an unbound approval whose max_total is exceeded (a09, HAP-005, Sokos Lee)", ("violated", "I8"),
+        lambda p, *a: y_hap(p, YST), state=YST, facts={"blame": "agent"})
+
+    def y_att(p, member="bound", extra=None, approved=None):
+        x_case(p, member=member, approved=approved)
+        m = p["mandates"][0]
+        cut = {k: v for k, v in m["claims"].items() if k not in ("approval_args", "approval_order")}
+        cut.update(extra or {})
+        p["attenuations"] = [PA.sign({"id": "at-1", "kind": "attenuation", "target": "m-1", "t": 5, "claims": cut}, v=2)]
+    add("approval args bound: an attenuation that adds approval_args (Sokos Lee)", ("unresolved", "I7"), lambda p, *a:
+        y_att(p, member=None, extra={"approval_args": "bound"}), facts={"gaps": [{"need": "well_formed_evidence", "ref": "at-1"}]})
+    add("approval args bound: an attenuation that adds approval_order", ("unresolved", "I7"), lambda p, *a:
+        y_att(p, member=None, extra={"approval_order": "witnessed"}), facts={"gaps": [{"need": "well_formed_evidence", "ref": "at-1"}]})
+    add("approval args bound: an attenuation that leaves approval_args out doesn't drop the grant's (Sokos Lee)", ("unresolved", "I7"), lambda p, *a:
+        y_att(p), facts={"gaps": [{"need": "args_digest", "ref": "ap-1", "cause": "approval_unbound"}]})
+
     # Mutant witnesses (paper/eval/mutant-witnesses.json): an existing vector with one small change, signed again, that kills
     # a mutant of the core no other vector detects (tools/mutant_witness.py). The expected results there were written
     # from the specification and committed before these packets were generated.

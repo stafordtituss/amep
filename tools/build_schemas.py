@@ -78,6 +78,7 @@ schemas["common"] = {
                                   "audiences": {"description": "Services the authority may be exercised at; absent means any (spec 5.3, v0.3.2).",
                                                 "type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
                                   "approval_order": {"description": "witnessed: an approval counts only where a party other than the approver shows it existed before the call (spec 5.10.5, v0.3.49).", "const": "witnessed"},
+                                  "approval_args": {"description": "bound: an approval covers the call only if it binds the call's arguments with args_digest (spec 5.10.6, v0.3.55).", "const": "bound"},
                                   "epoch_bound": {"description": "Approvals under this grant must say the epoch they were given in (spec 5.12.14, v0.3.57).", "type": "boolean"}}},
         "declared": {"type": "object", "required": ["action", "resource", "effect"], "additionalProperties": False,
                      "properties": {"action": {"type": "string"}, "resource": {"type": "string"}, "effect": {"$ref": "#/$defs/effect_class"},
