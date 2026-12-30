@@ -79,7 +79,7 @@ claims = {
   ? audiences: [+ tstr .size (1..256)]         ; services the authority may be exercised at (spec 5.3; v0.3.2)
   ? approval_order: "witnessed"                ; v0.3.49: an approval's order shown by a party other than its approver (spec 5.10.5)
   ? epoch_bound: bool                          ; v0.3.57: approvals must say their epoch (spec 5.12.14)
-  ? restore: { actions: [+ tstr], ? resources: [+ tstr], window: number, ? targets: [+ { resources: [+ tstr], window: number }] }   ; v0.3.59: authority to undo after a revocation (spec 5.12.16)
+  ? restore: { actions: [+ tstr], ? resources: [+ tstr], window: restore-window, ? targets: [+ { resources: [+ tstr], window: restore-window }] }   ; v0.3.59: authority to undo after a revocation (spec 5.12.16)
   * extension-key => any
 }
 
@@ -224,7 +224,7 @@ executed-effect = {                            ; [observer]
   id: ref, kind: "effect"
   ? reverses: ref                              ; v0.3.59: the effect this receipt's effect puts back (spec 5.12.16)
   ? target_state: { ? before: tstr .size (1..1024), ? after: tstr .size (1..1024) }   ; v0.3.59 (spec 5.12.16)
-  ? restore_window: number                     ; v0.3.59: seconds after this effect it may be reversed (spec 5.12.16)
+  ? restore_window: restore-window             ; v0.3.59: seconds after this effect it may be reversed (spec 5.12.16)
   ? retention: { until: amep-time, by: tstr .size (1..1024) }   ; v0.3.34 (spec 10.9)
   invocation: ref
   observed_by: tstr
@@ -581,3 +581,5 @@ key-entry = {
   ? attested: { measurement: tstr, policy_digest: tstr, tcb: int, tcb_min: int, evidence_t: amep-time, max_age: number, ? verifier: tstr }   ; spec 12.5.3 (v0.3.24)
   ? standing: { required: bool, ? by: lifecycle-signers, ? since: amep-time }   ; spec 5.12.4: grants count only with standing from by (v0.3.23)
 }
+
+restore-window = (number .gt 0) .and (number .le 86400)   ; v0.3.59: seconds, more than 0 and at most one day (spec 5.12.16)
