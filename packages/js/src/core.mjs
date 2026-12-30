@@ -48,6 +48,10 @@ class Stop {
     this.reliance = null;   // spec 5.12.15 (v0.3.58): the status relied on under the relying party's bound
   }
 }
+// spec 5.10.5: why a seal didn't show an approval existed before its call, by cause (v0.3.59, Kai Karlstrom, Michael Barbosa, Xinghua Zhao)
+const WITNESS_WHY = { accuracy_unknown: "its seal states no accuracy, and its key declares none",
+  sealed_late: "sealed_late: no seal of the signed approval is before the call; this shows only that nothing proves it came first",
+  wrong_object: "wrong_object: the seal in time covers the approval's unsigned body, not the signed approval" };
 const check = (cond, outcome, invariant, reason, tags) => { if (cond) throw new Stop(outcome, invariant, reason, tags); };
 const result = (id, outcome, invariant, reason, blame = null, gaps = [], withinWindow = null, ignored = null, basis = null, withNotice = null, blameRef = null, reliance = null) =>
   ({ id, outcome, invariant, reason, blame, gaps, ...(withinWindow ? { within_window: withinWindow } : {}), ...(ignored && ignored.length ? { ignored } : {}),
@@ -1258,6 +1262,18 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
       return ends.length ? Math.min(...ends) : null;
     } catch { return -Infinity; }
   };
+  // spec 12.4.1 (v0.3.59): the end of a record's key interval, and which key-set field gives it, so a reading names the end it
+  // relied on. On a tie the most cautious reason wins. null where the key has no end or an end is malformed.
+  const keyEnds = new Map();
+  const keyEndOf = o => {
+    const k = keyOfObj(o); if (!k) return null;
+    let best = null;
+    try {
+      for (const f of ["suspect_from", "revoked_at", "exp"]) if (f in k) { const t = toTime(k[f]); if (best === null || t < best.t) best = { t, f }; }
+    } catch { return null; }
+    if (best === null) return null;
+    return { key: kidOf(o), reason: { suspect_from: "compromised", revoked_at: "retired", exp: "expired" }[best.f], at: k[best.f] };
+  };
   const recordExisted = o => { const end = grantKeyEnd(o); return end === null || existedBefore(o, end); };
   const existedBefore = (g, end) => {
     const k = keyOfObj(g), d = digest(g), grant = g.kind === "mandate" || g.kind === "delegation";
@@ -1505,7 +1521,12 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
     const call = Math.min(...times);
     const seals = tsList.filter(x => x.digest === d && teCounts(x, parties));
     if (seals.some(x => teAccuracy(x) !== null && toTime(x.t) + teAccuracy(x) < call)) return true;
-    return seals.length && seals.every(x => teAccuracy(x) === null) ? "accuracy_unknown" : false;
+    if (seals.length && seals.every(x => teAccuracy(x) === null)) return "accuracy_unknown";
+    if (seals.some(x => teAccuracy(x) !== null)) return "sealed_late";   // v0.3.59: nothing shows the approval came first, which is not to say it came late
+    const { proof: _p, ...unsigned } = ap; const body = digest(unsigned);
+    if (tsList.some(x => x.digest === body && teCounts(x, parties) && teAccuracy(x) !== null && toTime(x.t) + teAccuracy(x) < call))
+      return "wrong_object";   // v0.3.59: in time, but of the unsigned body, not the signed approval
+    return false;
   };
   const anchorsOf = (rec, parties) => {
     const nb = [], na = [];
@@ -3542,6 +3563,8 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
     // 14b. effect closure (spec 5.16, v0.3.26)
     if (v03) closureReconcile(inv, mine, stmts, effectsOf, claims, closureRequired, invDigest);
     if (hasApproval) {
+      const ke = v03 && isObj(ap) ? keyEndOf(ap) : null;
+      if (ke !== null) keyEnds.set(id, ke);   // spec 12.4.1 (v0.3.59): the result names the approver key's end it relied on (Xinghua Zhao)
       // spec 12.4.1 (v0.3.28): an approval signed by a key whose interval ends needs proof it existed before the end
       check(isObj(ap) && v03 && verifyRaw(ap) && !verify(ap), "unresolved", "I7",
         `approval ${isObj(ap) ? ap.id : "?"} is signed by a key whose validity ends, and nothing but its signer's claim shows it existed before then`,
@@ -3659,9 +3682,8 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
         const witnessed = [...chain, ...(intent ? [intent] : [])].some(n => n.claims.approval_order === "witnessed");
         const shown = witnessed ? approvalWitnessed(ap, inv, [...stmts, ...mine]) : true;
         check(shown !== true, "unresolved", "I7",
-          `approval ${showId(ap.id)}: nothing but its approver shows it existed before ${id} (`
-          + (shown === "accuracy_unknown" ? "its seal states no accuracy, and its key declares none" : "approval_order") + ")",
-          { need: "proof_of_existence", ref: showId(ap.id), cause: shown === "accuracy_unknown" ? "accuracy_unknown" : "approval_order" });
+          `approval ${showId(ap.id)}: nothing but its approver shows it existed before ${id} (${WITNESS_WHY[shown] ?? "approval_order"})`,
+          { need: "proof_of_existence", ref: showId(ap.id), cause: shown in WITNESS_WHY ? shown : "approval_order" });
       }
       // spec 5.10.4 (v0.3.48), S2 and S3: under an approval that binds the arguments, a call that doesn't show what it sent
       // can't be shown covered, and nothing shows it isn't. After every check that decides violated. Where the arguments hold
@@ -3981,6 +4003,7 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
       Object.assign(callerState, state, { state_heads: heads }, logHeads !== null ? { log_heads: logHeads } : {});
     }
   }
+  for (const r of out) if (keyEnds.has(r.id)) r.key_end = { ...keyEnds.get(r.id) };   // spec 12.4.1 (v0.3.59)
   return out;
 }
 

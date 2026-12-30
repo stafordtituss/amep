@@ -80,7 +80,7 @@ def _meets(r, expect):
     # spec 15.2: outcome and deciding invariant, plus whatever else the vector's `expect` pins. `need` passes when one of
     # the verdict's gaps has that need; the gap's ref and bounds are not compared.
     return (r.outcome, r.invariant) == (expect["outcome"], expect["invariant"]) and \
-        all(getattr(r, m) == expect[m] for m in ("within_window", "basis", "with_notice", "blame", "blame_ref", "gaps", "reliance") if m in expect) and \
+        all(getattr(r, m) == expect[m] for m in ("within_window", "basis", "with_notice", "blame", "blame_ref", "gaps", "reliance", "key_end") if m in expect) and \
         ("need" not in expect or any(g.get("need") == expect["need"] for g in (r.gaps or [])))
 
 

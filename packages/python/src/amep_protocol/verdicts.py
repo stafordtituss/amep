@@ -38,6 +38,8 @@ def _result(r) -> dict:
         out["blame_ref"] = list(r.blame_ref)
     if r.reliance:   # spec 5.12.15 (v0.3.58)
         out["reliance"] = dict(r.reliance)
+    if getattr(r, "key_end", None):   # spec 12.4.1 (v0.3.59)
+        out["key_end"] = dict(r.key_end)
     return out
 
 

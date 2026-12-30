@@ -206,8 +206,8 @@ BLAME: dict = {}   # vector name -> the party the verdict must blame, written to
 def facts_ok(r, expect) -> bool:
     # v0.3.32 (spec 5.14.1): blame, blame_ref and gaps too, where a vector pins them
     # spec 15.2: `need` on its own passes when one of the verdict's gaps has that need (ref and bounds not compared)
-    # v0.3.58 (spec 5.12.15): reliance too
-    return all(getattr(r, m) == expect[m] for m in ("basis", "with_notice", "blame", "blame_ref", "gaps", "reliance") if m in expect) and \
+    # v0.3.58 (spec 5.12.15): reliance too; v0.3.59 (spec 12.4.1): key_end
+    return all(getattr(r, m) == expect[m] for m in ("basis", "with_notice", "blame", "blame_ref", "gaps", "reliance", "key_end") if m in expect) and \
         ("need" not in expect or any(g.get("need") == expect["need"] for g in (r.gaps or [])))
 
 
@@ -4178,6 +4178,14 @@ def vectors():
     keys[OO.kid] = {**OO.public(), "operator": "op:o-server.example", "clock_skew": 0}
     keys[OAP.kid] = {**OAP.public(), "controller": "user:alice", "operator": "op:o-approver.example", "clock_skew": 0}
     keys[OAR.kid] = {**OAR.public(), "controller": "user:alice", "operator": "op:o-approver.example", "clock_skew": 0, "revoked_at": 20}
+    # Xinghua Zhao's O13b on the same list, after Muntaser's pair: a key revoked because it was compromised, not retired. The
+    # key set says so with suspect_from (12.4.1): from then on, a seal shows the approval existed, not that its approver made it.
+    OAC = Signer("o-approver-compromised", ["approver"])     # compromise suspected from 5, the approval's issued_at; revoked at 20
+    OAL = Signer("o-approver-compromised-after-the-call", ["approver"])   # compromise suspected from 15, after the call
+    OAV = Signer("o-approver-revoked-at-issuance", ["approver"])          # revoked at 5, the approval's issued_at
+    keys[OAC.kid] = {**OAC.public(), "controller": "user:alice", "operator": "op:o-approver.example", "clock_skew": 0, "suspect_from": 5, "revoked_at": 20}
+    keys[OAL.kid] = {**OAL.public(), "controller": "user:alice", "operator": "op:o-approver.example", "clock_skew": 0, "suspect_from": 15, "revoked_at": 20}
+    keys[OAV.kid] = {**OAV.public(), "controller": "user:alice", "operator": "op:o-approver.example", "clock_skew": 0, "revoked_at": 5}
     OAS = Signer("o-approver-skew", ["approver"])            # #264's bound rows: an approver key that states clock_skew 2
     keys[OAS.kid] = {**OAS.public(), "controller": "user:alice", "operator": "op:o-approver.example", "clock_skew": 2}
     keys[OTS.kid] = {**OTS.public(), "operator": "op:o-tsa.example"}
@@ -4217,23 +4225,26 @@ def vectors():
         if version is None:
             p.pop("amep_version")
     WIT = {"gaps": [{"need": "proof_of_existence", "ref": "ap-1", "cause": "approval_order"}]}
+    # v0.3.59 (Kai Karlstrom, Michael Barbosa, Xinghua Zhao): the right object sealed too late, and the wrong object sealed in time
+    LATE = {"gaps": [{"need": "proof_of_existence", "ref": "ap-1", "cause": "sealed_late"}]}
+    WRONG = {"gaps": [{"need": "proof_of_existence", "ref": "ap-1", "cause": "wrong_object"}]}
     add("approval order: sealed by an independent time-stamping key well before the call", ("preserved", "-"), lambda p, *a:
         o_case(p, seal=6))
     add("approval order: the seal's upper bound one second before the call", ("preserved", "-"), lambda p, *a:
         o_case(p, seal=8))
     add("approval order: the seal's upper bound at the instant of the call", ("unresolved", "I7"), lambda p, *a:
-        o_case(p, seal=9), facts=WIT)
+        o_case(p, seal=9), facts=LATE)
     add("approval order: the call between the approval's issued_at and its seal (Kai Karlstrom)", ("unresolved", "I7"), lambda p, *a:
-        o_case(p, seal=15), facts=WIT)
+        o_case(p, seal=15), facts=LATE)
     add("approval order: the call between issued_at and the seal, where the grant doesn't ask for it", ("preserved", "-"), lambda p, *a:
         o_case(p, order=None, seal=15))
     add("approval order: no seal and no server record of the approval", ("unresolved", "I7"), lambda p, *a: o_case(p), facts=WIT)
     add("approval order: a seal over the approval's unsigned body only (Muntaser Syed)", ("unresolved", "I7"), lambda p, *a:
-        o_case(p, seal=6, seal_over="body"), facts=WIT)
+        o_case(p, seal=6, seal_over="body"), facts=WRONG)
     add("approval order: a seal from a time-stamping key of the approver's own operator", ("unresolved", "I7"), lambda p, *a:
         o_case(p, seal=6, tsa=OTA), facts=WIT)
     add("approval order: the seal is before the host's time, but after the server received the call", ("unresolved", "I7"), lambda p, *a:
-        o_case(p, seal=7, stmt_t=8), facts=WIT)
+        o_case(p, seal=7, stmt_t=8), facts=LATE)
     add("approval order: the server's call statement records the approval's digest", ("preserved", "-"), lambda p, *a:
         o_case(p, server_digest="same"))
     add("approval order: the server records the approval's digest, and the only seal is after the call", ("preserved", "-"), lambda p, *a:
@@ -4247,9 +4258,18 @@ def vectors():
     add("approval order: the server records another approval's digest, where the grant doesn't ask for the order", ("unresolved", "I7"),
         lambda p, *a: o_case(p, order=None, server_digest="other"), facts={"gaps": [{"need": "approval", "ref": "ap-1"}]})
     add("approval order: an approver key retired after the call, its complete approval sealed before the call (Muntaser Syed)", ("preserved", "-"),
-        lambda p, *a: o_case(p, seal=6, approver=OAR, cite=False))
+        lambda p, *a: o_case(p, seal=6, approver=OAR, cite=False), facts={"key_end": {"key": OAR.kid, "reason": "retired", "at": 20}})
     add("approval order: an approver key retired after the call, only the unsigned body sealed (Muntaser Syed)", ("unresolved", "I7"),
         lambda p, *a: o_case(p, seal=6, seal_over="body", approver=OAR, cite=False), facts={"gaps": [{"need": "proof_of_existence", "ref": "ap-1"}]})
+    add("approval order: an approver key compromised from the approval's issuance, its complete approval sealed before the call (Xinghua Zhao)",
+        ("unresolved", "I7"), lambda p, *a: o_case(p, seal=6, approver=OAC, cite=False),
+        facts={"gaps": [{"need": "proof_of_existence", "ref": "ap-1"}], "key_end": {"key": OAC.kid, "reason": "compromised", "at": 5}})
+    add("approval order: an approver key compromised only after the call, its complete approval sealed before the call (Xinghua Zhao)",
+        ("preserved", "-"), lambda p, *a: o_case(p, seal=6, approver=OAL, cite=False),
+        facts={"key_end": {"key": OAL.kid, "reason": "compromised", "at": 15}})
+    add("approval order: an approver key revoked at the approval's issuance, its complete approval sealed before the call (Xinghua Zhao)",
+        ("unresolved", "I7"), lambda p, *a: o_case(p, seal=6, approver=OAV, cite=False),
+        facts={"gaps": [{"need": "approval", "ref": "ap-1"}], "key_end": {"key": OAV.kid, "reason": "retired", "at": 5}})
     add("approval order: approval_order in an unversioned packet", ("unresolved", "I7"), lambda p, *a:
         o_case(p, seal=6, version=None), facts={"gaps": [{"need": "well_formed_evidence", "ref": "m-1"}]})
     add("approval order: an approval_order other than witnessed", ("unresolved", "I7"), lambda p, *a:
@@ -4265,10 +4285,14 @@ def vectors():
     add("approval time: issued after the effect it covers", ("violated", "I8"), lambda p, *a: g_early(p, {"issued_at": 9}),
         facts={"blame": "agent"})
     add("approval window: the effect before nbf", ("violated", "I8"), lambda p, *a: g_early(p, {"nbf": 9}), facts={"blame": "agent"})
+    # the gap pinned in full, as the other ordering vectors pin theirs (Xinghua Zhao: K03 pinned only its need)
+    K_BOUND = {"gaps": [{"need": "ordering", "ref": "ap-1", "bound": 2, "basis": "declared", "bounds": [
+        {"key": OAS.kid, "operator": "op:o-approver.example", "bound": 2, "basis": "declared"},
+        {"key": OO.kid, "operator": "op:o-server.example", "bound": 0, "basis": "declared"}], "apparent_order": "before", "margin": 1}]}
     add("approval time: an effect within the two clocks' bound before the approval's issued_at", ("unresolved", "I8"), lambda p, *a:
-        o_case(p, order=None, approver=OAS, ap_time={"issued_at": 7}, eff_t=6), facts={"need": "ordering"})
+        o_case(p, order=None, approver=OAS, ap_time={"issued_at": 7}, eff_t=6), facts=K_BOUND)
     add("approval window: an effect within the two clocks' bound before the approval's nbf", ("unresolved", "I8"), lambda p, *a:
-        o_case(p, order=None, approver=OAS, ap_time={"nbf": 7}, eff_t=6), facts={"need": "ordering"})
+        o_case(p, order=None, approver=OAS, ap_time={"nbf": 7}, eff_t=6), facts=K_BOUND)
     add("approval time: an effect beyond the two clocks' bound after the approval's issued_at", ("preserved", "-"), lambda p, *a:
         o_case(p, order=None, approver=OAS, ap_time={"issued_at": 7}, eff_t=11))
 

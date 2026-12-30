@@ -958,6 +958,7 @@ class Result:
     with_notice: bool | None = None            # violated, and the actor's own record shows it had seen the revocation (5.12.8)
     blame_ref: list | None = None              # violated on a forwarding chain: the hop, or the two ends of the link, blamed (5.14.1)
     reliance: dict | None = None               # the status relied on under the relying party's bound: {status, as_of, age, bound, within} (5.12.15)
+    key_end: dict | None = None                # the end of the relied-on approval's key interval: {key, reason, at} (12.4.1, v0.3.59)
 
 
 class Stop(Exception):
@@ -983,6 +984,10 @@ def _check(cond, outcome, invariant, reason, blame=None, need=None, ref=None, ca
 
 
 SUPPORTED_VERSIONS = (None, "0.2", "0.3")
+# spec 5.10.5: why a seal didn't show an approval existed before its call, by cause (v0.3.59, Kai Karlstrom, Michael Barbosa, Xinghua Zhao)
+WITNESS_WHY = {"accuracy_unknown": "its seal states no accuracy, and its key declares none",
+               "sealed_late": "sealed_late: no seal of the signed approval is before the call; this shows only that nothing proves it came first",
+               "wrong_object": "wrong_object: the seal in time covers the approval's unsigned body, not the signed approval"}
 
 
 def _weakest(entries):
@@ -1360,6 +1365,21 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
             return float("-inf")
         return min(ends) if ends else None
 
+    def key_end_of(o):
+        # spec 12.4.1 (v0.3.59): the end of a record's key interval, and which key-set field gives it, so a reading names
+        # the end it relied on. On a tie the most cautious reason wins. None where the key has no end or an end is malformed.
+        k = key_of_obj(o)
+        if k is None:
+            return None
+        try:
+            ends = [(to_time(k[f]), rank, f) for rank, f in enumerate(("suspect_from", "revoked_at", "exp")) if f in k]
+        except (Malformed, TypeError, ValueError):
+            return None
+        if not ends:
+            return None
+        _, _, f = min(ends)
+        return {"key": kid_of(o, v03), "reason": {"suspect_from": "compromised", "revoked_at": "retired", "exp": "expired"}[f], "at": k[f]}
+
     def record_existed(o):
         # spec 12.4.1 (v0.3.28): every kind of record, not only grants, needs proof of existence where its key's interval ends
         end = grant_key_end(o)
@@ -1682,7 +1702,8 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
         timestamp of that digest whose upper bound is before the call's earliest time (the invocation's t, and every receipt's
         and statement's for the call, each less its key's clock skew). From Kai Karlstrom's and Muntaser Syed's rows, and
         Michael Barbosa's (DEUSPROOF), on W3C public-agent-identity. True, False, or "accuracy_unknown" where the only seals
-        state no accuracy and their keys declare none."""
+        state no accuracy and their keys declare none. v0.3.59: or "sealed_late" where a seal of the complete approval with a
+        bound exists but none is before the call, and "wrong_object" where a seal in time covers only the unsigned body."""
         d = digest(ap)
         parties = {x for x in (operator_of(ap), operator_of(inv)) if x is not None}
         if any(r.get("approval_digest") == d and vsig(r) and operator_of(r) not in parties and not same_operator(r, ap)
@@ -1698,7 +1719,15 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
         seals = [x for x in ts_list if x.get("digest") == d and te_counts(x, parties)]
         if any(te_accuracy(x) is not None and to_time(x["t"]) + te_accuracy(x) < call for x in seals):
             return True
-        return "accuracy_unknown" if seals and all(te_accuracy(x) is None for x in seals) else False
+        if seals and all(te_accuracy(x) is None for x in seals):
+            return "accuracy_unknown"
+        if any(te_accuracy(x) is not None for x in seals):
+            return "sealed_late"   # v0.3.59: nothing shows the approval came first, which is not to say it came late
+        body = digest({k: v for k, v in ap.items() if k != "proof"})
+        if any(x.get("digest") == body and te_counts(x, parties) and te_accuracy(x) is not None and to_time(x["t"]) + te_accuracy(x) < call
+               for x in ts_list):
+            return "wrong_object"   # v0.3.59: in time, but of the unsigned body, not the signed approval
+        return False
 
     def anchors_of(rec, parties):
         nb, na = [], []
@@ -1887,7 +1916,7 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
             pass
     # approval id -> (invocation id, body digest) of its first use, including uses in earlier packets
     approval_use: dict[str, tuple] = {k: tuple(v) for k, v in state.get("approvals_used", {}).items()}
-    ctx = {"anchors_of": anchors_of, "own_skew": own_skew, "segment_results": {}, "anchored_order": anchored_order, "effective_bound": effective_bound, "logged_before": logged_before, "registrations": registrations, "revoker_side": revoker_side, "actor_own": actor_own, "controller_of": controller_of, "clock_basis": clock_basis, "bases": {},
+    ctx = {"key_end_of": key_end_of, "key_end": {}, "anchors_of": anchors_of, "own_skew": own_skew, "segment_results": {}, "anchored_order": anchored_order, "effective_bound": effective_bound, "logged_before": logged_before, "registrations": registrations, "revoker_side": revoker_side, "actor_own": actor_own, "controller_of": controller_of, "clock_basis": clock_basis, "bases": {},
            "attested_independent": attested_independent, "same_key": same_key,
            # spec 5.12.7 (v0.3.50): checkpoints reach the invocation's evaluation only through the admission gate
            "admitted_by_digest": admitted_by_digest, "shown_included": shown_included, "call_parties": call_parties,
@@ -2494,6 +2523,9 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
     out += list(ctx["pairs"].values())
     if stream is not None:
         out += _stream_close(stream, state, caller_state)
+    for r in out:   # spec 12.4.1 (v0.3.59): the approver key's end the reading relied on
+        if r.invocation in ctx["key_end"]:
+            r.key_end = dict(ctx["key_end"][r.invocation])
     return out
 
 
@@ -5083,6 +5115,9 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
     if ctx["v03"]:
         _closure_reconcile(inv, packet, mine, stmts, effects_of, eff_claims, closure_required, vsig, extra_protected, ctx, inv_digest)
     if has_approval:
+        ke = ctx["key_end_of"](appr) if ctx["v03"] and isinstance(appr, dict) else None
+        if ke is not None:   # spec 12.4.1 (v0.3.59): the result names the approver key's end it relied on (Xinghua Zhao)
+            ctx["key_end"][rid] = ke
         # spec 12.4.1 (v0.3.28): an approval signed by a key whose interval ends needs proof it existed before the end
         _check(isinstance(appr, dict) and ctx["v03"] and ctx["vsig_raw"](appr) and not vsig(appr), "unresolved", "I7",
                f"approval {appr.get('id') if isinstance(appr, dict) else '?'} is signed by a key whose validity ends, and nothing but its signer's claim shows it existed before then",
@@ -5198,9 +5233,8 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
             witnessed = any(n["claims"].get("approval_order") == "witnessed" for n in chain + ([intent] if intent else []))
             shown = ctx["approval_witnessed"](appr, inv, stmts + mine) if witnessed else True
             _check(shown is not True, "unresolved", "I7",
-                   f"approval {show_id(appr.get('id'))}: nothing but its approver shows it existed before {rid} ("
-                   + ("its seal states no accuracy, and its key declares none" if shown == "accuracy_unknown" else "approval_order") + ")",
-                   need="proof_of_existence", ref=show_id(appr.get("id")), cause="accuracy_unknown" if shown == "accuracy_unknown" else "approval_order")
+                   f"approval {show_id(appr.get('id'))}: nothing but its approver shows it existed before {rid} (" + WITNESS_WHY.get(shown, "approval_order") + ")",
+                   need="proof_of_existence", ref=show_id(appr.get("id")), cause=shown if shown in WITNESS_WHY else "approval_order")
         # spec 5.10.4 (v0.3.48), S2 and S3: under an approval that binds the arguments, a call that doesn't show what it sent
         # can't be shown covered, and nothing shows it isn't. After every check that decides violated. Where the arguments
         # hold numbers outside the I-JSON range, the host carries args_unbound instead, and the gap says so.

@@ -7,7 +7,7 @@
    {
     "need": "proof_of_existence",
     "ref": "ap-1",
-    "cause": "approval_order"
+    "cause": "sealed_late"
    }
   ]
  },
