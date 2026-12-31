@@ -12,7 +12,7 @@ Found on our own run of Peter Ansinger's JobCheck (Ansinger/agent-field-lab-exam
 - **Both packages and both reference verifiers.**
 - **Suite:** 7 new core vectors (`the-call-dated-*`), from a probe that both verifiers read as `preserved` before this change: a call at t=41 with its effect at t=11, host and observer of different operators.
 - **One vector's bytes change, not its result:** `integrity--untrusted-content-in-the-session-from-a-call-the-evidence-doesn-t-order-against-the-send` had its fetch moved to t=20 with the fetch's receipt left at t=11; the receipt now follows its call. Expected result unchanged, `unresolved` (I4).
-- **`tools/attribution_check.py`:** the two I9 guardrail vectors whose resource is an agent settings file path are listed as reviewed mentions; they test a write to that guardrail file and aren't attribution.
+- **`tools/attribution_check.py`:** the three I9 guardrail vectors whose resource is an agent settings file path are listed as reviewed mentions; they test a write to that guardrail file and aren't attribution.
 
 ## AP2 profile: payments the evidence doesn't order are one packet (G2 of #272, no suite change)
 

@@ -23,6 +23,7 @@ CREDIT = re.compile(r"co-authored|generated (by|with)|written (by|with)|authored
 # Mentions a person has reviewed and found not to be attribution. They are still checked for ATTRIBUTION wording.
 REVIEWED = {
     # the resource is a `.claude/settings.json` path in a guardrail test (I9, Section 8), not attribution
+    os.path.join("vectors", "must-reject", "guardrail-write--i9.json"): "guardrail test path",
     os.path.join("vectors", "must-reject", "guardrail-write-via-absolute-path--i9.json"): "guardrail test path",
     os.path.join("vectors", "must-reject", "mediated-into-a-guardrail-path--i9.json"): "guardrail test path",
 }
