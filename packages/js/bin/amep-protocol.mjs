@@ -2,16 +2,18 @@
 // amep-protocol command-line tool (JavaScript). Same commands and exit codes as the Python package:
 //   amep-protocol verify PACKET --keys KEYS [--state FILE] [--state-out FILE] [--protected PATH ...] [--json]
 //                          [--verdict-out FILE] [--svr-out FILE [--verifier-id URI]] [--sign-with KEY --sign-kid KID]
+//   amep-protocol predict PACKET --invocation ID --effect BODY --keys KEYS [--decider KID] [--state FILE] [--json]
 //   amep-protocol check-suite DIR
 //   amep-protocol keygen --kid KID --roles issuer,approver --out PREFIX
 //   amep-protocol sign OBJECT --key PEM --kid KID [--roles ROLES]
 //   amep-protocol approval-digest BODY
 //   amep-protocol version
-// verify exits 0 preserved, 1 violated, 2 unresolved, 3 usage or input error.
+// verify and predict exit 0 preserved, 1 violated, 2 unresolved, 3 usage or input error. predict judges one call before it
+// runs, against the effect body it is expected to have (AuthZEN binding, section 1.1); its result is a prediction.
 import { readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
-import { evaluate, evaluateText, verdict, approvalDigest, canon, parseStrict } from "../src/core.mjs";
+import { evaluate, evaluateText, evaluatePredicted, verdict, approvalDigest, canon, parseStrict } from "../src/core.mjs";
 import { sigOk, Key, ROLES } from "../src/node.mjs";
 import { VERSION, SPEC_VERSION } from "../src/index.mjs";
 import { statement, signEnvelope, svrStatement } from "../src/verdict.mjs";
@@ -31,6 +33,7 @@ function run(argv) {
     keys: { type: "string" }, state: { type: "string" }, "state-out": { type: "string" },
     protected: { type: "string", multiple: true }, json: { type: "boolean" },
     kid: { type: "string" }, roles: { type: "string" }, out: { type: "string" }, key: { type: "string" },
+    invocation: { type: "string" }, effect: { type: "string" }, decider: { type: "string" },
     "verdict-out": { type: "string" }, "sign-with": { type: "string" }, "sign-kid": { type: "string" }, "svr-out": { type: "string" }, "verifier-id": { type: "string" } } });
   switch (cmd) {
     case "verify": {
@@ -54,6 +57,14 @@ function run(argv) {
       if (o.json) console.log(JSON.stringify({ verdict: v, results }, null, 1));
       else { for (const r of results) console.log(`${r.id}\t${r.outcome}\t${r.invariant}\t${r.reason}`); console.log(`verdict: ${v.outcome} ${v.invariant}`); }
       return EXIT[v.outcome];
+    }
+    case "predict": {   // AuthZEN binding, section 1.1: one call judged before it runs; the carried state is read, never written
+      if (!pos[0] || !o.keys || !o.invocation || !o.effect) throw new Error("usage: amep-protocol predict PACKET --invocation ID --effect BODY --keys KEYS");
+      const r = evaluatePredicted(load(pos[0]), o.invocation, load(o.effect), load(o.keys), sigOk,
+        { decider: o.decider, extraProtected: o.protected || [], state: o.state ? load(o.state) : {} });
+      if (o.json) console.log(JSON.stringify(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== null && v !== undefined)), null, 1));
+      else { console.log(`${r.id}\t${r.outcome}\t${r.invariant}\t${r.reason}`); console.log(`predicted: ${r.outcome} ${r.invariant} (skipped: ${r.skipped.join(", ")})`); }
+      return EXIT[r.outcome];
     }
     case "check-suite": {
       const dir = pos[0]; const keys = load(join(dir, "keys.json")); let n = 0, ok = 0; const per = [], other = [];

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Document** | `amep-binding-authzen` |
-| **Version** | 0.2.0-draft.4 |
+| **Version** | 0.2.0-draft.5 |
 | **Status** | Public Draft. Companion to `spec/amep-v0.2.md` (the "core"). |
 
 This binding lets a Policy Enforcement Point (PEP) that already speaks the OpenID AuthZEN Authorization API obtain AMEP ContinuityDecisions from a Policy Decision Point (PDP) without a second protocol. It defines how an AMEP Invocation maps onto an AuthZEN evaluation request, how the decision and its evidence come back, and how `step_up` and `mediate` are carried.
@@ -43,6 +43,12 @@ A PEP evaluating an invocation sends an AuthZEN Access Evaluation request:
 
 - The PEP MUST send either `packet` (inline) or `packet_ref` (a URL the PDP can fetch with its own credentials). The PDP MUST NOT treat evidence it cannot obtain as present (core P4).
 - `predicted_effect` is an executed-effect body (core 5.9) describing what the PEP expects to execute. The PDP evaluates core 10.2 with it in place of an effect receipt. Steps 10–12 (receipt presence, receipt signature, observer independence) are skipped before execution, and enforced after execution by the detective flow.
+
+### 1.1 Evaluating a predicted effect *(draft.5)*
+
+A PDP MUST NOT sign a stand-in receipt for `predicted_effect` to get past steps 10–12: such a receipt claims an execution that has not happened, and it reads as evidence wherever it travels. It evaluates the call with the predicted body in place of a receipt, as the reference packages do (`evaluatePredicted` in `@stafordtituss/amep`, `evaluate_predicted` in `amep-protocol`, from 0.3.11). Besides steps 10–12, the evaluation skips the two checks that ask for a record only execution can produce: a required effect closure (step 14b) and a status dated at or after the effect's own time (core 5.12, rule 3, which still applies at the invocation's time). Every other step applies to the predicted body as to a receipt. The result is a prediction, never a statement about what executed: it carries `predicted: true`, `phase: "predicted"` and `skipped`, the checks it skipped, and it MUST NOT be placed in a packet as evidence. A Verifier MUST refuse a packet that carries `predicted_effect` (or `predicted_effects`), or a receipt marked `predicted`: every invocation in it is `unresolved` (I7), need `well_formed_packet`. A packet that already holds a receipt, a call statement or a closure for the call is not evaluated against a prediction: the call ran, and is judged on what executed.
+
+**One clock at decision time.** The predicted effect's `t` is the time of the decision, read off the deciding party's own clock: the key that signed the invocation, unless the PDP names another key as `decider`. Revocations and statuses are compared with it, and with the invocation's `t`, on the clocks of the keys that signed them (core 5.12.2). Where they are signed by keys of the deciding party's operator, both readings come from one clock, the bound between them is 0, and the comparison decides: a status the PDP read at 10:04:59, after the request, covers a decision at 10:05:00, and a withdrawal that status shows at 10:05:00 comes before a decision at 10:05:01 (`violated`, I6). Where the record comes from another operator, the operators' declared skews apply, or the default of core 5.12.2 for a key that declares none, and a decision that close to it is `unresolved`: I6, need `ordering`, against a revocation; I7, need `revocation_status` with the ordering members, for a status not shown to postdate the call. The PDP should then fetch a fresher status, or have both operators declare `clock_skew`, rather than allow the call. Raised by Nicholas Irving (DarkEdges).
 
 ## 2. Response mapping
 

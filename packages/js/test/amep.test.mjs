@@ -7,7 +7,7 @@ import { join, dirname } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { execFileSync, spawnSync } from "node:child_process";
-import { verifyPacket, Key, keyset, sdk, canon, parseStrict, evaluate, verdict, sigOk, verdicts } from "../src/index.mjs";
+import { verifyPacket, predictPacket, Key, keyset, sdk, canon, parseStrict, evaluate, verdict, sigOk, verdicts } from "../src/index.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const VECTORS = join(here, "..", "..", "..", "vectors");
@@ -361,4 +361,96 @@ test("operation-state sequences: verdict and carried state at every step", () =>
       if ("state" in step) assert.deepEqual(JSON.parse(JSON.stringify(state)), step.state, `${seq.name}, step ${n + 1}: state`);
     });
   }
+});
+
+// AuthZEN binding, section 1.1: judging a call before it runs, against a predicted effect. Raised by Nicholas Irving
+// (DarkEdges). The expected results are shared with the Python package's tests (packages/python/tests/predicted_expect.json).
+// The CFO case: a payment grant issued at 10:00 and withdrawn at 10:05.
+const PREDICTED = JSON.parse(readFileSync(join(here, "..", "..", "python", "tests", "predicted_expect.json"), "utf8")).cases;
+const at = hms => `2027-01-04T${hms}Z`;
+function cfo({ call, pay = call, revoked = true, statusBy = null, statusAt = null, statusRevokedAt = null, ran = false } = {}) {
+  const k = { cfo: Key.generate("cfo", ["issuer"]), gw: Key.generate("gw", ["host"]), gwStatus: Key.generate("gw-status", ["issuer"]),
+    otherStatus: Key.generate("status-svc", ["issuer"]), bank: Key.generate("bank", ["observer"]) };
+  const keys = keyset(...Object.values(k));
+  Object.assign(keys.cfo, { operator: "acme", clock_skew: 1 });
+  Object.assign(keys.gw, { operator: "gateway", clock_skew: 1 });
+  Object.assign(keys["gw-status"], { operator: "gateway", clock_skew: 1 });
+  Object.assign(keys["status-svc"], { operator: "status-co" });   // declares no skew: the default bound applies
+  Object.assign(keys.bank, { operator: "bank", clock_skew: 1 });
+  const m = k.cfo.sign({ ...sdk.mandate("m-cfo", "user:cfo", sdk.claims(["pay.*"], ["acct:*"], "financial", at("18:00:00")),
+    { statusRef: statusBy ? "https://status.example/m-cfo" : undefined }), issued_at: at("10:00:00") }, { v: 2 });
+  const a = k.gw.sign(sdk.interpretation("a-pay", "pay_gateway", "1"), { v: 2 });
+  const i = k.gw.sign(sdk.invocation("i-pay", "m-cfo", "a-pay", at(call), "pay.transfer", "acct:vendor-9", "financial", { actor: "agent:ap-bot" }), { v: 2 });
+  const objs = [m, a, i];
+  if (revoked) objs.push(k.cfo.sign(sdk.revocation("m-cfo", at("10:05:00"), { id: "r-cfo" }), { v: 2 }));
+  if (statusBy) objs.push(k[statusBy].sign(sdk.status("m-cfo", at(statusAt), { id: "s-cfo", revokedAt: statusRevokedAt ? at(statusRevokedAt) : undefined }), { v: 2 }));
+  const predicted = sdk.effectBody("pay.transfer", "acct:vendor-9", "financial", at(pay));
+  if (ran) objs.push(k.bank.sign(sdk.effect("e-pay", "i-pay", "bank:ledger", "L2", predicted), { v: 2 }));
+  return { packet: sdk.packet(objs, { amepVersion: "0.3" }), keys, predicted };
+}
+const shown = r => Object.fromEntries(Object.entries(r).filter(([, v]) => v !== null && v !== undefined));
+function expectCase(name, r) {
+  const want = PREDICTED[name], got = shown(r);
+  const brief = { id: got.id, outcome: got.outcome, invariant: got.invariant, ...(got.gaps && got.gaps.length ? { need: got.gaps[0].need } : {}),
+    ...(got.predicted ? { predicted: got.predicted, phase: got.phase } : {}) };
+  const { result, ...outline } = want;
+  assert.deepEqual(brief, outline, name);
+  if (result) assert.deepEqual(JSON.parse(JSON.stringify(got)), result, `${name}: the whole result, as the Python package gives it`);
+  if (r.predicted) assert.deepEqual(r.skipped, ["receipt_present", "receipt_signature", "observer_independence", "effect_closure", "status_after_effect"]);
+}
+
+test("predicted: the CFO's payment at 10:02 is preserved, at 10:07 violated I6, both marked as predictions", () => {
+  for (const [call, name] of [["10:02:00", "cfo_predicted_1002"], ["10:07:00", "cfo_predicted_1007"]]) {
+    const { packet, keys, predicted } = cfo({ call });
+    expectCase(name, predictPacket(packet, "i-pay", predicted, keys));
+  }
+});
+
+test("predicted: a status the decider's own operator read 1 s before a 10:05 decision decides it (bound 0)", () => {
+  const { packet, keys, predicted } = cfo({ call: "10:04:59", pay: "10:05:00", revoked: false, statusBy: "gwStatus", statusAt: "10:04:59" });
+  expectCase("status_same_operator", predictPacket(packet, "i-pay", predicted, keys));
+});
+
+test("predicted: a status from another operator within the default bound is unresolved, with the ordering", () => {
+  const { packet, keys, predicted } = cfo({ call: "10:04:59", pay: "10:05:00", revoked: false, statusBy: "otherStatus", statusAt: "10:04:59" });
+  const r = predictPacket(packet, "i-pay", predicted, keys);
+  expectCase("status_other_operator", r);
+  assert.equal(r.gaps[0].basis, "default");
+});
+
+test("predicted: the 10:05 withdrawal, a second before the decision, decides on the decider's clock and not across operators", () => {
+  // read off the decider's own operator's status: one clock, bound 0, so 10:05:00 is before 10:05:01
+  let x = cfo({ call: "10:05:01", revoked: false, statusBy: "gwStatus", statusAt: "10:05:00", statusRevokedAt: "10:05:00" });
+  expectCase("withdrawal_status_same_operator", predictPacket(x.packet, "i-pay", x.predicted, x.keys));
+  // the CFO's own revocation, on the CFO's clock: within the two clocks' 2 s bound, so the order is open
+  x = cfo({ call: "10:05:01" });
+  expectCase("withdrawal_other_operator_close", predictPacket(x.packet, "i-pay", x.predicted, x.keys));
+});
+
+test("predicted: a predicted effect is never evidence in a packet's verification", () => {
+  const { packet, keys, predicted } = cfo({ call: "10:02:00" });
+  expectCase("predicted_effect_member_in_packet", verifyPacket({ ...packet, predicted_effect: predicted }, keys).results[0]);
+  const bank = Key.generate("bank", ["observer"]);
+  const forged = bank.sign({ ...sdk.effect("e-pay", "i-pay", "bank:ledger", "L2", predicted), predicted: true }, { v: 2 });
+  const k2 = { ...keys, bank: { ...bank.publicEntry(), operator: "bank" } };
+  expectCase("receipt_marked_predicted_in_packet", verifyPacket({ ...packet, effects: [forged] }, k2).results[0]);
+});
+
+test("predicted: a call that already ran is judged on its receipts, not on a prediction; state is not written", () => {
+  const { packet, keys, predicted } = cfo({ call: "10:02:00", ran: true });
+  expectCase("prediction_for_a_call_that_ran", predictPacket(packet, "i-pay", predicted, keys));
+  assert.equal(verifyPacket(packet, keys).verdict.outcome, "preserved");
+  const fresh = cfo({ call: "10:02:00" }), state = {};
+  predictPacket(fresh.packet, "i-pay", fresh.predicted, fresh.keys, { state });
+  assert.deepEqual(state, {});
+});
+
+test("predicted: the CLI's predict command gives the same result and exits by it", () => {
+  const dir = mkdtempSync(join(tmpdir(), "amep-predict-"));
+  const { packet, keys, predicted } = cfo({ call: "10:07:00" });
+  for (const [f, v] of [["p.json", packet], ["k.json", keys], ["e.json", predicted]]) writeFileSync(join(dir, f), JSON.stringify(v));
+  const r = spawnSync(process.execPath, [BIN, "predict", join(dir, "p.json"), "--invocation", "i-pay", "--effect", join(dir, "e.json"),
+    "--keys", join(dir, "k.json"), "--json"], { encoding: "utf8" });
+  assert.equal(r.status, 1);
+  assert.deepEqual(JSON.parse(r.stdout), PREDICTED.cfo_predicted_1007.result);
 });

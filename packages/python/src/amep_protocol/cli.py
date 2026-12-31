@@ -2,13 +2,15 @@
 
   amep-protocol verify PACKET --keys KEYS [--state FILE] [--state-out FILE] [--protected PATH ...] [--json]
                          [--verdict-out FILE] [--svr-out FILE [--verifier-id URI]] [--sign-with KEY --sign-kid KID]
+  amep-protocol predict PACKET --invocation ID --effect BODY --keys KEYS [--decider KID] [--state FILE] [--json]
   amep-protocol check-suite DIR
   amep-protocol keygen --kid KID --roles issuer,approver --out PREFIX
   amep-protocol sign OBJECT --key PEM --kid KID [--roles ROLES]
   amep-protocol approval-digest BODY
   amep-protocol version
 
-Exit codes for verify: 0 preserved, 1 violated, 2 unresolved, 3 usage or input error.
+Exit codes for verify and predict: 0 preserved, 1 violated, 2 unresolved, 3 usage or input error. predict judges one call
+before it runs, against the effect body it is expected to have (AuthZEN binding, section 1.1); its result is a prediction.
 """
 from __future__ import annotations
 
@@ -25,7 +27,7 @@ if __package__ in (None, ""):
     __package__ = "amep_protocol"
 
 from . import SPEC_VERSION, __version__, sdk
-from .core import approval_digest, evaluate, evaluate_text, parse_strict, verdict
+from .core import approval_digest, evaluate, evaluate_predicted, evaluate_text, parse_strict, verdict
 
 EXIT = {"preserved": 0, "violated": 1, "unresolved": 2}
 
@@ -74,6 +76,18 @@ def cmd_verify(a):
             print(f"{r.invocation}\t{r.outcome}\t{r.invariant}\t{r.reason}")
         print(f"verdict: {v.outcome} {v.invariant}")
     return EXIT[v.outcome]
+
+
+def cmd_predict(a):
+    # AuthZEN binding, section 1.1: one call judged before it runs; the carried state is read, never written
+    r = evaluate_predicted(_load(a.packet), a.invocation, _load(a.effect), _load(a.keys), decider=a.decider,
+                           extra_protected=tuple(a.protected or ()), state=_load(a.state) if a.state else {})
+    if a.json:
+        print(json.dumps({("id" if k == "invocation" else k): v for k, v in r.__dict__.items() if v is not None}, indent=1))
+    else:
+        print(f"{r.invocation}\t{r.outcome}\t{r.invariant}\t{r.reason}")
+        print(f"predicted: {r.outcome} {r.invariant} (skipped: {', '.join(r.skipped)})")
+    return EXIT[r.outcome]
 
 
 def _meets(r, expect):
@@ -164,6 +178,16 @@ def main(argv=None) -> int:
     v.add_argument("--svr-out", help="also write the verdict as an in-toto Simple Verification Result")
     v.add_argument("--verifier-id", help="verifier URI for the SVR (default: this package's PyPI URL)")
     v.set_defaults(fn=cmd_verify)
+    pr = sub.add_parser("predict", help="judge one call before it runs, against a predicted effect (AuthZEN binding 1.1)")
+    pr.add_argument("packet", help="packet JSON file with the call's evidence and no receipt for it, or - for stdin")
+    pr.add_argument("--invocation", required=True, help="id of the invocation to judge")
+    pr.add_argument("--effect", required=True, help="the predicted effect: an executed-effect body (spec 5.9) as JSON file")
+    pr.add_argument("--keys", required=True, help="key set JSON file")
+    pr.add_argument("--decider", help="key id whose clock the predicted effect's t is read off (default: the invocation's)")
+    pr.add_argument("--state", help="verifier state from earlier packets (spec 10.7); read, never written")
+    pr.add_argument("--protected", action="append", help="extra protected path marker (spec 8.1); repeatable")
+    pr.add_argument("--json", action="store_true", help="print the result as JSON")
+    pr.set_defaults(fn=cmd_predict)
     c = sub.add_parser("check-suite", help="run a conformance suite directory")
     c.add_argument("dir")
     c.set_defaults(fn=cmd_check_suite)

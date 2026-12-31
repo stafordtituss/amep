@@ -2,7 +2,7 @@
 // Browsers use the same core (./core.mjs) with WebCrypto instead; see verifier/browser in the repository.
 import { createPublicKey, createPrivateKey, generateKeyPairSync, sign as edSign, verify as edVerify } from "node:crypto";
 import { writeFileSync, existsSync } from "node:fs";
-import { canon, stripProof, signingInput, evaluate, verdict, SIGNER_ROLES } from "./core.mjs";
+import { canon, stripProof, signingInput, evaluate, evaluatePredicted, verdict, SIGNER_ROLES } from "./core.mjs";
 
 export const ROLES = ["issuer", "host", "observer", "approver", "agent", "log", "witness", "timestamp", "beacon", "forwarder"];
 const SPKI_PREFIX = Buffer.from("302a300506032b6570032100", "hex"); // DER prefix of an Ed25519 public key
@@ -17,6 +17,13 @@ export function sigOk(obj, key) {
 export function verifyPacket(packet, keys, { protectedPaths = [], state = {} } = {}) {
   const results = evaluate(packet, keys, sigOk, protectedPaths, state);
   return { results, verdict: verdict(results), state };
+}
+
+/** Judge one call before it runs, against the effect body it is expected to have (AuthZEN binding, section 1.1), with
+ * node:crypto signature checks. The packet holds the call's evidence and no receipt for it; the result is marked
+ * predicted: true, phase "predicted", and lists the steps it skipped. state is read, never written. */
+export function predictPacket(packet, invocationId, predicted, keys, { decider, protectedPaths = [], state = {} } = {}) {
+  return evaluatePredicted(packet, invocationId, predicted, keys, sigOk, { decider, extraProtected: protectedPaths, state });
 }
 
 /** An Ed25519 signing key with an AMEP key id and roles (spec 12.5). */
