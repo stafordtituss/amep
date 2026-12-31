@@ -1,19 +1,107 @@
 {
  "_note": "Expected results for the two gaps case 2a found (README, findings 1 and 2), written before any code. Core vectors: [outcome, invariant, blame, blame_ref]. In each, a parent mandate m-1 holds a 100.00 USD daily limit and its gate signs slices d-A, d-B (and d-C) of it, each with its own daily cap. The sequence: verdict per step, and the carried total of the month's window after it.",
  "core_vectors": {
-  "overbooking: two slices of 60.00 from a 100.00 daily budget, each spent in full": ["violated", "I2", "delegator", ["d-A", "d-B"]],
-  "overbooking: two slices of 60.00 from a 100.00 daily budget, and the pool stays within it": ["preserved", "-", null, null],
-  "overbooking: two slices of 60.00, and B spends 70.00, past its own slice": ["violated", "I2", "agent", null],
-  "overbooking: slices that sum to the budget, and the parent's own earlier spending takes it over": ["violated", "I2", "agent", null],
-  "overbooking: the slice that overbooked the budget was revoked before the call": ["violated", "I2", "agent", null]
+  "overbooking: two slices of 60.00 from a 100.00 daily budget, each spent in full": [
+   "violated",
+   "I2",
+   "delegator",
+   [
+    "d-A",
+    "d-B"
+   ]
+  ],
+  "overbooking: two slices of 60.00 from a 100.00 daily budget, and the pool stays within it": [
+   "preserved",
+   "-",
+   null,
+   null
+  ],
+  "overbooking: two slices of 60.00, and B spends 70.00, past its own slice": [
+   "violated",
+   "I2",
+   "agent",
+   null
+  ],
+  "overbooking: slices that sum to the budget, and the parent's own earlier spending takes it over": [
+   "violated",
+   "I2",
+   "agent",
+   null
+  ],
+  "overbooking: the slice that overbooked the budget was revoked before the call": [
+   "violated",
+   "I2",
+   "agent",
+   null
+  ],
+  "overbooking: A draws on the pool with no cap of its own, B has 60.00, each spends 60.00": [
+   "violated",
+   "I2",
+   null,
+   [
+    "d-A",
+    "d-B"
+   ]
+  ],
+  "overbooking: A capped at 100.00, B at 60.00, each spends 60.00": [
+   "violated",
+   "I2",
+   "delegator",
+   [
+    "d-A",
+    "d-B"
+   ]
+  ],
+  "overbooking: two slices of 60.00 signed by two keys with the same controller (a rotated key)": [
+   "violated",
+   "I2",
+   "delegator",
+   [
+    "d-A",
+    "d-B"
+   ]
+  ],
+  "overbooking: two slices of 60.00 signed by two different delegators, each within the budget alone": [
+   "violated",
+   "I2",
+   null,
+   [
+    "d-A",
+    "d-B"
+   ]
+  ],
+  "overbooking: two slices of 60.00 signed by two keys of one operator, with no controller named": [
+   "violated",
+   "I2",
+   null,
+   [
+    "d-A",
+    "d-B"
+   ]
+  ]
  },
  "sequences": {
   "a violated payment still counts in the next packet": {
-   "steps": [["violated", "I2"], ["violated", "I2"]],
+   "steps": [
+    [
+     "violated",
+     "I2"
+    ],
+    [
+     "violated",
+     "I2"
+    ]
+   ],
    "month_total_after_step_1": "600.00"
   },
   "control: the next packet's payment on its own, with no carried total for its month": {
-   "steps": [["unresolved", "I7"]]
+   "steps": [
+    [
+     "unresolved",
+     "I7"
+    ]
+   ]
   }
- }
+ },
+ "_note_v0_3_65": "Christian Munoz's two edges (CoSAI #400, 1 January 2027), written before the cores changed: an uncapped slice beside a capped one, and slices under different keys. The overspend stays violated (I2); blame is the delegator's only where its own slices, under its key or a key with the same controller, summed past the limit, and null (not established) where slices whose share can't be attributed to it took the pool over."
 }

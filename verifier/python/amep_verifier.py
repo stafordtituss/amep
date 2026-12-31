@@ -5027,11 +5027,11 @@ def vectors():
         if gaps is not None:
             FACTS[name] = {"gaps": gaps}
     status_freshness(I, H, O, keys, add)
-    overbooking(I, H, O, add)
+    overbooking(I, H, O, keys, add)
     return keys, V
 
 
-def overbooking(I, H, O, add):
+def overbooking(I, H, O, keys, add):
     """Overbooking a budget (spec 7.6 rules 7 and 8, v0.3.64), from Christian Munoz's shared-budget case 2a on CoSAI WS4's guide
     thread (cosai-oasis/ws4-secure-design-agentic-systems#400; interop/cosai-400-shared-budget). A parent mandate m-1 holds a
     100.00 USD daily limit; its issuer signs slices of it, each a delegation with a daily cap of its own. Slices may sum past
@@ -5047,12 +5047,16 @@ def overbooking(I, H, O, add):
             c["limits"] = [{"unit": USD, "per_period": cap, "period": DAY}]
         return c
 
-    def mutate(slices, spends, revoked=None):
-        """slices: delegation id -> its daily cap. spends: [(delegation id, amount, minutes after 09:00)], one call each.
-        revoked: (delegation id, minutes after 09:00), the issuer's revocation of that slice."""
+    def mutate(slices, spends, revoked=None, signers=None, holder=None):
+        """slices: delegation id -> its daily cap (None: no cap of its own). spends: [(delegation id, amount, minutes after
+        09:00)], one call each. revoked: (delegation id, minutes after 09:00), the issuer's revocation of that slice.
+        signers: delegation id -> the key that signs it (v0.3.65; default the issuer). holder: m-1's subject_agent."""
         def m(p, *_):
-            m1 = I.sign({"id": "m-1", "kind": "mandate", "principal": "org:acme", "claims": claims("100.00", depth=1)}, v=2)
-            dels = [I.sign({"id": d, "kind": "delegation", "parent": "m-1", "delegate": f"agent:{d[2:]}", "claims": claims(cap)}, v=2)
+            mb = {"id": "m-1", "kind": "mandate", "principal": "org:acme", "claims": claims("100.00", depth=1)}
+            if holder:
+                mb["subject_agent"] = holder
+            m1 = I.sign(mb, v=2)
+            dels = [(signers or {}).get(d, I).sign({"id": d, "kind": "delegation", "parent": "m-1", "delegate": f"agent:{d[2:]}", "claims": claims(cap)}, v=2)
                     for d, cap in slices.items()]
             invs, effs = [], []
             for n, (d, amount, mins) in enumerate(spends, 1):
@@ -5100,6 +5104,38 @@ def overbooking(I, H, O, add):
         mutate(three, [("d-A", "60.00", 0), ("d-C", "10.00", 2), ("d-B", "40.00", 10)], revoked=("d-C", 5)), state=state(three),
         facts={"blame_ref": None})
     BLAME["overbooking: the slice that overbooked the budget was revoked before the call"] = "agent"
+
+    # v0.3.65, Christian Munoz's two edges of rule 7 (cosai-oasis/ws4-secure-design-agentic-systems#400, 1 January 2027).
+    # The overspend is established either way; who answers for it is only where the evidence shows it. Expected results
+    # committed first, in interop/cosai-400-shared-budget/expected-overbooking.json.
+    uncapped = {"d-A": None, "d-B": "60.00"}
+    n_ = "overbooking: A draws on the pool with no cap of its own, B has 60.00, each spends 60.00"
+    add(n_, ("violated", "I2"), mutate(uncapped, [("d-A", "60.00", 0), ("d-B", "60.00", 10)]), state=state(uncapped), facts={"blame_ref": ["d-A", "d-B"]})
+    BLAME[n_] = None
+    capped100 = {"d-A": "100.00", "d-B": "60.00"}
+    n_ = "overbooking: A capped at 100.00, B at 60.00, each spends 60.00"
+    add(n_, ("violated", "I2"), mutate(capped100, [("d-A", "60.00", 0), ("d-B", "60.00", 10)]), state=state(capped100), facts={"blame_ref": ["d-A", "d-B"]})
+    BLAME[n_] = "delegator"
+    K1, K2 = Signer("overbook-gate-k1", ["issuer"]), Signer("overbook-gate-k2", ["issuer"])   # one gate's key, and the key it rotated to
+    keys[K1.kid] = {**K1.public(), "controller": "org:acme"}
+    keys[K2.kid] = {**K2.public(), "controller": "org:acme"}
+    n_ = "overbooking: two slices of 60.00 signed by two keys with the same controller (a rotated key)"
+    add(n_, ("violated", "I2"), mutate(two60, [("d-A", "60.00", 0), ("d-B", "60.00", 10)], signers={"d-A": K1, "d-B": K2}),
+        state=state(two60), facts={"blame_ref": ["d-A", "d-B"]})
+    BLAME[n_] = "delegator"
+    KT = Signer("overbook-treasury", ["issuer"])   # the holder of m-1, a delegator other than its principal
+    keys[KT.kid] = {**KT.public(), "controller": "agent:treasury"}
+    n_ = "overbooking: two slices of 60.00 signed by two different delegators, each within the budget alone"
+    add(n_, ("violated", "I2"), mutate(two60, [("d-A", "60.00", 0), ("d-B", "60.00", 10)], signers={"d-A": K1, "d-B": KT}, holder="agent:treasury"),
+        state=state(two60), facts={"blame_ref": ["d-A", "d-B"]})
+    BLAME[n_] = None
+    KO1, KO2 = Signer("overbook-op-k1", ["issuer"]), Signer("overbook-op-k2", ["issuer"])   # one operator, no controller named
+    keys[KO1.kid] = {**KO1.public(), "operator": "op:acme"}
+    keys[KO2.kid] = {**KO2.public(), "operator": "op:acme"}
+    n_ = "overbooking: two slices of 60.00 signed by two keys of one operator, with no controller named"
+    add(n_, ("violated", "I2"), mutate(two60, [("d-A", "60.00", 0), ("d-B", "60.00", 10)], signers={"d-A": KO1, "d-B": KO2}),
+        state=state(two60), facts={"blame_ref": ["d-A", "d-B"]})
+    BLAME[n_] = None
 
 
 def status_freshness(I, H, O, keys, add):

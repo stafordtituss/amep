@@ -1722,5 +1722,50 @@
     }
    ]
   }
+ },
+ "overbook-gate-k1": {
+  "kid": "overbook-gate-k1",
+  "alg": "Ed25519",
+  "x": "bdda4aefe181b337301c2b0b2c309768ad5c20f3b2057a8a519ba2ecddac98d7",
+  "roles": [
+   "issuer"
+  ],
+  "controller": "org:acme"
+ },
+ "overbook-gate-k2": {
+  "kid": "overbook-gate-k2",
+  "alg": "Ed25519",
+  "x": "b04f4cad8493c725966ae2162db14aa408706e64c4b1203ab0c3a88ae6e6dac4",
+  "roles": [
+   "issuer"
+  ],
+  "controller": "org:acme"
+ },
+ "overbook-treasury": {
+  "kid": "overbook-treasury",
+  "alg": "Ed25519",
+  "x": "bf2e1a6a9096c376736453767348ffe242387497413fcb1d8dc834eff0a4d4c5",
+  "roles": [
+   "issuer"
+  ],
+  "controller": "agent:treasury"
+ },
+ "overbook-op-k1": {
+  "kid": "overbook-op-k1",
+  "alg": "Ed25519",
+  "x": "7ed3edb505809714a7e431ce99eb9431d2e243f08232625835c78e2a1d0d36ce",
+  "roles": [
+   "issuer"
+  ],
+  "operator": "op:acme"
+ },
+ "overbook-op-k2": {
+  "kid": "overbook-op-k2",
+  "alg": "Ed25519",
+  "x": "da934a7a4ceab9164dd086d65aaa7d9c4afeb461449cf8ca5825e252e60a9eed",
+  "roles": [
+   "issuer"
+  ],
+  "operator": "op:acme"
  }
 }
