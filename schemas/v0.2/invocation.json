@@ -59,6 +59,11 @@
   "mediated": {
    "$ref": "common.json#/$defs/executed_body"
   },
+  "config_digest": {
+   "description": "Digest of the configuration the actor acted in, matched against competence checks (spec 5.12.16, v0.3.63).",
+   "type": "string",
+   "pattern": "^[a-z0-9-]{1,32}:[0-9a-f]{32,128}$"
+  },
   "influenced_by": {
    "type": "array",
    "items": {

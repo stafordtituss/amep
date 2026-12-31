@@ -84,6 +84,18 @@
    "description": "When the state or the epoch began (spec 5.12.14, v0.3.57); required on a suspension.",
    "$ref": "common.json#/$defs/time"
   },
+  "status_visibility": {
+   "description": "Which kinds of change the status source reports: one that leaves out suspension can't show a credential wasn't suspended (spec 5.12.16, v0.3.63). Absent: both.",
+   "type": "array",
+   "minItems": 1,
+   "uniqueItems": true,
+   "items": {
+    "enum": [
+     "revocation",
+     "suspension"
+    ]
+   }
+  },
   "reason": {
    "description": "Why the grant was suspended; compromise, key_compromise and malfunction refuse the holder's own restore (spec 5.12.16, v0.3.59, v0.3.63).",
    "type": "string"

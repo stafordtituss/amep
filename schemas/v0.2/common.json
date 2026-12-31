@@ -413,6 +413,21 @@
          }
         }
        ]
+      },
+      "competence": {
+       "description": "Whoever undoes must show a reviewer's check of its actor in the configuration that acted, at most max_age seconds old (spec 5.12.16, v0.3.63).",
+       "type": "object",
+       "required": [
+        "max_age"
+       ],
+       "additionalProperties": false,
+       "properties": {
+        "max_age": {
+         "type": "number",
+         "exclusiveMinimum": 0,
+         "maximum": 31536000
+        }
+       }
       }
      }
     }

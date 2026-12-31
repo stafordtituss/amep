@@ -1,0 +1,48 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://amep.example/schemas/v0.2/competence.json",
+ "title": "competence",
+ "description": "A reviewer's check that an actor, in one configuration, is fit to undo under a grant whose restore requires competence (spec 5.12.16, v0.3.63). Signed by role reviewer.",
+ "type": "object",
+ "required": [
+  "kind",
+  "id",
+  "actor",
+  "config_digest",
+  "t"
+ ],
+ "properties": {
+  "kind": {
+   "const": "competence"
+  },
+  "id": {
+   "$ref": "common.json#/$defs/ref"
+  },
+  "actor": {
+   "description": "The actor checked.",
+   "type": "string",
+   "minLength": 1
+  },
+  "config_digest": {
+   "description": "Digest of the configuration the check tested.",
+   "type": "string",
+   "pattern": "^[a-z0-9-]{1,32}:[0-9a-f]{32,128}$"
+  },
+  "t": {
+   "description": "When the check was made; it counts only for a call after it.",
+   "$ref": "common.json#/$defs/time"
+  },
+  "expires": {
+   "description": "When the check stops counting, if earlier than the grant's max_age.",
+   "$ref": "common.json#/$defs/time"
+  },
+  "proof": {
+   "$ref": "common.json#/$defs/proof"
+  }
+ },
+ "patternProperties": {
+  "^x-": {},
+  "\\.": {}
+ },
+ "additionalProperties": false
+}

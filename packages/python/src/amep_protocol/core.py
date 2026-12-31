@@ -60,6 +60,7 @@ SIGNER_ROLES = {
     "issuance_policy": {"policy"}, "review": {"reviewer"},                            # spec 5.4.1 (v0.3.51)
     "plan": {"issuer", "host"},                                                       # spec 5.12.16 (v0.3.59)
     "attenuation": {"issuer"},                                                        # spec 5.12.13 (v0.3.53)
+    "competence": {"reviewer"},                                                       # spec 5.12.16 (v0.3.63)
     # spec 5.8.4 (v0.3.13): the actor's own signature over its invocation, from a key with the agent role
     "invocation.actor": {"agent"},
 }
@@ -780,11 +781,21 @@ CLAIM_MEMBERS = {"actions", "resources", "grants", "data", "ceiling", "exp", "nb
                  "depth", "budget", "limits", "audiences", "approval_order", "epoch_bound",   # epoch_bound: v0.3.57 (spec 5.12.14)
                  "restore"}   # v0.3.59 (spec 5.12.16)
 MAX_RESTORE_WINDOW = 86400   # spec 5.12.16 (v0.3.59): authority to undo outlasts a revocation by at most a day
+MAX_COMPETENCE_AGE = 31536000   # spec 5.12.16 (v0.3.63): a competence check a grant accepts is at most a year old
 DEADLINE_SOURCES = ("change", "plan", "target", "grant")   # spec 5.12.16: on a tie, the first named decides
 DIGEST_FORM = re.compile(r"^[a-z0-9-]{1,32}:[0-9a-f]{32,128}$")   # spec 5.12.16: target_state digests, <algorithm>:<hex>
 # spec 5.12.16 (v0.3.63) [LN-31]: the reasons for a revocation or a suspension that disqualify the holder from acting at all,
 # even to undo, and the cause each gives. The right to restore survives them: a party the grant names in restore.by may use it.
 DISQUALIFYING = {"compromise": "compromise", "key_compromise": "compromise", "malfunction": "actor_unfit"}
+# spec 5.12.16 (v0.3.63): why competence to undo isn't shown, by cause
+COMPETENCE_GAPS = {
+    "actor_unstated": "the call names no actor to match a competence check to",
+    "config_unstated": "the call names no configuration it acted in (config_digest)",
+    "competence_missing": "no check of its actor, signed by a reviewer before the call, is shown",
+    "competence_stale": "every check of the configuration that acted is past its max_age or its own expiry",
+    "config_mismatch": "the checks shown tested another configuration than the one that acted",
+    "competence_boundary": "the check's end is within the clocks' bound of the call",
+}
 MAX_REVERSES = 256   # spec 5.12.16 (v0.3.63) [LN-30]: the most effects one call may put back
 
 
@@ -2848,7 +2859,7 @@ def unsigned_integer(v) -> bool:
 # spec 5.2 (v0.3.40): the packet's record lists; each, where present, is an array of objects
 RECORD_LISTS = ("mandates", "delegations", "intents", "interpretations", "invocations", "effects", "approvals", "revocations",
                 "statuses", "findings", "decisions", "call_statements", "forwardings", "checkpoints", "inclusions", "timestamps",
-                "beacons", "witnessings", "bindings", "closures", "states", "segments", "plans", "attenuations")
+                "beacons", "witnessings", "bindings", "closures", "states", "segments", "plans", "attenuations", "competences")
 
 
 def packet_shape_problem(packet: dict):
@@ -2960,16 +2971,20 @@ def claim_shape_error(c: dict):
         r = c["restore"]
         strs = lambda v: isinstance(v, list) and bool(v) and all(isinstance(x, str) and x for x in v)   # noqa: E731
         win = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool) and 0 < v <= MAX_RESTORE_WINDOW   # noqa: E731
-        ok = (isinstance(r, dict) and set(r) <= {"actions", "resources", "window", "targets", "by", "operator"} and strs(r.get("actions"))
+        ok = (isinstance(r, dict) and set(r) <= {"actions", "resources", "window", "targets", "by", "operator", "competence"} and strs(r.get("actions"))
               # v0.3.63 [LN-31, R4(b)]: the other parties that may restore, by key or operator, as rewrite names them (5.14.1)
               and all(_ids_ok(r[m]) for m in ("by", "operator") if m in r)
+              # v0.3.63 [SR-04, SR-05, LN-32]: whoever undoes must show a recent check of the configuration that acted
+              and ("competence" not in r or (isinstance(r["competence"], dict) and set(r["competence"]) == {"max_age"}
+                                             and isinstance(r["competence"]["max_age"], (int, float)) and not isinstance(r["competence"]["max_age"], bool)
+                                             and 0 < r["competence"]["max_age"] <= MAX_COMPETENCE_AGE))
               and ("resources" not in r or strs(r["resources"])) and win(r.get("window"))
               # v0.3.59, Xinghua Zhao: a deadline per target, beside the plan's own
               and ("targets" not in r or (isinstance(r["targets"], list) and bool(r["targets"]) and all(
                   isinstance(x, dict) and set(x) == {"resources", "window"} and strs(x["resources"]) and win(x["window"]) for x in r["targets"]))))
         if not ok:
-            return (f"restore must be {{actions, resources?, window, targets?, by?, operator?}}, each window more than 0 and at most {MAX_RESTORE_WINDOW} seconds, "
-                    "each target {resources, window}, by and operator each an id or a non-empty list of them")
+            return (f"restore must be {{actions, resources?, window, targets?, by?, operator?, competence?}}, each window more than 0 and at most {MAX_RESTORE_WINDOW} seconds, "
+                    f"each target {{resources, window}}, by and operator each an id or a non-empty list of them, competence {{max_age}} more than 0 and at most {MAX_COMPETENCE_AGE} seconds")
     return None
 
 
@@ -4419,6 +4434,79 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
             return other
         return "ok", [m for m, _ in rest], [rc[2] for _, rc in rest], [(m, rc[1]) for m, rc in refused]
 
+    def restorer_status():
+        """spec 5.12.16 (v0.3.63) [R4(b)], Ivan Moreno, with Xinghua Zhao's status_visibility: a party restore.by names restores
+        on its own credential (its key). A status of that key showing it revoked, or suspended, at the call refuses the restore,
+        whatever the grant says. A status from a source whose status_visibility leaves out suspension can't show it wasn't
+        suspended: that is not established. No status of the key at all decides nothing here, as before."""
+        kid, T = ctx["kid_of"](inv), to_time(inv["t"])
+        latest, seen, covers = None, False, False
+        for st in packet.get("statuses", []):
+            try:
+                if not (isinstance(st, dict) and st.get("kind") == "status" and st.get("target") == kid and kid is not None and vsig(st)):
+                    continue
+                if "revoked_at" in st and ms(to_time(st["revoked_at"])) <= ms(T):
+                    return "refused", "restorer_revoked"
+                since = to_time(st["since"]) if "since" in st else None
+                if st.get("state") == "revoked" and since is not None and ms(since) <= ms(T):
+                    return "refused", "restorer_revoked"
+                if st.get("state") in ("active", "suspended") and since is not None and ms(since) <= ms(T) and (latest is None or ms(since) > ms(latest[0])):
+                    latest = (since, st["state"])
+            except (Malformed, KeyError, TypeError, ValueError):
+                continue
+            seen = True
+            vis = st.get("status_visibility")
+            covers = covers or "status_visibility" not in st or (isinstance(vis, list) and "suspension" in vis)
+        if latest is not None and latest[1] == "suspended":
+            return "refused", "restorer_suspended"
+        if seen and not covers:
+            return "suspension", kid
+        return None
+
+    def competence_status(rs):
+        """spec 5.12.16 (v0.3.63): competence to undo. SR-04 and SR-05 from Xinghua Zhao's readings, LN-32 from Francesco Marinoni
+        Moretto, the expiry subjects and remediation from Muntaser Syed. A grant whose restore carries competence {max_age} lets
+        a call undo only on a check, signed by a reviewer before the call, of the call's actor in the configuration the call
+        names (config_digest), no older than max_age and not past its own expires. None where one counts; else the gap."""
+        max_age = min(r["competence"]["max_age"] for r in rs if "competence" in r)
+        actor, cfg = inv.get("actor"), inv.get("config_digest")
+        if not (isinstance(actor, str) and actor):
+            return "competence", "actor", "actor_unstated", rid
+        if not (isinstance(cfg, str) and DIGEST_FORM.match(cfg)):
+            return "competence", "config_digest", "config_unstated", rid
+        T = to_time(inv["t"])
+        seen = []
+        for c in packet.get("competences", []):
+            try:
+                if not (isinstance(c, dict) and c.get("kind") == "competence" and c.get("actor") == actor and isinstance(c.get("config_digest"), str)
+                        and vsig(c) and ms(to_time(c["t"])) <= ms(T)):
+                    continue
+                end = to_time(c["t"]) + max_age
+                if "expires" in c:
+                    end = min(end, to_time(c["expires"]))
+            except (Malformed, KeyError, TypeError, ValueError):
+                continue   # a check whose times aren't times shows nothing
+            if c["config_digest"] != cfg:
+                seen.append(("other", c))
+                continue
+            oa, ob = ctx["operator_of"](c), ctx["operator_of"](inv)
+            fb = DEFAULT_CLOCK_SKEW if oa is not None and ob is not None and oa != ob else 0
+            skew = 0 if ctx["same_operator"](c, inv) else ctx["clock_skew"](c, fb) + ctx["clock_skew"](inv, fb)
+            if skew > 0 and abs(ms(T) - ms(end)) <= ms(skew):
+                seen.append(("boundary", c))
+            elif ms(T) <= ms(end):
+                return None
+            else:
+                seen.append(("stale", c))
+        kinds = [k for k, _ in seen]
+        if "boundary" in kinds:
+            return "competence", "ordering", "competence_boundary", show_id(next(c for k, c in seen if k == "boundary").get("id"))
+        if "stale" in kinds:
+            return "competence", "fresh_competence", "competence_stale", rid
+        if "other" in kinds:
+            return "competence", "competence_for_acting_config", "config_mismatch", rid
+        return "competence", "competence", "competence_missing", rid
+
     def separable(members):
         """spec 5.12.16 (v0.3.63) [LN-30]: a verified, well-formed plan of this grant names every member and says separable."""
         return any(isinstance(g, dict) and g.get("separable") is True and isinstance(g.get("members"), list) and all(m in g["members"] for m in members)
@@ -4489,6 +4577,10 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
                 ctx["kid_of"](inv) in as_ids_(e0.get("restore_by"))
                 or (ctx["operator_of"](inv) is not None and ctx["operator_of"](inv) in as_ids_(e0.get("restore_operator")))):
             return "refused", "not_committed"
+        if restorer:
+            cs = restorer_status()
+            if cs is not None:
+                return cs
         def at(e):
             return to_time(e["executed"]["t"])
         def bound(e):   # the digest is in a receipt bound to its own call by invocation_digest, and has a digest's form
@@ -4538,9 +4630,14 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
             srcs.append(("change", t0 + e0["restore_window"]))
         src, deadline = min(srcs, key=lambda x: (ms(x[1]), DEADLINE_SOURCES.index(x[0])))
         mine = [e for e in effects if isinstance(e, dict) and e.get("invocation") == inv.get("id")]
+        comp_req = any("competence" in r for r in rs)
+        comp = competence_status(rs) if comp_req else None
         if ms(t) > ms(deadline):
-            # asked for only, nothing applied: it needs a new approval; applied anyway: refused [LN-08]
-            return ("late", src) if not mine else ("refused", "window_expired", src)
+            # asked for only, nothing applied: it needs a new approval; applied anyway: refused [LN-08]. v0.3.63, Muntaser Syed:
+            # where the grant requires competence, the gap says the grant's end is the blocker, and a competence gap is named beside it
+            return (("late", src, comp_req, comp) if comp_req else ("late", src)) if not mine else ("refused", "window_expired", src)
+        if comp is not None:
+            return comp
         rev = [e for e in vfx if e.get("invocation") == inv.get("id") and e.get("reverses") == rv]
         def state(e, side):
             v = e.get("target_state")
@@ -4600,8 +4697,25 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
             return defer("unresolved", "I6", f"{what} undoes what {target}'s holder did, but that it came within the restore window rests "
                          "only on the holder's own record", need="ordering", ref=target)
         if rc[0] == "late":
+            if len(rc) > 2:   # v0.3.63, Muntaser Syed: the grant's end is the blocker; fresh competence is no new grant
+                ctx.setdefault("restore_reached", set()).add(rid)
+                if ctx["pending_status"] is None:
+                    st = Stop("unresolved", "I6", f"{why} before {what}, asked for after its restore deadline ({rc[1]}) and not applied: "
+                              "restore refused (window_expired); it needs a new approval" + (f", and {COMPETENCE_GAPS[rc[3][2]]}" if rc[3] is not None else ""),
+                              need="approval", ref=target, cause="grant_ended")
+                    if rc[3] is not None:
+                        st.r[4].append({"need": rc[3][1], "ref": str(rc[3][3]), "cause": rc[3][2]})
+                    ctx["pending_status"] = st
+                return "skip"
             return defer("unresolved", "I6", f"{why} before {what}, asked for after its restore deadline ({rc[1]}) and not applied: "
                          "restore refused (window_expired); it needs a new approval", need="approval", ref=target)
+        if rc[0] == "suspension":
+            return defer("unresolved", "I6", f"{what} undoes what {target}'s holder did, as a party its restore names, but the status of its own credential, {rc[1]}, "
+                         "comes from a source that doesn't report suspension: that the credential wasn't suspended is not established",
+                         need="suspension_status", ref=rc[1], cause="status_visibility")
+        if rc[0] == "competence":
+            return defer("unresolved", "I6", f"{what} undoes what {target}'s holder did, under a grant that requires competence to undo, but {COMPETENCE_GAPS[rc[2]]}",
+                         need=rc[1], ref=rc[3], cause=rc[2])
         if rc[0] == "state":
             return defer("unresolved", "I6", f"{what} undoes what {target}'s holder did, but its target_state digests are not both shown, well formed and bound: whether "
                          "it put the target back is not established", need="state_digest", ref=rc[1])

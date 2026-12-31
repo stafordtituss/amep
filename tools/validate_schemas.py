@@ -14,6 +14,7 @@ SDIR = os.path.join(ROOT, "schemas", "v0.2")
 SCHEMAS = {f: json.load(open(os.path.join(SDIR, f), encoding="utf-8")) for f in os.listdir(SDIR) if f.endswith(".json")}
 # Vectors that are deliberately not schema-valid (they test the verifier's handling of malformed input).
 EXPECTED_INVALID = {"must-reject/restore--a-window-over-the-one-day-ceiling--malformed.json",
+                    "must-reject/restore--a-competence-term-whose-max-age-is-zero--malformed.json",   # v0.3.63
                     "must-reject/malformed-timestamp.json",
                     # v0.3.63 (spec 5.12.16): a restore.by that names no key, an on_later_change outside its two values, a restore point that isn't a digest (a reverses list
                     # naming one effect twice is schema-valid: neither schema language checks that its ids are distinct)

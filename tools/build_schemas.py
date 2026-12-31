@@ -89,7 +89,10 @@ schemas["common"] = {
                                                                  "properties": {"resources": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
                                                                                 "window": {"type": "number", "exclusiveMinimum": 0, "maximum": 86400}}}},
                                                              "by": {"description": "Keys of other parties that may restore, as rewrite names them (spec 5.12.16, v0.3.63).", **{"oneOf": [{"type": "string", "minLength": 1}, {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}}]}},
-                                                             "operator": {"description": "Operators whose keys may restore (spec 5.12.16, v0.3.63).", **{"oneOf": [{"type": "string", "minLength": 1}, {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}}]}}}}}},
+                                                             "operator": {"description": "Operators whose keys may restore (spec 5.12.16, v0.3.63).", **{"oneOf": [{"type": "string", "minLength": 1}, {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}}]}},
+                                                             "competence": {"description": "Whoever undoes must show a reviewer's check of its actor in the configuration that acted, at most max_age seconds old (spec 5.12.16, v0.3.63).",
+                                                                            "type": "object", "required": ["max_age"], "additionalProperties": False,
+                                                                            "properties": {"max_age": {"type": "number", "exclusiveMinimum": 0, "maximum": 31536000}}}}}}},
         "declared": {"type": "object", "required": ["action", "resource", "effect"], "additionalProperties": False,
                      "properties": {"action": {"type": "string"}, "resource": {"type": "string"}, "effect": {"$ref": "#/$defs/effect_class"},
                                     "scope": {"description": "For a call whose effects are not known in advance: the actions and resources its effects may have (spec 5.8, v0.3.3).",
@@ -212,6 +215,7 @@ schemas["invocation"] = obj("invocation", "Invocation (spec 5.8). Signed by role
     "reverses": {"description": "The effect this call puts back after a revocation, as its grant's restore allows (spec 5.12.16, v0.3.59), or a list of the effects it puts back in one undo (v0.3.63).",
                  "oneOf": [ref("ref"), {"type": "array", "minItems": 1, "maxItems": 256, "items": ref("ref")}]},   # distinct: the verifiers check it, as CDDL can't say it
     "t": ref("time"), "actor": {"type": "string"}, "declared": ref("declared"), "mediated": ref("executed_body"),
+    "config_digest": {"description": "Digest of the configuration the actor acted in, matched against competence checks (spec 5.12.16, v0.3.63).", "type": "string", "pattern": "^[a-z0-9-]{1,32}:[0-9a-f]{32,128}$"},
     "influenced_by": {"type": "array", "items": ref("ref")}, "principal_confirmed": {"type": "boolean"},
     "derived_from": {"type": "array", "items": ref("ref")},
     "results_received": {"description": "For each earlier invocation whose result the agent acted on, the digest of that result as the host received it (spec 5.14.2, v0.3.34).", "type": "object", "minProperties": 1, "additionalProperties": {"type": "string", "pattern": "^[0-9a-f]{64}$"}},
@@ -328,6 +332,8 @@ schemas["status"] = obj("status", "Revocation status assertion (spec 5.12). Sign
     "state": {"description": "The grant's state (spec 5.12.14, v0.3.57): active, suspended (from since, until a later active status) or revoked.", "enum": ["active", "suspended", "revoked"]},
     "epoch": {"description": "The grant's epoch (spec 5.12.14, v0.3.57): never decreasing in one signer's statuses for one grant.", "type": "integer", "minimum": 0},
     "since": {"description": "When the state or the epoch began (spec 5.12.14, v0.3.57); required on a suspension.", "$ref": C + "time"},
+    "status_visibility": {"description": "Which kinds of change the status source reports: one that leaves out suspension can't show a credential wasn't suspended (spec 5.12.16, v0.3.63). Absent: both.",
+                          "type": "array", "minItems": 1, "uniqueItems": True, "items": {"enum": ["revocation", "suspension"]}},
     "reason": {"description": "Why the grant was suspended; compromise, key_compromise and malfunction refuse the holder's own restore (spec 5.12.16, v0.3.59, v0.3.63).", "type": "string"},
     "restore": {"description": "false withholds the authority to undo that the grant's restore gives (spec 5.12.16, v0.3.59).", "type": "boolean"},
     "signer": {"description": "The group that signs this record as a body, with proofs (spec 12.5.2, v0.3.23).", "type": "string"},
@@ -385,6 +391,13 @@ schemas["plan"] = obj("plan", "A plan of one grant's effects for compensating au
                    "type": "object", "minProperties": 1, "additionalProperties": {"type": "string", "pattern": "^[a-z0-9-]{1,32}:[0-9a-f]{32,128}$"}},
     "proof": ref("proof")}, "plan")
 schemas["plan"]["dependentRequired"] = {"compensate": ["t"]}
+schemas["competence"] = obj("competence", "A reviewer's check that an actor, in one configuration, is fit to undo under a grant whose restore requires competence (spec 5.12.16, v0.3.63). Signed by role reviewer.",
+    ["id", "actor", "config_digest", "t"], {"id": ref("ref"),
+    "actor": {"description": "The actor checked.", "type": "string", "minLength": 1},
+    "config_digest": {"description": "Digest of the configuration the check tested.", "type": "string", "pattern": "^[a-z0-9-]{1,32}:[0-9a-f]{32,128}$"},
+    "t": {"description": "When the check was made; it counts only for a call after it.", "$ref": C + "time"},
+    "expires": {"description": "When the check stops counting, if earlier than the grant's max_age.", "$ref": C + "time"},
+    "proof": ref("proof")}, "competence")
 schemas["review"] = obj("review", "A reviewer's signed review of a mandate's parameters under an issuance policy (spec 5.4.1, v0.3.51). Signed by role reviewer.",
     ["id", "mandate_digest", "policy"], {"id": ref("ref"),
     "mandate_digest": {"description": "Digest of the mandate without proof and reviewed_by.", "type": "string", "pattern": "^[0-9a-f]{64}$"},
@@ -447,7 +460,7 @@ schemas["packet"] = obj("packet", "A packet of AMEP objects submitted for evalua
     "approvals": arr("approval"), "revocations": arr("revocation"), "statuses": arr("status"), "findings": arr("finding"),
     "decisions": arr("decision"), "call_statements": arr("call_statement"), "forwardings": arr("forwarding"), "checkpoints": arr("checkpoint"), "inclusions": arr("inclusion"),
     "timestamps": arr("timestamp"), "beacons": arr("beacon"), "witnessings": arr("witnessing"), "bindings": arr("binding"),
-    "closures": arr("closure"), "states": arr("state"), "segments": arr("segment"), "issuance_policies": arr("issuance_policy"), "reviews": arr("review"), "plans": arr("plan"), "attenuations": arr("attenuation"), "pinned_adapters": {"type": "object", "additionalProperties": {"type": "string"}}})
+    "closures": arr("closure"), "states": arr("state"), "segments": arr("segment"), "issuance_policies": arr("issuance_policy"), "reviews": arr("review"), "plans": arr("plan"), "competences": arr("competence"), "attenuations": arr("attenuation"), "pinned_adapters": {"type": "object", "additionalProperties": {"type": "string"}}})
 schemas["keyset"] = {
     "$schema": "https://json-schema.org/draft/2020-12/schema", "$id": BASE + "keyset.json", "title": "keyset",
     "description": "Key set served at /.well-known/amep-keys.json (spec 12.4, 12.5).", "type": "object",

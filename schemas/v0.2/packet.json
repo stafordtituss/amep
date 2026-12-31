@@ -159,6 +159,12 @@
     "$ref": "plan.json"
    }
   },
+  "competences": {
+   "type": "array",
+   "items": {
+    "$ref": "competence.json"
+   }
+  },
   "attenuations": {
    "type": "array",
    "items": {

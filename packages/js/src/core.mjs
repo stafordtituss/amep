@@ -22,6 +22,7 @@ export const SIGNER_ROLES = {
   issuance_policy: ["policy"], review: ["reviewer"],                           // spec 5.4.1 (v0.3.51)
   plan: ["issuer", "host"],                                                     // spec 5.12.16 (v0.3.59)
   attenuation: ["issuer"],                                                     // spec 5.12.13 (v0.3.53)
+  competence: ["reviewer"],                                                    // spec 5.12.16 (v0.3.63)
   // spec 5.8.4 (v0.3.13): the actor's own signature over its invocation, from a key with the agent role
   "invocation.actor": ["agent"],
 };
@@ -524,12 +525,22 @@ const MONEY_UNITS = ["iso4217:", "caip19:"];
 export const CLAIM_MEMBERS = new Set(["actions", "resources", "grants", "data", "ceiling", "exp", "nbf", "purpose", "deny_actions", "deny_resources", "depth", "budget", "limits", "audiences", "approval_order",
   "epoch_bound", "restore"]);   // epoch_bound: v0.3.57 (spec 5.12.14); restore: v0.3.59 (spec 5.12.14)
 const MAX_RESTORE_WINDOW = 86400;   // spec 5.12.16 (v0.3.59): authority to undo outlasts a revocation by at most a day
+const MAX_COMPETENCE_AGE = 31536000;   // spec 5.12.16 (v0.3.63): a competence check a grant accepts is at most a year old
 const DEADLINE_SOURCES = ["change", "plan", "target", "grant"];   // spec 5.12.16: on a tie, the first named decides
 const DIGEST_FORM = /^[a-z0-9-]{1,32}:[0-9a-f]{32,128}$/;   // spec 5.12.16: target_state digests, <algorithm>:<hex>
 const restoreWindowOk = v => typeof v === "number" && Number.isFinite(v) && v > 0 && v <= MAX_RESTORE_WINDOW;
 // spec 5.12.16 (v0.3.63) [LN-31]: the reasons for a revocation or a suspension that disqualify the holder from acting at all,
 // even to undo, and the cause each gives. The right to restore survives them: a party the grant names in restore.by may use it.
 const DISQUALIFYING = new Map([["compromise", "compromise"], ["key_compromise", "compromise"], ["malfunction", "actor_unfit"]]);
+// spec 5.12.16 (v0.3.63): why competence to undo isn't shown, by cause
+const COMPETENCE_GAPS = {
+  actor_unstated: "the call names no actor to match a competence check to",
+  config_unstated: "the call names no configuration it acted in (config_digest)",
+  competence_missing: "no check of its actor, signed by a reviewer before the call, is shown",
+  competence_stale: "every check of the configuration that acted is past its max_age or its own expiry",
+  config_mismatch: "the checks shown tested another configuration than the one that acted",
+  competence_boundary: "the check's end is within the clocks' bound of the call",
+};
 const MAX_REVERSES = 256;   // spec 5.12.16 (v0.3.63) [LN-30]: the most effects one call may put back
 /** spec 5.12.16 (v0.3.63) [LN-30]: what a call's `reverses` names: one effect id, or a non-empty list of distinct ones. null
  *  where it is of another form. */
@@ -749,7 +760,7 @@ export const unsignedInteger = v => typeof v === "number" && Number.isInteger(v)
 // spec 5.2 (v0.3.40): the packet's record lists; each, where present, is an array of objects
 const RECORD_LISTS = ["mandates", "delegations", "intents", "interpretations", "invocations", "effects", "approvals", "revocations",
   "statuses", "findings", "decisions", "call_statements", "forwardings", "checkpoints", "inclusions", "timestamps",
-  "beacons", "witnessings", "bindings", "closures", "states", "segments", "plans"];
+  "beacons", "witnessings", "bindings", "closures", "states", "segments", "plans", "competences"];
 const isRecord = v => !!v && typeof v === "object" && !Array.isArray(v);
 // spec 5.2 (v0.3.40): a record list that is not an array of objects, or a pinned_adapters that is not a map of strings, makes
 // the packet malformed. Found by differential fuzzing (tools/diff_fuzz.py): such packets made a verifier raise.
@@ -817,14 +828,17 @@ export function claimShapeError(c) {
   if ("restore" in c) {   // spec 5.12.16 (v0.3.59)
     const r = c.restore, strs = v => Array.isArray(v) && v.length > 0 && v.every(x => typeof x === "string" && x.length > 0);
     const win = v => typeof v === "number" && Number.isFinite(v) && v > 0 && v <= MAX_RESTORE_WINDOW;
-    const ok = isRecord(r) && Object.keys(r).every(k => ["actions", "resources", "window", "targets", "by", "operator"].includes(k)) && strs(r.actions)
+    const ok = isRecord(r) && Object.keys(r).every(k => ["actions", "resources", "window", "targets", "by", "operator", "competence"].includes(k)) && strs(r.actions)
       // v0.3.63 [LN-31, R4(b)]: the other parties that may restore, by key or operator, as rewrite names them (5.14.1)
       && ["by", "operator"].every(m => !(m in r) || idsOk(r[m]))
+      // v0.3.63 [SR-04, SR-05, LN-32]: whoever undoes must show a recent check of the configuration that acted
+      && (!("competence" in r) || (isRecord(r.competence) && Object.keys(r.competence).length === 1 && "max_age" in r.competence
+        && typeof r.competence.max_age === "number" && Number.isFinite(r.competence.max_age) && r.competence.max_age > 0 && r.competence.max_age <= MAX_COMPETENCE_AGE))
       && (!("resources" in r) || strs(r.resources)) && win(r.window)
       // v0.3.59, Xinghua Zhao: a deadline per target, beside the plan's own
       && (!("targets" in r) || (Array.isArray(r.targets) && r.targets.length > 0 && r.targets.every(x =>
         isRecord(x) && Object.keys(x).length === 2 && "resources" in x && "window" in x && strs(x.resources) && win(x.window))));
-    if (!ok) return `restore must be {actions, resources?, window, targets?, by?, operator?}, each window more than 0 and at most ${MAX_RESTORE_WINDOW} seconds, each target {resources, window}, by and operator each an id or a non-empty list of them`;
+    if (!ok) return `restore must be {actions, resources?, window, targets?, by?, operator?, competence?}, each window more than 0 and at most ${MAX_RESTORE_WINDOW} seconds, each target {resources, window}, by and operator each an id or a non-empty list of them, competence {max_age} more than 0 and at most ${MAX_COMPETENCE_AGE} seconds`;
   }
   return null;
 }
@@ -2934,6 +2948,62 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
       if (other !== undefined) return other[1];
       return ["ok", rest.map(([m]) => m), rest.map(([, rc]) => rc[2]), refused.map(([m, rc]) => [m, rc[1]])];
     };
+    // spec 5.12.16 (v0.3.63): competence to undo. SR-04 and SR-05 from Xinghua Zhao's readings, LN-32 from Francesco Marinoni
+    // Moretto, the expiry subjects and remediation from Muntaser Syed. A grant whose restore carries competence {max_age} lets a
+    // call undo only on a check, signed by a reviewer before the call, of the call's actor in the configuration the call names
+    // (config_digest), no older than max_age and not past its own expires. null where one counts; else the gap.
+    // spec 5.12.16 (v0.3.63) [R4(b)], Ivan Moreno, with Xinghua Zhao's status_visibility: a party restore.by names restores on
+    // its own credential (its key). A status of that key showing it revoked, or suspended, at the call refuses the restore,
+    // whatever the grant says. A status from a source whose status_visibility leaves out suspension can't show it wasn't
+    // suspended: that is not established. No status of the key at all decides nothing here, as before.
+    const restorerStatus = () => {
+      const kid = kidOf(inv), T = toTime(inv.t);
+      let latest = null, seen = false, covers = false;
+      for (const st of Array.isArray(pk.statuses) ? pk.statuses : []) {
+        try {
+          if (!(isObj(st) && st.kind === "status" && kid !== null && st.target === kid && verify(st))) continue;
+          if ("revoked_at" in st && ms(toTime(st.revoked_at)) <= ms(T)) return ["refused", "restorer_revoked"];
+          const since = "since" in st ? toTime(st.since) : null;
+          if (st.state === "revoked" && since !== null && ms(since) <= ms(T)) return ["refused", "restorer_revoked"];
+          if ((st.state === "active" || st.state === "suspended") && since !== null && ms(since) <= ms(T) && (latest === null || ms(since) > ms(latest[0])))
+            latest = [since, st.state];
+        } catch { continue; }
+        seen = true;
+        covers = covers || !("status_visibility" in st) || (Array.isArray(st.status_visibility) && st.status_visibility.includes("suspension"));
+      }
+      if (latest !== null && latest[1] === "suspended") return ["refused", "restorer_suspended"];
+      if (seen && !covers) return ["suspension", kid];
+      return null;
+    };
+    const competenceStatus = rs => {
+      const maxAge = Math.min(...rs.filter(r => "competence" in r).map(r => r.competence.max_age));
+      const actor = inv.actor, cfg = inv.config_digest;
+      if (!(typeof actor === "string" && actor)) return ["competence", "actor", "actor_unstated", id];
+      if (!(typeof cfg === "string" && DIGEST_FORM.test(cfg))) return ["competence", "config_digest", "config_unstated", id];
+      const T = toTime(inv.t);
+      const seen = [];
+      for (const c of Array.isArray(pk.competences) ? pk.competences : []) {
+        let end;
+        try {
+          if (!(isObj(c) && c.kind === "competence" && c.actor === actor && typeof c.config_digest === "string"
+            && verify(c) && ms(toTime(c.t)) <= ms(T))) continue;
+          end = toTime(c.t) + maxAge;
+          if ("expires" in c) end = Math.min(end, toTime(c.expires));
+        } catch { continue; }   // a check whose times aren't times shows nothing
+        if (c.config_digest !== cfg) { seen.push(["other", c]); continue; }
+        const oa = operatorOf(c), ob = operatorOf(inv);
+        const fb = oa !== null && ob !== null && oa !== ob ? DEFAULT_CLOCK_SKEW : 0;
+        const skew = sameOperator(c, inv) ? 0 : clockSkew(c, fb) + clockSkew(inv, fb);
+        if (skew > 0 && Math.abs(ms(T) - ms(end)) <= ms(skew)) seen.push(["boundary", c]);
+        else if (ms(T) <= ms(end)) return null;
+        else seen.push(["stale", c]);
+      }
+      const b = seen.find(([k]) => k === "boundary");
+      if (b) return ["competence", "ordering", "competence_boundary", showId(b[1].id)];
+      if (seen.some(([k]) => k === "stale")) return ["competence", "fresh_competence", "competence_stale", id];
+      if (seen.some(([k]) => k === "other")) return ["competence", "competence_for_acting_config", "config_mismatch", id];
+      return ["competence", "competence", "competence_missing", id];
+    };
     // spec 5.12.16 (v0.3.63) [LN-30]: a verified, well-formed plan of this grant names every member and says separable
     const separable = members => (Array.isArray(pk.plans) ? pk.plans : []).some(g => isObj(g) && g.separable === true && Array.isArray(g.members)
       && members.every(m => g.members.includes(m)) && planProblem(g, chain.map(n => n.id)) === null && verify(g));
@@ -2990,6 +3060,7 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
       // [R5]: committed restorers only narrow: a party the grant names must be named on the change's receipt too
       if (restorer && ("restore_by" in e0 || "restore_operator" in e0) && !(asIds(e0.restore_by).includes(kidOf(inv))
         || (operatorOf(inv) !== null && asIds(e0.restore_operator).includes(operatorOf(inv))))) return ["refused", "not_committed"];
+      if (restorer) { const cs = restorerStatus(); if (cs !== null) return cs; }
       // the digest is in a receipt bound to its own call by invocation_digest, and has a digest's form
       const bound = e => { const i = invOf.get(e.invocation); return i !== undefined && e.invocation_digest === digest(i); };
       // another authority changed the target since. v0.3.63 [LN-30], Muntaser Syed: what that means is the restoration contract the
@@ -3026,8 +3097,12 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
       if ("restore_window" in e0) srcs.push(["change", t0 + e0.restore_window]);
       const [src, deadline] = srcs.reduce((m, x) => ms(x[1]) < ms(m[1]) || (ms(x[1]) === ms(m[1]) && DEADLINE_SOURCES.indexOf(x[0]) < DEADLINE_SOURCES.indexOf(m[0])) ? x : m);
       const mine = effects.filter(e => isObj(e) && e.invocation === inv.id);
-      // asked for only, nothing applied: it needs a new approval; applied anyway: refused [LN-08]
-      if (ms(t) > ms(deadline)) return mine.length ? ["refused", "window_expired", src] : ["late", src];
+      const compReq = rs.some(r => "competence" in r);
+      const comp = compReq ? competenceStatus(rs) : null;
+      // asked for only, nothing applied: it needs a new approval; applied anyway: refused [LN-08]. v0.3.63, Muntaser Syed: where
+      // the grant requires competence, the gap says the grant's end is the blocker, and a competence gap is named beside it
+      if (ms(t) > ms(deadline)) return mine.length ? ["refused", "window_expired", src] : compReq ? ["late", src, compReq, comp] : ["late", src];
+      if (comp !== null) return comp;
       const rev = vfx.filter(e => e.invocation === inv.id && e.reverses === rv);
       const state = (e, side) => isObj(e.target_state) && typeof e.target_state[side] === "string" ? e.target_state[side] : null;
       // the state to put the target back to: the compensation approved, the restore point committed [R5], else the state before
@@ -3074,8 +3149,22 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
         { need: "reverses", ref: id });
       if (rc[0] === "clock") return defer("unresolved", "I6", `${what} undoes what ${target}'s holder did, but that it came within the restore window rests only on the holder's own record`,
         { need: "ordering", ref: target });
+      if (rc[0] === "late" && rc.length > 2) {   // v0.3.63, Muntaser Syed: the grant's end is the blocker; fresh competence is no new grant
+        restoreReached.add(id);
+        if (pendingStatus === null) {
+          const st = new Stop("unresolved", "I6", `${why} before ${what}, asked for after its restore deadline (${rc[1]}) and not applied: restore refused (window_expired); it needs a new approval`
+            + (rc[3] !== null ? `, and ${COMPETENCE_GAPS[rc[3][2]]}` : ""), { need: "approval", ref: target, cause: "grant_ended" });
+          if (rc[3] !== null) st.gaps.push({ need: rc[3][1], ref: String(rc[3][3]), cause: rc[3][2] });
+          pendingStatus = st;
+        }
+        return "skip";
+      }
       if (rc[0] === "late") return defer("unresolved", "I6", `${why} before ${what}, asked for after its restore deadline (${rc[1]}) and not applied: restore refused (window_expired); it needs a new approval`,
         { need: "approval", ref: target });
+      if (rc[0] === "suspension") return defer("unresolved", "I6", `${what} undoes what ${target}'s holder did, as a party its restore names, but the status of its own credential, ${rc[1]}, comes from a source that doesn't report suspension: that the credential wasn't suspended is not established`,
+        { need: "suspension_status", ref: rc[1], cause: "status_visibility" });
+      if (rc[0] === "competence") return defer("unresolved", "I6", `${what} undoes what ${target}'s holder did, under a grant that requires competence to undo, but ${COMPETENCE_GAPS[rc[2]]}`,
+        { need: rc[1], ref: rc[3], cause: rc[2] });
       if (rc[0] === "state") return defer("unresolved", "I6", `${what} undoes what ${target}'s holder did, but its target_state digests are not both shown, well formed and bound: whether it put the target back is not established`,
         { need: "state_digest", ref: rc[1] });
       if (rc[0] === "unverified") return defer("unresolved", "I6", `${what} undoes what ${target}'s holder did, but a later change to its target, ${rc[1]}, isn't established (its receipt doesn't verify, or isn't bound to its call): whether undoing it would clobber that change is not established`,
