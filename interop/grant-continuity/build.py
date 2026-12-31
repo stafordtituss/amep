@@ -319,6 +319,13 @@ ROWS = [
      "Laurent's extra row. pinned means the approval doesn't move, whoever signs the move; otherwise pinned and reselect would differ "
      "only for a host. An approver who wants it under B signs a fresh approval under B (option 3b). The reselection is listed as "
      "ignored, cause pinned, so the record isn't silently dropped."),
+    ("gc-34", "pinned; the approval names chain A, but its key has no standing over A, so it is ignored and the call under B reads "
+              "as if it cited none",
+     dict(continuity="pinned", a_extra={"approval": {"by": "director-1"}}),
+     {"outcome": "preserved", "invariant": "-", "ignored": [{"ref": "ap-1", "cause": "no_standing"}]},
+     "From Oleg Frolenko (Sanction Gate, stafordtituss/amep#249). Built as an other-chain case, it reads preserved, not violated (I8): "
+     "A's issuer names director-1 as its approver, so issuer-1's approval has no standing over A (spec 5.10.1), is listed as ignored, "
+     "and the call, which needed no approval, is judged as if it cited none. The outcome alone hides that; the ignored list pins why."),
 ]
 
 LAURENT = [
@@ -362,6 +369,9 @@ def files() -> dict:
     out = {}
 
     def put(rel, obj):
+        # every case pins `ignored` (spec 15.2): [] where nothing is ignored, so a reading that passes only because a record
+        # was dropped into ignored fails (Oleg Frolenko, Sanction Gate, stafordtituss/amep#249)
+        obj = {**obj, "expect": {**obj["expect"], "ignored": obj["expect"].get("ignored", [])}}
         out[rel] = (json.dumps(obj, indent=1, ensure_ascii=False) + "\n").encode("utf-8")
 
     for vid, name, kw, expect, why in ROWS:

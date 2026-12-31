@@ -10,7 +10,8 @@
     "need": "well_formed_evidence",
     "ref": "rs-1"
    }
-  ]
+  ],
+  "ignored": []
  },
  "why": "Review point 5. reselection is a new object, so approval_digest can be required from the start: without it the record is malformed.",
  "packet": {

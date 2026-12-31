@@ -6,7 +6,8 @@
   "outcome": "preserved",
   "invariant": "-",
   "with_notice": true,
-  "reason_contains": "host"
+  "reason_contains": "host",
+  "ignored": []
  },
  "why": "Both issuers set host_may_reselect in their claims (A's, which the approval names, and B's, which the call uses: review point 7), so the host's record counts, with a notice that the host, not the approver, moved it. Standing for it comes from that flag, not from spec 5.10.1, which excludes the key that signed the call (review point 3).",
  "packet": {

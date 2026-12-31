@@ -17,7 +17,8 @@
     "need": "root_mandate",
     "ref": "-"
    }
-  ]
+  ],
+  "ignored": []
  },
  "why": "His case as he wrote it: nothing records which grant the call was made under. Spec 5.8 requires authority_ref, so the packet is not schema-valid ($.invocations[0]: missing authority_ref), and a verifier can't resolve a chain for the call: unresolved (I7), need root_mandate, ref '-' (spec 10.5.1: a missing authority_ref is reported as '-'). That holds today and under the proposal, which never gets to the approval.",
  "packet": {

@@ -10,7 +10,8 @@
     "need": "reselection",
     "ref": "ap-1"
    }
-  ]
+  ],
+  "ignored": []
  },
  "why": "Review point 1, and further than it. Spec 7.1 rule 10 lets a child leave out a parent's limit, because on a chain the parent's limit still binds. B replaces A instead of sitting under it, so a limit of A that B doesn't carry at or under its amount, in the same unit, actions and period, is a limit gone. The same holds for budget (7.1 rule 9). So covering also needs every limit and budget of A's chain matched on B's chain.",
  "packet": {

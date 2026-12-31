@@ -1,0 +1,168 @@
+{
+ "id": "gc-34",
+ "name": "grant continuity: pinned; the approval names chain A, but its key has no standing over A, so it is ignored and the call under B reads as if it cited none",
+ "proposed_for": "v0.3.47",
+ "expect": {
+  "outcome": "preserved",
+  "invariant": "-",
+  "ignored": [
+   {
+    "ref": "ap-1",
+    "cause": "no_standing"
+   }
+  ]
+ },
+ "why": "From Oleg Frolenko (Sanction Gate, stafordtituss/amep#249). Built as an other-chain case, it reads preserved, not violated (I8): A's issuer names director-1 as its approver, so issuer-1's approval has no standing over A (spec 5.10.1), is listed as ignored, and the call, which needed no approval, is judged as if it cited none. The outcome alone hides that; the ignored list pins why.",
+ "packet": {
+  "amep_version": "0.3",
+  "mandates": [
+   {
+    "id": "m-a",
+    "kind": "mandate",
+    "principal": "user:alice",
+    "claims": {
+     "actions": [
+      "fs.write"
+     ],
+     "resources": [
+      "repo:app/src/*"
+     ],
+     "data": [
+      "source->internal"
+     ],
+     "ceiling": "write_local",
+     "exp": 100,
+     "depth": 0
+    },
+    "approval": {
+     "by": "director-1"
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "06540211240c951f74fa7b3c91111375c8f280f75e95f31aa6d0f4cccea44abc9f04fda4867fb3518970c1d6d818b544b640b3e887dc26436e3cc9c704a55309"
+    }
+   },
+   {
+    "id": "m-b",
+    "kind": "mandate",
+    "principal": "user:alice",
+    "claims": {
+     "actions": [
+      "fs.write"
+     ],
+     "resources": [
+      "repo:app/src/*"
+     ],
+     "data": [
+      "source->internal"
+     ],
+     "ceiling": "write_local",
+     "exp": 100,
+     "depth": 0
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "edff948462993b30479d1fe36a13ebf5eca94ea6025f3d0bd90817a07ee95d9c5106292223f92a641886304e79631ba7d538eacf98eaf10a47ec6adc3d400601"
+    }
+   }
+  ],
+  "revocations": [
+   {
+    "id": "r-a",
+    "kind": "revocation",
+    "target": "m-a",
+    "t": 2,
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "7b1e25475bcd321ecdd64a98624eeef44b16f2968bc8a835f10ad3a91a1d2111dc08cfd77b455aaae68a20e4efc60a9cb5bdfb941ad154ae4fca5462e0b18100"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "host_shell",
+    "version": "r9",
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "39a6a8663dcd45b7c212805d517d108e3864048bd5b8146837d1d638a4138dca2ed75e828946f9e33e507e9c2efc26a71c216a2e698d868963db309d5523380c"
+    }
+   }
+  ],
+  "approvals": [
+   {
+    "id": "ap-1",
+    "kind": "approval",
+    "effect_digest": "1552a4eb969252887ce5452cb6d8d9e6ae4d30b0317db4b54cac9163f779b2a8",
+    "presence": "webauthn",
+    "approver": "user:alice",
+    "issued_at": 1,
+    "expiry": 50,
+    "chain_digest": "b674eb86ed88db1b58a1d8575c1971b7ab2e9eb2d0fae81a063c25cf6cd11707",
+    "continuity": "pinned",
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "9023f9bd8b76f4e2526cd3b907f6aaa82c727e98a233d69c5f5abb8010aef5fff6aed587594569067bbfe25767c47dcaec7433dfea58bbb9de6fbb8e1079ac04"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "m-b",
+    "interpretation_ref": "a-1",
+    "t": 4,
+    "declared": {
+     "action": "fs.write",
+     "resource": "repo:app/src/auth.ts",
+     "effect": "write_local"
+    },
+    "approval_ref": "ap-1",
+    "approval_digest": "5c230fb409b290bc595578f30aeca32ba5b0cafd1af5a227565192f7372f1c37",
+    "authority_digest": "35a7dee5b41edbc30e76d69d7491a42d934fd08b6ab38f955b224173fc944590",
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "7e9904737a5f5572bc1f443034b06eaa96e6f6e5d2d21baf8bc46dfdb5600645f22be18e8952bcefeb0f0c52d6bf960e21de19c76d5a29bf9aad42b5077c5800"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-1",
+    "kind": "effect",
+    "invocation": "i-1",
+    "observed_by": "hook:host",
+    "assurance": "L1",
+    "invocation_digest": "5fb52fa73b690c6d0fb047d635700bd914c5ff7dfc3d7ad63eff9aada1356898",
+    "executed": {
+     "action": "fs.write",
+     "resource": "repo:app/src/auth.ts",
+     "effect": "write_local",
+     "released": [],
+     "t": 4
+    },
+    "proof": {
+     "kid": "observer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "9eec1c6d5ae956a430b235fdd932d8ab14579bce975da37aff22f8e201e0008ff48edc2d56828770bc67932b83a12418c9efd7dd463541fdfa6796e9a84a600c"
+    }
+   }
+  ]
+ }
+}

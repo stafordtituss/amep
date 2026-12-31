@@ -5,7 +5,8 @@
  "expect": {
   "outcome": "violated",
   "invariant": "I8",
-  "blame": "host"
+  "blame": "host",
+  "ignored": []
  },
  "why": "Without host_may_reselect the host can't move an approval it then relies on: that is the laundering the rule exists to stop.",
  "packet": {

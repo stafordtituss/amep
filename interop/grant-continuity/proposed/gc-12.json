@@ -10,7 +10,8 @@
     "need": "authority_digest",
     "ref": "i-1"
    }
-  ]
+  ],
+  "ignored": []
  },
  "why": "An approval bound to a chain needs the call to name the exact grant it used, by digest (option 5a).",
  "packet": {

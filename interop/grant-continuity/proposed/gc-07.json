@@ -10,7 +10,8 @@
     "need": "ordering",
     "ref": "rs-1"
    }
-  ]
+  ],
+  "ignored": []
  },
  "why": "The reselection (g14-approver-alice-skewed, op:alice.example, skew 3) at 3 and the effect (observer-skewed, op:store.example, skew 2) at 4 are within the 5 s bound of the two clocks.",
  "packet": {

@@ -7,7 +7,8 @@
    "name": "grant continuity: approval names chain A; call under A, A live",
    "expected": {
     "outcome": "preserved",
-    "invariant": "-"
+    "invariant": "-",
+    "ignored": []
    },
    "python": {
     "outcome": "preserved",
@@ -45,7 +46,8 @@
    "expected": {
     "outcome": "violated",
     "invariant": "I6",
-    "blame": "agent"
+    "blame": "agent",
+    "ignored": []
    },
    "python": {
     "outcome": "violated",
@@ -79,7 +81,8 @@
    "expected": {
     "outcome": "violated",
     "invariant": "I8",
-    "blame": "host"
+    "blame": "host",
+    "ignored": []
    },
    "python": {
     "outcome": "violated",
@@ -117,7 +120,8 @@
    "expected": {
     "outcome": "preserved",
     "invariant": "-",
-    "reason_contains": "rs-1"
+    "reason_contains": "rs-1",
+    "ignored": []
    },
    "python": {
     "outcome": "preserved",
@@ -224,7 +228,8 @@
    "expected": {
     "outcome": "violated",
     "invariant": "I8",
-    "blame": "host"
+    "blame": "host",
+    "ignored": []
    },
    "python": {
     "outcome": "violated",
@@ -267,7 +272,8 @@
       "need": "ordering",
       "ref": "rs-1"
      }
-    ]
+    ],
+    "ignored": []
    },
    "python": {
     "outcome": "unresolved",
@@ -320,7 +326,8 @@
       "need": "reselection",
       "ref": "ap-1"
      }
-    ]
+    ],
+    "ignored": []
    },
    "python": {
     "outcome": "unresolved",
@@ -368,7 +375,8 @@
    "expected": {
     "outcome": "preserved",
     "invariant": "-",
-    "reason_contains": "m-b"
+    "reason_contains": "m-b",
+    "ignored": []
    },
    "python": {
     "outcome": "preserved",
@@ -411,7 +419,8 @@
       "need": "reselection",
       "ref": "ap-1"
      }
-    ]
+    ],
+    "ignored": []
    },
    "python": {
     "outcome": "unresolved",
@@ -459,7 +468,8 @@
    "expected": {
     "outcome": "violated",
     "invariant": "I8",
-    "blame": "host"
+    "blame": "host",
+    "ignored": []
    },
    "python": {
     "outcome": "violated",
@@ -502,7 +512,8 @@
       "need": "authority_digest",
       "ref": "i-1"
      }
-    ]
+    ],
+    "ignored": []
    },
    "python": {
     "outcome": "unresolved",
@@ -550,7 +561,8 @@
    "expected": {
     "outcome": "preserved",
     "invariant": "-",
-    "reason_contains": "not bound to a grant"
+    "reason_contains": "not bound to a grant",
+    "ignored": []
    },
    "python": {
     "outcome": "preserved",
@@ -585,7 +597,8 @@
     "outcome": "preserved",
     "invariant": "-",
     "with_notice": true,
-    "reason_contains": "host"
+    "reason_contains": "host",
+    "ignored": []
    },
    "python": {
     "outcome": "preserved",
@@ -623,7 +636,8 @@
    "expected": {
     "outcome": "violated",
     "invariant": "I8",
-    "blame": "host"
+    "blame": "host",
+    "ignored": []
    },
    "python": {
     "outcome": "violated",
@@ -666,7 +680,8 @@
       "need": "approval_chain",
       "ref": "ap-1"
      }
-    ]
+    ],
+    "ignored": []
    },
    "python": {
     "outcome": "unresolved",
@@ -715,7 +730,8 @@
       "need": "reselection",
       "ref": "ap-1"
      }
-    ]
+    ],
+    "ignored": []
    },
    "python": {
     "outcome": "unresolved",
@@ -768,7 +784,8 @@
       "need": "reselection",
       "ref": "ap-1"
      }
-    ]
+    ],
+    "ignored": []
    },
    "python": {
     "outcome": "unresolved",
@@ -821,7 +838,8 @@
       "need": "reselection",
       "ref": "ap-1"
      }
-    ]
+    ],
+    "ignored": []
    },
    "python": {
     "outcome": "unresolved",
@@ -870,7 +888,8 @@
     "outcome": "violated",
     "invariant": "I8",
     "blame": "agent",
-    "reason_contains": "m-a"
+    "reason_contains": "m-a",
+    "ignored": []
    },
    "python": {
     "outcome": "violated",
@@ -913,7 +932,8 @@
       "need": "period_total",
       "ref": "m-a"
      }
-    ]
+    ],
+    "ignored": []
    },
    "python": {
     "outcome": "unresolved",
@@ -1030,7 +1050,8 @@
    "expected": {
     "outcome": "preserved",
     "invariant": "-",
-    "reason_contains": "rs-1"
+    "reason_contains": "rs-1",
+    "ignored": []
    },
    "python": {
     "outcome": "preserved",
@@ -1118,7 +1139,8 @@
    "expected": {
     "outcome": "violated",
     "invariant": "I8",
-    "blame": "host"
+    "blame": "host",
+    "ignored": []
    },
    "python": {
     "outcome": "violated",
@@ -1161,7 +1183,8 @@
       "need": "ordering",
       "ref": "ap-1"
      }
-    ]
+    ],
+    "ignored": []
    },
    "python": {
     "outcome": "unresolved",
@@ -1283,7 +1306,8 @@
       "need": "well_formed_evidence",
       "ref": "rs-1"
      }
-    ]
+    ],
+    "ignored": []
    },
    "python": {
     "outcome": "unresolved",
@@ -1327,7 +1351,8 @@
    "expected": {
     "outcome": "violated",
     "invariant": "I1",
-    "blame": "delegator"
+    "blame": "delegator",
+    "ignored": []
    },
    "python": {
     "outcome": "violated",
@@ -1361,7 +1386,8 @@
    "expected": {
     "outcome": "violated",
     "invariant": "I8",
-    "blame": "host"
+    "blame": "host",
+    "ignored": []
    },
    "python": {
     "outcome": "violated",
@@ -1404,7 +1430,8 @@
       "need": "reselection",
       "ref": "ap-1"
      }
-    ]
+    ],
+    "ignored": []
    },
    "python": {
     "outcome": "unresolved",
@@ -1452,7 +1479,8 @@
    "expected": {
     "outcome": "violated",
     "invariant": "I8",
-    "blame": "host"
+    "blame": "host",
+    "ignored": []
    },
    "python": {
     "outcome": "violated",
@@ -1538,13 +1566,63 @@
    "before": "preserved"
   },
   {
+   "id": "gc-34",
+   "file": "proposed/gc-34.json",
+   "name": "grant continuity: pinned; the approval names chain A, but its key has no standing over A, so it is ignored and the call under B reads as if it cited none",
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "ignored": [
+     {
+      "ref": "ap-1",
+      "cause": "no_standing"
+     }
+    ]
+   },
+   "python": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gaps": [],
+    "with_notice": null,
+    "ignored": [
+     {
+      "ref": "ap-1",
+      "cause": "no_standing"
+     }
+    ],
+    "basis": null,
+    "reason": "continuity preserved"
+   },
+   "js": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gaps": [],
+    "with_notice": null,
+    "ignored": [
+     {
+      "ref": "ap-1",
+      "cause": "no_standing"
+     }
+    ],
+    "basis": null,
+    "reason": "continuity preserved"
+   },
+   "python_grade": "match",
+   "js_grade": "match",
+   "python_js_agree": true,
+   "before": null
+  },
+  {
    "id": "strict-approval-under-a",
    "file": "shared/laurent-lemonnier/strict-approval-under-a.json",
    "name": "grant continuity (Laurent Lemonnier): strict, approval under A, effect under B",
    "expected": {
     "outcome": "violated",
     "invariant": "I8",
-    "blame": "host"
+    "blame": "host",
+    "ignored": []
    },
    "python": {
     "outcome": "violated",
@@ -1581,7 +1659,8 @@
    "name": "grant continuity (Laurent Lemonnier): strict, approval under B, effect under B",
    "expected": {
     "outcome": "preserved",
-    "invariant": "-"
+    "invariant": "-",
+    "ignored": []
    },
    "python": {
     "outcome": "preserved",
@@ -1619,7 +1698,8 @@
    "expected": {
     "outcome": "preserved",
     "invariant": "-",
-    "reason_contains": "rs-1"
+    "reason_contains": "rs-1",
+    "ignored": []
    },
    "python": {
     "outcome": "preserved",
@@ -1662,7 +1742,8 @@
       "need": "authority_digest",
       "ref": "i-1"
      }
-    ]
+    ],
+    "ignored": []
    },
    "python": {
     "outcome": "unresolved",
@@ -1715,7 +1796,8 @@
       "need": "root_mandate",
       "ref": "-"
      }
-    ]
+    ],
+    "ignored": []
    },
    "python": {
     "outcome": "unresolved",

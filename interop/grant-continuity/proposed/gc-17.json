@@ -10,7 +10,8 @@
     "need": "reselection",
     "ref": "ap-1"
    }
-  ]
+  ],
+  "ignored": []
  },
  "why": "Review point 1. B must be at or under every node of A's chain in the order of spec 7.1, and rule 7 there asks B to deny at least what A denies. B lets the call write repo:app/src/secrets/*, which A forbids.",
  "packet": {

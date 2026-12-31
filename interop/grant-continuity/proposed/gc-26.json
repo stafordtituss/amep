@@ -10,7 +10,8 @@
     "need": "ordering",
     "ref": "ap-1"
    }
-  ]
+  ],
+  "ignored": []
  },
  "why": "Review point 4. Whether A was live when the approval was signed can't be shown without its time. Only a moved approval needs it: under A itself, A's revocation is I6 as today.",
  "packet": {

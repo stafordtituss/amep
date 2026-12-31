@@ -10,7 +10,8 @@
     "need": "reselection",
     "ref": "ap-1"
    }
-  ]
+  ],
+  "ignored": []
  },
  "why": "B grants repo:app/*, wider than A's repo:app/src/*. The approver never weighed that much authority.",
  "packet": {

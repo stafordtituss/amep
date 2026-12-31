@@ -5,7 +5,8 @@
  "expect": {
   "outcome": "violated",
   "invariant": "I8",
-  "blame": "host"
+  "blame": "host",
+  "ignored": []
  },
  "why": "Review point 7. B's issuer didn't agree to receive approvals moved from elsewhere, so B's ceiling counts too. Because it is in the call's chain's claims, a verifier that doesn't know it reads unresolved (I7) today, not preserved.",
  "packet": {

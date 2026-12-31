@@ -10,7 +10,8 @@
     "need": "reselection",
     "ref": "ap-1"
    }
-  ]
+  ],
+  "ignored": []
  },
  "why": "The approval allows a move only with a signed reselection, and none is in the packet. One could exist outside it, so not violated.",
  "packet": {

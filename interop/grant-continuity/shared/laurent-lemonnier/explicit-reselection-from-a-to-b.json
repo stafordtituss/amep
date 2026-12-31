@@ -12,7 +12,8 @@
  "expect": {
   "outcome": "preserved",
   "invariant": "-",
-  "reason_contains": "rs-1"
+  "reason_contains": "rs-1",
+  "ignored": []
  },
  "packet": {
   "amep_version": "0.3",

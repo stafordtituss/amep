@@ -10,7 +10,8 @@
     "need": "reselection",
     "ref": "ap-1"
    }
-  ]
+  ],
+  "ignored": []
  },
  "why": "Review point 1. subject_agent is outside the claims, so spec 7.1 doesn't compare it. The approver weighed authority held by agent:a.",
  "packet": {

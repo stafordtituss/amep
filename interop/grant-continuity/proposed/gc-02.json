@@ -5,7 +5,8 @@
  "expect": {
   "outcome": "violated",
   "invariant": "I6",
-  "blame": "agent"
+  "blame": "agent",
+  "ignored": []
  },
  "why": "Unchanged by the proposal: A is revoked at 2, and the call at 4 relies on it (spec 5.12). The design table says host; this vector keeps today's blame, agent, since the row says as today (see README).",
  "packet": {

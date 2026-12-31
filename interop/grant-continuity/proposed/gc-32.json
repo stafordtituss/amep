@@ -5,7 +5,8 @@
  "expect": {
   "outcome": "violated",
   "invariant": "I8",
-  "blame": "host"
+  "blame": "host",
+  "ignored": []
  },
  "why": "Review point 7. Both chains' issuers must allow a host to move an approval. B's didn't.",
  "packet": {

@@ -6,7 +6,8 @@
   "outcome": "violated",
   "invariant": "I8",
   "blame": "agent",
-  "reason_contains": "m-a"
+  "reason_contains": "m-a",
+  "ignored": []
  },
  "why": "Review point 2. On a moved approval, max_total's of is resolved on the chain the approval names (A's root by default), not the call's. A's total with this payment is 400000.00, over 370000.00. Today of resolves on B, whose total starts at 0, so the same packet reads preserved; and of naming m-a makes the approval malformed (spec 5.10.3 rule 1).",
  "packet": {

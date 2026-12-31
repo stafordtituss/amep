@@ -12,7 +12,8 @@
  "expect": {
   "outcome": "violated",
   "invariant": "I8",
-  "blame": "host"
+  "blame": "host",
+  "ignored": []
  },
  "packet": {
   "amep_version": "0.3",

@@ -5,7 +5,8 @@
  "expect": {
   "outcome": "preserved",
   "invariant": "-",
-  "reason_contains": "m-b"
+  "reason_contains": "m-b",
+  "ignored": []
  },
  "why": "B grants only repo:app/src/auth.ts (inside A's repo:app/src/*), expires at 90 (A at 100), same actions, data, ceiling and issuer.",
  "packet": {

@@ -5,7 +5,8 @@
  "expect": {
   "outcome": "preserved",
   "invariant": "-",
-  "reason_contains": "rs-1"
+  "reason_contains": "rs-1",
+  "ignored": []
  },
  "why": "Review point 3. A moved approval's standing is judged over the chain it names (A), and the move's over both. B's say comes from director-1's reselection. Today 5.10.1 judges the approval over B only, so it lists ap-1 as ignored (no_standing).",
  "packet": {

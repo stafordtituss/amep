@@ -18,7 +18,8 @@
     "need": "authority_digest",
     "ref": "i-1"
    }
-  ]
+  ],
+  "ignored": []
  },
  "why": "Same outcome as his case, for a different reason. In his, nothing records which grant was used at the effect: not named at all. Here the call still says authority_ref m-b, and only authority_digest is missing: named by id, not fixed by digest. That is a real case of its own, because an id can be reissued: another signed m-b with other claims would match the same authority_ref, and only the digest fixes which grant the call used. His literal case can't be written as a valid packet, since spec 5.8 requires authority_ref; it is must-reject/not-named-at-all.",
  "packet": {

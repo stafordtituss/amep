@@ -4,7 +4,8 @@
  "proposed_for": "v0.3.47",
  "expect": {
   "outcome": "preserved",
-  "invariant": "-"
+  "invariant": "-",
+  "ignored": []
  },
  "why": "The approval's chain_digest is the chain the call relies on, and A is live.",
  "packet": {

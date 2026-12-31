@@ -5,7 +5,8 @@
  "expect": {
   "outcome": "violated",
   "invariant": "I8",
-  "blame": "host"
+  "blame": "host",
+  "ignored": []
  },
  "why": "The move to B is dated 5, after the effect at 4, on keys compared as given: the effect ran under B before any consent to move.",
  "packet": {

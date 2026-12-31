@@ -5,7 +5,8 @@
  "expect": {
   "outcome": "violated",
   "invariant": "I8",
-  "blame": "host"
+  "blame": "host",
+  "ignored": []
  },
  "why": "Review point 4. An approval naming a chain that was already withdrawn was never given under a live grant, and no move can carry it. Ordered as a withdrawal and an approval are (spec 5.10.2 rule 4): here one party's keys, compared as given.",
  "packet": {

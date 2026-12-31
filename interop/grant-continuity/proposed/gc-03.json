@@ -5,7 +5,8 @@
  "expect": {
   "outcome": "violated",
   "invariant": "I8",
-  "blame": "host"
+  "blame": "host",
+  "ignored": []
  },
  "why": "A pinned approval covers only calls under the chain it names. The host cited B under an approval given under A.",
  "packet": {

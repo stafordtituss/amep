@@ -5,7 +5,8 @@
  "expect": {
   "outcome": "violated",
   "invariant": "I8",
-  "blame": "host"
+  "blame": "host",
+  "ignored": []
  },
  "why": "The strictest of the approval's policy (covering), the ceiling over the chain it names (pinned, in A's claims) and the ceiling over the call's chain (none) is pinned. Review point 6 moved the member inside claims.",
  "packet": {

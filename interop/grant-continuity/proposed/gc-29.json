@@ -5,7 +5,8 @@
  "expect": {
   "outcome": "violated",
   "invariant": "I1",
-  "blame": "delegator"
+  "blame": "delegator",
+  "ignored": []
  },
  "why": "Review point 6. Inside claims, the ceiling takes part in the order of spec 7.1 (pinned < reselect < covering), so a delegation that loosens it widens authority, as for any claim. An absent member inherits the parent's, as budget does (7.1 rule 9).",
  "packet": {

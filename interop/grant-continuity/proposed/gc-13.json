@@ -5,7 +5,8 @@
  "expect": {
   "outcome": "preserved",
   "invariant": "-",
-  "reason_contains": "not bound to a grant"
+  "reason_contains": "not bound to a grant",
+  "ignored": []
  },
  "why": "Backward compatible: judged as today, and the reason says the approval is not bound to a grant.",
  "packet": {

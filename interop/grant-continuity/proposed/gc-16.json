@@ -10,7 +10,8 @@
     "need": "approval_chain",
     "ref": "ap-1"
    }
-  ]
+  ],
+  "ignored": []
  },
  "why": "The opt-in under the design's table: an issuer that wants unbound approvals refused sets both members in its claims. They sit on B, the chain the call uses: an approval that names no chain can't point a verifier at A. Inside claims, a verifier that doesn't know them reads unresolved (I7), never preserved (review point 6).",
  "packet": {

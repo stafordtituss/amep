@@ -10,7 +10,8 @@
     "need": "period_total",
     "ref": "m-a"
    }
-  ]
+  ],
+  "ignored": []
  },
  "why": "Review point 2. Nothing carries A's total (no state for m-a, no observer figure): spec 5.10.3 rule 5 on A's limit. B's total, which is known, doesn't stand in for it.",
  "packet": {

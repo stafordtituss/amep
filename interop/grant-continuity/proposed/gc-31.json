@@ -10,7 +10,8 @@
     "need": "reselection",
     "ref": "ap-1"
    }
-  ]
+  ],
+  "ignored": []
  },
  "why": "Review point 7. The ceiling is the strictest over every hop of the chain the approval names, which is the meet of its claims: reselect, from the root. So covering is not enough, and no reselection is in the packet.",
  "packet": {

@@ -11,7 +11,8 @@
  "his_expected": "permitted",
  "expect": {
   "outcome": "preserved",
-  "invariant": "-"
+  "invariant": "-",
+  "ignored": []
  },
  "packet": {
   "amep_version": "0.3",
