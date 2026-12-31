@@ -36,7 +36,11 @@ def _result(r) -> dict:
         out["with_notice"] = True
     if r.blame_ref:   # spec 5.14.1 (v0.3.32)
         out["blame_ref"] = list(r.blame_ref)
-    if getattr(r, "attempted", None):   # spec 10.5.2 (v0.3.53): non-deciding
+    if r.reliance:   # spec 5.12.15 (v0.3.58)
+        out["reliance"] = dict(r.reliance)
+    if r.review_required:   # spec 5.12.16 (v0.3.59)
+        out["review_required"] = True
+    if getattr(r, "attempted", None):   # spec 10.5.2 (v0.3.60): non-deciding
         out["attempted"] = [dict(x) for x in r.attempted]
     if getattr(r, "also", None):
         out["also"] = [dict(x) for x in r.also]

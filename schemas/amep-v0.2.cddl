@@ -29,6 +29,8 @@ amep-packet = {
   ? segments: [* egress-segment]               ; spec 5.16.1 (v0.3.27)
   ? issuance_policies: [* issuance-policy]     ; spec 5.4.1 (v0.3.51)
   ? reviews: [* review]                        ; spec 5.4.1 (v0.3.51)
+  ? plans: [* plan]                            ; spec 5.12.16 (v0.3.59)
+  ? attenuations: [* attenuation]              ; spec 5.12.13 (v0.3.53)
   ? pinned_adapters: { * tstr => tstr }         ; adapter id => approved version
   * extension-key => any
 }
@@ -76,8 +78,8 @@ claims = {
   ? limits: [+ limit]                          ; quantity limits (spec 7.6)
   ? audiences: [+ tstr .size (1..256)]         ; services the authority may be exercised at (spec 5.3; v0.3.2)
   ? approval_order: "witnessed"                ; v0.3.49: an approval's order shown by a party other than its approver (spec 5.10.5)
-  ? epoch_bound: bool                          ; v0.3.57: approvals must say their epoch (spec 5.12.13)
-  ? restore: { actions: [+ tstr], ? resources: [+ tstr], window: number }   ; v0.3.58: authority to undo after a revocation (spec 5.12.14)
+  ? epoch_bound: bool                          ; v0.3.57: approvals must say their epoch (spec 5.12.14)
+  ? restore: { actions: [+ tstr], ? resources: [+ tstr], window: restore-window, ? targets: [+ { resources: [+ tstr], window: restore-window }] }   ; v0.3.59: authority to undo after a revocation (spec 5.12.16)
   * extension-key => any
 }
 
@@ -189,8 +191,8 @@ interpretation = {                             ; [host]
 
 invocation = {                                 ; [host]
   id: ref, kind: "invocation"
-  ? reverses: ref                              ; v0.3.58: the effect this call puts back (spec 5.12.14)
-  ? call_refs: [+ tstr]                        ; v0.3.60: identifiers the executing party may use for the call (spec 5.14.3)
+  ? reverses: ref                              ; v0.3.59: the effect this call puts back (spec 5.12.16)
+  ? call_refs: [+ tstr]                        ; v0.3.61: identifiers the executing party may use for the call (spec 5.14.3)
   authority_ref: ref
   ? results_received: { + ref => hex-digest }  ; v0.3.34: results acted on, as received (spec 5.14.2)
   ? authority_digest: hex-digest               ; v0.3.22: a citation of the exact grant relied on (spec 12.4.1)
@@ -221,8 +223,10 @@ invocation = {                                 ; [host]
 
 executed-effect = {                            ; [observer]
   id: ref, kind: "effect"
-  ? reverses: ref                              ; v0.3.58: the effect this receipt's effect puts back (spec 5.12.14)
-  ? call_refs: [+ tstr]                        ; v0.3.60: identifiers its observer signed for the call (spec 5.14.3)
+  ? reverses: ref                              ; v0.3.59: the effect this receipt's effect puts back (spec 5.12.16)
+  ? target_state: { ? before: tstr .size (1..1024), ? after: tstr .size (1..1024) }   ; v0.3.59 (spec 5.12.16)
+  ? restore_window: restore-window             ; v0.3.59: seconds after this effect it may be reversed (spec 5.12.16)
+  ? call_refs: [+ tstr]                        ; v0.3.61: identifiers its observer signed for the call (spec 5.14.3)
   ? retention: { until: amep-time, by: tstr .size (1..1024) }   ; v0.3.34 (spec 10.9)
   invocation: ref
   observed_by: tstr
@@ -269,7 +273,7 @@ forwarding-record = {                          ; [forwarder] (spec 5.14.1, v0.3.
 
 call-statement = {                             ; [observer] (spec 5.14, AMEP 0.3)
   ? id: ref, kind: "call_statement"
-  ? call_refs: [+ tstr]                        ; v0.3.60: identifiers its observer signed for the call (spec 5.14.3)
+  ? call_refs: [+ tstr]                        ; v0.3.61: identifiers its observer signed for the call (spec 5.14.3)
   invocation: ref
   ? result_digest: hex-digest                  ; v0.3.34: the result the server returned (spec 5.14.2)
   ? task: tstr                                 ; v0.3.34: the task the call ran as (spec 5.14)
@@ -315,7 +319,7 @@ approval = {                                   ; [approver]
   ? consumed: bool
   ? spent_at: "execution" / "dispatch"         ; when the single-use approval is spent (v0.3.21); execution by default
   ? args_digest: hex-digest                    ; v0.3.48: the arguments it covers (spec 5.10.4)
-  ? epoch: uint                                ; v0.3.57: the grant's epoch it was given in (spec 5.12.13)
+  ? epoch: uint                                ; v0.3.57: the grant's epoch it was given in (spec 5.12.14)
   ? findings: [+ ref]                          ; v0.3.3: a principal's confirmation names the findings shown (spec 5.11); v0.3.28: or receipts
   approval-issued-and-totals                   ; issued_at (v0.3.28), max_total and shown_total (v0.3.42)
   ? revocation: { ? log: tstr .size (1..1024), ? max_lag: uint, ? trust_post_view: bool, ? by: lifecycle-signers }   ; v0.3.28: withdrawal (spec 5.10.2)
@@ -326,7 +330,7 @@ approval = {                                   ; [approver]
 revocation = {                                 ; [issuer]; target may be an approval, signed by its approver (spec 5.10.2, v0.3.28)
   ? id: ref, kind: "revocation"
   target: ref
-  ? restore: false                             ; v0.3.58: withholds the grant's restore (spec 5.12.14)
+  ? restore: false                             ; v0.3.59: withholds the grant's restore (spec 5.12.16)
   t: amep-time
   ? reason: tstr
   ? precision: 1..86400                        ; v0.3.33: its time is truncated to this many seconds (spec 5.12.11)
@@ -346,11 +350,24 @@ revocation-status = {                          ; [issuer]
   ? lookup: "answered" / "unavailable" / "not_attempted"   ; v0.3.24 (spec 5.12.6)
   ? retry_after: amep-time                     ; v0.3.24: when an unavailable lookup can be retried
   ? source: "cache" / "statement" / "log"      ; v0.3.33: where the answer came from (spec 5.12.12)
-  ? state: "active" / "suspended" / "revoked"  ; v0.3.57: the grant's state (spec 5.12.13)
+  ? attenuations: [* hex-digest]               ; v0.3.53: every attenuation of the target as of as_of (spec 5.12.13)
+  ? state: "active" / "suspended" / "revoked"  ; v0.3.57: the grant's state (spec 5.12.14)
   ? epoch: uint                                ; v0.3.57: the grant's epoch, never decreasing per signer
   ? since: amep-time                           ; v0.3.57: when the state or epoch began; required on a suspension
+  ? reason: tstr                               ; v0.3.59: compromise withholds the grant's restore (spec 5.12.16)
+  ? restore: false                             ; v0.3.59: withholds the grant's restore (spec 5.12.16)
   ? signer: tstr, ? proofs: [+ proof]          ; v0.3.23: signed by a group as a body (spec 12.5.2), instead of proof
   ? proof: proof
+}
+
+attenuation = {                                ; [issuer] spec 5.12.13 (v0.3.53): a signed partial revocation of a hop
+  id: ref, kind: "attenuation"
+  target: ref
+  t: amep-time
+  claims: claims
+  ? reason: tstr
+  ? proof: proof
+  * extension-key => any
 }
 
 content-finding = {                            ; [host, observer]
@@ -427,6 +444,15 @@ issuance-policy = {                            ; [policy] spec 5.4.1 (v0.3.51): 
   ? proof: proof
   * extension-key => any
 }
+plan = {                                       ; [issuer, host] spec 5.12.16 (v0.3.59): effects that belong together
+  id: ref, kind: "plan"
+  authority_ref: ref
+  members: [+ ref]
+  ? edges: [* [ref, ref]]                      ; [a, b]: b depends on a, so b is reversed first
+  ? window: number
+  ? proof: proof
+}
+
 review = {                                     ; [reviewer] spec 5.4.1 (v0.3.51): a review of a mandate's parameters under a policy
   id: ref, kind: "review"
   mandate_digest: hex-digest                   ; the mandate without proof and reviewed_by
@@ -528,6 +554,7 @@ enforcement = {
 ; ---------------- key set (spec 12.4, 12.5) ----------------
 keyset = { * tstr => key-entry / group-entry }
 lifecycle-signers = tstr / [* tstr]                   ; keys or groups (spec 5.12.5, v0.3.23)
+status-max-age = { ? actions: [+ tstr .size (1..10000)], ? effect: effect-class, max_age: number }   ; spec 5.12.15 (v0.3.58): a whole number of seconds, which the verifier checks
 group-entry = {                                       ; spec 12.5.2 (v0.3.23): a body of keys with a threshold
   kid: tstr
   roles: [+ ("issuer" / "host" / "observer" / "approver" / "agent" / "log" / "witness" / "timestamp" / "beacon" / "forwarder" / "binder" / "policy" / "reviewer")]
@@ -550,10 +577,12 @@ key-entry = {
   ? revoked_at: amep-time            ; spec 12.4: signs nothing from this instant (v0.3.22)
   ? suspect_from: amep-time          ; spec 12.4.1: the earliest time a compromise may have begun (v0.3.28)
   ? retirement: { ? grants: [* hex-digest], ? records: [* hex-digest] }   ; spec 12.4.1: grants (v0.3.22) and other records (v0.3.28) signed before the end
-  ? lifecycle: { by: lifecycle-signers }     ; spec 5.12.5: who may revoke or vouch for grants this key signs (v0.3.23)
+  ? lifecycle: { ? by: lifecycle-signers, ? status_max_age: [+ status-max-age] }   ; spec 5.12.5: who may revoke or vouch for grants this key signs (v0.3.23); 5.12.15: the relying party's bound on a status's age (v0.3.58)
   ? log: { id: tstr, ? witnesses: [* tstr], ? quorum: uint }   ; spec 5.12.7: for a log key (v0.3.24)
   ? issuance_policy: hex-digest      ; spec 5.4.1: the policy governing root mandates this key signs (v0.3.51)
   ? accuracy: number                 ; spec 5.12.8: for a beacon key, seconds either side of a round's t (v0.3.25); for a timestamp key, the accuracy of a timestamp that states none (v0.3.49)
   ? attested: { measurement: tstr, policy_digest: tstr, tcb: int, tcb_min: int, evidence_t: amep-time, max_age: number, ? verifier: tstr }   ; spec 12.5.3 (v0.3.24)
   ? standing: { required: bool, ? by: lifecycle-signers, ? since: amep-time }   ; spec 5.12.4: grants count only with standing from by (v0.3.23)
 }
+
+restore-window = (number .gt 0) .and (number .le 86400)   ; v0.3.59: seconds, more than 0 and at most one day (spec 5.12.16)

@@ -320,11 +320,11 @@
      "const": "witnessed"
     },
     "epoch_bound": {
-     "description": "Approvals under this grant must say the epoch they were given in (spec 5.12.13, v0.3.57).",
+     "description": "Approvals under this grant must say the epoch they were given in (spec 5.12.14, v0.3.57).",
      "type": "boolean"
     },
     "restore": {
-     "description": "After a revocation, authority to undo what this grant did before it, and only that (spec 5.12.14, v0.3.58).",
+     "description": "After a revocation, authority to undo what this grant did before it, and only that (spec 5.12.16, v0.3.59).",
      "type": "object",
      "required": [
       "actions",
@@ -352,6 +352,33 @@
        "type": "number",
        "exclusiveMinimum": 0,
        "maximum": 86400
+      },
+      "targets": {
+       "type": "array",
+       "minItems": 1,
+       "items": {
+        "type": "object",
+        "required": [
+         "resources",
+         "window"
+        ],
+        "additionalProperties": false,
+        "properties": {
+         "resources": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+           "type": "string",
+           "minLength": 1
+          }
+         },
+         "window": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 86400
+         }
+        }
+       }
       }
      }
     }

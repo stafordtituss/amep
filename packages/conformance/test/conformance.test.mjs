@@ -456,8 +456,8 @@ describe("profile: EMILIA Protocol", () => {
 
   test("the fixtures are byte-identical to the ones EP's manifest pins", () => {
     const h = f => createHash("sha256").update(readFileSync(join(FIX, f))).digest("hex");
-    assert.equal(h("receipts.v1.json"), "e27b31759c9c901f5cd6e2986758a249175ea14dbc818e401d42fb71280aa83b");
-    assert.equal(h("outcome-binding.v1.json"), "c549c9fc53eab2e716dfb0f20957a84dd80f8cf263f8b3d8a51d86f5f3ed8152");
+    assert.equal(h("receipts.v1.json"), "ca78303aa48d61d919bf1f15dfa1c488931fc8eced3f056f1b8012349bf5f3b4");
+    assert.equal(h("outcome-binding.v1.json"), "9ca55b3529ca258e31d0ad2fb43c83dd4ce4f311596e9747299c737357527769");
   });
 
   test("EP receipts: the clean-room check agrees with EP's expected result on every vector", () => {
@@ -488,6 +488,7 @@ describe("profile: EMILIA Protocol", () => {
       lte_fail_divergent: ["divergent", "violated", "I2"],
       absent_pass: ["in_bounds", "violated", "I2"],   // AMEP's claims are an allowlist; see interop/ep/README.md
       absent_fail_unpredicted_destructive_effect: ["divergent", "violated", "I2"],
+      effects_that_no_prediction_names_do_not_change_the_outcome: ["in_bounds", "violated", "I2"],   // same allowlist choice as absent_pass
       amount_as_number_in_predicate_rejected: ["incomparable", "unresolved", "I7"],
       amount_as_number_in_observation_rejected: ["incomparable", "unresolved", "I7"],
       missing_observed_effect_incomparable: ["incomparable", "unresolved", "I7"],
@@ -765,8 +766,8 @@ const REFERENCE_EXPECTED = {
   "ref-untagged-unmatched": [RU,            null,              [], ["untagged_unmatched"]],
   // A declared form the value doesn't match, while the value is THIS closed mandate's under the other known form: the
   // processor's own signed record contradicts itself, and the digest leaves no doubt which payment it is about. Profile
-  // reading: a failed AP2 receipt check, and, with the core rule of spec 5.14.3 (v0.3.60, call_refs), violated (I7), blamed
-  // on the server, the signer's own signed contradiction (spec 10.2.1, 10.7.1). Until v0.3.60 unresolved (I7), receipt.
+  // reading: a failed AP2 receipt check, and, with the core rule of spec 5.14.3 (v0.3.61, call_refs), violated (I7), blamed
+  // on the server, the signer's own signed contradiction (spec 10.2.1, 10.7.1). Until v0.3.61 unresolved (I7), receipt.
   "ref-declared-mismatch":  ["violated I7 server", "mismatch", ["receipt reference matches its declared form (closed_jwt)"], []],
   // The receipt names this closed mandate's transaction_id and its reference binds it too: a control.
   "ref-anchored-and-bound": ["preserved -", "legacy_untagged", [], []],
@@ -776,10 +777,10 @@ const REFERENCE_EXPECTED = {
   // payment executed is not established. Spec 5.14 rule 2 ("not evidence for that invocation") and p4-06: unresolved.
   "ref-anchored-other-mandate": [RU,        "anchored_elsewhere", [], []],
   // The reference binds this closed mandate, but the transaction_id the receipt names is another: the processor's signed
-  // record contradicts itself, as in ref-declared-mismatch: violated (I7), server, since v0.3.60 (spec 5.14.3).
+  // record contradicts itself, as in ref-declared-mismatch: violated (I7), server, since v0.3.61 (spec 5.14.3).
   "ref-anchored-id-mismatch": ["violated I7 server", "id_mismatch", ["receipt transaction_id is the closed mandate's (txn-9)"], []],
 };
-// The two signed-contradiction rows, which the core rule of spec 5.14.3 (v0.3.60, call_refs) reads violated (I7), server.
+// The two signed-contradiction rows, which the core rule of spec 5.14.3 (v0.3.61, call_refs) reads violated (I7), server.
 const REFERENCE_PROPOSED = { "ref-declared-mismatch": "violated I7 server", "ref-anchored-id-mismatch": "violated I7 server" };
 
 describe("profile: AP2, the receipt reference form (AP2 #405)", () => {
@@ -827,7 +828,7 @@ describe("profile: AP2, on bundles produced by AP2's own Python SDK (e1ea56d)", 
       [id, amepOfAp2(analyseBundle(b, SDK.trust)).results.map(x => `${x.outcome} ${x.invariant}`).join(", ")]));
     assert.deepEqual(got, {
       "sdk-within": "preserved -", "sdk-over-range": "violated I2", "sdk-wrong-payee": "violated I2", "sdk-declined": "preserved -",
-      "sdk-lost-receipt": "unresolved I7", "sdk-budget": "preserved -, violated I2", "sdk-issuer-jwt-hash": "preserved -",
+      "sdk-lost-receipt": "unresolved I7", "sdk-budget": "unresolved I2, unresolved I2", "sdk-issuer-jwt-hash": "preserved -",
       "sdk-redeemed-twice": "violated I2",
     });
   });
@@ -865,7 +866,7 @@ describe("profile: AP2 checkout binding (payment.reference), on SDK bundles with
       [id, amepOfAp2(analyseBundle(b, V2.trust)).results.map(x => `${x.outcome} ${x.invariant}`).join(", ")]));
     assert.deepEqual(got, {
       "sdk-within": "preserved -", "sdk-over-range": "violated I2", "sdk-wrong-payee": "violated I2", "sdk-declined": "preserved -",
-      "sdk-lost-receipt": "unresolved I7", "sdk-budget": "preserved -, violated I2", "sdk-issuer-jwt-hash": "preserved -",
+      "sdk-lost-receipt": "unresolved I7", "sdk-budget": "unresolved I2, unresolved I2", "sdk-issuer-jwt-hash": "preserved -",
       "sdk-redeemed-twice": "violated I2",
       "sdk-ref-other-checkout": "violated I2", "sdk-ref-checkout-absent": "unresolved I7",
     });

@@ -1,5 +1,5 @@
 {
- "_status": "EXPECTED RESULTS FIRST. Proposed for suite v0.3.60, the core rule interop/ap2/README.md proposes (#269). No spec text, verifier or vector change is in this commit.",
+ "_status": "EXPECTED RESULTS FIRST. Proposed for suite v0.3.61, the core rule interop/ap2/README.md proposes (#269). No spec text, verifier or vector change is in this commit.",
  "_source": "VoiceScapee's and taheri-h's reference-form cases on google-agentic-commerce/AP2#405, and the 'Proposed core rule: a receipt that contradicts itself' in interop/ap2/README.md.",
  "_today": "both reference packages at suite v0.3.59 (#290); the AP2 rows as interop/ap2/verdicts-reference.json has them.",
  "_rule": "An invocation MAY carry call_refs, identifiers the executing party may use for the call, each <rule>:<value>. An effect receipt or a call statement MAY carry call_refs its observer signed. In an AMEP 0.3 packet, a verified record bound to the invocation by invocation_digest that carries a call_ref the invocation doesn't list is its observer's own signed contradiction, as two invocations at one seq (10.2.1) and a forked state stream (10.7.1) are its signer's: violated (I7), blamed on the server. Without invocation_digest, a call_ref binds nothing (5.14 rule 2). Where the invocation lists none, a record's call_refs are not compared.",

@@ -35,7 +35,7 @@ for (const sub of subs) for (const f of readdirSync(join(dir, sub)).filter(f => 
   n++; if (r.outcome === d.expect.outcome && r.invariant === d.expect.invariant &&
     (!("within_window" in d.expect) || JSON.stringify(r.within_window ?? null) === JSON.stringify(d.expect.within_window)) &&
     ["basis", "with_notice", "blame"].every(m => !(m in d.expect) || JSON.stringify(r[m] ?? null) === JSON.stringify(d.expect[m])) &&   // spec 5.12.8; blame, spec 15.2 (v0.3.31)
-    ["blame_ref", "gaps", "attempted", "also"].every(m => !(m in d.expect) || canon(r[m] ?? null) === canon(d.expect[m])) &&   // spec 5.14.1 (v0.3.32); 10.5.2 (v0.3.53)
+    ["blame_ref", "gaps", "reliance", "attempted", "also"].every(m => !(m in d.expect) || canon(r[m] ?? null) === canon(d.expect[m])) &&   // spec 5.14.1 (v0.3.32); 10.5.2 (v0.3.60)
     (!("need" in d.expect) || (r.gaps ?? []).some(g => g.need === d.expect.need))) ok++;   // spec 15.2: one of the verdict's gaps has that need
   else fails.push(`${sub}/${f}: got ${r.outcome}/${r.invariant} (${r.reason})`);
 }

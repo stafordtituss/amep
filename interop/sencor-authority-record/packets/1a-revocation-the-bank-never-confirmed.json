@@ -1,0 +1,107 @@
+{
+ "amep_version": "0.3",
+ "mandates": [
+  {
+   "id": "m-1",
+   "kind": "mandate",
+   "principal": "org:acme",
+   "subject_agent": "agent:payer",
+   "claims": {
+    "actions": [
+     "payments.send"
+    ],
+    "resources": [
+     "payee:supplier"
+    ],
+    "ceiling": "financial",
+    "nbf": 1798704000,
+    "exp": 1798790400,
+    "depth": 0
+   },
+   "proof": {
+    "kid": "acme-principal",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "d16fd673a24d3d45a2515b95d4fd997931ecb6b3ccfd93f04a94ab84500044b3effafbf1ddc5668c32a032b70be72591db91e41e46ae08a542daf28fca3cd502"
+   }
+  }
+ ],
+ "interpretations": [
+  {
+   "id": "a-1",
+   "kind": "interpretation",
+   "source": "curated",
+   "adapter": "payments",
+   "version": "v1",
+   "proof": {
+    "kid": "agent-gate",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "013566b6d35f960a07102c747854705ec5af748e136d186c0d563390b7100628535ebae8b3828c46a538c8057c07c7c9b12c6a6a12301b480f09914285e7d102"
+   }
+  }
+ ],
+ "invocations": [
+  {
+   "id": "i-1",
+   "kind": "invocation",
+   "authority_ref": "m-1",
+   "interpretation_ref": "a-1",
+   "actor": "agent:payer",
+   "t": 1798740300,
+   "declared": {
+    "action": "payments.send",
+    "resource": "payee:supplier",
+    "effect": "financial"
+   },
+   "proof": {
+    "kid": "agent-gate",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "b7d7476c42a44fc14d3ec87242c22fbbe21bcc09c548c7327abe14e2e4b8e607dfa783536ac068e98e91817921c2822c3915b9a3d611c355faf9749033e2ce05"
+   }
+  }
+ ],
+ "effects": [
+  {
+   "id": "e-1",
+   "kind": "effect",
+   "invocation": "i-1",
+   "invocation_digest": "acecf27df4d9d71b889bcfb543851b918c64ff984ccd16803c9a9ccccc37937c",
+   "observed_by": "service:bank",
+   "assurance": "L3",
+   "executed": {
+    "action": "payments.send",
+    "resource": "payee:supplier",
+    "effect": "financial",
+    "released": [],
+    "t": 1798740302,
+    "value": {
+     "amount": "250.00",
+     "unit": "iso4217:EUR"
+    }
+   },
+   "proof": {
+    "kid": "bank-rp",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "4aa5aa0207341a315aefca0df9dec5842d89276f9ece173dc1ea67b0a30e32b728846005360eac1536f189f46a2cb3c5e57be11ffa2fff3893343a64f85c840e"
+   }
+  }
+ ],
+ "revocations": [
+  {
+   "id": "r-1",
+   "kind": "revocation",
+   "target": "m-1",
+   "t": 1798740000,
+   "reason": "principal withdrew the agent's authority",
+   "proof": {
+    "kid": "acme-principal",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "4150e94eb86c51e8c5cceeeb7ad2d2fe0bae3ac81d40636383896c628950afbc40269153c2bccffbf4bb7f17aa0c7ef7993ad37b65688c52639ff467ac52cd0e"
+   }
+  }
+ ]
+}

@@ -26,7 +26,7 @@
    "type": "string"
   },
   "restore": {
-   "description": "false withholds the authority to undo that the grant's restore gives (spec 5.12.14, v0.3.58).",
+   "description": "false withholds the authority to undo that the grant's restore gives (spec 5.12.16, v0.3.59).",
    "type": "boolean"
   },
   "precision": {

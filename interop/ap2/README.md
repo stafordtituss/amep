@@ -19,7 +19,7 @@ Processors return signed receipts.
 | Payment receipt `Error` | A `not_executed` call statement by the processor |
 | No receipt, or one bound to another mandate | Nothing: the payment stays `unresolved`, and its reserve is held |
 
-Payments are evaluated as they settle, one packet per payment, with verifier state carried between them. So an earlier payment counts toward the budget, and an unknown one is held.
+Payments are evaluated as they settle, with verifier state carried between packets. So an earlier payment counts toward the budget, and an unknown one is held. *(v0.3.54)* Which payment is earlier comes from the closed mandates' signed times, never from the order of the chains in the file, which nobody signed. Payments signed at the same second are one packet, so a budget crossed only by counting one of them first leaves both `unresolved` (I2), need `ordering`: `sdk-budget` in both SDK families, where the two payments carry one `iat`. Until then the first chain in the file was `preserved` and the second `violated`, and swapping them swapped the results. Asked by lifst-coder (ap2-evidence, stafordtituss/amep#255).
 
 ## Results
 
@@ -283,10 +283,10 @@ AP2 #406 settled on one definition of the receipt `reference`: base64url(SHA-256
 | `ref-unknown-tag` | tagged `sha3-256:closed_jwt`, a form nobody defined | `unresolved` (I7), receipt | `unknown_form`, naming the tag |
 | `ref-tag-unsigned` | the tag sits in an unprotected JWS header | `unresolved` (I7), receipt | `unsigned_tag` |
 | `ref-untagged-unmatched` | no tag, matches neither form | `unresolved` (I7), receipt | orphan, `untagged_unmatched` |
-| `ref-declared-mismatch` | tagged `closed_jwt`, value is this closed mandate's in the `closed_presentation` form | `violated` (I7), server *(v0.3.60, spec 5.14.3)*; AP2 receipt check fails. Until v0.3.60: `unresolved` (I7), receipt | `mismatch` |
+| `ref-declared-mismatch` | tagged `closed_jwt`, value is this closed mandate's in the `closed_presentation` form | `violated` (I7), server *(v0.3.61, spec 5.14.3)*; AP2 receipt check fails. Until v0.3.61: `unresolved` (I7), receipt | `mismatch` |
 | `ref-anchored-and-bound` | names this closed mandate's `transaction_id`, and the reference binds it | `preserved` | `legacy_untagged` |
 | `ref-anchored-other-mandate` | names this closed mandate's `transaction_id`, but the reference binds no closed mandate presented | `unresolved` (I7), receipt | `anchored_elsewhere` |
-| `ref-anchored-id-mismatch` | the reference binds this closed mandate, but the receipt names another `transaction_id` | `violated` (I7), server *(v0.3.60, spec 5.14.3)*; AP2 receipt check fails. Until v0.3.60: `unresolved` (I7), receipt | `id_mismatch` |
+| `ref-anchored-id-mismatch` | the reference binds this closed mandate, but the receipt names another `transaction_id` | `violated` (I7), server *(v0.3.61, spec 5.14.3)*; AP2 receipt check fails. Until v0.3.61: `unresolved` (I7), receipt | `id_mismatch` |
 
 - **Three labels for a pass.** `current`, `legacy_tagged` and `legacy_untagged` are distinct, so the try-both reading never looks like a tagged pass. taheri-h's `legacy_untagged` rather than plain `legacy`, because a tagged form can become legacy later too.
 - **A tag outside the signed payload counts as no tag on new evidence: unknown.** A tag beside the signature can be swapped to whichever form the value happens to match, which is the downgrade surface taheri-h named.
@@ -301,11 +301,11 @@ AP2 #406 settled on one definition of the receipt `reference`: base64url(SHA-256
 - In `ref-declared-mismatch` the value is this closed mandate's reference under the other known form. In `ref-anchored-id-mismatch` the reference binds this closed mandate, but the receipt names another `transaction_id`.
 - The signature rules out alteration, and the digest rules out another mandate. That leaves the processor's own signed record, about this payment, contradicting itself. Spec 10.2.1 (two invocations at one `seq`) and 10.7.1 (a fork or rollback of a state stream) read that shape as `violated` (I7), blamed on the signer.
 - Here it would be blamed on the server: the payment may well have been made correctly, but the record it rests on is wrong, and the processor signed it.
-- *(v0.3.60)* The core rule below, now spec 5.14.3, reads it `violated` (I7), server. The profile still records the failed AP2 receipt check (`receipt_checks_failed`), and now uses the receipt with the identifiers it signed. Until v0.3.60 it read `unresolved` (I7).
+- *(v0.3.61)* The core rule below, now spec 5.14.3, reads it `violated` (I7), server. The profile still records the failed AP2 receipt check (`receipt_checks_failed`), and now uses the receipt with the identifiers it signed. Until v0.3.61 it read `unresolved` (I7).
 
 **3. The form is unknown or unsigned** (`ref-unknown-tag`, `ref-tag-unsigned`). This is `unresolved`, as above.
 
-**The core rule: a receipt that contradicts itself** *(spec 5.14.3, suite v0.3.60; proposed here first)*.
+**The core rule: a receipt that contradicts itself** *(spec 5.14.3, suite v0.3.61; proposed here first)*.
 - **Spec 5.9 and 5.14.** An invocation MAY carry `call_refs`: identifiers the executing party may use for the call, each `<rule>:<value>`. An effect receipt or call statement MAY carry `call_refs` too: the identifiers its observer signed for the call.
 - **The rule.** In an AMEP 0.3 packet, a verified record that is bound to the invocation by `invocation_digest`, and that carries a `call_ref` not in the invocation's list, is its observer's own signed contradiction: `violated` (I7), blamed on the server. Without `invocation_digest`, a `call_ref` alone binds nothing (rule 2 as now).
 - **Where.** In both cores, after the call statements are checked (spec 10.2 step 10); the suite's `call-refs--*` vectors, the schemas and the CDDL.

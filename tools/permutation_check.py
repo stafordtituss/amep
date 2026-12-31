@@ -28,7 +28,7 @@ def record(res):
     """The parts of a verdict record (spec 10.8) that depend on the evaluation: the verdict and every result, in order."""
     def one(r):
         return {"id": r.invocation, "outcome": r.outcome, "invariant": r.invariant, "blame": r.blame, "gaps": r.gaps, "blame_ref": r.blame_ref,
-                "attempted": r.attempted, "also": r.also}   # v0.3.59 (spec 10.5.2)
+                "attempted": r.attempted, "also": r.also}   # v0.3.60 (spec 10.5.2)
     v = verdict(res)
     return {"verdict": {k: x for k, x in one(v).items() if k != "id"}, "results": [one(r) for r in res]}
 
@@ -36,7 +36,7 @@ def record(res):
 def js_record(rs):
     def one(r):
         return {"id": r["id"], "outcome": r["outcome"], "invariant": r["invariant"], "blame": r["blame"], "gaps": r["gaps"], "blame_ref": r.get("blame_ref"),
-                "attempted": r.get("attempted"), "also": r.get("also")}   # v0.3.59 (spec 10.5.2)
+                "attempted": r.get("attempted"), "also": r.get("also")}   # v0.3.60 (spec 10.5.2)
     v = next((r for o in ("violated", "unresolved") for r in rs if r["outcome"] == o), rs[0] if rs else None)
     return {"verdict": {k: x for k, x in one(v).items() if k != "id"} if v else None, "results": [one(r) for r in rs]}
 

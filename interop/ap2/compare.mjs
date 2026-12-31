@@ -35,7 +35,7 @@ const USER = p256("ap2-user"), AGENT = p256("ap2-agent"), PROCESSOR = p256("ap2-
 const I = ed("ap2-importer-issuer", ["issuer"]), H = ed("ap2-importer-host", ["host"]), O = ed("ap2-importer-observer", ["observer"]);
 // the observer for settlement observations: a party that re-read the settlement itself, not the processor (AP2 #424)
 const S = ed("ap2-importer-settlement", ["observer"]);
-const AMEP_KEYS = keyset(I, H, O, S);
+export const AMEP_KEYS = keyset(I, H, O, S);   // exported for order_check.mjs
 const TRUST = { userJwk: USER.jwk, processorJwk: PROCESSOR.jwk };
 // a receipt AMEP uses: it passes AP2's checks, and its reference form is known and signed (AP2 #405)
 const usable = r => r.checks.every(x => x[1]) && r.reference?.usable !== false;
@@ -418,7 +418,7 @@ export function amepOf(an, opts = {}) {
         limits: [{ unit: value.unit, per_call: value.amount }] } }, { v: 2 }));
       intentRef = { intent_ref: `n-${p.n + 1}` };
     }
-    // spec 5.14.3 (v0.3.60), AP2 #405: where a receipt names the payment by more than its digest (a reference_form tag, or the
+    // spec 5.14.3 (v0.3.61), AP2 #405: where a receipt names the payment by more than its digest (a reference_form tag, or the
     // checkout's transaction_id), the call lists the identifiers the processor may use for it, and the receipt the ones it
     // signed, so a receipt that names this payment two different ways is the processor's own contradiction. Only then: no
     // pinned receipt names either, so no pinned packet or row changes.
@@ -466,12 +466,20 @@ export function amepOf(an, opts = {}) {
   // mandate, so the window starts at zero; without that assertion AMEP would answer unresolved (spec 7.6 rule 5).
   const budget = (claims.limits ?? []).find(l => l.per_period);
   const state = budget ? { period_totals: { [`m-1|${budget.unit}|${budget.period}|0`]: "0.00" } } : {};
-  // Payments are evaluated as they settle: one packet per payment, in order, with verifier state carried between them
-  // (spec 10.7), so an earlier payment's total, or its hold when its outcome is unknown, counts for the later ones.
-  const packets = objs.invocations.map(inv => ({ amep_version: "0.3", delegations: [], mandates: objs.mandates,
-    interpretations: objs.interpretations, intents: (objs.intents ?? []).filter(n => n.id === inv.intent_ref), invocations: [inv], effects: objs.effects.filter(e => e.invocation === inv.id),
-    call_statements: objs.call_statements.filter(c => c.invocation === inv.id) }));
-  const results = packets.flatMap(pk => evaluate(pk, AMEP_KEYS, sigOk, [], state));
+  // Payments are evaluated as they settle, with verifier state carried between packets (spec 10.7), so an earlier payment's
+  // total, or its hold when its outcome is unknown, counts for the later ones. Their order is the signed evidence's, never
+  // the file's (spec 10.2.1): the closed mandates' signed times, all signed by the importer's one key. Payments those times
+  // don't order (the same second) are one packet, where the core leaves a budget crossed only by counting the other first
+  // unresolved, need ordering (spec 10.7, v0.3.54). Until then each payment was its own packet in file order, so swapping
+  // two chains signed at one second moved the violation (lifst-coder, stafordtituss/amep#255).
+  const byTime = new Map();
+  for (const inv of objs.invocations) byTime.set(inv.t, [...(byTime.get(inv.t) ?? []), inv]);
+  const packets = [...byTime.keys()].sort((a, b) => a - b).map(t => byTime.get(t)).map(invs => ({ amep_version: "0.3", delegations: [],
+    mandates: objs.mandates, interpretations: objs.interpretations, intents: (objs.intents ?? []).filter(n => invs.some(i => i.intent_ref === n.id)),
+    invocations: invs, effects: objs.effects.filter(e => invs.some(i => i.id === e.invocation)),
+    call_statements: objs.call_statements.filter(c => invs.some(i => i.id === c.invocation)) }));
+  const byId = new Map(packets.flatMap(pk => evaluate(pk, AMEP_KEYS, sigOk, [], state)).map(r => [r.id, r]));
+  const results = objs.invocations.map(inv => byId.get(inv.id));   // reported in the bundle's order, one per payment
   return { packets, problems, results, verdict: verdict(results), amounts: an.payments.map(p => amountOf(p, opts)) };
 }
 

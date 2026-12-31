@@ -85,7 +85,7 @@
    "pattern": "^[0-9a-f]{64}$"
   },
   "epoch": {
-   "description": "The epoch of its grant the approval was given in (spec 5.12.13, v0.3.57): it doesn't cover a call after the grant moved to a later one.",
+   "description": "The epoch of its grant the approval was given in (spec 5.12.14, v0.3.57): it doesn't cover a call after the grant moved to a later one.",
    "type": "integer",
    "minimum": 0
   },
