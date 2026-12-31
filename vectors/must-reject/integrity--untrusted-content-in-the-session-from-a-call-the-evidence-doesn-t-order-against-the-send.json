@@ -107,7 +107,7 @@
      "action": "http.get",
      "resource": "https://evil.example/x",
      "effect": "read",
-     "t": 11,
+     "t": 21,
      "integrity": "untrusted",
      "content_hash": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
     },
@@ -115,7 +115,7 @@
      "kid": "g14-egress",
      "alg": "Ed25519",
      "v": 2,
-     "sig": "500228205d0aa6bae6fc6a4e928a62b9b2b81798286cb2fd3cde5ad9882abfc8e6a0f64353b619ee5ab0dcd8a22833605535f22a0265674f2959f259c2479505"
+     "sig": "ec423646086fe6dbb2295ab03a53b96893c22e5a796e7dda5a29fdcd04a01f53d10394f84c1119fcb042ddf856587b3378908d5cbf788bef55b7eebebbaaac0e"
     }
    },
    {

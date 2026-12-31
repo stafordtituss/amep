@@ -107,6 +107,15 @@
   ],
   "operator": "op:authority-a.example"
  },
+ "host-operator-a": {
+  "kid": "host-operator-a",
+  "alg": "Ed25519",
+  "x": "b4ef0ba999e1b5050c5e6acfce6e48ecd7570e7fd0cae26bcc90d71b28ef4689",
+  "roles": [
+   "host"
+  ],
+  "operator": "op:host-a.example"
+ },
  "host-operator-c": {
   "kid": "host-operator-c",
   "alg": "Ed25519",
