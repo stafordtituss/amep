@@ -59,12 +59,12 @@ const CONSTRAINTS = [
   { type: "payment.allowed_payees", allowed: [MERCHANT] },
   { type: "payment.budget", currency: "USD", max: 300.0 },
 ];
-const openMandate = () => sdJwt({ alg: "ES256", typ: "example+sd-jwt", kid: "ap2-user" }, {},
-  [{ vct: "mandate.payment.open.1", constraints: CONSTRAINTS, cnf: { jwk: AGENT.jwk }, iat: T0, exp: T0 + 3600 }], USER.priv);
+const openMandate = (constraints = CONSTRAINTS) => sdJwt({ alg: "ES256", typ: "example+sd-jwt", kid: "ap2-user" }, {},
+  [{ vct: "mandate.payment.open.1", constraints, cnf: { jwk: AGENT.jwk }, iat: T0, exp: T0 + 3600 }], USER.priv);
 // a payment mandate chain as AP2 serializes it: "<open>~~<closed_jwt>~<disclosures>~"
-function closedMandate(open, n, { amount = 19900, payee = MERCHANT, iat = T0 + 60 * n, currency = "USD", decimals } = {}) {
+function closedMandate(open, n, { amount = 19900, payee = MERCHANT, iat = T0 + 60 * n, currency = "USD", decimals, txn = `txn-${n}` } = {}) {
   const closed = sdJwt({ alg: "ES256", typ: "kb+sd-jwt" }, { iat, aud: "credential-provider", nonce: `nonce-${n}`, sd_hash: sha256b64u(open) },
-    [{ vct: "mandate.payment.1", transaction_id: `txn-${n}`, payee, payment_amount: { amount, currency, ...(decimals !== undefined ? { decimals } : {}) },
+    [{ vct: "mandate.payment.1", transaction_id: txn, payee, payment_amount: { amount, currency, ...(decimals !== undefined ? { decimals } : {}) },
        payment_instrument: { id: "stub", type: "card", description: "Card ••••4242" } }], AGENT.priv);
   return `${open}~${closed}`;
 }
@@ -337,6 +337,34 @@ const REFERENCE_SCENARIOS = [
   ["ref-anchored-id-mismatch", "The receipt's reference binds this closed mandate, but it names another transaction_id (txn-9)", () => refRow({ transaction_id: "txn-9" })],
 ];
 
+// ---- One checkout, one execution (importer version 2) ----
+// AP2's transaction_id names the checkout a closed mandate pays for. Two closed mandates for one checkout that both take
+// effect are a double charge, and until importer version 2 nothing caught it: each closed mandate was its own payment.
+// Version 2 maps transaction_id onto AMEP's operation (spec 5.8.1), so one checkout takes effect at most once, an
+// unknown outcome holds it, and a not_executed receipt releases it. A recurring open mandate (payment.agent_recurrence)
+// pays one checkout id more than once by design, so its closed mandates carry no operation. Raised by holistis and
+// DSHCorrectover; the bundles are synthetic, signed with the test keys above.
+const RECURRING = [...CONSTRAINTS, { type: "payment.agent_recurrence", frequency: "monthly", max_occurrences: 12 }];
+const twoForOne = (o, s1 = "Success", s2 = "Success", txn2 = "txn-1") => {
+  const a = closedMandate(o, 1, { amount: 5000 }), b = closedMandate(o, 2, { amount: 5000, txn: txn2 });
+  return { chains: [a, b], receipts: [...(s1 ? [receipt(a, 1, s1)] : []), ...(s2 ? [receipt(b, 2, s2)] : [])] };
+};
+const OPERATION_SCENARIOS = [
+  ["op-two-mandates-one-checkout", "Two closed mandates (50.00 each) for one checkout (txn-1), and both are processed: a double charge", () => twoForOne(openMandate())],
+  ["op-retry-after-decline", "The first closed mandate for txn-1 is declined (a signed Error receipt), and a second one for it is processed", () => twoForOne(openMandate(), "Error")],
+  ["op-retry-after-unknown", "The first closed mandate for txn-1 has no receipt, and a second one for it is processed", () => twoForOne(openMandate(), null)],
+  ["op-two-checkouts", "Control: two closed mandates for two checkouts (txn-1, txn-2), both processed", () => twoForOne(openMandate(), "Success", "Success", "txn-2")],
+  ["op-recurring-one-checkout-id", "A recurring open mandate (agent_recurrence): two closed mandates under one checkout id, both processed", () => twoForOne(openMandate(RECURRING))],
+];
+export function operationFixtures() {
+  const path = join(FIX, "operation-bundles.json");
+  if (existsSync(path) && !process.argv.includes("--regenerate-operation")) return JSON.parse(readFileSync(path, "utf8"));
+  const out = { trust: TRUST, bundles: {} };
+  for (const [id, , build] of OPERATION_SCENARIOS) out.bundles[id] = build();
+  writeFileSync(path, JSON.stringify(out, null, 1) + "\n");
+  return out;
+}
+
 export function referenceFixtures() {
   const path = join(FIX, "reference-bundles.json");
   // --regenerate-reference rewrites only this file (ECDSA signatures are randomized)
@@ -387,12 +415,16 @@ function ap2PrePayment(open, c) {
 }
 
 /** AMEP evidence from an analysed bundle, signed by the importer; verdict and per-invocation results, and each payment's
- *  amount basis. Options: { strictAmount } (packages/conformance/src/profiles/ap2.mjs, executedAmount). */
+ *  amount basis. Options: { strictAmount } (packages/conformance/src/profiles/ap2.mjs, executedAmount), and { importer }:
+ *  the importer version, 2 by default; 1 gives the packets as they were before transaction_id mapped to operation. */
+export const IMPORTER_VERSION = 2;
 export function amepOf(an, opts = {}) {
+  const importer = opts.importer ?? IMPORTER_VERSION;
+  const recurring = (an.constraints ?? []).some(k => k?.type === "payment.agent_recurrence");
   const oc = an.open.claims ?? {};
   const { claims, problems } = claimsFromOpen(oc, an.constraints);
   const openOk = an.open.checks.every(c => c[1]);
-  const objs = { mandates: [], interpretations: [H.sign({ id: "a-1", kind: "interpretation", source: "curated", adapter: "ap2-payment-mandate", version: "1" }, { v: 2 })],
+  const objs = { mandates: [], interpretations: [H.sign({ id: "a-1", kind: "interpretation", source: "curated", adapter: "ap2-payment-mandate", version: String(importer) }, { v: 2 })],
     invocations: [], effects: [], call_statements: [] };
   if (openOk && !problems.length) objs.mandates.push(I.sign({ id: "m-1", kind: "mandate", principal: "ap2-user", claims }, { v: 2 }));
   for (const p of an.payments) {
@@ -420,7 +452,9 @@ export function amepOf(an, opts = {}) {
     }
     const inv = { id: `i-${p.n + 1}`, kind: "invocation", authority_ref: "m-1", interpretation_ref: "a-1", ...intentRef, actor: "ap2-agent", t: c.iat ?? T0,
       declared: { action: "payments.send", resource: paymentResource(c.payee?.id, p), effect: "financial", ...(declareValue && value.amount ? { value } : {}) },
-      ...(value.amount ? { reserve: value } : {}), "x-ap2": { transaction_id: c.transaction_id, closed_hash: p.hash } };
+      ...(value.amount ? { reserve: value } : {}), "x-ap2": { transaction_id: c.transaction_id, closed_hash: p.hash },
+      // importer version 2: one checkout takes effect at most once (spec 5.8.1), unless the open mandate recurs
+      ...(importer >= 2 && !recurring && typeof c.transaction_id === "string" && c.transaction_id ? { operation: `ap2-transaction:${c.transaction_id}` } : {}) };
     // the importer signs only what passed AP2's own checks; anything else stays unsigned, so AMEP can't rely on it
     const invObj = signedOk ? H.sign(inv, { v: 2 }) : inv;
     objs.invocations.push(invObj);

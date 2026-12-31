@@ -3,6 +3,13 @@
 Specification drafts, conformance-suite versions and package versions are listed together. Package versions follow PEP 440 (Python) and SemVer (npm).
 
 
+## AP2 profile: one checkout, one execution (importer version 2, no suite change)
+
+Two closed mandates for one checkout (one `transaction_id`) that both took effect read `preserved`: a double charge nobody caught. Raised by holistis and DSHCorrectover.
+
+- **Importer version 2** maps `transaction_id` onto the invocation's `operation`, so AMEP's single-execution rule (spec 5.8.1) applies: the second reads `violated` (I2), agent, executed twice; after an unknown outcome, `unresolved` (I7), held_outcome; after a decline, `preserved`. A recurring open mandate (`payment.agent_recurrence`) is left out. `{ importer: 1 }` gives the old packets.
+- **No pinned byte moves:** `verdicts.json`, `verdicts-checkout.json`, `verdicts-amount.json`, `verdicts-reference.json` and every fixture are unchanged. The packets the importer builds change (operation, interpretation version 2). New: `operation-bundles.json`, `verdicts-operation.json`, `operation-expected.json`.
+
 ## AP2 profile: payments the evidence doesn't order are one packet (G2 of #272, no suite change)
 
 lifst-coder's ap2-evidence column over AMEP's AP2 fixtures (stafordtituss/amep#255) found that `interop/ap2` evaluated one packet per payment in file order: `sdk-budget`'s two payments, 199.00 and 150.00 against a 300.00 budget, signed at the same second, read `preserved` and `violated`, and swapping the two chains swapped the results. Spec 10.7 (suite v0.3.54) says calls the evidence doesn't order are one packet; this applies it to the AP2 profile. Thanks to lifst-coder. Held until the adopters who pin these rows (holistis, nmatt1, zambodotdev, AP2#402) have looked.

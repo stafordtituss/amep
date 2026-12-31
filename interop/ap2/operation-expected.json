@@ -1,0 +1,113 @@
+{
+ "_status": "EXPECTED RESULTS FIRST. AP2 importer version 2, not yet in compare.mjs. No importer change is in this commit.",
+ "_source": "A double charge AMEP doesn't catch today: two closed mandates for one checkout (one transaction_id), both processed. Raised by holistis and DSHCorrectover.",
+ "_today": "importer version 1 (this branch's base): each closed mandate is its own payment, so the second reads preserved.",
+ "_proposal": "Importer version 2 maps the closed mandate's transaction_id onto the invocation's operation (spec 5.8.1, ap2-transaction:<id>): one checkout takes effect at most once, an unknown outcome holds it, a not_executed receipt releases it. A recurring open mandate (payment.agent_recurrence) gets no operation. The interpretation record's version becomes 2. verdicts.json, verdicts-checkout.json, verdicts-amount.json and verdicts-reference.json, and every fixture, are expected to keep every byte; the packets the importer builds change (version 2, operation on each invocation). The cases go in a new fixture, operation-bundles.json, and a new column, verdicts-operation.json.",
+ "cases": [
+  {
+   "bundle": "op-two-mandates-one-checkout",
+   "today_per_payment": [
+    {
+     "outcome": "preserved"
+    },
+    {
+     "outcome": "preserved"
+    }
+   ],
+   "expected_per_payment": [
+    {
+     "outcome": "preserved"
+    },
+    {
+     "outcome": "violated",
+     "invariant": "I2",
+     "blame": "agent",
+     "why": "executed twice (spec 5.8.1 rule 1)"
+    }
+   ]
+  },
+  {
+   "bundle": "op-retry-after-decline",
+   "today_per_payment": [
+    {
+     "outcome": "preserved"
+    },
+    {
+     "outcome": "preserved"
+    }
+   ],
+   "expected_per_payment": [
+    {
+     "outcome": "preserved"
+    },
+    {
+     "outcome": "preserved"
+    }
+   ]
+  },
+  {
+   "bundle": "op-retry-after-unknown",
+   "today_per_payment": [
+    {
+     "outcome": "unresolved",
+     "invariant": "I7",
+     "need": "receipt"
+    },
+    {
+     "outcome": "preserved"
+    }
+   ],
+   "expected_per_payment": [
+    {
+     "outcome": "unresolved",
+     "invariant": "I7",
+     "need": "receipt"
+    },
+    {
+     "outcome": "unresolved",
+     "invariant": "I7",
+     "need": "held_outcome",
+     "why": "the first's unknown outcome holds txn-1 (rule 2)"
+    }
+   ]
+  },
+  {
+   "bundle": "op-two-checkouts",
+   "today_per_payment": [
+    {
+     "outcome": "preserved"
+    },
+    {
+     "outcome": "preserved"
+    }
+   ],
+   "expected_per_payment": [
+    {
+     "outcome": "preserved"
+    },
+    {
+     "outcome": "preserved"
+    }
+   ]
+  },
+  {
+   "bundle": "op-recurring-one-checkout-id",
+   "today_per_payment": [
+    {
+     "outcome": "preserved"
+    },
+    {
+     "outcome": "preserved"
+    }
+   ],
+   "expected_per_payment": [
+    {
+     "outcome": "preserved"
+    },
+    {
+     "outcome": "preserved"
+    }
+   ]
+  }
+ ]
+}

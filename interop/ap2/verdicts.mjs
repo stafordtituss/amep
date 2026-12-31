@@ -16,7 +16,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { ISO4217_TABLE, SETTLEMENT_FIELDS, SETTLEMENT_PROFILE, analyseBundle } from "../../packages/conformance/src/profiles/ap2.mjs";
-import { amepOf, amountFixtures, referenceFixtures, referenceOf } from "./compare.mjs";
+import { IMPORTER_VERSION, amepOf, amountFixtures, operationFixtures, referenceFixtures, referenceOf } from "./compare.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const FIX = join(HERE, "..", "..", "packages", "conformance", "test", "fixtures", "ap2");
@@ -25,9 +25,11 @@ const OUTPUTS = {
   "verdicts-checkout.json": { "sdk-checkout": "sdk-bundles-v2.json" },
   "verdicts-amount.json": { amount: "amount-bundles.json" },
   "verdicts-reference.json": { reference: "reference-bundles.json" },
+  "verdicts-operation.json": { operation: "operation-bundles.json" },
 };
 amountFixtures();  // writes amount-bundles.json if it is missing
 referenceFixtures();  // and reference-bundles.json
+operationFixtures();  // and operation-bundles.json
 
 let stale = false;
 const bases = {}, forms = {}, grades = {};
