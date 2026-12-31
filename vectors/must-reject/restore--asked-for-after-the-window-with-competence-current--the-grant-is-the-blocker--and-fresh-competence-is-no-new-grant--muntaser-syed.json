@@ -186,11 +186,12 @@
     "actor": "agent:change-1",
     "config_digest": "sha256:c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1",
     "t": 70,
+    "result": "pass",
     "proof": {
      "kid": "assessor-1",
      "alg": "Ed25519",
      "v": 2,
-     "sig": "dba10d758da5a6c049b2814e8ff0def4182ce8da92ddc0fb8245fe862462d921716fb33cb64828bb2aa867552e67ffaebb2f0c70c1d81afb393166065db06606"
+     "sig": "04b98922bea34707ffbb4d8e307923b357691b9268092e8e259839702715b393202d754d98e5072df6ccd5a7794596482439a92fcbbbcd9661dd9581c9db780d"
     }
    }
   ]

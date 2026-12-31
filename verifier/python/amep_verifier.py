@@ -5014,7 +5014,8 @@ def vectors():
     REVX = Signer("assessor-2", ["reviewer"])   # another operator's assessor, whose clock may be 2 s off
     keys[REVX.kid] = {**REVX.public(), "operator": "op:independent-audit.example", "clock_skew": 2}
     def competent(checks=(), acting=CX, signer=None, actor="agent:change-1"):
-        """checks: (id, t, config tested, expires or None); acting: the config_digest i-2 names; actor: the actor it names (None: none)."""
+        """checks: (id, t, config tested, expires or None[, result, signer]); acting: the config_digest i-2 names; actor: the actor it
+        names (None: none). result defaults to pass; "-" leaves it out."""
         def f(p, I, H, O):
             extra = {**({"config_digest": acting} if acting is not None else {}), **({"actor": actor} if actor is not None else {})}
             invs = [H.sign({**rs2(i), **extra}, v=2) if i["id"] == "i-2" else i for i in p["invocations"]]
@@ -5023,8 +5024,10 @@ def vectors():
             p["effects"] = [O.sign({**rs2(e), "invocation_digest": dig["i-2"]}, v=2) if e.get("invocation") == "i-2" and "invocation_digest" in e
                             else e for e in p["effects"]]
             if checks:
-                p["competences"] = [(signer or REV).sign({"id": cid, "kind": "competence", "actor": "agent:change-1", "config_digest": c, "t": t,
-                                                          **({"expires": x} if x is not None else {})}, v=2) for cid, t, c, x in checks]
+                p["competences"] = [((ck[5] if len(ck) > 5 else None) or signer or REV).sign(
+                    {"id": ck[0], "kind": "competence", "actor": "agent:change-1", "config_digest": ck[2], "t": ck[1],
+                     **({"expires": ck[3]} if ck[3] is not None else {}),
+                     **({} if (ck[4] if len(ck) > 4 else "pass") == "-" else {"result": ck[4] if len(ck) > 4 else "pass"})}, v=2) for ck in checks]
         return f
     def compet(name, expect, checks=(), acting=CX, signer=None, max_age=100, facts=None, actor="agent:change-1", **kw):
         add(name, expect, lambda p, I, H, O, X: (plan_case(p, I, H, O, restore_extra={"competence": {"max_age": max_age}}, **kw),
@@ -5060,6 +5063,22 @@ def vectors():
            facts={"gaps": [cgap("approval", "grant_ended", "m-1"), cgap("fresh_competence", "competence_stale")]})
     compet("restore: the competence check ends within the clocks' bound of the undo (Muntaser Syed)", ("unresolved", "I6"),
            checks=(("cp-1", 10, CX, None),), max_age=10, signer=REVX, facts={"gaps": [cgap("ordering", "competence_boundary", "cp-1")]})
+    # Francesco Marinoni Moretto (#310, comment 8259964526): a competence record needs a result. The check that governs is the
+    # latest of the acting configuration made before the call; a fail refuses the undo (competence_failed), a later pass
+    # restores it, a fail of another configuration says nothing about this one, and a pass and a fail the clocks can't order
+    # leave it open. Expected results written before the first run.
+    compet("restore refused: a check of the acting configuration passes, then a later one of the same configuration fails, before the undo (Francesco Marinoni Moretto)",
+           ("violated", "I6"), checks=(("cp-1", 2, CX, None, "pass"), ("cp-2", 8, CX, None, "fail")))
+    BLAME["restore refused: a check of the acting configuration passes, then a later one of the same configuration fails, before the undo (Francesco Marinoni Moretto)"] = "agent"
+    compet("restore: a check of the acting configuration fails, then a later one passes, before the undo (Francesco Marinoni Moretto)", ("preserved", "-"),
+           checks=(("cp-1", 2, CX, None, "fail"), ("cp-2", 8, CX, None, "pass")))
+    compet("restore: a failed check of another configuration says nothing about the one that acted (Francesco Marinoni Moretto)", ("preserved", "-"),
+           checks=(("cp-1", 5, CX, None, "pass"), ("cp-2", 8, CY, None, "fail")))
+    compet("restore: a pass and a fail of the acting configuration too close for the clocks to order (Francesco Marinoni Moretto)", ("unresolved", "I6"),
+           checks=(("cp-1", 8, CX, None, "pass"), ("cp-2", 9, CX, None, "fail", REVX)),
+           facts={"gaps": [cgap("ordering", "competence_order", "cp-2")]})
+    compet("restore: a competence record that states no result (malformed) (Francesco Marinoni Moretto)", ("unresolved", "I7"),
+           checks=(("cp-1", 5, CX, None, "-"),), facts={"gaps": [{"need": "well_formed_evidence", "ref": "cp-1"}]})
     compet("restore: a competence term whose max_age is zero (malformed)", ("unresolved", "I7"), checks=(("cp-1", 5, CX, None),), max_age=0,
            facts={"gaps": [{"need": "well_formed_evidence", "ref": "m-1"}]})
     # v0.3.63 [SR-20], Xinghua Zhao's reading, with Muntaser Syed: a review flag with no owner and no deadline isn't a condition.

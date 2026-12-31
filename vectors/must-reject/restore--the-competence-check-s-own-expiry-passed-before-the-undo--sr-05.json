@@ -209,11 +209,12 @@
     "config_digest": "sha256:c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1",
     "t": 5,
     "expires": 18,
+    "result": "pass",
     "proof": {
      "kid": "assessor-1",
      "alg": "Ed25519",
      "v": 2,
-     "sig": "c0315e8ef6201b815895985c43a7ba77f695edbb37e3a5ba3c5ac36bf1dd18534e18c0457f5b28579edcf41a8749f9ef884092567d2c9214ccdd572ea0412e0e"
+     "sig": "5a67a9b5a333e4e08db58253eade2b00dce3836c817f7d3ff33f7088b0a6dd246efa494e19d9836fd8735fedae5453f95125cb3a62077a9922b26d6dd4e3ee01"
     }
    }
   ]

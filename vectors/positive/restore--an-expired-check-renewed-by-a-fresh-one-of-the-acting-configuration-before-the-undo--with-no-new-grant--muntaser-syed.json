@@ -201,11 +201,12 @@
     "actor": "agent:change-1",
     "config_digest": "sha256:c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1",
     "t": 2,
+    "result": "pass",
     "proof": {
      "kid": "assessor-1",
      "alg": "Ed25519",
      "v": 2,
-     "sig": "4ae7f7a32946fc74181f62f17e724ec8ab5a8225b27e9638bc21d794db8c37ca5b7c8865cfb1cf87edab274497fc80c945070e57fa3f7653ff02a3dc57117a0b"
+     "sig": "a70edffe7c7cb9fdc643e991dc4167cdde35a9b71cdcac6b0593033b80ca1d63aaa3f8dfc6f49287f5f51590e64363bec5a1f73c39abaab1fa573ee46845b60d"
     }
    },
    {
@@ -214,11 +215,12 @@
     "actor": "agent:change-1",
     "config_digest": "sha256:c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1",
     "t": 12,
+    "result": "pass",
     "proof": {
      "kid": "assessor-1",
      "alg": "Ed25519",
      "v": 2,
-     "sig": "a520d528fe10b985dc0c91856d6d83a97e3a410f2e71bf81c16b57c6fe340dfcaa55d77bc04abf0949db6fa05215a31aaf8c6d7feea0c145e13084baaf12ce08"
+     "sig": "69236732b6c4d57464eb6327f4fd9bd1213b3600efd937a9f2add136c84dc535c7ea4b3e6928e085e717be442093f4ed9f432585ffa23babdfaed3db660ccf09"
     }
    }
   ]

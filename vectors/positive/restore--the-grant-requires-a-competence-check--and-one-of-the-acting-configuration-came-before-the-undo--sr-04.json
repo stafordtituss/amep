@@ -201,11 +201,12 @@
     "actor": "agent:change-1",
     "config_digest": "sha256:c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1",
     "t": 5,
+    "result": "pass",
     "proof": {
      "kid": "assessor-1",
      "alg": "Ed25519",
      "v": 2,
-     "sig": "7132f58120c3b3c29a0fb42c92633f99e8d2d495ecbf47d52f08e1e26b4049595040fdb3f6100ee9e31243969876382838abe022dd5a2472449ca81e91816e06"
+     "sig": "e374b61caa3a117d0417265f31c62e8e8c01dcd80cc7c613162b0cc11aff9d3f40ac06c002cafc581040c92d47dc20d180061cae0dc3dab2990495c90c2dd806"
     }
    }
   ]
