@@ -1076,7 +1076,65 @@ export function evaluate(pk, keys, sigOk, extraProtected = [], state = {}) {
     return allUnresolved(pk, `malformed packet: it could not be evaluated (${e && e.name}: ${e && e.message})`);
   }
 }
-function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
+// ---------------- AuthZEN binding, section 1.1: judging a call before it runs, against a predicted effect ----------------
+// From Nicholas Irving (DarkEdges): a gateway that decides before the call runs has an effect body that hasn't executed and
+// no receipt for it. evaluatePredicted evaluates the call with that body in place of a receipt. Steps 10 to 12 (a receipt
+// is present, signed, and from an observer independent of the actor) are skipped, as are a required closure (14b) and the
+// status freshness rule at the effect's own time (5.12 rule 3), which ask for records that can only exist after execution.
+// The predicted body's t is a reading of the decider's clock (the key `decider` names, by default the key that signed the
+// invocation), so a status or revocation signed by a key of the decider's operator is compared with it at a bound of 0;
+// one from another operator at the declared or default bound (5.12.2), and a call too close to it is unresolved (ordering).
+// The result says it is a prediction (predicted: true, phase "predicted") and lists what it skipped. It is never evidence:
+// the packet verifiers refuse a packet that carries a predicted effect.
+export const PREDICTED_SKIPPED = ["receipt_present", "receipt_signature", "observer_independence", "effect_closure", "status_after_effect"];
+export const PREDICTED_PREFIX = "predicted:";
+export function predictedProblem(pk) {
+  if (!isRecord(pk)) return null;
+  for (const m of ["predicted_effect", "predicted_effects"]) if (Object.hasOwn(pk, m))
+    return `${m} is the input to a pre-call evaluation, never evidence of an executed effect`;
+  for (const e of Array.isArray(pk.effects) ? pk.effects : []) {
+    if (!isRecord(e)) continue;
+    if (Object.hasOwn(e, "predicted") || (isRecord(e.executed) && Object.hasOwn(e.executed, "predicted")) || (typeof e.id === "string" && e.id.startsWith(PREDICTED_PREFIX)))
+      return `receipt ${showId(e.id)} is a predicted effect, which is never evidence of an executed effect`;
+  }
+  return null;
+}
+export function evaluatePredicted(pk, invocationId, predicted, keys, sigOk, { decider, extraProtected = [], state = {} } = {}) {
+  const mark = (r, extra = {}) => ({ ...r, predicted: true, phase: "predicted", skipped: [...PREDICTED_SKIPPED], ...extra });
+  const refuse = reason => mark(result(typeof invocationId === "string" && invocationId ? invocationId : "?", "unresolved", "I7", reason, null,
+    [{ need: "well_formed_evidence", ref: typeof invocationId === "string" && invocationId ? invocationId : "?" }]));
+  if (!isRecord(pk)) return refuse("packet is not a JSON object");
+  if (typeof invocationId !== "string" || !invocationId) return refuse("no invocation id to evaluate");
+  const invs = Array.isArray(pk.invocations) ? pk.invocations : [];
+  const inv = invs.find(i => isRecord(i) && i.id === invocationId);
+  if (!inv) return refuse(`no invocation ${JSON.stringify(invocationId)} in the packet`);
+  const bad = predictedProblem(pk);
+  if (bad) return refuse(`malformed packet: ${bad}`);
+  // a call that already has a receipt, a call statement or a closure is judged on what executed, with evaluate
+  for (const m of ["effects", "call_statements", "closures"])
+    if ((Array.isArray(pk[m]) ? pk[m] : []).some(o => isRecord(o) && o.invocation === invocationId))
+      return refuse(`the packet already holds ${m.replace("_", " ")} for ${invocationId}: a call that ran is judged on what executed, not on a prediction`);
+  if (!isRecord(predicted) || typeof predicted.action !== "string" || typeof predicted.resource !== "string" || !CEILING.includes(predicted.effect) || !timeOk(predicted.t))
+    return refuse("the predicted effect must be an executed-effect body (spec 5.9) with string action and resource, an effect class and a time t");
+  if (Object.hasOwn(predicted, "predicted")) return refuse("the predicted effect must not carry a predicted member of its own");
+  let tooEarly = false;
+  try { tooEarly = ms(toTime(predicted.t)) < ms(toTime(inv.t)); } catch { tooEarly = false; }
+  if (tooEarly) return refuse(`the predicted effect is timed before ${invocationId} was made: a call can't run before it is asked for`);
+  const kid = decider === undefined || decider === null ? (isRecord(inv.proof) && typeof inv.proof.kid === "string" ? inv.proof.kid : null) : decider;
+  if (typeof kid !== "string" || !Object.hasOwn(keys, kid) || !isRecord(keys[kid])) return refuse("the decider's key is not in the key set");
+  const id = PREDICTED_PREFIX + invocationId;
+  const receipt = { id, kind: "effect", invocation: invocationId, observed_by: kid, assurance: "L1", executed: JSON.parse(JSON.stringify(predicted)),
+    proof: { alg: "Ed25519", kid, ...(pk.amep_version === "0.3" ? { v: 2 } : {}), sig: "" } };
+  const work = { ...pk, effects: [...(Array.isArray(pk.effects) ? pk.effects : []), receipt] };
+  // a prediction spends nothing: the caller's carried state is read, never written
+  const scratch = isRecord(state) ? JSON.parse(JSON.stringify(state)) : {};
+  let out;
+  try { out = evaluateOnce(work, keys, sigOk, extraProtected, scratch, { id, invocation: invocationId }); }
+  catch (e) { return refuse(`malformed packet: it could not be evaluated (${e && e.name}: ${e && e.message})`); }
+  const r = out.find(x => x.id === invocationId);
+  return r ? mark(r, { decider: kid }) : refuse(`no result for ${invocationId}`);
+}
+function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}, pre = null) {
   if (!pk || typeof pk !== "object" || Array.isArray(pk)) return [result("-", "unresolved", "I7", "packet is not a JSON object", null, [{ need: "well_formed_packet", ref: "-" }])];
   let bad = unsafeNumber(pk);
   if (bad) return allUnresolved(pk, `number outside the I-JSON range at ${bad}`); // spec 12.1
@@ -1084,6 +1142,10 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
   if (bad) return allUnresolved(pk, `malformed packet: ${bad}`); // spec 12.1 (v0.3)
   bad = packetShapeProblem(pk);
   if (bad) return allUnresolved(pk, `malformed packet: ${bad}`); // spec 5.2 (v0.3.40): record lists are arrays of objects
+  // AuthZEN binding, section 1.1: a predicted effect is the input to a pre-call evaluation (evaluatePredicted), never evidence
+  // of what executed, so a packet that carries one is refused here, whoever signed it
+  bad = pre === null ? predictedProblem(pk) : null;
+  if (bad) return allUnresolved(pk, `malformed packet: ${bad}`);
   const version = pk.amep_version ?? null;
   if (![null, "0.2", "0.3"].includes(version)) return allUnresolved(pk, `unsupported amep_version ${JSON.stringify(version)}`); // spec 16
   const v03 = version === "0.3";
@@ -1158,12 +1220,17 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
   // checkpoints are trusted as instruments.
   const poeCache = new Map();
   const verify = o => {
+    if (isPre(o)) return true;
     if (!verifyRaw(o)) return false;
     if (!v03 || !o || typeof o !== "object" || Array.isArray(o) || POE_EXEMPT.includes(o.kind)) return true;
     if (!poeCache.has(o)) poeCache.set(o, recordExisted(o));
     return poeCache.get(o);
   };
+  // AuthZEN binding, section 1.1: in a pre-call evaluation the predicted effect stands in for the receipt. It is nobody's
+  // signed record, so steps 10 to 12 (receipt present, signed, from an independent observer) are skipped for it
+  const isPre = o => pre !== null && isObj(o) && o.kind === "effect" && o.id === pre.id && o.invocation === pre.invocation;
   const verifyRaw = o => {
+    if (isPre(o)) return true;
     const ps = proofSet(o); if (ps) return ps.state === "ok";
     if (!o || typeof o !== "object" || !o.proof || o.proof.alg !== "Ed25519") return false;
     const pv = "v" in o.proof ? o.proof.v : 1;
@@ -2629,7 +2696,8 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
       check(!ok || (ctl !== null && ctl !== inv.actor), "unresolved", "I7", `${id}: actor_proof does not verify, or its key is not the actor's`,
         { need: "actor_signature", ref: id });
     }
-    const closureRequired = closureAndStateMembers(inv, chain);
+    // a closure is an independent observer's account of what executed (step 14b): before execution there is none to ask for
+    const closureRequired = pre !== null && pre.invocation === inv.id ? (closureAndStateMembers(inv, chain), false) : closureAndStateMembers(inv, chain);
     if (!interp || !["curated", "customer"].includes(interp.source)) {
       // spec 5.7 (v0.3.19): without an approved interpretation, what the call declared is not established, but what an
       // independent observer recorded is. An effect outside the grant on such a receipt is a violation however the call
@@ -3568,7 +3636,7 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
       check(badReceipt !== null, "unresolved", "I7", `receipt ${showId(e.id)}: ${badReceipt}`, { need: "well_formed_evidence", ref: showId(e.id) });
       check(typeof e.observed_by !== "string", "unresolved", "I7", `receipt ${e.id ?? "?"} names no observer`, { need: "receipt_observer", ref: showId(e.id) });
       check("invocation_digest" in e && e.invocation_digest !== invDigest, "unresolved", "I7", `receipt ${e.id ?? "?"} is bound to a different invocation (invocation_digest mismatch)`, { need: "receipt_binding", ref: showId(e.id) });
-      if (highImpact) {
+      if (highImpact && !isPre(e)) {
         check(!inv.actor, "unresolved", "I10", "actor not recorded; observer independence cannot be shown", { need: "actor", ref: id });
         if (e.observed_by === inv.actor || actorSide(e, inv)) admission(e, inv, claims, intent ? [...chain, intent] : chain);
         const corr = (e.observed_by === inv.actor || e.assurance === "L0" || actorSide(e, inv) || payeeSide(e, inv) || hopSide(e, inv)) && corroborated(e);
@@ -3591,7 +3659,8 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
       // liveness at each effect's own time (spec 8 I6, v0.3): authority must still be in force when the effect occurs,
       // not only when it was invoked. Proposed by Cliff Singletary on audit@ietf.org, 19 Nov 2026.
       liveness(toTime(x.t), `effect ${e.id ?? "?"}`, e);
-      freshStatus(toTime(x.t), `effect ${e.id ?? "?"}`, e);
+      // before execution no status can postdate the effect (rule 3 at the effect): the call's own time decides freshness
+      if (!isPre(e)) freshStatus(toTime(x.t), `effect ${e.id ?? "?"}`, e);
       if ("mediated" in inv) check(canon(x) !== canon(inv.mediated), "violated", "I2", "executed differs from mediated effect", rb("server"));
       else check(!withinDeclared(x, inv, v03), "violated", "I2",
         v03 && "scope" in inv.declared ? "executed outside the call's declared scope" : "declared != executed", rb("server"));

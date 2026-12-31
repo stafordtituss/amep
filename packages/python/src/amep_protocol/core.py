@@ -1172,7 +1172,101 @@ def evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None = 
         return _all_unresolved(packet, f"malformed packet: it could not be evaluated ({type(e).__name__}: {e})")
 
 
-def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None = None) -> list[Result]:
+# ---------------- AuthZEN binding, section 1.1: judging a call before it runs, against a predicted effect ----------------
+# From Nicholas Irving (DarkEdges): a gateway that decides before the call runs has an effect body that hasn't executed and
+# no receipt for it. evaluate_predicted evaluates the call with that body in place of a receipt. Steps 10 to 12 (a receipt
+# is present, signed, and from an observer independent of the actor) are skipped, as are a required closure (14b) and the
+# status freshness rule at the effect's own time (5.12 rule 3), which ask for records that can only exist after execution.
+# The predicted body's t is a reading of the decider's clock (the key `decider` names, by default the key that signed the
+# invocation), so a status or revocation signed by a key of the decider's operator is compared with it at a bound of 0;
+# one from another operator at the declared or default bound (5.12.2), and a call too close to it is unresolved (ordering).
+# The result says it is a prediction (predicted, phase "predicted") and lists what it skipped. It is never evidence: the
+# packet verifiers refuse a packet that carries a predicted effect.
+PREDICTED_SKIPPED = ("receipt_present", "receipt_signature", "observer_independence", "effect_closure", "status_after_effect")
+PREDICTED_PREFIX = "predicted:"
+
+
+@dataclass
+class PredictedResult(Result):
+    """The result of a pre-call evaluation: a statement about a call that has not run, never about what executed."""
+    predicted: bool = True
+    phase: str = "predicted"
+    skipped: list = field(default_factory=lambda: list(PREDICTED_SKIPPED))
+    decider: str | None = None
+
+
+def predicted_problem(packet) -> str | None:
+    if not isinstance(packet, dict):
+        return None
+    for m in ("predicted_effect", "predicted_effects"):
+        if m in packet:
+            return f"{m} is the input to a pre-call evaluation, never evidence of an executed effect"
+    for e in packet.get("effects") if isinstance(packet.get("effects"), list) else []:
+        if not isinstance(e, dict):
+            continue
+        if ("predicted" in e or (isinstance(e.get("executed"), dict) and "predicted" in e["executed"])
+                or (isinstance(e.get("id"), str) and e["id"].startswith(PREDICTED_PREFIX))):
+            return f"receipt {show_id(e.get('id'))} is a predicted effect, which is never evidence of an executed effect"
+    return None
+
+
+def evaluate_predicted(packet, invocation_id, predicted, keys: dict, *, decider: str | None = None, extra_protected=(),
+                       state: dict | None = None) -> PredictedResult:
+    """Judges one call before it runs (AuthZEN binding, section 1.1): `predicted` is the executed-effect body (spec 5.9) the
+    caller expects, in place of a receipt. The packet holds the call's evidence, but no receipt, statement or closure for it.
+    The result is marked predicted and lists the steps it skipped; the carried `state` is read, never written."""
+    rid = invocation_id if isinstance(invocation_id, str) and invocation_id else "?"
+
+    def mark(r: Result, **extra) -> PredictedResult:
+        return PredictedResult(**r.__dict__, **extra)
+
+    def refuse(reason):
+        return mark(Result(rid, "unresolved", "I7", reason, gaps=[{"need": "well_formed_evidence", "ref": rid}]))
+    if not isinstance(packet, dict):
+        return refuse("packet is not a JSON object")
+    if rid == "?":
+        return refuse("no invocation id to evaluate")
+    invs = packet.get("invocations") if isinstance(packet.get("invocations"), list) else []
+    inv = next((i for i in invs if isinstance(i, dict) and i.get("id") == invocation_id), None)
+    if inv is None:
+        return refuse(f"no invocation {json.dumps(invocation_id)} in the packet")
+    bad = predicted_problem(packet)
+    if bad:
+        return refuse(f"malformed packet: {bad}")
+    # a call that already has a receipt, a call statement or a closure is judged on what executed, with evaluate
+    for m in ("effects", "call_statements", "closures"):
+        if any(isinstance(o, dict) and o.get("invocation") == invocation_id for o in (packet.get(m) if isinstance(packet.get(m), list) else [])):
+            return refuse(f"the packet already holds {m.replace('_', ' ', 1)} for {invocation_id}: a call that ran is judged on what executed, not on a prediction")
+    if (not isinstance(predicted, dict) or not isinstance(predicted.get("action"), str) or not isinstance(predicted.get("resource"), str)
+            or predicted.get("effect") not in CEILING or not _time_ok(predicted.get("t"))):
+        return refuse("the predicted effect must be an executed-effect body (spec 5.9) with string action and resource, an effect class and a time t")
+    if "predicted" in predicted:
+        return refuse("the predicted effect must not carry a predicted member of its own")
+    try:
+        too_early = ms(to_time(predicted["t"])) < ms(to_time(inv.get("t")))
+    except (Malformed, TypeError, ValueError, OverflowError):
+        too_early = False
+    if too_early:
+        return refuse(f"the predicted effect is timed before {invocation_id} was made: a call can't run before it is asked for")
+    kid = decider if decider is not None else (inv["proof"].get("kid") if isinstance(inv.get("proof"), dict) and isinstance(inv["proof"].get("kid"), str) else None)
+    if not isinstance(kid, str) or not isinstance(keys, dict) or not isinstance(keys.get(kid), dict):
+        return refuse("the decider's key is not in the key set")
+    pid = PREDICTED_PREFIX + invocation_id
+    proof = {"alg": "Ed25519", "kid": kid, **({"v": 2} if packet.get("amep_version") == "0.3" else {}), "sig": ""}
+    receipt = {"id": pid, "kind": "effect", "invocation": invocation_id, "observed_by": kid, "assurance": "L1",
+               "executed": json.loads(json.dumps(predicted)), "proof": proof}
+    work = dict(packet, effects=[*(packet.get("effects") if isinstance(packet.get("effects"), list) else []), receipt])
+    # a prediction spends nothing: the caller's carried state is read, never written
+    scratch = json.loads(json.dumps(state)) if isinstance(state, dict) else {}
+    try:
+        out = _evaluate(work, keys, extra_protected, scratch, _pre={"id": pid, "invocation": invocation_id})
+    except Exception as e:   # noqa: BLE001
+        return refuse(f"malformed packet: it could not be evaluated ({type(e).__name__}: {e})")
+    r = next((x for x in out if x.invocation == invocation_id), None)
+    return mark(r, decider=kid) if r is not None else refuse(f"no result for {invocation_id}")
+
+
+def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None = None, _pre: dict | None = None) -> list[Result]:
     """state (spec 10.7): carries approval use, risk-budget spending and per-period limit totals across packets.
     Read on entry, updated on exit. spec 10.7.1 (v0.3.26): where a grant names a stream, the carried state comes from the
     stream's signed records instead, and `state_heads` in state holds the head of each stream this verifier has seen."""
@@ -1191,6 +1285,11 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
     bad = packet_shape_problem(packet)
     if bad:   # spec 5.2 (v0.3.40): record lists are arrays of objects
         return _all_unresolved(packet, f"malformed packet: {bad}")
+    # AuthZEN binding, section 1.1: a predicted effect is the input to a pre-call evaluation (evaluate_predicted), never
+    # evidence of what executed, so a packet that carries one is refused here, whoever signed it
+    bad = predicted_problem(packet) if _pre is None else None
+    if bad:
+        return _all_unresolved(packet, f"malformed packet: {bad}")
     version = packet.get("amep_version")
     if version not in SUPPORTED_VERSIONS:   # spec 16: never evaluate rules this verifier does not implement
         return _all_unresolved(packet, f"unsupported amep_version {version!r}")
@@ -1198,7 +1297,15 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
     bad = time_evidence_problem(packet) if v03 else None
     if bad:
         return _all_unresolved(packet, f"malformed packet: {bad}")
+    # AuthZEN binding, section 1.1: in a pre-call evaluation the predicted effect stands in for the receipt. It is nobody's
+    # signed record, so steps 10 to 12 (receipt present, signed, from an independent observer) are skipped for it
+    def is_pre(o):
+        return (_pre is not None and isinstance(o, dict) and o.get("kind") == "effect" and o.get("id") == _pre["id"]
+                and o.get("invocation") == _pre["invocation"])
+
     def vsig_raw(o):
+        if is_pre(o):
+            return True
         ps = proof_set(o, keys, v03)
         return ps["state"] == "ok" if ps is not None else verify_sig(o, keys, require_v2=v03)
 
@@ -1207,6 +1314,8 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
     def vsig(o):
         # spec 12.4.1 (v0.3.28): a record signed by a key whose interval ends counts only with proof that it existed
         # before the end, whatever its kind. Grants keep their own check (step 2), so their gap names them.
+        if is_pre(o):
+            return True
         if not vsig_raw(o):
             return False
         if not v03 or not isinstance(o, dict) or o.get("kind") in POE_EXEMPT:
@@ -1913,7 +2022,7 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
             pass
     # approval id -> (invocation id, body digest) of its first use, including uses in earlier packets
     approval_use: dict[str, tuple] = {k: tuple(v) for k, v in state.get("approvals_used", {}).items()}
-    ctx = {"anchors_of": anchors_of, "own_skew": own_skew, "segment_results": {}, "anchored_order": anchored_order, "effective_bound": effective_bound, "logged_before": logged_before, "registrations": registrations, "revoker_side": revoker_side, "actor_own": actor_own, "controller_of": controller_of, "clock_basis": clock_basis, "bases": {},
+    ctx = {"pre": _pre, "is_pre": is_pre, "anchors_of": anchors_of, "own_skew": own_skew, "segment_results": {}, "anchored_order": anchored_order, "effective_bound": effective_bound, "logged_before": logged_before, "registrations": registrations, "revoker_side": revoker_side, "actor_own": actor_own, "controller_of": controller_of, "clock_basis": clock_basis, "bases": {},
            "attested_independent": attested_independent, "same_key": same_key,
            # spec 5.12.7 (v0.3.50): checkpoints reach the invocation's evaluation only through the admission gate
            "admitted_by_digest": admitted_by_digest, "shown_included": shown_included, "call_parties": call_parties,
@@ -4090,6 +4199,9 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
         _check(not ok or (ctl is not None and ctl != inv["actor"]), "unresolved", "I7",
                f"{rid}: actor_proof does not verify, or its key is not the actor's", need="actor_signature", ref=rid)
     closure_required = _closure_and_state_members(inv, chain, ctx)
+    # a closure is an independent observer's account of what executed (step 14b): before execution there is none to ask for
+    if ctx["pre"] is not None and ctx["pre"]["invocation"] == inv.get("id"):
+        closure_required = False
     # 3-4. interpretation
     if not interp or interp.get("source") not in ("curated", "customer"):
         # spec 5.7 (v0.3.19): without an approved interpretation, what the call declared is not established, but what an
@@ -5140,7 +5252,7 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
         _check(not isinstance(e.get("observed_by"), str), "unresolved", "I7", f"receipt {e.get('id', '?')} names no observer", need="receipt_observer", ref=show_id(e.get("id")))
         _check("invocation_digest" in e and e["invocation_digest"] != inv_digest, "unresolved", "I7",
                f"receipt {e.get('id', '?')} is bound to a different invocation (invocation_digest mismatch)", need="receipt_binding", ref=show_id(e.get("id")))
-        if high_impact:
+        if high_impact and not ctx["is_pre"](e):
             _check(not inv.get("actor"), "unresolved", "I10", "actor not recorded; observer independence cannot be shown", need="actor", ref=rid)
             if e.get("observed_by") == inv["actor"] or ctx["actor_side"](e, inv):
                 _admission(e, inv, eff_claims, extra_protected, ctx, chain + ([intent] if intent else []))
@@ -5170,7 +5282,9 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
         # liveness at each effect's own time (spec 8 I6, v0.3): authority must still be in force when the effect
         # occurs, not only when it was invoked. Proposed by Cliff Singletary on audit@ietf.org, 19 Nov 2026.
         liveness(to_time(x["t"]), f"effect {e.get('id', '?')}", e)
-        fresh_status(to_time(x["t"]), f"effect {e.get('id', '?')}", e)
+        # before execution no status can postdate the effect (rule 3 at the effect): the call's own time decides freshness
+        if not ctx["is_pre"](e):
+            fresh_status(to_time(x["t"]), f"effect {e.get('id', '?')}", e)
         if "mediated" in inv:
             _check(canon(x) != canon(inv["mediated"]), "violated", "I2", "executed differs from mediated effect", **_rb(ctx, "server"))
         else:

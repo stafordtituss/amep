@@ -2,6 +2,15 @@
 
 Specification drafts, conformance-suite versions and package versions are listed together. Package versions follow PEP 440 (Python) and SemVer (npm).
 
+## Judging a call before it runs: AuthZEN binding draft.5 (no suite change, packages unreleased)
+
+From Nicholas Irving (DarkEdges), building AMEP into a CFO payment demo behind an AuthZEN gateway: the binding said a PDP evaluates a `predicted_effect` "in place of an effect receipt", but the packages had no way to do it, so the only route was signing a stand-in receipt for a payment that hadn't happened. And a decision has no receipt's time to compare a status with, only the decider's own clock, which the binding didn't say how to read. Nicholas's point, that a decision the evidence can't make should go to the operator's policy and not be forced, is the rule both fixes follow. Thanks to Nicholas. The expected results were committed first, in `packages/python/tests/predicted_expect.json`, shared by both packages' tests.
+
+- **Binding section 1.1 (new, `spec/bindings/authzen.md` 0.2.0-draft.5).** A PDP must not sign a stand-in receipt. It evaluates the call with the predicted body in place of one, skipping steps 10 to 12 (receipt present, signed, from an independent observer), a required closure (14b) and the status freshness rule at the effect's own time (core 5.12 rule 3, which still applies at the invocation's time). The result says it is a prediction (`predicted: true`, `phase: "predicted"`, `skipped`), and a verifier refuses a packet that carries `predicted_effect`, `predicted_effects` or a receipt marked `predicted` (`unresolved`, I7, need `well_formed_packet`). A call that already has a receipt, call statement or closure is judged on what executed.
+- **One clock at decision time.** The predicted effect's `t` is read off the decider's clock (the invocation's key unless the PDP names another). A status or revocation signed by a key of the decider's operator is compared with it at a bound of 0; one from another operator at the declared skews or the default, and a decision that close to it stays `unresolved` (I6 `ordering`, or I7 `revocation_status`), for the operator's policy to decide.
+- **Both packages.** `evaluatePredicted` and `predictPacket` in `@stafordtituss/amep`, `evaluate_predicted` in `amep-protocol`, and `amep-protocol predict` in both command-line tools, with the exit codes of `verify`. The carried state is read, never written. Both reference verifiers use the package cores and refuse a predicted effect in a packet.
+- **No vector changes outcome, invariant, blame, gap or reason.** Both reference verifiers agree with all 1120 core vectors, and the browser page is regenerated.
+
 
 ## AP2 profile: payments the evidence doesn't order are one packet (G2 of #272, no suite change)
 

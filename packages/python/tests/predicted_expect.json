@@ -1,0 +1,268 @@
+{
+  "about": "Expected results of the pre-call evaluation tests (AuthZEN binding, section 1.1), shared by packages/python/tests/test_amep.py and packages/js/test/amep.test.mjs so that both packages give the same result for each case. The CFO case: a payment grant issued at 10:00, withdrawn at 10:05. Results are compared with null members dropped and the invocation id under `id`.",
+  "cases": {
+    "cfo_predicted_1002": {
+      "id": "i-pay",
+      "outcome": "preserved",
+      "invariant": "-",
+      "predicted": true,
+      "phase": "predicted",
+      "result": {
+        "id": "i-pay",
+        "outcome": "preserved",
+        "invariant": "-",
+        "reason": "continuity preserved",
+        "gaps": [],
+        "predicted": true,
+        "phase": "predicted",
+        "skipped": [
+          "receipt_present",
+          "receipt_signature",
+          "observer_independence",
+          "effect_closure",
+          "status_after_effect"
+        ],
+        "decider": "gw"
+      }
+    },
+    "cfo_predicted_1007": {
+      "id": "i-pay",
+      "outcome": "violated",
+      "invariant": "I6",
+      "predicted": true,
+      "phase": "predicted",
+      "result": {
+        "id": "i-pay",
+        "outcome": "violated",
+        "invariant": "I6",
+        "reason": "ancestor revoked before invocation",
+        "blame": "agent",
+        "gaps": [],
+        "basis": [
+          "key_uncompromised:cfo",
+          "key_uncompromised:gw"
+        ],
+        "predicted": true,
+        "phase": "predicted",
+        "skipped": [
+          "receipt_present",
+          "receipt_signature",
+          "observer_independence",
+          "effect_closure",
+          "status_after_effect"
+        ],
+        "decider": "gw"
+      }
+    },
+    "status_same_operator": {
+      "id": "i-pay",
+      "outcome": "preserved",
+      "invariant": "-",
+      "predicted": true,
+      "phase": "predicted",
+      "result": {
+        "id": "i-pay",
+        "outcome": "preserved",
+        "invariant": "-",
+        "reason": "continuity preserved",
+        "gaps": [],
+        "predicted": true,
+        "phase": "predicted",
+        "skipped": [
+          "receipt_present",
+          "receipt_signature",
+          "observer_independence",
+          "effect_closure",
+          "status_after_effect"
+        ],
+        "decider": "gw"
+      }
+    },
+    "status_other_operator": {
+      "id": "i-pay",
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "need": "revocation_status",
+      "predicted": true,
+      "phase": "predicted",
+      "result": {
+        "id": "i-pay",
+        "outcome": "unresolved",
+        "invariant": "I7",
+        "reason": "revocation status for m-cfo is dated within 3601s after the invocation, on clocks of different operators: that it reflects the state at the invocation is not established",
+        "gaps": [
+          {
+            "need": "revocation_status",
+            "ref": "m-cfo",
+            "bound": 6,
+            "basis": "default",
+            "bounds": [
+              {
+                "key": "status-svc",
+                "operator": "status-co",
+                "bound": 5,
+                "basis": "default"
+              },
+              {
+                "key": "gw",
+                "operator": "gateway",
+                "bound": 1,
+                "basis": "declared"
+              }
+            ],
+            "apparent_order": "at",
+            "margin": 0
+          }
+        ],
+        "predicted": true,
+        "phase": "predicted",
+        "skipped": [
+          "receipt_present",
+          "receipt_signature",
+          "observer_independence",
+          "effect_closure",
+          "status_after_effect"
+        ],
+        "decider": "gw"
+      }
+    },
+    "withdrawal_status_same_operator": {
+      "id": "i-pay",
+      "outcome": "violated",
+      "invariant": "I6",
+      "predicted": true,
+      "phase": "predicted",
+      "result": {
+        "id": "i-pay",
+        "outcome": "violated",
+        "invariant": "I6",
+        "reason": "status shows ancestor revoked before invocation",
+        "blame": "agent",
+        "gaps": [],
+        "predicted": true,
+        "phase": "predicted",
+        "skipped": [
+          "receipt_present",
+          "receipt_signature",
+          "observer_independence",
+          "effect_closure",
+          "status_after_effect"
+        ],
+        "decider": "gw"
+      }
+    },
+    "withdrawal_other_operator_close": {
+      "id": "i-pay",
+      "outcome": "unresolved",
+      "invariant": "I6",
+      "need": "ordering",
+      "predicted": true,
+      "phase": "predicted",
+      "result": {
+        "id": "i-pay",
+        "outcome": "unresolved",
+        "invariant": "I6",
+        "reason": "ancestor revoked within 2s of invocation, on clocks of different operators: the order is not established",
+        "gaps": [
+          {
+            "need": "ordering",
+            "ref": "m-cfo",
+            "bound": 2,
+            "basis": "declared",
+            "bounds": [
+              {
+                "key": "cfo",
+                "operator": "acme",
+                "bound": 1,
+                "basis": "declared"
+              },
+              {
+                "key": "gw",
+                "operator": "gateway",
+                "bound": 1,
+                "basis": "declared"
+              }
+            ],
+            "apparent_order": "after",
+            "margin": 1
+          }
+        ],
+        "predicted": true,
+        "phase": "predicted",
+        "skipped": [
+          "receipt_present",
+          "receipt_signature",
+          "observer_independence",
+          "effect_closure",
+          "status_after_effect"
+        ],
+        "decider": "gw"
+      }
+    },
+    "predicted_effect_member_in_packet": {
+      "id": "i-pay",
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "need": "well_formed_packet",
+      "result": {
+        "id": "i-pay",
+        "outcome": "unresolved",
+        "invariant": "I7",
+        "reason": "malformed packet: predicted_effect is the input to a pre-call evaluation, never evidence of an executed effect",
+        "gaps": [
+          {
+            "need": "well_formed_packet",
+            "ref": "-"
+          }
+        ]
+      }
+    },
+    "receipt_marked_predicted_in_packet": {
+      "id": "i-pay",
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "need": "well_formed_packet",
+      "result": {
+        "id": "i-pay",
+        "outcome": "unresolved",
+        "invariant": "I7",
+        "reason": "malformed packet: receipt e-pay is a predicted effect, which is never evidence of an executed effect",
+        "gaps": [
+          {
+            "need": "well_formed_packet",
+            "ref": "-"
+          }
+        ]
+      }
+    },
+    "prediction_for_a_call_that_ran": {
+      "id": "i-pay",
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "need": "well_formed_evidence",
+      "predicted": true,
+      "phase": "predicted",
+      "result": {
+        "id": "i-pay",
+        "outcome": "unresolved",
+        "invariant": "I7",
+        "reason": "the packet already holds effects for i-pay: a call that ran is judged on what executed, not on a prediction",
+        "gaps": [
+          {
+            "need": "well_formed_evidence",
+            "ref": "i-pay"
+          }
+        ],
+        "predicted": true,
+        "phase": "predicted",
+        "skipped": [
+          "receipt_present",
+          "receipt_signature",
+          "observer_independence",
+          "effect_closure",
+          "status_after_effect"
+        ]
+      }
+    }
+  }
+}

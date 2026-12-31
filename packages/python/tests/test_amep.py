@@ -483,3 +483,120 @@ class SignatureCause(unittest.TestCase):
     def test_other_gaps_carry_no_cause(self):
         v = json.load(open(os.path.join(VECTORS, "must-reject/self-approval-signed-by-host-key.json")))
         self.assertTrue(all("cause" not in g for g in self.gaps(v["packet"])))
+
+
+# AuthZEN binding, section 1.1: judging a call before it runs, against a predicted effect. Raised by Nicholas Irving
+# (DarkEdges). The expected results are shared with the npm package's tests (predicted_expect.json). The CFO case: a
+# payment grant issued at 10:00 and withdrawn at 10:05.
+with open(os.path.join(HERE, "predicted_expect.json"), encoding="utf-8") as _f:
+    PREDICTED = json.load(_f)["cases"]
+
+
+def _at(hms):
+    return f"2027-01-04T{hms}Z"
+
+
+def cfo(call, pay=None, revoked=True, status_by=None, status_at=None, status_revoked_at=None, ran=False):
+    k = {"cfo": sdk.Key.generate("cfo", ["issuer"]), "gw": sdk.Key.generate("gw", ["host"]),
+         "gw_status": sdk.Key.generate("gw-status", ["issuer"]), "other_status": sdk.Key.generate("status-svc", ["issuer"]),
+         "bank": sdk.Key.generate("bank", ["observer"])}
+    keys = sdk.keyset(*k.values())
+    keys["cfo"].update(operator="acme", clock_skew=1)
+    keys["gw"].update(operator="gateway", clock_skew=1)
+    keys["gw-status"].update(operator="gateway", clock_skew=1)
+    keys["status-svc"].update(operator="status-co")   # declares no skew: the default bound applies
+    keys["bank"].update(operator="bank", clock_skew=1)
+    m = k["cfo"].sign({**sdk.mandate("m-cfo", "user:cfo", sdk.claims(["pay.*"], ["acct:*"], "financial", _at("18:00:00")),
+                                     status_ref="https://status.example/m-cfo" if status_by else None),
+                       "issued_at": _at("10:00:00")}, v=2)
+    a = k["gw"].sign(sdk.interpretation("a-pay", "pay_gateway", "1"), v=2)
+    i = k["gw"].sign(sdk.invocation("i-pay", "m-cfo", "a-pay", _at(call), "pay.transfer", "acct:vendor-9", "financial",
+                                    actor="agent:ap-bot"), v=2)
+    objs = [m, a, i]
+    if revoked:
+        objs.append(k["cfo"].sign(sdk.revocation("m-cfo", _at("10:05:00"), id="r-cfo"), v=2))
+    if status_by:
+        objs.append(k[status_by].sign(sdk.status("m-cfo", _at(status_at), id="s-cfo",
+                                                 revoked_at=_at(status_revoked_at) if status_revoked_at else None), v=2))
+    predicted = sdk.effect_body("pay.transfer", "acct:vendor-9", "financial", _at(pay or call))
+    if ran:
+        objs.append(k["bank"].sign(sdk.effect("e-pay", "i-pay", "bank:ledger", "L2", predicted), v=2))
+    return sdk.packet(*objs, amep_version="0.3"), keys, predicted
+
+
+def _shown(r):
+    return {("id" if f == "invocation" else f): v for f, v in r.__dict__.items() if v is not None}
+
+
+class PredictedTest(unittest.TestCase):
+    def expect(self, name, r):
+        want, got = dict(PREDICTED[name]), _shown(r)
+        result = want.pop("result", None)
+        brief = {"id": got["id"], "outcome": got["outcome"], "invariant": got["invariant"],
+                 **({"need": got["gaps"][0]["need"]} if got.get("gaps") else {}),
+                 **({"predicted": got["predicted"], "phase": got["phase"]} if got.get("predicted") else {})}
+        self.assertEqual(brief, want, name)
+        if result is not None:
+            self.assertEqual(json.loads(json.dumps(got)), result, f"{name}: the whole result, as the npm package gives it")
+        if got.get("predicted"):
+            self.assertEqual(got["skipped"], ["receipt_present", "receipt_signature", "observer_independence", "effect_closure",
+                                              "status_after_effect"])
+
+    def test_cfo_payment_at_1002_preserved_at_1007_violated(self):
+        from amep_protocol import evaluate_predicted
+        for call, name in (("10:02:00", "cfo_predicted_1002"), ("10:07:00", "cfo_predicted_1007")):
+            p, keys, pred = cfo(call)
+            self.expect(name, evaluate_predicted(p, "i-pay", pred, keys))
+
+    def test_status_of_the_deciders_operator_decides_at_bound_0(self):
+        from amep_protocol import evaluate_predicted
+        p, keys, pred = cfo("10:04:59", pay="10:05:00", revoked=False, status_by="gw_status", status_at="10:04:59")
+        self.expect("status_same_operator", evaluate_predicted(p, "i-pay", pred, keys))
+
+    def test_status_of_another_operator_within_the_default_bound_is_unresolved(self):
+        from amep_protocol import evaluate_predicted
+        p, keys, pred = cfo("10:04:59", pay="10:05:00", revoked=False, status_by="other_status", status_at="10:04:59")
+        r = evaluate_predicted(p, "i-pay", pred, keys)
+        self.expect("status_other_operator", r)
+        self.assertEqual(r.gaps[0]["basis"], "default")
+
+    def test_the_withdrawal_a_second_before_the_decision(self):
+        from amep_protocol import evaluate_predicted
+        # read off the decider's own operator's status: one clock, bound 0, so 10:05:00 is before 10:05:01
+        p, keys, pred = cfo("10:05:01", revoked=False, status_by="gw_status", status_at="10:05:00", status_revoked_at="10:05:00")
+        self.expect("withdrawal_status_same_operator", evaluate_predicted(p, "i-pay", pred, keys))
+        # the CFO's own revocation, on the CFO's clock: within the two clocks' 2 s bound, so the order is open
+        p, keys, pred = cfo("10:05:01")
+        self.expect("withdrawal_other_operator_close", evaluate_predicted(p, "i-pay", pred, keys))
+
+    def test_a_predicted_effect_is_never_evidence(self):
+        p, keys, pred = cfo("10:02:00")
+        self.expect("predicted_effect_member_in_packet", evaluate({**p, "predicted_effect": pred}, keys)[0])
+        bank = sdk.Key.generate("bank", ["observer"])
+        forged = bank.sign({**sdk.effect("e-pay", "i-pay", "bank:ledger", "L2", pred), "predicted": True}, v=2)
+        k2 = {**keys, "bank": {**bank.public_entry(), "operator": "bank"}}
+        self.expect("receipt_marked_predicted_in_packet", evaluate({**p, "effects": [forged]}, k2)[0])
+
+    def test_a_call_that_ran_is_not_predicted_and_state_is_not_written(self):
+        from amep_protocol import evaluate_predicted
+        p, keys, pred = cfo("10:02:00", ran=True)
+        self.expect("prediction_for_a_call_that_ran", evaluate_predicted(p, "i-pay", pred, keys))
+        self.assertEqual(verdict(evaluate(p, keys)).outcome, "preserved")
+        p, keys, pred = cfo("10:02:00")
+        state = {}
+        evaluate_predicted(p, "i-pay", pred, keys, state=state)
+        self.assertEqual(state, {})
+
+    def test_the_cli_predict_command(self):
+        p, keys, pred = cfo("10:07:00")
+        with tempfile.TemporaryDirectory() as d:
+            paths = {}
+            for name, v in (("p", p), ("k", keys), ("e", pred)):
+                paths[name] = os.path.join(d, f"{name}.json")
+                with open(paths[name], "w", encoding="utf-8") as f:
+                    json.dump(v, f)
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                code = main(["predict", paths["p"], "--invocation", "i-pay", "--effect", paths["e"], "--keys", paths["k"], "--json"])
+        self.assertEqual(code, 1)
+        self.assertEqual(json.loads(out.getvalue()), PREDICTED["cfo_predicted_1007"]["result"])
