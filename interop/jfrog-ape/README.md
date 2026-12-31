@@ -8,6 +8,10 @@ This folder converts an APE session into an AMEP packet and publishes the AMEP v
 
 The integration is proposed upstream as `integrations/amep/` in the APE repository ([jfrog/agentic-process-evidence#18](https://github.com/jfrog/agentic-process-evidence/pull/18)). The upstream folder holds the docs and standalone examples; its reference gate, generator, fixtures and full use case are in [`release-gate/`](release-gate/). That example has the agent run an allowed `npm run format` that also rewrites a production file. The example below is an earlier, separate one, about an approved push. It keeps the earlier design: the verdict's subject is the commit, and the delegation scope is a context artifact of the APE evidence. After JFrog's review, the upstream integration and `release-gate/` use the session log as the verdict's subject and name the scope in the verdict's `predicate.mandate` instead, outside the APE evidence.
 
+## Which APE gates an AMEP verdict can drive
+
+[`GATES.md`](GATES.md) takes the APE gating checks Carmit Hershman listed on jfrog/agentic-process-evidence#18 and says, for each one, what an AMEP verdict can drive, with a pinned example, and where AMEP has nothing to say.
+
 ## Drift against APE's published examples
 
 APE's repository carries three AMEP verdicts as in-toto statements, `integrations/amep/Evidence_Predicate/examples/example_{1,2,3}.json` (preserved, violated I2, unresolved I7). JFrog would rather not add CI to their repository, so drift is caught here. [`upstream/2d13bcc/`](upstream/2d13bcc/) holds byte-for-byte copies from upstream commit `2d13bcc`, and `PINNED.json` records the repository, commit, path and sha256 of each file.
