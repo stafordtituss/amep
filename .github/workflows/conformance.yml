@@ -80,8 +80,11 @@ jobs:
 
       - name: Verdicts don't depend on the order of a packet's arrays (spec 10.2.1)
         run: python -I tools/permutation_check.py
-      - name: Verdicts don't depend on the order of packets the evidence doesn't order (spec 10.7, v0.3.54)
-        run: python -I tools/sequence_order_check.py
+      - name: Verdicts don't depend on the order of packets the evidence doesn't order, in the sequences or the AP2 profile (spec 10.7, v0.3.54)
+        run: |
+          python -I tools/sequence_order_check.py
+          node interop/ap2/order_check.mjs
+          node interop/ap2/verdicts.mjs --check
       - name: A checkpoint without its witness quorum shows nothing (spec 5.12.7, v0.3.54)
         run: python -I tools/checkpoint_quorum_check.py
       - name: Both verifiers match an exact reference at every clock bound (spec 5.12.2, v0.3.54)
