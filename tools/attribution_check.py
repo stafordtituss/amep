@@ -20,6 +20,12 @@ SKIP_DIRS = {".git", ".natsar-trash", "node_modules", "__pycache__"}
 EXTS = (".md", ".py", ".mjs", ".js", ".json", ".cddl", ".cff", ".html", ".txt")
 NAMES = re.compile(r"codex|openai|claude|anthropic|chatgpt|gpt-\d|copilot|gemini", re.I)
 CREDIT = re.compile(r"co-authored|generated (by|with)|written (by|with)|authored (by|with)|assisted by|created (by|with)|\bAI[- ]generated", re.I)
+# Mentions a person has reviewed and found not to be attribution. They are still checked for ATTRIBUTION wording.
+REVIEWED = {
+    # the resource is a `.claude/settings.json` path in a guardrail test (I9, Section 8), not attribution
+    os.path.join("vectors", "must-reject", "guardrail-write-via-absolute-path--i9.json"): "guardrail test path",
+    os.path.join("vectors", "must-reject", "mediated-into-a-guardrail-path--i9.json"): "guardrail test path",
+}
 
 
 def check_commits(rng: str) -> int:
@@ -68,8 +74,11 @@ def main():
     print("ATTRIBUTION (must be empty):")
     print("\n".join("  " + a for a in attribution) or "  none")
     print("MENTIONS (review):")
-    for path in sorted(mentions):
+    for path in sorted(p for p in mentions if p not in REVIEWED):
         print(f"  {path}: {', '.join(sorted(mentions[path]))}")
+    print("REVIEWED (known mentions, not attribution):")
+    for path in sorted(p for p in mentions if p in REVIEWED):
+        print(f"  {path}: {', '.join(sorted(mentions[path]))} ({REVIEWED[path]})")
     return 1 if attribution else 0
 
 

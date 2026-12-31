@@ -2158,6 +2158,26 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
   });
 
   let pendingStatus = null;   // the first missing revocation status of the invocation being evaluated (spec 5.12 rule 3)
+  // spec 5.9.5 (v0.3.65): an effect whose invocation is dated after it. Dated after the effect by more than the bound on the
+  // two clocks, the invocation is a record made after the fact: unresolved (I7), need invocation_before_effect, never
+  // violated on this alone. Within the bound: need ordering. A receipt carrying the invocation's digest is the server's own
+  // record that it executed that exact signed call, so the clocks aren't consulted. Held as pending, so a violation shown
+  // elsewhere still decides. Found on AMEP's own JobCheck run (Ansinger/agent-field-lab-examples#19, Peter Ansinger).
+  const invocationAfterEffect = (inv, e, x) => {
+    if ("invocation_digest" in e || pendingStatus !== null) return;
+    const ti = toTime(inv.t), te = toTime(x.t);
+    if (ms(ti) <= ms(te)) return;
+    const oi = operatorOf(inv), oe = operatorOf(e);
+    const fb = oi !== null && oe !== null && oi !== oe ? DEFAULT_CLOCK_SKEW : 0;
+    const s = sameOperator(inv, e) ? 0 : clockSkew(inv, fb) + clockSkew(e, fb);
+    const rid = showId(inv.id), eid = e.id ?? "?";
+    pendingStatus = ms(ti) - ms(s) > ms(te)
+      ? new Stop("unresolved", "I7", `${rid} is dated after effect ${eid}, by more than the bound on the two clocks: `
+          + "a record of the call made after the effect doesn't show it was asked for first",
+          { need: "invocation_before_effect", ref: rid, cause: "invocation_after_effect" })
+      : new Stop("unresolved", "I7", `${rid} is dated after effect ${eid}, within ${fmt(s)}s, the bound on the two clocks (5.12.2): `
+          + "that the call was asked for first is not established", { need: "ordering", ref: rid, order: orderOf(inv, e, fb, te, ti) });
+  };
   const relianceOf = new Map();   // spec 5.12.15 (v0.3.58): invocation id -> what each action relied on under the relying party's bound
   // spec 5.4.1 (v0.3.51), checked on the root mandate after 5.4's controller check, in an AMEP 0.3 packet. A breach of the
   // organisation's own signed rule is violated (I1), blamed on the issuer. A policy or review the evidence doesn't show is
@@ -3587,6 +3607,7 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
         `receipt ${e.id ?? "?"}: integrity must be trusted or untrusted, in an AMEP 0.3 packet`, { need: "well_formed_evidence", ref: showId(e.id) });
       check("content_hash" in x && !(typeof x.content_hash === "string" && x.content_hash.length > 0), "unresolved", "I7",
         `receipt ${e.id ?? "?"}: content_hash must be a non-empty string`, { need: "well_formed_evidence", ref: showId(e.id) });
+      if (v03) invocationAfterEffect(inv, e, x);   // spec 5.9.5 (v0.3.65): the call dated after its own effect
       const via = v03 && "requested" in x && x.requested !== x.resource ? ` (reached through ${x.requested})` : "";
       // liveness at each effect's own time (spec 8 I6, v0.3): authority must still be in force when the effect occurs,
       // not only when it was invoked. Proposed by Cliff Singletary on audit@ietf.org, 19 Nov 2026.

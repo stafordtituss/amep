@@ -3,6 +3,17 @@
 Specification drafts, conformance-suite versions and package versions are listed together. Package versions follow PEP 440 (Python) and SemVer (npm).
 
 
+## The call dated after its own effect (suite v0.3.65, unreleased)
+
+Found on our own run of Peter Ansinger's JobCheck (Ansinger/agent-field-lab-examples#19). The invocations were our records, signed at 16:30 UTC for jobs opened at 16:01 and delivered at 16:17, and AMEP read them as if the calls came before the jobs. Peter pointed it out and asked that it be published as it was. Thanks, Peter.
+
+- **Spec 5.9.5 (new).** In an AMEP 0.3 packet, an invocation dated after its own effect by more than the bound on the two keys' clocks is a record made after the fact: `unresolved` (I7), need `invocation_before_effect`, cause `invocation_after_effect`. Within the bound, need `ordering`. Never `violated` on this alone, and held as pending, so a violation elsewhere still decides. An invocation dated at or before its effect is unchanged.
+- **A receipt bound to the call.** A receipt that carries the invocation's `invocation_digest` is the server's own record that it executed that exact signed call, so the clocks aren't consulted. One carrying another call's digest stays `unresolved` (I7), need `receipt_binding`. Hosts SHOULD send the digest with the call and servers SHOULD echo it.
+- **Both packages and both reference verifiers.**
+- **Suite:** 7 new core vectors (`the-call-dated-*`), from a probe that both verifiers read as `preserved` before this change: a call at t=41 with its effect at t=11, host and observer of different operators.
+- **One vector's bytes change, not its result:** `integrity--untrusted-content-in-the-session-from-a-call-the-evidence-doesn-t-order-against-the-send` had its fetch moved to t=20 with the fetch's receipt left at t=11; the receipt now follows its call. Expected result unchanged, `unresolved` (I4).
+- **`tools/attribution_check.py`:** the two I9 guardrail vectors whose resource is an agent settings file path are listed as reviewed mentions; they test a write to that guardrail file and aren't attribution.
+
 ## AP2 profile: payments the evidence doesn't order are one packet (G2 of #272, no suite change)
 
 lifst-coder's ap2-evidence column over AMEP's AP2 fixtures (stafordtituss/amep#255) found that `interop/ap2` evaluated one packet per payment in file order: `sdk-budget`'s two payments, 199.00 and 150.00 against a 300.00 budget, signed at the same second, read `preserved` and `violated`, and swapping the two chains swapped the results. Spec 10.7 (suite v0.3.54) says calls the evidence doesn't order are one packet; this applies it to the AP2 profile. Thanks to lifst-coder. Held until the adopters who pin these rows (holistis, nmatt1, zambodotdev, AP2#402) have looked.

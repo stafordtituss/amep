@@ -2259,6 +2259,33 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
                "different operators: that it came first is not established", need="ordering", ref=str(ap.get("id")),
                order=order_of(ap, timed, fb, t, a))
 
+    def invocation_after_effect(inv, e, x):
+        """spec 5.9.5 (v0.3.65): an effect whose invocation is dated after it. The invocation is the host's signed record
+        that the call was asked for; dated after the effect, by more than the bound on the two clocks, it is a record made
+        after the fact and doesn't show the effect was asked for first: unresolved (I7), need invocation_before_effect,
+        never violated on this alone. Within the bound, the order is not established: need ordering. A receipt that
+        carries the invocation's digest is the server's own record that it executed that exact signed call, a not-after
+        bound on the invocation from another party, so the clocks aren't consulted. Held as pending, so a violation shown
+        elsewhere still decides. Found on AMEP's own JobCheck run (Ansinger/agent-field-lab-examples#19, Peter Ansinger),
+        whose invocations were signed at 16:30 UTC for jobs opened at 16:01."""
+        if "invocation_digest" in e or ctx["pending_status"] is not None:
+            return
+        ti, te = to_time(inv["t"]), to_time(x["t"])
+        if ms(ti) <= ms(te):
+            return
+        oi, oe = operator_of(inv), operator_of(e)
+        fb = DEFAULT_CLOCK_SKEW if oi is not None and oe is not None and oi != oe else 0
+        s_ = 0 if same_operator(inv, e) else clock_skew(inv, fb) + clock_skew(e, fb)
+        rid, eid = show_id(inv.get("id")), e.get("id", "?")
+        if ms(ti) - ms(s_) > ms(te):
+            ctx["pending_status"] = Stop("unresolved", "I7", f"{rid} is dated after effect {eid}, by more than the bound on the two clocks: "
+                                         "a record of the call made after the effect doesn't show it was asked for first",
+                                         need="invocation_before_effect", ref=rid, cause="invocation_after_effect")
+        else:
+            ctx["pending_status"] = Stop("unresolved", "I7", f"{rid} is dated after effect {eid}, within {s_:g}s, the bound on the two "
+                                         "clocks (5.12.2): that the call was asked for first is not established", need="ordering", ref=rid,
+                                         order=order_of(inv, e, fb, te, ti))
+
     def approval_window(ap, inv, x, e):
         """spec 5.10 with 5.12.3 (v0.3.42): an approval's nbf and expiry are instants on its key's clock, the call's time a
         reading of the host's and an effect's of its observer's. nbf is checked against the call, expiry against the call
@@ -2299,7 +2326,7 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
 
     ctx.update(rewrite_standing=rewrite_standing, hop_side=hop_side, rw_ref=None, approval_window=approval_window)
     ctx.update(unordered_double_use=unordered_double_use, ordered_charges=ordered_charges, approval_standing=approval_standing,
-               approval_withdrawal=approval_withdrawal, approval_time=approval_time)
+               approval_withdrawal=approval_withdrawal, approval_time=approval_time, invocation_after_effect=invocation_after_effect)
 
     # spec 5.9.1 and 10.6 (v0.3.28): integrity lineage, the dual of the data classes. A receipt may label what its effect
     # returned to the caller (`integrity`). The untrusted content a call's output carries is that of its own receipts,
@@ -5166,6 +5193,8 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
                f"receipt {e.get('id', '?')}: integrity must be trusted or untrusted, in an AMEP 0.3 packet", need="well_formed_evidence", ref=show_id(e.get("id")))
         _check("content_hash" in x and not (isinstance(x["content_hash"], str) and x["content_hash"]), "unresolved", "I7",
                f"receipt {e.get('id', '?')}: content_hash must be a non-empty string", need="well_formed_evidence", ref=show_id(e.get("id")))
+        if ctx["v03"]:   # spec 5.9.5 (v0.3.65): the call dated after its own effect
+            ctx["invocation_after_effect"](inv, e, x)
         via = f" (reached through {x['requested']})" if ctx["v03"] and x.get("requested", x["resource"]) != x["resource"] else ""
         # liveness at each effect's own time (spec 8 I6, v0.3): authority must still be in force when the effect
         # occurs, not only when it was invoked. Proposed by Cliff Singletary on audit@ietf.org, 19 Nov 2026.
