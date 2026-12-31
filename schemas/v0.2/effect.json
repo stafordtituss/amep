@@ -62,6 +62,11 @@
   "source": {
    "$ref": "common.json#/$defs/source"
   },
+  "performed_with": {
+   "description": "The fingerprint (SHA-256 of the identifier, never of the secret) of the backend credential the receiving system says performed the effect (spec 10.4.1, v0.3.61).",
+   "type": "string",
+   "pattern": "^[0-9a-f]{64}$"
+  },
   "decision_ref": {
    "description": "The gate decision under which the resource executed the call (spec 5.13.2, v0.3.24).",
    "type": "string"

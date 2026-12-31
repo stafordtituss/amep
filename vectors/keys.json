@@ -1581,6 +1581,134 @@
    "quorum": 2.0
   }
  },
+ "cb-issuer": {
+  "kid": "cb-issuer",
+  "alg": "Ed25519",
+  "x": "851617bfd5f1fae299504b704ef07fd2613f1d99dda4beee3d43ad9bd5fe4a58",
+  "roles": [
+   "issuer"
+  ],
+  "operator": "op:cb-shop.example",
+  "clock_skew": 1
+ },
+ "cb-host": {
+  "kid": "cb-host",
+  "alg": "Ed25519",
+  "x": "41335933406d93cd83723e06f5b17778e5c960a69158427b1fdb2063856c526c",
+  "roles": [
+   "host"
+  ],
+  "operator": "op:cb-shop.example",
+  "clock_skew": 1
+ },
+ "cb-checker": {
+  "kid": "cb-checker",
+  "alg": "Ed25519",
+  "x": "3a652cff51d9b11624bb9da2a32219beb8b27ad39f197a164fc280b8114cbe61",
+  "roles": [
+   "observer"
+  ],
+  "operator": "op:cb-checker.example",
+  "clock_skew": 1
+ },
+ "cb-shop-observer": {
+  "kid": "cb-shop-observer",
+  "alg": "Ed25519",
+  "x": "aab84d2d81fe70d197ecefa320cd6462b97ff2124117e8b9428333bb2bc292e8",
+  "roles": [
+   "observer"
+  ],
+  "operator": "op:cb-shop.example",
+  "clock_skew": 1
+ },
+ "cb-egress": {
+  "kid": "cb-egress",
+  "alg": "Ed25519",
+  "x": "a237616cb306b88937476954145723f3f7eb10d44aa80521f20c590a14bf7cf6",
+  "roles": [
+   "observer"
+  ],
+  "operator": "op:cb-egress.example",
+  "clock_skew": 1
+ },
+ "cb-shop-egress": {
+  "kid": "cb-shop-egress",
+  "alg": "Ed25519",
+  "x": "cd886f0a51ba3c07379119bb70d4939ab7d715433d247e9bb2cd48529e3a5de4",
+  "roles": [
+   "observer"
+  ],
+  "operator": "op:cb-shop.example",
+  "clock_skew": 1
+ },
+ "cb-cred:agent": {
+  "kid": "cb-cred:agent",
+  "credential": {
+   "fingerprint": "f4efa7c9daff73f2a690afe4fdaf67cb5cd9a6b8d7970bc631036633928ec746",
+   "service": "api.cb-payments.example"
+  },
+  "controller": "agent:cb-refunds",
+  "operator": "op:cb-shop.example",
+  "nbf": 0,
+  "exp": 1000
+ },
+ "cb-cred:agent-old": {
+  "kid": "cb-cred:agent-old",
+  "credential": {
+   "fingerprint": "7eabed4db6c96ab983cd263ff99637e2cc16ecffbda1fb671c51015b7824562f",
+   "service": "api.cb-payments.example"
+  },
+  "controller": "agent:cb-refunds",
+  "operator": "op:cb-shop.example",
+  "nbf": 0,
+  "exp": 100
+ },
+ "cb-cred:dashboard": {
+  "kid": "cb-cred:dashboard",
+  "credential": {
+   "fingerprint": "e7d33cfe15e5d4f5c5a5cbc99969b6f1050c5001c26e9b24ea594ba1bad442af",
+   "service": "api.cb-payments.example"
+  },
+  "controller": "person:cb-ops",
+  "operator": "op:cb-shop.example"
+ },
+ "cb-cred:shared-agent": {
+  "kid": "cb-cred:shared-agent",
+  "credential": {
+   "fingerprint": "fe7847bd8ec4bced0b0137ea94f26794ca52598e86dbe3b2b65a442c9aafea8c",
+   "service": "api.cb-payments.example"
+  },
+  "controller": "agent:cb-refunds",
+  "operator": "op:cb-shop.example"
+ },
+ "cb-cred:shared-person": {
+  "kid": "cb-cred:shared-person",
+  "credential": {
+   "fingerprint": "fe7847bd8ec4bced0b0137ea94f26794ca52598e86dbe3b2b65a442c9aafea8c",
+   "service": "api.cb-payments.example"
+  },
+  "controller": "person:cb-ops",
+  "operator": "op:cb-shop.example"
+ },
+ "cb-cred:other-agent": {
+  "kid": "cb-cred:other-agent",
+  "credential": {
+   "fingerprint": "67a217386a31b152b03bb805b28973912d60b6f5bcf2d3eef67eada4ab08b97f",
+   "service": "api.cb-payments.example"
+  },
+  "controller": "agent:cb-another-agent",
+  "operator": "op:cb-shop.example"
+ },
+ "cb-cred:revoked": {
+  "kid": "cb-cred:revoked",
+  "credential": {
+   "fingerprint": "f757c3f113c5356b590628cf9879e9387c8b025d985d539cffcbdb9648f94945",
+   "service": "api.cb-payments.example"
+  },
+  "controller": "agent:cb-refunds",
+  "operator": "op:cb-shop.example",
+  "revoked": true
+ },
  "a-issuer-acme": {
   "kid": "a-issuer-acme",
   "alg": "Ed25519",

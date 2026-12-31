@@ -1,0 +1,111 @@
+{
+ "rac-shop-issuer": {
+  "kid": "rac-shop-issuer",
+  "alg": "Ed25519",
+  "x": "c2813b6992c730400c8453b61c6d8187a12f879ed6e9424e47f460ebf660bacb",
+  "roles": [
+   "issuer"
+  ],
+  "operator": "op:shop.example",
+  "clock_skew": 1
+ },
+ "rac-agent-host": {
+  "kid": "rac-agent-host",
+  "alg": "Ed25519",
+  "x": "8b8a173bd857091579d58078122bc46900b2758296de39f8228d5338e518581b",
+  "roles": [
+   "host"
+  ],
+  "operator": "op:shop.example",
+  "clock_skew": 1
+ },
+ "rac-checker": {
+  "kid": "rac-checker",
+  "alg": "Ed25519",
+  "x": "fa3eaa363828d382850580f81136602e0c1e171a5b69f86d4a9e893467c1c592",
+  "roles": [
+   "observer"
+  ],
+  "operator": "op:checker.example",
+  "clock_skew": 1
+ },
+ "rac-shop-observer": {
+  "kid": "rac-shop-observer",
+  "alg": "Ed25519",
+  "x": "3e97315e8e7c26ab30c04047f4f44297fd9998e644c6bf1d1f8491d7d275d61d",
+  "roles": [
+   "observer"
+  ],
+  "operator": "op:shop.example",
+  "clock_skew": 1
+ },
+ "rac-egress": {
+  "kid": "rac-egress",
+  "alg": "Ed25519",
+  "x": "ed0ef381c6c10480e23dd51fd63acc97a1675e5e5c3aefd6822d771e74e605a5",
+  "roles": [
+   "observer"
+  ],
+  "operator": "op:egress.example",
+  "clock_skew": 1
+ },
+ "rac-shop-egress": {
+  "kid": "rac-shop-egress",
+  "alg": "Ed25519",
+  "x": "d87608fb9a8216e62c661f7ccb4300f00b46ba1a88a9d1af172dcfba9960f2e1",
+  "roles": [
+   "observer"
+  ],
+  "operator": "op:shop.example",
+  "clock_skew": 1
+ },
+ "cred:agent-refunds": {
+  "kid": "cred:agent-refunds",
+  "credential": {
+   "fingerprint": "4bf1e1f132269516fab98a3d985dc1847260e58656136247bcd24ea9ea319126",
+   "service": "api.payments.example"
+  },
+  "controller": "agent:refund-bot",
+  "operator": "op:shop.example",
+  "nbf": 1798675200,
+  "exp": 1806537600
+ },
+ "cred:agent-refunds-old": {
+  "kid": "cred:agent-refunds-old",
+  "credential": {
+   "fingerprint": "7b297f868d0c09d566f7549c20369defc1341b92f378855a34f40bb41eceafb6",
+   "service": "api.payments.example"
+  },
+  "controller": "agent:refund-bot",
+  "operator": "op:shop.example",
+  "nbf": 1790985600,
+  "exp": 1798675200
+ },
+ "cred:dashboard-ops": {
+  "kid": "cred:dashboard-ops",
+  "credential": {
+   "fingerprint": "787e4a9416bb32be6c0d4efaf8fc518a13a0b9837e69d812d7278f936743ce48",
+   "service": "api.payments.example"
+  },
+  "controller": "person:ops-lead",
+  "operator": "op:shop.example"
+ },
+ "cred:support-agent": {
+  "kid": "cred:support-agent",
+  "credential": {
+   "fingerprint": "95fc0c4bcb0d29b00e83d43e00f65de0a06aead1634f58dbf8cd04ccad0505bf",
+   "service": "api.payments.example"
+  },
+  "controller": "agent:refund-bot",
+  "operator": "op:shop.example"
+ },
+ "cred:support-person": {
+  "kid": "cred:support-person",
+  "credential": {
+   "fingerprint": "95fc0c4bcb0d29b00e83d43e00f65de0a06aead1634f58dbf8cd04ccad0505bf",
+   "service": "api.payments.example"
+  },
+  "controller": "person:ops-lead",
+  "operator": "op:shop.example"
+ }
+}

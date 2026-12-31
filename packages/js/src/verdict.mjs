@@ -18,7 +18,8 @@ const sha256 = b => createHash("sha256").update(b).digest("hex");
 const resultOf = r => ({ id: r.id, outcome: r.outcome, invariant: r.invariant, blame: r.blame ?? null, gaps: [...(r.gaps ?? [])],
   ...(r.within_window ? { within_window: { ...r.within_window } } : {}),
   ...(r.basis && r.basis.length ? { basis: [...r.basis] } : {}), ...(r.with_notice ? { with_notice: true } : {}),   // spec 5.12.8 (v0.3.25)
-  ...(r.blame_ref && r.blame_ref.length ? { blame_ref: [...r.blame_ref] } : {}) });   // spec 5.14.1 (v0.3.32)
+  ...(r.blame_ref && r.blame_ref.length ? { blame_ref: [...r.blame_ref] } : {}),   // spec 5.14.1 (v0.3.32)
+  ...(r.credential_use ? { credential_use: structuredClone(r.credential_use) } : {}) });   // spec 10.4 (v0.3.61)
 
 /** The predicate. packetBytes: the exact bytes evaluated (Buffer or string, UTF-8). */
 export function verdictRecord(packetBytes, keys, results, verifier) {
@@ -27,7 +28,8 @@ export function verdictRecord(packetBytes, keys, results, verifier) {
     packet: { sha256: sha256(packetBytes) },
     keyset: { sha256: sha256(Buffer.from(canon(keys), "utf8")) },
     verdict: { outcome: v.outcome, invariant: v.invariant, blame: v.blame ?? null, gaps: [...(v.gaps ?? [])],
-      ...(v.blame_ref && v.blame_ref.length ? { blame_ref: [...v.blame_ref] } : {}) },
+      ...(v.blame_ref && v.blame_ref.length ? { blame_ref: [...v.blame_ref] } : {}),
+      ...(v.credential_use ? { credential_use: structuredClone(v.credential_use) } : {}) },
     results: results.map(resultOf),
   };
   if (verifier) rec.verifier = { ...verifier };

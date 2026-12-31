@@ -952,6 +952,7 @@ class Result:
     basis: list | None = None                  # the assumptions an ordering decided on time evidence rests on (spec 5.12.8)
     with_notice: bool | None = None            # violated, and the actor's own record shows it had seen the revocation (5.12.8)
     blame_ref: list | None = None              # violated on a forwarding chain: the hop, or the two ends of the link, blamed (5.14.1)
+    credential_use: dict | None = None         # an orphan effect read by the backend credential it was performed with (10.4, v0.3.61)
 
 
 class Stop(Exception):
@@ -2412,15 +2413,136 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
                                       gaps=[{"need": "independent_observer", "ref": d["invocation"]}]))
     # spec 10.4: orphan effects
     inv_ids = {i["id"] for i in packet.get("invocations", []) if isinstance(i.get("id"), str)}
+    agents = {x for x in ([i.get("actor") for i in invocations] + [m.get("subject_agent") for m in packet.get("mandates", []) if isinstance(m, dict)]
+                          + [d.get("delegate") for d in packet.get("delegations", []) if isinstance(d, dict)]) if isinstance(x, str) and x}
+
+    def sealed_window(e, side_ops):
+        """spec 10.4 (v0.3.61): a segment (spec 5.16.1) that shows the packet complete, for its window and the systems it
+        covers, as to every request it binds to a call. It verifies, is well formed, isn't of the agent's side, doesn't
+        equivocate, covers the effect's audience and contains its time on the clocks' bounds, and every one of its
+        count - unbound call-bound requests is shown sealed by a closure under its key, bound to a verified call of the
+        packet. Returns the part of the proof that names it, or None."""
+        ex = e.get("executed") if isinstance(e.get("executed"), dict) else {}
+        aud = ex.get("audience")
+        if not isinstance(aud, str):
+            return None
+        try:
+            t = to_time(ex.get("t"))
+        except (Malformed, TypeError, ValueError):
+            return None
+        raw = packet.get("segments") if isinstance(packet.get("segments"), list) else []
+        segs = [g for g in raw if isinstance(g, dict) and g.get("kind") == "segment" and vsig(g) and _segment_ok(g)]
+        calls = {digest(i) for i in invocations if isinstance(i, dict) and vsig(i)}
+        rawc = packet.get("closures") if isinstance(packet.get("closures"), list) else []
+        cits = [c for c in rawc if isinstance(c, dict) and c.get("kind") == "closure" and "segment" in c and vsig(c) and _closure_ok(c)
+                and c.get("invocation_digest") in calls]
+        for g in sorted(segs, key=lambda x: (x["id"], digest(x))):
+            if operator_of(g) is None or operator_of(g) in side_ops:
+                continue
+            if any(kid_of(x, v03) == kid_of(g, v03) and x["seq"] == g["seq"] and digest(x) != digest(g) for x in segs):
+                continue
+            if not any(pat_match(aud, q) for q in g["covers"]):
+                continue
+            se, sg = own_skew(e), own_skew(g)
+            lo, hi, f, to_, sk = ms(t - se), ms(t + se), ms(to_time(g["from"])), ms(to_time(g["to"])), ms(sg)
+            if not (lo >= f + sk and hi < to_ - sk):
+                continue
+            shown = set()
+            for c in cits:
+                if c["segment"] != g["id"] or kid_of(c, v03) != kid_of(g, v03):
+                    continue
+                idx = set()
+                for x, q in zip(c["effects"], c["sealed"]):
+                    if q["index"] in idx or not included(leaf_of({"call": c["invocation_digest"], "effect": _closure_item_id(x)}),
+                                                         q["index"], g["count"], q["path"], g["root"]):
+                        idx = None
+                        break
+                    idx.add(q["index"])
+                shown |= idx or set()
+            if shown and len(shown) == g["count"] - g["unbound"]:
+                return {"id": g["id"], "digest": digest(g), "kid": kid_of(g, v03), "shown": len(shown)}
+        return None
+
+    def credential_reading(e, ref):
+        """spec 10.4 (v0.3.61): an orphan effect whose receipt names the backend credential it was performed with
+        (`performed_with`), read against the credentials the key set registers (spec 12.4.2). From a general
+        refund example: a refund the payment backend shows and the agent never claimed."""
+        eid = show_id(e.get("id"))
+        inv_gap = {"need": "invocation", "ref": ref_or_dash(ref)}
+        fp = e["performed_with"]
+        if not (isinstance(fp, str) and HEX64.match(fp)):
+            return Result(eid, "unresolved", "I7", f"effect {eid}: performed_with is not the SHA-256 fingerprint of a credential",
+                          gaps=[{"need": "well_formed_evidence", "ref": eid}])
+        if not vsig(e):
+            # the receipt is the only record of whose credential acted: unverified, it shows nothing about anyone
+            return Result(eid, "unresolved", "I11", f"effect names invocation {ref}, which is not in this packet, and its receipt does not "
+                          "verify, so the credential it names shows nothing", gaps=[inv_gap, {"need": "receipt_signature", "ref": eid, "cause": cause_of(e)}])
+
+        def holder_named(k):
+            return isinstance(k.get("controller"), str) and bool(k["controller"]) and isinstance(k.get("operator"), str) and bool(k["operator"])
+        regs = [(kid, k) for kid, k in sorted(keys.items()) if isinstance(k, dict) and isinstance(k.get("credential"), dict)
+                and k["credential"].get("fingerprint") == fp and holder_named(k)]
+        live = [(kid, k) for kid, k in regs if key_status_ok(k, e)]
+        if not live:
+            cause = "not_valid" if regs else "unregistered"
+            return Result(eid, "unresolved", "I11", f"effect names invocation {ref}, which is not in this packet, and the credential it was "
+                          f"performed with is {'registered to no one at the effect' if regs else 'registered to no one'}",
+                          gaps=[inv_gap, {"need": "credential", "ref": eid, "cause": cause}])
+        holders = sorted({(k["controller"], k["operator"]) for _, k in live})
+        if len(holders) > 1:
+            # one credential, several holders: the backend's record can't say which of them acted, so it blames no one
+            return Result(eid, "unresolved", "I11", f"effect names invocation {ref}, which is not in this packet, and the credential it was "
+                          f"performed with is registered to {len(holders)} holders", gaps=[inv_gap, {"need": "credential", "ref": eid, "cause": "shared_credential"}])
+        ckid, ck = live[0]
+        ctrl, op = ck["controller"], ck["operator"]
+        # the observer must be a party other than the holder and the agent's side, as for I10 (spec 12.5, 12.5.1)
+        side_ops = {op} | {x for x in (operator_of(i) for i in invocations) if x is not None}
+        side_ids = {ctrl} | agents
+        src = e.get("source")
+
+        def source_ok():
+            if "source" not in e:
+                return True
+            if not (isinstance(src, dict) and src and set(src) <= {"kid", "operator"} and all(isinstance(v, str) and v for v in src.values())):
+                return False
+            if "kid" in src and any(kid_of(i, v03) == src["kid"] for i in invocations):
+                return False
+            k = keys.get(src["kid"]) if "kid" in src else None
+            sop = k["operator"] if isinstance(k, dict) and isinstance(k.get("operator"), str) else src.get("operator")
+            return sop is not None and sop not in side_ops
+        rop = operator_of(e)
+        if not (rop is not None and rop not in side_ops and isinstance(e.get("observed_by"), str) and e["observed_by"] not in side_ids and controller_of(e) not in side_ids and source_ok()):
+            return Result(eid, "unresolved", "I11", f"effect names invocation {ref}, which is not in this packet, and only the holder's or the "
+                          "agent's own side says which credential performed it", gaps=[inv_gap, {"need": "independent_observer", "ref": eid}])
+        proof = {"effect": {"id": eid, "digest": digest(e)}, "observer": kid_of(e, v03), "fingerprint": fp,
+                 "credential": {"kid": ckid, "digest": digest(ck)}, "holder": {"controller": ctrl, "operator": op}}
+        if ctrl not in agents:
+            # verifiably another party's effect: not the agent's, so not an orphan of the agent's calls (I11 holds for it)
+            return Result(eid, "preserved", "-", f"effect {eid} was performed with credential {ckid}, held by {ctrl}, not an agent of this "
+                          "packet: outside the agent", credential_use={**proof, "held_by": "outside_agent"})
+        proof["held_by"] = "agent"
+        try:
+            seal = sealed_window(e, side_ops)
+        except (Malformed, TypeError, ValueError):   # a key's malformed clock_skew, say: no seal is shown
+            seal = None
+        if seal is not None:
+            return Result(eid, "violated", "I11", f"effect {eid} was performed with credential {ckid} of {ctrl}, inside segment {seal['id']}, "
+                          "every call-bound request of which the packet shows: the agent's credential acted with no call", blame="host",
+                          credential_use={**proof, "segment": seal})
+        return Result(eid, "unresolved", "I11", f"effect {eid} was performed with credential {ckid} of {ctrl}, and names invocation {ref}, "
+                      "which is not in this packet: the agent's effect, with no record of its call", gaps=[{**inv_gap, "cause": "agent_credential"}],
+                      credential_use=proof)
     for e in effects:
         if not (isinstance(e.get("invocation"), str) and e["invocation"] in inv_ids):
             # spec 10.4 (v0.3.3), from stafordtituss/amep#36: an invocation missing from this packet may have been left out
             # by whoever assembled it. AMEP can't assume the packet is complete (LIMITS.md, section A), so absence is a
-            # missing record, not proof of a bypass, and no party is blamed for it.
+            # missing record, not proof of a bypass, and no party is blamed for it. v0.3.61: unless a credential the key set
+            # registers, named by an independent receipt, says whose effect it was, and a sealed window shows the calls complete.
             ref = e.get("invocation")
-            out.append(Result(e.get("id", "?"), "unresolved", "I11",
-                              f"effect names invocation {ref}, which is not in this packet: a bypass, or a packet that left it out",
-                              gaps=[{"need": "invocation", "ref": ref_or_dash(ref)}]))
+            out.append((credential_reading(e, ref) if v03 and "performed_with" in e else None) or Result(
+                e.get("id", "?"), "unresolved", "I11",
+                f"effect names invocation {ref}, which is not in this packet: a bypass, or a packet that left it out",
+                gaps=[{"need": "invocation", "ref": ref_or_dash(ref)}]))
     state["spent"] = spent
     state["approvals_used"] = {k: list(v) for k, v in approval_use.items()}
     if totals:
@@ -2444,6 +2566,10 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
     out += list(ctx["pairs"].values())
     if stream is not None:
         out += _stream_close(stream, state, caller_state)
+    if out and all(r.credential_use is not None and r.credential_use.get("held_by") == "outside_agent" for r in out):
+        # spec 10.4 (v0.3.61): effects of other parties only. The packet records no call of the agent's (spec 10.5, v0.3.43)
+        out.append(Result("-", "unresolved", "I7", "the packet records no call of the agent's, only effects outside it",
+                          gaps=[{"need": "invocation", "ref": "-"}]))
     return out
 
 

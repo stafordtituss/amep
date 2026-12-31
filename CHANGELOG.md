@@ -3,6 +3,25 @@
 Specification drafts, conformance-suite versions and package versions are listed together. Package versions follow PEP 440 (Python) and SemVer (npm).
 
 
+## Credential-bound effects: whose credential performed an unreported refund (suite v0.3.61, unreleased)
+
+From a general refund example: a watch-only checker that reads the payment backend after a refund agent acts. A refund the backend shows and the agent never claimed read `unresolved` (I11), gap `invocation`, with no blame (spec 10.4). It read that way whether the agent's own API key made it or a person did from the dashboard, because AMEP never read which backend credential performed an effect. The expected results were committed first, in `interop/refund-credentials`, with synthetic Stripe-shaped records.
+
+- **Spec 12.4.2 (new): backend credentials in the key set.** A credential entry registers an API key or an OAuth client by fingerprint, the SHA-256 of its identifier and never of its secret, with the `controller` and `operator` that hold it, and optional validity. It has no `alg`, `x` or `roles`, so it can't sign anything.
+- **Spec 5.9: `performed_with`.** An effect receipt may name the fingerprint of the credential the backend's own record says performed the effect.
+- **Spec 10.4.1 (new): reading an orphan effect by its credential**, in AMEP 0.3 packets, for a receipt that names one:
+  - not a fingerprint: `unresolved` (I7);
+  - a receipt that doesn't verify: `unresolved` (I11), `receipt_signature`;
+  - no valid registration: `unresolved` (I11), gap `credential`, cause `unregistered` or `not_valid`;
+  - more than one holder: cause `shared_credential`, and no one is blamed;
+  - a receipt from the holder's or the agent's own side: `independent_observer`;
+  - a credential of a person or of another agent: `preserved`, `held_by` `outside_agent`. A packet with only such effects reads as one with no call: `unresolved` (I7), need `invocation`;
+  - the agent's own credential: `unresolved` (I11), gap `invocation` with cause `agent_credential`, and **no blame**. The call may still be one the packet's assembler left out, which is why v0.3.3 stopped blaming the host here (stafordtituss/amep#36).
+- **The completeness link (spec 5.16.1).** The same effect inside a sealed egress window, of an operator other than the agent's, that covers the backend, contains the effect's time on the clocks' bounds, and has every one of its call-bound requests shown in the packet, is `violated` (I11), blamed on the host. Section 10.4 always named such a record as what would let a verifier conclude a bypass. A seal that binds a request the packet doesn't show leaves it `unresolved`.
+- **Result member `credential_use`.** The proof each of these results rests on: the receipt's digest, the observer's key, the fingerprint, the key-set entry by `kid` and digest, the holder, `held_by` and, under a seal, the segment. Anyone can check it from the receipt and the key set. It is in both packages, both reference verifiers, the verdict record and statement, and the `expect` pins of the four runners (`expect_control` covers it).
+- **Not covered yet:** which credential performed an effect of a call that *is* in the packet. A call made with a person's credential still reads as before. A verifier before v0.3.61 ignores `performed_with` and the credential entries, so it reads all of these as before: `unresolved`, never `preserved`.
+- **Suite v0.3.61** (v0.3.55 to v0.3.60 are taken by open PRs; the number is the next free one at merge): 1085 core vectors with the v0.3.57 suspension vectors merged in, 26 of them new (`credential-bound-effect--*`), 2 of them positive. `keys.json` gains the test credential entries. No existing vector changes outcome, invariant, blame, gap or reason.
+- **Regenerated:** Appendix B, the schemas, the site, the browser page, the MCP bundle (and its test count) and `interop/verdict-record/`.
 ## Suspension and epochs (suite v0.3.57, unreleased)
 
 From mapping nmatt1's OSSF January corpus (paymnts-trail-head-conformance), row `jan27-unseen-suspension`: statuses at 09:00 and 09:45 both said "not revoked", with a suspension and a reinstatement between them that changed the grant's epoch, and AMEP read the action `preserved`. Thanks to nmatt1. The expected results were committed first, in `interop/suspension-epochs`. Built on suite v0.3.54 (verifier-correctness-core). Proposed as v0.3.51, which main has since used.

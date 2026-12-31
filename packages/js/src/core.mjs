@@ -48,9 +48,11 @@ class Stop {
   }
 }
 const check = (cond, outcome, invariant, reason, tags) => { if (cond) throw new Stop(outcome, invariant, reason, tags); };
-const result = (id, outcome, invariant, reason, blame = null, gaps = [], withinWindow = null, ignored = null, basis = null, withNotice = null, blameRef = null) =>
+const result = (id, outcome, invariant, reason, blame = null, gaps = [], withinWindow = null, ignored = null, basis = null, withNotice = null, blameRef = null,
+  credentialUse = null) =>
   ({ id, outcome, invariant, reason, blame, gaps, ...(withinWindow ? { within_window: withinWindow } : {}), ...(ignored && ignored.length ? { ignored } : {}),
-     ...(basis && basis.length ? { basis } : {}), ...(withNotice ? { with_notice: true } : {}), ...(blameRef && blameRef.length ? { blame_ref: blameRef } : {}) });
+     ...(basis && basis.length ? { basis } : {}), ...(withNotice ? { with_notice: true } : {}), ...(blameRef && blameRef.length ? { blame_ref: blameRef } : {}),
+     ...(credentialUse ? { credential_use: credentialUse } : {}) });   // spec 10.4 (v0.3.61)
 
 // spec 5.12.8 (v0.3.25): timestamps and beacons in an AMEP 0.3 packet must be well formed, or the packet is malformed
 const MAX_ACCURACY = 3600;
@@ -3856,9 +3858,104 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
   // spec 10.4 (v0.3.3), from stafordtituss/amep#36: an invocation missing from this packet may have been left out by
   // whoever assembled it. AMEP can't assume the packet is complete (LIMITS.md, section A), so absence is a missing
   // record, not proof of a bypass, and no party is blamed for it.
+  // v0.3.61: unless a credential the key set registers, named by an independent receipt, says whose effect it was, and a
+  // sealed window shows the calls complete.
+  const agents = new Set([...invocations.map(i => i.actor), ...(pk.mandates || []).map(m => isObj(m) ? m.subject_agent : null),
+    ...(pk.delegations || []).map(d => isObj(d) ? d.delegate : null)].filter(x => typeof x === "string" && x.length > 0));
+  // spec 10.4 (v0.3.61): a segment (spec 5.16.1) that shows the packet complete, for its window and the systems it covers, as
+  // to every request it binds to a call. It verifies, is well formed, isn't of the agent's side, doesn't equivocate, covers the
+  // effect's audience and contains its time on the clocks' bounds, and every one of its count - unbound call-bound requests is
+  // shown sealed by a closure under its key, bound to a verified call of the packet. Returns the part of the proof naming it.
+  const sealedWindow = (e, sideOps) => {
+    const ex = isObj(e.executed) ? e.executed : {};
+    const aud = ex.audience;
+    if (typeof aud !== "string") return null;
+    let t; try { t = toTime(ex.t); } catch { return null; }
+    const segs = (Array.isArray(pk.segments) ? pk.segments : []).filter(g => isObj(g) && g.kind === "segment" && verify(g) && segmentOk(g));
+    const calls = new Set(invocations.filter(i => isObj(i) && verify(i)).map(digest));
+    const cits = (Array.isArray(pk.closures) ? pk.closures : []).filter(c => isObj(c) && c.kind === "closure" && "segment" in c && verify(c) && closureOk(c)
+      && calls.has(c.invocation_digest));
+    const cmp = (a, b) => a < b ? -1 : a > b ? 1 : 0;
+    for (const g of [...segs].sort((a, b) => cmp(a.id, b.id) || cmp(digest(a), digest(b)))) {
+      if (operatorOf(g) === null || sideOps.has(operatorOf(g))) continue;
+      if (segs.some(x => kidOf(x) === kidOf(g) && x.seq === g.seq && digest(x) !== digest(g))) continue;
+      if (!g.covers.some(q => patMatch(aud, q))) continue;
+      const se = ownSkew(e), sg = ownSkew(g);
+      const [L, H, F, E, S] = [t - se, t + se, toTime(g.from), toTime(g.to), sg].map(ms);
+      if (!(L >= F + S && H < E - S)) continue;
+      const shown = new Set();
+      for (const c of cits) {
+        if (c.segment !== g.id || kidOf(c) !== kidOf(g)) continue;
+        let idx = new Set();
+        for (const [n, x] of c.effects.entries()) {
+          const q = c.sealed[n];
+          if (idx.has(q.index) || !included(leafOf({ call: c.invocation_digest, effect: closureItemId(x) }), q.index, g.count, q.path, g.root)) { idx = null; break; }
+          idx.add(q.index);
+        }
+        for (const i of idx ?? []) shown.add(i);
+      }
+      if (shown.size && shown.size === g.count - g.unbound) return { id: g.id, digest: digest(g), kid: kidOf(g), shown: shown.size };
+    }
+    return null;
+  };
+  // spec 10.4 (v0.3.61): an orphan effect whose receipt names the backend credential it was performed with (`performed_with`),
+  // read against the credentials the key set registers (spec 12.4.2). From a general refund example: a refund the
+  // payment backend shows and the agent never claimed.
+  const credentialReading = (e, ref) => {
+    const eid = showId(e.id), invGap = { need: "invocation", ref: refOrDash(ref) };
+    const fp = e.performed_with;
+    if (!(typeof fp === "string" && HEX64.test(fp)))
+      return result(eid, "unresolved", "I7", `effect ${eid}: performed_with is not the SHA-256 fingerprint of a credential`, null, [{ need: "well_formed_evidence", ref: eid }]);
+    // the receipt is the only record of whose credential acted: unverified, it shows nothing about anyone
+    if (!verify(e))
+      return result(eid, "unresolved", "I11", `effect names invocation ${ref}, which is not in this packet, and its receipt does not verify, so the credential it names shows nothing`,
+        null, [invGap, { need: "receipt_signature", ref: eid, cause: sigCause(e) }]);
+    const named = k => typeof k.controller === "string" && k.controller.length > 0 && typeof k.operator === "string" && k.operator.length > 0;
+    const regs = Object.keys(keys).sort().map(kid => [kid, keys[kid]]).filter(([, k]) => isObj(k) && isObj(k.credential) && k.credential.fingerprint === fp && named(k));
+    const live = regs.filter(([, k]) => keyStatusOk(k, e));
+    if (!live.length)
+      return result(eid, "unresolved", "I11", `effect names invocation ${ref}, which is not in this packet, and the credential it was performed with is ${regs.length ? "registered to no one at the effect" : "registered to no one"}`,
+        null, [invGap, { need: "credential", ref: eid, cause: regs.length ? "not_valid" : "unregistered" }]);
+    const holders = new Set(live.map(([, k]) => JSON.stringify([k.controller, k.operator])));
+    // one credential, several holders: the backend's record can't say which of them acted, so it blames no one
+    if (holders.size > 1)
+      return result(eid, "unresolved", "I11", `effect names invocation ${ref}, which is not in this packet, and the credential it was performed with is registered to ${holders.size} holders`,
+        null, [invGap, { need: "credential", ref: eid, cause: "shared_credential" }]);
+    const [ckid, ck] = live[0], ctrl = ck.controller, op = ck.operator;
+    // the observer must be a party other than the holder and the agent's side, as for I10 (spec 12.5, 12.5.1)
+    const sideOps = new Set([op, ...invocations.map(operatorOf).filter(x => x !== null)]);
+    const sideIds = new Set([ctrl, ...agents]);
+    const src = e.source;
+    const sourceOk = () => {
+      if (!("source" in e)) return true;
+      if (!(isObj(src) && Object.keys(src).length && Object.keys(src).every(m => m === "kid" || m === "operator") && Object.values(src).every(v => typeof v === "string" && v.length > 0))) return false;
+      if ("kid" in src && invocations.some(i => kidOf(i) === src.kid)) return false;
+      const k = "kid" in src && Object.hasOwn(keys, src.kid) ? keys[src.kid] : null;
+      const sop = isObj(k) && typeof k.operator === "string" ? k.operator : (src.operator ?? null);
+      return sop !== null && !sideOps.has(sop);
+    };
+    const rop = operatorOf(e);
+    if (!(rop !== null && !sideOps.has(rop) && typeof e.observed_by === "string" && !sideIds.has(e.observed_by) && !sideIds.has(controllerOf(e)) && sourceOk()))
+      return result(eid, "unresolved", "I11", `effect names invocation ${ref}, which is not in this packet, and only the holder's or the agent's own side says which credential performed it`,
+        null, [invGap, { need: "independent_observer", ref: eid }]);
+    const proof = { effect: { id: eid, digest: digest(e) }, observer: kidOf(e), fingerprint: fp, credential: { kid: ckid, digest: digest(ck) },
+      holder: { controller: ctrl, operator: op } };
+    // verifiably another party's effect: not the agent's, so not an orphan of the agent's calls (I11 holds for it)
+    if (!agents.has(ctrl))
+      return result(eid, "preserved", "-", `effect ${eid} was performed with credential ${ckid}, held by ${ctrl}, not an agent of this packet: outside the agent`,
+        null, [], null, null, null, null, null, { ...proof, held_by: "outside_agent" });
+    proof.held_by = "agent";
+    let seal; try { seal = sealedWindow(e, sideOps); } catch { seal = null; }   // a key's malformed clock_skew, say: no seal is shown
+    if (seal)
+      return result(eid, "violated", "I11", `effect ${eid} was performed with credential ${ckid} of ${ctrl}, inside segment ${seal.id}, every call-bound request of which the packet shows: the agent's credential acted with no call`,
+        "host", [], null, null, null, null, null, { ...proof, segment: seal });
+    return result(eid, "unresolved", "I11", `effect ${eid} was performed with credential ${ckid} of ${ctrl}, and names invocation ${ref}, which is not in this packet: the agent's effect, with no record of its call`,
+      null, [{ ...invGap, cause: "agent_credential" }], null, null, null, null, null, proof);
+  };
   for (const e of effects) if (!invIds.has(e.invocation))
-    out.push(result(e.id ?? "?", "unresolved", "I11", `effect names invocation ${e.invocation}, which is not in this packet: a bypass, or a packet that left it out`,
-      null, [{ need: "invocation", ref: refOrDash(e.invocation) }]));
+    out.push((v03 && isObj(e) && "performed_with" in e ? credentialReading(e, e.invocation) : null)
+      ?? result(e.id ?? "?", "unresolved", "I11", `effect names invocation ${e.invocation}, which is not in this packet: a bypass, or a packet that left it out`,
+        null, [{ need: "invocation", ref: refOrDash(e.invocation) }]));
   state.spent = spent;
   state.approvals_used = approvalUse;
   if (totals.size) state.period_totals = Object.fromEntries([...totals].map(([k, v]) => [k, unitsStr(v)]));
@@ -3893,6 +3990,9 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
       Object.assign(callerState, state, { state_heads: heads }, logHeads !== null ? { log_heads: logHeads } : {});
     }
   }
+  // spec 10.4 (v0.3.61): effects of other parties only. The packet records no call of the agent's (spec 10.5, v0.3.43)
+  if (out.length && out.every(r => r.credential_use && r.credential_use.held_by === "outside_agent"))
+    out.push(result("-", "unresolved", "I7", "the packet records no call of the agent's, only effects outside it", null, [{ need: "invocation", ref: "-" }]));
   return out;
 }
 

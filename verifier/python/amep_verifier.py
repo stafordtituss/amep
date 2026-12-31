@@ -206,7 +206,7 @@ BLAME: dict = {}   # vector name -> the party the verdict must blame, written to
 def facts_ok(r, expect) -> bool:
     # v0.3.32 (spec 5.14.1): blame, blame_ref and gaps too, where a vector pins them
     # spec 15.2: `need` on its own passes when one of the verdict's gaps has that need (ref and bounds not compared)
-    return all(getattr(r, m) == expect[m] for m in ("basis", "with_notice", "blame", "blame_ref", "gaps") if m in expect) and \
+    return all(getattr(r, m) == expect[m] for m in ("basis", "with_notice", "blame", "blame_ref", "gaps", "credential_use") if m in expect) and \
         ("need" not in expect or any(g.get("need") == expect["need"] for g in (r.gaps or [])))
 
 
@@ -4529,6 +4529,147 @@ def vectors():
         lambda p, *a: refused_influenced(p, fail_mode=False))
     add("call shaped by untrusted content, fail-closed deny, and no statement of what executed", ("unresolved", "I4"),
         lambda p, *a: refused_influenced(p, recorded=False), facts={"gaps": [{"need": "principal_confirmation", "ref": "i-1"}]})
+
+    # 41. Credential-bound effects (spec 10.4 and 12.4.2, v0.3.61). From a general refund example: a watch-only
+    # checker reads the payment backend after a refund agent acts and finds one the agent never claimed. Until v0.3.61
+    # that read unresolved (I11), gap invocation, whoever's credential the backend says performed it. The key set may now
+    # register backend credentials by fingerprint and holder, and an independent receipt may name `performed_with`. The
+    # cases of interop/refund-credentials, whose expected results were committed first.
+    CB_SHOP, CB_AGENT, CB_PERSON, CB_API = "op:cb-shop.example", "agent:cb-refunds", "person:cb-ops", "api.cb-payments.example"
+    CBI, CBH = Signer("cb-issuer", ["issuer"]), Signer("cb-host", ["host"])
+    CBC, CBO = Signer("cb-checker", ["observer"]), Signer("cb-shop-observer", ["observer"])
+    CBE, CBOE = Signer("cb-egress", ["observer"]), Signer("cb-shop-egress", ["observer"])
+    for s_, op_ in ((CBI, CB_SHOP), (CBH, CB_SHOP), (CBC, "op:cb-checker.example"), (CBO, CB_SHOP), (CBE, "op:cb-egress.example"), (CBOE, CB_SHOP)):
+        keys[s_.kid] = {**s_.public(), "operator": op_, "clock_skew": 1}
+
+    def cb_fp(key_id):
+        return hashlib.sha256(key_id.encode()).hexdigest()
+    CBF = {n: cb_fp(f"key_SYNTHETIC_cb_{n}") for n in ("agent", "old", "dash", "shared", "other", "revoked", "unknown")}
+
+    def cb_cred(kid, n, controller, **validity):
+        keys[kid] = {"kid": kid, "credential": {"fingerprint": CBF[n], "service": CB_API}, "controller": controller, "operator": CB_SHOP, **validity}
+    cb_cred("cb-cred:agent", "agent", CB_AGENT, nbf=0, exp=1000)
+    cb_cred("cb-cred:agent-old", "old", CB_AGENT, nbf=0, exp=100)
+    cb_cred("cb-cred:dashboard", "dash", CB_PERSON)
+    cb_cred("cb-cred:shared-agent", "shared", CB_AGENT)
+    cb_cred("cb-cred:shared-person", "shared", CB_PERSON)
+    cb_cred("cb-cred:other-agent", "other", "agent:cb-another-agent")
+    cb_cred("cb-cred:revoked", "revoked", CB_AGENT, revoked=True)
+
+    def cb_body(n, t):
+        return {"action": "payments.refund", "resource": f"payments:charge/ch-{n}", "effect": "financial", "audience": CB_API,
+                "value": {"amount": "25.00", "unit": "iso4217:USD"}, "t": t}
+
+    def cb_case(p, cred="agent", signer=None, extra=None, alone=False, seal=None, v=2, tamper=False):
+        """The agent's claimed refund (i-1, e-1) and a refund no call claims (e-2), performed with `cred`. seal: None, or a
+        dict saying how an egress proxy sealed the window of the agent's requests to the payment API."""
+        sg = (lambda s, o: s.sign(o, v=2)) if v == 2 else (lambda s, o: s.sign(o))
+        p.clear()
+        if v == 2:
+            p["amep_version"] = "0.3"
+        p["mandates"] = [sg(CBI, {"id": "m-1", "kind": "mandate", "principal": "org:cb-shop", "subject_agent": CB_AGENT,
+                                  "claims": {"actions": ["payments.refund"], "resources": ["payments:charge/*"], "ceiling": "financial", "exp": 900}})]
+        p["interpretations"] = [sg(CBH, {"id": "a-1", "kind": "interpretation", "source": "curated", "adapter": "payments_mcp", "version": "r3"})]
+        inv = sg(CBH, {"id": "i-1", "kind": "invocation", "authority_ref": "m-1", "interpretation_ref": "a-1", "actor": CB_AGENT, "t": 200,
+                       "declared": {"action": "payments.refund", "resource": "payments:charge/ch-1", "effect": "financial"}})
+        claimed = cb_body(1, 201)
+        e1 = sg(CBC, {"id": "e-1", "kind": "effect", "invocation": "i-1", "observed_by": "checker:payments-watch", "assurance": "L3",
+                      "executed": claimed, "performed_with": CBF["agent"]})
+        body = {**cb_body(2, (seal or {}).get("t", 400))}
+        e2 = {"id": "e-2", "kind": "effect", "invocation": "unreported:re-2", "observed_by": "checker:payments-watch", "assurance": "L3",
+              "executed": body, "performed_with": CBF[cred] if cred in CBF else cred, **(extra or {})}
+        e2 = sg(signer or CBC, e2)
+        if tamper:
+            e2["executed"] = {**e2["executed"], "value": {"amount": "2.50", "unit": "iso4217:USD"}}
+        if alone:
+            p["effects"] = [e2]
+            return
+        p["invocations"], p["effects"] = [inv], [e1, e2]
+        if seal is not None:
+            k = seal.get("signer", CBE)
+            call = digest(inv)
+            ds = [entry(call, approval_digest(claimed))] + [entry("c" * 64, "d" * 64)] * seal.get("more", 0) + \
+                 [entry(None, hashlib.sha256(f"stray {n}".encode()).hexdigest()) for n in range(seal.get("unbound", 0))]
+            g = {"id": "g-1", "kind": "segment", "observed_by": "proxy:egress", "vantage": "egress", "covers": [seal.get("covers", CB_API)], "seq": 0,
+                 "from": seal.get("from", 0), "to": seal.get("to", 600), "count": len(ds), "unbound": seal.get("unbound", 0), "root": mth(ds).hex(), "t": 601}
+            p["segments"] = [k.sign(g, v=2)] + ([k.sign({**g, "id": "g-1b", "root": mth([entry("c" * 64, "e" * 64)]).hex(), "count": 1, "unbound": 0}, v=2)]
+                                                if seal.get("equivocate") else [])
+            if seal.get("bad_segment"):
+                p["segments"][0]["count"] = len(ds) + 1
+            pth = path(0, ds) if not seal.get("bad_proof") else path(1, ds) if len(ds) > 1 else [b"\x00" * 32]
+            p["closures"] = [k.sign({"id": "z-1", "kind": "closure", "invocation": "i-1", "invocation_digest": call, "observed_by": "proxy:egress",
+                                     "vantage": "egress", "covers": [CB_API], "effects": [claimed], "t": 601, "segment": "g-1",
+                                     "sealed": [{"index": 0, "path": [x.hex() for x in pth]}]}, v=2)]
+
+    def cb_use(p, ckid, holder, held_by, seal=False):
+        """The credential_use member the result carries: its proof, which anyone holding the receipt and the key set can check."""
+        e = p["effects"][-1]
+        k = keys[ckid]
+        u = {"effect": {"id": "e-2", "digest": digest(e)}, "observer": e["proof"]["kid"], "fingerprint": e["performed_with"],
+             "credential": {"kid": ckid, "digest": digest(k)}, "holder": {"controller": holder, "operator": CB_SHOP}, "held_by": held_by}
+        if seal:
+            g = p["segments"][0]
+            u["segment"] = {"id": "g-1", "digest": digest(g), "kid": g["proof"]["kid"], "shown": 1}
+        return u
+
+    def cb_add(name, expect, gaps=None, blame=None, use=None, **kw):
+        facts = {}
+
+        def mutate(p, *a):
+            cb_case(p, **kw)
+            if use is not None:
+                facts["credential_use"] = cb_use(p, *use)
+        if gaps is not None:
+            facts["gaps"] = gaps
+        if blame is not None:
+            facts["blame"] = blame
+        add(f"credential-bound effect: {name}", expect, mutate, facts=facts)
+    inv_g = {"need": "invocation", "ref": "unreported:re-2"}
+    own = {"need": "invocation", "ref": "unreported:re-2", "cause": "agent_credential"}
+    cb_add("an unreported refund performed with the agent's own credential, seen by an independent observer", ("unresolved", "I11"),
+           gaps=[own], use=("cb-cred:agent", CB_AGENT, "agent"))
+    cb_add("the same refund inside a sealed window of the agent's egress, every call-bound request of which the packet shows", ("violated", "I11"),
+           blame="host", use=("cb-cred:agent", CB_AGENT, "agent", True), seal={})
+    cb_add("the same refund inside a sealed window that also seals a request bound to no call", ("violated", "I11"),
+           blame="host", seal={"unbound": 1})
+    cb_add("the same refund inside a sealed window that seals a call-bound request the packet doesn't show", ("unresolved", "I11"),
+           gaps=[own], seal={"more": 1})
+    cb_add("the same refund inside a sealed window signed by a key of the agent's own operator", ("unresolved", "I11"),
+           gaps=[own], seal={"signer": CBOE})
+    cb_add("the same refund after the sealed window ends", ("unresolved", "I11"), gaps=[own], seal={"t": 700})
+    cb_add("the same refund within the clocks' bound of the sealed window's end", ("unresolved", "I11"), gaps=[own], seal={"t": 598})
+    cb_add("the same refund, beside a sealed window that covers another system", ("unresolved", "I11"), gaps=[own], seal={"covers": "api.other.example"})
+    cb_add("the same refund, beside a sealed window whose segment doesn't verify", ("unresolved", "I11"), gaps=[own], seal={"bad_segment": True})
+    cb_add("the same refund, beside a sealed window whose closure's inclusion proof doesn't verify", ("unresolved", "I11"), gaps=[own],
+           seal={"bad_proof": True})
+    cb_add("the same refund, beside an observer's two segments at one position", ("unresolved", "I11"), gaps=[own], seal={"equivocate": True})
+    cb_add("a refund performed with a person's dashboard credential, beside the agent's call", ("preserved", "-"), cred="dash")
+    cb_add("a refund performed with a person's dashboard credential, alone in the packet", ("unresolved", "I7"),
+           gaps=[{"need": "invocation", "ref": "-"}], cred="dash", alone=True)
+    cb_add("a refund performed with the credential of an agent not in the packet", ("preserved", "-"), cred="other")
+    cb_add("a refund performed with a credential the key set doesn't register", ("unresolved", "I11"),
+           gaps=[inv_g, {"need": "credential", "ref": "e-2", "cause": "unregistered"}], cred="unknown")
+    cb_add("a refund performed with the agent's credential after its registration expired", ("unresolved", "I11"),
+           gaps=[inv_g, {"need": "credential", "ref": "e-2", "cause": "not_valid"}], cred="old")
+    cb_add("a refund performed with a credential whose registration is revoked", ("unresolved", "I11"),
+           gaps=[inv_g, {"need": "credential", "ref": "e-2", "cause": "not_valid"}], cred="revoked")
+    cb_add("a refund performed with a credential registered to the agent and to a person", ("unresolved", "I11"),
+           gaps=[inv_g, {"need": "credential", "ref": "e-2", "cause": "shared_credential"}], cred="shared")
+    ind = [inv_g, {"need": "independent_observer", "ref": "e-2"}]
+    cb_add("the receipt naming the agent's credential is signed by the agent's own operator", ("unresolved", "I11"), gaps=ind, signer=CBO)
+    cb_add("the receipt naming the agent's credential was made from the agent's operator's collector", ("unresolved", "I11"), gaps=ind,
+           extra={"source": {"operator": CB_SHOP}})
+    cb_add("the receipt naming the agent's credential names the agent as its observer", ("unresolved", "I11"), gaps=ind,
+           extra={"observed_by": CB_AGENT})
+    cb_add("the receipt naming a person's credential is signed by the shop's own observer", ("unresolved", "I11"), gaps=ind, cred="dash", signer=CBO)
+    cb_add("the receipt naming the agent's credential was altered after it was signed", ("unresolved", "I11"),
+           gaps=[inv_g, {"need": "receipt_signature", "ref": "e-2", "cause": "invalid"}], tamper=True)
+    CBX = Signer("cb-cred:agent")   # a credential's key-set entry signs nothing: no algorithm, no public key, no role
+    cb_add("the receipt is signed under the id of a credential's key-set entry", ("unresolved", "I11"),
+           gaps=[inv_g, {"need": "receipt_signature", "ref": "e-2", "cause": "role"}], signer=CBX)
+    cb_add("performed_with is not a SHA-256 fingerprint", ("unresolved", "I7"), gaps=[{"need": "well_formed_evidence", "ref": "e-2"}],
+           cred="key_SYNTHETIC_cb_agent")
+    cb_add("an unreported refund naming the agent's credential, in an unversioned packet", ("unresolved", "I11"), gaps=[inv_g], v=1)
 
     # 33. Suspension and epochs (spec 5.12.14, v0.3.51), from mapping nmatt1's OSSF January corpus (paymnts-trail-head-conformance,
     # row jan27-unseen-suspension): two signed statuses both saying "not revoked", with a suspension and a reinstatement between
