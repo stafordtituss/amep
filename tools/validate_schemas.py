@@ -15,6 +15,8 @@ SCHEMAS = {f: json.load(open(os.path.join(SDIR, f), encoding="utf-8")) for f in 
 # Vectors that are deliberately not schema-valid (they test the verifier's handling of malformed input).
 EXPECTED_INVALID = {"must-reject/restore--a-window-over-the-one-day-ceiling--malformed.json",
                     "must-reject/malformed-timestamp.json",
+                    # v0.3.65 (spec 5.12 rule 3): a status_watermark requirement other than "required"
+                    "must-reject/status-watermark--a-requirement-that-is-not--required.json",
                     # v0.3.59 (spec 5.12.16): a restore with no actions
                     "must-reject/restore--a-restore-member-with-no-actions--malformed.json",
                     # v0.3.57 (spec 5.12.14): an approval whose epoch is negative (a mutation guard)

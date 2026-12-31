@@ -140,6 +140,7 @@ GRANT_REVOCATION = {"type": "object", "additionalProperties": False, "minPropert
                                    "effective": {"description": "When a revocation of this grant takes effect: its stated time, its registration in a log, or a witness quorum having seen it (spec 5.12.11, v0.3.33).", "enum": ["issued", "registered", "witnessed"]},
                                    "trust_post_view": {"description": "Accept a checkpoint an effect receipt cites as its signer's latest view, named in the basis (spec 5.12.7, v0.3.33).", "type": "boolean"},
                                    "status_source": {"description": "The weakest source a status may come from to clear an action (spec 5.12.12, v0.3.33).", "enum": ["cache", "statement", "log"]},
+                                   "status_watermark": {"description": "Require the statuses relied on to say how far their data reached, data_through (spec 5.12 rule 3, v0.3.65).", "const": "required"},
                                    "by": {"description": "Keys or groups with standing to revoke or to vouch for this grant (spec 5.12.5, v0.3.23).", "oneOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}]}}}
 # spec 5.14.1 (v0.3.32): who may rewrite a call's arguments in transit, per rewrite class
 GRANT_REWRITE = {"description": "Hops that may rewrite the arguments of calls under this grant, by key (by) or operator, per rewrite class (spec 5.14.1, v0.3.32).",
@@ -311,6 +312,7 @@ schemas["status"] = obj("status", "Revocation status assertion (spec 5.12). Sign
     "ended_at": ref("time"), "exp": {"description": "Until when the status may be relied on, as a staple (spec 5.12.6, v0.3.24).", "$ref": C + "time"},
     "lookup": {"description": "answered, or a signed account of a lookup that gave no answer or was never made (spec 5.12.6, v0.3.24).", "enum": ["answered", "unavailable", "not_attempted"]},
     "retry_after": {"description": "When an unavailable lookup can be retried (spec 5.12.6, v0.3.24).", "$ref": C + "time"},
+    "data_through": {"description": "How far the data behind the answer had reached; no later than as_of (spec 5.12 rule 3, v0.3.65).", "$ref": C + "time"},
     "attenuations": {"description": "The digests of every attenuation of the target as of as_of (spec 5.12.13, v0.3.53).", "type": "array", "items": {"type": "string", "pattern": "^[0-9a-f]{64}$"}},
     "source": {"description": "Where the answer came from: a live cache, a signed statement, or a transparency log (spec 5.12.12, v0.3.33).", "enum": ["cache", "statement", "log"]},
     "state": {"description": "The grant's state (spec 5.12.14, v0.3.57): active, suspended (from since, until a later active status) or revoked.", "enum": ["active", "suspended", "revoked"]},

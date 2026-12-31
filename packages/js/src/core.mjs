@@ -549,6 +549,14 @@ function statusEpochProblem(st) {
   if ("since" in st) { try { toTime(st.since); } catch { return "since must be a time"; } }
   return null;
 }
+// spec 5.12 rule 3 (v0.3.65): data_through, where present, is a time no later than as_of
+function dataThroughProblem(st) {
+  if (!("data_through" in st)) return null;
+  let dt;
+  try { dt = toTime(st.data_through); } catch { return "data_through must be a time"; }
+  try { if (dt > toTime(st.as_of)) return "data_through is later than as_of: an answer can't reflect data it hadn't reached"; } catch { return null; }
+  return null;
+}
 const LIMIT_MEMBERS = new Set(["unit", "per_effect", "per_call", "per_period", "period", "actions", "counted_by"]);
 const INTEGER_AMOUNT = /^(0|[1-9][0-9]{0,38})$/, PERIOD_KEY = /^[1-9][0-9]{0,15}$/;
 // Amounts in caip19: units are integers in the asset's smallest unit, as the chain records them (spec 5.9.2).
@@ -2759,6 +2767,8 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
         `status for ${st.target}: source must be cache, statement or log`, { need: "well_formed_evidence", ref: String(st.id ?? st.target) });
       // spec 5.12.14 (v0.3.57): state, epoch and since. AMEP 0.3 members; ignored, as before, in an unversioned packet
       check(v03 && statusEpochProblem(st) !== null, "unresolved", "I7", `status for ${st.target}: ${statusEpochProblem(st)}`, { need: "well_formed_evidence", ref: String(st.id ?? st.target) });
+      // spec 5.12 rule 3 (v0.3.65): data_through, how far the data behind the answer had reached. An AMEP 0.3 member
+      check(v03 && dataThroughProblem(st) !== null, "unresolved", "I7", `status for ${st.target}: ${dataThroughProblem(st)}`, { need: "well_formed_evidence", ref: String(st.id ?? st.target) });
     }
     // spec 5.12.14 (v0.3.57), from nmatt1's OSSF January corpus: a grant's epoch never goes back. One signer's statuses for one
     // grant in which a later one (by as_of) states a lower epoch are that signer's own signed contradiction, as two states at
@@ -2773,6 +2783,8 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
       const rv = c.revocation && typeof c.revocation === "object" && !Array.isArray(c.revocation) ? c.revocation : {};
       check(v03 && Object.hasOwn(rv, "status_source") && !Object.hasOwn(STATUS_SOURCE_RANK, rv.status_source), "unresolved", "I7",
         `${c.id}: revocation.status_source must be cache, statement or log`, { need: "well_formed_evidence", ref: String(c.id) });
+      check(v03 && Object.hasOwn(rv, "status_watermark") && rv.status_watermark !== "required", "unresolved", "I7",
+        `${c.id}: revocation.status_watermark must be "required"`, { need: "well_formed_evidence", ref: String(c.id) });
     }
     const issuerSigned = st => { const k = keyOfObj(st); return !!k && Array.isArray(k.roles) && k.roles.includes("issuer"); };
     const attempts = statuses.filter(x => ids.has(x.target) && verify(x) && lookupOf(x) !== "answered");
@@ -3120,8 +3132,19 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
     // spec 5.12 rule 3 and 5.12.2 (v0.3.20): a status's as_of is a reading of its signer's clock, the action's time a reading
     // of another's. A status is fresh for the action only if it is dated after it by more than their bound (by more than
     // the reach, where the bound is the default); otherwise that it reflects the state at the action is not established.
-    const fresh = (s, t, timed) => {
-      const a = toTime(s.as_of);
+    // spec 5.12 rule 3 (v0.3.65), from Iman Schrock and Nicholas Irving (openid/authzen#746): an answer shows the state only as
+    // far as the data behind it had reached. Where a status says so (data_through), that is the time it reflects; a
+    // revocation status of a grant that requires it (revocation.status_watermark) and gives none doesn't count for rule 3.
+    const watermarkRequired = s => {
+      const node = byId.get(s.target), rv = node && node.revocation && typeof node.revocation === "object" && !Array.isArray(node.revocation) ? node.revocation : {};
+      return v03 && !("standing" in s) && rv.status_watermark === "required";
+    };
+    const fresh = (s, t, timed, asGiven = false) => {
+      if (!asGiven && v03 && "data_through" in s) return freshAt(toTime(s.data_through), s, t, timed);
+      if (!asGiven && watermarkRequired(s)) return { ok: false };
+      return freshAt(toTime(s.as_of), s, t, timed);
+    };
+    const freshAt = (a, s, t, timed) => {
       if (sameOperator(s, timed)) return { ok: a >= t };
       const sa = operatorOf(s), ta = operatorOf(timed), fallback = sa !== null && ta !== null && sa !== ta ? DEFAULT_CLOCK_SKEW : 0;
       const skew = clockSkew(s, fallback) + clockSkew(timed, fallback);
@@ -3138,6 +3161,22 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
             if (!bases.has(id)) bases.set(id, new Set()); bases.get(id).add(`status_source:${sourceOf(s)}:${kidOf(s)}`);
           }
           return;
+        }
+        // spec 5.12 rule 3 (v0.3.65): an answer given after the action whose data stops before it (data_behind), or that gives
+        // no watermark where the grant requires one (watermark_missing), says why it didn't count
+        for (const [s] of checks) {
+          if (!fresh(s, t, timed, true).ok) continue;
+          if (v03 && "data_through" in s) {
+            pendingStatus = new Stop("unresolved", "I7", `${label} for ${c.id} was given after ${what}, but its data reaches only to ${s.data_through}: `
+              + `that it reflects the state at ${what} is not established`, { need: "revocation_status", ref: c.id, cause: "data_behind",
+              order: { data_through: s.data_through, as_of: s.as_of } });
+            return;
+          }
+          if (watermarkRequired(s)) {
+            pendingStatus = new Stop("unresolved", "I7", `${c.id} requires its ${label} to say how far its data reached, and the one given after ${what} says none`,
+              { need: "revocation_status", ref: c.id, cause: "watermark_missing" });
+            return;
+          }
         }
         const near = checks.find(([, f]) => f.near && f.order);
         pendingStatus = near

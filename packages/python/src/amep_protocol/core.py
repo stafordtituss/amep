@@ -2908,6 +2908,22 @@ def status_epoch_problem(st) -> str | None:
     return None
 
 
+def data_through_problem(st) -> str | None:
+    """spec 5.12 rule 3 (v0.3.65): data_through, where present, is a time no later than as_of."""
+    if "data_through" not in st:
+        return None
+    try:
+        dt = to_time(st["data_through"])
+    except (Malformed, TypeError, ValueError):
+        return "data_through must be a time"
+    try:
+        if dt > to_time(st["as_of"]):
+            return "data_through is later than as_of: an answer can't reflect data it hadn't reached"
+    except (Malformed, KeyError, TypeError, ValueError):
+        return None
+    return None
+
+
 def signer_roles(kind) -> set:
     """spec 12.5: the roles that may sign a record of this kind; none for a kind that is not a known string."""
     return SIGNER_ROLES.get(kind, set()) if isinstance(kind, str) else set()
@@ -4260,6 +4276,10 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
         # spec 5.12.14 (v0.3.57): state, epoch and since. AMEP 0.3 members; ignored, as before, in an unversioned packet
         _check(ctx["v03"] and status_epoch_problem(st) is not None, "unresolved", "I7", f"status for {st.get('target')}: {status_epoch_problem(st)}",
                need="well_formed_evidence", ref=str(st.get("id", st.get("target"))))
+        # spec 5.12 rule 3 (v0.3.65): data_through, how far the data behind the answer had reached. An AMEP 0.3 member,
+        # ignored as before in an unversioned packet. It can't be later than as_of: an answer can't reflect data it hadn't reached.
+        _check(ctx["v03"] and data_through_problem(st) is not None, "unresolved", "I7", f"status for {st.get('target')}: {data_through_problem(st)}",
+               need="well_formed_evidence", ref=str(st.get("id", st.get("target"))))
     # spec 5.12.14 (v0.3.57), from nmatt1's OSSF January corpus: a grant's epoch never goes back. One signer's statuses for one
     # grant in which a later one (by as_of) states a lower epoch are that signer's own signed contradiction, as two states at
     # one height are for a stream (10.7.1): violated (I7), blamed on the status's issuer.
@@ -4274,6 +4294,8 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
         rv = n.get("revocation") if isinstance(n.get("revocation"), dict) else {}
         _check(ctx["v03"] and "status_source" in rv and rv["status_source"] not in STATUS_SOURCE_RANK, "unresolved", "I7",
                f"{n.get('id')}: revocation.status_source must be cache, statement or log", need="well_formed_evidence", ref=str(n.get("id")))
+        _check(ctx["v03"] and "status_watermark" in rv and rv["status_watermark"] != "required", "unresolved", "I7",
+               f"{n.get('id')}: revocation.status_watermark must be \"required\"", need="well_formed_evidence", ref=str(n.get("id")))
 
     def approval_epoch(appr):
         """spec 5.12.14 (v0.3.57), from nmatt1's OSSF January corpus (jan27-unseen-suspension): an approval given in one epoch of
@@ -4629,8 +4651,23 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
     # reading of another's. A status is fresh for the action only if it is dated after it by more than their bound (by
     # more than the reach, where the bound is the default); otherwise that it reflects the state at the action is not
     # established.
-    def fresh(s, t, timed):
-        a = to_time(s["as_of"])
+    # spec 5.12 rule 3 (v0.3.65), from Iman Schrock and Nicholas Irving (openid/authzen#746): an answer shows the state only as
+    # far as the data behind it had reached. Where a status says so (data_through), that, not when the answer was given, is
+    # the time it reflects; a revocation status of a grant that requires it (revocation.status_watermark) and gives none
+    # doesn't count for rule 3. AMEP 0.3 members; an unversioned packet reads as before.
+    def watermark_required(s):
+        node = by_id.get(s.get("target"))
+        rv = node.get("revocation") if isinstance(node, dict) and isinstance(node.get("revocation"), dict) else {}
+        return ctx["v03"] and "standing" not in s and rv.get("status_watermark") == "required"
+
+    def fresh(s, t, timed, as_given=False):
+        if not as_given and ctx["v03"] and "data_through" in s:
+            return fresh_at(to_time(s["data_through"]), s, t, timed)
+        if not as_given and watermark_required(s):
+            return {"ok": False}
+        return fresh_at(to_time(s["as_of"]), s, t, timed)
+
+    def fresh_at(a, s, t, timed):
         if ctx["same_operator"](s, timed):
             return {"ok": a >= t}
         sa, ta = ctx["operator_of"](s), ctx["operator_of"](timed)
@@ -4698,6 +4735,20 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
                     if f["ok"] and ctx["v03"] and "source" in s_:
                         ctx["bases"].setdefault(rid, set()).add(f"status_source:{source_of(s_)}:{ctx['kid_of'](s_)}")
                 return
+            # spec 5.12 rule 3 (v0.3.65): an answer given after the action whose data stops before it (data_behind), or that
+            # gives no watermark where the grant requires one (watermark_missing), says why it didn't count
+            for s_ in mine_:
+                if not fresh(s_, t, timed, as_given=True)["ok"]:
+                    continue
+                if ctx["v03"] and "data_through" in s_:
+                    ctx["pending_status"] = Stop("unresolved", "I7", f"{label} for {n['id']} was given after {what}, but its data reaches only to "
+                                                 f"{s_['data_through']}: that it reflects the state at {what} is not established", need="revocation_status",
+                                                 ref=n["id"], cause="data_behind", order={"data_through": s_["data_through"], "as_of": s_["as_of"]})
+                    return
+                if watermark_required(s_):
+                    ctx["pending_status"] = Stop("unresolved", "I7", f"{n['id']} requires its {label} to say how far its data reached, and the "
+                                                 f"one given after {what} says none", need="revocation_status", ref=n["id"], cause="watermark_missing")
+                    return
             near = next((f for f in checks if f.get("near") and f.get("order")), None)
             ctx["pending_status"] = (
                 Stop("unresolved", "I7", f"{label} for {n['id']} is dated within {near['need']:g}s after {what}, on clocks of different operators: "
