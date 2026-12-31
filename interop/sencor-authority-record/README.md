@@ -2,7 +2,7 @@
 
 On 10 December 2026 Staford sent Darren Wright (Sencor) a review of [draft-wright-agent-authority-record-00](https://datatracker.ietf.org/doc/draft-wright-agent-authority-record/00/) against AMEP's revocation cases. It named five places where the draft breaks. Darren asked for signed test vectors for the first three, with the result the draft gives today beside the result after the fix. These are those cases.
 
-The story is the draft's own. A principal (Acme) grants an agent authority to pay a supplier. The agent's gate sends the instruction, and a bank, the relying party, executes it. An independent time-stamp authority plays the draft's witness.
+The story is the draft's own. A principal (Acme) grants an agent authority to pay a supplier. The agent signs a request (an item new since -00), and the bank, the relying party, signs the instruction and executes it. An independent time-stamp authority plays the draft's witness.
 
 For every case, [`expected.json`](expected.json) gives three answers, and it was committed before any packet or generator existed:
 
@@ -16,7 +16,7 @@ For every case, [`expected.json`](expected.json) gives three answers, and it was
 | **1b** Control: the revocation came at 10:10, after the payment had gone. | `within_authority` | `within_authority` | `preserved` |
 | **2a** The grant names its status service. The revocation is there, but nobody read it, and the principal's statement leaves it out. | `within_authority` | `within_authority`, and the record says no log was read | `unresolved` (I7), need `revocation_status` |
 | **2b** The status service's answer, read after the payment, shows the grant revoked at 10:00. | `within_authority` | `within_authority` (reading a log is planned for -03) | `violated` (I6), blamed on the agent |
-| **3a** The revocation is witnessed at 09:00 and the instruction at 12:00, with no digest link between them. | `undecided:order_not_established` | `outside_authority` | `violated` (I6), blamed on the agent |
+| **3a** The revocation is witnessed at 09:00 and the instruction at 12:00. The token the instruction names (11:59:59) covers the grant, not the revocation, so there is no digest link between them. | `undecided:order_not_established` | `outside_authority` | `violated` (I6), blamed on the agent |
 | **3b** The two witness tokens are half a second apart, inside their stated accuracy of one second. | `undecided:order_not_established` | `undecided:order_not_established` | `unresolved` (I6), need `ordering` |
 
 ## The three breaks, in plain words
@@ -32,14 +32,14 @@ For every case, [`expected.json`](expected.json) gives three answers, and it was
 | Draft item | In the AMEP packet |
 |---|---|
 | grant | mandate `m-1`, signed by the principal |
-| instruction | invocation `i-1`, signed by the agent's gate |
-| effect | effect `e-1`, the bank's receipt, bound to the instruction by digest |
+| request (signed by the agent, new since -00) | invocation `i-1` |
+| instruction (signed by the bank) and its execution | effect `e-1`, the bank's record of the payment, bound to the call by digest |
 | revocation | revocation `r-1`, signed by the principal |
-| revocation statement, status | `status` from the service the grant names (`revocation.status_ref`) |
+| answer from a status log | `status` from the service the grant names (`revocation.status_ref`). In -02 an answer from a log is not an item at all, and reading a log is planned for -03. It is not the principal's revocation statement. |
 | witness token | `timestamp`, signed by an independent time-stamp key (`tsa-witness`, accuracy 1 second) |
 | `after` member | `fresh`: the record commits to a token issued before it was made |
 
-The draft's notice receipts, notice statements and point-of-no-return items have no AMEP record of their own. AMEP doesn't read them: its readings of cases 1a and 1b come from the revocation's and the payment's own times.
+**What the packets leave out.** The draft's point-of-no-return item, its statements (the principal's revocation statement and the bank's notice statement), and in 1b the bank's notice receipt have no AMEP record of their own, and AMEP doesn't read them: its readings of 1a and 1b come from the revocation's and the payment's own times. Cases 3a and 3b use the draft's `effective_on: "issue"`. For 2a, -02's text says the record SHOULD state that no log was read, but the rule doesn't test that, so it appears in the -02 column as text only.
 
 These are AMEP packets, signed with deterministic test keys. Versions in the draft's own item format, with RFC 3161 tokens, can follow once -02 is posted, so the cases test the text Darren publishes.
 
@@ -54,4 +54,4 @@ Both reference verifiers, Python and JavaScript, agree on all 6 cases and match 
 
 ## Credit
 
-Darren Wright (Sencor), author of draft-wright-agent-authority-record, for the draft, the request for these cases, and the -02 changes described above. The draft-00 and draft-02 columns are our reading of his text and his email. Where they're wrong, the mistake is ours, and a correction from him wins.
+Darren Wright (Sencor), author of draft-wright-agent-authority-record, for the draft, the request for these cases, and the -02 changes described above. On 31 December 2026 he checked all six cases against the final text of -02, confirmed every -02 result, and corrected four points on our side: case 3a's token, who signs the instruction, what the status answer is, and what the packets leave out. All four are fixed here. The draft-00 and draft-02 columns are our reading of his text and his email. Where they're wrong, the mistake is ours, and a correction from him wins.
