@@ -1035,6 +1035,7 @@ class Result:
     blame_ref: list | None = None              # violated on a forwarding chain: the hop, or the two ends of the link, blamed (5.14.1)
     reliance: dict | None = None               # the status relied on under the relying party's bound: {status, as_of, age, bound, within} (5.12.15)
     review_required: bool | None = None        # preserved as a restore after a suspension: restore-only, operator review after (5.12.16)
+    recovery: dict | None = None               # one undo of several changes: {established, not_established}, by receipt (5.12.16, v0.3.63)
 
 
 class Stop(Exception):
@@ -2467,7 +2468,7 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
             out.append(Result(rid, "preserved", "-", why or ctx["notes"].get(rid) or "continuity preserved",
                               within_window=ctx["windows"].get(rid), ignored=ctx["ignored"].get(rid),
                               basis=_with_bound(sorted(ctx["bases"][rid]) if ctx["bases"].get(rid) else None, rel), reliance=rel,
-                              review_required=True if rid in ctx.get("review", ()) else None))
+                              review_required=True if rid in ctx.get("review", ()) else None, recovery=ctx.get("recovery", {}).get(rid)))
         except Stop as s:
             p = ctx["pending_status"]
             u = p if p is not None and s.r[0] != "violated" else s
@@ -4581,6 +4582,11 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
                 "; within compensating authority, and whether each target was put back is its own receipt's" if isinstance(rc[1], list) else ""))
             for x in ids:
                 restores.setdefault(x, {})[rid] = "restored"
+            if isinstance(rc[1], list) and rid not in ctx.setdefault("recovery", {}):
+                # v0.3.63 [LN-30], Muntaser Syed: authority evidence, not evidence of completed recovery. Which members a receipt of
+                # this call shows put back, and which none does; the verdict is the same either way
+                done = {e.get("reverses") for e in effects if isinstance(e, dict) and e.get("invocation") == rid and isinstance(e.get("executed"), dict) and vsig(e)}
+                ctx["recovery"][rid] = {"established": [x for x in ids if x in done], "not_established": [x for x in ids if x not in done]}
             for m, c in refused_:
                 restores.setdefault(m, {})[rid] = c
             ctx.setdefault("restore_reached", set()).add(rid)

@@ -34,6 +34,7 @@ From the same thread, on Venkata's use case v0.2: Francesco Marinoni Moretto's L
 | restore: after a revocation for compromise, a party whose operator restore.operator names puts back the change [R4(b)] | unresolved/I7/well_formed_evidence | preserved/- |
 | restore: an undo that names a list of one effect reads as naming it alone [LN-30] | unresolved/I6/reverses | preserved/- |
 | restore: one undo of three changes a separable plan covers, the moved target refused and not applied [LN-30] | unresolved/I6/reverses | preserved/- |
+| restore: one undo of three changes within authority, and no receipt shows the third put back [LN-30] | unresolved/I6/reverses | preserved/- |
 | restore: one undo puts back three changes, each within [LN-30] | unresolved/I6/reverses | preserved/- |
 | restore: the change's receipt commits its restore point, and the reversal puts the target back there [R5] | unresolved/I6/state_digest | preserved/- |
 | restore: the change's receipt lets the undo keep a later change, and the target ends in the state that change's receipt committed [LN-30] | violated/I6 | preserved/- |
@@ -69,3 +70,5 @@ From the same thread, on Venkata's use case v0.2: Francesco Marinoni Moretto's L
 | restore refused: the undo may keep a later change, and the target ends elsewhere than that change's committed state [LN-30] | violated/I6 | violated/I6 |
 
 Two things worth saying. In v0.3.59 a holder suspended for a malfunction rolled back `preserved`, which is the LN-31 gap. And the named party whose own key is suspect reads `unresolved` (I7), need `signature`, not `violated`: a key suspect at the call signs nothing (spec 12.4.1), so the call can't be shown to be that party's at all.
+
+A multi-change undo's result also carries `recovery` (Muntaser Syed): with no receipt for e-7, i-2 reads `preserved` with `{established: [e-1, e-6], not_established: [e-7]}`. That's authority evidence, not evidence of completed recovery. And as Muntaser qualified, AMEP doesn't only judge applied effects: a proposal refused before any call leaves nothing to judge, a signed invocation can be `violated` (I6) on its own, and an applied effect is judged again at its receipt.

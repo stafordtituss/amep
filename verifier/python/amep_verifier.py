@@ -4969,6 +4969,10 @@ def vectors():
           other=(17, "repo:app/src/db.ts"), plan=SEP)
     multi("restore: one undo of three changes, and one member's state after isn't recorded (atomic, not established) [LN-30]", ("unresolved", "I6"),
           states={"e-7": {"before": D0, "after": D1}}, facts={"gaps": [{"need": "state_digest", "ref": "e-4"}]})
+    # Muntaser Syed: authority evidence, not evidence of completed recovery. i-2's result carries recovery {established,
+    # not_established}; with e-7's receipt missing, the authority verdict is the same and e-7 is not_established
+    multi("restore: one undo of three changes within authority, and no receipt shows the third put back [LN-30]", ("preserved", "-"),
+          parts=(("e-1", "e-2", 21), ("e-6", "e-3", 22)))
     multi("restore: an undo that names a list of one effect reads as naming it alone [LN-30]", ("preserved", "-"),
           members=("e-1",), parts=(("e-1", "e-2", 21),))
     multi("restore: a reverses list that names one effect twice (malformed) [LN-30]", ("unresolved", "I7"),

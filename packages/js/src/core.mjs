@@ -50,10 +50,10 @@ class Stop {
   }
 }
 const check = (cond, outcome, invariant, reason, tags) => { if (cond) throw new Stop(outcome, invariant, reason, tags); };
-const result = (id, outcome, invariant, reason, blame = null, gaps = [], withinWindow = null, ignored = null, basis = null, withNotice = null, blameRef = null, reliance = null, reviewRequired = null) =>
+const result = (id, outcome, invariant, reason, blame = null, gaps = [], withinWindow = null, ignored = null, basis = null, withNotice = null, blameRef = null, reliance = null, reviewRequired = null, recovery = null) =>
   ({ id, outcome, invariant, reason, blame, gaps, ...(withinWindow ? { within_window: withinWindow } : {}), ...(ignored && ignored.length ? { ignored } : {}),
      ...(basis && basis.length ? { basis } : {}), ...(withNotice ? { with_notice: true } : {}), ...(blameRef && blameRef.length ? { blame_ref: blameRef } : {}),
-     ...(reliance ? { reliance } : {}), ...(reviewRequired ? { review_required: true } : {}) });
+     ...(reliance ? { reliance } : {}), ...(reviewRequired ? { review_required: true } : {}), ...(recovery ? { recovery } : {}) });
 // spec 5.12.15 (v0.3.58): the reliance a result reports is the weakest of its actions': outside the bound, then not established,
 // then inside it; among equals, the one furthest past its bound; the first in evaluation order on a tie
 const weakest = entries => {
@@ -1704,7 +1704,7 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
   // otherwise be read as the string it joins to
   const obj = k => typeof k === "string" && Object.hasOwn(objs, k) ? objs[k] : undefined;
   const notes = new Map();   // per invocation: a note for a preserved result (spec 5.12.1)
-  const restores = new Map(), review = new Set(), restoreReached = new Set();
+  const restores = new Map(), review = new Set(), restoreReached = new Set(), recoveryOf = new Map();
   // spec 5.12.16 (v0.3.63) [LN-09], Venkata Ramanaiah Chintha (R4 option a): a receiver that puts a change back on its own, as
   // NETCONF's confirmed commit does when nobody confirms in time (RFC 6241, 8.4). An effect with no invocation, signed by the key
   // that signed the receipt of the change it reverses, on the same target, at or after that receipt's restore_window ends, or at
@@ -2261,7 +2261,7 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
       const rel = weakest(relianceOf.get(id));   // spec 5.12.15 (v0.3.58): only on a result the whole evaluation reached
       if (pendingStatus) { pendingStatus.reliance = rel; throw pendingStatus; }
       out.push(result(id, "preserved", "-", why || notes.get(id) || "continuity preserved", null, [], windows.get(id) ?? null, ignoredOf.get(id),
-        withBound(bases.get(id) ? [...bases.get(id)].sort() : null, rel), null, null, rel, review.has(id)));
+        withBound(bases.get(id) ? [...bases.get(id)].sort() : null, rel), null, null, rel, review.has(id), recoveryOf.get(id) ?? null));
     } catch (e0) {
       const e = pendingStatus && !(e0 instanceof Stop && e0.outcome === "violated") ? pendingStatus : e0;
       if (e instanceof Stop) out.push(result(id, e.outcome, e.invariant, e.reason, e.blame, e.gaps, null, ignoredOf.get(id), withBound(e.basis, e.reliance), e.notice,
@@ -3059,6 +3059,12 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
         if (!notes.has(id)) notes.set(id, `preserved as a restore: ${what} reverses ${ids.join(", ")}, done before ${target}'s authority ended`
           + (Array.isArray(rc[1]) ? "; within compensating authority, and whether each target was put back is its own receipt's" : ""));
         for (const x of ids) mark(x, "restored");
+        if (Array.isArray(rc[1]) && !recoveryOf.has(id)) {
+          // v0.3.63 [LN-30], Muntaser Syed: authority evidence, not evidence of completed recovery. Which members a receipt of this
+          // call shows put back, and which none does; the verdict is the same either way
+          const done = new Set(effects.filter(e => isObj(e) && e.invocation === id && isObj(e.executed) && verify(e)).map(e => e.reverses));
+          recoveryOf.set(id, { established: ids.filter(x => done.has(x)), not_established: ids.filter(x => !done.has(x)) });
+        }
         for (const [m, c] of refused) mark(m, c);
         restoreReached.add(id);
         if (why === "status shows the grant suspended") review.add(id);   // a suspension may be lifted or explained later: an operator reviews it
