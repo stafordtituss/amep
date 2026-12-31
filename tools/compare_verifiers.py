@@ -31,7 +31,8 @@ def python_results():
                 out[f"{d}/{sub}/{f}"] = [{"id": r.invocation, "outcome": r.outcome, "invariant": r.invariant,
                                           "blame": r.blame, "gaps": r.gaps, "within_window": r.within_window, "ignored": r.ignored,
                                           "basis": r.basis, "with_notice": r.with_notice, "blame_ref": r.blame_ref, "reliance": r.reliance,
-                                          **({"review_required": True} if r.review_required else {})} for r in res]
+                                          **({"review_required": True} if r.review_required else {}),
+                                          "attempted": r.attempted, "also": r.also} for r in res]   # v0.3.60 (spec 10.5.2)
     return out
 
 
