@@ -1,0 +1,33 @@
+{
+ "_about": "Breaks 1, 2 and 3 of the review of draft-wright-agent-authority-record-00 (10 December 2026), as signed AMEP packets. Written before any generator or packet existed. Per case: the result draft-00's rule gives for the same events (our reading of its Section 5.6 rule steps), the result draft-02 gives as Darren Wright described it by email on 31 December 2026, and AMEP's expected reading of the packet ([outcome, invariant, [gap needs], blame] per call).",
+ "1a-revocation-the-bank-never-confirmed": {
+  "draft_00": "within_authority",
+  "draft_02": "undecided",
+  "amep": {"i-1": ["violated", "I6", [], "agent"]}
+ },
+ "1b-control-bank-confirmed-after-the-point-of-no-return": {
+  "draft_00": "within_authority",
+  "draft_02": "within_authority",
+  "amep": {"i-1": ["preserved", null, [], null]}
+ },
+ "2a-revocation-left-out-and-no-log-read": {
+  "draft_00": "within_authority",
+  "draft_02": "within_authority, and the record states that no log was read",
+  "amep": {"i-1": ["unresolved", "I7", ["revocation_status"], null]}
+ },
+ "2b-the-log-shows-the-revocation": {
+  "draft_00": "within_authority",
+  "draft_02": "within_authority, and the record states that no log was read (reading a log is planned for -03)",
+  "amep": {"i-1": ["violated", "I6", [], "agent"]}
+ },
+ "3a-witness-times-three-hours-apart": {
+  "draft_00": "undecided:order_not_established",
+  "draft_02": "outside_authority",
+  "amep": {"i-1": ["violated", "I6", [], "agent"]}
+ },
+ "3b-witness-times-within-their-accuracy": {
+  "draft_00": "undecided:order_not_established",
+  "draft_02": "undecided:order_not_established",
+  "amep": {"i-1": ["unresolved", "I6", ["ordering"], null]}
+ }
+}
