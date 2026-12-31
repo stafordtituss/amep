@@ -456,8 +456,8 @@ describe("profile: EMILIA Protocol", () => {
 
   test("the fixtures are byte-identical to the ones EP's manifest pins", () => {
     const h = f => createHash("sha256").update(readFileSync(join(FIX, f))).digest("hex");
-    assert.equal(h("receipts.v1.json"), "e27b31759c9c901f5cd6e2986758a249175ea14dbc818e401d42fb71280aa83b");
-    assert.equal(h("outcome-binding.v1.json"), "c549c9fc53eab2e716dfb0f20957a84dd80f8cf263f8b3d8a51d86f5f3ed8152");
+    assert.equal(h("receipts.v1.json"), "ca78303aa48d61d919bf1f15dfa1c488931fc8eced3f056f1b8012349bf5f3b4");
+    assert.equal(h("outcome-binding.v1.json"), "9ca55b3529ca258e31d0ad2fb43c83dd4ce4f311596e9747299c737357527769");
   });
 
   test("EP receipts: the clean-room check agrees with EP's expected result on every vector", () => {
@@ -488,6 +488,7 @@ describe("profile: EMILIA Protocol", () => {
       lte_fail_divergent: ["divergent", "violated", "I2"],
       absent_pass: ["in_bounds", "violated", "I2"],   // AMEP's claims are an allowlist; see interop/ep/README.md
       absent_fail_unpredicted_destructive_effect: ["divergent", "violated", "I2"],
+      effects_that_no_prediction_names_do_not_change_the_outcome: ["in_bounds", "violated", "I2"],   // same allowlist choice as absent_pass
       amount_as_number_in_predicate_rejected: ["incomparable", "unresolved", "I7"],
       amount_as_number_in_observation_rejected: ["incomparable", "unresolved", "I7"],
       missing_observed_effect_incomparable: ["incomparable", "unresolved", "I7"],

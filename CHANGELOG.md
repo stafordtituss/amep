@@ -3,6 +3,10 @@
 Specification drafts, conformance-suite versions and package versions are listed together. Package versions follow PEP 440 (Python) and SemVer (npm).
 
 
+## EMILIA Protocol vectors repinned (interop only, unreleased)
+
+Repinned to EMILIA Protocol's conformance vectors after emiliaprotocol/emilia-protocol#1049, which put the EP-MERKLE-v2 branch rule in EP's documents after AMEP's report (#965). The clean-room checker now also refuses a proof of more than 20 steps, a limit EP's CONFORMANCE.md states and the checker had missed. All 22 receipt vectors agree. EP's new vector for an effect no prediction names differs for the same documented reason as `absent_pass`: AMEP's claims are an allowlist.
+
 ## AP2 profile: payments the evidence doesn't order are one packet (G2 of #272, no suite change)
 
 lifst-coder's ap2-evidence column over AMEP's AP2 fixtures (stafordtituss/amep#255) found that `interop/ap2` evaluated one packet per payment in file order: `sdk-budget`'s two payments, 199.00 and 150.00 against a 300.00 budget, signed at the same second, read `preserved` and `violated`, and swapping the two chains swapped the results. Spec 10.7 (suite v0.3.54) says calls the evidence doesn't order are one packet; this applies it to the AP2 profile. Thanks to lifst-coder. Held until the adopters who pin these rows (holistis, nmatt1, zambodotdev, AP2#402) have looked.
