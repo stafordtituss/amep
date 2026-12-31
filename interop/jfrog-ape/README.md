@@ -8,6 +8,22 @@ This folder converts an APE session into an AMEP packet and publishes the AMEP v
 
 The integration is proposed upstream as `integrations/amep/` in the APE repository ([jfrog/agentic-process-evidence#18](https://github.com/jfrog/agentic-process-evidence/pull/18)). The upstream folder holds the docs and standalone examples; its reference gate, generator, fixtures and full use case are in [`release-gate/`](release-gate/). That example has the agent run an allowed `npm run format` that also rewrites a production file. The example below is an earlier, separate one, about an approved push. It keeps the earlier design: the verdict's subject is the commit, and the delegation scope is a context artifact of the APE evidence. After JFrog's review, the upstream integration and `release-gate/` use the session log as the verdict's subject and name the scope in the verdict's `predicate.mandate` instead, outside the APE evidence.
 
+## Drift against APE's published examples
+
+APE's repository carries three AMEP verdicts as in-toto statements, `integrations/amep/Evidence_Predicate/examples/example_{1,2,3}.json` (preserved, violated I2, unresolved I7). JFrog would rather not add CI to their repository, so drift is caught here. [`upstream/2d13bcc/`](upstream/2d13bcc/) holds byte-for-byte copies from upstream commit `2d13bcc`, and `PINNED.json` records the repository, commit, path and sha256 of each file.
+
+[`upstream/check.py`](upstream/check.py) fails when:
+
+- a vendored copy no longer matches its sha256 in `PINNED.json`;
+- a statement's packet, key set or mandate digest names no file in this repository (packet and mandate by sha256 of the bytes, the key set by sha256 of its JCS form, as `verdict_record` computes them). Today they are the `release-gate/fixtures/` files;
+- this repository's Python reference verifier, run on that packet, gives a different outcome, invariant, blame or gaps for the packet verdict or for any call. The message names the example, the call and the field.
+
+`release-gate/check.py` runs it, and CI runs that, so an AMEP change that would change a verdict JFrog published fails AMEP's own CI first, before anyone reads a stale example upstream. The verifier version a statement names is reported, not compared. `--upstream` asks GitHub (`gh api`) whether upstream's files moved from the pin and only reports it; to follow a move, vendor the new files under a new folder and update the pin.
+
+```bash
+python3 -I interop/jfrog-ape/upstream/check.py [--upstream]
+```
+
 ## How the pieces map
 
 | APE | AMEP | Signed by |

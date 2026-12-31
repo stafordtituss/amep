@@ -1,0 +1,95 @@
+{
+ "amep_version": "0.3",
+ "mandates": [
+  {
+   "id": "m-1",
+   "kind": "mandate",
+   "principal": "org:acme",
+   "subject_agent": "agent:payer",
+   "claims": {
+    "actions": [
+     "payments.send"
+    ],
+    "resources": [
+     "payee:supplier"
+    ],
+    "ceiling": "financial",
+    "nbf": 1798704000,
+    "exp": 1798790400,
+    "depth": 0
+   },
+   "revocation": {
+    "status_ref": "https://status.acme.example/grants/m-1"
+   },
+   "proof": {
+    "kid": "acme-principal",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "99048e3489d6042703d5fcce1c5648337723fdd4c482e1a96178a8ffd0afad1437835dd1f1e5114265636a842e87a7f29dedecd3748bb52de4e0aec9e58dea01"
+   }
+  }
+ ],
+ "interpretations": [
+  {
+   "id": "a-1",
+   "kind": "interpretation",
+   "source": "curated",
+   "adapter": "payments",
+   "version": "v1",
+   "proof": {
+    "kid": "agent-gate",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "013566b6d35f960a07102c747854705ec5af748e136d186c0d563390b7100628535ebae8b3828c46a538c8057c07c7c9b12c6a6a12301b480f09914285e7d102"
+   }
+  }
+ ],
+ "invocations": [
+  {
+   "id": "i-1",
+   "kind": "invocation",
+   "authority_ref": "m-1",
+   "interpretation_ref": "a-1",
+   "actor": "agent:payer",
+   "t": 1798740300,
+   "declared": {
+    "action": "payments.send",
+    "resource": "payee:supplier",
+    "effect": "financial"
+   },
+   "proof": {
+    "kid": "agent-gate",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "b7d7476c42a44fc14d3ec87242c22fbbe21bcc09c548c7327abe14e2e4b8e607dfa783536ac068e98e91817921c2822c3915b9a3d611c355faf9749033e2ce05"
+   }
+  }
+ ],
+ "effects": [
+  {
+   "id": "e-1",
+   "kind": "effect",
+   "invocation": "i-1",
+   "invocation_digest": "acecf27df4d9d71b889bcfb543851b918c64ff984ccd16803c9a9ccccc37937c",
+   "observed_by": "service:bank",
+   "assurance": "L3",
+   "executed": {
+    "action": "payments.send",
+    "resource": "payee:supplier",
+    "effect": "financial",
+    "released": [],
+    "t": 1798740302,
+    "value": {
+     "amount": "250.00",
+     "unit": "iso4217:EUR"
+    }
+   },
+   "proof": {
+    "kid": "bank-rp",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "4aa5aa0207341a315aefca0df9dec5842d89276f9ece173dc1ea67b0a30e32b728846005360eac1536f189f46a2cb3c5e57be11ffa2fff3893343a64f85c840e"
+   }
+  }
+ ]
+}

@@ -19,7 +19,7 @@ Processors return signed receipts.
 | Payment receipt `Error` | A `not_executed` call statement by the processor |
 | No receipt, or one bound to another mandate | Nothing: the payment stays `unresolved`, and its reserve is held |
 
-Payments are evaluated as they settle, one packet per payment, with verifier state carried between them. So an earlier payment counts toward the budget, and an unknown one is held.
+Payments are evaluated as they settle, with verifier state carried between packets. So an earlier payment counts toward the budget, and an unknown one is held. *(v0.3.54)* Which payment is earlier comes from the closed mandates' signed times, never from the order of the chains in the file, which nobody signed. Payments signed at the same second are one packet, so a budget crossed only by counting one of them first leaves both `unresolved` (I2), need `ordering`: `sdk-budget` in both SDK families, where the two payments carry one `iat`. Until then the first chain in the file was `preserved` and the second `violated`, and swapping them swapped the results. Asked by lifst-coder (ap2-evidence, stafordtituss/amep#255).
 
 ## Results
 

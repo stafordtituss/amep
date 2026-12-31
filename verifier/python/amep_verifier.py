@@ -206,8 +206,8 @@ BLAME: dict = {}   # vector name -> the party the verdict must blame, written to
 def facts_ok(r, expect) -> bool:
     # v0.3.32 (spec 5.14.1): blame, blame_ref and gaps too, where a vector pins them
     # spec 15.2: `need` on its own passes when one of the verdict's gaps has that need (ref and bounds not compared)
-    # v0.3.58 (spec 5.12.15): reliance too
-    return all(getattr(r, m) == expect[m] for m in ("basis", "with_notice", "blame", "blame_ref", "gaps", "reliance") if m in expect) and \
+    # v0.3.58 (spec 5.12.15): reliance too; v0.3.60 (spec 10.5.2): attempted and also
+    return all(getattr(r, m) == expect[m] for m in ("basis", "with_notice", "blame", "blame_ref", "gaps", "reliance", "attempted", "also") if m in expect) and \
         ("need" not in expect or any(g.get("need") == expect["need"] for g in (r.gaps or [])))
 
 
@@ -4880,6 +4880,22 @@ def vectors():
         facts={"gaps": [{"need": "well_formed_evidence", "ref": "at-1"}]})
     add("attenuation: the cut between the call and its effect", ("violated", "I6"), lambda p, *a: a_case(p, cut_t=10.5),
         facts={"blame": "server"})
+
+    # 35. What a result doesn't show (spec 10.5.2, v0.3.60), from Golamreza Phnoni's LastSignal RA-03 traces: `also`, the other
+    # failing checks of fixed families behind the deciding one. Neither member decides; these pin it.
+    def outside(p, O, eid="e-1", t=11, resource="repo:app/README.md", released=None):
+        e = {**{k: v for k, v in p["effects"][0].items() if k != "proof"}, "id": eid,
+             "executed": {**p["effects"][0]["executed"], "resource": resource, "t": t, **({"released": released} if released else {})}}
+        return O.sign(e)
+    add("also: a receipt outside the grant's resources, and another that releases a secret", ("violated", "I2"), lambda p, I, H, O, X:
+        (p.update(effects=[outside(p, O), outside(p, O, "e-2", 12, "repo:app/src/auth.ts", ["secret->external"])]), v03(p, I, H, O)),
+        facts={"also": [{"invariant": "I5", "part": "release", "ref": "e-2"}]})
+    add("also: a call shaped by an unverified finding, whose receipt is outside the grant's resources", ("violated", "I4"), lambda p, I, H, O, X: (
+        p.update(invocations=[H.sign({**p["invocations"][0], "influenced_by": ["f-1"]})]), p.update(effects=[outside(p, O)]), v03(p, I, H, O)),
+        facts={"also": [{"invariant": "I2", "part": "scope", "ref": "e-1"}]})
+    add("also: a call under a revoked root, whose receipt is outside the grant's resources", ("violated", "I6"), lambda p, I, H, O, X: (
+        p.update(effects=[outside(p, O)]), v03(p, I, H, O), p.update(revocations=[I.sign({"kind": "revocation", "target": "m-1", "t": 5}, v=2)])),
+        facts={"also": [{"invariant": "I2", "part": "scope", "ref": "e-1"}]})
 
     # Mutant witnesses (paper/eval/mutant-witnesses.json): an existing vector with one small change, signed again, that kills
     # a mutant of the core no other vector detects (tools/mutant_witness.py). The expected results there were written

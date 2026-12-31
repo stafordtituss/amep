@@ -11,6 +11,7 @@ openid/ssf-wise-profile#62; it is not in draft 03, and SSF 1.0 section 4.2.3 let
 from __future__ import annotations
 
 import hashlib
+import subprocess
 import json
 import os
 import sys
@@ -24,6 +25,7 @@ from amep_protocol.core import evaluate  # noqa: E402
 WISE = "https://schemas.openid.net/secevent/wise/event-type/"
 PIN = "d1cfc55"                                              # the AMEP commit the verdict records are cited at
 RECORDS = "interop/verdict-record/suite/records.jsonl"
+PINNED = f"records-{PIN}.jsonl"                             # RECORDS at PIN, for this folder's vectors only
 VERIFIER = "https://verifier.example.org/"                   # the AMEP verifier, sending the detection
 AUTHORITY = "https://authority.example.com/"                 # the agent's trust domain authority
 AUDIENCE = "https://rp.partner.example.net/wise"
@@ -36,9 +38,12 @@ INITIATORS = {"admin", "user", "policy", "system"}
 
 
 def record_for(vector_path: str) -> tuple[str, dict]:
-    """The vector's verdict record (draft-wright-verdict-record), as the exact line AMEP published."""
+    """The vector's verdict record (draft-wright-verdict-record), as the exact line AMEP published at PIN.
+
+    evidence_ref cites RECORDS at PIN, so the digest must be over the line in that file at that commit, not over
+    today's records.jsonl, which changes as the suite grows. PINNED holds those lines, copied unchanged from PIN."""
     key = "amep-core-" + os.path.basename(vector_path)[:-5]
-    with open(os.path.join(ROOT, RECORDS), "rb") as f:
+    with open(os.path.join(HERE, PINNED), "rb") as f:
         for line in f:
             rec = json.loads(line)
             if rec["key"] == key:
@@ -133,6 +138,13 @@ def main(argv: list[str]) -> int:
         for e in events:
             out[f"events/{name}--{e['jti'][-1]}.json"] = json.dumps(e, indent=2, sort_keys=True) + "\n"
     if check:
+        try:                                                    # PINNED must be RECORDS at PIN, byte for byte
+            at_pin = subprocess.run(["git", "-C", ROOT, "show", f"{PIN}:{RECORDS}"], capture_output=True, check=True).stdout
+            missing = [l for l in open(os.path.join(HERE, PINNED), "rb").read().splitlines() if l not in at_pin.splitlines()]
+            print(f"{PINNED}: " + (f"{len(missing)} line(s) NOT in {RECORDS} at {PIN}" if missing else f"every line is in {RECORDS} at {PIN}"))
+            bad += bool(missing)
+        except (OSError, subprocess.CalledProcessError):
+            print(f"{PINNED}: not compared with {PIN} (no git history here)")
         have = sorted(f"events/{f}" for f in os.listdir(os.path.join(HERE, "events")))
         stale = have != sorted(out) or any(open(os.path.join(HERE, p)).read() != t for p, t in out.items())
         print("events/ is " + ("NOT " if stale else "") + "what gen.py writes")

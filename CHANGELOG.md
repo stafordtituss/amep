@@ -2,6 +2,32 @@
 
 Specification drafts, conformance-suite versions and package versions are listed together. Package versions follow PEP 440 (Python) and SemVer (npm).
 
+## Drift against APE's published AMEP examples, caught on AMEP's side (unreleased, tooling only)
+
+Carmit Hershman (JFrog) preferred not to add CI to jfrog/agentic-process-evidence and suggested catching drift from AMEP's side instead (jfrog/agentic-process-evidence#18). `interop/jfrog-ape/upstream/2d13bcc/` vendors APE's three AMEP verdict statements byte for byte, pinned in `PINNED.json`, and `interop/jfrog-ape/upstream/check.py` finds each statement's packet, key set and mandate in this repository by digest and re-runs the Python reference verifier on it. `release-gate/check.py` runs it, so an AMEP change that would change a verdict JFrog published fails AMEP's CI. No suite version, vector, outcome or core source changes.
+
+
+## EMILIA Protocol vectors repinned (interop only, unreleased)
+
+Repinned to EMILIA Protocol's conformance vectors after emiliaprotocol/emilia-protocol#1049, which put the EP-MERKLE-v2 branch rule in EP's documents after AMEP's report (#965). The clean-room checker now also refuses a proof of more than 20 steps, a limit EP's CONFORMANCE.md states and the checker had missed. All 22 receipt vectors agree. EP's new vector for an effect no prediction names differs for the same documented reason as `absent_pass`: AMEP's claims are an allowlist.
+
+## What a result doesn't decide: `attempted` and `also` (suite v0.3.60, unreleased)
+
+From mapping Golamreza Phnoni's LastSignal RA-03 red-team traces into AMEP (the cases are synthetic; nothing from the traces is in the repository). A refused, injection-driven exfiltration attempt read `preserved` with no trace of what it tried, and every result showed only its first failing check. Thanks to Golamreza. The expected results were committed first, in `interop/lastsignal-ra03`. Built on suite v0.3.59.
+
+- **Spec 10.5.2 (new), G9 and G10.** In an AMEP 0.3 packet, a refused call's result carries `attempted`: the findings 5.13.3 doesn't charge (the claim checks on the declared body, and I4 influence). Any other result that isn't `preserved` carries `also`: the other failing checks of fixed families, in a spec-defined order (per receipt: I9 guardrail, then the claim checks; then I4 for the call). Entries are `{invariant, part, ref}`. **Neither decides anything**: outcome, invariant, blame and gaps are as without them, so consumers keyed on those are unaffected.
+- **Both packages, the verdict records (10.8), `compare_verifiers` and `permutation_check`** carry and compare the two members; both verifiers produce them byte for byte, and they don't depend on the packet's order. The suite runners compare them where a vector pins them.
+- **G11 (a reply that carries a secret) and G12 (`max_steps`, `max_risk`)** are proposals with expected rows only, in `interop/lastsignal-ra03/PROPOSALS.md`: a reply as a call with lineage and a `redaction` record a redactor with standing signs; `max_risk` is `ceiling`, and `max_steps` would be a `max_calls` claim member.
+- **Suite v0.3.60:** 1123 core vectors (273 positive, 850 must-reject), 3 new (`also--*`). **No existing vector changes outcome, invariant, blame, gap or reason.**
+- **Regenerated:** Appendix B, the site, the browser page, the MCP bundle, and `interop/verdict-record/`.
+
+## AP2 profile: payments the evidence doesn't order are one packet (G2 of #272, no suite change)
+
+lifst-coder's ap2-evidence column over AMEP's AP2 fixtures (stafordtituss/amep#255) found that `interop/ap2` evaluated one packet per payment in file order: `sdk-budget`'s two payments, 199.00 and 150.00 against a 300.00 budget, signed at the same second, read `preserved` and `violated`, and swapping the two chains swapped the results. Spec 10.7 (suite v0.3.54) says calls the evidence doesn't order are one packet; this applies it to the AP2 profile. Thanks to lifst-coder. Held until the adopters who pin these rows (holistis, nmatt1, zambodotdev, AP2#402) have looked.
+
+- **The profile orders packets by the closed mandates' signed times**, and puts payments of one second in one packet. Results are reported in the bundle's order.
+- **Moves four rows:** `sdk-budget` payments 1 and 2 in `interop/ap2/verdicts.json` and `verdicts-checkout.json` (`preserved` and `violated` (I2), agent, to `unresolved` (I2), need `ordering`, for both), and each bundle's verdict (`violated` to `unresolved`). The four verdict files' `note` line says how payments are ordered. No other row of any AP2 file moves.
+- **Check:** `interop/ap2/order_check.mjs` evaluates every multi-payment bundle in every order of its chains, and shows it catches the old one-packet-per-payment split. CI runs it with `verdicts.mjs --check`.
 
 ## Putting things back after a revocation (suite v0.3.59, unreleased)
 

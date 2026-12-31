@@ -45,12 +45,15 @@ Last updated: 6 December 2026.
 | Who | What | Record |
 |---|---|---|
 | Brennan Zambo | An independent verifier, [zambo-amep-verify](https://github.com/zambodotdev/zambo-amep-verify), written from the specification and vectors alone. It agrees on all 228 single-packet core vectors | [#18](https://github.com/stafordtituss/amep/issues/18), [#19](https://github.com/stafordtituss/amep/issues/19) |
+| DarkEdges (Nicholas Irving), an Australian identity and access consultancy | [amep-demo](https://github.com/DarkEdgesAU/amep-demo), "Was the agent still allowed to pay?": a CFO revokes an agent's payment authority at 10:05, and the browser signs each party's records and gives AMEP's verdict. It vendors `@stafordtituss/amep` 0.3.10 unchanged, and says it is an independent demonstration, not endorsed by AMEP | created 30 December 2026 |
+| DarkEdges (Nicholas Irving) | [aauth-response-signer](https://github.com/DarkEdgesAU/aauth-response-signer), a response signer for an AI gateway (an Envoy proxy-wasm module). Its CI runs AMEP's shared AAuth response-signing cases: all 25 cases, 31 of 31 results as expected ([TEST-REPORT.md](https://github.com/DarkEdgesAU/aauth-response-signer/blob/main/TEST-REPORT.md)) | December 2026 |
 
 ## Outside runs of AMEP's suite
 
 | Who | What | Record |
 |---|---|---|
 | Jon Odalen and team, Weaveframe | Ran both reference verifiers against the pinned suite (v0.3.16); both agreed on all 377 core vectors. Their words, quoted with permission | reported 4 December 2026 |
+| Xinghua Zhao (SynomosAI) | "AMEP Node verifier at commit 003a799e6d66a0fc845a9a9e04b22fa6b8238787 agreed with expected outcomes on 1120/1120 vectors (double-run byte-identical, Linux x86_64, Node v24.22.1, 2026-12-31; negative control 1119/1120, exit 1; Python verifier not run), run by Xinghua Zhao (SynomosAI), receipt in the LGD Lab ledger. No adoption by either side is implied. That run was the pinned suite at that commit, not the signed SR packets and not #310." Their words, quoted with permission | [LGD Lab ledger receipt](https://zhaoxinghua09-lgd-lab-ledger.static.hf.space/#2026-12-31-staford-amep-true-run-1120), run 31 December 2026 |
 
 These are runs of AMEP's own verifiers, not independent implementations.
 
