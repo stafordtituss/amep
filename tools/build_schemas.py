@@ -92,7 +92,11 @@ schemas["common"] = {
                                                              "operator": {"description": "Operators whose keys may restore (spec 5.12.16, v0.3.63).", **{"oneOf": [{"type": "string", "minLength": 1}, {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}}]}},
                                                              "competence": {"description": "Whoever undoes must show a reviewer's check of its actor in the configuration that acted, at most max_age seconds old (spec 5.12.16, v0.3.63).",
                                                                             "type": "object", "required": ["max_age"], "additionalProperties": False,
-                                                                            "properties": {"max_age": {"type": "number", "exclusiveMinimum": 0, "maximum": 31536000}}},
+                                                                            "properties": {"max_age": {"type": "number", "exclusiveMinimum": 0, "maximum": 31536000},
+                                                                                           "after_fail": {"description": "What it takes after a failed check: passes in a row, all after the fail, and/or a pass a named party confirms (spec 5.12.16, v0.3.63).",
+                                                                                                          "type": "object", "minProperties": 1, "additionalProperties": False,
+                                                                                                          "properties": {"passes": {"type": "integer", "minimum": 1, "maximum": 256},
+                                                                                                                         "confirmed_by": {"oneOf": [{"type": "string", "minLength": 1}, {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}}]}}}}},
                                                              "review": {"description": "Who must review an undo (keys), and within how many seconds of the end of forward authority (spec 5.12.16, v0.3.63).",
                                                                         "type": "object", "required": ["owner", "within"], "additionalProperties": False,
                                                                         "properties": {"owner": {"oneOf": [{"type": "string", "minLength": 1}, {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}}]},
@@ -403,6 +407,11 @@ schemas["competence"] = obj("competence", "A reviewer's check that an actor, in 
     "expires": {"description": "When the check stops counting, if earlier than the grant's max_age.", "$ref": C + "time"},
     "result": {"description": "How the check came out; the latest check of the acting configuration governs, and a fail refuses the undo (spec 5.12.16, v0.3.63).", "enum": ["pass", "fail"]},
     "proof": ref("proof")}, "competence")
+schemas["competence_confirmation"] = obj("competence_confirmation", "A named party's confirmation of a passing competence check after a fail, where the grant's restore.competence.after_fail asks for one (spec 5.12.16, v0.3.63). Signed by role reviewer.",
+    ["id", "confirms", "t"], {"id": ref("ref"),
+    "confirms": {"description": "The id of the competence record confirmed.", "$ref": C + "ref"},
+    "t": {"description": "When it was confirmed; it counts only for a call after it.", "$ref": C + "time"},
+    "proof": ref("proof")}, "competence_confirmation")
 schemas["restore_review"] = obj("restore_review", "A named review owner's signed review of an undo, under a grant whose restore names the owner (spec 5.12.16, v0.3.63). Signed by role reviewer.",
     ["id", "invocation", "t"], {"id": ref("ref"),
     "invocation": {"description": "The call that undid.", "$ref": C + "ref"},
@@ -470,7 +479,7 @@ schemas["packet"] = obj("packet", "A packet of AMEP objects submitted for evalua
     "approvals": arr("approval"), "revocations": arr("revocation"), "statuses": arr("status"), "findings": arr("finding"),
     "decisions": arr("decision"), "call_statements": arr("call_statement"), "forwardings": arr("forwarding"), "checkpoints": arr("checkpoint"), "inclusions": arr("inclusion"),
     "timestamps": arr("timestamp"), "beacons": arr("beacon"), "witnessings": arr("witnessing"), "bindings": arr("binding"),
-    "closures": arr("closure"), "states": arr("state"), "segments": arr("segment"), "issuance_policies": arr("issuance_policy"), "reviews": arr("review"), "plans": arr("plan"), "competences": arr("competence"), "restore_reviews": arr("restore_review"), "attenuations": arr("attenuation"), "pinned_adapters": {"type": "object", "additionalProperties": {"type": "string"}}})
+    "closures": arr("closure"), "states": arr("state"), "segments": arr("segment"), "issuance_policies": arr("issuance_policy"), "reviews": arr("review"), "plans": arr("plan"), "competences": arr("competence"), "restore_reviews": arr("restore_review"), "competence_confirmations": arr("competence_confirmation"), "attenuations": arr("attenuation"), "pinned_adapters": {"type": "object", "additionalProperties": {"type": "string"}}})
 schemas["keyset"] = {
     "$schema": "https://json-schema.org/draft/2020-12/schema", "$id": BASE + "keyset.json", "title": "keyset",
     "description": "Key set served at /.well-known/amep-keys.json (spec 12.4, 12.5).", "type": "object",

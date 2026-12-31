@@ -426,6 +426,35 @@
          "type": "number",
          "exclusiveMinimum": 0,
          "maximum": 31536000
+        },
+        "after_fail": {
+         "description": "What it takes after a failed check: passes in a row, all after the fail, and/or a pass a named party confirms (spec 5.12.16, v0.3.63).",
+         "type": "object",
+         "minProperties": 1,
+         "additionalProperties": false,
+         "properties": {
+          "passes": {
+           "type": "integer",
+           "minimum": 1,
+           "maximum": 256
+          },
+          "confirmed_by": {
+           "oneOf": [
+            {
+             "type": "string",
+             "minLength": 1
+            },
+            {
+             "type": "array",
+             "minItems": 1,
+             "items": {
+              "type": "string",
+              "minLength": 1
+             }
+            }
+           ]
+          }
+         }
         }
        }
       },

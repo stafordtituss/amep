@@ -61,6 +61,7 @@ SIGNER_ROLES = {
     "plan": {"issuer", "host"},                                                       # spec 5.12.16 (v0.3.59)
     "attenuation": {"issuer"},                                                        # spec 5.12.13 (v0.3.53)
     "competence": {"reviewer"}, "restore_review": {"reviewer"},                       # spec 5.12.16 (v0.3.63)
+    "competence_confirmation": {"reviewer"},                                          # spec 5.12.16 (v0.3.63)
     # spec 5.8.4 (v0.3.13): the actor's own signature over its invocation, from a key with the agent role
     "invocation.actor": {"agent"},
 }
@@ -796,7 +797,16 @@ COMPETENCE_GAPS = {
     "config_mismatch": "the checks shown tested another configuration than the one that acted",
     "competence_boundary": "the check's end is within the clocks' bound of the call",
     "competence_order": "a pass and a fail of the configuration that acted are too close for the clocks to order",
+    "recovery_incomplete": "after the last fail of the configuration that acted, fewer passes than the grant asks for are shown",
+    "recovery_unconfirmed": "no pass after the last fail of the configuration that acted is confirmed by the party the grant names",
 }
+
+
+def _after_fail_ok(v) -> bool:
+    """spec 5.12.16 (v0.3.63): restore.competence.after_fail {passes?, confirmed_by?}, not empty; passes from 1 to 256."""
+    return (isinstance(v, dict) and bool(v) and set(v) <= {"passes", "confirmed_by"}
+            and ("passes" not in v or (unsigned_integer(v["passes"]) and 1 <= v["passes"] <= 256))
+            and ("confirmed_by" not in v or _ids_ok(v["confirmed_by"])))
 MAX_REVERSES = 256   # spec 5.12.16 (v0.3.63) [LN-30]: the most effects one call may put back
 
 
@@ -2860,7 +2870,7 @@ def unsigned_integer(v) -> bool:
 # spec 5.2 (v0.3.40): the packet's record lists; each, where present, is an array of objects
 RECORD_LISTS = ("mandates", "delegations", "intents", "interpretations", "invocations", "effects", "approvals", "revocations",
                 "statuses", "findings", "decisions", "call_statements", "forwardings", "checkpoints", "inclusions", "timestamps",
-                "beacons", "witnessings", "bindings", "closures", "states", "segments", "plans", "attenuations", "competences", "restore_reviews")
+                "beacons", "witnessings", "bindings", "closures", "states", "segments", "plans", "attenuations", "competences", "restore_reviews", "competence_confirmations")
 
 
 def packet_shape_problem(packet: dict):
@@ -2976,9 +2986,11 @@ def claim_shape_error(c: dict):
               # v0.3.63 [LN-31, R4(b)]: the other parties that may restore, by key or operator, as rewrite names them (5.14.1)
               and all(_ids_ok(r[m]) for m in ("by", "operator") if m in r)
               # v0.3.63 [SR-04, SR-05, LN-32]: whoever undoes must show a recent check of the configuration that acted
-              and ("competence" not in r or (isinstance(r["competence"], dict) and set(r["competence"]) == {"max_age"}
+              and ("competence" not in r or (isinstance(r["competence"], dict) and "max_age" in r["competence"] and set(r["competence"]) <= {"max_age", "after_fail"}
                                              and isinstance(r["competence"]["max_age"], (int, float)) and not isinstance(r["competence"]["max_age"], bool)
-                                             and 0 < r["competence"]["max_age"] <= MAX_COMPETENCE_AGE))
+                                             and 0 < r["competence"]["max_age"] <= MAX_COMPETENCE_AGE
+                                             # v0.3.63, Francesco Marinoni Moretto: what it takes after a fail
+                                             and ("after_fail" not in r["competence"] or _after_fail_ok(r["competence"]["after_fail"]))))
               # v0.3.63 [SR-20]: who must review an undo, and within how long of the end of forward authority
               and ("review" not in r or (isinstance(r["review"], dict) and set(r["review"]) == {"owner", "within"} and _ids_ok(r["review"]["owner"])
                                          and win(r["review"]["within"])))
@@ -2988,7 +3000,7 @@ def claim_shape_error(c: dict):
                   isinstance(x, dict) and set(x) == {"resources", "window"} and strs(x["resources"]) and win(x["window"]) for x in r["targets"]))))
         if not ok:
             return (f"restore must be {{actions, resources?, window, targets?, by?, operator?, competence?, review?}}, each window more than 0 and at most {MAX_RESTORE_WINDOW} seconds, "
-                    f"each target {{resources, window}}, by and operator each an id or a non-empty list of them, competence {{max_age}} more than 0 and at most {MAX_COMPETENCE_AGE} seconds, "
+                    f"each target {{resources, window}}, by and operator each an id or a non-empty list of them, competence {{max_age, after_fail?}} with max_age more than 0 and at most {MAX_COMPETENCE_AGE} seconds and after_fail {{passes?, confirmed_by?}} not empty, passes 1 to 256, "
                     "review {owner, within}, owner an id or a non-empty list of them")
     return None
 
@@ -4495,6 +4507,9 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
         a call undo only on a check, signed by a reviewer before the call, of the call's actor in the configuration the call
         names (config_digest), no older than max_age and not past its own expires. None where one counts; else the gap."""
         max_age = min(r["competence"]["max_age"] for r in rs if "competence" in r)
+        afs = [r["competence"]["after_fail"] for r in rs if "competence" in r and "after_fail" in r["competence"]]
+        need_n = max([a.get("passes", 1) for a in afs] or [1])
+        cby = [a["confirmed_by"] for a in afs if "confirmed_by" in a]
         actor, cfg = inv.get("actor"), inv.get("config_digest")
         if not (isinstance(actor, str) and actor):
             return "competence", "actor", "actor_unstated", rid
@@ -4533,10 +4548,30 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
             fc = max(fails, key=lambda x: (ms(to_time(x[0]["t"])), show_id(x[0].get("id"))))[0]
             ft = to_time(fc["t"])
             after = [x for x in cands if ms(to_time(x[0]["t"])) - ms(ft) > ms(pair_skew(x[0], fc))]
+            amb = [x for x in cands if abs(ms(to_time(x[0]["t"])) - ms(ft)) <= ms(pair_skew(x[0], fc))]
             if not after:
-                if any(abs(ms(to_time(x[0]["t"])) - ms(ft)) <= ms(pair_skew(x[0], fc)) for x in cands):
+                if amb:
                     return "competence", "ordering", "competence_order", show_id(fc.get("id"))
                 return "refused", "competence_failed"
+            # Francesco Marinoni Moretto's verification lease: after a fail, the grant may ask for a pass a named party confirms,
+            # and for n passes in a row, all made after the fail (a fail among them is itself the latest fail)
+            if cby:
+                def confirmed(pc):
+                    for cc in packet.get("competence_confirmations", []):
+                        try:
+                            if (isinstance(cc, dict) and cc.get("kind") == "competence_confirmation" and cc.get("confirms") == pc.get("id") and vsig(cc)
+                                    and all(ctx["kid_of"](cc) in as_ids_(x) for x in cby) and ms(to_time(cc["t"])) <= ms(T)):
+                                return True
+                        except (Malformed, KeyError, TypeError, ValueError):
+                            continue
+                    return False
+                after = [x for x in after if confirmed(x[0])]
+                if not after:
+                    return "competence", "confirmation", "recovery_unconfirmed", rid
+            if len(after) < need_n:
+                if amb and len(after) + len(amb) >= need_n:
+                    return "competence", "ordering", "competence_order", show_id(fc.get("id"))
+                return "competence", "competence", "recovery_incomplete", rid
             cands = after
         seen = []
         for c, end in cands:

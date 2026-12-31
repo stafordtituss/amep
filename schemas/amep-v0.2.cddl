@@ -32,6 +32,7 @@ amep-packet = {
   ? plans: [* plan]                            ; spec 5.12.16 (v0.3.59)
   ? competences: [* competence]                ; spec 5.12.16 (v0.3.63)
   ? restore_reviews: [* restore-review]        ; spec 5.12.16 (v0.3.63)
+  ? competence_confirmations: [* competence-confirmation]   ; spec 5.12.16 (v0.3.63)
   ? attenuations: [* attenuation]              ; spec 5.12.13 (v0.3.53)
   ? pinned_adapters: { * tstr => tstr }         ; adapter id => approved version
   * extension-key => any
@@ -81,7 +82,7 @@ claims = {
   ? audiences: [+ tstr .size (1..256)]         ; services the authority may be exercised at (spec 5.3; v0.3.2)
   ? approval_order: "witnessed"                ; v0.3.49: an approval's order shown by a party other than its approver (spec 5.10.5)
   ? epoch_bound: bool                          ; v0.3.57: approvals must say their epoch (spec 5.12.14)
-  ? restore: { actions: [+ tstr], ? resources: [+ tstr], window: restore-window, ? targets: [+ { resources: [+ tstr], window: restore-window }], ? by: rewrite-ids, ? operator: rewrite-ids, ? competence: { max_age: competence-age }, ? review: { owner: rewrite-ids, within: restore-window } }   ; v0.3.59: authority to undo after a revocation (spec 5.12.16); by, operator, competence, review: v0.3.63
+  ? restore: { actions: [+ tstr], ? resources: [+ tstr], window: restore-window, ? targets: [+ { resources: [+ tstr], window: restore-window }], ? by: rewrite-ids, ? operator: rewrite-ids, ? competence: { max_age: competence-age, ? after_fail: { ? passes: 1..256, ? confirmed_by: rewrite-ids } }, ? review: { owner: rewrite-ids, within: restore-window } }   ; v0.3.59: authority to undo after a revocation (spec 5.12.16); by, operator, competence, review: v0.3.63
   * extension-key => any
 }
 
@@ -472,6 +473,14 @@ competence = {                                 ; [reviewer] spec 5.12.16 (v0.3.6
   t: amep-time                                 ; counts only for a call after it
   ? expires: amep-time
   result: "pass" / "fail"                      ; the latest check of the acting configuration governs; a fail refuses the undo
+  ? proof: proof
+  * extension-key => any
+}
+
+competence-confirmation = {                    ; [reviewer] spec 5.12.16 (v0.3.63): a named party confirms a pass after a fail
+  id: ref, kind: "competence_confirmation"
+  confirms: ref                                ; the competence record confirmed
+  t: amep-time
   ? proof: proof
   * extension-key => any
 }

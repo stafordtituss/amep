@@ -23,6 +23,7 @@ export const SIGNER_ROLES = {
   plan: ["issuer", "host"],                                                     // spec 5.12.16 (v0.3.59)
   attenuation: ["issuer"],                                                     // spec 5.12.13 (v0.3.53)
   competence: ["reviewer"], restore_review: ["reviewer"],                      // spec 5.12.16 (v0.3.63)
+  competence_confirmation: ["reviewer"],                                       // spec 5.12.16 (v0.3.63)
   // spec 5.8.4 (v0.3.13): the actor's own signature over its invocation, from a key with the agent role
   "invocation.actor": ["agent"],
 };
@@ -541,7 +542,13 @@ const COMPETENCE_GAPS = {
   config_mismatch: "the checks shown tested another configuration than the one that acted",
   competence_boundary: "the check's end is within the clocks' bound of the call",
   competence_order: "a pass and a fail of the configuration that acted are too close for the clocks to order",
+  recovery_incomplete: "after the last fail of the configuration that acted, fewer passes than the grant asks for are shown",
+  recovery_unconfirmed: "no pass after the last fail of the configuration that acted is confirmed by the party the grant names",
 };
+// spec 5.12.16 (v0.3.63): restore.competence.after_fail {passes?, confirmed_by?}, not empty; passes from 1 to 256
+const afterFailOk = v => isRecord(v) && Object.keys(v).length > 0 && Object.keys(v).every(k => k === "passes" || k === "confirmed_by")
+  && (!("passes" in v) || (Number.isInteger(v.passes) && v.passes >= 1 && v.passes <= 256))
+  && (!("confirmed_by" in v) || idsOk(v.confirmed_by));
 const MAX_REVERSES = 256;   // spec 5.12.16 (v0.3.63) [LN-30]: the most effects one call may put back
 /** spec 5.12.16 (v0.3.63) [LN-30]: what a call's `reverses` names: one effect id, or a non-empty list of distinct ones. null
  *  where it is of another form. */
@@ -761,7 +768,7 @@ export const unsignedInteger = v => typeof v === "number" && Number.isInteger(v)
 // spec 5.2 (v0.3.40): the packet's record lists; each, where present, is an array of objects
 const RECORD_LISTS = ["mandates", "delegations", "intents", "interpretations", "invocations", "effects", "approvals", "revocations",
   "statuses", "findings", "decisions", "call_statements", "forwardings", "checkpoints", "inclusions", "timestamps",
-  "beacons", "witnessings", "bindings", "closures", "states", "segments", "plans", "competences", "restore_reviews"];
+  "beacons", "witnessings", "bindings", "closures", "states", "segments", "plans", "competences", "restore_reviews", "competence_confirmations"];
 const isRecord = v => !!v && typeof v === "object" && !Array.isArray(v);
 // spec 5.2 (v0.3.40): a record list that is not an array of objects, or a pinned_adapters that is not a map of strings, makes
 // the packet malformed. Found by differential fuzzing (tools/diff_fuzz.py): such packets made a verifier raise.
@@ -833,8 +840,10 @@ export function claimShapeError(c) {
       // v0.3.63 [LN-31, R4(b)]: the other parties that may restore, by key or operator, as rewrite names them (5.14.1)
       && ["by", "operator"].every(m => !(m in r) || idsOk(r[m]))
       // v0.3.63 [SR-04, SR-05, LN-32]: whoever undoes must show a recent check of the configuration that acted
-      && (!("competence" in r) || (isRecord(r.competence) && Object.keys(r.competence).length === 1 && "max_age" in r.competence
-        && typeof r.competence.max_age === "number" && Number.isFinite(r.competence.max_age) && r.competence.max_age > 0 && r.competence.max_age <= MAX_COMPETENCE_AGE))
+      && (!("competence" in r) || (isRecord(r.competence) && "max_age" in r.competence && Object.keys(r.competence).every(k => k === "max_age" || k === "after_fail")
+        && typeof r.competence.max_age === "number" && Number.isFinite(r.competence.max_age) && r.competence.max_age > 0 && r.competence.max_age <= MAX_COMPETENCE_AGE
+        // v0.3.63, Francesco Marinoni Moretto: what it takes after a fail
+        && (!("after_fail" in r.competence) || afterFailOk(r.competence.after_fail))))
       // v0.3.63 [SR-20]: who must review an undo, and within how long of the end of forward authority
       && (!("review" in r) || (isRecord(r.review) && Object.keys(r.review).length === 2 && "owner" in r.review && "within" in r.review
         && idsOk(r.review.owner) && win(r.review.within)))
@@ -842,7 +851,7 @@ export function claimShapeError(c) {
       // v0.3.59, Xinghua Zhao: a deadline per target, beside the plan's own
       && (!("targets" in r) || (Array.isArray(r.targets) && r.targets.length > 0 && r.targets.every(x =>
         isRecord(x) && Object.keys(x).length === 2 && "resources" in x && "window" in x && strs(x.resources) && win(x.window))));
-    if (!ok) return `restore must be {actions, resources?, window, targets?, by?, operator?, competence?, review?}, each window more than 0 and at most ${MAX_RESTORE_WINDOW} seconds, each target {resources, window}, by and operator each an id or a non-empty list of them, competence {max_age} more than 0 and at most ${MAX_COMPETENCE_AGE} seconds, review {owner, within}, owner an id or a non-empty list of them`;
+    if (!ok) return `restore must be {actions, resources?, window, targets?, by?, operator?, competence?, review?}, each window more than 0 and at most ${MAX_RESTORE_WINDOW} seconds, each target {resources, window}, by and operator each an id or a non-empty list of them, competence {max_age, after_fail?} with max_age more than 0 and at most ${MAX_COMPETENCE_AGE} seconds and after_fail {passes?, confirmed_by?} not empty, passes 1 to 256, review {owner, within}, owner an id or a non-empty list of them`;
   }
   return null;
 }
@@ -2999,6 +3008,9 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
     };
     const competenceStatus = rs => {
       const maxAge = Math.min(...rs.filter(r => "competence" in r).map(r => r.competence.max_age));
+      const afs = rs.filter(r => "competence" in r && "after_fail" in r.competence).map(r => r.competence.after_fail);
+      const needN = Math.max(1, ...afs.map(a => a.passes ?? 1));
+      const cby = afs.filter(a => "confirmed_by" in a).map(a => a.confirmed_by);
       const actor = inv.actor, cfg = inv.config_digest;
       if (!(typeof actor === "string" && actor)) return ["competence", "actor", "actor_unstated", id];
       if (!(typeof cfg === "string" && DIGEST_FORM.test(cfg))) return ["competence", "config_digest", "config_unstated", id];
@@ -3032,10 +3044,27 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
       if (fails.length) {
         const fc = fails.reduce((m, x) => { const a = ms(toTime(x[0].t)), b = ms(toTime(m[0].t)); return a > b || (a === b && showId(x[0].id) > showId(m[0].id)) ? x : m; })[0];
         const ft = toTime(fc.t);
-        const after = cands.filter(([c]) => ms(toTime(c.t)) - ms(ft) > ms(pairSkew(c, fc)));
+        let after = cands.filter(([c]) => ms(toTime(c.t)) - ms(ft) > ms(pairSkew(c, fc)));
+        const amb = cands.filter(([c]) => Math.abs(ms(toTime(c.t)) - ms(ft)) <= ms(pairSkew(c, fc)));
         if (!after.length) {
-          if (cands.some(([c]) => Math.abs(ms(toTime(c.t)) - ms(ft)) <= ms(pairSkew(c, fc)))) return ["competence", "ordering", "competence_order", showId(fc.id)];
+          if (amb.length) return ["competence", "ordering", "competence_order", showId(fc.id)];
           return ["refused", "competence_failed"];
+        }
+        // Francesco Marinoni Moretto's verification lease: after a fail, the grant may ask for a pass a named party confirms, and
+        // for n passes in a row, all made after the fail (a fail among them is itself the latest fail)
+        if (cby.length) {
+          const confirmed = pc => (Array.isArray(pk.competence_confirmations) ? pk.competence_confirmations : []).some(cc => {
+            try {
+              return isObj(cc) && cc.kind === "competence_confirmation" && cc.confirms === pc.id && verify(cc)
+                && cby.every(x => asIds(x).includes(kidOf(cc))) && ms(toTime(cc.t)) <= ms(T);
+            } catch { return false; }
+          });
+          after = after.filter(([c]) => confirmed(c));
+          if (!after.length) return ["competence", "confirmation", "recovery_unconfirmed", id];
+        }
+        if (after.length < needN) {
+          if (amb.length && after.length + amb.length >= needN) return ["competence", "ordering", "competence_order", showId(fc.id)];
+          return ["competence", "competence", "recovery_incomplete", id];
         }
         cands = after;
       }
