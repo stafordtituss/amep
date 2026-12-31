@@ -1,0 +1,44 @@
+{
+ "acme-principal": {
+  "kid": "acme-principal",
+  "alg": "Ed25519",
+  "x": "bd5011123e35978d8c66d3a9333869040cda634f1a1dcca8ecee80fe83b735cc",
+  "roles": [
+   "issuer"
+  ],
+  "operator": "org:acme",
+  "clock_skew": 2
+ },
+ "agent-gate": {
+  "kid": "agent-gate",
+  "alg": "Ed25519",
+  "x": "b4631bc9e23d82d53175f08f49677aa44bae7b649acdf325b06fb2838fc33bc8",
+  "roles": [
+   "issuer",
+   "host"
+  ],
+  "operator": "org:agentco",
+  "clock_skew": 2
+ },
+ "bank-rp": {
+  "kid": "bank-rp",
+  "alg": "Ed25519",
+  "x": "c60b119ce7c303fdcdb0b58735ea0450a2b8a97175eb6d21691579848bf5f5ae",
+  "roles": [
+   "observer"
+  ],
+  "operator": "bank-co",
+  "clock_skew": 2
+ },
+ "tsa-witness": {
+  "kid": "tsa-witness",
+  "alg": "Ed25519",
+  "x": "f81d4fca3ffdeca5fbcd0b102c8bf1f53a20415c31f610a815133fb5d1a69302",
+  "roles": [
+   "timestamp"
+  ],
+  "operator": "tsa-co",
+  "clock_skew": 2,
+  "accuracy": 1
+ }
+}
