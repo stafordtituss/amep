@@ -22,7 +22,9 @@ const load = p => parseStrict(readFileSync(p === "-" ? 0 : p, "utf8"));   // spe
 // verdict's gaps has that need; the gap's ref and bounds are not compared.
 const meets = (r, expect) => r.outcome === expect.outcome && r.invariant === expect.invariant &&
   ["within_window", "basis", "with_notice", "blame", "blame_ref", "gaps"].every(m => !(m in expect) || canon(r[m] ?? null) === canon(expect[m])) &&
+  (!("ignored" in expect) || ignoredSet(r.ignored) === ignoredSet(expect.ignored)) &&   // spec 15.2: as a set of (ref, cause)
   (!("need" in expect) || (r.gaps ?? []).some(g => g.need === expect.need));
+const ignoredSet = xs => JSON.stringify((xs ?? []).map(i => [i.ref ?? null, i.cause ?? null]).sort());
 const roleList = s => (s || "").split(",").filter(Boolean);
 
 function run(argv) {

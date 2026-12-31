@@ -3,6 +3,7 @@
  "expect": {
   "outcome": "violated",
   "invariant": "I1",
+  "ignored": [],
   "blame": "delegator"
  },
  "packet": {

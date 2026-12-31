@@ -4,6 +4,7 @@
   "outcome": "preserved",
   "invariant": "-",
   "with_notice": true,
+  "ignored": [],
   "basis": [
    "approval_chain:0d5f4993e71727ab61ece9e0595ea4930ef19949f1d096d1784e55654d55189d"
   ]

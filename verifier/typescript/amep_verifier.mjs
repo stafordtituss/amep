@@ -28,6 +28,7 @@ const dir = process.argv[2] || "vectors";
 const keys = JSON.parse(readFileSync(join(dir, "keys.json"), "utf8"));
 let ok = 0, n = 0; const fails = [];
 // from-the-model/ (delegation-continuity): cases from a formal model, each judged against its own `expect`
+const ignoredSet = xs => JSON.stringify((xs ?? []).map(i => [i.ref ?? null, i.cause ?? null]).sort());
 const subs = ["positive", "must-reject", ...(existsSync(join(dir, "from-the-model")) ? ["from-the-model"] : [])];
 for (const sub of subs) for (const f of readdirSync(join(dir, sub)).filter(f => f.endsWith(".json")).sort()) {
   const d = JSON.parse(readFileSync(join(dir, sub, f), "utf8")); const st = d.state ? structuredClone(d.state) : {};
@@ -36,6 +37,7 @@ for (const sub of subs) for (const f of readdirSync(join(dir, sub)).filter(f => 
     (!("within_window" in d.expect) || JSON.stringify(r.within_window ?? null) === JSON.stringify(d.expect.within_window)) &&
     ["basis", "with_notice", "blame"].every(m => !(m in d.expect) || JSON.stringify(r[m] ?? null) === JSON.stringify(d.expect[m])) &&   // spec 5.12.8; blame, spec 15.2 (v0.3.31)
     ["blame_ref", "gaps"].every(m => !(m in d.expect) || canon(r[m] ?? null) === canon(d.expect[m])) &&   // spec 5.14.1 (v0.3.32)
+    (!("ignored" in d.expect) || ignoredSet(r.ignored) === ignoredSet(d.expect.ignored)) &&   // spec 15.2: as a set of (ref, cause)
     (!("need" in d.expect) || (r.gaps ?? []).some(g => g.need === d.expect.need))) ok++;   // spec 15.2: one of the verdict's gaps has that need
   else fails.push(`${sub}/${f}: got ${r.outcome}/${r.invariant} (${r.reason})`);
 }

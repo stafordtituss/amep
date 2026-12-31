@@ -3,6 +3,7 @@
  "expect": {
   "outcome": "violated",
   "invariant": "I8",
+  "ignored": [],
   "basis": [
    "approval_chain:36caee84a57697207ad8f07e1d261389effa3f0c38b14d0c68759b0fd51c4a73"
   ],

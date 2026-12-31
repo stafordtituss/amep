@@ -3,6 +3,12 @@
  "expect": {
   "outcome": "violated",
   "invariant": "I2",
+  "ignored": [
+   {
+    "ref": "ap-1",
+    "cause": "no_standing"
+   }
+  ],
   "blame": "agent"
  },
  "packet": {

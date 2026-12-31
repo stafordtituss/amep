@@ -19,7 +19,8 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 CORE, HOPS = "vectors", os.path.join("interop", "w3c-agent-identity", "delegation-continuity")
 # member -> (suite, wrong value). The vector is the first in the suite whose `expect` pins the member and isn't already that.
 WRONG = {"need": (HOPS, "ordering"), "gaps": (CORE, []), "blame": (CORE, "nobody"), "blame_ref": (CORE, "nothing"),
-         "within_window": (CORE, "wrong"), "basis": (CORE, ["wrong"]), "with_notice": (CORE, "wrong")}
+         "within_window": (CORE, "wrong"), "basis": (CORE, ["wrong"]), "with_notice": (CORE, "wrong"),
+         "ignored": (CORE, [{"ref": "wrong", "cause": "no_standing"}])}   # spec 15.2 (Oleg Frolenko, #249)
 RUNNERS = {
     "verifier/python": [sys.executable, "-I", "verifier/python/amep_verifier.py", "--check"],
     "verifier/typescript": ["node", "verifier/typescript/amep_verifier.mjs"],

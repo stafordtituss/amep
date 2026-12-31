@@ -2,7 +2,8 @@
  "name": "grant continuity: approval names no chain (as every approval before v0.3.47); call under B",
  "expect": {
   "outcome": "preserved",
-  "invariant": "-"
+  "invariant": "-",
+  "ignored": []
  },
  "packet": {
   "amep_version": "0.3",

@@ -206,8 +206,14 @@ BLAME: dict = {}   # vector name -> the party the verdict must blame, written to
 def facts_ok(r, expect) -> bool:
     # v0.3.32 (spec 5.14.1): blame, blame_ref and gaps too, where a vector pins them
     # spec 15.2: `need` on its own passes when one of the verdict's gaps has that need (ref and bounds not compared)
+    # spec 15.2 (Oleg Frolenko, #249): `ignored` too, as a set of (ref, cause), [] meaning nothing was ignored
     return all(getattr(r, m) == expect[m] for m in ("basis", "with_notice", "blame", "blame_ref", "gaps") if m in expect) and \
+        ("ignored" not in expect or ignored_set(r.ignored) == ignored_set(expect["ignored"])) and \
         ("need" not in expect or any(g.get("need") == expect["need"] for g in (r.gaps or [])))
+
+
+def ignored_set(xs) -> list:
+    return sorted((i.get("ref"), i.get("cause")) for i in (xs or []))
 
 
 def vectors():
@@ -4589,7 +4595,7 @@ def vectors():
          ("strict-approval-under-a", "strict-approval-under-b", "explicit-reselection-from-a-to-b", "missing-effect-selection")] + \
         [os.path.join(gc_dir, "shared", "laurent-lemonnier", "must-reject", "not-named-at-all.json")]
     # decided before the rule is reached, or by an approval that names no chain: no approval_chain in the basis
-    gc_unbound = ("gc-02", "gc-13", "gc-16", "gc-24", "gc-28", "gc-29", "not-named-at-all")
+    gc_unbound = ("gc-02", "gc-13", "gc-16", "gc-24", "gc-28", "gc-29", "gc-34", "not-named-at-all")
     # an ordering gap carries its bounds (5.12.2), which follow from the key set
     gc_gaps = {"gc-07": [{"need": "ordering", "ref": "rs-1", "bound": 5, "basis": "declared", "bounds": [
         {"key": "g14-approver-alice-skewed", "operator": "op:alice.example", "bound": 3, "basis": "declared"},
@@ -4603,6 +4609,8 @@ def vectors():
             facts["gaps"] = gc_gaps.get(g["id"], ex["gaps"])
         if "with_notice" in ex:
             facts["with_notice"] = ex["with_notice"]
+        if "ignored" in ex:
+            facts["ignored"] = ex["ignored"]
         if g["id"] not in gc_unbound:
             facts["basis"] = [f"approval_chain:{g['packet']['approvals'][0]['chain_digest']}"]
         if facts:

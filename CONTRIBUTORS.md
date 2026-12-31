@@ -12,6 +12,7 @@ To be added, or to change how you're described, open an issue or a pull request.
 
 ## Reviews and findings that changed the specification
 
+- **Oleg Frolenko** (Sanction Gate): reran the 38 grant-continuity vectors in both packages, built the same chain binding into Sanction Gate, and found that the suite never compared `ignored`, so a vector passing only because an approval was ignored for lack of standing looked like a real pass ([#249](https://github.com/stafordtituss/amep/pull/249); spec 15.2, `gc-34`).
 - **Cliff Singletary** (Cerydora): revocation evaluated at each effect's time, not only at the invocation. The three `singletary-case-*` vectors carry his name (IETF audit list, 19 November 2026; spec 5.12).
 - **Carlos Vendrell Felici** (Zealynx Security): the payments review of quantity limits ([#10](https://github.com/stafordtituss/amep/issues/10)); 12 payment-limit vectors ([#30](https://github.com/stafordtituss/amep/issues/30)); and capped approvals, with their spec text, both verifiers and 17 vectors ([#73](https://github.com/stafordtituss/amep/pull/73)).
 - **Andrii** (Radiolaria): revoked keys accepted by both verifiers, a false `not_executed` from the MCP producer, and the operation-identity gap (OpenID AIIM list, 24 November 2026; [#22](https://github.com/stafordtituss/amep/pull/22), [#24](https://github.com/stafordtituss/amep/pull/24)).

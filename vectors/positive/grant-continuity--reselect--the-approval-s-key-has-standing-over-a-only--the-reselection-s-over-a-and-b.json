@@ -3,6 +3,7 @@
  "expect": {
   "outcome": "preserved",
   "invariant": "-",
+  "ignored": [],
   "basis": [
    "approval_chain:4e561efcb66136df33577196e2955bf0f060d13a3f744255c56c230da288dbe2"
   ]

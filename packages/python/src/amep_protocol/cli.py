@@ -81,7 +81,13 @@ def _meets(r, expect):
     # the verdict's gaps has that need; the gap's ref and bounds are not compared.
     return (r.outcome, r.invariant) == (expect["outcome"], expect["invariant"]) and \
         all(getattr(r, m) == expect[m] for m in ("within_window", "basis", "with_notice", "blame", "blame_ref", "gaps") if m in expect) and \
+        ("ignored" not in expect or _ignored(r.ignored) == _ignored(expect["ignored"])) and \
         ("need" not in expect or any(g.get("need") == expect["need"] for g in (r.gaps or [])))
+
+
+def _ignored(xs):
+    # spec 15.2: `ignored` compares as a set of (ref, cause); [] means nothing was ignored
+    return sorted((i.get("ref"), i.get("cause")) for i in (xs or []))
 
 
 def _suite_folders(d):

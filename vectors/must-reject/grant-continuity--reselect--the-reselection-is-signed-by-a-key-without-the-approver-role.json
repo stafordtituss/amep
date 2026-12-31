@@ -9,6 +9,12 @@
     "ref": "ap-1"
    }
   ],
+  "ignored": [
+   {
+    "ref": "rs-1",
+    "cause": "no_standing"
+   }
+  ],
   "basis": [
    "approval_chain:5eaab9a075e1f43055420f82cbd0fbff6d589d3da9e5b92872701f324e4931c5"
   ]
