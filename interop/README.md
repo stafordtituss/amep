@@ -102,6 +102,7 @@ Import profiles and comparisons with other projects' receipts. Each states what 
 | Verdict records | [verdict-record](verdict-record/) | AMEP verdicts in draft-wright-verdict-record form |
 | Shared Signals WISE | [ssf-wise](ssf-wise/) | AMEP verdicts as WISE events, with four worked examples (suggested by Thomas Darimont) |
 | "Auditable Claims about AI Agents" | [auditable-claims](auditable-claims/) | The paper's evidence states as packets (arXiv:2610.07459) |
+| AI Reality Check / SMI (CSA AARM) | [aarm-continuity](aarm-continuity/) | Kevin Blackburn Jr.'s five sequences as 15 packets, for review before both sides reveal their sealed expectations |
 
 ## Adding a sector
 
