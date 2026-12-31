@@ -30,6 +30,9 @@ amep-packet = {
   ? issuance_policies: [* issuance-policy]     ; spec 5.4.1 (v0.3.51)
   ? reviews: [* review]                        ; spec 5.4.1 (v0.3.51)
   ? plans: [* plan]                            ; spec 5.12.16 (v0.3.59)
+  ? competences: [* competence]                ; spec 5.12.16 (v0.3.63)
+  ? restore_reviews: [* restore-review]        ; spec 5.12.16 (v0.3.63)
+  ? competence_confirmations: [* competence-confirmation]   ; spec 5.12.16 (v0.3.63)
   ? attenuations: [* attenuation]              ; spec 5.12.13 (v0.3.53)
   ? pinned_adapters: { * tstr => tstr }         ; adapter id => approved version
   * extension-key => any
@@ -79,7 +82,7 @@ claims = {
   ? audiences: [+ tstr .size (1..256)]         ; services the authority may be exercised at (spec 5.3; v0.3.2)
   ? approval_order: "witnessed"                ; v0.3.49: an approval's order shown by a party other than its approver (spec 5.10.5)
   ? epoch_bound: bool                          ; v0.3.57: approvals must say their epoch (spec 5.12.14)
-  ? restore: { actions: [+ tstr], ? resources: [+ tstr], window: restore-window, ? targets: [+ { resources: [+ tstr], window: restore-window }] }   ; v0.3.59: authority to undo after a revocation (spec 5.12.16)
+  ? restore: { actions: [+ tstr], ? resources: [+ tstr], window: restore-window, ? targets: [+ { resources: [+ tstr], window: restore-window }], ? by: rewrite-ids, ? operator: rewrite-ids, ? competence: { max_age: competence-age, ? after_fail: { ? passes: 1..256, ? confirmed_by: rewrite-ids } }, ? review: { owner: rewrite-ids, within: restore-window } }   ; v0.3.59: authority to undo after a revocation (spec 5.12.16); by, operator, competence, review: v0.3.63
   * extension-key => any
 }
 
@@ -191,7 +194,7 @@ interpretation = {                             ; [host]
 
 invocation = {                                 ; [host]
   id: ref, kind: "invocation"
-  ? reverses: ref                              ; v0.3.59: the effect this call puts back (spec 5.12.16)
+  ? reverses: ref / [1*256 ref]                ; v0.3.59: the effect this call puts back (spec 5.12.16); v0.3.63: or the effects one undo puts back
   authority_ref: ref
   ? results_received: { + ref => hex-digest }  ; v0.3.34: results acted on, as received (spec 5.14.2)
   ? authority_digest: hex-digest               ; v0.3.22: a citation of the exact grant relied on (spec 12.4.1)
@@ -202,6 +205,7 @@ invocation = {                                 ; [host]
   ? approval_ref: ref
   t: amep-time
   ? actor: tstr                                ; REQUIRED when declared.effect >= write_shared (I10)
+  ? config_digest: state-digest                ; v0.3.63: the configuration the actor acted in (spec 5.12.16)
   declared: declared-effect
   ? mediated: executed-body
   ? influenced_by: [* ref]
@@ -225,8 +229,16 @@ executed-effect = {                            ; [observer]
   ? reverses: ref                              ; v0.3.59: the effect this receipt's effect puts back (spec 5.12.16)
   ? target_state: { ? before: tstr .size (1..1024), ? after: tstr .size (1..1024) }   ; v0.3.59 (spec 5.12.16)
   ? restore_window: restore-window             ; v0.3.59: seconds after this effect it may be reversed (spec 5.12.16)
+  ? restore_to: state-digest                   ; v0.3.63: the restore point, committed at the change (spec 5.12.16)
+  ? restore_by: rewrite-ids                    ; v0.3.63: keys besides the holder's that may undo it, committed at the change
+  ? restore_operator: rewrite-ids              ; v0.3.63: operators whose keys may undo it, committed at the change
+  ? restore_kind: "exact" / "compensate"       ; v0.3.63: compensate leaves compensate_to, not the prior state (LN-20)
+  ? compensate_to: state-digest                ; v0.3.63: the state a compensation leaves
+  ? revert_on_timeout: bool                    ; v0.3.63: the receiver reverts it if nobody confirms (LN-09)
+  ? on_later_change: "forbid" / "preserve"     ; v0.3.63: the restoration contract over another authority's later change (LN-30)
+  ? preserve_to: state-digest                  ; v0.3.63: on a later change, the state an undo that keeps it must leave
   ? retention: { until: amep-time, by: tstr .size (1..1024) }   ; v0.3.34 (spec 10.9)
-  invocation: ref
+  ? invocation: ref                            ; v0.3.63: absent only on a receiver's own revert, which names reverses (spec 5.12.16)
   observed_by: tstr
   assurance: assurance
   executed: executed-body
@@ -351,7 +363,8 @@ revocation-status = {                          ; [issuer]
   ? state: "active" / "suspended" / "revoked"  ; v0.3.57: the grant's state (spec 5.12.14)
   ? epoch: uint                                ; v0.3.57: the grant's epoch, never decreasing per signer
   ? since: amep-time                           ; v0.3.57: when the state or epoch began; required on a suspension
-  ? reason: tstr                               ; v0.3.59: compromise withholds the grant's restore (spec 5.12.16)
+  ? status_visibility: [+ ("revocation" / "suspension")]   ; v0.3.63: the kinds of change the source reports; absent: both (spec 5.12.16)
+  ? reason: tstr                               ; v0.3.59: compromise refuses the holder's restore (spec 5.12.16); v0.3.63: malfunction too
   ? restore: false                             ; v0.3.59: withholds the grant's restore (spec 5.12.16)
   ? signer: tstr, ? proofs: [+ proof]          ; v0.3.23: signed by a group as a body (spec 12.5.2), instead of proof
   ? proof: proof
@@ -446,8 +459,38 @@ plan = {                                       ; [issuer, host] spec 5.12.16 (v0
   authority_ref: ref
   members: [+ ref]
   ? edges: [* [ref, ref]]                      ; [a, b]: b depends on a, so b is reversed first
-  ? window: number
+  ? window: restore-window
+  ? separable: bool                            ; v0.3.63: each member of one undo judged alone (LN-30)
+  ? t: amep-time                               ; v0.3.63: when the plan was made; required with compensate
+  ? compensate: { + ref => state-digest }      ; v0.3.63: compensations approved in advance (LN-20)
   ? proof: proof
+}
+
+competence = {                                 ; [reviewer] spec 5.12.16 (v0.3.63): an actor in one configuration checked fit to undo
+  id: ref, kind: "competence"
+  actor: tstr .size (1..1024)
+  config_digest: state-digest                  ; the configuration the check tested
+  t: amep-time                                 ; counts only for a call after it
+  ? expires: amep-time
+  result: "pass" / "fail"                      ; the latest check of the acting configuration governs; a fail refuses the undo
+  ? proof: proof
+  * extension-key => any
+}
+
+competence-confirmation = {                    ; [reviewer] spec 5.12.16 (v0.3.63): a named party confirms a pass after a fail
+  id: ref, kind: "competence_confirmation"
+  confirms: ref                                ; the competence record confirmed
+  t: amep-time
+  ? proof: proof
+  * extension-key => any
+}
+
+restore-review = {                             ; [reviewer] spec 5.12.16 (v0.3.63): a named owner's review of an undo
+  id: ref, kind: "restore_review"
+  invocation: ref                              ; the call that undid
+  t: amep-time                                 ; counts only by the deadline
+  ? proof: proof
+  * extension-key => any
 }
 
 review = {                                     ; [reviewer] spec 5.4.1 (v0.3.51): a review of a mandate's parameters under a policy
@@ -583,3 +626,5 @@ key-entry = {
 }
 
 restore-window = (number .gt 0) .and (number .le 86400)   ; v0.3.59: seconds, more than 0 and at most one day (spec 5.12.16)
+competence-age = (number .gt 0) .and (number .le 31536000)   ; v0.3.63: seconds, more than 0 and at most a year (spec 5.12.16)
+state-digest = tstr .regexp "[a-z0-9-]{1,32}:[0-9a-f]{32,128}"   ; v0.3.63: <algorithm>:<hex> (spec 5.12.16)

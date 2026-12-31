@@ -159,6 +159,24 @@
     "$ref": "plan.json"
    }
   },
+  "competences": {
+   "type": "array",
+   "items": {
+    "$ref": "competence.json"
+   }
+  },
+  "restore_reviews": {
+   "type": "array",
+   "items": {
+    "$ref": "restore_review.json"
+   }
+  },
+  "competence_confirmations": {
+   "type": "array",
+   "items": {
+    "$ref": "competence_confirmation.json"
+   }
+  },
   "attenuations": {
    "type": "array",
    "items": {

@@ -40,6 +40,8 @@ def _result(r) -> dict:
         out["reliance"] = dict(r.reliance)
     if r.review_required:   # spec 5.12.16 (v0.3.59)
         out["review_required"] = True
+    if r.recovery:   # spec 5.12.16 (v0.3.63)
+        out["recovery"] = {k: list(v) for k, v in r.recovery.items()}
     return out
 
 

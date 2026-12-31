@@ -14,7 +14,16 @@ SDIR = os.path.join(ROOT, "schemas", "v0.2")
 SCHEMAS = {f: json.load(open(os.path.join(SDIR, f), encoding="utf-8")) for f in os.listdir(SDIR) if f.endswith(".json")}
 # Vectors that are deliberately not schema-valid (they test the verifier's handling of malformed input).
 EXPECTED_INVALID = {"must-reject/restore--a-window-over-the-one-day-ceiling--malformed.json",
+                    "must-reject/restore--a-competence-term-whose-max-age-is-zero--malformed.json",   # v0.3.63
+                    "must-reject/restore--a-review-term-that-names-no-owner--malformed---sr-20.json",   # v0.3.63
+                    "must-reject/restore--a-competence-record-that-states-no-result--malformed---francesco-marinoni-moretto.json",   # v0.3.63
+                    "must-reject/restore--an-after-fail-term-that-asks-for-zero-passes--malformed---francesco-marinoni-moretto.json",   # v0.3.63
                     "must-reject/malformed-timestamp.json",
+                    # v0.3.63 (spec 5.12.16): a restore.by that names no key, an on_later_change outside its two values, a restore point that isn't a digest (a reverses list
+                    # naming one effect twice is schema-valid: neither schema language checks that its ids are distinct)
+                    "must-reject/restore--a-restore-by-that-names-no-key--malformed.json",
+                    "must-reject/restore--a-receipt-whose-on-later-change-is-neither-forbid-nor-preserve--malformed---ln-30.json",
+                    "must-reject/restore--a-committed-restore-point-that-isn-t-a-digest--malformed---r5.json",
                     # v0.3.59 (spec 5.12.16): a restore with no actions
                     "must-reject/restore--a-restore-member-with-no-actions--malformed.json",
                     # v0.3.57 (spec 5.12.14): an approval whose epoch is negative (a mutation guard)
@@ -199,6 +208,9 @@ def validate(v, s, doc, path="$"):
             errs.append(f"{path}: too few items")
         if "maxItems" in s and len(v) > s["maxItems"]:
             errs.append(f"{path}: too many items")
+        # v0.3.63: uniqueItems, which the schemas used (plan members) before this validator checked it
+        if s.get("uniqueItems") and len({json.dumps(x, sort_keys=True) for x in v}) != len(v):
+            errs.append(f"{path}: items not unique")
         if "items" in s:
             for i, x in enumerate(v):
                 errs += validate(x, s["items"], doc, f"{path}[{i}]")

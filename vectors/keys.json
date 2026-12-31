@@ -1581,6 +1581,44 @@
    "quorum": 2.0
   }
  },
+ "restorer-suspect": {
+  "kid": "restorer-suspect",
+  "alg": "Ed25519",
+  "x": "7993a34cd44695bc0a98209d96bd54356d90be6b615d3b4ae7c7dd79f06e3684",
+  "roles": [
+   "host"
+  ],
+  "operator": "op:netops-2.example",
+  "suspect_from": 18
+ },
+ "assessor-1": {
+  "kid": "assessor-1",
+  "alg": "Ed25519",
+  "x": "52ea31f053b8ca0e70ff30d5314066c470517707bbc5f3adfbc293319ea6eb43",
+  "roles": [
+   "reviewer"
+  ],
+  "operator": "op:agent-platform.example"
+ },
+ "assessor-2": {
+  "kid": "assessor-2",
+  "alg": "Ed25519",
+  "x": "9716608d49dea96c9e2aab7ab41d3e82ba507093faa62ae396d106dbe00bf57e",
+  "roles": [
+   "reviewer"
+  ],
+  "operator": "op:independent-audit.example",
+  "clock_skew": 2
+ },
+ "safety-officer-1": {
+  "kid": "safety-officer-1",
+  "alg": "Ed25519",
+  "x": "280693199481a90cd71f26289b65f48417ccc3acdb30dd2338e8ea588c291276",
+  "roles": [
+   "reviewer"
+  ],
+  "operator": "op:agent-platform.example"
+ },
  "a-issuer-acme": {
   "kid": "a-issuer-acme",
   "alg": "Ed25519",

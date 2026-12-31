@@ -4793,6 +4793,362 @@ def vectors():
                "restore: a new change, not a rollback, after the revocation", "restore: the revocation withholds restore, and the agent rolls back",
                "restore: the rollback reverses an effect of its own, done after the revocation", "restore: a grant without restore, and the agent rolls back (as before)"):
         BLAME[n_] = "agent"
+    # v0.3.63: three follow-ups from the W3C public-agent-identity thread on Venkata Ramanaiah Chintha's use case (v0.2, R4).
+    # LN-31 (Francesco Marinoni Moretto, with Xinghua Zhao, Jiahui Miao and Muntaser Syed): a holder suspended or revoked
+    # because its own check failed keeps no eligibility to undo, but the right survives for a party the grant names in
+    # restore.by or restore.operator [R4(b)]. LN-30 (Xinghua Zhao and Muntaser Syed): one undo of several changes, atomic
+    # unless its plan says separable. Expected results written before the first run.
+    H3 = Signer("restorer-suspect", ["host"])   # a party restore.by names, whose own key is under suspicion from 18
+    keys[H3.kid] = {**H3.public(), "operator": "op:netops-2.example", "suspect_from": 18}
+    def by_party(p, I, H, O, signer, undo=("i-2",), actor="agent:change-2"):
+        """The grant names its holder (agent:change-1); the reversals in `undo` are signed by `signer` for `actor`."""
+        p["delegations"] = [I.sign({**p["delegations"][0], "delegate": "agent:change-1"}, v=2)]
+        invs = [(signer if i["id"] in undo else H).sign({**i, "actor": actor if i["id"] in undo else "agent:change-1"}, v=2) for i in p["invocations"]]
+        dig = {i["id"]: digest(i) for i in invs}
+        p["invocations"] = invs
+        p["effects"] = [O.sign({**e, **({"invocation_digest": dig[e["invocation"]]} if "invocation_digest" in e else {})}, v=2) for e in p["effects"]]
+    def party(name, expect, signer=H2, facts=None, extra=None, **kw):
+        def m(p, I, H, O, X):
+            plan_case(p, I, H, O, **kw)
+            by_party(p, I, H, O, signer)
+            if extra:
+                extra(p, I, H, O)
+        add(name, expect, m, facts=facts)
+    BY = {"by": "host-2"}
+    comp("restore refused: the holder suspended because its own check failed (malfunction) rolls back [LN-31]", ("violated", "I6"), True,
+         ended="suspension", reason="malfunction")
+    comp("restore refused: the grant revoked for a malfunction, and the holder rolls back [LN-31]", ("violated", "I6"), True, reason="malfunction")
+    party("restore: after a malfunction suspension, a party restore.by names puts back the holder's change [LN-31, R4(b)]", ("preserved", "-"),
+          ended="suspension", reason="malfunction", restore_extra=BY)
+    party("restore: after a revocation for compromise, a party whose operator restore.operator names puts back the change [R4(b)]", ("preserved", "-"),
+          reason="compromise", restore_extra={"operator": "op:agent-platform.example"})
+    party("restore: a party restore.by names, whose own key is suspect before its reversal: its call doesn't count [LN-31]", ("unresolved", "I7"),
+          signer=H3, ended="suspension", reason="malfunction", restore_extra={"by": "restorer-suspect"}, facts={"need": "signature"})
+    party("restore: a party the grant doesn't name in restore.by rolls back after the malfunction suspension [R4(b)]", ("violated", "I2"),
+          ended="suspension", reason="malfunction")
+    party("restore: a party restore.by names rolls back while the grant is still in force [R4(b)]", ("violated", "I2"),
+          ended=None, restore_extra=BY)
+    party("restore refused: a party restore.by names rolls back after a suspension that withholds restore [R4(b)]", ("violated", "I6"),
+          ended="suspension", end_extra={"restore": False}, restore_extra=BY)
+    # v0.3.63 [R4(b)], Ivan Moreno (ARIA) with Xinghua Zhao's framing (status_visibility), W3C public-agent-identity, 31 Dec: a
+    # party restore.by names restores on its own credential, so whether that credential was suspended matters. A status source
+    # that reports revocation only can't show it wasn't: suspension is reversible and not listed. A status of the party's key
+    # whose status_visibility leaves out suspension leaves "not suspended" not established; a proven suspension or revocation
+    # at the call refuses the party's restore, whatever the grant says. Expected results written before the first run.
+    def cred(state="active", since=0, vis=None):
+        def f(p, I, H, O):
+            p["statuses"] = p.get("statuses", []) + [I.sign({"id": "st-9", "kind": "status", "target": "host-2", "as_of": 19, "state": state, "epoch": 1,
+                                                            "since": since, **({"status_visibility": vis} if vis is not None else {})}, v=2)]
+        return f
+    party("restore: a party restore.by names, whose credential's status source reports revocation only: not suspended isn't established [R4(b)] (Ivan Moreno)",
+          ("unresolved", "I6"), ended="suspension", reason="malfunction", restore_extra=BY, extra=cred(vis=["revocation"]),
+          facts={"gaps": [{"need": "suspension_status", "ref": "host-2", "cause": "status_visibility"}]})
+    party("restore: a party restore.by names, whose credential's status source reports suspension too, and shows it active [R4(b)] (Ivan Moreno)",
+          ("preserved", "-"), ended="suspension", reason="malfunction", restore_extra=BY, extra=cred(vis=["revocation", "suspension"]))
+    party("restore refused: a party restore.by names, whose own credential is suspended at the call [R4(b)] (Ivan Moreno)", ("violated", "I6"),
+          ended="suspension", reason="malfunction", restore_extra=BY, extra=cred(state="suspended", since=18, vis=["revocation", "suspension"]))
+    party("restore refused: a party restore.by names, whose own credential was revoked before the call, whatever the grant says [R4(b)] (Ivan Moreno)",
+          ("violated", "I6"), ended="suspension", reason="malfunction", restore_extra=BY, extra=cred(state="revoked", since=18, vis=["revocation"]))
+    for n_ in ("restore refused: a party restore.by names, whose own credential is suspended at the call [R4(b)] (Ivan Moreno)",
+               "restore refused: a party restore.by names, whose own credential was revoked before the call, whatever the grant says [R4(b)] (Ivan Moreno)"):
+        BLAME[n_] = "agent"
+    def lifted(p, I, H, O):
+        p["statuses"].append(I.sign({"id": "st-2", "kind": "status", "target": "m-1", "as_of": 18, "state": "active", "epoch": 2, "since": 18}, v=2))
+    add("restore: the malfunction suspension lifted by a later active status, and then the holder rolls back [LN-31]", ("preserved", "-"),
+        lambda p, I, H, O, X: (plan_case(p, I, H, O, ended="suspension", reason="malfunction"), lifted(p, I, H, O)))
+    add("restore: a restore.by that names no key (malformed)", ("unresolved", "I7"), lambda p, I, H, O, X:
+        plan_case(p, I, H, O, restore_extra={"by": []}), facts={"gaps": [{"need": "well_formed_evidence", "ref": "m-1"}]})
+    for n_ in ("restore: a party the grant doesn't name in restore.by rolls back after the malfunction suspension [R4(b)]",
+               "restore: a party restore.by names rolls back while the grant is still in force [R4(b)]",
+               "restore refused: a party restore.by names rolls back after a suspension that withholds restore [R4(b)]"):
+        BLAME[n_] = "agent"
+    # v0.3.63 [R5], Venkata Ramanaiah Chintha's R5: the change's own receipt records the restore point and who may undo it, at
+    # the time of the change. Expected results written before the first run.
+    def commit(**m):
+        def f(p, I, H, O):
+            p["effects"] = [O.sign({**rs2(e), **m}, v=2) if e["id"] == "e-1" else e for e in p["effects"]]
+        return f
+    add("restore: the change's receipt commits its restore point, and the reversal puts the target back there [R5]", ("preserved", "-"),
+        lambda p, I, H, O, X: (plan_case(p, I, H, O, states={"e-2": {"before": D1, "after": D0}}), commit(restore_to=D0)(p, I, H, O)))
+    add("restore refused: the reversal leaves the target off the restore point its change's receipt committed [R5]", ("violated", "I6"),
+        lambda p, I, H, O, X: (plan_case(p, I, H, O, states={"e-2": {"before": D1, "after": D1}}), commit(restore_to=D0)(p, I, H, O)))
+    add("restore: the committed restore point decides over the change's recorded before-state [R5]", ("preserved", "-"),
+        lambda p, I, H, O, X: (plan_case(p, I, H, O, states={"e-1": {"before": D0, "after": D1}, "e-2": {"before": D1, "after": D1}}),
+                               commit(restore_to=D1)(p, I, H, O)))
+    add("restore: a committed restore point that isn't a digest (malformed) [R5]", ("unresolved", "I7"),
+        lambda p, I, H, O, X: (plan_case(p, I, H, O), commit(restore_to="config v41")(p, I, H, O)),
+        facts={"gaps": [{"need": "well_formed_evidence", "ref": "e-1"}]})
+    party("restore refused: a party the grant names in restore.by, but the change's receipt doesn't, puts it back [R5, R4(b)]", ("violated", "I6"),
+          ended="suspension", reason="malfunction", restore_extra=BY, extra=commit(restore_by="host-9"))
+    party("restore: the change's receipt names the party among its restorers, and it puts the change back [R5, R4(b)]", ("preserved", "-"),
+          ended="suspension", reason="malfunction", restore_extra=BY, extra=commit(restore_by=["host-9", "host-2"]))
+    for n_ in ("restore refused: the reversal leaves the target off the restore point its change's receipt committed [R5]",
+               "restore refused: a party the grant names in restore.by, but the change's receipt doesn't, puts it back [R5, R4(b)]"):
+        BLAME[n_] = "agent"
+    # v0.3.63 [LN-20], Venkata Ramanaiah Chintha: an undo that compensates instead of restoring the exact prior state, declared
+    # on the change's receipt and approved in its plan before the end. Expected results written before the first run.
+    DC = "sha256:" + "5c" * 32   # the state the compensation leaves
+    COMP = {"restore_kind": "compensate", "compensate_to": DC}
+    def compensation(plan=None, receipt=COMP, after=DC):
+        def m(p, I, H, O, X):
+            plan_case(p, I, H, O, plan=plan, states={"e-1": {"before": D0, "after": D1}, "e-2": {"before": D1, "after": after}})
+            commit(**receipt)(p, I, H, O)
+        return m
+    add("restore: a compensation declared on the change's receipt and approved in its plan before the end [LN-20]", ("preserved", "-"),
+        compensation(plan={"members": ["e-1"], "compensate": {"e-1": DC}, "t": 5}))
+    add("restore refused: a compensation the change's receipt declares, which no plan approved, reads as an exact restore [LN-20]", ("violated", "I6"),
+        compensation())
+    add("restore refused: a compensation approved only in a plan dated after the revocation [LN-20]", ("violated", "I6"),
+        compensation(plan={"members": ["e-1"], "compensate": {"e-1": DC}, "t": 16}))
+    add("restore: a change's receipt that says compensate and commits no compensate_to (malformed) [LN-20]", ("unresolved", "I7"),
+        compensation(receipt={"restore_kind": "compensate"}), facts={"gaps": [{"need": "well_formed_evidence", "ref": "e-1"}]})
+    for n_ in ("restore refused: a compensation the change's receipt declares, which no plan approved, reads as an exact restore [LN-20]",
+               "restore refused: a compensation approved only in a plan dated after the revocation [LN-20]"):
+        BLAME[n_] = "agent"
+    # v0.3.63 [LN-09], Venkata Ramanaiah Chintha (R4 option a): a confirmed commit nobody confirmed, rolled back by the receiver
+    # itself (RFC 6241, 8.4; RFC 6470 confirmed-commit "timeout"). e-1's receipt sets restore_window 30 (from 11, so to 41); e-r
+    # is the receiver's own revert, with no invocation. Expected results written before the first run.
+    O2_ = Signer("observer-2", ["observer"])
+    def receiver_case(p, I, H, O, at_=41, signer=None, terms=None):
+        plan_case(p, I, H, O, undo=(), ended=None, change_window={"e-1": 30})
+        if terms:
+            p["effects"] = [O.sign({**rs2(e), **terms}, v=2) if e["id"] == "e-1" else e for e in p["effects"]]
+        e1 = p["effects"][0]
+        p["effects"].append((signer or O).sign({"id": "e-r", "kind": "effect", "reverses": "e-1", "observed_by": e1["observed_by"], "assurance": "L1",
+                                                 "executed": {**e1["executed"], "t": at_}}, v=2))
+    add("restore: the receiver rolls back an unconfirmed change on its own at the end of its window (confirmed-commit timeout) [LN-09]",
+        ("preserved", "-"), lambda p, I, H, O, X: receiver_case(p, I, H, O))
+    add("restore: the receiver rolls back before the change's window ends, with no terms for it [LN-09]", ("unresolved", "I11"),
+        lambda p, I, H, O, X: receiver_case(p, I, H, O, at_=30), facts={"gaps": [{"need": "invocation", "ref": "-"}]})
+    add("restore: a receipt committed revert_on_timeout, and the receiver rolls back before the window ends [LN-09]", ("preserved", "-"),
+        lambda p, I, H, O, X: receiver_case(p, I, H, O, at_=30, terms={"revert_on_timeout": True}))
+    add("restore: another receiver's key rolls back the change at the end of its window [LN-09]", ("unresolved", "I11"),
+        lambda p, I, H, O, X: receiver_case(p, I, H, O, signer=O2_), facts={"gaps": [{"need": "invocation", "ref": "-"}]})
+    # v0.3.63 [LN-30], Muntaser Syed (Florida Tech, 30 Dec): the readings of an undo after another authority's change differ
+    # only by the restoration contract, so the change's receipt commits it (on_later_change), and under preserve the later
+    # change's own receipt commits the state that keeps it (preserve_to); Xinghua Zhao's NOT EVALUABLE reading where it doesn't.
+    # The other grant changes auth.ts at 17 (e-9 at 18). Expected results written before the first run.
+    DP = "sha256:" + "9d" * 32   # the state with e-1 undone and e-9 kept
+    def patch(eid, **m):
+        def f(p, I, H, O):
+            p["effects"] = [O.sign({**rs2(e), **m}, v=2) if e["id"] == eid else e for e in p["effects"]]
+        return f
+    def contract(on=None, preserve_to=None, after=DP, unbound=()):
+        def m(p, I, H, O, X):
+            plan_case(p, I, H, O, other=(17, "repo:app/src/auth.ts"), unbound=unbound,
+                      states={"e-1": {"before": D0, "after": D1}, "e-2": {"before": D1, "after": after}})
+            if on:
+                patch("e-1", on_later_change=on)(p, I, H, O)
+            if preserve_to:
+                patch("e-9", preserve_to=preserve_to)(p, I, H, O)
+        return m
+    add("restore refused: the change's receipt forbids undoing over a later change, and another grant changed the target [LN-30]",
+        ("violated", "I6"), contract(on="forbid"))
+    add("restore: the change's receipt lets the undo keep a later change, and the target ends in the state that change's receipt committed [LN-30]",
+        ("preserved", "-"), contract(on="preserve", preserve_to=DP))
+    add("restore: the undo may keep a later change, but that change's receipt commits no state to keep it in [LN-30]", ("unresolved", "I6"),
+        contract(on="preserve"), facts={"gaps": [{"need": "state_digest", "ref": "e-9"}]})
+    add("restore refused: the undo may keep a later change, and the target ends elsewhere than that change's committed state [LN-30]",
+        ("violated", "I6"), contract(on="preserve", preserve_to=DP, after=D0))
+    add("restore: a later change to the target whose receipt isn't bound to its call [LN-30]", ("unresolved", "I6"),
+        contract(unbound=("e-9",)), facts={"gaps": [{"need": "verified_change", "ref": "e-9"}]})
+    add("restore: a receipt whose on_later_change is neither forbid nor preserve (malformed) [LN-30]", ("unresolved", "I7"),
+        contract(on="ignore"), facts={"gaps": [{"need": "well_formed_evidence", "ref": "e-1"}]})
+    for n_ in ("restore refused: the change's receipt forbids undoing over a later change, and another grant changed the target [LN-30]",
+               "restore refused: the undo may keep a later change, and the target ends elsewhere than that change's committed state [LN-30]"):
+        BLAME[n_] = "agent"
+    # LN-30: i-2 at 20 puts back e-1, e-6 and e-7 (auth.ts, session.ts, db.ts, changed at 11, 12 and 13) in one call, declaring
+    # the three targets in its scope; each receipt names the one effect it put back. parts: (effect put back, receipt id, time).
+    THREE = (("i-1", 10, "repo:app/src/auth.ts"), ("i-6", 11, "repo:app/src/session.ts"), ("i-7", 12, "repo:app/src/db.ts"))
+    def multi_case(p, I, H, O, members=("e-1", "e-6", "e-7"), parts=(("e-1", "e-2", 21), ("e-6", "e-3", 22), ("e-7", "e-4", 23)), forward=THREE,
+                   reverses=None, scope=None, states=None, **kw):
+        plan_case(p, I, H, O, forward=forward, undo=(), states=states, **kw)
+        where = {e["id"]: e["executed"]["resource"] for e in p["effects"]}
+        base_i = rs2(p["invocations"][0])
+        base_e = {k: v for k, v in rs2(p["effects"][0]).items() if k not in ("target_state", "restore_window", "reverses")}
+        dom = {k: v for k, v in base_i["declared"].items() if k in ("action", "effect")}
+        inv = H.sign({**base_i, "id": "i-2", "t": 20, "reverses": list(members) if reverses is None else reverses,
+                      "declared": {**dom, "resource": where[members[0]],
+                                   "scope": {"actions": [dom["action"]], "resources": scope or sorted({where[m] for m in members})}}}, v=2)
+        p["invocations"].append(inv)
+        for m, eid, t in parts:
+            p["effects"].append(O.sign({**base_e, "id": eid, "invocation": "i-2", "invocation_digest": digest(inv), "reverses": m,
+                                        "executed": {**base_e["executed"], "resource": where[m], "t": t},
+                                        **({"target_state": states[eid]} if states and eid in states else {})}, v=2))
+    def multi(name, expect, refuse=False, facts=None, **kw):
+        add(name, expect, lambda p, I, H, O, X: multi_case(p, I, H, O, **kw), facts=facts)
+        if refuse:
+            BLAME[name] = "agent"
+    # a preserved verdict is the packet's first result (spec 10.5), so i-2's basis, restore:<id> for each member within and
+    # restore_refused:<id>:<cause> for a separable member refused, is pinned in interop/restore-after-revocation instead
+    SEP = {"members": ["e-1", "e-6", "e-7"], "separable": True}
+    multi("restore: one undo puts back three changes, each within [LN-30]", ("preserved", "-"))
+    multi("restore refused: one undo of three changes, and another grant moved one target since (atomic) [LN-30]", ("violated", "I6"), True,
+          other=(17, "repo:app/src/db.ts"))
+    multi("restore: one undo of three changes a separable plan covers, the moved target refused and not applied [LN-30]", ("preserved", "-"),
+          other=(17, "repo:app/src/db.ts"), plan=SEP, parts=(("e-1", "e-2", 21), ("e-6", "e-3", 22)))
+    multi("restore refused: a separable undo applies its refused member anyway [LN-30]", ("violated", "I6"),
+          other=(17, "repo:app/src/db.ts"), plan=SEP)
+    multi("restore: one undo of three changes, and one member's state after isn't recorded (atomic, not established) [LN-30]", ("unresolved", "I6"),
+          states={"e-7": {"before": D0, "after": D1}}, facts={"gaps": [{"need": "state_digest", "ref": "e-4"}]})
+    # Muntaser Syed: authority evidence, not evidence of completed recovery. i-2's result carries recovery {established,
+    # not_established}; with e-7's receipt missing, the authority verdict is the same and e-7 is not_established
+    multi("restore: one undo of three changes within authority, and no receipt shows the third put back [LN-30]", ("preserved", "-"),
+          parts=(("e-1", "e-2", 21), ("e-6", "e-3", 22)))
+    multi("restore: an undo that names a list of one effect reads as naming it alone [LN-30]", ("preserved", "-"),
+          members=("e-1",), parts=(("e-1", "e-2", 21),))
+    multi("restore: a reverses list that names one effect twice (malformed) [LN-30]", ("unresolved", "I7"),
+          reverses=["e-1", "e-1"], facts={"gaps": [{"need": "well_formed_evidence", "ref": "i-2"}]})
+    multi("restore refused: one undo of three changes, and a receipt puts back an effect the call doesn't name [LN-30]", ("violated", "I6"),
+          members=("e-1", "e-6"), parts=(("e-1", "e-2", 21), ("e-6", "e-3", 22), ("e-7", "e-4", 23)), scope=["repo:app/src/*"])
+    # v0.3.63, competence to undo (opt-in, restore.competence {max_age}). SR-04 and SR-05 from Xinghua Zhao's pre-committed
+    # readings, LN-32 from Francesco Marinoni Moretto (#310: the check tested the configuration before a model change, and the
+    # changed one undid), and Muntaser Syed's matched controls (W3C public-agent-identity, 31 Dec): which end blocks the undo,
+    # the grant's or the competence's, is named, and fresh competence never stands in for a new grant. A competence record
+    # (packet member competences) is signed by a key with role reviewer, names the actor and the configuration it tested
+    # (config_digest), and counts only if made before the call; the call names the configuration that acted. Expected
+    # results written before the first run.
+    CX, CY = "sha256:" + "c1" * 32, "sha256:" + "c2" * 32
+    REV = Signer("assessor-1", ["reviewer"])
+    keys[REV.kid] = {**REV.public(), "operator": "op:agent-platform.example"}
+    REVX = Signer("assessor-2", ["reviewer"])   # another operator's assessor, whose clock may be 2 s off
+    keys[REVX.kid] = {**REVX.public(), "operator": "op:independent-audit.example", "clock_skew": 2}
+    def competent(checks=(), acting=CX, signer=None, actor="agent:change-1"):
+        """checks: (id, t, config tested, expires or None[, result, signer]); acting: the config_digest i-2 names; actor: the actor it
+        names (None: none). result defaults to pass; "-" leaves it out."""
+        def f(p, I, H, O):
+            extra = {**({"config_digest": acting} if acting is not None else {}), **({"actor": actor} if actor is not None else {})}
+            invs = [H.sign({**rs2(i), **extra}, v=2) if i["id"] == "i-2" else i for i in p["invocations"]]
+            dig = {i["id"]: digest(i) for i in invs}
+            p["invocations"] = invs
+            p["effects"] = [O.sign({**rs2(e), "invocation_digest": dig["i-2"]}, v=2) if e.get("invocation") == "i-2" and "invocation_digest" in e
+                            else e for e in p["effects"]]
+            if checks:
+                p["competences"] = [((ck[5] if len(ck) > 5 else None) or signer or REV).sign(
+                    {"id": ck[0], "kind": "competence", "actor": "agent:change-1", "config_digest": ck[2], "t": ck[1],
+                     **({"expires": ck[3]} if ck[3] is not None else {}),
+                     **({} if (ck[4] if len(ck) > 4 else "pass") == "-" else {"result": ck[4] if len(ck) > 4 else "pass"})}, v=2) for ck in checks]
+        return f
+    def compet(name, expect, checks=(), acting=CX, signer=None, max_age=100, facts=None, actor="agent:change-1", after_fail=None, confirms=(), **kw):
+        """after_fail: restore.competence.after_fail; confirms: (id, t, confirmed check id, signer) competence_confirmations."""
+        def m(p, I, H, O, X):
+            plan_case(p, I, H, O, restore_extra={"competence": {"max_age": max_age, **({"after_fail": after_fail} if after_fail is not None else {})}}, **kw)
+            competent(checks, acting, signer, actor)(p, I, H, O)
+            if confirms:
+                p["competence_confirmations"] = [sg.sign({"id": cid, "kind": "competence_confirmation", "confirms": c, "t": t}, v=2) for cid, t, c, sg in confirms]
+        add(name, expect, m, facts=facts)
+    def cgap(need, cause, ref="i-2"):
+        return {"need": need, "ref": ref, "cause": cause}
+    compet("restore: the grant requires a competence check, and one of the acting configuration came before the undo [SR-04]", ("preserved", "-"),
+           checks=(("cp-1", 5, CX, None),))
+    compet("restore: the grant requires a competence check, and none is shown [SR-04]", ("unresolved", "I6"),
+           facts={"gaps": [cgap("competence", "competence_missing")]})
+    compet("restore: the only competence check is older than the grant's max_age allows [SR-05]", ("unresolved", "I6"),
+           checks=(("cp-1", 5, CX, None),), max_age=10, facts={"gaps": [cgap("fresh_competence", "competence_stale")]})
+    compet("restore: the competence check's own expiry passed before the undo [SR-05]", ("unresolved", "I6"),
+           checks=(("cp-1", 5, CX, 18),), facts={"gaps": [cgap("fresh_competence", "competence_stale")]})
+    compet("restore: suspended with no reason, the check tested the configuration before a model change, and the changed one undoes [LN-32]",
+           ("unresolved", "I6"), ended="suspension", checks=(("cp-1", 5, CX, None),), acting=CY,
+           facts={"gaps": [cgap("competence_for_acting_config", "config_mismatch")]})
+    compet("restore: the undo names no configuration, under a grant that requires competence [LN-32]", ("unresolved", "I6"),
+           checks=(("cp-1", 5, CX, None),), acting=None, facts={"gaps": [cgap("config_digest", "config_unstated")]})
+    compet("restore: the undo names no actor, so no competence check can be matched to it [SR-04]", ("unresolved", "I6"),
+           checks=(("cp-1", 5, CX, None),), actor=None, facts={"gaps": [cgap("actor", "actor_unstated")]})
+    compet("restore: an expired check renewed by a fresh one of the acting configuration before the undo, with no new grant (Muntaser Syed)",
+           ("preserved", "-"), checks=(("cp-1", 2, CX, None), ("cp-2", 12, CX, None)), max_age=10)
+    compet("restore: competence checked only after the undo can't count for it (Muntaser Syed)", ("unresolved", "I6"),
+           checks=(("cp-1", 25, CX, None),), facts={"gaps": [cgap("competence", "competence_missing")]})
+    compet("restore: a competence record signed by the acting host itself doesn't count [SR-04]", ("unresolved", "I6"),
+           checks=(("cp-1", 5, CX, None),), signer=H, facts={"gaps": [cgap("competence", "competence_missing")]})
+    compet("restore: asked for after the window with competence current: the grant is the blocker, and fresh competence is no new grant (Muntaser Syed)",
+           ("unresolved", "I6"), undo=(("i-2", 80, "e-1"),), undo_receipt=False, checks=(("cp-1", 70, CX, None),),
+           facts={"gaps": [cgap("approval", "grant_ended", "m-1")]})
+    compet("restore: asked for after the window with the competence check stale too: both blockers named (Muntaser Syed)", ("unresolved", "I6"),
+           undo=(("i-2", 80, "e-1"),), undo_receipt=False, checks=(("cp-1", 5, CX, None),), max_age=10,
+           facts={"gaps": [cgap("approval", "grant_ended", "m-1"), cgap("fresh_competence", "competence_stale")]})
+    compet("restore: the competence check ends within the clocks' bound of the undo (Muntaser Syed)", ("unresolved", "I6"),
+           checks=(("cp-1", 10, CX, None),), max_age=10, signer=REVX, facts={"gaps": [cgap("ordering", "competence_boundary", "cp-1")]})
+    # Francesco Marinoni Moretto (#310, comment 8259964526): a competence record needs a result. The check that governs is the
+    # latest of the acting configuration made before the call; a fail refuses the undo (competence_failed), a later pass
+    # restores it, a fail of another configuration says nothing about this one, and a pass and a fail the clocks can't order
+    # leave it open. Expected results written before the first run.
+    compet("restore refused: a check of the acting configuration passes, then a later one of the same configuration fails, before the undo (Francesco Marinoni Moretto)",
+           ("violated", "I6"), checks=(("cp-1", 2, CX, None, "pass"), ("cp-2", 8, CX, None, "fail")))
+    BLAME["restore refused: a check of the acting configuration passes, then a later one of the same configuration fails, before the undo (Francesco Marinoni Moretto)"] = "agent"
+    compet("restore: a check of the acting configuration fails, then a later one passes, before the undo (Francesco Marinoni Moretto)", ("preserved", "-"),
+           checks=(("cp-1", 2, CX, None, "fail"), ("cp-2", 8, CX, None, "pass")))
+    compet("restore: a failed check of another configuration says nothing about the one that acted (Francesco Marinoni Moretto)", ("preserved", "-"),
+           checks=(("cp-1", 5, CX, None, "pass"), ("cp-2", 8, CY, None, "fail")))
+    compet("restore: a pass and a fail of the acting configuration too close for the clocks to order (Francesco Marinoni Moretto)", ("unresolved", "I6"),
+           checks=(("cp-1", 8, CX, None, "pass"), ("cp-2", 9, CX, None, "fail", REVX)),
+           facts={"gaps": [cgap("ordering", "competence_order", "cp-2")]})
+    compet("restore: a competence record that states no result (malformed) (Francesco Marinoni Moretto)", ("unresolved", "I7"),
+           checks=(("cp-1", 5, CX, None, "-"),), facts={"gaps": [{"need": "well_formed_evidence", "ref": "cp-1"}]})
+    # Francesco Marinoni Moretto (#310, comment 8261689332), from his verification-lease draft: after a fail, the operator says
+    # in advance what it takes, n passes in a row all made after the fail, or a pass confirmed by a named party. Opt-in as
+    # restore.competence.after_fail {passes, confirmed_by}; without it, one pass after the fail (the rule above). Expected
+    # results written before the first run.
+    CONF = Signer("safety-officer-1", ["reviewer"])
+    keys[CONF.kid] = {**CONF.public(), "operator": "op:agent-platform.example"}
+    compet("restore: after a fail, the grant asks for two passes in a row, and only one came (Francesco Marinoni Moretto)", ("unresolved", "I6"),
+           after_fail={"passes": 2}, checks=(("cp-1", 2, CX, None, "fail"), ("cp-2", 8, CX, None, "pass")),
+           facts={"gaps": [cgap("competence", "recovery_incomplete")]})
+    compet("restore: after a fail, the grant asks for two passes in a row, and two came (Francesco Marinoni Moretto)", ("preserved", "-"),
+           after_fail={"passes": 2}, checks=(("cp-1", 2, CX, None, "fail"), ("cp-2", 8, CX, None, "pass"), ("cp-3", 12, CX, None, "pass")))
+    compet("restore: a pass before the fail doesn't count toward the passes the grant asks for after it (Francesco Marinoni Moretto)", ("unresolved", "I6"),
+           after_fail={"passes": 2}, checks=(("cp-0", 1, CX, None, "pass"), ("cp-1", 2, CX, None, "fail"), ("cp-2", 8, CX, None, "pass")),
+           facts={"gaps": [cgap("competence", "recovery_incomplete")]})
+    compet("restore: after a fail, the grant asks for a pass confirmed by a named party, and none confirms it (Francesco Marinoni Moretto)", ("unresolved", "I6"),
+           after_fail={"confirmed_by": "safety-officer-1"}, checks=(("cp-1", 2, CX, None, "fail"), ("cp-2", 8, CX, None, "pass")),
+           facts={"gaps": [cgap("confirmation", "recovery_unconfirmed")]})
+    compet("restore: after a fail, the named party confirms the later pass (Francesco Marinoni Moretto)", ("preserved", "-"),
+           after_fail={"confirmed_by": "safety-officer-1"}, checks=(("cp-1", 2, CX, None, "fail"), ("cp-2", 8, CX, None, "pass")),
+           confirms=(("cc-1", 10, "cp-2", CONF),))
+    compet("restore: after a fail, someone other than the named party confirms the later pass (Francesco Marinoni Moretto)", ("unresolved", "I6"),
+           after_fail={"confirmed_by": "safety-officer-1"}, checks=(("cp-1", 2, CX, None, "fail"), ("cp-2", 8, CX, None, "pass")),
+           confirms=(("cc-1", 10, "cp-2", REVX),), facts={"gaps": [cgap("confirmation", "recovery_unconfirmed")]})
+    compet("restore: an after_fail term that asks for zero passes (malformed) (Francesco Marinoni Moretto)", ("unresolved", "I7"),
+           after_fail={"passes": 0}, checks=(("cp-1", 5, CX, None),), facts={"gaps": [{"need": "well_formed_evidence", "ref": "m-1"}]})
+    compet("restore: a competence term whose max_age is zero (malformed)", ("unresolved", "I7"), checks=(("cp-1", 5, CX, None),), max_age=0,
+           facts={"gaps": [{"need": "well_formed_evidence", "ref": "m-1"}]})
+    # v0.3.63 [SR-20], Xinghua Zhao's reading, with Muntaser Syed: a review flag with no owner and no deadline isn't a condition.
+    # restore.review {owner, within} names who must review an undo and by when (the end of forward authority plus within). The
+    # undo counts only with a restore_review of the call signed by the owner by the deadline; a review by anyone else doesn't
+    # count, and a deadline passed with no review never becomes an allow. Expected results written before the first run.
+    def reviewed(revs=()):
+        """revs: (id, t, signer) restore_reviews of i-2."""
+        def f(p, I, H, O):
+            if revs:
+                p["restore_reviews"] = [sg.sign({"id": rid_, "kind": "restore_review", "invocation": "i-2", "t": t}, v=2) for rid_, t, sg in revs]
+        return f
+    def rev_case(name, expect, revs=(), review=None, facts=None):
+        add(name, expect, lambda p, I, H, O, X: (plan_case(p, I, H, O, ended="suspension",
+                                                           restore_extra={"review": review or {"owner": "assessor-1", "within": 30}}),
+                                                 reviewed(revs)(p, I, H, O)), facts=facts)
+    rev_case("restore: after a suspension, the review owner the grant names reviews the undo by its deadline [SR-20]", ("preserved", "-"),
+             revs=(("rr-1", 30, REV),))
+    rev_case("restore: after a suspension, the named review owner hasn't reviewed the undo yet [SR-20]", ("unresolved", "I6"),
+             facts={"gaps": [{"need": "review", "ref": "i-2", "cause": "review_pending"}]})
+    rev_case("restore: the named owner reviews the undo only after its deadline [SR-20] (Muntaser Syed)", ("unresolved", "I6"),
+             revs=(("rr-1", 50, REV),), facts={"gaps": [{"need": "review", "ref": "i-2", "cause": "review_overdue"}]})
+    rev_case("restore: a review of the undo by someone other than the named owner doesn't count [SR-20]", ("unresolved", "I6"),
+             revs=(("rr-1", 30, REVX),), facts={"gaps": [{"need": "review", "ref": "i-2", "cause": "review_pending"}]})
+    rev_case("restore: past the review deadline with no review by the owner, and a later review by someone else: never an allow [SR-20] (Muntaser Syed)",
+             ("unresolved", "I6"), revs=(("rr-1", 50, REVX),), facts={"gaps": [{"need": "review", "ref": "i-2", "cause": "review_overdue"}]})
+    rev_case("restore: a review term that names no owner (malformed) [SR-20]", ("unresolved", "I7"), review={"owner": [], "within": 30},
+             facts={"gaps": [{"need": "well_formed_evidence", "ref": "m-1"}]})
+    LINK = {"members": ["e-1", "e-6"], "edges": [["e-1", "e-6"]]}
+    two_ends_ = (("i-1", 10, "device:edge-1/if-7"), ("i-6", 11, "device:edge-2/if-3"))
+    multi("restore plan: both ends of a link put back by one call, the dependent end's receipt first [LN-29, LN-30]", ("preserved", "-"),
+          domain=NET, forward=two_ends_, plan=LINK, members=("e-6", "e-1"), parts=(("e-6", "e-3", 21), ("e-1", "e-2", 22)))
+    multi("restore plan: both ends of a link put back by one call, the first end's receipt before the end that depends on it [LN-29, LN-30]",
+          ("violated", "I6"), domain=NET, forward=two_ends_, plan=LINK, members=("e-6", "e-1"), parts=(("e-1", "e-2", 21), ("e-6", "e-3", 22)))
+    # refused at a receipt: the executing party applied what the call's own check would have refused, so the receipt is the first
+    # record to depart from authority (spec 5.12 rule 1, 10.5.1)
+    for n_ in ("restore refused: a separable undo applies its refused member anyway [LN-30]",
+               "restore refused: one undo of three changes, and a receipt puts back an effect the call doesn't name [LN-30]",
+               "restore plan: both ends of a link put back by one call, the first end's receipt before the end that depends on it [LN-29, LN-30]"):
+        BLAME[n_] = "server"
     # 35. Narrowing a live grant without reissuing it (spec 5.12.13, v0.3.53, Appendix E.15). From Jon Odalen (Weaveframe):
     # an issuer signs a limit into a grant, a controller later cuts it by email, the grant isn't reissued, and a call inside
     # the old limit still reads preserved. An attenuation is a signed partial revocation: the hop's claims are met with
