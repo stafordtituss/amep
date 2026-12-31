@@ -27,6 +27,8 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey 
 
 from amep_protocol.core import approval_digest, canon, digest, canonical_packet, evaluate, evaluate_text, signing_input, verdict  # noqa: E402
 
+record_digest = digest   # a name vectors() doesn't shadow
+
 # ---------------- signing ----------------
 class Signer:
     def __init__(self, kid: str, roles=()):
@@ -826,6 +828,40 @@ def vectors():
         named(p, 15, 11, OBT))
     add("one named operator, no skew declared: ordered as given", ("preserved", "-"), lambda p, I, H, O, X:
         named(p, 12, 11, OAN))
+    # The call dated after its own effect (spec 5.9.5, v0.3.65). Found on AMEP's own JobCheck run
+    # (Ansinger/agent-field-lab-examples#19, Peter Ansinger): our invocations were signed at 16:30 UTC for jobs opened at
+    # 16:01, and every check read them as if the call came first. The host and the observer are of different named
+    # operators that declare no skew, so the bound is the default, 5 seconds each.
+    HNA = Signer("host-operator-a", ["host"])
+    keys[HNA.kid] = {**HNA.public(), "operator": "op:host-a.example"}
+    def inv_after(p, I, inv_t, eff_t, bind=None):
+        p["amep_version"] = "0.3"
+        p.update(mandates=[I.sign(p["mandates"][0], v=2)], delegations=[I.sign(p["delegations"][0], v=2)],
+                 interpretations=[HNA.sign(p["interpretations"][0], v=2)])
+        inv = HNA.sign({**p["invocations"][0], "t": inv_t}, v=2)
+        eff = {**p["effects"][0], "executed": {**p["effects"][0]["executed"], "t": eff_t}}
+        if bind == "own":
+            eff["invocation_digest"] = record_digest(inv)
+        elif bind == "other":
+            eff["invocation_digest"] = record_digest(HNA.sign({**p["invocations"][0], "t": eff_t - 1}, v=2))
+        p.update(invocations=[inv], effects=[OBN.sign(eff, v=2)])
+    add("the call dated after its own effect, by more than the clocks' bound", ("unresolved", "I7"), lambda p, I, H, O, X:
+        inv_after(p, I, 41, 11), facts={"gaps": [{"need": "invocation_before_effect", "ref": "i-1", "cause": "invocation_after_effect"}]})
+    add("the call dated after its own effect, within the clocks' bound", ("unresolved", "I7"), lambda p, I, H, O, X:
+        inv_after(p, I, 15, 11), facts={"need": "ordering"})
+    add("the call dated before its own effect, on different operators' clocks", ("preserved", "-"), lambda p, I, H, O, X:
+        inv_after(p, I, 10, 11))
+    add("the call dated after its own effect, with a receipt that carries the call's digest", ("preserved", "-"), lambda p, I, H, O, X:
+        inv_after(p, I, 41, 11, bind="own"))
+    add("the call dated after its own effect, with a receipt that carries another call's digest", ("unresolved", "I7"), lambda p, I, H, O, X:
+        inv_after(p, I, 41, 11, bind="other"), facts={"need": "receipt_binding"})
+    add("the call dated after its own effect, on one operator's clocks", ("unresolved", "I7"), lambda p, I, H, O, X: (
+        p.update(amep_version="0.3"),
+        p.update(mandates=[I.sign(p["mandates"][0], v=2)], delegations=[I.sign(p["delegations"][0], v=2)],
+                 interpretations=[H.sign(p["interpretations"][0], v=2)], invocations=[H.sign({**p["invocations"][0], "t": 12}, v=2)],
+                 effects=[O.sign(p["effects"][0], v=2)])), facts={"need": "invocation_before_effect"})
+    add("the call dated after its own effect, in an unversioned packet", ("preserved", "-"), lambda p, I, H, O, X:
+        p.update(invocations=[H.sign({**p["invocations"][0], "t": 12})]))
     # The default bound's provenance, and the cap on what rests on it (spec 5.12.2, v0.3.20), stafordtituss/amep#116, from
     # Jon Odalen (OWASP/Agentic-Evidence#21) and Brennan Zambo: an effect ordered before a revocation only by the default
     # is unresolved while a skew the keys could still declare (up to 3600 seconds each) would reverse the order.
@@ -3222,7 +3258,9 @@ def vectors():
         if flag:   # only the host says the principal confirmed it
             x2["principal_confirmed"] = True
         i2 = g_inv("i-2", 20, *SEND, "external_send", **x2)
-        g_packet(p, [i1, i2], [g_eff("e-1", "i-1", 11, *FETCH, "read", side, **body), g_eff("e-2", "i-2", 21, *SEND, "external_send")],
+        # v0.3.65 (spec 5.9.5): the fetch's receipt is never dated before the fetch itself, so moving the fetch (t1) can't make
+        # its own call a record made after the fact
+        g_packet(p, [i1, i2], [g_eff("e-1", "i-1", max(11, t1 + 1), *FETCH, "read", side, **body), g_eff("e-2", "i-2", 21, *SEND, "external_send")],
                  g_mandate(influence={"required": True}) if required else None)
         if confirm:
             p["approvals"] = [GAL.sign({"id": "ap-c", "kind": "approval", "effect_digest": approval_digest(sb), "presence": "webauthn",
