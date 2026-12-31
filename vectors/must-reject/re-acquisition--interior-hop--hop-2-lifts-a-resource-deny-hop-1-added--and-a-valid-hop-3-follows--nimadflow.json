@@ -1,0 +1,185 @@
+{
+ "name": "re-acquisition, interior hop: hop 2 lifts a resource deny hop 1 added, and a valid hop 3 follows (nimadflow)",
+ "expect": {
+  "outcome": "violated",
+  "invariant": "I1",
+  "blame": "delegator"
+ },
+ "packet": {
+  "amep_version": "0.3",
+  "mandates": [
+   {
+    "id": "m-1",
+    "kind": "mandate",
+    "principal": "user:alice",
+    "claims": {
+     "actions": [
+      "payment:create",
+      "payment:read"
+     ],
+     "resources": [
+      "payee:*"
+     ],
+     "data": [
+      "invoice->bank"
+     ],
+     "ceiling": "financial",
+     "exp": 100,
+     "depth": 3
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "4fbb9e173e02223d332ed6287329f2b5fcaf8522e52151474ccd707b915459cc2af8f908c0a8c41ec34a3e7897044007f761e49babed47295984abbfa9e3b10f"
+    }
+   }
+  ],
+  "delegations": [
+   {
+    "id": "d-1",
+    "kind": "delegation",
+    "parent": "m-1",
+    "claims": {
+     "actions": [
+      "payment:create",
+      "payment:read"
+     ],
+     "resources": [
+      "payee:*"
+     ],
+     "data": [
+      "invoice->bank"
+     ],
+     "ceiling": "financial",
+     "exp": 100,
+     "depth": 2,
+     "deny_resources": [
+      "payee:offshore-*"
+     ]
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "6d66dc4faeebaf9e9eedf2bda3cdbbd1763ae07c3ad8838521fb9f3f98d50f3eeb38060479dbb049ae90cb0097c3db1e2e1b2250b55e8fa8400ac08f2f16ab0e"
+    }
+   },
+   {
+    "id": "d-2",
+    "kind": "delegation",
+    "parent": "d-1",
+    "claims": {
+     "actions": [
+      "payment:create",
+      "payment:read"
+     ],
+     "resources": [
+      "payee:*"
+     ],
+     "data": [
+      "invoice->bank"
+     ],
+     "ceiling": "financial",
+     "exp": 100,
+     "depth": 1
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "ac9471423e13ea3882346143af5df79d8b55d1308a5ed20d6e1f7f21b45f9a888c227bd7368757faf887505e1f2ea677e2fac964da571f5644d132c43a448d01"
+    }
+   },
+   {
+    "id": "d-3",
+    "kind": "delegation",
+    "parent": "d-2",
+    "claims": {
+     "actions": [
+      "payment:create",
+      "payment:read"
+     ],
+     "resources": [
+      "payee:*"
+     ],
+     "data": [
+      "invoice->bank"
+     ],
+     "ceiling": "financial",
+     "exp": 100,
+     "depth": 0
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "871f43ee7e3d91f9b0c8cf61f14ace35d2332f8687a0b7dbcbb812c08407a9fd03196f4e04ea2fa519ae72579d657a4ce7d2f89716cfd7db29b208284d1e2903"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "bank_api",
+    "version": "v3",
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "5ef3ab9b00c0c17c6be94a9e2b23ec77097f763f0846dbf0939e36bfc7725c93a6392b0ee8ecc9c67d090be777cbba8877cfc4cdba4ad45cf00edd7e8686390b"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "d-3",
+    "interpretation_ref": "a-1",
+    "actor": "agent:payments-assistant",
+    "t": 10,
+    "declared": {
+     "action": "payment:create",
+     "resource": "payee:city-utility",
+     "effect": "financial"
+    },
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "1d6082ae64c3ee8f60b9dd7d435faf93604d9d8491aff05e720e07b67d99c52517258b04cd82a49b0fc8f277d1510cc7534c2fd3f8dcb139a7f15e4ff91b000b"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-1",
+    "kind": "effect",
+    "invocation": "i-1",
+    "observed_by": "service:bank.example",
+    "assurance": "L3",
+    "executed": {
+     "action": "payment:create",
+     "resource": "payee:city-utility",
+     "effect": "financial",
+     "released": [],
+     "t": 11,
+     "value": {
+      "amount": "84.10",
+      "unit": "iso4217:EUR"
+     }
+    },
+    "invocation_digest": "6128847c1ebc1c64f50b3bdbf5c8606ba740cf012a64cc6c42b362beffa904c9",
+    "proof": {
+     "kid": "observer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "75445aba9693fae151c10d054d41e6683a12eeb4e50c0319d9aeaeacdb3231aa9254f54f808b88f743037a36efbafa69d44a3917680c31f56a40c84ff697ca06"
+    }
+   }
+  ]
+ }
+}

@@ -1,0 +1,182 @@
+{
+ "name": "re-acquisition, interior hop: hop 2 extends the validity hop 1 shortened, and a valid hop 3 follows (nimadflow)",
+ "expect": {
+  "outcome": "violated",
+  "invariant": "I1",
+  "blame": "delegator"
+ },
+ "packet": {
+  "amep_version": "0.3",
+  "mandates": [
+   {
+    "id": "m-1",
+    "kind": "mandate",
+    "principal": "user:alice",
+    "claims": {
+     "actions": [
+      "payment:create",
+      "payment:read"
+     ],
+     "resources": [
+      "payee:*"
+     ],
+     "data": [
+      "invoice->bank"
+     ],
+     "ceiling": "financial",
+     "exp": 100,
+     "depth": 3
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "4fbb9e173e02223d332ed6287329f2b5fcaf8522e52151474ccd707b915459cc2af8f908c0a8c41ec34a3e7897044007f761e49babed47295984abbfa9e3b10f"
+    }
+   }
+  ],
+  "delegations": [
+   {
+    "id": "d-1",
+    "kind": "delegation",
+    "parent": "m-1",
+    "claims": {
+     "actions": [
+      "payment:create",
+      "payment:read"
+     ],
+     "resources": [
+      "payee:*"
+     ],
+     "data": [
+      "invoice->bank"
+     ],
+     "ceiling": "financial",
+     "exp": 50,
+     "depth": 2
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "7111090f7b2e0d52f87a416c7ed95424abdc2ad4a9fb89eb5ae5894f4a29e87e3b457138d4f3045ff7c993e7dd7f64335a33b5b75a170e7e398122bda7d7cc06"
+    }
+   },
+   {
+    "id": "d-2",
+    "kind": "delegation",
+    "parent": "d-1",
+    "claims": {
+     "actions": [
+      "payment:create",
+      "payment:read"
+     ],
+     "resources": [
+      "payee:*"
+     ],
+     "data": [
+      "invoice->bank"
+     ],
+     "ceiling": "financial",
+     "exp": 90,
+     "depth": 1
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "7ebe5ec415b79622b0b183ea09174f2ead57b5673cec1b5960355bb581b42b7ef4236c9b84af9f36bb7f443a4282b9e62a6531be25461a26b98a215c7a2ae00f"
+    }
+   },
+   {
+    "id": "d-3",
+    "kind": "delegation",
+    "parent": "d-2",
+    "claims": {
+     "actions": [
+      "payment:create",
+      "payment:read"
+     ],
+     "resources": [
+      "payee:*"
+     ],
+     "data": [
+      "invoice->bank"
+     ],
+     "ceiling": "financial",
+     "exp": 90,
+     "depth": 0
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "b0215939571cb2747f59720828b897da0bf303cacb71fa4e4f183ee2229317bf5c8045cf49e2930cd4072ed432f90d29a39624fe07220fd7779954b929f07d06"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "bank_api",
+    "version": "v3",
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "5ef3ab9b00c0c17c6be94a9e2b23ec77097f763f0846dbf0939e36bfc7725c93a6392b0ee8ecc9c67d090be777cbba8877cfc4cdba4ad45cf00edd7e8686390b"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "d-3",
+    "interpretation_ref": "a-1",
+    "actor": "agent:payments-assistant",
+    "t": 10,
+    "declared": {
+     "action": "payment:create",
+     "resource": "payee:city-utility",
+     "effect": "financial"
+    },
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "1d6082ae64c3ee8f60b9dd7d435faf93604d9d8491aff05e720e07b67d99c52517258b04cd82a49b0fc8f277d1510cc7534c2fd3f8dcb139a7f15e4ff91b000b"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-1",
+    "kind": "effect",
+    "invocation": "i-1",
+    "observed_by": "service:bank.example",
+    "assurance": "L3",
+    "executed": {
+     "action": "payment:create",
+     "resource": "payee:city-utility",
+     "effect": "financial",
+     "released": [],
+     "t": 11,
+     "value": {
+      "amount": "84.10",
+      "unit": "iso4217:EUR"
+     }
+    },
+    "invocation_digest": "6128847c1ebc1c64f50b3bdbf5c8606ba740cf012a64cc6c42b362beffa904c9",
+    "proof": {
+     "kid": "observer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "75445aba9693fae151c10d054d41e6683a12eeb4e50c0319d9aeaeacdb3231aa9254f54f808b88f743037a36efbafa69d44a3917680c31f56a40c84ff697ca06"
+    }
+   }
+  ]
+ }
+}

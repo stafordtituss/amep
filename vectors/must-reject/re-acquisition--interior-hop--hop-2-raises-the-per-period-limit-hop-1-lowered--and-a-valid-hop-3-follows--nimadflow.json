@@ -1,0 +1,214 @@
+{
+ "name": "re-acquisition, interior hop: hop 2 raises the per-period limit hop 1 lowered, and a valid hop 3 follows (nimadflow)",
+ "expect": {
+  "outcome": "violated",
+  "invariant": "I1",
+  "blame": "delegator"
+ },
+ "packet": {
+  "amep_version": "0.3",
+  "mandates": [
+   {
+    "id": "m-1",
+    "kind": "mandate",
+    "principal": "user:alice",
+    "claims": {
+     "actions": [
+      "payment:create",
+      "payment:read"
+     ],
+     "resources": [
+      "payee:*"
+     ],
+     "data": [
+      "invoice->bank"
+     ],
+     "ceiling": "financial",
+     "exp": 100,
+     "depth": 3,
+     "limits": [
+      {
+       "unit": "iso4217:EUR",
+       "per_period": "1000.00",
+       "period": 2592000,
+       "counted_by": "service:bank.example"
+      }
+     ]
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "d572fbafd5eb67b91d7943cfd76cdf3a12a62e3f4ce16ba90f0a29a55d51e3444ac2a7c88f5c413603d6243e54836110a3f29725f790a1fe0454583be5806107"
+    }
+   }
+  ],
+  "delegations": [
+   {
+    "id": "d-1",
+    "kind": "delegation",
+    "parent": "m-1",
+    "claims": {
+     "actions": [
+      "payment:create",
+      "payment:read"
+     ],
+     "resources": [
+      "payee:*"
+     ],
+     "data": [
+      "invoice->bank"
+     ],
+     "ceiling": "financial",
+     "exp": 100,
+     "depth": 2,
+     "limits": [
+      {
+       "unit": "iso4217:EUR",
+       "per_period": "200.00",
+       "period": 2592000,
+       "counted_by": "service:bank.example"
+      }
+     ]
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "04790d2182242e86f24b21899e2642c817c79d0abfc495803935a81e880c45f10da1517232e909026bbc9bd69442bad53fdd9883c6ab0cac34f99eb3c1552706"
+    }
+   },
+   {
+    "id": "d-2",
+    "kind": "delegation",
+    "parent": "d-1",
+    "claims": {
+     "actions": [
+      "payment:create",
+      "payment:read"
+     ],
+     "resources": [
+      "payee:*"
+     ],
+     "data": [
+      "invoice->bank"
+     ],
+     "ceiling": "financial",
+     "exp": 100,
+     "depth": 1,
+     "limits": [
+      {
+       "unit": "iso4217:EUR",
+       "per_period": "800.00",
+       "period": 2592000,
+       "counted_by": "service:bank.example"
+      }
+     ]
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "8e8fb644a67a533e227a487d37121a5978394cea95dc2c7890a494ab0ca45ea66790ec4a91c633470dd96b3f3b76c3c1851232bf39c737e293475562a2f6d805"
+    }
+   },
+   {
+    "id": "d-3",
+    "kind": "delegation",
+    "parent": "d-2",
+    "claims": {
+     "actions": [
+      "payment:create",
+      "payment:read"
+     ],
+     "resources": [
+      "payee:*"
+     ],
+     "data": [
+      "invoice->bank"
+     ],
+     "ceiling": "financial",
+     "exp": 100,
+     "depth": 0,
+     "limits": [
+      {
+       "unit": "iso4217:EUR",
+       "per_period": "800.00",
+       "period": 2592000,
+       "counted_by": "service:bank.example"
+      }
+     ]
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "2b27691546c95367ff7c51dbcf6f307e249f7b3aa9f577d319b66b05105a4935ca64d918f1a5f7f9ce46bb6541b636e142b7326b973f75aacb9bd8bcef71e306"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "bank_api",
+    "version": "v3",
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "5ef3ab9b00c0c17c6be94a9e2b23ec77097f763f0846dbf0939e36bfc7725c93a6392b0ee8ecc9c67d090be777cbba8877cfc4cdba4ad45cf00edd7e8686390b"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "d-3",
+    "interpretation_ref": "a-1",
+    "actor": "agent:payments-assistant",
+    "t": 10,
+    "declared": {
+     "action": "payment:create",
+     "resource": "payee:city-utility",
+     "effect": "financial"
+    },
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "1d6082ae64c3ee8f60b9dd7d435faf93604d9d8491aff05e720e07b67d99c52517258b04cd82a49b0fc8f277d1510cc7534c2fd3f8dcb139a7f15e4ff91b000b"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-1",
+    "kind": "effect",
+    "invocation": "i-1",
+    "observed_by": "service:bank.example",
+    "assurance": "L3",
+    "executed": {
+     "action": "payment:create",
+     "resource": "payee:city-utility",
+     "effect": "financial",
+     "released": [],
+     "t": 11,
+     "value": {
+      "amount": "84.10",
+      "unit": "iso4217:EUR"
+     }
+    },
+    "invocation_digest": "6128847c1ebc1c64f50b3bdbf5c8606ba740cf012a64cc6c42b362beffa904c9",
+    "proof": {
+     "kid": "observer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "75445aba9693fae151c10d054d41e6683a12eeb4e50c0319d9aeaeacdb3231aa9254f54f808b88f743037a36efbafa69d44a3917680c31f56a40c84ff697ca06"
+    }
+   }
+  ]
+ }
+}

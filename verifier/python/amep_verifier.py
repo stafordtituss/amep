@@ -4875,8 +4875,10 @@ def reacquisition(I, H, O, add):
     BASE = {"actions": ["payment:create", "payment:read"], "resources": ["payee:*"], "data": ["invoice->bank"],
             "ceiling": "financial", "exp": 100}
 
-    def chain(p, root=None, hop1=None, hop2=None, call="payment:create", audience=None, eff=None):
+    def chain(p, root=None, hop1=None, hop2=None, call="payment:create", audience=None, eff=None, hop3=False):
         """root -> d-1 -> d-2, each a dict of members changed from BASE (None drops the member), and a call through d-2.
+        hop3: a third delegation d-3 under d-2 (a dict of changes, {} for BASE), and the call goes through it: a four-hop
+        chain, root included (v0.3.62, interior hops).
         eff: hop id -> its effective_digest (spec 5.5, v0.3.62): "honest" (the meet from the root down to its parent),
         "root" (the root's claims, as a root-only issuer would commit to), or a digest as given."""
         def claims(depth, delta):
@@ -4890,10 +4892,15 @@ def reacquisition(I, H, O, add):
         p.clear()
         p["amep_version"] = "0.3"
         p["mandates"] = [I.sign({"id": "m-1", "kind": "mandate", "principal": "user:alice", "claims": claims(3, root)}, v=2)]
+        four = hop3 is not False
         m, d1 = claims(3, root), claims(2, hop1)
+        d2 = claims(1, hop2)
         d = [{"id": "d-1", "kind": "delegation", "parent": "m-1", "claims": d1},
-             {"id": "d-2", "kind": "delegation", "parent": "d-1", "claims": claims(1, hop2)}]
+             {"id": "d-2", "kind": "delegation", "parent": "d-1", "claims": d2}]
         honest = {"d-1": m, "d-2": meet(d1, m, True)}
+        if four:
+            d.append({"id": "d-3", "kind": "delegation", "parent": "d-2", "claims": claims(0, hop3)})
+            honest["d-3"] = meet(d2, honest["d-2"], True)
         for n in d:
             e = (eff or {}).get(n["id"])
             if e is not None:
@@ -4901,7 +4908,7 @@ def reacquisition(I, H, O, add):
         p["delegations"] = [I.sign(n, v=2) for n in d]
         p["interpretations"] = [H.sign({"id": "a-1", "kind": "interpretation", "source": "curated", "adapter": "bank_api", "version": "v3"}, v=2)]
         effect = "financial" if call == "payment:create" else "read"
-        inv = H.sign({"id": "i-1", "kind": "invocation", "authority_ref": "d-2", "interpretation_ref": "a-1", "actor": "agent:payments-assistant",
+        inv = H.sign({"id": "i-1", "kind": "invocation", "authority_ref": "d-3" if four else "d-2", "interpretation_ref": "a-1", "actor": "agent:payments-assistant",
                       "t": 10, "declared": {"action": call, "resource": "payee:city-utility", "effect": effect}}, v=2)
         x = {"action": call, "resource": "payee:city-utility", "effect": effect, "released": [], "t": 11}
         if call == "payment:create":
@@ -4956,6 +4963,48 @@ def reacquisition(I, H, O, add):
     case("re-acquisition: hop 2 takes back a grant hop 1 gave up", V1,
          root={"actions": None, "resources": None, "grants": G}, hop1={"actions": None, "resources": None, "grants": G[:1]},
          hop2={"actions": None, "resources": None, "grants": G})
+
+    # Interior hops (v0.3.62). Every case above widens on the last hop, so a verifier that compares only the last hop with its
+    # parent, and every earlier hop with the root, passed them all: nimadflow (SangHyun Hwang) on CoSAI #410, who also found
+    # it in ADAE. Here each case above is repeated with a valid hop 3 after the widening hop 2, the same claims as hop 2, so
+    # the widening is on an interior hop; one case narrows on hop 2 and takes back on hop 3; and a valid four-hop chain of
+    # the same length, so a verifier that refuses every long chain doesn't pass by accident (giskard09's clause, which Daniel
+    # Carredano's ADAE#104 commit 2e1a443 follows).
+    interior = [
+        ("takes back an action hop 1 gave up", dict(hop1={"actions": ["payment:read"]})),
+        ("takes back resources hop 1 gave up", dict(hop1={"resources": ["payee:city-utility"]})),
+        ("takes back a data flow hop 1 gave up", dict(root={"data": ["invoice->bank", "invoice->payee"]},
+                                                      hop2={"data": ["invoice->bank", "invoice->payee"]})),
+        ("raises the ceiling hop 1 lowered", dict(hop1={"ceiling": "destructive"})),
+        ("extends the validity hop 1 shortened", dict(hop1={"exp": 50}, hop2={"exp": 90})),
+        ("moves back the start hop 1 set later", dict(root={"nbf": 0}, hop1={"nbf": 5}, hop2={"nbf": 1})),
+        ("drops the purpose hop 1 set", dict(hop1={"purpose": "invoice-settlement"})),
+        ("lifts an action deny hop 1 added", dict(root={"actions": ["payment:*"]},
+                                                  hop1={"actions": ["payment:*"], "deny_actions": ["payment:refund"]},
+                                                  hop2={"actions": ["payment:*"]})),
+        ("lifts a resource deny hop 1 added", dict(hop1={"deny_resources": ["payee:offshore-*"]})),
+        ("drops the audiences hop 1 set", dict(hop1={"audiences": ["tool:bank-api"]}, audience="tool:bank-api")),
+        ("raises the risk budget hop 1 lowered", dict(root={"budget": 10}, hop1={"budget": 5}, hop2={"budget": 8})),
+        ("raises the per-effect limit hop 1 lowered", dict(root={"limits": [{"unit": EUR, "per_effect": "500.00"}]},
+                                                           hop1={"limits": [{"unit": EUR, "per_effect": "100.00"}]},
+                                                           hop2={"limits": [{"unit": EUR, "per_effect": "400.00"}]})),
+        ("raises the per-call limit hop 1 lowered", dict(root={"limits": [{"unit": EUR, "per_call": "500.00"}]},
+                                                         hop1={"limits": [{"unit": EUR, "per_call": "100.00"}]},
+                                                         hop2={"limits": [{"unit": EUR, "per_call": "400.00"}]})),
+        ("raises the per-period limit hop 1 lowered", dict(root={"limits": lim("1000.00")}, hop1={"limits": lim("200.00")},
+                                                           hop2={"limits": lim("800.00")})),
+        ("takes back a grant hop 1 gave up", dict(root={"actions": None, "resources": None, "grants": G},
+                                                  hop1={"actions": None, "resources": None, "grants": G[:1]},
+                                                  hop2={"actions": None, "resources": None, "grants": G})),
+    ]
+    for what, kw in interior:
+        case(f"re-acquisition, interior hop: hop 2 {what}, and a valid hop 3 follows (nimadflow)", V1,
+             hop3=dict(kw.get("hop2") or {}), **kw)
+    case("re-acquisition, interior hop: hop 2 narrows the actions and hop 3 takes them back", V1,
+         hop2={"actions": ["payment:read"]}, hop3={})
+    case("re-acquisition, interior hop: a valid four-hop chain, each hop within its parent", ("preserved", "-"),
+         hop1={"actions": ["payment:read"]}, hop2={"actions": ["payment:read"]}, hop3={"actions": ["payment:read"]},
+         call="payment:read")
 
     # A delegation's effective_digest (spec 5.5, v0.3.62): the digest of the effective claims it received, the meet folded
     # from the root down to its parent (spec 7.3). A receiver that holds those claims checks the hop against them in one
