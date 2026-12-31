@@ -28,6 +28,31 @@
   "assurance": {
    "$ref": "common.json#/$defs/assurance"
   },
+  "reverses": {
+   "description": "The effect this call, or this receipt, puts back after a revocation, as its grant's restore allows (spec 5.12.16, v0.3.59).",
+   "$ref": "common.json#/$defs/ref"
+  },
+  "target_state": {
+   "description": "Digests of the target's state before and after this effect, so a reversal can be checked against the state it puts back (spec 5.12.16, v0.3.59).",
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "before": {
+     "type": "string",
+     "minLength": 1
+    },
+    "after": {
+     "type": "string",
+     "minLength": 1
+    }
+   }
+  },
+  "restore_window": {
+   "description": "Seconds after this effect within which it may be reversed under the grant's restore (spec 5.12.16, v0.3.59).",
+   "type": "number",
+   "exclusiveMinimum": 0,
+   "maximum": 86400
+  },
   "executed": {
    "$ref": "common.json#/$defs/executed_body"
   },
@@ -51,6 +76,11 @@
    }
   },
   "invocation_digest": {
+   "type": "string",
+   "pattern": "^[0-9a-f]{64}$"
+  },
+  "approval_digest": {
+   "description": "The digest of the approval the server saw with the call (spec 5.10.5, v0.3.49).",
    "type": "string",
    "pattern": "^[0-9a-f]{64}$"
   },

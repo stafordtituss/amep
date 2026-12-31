@@ -8,7 +8,7 @@
 //   amep-protocol approval-digest BODY
 //   amep-protocol version
 // verify exits 0 preserved, 1 violated, 2 unresolved, 3 usage or input error.
-import { readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { evaluate, evaluateText, verdict, approvalDigest, canon, parseStrict } from "../src/core.mjs";
@@ -21,7 +21,7 @@ const load = p => parseStrict(readFileSync(p === "-" ? 0 : p, "utf8"));   // spe
 // spec 15.2: outcome and deciding invariant, plus whatever else the vector's `expect` pins. `need` passes when one of the
 // verdict's gaps has that need; the gap's ref and bounds are not compared.
 const meets = (r, expect) => r.outcome === expect.outcome && r.invariant === expect.invariant &&
-  ["within_window", "basis", "with_notice", "blame", "blame_ref", "gaps"].every(m => !(m in expect) || canon(r[m] ?? null) === canon(expect[m])) &&
+  ["within_window", "basis", "with_notice", "blame", "blame_ref", "gaps", "reliance"].every(m => !(m in expect) || canon(r[m] ?? null) === canon(expect[m])) &&
   (!("need" in expect) || (r.gaps ?? []).some(g => g.need === expect.need));
 const roleList = s => (s || "").split(",").filter(Boolean);
 
@@ -56,13 +56,26 @@ function run(argv) {
       return EXIT[v.outcome];
     }
     case "check-suite": {
-      const dir = pos[0]; const keys = load(join(dir, "keys.json")); let n = 0, ok = 0;
-      for (const sub of ["positive", "must-reject"]) for (const f of readdirSync(join(dir, sub)).filter(f => f.endsWith(".json")).sort()) {
-        const v = load(join(dir, sub, f)); const st = v.state ? structuredClone(v.state) : {};
-        const r = verdict(v.packet_text !== undefined ? evaluateText(v.packet_text, keys, sigOk, [], st) : evaluate(v.packet, keys, sigOk, [], st));
-        n++; if (meets(r, v.expect)) ok++; else console.log(`FAIL ${sub}/${f}: got ${r.outcome}/${r.invariant} (${r.reason})`);
+      const dir = pos[0]; const keys = load(join(dir, "keys.json")); let n = 0, ok = 0; const per = [], other = [];
+      // positive/ and must-reject/ first, then every other subfolder (from-the-model/ in the delegation-continuity folder),
+      // so that no folder of vectors is left out of the count without saying so
+      const subs = readdirSync(dir).filter(s => !s.startsWith(".") && statSync(join(dir, s)).isDirectory()).sort();
+      for (const sub of [...["positive", "must-reject"].filter(s => subs.includes(s)), ...subs.filter(s => s !== "positive" && s !== "must-reject")]) {
+        let m = 0;
+        for (const f of readdirSync(join(dir, sub)).filter(f => f.endsWith(".json")).sort()) {
+          const v = load(join(dir, sub, f));
+          // not a single-packet vector (vectors/sequences/, for one): listed, not counted
+          if (!(v && typeof v === "object" && !Array.isArray(v) && ("packet" in v || "packet_text" in v))) { other.push(`${sub}/${f}`); continue; }
+          n++; m++;
+          if (!v.expect || typeof v.expect !== "object") { console.log(`FAIL ${sub}/${f}: no expect`); continue; }
+          const st = v.state ? structuredClone(v.state) : {};
+          const r = verdict(v.packet_text !== undefined ? evaluateText(v.packet_text, keys, sigOk, [], st) : evaluate(v.packet, keys, sigOk, [], st));
+          if (meets(r, v.expect)) ok++; else console.log(`FAIL ${sub}/${f}: got ${r.outcome}/${r.invariant} (${r.reason})`);
+        }
+        if (m) per.push(`${sub} ${m}`);
       }
-      console.log(`amep ${VERSION} agrees with expected outcomes on ${ok}/${n} vectors`);
+      console.log(`amep ${VERSION} agrees with expected outcomes on ${ok}/${n} vectors (${per.join(", ") || "none found"})`);
+      if (other.length) console.log(`not read, not single-packet vectors: ${other.join(", ")}`);
       return ok === n && n ? 0 : 1;
     }
     case "keygen": {

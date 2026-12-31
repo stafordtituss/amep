@@ -1,0 +1,46 @@
+{
+ "issuer-1": {
+  "kid": "issuer-1",
+  "alg": "Ed25519",
+  "x": "f10ab371f310e425f6fd490914900d91dcbf0f8f9092b97a5b54db03fd159cfd",
+  "roles": [
+   "issuer",
+   "approver"
+  ]
+ },
+ "g14-approver-plain": {
+  "kid": "g14-approver-plain",
+  "alg": "Ed25519",
+  "x": "4f3f976c37e05ff20dabb5b52da0dbe71422e7adf2232ebcd127552fc665efad",
+  "roles": [
+   "approver"
+  ]
+ },
+ "g14-host": {
+  "kid": "g14-host",
+  "alg": "Ed25519",
+  "x": "7c8efbd0d8fccd29cee2810a21344e5c75a18a7d649eaaf5d0f57af7f5e275ff",
+  "roles": [
+   "host"
+  ],
+  "operator": "op:g14-agent.example"
+ },
+ "g14-agent-receipt": {
+  "kid": "g14-agent-receipt",
+  "alg": "Ed25519",
+  "x": "f7343e1b2422aa86ecf3b044e6970bca0f2773df8294e9290812683855d0ebfd",
+  "roles": [
+   "observer"
+  ],
+  "operator": "op:g14-agent.example"
+ },
+ "g14-egress": {
+  "kid": "g14-egress",
+  "alg": "Ed25519",
+  "x": "87bd83bd3418624a7a996b6285e713c9e2f646dca7f0d419adb7fd22c874b2d2",
+  "roles": [
+   "observer"
+  ],
+  "operator": "op:g14-egress.example"
+ }
+}

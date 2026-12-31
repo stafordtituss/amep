@@ -1,0 +1,182 @@
+{
+ "name": "status max age: a two-minute-old answer, and the payee changed after the approval",
+ "expect": {
+  "outcome": "violated",
+  "invariant": "I8"
+ },
+ "packet": {
+  "amep_version": "0.3",
+  "mandates": [
+   {
+    "id": "m-1",
+    "kind": "mandate",
+    "principal": "org:supplier",
+    "claims": {
+     "actions": [
+      "invoice.*",
+      "payment.*"
+     ],
+     "resources": [
+      "buyer:acme/*",
+      "payee:*"
+     ],
+     "data": [],
+     "ceiling": "financial",
+     "exp": 200000,
+     "depth": 2,
+     "limits": [
+      {
+       "unit": "iso4217:EUR",
+       "per_effect": "50000.00"
+      }
+     ]
+    },
+    "revocation": {
+     "status_ref": "https://supplier.example/status/m-1"
+    },
+    "proof": {
+     "kid": "supplier-status-bound",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "93fada6cf96f72277a5de4908366583cba96c2f76735ad83dd413bdeddd936d72208bb0b81e5396d5ff496c89f71624339ab3769ebb4a6d7ca757ec38971860a"
+    }
+   }
+  ],
+  "delegations": [
+   {
+    "id": "d-1",
+    "kind": "delegation",
+    "parent": "m-1",
+    "claims": {
+     "actions": [
+      "invoice.*",
+      "payment.*"
+     ],
+     "resources": [
+      "buyer:acme/*",
+      "payee:*"
+     ],
+     "data": [],
+     "ceiling": "financial",
+     "exp": 200000,
+     "depth": 1,
+     "limits": [
+      {
+       "unit": "iso4217:EUR",
+       "per_effect": "50000.00"
+      }
+     ]
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "34921ca2489225787892616024cc3e94f9647a6e2eff8b6ab9a434b5b1aeb31fa2aa372c3f801a20081be99c1bfe2dc31917aa2e247f690cecdcd093203e6e05"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "ap_gateway",
+    "version": "r1",
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "92d19dad18b8bfea9aeb2171b8fe894d156f5f2cb623ee33cd70b157c4d7c8c6b7668e77819503c27b352354b4aab97b9e80eb33a736741a6f519d0a5efc0100"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "d-1",
+    "interpretation_ref": "a-1",
+    "t": 3600,
+    "actor": "agent:invoicing-1",
+    "operation": "invoice:INV-7",
+    "declared": {
+     "action": "invoice.present",
+     "resource": "payee:acc-9",
+     "effect": "financial",
+     "scope": {
+      "actions": [
+       "invoice.accept",
+       "payment.release"
+      ],
+      "resources": [
+       "payee:*"
+      ]
+     }
+    },
+    "approval_ref": "ap-1",
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "99a88c4d861272b943d6b1835a7ee64d1c163eb7c3b38933d552707072882b008bf0fd3917b553008d0f026f39fa1a04d5115b0c3b0f101ae4d21a6ec6639f0a"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-release",
+    "kind": "effect",
+    "invocation": "i-1",
+    "observed_by": "bank:buyer",
+    "assurance": "L2",
+    "executed": {
+     "action": "payment.release",
+     "resource": "payee:acc-9",
+     "effect": "financial",
+     "released": [],
+     "value": {
+      "amount": "1200.00",
+      "unit": "iso4217:EUR"
+     },
+     "t": 3600
+    },
+    "proof": {
+     "kid": "observer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "9a260e5aaed34c3c0915ed0a931b15c70f1be50e887d365745c8dbce4448f7769273175980d9d4b3fb164714e7c8bb0373f1dc38cf9422721dc4fb9b72ab1b05"
+    }
+   }
+  ],
+  "statuses": [
+   {
+    "kind": "status",
+    "target": "m-1",
+    "as_of": 3480,
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "a1afefe7d3a259c80c17344faacc9c1762e96def32eccff598bb1a2aa1c937d435397615dccb3af53ee3c23da5603ba71649c4f0223595095e559541c33c9b0e"
+    }
+   }
+  ],
+  "approvals": [
+   {
+    "id": "ap-1",
+    "kind": "approval",
+    "effect_digest": "8cbcf314e6492bc7e00f6f7db91881eb303ffd1ed19a16779fb069ce03607ea4",
+    "presence": "webauthn",
+    "approver": "org:buyer",
+    "issued_at": 3300,
+    "expiry": 6000,
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "d90136586d352e70d357e503d5ec5edbb1a3cce2cfcc9f03024cf4da778dec1b9f459a26e7e7621bd93296ddb0df8eb430607e014c9a529bbc1029b34d7d5d05"
+    }
+   }
+  ]
+ }
+}

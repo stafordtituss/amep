@@ -80,6 +80,19 @@ jobs:
 
       - name: Verdicts don't depend on the order of a packet's arrays (spec 10.2.1)
         run: python -I tools/permutation_check.py
+      - name: Verdicts don't depend on the order of packets the evidence doesn't order, in the sequences or the AP2 profile (spec 10.7, v0.3.54)
+        run: |
+          python -I tools/sequence_order_check.py
+          node interop/ap2/order_check.mjs
+          node interop/ap2/verdicts.mjs --check
+      - name: A checkpoint without its witness quorum shows nothing (spec 5.12.7, v0.3.54)
+        run: python -I tools/checkpoint_quorum_check.py
+      - name: Both verifiers match an exact reference at every clock bound (spec 5.12.2, v0.3.54)
+        run: python -I tools/clock_boundary_check.py
+      - name: The spelling of a number decides nothing (spec 12.1, v0.3.54)
+        run: python -I tools/spelling_check.py
+      - name: A verifier that hands any member of its state back unchanged fails a sequence (spec 10.7, v0.3.54)
+        run: python -I paper/eval/mutation.py --check --only STATE
 
       - name: Browser verifier is up to date and passes
         run: |
@@ -101,6 +114,16 @@ jobs:
 
       - name: Site pages and the rendered specification are up to date
         run: python -I tools/build_site.py --check
+
+      - name: Signature schemes pass their official test vectors (BIP-340 in JavaScript and Python), and both agree on every mutated case
+        run: |
+          node --test packages/conformance/test/schemes.test.mjs
+          python -I tools/scheme_check.py
+
+      - name: AP2 profile columns and COMPARISON.md are up to date
+        run: |
+          node interop/ap2/verdicts.mjs --check
+          node interop/ap2/compare.mjs --check
 
       - name: No AI or tool attribution
         run: python -I tools/attribution_check.py

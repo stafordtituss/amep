@@ -373,10 +373,10 @@
    "got": {
     "outcome": "violated",
     "invariant": "I6",
-    "blame": "agent",
+    "blame": "server",
     "gap": null
    },
-   "matches_expected": true
+   "matches_expected": false
   },
   {
    "case": "d3-paid-within-the-two-clock-bound",
@@ -424,10 +424,10 @@
    "got": {
     "outcome": "violated",
     "invariant": "I6",
-    "blame": "agent",
+    "blame": "server",
     "gap": null
    },
-   "matches_expected": true
+   "matches_expected": false
   },
   {
    "case": "d6-mandate-wants-live-status-and-the-car-was-offline",
@@ -1158,7 +1158,7 @@
     "verdict": {
      "outcome": "violated",
      "invariant": "I6",
-     "blame": "agent",
+     "blame": "server",
      "gaps": []
     },
     "results": [
@@ -1166,7 +1166,7 @@
       "id": "i-d2",
       "outcome": "violated",
       "invariant": "I6",
-      "blame": "agent",
+      "blame": "server",
       "gaps": [],
       "reason": "ancestor revoked before effect e-i-d2"
      }
@@ -1304,7 +1304,7 @@
     "verdict": {
      "outcome": "violated",
      "invariant": "I6",
-     "blame": "agent",
+     "blame": "server",
      "gaps": []
     },
     "results": [
@@ -1312,7 +1312,7 @@
       "id": "i-d5",
       "outcome": "violated",
       "invariant": "I6",
-      "blame": "agent",
+      "blame": "server",
       "gaps": [],
       "reason": "ancestor revoked before effect e-i-d5"
      }
@@ -1326,7 +1326,12 @@
      "gaps": [
       {
        "need": "revocation_status",
-       "ref": "m-driver-live"
+       "ref": "m-driver-live",
+       "cause": "stale",
+       "latest_answer": {
+        "as_of": "2026-12-18T09:45:00+08:00",
+        "age": 720
+       }
       }
      ]
     },
@@ -1339,7 +1344,12 @@
       "gaps": [
        {
         "need": "revocation_status",
-        "ref": "m-driver-live"
+        "ref": "m-driver-live",
+        "cause": "stale",
+        "latest_answer": {
+         "as_of": "2026-12-18T09:45:00+08:00",
+         "age": 720
+        }
        }
       ],
       "reason": "no signed revocation status for m-driver-live as of the invocation"
@@ -2206,7 +2216,7 @@
     "verdict": {
      "outcome": "violated",
      "invariant": "I6",
-     "blame": "agent",
+     "blame": "server",
      "gaps": []
     },
     "results": [
@@ -2214,7 +2224,7 @@
       "id": "i-d2",
       "outcome": "violated",
       "invariant": "I6",
-      "blame": "agent",
+      "blame": "server",
       "gaps": [],
       "reason": "ancestor revoked before effect e-i-d2"
      }
@@ -2352,7 +2362,7 @@
     "verdict": {
      "outcome": "violated",
      "invariant": "I6",
-     "blame": "agent",
+     "blame": "server",
      "gaps": []
     },
     "results": [
@@ -2360,7 +2370,7 @@
       "id": "i-d5",
       "outcome": "violated",
       "invariant": "I6",
-      "blame": "agent",
+      "blame": "server",
       "gaps": [],
       "reason": "ancestor revoked before effect e-i-d5"
      }
@@ -2374,7 +2384,12 @@
      "gaps": [
       {
        "need": "revocation_status",
-       "ref": "m-driver-live"
+       "ref": "m-driver-live",
+       "cause": "stale",
+       "latest_answer": {
+        "as_of": "2026-12-18T09:45:00+08:00",
+        "age": 720
+       }
       }
      ]
     },
@@ -2387,7 +2402,12 @@
       "gaps": [
        {
         "need": "revocation_status",
-        "ref": "m-driver-live"
+        "ref": "m-driver-live",
+        "cause": "stale",
+        "latest_answer": {
+         "as_of": "2026-12-18T09:45:00+08:00",
+         "age": 720
+        }
        }
       ],
       "reason": "no signed revocation status for m-driver-live as of the invocation"

@@ -1,5 +1,6 @@
 {
  "_status": "EXPECTED RESULTS FIRST. Proposed for v0.3.45, not in the spec. No packet, generator or verifier change is in this commit. The rules are proposed in docs/research/dispatch-conditions.md.",
+ "_implemented": "Fix S (cases S01 to S07) is implemented in suite v0.3.48 (spec 5.10.4). For those cases today is what both reference packages return at v0.3.48, run on the same probes, and today_before is what they returned at v0.3.43, as committed first. Every other fix here is still proposed.",
  "_source": {
   "issue": "https://github.com/stafordtituss/amep/issues/238",
   "readings": "interop/sendguard-email on PR #240 (branch interop-sendguard-email): its two AMEP gap rows (hap105-sent-fail-open, hap107-sent-anyway), its HMAC rows and its clocks row",
@@ -2829,6 +2830,10 @@
     "outcome": "preserved",
     "invariant": "-"
    },
+   "today_before": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
    "expected": {
     "outcome": "preserved",
     "invariant": "-"
@@ -2844,6 +2849,11 @@
    "keys": "interop/sendguard-email/shared-vector/keys.json",
    "what": "The runner sends the edited ($129) body under the approval of the unedited ($99) one. Host and ESP agree on the edited arguments.",
    "today": {
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "agent"
+   },
+   "today_before": {
     "outcome": "preserved",
     "invariant": "-"
    },
@@ -2868,6 +2878,11 @@
     "invariant": "I2",
     "blame": "transport"
    },
+   "today_before": {
+    "outcome": "violated",
+    "invariant": "I2",
+    "blame": "transport"
+   },
    "expected": {
     "outcome": "violated",
     "invariant": "I2",
@@ -2884,6 +2899,16 @@
    "keys": "interop/sendguard-email/shared-vector/keys.json",
    "what": "The approval carries args_digest; the invocation carries none (and no args_unbound).",
    "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "args_digest",
+      "ref": "inv-1"
+     }
+    ]
+   },
+   "today_before": {
     "outcome": "preserved",
     "invariant": "-"
    },
@@ -2908,6 +2933,11 @@
    "keys": "interop/sendguard-email/shared-vector/keys.json",
    "what": "SendGuard's approval binds the arguments with the body cut to its 4000-byte stored excerpt (trimmed); the runner sends the full 5428-byte body.",
    "today": {
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "agent"
+   },
+   "today_before": {
     "outcome": "preserved",
     "invariant": "-"
    },
@@ -2927,6 +2957,17 @@
    "keys": "interop/sendguard-email/shared-vector/keys.json",
    "what": "The arguments hold a number outside the I-JSON range, so neither the host nor the ESP can compute a canonical digest: the invocation and the statement carry args_unbound: true and no args_digest. The approval carries args_digest.",
    "today": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "args_digest",
+      "ref": "inv-1",
+      "cause": "args_unbound"
+     }
+    ]
+   },
+   "today_before": {
     "outcome": "preserved",
     "invariant": "-"
    },
@@ -2955,6 +2996,10 @@
     "outcome": "preserved",
     "invariant": "-"
    },
+   "today_before": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
    "expected": {
     "outcome": "preserved",
     "invariant": "-"
@@ -2968,6 +3013,6 @@
   "preserved": 31,
   "violated": 42,
   "unresolved": 34,
-  "differ_from_today": 66
+  "differ_from_today": 62
  }
 }

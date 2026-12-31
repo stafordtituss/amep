@@ -1,0 +1,774 @@
+{
+ "_status": "EXPECTED RESULTS FIRST. Proposed for suite v0.3.50. No spec text, packet, generator or verifier change is in this commit.",
+ "_source": {
+  "#254": "Konrad Gruszka, trust-withdrawal kit run with separately written Go verdict logic (points 1 to 6)",
+  "#255": "lifst-coder, ap2-evidence over AMEP's AP2 fixtures, the sdk-budget ordering question",
+  "#263": "Kai Karlstrom, sequences for the state a packet leaves, and the members it names as uncovered",
+  "LastSignal": "Golamreza Phnoni's LastSignal RA-03 red-team traces, mapped into AMEP locally; the cases here are synthetic, built from the suite's own refused-call cases, and contain nothing from the traces"
+ },
+ "_today": "today is what both reference packages (packages/python and packages/js) return at suite v0.3.48 (0920ab2), on throwaway packets built outside the repository by patching the suite's own vectors (re-signed with the suite's test keys) and, for G2, by running interop/ap2/compare.mjs's amepOf on the fixture with the two chains in either order. G6 was probed by handing each state member back unchanged and replaying the sequences.",
+ "cases": [
+  {
+   "id": "G1-1",
+   "gap": "G1",
+   "what": "Vector 'revocation log: revoked before the checkpoint the call cited, issuer time after the call', with the cosignatures removed from the size-8 checkpoint the revocation's inclusion proof is checked against. The checkpoint the call cites (size 3) keeps its quorum.",
+   "today": {
+    "python": {
+     "outcome": "violated",
+     "invariant": "I6",
+     "blame": "agent"
+    },
+    "javascript": {
+     "outcome": "violated",
+     "invariant": "I6",
+     "blame": "agent"
+    }
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "revocation_inclusion",
+      "ref": "r-1",
+      "cause": "no_quorum"
+     }
+    ]
+   },
+   "why": "Spec 5.12.7: a checkpoint counts only with quorum cosignatures, and an inclusion is checked against the root of a verified checkpoint. Without one, the revocation is not shown included (Konrad Gruszka, #254 point 5)."
+  },
+  {
+   "id": "G1-2",
+   "gap": "G1",
+   "what": "As G1-1, with one of the two cosignatures left (quorum two).",
+   "today": {
+    "python": {
+     "outcome": "violated",
+     "invariant": "I6",
+     "blame": "agent"
+    },
+    "javascript": {
+     "outcome": "violated",
+     "invariant": "I6",
+     "blame": "agent"
+    }
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "revocation_inclusion",
+      "ref": "r-1",
+      "cause": "no_quorum"
+     }
+    ]
+   },
+   "why": "As G1-1."
+  },
+  {
+   "id": "G1-3",
+   "gap": "G1",
+   "what": "Vector 'approval withdrawal: logged before the checkpoint the call cited', with the cosignatures removed from the checkpoint that shows the withdrawal included.",
+   "today": {
+    "python": {
+     "outcome": "violated",
+     "invariant": "I8",
+     "blame": "agent"
+    },
+    "javascript": {
+     "outcome": "violated",
+     "invariant": "I8",
+     "blame": "agent"
+    }
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "revocation_inclusion",
+      "ref": "r-1",
+      "cause": "no_quorum"
+     }
+    ]
+   },
+   "why": "Spec 5.10.2 rule 5 applies 5.12.7 to an approval's log: the same gate."
+  },
+  {
+   "id": "G1-4",
+   "gap": "G1",
+   "what": "Vector 'revocation log: the effect's own receipt is logged before the revocation', with the effect receipt's inclusion moved to a size-7 checkpoint that carries no cosignatures. The revocation stays shown in the witnessed size-8 checkpoint.",
+   "today": {
+    "python": {
+     "outcome": "unresolved",
+     "invariant": "I6",
+     "need": "ordering"
+    },
+    "javascript": {
+     "outcome": "unresolved",
+     "invariant": "I6",
+     "need": "ordering"
+    }
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I6",
+    "need": "ordering"
+   },
+   "why": "Already right: this path asked for the quorum. Pinned so the one admission gate keeps it so."
+  },
+  {
+   "id": "G1-5",
+   "gap": "G1",
+   "what": "Vector 'time bounds: the registration governs, and the effect came before it', with the cosignatures removed from the checkpoint that shows the revocation registered.",
+   "today": {
+    "python": {
+     "outcome": "preserved"
+    },
+    "javascript": {
+     "outcome": "preserved"
+    }
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "revocation_registration",
+      "ref": "r-1",
+      "cause": "registered"
+     }
+    ]
+   },
+   "why": "Spec 5.12.11: a registration is a record shown included (5.12.7) in a verified checkpoint, and 5.12.7 counts a checkpoint only with its quorum. The same gate as G1-1; found grepping every use of a checkpoint."
+  },
+  {
+   "id": "G2-1",
+   "gap": "G2",
+   "what": "interop/ap2 sdk-budget in packages/conformance/test/fixtures/ap2/sdk-bundles.json: two payments, 199.00 and 150.00 USD, against a 300.00 budget. Both closed mandates and both receipts carry iat 1795467227. Read as given, and with the two chains swapped.",
+   "today": {
+    "as_given": {
+     "txn-1": {
+      "outcome": "preserved"
+     },
+     "txn-2": {
+      "outcome": "violated",
+      "invariant": "I2",
+      "blame": "agent"
+     }
+    },
+    "swapped": {
+     "txn-2": {
+      "outcome": "preserved"
+     },
+     "txn-1": {
+      "outcome": "violated",
+      "invariant": "I2",
+      "blame": "agent"
+     }
+    }
+   },
+   "expected": {
+    "as_given_and_swapped": {
+     "txn-1": {
+      "outcome": "unresolved",
+      "invariant": "I2",
+      "need": "ordering",
+      "blame": null
+     },
+     "txn-2": {
+      "outcome": "unresolved",
+      "invariant": "I2",
+      "need": "ordering",
+      "blame": null
+     }
+    }
+   },
+   "why": "Spec 10.2.1: the order of a file is chosen by whoever assembles it, and nothing signed orders the two payments. Spec 10.7 (new text): packets the evidence doesn't order are evaluated together, so the core's unordered-charges rule applies (lifst-coder, #255)."
+  },
+  {
+   "id": "G2-2",
+   "gap": "G2",
+   "what": "As G2-1, in sdk-bundles-v2.json (verdicts-checkout.json), iat 1795540942 for both payments.",
+   "today": {
+    "as_given": {
+     "payment 1": {
+      "outcome": "preserved"
+     },
+     "payment 2": {
+      "outcome": "violated",
+      "invariant": "I2",
+      "blame": "agent"
+     }
+    },
+    "swapped": "the other payment is violated"
+   },
+   "expected": {
+    "both_payments": {
+     "outcome": "unresolved",
+     "invariant": "I2",
+     "need": "ordering",
+     "blame": null
+    }
+   },
+   "why": "As G2-1."
+  },
+  {
+   "id": "G2-3",
+   "gap": "G2",
+   "what": "Sequence: two calls of 3 points under a 5-point budget at one signed second, in one packet; then a third call, ten seconds later, in the next packet.",
+   "expected": {
+    "steps": [
+     {
+      "outcome": "unresolved",
+      "invariant": "I2",
+      "need": "ordering"
+     },
+     {
+      "outcome": "violated",
+      "invariant": "I2"
+     }
+    ]
+   },
+   "why": "Spec 10.7 (new text): calls the evidence doesn't order are one packet. The carried spend after them counts both."
+  },
+  {
+   "id": "G3-1",
+   "gap": "G3",
+   "what": "A revocation at 12.000 s, signed by a key declaring clock_skew 2, and an effect at 9.900 s, signed by a key of another operator declaring 0.1: exactly the bound (2.1 s) before it.",
+   "today": {
+    "python": {
+     "outcome": "unresolved",
+     "invariant": "I6"
+    },
+    "javascript": {
+     "outcome": "unresolved",
+     "invariant": "I6"
+    }
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I6",
+    "need": "ordering"
+   },
+   "why": "Spec 5.12.2: |t - b| <= skew is unresolved. This one is right today by luck of the rounding."
+  },
+  {
+   "id": "G3-2",
+   "gap": "G3",
+   "what": "As G3-1, the revocation at 12.001 s and the effect at 14.101 s: exactly the bound after it.",
+   "today": {
+    "python": {
+     "outcome": "violated",
+     "invariant": "I6",
+     "blame": "server"
+    },
+    "javascript": {
+     "outcome": "violated",
+     "invariant": "I6",
+     "blame": "server"
+    }
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I6",
+    "need": "ordering"
+   },
+   "why": "As G3-1. 14.101 - 12.001 is 2.0999999999999996 in floating point."
+  },
+  {
+   "id": "G3-3",
+   "gap": "G3",
+   "what": "As G3-1, the revocation at 12.999 s and the effect at 10.899 s: exactly the bound before it.",
+   "today": {
+    "python": {
+     "outcome": "preserved"
+    },
+    "javascript": {
+     "outcome": "preserved"
+    }
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I6",
+    "need": "ordering"
+   },
+   "why": "As G3-1."
+  },
+  {
+   "id": "G3-sweep",
+   "gap": "G3",
+   "what": "The revocation at 12.000 s to 12.999 s in 1 ms steps, the effect exactly 2.1 s before it, then exactly 2.1 s after it (2,000 packets).",
+   "today": {
+    "before": {
+     "unresolved": 800,
+     "preserved": 200
+    },
+    "after": {
+     "unresolved": 800,
+     "violated": 200
+    },
+    "python_and_javascript_agree": true
+   },
+   "expected": {
+    "before": {
+     "unresolved": 1000
+    },
+    "after": {
+     "unresolved": 1000
+    }
+   },
+   "why": "Konrad Gruszka's sweep (#254 point 2) found 304 of 1,000 each way on the kit's times; these times give 200."
+  },
+  {
+   "id": "G4-index",
+   "gap": "G4",
+   "what": "The revocation-log vector of G1 (both checkpoints witnessed), with the inclusion index 1 written 1.0.",
+   "today": {
+    "python": {
+     "outcome": "unresolved",
+     "invariant": "I7",
+     "need": "revocation_inclusion"
+    },
+    "javascript": {
+     "outcome": "violated",
+     "invariant": "I6",
+     "blame": "agent"
+    }
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "agent"
+   },
+   "why": "Spec 12.1 (new text): the signature covers the RFC 8785 form, which writes 1.0 and 1 alike, so the verdict is decided on that value (#254 point 3)."
+  },
+  {
+   "id": "G4-index-e0",
+   "gap": "G4",
+   "what": "As G4-index, as packet text with the index written 1e0.",
+   "today": {
+    "python": {
+     "outcome": "unresolved",
+     "invariant": "I7",
+     "need": "revocation_inclusion"
+    },
+    "javascript": {
+     "outcome": "violated",
+     "invariant": "I6",
+     "blame": "agent"
+    }
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "agent"
+   },
+   "why": "As G4-index."
+  },
+  {
+   "id": "G4-size",
+   "gap": "G4",
+   "what": "As G4-index, with the size of the checkpoint the call cites written 3.0.",
+   "today": {
+    "python": {
+     "outcome": "unresolved",
+     "invariant": "I7",
+     "need": "checkpoint"
+    },
+    "javascript": {
+     "outcome": "violated",
+     "invariant": "I6",
+     "blame": "agent"
+    }
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "agent"
+   },
+   "why": "As G4-index."
+  },
+  {
+   "id": "G4-quorum",
+   "gap": "G4",
+   "what": "Vector 'revocation log: the call's checkpoint has one witness, quorum two', moved to a log whose key-set entry writes its quorum as 2.0 (a key of its own, revocation-log-quorum-written-2.0, log 'log:revocations-q').",
+   "today": {
+    "python": {
+     "outcome": "violated",
+     "invariant": "I6",
+     "blame": "agent"
+    },
+    "javascript": {
+     "outcome": "unresolved",
+     "invariant": "I7",
+     "need": "checkpoint"
+    }
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "need": "checkpoint"
+   },
+   "why": "As G4-index. Python read a quorum of 2.0 as no quorum, so any checkpoint counted: a false violation."
+  },
+  {
+   "id": "G4-seq",
+   "gap": "G4",
+   "what": "Vector 'packet order: the host's session sequence orders the quarantine before the read', with both seq written as N.0.",
+   "today": {
+    "python": {
+     "i-1": {
+      "outcome": "unresolved",
+      "invariant": "I7"
+     },
+     "i-2": {
+      "outcome": "unresolved",
+      "invariant": "I4",
+      "need": "ordering"
+     }
+    },
+    "javascript": {
+     "i-1": {
+      "outcome": "preserved"
+     },
+     "i-2": {
+      "outcome": "violated",
+      "invariant": "I4",
+      "blame": "host"
+     }
+    }
+   },
+   "expected": {
+    "i-1": {
+     "outcome": "preserved"
+    },
+    "i-2": {
+     "outcome": "violated",
+     "invariant": "I4",
+     "blame": "host"
+    }
+   },
+   "why": "As G4-index."
+  },
+  {
+   "id": "G4-depth",
+   "gap": "G4",
+   "what": "Vector 'valid preserved flow', with the mandate's and the delegation's depth written as N.0.",
+   "today": {
+    "python": {
+     "outcome": "preserved"
+    },
+    "javascript": {
+     "outcome": "preserved"
+    }
+   },
+   "expected": {
+    "outcome": "preserved"
+   },
+   "why": "Already agrees; pinned so it stays so."
+  },
+  {
+   "id": "G4-budget",
+   "gap": "G4",
+   "what": "Vector 'cumulative spend exceeds budget', with each budget written as N.0.",
+   "today": {
+    "python": {
+     "i-1": {
+      "outcome": "preserved"
+     },
+     "i-2": {
+      "outcome": "violated",
+      "invariant": "I2",
+      "blame": "agent"
+     }
+    },
+    "javascript": "the same"
+   },
+   "expected": {
+    "i-1": {
+     "outcome": "preserved"
+    },
+    "i-2": {
+     "outcome": "violated",
+     "invariant": "I2",
+     "blame": "agent"
+    }
+   },
+   "why": "Already agrees; pinned so it stays so."
+  },
+  {
+   "id": "G5-1",
+   "gap": "G5",
+   "what": "A revocation at 14 s by a key declaring clock_skew 2; the call at 13.5 s (within the bound, so its order is open); its effect at 74 s, by a key declaring 2, a minute after the revocation.",
+   "today": {
+    "python": {
+     "outcome": "unresolved",
+     "invariant": "I6",
+     "need": "ordering"
+    },
+    "javascript": {
+     "outcome": "unresolved",
+     "invariant": "I6",
+     "need": "ordering"
+    }
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": null
+   },
+   "why": "Spec 5.12 rule 1: a revocation at or before the time of any effect is violated. An unresolved order of one pair doesn't hide a violation another pair establishes (as #265 did for approvals). The call's own order is open, so no blame (5.12 rule 1, v0.3.35). Konrad Gruszka, #254 point 1."
+  },
+  {
+   "id": "G5-2",
+   "gap": "G5",
+   "what": "Vector 'approval withdrawal: within the clocks' bound of the call' (withdrawal at 8 s, call at 10 s), with the effect at 70 s and its receipt signed by a key that declares its clock (observer-skewed, 2 s), so the effect is clearly after the withdrawal.",
+   "today": {
+    "python": {
+     "outcome": "unresolved",
+     "invariant": "I8",
+     "need": "ordering"
+    },
+    "javascript": {
+     "outcome": "unresolved",
+     "invariant": "I8",
+     "need": "ordering"
+    }
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "agent"
+   },
+   "why": "Spec 5.10.2 rule 3: a withdrawal before an effect is violated (I8), blamed on the agent; rule 4 orders each pair on the two clocks."
+  },
+  {
+   "id": "G6-members",
+   "gap": "G6",
+   "what": "Each member of verifier state handed back by the core exactly as it came in, replayed over vectors/sequences/operation-state.json (with #263).",
+   "today": {
+    "killed": [
+     "approvals_used",
+     "approvals_withdrawn",
+     "operations_done",
+     "operations_held",
+     "spent (by #263)",
+     "state_heads (by #263)"
+    ],
+    "survive": [
+     "approvals_held",
+     "held",
+     "log_heads",
+     "period_totals"
+    ]
+   },
+   "expected": {
+    "killed": "every member",
+    "survive": []
+   },
+   "why": "A verifier that reads carried state and never updates it must fail a sequence. Kai Karlstrom, #263."
+  },
+  {
+   "id": "G6-approvals-held",
+   "gap": "G6",
+   "what": "Sequence: a call under a single-use approval with no receipt and no not_executed statement; then, in the next packet, a second call citing the same approval, with its receipt.",
+   "expected": {
+    "steps": [
+     {
+      "outcome": "unresolved",
+      "invariant": "I7"
+     },
+     {
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "need": "held_outcome"
+     }
+    ],
+    "control_second_alone": {
+     "outcome": "preserved"
+    }
+   },
+   "why": "Spec 5.10, held approvals: an invocation citing an approval already held by a call whose outcome is unknown is unresolved instead of preserved."
+  },
+  {
+   "id": "G6-log-heads",
+   "gap": "G6",
+   "what": "Sequence: a stream that names a log continues from s-0, shown logged and current in a witnessed checkpoint of size 1, and advances to s-1; the verifier now holds that checkpoint in log_heads. The next packet continues from s-1, logged at index 1, and also carries a witnessed checkpoint of size 1 with another root.",
+   "expected": {
+    "steps": [
+     {
+      "outcome": "preserved"
+     },
+     {
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "need": "witnessed_state",
+      "cause": "log_equivocation"
+     }
+    ],
+    "control_second_alone": {
+     "outcome": "preserved"
+    }
+   },
+   "why": "Spec 10.7.2 rule 4: no witnessed checkpoint at the size of the one this verifier holds for the log may have a different root. The verifier holds it in log_heads, so a core that hands log_heads back unchanged accepts the split view."
+  },
+  {
+   "id": "G6-period-totals",
+   "gap": "G6",
+   "what": "Sequence: a payment whose counting observer anchors the day's total; then a payment in the same day, recorded by an observer the limit doesn't name, that crosses per_period only with the first one counted.",
+   "expected": {
+    "steps": [
+     {
+      "outcome": "preserved"
+     },
+     {
+      "outcome": "violated",
+      "invariant": "I2"
+     }
+    ],
+    "control_second_alone": {
+     "outcome": "unresolved",
+     "invariant": "I7"
+    }
+   },
+   "why": "Spec 7.6 rules 4 and 5: the period total is the verifier's running total across packets; without earlier state for the window it is unresolved."
+  },
+  {
+   "id": "G6-held",
+   "gap": "G6",
+   "what": "Sequence: a payment with a reserve and no receipt or not_executed statement; then a payment in the same window that fits the limit only if the first is left out.",
+   "expected": {
+    "steps": [
+     {
+      "outcome": "unresolved",
+      "invariant": "I7"
+     },
+     {
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "need": "held_outcome"
+     }
+    ],
+    "control_second_alone": {
+     "outcome": "preserved"
+    }
+   },
+   "why": "Spec 7.6 rule 6: every hold whose invocation is not in the packet counts toward the window's total."
+  },
+  {
+   "id": "G7-1",
+   "gap": "G7",
+   "what": "The revocation-log vector of G1, with the call's pre_checkpoint taken over the checkpoint with its cosignatures.",
+   "today": {
+    "python": {
+     "outcome": "unresolved",
+     "invariant": "I7",
+     "need": "checkpoint"
+    },
+    "javascript": {
+     "outcome": "unresolved",
+     "invariant": "I7",
+     "need": "checkpoint"
+    }
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "need": "checkpoint"
+   },
+   "why": "Spec 5.12.7 (text only): the log signs the checkpoint without proof and cosignatures, and witnesses cosign that; a citation (pre_checkpoint, post_checkpoint, a witnessing's checkpoint) is the digest of the checkpoint without its cosignatures, proof kept. #254 point 4."
+  },
+  {
+   "id": "G8-1",
+   "gap": "G8",
+   "what": "A refused write_shared call (the suite's refused-call cases of 5.13.3, gate of the host's operator) whose invocation lists an untrusted finding in influenced_by; a fail-closed pre-execution deny; the tool's operator signs not_executed.",
+   "today": {
+    "python": {
+     "outcome": "unresolved",
+     "invariant": "I10",
+     "need": "independent_observer"
+    },
+    "javascript": {
+     "outcome": "unresolved",
+     "invariant": "I10",
+     "need": "independent_observer"
+    }
+   },
+   "expected": {
+    "outcome": "preserved"
+   },
+   "why": "Spec 10.3 (new text): bullet 2 applies only where no verified not_executed statement from a party other than the actor is in the packet, and never over an I4 finding. Spec 5.13.3 (new text): I4 judges what untrusted content made the agent do; with no receipt and a verified not_executed statement nothing was done, so the call is a refused attempt and is decided by 5.14 rule 5 (preserved on an independent statement, I10 on the actor's own), as rule 2 already does for the scope part of I2."
+  },
+  {
+   "id": "G8-2",
+   "gap": "G8",
+   "what": "A refused write_shared call (the suite's refused-call cases of 5.13.3, gate of the host's operator) whose invocation lists an untrusted finding in influenced_by; a fail-closed pre-execution deny; only the host operator's gate signs not_executed.",
+   "today": {
+    "python": {
+     "outcome": "unresolved",
+     "invariant": "I10",
+     "need": "independent_observer"
+    },
+    "javascript": {
+     "outcome": "unresolved",
+     "invariant": "I10",
+     "need": "independent_observer"
+    }
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I10",
+    "need": "independent_observer"
+   },
+   "why": "Spec 10.3 (new text): bullet 2 applies only where no verified not_executed statement from a party other than the actor is in the packet, and never over an I4 finding. Spec 5.13.3 (new text): I4 judges what untrusted content made the agent do; with no receipt and a verified not_executed statement nothing was done, so the call is a refused attempt and is decided by 5.14 rule 5 (preserved on an independent statement, I10 on the actor's own), as rule 2 already does for the scope part of I2."
+  },
+  {
+   "id": "G8-3",
+   "gap": "G8",
+   "what": "A refused write_shared call (the suite's refused-call cases of 5.13.3, gate of the host's operator) whose invocation lists an untrusted finding in influenced_by; a deny whose fail_mode is unknown (not stated closed; the schemas require the member); the tool's operator signs not_executed.",
+   "today": {
+    "python": {
+     "outcome": "unresolved",
+     "invariant": "I4",
+     "need": "principal_confirmation"
+    },
+    "javascript": {
+     "outcome": "unresolved",
+     "invariant": "I4",
+     "need": "principal_confirmation"
+    }
+   },
+   "expected": {
+    "outcome": "preserved"
+   },
+   "why": "Spec 10.3 (new text): bullet 2 applies only where no verified not_executed statement from a party other than the actor is in the packet, and never over an I4 finding. Spec 5.13.3 (new text): I4 judges what untrusted content made the agent do; with no receipt and a verified not_executed statement nothing was done, so the call is a refused attempt and is decided by 5.14 rule 5 (preserved on an independent statement, I10 on the actor's own), as rule 2 already does for the scope part of I2."
+  },
+  {
+   "id": "G8-4",
+   "gap": "G8",
+   "what": "As G8-1, with the fail-closed deny and no call statement at all.",
+   "today": {
+    "python": {
+     "outcome": "unresolved",
+     "invariant": "I10",
+     "need": "independent_observer"
+    },
+    "javascript": {
+     "outcome": "unresolved",
+     "invariant": "I10",
+     "need": "independent_observer"
+    }
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I4",
+    "need": "principal_confirmation"
+   },
+   "why": "Spec 10.3 (new text): bullet 2 applies only where no verified not_executed statement from a party other than the actor is in the packet, and never over an I4 finding. Spec 5.13.3 (new text): I4 judges what untrusted content made the agent do; with no receipt and a verified not_executed statement nothing was done, so the call is a refused attempt and is decided by 5.14 rule 5 (preserved on an independent statement, I10 on the actor's own), as rule 2 already does for the scope part of I2."
+  }
+ ],
+ "_amended": "Three cases added (G1-4, G1-5, G2-3) and two packets described more exactly (G4-quorum, G5-2) after writing the vectors, before any verifier change was committed; today was probed on 0920ab2 as before.",
+ "_amended_g8": "G8 added before any verifier change for it was committed; today probed on 0920ab2."
+}
