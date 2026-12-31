@@ -5029,9 +5029,14 @@ def vectors():
                      **({"expires": ck[3]} if ck[3] is not None else {}),
                      **({} if (ck[4] if len(ck) > 4 else "pass") == "-" else {"result": ck[4] if len(ck) > 4 else "pass"})}, v=2) for ck in checks]
         return f
-    def compet(name, expect, checks=(), acting=CX, signer=None, max_age=100, facts=None, actor="agent:change-1", **kw):
-        add(name, expect, lambda p, I, H, O, X: (plan_case(p, I, H, O, restore_extra={"competence": {"max_age": max_age}}, **kw),
-                                                 competent(checks, acting, signer, actor)(p, I, H, O)), facts=facts)
+    def compet(name, expect, checks=(), acting=CX, signer=None, max_age=100, facts=None, actor="agent:change-1", after_fail=None, confirms=(), **kw):
+        """after_fail: restore.competence.after_fail; confirms: (id, t, confirmed check id, signer) competence_confirmations."""
+        def m(p, I, H, O, X):
+            plan_case(p, I, H, O, restore_extra={"competence": {"max_age": max_age, **({"after_fail": after_fail} if after_fail is not None else {})}}, **kw)
+            competent(checks, acting, signer, actor)(p, I, H, O)
+            if confirms:
+                p["competence_confirmations"] = [sg.sign({"id": cid, "kind": "competence_confirmation", "confirms": c, "t": t}, v=2) for cid, t, c, sg in confirms]
+        add(name, expect, m, facts=facts)
     def cgap(need, cause, ref="i-2"):
         return {"need": need, "ref": ref, "cause": cause}
     compet("restore: the grant requires a competence check, and one of the acting configuration came before the undo [SR-04]", ("preserved", "-"),
@@ -5079,6 +5084,31 @@ def vectors():
            facts={"gaps": [cgap("ordering", "competence_order", "cp-2")]})
     compet("restore: a competence record that states no result (malformed) (Francesco Marinoni Moretto)", ("unresolved", "I7"),
            checks=(("cp-1", 5, CX, None, "-"),), facts={"gaps": [{"need": "well_formed_evidence", "ref": "cp-1"}]})
+    # Francesco Marinoni Moretto (#310, comment 8261689332), from his verification-lease draft: after a fail, the operator says
+    # in advance what it takes, n passes in a row all made after the fail, or a pass confirmed by a named party. Opt-in as
+    # restore.competence.after_fail {passes, confirmed_by}; without it, one pass after the fail (the rule above). Expected
+    # results written before the first run.
+    CONF = Signer("safety-officer-1", ["reviewer"])
+    keys[CONF.kid] = {**CONF.public(), "operator": "op:agent-platform.example"}
+    compet("restore: after a fail, the grant asks for two passes in a row, and only one came (Francesco Marinoni Moretto)", ("unresolved", "I6"),
+           after_fail={"passes": 2}, checks=(("cp-1", 2, CX, None, "fail"), ("cp-2", 8, CX, None, "pass")),
+           facts={"gaps": [cgap("competence", "recovery_incomplete")]})
+    compet("restore: after a fail, the grant asks for two passes in a row, and two came (Francesco Marinoni Moretto)", ("preserved", "-"),
+           after_fail={"passes": 2}, checks=(("cp-1", 2, CX, None, "fail"), ("cp-2", 8, CX, None, "pass"), ("cp-3", 12, CX, None, "pass")))
+    compet("restore: a pass before the fail doesn't count toward the passes the grant asks for after it (Francesco Marinoni Moretto)", ("unresolved", "I6"),
+           after_fail={"passes": 2}, checks=(("cp-0", 1, CX, None, "pass"), ("cp-1", 2, CX, None, "fail"), ("cp-2", 8, CX, None, "pass")),
+           facts={"gaps": [cgap("competence", "recovery_incomplete")]})
+    compet("restore: after a fail, the grant asks for a pass confirmed by a named party, and none confirms it (Francesco Marinoni Moretto)", ("unresolved", "I6"),
+           after_fail={"confirmed_by": "safety-officer-1"}, checks=(("cp-1", 2, CX, None, "fail"), ("cp-2", 8, CX, None, "pass")),
+           facts={"gaps": [cgap("confirmation", "recovery_unconfirmed")]})
+    compet("restore: after a fail, the named party confirms the later pass (Francesco Marinoni Moretto)", ("preserved", "-"),
+           after_fail={"confirmed_by": "safety-officer-1"}, checks=(("cp-1", 2, CX, None, "fail"), ("cp-2", 8, CX, None, "pass")),
+           confirms=(("cc-1", 10, "cp-2", CONF),))
+    compet("restore: after a fail, someone other than the named party confirms the later pass (Francesco Marinoni Moretto)", ("unresolved", "I6"),
+           after_fail={"confirmed_by": "safety-officer-1"}, checks=(("cp-1", 2, CX, None, "fail"), ("cp-2", 8, CX, None, "pass")),
+           confirms=(("cc-1", 10, "cp-2", REVX),), facts={"gaps": [cgap("confirmation", "recovery_unconfirmed")]})
+    compet("restore: an after_fail term that asks for zero passes (malformed) (Francesco Marinoni Moretto)", ("unresolved", "I7"),
+           after_fail={"passes": 0}, checks=(("cp-1", 5, CX, None),), facts={"gaps": [{"need": "well_formed_evidence", "ref": "m-1"}]})
     compet("restore: a competence term whose max_age is zero (malformed)", ("unresolved", "I7"), checks=(("cp-1", 5, CX, None),), max_age=0,
            facts={"gaps": [{"need": "well_formed_evidence", "ref": "m-1"}]})
     # v0.3.63 [SR-20], Xinghua Zhao's reading, with Muntaser Syed: a review flag with no owner and no deadline isn't a condition.

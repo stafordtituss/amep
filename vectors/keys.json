@@ -1610,6 +1610,15 @@
   "operator": "op:independent-audit.example",
   "clock_skew": 2
  },
+ "safety-officer-1": {
+  "kid": "safety-officer-1",
+  "alg": "Ed25519",
+  "x": "280693199481a90cd71f26289b65f48417ccc3acdb30dd2338e8ea588c291276",
+  "roles": [
+   "reviewer"
+  ],
+  "operator": "op:agent-platform.example"
+ },
  "a-issuer-acme": {
   "kid": "a-issuer-acme",
   "alg": "Ed25519",
