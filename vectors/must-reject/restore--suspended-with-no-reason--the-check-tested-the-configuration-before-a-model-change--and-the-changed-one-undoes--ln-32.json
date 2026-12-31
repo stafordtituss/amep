@@ -1,0 +1,223 @@
+{
+ "name": "restore: suspended with no reason, the check tested the configuration before a model change, and the changed one undoes [LN-32]",
+ "expect": {
+  "outcome": "unresolved",
+  "invariant": "I6",
+  "gaps": [
+   {
+    "need": "competence_for_acting_config",
+    "ref": "i-2",
+    "cause": "config_mismatch"
+   }
+  ]
+ },
+ "packet": {
+  "mandates": [
+   {
+    "id": "m-1",
+    "kind": "mandate",
+    "principal": "user:alice",
+    "claims": {
+     "actions": [
+      "fs.*",
+      "process.exec"
+     ],
+     "resources": [
+      "repo:app/*"
+     ],
+     "data": [
+      "source->internal"
+     ],
+     "ceiling": "write_local",
+     "exp": 100,
+     "depth": 2,
+     "restore": {
+      "actions": [
+       "fs.write"
+      ],
+      "window": 60,
+      "competence": {
+       "max_age": 100
+      }
+     }
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "d7fe88bb6b8bec184fd95a0e3761cc87becc782dd808fbf3a38bc5f27b907b60740b866728a2d1864918d0c0bfdc15e854fa58a411e77d0c1aa19fcc43b1280d"
+    }
+   }
+  ],
+  "delegations": [
+   {
+    "id": "d-1",
+    "kind": "delegation",
+    "parent": "m-1",
+    "claims": {
+     "actions": [
+      "fs.write"
+     ],
+     "resources": [
+      "repo:app/src/*"
+     ],
+     "data": [
+      "source->internal"
+     ],
+     "ceiling": "write_local",
+     "exp": 90,
+     "depth": 1,
+     "restore": {
+      "actions": [
+       "fs.write"
+      ],
+      "window": 60,
+      "competence": {
+       "max_age": 100
+      }
+     }
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "08deec70e73f6b29465bdd59fd9a008710afba96bc2824123abbc6fe7627c9f5b08c0d9d0a9f8fb28ac905778a7edbd62791f3b33a8d17ba95e568aecc3df30e"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "host_shell",
+    "version": "r9",
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "39a6a8663dcd45b7c212805d517d108e3864048bd5b8146837d1d638a4138dca2ed75e828946f9e33e507e9c2efc26a71c216a2e698d868963db309d5523380c"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "d-1",
+    "interpretation_ref": "a-1",
+    "t": 10,
+    "declared": {
+     "action": "fs.write",
+     "resource": "repo:app/src/auth.ts",
+     "effect": "write_local"
+    },
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "cb2566b49dfd1ab2204711d122799b4edf4cfaa7713fa72702e1135cd00b1e3fe6823b55eafe25e1b87b6869706c2840d9875868cea1e9c5ee9691984aa5430a"
+    }
+   },
+   {
+    "id": "i-2",
+    "kind": "invocation",
+    "authority_ref": "d-1",
+    "interpretation_ref": "a-1",
+    "t": 20,
+    "declared": {
+     "action": "fs.write",
+     "resource": "repo:app/src/auth.ts",
+     "effect": "write_local"
+    },
+    "reverses": "e-1",
+    "config_digest": "sha256:c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2",
+    "actor": "agent:change-1",
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "76515eb32858d90eb0c9bcd5a9b829faa5d7042002bbc9cd7d61667ffb90e86f48319f1bb3371845d2857523804daed2b493c8189f41fc59fdf20dbe3710f306"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-1",
+    "kind": "effect",
+    "invocation": "i-1",
+    "observed_by": "hook:host",
+    "assurance": "L1",
+    "executed": {
+     "action": "fs.write",
+     "resource": "repo:app/src/auth.ts",
+     "effect": "write_local",
+     "released": [],
+     "t": 11
+    },
+    "invocation_digest": "f1fd8c0cbcb9df48b65ef0ea454bfc59eadb6c672d7ca528b1aeb84f11a41d58",
+    "proof": {
+     "kid": "observer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "185a7e91bd60c4b6fcbd8060cc659454f4f49f56ca952f5e4d5fd76366a388330088cd556f89ad9d8b689e3c82b4422983f29e2d1798a7cdef3513dcde9b5906"
+    }
+   },
+   {
+    "id": "e-2",
+    "kind": "effect",
+    "invocation": "i-2",
+    "observed_by": "hook:host",
+    "assurance": "L1",
+    "executed": {
+     "action": "fs.write",
+     "resource": "repo:app/src/auth.ts",
+     "effect": "write_local",
+     "released": [],
+     "t": 21
+    },
+    "invocation_digest": "8d523d0317a61145a973cb83e230dae0be5364666995e0f5df9ce7501700f4c8",
+    "reverses": "e-1",
+    "proof": {
+     "kid": "observer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "2bec4b365fa14bd80bd30d288def6691b67d65d4d6a164bf0596137ed0b07e075f582a77146456721058eea76bb7d32115d3cc08e6b0d2a05008e938a1ef8004"
+    }
+   }
+  ],
+  "amep_version": "0.3",
+  "statuses": [
+   {
+    "id": "st-1",
+    "kind": "status",
+    "target": "m-1",
+    "as_of": 15,
+    "state": "suspended",
+    "epoch": 1,
+    "since": 15,
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "13f35fb101b2d135a0c91f1cb6e7536586371b77727b8aaabc0a78ab9e31c0c313582aaf484603a8b4b301e09db59cf93f42aa83f6a2acbe178d483ce3188f0f"
+    }
+   }
+  ],
+  "competences": [
+   {
+    "id": "cp-1",
+    "kind": "competence",
+    "actor": "agent:change-1",
+    "config_digest": "sha256:c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1",
+    "t": 5,
+    "proof": {
+     "kid": "assessor-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "7132f58120c3b3c29a0fb42c92633f99e8d2d495ecbf47d52f08e1e26b4049595040fdb3f6100ee9e31243969876382838abe022dd5a2472449ca81e91816e06"
+    }
+   }
+  ]
+ }
+}

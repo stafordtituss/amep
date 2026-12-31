@@ -4979,8 +4979,69 @@ def vectors():
           reverses=["e-1", "e-1"], facts={"gaps": [{"need": "well_formed_evidence", "ref": "i-2"}]})
     multi("restore refused: one undo of three changes, and a receipt puts back an effect the call doesn't name [LN-30]", ("violated", "I6"),
           members=("e-1", "e-6"), parts=(("e-1", "e-2", 21), ("e-6", "e-3", 22), ("e-7", "e-4", 23)), scope=["repo:app/src/*"])
+    # v0.3.63, competence to undo (opt-in, restore.competence {max_age}). SR-04 and SR-05 from Xinghua Zhao's pre-committed
+    # readings, LN-32 from Francesco Marinoni Moretto (#310: the check tested the configuration before a model change, and the
+    # changed one undid), and Muntaser Syed's matched controls (W3C public-agent-identity, 31 Dec): which end blocks the undo,
+    # the grant's or the competence's, is named, and fresh competence never stands in for a new grant. A competence record
+    # (packet member competences) is signed by a key with role reviewer, names the actor and the configuration it tested
+    # (config_digest), and counts only if made before the call; the call names the configuration that acted. Expected
+    # results written before the first run.
+    CX, CY = "sha256:" + "c1" * 32, "sha256:" + "c2" * 32
+    REV = Signer("assessor-1", ["reviewer"])
+    keys[REV.kid] = {**REV.public(), "operator": "op:agent-platform.example"}
+    REVX = Signer("assessor-2", ["reviewer"])   # another operator's assessor, whose clock may be 2 s off
+    keys[REVX.kid] = {**REVX.public(), "operator": "op:independent-audit.example", "clock_skew": 2}
+    def competent(checks=(), acting=CX, signer=None, actor="agent:change-1"):
+        """checks: (id, t, config tested, expires or None); acting: the config_digest i-2 names; actor: the actor it names (None: none)."""
+        def f(p, I, H, O):
+            extra = {**({"config_digest": acting} if acting is not None else {}), **({"actor": actor} if actor is not None else {})}
+            invs = [H.sign({**rs2(i), **extra}, v=2) if i["id"] == "i-2" else i for i in p["invocations"]]
+            dig = {i["id"]: digest(i) for i in invs}
+            p["invocations"] = invs
+            p["effects"] = [O.sign({**rs2(e), "invocation_digest": dig["i-2"]}, v=2) if e.get("invocation") == "i-2" and "invocation_digest" in e
+                            else e for e in p["effects"]]
+            if checks:
+                p["competences"] = [(signer or REV).sign({"id": cid, "kind": "competence", "actor": "agent:change-1", "config_digest": c, "t": t,
+                                                          **({"expires": x} if x is not None else {})}, v=2) for cid, t, c, x in checks]
+        return f
+    def compet(name, expect, checks=(), acting=CX, signer=None, max_age=100, facts=None, actor="agent:change-1", **kw):
+        add(name, expect, lambda p, I, H, O, X: (plan_case(p, I, H, O, restore_extra={"competence": {"max_age": max_age}}, **kw),
+                                                 competent(checks, acting, signer, actor)(p, I, H, O)), facts=facts)
+    def cgap(need, cause, ref="i-2"):
+        return {"need": need, "ref": ref, "cause": cause}
+    compet("restore: the grant requires a competence check, and one of the acting configuration came before the undo [SR-04]", ("preserved", "-"),
+           checks=(("cp-1", 5, CX, None),))
+    compet("restore: the grant requires a competence check, and none is shown [SR-04]", ("unresolved", "I6"),
+           facts={"gaps": [cgap("competence", "competence_missing")]})
+    compet("restore: the only competence check is older than the grant's max_age allows [SR-05]", ("unresolved", "I6"),
+           checks=(("cp-1", 5, CX, None),), max_age=10, facts={"gaps": [cgap("fresh_competence", "competence_stale")]})
+    compet("restore: the competence check's own expiry passed before the undo [SR-05]", ("unresolved", "I6"),
+           checks=(("cp-1", 5, CX, 18),), facts={"gaps": [cgap("fresh_competence", "competence_stale")]})
+    compet("restore: suspended with no reason, the check tested the configuration before a model change, and the changed one undoes [LN-32]",
+           ("unresolved", "I6"), ended="suspension", checks=(("cp-1", 5, CX, None),), acting=CY,
+           facts={"gaps": [cgap("competence_for_acting_config", "config_mismatch")]})
+    compet("restore: the undo names no configuration, under a grant that requires competence [LN-32]", ("unresolved", "I6"),
+           checks=(("cp-1", 5, CX, None),), acting=None, facts={"gaps": [cgap("config_digest", "config_unstated")]})
+    compet("restore: the undo names no actor, so no competence check can be matched to it [SR-04]", ("unresolved", "I6"),
+           checks=(("cp-1", 5, CX, None),), actor=None, facts={"gaps": [cgap("actor", "actor_unstated")]})
+    compet("restore: an expired check renewed by a fresh one of the acting configuration before the undo, with no new grant (Muntaser Syed)",
+           ("preserved", "-"), checks=(("cp-1", 2, CX, None), ("cp-2", 12, CX, None)), max_age=10)
+    compet("restore: competence checked only after the undo can't count for it (Muntaser Syed)", ("unresolved", "I6"),
+           checks=(("cp-1", 25, CX, None),), facts={"gaps": [cgap("competence", "competence_missing")]})
+    compet("restore: a competence record signed by the acting host itself doesn't count [SR-04]", ("unresolved", "I6"),
+           checks=(("cp-1", 5, CX, None),), signer=H, facts={"gaps": [cgap("competence", "competence_missing")]})
+    compet("restore: asked for after the window with competence current: the grant is the blocker, and fresh competence is no new grant (Muntaser Syed)",
+           ("unresolved", "I6"), undo=(("i-2", 80, "e-1"),), undo_receipt=False, checks=(("cp-1", 70, CX, None),),
+           facts={"gaps": [cgap("approval", "grant_ended", "m-1")]})
+    compet("restore: asked for after the window with the competence check stale too: both blockers named (Muntaser Syed)", ("unresolved", "I6"),
+           undo=(("i-2", 80, "e-1"),), undo_receipt=False, checks=(("cp-1", 5, CX, None),), max_age=10,
+           facts={"gaps": [cgap("approval", "grant_ended", "m-1"), cgap("fresh_competence", "competence_stale")]})
+    compet("restore: the competence check ends within the clocks' bound of the undo (Muntaser Syed)", ("unresolved", "I6"),
+           checks=(("cp-1", 10, CX, None),), max_age=10, signer=REVX, facts={"gaps": [cgap("ordering", "competence_boundary", "cp-1")]})
+    compet("restore: a competence term whose max_age is zero (malformed)", ("unresolved", "I7"), checks=(("cp-1", 5, CX, None),), max_age=0,
+           facts={"gaps": [{"need": "well_formed_evidence", "ref": "m-1"}]})
     LINK = {"members": ["e-1", "e-6"], "edges": [["e-1", "e-6"]]}
-    two_ends_ = (("i-1", 10, "device:edge-1/if-7"), ("i-6", 11, "device:edge-2/if-3"))
+    two_ends_ =(("i-1", 10, "device:edge-1/if-7"), ("i-6", 11, "device:edge-2/if-3"))
     multi("restore plan: both ends of a link put back by one call, the dependent end's receipt first [LN-29, LN-30]", ("preserved", "-"),
           domain=NET, forward=two_ends_, plan=LINK, members=("e-6", "e-1"), parts=(("e-6", "e-3", 21), ("e-1", "e-2", 22)))
     multi("restore plan: both ends of a link put back by one call, the first end's receipt before the end that depends on it [LN-29, LN-30]",
