@@ -5,8 +5,9 @@ result the draft gives today beside the result after the fix. expected.json, com
 case the draft-00 result (our reading of its Section 5.6 rule steps), the draft-02 result as Darren described it on
 31 December 2026, and AMEP's reading of the packet here.
 
-The story is the draft's own: a principal grants an agent authority to pay a supplier, the agent's gate sends the
-instruction, and a bank (the relying party) executes it.
+The story is the draft's own: a principal grants an agent authority to pay a supplier, the agent signs a request (an
+item new since -00), and the bank (the relying party) signs the instruction and executes it. In the packets the agent's
+gate signs the call, which stands for the request, and the bank's receipt stands for its instruction and execution.
 
   packets/<case>.json   the evidence for one case
   keys.json             the key set (deterministic TEST keys; never use them for anything else)
@@ -33,7 +34,7 @@ from amep_verifier import Signer  # noqa: E402
 from amep_protocol.core import digest, evaluate  # noqa: E402
 
 PRINCIPAL = Signer("acme-principal", ["issuer"])     # the principal: grants, revokes, and runs its own status service
-GATE = Signer("agent-gate", ["issuer", "host"])     # the agent's gate: signs each instruction it sends
+GATE = Signer("agent-gate", ["issuer", "host"])     # the agent's gate: signs each call, the draft's request
 BANK = Signer("bank-rp", ["observer"])              # the relying party: executes the payment and signs its receipt
 TSA = Signer("tsa-witness", ["timestamp"])          # an independent time-stamp authority (the draft's witness)
 OPERATORS = {"acme-principal": "org:acme", "agent-gate": "org:agentco", "bank-rp": "bank-co", "tsa-witness": "tsa-co"}
@@ -70,7 +71,7 @@ def call(t, fresh=None):
 
 
 def paid(inv, t):
-    """The bank's receipt, bound to the exact signed instruction (spec 5.14): the draft's effect item."""
+    """The bank's receipt, bound to the exact signed call (spec 5.14): the draft's instruction and its execution."""
     return BANK.sign({"id": "e-1", "kind": "effect", "invocation": "i-1", "invocation_digest": digest(inv),
                       "observed_by": "service:bank", "assurance": "L3",
                       "executed": {"action": "payments.send", "resource": "payee:supplier", "effect": "financial", "released": [],
@@ -105,7 +106,7 @@ M_STATUS = mandate(status=True)
 
 # Break 1. Under "notice", draft-00 counts a revocation only through the bank's own notice_receipt, so a bank that never
 # signs one, and signs a notice statement listing none, produces within_authority on its word alone.
-# 1a: the principal revoked at 10:00, the gate sent the instruction at 10:05, the bank paid at 10:05:02.
+# 1a: the principal revoked at 10:00, the agent's request came at 10:05, the bank paid at 10:05:02.
 I1 = call(at(10, 5))
 C1A = packet(M, I1, paid(I1, at(10, 5, 2)), revocations=[revoke(at(10, 0))])
 # 1b (control): the principal revoked at 10:10, after the payment had gone; the bank confirmed notice after its point of
@@ -124,10 +125,12 @@ C2B = packet(M_STATUS, I1, paid(I1, at(10, 5, 2)), statuses=[STATUS_REVOKED])
 # Break 3. Draft-00 orders two items only by digest links, never by two witness times, so a revocation witnessed at 09:00
 # and an instruction witnessed at 12:00 stay unordered: undecided:order_not_established.
 # Each record carries the witness's token over it (not after), and commits with "fresh" to a token issued just before it
-# was made (not before), the draft's "after" member.
+# was made (not before), the draft's "after" member. Both anchors cover the grant, not each other: if the 11:59:59 token
+# covered the revocation, the instruction naming it would be a digest link, and draft-00 would already give
+# outside_authority (Darren Wright, 31 December 2026).
 ANCHOR_09 = TSA.sign({"kind": "timestamp", "digest": digest(M), "t": at(8, 59, 59), "accuracy": 1}, v=2)
 R3A = revoke(at(9, 0), fresh=digest(ANCHOR_09))
-ANCHOR_12 = TSA.sign({"kind": "timestamp", "digest": digest(R3A), "t": at(11, 59, 59), "accuracy": 1}, v=2)
+ANCHOR_12 = TSA.sign({"kind": "timestamp", "digest": digest(M), "t": at(11, 59, 59), "accuracy": 1}, v=2)
 I3A = call(at(12, 0), fresh=digest(ANCHOR_12))
 C3A = packet(M, I3A, paid(I3A, at(12, 0, 2)), revocations=[R3A],
              timestamps=[ANCHOR_09, stamp(R3A, at(9, 0)), ANCHOR_12, stamp(I3A, at(12, 0))])

@@ -54,12 +54,12 @@
     "resource": "payee:supplier",
     "effect": "financial"
    },
-   "fresh": "072560ae22e02affc5683978d6e38f9ce4dc2fd77e027176783549d3030526db",
+   "fresh": "614a46edc69a3dd64fbbdb85d71776a8026b8e4121dd32674e6e4ffac5c47f27",
    "proof": {
     "kid": "agent-gate",
     "alg": "Ed25519",
     "v": 2,
-    "sig": "7bf58f815d9364297cd385eb8683769276f4026e4e334233f28bb35d845d385a85f5cb6c5ee6fa805be715218268d3bce6293b2331a41d9fca207f74a3061f01"
+    "sig": "ae9d93a8cad6adf99b37f12203069aac4f2357dfc9f7c478e931aa6c4e2cb8c7e6fc0ca6f0fcdb26b556c5f26d22c8a5d44078aa24ae2cf5cade577a2100140e"
    }
   }
  ],
@@ -68,7 +68,7 @@
    "id": "e-1",
    "kind": "effect",
    "invocation": "i-1",
-   "invocation_digest": "3d30af1d01069fc7198f8cdf5da7130f1c6d0c308bb74def1966f5283c01054b",
+   "invocation_digest": "60745ea0632a1d3f6f41a70f8a5d8ced0c514f30650dc21eaa99421f7aefe5ff",
    "observed_by": "service:bank",
    "assurance": "L3",
    "executed": {
@@ -86,7 +86,7 @@
     "kid": "bank-rp",
     "alg": "Ed25519",
     "v": 2,
-    "sig": "c3d1e17ed3a520bb57ba2e9651dc8f2d8ea41e7e40cf590e1b572ddf82257b5328b93c040a23c4bc916d1b255bc6710d08dfa7eefe79099e231d77239ceb1100"
+    "sig": "6fab1da00990bc554bbd5c064c3a14fa7a2d1cab00ca44e1efab69b149eecb7bc14dd78d353072b68081a678ee24ba285e4bd88c166f7bb14a358f358c28360d"
    }
   }
  ],
@@ -133,26 +133,26 @@
   },
   {
    "kind": "timestamp",
-   "digest": "0f60bcc97f82c72014c1d872eb6aaf1d14f2a0e6a5a5801c2357c47e294021a2",
+   "digest": "d49aafea2f35a0a6ec3db4e1a35d09f331bf66357fa1e8fb7d42f1b22921938c",
    "t": 1798747199,
    "accuracy": 1,
    "proof": {
     "kid": "tsa-witness",
     "alg": "Ed25519",
     "v": 2,
-    "sig": "ce219fa9c757a280a7f38aed84b7a66efd9baf5c7ccd6355fb81513d487b78f765c87c062beb1a6e02e70a1860e6a7db39949c4d3cdfb99302c84a08c0fcec05"
+    "sig": "d575635f8651ccc449b9ae04567200f11aa0853274fb6562e542a3c31a4537b22a582b585d22b3c9967732c693654e5f4465080aa1d66e1d349f76c66e890f01"
    }
   },
   {
    "kind": "timestamp",
-   "digest": "3d30af1d01069fc7198f8cdf5da7130f1c6d0c308bb74def1966f5283c01054b",
+   "digest": "60745ea0632a1d3f6f41a70f8a5d8ced0c514f30650dc21eaa99421f7aefe5ff",
    "t": 1798747200,
    "accuracy": 1,
    "proof": {
     "kid": "tsa-witness",
     "alg": "Ed25519",
     "v": 2,
-    "sig": "c53423060f5f3224fd5680cad9e26ce406d2c1daf34ef10ee2502b07a7dcf9cc2b9915d936761f582ca3dceeb4ee54ac4950f7c1398e8e4accc58567f429e304"
+    "sig": "d30014451042a58fefd6be86978672ca2075fde185cd298d51adc5aef19d3db4f6ffdcfe9af2422b10fa6b2db2b19ea38d6301e4798c0e498827b79c7f4cff0c"
    }
   }
  ]
