@@ -60,7 +60,7 @@ SIGNER_ROLES = {
     "issuance_policy": {"policy"}, "review": {"reviewer"},                            # spec 5.4.1 (v0.3.51)
     "plan": {"issuer", "host"},                                                       # spec 5.12.16 (v0.3.59)
     "attenuation": {"issuer"},                                                        # spec 5.12.13 (v0.3.53)
-    "competence": {"reviewer"},                                                       # spec 5.12.16 (v0.3.63)
+    "competence": {"reviewer"}, "restore_review": {"reviewer"},                       # spec 5.12.16 (v0.3.63)
     # spec 5.8.4 (v0.3.13): the actor's own signature over its invocation, from a key with the agent role
     "invocation.actor": {"agent"},
 }
@@ -2859,7 +2859,7 @@ def unsigned_integer(v) -> bool:
 # spec 5.2 (v0.3.40): the packet's record lists; each, where present, is an array of objects
 RECORD_LISTS = ("mandates", "delegations", "intents", "interpretations", "invocations", "effects", "approvals", "revocations",
                 "statuses", "findings", "decisions", "call_statements", "forwardings", "checkpoints", "inclusions", "timestamps",
-                "beacons", "witnessings", "bindings", "closures", "states", "segments", "plans", "attenuations", "competences")
+                "beacons", "witnessings", "bindings", "closures", "states", "segments", "plans", "attenuations", "competences", "restore_reviews")
 
 
 def packet_shape_problem(packet: dict):
@@ -2971,20 +2971,24 @@ def claim_shape_error(c: dict):
         r = c["restore"]
         strs = lambda v: isinstance(v, list) and bool(v) and all(isinstance(x, str) and x for x in v)   # noqa: E731
         win = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool) and 0 < v <= MAX_RESTORE_WINDOW   # noqa: E731
-        ok = (isinstance(r, dict) and set(r) <= {"actions", "resources", "window", "targets", "by", "operator", "competence"} and strs(r.get("actions"))
+        ok = (isinstance(r, dict) and set(r) <= {"actions", "resources", "window", "targets", "by", "operator", "competence", "review"} and strs(r.get("actions"))
               # v0.3.63 [LN-31, R4(b)]: the other parties that may restore, by key or operator, as rewrite names them (5.14.1)
               and all(_ids_ok(r[m]) for m in ("by", "operator") if m in r)
               # v0.3.63 [SR-04, SR-05, LN-32]: whoever undoes must show a recent check of the configuration that acted
               and ("competence" not in r or (isinstance(r["competence"], dict) and set(r["competence"]) == {"max_age"}
                                              and isinstance(r["competence"]["max_age"], (int, float)) and not isinstance(r["competence"]["max_age"], bool)
                                              and 0 < r["competence"]["max_age"] <= MAX_COMPETENCE_AGE))
+              # v0.3.63 [SR-20]: who must review an undo, and within how long of the end of forward authority
+              and ("review" not in r or (isinstance(r["review"], dict) and set(r["review"]) == {"owner", "within"} and _ids_ok(r["review"]["owner"])
+                                         and win(r["review"]["within"])))
               and ("resources" not in r or strs(r["resources"])) and win(r.get("window"))
               # v0.3.59, Xinghua Zhao: a deadline per target, beside the plan's own
               and ("targets" not in r or (isinstance(r["targets"], list) and bool(r["targets"]) and all(
                   isinstance(x, dict) and set(x) == {"resources", "window"} and strs(x["resources"]) and win(x["window"]) for x in r["targets"]))))
         if not ok:
-            return (f"restore must be {{actions, resources?, window, targets?, by?, operator?, competence?}}, each window more than 0 and at most {MAX_RESTORE_WINDOW} seconds, "
-                    f"each target {{resources, window}}, by and operator each an id or a non-empty list of them, competence {{max_age}} more than 0 and at most {MAX_COMPETENCE_AGE} seconds")
+            return (f"restore must be {{actions, resources?, window, targets?, by?, operator?, competence?, review?}}, each window more than 0 and at most {MAX_RESTORE_WINDOW} seconds, "
+                    f"each target {{resources, window}}, by and operator each an id or a non-empty list of them, competence {{max_age}} more than 0 and at most {MAX_COMPETENCE_AGE} seconds, "
+                    "review {owner, within}, owner an id or a non-empty list of them")
     return None
 
 
@@ -4463,6 +4467,27 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
             return "suspension", kid
         return None
 
+    def review_status(terms, r_t):
+        """spec 5.12.16 (v0.3.63) [SR-20], Xinghua Zhao, with Muntaser Syed: an undo under a grant whose restore names a review
+        owner counts only with a restore_review of the call, signed by that owner (every term's), by the deadline: the end of
+        forward authority plus the smallest within. A review by anyone else doesn't count; a deadline passed with no review is
+        overdue, never an allow. None where it counts; else the gap's cause."""
+        deadline = r_t + min(x["within"] for x in terms)
+        late = False
+        for rr in packet.get("restore_reviews", []):
+            try:
+                if not (isinstance(rr, dict) and rr.get("kind") == "restore_review" and rr.get("invocation") == rid and vsig(rr)):
+                    continue
+                tt = to_time(rr["t"])
+            except (Malformed, KeyError, TypeError, ValueError):
+                continue
+            if ms(tt) > ms(deadline):
+                late = True   # the evidence reaches past the deadline
+                continue
+            if all(ctx["kid_of"](rr) in as_ids_(x["owner"]) for x in terms):
+                return None
+        return "review", "review_overdue" if late else "review_pending"
+
     def competence_status(rs):
         """spec 5.12.16 (v0.3.63): competence to undo. SR-04 and SR-05 from Xinghua Zhao's readings, LN-32 from Francesco Marinoni
         Moretto, the expiry subjects and remediation from Muntaser Syed. A grant whose restore carries competence {max_age} lets
@@ -4638,6 +4663,11 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
             return (("late", src, comp_req, comp) if comp_req else ("late", src)) if not mine else ("refused", "window_expired", src)
         if comp is not None:
             return comp
+        terms = [r["review"] for r in rs if "review" in r]
+        if terms:
+            rr = review_status(terms, r_t)
+            if rr is not None:
+                return rr
         rev = [e for e in vfx if e.get("invocation") == inv.get("id") and e.get("reverses") == rv]
         def state(e, side):
             v = e.get("target_state")
@@ -4687,8 +4717,8 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
             for m, c in refused_:
                 restores.setdefault(m, {})[rid] = c
             ctx.setdefault("restore_reached", set()).add(rid)
-            if why == "status shows the grant suspended":
-                ctx.setdefault("review", set()).add(rid)   # a suspension may be lifted or explained later: an operator reviews it
+            if why == "status shows the grant suspended" and not any(isinstance((n.get("claims") or {}).get("restore"), dict) and "review" in n["claims"]["restore"] for n in chain):
+                ctx.setdefault("review", set()).add(rid)   # v0.3.63 [SR-20]: with a named owner, the review is shown, not flagged   # a suspension may be lifted or explained later: an operator reviews it
             return "skip"
         if rc[0] == "need":
             return defer("unresolved", "I6", f"{why} before {what}, an action {target}'s restore lists, which names no effect it reverses: "
@@ -4709,6 +4739,10 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
                 return "skip"
             return defer("unresolved", "I6", f"{why} before {what}, asked for after its restore deadline ({rc[1]}) and not applied: "
                          "restore refused (window_expired); it needs a new approval", need="approval", ref=target)
+        if rc[0] == "review":
+            return defer("unresolved", "I6", f"{what} undoes what {target}'s holder did, under a grant whose restore names a review owner, but "
+                         + ("no review by that owner came by the deadline: a passed deadline is not an allow" if rc[1] == "review_overdue"
+                            else "no review by that owner is shown"), need="review", ref=rid, cause=rc[1])
         if rc[0] == "suspension":
             return defer("unresolved", "I6", f"{what} undoes what {target}'s holder did, as a party its restore names, but the status of its own credential, {rc[1]}, "
                          "comes from a source that doesn't report suspension: that the credential wasn't suspended is not established",

@@ -165,6 +165,12 @@
     "$ref": "competence.json"
    }
   },
+  "restore_reviews": {
+   "type": "array",
+   "items": {
+    "$ref": "restore_review.json"
+   }
+  },
   "attenuations": {
    "type": "array",
    "items": {

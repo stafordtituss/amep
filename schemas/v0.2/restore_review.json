@@ -1,0 +1,37 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://amep.example/schemas/v0.2/restore_review.json",
+ "title": "restore_review",
+ "description": "A named review owner's signed review of an undo, under a grant whose restore names the owner (spec 5.12.16, v0.3.63). Signed by role reviewer.",
+ "type": "object",
+ "required": [
+  "kind",
+  "id",
+  "invocation",
+  "t"
+ ],
+ "properties": {
+  "kind": {
+   "const": "restore_review"
+  },
+  "id": {
+   "$ref": "common.json#/$defs/ref"
+  },
+  "invocation": {
+   "description": "The call that undid.",
+   "$ref": "common.json#/$defs/ref"
+  },
+  "t": {
+   "description": "When the review was made; it counts only by the deadline.",
+   "$ref": "common.json#/$defs/time"
+  },
+  "proof": {
+   "$ref": "common.json#/$defs/proof"
+  }
+ },
+ "patternProperties": {
+  "^x-": {},
+  "\\.": {}
+ },
+ "additionalProperties": false
+}

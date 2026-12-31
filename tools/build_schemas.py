@@ -92,7 +92,11 @@ schemas["common"] = {
                                                              "operator": {"description": "Operators whose keys may restore (spec 5.12.16, v0.3.63).", **{"oneOf": [{"type": "string", "minLength": 1}, {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}}]}},
                                                              "competence": {"description": "Whoever undoes must show a reviewer's check of its actor in the configuration that acted, at most max_age seconds old (spec 5.12.16, v0.3.63).",
                                                                             "type": "object", "required": ["max_age"], "additionalProperties": False,
-                                                                            "properties": {"max_age": {"type": "number", "exclusiveMinimum": 0, "maximum": 31536000}}}}}}},
+                                                                            "properties": {"max_age": {"type": "number", "exclusiveMinimum": 0, "maximum": 31536000}}},
+                                                             "review": {"description": "Who must review an undo (keys), and within how many seconds of the end of forward authority (spec 5.12.16, v0.3.63).",
+                                                                        "type": "object", "required": ["owner", "within"], "additionalProperties": False,
+                                                                        "properties": {"owner": {"oneOf": [{"type": "string", "minLength": 1}, {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}}]},
+                                                                                       "within": {"type": "number", "exclusiveMinimum": 0, "maximum": 86400}}}}}}},
         "declared": {"type": "object", "required": ["action", "resource", "effect"], "additionalProperties": False,
                      "properties": {"action": {"type": "string"}, "resource": {"type": "string"}, "effect": {"$ref": "#/$defs/effect_class"},
                                     "scope": {"description": "For a call whose effects are not known in advance: the actions and resources its effects may have (spec 5.8, v0.3.3).",
@@ -398,6 +402,11 @@ schemas["competence"] = obj("competence", "A reviewer's check that an actor, in 
     "t": {"description": "When the check was made; it counts only for a call after it.", "$ref": C + "time"},
     "expires": {"description": "When the check stops counting, if earlier than the grant's max_age.", "$ref": C + "time"},
     "proof": ref("proof")}, "competence")
+schemas["restore_review"] = obj("restore_review", "A named review owner's signed review of an undo, under a grant whose restore names the owner (spec 5.12.16, v0.3.63). Signed by role reviewer.",
+    ["id", "invocation", "t"], {"id": ref("ref"),
+    "invocation": {"description": "The call that undid.", "$ref": C + "ref"},
+    "t": {"description": "When the review was made; it counts only by the deadline.", "$ref": C + "time"},
+    "proof": ref("proof")}, "restore_review")
 schemas["review"] = obj("review", "A reviewer's signed review of a mandate's parameters under an issuance policy (spec 5.4.1, v0.3.51). Signed by role reviewer.",
     ["id", "mandate_digest", "policy"], {"id": ref("ref"),
     "mandate_digest": {"description": "Digest of the mandate without proof and reviewed_by.", "type": "string", "pattern": "^[0-9a-f]{64}$"},
@@ -460,7 +469,7 @@ schemas["packet"] = obj("packet", "A packet of AMEP objects submitted for evalua
     "approvals": arr("approval"), "revocations": arr("revocation"), "statuses": arr("status"), "findings": arr("finding"),
     "decisions": arr("decision"), "call_statements": arr("call_statement"), "forwardings": arr("forwarding"), "checkpoints": arr("checkpoint"), "inclusions": arr("inclusion"),
     "timestamps": arr("timestamp"), "beacons": arr("beacon"), "witnessings": arr("witnessing"), "bindings": arr("binding"),
-    "closures": arr("closure"), "states": arr("state"), "segments": arr("segment"), "issuance_policies": arr("issuance_policy"), "reviews": arr("review"), "plans": arr("plan"), "competences": arr("competence"), "attenuations": arr("attenuation"), "pinned_adapters": {"type": "object", "additionalProperties": {"type": "string"}}})
+    "closures": arr("closure"), "states": arr("state"), "segments": arr("segment"), "issuance_policies": arr("issuance_policy"), "reviews": arr("review"), "plans": arr("plan"), "competences": arr("competence"), "restore_reviews": arr("restore_review"), "attenuations": arr("attenuation"), "pinned_adapters": {"type": "object", "additionalProperties": {"type": "string"}}})
 schemas["keyset"] = {
     "$schema": "https://json-schema.org/draft/2020-12/schema", "$id": BASE + "keyset.json", "title": "keyset",
     "description": "Key set served at /.well-known/amep-keys.json (spec 12.4, 12.5).", "type": "object",

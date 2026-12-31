@@ -22,7 +22,7 @@ export const SIGNER_ROLES = {
   issuance_policy: ["policy"], review: ["reviewer"],                           // spec 5.4.1 (v0.3.51)
   plan: ["issuer", "host"],                                                     // spec 5.12.16 (v0.3.59)
   attenuation: ["issuer"],                                                     // spec 5.12.13 (v0.3.53)
-  competence: ["reviewer"],                                                    // spec 5.12.16 (v0.3.63)
+  competence: ["reviewer"], restore_review: ["reviewer"],                      // spec 5.12.16 (v0.3.63)
   // spec 5.8.4 (v0.3.13): the actor's own signature over its invocation, from a key with the agent role
   "invocation.actor": ["agent"],
 };
@@ -760,7 +760,7 @@ export const unsignedInteger = v => typeof v === "number" && Number.isInteger(v)
 // spec 5.2 (v0.3.40): the packet's record lists; each, where present, is an array of objects
 const RECORD_LISTS = ["mandates", "delegations", "intents", "interpretations", "invocations", "effects", "approvals", "revocations",
   "statuses", "findings", "decisions", "call_statements", "forwardings", "checkpoints", "inclusions", "timestamps",
-  "beacons", "witnessings", "bindings", "closures", "states", "segments", "plans", "competences"];
+  "beacons", "witnessings", "bindings", "closures", "states", "segments", "plans", "competences", "restore_reviews"];
 const isRecord = v => !!v && typeof v === "object" && !Array.isArray(v);
 // spec 5.2 (v0.3.40): a record list that is not an array of objects, or a pinned_adapters that is not a map of strings, makes
 // the packet malformed. Found by differential fuzzing (tools/diff_fuzz.py): such packets made a verifier raise.
@@ -828,17 +828,20 @@ export function claimShapeError(c) {
   if ("restore" in c) {   // spec 5.12.16 (v0.3.59)
     const r = c.restore, strs = v => Array.isArray(v) && v.length > 0 && v.every(x => typeof x === "string" && x.length > 0);
     const win = v => typeof v === "number" && Number.isFinite(v) && v > 0 && v <= MAX_RESTORE_WINDOW;
-    const ok = isRecord(r) && Object.keys(r).every(k => ["actions", "resources", "window", "targets", "by", "operator", "competence"].includes(k)) && strs(r.actions)
+    const ok = isRecord(r) && Object.keys(r).every(k => ["actions", "resources", "window", "targets", "by", "operator", "competence", "review"].includes(k)) && strs(r.actions)
       // v0.3.63 [LN-31, R4(b)]: the other parties that may restore, by key or operator, as rewrite names them (5.14.1)
       && ["by", "operator"].every(m => !(m in r) || idsOk(r[m]))
       // v0.3.63 [SR-04, SR-05, LN-32]: whoever undoes must show a recent check of the configuration that acted
       && (!("competence" in r) || (isRecord(r.competence) && Object.keys(r.competence).length === 1 && "max_age" in r.competence
         && typeof r.competence.max_age === "number" && Number.isFinite(r.competence.max_age) && r.competence.max_age > 0 && r.competence.max_age <= MAX_COMPETENCE_AGE))
+      // v0.3.63 [SR-20]: who must review an undo, and within how long of the end of forward authority
+      && (!("review" in r) || (isRecord(r.review) && Object.keys(r.review).length === 2 && "owner" in r.review && "within" in r.review
+        && idsOk(r.review.owner) && win(r.review.within)))
       && (!("resources" in r) || strs(r.resources)) && win(r.window)
       // v0.3.59, Xinghua Zhao: a deadline per target, beside the plan's own
       && (!("targets" in r) || (Array.isArray(r.targets) && r.targets.length > 0 && r.targets.every(x =>
         isRecord(x) && Object.keys(x).length === 2 && "resources" in x && "window" in x && strs(x.resources) && win(x.window))));
-    if (!ok) return `restore must be {actions, resources?, window, targets?, by?, operator?, competence?}, each window more than 0 and at most ${MAX_RESTORE_WINDOW} seconds, each target {resources, window}, by and operator each an id or a non-empty list of them, competence {max_age} more than 0 and at most ${MAX_COMPETENCE_AGE} seconds`;
+    if (!ok) return `restore must be {actions, resources?, window, targets?, by?, operator?, competence?, review?}, each window more than 0 and at most ${MAX_RESTORE_WINDOW} seconds, each target {resources, window}, by and operator each an id or a non-empty list of them, competence {max_age} more than 0 and at most ${MAX_COMPETENCE_AGE} seconds, review {owner, within}, owner an id or a non-empty list of them`;
   }
   return null;
 }
@@ -2975,6 +2978,24 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
       if (seen && !covers) return ["suspension", kid];
       return null;
     };
+    // spec 5.12.16 (v0.3.63) [SR-20], Xinghua Zhao, with Muntaser Syed: an undo under a grant whose restore names a review
+    // owner counts only with a restore_review of the call, signed by that owner (every term's), by the deadline: the end of
+    // forward authority plus the smallest within. A review by anyone else doesn't count; a deadline passed with no review is
+    // overdue, never an allow. null where it counts; else the gap's cause.
+    const reviewStatus = (terms, rT) => {
+      const deadline = rT + Math.min(...terms.map(x => x.within));
+      let late = false;
+      for (const rr of Array.isArray(pk.restore_reviews) ? pk.restore_reviews : []) {
+        let tt;
+        try {
+          if (!(isObj(rr) && rr.kind === "restore_review" && rr.invocation === id && verify(rr))) continue;
+          tt = toTime(rr.t);
+        } catch { continue; }
+        if (ms(tt) > ms(deadline)) { late = true; continue; }   // the evidence reaches past the deadline
+        if (terms.every(x => asIds(x.owner).includes(kidOf(rr)))) return null;
+      }
+      return ["review", late ? "review_overdue" : "review_pending"];
+    };
     const competenceStatus = rs => {
       const maxAge = Math.min(...rs.filter(r => "competence" in r).map(r => r.competence.max_age));
       const actor = inv.actor, cfg = inv.config_digest;
@@ -3103,6 +3124,8 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
       // the grant requires competence, the gap says the grant's end is the blocker, and a competence gap is named beside it
       if (ms(t) > ms(deadline)) return mine.length ? ["refused", "window_expired", src] : compReq ? ["late", src, compReq, comp] : ["late", src];
       if (comp !== null) return comp;
+      const terms = rs.filter(r => "review" in r).map(r => r.review);
+      if (terms.length) { const rr = reviewStatus(terms, rT); if (rr !== null) return rr; }
       const rev = vfx.filter(e => e.invocation === inv.id && e.reverses === rv);
       const state = (e, side) => isObj(e.target_state) && typeof e.target_state[side] === "string" ? e.target_state[side] : null;
       // the state to put the target back to: the compensation approved, the restore point committed [R5], else the state before
@@ -3142,7 +3165,7 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
         }
         for (const [m, c] of refused) mark(m, c);
         restoreReached.add(id);
-        if (why === "status shows the grant suspended") review.add(id);   // a suspension may be lifted or explained later: an operator reviews it
+        if (why === "status shows the grant suspended" && !chain.some(n => isObj((n.claims || {}).restore) && "review" in n.claims.restore)) review.add(id);   // v0.3.63 [SR-20]: with a named owner, the review is shown, not flagged   // a suspension may be lifted or explained later: an operator reviews it
         return "skip";
       }
       if (rc[0] === "need") return defer("unresolved", "I6", `${why} before ${what}, an action ${target}'s restore lists, which names no effect it reverses: whether it puts back what the grant did is not established`,
@@ -3161,6 +3184,9 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
       }
       if (rc[0] === "late") return defer("unresolved", "I6", `${why} before ${what}, asked for after its restore deadline (${rc[1]}) and not applied: restore refused (window_expired); it needs a new approval`,
         { need: "approval", ref: target });
+      if (rc[0] === "review") return defer("unresolved", "I6", `${what} undoes what ${target}'s holder did, under a grant whose restore names a review owner, but `
+        + (rc[1] === "review_overdue" ? "no review by that owner came by the deadline: a passed deadline is not an allow" : "no review by that owner is shown"),
+        { need: "review", ref: id, cause: rc[1] });
       if (rc[0] === "suspension") return defer("unresolved", "I6", `${what} undoes what ${target}'s holder did, as a party its restore names, but the status of its own credential, ${rc[1]}, comes from a source that doesn't report suspension: that the credential wasn't suspended is not established`,
         { need: "suspension_status", ref: rc[1], cause: "status_visibility" });
       if (rc[0] === "competence") return defer("unresolved", "I6", `${what} undoes what ${target}'s holder did, under a grant that requires competence to undo, but ${COMPETENCE_GAPS[rc[2]]}`,
