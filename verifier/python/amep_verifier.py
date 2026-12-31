@@ -4830,6 +4830,28 @@ def vectors():
           ended=None, restore_extra=BY)
     party("restore refused: a party restore.by names rolls back after a suspension that withholds restore [R4(b)]", ("violated", "I6"),
           ended="suspension", end_extra={"restore": False}, restore_extra=BY)
+    # v0.3.63 [R4(b)], Ivan Moreno (ARIA) with Xinghua Zhao's framing (status_visibility), W3C public-agent-identity, 31 Dec: a
+    # party restore.by names restores on its own credential, so whether that credential was suspended matters. A status source
+    # that reports revocation only can't show it wasn't: suspension is reversible and not listed. A status of the party's key
+    # whose status_visibility leaves out suspension leaves "not suspended" not established; a proven suspension or revocation
+    # at the call refuses the party's restore, whatever the grant says. Expected results written before the first run.
+    def cred(state="active", since=0, vis=None):
+        def f(p, I, H, O):
+            p["statuses"] = p.get("statuses", []) + [I.sign({"id": "st-9", "kind": "status", "target": "host-2", "as_of": 19, "state": state, "epoch": 1,
+                                                            "since": since, **({"status_visibility": vis} if vis is not None else {})}, v=2)]
+        return f
+    party("restore: a party restore.by names, whose credential's status source reports revocation only: not suspended isn't established [R4(b)] (Ivan Moreno)",
+          ("unresolved", "I6"), ended="suspension", reason="malfunction", restore_extra=BY, extra=cred(vis=["revocation"]),
+          facts={"gaps": [{"need": "suspension_status", "ref": "host-2", "cause": "status_visibility"}]})
+    party("restore: a party restore.by names, whose credential's status source reports suspension too, and shows it active [R4(b)] (Ivan Moreno)",
+          ("preserved", "-"), ended="suspension", reason="malfunction", restore_extra=BY, extra=cred(vis=["revocation", "suspension"]))
+    party("restore refused: a party restore.by names, whose own credential is suspended at the call [R4(b)] (Ivan Moreno)", ("violated", "I6"),
+          ended="suspension", reason="malfunction", restore_extra=BY, extra=cred(state="suspended", since=18, vis=["revocation", "suspension"]))
+    party("restore refused: a party restore.by names, whose own credential was revoked before the call, whatever the grant says [R4(b)] (Ivan Moreno)",
+          ("violated", "I6"), ended="suspension", reason="malfunction", restore_extra=BY, extra=cred(state="revoked", since=18, vis=["revocation"]))
+    for n_ in ("restore refused: a party restore.by names, whose own credential is suspended at the call [R4(b)] (Ivan Moreno)",
+               "restore refused: a party restore.by names, whose own credential was revoked before the call, whatever the grant says [R4(b)] (Ivan Moreno)"):
+        BLAME[n_] = "agent"
     def lifted(p, I, H, O):
         p["statuses"].append(I.sign({"id": "st-2", "kind": "status", "target": "m-1", "as_of": 18, "state": "active", "epoch": 2, "since": 18}, v=2))
     add("restore: the malfunction suspension lifted by a later active status, and then the holder rolls back [LN-31]", ("preserved", "-"),
