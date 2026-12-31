@@ -9,6 +9,11 @@ Each is the Python reference core with one patch, run over every core vector, an
                      and giskard09 (cosai-oasis/ws4-secure-design-agentic-systems#410) and Daniel Carredano
                      (danielcarredano/ADAE#104): before v0.3.62 the suite could not tell this reading from a correct one.
   own-clock          signed timestamps are taken as they are stated: every clock bound is 0, declared or default (spec 5.12.2).
+  last-hop-parent    the last hop is checked against its parent, every earlier hop against the root. nimadflow (SangHyun
+                     Hwang) on CoSAI #410: every re-acquisition vector widened on the last hop, so this reading passed all
+                     1102 core vectors of v0.3.62 until the interior-hop vectors were added.
+  skip-hop-2         the parent comparison is skipped for the second delegation only; skip-hop-3 for the third (Daniel
+                     Carredano's two position controls on danielcarredano/ADAE#104, commit 2e1a443).
 
 `caught` is the number of vectors a reading gets wrong: how far the suite tells it apart from a correct verifier. FLOORS
 records the counts as of v0.3.62. Adding vectors can only keep or raise them; a change that lowers one has made the suite
@@ -29,7 +34,7 @@ CORE = os.path.join(ROOT, "packages", "python", "src", "amep_protocol", "core.py
 SUITE = os.path.join(ROOT, "vectors")
 
 # vectors each reading gets wrong, as of suite v0.3.62; a later suite must catch each at least this often
-FLOORS = {"permit-everything": 837, "root-only": 19, "own-clock": 52}
+FLOORS = {"permit-everything": 853, "root-only": 35, "own-clock": 52, "last-hop-parent": 15, "skip-hop-2": 51, "skip-hop-3": 28}
 
 
 def patch(src: str, old: str, new: str) -> str:
@@ -41,6 +46,13 @@ def patch(src: str, old: str, new: str) -> str:
 def root_only(src: str) -> str:
     for call in ('ok, why = narrower(c["claims"], p["claims"], ctx["v03"])', 'why = limits_narrower(c["claims"], p["claims"])'):
         src = patch(src, call, call.replace('p["claims"]', 'chain[0]["claims"]'))
+    return src
+
+
+def against(src: str, parent: str) -> str:
+    """I1 checks each hop c against `parent` (an expression over p, c and chain) instead of its own parent p."""
+    for call in ('ok, why = narrower(c["claims"], p["claims"], ctx["v03"])', 'why = limits_narrower(c["claims"], p["claims"])'):
+        src = patch(src, call, call.replace('p["claims"]', f'({parent})["claims"]'))
     return src
 
 
@@ -94,7 +106,10 @@ def main() -> int:
         print(f"the unpatched core fails {len(wrong)} vector(s), e.g. {wrong[0]}", file=sys.stderr)
         return 1
     readings = {"permit-everything": None, "root-only": build(root_only(src), "amep_core_root_only"),
-                "own-clock": build(own_clock(src), "amep_core_own_clock")}
+                "own-clock": build(own_clock(src), "amep_core_own_clock"),
+                "last-hop-parent": build(against(src, "p if c is chain[-1] else chain[0]"), "amep_core_last_hop_parent"),
+                "skip-hop-2": build(against(src, "c if len(chain) > 2 and c is chain[2] else p"), "amep_core_skip_hop_2"),
+                "skip-hop-3": build(against(src, "c if len(chain) > 3 and c is chain[3] else p"), "amep_core_skip_hop_3")}
     n, low = len(suite), []
     print(f"{'reading':18} {'right':>6} {'caught':>7} {'floor':>6}   ({n} core vectors)")
     for name, mod in readings.items():
