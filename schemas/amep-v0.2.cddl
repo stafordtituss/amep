@@ -146,6 +146,7 @@ grant-revocation = {                           ; on a mandate or a delegation (s
   ? effective: "issued" / "registered" / "witnessed"   ; v0.3.33 (spec 5.12.11)
   ? trust_post_view: bool                      ; v0.3.33 (spec 5.12.7)
   ? status_source: "cache" / "statement" / "log"   ; v0.3.33 (spec 5.12.12)
+  ? status_watermark: "required"               ; v0.3.65: statuses must say data_through (spec 5.12 rule 3)
 }                                              ; window (spec 5.12.1); by (5.12.5, v0.3.23); log, max_lag (5.12.7) and staple (5.12.6), v0.3.24
 
 delegation = {                                 ; [issuer, host]
@@ -346,6 +347,7 @@ revocation-status = {                          ; [issuer]
   ? exp: amep-time                             ; v0.3.24: until when it may be relied on, as a staple (spec 5.12.6)
   ? lookup: "answered" / "unavailable" / "not_attempted"   ; v0.3.24 (spec 5.12.6)
   ? retry_after: amep-time                     ; v0.3.24: when an unavailable lookup can be retried
+  ? data_through: amep-time                    ; v0.3.65: how far the data behind the answer had reached (spec 5.12 rule 3)
   ? source: "cache" / "statement" / "log"      ; v0.3.33: where the answer came from (spec 5.12.12)
   ? attenuations: [* hex-digest]               ; v0.3.53: every attenuation of the target as of as_of (spec 5.12.13)
   ? state: "active" / "suspended" / "revoked"  ; v0.3.57: the grant's state (spec 5.12.14)

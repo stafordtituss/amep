@@ -20,6 +20,7 @@ To be added, or to change how you're described, open an issue or a pull request.
 - **Sankalp Gilda**: the verdict predicate's subject should be the admitted artifact ([in-toto/attestation#625](https://github.com/in-toto/attestation/pull/625)).
 - **Anna Hix**: proposed the benign-variation set that gave the AgentDojo experiment its first false-positive measurement (CSA AARM working group Slack, November 2026; [#55](https://github.com/stafordtituss/amep/pull/55), `experiments/agentdojo/benign_variants.py`).
 - **yuzhou** (ZYZ666-RGB): what Teleport's MCP audit events establish, with code references ([gravitational/teleport#70011](https://github.com/gravitational/teleport/discussions/70011)).
+- **Iman Schrock** (EMILIA Protocol) and **Nicholas Irving** (DarkEdges): a status answer given after a payment but built on data from before the withdrawal it missed read `preserved`; statuses can now say how far their data reached, `data_through` (spec 5.12 rule 3, v0.3.65; openid/authzen#746).
 
 ## Collaborations
 

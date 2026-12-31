@@ -2,6 +2,17 @@
 
 Specification drafts, conformance-suite versions and package versions are listed together. Package versions follow PEP 440 (Python) and SemVer (npm).
 
+## How far a status's data had reached (suite v0.3.65, unreleased; renumbered at merge)
+
+From Iman Schrock's case on the AuthZEN list (openid/authzen#746), shown end to end by Nicholas Irving's DarkEdges demo of the CFO case: the CFO withdraws the agent's authority at 10:05, the bank pays at 10:07, and the company's status answer, given at 10:08, is built on its data only up to 09:59, so it shows no withdrawal. Rule 3 read the answer's `as_of`, when it was given, and both reference verifiers read the payment `preserved`. As Nicholas put it, the answer needs to say how far its data had reached, not just when it was given.
+
+- **Spec 5.12 rule 3:** a status MAY carry `data_through`, the time its data had reached, no later than `as_of`. Rule 3 reads it in place of `as_of`, on the same two clocks. An answer given after the action whose data stops before it is `unresolved` (I7), need `revocation_status`, `cause` `data_behind`, with `data_through` and `as_of` on the gap.
+- **`revocation.status_watermark: "required"`** on a mandate or delegation: a revocation status with no `data_through` then doesn't satisfy rule 3 (`cause` `watermark_missing`). Any other value is malformed.
+- **Malformed:** a `data_through` that isn't a time, or is later than `as_of` (I7, `well_formed_evidence`).
+- **Both cores, the JSON Schemas and the CDDL.** AMEP 0.3 members, ignored in an unversioned packet.
+- **Suite v0.3.65:** 1131 core vectors (275 positive, 856 must-reject), 8 new (`status-watermark--*`), expected results committed before either verifier changed. **No existing vector changes outcome, invariant, blame, gap or reason.**
+- **Regenerated:** Appendix B, the site, the browser page, the MCP bundle and `interop/verdict-record/`.
+
 ## Drift against APE's published AMEP examples, caught on AMEP's side (unreleased, tooling only)
 
 Carmit Hershman (JFrog) preferred not to add CI to jfrog/agentic-process-evidence and suggested catching drift from AMEP's side instead (jfrog/agentic-process-evidence#18). `interop/jfrog-ape/upstream/2d13bcc/` vendors APE's three AMEP verdict statements byte for byte, pinned in `PINNED.json`, and `interop/jfrog-ape/upstream/check.py` finds each statement's packet, key set and mandate in this repository by digest and re-runs the Python reference verifier on it. `release-gate/check.py` runs it, so an AMEP change that would change a verdict JFrog published fails AMEP's CI. No suite version, vector, outcome or core source changes.

@@ -51,6 +51,10 @@
    "description": "When an unavailable lookup can be retried (spec 5.12.6, v0.3.24).",
    "$ref": "common.json#/$defs/time"
   },
+  "data_through": {
+   "description": "How far the data behind the answer had reached; no later than as_of (spec 5.12 rule 3, v0.3.65).",
+   "$ref": "common.json#/$defs/time"
+  },
   "attenuations": {
    "description": "The digests of every attenuation of the target as of as_of (spec 5.12.13, v0.3.53).",
    "type": "array",

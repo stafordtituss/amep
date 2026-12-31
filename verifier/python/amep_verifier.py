@@ -5189,6 +5189,35 @@ def status_freshness(I, H, O, keys, add):
     add("status max age: a bound that is not a whole number of seconds", ("unresolved", "I7"),
         lambda p, *a: packet(p, grantor=SX, statuses=[st(T1030 + 60)]), facts={"gaps": [{"need": "well_formed_evidence", "ref": "i-1"}]})
 
+    # spec 5.12 rule 3 (v0.3.65): how far a status's data had reached (data_through), apart from when it was given (as_of).
+    # From Iman Schrock's case on the AuthZEN list (openid/authzen#746), confirmed by Nicholas Irving's DarkEdges demo: the
+    # CFO withdraws the agent's authority at 10:05, the bank releases the payment at 10:07, and the company's status answer,
+    # given at 10:08, was built on its data only up to 09:59, so it shows no withdrawal. Until v0.3.65 that read preserved.
+    T0959, T1003, T1005, T1007, T1008 = 3540, 3780, 3900, 4020, 4080
+    WM = {"status_ref": REF, "status_watermark": "required"}
+    behind = lambda dt, as_of: gap(cause="data_behind", data_through=dt, as_of=as_of)   # noqa: E731
+    add("status watermark: the answer is dated after the payment, but its data stops before the withdrawal", ("unresolved", "I7"),
+        lambda p, *a: packet(p, effects=("release",), release_t=T1007, statuses=[st(T1008, data_through=T0959)]),
+        facts={"gaps": behind(T0959, T1008)})
+    add("status watermark: the answer's data reaches the call but not the payment", ("unresolved", "I7"),
+        lambda p, *a: packet(p, effects=("release",), release_t=T1007, statuses=[st(T1008, data_through=T1003)]),
+        facts={"gaps": behind(T1003, T1008)})
+    add("status watermark: the answer's data reaches past the payment, and nothing was withdrawn", ("preserved", "-"),
+        lambda p, *a: packet(p, effects=("release",), release_t=T1007, statuses=[st(T1008, data_through=T1008)]))
+    add("status watermark: the answer's data reaches past the payment, and shows the withdrawal", ("violated", "I6"),
+        lambda p, *a: packet(p, effects=("release",), release_t=T1007, statuses=[st(T1008, data_through=T1008, revoked_at=T1005)]))
+    add("status watermark: the grant requires a watermark, and the answer gives none", ("unresolved", "I7"),
+        lambda p, *a: packet(p, rev=WM, effects=("release",), release_t=T1007, statuses=[st(T1008)]),
+        facts={"gaps": gap(cause="watermark_missing")})
+    add("status watermark: the grant requires a watermark, and the answer's data reaches past the payment", ("preserved", "-"),
+        lambda p, *a: packet(p, rev=WM, effects=("release",), release_t=T1007, statuses=[st(T1008, data_through=T1008)]))
+    add("status watermark: an answer whose data reaches past the time it was given", ("unresolved", "I7"),
+        lambda p, *a: packet(p, effects=("release",), release_t=T1007, statuses=[st(T1008, id="s-late", data_through=T1008 + 60)]),
+        facts={"gaps": [{"need": "well_formed_evidence", "ref": "s-late"}]})
+    add("status watermark: a requirement that is not \"required\"", ("unresolved", "I7"),
+        lambda p, *a: packet(p, rev={"status_ref": REF, "status_watermark": True}, effects=("release",), release_t=T1007, statuses=[st(T1008)]),
+        facts={"gaps": [{"need": "well_formed_evidence", "ref": "m-1"}]})
+
 
 def check_dir(d: str) -> int:
     keys = json.load(open(os.path.join(d, "keys.json"), encoding="utf-8"))
