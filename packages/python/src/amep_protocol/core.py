@@ -795,6 +795,7 @@ COMPETENCE_GAPS = {
     "competence_stale": "every check of the configuration that acted is past its max_age or its own expiry",
     "config_mismatch": "the checks shown tested another configuration than the one that acted",
     "competence_boundary": "the check's end is within the clocks' bound of the call",
+    "competence_order": "a pass and a fail of the configuration that acted are too close for the clocks to order",
 }
 MAX_REVERSES = 256   # spec 5.12.16 (v0.3.63) [LN-30]: the most effects one call may put back
 
@@ -4500,11 +4501,16 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
         if not (isinstance(cfg, str) and DIGEST_FORM.match(cfg)):
             return "competence", "config_digest", "config_unstated", rid
         T = to_time(inv["t"])
-        seen = []
+        same, other = [], False
         for c in packet.get("competences", []):
+            if not (isinstance(c, dict) and c.get("kind") == "competence" and c.get("actor") == actor):
+                continue
+            if c.get("result") not in ("pass", "fail"):
+                if vsig(c):   # Francesco Marinoni Moretto: a check that doesn't say how it came out shows nothing either way
+                    return "bad", show_id(c.get("id")), "competence"
+                continue
             try:
-                if not (isinstance(c, dict) and c.get("kind") == "competence" and c.get("actor") == actor and isinstance(c.get("config_digest"), str)
-                        and vsig(c) and ms(to_time(c["t"])) <= ms(T)):
+                if not (isinstance(c.get("config_digest"), str) and vsig(c) and ms(to_time(c["t"])) <= ms(T)):
                     continue
                 end = to_time(c["t"]) + max_age
                 if "expires" in c:
@@ -4512,8 +4518,28 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
             except (Malformed, KeyError, TypeError, ValueError):
                 continue   # a check whose times aren't times shows nothing
             if c["config_digest"] != cfg:
-                seen.append(("other", c))
+                other = True   # a check of another configuration, pass or fail, says nothing about the one that acted
                 continue
+            same.append((c, end))
+        def pair_skew(a, b):
+            oa, ob = ctx["operator_of"](a), ctx["operator_of"](b)
+            fb = DEFAULT_CLOCK_SKEW if oa is not None and ob is not None and oa != ob else 0
+            return 0 if ctx["same_operator"](a, b) else ctx["clock_skew"](a, fb) + ctx["clock_skew"](b, fb)
+        # v0.3.63, Francesco Marinoni Moretto: the latest check of the acting configuration governs. A fail refuses the undo; only
+        # a pass clearly after the latest fail restores it; a pass the clocks can't order against it leaves it open
+        fails = [x for x in same if x[0]["result"] == "fail"]
+        cands = [x for x in same if x[0]["result"] == "pass"]
+        if fails:
+            fc = max(fails, key=lambda x: (ms(to_time(x[0]["t"])), show_id(x[0].get("id"))))[0]
+            ft = to_time(fc["t"])
+            after = [x for x in cands if ms(to_time(x[0]["t"])) - ms(ft) > ms(pair_skew(x[0], fc))]
+            if not after:
+                if any(abs(ms(to_time(x[0]["t"])) - ms(ft)) <= ms(pair_skew(x[0], fc)) for x in cands):
+                    return "competence", "ordering", "competence_order", show_id(fc.get("id"))
+                return "refused", "competence_failed"
+            cands = after
+        seen = []
+        for c, end in cands:
             oa, ob = ctx["operator_of"](c), ctx["operator_of"](inv)
             fb = DEFAULT_CLOCK_SKEW if oa is not None and ob is not None and oa != ob else 0
             skew = 0 if ctx["same_operator"](c, inv) else ctx["clock_skew"](c, fb) + ctx["clock_skew"](inv, fb)
@@ -4523,6 +4549,8 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
                 return None
             else:
                 seen.append(("stale", c))
+        if other:
+            seen.append(("other", None))
         kinds = [k for k, _ in seen]
         if "boundary" in kinds:
             return "competence", "ordering", "competence_boundary", show_id(next(c for k, c in seen if k == "boundary").get("id"))
@@ -4660,7 +4688,7 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
         if ms(t) > ms(deadline):
             # asked for only, nothing applied: it needs a new approval; applied anyway: refused [LN-08]. v0.3.63, Muntaser Syed:
             # where the grant requires competence, the gap says the grant's end is the blocker, and a competence gap is named beside it
-            return (("late", src, comp_req, comp) if comp_req else ("late", src)) if not mine else ("refused", "window_expired", src)
+            return (("late", src, comp_req, comp if comp is not None and comp[0] == "competence" else None) if comp_req else ("late", src)) if not mine else ("refused", "window_expired", src)
         if comp is not None:
             return comp
         terms = [r["review"] for r in rs if "review" in r]
@@ -4758,6 +4786,8 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
                          "(its receipt doesn't verify, or isn't bound to its call): whether undoing it would clobber that change is not established",
                          need="verified_change", ref=rc[1])
         if rc[0] == "bad":
+            if len(rc) > 2 and rc[2] == "competence":
+                return defer("unresolved", "I7", f"{rc[1]}: a competence record's result must be pass or fail", need="well_formed_evidence", ref=rc[1])
             if len(rc) > 2 and rc[2] == "terms":
                 return defer("unresolved", "I7", f"{rc[1]}: restore_to and compensate_to must be digests, compensate_to given exactly where restore_kind is "
                              "compensate, on_later_change forbid or preserve, and restore_by and restore_operator each an id or a non-empty list of them",

@@ -540,6 +540,7 @@ const COMPETENCE_GAPS = {
   competence_stale: "every check of the configuration that acted is past its max_age or its own expiry",
   config_mismatch: "the checks shown tested another configuration than the one that acted",
   competence_boundary: "the check's end is within the clocks' bound of the call",
+  competence_order: "a pass and a fail of the configuration that acted are too close for the clocks to order",
 };
 const MAX_REVERSES = 256;   // spec 5.12.16 (v0.3.63) [LN-30]: the most effects one call may put back
 /** spec 5.12.16 (v0.3.63) [LN-30]: what a call's `reverses` names: one effect id, or a non-empty list of distinct ones. null
@@ -3002,16 +3003,44 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
       if (!(typeof actor === "string" && actor)) return ["competence", "actor", "actor_unstated", id];
       if (!(typeof cfg === "string" && DIGEST_FORM.test(cfg))) return ["competence", "config_digest", "config_unstated", id];
       const T = toTime(inv.t);
-      const seen = [];
+      const same = [];
+      let other = false;
       for (const c of Array.isArray(pk.competences) ? pk.competences : []) {
+        if (!(isObj(c) && c.kind === "competence" && c.actor === actor)) continue;
+        if (c.result !== "pass" && c.result !== "fail") {
+          if (verify(c)) return ["bad", showId(c.id), "competence"];   // Francesco Marinoni Moretto: a check that doesn't say how it came out shows nothing either way
+          continue;
+        }
         let end;
         try {
-          if (!(isObj(c) && c.kind === "competence" && c.actor === actor && typeof c.config_digest === "string"
-            && verify(c) && ms(toTime(c.t)) <= ms(T))) continue;
+          if (!(typeof c.config_digest === "string" && verify(c) && ms(toTime(c.t)) <= ms(T))) continue;
           end = toTime(c.t) + maxAge;
           if ("expires" in c) end = Math.min(end, toTime(c.expires));
         } catch { continue; }   // a check whose times aren't times shows nothing
-        if (c.config_digest !== cfg) { seen.push(["other", c]); continue; }
+        if (c.config_digest !== cfg) { other = true; continue; }   // a check of another configuration, pass or fail, says nothing about the one that acted
+        same.push([c, end]);
+      }
+      const pairSkew = (a, b) => {
+        const oa = operatorOf(a), ob = operatorOf(b);
+        const fb = oa !== null && ob !== null && oa !== ob ? DEFAULT_CLOCK_SKEW : 0;
+        return sameOperator(a, b) ? 0 : clockSkew(a, fb) + clockSkew(b, fb);
+      };
+      // v0.3.63, Francesco Marinoni Moretto: the latest check of the acting configuration governs. A fail refuses the undo; only a
+      // pass clearly after the latest fail restores it; a pass the clocks can't order against it leaves it open
+      const fails = same.filter(([c]) => c.result === "fail");
+      let cands = same.filter(([c]) => c.result === "pass");
+      if (fails.length) {
+        const fc = fails.reduce((m, x) => { const a = ms(toTime(x[0].t)), b = ms(toTime(m[0].t)); return a > b || (a === b && showId(x[0].id) > showId(m[0].id)) ? x : m; })[0];
+        const ft = toTime(fc.t);
+        const after = cands.filter(([c]) => ms(toTime(c.t)) - ms(ft) > ms(pairSkew(c, fc)));
+        if (!after.length) {
+          if (cands.some(([c]) => Math.abs(ms(toTime(c.t)) - ms(ft)) <= ms(pairSkew(c, fc)))) return ["competence", "ordering", "competence_order", showId(fc.id)];
+          return ["refused", "competence_failed"];
+        }
+        cands = after;
+      }
+      const seen = [];
+      for (const [c, end] of cands) {
         const oa = operatorOf(c), ob = operatorOf(inv);
         const fb = oa !== null && ob !== null && oa !== ob ? DEFAULT_CLOCK_SKEW : 0;
         const skew = sameOperator(c, inv) ? 0 : clockSkew(c, fb) + clockSkew(inv, fb);
@@ -3019,6 +3048,7 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
         else if (ms(T) <= ms(end)) return null;
         else seen.push(["stale", c]);
       }
+      if (other) seen.push(["other", null]);
       const b = seen.find(([k]) => k === "boundary");
       if (b) return ["competence", "ordering", "competence_boundary", showId(b[1].id)];
       if (seen.some(([k]) => k === "stale")) return ["competence", "fresh_competence", "competence_stale", id];
@@ -3122,7 +3152,7 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
       const comp = compReq ? competenceStatus(rs) : null;
       // asked for only, nothing applied: it needs a new approval; applied anyway: refused [LN-08]. v0.3.63, Muntaser Syed: where
       // the grant requires competence, the gap says the grant's end is the blocker, and a competence gap is named beside it
-      if (ms(t) > ms(deadline)) return mine.length ? ["refused", "window_expired", src] : compReq ? ["late", src, compReq, comp] : ["late", src];
+      if (ms(t) > ms(deadline)) return mine.length ? ["refused", "window_expired", src] : compReq ? ["late", src, compReq, comp !== null && comp[0] === "competence" ? comp : null] : ["late", src];
       if (comp !== null) return comp;
       const terms = rs.filter(r => "review" in r).map(r => r.review);
       if (terms.length) { const rr = reviewStatus(terms, rT); if (rr !== null) return rr; }
@@ -3196,6 +3226,8 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
       if (rc[0] === "unverified") return defer("unresolved", "I6", `${what} undoes what ${target}'s holder did, but a later change to its target, ${rc[1]}, isn't established (its receipt doesn't verify, or isn't bound to its call): whether undoing it would clobber that change is not established`,
         { need: "verified_change", ref: rc[1] });
       if (rc[0] === "bad") {
+        if (rc.length > 2 && rc[2] === "competence") return defer("unresolved", "I7", `${rc[1]}: a competence record's result must be pass or fail`,
+          { need: "well_formed_evidence", ref: rc[1] });
         if (rc.length > 2 && rc[2] === "terms") return defer("unresolved", "I7", `${rc[1]}: restore_to and compensate_to must be digests, compensate_to given exactly where restore_kind is compensate, on_later_change forbid or preserve, and restore_by and restore_operator each an id or a non-empty list of them`,
           { need: "well_formed_evidence", ref: rc[1] });
         if (rc.length > 2) return defer("unresolved", "I7", `${rc[1]}: reverses must be an effect id, or a non-empty list of at most ${MAX_REVERSES} distinct ones`,

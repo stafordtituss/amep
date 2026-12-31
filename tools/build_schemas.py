@@ -396,11 +396,12 @@ schemas["plan"] = obj("plan", "A plan of one grant's effects for compensating au
     "proof": ref("proof")}, "plan")
 schemas["plan"]["dependentRequired"] = {"compensate": ["t"]}
 schemas["competence"] = obj("competence", "A reviewer's check that an actor, in one configuration, is fit to undo under a grant whose restore requires competence (spec 5.12.16, v0.3.63). Signed by role reviewer.",
-    ["id", "actor", "config_digest", "t"], {"id": ref("ref"),
+    ["id", "actor", "config_digest", "t", "result"], {"id": ref("ref"),
     "actor": {"description": "The actor checked.", "type": "string", "minLength": 1},
     "config_digest": {"description": "Digest of the configuration the check tested.", "type": "string", "pattern": "^[a-z0-9-]{1,32}:[0-9a-f]{32,128}$"},
     "t": {"description": "When the check was made; it counts only for a call after it.", "$ref": C + "time"},
     "expires": {"description": "When the check stops counting, if earlier than the grant's max_age.", "$ref": C + "time"},
+    "result": {"description": "How the check came out; the latest check of the acting configuration governs, and a fail refuses the undo (spec 5.12.16, v0.3.63).", "enum": ["pass", "fail"]},
     "proof": ref("proof")}, "competence")
 schemas["restore_review"] = obj("restore_review", "A named review owner's signed review of an undo, under a grant whose restore names the owner (spec 5.12.16, v0.3.63). Signed by role reviewer.",
     ["id", "invocation", "t"], {"id": ref("ref"),

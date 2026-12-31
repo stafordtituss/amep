@@ -471,6 +471,7 @@ competence = {                                 ; [reviewer] spec 5.12.16 (v0.3.6
   config_digest: state-digest                  ; the configuration the check tested
   t: amep-time                                 ; counts only for a call after it
   ? expires: amep-time
+  result: "pass" / "fail"                      ; the latest check of the acting configuration governs; a fail refuses the undo
   ? proof: proof
   * extension-key => any
 }

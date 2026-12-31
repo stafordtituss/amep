@@ -9,7 +9,8 @@
   "id",
   "actor",
   "config_digest",
-  "t"
+  "t",
+  "result"
  ],
  "properties": {
   "kind": {
@@ -35,6 +36,13 @@
   "expires": {
    "description": "When the check stops counting, if earlier than the grant's max_age.",
    "$ref": "common.json#/$defs/time"
+  },
+  "result": {
+   "description": "How the check came out; the latest check of the acting configuration governs, and a fail refuses the undo (spec 5.12.16, v0.3.63).",
+   "enum": [
+    "pass",
+    "fail"
+   ]
   },
   "proof": {
    "$ref": "common.json#/$defs/proof"
