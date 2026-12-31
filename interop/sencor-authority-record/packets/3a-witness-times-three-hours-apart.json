@@ -1,0 +1,159 @@
+{
+ "amep_version": "0.3",
+ "mandates": [
+  {
+   "id": "m-1",
+   "kind": "mandate",
+   "principal": "org:acme",
+   "subject_agent": "agent:payer",
+   "claims": {
+    "actions": [
+     "payments.send"
+    ],
+    "resources": [
+     "payee:supplier"
+    ],
+    "ceiling": "financial",
+    "nbf": 1798704000,
+    "exp": 1798790400,
+    "depth": 0
+   },
+   "proof": {
+    "kid": "acme-principal",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "d16fd673a24d3d45a2515b95d4fd997931ecb6b3ccfd93f04a94ab84500044b3effafbf1ddc5668c32a032b70be72591db91e41e46ae08a542daf28fca3cd502"
+   }
+  }
+ ],
+ "interpretations": [
+  {
+   "id": "a-1",
+   "kind": "interpretation",
+   "source": "curated",
+   "adapter": "payments",
+   "version": "v1",
+   "proof": {
+    "kid": "agent-gate",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "013566b6d35f960a07102c747854705ec5af748e136d186c0d563390b7100628535ebae8b3828c46a538c8057c07c7c9b12c6a6a12301b480f09914285e7d102"
+   }
+  }
+ ],
+ "invocations": [
+  {
+   "id": "i-1",
+   "kind": "invocation",
+   "authority_ref": "m-1",
+   "interpretation_ref": "a-1",
+   "actor": "agent:payer",
+   "t": 1798747200,
+   "declared": {
+    "action": "payments.send",
+    "resource": "payee:supplier",
+    "effect": "financial"
+   },
+   "fresh": "072560ae22e02affc5683978d6e38f9ce4dc2fd77e027176783549d3030526db",
+   "proof": {
+    "kid": "agent-gate",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "7bf58f815d9364297cd385eb8683769276f4026e4e334233f28bb35d845d385a85f5cb6c5ee6fa805be715218268d3bce6293b2331a41d9fca207f74a3061f01"
+   }
+  }
+ ],
+ "effects": [
+  {
+   "id": "e-1",
+   "kind": "effect",
+   "invocation": "i-1",
+   "invocation_digest": "3d30af1d01069fc7198f8cdf5da7130f1c6d0c308bb74def1966f5283c01054b",
+   "observed_by": "service:bank",
+   "assurance": "L3",
+   "executed": {
+    "action": "payments.send",
+    "resource": "payee:supplier",
+    "effect": "financial",
+    "released": [],
+    "t": 1798747202,
+    "value": {
+     "amount": "250.00",
+     "unit": "iso4217:EUR"
+    }
+   },
+   "proof": {
+    "kid": "bank-rp",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "c3d1e17ed3a520bb57ba2e9651dc8f2d8ea41e7e40cf590e1b572ddf82257b5328b93c040a23c4bc916d1b255bc6710d08dfa7eefe79099e231d77239ceb1100"
+   }
+  }
+ ],
+ "revocations": [
+  {
+   "id": "r-1",
+   "kind": "revocation",
+   "target": "m-1",
+   "t": 1798736400,
+   "reason": "principal withdrew the agent's authority",
+   "fresh": "500e0e2834c3eddb906041d3887c37ba4eb614a49f765ef2300d07b58e19e43d",
+   "proof": {
+    "kid": "acme-principal",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "0cd9cc772bbec1cb4ba1d47b0686a06f7a300d213828f9ae6b23a82c3a90200fcd222f305ac61ee81f4f7277d78e2b7908bba4ce73e818413774200826c1b007"
+   }
+  }
+ ],
+ "timestamps": [
+  {
+   "kind": "timestamp",
+   "digest": "d49aafea2f35a0a6ec3db4e1a35d09f331bf66357fa1e8fb7d42f1b22921938c",
+   "t": 1798736399,
+   "accuracy": 1,
+   "proof": {
+    "kid": "tsa-witness",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "e9badc7c2599f38de2f3c07dd813398af734d660c0be8f2e8d1d7f5ec63c0a98c8ac4befa272e23711d8aa9d8b4ecb546fb9f984b1e991fb9d7475f492606505"
+   }
+  },
+  {
+   "kind": "timestamp",
+   "digest": "0f60bcc97f82c72014c1d872eb6aaf1d14f2a0e6a5a5801c2357c47e294021a2",
+   "t": 1798736400,
+   "accuracy": 1,
+   "proof": {
+    "kid": "tsa-witness",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "2dc500342b321673b081a407f6370e2dd2a28d3570d3002b46eae36ff72cd984c7e5f2221c6e27016ff632897a36076a149afdd0b20963c36b3409016d101b02"
+   }
+  },
+  {
+   "kind": "timestamp",
+   "digest": "0f60bcc97f82c72014c1d872eb6aaf1d14f2a0e6a5a5801c2357c47e294021a2",
+   "t": 1798747199,
+   "accuracy": 1,
+   "proof": {
+    "kid": "tsa-witness",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "ce219fa9c757a280a7f38aed84b7a66efd9baf5c7ccd6355fb81513d487b78f765c87c062beb1a6e02e70a1860e6a7db39949c4d3cdfb99302c84a08c0fcec05"
+   }
+  },
+  {
+   "kind": "timestamp",
+   "digest": "3d30af1d01069fc7198f8cdf5da7130f1c6d0c308bb74def1966f5283c01054b",
+   "t": 1798747200,
+   "accuracy": 1,
+   "proof": {
+    "kid": "tsa-witness",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "c53423060f5f3224fd5680cad9e26ce406d2c1daf34ef10ee2502b07a7dcf9cc2b9915d936761f582ca3dceeb4ee54ac4950f7c1398e8e4accc58567f429e304"
+   }
+  }
+ ]
+}
