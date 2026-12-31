@@ -201,6 +201,23 @@ def base(issuer: Signer, host: Signer, observer: Signer):
 
 FACTS: dict = {}   # vector name -> expected verdict basis and with_notice (spec 5.12.8)
 BLAME: dict = {}   # vector name -> the party the verdict must blame, written to the vector's expect (spec 15.2, v0.3.31)
+# vector name -> the cause a violated verdict must carry, written to the vector's expect (spec 10.5.1, 15.2): the refusal
+# causes of spec 5.12.16, which before this lived only in the reason text, so a verifier that refused for another cause passed
+CAUSE: dict = {
+    "restore refused: the revocation's reason is compromise": "compromise",
+    "restore refused: after a suspension for compromise [LN-13]": "compromise",
+    "restore refused: another grant changed the target after the effect being undone": "later_change",
+    "restore refused: a second undo of an effect already put back": "already_restored",
+    "restore refused: undoing an earlier change while a later one of its own on the target stands": "out_of_order",
+    "restore plan: the first end put back before the end that depends on it [LN-29]": "out_of_order",
+    "restore refused: the reversal leaves the target in another state than before the change [LN-19]": "state_mismatch",
+    "restore refused: one second past the window (window_expired)": "window_expired",
+    "restore refused: the grant expired mid-plan, and the reversal is past the window [LN-15]": "window_expired",
+    "restore: the rollback comes after the restore window": "window_expired",
+    "restore: a three-target plan, deadlines per target and for the plan, the third past its own": "window_expired",
+    "restore: the change's own receipt sets the earliest deadline, and the reversal comes after it [LN-16]": "window_expired",
+    "restore plan: one end past the plan's deadline, the plan partly restored [LN-29]": "window_expired",
+}
 
 
 def facts_ok(r, expect) -> bool:
@@ -5543,6 +5560,8 @@ if __name__ == "__main__":
         doc["expect"].update(FACTS.get(name, {}))
         if name in BLAME:   # spec 15.2 (v0.3.31): the party the verdict blames, where a vector pins it
             doc["expect"]["blame"] = BLAME[name]
+        if name in CAUSE:   # spec 10.5.1, 15.2: the refusal cause a violated verdict carries, where a vector pins it
+            doc["expect"]["cause"] = CAUSE[name]
         if "__text__" in packet:
             doc["packet_text"] = packet["__text__"]
         else:
@@ -5561,7 +5580,7 @@ if __name__ == "__main__":
             print(f"FAIL  {name:45} -> raised {type(r).__name__}: {r}")
             continue
         ok = (r.outcome, r.invariant) == (exp_out, exp_inv) and (len(expect) < 3 or r.within_window == expect[2]) and facts_ok(r, FACTS.get(name, {})) \
-            and (name not in BLAME or r.blame == BLAME[name])
+            and (name not in BLAME or r.blame == BLAME[name]) and (name not in CAUSE or getattr(r, "cause", None) == CAUSE[name])
         passed += ok
         if not ok:
             print(f"FAIL  {name:45} -> {r.outcome:10} {r.invariant:3} {r.reason} {r.basis} {r.with_notice} {r.blame}  (expected {exp_out}/{exp_inv} {FACTS.get(name)} {BLAME.get(name)})")
