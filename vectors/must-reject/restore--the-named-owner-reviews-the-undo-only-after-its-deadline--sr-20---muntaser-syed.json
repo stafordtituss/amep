@@ -1,0 +1,222 @@
+{
+ "name": "restore: the named owner reviews the undo only after its deadline [SR-20] (Muntaser Syed)",
+ "expect": {
+  "outcome": "unresolved",
+  "invariant": "I6",
+  "gaps": [
+   {
+    "need": "review",
+    "ref": "i-2",
+    "cause": "review_overdue"
+   }
+  ]
+ },
+ "packet": {
+  "mandates": [
+   {
+    "id": "m-1",
+    "kind": "mandate",
+    "principal": "user:alice",
+    "claims": {
+     "actions": [
+      "fs.*",
+      "process.exec"
+     ],
+     "resources": [
+      "repo:app/*"
+     ],
+     "data": [
+      "source->internal"
+     ],
+     "ceiling": "write_local",
+     "exp": 100,
+     "depth": 2,
+     "restore": {
+      "actions": [
+       "fs.write"
+      ],
+      "window": 60,
+      "review": {
+       "owner": "assessor-1",
+       "within": 30
+      }
+     }
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "8bd03baa72272aad06ef5482c8d4fbc7736a8e444117e8aeab7abc3cea1b5ebcb139ed592ee92aa07a5623e4cae8e3e928158c54a828d2e4b7c7ec5347b63c03"
+    }
+   }
+  ],
+  "delegations": [
+   {
+    "id": "d-1",
+    "kind": "delegation",
+    "parent": "m-1",
+    "claims": {
+     "actions": [
+      "fs.write"
+     ],
+     "resources": [
+      "repo:app/src/*"
+     ],
+     "data": [
+      "source->internal"
+     ],
+     "ceiling": "write_local",
+     "exp": 90,
+     "depth": 1,
+     "restore": {
+      "actions": [
+       "fs.write"
+      ],
+      "window": 60,
+      "review": {
+       "owner": "assessor-1",
+       "within": 30
+      }
+     }
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "b9b2fefe72db3a5ebd688205d542126e8fb5760429de8f6efa7c0abfddf77ecac5fdc43062a5d3f1349fcd63fa6ee79c7d577f020d9c406846a71e60e7bc5301"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "host_shell",
+    "version": "r9",
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "39a6a8663dcd45b7c212805d517d108e3864048bd5b8146837d1d638a4138dca2ed75e828946f9e33e507e9c2efc26a71c216a2e698d868963db309d5523380c"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "d-1",
+    "interpretation_ref": "a-1",
+    "t": 10,
+    "declared": {
+     "action": "fs.write",
+     "resource": "repo:app/src/auth.ts",
+     "effect": "write_local"
+    },
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "cb2566b49dfd1ab2204711d122799b4edf4cfaa7713fa72702e1135cd00b1e3fe6823b55eafe25e1b87b6869706c2840d9875868cea1e9c5ee9691984aa5430a"
+    }
+   },
+   {
+    "id": "i-2",
+    "kind": "invocation",
+    "authority_ref": "d-1",
+    "interpretation_ref": "a-1",
+    "t": 20,
+    "declared": {
+     "action": "fs.write",
+     "resource": "repo:app/src/auth.ts",
+     "effect": "write_local"
+    },
+    "reverses": "e-1",
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "384d387ab58ea4fef8f8badaa72b18125af20fb7bbdac7a7a17450e171fa9c983b449c906977ed7996c562e9ea4f51a4ef8359646b1aae32ca62ae77e8f1250b"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-1",
+    "kind": "effect",
+    "invocation": "i-1",
+    "observed_by": "hook:host",
+    "assurance": "L1",
+    "executed": {
+     "action": "fs.write",
+     "resource": "repo:app/src/auth.ts",
+     "effect": "write_local",
+     "released": [],
+     "t": 11
+    },
+    "invocation_digest": "f1fd8c0cbcb9df48b65ef0ea454bfc59eadb6c672d7ca528b1aeb84f11a41d58",
+    "proof": {
+     "kid": "observer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "185a7e91bd60c4b6fcbd8060cc659454f4f49f56ca952f5e4d5fd76366a388330088cd556f89ad9d8b689e3c82b4422983f29e2d1798a7cdef3513dcde9b5906"
+    }
+   },
+   {
+    "id": "e-2",
+    "kind": "effect",
+    "invocation": "i-2",
+    "observed_by": "hook:host",
+    "assurance": "L1",
+    "executed": {
+     "action": "fs.write",
+     "resource": "repo:app/src/auth.ts",
+     "effect": "write_local",
+     "released": [],
+     "t": 21
+    },
+    "invocation_digest": "d0512f43c7ba50abacef8979de0a93cd131424a998c5ce26c9dc799da4400d00",
+    "reverses": "e-1",
+    "proof": {
+     "kid": "observer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "6908220f6568f54820b291cf21a3758c37a19b60741567e90ccd52cfc3fa1c4db9a03168067eef0b691d992be90e89f1994bbe5cb06eb39e8d3814397c8b6406"
+    }
+   }
+  ],
+  "amep_version": "0.3",
+  "statuses": [
+   {
+    "id": "st-1",
+    "kind": "status",
+    "target": "m-1",
+    "as_of": 15,
+    "state": "suspended",
+    "epoch": 1,
+    "since": 15,
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "13f35fb101b2d135a0c91f1cb6e7536586371b77727b8aaabc0a78ab9e31c0c313582aaf484603a8b4b301e09db59cf93f42aa83f6a2acbe178d483ce3188f0f"
+    }
+   }
+  ],
+  "restore_reviews": [
+   {
+    "id": "rr-1",
+    "kind": "restore_review",
+    "invocation": "i-2",
+    "t": 50,
+    "proof": {
+     "kid": "assessor-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "9b0d81c3f9abcc61dc16cde731c515282c72d31d0c5a166edb8df06d45d3148e6c15d0477b5ddddaf60269dc48d84cf243e32a89a2e262142a24895863d9050b"
+    }
+   }
+  ]
+ }
+}

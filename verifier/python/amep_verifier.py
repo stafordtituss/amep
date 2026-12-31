@@ -5062,8 +5062,34 @@ def vectors():
            checks=(("cp-1", 10, CX, None),), max_age=10, signer=REVX, facts={"gaps": [cgap("ordering", "competence_boundary", "cp-1")]})
     compet("restore: a competence term whose max_age is zero (malformed)", ("unresolved", "I7"), checks=(("cp-1", 5, CX, None),), max_age=0,
            facts={"gaps": [{"need": "well_formed_evidence", "ref": "m-1"}]})
+    # v0.3.63 [SR-20], Xinghua Zhao's reading, with Muntaser Syed: a review flag with no owner and no deadline isn't a condition.
+    # restore.review {owner, within} names who must review an undo and by when (the end of forward authority plus within). The
+    # undo counts only with a restore_review of the call signed by the owner by the deadline; a review by anyone else doesn't
+    # count, and a deadline passed with no review never becomes an allow. Expected results written before the first run.
+    def reviewed(revs=()):
+        """revs: (id, t, signer) restore_reviews of i-2."""
+        def f(p, I, H, O):
+            if revs:
+                p["restore_reviews"] = [sg.sign({"id": rid_, "kind": "restore_review", "invocation": "i-2", "t": t}, v=2) for rid_, t, sg in revs]
+        return f
+    def rev_case(name, expect, revs=(), review=None, facts=None):
+        add(name, expect, lambda p, I, H, O, X: (plan_case(p, I, H, O, ended="suspension",
+                                                           restore_extra={"review": review or {"owner": "assessor-1", "within": 30}}),
+                                                 reviewed(revs)(p, I, H, O)), facts=facts)
+    rev_case("restore: after a suspension, the review owner the grant names reviews the undo by its deadline [SR-20]", ("preserved", "-"),
+             revs=(("rr-1", 30, REV),))
+    rev_case("restore: after a suspension, the named review owner hasn't reviewed the undo yet [SR-20]", ("unresolved", "I6"),
+             facts={"gaps": [{"need": "review", "ref": "i-2", "cause": "review_pending"}]})
+    rev_case("restore: the named owner reviews the undo only after its deadline [SR-20] (Muntaser Syed)", ("unresolved", "I6"),
+             revs=(("rr-1", 50, REV),), facts={"gaps": [{"need": "review", "ref": "i-2", "cause": "review_overdue"}]})
+    rev_case("restore: a review of the undo by someone other than the named owner doesn't count [SR-20]", ("unresolved", "I6"),
+             revs=(("rr-1", 30, REVX),), facts={"gaps": [{"need": "review", "ref": "i-2", "cause": "review_pending"}]})
+    rev_case("restore: past the review deadline with no review by the owner, and a later review by someone else: never an allow [SR-20] (Muntaser Syed)",
+             ("unresolved", "I6"), revs=(("rr-1", 50, REVX),), facts={"gaps": [{"need": "review", "ref": "i-2", "cause": "review_overdue"}]})
+    rev_case("restore: a review term that names no owner (malformed) [SR-20]", ("unresolved", "I7"), review={"owner": [], "within": 30},
+             facts={"gaps": [{"need": "well_formed_evidence", "ref": "m-1"}]})
     LINK = {"members": ["e-1", "e-6"], "edges": [["e-1", "e-6"]]}
-    two_ends_ =(("i-1", 10, "device:edge-1/if-7"), ("i-6", 11, "device:edge-2/if-3"))
+    two_ends_ = (("i-1", 10, "device:edge-1/if-7"), ("i-6", 11, "device:edge-2/if-3"))
     multi("restore plan: both ends of a link put back by one call, the dependent end's receipt first [LN-29, LN-30]", ("preserved", "-"),
           domain=NET, forward=two_ends_, plan=LINK, members=("e-6", "e-1"), parts=(("e-6", "e-3", 21), ("e-1", "e-2", 22)))
     multi("restore plan: both ends of a link put back by one call, the first end's receipt before the end that depends on it [LN-29, LN-30]",
