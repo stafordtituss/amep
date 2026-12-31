@@ -40,6 +40,8 @@ def _result(r) -> dict:
         out["reliance"] = dict(r.reliance)
     if r.review_required:   # spec 5.12.16 (v0.3.59)
         out["review_required"] = True
+    if getattr(r, "cause", None):   # spec 10.5.1: the refusal cause a violated result carries
+        out["cause"] = r.cause
     return out
 
 

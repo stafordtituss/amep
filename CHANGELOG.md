@@ -2,6 +2,10 @@
 
 Specification drafts, conformance-suite versions and package versions are listed together. Package versions follow PEP 440 (Python) and SemVer (npm).
 
+## A violated result carries its refusal cause (suite version assigned at merge, unreleased)
+
+A reversal refused anyway (spec 5.12.16) named its cause only in the reason text, `restore refused (<cause>)`, so a vector couldn't pin it, and a verifier that refused for another cause than the spec's still passed on outcome, invariant and blame. A `violated` result refused for a named cause now carries it as `cause` (spec 10.5.1): `compromise`, `later_change`, `already_restored`, `out_of_order`, `state_mismatch` or `window_expired`. Where a vector's `expect` has `cause`, a verifier passes only if the verdict carries that cause (spec 15.2). The 13 core vectors whose verdict is such a refusal pin it, both reference verifiers, both package CLIs and `tools/expect_control.py` compare it, and verdict records carry it. No vector changes outcome, invariant, blame, gap or reason. Found building Xinghua Zhao's pinned set of the competence cases and Francesco Marinoni Moretto's pass-then-fail case; the same kind of blind spot as Oleg Frolenko's `ignored` finding (#249). Expected results first.
+
 ## Drift against APE's published AMEP examples, caught on AMEP's side (unreleased, tooling only)
 
 Carmit Hershman (JFrog) preferred not to add CI to jfrog/agentic-process-evidence and suggested catching drift from AMEP's side instead (jfrog/agentic-process-evidence#18). `interop/jfrog-ape/upstream/2d13bcc/` vendors APE's three AMEP verdict statements byte for byte, pinned in `PINNED.json`, and `interop/jfrog-ape/upstream/check.py` finds each statement's packet, key set and mandate in this repository by digest and re-runs the Python reference verifier on it. `release-gate/check.py` runs it, so an AMEP change that would change a verdict JFrog published fails AMEP's CI. No suite version, vector, outcome or core source changes.

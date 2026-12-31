@@ -20,7 +20,8 @@ const resultOf = r => ({ id: r.id, outcome: r.outcome, invariant: r.invariant, b
   ...(r.basis && r.basis.length ? { basis: [...r.basis] } : {}), ...(r.with_notice ? { with_notice: true } : {}),   // spec 5.12.8 (v0.3.25)
   ...(r.blame_ref && r.blame_ref.length ? { blame_ref: [...r.blame_ref] } : {}),   // spec 5.14.1 (v0.3.32)
   ...(r.reliance ? { reliance: { ...r.reliance } } : {}),   // spec 5.12.15 (v0.3.58)
-  ...(r.review_required ? { review_required: true } : {}) });   // spec 5.12.16 (v0.3.59)
+  ...(r.review_required ? { review_required: true } : {}),   // spec 5.12.16 (v0.3.59)
+  ...(r.cause ? { cause: r.cause } : {}) });   // spec 10.5.1: the refusal cause a violated result carries
 
 /** The predicate. packetBytes: the exact bytes evaluated (Buffer or string, UTF-8). */
 export function verdictRecord(packetBytes, keys, results, verifier) {

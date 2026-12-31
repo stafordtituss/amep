@@ -47,13 +47,15 @@ class Stop {
     // spec 5.14.1 (v0.3.32): which forwarding hop, or which link of the chain, the blame names
     this.blameRef = blameRef && blameRef.length && outcome === "violated" ? blameRef.map(String) : null;
     this.reliance = null;   // spec 5.12.15 (v0.3.58): the status relied on under the relying party's bound
+    // spec 10.5.1: a violation refused for a cause the spec names carries it as a member, not only in its reason
+    this.cause = outcome === "violated" && cause ? cause : null;
   }
 }
 const check = (cond, outcome, invariant, reason, tags) => { if (cond) throw new Stop(outcome, invariant, reason, tags); };
-const result = (id, outcome, invariant, reason, blame = null, gaps = [], withinWindow = null, ignored = null, basis = null, withNotice = null, blameRef = null, reliance = null, reviewRequired = null) =>
+const result = (id, outcome, invariant, reason, blame = null, gaps = [], withinWindow = null, ignored = null, basis = null, withNotice = null, blameRef = null, reliance = null, reviewRequired = null, cause = null) =>
   ({ id, outcome, invariant, reason, blame, gaps, ...(withinWindow ? { within_window: withinWindow } : {}), ...(ignored && ignored.length ? { ignored } : {}),
      ...(basis && basis.length ? { basis } : {}), ...(withNotice ? { with_notice: true } : {}), ...(blameRef && blameRef.length ? { blame_ref: blameRef } : {}),
-     ...(reliance ? { reliance } : {}), ...(reviewRequired ? { review_required: true } : {}) });
+     ...(reliance ? { reliance } : {}), ...(reviewRequired ? { review_required: true } : {}), ...(cause ? { cause } : {}) });
 // spec 5.12.15 (v0.3.58): the reliance a result reports is the weakest of its actions': outside the bound, then not established,
 // then inside it; among equals, the one furthest past its bound; the first in evaluation order on a tie
 const weakest = entries => {
@@ -2235,7 +2237,7 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
     } catch (e0) {
       const e = pendingStatus && !(e0 instanceof Stop && e0.outcome === "violated") ? pendingStatus : e0;
       if (e instanceof Stop) out.push(result(id, e.outcome, e.invariant, e.reason, e.blame, e.gaps, null, ignoredOf.get(id), withBound(e.basis, e.reliance), e.notice,
-        e.blameRef, e.reliance));
+        e.blameRef, e.reliance, null, e.cause));
       else out.push(result(id, "unresolved", "I7", `malformed evidence: ${e.message}`, null, [{ need: "well_formed_evidence", ref: String(id) }], null, ignoredOf.get(id)));
     }
     settle(inv);
@@ -3058,7 +3060,8 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
           continue;
         }
         // spec 5.12.16 (v0.3.59): putting back what this grant did before the revocation, as its restore allows
-        const refused = restoreOutcome(restoreCheck(t, timed, rec, rT), what, target, why);
+        const rc_ = restoreCheck(t, timed, rec, rT);
+        const refused = restoreOutcome(rc_, what, target, why);
         if (refused === "skip") continue;
         if (held) continue;
         // spec 5.12.8 (v0.3.25): an order that rests only on a time from the revoker's own operator, which gains from a later
@@ -3073,7 +3076,8 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
           }
           continue;
         }
-        check(true, "violated", "I6", `${why} before ${what}${refused}`, { blame: i6Blame(), basis: clockBasis(timed, rec, inv) });
+        check(true, "violated", "I6", `${why} before ${what}${refused}`, { blame: i6Blame(), basis: clockBasis(timed, rec, inv),
+          cause: refused && rc_ && rc_[0] === "refused" ? rc_[1] : null });
       }
     };
     // spec 5.12 rule 3 (v0.3.9), stafordtituss/amep#68, from Agent Receipts' grounded-tier corpus (agent-receipts/obsigna#1207):
@@ -3622,15 +3626,17 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
       // deferred like an order resting only on the default (spec 5.12.2), so a violation shown elsewhere still decides
       if (vb?.held && pendingStatus === null) pendingStatus = new Stop("unresolved", "I2", vb.reason, { need: "ordering", ref: vb.ref, order: vb.order });
       let [ok, why] = effectOk(x, claims, v03, purposeOf(x, inv, v03));
+      let refusedCause = null;
       if (!ok && why === "after validity" && v03) {
         // spec 5.12.16 (v0.3.59) [LN-15]: a grant that ran out mid-plan leaves the same right to undo as a revocation
         const exps = chain.filter(n => "exp" in n.claims).map(n => toTime(n.claims.exp));
         if (exps.length) {
-          const o = restoreOutcome(restoreCheck(toTime(x.t), e, {}, Math.min(...exps)), `receipt ${showId(e.id)}`, inv.authority_ref, "the grant expired");
-          if (o === "skip") ok = true; else why += o;
+          const rc_ = restoreCheck(toTime(x.t), e, {}, Math.min(...exps));
+          const o = restoreOutcome(rc_, `receipt ${showId(e.id)}`, inv.authority_ref, "the grant expired");
+          if (o === "skip") ok = true; else { why += o; if (o && rc_ && rc_[0] === "refused") refusedCause = rc_[1]; }
         }
       }
-      check(!ok && !(vb?.held && why.endsWith("validity")), "violated", why.startsWith("released") ? "I5" : "I2", why + via, rb("agent"));
+      check(!ok && !(vb?.held && why.endsWith("validity")), "violated", why.startsWith("released") ? "I5" : "I2", why + via, { ...rb("agent"), cause: refusedCause });
       // spec 5.3 (v0.3.2): where the claims name audiences, the receipt must say where the effect was sent
       check("audiences" in claims && !(typeof x.audience === "string" && x.audience.length > 0), "unresolved", "I7",
         `receipt ${e.id ?? "?"} does not record the audience the claims are bound to`, { need: "audience", ref: showId(e.id) });
