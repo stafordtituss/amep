@@ -3,6 +3,15 @@
 Specification drafts, conformance-suite versions and package versions are listed together. Package versions follow PEP 440 (Python) and SemVer (npm).
 
 
+## Overbooking blame only where it's established: rotated keys, other delegators and uncapped slices (suite v0.3.65, unreleased)
+
+From Christian Munoz's two edges of rule 7 on CoSAI WS4 #400 (1 January 2027), after running both verifiers on #311 and #312. An uncapped slice beside a capped one, with both spending 60.00 of a 100.00 pool, was blamed on the agent that stayed inside its own 60.00; and two slices signed under two keys of one operator were blamed on the agent, while the same slices under one key were the delegator's.
+
+- **Spec 7.6 rule 7.** A slice is the delegator's when it is signed by the call's own slice's key, or by a key the key set gives the same `controller` (a rotated key). A shared `operator` isn't enough. Where the delegator's slices sum within the limit but slices that can't be attributed to it (another delegator's, a key with no controller named, or any uncapped slice beside others) took the pool past it, the overspend is still `violated` (I2), with **no blame** and `blame_ref` every slice out at the call. The rule now keeps three questions apart: what can be reallocated, what was spent, and who answers for an overspend.
+- **Spec 10.5.1.** The `agent` row and `blame_ref` say so.
+- **Both packages and both reference verifiers.**
+- **Suite v0.3.65:** 5 new core vectors (expected results first, in `interop/cosai-400-shared-budget/expected-overbooking.json`); four of them read `agent` on v0.3.64, and the fifth (A capped at 100.00) is the control that stays `delegator`. `vectors/keys.json` gains five keys. **No existing vector changes outcome, invariant, blame, gap or reason.**
+
 ## Overbooking is allowed, but its overspend is the delegator's; spent money always counts (suite v0.3.64, unreleased)
 
 From Christian Munoz's shared-budget cases on CoSAI WS4's guide thread (cosai-oasis/ws4-secure-design-agentic-systems#400), encoded in `interop/cosai-400-shared-budget`. Case 2a, a parent with a $100 daily budget that gives agents A and B $60 each, both spent, found two gaps. Thanks to Christian. The expected results were committed first, in `interop/cosai-400-shared-budget/expected-overbooking.json` (and 2a's in `expected.json`). Built on suite v0.3.59; the number is renumbered at merge.

@@ -3762,28 +3762,30 @@ def _shown_total_check(mt, key, unit, ctx):
 
 
 def _overbooked(n, lim, unit, x, chain, inv, packet, vsig, revocations, ctx):
-    """spec 7.6 rule 7 (v0.3.64): the slices of n's per-period limit its delegator had out when the call was made, where their
-    caps sum past the limit. A slice is a delegation of n, verified and signed by the key that signed the call's own slice,
-    with a per-period cap in the limit's unit and period that applies to x; it counts while in force at the call's time
-    (nbf, exp) and not revoked at or before it by a verified revocation with standing. The call's own slice must be one of
-    them. Returns the slices' ids, sorted, or None where they sum within the limit. From Christian Munoz's case 2a
-    (cosai-oasis/ws4-secure-design-agentic-systems#400)."""
+    """spec 7.6 rule 7 (v0.3.64, v0.3.65): who is answerable for an overspent per-period limit of n, from the slices of it
+    out when the call was made. A slice is a verified delegation of n, in force at the call's time (nbf, exp) and not
+    revoked at or before it by a verified revocation with standing. It is capped where it has a per-period cap in the
+    limit's unit and period that applies to x. Slices are the call's delegator's when they are signed by the key that signed
+    the call's own slice, or (v0.3.65) by a key the key set gives the same `controller` (a rotated key); a shared operator is
+    not enough. Returns ("delegator", ids) where the delegator's capped slices, the call's own among them, sum past the
+    limit; ("unestablished", ids) where they don't, but slices whose share can't be attributed to that delegator do take
+    the pool past it (another delegator's capped slices, or any uncapped slice beside others); None otherwise, and the
+    overspend stays the agent's. From Christian Munoz's cases 2a and its two edges (cosai-oasis/ws4-secure-design-agentic-systems#400)."""
     ids = [c.get("id") for c in chain]
     if n.get("id") not in ids or ids.index(n["id"]) + 1 >= len(chain):
         return None
     own = chain[ids.index(n["id"]) + 1]
     t = to_time(inv["t"])
     kid = ctx["kid_of"](own)
+    ctl = ctx["controller_of"](own)
     revs = [r for r in revocations if isinstance(r, dict) and vsig(r)]
-    caps: dict = {}
+    mine_caps: dict = {}
+    other_caps: dict = {}
+    uncapped: list = []
     for d in packet.get("delegations", []):
         try:
             if not (isinstance(d, dict) and d.get("kind") == "delegation" and d.get("parent") == n["id"] and isinstance(d.get("id"), str)
-                    and isinstance(d.get("claims"), dict) and vsig(d) and ctx["kid_of"](d) == kid):
-                continue
-            mine = [amount_units(cl["per_period"], unit) for cl in d["claims"].get("limits", []) if isinstance(cl, dict) and cl.get("unit") == unit
-                    and cl.get("period") == lim["period"] and "per_period" in cl and limit_applies(cl, x)]
-            if not mine:
+                    and isinstance(d.get("claims"), dict) and vsig(d)):
                 continue
             c = d["claims"]
             if ("nbf" in c and to_time(c["nbf"]) > t) or ("exp" in c and to_time(c["exp"]) <= t):
@@ -3791,12 +3793,22 @@ def _overbooked(n, lim, unit, x, chain, inv, packet, vsig, revocations, ctx):
             nodes = chain[:ids.index(n["id"]) + 1] + [d]
             if any(r.get("target") == d["id"] and to_time(r["t"]) <= t and ctx["standing_over"](r, d, nodes, "revocation") for r in revs):
                 continue
-            caps.setdefault(d["id"], min(mine))
+            caps = [amount_units(cl["per_period"], unit) for cl in c.get("limits", []) if isinstance(cl, dict) and cl.get("unit") == unit
+                    and cl.get("period") == lim["period"] and "per_period" in cl and limit_applies(cl, x)]
+            if not caps:
+                uncapped.append(d["id"])
+                continue
+            same = ctx["kid_of"](d) == kid or (ctl is not None and ctx["controller_of"](d) == ctl)
+            (mine_caps if same else other_caps).setdefault(d["id"], min(caps))
         except (Malformed, KeyError, TypeError, ValueError, AttributeError):
             continue
-    if own.get("id") not in caps or sum(caps.values()) <= amount_units(lim["per_period"], unit):
-        return None
-    return sorted(caps)
+    limit = amount_units(lim["per_period"], unit)
+    if own.get("id") in mine_caps and sum(mine_caps.values()) > limit:
+        return ("delegator", sorted(mine_caps))
+    every = sorted(set(mine_caps) | set(other_caps) | set(uncapped))
+    if (uncapped and len(every) > 1) or (other_caps and sum(mine_caps.values()) + sum(other_caps.values()) > limit):
+        return ("unestablished", every)
+    return None
 
 
 def _check_limit(n, i, lim, x, v, unit, amt, obs, appr, call_sum, ctx):
@@ -3827,9 +3839,17 @@ def _check_limit(n, i, lim, x, v, unit, amt, obs, appr, call_sum, ctx):
     if total > amount_units(lim["per_period"]) and not appr:
         # spec 7.6 rule 7 (v0.3.64): an overspend the delegator's own slices made possible is the delegator's
         ob = ctx["overbooked"](n, lim, unit, x) if not ctx.get("rw_ref") else None
-        if ob is not None:
+        if ob is not None and ob[0] == "delegator":
             stop = Stop("violated", "I2", f"period total {_units_str(total)} {unit} exceeds the per-period limit {lim['per_period']} of {n['id']}, "
-                        f"whose delegator had slices out at the call ({', '.join(ob)}) with caps summing past it", blame="delegator", blame_ref=ob)
+                        f"whose delegator had slices out at the call ({', '.join(ob[1])}) with caps summing past it", blame="delegator", blame_ref=ob[1])
+            stop.overbooked = True
+            raise stop
+        if ob is not None:
+            # spec 7.6 rule 7 (v0.3.65): the overspend is established, who answers for it is not. Slices whose share can't
+            # be attributed to the call's delegator took the pool past its limit, and the agent stayed within its own.
+            stop = Stop("violated", "I2", f"period total {_units_str(total)} {unit} exceeds the per-period limit {lim['per_period']} of {n['id']}; "
+                        f"the slices out at the call ({', '.join(ob[1])}) can't be attributed to one delegator, so blame is not established (allocation)",
+                        blame=None, blame_ref=ob[1])
             stop.overbooked = True
             raise stop
         _check(True, "violated", "I2",

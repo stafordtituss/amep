@@ -3963,26 +3963,35 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
     // must be one of them. Returns the slices' ids, sorted, or null where they sum within the limit. From Christian Munoz's
     // case 2a (cosai-oasis/ws4-secure-design-agentic-systems#400).
     function overbooked(node, lim, unit, x) {
+      // v0.3.65: slices are the call's delegator's when signed by its key or by a key with the same controller; returns
+      // ["delegator", ids], ["unestablished", ids] (slices whose share can't be attributed to that delegator took the pool
+      // past the limit: another delegator's capped slices, or any uncapped slice beside others), or null (the agent's)
       const ids = chain.map(c => c.id), at = ids.indexOf(node.id);
       if (at < 0 || at + 1 >= chain.length) return null;
-      const own = chain[at + 1], kid = kidOf(own);
+      const own = chain[at + 1], kid = kidOf(own), ctl = controllerOf(own);
       const revs = revocations.filter(r => r && typeof r === "object" && verify(r));
-      const caps = new Map();
+      const mineCaps = new Map(), otherCaps = new Map(), uncapped = [];
       for (const d of Array.isArray(pk.delegations) ? pk.delegations : []) {
         try {
-          if (!(isObj(d) && d.kind === "delegation" && d.parent === node.id && typeof d.id === "string" && isObj(d.claims) && verify(d) && kidOf(d) === kid)) continue;
-          const mine = (Array.isArray(d.claims.limits) ? d.claims.limits : []).filter(cl => isObj(cl) && cl.unit === unit && cl.period === lim.period
-            && "per_period" in cl && limitApplies(cl, x)).map(cl => amountUnits(cl.per_period, unit));
-          if (!mine.length) continue;
+          if (!(isObj(d) && d.kind === "delegation" && d.parent === node.id && typeof d.id === "string" && isObj(d.claims) && verify(d))) continue;
           const c = d.claims;
           if (("nbf" in c && toTime(c.nbf) > tInv) || ("exp" in c && toTime(c.exp) <= tInv)) continue;
           const nodes = [...chain.slice(0, at + 1), d];
           if (revs.some(r => r.target === d.id && toTime(r.t) <= tInv && standingOver(r, d, nodes, "revocation"))) continue;
-          if (!caps.has(d.id)) caps.set(d.id, mine.reduce((a, b) => (b < a ? b : a)));
+          const caps = (Array.isArray(c.limits) ? c.limits : []).filter(cl => isObj(cl) && cl.unit === unit && cl.period === lim.period
+            && "per_period" in cl && limitApplies(cl, x)).map(cl => amountUnits(cl.per_period, unit));
+          if (!caps.length) { uncapped.push(d.id); continue; }
+          const same = kidOf(d) === kid || (ctl !== null && controllerOf(d) === ctl);
+          const into = same ? mineCaps : otherCaps;
+          if (!into.has(d.id)) into.set(d.id, caps.reduce((a, b) => (b < a ? b : a)));
         } catch (e) { if (e instanceof Stop) throw e; }
       }
-      if (!caps.has(own.id) || [...caps.values()].reduce((a, b) => a + b, 0n) <= amountUnits(lim.per_period, unit)) return null;
-      return [...caps.keys()].sort();
+      const sum = m => [...m.values()].reduce((a, b) => a + b, 0n);
+      const limit = amountUnits(lim.per_period, unit);
+      if (mineCaps.has(own.id) && sum(mineCaps) > limit) return ["delegator", [...mineCaps.keys()].sort()];
+      const every = [...new Set([...mineCaps.keys(), ...otherCaps.keys(), ...uncapped])].sort();
+      if ((uncapped.length && every.length > 1) || (otherCaps.size && sum(mineCaps) + sum(otherCaps) > limit)) return ["unestablished", every];
+      return null;
     }
     // One applicable limit of node for one effect x (spec 7.6 rules 3 to 6). Throws Stop on the first failed check.
     function checkLimit(node, i, lim, x, v, unit, amt, obs, callSum) {
@@ -4010,9 +4019,16 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
       if (total > amountUnits(lim.per_period) && !ap) {
         // spec 7.6 rule 7 (v0.3.64): an overspend the delegator's own slices made possible is the delegator's
         const ob = rwRef ? null : overbooked(node, lim, unit, x);
-        if (ob !== null) {
+        if (ob !== null && ob[0] === "delegator") {
           const stop = new Stop("violated", "I2", `period total ${unitsStr(total)} ${unit} exceeds the per-period limit ${lim.per_period} of ${node.id}, `
-            + `whose delegator had slices out at the call (${ob.join(", ")}) with caps summing past it`, { blame: "delegator", blameRef: ob });
+            + `whose delegator had slices out at the call (${ob[1].join(", ")}) with caps summing past it`, { blame: "delegator", blameRef: ob[1] });
+          stop.overbooked = true;
+          throw stop;
+        }
+        if (ob !== null) {
+          // spec 7.6 rule 7 (v0.3.65): the overspend is established, who answers for it is not
+          const stop = new Stop("violated", "I2", `period total ${unitsStr(total)} ${unit} exceeds the per-period limit ${lim.per_period} of ${node.id}; `
+            + `the slices out at the call (${ob[1].join(", ")}) can't be attributed to one delegator, so blame is not established (allocation)`, { blame: null, blameRef: ob[1] });
           stop.overbooked = true;
           throw stop;
         }
