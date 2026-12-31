@@ -984,6 +984,7 @@ class Result:
     blame_ref: list | None = None              # violated on a forwarding chain: the hop, or the two ends of the link, blamed (5.14.1)
     reliance: dict | None = None               # the status relied on under the relying party's bound: {status, as_of, age, bound, within} (5.12.15)
     review_required: bool | None = None        # preserved as a restore after a suspension: restore-only, operator review after (5.12.16)
+    cause: str | None = None                   # violated: the refusal cause the spec names for it, e.g. window_expired (10.5.1)
 
 
 class Stop(Exception):
@@ -1001,6 +1002,8 @@ class Stop(Exception):
         # spec 5.14.1 (v0.3.32): which forwarding hop, or which link of the chain, the blame names
         self.blame_ref = [str(x) for x in blame_ref] if blame_ref and outcome == "violated" else None
         self.reliance = None   # spec 5.12.15 (v0.3.58): the status relied on under the relying party's bound
+        # spec 10.5.1: a violation refused for a cause the spec names carries it as a member, not only in its reason
+        self.cause = cause if outcome == "violated" and cause else None
 
 
 def _check(cond, outcome, invariant, reason, blame=None, need=None, ref=None, cause=None, order=None, basis=None, notice=None, blame_ref=None):
@@ -2421,10 +2424,11 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
             p = ctx["pending_status"]
             u = p if p is not None and s.r[0] != "violated" else s
             out.append(Result(rid, *u.r, ignored=ctx["ignored"].get(rid), basis=_with_bound(u.basis, u.reliance), with_notice=u.notice,
-                              blame_ref=u.blame_ref, reliance=u.reliance))
+                              blame_ref=u.blame_ref, reliance=u.reliance, cause=u.cause))
         except (Malformed, KeyError, TypeError, ValueError, AttributeError) as e:
             p = ctx["pending_status"]
-            out.append(Result(rid, *p.r, ignored=ctx["ignored"].get(rid), basis=p.basis, with_notice=p.notice, blame_ref=p.blame_ref) if p is not None else
+            out.append(Result(rid, *p.r, ignored=ctx["ignored"].get(rid), basis=p.basis, with_notice=p.notice, blame_ref=p.blame_ref,
+                              cause=p.cause) if p is not None else
                        Result(rid, "unresolved", "I7", f"malformed evidence: {e}", gaps=[{"need": "well_formed_evidence", "ref": str(rid)}],
                               ignored=ctx["ignored"].get(rid)))
         settle(inv)
@@ -4540,7 +4544,8 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
                                                     if why == "status shows the grant suspended" else rec["revoked_at"], "window": w})
                     continue
                 # spec 5.12.16 (v0.3.59): putting back what this grant did before the revocation, as its restore allows
-                refused = restore_outcome(restore_check(t, timed, rec, r_t), what, target, why)
+                rc_ = restore_check(t, timed, rec, r_t)
+                refused = restore_outcome(rc_, what, target, why)
                 if refused == "skip":
                     continue
                 if held:
@@ -4556,7 +4561,8 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
                                                      "which gains from a later action: a time from an instrument independent of it is needed",
                                                      need="witnessed_time", ref=target, order={"supplier": op}, basis=[f"supplier_honest:{op}"])
                     continue
-                _check(True, "violated", "I6", f"{why} before {what}{refused}", blame=i6_blame(), basis=ctx["clock_basis"](timed, rec, inv))
+                _check(True, "violated", "I6", f"{why} before {what}{refused}", blame=i6_blame(), basis=ctx["clock_basis"](timed, rec, inv),
+                       cause=rc_[1] if refused and rc_ and rc_[0] == "refused" else None)
 
     # spec 5.12 rule 3 (v0.3.9), stafordtituss/amep#68, from Agent Receipts' grounded-tier corpus (agent-receipts/obsigna#1207):
     # a status can only show authority revoked, never restore it. So a missing status doesn't stop the evaluation: it is
@@ -5206,13 +5212,18 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
         if held and ctx["pending_status"] is None:
             ctx["pending_status"] = Stop("unresolved", "I2", vb[1], need="ordering", ref=vb[0], order=vb[2])
         ok, why = effect_ok(x, eff_claims, ctx["v03"], purpose_of(x, inv, ctx["v03"]))
+        refused_cause = None
         if not ok and why == "after validity" and ctx["v03"]:
             # spec 5.12.16 (v0.3.59) [LN-15]: a grant that ran out mid-plan leaves the same right to undo as a revocation
             exps = [to_time(n["claims"]["exp"]) for n in chain if "exp" in n["claims"]]
             if exps:
-                out_ = restore_outcome(restore_check(to_time(x["t"]), e, {}, min(exps)), f"receipt {show_id(e.get('id'))}", inv["authority_ref"], "the grant expired")
+                rc_ = restore_check(to_time(x["t"]), e, {}, min(exps))
+                out_ = restore_outcome(rc_, f"receipt {show_id(e.get('id'))}", inv["authority_ref"], "the grant expired")
                 ok, why = (True, why) if out_ == "skip" else (ok, why + out_)
-        _check(not ok and not (held and why.endswith("validity")), "violated", "I5" if why.startswith("released") else "I2", why + via, **_rb(ctx, "agent"))
+                if out_ and out_ != "skip" and rc_ and rc_[0] == "refused":
+                    refused_cause = rc_[1]
+        _check(not ok and not (held and why.endswith("validity")), "violated", "I5" if why.startswith("released") else "I2", why + via, **_rb(ctx, "agent"),
+               cause=refused_cause)
         # spec 5.3 (v0.3.2): where the claims name audiences, the receipt must say where the effect was sent
         _check("audiences" in eff_claims and not (isinstance(x.get("audience"), str) and x["audience"]), "unresolved", "I7",
                f"receipt {e.get('id', '?')} does not record the audience the claims are bound to", need="audience", ref=show_id(e.get("id")))

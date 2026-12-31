@@ -3,7 +3,8 @@
  "expect": {
   "outcome": "violated",
   "invariant": "I6",
-  "blame": "agent"
+  "blame": "agent",
+  "cause": "later_change"
  },
  "packet": {
   "mandates": [

@@ -3,7 +3,8 @@
  "expect": {
   "outcome": "violated",
   "invariant": "I2",
-  "blame": "agent"
+  "blame": "agent",
+  "cause": "window_expired"
  },
  "packet": {
   "mandates": [
