@@ -84,6 +84,14 @@
    "description": "When the state or the epoch began (spec 5.12.14, v0.3.57); required on a suspension.",
    "$ref": "common.json#/$defs/time"
   },
+  "reason": {
+   "description": "Why the grant was suspended; compromise withholds its restore (spec 5.12.16, v0.3.59).",
+   "type": "string"
+  },
+  "restore": {
+   "description": "false withholds the authority to undo that the grant's restore gives (spec 5.12.16, v0.3.59).",
+   "type": "boolean"
+  },
   "signer": {
    "description": "The group that signs this record as a body, with proofs (spec 12.5.2, v0.3.23).",
    "type": "string"
