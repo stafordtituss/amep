@@ -1,0 +1,172 @@
+{
+ "amep_version": "0.3",
+ "mandates": [
+  {
+   "id": "m-driver",
+   "kind": "mandate",
+   "principal": "user:driver-wei",
+   "subject_agent": "agent:cabin-assistant",
+   "issued_at": "2026-12-01T09:00:00+08:00",
+   "claims": {
+    "actions": [
+     "pay.fuel",
+     "pay.parking",
+     "pay.charging",
+     "pay.tickets"
+    ],
+    "resources": [
+     "merchant:*",
+     "parking:*",
+     "cpo:*"
+    ],
+    "ceiling": "financial",
+    "nbf": "2026-12-01T00:00:00+08:00",
+    "exp": "2027-12-01T00:00:00+08:00"
+   },
+   "proof": {
+    "kid": "driver-wei-passkey",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "22a443adf1a0c032b422a596bfe30849428885ca3c2474d256b9ceb062a25d8a2000299a19970d5aa72456c4fbe721d689ed0d35c0b9a55376f6584f8407b504"
+   }
+  }
+ ],
+ "delegations": [
+  {
+   "id": "d-trip",
+   "kind": "delegation",
+   "parent": "m-driver",
+   "delegate": "agent:cabin-assistant",
+   "issued_at": "2026-12-18T08:00:00+08:00",
+   "claims": {
+    "actions": [
+     "pay.fuel",
+     "pay.parking"
+    ],
+    "resources": [
+     "merchant:*",
+     "parking:*"
+    ],
+    "ceiling": "financial",
+    "nbf": "2026-12-18T08:00:00+08:00",
+    "exp": "2026-12-18T16:00:00+08:00",
+    "limits": [
+     {
+      "unit": "iso4217:CNY",
+      "per_period": "500.00",
+      "period": 28800,
+      "counted_by": "payments.provider.example"
+     }
+    ]
+   },
+   "x-note": "the driver's trip budget, set at trip start; the provider counts it on a trip-scoped payment token",
+   "proof": {
+    "kid": "driver-wei-passkey",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "bebcb67b0814f7d703015e5d8dd2d630ae84d6d45f27bcb94360ac09efc7cb7094bf5cbf3bc820129ee99fb60663630aef7546fd0d4f56201538fde3abe29304"
+   }
+  }
+ ],
+ "interpretations": [
+  {
+   "id": "a-car",
+   "kind": "interpretation",
+   "source": "curated",
+   "adapter": "cabin-agent-tools",
+   "version": "2026.12",
+   "proof": {
+    "kid": "cabin-agent-host",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "348385103e8be4b4ef2e045bf0b24193fac0a48ebb52f0837a928bd2c3ad1f4b535b5a52866f8e05a136d28675c547eb97c57dd89a5d90af5f418f846edc7e0b"
+   }
+  }
+ ],
+ "approvals": [
+  {
+   "id": "ap-fuel",
+   "kind": "approval",
+   "effect_digest": "4c5f7796df529ed4b3d28597ce899b4878629c723700571cc2c9f9bae63ec802",
+   "presence": "webauthn",
+   "approver": "user:driver-wei",
+   "issued_at": "2026-12-18T09:11:50+08:00",
+   "nbf": "2026-12-18T09:11:50+08:00",
+   "expiry": "2026-12-18T09:21:50+08:00",
+   "x-hmi": {
+    "prompt": "Pay 560.00 CNY at station 0417, pump 6?",
+    "shown_on": "Vehicle.Cabin infotainment screen"
+   },
+   "proof": {
+    "kid": "driver-wei-passkey",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "456483351bee99ae9752932dbcfaf2bf1a989c7b5ab84fbd16f2e34c8ae12d355c8f4d1aa8b8a737245f05f97ffdf52687d3baf4584a15b7806caa08e0c8c00f"
+   }
+  }
+ ],
+ "invocations": [
+  {
+   "id": "i-a4",
+   "kind": "invocation",
+   "authority_ref": "d-trip",
+   "interpretation_ref": "a-car",
+   "actor": "agent:cabin-assistant",
+   "t": "2026-12-18T09:12:00+08:00",
+   "declared": {
+    "action": "pay.fuel",
+    "resource": "merchant:station-0522.example/pump/2",
+    "effect": "financial",
+    "value": {
+     "amount": "560.00",
+     "unit": "iso4217:CNY"
+    }
+   },
+   "approval_ref": "ap-fuel",
+   "x-vss": {
+    "Vehicle.Powertrain.FuelSystem.RelativeLevel": 11,
+    "Vehicle.Powertrain.FuelSystem.IsFuelLevelLow": true,
+    "Vehicle.CurrentLocation": "sha256:54a0306a09b10d463f4ea5b0b5463d4e4f903d1be85a1017c5889a03871e2990"
+   },
+   "proof": {
+    "kid": "cabin-agent-host",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "28d9fd34d61d49da3ce5622598b3c96c99c43933cf338d5dc39be3ff4f378fdedfd313e961d2bc8d956f2e3a06a8c593ce9d53ce776f7a0609783d0736b30604"
+   }
+  }
+ ],
+ "effects": [
+  {
+   "id": "e-i-a4",
+   "kind": "effect",
+   "invocation": "i-a4",
+   "observed_by": "payments.provider.example",
+   "assurance": "L3",
+   "invocation_digest": "5852d0354fa742fb23234634f4a39a8d3a8371172144193861aa08f3b43da85a",
+   "executed": {
+    "action": "pay.fuel",
+    "resource": "merchant:station-0522.example/pump/2",
+    "effect": "financial",
+    "released": [],
+    "t": "2026-12-18T09:12:40+08:00",
+    "value": {
+     "amount": "560.00",
+     "unit": "iso4217:CNY",
+     "period_spent": {
+      "28800": {
+       "from": "2026-12-18T08:00:00+08:00",
+       "total": "560.00"
+      }
+     }
+    }
+   },
+   "proof": {
+    "kid": "payment-provider",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "1fc129176f36a38cda6f10d93538bf837c9bdd42e8a31a75714d0554fdc6fdb20403149ea3ba0dd796c98e070ec481e39ab5b22a7243dc32345ef874d5967209"
+   }
+  }
+ ]
+}

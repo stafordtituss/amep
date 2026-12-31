@@ -62,6 +62,9 @@
     },
     "operations_done": {
      "type": "object"
+    },
+    "approvals_withdrawn": {
+     "type": "object"
     }
    }
   },

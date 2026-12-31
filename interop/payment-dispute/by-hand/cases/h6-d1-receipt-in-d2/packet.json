@@ -1,0 +1,95 @@
+{
+ "amep_version": "0.3",
+ "mandates": [
+  {
+   "id": "m-1",
+   "kind": "mandate",
+   "principal": "consumer:alice",
+   "claims": {
+    "actions": [
+     "payments.send"
+    ],
+    "resources": [
+     "payee:grocer-fresh"
+    ],
+    "ceiling": "financial",
+    "exp": 1799592000,
+    "limits": [
+     {
+      "unit": "iso4217:EUR",
+      "per_call": "200.00"
+     }
+    ]
+   },
+   "proof": {
+    "kid": "alice-phone",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "fa03e44babe9c2a94cba00ef69ae53664e796d74f765e6496961768acaff7e2d4a0c27d44c42e3570b5b18eaf16cf1f314e27369259c7c121bd9a6064f57310d"
+   }
+  }
+ ],
+ "interpretations": [
+  {
+   "id": "a-1",
+   "kind": "interpretation",
+   "source": "curated",
+   "adapter": "card-payments",
+   "version": "v1",
+   "proof": {
+    "kid": "assistant-host",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "ace19c1afc27415050382b4f0de8f6aaa45d47cc86a8fdce782045e398dfa839546b86c7625b04b4b9cda54aec8e52b17882b83bcb06e6a65b924b3007711308"
+   }
+  }
+ ],
+ "invocations": [
+  {
+   "id": "i-1",
+   "kind": "invocation",
+   "authority_ref": "m-1",
+   "interpretation_ref": "a-1",
+   "actor": "agent:shopping-assistant",
+   "t": 1797000010,
+   "declared": {
+    "action": "payments.send",
+    "resource": "payee:gadget-store",
+    "effect": "financial"
+   },
+   "proof": {
+    "kid": "assistant-host",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "bc8b7e8b4e7a70700feabd01d3d0c4db861f90ef8f4c293cf0402c371300c93315b78b323096f9781069bd31b2ceba986a9e2555eff1a88051bc587b0d94a008"
+   }
+  }
+ ],
+ "effects": [
+  {
+   "id": "e-1",
+   "kind": "effect",
+   "invocation": "i-1",
+   "invocation_digest": "1fae32cee125983ca2239f4c91f6e915d9f09f9a07520a3516d838e892883917",
+   "observed_by": "service:issuing-bank",
+   "assurance": "L3",
+   "executed": {
+    "action": "payments.send",
+    "resource": "payee:city-utility",
+    "effect": "financial",
+    "released": [],
+    "t": 1797000012,
+    "value": {
+     "amount": "900.00",
+     "unit": "iso4217:EUR"
+    }
+   },
+   "proof": {
+    "kid": "issuing-bank-payments",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "8a49553f90cd1388c0188cbf12e3ffb3d545c63feeaa033d680cb1f74343049895f10b9d4ef5e06e610fc734b99399fe478dfba2231dd4795c4051fb08b5b704"
+   }
+  }
+ ]
+}

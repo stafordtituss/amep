@@ -11,9 +11,20 @@ import sys
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 SDIR = os.path.join(ROOT, "schemas", "v0.2")
-SCHEMAS = {f: json.load(open(os.path.join(SDIR, f))) for f in os.listdir(SDIR) if f.endswith(".json")}
+SCHEMAS = {f: json.load(open(os.path.join(SDIR, f), encoding="utf-8")) for f in os.listdir(SDIR) if f.endswith(".json")}
 # Vectors that are deliberately not schema-valid (they test the verifier's handling of malformed input).
-EXPECTED_INVALID = {"must-reject/malformed-timestamp.json",
+EXPECTED_INVALID = {"must-reject/restore--a-window-over-the-one-day-ceiling--malformed.json",
+                    "must-reject/malformed-timestamp.json",
+                    # v0.3.59 (spec 5.12.16): a restore with no actions
+                    "must-reject/restore--a-restore-member-with-no-actions--malformed.json",
+                    # v0.3.57 (spec 5.12.14): an approval whose epoch is negative (a mutation guard)
+                    "must-reject/epochs--an-approval-whose-epoch-is-negative--malformed---and-a-status-in-epoch-0-since-before-the-call.json",
+                    # v0.3.51 (spec 5.12.14): a status state outside the vocabulary
+                    "must-reject/suspension--a-status-whose-state-is-not-active--suspended-or-revoked--malformed.json",
+                    # v0.3.48 (spec 5.10.4): an approval args_digest that is not a digest
+                    "must-reject/approval-arguments--an-approval-args-digest-that-is-not-a-digest.json",
+                    # v0.3.49 (spec 5.10.5): an approval_order other than witnessed
+                    "must-reject/approval-order--an-approval-order-other-than-witnessed.json",
                     # v0.3.40: the fuzz witnesses (tools/diff_fuzz.py): one malformed record, packet member or claim set each
                     "must-reject/fuzz-witness--an-invocation-whose-declared-effect-is-missing.json",
                     "must-reject/fuzz-witness--a-receipt-whose-executed-effect-class-is-outside-the-vocabulary.json",
@@ -70,6 +81,10 @@ EXPECTED_INVALID = {"must-reject/malformed-timestamp.json",
                     "must-reject/mutant-witness--a-standing-status-from-a-source-outside-the-vocabulary.json",
                     "must-reject/mutant-witness--a-standing-status-that-is-neither-in-force-nor-ended.json",
                     "must-reject/mutant-witness--an-operation-that-is-an-empty-string.json",
+                    # v0.3.42: an approval's max_total without a period, and shown_total without max_total or issued_at (spec 5.10.3)
+                    "must-reject/approval-max-total--with-no-period.json",
+                    "must-reject/approval-shown-total--without-issued-at--a13.json",
+                    "must-reject/approval-shown-total--without-max-total.json",
                     # v0.3.41: an empty audiences list (spec 5.3: non-empty, as the schema's minItems 1)
                     "must-reject/mandate-with-an-empty-audiences-list.json",
                     "must-reject/delegation-with-an-empty-audiences-list.json",
@@ -166,11 +181,24 @@ def validate(v, s, doc, path="$"):
             errs.append(f"{path}: {v!r} does not match {s['pattern']}")
         if len(v) < s.get("minLength", 0):
             errs.append(f"{path}: too short")
-    if is_type(v, "number") and "minimum" in s and v < s["minimum"]:
-        errs.append(f"{path}: below minimum")
+        if "maxLength" in s and len(v) > s["maxLength"]:
+            errs.append(f"{path}: too long")
+    # Every bound keyword the schemas use is checked here: one left out lets a vector over it pass this validator
+    # while jsonschema refuses it, as `maximum` did until v0.3.59 (restore's one-day window ceiling).
+    if is_type(v, "number"):
+        if "minimum" in s and v < s["minimum"]:
+            errs.append(f"{path}: below minimum")
+        if "maximum" in s and v > s["maximum"]:
+            errs.append(f"{path}: above maximum")
+        if "exclusiveMinimum" in s and v <= s["exclusiveMinimum"]:
+            errs.append(f"{path}: not above exclusiveMinimum")
+        if "exclusiveMaximum" in s and v >= s["exclusiveMaximum"]:
+            errs.append(f"{path}: not below exclusiveMaximum")
     if isinstance(v, list):
         if len(v) < s.get("minItems", 0):
             errs.append(f"{path}: too few items")
+        if "maxItems" in s and len(v) > s["maxItems"]:
+            errs.append(f"{path}: too many items")
         if "items" in s:
             for i, x in enumerate(v):
                 errs += validate(x, s["items"], doc, f"{path}[{i}]")
@@ -215,7 +243,7 @@ def library_validators():
 def main():
     bad = 0
     lib = library_validators()
-    keys = json.load(open(os.path.join(ROOT, "vectors", "keys.json")))
+    keys = json.load(open(os.path.join(ROOT, "vectors", "keys.json"), encoding="utf-8"))
     for e in validate(keys, SCHEMAS["keyset.json"], SCHEMAS["keyset.json"]):
         print("keys.json:", e); bad += 1
     if lib:
@@ -228,7 +256,7 @@ def main():
                 continue
             n += 1
             name = f"{sub}/{f}"
-            doc = json.load(open(os.path.join(ROOT, "vectors", sub, f)))
+            doc = json.load(open(os.path.join(ROOT, "vectors", sub, f), encoding="utf-8"))
             if "packet_text" in doc:   # text vectors test the parser; validate those whose text parses
                 try:
                     packet = json.loads(doc["packet_text"], object_pairs_hook=_no_dups)

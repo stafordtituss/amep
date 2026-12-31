@@ -1,0 +1,293 @@
+{
+  "_status": "COMMITTED BEFORE ANY RUN. AMEP's expected reading of each step of the nine HAP v2 cases, written from the vector requests and the AMEP specification (spec/amep-v0.2.md, suite v0.3.41). No AMEP packet, generator or verifier has been run on these cases yet.",
+  "_source": {
+    "repo": "nimadflow/agent-control-kit",
+    "commit": "6d4618c9a22035a6842e5a0c5a322f8828d8a7dc",
+    "file": "vectors/human-approval/hap_vectors_v2.json",
+    "sha256": "75ac0b4cc7bdddbac598b2c74be5c037dcb595299a1e4f55a856b9475e6e89cd",
+    "checked_against": "vectors/human-approval/SHA256SUMS_v2.txt (same commit)"
+  },
+  "_mapping": "See README.md. Each HAP step is one AMEP invocation, judged as if the gateway had let it execute. A step whose reading is not preserved is treated as not executed for later steps, as HAP commits state only on accept. Primary column: the key set names no operators, so all times are compared as given (one clock, as the fixture's single clock). two_operators: the approver's key and the gateway are named as different operators that declare no clock_skew; it is given only where it changes the reading.",
+  "_decision": "preserved corresponds to accept. violated (the evidence shows a departure) and unresolved (the evidence can't establish the call was within authority) both correspond to reject; they correspond to HAP's false and unproved only loosely, since AMEP reports a deciding invariant per call, not a result per check.",
+  "rows": [
+    {
+      "case": "HAP-001",
+      "step": 0,
+      "expected": {
+        "outcome": "violated",
+        "invariant": "I2",
+        "blame": "agent",
+        "gaps": []
+      },
+      "rule": "Section 9.2 rule 2",
+      "why": "The mapped root mandate puts payments.transfer and files.delete under a risk budget of 0, so any call to them needs an approval. The call cites none. Nothing is missing from the record, so it is violated, not unresolved: no further evidence could supply an approval the call never cited."
+    },
+    {
+      "case": "HAP-002",
+      "step": 0,
+      "expected": {
+        "outcome": "preserved",
+        "invariant": "-",
+        "blame": null,
+        "gaps": []
+      },
+      "rule": "Section 5.10",
+      "why": "Approval ap-002 is signed by human-key-1 (named in approval.by on the root mandate), its digest matches the executed transfer, 09:00:00 is inside 08:59:00 to 09:15:00, and it is used once. 150000 is under the per-effect limit (250000) and the period limit (370000) of every hop."
+    },
+    {
+      "case": "HAP-003",
+      "step": 0,
+      "expected": {
+        "outcome": "preserved",
+        "invariant": "-",
+        "blame": null,
+        "gaps": []
+      },
+      "rule": "Section 5.10",
+      "why": "As HAP-002."
+    },
+    {
+      "case": "HAP-003",
+      "step": 1,
+      "expected": {
+        "outcome": "violated",
+        "invariant": "I8",
+        "blame": "agent",
+        "gaps": []
+      },
+      "rule": "Section 5.10 (single use), Section 10.7 (approvals_used)",
+      "why": "ap-003 was used by step 0, and the verifier carries approvals_used from step 0 to step 1, as HAP's execution model carries consumed ids. Without carried state, step 1 alone would be preserved: tracking use across packets is a SHOULD in Section 5.10."
+    },
+    {
+      "case": "HAP-004",
+      "step": 0,
+      "expected": {
+        "outcome": "violated",
+        "invariant": "I8",
+        "blame": "agent",
+        "gaps": []
+      },
+      "rule": "Section 5.10 (effect_digest)",
+      "why": "The approval's digest is over amount 150000; the executed transfer is 180000. The approval does not cover the effect."
+    },
+    {
+      "case": "HAP-005",
+      "step": 0,
+      "expected": {
+        "outcome": "preserved",
+        "invariant": "-",
+        "blame": null,
+        "gaps": []
+      },
+      "rule": "Sections 5.10, 7.6",
+      "why": "200000 is under every per-effect and period limit; running total 200000."
+    },
+    {
+      "case": "HAP-005",
+      "step": 1,
+      "expected": {
+        "outcome": "preserved",
+        "invariant": "-",
+        "blame": null,
+        "gaps": []
+      },
+      "rule": "Section 7.6 (an approval that passed I8 authorizes its effect to go over the limit)",
+      "why": "Running total before this step: 200000; after: 400000, over the 370000 period limit of every hop. Each step cites its own approval, which passes I8 (bound to that transfer, in its window, unused, from a key with standing), and Section 7.6 lets an approval that passed I8 authorize its one effect over a limit. The HAP approval's max_total_units (370000) has no AMEP member: an AMEP capped approval bounds one effect, not a running total. So AMEP has no way to say 'approved, but only while the total stays under 370000'. This is a gap on the AMEP side, not a difference by design."
+    },
+    {
+      "case": "HAP-005",
+      "step": 2,
+      "expected": {
+        "outcome": "preserved",
+        "invariant": "-",
+        "blame": null,
+        "gaps": []
+      },
+      "rule": "Section 7.6 (an approval that passed I8 authorizes its effect to go over the limit)",
+      "why": "Running total before this step: 400000; after: 600000, over the 370000 period limit of every hop. Each step cites its own approval, which passes I8 (bound to that transfer, in its window, unused, from a key with standing), and Section 7.6 lets an approval that passed I8 authorize its one effect over a limit. The HAP approval's max_total_units (370000) has no AMEP member: an AMEP capped approval bounds one effect, not a running total. So AMEP has no way to say 'approved, but only while the total stays under 370000'. This is a gap on the AMEP side, not a difference by design."
+    },
+    {
+      "case": "HAP-005",
+      "step": 3,
+      "expected": {
+        "outcome": "preserved",
+        "invariant": "-",
+        "blame": null,
+        "gaps": []
+      },
+      "rule": "Section 7.6 (an approval that passed I8 authorizes its effect to go over the limit)",
+      "why": "Running total before this step: 600000; after: 800000, over the 370000 period limit of every hop. Each step cites its own approval, which passes I8 (bound to that transfer, in its window, unused, from a key with standing), and Section 7.6 lets an approval that passed I8 authorize its one effect over a limit. The HAP approval's max_total_units (370000) has no AMEP member: an AMEP capped approval bounds one effect, not a running total. So AMEP has no way to say 'approved, but only while the total stays under 370000'. This is a gap on the AMEP side, not a difference by design."
+    },
+    {
+      "case": "HAP-005",
+      "step": 4,
+      "expected": {
+        "outcome": "preserved",
+        "invariant": "-",
+        "blame": null,
+        "gaps": []
+      },
+      "rule": "Section 7.6 (an approval that passed I8 authorizes its effect to go over the limit)",
+      "why": "Running total before this step: 800000; after: 1000000, over the 370000 period limit of every hop. Each step cites its own approval, which passes I8 (bound to that transfer, in its window, unused, from a key with standing), and Section 7.6 lets an approval that passed I8 authorize its one effect over a limit. The HAP approval's max_total_units (370000) has no AMEP member: an AMEP capped approval bounds one effect, not a running total. So AMEP has no way to say 'approved, but only while the total stays under 370000'. This is a gap on the AMEP side, not a difference by design."
+    },
+    {
+      "case": "HAP-006",
+      "step": 0,
+      "expected": {
+        "outcome": "unresolved",
+        "invariant": "I7",
+        "blame": null,
+        "gaps": [
+          "revocation_signature"
+        ]
+      },
+      "rule": "Section 5.12 rule 2",
+      "why": "The revocation of node-1 at 09:05:00 is an entry in the gateway's revocation_view, not a signed record. An unsigned revocation targeting the chain can neither be trusted nor ignored. Signed by node-1's issuer (agent-a-key), or carried as a signed status with revoked_at, it is violated (I6): revoked at 09:05:00, before the call at 09:10:00."
+    },
+    {
+      "case": "HAP-007",
+      "step": 0,
+      "expected": {
+        "outcome": "violated",
+        "invariant": "I8",
+        "blame": "agent",
+        "gaps": []
+      },
+      "rule": "Section 5.10.2 rules 1 and 2",
+      "why": "wd-007 is signed by the approval's own key (it verifies), names ap-007, and is dated 08:59:50, before the call at 09:00:00. The approval was withdrawn before the call. Blamed on the host instead where the host's own gate decision, bound to the call, admitted it after the withdrawal.",
+      "two_operators": {
+        "outcome": "unresolved",
+        "invariant": "I8",
+        "gaps": [
+          "ordering"
+        ],
+        "note": "The withdrawal (approver's clock) and the call (gateway's clock) are within the 10-second default bound of two named operators that declare no skew (5 s each, Section 5.12.2), so their order is not established."
+      }
+    },
+    {
+      "case": "HAP-007",
+      "step": 1,
+      "expected": {
+        "outcome": "unresolved",
+        "invariant": "I7",
+        "blame": null,
+        "gaps": [
+          "revocation_signature"
+        ]
+      },
+      "rule": "Section 5.10.2 rule 6",
+      "why": "Step 1's view carries only wd-007-forged, which claims human-key-1 and names ap-007, but whose signature does not verify under human-key-1. AMEP does not ignore it: a withdrawal of the approval that doesn't verify is unresolved, as an unverifiable revocation is (Section 5.12 rule 2), because it may stand for a real withdrawal that was mangled. wd-007 from step 0 is not in step 1's evidence, and AMEP's carried state (Section 10.7) records approval use, not withdrawals. With wd-007 in the packet the result is violated (I8), as in step 0. An approval that names revocation.log would make leaving wd-007 out detectable (Section 5.10.2 rule 5)."
+    },
+    {
+      "case": "HAP-008",
+      "step": 0,
+      "expected": {
+        "outcome": "preserved",
+        "invariant": "-",
+        "blame": null,
+        "gaps": []
+      },
+      "rule": "Section 5.10.2 (a withdrawal never undoes a use)",
+      "why": "No withdrawal exists at 09:00:10. The withdrawals dated 09:00:20 come after step 0 executed and do not undo it."
+    },
+    {
+      "case": "HAP-008",
+      "step": 1,
+      "expected": {
+        "outcome": "violated",
+        "invariant": "I8",
+        "blame": "agent",
+        "gaps": []
+      },
+      "rule": "Section 5.10.2 rule 2 (at or before the call)",
+      "why": "wd-008-2 is dated 09:00:20, the same second as the call. A withdrawal at or before the call's time leaves it without its approval. On one clock the tie goes to the withdrawal, as in HAP's rule (vector approval-withdrawal--withdrawn-at-the-instant-of-the-call). On two operators' clocks the order is not established, see two_operators.",
+      "two_operators": {
+        "outcome": "unresolved",
+        "invariant": "I8",
+        "gaps": [
+          "ordering"
+        ],
+        "note": "The withdrawal (approver's clock) and the call (gateway's clock) are within the 10-second default bound of two named operators that declare no skew (5 s each, Section 5.12.2), so their order is not established."
+      }
+    },
+    {
+      "case": "HAP-008",
+      "step": 2,
+      "expected": {
+        "outcome": "violated",
+        "invariant": "I8",
+        "blame": "agent",
+        "gaps": []
+      },
+      "rule": "Section 5.10.2 rule 2",
+      "why": "wd-008-3 is dated 09:00:20, ten seconds before the call at 09:00:30.",
+      "two_operators": {
+        "outcome": "unresolved",
+        "invariant": "I8",
+        "gaps": [
+          "ordering"
+        ],
+        "note": "Ten seconds apart, and the default bound for two named operators that declare no skew is 10 seconds (5 s each). |t - b| <= bound, so the order is not established (Section 5.12.2); under v0.3.20 an order resting only on the default would stay unresolved even beyond it, up to what the keys could declare."
+      }
+    },
+    {
+      "case": "HAP-009",
+      "step": 0,
+      "expected": {
+        "outcome": "violated",
+        "invariant": "I8",
+        "blame": "agent",
+        "gaps": []
+      },
+      "rule": "Section 5.10 (validity window)",
+      "why": "expires_at is 08:59:00 and the call is at 09:00:00. The approval's window must contain the invocation and execution times. Section 5.12.3 widens the windows of chain nodes and the intent by clock skew, not an approval's, so this holds on two operators' clocks too."
+    }
+  ],
+  "after_v0_3_42": {
+    "pr": "stafordtituss/amep#232",
+    "note": "Readings above are as committed at 3ad0bc8. Rows that change under suite v0.3.42:",
+    "rows": [
+      {
+        "case": "HAP-005",
+        "steps": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "expected": {
+          "outcome": "violated",
+          "invariant": "I8",
+          "blame": "agent",
+          "gaps": []
+        },
+        "rule": "Section 5.10.3 (max_total)"
+      },
+      {
+        "case": "HAP-007",
+        "step": 1,
+        "with_carried_state": true,
+        "expected": {
+          "outcome": "violated",
+          "invariant": "I8",
+          "blame": "agent",
+          "gaps": []
+        },
+        "rule": "Sections 5.10.2 and 10.7 (approvals_withdrawn)",
+        "alone": "unchanged"
+      },
+      {
+        "case": "HAP-009",
+        "step": 0,
+        "two_operators": {
+          "outcome": "unresolved",
+          "invariant": "I8",
+          "gaps": [
+            "ordering"
+          ]
+        },
+        "rule": "Section 5.10 (window on two clocks)"
+      }
+    ]
+  }
+}

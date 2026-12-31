@@ -456,8 +456,8 @@ describe("profile: EMILIA Protocol", () => {
 
   test("the fixtures are byte-identical to the ones EP's manifest pins", () => {
     const h = f => createHash("sha256").update(readFileSync(join(FIX, f))).digest("hex");
-    assert.equal(h("receipts.v1.json"), "e27b31759c9c901f5cd6e2986758a249175ea14dbc818e401d42fb71280aa83b");
-    assert.equal(h("outcome-binding.v1.json"), "c549c9fc53eab2e716dfb0f20957a84dd80f8cf263f8b3d8a51d86f5f3ed8152");
+    assert.equal(h("receipts.v1.json"), "ca78303aa48d61d919bf1f15dfa1c488931fc8eced3f056f1b8012349bf5f3b4");
+    assert.equal(h("outcome-binding.v1.json"), "9ca55b3529ca258e31d0ad2fb43c83dd4ce4f311596e9747299c737357527769");
   });
 
   test("EP receipts: the clean-room check agrees with EP's expected result on every vector", () => {
@@ -488,6 +488,7 @@ describe("profile: EMILIA Protocol", () => {
       lte_fail_divergent: ["divergent", "violated", "I2"],
       absent_pass: ["in_bounds", "violated", "I2"],   // AMEP's claims are an allowlist; see interop/ep/README.md
       absent_fail_unpredicted_destructive_effect: ["divergent", "violated", "I2"],
+      effects_that_no_prediction_names_do_not_change_the_outcome: ["in_bounds", "violated", "I2"],   // same allowlist choice as absent_pass
       amount_as_number_in_predicate_rejected: ["incomparable", "unresolved", "I7"],
       amount_as_number_in_observation_rejected: ["incomparable", "unresolved", "I7"],
       missing_observed_effect_incomparable: ["incomparable", "unresolved", "I7"],
@@ -505,7 +506,7 @@ describe("profile: EMILIA Protocol", () => {
 });
 
 // ---- AP2 (Agent Payments Protocol) ----
-import { analyseBundle, claimsFromOpen, majorUnits, readSdJwt, splitChain } from "../src/profiles/ap2.mjs";
+import { analyseBundle, ap2 as ap2Profile, claimsFromOpen, majorUnits, readSdJwt, splitChain } from "../src/profiles/ap2.mjs";
 import { compare as ap2Compare, amepOf as amepOfAp2 } from "../../../interop/ap2/compare.mjs";
 
 describe("profile: AP2 (Agent Payments Protocol)", () => {
@@ -553,6 +554,265 @@ describe("profile: AP2 (Agent Payments Protocol)", () => {
   });
 });
 
+// The settled amount (google-agentic-commerce/AP2#424). Expected results, committed before the profile reads it.
+// One payment per bundle: [outcome, invariant, blame, first gap's need], then amount_basis, without and with the
+// profile's strictAmount option, and the gap strictAmount names. "before" is the profile on main (0920ab2): it never read
+// an amount from a receipt, and couldn't map an open mandate in a CAIP-19 asset at all.
+// The Base rows wrap babyblueviper1's five cases (settlement-amount/vectors.json, babyblueviper1/invinoveritas 3eca2f0):
+// the settlement is a real 1.00 USDC payment on Base; the mandate and receipt amounts are his test inputs, not signed AP2
+// objects, signed here with test keys. The split rows are VoiceScapee's gross/fee/net case; the USD rows holistis's and
+// zambodotdev's; s12 pins spec 5.13.3 rule 2 for a declined out-of-scope payment (the BotVow row on AP2 #402).
+//
+// Revised after VoiceScapee's two pins on AP2 #424 (comment 8040481349):
+// 1. The comparisons never collapse into one word. Each payment prints receipt vs mandate, receipt vs settlement and
+//    settlement vs mandate beside a combined amount grade (worst over the comparisons the evidence calls for), and
+//    cited evidence is required evidence: a receipt citing a settlement that can't be read is never preserved
+//    (settlement_not_readable moves from preserved to unresolved by default), nor one whose payer isn't bound.
+// 2. On a split rail the amount is attributed per beneficiary at the payer's outflow, never summed over every log. The
+//    chain-* split rows are SYNTHETIC transactions in the shape of an ERC-20 settlement (VoiceScapee's Hedera
+//    transactions are the real source); chain-payer-unbound reuses babyblueviper1's real one.
+const P = "preserved -", V2S = "violated I2 server", U7V = "unresolved I7 value", U7R = "unresolved I7 root_mandate";
+const E = "established", N = "not_established", X = "violated";
+const AMOUNT_EXPECTED = {
+  //                                 before  default  strict  basis               grade  default gap            strict gap
+  "all_agree":                       [U7R,   P,       P,      "settlement",       E,     null,                  null],
+  "receipt_differs_from_mandate":    [U7R,   V2S,     V2S,    "settlement",       X,     null,                  null],
+  "receipt_states_no_amount":        [U7R,   P,       P,      "settlement",       E,     null,                  null],
+  "settlement_differs_from_receipt": [U7R,   V2S,     V2S,    "settlement",       X,     null,                  null],
+  "settlement_not_readable":         [U7R,   U7V,     U7V,    "none",             N,     "settlement",          "settlement"],
+  "chain-split-atomic-gross":        [U7R,   P,       P,      "settlement",       E,     null,                  null],
+  "chain-split-atomic-net":          [U7R,   P,       P,      "settlement",       E,     null,                  null],
+  "chain-split-net-as-gross":        [U7R,   V2S,     V2S,    "settlement",       X,     null,                  null],
+  "chain-forward-later":             [U7R,   P,       P,      "settlement",       E,     null,                  null],
+  "chain-fee-edge-missing":          [U7R,   V2S,     V2S,    "settlement",       X,     null,                  null],
+  "chain-extra-transfer":            [U7R,   V2S,     V2S,    "settlement",       X,     null,                  null],
+  "chain-allocation-misstated":      [U7R,   U7V,     U7V,    "settlement",       X,     "consistent_receipt",  "consistent_receipt"],
+  "chain-payer-unbound":             [U7R,   U7V,     U7V,    "none",             N,     "payer_binding",       "payer_binding"],
+  "split-gross-fee-net":             [P,     P,       P,      "receipt",          E,     null,                  null],
+  "split-net-stated-as-net":         [P,     P,       P,      "receipt",          E,     null,                  null],
+  "split-does-not-add-up":           [P,     U7V,     U7V,    "none",             N,     "interpretable_amount", "interpretable_amount"],
+  "receipt-amount-differs":          [P,     V2S,     V2S,    "receipt",          X,     null,                  null],
+  "receipt-no-amount":               [P,     P,       U7V,    "closed_mandate",   N,     null,                  "executed_amount"],
+  "receipt-bare-amount":             [P,     U7V,     U7V,    "none",             N,     "interpretable_amount", "interpretable_amount"],
+  "receipt-other-currency":          [P,     V2S,     V2S,    "receipt",          X,     null,                  null],
+  "s12-over-range-declined":         [P,     P,       P,      null,               null,  null,                  null],
+  // VoiceScapee's amount-form rows (AP2 #424, comment 8040944318): an amount travels only as a canonical integer string
+  // in minor or atomic units; any other form is unreadable and holds, never coerced. A canonical string above 2^53 is
+  // compared exactly: a float comparison would call 9007199254740992 and 9007199254740993 equal.
+  "form-canonical":                  [U7R,   P,       P,      "receipt",          E,     null,                  null],
+  "form-decimal-string":             [U7R,   U7V,     U7V,    "none",             N,     "interpretable_amount", "interpretable_amount"],
+  "form-json-number":                [U7R,   U7V,     U7V,    "none",             N,     "interpretable_amount", "interpretable_amount"],
+  "form-exponent":                   [U7R,   U7V,     U7V,    "none",             N,     "interpretable_amount", "interpretable_amount"],
+  "form-leading-zero":               [U7R,   U7V,     U7V,    "none",             N,     "interpretable_amount", "interpretable_amount"],
+  "form-leading-plus":               [U7R,   U7V,     U7V,    "none",             N,     "interpretable_amount", "interpretable_amount"],
+  "form-whitespace":                 [U7R,   U7V,     U7V,    "none",             N,     "interpretable_amount", "interpretable_amount"],
+  "form-negative":                   [U7R,   U7V,     U7V,    "none",             N,     "interpretable_amount", "interpretable_amount"],
+  "form-above-2-53-exact":           [U7R,   P,       P,      "receipt",          E,     null,                  null],
+  "form-above-2-53-off-by-one":      [U7R,   V2S,     V2S,    "receipt",          X,     null,                  null],
+  // Settlement-amount profile version 2 (AP2 #424: VoiceScapee 8043942273 and 8048200507, babyblueviper1 8044678405,
+  // and ofraMesseJ's scale and settlement-reuse questions). The rows above keep their readings; their CAIP-19 amounts
+  // now carry `decimals`, as version 2 requires.
+  // The evidence grade of a settlement observation. All use babyblueviper1's real 1.00 USDC payment on Base.
+  "obs-edges-decoder-trusted":       [U7R,   P,       U7V,    "settlement",       E,     null,                  "settlement_reread"],
+  "obs-edges-reread":                [U7R,   P,       P,      "settlement",       E,     null,                  null],
+  "obs-edges-reread-contradicts":    [U7R,   U7V,     U7V,    "none",             N,     "settlement",          "settlement"],
+  "obs-signed-by-processor":         [U7R,   U7V,     U7V,    "none",             N,     "settlement",          "settlement"],
+  "obs-scheme-unknown":              [U7R,   U7V,     U7V,    "none",             N,     "settlement",          "settlement"],
+  "obs-exhibit3-bip340":             [U7R,   U7V,     U7V,    "none",             N,     "settlement",          "settlement"],
+  // BIP-340 checked in-house (the signature-scheme registry): babyblueviper1's real exhibit3 counts like any decoded-edges
+  // observation; the same event with its amount changed and its id recomputed doesn't verify.
+  "obs-exhibit3-real":               [U7R,   P,       U7V,    "settlement",       E,     null,                  "settlement_reread"],
+  "obs-exhibit3-altered":            [U7R,   U7V,     U7V,    "none",             N,     "settlement",          "settlement"],
+  // Scale (ofraMesseJ): ISO 4217 exponents from the profile's pinned table; CAIP-19 amounts carry `decimals`.
+  "scale-asset-no-decimals":         [U7R,   U7V,     U7V,    "none",             N,     "interpretable_amount", "interpretable_amount"],
+  "scale-asset-decimals-disagree":   [U7R,   U7V,     U7V,    "none",             N,     "interpretable_amount", "interpretable_amount"],
+  "scale-iso-decimals-agree":        [P,     P,       P,      "receipt",          E,     null,                  null],
+  "scale-iso-decimals-disagree":     [P,     U7V,     U7V,    "none",             N,     "interpretable_amount", "interpretable_amount"],
+  "scale-mandate-asset-no-decimals": [U7R,   U7R,     U7R,    null,               null,  null,                  null],
+  // Settlement reuse (ofraMesseJ): one settlement cited by two payments. Payment 1 here; payment 2 in AMOUNT_REUSE.
+  "reuse-one-settlement-two-payments": [U7R, P,       P,      "settlement",       E,     null,                  null],
+  "reuse-batched":                   [U7R,   P,       P,      "settlement",       E,     null,                  null],
+  "reuse-unordered":                 [U7R,   U7V,     U7V,    "none",             N,     "settlement_reused",   "settlement_reused"],
+};
+// Every payment of the reuse rows: [default reading, amount_basis, amount_grade, amount_gap]. The settlement is consumed
+// in the order of the processor's signed receipt times. A second claim on a settlement the first already used up is the
+// processor's record departing from what executed: violated (I2), server. Two claims the evidence can't order, on a
+// settlement that covers only one, are both unresolved: which one it paid isn't established.
+const AMOUNT_REUSE = {
+  "reuse-one-settlement-two-payments": [[P, "settlement", E, null], [V2S, "settlement", X, null]],
+  "reuse-batched":                     [[P, "settlement", E, null], [P, "settlement", E, null]],
+  "reuse-unordered":                   [[U7V, "none", N, "settlement_reused"], [U7V, "none", N, "settlement_reused"]],
+};
+// What the observation rows print about the evidence: observation_grade, and the scheme named beside it.
+const AMOUNT_OBSERVATION = {
+  "all_agree":                    ["logs_carried", "jws-ES256/1"],
+  "obs-edges-decoder-trusted":    ["edges_decoder_trusted", "jws-ES256/1"],
+  "obs-edges-reread":             ["edges_reread", "jws-ES256/1"],
+  "obs-edges-reread-contradicts": ["edges_contradicted", "jws-ES256/1"],
+  "obs-signed-by-processor":      ["processor_signed", "jws-ES256/1"],
+  "obs-scheme-unknown":           ["scheme_unknown", "x-example-sig/1"],
+  "obs-exhibit3-bip340":          ["unverified", "nostr-bip340/1"],
+  "obs-exhibit3-real":            ["edges_decoder_trusted", "nostr-bip340/1"],
+  "obs-exhibit3-altered":         ["unverified", "nostr-bip340/1"],
+};
+const AMOUNT_PROFILE = "amep-ap2-settlement/2";
+
+// The combined amount grade, as interop/ap2/README.md publishes it: the worst of the three comparisons, in the order
+// violated < not_established < established, every comparison called for. m = match, x = mismatch, n = not_established.
+const COMBINE_TABLE = `
+m m m E|m m x X|m m n N|m x m X|m x x X|m x n X|m n m N|m n x X|m n n N
+x m m X|x m x X|x m n X|x x m X|x x x X|x x n X|x n m X|x n x X|x n n X
+n m m N|n m x X|n m n N|n x m X|n x x X|n x n X|n n m N|n n x X|n n n N`;
+
+describe("profile: AP2, the settled amount (AP2 #424)", () => {
+  const read = r => [r.outcome, r.invariant, r.blame, r.gaps[0]?.need].filter(Boolean).join(" ");
+  test("each bundle's result, amount basis and grade, without and with strictAmount", async () => {
+    const { compareAmount } = await import("../../../interop/ap2/compare.mjs");
+    const got = Object.fromEntries(compareAmount().map(r => { const a = r.amep.amounts[0], s = r.strict.amounts[0];
+      return [r.id, [read(r.amep.results[0]), read(r.strict.results[0]), a.amount_basis, a.amount_grade ?? null, a.amount_gap ?? null, s.amount_gap ?? null]]; }));
+    assert.deepEqual(got, Object.fromEntries(Object.entries(AMOUNT_EXPECTED).map(([k, v]) => [k, v.slice(1)])));
+  });
+
+  test("the grade and the result never disagree: established is preserved, violated is never preserved, not_established is preserved only where nothing was called for", async () => {
+    const { compareAmount } = await import("../../../interop/ap2/compare.mjs");
+    for (const r of compareAmount()) {
+      const a = r.amep.amounts[0], o = r.amep.results[0].outcome;
+      if (a.amount_grade === "established") assert.equal(o, "preserved", r.id);
+      if (a.amount_grade === "violated") assert.notEqual(o, "preserved", r.id);
+      if (a.amount_grade === "not_established" && o === "preserved") assert.deepEqual([a.called_for, a.amount_basis], [[], "closed_mandate"], r.id);
+      for (const k of ["receipt_vs_mandate", "receipt_vs_settlement", "settlement_vs_mandate"]) assert.ok(k in a || a.amount_basis === null, `${r.id}: ${k} printed`);
+    }
+  });
+
+  test("the grade carries its basis, its mode and the profile version, in every payment's result", async () => {
+    const { compareAmount } = await import("../../../interop/ap2/compare.mjs");
+    for (const r of compareAmount()) for (const [run, mode] of [[r.amep, "default"], [r.strict, "strict"]]) for (const a of run.amounts) {
+      assert.equal(a.mode, mode, r.id);
+      assert.equal(a.profile, AMOUNT_PROFILE, r.id);
+      assert.ok("amount_basis" in a, r.id);
+    }
+  });
+
+  test("settlement reuse: every payment of the rows where one settlement is cited twice", async () => {
+    const { compareAmount } = await import("../../../interop/ap2/compare.mjs");
+    const rows = Object.fromEntries(compareAmount().map(r => [r.id, r]));
+    for (const [id, want] of Object.entries(AMOUNT_REUSE))
+      assert.deepEqual(rows[id].amep.results.map((x, i) => [read(x), rows[id].amep.amounts[i].amount_basis, rows[id].amep.amounts[i].amount_grade, rows[id].amep.amounts[i].amount_gap ?? null]), want, id);
+    for (const r of Object.values(rows)) r.amep.results.forEach((x, i) => {
+      const a = r.amep.amounts[i];
+      if (a.amount_grade === "established") assert.equal(x.outcome, "preserved", `${r.id} ${i}`);
+      if (a.amount_grade === "violated") assert.notEqual(x.outcome, "preserved", `${r.id} ${i}`);
+    });
+  });
+
+  test("the observation's evidence grade and signature scheme are printed beside it", async () => {
+    const { compareAmount } = await import("../../../interop/ap2/compare.mjs");
+    const rows = Object.fromEntries(compareAmount().map(r => [r.id, r]));
+    for (const [id, [grade, scheme]] of Object.entries(AMOUNT_OBSERVATION)) {
+      const o = rows[id].amep.amounts[0].observation;
+      assert.deepEqual([o?.grade, o?.scheme], [grade, scheme], id);
+    }
+    const re = rows["obs-edges-reread"].amep.amounts[0].observation.reread;
+    assert.ok(re && typeof re.by === "string" && Number.isInteger(re.at), "the re-read names who and when");
+  });
+
+  test("the combine rule: the published 27-row table, and every comparison not called for left out", () => {
+    const { combineAmountGrade } = ap2Profile;
+    const V = { m: "match", x: "mismatch", n: "not_established" }, G = { E: "established", N: "not_established", X: "violated" };
+    const K = ["receipt_vs_mandate", "receipt_vs_settlement", "settlement_vs_mandate"];
+    const rows = COMBINE_TABLE.trim().split(/[|\n]/).map(s => s.trim().split(" "));
+    assert.equal(rows.length, 27);
+    for (const [a, b, c, g] of rows) assert.equal(combineAmountGrade(Object.fromEntries(K.map((k, i) => [k, V[[a, b, c][i]]])), K), G[g], `${a} ${b} ${c}`);
+    // every subset of called-for comparisons, with uninterpretable as well: the worst over the called-for ones only
+    const vals = ["match", "mismatch", "not_established", "uninterpretable"], rank = { mismatch: 0, not_established: 1, uninterpretable: 1, match: 2 };
+    for (const v of vals.flatMap(a => vals.flatMap(b => vals.map(c => [a, b, c])))) for (let mask = 0; mask < 8; mask++) {
+      const called = K.filter((_, i) => mask & (1 << i)), readings = Object.fromEntries(K.map((k, i) => [k, v[i]]));
+      const worst = called.length ? Math.min(...called.map(k => rank[readings[k]])) : 1;
+      assert.equal(combineAmountGrade(readings, called), ["violated", "not_established", "established"][worst], `${v} ${called}`);
+    }
+  });
+
+  test("the pinned columns: every payment with an executed effect rests on the closed mandate, and no reading moves", async () => {
+    const { amepOf } = await import("../../../interop/ap2/compare.mjs");
+    for (const [file, families] of [["verdicts.json", { sdk: "sdk-bundles.json", synthetic: "bundles.json" }], ["verdicts-checkout.json", { "sdk-checkout": "sdk-bundles-v2.json" }]]) {
+      const pinned = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "interop", "ap2", file), "utf8"));
+      for (const [fam, fx] of Object.entries(families)) {
+        const F = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), "fixtures", "ap2", fx), "utf8"));
+        for (const [name, b] of Object.entries(F.bundles)) {
+          const a = amepOf(analyseBundle(b, F.trust));
+          assert.deepEqual(a.results.map(r => [r.outcome, r.invariant, r.blame]), pinned.families[fam].vectors[name].payments.map(p => [p.outcome, p.invariant, p.blame]), name);
+          for (const m of a.amounts) assert.ok([null, "closed_mandate"].includes(m.amount_basis), `${name}: ${m.amount_basis}`);
+        }
+      }
+    }
+  });
+});
+
+// The receipt reference form (google-agentic-commerce/AP2#405). Expected results, committed before the profile reads
+// the tag. VoiceScapee's pin: the receipt says which form its `reference` is in, as `reference_form` inside the signed
+// payload (`closed_jwt`, the current #406 definition; `closed_presentation`, the earlier sd_hash-manner text), so a
+// verifier doesn't guess. taheri-h's label `legacy_untagged` marks the try-both reading of an untagged receipt, so it
+// never looks like a tagged pass. Per payment: [AMEP reading, reference label, failed receipt checks, orphan labels].
+const RU = "unresolved I7 receipt";
+const REFERENCE_EXPECTED = {
+  "ref-current-tagged":     ["preserved -", "current",         [], []],
+  "ref-legacy-tagged":      ["preserved -", "legacy_tagged",   [], []],
+  "ref-untagged":           ["preserved -", "legacy_untagged", [], []],
+  // a tag AMEP doesn't know: unknown, naming the tag, never a pass or a failure
+  "ref-unknown-tag":        [RU,            "unknown_form",    [], []],
+  // a tag outside the signed payload (a JWS unprotected header) can be swapped to whichever form matches: unknown
+  "ref-tag-unsigned":       [RU,            "unsigned_tag",    [], []],
+  // untagged and matching neither form: a tampered value and an unnamed form look the same, so unresolved, never violated
+  "ref-untagged-unmatched": [RU,            null,              [], ["untagged_unmatched"]],
+  // A declared form the value doesn't match, while the value is THIS closed mandate's under the other known form: the
+  // processor's own signed record contradicts itself, and the digest leaves no doubt which payment it is about. Profile
+  // reading today: a failed AP2 receipt check, receipt not used, unresolved (I7). Proposed with a core rule (see
+  // REFERENCE_PROPOSED): violated (I7), blamed on the server, the signer's own signed contradiction (spec 10.2.1, 10.7.1).
+  "ref-declared-mismatch":  [RU,            "mismatch",        ["receipt reference matches its declared form (closed_jwt)"], []],
+  // The receipt names this closed mandate's transaction_id and its reference binds it too: a control.
+  "ref-anchored-and-bound": ["preserved -", "legacy_untagged", [], []],
+  // The receipt names this closed mandate's transaction_id, but its reference binds no closed mandate in the evidence.
+  // A transaction_id is the checkout's hash and is shared by every closed mandate made for that checkout (a retry, a
+  // changed amount), so this is a genuine receipt for another authorization, presented beside this one: whether this
+  // payment executed is not established. Spec 5.14 rule 2 ("not evidence for that invocation") and p4-06: unresolved.
+  "ref-anchored-other-mandate": [RU,        "anchored_elsewhere", [], []],
+  // The reference binds this closed mandate, but the transaction_id the receipt names is another: the processor's signed
+  // record contradicts itself, as in ref-declared-mismatch. Today unresolved; proposed violated (I7), server.
+  "ref-anchored-id-mismatch": [RU,          "id_mismatch",     ["receipt transaction_id is the closed mandate's (txn-9)"], []],
+};
+// What the two signed-contradiction rows would read with the core rule proposed in interop/ap2/README.md ("A receipt
+// that contradicts itself"). Not asserted: core doesn't have the rule. Every other row reads as above in both.
+const REFERENCE_PROPOSED = { "ref-declared-mismatch": "violated I7 server", "ref-anchored-id-mismatch": "violated I7 server" };
+
+describe("profile: AP2, the receipt reference form (AP2 #405)", () => {
+  const read = r => [r.outcome, r.invariant, r.blame, r.gaps[0]?.need].filter(Boolean).join(" ");
+  test("each bundle's reading, reference label, failed receipt checks and orphans", async () => {
+    const { compareReference } = await import("../../../interop/ap2/compare.mjs");
+    const rows = compareReference();
+    const got = Object.fromEntries(rows.map(r => [r.id, [read(r.amep.results[0]), r.references[0]?.label ?? null, r.receiptChecks, r.orphanLabels]]));
+    assert.deepEqual(got, REFERENCE_EXPECTED);
+    assert.equal(rows.find(r => r.id === "ref-unknown-tag").references[0].tag, "sha3-256:closed_jwt");
+    // the proposal concerns only the rows the profile marks as the processor's own contradiction
+    for (const id of Object.keys(REFERENCE_PROPOSED)) assert.ok(["mismatch", "id_mismatch"].includes(got[id][1]), id);
+  });
+
+  test("the pinned columns: every receipt there is untagged, and labelled legacy_untagged, and no reading moves", async () => {
+    const { amepOf } = await import("../../../interop/ap2/compare.mjs");
+    const { referenceOf } = await import("../../../interop/ap2/compare.mjs");
+    for (const [file, families] of [["verdicts.json", { sdk: "sdk-bundles.json", synthetic: "bundles.json" }], ["verdicts-checkout.json", { "sdk-checkout": "sdk-bundles-v2.json" }]]) {
+      const pinned = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "interop", "ap2", file), "utf8"));
+      for (const [fam, fx] of Object.entries(families)) {
+        const F = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), "fixtures", "ap2", fx), "utf8"));
+        for (const [name, b] of Object.entries(F.bundles)) {
+          const an = analyseBundle(b, F.trust);
+          assert.deepEqual(amepOf(an).results.map(r => [r.outcome, r.invariant, r.blame]), pinned.families[fam].vectors[name].payments.map(p => [p.outcome, p.invariant, p.blame]), name);
+          for (const p of an.payments) assert.ok([null, "legacy_untagged"].includes(referenceOf(p).label), name);
+        }
+      }
+    }
+  });
+});
+
 describe("profile: AP2, on bundles produced by AP2's own Python SDK (e1ea56d)", () => {
   const SDK = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), "fixtures", "ap2", "sdk-bundles.json"), "utf8"));
 
@@ -569,7 +829,7 @@ describe("profile: AP2, on bundles produced by AP2's own Python SDK (e1ea56d)", 
       [id, amepOfAp2(analyseBundle(b, SDK.trust)).results.map(x => `${x.outcome} ${x.invariant}`).join(", ")]));
     assert.deepEqual(got, {
       "sdk-within": "preserved -", "sdk-over-range": "violated I2", "sdk-wrong-payee": "violated I2", "sdk-declined": "preserved -",
-      "sdk-lost-receipt": "unresolved I7", "sdk-budget": "preserved -, violated I2", "sdk-issuer-jwt-hash": "preserved -",
+      "sdk-lost-receipt": "unresolved I7", "sdk-budget": "unresolved I2, unresolved I2", "sdk-issuer-jwt-hash": "preserved -",
       "sdk-redeemed-twice": "violated I2",
     });
   });
@@ -607,7 +867,7 @@ describe("profile: AP2 checkout binding (payment.reference), on SDK bundles with
       [id, amepOfAp2(analyseBundle(b, V2.trust)).results.map(x => `${x.outcome} ${x.invariant}`).join(", ")]));
     assert.deepEqual(got, {
       "sdk-within": "preserved -", "sdk-over-range": "violated I2", "sdk-wrong-payee": "violated I2", "sdk-declined": "preserved -",
-      "sdk-lost-receipt": "unresolved I7", "sdk-budget": "preserved -, violated I2", "sdk-issuer-jwt-hash": "preserved -",
+      "sdk-lost-receipt": "unresolved I7", "sdk-budget": "unresolved I2, unresolved I2", "sdk-issuer-jwt-hash": "preserved -",
       "sdk-redeemed-twice": "violated I2",
       "sdk-ref-other-checkout": "violated I2", "sdk-ref-checkout-absent": "unresolved I7",
     });

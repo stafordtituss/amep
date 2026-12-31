@@ -2,7 +2,8 @@
  "name": "revoked mid-action, after the propagation window",
  "expect": {
   "outcome": "violated",
-  "invariant": "I6"
+  "invariant": "I6",
+  "blame": "server"
  },
  "packet": {
   "mandates": [

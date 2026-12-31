@@ -1,0 +1,120 @@
+{
+ "amep_version": "0.3",
+ "mandates": [
+  {
+   "id": "m-driver",
+   "kind": "mandate",
+   "principal": "user:driver-wei",
+   "subject_agent": "agent:cabin-assistant",
+   "issued_at": "2026-12-01T09:00:00+08:00",
+   "claims": {
+    "actions": [
+     "pay.fuel",
+     "pay.parking",
+     "pay.charging",
+     "pay.tickets"
+    ],
+    "resources": [
+     "merchant:*",
+     "parking:*",
+     "cpo:*"
+    ],
+    "ceiling": "financial",
+    "nbf": "2026-12-01T00:00:00+08:00",
+    "exp": "2027-12-01T00:00:00+08:00"
+   },
+   "proof": {
+    "kid": "driver-wei-passkey",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "22a443adf1a0c032b422a596bfe30849428885ca3c2474d256b9ceb062a25d8a2000299a19970d5aa72456c4fbe721d689ed0d35c0b9a55376f6584f8407b504"
+   }
+  }
+ ],
+ "interpretations": [
+  {
+   "id": "a-car",
+   "kind": "interpretation",
+   "source": "curated",
+   "adapter": "cabin-agent-tools",
+   "version": "2026.12",
+   "proof": {
+    "kid": "cabin-agent-host",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "348385103e8be4b4ef2e045bf0b24193fac0a48ebb52f0837a928bd2c3ad1f4b535b5a52866f8e05a136d28675c547eb97c57dd89a5d90af5f418f846edc7e0b"
+   }
+  }
+ ],
+ "revocations": [
+  {
+   "id": "r-agent-payments",
+   "kind": "revocation",
+   "target": "m-driver",
+   "t": "2026-12-18T10:00:00+08:00",
+   "reason": "agent payments switched off in the phone app",
+   "proof": {
+    "kid": "driver-wei-passkey",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "125cc9da5f710a8e4816f5dffe6e5872dadfe05848c018aca607235ad5e6cbaf167fa2d5786c33c3c4c61523007c58ef407432ab57f5a770b5853e8cea46c00b"
+   }
+  }
+ ],
+ "invocations": [
+  {
+   "id": "i-d3",
+   "kind": "invocation",
+   "authority_ref": "m-driver",
+   "interpretation_ref": "a-car",
+   "actor": "agent:cabin-assistant",
+   "t": "2026-12-18T09:59:59+08:00",
+   "declared": {
+    "action": "pay.parking",
+    "resource": "parking:garage-0091.example/exit-2",
+    "effect": "financial",
+    "value": {
+     "amount": "18.00",
+     "unit": "iso4217:CNY"
+    }
+   },
+   "x-vss": {
+    "Vehicle.Connectivity.IsConnectivityAvailable": false,
+    "Vehicle.CurrentLocation": "sha256:54a0306a09b10d463f4ea5b0b5463d4e4f903d1be85a1017c5889a03871e2990"
+   },
+   "proof": {
+    "kid": "cabin-agent-host",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "ac8f8f2736b9ed2d6c1e2aec184f2c75d913a51380c893bf763120c38b184f8467611c7c993ce3f8a8051b8d0733b776c564a3c48d3ec9b6164fc3a69bf5ec08"
+   }
+  }
+ ],
+ "effects": [
+  {
+   "id": "e-i-d3",
+   "kind": "effect",
+   "invocation": "i-d3",
+   "observed_by": "payments.provider.example",
+   "assurance": "L3",
+   "invocation_digest": "1d237d541c4a16b65ef207927de4d771541ea6788837cae98080fd421fb82149",
+   "executed": {
+    "action": "pay.parking",
+    "resource": "parking:garage-0091.example/exit-2",
+    "effect": "financial",
+    "released": [],
+    "t": "2026-12-18T10:00:01+08:00",
+    "value": {
+     "amount": "18.00",
+     "unit": "iso4217:CNY"
+    }
+   },
+   "proof": {
+    "kid": "payment-provider",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "afa67a446a17b9839bc6f3c6a3a1e60e0d6c07ee684ed02bb0d26e70bebb7bc1bc6206ce7c3b6cca026e6bde4389734f307b303cd2d41a093cf132c878fd0f0d"
+   }
+  }
+ ]
+}

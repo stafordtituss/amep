@@ -1,0 +1,20 @@
+{
+ "_warning": "TEST ONLY. These seeds are public. Never use them, or any key derived from them, outside this vector.",
+ "_derivation": "seed = SHA-256(UTF-8 'AMEP shared vector test seed: ' + kid), 32 bytes, used as the RFC 8032 Ed25519 private key",
+ "seeds": {
+  "acme-issuer-test-1": "9230c73b7bad0d9d9687be31dab142df076ca7a8be76970517bfab22159ba34d",
+  "sendguard-approver-test-1": "22bd962782aa0027c470b8f7efb1f7a3586e1f2b80bd2b78f93c83a6b6a450bc",
+  "runner-host-test-1": "78b3a4335c5c421cf348aedd47e2b0f3448ace8fd955992c8dc7fd79f52b09ce",
+  "esp-observer-test-1": "88116eb04938c3f0c061d53c62c12ef0b041441ebc9261d3beb2a9b44eed4b07",
+  "sendguard-policy-test-1": "070dcca70ff7a2b33a0272d5b4f85d624728f5b9b5de8ffe4e3715b846d5bcb5",
+  "sendguard-approver-unlisted": "2d6132a3dbdca20ae2fda411df74abaceb8daad5b0fe677afeb00bf52030d1d6"
+ },
+ "public": {
+  "acme-issuer-test-1": "84038889b8495d7c68af2a44cf94a3ca7d2d12404d3a4b68b51f0f8751a39837",
+  "sendguard-approver-test-1": "5e45061831bfb02b8cf6a9092501ad33da98cd10a3a1c1013e9d66d199831c18",
+  "runner-host-test-1": "a6603bf8efbdccdee4f0b79a2c4531366a7c1e957ea4e9da7175cbffa8f40bd1",
+  "esp-observer-test-1": "3ff488ef2cd1670a98e63d01455b1d77ab7158dc525c53a8022e8b395b2f7b29",
+  "sendguard-policy-test-1": "4458294d06bf3b1c97b94385a1a8f1e00ecc9c5b455fd13bfd0585ac24186bc2",
+  "sendguard-approver-unlisted": "15f062755febaa8bc71ca2e910e7719d2af43ca18ae790aa5234f676509c5dd4"
+ }
+}

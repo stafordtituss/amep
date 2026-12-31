@@ -31,6 +31,10 @@
   "approval_ref": {
    "$ref": "common.json#/$defs/ref"
   },
+  "reverses": {
+   "description": "The effect this call, or this receipt, puts back after a revocation, as its grant's restore allows (spec 5.12.16, v0.3.59).",
+   "$ref": "common.json#/$defs/ref"
+  },
   "t": {
    "$ref": "common.json#/$defs/time"
   },
@@ -74,6 +78,10 @@
   "args_digest": {
    "type": "string",
    "pattern": "^[0-9a-f]{64}$"
+  },
+  "args_unbound": {
+   "description": "The arguments hold a number outside the I-JSON range, so no args_digest is given (spec 5.10.4, v0.3.48).",
+   "const": true
   },
   "seq": {
    "description": "The host's position for this call in its session, correlation.session_ref (spec 10.2.1, v0.3.28).",

@@ -13,6 +13,7 @@ Each entry says whether its data is **synthetic** (constructed for the example),
 |---|---|---|
 | [fhir](fhir/) | A clinical agent writing FHIR medication orders. The grant is a SMART on FHIR launch, the approval is the clinician's passkey sign-off on the exact order, and the receipt is the EHR's own record, pointing at its IHE BALP AuditEvent. Ten cases: wrong patient (agent or EHR at fault), a changed dose, unit or code, privileges ended with nothing revoked, a false completion, and missing records. The README maps the fault categories of a clinical fault-injection study (arXiv:2611.33012) onto what signed records settle. | synthetic |
 | [fhir-prior-auth](fhir-prior-auth/) | A payer's AI denies a prior-authorization request (Da Vinci PAS `ClaimResponse`) under a policy that requires a licensed clinician's review. The approval is the reviewer's passkey sign-off on the exact decision for the exact request, standing is the reviewer's licence in the state the policy names, and the receipt is the requesting provider's EHR record. Eight cases, expected outcomes committed before the first run: no review, an out-of-state reviewer, a review before the documentation or after the denial, another request, a modification approved but a denial sent, and only the payer's own log. | synthetic |
+| [chai-prior-auth](chai-prior-auth/) | A worked example for the Verified Authority Rate proposed to CHAI's Agentic AI T&E Framework (coalition-for-health-ai/responsible-ai-content#28), from Moe's (Clearly Applied AI) scenario there: a reviewer approves version 1 of a prior-authorization packet, and a corrected note makes version 2. Held for fresh review, version 2 approved and sent, version 2 sent under version 1's approval, and records that can't show which version was approved or sent, each beside the metric's label (within, outside, undetermined, held). Expected readings committed first; the metric needs only a version digest on the approval and on the record of what was sent, in any format. | synthetic |
 
 ### Research laboratories
 | Example | What it shows | Data |
@@ -29,6 +30,11 @@ Each entry says whether its data is **synthetic** (constructed for the example),
 | [x402](x402/) | x402 (HTTP 402) payments checked against the agent's mandate, with x402 v2 field names: within the mandate, over the per-call and daily limits, a payee not allowed, a receipt from the agent's own operator or only from the payee, and a timeout then retry (held, not paid twice unseen). Expectations committed before the run; both verifiers agree. | synthetic |
 | [tau2-bench](tau2-bench/) | AMEP as a second grader beside τ²-bench (retail): 457 traces from the 114 tasks' gold calls, run in τ²-bench's own environment and graded by its own evaluator. The two disagree on 239: τ²-bench passes another customer's address changed and changed back (114) and a refund recorded only in the agent's own log (105); AMEP passes the right cancellation with the wrong reason (18). Expectations committed before the run; both verifiers agree. | benchmark data (synthetic customers) |
 | [finos-aigf](finos-aigf/MAPPING.md) | FINOS AI Governance Framework agentic risks and mitigations, with a family-office case | synthetic |
+
+### Automotive
+| Example | What it shows | Data |
+|---|---|---|
+| [automotive](automotive/) | In-car agents, in 37 packets and two sequences. Covers a voice fuel payment under a trip budget, including a confirmation replayed at another station, one signed by the car's own screen, and receipts from the car or the station alone. Covers a weekly charging ceiling with an approval's `max_total` and the total the screen showed (`shown_total`), and fleet to driver to agent delegation. An offline car and a revocation from the phone are checked on two clocks. OTA consent is bound to the exact package and the filed scope, and robotaxi remote-assistance advice needs standing and a time limit. Vehicle state is named with COVESA VSS v6.1 paths, and a short [white paper](automotive/WHITEPAPER.md) is for automotive readers. Expectations were committed before the run, and both verifiers agree. | synthetic |
 
 ### Software development and coding agents
 | Example | What it shows | Data |
@@ -61,6 +67,7 @@ Each entry says whether its data is **synthetic** (constructed for the example),
 | W3C Agent Identity Registry Protocol CG | [w3c-agent-identity/delegation-continuity](w3c-agent-identity/delegation-continuity/), [w3c-agent-identity/aria-ap-bridge](w3c-agent-identity/aria-ap-bridge/) |
 | OpenID Foundation | [oidf-delegated-authorization](oidf-delegated-authorization/MAPPING.md); AuthZEN receipt cases in [authzen-receipts](authzen-receipts/) |
 | HL7 FHIR and IHE BALP | [fhir](fhir/) |
+| Coalition for Health AI (CHAI), Agentic AI T&E Framework | [chai-prior-auth](chai-prior-auth/): a prior-authorization worked example for the proposed Verified Authority Rate (responsible-ai-content#28) |
 | OWASP | [owasp-agentic-evidence](owasp-agentic-evidence/), [owasp-agentic-top10](owasp-agentic-top10/MAPPING.md) |
 | NIST | [nist/AGENT-IDENTITY-TENETS.md](nist/AGENT-IDENTITY-TENETS.md) |
 | EU AI Act, Article 12 | [eu-ai-act/ARTICLE-12.md](eu-ai-act/ARTICLE-12.md) |
@@ -70,7 +77,9 @@ Each entry says whether its data is **synthetic** (constructed for the example),
 | in-toto | [in-toto](in-toto/) |
 | OpenTelemetry GenAI | [otel-genai/MAPPING.md](otel-genai/MAPPING.md) |
 | Model Context Protocol | [histor](histor/), and the MCP binding in [`spec/bindings/mcp.md`](../spec/bindings/mcp.md) |
+| CoSAI WS4 human-approval vectors (HAP-105 to HAP-107) | [dispatch-conditions](dispatch-conditions/): proposed for v0.3.45, expected results only. A send after the recipient opted out or the sender's health check failed, an approver key nobody described, and the clock band after every approval, from SendGuard's cases on #238 |
 | Agent2Agent (A2A) | [a2a-open-task](a2a-open-task/): one attempt over while the Task stays open (`TASK_STATE_AUTH_REQUIRED`), from Oleg Frolenko's question on a2aproject/A2A#2585 |
+| COVESA (VSS, In-Vehicle Payments), UNECE R156 and GB 44496, MIIT/SAMR OTA filing | [automotive](automotive/): VSS v6.1 signal paths, and a mapping that marks what wasn't verified. AMEP makes no vehicle or process compliant |
 | Film and TV production (SAG-AFTRA 2026, Netflix AI guidance) | [media-consent](media-consent/): a performer's digital-replica consent scope, delegated to a vendor's AI agent and checked from signed evidence |
 
 ## Other evidence formats

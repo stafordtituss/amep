@@ -45,7 +45,7 @@ from amep_verifier import patch_packet  # noqa: E402
 SUITES = ["vectors", "interop/approval-path-attacks", "interop/w3c-agent-identity/delegation-continuity"]
 TYPE_SWAPS = [None, "", 0, -1, 1.5, True, [], {}, "x"]
 RFC3339 = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$")
-FIELDS = ("outcome", "invariant", "blame", "blame_ref", "gaps", "within_window", "ignored", "basis", "with_notice")
+FIELDS = ("outcome", "invariant", "blame", "blame_ref", "gaps", "within_window", "ignored", "basis", "with_notice", "reliance")
 # Disagreements already known and being fixed elsewhere: (label, predicate on the differing field and both results)
 KNOWN = [("basis missing on a deferred default-bound ordering hold",
           lambda field, p, j: field == "basis" and any(g.get("need") == "ordering" for g in (p.get("gaps") or []) + (j.get("gaps") or [])))]
@@ -55,13 +55,13 @@ def load_corpus():
     corpus = []
     for d in SUITES:
         kp = os.path.join(ROOT, d, "keys.json")
-        keys = json.load(open(kp))
+        keys = json.load(open(kp, encoding="utf-8"))
         for sub in ("positive", "must-reject", "from-the-model"):
             path = os.path.join(ROOT, d, sub)
             if not os.path.isdir(path):
                 continue
             for f in sorted(x for x in os.listdir(path) if x.endswith(".json")):
-                v = json.load(open(os.path.join(path, f)))
+                v = json.load(open(os.path.join(path, f), encoding="utf-8"))
                 if "packet" in v:
                     corpus.append({"name": f"{d}/{sub}/{f}", "suite": d, "keys_path": kp, "keys": keys, "packet": v["packet"],
                                    "state": v.get("state")})
@@ -209,7 +209,7 @@ def py_results(case, packet):
         return {"crash": f"{type(e).__name__}: {e}"}
     return {"results": [norm({"id": r.invocation, "outcome": r.outcome, "invariant": r.invariant, "blame": r.blame, "gaps": r.gaps,
                               "within_window": r.within_window, "ignored": r.ignored, "basis": r.basis, "with_notice": r.with_notice,
-                              "blame_ref": r.blame_ref}) for r in res]}
+                              "blame_ref": r.blame_ref, "reliance": r.reliance}) for r in res]}
 
 
 class JS:
@@ -331,7 +331,7 @@ def main():
                "state": case.get("state"), "field": md[0], "known": known(md), "ops": mops, "ops_before_minimizing": len(ops),
                "python": md[1], "js": md[2], "packet": mpk}
         path = os.path.join(args.out, f"seed{args.seed}-case{i - 1}-{md[0]}.json")
-        json.dump(rec, open(path, "w"), indent=1, ensure_ascii=False)
+        json.dump(rec, open(path, "w", encoding="utf-8"), indent=1, ensure_ascii=False)
         found.append(rec)
         print(f"DISAGREE case {i - 1} [{md[0]}]{' (known: ' + rec['known'] + ')' if rec['known'] else ''} {case['name']} "
               f"ops={json.dumps(mops)[:200]}\n  python: {json.dumps(md[1])[:300]}\n  js:     {json.dumps(md[2])[:300]}", flush=True)

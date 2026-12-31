@@ -1,0 +1,15 @@
+{
+  "args_digest": "e3d83584a432677065e7f952c8fb6b93e2ec42b9606eb304007b683a75362d39",
+  "effect_digest": "5581484a45b83342ec7ab22490dc5ab77378d8916dce5e2dabe28835270911da",
+  "expiry": "2026-12-24T09:00:00.000Z",
+  "id": "appr_01JFM8Q302",
+  "issued_at": "2026-12-21T09:00:00.000Z",
+  "kind": "approval",
+  "presence": "chat_user",
+  "proof": {
+    "alg": "Ed25519",
+    "kid": "sendguard-approver-go-test-4ac48755af1b",
+    "sig": "ce319cb9779f20a9416cc83a8be5ac41cd7914d0ea45c128b6aeb080c3bd6b5cd060c9cb9bd50059d540eed05e93641783cc881d1933ddb3899858b3d57b9c0f",
+    "v": 2
+  }
+}

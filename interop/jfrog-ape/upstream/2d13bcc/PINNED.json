@@ -1,0 +1,10 @@
+{
+  "repo": "github.com/jfrog/agentic-process-evidence",
+  "commit": "2d13bcc90892902ff66dc1e88ce2f0abf9a5739e",
+  "path": "integrations/amep/Evidence_Predicate/examples",
+  "files": {
+    "example_1.json": "b378fcee668bf3c3f914c2dfe04e8ffacd4d531955ff1c9155fdda38608fda97",
+    "example_2.json": "4d113008902908961bcd1b047352accf26105f28334a19f5940837990bc1439e",
+    "example_3.json": "22d217ceb74a939a57007edcb12296ca9b225c2978d3a08bce05b81c5669bfb9"
+  }
+}

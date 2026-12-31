@@ -210,7 +210,7 @@ def _exists(x, path):
 
 def survivors_from(args, src):
     if args.survivors:
-        res = json.load(open(args.survivors))["mutants"]
+        res = json.load(open(args.survivors, encoding="utf-8"))["mutants"]
         return [(r["op"], r["line"], r["label"]) for r in res if not (r["killed_by_core"] or r["killed_by_delegation"])]
     # a fresh run: every mutant, killed or not by the current suites
     suites = {k: MUT.load_suite(d) for k, d in MUT.SUITES.items()}
@@ -236,7 +236,7 @@ def main():
     ap.add_argument("--try", dest="try_", nargs=2, metavar=("SEED", "OPS"),
                     help="check one given change instead of searching: a seed vector (as printed) and its ops as JSON")
     args = ap.parse_args()
-    src = open(MUT.CORE).read()
+    src = open(MUT.CORE, encoding="utf-8").read()
     lines = src.splitlines(keepends=True)
     base = MUT.build(src, "amep_core_base")
     suite = [(f"{k}:{f}", v, keys) for k, d in MUT.SUITES.items() for f, v, keys in MUT.load_suite(d)]
@@ -275,7 +275,7 @@ def main():
         print(json.dumps(rec), flush=True)
         found.append(rec)
     if args.out:
-        json.dump(found, open(args.out, "w"), indent=1)
+        json.dump(found, open(args.out, "w", encoding="utf-8"), indent=1)
     print(f"{sum('ops' in r for r in found)}/{len(found)} surviving mutants have a witness", file=sys.stderr)
 
 

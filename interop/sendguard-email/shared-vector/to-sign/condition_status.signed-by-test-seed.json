@@ -1,0 +1,30 @@
+{
+ "id": "cs-recipient-1",
+ "kind": "condition_status",
+ "condition": "recipient_not_suppressed",
+ "subject": "b5286c4c8443e5fe722dfc4b692133fd84ae608ad201bf83f0feb7e552f4aa2c",
+ "holds": true,
+ "as_of": "2026-12-21T09:14:40.125Z",
+ "observed_at": "2026-12-21T09:14:39.500Z",
+ "rev": 41,
+ "inputs": [
+  {
+   "input": "workspace_optout",
+   "observed_at": "2026-12-21T09:14:40.000Z"
+  },
+  {
+   "input": "blocklist",
+   "observed_at": "2026-12-21T09:14:39.750Z"
+  },
+  {
+   "input": "esp_suppression",
+   "observed_at": "2026-12-21T09:14:39.500Z"
+  }
+ ],
+ "proof": {
+  "kid": "sendguard-policy-test-1",
+  "alg": "Ed25519",
+  "v": 2,
+  "sig": "a793c929d799c7655ea11312bc8b3c2eaa0fcfd654039b04fbd8fabe051860ec20d88848850cd7b36ef593630d440798cfcc749c55062f5f6f44d38c833dfe03"
+ }
+}

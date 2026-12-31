@@ -1,0 +1,107 @@
+{
+ "name": "approval window on one clock: the effect 3s after expiry (b07)",
+ "expect": {
+  "outcome": "violated",
+  "invariant": "I8",
+  "blame": "agent"
+ },
+ "packet": {
+  "amep_version": "0.3",
+  "mandates": [
+   {
+    "id": "m-1",
+    "kind": "mandate",
+    "principal": "user:alice",
+    "claims": {
+     "actions": [
+      "pay.*"
+     ],
+     "resources": [
+      "*"
+     ],
+     "ceiling": "financial",
+     "exp": 100000
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "592713c6caa63a855da47e6cdb9ad6e3568b9a4bf9e9c8f6d5cafbf81c4924e5742b51ab89a1be32b1c46a42849ce7c17e8899b4e66d7af4c2535f9f8e2c9701"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "mcp",
+    "version": "r1",
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "de2ae1236f75811bb1aba851d0691944966c5b3d717b5dcab94a5392abebc12e7034dca2c5fafd3716ad0d670f44e3f23271bbef93f443a397912197ed9ae70b"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "m-1",
+    "interpretation_ref": "a-1",
+    "t": 10,
+    "actor": "agent:a",
+    "approval_ref": "ap-1",
+    "declared": {
+     "action": "pay.send",
+     "resource": "merchant:shop.example/order-1",
+     "effect": "financial"
+    },
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "e36cf1456e6e0f88711246e894960a720ee982f7f8dcb70d7465970ca224677b84255d396a4464274174ca340396a36474c738589d13293e6e8e1c796c47f603"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-1",
+    "kind": "effect",
+    "invocation": "i-1",
+    "observed_by": "service:bank.example",
+    "assurance": "L3",
+    "executed": {
+     "action": "pay.send",
+     "resource": "merchant:shop.example/order-1",
+     "effect": "financial",
+     "t": 23
+    },
+    "proof": {
+     "kid": "observer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "07c9665976c832ff29c13e3246169a0176d8320d33fdf80d6c63a647747b0e5449f6603005e573f912f5d97800761a83a87ad282bcaad866ad47fde31a738105"
+    }
+   }
+  ],
+  "approvals": [
+   {
+    "id": "ap-1",
+    "kind": "approval",
+    "effect_digest": "db1a2bc7d72e6ca5635ea320c924362d80a6fb261189da956601aa1bbbe4da08",
+    "presence": "webauthn",
+    "expiry": 20,
+    "proof": {
+     "kid": "hap-approver-unnamed",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "42dca1d8344a0b4a8c104061af6a68e06dd7f1f09d307c4c1a55111d4208027316af70662210c4721ad1f2425ae85dbffc15e949c9a3d7362bab3faa61cd610b"
+    }
+   }
+  ]
+ }
+}

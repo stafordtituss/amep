@@ -19,18 +19,19 @@ SUITES = ["vectors", "interop/approval-path-attacks", "interop/w3c-agent-identit
 def python_results():
     out = {}
     for d in SUITES:
-        keys = json.load(open(os.path.join(ROOT, d, "keys.json")))
+        keys = json.load(open(os.path.join(ROOT, d, "keys.json"), encoding="utf-8"))
         for sub in ("positive", "must-reject", "from-the-model"):
             path = os.path.join(ROOT, d, sub)
             if not os.path.isdir(path):
                 continue
             for f in sorted(x for x in os.listdir(path) if x.endswith(".json")):
-                v = json.load(open(os.path.join(path, f)))
+                v = json.load(open(os.path.join(path, f), encoding="utf-8"))
                 st = json.loads(json.dumps(v["state"])) if v.get("state") else None
                 res = evaluate_text(v["packet_text"], keys, state=st) if "packet_text" in v else evaluate(v["packet"], keys, state=st)
                 out[f"{d}/{sub}/{f}"] = [{"id": r.invocation, "outcome": r.outcome, "invariant": r.invariant,
                                           "blame": r.blame, "gaps": r.gaps, "within_window": r.within_window, "ignored": r.ignored,
-                                          "basis": r.basis, "with_notice": r.with_notice, "blame_ref": r.blame_ref} for r in res]
+                                          "basis": r.basis, "with_notice": r.with_notice, "blame_ref": r.blame_ref, "reliance": r.reliance,
+                                          **({"review_required": True} if r.review_required else {})} for r in res]
     return out
 
 
@@ -42,13 +43,13 @@ def statements():
     manifest, mine = {}, {}
     for d in SUITES:
         keys_path = os.path.join(ROOT, d, "keys.json")
-        keys = json.load(open(keys_path))
+        keys = json.load(open(keys_path, encoding="utf-8"))
         for sub in ("positive", "must-reject", "from-the-model"):
             path = os.path.join(ROOT, d, sub)
             if not os.path.isdir(path):
                 continue
             for f in sorted(x for x in os.listdir(path) if x.endswith(".json")):
-                v = json.load(open(os.path.join(path, f)))
+                v = json.load(open(os.path.join(path, f), encoding="utf-8"))
                 text = v["packet_text"] if "packet_text" in v else json.dumps(v["packet"], ensure_ascii=False)
                 name = f"{d}/{sub}/{f}"
                 pf = os.path.join(tmp, f"{len(manifest)}.json")
@@ -61,21 +62,21 @@ def statements():
                               h(svr_statement(data, keys, res, "urn:amep:compare", "2026-01-01T00:00:00Z"))]
                 manifest[name] = {"packet": pf, "keys": keys_path, "state": st}
     mf = os.path.join(tmp, "manifest.json")
-    json.dump(manifest, open(mf, "w"))
+    json.dump(manifest, open(mf, "w", encoding="utf-8"))
     js = json.loads(subprocess.run(["node", os.path.join(ROOT, "tools", "js_statements.mjs"), mf], cwd=ROOT,
-                                   capture_output=True, text=True, check=True).stdout)
+                                   capture_output=True, text=True, encoding="utf-8", check=True).stdout)
     return mine, js
 
 
 def main():
     py = python_results()
     js = json.loads(subprocess.run(["node", os.path.join(ROOT, "tools", "js_results.mjs"), *SUITES], cwd=ROOT,
-                                   capture_output=True, text=True, check=True).stdout)
+                                   capture_output=True, text=True, encoding="utf-8", check=True).stdout)
     bad = [k for k in py if py[k] != js.get(k)]
     results = sum(len(v) for v in py.values())
     for k in bad[:20]:
         print(f"DIFFER {k}\n  python: {py[k]}\n  js:     {js.get(k)}")
-    print(f"{len(py) - len(bad)}/{len(py)} vectors ({results} results): both verifiers agree on outcome, invariant, blame, gaps, within_window, ignored, basis, with_notice and blame_ref")
+    print(f"{len(py) - len(bad)}/{len(py)} vectors ({results} results): both verifiers agree on outcome, invariant, blame, gaps, within_window, ignored, basis, with_notice, blame_ref, reliance and review_required")
     sp, sj = statements()
     sbad = [k for k in sp if sp[k][0] != (sj.get(k) or [None])[0]]
     vbad = [k for k in sp if sp[k][1] != (sj.get(k) or [None, None])[1]]

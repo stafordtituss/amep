@@ -79,6 +79,16 @@
    "description": "The approver's claimed time of signing (spec 5.10, v0.3.28): places the approval in its key's interval.",
    "$ref": "common.json#/$defs/time"
   },
+  "args_digest": {
+   "description": "The arguments the approval covers (spec 5.10.4, v0.3.48): it covers a call only if the invocation carries the same args_digest.",
+   "type": "string",
+   "pattern": "^[0-9a-f]{64}$"
+  },
+  "epoch": {
+   "description": "The epoch of its grant the approval was given in (spec 5.12.14, v0.3.57): it doesn't cover a call after the grant moved to a later one.",
+   "type": "integer",
+   "minimum": 0
+  },
   "revocation": {
    "description": "Who may withdraw this approval, and the revocation log its withdrawals are ordered by (spec 5.10.2, v0.3.28).",
    "type": "object",
@@ -114,6 +124,48 @@
     }
    }
   },
+  "max_total": {
+   "description": "The approval covers its effect only while the period total of a per_period limit, this effect included, stays at or under amount (spec 5.10.3, v0.3.42). of: the node on the call's chain whose limit counts it; the root mandate by default.",
+   "type": "object",
+   "required": [
+    "amount",
+    "unit",
+    "period"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "amount": {
+     "$ref": "common.json#/$defs/amount"
+    },
+    "unit": {
+     "$ref": "common.json#/$defs/unit"
+    },
+    "period": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "of": {
+     "$ref": "common.json#/$defs/ref"
+    }
+   }
+  },
+  "shown_total": {
+   "description": "The period total the host showed the approver, of the limit max_total names (spec 5.10.3, v0.3.42). Only beside max_total, in its unit, and beside issued_at.",
+   "type": "object",
+   "required": [
+    "amount",
+    "unit"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "amount": {
+     "$ref": "common.json#/$defs/amount"
+    },
+    "unit": {
+     "$ref": "common.json#/$defs/unit"
+    }
+   }
+  },
   "findings": {
    "description": "For a principal's confirmation: the ids of the findings, or of the receipts of untrusted content (v0.3.28), the principal was shown (spec 5.11, v0.3.3).",
    "type": "array",
@@ -146,6 +198,10 @@
  "dependentRequired": {
   "max_value": [
    "effect_digest"
+  ],
+  "shown_total": [
+   "max_total",
+   "issued_at"
   ]
  }
 }

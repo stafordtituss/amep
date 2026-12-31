@@ -1,0 +1,110 @@
+{
+ "amep_version": "0.3",
+ "mandates": [
+  {
+   "id": "m-fleet",
+   "kind": "mandate",
+   "principal": "org:fleet-ops.example",
+   "subject_agent": "user:driver-li",
+   "issued_at": "2026-12-01T09:00:00+08:00",
+   "claims": {
+    "actions": [
+     "pay.fuel",
+     "pay.parking",
+     "pay.toll"
+    ],
+    "resources": [
+     "merchant:*",
+     "parking:*",
+     "toll:*"
+    ],
+    "ceiling": "financial",
+    "nbf": "2026-12-01T00:00:00+08:00",
+    "exp": "2027-03-01T00:00:00+08:00",
+    "audiences": [
+     "payacct:fleet-card-7781"
+    ],
+    "limits": [
+     {
+      "unit": "iso4217:CNY",
+      "per_effect": "600.00"
+     }
+    ]
+   },
+   "proof": {
+    "kid": "fleet-admin",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "6e3f6988e4247974966629c85d83dda0dd3bafcfb4056cb19bbac599c7b584f61444065c3770d9027c0505a4c01d678414eb9a744598392e79aa8025e7cc1805"
+   }
+  }
+ ],
+ "interpretations": [
+  {
+   "id": "a-car",
+   "kind": "interpretation",
+   "source": "curated",
+   "adapter": "cabin-agent-tools",
+   "version": "2026.12",
+   "proof": {
+    "kid": "cabin-agent-host",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "348385103e8be4b4ef2e045bf0b24193fac0a48ebb52f0837a928bd2c3ad1f4b535b5a52866f8e05a136d28675c547eb97c57dd89a5d90af5f418f846edc7e0b"
+   }
+  }
+ ],
+ "invocations": [
+  {
+   "id": "i-c7",
+   "kind": "invocation",
+   "authority_ref": "d-driver",
+   "interpretation_ref": "a-car",
+   "actor": "agent:cabin-assistant",
+   "t": "2026-12-18T11:30:00+08:00",
+   "declared": {
+    "action": "pay.fuel",
+    "resource": "merchant:station-0417.example/pump/6",
+    "effect": "financial",
+    "value": {
+     "amount": "320.00",
+     "unit": "iso4217:CNY"
+    }
+   },
+   "proof": {
+    "kid": "cabin-agent-host",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "507ecf47e147ba48abe5a70c8d92735d7eb11fe7e0b0e071ce1f615ceccc707b35958eff042d040c2451a5b072d5d174f2be23495b4b17c13991f112da754a07"
+   }
+  }
+ ],
+ "effects": [
+  {
+   "id": "e-i-c7",
+   "kind": "effect",
+   "invocation": "i-c7",
+   "observed_by": "payments.provider.example",
+   "assurance": "L3",
+   "invocation_digest": "f951057681a56c909ac90caf185c727eda44a4149166cbe8f0cd076e82c2bb83",
+   "executed": {
+    "action": "pay.fuel",
+    "resource": "merchant:station-0417.example/pump/6",
+    "effect": "financial",
+    "released": [],
+    "t": "2026-12-18T11:30:40+08:00",
+    "value": {
+     "amount": "320.00",
+     "unit": "iso4217:CNY"
+    },
+    "audience": "payacct:fleet-card-7781"
+   },
+   "proof": {
+    "kid": "payment-provider",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "9886a68dd589afaea1ce42c476f8289c06fb5bf03c1237af77c020d4b6cd55d2b5e963c22877684d8fae40a96410f351083c19105e77c0190329361176c1a908"
+   }
+  }
+ ]
+}

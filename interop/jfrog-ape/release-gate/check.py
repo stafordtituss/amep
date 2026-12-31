@@ -12,7 +12,8 @@ checkout. The checks:
      exactly one verdict under an accepted mandate, or the gate refuses) and the mandate cases (a verdict under a
      mandate the receiver doesn't accept is set aside; one whose packet holds another mandate is refused), the
      artifact cases (the released file must hash to a sha256 the APE evidence binds as its subject), no APE evidence
-     at all, and a packet changed after its verdict was signed.
+     at all, and a packet changed after its verdict was signed;
+  5. ../upstream/check.py: the verdicts JFrog's APE repository publishes for its AMEP examples still reproduce.
 Needs Python 3.10+ with `cryptography`, Node.js and git.
 """
 from __future__ import annotations
@@ -111,6 +112,14 @@ def main() -> int:
         g = case["gate"]
         ok = code == g["exit"] and last.startswith(g["decision"]) and ("reason" not in g or g["reason"] in last)
         check(ok, f"{name}: gate exit {code}, {last}")
+
+    # The verdicts JFrog's APE repository publishes for its AMEP examples, pinned in ../upstream/: this verifier must
+    # still give each of them, so a change to AMEP that would alter a published verdict fails here first.
+    code, out = run([py, "-I", os.path.join(HERE, "..", "upstream", "check.py")], {**env, "AMEP_DIR": amep})
+    for line in out.strip().splitlines():
+        if line.startswith("FAIL"):
+            print("      " + line)
+    check(code == 0, "upstream/check.py: APE's published AMEP examples still reproduce (" + (out.strip().splitlines() or ["(no output)"])[-1] + ")")
 
     print(f"\n{'all checks passed' if not failures else str(len(failures)) + ' check(s) failed'}")
     return 1 if failures else 0

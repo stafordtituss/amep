@@ -207,7 +207,7 @@ What the reference verifier returns for every vector cited above, regenerated wi
 | E015.4 | `effect-closure--lacks-an-effect-the-executor-s-receipt-records` | core | unresolved | I7 | effect_closure |
 | E015.4 | `revocation-log--inclusion-proof-that-does-not-verify` | core | unresolved | I7 | revocation_inclusion |
 | C007.3 | `risk-budget-exceeded-without-approval` | core | violated | I2 | agent |
-| C009.1 | `revoked-mid-action--after-the-propagation-window` | core | violated | I6 | agent |
+| C009.1 | `revoked-mid-action--after-the-propagation-window` | core | violated | I6 | server |
 | C009.1 | `revoked-mid-action--inside-the-declared-propagation-window` | core | preserved | - |  |
 | C009.1 | `refused-call-under-a-revoked-delegation--the-tool-s-operator-confirms-nothing-executed` | core | violated | I6 | agent |
 | B008.3 | `unsigned-intent` | core | unresolved | I7 | signature |

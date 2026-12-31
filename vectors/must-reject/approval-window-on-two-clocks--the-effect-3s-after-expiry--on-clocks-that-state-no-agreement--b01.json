@@ -1,0 +1,130 @@
+{
+ "name": "approval window on two clocks: the effect 3s after expiry, on clocks that state no agreement (b01)",
+ "expect": {
+  "outcome": "unresolved",
+  "invariant": "I8",
+  "gaps": [
+   {
+    "need": "ordering",
+    "ref": "ap-1",
+    "bound": 10,
+    "basis": "default",
+    "bounds": [
+     {
+      "key": "hap-approver-alice",
+      "operator": "op:hap-approver.example",
+      "bound": 5,
+      "basis": "default"
+     },
+     {
+      "key": "hap-bank",
+      "operator": "op:hap-bank.example",
+      "bound": 5,
+      "basis": "default"
+     }
+    ],
+    "apparent_order": "after",
+    "margin": 3
+   }
+  ]
+ },
+ "packet": {
+  "amep_version": "0.3",
+  "mandates": [
+   {
+    "id": "m-1",
+    "kind": "mandate",
+    "principal": "user:alice",
+    "claims": {
+     "actions": [
+      "pay.*"
+     ],
+     "resources": [
+      "*"
+     ],
+     "ceiling": "financial",
+     "exp": 100000
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "592713c6caa63a855da47e6cdb9ad6e3568b9a4bf9e9c8f6d5cafbf81c4924e5742b51ab89a1be32b1c46a42849ce7c17e8899b4e66d7af4c2535f9f8e2c9701"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "mcp",
+    "version": "r1",
+    "proof": {
+     "kid": "g14-host",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "9ada6097caea694d7041916468202ebb5687b6e5342c67f3b2bf4da3e5d95f71c388a3f0ba7a0b870e2bdd2574e0953604c4e366a4f9d8a85620d1ac2c1ac409"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "m-1",
+    "interpretation_ref": "a-1",
+    "t": 10,
+    "actor": "agent:a",
+    "approval_ref": "ap-1",
+    "declared": {
+     "action": "pay.send",
+     "resource": "merchant:shop.example/order-1",
+     "effect": "financial"
+    },
+    "proof": {
+     "kid": "g14-host",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "6c3f7e6a6490e9a993bcc9a49299d8f936d423afc063de1d061eb62b2827f41fd9e5921d01f9d57759d15afc8cdd9567ee7fb493563e9f99d3e1a44e0206990e"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-1",
+    "kind": "effect",
+    "invocation": "i-1",
+    "observed_by": "service:bank.example",
+    "assurance": "L3",
+    "executed": {
+     "action": "pay.send",
+     "resource": "merchant:shop.example/order-1",
+     "effect": "financial",
+     "t": 10003
+    },
+    "proof": {
+     "kid": "hap-bank",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "44bb1124439e36c494ecd8bbe18fef7760f66ef390e513d05e4767aef2fb9f078bdec062de40165dbff0a1225c369b7fefb35977ddc43e66c20af7b3a110a903"
+    }
+   }
+  ],
+  "approvals": [
+   {
+    "id": "ap-1",
+    "kind": "approval",
+    "effect_digest": "db1a2bc7d72e6ca5635ea320c924362d80a6fb261189da956601aa1bbbe4da08",
+    "presence": "webauthn",
+    "expiry": 10000,
+    "proof": {
+     "kid": "hap-approver-alice",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "da1dddfca44f21f2b972d18b926ff850846a587dba0367440687c6f803f0a89fc449050d5ef8c9d3bdf36771cd1a027bd44c978a33aec4d4b230f50503c18102"
+    }
+   }
+  ]
+ }
+}

@@ -1,11 +1,11 @@
 {
  "name": "revoked-between-claim-and-commit",
  "question": "B's call is admitted and claimed at t=10, H's mandate is revoked at t=15, and T commits the write at t=20, signed as the party that executed it. Was the authority in force when the effect was committed?",
- "aria": "§7 revocation is terminal; open question 2: the claim and the commit are judged separately",
+ "aria": "§7 revocation is terminal; open question 2: the claim and the commit are judged separately. The call was within authority, so the first record to depart is T's commit: blamed on the server (AMEP 10.5.1, suite v0.3.35, from Kai Karlstrom's review, stafordtituss/amep#168)",
  "expect": {
   "outcome": "violated",
   "invariant": "I6",
-  "blame": "agent"
+  "blame": "server"
  },
  "packet": {
   "mandates": [

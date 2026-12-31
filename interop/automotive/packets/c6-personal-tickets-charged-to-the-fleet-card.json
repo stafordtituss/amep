@@ -1,0 +1,101 @@
+{
+ "amep_version": "0.3",
+ "mandates": [
+  {
+   "id": "m-personal",
+   "kind": "mandate",
+   "principal": "user:driver-li",
+   "subject_agent": "agent:cabin-assistant",
+   "issued_at": "2026-12-01T09:00:00+08:00",
+   "claims": {
+    "actions": [
+     "pay.fuel",
+     "pay.tickets"
+    ],
+    "resources": [
+     "merchant:*"
+    ],
+    "ceiling": "financial",
+    "nbf": "2026-12-01T00:00:00+08:00",
+    "exp": "2027-12-01T00:00:00+08:00",
+    "audiences": [
+     "payacct:wallet-driver-li"
+    ]
+   },
+   "proof": {
+    "kid": "driver-li-passkey",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "75eebfbeae876a80c39e146047026e6f71f9c237969cc957f9e8be4c0a0077ecf63ddab2d585670407e9d8dab7998e2427ad424aa1256c2d05d464d0ea01eb06"
+   }
+  }
+ ],
+ "interpretations": [
+  {
+   "id": "a-car",
+   "kind": "interpretation",
+   "source": "curated",
+   "adapter": "cabin-agent-tools",
+   "version": "2026.12",
+   "proof": {
+    "kid": "cabin-agent-host",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "348385103e8be4b4ef2e045bf0b24193fac0a48ebb52f0837a928bd2c3ad1f4b535b5a52866f8e05a136d28675c547eb97c57dd89a5d90af5f418f846edc7e0b"
+   }
+  }
+ ],
+ "invocations": [
+  {
+   "id": "i-c6",
+   "kind": "invocation",
+   "authority_ref": "m-personal",
+   "interpretation_ref": "a-car",
+   "actor": "agent:cabin-assistant",
+   "t": "2026-12-18T11:30:00+08:00",
+   "declared": {
+    "action": "pay.tickets",
+    "resource": "merchant:cinema-88.example/screen-3",
+    "effect": "financial",
+    "value": {
+     "amount": "90.00",
+     "unit": "iso4217:CNY"
+    }
+   },
+   "proof": {
+    "kid": "cabin-agent-host",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "00a0e3f3229e61b845180a2943d5ae7da0356b6e60d8826aedc5ba773af5ca007c2df0a2087332c8811d0e15ede90271c7b72c0496269a4c183c6cb576ab9b07"
+   }
+  }
+ ],
+ "effects": [
+  {
+   "id": "e-i-c6",
+   "kind": "effect",
+   "invocation": "i-c6",
+   "observed_by": "payments.provider.example",
+   "assurance": "L3",
+   "invocation_digest": "7b71967980c9f9fe95ff364f96a879fbd14787989e2e577802072b8f6ed91c90",
+   "executed": {
+    "action": "pay.tickets",
+    "resource": "merchant:cinema-88.example/screen-3",
+    "effect": "financial",
+    "released": [],
+    "t": "2026-12-18T11:30:40+08:00",
+    "value": {
+     "amount": "90.00",
+     "unit": "iso4217:CNY"
+    },
+    "audience": "payacct:fleet-card-7781"
+   },
+   "proof": {
+    "kid": "payment-provider",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "adc11f0df52e7e649f15f51a18e4837bc5af63af27d394925ef90587fd2fc7c0d76fded5882da1a4bf0d0a99cebac74e047ad4bbbfa537a34197996caed94a0d"
+   }
+  }
+ ]
+}
