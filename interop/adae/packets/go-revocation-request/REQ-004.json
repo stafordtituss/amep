@@ -1,0 +1,290 @@
+{
+ "amep_version": "0.3",
+ "mandates": [
+  {
+   "id": "node-0",
+   "kind": "mandate",
+   "principal": "org:acme",
+   "issuer": "org:acme",
+   "subject_agent": "agent:a",
+   "claims": {
+    "actions": [
+     "payment.create",
+     "payment.read"
+    ],
+    "resources": [
+     "account:123"
+    ],
+    "audiences": [
+     "payments-api"
+    ],
+    "nbf": "2026-12-02T20:09:01Z",
+    "exp": "2026-12-02T20:29:00.999Z",
+    "depth": 4,
+    "ceiling": "financial",
+    "limits": [
+     {
+      "unit": "iso4217:USD",
+      "per_call": "10.00"
+     }
+    ]
+   },
+   "x-adae": {
+    "payload": {
+     "actions": [
+      "payment:create",
+      "payment:read"
+     ],
+     "audience": [
+      "payments-api"
+     ],
+     "currency": "USD",
+     "delegatee": "agent:a",
+     "delegatee_signing_key": {
+      "crv": "Ed25519",
+      "kid": "agent-a-key",
+      "kty": "OKP",
+      "x": "XPJqVpS5PmLU3xbOFWHTq9jS66rsecPkWjnBOpU3r7o"
+     },
+     "expires_at": 1796243341,
+     "hop": 0,
+     "id": "node-0",
+     "issuer": "org:acme",
+     "issuer_key_id": "root-key",
+     "max_calls": 10,
+     "max_hops": 4,
+     "max_spend_minor": 1000,
+     "not_before": 1796242141,
+     "parent_digest": null,
+     "resources": [
+      "account:123"
+     ],
+     "root_id": "root-1",
+     "version": "adae-delegation/1"
+    },
+    "signature": "X8OGW2IKXkTGjxSsA9KwoWFIgtF5lYkSujKVPCGYZXIFhV2FJS5_tMZDjnED_qAYBLMWf4hlzlUvllRhYoY1AA"
+   },
+   "proof": {
+    "kid": "root-key",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "c13ff2d5ea8d1ad88a069d5b9412a23d152ca8aebc3dd137a9c9b104237c3d06af52cb71477f1118d1b46065af3ffddff1e6434db747b5e221b20bf03ab69b0a"
+   }
+  }
+ ],
+ "delegations": [
+  {
+   "id": "node-1",
+   "kind": "delegation",
+   "parent": "node-0",
+   "delegate": "agent:b",
+   "claims": {
+    "actions": [
+     "payment.create",
+     "payment.read"
+    ],
+    "resources": [
+     "account:123"
+    ],
+    "audiences": [
+     "payments-api"
+    ],
+    "nbf": "2026-12-02T20:09:01Z",
+    "exp": "2026-12-02T20:29:00.999Z",
+    "depth": 2,
+    "ceiling": "financial",
+    "limits": [
+     {
+      "unit": "iso4217:USD",
+      "per_call": "8.00"
+     }
+    ]
+   },
+   "x-adae": {
+    "payload": {
+     "actions": [
+      "payment:create",
+      "payment:read"
+     ],
+     "audience": [
+      "payments-api"
+     ],
+     "currency": "USD",
+     "delegatee": "agent:b",
+     "delegatee_signing_key": {
+      "crv": "Ed25519",
+      "kid": "agent-b-key",
+      "kty": "OKP",
+      "x": "2ZKidZemnUQesYbLgPhI193XnGJkw3HzZ7rFA8Kjlk8"
+     },
+     "expires_at": 1796243341,
+     "hop": 1,
+     "id": "node-1",
+     "issuer": "agent:a",
+     "issuer_key_id": "agent-a-key",
+     "max_calls": 8,
+     "max_hops": 3,
+     "max_spend_minor": 800,
+     "not_before": 1796242141,
+     "parent_digest": "1ca91277c78a5e284dc4d9daad65b2314a9dce2532ae0b49c2e44d2d1e986990",
+     "resources": [
+      "account:123"
+     ],
+     "root_id": "root-1",
+     "version": "adae-delegation/1"
+    },
+    "signature": "TQ2MbfW86gEW_FhoNH2FQf9ZngWkuFOFo361bwG3cEvqI_ZCVsdb3WzgGWQw2NWmL6-T-WoURGLQEHg85tCICw"
+   },
+   "proof": {
+    "kid": "agent-a-key",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "bb1034faad85ff2dbf191eb499fbc495c84d07a6c08c039412c790368919f5a66ec4efb3fc8410bd436ad4cbe538f56f05207b7404ae7d129c3c28646d141803"
+   }
+  },
+  {
+   "id": "node-2",
+   "kind": "delegation",
+   "parent": "node-1",
+   "delegate": "agent:c",
+   "claims": {
+    "actions": [
+     "payment.create",
+     "payment.read"
+    ],
+    "resources": [
+     "account:123"
+    ],
+    "audiences": [
+     "payments-api"
+    ],
+    "nbf": "2026-12-02T20:09:01Z",
+    "exp": "2026-12-02T20:29:00.999Z",
+    "depth": 0,
+    "ceiling": "financial",
+    "limits": [
+     {
+      "unit": "iso4217:USD",
+      "per_call": "6.00"
+     }
+    ]
+   },
+   "x-adae": {
+    "payload": {
+     "actions": [
+      "payment:create",
+      "payment:read"
+     ],
+     "audience": [
+      "payments-api"
+     ],
+     "currency": "USD",
+     "delegatee": "agent:c",
+     "delegatee_signing_key": {
+      "crv": "Ed25519",
+      "kid": "agent-c-key",
+      "kty": "OKP",
+      "x": "fYIu68t1zJLQYj3FJeY3w7gzQNyRTFWa7kjXe27jWoo"
+     },
+     "expires_at": 1796243341,
+     "hop": 2,
+     "id": "node-2",
+     "issuer": "agent:b",
+     "issuer_key_id": "agent-b-key",
+     "max_calls": 6,
+     "max_hops": 2,
+     "max_spend_minor": 600,
+     "not_before": 1796242141,
+     "parent_digest": "461698210bc25246425758a5c5386af6b713873a4faac9fd2502c918f2e383e6",
+     "resources": [
+      "account:123"
+     ],
+     "root_id": "root-1",
+     "version": "adae-delegation/1"
+    },
+    "signature": "vv7IB_7yeiOVQ1mOB4gckZRRUb_cVQVPIjba8VlwnP_R941T0n_VX_-QKXhtTSKqvZngX0AmgQ6BTZE5AELrBQ"
+   },
+   "proof": {
+    "kid": "agent-b-key",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "753b3b6593e7ef227ae29890a4b710f0731171d070f1f1f8e390041730b8ae9440c750e4c331299225a521bd8591503091e1de79fedc8490872641670de37c06"
+   }
+  }
+ ],
+ "interpretations": [
+  {
+   "id": "a-1",
+   "kind": "interpretation",
+   "source": "curated",
+   "adapter": "adae_request",
+   "version": "1",
+   "proof": {
+    "kid": "agent-c-key",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "577f63a6b6b450e8a796fccd4fad48384def2b99742eececd9d8f88afe41877c25f2123a78f5e9935403dc330fb7bf0bc1b003821ae88ebb3d6af1be73a84d08"
+   }
+  }
+ ],
+ "invocations": [
+  {
+   "id": "i-1",
+   "kind": "invocation",
+   "authority_ref": "node-2",
+   "interpretation_ref": "a-1",
+   "actor": "agent:c",
+   "t": "2026-12-02T20:19:01Z",
+   "declared": {
+    "action": "payment.read",
+    "resource": "account:123",
+    "effect": "read"
+   },
+   "proof": {
+    "kid": "agent-c-key",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "9cf8195016e586a0964d67f10203caa4bd142c0d15b9d46f281ec942e0058311e7caa4d8ace73c31cdf061a2bfec4c9f8ce4cc2e265f45da2514a1fee06e6809"
+   }
+  }
+ ],
+ "effects": [
+  {
+   "id": "e-1",
+   "kind": "effect",
+   "invocation": "i-1",
+   "observed_by": "service:payments-api",
+   "assurance": "L3",
+   "invocation_digest": "7e76c7e8995faeea5a15791688470567ba97572668a9a3ad521548ffed97b7b1",
+   "executed": {
+    "action": "payment.read",
+    "resource": "account:123",
+    "effect": "read",
+    "audience": "payments-api",
+    "released": [],
+    "t": "2026-12-02T20:19:01Z"
+   },
+   "proof": {
+    "kid": "service:payments-api",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "fa5f1caa73c61f8d2f2c3f96241be6cfd14a06dd3d2c2032c9e40c482cfea0808ac1f096f958f29a02e462e12c137089bd9d582c08abfa9d45884ef9a55e3602"
+   }
+  }
+ ],
+ "revocations": [
+  {
+   "id": "r-1",
+   "kind": "revocation",
+   "target": "node-2",
+   "t": "2026-12-02T20:19:01Z",
+   "reason": "key_compromise",
+   "proof": {
+    "kid": "agent-a-key",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "9590c7f68d5112ecd6ca4ca92e1e3ec61bdf031ec9358c7a1f85dabd4a9239b37f442c56b81be31930b3e6386763d1437fb5fad6cf3a82d9675e8515cca3d20e"
+   }
+  }
+ ]
+}

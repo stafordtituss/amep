@@ -1,0 +1,71 @@
+{
+ "issuer-key-dddd": {
+  "kid": "issuer-key-dddd",
+  "alg": "Ed25519",
+  "x": "a7f130053d5a2e7c2857beeadca90d950e13c88e0e9e37dc644dc0dd6ffbc1cf",
+  "roles": [
+   "issuer"
+  ],
+  "controller": "org:root-dddd",
+  "operator": "org:root-dddd",
+  "clock_skew": 0,
+  "revoked_at": "1970-01-01T00:00:10Z"
+ },
+ "authority": {
+  "kid": "authority",
+  "alg": "Ed25519",
+  "x": "5416763ea7217bbc7a36a3950bfa8bd812b37ec047cc8ea2021e920ed88be3e3",
+  "roles": [
+   "issuer"
+  ],
+  "controller": "authority",
+  "operator": "authority",
+  "clock_skew": 0
+ },
+ "holder-key-aaaa": {
+  "kid": "holder-key-aaaa",
+  "alg": "Ed25519",
+  "x": "f77bc9b4e8ae231b24fe792a41e138e9692161a2083ec5f1590fc370775be57d",
+  "roles": [
+   "issuer",
+   "host"
+  ],
+  "controller": "agent:holder-aaaa",
+  "operator": "agent:holder-aaaa",
+  "clock_skew": 0
+ },
+ "root-key-cccc": {
+  "kid": "root-key-cccc",
+  "alg": "Ed25519",
+  "x": "79f0f6da1db5d183e3cd7cfe2c8e7877de5068277ab63584f074c5f4466775d6",
+  "roles": [
+   "issuer"
+  ],
+  "controller": "org:root-cccc",
+  "operator": "org:root-cccc",
+  "clock_skew": 0
+ },
+ "holder-key-bbbb": {
+  "kid": "holder-key-bbbb",
+  "alg": "Ed25519",
+  "x": "aba4e9568c48a14b8dbac0f6e1647543d870a23cee7dd8e499585f8288bb159a",
+  "roles": [
+   "issuer",
+   "host"
+  ],
+  "controller": "agent:holder-bbbb",
+  "operator": "agent:holder-bbbb",
+  "clock_skew": 0
+ },
+ "service:payments-api": {
+  "kid": "service:payments-api",
+  "alg": "Ed25519",
+  "x": "895768867ea37f9ce7d4bdced574b6dbf669c8d97d5f5ae3e84b64b5a7887306",
+  "roles": [
+   "observer"
+  ],
+  "controller": "service:payments-api",
+  "operator": "service:payments-api",
+  "clock_skew": 0
+ }
+}

@@ -1,0 +1,60 @@
+{
+ "root-key": {
+  "kid": "root-key",
+  "roles": [
+   "issuer"
+  ],
+  "controller": "org:acme",
+  "operator": "org:acme",
+  "clock_skew": 0,
+  "alg": "Ed25519",
+  "x": "c095706ca37cf57453c08d3d7b6cf6883520ad31d2c42b0616611ff36ecfddea"
+ },
+ "agent-a-key": {
+  "kid": "agent-a-key",
+  "roles": [
+   "issuer",
+   "host"
+  ],
+  "controller": "agent:a",
+  "operator": "agent:a",
+  "clock_skew": 0,
+  "alg": "Ed25519",
+  "x": "a5de0ed510d2e2eef58d8fad15ec3001bb9a47a83126efc643cfee787c7755b4"
+ },
+ "agent-b-key": {
+  "kid": "agent-b-key",
+  "roles": [
+   "issuer",
+   "host"
+  ],
+  "controller": "agent:b",
+  "operator": "agent:b",
+  "clock_skew": 0,
+  "alg": "Ed25519",
+  "x": "66aca4fd5af49f9b7b8eb65c6d55f9e66c5b8dcf7db2a84c41e9f176bfa7ec8c"
+ },
+ "agent-c-key": {
+  "kid": "agent-c-key",
+  "roles": [
+   "issuer",
+   "host"
+  ],
+  "controller": "agent:c",
+  "operator": "agent:c",
+  "clock_skew": 0,
+  "alg": "Ed25519",
+  "x": "024cb7a079f2680c60c91cf8b37ad97cbb3961357ff57116e8c94fba95364cad"
+ },
+ "service:payments-api": {
+  "kid": "service:payments-api",
+  "alg": "Ed25519",
+  "x": "216af8b917525afaa0e8da798b6dbfe6e297b11f420a7d4b5fb955fc2aedf55b",
+  "roles": [
+   "observer"
+  ],
+  "controller": "service:payments-api",
+  "operator": "service:payments-api",
+  "clock_skew": 0
+ }
+}

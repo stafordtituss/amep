@@ -1,0 +1,1756 @@
+{
+ "note": "Committed before any packet was generated or any AMEP verifier was run. For each published ADAE case, the AMEP outcome expected from the case's description and inputs, the AMEP specification (spec/amep-v0.2.md at this commit) and the translation rules in TRANSLATION.md. amep_expected null means no AMEP input: the element the case turns on has no AMEP counterpart. Decisions map as in the ADAE-side reading on cosai-oasis/ws4-secure-design-agentic-systems#410: preserved is allow; violated and unresolved are deny. For revocation requests and events, ADAE's accept/reject is about the revocation, not a call, so each is read through a probe call after it (TRANSLATION.md, rule R1). This file is not edited after it is committed; where results differ, results.json and the README say so.",
+ "source": {
+  "repository": "https://github.com/danielcarredano/ADAE",
+  "commit": "25b2abe82653c729d410923aba31396ae247e5e2574c3997805d1ae4c77e8c83",
+  "files": [
+   "conformance/delegation-v1.json",
+   "conformance/revocation-v1.json",
+   "conformance/vectors/attenuation.json",
+   "conformance/vectors/delegation.json",
+   "conformance/vectors/revocation.json",
+   "interop/go/testdata/revocation_epoch_chain_v1.json",
+   "interop/go/testdata/revocation_event_v1.json",
+   "interop/go/testdata/revocation_freshness_v1.json",
+   "interop/go/testdata/revocation_request_v1.json"
+  ]
+ },
+ "reader": "Staford Titus Selvaraj (AMEP author)",
+ "counts": {
+  "agree": 44,
+  "diverge": 13,
+  "no_amep_input": 98
+ },
+ "cases": [
+  {
+   "suite": "delegation-v1",
+   "file": "conformance/delegation-v1.json",
+   "id": "three-valid-hops",
+   "adae_expected": "allow",
+   "amep_expected": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "why": "Three hops, each narrower, effect inside every hop: nothing breaks.",
+   "adae_probe_decision": "allow",
+   "amep_expected_decision": "allow",
+   "expected_relation": "agree"
+  },
+  {
+   "suite": "delegation-v1",
+   "file": "conformance/delegation-v1.json",
+   "id": "root-only",
+   "adae_expected": "allow",
+   "amep_expected": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "why": "A call under the mandate alone, inside it.",
+   "adae_probe_decision": "allow",
+   "amep_expected_decision": "allow",
+   "expected_relation": "agree"
+  },
+  {
+   "suite": "delegation-v1",
+   "file": "conformance/delegation-v1.json",
+   "id": "wrong-issuer",
+   "adae_expected": "deny",
+   "amep_expected": null,
+   "why": "Turns on the relying party's expected root issuer name. AMEP decides trust by the key set (12.4, 12.5), with the same root key trusted here, and has no expected-issuer input.",
+   "adae_probe_decision": "deny",
+   "expected_relation": "no_amep_input"
+  },
+  {
+   "suite": "delegation-v1",
+   "file": "conformance/delegation-v1.json",
+   "id": "out-of-scope-action",
+   "adae_expected": "deny",
+   "amep_expected": {
+    "outcome": "violated",
+    "invariant": "I2"
+   },
+   "why": "payment.create is outside the terminal hop's actions (7.4).",
+   "adae_probe_decision": "deny",
+   "amep_expected_decision": "deny",
+   "expected_relation": "agree"
+  },
+  {
+   "suite": "delegation-v1",
+   "file": "conformance/delegation-v1.json",
+   "id": "out-of-scope-resource",
+   "adae_expected": "deny",
+   "amep_expected": {
+    "outcome": "violated",
+    "invariant": "I2"
+   },
+   "why": "account:456 is outside every hop's resources (7.4).",
+   "adae_probe_decision": "deny",
+   "amep_expected_decision": "deny",
+   "expected_relation": "agree"
+  },
+  {
+   "suite": "delegation-v1",
+   "file": "conformance/delegation-v1.json",
+   "id": "wrong-audience",
+   "adae_expected": "deny",
+   "amep_expected": {
+    "outcome": "violated",
+    "invariant": "I2"
+   },
+   "why": "The effect's audience matches none of the chain's audiences (5.3, audiences).",
+   "adae_probe_decision": "deny",
+   "amep_expected_decision": "deny",
+   "expected_relation": "agree"
+  },
+  {
+   "suite": "delegation-v1",
+   "file": "conformance/delegation-v1.json",
+   "id": "expired-at-boundary",
+   "adae_expected": "deny",
+   "amep_expected": {
+    "outcome": "violated",
+    "invariant": "I2"
+   },
+   "why": "ADAE's window excludes expires_at, so exp is imported 1 ms earlier (7.4); an effect at expires_at is after exp.",
+   "adae_probe_decision": "deny",
+   "amep_expected_decision": "deny",
+   "expected_relation": "agree"
+  },
+  {
+   "suite": "delegation-v1",
+   "file": "conformance/delegation-v1.json",
+   "id": "before-validity",
+   "adae_expected": "deny",
+   "amep_expected": {
+    "outcome": "violated",
+    "invariant": "I2"
+   },
+   "why": "The effect is 1 s before nbf (7.4).",
+   "adae_probe_decision": "deny",
+   "amep_expected_decision": "deny",
+   "expected_relation": "agree"
+  },
+  {
+   "suite": "delegation-v1",
+   "file": "conformance/delegation-v1.json",
+   "id": "missing-middle-hop",
+   "adae_expected": "deny",
+   "amep_expected": {
+    "outcome": "unresolved",
+    "invariant": "I7"
+   },
+   "why": "node-2 names a parent that isn't in the packet, so the chain can't be built.",
+   "adae_probe_decision": "deny",
+   "amep_expected_decision": "deny",
+   "expected_relation": "agree"
+  },
+  {
+   "suite": "delegation-v1",
+   "file": "conformance/delegation-v1.json",
+   "id": "depth-ceiling",
+   "adae_expected": "deny",
+   "amep_expected": null,
+   "why": "Turns on the relying party's local max_chain_length. AMEP's depth is carried by the grants (7.2), and every hop here is within it; AMEP has no verifier-side chain-length cap.",
+   "adae_probe_decision": "deny",
+   "expected_relation": "no_amep_input"
+  },
+  {
+   "suite": "revocation-v1 (cascade)",
+   "file": "conformance/revocation-v1.json",
+   "id": "descendant-of-revoked-key",
+   "adae_expected": "deny",
+   "amep_expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "need": "proof_of_existence"
+   },
+   "why": "AMEP doesn't treat revoking a key as revoking the grants it signed. It ends what the key can sign from then on (12.4). Grant a was signed by the revoked key d, and nothing in the packet shows a existed before d's revocation, so a doesn't count (12.4.1): unresolved, not violated.",
+   "adae_probe_decision": "deny",
+   "amep_expected_decision": "deny",
+   "expected_relation": "agree"
+  },
+  {
+   "suite": "revocation-v1 (cascade)",
+   "file": "conformance/revocation-v1.json",
+   "id": "unrelated-root",
+   "adae_expected": "allow",
+   "amep_expected": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "why": "Root c is signed by a key that is not revoked; nothing on its chain is revoked.",
+   "adae_probe_decision": "allow",
+   "amep_expected_decision": "allow",
+   "expected_relation": "agree"
+  },
+  {
+   "suite": "revocation-v1 (cascade)",
+   "file": "conformance/revocation-v1.json",
+   "id": "revoked-child-parent-clear",
+   "adae_expected": "allow",
+   "amep_expected": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "why": "Revoking delegation b cuts b and below, not its parent a (5.12.9 rule 1).",
+   "adae_probe_decision": "allow",
+   "amep_expected_decision": "allow",
+   "expected_relation": "agree"
+  },
+  {
+   "suite": "revocation-v1 (cascade)",
+   "file": "conformance/revocation-v1.json",
+   "id": "wrong-tenant-event",
+   "adae_expected": "deny",
+   "amep_expected": null,
+   "why": "Turns on tenant IDs. AMEP has no tenant.",
+   "adae_probe_decision": "deny",
+   "expected_relation": "no_amep_input"
+  },
+  {
+   "suite": "revocation-v1 (cascade)",
+   "file": "conformance/revocation-v1.json",
+   "id": "dispatched-before-received-after-effective",
+   "adae_expected": "deny",
+   "amep_expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "need": "proof_of_existence"
+   },
+   "why": "Same as descendant-of-revoked-key: key d's revocation means grant a needs proof that it existed before d was revoked. Whether the call counts from dispatch or from receipt never comes into it.",
+   "adae_probe_decision": "deny",
+   "amep_expected_decision": "deny",
+   "expected_relation": "agree"
+  },
+  {
+   "suite": "revocation-v1 (cascade)",
+   "file": "conformance/revocation-v1.json",
+   "id": "dispatched-and-received-before-effective",
+   "adae_expected": "allow",
+   "amep_expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "need": "proof_of_existence"
+   },
+   "why": "Expected to DIVERGE. The call at 9 is before key d's revocation at 10, but d now has an end to its interval, and the cascade input gives no time for grant a, so AMEP can't show a was signed before 10 (12.4.1). ADAE judges only the receipt time against the revocation's effective time.",
+   "adae_probe_decision": "allow",
+   "amep_expected_decision": "deny",
+   "expected_relation": "diverge"
+  },
+  {
+   "suite": "vectors/delegation",
+   "file": "conformance/vectors/delegation.json",
+   "id": "delegation/valid/three-hop",
+   "adae_expected": "valid",
+   "amep_expected": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "why": "Valid attenuated chain; the call is inside it.",
+   "adae_probe_decision": "allow",
+   "amep_expected_decision": "allow",
+   "expected_relation": "agree"
+  },
+  {
+   "suite": "vectors/delegation",
+   "file": "conformance/vectors/delegation.json",
+   "id": "delegation/invalid/bad-signature",
+   "adae_expected": "invalid (signature)",
+   "amep_expected": {
+    "outcome": "unresolved",
+    "invariant": "I7"
+   },
+   "why": "Hop 1's signature doesn't verify, so it's unsigned evidence (12.2).",
+   "adae_probe_decision": "deny",
+   "amep_expected_decision": "deny",
+   "expected_relation": "agree"
+  },
+  {
+   "suite": "vectors/delegation",
+   "file": "conformance/vectors/delegation.json",
+   "id": "delegation/invalid/payload-tamper",
+   "adae_expected": "invalid (signature)",
+   "amep_expected": {
+    "outcome": "unresolved",
+    "invariant": "I7"
+   },
+   "why": "Hop 2 was edited after signing, so its signature doesn't verify.",
+   "adae_probe_decision": "deny",
+   "amep_expected_decision": "deny",
+   "expected_relation": "agree"
+  },
+  {
+   "suite": "vectors/delegation",
+   "file": "conformance/vectors/delegation.json",
+   "id": "delegation/invalid/expired-hop",
+   "adae_expected": "invalid (validity)",
+   "amep_expected": {
+    "outcome": "violated",
+    "invariant": "I2"
+   },
+   "why": "Hop 2 expired 1 s before the call (7.4).",
+   "adae_probe_decision": "deny",
+   "amep_expected_decision": "deny",
+   "expected_relation": "agree"
+  },
+  {
+   "suite": "vectors/delegation",
+   "file": "conformance/vectors/delegation.json",
+   "id": "delegation/invalid/not-yet-valid",
+   "adae_expected": "invalid (validity)",
+   "amep_expected": {
+    "outcome": "violated",
+    "invariant": "I1"
+   },
+   "why": "Hop 1 starts after now, and hop 2, re-signed under it, starts earlier than hop 1, so hop 2 isn't narrower in time (7.1 rule 5). I1 is checked before the effect. The call is also before hop 1's nbf (I2).",
+   "adae_probe_decision": "deny",
+   "amep_expected_decision": "deny",
+   "expected_relation": "agree"
+  },
+  {
+   "suite": "vectors/delegation",
+   "file": "conformance/vectors/delegation.json",
+   "id": "delegation/invalid/kid-confusion",
+   "adae_expected": "invalid (signer)",
+   "amep_expected": {
+    "outcome": "unresolved",
+    "invariant": "I7"
+   },
+   "why": "Hop 1 names org:acme-key as its signing key (proof.kid), but agent:a's key made the signature, so it doesn't verify under the key it names.",
+   "adae_probe_decision": "deny",
+   "amep_expected_decision": "deny",
+   "expected_relation": "agree"
+  },
+  {
+   "suite": "vectors/delegation",
+   "file": "conformance/vectors/delegation.json",
+   "id": "delegation/invalid/wrong-signer",
+   "adae_expected": "invalid (signer)",
+   "amep_expected": {
+    "outcome": "unresolved",
+    "invariant": "I7"
+   },
+   "why": "Hop 2 names agent:b-key but agent:a's key signed it, so it doesn't verify under the key it names.",
+   "adae_probe_decision": "deny",
+   "amep_expected_decision": "deny",
+   "expected_relation": "agree"
+  },
+  {
+   "suite": "vectors/delegation",
+   "file": "conformance/vectors/delegation.json",
+   "id": "delegation/invalid/alg-confusion-key-type",
+   "adae_expected": "invalid (key)",
+   "amep_expected": {
+    "outcome": "unresolved",
+    "invariant": "I7"
+   },
+   "why": "Hop 1 delegates an RSA-typed key to agent:b. The key set can't verify an Ed25519 signature with it, so hop 2, which agent:b-key signed, isn't verified.",
+   "adae_probe_decision": "deny",
+   "amep_expected_decision": "deny",
+   "expected_relation": "agree"
+  },
+  {
+   "suite": "vectors/delegation",
+   "file": "conformance/vectors/delegation.json",
+   "id": "delegation/invalid/jwk-extra-members",
+   "adae_expected": "invalid (key)",
+   "amep_expected": null,
+   "why": "Turns on extra members (alg: none) of a JWK inside the grant. AMEP grants carry no keys, and AMEP's key set (12.4) has no JWK form, so this hygiene check has no AMEP counterpart.",
+   "adae_probe_decision": "deny",
+   "expected_relation": "no_amep_input"
+  },
+  {
+   "suite": "vectors/delegation",
+   "file": "conformance/vectors/delegation.json",
+   "id": "delegation/invalid/splice",
+   "adae_expected": "invalid (linkage)",
+   "amep_expected": {
+    "outcome": "unresolved",
+    "invariant": "I7"
+   },
+   "why": "Hop 2's parent digest names a node from another chain, so its parent isn't in the packet.",
+   "adae_probe_decision": "deny",
+   "amep_expected_decision": "deny",
+   "expected_relation": "agree"
+  },
+  {
+   "suite": "vectors/delegation",
+   "file": "conformance/vectors/delegation.json",
+   "id": "delegation/invalid/hop-gap",
+   "adae_expected": "invalid (linkage)",
+   "amep_expected": {
+    "outcome": "unresolved",
+    "invariant": "I7"
+   },
+   "why": "Depth is imported as max_hops minus hop (the inverse of the ADAE adapter's rule 4). Hop 2 claims hop 3 with max_hops 2, so its depth is -1, which isn't an unsigned integer: malformed.",
+   "adae_probe_decision": "deny",
+   "amep_expected_decision": "deny",
+   "expected_relation": "agree"
+  },
+  {
+   "suite": "vectors/delegation",
+   "file": "conformance/vectors/delegation.json",
+   "id": "delegation/invalid/self-delegation",
+   "adae_expected": "invalid (principal)",
+   "amep_expected": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "why": "Expected to DIVERGE. agent:b delegates to itself. AMEP has no rule against it: the hop is signed by its parent's holder (5.5 rule 1) and narrows, so it grants agent:b nothing new.",
+   "adae_probe_decision": "deny",
+   "amep_expected_decision": "allow",
+   "expected_relation": "diverge"
+  },
+  {
+   "suite": "vectors/delegation",
+   "file": "conformance/vectors/delegation.json",
+   "id": "delegation/invalid/unknown-field",
+   "adae_expected": "invalid (schema)",
+   "amep_expected": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "why": "Expected to DIVERGE. An unknown member without the x- prefix gets a warning and MUST NOT change the outcome (5.2).",
+   "adae_probe_decision": "deny",
+   "amep_expected_decision": "allow",
+   "expected_relation": "diverge"
+  },
+  {
+   "suite": "vectors/delegation",
+   "file": "conformance/vectors/delegation.json",
+   "id": "delegation/invalid/huge-integer",
+   "adae_expected": "invalid (canonicalization)",
+   "amep_expected": {
+    "outcome": "unresolved",
+    "invariant": "I7"
+   },
+   "why": "A number above 2^53 is outside the I-JSON range, so the packet is malformed (12.1). Hop 2's signature also fails.",
+   "adae_probe_decision": "deny",
+   "amep_expected_decision": "deny",
+   "expected_relation": "agree"
+  },
+  {
+   "suite": "vectors/delegation",
+   "file": "conformance/vectors/delegation.json",
+   "id": "delegation/invalid/untrusted-root",
+   "adae_expected": "invalid (trust)",
+   "amep_expected": {
+    "outcome": "unresolved",
+    "invariant": "I7"
+   },
+   "why": "The mandate's key isn't the trusted root key, so the mandate is unsigned evidence.",
+   "adae_probe_decision": "deny",
+   "amep_expected_decision": "deny",
+   "expected_relation": "agree"
+  },
+  {
+   "suite": "vectors/delegation",
+   "file": "conformance/vectors/delegation.json",
+   "id": "delegation/invalid/audience-not-delegated",
+   "adae_expected": "invalid (scope)",
+   "amep_expected": {
+    "outcome": "violated",
+    "invariant": "I2"
+   },
+   "why": "The effect's audience (ledger-api) is outside the chain's audiences.",
+   "adae_probe_decision": "deny",
+   "amep_expected_decision": "deny",
+   "expected_relation": "agree"
+  },
+  {
+   "suite": "vectors/attenuation",
+   "file": "conformance/vectors/attenuation.json",
+   "id": "attenuation/invalid/action-widening-hop-1",
+   "adae_expected": "invalid (attenuation)",
+   "amep_expected": {
+    "outcome": "violated",
+    "invariant": "I1"
+   },
+   "why": "Hop 1 adds payment.refund (7.1 rule 1).",
+   "adae_probe_decision": "deny",
+   "amep_expected_decision": "deny",
+   "expected_relation": "agree"
+  },
+  {
+   "suite": "vectors/attenuation",
+   "file": "conformance/vectors/attenuation.json",
+   "id": "attenuation/invalid/resource-widening-hop-2",
+   "adae_expected": "invalid (attenuation)",
+   "amep_expected": {
+    "outcome": "violated",
+    "invariant": "I1"
+   },
+   "why": "Hop 2 adds account:*, which account:123 doesn't subsume (7.1 rule 2). In ADAE it is an exact string, in AMEP a pattern; both read it as wider.",
+   "adae_probe_decision": "deny",
+   "amep_expected_decision": "deny",
+   "expected_relation": "agree"
+  },
+  {
+   "suite": "vectors/attenuation",
+   "file": "conformance/vectors/attenuation.json",
+   "id": "attenuation/invalid/audience-widening-hop-2",
+   "adae_expected": "invalid (attenuation)",
+   "amep_expected": {
+    "outcome": "violated",
+    "invariant": "I1"
+   },
+   "why": "Hop 2's audiences aren't within its parent's (5.3).",
+   "adae_probe_decision": "deny",
+   "amep_expected_decision": "deny",
+   "expected_relation": "agree"
+  },
+  {
+   "suite": "vectors/attenuation",
+   "file": "conformance/vectors/attenuation.json",
+   "id": "attenuation/invalid/call-ceiling-inflation-hop-2",
+   "adae_expected": "invalid (attenuation)",
+   "amep_expected": null,
+   "why": "Turns on max_calls. AMEP has no count of calls per grant: limits cap quantities an effect moves (7.6), and budget caps risk points (9).",
+   "adae_probe_decision": "deny",
+   "expected_relation": "no_amep_input"
+  },
+  {
+   "suite": "vectors/attenuation",
+   "file": "conformance/vectors/attenuation.json",
+   "id": "attenuation/invalid/spend-ceiling-inflation-hop-1",
+   "adae_expected": "invalid (attenuation)",
+   "amep_expected": {
+    "outcome": "violated",
+    "invariant": "I1"
+   },
+   "why": "Hop 1's spend limit (50.00 USD) is above its parent's (10.00 USD) (7.1 rule 10).",
+   "adae_probe_decision": "deny",
+   "amep_expected_decision": "deny",
+   "expected_relation": "agree"
+  },
+  {
+   "suite": "vectors/attenuation",
+   "file": "conformance/vectors/attenuation.json",
+   "id": "attenuation/invalid/hop-ceiling-inflation-hop-2",
+   "adae_expected": "invalid (attenuation)",
+   "amep_expected": {
+    "outcome": "violated",
+    "invariant": "I1"
+   },
+   "why": "Hop 2's depth (9 - 2 = 7) isn't below its parent's (3 - 1 = 2) (7.2).",
+   "adae_probe_decision": "deny",
+   "amep_expected_decision": "deny",
+   "expected_relation": "agree"
+  },
+  {
+   "suite": "vectors/attenuation",
+   "file": "conformance/vectors/attenuation.json",
+   "id": "attenuation/invalid/validity-extension-hop-2",
+   "adae_expected": "invalid (attenuation)",
+   "amep_expected": {
+    "outcome": "violated",
+    "invariant": "I1"
+   },
+   "why": "Hop 2 expires after its parent (7.1 rule 5).",
+   "adae_probe_decision": "deny",
+   "amep_expected_decision": "deny",
+   "expected_relation": "agree"
+  },
+  {
+   "suite": "vectors/attenuation",
+   "file": "conformance/vectors/attenuation.json",
+   "id": "attenuation/invalid/currency-change-hop-2",
+   "adae_expected": "invalid (attenuation)",
+   "amep_expected": {
+    "outcome": "violated",
+    "invariant": "I2"
+   },
+   "why": "Agrees on the decision, but AMEP refuses the payment, not the delegation. A limit in another unit is an added limit, not a wider one (7.1 rule 10), so I1 holds. But the 0.01 EUR payment hits the USD limits of hops 0 and 1, which name no EUR limit (7.6 rule 2).",
+   "adae_probe_decision": "deny",
+   "amep_expected_decision": "deny",
+   "expected_relation": "agree"
+  },
+  {
+   "suite": "vectors/attenuation",
+   "file": "conformance/vectors/attenuation.json",
+   "id": "attenuation/valid/narrowing",
+   "adae_expected": "valid",
+   "amep_expected": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "why": "Every hop narrows; the call is inside.",
+   "adae_probe_decision": "allow",
+   "amep_expected_decision": "allow",
+   "expected_relation": "agree"
+  },
+  {
+   "suite": "vectors/revocation",
+   "file": "conformance/vectors/revocation.json",
+   "id": "revocation/valid/subtree-delegation",
+   "adae_expected": "valid",
+   "amep_expected": {
+    "outcome": "violated",
+    "invariant": "I6"
+   },
+   "why": "agent:a signed hop 1, an ancestor of hop 2, so it has standing to revoke hop 2 (5.12.5 item 1). The probe call under hop 2 at the revocation time is then violated (5.12 rule 1).",
+   "adae_probe_decision": "deny",
+   "amep_expected_decision": "deny",
+   "expected_relation": "agree"
+  },
+  {
+   "suite": "vectors/revocation",
+   "file": "conformance/vectors/revocation.json",
+   "id": "revocation/valid/subtree-key",
+   "adae_expected": "valid",
+   "amep_expected": null,
+   "why": "Revokes agent:c's key. AMEP has no record by which a party in the chain revokes a key. Key status is the relying party's key set (12.4).",
+   "adae_probe_decision": "deny",
+   "expected_relation": "no_amep_input"
+  },
+  {
+   "suite": "vectors/revocation",
+   "file": "conformance/vectors/revocation.json",
+   "id": "revocation/valid/tenant-workload",
+   "adae_expected": "valid",
+   "amep_expected": null,
+   "why": "Workload subject; AMEP has no workloads or tenants.",
+   "adae_probe_decision": "deny",
+   "expected_relation": "no_amep_input"
+  },
+  {
+   "suite": "vectors/revocation",
+   "file": "conformance/vectors/revocation.json",
+   "id": "revocation/invalid/ancestor",
+   "adae_expected": "invalid (scope)",
+   "amep_expected": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "why": "agent:b has no standing over the mandate (hop 0). It didn't sign it or anything above it, and isn't its principal (5.12.5), so the revocation is ignored (cause no_standing) and the probe call is preserved.",
+   "adae_probe_decision": "allow",
+   "amep_expected_decision": "allow",
+   "expected_relation": "agree"
+  },
+  {
+   "suite": "vectors/revocation",
+   "file": "conformance/vectors/revocation.json",
+   "id": "revocation/invalid/workload-by-delegate",
+   "adae_expected": "invalid (scope)",
+   "amep_expected": null,
+   "why": "Workload subject.",
+   "adae_probe_decision": "allow",
+   "expected_relation": "no_amep_input"
+  },
+  {
+   "suite": "vectors/revocation",
+   "file": "conformance/vectors/revocation.json",
+   "id": "revocation/invalid/impersonated-revoker",
+   "adae_expected": "invalid (signer)",
+   "amep_expected": {
+    "outcome": "violated",
+    "invariant": "I6"
+   },
+   "why": "Expected to DIVERGE. The request claims iss agent:a but is signed by agent:b's key, under agent:b's kid. AMEP revocations have no claimed issuer, so AMEP reads the signer, agent:b. agent:b signed hop 2 itself, so it has standing to revoke it (5.12.5 item 1), and the revocation counts.",
+   "adae_probe_decision": "allow",
+   "amep_expected_decision": "deny",
+   "expected_relation": "diverge"
+  },
+  {
+   "suite": "vectors/revocation",
+   "file": "conformance/vectors/revocation.json",
+   "id": "revocation/invalid/cross-tenant",
+   "adae_expected": "invalid (tenant)",
+   "amep_expected": null,
+   "why": "Tenant IDs.",
+   "adae_probe_decision": "allow",
+   "expected_relation": "no_amep_input"
+  },
+  {
+   "suite": "vectors/revocation",
+   "file": "conformance/vectors/revocation.json",
+   "id": "revocation/invalid/alg-none",
+   "adae_expected": "invalid (alg)",
+   "amep_expected": null,
+   "why": "Tenant authority revoking a workload subject; AMEP has no counterpart for the subject.",
+   "adae_probe_decision": "allow",
+   "expected_relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-request",
+   "file": "interop/go/testdata/revocation_request_v1.json",
+   "id": "REQ-001",
+   "adae_expected": "accept",
+   "amep_expected": null,
+   "why": "Tenant authority revoking a workload.",
+   "adae_probe_decision": "deny",
+   "expected_relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-request",
+   "file": "interop/go/testdata/revocation_request_v1.json",
+   "id": "REQ-002",
+   "adae_expected": "reject",
+   "amep_expected": null,
+   "why": "Tenant authority key registration.",
+   "adae_probe_decision": "allow",
+   "expected_relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-request",
+   "file": "interop/go/testdata/revocation_request_v1.json",
+   "id": "REQ-003",
+   "adae_expected": "reject",
+   "amep_expected": null,
+   "why": "Tenant authority with a scope digest.",
+   "adae_probe_decision": "allow",
+   "expected_relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-request",
+   "file": "interop/go/testdata/revocation_request_v1.json",
+   "id": "REQ-004",
+   "adae_expected": "accept",
+   "amep_expected": {
+    "outcome": "violated",
+    "invariant": "I6"
+   },
+   "why": "As revocation/valid/subtree-delegation: agent:a revokes hop 2 and has standing; the probe under hop 2 is violated.",
+   "adae_probe_decision": "deny",
+   "amep_expected_decision": "deny",
+   "expected_relation": "agree"
+  },
+  {
+   "suite": "go/revocation-request",
+   "file": "interop/go/testdata/revocation_request_v1.json",
+   "id": "REQ-005",
+   "adae_expected": "accept",
+   "amep_expected": null,
+   "why": "Revokes a principal (agent:c). AMEP revokes grants, not principals.",
+   "adae_probe_decision": "deny",
+   "expected_relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-request",
+   "file": "interop/go/testdata/revocation_request_v1.json",
+   "id": "REQ-006",
+   "adae_expected": "accept",
+   "amep_expected": null,
+   "why": "Revokes a key (agent:c's). Key status is the relying party's key set.",
+   "adae_probe_decision": "deny",
+   "expected_relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-request",
+   "file": "interop/go/testdata/revocation_request_v1.json",
+   "id": "REQ-007",
+   "adae_expected": "reject",
+   "amep_expected": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "why": "agent:a revokes the mandate it holds. A holder that didn't sign the grant has no standing (5.12.5), so the revocation is ignored and the probe preserved.",
+   "adae_probe_decision": "allow",
+   "amep_expected_decision": "allow",
+   "expected_relation": "agree"
+  },
+  {
+   "suite": "go/revocation-request",
+   "file": "interop/go/testdata/revocation_request_v1.json",
+   "id": "REQ-008",
+   "adae_expected": "reject",
+   "amep_expected": null,
+   "why": "Revokes a principal (agent:a).",
+   "adae_probe_decision": "allow",
+   "expected_relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-request",
+   "file": "interop/go/testdata/revocation_request_v1.json",
+   "id": "REQ-009",
+   "adae_expected": "reject",
+   "amep_expected": {
+    "outcome": "violated",
+    "invariant": "I6"
+   },
+   "why": "Expected to DIVERGE. As impersonated-revoker: signed by agent:b's key under its own kid, claiming iss agent:a. AMEP reads the signer, agent:b, which signed hop 2 and has standing over it.",
+   "adae_probe_decision": "allow",
+   "amep_expected_decision": "deny",
+   "expected_relation": "diverge"
+  },
+  {
+   "suite": "go/revocation-request",
+   "file": "interop/go/testdata/revocation_request_v1.json",
+   "id": "REQ-010",
+   "adae_expected": "reject",
+   "amep_expected": null,
+   "why": "Turns on the request's scope-chain digest. AMEP revocations name their target by id and carry no chain.",
+   "adae_probe_decision": "allow",
+   "expected_relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-request",
+   "file": "interop/go/testdata/revocation_request_v1.json",
+   "id": "REQ-011",
+   "adae_expected": "reject",
+   "amep_expected": null,
+   "why": "Tenant IDs.",
+   "adae_probe_decision": "allow",
+   "expected_relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-request",
+   "file": "interop/go/testdata/revocation_request_v1.json",
+   "id": "REQ-012",
+   "adae_expected": "reject",
+   "amep_expected": null,
+   "why": "Workload subject.",
+   "adae_probe_decision": "allow",
+   "expected_relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-request",
+   "file": "interop/go/testdata/revocation_request_v1.json",
+   "id": "REQ-013",
+   "adae_expected": "reject",
+   "amep_expected": null,
+   "why": "Turns on the request's own lifetime (iat/exp). AMEP revocations have no lifetime: they are terminal.",
+   "adae_probe_decision": "allow",
+   "expected_relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-request",
+   "file": "interop/go/testdata/revocation_request_v1.json",
+   "id": "REQ-014",
+   "adae_expected": "reject",
+   "amep_expected": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "why": "effective_at is 60 s after the probe call, so the revocation doesn't reach it (5.12 rule 1). ADAE rejects the request for its future time; AMEP simply finds the call before the revocation.",
+   "adae_probe_decision": "allow",
+   "amep_expected_decision": "allow",
+   "expected_relation": "agree"
+  },
+  {
+   "suite": "go/revocation-request",
+   "file": "interop/go/testdata/revocation_request_v1.json",
+   "id": "REQ-015",
+   "adae_expected": "reject",
+   "amep_expected": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "why": "The subject digest 'bad' names no grant on the chain, so the revocation targets nothing the probe relies on.",
+   "adae_probe_decision": "allow",
+   "amep_expected_decision": "allow",
+   "expected_relation": "agree"
+  },
+  {
+   "suite": "go/revocation-request",
+   "file": "interop/go/testdata/revocation_request_v1.json",
+   "id": "REQ-016",
+   "adae_expected": "reject",
+   "amep_expected": {
+    "outcome": "violated",
+    "invariant": "I6"
+   },
+   "why": "Expected to DIVERGE. AMEP's reason is free text (5.12), so 'Bad Reason' doesn't void a revocation from a party with standing.",
+   "adae_probe_decision": "allow",
+   "amep_expected_decision": "deny",
+   "expected_relation": "diverge"
+  },
+  {
+   "suite": "go/revocation-request",
+   "file": "interop/go/testdata/revocation_request_v1.json",
+   "id": "REQ-017",
+   "adae_expected": "reject",
+   "amep_expected": null,
+   "why": "Request JTI (replay control). AMEP revocations have no JTI; revoking twice is the same revocation.",
+   "adae_probe_decision": "allow",
+   "expected_relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-request",
+   "file": "interop/go/testdata/revocation_request_v1.json",
+   "id": "REQ-018",
+   "adae_expected": "reject",
+   "amep_expected": null,
+   "why": "Request lifetime.",
+   "adae_probe_decision": "allow",
+   "expected_relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-request",
+   "file": "interop/go/testdata/revocation_request_v1.json",
+   "id": "REQ-019",
+   "adae_expected": "reject",
+   "amep_expected": null,
+   "why": "Not a JWS; nothing to translate.",
+   "adae_probe_decision": "allow",
+   "expected_relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-request",
+   "file": "interop/go/testdata/revocation_request_v1.json",
+   "id": "REQ-020",
+   "adae_expected": "reject",
+   "amep_expected": null,
+   "why": "Turns on the request's own copy of the chain, tampered. AMEP revocations carry no chain.",
+   "adae_probe_decision": "allow",
+   "expected_relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-request",
+   "file": "interop/go/testdata/revocation_request_v1.json",
+   "id": "REQ-021",
+   "adae_expected": "reject",
+   "amep_expected": null,
+   "why": "Tenant authority subject binding.",
+   "adae_probe_decision": "allow",
+   "expected_relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-request",
+   "file": "interop/go/testdata/revocation_request_v1.json",
+   "id": "REQ-022",
+   "adae_expected": "reject",
+   "amep_expected": null,
+   "why": "Request JTI length.",
+   "adae_probe_decision": "allow",
+   "expected_relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-event",
+   "file": "interop/go/testdata/revocation_event_v1.json",
+   "id": "REV-001",
+   "adae_expected": "accept",
+   "amep_expected": {
+    "outcome": "violated",
+    "invariant": "I6"
+   },
+   "why": "A signed revocation of the probe's delegation, from a key the relying party names in lifecycle.by (5.12.5 item 3), effective before the call.",
+   "adae_probe_decision": "deny",
+   "amep_expected_decision": "deny",
+   "expected_relation": "agree"
+  },
+  {
+   "suite": "go/revocation-event",
+   "file": "interop/go/testdata/revocation_event_v1.json",
+   "id": "REV-002",
+   "adae_expected": "reject",
+   "amep_expected": {
+    "outcome": "unresolved",
+    "invariant": "I7"
+   },
+   "why": "Expected to DIVERGE. An unverifiable revocation targeting the chain can neither be trusted nor safely ignored (5.12 rule 2). ADAE drops it.",
+   "adae_probe_decision": "allow",
+   "amep_expected_decision": "deny",
+   "expected_relation": "diverge"
+  },
+  {
+   "suite": "go/revocation-event",
+   "file": "interop/go/testdata/revocation_event_v1.json",
+   "id": "REV-003",
+   "adae_expected": "reject",
+   "amep_expected": {
+    "outcome": "unresolved",
+    "invariant": "I7"
+   },
+   "why": "Expected to DIVERGE. Signed by a key other than the trusted authority key, under the authority's kid, so it doesn't verify (5.12 rule 2).",
+   "adae_probe_decision": "allow",
+   "amep_expected_decision": "deny",
+   "expected_relation": "diverge"
+  },
+  {
+   "suite": "go/revocation-event",
+   "file": "interop/go/testdata/revocation_event_v1.json",
+   "id": "REV-004",
+   "adae_expected": "reject",
+   "amep_expected": {
+    "outcome": "unresolved",
+    "invariant": "I7"
+   },
+   "why": "Expected to DIVERGE. alg HS256: not an algorithm AMEP verifies, so unverifiable (5.12 rule 2).",
+   "adae_probe_decision": "allow",
+   "amep_expected_decision": "deny",
+   "expected_relation": "diverge"
+  },
+  {
+   "suite": "go/revocation-event",
+   "file": "interop/go/testdata/revocation_event_v1.json",
+   "id": "REV-005",
+   "adae_expected": "reject",
+   "amep_expected": null,
+   "why": "JWS typ header.",
+   "adae_probe_decision": "allow",
+   "expected_relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-event",
+   "file": "interop/go/testdata/revocation_event_v1.json",
+   "id": "REV-006",
+   "adae_expected": "reject",
+   "amep_expected": {
+    "outcome": "unresolved",
+    "invariant": "I7"
+   },
+   "why": "Expected to DIVERGE. Names a kid the key set doesn't have: unverifiable (5.12 rule 2).",
+   "adae_probe_decision": "allow",
+   "amep_expected_decision": "deny",
+   "expected_relation": "diverge"
+  },
+  {
+   "suite": "go/revocation-event",
+   "file": "interop/go/testdata/revocation_event_v1.json",
+   "id": "REV-007",
+   "adae_expected": "reject",
+   "amep_expected": null,
+   "why": "Claimed issuer string. AMEP revocations have no claimed issuer; the signer decides.",
+   "adae_probe_decision": "allow",
+   "expected_relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-event",
+   "file": "interop/go/testdata/revocation_event_v1.json",
+   "id": "REV-008",
+   "adae_expected": "reject",
+   "amep_expected": null,
+   "why": "JWS audience.",
+   "adae_probe_decision": "allow",
+   "expected_relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-event",
+   "file": "interop/go/testdata/revocation_event_v1.json",
+   "id": "REV-009",
+   "adae_expected": "reject",
+   "amep_expected": null,
+   "why": "Tenant IDs.",
+   "adae_probe_decision": "allow",
+   "expected_relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-event",
+   "file": "interop/go/testdata/revocation_event_v1.json",
+   "id": "REV-010",
+   "adae_expected": "reject",
+   "amep_expected": null,
+   "why": "Subject type 'passport'.",
+   "adae_probe_decision": "allow",
+   "expected_relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-event",
+   "file": "interop/go/testdata/revocation_event_v1.json",
+   "id": "REV-011",
+   "adae_expected": "reject",
+   "amep_expected": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "why": "The revocation is for another subject, so nothing on the probe's chain is revoked.",
+   "adae_probe_decision": "allow",
+   "amep_expected_decision": "allow",
+   "expected_relation": "agree"
+  },
+  {
+   "suite": "go/revocation-event",
+   "file": "interop/go/testdata/revocation_event_v1.json",
+   "id": "REV-012",
+   "adae_expected": "reject",
+   "amep_expected": null,
+   "why": "Turns on the verifier's expected reason code. AMEP has no expected reason.",
+   "adae_probe_decision": "allow",
+   "expected_relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-event",
+   "file": "interop/go/testdata/revocation_event_v1.json",
+   "id": "REV-013",
+   "adae_expected": "reject",
+   "amep_expected": null,
+   "why": "Turns on the verifier's expected effective time from the ledger. AMEP has no such input.",
+   "adae_probe_decision": "allow",
+   "expected_relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-event",
+   "file": "interop/go/testdata/revocation_event_v1.json",
+   "id": "REV-014",
+   "adae_expected": "reject",
+   "amep_expected": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "why": "effective_at is 60 s after the probe call, so the revocation doesn't reach it.",
+   "adae_probe_decision": "allow",
+   "amep_expected_decision": "allow",
+   "expected_relation": "agree"
+  },
+  {
+   "suite": "go/revocation-event",
+   "file": "interop/go/testdata/revocation_event_v1.json",
+   "id": "REV-015",
+   "adae_expected": "reject",
+   "amep_expected": null,
+   "why": "Event iat (clock skew).",
+   "adae_probe_decision": "allow",
+   "expected_relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-event",
+   "file": "interop/go/testdata/revocation_event_v1.json",
+   "id": "REV-016",
+   "adae_expected": "reject",
+   "amep_expected": null,
+   "why": "Event lifetime (exp).",
+   "adae_probe_decision": "allow",
+   "expected_relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-event",
+   "file": "interop/go/testdata/revocation_event_v1.json",
+   "id": "REV-017",
+   "adae_expected": "reject",
+   "amep_expected": null,
+   "why": "Event lifetime.",
+   "adae_probe_decision": "allow",
+   "expected_relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-event",
+   "file": "interop/go/testdata/revocation_event_v1.json",
+   "id": "REV-018",
+   "adae_expected": "reject",
+   "amep_expected": null,
+   "why": "Event lifetime.",
+   "adae_probe_decision": "allow",
+   "expected_relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-event",
+   "file": "interop/go/testdata/revocation_event_v1.json",
+   "id": "REV-019",
+   "adae_expected": "reject",
+   "amep_expected": {
+    "outcome": "unresolved",
+    "invariant": "I7"
+   },
+   "why": "Expected to DIVERGE. A 1-byte signature is unverifiable (5.12 rule 2).",
+   "adae_probe_decision": "allow",
+   "amep_expected_decision": "deny",
+   "expected_relation": "diverge"
+  },
+  {
+   "suite": "go/revocation-event",
+   "file": "interop/go/testdata/revocation_event_v1.json",
+   "id": "REV-020",
+   "adae_expected": "reject",
+   "amep_expected": null,
+   "why": "Not a JWS; nothing to translate.",
+   "adae_probe_decision": "allow",
+   "expected_relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-event",
+   "file": "interop/go/testdata/revocation_event_v1.json",
+   "id": "REV-021",
+   "adae_expected": "reject",
+   "amep_expected": null,
+   "why": "Private material in the trust JWK. AMEP's key set has no JWK form.",
+   "adae_probe_decision": "allow",
+   "expected_relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-event",
+   "file": "interop/go/testdata/revocation_event_v1.json",
+   "id": "REV-022",
+   "adae_expected": "reject",
+   "amep_expected": null,
+   "why": "Event JTI.",
+   "adae_probe_decision": "allow",
+   "expected_relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-event",
+   "file": "interop/go/testdata/revocation_event_v1.json",
+   "id": "REV-023",
+   "adae_expected": "reject",
+   "amep_expected": null,
+   "why": "Event JTI.",
+   "adae_probe_decision": "allow",
+   "expected_relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-event",
+   "file": "interop/go/testdata/revocation_event_v1.json",
+   "id": "REV-024",
+   "adae_expected": "reject",
+   "amep_expected": {
+    "outcome": "preserved",
+    "invariant": "-"
+   },
+   "why": "The subject digest 'bad' names no grant on the chain.",
+   "adae_probe_decision": "allow",
+   "amep_expected_decision": "allow",
+   "expected_relation": "agree"
+  },
+  {
+   "suite": "go/revocation-event",
+   "file": "interop/go/testdata/revocation_event_v1.json",
+   "id": "REV-025",
+   "adae_expected": "reject",
+   "amep_expected": {
+    "outcome": "violated",
+    "invariant": "I6"
+   },
+   "why": "Expected to DIVERGE. AMEP's reason is free text, so a malformed reason doesn't void the revocation.",
+   "adae_probe_decision": "allow",
+   "amep_expected_decision": "deny",
+   "expected_relation": "diverge"
+  },
+  {
+   "suite": "go/revocation-event",
+   "file": "interop/go/testdata/revocation_event_v1.json",
+   "id": "REV-026",
+   "adae_expected": "reject",
+   "amep_expected": null,
+   "why": "Subject type 'executor'.",
+   "adae_probe_decision": "allow",
+   "expected_relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-event",
+   "file": "interop/go/testdata/revocation_event_v1.json",
+   "id": "REV-027",
+   "adae_expected": "reject",
+   "amep_expected": null,
+   "why": "JWS crit header.",
+   "adae_probe_decision": "allow",
+   "expected_relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-event",
+   "file": "interop/go/testdata/revocation_event_v1.json",
+   "id": "REV-028",
+   "adae_expected": "reject",
+   "amep_expected": null,
+   "why": "JWS b64 header.",
+   "adae_probe_decision": "allow",
+   "expected_relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-event",
+   "file": "interop/go/testdata/revocation_event_v1.json",
+   "id": "REV-029",
+   "adae_expected": "reject",
+   "amep_expected": null,
+   "why": "Duplicate member in the JWS header. AMEP has no header.",
+   "adae_probe_decision": "allow",
+   "expected_relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-event",
+   "file": "interop/go/testdata/revocation_event_v1.json",
+   "id": "REV-030",
+   "adae_expected": "reject",
+   "amep_expected": {
+    "outcome": "unresolved",
+    "invariant": "I7"
+   },
+   "why": "Expected to DIVERGE. A duplicate member makes the packet malformed (12.1), so every call in it is unresolved. ADAE drops the event.",
+   "adae_probe_decision": "allow",
+   "amep_expected_decision": "deny",
+   "expected_relation": "diverge"
+  },
+  {
+   "suite": "go/revocation-event",
+   "file": "interop/go/testdata/revocation_event_v1.json",
+   "id": "REV-031",
+   "adae_expected": "accept",
+   "amep_expected": null,
+   "why": "JWS header extension.",
+   "adae_probe_decision": "deny",
+   "expected_relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-event",
+   "file": "interop/go/testdata/revocation_event_v1.json",
+   "id": "REV-032",
+   "adae_expected": "accept",
+   "amep_expected": {
+    "outcome": "violated",
+    "invariant": "I6"
+   },
+   "why": "An x- member is ignored (5.2), so the revocation counts.",
+   "adae_probe_decision": "deny",
+   "amep_expected_decision": "deny",
+   "expected_relation": "agree"
+  },
+  {
+   "suite": "go/revocation-event",
+   "file": "interop/go/testdata/revocation_event_v1.json",
+   "id": "REV-033",
+   "adae_expected": "reject",
+   "amep_expected": null,
+   "why": "base64url padding. AMEP signatures are hex.",
+   "adae_probe_decision": "allow",
+   "expected_relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-freshness",
+   "file": "interop/go/testdata/revocation_freshness_v1.json",
+   "id": "ACK-001",
+   "adae_expected": "accept",
+   "amep_expected": null,
+   "why": "Consumer acknowledgement of a revocation epoch. AMEP has no acknowledgement record: a status (5.12) or a revocation log checkpoint (5.12.7) is the nearest, and neither is a consumer's ack.",
+   "expected_relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-freshness",
+   "file": "interop/go/testdata/revocation_freshness_v1.json",
+   "id": "ACK-002",
+   "adae_expected": "reject",
+   "amep_expected": null,
+   "why": "Consumer acknowledgement of a revocation epoch. AMEP has no acknowledgement record: a status (5.12) or a revocation log checkpoint (5.12.7) is the nearest, and neither is a consumer's ack.",
+   "expected_relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-freshness",
+   "file": "interop/go/testdata/revocation_freshness_v1.json",
+   "id": "ACK-003",
+   "adae_expected": "reject",
+   "amep_expected": null,
+   "why": "Consumer acknowledgement of a revocation epoch. AMEP has no acknowledgement record: a status (5.12) or a revocation log checkpoint (5.12.7) is the nearest, and neither is a consumer's ack.",
+   "expected_relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-freshness",
+   "file": "interop/go/testdata/revocation_freshness_v1.json",
+   "id": "ACK-004",
+   "adae_expected": "reject",
+   "amep_expected": null,
+   "why": "Consumer acknowledgement of a revocation epoch. AMEP has no acknowledgement record: a status (5.12) or a revocation log checkpoint (5.12.7) is the nearest, and neither is a consumer's ack.",
+   "expected_relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-freshness",
+   "file": "interop/go/testdata/revocation_freshness_v1.json",
+   "id": "ACK-005",
+   "adae_expected": "reject",
+   "amep_expected": null,
+   "why": "Consumer acknowledgement of a revocation epoch. AMEP has no acknowledgement record: a status (5.12) or a revocation log checkpoint (5.12.7) is the nearest, and neither is a consumer's ack.",
+   "expected_relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-freshness",
+   "file": "interop/go/testdata/revocation_freshness_v1.json",
+   "id": "ACK-006",
+   "adae_expected": "reject",
+   "amep_expected": null,
+   "why": "Consumer acknowledgement of a revocation epoch. AMEP has no acknowledgement record: a status (5.12) or a revocation log checkpoint (5.12.7) is the nearest, and neither is a consumer's ack.",
+   "expected_relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-freshness",
+   "file": "interop/go/testdata/revocation_freshness_v1.json",
+   "id": "ACK-007",
+   "adae_expected": "reject",
+   "amep_expected": null,
+   "why": "Consumer acknowledgement of a revocation epoch. AMEP has no acknowledgement record: a status (5.12) or a revocation log checkpoint (5.12.7) is the nearest, and neither is a consumer's ack.",
+   "expected_relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-freshness",
+   "file": "interop/go/testdata/revocation_freshness_v1.json",
+   "id": "ACK-008",
+   "adae_expected": "reject",
+   "amep_expected": null,
+   "why": "Consumer acknowledgement of a revocation epoch. AMEP has no acknowledgement record: a status (5.12) or a revocation log checkpoint (5.12.7) is the nearest, and neither is a consumer's ack.",
+   "expected_relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-freshness",
+   "file": "interop/go/testdata/revocation_freshness_v1.json",
+   "id": "ACK-009",
+   "adae_expected": "reject",
+   "amep_expected": null,
+   "why": "Consumer acknowledgement of a revocation epoch. AMEP has no acknowledgement record: a status (5.12) or a revocation log checkpoint (5.12.7) is the nearest, and neither is a consumer's ack.",
+   "expected_relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-freshness",
+   "file": "interop/go/testdata/revocation_freshness_v1.json",
+   "id": "ACK-010",
+   "adae_expected": "reject",
+   "amep_expected": null,
+   "why": "Consumer acknowledgement of a revocation epoch. AMEP has no acknowledgement record: a status (5.12) or a revocation log checkpoint (5.12.7) is the nearest, and neither is a consumer's ack.",
+   "expected_relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-freshness",
+   "file": "interop/go/testdata/revocation_freshness_v1.json",
+   "id": "ACK-011",
+   "adae_expected": "reject",
+   "amep_expected": null,
+   "why": "Consumer acknowledgement of a revocation epoch. AMEP has no acknowledgement record: a status (5.12) or a revocation log checkpoint (5.12.7) is the nearest, and neither is a consumer's ack.",
+   "expected_relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-freshness",
+   "file": "interop/go/testdata/revocation_freshness_v1.json",
+   "id": "ACK-012",
+   "adae_expected": "reject",
+   "amep_expected": null,
+   "why": "Consumer acknowledgement of a revocation epoch. AMEP has no acknowledgement record: a status (5.12) or a revocation log checkpoint (5.12.7) is the nearest, and neither is a consumer's ack.",
+   "expected_relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-freshness",
+   "file": "interop/go/testdata/revocation_freshness_v1.json",
+   "id": "ACK-013",
+   "adae_expected": "reject",
+   "amep_expected": null,
+   "why": "Consumer acknowledgement of a revocation epoch. AMEP has no acknowledgement record: a status (5.12) or a revocation log checkpoint (5.12.7) is the nearest, and neither is a consumer's ack.",
+   "expected_relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-freshness",
+   "file": "interop/go/testdata/revocation_freshness_v1.json",
+   "id": "ACK-014",
+   "adae_expected": "reject",
+   "amep_expected": null,
+   "why": "Consumer acknowledgement of a revocation epoch. AMEP has no acknowledgement record: a status (5.12) or a revocation log checkpoint (5.12.7) is the nearest, and neither is a consumer's ack.",
+   "expected_relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-freshness",
+   "file": "interop/go/testdata/revocation_freshness_v1.json",
+   "id": "ACK-015",
+   "adae_expected": "reject",
+   "amep_expected": null,
+   "why": "Consumer acknowledgement of a revocation epoch. AMEP has no acknowledgement record: a status (5.12) or a revocation log checkpoint (5.12.7) is the nearest, and neither is a consumer's ack.",
+   "expected_relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-freshness",
+   "file": "interop/go/testdata/revocation_freshness_v1.json",
+   "id": "ACK-016",
+   "adae_expected": "reject",
+   "amep_expected": null,
+   "why": "Consumer acknowledgement of a revocation epoch. AMEP has no acknowledgement record: a status (5.12) or a revocation log checkpoint (5.12.7) is the nearest, and neither is a consumer's ack.",
+   "expected_relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-freshness",
+   "file": "interop/go/testdata/revocation_freshness_v1.json",
+   "id": "ACK-017",
+   "adae_expected": "reject",
+   "amep_expected": null,
+   "why": "Consumer acknowledgement of a revocation epoch. AMEP has no acknowledgement record: a status (5.12) or a revocation log checkpoint (5.12.7) is the nearest, and neither is a consumer's ack.",
+   "expected_relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-freshness",
+   "file": "interop/go/testdata/revocation_freshness_v1.json",
+   "id": "ACK-018",
+   "adae_expected": "reject",
+   "amep_expected": null,
+   "why": "Consumer acknowledgement of a revocation epoch. AMEP has no acknowledgement record: a status (5.12) or a revocation log checkpoint (5.12.7) is the nearest, and neither is a consumer's ack.",
+   "expected_relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-freshness",
+   "file": "interop/go/testdata/revocation_freshness_v1.json",
+   "id": "ACK-019",
+   "adae_expected": "reject",
+   "amep_expected": null,
+   "why": "Consumer acknowledgement of a revocation epoch. AMEP has no acknowledgement record: a status (5.12) or a revocation log checkpoint (5.12.7) is the nearest, and neither is a consumer's ack.",
+   "expected_relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-freshness",
+   "file": "interop/go/testdata/revocation_freshness_v1.json",
+   "id": "ACK-020",
+   "adae_expected": "reject",
+   "amep_expected": null,
+   "why": "Consumer acknowledgement of a revocation epoch. AMEP has no acknowledgement record: a status (5.12) or a revocation log checkpoint (5.12.7) is the nearest, and neither is a consumer's ack.",
+   "expected_relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-freshness",
+   "file": "interop/go/testdata/revocation_freshness_v1.json",
+   "id": "ACK-021",
+   "adae_expected": "reject",
+   "amep_expected": null,
+   "why": "Consumer acknowledgement of a revocation epoch. AMEP has no acknowledgement record: a status (5.12) or a revocation log checkpoint (5.12.7) is the nearest, and neither is a consumer's ack.",
+   "expected_relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-freshness",
+   "file": "interop/go/testdata/revocation_freshness_v1.json",
+   "id": "ACK-022",
+   "adae_expected": "reject",
+   "amep_expected": null,
+   "why": "Consumer acknowledgement of a revocation epoch. AMEP has no acknowledgement record: a status (5.12) or a revocation log checkpoint (5.12.7) is the nearest, and neither is a consumer's ack.",
+   "expected_relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-freshness",
+   "file": "interop/go/testdata/revocation_freshness_v1.json",
+   "id": "FRESH-001",
+   "adae_expected": "accept",
+   "amep_expected": null,
+   "why": "Database watermark freshness at a consumer. AMEP's freshness is a signed status's as_of (5.12 rule 3); a consumer's database watermark has no counterpart.",
+   "expected_relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-freshness",
+   "file": "interop/go/testdata/revocation_freshness_v1.json",
+   "id": "FRESH-002",
+   "adae_expected": "accept",
+   "amep_expected": null,
+   "why": "Database watermark freshness at a consumer. AMEP's freshness is a signed status's as_of (5.12 rule 3); a consumer's database watermark has no counterpart.",
+   "expected_relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-freshness",
+   "file": "interop/go/testdata/revocation_freshness_v1.json",
+   "id": "FRESH-003",
+   "adae_expected": "reject",
+   "amep_expected": null,
+   "why": "Database watermark freshness at a consumer. AMEP's freshness is a signed status's as_of (5.12 rule 3); a consumer's database watermark has no counterpart.",
+   "expected_relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-freshness",
+   "file": "interop/go/testdata/revocation_freshness_v1.json",
+   "id": "FRESH-004",
+   "adae_expected": "reject",
+   "amep_expected": null,
+   "why": "Database watermark freshness at a consumer. AMEP's freshness is a signed status's as_of (5.12 rule 3); a consumer's database watermark has no counterpart.",
+   "expected_relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-freshness",
+   "file": "interop/go/testdata/revocation_freshness_v1.json",
+   "id": "FRESH-005",
+   "adae_expected": "reject",
+   "amep_expected": null,
+   "why": "Database watermark freshness at a consumer. AMEP's freshness is a signed status's as_of (5.12 rule 3); a consumer's database watermark has no counterpart.",
+   "expected_relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-freshness",
+   "file": "interop/go/testdata/revocation_freshness_v1.json",
+   "id": "FRESH-006",
+   "adae_expected": "reject",
+   "amep_expected": null,
+   "why": "Database watermark freshness at a consumer. AMEP's freshness is a signed status's as_of (5.12 rule 3); a consumer's database watermark has no counterpart.",
+   "expected_relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-freshness",
+   "file": "interop/go/testdata/revocation_freshness_v1.json",
+   "id": "FRESH-007",
+   "adae_expected": "reject",
+   "amep_expected": null,
+   "why": "Database watermark freshness at a consumer. AMEP's freshness is a signed status's as_of (5.12 rule 3); a consumer's database watermark has no counterpart.",
+   "expected_relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-freshness",
+   "file": "interop/go/testdata/revocation_freshness_v1.json",
+   "id": "FRESH-008",
+   "adae_expected": "reject",
+   "amep_expected": null,
+   "why": "Database watermark freshness at a consumer. AMEP's freshness is a signed status's as_of (5.12 rule 3); a consumer's database watermark has no counterpart.",
+   "expected_relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-freshness",
+   "file": "interop/go/testdata/revocation_freshness_v1.json",
+   "id": "FRESH-009",
+   "adae_expected": "reject",
+   "amep_expected": null,
+   "why": "Database watermark freshness at a consumer. AMEP's freshness is a signed status's as_of (5.12 rule 3); a consumer's database watermark has no counterpart.",
+   "expected_relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-freshness",
+   "file": "interop/go/testdata/revocation_freshness_v1.json",
+   "id": "FRESH-010",
+   "adae_expected": "reject",
+   "amep_expected": null,
+   "why": "Database watermark freshness at a consumer. AMEP's freshness is a signed status's as_of (5.12 rule 3); a consumer's database watermark has no counterpart.",
+   "expected_relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-freshness",
+   "file": "interop/go/testdata/revocation_freshness_v1.json",
+   "id": "FRESH-011",
+   "adae_expected": "reject",
+   "amep_expected": null,
+   "why": "Database watermark freshness at a consumer. AMEP's freshness is a signed status's as_of (5.12 rule 3); a consumer's database watermark has no counterpart.",
+   "expected_relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-freshness",
+   "file": "interop/go/testdata/revocation_freshness_v1.json",
+   "id": "FRESH-012",
+   "adae_expected": "reject",
+   "amep_expected": null,
+   "why": "Database watermark freshness at a consumer. AMEP's freshness is a signed status's as_of (5.12 rule 3); a consumer's database watermark has no counterpart.",
+   "expected_relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-freshness",
+   "file": "interop/go/testdata/revocation_freshness_v1.json",
+   "id": "FRESH-013",
+   "adae_expected": "reject",
+   "amep_expected": null,
+   "why": "Database watermark freshness at a consumer. AMEP's freshness is a signed status's as_of (5.12 rule 3); a consumer's database watermark has no counterpart.",
+   "expected_relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-epoch-chain",
+   "file": "interop/go/testdata/revocation_epoch_chain_v1.json",
+   "id": "EPOCH-001",
+   "adae_expected": "accept",
+   "amep_expected": null,
+   "why": "Integrity of an exported database epoch history. AMEP's nearest is a revocation log with witnessed checkpoints (5.12.7), a different record; there's nothing to translate a database snapshot into.",
+   "expected_relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-epoch-chain",
+   "file": "interop/go/testdata/revocation_epoch_chain_v1.json",
+   "id": "EPOCH-002",
+   "adae_expected": "accept",
+   "amep_expected": null,
+   "why": "Integrity of an exported database epoch history. AMEP's nearest is a revocation log with witnessed checkpoints (5.12.7), a different record; there's nothing to translate a database snapshot into.",
+   "expected_relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-epoch-chain",
+   "file": "interop/go/testdata/revocation_epoch_chain_v1.json",
+   "id": "EPOCH-003",
+   "adae_expected": "accept",
+   "amep_expected": null,
+   "why": "Integrity of an exported database epoch history. AMEP's nearest is a revocation log with witnessed checkpoints (5.12.7), a different record; there's nothing to translate a database snapshot into.",
+   "expected_relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-epoch-chain",
+   "file": "interop/go/testdata/revocation_epoch_chain_v1.json",
+   "id": "EPOCH-004",
+   "adae_expected": "reject",
+   "amep_expected": null,
+   "why": "Integrity of an exported database epoch history. AMEP's nearest is a revocation log with witnessed checkpoints (5.12.7), a different record; there's nothing to translate a database snapshot into.",
+   "expected_relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-epoch-chain",
+   "file": "interop/go/testdata/revocation_epoch_chain_v1.json",
+   "id": "EPOCH-005",
+   "adae_expected": "reject",
+   "amep_expected": null,
+   "why": "Integrity of an exported database epoch history. AMEP's nearest is a revocation log with witnessed checkpoints (5.12.7), a different record; there's nothing to translate a database snapshot into.",
+   "expected_relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-epoch-chain",
+   "file": "interop/go/testdata/revocation_epoch_chain_v1.json",
+   "id": "EPOCH-006",
+   "adae_expected": "reject",
+   "amep_expected": null,
+   "why": "Integrity of an exported database epoch history. AMEP's nearest is a revocation log with witnessed checkpoints (5.12.7), a different record; there's nothing to translate a database snapshot into.",
+   "expected_relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-epoch-chain",
+   "file": "interop/go/testdata/revocation_epoch_chain_v1.json",
+   "id": "EPOCH-007",
+   "adae_expected": "reject",
+   "amep_expected": null,
+   "why": "Integrity of an exported database epoch history. AMEP's nearest is a revocation log with witnessed checkpoints (5.12.7), a different record; there's nothing to translate a database snapshot into.",
+   "expected_relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-epoch-chain",
+   "file": "interop/go/testdata/revocation_epoch_chain_v1.json",
+   "id": "EPOCH-008",
+   "adae_expected": "reject",
+   "amep_expected": null,
+   "why": "Integrity of an exported database epoch history. AMEP's nearest is a revocation log with witnessed checkpoints (5.12.7), a different record; there's nothing to translate a database snapshot into.",
+   "expected_relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-epoch-chain",
+   "file": "interop/go/testdata/revocation_epoch_chain_v1.json",
+   "id": "EPOCH-009",
+   "adae_expected": "reject",
+   "amep_expected": null,
+   "why": "Integrity of an exported database epoch history. AMEP's nearest is a revocation log with witnessed checkpoints (5.12.7), a different record; there's nothing to translate a database snapshot into.",
+   "expected_relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-epoch-chain",
+   "file": "interop/go/testdata/revocation_epoch_chain_v1.json",
+   "id": "EPOCH-010",
+   "adae_expected": "reject",
+   "amep_expected": null,
+   "why": "Integrity of an exported database epoch history. AMEP's nearest is a revocation log with witnessed checkpoints (5.12.7), a different record; there's nothing to translate a database snapshot into.",
+   "expected_relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-epoch-chain",
+   "file": "interop/go/testdata/revocation_epoch_chain_v1.json",
+   "id": "EPOCH-011",
+   "adae_expected": "reject",
+   "amep_expected": null,
+   "why": "Integrity of an exported database epoch history. AMEP's nearest is a revocation log with witnessed checkpoints (5.12.7), a different record; there's nothing to translate a database snapshot into.",
+   "expected_relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-epoch-chain",
+   "file": "interop/go/testdata/revocation_epoch_chain_v1.json",
+   "id": "EPOCH-012",
+   "adae_expected": "reject",
+   "amep_expected": null,
+   "why": "Integrity of an exported database epoch history. AMEP's nearest is a revocation log with witnessed checkpoints (5.12.7), a different record; there's nothing to translate a database snapshot into.",
+   "expected_relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-epoch-chain",
+   "file": "interop/go/testdata/revocation_epoch_chain_v1.json",
+   "id": "EPOCH-013",
+   "adae_expected": "reject",
+   "amep_expected": null,
+   "why": "Integrity of an exported database epoch history. AMEP's nearest is a revocation log with witnessed checkpoints (5.12.7), a different record; there's nothing to translate a database snapshot into.",
+   "expected_relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-epoch-chain",
+   "file": "interop/go/testdata/revocation_epoch_chain_v1.json",
+   "id": "EPOCH-014",
+   "adae_expected": "reject",
+   "amep_expected": null,
+   "why": "Integrity of an exported database epoch history. AMEP's nearest is a revocation log with witnessed checkpoints (5.12.7), a different record; there's nothing to translate a database snapshot into.",
+   "expected_relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-epoch-chain",
+   "file": "interop/go/testdata/revocation_epoch_chain_v1.json",
+   "id": "EPOCH-015",
+   "adae_expected": "reject",
+   "amep_expected": null,
+   "why": "Integrity of an exported database epoch history. AMEP's nearest is a revocation log with witnessed checkpoints (5.12.7), a different record; there's nothing to translate a database snapshot into.",
+   "expected_relation": "no_amep_input"
+  },
+  {
+   "suite": "go/revocation-epoch-chain",
+   "file": "interop/go/testdata/revocation_epoch_chain_v1.json",
+   "id": "EPOCH-016",
+   "adae_expected": "reject",
+   "amep_expected": null,
+   "why": "Integrity of an exported database epoch history. AMEP's nearest is a revocation log with witnessed checkpoints (5.12.7), a different record; there's nothing to translate a database snapshot into.",
+   "expected_relation": "no_amep_input"
+  }
+ ]
+}

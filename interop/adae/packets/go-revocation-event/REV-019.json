@@ -1,0 +1,137 @@
+{
+ "amep_version": "0.3",
+ "mandates": [
+  {
+   "id": "m-1",
+   "kind": "mandate",
+   "principal": "org:acme",
+   "issuer": "org:acme",
+   "subject_agent": "agent:a",
+   "claims": {
+    "actions": [
+     "payment.read"
+    ],
+    "resources": [
+     "account:123"
+    ],
+    "audiences": [
+     "payments-api"
+    ],
+    "nbf": "2026-12-02T19:19:01Z",
+    "exp": "2026-12-02T21:19:01Z",
+    "ceiling": "financial",
+    "depth": 1
+   },
+   "proof": {
+    "kid": "root-key",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "99c2400e5fe1412175d75b38d89eb410b9b9f6527f4382dff9974d75999f8a9d61dbf6843d47c948ab1b8268f21297d5c85205a4fb9ac281eb5be4acda4bfb0d"
+   }
+  }
+ ],
+ "delegations": [
+  {
+   "id": "d-1",
+   "kind": "delegation",
+   "parent": "m-1",
+   "delegate": "agent:b",
+   "claims": {
+    "actions": [
+     "payment.read"
+    ],
+    "resources": [
+     "account:123"
+    ],
+    "audiences": [
+     "payments-api"
+    ],
+    "nbf": "2026-12-02T19:19:01Z",
+    "exp": "2026-12-02T21:19:01Z",
+    "ceiling": "financial",
+    "depth": 0
+   },
+   "proof": {
+    "kid": "agent-a-key",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "cb5bcf7d7d68eddfc65a29a5d9806feb4b7e18df37066ed226433a00bcf191a8886dc4b9cc052ceb7c0848c6af908fca508dd07ee66ddef9cbb4a1446f44be0a"
+   }
+  }
+ ],
+ "interpretations": [
+  {
+   "id": "a-1",
+   "kind": "interpretation",
+   "source": "curated",
+   "adapter": "adae_request",
+   "version": "1",
+   "proof": {
+    "kid": "agent-b-key",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "bf0e28e8b6c99c9028c0c383f3966ccebca479bb4f0d168597f000c16b49f6925ac086021bbf672a8e340fe1d49a1dec4a07c22e260d20fdd9055582b2ddb305"
+   }
+  }
+ ],
+ "invocations": [
+  {
+   "id": "i-1",
+   "kind": "invocation",
+   "authority_ref": "d-1",
+   "interpretation_ref": "a-1",
+   "actor": "agent:b",
+   "t": "2026-12-02T20:19:01Z",
+   "declared": {
+    "action": "payment.read",
+    "resource": "account:123",
+    "effect": "read"
+   },
+   "proof": {
+    "kid": "agent-b-key",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "8c70fe1df386cb4ab12436cb360c45cfbfc725d1b42d97e71cd268dfafa9b612ac3ad398ea96e94390c1d406771a10c410a152d4d1f0f05e73ca1e7235e6f602"
+   }
+  }
+ ],
+ "effects": [
+  {
+   "id": "e-1",
+   "kind": "effect",
+   "invocation": "i-1",
+   "observed_by": "service:payments-api",
+   "assurance": "L3",
+   "invocation_digest": "c06eef2bddb339f868fa50baaa799d66c2cfe782bfb969034fb26689bfbd51d7",
+   "executed": {
+    "action": "payment.read",
+    "resource": "account:123",
+    "effect": "read",
+    "audience": "payments-api",
+    "released": [],
+    "t": "2026-12-02T20:19:01Z"
+   },
+   "proof": {
+    "kid": "service:payments-api",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "b827609018169de786605322b355ca3e838dbe889d59dd263f3631771803b96a71f97692d938eb3d73dc0c74ff8b9b93fe89c5f0dc8cc529d98cb5516fe7f80c"
+   }
+  }
+ ],
+ "revocations": [
+  {
+   "id": "r-1",
+   "kind": "revocation",
+   "target": "d-1",
+   "t": "2026-12-02T20:19:00Z",
+   "reason": "authority_withdrawn",
+   "proof": {
+    "kid": "revocation-authority-1",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "00"
+   }
+  }
+ ]
+}
