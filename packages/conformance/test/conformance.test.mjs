@@ -904,6 +904,27 @@ const COMPLETENESS_EXPECTED = {
   // The payment names a nonce no movement carries: it is not in the statement, and both transfers are not shown. Its
   // own cited settlement can't be read at that nonce either, so the payment's first need is its value
   "nx-nonce-matches-nothing": [[CU("value")],"statements", ["payments_not_shown", "payment_not_in_statement"], null],
+  // Sources asked (Roberto Locatelli, #297, 1 January). A reader may sign the list of every source it asked for a
+  // statement (`statements_asked`). A source named there with no verified statement is silent: the reading is not
+  // established (silent_source, naming the source), never preserved, whatever the statements presented say.
+  // The reader asked observer-a/node1 and observer-b/node2, and both answer
+  "sa-all-answered":       [[P_, P_, P_], "statements", [], [P_, P_, P_]],
+  // observer-b was asked and gave no statement
+  "sa-one-silent":         [[CU("silent_source"), CU("silent_source"), CU("silent_source")], "statement", ["silent_source"], [CU("silent_source"), CU("silent_source"), CU("silent_source")]],
+  // His case: the second payment left out of the bundle, observer-a's statement leaves it out too, and observer-b's,
+  // which lists it, isn't presented. Named as asked, observer-b is silent, so the disagreement can't go unseen
+  "sa-silent-hides-disagreement": [[CU("silent_source"), CU("silent_source")], "statement", ["silent_source"], [CU("silent_source"), CU("silent_source")]],
+  // The same bundle with no list of sources asked: one statement is believed (the limit this closes, printed)
+  "sa-silent-unnamed":     [[P_, P_], "statement", [], [CU("second_statement"), CU("second_statement")]],
+  // observer-b answers and wasn't asked: fine, and recorded as unasked
+  "sa-unasked-answers":    [[P_, P_, P_], "statements", [], [P_, P_, P_]],
+  // Roberto's difference, pinned: one reader asked two of its own nodes, both answer, and it signed both lists: one
+  // operator, so one source
+  "sa-one-reader-two-nodes": [[P_, P_, P_], "statement", [], [CU("second_statement"), CU("second_statement"), CU("second_statement")]],
+  // a list of sources asked that the agent signed, or one naming another account, says nothing of what was asked: it
+  // is never ignored either, need statements_asked
+  "sa-asked-agent-signed": [[CU("statements_asked"), CU("statements_asked"), CU("statements_asked")], "statements", ["statements_asked"], null],
+  "sa-asked-other-account": [[CU("statements_asked"), CU("statements_asked"), CU("statements_asked")], "statements", ["statements_asked"], null],
 };
 // VoiceScapee's pin: an unstated unit is printed beside the verdict, with whether the readings agree
 const UNIT_AGREE = { "rl-all-shown": true, "cs-unit-readings-disagree": false };
@@ -929,6 +950,7 @@ describe("profile: AP2, completeness of the payments shown (AP2 #424, account st
     assert.equal(rows.find(r => r.id === "rl-all-shown").amep.completeness.independent_sources, 2);
     for (const r of rows) assert.equal(r.amep.completeness.profile, "amep-ap2-completeness/1", r.id);
     // movement identity: a movement in a transaction of several transfers is named by its index
+    const cmp0 = id => rows.find(r => r.id === id).amep.completeness;
     const notShown = id => rows.find(r => r.id === id).amep.completeness.reasons.filter(x => x.need === "payments_not_shown").map(x => x.ref);
     assert.equal(notShown("ix-a-shown-tx-moved-twice").length, 1);
     assert.match(notShown("ix-a-shown-tx-moved-twice")[0], /^eip155:84532:0x[0-9a-f]{64}#1$/);
@@ -937,6 +959,14 @@ describe("profile: AP2, completeness of the payments shown (AP2 #424, account st
     assert.equal(rows.find(r => r.id === "ix-a-and-b-one-tx").amep.completeness.independent_sources, 2);
     assert.equal(notShown("nx-nonce-matches-nothing").length, 2);
     assert.equal(notShown("nx-no-nonce").length, 2);
+    // sources asked: a silent one is named, and a source that answered unasked is recorded as such
+    const silent = id => rows.find(r => r.id === id).amep.completeness.reasons.filter(x => x.need === "silent_source").map(x => x.ref);
+    assert.deepEqual(silent("sa-one-silent"), ["observer-b.example/node2"]);
+    assert.deepEqual(silent("sa-silent-hides-disagreement"), ["observer-b.example/node2"]);
+    assert.deepEqual(cmp0("sa-unasked-answers").sources.map(s => s.asked), [true, false]);
+    assert.deepEqual(cmp0("sa-all-answered").asked.map(a => a.answered), [true, true]);
+    assert.equal(cmp0("sa-one-reader-two-nodes").independent_sources, 1);
+    assert.equal(cmp0("rl-all-shown").asked, undefined);
     // a refused statement says why, by name
     for (const [id, grade] of [["ix-same-index-twice", "malformed"], ["ix-same-tx-no-index", "movements_ambiguous"]]) {
       const ss = rows.find(r => r.id === id).amep.completeness.sources;
