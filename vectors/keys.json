@@ -1563,6 +1563,224 @@
   "operator": "op:bank.example",
   "clock_skew": 0
  },
+ "r-issuer-base": {
+  "kid": "r-issuer-base",
+  "alg": "Ed25519",
+  "x": "a3d4f541e1dcb87f39af8507a2a1a158d262c99e2e57d1b340eab9bb627aa9d8",
+  "roles": [
+   "issuer"
+  ],
+  "controller": "org:benefits-agency",
+  "operator": "op:benefits.example",
+  "clock_skew": 0,
+  "issuance_policy": "20a99d3b5dc367fcb42141e54675616628a886e98838008860a3e9cf5e447529"
+ },
+ "r-issuer-wit": {
+  "kid": "r-issuer-wit",
+  "alg": "Ed25519",
+  "x": "0ddc8032d9c0a461b2211a7fe1778c16839848987903cabf8def2fc5b24b3daf",
+  "roles": [
+   "issuer"
+  ],
+  "controller": "org:benefits-agency",
+  "operator": "op:benefits.example",
+  "clock_skew": 0,
+  "issuance_policy": "bdcc7f92452416869f62b07d644ec6ac763023285405423960e149e8200a3deb"
+ },
+ "r-issuer-sig": {
+  "kid": "r-issuer-sig",
+  "alg": "Ed25519",
+  "x": "4e0b0392c1c0c7c3debbd8161dbe9b735e8b2535daabde20a68ba08cbb4166ef",
+  "roles": [
+   "issuer"
+  ],
+  "controller": "org:benefits-agency",
+  "operator": "op:benefits.example",
+  "clock_skew": 0,
+  "issuance_policy": "38c944b44164260477fa0d98be2e3627fea94fdb749bd6c1d7a42798cc54caa3"
+ },
+ "r-issuer-res": {
+  "kid": "r-issuer-res",
+  "alg": "Ed25519",
+  "x": "25826af8dc3ccbb1277da875ea62a14c96db82e7c7ade0746155f3df8d8d19f2",
+  "roles": [
+   "issuer"
+  ],
+  "controller": "org:benefits-agency",
+  "operator": "op:benefits.example",
+  "clock_skew": 0,
+  "issuance_policy": "9cb8a9432a7d8248940dbd1b127f0ddd6412b3d166574988d3c549409ad9075a"
+ },
+ "r-issuer-lapse": {
+  "kid": "r-issuer-lapse",
+  "alg": "Ed25519",
+  "x": "735a3242ee9ebe6b8e91674ba92b92ac3c1e908b5641c3840c5473691fcfdc95",
+  "roles": [
+   "issuer"
+  ],
+  "controller": "org:benefits-agency",
+  "operator": "op:benefits.example",
+  "clock_skew": 0,
+  "issuance_policy": "36875d51190285419eff325b3ad2b64721416b17a9ca66ed40e1899e12cd3825"
+ },
+ "r-issuer-min": {
+  "kid": "r-issuer-min",
+  "alg": "Ed25519",
+  "x": "7e13d423f9ae5a513a3d72d3a172ea5728cb4dd1c04ad44fa52205bd586c2d82",
+  "roles": [
+   "issuer"
+  ],
+  "controller": "org:benefits-agency",
+  "operator": "op:benefits.example",
+  "clock_skew": 0,
+  "issuance_policy": "5842ef2b132e5696f49ee97576ab47546d03d80c0bcc61e1de0eedd22081a9d9"
+ },
+ "r-issuer-minw": {
+  "kid": "r-issuer-minw",
+  "alg": "Ed25519",
+  "x": "00821eca503148d9c9cf604f7ca8d93402f944f3a188afb7847066f5f4e2f91e",
+  "roles": [
+   "issuer"
+  ],
+  "controller": "org:benefits-agency",
+  "operator": "op:benefits.example",
+  "clock_skew": 0,
+  "issuance_policy": "79278255c856113dca48a28aaa02d9c0f697ac96108b9c7630becb3c5f719615"
+ },
+ "r-issuer-bad": {
+  "kid": "r-issuer-bad",
+  "alg": "Ed25519",
+  "x": "4a3f3ae6494f20cc6e89e4cbae938c1e4c92cf7106779e42978522991507857d",
+  "roles": [
+   "issuer"
+  ],
+  "controller": "org:benefits-agency",
+  "operator": "op:benefits.example",
+  "clock_skew": 0,
+  "issuance_policy": "91e6bb9c2fabb65cec5df53819f812a19cd094072ef5979f18b1b13a6945d23f"
+ },
+ "r-policy-agency": {
+  "kid": "r-policy-agency",
+  "alg": "Ed25519",
+  "x": "4d08a4d28c32b5d1bfcb820927242ff40c2f6075ec28a2149efbfb22e0757ff8",
+  "roles": [
+   "policy"
+  ],
+  "controller": "org:benefits-agency",
+  "operator": "op:benefits.example",
+  "clock_skew": 0
+ },
+ "r-reviewer-dana": {
+  "kid": "r-reviewer-dana",
+  "alg": "Ed25519",
+  "x": "7a61799d0ecbf9523092bfe81d32ea8719ae70ca14554c6757d3250eff6655cf",
+  "roles": [
+   "reviewer"
+  ],
+  "controller": "person:dana",
+  "operator": "op:benefits.example",
+  "clock_skew": 0
+ },
+ "r-reviewer-femi": {
+  "kid": "r-reviewer-femi",
+  "alg": "Ed25519",
+  "x": "2b71e593ef9336ec33e847feccdd14a10fba000858040a84d9c2d27a432d9fe3",
+  "roles": [
+   "reviewer"
+  ],
+  "controller": "person:femi",
+  "operator": "op:benefits.example",
+  "clock_skew": 0
+ },
+ "r-reviewer-gus": {
+  "kid": "r-reviewer-gus",
+  "alg": "Ed25519",
+  "x": "252c805f23693bd2c3f81168e16d3b1be6615147a3d89e4368df338a714d5569",
+  "roles": [
+   "reviewer"
+  ],
+  "controller": "person:gus",
+  "operator": "op:benefits.example",
+  "clock_skew": 0
+ },
+ "r-reviewer-hana": {
+  "kid": "r-reviewer-hana",
+  "alg": "Ed25519",
+  "x": "73f45f7da7135c756aa136dc24e34974848e214de31e0ed8c7cc0b3187e50f80",
+  "roles": [
+   "reviewer"
+  ],
+  "controller": "person:hana",
+  "operator": "op:benefits.example",
+  "clock_skew": 0
+ },
+ "r-reviewer-ines": {
+  "kid": "r-reviewer-ines",
+  "alg": "Ed25519",
+  "x": "9f9a4d78c8b8c315b54cb23ab9e116dfb649c7fc6a3aea98a2c0f0e0b93987e0",
+  "roles": [
+   "reviewer"
+  ],
+  "controller": "person:ines",
+  "operator": "op:benefits.example",
+  "clock_skew": 0
+ },
+ "r-host": {
+  "kid": "r-host",
+  "alg": "Ed25519",
+  "x": "be9c8e2000eb72beea4e2b87a50a63e576f4c107b3734b43a52816a9a8cf0044",
+  "roles": [
+   "host"
+  ],
+  "operator": "op:agent.example",
+  "clock_skew": 0
+ },
+ "r-case-records": {
+  "kid": "r-case-records",
+  "alg": "Ed25519",
+  "x": "19b5caa583b36ff3b8f54c5095ca4dc92555412c0d464ec1a8e0765705d37e1e",
+  "roles": [
+   "observer"
+  ],
+  "operator": "op:caserecords.example",
+  "clock_skew": 0
+ },
+ "r-tsa": {
+  "kid": "r-tsa",
+  "alg": "Ed25519",
+  "x": "e6d7ff1e8f4bab123ab68a14ca0ee72e9b762869e5641e0adeeb657cf3773b08",
+  "roles": [
+   "timestamp"
+  ],
+  "operator": "op:tsa.example"
+ },
+ "r-tsa-agency": {
+  "kid": "r-tsa-agency",
+  "alg": "Ed25519",
+  "x": "8a8235d122b7d97392fdc769c20bdd947ea343fe622cb49ea9658dd5d290ea26",
+  "roles": [
+   "timestamp"
+  ],
+  "operator": "op:benefits.example"
+ },
+ "r-tsa-no-accuracy": {
+  "kid": "r-tsa-no-accuracy",
+  "alg": "Ed25519",
+  "x": "e66606bc9dd5d2df7c017717b08e58320b89e17f2b5e0ce2fd2b0b46c7513f4f",
+  "roles": [
+   "timestamp"
+  ],
+  "operator": "op:tsa2.example"
+ },
+ "r-beacon": {
+  "kid": "r-beacon",
+  "alg": "Ed25519",
+  "x": "557039fc8975b310b4b5c9e148cb481c2b0eb3f184925f95e963a57f41ac845f",
+  "roles": [
+   "beacon"
+  ],
+  "operator": "op:beacon.example"
+ },
  "revocation-log-quorum-written-2.0": {
   "kid": "revocation-log-quorum-written-2.0",
   "alg": "Ed25519",

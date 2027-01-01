@@ -153,6 +153,25 @@
     "$ref": "review.json"
    }
   },
+  "test_results": {
+   "description": "Test results a review's testing heading binds by id and digest (spec 5.4.2); never evaluated.",
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "id",
+     "kind"
+    ],
+    "properties": {
+     "id": {
+      "$ref": "common.json#/$defs/ref"
+     },
+     "kind": {
+      "const": "test_results"
+     }
+    }
+   }
+  },
   "plans": {
    "type": "array",
    "items": {

@@ -1,0 +1,157 @@
+{
+ "name": "parameter record: a record rule that requires no heading is malformed",
+ "expect": {
+  "outcome": "unresolved",
+  "invariant": "I7",
+  "gaps": [
+   {
+    "need": "issuance_policy",
+    "ref": "m-1",
+    "cause": "malformed"
+   }
+  ]
+ },
+ "packet": {
+  "amep_version": "0.3",
+  "mandates": [
+   {
+    "id": "m-1",
+    "kind": "mandate",
+    "principal": "org:benefits-agency",
+    "issuer": "person:ines",
+    "subject_agent": "agent:eligibility",
+    "claims": {
+     "actions": [
+      "coverage.end"
+     ],
+     "resources": [
+      "case:*"
+     ],
+     "ceiling": "write_shared",
+     "exp": 100,
+     "nbf": 9
+    },
+    "reviewed_by": [
+     "dd0f27c52ca7dfdc7ac3ef6f2ee138fdb27105c0c831fa5c931a59e32d1f80d1"
+    ],
+    "proof": {
+     "kid": "r-issuer-bad",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "81dee2d7a941d1498c47f3fddfd5ecdf55c876f942cc95e02913c7474fdfd73e303c2e279367b498d8d7a5da3e08e66c93c41a81a717b4a11353047d730f3009"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "m-1",
+    "interpretation_ref": "a-1",
+    "t": 10,
+    "actor": "agent:eligibility",
+    "declared": {
+     "action": "coverage.end",
+     "resource": "case:2027-0042",
+     "effect": "write_shared"
+    },
+    "proof": {
+     "kid": "r-host",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "268a1d75580741217327a6afb8f7d165e3d68f4323daae3779917f62e7f7bc2abe0261eaabe80041b408b4fafb94d8cc736f0ab54466033aba24311c82693e09"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-1",
+    "kind": "effect",
+    "invocation": "i-1",
+    "observed_by": "system:case-records",
+    "assurance": "L2",
+    "invocation_digest": "68ee90fb469e9abdcd3e2618c591bceb3f8515a0a9dd082b3c266e8c75286c32",
+    "executed": {
+     "action": "coverage.end",
+     "resource": "case:2027-0042",
+     "effect": "write_shared",
+     "t": 11
+    },
+    "proof": {
+     "kid": "r-case-records",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "30daac42a3871e76a1454296adb32c0f2e8802d5ccfbbfb57c71d619f10983216ac4f5c228d47fd18e4c1171878544179386a9d97348ed8ca82eace93d11b704"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "case_system",
+    "version": "v2",
+    "proof": {
+     "kid": "r-host",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "2d6d990bfd5dce9aa40d3dae0d70759ee19850a7cbcae3e18709f99a4324a07b76b2d2cab17a916fba7d862790935da52ebf983858c175bd60b96cb69fc14402"
+    }
+   }
+  ],
+  "issuance_policies": [
+   {
+    "id": "pol-benefits",
+    "kind": "issuance_policy",
+    "controller": "org:benefits-agency",
+    "reviewers": [
+     "person:dana",
+     "person:femi",
+     "person:gus",
+     "person:hana",
+     "person:ines"
+    ],
+    "rules": [
+     {
+      "actions": [
+       "coverage.end"
+      ],
+      "record": {
+       "required": []
+      }
+     }
+    ],
+    "proof": {
+     "kid": "r-policy-agency",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "d6761a383ebf3f8360dc94e3bd1444e340aa7fefcc662ccbef57043f40a382d24a86930d98d201ffaff4cb177f09617d4fca8abbb75a504d1c08778c571bd309"
+    }
+   }
+  ],
+  "reviews": [
+   {
+    "kind": "review",
+    "mandate_digest": "35efc29e6ae1d86ebc7a613130cc6c78543d08b0d9a41cac1ab0ad2c7a039ba8",
+    "policy": "91e6bb9c2fabb65cec5df53819f812a19cd094072ef5979f18b1b13a6945d23f",
+    "id": "rv-1",
+    "record": {
+     "standing": "Program rule 4.2 lets the eligibility office set this threshold.",
+     "knowledge": "Read by eligibility, legal and data staff before it was set.",
+     "reasons": "Compared with a higher threshold; a wrong closure falls on the household, a missed one on the fund.",
+     "testing": "Run against the office's closed cases from last year.",
+     "capacity": "About forty flagged cases a week per caseworker, who sees the score and the matched records.",
+     "revision": "Looked at again in six months, or sooner if wrongful closures rise."
+    },
+    "t": 8,
+    "proof": {
+     "kid": "r-reviewer-dana",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "39440545bb083e0da0658e6999f36a0f368be4a18503d696d4063a18616634e743a4f71a2f0c6a4648afef2a9472acc6630fdaa53f390be77812137db96a6b09"
+    }
+   }
+  ]
+ }
+}

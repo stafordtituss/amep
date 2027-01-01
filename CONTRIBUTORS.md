@@ -20,6 +20,8 @@ To be added, or to change how you're described, open an issue or a pull request.
 - **Sankalp Gilda**: the verdict predicate's subject should be the admitted artifact ([in-toto/attestation#625](https://github.com/in-toto/attestation/pull/625)).
 - **Anna Hix**: proposed the benign-variation set that gave the AgentDojo experiment its first false-positive measurement (CSA AARM working group Slack, November 2026; [#55](https://github.com/stafordtituss/amep/pull/55), `experiments/agentdojo/benign_variants.py`).
 - **yuzhou** (ZYZ666-RGB): what Teleport's MCP audit events establish, with code references ([gravitational/teleport#70011](https://github.com/gravitational/teleport/discussions/70011)).
+- **Rachel M. Kimber** (Full Circle Impact): the institutional-competence question behind issuance policies (spec 5.4.1, `interop/issuance-policy`).
+- **Ragul Olakkur Vijayakumar**: whether AMEP can check that an institution's required parameter record was completed, by whom, and before a limit went live, which became spec 5.4.2 (`interop/parameter-record`).
 
 ## Collaborations
 

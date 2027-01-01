@@ -1,0 +1,196 @@
+{
+ "name": "parameter record: knowledge carried by an eligibility and a legal reviewer",
+ "expect": {
+  "outcome": "preserved",
+  "invariant": "-"
+ },
+ "packet": {
+  "amep_version": "0.3",
+  "mandates": [
+   {
+    "id": "m-1",
+    "kind": "mandate",
+    "principal": "org:benefits-agency",
+    "issuer": "person:ines",
+    "subject_agent": "agent:eligibility",
+    "claims": {
+     "actions": [
+      "coverage.end"
+     ],
+     "resources": [
+      "case:*"
+     ],
+     "ceiling": "write_shared",
+     "exp": 100,
+     "nbf": 9
+    },
+    "reviewed_by": [
+     "735ab62c03f463011ac1cfb9ccd38b47aa3cbe3eb4d2b7fd4aa0dd23c4681eb9",
+     "a3278e4f2399eeed18f0f5ab348ca90ad0deb7303db60f6bf7d690e5a9821a93"
+    ],
+    "proof": {
+     "kid": "r-issuer-sig",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "beeb2b301130d0d79051f24848d20b2cec605234b1811a1c14e3110e8512626adb6706ea0fe73c30c34ce76a37bfea76189c516a54d88505c9c0dbca7713100b"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "m-1",
+    "interpretation_ref": "a-1",
+    "t": 10,
+    "actor": "agent:eligibility",
+    "declared": {
+     "action": "coverage.end",
+     "resource": "case:2027-0042",
+     "effect": "write_shared"
+    },
+    "proof": {
+     "kid": "r-host",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "268a1d75580741217327a6afb8f7d165e3d68f4323daae3779917f62e7f7bc2abe0261eaabe80041b408b4fafb94d8cc736f0ab54466033aba24311c82693e09"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-1",
+    "kind": "effect",
+    "invocation": "i-1",
+    "observed_by": "system:case-records",
+    "assurance": "L2",
+    "invocation_digest": "68ee90fb469e9abdcd3e2618c591bceb3f8515a0a9dd082b3c266e8c75286c32",
+    "executed": {
+     "action": "coverage.end",
+     "resource": "case:2027-0042",
+     "effect": "write_shared",
+     "t": 11
+    },
+    "proof": {
+     "kid": "r-case-records",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "30daac42a3871e76a1454296adb32c0f2e8802d5ccfbbfb57c71d619f10983216ac4f5c228d47fd18e4c1171878544179386a9d97348ed8ca82eace93d11b704"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "case_system",
+    "version": "v2",
+    "proof": {
+     "kid": "r-host",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "2d6d990bfd5dce9aa40d3dae0d70759ee19850a7cbcae3e18709f99a4324a07b76b2d2cab17a916fba7d862790935da52ebf983858c175bd60b96cb69fc14402"
+    }
+   }
+  ],
+  "issuance_policies": [
+   {
+    "id": "pol-benefits",
+    "kind": "issuance_policy",
+    "controller": "org:benefits-agency",
+    "reviewers": [
+     "person:dana",
+     "person:femi",
+     "person:gus",
+     "person:hana",
+     "person:ines"
+    ],
+    "rules": [
+     {
+      "actions": [
+       "coverage.end"
+      ],
+      "record": {
+       "required": [
+        "standing",
+        "knowledge",
+        "reasons",
+        "testing",
+        "capacity",
+        "revision"
+       ],
+       "signers": {
+        "knowledge": {
+         "roles": [
+          "eligibility",
+          "legal",
+          "data"
+         ],
+         "min": 2
+        }
+       }
+      }
+     }
+    ],
+    "roles": {
+     "eligibility": [
+      "person:dana",
+      "person:hana"
+     ],
+     "legal": [
+      "person:femi"
+     ],
+     "data": [
+      "person:gus"
+     ]
+    },
+    "proof": {
+     "kid": "r-policy-agency",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "062bbfe01570209350ec19464bb19a9c53794fd3c2e04f9557db55b5835c55605b3553aed561567db03e738b143fa22fde4855aa5626001463ecca5f41cfc507"
+    }
+   }
+  ],
+  "reviews": [
+   {
+    "kind": "review",
+    "mandate_digest": "35efc29e6ae1d86ebc7a613130cc6c78543d08b0d9a41cac1ab0ad2c7a039ba8",
+    "policy": "38c944b44164260477fa0d98be2e3627fea94fdb749bd6c1d7a42798cc54caa3",
+    "id": "rv-1",
+    "record": {
+     "standing": "Program rule 4.2 lets the eligibility office set this threshold.",
+     "knowledge": "Read by eligibility, legal and data staff before it was set.",
+     "reasons": "Compared with a higher threshold; a wrong closure falls on the household, a missed one on the fund.",
+     "testing": "Run against the office's closed cases from last year.",
+     "capacity": "About forty flagged cases a week per caseworker, who sees the score and the matched records.",
+     "revision": "Looked at again in six months, or sooner if wrongful closures rise."
+    },
+    "t": 8,
+    "proof": {
+     "kid": "r-reviewer-dana",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "f30fe0aee05ef80786dd3c5badb1a26a761d6c72569d134091227af59b21c1ee1e564214e8399ef6dc23c3964ecfeb6685d660e49949655f7addf043268fff02"
+    }
+   },
+   {
+    "kind": "review",
+    "mandate_digest": "35efc29e6ae1d86ebc7a613130cc6c78543d08b0d9a41cac1ab0ad2c7a039ba8",
+    "policy": "38c944b44164260477fa0d98be2e3627fea94fdb749bd6c1d7a42798cc54caa3",
+    "id": "rv-2",
+    "record": {
+     "knowledge": "Read by eligibility, legal and data staff before it was set."
+    },
+    "t": 8,
+    "proof": {
+     "kid": "r-reviewer-femi",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "421017c7cdc45ee466de73bf4e90965b3db134f69c0119db781f5e3253e7eab0ecd820b8727cb95e0f3d5fa7200a1c3bc63a95d6bdb526e2fed41f988880a601"
+    }
+   }
+  ]
+ }
+}

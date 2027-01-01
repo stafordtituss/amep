@@ -354,6 +354,20 @@ schemas["witnessing"] = obj("witnessing", "A witness's signed statement that it 
     ["checkpoint", "t"], {"checkpoint": {"description": "Digest of the checkpoint, without its proof and cosignatures.", "type": "string", "pattern": "^[0-9a-f]{64}$"},
     "t": ref("time"), "proof": ref("proof")}, "witnessing")
 UNIT_AMOUNT = {"type": "object", "additionalProperties": False, "required": ["unit", "amount"], "properties": {"unit": {"type": "string"}, "amount": {"type": "string"}}}
+# spec 5.4.2 (suite v0.3.67): a parameter record a rule requires, and the headings a review carries
+RECORD_RULE = {"description": "The parameter record the rule requires before the limit takes effect (spec 5.4.2).", "type": "object", "additionalProperties": False,
+    "required": ["required"], "properties": {
+    "required": {"type": "array", "minItems": 1, "uniqueItems": True, "items": {"type": "string", "minLength": 1}},
+    "order": {"const": "witnessed"},
+    "signers": {"type": "object", "minProperties": 1, "additionalProperties": {"type": "object", "additionalProperties": False, "required": ["roles"],
+        "properties": {"roles": {"type": "array", "minItems": 1, "uniqueItems": True, "items": {"type": "string"}}, "min": {"type": "integer", "minimum": 1}}}},
+    "results": {"const": True},
+    "revision": {"type": "object", "additionalProperties": False, "properties": {
+        "owner": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}}, "lapse": {"const": True}}},
+    "min_review": {"description": "ISO 8601 duration of days, hours, minutes and seconds.", "type": "string", "pattern": "^P(?!$)([0-9]+D)?(T(?=[0-9])([0-9]+H)?([0-9]+M)?([0-9]+S)?)?$"}}}
+RECORD_HEADING = {"oneOf": [{"type": "string"}, {"type": "object", "additionalProperties": False, "required": ["text"], "properties": {
+    "text": {"type": "string"}, "results": {"type": "string", "minLength": 1}, "results_digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "review_by": ref("time")}}]}
 schemas["issuance_policy"] = obj("issuance_policy", "An organisation's own signed rule for setting the parameters of the grants it issues (spec 5.4.1, v0.3.51). Bound by digest in the key-set entry of the key that signs its root mandates. Signed by role policy.",
     ["id", "controller"], {"id": ref("ref"), "controller": {"description": "The organisation: the root mandate's principal, and the controller of the signing key.", "type": "string", "minLength": 1},
     "reviewers": {"description": "Who may review a grant under this policy.", "type": "array", "items": {"type": "string", "minLength": 1}},
@@ -361,7 +375,9 @@ schemas["issuance_policy"] = obj("issuance_policy", "An organisation's own signe
         "properties": {"budget_above": {"type": "integer", "minimum": 0}, "limit_above": UNIT_AMOUNT,
                        "actions": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
                        "resources": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
-                       "reviews": {"type": "integer", "minimum": 1}, "rationale": {"const": True}}}},
+                       "reviews": {"type": "integer", "minimum": 1}, "rationale": {"const": True}, "record": RECORD_RULE}}},
+    "roles": {"description": "Declared reviewer roles (spec 5.4.2): role name -> the reviewers who hold it.", "type": "object",
+              "additionalProperties": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}}},
     "maxima": {"description": "Hard ceilings no review lifts.", "type": "object", "additionalProperties": False,
                "properties": {"budget": {"type": "integer", "minimum": 0}, "limits": {"type": "array", "items": UNIT_AMOUNT}}},
     "proof": ref("proof")}, "issuance_policy")
@@ -375,6 +391,10 @@ schemas["review"] = obj("review", "A reviewer's signed review of a mandate's par
     "mandate_digest": {"description": "Digest of the mandate without proof and reviewed_by.", "type": "string", "pattern": "^[0-9a-f]{64}$"},
     "policy": {"description": "Digest of the issuance policy.", "type": "string", "pattern": "^[0-9a-f]{64}$"},
     "rationale_digest": {"description": "Digest of the reviewer's written rationale.", "type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "record": {"description": "The parameter record's headings (spec 5.4.2): text, or {text, results?, results_digest?, review_by?}.", "type": "object", "additionalProperties": RECORD_HEADING},
+    "received_at": ref("time"),
+    "opened": {"description": "Digest of the reviewer's own earlier review, signed when it received the draft (spec 5.4.2).", "type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "fresh": {"description": "Digest of a beacon or timestamp the review commits to (spec 5.12.8, 5.4.2).", "type": "string", "pattern": "^[0-9a-f]{64}$"},
     "t": ref("time"), "proof": ref("proof")}, "review")
 schemas["attenuation"] = obj("attenuation", "A signed partial revocation of a hop: its claims are met with narrower ones for actions after t (spec 5.12.13, v0.3.53). Signed by role issuer, with standing to revoke the target.",
     ["id", "target", "t", "claims"], {"id": ref("ref"), "target": ref("ref"), "t": ref("time"), "claims": ref("claims"), "reason": {"type": "string"},
@@ -432,7 +452,8 @@ schemas["packet"] = obj("packet", "A packet of AMEP objects submitted for evalua
     "approvals": arr("approval"), "revocations": arr("revocation"), "statuses": arr("status"), "findings": arr("finding"),
     "decisions": arr("decision"), "call_statements": arr("call_statement"), "forwardings": arr("forwarding"), "checkpoints": arr("checkpoint"), "inclusions": arr("inclusion"),
     "timestamps": arr("timestamp"), "beacons": arr("beacon"), "witnessings": arr("witnessing"), "bindings": arr("binding"),
-    "closures": arr("closure"), "states": arr("state"), "segments": arr("segment"), "issuance_policies": arr("issuance_policy"), "reviews": arr("review"), "plans": arr("plan"), "attenuations": arr("attenuation"), "pinned_adapters": {"type": "object", "additionalProperties": {"type": "string"}}})
+    "closures": arr("closure"), "states": arr("state"), "segments": arr("segment"), "issuance_policies": arr("issuance_policy"), "reviews": arr("review"), "test_results": {"description": "Test results a review's testing heading binds by id and digest (spec 5.4.2); never evaluated.", "type": "array",
+        "items": {"type": "object", "required": ["id", "kind"], "properties": {"id": ref("ref"), "kind": {"const": "test_results"}}}}, "plans": arr("plan"), "attenuations": arr("attenuation"), "pinned_adapters": {"type": "object", "additionalProperties": {"type": "string"}}})
 schemas["keyset"] = {
     "$schema": "https://json-schema.org/draft/2020-12/schema", "$id": BASE + "keyset.json", "title": "keyset",
     "description": "Key set served at /.well-known/amep-keys.json (spec 12.4, 12.5).", "type": "object",

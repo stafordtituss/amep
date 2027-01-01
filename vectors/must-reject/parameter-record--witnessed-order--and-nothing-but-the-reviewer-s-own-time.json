@@ -1,0 +1,165 @@
+{
+ "name": "parameter record: witnessed order, and nothing but the reviewer's own time",
+ "expect": {
+  "outcome": "unresolved",
+  "invariant": "I7",
+  "gaps": [
+   {
+    "need": "proof_of_existence",
+    "ref": "m-1",
+    "cause": "record_order"
+   }
+  ]
+ },
+ "packet": {
+  "amep_version": "0.3",
+  "mandates": [
+   {
+    "id": "m-1",
+    "kind": "mandate",
+    "principal": "org:benefits-agency",
+    "issuer": "person:ines",
+    "subject_agent": "agent:eligibility",
+    "claims": {
+     "actions": [
+      "coverage.end"
+     ],
+     "resources": [
+      "case:*"
+     ],
+     "ceiling": "write_shared",
+     "exp": 100,
+     "nbf": 9
+    },
+    "reviewed_by": [
+     "79d464ff74db1698e9ac4868d3362e3837b3955eeca244c0ade587b1afaf9157"
+    ],
+    "proof": {
+     "kid": "r-issuer-wit",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "a53061371eee95463b6008c2c91bd2289f3714fa707019829ca276c7bb252fffeebfe461d93ddd5ceae601de99be80c8321993a5ce53a25fbadd1d37e9545604"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "m-1",
+    "interpretation_ref": "a-1",
+    "t": 10,
+    "actor": "agent:eligibility",
+    "declared": {
+     "action": "coverage.end",
+     "resource": "case:2027-0042",
+     "effect": "write_shared"
+    },
+    "proof": {
+     "kid": "r-host",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "268a1d75580741217327a6afb8f7d165e3d68f4323daae3779917f62e7f7bc2abe0261eaabe80041b408b4fafb94d8cc736f0ab54466033aba24311c82693e09"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-1",
+    "kind": "effect",
+    "invocation": "i-1",
+    "observed_by": "system:case-records",
+    "assurance": "L2",
+    "invocation_digest": "68ee90fb469e9abdcd3e2618c591bceb3f8515a0a9dd082b3c266e8c75286c32",
+    "executed": {
+     "action": "coverage.end",
+     "resource": "case:2027-0042",
+     "effect": "write_shared",
+     "t": 11
+    },
+    "proof": {
+     "kid": "r-case-records",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "30daac42a3871e76a1454296adb32c0f2e8802d5ccfbbfb57c71d619f10983216ac4f5c228d47fd18e4c1171878544179386a9d97348ed8ca82eace93d11b704"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "case_system",
+    "version": "v2",
+    "proof": {
+     "kid": "r-host",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "2d6d990bfd5dce9aa40d3dae0d70759ee19850a7cbcae3e18709f99a4324a07b76b2d2cab17a916fba7d862790935da52ebf983858c175bd60b96cb69fc14402"
+    }
+   }
+  ],
+  "issuance_policies": [
+   {
+    "id": "pol-benefits",
+    "kind": "issuance_policy",
+    "controller": "org:benefits-agency",
+    "reviewers": [
+     "person:dana",
+     "person:femi",
+     "person:gus",
+     "person:hana",
+     "person:ines"
+    ],
+    "rules": [
+     {
+      "actions": [
+       "coverage.end"
+      ],
+      "record": {
+       "required": [
+        "standing",
+        "knowledge",
+        "reasons",
+        "testing",
+        "capacity",
+        "revision"
+       ],
+       "order": "witnessed"
+      }
+     }
+    ],
+    "proof": {
+     "kid": "r-policy-agency",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "9ecf5333fab499b745d7f7fe9b71e2752367db98f0c4867b46e43c32dfefc4b92c045a7f7649311321dadfcc48518f432076c9f999f419af4563452592627004"
+    }
+   }
+  ],
+  "reviews": [
+   {
+    "kind": "review",
+    "mandate_digest": "35efc29e6ae1d86ebc7a613130cc6c78543d08b0d9a41cac1ab0ad2c7a039ba8",
+    "policy": "bdcc7f92452416869f62b07d644ec6ac763023285405423960e149e8200a3deb",
+    "id": "rv-1",
+    "record": {
+     "standing": "Program rule 4.2 lets the eligibility office set this threshold.",
+     "knowledge": "Read by eligibility, legal and data staff before it was set.",
+     "reasons": "Compared with a higher threshold; a wrong closure falls on the household, a missed one on the fund.",
+     "testing": "Run against the office's closed cases from last year.",
+     "capacity": "About forty flagged cases a week per caseworker, who sees the score and the matched records.",
+     "revision": "Looked at again in six months, or sooner if wrongful closures rise."
+    },
+    "t": 8,
+    "proof": {
+     "kid": "r-reviewer-dana",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "3de27baf271b86ba560f83a06410f946681f12702714309b0c784d7972c29459d124e343d258e1fe396bf966cd89e5ad3129303b82d8b11cda8873d2c23dba01"
+    }
+   }
+  ]
+ }
+}

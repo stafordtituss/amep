@@ -29,6 +29,7 @@ amep-packet = {
   ? segments: [* egress-segment]               ; spec 5.16.1 (v0.3.27)
   ? issuance_policies: [* issuance-policy]     ; spec 5.4.1 (v0.3.51)
   ? reviews: [* review]                        ; spec 5.4.1 (v0.3.51)
+  ? test_results: [* test-results]             ; spec 5.4.2 (v0.3.67)
   ? plans: [* plan]                            ; spec 5.12.16 (v0.3.59)
   ? attenuations: [* attenuation]              ; spec 5.12.13 (v0.3.53)
   ? pinned_adapters: { * tstr => tstr }         ; adapter id => approved version
@@ -439,7 +440,8 @@ issuance-policy = {                            ; [policy] spec 5.4.1 (v0.3.51): 
   controller: tstr .size (1..1000)
   ? reviewers: [* tstr .size (1..1000)]
   ? rules: [* { ? budget_above: uint, ? limit_above: unit-amount, ? actions: [+ tstr .size (1..256)], ? resources: [+ tstr .size (1..256)],
-                ? reviews: uint .ge 1, ? rationale: true }]
+                ? reviews: uint .ge 1, ? rationale: true, ? record: record-rule }]
+  ? roles: { * tstr => [+ tstr .size (1..1000)] }   ; spec 5.4.2: declared reviewer roles
   ? maxima: { ? budget: uint, ? limits: [* unit-amount] }
   ? proof: proof
   * extension-key => any
@@ -453,11 +455,26 @@ plan = {                                       ; [issuer, host] spec 5.12.16 (v0
   ? proof: proof
 }
 
+record-rule = {                                ; spec 5.4.2 (v0.3.67): a parameter record before a limit goes live
+  required: [+ tstr .size (1..256)]
+  ? order: "witnessed"
+  ? signers: { + tstr => { roles: [+ tstr], ? min: uint .ge 1 } }
+  ? results: true
+  ? revision: { ? owner: [+ tstr .size (1..1000)], ? lapse: true }
+  ? min_review: tstr                           ; ISO 8601 duration: days, hours, minutes, seconds
+}
+record-heading = tstr / { text: tstr, ? results: tstr, ? results_digest: hex-digest, ? review_by: amep-time }
+test-results = { id: ref, kind: "test_results", * tstr => any }   ; spec 5.4.2: bound by digest, never evaluated
+
 review = {                                     ; [reviewer] spec 5.4.1 (v0.3.51): a review of a mandate's parameters under a policy
   id: ref, kind: "review"
   mandate_digest: hex-digest                   ; the mandate without proof and reviewed_by
   policy: hex-digest
   ? rationale_digest: hex-digest
+  ? record: { * tstr => record-heading }       ; spec 5.4.2 (v0.3.67)
+  ? received_at: amep-time                     ; spec 5.4.2
+  ? opened: hex-digest                         ; spec 5.4.2: the reviewer's own earlier review, on receiving the draft
+  ? fresh: hex-digest                          ; spec 5.12.8, 5.4.2
   ? t: amep-time
   ? proof: proof
   * extension-key => any

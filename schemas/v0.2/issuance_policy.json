@@ -78,7 +78,91 @@
      },
      "rationale": {
       "const": true
+     },
+     "record": {
+      "description": "The parameter record the rule requires before the limit takes effect (spec 5.4.2).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "required"
+      ],
+      "properties": {
+       "required": {
+        "type": "array",
+        "minItems": 1,
+        "uniqueItems": true,
+        "items": {
+         "type": "string",
+         "minLength": 1
+        }
+       },
+       "order": {
+        "const": "witnessed"
+       },
+       "signers": {
+        "type": "object",
+        "minProperties": 1,
+        "additionalProperties": {
+         "type": "object",
+         "additionalProperties": false,
+         "required": [
+          "roles"
+         ],
+         "properties": {
+          "roles": {
+           "type": "array",
+           "minItems": 1,
+           "uniqueItems": true,
+           "items": {
+            "type": "string"
+           }
+          },
+          "min": {
+           "type": "integer",
+           "minimum": 1
+          }
+         }
+        }
+       },
+       "results": {
+        "const": true
+       },
+       "revision": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+         "owner": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+           "type": "string",
+           "minLength": 1
+          }
+         },
+         "lapse": {
+          "const": true
+         }
+        }
+       },
+       "min_review": {
+        "description": "ISO 8601 duration of days, hours, minutes and seconds.",
+        "type": "string",
+        "pattern": "^P(?!$)([0-9]+D)?(T(?=[0-9])([0-9]+H)?([0-9]+M)?([0-9]+S)?)?$"
+       }
+      }
      }
+    }
+   }
+  },
+  "roles": {
+   "description": "Declared reviewer roles (spec 5.4.2): role name -> the reviewers who hold it.",
+   "type": "object",
+   "additionalProperties": {
+    "type": "array",
+    "minItems": 1,
+    "items": {
+     "type": "string",
+     "minLength": 1
     }
    }
   },
