@@ -56,6 +56,7 @@ SIGNER_ROLES = {
     "forwarding": {"forwarder"},                                                      # spec 5.14.1 (v0.3.32)
     "closure": {"observer"},                                                          # spec 5.16 (v0.3.26)
     "segment": {"observer"},                                                          # spec 5.16.1 (v0.3.27)
+    "delivery_closure": {"observer"},                                                 # spec 5.16.2 (suite v0.3.66)
     "state": {"host"},                                                                # spec 10.7.1 (v0.3.26)
     "issuance_policy": {"policy"}, "review": {"reviewer"},                            # spec 5.4.1 (v0.3.51)
     "plan": {"issuer", "host"},                                                       # spec 5.12.16 (v0.3.59)
@@ -2855,7 +2856,8 @@ def unsigned_integer(v) -> bool:
 # spec 5.2 (v0.3.40): the packet's record lists; each, where present, is an array of objects
 RECORD_LISTS = ("mandates", "delegations", "intents", "interpretations", "invocations", "effects", "approvals", "revocations",
                 "statuses", "findings", "decisions", "call_statements", "forwardings", "checkpoints", "inclusions", "timestamps",
-                "beacons", "witnessings", "bindings", "closures", "states", "segments", "plans", "attenuations")
+                "beacons", "witnessings", "bindings", "closures", "states", "segments", "plans", "attenuations",
+                "delivery_closures")
 
 
 def packet_shape_problem(packet: dict):
@@ -3420,6 +3422,11 @@ def _closure_and_state_members(inv, chain, ctx) -> bool:
                       isinstance(v["by"], list) and bool(v["by"]) and all(isinstance(x, str) and x for x in v["by"]))) if m == "approval" else
                   isinstance(v, dict) and set(v) == {"required"} and isinstance(v["required"], bool))
             _check(not ok, "unresolved", "I7", f"{n['id']}: {m} is malformed", need="well_formed_evidence", ref=n["id"])
+        # spec 5.16.2 (suite v0.3.66): conditions on what was delivered to the agent before a release
+        if "exposure" in n:
+            _check(not ctx["v03"], "unresolved", "I7", f"{n['id']}: exposure requires amep_version 0.3", need="well_formed_evidence", ref=n["id"])
+            _check(not exposure_ok(n["exposure"]), "unresolved", "I7", f"{n['id']}: exposure must be a non-empty list of "
+                   "{actions, not_delivered, with_untrusted?}", need="well_formed_evidence", ref=n["id"])
         # spec 5.14.1 (v0.3.32): the keys or operators that may rewrite a call's arguments in transit, per rewrite class
         if "rewrite" in n:
             _check(not ctx["v03"], "unresolved", "I7", f"{n['id']}: rewrite requires amep_version 0.3", need="well_formed_evidence", ref=n["id"])
@@ -3681,6 +3688,142 @@ def _closure_reconcile(inv, packet, mine, stmts, effects_of, eff_claims, require
                                          need="egress_segment", ref=rid, cause=sealed)
             return
     ctx["pending_status"] = Stop("unresolved", "I7", f"the grant requires effect closure: {why}", need="effect_closure", ref=rid, cause=cause, order=extra)
+
+
+DELIVERY_OUTCOMES = ("delivered", "withheld", "unknown")   # spec 5.16.2 (suite v0.3.66)
+
+
+def exposure_ok(v) -> bool:
+    """spec 5.16.2 (suite v0.3.66): a grant's `exposure`, a non-empty list of {actions, not_delivered, with_untrusted?}."""
+    return isinstance(v, list) and bool(v) and all(
+        isinstance(e, dict) and {"actions", "not_delivered"} <= set(e) <= {"actions", "not_delivered", "with_untrusted"}
+        and _patterns(e["actions"]) and isinstance(e["not_delivered"], list) and bool(e["not_delivered"])
+        and all(isinstance(x, str) and x for x in e["not_delivered"])
+        and isinstance(e.get("with_untrusted", False), bool) for e in v)
+
+
+def _delivery_closure_ok(z) -> bool:
+    """spec 5.16.2 (suite v0.3.66): a delivery closure's form. Each delivery names its source, its outcome and its time, and
+    optionally the data classes it carried, the observer's integrity label, the call it answered and a content digest."""
+    def item_ok(x):
+        if not (isinstance(x, dict) and isinstance(x.get("source"), str) and x["source"] and x.get("outcome") in DELIVERY_OUTCOMES):
+            return False
+        if "classes" in x and not (isinstance(x["classes"], list) and all(isinstance(c, str) and c for c in x["classes"])):
+            return False
+        if "integrity" in x and x["integrity"] not in ("trusted", "untrusted"):
+            return False
+        if any(m in x and not (isinstance(x[m], str) and x[m]) for m in ("invocation", "content_hash")):
+            return False
+        try:
+            to_time(x.get("t"))
+        except (Malformed, TypeError, ValueError):
+            return False
+        return True
+    try:
+        f, e = to_time(z.get("from")), to_time(z.get("to"))
+        to_time(z.get("opened"))
+        to_time(z.get("t"))
+    except (Malformed, TypeError, ValueError):
+        return False
+    return (isinstance(z.get("session"), str) and bool(z["session"]) and isinstance(z.get("observed_by"), str) and bool(z["observed_by"])
+            and z.get("vantage") == "ingress" and _patterns(z.get("covers")) and ms(f) < ms(e)
+            and isinstance(z.get("deliveries"), list) and all(item_ok(x) for x in z["deliveries"]))
+
+
+def _call_interval(inv, other, ctx):
+    """spec 5.12.8: a call's interval, its own time give or take its key's skew, narrowed by time evidence of it from
+    instruments of neither the call's party nor the other record's, in exact milliseconds."""
+    parties = {p for p in (ctx["operator_of"](inv), ctx["operator_of"](other)) if p is not None}
+    nb, na = ctx["anchors_of"](inv, parties)
+    t, si = to_time(inv["t"]), ctx["own_skew"](inv)
+    return ms(max([v for v, _ in nb] + [t - si])), ms(min([v for v, _ in na] + [t + si]))
+
+
+def _delivery_check(inv, chain, packet, vsig, ctx):
+    """spec 5.16.2 (suite v0.3.66): a call that went ahead under a grant's condition on exposure. A delivery an independent
+    ingress observer signed, before the call, of what the condition excludes shows the release departs from the grant:
+    violated (I5), blamed on the agent. Only that observer's account of the whole session, from every source, shows that
+    nothing was delivered. Anything less is a gap, deferred: a missing record never shows non-delivery."""
+    rid = inv["id"]
+    action = inv["declared"]["action"]
+    conds = [c for n in chain if isinstance(n.get("exposure"), list) for c in n["exposure"] if any(pat_match(action, p) for p in c["actions"])]
+    if not conds:
+        return
+
+    def pend(stop):
+        if ctx["pending_status"] is None:
+            ctx["pending_status"] = stop
+
+    sess = (inv.get("correlation") or {}).get("session_ref") if isinstance(inv.get("correlation"), dict) else None
+    if not (isinstance(sess, str) and sess):
+        pend(Stop("unresolved", "I7", f"{rid} is under a condition on exposure and names no session", need="delivery_closure", ref=rid, cause="no_session"))
+        return
+    raw = packet.get("delivery_closures") if isinstance(packet.get("delivery_closures"), list) else []
+    counting, own = [], []
+    for z in raw:
+        if not (isinstance(z, dict) and z.get("kind") == "delivery_closure" and z.get("session") == sess and vsig(z)):
+            continue
+        _check(not _delivery_closure_ok(z), "unresolved", "I7", f"delivery closure {show_id(z.get('id'))} is malformed",
+               need="well_formed_evidence", ref=show_id(z.get("id")))
+        if z["observed_by"] == inv.get("actor") or ctx["actor_side"](z, inv):
+            own.append(z)
+        else:
+            counting.append(z)
+    lo, hi = _call_interval(inv, None, ctx)
+    # the deliveries each counting closure lists before the call or unordered against it, with its position
+    listed = []
+    for z in counting:
+        s = ms(ctx["own_skew"](z))
+        for x in z["deliveries"]:
+            t = ms(to_time(x["t"]))
+            if t - s >= hi:
+                continue   # after the call: not read
+            listed.append((x, "before" if t + s < lo else "unordered"))
+    # rule 4: the closures whose window holds the whole session up to and including this call
+    session_calls = [j for j in packet.get("invocations", []) if isinstance(j, dict) and isinstance(j.get("correlation"), dict)
+                     and j["correlation"].get("session_ref") == sess]
+
+    def holds_session(z):
+        s, f, e = ms(ctx["own_skew"](z)), ms(to_time(z["from"])), ms(to_time(z["to"]))
+        if f > ms(to_time(z["opened"])):
+            return False
+        for j in session_calls:
+            try:
+                jl, jh = _call_interval(j, z, ctx)
+            except (Malformed, TypeError, ValueError, KeyError):
+                return False
+            if j is not inv and jl >= hi:
+                continue   # a call of the session after this one
+            if not (jl >= f + s and jh < e - s):
+                return False
+        return True
+    full = [z for z in counting if holds_session(z)]
+    covered = bool(full) and subsumed(["*"], [p for z in full for p in z["covers"]])
+    for c in conds:
+        k = set(c["not_delivered"])
+        data = [(x, pos) for x, pos in listed if k & set(x.get("classes", []))]
+        data_shown = any(x["outcome"] == "delivered" and pos == "before" for x, pos in data)
+        untrusted_shown = any(x["outcome"] == "delivered" and x.get("integrity") == "untrusted" and pos == "before" for x, pos in listed)
+        combined = c.get("with_untrusted") is True
+        _check(data_shown and (untrusted_shown or not combined), "violated", "I5",
+               f"{rid} went ahead under a condition on exposure that a delivery closure shows broken: the agent was delivered "
+               f"{', '.join(sorted(k))}" + (" and untrusted content" if combined else "") + f" in session {sess} before it", blame="agent")
+        no_data = not any(x["outcome"] != "withheld" for x, _ in data)
+        no_untrusted = combined and all(x["outcome"] == "withheld" or x.get("integrity") == "trusted" for x, _ in listed)
+        if covered and (no_data or no_untrusted):
+            continue
+        if not counting and own:
+            pend(Stop("unresolved", "I10", f"only a delivery closure from the actor's side accounts for session {sess}",
+                      need="independent_observer", ref=rid))
+        elif not counting:
+            pend(Stop("unresolved", "I7", f"no delivery closure that counts accounts for session {sess}", need="delivery_closure", ref=rid, cause="missing"))
+        elif not covered:
+            pend(Stop("unresolved", "I7", f"the delivery closures for session {sess} don't cover the whole session up to {rid} from every source",
+                      need="delivery_closure", ref=rid, cause="not_covering"))
+        else:
+            pend(Stop("unresolved", "I7", f"a delivery in session {sess} is unknown, unlabelled or unordered against {rid}",
+                      need="delivery_closure", ref=rid, cause="uncertain"))
+        return
 
 
 def _rb(ctx, default) -> dict:
@@ -5357,6 +5500,9 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
     # 14b. effect closure (spec 5.16, v0.3.26)
     if ctx["v03"]:
         _closure_reconcile(inv, packet, mine, stmts, effects_of, eff_claims, closure_required, vsig, extra_protected, ctx, inv_digest)
+        # 14c. conditions on exposure (spec 5.16.2, suite v0.3.66), for a call that went ahead
+        if effects_of:
+            _delivery_check(inv, chain, packet, vsig, ctx)
     if has_approval:
         # spec 12.4.1 (v0.3.28): an approval signed by a key whose interval ends needs proof it existed before the end
         _check(isinstance(appr, dict) and ctx["v03"] and ctx["vsig_raw"](appr) and not vsig(appr), "unresolved", "I7",

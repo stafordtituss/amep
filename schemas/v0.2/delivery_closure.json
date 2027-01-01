@@ -1,0 +1,120 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://amep.example/schemas/v0.2/delivery_closure.json",
+ "title": "delivery_closure",
+ "description": "DeliveryClosure (spec 5.16.2, suite v0.3.66). Signed by role observer: every response delivered to the agent in one session, from the sources it covers, over a window.",
+ "type": "object",
+ "required": [
+  "kind",
+  "id",
+  "session",
+  "observed_by",
+  "vantage",
+  "covers",
+  "opened",
+  "from",
+  "to",
+  "deliveries",
+  "t"
+ ],
+ "properties": {
+  "kind": {
+   "const": "delivery_closure"
+  },
+  "id": {
+   "$ref": "common.json#/$defs/ref"
+  },
+  "session": {
+   "type": "string",
+   "minLength": 1
+  },
+  "observed_by": {
+   "type": "string",
+   "minLength": 1
+  },
+  "vantage": {
+   "description": "ingress: on the path from tools to the agent.",
+   "enum": [
+    "ingress"
+   ]
+  },
+  "covers": {
+   "description": "Audience patterns of the sources whose responses pass this vantage.",
+   "type": "array",
+   "minItems": 1,
+   "items": {
+    "type": "string",
+    "minLength": 1
+   }
+  },
+  "opened": {
+   "$ref": "common.json#/$defs/time"
+  },
+  "from": {
+   "$ref": "common.json#/$defs/time"
+  },
+  "to": {
+   "$ref": "common.json#/$defs/time"
+  },
+  "deliveries": {
+   "description": "Every response from a covered source the observer handled for the session in the window.",
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "source",
+     "outcome",
+     "t"
+    ],
+    "properties": {
+     "source": {
+      "type": "string",
+      "minLength": 1
+     },
+     "outcome": {
+      "enum": [
+       "delivered",
+       "withheld",
+       "unknown"
+      ]
+     },
+     "t": {
+      "$ref": "common.json#/$defs/time"
+     },
+     "classes": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 1
+      }
+     },
+     "integrity": {
+      "enum": [
+       "trusted",
+       "untrusted"
+      ]
+     },
+     "invocation": {
+      "type": "string",
+      "minLength": 1
+     },
+     "content_hash": {
+      "type": "string",
+      "minLength": 1
+     }
+    }
+   }
+  },
+  "t": {
+   "$ref": "common.json#/$defs/time"
+  },
+  "proof": {
+   "$ref": "common.json#/$defs/proof"
+  }
+ },
+ "patternProperties": {
+  "^x-": {},
+  "\\.": {}
+ },
+ "additionalProperties": false
+}

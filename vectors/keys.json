@@ -956,6 +956,15 @@
   "clock_skew": 2,
   "controller": "org:synthetic-principal"
  },
+ "dc-ingress": {
+  "kid": "dc-ingress",
+  "alg": "Ed25519",
+  "x": "4098dee31a83a4e8a0120dd79aa68a691dff5391d96a9c07d9bfdd112cac3d16",
+  "roles": [
+   "observer"
+  ],
+  "operator": "op:dc-ingress.example"
+ },
  "r29-gateway": {
   "kid": "r29-gateway",
   "alg": "Ed25519",

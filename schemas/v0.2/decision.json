@@ -100,6 +100,14 @@
    "type": "string",
    "pattern": "^[0-9a-f]{64}$"
   },
+  "delivery_closures": {
+   "description": "The delivery closures a decision before the call relied on, by digest (spec 5.16.2, suite v0.3.66). Optional; changes no result.",
+   "type": "array",
+   "items": {
+    "type": "string",
+    "pattern": "^[0-9a-f]{64}$"
+   }
+  },
   "staple": {
    "description": "Digest of the signed status the gate relied on (spec 5.12.6, v0.3.24).",
    "type": "string",

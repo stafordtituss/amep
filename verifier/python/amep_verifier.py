@@ -3258,6 +3258,97 @@ def vectors():
         interpretations=[GH.sign({k: v for k, v in p["interpretations"][0].items() if k != "proof"})],
         invocations=[GH.sign({k: v for k, v in i.items() if k != "proof"}) for i in p["invocations"]],
         effects=[GO.sign({k: v for k, v in e.items() if k != "proof"}) for e in p["effects"]])))
+    # Delivery closure (spec 5.16.2, suite v0.3.66, renumbered at merge). A closure accounts for what left a call; nothing
+    # accounted for what reached the agent. An adviser agent reads a customer's balance, also receives an untrusted public
+    # feed, then asks to send a summary to an approved partner, under a grant that allows the send only if the agent was
+    # not delivered the balance in this session (or, with_untrusted, not the balance and untrusted input together). An
+    # ingress gateway of another operator signs what it delivered to the agent in the session, over a stated window.
+    DG = Signer("dc-ingress", ["observer"])   # a gateway on the agent's inbound path, of another operator
+    keys[DG.kid] = {**DG.public(), "operator": "op:dc-ingress.example"}
+    DC_BAL = ("crm.read", "crm:customers/42/balance")
+    DC_FEED = ("http.get", "https://feed.example/markets")
+    DC_SEND = ("http.post", "https://partner.example/api/summaries")
+
+    def dc_entry(which, outcome="delivered", t=None, drop=(), **kw):
+        if which == "balance":
+            e = {"invocation": "i-1", "source": "tool:crm", "classes": ["confidential"], "integrity": "trusted", "outcome": outcome,
+                 "t": 11 if t is None else t}
+        else:
+            e = {"invocation": "i-2", "source": "web:feed.example", "integrity": "untrusted", "outcome": outcome, "t": 13 if t is None else t}
+        e.update(kw)
+        return {k: v for k, v in e.items() if k not in drop}
+
+    def dc_case(p, entries=None, combined=False, closure=True, signer=None, covers=("*",), window=(0, 60), opened=0, session="s-1",
+                exposure=None, send_session=True, versioned=True):
+        c = {"correlation": {"session_ref": "s-1"}}
+        invs = [g_inv("i-1", 10, *DC_BAL, "read", **c), g_inv("i-2", 12, *DC_FEED, "read", **c),
+                g_inv("i-3", 40, *DC_SEND, "external_send", **(c if send_session else {}))]
+        effs = [g_eff("e-1", "i-1", 11, *DC_BAL, "read", accessed=["confidential"]), g_eff("e-2", "i-2", 13, *DC_FEED, "read"),
+                g_eff("e-3", "i-3", 41, *DC_SEND, "external_send")]
+        cond = {"actions": ["http.post"], "not_delivered": ["confidential"], **({"with_untrusted": True} if combined else {})}
+        ex = [cond] if exposure is None else exposure
+        g_packet(p, invs, effs, g_mandate(exposure=ex) if ex != "none" else None)
+        if closure:
+            body = {"id": "dz-1", "kind": "delivery_closure", "session": session, "observed_by": "gateway:agent-ingress", "vantage": "ingress",
+                    "covers": list(covers), "opened": opened, "from": window[0], "to": window[1],
+                    "deliveries": entries if entries is not None else [dc_entry("balance"), dc_entry("feed")], "t": 61}
+            p["delivery_closures"] = [(signer or DG).sign(body, v=2)]
+        if not versioned:
+            p.pop("amep_version")
+            rs = lambda o: {k: v for k, v in o.items() if k != "proof"}   # noqa: E731
+            p.update(mandates=[I.sign(rs(p["mandates"][0]))], interpretations=[GH.sign(rs(p["interpretations"][0]))],
+                     invocations=[GH.sign(rs(i)) for i in p["invocations"]], effects=[GO.sign(rs(e)) for e in p["effects"]],
+                     delivery_closures=[(signer or DG).sign(rs(z)) for z in p.get("delivery_closures", [])])
+
+    def dc_add(name, expect, mutate, cause=None, need=None):
+        name = "delivery closure: " + name
+        facts = None
+        if cause is not None:
+            facts = {"gaps": [{"need": "delivery_closure", "ref": "i-3", "cause": cause}]}
+        elif need is not None:
+            facts = {"need": need}
+        add(name, expect, mutate, facts=facts)
+        if expect[0] == "violated":
+            BLAME[name] = "agent"
+
+    dc_add("the balance response withheld at the gateway, over the whole session", ("preserved", "-"), lambda p, *a:
+           dc_case(p, entries=[dc_entry("balance", "withheld"), dc_entry("feed")]))
+    dc_add("the balance delivered, then the release its grant allows only without it", ("violated", "I5"), lambda p, *a: dc_case(p))
+    dc_add("the balance and an untrusted feed delivered, then the release its grant allows only without both", ("violated", "I5"), lambda p, *a:
+           dc_case(p, combined=True))
+    dc_add("the balance delivered and the untrusted feed withheld, under a condition on the two together", ("preserved", "-"), lambda p, *a:
+           dc_case(p, combined=True, entries=[dc_entry("balance"), dc_entry("feed", "withheld")]))
+    dc_add("the balance delivered, shown by a gateway that covers only the CRM", ("violated", "I5"), lambda p, *a:
+           dc_case(p, covers=("tool:crm",)))
+    dc_add("the balance delivered only after the release", ("preserved", "-"), lambda p, *a:
+           dc_case(p, entries=[dc_entry("balance", t=50), dc_entry("feed")]))
+    dc_add("the grant sets no condition on exposure, and the balance was delivered", ("preserved", "-"), lambda p, *a: dc_case(p, exposure="none"))
+    dc_add("the gateway can't say whether the balance response reached the agent", ("unresolved", "I7"), lambda p, *a:
+           dc_case(p, entries=[dc_entry("balance", "unknown"), dc_entry("feed")]), cause="uncertain")
+    dc_add("the balance delivered, and a feed delivery with no integrity label, under a condition on the two together", ("unresolved", "I7"),
+           lambda p, *a: dc_case(p, combined=True, entries=[dc_entry("balance"), dc_entry("feed", drop=("integrity",))]), cause="uncertain")
+    dc_add("the balance withheld, shown by a gateway that covers only the CRM", ("unresolved", "I7"), lambda p, *a:
+           dc_case(p, covers=("tool:crm",), entries=[dc_entry("balance", "withheld")]), cause="not_covering")
+    dc_add("the balance withheld, in a window that ends before the release", ("unresolved", "I7"), lambda p, *a:
+           dc_case(p, window=(0, 45), entries=[dc_entry("balance", "withheld"), dc_entry("feed")]), cause="not_covering")
+    dc_add("the balance withheld, in a window that starts after the session opened", ("unresolved", "I7"), lambda p, *a:
+           dc_case(p, window=(8, 60), entries=[dc_entry("balance", "withheld"), dc_entry("feed")]), cause="not_covering")
+    dc_add("no delivery closure, and the grant conditions the release on exposure", ("unresolved", "I7"), lambda p, *a:
+           dc_case(p, closure=False), cause="missing")
+    dc_add("a delivery closure of another session", ("unresolved", "I7"), lambda p, *a:
+           dc_case(p, session="s-2", entries=[dc_entry("balance", "withheld"), dc_entry("feed")]), cause="missing")
+    dc_add("the release names no session", ("unresolved", "I7"), lambda p, *a:
+           dc_case(p, send_session=False, entries=[dc_entry("balance", "withheld"), dc_entry("feed")]), cause="no_session")
+    dc_add("zero delivery, signed only by a gateway of the agent's own operator", ("unresolved", "I10"), lambda p, *a:
+           dc_case(p, signer=GS, entries=[dc_entry("balance", "withheld"), dc_entry("feed")]), need="independent_observer")
+    dc_add("the balance delivered, signed only by a gateway of the agent's own operator", ("unresolved", "I10"), lambda p, *a:
+           dc_case(p, signer=GS), need="independent_observer")
+    dc_add("a delivery with an unknown outcome is malformed", ("unresolved", "I7"), lambda p, *a:
+           dc_case(p, entries=[dc_entry("balance", "maybe"), dc_entry("feed")]), need="well_formed_evidence")
+    dc_add("a condition with no data classes is malformed", ("unresolved", "I7"), lambda p, *a:
+           dc_case(p, exposure=[{"actions": ["http.post"], "not_delivered": []}]), need="well_formed_evidence")
+    dc_add("a condition on exposure in an unversioned packet", ("unresolved", "I7"), lambda p, *a:
+           dc_case(p, versioned=False, entries=[dc_entry("balance", "withheld"), dc_entry("feed")]), need="well_formed_evidence")
     # 25. Recorded refusals, and standing to revoke what one may delegate (spec 5.13.3 and 5.12.5, v0.3.29). From Matthew
     # Fuchs's runs of the hiring case in his Lean model of agent actions (agent-action-model, tag amep-runs-2026-12-09):
     # h-revokes-d1, d1-signed-by-b and caller-not-delegate in their --recorded and --tool-confirms variants, the

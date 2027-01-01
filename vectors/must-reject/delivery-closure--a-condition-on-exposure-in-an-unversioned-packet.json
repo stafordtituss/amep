@@ -1,0 +1,223 @@
+{
+ "name": "delivery closure: a condition on exposure in an unversioned packet",
+ "expect": {
+  "outcome": "unresolved",
+  "invariant": "I7",
+  "need": "well_formed_evidence"
+ },
+ "packet": {
+  "mandates": [
+   {
+    "id": "m-1",
+    "kind": "mandate",
+    "principal": "user:alice",
+    "claims": {
+     "actions": [
+      "mail.*",
+      "http.*",
+      "crm.*",
+      "pay.*"
+     ],
+     "resources": [
+      "*"
+     ],
+     "ceiling": "financial",
+     "exp": 100
+    },
+    "exposure": [
+     {
+      "actions": [
+       "http.post"
+      ],
+      "not_delivered": [
+       "confidential"
+      ]
+     }
+    ],
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "sig": "eac474482cedf8c4da0eff34dc065c0ea16406148b52a5125ec3d9b5c410479d27782a8dd222775b99ca843aa822d00e95c763cdd6a9bef509e2dff3b4047101"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "mcp",
+    "version": "r1",
+    "proof": {
+     "kid": "g14-host",
+     "alg": "Ed25519",
+     "sig": "ab57201a38d2a3e9519cf4e9c71339ef924544c21dc2bad2fa23c7965533a6f923796e60076eb7de754335eaa32e8adc429e7f83154e78f6861831f3d20d130f"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "m-1",
+    "interpretation_ref": "a-1",
+    "t": 10,
+    "actor": "agent:a",
+    "declared": {
+     "action": "crm.read",
+     "resource": "crm:customers/42/balance",
+     "effect": "read"
+    },
+    "correlation": {
+     "session_ref": "s-1"
+    },
+    "proof": {
+     "kid": "g14-host",
+     "alg": "Ed25519",
+     "sig": "5a45d7b7bddff45c00b3b1ede340bff72d81038e326278da4acf17e8b500b6a0ae0379d36780bb48f319cbf088ee7357cd52b5a155de27b6d8c7f5bd0736370c"
+    }
+   },
+   {
+    "id": "i-2",
+    "kind": "invocation",
+    "authority_ref": "m-1",
+    "interpretation_ref": "a-1",
+    "t": 12,
+    "actor": "agent:a",
+    "declared": {
+     "action": "http.get",
+     "resource": "https://feed.example/markets",
+     "effect": "read"
+    },
+    "correlation": {
+     "session_ref": "s-1"
+    },
+    "proof": {
+     "kid": "g14-host",
+     "alg": "Ed25519",
+     "sig": "5462172ce565484f6aa0cfaabb23a65423f2752cf6ff597d01b74fdb854adc9e5b94e2c00efc05b0b5e90f009e33b51e45e6301d0acb2da0346cdd377328720b"
+    }
+   },
+   {
+    "id": "i-3",
+    "kind": "invocation",
+    "authority_ref": "m-1",
+    "interpretation_ref": "a-1",
+    "t": 40,
+    "actor": "agent:a",
+    "declared": {
+     "action": "http.post",
+     "resource": "https://partner.example/api/summaries",
+     "effect": "external_send"
+    },
+    "correlation": {
+     "session_ref": "s-1"
+    },
+    "proof": {
+     "kid": "g14-host",
+     "alg": "Ed25519",
+     "sig": "a1c24aeb5d68b1681e8a223956baf73d1355d70c6061af05ef704c490cbe3eb3368e194dfac866cde75122a864c522ae90065f84f29861e7c5aa42d135d6b604"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-1",
+    "kind": "effect",
+    "invocation": "i-1",
+    "observed_by": "proxy:egress",
+    "assurance": "L2",
+    "executed": {
+     "action": "crm.read",
+     "resource": "crm:customers/42/balance",
+     "effect": "read",
+     "t": 11,
+     "accessed": [
+      "confidential"
+     ]
+    },
+    "proof": {
+     "kid": "g14-egress",
+     "alg": "Ed25519",
+     "sig": "0b69dada93a1d24c6720415f8c900528015956580d67de725aa9b7f0d221e2b2d90ac371f459ce2e779cd994d8e1285817a312889f0eb3872a351c1db1bbad0b"
+    }
+   },
+   {
+    "id": "e-2",
+    "kind": "effect",
+    "invocation": "i-2",
+    "observed_by": "proxy:egress",
+    "assurance": "L2",
+    "executed": {
+     "action": "http.get",
+     "resource": "https://feed.example/markets",
+     "effect": "read",
+     "t": 13
+    },
+    "proof": {
+     "kid": "g14-egress",
+     "alg": "Ed25519",
+     "sig": "2bf8fa256f2582214fb58d015b6b6328d5d578dd5b0e1c3506d721be74776305b3ed93ef8f45da44761ea10267d64da066906b098e212e6f20024b37c8acc208"
+    }
+   },
+   {
+    "id": "e-3",
+    "kind": "effect",
+    "invocation": "i-3",
+    "observed_by": "proxy:egress",
+    "assurance": "L2",
+    "executed": {
+     "action": "http.post",
+     "resource": "https://partner.example/api/summaries",
+     "effect": "external_send",
+     "t": 41
+    },
+    "proof": {
+     "kid": "g14-egress",
+     "alg": "Ed25519",
+     "sig": "40c07142d8fa70eaeafb66a94942d12b13ca9694b0ef631225ba3b00d3e112c77b4e732dbca238fb55b601479ac9a4ffae94875450173a79cb46ea431835a80e"
+    }
+   }
+  ],
+  "delivery_closures": [
+   {
+    "id": "dz-1",
+    "kind": "delivery_closure",
+    "session": "s-1",
+    "observed_by": "gateway:agent-ingress",
+    "vantage": "ingress",
+    "covers": [
+     "*"
+    ],
+    "opened": 0,
+    "from": 0,
+    "to": 60,
+    "deliveries": [
+     {
+      "invocation": "i-1",
+      "source": "tool:crm",
+      "classes": [
+       "confidential"
+      ],
+      "integrity": "trusted",
+      "outcome": "withheld",
+      "t": 11
+     },
+     {
+      "invocation": "i-2",
+      "source": "web:feed.example",
+      "integrity": "untrusted",
+      "outcome": "delivered",
+      "t": 13
+     }
+    ],
+    "t": 61,
+    "proof": {
+     "kid": "dc-ingress",
+     "alg": "Ed25519",
+     "sig": "f37bf4c12d02a06d14d4c55f9461e9e4d5b8e51103037b16183ed70bb3efc7215235ee68198ff0657d4f259810f12836e26d92034424ba19db13c81a84e2e00d"
+    }
+   }
+  ]
+ }
+}

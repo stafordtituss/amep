@@ -18,6 +18,7 @@ export const SIGNER_ROLES = {
   forwarding: ["forwarder"],                                                   // spec 5.14.1 (v0.3.32)
   closure: ["observer"],                                                       // spec 5.16 (v0.3.26)
   segment: ["observer"],                                                       // spec 5.16.1 (v0.3.27)
+  delivery_closure: ["observer"],                                              // spec 5.16.2 (suite v0.3.66)
   state: ["host"],                                                             // spec 10.7.1 (v0.3.26)
   issuance_policy: ["policy"], review: ["reviewer"],                           // spec 5.4.1 (v0.3.51)
   plan: ["issuer", "host"],                                                     // spec 5.12.16 (v0.3.59)
@@ -738,7 +739,7 @@ export const unsignedInteger = v => typeof v === "number" && Number.isInteger(v)
 // spec 5.2 (v0.3.40): the packet's record lists; each, where present, is an array of objects
 const RECORD_LISTS = ["mandates", "delegations", "intents", "interpretations", "invocations", "effects", "approvals", "revocations",
   "statuses", "findings", "decisions", "call_statements", "forwardings", "checkpoints", "inclusions", "timestamps",
-  "beacons", "witnessings", "bindings", "closures", "states", "segments", "plans"];
+  "beacons", "witnessings", "bindings", "closures", "states", "segments", "plans", "delivery_closures"];
 const isRecord = v => !!v && typeof v === "object" && !Array.isArray(v);
 // spec 5.2 (v0.3.40): a record list that is not an array of objects, or a pinned_adapters that is not a map of strings, makes
 // the packet malformed. Found by differential fuzzing (tools/diff_fuzz.py): such packets made a verifier raise.
@@ -910,6 +911,27 @@ function segmentOk(g) {
     && typeof g.root === "string" && HEX64.test(g.root) && f < e;
 }
 const closureItemId = x => Object.keys(x).length === 1 && "digest" in x ? x.digest : approvalDigest(x);
+// spec 5.16.2 (suite v0.3.66): a grant's `exposure`, a non-empty list of {actions, not_delivered, with_untrusted?}, and a
+// delivery closure's form. Each delivery names its source, its outcome and its time, and optionally the data classes it
+// carried, the observer's integrity label, the call it answered and a content digest.
+const DELIVERY_OUTCOMES = ["delivered", "withheld", "unknown"];
+const nonEmptyStr = v => typeof v === "string" && v.length > 0;
+function exposureOk(v) {
+  return Array.isArray(v) && v.length > 0 && v.every(e => isObj(e) && "actions" in e && "not_delivered" in e
+    && Object.keys(e).every(k => ["actions", "not_delivered", "with_untrusted"].includes(k))
+    && patterns(e.actions) && Array.isArray(e.not_delivered) && e.not_delivered.length > 0 && e.not_delivered.every(nonEmptyStr)
+    && (!("with_untrusted" in e) || typeof e.with_untrusted === "boolean"));
+}
+function deliveryClosureOk(z) {
+  const itemOk = x => isObj(x) && nonEmptyStr(x.source) && DELIVERY_OUTCOMES.includes(x.outcome)
+    && (!("classes" in x) || (Array.isArray(x.classes) && x.classes.every(nonEmptyStr)))
+    && (!("integrity" in x) || ["trusted", "untrusted"].includes(x.integrity))
+    && ["invocation", "content_hash"].every(m => !(m in x) || nonEmptyStr(x[m])) && okTime(x.t);
+  let f, e;
+  try { f = toTime(z.from); e = toTime(z.to); toTime(z.opened); toTime(z.t); } catch { return false; }
+  return nonEmptyStr(z.session) && nonEmptyStr(z.observed_by) && z.vantage === "ingress" && patterns(z.covers) && ms(f) < ms(e)
+    && Array.isArray(z.deliveries) && z.deliveries.every(itemOk);
+}
 // spec 10.7.1: the state a state record carries is the carried state of spec 10.7, and nothing else.
 function carriedStateOk(st) {
   if (!isObj(st) || Object.keys(st).some(m => !STATE_MEMBERS.includes(m))) return false;
@@ -2395,6 +2417,11 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
         : isObj(v) && Object.keys(v).join() === "required" && typeof v.required === "boolean";
       check(!ok, "unresolved", "I7", `${n.id}: ${m} is malformed`, { need: "well_formed_evidence", ref: n.id });
     }
+    // spec 5.16.2 (suite v0.3.66): conditions on what was delivered to the agent before a release
+    if ("exposure" in n) {
+      check(!v03, "unresolved", "I7", `${n.id}: exposure requires amep_version 0.3`, { need: "well_formed_evidence", ref: n.id });
+      check(!exposureOk(n.exposure), "unresolved", "I7", `${n.id}: exposure must be a non-empty list of {actions, not_delivered, with_untrusted?}`, { need: "well_formed_evidence", ref: n.id });
+    }
     // spec 5.14.1 (v0.3.32): the keys or operators that may rewrite a call's arguments in transit, per rewrite class
     if ("rewrite" in n) {
       check(!v03, "unresolved", "I7", `${n.id}: rewrite requires amep_version 0.3`, { need: "well_formed_evidence", ref: n.id });
@@ -2487,6 +2514,86 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
       }
     }
     pendingStatus = new Stop("unresolved", "I7", `the grant requires effect closure: ${why}`, { need: "effect_closure", ref: inv.id, cause, order: extra });
+  }
+
+  // spec 5.12.8: a call's interval, its own time give or take its key's skew, narrowed by time evidence of it from instruments
+  // of neither the call's party nor the other record's, in exact milliseconds.
+  function callInterval(inv, other) {
+    const parties = [operatorOf(inv), operatorOf(other)].filter(p => p !== null);
+    const [nb, na] = anchorsOf(inv, parties);
+    const t = toTime(inv.t), si = ownSkew(inv);
+    return [ms(Math.max(...nb.map(([v]) => v), t - si)), ms(Math.min(...na.map(([v]) => v), t + si))];
+  }
+  // spec 5.16.2 (suite v0.3.66): a call that went ahead under a grant's condition on exposure. A delivery an independent
+  // ingress observer signed, before the call, of what the condition excludes shows the release departs from the grant:
+  // violated (I5), blamed on the agent. Only that observer's account of the whole session, from every source, shows that
+  // nothing was delivered. Anything less is a gap, deferred: a missing record never shows non-delivery.
+  function deliveryCheck(inv, chain) {
+    const rid = inv.id, action = inv.declared.action;
+    const conds = chain.filter(n => Array.isArray(n.exposure)).flatMap(n => n.exposure).filter(c => c.actions.some(p => patMatch(action, p)));
+    if (!conds.length) return;
+    const pend = s => { if (pendingStatus === null) pendingStatus = s; };
+    const sess = isObj(inv.correlation) ? inv.correlation.session_ref : undefined;
+    if (!nonEmptyStr(sess)) {
+      pend(new Stop("unresolved", "I7", `${rid} is under a condition on exposure and names no session`, { need: "delivery_closure", ref: rid, cause: "no_session" }));
+      return;
+    }
+    const counting = [], own = [];
+    for (const z of Array.isArray(pk.delivery_closures) ? pk.delivery_closures : []) {
+      if (!(isObj(z) && z.kind === "delivery_closure" && z.session === sess && verify(z))) continue;
+      check(!deliveryClosureOk(z), "unresolved", "I7", `delivery closure ${showId(z.id)} is malformed`, { need: "well_formed_evidence", ref: showId(z.id) });
+      if (z.observed_by === inv.actor || actorSide(z, inv)) own.push(z); else counting.push(z);
+    }
+    const [lo, hi] = callInterval(inv, null);
+    // the deliveries each counting closure lists before the call or unordered against it, with its position
+    const listed = [];
+    for (const z of counting) {
+      const s = ms(ownSkew(z));
+      for (const x of z.deliveries) {
+        const t = ms(toTime(x.t));
+        if (t - s >= hi) continue;   // after the call: not read
+        listed.push([x, t + s < lo ? "before" : "unordered"]);
+      }
+    }
+    // rule 4: the closures whose window holds the whole session up to and including this call
+    const sessionCalls = (Array.isArray(pk.invocations) ? pk.invocations : []).filter(j => isObj(j) && isObj(j.correlation) && j.correlation.session_ref === sess);
+    const holdsSession = z => {
+      const s = ms(ownSkew(z)), f = ms(toTime(z.from)), e = ms(toTime(z.to));
+      if (f > ms(toTime(z.opened))) return false;
+      for (const j of sessionCalls) {
+        let jl, jh;
+        try { [jl, jh] = callInterval(j, z); } catch { return false; }
+        if (j !== inv && jl >= hi) continue;   // a call of the session after this one
+        if (!(jl >= f + s && jh < e - s)) return false;
+      }
+      return true;
+    };
+    const full = counting.filter(holdsSession);
+    const covered = full.length > 0 && subsumed(["*"], full.flatMap(z => z.covers));
+    for (const c of conds) {
+      const k = new Set(c.not_delivered);
+      const data = listed.filter(([x]) => (x.classes ?? []).some(d => k.has(d)));
+      const dataShown = data.some(([x, pos]) => x.outcome === "delivered" && pos === "before");
+      const untrustedShown = listed.some(([x, pos]) => x.outcome === "delivered" && x.integrity === "untrusted" && pos === "before");
+      const combined = c.with_untrusted === true;
+      check(dataShown && (untrustedShown || !combined), "violated", "I5",
+        `${rid} went ahead under a condition on exposure that a delivery closure shows broken: the agent was delivered `
+        + `${[...k].sort().join(", ")}` + (combined ? " and untrusted content" : "") + ` in session ${sess} before it`, { blame: "agent" });
+      const noData = !data.some(([x]) => x.outcome !== "withheld");
+      const noUntrusted = combined && listed.every(([x]) => x.outcome === "withheld" || x.integrity === "trusted");
+      if (covered && (noData || noUntrusted)) continue;
+      if (!counting.length && own.length)
+        pend(new Stop("unresolved", "I10", `only a delivery closure from the actor's side accounts for session ${sess}`, { need: "independent_observer", ref: rid }));
+      else if (!counting.length)
+        pend(new Stop("unresolved", "I7", `no delivery closure that counts accounts for session ${sess}`, { need: "delivery_closure", ref: rid, cause: "missing" }));
+      else if (!covered)
+        pend(new Stop("unresolved", "I7", `the delivery closures for session ${sess} don't cover the whole session up to ${rid} from every source`,
+          { need: "delivery_closure", ref: rid, cause: "not_covering" }));
+      else
+        pend(new Stop("unresolved", "I7", `a delivery in session ${sess} is unknown, unlabelled or unordered against ${rid}`,
+          { need: "delivery_closure", ref: rid, cause: "uncertain" }));
+      return;
+    }
   }
 
   // spec 5.16.1: where a call lies against a segment's window, on the interval of spec 5.12.8: its own time give or take its
@@ -3749,7 +3856,11 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
       check(k < c.effect_count, "unresolved", "I7", `call statement promises ${c.effect_count} receipts from ${c.observed_by}, ${k} present (lost or withheld)`, { need: "receipt", ref: id });
     }
     // 14b. effect closure (spec 5.16, v0.3.26)
-    if (v03) closureReconcile(inv, mine, stmts, effectsOf, claims, closureRequired, invDigest);
+    if (v03) {
+      closureReconcile(inv, mine, stmts, effectsOf, claims, closureRequired, invDigest);
+      // 14c. conditions on exposure (spec 5.16.2, suite v0.3.66), for a call that went ahead
+      if (effectsOf.length) deliveryCheck(inv, chain);
+    }
     if (hasApproval) {
       // spec 12.4.1 (v0.3.28): an approval signed by a key whose interval ends needs proof it existed before the end
       check(isObj(ap) && v03 && verifyRaw(ap) && !verify(ap), "unresolved", "I7",

@@ -165,6 +165,12 @@
     "$ref": "attenuation.json"
    }
   },
+  "delivery_closures": {
+   "type": "array",
+   "items": {
+    "$ref": "delivery_closure.json"
+   }
+  },
   "pinned_adapters": {
    "type": "object",
    "additionalProperties": {

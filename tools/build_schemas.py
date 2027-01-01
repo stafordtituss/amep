@@ -163,6 +163,11 @@ schemas["mandate"] = obj("mandate", "PrincipalMandate (spec 5.4). Signed by a ke
     "closure": {"description": "Calls under this grant need an effect closure to be preserved (spec 5.16, v0.3.26).", "type": "object",
                 "additionalProperties": False, "required": ["required"], "properties": {"required": {"type": "boolean"},
                 "window": {"description": "The closure must also be sealed in a segment of its observer's egress log (spec 5.16.1, v0.3.27).", "type": "boolean"}}},
+    "exposure": {"description": "Calls matching actions are allowed only if the agent was not delivered data of a class in not_delivered in its session before the call; with with_untrusted, not both such data and untrusted content (spec 5.16.2, suite v0.3.66). AMEP 0.3 only.", "type": "array", "minItems": 1,
+                 "items": {"type": "object", "additionalProperties": False, "required": ["actions", "not_delivered"],
+                           "properties": {"actions": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+                                          "not_delivered": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+                                          "with_untrusted": {"type": "boolean"}}}},
     "state": {"description": "The carried state of calls under this grant is the named stream's signed state (spec 10.7.1, v0.3.26).", "type": "object",
               "additionalProperties": False, "required": ["stream"], "properties": {"stream": {"type": "string", "minLength": 1},
               "log": {"description": "The log the stream's records are kept in, each at the index equal to its height (spec 10.7.2, v0.3.27).", "type": "string", "minLength": 1}}},
@@ -187,6 +192,11 @@ schemas["delegation"] = obj("delegation", "Delegation (spec 5.5). Signed by a ke
     "closure": {"description": "Calls under this grant need an effect closure to be preserved (spec 5.16, v0.3.26).", "type": "object",
                 "additionalProperties": False, "required": ["required"], "properties": {"required": {"type": "boolean"},
                 "window": {"description": "The closure must also be sealed in a segment of its observer's egress log (spec 5.16.1, v0.3.27).", "type": "boolean"}}},
+    "exposure": {"description": "Calls matching actions are allowed only if the agent was not delivered data of a class in not_delivered in its session before the call; with with_untrusted, not both such data and untrusted content (spec 5.16.2, suite v0.3.66). AMEP 0.3 only.", "type": "array", "minItems": 1,
+                 "items": {"type": "object", "additionalProperties": False, "required": ["actions", "not_delivered"],
+                           "properties": {"actions": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+                                          "not_delivered": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+                                          "with_untrusted": {"type": "boolean"}}}},
     "state": {"description": "The carried state of calls under this grant is the named stream's signed state (spec 10.7.1, v0.3.26).", "type": "object",
               "additionalProperties": False, "required": ["stream"], "properties": {"stream": {"type": "string", "minLength": 1},
               "log": {"description": "The log the stream's records are kept in, each at the index equal to its height (spec 10.7.2, v0.3.27).", "type": "string", "minLength": 1}}},
@@ -334,6 +344,7 @@ schemas["decision"] = obj("decision", "ContinuityDecision (spec 5.13). Signed by
     "invocation_digest": {"description": "Digest of the exact call decided on (spec 5.13.2, v0.3.24).", "type": "string", "pattern": "^[0-9a-f]{64}$"},
     "chain_digest": {"description": "Digest of the list of the grant chain's digests (spec 5.13.2, v0.3.24).", "type": "string", "pattern": "^[0-9a-f]{64}$"},
     "pre_checkpoint": {"description": "Digest of the revocation-log checkpoint the gate saw (spec 5.12.7, v0.3.24).", "type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "delivery_closures": {"description": "The delivery closures a decision before the call relied on, by digest (spec 5.16.2, suite v0.3.66). Optional; changes no result.", "type": "array", "items": {"type": "string", "pattern": "^[0-9a-f]{64}$"}},
     "staple": {"description": "Digest of the signed status the gate relied on (spec 5.12.6, v0.3.24).", "type": "string", "pattern": "^[0-9a-f]{64}$"},
     "policy_digest": {"description": "The policy the gate decided under (spec 5.13.2, v0.3.24).", "type": "string"},
     "proof": ref("proof")}, "decision")
@@ -415,6 +426,18 @@ schemas["segment"] = obj("segment", "A sealed segment of an observer's egress lo
     "unbound": {"description": "How many of them are bound to no call.", "type": "integer", "minimum": 0},
     "root": {"description": "RFC 9162 root over the entries {call, effect}, in order.", "type": "string", "pattern": "^[0-9a-f]{64}$"},
     "t": ref("time"), "proof": ref("proof")}, "segment")
+schemas["delivery_closure"] = obj("delivery_closure", "DeliveryClosure (spec 5.16.2, suite v0.3.66). Signed by role observer: every response delivered to the agent in one session, from the sources it covers, over a window.",
+    ["id", "session", "observed_by", "vantage", "covers", "opened", "from", "to", "deliveries", "t"], {
+    "id": ref("ref"), "session": {"type": "string", "minLength": 1}, "observed_by": {"type": "string", "minLength": 1},
+    "vantage": {"description": "ingress: on the path from tools to the agent.", "enum": ["ingress"]},
+    "covers": {"description": "Audience patterns of the sources whose responses pass this vantage.", "type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+    "opened": ref("time"), "from": ref("time"), "to": ref("time"),
+    "deliveries": {"description": "Every response from a covered source the observer handled for the session in the window.", "type": "array",
+                   "items": {"type": "object", "required": ["source", "outcome", "t"], "properties": {
+                       "source": {"type": "string", "minLength": 1}, "outcome": {"enum": ["delivered", "withheld", "unknown"]}, "t": ref("time"),
+                       "classes": {"type": "array", "items": {"type": "string", "minLength": 1}}, "integrity": {"enum": ["trusted", "untrusted"]},
+                       "invocation": {"type": "string", "minLength": 1}, "content_hash": {"type": "string", "minLength": 1}}}},
+    "t": ref("time"), "proof": ref("proof")}, "delivery_closure")
 schemas["state"] = obj("state", "StateRecord (spec 10.7.1, v0.3.26). Signed by role host: the carried state of a stream after a packet, chained to its predecessor.",
     ["id", "stream", "seq", "state", "t"], {
     "id": ref("ref"), "stream": {"type": "string", "minLength": 1}, "seq": {"type": "integer", "minimum": 0},
@@ -432,7 +455,7 @@ schemas["packet"] = obj("packet", "A packet of AMEP objects submitted for evalua
     "approvals": arr("approval"), "revocations": arr("revocation"), "statuses": arr("status"), "findings": arr("finding"),
     "decisions": arr("decision"), "call_statements": arr("call_statement"), "forwardings": arr("forwarding"), "checkpoints": arr("checkpoint"), "inclusions": arr("inclusion"),
     "timestamps": arr("timestamp"), "beacons": arr("beacon"), "witnessings": arr("witnessing"), "bindings": arr("binding"),
-    "closures": arr("closure"), "states": arr("state"), "segments": arr("segment"), "issuance_policies": arr("issuance_policy"), "reviews": arr("review"), "plans": arr("plan"), "attenuations": arr("attenuation"), "pinned_adapters": {"type": "object", "additionalProperties": {"type": "string"}}})
+    "closures": arr("closure"), "states": arr("state"), "segments": arr("segment"), "issuance_policies": arr("issuance_policy"), "reviews": arr("review"), "plans": arr("plan"), "attenuations": arr("attenuation"), "delivery_closures": arr("delivery_closure"), "pinned_adapters": {"type": "object", "additionalProperties": {"type": "string"}}})
 schemas["keyset"] = {
     "$schema": "https://json-schema.org/draft/2020-12/schema", "$id": BASE + "keyset.json", "title": "keyset",
     "description": "Key set served at /.well-known/amep-keys.json (spec 12.4, 12.5).", "type": "object",

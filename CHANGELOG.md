@@ -2,6 +2,16 @@
 
 Specification drafts, conformance-suite versions and package versions are listed together. Package versions follow PEP 440 (Python) and SemVer (npm).
 
+## What reached the agent: delivery closure and conditions on exposure (suite v0.3.66, renumbered at merge, unreleased)
+
+A closure (5.16) says what left a call, but nothing said what reached the agent: a gateway's receipt for a read shows the tool returned the data, not whether the response was delivered, redacted or dropped. Thanks to Nicholas Irving (DarkEdges), who asked how a gateway shows whether a permitted read reached the agent. The expected results were committed first, with the spec text, in `interop/delivery-closure`. Built on suite v0.3.61.
+
+- **Spec 5.16.2 (new).** A `delivery_closure` (packet member `delivery_closures`, role `observer`) is an ingress observer's signed account of every response delivered to the agent in one session, from the sources it `covers`, over a window `[from, to)`, with when it saw the session `opened`. Each delivery has a `source`, an `outcome` (`delivered`, `withheld` or `unknown`), a time, and optionally its data `classes`, an `integrity` label, the `invocation` it answered and a `content_hash`.
+- **Grant member `exposure`** on a mandate or delegation: `[{ actions, not_delivered, with_untrusted? }]`. A matching call that went ahead is `violated` (I5), blamed on the agent, where a delivery closure independent of the actor (I10 rules) shows the excluded data delivered before it (and untrusted content too, under `with_untrusted`). It is `preserved` only where such closures cover the whole session up to the call, from every source, and show none. Otherwise it is `unresolved`: I10, need `independent_observer`, where only the agent's own operator signed one, and otherwise I7, need `delivery_closure`, cause `no_session`, `missing`, `not_covering` or `uncertain`. A missing receipt never shows that nothing was delivered. A decision made before the call may cite delivery closures by digest (`delivery_closures` on a decision); the citation is optional and decides nothing.
+- **Both reference verifiers.** Schemas and CDDL gain `exposure`, `delivery_closure` and the decision's citation.
+- **Suite v0.3.66 (renumbered at merge):** 1149 core vectors (280 positive, 869 must-reject), 20 new (`delivery-closure--*`), two deliberately schema-invalid (104 now). **No existing vector changes outcome, invariant, blame, gap or reason.**
+- **Regenerated:** Appendix B, the site, the browser page, the MCP bundle, and `interop/verdict-record/`.
+
 ## A record that contradicts itself: `call_refs` (suite v0.3.61, unreleased)
 
 The core rule `interop/ap2/README.md` proposed for VoiceScapee's and taheri-h's reference-form cases (google-agentic-commerce/AP2#405). Thanks to both. The expected results were committed first, in `interop/call-refs`. Built on suite v0.3.60.
