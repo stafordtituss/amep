@@ -646,7 +646,9 @@ export function analyseBundle(bundle, trust, { schemes = defaultRegistry() } = {
   // Account statements (AP2 #424, Roberto Locatelli): read only where the bundle presents them, so a bundle without them
   // reads as before, on the importer's assertion (readCompleteness)
   const statements = Array.isArray(bundle.account_statements) ? { statements: bundle.account_statements.map(t => readStatement(t, trust, agentJwk)) } : {};
-  return { open, payments, orphanReceipts, constraints, gaps: [...gaps], ...statements };
+  // The sources a reader asked for a statement (Roberto Locatelli, #297): read only where the bundle presents them
+  const asked = bundle.statements_asked !== undefined ? { statementsAsked: readStatementsAsked(bundle.statements_asked, trust, agentJwk) } : {};
+  return { open, payments, orphanReceipts, constraints, gaps: [...gaps], ...statements, ...asked };
 }
 
 /**
@@ -864,6 +866,38 @@ export function readStatement(token, trust, agentJwk) {
   return { grade: "verified", key: jwkKey(obs.jwk), operator: String(obs.operator), iss: p.iss ?? null, node: p.node ?? null, origin: p.origin ?? null,
     account: p.account.toLowerCase(), asset: p.asset, window: { from: w.from, to: w.to }, movements };
 }
+/**
+ * The sources asked (Roberto Locatelli, #297, 1 January): the list a reader signs of every source it asked for a
+ * statement of the account, so that one that gave none can't be left out unseen. Compact JWS, ES256, signed as a
+ * statement is (by an observer the verifier trusts for statements, neither the processor nor the agent), payload
+ *   { iss, iat, account: "<CAIP-10>", asked: [{ operator, node? }] }.
+ * A source is named by operator, as sources are counted, and by node where the reader asked one node of several. A
+ * verified statement answers it when its operator is that one, and its node too where the entry names one.
+ * Returns { grade: "verified", operator, account, asked } or { grade: "processor_signed" | "agent_signed" |
+ * "unverified" | "malformed" | "scheme_unknown", why }.
+ */
+export function readStatementsAsked(token, trust, agentJwk) {
+  let parts;
+  try { parts = jwsParts(String(token)); } catch { return { grade: "malformed", why: "does not parse" }; }
+  const { header, payload: p, signingInput, sig } = parts;
+  if (header?.alg !== "ES256") return { grade: "scheme_unknown", why: `signature scheme jws-${header?.alg}/1 is not one this profile reads for the sources asked` };
+  const by = jwk => !!jwk && es256ok(jwk, signingInput, sig);
+  const banned = new Set([jwkKey(trust.processorJwk), jwkKey(agentJwk)].filter(Boolean));
+  const obs = (trust.statementObservers ?? []).find(o => by(o.jwk) && !banned.has(jwkKey(o.jwk)));
+  if (!obs) {
+    if (by(trust.processorJwk)) return { grade: "processor_signed", why: "the list of sources asked is signed by the processor's key" };
+    if (by(agentJwk)) return { grade: "agent_signed", why: "the list of sources asked is signed by the agent's key" };
+    return { grade: "unverified", why: "the list of sources asked is not signed by an observer the verifier trusts for account statements" };
+  }
+  const xs = Array.isArray(p?.asked) ? p.asked : null;
+  const okEntry = a => a && typeof a.operator === "string" && a.operator && (!("node" in a) || (typeof a.node === "string" && a.node));
+  if (!p || !CAIP10.test(String(p.account)) || !xs || !xs.length || !xs.every(okEntry))
+    return { grade: "malformed", why: "a list of sources asked needs account (CAIP-10) and asked [{ operator, node? }], at least one" };
+  return { grade: "verified", operator: String(obs.operator), account: p.account.toLowerCase(),
+    asked: xs.map(a => ({ operator: a.operator, ...("node" in a ? { node: a.node } : {}) })) };
+}
+const answers = (s, a) => s.operator === a.operator && (!("node" in a) || s.node === a.node);
+const sourceRef = a => ("node" in a ? `${a.operator}/${a.node}` : a.operator);
 // How a movement is named: "<CAIP-2>:<tx>", and "#<index>" where it gives one
 const movementRef = (tx, index, nonce) => (isIndex(index) ? `${tx}#${index}` : typeof nonce === "string" ? `${tx}#nonce:${nonce.toLowerCase()}` : tx);
 // Two movements, or a payment's settlement and a movement, are the same where the transaction is, and the index is
@@ -881,7 +915,7 @@ export function payerAccountOf(constraints) {
   return { account: xs[0].id.toLowerCase() };
 }
 // the order reasons are printed in
-const COMPLETENESS_NEEDS = ["account_statement", "shared_account", "statement_account", "statement_asset", "statement_window", "statements_disagree",
+const COMPLETENESS_NEEDS = ["account_statement", "statements_asked", "shared_account", "statement_account", "statement_asset", "statement_window", "silent_source", "statements_disagree",
   "settlement_index", "settlement_nonce", "payments_not_shown", "payment_not_in_statement", "card_or_bank_rail", "statement_amount", "second_statement"];
 /**
  * Whether the payments a bundle shows are every payment under its open mandate, and what that rests on. `budget` is
@@ -904,7 +938,11 @@ const COMPLETENESS_NEEDS = ["account_statement", "shared_account", "statement_ac
  * that names its EIP-3009 nonce matches only the movement carrying it (holistis). The statement must be of the mandate's one account (shared_account where the mandate names none;
  * statement_account where it is another), in the budget's asset (statement_asset), over a window that covers the
  * mandate's life (statement_window); independent statements must list the same movements (statements_disagree). Under
- * the strict reading one source is not enough (second_statement). Any reason leaves the budget's starting total
+ * the strict reading one source is not enough (second_statement). Where the bundle presents the sources a reader asked
+ * (statements_asked, Roberto Locatelli, #297), every source named there must have given a verified statement, else
+ * silent_source, naming it: a statement left out would otherwise go unseen. A source that answers unasked is fine,
+ * and its statement is recorded as `asked: false`. A list that doesn't verify, or names another account than the
+ * mandate's, is never ignored: statements_asked. Any reason leaves the budget's starting total
  * unknown: never preserved on it, never violated by it.
  */
 export function readCompleteness(an, budget, { strictCompleteness = false } = {}) {
@@ -922,8 +960,10 @@ export function readCompleteness(an, budget, { strictCompleteness = false } = {}
     return done("asserted");
   }
   const ok = an.statements.filter(s => s.grade === "verified");
+  const asked = an.statementsAsked?.grade === "verified" ? an.statementsAsked.asked : null;
   const sources = an.statements.map(s => s.grade === "verified"
-    ? { grade: s.grade, operator: s.operator, key: s.key, iss: s.iss, node: s.node, origin: s.origin, account: s.account, asset: s.asset, window: s.window }
+    ? { grade: s.grade, operator: s.operator, key: s.key, iss: s.iss, node: s.node, origin: s.origin, account: s.account, asset: s.asset, window: s.window,
+      ...(asked ? { asked: asked.some(a => answers(s, a)) } : {}) }
     : { grade: s.grade, why: s.why });
   if (!ok.length) { add("account_statement", "m-1", `no statement presented verifies (${an.statements.map(s => s.grade).join(", ")})`); return done("none", { sources, independent_sources: 0 }); }
   // Independence (VoiceScapee: by operator; suirindo, AP2 #402: by origin). Statements that share an operator or a stated
@@ -938,6 +978,17 @@ export function readCompleteness(an, budget, { strictCompleteness = false } = {}
   const originNote = { readers, independent_origins: independentOrigins, ...(ok.some(s => s.origin === null) ? { origin_unstated: true } : {}) };
   const payer = payerAccountOf(an.constraints);
   if (!payer.account) add("shared_account", "m-1", payer.why);
+  // The sources asked (Roberto Locatelli, #297): a source named as asked that gave no verified statement is silent
+  let askedNote = {};
+  if (an.statementsAsked) {
+    const l = an.statementsAsked;
+    if (l.grade !== "verified") add("statements_asked", "m-1", `the list of sources asked doesn't verify (${l.grade}): ${l.why}`);
+    else if (payer.account && l.account !== payer.account) add("statements_asked", l.account, "the list of sources asked is of another account than the one the mandate may be paid from");
+    else {
+      for (const a of l.asked) if (!ok.some(s => answers(s, a))) add("silent_source", sourceRef(a), "this source was asked for a statement and gave none that verifies: a statement left out can't be told from one never given");
+      askedNote = { asked_by: l.operator, asked: l.asked.map(a => ({ ...a, answered: ok.some(s => answers(s, a)) })) };
+    }
+  }
   const nbf = oc.iat, exp = oc.exp;
   const relevant = [];
   for (const s of ok) {
@@ -982,7 +1033,7 @@ export function readCompleteness(an, budget, { strictCompleteness = false } = {}
   }
   for (const [ref, m] of listed) if (!shown.some(x => sameMovement(x, m))) add("payments_not_shown", ref, "the account paid this, and no payment the bundle shows is it");
   if (strictCompleteness && independent < 2) add("second_statement", "m-1", "the strict reading wants two statements from independent observers");
-  return done(independent >= 2 ? "statements" : "statement", { sources, independent_sources: independent, ...originNote,
+  return done(independent >= 2 ? "statements" : "statement", { sources, independent_sources: independent, ...originNote, ...askedNote,
     ...(ok.length > independent ? { sources_note: `${ok.length} statements, ${independent} independent source${independent === 1 ? "" : "s"}: sources are counted by operator${ok.some(s => s.origin !== null) ? " and by origin" : ""}, never by node name or key` } : {}) });
 }
 
@@ -1053,5 +1104,5 @@ export function claimsFromOpen(oc, constraints, { budgetReading } = {}) {
 export const paymentResource = (payeeId, p) => `payee:${payeeId}${p.checkout ? `/checkout:${p.checkout.openHash}` : ""}`;
 
 export const ap2 = { id: "ap2", analyseBundle, claimsFromOpen, readSdJwt, readReceipt, referenceForm, readCheckout, readSettledAmount, readSettlement, attributeSettlement, executedAmount, combineAmountGrade,
-  readStatement, payerAccountOf, readCompleteness, budgetUnitOf,
+  readStatement, readStatementsAsked, payerAccountOf, readCompleteness, budgetUnitOf,
   paymentResource, majorUnits, majorDecimal, amountValue, splitChain };

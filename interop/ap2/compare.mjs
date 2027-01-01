@@ -460,6 +460,11 @@ function nxBundle(shown) {
   out.account_statements = AB(NX_MOVES);
   return out;
 }
+// The sources asked (Roberto Locatelli, #297): the list a reader signs of every source it asked for a statement
+const askedList = (key, asked, { account = `${SEP}:${SEP_ACCT.payer}`, iss = "statements.observer.example" } = {}) =>
+  jws({ alg: "ES256", typ: "JWT" }, { iss, iat: T0 + 3650, account, asked }, key.priv);
+const ASKED_AB = [{ operator: "observer-a.example", node: "node1" }, { operator: "observer-b.example", node: "node2" }];
+const withAsked = (b, list) => ({ ...b, statements_asked: list });
 const IX_AB = ixTx("a and b", [IX_A, IX_A]), IX_TA = ixTx("a", [IX_A]), IX_TB = ixTx("b", [IX_A]), IX_TC = ixTx("c", [IX_A]);
 const COMPLETENESS_SCENARIOS = [
   ["rl-all-shown", "Roberto Locatelli: all three payments shown (0.09 + 0.08 + 0.03); two independent statements list the same three", () => sepBundle({ statements: AB })],
@@ -506,6 +511,24 @@ const COMPLETENESS_SCENARIOS = [
     () => nxBundle([[1, NX_N1], [2, NX_N2]])],
   ["nx-no-nonce", "The same transaction; neither payment names a nonce or an index", () => nxBundle([[1], [2]])],
   ["nx-nonce-matches-nothing", "The same transaction; the one payment shown names a nonce neither transfer carries", () => nxBundle([[1, NX_N3]])],
+  // The sources asked (Roberto Locatelli, #297, 1 January)
+  ["sa-all-answered", "Roberto Locatelli: the reader names the two sources it asked, observer-a/node1 and observer-b/node2, and both answer",
+    () => withAsked(sepBundle({ statements: AB }), askedList(STMT_A, ASKED_AB))],
+  ["sa-one-silent", "The reader asked observer-a/node1 and observer-b/node2; only observer-a's statement is presented",
+    () => withAsked(sepBundle({ statements: ms => [statement(STMT_A, ms, { node: "node1" })] }), askedList(STMT_A, ASKED_AB))],
+  ["sa-silent-hides-disagreement", "Roberto Locatelli: the second payment left out of the bundle and of observer-a's statement; observer-b, asked, lists it and isn't presented",
+    () => withAsked(sepBundle({ show: [1, 3], statements: ms => [statement(STMT_A, without(ms, 2), { node: "node1" })] }), askedList(STMT_A, ASKED_AB))],
+  ["sa-silent-unnamed", "The same bundle with no list of sources asked: observer-a's statement alone",
+    () => sepBundle({ show: [1, 3], statements: ms => [statement(STMT_A, without(ms, 2), { node: "node1" })] })],
+  ["sa-unasked-answers", "The reader asked observer-a/node1 only; observer-a and observer-b both answer",
+    () => withAsked(sepBundle({ statements: AB }), askedList(STMT_A, [ASKED_AB[0]]))],
+  ["sa-one-reader-two-nodes", "Roberto Locatelli: one reader asked two of its own nodes, both answer, and it signed both lists",
+    () => withAsked(sepBundle({ statements: ms => [statement(STMT_A, ms, { node: "node1" }), statement(STMT_A, ms, { node: "node2" })] }),
+      askedList(STMT_A, [{ operator: "observer-a.example", node: "node1" }, { operator: "observer-a.example", node: "node2" }]))],
+  ["sa-asked-agent-signed", "Both sources answer; the list of sources asked is signed by the agent's key",
+    () => withAsked(sepBundle({ statements: AB }), askedList(AGENT, ASKED_AB))],
+  ["sa-asked-other-account", "Both sources answer; the list of sources asked names another account",
+    () => withAsked(sepBundle({ statements: AB }), askedList(STMT_A, ASKED_AB, { account: `${SEP}:${SEP_ACCT.stranger}` }))],
 ];
 export function completenessFixtures() {
   const path = join(FIX, "completeness-bundles.json");
