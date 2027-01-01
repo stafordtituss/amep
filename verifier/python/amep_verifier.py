@@ -5149,6 +5149,71 @@ def vectors():
                "restore refused: one undo of three changes, and a receipt puts back an effect the call doesn't name [LN-30]",
                "restore plan: both ends of a link put back by one call, the first end's receipt before the end that depends on it [LN-29, LN-30]"):
         BLAME[n_] = "server"
+    # v0.3.63, joint restoration. Venkata Ramanaiah Chintha's question on the W3C public-agent-identity list: can a plan say
+    # that two routers go back together, like the two ends of a link, even when separate calls undo them? Muntaser Syed's
+    # reading: the plan names a joint group, its members and the states in between it disallows (from B,B to A,A, with A,B
+    # and B,A disallowed), and the group gets its own result beside each reversal's, which stays as it is. Both ends put
+    # back and a verified record shows no disallowed state: preserved. Only receipts that don't order the two ends: the
+    # final A,A fits a direct transition and B,B -> A,B -> A,A alike, so unresolved, need transition_record. A verified
+    # record of a disallowed state: violated, blamed on the first signed record to depart (the receiver, where one call
+    # asked for the whole group; else the agent, which split it). One end only: unresolved, need reversal, without taking
+    # anything from the end that was put back. And Muntaser's qualification: a left end authorised on its own keeps its own
+    # verdict, and a proven violation stays violated, whatever is absent. Expected results written before the first run.
+    JOINT = {"members": ["e-1", "e-6"], "joint": [{"id": "jg-1", "members": ["e-1", "e-6"], "disallow": [["e-1"], ["e-6"]]}]}
+    O3_ = Signer("observer-3", ["observer"])   # an independent observer of both routers
+    RA_, RB_ = Signer("observer-operator-a", ["observer"]), Signer("observer-operator-b", ["observer"])   # each router's own receipts
+    def trace(states, signer=O3_, tid="tr-1", **kw):
+        """A transition record of group jg-1: the states of the group it saw, in order, each the members put back."""
+        return lambda p: p.setdefault("transitions", []).append(
+            signer.sign({"id": tid, "kind": "transition", "plan": "pl-1", "group": "jg-1", "states": states, "t": 30, **kw}, v=2))
+    def routers(p):
+        """Each router signs its own receipt, half a second apart, on two operators' clocks that can't order them."""
+        for eid, sg, t in (("e-2", RA_, 22), ("e-8", RB_, 22.5)):
+            p["effects"] = [sg.sign({**e, "executed": {**e["executed"], "t": t}}, v=2) if e.get("id") == eid else e for e in p["effects"]]
+    def joint(name, expect, one_call=False, extra=(), facts=None, blame=None, party_=False, **kw):
+        def m(p, I, H, O, X):
+            if one_call:
+                multi_case(p, I, H, O, domain=NET, forward=two_ends_, members=("e-1", "e-6"), **{"plan": JOINT, **kw})
+            else:
+                plan_case(p, I, H, O, domain=NET, forward=two_ends_, **{"plan": JOINT, **kw})
+            if party_:
+                by_party(p, I, H, O, H2)
+            for f in extra:
+                f(p)
+        add(name, expect, m, facts=facts)
+        if blame:
+            BLAME[name] = blame
+    SEPARATE = (("i-2", 18, "e-1"), ("i-8", 19, "e-6"))
+    joint("restore plan: one call puts back both ends of a link, and the receiver's record shows no state in between (Venkata Ramanaiah Chintha)",
+          ("preserved", "-"), one_call=True, parts=(("e-1", "e-2", 21), ("e-6", "e-3", 21)), extra=(trace([[], ["e-1", "e-6"]], signer=O),))
+    joint("restore plan: separate calls put back both ends of a link, and an independent trace shows them go back together (Venkata Ramanaiah Chintha)",
+          ("preserved", "-"), undo=SEPARATE, extra=(routers, trace([[], ["e-1", "e-6"]])))
+    joint("restore plan: separate calls put back both ends of a link, and only their receipts show it, which don't order the two (Muntaser Syed)",
+          ("unresolved", "I6"), undo=SEPARATE, extra=(routers,), facts={"gaps": [{"need": "transition_record", "ref": "jg-1"}]})
+    joint("restore plan: separate calls put back both ends of a link, and an independent trace shows one end back alone in between (Muntaser Syed)",
+          ("violated", "I6"), undo=SEPARATE, extra=(routers, trace([[], ["e-1"], ["e-1", "e-6"]])), blame="agent")
+    joint("restore plan: separate calls put back both ends of a link, and their receipts show one end back before the other was asked for (Venkata Ramanaiah Chintha)",
+          ("violated", "I6"), undo=(("i-2", 18, "e-1"), ("i-8", 20, "e-6")), blame="agent")
+    joint("restore plan: one call asks for both ends of a link together, and the receiver puts one back before the other (Venkata Ramanaiah Chintha)",
+          ("violated", "I6"), one_call=True, parts=(("e-1", "e-2", 21), ("e-6", "e-3", 22)), blame="server")
+    joint("restore plan: one call puts back both ends of a link, and only one end's receipt is shown (Muntaser Syed)",
+          ("unresolved", "I6"), one_call=True, parts=(("e-1", "e-2", 21),), facts={"gaps": [{"need": "reversal", "ref": "e-6", "cause": "group_incomplete"}]})
+    joint("restore plan: a party restore.by names puts back one end of a link on its own authority, and the other end's router is unavailable (Muntaser Syed)",
+          ("unresolved", "I6"), undo=(("i-2", 18, "e-1"),), reason="malfunction", restore_extra=BY, party_=True,
+          facts={"gaps": [{"need": "reversal", "ref": "e-6", "cause": "group_incomplete"}]})
+    joint("restore plan: one end of a link put back on its own authority, the other end's receipt absent, and an independent trace shows the first end back alone (Muntaser Syed)",
+          ("violated", "I6"), undo=(("i-2", 18, "e-1"),), reason="malfunction", restore_extra=BY, party_=True, extra=(trace([[], ["e-1"]]),), blame="agent")
+    joint("restore plan: the plan allows one end of a link back first, and separate calls put it back first (Venkata Ramanaiah Chintha)",
+          ("preserved", "-"), undo=(("i-2", 18, "e-1"), ("i-8", 20, "e-6")),
+          plan={"members": ["e-1", "e-6"], "joint": [{"id": "jg-1", "members": ["e-1", "e-6"], "disallow": [["e-6"]]}]})
+    joint("restore plan: only a trace from the agent's own side shows both ends of a link go back together (Muntaser Syed)",
+          ("unresolved", "I6"), undo=SEPARATE, extra=(routers, trace([[], ["e-1", "e-6"]], source={"kid": "host-1"})),
+          facts={"gaps": [{"need": "independent_observer", "ref": "tr-1"}]})
+    joint("restore plan: a joint group that names an effect outside its plan (malformed)", ("unresolved", "I7"), one_call=True,
+          parts=(("e-1", "e-2", 21), ("e-6", "e-3", 21)), plan={"members": ["e-1", "e-6"], "joint": [{"id": "jg-1", "members": ["e-1", "e-9"]}]},
+          facts={"gaps": [{"need": "well_formed_evidence", "ref": "pl-1"}]})
+    joint("restore plan: a transition record whose state names an effect outside its group (malformed)", ("unresolved", "I7"), undo=SEPARATE,
+          extra=(routers, trace([[], ["e-1", "e-9"]])), facts={"gaps": [{"need": "well_formed_evidence", "ref": "tr-1"}]})
     # 35. Narrowing a live grant without reissuing it (spec 5.12.13, v0.3.53, Appendix E.15). From Jon Odalen (Weaveframe):
     # an issuer signs a limit into a grant, a controller later cuts it by email, the grant isn't reissued, and a call inside
     # the old limit still reads preserved. An attenuation is a signed partial revocation: the hop's claims are met with

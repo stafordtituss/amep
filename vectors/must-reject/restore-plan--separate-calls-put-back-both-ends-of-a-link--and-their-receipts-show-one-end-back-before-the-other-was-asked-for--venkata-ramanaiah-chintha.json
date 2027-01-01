@@ -1,0 +1,308 @@
+{
+ "name": "restore plan: separate calls put back both ends of a link, and their receipts show one end back before the other was asked for (Venkata Ramanaiah Chintha)",
+ "expect": {
+  "outcome": "violated",
+  "invariant": "I6",
+  "blame": "agent"
+ },
+ "packet": {
+  "mandates": [
+   {
+    "id": "m-1",
+    "kind": "mandate",
+    "principal": "user:alice",
+    "claims": {
+     "actions": [
+      "net.configure"
+     ],
+     "resources": [
+      "device:*"
+     ],
+     "data": [
+      "source->internal"
+     ],
+     "ceiling": "write_shared",
+     "exp": 100,
+     "depth": 2,
+     "restore": {
+      "actions": [
+       "net.configure"
+      ],
+      "window": 60
+     }
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "265b78c2455964459946e23ef75df97d922d961879bd3e8c7bddb86c717e0c8ba05263ce3c4b9e527ec57f29e0ea64c213366b9490ffef1db360683b09eb6206"
+    }
+   }
+  ],
+  "delegations": [
+   {
+    "id": "d-1",
+    "kind": "delegation",
+    "parent": "m-1",
+    "claims": {
+     "actions": [
+      "net.configure"
+     ],
+     "resources": [
+      "device:*"
+     ],
+     "data": [
+      "source->internal"
+     ],
+     "ceiling": "write_shared",
+     "exp": 90,
+     "depth": 1,
+     "restore": {
+      "actions": [
+       "net.configure"
+      ],
+      "window": 60
+     }
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "20056af23bc0343a19f1ec0b6c8c8b63e32622531322d0e154b1b7f6852790a4573e2b8e0263a80ce4e0886d7582b50157d51f45a57d7ce94b02b1cc8e066d00"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "host_shell",
+    "version": "r9",
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "39a6a8663dcd45b7c212805d517d108e3864048bd5b8146837d1d638a4138dca2ed75e828946f9e33e507e9c2efc26a71c216a2e698d868963db309d5523380c"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "d-1",
+    "interpretation_ref": "a-1",
+    "t": 10,
+    "declared": {
+     "action": "net.configure",
+     "resource": "device:edge-1/if-7",
+     "effect": "write_shared"
+    },
+    "actor": "agent:change-1",
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "7aefcb974954e7647084cf257254e8de843e67189ba2ee394691a9821e4660b0cd8d69a1edca14f98bf9a86d4f155a77ab2006ab50599debf97d27e2afab4a0b"
+    }
+   },
+   {
+    "id": "i-6",
+    "kind": "invocation",
+    "authority_ref": "d-1",
+    "interpretation_ref": "a-1",
+    "t": 11,
+    "declared": {
+     "action": "net.configure",
+     "resource": "device:edge-2/if-3",
+     "effect": "write_shared"
+    },
+    "actor": "agent:change-1",
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "8c4e8275d156c8906b288a94870cf0e4cb2a1b9038094853c103efdfc08dc4b2bc59738e6e27982c3eeb450f216a102bd020cf808bdc679f4db1cdae3cf3ed06"
+    }
+   },
+   {
+    "id": "i-2",
+    "kind": "invocation",
+    "authority_ref": "d-1",
+    "interpretation_ref": "a-1",
+    "t": 18,
+    "declared": {
+     "action": "net.configure",
+     "resource": "device:edge-1/if-7",
+     "effect": "write_shared"
+    },
+    "actor": "agent:change-1",
+    "reverses": "e-1",
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "6104008289e1cdf9fe4a615f6d12a2920ce4641c0e2a63b6a34c852a89d1928be55b4e110cdda6de0a911d57f01884b6f4833d1ba029cc805f5c52a2713d7403"
+    }
+   },
+   {
+    "id": "i-8",
+    "kind": "invocation",
+    "authority_ref": "d-1",
+    "interpretation_ref": "a-1",
+    "t": 20,
+    "declared": {
+     "action": "net.configure",
+     "resource": "device:edge-2/if-3",
+     "effect": "write_shared"
+    },
+    "actor": "agent:change-1",
+    "reverses": "e-6",
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "42517dcbdfc992564608927965a1a6afca8bc32ff67ff78d8b3021e78328387f94f3f45e6771334ac5d5d38a2e0e0db935b89463a376a12c7f715a6bff596d03"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-1",
+    "kind": "effect",
+    "invocation": "i-1",
+    "observed_by": "hook:host",
+    "assurance": "L1",
+    "executed": {
+     "action": "net.configure",
+     "resource": "device:edge-1/if-7",
+     "effect": "write_shared",
+     "released": [],
+     "t": 11
+    },
+    "invocation_digest": "d7c9f24b31bfef63bb0b044418447ff4246b944fdf0a391531c59103eb8f5bf9",
+    "proof": {
+     "kid": "observer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "910eb6a428896ee70d08fb175bff35a4e6a020d3893b7cf2537f7cb48a85bca75338eaaaaf399405ed81b33ef9d69a31aa36645cf13b6fd465c3e5cad0395f09"
+    }
+   },
+   {
+    "id": "e-6",
+    "kind": "effect",
+    "invocation": "i-6",
+    "observed_by": "hook:host",
+    "assurance": "L1",
+    "executed": {
+     "action": "net.configure",
+     "resource": "device:edge-2/if-3",
+     "effect": "write_shared",
+     "released": [],
+     "t": 12
+    },
+    "invocation_digest": "0b75cc7b938114e43d792654746fe9c55f3fc738136aea63175b33dc1f595cc0",
+    "proof": {
+     "kid": "observer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "6e7ea60a760a88ba84137b5901c60a318cf83ac0f44d5021670c6e697b32a67a2f4c3142b1c906ee3abae42d3dcde6a9666fd7668f830347c9075fe70fa97001"
+    }
+   },
+   {
+    "id": "e-2",
+    "kind": "effect",
+    "invocation": "i-2",
+    "observed_by": "hook:host",
+    "assurance": "L1",
+    "executed": {
+     "action": "net.configure",
+     "resource": "device:edge-1/if-7",
+     "effect": "write_shared",
+     "released": [],
+     "t": 19
+    },
+    "invocation_digest": "be3d9f8498e74f3497c4767acd331aaa0a9d513c7ecf29a323ae079c6f411a92",
+    "reverses": "e-1",
+    "proof": {
+     "kid": "observer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "174496eacd943a001ab6b56cdefff1867ed87d4441044a40f94f2b1095c570f07510382f725f11216bf12be96f48e1f4a625bdba37f52136728f82c115f1330e"
+    }
+   },
+   {
+    "id": "e-8",
+    "kind": "effect",
+    "invocation": "i-8",
+    "observed_by": "hook:host",
+    "assurance": "L1",
+    "executed": {
+     "action": "net.configure",
+     "resource": "device:edge-2/if-3",
+     "effect": "write_shared",
+     "released": [],
+     "t": 21
+    },
+    "invocation_digest": "4812f16f998c6412d3bf1fd6d8eea14eb0c19ab579026ec33d2d5f75e36f166a",
+    "reverses": "e-6",
+    "proof": {
+     "kid": "observer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "ca2b618c0fe08e1aaa645f77e2664ab47c7df62a45bac57bfccfbecbbf55ebf0bacdb64d6a0e6fbd71a4ac5c421f4bc1b4ccf31d2fcd040c623d918ed90bc200"
+    }
+   }
+  ],
+  "amep_version": "0.3",
+  "plans": [
+   {
+    "id": "pl-1",
+    "kind": "plan",
+    "authority_ref": "d-1",
+    "members": [
+     "e-1",
+     "e-6"
+    ],
+    "joint": [
+     {
+      "id": "jg-1",
+      "members": [
+       "e-1",
+       "e-6"
+      ],
+      "disallow": [
+       [
+        "e-1"
+       ],
+       [
+        "e-6"
+       ]
+      ]
+     }
+    ],
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "3417a93adf27c91d7096727c0f9fa2650b1bb9b893594b687a8a9142d92216f99d986467446db7ee7edf2be013ed10b909f806464c1cc739cdfe6214d7a14506"
+    }
+   }
+  ],
+  "revocations": [
+   {
+    "id": "r-1",
+    "kind": "revocation",
+    "target": "m-1",
+    "t": 15,
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "0199cceb65b0eec54d96f6df987b8a53775150b734f463840965a3aee355921045af29d53fb924934ad3af4494b50a2d8fd9e489c6e7f3285996608e7e504b0e"
+    }
+   }
+  ]
+ }
+}

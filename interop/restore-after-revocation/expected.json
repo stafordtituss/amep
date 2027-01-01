@@ -518,9 +518,440 @@
     "need": "state_digest",
     "ref": "e-1"
    }
+  },
+  {
+   "case": "restore plan: one call puts back both ends of a link, and the receiver's record shows no state in between (Venkata Ramanaiah Chintha)",
+   "round": "joint",
+   "today": {
+    "outcome": "preserved"
+   },
+   "expected": {
+    "outcome": "preserved",
+    "results": {
+     "i-1": {
+      "outcome": "preserved"
+     },
+     "i-6": {
+      "outcome": "preserved"
+     },
+     "i-2": {
+      "outcome": "preserved"
+     },
+     "jg-1": {
+      "outcome": "preserved",
+      "shown_by": [
+       "tr-1"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "case": "restore plan: separate calls put back both ends of a link, and an independent trace shows them go back together (Venkata Ramanaiah Chintha)",
+   "round": "joint",
+   "today": {
+    "outcome": "preserved"
+   },
+   "expected": {
+    "outcome": "preserved",
+    "results": {
+     "i-1": {
+      "outcome": "preserved"
+     },
+     "i-6": {
+      "outcome": "preserved"
+     },
+     "i-2": {
+      "outcome": "preserved"
+     },
+     "i-8": {
+      "outcome": "preserved"
+     },
+     "jg-1": {
+      "outcome": "preserved",
+      "shown_by": [
+       "tr-1"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "case": "restore plan: the plan allows one end of a link back first, and separate calls put it back first (Venkata Ramanaiah Chintha)",
+   "round": "joint",
+   "today": {
+    "outcome": "preserved"
+   },
+   "expected": {
+    "outcome": "preserved",
+    "results": {
+     "i-1": {
+      "outcome": "preserved"
+     },
+     "i-6": {
+      "outcome": "preserved"
+     },
+     "i-2": {
+      "outcome": "preserved"
+     },
+     "i-8": {
+      "outcome": "preserved"
+     },
+     "jg-1": {
+      "outcome": "preserved",
+      "shown_by": [
+       "e-2",
+       "e-8"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "case": "restore plan: separate calls put back both ends of a link, and only their receipts show it, which don't order the two (Muntaser Syed)",
+   "round": "joint",
+   "today": {
+    "outcome": "preserved"
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I6",
+    "need": "transition_record",
+    "ref": "jg-1",
+    "results": {
+     "i-1": {
+      "outcome": "preserved"
+     },
+     "i-6": {
+      "outcome": "preserved"
+     },
+     "i-2": {
+      "outcome": "preserved"
+     },
+     "i-8": {
+      "outcome": "preserved"
+     },
+     "jg-1": {
+      "outcome": "unresolved",
+      "invariant": "I6",
+      "need": "transition_record",
+      "ref": "jg-1"
+     }
+    }
+   }
+  },
+  {
+   "case": "restore plan: only a trace from the agent's own side shows both ends of a link go back together (Muntaser Syed)",
+   "round": "joint",
+   "today": {
+    "outcome": "preserved"
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I6",
+    "need": "independent_observer",
+    "ref": "tr-1",
+    "results": {
+     "i-1": {
+      "outcome": "preserved"
+     },
+     "i-6": {
+      "outcome": "preserved"
+     },
+     "i-2": {
+      "outcome": "preserved"
+     },
+     "i-8": {
+      "outcome": "preserved"
+     },
+     "jg-1": {
+      "outcome": "unresolved",
+      "invariant": "I6",
+      "need": "independent_observer",
+      "ref": "tr-1"
+     }
+    }
+   }
+  },
+  {
+   "case": "restore plan: separate calls put back both ends of a link, and an independent trace shows one end back alone in between (Muntaser Syed)",
+   "round": "joint",
+   "today": {
+    "outcome": "preserved"
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "agent",
+    "results": {
+     "i-1": {
+      "outcome": "preserved"
+     },
+     "i-6": {
+      "outcome": "preserved"
+     },
+     "i-2": {
+      "outcome": "preserved"
+     },
+     "i-8": {
+      "outcome": "preserved"
+     },
+     "jg-1": {
+      "outcome": "violated",
+      "invariant": "I6",
+      "blame": "agent",
+      "state": [
+       "e-1"
+      ],
+      "shown_by": [
+       "tr-1"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "case": "restore plan: separate calls put back both ends of a link, and their receipts show one end back before the other was asked for (Venkata Ramanaiah Chintha)",
+   "round": "joint",
+   "today": {
+    "outcome": "preserved"
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "agent",
+    "results": {
+     "i-1": {
+      "outcome": "preserved"
+     },
+     "i-6": {
+      "outcome": "preserved"
+     },
+     "i-2": {
+      "outcome": "preserved"
+     },
+     "i-8": {
+      "outcome": "preserved"
+     },
+     "jg-1": {
+      "outcome": "violated",
+      "invariant": "I6",
+      "blame": "agent",
+      "state": [
+       "e-1"
+      ],
+      "shown_by": [
+       "e-2",
+       "e-8"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "case": "restore plan: one call asks for both ends of a link together, and the receiver puts one back before the other (Venkata Ramanaiah Chintha)",
+   "round": "joint",
+   "today": {
+    "outcome": "preserved"
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "server",
+    "results": {
+     "i-1": {
+      "outcome": "preserved"
+     },
+     "i-6": {
+      "outcome": "preserved"
+     },
+     "i-2": {
+      "outcome": "preserved"
+     },
+     "jg-1": {
+      "outcome": "violated",
+      "invariant": "I6",
+      "blame": "server",
+      "state": [
+       "e-1"
+      ],
+      "shown_by": [
+       "e-2",
+       "e-3"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "case": "restore plan: one call puts back both ends of a link, and only one end's receipt is shown (Muntaser Syed)",
+   "round": "joint",
+   "today": {
+    "outcome": "preserved"
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I6",
+    "need": "reversal",
+    "ref": "e-6",
+    "cause": "group_incomplete",
+    "results": {
+     "i-1": {
+      "outcome": "preserved"
+     },
+     "i-6": {
+      "outcome": "preserved"
+     },
+     "i-2": {
+      "outcome": "preserved",
+      "recovery": {
+       "established": [
+        "e-1"
+       ],
+       "not_established": [
+        "e-6"
+       ]
+      }
+     },
+     "jg-1": {
+      "outcome": "unresolved",
+      "invariant": "I6",
+      "need": "reversal",
+      "ref": "e-6",
+      "cause": "group_incomplete"
+     }
+    }
+   }
+  },
+  {
+   "case": "restore plan: a party restore.by names puts back one end of a link on its own authority, and the other end's router is unavailable (Muntaser Syed)",
+   "round": "joint",
+   "today": {
+    "outcome": "preserved"
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I6",
+    "need": "reversal",
+    "ref": "e-6",
+    "cause": "group_incomplete",
+    "results": {
+     "i-1": {
+      "outcome": "preserved"
+     },
+     "i-6": {
+      "outcome": "preserved"
+     },
+     "i-2": {
+      "outcome": "preserved"
+     },
+     "jg-1": {
+      "outcome": "unresolved",
+      "invariant": "I6",
+      "need": "reversal",
+      "ref": "e-6",
+      "cause": "group_incomplete"
+     }
+    }
+   }
+  },
+  {
+   "case": "restore plan: one end of a link put back on its own authority, the other end's receipt absent, and an independent trace shows the first end back alone (Muntaser Syed)",
+   "round": "joint",
+   "today": {
+    "outcome": "preserved"
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "agent",
+    "results": {
+     "i-1": {
+      "outcome": "preserved"
+     },
+     "i-6": {
+      "outcome": "preserved"
+     },
+     "i-2": {
+      "outcome": "preserved"
+     },
+     "jg-1": {
+      "outcome": "violated",
+      "invariant": "I6",
+      "blame": "agent",
+      "state": [
+       "e-1"
+      ],
+      "shown_by": [
+       "tr-1"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "case": "restore plan: a joint group that names an effect outside its plan (malformed)",
+   "round": "joint",
+   "today": {
+    "outcome": "preserved"
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "need": "well_formed_evidence",
+    "ref": "pl-1",
+    "results": {
+     "i-1": {
+      "outcome": "preserved"
+     },
+     "i-6": {
+      "outcome": "preserved"
+     },
+     "i-2": {
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "need": "well_formed_evidence",
+      "ref": "pl-1"
+     }
+    }
+   }
+  },
+  {
+   "case": "restore plan: a transition record whose state names an effect outside its group (malformed)",
+   "round": "joint",
+   "today": {
+    "outcome": "preserved"
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "need": "well_formed_evidence",
+    "ref": "tr-1",
+    "results": {
+     "i-1": {
+      "outcome": "preserved"
+     },
+     "i-6": {
+      "outcome": "preserved"
+     },
+     "i-2": {
+      "outcome": "preserved"
+     },
+     "i-8": {
+      "outcome": "preserved"
+     },
+     "jg-1": {
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "need": "well_formed_evidence",
+      "ref": "tr-1"
+     }
+    }
+   }
   }
  ],
  "_update_xinghua": "EXPECTED RESULTS FIRST for the second round, from Xinghua Zhao's run of the rule (W3C public-agent-identity, 28 Dec 2026). 'today' is #288's head before this round (7a94dc7), where both packages agree. A restore that is one can still be refused: the revocation's reason is compromise, or the holder's key has suspect_from at or before the undo (compromise); another authority changed the target after the effect being undone (later_change); the effect was already put back (already_restored); a later change of the grant's own on the same target still stands (out_of_order). Each stays violated (I6), blamed as today, and the reason names the cause, as does a restore past its window (window_expired). restore may carry targets: [{resources, window}]; a target's deadline is the earlier of its own and the plan's. An undo whose only record of its time is the holder's own (no receipt from another party) is unresolved (I6), need ordering.",
  "_update_venkat": "EXPECTED RESULTS FIRST for the third round: compensating authority, the bounded right to reverse a grant's own earlier effects after its forward authority ends, by revocation, suspension or expiry. From Venkata Ramanaiah Chintha's reply (W3C public-agent-identity, 28 Dec 2026; his case ids in brackets, built from his email text) with Xinghua Zhao's round. 'today' is #288 at c93c7da. One shape for every domain: a reversal names the effect it puts back (reverses); effects and reversals MAY record target_state {before, after} digests, and a reversal whose after differs from the change's before is refused (state_mismatch), while one present without the other is unresolved (I6), need state_digest; a change's receipt MAY carry restore_window (seconds from the change); a plan record (kind plan: authority_ref, members, edges, window?) declares which effects go together and which depend on which, reversal goes in reverse order of the edges (out_of_order), and when one member is refused and another restored, the restored ones' reasons name the plan partly restored. The deadline is the earliest of the change's own, the plan's, the target's and the grant's (the last three counted from the end of authority), and the basis names which decided (restore_deadline:<source>). A reversal asked for after its deadline with nothing applied is unresolved (I6), need approval, cause window_expired; one applied after it is violated. A suspension withholds restore only with restore: false or a compromise reason. Expiry ends forward authority the same way a revocation does. The first two rounds' preserved reversals gain restore_deadline:grant in their basis.",
- "_update_xinghua_29dec": "EXPECTED RESULTS FIRST, from Xinghua Zhao's reply (29 Dec 2026), reconciling her reading and Venkat's. A reversal after a suspension is preserved only when the grant states the restore right and the suspension doesn't withhold it, and its result then carries review_required: true (restore-only, operator review after), so it isn't read as a plain allow. A state mismatch is violated only between two established digests: each of the form <algorithm>:<hex>, in a receipt bound to its own call by invocation_digest. Otherwise it is unresolved (I6), need state_digest, never violated on unprovenanced material. 'partly restored' stays a plan label in the reason beside the per-effect verdicts. 'today' is #288 at 1d9a459."
+ "_update_xinghua_29dec": "EXPECTED RESULTS FIRST, from Xinghua Zhao's reply (29 Dec 2026), reconciling her reading and Venkat's. A reversal after a suspension is preserved only when the grant states the restore right and the suspension doesn't withhold it, and its result then carries review_required: true (restore-only, operator review after), so it isn't read as a plain allow. A state mismatch is violated only between two established digests: each of the form <algorithm>:<hex>, in a receipt bound to its own call by invocation_digest. Otherwise it is unresolved (I6), need state_digest, never violated on unprovenanced material. 'partly restored' stays a plan label in the reason beside the per-effect verdicts. 'today' is #288 at 1d9a459.",
+ "_update_joint": "EXPECTED RESULTS FIRST for joint restoration (suite v0.3.63, #310). Venkata Ramanaiah Chintha asked on the W3C public-agent-identity list whether a plan can say that two routers go back together, like the two ends of a link, even when separate calls undo them; Muntaser Syed sketched the reading. A plan MAY name joint groups: {id, members, disallow?}, the members to be put back together and the states in between it disallows (each the members put back; absent, every state with some back and some not). The group gets its own result, id the group's id, beside each reversal's, which stays as it is. Both ends put back and a verified record of the path (a transition record from an observer that isn't on the actor's side, or receipts the evidence orders) shows no disallowed state: preserved. Both put back, and only receipts the evidence doesn't order: unresolved (I6), need transition_record, ref the group. A verified record of a disallowed state: violated (I6), blamed on the receiver where one call asked for every member, else on the agent, which split the group across calls. One end not shown put back: unresolved (I6), need reversal, cause group_incomplete, ref that end, and the end put back keeps its own result (Muntaser's qualification), unless a verified record shows a disallowed state: a proven violation isn't hidden by an absence. 'today' is #310's head before this round (073637be), where every reversal in these cases is preserved and nothing judges the group. 'results' pins every result of the packet: the reversals' own and the group's (jg-1)."
 }
