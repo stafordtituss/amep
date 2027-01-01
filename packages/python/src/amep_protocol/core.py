@@ -995,7 +995,7 @@ class Stop(Exception):
         # spec 5.12.2): on a gap that rests on the order of two clocks, the bound it turned on, its basis, the bound and
         # basis of each source, and the order the times suggest with its margin
         self.r = (outcome, invariant, reason, blame if outcome == "violated" else None,
-                  [dict({"need": need, "ref": str(ref)}, **({"cause": cause} if cause else {}), **(order or {}))]
+                  [dict({"need": need, "ref": ref_or_dash(ref)}, **({"cause": cause} if cause else {}), **(order or {}))]
                   if outcome == "unresolved" and need else [])
         # spec 5.12.8 (v0.3.25): the trust basis of an ordering decided on time evidence, and notice
         self.basis = sorted(set(basis)) if basis else None
@@ -1870,9 +1870,9 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
             return "violated", [anb[1], rna[1]], None
         if ana is not None and rnb is not None and ms(ana[0]) < ms(rnb[0]) + ms(w):
             return "before", [ana[1], rnb[1]], None
-        side = lambda ref, nb, na: {"ref": str(ref), "not_before": num(nb and nb[0]), "not_before_by": nb and nb[1],   # noqa: E731
+        side = lambda ref, nb, na: {"ref": show_id(ref), "not_before": num(nb and nb[0]), "not_before_by": nb and nb[1],   # noqa: E731
                                     "not_after": num(na and na[0]), "not_after_by": na and na[1]}
-        gap = {"action": side(timed.get("id", "?"), anb, ana), "revocation": side(rec.get("id", rec.get("target")), rnb, rna)}
+        gap = {"action": side(record_ref(timed), anb, ana), "revocation": side(record_ref(rec, rec.get("target")), rnb, rna)}
         if w:
             gap["window"] = w
         return "unresolved", [x[1] for x in (anb, ana, rnb, rna) if x is not None], gap
@@ -2101,7 +2101,7 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
         else:
             pending = None
         _check(bool(unver), "unresolved", "I7", f"unverifiable withdrawal of approval {ap.get('id')}", need="revocation_signature",
-               ref=str(unver[0].get("id", ap.get("id"))) if unver else "-", cause=first_cause(unver) if unver else None)
+               ref=record_ref(unver[0], ap.get("id")) if unver else "-", cause=first_cause(unver) if unver else None)
         if pending is not None:
             raise pending
 
@@ -2153,7 +2153,7 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
                     _check(dec[0] == "violated", "violated", "I8", f"approval {ap.get('id')} withdrawn before {what}, on time evidence", blame=blame, basis=dec[1])
                     if dec[0] == "unresolved" and opened is None:
                         opened = Stop("unresolved", "I8", f"the time evidence leaves {what} and the withdrawal of {ap.get('id')} overlapping",
-                                      need="ordering", ref=str(r.get("id", ap.get("id"))), order=dec[2], basis=dec[1])
+                                      need="ordering", ref=record_ref(r, ap.get("id")), order=dec[2], basis=dec[1])
                     continue
                 ra, ta = operator_of(r), operator_of(timed)
                 fb = DEFAULT_CLOCK_SKEW if ra is not None and ta is not None and ra != ta else 0
@@ -2163,7 +2163,7 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
                 if separate and abs(ms(t) - ms(r_t)) <= ms(need):
                     if opened is None:
                         opened = Stop("unresolved", "I8", f"approval {ap.get('id')} withdrawn within {need:g}s of {what}, on clocks of different "
-                                      "operators: the order is not established", need="ordering", ref=str(r.get("id", ap.get("id"))),
+                                      "operators: the order is not established", need="ordering", ref=record_ref(r, ap.get("id")),
                                       order=order_of(r, timed, fb, t, r_t))
                     continue
                 _check(r_t <= t, "violated", "I8", f"approval {ap.get('id')} withdrawn before {what}" + (" (carried from an earlier packet)" if r is carried else ""), blame=blame)
@@ -2211,20 +2211,20 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
             # spec 5.12.7 (v0.3.50): included in a checkpoint the gate admits, so with the log's witness quorum
             i, cause = shown_included(r, lg, parties)
             _check(i is None, "unresolved", "I7", f"the withdrawal of {ap.get('id')} is not shown included in log {lg}"
-                   + (" in a checkpoint with its witness quorum" if cause else ""), need="revocation_inclusion", ref=str(r.get("id", ap.get("id"))), cause=cause)
+                   + (" in a checkpoint with its witness quorum" if cause else ""), need="revocation_inclusion", ref=record_ref(r, ap.get("id")), cause=cause)
             at[id(r)] = i
         by_gate = not isinstance(inv.get("pre_checkpoint"), str)
         pre_ref = inv["pre_checkpoint"] if not by_gate else (gate.get("pre_checkpoint") if gate else None)
         pre = admitted_by_digest(pre_ref, lg, parties)
         _check(pre is None, "unresolved", "I7", f"the call cites no witnessed checkpoint of log {lg}, so the withdrawal of {ap.get('id')} "
-               "can't be ordered against it", need="checkpoint", ref=str(ap.get("id")))
+               "can't be ordered against it", need="checkpoint", ref=show_id(ap.get("id")))
         pairs = [(admitted_by_digest(e["post_checkpoint"], lg, parties), e) for e in mine if isinstance(e, dict) and not actor_side(e, inv) and isinstance(e.get("post_checkpoint"), str)]
         pairs = sorted([(x, e) for x, e in pairs if x is not None], key=lambda p_: p_[0]["size"])
         post = pairs[0][0] if pairs else None
         post_by = {id(x): kid_of(e, v03) for x, e in pairs}
         lag = (ap.get("revocation") or {}).get("max_lag")
         _check(post is not None and isinstance(lag, int) and not isinstance(lag, bool) and post["size"] - pre["size"] > lag, "unresolved", "I7",
-               f"the checkpoint the call cited is more than {lag} entries behind the one after it", need="fresh_checkpoint", ref=str(ap.get("id")))
+               f"the checkpoint the call cited is more than {lag} entries behind the one after it", need="fresh_checkpoint", ref=show_id(ap.get("id")))
         for r in counting:
             i = at[id(r)]
             _check(i < pre["size"], "violated", "I8", f"approval {ap.get('id')} withdrawn at log index {i}, before the checkpoint the call cited (size {pre['size']})",
@@ -2239,7 +2239,7 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
             past = post is not None and i >= post["size"]
             _check(True, "unresolved", "I8", f"approval {ap.get('id')} withdrawn at log index {i}, after the checkpoint the call cited: the order is not established"
                    + ("; a cited checkpoint shows the effect came after it, not that the withdrawal came after the effect" if past else ""),
-                   need="ordering", ref=str(r.get("id", ap.get("id"))), order={"log": lg, "index": i, "log_range": [pre["size"], post["size"] if post else None],
+                   need="ordering", ref=record_ref(r, ap.get("id")), order={"log": lg, "index": i, "log_range": [pre["size"], post["size"] if post else None],
                                                                               **({"cause": "post_checkpoint_not_after"} if past else {})})
 
     def approval_time(ap, inv, x=None, e=None):
@@ -2258,7 +2258,7 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
         need = skew_reach(ap, timed) if skew > 0 and skew_basis(ap, timed, fb) == "default" else skew
         _check(ms(a) - ms(need) > ms(t), "violated", "I8", f"approval {ap.get('id')} was issued after {what}", blame="agent")
         _check(need > 0 and ms(a) + ms(need) >= ms(t), "unresolved", "I8", f"approval {ap.get('id')} was issued within {need:g}s of {what}, on clocks of "
-               "different operators: that it came first is not established", need="ordering", ref=str(ap.get("id")),
+               "different operators: that it came first is not established", need="ordering", ref=show_id(ap.get("id")),
                order=order_of(ap, timed, fb, t, a))
 
     def approval_window(ap, inv, x, e):
@@ -2294,10 +2294,10 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
                     side = "before" if order["apparent_order"] == "before" else "after"
                     ctx["pending_status"] = Stop("unresolved", "I8", f"{what} is {side} approval {ap.get('id')}'s {name} only by "
                                                  f"{default_bound_text(order, s_)}: whether the approval was in force is not established",
-                                                 need="ordering", ref=str(ap.get("id")), order=order)
+                                                 need="ordering", ref=show_id(ap.get("id")), order=order)
                 continue
             _check(True, "unresolved", "I8", f"{what} is within {s_:g}s of approval {ap.get('id')}'s {name}, the bound on the two "
-                   "clocks (5.12.2): whether the approval was in force is not established", need="ordering", ref=str(ap.get("id")), order=order)
+                   "clocks (5.12.2): whether the approval was in force is not established", need="ordering", ref=show_id(ap.get("id")), order=order)
 
     ctx.update(rewrite_standing=rewrite_standing, hop_side=hop_side, rw_ref=None, approval_window=approval_window)
     ctx.update(unordered_double_use=unordered_double_use, ordered_charges=ordered_charges, approval_standing=approval_standing,
@@ -2477,7 +2477,8 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
         except (Malformed, KeyError, TypeError, ValueError, AttributeError) as e:
             p = ctx["pending_status"]
             out.append(Result(rid, *p.r, ignored=ctx["ignored"].get(rid), basis=p.basis, with_notice=p.notice, blame_ref=p.blame_ref) if p is not None else
-                       Result(rid, "unresolved", "I7", f"malformed evidence: {e}", gaps=[{"need": "well_formed_evidence", "ref": str(rid)}],
+                       Result(rid, "unresolved", "I7", f"malformed evidence: {e}" if isinstance(e, Malformed) else MALFORMED_OTHER,
+                              gaps=[{"need": "well_formed_evidence", "ref": str(rid)}],
                               ignored=ctx["ignored"].get(rid)))
         settle(inv)
 
@@ -2559,7 +2560,7 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
             # by whoever assembled it. AMEP can't assume the packet is complete (LIMITS.md, section A), so absence is a
             # missing record, not proof of a bypass, and no party is blamed for it.
             ref = e.get("invocation")
-            out.append(Result(e.get("id", "?"), "unresolved", "I11",
+            out.append(Result(show_id(e.get("id")), "unresolved", "I11",
                               f"effect names invocation {ref}, which is not in this packet: a bypass, or a packet that left it out",
                               gaps=[{"need": "invocation", "ref": ref_or_dash(ref)}]))
     state["spent"] = spent
@@ -2855,7 +2856,8 @@ def unsigned_integer(v) -> bool:
 # spec 5.2 (v0.3.40): the packet's record lists; each, where present, is an array of objects
 RECORD_LISTS = ("mandates", "delegations", "intents", "interpretations", "invocations", "effects", "approvals", "revocations",
                 "statuses", "findings", "decisions", "call_statements", "forwardings", "checkpoints", "inclusions", "timestamps",
-                "beacons", "witnessings", "bindings", "closures", "states", "segments", "plans", "attenuations")
+                "beacons", "witnessings", "bindings", "closures", "states", "segments", "plans", "issuance_policies", "reviews",
+                "attenuations")
 
 
 def packet_shape_problem(packet: dict):
@@ -2929,6 +2931,27 @@ def ref_or_dash(v) -> str:
 def show_id(v) -> str:
     """An id as results and gaps name it: a non-empty string as it is, anything else "?" (spec 5.1.1, v0.3.40)."""
     return v if isinstance(v, str) and v else "?"
+
+
+# The reason of a result the per-invocation catch-all gives for an error that no explicit check raised: a record or member
+# of the wrong form. Written by the verifier, the same in both reference verifiers, where the interpreter's own message
+# ("'str' object has no attribute 'get'") said nothing about the evidence (ossf/ai-ml-security#61). The explicit checks
+# raise Malformed, whose message is the verifier's own and is kept.
+MALFORMED_OTHER = "malformed evidence: a record or a member of the wrong form"
+
+
+def record_ref(r, fallback=None) -> str:
+    """A record as a gap names it (spec 10.5.1): its own id, or where it has none (absent or null) the fallback, such as its
+    target; either "?" where it is not a non-empty string. The JavaScript core's recordRef() is the same. From Junseong
+    Park's differential fuzz run (ossf/ai-ml-security#61): a status whose id was true was named True here and true there."""
+    v = r.get("id") if isinstance(r, dict) else None
+    return show_id(v if v is not None else fallback)
+
+
+def target_problem(r) -> str | None:
+    """spec 5.12 and 5.12.13: a revocation's, a status's or an attenuation's target is the id of a record, a non-empty
+    string, checked before any rule looks it up (ossf/ai-ml-security#61)."""
+    return None if isinstance(r.get("target"), str) and r["target"] else "target must be the id of a record"
 
 
 def _time_ok(v) -> bool:
@@ -3366,7 +3389,12 @@ def _attenuations_on(inv, chain, by_id, packet, effects, sts, vsig, counts, logg
     bodies = [{**inv["declared"], "t": inv["t"]}] + [e["executed"] for e in mine]
     out = []
     for a in packet.get("attenuations", []):
-        if not isinstance(a, dict) or a.get("kind") != "attenuation" or a.get("target") not in by_id:
+        if not isinstance(a, dict) or a.get("kind") != "attenuation":
+            continue
+        if target_problem(a) is not None:   # ossf/ai-ml-security#61: an unhashable target raised here
+            pend("unresolved", "I7", f"attenuation {show_id(a.get('id'))}: {target_problem(a)}", need="well_formed_evidence", ref=show_id(a.get("id")))
+            continue
+        if a["target"] not in by_id:
             continue
         node = by_id[a["target"]]
         bad = attenuation_problem(a, node, True)
@@ -3394,11 +3422,11 @@ def _attenuations_on(inv, chain, by_id, packet, effects, sts, vsig, counts, logg
         lst = st["attenuations"]
         if not (isinstance(lst, list) and all(isinstance(d, str) and re.fullmatch(r"[0-9a-f]{64}", d) for d in lst)):
             pend("unresolved", "I7", f"status for {st.get('target')}: attenuations must be a list of digests", need="well_formed_evidence",
-                 ref=str(st.get("id", st.get("target"))))
+                 ref=record_ref(st, st.get("target")))
             continue
         if any(d not in shown for d in lst):
             pend("unresolved", "I7", f"the status of {st.get('target')} lists an attenuation the packet doesn't carry", need="attenuation",
-                 ref=str(st.get("target")))
+                 ref=ref_or_dash(st.get("target")))
     return out, call_amounts
 
 
@@ -4004,7 +4032,7 @@ def _results_payee_retention(inv, rid, t_inv, packet, chain, effects, vsig, ctx)
         ok = sorted((b for b in packet.get("bindings", []) if isinstance(b, dict) and b.get("kind") == "binding" and counts(b)),
                     key=lambda b: str(ctx["kid_of"](b)))
         _check(not ok, "unresolved", "I7", f"no binding of the payee {payee} to an identity, by a source independent of the actor and the payee"
-               + (f", in a scheme the grant accepts ({', '.join(sorted(schemes))})" if schemes else ""), need="payee_binding", ref=str(payee))
+               + (f", in a scheme the grant accepts ({', '.join(sorted(schemes))})" if schemes else ""), need="payee_binding", ref=ref_or_dash(payee))
         ctx["bases"].setdefault(rid, set()).add(f"binder_honest:{ctx['kid_of'](ok[0])}")
     # spec 10.9: a grant may require that the evidence of each effect be kept for a period: `retention.for`, in seconds. Each
     # effect receipt then commits to keeping it (`retention`: `until`, `by`). A check run later on evidence that is gone
@@ -4078,6 +4106,14 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
     for n in chain + ([intent] if intent else []):
         bad = claims_presence_problem(n.get("claims"))
         _check(bad is not None, "unresolved", "I7", f"{n['id']}: {bad}", need="well_formed_evidence", ref=n['id'])
+        if n is not intent:
+            # spec 5.4 and 5.5: a grant's revocation is an object, and a mandate's principal an identifier. From Junseong Park's
+            # differential fuzz run (ossf/ai-ml-security#61): a revocation given as a string was read as no revocation policy
+            # by one verifier (preserved, or violated I6 with blame) and raised in the other.
+            _check("revocation" in n and not isinstance(n["revocation"], dict), "unresolved", "I7", f"{n['id']}: revocation must be an object",
+                   need="well_formed_evidence", ref=n['id'])
+            _check("principal" in n and not (isinstance(n["principal"], str) and n["principal"]), "unresolved", "I7",
+                   f"{n['id']}: principal must be an identifier, a non-empty string", need="well_formed_evidence", ref=n['id'])
     limited = [n for n in chain + ([intent] if intent else []) if "limits" in n["claims"]]
     for n in limited:
         check_limits(n["claims"]["limits"])
@@ -4213,6 +4249,17 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
     # still inside the revoked node's declared propagation window is unresolved, not violated (spec 5.12.1, v0.3).
     ids = {n["id"] for n in chain}
     by_id = {n["id"]: n for n in chain}
+    # spec 5.12 (Junseong Park's differential fuzz run, ossf/ai-ml-security#61): every revocation's and status's target is
+    # the id of a record, and a revocation of a hop on this chain has a time. Checked before any rule reads them. A target
+    # that is not one may be aimed at any chain, and rule 2 says such a record can be neither trusted nor safely ignored:
+    # one verifier dropped it (preserved), the other raised. The gap names the record by its own id (10.5.1).
+    for kind_, lst_ in (("revocation", revocations), ("status", statuses)):
+        for r in lst_:
+            _check(target_problem(r) is not None, "unresolved", "I7", f"{kind_} {show_id(r.get('id'))}: {target_problem(r)}",
+                   need="well_formed_evidence", ref=show_id(r.get("id")))
+    for r in revocations:
+        _check(r["target"] in ids and not _time_ok(r.get("t")), "unresolved", "I7", f"revocation {show_id(r.get('id'))} of {r['target']}: t must be a time",
+               need="well_formed_evidence", ref=show_id(r.get("id")))
     revs = [r for r in revocations if r.get("target") in ids]
     # spec 5.12.5 (v0.3.23): a verified revocation or status from a signer without standing over its target, or a body's
     # record signed by fewer members than its threshold, doesn't count. It is listed in the result, not dropped silently.
@@ -4262,12 +4309,12 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
     for st in [x for x in statuses if x.get("target") in ids and vsig(x)]:
         lk = lookup_of(st)
         _check(not (isinstance(lk, str) and lk in ("answered", "unavailable", "not_attempted")) or (lk != "answered" and not ctx["v03"]), "unresolved", "I7",
-               f"status for {st.get('target')}: lookup must be answered, unavailable or not_attempted (AMEP 0.3)", need="well_formed_evidence", ref=str(st.get("id", st.get("target"))))
+               f"status for {st.get('target')}: lookup must be answered, unavailable or not_attempted (AMEP 0.3)", need="well_formed_evidence", ref=record_ref(st, st.get("target")))
         _check(ctx["v03"] and "source" in st and st["source"] not in STATUS_SOURCE_RANK, "unresolved", "I7",
-               f"status for {st.get('target')}: source must be cache, statement or log", need="well_formed_evidence", ref=str(st.get("id", st.get("target"))))
+               f"status for {st.get('target')}: source must be cache, statement or log", need="well_formed_evidence", ref=record_ref(st, st.get("target")))
         # spec 5.12.14 (v0.3.57): state, epoch and since. AMEP 0.3 members; ignored, as before, in an unversioned packet
         _check(ctx["v03"] and status_epoch_problem(st) is not None, "unresolved", "I7", f"status for {st.get('target')}: {status_epoch_problem(st)}",
-               need="well_formed_evidence", ref=str(st.get("id", st.get("target"))))
+               need="well_formed_evidence", ref=record_ref(st, st.get("target")))
     # spec 5.12.14 (v0.3.57), from nmatt1's OSSF January corpus: a grant's epoch never goes back. One signer's statuses for one
     # grant in which a later one (by as_of) states a lower epoch are that signer's own signed contradiction, as two states at
     # one height are for a stream (10.7.1): violated (I7), blamed on the status's issuer.
@@ -4281,7 +4328,7 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
     for n in chain:
         rv = n.get("revocation") if isinstance(n.get("revocation"), dict) else {}
         _check(ctx["v03"] and "status_source" in rv and rv["status_source"] not in STATUS_SOURCE_RANK, "unresolved", "I7",
-               f"{n.get('id')}: revocation.status_source must be cache, statement or log", need="well_formed_evidence", ref=str(n.get("id")))
+               f"{n.get('id')}: revocation.status_source must be cache, statement or log", need="well_formed_evidence", ref=show_id(n.get("id")))
 
     def approval_epoch(appr):
         """spec 5.12.14 (v0.3.57), from nmatt1's OSSF January corpus (jan27-unseen-suspension): an approval given in one epoch of
@@ -4335,7 +4382,7 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
     for s in stand:
         _check(s.get("standing") not in ("in_force", "ended") or (s.get("standing") == "ended") != (s.get("ended_at") is not None),
                "unresolved", "I7", f"status of the root grantor's standing for {s['target']}: standing must be in_force, or ended with ended_at",
-               need="well_formed_evidence", ref=s.get("id", s["target"]))
+               need="well_formed_evidence", ref=record_ref(s, s["target"]))
     # spec 5.12.7 (v0.3.24): a revocation of a node that names a revocation log takes effect at its log index, not at its `t`
     def logged(c):
         return bool(ctx["v03"]) and isinstance(c, dict) and isinstance(c.get("revocation"), dict) and isinstance(c["revocation"].get("log"), str)
@@ -4529,7 +4576,7 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
                 if eff is None:
                     if ctx["pending_status"] is None:
                         ctx["pending_status"] = Stop("unresolved", "I7", f"{why}, but {target} takes revocations to effect when {mode}, and none is shown {mode}",
-                                                     need="revocation_registration", ref=str(rec.get("id", target)), cause=mode)
+                                                     need="revocation_registration", ref=record_ref(rec, target), cause=mode)
                     continue
             # spec 5.12.8 (v0.3.25): where either side carries time evidence, the order is decided on intervals
             dec = ctx["anchored_order"](t, timed, rec, r_t, w, inv, eff)
@@ -4814,7 +4861,7 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
             # spec 5.12.7 (v0.3.50), stafordtituss/amep#254: included in a checkpoint the gate admits, so with the log's witness quorum
             i, cause = ctx["shown_included"](r, lg, parties)
             _check(i is None, "unresolved", "I7", f"revocation of {n['id']} is not shown included in log {lg}"
-                   + (" in a checkpoint with its witness quorum" if cause else ""), need="revocation_inclusion", ref=str(r.get("id", r.get("target"))), cause=cause)
+                   + (" in a checkpoint with its witness quorum" if cause else ""), need="revocation_inclusion", ref=record_ref(r, r.get("target")), cause=cause)
             at[id(r)] = i
         if not seq:
             continue
@@ -5187,7 +5234,7 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
     if ctx["v03"] and isinstance(appr, dict) and appr.get("kind") == "approval":
         why_not = ctx["approval_standing"](appr, inv)
         if why_not is not None:
-            ctx["ignored"].setdefault(rid, []).append({"ref": str(appr.get("id")), "cause": why_not})
+            ctx["ignored"].setdefault(rid, []).append({"ref": show_id(appr.get("id")), "cause": why_not})
             appr, has_approval = None, False
     # 11-15. every receipt for this invocation is checked (spec 10.2)
     by_observer: dict = {}   # observer -> effect identity digest -> its receipts, in canonical order (spec 10.2.1)

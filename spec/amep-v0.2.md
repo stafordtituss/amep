@@ -871,6 +871,8 @@ Whoever assembles a packet could simply leave a revocation out. AMEP therefore t
 | `proof` | **yes**¹ | Signed by a key with role `issuer`; *(v0.3.24)* a status lookup record may be signed by a `host` key. |
 | `signer`, `proofs` | no | *(v0.3.23)* Signed by a group of keys as a body, in place of `proof` (Section 12.5.2). |
 
+*(v0.3.66)* **Form, before the rules.** A revocation or a status whose `target` is not a non-empty string, or a revocation of a hop on the call's chain whose `t` is not a time, is malformed: `unresolved` (I7), need `well_formed_evidence`, `ref` the record's own `id` (`?` where it has none, Section 10.5.1). A `target` of the wrong form may be aimed at any chain, so, as for rule 2, the record is neither trusted nor ignored: it is checked for every call, before any rule reads it. An attenuation's `target` is checked the same way (Section 5.12.13). So is a grant's `revocation` member, which is an object, and a mandate's `principal`, an identifier, with the grant's claim set (Section 5.3). Found by Junseong Park's differential fuzz run of the two reference verifiers (ossf/ai-ml-security#61): one dropped such a revocation and read the call `preserved`, or read a `revocation` given as a string as no revocation policy, and the other raised.
+
 Rules (applied in Section 10.2 step 6):
 
 1. A **signed** revocation, or a signed status with `revoked_at`, at or before the invocation time **or the time of any effect of the invocation** makes the result `violated` (I6). *(v0.3: effect times were added. A "preserved" result now establishes that authority was in force when each effect occurred, not only when the call was made. Raised by Cliff Singletary on the IETF audit list, 19 November 2026.)*

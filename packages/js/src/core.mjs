@@ -40,7 +40,7 @@ class Stop {
     // order (v0.3.20, spec 5.12.2): on a gap that rests on the order of two clocks, the bound it turned on, its basis, the
     // bound and basis of each source, and the order the times suggest with its margin
     Object.assign(this, { outcome, invariant, reason, blame: outcome === "violated" ? blame ?? null : null,
-      gaps: outcome === "unresolved" && need ? [{ need, ref: String(ref), ...(cause ? { cause } : {}), ...(order ?? {}) }] : [] });
+      gaps: outcome === "unresolved" && need ? [{ need, ref: refOrDash(ref), ...(cause ? { cause } : {}), ...(order ?? {}) }] : [] });
     // spec 5.12.8 (v0.3.25): the trust basis of an ordering decided on time evidence, and notice
     this.basis = basis && basis.length ? [...new Set(basis)].sort() : null;
     this.notice = notice && outcome === "violated" ? true : null;
@@ -738,7 +738,7 @@ export const unsignedInteger = v => typeof v === "number" && Number.isInteger(v)
 // spec 5.2 (v0.3.40): the packet's record lists; each, where present, is an array of objects
 const RECORD_LISTS = ["mandates", "delegations", "intents", "interpretations", "invocations", "effects", "approvals", "revocations",
   "statuses", "findings", "decisions", "call_statements", "forwardings", "checkpoints", "inclusions", "timestamps",
-  "beacons", "witnessings", "bindings", "closures", "states", "segments", "plans"];
+  "beacons", "witnessings", "bindings", "closures", "states", "segments", "plans", "issuance_policies", "reviews", "attenuations"];
 const isRecord = v => !!v && typeof v === "object" && !Array.isArray(v);
 // spec 5.2 (v0.3.40): a record list that is not an array of objects, or a pinned_adapters that is not a map of strings, makes
 // the packet malformed. Found by differential fuzzing (tools/diff_fuzz.py): such packets made a verifier raise.
@@ -758,6 +758,13 @@ const signerRoles = kind => typeof kind === "string" && Object.hasOwn(SIGNER_ROL
 // a reference as a gap names it (spec 10.5.1): a non-empty string as it is, anything else "-" (v0.3.40)
 export const refOrDash = v => typeof v === "string" && v.length > 0 ? v : "-";
 export const showId = v => typeof v === "string" && v.length > 0 ? v : "?";
+// a record as a gap names it (spec 10.5.1): its own id, or where it has none (absent or null) the fallback, such as its
+// target; either "?" where it is not a non-empty string. The Python core's record_ref() is the same. From Junseong Park's
+// differential fuzz run (ossf/ai-ml-security#61): a status whose id was true was named true here and True there.
+export const recordRef = (r, fallback = null) => showId(isRecord(r) && r.id !== undefined && r.id !== null ? r.id : fallback);
+// spec 5.12 and 5.12.13: a revocation's, a status's or an attenuation's target is the id of a record, a non-empty string,
+// checked before any rule looks it up (ossf/ai-ml-security#61)
+export const targetProblem = r => typeof r.target === "string" && r.target.length > 0 ? null : "target must be the id of a record";
 const timeOk = v => { try { toTime(v); return true; } catch { return false; } };
 // spec 5.3 (v0.3.40): the claim set itself, before its members' forms (claimShapeError, v0.3.39): an object that carries
 // ceiling and exp, and actions and resources or grants
@@ -1632,9 +1639,9 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
     const anb = best(aNb, true), ana = best(aNa, false), rnb = best(rNb, true), rna = best(rNa, false);
     if (anb && rna && ms(anb[0]) > ms(rna[0]) + ms(w)) return ["violated", [anb[1], rna[1]], null];
     if (ana && rnb && ms(ana[0]) < ms(rnb[0]) + ms(w)) return ["before", [ana[1], rnb[1]], null];
-    const side = (ref, nb, na) => ({ ref: String(ref), not_before: nb ? nb[0] : null, not_before_by: nb ? nb[1] : null,
+    const side = (ref, nb, na) => ({ ref: showId(ref), not_before: nb ? nb[0] : null, not_before_by: nb ? nb[1] : null,
       not_after: na ? na[0] : null, not_after_by: na ? na[1] : null });
-    const gap = { action: side(timed.id ?? "?", anb, ana), revocation: side(rec.id ?? rec.target, rnb, rna), ...(w ? { window: w } : {}) };
+    const gap = { action: side(recordRef(timed), anb, ana), revocation: side(recordRef(rec, rec.target), rnb, rna), ...(w ? { window: w } : {}) };
     return ["unresolved", [anb, ana, rnb, rna].filter(Boolean).map(x => x[1]), gap];
   };
   const bases = new Map();   // per invocation: the basis of orderings a preserved result rests on (spec 5.12.8)
@@ -2043,7 +2050,7 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
           check(dec[0] === "violated", "violated", "I8", `approval ${ap.id} withdrawn before ${what}, on time evidence`, { blame, basis: dec[1] });
           if (dec[0] === "unresolved" && opened === null)
             opened = new Stop("unresolved", "I8", `the time evidence leaves ${what} and the withdrawal of ${ap.id} overlapping`,
-              { need: "ordering", ref: String(r.id ?? ap.id), order: dec[2], basis: dec[1] });
+              { need: "ordering", ref: recordRef(r, ap.id), order: dec[2], basis: dec[1] });
           continue;
         }
         const ra = operatorOf(r), ta = operatorOf(timed);
@@ -2053,7 +2060,7 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
         const need = separate ? (skewBasis(r, timed, fb) === "default" ? skewReach(r, timed) : skew) : 0;
         if (separate && Math.abs(ms(t) - ms(rT)) <= ms(need)) {
           opened ??= new Stop("unresolved", "I8", `approval ${ap.id} withdrawn within ${fmt(need)}s of ${what}, on clocks of different operators: the order is not established`,
-            { need: "ordering", ref: String(r.id ?? ap.id), order: orderOf(r, timed, fb, t, rT) });
+            { need: "ordering", ref: recordRef(r, ap.id), order: orderOf(r, timed, fb, t, rT) });
           continue;
         }
         check(rT <= t, "violated", "I8", `approval ${ap.id} withdrawn before ${what}` + (r === carried ? " (carried from an earlier packet)" : ""), { blame });
@@ -2092,20 +2099,20 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
       // spec 5.12.7 (v0.3.50): included in a checkpoint the gate admits, so with the log's witness quorum
       const [i, cause] = shownIncluded(r, lg, parties);
       check(i === null, "unresolved", "I7", `the withdrawal of ${ap.id} is not shown included in log ${lg}` + (cause ? " in a checkpoint with its witness quorum" : ""),
-        { need: "revocation_inclusion", ref: String(r.id ?? ap.id), cause });
+        { need: "revocation_inclusion", ref: recordRef(r, ap.id), cause });
       at.set(r, i);
     }
     const byGate = typeof inv.pre_checkpoint !== "string";
     const preRef = !byGate ? inv.pre_checkpoint : gate ? gate.pre_checkpoint : undefined;
     const pre = admittedByDigest(preRef, lg, parties);
     check(pre === null, "unresolved", "I7", `the call cites no witnessed checkpoint of log ${lg}, so the withdrawal of ${ap.id} can't be ordered against it`,
-      { need: "checkpoint", ref: String(ap.id) });
+      { need: "checkpoint", ref: showId(ap.id) });
     const pairs = mine.filter(e => isObj(e) && !actorSide(e, inv) && typeof e.post_checkpoint === "string").map(e => [admittedByDigest(e.post_checkpoint, lg, parties), e])
       .filter(([x]) => x !== null).sort((x, y) => x[0].size - y[0].size);
     const post = pairs.length ? pairs[0][0] : null, postBy = pairs.length ? kidOf(pairs[0][1]) : null;
     const lag = (ap.revocation || {}).max_lag;
     check(post !== null && Number.isInteger(lag) && post.size - pre.size > lag, "unresolved", "I7",
-      `the checkpoint the call cited is more than ${lag} entries behind the one after it`, { need: "fresh_checkpoint", ref: String(ap.id) });
+      `the checkpoint the call cited is more than ${lag} entries behind the one after it`, { need: "fresh_checkpoint", ref: showId(ap.id) });
     for (const r of counting) {
       const i = at.get(r);
       check(i < pre.size, "violated", "I8", `approval ${ap.id} withdrawn at log index ${i}, before the checkpoint the call cited (size ${pre.size})`,
@@ -2118,7 +2125,7 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
       const past = post !== null && i >= post.size;
       check(true, "unresolved", "I8", `approval ${ap.id} withdrawn at log index ${i}, after the checkpoint the call cited: the order is not established`
         + (past ? "; a cited checkpoint shows the effect came after it, not that the withdrawal came after the effect" : ""),
-        { need: "ordering", ref: String(r.id ?? ap.id), order: { log: lg, index: i, log_range: [pre.size, post !== null ? post.size : null], ...(past ? { cause: "post_checkpoint_not_after" } : {}) } });
+        { need: "ordering", ref: recordRef(r, ap.id), order: { log: lg, index: i, log_range: [pre.size, post !== null ? post.size : null], ...(past ? { cause: "post_checkpoint_not_after" } : {}) } });
     }
   };
   // spec 5.10 (v0.3.28): an approval issued after the call it covers did not authorize it
@@ -2135,7 +2142,7 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
     const need = skew > 0 && skewBasis(ap, timed, fb) === "default" ? skewReach(ap, timed) : skew;
     check(ms(a) - ms(need) > ms(t), "violated", "I8", `approval ${ap.id} was issued after ${what}`, { blame: "agent" });
     check(need > 0 && ms(a) + ms(need) >= ms(t), "unresolved", "I8", `approval ${ap.id} was issued within ${fmt(need)}s of ${what}, on clocks of different operators: that it came first is not established`,
-      { need: "ordering", ref: String(ap.id), order: orderOf(ap, timed, fb, t, a) });
+      { need: "ordering", ref: showId(ap.id), order: orderOf(ap, timed, fb, t, a) });
   };
 
   // spec 5.10 with 5.12.3 (v0.3.42): an approval's nbf and expiry are instants on its key's clock, the call's time a reading
@@ -2164,11 +2171,11 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
       if (Math.abs(ms(t) - ms(at)) > ms(s_)) {   // outside the bound, within the reach: deferred, so a violation shown elsewhere decides
         if (pendingStatus === null)
           pendingStatus = new Stop("unresolved", "I8", `${what} is ${order.apparent_order === "before" ? "before" : "after"} approval ${ap.id}'s ${name} only by `
-            + `${defaultBoundText(order, s_)}: whether the approval was in force is not established`, { need: "ordering", ref: String(ap.id), order });
+            + `${defaultBoundText(order, s_)}: whether the approval was in force is not established`, { need: "ordering", ref: showId(ap.id), order });
         continue;
       }
       check(true, "unresolved", "I8", `${what} is within ${fmt(s_)}s of approval ${ap.id}'s ${name}, the bound on the two clocks (5.12.2): `
-        + "whether the approval was in force is not established", { need: "ordering", ref: String(ap.id), order });
+        + "whether the approval was in force is not established", { need: "ordering", ref: showId(ap.id), order });
     }
   };
 
@@ -2277,7 +2284,9 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
       const e = pendingStatus && !(e0 instanceof Stop && e0.outcome === "violated") ? pendingStatus : e0;
       if (e instanceof Stop) out.push(result(id, e.outcome, e.invariant, e.reason, e.blame, e.gaps, null, ignoredOf.get(id), withBound(e.basis, e.reliance), e.notice,
         e.blameRef, e.reliance));
-      else out.push(result(id, "unresolved", "I7", `malformed evidence: ${e.message}`, null, [{ need: "well_formed_evidence", ref: String(id) }], null, ignoredOf.get(id)));
+      // an error no explicit check raised (not a Malformed) gets the verifier's own reason, not the runtime's message, the
+      // same as the Python core's MALFORMED_OTHER (ossf/ai-ml-security#61)
+      else out.push(result(id, "unresolved", "I7", e instanceof Malformed ? `malformed evidence: ${e.message}` : "malformed evidence: a record or a member of the wrong form", null, [{ need: "well_formed_evidence", ref: String(id) }], null, ignoredOf.get(id)));
     }
     settle(inv);
   }
@@ -2584,6 +2593,14 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
     for (const x of nodes) {
       const bad = claimsPresenceProblem(x.claims);
       check(bad !== null, "unresolved", "I7", `${x.id}: ${bad}`, { need: "well_formed_evidence", ref: x.id });
+      if (x === intent) continue;
+      // spec 5.4 and 5.5: a grant's revocation is an object, and a mandate's principal an identifier. From Junseong Park's
+      // differential fuzz run (ossf/ai-ml-security#61): a revocation given as a string was read here as no revocation
+      // policy (preserved, or violated I6 with blame), and raised in the Python core.
+      check(Object.hasOwn(x, "revocation") && !isRecord(x.revocation), "unresolved", "I7", `${x.id}: revocation must be an object`,
+        { need: "well_formed_evidence", ref: x.id });
+      check(Object.hasOwn(x, "principal") && !(typeof x.principal === "string" && x.principal.length > 0), "unresolved", "I7",
+        `${x.id}: principal must be an identifier, a non-empty string`, { need: "well_formed_evidence", ref: x.id });
     }
     const limited = nodes.filter(x => "limits" in x.claims);
     for (const x of limited) checkLimits(x.claims.limits);
@@ -2722,6 +2739,15 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
     // liveness (spec 5.12), at the invocation and at each effect's own time. A revocation still inside the revoked
     // node's declared propagation window is unresolved, not violated (spec 5.12.1, v0.3).
     const ids = new Set(chain.map(c => c.id)), byId = new Map(chain.map(c => [c.id, c]));
+    // spec 5.12 (Junseong Park's differential fuzz run, ossf/ai-ml-security#61): every revocation's and status's target is
+    // the id of a record, and a revocation of a hop on this chain has a time. Checked before any rule reads them. A target
+    // that is not one may be aimed at any chain, and rule 2 says such a record can be neither trusted nor safely ignored:
+    // this verifier dropped it (preserved), the Python core raised. The gap names the record by its own id (10.5.1).
+    for (const [kind_, lst_] of [["revocation", revocations], ["status", statuses]])
+      for (const r of lst_) check(targetProblem(r) !== null, "unresolved", "I7", `${kind_} ${showId(r.id)}: ${targetProblem(r)}`,
+        { need: "well_formed_evidence", ref: showId(r.id) });
+    for (const r of revocations) check(ids.has(r.target) && !timeOk(r.t), "unresolved", "I7", `revocation ${showId(r.id)} of ${r.target}: t must be a time`,
+      { need: "well_formed_evidence", ref: showId(r.id) });
     const revs = revocations.filter(r => ids.has(r.target));
     // spec 5.12.5 (v0.3.23): a verified revocation or status from a signer without standing over its target, or a body's
     // record signed by fewer members than its threshold, doesn't count. It is listed in the result, not dropped silently.
@@ -2756,12 +2782,12 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
     const lookupOf = st => st.lookup === undefined ? "answered" : st.lookup;
     for (const st of statuses.filter(x => ids.has(x.target) && verify(x)))
       check(!["answered", "unavailable", "not_attempted"].includes(lookupOf(st)) || (lookupOf(st) !== "answered" && !v03), "unresolved", "I7",
-        `status for ${st.target}: lookup must be answered, unavailable or not_attempted (AMEP 0.3)`, { need: "well_formed_evidence", ref: String(st.id ?? st.target) });
+        `status for ${st.target}: lookup must be answered, unavailable or not_attempted (AMEP 0.3)`, { need: "well_formed_evidence", ref: recordRef(st, st.target) });
     for (const st of statuses.filter(x => ids.has(x.target) && verify(x))) {
       check(v03 && Object.hasOwn(st, "source") && !Object.hasOwn(STATUS_SOURCE_RANK, st.source), "unresolved", "I7",
-        `status for ${st.target}: source must be cache, statement or log`, { need: "well_formed_evidence", ref: String(st.id ?? st.target) });
+        `status for ${st.target}: source must be cache, statement or log`, { need: "well_formed_evidence", ref: recordRef(st, st.target) });
       // spec 5.12.14 (v0.3.57): state, epoch and since. AMEP 0.3 members; ignored, as before, in an unversioned packet
-      check(v03 && statusEpochProblem(st) !== null, "unresolved", "I7", `status for ${st.target}: ${statusEpochProblem(st)}`, { need: "well_formed_evidence", ref: String(st.id ?? st.target) });
+      check(v03 && statusEpochProblem(st) !== null, "unresolved", "I7", `status for ${st.target}: ${statusEpochProblem(st)}`, { need: "well_formed_evidence", ref: recordRef(st, st.target) });
     }
     // spec 5.12.14 (v0.3.57), from nmatt1's OSSF January corpus: a grant's epoch never goes back. One signer's statuses for one
     // grant in which a later one (by as_of) states a lower epoch are that signer's own signed contradiction, as two states at
@@ -2775,7 +2801,7 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
     for (const c of chain) {
       const rv = c.revocation && typeof c.revocation === "object" && !Array.isArray(c.revocation) ? c.revocation : {};
       check(v03 && Object.hasOwn(rv, "status_source") && !Object.hasOwn(STATUS_SOURCE_RANK, rv.status_source), "unresolved", "I7",
-        `${c.id}: revocation.status_source must be cache, statement or log`, { need: "well_formed_evidence", ref: String(c.id) });
+        `${c.id}: revocation.status_source must be cache, statement or log`, { need: "well_formed_evidence", ref: showId(c.id) });
     }
     const issuerSigned = st => { const k = keyOfObj(st); return !!k && Array.isArray(k.roles) && k.roles.includes("issuer"); };
     const attempts = statuses.filter(x => ids.has(x.target) && verify(x) && lookupOf(x) !== "answered");
@@ -2837,7 +2863,9 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
       const bodies = [{ ...inv.declared, t: inv.t }, ...mine.map(e => e.executed)];
       const loggedNode = c => c && isObj(c.revocation) && typeof c.revocation.log === "string";
       for (const a of Array.isArray(pk.attenuations) ? pk.attenuations : []) {
-        if (!isObj(a) || a.kind !== "attenuation" || !byId.has(a.target)) continue;
+        if (!isObj(a) || a.kind !== "attenuation") continue;
+        if (targetProblem(a) !== null) { pend("unresolved", "I7", `attenuation ${showId(a.id)}: ${targetProblem(a)}`, { need: "well_formed_evidence", ref: showId(a.id) }); continue; }
+        if (!byId.has(a.target)) continue;
         const node = byId.get(a.target);
         const bad = attenuationProblem(a, node, true);
         if (bad) { pend("unresolved", "I7", `attenuation ${showId(a.id)}: ${bad}`, { need: "well_formed_evidence", ref: showId(a.id) }); continue; }
@@ -2859,10 +2887,10 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
         if (!("attenuations" in st)) continue;
         const lst = st.attenuations;
         if (!(Array.isArray(lst) && lst.every(d => typeof d === "string" && /^[0-9a-f]{64}$/.test(d)))) {
-          pend("unresolved", "I7", `status for ${st.target}: attenuations must be a list of digests`, { need: "well_formed_evidence", ref: String(st.id ?? st.target) });
+          pend("unresolved", "I7", `status for ${st.target}: attenuations must be a list of digests`, { need: "well_formed_evidence", ref: recordRef(st, st.target) });
           continue;
         }
-        if (lst.some(d => !shown.has(d))) pend("unresolved", "I7", `the status of ${st.target} lists an attenuation the packet doesn't carry`, { need: "attenuation", ref: String(st.target) });
+        if (lst.some(d => !shown.has(d))) pend("unresolved", "I7", `the status of ${st.target} lists an attenuation the packet doesn't carry`, { need: "attenuation", ref: refOrDash(st.target) });
       }
       if (ign.length) ignoredOf.set(id, ign);
     }
@@ -2872,7 +2900,7 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
     if (ign.length) ignoredOf.set(id, ign);
     for (const s of stand)
       check(!["in_force", "ended"].includes(s.standing) || (s.standing === "ended") !== (s.ended_at != null), "unresolved", "I7",
-        `status of the root grantor's standing for ${s.target}: standing must be in_force, or ended with ended_at`, { need: "well_formed_evidence", ref: s.id ?? s.target });
+        `status of the root grantor's standing for ${s.target}: standing must be in_force, or ended with ended_at`, { need: "well_formed_evidence", ref: recordRef(s, s.target) });
     // spec 5.12.7 (v0.3.24): a revocation of a node that names a revocation log takes effect at its log index, not at the
     // issuer's `t`, and is ordered against the call by the checkpoints the call cites, not by clocks
     const logged = c => v03 && c && c.revocation && typeof c.revocation === "object" && typeof c.revocation.log === "string";
@@ -3021,7 +3049,7 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
           eff = effectiveBound(rec, mode, inv);
           if (!eff) {
             if (pendingStatus === null) pendingStatus = new Stop("unresolved", "I7", `${why}, but ${target} takes revocations to effect when ${mode}, and none is shown ${mode}`,
-              { need: "revocation_registration", ref: String(rec.id ?? target), cause: mode });
+              { need: "revocation_registration", ref: recordRef(rec, target), cause: mode });
             continue;
           }
         }
@@ -3274,7 +3302,7 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
         // spec 5.12.7 (v0.3.50), stafordtituss/amep#254: included in a checkpoint the gate admits, so with the log's witness quorum
         const [i, cause] = v03 ? shownIncluded(r, L, parties) : [null, null];
         check(i === null, "unresolved", "I7", `revocation of ${c.id} is not shown included in log ${L}` + (cause ? " in a checkpoint with its witness quorum" : ""),
-          { need: "revocation_inclusion", ref: String(r.id ?? r.target), cause });
+          { need: "revocation_inclusion", ref: recordRef(r, r.target), cause });
         at.set(r, i);
       }
       if (!seq.length) continue;
@@ -3600,7 +3628,7 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
       const whyNot = approvalStanding(ap, inv);
       if (whyNot !== null) {
         if (!ignoredOf.has(id)) ignoredOf.set(id, []);
-        ignoredOf.get(id).push({ ref: String(ap.id), cause: whyNot });
+        ignoredOf.get(id).push({ ref: showId(ap.id), cause: whyNot });
         ap = undefined; hasApproval = false;
       }
     }
@@ -4074,7 +4102,7 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
         const ok = (Array.isArray(pk.bindings) ? pk.bindings : []).filter(b => b && typeof b === "object" && !Array.isArray(b) && b.kind === "binding" && counts(b))
           .sort((a, b) => cmpLabel(String(kidOf(a)), String(kidOf(b))));
         check(!ok.length, "unresolved", "I7", `no binding of the payee ${payee} to an identity, by a source independent of the actor and the payee`
-          + (schemes && schemes.size ? `, in a scheme the grant accepts (${[...schemes].sort().join(", ")})` : ""), { need: "payee_binding", ref: String(payee) });
+          + (schemes && schemes.size ? `, in a scheme the grant accepts (${[...schemes].sort().join(", ")})` : ""), { need: "payee_binding", ref: refOrDash(payee) });
         if (!bases.has(id)) bases.set(id, new Set()); bases.get(id).add(`binder_honest:${kidOf(ok[0])}`);
       }
       // spec 10.9 (v0.3.34): a grant may require that the evidence of each effect be kept for a period: `retention.for`, in
@@ -4149,12 +4177,14 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
     }
   }
   // spec 10.4 orphan effects
-  const invIds = new Set((pk.invocations || []).map(i => i.id));
+  // ids are strings (spec 5.1.1): a call with no id, or id null, ties no receipt to it. From Junseong Park's differential
+  // fuzz run (ossf/ai-ml-security#61): undefined in this set took a receipt that names no call as that call's.
+  const invIds = new Set((pk.invocations || []).filter(i => isRecord(i) && typeof i.id === "string").map(i => i.id));
   // spec 10.4 (v0.3.3), from stafordtituss/amep#36: an invocation missing from this packet may have been left out by
   // whoever assembled it. AMEP can't assume the packet is complete (LIMITS.md, section A), so absence is a missing
   // record, not proof of a bypass, and no party is blamed for it.
-  for (const e of effects) if (!invIds.has(e.invocation))
-    out.push(result(e.id ?? "?", "unresolved", "I11", `effect names invocation ${e.invocation}, which is not in this packet: a bypass, or a packet that left it out`,
+  for (const e of effects) if (!(typeof e.invocation === "string" && invIds.has(e.invocation)))
+    out.push(result(showId(e.id), "unresolved", "I11", `effect names invocation ${e.invocation}, which is not in this packet: a bypass, or a packet that left it out`,
       null, [{ need: "invocation", ref: refOrDash(e.invocation) }]));
   state.spent = spent;
   state.approvals_used = approvalUse;
