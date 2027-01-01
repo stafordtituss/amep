@@ -986,6 +986,7 @@ class Result:
     review_required: bool | None = None        # preserved as a restore after a suspension: restore-only, operator review after (5.12.16)
     attempted: list | None = None              # v0.3.60 (10.5.2): a refused call's findings 5.13.3 doesn't charge: [{invariant, part, ref}]
     also: list | None = None                   # v0.3.60 (10.5.2): the other failing checks of the fixed families: [{invariant, part, ref}]
+    status_basis: dict | None = None           # v0.3.65 (5.12 rule 3): what the status that cleared the weakest action showed of its records
 
 
 class Stop(Exception):
@@ -1020,6 +1021,19 @@ def _weakest(entries):
         return None
     rank = {False: 0, None: 1, True: 2}
     return sorted(entries, key=lambda x: (rank[x["within"]], -(x["age"] - x["bound"])))[0]
+
+
+# spec 5.12 rule 3 (v0.3.65), from Tejaswi Naidu (AuthZEN list): a status that admits its cutoff is never ranked below one that
+# states none. An action's coverage by the statuses that cleared it is the best of theirs; a result reports its weakest action.
+COVERAGE_RANK = {"cutoff_unknown": 0, "data_behind": 1, "data_within_clocks": 2, "covered": 3}
+
+
+def _weakest_coverage(entries):
+    # the weakest coverage among the result's actions; among equals the latest action, then the first in evaluation order
+    if not entries:
+        return None
+    best = sorted(enumerate(entries), key=lambda x: (COVERAGE_RANK[x[1][0]["coverage"]], -x[1][1], x[0]))[0][1][0]
+    return dict(best)
 
 
 def _with_bound(basis, rel):
@@ -1922,7 +1936,7 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
            "equivocating": equivocating, "leaf_of": leaf_of, "inclusion_of": inclusion_of, "included": included, "bound_decision": bound_decision,
            "key_of_obj": key_of_obj, "kid_of": lambda o: kid_of(o, v03),
            "standing_over": standing_over, "required_standing": required_standing, "ignored": {}, "attempts": {},
-           "status_max_age": status_max_age, "reliance": {},
+           "status_max_age": status_max_age, "reliance": {}, "status_bases": {},
            "proof_set": lambda o: proof_set(o, keys, v03), "grant_key_end": grant_key_end, "existed_before": existed_before, "approval_witnessed": approval_witnessed, "order_of": order_of, "skew_reach": skew_reach, "skew_basis": skew_basis, "v03": v03, "totals": totals, "prior_windows": prior_windows, "same_operator": same_operator, "actor_side": actor_side, "source_side": source_side, "payee_side": payee_side, "operator_of": operator_of, "controller_of": controller_of, "notes": {}, "windows": {}, "clock_skew": clock_skew,
            "held": {d: h for d, h in held_in.items() if d not in present}, "new_held": {}, "first_cause": first_cause,
            # spec 5.10, held approvals (v0.3): approvals held for earlier invocations whose outcome is unknown; one held by an
@@ -2468,7 +2482,8 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
             out.append(Result(rid, "preserved", "-", why or ctx["notes"].get(rid) or "continuity preserved",
                               within_window=ctx["windows"].get(rid), ignored=ctx["ignored"].get(rid),
                               basis=_with_bound(sorted(ctx["bases"][rid]) if ctx["bases"].get(rid) else None, rel), reliance=rel,
-                              review_required=True if rid in ctx.get("review", ()) else None))
+                              review_required=True if rid in ctx.get("review", ()) else None,
+                              status_basis=_weakest_coverage(ctx["status_bases"].get(rid))))
         except Stop as s:
             p = ctx["pending_status"]
             u = p if p is not None and s.r[0] != "violated" else s
@@ -4660,12 +4675,32 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
         rv = node.get("revocation") if isinstance(node, dict) and isinstance(node.get("revocation"), dict) else {}
         return ctx["v03"] and "standing" not in s and rv.get("status_watermark") == "required"
 
+    # spec 5.12 rule 3 (v0.3.65), from Tejaswi Naidu (AuthZEN list): an answer that says how far its data reached is never worse
+    # off than the same answer saying nothing. Without the requirement both are read on as_of, and data_through only says, in
+    # the result's status_basis, what the answer showed; with it, neither counts unless its data reached the action.
     def fresh(s, t, timed, as_given=False):
-        if not as_given and ctx["v03"] and "data_through" in s:
-            return fresh_at(to_time(s["data_through"]), s, t, timed)
         if not as_given and watermark_required(s):
-            return {"ok": False}
+            return fresh_at(to_time(s["data_through"]), s, t, timed) if "data_through" in s else {"ok": False}
         return fresh_at(to_time(s["as_of"]), s, t, timed)
+
+    def coverage(s, t, timed):
+        # spec 5.12 rule 3 (v0.3.65): what a status shows about its records at an action, on the two clocks and the bound rule 3
+        # uses. Muntaser Syed (relayed by Iman Schrock): keep the clocks' margin with the result, so data behind the action
+        # whatever the clocks (newer records needed) is told apart from data within their bound (a tighter bound would do).
+        if not (ctx["v03"] and "data_through" in s):
+            return "cutoff_unknown", {}
+        d = to_time(s["data_through"])
+        f = fresh_at(d, s, t, timed)
+        need = f.get("need", 0)
+        cov = ("covered" if f["ok"] else "data_behind" if (ms(t) - ms(d) > ms(need) if need > 0 else d < t) else "data_within_clocks")
+        return cov, {"data_through": s["data_through"], **(f.get("order") or {})}
+
+    def best_status(cands, t, timed):
+        # the best coverage among statuses; among equals the latest data_through, then the latest as_of
+        def key(s_):
+            cov, _ = coverage(s_, t, timed)
+            return (COVERAGE_RANK[cov], ms(to_time(s_["data_through"])) if ctx["v03"] and "data_through" in s_ else -1, ms(to_time(s_["as_of"])))
+        return sorted(cands, key=key)[-1]
 
     def fresh_at(a, s, t, timed):
         if ctx["same_operator"](s, timed):
@@ -4729,26 +4764,36 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
                 return
             mine_ = [s for s in lst if s["target"] == n["id"]]
             checks = [fresh(s, t, timed) for s in mine_]
+            at_ = timed.get("t") if timed is inv else (timed.get("executed") or {}).get("t")   # the action's time as it gives it
             if any(f["ok"] for f in checks):
                 # spec 5.12.12 (v0.3.33): where a status names its source, the result says which source it rested on
                 for s_, f in zip(mine_, checks):
                     if f["ok"] and ctx["v03"] and "source" in s_:
                         ctx["bases"].setdefault(rid, set()).add(f"status_source:{source_of(s_)}:{ctx['kid_of'](s_)}")
+                # spec 5.12 rule 3 (v0.3.65), Tejaswi Naidu: what the status that cleared this action showed about its records
+                if ctx["v03"] and label == "revocation status":
+                    s_ = best_status([x for x, f in zip(mine_, checks) if f["ok"]], t, timed)
+                    cov, extra = coverage(s_, t, timed)
+                    ctx["status_bases"].setdefault(rid, []).append(({"coverage": cov, "ref": n["id"], "status": s_["id"] if isinstance(s_.get("id"), str)
+                                                                     else digest(s_), "as_of": s_["as_of"], "action_t": at_, **extra}, ms(t)))
                 return
-            # spec 5.12 rule 3 (v0.3.65): an answer given after the action whose data stops before it (data_behind), or that
-            # gives no watermark where the grant requires one (watermark_missing), says why it didn't count
-            for s_ in mine_:
-                if not fresh(s_, t, timed, as_given=True)["ok"]:
-                    continue
-                if ctx["v03"] and "data_through" in s_:
+            # spec 5.12 rule 3 (v0.3.65): under a grant that requires a watermark, an answer given after the action that doesn't
+            # show its data reached it says why: within the clocks' bound, behind it, or silent (watermark_missing), in that order,
+            # so an answer that admits its cutoff is never reported below one that says nothing. The numbers go with the gap.
+            given = [s_ for s_ in mine_ if fresh(s_, t, timed, as_given=True)["ok"]]
+            if given and watermark_required(given[0]):
+                honest = [s_ for s_ in given if "data_through" in s_]
+                if honest:
+                    s_ = best_status(honest, t, timed)
+                    cov, extra = coverage(s_, t, timed)
                     ctx["pending_status"] = Stop("unresolved", "I7", f"{label} for {n['id']} was given after {what}, but its data reaches only to "
-                                                 f"{s_['data_through']}: that it reflects the state at {what} is not established", need="revocation_status",
-                                                 ref=n["id"], cause="data_behind", order={"data_through": s_["data_through"], "as_of": s_["as_of"]})
-                    return
-                if watermark_required(s_):
+                                                 f"{s_['data_through']}" + (", within the clocks' bound of it" if cov == "data_within_clocks" else "")
+                                                 + f": that it reflects the state at {what} is not established", need="revocation_status",
+                                                 ref=n["id"], cause=cov, order={**extra, "as_of": s_["as_of"], "action_t": at_})
+                else:
                     ctx["pending_status"] = Stop("unresolved", "I7", f"{n['id']} requires its {label} to say how far its data reached, and the "
                                                  f"one given after {what} says none", need="revocation_status", ref=n["id"], cause="watermark_missing")
-                    return
+                return
             near = next((f for f in checks if f.get("near") and f.get("order")), None)
             ctx["pending_status"] = (
                 Stop("unresolved", "I7", f"{label} for {n['id']} is dated within {near['need']:g}s after {what}, on clocks of different operators: "

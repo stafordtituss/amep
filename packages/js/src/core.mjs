@@ -50,10 +50,18 @@ class Stop {
   }
 }
 const check = (cond, outcome, invariant, reason, tags) => { if (cond) throw new Stop(outcome, invariant, reason, tags); };
-const result = (id, outcome, invariant, reason, blame = null, gaps = [], withinWindow = null, ignored = null, basis = null, withNotice = null, blameRef = null, reliance = null, reviewRequired = null) =>
+const result = (id, outcome, invariant, reason, blame = null, gaps = [], withinWindow = null, ignored = null, basis = null, withNotice = null, blameRef = null, reliance = null, reviewRequired = null, statusBasis = null) =>
   ({ id, outcome, invariant, reason, blame, gaps, ...(withinWindow ? { within_window: withinWindow } : {}), ...(ignored && ignored.length ? { ignored } : {}),
      ...(basis && basis.length ? { basis } : {}), ...(withNotice ? { with_notice: true } : {}), ...(blameRef && blameRef.length ? { blame_ref: blameRef } : {}),
-     ...(reliance ? { reliance } : {}), ...(reviewRequired ? { review_required: true } : {}) });
+     ...(reliance ? { reliance } : {}), ...(reviewRequired ? { review_required: true } : {}), ...(statusBasis ? { status_basis: statusBasis } : {}) });
+// spec 5.12 rule 3 (v0.3.65), from Tejaswi Naidu (AuthZEN list): a status that admits its cutoff is never ranked below one that
+// states none. An action's coverage by the statuses that cleared it is the best of theirs; a result reports its weakest action,
+// among equals the latest, then the first in evaluation order.
+const COVERAGE_RANK = { cutoff_unknown: 0, data_behind: 1, data_within_clocks: 2, covered: 3 };
+const weakestCoverage = entries => {
+  if (!entries || !entries.length) return null;
+  return { ...entries.map((x, i) => [x, i]).sort((a, b) => COVERAGE_RANK[a[0][0].coverage] - COVERAGE_RANK[b[0][0].coverage] || b[0][1] - a[0][1] || a[1] - b[1])[0][0][0] };
+};
 // spec 5.12.15 (v0.3.58): the reliance a result reports is the weakest of its actions': outside the bound, then not established,
 // then inside it; among equals, the one furthest past its bound; the first in evaluation order on a tie
 const weakest = entries => {
@@ -2204,6 +2212,7 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
   });
 
   let pendingStatus = null;   // the first missing revocation status of the invocation being evaluated (spec 5.12 rule 3)
+  const statusBasesOf = new Map();   // spec 5.12 rule 3 (v0.3.65): invocation id -> [[what the status that cleared each action showed, its time in ms]]
   const relianceOf = new Map();   // spec 5.12.15 (v0.3.58): invocation id -> what each action relied on under the relying party's bound
   // spec 5.4.1 (v0.3.51), checked on the root mandate after 5.4's controller check, in an AMEP 0.3 packet. A breach of the
   // organisation's own signed rule is violated (I1), blamed on the issuer. A policy or review the evidence doesn't show is
@@ -2277,7 +2286,7 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
       const rel = weakest(relianceOf.get(id));   // spec 5.12.15 (v0.3.58): only on a result the whole evaluation reached
       if (pendingStatus) { pendingStatus.reliance = rel; throw pendingStatus; }
       out.push(result(id, "preserved", "-", why || notes.get(id) || "continuity preserved", null, [], windows.get(id) ?? null, ignoredOf.get(id),
-        withBound(bases.get(id) ? [...bases.get(id)].sort() : null, rel), null, null, rel, review.has(id)));
+        withBound(bases.get(id) ? [...bases.get(id)].sort() : null, rel), null, null, rel, review.has(id), weakestCoverage(statusBasesOf.get(id))));
     } catch (e0) {
       const e = pendingStatus && !(e0 instanceof Stop && e0.outcome === "violated") ? pendingStatus : e0;
       if (e instanceof Stop) out.push(result(id, e.outcome, e.invariant, e.reason, e.blame, e.gaps, null, ignoredOf.get(id), withBound(e.basis, e.reliance), e.notice,
@@ -3139,10 +3148,26 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
       const node = byId.get(s.target), rv = node && node.revocation && typeof node.revocation === "object" && !Array.isArray(node.revocation) ? node.revocation : {};
       return v03 && !("standing" in s) && rv.status_watermark === "required";
     };
+    // spec 5.12 rule 3 (v0.3.65), from Tejaswi Naidu (AuthZEN list): an answer that says how far its data reached is never worse
+    // off than the same answer saying nothing. Without the requirement both are read on as_of, and data_through only says, in the
+    // result's status_basis, what the answer showed; with it, neither counts unless its data reached the action.
     const fresh = (s, t, timed, asGiven = false) => {
-      if (!asGiven && v03 && "data_through" in s) return freshAt(toTime(s.data_through), s, t, timed);
-      if (!asGiven && watermarkRequired(s)) return { ok: false };
+      if (!asGiven && watermarkRequired(s)) return "data_through" in s ? freshAt(toTime(s.data_through), s, t, timed) : { ok: false };
       return freshAt(toTime(s.as_of), s, t, timed);
+    };
+    // spec 5.12 rule 3 (v0.3.65): what a status shows about its records at an action, on the two clocks and the bound rule 3 uses.
+    // Muntaser Syed (relayed by Iman Schrock): keep the clocks' margin with the result, so data behind the action whatever the
+    // clocks (newer records needed) is told apart from data within their bound (a tighter bound would do).
+    const coverage = (s, t, timed) => {
+      if (!(v03 && "data_through" in s)) return ["cutoff_unknown", {}];
+      const d = toTime(s.data_through), f = freshAt(d, s, t, timed), need = f.need ?? 0;
+      const cov = f.ok ? "covered" : (need > 0 ? ms(t) - ms(d) > ms(need) : d < t) ? "data_behind" : "data_within_clocks";
+      return [cov, { data_through: s.data_through, ...(f.order ?? {}) }];
+    };
+    // the best coverage among statuses; among equals the latest data_through, then the latest as_of
+    const bestStatus = (cands, t, timed) => {
+      const key = s => [COVERAGE_RANK[coverage(s, t, timed)[0]], v03 && "data_through" in s ? ms(toTime(s.data_through)) : -1, ms(toTime(s.as_of))];
+      return cands.map(s => [s, key(s)]).sort((a, b) => a[1][0] - b[1][0] || a[1][1] - b[1][1] || a[1][2] - b[1][2]).at(-1)[0];
     };
     const freshAt = (a, s, t, timed) => {
       if (sameOperator(s, timed)) return { ok: a >= t };
@@ -3155,28 +3180,37 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
       const look = (list, c, label) => {
         if (pendingStatus !== null) return;
         const checks = list.filter(s => s.target === c.id).map(s => [s, fresh(s, t, timed)]);
+        const at = timed === inv ? timed.t : (timed.executed || {}).t;   // the action's time as it gives it
         if (checks.some(([, f]) => f.ok)) {
           // spec 5.12.12 (v0.3.33): where a status names its source, the result says which source it rested on
           for (const [s, f] of checks) if (f.ok && v03 && Object.hasOwn(s, "source")) {
             if (!bases.has(id)) bases.set(id, new Set()); bases.get(id).add(`status_source:${sourceOf(s)}:${kidOf(s)}`);
           }
+          // spec 5.12 rule 3 (v0.3.65), Tejaswi Naidu: what the status that cleared this action showed about its records
+          if (v03 && label === "revocation status") {
+            const s = bestStatus(checks.filter(([, f]) => f.ok).map(([x]) => x), t, timed);
+            const [cov, extra] = coverage(s, t, timed);
+            if (!statusBasesOf.has(id)) statusBasesOf.set(id, []);
+            statusBasesOf.get(id).push([{ coverage: cov, ref: c.id, status: typeof s.id === "string" ? s.id : digest(s), as_of: s.as_of, action_t: at, ...extra }, ms(t)]);
+          }
           return;
         }
-        // spec 5.12 rule 3 (v0.3.65): an answer given after the action whose data stops before it (data_behind), or that gives
-        // no watermark where the grant requires one (watermark_missing), says why it didn't count
-        for (const [s] of checks) {
-          if (!fresh(s, t, timed, true).ok) continue;
-          if (v03 && "data_through" in s) {
-            pendingStatus = new Stop("unresolved", "I7", `${label} for ${c.id} was given after ${what}, but its data reaches only to ${s.data_through}: `
-              + `that it reflects the state at ${what} is not established`, { need: "revocation_status", ref: c.id, cause: "data_behind",
-              order: { data_through: s.data_through, as_of: s.as_of } });
-            return;
-          }
-          if (watermarkRequired(s)) {
+        // spec 5.12 rule 3 (v0.3.65): under a grant that requires a watermark, an answer given after the action that doesn't show
+        // its data reached it says why: within the clocks' bound, behind it, or silent (watermark_missing), in that order, so an
+        // answer that admits its cutoff is never reported below one that says nothing. The numbers go with the gap.
+        const given = checks.filter(([s]) => fresh(s, t, timed, true).ok).map(([s]) => s);
+        if (given.length && watermarkRequired(given[0])) {
+          const honest = given.filter(s => "data_through" in s);
+          if (honest.length) {
+            const s = bestStatus(honest, t, timed), [cov, extra] = coverage(s, t, timed);
+            pendingStatus = new Stop("unresolved", "I7", `${label} for ${c.id} was given after ${what}, but its data reaches only to ${s.data_through}`
+              + (cov === "data_within_clocks" ? ", within the clocks' bound of it" : "") + `: that it reflects the state at ${what} is not established`,
+              { need: "revocation_status", ref: c.id, cause: cov, order: { ...extra, as_of: s.as_of, action_t: at } });
+          } else {
             pendingStatus = new Stop("unresolved", "I7", `${c.id} requires its ${label} to say how far its data reached, and the one given after ${what} says none`,
               { need: "revocation_status", ref: c.id, cause: "watermark_missing" });
-            return;
           }
+          return;
         }
         const near = checks.find(([, f]) => f.near && f.order);
         pendingStatus = near

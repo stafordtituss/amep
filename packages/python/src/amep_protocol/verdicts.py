@@ -12,6 +12,7 @@ from __future__ import annotations
 import base64
 import datetime
 import hashlib
+import json
 
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
@@ -44,6 +45,8 @@ def _result(r) -> dict:
         out["attempted"] = [dict(x) for x in r.attempted]
     if getattr(r, "also", None):
         out["also"] = [dict(x) for x in r.also]
+    if getattr(r, "status_basis", None):   # spec 5.12 rule 3 (v0.3.65): non-deciding
+        out["status_basis"] = json.loads(json.dumps(r.status_basis))
     return out
 
 

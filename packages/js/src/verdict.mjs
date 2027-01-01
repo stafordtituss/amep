@@ -22,7 +22,8 @@ const resultOf = r => ({ id: r.id, outcome: r.outcome, invariant: r.invariant, b
   ...(r.reliance ? { reliance: { ...r.reliance } } : {}),   // spec 5.12.15 (v0.3.58)
   ...(r.review_required ? { review_required: true } : {}),   // spec 5.12.16 (v0.3.59)
   ...(r.attempted && r.attempted.length ? { attempted: r.attempted.map(x => ({ ...x })) } : {}),   // spec 10.5.2 (v0.3.60): non-deciding
-  ...(r.also && r.also.length ? { also: r.also.map(x => ({ ...x })) } : {}) });
+  ...(r.also && r.also.length ? { also: r.also.map(x => ({ ...x })) } : {}),
+  ...(r.status_basis ? { status_basis: structuredClone(r.status_basis) } : {}) });   // spec 5.12 rule 3 (v0.3.65): non-deciding
 
 /** The predicate. packetBytes: the exact bytes evaluated (Buffer or string, UTF-8). */
 export function verdictRecord(packetBytes, keys, results, verifier) {
