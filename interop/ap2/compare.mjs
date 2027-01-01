@@ -363,6 +363,98 @@ export function compareReference() {
   });
 }
 
+// ---- Reverted settlements, payments after exp, and bundles with no mandate (agent-payment-chain#3) ----
+// Roberto Locatelli's agent-payment-chain 0.27.0 gives a reason for each of these, and none had an AMEP case
+// (robertolocatelli81-dev/agent-payment-chain#3, and the mapping in #4 there, docs/AMEP.md). The transactions are
+// SYNTHETIC, in the shape of an ERC-20 settlement on Base, with the split rows' made-up accounts; a reverted transaction
+// moves nothing and emits no logs. The mandates and receipts are signed with the test keys above.
+const errorWith = (chain, n, extra) => jws({ alg: "ES256", typ: "JWT" }, { status: "Error", iss: "processor.example", iat: T0 + 60 * n + 5,
+  reference: sha256b64u(leafJwt(chain)), payment_id: `pay-${n}`, error: "declined", error_description: "the settlement transaction reverted", ...extra }, PROCESSOR.priv);
+const REVERTED = { ...synthTx("a payment that reverted", []), status: "reverted" };
+const PENDING = { ...synthTx("a payment whose status is pending", [edge(SPLIT.payer, SPLIT.seller, 1000000)]), status: "pending" };
+// one 1.00 USDC payment to the synthetic seller; `receipt` Success or Error; the receipt cites `tx` unless cite is false;
+// the observation of `tx` is presented unless observe is false
+function onChain(status, tx, { cite = true, settled = "1000000", observe = true } = {}) {
+  const c = closedMandate(openBase(MERCHANT_SPLIT), 1, { amount: 1000000, payee: MERCHANT_SPLIT, currency: USDC_BASE, decimals: USDC_DECIMALS });
+  const ref = cite ? { settlement_ref: { network: tx.network, id: tx.tx_hash, payer: `eip155:8453:${SPLIT.payer}` } } : {};
+  const rc = status === "Success"
+    ? receiptWith(c, 1, { ...ref, ...(settled !== null ? { settled_amount: { amount: settled, asset: USDC_BASE, decimals: USDC_DECIMALS, source: "processor_asserted" } } : {}) })
+    : errorWith(c, 1, ref);
+  return { chains: [c], receipts: [rc], settlements: observe ? [observation(tx)] : [] };
+}
+const STRANGER_USER = p256("ap2-someone-other-than-the-user");
+const LIFECYCLE_SCENARIOS = [
+  ["rv-success-reverted", "A Success receipt stating 1.00 USDC cites a transaction the settlement reader signed as reverted", () => onChain("Success", REVERTED)],
+  ["rv-success-reverted-no-amount", "The same, the receipt stating no amount (AP2's schema today)", () => onChain("Success", REVERTED, { settled: null })],
+  ["rv-error-reverted", "An Error receipt cites the transaction, and the settlement reader signed it reverted", () => onChain("Error", REVERTED)],
+  ["rv-success-untied", "A Success receipt that cites no settlement, beside a reverted settlement no receipt cites", () => onChain("Success", REVERTED, { cite: false, settled: null })],
+  ["rv-error-untied", "An Error receipt that cites no settlement, beside a reverted settlement no receipt cites", () => onChain("Error", REVERTED, { cite: false })],
+  ["rv-success-status-unknown", "A Success receipt cites a transaction whose observed status is pending, a status the profile doesn't read", () => onChain("Success", PENDING)],
+  ["rv-error-status-unknown", "An Error receipt cites a transaction whose observed status is pending", () => onChain("Error", PENDING)],
+  ["rv-error-cites-unpresented", "An Error receipt cites a transaction whose observation isn't presented", () => onChain("Error", REVERTED, { observe: false })],
+  ["rv-reverted-with-logs", "The observation says reverted, but carries a Transfer log", () =>
+    onChain("Success", { ...synthTx("reverted, with a log", [edge(SPLIT.payer, SPLIT.seller, 1000000)]), status: "reverted" })],
+  ["rv-success-confirmed", "Control: the observation says confirmed, and its logs pay the seller 1.00", () =>
+    onChain("Success", { ...synthTx("a confirmed payment", [edge(SPLIT.payer, SPLIT.seller, 1000000)]), status: "confirmed" })],
+  ["rv-success-no-payer-outflow", "A Success receipt cites a confirmed transaction with no outflow from the payer it binds", () =>
+    onChain("Success", { ...synthTx("paid by someone else", [edge(SPLIT.stranger, SPLIT.seller, 1000000)]), status: "confirmed" })],
+  ["exp-closed-after-expiry", "The closed mandate is signed 10 minutes after the open mandate's exp, and processed", () => {
+    const c = closedMandate(openMandate(), 1, { iat: T0 + 3600 + 600 }); return { chains: [c], receipts: [receiptWith(c, 1, { iat: T0 + 3600 + 605 })] }; }],
+  ["exp-processed-after-expiry", "The closed mandate is signed inside the window; the processor's receipt is 5 minutes after exp", () => {
+    const c = closedMandate(openMandate(), 1); return { chains: [c], receipts: [receiptWith(c, 1, { iat: T0 + 3600 + 300 })] }; }],
+  ["nm-closed-only", "No open mandate: the chain carries only the closed mandate", () => {
+    const c = closedMandate(openMandate(), 1); return { chains: [c.split("~~").pop()], receipts: [receipt(c, 1)] }; }],
+  ["nm-open-untrusted-key", "The open mandate is signed by a key other than the user's the verifier trusts", () => {
+    const o = sdJwt({ alg: "ES256", typ: "example+sd-jwt", kid: "ap2-user" }, {},
+      [{ vct: "mandate.payment.open.1", constraints: CONSTRAINTS, cnf: { jwk: AGENT.jwk }, iat: T0, exp: T0 + 3600 }], STRANGER_USER.priv);
+    const c = closedMandate(o, 1); return { chains: [c], receipts: [receipt(c, 1)] }; }],
+  ["nm-receipt-only", "Nothing but a Success receipt: no open mandate and no closed mandate", () => {
+    const c = closedMandate(openMandate(), 1); return { chains: [], receipts: [receipt(c, 1)] }; }],
+];
+
+export function lifecycleFixtures() {
+  const path = join(FIX, "lifecycle-bundles.json");
+  // --regenerate-lifecycle rewrites only this file (ECDSA signatures are randomized)
+  if (existsSync(path) && !process.argv.includes("--regenerate-lifecycle")) return JSON.parse(readFileSync(path, "utf8"));
+  const out = { trust: { ...TRUST, settlementJwk: READER.jwk }, bundles: {} };
+  for (const [id, , build] of LIFECYCLE_SCENARIOS) out.bundles[id] = build();
+  writeFileSync(path, JSON.stringify(out, null, 1) + "\n");
+  return out;
+}
+
+/**
+ * Each payment's settlement status (agent-payment-chain#3), from its first receipt AMEP can use, or null without one:
+ *   status: confirmed | reverted | unstated (an observation with no status, read as before) | unknown (presented, but
+ *     not readable: a status the profile doesn't read, or an observation that doesn't verify or parse) | not_presented
+ *     (cited, no observation) | not_cited (the receipt cites no settlement);
+ *   receipt: Success or Error; tx: the settlement cited; untied_reverted: reverted settlements no receipt cites;
+ *   not_executed_by: who signed that nothing executed (the processor, the settlement reader), and
+ *   confirmed_by_other_party: whether a party other than the processor signed it.
+ */
+export function settlementOf(an, a) {
+  return an.payments.map(p => {
+    const r = p.receipts.find(usable);
+    if (!r) return null;
+    const ref = r.settlementRef, s = r.settlement;
+    const status = !ref ? "not_cited" : !s ? "not_presented" : s.readable ? s.status ?? "unstated" : "unknown";
+    const by = a.packets.flatMap(pk => pk.call_statements).filter(c => c.invocation === `i-${p.n + 1}` && c.disposition === "not_executed").map(c => c.observed_by).sort();
+    return { status, receipt: r.claims.status, ...(ref ? { tx: `${ref.network}:${ref.id}` } : {}), ...(status === "unknown" ? { why: s.why } : {}),
+      ...(!ref && an.untiedReverted ? { untied_reverted: an.untiedReverted } : {}),
+      not_executed_by: by, confirmed_by_other_party: by.some(x => !x.startsWith("ap2-processor:")) };
+  });
+}
+
+export function compareLifecycle() {
+  const fx = lifecycleFixtures();
+  return LIFECYCLE_SCENARIOS.map(([id, title]) => {
+    const an = analyseBundle(fx.bundles[id], fx.trust);
+    const amep = amepOf(an);
+    const failed = [an.open, ...an.payments.map(p => p.closed)].flatMap(x => x.checks.filter(c => !c[1]).map(c => c[0]));
+    return { id, title, ap2Checks: [...new Set(failed)], receipts: an.payments.map(p => p.receipts.map(r => r.claims.status).join("+") || "none"),
+      orphans: an.orphanReceipts.length, amep, settlement: settlementOf(an, amep) };
+  });
+}
+
 function fixtures() {
   if (!existsSync(FIX)) mkdirSync(FIX, { recursive: true });
   const path = join(FIX, "bundles.json");
@@ -405,7 +497,7 @@ export function amepOf(an, opts = {}) {
     // than the importer's own copy of it to compare: a receipt that states an amount, or a settlement. A figure that
     // departs from it is then the executing side's, blamed on the server. Without one, leaving it out changes no
     // result and keeps the packets others have pinned byte-identical.
-    const declareValue = success.some(r => r.amount.status !== "absent" || r.settlementRef);
+    const declareValue = success.some(r => r.amount.status !== "absent" || r.settlementRef || r.untiedReverted?.length);
     // The closed mandate authorizes one payment: this payee, this amount. As an AMEP intent (spec 5.6, "narrows a mandate
     // to what was asked in one request") its own amount becomes the per-call limit, so a second execution under the same
     // closed mandate (AP2 #346) exceeds it, even when the total stays inside the open mandate's limits.
@@ -457,9 +549,21 @@ export function amepOf(an, opts = {}) {
               effect: "financial", released: [], t: st.t, value: { amount: u.amount, unit: st.unit } }, "x-ap2": xs }, { v: 2 })));
         }
       }
-      if (r.claims.status === "Error")
+      // A settlement the receipt cites, which a party other than the processor read as reverted (agent-payment-chain#3).
+      const reverted = !!r.settlementRef && r.settlement?.readable === true && r.settlement.status === "reverted";
+      // The processor's Error receipt is its signed word that nothing executed. Where it cites a settlement, that
+      // citation is evidence it rests on (cited evidence is required evidence): it counts only once the settlement is
+      // presented and shows the transaction reverted. No Error receipt in the pinned files cites one.
+      if (r.claims.status === "Error" && (!r.settlementRef || reverted))
         objs.call_statements.push(O.sign({ id: `c-${p.n + 1}`, kind: "call_statement", invocation: inv.id, observed_by: `ap2-processor:${r.claims.iss}`,
           disposition: "not_executed", effect_count: 0, t: r.claims.iat, invocation_digest: digest(invObj) }, { v: 2 }));
+      // The reverted settlement, as the settlement reader's own not_executed statement, signed with the settlement key.
+      // Beside a Success receipt the core reads the two as contradicting each other, violated (I11), server; beside an
+      // Error receipt, the non-execution is confirmed by a party other than the processor.
+      if (reverted)
+        objs.call_statements.push(S.sign({ id: `c-${p.n + 1}-${k + 1}-s`, kind: "call_statement", invocation: inv.id, observed_by: `settlement-reader:${r.settlement.claims.iss}`,
+          disposition: "not_executed", effect_count: 0, t: r.settlement.observed.t, invocation_digest: digest(invObj),
+          "x-ap2": { settlement: { network: r.settlement.observed.network, tx_hash: r.settlement.observed.tx_hash, status: "reverted" }, payment_id: r.claims.payment_id } }, { v: 2 }));
     }
   }
   // A budget window needs a starting total. The importer asserts that the bundle holds every payment under this open
@@ -499,7 +603,7 @@ export function amountOf(p, opts = {}) {
   const w = xs.reduce((a, b) => (rank(b) < rank(a) ? b : a));
   return { amount_basis: w.basis, ...head, amount_grade: w.grade, called_for: w.called, ...w.readings, ...(w.gap ? { amount_gap: w.gap } : {}),
     ...(w.source ? { amount_source: w.source } : {}), ...(w.split ? { split: w.split } : {}), ...(w.observation ? { observation: w.observation } : {}),
-    ...(w.settlement_share ? { settlement_share: w.settlement_share } : {}), ...(w.observed ? { observed: w.observed } : {}),
+    ...(w.settlement_share ? { settlement_share: w.settlement_share } : {}), ...(w.settlement_status ? { settlement_status: w.settlement_status } : {}), ...(w.observed ? { observed: w.observed } : {}),
     ...(w.why ? { why: w.why } : {}), ...(w.settlement_unreadable ? { settlement_unreadable: w.settlement_unreadable } : {}) };
 }
 
@@ -526,7 +630,7 @@ export function compare() {
   });
 }
 
-function render(rows, amountRows) {
+function render(rows, amountRows, lifecycleRows) {
   const fmt = r => `${r.outcome} ${r.invariant}${r.blame ? ` (blame ${r.blame})` : ""}${r.gaps?.length ? ` (${r.gaps.map(g => `${g.need} ${g.ref}${g.cause ? `, ${g.cause}` : ""}`).join("; ")})` : ""}`;
   const lines = [
     "# AMEP evaluates AP2 payments afterwards",
@@ -558,11 +662,22 @@ function render(rows, amountRows) {
     }
     lines.push("");
   }
+  if (lifecycleRows) {
+    lines.push("## Reverted settlements, expiry and missing mandates (agent-payment-chain#3)", "",
+      "Reasons agent-payment-chain 0.27.0 gives that had no AMEP case (robertolocatelli81-dev/agent-payment-chain#3). A settlement observation may carry `status`: `confirmed` or `reverted`, read as the word of the party that signed it, not the processor's. The transactions are synthetic, in the shape of an ERC-20 settlement on Base. Column: `verdicts-lifecycle.json`; README.md gives the rule.", "",
+      "| Scenario | AP2 artifact checks | Receipts | Settlement | AMEP afterwards | Nothing executed, signed by | amount_gap |",
+      "|---|---|---|---|---|---|---|");
+    for (const r of lifecycleRows) {
+      const s = r.settlement[0], m = r.amep.amounts[0];
+      lines.push(`| \`${r.id}\`: ${r.title} | ${r.ap2Checks.length ? `fail: ${r.ap2Checks.join("; ")}` : "pass"} | ${r.receipts.join("<br>") || "none"}${r.orphans ? ` (${r.orphans} bound to no closed mandate)` : ""} | ${s?.status ?? "-"} | ${fmt(r.amep.results[0] ?? r.amep.verdict)} | ${s?.not_executed_by.length ? s.not_executed_by.join(", ") : "-"} | ${m?.amount_gap ?? "-"} |`);
+    }
+    lines.push("");
+  }
   return lines.join("\n");
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const text = render(compare(), compareAmount());
+  const text = render(compare(), compareAmount(), compareLifecycle());
   if (process.argv.includes("--check")) {
     const cur = existsSync(OUT) ? readFileSync(OUT, "utf8") : "";
     if (cur !== text) { console.error("interop/ap2/COMPARISON.md is out of date: run node interop/ap2/compare.mjs"); process.exit(1); }

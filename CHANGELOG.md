@@ -2,6 +2,15 @@
 
 Specification drafts, conformance-suite versions and package versions are listed together. Package versions follow PEP 440 (Python) and SemVer (npm).
 
+## AP2 profile: a reverted settlement, payments after exp, and bundles with no mandate (agent-payment-chain#3, no suite change)
+
+From mapping AMEP to Roberto Locatelli's agent-payment-chain 0.27.0 (robertolocatelli81-dev/agent-payment-chain#3, and the mapping page in #4 there): three of the reasons it gives had no AMEP case. Thanks to Roberto for surfacing the reverted-transaction and expiry cases. The expected results were committed first, in `packages/conformance/test/conformance.test.mjs`.
+
+- **A reverted transaction (a real gap).** A settlement observation may now carry `status`: `confirmed` or `reverted` (with `logs: []`). A reverted one becomes the settlement reader's own `not_executed` call statement, tied to the payment by the receipt's signed `settlement_ref`. A `Success` receipt citing it is `violated` (I11), server; an `Error` receipt citing it is `preserved`, confirmed by a party other than the processor. A `Success` receipt that cites no settlement, beside a reverted one no receipt cites, is `unresolved` (I7), `amount_gap` `settlement_ref`. A status the profile can't read is never `preserved` (`settlement_status`). An `Error` receipt that cites a settlement now counts only once that settlement shows reverted (cited evidence is required evidence). An observation without `status` reads as before.
+- **Payments after `exp` and missing mandates** already read as expected, and now have cases: `violated` (I2), agent, for a closed mandate signed or processed after the open mandate's `exp`; `unresolved` (I7), need `root_mandate`, for a chain with no open mandate or one that doesn't verify under the trusted user key; `unresolved` (I7), need `invocation`, for a bundle with nothing but a receipt.
+- **New column:** `interop/ap2/verdicts-lifecycle.json`, 16 bundles in `packages/conformance/test/fixtures/ap2/lifecycle-bundles.json` (synthetic transactions), and a third table in `interop/ap2/COMPARISON.md`.
+- **Readings:** none moves. `verdicts.json`, `verdicts-checkout.json`, `verdicts-amount.json` and `verdicts-reference.json` keep every byte, and so do the fixtures they are computed from. No core source, vector or suite version changes.
+
 ## A record that contradicts itself: `call_refs` (suite v0.3.61, unreleased)
 
 The core rule `interop/ap2/README.md` proposed for VoiceScapee's and taheri-h's reference-form cases (google-agentic-commerce/AP2#405). Thanks to both. The expected results were committed first, in `interop/call-refs`. Built on suite v0.3.60.

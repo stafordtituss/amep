@@ -313,6 +313,38 @@ AP2 #406 settled on one definition of the receipt `reference`: base64url(SHA-256
 - **Effect on existing readings.** `p4-06` stays `unresolved`: its statement isn't bound by digest. The pinned AP2 rows are unchanged, because none carries these members.
 - **Every receipt in `verdicts.json` and `verdicts-checkout.json` is untagged** and reads `legacy_untagged`, or null where no receipt binds the payment. Those two files keep every byte, and `reference_form_of` in the new file gives the labels. The expected results were committed first, in `packages/conformance/test/conformance.test.mjs`.
 
+## Reverted settlements, expiry and missing mandates (agent-payment-chain#3)
+
+Roberto Locatelli mapped his agent-payment-chain 0.27.0 against this profile ([agent-payment-chain#3](https://github.com/robertolocatelli81-dev/agent-payment-chain/issues/3); the mapping is [#4](https://github.com/robertolocatelli81-dev/agent-payment-chain/pull/4) there, `docs/AMEP.md`). Three of the reasons his tool gives had no AMEP case: a transaction that reverted, a payment after the mandate's end (`paid_after_mandate_expiry`), and a bundle with no mandate. Thanks to Roberto for surfacing the reverted-transaction and expiry cases. The expected results were committed first, in `packages/conformance/test/conformance.test.mjs`. The column is [verdicts-lifecycle.json](verdicts-lifecycle.json), over `packages/conformance/test/fixtures/ap2/lifecycle-bundles.json`; the table is the third one in COMPARISON.md.
+
+**A reverted transaction was a real gap.** The profile read a settlement's Transfer logs, but never whether the transaction they came from had succeeded. A settlement observation may now carry the transaction's `status`:
+- `confirmed`: included and succeeded, so its logs are what moved, as before;
+- `reverted`: included and reverted, so nothing moved. A reverted transaction emits no logs, so the observation carries `logs: []`. One that says reverted and carries a log is malformed;
+- no `status`: read as before this rule. No observation already published changes meaning, and `amount-bundles.json` and `verdicts-amount.json` keep every byte;
+- anything else (`pending`, a number, a typo): a status the profile can't read, so it never passes.
+
+The observation is signed by the settlement reader, a party other than the processor, as every settlement here is. So a reverted one is that party's signed word that nothing executed, and the profile gives it to AMEP as exactly that: a `not_executed` call statement, observed by the settlement reader. It is tied to a payment only by the `settlement_ref` the receipt signed:
+
+| Receipt | The settlement it cites | AMEP | Why |
+|---|---|---|---|
+| `Success` | `reverted` | `violated` (I11), server | two signed records contradict each other: the processor's effect and the reader's `not_executed`, equivocation under spec 5.14 rule 4. Blamed on the processor that signed the Success |
+| `Error` | `reverted` | `preserved` | nothing executed, and a party other than the processor says so too: the result names both signers (`not_executed_by`, `confirmed_by_other_party: true`), as the core does for an independent `not_executed` statement |
+| `Success`, citing none | a `reverted` settlement no receipt cites is presented | `unresolved` (I7), need `value`, `amount_gap` `settlement_ref` | which payment reverted can't be told, so the value is held |
+| `Error`, citing none | the same | `preserved`, the processor's word alone | as `s4`: an untied reverted settlement agrees with "nothing executed", but isn't counted as confirming it |
+| `Success` | status unreadable | `unresolved` (I7), need `value`, `amount_gap` `settlement_status` | never `preserved` |
+| `Error` | status unreadable, or not presented | `unresolved` (I7), need `receipt` | cited evidence is required evidence: the Error's non-execution counts only once the settlement it cites shows reverted |
+| `Success` | `confirmed` | as before: the logs at the payer's outflow decide | `rv-success-confirmed` is `preserved`; `rv-success-no-payer-outflow` is `unresolved`, `payer_binding` |
+
+Each payment in `verdicts-lifecycle.json` prints `settlement_status` (`confirmed`, `reverted`, `unstated`, `unknown` with why, `not_presented`, `not_cited`), the reverted settlements no receipt cites, and who signed that nothing executed. No Error receipt in the pinned files cites a settlement, so the new Error rule moves none of them.
+
+**Expiry and a missing mandate already read as expected**, and now have cases:
+- `exp-closed-after-expiry`: the closed mandate signed 10 minutes after the open mandate's `exp`, and processed: `violated` (I2), agent, "after validity".
+- `exp-processed-after-expiry`: signed inside the window, but the processor's receipt is after `exp`: also `violated` (I2), agent. Authority must be in force when the effect happens, not only when it was asked for (spec 8, I6). The core blames the call for any effect after validity; whether the processor should share that blame is a core question, not changed here.
+- `nm-closed-only`: the chain carries only the closed mandate, `nm-open-untrusted-key`: the open mandate doesn't verify under the user key the verifier trusts. Both `unresolved` (I7), need `root_mandate`, with the failed AP2 checks listed.
+- `nm-receipt-only`: nothing but a receipt. There is no payment to judge, and the bundle's verdict is `unresolved` (I7), need `invocation`, never a pass.
+
+**Comparison notes.** `mandate_expired`, `over_the_reader_s_cap`, `refused` and `unsupported` are the reader's own answers or a refusal before payment, not verdicts on a payment, so AMEP has no case for them. agent-payment-chain's `chain_incomplete` for a missing `cryptography` package is that tool's installation, not the bundle: AMEP's verifiers never turn an unverifiable signature into a verdict other than `unresolved`.
+
 ## Findings for AP2
 
 Each was observed in AP2's own code at `e1ea56d`:
