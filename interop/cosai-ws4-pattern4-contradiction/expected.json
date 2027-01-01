@@ -1,0 +1,199 @@
+{
+ "suite": "cosai-ws4-pattern4-contradiction",
+ "status": "expected readings, written after the 'before' readings were recorded on main at a9f7a3b and before any change to the verifiers",
+ "source": {
+  "issue": "cosai-oasis/ws4-secure-design-agentic-systems#410, comment 8126793850",
+  "reported_by": "giskard09 (Rama), from reading AMEP's Python and JavaScript cores at f92c096: the I11 check (spec 5.14 rule 4) blames the server before checking the receipt's signature or binding, or that the not_executed record is from an operator other than the agent host's",
+  "context": "stafordtituss/amep#256 (check 5: a receipt needs no verification for completion unknown); Daniel Carredano's ADAE reader (danielcarredano/ADAE#95)",
+  "fixture": "interop/cosai-ws4-pattern4 (the same keys, grant, call and records), plus two observer keys: other-service (op:other.example) and storage-service-2 (op:storage.example)"
+ },
+ "rule_under_test": "a contradiction (I11, blamed on the server) needs both records to verify as the same service's (the same key, or keys of the same named operator) and to be bound to the call; for a call of write_shared or above the not_executed record must also come from a party other than the actor (5.14 rule 5's test). Otherwise no blame, and the reading is what the records that verify support",
+ "cases": [
+  {
+   "id": "i11-01-p4-08-as-is",
+   "what": "p4-08 unchanged: the storage service signs not_executed for i-1 and a receipt for the same write, both verifying under its key and bound to i-1.",
+   "before_main_a9f7a3b": {
+    "outcome": "violated",
+    "invariant": "I11",
+    "blame": "server",
+    "gaps": []
+   },
+   "amep": {
+    "outcome": "violated",
+    "invariant": "I11",
+    "blame": "server",
+    "gaps": []
+   },
+   "why": "both records are the service's and bound to the call: the service contradicted itself"
+  },
+  {
+   "id": "i11-02-p4-08-wide-window",
+   "what": "As i11-01 under p4-09's wider grant window, so the rows below aren't decided by the receipt's order against the grant's nbf.",
+   "before_main_a9f7a3b": {
+    "outcome": "violated",
+    "invariant": "I11",
+    "blame": "server",
+    "gaps": []
+   },
+   "amep": {
+    "outcome": "violated",
+    "invariant": "I11",
+    "blame": "server",
+    "gaps": []
+   },
+   "why": "as i11-01"
+  },
+  {
+   "id": "i11-03-not-executed-signed-by-the-agent-host",
+   "what": "giskard09's p4-04 case beside a receipt: the not_executed record names storage.example but is signed by agent-host-cli, a key of the agent host's own operator. The service's receipt verifies and is bound.",
+   "before_main_a9f7a3b": {
+    "outcome": "violated",
+    "invariant": "I11",
+    "blame": "server",
+    "gaps": []
+   },
+   "amep": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gaps": []
+   },
+   "why": "the agent host's own not_executed is not the service's record and shows nothing for a write_shared call (I10). Nothing contradicts the service's receipt, which is read as in p4-09"
+  },
+  {
+   "id": "i11-04-not-executed-signature-fails",
+   "what": "The service's not_executed changed after signing (dispatched set false), beside a verifying receipt.",
+   "before_main_a9f7a3b": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "call_statement_signature",
+      "ref": "s-svc",
+      "cause": "invalid"
+     }
+    ]
+   },
+   "amep": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "call_statement_signature",
+      "ref": "s-svc",
+      "cause": "invalid"
+     }
+    ]
+   },
+   "why": "rule 1 runs before rule 4 already: a statement that doesn't verify stops the evaluation, and nothing is blamed"
+  },
+  {
+   "id": "i11-05-not-executed-of-another-call",
+   "what": "The service's not_executed for an earlier call that reused the id i-1 (its invocation_digest binds the other call), beside a verifying receipt.",
+   "before_main_a9f7a3b": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "call_statement_binding",
+      "ref": "s-svc"
+     }
+    ]
+   },
+   "amep": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "call_statement_binding",
+      "ref": "s-svc"
+     }
+    ]
+   },
+   "why": "rule 2 runs before rule 4 already"
+  },
+  {
+   "id": "i11-06-receipt-signature-fails",
+   "what": "giskard09's variant: the service's verifying not_executed beside receipt e-1 changed after signing (backend_receipt edited).",
+   "before_main_a9f7a3b": {
+    "outcome": "violated",
+    "invariant": "I11",
+    "blame": "server",
+    "gaps": []
+   },
+   "amep": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "receipt_signature",
+      "ref": "e-1",
+      "cause": "invalid"
+     }
+    ]
+   },
+   "why": "a receipt that doesn't verify is nobody's record: it can't convict the service, and it can't be set aside either, so the call is unresolved on the receipt's signature, as a receipt alone would be"
+  },
+  {
+   "id": "i11-07-receipt-of-another-call",
+   "what": "The service's verifying not_executed beside a receipt signed by the service whose invocation_digest binds an earlier call that reused the id i-1.",
+   "before_main_a9f7a3b": {
+    "outcome": "violated",
+    "invariant": "I11",
+    "blame": "server",
+    "gaps": []
+   },
+   "amep": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "receipt_binding",
+      "ref": "e-1"
+     }
+    ]
+   },
+   "why": "rule 2: a receipt bound to another call is not evidence for i-1, so it contradicts nothing said about i-1"
+  },
+  {
+   "id": "i11-08-receipt-by-another-operator",
+   "what": "The service's verifying not_executed beside a receipt that names storage.example but is signed by other-service, a key of another operator (op:other.example).",
+   "before_main_a9f7a3b": {
+    "outcome": "violated",
+    "invariant": "I11",
+    "blame": "server",
+    "gaps": []
+   },
+   "amep": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gaps": []
+   },
+   "why": "a not_executed statement says what its signer executed; a receipt under another operator's key is that party's record, whatever observed_by it names, so the two records aren't one party contradicting itself. The receipt is independent of the agent host and within the grant, and is read as any receipt"
+  },
+  {
+   "id": "i11-09-receipt-by-another-key-of-the-service",
+   "what": "The service's verifying not_executed beside a receipt signed by storage-service-2, a second key of the same operator (op:storage.example).",
+   "before_main_a9f7a3b": {
+    "outcome": "violated",
+    "invariant": "I11",
+    "blame": "server",
+    "gaps": []
+   },
+   "amep": {
+    "outcome": "violated",
+    "invariant": "I11",
+    "blame": "server",
+    "gaps": []
+   },
+   "why": "two keys of one named operator are one party (spec 12.5): the service contradicted itself"
+  }
+ ]
+}

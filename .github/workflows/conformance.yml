@@ -72,6 +72,9 @@ jobs:
       - name: Both verifiers agree on every result of all three suites (spec 10.5, 10.8)
         run: python -I tools/compare_verifiers.py
 
+      - name: No blame rests on a record that doesn't verify or isn't bound to the call, in either verifier (spec 10.5.1)
+        run: python -I tools/blame_needs_signature.py
+
       - name: A wrong pin in a vector's expect fails in all four suite runners (spec 15.2)
         run: python -I tools/expect_control.py
 

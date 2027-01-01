@@ -12,6 +12,7 @@ from __future__ import annotations
 import base64
 import datetime
 import hashlib
+import json
 
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
@@ -44,6 +45,8 @@ def _result(r) -> dict:
         out["attempted"] = [dict(x) for x in r.attempted]
     if getattr(r, "also", None):
         out["also"] = [dict(x) for x in r.also]
+    if getattr(r, "contradiction", None):   # spec 5.14 rule 4 (v0.3.62)
+        out["contradiction"] = json.loads(json.dumps(r.contradiction))
     return out
 
 
@@ -55,7 +58,8 @@ def verdict_record(packet_bytes: bytes, keys: dict, results: list, verifier: dic
         "packet": {"sha256": hashlib.sha256(packet_bytes).hexdigest()},
         "keyset": {"sha256": hashlib.sha256(canon(keys)).hexdigest()},
         "verdict": {"outcome": v.outcome, "invariant": v.invariant, "blame": v.blame, "gaps": list(v.gaps),
-                    **({"blame_ref": list(v.blame_ref)} if v.blame_ref else {})},
+                    **({"blame_ref": list(v.blame_ref)} if v.blame_ref else {}),
+                    **({"contradiction": json.loads(json.dumps(v.contradiction))} if getattr(v, "contradiction", None) else {})},
         "results": [_result(r) for r in results],
     }
     if verifier:

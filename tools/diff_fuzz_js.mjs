@@ -23,7 +23,7 @@ for await (const line of rl) {
     const res = req.packet_text !== undefined ? evaluateText(req.packet_text, keys, sigOk, [], st) : evaluate(req.packet, keys, sigOk, [], st);
     out = { results: res.map(r => ({ id: r.id, outcome: r.outcome, invariant: r.invariant, blame: r.blame ?? null, gaps: r.gaps ?? [],
       within_window: r.within_window ?? null, ignored: r.ignored ?? null, basis: r.basis ?? null, with_notice: r.with_notice ?? null,
-      blame_ref: r.blame_ref ?? null, reliance: r.reliance ?? null })) };
+      blame_ref: r.blame_ref ?? null, reliance: r.reliance ?? null, contradiction: r.contradiction ?? null })) };
   } catch (e) {
     out = { crash: `${e.name}: ${e.message}` };
   }
