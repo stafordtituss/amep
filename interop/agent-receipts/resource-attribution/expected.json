@@ -1,0 +1,8 @@
+{
+ "_map": "interop/agent-receipts/toolmap.json, whose system.command.execute entry fixes the resource as host:commands",
+ "no-target": {"imported": true, "integrity": "pass", "resource": "host:commands", "resource_from": "map",
+   "source_sha256": "d3456cd5474fe4def70b1c350ba18d435dd358cf1c83c0119f464798bfb4b525"},
+ "host-commands": {"imported": true, "integrity": "pass", "resource": "host:commands", "resource_from": "map",
+   "source_sha256": "426d36d5cb268aa081f507e7fbbb8311510cc594207a11b77afe30b3e49cf3eb"},
+ "host-batch": {"imported": false, "integrity": "pass", "not_imported_contains": "names its own resource \"host:batch\""}
+}

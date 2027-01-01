@@ -1,0 +1,19 @@
+{
+ "_about": "Second set, from Mikhail Sergeev's review of PR #172 at bc6ff6c. Each case changes only the resource of the system.command.execute entry in interop/agent-receipts/toolmap.json. resource_fields lists the record fields the importer substituted; [] means none.",
+ "cases": [
+  {"name": "malformed-brace", "input": "host-batch", "resource": "host:commands{",
+   "want": {"imported": false, "integrity": "pass", "not_imported_contains": "not a valid resource template"}},
+  {"name": "stray-close-brace", "input": "host-commands", "resource": "host:commands}",
+   "want": {"imported": false, "integrity": "pass", "not_imported_contains": "not a valid resource template"}},
+  {"name": "empty-placeholder", "input": "host-commands", "resource": "host:{}",
+   "want": {"imported": false, "integrity": "pass", "not_imported_contains": "not a valid resource template"}},
+  {"name": "target-template/no-target", "input": "no-target", "resource": "{target.resource}",
+   "want": {"imported": false, "integrity": "pass", "not_imported_contains": "needs target.resource"}},
+  {"name": "target-template/host-commands", "input": "host-commands", "resource": "{target.resource}",
+   "want": {"imported": true, "integrity": "pass", "resource": "host:commands", "resource_from": "record", "resource_fields": ["target.resource"]}},
+  {"name": "target-template/host-batch", "input": "host-batch", "resource": "{target.resource}",
+   "want": {"imported": true, "integrity": "pass", "resource": "host:batch", "resource_from": "record", "resource_fields": ["target.resource"]}},
+  {"name": "issuer-template/host-batch", "input": "host-batch", "resource": "{issuer.id}",
+   "want": {"imported": true, "integrity": "pass", "resource": "did:agent:test", "resource_from": "record", "resource_fields": ["issuer.id"]}}
+ ]
+}
