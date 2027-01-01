@@ -2206,8 +2206,76 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
     }
   };
   let receiptOf = new Map();   // executed body -> its receipt, for the invocation being evaluated (v0.3.42)
+  // spec 7.6 rule 8 (v0.3.64): spent money is spent. A call whose result is not preserved still moved what its receipts
+  // establish: each receipt that would make its operation done (settle(), spec 5.8.1), well formed, with a value. Its amounts
+  // are added to every window this packet already knows (carried in, or anchored by a counting observer) of each period
+  // limit on its chain and intent that applies, whatever the call's verdict, so the carried totals don't drop them. Counted
+  // once from before the call, so what its own evaluation counted before it stopped isn't counted twice. Only what provably
+  // didn't execute is left out. From Christian Munoz's case 2a (CoSAI WS4 #400).
+  function countSpent(inv, beforeCall) {
+    let d; try { d = digest(inv); } catch { return; }
+    const dc_ = declClass(inv), hi = dc_ !== null && dc_ >= HI, rid = inv.id;
+    const established = e => isObj(e) && e.invocation === rid && verify(e) && receiptProblem(e) === null && typeof e.observed_by === "string"
+      && (!("invocation_digest" in e) || e.invocation_digest === d) && !(hi && e.assurance === "L0")
+      && (!hi || (Boolean(inv.actor) && e.observed_by !== inv.actor && !actorSide(e, inv) && !payeeSide(e, inv)))
+      && isObj(e.executed.value);
+    const byObs = new Map();
+    for (const e of effects) {
+      try {
+        if (!established(e)) continue;
+        if (!byObs.has(e.observed_by)) byObs.set(e.observed_by, new Map());
+        const m = byObs.get(e.observed_by), k = approvalDigest(e.executed);
+        if (!m.has(k)) m.set(k, []);
+        m.get(k).push(e);
+      } catch (err) { if (err instanceof Stop) throw err; }
+    }
+    const recs = [];   // spec 10.2: one effect as often as the most any one observer recorded it
+    const idents = [...new Set([...byObs.values()].flatMap(m => [...m.keys()]))];
+    const obsSorted = [...byObs.keys()].sort();
+    for (const k of idents) {
+      let best = null;
+      for (const o of obsSorted) { const l = byObs.get(o).get(k); if (l && (best === null || l.length > best.length)) best = l; }
+      recs.push(...best);
+    }
+    if (!recs.length) return;
+    const chain = chainNodes(inv);
+    const intent = "intent_ref" in inv ? obj(inv.intent_ref) : undefined;
+    const nodes = [...chain, ...(isObj(intent) && intent.kind === "intent" ? [intent] : [])]
+      .filter(n => isObj(n) && isObj(n.claims) && Array.isArray(n.claims.limits));
+    const add = new Map(), anchor = new Map();   // rule 4: the counting observer's own figure for the limit's window
+    for (const e of recs) {
+      const x = e.executed;
+      for (const node of nodes) for (const lim of node.claims.limits) {
+        try {
+          if (!(isObj(lim) && "per_period" in lim && lim.unit === x.value.unit && limitApplies(lim, x))) continue;
+          const key = periodKey(node, lim, lim.unit, x.t);
+          if (!add.has(key)) add.set(key, []);
+          add.get(key).push([e, amountUnits(x.value.amount, lim.unit)]);
+          const entry = lim.counted_by === e.observed_by ? periodSpentOf(x.value, lim.unit).get(String(lim.period)) : undefined;
+          if (entry !== undefined && entry[0] !== null && entry[0] === windowStart(node, lim, x.t)) {
+            const a = anchor.get(key);
+            anchor.set(key, a === undefined || entry[1] > a ? entry[1] : a);
+          }
+        } catch (err) { if (err instanceof Stop) throw err; }
+      }
+    }
+    for (const [key, items] of add) {
+      if (!beforeCall.has(key) && !anchor.has(key)) continue;   // a window this packet doesn't know: rule 5 leaves its total unknown
+      const sum = items.reduce((s_, [, a]) => s_ + a, 0n);
+      let total = (beforeCall.get(key) ?? 0n) + sum;
+      for (const c of [totals.get(key), anchor.get(key)]) if (c !== undefined && c > total) total = c;
+      totals.set(key, total);
+      if (!wfx.has(key)) wfx.set(key, []);
+      for (const [e, a] of items) if (!wfx.get(key).some(w => w[2] === rid && w[0] === e)) wfx.get(key).push([e, a, rid]);
+      if (v03) {
+        if (!lcharges.has(key)) lcharges.set(key, []);
+        if (!lcharges.get(key).some(ch => ch[0] === rid)) lcharges.get(key).push([rid, sum, true, total]);
+      }
+    }
+  }
   for (const [n, inv] of invocations.entries()) {
     const id = showId(inv.id);
+    const beforeCall = new Map(totals);
     pendingStatus = null;
     current = id;
     try {
@@ -2238,6 +2306,7 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
         e.blameRef, e.reliance));
       else out.push(result(id, "unresolved", "I7", `malformed evidence: ${e.message}`, null, [{ need: "well_formed_evidence", ref: String(id) }], null, ignoredOf.get(id)));
     }
+    if (out.length && out[out.length - 1].outcome !== "preserved") countSpent(inv, beforeCall);
     settle(inv);
   }
   // spec 10.2.1 (v0.3.28): a call whose result was preserved only because a call the evidence doesn't order before it was
@@ -3858,6 +3927,8 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
         for (const [i, lim] of matching) defer(() => checkLimit(node, i, lim, x, v, unit, amt, obs, callSum));
       }
     }
+    // spec 7.6 rule 7 (v0.3.64): an agent that also went past its own slice is blamed for that, not its delegator
+    deferred.sort((a, b) => (a.overbooked ? 1 : 0) - (b.overbooked ? 1 : 0));
     for (const o of ["violated", "unresolved"]) { const d = deferred.find(e => e.outcome === o); if (d) throw d; }
     // spec 5.10.3 (v0.3.42): what the approver was shown. The effects counted under the window in this packet that the
     // evidence orders strictly before the approval's issued_at, on the two clocks (5.12.2, the reach where the bound is the
@@ -3885,6 +3956,43 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
         + `ordered against its issued_at (${unitsStr(close)} ${unit} too close to call, ${unitsStr(carried)} ${unit} carried in) could make what was spent before it more`,
         { need: "ordering", ref: aid });
     }
+    // spec 7.6 rule 7 (v0.3.64): the slices of node's per-period limit its delegator had out when the call was made, where
+    // their caps sum past the limit. A slice is a delegation of node, verified and signed by the key that signed the call's
+    // own slice, with a per-period cap in the limit's unit and period that applies to x; it counts while in force at the
+    // call's time (nbf, exp) and not revoked at or before it by a verified revocation with standing. The call's own slice
+    // must be one of them. Returns the slices' ids, sorted, or null where they sum within the limit. From Christian Munoz's
+    // case 2a (cosai-oasis/ws4-secure-design-agentic-systems#400).
+    function overbooked(node, lim, unit, x) {
+      // v0.3.65: slices are the call's delegator's when signed by its key or by a key with the same controller; returns
+      // ["delegator", ids], ["unestablished", ids] (slices whose share can't be attributed to that delegator took the pool
+      // past the limit: another delegator's capped slices, or any uncapped slice beside others), or null (the agent's)
+      const ids = chain.map(c => c.id), at = ids.indexOf(node.id);
+      if (at < 0 || at + 1 >= chain.length) return null;
+      const own = chain[at + 1], kid = kidOf(own), ctl = controllerOf(own);
+      const revs = revocations.filter(r => r && typeof r === "object" && verify(r));
+      const mineCaps = new Map(), otherCaps = new Map(), uncapped = [];
+      for (const d of Array.isArray(pk.delegations) ? pk.delegations : []) {
+        try {
+          if (!(isObj(d) && d.kind === "delegation" && d.parent === node.id && typeof d.id === "string" && isObj(d.claims) && verify(d))) continue;
+          const c = d.claims;
+          if (("nbf" in c && toTime(c.nbf) > tInv) || ("exp" in c && toTime(c.exp) <= tInv)) continue;
+          const nodes = [...chain.slice(0, at + 1), d];
+          if (revs.some(r => r.target === d.id && toTime(r.t) <= tInv && standingOver(r, d, nodes, "revocation"))) continue;
+          const caps = (Array.isArray(c.limits) ? c.limits : []).filter(cl => isObj(cl) && cl.unit === unit && cl.period === lim.period
+            && "per_period" in cl && limitApplies(cl, x)).map(cl => amountUnits(cl.per_period, unit));
+          if (!caps.length) { uncapped.push(d.id); continue; }
+          const same = kidOf(d) === kid || (ctl !== null && controllerOf(d) === ctl);
+          const into = same ? mineCaps : otherCaps;
+          if (!into.has(d.id)) into.set(d.id, caps.reduce((a, b) => (b < a ? b : a)));
+        } catch (e) { if (e instanceof Stop) throw e; }
+      }
+      const sum = m => [...m.values()].reduce((a, b) => a + b, 0n);
+      const limit = amountUnits(lim.per_period, unit);
+      if (mineCaps.has(own.id) && sum(mineCaps) > limit) return ["delegator", [...mineCaps.keys()].sort()];
+      const every = [...new Set([...mineCaps.keys(), ...otherCaps.keys(), ...uncapped])].sort();
+      if ((uncapped.length && every.length > 1) || (otherCaps.size && sum(mineCaps) + sum(otherCaps) > limit)) return ["unestablished", every];
+      return null;
+    }
     // One applicable limit of node for one effect x (spec 7.6 rules 3 to 6). Throws Stop on the first failed check.
     function checkLimit(node, i, lim, x, v, unit, amt, obs, callSum) {
       check("per_effect" in lim && amt > amountUnits(lim.per_effect) && !ap, "violated", "I2",
@@ -3908,8 +4016,24 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
       // counting observer signs is in its own order
       if (v03 && counted === undefined)
         orderedCharges(lcharges, total > amountUnits(lim.per_period) ? [key] : [], { [key]: total - amt }, amt, { [key]: amountUnits(lim.per_period) }, !!ap, `per-period limit of ${node.id}`);
-      check(total > amountUnits(lim.per_period) && !ap, "violated", "I2",
-        `period total ${unitsStr(total)} ${unit} exceeds the per-period limit ${lim.per_period} of ${node.id}`, rb("agent"));
+      if (total > amountUnits(lim.per_period) && !ap) {
+        // spec 7.6 rule 7 (v0.3.64): an overspend the delegator's own slices made possible is the delegator's
+        const ob = rwRef ? null : overbooked(node, lim, unit, x);
+        if (ob !== null && ob[0] === "delegator") {
+          const stop = new Stop("violated", "I2", `period total ${unitsStr(total)} ${unit} exceeds the per-period limit ${lim.per_period} of ${node.id}, `
+            + `whose delegator had slices out at the call (${ob[1].join(", ")}) with caps summing past it`, { blame: "delegator", blameRef: ob[1] });
+          stop.overbooked = true;
+          throw stop;
+        }
+        if (ob !== null) {
+          // spec 7.6 rule 7 (v0.3.65): the overspend is established, who answers for it is not
+          const stop = new Stop("violated", "I2", `period total ${unitsStr(total)} ${unit} exceeds the per-period limit ${lim.per_period} of ${node.id}; `
+            + `the slices out at the call (${ob[1].join(", ")}) can't be attributed to one delegator, so blame is not established (allocation)`, { blame: null, blameRef: ob[1] });
+          stop.overbooked = true;
+          throw stop;
+        }
+        check(true, "violated", "I2", `period total ${unitsStr(total)} ${unit} exceeds the per-period limit ${lim.per_period} of ${node.id}`, rb("agent"));
+      }
       // spec 5.10.3 (v0.3.42): an approval with max_total covers its effect only while this total, the effect included, stays
       // at or under its ceiling. The effect executed, so it counts toward the total before the result is decided.
       const m = ap && mt !== null && mt.of === node.id && mt.unit === unit && mt.period === lim.period ? mt : null;

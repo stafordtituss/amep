@@ -3,6 +3,25 @@
 Specification drafts, conformance-suite versions and package versions are listed together. Package versions follow PEP 440 (Python) and SemVer (npm).
 
 
+## Overbooking blame only where it's established: rotated keys, other delegators and uncapped slices (suite v0.3.65, unreleased)
+
+From Christian Munoz's two edges of rule 7 on CoSAI WS4 #400 (1 January 2027), after running both verifiers on #311 and #312. An uncapped slice beside a capped one, with both spending 60.00 of a 100.00 pool, was blamed on the agent that stayed inside its own 60.00; and two slices signed under two keys of one operator were blamed on the agent, while the same slices under one key were the delegator's.
+
+- **Spec 7.6 rule 7.** A slice is the delegator's when it is signed by the call's own slice's key, or by a key the key set gives the same `controller` (a rotated key). A shared `operator` isn't enough. Where the delegator's slices sum within the limit but slices that can't be attributed to it (another delegator's, a key with no controller named, or any uncapped slice beside others) took the pool past it, the overspend is still `violated` (I2), with **no blame** and `blame_ref` every slice out at the call. The rule now keeps three questions apart: what can be reallocated, what was spent, and who answers for an overspend.
+- **Spec 10.5.1.** The `agent` row and `blame_ref` say so.
+- **Both packages and both reference verifiers.**
+- **Suite v0.3.65:** 5 new core vectors (expected results first, in `interop/cosai-400-shared-budget/expected-overbooking.json`); four of them read `agent` on v0.3.64, and the fifth (A capped at 100.00) is the control that stays `delegator`. `vectors/keys.json` gains five keys. **No existing vector changes outcome, invariant, blame, gap or reason.**
+
+## Overbooking is allowed, but its overspend is the delegator's; spent money always counts (suite v0.3.64, unreleased)
+
+From Christian Munoz's shared-budget cases on CoSAI WS4's guide thread (cosai-oasis/ws4-secure-design-agentic-systems#400), encoded in `interop/cosai-400-shared-budget`. Case 2a, a parent with a $100 daily budget that gives agents A and B $60 each, both spent, found two gaps. Thanks to Christian. The expected results were committed first, in `interop/cosai-400-shared-budget/expected-overbooking.json` (and 2a's in `expected.json`). Built on suite v0.3.59; the number is renumbered at merge.
+
+- **Spec 7.6 rule 7 (new), overbooking.** Slices of a period limit (delegations with caps of their own) may sum past the parent's limit; that is no finding when they are issued. When a call takes the parent's total past its limit, and the slices its delegator had out at the call (verified, signed by the key that signed the call's own slice, in force at its `t`, not revoked at or before it) sum past the limit, the result is `violated` (I2), blamed on `delegator`, with `blame_ref` the slices. Where they summed within the limit, or the agent also went past its own slice, it stays `agent`, as before. Blame table and `blame_ref` (10.5.1) updated.
+- **Spec 7.6 rule 8 (new), spent money is spent.** A call whose result is `violated` or `unresolved` still counts what its established receipts record (those that would mark its operation done, 5.8.1) toward every known window of the limits on its chain, in the packet and in the state carried out. Before, a violated payment dropped out of the carried total, so after 2a the pool read $60 though $120 was paid, and the next packet saw headroom that wasn't there.
+- **Both packages and both reference verifiers**, and the browser page.
+- **Suite v0.3.64:** 1125 core vectors (274 positive, 851 must-reject), 5 new (`overbooking--*`), and two new sequences (a violated payment still counts in the next packet, and its control). **No existing vector changes outcome, invariant, blame, gap or reason.** Two existing sequences' carried state changes, as rule 8 says it should: in "a period total carried from one packet is exceeded in the next" the violated 250.00 now counts (the month carries 550, was 300), and in "a hold for a payment with an unknown outcome counts in the next packet" the unresolved payment's 300.00, anchored by the bank's own figure, is now carried (`period_totals` gains the month at 300). Their verdicts don't change. In `interop/cosai-400-shared-budget`, 2a now matches (8/8), 2a and 2b carry $120, and packet 2 of case 4 carries B's $65.
+- **Regenerated:** Appendix B, the site, the browser page, the MCP bundle, and `interop/verdict-record/`.
+
 ## Putting things back after a revocation (suite v0.3.59, unreleased)
 
 From Venkata Ramanaiah Chintha's use case for agents that change live networks (W3C public-agent-identity): with revocation terminal, a change half applied when the grant was revoked leaves no one clearly authorized to reverse it, and the change agent's own rollback read `violated` (I6). Thanks to Venkata. The expected results were committed first, in `interop/restore-after-revocation`. Built on suite v0.3.57 (suspension and epochs). Proposed as v0.3.52, which other open work has taken.

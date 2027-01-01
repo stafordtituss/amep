@@ -5027,7 +5027,115 @@ def vectors():
         if gaps is not None:
             FACTS[name] = {"gaps": gaps}
     status_freshness(I, H, O, keys, add)
+    overbooking(I, H, O, keys, add)
     return keys, V
+
+
+def overbooking(I, H, O, keys, add):
+    """Overbooking a budget (spec 7.6 rules 7 and 8, v0.3.64), from Christian Munoz's shared-budget case 2a on CoSAI WS4's guide
+    thread (cosai-oasis/ws4-secure-design-agentic-systems#400; interop/cosai-400-shared-budget). A parent mandate m-1 holds a
+    100.00 USD daily limit; its issuer signs slices of it, each a delegation with a daily cap of its own. Slices may sum past
+    the limit, as not every slice is spent, so that is no finding at issuance. When the pool does go over, it is the
+    delegator's where the slices it had out at the call summed past the limit, and the agent's otherwise. The expected
+    results were committed first, in interop/cosai-400-shared-budget/expected-overbooking.json."""
+    from amep_protocol.core import digest, period_key
+    USD, DAY, T0 = "iso4217:USD", 86400, 1798588800
+
+    def claims(cap=None, depth=0):
+        c = {"actions": ["payments.send"], "resources": ["payee:*"], "ceiling": "financial", "nbf": T0, "exp": T0 + DAY, "depth": depth}
+        if cap is not None:
+            c["limits"] = [{"unit": USD, "per_period": cap, "period": DAY}]
+        return c
+
+    def mutate(slices, spends, revoked=None, signers=None, holder=None):
+        """slices: delegation id -> its daily cap (None: no cap of its own). spends: [(delegation id, amount, minutes after
+        09:00)], one call each. revoked: (delegation id, minutes after 09:00), the issuer's revocation of that slice.
+        signers: delegation id -> the key that signs it (v0.3.65; default the issuer). holder: m-1's subject_agent."""
+        def m(p, *_):
+            mb = {"id": "m-1", "kind": "mandate", "principal": "org:acme", "claims": claims("100.00", depth=1)}
+            if holder:
+                mb["subject_agent"] = holder
+            m1 = I.sign(mb, v=2)
+            dels = [(signers or {}).get(d, I).sign({"id": d, "kind": "delegation", "parent": "m-1", "delegate": f"agent:{d[2:]}", "claims": claims(cap)}, v=2)
+                    for d, cap in slices.items()]
+            invs, effs = [], []
+            for n, (d, amount, mins) in enumerate(spends, 1):
+                t = T0 + 9 * 3600 + mins * 60
+                inv = H.sign({"id": f"i-{d[2:].lower()}{n}", "kind": "invocation", "authority_ref": d, "interpretation_ref": "a-1",
+                              "actor": f"agent:{d[2:]}", "t": t, "declared": {"action": "payments.send", "resource": "payee:supplier", "effect": "financial"}}, v=2)
+                invs.append(inv)
+                effs.append(O.sign({"id": f"e-{d[2:].lower()}{n}", "kind": "effect", "invocation": inv["id"], "invocation_digest": digest(inv),
+                                    "observed_by": "service:bank", "assurance": "L3",
+                                    "executed": {"action": "payments.send", "resource": "payee:supplier", "effect": "financial", "released": [],
+                                                 "t": t + 2, "value": {"amount": amount, "unit": USD}}}, v=2))
+            p.clear()
+            p.update(amep_version="0.3", mandates=[m1], delegations=dels, invocations=invs, effects=effs,
+                     interpretations=[H.sign({"id": "a-1", "kind": "interpretation", "source": "curated", "adapter": "payments", "version": "v1"}, v=2)])
+            if revoked:
+                p["revocations"] = [I.sign({"id": "r-1", "kind": "revocation", "target": revoked[0], "t": T0 + 9 * 3600 + revoked[1] * 60,
+                                            "reason": "slice withdrawn"}, v=2)]
+        return m
+
+    def state(slices, parent_spent="0"):
+        """The day's windows as the gate's ledger opens them: what the parent already spent, nothing in any slice."""
+        lim = {"unit": USD, "per_period": "1", "period": DAY}
+        node = lambda i: {"id": i, "claims": {"nbf": T0}}   # noqa: E731
+        return {"period_totals": {period_key(node("m-1"), lim, USD, T0 + 9 * 3600): parent_spent,
+                                  **{period_key(node(d), lim, USD, T0 + 9 * 3600): "0" for d in slices}}}
+
+    two60 = {"d-A": "60.00", "d-B": "60.00"}
+    add("overbooking: two slices of 60.00 from a 100.00 daily budget, each spent in full", ("violated", "I2"),
+        mutate(two60, [("d-A", "60.00", 0), ("d-B", "60.00", 10)]), state=state(two60), facts={"blame_ref": ["d-A", "d-B"]})
+    BLAME["overbooking: two slices of 60.00 from a 100.00 daily budget, each spent in full"] = "delegator"
+    add("overbooking: two slices of 60.00 from a 100.00 daily budget, and the pool stays within it", ("preserved", "-"),
+        mutate(two60, [("d-A", "60.00", 0), ("d-B", "30.00", 10)]), state=state(two60))
+    add("overbooking: two slices of 60.00, and B spends 70.00, past its own slice", ("violated", "I2"),
+        mutate(two60, [("d-A", "60.00", 0), ("d-B", "70.00", 10)]), state=state(two60), facts={"blame_ref": None})
+    BLAME["overbooking: two slices of 60.00, and B spends 70.00, past its own slice"] = "agent"
+    # the slices sum to 100.00; the parent had already spent 30.00 itself, so B's 40.00, within its own slice, takes it over
+    within = {"d-A": "60.00", "d-B": "40.00"}
+    add("overbooking: slices that sum to the budget, and the parent's own earlier spending takes it over", ("violated", "I2"),
+        mutate(within, [("d-A", "60.00", 0), ("d-B", "40.00", 10)]), state=state(within, "30.00"), facts={"blame_ref": None})
+    BLAME["overbooking: slices that sum to the budget, and the parent's own earlier spending takes it over"] = "agent"
+    # d-C (30.00) took the slices to 130.00 until the issuer revoked it at 09:05, after it spent 10.00; at B's call at 09:10 the
+    # slices out sum to 100.00
+    three = {"d-A": "60.00", "d-B": "40.00", "d-C": "30.00"}
+    add("overbooking: the slice that overbooked the budget was revoked before the call", ("violated", "I2"),
+        mutate(three, [("d-A", "60.00", 0), ("d-C", "10.00", 2), ("d-B", "40.00", 10)], revoked=("d-C", 5)), state=state(three),
+        facts={"blame_ref": None})
+    BLAME["overbooking: the slice that overbooked the budget was revoked before the call"] = "agent"
+
+    # v0.3.65, Christian Munoz's two edges of rule 7 (cosai-oasis/ws4-secure-design-agentic-systems#400, 1 January 2027).
+    # The overspend is established either way; who answers for it is only where the evidence shows it. Expected results
+    # committed first, in interop/cosai-400-shared-budget/expected-overbooking.json.
+    uncapped = {"d-A": None, "d-B": "60.00"}
+    n_ = "overbooking: A draws on the pool with no cap of its own, B has 60.00, each spends 60.00"
+    add(n_, ("violated", "I2"), mutate(uncapped, [("d-A", "60.00", 0), ("d-B", "60.00", 10)]), state=state(uncapped), facts={"blame_ref": ["d-A", "d-B"]})
+    BLAME[n_] = None
+    capped100 = {"d-A": "100.00", "d-B": "60.00"}
+    n_ = "overbooking: A capped at 100.00, B at 60.00, each spends 60.00"
+    add(n_, ("violated", "I2"), mutate(capped100, [("d-A", "60.00", 0), ("d-B", "60.00", 10)]), state=state(capped100), facts={"blame_ref": ["d-A", "d-B"]})
+    BLAME[n_] = "delegator"
+    K1, K2 = Signer("overbook-gate-k1", ["issuer"]), Signer("overbook-gate-k2", ["issuer"])   # one gate's key, and the key it rotated to
+    keys[K1.kid] = {**K1.public(), "controller": "org:acme"}
+    keys[K2.kid] = {**K2.public(), "controller": "org:acme"}
+    n_ = "overbooking: two slices of 60.00 signed by two keys with the same controller (a rotated key)"
+    add(n_, ("violated", "I2"), mutate(two60, [("d-A", "60.00", 0), ("d-B", "60.00", 10)], signers={"d-A": K1, "d-B": K2}),
+        state=state(two60), facts={"blame_ref": ["d-A", "d-B"]})
+    BLAME[n_] = "delegator"
+    KT = Signer("overbook-treasury", ["issuer"])   # the holder of m-1, a delegator other than its principal
+    keys[KT.kid] = {**KT.public(), "controller": "agent:treasury"}
+    n_ = "overbooking: two slices of 60.00 signed by two different delegators, each within the budget alone"
+    add(n_, ("violated", "I2"), mutate(two60, [("d-A", "60.00", 0), ("d-B", "60.00", 10)], signers={"d-A": K1, "d-B": KT}, holder="agent:treasury"),
+        state=state(two60), facts={"blame_ref": ["d-A", "d-B"]})
+    BLAME[n_] = None
+    KO1, KO2 = Signer("overbook-op-k1", ["issuer"]), Signer("overbook-op-k2", ["issuer"])   # one operator, no controller named
+    keys[KO1.kid] = {**KO1.public(), "operator": "op:acme"}
+    keys[KO2.kid] = {**KO2.public(), "operator": "op:acme"}
+    n_ = "overbooking: two slices of 60.00 signed by two keys of one operator, with no controller named"
+    add(n_, ("violated", "I2"), mutate(two60, [("d-A", "60.00", 0), ("d-B", "60.00", 10)], signers={"d-A": KO1, "d-B": KO2}),
+        state=state(two60), facts={"blame_ref": ["d-A", "d-B"]})
+    BLAME[n_] = None
 
 
 def status_freshness(I, H, O, keys, add):
@@ -5439,6 +5547,17 @@ def sequences():
     S.append(("a hold for a payment with an unknown outcome counts in the next packet", [
         (payment(1, 10, reserve="250.00"), ("unresolved", "I7"), {}, {}), (fits, ("unresolved", "I7"), {}, {})]))
     S.append(("control: the second payment on its own is within the period limit", [(fits, ("preserved", "-"), {}, {})]))
+    # spec 7.6 rule 8 (v0.3.64), from Christian Munoz's case 2a (CoSAI WS4 #400): spent money is spent. The month is anchored at
+    # 300.00, then a second payment the bank counts at 600.00 is violated (over 500.00), and still counts: the carried total is
+    # 600.00. The next packet's 150.00 fits only if that payment is left out, as the carried total did before.
+    violated_pay = payment(1, 10, "300.00", total="300.00")
+    _second = payment(2, 12, "300.00", total="600.00")
+    violated_pay["invocations"] += _second["invocations"]
+    violated_pay["effects"] += _second["effects"]
+    after = payment(3, 20, "150.00", observer=PS)
+    S.append(("a violated payment still counts in the next packet", [
+        (violated_pay, ("violated", "I2"), {}, {}), (after, ("violated", "I2"), {}, {})]))
+    S.append(("control: the next packet's payment on its own, with no carried total for its month", [(after, ("unresolved", "I7"), {}, {})]))
     # spec 5.10, held approvals: a call under the single-use approval ap-1 with no outcome holds it; a second call citing ap-1
     # in the next packet is not established while the first one's outcome is unknown. No limit, so nothing else is held.
     hbody = {**pay_decl, "released": [], "t": 21, "value": {"amount": "50.00", "unit": "iso4217:EUR"}}

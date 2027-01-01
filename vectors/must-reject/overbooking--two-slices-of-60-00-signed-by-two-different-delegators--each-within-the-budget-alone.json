@@ -1,0 +1,226 @@
+{
+ "name": "overbooking: two slices of 60.00 signed by two different delegators, each within the budget alone",
+ "expect": {
+  "outcome": "violated",
+  "invariant": "I2",
+  "blame_ref": [
+   "d-A",
+   "d-B"
+  ],
+  "blame": null
+ },
+ "packet": {
+  "amep_version": "0.3",
+  "mandates": [
+   {
+    "id": "m-1",
+    "kind": "mandate",
+    "principal": "org:acme",
+    "claims": {
+     "actions": [
+      "payments.send"
+     ],
+     "resources": [
+      "payee:*"
+     ],
+     "ceiling": "financial",
+     "nbf": 1798588800,
+     "exp": 1798675200,
+     "depth": 1,
+     "limits": [
+      {
+       "unit": "iso4217:USD",
+       "per_period": "100.00",
+       "period": 86400
+      }
+     ]
+    },
+    "subject_agent": "agent:treasury",
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "e4e5649b8c973f0939f4a1aa58c2db4772ce764510ccf135634eb4fa682269d7c2ef5da59bf48a923f7a3f2073e91f10d8648fab30d55d71faf5dd0f32bf380e"
+    }
+   }
+  ],
+  "delegations": [
+   {
+    "id": "d-A",
+    "kind": "delegation",
+    "parent": "m-1",
+    "delegate": "agent:A",
+    "claims": {
+     "actions": [
+      "payments.send"
+     ],
+     "resources": [
+      "payee:*"
+     ],
+     "ceiling": "financial",
+     "nbf": 1798588800,
+     "exp": 1798675200,
+     "depth": 0,
+     "limits": [
+      {
+       "unit": "iso4217:USD",
+       "per_period": "60.00",
+       "period": 86400
+      }
+     ]
+    },
+    "proof": {
+     "kid": "overbook-gate-k1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "2776aebb39e8841f31480d0029910a3e1b509a28cc0f1ba6bbec9b6bba6e4484b002d15647d50dbb5db2cd1f7baac4a3cc8ee430b1803abcfaa7728cf0dfb60c"
+    }
+   },
+   {
+    "id": "d-B",
+    "kind": "delegation",
+    "parent": "m-1",
+    "delegate": "agent:B",
+    "claims": {
+     "actions": [
+      "payments.send"
+     ],
+     "resources": [
+      "payee:*"
+     ],
+     "ceiling": "financial",
+     "nbf": 1798588800,
+     "exp": 1798675200,
+     "depth": 0,
+     "limits": [
+      {
+       "unit": "iso4217:USD",
+       "per_period": "60.00",
+       "period": 86400
+      }
+     ]
+    },
+    "proof": {
+     "kid": "overbook-treasury",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "a47a9a8b030d8b3af21c052c5cb252a30e6c710a69aeeb07e575e4f85f72cd2bf059ac09944cab4f871b8ec53c1799ad72119eb864e2cec1f0360fbb12025a0b"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-a1",
+    "kind": "invocation",
+    "authority_ref": "d-A",
+    "interpretation_ref": "a-1",
+    "actor": "agent:A",
+    "t": 1798621200,
+    "declared": {
+     "action": "payments.send",
+     "resource": "payee:supplier",
+     "effect": "financial"
+    },
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "9905457f79c85fcc1f45a3426b7fae4450fcebacd196166476bb2f584ab31dbaf2e239714270b95fe63ef99a496275683078f6ff3d59185d4c15ab19e6983701"
+    }
+   },
+   {
+    "id": "i-b2",
+    "kind": "invocation",
+    "authority_ref": "d-B",
+    "interpretation_ref": "a-1",
+    "actor": "agent:B",
+    "t": 1798621800,
+    "declared": {
+     "action": "payments.send",
+     "resource": "payee:supplier",
+     "effect": "financial"
+    },
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "5944e096a730bbaf8a09e3866cabf988e02eb82482855dd503d89d2437d529b0fc48fd2ec64b1a3651f962366c37cd091f7365b72c79300175811738a0509403"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-a1",
+    "kind": "effect",
+    "invocation": "i-a1",
+    "invocation_digest": "7265b4878e79358c16260a15674c3c21bc7158186df537dcbf767d9fd1df1686",
+    "observed_by": "service:bank",
+    "assurance": "L3",
+    "executed": {
+     "action": "payments.send",
+     "resource": "payee:supplier",
+     "effect": "financial",
+     "released": [],
+     "t": 1798621202,
+     "value": {
+      "amount": "60.00",
+      "unit": "iso4217:USD"
+     }
+    },
+    "proof": {
+     "kid": "observer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "1f38434dfa7f91e8820481a6a6a026dfafd6fa417771ab7e1d6bfe6cd7cff22f0ab1b5b2d821f6b2628b6932a5040dde73f60e8afb2aaed0b3fda5a56a734807"
+    }
+   },
+   {
+    "id": "e-b2",
+    "kind": "effect",
+    "invocation": "i-b2",
+    "invocation_digest": "139e54baf5f011e0d19645fe56c981f32ec129bd584641d1fa5a704b20b85afa",
+    "observed_by": "service:bank",
+    "assurance": "L3",
+    "executed": {
+     "action": "payments.send",
+     "resource": "payee:supplier",
+     "effect": "financial",
+     "released": [],
+     "t": 1798621802,
+     "value": {
+      "amount": "60.00",
+      "unit": "iso4217:USD"
+     }
+    },
+    "proof": {
+     "kid": "observer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "9cacabe4984fdc627da1fb554e5cf2538258b43086ce73029eb34796e3ab653d0ed66b8acb515b9ef303b1855fc658699040fc3f34edd4c82802a4e56886120e"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "payments",
+    "version": "v1",
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "22a42b0fcea56a94908469d09ae7f65f455067ac1e723ead8ce9ced09d4f72a0b255494e4b54db7b1fb724ab31b1eb011fb07c5f401194eefcea10e657efee0c"
+    }
+   }
+  ]
+ },
+ "state": {
+  "period_totals": {
+   "m-1|iso4217:USD|86400|0": "0",
+   "d-A|iso4217:USD|86400|0": "0",
+   "d-B|iso4217:USD|86400|0": "0"
+  }
+ }
+}

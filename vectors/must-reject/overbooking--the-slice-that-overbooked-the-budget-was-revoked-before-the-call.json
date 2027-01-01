@@ -1,0 +1,313 @@
+{
+ "name": "overbooking: the slice that overbooked the budget was revoked before the call",
+ "expect": {
+  "outcome": "violated",
+  "invariant": "I2",
+  "blame_ref": null,
+  "blame": "agent"
+ },
+ "packet": {
+  "amep_version": "0.3",
+  "mandates": [
+   {
+    "id": "m-1",
+    "kind": "mandate",
+    "principal": "org:acme",
+    "claims": {
+     "actions": [
+      "payments.send"
+     ],
+     "resources": [
+      "payee:*"
+     ],
+     "ceiling": "financial",
+     "nbf": 1798588800,
+     "exp": 1798675200,
+     "depth": 1,
+     "limits": [
+      {
+       "unit": "iso4217:USD",
+       "per_period": "100.00",
+       "period": 86400
+      }
+     ]
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "fc3e7dd84ffb0acf8637b09dd1819d755fed4a858eee47fe4db69d543a24f6c1c15a50f9f7f807233b13af64d793888683b173bdafbe7df3604029eedae6c302"
+    }
+   }
+  ],
+  "delegations": [
+   {
+    "id": "d-A",
+    "kind": "delegation",
+    "parent": "m-1",
+    "delegate": "agent:A",
+    "claims": {
+     "actions": [
+      "payments.send"
+     ],
+     "resources": [
+      "payee:*"
+     ],
+     "ceiling": "financial",
+     "nbf": 1798588800,
+     "exp": 1798675200,
+     "depth": 0,
+     "limits": [
+      {
+       "unit": "iso4217:USD",
+       "per_period": "60.00",
+       "period": 86400
+      }
+     ]
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "f9c6f5c4088ade2b4f3e5d7cff9ba869a1583478df84413858103caca7fe7cad88df8d1346029c1d9fc06ed9e5af220bc33d4124036f1879ba934de10634dd0e"
+    }
+   },
+   {
+    "id": "d-B",
+    "kind": "delegation",
+    "parent": "m-1",
+    "delegate": "agent:B",
+    "claims": {
+     "actions": [
+      "payments.send"
+     ],
+     "resources": [
+      "payee:*"
+     ],
+     "ceiling": "financial",
+     "nbf": 1798588800,
+     "exp": 1798675200,
+     "depth": 0,
+     "limits": [
+      {
+       "unit": "iso4217:USD",
+       "per_period": "40.00",
+       "period": 86400
+      }
+     ]
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "2b4b7b77c0bc5b5f8ef33b22127179e7126ffb82902d36e5e3dea3bd170cee890e4f329ba42397b026aae48f3a29cf9c911895abd1ffa3c3ca5e78ecf2f5780f"
+    }
+   },
+   {
+    "id": "d-C",
+    "kind": "delegation",
+    "parent": "m-1",
+    "delegate": "agent:C",
+    "claims": {
+     "actions": [
+      "payments.send"
+     ],
+     "resources": [
+      "payee:*"
+     ],
+     "ceiling": "financial",
+     "nbf": 1798588800,
+     "exp": 1798675200,
+     "depth": 0,
+     "limits": [
+      {
+       "unit": "iso4217:USD",
+       "per_period": "30.00",
+       "period": 86400
+      }
+     ]
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "fd0b5335299a2f9b4cc259a590516494b7cf277c02907ebe9c8d3a8e50a191961608599d2b6eec5049f5718c239459db6b36fd09170b08af152b8c5c650ad204"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-a1",
+    "kind": "invocation",
+    "authority_ref": "d-A",
+    "interpretation_ref": "a-1",
+    "actor": "agent:A",
+    "t": 1798621200,
+    "declared": {
+     "action": "payments.send",
+     "resource": "payee:supplier",
+     "effect": "financial"
+    },
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "9905457f79c85fcc1f45a3426b7fae4450fcebacd196166476bb2f584ab31dbaf2e239714270b95fe63ef99a496275683078f6ff3d59185d4c15ab19e6983701"
+    }
+   },
+   {
+    "id": "i-c2",
+    "kind": "invocation",
+    "authority_ref": "d-C",
+    "interpretation_ref": "a-1",
+    "actor": "agent:C",
+    "t": 1798621320,
+    "declared": {
+     "action": "payments.send",
+     "resource": "payee:supplier",
+     "effect": "financial"
+    },
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "50a944192c35f6d147ba11a1edd0dfa06a23ed13cc191c417b470a08a8a03020b8cc5fd7c964305b80641afc9ca114d0e59b4ce7bc93740c839c0d81358b400c"
+    }
+   },
+   {
+    "id": "i-b3",
+    "kind": "invocation",
+    "authority_ref": "d-B",
+    "interpretation_ref": "a-1",
+    "actor": "agent:B",
+    "t": 1798621800,
+    "declared": {
+     "action": "payments.send",
+     "resource": "payee:supplier",
+     "effect": "financial"
+    },
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "4ef58b700d7f3738a478de7a88a7623a2c28bfe82d5a8fdf4704ff19b108fc946302903444947d1076118ae8074fd68db7f11a0b2a523a59214ab12a0ff29304"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-a1",
+    "kind": "effect",
+    "invocation": "i-a1",
+    "invocation_digest": "7265b4878e79358c16260a15674c3c21bc7158186df537dcbf767d9fd1df1686",
+    "observed_by": "service:bank",
+    "assurance": "L3",
+    "executed": {
+     "action": "payments.send",
+     "resource": "payee:supplier",
+     "effect": "financial",
+     "released": [],
+     "t": 1798621202,
+     "value": {
+      "amount": "60.00",
+      "unit": "iso4217:USD"
+     }
+    },
+    "proof": {
+     "kid": "observer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "1f38434dfa7f91e8820481a6a6a026dfafd6fa417771ab7e1d6bfe6cd7cff22f0ab1b5b2d821f6b2628b6932a5040dde73f60e8afb2aaed0b3fda5a56a734807"
+    }
+   },
+   {
+    "id": "e-c2",
+    "kind": "effect",
+    "invocation": "i-c2",
+    "invocation_digest": "689a0cd1e5afff0937f885a738863f614830fd512d520377e7eabb6cd16b50d3",
+    "observed_by": "service:bank",
+    "assurance": "L3",
+    "executed": {
+     "action": "payments.send",
+     "resource": "payee:supplier",
+     "effect": "financial",
+     "released": [],
+     "t": 1798621322,
+     "value": {
+      "amount": "10.00",
+      "unit": "iso4217:USD"
+     }
+    },
+    "proof": {
+     "kid": "observer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "cac4596f44b1d0201571b3772ddeaf40869113cd0d576ab98d3e654a887629b428989712abcdf97760bea1733125240b69cd987a40a0592401c97694446aa604"
+    }
+   },
+   {
+    "id": "e-b3",
+    "kind": "effect",
+    "invocation": "i-b3",
+    "invocation_digest": "39db0fb1ced163dc3756e0e3351b1707b2cd7394a94e59590f2c56621ac3a106",
+    "observed_by": "service:bank",
+    "assurance": "L3",
+    "executed": {
+     "action": "payments.send",
+     "resource": "payee:supplier",
+     "effect": "financial",
+     "released": [],
+     "t": 1798621802,
+     "value": {
+      "amount": "40.00",
+      "unit": "iso4217:USD"
+     }
+    },
+    "proof": {
+     "kid": "observer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "df3339f115adc619703ae09ac88e61cb5496c9e04b9f147ca8ba4c2bf121783be4eceb8d28779102930d43dba3e8ecc69c287e734cc75148a690333c5bbcd902"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "payments",
+    "version": "v1",
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "22a42b0fcea56a94908469d09ae7f65f455067ac1e723ead8ce9ced09d4f72a0b255494e4b54db7b1fb724ab31b1eb011fb07c5f401194eefcea10e657efee0c"
+    }
+   }
+  ],
+  "revocations": [
+   {
+    "id": "r-1",
+    "kind": "revocation",
+    "target": "d-C",
+    "t": 1798621500,
+    "reason": "slice withdrawn",
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "13e72f1fc2f5596a029ec6886a89bf1e7e8804d18bdda2129b570c1ce1305c937929e43833304a62cde3f0b576af9f4866c33aa859d1bedbc690a2f4c22b0d03"
+    }
+   }
+  ]
+ },
+ "state": {
+  "period_totals": {
+   "m-1|iso4217:USD|86400|0": "0",
+   "d-A|iso4217:USD|86400|0": "0",
+   "d-B|iso4217:USD|86400|0": "0",
+   "d-C|iso4217:USD|86400|0": "0"
+  }
+ }
+}

@@ -2385,8 +2385,72 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
         if d in held_in and d not in ctx["new_held"]:
             ctx["held"].setdefault(d, held_in[d])
 
+    def count_spent(inv, before_call):
+        """spec 7.6 rule 8 (v0.3.64): spent money is spent. A call whose result is not preserved still moved what its receipts
+        establish: each receipt that would make its operation done (settle(), spec 5.8.1), well formed, with a value. Its
+        amounts are added to every window this packet already knows (carried in, or anchored by a counting observer) of
+        each period limit on its chain and intent that applies, whatever the call's verdict, so the carried totals don't
+        drop them. Counted once from before the call, so what its own evaluation counted before it stopped isn't counted
+        twice. Only what provably didn't execute is left out. From Christian Munoz's case 2a (CoSAI WS4 #400)."""
+        try:
+            d = digest(inv)
+        except Exception:
+            return
+        dc_ = decl_class(inv)
+        hi = dc_ is not None and dc_ >= hi_index
+        rid = inv.get("id")
+
+        def established(e):
+            return (isinstance(e, dict) and e.get("invocation") == rid and vsig(e) and receipt_problem(e) is None and isinstance(e.get("observed_by"), str)
+                    and e.get("invocation_digest", d) == d and not (hi and e.get("assurance") == "L0")
+                    and (not hi or (bool(inv.get("actor")) and e.get("observed_by") != inv.get("actor") and not actor_side(e, inv) and not payee_side(e, inv)))
+                    and isinstance(e["executed"].get("value"), dict))
+        by_obs: dict = {}
+        for e in effects:
+            try:
+                if established(e):
+                    by_obs.setdefault(e["observed_by"], {}).setdefault(approval_digest(e["executed"]), []).append(e)
+            except (Malformed, KeyError, TypeError, ValueError, AttributeError):
+                continue
+        recs = []   # spec 10.2: one effect as often as the most any one observer recorded it
+        for ident in dict.fromkeys(k for o in by_obs.values() for k in o):
+            recs += max((by_obs[o][ident] for o in sorted(by_obs) if ident in by_obs[o]), key=len)
+        if not recs:
+            return
+        chain = chain_nodes(inv)
+        intent = objs.get(inv.get("intent_ref")) if "intent_ref" in inv else None
+        nodes = [n for n in chain + ([intent] if isinstance(intent, dict) and intent.get("kind") == "intent" else [])
+                 if isinstance(n, dict) and isinstance(n.get("claims"), dict) and isinstance(n["claims"].get("limits"), list)]
+        add: dict = {}
+        anchor: dict = {}   # rule 4: the counting observer's own figure for the limit's window
+        for e in recs:
+            x = e["executed"]
+            for n in nodes:
+                for lim in n["claims"]["limits"]:
+                    try:
+                        if not (isinstance(lim, dict) and "per_period" in lim and lim.get("unit") == x["value"].get("unit") and limit_applies(lim, x)):
+                            continue
+                        key = period_key(n, lim, lim["unit"], x["t"])
+                        add.setdefault(key, []).append((e, amount_units(x["value"]["amount"], lim["unit"])))
+                        entry = period_spent_of(x["value"], lim["unit"]).get(str(int(lim["period"]))) if lim.get("counted_by") == e["observed_by"] else None
+                        if entry is not None and entry[0] is not None and entry[0] == window_start(n, lim, x["t"]):
+                            anchor[key] = max(anchor.get(key, 0), entry[1])
+                    except (Malformed, KeyError, TypeError, ValueError, AttributeError):
+                        continue
+        for key, items in add.items():
+            if key not in before_call and key not in anchor:
+                continue   # a window this packet doesn't know: rule 5 leaves its total unknown
+            total = max(totals.get(key, 0), before_call.get(key, 0) + sum(a for _, a in items), anchor.get(key, 0))
+            totals[key] = total
+            for e, a in items:
+                if not any(w[2] == rid and w[0] is e for w in ctx["wfx"].get(key, [])):
+                    ctx["wfx"].setdefault(key, []).append((e, a, rid))
+            if v03 and not any(ch[0] == rid for ch in ctx["lcharges"].get(key, [])):
+                ctx["lcharges"].setdefault(key, []).append((rid, sum(a for _, a in items), True, total))
+
     for n, inv in enumerate(invocations):
         rid = show_id(inv.get("id"))
+        before_call = dict(totals)
         ctx["pending_status"] = None   # the first missing revocation status of this invocation (spec 5.12 rule 3)
         ctx["current"] = rid
         ctx["mt"] = None   # the max_total of the approval this invocation cites (spec 5.10.3, v0.3.42)
@@ -2427,6 +2491,8 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
             out.append(Result(rid, *p.r, ignored=ctx["ignored"].get(rid), basis=p.basis, with_notice=p.notice, blame_ref=p.blame_ref) if p is not None else
                        Result(rid, "unresolved", "I7", f"malformed evidence: {e}", gaps=[{"need": "well_formed_evidence", "ref": str(rid)}],
                               ignored=ctx["ignored"].get(rid)))
+        if out and out[-1].outcome != "preserved":
+            count_spent(inv, before_call)
         settle(inv)
 
     # spec 10.2.1 (v0.3.28): a call whose result was preserved only because a call the evidence doesn't order before it
@@ -3695,6 +3761,56 @@ def _shown_total_check(mt, key, unit, ctx):
            f"{_units_str(carried)} {unit} carried in) could make what was spent before it more", need="ordering", ref=aid)
 
 
+def _overbooked(n, lim, unit, x, chain, inv, packet, vsig, revocations, ctx):
+    """spec 7.6 rule 7 (v0.3.64, v0.3.65): who is answerable for an overspent per-period limit of n, from the slices of it
+    out when the call was made. A slice is a verified delegation of n, in force at the call's time (nbf, exp) and not
+    revoked at or before it by a verified revocation with standing. It is capped where it has a per-period cap in the
+    limit's unit and period that applies to x. Slices are the call's delegator's when they are signed by the key that signed
+    the call's own slice, or (v0.3.65) by a key the key set gives the same `controller` (a rotated key); a shared operator is
+    not enough. Returns ("delegator", ids) where the delegator's capped slices, the call's own among them, sum past the
+    limit; ("unestablished", ids) where they don't, but slices whose share can't be attributed to that delegator do take
+    the pool past it (another delegator's capped slices, or any uncapped slice beside others); None otherwise, and the
+    overspend stays the agent's. From Christian Munoz's cases 2a and its two edges (cosai-oasis/ws4-secure-design-agentic-systems#400)."""
+    ids = [c.get("id") for c in chain]
+    if n.get("id") not in ids or ids.index(n["id"]) + 1 >= len(chain):
+        return None
+    own = chain[ids.index(n["id"]) + 1]
+    t = to_time(inv["t"])
+    kid = ctx["kid_of"](own)
+    ctl = ctx["controller_of"](own)
+    revs = [r for r in revocations if isinstance(r, dict) and vsig(r)]
+    mine_caps: dict = {}
+    other_caps: dict = {}
+    uncapped: list = []
+    for d in packet.get("delegations", []):
+        try:
+            if not (isinstance(d, dict) and d.get("kind") == "delegation" and d.get("parent") == n["id"] and isinstance(d.get("id"), str)
+                    and isinstance(d.get("claims"), dict) and vsig(d)):
+                continue
+            c = d["claims"]
+            if ("nbf" in c and to_time(c["nbf"]) > t) or ("exp" in c and to_time(c["exp"]) <= t):
+                continue
+            nodes = chain[:ids.index(n["id"]) + 1] + [d]
+            if any(r.get("target") == d["id"] and to_time(r["t"]) <= t and ctx["standing_over"](r, d, nodes, "revocation") for r in revs):
+                continue
+            caps = [amount_units(cl["per_period"], unit) for cl in c.get("limits", []) if isinstance(cl, dict) and cl.get("unit") == unit
+                    and cl.get("period") == lim["period"] and "per_period" in cl and limit_applies(cl, x)]
+            if not caps:
+                uncapped.append(d["id"])
+                continue
+            same = ctx["kid_of"](d) == kid or (ctl is not None and ctx["controller_of"](d) == ctl)
+            (mine_caps if same else other_caps).setdefault(d["id"], min(caps))
+        except (Malformed, KeyError, TypeError, ValueError, AttributeError):
+            continue
+    limit = amount_units(lim["per_period"], unit)
+    if own.get("id") in mine_caps and sum(mine_caps.values()) > limit:
+        return ("delegator", sorted(mine_caps))
+    every = sorted(set(mine_caps) | set(other_caps) | set(uncapped))
+    if (uncapped and len(every) > 1) or (other_caps and sum(mine_caps.values()) + sum(other_caps.values()) > limit):
+        return ("unestablished", every)
+    return None
+
+
 def _check_limit(n, i, lim, x, v, unit, amt, obs, appr, call_sum, ctx):
     """One applicable limit of node n for one effect x (spec 7.6 rules 3 to 6). Raises Stop on the first failed check."""
     _check("per_effect" in lim and amt > amount_units(lim.get("per_effect", "0")) and not appr, "violated", "I2",
@@ -3720,8 +3836,24 @@ def _check_limit(n, i, lim, x, v, unit, amt, obs, appr, call_sum, ctx):
         # counting observer signs (counted) is in its own order, so it needs nothing more.
         ctx["ordered_charges"]("lcharges", [key] if total > amount_units(lim["per_period"]) else [], {key: total - amt}, amt,
                                {key: amount_units(lim["per_period"])}, bool(appr), f"per-period limit of {n['id']}")
-    _check(total > amount_units(lim["per_period"]) and not appr, "violated", "I2",
-           f"period total {_units_str(total)} {unit} exceeds the per-period limit {lim['per_period']} of {n['id']}", **_rb(ctx, "agent"))
+    if total > amount_units(lim["per_period"]) and not appr:
+        # spec 7.6 rule 7 (v0.3.64): an overspend the delegator's own slices made possible is the delegator's
+        ob = ctx["overbooked"](n, lim, unit, x) if not ctx.get("rw_ref") else None
+        if ob is not None and ob[0] == "delegator":
+            stop = Stop("violated", "I2", f"period total {_units_str(total)} {unit} exceeds the per-period limit {lim['per_period']} of {n['id']}, "
+                        f"whose delegator had slices out at the call ({', '.join(ob[1])}) with caps summing past it", blame="delegator", blame_ref=ob[1])
+            stop.overbooked = True
+            raise stop
+        if ob is not None:
+            # spec 7.6 rule 7 (v0.3.65): the overspend is established, who answers for it is not. Slices whose share can't
+            # be attributed to the call's delegator took the pool past its limit, and the agent stayed within its own.
+            stop = Stop("violated", "I2", f"period total {_units_str(total)} {unit} exceeds the per-period limit {lim['per_period']} of {n['id']}; "
+                        f"the slices out at the call ({', '.join(ob[1])}) can't be attributed to one delegator, so blame is not established (allocation)",
+                        blame=None, blame_ref=ob[1])
+            stop.overbooked = True
+            raise stop
+        _check(True, "violated", "I2",
+               f"period total {_units_str(total)} {unit} exceeds the per-period limit {lim['per_period']} of {n['id']}", **_rb(ctx, "agent"))
     # spec 5.10.3 (v0.3.42): an approval with max_total covers its effect only while this total, the effect included, stays
     # at or under its ceiling. The effect executed, so it counts toward the total before the result is decided.
     mt = ctx.get("mt") if appr else None
@@ -5412,6 +5544,7 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
     # checked before the result is decided, and a violation beats an unresolved check, so the verdict doesn't depend on
     # the order the limits are listed in (amep#10, vendrell46).
     deferred: list = []
+    ctx["overbooked"] = lambda n_, lim_, unit_, x_: _overbooked(n_, lim_, unit_, x_, chain, inv, packet, vsig, revocations, ctx)
     for n in limited:
         call_sum: dict = {}   # limit index -> amount moved by this call so far
         for x, _d, obs in effects_of:
@@ -5436,6 +5569,8 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
                     _check_limit(n, i, lim, x, v, unit, amt, obs, appr, call_sum, ctx)
                 except Stop as stop:
                     deferred.append(stop)
+    # spec 7.6 rule 7 (v0.3.64): an agent that also went past its own slice is blamed for that, not its delegator
+    deferred.sort(key=lambda d: getattr(d, "overbooked", False))
     for o in ("violated", "unresolved"):
         stop = next((d for d in deferred if d.r[0] == o), None)
         if stop:
