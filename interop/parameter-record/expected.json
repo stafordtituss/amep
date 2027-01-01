@@ -1,0 +1,455 @@
+{
+ "_status": "EXPECTED RESULTS FIRST, for proposed suite v0.3.67 (renumbered at merge). Committed with the spec text, the generator cases and the vectors, before either reference core changes.",
+ "_source": "Ragul Olakkur Vijayakumar's question, building on Rachel M. Kimber's institutional-competence question (spec 5.4.1): where an institution's own published rule requires a parameter record with named headings before a limit goes live, can AMEP check each heading was completed, by whom, and before the limit took effect? Presence, form, signature and timing only; never whether the answers are good.",
+ "_today": "today is what the Python reference core returns at ad6a9218 for the packet each vector holds. A v0.3.51 core reads a rule with `record` (or a policy with `roles`) as malformed, so every case is unresolved (I7) today.",
+ "_setup": "A fictional benefits agency, org:benefits-agency, issues m-1 (issuer person:ines) letting agent:eligibility end coverage (coverage.end on case:*), the limit being the mismatch score at which it may. The issuing key binds a policy whose one rule applies to coverage.end and carries record {required: standing, knowledge, reasons, testing, capacity, revision} plus the variant's members. The limit takes effect at nbf 9; the record is signed at 8; the call is at 10 and the case system's receipt at 11. Every key states clock_skew 0.",
+ "cases": [
+  {
+   "id": "R01",
+   "vector": "parameter-record--every-heading-completed-in-a-review-signed-before-the-limit-took-effect",
+   "what": "every heading completed in a review signed before the limit took effect",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7"
+   },
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-"
+   }
+  },
+  {
+   "id": "R02",
+   "vector": "parameter-record--every-heading-filled-in-with-placeholder-text--which-amep-doesn-t-judge",
+   "what": "every heading filled in with placeholder text, which AMEP doesn't judge",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7"
+   },
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-"
+   }
+  },
+  {
+   "id": "R03",
+   "vector": "parameter-record--the-testing-heading-is-empty",
+   "what": "the testing heading is empty",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7"
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I1",
+    "blame": "issuer"
+   }
+  },
+  {
+   "id": "R04",
+   "vector": "parameter-record--the-capacity-heading-is-missing",
+   "what": "the capacity heading is missing",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7"
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I1",
+    "blame": "issuer"
+   }
+  },
+  {
+   "id": "R05",
+   "vector": "parameter-record--the-headings-are-split-over-two-reviews--both-carried",
+   "what": "the headings are split over two reviews, both carried",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7"
+   },
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-"
+   }
+  },
+  {
+   "id": "R06",
+   "vector": "parameter-record--the-mandate-cites-the-review-that-carries-the-record--and-the-packet-doesn-t-carry-it",
+   "what": "the mandate cites the review that carries the record, and the packet doesn't carry it",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7"
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "review",
+      "ref": "m-1"
+     }
+    ]
+   }
+  },
+  {
+   "id": "R07",
+   "vector": "parameter-record--the-record-is-dated-after-the-limit-s-nbf",
+   "what": "the record is dated after the limit's nbf",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7"
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I1",
+    "blame": "issuer"
+   }
+  },
+  {
+   "id": "R08",
+   "vector": "parameter-record--the-record-is-dated-after-the-mandate-s-issued-at--where-the-mandate-states-no-nbf",
+   "what": "the record is dated after the mandate's issued_at, where the mandate states no nbf",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7"
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I1",
+    "blame": "issuer"
+   }
+  },
+  {
+   "id": "R09",
+   "vector": "parameter-record--the-only-record-is-in-a-review-by-the-person-who-set-the-limit",
+   "what": "the only record is in a review by the person who set the limit",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7"
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I1",
+    "blame": "issuer"
+   }
+  },
+  {
+   "id": "R10",
+   "vector": "parameter-record--witnessed-order--sealed-by-an-independent-time-stamp-before-the-limit-took-effect",
+   "what": "witnessed order, sealed by an independent time-stamp before the limit took effect",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7"
+   },
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-"
+   }
+  },
+  {
+   "id": "R11",
+   "vector": "parameter-record--witnessed-order--and-nothing-but-the-reviewer-s-own-time",
+   "what": "witnessed order, and nothing but the reviewer's own time",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7"
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "proof_of_existence",
+      "ref": "m-1",
+      "cause": "record_order"
+     }
+    ]
+   }
+  },
+  {
+   "id": "R12",
+   "vector": "parameter-record--witnessed-order--sealed-only-by-the-agency-s-own-time-stamping-key",
+   "what": "witnessed order, sealed only by the agency's own time-stamping key",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7"
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "proof_of_existence",
+      "ref": "m-1",
+      "cause": "record_order"
+     }
+    ]
+   }
+  },
+  {
+   "id": "R13",
+   "vector": "parameter-record--witnessed-order--and-the-only-seal-states-no-accuracy-and-its-key-declares-none",
+   "what": "witnessed order, and the only seal states no accuracy and its key declares none",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7"
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "proof_of_existence",
+      "ref": "m-1",
+      "cause": "accuracy_unknown"
+     }
+    ]
+   }
+  },
+  {
+   "id": "R14",
+   "vector": "parameter-record--knowledge-carried-by-two-eligibility-reviewers--where-two-roles-are-needed",
+   "what": "knowledge carried by two eligibility reviewers, where two roles are needed",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7"
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I1",
+    "blame": "issuer"
+   }
+  },
+  {
+   "id": "R15",
+   "vector": "parameter-record--knowledge-carried-by-an-eligibility-and-a-legal-reviewer",
+   "what": "knowledge carried by an eligibility and a legal reviewer",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7"
+   },
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-"
+   }
+  },
+  {
+   "id": "R16",
+   "vector": "parameter-record--the-legal-reviewer-s-review-is-cited-but-not-carried",
+   "what": "the legal reviewer's review is cited but not carried",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7"
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "review",
+      "ref": "m-1"
+     }
+    ]
+   }
+  },
+  {
+   "id": "R17",
+   "vector": "parameter-record--the-testing-heading-binds-the-results-the-packet-carries",
+   "what": "the testing heading binds the results the packet carries",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7"
+   },
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-"
+   }
+  },
+  {
+   "id": "R18",
+   "vector": "parameter-record--the-carried-results-don-t-match-the-digest-the-testing-heading-binds",
+   "what": "the carried results don't match the digest the testing heading binds",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7"
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I1",
+    "blame": "issuer"
+   }
+  },
+  {
+   "id": "R19",
+   "vector": "parameter-record--the-testing-heading-binds-results-the-packet-doesn-t-carry",
+   "what": "the testing heading binds results the packet doesn't carry",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7"
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "test_results",
+      "ref": "m-1"
+     }
+    ]
+   }
+  },
+  {
+   "id": "R20",
+   "vector": "parameter-record--the-testing-heading-names-no-results--where-the-policy-requires-them",
+   "what": "the testing heading names no results, where the policy requires them",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7"
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I1",
+    "blame": "issuer"
+   }
+  },
+  {
+   "id": "R21",
+   "vector": "parameter-record--the-call-comes-after-the-record-s-review-date--with-no-later-revision",
+   "what": "the call comes after the record's review date, with no later revision",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7"
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "revision",
+      "ref": "m-1"
+     }
+    ]
+   }
+  },
+  {
+   "id": "R22",
+   "vector": "parameter-record--the-call-comes-after-the-record-s-review-date--where-the-policy-says-the-limit-lapses",
+   "what": "the call comes after the record's review date, where the policy says the limit lapses",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7"
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I1",
+    "blame": "issuer"
+   }
+  },
+  {
+   "id": "R23",
+   "vector": "parameter-record--a-later-revision-by-the-revision-owner-before-the-call",
+   "what": "a later revision by the revision owner before the call",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7"
+   },
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-"
+   }
+  },
+  {
+   "id": "R24",
+   "vector": "parameter-record--a-later-revision-by-someone-other-than-the-revision-owner--where-the-limit-lapses",
+   "what": "a later revision by someone other than the revision owner, where the limit lapses",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7"
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I1",
+    "blame": "issuer"
+   }
+  },
+  {
+   "id": "R25",
+   "vector": "parameter-record--reviewed-for-less-than-the-policy-s-minimum-review-time",
+   "what": "reviewed for less than the policy's minimum review time",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7"
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I1",
+    "blame": "issuer"
+   }
+  },
+  {
+   "id": "R26",
+   "vector": "parameter-record--reviewed-for-at-least-the-policy-s-minimum-review-time",
+   "what": "reviewed for at least the policy's minimum review time",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7"
+   },
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-"
+   }
+  },
+  {
+   "id": "R27",
+   "vector": "parameter-record--witnessed-review-time-that-rests-on-the-reviewer-s-own-times",
+   "what": "witnessed review time that rests on the reviewer's own times",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7"
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "proof_of_existence",
+      "ref": "m-1",
+      "cause": "review_time"
+     }
+    ]
+   }
+  },
+  {
+   "id": "R28",
+   "vector": "parameter-record--witnessed-review-time--shown-by-a-sealed-opening-and-a-beacon",
+   "what": "witnessed review time, shown by a sealed opening and a beacon",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7"
+   },
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-"
+   }
+  },
+  {
+   "id": "R29",
+   "vector": "parameter-record--a-record-rule-that-requires-no-heading-is-malformed",
+   "what": "a record rule that requires no heading is malformed",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I7"
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "issuance_policy",
+      "ref": "m-1",
+      "cause": "malformed"
+     }
+    ]
+   }
+  }
+ ]
+}

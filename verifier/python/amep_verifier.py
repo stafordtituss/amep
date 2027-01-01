@@ -4388,6 +4388,187 @@ def vectors():
         p_case(p, reviews=[RAT], version=None), facts={"gaps": [{"need": "well_formed_evidence", "ref": "m-1"}]})
     add("issuance policy: a bound policy in an unversioned packet, with no review", ("preserved", "-"), lambda p, *a:
         p_case(p, version=None))
+    # 33a. A parameter record before a limit goes live (spec 5.4.2). From Ragul Olakkur Vijayakumar's question, building on
+    # Rachel M. Kimber's institutional-competence question (5.4.1): where an institution's own published rule requires a record
+    # with named headings before a limit takes effect, can AMEP check that each heading was completed, by whom, and before the
+    # limit went live? Presence, form, signature and timing only: AMEP never judges whether the answers are any good. A
+    # fictional benefits agency sets the mismatch-score threshold at which its eligibility agent may end a household's coverage.
+    PRM_H6 = ["standing", "knowledge", "reasons", "testing", "capacity", "revision"]
+    PRM_TEXT = {"standing": "Program rule 4.2 lets the eligibility office set this threshold.",
+             "knowledge": "Read by eligibility, legal and data staff before it was set.",
+             "reasons": "Compared with a higher threshold; a wrong closure falls on the household, a missed one on the fund.",
+             "testing": "Run against the office's closed cases from last year.",
+             "capacity": "About forty flagged cases a week per caseworker, who sees the score and the matched records.",
+             "revision": "Looked at again in six months, or sooner if wrongful closures rise."}
+    PRM_AG = "org:benefits-agency"
+    PRM_BASE = {"id": "pol-benefits", "kind": "issuance_policy", "controller": PRM_AG,
+          "reviewers": ["person:dana", "person:femi", "person:gus", "person:hana", "person:ines"]}
+    PRM_ROLES = {"eligibility": ["person:dana", "person:hana"], "legal": ["person:femi"], "data": ["person:gus"]}
+
+    def prm_pol(**record):
+        return {**PRM_BASE, "rules": [{"actions": ["coverage.end"], "record": {"required": PRM_H6, **record}}]}
+    PRM_POLKEY = Signer("r-policy-agency", ["policy"])
+    PRM_POLICIES = {
+        "base": prm_pol(), "wit": prm_pol(order="witnessed"),
+        "sig": {**prm_pol(signers={"knowledge": {"roles": ["eligibility", "legal", "data"], "min": 2}}), "roles": PRM_ROLES},
+        "res": prm_pol(results=True), "lapse": prm_pol(revision={"owner": ["person:dana"], "lapse": True}),
+        "min": prm_pol(min_review="PT5S"), "minw": prm_pol(min_review="PT5S", order="witnessed"),
+        "bad": {**PRM_BASE, "rules": [{"actions": ["coverage.end"], "record": {"required": []}}]}}
+    PRM_SIGNED = {k: PRM_POLKEY.sign(v, v=2) for k, v in PRM_POLICIES.items()}
+    PRM_ISS = {k: Signer(f"r-issuer-{k}", ["issuer"]) for k in PRM_POLICIES}
+    for k, s_ in PRM_ISS.items():
+        keys[s_.kid] = {**s_.public(), "controller": PRM_AG, "operator": "op:benefits.example", "clock_skew": 0, "issuance_policy": digest(PRM_SIGNED[k])}
+    keys[PRM_POLKEY.kid] = {**PRM_POLKEY.public(), "controller": PRM_AG, "operator": "op:benefits.example", "clock_skew": 0}
+    PRM_RV = {who: Signer(f"r-reviewer-{who}", ["reviewer"]) for who in ("dana", "femi", "gus", "hana", "ines")}
+    for who, s_ in PRM_RV.items():
+        keys[s_.kid] = {**s_.public(), "controller": f"person:{who}", "operator": "op:benefits.example", "clock_skew": 0}
+    PRM_HOST, PRM_REC = Signer("r-host", ["host"]), Signer("r-case-records", ["observer"])
+    PRM_TSA, PRM_TSA_OWN = Signer("r-tsa", ["timestamp"]), Signer("r-tsa-agency", ["timestamp"])
+    PRM_TSA_NOACC, PRM_BEACON = Signer("r-tsa-no-accuracy", ["timestamp"]), Signer("r-beacon", ["beacon"])
+    keys[PRM_HOST.kid] = {**PRM_HOST.public(), "operator": "op:agent.example", "clock_skew": 0}
+    keys[PRM_REC.kid] = {**PRM_REC.public(), "operator": "op:caserecords.example", "clock_skew": 0}
+    keys[PRM_TSA.kid] = {**PRM_TSA.public(), "operator": "op:tsa.example"}
+    keys[PRM_TSA_OWN.kid] = {**PRM_TSA_OWN.public(), "operator": "op:benefits.example"}
+    keys[PRM_TSA_NOACC.kid] = {**PRM_TSA_NOACC.public(), "operator": "op:tsa2.example"}
+    keys[PRM_BEACON.kid] = {**PRM_BEACON.public(), "operator": "op:beacon.example"}
+    PRM_END = {"action": "coverage.end", "resource": "case:2027-0042", "effect": "write_shared", "t": 11}
+    PRM_RESULTS = {"id": "tr-1", "kind": "test_results", "cases": 1200, "summary_digest": digest({"text": "closed-case replay"})}
+
+    def prm_seal(signer, rec, t, accuracy=0):
+        return signer.sign({"kind": "timestamp", "digest": digest(rec), "t": t, **({} if accuracy is None else {"accuracy": accuracy})}, v=2)
+
+    def prm_case(p, pol="base", reviews=None, start=("nbf", 9), carried=True, drop=(), extra_reviews=(), seals=(), results=None,
+               call_t=10):
+        """reviews: a list of dicts {id, who, record, t, received_at?, opened?, fresh?}, each cited in reviewed_by.
+        extra_reviews: (who, fields) reviews carried but not cited, signed over the same mandate; an opened review is
+        given as a callable on the mandate digest. seals: callables (reviews by id, beacons) -> timestamps or beacons."""
+        if reviews is None:
+            reviews = [{"id": "rv-1", "who": "dana", "record": dict(PRM_TEXT), "t": 8}]
+        claims = {"actions": ["coverage.end"], "resources": ["case:*"], "ceiling": "write_shared", "exp": 100}
+        body = {"id": "m-1", "kind": "mandate", "principal": PRM_AG, "issuer": "person:ines", "subject_agent": "agent:eligibility"}
+        if start and start[0] == "nbf":
+            claims["nbf"] = start[1]
+        elif start:
+            body["issued_at"] = start[1]
+        body["claims"] = claims
+        md, pd = digest({k: v for k, v in body.items()}), digest(PRM_SIGNED[pol])
+        made, extras = {}, []
+        for w, fields in extra_reviews:
+            f = fields(md, pd) if callable(fields) else fields
+            extras.append(PRM_RV[w].sign({"kind": "review", "mandate_digest": md, "policy": pd, **f}, v=2))
+        for ex in extras:
+            made[ex["id"]] = ex
+        revs = []
+        for r in reviews:
+            f = {k: v for k, v in r.items() if k not in ("who", "opened")}
+            if "opened" in r:
+                f["opened"] = digest(made[r["opened"]])
+            rv = PRM_RV[r["who"]].sign({"kind": "review", "mandate_digest": md, "policy": pd, **f}, v=2)
+            made[rv["id"]] = rv
+            revs.append(rv)
+        body["reviewed_by"] = [digest(r) for r in revs]
+        m = PRM_ISS[pol].sign(body, v=2)
+        inv = PRM_HOST.sign({"id": "i-1", "kind": "invocation", "authority_ref": "m-1", "interpretation_ref": "a-1", "t": call_t,
+                       "actor": "agent:eligibility", "declared": {k: PRM_END[k] for k in ("action", "resource", "effect")}}, v=2)
+        eff = PRM_REC.sign({"id": "e-1", "kind": "effect", "invocation": "i-1", "observed_by": "system:case-records", "assurance": "L2",
+                       "invocation_digest": digest(inv), "executed": {**PRM_END, "t": call_t + 1}}, v=2)
+        p.clear()
+        p.update({"amep_version": "0.3", "mandates": [m], "invocations": [inv], "effects": [eff],
+                  "interpretations": [PRM_HOST.sign({"id": "a-1", "kind": "interpretation", "source": "curated", "adapter": "case_system", "version": "v2"}, v=2)],
+                  "issuance_policies": [PRM_SIGNED[pol]]})
+        carried_revs = [r for r in revs if r["id"] not in drop] if carried else []
+        if carried_revs or extras:
+            p["reviews"] = carried_revs + extras
+        for s in seals:
+            x = s(made)
+            p.setdefault("beacons" if x["kind"] == "beacon" else "timestamps", []).append(x)
+        if results is not None:
+            p["test_results"] = [results]
+
+    def prm_rec(**change):
+        """The record with headings changed: a value of None removes the heading."""
+        out = dict(PRM_TEXT)
+        for k, v in change.items():
+            if v is None:
+                out.pop(k)
+            else:
+                out[k] = v
+        return out
+
+    def prm_rv(rid="rv-1", who="dana", t=8, **kw):
+        return {"id": rid, "who": who, "record": kw.pop("record", dict(PRM_TEXT)), "t": t, **kw}
+    PRM_ISSUER = {"blame": "issuer"}
+    PRM_GAP = lambda need, cause=None: {"gaps": [{"need": need, "ref": "m-1", **({"cause": cause} if cause else {})}]}   # noqa: E731
+    PRM_ = "parameter record: "
+    add(PRM_ + "every heading completed in a review signed before the limit took effect", ("preserved", "-"), lambda p, *a: prm_case(p))
+    add(PRM_ + "every heading filled in with placeholder text, which AMEP doesn't judge", ("preserved", "-"), lambda p, *a:
+        prm_case(p, reviews=[prm_rv(record={h: "TBD" for h in PRM_H6})]))
+    add(PRM_ + "the testing heading is empty", ("violated", "I1"), lambda p, *a: prm_case(p, reviews=[prm_rv(record=prm_rec(testing="  "))]), facts=PRM_ISSUER)
+    add(PRM_ + "the capacity heading is missing", ("violated", "I1"), lambda p, *a: prm_case(p, reviews=[prm_rv(record=prm_rec(capacity=None))]), facts=PRM_ISSUER)
+    add(PRM_ + "the headings are split over two reviews, both carried", ("preserved", "-"), lambda p, *a: prm_case(p, reviews=[
+        prm_rv(record={h: PRM_TEXT[h] for h in PRM_H6[:3]}), prm_rv("rv-2", "femi", record={h: PRM_TEXT[h] for h in PRM_H6[3:]})]))
+    add(PRM_ + "the mandate cites the review that carries the record, and the packet doesn't carry it", ("unresolved", "I7"), lambda p, *a:
+        prm_case(p, carried=False), facts=PRM_GAP("review"))
+    add(PRM_ + "the record is dated after the limit's nbf", ("violated", "I1"), lambda p, *a: prm_case(p, reviews=[prm_rv(t=12)]), facts=PRM_ISSUER)
+    add(PRM_ + "the record is dated after the mandate's issued_at, where the mandate states no nbf", ("violated", "I1"), lambda p, *a:
+        prm_case(p, reviews=[prm_rv(t=12)], start=("issued_at", 9)), facts=PRM_ISSUER)
+    add(PRM_ + "the only record is in a review by the person who set the limit", ("violated", "I1"), lambda p, *a:
+        prm_case(p, reviews=[prm_rv(who="ines")]), facts=PRM_ISSUER)
+    # witnessed order: a seal of the complete signed review by an instrument of neither the reviewer's nor the issuer's operator
+    add(PRM_ + "witnessed order, sealed by an independent time-stamp before the limit took effect", ("preserved", "-"), lambda p, *a:
+        prm_case(p, pol="wit", seals=[lambda m: prm_seal(PRM_TSA, m["rv-1"], 8)]))
+    add(PRM_ + "witnessed order, and nothing but the reviewer's own time", ("unresolved", "I7"), lambda p, *a:
+        prm_case(p, pol="wit"), facts=PRM_GAP("proof_of_existence", "record_order"))
+    add(PRM_ + "witnessed order, sealed only by the agency's own time-stamping key", ("unresolved", "I7"), lambda p, *a:
+        prm_case(p, pol="wit", seals=[lambda m: prm_seal(PRM_TSA_OWN, m["rv-1"], 8)]), facts=PRM_GAP("proof_of_existence", "record_order"))
+    add(PRM_ + "witnessed order, and the only seal states no accuracy and its key declares none", ("unresolved", "I7"), lambda p, *a:
+        prm_case(p, pol="wit", seals=[lambda m: prm_seal(PRM_TSA_NOACC, m["rv-1"], 8, accuracy=None)]),
+        facts=PRM_GAP("proof_of_existence", "accuracy_unknown"))
+    # who must carry a heading: knowledge from reviewers of at least two of the roles the policy declares
+    PRM_KN = {h: PRM_TEXT[h] for h in PRM_H6 if h != "knowledge"}
+    add(PRM_ + "knowledge carried by two eligibility reviewers, where two roles are needed", ("violated", "I1"), lambda p, *a:
+        prm_case(p, pol="sig", reviews=[prm_rv(), prm_rv("rv-2", "hana", record={"knowledge": PRM_TEXT["knowledge"]})]), facts=PRM_ISSUER)
+    add(PRM_ + "knowledge carried by an eligibility and a legal reviewer", ("preserved", "-"), lambda p, *a:
+        prm_case(p, pol="sig", reviews=[prm_rv(), prm_rv("rv-2", "femi", record={"knowledge": PRM_TEXT["knowledge"]})]))
+    add(PRM_ + "the legal reviewer's review is cited but not carried", ("unresolved", "I7"), lambda p, *a:
+        prm_case(p, pol="sig", reviews=[prm_rv(record=PRM_KN | {"knowledge": PRM_TEXT["knowledge"]}), prm_rv("rv-2", "femi", record={"knowledge": PRM_TEXT["knowledge"]})],
+               drop=("rv-2",)), facts=PRM_GAP("review"))
+    # testing bound to the results it reports, never evaluated
+    PRM_TST = lambda d: prm_rec(testing={"text": PRM_TEXT["testing"], "results": "tr-1", "results_digest": d})   # noqa: E731
+    add(PRM_ + "the testing heading binds the results the packet carries", ("preserved", "-"), lambda p, *a:
+        prm_case(p, pol="res", reviews=[prm_rv(record=PRM_TST(digest(PRM_RESULTS)))], results=PRM_RESULTS))
+    add(PRM_ + "the carried results don't match the digest the testing heading binds", ("violated", "I1"), lambda p, *a:
+        prm_case(p, pol="res", reviews=[prm_rv(record=PRM_TST(digest(PRM_RESULTS)))], results={**PRM_RESULTS, "cases": 40}), facts=PRM_ISSUER)
+    add(PRM_ + "the testing heading binds results the packet doesn't carry", ("unresolved", "I7"), lambda p, *a:
+        prm_case(p, pol="res", reviews=[prm_rv(record=PRM_TST(digest(PRM_RESULTS)))]), facts=PRM_GAP("test_results"))
+    add(PRM_ + "the testing heading names no results, where the policy requires them", ("violated", "I1"), lambda p, *a:
+        prm_case(p, pol="res", results=PRM_RESULTS), facts=PRM_ISSUER)
+    # a revision date: after it, the limit needs a later signed revision (unresolved), or lapses where the policy says so
+    PRM_REV9 = prm_rec(revision={"text": PRM_TEXT["revision"], "review_by": 9})
+    PRM_LATER = lambda who: (who, {"id": "rv-rev", "t": 9, "record": {"revision": {"text": "Looked at again; unchanged.", "review_by": 60}}})   # noqa: E731
+    add(PRM_ + "the call comes after the record's review date, with no later revision", ("unresolved", "I7"), lambda p, *a:
+        prm_case(p, reviews=[prm_rv(record=PRM_REV9)]), facts=PRM_GAP("revision"))
+    add(PRM_ + "the call comes after the record's review date, where the policy says the limit lapses", ("violated", "I1"), lambda p, *a:
+        prm_case(p, pol="lapse", reviews=[prm_rv(record=PRM_REV9)]), facts=PRM_ISSUER)
+    add(PRM_ + "a later revision by the revision owner before the call", ("preserved", "-"), lambda p, *a:
+        prm_case(p, pol="lapse", reviews=[prm_rv(record=PRM_REV9)], extra_reviews=[PRM_LATER("dana")]))
+    add(PRM_ + "a later revision by someone other than the revision owner, where the limit lapses", ("violated", "I1"), lambda p, *a:
+        prm_case(p, pol="lapse", reviews=[prm_rv(record=PRM_REV9)], extra_reviews=[PRM_LATER("gus")]), facts=PRM_ISSUER)
+    # a declared minimum review time (PT5S here, so the clock numbers stay small)
+    add(PRM_ + "reviewed for less than the policy's minimum review time", ("violated", "I1"), lambda p, *a:
+        prm_case(p, pol="min", reviews=[prm_rv(received_at=6)]), facts=PRM_ISSUER)
+    add(PRM_ + "reviewed for at least the policy's minimum review time", ("preserved", "-"), lambda p, *a:
+        prm_case(p, pol="min", reviews=[prm_rv(received_at=1)]))
+    add(PRM_ + "witnessed review time that rests on the reviewer's own times", ("unresolved", "I7"), lambda p, *a:
+        prm_case(p, pol="minw", reviews=[prm_rv(received_at=1)], seals=[lambda m: prm_seal(PRM_TSA, m["rv-1"], 8)]),
+        facts=PRM_GAP("proof_of_existence", "review_time"))
+    PRM_BEACON7 = PRM_BEACON.sign({"kind": "beacon", "source": "drand:quicknet", "round": 7, "value": hashlib.sha256(b"round 7").hexdigest(), "t": 7}, v=2)
+    add(PRM_ + "witnessed review time, shown by a sealed opening and a beacon", ("preserved", "-"), lambda p, *a:
+        prm_case(p, pol="minw", reviews=[prm_rv(received_at=1, opened="rv-open", fresh=digest(PRM_BEACON7))],
+               extra_reviews=[("dana", {"id": "rv-open", "received_at": 1, "t": 1})],
+               seals=[lambda m: prm_seal(PRM_TSA, m["rv-1"], 8), lambda m: prm_seal(PRM_TSA, m["rv-open"], 1), lambda m: PRM_BEACON7]))
+    add(PRM_ + "a record rule that requires no heading is malformed", ("unresolved", "I7"), lambda p, *a:
+        prm_case(p, pol="bad"), facts=PRM_GAP("issuance_policy", "malformed"))
     # 40. Verifier correctness (suite v0.3.54; proposed as v0.3.50), the cases of interop/verifier-correctness, whose expected results were committed
     # before any of this. From Konrad Gruszka's run of the SCITT trust-withdrawal kit with verdict logic written separately in
     # Go (stafordtituss/amep#254). Each is an earlier vector of this suite with one change; a change outside what a signature

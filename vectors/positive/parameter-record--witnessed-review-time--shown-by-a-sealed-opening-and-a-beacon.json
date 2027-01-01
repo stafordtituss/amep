@@ -1,0 +1,217 @@
+{
+ "name": "parameter record: witnessed review time, shown by a sealed opening and a beacon",
+ "expect": {
+  "outcome": "preserved",
+  "invariant": "-"
+ },
+ "packet": {
+  "amep_version": "0.3",
+  "mandates": [
+   {
+    "id": "m-1",
+    "kind": "mandate",
+    "principal": "org:benefits-agency",
+    "issuer": "person:ines",
+    "subject_agent": "agent:eligibility",
+    "claims": {
+     "actions": [
+      "coverage.end"
+     ],
+     "resources": [
+      "case:*"
+     ],
+     "ceiling": "write_shared",
+     "exp": 100,
+     "nbf": 9
+    },
+    "reviewed_by": [
+     "4b44268eb28902822d2039653d02d2f8ac039c96a04c36a73f40cb93a161631a"
+    ],
+    "proof": {
+     "kid": "r-issuer-minw",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "0581cae59203a006c644e098a231751e6dbed829c7a656cd88d4c89c18590c75a6764120d6363bf8cf7e1c380608753186557faed60ef9bae1227f11aab26c0d"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "m-1",
+    "interpretation_ref": "a-1",
+    "t": 10,
+    "actor": "agent:eligibility",
+    "declared": {
+     "action": "coverage.end",
+     "resource": "case:2027-0042",
+     "effect": "write_shared"
+    },
+    "proof": {
+     "kid": "r-host",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "268a1d75580741217327a6afb8f7d165e3d68f4323daae3779917f62e7f7bc2abe0261eaabe80041b408b4fafb94d8cc736f0ab54466033aba24311c82693e09"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-1",
+    "kind": "effect",
+    "invocation": "i-1",
+    "observed_by": "system:case-records",
+    "assurance": "L2",
+    "invocation_digest": "68ee90fb469e9abdcd3e2618c591bceb3f8515a0a9dd082b3c266e8c75286c32",
+    "executed": {
+     "action": "coverage.end",
+     "resource": "case:2027-0042",
+     "effect": "write_shared",
+     "t": 11
+    },
+    "proof": {
+     "kid": "r-case-records",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "30daac42a3871e76a1454296adb32c0f2e8802d5ccfbbfb57c71d619f10983216ac4f5c228d47fd18e4c1171878544179386a9d97348ed8ca82eace93d11b704"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "case_system",
+    "version": "v2",
+    "proof": {
+     "kid": "r-host",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "2d6d990bfd5dce9aa40d3dae0d70759ee19850a7cbcae3e18709f99a4324a07b76b2d2cab17a916fba7d862790935da52ebf983858c175bd60b96cb69fc14402"
+    }
+   }
+  ],
+  "issuance_policies": [
+   {
+    "id": "pol-benefits",
+    "kind": "issuance_policy",
+    "controller": "org:benefits-agency",
+    "reviewers": [
+     "person:dana",
+     "person:femi",
+     "person:gus",
+     "person:hana",
+     "person:ines"
+    ],
+    "rules": [
+     {
+      "actions": [
+       "coverage.end"
+      ],
+      "record": {
+       "required": [
+        "standing",
+        "knowledge",
+        "reasons",
+        "testing",
+        "capacity",
+        "revision"
+       ],
+       "min_review": "PT5S",
+       "order": "witnessed"
+      }
+     }
+    ],
+    "proof": {
+     "kid": "r-policy-agency",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "b91c2289038c527effa9e86c04af75b68714f52b68eec1f2f1d0de91a3a4721ab581b8451dd66f5c92eeee2228433ca4e258e447f4396fb11ab8b1a5c9af9002"
+    }
+   }
+  ],
+  "reviews": [
+   {
+    "kind": "review",
+    "mandate_digest": "35efc29e6ae1d86ebc7a613130cc6c78543d08b0d9a41cac1ab0ad2c7a039ba8",
+    "policy": "79278255c856113dca48a28aaa02d9c0f697ac96108b9c7630becb3c5f719615",
+    "id": "rv-1",
+    "record": {
+     "standing": "Program rule 4.2 lets the eligibility office set this threshold.",
+     "knowledge": "Read by eligibility, legal and data staff before it was set.",
+     "reasons": "Compared with a higher threshold; a wrong closure falls on the household, a missed one on the fund.",
+     "testing": "Run against the office's closed cases from last year.",
+     "capacity": "About forty flagged cases a week per caseworker, who sees the score and the matched records.",
+     "revision": "Looked at again in six months, or sooner if wrongful closures rise."
+    },
+    "t": 8,
+    "received_at": 1,
+    "fresh": "00b719d6d6b7c8a0e139091f4f26a2992c84851f63cdcdb6e6baec718c62e18c",
+    "opened": "c19b47cba6cad2952e8b5135242b1b74f80409f44c82b13fea8cfd9ba9fa4ff3",
+    "proof": {
+     "kid": "r-reviewer-dana",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "5a68d19b76e1bb030c563f780489d9e2d2b1d5ba3f681b696fe9c41e9cd59834bda2ee3a85b42078f7270e6e628c89f4692554cf6fcbab19395f38bb4a31720f"
+    }
+   },
+   {
+    "kind": "review",
+    "mandate_digest": "35efc29e6ae1d86ebc7a613130cc6c78543d08b0d9a41cac1ab0ad2c7a039ba8",
+    "policy": "79278255c856113dca48a28aaa02d9c0f697ac96108b9c7630becb3c5f719615",
+    "id": "rv-open",
+    "received_at": 1,
+    "t": 1,
+    "proof": {
+     "kid": "r-reviewer-dana",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "2c40b3adb15df8ee6b702b992d8723129504b204d0763280e6643d2344fdbc85097408acb2aef0d66bc2454b256783273658363015205a4de5800be7790e600b"
+    }
+   }
+  ],
+  "timestamps": [
+   {
+    "kind": "timestamp",
+    "digest": "4b44268eb28902822d2039653d02d2f8ac039c96a04c36a73f40cb93a161631a",
+    "t": 8,
+    "accuracy": 0,
+    "proof": {
+     "kid": "r-tsa",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "b5f9f1bb13e44dd092ac85a398116237e1926196e4d25352787e942c16661cd1ca6486ff1e974bd89492a4d480c7c075c9d90ce33f956225fabdddb675f9fb07"
+    }
+   },
+   {
+    "kind": "timestamp",
+    "digest": "c19b47cba6cad2952e8b5135242b1b74f80409f44c82b13fea8cfd9ba9fa4ff3",
+    "t": 1,
+    "accuracy": 0,
+    "proof": {
+     "kid": "r-tsa",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "f39423f8e8af4fcf73e18171dbe3fd76bb43d1c1ea06330952f70ed2b4d84502f911da6c064a609032400a4aedc02ec989cad22beebc2800405e32562a0e7401"
+    }
+   }
+  ],
+  "beacons": [
+   {
+    "kind": "beacon",
+    "source": "drand:quicknet",
+    "round": 7,
+    "value": "7c453d61aa1152fcd2a417740e96a7a013db348b53a3e6363849ad479a3561f6",
+    "t": 7,
+    "proof": {
+     "kid": "r-beacon",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "970ac5913a16a646d268c9dbfbc5786f328f36371ffd00f662570dd45c08ae4eb00f8dd7005254aafe96a7ab67e5f63c123de5dc3f50037bdbd31fd40ff02800"
+    }
+   }
+  ]
+ }
+}
