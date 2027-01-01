@@ -289,6 +289,19 @@ function readObservationPayload(out, p) {
   if (!isCaip19(p.asset) || !/^erc20:0x[0-9a-fA-F]{40}$/.test(p.asset.split("/")[1]) || p.asset.split("/")[0] !== p.network)
     return { ...out, grade: "malformed", why: "the asset is not an ERC-20 CAIP-19 id on the observation's network" };
   const at = { unit: `caip19:${p.asset}`, network: p.network, tx_hash: p.tx_hash, t: p.iat };
+  // The transaction's status, as the signer read it (agent-payment-chain#3, Roberto Locatelli's reverted transaction).
+  // "confirmed": included and succeeded, its logs are what moved. "reverted": included and reverted, so nothing moved,
+  // and a reverted transaction emits no logs: the observation carries `logs: []`. Without `status`, the observation
+  // reads as before this rule (its logs are what moved), so no observation already published changes meaning. Any other
+  // value is a status the profile can't read: `status_unknown`, never passed.
+  if ("status" in p && !["confirmed", "reverted"].includes(p.status))
+    return { ...out, grade: "status_unknown", status: "unknown", why: `the transaction status ${JSON.stringify(p.status)} is not one this profile reads (confirmed, reverted)` };
+  if (p.status === "reverted") {
+    if (!Array.isArray(p.logs) || p.logs.length || "edges" in p)
+      return { ...out, grade: "malformed", status: "unknown", why: "a reverted transaction moves nothing and emits no logs: its observation carries logs: [] and no edges" };
+    return { ...out, readable: true, grade: "logs_carried", status: "reverted", observed: { edges: [], ...at, status: "reverted" } };
+  }
+  const st = p.status === "confirmed" ? { status: "confirmed" } : {};
   if (Array.isArray(p.logs)) {
     const contract = p.asset.split(":").pop().toLowerCase();
     const edges = [];
@@ -298,12 +311,12 @@ function readObservationPayload(out, p) {
       if (!from || !to || typeof l.data !== "string" || !/^0x[0-9a-fA-F]{1,64}$/.test(l.data)) return { ...out, grade: "malformed", why: "a Transfer log that doesn't decode" };
       edges.push({ from, to, amount: BigInt(l.data).toString() });
     }
-    return { ...out, readable: true, grade: "logs_carried", observed: { edges, ...at } };
+    return { ...out, ...st, readable: true, grade: "logs_carried", observed: { edges, ...at } };
   }
   const edges = readEdges(p.edges);
   if (!edges) return { ...out, grade: "malformed", why: "neither logs nor well-formed edges [{ from, to, amount }]" };
   if (typeof p.tx_hash !== "string" || !p.tx_hash) return { ...out, grade: "malformed", why: "decoded edges without the tx_hash they were read from" };
-  return { ...out, readable: true, grade: "edges_decoder_trusted", observed: { edges, ...at } };
+  return { ...out, ...st, readable: true, grade: "edges_decoder_trusted", observed: { edges, ...at } };
 }
 /** Edges [{ from, to, amount }]: addresses as hex, amounts as canonical integer strings. Null if malformed. */
 export function readEdges(xs) {
@@ -596,6 +609,15 @@ export function analyseBundle(bundle, trust, { schemes = defaultRegistry() } = {
   const orphanReceipts = unbound.filter(x => !payments.some(p => p.receipts.some(y => y.claims === x.claims)))
     // a receipt bound to no payment here: untagged, or tagged, it matches neither form for any closed mandate presented
     .map(x => ({ ...x, referenceLabel: x.claims?.reference_form !== undefined ? "tagged_unmatched" : "untagged_unmatched" }));
+  // A reverted settlement that no receipt in the bundle cites (agent-payment-chain#3). A party other than the processor
+  // signed that this transaction moved nothing, but no signed record ties it to a payment. A Success receipt that cites
+  // no settlement can't then be told apart from the payment that reverted, so its value is held (executedAmount, gap
+  // settlement_ref). A receipt that cites its own settlement is judged on that one.
+  const citedTx = new Set((bundle.receipts ?? []).map(j => readReceipt(j, trust.processorJwk).claims?.settlement_ref)
+    .filter(x => x && typeof x.network === "string" && typeof x.id === "string").map(x => `${x.network}|${x.id.toLowerCase()}`));
+  const untiedReverted = settlements.filter(s => s.readable && s.status === "reverted" && !citedTx.has(`${s.observed.network}|${String(s.observed.tx_hash).toLowerCase()}`))
+    .map(s => `${s.observed.network}:${s.observed.tx_hash}`);
+  if (untiedReverted.length) for (const p of payments) for (const r of p.receipts) if (!r.settlementRef) r.untiedReverted = untiedReverted;
   settlementShares(payments);
   // constraint coverage: what AMEP can express exactly, and what it can't
   for (const k of constraints) {
@@ -611,7 +633,7 @@ export function analyseBundle(bundle, trust, { schemes = defaultRegistry() } = {
   const rs = payments.flatMap(p => p.receipts.filter(r => r.claims?.status === "Success"));
   if (rs.some(r => r.amount.status === "absent"))
     gaps.add("AP2 payment receipts carry no amount: where a receipt states none, the executed value is the closed mandate's, on the processor's signed word that it processed that mandate (its reference), and the payment's amount_basis says closed_mandate (AP2 #424)");
-  return { open, payments, orphanReceipts, constraints, gaps: [...gaps] };
+  return { open, payments, orphanReceipts, constraints, gaps: [...gaps], ...(untiedReverted.length ? { untiedReverted } : {}) };
 }
 
 /**
@@ -633,7 +655,7 @@ function settlementShares(payments) {
     const c = p.closed.claims ?? {};
     const closed = amountValue(c.payment_amount?.amount, c.payment_amount?.currency, c.payment_amount?.decimals);
     for (const r of p.receipts) {
-      if (r.claims?.status !== "Success" || !r.checks.every(x => x[1]) || r.reference?.usable === false || !r.settlement?.readable) continue;
+      if (r.claims?.status !== "Success" || !r.checks.every(x => x[1]) || r.reference?.usable === false || !r.settlement?.readable || r.settlement.status === "reverted") continue;
       const a = attributeSettlement(r.settlement.observed, c.payee?.id, r.settlementRef);
       if (!a.readable) continue;
       const claim = r.amount?.status === "ok" ? r.amount.value : r.amount?.status === "absent" ? closed : null;
@@ -717,12 +739,31 @@ export function executedAmount(r, closed, { strictAmount = false } = {}, payeeId
     ra = { status: "uninterpretable", why: `the receipt states decimals ${ra.decimals}, the closed mandate ${closedDecimals}` };
   const stated = ra.status === "ok" ? ra.value : null;
   const cited = !!r.settlementRef;
+  const mode = strictAmount ? "strict" : "default";
+  const observation = so => (so ? { observation: { grade: so.grade, scheme: so.scheme, ...(so.status ? { status: so.status } : {}), ...(so.reread ? { reread: so.reread } : {}), ...(so.checked_by ? { checked_by: so.checked_by } : {}) } } : {});
+  // The cited transaction reverted (agent-payment-chain#3): a party other than the processor signed that nothing moved.
+  // The processor's effect keeps the figure it signed for, and the settlement reader's not_executed statement
+  // (interop/ap2/compare.mjs, amepOf) contradicts it: the core reads two signed records that contradict each other as
+  // violated (I11), server. Here the comparisons say so too: the settlement moved nothing.
+  if (cited && r.settlement?.readable && r.settlement.status === "reverted") {
+    const bad = ra.status === "uninterpretable" ? "uninterpretable" : null;
+    const states = ra.status !== "absent" || Array.isArray(r.settlementRef?.allocation);
+    const readings = { receipt_vs_mandate: bad ?? cmp(stated, closed), receipt_vs_settlement: bad ?? (ra.status === "ok" ? "mismatch" : "not_established"), settlement_vs_mandate: "mismatch" };
+    const called = [...(ra.status !== "absent" ? ["receipt_vs_mandate"] : []), ...(states ? ["receipt_vs_settlement"] : []), "settlement_vs_mandate"];
+    const o = r.settlement.observed;
+    return { value: bad ? null : stated ?? closed, settlement: null, basis: "settlement", readings, called, grade: combineAmountGrade(readings, called),
+      gap: bad ? "interpretable_amount" : null, mode, settlement_status: "reverted",
+      ...(ra.status === "ok" ? { source: ra.source, figure: ra.figure, ...(ra.split ? { split: ra.split } : {}) } : {}), ...(bad ? { why: ra.why } : {}),
+      ...observation(r.settlement), observed: { status: "reverted", moved: "0", source: "chain_observed", tx: `${o.network}:${o.tx_hash}` } };
+  }
   let st = null, unreadable = null;
   if (cited) {
     const a = r.settlement?.readable ? attributeSettlement(r.settlement.observed, payeeId, r.settlementRef) : null;
     if (a?.readable) st = a;
-    else unreadable = a ?? { need: "settlement", why: r.settlement?.why ?? "no observation of the cited settlement is presented" };
-  }
+    else unreadable = a ?? { need: r.settlement?.grade === "status_unknown" ? "settlement_status" : "settlement", why: r.settlement?.why ?? "no observation of the cited settlement is presented" };
+  } else if (r.untiedReverted?.length)
+    // a reverted settlement nobody's receipt cites, and this receipt cites none: which payment reverted can't be told
+    unreadable = { need: "settlement_ref", why: `the bundle presents a reverted settlement (${r.untiedReverted.join(", ")}) that no receipt cites, and this receipt cites no settlement, so whether this payment is the one that reverted can't be told` };
   // edges decoded by the observation's signer count only by default: the strict reading wants the chain-rederivable
   // forms, logs carried or a re-read by the verifying side
   if (st && strictAmount && r.settlement.grade === "edges_decoder_trusted")
@@ -756,9 +797,27 @@ export function executedAmount(r, closed, { strictAmount = false } = {}, payeeId
   return { value, settlement: st, basis, readings, called, grade, gap, mode: strictAmount ? "strict" : "default",
     ...(ra.status === "ok" ? { source: ra.source, figure: ra.figure, ...(ra.split ? { split: ra.split } : {}) } : {}),
     ...(bad ? { why: ra.why } : {}), ...(unreadable ? { settlement_unreadable: unreadable.why } : {}),
-    ...(so ? { observation: { grade: so.grade, scheme: so.scheme, ...(so.reread ? { reread: so.reread } : {}), ...(so.checked_by ? { checked_by: so.checked_by } : {}) } } : {}),
+    ...observation(so),
     ...(r.share ? { settlement_share: { claimants: r.share.claimants, order: r.share.order, total: r.share.settlement_total, share: r.share.share, ...(r.share.ambiguous ? { ambiguous: true } : {}) } } : {}),
     ...(st ? { observed: { ...st.split, beneficiaries: st.beneficiaries, undeclared: st.undeclared, allocation: st.allocation, source: "chain_observed", tx: `${st.network}:${st.tx_hash}` } } : {}) };
+}
+
+/**
+ * An Error receipt that cites a settlement the settlement reader signed as confirmed: the mirror of a Success receipt
+ * over a reverted one. The processor signed that nothing executed; where the transaction's logs move value from the
+ * payer the receipt binds to the closed mandate's payee (or a fee recipient its allocation declares), a party other
+ * than the processor signed that it did. Returns null for any other receipt; { moved } (the attributed settlement, as
+ * attributeSettlement gives it) where the money moved; otherwise { need, why }: need payer_binding (no outflow from the
+ * bound payer, or no payer bound), payee_inflow (the payer's outflow reaches neither the payee nor a declared fee
+ * recipient), or what attributeSettlement names. Those contradict nothing yet, so the payment stays unresolved.
+ */
+export function errorSettlement(r, payeeId) {
+  if (r.claims?.status !== "Error" || !r.settlementRef || !r.settlement?.readable || r.settlement.status !== "confirmed") return null;
+  const a = attributeSettlement(r.settlement.observed, payeeId, r.settlementRef);
+  if (!a.readable) return { need: a.need, why: a.why };
+  if (BigInt(a.value.amount) === 0n)
+    return { need: "payee_inflow", why: "the payer's outflow in the cited transaction reaches neither the payee nor a fee recipient the receipt declares" };
+  return { moved: a };
 }
 
 /** The open mandate's constraints as AMEP claims, only where AMEP expresses them exactly. */
@@ -797,5 +856,5 @@ export function claimsFromOpen(oc, constraints) {
 /** The AMEP resource for one payment: payee, and the open checkout it was made under when payment.reference applies. */
 export const paymentResource = (payeeId, p) => `payee:${payeeId}${p.checkout ? `/checkout:${p.checkout.openHash}` : ""}`;
 
-export const ap2 = { id: "ap2", analyseBundle, claimsFromOpen, readSdJwt, readReceipt, referenceForm, readCheckout, readSettledAmount, readSettlement, attributeSettlement, executedAmount, combineAmountGrade,
+export const ap2 = { id: "ap2", analyseBundle, claimsFromOpen, readSdJwt, readReceipt, referenceForm, readCheckout, readSettledAmount, readSettlement, attributeSettlement, executedAmount, errorSettlement, combineAmountGrade,
   paymentResource, majorUnits, majorDecimal, amountValue, splitChain };

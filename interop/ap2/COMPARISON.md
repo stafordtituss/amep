@@ -79,3 +79,29 @@ The Base rows wrap babyblueviper1's five cases (settlement-amount/vectors.json):
 | `reuse-one-settlement-two-payments`: Two payments of 1.00 cite babyblueviper1's transaction, which moved 1.00 once; the receipts are 60 s apart | accept<br>accept | Success<br>Success | violated I2 (blame server) | settlement | match | match | match | 3 | established | violated I2 (blame server) |
 | `reuse-batched`: SYNTHETIC: two payments of 1.00 cite one transaction that paid the seller 2.00 | accept<br>accept | Success<br>Success | preserved - | settlement | match | match | match | 3 | established | preserved - |
 | `reuse-unordered`: Two payments of 1.00 cite the transaction that moved 1.00 once, and their receipts carry the same time | accept<br>accept | Success<br>Success | unresolved I7 (value m-1) | none | match | not_established | not_established | 3 | not_established (settlement_reused) | unresolved I7 (value m-1), settlement_reused |
+
+## Reverted settlements, expiry and missing mandates (agent-payment-chain#3)
+
+Reasons agent-payment-chain 0.27.0 gives that had no AMEP case (robertolocatelli81-dev/agent-payment-chain#3). A settlement observation may carry `status`: `confirmed` or `reverted`, read as the word of the party that signed it, not the processor's. The transactions are synthetic, in the shape of an ERC-20 settlement on Base. Column: `verdicts-lifecycle.json`; README.md gives the rule.
+
+| Scenario | AP2 artifact checks | Receipts | Settlement | AMEP afterwards | Nothing executed, signed by | amount_gap |
+|---|---|---|---|---|---|---|
+| `rv-success-reverted`: A Success receipt stating 1.00 USDC cites a transaction the settlement reader signed as reverted | pass | Success | reverted | violated I11 (blame server) | settlement-reader:chain-reader.example | - |
+| `rv-success-reverted-no-amount`: The same, the receipt stating no amount (AP2's schema today) | pass | Success | reverted | violated I11 (blame server) | settlement-reader:chain-reader.example | - |
+| `rv-error-reverted`: An Error receipt cites the transaction, and the settlement reader signed it reverted | pass | Error | reverted | preserved - | ap2-processor:processor.example, settlement-reader:chain-reader.example | - |
+| `rv-success-untied`: A Success receipt that cites no settlement, beside a reverted settlement no receipt cites | pass | Success | not_cited | unresolved I7 (value m-1) | - | settlement_ref |
+| `rv-error-untied`: An Error receipt that cites no settlement, beside a reverted settlement no receipt cites | pass | Error | not_cited | preserved - | ap2-processor:processor.example | - |
+| `rv-success-status-unknown`: A Success receipt cites a transaction whose observed status is pending, a status the profile doesn't read | pass | Success | unknown | unresolved I7 (value m-1) | - | settlement_status |
+| `rv-error-status-unknown`: An Error receipt cites a transaction whose observed status is pending | pass | Error | unknown | unresolved I7 (receipt i-1) | - | - |
+| `rv-error-cites-unpresented`: An Error receipt cites a transaction whose observation isn't presented | pass | Error | not_presented | unresolved I7 (receipt i-1) | - | - |
+| `rv-reverted-with-logs`: The observation says reverted, but carries a Transfer log | pass | Success | unknown | unresolved I7 (value m-1) | - | settlement |
+| `rv-success-confirmed`: Control: the observation says confirmed, and its logs pay the seller 1.00 | pass | Success | confirmed | preserved - | - | - |
+| `rv-success-no-payer-outflow`: A Success receipt cites a confirmed transaction with no outflow from the payer it binds | pass | Success | confirmed | unresolved I7 (value m-1) | - | payer_binding |
+| `rv-error-confirmed-paid`: An Error receipt cites a transaction the settlement reader signed as confirmed, whose logs pay the seller 1.00 | pass | Error | confirmed | violated I11 (blame server) | ap2-processor:processor.example | - |
+| `rv-error-confirmed-no-payer-outflow`: An Error receipt cites a confirmed transaction with no outflow from the payer it binds | pass | Error | confirmed | unresolved I7 (receipt i-1) | - | - |
+| `rv-error-confirmed-not-to-payee`: An Error receipt cites a confirmed transaction in which the payer pays someone other than the seller | pass | Error | confirmed | unresolved I7 (receipt i-1) | - | - |
+| `exp-closed-after-expiry`: The closed mandate is signed 10 minutes after the open mandate's exp, and processed | pass | Success | not_cited | violated I2 (blame agent) | - | - |
+| `exp-processed-after-expiry`: The closed mandate is signed inside the window; the processor's receipt is 5 minutes after exp | pass | Success | not_cited | violated I2 (blame agent) | - | - |
+| `nm-closed-only`: No open mandate: the chain carries only the closed mandate | fail: signature; vct mandate.payment.open.1; two hops: open, then closed; binds the open mandate (exactly one of sd_hash, issuer_jwt_hash) | Success | not_cited | unresolved I7 (root_mandate m-1) | - | - |
+| `nm-open-untrusted-key`: The open mandate is signed by a key other than the user's the verifier trusts | fail: signature | Success | not_cited | unresolved I7 (root_mandate m-1) | - | - |
+| `nm-receipt-only`: Nothing but a Success receipt: no open mandate and no closed mandate | fail: well-formed SD-JWT; one open mandate across the bundle; vct mandate.payment.open.1 | none (1 bound to no closed mandate) | - | unresolved I7 (invocation -) | - | - |

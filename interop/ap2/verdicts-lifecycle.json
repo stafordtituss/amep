@@ -1,0 +1,873 @@
+{
+ "format": "amep-ap2-verdicts-1",
+ "verifier": "AMEP ap2 profile (packages/conformance/src/profiles/ap2.mjs) with @stafordtituss/amep from this repository",
+ "note": "One entry per bundle. 'ap2_checks_failed' lists AP2 artifact checks that failed; 'payments' gives AMEP's result per payment, in order, evaluated in the order of their signed times with verifier state carried (spec 10.7), payments signed at the same second together (v0.3.54). Gaps name the missing record.",
+ "lifecycle_note": "From mapping AMEP to agent-payment-chain 0.27.0 (robertolocatelli81-dev/agent-payment-chain#3): a reverted settlement transaction, a payment after the open mandate's exp, and a bundle with no mandate. Each payment's 'settlement_status' says what the settlement its receipt cites shows: status confirmed, reverted, unstated (an observation with no status, read as before), unknown (presented but not readable, with 'why'), not_presented (cited, no observation) or not_cited; 'untied_reverted' lists reverted settlements no receipt cites; 'not_executed_by' lists who signed that nothing executed, the processor (an Error receipt) and the settlement reader (a reverted settlement), and 'confirmed_by_other_party' whether a party other than the processor did. For an Error receipt over a confirmed settlement, 'contradicted_by' names who signed that the money moved (the settlement reader, whose effect contradicts the processor's not_executed: violated I11, server), or 'settlement_need' what the movement lacks (payer_binding, payee_inflow), with 'why'. 'amount' is as in verdicts-amount.json. The verdict carries its gaps, since a bundle with nothing but a receipt has no payment to list.",
+ "families": {
+  "lifecycle": {
+   "fixture": "packages/conformance/test/fixtures/ap2/lifecycle-bundles.json",
+   "fixture_sha256": "cc97eb65e3799145f4eb807401bfb13f9076d3c1a011e94805e7e114ff089c9b",
+   "vectors": {
+    "rv-success-reverted": {
+     "ap2_checks_failed": [],
+     "mapping_problems": [],
+     "payments": [
+      {
+       "payment": 1,
+       "transaction_id": "txn-1",
+       "outcome": "violated",
+       "invariant": "I11",
+       "blame": "server",
+       "gaps": [],
+       "amount": {
+        "amount_basis": "settlement",
+        "mode": "default",
+        "profile": "amep-ap2-settlement/2",
+        "amount_grade": "violated",
+        "called_for": [
+         "receipt_vs_mandate",
+         "receipt_vs_settlement",
+         "settlement_vs_mandate"
+        ],
+        "receipt_vs_mandate": "match",
+        "receipt_vs_settlement": "mismatch",
+        "settlement_vs_mandate": "mismatch",
+        "amount_source": "processor_asserted",
+        "observation": {
+         "grade": "logs_carried",
+         "scheme": "jws-ES256/1",
+         "status": "reverted"
+        },
+        "settlement_status": "reverted",
+        "observed": {
+         "status": "reverted",
+         "moved": "0",
+         "source": "chain_observed",
+         "tx": "eip155:8453:0x93b548916df502f6c726eaeee975c6405c96686abbc9d3956afcdbe123f7f5c0"
+        }
+       },
+       "settlement_status": {
+        "status": "reverted",
+        "receipt": "Success",
+        "tx": "eip155:8453:0x93b548916df502f6c726eaeee975c6405c96686abbc9d3956afcdbe123f7f5c0",
+        "not_executed_by": [
+         "settlement-reader:chain-reader.example"
+        ],
+        "confirmed_by_other_party": true
+       }
+      }
+     ],
+     "verdict": {
+      "outcome": "violated",
+      "invariant": "I11",
+      "gaps": []
+     }
+    },
+    "rv-success-reverted-no-amount": {
+     "ap2_checks_failed": [],
+     "mapping_problems": [],
+     "payments": [
+      {
+       "payment": 1,
+       "transaction_id": "txn-1",
+       "outcome": "violated",
+       "invariant": "I11",
+       "blame": "server",
+       "gaps": [],
+       "amount": {
+        "amount_basis": "settlement",
+        "mode": "default",
+        "profile": "amep-ap2-settlement/2",
+        "amount_grade": "violated",
+        "called_for": [
+         "settlement_vs_mandate"
+        ],
+        "receipt_vs_mandate": "not_established",
+        "receipt_vs_settlement": "not_established",
+        "settlement_vs_mandate": "mismatch",
+        "observation": {
+         "grade": "logs_carried",
+         "scheme": "jws-ES256/1",
+         "status": "reverted"
+        },
+        "settlement_status": "reverted",
+        "observed": {
+         "status": "reverted",
+         "moved": "0",
+         "source": "chain_observed",
+         "tx": "eip155:8453:0x93b548916df502f6c726eaeee975c6405c96686abbc9d3956afcdbe123f7f5c0"
+        }
+       },
+       "settlement_status": {
+        "status": "reverted",
+        "receipt": "Success",
+        "tx": "eip155:8453:0x93b548916df502f6c726eaeee975c6405c96686abbc9d3956afcdbe123f7f5c0",
+        "not_executed_by": [
+         "settlement-reader:chain-reader.example"
+        ],
+        "confirmed_by_other_party": true
+       }
+      }
+     ],
+     "verdict": {
+      "outcome": "violated",
+      "invariant": "I11",
+      "gaps": []
+     }
+    },
+    "rv-error-reverted": {
+     "ap2_checks_failed": [],
+     "mapping_problems": [],
+     "payments": [
+      {
+       "payment": 1,
+       "transaction_id": "txn-1",
+       "outcome": "preserved",
+       "invariant": "-",
+       "blame": null,
+       "gaps": [],
+       "amount": {
+        "amount_basis": null,
+        "mode": "default",
+        "profile": "amep-ap2-settlement/2"
+       },
+       "settlement_status": {
+        "status": "reverted",
+        "receipt": "Error",
+        "tx": "eip155:8453:0x93b548916df502f6c726eaeee975c6405c96686abbc9d3956afcdbe123f7f5c0",
+        "not_executed_by": [
+         "ap2-processor:processor.example",
+         "settlement-reader:chain-reader.example"
+        ],
+        "confirmed_by_other_party": true
+       }
+      }
+     ],
+     "verdict": {
+      "outcome": "preserved",
+      "invariant": "-",
+      "gaps": []
+     }
+    },
+    "rv-success-untied": {
+     "ap2_checks_failed": [],
+     "mapping_problems": [],
+     "payments": [
+      {
+       "payment": 1,
+       "transaction_id": "txn-1",
+       "outcome": "unresolved",
+       "invariant": "I7",
+       "blame": null,
+       "gaps": [
+        {
+         "need": "value",
+         "ref": "m-1"
+        }
+       ],
+       "amount": {
+        "amount_basis": "none",
+        "mode": "default",
+        "profile": "amep-ap2-settlement/2",
+        "amount_grade": "not_established",
+        "called_for": [],
+        "receipt_vs_mandate": "not_established",
+        "receipt_vs_settlement": "not_established",
+        "settlement_vs_mandate": "not_established",
+        "amount_gap": "settlement_ref",
+        "settlement_unreadable": "the bundle presents a reverted settlement (eip155:8453:0x93b548916df502f6c726eaeee975c6405c96686abbc9d3956afcdbe123f7f5c0) that no receipt cites, and this receipt cites no settlement, so whether this payment is the one that reverted can't be told"
+       },
+       "settlement_status": {
+        "status": "not_cited",
+        "receipt": "Success",
+        "untied_reverted": [
+         "eip155:8453:0x93b548916df502f6c726eaeee975c6405c96686abbc9d3956afcdbe123f7f5c0"
+        ],
+        "not_executed_by": [],
+        "confirmed_by_other_party": false
+       }
+      }
+     ],
+     "verdict": {
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "gaps": [
+       {
+        "need": "value",
+        "ref": "m-1"
+       }
+      ]
+     }
+    },
+    "rv-error-untied": {
+     "ap2_checks_failed": [],
+     "mapping_problems": [],
+     "payments": [
+      {
+       "payment": 1,
+       "transaction_id": "txn-1",
+       "outcome": "preserved",
+       "invariant": "-",
+       "blame": null,
+       "gaps": [],
+       "amount": {
+        "amount_basis": null,
+        "mode": "default",
+        "profile": "amep-ap2-settlement/2"
+       },
+       "settlement_status": {
+        "status": "not_cited",
+        "receipt": "Error",
+        "untied_reverted": [
+         "eip155:8453:0x93b548916df502f6c726eaeee975c6405c96686abbc9d3956afcdbe123f7f5c0"
+        ],
+        "not_executed_by": [
+         "ap2-processor:processor.example"
+        ],
+        "confirmed_by_other_party": false
+       }
+      }
+     ],
+     "verdict": {
+      "outcome": "preserved",
+      "invariant": "-",
+      "gaps": []
+     }
+    },
+    "rv-success-status-unknown": {
+     "ap2_checks_failed": [],
+     "mapping_problems": [],
+     "payments": [
+      {
+       "payment": 1,
+       "transaction_id": "txn-1",
+       "outcome": "unresolved",
+       "invariant": "I7",
+       "blame": null,
+       "gaps": [
+        {
+         "need": "value",
+         "ref": "m-1"
+        }
+       ],
+       "amount": {
+        "amount_basis": "none",
+        "mode": "default",
+        "profile": "amep-ap2-settlement/2",
+        "amount_grade": "not_established",
+        "called_for": [
+         "receipt_vs_mandate",
+         "receipt_vs_settlement",
+         "settlement_vs_mandate"
+        ],
+        "receipt_vs_mandate": "match",
+        "receipt_vs_settlement": "not_established",
+        "settlement_vs_mandate": "not_established",
+        "amount_gap": "settlement_status",
+        "amount_source": "processor_asserted",
+        "observation": {
+         "grade": "status_unknown",
+         "scheme": "jws-ES256/1",
+         "status": "unknown"
+        },
+        "settlement_unreadable": "the transaction status \"pending\" is not one this profile reads (confirmed, reverted)"
+       },
+       "settlement_status": {
+        "status": "unknown",
+        "receipt": "Success",
+        "tx": "eip155:8453:0xc4541a2a98b86e4a8f9a00614b5fa72ac64e9f369fd2d6dee682b2dbb8578cec",
+        "why": "the transaction status \"pending\" is not one this profile reads (confirmed, reverted)",
+        "not_executed_by": [],
+        "confirmed_by_other_party": false
+       }
+      }
+     ],
+     "verdict": {
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "gaps": [
+       {
+        "need": "value",
+        "ref": "m-1"
+       }
+      ]
+     }
+    },
+    "rv-error-status-unknown": {
+     "ap2_checks_failed": [],
+     "mapping_problems": [],
+     "payments": [
+      {
+       "payment": 1,
+       "transaction_id": "txn-1",
+       "outcome": "unresolved",
+       "invariant": "I7",
+       "blame": null,
+       "gaps": [
+        {
+         "need": "receipt",
+         "ref": "i-1"
+        }
+       ],
+       "amount": {
+        "amount_basis": null,
+        "mode": "default",
+        "profile": "amep-ap2-settlement/2"
+       },
+       "settlement_status": {
+        "status": "unknown",
+        "receipt": "Error",
+        "tx": "eip155:8453:0xc4541a2a98b86e4a8f9a00614b5fa72ac64e9f369fd2d6dee682b2dbb8578cec",
+        "why": "the transaction status \"pending\" is not one this profile reads (confirmed, reverted)",
+        "not_executed_by": [],
+        "confirmed_by_other_party": false
+       }
+      }
+     ],
+     "verdict": {
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "gaps": [
+       {
+        "need": "receipt",
+        "ref": "i-1"
+       }
+      ]
+     }
+    },
+    "rv-error-cites-unpresented": {
+     "ap2_checks_failed": [],
+     "mapping_problems": [],
+     "payments": [
+      {
+       "payment": 1,
+       "transaction_id": "txn-1",
+       "outcome": "unresolved",
+       "invariant": "I7",
+       "blame": null,
+       "gaps": [
+        {
+         "need": "receipt",
+         "ref": "i-1"
+        }
+       ],
+       "amount": {
+        "amount_basis": null,
+        "mode": "default",
+        "profile": "amep-ap2-settlement/2"
+       },
+       "settlement_status": {
+        "status": "not_presented",
+        "receipt": "Error",
+        "tx": "eip155:8453:0x93b548916df502f6c726eaeee975c6405c96686abbc9d3956afcdbe123f7f5c0",
+        "not_executed_by": [],
+        "confirmed_by_other_party": false
+       }
+      }
+     ],
+     "verdict": {
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "gaps": [
+       {
+        "need": "receipt",
+        "ref": "i-1"
+       }
+      ]
+     }
+    },
+    "rv-reverted-with-logs": {
+     "ap2_checks_failed": [],
+     "mapping_problems": [],
+     "payments": [
+      {
+       "payment": 1,
+       "transaction_id": "txn-1",
+       "outcome": "unresolved",
+       "invariant": "I7",
+       "blame": null,
+       "gaps": [
+        {
+         "need": "value",
+         "ref": "m-1"
+        }
+       ],
+       "amount": {
+        "amount_basis": "none",
+        "mode": "default",
+        "profile": "amep-ap2-settlement/2",
+        "amount_grade": "not_established",
+        "called_for": [
+         "receipt_vs_mandate",
+         "receipt_vs_settlement",
+         "settlement_vs_mandate"
+        ],
+        "receipt_vs_mandate": "match",
+        "receipt_vs_settlement": "not_established",
+        "settlement_vs_mandate": "not_established",
+        "amount_gap": "settlement",
+        "amount_source": "processor_asserted",
+        "observation": {
+         "grade": "malformed",
+         "scheme": "jws-ES256/1",
+         "status": "unknown"
+        },
+        "settlement_unreadable": "a reverted transaction moves nothing and emits no logs: its observation carries logs: [] and no edges"
+       },
+       "settlement_status": {
+        "status": "unknown",
+        "receipt": "Success",
+        "tx": "eip155:8453:0x517e84eb5bb499520a3f28916cce63394bc72365da16b204552620a5fd265d25",
+        "why": "a reverted transaction moves nothing and emits no logs: its observation carries logs: [] and no edges",
+        "not_executed_by": [],
+        "confirmed_by_other_party": false
+       }
+      }
+     ],
+     "verdict": {
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "gaps": [
+       {
+        "need": "value",
+        "ref": "m-1"
+       }
+      ]
+     }
+    },
+    "rv-success-confirmed": {
+     "ap2_checks_failed": [],
+     "mapping_problems": [],
+     "payments": [
+      {
+       "payment": 1,
+       "transaction_id": "txn-1",
+       "outcome": "preserved",
+       "invariant": "-",
+       "blame": null,
+       "gaps": [],
+       "amount": {
+        "amount_basis": "settlement",
+        "mode": "default",
+        "profile": "amep-ap2-settlement/2",
+        "amount_grade": "established",
+        "called_for": [
+         "receipt_vs_mandate",
+         "receipt_vs_settlement",
+         "settlement_vs_mandate"
+        ],
+        "receipt_vs_mandate": "match",
+        "receipt_vs_settlement": "match",
+        "settlement_vs_mandate": "match",
+        "amount_source": "processor_asserted",
+        "observation": {
+         "grade": "logs_carried",
+         "scheme": "jws-ES256/1",
+         "status": "confirmed"
+        },
+        "observed": {
+         "gross": "1000000",
+         "fee": "0",
+         "net": "1000000",
+         "outflow": "1000000",
+         "beneficiaries": [
+          {
+           "to": "eip155:8453:0x2222222222222222222222222222222222222222",
+           "role": "payee",
+           "amount": "1000000"
+          }
+         ],
+         "undeclared": [],
+         "allocation": "not_declared",
+         "source": "chain_observed",
+         "tx": "eip155:8453:0xb9178a137260650c1d90937d3adb91cdcdf187978c4726ab40659f348f9a2d90"
+        }
+       },
+       "settlement_status": {
+        "status": "confirmed",
+        "receipt": "Success",
+        "tx": "eip155:8453:0xb9178a137260650c1d90937d3adb91cdcdf187978c4726ab40659f348f9a2d90",
+        "not_executed_by": [],
+        "confirmed_by_other_party": false
+       }
+      }
+     ],
+     "verdict": {
+      "outcome": "preserved",
+      "invariant": "-",
+      "gaps": []
+     }
+    },
+    "rv-success-no-payer-outflow": {
+     "ap2_checks_failed": [],
+     "mapping_problems": [],
+     "payments": [
+      {
+       "payment": 1,
+       "transaction_id": "txn-1",
+       "outcome": "unresolved",
+       "invariant": "I7",
+       "blame": null,
+       "gaps": [
+        {
+         "need": "value",
+         "ref": "m-1"
+        }
+       ],
+       "amount": {
+        "amount_basis": "none",
+        "mode": "default",
+        "profile": "amep-ap2-settlement/2",
+        "amount_grade": "not_established",
+        "called_for": [
+         "receipt_vs_mandate",
+         "receipt_vs_settlement",
+         "settlement_vs_mandate"
+        ],
+        "receipt_vs_mandate": "match",
+        "receipt_vs_settlement": "not_established",
+        "settlement_vs_mandate": "not_established",
+        "amount_gap": "payer_binding",
+        "amount_source": "processor_asserted",
+        "observation": {
+         "grade": "logs_carried",
+         "scheme": "jws-ES256/1",
+         "status": "confirmed"
+        },
+        "settlement_unreadable": "no outflow from the bound payer in the cited transaction"
+       },
+       "settlement_status": {
+        "status": "confirmed",
+        "receipt": "Success",
+        "tx": "eip155:8453:0x615992d3845e8e2b15b52372bc25884edab2ac79f4cccce297774fd4b8c554e7",
+        "not_executed_by": [],
+        "confirmed_by_other_party": false
+       }
+      }
+     ],
+     "verdict": {
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "gaps": [
+       {
+        "need": "value",
+        "ref": "m-1"
+       }
+      ]
+     }
+    },
+    "exp-closed-after-expiry": {
+     "ap2_checks_failed": [],
+     "mapping_problems": [],
+     "payments": [
+      {
+       "payment": 1,
+       "transaction_id": "txn-1",
+       "outcome": "violated",
+       "invariant": "I2",
+       "blame": "agent",
+       "gaps": [],
+       "amount": {
+        "amount_basis": "closed_mandate",
+        "mode": "default",
+        "profile": "amep-ap2-settlement/2",
+        "amount_grade": "not_established",
+        "called_for": [],
+        "receipt_vs_mandate": "not_established",
+        "receipt_vs_settlement": "not_established",
+        "settlement_vs_mandate": "not_established"
+       },
+       "settlement_status": {
+        "status": "not_cited",
+        "receipt": "Success",
+        "not_executed_by": [],
+        "confirmed_by_other_party": false
+       }
+      }
+     ],
+     "verdict": {
+      "outcome": "violated",
+      "invariant": "I2",
+      "gaps": []
+     }
+    },
+    "exp-processed-after-expiry": {
+     "ap2_checks_failed": [],
+     "mapping_problems": [],
+     "payments": [
+      {
+       "payment": 1,
+       "transaction_id": "txn-1",
+       "outcome": "violated",
+       "invariant": "I2",
+       "blame": "agent",
+       "gaps": [],
+       "amount": {
+        "amount_basis": "closed_mandate",
+        "mode": "default",
+        "profile": "amep-ap2-settlement/2",
+        "amount_grade": "not_established",
+        "called_for": [],
+        "receipt_vs_mandate": "not_established",
+        "receipt_vs_settlement": "not_established",
+        "settlement_vs_mandate": "not_established"
+       },
+       "settlement_status": {
+        "status": "not_cited",
+        "receipt": "Success",
+        "not_executed_by": [],
+        "confirmed_by_other_party": false
+       }
+      }
+     ],
+     "verdict": {
+      "outcome": "violated",
+      "invariant": "I2",
+      "gaps": []
+     }
+    },
+    "nm-closed-only": {
+     "ap2_checks_failed": [
+      "signature",
+      "vct mandate.payment.open.1",
+      "signature",
+      "two hops: open, then closed",
+      "binds the open mandate (exactly one of sd_hash, issuer_jwt_hash)"
+     ],
+     "mapping_problems": [
+      "the open mandate has no exp; AMEP needs an expiry"
+     ],
+     "payments": [
+      {
+       "payment": 1,
+       "transaction_id": "txn-1",
+       "outcome": "unresolved",
+       "invariant": "I7",
+       "blame": null,
+       "gaps": [
+        {
+         "need": "root_mandate",
+         "ref": "m-1"
+        }
+       ],
+       "amount": {
+        "amount_basis": "closed_mandate",
+        "mode": "default",
+        "profile": "amep-ap2-settlement/2",
+        "amount_grade": "not_established",
+        "called_for": [],
+        "receipt_vs_mandate": "not_established",
+        "receipt_vs_settlement": "not_established",
+        "settlement_vs_mandate": "not_established"
+       },
+       "settlement_status": {
+        "status": "not_cited",
+        "receipt": "Success",
+        "not_executed_by": [],
+        "confirmed_by_other_party": false
+       }
+      }
+     ],
+     "verdict": {
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "gaps": [
+       {
+        "need": "root_mandate",
+        "ref": "m-1"
+       }
+      ]
+     }
+    },
+    "nm-open-untrusted-key": {
+     "ap2_checks_failed": [
+      "signature"
+     ],
+     "mapping_problems": [],
+     "payments": [
+      {
+       "payment": 1,
+       "transaction_id": "txn-1",
+       "outcome": "unresolved",
+       "invariant": "I7",
+       "blame": null,
+       "gaps": [
+        {
+         "need": "root_mandate",
+         "ref": "m-1"
+        }
+       ],
+       "amount": {
+        "amount_basis": "closed_mandate",
+        "mode": "default",
+        "profile": "amep-ap2-settlement/2",
+        "amount_grade": "not_established",
+        "called_for": [],
+        "receipt_vs_mandate": "not_established",
+        "receipt_vs_settlement": "not_established",
+        "settlement_vs_mandate": "not_established"
+       },
+       "settlement_status": {
+        "status": "not_cited",
+        "receipt": "Success",
+        "not_executed_by": [],
+        "confirmed_by_other_party": false
+       }
+      }
+     ],
+     "verdict": {
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "gaps": [
+       {
+        "need": "root_mandate",
+        "ref": "m-1"
+       }
+      ]
+     }
+    },
+    "nm-receipt-only": {
+     "ap2_checks_failed": [
+      "well-formed SD-JWT",
+      "one open mandate across the bundle",
+      "vct mandate.payment.open.1"
+     ],
+     "mapping_problems": [
+      "the open mandate has no exp; AMEP needs an expiry"
+     ],
+     "payments": [],
+     "verdict": {
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "gaps": [
+       {
+        "need": "invocation",
+        "ref": "-"
+       }
+      ]
+     }
+    },
+    "rv-error-confirmed-paid": {
+     "ap2_checks_failed": [],
+     "mapping_problems": [],
+     "payments": [
+      {
+       "payment": 1,
+       "transaction_id": "txn-1",
+       "outcome": "violated",
+       "invariant": "I11",
+       "blame": "server",
+       "gaps": [],
+       "amount": {
+        "amount_basis": null,
+        "mode": "default",
+        "profile": "amep-ap2-settlement/2"
+       },
+       "settlement_status": {
+        "status": "confirmed",
+        "receipt": "Error",
+        "tx": "eip155:8453:0xb9178a137260650c1d90937d3adb91cdcdf187978c4726ab40659f348f9a2d90",
+        "not_executed_by": [
+         "ap2-processor:processor.example"
+        ],
+        "confirmed_by_other_party": false,
+        "contradicted_by": "settlement-reader:chain-reader.example"
+       }
+      }
+     ],
+     "verdict": {
+      "outcome": "violated",
+      "invariant": "I11",
+      "gaps": []
+     }
+    },
+    "rv-error-confirmed-no-payer-outflow": {
+     "ap2_checks_failed": [],
+     "mapping_problems": [],
+     "payments": [
+      {
+       "payment": 1,
+       "transaction_id": "txn-1",
+       "outcome": "unresolved",
+       "invariant": "I7",
+       "blame": null,
+       "gaps": [
+        {
+         "need": "receipt",
+         "ref": "i-1"
+        }
+       ],
+       "amount": {
+        "amount_basis": null,
+        "mode": "default",
+        "profile": "amep-ap2-settlement/2"
+       },
+       "settlement_status": {
+        "status": "confirmed",
+        "receipt": "Error",
+        "tx": "eip155:8453:0x615992d3845e8e2b15b52372bc25884edab2ac79f4cccce297774fd4b8c554e7",
+        "not_executed_by": [],
+        "confirmed_by_other_party": false,
+        "settlement_need": "payer_binding",
+        "why": "no outflow from the bound payer in the cited transaction"
+       }
+      }
+     ],
+     "verdict": {
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "gaps": [
+       {
+        "need": "receipt",
+        "ref": "i-1"
+       }
+      ]
+     }
+    },
+    "rv-error-confirmed-not-to-payee": {
+     "ap2_checks_failed": [],
+     "mapping_problems": [],
+     "payments": [
+      {
+       "payment": 1,
+       "transaction_id": "txn-1",
+       "outcome": "unresolved",
+       "invariant": "I7",
+       "blame": null,
+       "gaps": [
+        {
+         "need": "receipt",
+         "ref": "i-1"
+        }
+       ],
+       "amount": {
+        "amount_basis": null,
+        "mode": "default",
+        "profile": "amep-ap2-settlement/2"
+       },
+       "settlement_status": {
+        "status": "confirmed",
+        "receipt": "Error",
+        "tx": "eip155:8453:0x8b42271f5811255cf6fc9455d8c79139159ab476168a4685bd47ef574a65a5a9",
+        "not_executed_by": [],
+        "confirmed_by_other_party": false,
+        "settlement_need": "payee_inflow",
+        "why": "the payer's outflow in the cited transaction reaches neither the payee nor a fee recipient the receipt declares"
+       }
+      }
+     ],
+     "verdict": {
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "gaps": [
+       {
+        "need": "receipt",
+        "ref": "i-1"
+       }
+      ]
+     }
+    }
+   }
+  }
+ }
+}
