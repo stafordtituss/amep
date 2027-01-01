@@ -397,6 +397,10 @@ schemas["plan"] = obj("plan", "A plan of one grant's effects for compensating au
     "t": {"description": "When the plan was made; required with compensate (spec 5.12.16, v0.3.63).", "$ref": C + "time"},
     "compensate": {"description": "Compensations approved in advance: member effect id to the digest of the state the compensation leaves (spec 5.12.16, v0.3.63).",
                    "type": "object", "minProperties": 1, "additionalProperties": {"type": "string", "pattern": "^[a-z0-9-]{1,32}:[0-9a-f]{32,128}$"}},
+    "joint": {"description": "Groups of members put back together, each with the states in between the plan disallows, each the members put back in it; without disallow, every one (spec 5.12.16, v0.3.63).",
+              "type": "array", "minItems": 1, "maxItems": 64, "items": {"type": "object", "required": ["id", "members"], "properties": {
+                  "id": ref("ref"), "members": {"type": "array", "minItems": 2, "maxItems": 256, "uniqueItems": True, "items": ref("ref")},
+                  "disallow": {"type": "array", "minItems": 1, "maxItems": 256, "items": {"type": "array", "minItems": 1, "uniqueItems": True, "items": ref("ref")}}}}},
     "proof": ref("proof")}, "plan")
 schemas["plan"]["dependentRequired"] = {"compensate": ["t"]}
 schemas["competence"] = obj("competence", "A reviewer's check that an actor, in one configuration, is fit to undo under a grant whose restore requires competence (spec 5.12.16, v0.3.63). Signed by role reviewer.",
@@ -412,6 +416,13 @@ schemas["competence_confirmation"] = obj("competence_confirmation", "A named par
     "confirms": {"description": "The id of the competence record confirmed.", "$ref": C + "ref"},
     "t": {"description": "When it was confirmed; it counts only for a call after it.", "$ref": C + "time"},
     "proof": ref("proof")}, "competence_confirmation")
+schemas["transition"] = obj("transition", "A record of the path a plan's joint group took back: its states in the order the signer saw them, each the members put back (spec 5.12.16, v0.3.63). Signed by role observer.",
+    ["id", "plan", "group", "t", "states"], {"id": ref("ref"),
+    "plan": {"description": "The plan's id.", "$ref": C + "ref"},
+    "group": {"description": "The joint group's id within the plan.", "$ref": C + "ref"},
+    "t": {"description": "When the record was made.", "$ref": C + "time"},
+    "states": {"type": "array", "minItems": 1, "maxItems": 1024, "items": {"type": "array", "uniqueItems": True, "items": ref("ref")}},
+    "source": ref("source"), "proof": ref("proof")}, "transition")
 schemas["restore_review"] = obj("restore_review", "A named review owner's signed review of an undo, under a grant whose restore names the owner (spec 5.12.16, v0.3.63). Signed by role reviewer.",
     ["id", "invocation", "t"], {"id": ref("ref"),
     "invocation": {"description": "The call that undid.", "$ref": C + "ref"},
@@ -479,7 +490,7 @@ schemas["packet"] = obj("packet", "A packet of AMEP objects submitted for evalua
     "approvals": arr("approval"), "revocations": arr("revocation"), "statuses": arr("status"), "findings": arr("finding"),
     "decisions": arr("decision"), "call_statements": arr("call_statement"), "forwardings": arr("forwarding"), "checkpoints": arr("checkpoint"), "inclusions": arr("inclusion"),
     "timestamps": arr("timestamp"), "beacons": arr("beacon"), "witnessings": arr("witnessing"), "bindings": arr("binding"),
-    "closures": arr("closure"), "states": arr("state"), "segments": arr("segment"), "issuance_policies": arr("issuance_policy"), "reviews": arr("review"), "plans": arr("plan"), "competences": arr("competence"), "restore_reviews": arr("restore_review"), "competence_confirmations": arr("competence_confirmation"), "attenuations": arr("attenuation"), "pinned_adapters": {"type": "object", "additionalProperties": {"type": "string"}}})
+    "closures": arr("closure"), "states": arr("state"), "segments": arr("segment"), "issuance_policies": arr("issuance_policy"), "reviews": arr("review"), "plans": arr("plan"), "competences": arr("competence"), "restore_reviews": arr("restore_review"), "competence_confirmations": arr("competence_confirmation"), "transitions": arr("transition"), "attenuations": arr("attenuation"), "pinned_adapters": {"type": "object", "additionalProperties": {"type": "string"}}})
 schemas["keyset"] = {
     "$schema": "https://json-schema.org/draft/2020-12/schema", "$id": BASE + "keyset.json", "title": "keyset",
     "description": "Key set served at /.well-known/amep-keys.json (spec 12.4, 12.5).", "type": "object",

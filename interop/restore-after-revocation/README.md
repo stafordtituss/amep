@@ -80,3 +80,23 @@ A multi-change undo's result also carries `recovery` (Muntaser Syed): with no re
 **A check's result.** Francesco Marinoni Moretto's follow-up: a check passes on Monday, a new check of the same configuration fails on Tuesday, and the undo comes on Wednesday. A `competence` record now carries `result: pass | fail`, and the latest check of the acting configuration governs. So that undo is refused (`competence_failed`), with no grant suspension needed. A later pass restores it, and a fail of another configuration says nothing about the one that acted.
 
 **What it takes after a fail.** From Francesco Marinoni Moretto's verification-lease draft, where a passing check is what renews the lease: the grant can say in advance what it takes after a fail, with `restore.competence.after_fail`. `passes: 2` needs two passes in a row, both after the fail, and a pass from before the fail doesn't count toward them. `confirmed_by` needs a named party to confirm the pass, and a confirmation from anyone else doesn't count. Without `after_fail`, one pass after the fail is enough.
+
+**Putting back together.** Venkata Ramanaiah Chintha asked on the list whether a plan can say that two routers go back together, like the two ends of a link, even when separate calls undo them, and Muntaser Syed sketched the reading. A plan can now name a `joint` group, the members that go back together and the states in between it disallows, so a link from (B,B) to (A,A) with (A,B) and (B,A) ruled out. The group gets its own result, beside each reversal's, and the reversals keep theirs. The 13 cases are in `expected.json` (`"round": "joint"`), written before either verifier changed, with every result of each packet pinned; today (073637be) every reversal in them reads `preserved` and nothing judges the group.
+
+| Case | Group result |
+|---|---|
+| one call puts back both ends, and the receiver's record shows no state in between | preserved |
+| separate calls, and an independent trace shows both go back together | preserved |
+| the plan allows one end back first, and separate calls put it back first | preserved |
+| separate calls, and only receipts the two routers' clocks can't order | unresolved/I6/transition_record |
+| only a trace from the agent's own side | unresolved/I6/independent_observer |
+| separate calls, and an independent trace shows one end back alone | violated/I6, agent |
+| separate calls, and the receipts show one end back before the other was asked for | violated/I6, agent |
+| one call asks for both, and the receiver puts one back before the other | violated/I6, server |
+| one call, and only one end's receipt | unresolved/I6/reversal (group_incomplete) |
+| a party `restore.by` names puts back one end on its own authority, the other router unavailable | unresolved/I6/reversal (group_incomplete) |
+| the same, with an independent trace showing the first end back alone | violated/I6, agent |
+| a joint group naming an effect outside its plan | (the reversal) unresolved/I7/well_formed_evidence |
+| a transition record naming an effect outside its group | unresolved/I7/well_formed_evidence |
+
+The last two rows of Muntaser's qualification are the point: the end put back on its own authority stays `preserved` while the group is incomplete, and once a trace proves the disallowed state, the missing receipt for the other end doesn't soften it. A call that names both ends isn't evidence of the path by itself, because the receiver can still put them back one at a time, which is what the `server` row shows.

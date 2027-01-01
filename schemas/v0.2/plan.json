@@ -62,6 +62,46 @@
     "pattern": "^[a-z0-9-]{1,32}:[0-9a-f]{32,128}$"
    }
   },
+  "joint": {
+   "description": "Groups of members put back together, each with the states in between the plan disallows, each the members put back in it; without disallow, every one (spec 5.12.16, v0.3.63).",
+   "type": "array",
+   "minItems": 1,
+   "maxItems": 64,
+   "items": {
+    "type": "object",
+    "required": [
+     "id",
+     "members"
+    ],
+    "properties": {
+     "id": {
+      "$ref": "common.json#/$defs/ref"
+     },
+     "members": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 256,
+      "uniqueItems": true,
+      "items": {
+       "$ref": "common.json#/$defs/ref"
+      }
+     },
+     "disallow": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 256,
+      "items": {
+       "type": "array",
+       "minItems": 1,
+       "uniqueItems": true,
+       "items": {
+        "$ref": "common.json#/$defs/ref"
+       }
+      }
+     }
+    }
+   }
+  },
   "proof": {
    "$ref": "common.json#/$defs/proof"
   }

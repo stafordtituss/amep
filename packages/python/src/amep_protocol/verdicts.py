@@ -42,6 +42,8 @@ def _result(r) -> dict:
         out["review_required"] = True
     if r.recovery:   # spec 5.12.16 (v0.3.63)
         out["recovery"] = {k: list(v) for k, v in r.recovery.items()}
+    if r.joint:   # spec 5.12.16 (v0.3.63): a plan's joint group, judged as one
+        out["joint"] = {k: list(v) if isinstance(v, list) else v for k, v in r.joint.items()}
     return out
 
 

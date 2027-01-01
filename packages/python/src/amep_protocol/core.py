@@ -62,6 +62,7 @@ SIGNER_ROLES = {
     "attenuation": {"issuer"},                                                        # spec 5.12.13 (v0.3.53)
     "competence": {"reviewer"}, "restore_review": {"reviewer"},                       # spec 5.12.16 (v0.3.63)
     "competence_confirmation": {"reviewer"},                                          # spec 5.12.16 (v0.3.63)
+    "transition": {"observer"},                                                       # spec 5.12.16 (v0.3.63): a joint group's path
     # spec 5.8.4 (v0.3.13): the actor's own signature over its invocation, from a key with the agent role
     "invocation.actor": {"agent"},
 }
@@ -849,6 +850,41 @@ def reverses_members(v):
     return None
 
 
+MAX_JOINT = 64   # spec 5.12.16 (v0.3.63): the most joint groups one plan may name
+
+
+def joint_problem(j, members) -> str | None:
+    """spec 5.12.16 (v0.3.63), joint restoration (Venkata Ramanaiah Chintha's question, Muntaser Syed's reading): a plan's
+    groups of members put back together, each {id, members, disallow?}. A state in between is the members put back in it,
+    some but not all; disallow lists those the plan disallows (absent: every one)."""
+    if not (isinstance(j, list) and 0 < len(j) <= MAX_JOINT and all(isinstance(x, dict) for x in j)):
+        return "a plan's joint must be a non-empty list of groups"
+    ids = [x.get("id") for x in j]
+    if not all(isinstance(i, str) and i for i in ids) or len(set(ids)) != len(ids):
+        return "each joint group of a plan must have an id of its own"
+    for x in j:
+        m = x.get("members")
+        if not (isinstance(m, list) and 2 <= len(m) <= MAX_REVERSES and all(isinstance(e, str) and e in members for e in m) and len(set(m)) == len(m)):
+            return "a joint group's members must be at least two distinct members of its plan"
+        d = x.get("disallow")
+        if "disallow" in x and not (isinstance(d, list) and 0 < len(d) <= MAX_REVERSES and all(
+                isinstance(st, list) and 0 < len(st) < len(m) and all(isinstance(e, str) and e in m for e in st) and len(set(st)) == len(st) for st in d)):
+            return "a joint group's disallow must list states in between, each some but not all of its members"
+    return None
+
+
+def transition_problem(t, members) -> str | None:
+    """spec 5.12.16 (v0.3.63): a transition record of a joint group: the group's states in the order its signer saw them,
+    each the members put back."""
+    st = t.get("states")
+    if not (isinstance(t.get("id"), str) and t["id"] and _time_ok(t.get("t"))):
+        return "a transition record must have an id and a t"
+    if not (isinstance(st, list) and 0 < len(st) <= 1024 and all(
+            isinstance(x, list) and all(isinstance(e, str) and e in members for e in x) and len(set(x)) == len(x) for x in st)):
+        return "a transition record's states must each list distinct members of its group"
+    return None
+
+
 def restore_window_ok(v) -> bool:
     return isinstance(v, (int, float)) and not isinstance(v, bool) and 0 < v <= MAX_RESTORE_WINDOW
 
@@ -868,6 +904,8 @@ def plan_problem(g, grants) -> str | None:
         return f"a plan's window must be more than 0 and at most {MAX_RESTORE_WINDOW} seconds"
     if "separable" in g and not isinstance(g["separable"], bool):   # v0.3.63 [LN-30]
         return "a plan's separable must be true or false"
+    if "joint" in g and joint_problem(g["joint"], ms_) is not None:   # v0.3.63: joint restoration
+        return joint_problem(g["joint"], ms_)
     # v0.3.63 [LN-20]: a compensation approved in advance: {effect id: the digest of the state it leaves}, with the plan's time
     if "t" in g and not _time_ok(g["t"]):
         return "a plan's t must be a time"
@@ -1058,6 +1096,7 @@ class Result:
     reliance: dict | None = None               # the status relied on under the relying party's bound: {status, as_of, age, bound, within} (5.12.15)
     review_required: bool | None = None        # preserved as a restore after a suspension: restore-only, operator review after (5.12.16)
     recovery: dict | None = None               # one undo of several changes: {established, not_established}, by receipt (5.12.16, v0.3.63)
+    joint: dict | None = None                  # a plan's joint group, judged as one: {plan, restored, not_restored, state?, shown_by?} (5.12.16, v0.3.63)
 
 
 class Stop(Exception):
@@ -2524,6 +2563,128 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
             note_ = f"; plan {show_id(pl.get('id'))} partly restored: {bad_[0][1]}'s reversal of {bad_[0][0]} was refused ({bad_[0][2]})"
             out = [dc_replace(r, reason=r.reason + note_) if r.invocation in good_ and r.outcome == "preserved" else r for r in out]
 
+    # spec 5.12.16 (v0.3.63), joint restoration: Venkata Ramanaiah Chintha's question (W3C public-agent-identity), whether a
+    # plan can say that two routers go back together, like the two ends of a link, even when separate calls undo them, and
+    # Muntaser Syed's reading. Each joint group of a verified, well-formed plan gets a result of its own, id the group's id,
+    # beside each reversal's, which stays as it is.
+    def joint_results():
+        grants = [o["id"] for k in ("mandates", "delegations") for o in packet.get(k, []) if isinstance(o, dict) and isinstance(o.get("id"), str)]
+        inv_of = {i["id"]: i for i in invocations if isinstance(i, dict) and isinstance(i.get("id"), str)}
+
+        def when(e):
+            try:
+                return to_time(e["executed"]["t"])
+            except (Malformed, KeyError, TypeError, ValueError):
+                return None
+
+        def rbefore(a, b):
+            """Receipt a before receipt b on their times, as spec 10.2.1 orders two calls: on one party's clock, else further
+            apart than the two clocks' bound (the reach where that bound is the default)."""
+            try:
+                ta, tb = ms(when(a)), ms(when(b))
+                if same_operator(a, b):
+                    return ta < tb
+                oa, ob = operator_of(a), operator_of(b)
+                fb = DEFAULT_CLOCK_SKEW if oa is not None and ob is not None and oa != ob else 0
+                need = skew_reach(a, b) if skew_basis(a, b, fb) == "default" and fb > 0 else clock_skew(a, fb) + clock_skew(b, fb)
+                return ta + ms(need) < tb
+            except (Malformed, TypeError, ValueError):
+                return False
+
+        def judge(pid, grp):
+            gid, mem = grp["id"], grp["members"]
+            full = set(mem)
+            dis = [set(x) for x in grp["disallow"]] if "disallow" in grp else None
+
+            def disallowed(st):   # a state in between: some members put back, not all; the plan's list, else every one
+                return 0 < len(st) < len(full) and (dis is None or st in dis)
+            # the receipt that shows each member put back: a verified receipt that reverses it, the earliest where there are several
+            rec = {}
+            for e in effects:
+                if isinstance(e, dict) and isinstance(e.get("executed"), dict) and isinstance(e.get("reverses"), str) and e["reverses"] in full \
+                        and when(e) is not None and vsig(e):
+                    k = (ms(when(e)), show_id(e.get("id")))
+                    if e["reverses"] not in rec or k < (ms(when(rec[e["reverses"]])), show_id(rec[e["reverses"]].get("id"))):
+                        rec[e["reverses"]] = e
+            key_ = lambda m: (ms(when(rec[m])), show_id(rec[m].get("id")))   # noqa: E731
+            calls = [inv_of[e["invocation"]] for e in rec.values() if isinstance(e.get("invocation"), str) and e["invocation"] in inv_of]
+            asked = any(full & set(reverses_members(i.get("reverses")) or []) for i in invocations if isinstance(i, dict))
+            trs = sorted((t for t in packet.get("transitions", []) if isinstance(t, dict) and t.get("kind") == "transition"
+                          and t.get("plan") == pid and t.get("group") == gid), key=lambda t: show_id(t.get("id")))
+            if not (rec or asked or trs):
+                return None   # nothing put back, asked for or seen: nothing to judge
+            restored, missing = [m for m in mem if m in rec], [m for m in mem if m not in rec]
+            base = {"plan": pid, "restored": restored, "not_restored": missing}
+            name = f"plan {pid}'s joint group {gid} ({', '.join(mem)})"
+            for t in trs:
+                bad = transition_problem(t, mem)
+                if bad is not None:
+                    return Result(gid, "unresolved", "I7", f"{name}: {show_id(t.get('id'))}: {bad}",
+                                  gaps=[{"need": "well_formed_evidence", "ref": show_id(t.get("id"))}], joint=base)
+            # a record of the path counts from an observer that isn't on the actor's side of a call that put a member back
+            seen = [(t, any(actor_side(t, i) for i in calls)) for t in trs if vsig(t)]
+            counting = [t for t, own in seen if not own]
+            # which receipts the evidence orders, transitively
+            bef = {(a, b) for a in rec for b in rec if a != b and rbefore(rec[a], rec[b])}
+            for c in list(rec):
+                for a in list(rec):
+                    for b in list(rec):
+                        if (a, c) in bef and (c, b) in bef:
+                            bef.add((a, b))
+            # a verified record of a state the plan disallows: receipts the evidence orders (between them, the earlier members put
+            # back and the later not), else a transition record. A proven state is violated whatever else is missing.
+            shown = None
+            for y in mem:
+                xs = [x for x in mem if (x, y) in bef]
+                if y not in rec or not xs:
+                    continue
+                unknown = [z for z in mem if z != y and z not in xs and (y, z) not in bef]
+                if dis is None or (not unknown and disallowed(set(xs))):
+                    shown = (xs, [show_id(rec[sorted(xs, key=key_)[0]].get("id")), show_id(rec[y].get("id"))], y)
+                    break
+            if shown is None:
+                for t in counting:
+                    st = next((x for x in t["states"] if disallowed(set(x))), None)
+                    if st is not None:
+                        shown = ([m for m in mem if m in st], [t["id"]], next(m for m in mem if m not in st))
+                        break
+            if shown is not None:
+                xs, by, y = shown
+                # who first departs: the receiver, where one call asked for the whole group; else the agent, which split it across calls
+                first = sorted((m for m in xs if m in rec), key=key_)
+                i0 = inv_of.get(rec[first[0]].get("invocation")) if first else None
+                blame = "agent" if i0 is not None and not full <= set(reverses_members(i0.get("reverses")) or []) else "server"
+                return Result(gid, "violated", "I6", f"{name}: {' and '.join(by)} {'show' if len(by) > 1 else 'shows'} the group in a state the plan disallows, {', '.join(xs)} put back "
+                              f"and {y} not", blame=blame, joint={**base, "state": xs, "shown_by": by})
+            if missing:
+                return Result(gid, "unresolved", "I6", f"{name}: no receipt shows {missing[0]} put back, so whether the group went back together "
+                              "is not established; each reversal keeps its own result", gaps=[{"need": "reversal", "ref": missing[0], "cause": "group_incomplete"}],
+                              joint=base)
+            path = next((t for t in counting if not t["states"][0] and set(t["states"][-1]) == full), None)
+            if path is not None:
+                return Result(gid, "preserved", "-", f"{name}: every member put back, and {path['id']} shows the way there, through no state the plan "
+                              "disallows", joint={**base, "shown_by": [path["id"]]})
+            order_ = sorted(mem, key=key_)
+            if all((a, b) in bef for a, b in zip(order_, order_[1:])):
+                return Result(gid, "preserved", "-", f"{name}: every member put back, and their receipts, in an order the evidence shows, pass through "
+                              "no state the plan disallows", joint={**base, "shown_by": [show_id(rec[m].get("id")) for m in order_]})
+            if seen and not counting:
+                own_ = seen[0][0]
+                return Result(gid, "unresolved", "I6", f"{name}: every member put back, and only {show_id(own_.get('id'))}, from the actor's side, shows "
+                              "the way there", gaps=[{"need": "independent_observer", "ref": show_id(own_.get("id"))}], joint=base)
+            return Result(gid, "unresolved", "I6", f"{name}: every member put back, but only by receipts the evidence doesn't order: the final state "
+                          "fits a transition straight there and one through a state the plan disallows", gaps=[{"need": "transition_record", "ref": gid}],
+                          joint=base)
+
+        res = []
+        for g in sorted((g for g in packet.get("plans", []) if isinstance(g, dict) and "joint" in g), key=lambda g: show_id(g.get("id"))):
+            if plan_problem(g, grants) is None and vsig(g):
+                res += [r for r in (judge(g["id"], grp) for grp in g["joint"]) if r is not None]
+        return res
+
+    if v03:
+        out += joint_results()
+
     # spec 10.3: decision reconciliation. Only PRE-execution decisions can be contradicted or confirm a block;
     # a post-execution decision is detection and a simulation is hypothetical (spec 5.13).
     eff_by_inv = {e["invocation"] for e in effects if isinstance(e.get("invocation"), str)}
@@ -2870,7 +3031,8 @@ def unsigned_integer(v) -> bool:
 # spec 5.2 (v0.3.40): the packet's record lists; each, where present, is an array of objects
 RECORD_LISTS = ("mandates", "delegations", "intents", "interpretations", "invocations", "effects", "approvals", "revocations",
                 "statuses", "findings", "decisions", "call_statements", "forwardings", "checkpoints", "inclusions", "timestamps",
-                "beacons", "witnessings", "bindings", "closures", "states", "segments", "plans", "attenuations", "competences", "restore_reviews", "competence_confirmations")
+                "beacons", "witnessings", "bindings", "closures", "states", "segments", "plans", "attenuations", "competences", "restore_reviews", "competence_confirmations",
+                "transitions")
 
 
 def packet_shape_problem(packet: dict):

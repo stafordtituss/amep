@@ -24,6 +24,7 @@ export const SIGNER_ROLES = {
   attenuation: ["issuer"],                                                     // spec 5.12.13 (v0.3.53)
   competence: ["reviewer"], restore_review: ["reviewer"],                      // spec 5.12.16 (v0.3.63)
   competence_confirmation: ["reviewer"],                                       // spec 5.12.16 (v0.3.63)
+  transition: ["observer"],                                                    // spec 5.12.16 (v0.3.63): a joint group's path
   // spec 5.8.4 (v0.3.13): the actor's own signature over its invocation, from a key with the agent role
   "invocation.actor": ["agent"],
 };
@@ -52,10 +53,10 @@ class Stop {
   }
 }
 const check = (cond, outcome, invariant, reason, tags) => { if (cond) throw new Stop(outcome, invariant, reason, tags); };
-const result = (id, outcome, invariant, reason, blame = null, gaps = [], withinWindow = null, ignored = null, basis = null, withNotice = null, blameRef = null, reliance = null, reviewRequired = null, recovery = null) =>
+const result = (id, outcome, invariant, reason, blame = null, gaps = [], withinWindow = null, ignored = null, basis = null, withNotice = null, blameRef = null, reliance = null, reviewRequired = null, recovery = null, joint = null) =>
   ({ id, outcome, invariant, reason, blame, gaps, ...(withinWindow ? { within_window: withinWindow } : {}), ...(ignored && ignored.length ? { ignored } : {}),
      ...(basis && basis.length ? { basis } : {}), ...(withNotice ? { with_notice: true } : {}), ...(blameRef && blameRef.length ? { blame_ref: blameRef } : {}),
-     ...(reliance ? { reliance } : {}), ...(reviewRequired ? { review_required: true } : {}), ...(recovery ? { recovery } : {}) });
+     ...(reliance ? { reliance } : {}), ...(reviewRequired ? { review_required: true } : {}), ...(recovery ? { recovery } : {}), ...(joint ? { joint } : {}) });
 // spec 5.12.15 (v0.3.58): the reliance a result reports is the weakest of its actions': outside the bound, then not established,
 // then inside it; among equals, the one furthest past its bound; the first in evaluation order on a tie
 const weakest = entries => {
@@ -554,6 +555,35 @@ const MAX_REVERSES = 256;   // spec 5.12.16 (v0.3.63) [LN-30]: the most effects 
  *  where it is of another form. */
 const reversesMembers = v => typeof v === "string" ? [v]
   : Array.isArray(v) && v.length > 0 && v.length <= MAX_REVERSES && v.every(m => typeof m === "string" && m.length > 0) && new Set(v).size === v.length ? [...v] : null;
+const MAX_JOINT = 64;   // spec 5.12.16 (v0.3.63): the most joint groups one plan may name
+/** spec 5.12.16 (v0.3.63), joint restoration (Venkata Ramanaiah Chintha's question, Muntaser Syed's reading): a plan's groups
+ *  of members put back together, each {id, members, disallow?}. A state in between is the members put back in it, some but not
+ *  all; disallow lists those the plan disallows (absent: every one). */
+function jointProblem(j, members) {
+  if (!(Array.isArray(j) && j.length > 0 && j.length <= MAX_JOINT && j.every(isObj))) return "a plan's joint must be a non-empty list of groups";
+  const ids = j.map(x => x.id);
+  if (!ids.every(i => typeof i === "string" && i.length > 0) || new Set(ids).size !== ids.length) return "each joint group of a plan must have an id of its own";
+  for (const x of j) {
+    const m = x.members;
+    if (!(Array.isArray(m) && m.length >= 2 && m.length <= MAX_REVERSES && m.every(e => typeof e === "string" && members.includes(e)) && new Set(m).size === m.length))
+      return "a joint group's members must be at least two distinct members of its plan";
+    const d = x.disallow;
+    if ("disallow" in x && !(Array.isArray(d) && d.length > 0 && d.length <= MAX_REVERSES && d.every(st =>
+      Array.isArray(st) && st.length > 0 && st.length < m.length && st.every(e => typeof e === "string" && m.includes(e)) && new Set(st).size === st.length)))
+      return "a joint group's disallow must list states in between, each some but not all of its members";
+  }
+  return null;
+}
+/** spec 5.12.16 (v0.3.63): a transition record of a joint group: the group's states in the order its signer saw them, each the
+ *  members put back. */
+function transitionProblem(t, members) {
+  const st = t.states;
+  if (!(typeof t.id === "string" && t.id.length > 0 && timeOk(t.t))) return "a transition record must have an id and a t";
+  if (!(Array.isArray(st) && st.length > 0 && st.length <= 1024 && st.every(x =>
+    Array.isArray(x) && x.every(e => typeof e === "string" && members.includes(e)) && new Set(x).size === x.length)))
+    return "a transition record's states must each list distinct members of its group";
+  return null;
+}
 /** spec 5.12.16 (v0.3.59): a plan record: the effects of one grant that belong together, and which depend on which
  *  (edges [a, b]: b depends on a, so b is reversed first). */
 function planProblem(g, grants) {
@@ -566,6 +596,7 @@ function planProblem(g, grants) {
     return "a plan's edges must be pairs of two of its members";
   if ("window" in g && !restoreWindowOk(g.window)) return `a plan's window must be more than 0 and at most ${MAX_RESTORE_WINDOW} seconds`;
   if ("separable" in g && typeof g.separable !== "boolean") return "a plan's separable must be true or false";   // v0.3.63 [LN-30]
+  if ("joint" in g) { const j = jointProblem(g.joint, m); if (j !== null) return j; }   // v0.3.63: joint restoration
   // v0.3.63 [LN-20]: a compensation approved in advance: {effect id: the digest of the state it leaves}, with the plan's time
   if ("t" in g && !timeOk(g.t)) return "a plan's t must be a time";
   const c = g.compensate;
@@ -768,7 +799,8 @@ export const unsignedInteger = v => typeof v === "number" && Number.isInteger(v)
 // spec 5.2 (v0.3.40): the packet's record lists; each, where present, is an array of objects
 const RECORD_LISTS = ["mandates", "delegations", "intents", "interpretations", "invocations", "effects", "approvals", "revocations",
   "statuses", "findings", "decisions", "call_statements", "forwardings", "checkpoints", "inclusions", "timestamps",
-  "beacons", "witnessings", "bindings", "closures", "states", "segments", "plans", "competences", "restore_reviews", "competence_confirmations"];
+  "beacons", "witnessings", "bindings", "closures", "states", "segments", "plans", "competences", "restore_reviews", "competence_confirmations",
+  "transitions"];
 const isRecord = v => !!v && typeof v === "object" && !Array.isArray(v);
 // spec 5.2 (v0.3.40): a record list that is not an array of objects, or a pinned_adapters that is not a map of strings, makes
 // the packet malformed. Found by differential fuzzing (tools/diff_fuzz.py): such packets made a verifier raise.
@@ -2314,6 +2346,107 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
       const note = `; plan ${showId(pl.id)} partly restored: ${bad[0][1]}'s reversal of ${bad[0][0]} was refused (${bad[0][2]})`;
       out = out.map(r => good.has(r.id) && r.outcome === "preserved" ? { ...r, reason: r.reason + note } : r);
     }
+  }
+  // spec 5.12.16 (v0.3.63), joint restoration: Venkata Ramanaiah Chintha's question (W3C public-agent-identity), whether a plan
+  // can say that two routers go back together, like the two ends of a link, even when separate calls undo them, and Muntaser
+  // Syed's reading. Each joint group of a verified, well-formed plan gets a result of its own, id the group's id, beside each
+  // reversal's, which stays as it is.
+  if (v03) out.push(...jointResults());
+  function jointResults() {
+    const grants = ["mandates", "delegations"].flatMap(k => Array.isArray(pk[k]) ? pk[k] : []).filter(o => isObj(o) && typeof o.id === "string").map(o => o.id);
+    const invOf = new Map(invocations.filter(i => isObj(i) && typeof i.id === "string").map(i => [i.id, i]));
+    const when = e => { try { return toTime(e.executed.t); } catch { return null; } };
+    // receipt a before receipt b on their times, as spec 10.2.1 orders two calls: on one party's clock, else further apart than
+    // the two clocks' bound (the reach where that bound is the default)
+    const rbefore = (a, b) => {
+      try {
+        const ta = ms(when(a)), tb = ms(when(b));
+        if (sameOperator(a, b)) return ta < tb;
+        const oa = operatorOf(a), ob = operatorOf(b);
+        const fb = oa !== null && ob !== null && oa !== ob ? DEFAULT_CLOCK_SKEW : 0;
+        const need = skewBasis(a, b, fb) === "default" && fb > 0 ? skewReach(a, b) : clockSkew(a, fb) + clockSkew(b, fb);
+        return ta + ms(need) < tb;
+      } catch { return false; }
+    };
+    const cmp = (x, y) => x[0] - y[0] || (x[1] < y[1] ? -1 : x[1] > y[1] ? 1 : 0);
+    const judge = (pid, grp) => {
+      const gid = grp.id, mem = grp.members, full = new Set(mem);
+      const dis = "disallow" in grp ? grp.disallow.map(x => new Set(x)) : null;
+      const same = (a, b) => a.size === b.size && [...a].every(x => b.has(x));
+      // a state in between: some members put back, not all; the plan's list, else every one
+      const disallowed = st => st.size > 0 && st.size < full.size && (dis === null || dis.some(x => same(x, st)));
+      // the receipt that shows each member put back: a verified receipt that reverses it, the earliest where there are several
+      const rec = new Map();
+      for (const e of effects) {
+        if (!(isObj(e) && isObj(e.executed) && typeof e.reverses === "string" && full.has(e.reverses) && when(e) !== null && verify(e))) continue;
+        const k = [ms(when(e)), showId(e.id)], cur = rec.get(e.reverses);
+        if (cur === undefined || cmp(k, [ms(when(cur)), showId(cur.id)]) < 0) rec.set(e.reverses, e);
+      }
+      const key = m => [ms(when(rec.get(m))), showId(rec.get(m).id)];
+      const byKey = ms_ => [...ms_].sort((a, b) => cmp(key(a), key(b)));
+      const calls = [...rec.values()].filter(e => typeof e.invocation === "string" && invOf.has(e.invocation)).map(e => invOf.get(e.invocation));
+      const asked = invocations.some(i => isObj(i) && (reversesMembers(i.reverses) ?? []).some(x => full.has(x)));
+      const trs = (Array.isArray(pk.transitions) ? pk.transitions : []).filter(t => isObj(t) && t.kind === "transition" && t.plan === pid && t.group === gid)
+        .sort((a, b) => cmp([0, showId(a.id)], [0, showId(b.id)]));
+      if (!(rec.size || asked || trs.length)) return null;   // nothing put back, asked for or seen: nothing to judge
+      const restored = mem.filter(m => rec.has(m)), missing = mem.filter(m => !rec.has(m));
+      const base = { plan: pid, restored, not_restored: missing };
+      const name = `plan ${pid}'s joint group ${gid} (${mem.join(", ")})`;
+      for (const t of trs) {
+        const bad = transitionProblem(t, mem);
+        if (bad !== null) return result(gid, "unresolved", "I7", `${name}: ${showId(t.id)}: ${bad}`, null, [{ need: "well_formed_evidence", ref: showId(t.id) }],
+          null, null, null, null, null, null, null, null, base);
+      }
+      // a record of the path counts from an observer that isn't on the actor's side of a call that put a member back
+      const seen = trs.filter(t => verify(t)).map(t => [t, calls.some(i => actorSide(t, i))]);
+      const counting = seen.filter(([, own]) => !own).map(([t]) => t);
+      // which receipts the evidence orders, transitively
+      const rk = [...rec.keys()], bef = new Set();
+      for (const a of rk) for (const b of rk) if (a !== b && rbefore(rec.get(a), rec.get(b))) bef.add(JSON.stringify([a, b]));
+      const has = (a, b) => bef.has(JSON.stringify([a, b]));
+      for (const c of rk) for (const a of rk) for (const b of rk) if (has(a, c) && has(c, b)) bef.add(JSON.stringify([a, b]));
+      // a verified record of a state the plan disallows: receipts the evidence orders (between them, the earlier members put back
+      // and the later not), else a transition record. A proven state is violated whatever else is missing.
+      let shown = null;
+      for (const y of mem) {
+        const xs = mem.filter(x => has(x, y));
+        if (!rec.has(y) || !xs.length) continue;
+        const unknown = mem.filter(z => z !== y && !xs.includes(z) && !has(y, z));
+        if (dis === null || (!unknown.length && disallowed(new Set(xs)))) {
+          shown = [xs, [showId(rec.get(byKey(xs)[0]).id), showId(rec.get(y).id)], y];
+          break;
+        }
+      }
+      if (shown === null) for (const t of counting) {
+        const st = t.states.find(x => disallowed(new Set(x)));
+        if (st !== undefined) { shown = [mem.filter(m => st.includes(m)), [t.id], mem.find(m => !st.includes(m))]; break; }
+      }
+      if (shown !== null) {
+        const [xs, by, y] = shown;
+        // who first departs: the receiver, where one call asked for the whole group; else the agent, which split it across calls
+        const first = byKey(xs.filter(m => rec.has(m)));
+        const i0 = first.length ? invOf.get(rec.get(first[0]).invocation) : undefined;
+        const blame = i0 !== undefined && !mem.every(m => (reversesMembers(i0.reverses) ?? []).includes(m)) ? "agent" : "server";
+        return result(gid, "violated", "I6", `${name}: ${by.join(" and ")} ${by.length > 1 ? "show" : "shows"} the group in a state the plan disallows, ${xs.join(", ")} put back and ${y} not`,
+          blame, [], null, null, null, null, null, null, null, null, { ...base, state: xs, shown_by: by });
+      }
+      if (missing.length) return result(gid, "unresolved", "I6", `${name}: no receipt shows ${missing[0]} put back, so whether the group went back together is not established; each reversal keeps its own result`,
+        null, [{ need: "reversal", ref: missing[0], cause: "group_incomplete" }], null, null, null, null, null, null, null, null, base);
+      const path = counting.find(t => t.states[0].length === 0 && same(new Set(t.states[t.states.length - 1]), full));
+      if (path !== undefined) return result(gid, "preserved", "-", `${name}: every member put back, and ${path.id} shows the way there, through no state the plan disallows`,
+        null, [], null, null, null, null, null, null, null, null, { ...base, shown_by: [path.id] });
+      const order = byKey(mem);
+      if (order.slice(1).every((b, n) => has(order[n], b))) return result(gid, "preserved", "-", `${name}: every member put back, and their receipts, in an order the evidence shows, pass through no state the plan disallows`,
+        null, [], null, null, null, null, null, null, null, null, { ...base, shown_by: order.map(m => showId(rec.get(m).id)) });
+      if (seen.length && !counting.length) return result(gid, "unresolved", "I6", `${name}: every member put back, and only ${showId(seen[0][0].id)}, from the actor's side, shows the way there`,
+        null, [{ need: "independent_observer", ref: showId(seen[0][0].id) }], null, null, null, null, null, null, null, null, base);
+      return result(gid, "unresolved", "I6", `${name}: every member put back, but only by receipts the evidence doesn't order: the final state fits a transition straight there and one through a state the plan disallows`,
+        null, [{ need: "transition_record", ref: gid }], null, null, null, null, null, null, null, null, base);
+    };
+    const res = [];
+    const plans = (Array.isArray(pk.plans) ? pk.plans : []).filter(g => isObj(g) && "joint" in g).sort((a, b) => cmp([0, showId(a.id)], [0, showId(b.id)]));
+    for (const g of plans) if (planProblem(g, grants) === null && verify(g)) for (const grp of g.joint) { const r = judge(g.id, grp); if (r !== null) res.push(r); }
+    return res;
   }
 
   // spec 5.8.1 (v0.3.2): commit a change to carried outcome state only on evidence that passed its checks. A receipt that

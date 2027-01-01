@@ -1,0 +1,58 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://amep.example/schemas/v0.2/transition.json",
+ "title": "transition",
+ "description": "A record of the path a plan's joint group took back: its states in the order the signer saw them, each the members put back (spec 5.12.16, v0.3.63). Signed by role observer.",
+ "type": "object",
+ "required": [
+  "kind",
+  "id",
+  "plan",
+  "group",
+  "t",
+  "states"
+ ],
+ "properties": {
+  "kind": {
+   "const": "transition"
+  },
+  "id": {
+   "$ref": "common.json#/$defs/ref"
+  },
+  "plan": {
+   "description": "The plan's id.",
+   "$ref": "common.json#/$defs/ref"
+  },
+  "group": {
+   "description": "The joint group's id within the plan.",
+   "$ref": "common.json#/$defs/ref"
+  },
+  "t": {
+   "description": "When the record was made.",
+   "$ref": "common.json#/$defs/time"
+  },
+  "states": {
+   "type": "array",
+   "minItems": 1,
+   "maxItems": 1024,
+   "items": {
+    "type": "array",
+    "uniqueItems": true,
+    "items": {
+     "$ref": "common.json#/$defs/ref"
+    }
+   }
+  },
+  "source": {
+   "$ref": "common.json#/$defs/source"
+  },
+  "proof": {
+   "$ref": "common.json#/$defs/proof"
+  }
+ },
+ "patternProperties": {
+  "^x-": {},
+  "\\.": {}
+ },
+ "additionalProperties": false
+}

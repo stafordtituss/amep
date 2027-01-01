@@ -33,6 +33,7 @@ amep-packet = {
   ? competences: [* competence]                ; spec 5.12.16 (v0.3.63)
   ? restore_reviews: [* restore-review]        ; spec 5.12.16 (v0.3.63)
   ? competence_confirmations: [* competence-confirmation]   ; spec 5.12.16 (v0.3.63)
+  ? transitions: [* transition]                ; spec 5.12.16 (v0.3.63)
   ? attenuations: [* attenuation]              ; spec 5.12.13 (v0.3.53)
   ? pinned_adapters: { * tstr => tstr }         ; adapter id => approved version
   * extension-key => any
@@ -463,7 +464,25 @@ plan = {                                       ; [issuer, host] spec 5.12.16 (v0
   ? separable: bool                            ; v0.3.63: each member of one undo judged alone (LN-30)
   ? t: amep-time                               ; v0.3.63: when the plan was made; required with compensate
   ? compensate: { + ref => state-digest }      ; v0.3.63: compensations approved in advance (LN-20)
+  ? joint: [1*64 joint-group]                  ; v0.3.63: members put back together
   ? proof: proof
+}
+
+joint-group = {                                ; spec 5.12.16 (v0.3.63): members put back together, like the two ends of a link
+  id: ref
+  members: [2*256 ref]
+  ? disallow: [1*256 [+ ref]]                  ; the states in between the plan disallows, each the members put back; absent: every one
+  * extension-key => any
+}
+
+transition = {                                 ; [observer] spec 5.12.16 (v0.3.63): the path a joint group took back
+  id: ref, kind: "transition"
+  plan: ref
+  group: ref
+  t: amep-time
+  states: [1*1024 [* ref]]                     ; in the order the signer saw them, each the members put back
+  ? proof: proof
+  * extension-key => any
 }
 
 competence = {                                 ; [reviewer] spec 5.12.16 (v0.3.63): an actor in one configuration checked fit to undo

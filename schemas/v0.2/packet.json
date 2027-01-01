@@ -177,6 +177,12 @@
     "$ref": "competence_confirmation.json"
    }
   },
+  "transitions": {
+   "type": "array",
+   "items": {
+    "$ref": "transition.json"
+   }
+  },
   "attenuations": {
    "type": "array",
    "items": {
