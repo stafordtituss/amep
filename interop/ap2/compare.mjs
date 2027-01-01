@@ -379,7 +379,7 @@ function onChain(status, tx, { cite = true, settled = "1000000", observe = true 
   const ref = cite ? { settlement_ref: { network: tx.network, id: tx.tx_hash, payer: `eip155:8453:${SPLIT.payer}` } } : {};
   const rc = status === "Success"
     ? receiptWith(c, 1, { ...ref, ...(settled !== null ? { settled_amount: { amount: settled, asset: USDC_BASE, decimals: USDC_DECIMALS, source: "processor_asserted" } } : {}) })
-    : errorWith(c, 1, ref);
+    : errorWith(c, 1, { ...ref, ...(tx.status === "confirmed" ? { error_description: "the payment was declined" } : {}) });
   return { chains: [c], receipts: [rc], settlements: observe ? [observation(tx)] : [] };
 }
 const STRANGER_USER = p256("ap2-someone-other-than-the-user");
@@ -398,6 +398,14 @@ const LIFECYCLE_SCENARIOS = [
     onChain("Success", { ...synthTx("a confirmed payment", [edge(SPLIT.payer, SPLIT.seller, 1000000)]), status: "confirmed" })],
   ["rv-success-no-payer-outflow", "A Success receipt cites a confirmed transaction with no outflow from the payer it binds", () =>
     onChain("Success", { ...synthTx("paid by someone else", [edge(SPLIT.stranger, SPLIT.seller, 1000000)]), status: "confirmed" })],
+  // the mirror of a Success receipt over a reverted settlement: the processor signed that nothing executed, and the
+  // settlement reader signed a confirmed transaction that moved the money
+  ["rv-error-confirmed-paid", "An Error receipt cites a transaction the settlement reader signed as confirmed, whose logs pay the seller 1.00", () =>
+    onChain("Error", { ...synthTx("a confirmed payment", [edge(SPLIT.payer, SPLIT.seller, 1000000)]), status: "confirmed" })],
+  ["rv-error-confirmed-no-payer-outflow", "An Error receipt cites a confirmed transaction with no outflow from the payer it binds", () =>
+    onChain("Error", { ...synthTx("paid by someone else", [edge(SPLIT.stranger, SPLIT.seller, 1000000)]), status: "confirmed" })],
+  ["rv-error-confirmed-not-to-payee", "An Error receipt cites a confirmed transaction in which the payer pays someone other than the seller", () =>
+    onChain("Error", { ...synthTx("paid to someone else", [edge(SPLIT.payer, SPLIT.stranger, 1000000)]), status: "confirmed" })],
   ["exp-closed-after-expiry", "The closed mandate is signed 10 minutes after the open mandate's exp, and processed", () => {
     const c = closedMandate(openMandate(), 1, { iat: T0 + 3600 + 600 }); return { chains: [c], receipts: [receiptWith(c, 1, { iat: T0 + 3600 + 605 })] }; }],
   ["exp-processed-after-expiry", "The closed mandate is signed inside the window; the processor's receipt is 5 minutes after exp", () => {
@@ -414,7 +422,14 @@ const LIFECYCLE_SCENARIOS = [
 
 export function lifecycleFixtures() {
   const path = join(FIX, "lifecycle-bundles.json");
-  // --regenerate-lifecycle rewrites only this file (ECDSA signatures are randomized)
+  // --regenerate-lifecycle rewrites only this file (ECDSA signatures are randomized); --append-lifecycle adds the
+  // scenarios it lacks and leaves the bundles already in it as they are
+  if (existsSync(path) && process.argv.includes("--append-lifecycle")) {
+    const out = JSON.parse(readFileSync(path, "utf8"));
+    for (const [id, , build] of LIFECYCLE_SCENARIOS) if (!(id in out.bundles)) out.bundles[id] = build();
+    writeFileSync(path, JSON.stringify(out, null, 1) + "\n");
+    return out;
+  }
   if (existsSync(path) && !process.argv.includes("--regenerate-lifecycle")) return JSON.parse(readFileSync(path, "utf8"));
   const out = { trust: { ...TRUST, settlementJwk: READER.jwk }, bundles: {} };
   for (const [id, , build] of LIFECYCLE_SCENARIOS) out.bundles[id] = build();

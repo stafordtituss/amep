@@ -829,6 +829,11 @@ describe("profile: AP2, the receipt reference form (AP2 #405)", () => {
 //   - a status the profile can't read: unresolved, never preserved (Success: amount_gap settlement_status; Error: its
 //     non-execution isn't used, need receipt). An Error receipt that cites a settlement not presented is held the same
 //     way: cited evidence is required evidence.
+//   - the mirror of the first: an Error receipt citing a transaction the settlement shows confirmed, whose logs move
+//     the money from the payer the receipt binds to the payee. The processor signed that nothing executed, and a party
+//     other than the processor signed that it did: violated (I11), blamed on the server, the processor that signed the
+//     Error. A confirmed transaction whose logs move nothing from that payer, or nothing to the payee, contradicts
+//     nothing yet: unresolved, as before, with the missing movement named (payer_binding, payee_inflow).
 // Per bundle: each payment's [reading, settlement status, who signed that nothing executed, amount_gap], and the verdict.
 const PR = "ap2-processor:processor.example", SR = "settlement-reader:chain-reader.example";
 const LIFECYCLE_EXPECTED = {
@@ -843,6 +848,9 @@ const LIFECYCLE_EXPECTED = {
   "rv-reverted-with-logs":         [[["unresolved I7 value", "unknown", [], "settlement"]], "unresolved I7"],
   "rv-success-confirmed":          [[["preserved -", "confirmed", [], null]], "preserved -"],
   "rv-success-no-payer-outflow":   [[["unresolved I7 value", "confirmed", [], "payer_binding"]], "unresolved I7"],
+  "rv-error-confirmed-paid":       [[["violated I11 server", "confirmed", [PR], null]], "violated I11"],
+  "rv-error-confirmed-no-payer-outflow": [[["unresolved I7 receipt", "confirmed", [], null]], "unresolved I7"],
+  "rv-error-confirmed-not-to-payee": [[["unresolved I7 receipt", "confirmed", [], null]], "unresolved I7"],
   // paid_after_mandate_expiry: the closed mandate signed 10 minutes after the open mandate's exp, and processed
   "exp-closed-after-expiry":       [[["violated I2 agent", "not_cited", [], null]], "violated I2"],
   // the closed mandate signed inside the window, the payment processed after exp: the effect is outside the mandate's
@@ -874,6 +882,17 @@ describe("profile: AP2, reverted settlements, expiry and missing mandates (agent
       if (s?.status === "reverted") assert.ok(s.not_executed_by.includes(SR), r.id);
       if (s?.status === "reverted" && s.receipt === "Error") assert.equal(s.confirmed_by_other_party, true, r.id);
       if (["unknown", "not_presented"].includes(s?.status)) assert.notEqual(x.outcome, "preserved", r.id);
+    });
+  });
+
+  test("an Error receipt over a confirmed settlement that moved the money is contradicted by the settlement reader; one that moved nothing from the payer or to the payee is held, its need named", async () => {
+    const { compareLifecycle } = await import("../../../interop/ap2/compare.mjs");
+    const got = Object.fromEntries(compareLifecycle().filter(r => r.settlement[0]?.receipt === "Error" && r.settlement[0]?.status === "confirmed")
+      .map(r => [r.id, [r.amep.results[0].outcome, r.amep.results[0].blame ?? null, r.settlement[0].contradicted_by ?? null, r.settlement[0].settlement_need ?? null]]));
+    assert.deepEqual(got, {
+      "rv-error-confirmed-paid": ["violated", "server", SR, null],
+      "rv-error-confirmed-no-payer-outflow": ["unresolved", null, null, "payer_binding"],
+      "rv-error-confirmed-not-to-payee": ["unresolved", null, null, "payee_inflow"],
     });
   });
 
