@@ -2,6 +2,19 @@
 
 Specification drafts, conformance-suite versions and package versions are listed together. Package versions follow PEP 440 (Python) and SemVer (npm).
 
+## Form checks before the rules read: record lists, targets, a grant's `revocation` and `principal`, and refs (suite v0.3.66, unreleased; renumbered at merge)
+
+Found by Junseong Park's differential fuzz run of both reference verifiers (ossf/ai-ml-security#61): `tools/diff_fuzz.py` on main at f14d352, 10 seeds, 84,150 cases. In each group a member of the wrong JSON type was ignored by one verifier, which could then read the call `preserved` or `violated` with blame, and made the other raise, where Sections 5.2 and 10.2 ask for `unresolved` (I7). Thanks to Junseong. The expected results were committed first, as fuzz witnesses, before either verifier changed. Built on suite v0.3.61.
+
+- **Record lists (5.2).** The JavaScript verifier's record lists lacked `attenuations`, and neither listed `issuance_policies` or `reviews`, which 5.2 names. Present and not an array of objects, each now makes the packet malformed in both: `unresolved` (I7), need `well_formed_packet`, ref `-`.
+- **Targets and times (5.12, 5.12.13).** A revocation or status whose `target` is not a non-empty string, or a revocation of a hop on the chain whose `t` is not a time, is `unresolved` (I7), need `well_formed_evidence`, ref the record's own id, checked for every call before liveness reads it. An attenuation's `target` the same, held as pending like the other malformed attenuations. The spec says so in 5.12.
+- **A grant's `revocation` and a mandate's `principal` (5.4, 5.5).** A `revocation` that is not an object, or a `principal` that is not a non-empty string, is `unresolved` (I7), ref the grant, checked with the claim set. The JavaScript verifier had read a `revocation` given as a string as no revocation policy.
+- **Orphan receipts (10.4).** The JavaScript verifier tied a receipt that names no call to a call with no id. Ids are strings (5.1.1), as the Python verifier already read them.
+- **Refs (10.5.1).** Both verifiers name a record whose own id isn't a non-empty string `?`, and any other reference that isn't one `-`, where a status whose id was `true` read `True` in one and `true` in the other. An error no explicit check raises now gives the reason "a record or a member of the wrong form" in both, not the runtime's own message.
+- **One more, from rerunning the fuzzer after these fixes.** A receipt whose id is a number still carries its untrusted content into a later call through lineage (5.9.4): `unresolved` (I4), as before the edit. The Python verifier raised writing the reason; both now name the receipt `?` there.
+- **Suite v0.3.66:** 1144 core vectors (276 positive, 868 must-reject), 15 new (`fuzz-witness--*`), all deliberately schema-invalid (117 now). **No existing vector changes outcome, invariant, blame, gap or reason** (checked against main's two cores on every core, delegation-continuity and approval-path vector).
+- **Regenerated:** Appendix B, the site, the browser page, the MCP bundle, and `interop/verdict-record/`.
+
 ## A record that contradicts itself: `call_refs` (suite v0.3.61, unreleased)
 
 The core rule `interop/ap2/README.md` proposed for VoiceScapee's and taheri-h's reference-form cases (google-agentic-commerce/AP2#405). Thanks to both. The expected results were committed first, in `interop/call-refs`. Built on suite v0.3.60.
