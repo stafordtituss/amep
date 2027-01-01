@@ -28,10 +28,15 @@ Publish only after the repository is public and the name search is done. Once a 
 
 ## Releasing
 
-1. Bump the version in `packages/python/pyproject.toml`, `packages/python/src/amep_protocol/__init__.py`, `packages/js/package.json` and `packages/js/src/index.mjs`. Python uses PEP 440 (`0.2.0a5`), npm uses SemVer (`0.2.0-alpha.5`).
+Between releases, `main` carries a development version after the last release (`0.3.11.dev0` on PyPI's spelling, `0.3.11-dev.0` on npm's), and `LAST_RELEASE` in both packages names the release it follows. So a build from `main` says it's unreleased: `amep-protocol version` prints `amep-protocol 0.3.11.dev0 (unreleased build after 0.3.10; AMEP 0.3.0-draft.1)` (with the commit when it runs from a git checkout), the verdict statements it signs carry `0.3.11.dev0`, and the default SVR `verifier.id` is the repository URL with the version, not a PyPI or npm page that doesn't hold its code. Only the released commit carries the release's version.
+
+1. Set the release version in `packages/python/pyproject.toml`, `packages/python/src/amep_protocol/__init__.py` (`__version__` and `LAST_RELEASE`), `packages/js/package.json` and `packages/js/src/index.mjs` (`VERSION` and `LAST_RELEASE`). Python uses PEP 440 (`0.2.0a5`), npm uses SemVer (`0.2.0-alpha.5`).
 2. Make sure CI is green on `main`.
-3. Tag and push: `git tag v0.2.0a5 && git push --tags`.
+3. Tag and push: `git tag v0.2.0a5 && git push --tags`. Then `python3 -I tools/version_check.py` passes on the tagged commit.
 4. The `release` workflow builds both packages, publishes to PyPI by trusted publishing, and to npm with provenance.
+5. **Right after the release, bump `main` to the next development version:** `__version__ = "0.2.0a6.dev0"` / `"version": "0.2.0-alpha.6.dev.0"` (or `0.3.12.dev0` / `0.3.12-dev.0` after `0.3.11`), keeping `LAST_RELEASE` at the release just made. Without this, every build from `main` calls itself the release and signs statements in its name.
+
+`tools/version_check.py` checks all of this: the four version strings agree (in each registry's spelling), both packages name the same `LAST_RELEASE`, and the version is either a development version after `LAST_RELEASE` (whose `v` tag exists, when the clone has tags) or a release equal to `LAST_RELEASE` with its tag at `HEAD`. It checks `amep-mcp`'s three version strings the same way, against `mcp-v*` tags.
 
 To rehearse the Python release without publishing for real, point a copy of the workflow at TestPyPI (`repository-url: https://test.pypi.org/legacy/`) and add a matching trusted publisher on test.pypi.org.
 
@@ -42,8 +47,10 @@ To rehearse the Python release without publishing for real, point a copy of the 
 **Before each release**
 
 1. Rebuild the bundled suites if the vectors changed: `python3 -I packages/mcp/build_suite.py` (`--check` verifies the bundle is current).
-2. Bump the version in `packages/mcp/pyproject.toml`, `packages/mcp/src/amep_mcp/__init__.py`, and both `version` fields in `packages/mcp/server.json`.
+2. Set the release version in `packages/mcp/pyproject.toml`, `packages/mcp/src/amep_mcp/__init__.py`, and both `version` fields in `packages/mcp/server.json`.
 3. Run the tests: `PYTHONPATH=packages/python/src:packages/mcp/src python -m unittest discover -s packages/mcp/tests`.
+
+**After each release**, bump those three files on `main` to the next development version (`0.1.1` → `0.1.2.dev0`), as for the main packages, so a server built from `main` doesn't report the release's version with a different bundled suite.
 
 **One-time setup: PyPI trusted publisher.** Add a pending publisher for project `amep-mcp`: owner `stafordtituss`, repository `amep`, workflow `release-mcp.yml`, environment `pypi`. Then add `.github/workflows/release-mcp.yml`:
 

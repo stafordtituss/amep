@@ -24,7 +24,7 @@ if __package__ in (None, ""):
     import amep_protocol  # noqa: E402
     __package__ = "amep_protocol"
 
-from . import SPEC_VERSION, __version__, sdk
+from . import __version__, describe, is_dev_build, sdk
 from .core import approval_digest, evaluate, evaluate_text, parse_strict, verdict
 
 EXIT = {"preserved": 0, "violated": 1, "unresolved": 2}
@@ -35,6 +35,15 @@ def _load(path):
         return parse_strict(sys.stdin.buffer.read().decode("utf-8"))
     with open(path, encoding="utf-8") as f:
         return parse_strict(f.read())   # spec 12.1: rejects number literals a double cannot represent exactly
+
+
+def default_verifier_id() -> str:
+    """The SVR's verifier.id when --verifier-id isn't given. A release names its PyPI page. A development build names
+    the repository and its own version instead: no PyPI release holds its code, so a PyPI URL would misidentify it."""
+    from . import REPOSITORY
+    if is_dev_build():
+        return f"{REPOSITORY}#amep-protocol@{__version__}"
+    return f"https://pypi.org/project/amep-protocol/{__version__}/"
 
 
 def cmd_verify(a):
@@ -60,7 +69,7 @@ def cmd_verify(a):
             json.dump(stmt, f, indent=1)
     if a.svr_out:   # the same verdict as an in-toto Simple Verification Result, for policy engines that read SVRs
         from .verdicts import sign_envelope, svr_statement
-        svr = svr_statement(data, keys, results, a.verifier_id or f"https://pypi.org/project/amep-protocol/{__version__}/")
+        svr = svr_statement(data, keys, results, a.verifier_id or default_verifier_id())
         if a.sign_with:
             signer = sdk.Key.from_pem(open(a.sign_with, "rb").read(), a.sign_kid or "verifier", ["observer"])
             svr = sign_envelope(svr, signer._key, signer.kid)
@@ -162,7 +171,8 @@ def main(argv=None) -> int:
     v.add_argument("--sign-with", help="Ed25519 key file (PKCS#8) to sign the statement in a DSSE envelope")
     v.add_argument("--sign-kid", help="key id to record in the DSSE signature")
     v.add_argument("--svr-out", help="also write the verdict as an in-toto Simple Verification Result")
-    v.add_argument("--verifier-id", help="verifier URI for the SVR (default: this package's PyPI URL)")
+    v.add_argument("--verifier-id", help="verifier URI for the SVR (default: this release's PyPI URL; for an unreleased "
+                                              "build, the repository URL with the version)")
     v.set_defaults(fn=cmd_verify)
     c = sub.add_parser("check-suite", help="run a conformance suite directory")
     c.add_argument("dir")
@@ -182,7 +192,7 @@ def main(argv=None) -> int:
     d.add_argument("body")
     d.set_defaults(fn=cmd_digest)
     ver = sub.add_parser("version")
-    ver.set_defaults(fn=lambda a: print(f"amep-protocol {__version__} (AMEP {SPEC_VERSION})") or 0)
+    ver.set_defaults(fn=lambda a: print(describe()) or 0)
     a = p.parse_args(argv)
     try:
         return a.fn(a)

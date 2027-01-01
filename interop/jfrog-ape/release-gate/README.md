@@ -4,7 +4,7 @@ This folder is the code behind the AMEP integration in JFrog's Agentic Process E
 
 The verdict statement is an in-toto statement with predicate type `https://github.com/stafordtituss/amep/verdict/v0.3` whose subject is one **session log**, by the same `uri` and `digest.sha256` as its entry in the APE evidence's `sessionsLogs[]`. Its `predicate.mandate` names the owner's delegation scope it was judged against (`name`, `uri`, and the sha256 of the stored file). The scope isn't referenced from the APE evidence, so a session can be judged again when the scope changes. The gate reads the APE process evidence, the verdicts on its sessions and the scopes the receiver accepts. It refuses a verdict about a session the evidence doesn't declare, sets aside a verdict under a mandate the receiver doesn't accept, re-checks each remaining verdict with the AMEP reference verifier, and refuses unless **every session the APE evidence declares has exactly one verdict under an accepted mandate**. Then it applies the receiver's policy to the worst of the sessions' verdicts: `preserved` passes, `violated` is rejected, `unresolved` is held for the APE owner and reviewers.
 
-Version used: `amep-protocol` 0.3.10, AMEP 0.3 packets.
+Version used: `amep-protocol` 0.3.10, AMEP 0.3 packets. The committed statements name 0.3.10, the release that produced them, in `predicate.verifier`, and they stay that way between releases. On `main`, which carries a development version after 0.3.10, `check.py` checks that this build still reproduces them byte for byte; `generate.py` refuses to overwrite them from a build that isn't the release in `expected.json` (`--out DIR` writes statements that name the build's own version).
 
 ## Files
 

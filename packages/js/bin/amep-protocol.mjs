@@ -8,12 +8,14 @@
 //   amep-protocol approval-digest BODY
 //   amep-protocol version
 // verify exits 0 preserved, 1 violated, 2 unresolved, 3 usage or input error.
-import { readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { spawnSync } from "node:child_process";
+import { existsSync, readFileSync, realpathSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { evaluate, evaluateText, verdict, approvalDigest, canon, parseStrict } from "../src/core.mjs";
 import { sigOk, Key, ROLES } from "../src/node.mjs";
-import { VERSION, SPEC_VERSION } from "../src/index.mjs";
+import { VERSION, SPEC_VERSION, LAST_RELEASE, REPOSITORY, isDevBuild } from "../src/index.mjs";
 import { statement, signEnvelope, svrStatement } from "../src/verdict.mjs";
 
 const EXIT = { preserved: 0, violated: 1, unresolved: 2 };
@@ -47,7 +49,7 @@ function run(argv) {
         writeFileSync(o["verdict-out"], JSON.stringify(stmt, null, 1));
       }
       if (o["svr-out"]) { // the same verdict as an in-toto Simple Verification Result, for policy engines that read SVRs
-        let svr = svrStatement(bytes, keySet, results, o["verifier-id"] || `https://www.npmjs.com/package/@stafordtituss/amep/v/${VERSION}`);
+        let svr = svrStatement(bytes, keySet, results, o["verifier-id"] || defaultVerifierId());
         if (o["sign-with"]) { const k = Key.fromPem(readFileSync(o["sign-with"]), o["sign-kid"] || "verifier", ["observer"]); svr = signEnvelope(svr, k.keyObject, k.kid); }
         writeFileSync(o["svr-out"], JSON.stringify(svr, null, 1));
       }
@@ -92,9 +94,38 @@ function run(argv) {
       return 0;
     }
     case "approval-digest": console.log(approvalDigest(load(pos[0]))); return 0;
-    case "version": console.log(`amep ${VERSION} (AMEP ${SPEC_VERSION})`); return 0;
+    case "version": console.log(describe()); return 0;
     default: throw new Error("commands: verify, check-suite, keygen, sign, approval-digest, version");
   }
+}
+
+// The SVR's verifier.id when --verifier-id isn't given. A release names its npm page. A development build names the
+// repository and its own version instead: no npm release holds its code, so an npm URL would misidentify it.
+function defaultVerifierId() {
+  return isDevBuild() ? `${REPOSITORY}#@stafordtituss/amep@${VERSION}` : `https://www.npmjs.com/package/@stafordtituss/amep/v/${VERSION}`;
+}
+
+// The `version` line. A development build says it is unreleased and which release it follows, and, run from a git
+// checkout of this repository, the commit (with "+dirty" if this package's sources have local changes).
+function describe() {
+  if (!isDevBuild()) return `amep ${VERSION} (AMEP ${SPEC_VERSION})`;
+  const commit = gitCommit();
+  return `amep ${VERSION} (unreleased build after ${LAST_RELEASE}${commit ? `, commit ${commit}` : ""}; AMEP ${SPEC_VERSION})`;
+}
+
+function gitCommit() {
+  const pkg = dirname(dirname(fileURLToPath(import.meta.url)));
+  const git = (...args) => spawnSync("git", ["-C", pkg, ...args], { encoding: "utf8", timeout: 2000 });
+  try {
+    const top = git("rev-parse", "--show-toplevel");
+    // only if this very package is the checkout's own copy, not an installed one that happens to sit in some repository
+    const mine = join(top.stdout.trim(), "packages", "js");
+    if (top.status !== 0 || !existsSync(mine) || realpathSync(mine) !== realpathSync(pkg)) return null;
+    const head = git("rev-parse", "--short=12", "HEAD");
+    if (head.status !== 0) return null;
+    const dirty = git("status", "--porcelain", "--", pkg);
+    return head.stdout.trim() + (dirty.status !== 0 || dirty.stdout.trim() ? "+dirty" : "");
+  } catch { return null; }
 }
 
 try { process.exitCode = run(process.argv.slice(2)); }
