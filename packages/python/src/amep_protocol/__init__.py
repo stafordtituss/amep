@@ -44,7 +44,7 @@ def _git_commit() -> str | None:
     here = os.path.dirname(os.path.abspath(__file__))
     try:
         def git(*args):
-            return subprocess.run(["git", "-C", here, *args], capture_output=True, text=True, timeout=2)
+            return subprocess.run(["git", "-C", here, *args], capture_output=True, text=True, encoding="utf-8", timeout=2)
         top = git("rev-parse", "--show-toplevel")
         # only if this very file is the checkout's own copy, not an installed one that happens to sit in some repository
         mine = os.path.join(top.stdout.strip(), "packages", "python", "src", "amep_protocol")

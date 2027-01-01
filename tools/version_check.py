@@ -38,7 +38,7 @@ def grab(path: str, pattern: str) -> str | None:
 
 
 def git(*args: str) -> list[str]:
-    p = subprocess.run(["git", "-C", str(ROOT), *args], capture_output=True, text=True)
+    p = subprocess.run(["git", "-C", str(ROOT), *args], capture_output=True, text=True, encoding="utf-8")
     return p.stdout.split() if p.returncode == 0 else []
 
 
