@@ -136,7 +136,11 @@ EXPECTED_INVALID = {"must-reject/restore--a-window-over-the-one-day-ceiling--mal
                     # v0.3.32: a forwarding record or a grant's rewrite member that is malformed (spec 5.14.1)
                     "must-reject/rewrite-chain--a-forwarding-record-whose-hop-is-not-a-positive-integer.json",
                     "must-reject/rewrite-chain--a-forwarding-record-with-a-rewrite-class-outside-the-vocabulary.json",
-                    "must-reject/rewrite-chain--a-grant-whose-rewrite-member-names-a-class-outside-the-vocabulary.json"}
+                    "must-reject/rewrite-chain--a-grant-whose-rewrite-member-names-a-class-outside-the-vocabulary.json",
+                    # suite v0.3.66: a delivery with an outcome outside the vocabulary, and a condition on exposure with
+                    # no data classes (spec 5.16.2)
+                    "must-reject/delivery-closure--a-delivery-with-an-unknown-outcome-is-malformed.json",
+                    "must-reject/delivery-closure--a-condition-with-no-data-classes-is-malformed.json"}
 
 def _no_dups(pairs):
     if len({k for k, _ in pairs}) != len(pairs):
