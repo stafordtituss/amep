@@ -812,6 +812,82 @@ describe("profile: AP2, the receipt reference form (AP2 #405)", () => {
   });
 });
 
+// A reverted settlement transaction, a payment after the open mandate's exp, and a bundle with no mandate. Roberto
+// Locatelli's agent-payment-chain 0.27.0 gives a reason for each (robertolocatelli81-dev/agent-payment-chain#3; the
+// mapping is #4 there, docs/AMEP.md), and none had an AMEP case. Expected results, committed before the profile reads a
+// settlement's status. The transactions are SYNTHETIC, in the shape of an ERC-20 settlement on Base.
+//
+// The rule for a reverted transaction. A settlement observation may say `status: "confirmed"` or `"reverted"`; without
+// `status` it reads as before (the transaction's logs are what moved). The observation is signed by a party other than
+// the processor, so a reverted one is that party's signed word that nothing executed, tied to a payment by the
+// `settlement_ref` its receipt signed:
+//   - a Success receipt citing a transaction the settlement shows reverted: two signed records contradict each other,
+//     violated (I11), blamed on the server, the processor that signed the Success;
+//   - an Error receipt citing it: preserved, and the non-execution is confirmed by a party other than the processor;
+//   - a reverted settlement no receipt cites, beside a Success receipt that cites none: which payment reverted can't be
+//     told, unresolved (I7), need value, amount_gap settlement_ref. Beside an Error receipt it changes nothing (s4);
+//   - a status the profile can't read: unresolved, never preserved (Success: amount_gap settlement_status; Error: its
+//     non-execution isn't used, need receipt). An Error receipt that cites a settlement not presented is held the same
+//     way: cited evidence is required evidence.
+// Per bundle: each payment's [reading, settlement status, who signed that nothing executed, amount_gap], and the verdict.
+const PR = "ap2-processor:processor.example", SR = "settlement-reader:chain-reader.example";
+const LIFECYCLE_EXPECTED = {
+  "rv-success-reverted":           [[["violated I11 server", "reverted", [SR], null]], "violated I11"],
+  "rv-success-reverted-no-amount": [[["violated I11 server", "reverted", [SR], null]], "violated I11"],
+  "rv-error-reverted":             [[["preserved -", "reverted", [PR, SR], null]], "preserved -"],
+  "rv-success-untied":             [[["unresolved I7 value", "not_cited", [], "settlement_ref"]], "unresolved I7"],
+  "rv-error-untied":               [[["preserved -", "not_cited", [PR], null]], "preserved -"],
+  "rv-success-status-unknown":     [[["unresolved I7 value", "unknown", [], "settlement_status"]], "unresolved I7"],
+  "rv-error-status-unknown":       [[["unresolved I7 receipt", "unknown", [], null]], "unresolved I7"],
+  "rv-error-cites-unpresented":    [[["unresolved I7 receipt", "not_presented", [], null]], "unresolved I7"],
+  "rv-reverted-with-logs":         [[["unresolved I7 value", "unknown", [], "settlement"]], "unresolved I7"],
+  "rv-success-confirmed":          [[["preserved -", "confirmed", [], null]], "preserved -"],
+  "rv-success-no-payer-outflow":   [[["unresolved I7 value", "confirmed", [], "payer_binding"]], "unresolved I7"],
+  // paid_after_mandate_expiry: the closed mandate signed 10 minutes after the open mandate's exp, and processed
+  "exp-closed-after-expiry":       [[["violated I2 agent", "not_cited", [], null]], "violated I2"],
+  // the closed mandate signed inside the window, the payment processed after exp: the effect is outside the mandate's
+  // validity (spec I6, liveness at each effect's own time); the core blames the call, as for any effect after validity
+  "exp-processed-after-expiry":    [[["violated I2 agent", "not_cited", [], null]], "violated I2"],
+  // no open mandate in the chain: only the closed mandate, whose signer nobody can check either
+  "nm-closed-only":                [[["unresolved I7 root_mandate", "not_cited", [], null]], "unresolved I7"],
+  // an open mandate that doesn't verify under the user key the verifier trusts
+  "nm-open-untrusted-key":         [[["unresolved I7 root_mandate", "not_cited", [], null]], "unresolved I7"],
+  // nothing but a receipt: no mandate and no closed mandate, so there is no payment to judge, and never a pass
+  "nm-receipt-only":               [[], "unresolved I7 invocation"],
+};
+
+describe("profile: AP2, reverted settlements, expiry and missing mandates (agent-payment-chain#3)", () => {
+  const read = r => [r.outcome, r.invariant, r.blame, r.gaps[0]?.need].filter(Boolean).join(" ");
+  test("each bundle's readings, settlement status, signed non-execution and amount gap", async () => {
+    const { compareLifecycle } = await import("../../../interop/ap2/compare.mjs");
+    const got = Object.fromEntries(compareLifecycle().map(r => [r.id, [r.amep.results.map((x, i) => [read(x), r.settlement[i]?.status ?? null,
+      r.settlement[i]?.not_executed_by ?? [], r.amep.amounts[i]?.amount_gap ?? null]),
+      r.amep.results.length ? `${r.amep.verdict.outcome} ${r.amep.verdict.invariant}` : read(r.amep.verdict)]]));
+    assert.deepEqual(got, LIFECYCLE_EXPECTED);
+  });
+
+  test("a Success receipt whose cited settlement reverted is never preserved, and the reverted settlement is the independent party's not_executed", async () => {
+    const { compareLifecycle } = await import("../../../interop/ap2/compare.mjs");
+    for (const r of compareLifecycle()) r.amep.results.forEach((x, i) => {
+      const s = r.settlement[i];
+      if (s?.status === "reverted" && s.receipt === "Success") assert.equal(x.outcome, "violated", r.id);
+      if (s?.status === "reverted") assert.ok(s.not_executed_by.includes(SR), r.id);
+      if (s?.status === "reverted" && s.receipt === "Error") assert.equal(s.confirmed_by_other_party, true, r.id);
+      if (["unknown", "not_presented"].includes(s?.status)) assert.notEqual(x.outcome, "preserved", r.id);
+    });
+  });
+
+  test("the pinned columns don't move: no observation in them carries a status", async () => {
+    const { amepOf } = await import("../../../interop/ap2/compare.mjs");
+    const pinned = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "interop", "ap2", "verdicts-amount.json"), "utf8"));
+    const F = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), "fixtures", "ap2", "amount-bundles.json"), "utf8"));
+    for (const [name, b] of Object.entries(F.bundles)) {
+      const a = amepOf(analyseBundle(b, F.trust));
+      assert.deepEqual(a.results.map(r => [r.outcome, r.invariant, r.blame]), pinned.families.amount.vectors[name].payments.map(p => [p.outcome, p.invariant, p.blame]), name);
+    }
+  });
+});
+
 describe("profile: AP2, on bundles produced by AP2's own Python SDK (e1ea56d)", () => {
   const SDK = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), "fixtures", "ap2", "sdk-bundles.json"), "utf8"));
 
