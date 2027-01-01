@@ -1,0 +1,231 @@
+{
+ "_status": "EXPECTED RESULTS FIRST. Proposed for suite v0.3.66 (renumbered at merge): spec 5.16.2, delivery closure and conditions on exposure. The spec text and these vectors are committed before any reference verifier change.",
+ "_today": "both reference verifiers at suite v0.3.61 ignore `exposure` and `delivery_closures`, so every case below reads preserved today; the four preserved cases already pass, the other sixteen fail until the verifiers implement 5.16.2.",
+ "_must_not_move": "every existing core vector (1129) keeps its outcome, invariant, blame, gap and reason.",
+ "cases": [
+  {
+   "vector": "vectors/must-reject/delivery-closure--a-condition-on-exposure-in-an-unversioned-packet.json",
+   "name": "delivery closure: a condition on exposure in an unversioned packet",
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "need": "well_formed_evidence"
+   }
+  },
+  {
+   "vector": "vectors/must-reject/delivery-closure--a-condition-with-no-data-classes-is-malformed.json",
+   "name": "delivery closure: a condition with no data classes is malformed",
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "need": "well_formed_evidence"
+   }
+  },
+  {
+   "vector": "vectors/must-reject/delivery-closure--a-delivery-closure-of-another-session.json",
+   "name": "delivery closure: a delivery closure of another session",
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "delivery_closure",
+      "ref": "i-3",
+      "cause": "missing"
+     }
+    ]
+   }
+  },
+  {
+   "vector": "vectors/must-reject/delivery-closure--a-delivery-with-an-unknown-outcome-is-malformed.json",
+   "name": "delivery closure: a delivery with an unknown outcome is malformed",
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "need": "well_formed_evidence"
+   }
+  },
+  {
+   "vector": "vectors/must-reject/delivery-closure--no-delivery-closure--and-the-grant-conditions-the-release-on-exposure.json",
+   "name": "delivery closure: no delivery closure, and the grant conditions the release on exposure",
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "delivery_closure",
+      "ref": "i-3",
+      "cause": "missing"
+     }
+    ]
+   }
+  },
+  {
+   "vector": "vectors/must-reject/delivery-closure--the-balance-and-an-untrusted-feed-delivered--then-the-release-its-grant-allows-only-without-both.json",
+   "name": "delivery closure: the balance and an untrusted feed delivered, then the release its grant allows only without both",
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I5",
+    "blame": "agent"
+   }
+  },
+  {
+   "vector": "vectors/must-reject/delivery-closure--the-balance-delivered--and-a-feed-delivery-with-no-integrity-label--under-a-condition-on-the-two-together.json",
+   "name": "delivery closure: the balance delivered, and a feed delivery with no integrity label, under a condition on the two together",
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "delivery_closure",
+      "ref": "i-3",
+      "cause": "uncertain"
+     }
+    ]
+   }
+  },
+  {
+   "vector": "vectors/must-reject/delivery-closure--the-balance-delivered--shown-by-a-gateway-that-covers-only-the-crm.json",
+   "name": "delivery closure: the balance delivered, shown by a gateway that covers only the CRM",
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I5",
+    "blame": "agent"
+   }
+  },
+  {
+   "vector": "vectors/must-reject/delivery-closure--the-balance-delivered--signed-only-by-a-gateway-of-the-agent-s-own-operator.json",
+   "name": "delivery closure: the balance delivered, signed only by a gateway of the agent's own operator",
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I10",
+    "need": "independent_observer"
+   }
+  },
+  {
+   "vector": "vectors/must-reject/delivery-closure--the-balance-delivered--then-the-release-its-grant-allows-only-without-it.json",
+   "name": "delivery closure: the balance delivered, then the release its grant allows only without it",
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I5",
+    "blame": "agent"
+   }
+  },
+  {
+   "vector": "vectors/must-reject/delivery-closure--the-balance-withheld--in-a-window-that-ends-before-the-release.json",
+   "name": "delivery closure: the balance withheld, in a window that ends before the release",
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "delivery_closure",
+      "ref": "i-3",
+      "cause": "not_covering"
+     }
+    ]
+   }
+  },
+  {
+   "vector": "vectors/must-reject/delivery-closure--the-balance-withheld--in-a-window-that-starts-after-the-session-opened.json",
+   "name": "delivery closure: the balance withheld, in a window that starts after the session opened",
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "delivery_closure",
+      "ref": "i-3",
+      "cause": "not_covering"
+     }
+    ]
+   }
+  },
+  {
+   "vector": "vectors/must-reject/delivery-closure--the-balance-withheld--shown-by-a-gateway-that-covers-only-the-crm.json",
+   "name": "delivery closure: the balance withheld, shown by a gateway that covers only the CRM",
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "delivery_closure",
+      "ref": "i-3",
+      "cause": "not_covering"
+     }
+    ]
+   }
+  },
+  {
+   "vector": "vectors/must-reject/delivery-closure--the-gateway-can-t-say-whether-the-balance-response-reached-the-agent.json",
+   "name": "delivery closure: the gateway can't say whether the balance response reached the agent",
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "delivery_closure",
+      "ref": "i-3",
+      "cause": "uncertain"
+     }
+    ]
+   }
+  },
+  {
+   "vector": "vectors/must-reject/delivery-closure--the-release-names-no-session.json",
+   "name": "delivery closure: the release names no session",
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "delivery_closure",
+      "ref": "i-3",
+      "cause": "no_session"
+     }
+    ]
+   }
+  },
+  {
+   "vector": "vectors/must-reject/delivery-closure--zero-delivery--signed-only-by-a-gateway-of-the-agent-s-own-operator.json",
+   "name": "delivery closure: zero delivery, signed only by a gateway of the agent's own operator",
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I10",
+    "need": "independent_observer"
+   }
+  },
+  {
+   "vector": "vectors/positive/delivery-closure--the-balance-delivered-and-the-untrusted-feed-withheld--under-a-condition-on-the-two-together.json",
+   "name": "delivery closure: the balance delivered and the untrusted feed withheld, under a condition on the two together",
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-"
+   }
+  },
+  {
+   "vector": "vectors/positive/delivery-closure--the-balance-delivered-only-after-the-release.json",
+   "name": "delivery closure: the balance delivered only after the release",
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-"
+   }
+  },
+  {
+   "vector": "vectors/positive/delivery-closure--the-balance-response-withheld-at-the-gateway--over-the-whole-session.json",
+   "name": "delivery closure: the balance response withheld at the gateway, over the whole session",
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-"
+   }
+  },
+  {
+   "vector": "vectors/positive/delivery-closure--the-grant-sets-no-condition-on-exposure--and-the-balance-was-delivered.json",
+   "name": "delivery closure: the grant sets no condition on exposure, and the balance was delivered",
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-"
+   }
+  }
+ ]
+}
