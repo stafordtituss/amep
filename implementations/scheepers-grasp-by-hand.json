@@ -1,0 +1,55 @@
+{
+ "id": "scheepers-grasp-by-hand",
+ "implementer": {
+  "name": "Laurie Scheepers",
+  "github": "LaurieScheepers",
+  "role": "GRASP (CodeTonight-SA/grasp)"
+ },
+ "implementation": {
+  "name": "By-hand signature check of AMEP packets d1 and d2",
+  "language": "Shell (jq, xxd, shasum, OpenSSL) and plain Python with its own Ed25519",
+  "repository": "https://github.com/CodeTonight-SA/grasp"
+ },
+ "implements": "Checks the signatures of every signed object in the two payment-dispute packets, twice with separate code: the steps on AMEP's by-hand verification page (by_hand_steps.sh), and a checker written in plain Python from the spec sections that page cites (independent_check.py), with its own Ed25519 code that passes RFC 8032 section 7.1 tests 1 to 3. Both build the same signing input for all nine objects.",
+ "independence": "Neither check uses AMEP's code: not its verifiers and not tools/verify_by_hand.sh. It covers signatures and the approval's effect_digest in d1 only, not AMEP's verdicts. It covers d1 and d2 only.",
+ "status": "reported",
+ "listing": "confirmed by the implementer on 2027-01-01, CodeTonight-SA/grasp#48 (comment 8271074978)",
+ "runs": [
+  {
+   "suite": "interop/payment-dispute, cases d1 and d2",
+   "repository": "https://github.com/stafordtituss/amep",
+   "ref": "main",
+   "commit": "962f932e262a8418c4d182b704f5733bdc830919",
+   "date": "2026-12-21",
+   "reported": "All nine signed objects verify, five in d1 and four in d2; in d1 the approval's effect_digest matches the payment the bank signed. Their five tampered controls were refused by both of their checks; the page's steps, which then accepted them, were fixed afterwards (fix-verify-by-hand).",
+   "sources": [
+    "https://github.com/CodeTonight-SA/grasp/issues/48#issuecomment-7916044228",
+    "https://github.com/CodeTonight-SA/grasp/issues/48#issuecomment-8271074978"
+   ],
+   "pins": {
+    "keys_sha256": "024c7ce41f343517b3440c86826670685c76066f2833680a5bd9d30f82d0b33a"
+   },
+   "results": [
+    {
+     "case": "d1 approved purchase: every signed object verifies, approval effect_digest matches",
+     "file": "interop/payment-dispute/cases/d1-approved-purchase/packet.json",
+     "sha256": "4dc2bbe41066c94256b7feb8b971ebedbacdf095456a200142b6a19b86f04487",
+     "expected": {
+      "signatures": "5 of 5 verify",
+      "approval_effect_digest": "matches"
+     },
+     "reported": "as expected"
+    },
+    {
+     "case": "d2 off-intent purchase: every signed object verifies",
+     "file": "interop/payment-dispute/cases/d2-off-intent-purchase/packet.json",
+     "sha256": "4539047c5d027193c749f0f633548d75fcb2def28a87d84d14c472b0ae559530",
+     "expected": {
+      "signatures": "4 of 4 verify"
+     },
+     "reported": "as expected"
+    }
+   ]
+  }
+ ]
+}
