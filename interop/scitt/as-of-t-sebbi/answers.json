@@ -1,0 +1,40 @@
+{
+  "question": "What did this Transparency Service hold at time T? (SCITT list, Justin Dobson, 20 Dec 2026)",
+  "entry": {
+    "id": "0e84311ff8cb7a768322fc09970272a10de15e53735ca77840682218cb163665",
+    "service": "https://sebbi.pro",
+    "receipt_url": "https://sebbi.pro/entries/0e84311ff8cb7a768322fc09970272a10de15e53735ca77840682218cb163665",
+    "receipt_sha256": "e3c4fc1851bbd281ed96c1fbac69e1e13fe9e173aff335331c98610b188f5d1d",
+    "registered_as_stated": "2026-12-11T21:16:56Z (service's own clock, stated in the email, not in the receipt)"
+  },
+  "receipt_carries": {
+    "alg": "EdDSA",
+    "iss": "https://sebbi.pro",
+    "verifiable_data_structure": 3,
+    "inclusion_index": 11473,
+    "path_length": 11,
+    "payload": "detached",
+    "signed_time": null,
+    "anchor": null,
+    "signature_checked": false,
+    "why_not_checked": "the service key was not available from a key set"
+  },
+  "rule": "A not-after bound for an entry comes only from a signed time over a head that includes it (spec 5.12.11, basis log_time_honest:<log>) or a timestamp of that head (5.12.8, accuracy added). Inclusion gives no not-before bound, so AMEP never answers 'not held' from a registration time.",
+  "answers": {
+    "from_the_receipt_alone": {
+      "T1": "not_established",
+      "T2": "not_established",
+      "T3": "not_established",
+      "T4": "not_established",
+      "need": "a signed time bound over a head including index 11473"
+    },
+    "with_a_signed_head_time_of_2026-12-11T21:16:56Z": {
+      "T1 2026-12-11T21:00:00Z": "not_established",
+      "T2 2026-12-11T21:30:00Z": "held, basis log_time_honest:sebbi.pro",
+      "T3 2026-12-12T01:08:00Z": "held, basis log_time_honest:sebbi.pro",
+      "T4 2026-12-12T01:09:00Z": "held, basis log_time_honest:sebbi.pro"
+    },
+    "with_a_bitcoin_anchor_at_header_time_B": "held at T exactly when B <= T - 7200 s (timestamp accuracy 7200 s); otherwise not_established. B not seen, so T3 and T4 are not placed."
+  },
+  "posted": "SCITT list, 20 Dec 2026, before the reference answers were revealed"
+}

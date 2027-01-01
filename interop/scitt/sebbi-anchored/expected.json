@@ -1,0 +1,119 @@
+{
+ "about": "Expected results for a sebbi.pro anchored receipt used as AMEP time evidence. See README.md.",
+ "mapping": {
+  "chosen": "timestamp (spec 5.12.8) of the registered statement, t = Bitcoin header time B, accuracy 7200: a not-after bound only",
+  "not_chosen": "registration plus a checkpoint (spec 5.12.11): rests on log_time_honest, needs a log key, a checkpoint and witnesses the anchor does not have, and gives the registration a two-sided interval",
+  "rule": "held at T only if B <= T - 7200 s; an anchor after T gives only a not-after bound (Tiago Pinto, scitt@ietf.org, December 2026)"
+ },
+ "probed_with": {
+  "verifiers": ["packages/python (amep-protocol 0.3.9)", "packages/js (amep 0.3.9)"],
+  "suite": "v0.3.43 (unreleased)",
+  "packets": "throwaway, not committed; both verifiers gave the same outcome, gaps and basis on all 21",
+  "keys": "test keys; operators: deploying org, agent host, SAG-CTR, deploy target and the anchor adapter are all different"
+ },
+ "readings": {
+  "ts-literal": "timestamp of the withdrawal (or of the action), t = B, accuracy 7200",
+  "ts-shifted": "timestamp, t = B + 3600, accuracy 3600: the same not-after bound, B + 7200, within the spec's cap. Signed by a stand-in key with role timestamp",
+  "registered": "the grant sets revocation.effective = registered, with the ts-shifted timestamp",
+  "checkpoint": "the anchor as a 5.12.11 registration: a stand-in log key signs a checkpoint with t = B + 3600 and key accuracy 3600, quorum 0, and the grant sets revocation.effective = registered",
+  "proposed": "the anchor instrument and the members proposed in README.md; not in the spec"
+ },
+ "withdrawal": {
+  "stated_time": "2026-12-05T15:21:56.909Z",
+  "note": "constructed stand-in for the SAG-CTR Trust Withdrawal, re-signed with a test key; B and the action times are constructed"
+ },
+ "cases": [
+  {
+   "id": "1",
+   "case": "withdrawal anchored with B at least 7200 s before the action",
+   "times": {"action": "2026-12-05T18:00:00Z", "B": "2026-12-05T15:50:00Z"},
+   "today": [
+    {"reading": "ts-literal", "outcome": "unresolved", "invariant": "I7", "need": "well_formed_packet", "status": "probed"},
+    {"reading": "ts-shifted", "outcome": "violated", "invariant": "I6", "basis": ["key_uncompromised:agent-host", "key_uncompromised:sag-ctr"], "status": "probed", "note": "decided by the withdrawal's stated time; the anchor is not in the basis"},
+    {"reading": "registered", "outcome": "unresolved", "invariant": "I7", "need": "revocation_registration", "cause": "registered", "status": "probed"},
+    {"reading": "checkpoint", "outcome": "violated", "invariant": "I6", "basis": ["key_uncompromised:agent-host", "log_time_honest:log:sebbi-chain-anchored"], "status": "probed"}
+   ],
+   "proposed": {"outcome": "violated", "invariant": "I6", "basis_includes": "anchor_time:bitcoin:<height>", "status": "proposed"}
+  },
+  {
+   "id": "2",
+   "case": "withdrawal anchored within 7200 s of the action",
+   "times": {"action": "2026-12-05T17:00:00Z", "B": "2026-12-05T15:50:00Z"},
+   "today": [
+    {"reading": "ts-shifted", "outcome": "violated", "invariant": "I6", "basis": ["key_uncompromised:agent-host", "key_uncompromised:sag-ctr"], "status": "probed", "note": "decided by the withdrawal's stated time, as in case 1"},
+    {"reading": "registered", "outcome": "unresolved", "invariant": "I7", "need": "revocation_registration", "cause": "registered", "status": "probed"},
+    {"reading": "checkpoint", "outcome": "unresolved", "invariant": "I6", "need": "ordering", "basis": ["key_uncompromised:agent-host", "log_time_honest:log:sebbi-chain-anchored"], "status": "probed"}
+   ],
+   "proposed": {"outcome": "unresolved", "invariant": "I6", "need": "ordering", "status": "proposed"}
+  },
+  {
+   "id": "3",
+   "case": "the action anchored before the withdrawal",
+   "times": {"action": "2026-12-05T12:00:00Z", "B_action": "2026-12-05T12:30:00Z"},
+   "today": [
+    {"reading": "ts-literal", "outcome": "unresolved", "invariant": "I7", "need": "well_formed_packet", "status": "probed"},
+    {"reading": "ts-shifted", "outcome": "preserved", "basis": ["key_uncompromised:sag-ctr", "supplier_honest:op:deploy-target.example", "timestamp_honest:btc-anchor-adapter"], "status": "probed"}
+   ],
+   "proposed": {"outcome": "preserved", "basis_includes": "anchor_time:bitcoin:<height>", "status": "proposed"}
+  },
+  {
+   "id": "3b",
+   "case": "the action anchored, but within 7200 s before the withdrawal's stated time",
+   "times": {"action": "2026-12-05T14:00:00Z", "B_action": "2026-12-05T14:00:00Z"},
+   "today": [
+    {"reading": "ts-shifted", "outcome": "unresolved", "invariant": "I6", "need": "ordering", "basis": ["key_uncompromised:agent-host", "key_uncompromised:sag-ctr", "timestamp_honest:btc-anchor-adapter"], "status": "probed"}
+   ],
+   "proposed": {"outcome": "unresolved", "invariant": "I6", "need": "ordering", "status": "proposed"}
+  },
+  {
+   "id": "4",
+   "case": "the anchor is missing, or its proof is broken",
+   "times": {"action": "2026-12-05T17:00:00Z"},
+   "today": [
+    {"reading": "issued, no anchor", "outcome": "violated", "invariant": "I6", "basis": ["key_uncompromised:agent-host", "key_uncompromised:sag-ctr"], "status": "probed", "note": "on the withdrawal's stated time alone"},
+    {"reading": "registered, no anchor", "outcome": "unresolved", "invariant": "I7", "need": "revocation_registration", "cause": "registered", "status": "probed"},
+    {"reading": "broken proof", "adapter": "exit 1, no record emitted", "status": "probed", "note": "four broken copies: a flipped path hash, a flipped OpenTimestamps byte, a changed chain block, no forever_proof. With no record, the packet is the missing-anchor case"}
+   ],
+   "proposed": {"outcome": "unresolved", "invariant": "I7", "need": "revocation_registration", "status": "proposed", "note": "under a grant that relies on the anchored time; under issued, the stated time still decides"}
+  },
+  {
+   "id": "5",
+   "case": "the declaration: an action relying on the SAG-CTR Trust Declaration for BCG's ML-DSA-87 key being in force at T",
+   "setup": "a mandate signed by a stand-in for BCG's key; the key set requires standing by SAG-CTR (spec 5.12.4); the declaration as a standing status in_force with as_of = EffectiveUTC 2026-12-11T21:15:45.576Z; B = 2026-12-11T23:08:17Z from the shared entry",
+   "today": [
+    {"T": "2026-12-11T21:00:00Z", "outcome": "preserved", "status": "probed", "note": "wrong: the declaration was made after the action. A standing status covers every time before its as_of"},
+    {"T": "2026-12-11T21:30:00Z", "outcome": "unresolved", "invariant": "I7", "need": "revocation_status", "status": "probed"},
+    {"T": "2026-12-12T01:08:00Z", "outcome": "unresolved", "invariant": "I7", "need": "revocation_status", "status": "probed"},
+    {"T": "2026-12-12T01:09:00Z", "outcome": "unresolved", "invariant": "I7", "need": "revocation_status", "status": "probed"},
+    {"T": "all four, with a ts-shifted timestamp of the declaration", "outcome": "unchanged", "status": "probed"}
+   ],
+   "proposed": [
+    {"T": "2026-12-11T21:00:00Z", "outcome": "unresolved", "invariant": "I7", "need": "issuer_standing", "status": "proposed"},
+    {"T": "2026-12-11T21:30:00Z", "outcome": "unresolved", "invariant": "I7", "need": "issuer_standing", "status": "proposed"},
+    {"T": "2026-12-12T01:08:00Z", "outcome": "unresolved", "invariant": "I7", "need": "issuer_standing", "status": "proposed"},
+    {"T": "2026-12-12T01:09:00Z", "outcome": "preserved with a status at or after T; otherwise unresolved, I7, need revocation_status", "status": "proposed", "note": "the anchor shows the declaration was made by T; only a later status shows it was not withdrawn"}
+   ]
+  },
+  {
+   "id": "6",
+   "case": "found while probing: the checkpoint reading gives the withdrawal a not-before bound",
+   "times": {"action": "2026-12-05T15:40:00Z", "B": "2026-12-05T15:50:00Z"},
+   "today": [
+    {"reading": "checkpoint, with the action stamped at 15:40 (accuracy 1)", "outcome": "preserved", "basis": ["log_time_honest:log:sebbi-chain-anchored", "supplier_honest:op:deploy-target.example", "timestamp_honest:btc-anchor-adapter"], "status": "probed", "note": "the withdrawal was stated at 15:21:56.909 and may have been registered before the action; the anchor shows only that it existed by B + 7200"}
+   ],
+   "proposed": {"outcome": "unresolved", "invariant": "I6", "need": "ordering", "status": "proposed"}
+  }
+ ],
+ "adapter_shared_entry": {
+  "command": "python3 -I adapter.py ../as-of-t-sebbi/anchored-receipt.json --merkle-root bb8c0ccad363623306b3ae3ea38e04104238bc3b7b18d3fb18cff18dc064e1ab --keys ../as-of-t-sebbi/sebbi-scitt-keys.cbor --at 2026-12-11T21:00:00Z --at 2026-12-11T21:30:00Z --at 2026-12-12T01:08:00Z --at 2026-12-12T01:09:00Z",
+  "entry_id": "0e84311ff8cb7a768322fc09970272a10de15e53735ca77840682218cb163665",
+  "anchor": {"chain": "bitcoin", "height": 979731, "merkle_root": "bb8c0ccad363623306b3ae3ea38e04104238bc3b7b18d3fb18cff18dc064e1ab", "t": "2026-12-11T23:08:17Z", "accuracy": 7200},
+  "timestamp": {"t": "2026-12-12T00:08:17Z", "accuracy": 3600},
+  "answers": {
+   "2026-12-11T21:00:00Z": "not established",
+   "2026-12-11T21:30:00Z": "not established",
+   "2026-12-12T01:08:00Z": "not established",
+   "2026-12-12T01:09:00Z": "held"
+  }
+ }
+}
