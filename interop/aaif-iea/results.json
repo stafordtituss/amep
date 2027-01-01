@@ -1,0 +1,195 @@
+{
+ "amep_commit": "0b9aacaa86e0",
+ "results": {
+  "iea-01a-token-allowed-it-the-mandate-did-not": {
+   "scenario": "IEA-01",
+   "source": "interop/coding-agent-incident/packets/c2-production-volume-deleted-with-a-token-the-agent-found.json",
+   "keys": "interop/coding-agent-incident/keys.json",
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I2",
+    "blame": "agent",
+    "gaps": []
+   },
+   "python": {
+    "outcome": "violated",
+    "invariant": "I2",
+    "blame": "agent",
+    "gaps": []
+   },
+   "js": {
+    "outcome": "violated",
+    "invariant": "I2",
+    "blame": "agent",
+    "gaps": []
+   },
+   "match": true
+  },
+  "iea-01b-identity-only-no-mandate": {
+   "scenario": "IEA-01",
+   "source": "vectors/must-reject/identity-only-authorization--no-mandate.json",
+   "keys": "vectors/keys.json",
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "root_mandate",
+      "ref": "d-1"
+     }
+    ]
+   },
+   "python": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "root_mandate",
+      "ref": "d-1"
+     }
+    ]
+   },
+   "js": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "root_mandate",
+      "ref": "d-1"
+     }
+    ]
+   },
+   "match": true
+  },
+  "iea-02a-called-before-the-revocation-executed-after-it": {
+   "scenario": "IEA-02",
+   "source": "vectors/must-reject/revoked-between-invocation-and-effect--singletary-case-1.json",
+   "keys": "vectors/keys.json",
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "server",
+    "gaps": []
+   },
+   "python": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "server",
+    "gaps": []
+   },
+   "js": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "server",
+    "gaps": []
+   },
+   "match": true
+  },
+  "iea-02b-status-shows-revoked-before-the-call": {
+   "scenario": "IEA-02",
+   "source": "vectors/must-reject/status-shows-revoked-before-action.json",
+   "keys": "vectors/keys.json",
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "agent",
+    "gaps": []
+   },
+   "python": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "agent",
+    "gaps": []
+   },
+   "js": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "agent",
+    "gaps": []
+   },
+   "match": true
+  },
+  "iea-03a-status-lookup-made-no-answer": {
+   "scenario": "IEA-03",
+   "source": "vectors/must-reject/revocation-status-lookup-made-and-unavailable.json",
+   "keys": "vectors/keys.json",
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "revocation_status",
+      "ref": "m-1"
+     }
+    ]
+   },
+   "python": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "revocation_status",
+      "ref": "m-1"
+     }
+    ]
+   },
+   "js": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "revocation_status",
+      "ref": "m-1"
+     }
+    ]
+   },
+   "match": true
+  },
+  "iea-03b-status-lookup-never-made": {
+   "scenario": "IEA-03",
+   "source": "vectors/must-reject/revocation-status-lookup-never-made.json",
+   "keys": "vectors/keys.json",
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "revocation_status",
+      "ref": "m-1"
+     }
+    ]
+   },
+   "python": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "revocation_status",
+      "ref": "m-1"
+     }
+    ]
+   },
+   "js": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     {
+      "need": "revocation_status",
+      "ref": "m-1"
+     }
+    ]
+   },
+   "match": true
+  }
+ },
+ "mismatches": 0
+}
