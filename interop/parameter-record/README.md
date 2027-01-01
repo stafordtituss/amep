@@ -1,6 +1,6 @@
 # A parameter record before a limit goes live (R)
 
-Expected results first, for proposed suite v0.3.67 (renumbered at merge), spec 5.4.2. The spec text, the generator cases and the 29 vectors (`parameter-record--*`) are committed with this file, before either reference core changes. `expected.json` has every case with today's reading from the Python reference core and the expected one.
+Expected results first, for proposed suite v0.3.67 (renumbered at merge), spec 5.4.2. **Implemented in suite v0.3.67**: both reference packages now return the expected reading for all 29 cases. The spec text, the generator cases and the 29 vectors (`parameter-record--*`) are committed with this file, before either reference core changes. `expected.json` has every case with today's reading from the Python reference core and the expected one.
 
 ## The question
 

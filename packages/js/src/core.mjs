@@ -1007,15 +1007,65 @@ const allUnresolved = (pk, reason) => {
 // From Rachel Kimber (Full Circle Impact). The key set binds an issuance_policy to the key that signs root mandates; the
 // mandate cites the reviews its issuer relied on (reviewed_by). AMEP doesn't judge whether a number is wise, only whether
 // the organisation followed its own signed rule. Kept apart from the rest of the evaluation.
-const POLICY_MEMBERS = new Set(["id", "kind", "controller", "reviewers", "rules", "maxima", "proof"]);
+const POLICY_MEMBERS = new Set(["id", "kind", "controller", "reviewers", "roles", "rules", "maxima", "proof"]);
 const POLICY_RULE_TRIGGERS = ["budget_above", "limit_above", "actions", "resources"];
-const POLICY_RULE_MEMBERS = new Set([...POLICY_RULE_TRIGGERS, "reviews", "rationale"]);
+const POLICY_RULE_MEMBERS = new Set([...POLICY_RULE_TRIGGERS, "reviews", "rationale", "record"]);   // record: spec 5.4.2
 const isPlain = x => x !== null && typeof x === "object" && !Array.isArray(x);
 const policyUnitAmount = x => {
   if (!(isPlain(x) && Object.keys(x).length === 2 && "unit" in x && "amount" in x && typeof x.unit === "string" && UNIT.test(x.unit))) return false;
   try { amountUnits(x.amount, x.unit); } catch (e) { if (e instanceof Malformed) return false; throw e; }
   return true;
 };
+// ---------------- spec 5.4.2 (suite v0.3.67): a parameter record before a limit goes live ----------------
+// From Ragul Olakkur Vijayakumar's question, building on Rachel M. Kimber's institutional-competence question (5.4.1):
+// presence, form, signature and timing of each heading an institution's own rule requires, never whether the answers are good.
+const RECORD_MEMBERS = new Set(["required", "order", "signers", "results", "revision", "min_review"]);
+const ISO_DURATION = /^P(?!$)(?:(\d+)D)?(?:T(?=\d)(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?$/;
+export const isoDurationSeconds = v => {
+  const m = typeof v === "string" ? ISO_DURATION.exec(v) : null;
+  if (m === null) return null;
+  const [d, h, mi, s] = m.slice(1).map(x => x ? parseInt(x, 10) : 0);
+  return d * 86400 + h * 3600 + mi * 60 + s;
+};
+const policyRolesProblem = pol => {
+  const roles = "roles" in pol ? pol.roles : {};
+  if (!isPlain(roles)) return "roles must be {role: [reviewer, ...]}";
+  const rv = Array.isArray(pol.reviewers) ? pol.reviewers : [];
+  for (const [name, who] of Object.entries(roles))
+    if (!(name && Array.isArray(who) && who.length && who.every(x => typeof x === "string" && rv.includes(x)))) return `roles.${name}: must be a non-empty list of the policy's reviewers`;
+  return null;
+};
+const recordRuleProblem = (rec, roles) => {
+  if (!isPlain(rec) || Object.keys(rec).some(k => !RECORD_MEMBERS.has(k))) return "record: not a record rule, or a member not understood";
+  const req = rec.required;
+  if (!(Array.isArray(req) && req.length && req.every(h => typeof h === "string" && h) && new Set(req).size === req.length)) return "record.required must be a non-empty list of distinct headings";
+  if ("order" in rec && rec.order !== "witnessed") return "record.order must be \"witnessed\" where given";
+  if ("signers" in rec) {
+    const sg = rec.signers;
+    if (!(isPlain(sg) && Object.keys(sg).length)) return "record.signers must be {heading: {roles, min?}}";
+    for (const [h, x] of Object.entries(sg)) {
+      if (!req.includes(h) || !(isPlain(x) && "roles" in x && Object.keys(x).every(k => k === "roles" || k === "min"))) return `record.signers.${h}: must be {roles, min?} for a required heading`;
+      const rs = x.roles;
+      if (!(Array.isArray(rs) && rs.length && rs.every(r => typeof r === "string" && Object.hasOwn(roles, r)) && new Set(rs).size === rs.length)) return `record.signers.${h}: roles must be distinct roles the policy declares`;
+      if ("min" in x && !(unsignedInteger(x.min) && x.min >= 1 && x.min <= rs.length)) return `record.signers.${h}: min must be a whole number from 1 to the number of roles`;
+    }
+  }
+  if ("results" in rec && !(rec.results === true && req.includes("testing"))) return "record.results must be true, with testing required";
+  if ("revision" in rec) {
+    const rv = rec.revision;
+    if (!(isPlain(rv) && Object.keys(rv).every(k => k === "owner" || k === "lapse") && req.includes("revision"))) return "record.revision must be {owner?, lapse?}, with revision required";
+    if ("owner" in rv && !(Array.isArray(rv.owner) && rv.owner.length && rv.owner.every(x => typeof x === "string" && x))) return "record.revision.owner must be a non-empty list of identifiers";
+    if ("lapse" in rv && rv.lapse !== true) return "record.revision.lapse must be true where given";
+  }
+  if ("min_review" in rec && !((isoDurationSeconds(rec.min_review) ?? 0) > 0)) return "record.min_review must be an ISO 8601 duration of days, hours, minutes and seconds";
+  return null;
+};
+const optTime = v => { if (v === undefined || v === null) return null; try { return toTime(v); } catch (e) { if (e instanceof Malformed) return null; throw e; } };
+const headingOf = (r, h) => {
+  const rec = r.record, v = isPlain(rec) && Object.hasOwn(rec, h) ? rec[h] : null;
+  return typeof v === "string" ? { text: v } : isPlain(v) ? v : null;
+};
+const completed = v => isPlain(v) && typeof v.text === "string" && /\S/u.test(v.text);
 export function issuancePolicyProblem(pol) {
   if (!isPlain(pol) || pol.kind !== "issuance_policy") return "not an issuance_policy";
   const extra = Object.keys(pol).filter(k => !POLICY_MEMBERS.has(k)).sort();
@@ -1023,6 +1073,8 @@ export function issuancePolicyProblem(pol) {
   if (!(typeof pol.id === "string" && pol.id && typeof pol.controller === "string" && pol.controller)) return "id and controller must be non-empty strings";
   const rv = "reviewers" in pol ? pol.reviewers : [];
   if (!(Array.isArray(rv) && rv.every(x => typeof x === "string" && x))) return "reviewers must be a list of identifiers";
+  const badRoles = policyRolesProblem(pol);   // spec 5.4.2
+  if (badRoles !== null) return badRoles;
   const rules = "rules" in pol ? pol.rules : [];
   if (!Array.isArray(rules)) return "rules must be a list";
   for (const [i, r] of rules.entries()) {
@@ -1030,7 +1082,8 @@ export function issuancePolicyProblem(pol) {
     if (!POLICY_RULE_TRIGGERS.some(k => k in r)) return `rule ${i}: names no condition`;
     if ("reviews" in r && !(unsignedInteger(r.reviews) && r.reviews >= 1)) return `rule ${i}: reviews must be a whole number of at least 1`;
     if ("rationale" in r && r.rationale !== true) return `rule ${i}: rationale must be true where given`;
-    if (!("reviews" in r) && !("rationale" in r)) return `rule ${i}: requires nothing`;
+    if (!("reviews" in r) && !("rationale" in r) && !("record" in r)) return `rule ${i}: requires nothing`;
+    if ("record" in r) { const bad = recordRuleProblem(r.record, isPlain(pol.roles) ? pol.roles : {}); if (bad !== null) return `rule ${i}: ${bad}`; }   // spec 5.4.2
     if ("budget_above" in r && !unsignedInteger(r.budget_above)) return `rule ${i}: budget_above must be an unsigned integer`;
     if ("limit_above" in r && !policyUnitAmount(r.limit_above)) return `rule ${i}: limit_above must be {unit, amount}`;
     for (const k of ["actions", "resources"])
@@ -2203,7 +2256,107 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
   // spec 5.4.1 (v0.3.51), checked on the root mandate after 5.4's controller check, in an AMEP 0.3 packet. A breach of the
   // organisation's own signed rule is violated (I1), blamed on the issuer. A policy or review the evidence doesn't show is
   // unresolved (I7), held as pending so a violation shown elsewhere still decides.
-  const issuancePolicy = root => {
+  // spec 5.4.2 (suite v0.3.67): one rule's parameter record. Returns true where a gap was recorded; throws on a breach.
+  const parameterRecord = (i, rule, pol, bound, root, countedRevs, open, inv, gap) => {
+    const rec = rule.record, mid = root.id, witnessed = rec.order === "witnessed";
+    const start = optTime("nbf" in root.claims ? root.claims.nbf : root.issued_at);
+    const callAt = toTime(inv.t) - clockSkew(inv, operatorOf(inv) !== null ? DEFAULT_CLOCK_SKEW : 0);
+    const startW = start === null ? callAt : Math.min(start, callAt);
+    const reviews = (Array.isArray(pk.reviews) ? pk.reviews : []).filter(isPlain);
+    const parties = r => [operatorOf(r), operatorOf(root)].filter(x => x !== null);
+    const reviewState = r => {
+      const rt = optTime(r.t);
+      if (rt === null || (start !== null && ms(rt) > ms(start))) return null;
+      const opens = [];
+      if ("min_review" in rec) {
+        const dur = isoDurationSeconds(rec.min_review), ra = optTime(r.received_at);
+        if (ra === null || ms(rt) - ms(ra) < ms(dur)) return null;
+        if (witnessed) {
+          const f = r.fresh, ps = parties(r);
+          const nb = teList.filter(x => typeof f === "string" && digest(x) === f && teCounts(x, ps) && teAccuracy(x) !== null).map(x => toTime(x.t) - teAccuracy(x));
+          const opening = "opened" in r ? reviews.find(o => digest(o) === r.opened && o.kind === "review" && verify(o) && kidOf(o) === kidOf(r)
+            && o.mandate_digest === r.mandate_digest && o.policy === r.policy) ?? null : null;
+          const od = opening !== null ? digest(opening) : null;
+          const na = tsList.filter(x => od !== null && x.digest === od && teCounts(x, ps) && teAccuracy(x) !== null).map(x => toTime(x.t) + teAccuracy(x));
+          if (!(nb.length && na.length && ms(Math.max(...nb)) - ms(Math.min(...na)) >= ms(dur))) opens.push(["proof_of_existence", "review_time"]);
+        }
+      }
+      if (witnessed) {
+        const d = digest(r), ps = parties(r);
+        const seals = tsList.filter(x => x.digest === d && teCounts(x, ps));
+        if (!seals.some(x => teAccuracy(x) !== null && ms(toTime(x.t) + teAccuracy(x)) < ms(startW)))
+          opens.push(["proof_of_existence", seals.length && seals.every(x => teAccuracy(x) === null) ? "accuracy_unknown" : "record_order"]);
+      }
+      return opens;
+    };
+    const states = new Map(countedRevs.map(([, r]) => [r, reviewState(r)]));
+    const carries = (r, h) => {
+      const base = states.get(r), v = headingOf(r, h);
+      if (base === null || !completed(v)) return null;
+      const opens = [...base];
+      if (h === "testing" && rec.results) {
+        const rid = v.results, rd = v.results_digest;
+        if (!(typeof rid === "string" && rid && typeof rd === "string" && HEX64.test(rd))) return null;
+        const tr = (Array.isArray(pk.test_results) ? pk.test_results : []).filter(x => isPlain(x) && x.id === rid);
+        if (tr.length && !tr.some(x => digest(x) === rd)) return null;
+        if (!tr.length) opens.push(["test_results", null]);
+      }
+      return opens;
+    };
+    const roles = "roles" in pol ? pol.roles : {};
+    const failed = []; let firstOpen = null;
+    for (const h of rec.required) {
+      const st = countedRevs.map(([c, r]) => [c, carries(r, h)]);
+      const ok = st.filter(([, s]) => s !== null && s.length === 0).map(([c]) => c);
+      const op = st.filter(([, s]) => s !== null && s.length > 0);
+      const sg = isPlain(rec.signers) && Object.hasOwn(rec.signers, h) ? rec.signers[h] : null;
+      if (sg !== null) {
+        const enough = ctls => new Set(ctls.flatMap(c => sg.roles.filter(n => (roles[n] ?? []).includes(c)))).size >= (sg.min ?? 1);
+        if (enough(ok)) continue;
+        if (enough([...ok, ...op.map(([c]) => c)])) { firstOpen ??= op[0][1][0]; continue; }
+      } else {
+        if (ok.length) continue;
+        if (op.length) { firstOpen ??= op[0][1][0]; continue; }
+      }
+      failed.push(h);
+    }
+    if (failed.length) {
+      if (open) { gap("review", `${pol.id} rule ${i} needs a record the packet doesn't show, and the mandate cites ${open} review(s) it doesn't carry or that don't verify`); return true; }
+      check(true, "violated", "I1", `${mid}: issued against ${pol.id} rule ${i}, whose record requires ${failed.join(", ")}; no review the mandate cites carries `
+        + `${failed.length === 1 ? "it" : "them"} completed, in form, by the signers the rule names, before the limit took effect`, { blame: "issuer" });
+    }
+    if (firstOpen !== null) {
+      const [need, cause] = firstOpen;
+      const why = need === "test_results" ? `the testing heading of ${pol.id} rule ${i}'s record binds test results the packet doesn't carry`
+        : `${pol.id} rule ${i} asks for witnessed order, and nothing but the reviewer shows ` + (cause === "review_time" ? "how long the review took" : "that the record existed before the limit took effect");
+      gap(need, why, cause ?? undefined);
+      return true;
+    }
+    const carriers = countedRevs.map(([, r]) => r).filter(r => { const s = carries(r, "revision"); return s !== null && s.length === 0; });
+    const dates = carriers.map(r => optTime(headingOf(r, "revision").review_by)).filter(d => d !== null);
+    if (!dates.length) return false;
+    let due = Math.max(...dates);
+    const after = Math.max(...carriers.map(r => toTime(r.t)));
+    const rv = isPlain(rec.revision) ? rec.revision : {};
+    const signerCtl = controllerOf(root), signerKid = kidOf(root);
+    for (const o of reviews) {
+      const ctl = controllerOf(o);
+      if (!(o.kind === "review" && o.mandate_digest === reviewedDigest(root) && o.policy === bound && verify(o) && pol.reviewers.includes(ctl)
+            && ctl !== signerCtl && ctl !== (root.issuer ?? null) && kidOf(o) !== signerKid && (!("owner" in rv) || rv.owner.includes(ctl)))) continue;
+      const v = headingOf(o, "revision"), ot = optTime(o.t);
+      if (!completed(v) || ot === null || !(ms(ot) > ms(after) && ms(ot) <= ms(callAt))) continue;
+      const nd = optTime(v.review_by);
+      if (nd === null) return false;
+      due = Math.max(due, nd);
+    }
+    if (ms(callAt) > ms(due)) {
+      check(rv.lapse === true, "violated", "I1", `${mid}: the call is after the review date its record under ${pol.id} rule ${i} sets, with no later revision, and the rule says the limit lapses`, { blame: "issuer" });
+      gap("revision", `the call is after the review date its record under ${pol.id} rule ${i} sets, and no later signed revision is shown`);
+      return true;
+    }
+    return false;
+  };
+  const issuancePolicy = (root, inv) => {
     const k = keyOfObj(root), bound = k && "issuance_policy" in k ? k.issuance_policy : null;
     if (bound === null || bound === undefined) return;
     const mid = root.id;
@@ -2227,20 +2380,23 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
       throw new Stop("unresolved", "I7", `${mid}: reviewed_by must be a list of review digests`, { need: "well_formed_evidence", ref: mid });
     const signerCtl = controllerOf(root), signerKid = kidOf(root);
     const carried = new Map((Array.isArray(pk.reviews) ? pk.reviews : []).filter(isPlain).map(r => [digest(r), r]));
-    const counted = []; let open = 0;
+    const counted = [], countedRevs = []; let open = 0;
     for (const d of cited) {
       const r = carried.get(d);
       if (r === undefined || !verify(r)) { open++; continue; }
       const ctl = controllerOf(r);
       if (r.kind === "review" && r.mandate_digest === reviewedDigest(root) && r.policy === bound && pol.reviewers.includes(ctl)
           && ctl !== signerCtl && ctl !== (root.issuer ?? null) && kidOf(r) !== signerKid)
-        counted.push([ctl, typeof r.rationale_digest === "string" && HEX64.test(r.rationale_digest)]);
+        { counted.push([ctl, typeof r.rationale_digest === "string" && HEX64.test(r.rationale_digest)]); countedRevs.push([ctl, r]); }
     }
     const distinct = new Set(counted.map(([c]) => c)).size;
     for (const [i, rule] of pol.rules.entries()) {
       if (!policyRuleApplies(rule, claims, v03)) continue;
       const n = rule.reviews ?? 0;
-      if (distinct >= n && (!rule.rationale || counted.some(([, rat]) => rat))) continue;
+      if (distinct >= n && (!rule.rationale || counted.some(([, rat]) => rat))) {
+        if ("record" in rule && parameterRecord(i, rule, pol, bound, root, countedRevs, open, inv, gap)) return;   // spec 5.4.2: a held gap
+        continue;
+      }
       if (open) return gap("review", `${pol.id} rule ${i} needs reviews the packet doesn't show verified, and the mandate cites ${open} it doesn't carry or that don't verify`);
       check(true, "violated", "I1", `${mid}: issued against ${pol.id} rule ${i}, which requires ${n} review(s) by distinct reviewers it names`
         + (rule.rationale ? " and a rationale" : "") + `; the mandate cites ${distinct} that count`, { blame: "issuer" });
@@ -2689,7 +2845,7 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
       const ctl = controllerOf(chain[0]);
       check(ctl !== null && chain[0].principal !== ctl, "violated", "I1",
         `${chain[0].id}: names principal ${chain[0].principal}, but is signed by a key of ${ctl}`, { blame: "delegator" });
-      issuancePolicy(chain[0]);   // spec 5.4.1 (v0.3.51): the organisation's own rule
+      issuancePolicy(chain[0], inv);   // spec 5.4.1 (v0.3.51): the organisation's own rule
     }
     for (let i = 1; i < chain.length; i++) {
       const [ok, why] = narrower(chain[i].claims, chain[i - 1].claims, v03); check(!ok, "violated", "I1", `${chain[i].id}: ${why}`, { blame: "delegator" });

@@ -1921,6 +1921,7 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
            "admitted_by_digest": admitted_by_digest, "shown_included": shown_included, "call_parties": call_parties,
            "equivocating": equivocating, "leaf_of": leaf_of, "inclusion_of": inclusion_of, "included": included, "bound_decision": bound_decision,
            "key_of_obj": key_of_obj, "kid_of": lambda o: kid_of(o, v03),
+           "ts_list": ts_list, "te_list": te_list, "te_counts": te_counts, "te_accuracy": te_accuracy,   # spec 5.4.2
            "standing_over": standing_over, "required_standing": required_standing, "ignored": {}, "attempts": {},
            "status_max_age": status_max_age, "reliance": {},
            "proof_set": lambda o: proof_set(o, keys, v03), "grant_key_end": grant_key_end, "existed_before": existed_before, "approval_witnessed": approval_witnessed, "order_of": order_of, "skew_reach": skew_reach, "skew_basis": skew_basis, "v03": v03, "totals": totals, "prior_windows": prior_windows, "same_operator": same_operator, "actor_side": actor_side, "source_side": source_side, "payee_side": payee_side, "operator_of": operator_of, "controller_of": controller_of, "notes": {}, "windows": {}, "clock_skew": clock_skew,
@@ -3186,9 +3187,9 @@ def _patterns(v) -> bool:
 # governance competence, and accountability lands on the individual. The key set binds an issuance_policy to the key that
 # signs root mandates; the mandate cites the reviews its issuer relied on (reviewed_by). AMEP doesn't judge whether a number
 # is wise, only whether the organisation followed its own signed rule. Kept apart from the rest of the evaluation.
-POLICY_MEMBERS = {"id", "kind", "controller", "reviewers", "rules", "maxima", "proof"}
+POLICY_MEMBERS = {"id", "kind", "controller", "reviewers", "roles", "rules", "maxima", "proof"}
 POLICY_RULE_TRIGGERS = ("budget_above", "limit_above", "actions", "resources")
-POLICY_RULE_MEMBERS = set(POLICY_RULE_TRIGGERS) | {"reviews", "rationale"}
+POLICY_RULE_MEMBERS = set(POLICY_RULE_TRIGGERS) | {"reviews", "rationale", "record"}   # record: spec 5.4.2
 HEX64 = re.compile(r"^[0-9a-f]{64}$")
 
 
@@ -3215,6 +3216,9 @@ def issuance_policy_problem(pol) -> str | None:
     rv = pol.get("reviewers", [])
     if not (isinstance(rv, list) and all(isinstance(x, str) and x for x in rv)):
         return "reviewers must be a list of identifiers"
+    bad = _policy_roles_problem(pol)   # spec 5.4.2
+    if bad is not None:
+        return bad
     rules = pol.get("rules", [])
     if not isinstance(rules, list):
         return "rules must be a list"
@@ -3227,8 +3231,12 @@ def issuance_policy_problem(pol) -> str | None:
             return f"rule {i}: reviews must be a whole number of at least 1"
         if "rationale" in r and r["rationale"] is not True:
             return f"rule {i}: rationale must be true where given"
-        if "reviews" not in r and "rationale" not in r:
+        if "reviews" not in r and "rationale" not in r and "record" not in r:
             return f"rule {i}: requires nothing"
+        if "record" in r:   # spec 5.4.2
+            bad = _record_rule_problem(r["record"], pol.get("roles", {}))
+            if bad is not None:
+                return f"rule {i}: {bad}"
         if "budget_above" in r and not unsigned_integer(r["budget_above"]):
             return f"rule {i}: budget_above must be an unsigned integer"
         if "limit_above" in r and not _policy_unit_amount(r["limit_above"]):
@@ -3284,7 +3292,7 @@ def reviewed_digest(m: dict) -> str:
     return digest({k: v for k, v in m.items() if k not in ("proof", "reviewed_by")})
 
 
-def _issuance_policy(root, packet, vsig, ctx):
+def _issuance_policy(root, packet, vsig, ctx, inv):
     """spec 5.4.1 (v0.3.51), checked on the root mandate after 5.4's controller check, in an AMEP 0.3 packet. A breach of
     the organisation's own signed rule is violated (I1), blamed on the issuer. A policy or review the evidence doesn't show
     is unresolved (I7), held as pending so a violation shown elsewhere still decides."""
@@ -3321,7 +3329,7 @@ def _issuance_policy(root, packet, vsig, ctx):
         raise Stop("unresolved", "I7", f"{mid}: reviewed_by must be a list of review digests", need="well_formed_evidence", ref=mid)
     signer_ctl, signer_kid = ctx["controller_of"](root), ctx["kid_of"](root)
     carried = {digest(r): r for r in packet.get("reviews") or [] if isinstance(r, dict)}
-    counted, open_ = [], 0
+    counted, counted_revs, open_ = [], [], 0
     for d in cited:
         r = carried.get(d)
         if r is None or not vsig(r):
@@ -3331,12 +3339,15 @@ def _issuance_policy(root, packet, vsig, ctx):
         if (r.get("kind") == "review" and r.get("mandate_digest") == reviewed_digest(root) and r.get("policy") == bound
                 and ctl in pol["reviewers"] and ctl not in (signer_ctl, root.get("issuer")) and ctx["kid_of"](r) != signer_kid):
             counted.append((ctl, isinstance(r.get("rationale_digest"), str) and bool(HEX64.match(r["rationale_digest"]))))
+            counted_revs.append((ctl, r))
     for i, rule in enumerate(pol["rules"]):
         if not _policy_rule_applies(rule, claims, v03):
             continue
         n = rule.get("reviews", 0)
         ok = len({c for c, _ in counted}) >= n and (not rule.get("rationale") or any(rat for _, rat in counted))
         if ok:
+            if "record" in rule and _parameter_record(i, rule, pol, bound, root, counted_revs, open_, root, packet, inv, vsig, ctx, gap):
+                return   # spec 5.4.2: a gap, held until the end of the evaluation
             continue
         if open_:
             return gap("review", f"{pol['id']} rule {i} needs reviews the packet doesn't show verified, and the mandate cites "
@@ -3345,6 +3356,213 @@ def _issuance_policy(root, packet, vsig, ctx):
                f"reviewers it names" + (" and a rationale" if rule.get("rationale") else "") +
                f"; the mandate cites {len({c for c, _ in counted})} that count", blame="issuer")
 
+
+# ---------------- spec 5.4.2 (suite v0.3.67): a parameter record before a limit goes live ----------------
+# From Ragul Olakkur Vijayakumar's question, building on Rachel M. Kimber's institutional-competence question (5.4.1): where
+# an institution's own rule requires a record with named headings before a limit takes effect, AMEP checks that each heading
+# was completed, by whom, and when. Presence, form, signature and timing only: never whether the answers are any good.
+RECORD_MEMBERS = {"required", "order", "signers", "results", "revision", "min_review"}
+ISO_DURATION = re.compile(r"^P(?!$)(?:(\d+)D)?(?:T(?=\d)(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?$")
+NON_BLANK = re.compile(r"\S")
+
+
+def iso_duration_seconds(v):
+    """spec 5.4.2: an ISO 8601 duration of days, hours, minutes and seconds only, in seconds; None where it isn't one."""
+    m = ISO_DURATION.match(v) if isinstance(v, str) else None
+    if m is None:
+        return None
+    d, h, mi, s = (int(x) if x else 0 for x in m.groups())
+    return d * 86400 + h * 3600 + mi * 60 + s
+
+
+def _policy_roles_problem(pol) -> str | None:
+    roles = pol.get("roles", {})
+    if not isinstance(roles, dict):
+        return "roles must be {role: [reviewer, ...]}"
+    for name, who in roles.items():
+        if not (name and isinstance(who, list) and who and all(isinstance(x, str) and x in pol.get("reviewers", []) for x in who)):
+            return f"roles.{name}: must be a non-empty list of the policy's reviewers"
+    return None
+
+
+def _record_rule_problem(rec, roles) -> str | None:
+    if not isinstance(rec, dict) or any(k not in RECORD_MEMBERS for k in rec):
+        return "record: not a record rule, or a member not understood"
+    req = rec.get("required")
+    if not (isinstance(req, list) and req and all(isinstance(h, str) and h for h in req) and len(set(req)) == len(req)):
+        return "record.required must be a non-empty list of distinct headings"
+    if "order" in rec and rec["order"] != "witnessed":
+        return "record.order must be \"witnessed\" where given"
+    if "signers" in rec:
+        sg = rec["signers"]
+        if not (isinstance(sg, dict) and sg):
+            return "record.signers must be {heading: {roles, min?}}"
+        for h, x in sg.items():
+            if h not in req or not (isinstance(x, dict) and "roles" in x and all(k in ("roles", "min") for k in x)):
+                return f"record.signers.{h}: must be {{roles, min?}} for a required heading"
+            rs = x["roles"]
+            if not (isinstance(rs, list) and rs and all(isinstance(r, str) and r in roles for r in rs) and len(set(rs)) == len(rs)):
+                return f"record.signers.{h}: roles must be distinct roles the policy declares"
+            if "min" in x and not (unsigned_integer(x["min"]) and 1 <= x["min"] <= len(rs)):
+                return f"record.signers.{h}: min must be a whole number from 1 to the number of roles"
+    if "results" in rec and not (rec["results"] is True and "testing" in req):
+        return "record.results must be true, with testing required"
+    if "revision" in rec:
+        rv = rec["revision"]
+        if not (isinstance(rv, dict) and all(k in ("owner", "lapse") for k in rv) and "revision" in req):
+            return "record.revision must be {owner?, lapse?}, with revision required"
+        if "owner" in rv and not (isinstance(rv["owner"], list) and rv["owner"] and all(isinstance(x, str) and x for x in rv["owner"])):
+            return "record.revision.owner must be a non-empty list of identifiers"
+        if "lapse" in rv and rv["lapse"] is not True:
+            return "record.revision.lapse must be true where given"
+    if "min_review" in rec and not (iso_duration_seconds(rec["min_review"]) or 0) > 0:
+        return "record.min_review must be an ISO 8601 duration of days, hours, minutes and seconds"
+    return None
+
+
+def _opt_time(v):
+    try:
+        return to_time(v) if v is not None else None
+    except Malformed:
+        return None
+
+
+def _heading(r, h):
+    rec = r.get("record")
+    v = rec.get(h) if isinstance(rec, dict) else None
+    return {"text": v} if isinstance(v, str) else v if isinstance(v, dict) else None
+
+
+def _completed(v) -> bool:
+    return isinstance(v, dict) and isinstance(v.get("text"), str) and bool(NON_BLANK.search(v["text"]))
+
+
+def _parameter_record(i, rule, pol, bound, root, counted_revs, open_, signer, packet, inv, vsig, ctx, gap) -> bool:
+    """spec 5.4.2: one rule's record. Returns True where a gap was recorded and the check stops there; raises on a breach."""
+    rec, mid = rule["record"], root["id"]
+    witnessed = rec.get("order") == "witnessed"
+    start = _opt_time(root["claims"].get("nbf", root.get("issued_at")))
+    op_of, skew = ctx["operator_of"], ctx["clock_skew"]
+    call_at = to_time(inv["t"]) - skew(inv, DEFAULT_CLOCK_SKEW if op_of(inv) is not None else 0)
+    start_w = call_at if start is None else min(start, call_at)
+    ts, te, counts, acc = ctx["ts_list"], ctx["te_list"], ctx["te_counts"], ctx["te_accuracy"]
+    reviews = [x for x in packet.get("reviews") or [] if isinstance(x, dict)]
+
+    def parties(r):
+        return {x for x in (op_of(r), op_of(root)) if x is not None}
+
+    def review_state(r):
+        """None: the review carries no record (undated, or dated after the start, or too short a review); otherwise the
+        needs that are open for it ([] where everything is shown)."""
+        rt = _opt_time(r.get("t"))
+        if rt is None or (start is not None and ms(rt) > ms(start)):
+            return None
+        opens = []
+        if "min_review" in rec:
+            dur = iso_duration_seconds(rec["min_review"])
+            ra = _opt_time(r.get("received_at"))
+            if ra is None or ms(rt) - ms(ra) < ms(dur):
+                return None
+            if witnessed:
+                f, ps = r.get("fresh"), parties(r)
+                nb = [to_time(x["t"]) - acc(x) for x in te if isinstance(f, str) and digest(x) == f and counts(x, ps) and acc(x) is not None]
+                opening = next((o for o in reviews if "opened" in r and digest(o) == r["opened"] and o.get("kind") == "review" and vsig(o)
+                                and ctx["kid_of"](o) == ctx["kid_of"](r) and o.get("mandate_digest") == r.get("mandate_digest")
+                                and o.get("policy") == r.get("policy")), None)
+                od = digest(opening) if opening is not None else None
+                na = [to_time(x["t"]) + acc(x) for x in ts if x.get("digest") == od and od is not None and counts(x, ps) and acc(x) is not None]
+                if not (nb and na and ms(max(nb)) - ms(min(na)) >= ms(dur)):
+                    opens.append(("proof_of_existence", "review_time"))
+        if witnessed:
+            d, ps = digest(r), parties(r)
+            seals = [x for x in ts if x.get("digest") == d and counts(x, ps)]
+            if not any(acc(x) is not None and ms(to_time(x["t"]) + acc(x)) < ms(start_w) for x in seals):
+                opens.append(("proof_of_existence", "accuracy_unknown" if seals and all(acc(x) is None for x in seals) else "record_order"))
+        return opens
+
+    states = {id(r): review_state(r) for _, r in counted_revs}
+
+    def carries(r, h):
+        base, v = states[id(r)], _heading(r, h)
+        if base is None or not _completed(v):
+            return None
+        opens = list(base)
+        if h == "testing" and rec.get("results"):
+            rid, rd = v.get("results"), v.get("results_digest")
+            if not (isinstance(rid, str) and rid and isinstance(rd, str) and HEX64.match(rd)):
+                return None
+            tr = [x for x in packet.get("test_results") or [] if isinstance(x, dict) and x.get("id") == rid]
+            if tr and not any(digest(x) == rd for x in tr):
+                return None
+            if not tr:
+                opens.append(("test_results", None))
+        return opens
+
+    roles = pol.get("roles", {})
+    failed, first_open = [], None
+    for h in rec["required"]:
+        st = [(c, carries(r, h)) for c, r in counted_revs]
+        ok = [c for c, s in st if s == []]
+        op = [(c, s) for c, s in st if s]
+        sg = rec.get("signers", {}).get(h)
+        if sg is not None:
+            def enough(ctls, sg=sg):
+                return len({n for c in ctls for n in sg["roles"] if c in roles.get(n, [])}) >= sg.get("min", 1)
+            if enough(ok):
+                continue
+            if enough(ok + [c for c, _ in op]):
+                first_open = first_open or op[0][1][0]
+                continue
+        else:
+            if ok:
+                continue
+            if op:
+                first_open = first_open or op[0][1][0]
+                continue
+        failed.append(h)
+    if failed:
+        if open_:
+            gap("review", f"{pol['id']} rule {i} needs a record the packet doesn't show, and the mandate cites {open_} review(s) "
+                f"it doesn't carry or that don't verify")
+            return True
+        _check(True, "violated", "I1", f"{mid}: issued against {pol['id']} rule {i}, whose record requires {', '.join(failed)}; no review "
+               f"the mandate cites carries {'it' if len(failed) == 1 else 'them'} completed, in form, by the signers the rule names, "
+               f"before the limit took effect", blame="issuer")
+    if first_open:
+        need, cause = first_open
+        why = {"test_results": f"the testing heading of {pol['id']} rule {i}'s record binds test results the packet doesn't carry",
+               "proof_of_existence": f"{pol['id']} rule {i} asks for witnessed order, and nothing but the reviewer shows "
+               + ("how long the review took" if cause == "review_time" else "that the record existed before the limit took effect")}[need]
+        gap(need, why, cause)
+        return True
+    # the revision date: after it, a later signed revision, or the limit lapses where the rule says so
+    carriers = [r for _, r in counted_revs if carries(r, "revision") == []]
+    dates = [_opt_time(_heading(r, "revision").get("review_by")) for r in carriers]
+    dates = [d for d in dates if d is not None]
+    if not dates:
+        return False
+    due, after = max(dates), max(to_time(r["t"]) for r in carriers)
+    rv = rec.get("revision", {})
+    signer_ctl, signer_kid = ctx["controller_of"](signer), ctx["kid_of"](signer)
+    for o in reviews:
+        ctl = ctx["controller_of"](o)
+        if not (o.get("kind") == "review" and o.get("mandate_digest") == reviewed_digest(root) and o.get("policy") == bound and vsig(o)
+                and ctl in pol["reviewers"] and ctl not in (signer_ctl, root.get("issuer")) and ctx["kid_of"](o) != signer_kid
+                and ("owner" not in rv or ctl in rv["owner"])):
+            continue
+        v, ot = _heading(o, "revision"), _opt_time(o.get("t"))
+        if not _completed(v) or ot is None or not (ms(ot) > ms(after) and ms(ot) <= ms(call_at)):
+            continue
+        nd = _opt_time(v.get("review_by"))
+        if nd is None:
+            return False
+        due = max(due, nd)
+    if ms(call_at) > ms(due):
+        _check(rv.get("lapse") is True, "violated", "I1", f"{mid}: the call is after the review date its record under {pol['id']} rule {i} "
+               f"sets, with no later revision, and the rule says the limit lapses", blame="issuer")
+        gap("revision", f"the call is after the review date its record under {pol['id']} rule {i} sets, and no later signed revision is shown")
+        return True
+    return False
 
 def _attenuations_on(inv, chain, by_id, packet, effects, sts, vsig, counts, logged, ctx):
     """spec 5.12.13 (v0.3.53): the verified attenuations, with standing, of the hops on this call's chain, and the amounts
@@ -4182,7 +4400,7 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
         ctl = ctx["controller_of"](chain[0])
         _check(ctl is not None and chain[0].get("principal") != ctl, "violated", "I1",
                f"{chain[0]['id']}: names principal {chain[0].get('principal')}, but is signed by a key of {ctl}", blame="delegator")
-        _issuance_policy(chain[0], packet, vsig, ctx)   # spec 5.4.1 (v0.3.51): the organisation's own rule
+        _issuance_policy(chain[0], packet, vsig, ctx, inv)   # spec 5.4.1 (v0.3.51): the organisation's own rule
     for p, c in zip(chain, chain[1:]):
         ok, why = narrower(c["claims"], p["claims"], ctx["v03"])
         _check(not ok, "violated", "I1", f"{c['id']}: {why}", blame="delegator")

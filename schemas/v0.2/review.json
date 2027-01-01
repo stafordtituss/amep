@@ -32,6 +32,53 @@
    "type": "string",
    "pattern": "^[0-9a-f]{64}$"
   },
+  "record": {
+   "description": "The parameter record's headings (spec 5.4.2): text, or {text, results?, results_digest?, review_by?}.",
+   "type": "object",
+   "additionalProperties": {
+    "oneOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "text"
+      ],
+      "properties": {
+       "text": {
+        "type": "string"
+       },
+       "results": {
+        "type": "string",
+        "minLength": 1
+       },
+       "results_digest": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{64}$"
+       },
+       "review_by": {
+        "$ref": "common.json#/$defs/time"
+       }
+      }
+     }
+    ]
+   }
+  },
+  "received_at": {
+   "$ref": "common.json#/$defs/time"
+  },
+  "opened": {
+   "description": "Digest of the reviewer's own earlier review, signed when it received the draft (spec 5.4.2).",
+   "type": "string",
+   "pattern": "^[0-9a-f]{64}$"
+  },
+  "fresh": {
+   "description": "Digest of a beacon or timestamp the review commits to (spec 5.12.8, 5.4.2).",
+   "type": "string",
+   "pattern": "^[0-9a-f]{64}$"
+  },
   "t": {
    "$ref": "common.json#/$defs/time"
   },

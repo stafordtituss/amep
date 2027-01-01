@@ -2,6 +2,16 @@
 
 Specification drafts, conformance-suite versions and package versions are listed together. Package versions follow PEP 440 (Python) and SemVer (npm).
 
+## A parameter record before a limit goes live (suite v0.3.67, unreleased; renumbered at merge)
+
+Ragul Olakkur Vijayakumar asked, building on Rachel M. Kimber's institutional-competence question (spec 5.4.1, suite v0.3.51): where an institution's own published rule requires a *parameter record* with named headings before a limit takes effect (its standing, who reviewed it, the reasons, testing on its own past cases, reviewer capacity, and a revision date), can AMEP check that each heading was completed, and completed before the limit went live? It can check presence, form, signature and timing. It never judges whether the answers are any good (7.6), so a record filled in with "TBD" reads `preserved`, on purpose. Thanks to both. The expected results were committed first, in `interop/parameter-record`.
+
+- **Spec 5.4.2 (new).** A policy rule may carry `record`: `required` headings, and optionally `order: "witnessed"`, `signers` (a heading must be carried by reviewers holding at least `min` of the roles the policy declares in its new `roles`), `results: true` (the `testing` heading binds carried `test_results` by id and digest, never evaluated), `revision: {owner?, lapse?}` and `min_review` (an ISO 8601 duration). The record travels in the reviews the mandate already cites: a review may carry `record`, `received_at`, `opened` and `fresh`.
+- **Readings, in an AMEP 0.3 packet.** A required heading missing or empty, a record signed after the limit's `nbf` (or `issued_at`), too few signer roles, results that don't match their digest, too short a review, or a call after the review date where the rule says the limit lapses: `violated` (I1), blamed on the issuer, never the agent. A cited review missing: `unresolved` (I7), need `review`. Results not carried: need `test_results`. A review date passed with no later signed revision: need `revision`. Witnessed order or review time that only the reviewer shows: need `proof_of_existence`, cause `record_order`, `accuracy_unknown` or `review_time`, the same shape as approval order (5.10.5).
+- **Both packages and both reference verifiers.** Schemas and CDDL gain the new members.
+- **Suite v0.3.67:** 1158 core vectors (285 positive, 873 must-reject), 29 new (`parameter-record--*`), one deliberately schema-invalid (103 now). **No existing vector changes outcome, invariant, blame, gap or reason.**
+- **Regenerated:** Appendix B, the site, the browser page, the MCP bundle, and `interop/verdict-record/`.
+
 ## A record that contradicts itself: `call_refs` (suite v0.3.61, unreleased)
 
 The core rule `interop/ap2/README.md` proposed for VoiceScapee's and taheri-h's reference-form cases (google-agentic-commerce/AP2#405). Thanks to both. The expected results were committed first, in `interop/call-refs`. Built on suite v0.3.60.

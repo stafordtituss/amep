@@ -451,5 +451,6 @@
     ]
    }
   }
- ]
+ ],
+ "_implemented": "suite v0.3.67 (renumbered at merge): both reference packages return the expected reading for all 29 cases."
 }

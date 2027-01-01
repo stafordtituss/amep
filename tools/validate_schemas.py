@@ -14,6 +14,7 @@ SDIR = os.path.join(ROOT, "schemas", "v0.2")
 SCHEMAS = {f: json.load(open(os.path.join(SDIR, f), encoding="utf-8")) for f in os.listdir(SDIR) if f.endswith(".json")}
 # Vectors that are deliberately not schema-valid (they test the verifier's handling of malformed input).
 EXPECTED_INVALID = {"must-reject/restore--a-window-over-the-one-day-ceiling--malformed.json",
+                    "must-reject/parameter-record--a-record-rule-that-requires-no-heading-is-malformed.json",   # spec 5.4.2: record.required empty
                     # v0.3.61 (spec 5.14.3): call_refs that is not a list
                     "must-reject/call-refs--call-refs-that-is-not-a-list--malformed.json",
                     "must-reject/malformed-timestamp.json",
