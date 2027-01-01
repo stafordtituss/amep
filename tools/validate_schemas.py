@@ -51,6 +51,22 @@ EXPECTED_INVALID = {"must-reject/restore--a-window-over-the-one-day-ceiling--mal
                     "must-reject/fuzz-witness--a-call-statement-whose-observer-is-an-object--on-a-rewrite-chain.json",
                     "must-reject/fuzz-witness--a-receipt-whose-invocation-is-an-object.json",
                     "must-reject/fuzz-witness--grants-on-the-delegation-and-audiences-on-the-mandate--in-an-unversioned-packet.json",
+                    # Junseong Park's differential fuzz run (ossf/ai-ml-security#61): a record list, a target, a time, a
+                    # grant's revocation or principal, or an id, of the wrong form
+                    "must-reject/fuzz-witness--attenuations-whose-first-record-is-a-string.json",
+                    "must-reject/fuzz-witness--issuance-policies-given-as-a-number.json",
+                    "must-reject/fuzz-witness--reviews-given-as-a-number.json",
+                    "must-reject/fuzz-witness--a-revocation-whose-target-is-an-object.json",
+                    "must-reject/fuzz-witness--a-revocation-whose-target-is-the-empty-string.json",
+                    "must-reject/fuzz-witness--a-revocation-on-the-chain-whose-time-is-not-a-time.json",
+                    "must-reject/fuzz-witness--a-status-whose-target-is-an-object.json",
+                    "must-reject/fuzz-witness--an-attenuation-whose-target-is-an-object.json",
+                    "must-reject/fuzz-witness--a-mandate-whose-revocation-member-is-a-string.json",
+                    "must-reject/fuzz-witness--a-mandate-whose-revocation-member-is-a-string--under-a-revocation-of-it.json",
+                    "must-reject/fuzz-witness--a-mandate-whose-principal-is-a-list.json",
+                    "must-reject/fuzz-witness--a-call-with-no-id--and-a-receipt-that-names-no-call.json",
+                    "must-reject/fuzz-witness--a-malformed-status-whose-id-is-not-a-string.json",
+                    "must-reject/fuzz-witness--a-revocation-whose-id-is-an-object--short-of-its-checkpoint-s-witness-quorum.json",
                     # v0.3.38: a depth that is not an unsigned integer (spec 7.2)
                     "must-reject/delegation-with-a-negative-depth.json",
                     "must-reject/delegation-with-a-negative-depth--delegated-again-past-the-depth-0-stop.json",

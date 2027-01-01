@@ -5075,6 +5075,69 @@ def vectors():
          [["set", ["delegations", 0, "claims", "grants"], [{"actions": ["fs.read"], "resources": ["repo:app/docs/*"]}]]],
          ("unresolved", "I7"), wfe("m-1"),
          "seed 1 case 27525: Python named m-1, JavaScript d-1"),
+        # Found by Junseong Park's differential fuzz run (ossf/ai-ml-security#61), on main at f14d352 (suite v0.3.60), 10 seeds.
+        # Each is the smallest edit he found of an existing vector, or one of its kind, signed again where it touches a body.
+        # 5.2: attenuations (v0.3.53), issuance_policies and reviews (v0.3.51) are record lists. Present and not an array of
+        # objects, the packet is malformed: every invocation unresolved (I7), need well_formed_packet, ref "-".
+        ("fuzz witness: attenuations whose first record is a string", "attenuation: the cut signed as an attenuation before the call (Jon Odalen)",
+         [["set", ["attenuations", 0], "at-1"]], ("unresolved", "I7"), wfp,
+         "ossf/ai-ml-security#61, finding 1: JavaScript preserved (attenuations missing from its record lists), Python unresolved I7"),
+        ("fuzz witness: issuance_policies given as a number", "issuance policy: the right key, reviewed with a rationale (Rachel Kimber, case 3)",
+         [["set", ["issuance_policies"], 5]], ("unresolved", "I7"), wfp,
+         "ossf/ai-ml-security#61, finding 2: JavaScript asked for the policy (issuance_policy), Python raised"),
+        ("fuzz witness: reviews given as a number", "issuance policy: the right key, reviewed with a rationale (Rachel Kimber, case 3)",
+         [["set", ["reviews"], 5]], ("unresolved", "I7"), wfp,
+         "ossf/ai-ml-security#61, finding 2: JavaScript asked for the review, Python raised"),
+        # 5.12: a revocation's target is the id of a mandate, a delegation or an approval, and its t a time, both required. A
+        # revocation whose target is not a non-empty string may be aimed at any chain, and rule 2 says such a record can be
+        # neither trusted nor safely ignored: checked before any rule reads it, for every call, unresolved (I7), need
+        # well_formed_evidence, ref the revocation's own id ("?" where it has none, 10.5.1). A status's target the same.
+        ("fuzz witness: a revocation whose target is an object",
+         "every key on a named operator, none declares skew: action after the revocation beyond any declarable skew",
+         [["set", ["revocations", 0, "target"], {}]], ("unresolved", "I7"), wfe("?"),
+         "ossf/ai-ml-security#61, finding 3: JavaScript preserved, Python raised"),
+        ("fuzz witness: a revocation whose target is the empty string",
+         "every key on a named operator, none declares skew: action after the revocation beyond any declarable skew",
+         [["set", ["revocations", 0, "target"], ""]], ("unresolved", "I7"), wfe("?"),
+         "from ossf/ai-ml-security#61, finding 3: both verifiers preserved"),
+        ("fuzz witness: a revocation on the chain whose time is not a time",
+         "witnessed checkpoints: the checkpoint that shows the revocation included has one witness, quorum two",
+         [["set", ["revocations", 0, "t"], "soon"]], ("unresolved", "I7"), wfe("r-1"),
+         "from ossf/ai-ml-security#61, finding 3: both verifiers raised, and named the call"),
+        ("fuzz witness: a status whose target is an object", "fresh revocation status",
+         [["set", ["statuses", 0, "target"], {}]], ("unresolved", "I7"), wfe("?"),
+         "from ossf/ai-ml-security#61, finding 3: JavaScript asked for a status (revocation_status), Python raised"),
+        # 5.12.13: an attenuation's target names the hop it narrows. One that names nothing is malformed, held as pending as
+        # the other malformed attenuations are.
+        ("fuzz witness: an attenuation whose target is an object", "attenuation: the cut signed as an attenuation before the call (Jon Odalen)",
+         [["set", ["attenuations", 0, "target"], {}]], ("unresolved", "I7"), wfe("at-1"),
+         "from ossf/ai-ml-security#61, finding 3: JavaScript preserved, Python raised"),
+        # 5.4 and 5.5: a grant's revocation member is an object ({status_ref, window, log, max_lag, staple, by}), and a mandate's
+        # principal an identifier. Checked with the claim set, before any rule reads them: unresolved (I7), ref the grant.
+        ("fuzz witness: a mandate whose revocation member is a string", "fresh revocation status",
+         [["set", ["mandates", 0, "revocation"], "x"]], ("unresolved", "I7"), wfe("m-1"),
+         "ossf/ai-ml-security#61, finding 3: JavaScript preserved (read as no policy), Python raised"),
+        ("fuzz witness: a mandate whose revocation member is a string, under a revocation of it", "propagation window of exactly an hour",
+         [["set", ["mandates", 0, "revocation"], "x"]], ("unresolved", "I7"), wfe("m-1"),
+         "ossf/ai-ml-security#61, finding 3: JavaScript violated I6 blamed on the server, Python raised"),
+        ("fuzz witness: a mandate whose principal is a list", "valid preserved flow",
+         [["set", ["mandates", 0, "principal"], []]], ("unresolved", "I7"), wfe("m-1"),
+         "from ossf/ai-ml-security#61, finding 3: both verifiers preserved here"),
+        # 10.4 and 5.1.1: ids are strings. A call with no id is malformed (ref "?"), and a receipt that names no call is an
+        # orphan, not tied to it: its own result, unresolved (I11), need invocation, ref "-". The call decides the verdict;
+        # tools/compare_verifiers.py compares the orphan's result too.
+        ("fuzz witness: a call with no id, and a receipt that names no call",
+         "restore: the rollback's place in the window rests only on the holder's own clock",
+         [["del", ["invocations", 1, "id"]], ["del", ["effects", 1, "invocation"]]], ("unresolved", "I7"), wfe("?"),
+         "ossf/ai-ml-security#61: JavaScript tied the receipt to the call with no id and reported no orphan"),
+        # 10.5.1: a record whose own id is not a non-empty string is named "?", the same in every verifier
+        ("fuzz witness: a malformed status whose id is not a string", "suspension: a status whose state is not active, suspended or revoked (malformed)",
+         [["set", ["statuses", 0, "id"], True]], ("unresolved", "I7"), wfe("?"),
+         "ossf/ai-ml-security#61: Python named it True, JavaScript true"),
+        ("fuzz witness: a revocation whose id is an object, short of its checkpoint's witness quorum",
+         "witnessed checkpoints: the checkpoint that shows the revocation included has one witness, quorum two",
+         [["set", ["revocations", 0, "id"], {}]], ("unresolved", "I7"), [{"need": "revocation_inclusion", "ref": "?"}],
+         "ossf/ai-ml-security#61: Python named it {}, JavaScript [object Object]"),
     ]
     for name, src, ops, expect, gaps, _found in fuzz:
         p, st = generated[src]

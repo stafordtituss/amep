@@ -1,0 +1,110 @@
+{
+ "name": "fuzz witness: attenuations whose first record is a string",
+ "expect": {
+  "outcome": "unresolved",
+  "invariant": "I7",
+  "gaps": [
+   {
+    "need": "well_formed_packet",
+    "ref": "-"
+   }
+  ]
+ },
+ "packet": {
+  "amep_version": "0.3",
+  "mandates": [
+   {
+    "id": "m-1",
+    "kind": "mandate",
+    "principal": "org:acme",
+    "claims": {
+     "actions": [
+      "invoice.pay"
+     ],
+     "resources": [
+      "vendor:*"
+     ],
+     "ceiling": "financial",
+     "exp": 100,
+     "limits": [
+      {
+       "unit": "iso4217:EUR",
+       "per_call": "1000.00"
+      }
+     ]
+    },
+    "proof": {
+     "kid": "a-issuer-acme",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "b24e4e1db1bb10fbfcbbbec7b01771b72d7a0e8d08d28fe7c70b87c69b65c74e7ba48925dc02a0614abfbc63b44419c4cf4158e199797363179f0c6207519f07"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "bank_pay",
+    "version": "v1",
+    "proof": {
+     "kid": "a-host",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "5d74b9e1652139bcdc96189e9380f9fb6991548b1901771874f59c3434c3972870f71df607429d80706a86a701bbfb195b3d3fdf1fbeda4a5a550ae54f1b440e"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "m-1",
+    "interpretation_ref": "a-1",
+    "t": 10,
+    "actor": "agent:payables",
+    "declared": {
+     "action": "invoice.pay",
+     "resource": "vendor:supplies.example/inv-7",
+     "effect": "financial"
+    },
+    "proof": {
+     "kid": "a-host",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "0378d41da7bc48411038c6d007b0de2b0660ff1d8c9d24511e80af662270c0ced35628c7bfb47ed1f517964a46a7c6147eef9cd7fa6da55e3ed090e2fce2d60c"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-1",
+    "kind": "effect",
+    "invocation": "i-1",
+    "observed_by": "bank:eu.example",
+    "assurance": "L2",
+    "invocation_digest": "bfc9c4db3a0174eddf4e38be323c794e1017a85833cb13f761057e4f928e8f11",
+    "executed": {
+     "action": "invoice.pay",
+     "resource": "vendor:supplies.example/inv-7",
+     "effect": "financial",
+     "t": 11,
+     "value": {
+      "unit": "iso4217:EUR",
+      "amount": "800.00"
+     }
+    },
+    "proof": {
+     "kid": "a-bank",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "4bc0296b447633ee21b4b0a0cfe442497fc2678bd239e0fbf7e57e636f52ef5021c23ec1e8f0bda8e45a49703b855062df7adc397c02319940981298dd82b20d"
+    }
+   }
+  ],
+  "attenuations": [
+   "at-1"
+  ]
+ }
+}
