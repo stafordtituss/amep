@@ -25,6 +25,13 @@ to statements/<case>.json.
 Every verdict is computed by the AMEP reference verifier (amep_protocol.core.evaluate_text) in this repository, and
 signed with AMEP's deterministic test keys, so the output is byte for byte reproducible.
 
+Each statement names the verifier that produced it (predicate.verifier). The committed statements were produced by the
+release pinned in expected.json, and JFrog's upstream integration points at them, so they keep naming that release. A
+development build after that release (main between releases) may --check them: it passes only if this build gives the
+same bytes, so the pinned release's statements still hold. It refuses to overwrite them, since they would then name a
+release that didn't produce them; --out DIR writes statements that name this build's own version. To move the pin,
+release, set expected.json to the new release and regenerate with it.
+
 From the repository root:
   PYTHONPATH=packages/python/src python3 interop/jfrog-ape/release-gate/generate.py            # write the files
   PYTHONPATH=packages/python/src python3 interop/jfrog-ape/release-gate/generate.py --check    # regenerate in memory, compare
@@ -50,6 +57,10 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 HERE = os.path.dirname(os.path.abspath(__file__))
 FIXTURES = os.path.join(HERE, "fixtures")
 STATEMENTS = os.path.join(HERE, "statements")
+PINNED = json.load(open(os.path.join(HERE, "expected.json")))["amep"]["package"].removeprefix("amep-protocol ")
+RUNNING = amep_protocol.__version__
+# a development build after the pinned release (no LAST_RELEASE before 0.3.11.dev0: releases are their own last release)
+DEV_AFTER_PIN = RUNNING != PINNED and getattr(amep_protocol, "LAST_RELEASE", RUNNING) == PINNED
 
 APE_PREDICATE = "https://jfrog.com/evidence/agentic-process/v0.1"
 REPO = "github.com/example-org/orders-service"
@@ -284,15 +295,16 @@ def convert(evidence_bytes: bytes, log_bytes: bytes, scope: dict, receipts: list
 
 
 # ---------------- build ----------------
-def build() -> tuple[dict, dict]:
-    """({path relative to fixtures/: bytes}, {path relative to statements/: bytes})."""
+def build(verifier_version: str = RUNNING) -> tuple[dict, dict]:
+    """({path relative to fixtures/: bytes}, {path relative to statements/: bytes}); the statements name
+    amep-protocol `verifier_version`."""
     ks = keyset()
     scopes = {mid: delegation_scope(mid) for mid in SCOPES}
     files = {"keys.json": dump(ks), "verifier-key.json": dump({VERIFIER_KEY.kid: VERIFIER_KEY.public_entry()["x"]})}
     for mid, name in SCOPE_FILES.items():
         files[name] = dump(scopes[mid])
     statements = {}
-    verifier = {"name": "amep-protocol", "version": amep_protocol.__version__}
+    verifier = {"name": "amep-protocol", "version": verifier_version}
 
     def named(mid: str) -> dict:
         """predicate.mandate: the scope by id, where it is stored, and the sha256 of the stored bytes."""
@@ -346,7 +358,13 @@ def main(argv=None) -> int:
     ap.add_argument("--out", default=FIXTURES, help="fixtures directory (default: fixtures/)")
     ap.add_argument("--check", action="store_true", help="compare with the committed files instead of writing")
     a = ap.parse_args(argv)
-    files, statements = build()
+    committed = a.out == FIXTURES
+    if DEV_AFTER_PIN and committed and not a.check:
+        print(f"refusing to overwrite the committed statements: they name amep-protocol {PINNED}, the release that "
+              f"produced them, and this is an unreleased build ({RUNNING}). Use --check, or --out DIR.", file=sys.stderr)
+        return 1
+    # checking the committed files from a development build: do they still reproduce as the pinned release wrote them?
+    files, statements = build(PINNED if DEV_AFTER_PIN and committed else RUNNING)
     targets = {os.path.join(a.out, k): v for k, v in files.items()}
     if a.out == FIXTURES:
         targets.update({os.path.join(STATEMENTS, k): v for k, v in statements.items()})
@@ -354,7 +372,8 @@ def main(argv=None) -> int:
         bad = [p for p, data in targets.items() if not os.path.exists(p) or open(p, "rb").read() != data]
         for p in bad:
             print("differs:", os.path.relpath(p, HERE))
-        print(f"{len(targets) - len(bad)} of {len(targets)} files reproduce byte for byte")
+        print(f"{len(targets) - len(bad)} of {len(targets)} files reproduce byte for byte"
+              + (f" (unreleased build {RUNNING}, against the statements of {PINNED})" if DEV_AFTER_PIN and committed else ""))
         return 1 if bad else 0
     for p, data in targets.items():
         os.makedirs(os.path.dirname(p), exist_ok=True)

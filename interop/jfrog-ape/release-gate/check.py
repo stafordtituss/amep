@@ -4,7 +4,8 @@
 
 It uses this repository's reference verifiers (packages/python and packages/js); set AMEP_DIR to use another AMEP
 checkout. The checks:
-  1. the Python reference verifier is the version in expected.json, the one the committed verdicts name;
+  1. the Python reference verifier is the version in expected.json, the one the committed verdicts name, or an
+     unreleased development build after it (main between releases), which must then reproduce them byte for byte;
   2. generate.py is deterministic: two runs are byte-identical, and both equal the committed fixtures and examples;
   3. both AMEP reference verifiers (Python and JavaScript CLIs) give each packet the verdict in expected.json;
   4. gate.py gives each case the decision and exit code in expected.json, including the wrong-subject case, the
@@ -53,9 +54,17 @@ def main() -> int:
     amep = os.environ.get("AMEP_DIR", REPO)
     env = {**os.environ, "PYTHONPATH": os.path.join(amep, "packages", "python", "src")}
     py, gen = sys.executable, os.path.join(HERE, "generate.py")
-    _, version = run([py, "-c", "import amep_protocol; print(amep_protocol.__version__)"], env)
+    _, out = run([py, "-c", "import amep_protocol as a; print(a.__version__, getattr(a, 'LAST_RELEASE', a.__version__))"], env)
+    version, last = (out.split() + ["?", "?"])[:2]
     want = EXPECTED["amep"]["package"]
-    check(f"amep-protocol {version.strip()}" == want, f"reference verifier is {want} (found amep-protocol {version.strip()})")
+    if f"amep-protocol {version}" == want:
+        check(True, f"reference verifier is {want}")
+    else:
+        # The statements name the release that produced them, so they stay at the pin; a build from main between
+        # releases is checked against them (generate.py --check below) rather than renaming them.
+        check(".dev" in version and f"amep-protocol {last}" == want,
+              f"reference verifier is {want} or an unreleased build after it (found amep-protocol {version}, "
+              f"last release {last})")
 
     with tempfile.TemporaryDirectory() as t1, tempfile.TemporaryDirectory() as t2:
         run([py, gen, "--out", t1], env)

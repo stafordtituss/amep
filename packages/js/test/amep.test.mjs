@@ -111,6 +111,30 @@ test("CLI verify exit codes and keygen file mode", () => {
   assert.equal(statSync(join(dir, "issuer-1.key.pem")).mode & 0o777, 0o600);
 });
 
+test("a development build says so and names no release (version, statements, SVR verifier.id)", async () => {
+  const { VERSION, LAST_RELEASE, SPEC_VERSION, REPOSITORY, isDevBuild } = await import("../src/index.mjs");
+  const dir = mkdtempSync(join(tmpdir(), "amep-"));
+  const { packet, keys } = build();
+  writeFileSync(join(dir, "p.json"), JSON.stringify(packet));
+  writeFileSync(join(dir, "k.json"), JSON.stringify(keys));
+  spawnSync(process.execPath, [BIN, "verify", join(dir, "p.json"), "--keys", join(dir, "k.json"),
+    "--verdict-out", join(dir, "st.json"), "--svr-out", join(dir, "svr.json")]);
+  const line = spawnSync(process.execPath, [BIN, "version"], { encoding: "utf8" }).stdout.trim();
+  assert.deepEqual(JSON.parse(readFileSync(join(dir, "st.json"), "utf8")).predicate.verifier, { name: "@stafordtituss/amep", version: VERSION });
+  const vid = JSON.parse(readFileSync(join(dir, "svr.json"), "utf8")).predicate.verifier.id;
+  if (isDevBuild()) {
+    assert.notEqual(VERSION, LAST_RELEASE);
+    assert.ok(line.startsWith(`amep ${VERSION} (unreleased build after ${LAST_RELEASE}`), line);
+    assert.equal(vid, `${REPOSITORY}#@stafordtituss/amep@${VERSION}`);
+  } else {
+    assert.equal(VERSION, LAST_RELEASE);
+    assert.equal(line, `amep ${VERSION} (AMEP ${SPEC_VERSION})`);
+    assert.equal(vid, `https://www.npmjs.com/package/@stafordtituss/amep/v/${VERSION}`);
+  }
+  assert.ok(isDevBuild("0.3.11-dev.0") && isDevBuild("0.2.0-alpha.5.dev.1"));
+  assert.ok(!isDevBuild("0.3.10") && !isDevBuild("0.2.0-alpha.5"));
+});
+
 test("I-JSON number rules (spec 12.1)", () => {
   assert.equal(canon({ n: 2 ** 53 - 1 }), '{"n":9007199254740991}');
   assert.throws(() => canon({ n: 2 ** 53 }));

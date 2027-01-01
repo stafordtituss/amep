@@ -2,6 +2,17 @@
 
 Specification drafts, conformance-suite versions and package versions are listed together. Package versions follow PEP 440 (Python) and SemVer (npm).
 
+## Builds from main no longer call themselves 0.3.10 (packages 0.3.11.dev0, no suite change)
+
+Golamreza Phnoni spotted that builds from main reported themselves as 0.3.10. Thanks, Golamreza! Release 0.3.10 was cut at a9f7a3b on 27 Dec 2026, and main has many verifier changes since, yet `amep-protocol version`, `__version__`, npm's `VERSION` and the `predicate.verifier` of every verdict statement a build from main signed still said 0.3.10, and the default SVR `verifier.id` pointed at the PyPI page of 0.3.10. A signed statement that names a verifier which didn't produce it is an evidence-integrity bug, so:
+
+- **Main carries a development version:** `amep-protocol` 0.3.11.dev0, `@stafordtituss/amep` 0.3.11-dev.0, and `amep-mcp` 0.1.1.dev0 (its bundled suite changed after 0.1.0). Both main packages gain `LAST_RELEASE` ("0.3.10").
+- **`version` says so:** `amep-protocol 0.3.11.dev0 (unreleased build after 0.3.10; AMEP 0.3.0-draft.1)`, with `, commit <sha>` (and `+dirty`) when it runs from a git checkout of this repository. Releases print as before.
+- **Statements name the build.** `--verdict-out` records `0.3.11.dev0`. For a development build the default SVR `verifier.id` is `https://github.com/stafordtituss/amep#amep-protocol@0.3.11.dev0` (npm: `#@stafordtituss/amep@0.3.11-dev.0`) instead of a PyPI or npm release URL; `--verifier-id` still overrides it. Releases keep the PyPI and npm URLs.
+- **`tools/version_check.py`** fails unless the version strings agree and main's version is a development version after `LAST_RELEASE` or the release tagged at `HEAD`. PUBLISHING.md gains the step: right after a release, bump main to the next `.dev0`.
+- **The JFrog APE release-gate statements stay at 0.3.10**, the release that produced them; `check.py` accepts a development build after 0.3.10 and checks it reproduces them byte for byte, and `generate.py` won't overwrite them from another build. `interop/verdict-record/suite/` is a published set and isn't regenerated here.
+- **No vector, outcome or verifier logic changes.**
+
 ## A record that contradicts itself: `call_refs` (suite v0.3.61, unreleased)
 
 The core rule `interop/ap2/README.md` proposed for VoiceScapee's and taheri-h's reference-form cases (google-agentic-commerce/AP2#405). Thanks to both. The expected results were committed first, in `interop/call-refs`. Built on suite v0.3.60.

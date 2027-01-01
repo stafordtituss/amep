@@ -234,6 +234,35 @@ class CliTest(unittest.TestCase):
                 self.assertEqual(main(["sign", obj, "--key", prefix + ".key.pem", "--kid", "issuer-1", "--roles", "issuer"]), 0)
             self.assertEqual(json.loads(out.getvalue())["proof"]["kid"], "issuer-1")
 
+    def test_a_development_build_says_so_and_names_no_release(self):
+        """A build from main between releases must not identify itself as the last release: not in `version`, not in
+        the statements it writes, and not as an SVR verifier.id that points at a PyPI release without its code."""
+        import amep_protocol
+        from amep_protocol import LAST_RELEASE, REPOSITORY, __version__, is_dev_build
+        with tempfile.TemporaryDirectory() as tmp:
+            p, keys = build()
+            pf, kf = os.path.join(tmp, "p.json"), os.path.join(tmp, "k.json")
+            json.dump(p, open(pf, "w"))
+            json.dump(keys, open(kf, "w"))
+            st, svr = os.path.join(tmp, "st.json"), os.path.join(tmp, "svr.json")
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                main(["version"])
+                main(["verify", pf, "--keys", kf, "--verdict-out", st, "--svr-out", svr])
+            line = out.getvalue().splitlines()[0]
+            self.assertEqual(json.load(open(st))["predicate"]["verifier"], {"name": "amep-protocol", "version": __version__})
+            vid = json.load(open(svr))["predicate"]["verifier"]["id"]
+            if is_dev_build():
+                self.assertNotEqual(__version__, LAST_RELEASE)
+                self.assertTrue(line.startswith(f"amep-protocol {__version__} (unreleased build after {LAST_RELEASE}"), line)
+                self.assertEqual(vid, f"{REPOSITORY}#amep-protocol@{__version__}")
+            else:
+                self.assertEqual(__version__, LAST_RELEASE)
+                self.assertEqual(line, f"amep-protocol {__version__} (AMEP {amep_protocol.SPEC_VERSION})")
+                self.assertEqual(vid, f"https://pypi.org/project/amep-protocol/{__version__}/")
+        self.assertTrue(is_dev_build("0.3.11.dev0") and is_dev_build("0.2.0a5.dev1"))
+        self.assertFalse(is_dev_build("0.3.10") or is_dev_build("0.2.0a5"))
+
 
 
 class TestSequences(unittest.TestCase):
