@@ -153,6 +153,12 @@
     "$ref": "review.json"
    }
   },
+  "plans": {
+   "type": "array",
+   "items": {
+    "$ref": "plan.json"
+   }
+  },
   "attenuations": {
    "type": "array",
    "items": {

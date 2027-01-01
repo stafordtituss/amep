@@ -39,6 +39,8 @@ export function checkReceipt(doc, publicKeyB64u) {
       if (a.leaf_hash !== leaf.toString("hex")) problems.push("anchor leaf is not bound to this receipt's payload");
       // The branch hash is SHA-256(0x01 || left || right) over the children's lowercase HEX TEXT, not their raw bytes:
       // that is what EP's published vectors reconstruct (see interop/ep/README.md).
+      // CONFORMANCE.md: a merkle_proof has at most 20 steps (anchor_too_long), however correct each step is.
+      if ((a.merkle_proof ?? []).length > 20) problems.push("anchor proof has more than 20 steps");
       let h = a.leaf_hash ?? "";
       for (const step of a.merkle_proof ?? []) {
         const [l, r] = step.position === "right" ? [h, step.hash] : [step.hash, h];

@@ -2,7 +2,7 @@
 
 What other projects changed because of AMEP's work, with links to each step. Each entry says what was true before, what AMEP contributed, what the other project changed, and why it mattered. It sticks to what the linked records show, and keeps each project's own limits on the claim.
 
-Last updated: 6 December 2026.
+Last updated: 1 January 2027.
 
 ## Changes in other projects
 
@@ -40,17 +40,30 @@ Last updated: 6 December 2026.
 - **What changed.** HISTOR's profile revision MTL/1.3 ([PROFILE.md, Revision 1.3](https://github.com/alexar76/aicom/blob/main/awr/adoption/mcp-trust-label/PROFILE.md)) adds `toolSet.extras` to every observation and continuity label, `priorExtras` to continuity labels, and a continuity label when a hint moves while the definitions hold. In the maintainer's message to the list (5 December 2026): "Your question made the gap plain, so we closed it."
 - **And back.** The case the maintainer then sent (an MCP tool whose `readOnlyHint` switched to true while it still writes) found a gap in AMEP, fixed in suite v0.3.19 ([#104](https://github.com/stafordtituss/amep/pull/104)).
 
+### JFrog's Agentic Process Evidence: an AMEP integration in the repository
+
+- **Before.** JFrog's [agentic-process-evidence](https://github.com/jfrog/agentic-process-evidence) (APE) records an AI agent's work on an artifact as in-toto process evidence, with its own gating checks (provider, tools, process owner, reviewer, intents). Its repository had no integration for a verdict on whether each call stayed within a delegated grant.
+- **AMEP's contribution.** An integration folder, `integrations/amep/`, proposed in [jfrog/agentic-process-evidence#18](https://github.com/jfrog/agentic-process-evidence/pull/18): an AMEP verdict as a second in-toto statement on the same subject as the APE evidence (one verdict per session log), and a release gate that reads both, with three predicate examples and four gate examples. It was revised through review by JFrog's maintainers.
+- **What changed.** Carmit Hershman merged it on 21 December 2026 ([2d13bcc](https://github.com/jfrog/agentic-process-evidence/commit/2d13bcc90892902ff66dc1e88ce2f0abf9a5739e)). JFrog's maintainers preferred to keep drift checks out of their repository, so AMEP pins JFrog's three published AMEP examples at that commit and re-runs them on every AMEP change ([#305](https://github.com/stafordtituss/amep/pull/305), merged at [cceeea4c](https://github.com/stafordtituss/amep/commit/cceeea4c1273134ad321d99ca1f5bf463d53b950)). If an AMEP change would alter a verdict JFrog has published, AMEP's CI fails first.
+- **Why it matters.** A release gate reading APE evidence can also ask whether the agent's calls stayed within its grant, from a verdict anyone can re-check, without trusting the agent.
+- **Limits.** The integration was written by AMEP's author and merged into JFrog's repository. It is documentation and examples in an open repository, not a JFrog product feature or an endorsement of AMEP.
+
 ## Independent work built on AMEP
 
 | Who | What | Record |
 |---|---|---|
 | Brennan Zambo | An independent verifier, [zambo-amep-verify](https://github.com/zambodotdev/zambo-amep-verify), written from the specification and vectors alone. It agrees on all 228 single-packet core vectors | [#18](https://github.com/stafordtituss/amep/issues/18), [#19](https://github.com/stafordtituss/amep/issues/19) |
+| DarkEdges (Nicholas Irving), an Australian identity and access consultancy | [amep-demo](https://github.com/DarkEdgesAU/amep-demo), "Was the agent still allowed to pay?": a CFO revokes an agent's payment authority at 10:05, and the browser signs each party's records and gives AMEP's verdict. It vendors `@stafordtituss/amep` 0.3.10 unchanged, and says it is an independent demonstration, not endorsed by AMEP | created 30 December 2026 |
+| Konrad Gruszka (b7n0de) | A comparison of AMEP's 67 must-reject vectors picked as decided by a signature or key check with b7n0de's own selection of 12, fixed on 23 December 2026. In b7n0de's words: "Using the test vectors at commit f37b45c, version 4 of b7n0de's Python verifier matched 63 of these 67 vectors on all applicable Section 15.2 checks. proofbundle was used separately, only to verify the signatures." Published unchanged with permission | [b7n0de's report (PDF)](evidence/b7n0de-comparison-67-2026-12.pdf), SHA-256 `9716e88ace6c793fcb5d4f6a3baa743b259f750029f6b6fb0e9c8a08ca0ca407` |
+| DarkEdges (Nicholas Irving) | [aauth-response-signer](https://github.com/DarkEdgesAU/aauth-response-signer), a response signer for an AI gateway (an Envoy proxy-wasm module). Its CI runs AMEP's shared AAuth response-signing cases: all 25 cases, 31 of 31 results as expected ([TEST-REPORT.md](https://github.com/DarkEdgesAU/aauth-response-signer/blob/main/TEST-REPORT.md)) | December 2026 |
 
 ## Outside runs of AMEP's suite
 
 | Who | What | Record |
 |---|---|---|
 | Jon Odalen and team, Weaveframe | Ran both reference verifiers against the pinned suite (v0.3.16); both agreed on all 377 core vectors. Their words, quoted with permission | reported 4 December 2026 |
+| Xinghua Zhao (SynomosAI) | "AMEP Node verifier at commit 003a799e6d66a0fc845a9a9e04b22fa6b8238787 agreed with expected outcomes on 1120/1120 vectors (double-run byte-identical, Linux x86_64, Node v24.22.1, 2026-12-31; negative control 1119/1120, exit 1; Python verifier not run), run by Xinghua Zhao (SynomosAI), receipt in the LGD Lab ledger. No adoption by either side is implied. That run was the pinned suite at that commit, not the signed SR packets and not #310." Their words, quoted with permission | [LGD Lab ledger receipt](https://zhaoxinghua09-lgd-lab-ledger.static.hf.space/#2026-12-31-staford-amep-true-run-1120), run 31 December 2026 |
+| Xinghua Zhao (SynomosAI) | "Rerun (Xinghua Zhao, 2027-01-01): AMEP PR #310 at b3de20be, Node and Python verifiers each 1190/1190, double-run byte-identical; per-row preserved 294, violated 386, unresolved 510. Receipt: LGD Lab entry 2027-01-01-staford-pr310-true-run. Listing records the rerun only; it is not adoption." Their words, quoted with permission | [LGD Lab ledger receipt](https://zhaoxinghua09-lgd-lab-ledger.static.hf.space/#2027-01-01-staford-pr310-true-run), run 1 January 2027 |
 
 These are runs of AMEP's own verifiers, not independent implementations.
 

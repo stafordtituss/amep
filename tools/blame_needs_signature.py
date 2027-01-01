@@ -1,4 +1,4 @@
-"""Blame rests only on records that verify and are bound to the call (spec 10.5.1, v0.3.60): a suite-wide property check.
+"""Blame rests only on records that verify and are bound to the call (spec 10.5.1, v0.3.62): a suite-wide property check.
 
 For every vector of the three suites with a result that blames a party (spec 10.5.1), and for every signed record about
 that result (the call itself, or a record naming it: a receipt, call statement, decision, forwarding record, closure),
@@ -31,7 +31,7 @@ from amep_protocol.core import evaluate  # noqa: E402
 from amep_verifier import _sig_valid, patch_packet  # noqa: E402
 
 SUITES = ["vectors", "interop/approval-path-attacks", "interop/w3c-agent-identity/delegation-continuity"]
-# Findings of the first run (suite v0.3.60), each in a rule other than 5.14 rule 4, listed openly rather than fixed in
+# Findings of the first run (suite v0.3.62), each in a rule other than 5.14 rule 4, listed openly rather than fixed in
 # the change that added this check: (vector file, change, record) -> the rule. A new finding fails the check; a listed
 # one that no longer occurs is reported, so the list can only shrink.
 _GATE = "spec 5.13 and 5.13.2, decisions and gates (I11, host): the receipt that shows the call executed, or the call itself, isn't verified first"

@@ -58,7 +58,7 @@ def ts(pkt):
 
 
 def check_proof(proof, pkt):
-    """The contradiction member re-checked from the two records and the keys alone (spec 10.5.1, v0.3.60): both verify
+    """The contradiction member re-checked from the two records and the keys alone (spec 10.5.1, v0.3.62): both verify
     under the keys it names, both digests match, both are bound to the call it names, and one is not_executed."""
     sys.path.insert(0, os.path.join(ROOT, "packages/python/src"))
     from amep_protocol.core import digest, verify_sig

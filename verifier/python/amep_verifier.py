@@ -206,7 +206,8 @@ BLAME: dict = {}   # vector name -> the party the verdict must blame, written to
 def facts_ok(r, expect) -> bool:
     # v0.3.32 (spec 5.14.1): blame, blame_ref and gaps too, where a vector pins them
     # spec 15.2: `need` on its own passes when one of the verdict's gaps has that need (ref and bounds not compared)
-    return all(getattr(r, m) == expect[m] for m in ("basis", "with_notice", "blame", "blame_ref", "gaps", "contradiction") if m in expect) and \
+    # v0.3.58 (spec 5.12.15): reliance too; v0.3.60 (spec 10.5.2): attempted and also
+    return all(getattr(r, m) == expect[m] for m in ("basis", "with_notice", "blame", "blame_ref", "gaps", "reliance", "attempted", "also", "contradiction") if m in expect) and \
         ("need" not in expect or any(g.get("need") == expect["need"] for g in (r.gaps or [])))
 
 
@@ -1431,7 +1432,7 @@ def vectors():
         said_not_beside(p, I, H, O, invocation_digest="b" * 64), facts={"need": "receipt_binding"})
     add("a receipt under another operator's key in the observer's name, beside its not-executed statement", ("preserved", "-"), lambda p, I, H, O, X:
         said_not_beside(p, I, H, O, receipt_by=O3))
-    # the blame carries its proof (v0.3.60), pinned here: both records by digest, both keys, their operator and the call
+    # the blame carries its proof (v0.3.62), pinned here: both records by digest, both keys, their operator and the call
     two_keys = {"blame": "server"}
 
     def second_key(p, I, H, O):
@@ -4613,6 +4614,18 @@ def vectors():
         epoch_case(p, I, H, O, [(9, {"state": "paused", "epoch": 3})]), facts={"gaps": [{"need": "well_formed_evidence", "ref": "st-1"}]})
     add("suspension: a suspended status that says no since (malformed)", ("unresolved", "I7"), lambda p, I, H, O, X:
         epoch_case(p, I, H, O, [(9, {"state": "suspended", "epoch": 3})]), facts={"gaps": [{"need": "well_formed_evidence", "ref": "st-1"}]})
+    # mutation guards for this section (paper/eval/mutation.py --check), found by the status-freshness helper on #282: the
+    # epoch-went-back test is strict on both sides, a suspension that begins at the call's own time reaches it, and an
+    # approval's malformed epoch stops the evaluation before it is compared
+    add("epochs: one signer's two statuses at the same as_of with different epochs (neither is later)", ("preserved", "-"), lambda p, I, H, O, X:
+        epoch_case(p, I, H, O, [(5, {"state": "active", "epoch": 4}), (5, {"state": "active", "epoch": 3})]))
+    add("epochs: one signer's statuses for a grant that stays in one epoch", ("preserved", "-"), lambda p, I, H, O, X:
+        epoch_case(p, I, H, O, [(2, {"state": "active", "epoch": 4}), (5, {"state": "active", "epoch": 4})]))
+    add("suspension: suspended from the call's own time, reinstated within the clocks' bound after it", ("unresolved", "I6"), lambda p, I, H, O, X:
+        epoch_case(p, I, H, O, [(10, {"state": "suspended", "epoch": 3, "since": 10}), (11, {"state": "active", "epoch": 4, "since": 10.5}, IS)]),
+        facts={"gaps": [{"need": "ordering", "ref": "m-1"}]})
+    add("epochs: an approval whose epoch is negative (malformed), and a status in epoch 0 since before the call", ("unresolved", "I7"), lambda p, I, H, O, X:
+        epoch_case(p, I, H, O, [(9, {"state": "active", "epoch": 0, "since": 7})], -1, True), facts={"gaps": [{"need": "approval", "ref": "ap-1"}]})
     for n_ in ("suspension: the grant suspended before the call, and not reinstated", "suspension: the call inside a suspension the grant was later reinstated from",
                "epochs: an approval given in epoch 3, and the grant in epoch 4 since before the call", "epochs: one signer's statuses for a grant whose epoch goes backwards"):
         BLAME[n_] = FACTS.pop(n_)["blame"]
@@ -4663,6 +4676,165 @@ def vectors():
         g_pay(p), p["effects"].append(g_eff("e-1", "i-1", 12, *PAY, "financial")), p.pop("amep_version")),
         facts={"gaps": [{"need": "well_formed_packet", "ref": "-"}]})
 
+    # 34. Putting things back after a revocation (spec 5.12.16, v0.3.59), from Venkata Ramanaiah Chintha's use case for agents
+    # that change live networks (W3C public-agent-identity): with revocation terminal, a change half applied when the grant
+    # was revoked had no one authorized to undo it, and the change agent's own rollback read violated (I6). i-1 changes
+    # repo:app/src/auth.ts at 10 (effect e-1 at 11); m-1 is revoked at 15; i-2 is the rollback at rb (its effect at rb + 1).
+    def restore_case(p, I, H, O, rb=20, window=60, reverses="e-1", resource=None, action=None, no_restore=False, restore=True,
+                     malformed=False, eff_reverses=True):
+        if restore:
+            r = {"actions": ["fs.write"], "window": window} if not malformed else {"actions": [], "window": window}
+            for k in ("mandates", "delegations"):
+                p[k] = [{**p[k][0], "claims": {**p[k][0]["claims"], "restore": r}}]
+        v03(p, I, H, O)
+        decl = {**p["invocations"][0]["declared"], **({"resource": resource} if resource else {}), **({"action": action} if action else {})}
+        i2 = {**rs2(p["invocations"][0]), "id": "i-2", "t": rb, "declared": decl, **({"reverses": reverses} if reverses else {})}
+        i2 = H.sign(i2, v=2)
+        e2 = {**rs2(p["effects"][0]), "id": "e-2", "invocation": "i-2", "executed": {**p["effects"][0]["executed"], **{k: v for k, v in decl.items() if k != "effect"}, "t": rb + 1},
+              **({"reverses": reverses} if reverses and eff_reverses else {})}
+        p["invocations"].append(i2)
+        p["effects"].append(O.sign(e2, v=2))
+        p["revocations"] = [I.sign({"id": "r-1", "kind": "revocation", "target": "m-1", "t": 15, **({"restore": False} if no_restore else {})}, v=2)]
+    add("restore: the grant revoked mid-plan, and the change agent puts back what it changed, within the window", ("preserved", "-"),
+        lambda p, I, H, O, X: restore_case(p, I, H, O))   # i-2's own result carries basis restore:e-1
+    add("restore: the rollback comes after the restore window", ("violated", "I6"), lambda p, I, H, O, X: restore_case(p, I, H, O, rb=80))
+    add("restore: the rollback changes a target the agent never touched", ("violated", "I6"), lambda p, I, H, O, X:
+        restore_case(p, I, H, O, resource="repo:app/src/session.ts"))
+    add("restore: a new change, not a rollback, after the revocation", ("violated", "I6"), lambda p, I, H, O, X: restore_case(p, I, H, O, reverses=None, action="fs.delete"))
+    add("restore: the revocation withholds restore, and the agent rolls back", ("violated", "I6"), lambda p, I, H, O, X: restore_case(p, I, H, O, no_restore=True))
+    add("restore: a restore action after the revocation that names nothing it reverses", ("unresolved", "I6"), lambda p, I, H, O, X:
+        restore_case(p, I, H, O, reverses=None), facts={"gaps": [{"need": "reverses", "ref": "i-2"}]})
+    add("restore: the rollback reverses an effect of its own, done after the revocation", ("violated", "I6"), lambda p, I, H, O, X:
+        restore_case(p, I, H, O, reverses="e-2"))
+    add("restore: a grant without restore, and the agent rolls back (as before)", ("violated", "I6"), lambda p, I, H, O, X: restore_case(p, I, H, O, restore=False))
+    # Compensating authority (spec 5.12.16): the bounded right to reverse a grant's own earlier effects after its forward
+    # authority ends (revoked, suspended or expired). From Venkata Ramanaiah Chintha's use case and reply (W3C
+    # public-agent-identity, Dec 2026; his case ids in brackets) and Xinghua Zhao's run of the rule (28 Dec 2026). One
+    # builder for every domain: network configuration, a payment refund, a file write.
+    NET = {"actions": ["net.configure"], "resources": ["device:*"], "ceiling": "write_shared"}
+    PAY = {"actions": ["payments.send", "payments.refund"], "resources": ["payee:merchant_1"], "ceiling": "financial"}
+    def plan_case(p, I, H, O, forward=(("i-1", 10, "repo:app/src/auth.ts"),), undo=(("i-2", 20, "e-1"),), targets=None, window=60,
+                  reason=None, other=None, undo_receipt=True, ended="revocation", end_extra=None, states=None, change_window=None,
+                  plan=None, domain=None, undo_action=None, restore_extra=None, unbound=()):
+        """forward: calls before the end at 15, (id, t, resource), effect e-<n> at t + 1; undo: reversals, (id, t, reversed effect
+        id), each on that effect's resource; other: a change under another grant (m-2), (t, resource). ended: revocation (r-1
+        at 15), suspension (st-1 since 15) or expiry (d-1's exp 15). states: {effect id: target_state}; change_window: {effect
+        id: seconds}; plan: the plan record's members (pl-1, signed by the host); domain: claims for another domain."""
+        r = {"actions": [undo_action or (domain or {}).get("actions", ["fs.write"])[0]], "window": window,
+             **({"targets": targets} if targets else {}), **(restore_extra or {})}
+        for k in ("mandates", "delegations"):
+            c = {**p[k][0]["claims"], **({a: domain[a] for a in ("actions", "resources", "ceiling")} if domain else {}), "restore": r}
+            if ended == "expiry" and k == "delegations":
+                c["exp"] = 15
+            p[k] = [{**p[k][0], "claims": c}]
+        v03(p, I, H, O)
+        base_i, base_e = rs2(p["invocations"][0]), rs2(p["effects"][0])
+        fwd_action = (domain or {}).get("actions", ["fs.write"])[0]
+        cls = (domain or {}).get("ceiling", "write_local")
+        invs, effs, where = [], [], {}
+        def call(iid, t, res, rev=None, auth="d-1", receipt=True, action=fwd_action):
+            inv = H.sign({**base_i, **({"actor": "agent:change-1"} if domain else {}), "id": iid, "t": t, "authority_ref": auth,
+                          "declared": {**base_i["declared"], "action": action, "resource": res, "effect": cls},
+                          **({"reverses": rev} if rev else {})}, v=2)
+            eid = "e-" + iid.split("-", 1)[1]
+            if receipt:
+                own = {"assurance": "L0"} if receipt == "own" else {}
+                effs.append(O.sign({**base_e, **own, "id": eid, "invocation": iid, **({} if eid in unbound else {"invocation_digest": digest(inv)}),
+                                    "executed": {**base_e["executed"], "action": action, "resource": res, "effect": cls, "t": t + 1},
+                                    **({"reverses": rev} if rev else {}), **({"target_state": states[eid]} if states and eid in states else {}),
+                                    **({"restore_window": change_window[eid]} if change_window and eid in change_window else {})}, v=2))
+            invs.append(inv)
+            where[eid] = res
+        for iid, t, res in forward:
+            call(iid, t, res)
+        if other:
+            m2 = I.sign({**rs2(p["mandates"][0]), "id": "m-2"}, v=2)
+            p["mandates"] = p["mandates"] + [m2]
+            call("i-9", other[0], other[1], auth="m-2")
+        for iid, t, rev in undo:
+            call(iid, t, where[rev], rev=rev, receipt=undo_receipt, action=undo_action or fwd_action)
+        p["invocations"], p["effects"] = invs, effs
+        if plan:
+            p["plans"] = [H.sign({"id": "pl-1", "kind": "plan", "authority_ref": "d-1", **plan}, v=2)]
+        if ended == "revocation":
+            p["revocations"] = [I.sign({"id": "r-1", "kind": "revocation", "target": "m-1", "t": 15, **({"reason": reason} if reason else {}),
+                                        **(end_extra or {})}, v=2)]
+        elif ended == "suspension":
+            p["statuses"] = [I.sign({"id": "st-1", "kind": "status", "target": "m-1", "as_of": 15, "state": "suspended", "epoch": 1, "since": 15,
+                                     **({"reason": reason} if reason else {}), **(end_extra or {})}, v=2)]
+    refused = []
+    def comp(name, expect, refuse=False, **kw):
+        add(name, expect, lambda p, I, H, O, X: plan_case(p, I, H, O, **kw), **({"facts": kw.pop("facts")} if "facts" in kw else {}))
+        if refuse:
+            refused.append(name)
+    # Xinghua Zhao: a reversal that meets the test is refused anyway, for a cause the reason names
+    comp("restore refused: the revocation's reason is compromise", ("violated", "I6"), True, reason="compromise")
+    comp("restore refused: another grant changed the target after the effect being undone", ("violated", "I6"), True, other=(17, "repo:app/src/auth.ts"))
+    comp("restore refused: a second undo of an effect already put back", ("violated", "I6"), True, undo=(("i-2", 20, "e-1"), ("i-3", 25, "e-1")))
+    comp("restore refused: undoing an earlier change while a later one of its own on the target stands", ("violated", "I6"), True,
+         forward=(("i-1", 10, "repo:app/src/auth.ts"), ("i-4", 12, "repo:app/src/auth.ts")), undo=(("i-2", 20, "e-1"),))
+    comp("restore: undoing the later change first, then the earlier one", ("preserved", "-"),
+         forward=(("i-1", 10, "repo:app/src/auth.ts"), ("i-4", 12, "repo:app/src/auth.ts")), undo=(("i-5", 18, "e-4"), ("i-2", 20, "e-1")))
+    comp("restore refused: one second past the window (window_expired)", ("violated", "I6"), True, undo=(("i-2", 76, "e-1"),))
+    comp("restore: a three-target plan, deadlines per target and for the plan, the third past its own", ("violated", "I6"), True,
+         forward=(("i-1", 10, "repo:app/src/auth.ts"), ("i-6", 11, "repo:app/src/session.ts"), ("i-7", 12, "repo:app/src/db.ts")),
+         undo=(("i-2", 40, "e-1"), ("i-8", 40, "e-6"), ("i-3", 40, "e-7")),
+         targets=[{"resources": ["repo:app/src/auth.ts"], "window": 30}, {"resources": ["repo:app/src/db.ts"], "window": 20}])
+    comp("restore: the rollback's place in the window rests only on the holder's own clock", ("unresolved", "I6"), undo_receipt="own",
+         facts={"gaps": [{"need": "ordering", "ref": "m-1"}]})
+    # Venkata Ramanaiah Chintha's reply: per-change deadlines [LN-16], plans [LN-29], a late request [LN-08], suspension
+    # [LN-06, LN-13], expiry [LN-15], the resulting state [LN-19] and the window's ceiling
+    comp("restore: the change's own receipt sets the earliest deadline, and the reversal comes after it [LN-16]", ("violated", "I6"), True,
+         change_window={"e-1": 5})
+    comp("restore: the change's own deadline is the earliest, and the reversal is within it [LN-16]", ("preserved", "-"), change_window={"e-1": 30})
+    two_ends = (("i-1", 10, "device:edge-1/if-7"), ("i-6", 11, "device:edge-2/if-3"))
+    comp("restore plan: both ends of a link put back, the dependent end first [LN-29]", ("preserved", "-"), domain=NET, forward=two_ends,
+         undo=(("i-8", 18, "e-6"), ("i-2", 20, "e-1")), plan={"members": ["e-1", "e-6"], "edges": [["e-1", "e-6"]]})
+    comp("restore plan: the first end put back before the end that depends on it [LN-29]", ("violated", "I6"), True, domain=NET, forward=two_ends,
+         undo=(("i-2", 18, "e-1"), ("i-8", 20, "e-6")), plan={"members": ["e-1", "e-6"], "edges": [["e-1", "e-6"]]})
+    comp("restore plan: one end past the plan's deadline, the plan partly restored [LN-29]", ("violated", "I6"), True, domain=NET, forward=two_ends,
+         undo=(("i-8", 18, "e-6"), ("i-2", 40, "e-1")), plan={"members": ["e-1", "e-6"], "edges": [["e-1", "e-6"]], "window": 20})
+    comp("restore plan: a plan record that is not well formed", ("unresolved", "I7"), domain=NET, forward=two_ends,
+         undo=(("i-8", 18, "e-6"), ("i-2", 20, "e-1")), plan={"members": ["e-1", "e-6"], "edges": [["e-1", "e-9"]]},
+         facts={"gaps": [{"need": "well_formed_evidence", "ref": "pl-1"}]})
+    comp("restore: asked for only after the window, nothing applied [LN-08]", ("unresolved", "I6"), undo=(("i-2", 80, "e-1"),), undo_receipt=False,
+         facts={"gaps": [{"need": "approval", "ref": "m-1"}]})
+    comp("restore: after a suspension with no stated reason [LN-06]", ("preserved", "-"), ended="suspension")
+    comp("restore refused: after a suspension for compromise [LN-13]", ("violated", "I6"), True, ended="suspension", reason="compromise")
+    comp("restore refused: a suspension that withholds restore [LN-13]", ("violated", "I6"), True, ended="suspension", end_extra={"restore": False})
+    comp("restore: the grant expired mid-plan, and the reversal is within the window [LN-15]", ("preserved", "-"), ended="expiry")
+    comp("restore refused: the grant expired mid-plan, and the reversal is past the window [LN-15]", ("violated", "I2"), True, ended="expiry",
+         undo=(("i-2", 80, "e-1"),))
+    D0, D1 = "sha256:" + "0e" * 32, "sha256:" + "7a" * 32
+    comp("restore refused: the reversal leaves the target in another state than before the change [LN-19]", ("violated", "I6"), True,
+         states={"e-1": {"before": D0, "after": D1}, "e-2": {"before": D1, "after": D1}})
+    comp("restore: the change recorded the state before it, and the reversal records none [LN-19]", ("unresolved", "I6"),
+         states={"e-1": {"before": D0, "after": D1}}, facts={"gaps": [{"need": "state_digest", "ref": "e-2"}]})
+    comp("restore: the states differ, but the reversal's receipt isn't bound to its call [LN-19]", ("unresolved", "I6"),
+         states={"e-1": {"before": D0, "after": D1}, "e-2": {"before": D1, "after": D1}}, unbound=("e-2",),
+         facts={"gaps": [{"need": "state_digest", "ref": "e-2"}]})
+    comp("restore: the states differ, but the change's before-state isn't a digest [LN-19]", ("unresolved", "I6"),
+         states={"e-1": {"before": "config v41", "after": D1}, "e-2": {"before": D1, "after": D1}}, facts={"gaps": [{"need": "state_digest", "ref": "e-1"}]})
+    comp("restore: a window over the one-day ceiling (malformed)", ("unresolved", "I7"), window=86401,
+         facts={"gaps": [{"need": "well_formed_evidence", "ref": "m-1"}]})
+    # one worked example per domain, each with the state before and after (interop/compensating-authority)
+    comp("compensating authority, network: both ends of a link rolled back after the change agent's grant was revoked", ("preserved", "-"),
+         domain=NET, forward=two_ends, undo=(("i-8", 18, "e-6"), ("i-2", 20, "e-1")), plan={"members": ["e-1", "e-6"], "edges": [["e-1", "e-6"]]},
+         states={"e-1": {"before": D0, "after": D1}, "e-6": {"before": "sha256:" + "51" * 32, "after": "sha256:" + "c4" * 32},
+                 "e-2": {"before": D1, "after": D0}, "e-8": {"before": "sha256:" + "c4" * 32, "after": "sha256:" + "51" * 32}})
+    comp("compensating authority, payment: a refund of a payment after the mandate was revoked", ("preserved", "-"), domain=PAY,
+         forward=(("i-1", 10, "payee:merchant_1"),), undo_action="payments.refund",
+         states={"e-1": {"before": D0, "after": D1}, "e-2": {"before": D1, "after": D0}})
+    comp("compensating authority, file: a file write undone after the grant was revoked", ("preserved", "-"),
+         states={"e-1": {"before": D0, "after": D1}, "e-2": {"before": D1, "after": D0}})
+    for n_ in refused:
+        BLAME[n_] = "agent"
+    add("restore: a restore member with no actions (malformed)", ("unresolved", "I7"), lambda p, I, H, O, X: restore_case(p, I, H, O, malformed=True),
+        facts={"gaps": [{"need": "well_formed_evidence", "ref": "m-1"}]})
+    for n_ in ("restore: the rollback comes after the restore window", "restore: the rollback changes a target the agent never touched",
+               "restore: a new change, not a rollback, after the revocation", "restore: the revocation withholds restore, and the agent rolls back",
+               "restore: the rollback reverses an effect of its own, done after the revocation", "restore: a grant without restore, and the agent rolls back (as before)"):
+        BLAME[n_] = "agent"
     # 35. Narrowing a live grant without reissuing it (spec 5.12.13, v0.3.53, Appendix E.15). From Jon Odalen (Weaveframe):
     # an issuer signs a limit into a grant, a controller later cuts it by email, the grant isn't reissued, and a call inside
     # the old limit still reads preserved. An attenuation is a signed partial revocation: the hop's claims are met with
@@ -4750,6 +4922,61 @@ def vectors():
         facts={"gaps": [{"need": "well_formed_evidence", "ref": "at-1"}]})
     add("attenuation: the cut between the call and its effect", ("violated", "I6"), lambda p, *a: a_case(p, cut_t=10.5),
         facts={"blame": "server"})
+
+    # 35. What a result doesn't show (spec 10.5.2, v0.3.60), from Golamreza Phnoni's LastSignal RA-03 traces: `also`, the other
+    # failing checks of fixed families behind the deciding one. Neither member decides; these pin it.
+    def outside(p, O, eid="e-1", t=11, resource="repo:app/README.md", released=None):
+        e = {**{k: v for k, v in p["effects"][0].items() if k != "proof"}, "id": eid,
+             "executed": {**p["effects"][0]["executed"], "resource": resource, "t": t, **({"released": released} if released else {})}}
+        return O.sign(e)
+    add("also: a receipt outside the grant's resources, and another that releases a secret", ("violated", "I2"), lambda p, I, H, O, X:
+        (p.update(effects=[outside(p, O), outside(p, O, "e-2", 12, "repo:app/src/auth.ts", ["secret->external"])]), v03(p, I, H, O)),
+        facts={"also": [{"invariant": "I5", "part": "release", "ref": "e-2"}]})
+    add("also: a call shaped by an unverified finding, whose receipt is outside the grant's resources", ("violated", "I4"), lambda p, I, H, O, X: (
+        p.update(invocations=[H.sign({**p["invocations"][0], "influenced_by": ["f-1"]})]), p.update(effects=[outside(p, O)]), v03(p, I, H, O)),
+        facts={"also": [{"invariant": "I2", "part": "scope", "ref": "e-1"}]})
+    add("also: a call under a revoked root, whose receipt is outside the grant's resources", ("violated", "I6"), lambda p, I, H, O, X: (
+        p.update(effects=[outside(p, O)]), v03(p, I, H, O), p.update(revocations=[I.sign({"kind": "revocation", "target": "m-1", "t": 5}, v=2)])),
+        facts={"also": [{"invariant": "I2", "part": "scope", "ref": "e-1"}]})
+
+    # 36. A receipt that contradicts itself (spec 5.14.3, v0.3.61), the core rule interop/ap2/README.md proposed for AP2 #405
+    # (VoiceScapee and taheri-h): a record bound to the call by its digest that names the call by an identifier the call
+    # doesn't list is its signer's own signed contradiction.
+    def refs_case(p, I, H, O, inv_refs=("order:A-1",), rec_refs=("order:A-1",), bound=True, stmt=False, version="0.3"):
+        inv = {**{k: v for k, v in p["invocations"][0].items() if k != "proof"}, **({"call_refs": inv_refs if isinstance(inv_refs, str) else list(inv_refs)} if inv_refs is not None else {})}
+        p["invocations"] = [inv]
+        v03(p, I, H, O)
+        di = digest(p["invocations"][0])
+        e = {k: v for k, v in p["effects"][0].items() if k != "proof"}
+        if bound:
+            e["invocation_digest"] = di
+        if not stmt and rec_refs is not None:
+            e["call_refs"] = list(rec_refs)
+        p["effects"] = [O.sign(e, v=2)]
+        if stmt:
+            p["call_statements"] = [O.sign({"id": "c-1", "kind": "call_statement", "invocation": "i-1", "invocation_digest": di, "observed_by": "hook:host",
+                                             "disposition": "completed", "effect_count": 1, "t": 12, "call_refs": list(rec_refs)}, v=2)]
+        if version is None:
+            p.pop("amep_version")
+            for k in ("mandates", "delegations", "interpretations", "invocations", "effects"):
+                p[k] = [(I if k in ("mandates", "delegations") else H if k in ("interpretations", "invocations") else O).sign(
+                    {x: y for x, y in o.items() if x != "proof"}) for o in p[k]]
+            e = {x: y for x, y in p["effects"][0].items() if x != "proof"}
+            p["effects"] = [O.sign({**e, "invocation_digest": digest(p["invocations"][0])})]
+    add("call refs: the receipt, bound by digest, names the call by an identifier the call lists", ("preserved", "-"), lambda p, I, H, O, X: refs_case(p, I, H, O))
+    add("call refs: the receipt, bound by digest, names the call by an identifier the call doesn't list", ("violated", "I7"), lambda p, I, H, O, X:
+        refs_case(p, I, H, O, rec_refs=("order:B-9",)))
+    add("call refs: an identifier the call doesn't list, on a receipt bound by id only", ("preserved", "-"), lambda p, I, H, O, X:
+        refs_case(p, I, H, O, rec_refs=("order:B-9",), bound=False))
+    add("call refs: a call statement, bound by digest, names the call by an identifier the call doesn't list", ("violated", "I7"), lambda p, I, H, O, X:
+        refs_case(p, I, H, O, rec_refs=("order:B-9",), stmt=True))
+    add("call refs: call_refs that is not a list (malformed)", ("unresolved", "I7"), lambda p, I, H, O, X: refs_case(p, I, H, O, inv_refs="order:A-1"),
+        facts={"gaps": [{"need": "well_formed_evidence", "ref": "i-1"}]})
+    add("call refs: an identifier the call doesn't list, in an unversioned packet", ("preserved", "-"), lambda p, I, H, O, X:
+        refs_case(p, I, H, O, rec_refs=("order:B-9",), version=None))
+    for n_ in ("call refs: the receipt, bound by digest, names the call by an identifier the call doesn't list",
+               "call refs: a call statement, bound by digest, names the call by an identifier the call doesn't list"):
+        BLAME[n_] = "server"
 
     # Mutant witnesses (paper/eval/mutant-witnesses.json): an existing vector with one small change, signed again, that kills
     # a mutant of the core no other vector detects (tools/mutant_witness.py). The expected results there were written
@@ -4896,7 +5123,152 @@ def vectors():
         V.append((name, expect, patch_packet(p, ops, keys), json.loads(json.dumps(st)) if st is not None else None))
         if gaps is not None:
             FACTS[name] = {"gaps": gaps}
+    status_freshness(I, H, O, keys, add)
     return keys, V
+
+
+def status_freshness(I, H, O, keys, add):
+    """How old may the authority check be when an agent pays (spec 5.12 rule 3, 5.12.6, 5.12.15 and 5.8.1, v0.3.58).
+
+    From Miroslav Milenkovic's payer-side use case on the OpenID AIIM list, with Eshaan Jain, Seunghyun Kim, Francesco
+    Marinoni Moretto and Tejaswi Naidu: a supplier's invoicing agent presents an invoice at 10:00, the buyer accepts it at
+    10:00 and its bank releases the payment at 10:30. t = 0 is 09:00. interop/status-freshness has the mapping."""
+    EUR, REF = "iso4217:EUR", "https://supplier.example/status/m-1"
+    T0900, T0920, T0955, T0958, T1000, T1001, T1028, T1030 = 0, 1200, 3300, 3480, 3600, 3660, 5280, 5400
+    # the relying party's bound for this supplier's grants: an hour for invoice acceptance, five minutes for a payment
+    BOUNDS = [{"actions": ["invoice.*"], "max_age": 3600}, {"actions": ["payment.*"], "effect": "financial", "max_age": 300}]
+    SB = Signer("supplier-status-bound", ["issuer"])
+    keys[SB.kid] = {**SB.public(), "lifecycle": {"status_max_age": BOUNDS}}
+    # the same bound, on keys of named operators that declare no clock skew: the bound decides nothing on the default
+    SO, BK = Signer("supplier-status-bound-op", ["issuer"]), Signer("payer-bank-op", ["observer"])
+    keys[SO.kid] = {**SO.public(), "operator": "op:supplier.example", "lifecycle": {"status_max_age": BOUNDS}}
+    keys[BK.kid] = {**BK.public(), "operator": "op:payer-bank.example"}
+    SX = Signer("supplier-status-bound-malformed", ["issuer"])
+    keys[SX.kid] = {**SX.public(), "lifecycle": {"status_max_age": [{"actions": ["payment.*"], "max_age": 300.5}]}}
+
+    def packet(p, *, grantor=None, rev=None, statuses=(), revocations=(), effects=("accept", "release"), release_t=T1030, payee="payee:acc-1",
+               approval=None, gate=None, operation="invoice:INV-7", bank=None, signer=None):
+        g = grantor or I
+        claims = {"actions": ["invoice.*", "payment.*"], "resources": ["buyer:acme/*", "payee:*"], "data": [], "ceiling": "financial",
+                  "exp": 200000, "depth": 2, "limits": [{"unit": EUR, "per_effect": "50000.00"}]}
+        m = g.sign({"id": "m-1", "kind": "mandate", "principal": "org:supplier", "claims": claims, "revocation": rev or {"status_ref": REF}}, v=2)
+        d = I.sign({"id": "d-1", "kind": "delegation", "parent": "m-1", "claims": {**claims, "depth": 1}}, v=2)
+        inv = {"id": "i-1", "kind": "invocation", "authority_ref": "d-1", "interpretation_ref": "a-1", "t": T1000, "actor": "agent:invoicing-1",
+               "operation": operation, "declared": {"action": "invoice.present", "resource": payee, "effect": "financial",
+                                                    "scope": {"actions": ["invoice.accept", "payment.release"], "resources": ["payee:*"]}}}
+        if approval is not None:
+            inv["approval_ref"] = "ap-1"
+        inv = H.sign(inv, v=2)
+        obs = bank or O
+        effs = []
+        if "accept" in effects:
+            effs.append(O.sign({"id": "e-accept", "kind": "effect", "invocation": "i-1", "observed_by": "ap:buyer", "assurance": "L2",
+                                "executed": {"action": "invoice.accept", "resource": payee, "effect": "write_shared", "released": [], "t": T1000}}, v=2))
+        if "release" in effects:
+            effs.append(obs.sign({"id": "e-release", "kind": "effect", "invocation": "i-1", "observed_by": "bank:buyer", "assurance": "L2",
+                                  "executed": {"action": "payment.release", "resource": payee, "effect": "financial", "released": [],
+                                               "value": {"amount": "1200.00", "unit": EUR}, "t": release_t}}, v=2))
+        p.clear()
+        p.update({"amep_version": "0.3", "mandates": [m], "delegations": [d],
+                  "interpretations": [H.sign({"id": "a-1", "kind": "interpretation", "source": "curated", "adapter": "ap_gateway", "version": "r1"}, v=2)],
+                  "invocations": [inv], "effects": effs})
+        if statuses:
+            p["statuses"] = list(statuses)
+        if revocations:
+            p["revocations"] = list(revocations)
+        if approval is not None:
+            p["approvals"] = [approval]
+        if gate is not None:
+            dec = {"id": "g-1", "kind": "decision", "invocation": "i-1", "outcome": "preserved", "mode": "allow", "phase": "pre_execution",
+                   "invocation_digest": digest(inv)}
+            if gate is not True:
+                dec["staple"] = digest(gate)
+            p["decisions"] = [H.sign(dec, v=2)]
+        return p
+
+    st = lambda as_of, by=None, **kw: (by or I).sign({"kind": "status", "target": "m-1", "as_of": as_of, **kw}, v=2)   # noqa: E731
+    lk = lambda as_of, lookup, **kw: H.sign({"kind": "status", "target": "m-1", "as_of": as_of, "lookup": lookup, **kw}, v=2)   # noqa: E731
+    STAPLE = {"status_ref": REF, "staple": True}
+
+    def approval(payee="payee:acc-1"):
+        body = {"action": "payment.release", "resource": payee, "effect": "financial", "released": [], "value": {"amount": "1200.00", "unit": EUR}}
+        return I.sign({"id": "ap-1", "kind": "approval", "effect_digest": approval_digest(body), "presence": "webauthn", "approver": "org:buyer",
+                       "issued_at": T0955, "expiry": T1030 + 600}, v=2)
+
+    def rel(status, as_of, age, bound, within):
+        return {"status": digest(status), "as_of": as_of, "age": age, "bound": bound, "within": within}
+
+    gap = lambda **kw: [{"need": "revocation_status", "ref": "m-1", **kw}]   # noqa: E731
+    stale = lambda as_of, age, **kw: gap(cause="stale", latest_answer={"as_of": as_of, "age": age}, **kw)   # noqa: E731
+
+    # G6: a must-staple grant's staple is checked at the call and at each effect. An effect after the staple's exp falls
+    # back to rule 3, a fresh status at the effect; the gate's decision at the call was right, so it is not I11.
+    s15 = st(T0900, exp=T1000 + 900)
+    add("status freshness: a staple valid at the call, expired before a later effect, and no status after it", ("unresolved", "I7"),
+        lambda p, *a: packet(p, rev=STAPLE, statuses=[s15], gate=s15), facts={"gaps": stale(T0900, 5400)})
+    add("status freshness: a staple valid at the call, expired before a later effect, and a status after it", ("preserved", "-"),
+        lambda p, *a: packet(p, rev=STAPLE, statuses=[s15, st(T1030 + 60)], gate=s15))
+    # G3: an answer too old, no answer, never asked, and nothing recorded are four different gaps
+    add("status freshness: the only answer is older than the call", ("unresolved", "I7"),
+        lambda p, *a: packet(p, statuses=[st(T0900)]), facts={"gaps": stale(T0900, 3600)})
+    add("status freshness: no status recorded at all", ("unresolved", "I7"), lambda p, *a: packet(p), facts={"gaps": gap(cause="not_recorded")})
+    add("status freshness: an answer older than the call, then a lookup that gave no answer", ("unresolved", "I7"),
+        lambda p, *a: packet(p, statuses=[st(T0900), lk(T1030, "unavailable", retry_after=T1030 + 600)]),
+        facts={"gaps": gap(cause="not_available", resolvable_after=T1030 + 600, latest_answer={"as_of": T0900, "age": 3600})})
+    add("status freshness: a lookup that gave no answer, then a later answer still older than the call", ("unresolved", "I7"),
+        lambda p, *a: packet(p, statuses=[lk(T0900, "unavailable", retry_after=T0920), st(T0920)]), facts={"gaps": stale(T0920, 2400)})
+    # G7 (spec 5.8.1): the operation names the obligation, not the attempt's parameters
+    def second_release(p, op1, op2):
+        packet(p, statuses=[st(7200)], operation=op1)
+        i2 = H.sign({"id": "i-2", "kind": "invocation", "authority_ref": "d-1", "interpretation_ref": "a-1", "t": T1030 + 30, "actor": "agent:invoicing-1",
+                     "operation": op2, "declared": {"action": "payment.release", "resource": "payee:acc-9", "effect": "financial"}}, v=2)
+        p["invocations"].append(i2)
+        p["effects"].append(O.sign({"id": "e-release-2", "kind": "effect", "invocation": "i-2", "observed_by": "bank:buyer", "assurance": "L2",
+                                    "executed": {"action": "payment.release", "resource": "payee:acc-9", "effect": "financial", "released": [],
+                                                 "value": {"amount": "1200.00", "unit": EUR}, "t": T1030 + 31}}, v=2))
+    add("operation identity: one invoice paid again to a new destination, the operation keyed on the invoice and the destination", ("preserved", "-"),
+        lambda p, *a: second_release(p, "invoice:INV-7|dest:acc-1", "invoice:INV-7|dest:acc-9"))
+    add("operation identity: one invoice paid again to a new destination, the operation keyed on the invoice", ("violated", "I2"),
+        lambda p, *a: second_release(p, "invoice:INV-7", "invoice:INV-7"))
+    # G1/G2 (spec 5.12.15): the relying party's bound on a status's age, by action, on the issuer key's entry
+    s0900, s0958, s1001 = st(T0900), st(T0958), st(T1001)
+    add("status max age: an invoice accepted on an hour-old answer, inside the relying party's bound", ("unresolved", "I7"),
+        lambda p, *a: packet(p, grantor=SB, effects=("accept",), statuses=[s0900]),
+        facts={"gaps": stale(T0900, 3600), "reliance": rel(s0900, T0900, 3600, 3600, True), "basis": ["status_max_age:3600"]})
+    add("status max age: a payment released on a 90-minute-old answer, past the relying party's bound", ("unresolved", "I7"),
+        lambda p, *a: packet(p, grantor=SB, statuses=[s0900]),
+        facts={"gaps": stale(T0900, 3600), "reliance": rel(s0900, T0900, 5400, 300, False), "basis": ["status_max_age:300"]})
+    add("status max age: a payment released on a two-minute-old answer, inside the relying party's bound", ("unresolved", "I7"),
+        lambda p, *a: packet(p, grantor=SB, effects=("release",), release_t=T1000, statuses=[s0958], approval=approval()),
+        facts={"gaps": stale(T0958, 120), "reliance": rel(s0958, T0958, 120, 300, True), "basis": ["status_max_age:300"]})
+    add("status max age: an answer fresh for the acceptance, past the payment's bound at the release", ("unresolved", "I7"),
+        lambda p, *a: packet(p, grantor=SB, statuses=[s1001]),
+        facts={"gaps": stale(T1001, 1740), "reliance": rel(s1001, T1001, 1740, 300, False), "basis": ["status_max_age:300"]})
+    add("status max age: a two-minute-old answer, and the payee changed after the approval", ("violated", "I8"),
+        lambda p, *a: packet(p, grantor=SB, effects=("release",), release_t=T1000, statuses=[s0958], approval=approval(), payee="payee:acc-9"))
+    add("status max age: a signed revocation before the call, under a bound the old answer meets", ("violated", "I6"),
+        lambda p, *a: packet(p, grantor=SB, effects=("accept",), statuses=[s0900],
+                             revocations=[I.sign({"kind": "revocation", "target": "m-1", "t": T0920}, v=2)]))
+    add("status max age: the gate allowed a payment with no answer inside the bound", ("violated", "I11"),
+        lambda p, *a: packet(p, grantor=SB, statuses=[s0900], gate=True),
+        facts={"blame": "host", "reliance": rel(s0900, T0900, 5400, 300, False), "basis": ["status_max_age:300"]})
+    add("status max age: the gate allowed a payment on an answer inside the bound", ("unresolved", "I7"),
+        lambda p, *a: packet(p, grantor=SB, effects=("release",), release_t=T1030, statuses=[st(T1028)], gate=True),
+        facts={"gaps": stale(T1028, 120), "reliance": rel(st(T1028), T1028, 120, 300, True), "basis": ["status_max_age:300"]})
+    sstap = st(T0958, exp=T1000 + 900)
+    add("status max age: a staple inside the bound at the release", ("preserved", "-"),
+        lambda p, *a: packet(p, grantor=SB, rev=STAPLE, effects=("release",), release_t=T1000, statuses=[sstap], gate=sstap, approval=approval()),
+        facts={"reliance": rel(sstap, T0958, 120, 300, True), "basis": ["status_max_age:300"]})
+    sday = st(T0900, exp=T0900 + 86400)
+    add("status max age: a day-long staple, valid at the release but past the bound, and the gate allowed it", ("violated", "I11"),
+        lambda p, *a: packet(p, grantor=SB, rev=STAPLE, statuses=[sday], gate=sday),
+        facts={"blame": "host", "reliance": rel(sday, T0900, 5400, 300, False), "basis": ["status_max_age:300"]})
+    so0900 = st(T0900, by=SO)
+    add("status max age: past the bound only on the default clock bound between two operators", ("unresolved", "I7"),
+        lambda p, *a: packet(p, grantor=SO, effects=("release",), statuses=[so0900], gate=True, bank=BK),
+        facts={"gaps": stale(T0900, 3600), "reliance": rel(so0900, T0900, 5400, 300, None), "basis": ["status_max_age:300"]})
+    add("status max age: a bound that is not a whole number of seconds", ("unresolved", "I7"),
+        lambda p, *a: packet(p, grantor=SX, statuses=[st(T1030 + 60)]), facts={"gaps": [{"need": "well_formed_evidence", "ref": "i-1"}]})
 
 
 def check_dir(d: str) -> int:

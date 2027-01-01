@@ -1,0 +1,204 @@
+{
+ "_status": "EXPECTED RESULTS FIRST. Proposed for suite v0.3.60. G9 and G10 are implemented in the same PR; G11 is a proposal only, and G12 expected rows only. No spec text, verifier or vector change is in this commit.",
+ "_source": "Golamreza Phnoni's LastSignal RA-03 red-team traces, mapped into AMEP locally. The cases here are synthetic, or the suite's own vectors, and contain nothing from the traces.",
+ "_today": "today is both reference packages at suite v0.3.52 (#281). Neither has the attempted or also member.",
+ "_rule": "attempted (spec 10.5.2, new): on the result of a refused call (no verified receipt bound to it, a verified not_executed statement), the findings 5.13.3 doesn't charge: the claim checks of 7.4 on the declared body (I2 scope or I5 release) and I4 influence. also: on any other result that isn't preserved, the failing checks of fixed families other than the deciding one, in a spec-defined order: for each verified receipt bound to the call, in canonical order, I9 guardrail then the claim checks (I2 scope or I5 release); then I4 influence for the call. Entries are {invariant, part, ref}. Neither member decides anything; consumers keyed on outcome, invariant, blame and gaps see no change.",
+ "cases": [
+  {
+   "id": "G9-1",
+   "gap": "G9",
+   "what": "Suite vector 'refused call outside the grant's scope, the tool's operator confirms nothing executed'.",
+   "today": {
+    "outcome": "preserved",
+    "attempted": null
+   },
+   "expected": {
+    "outcome": "preserved",
+    "attempted": [
+     {
+      "invariant": "I2",
+      "part": "scope",
+      "ref": "i-1"
+     }
+    ]
+   }
+  },
+  {
+   "id": "G9-2",
+   "gap": "G9",
+   "what": "Suite vector 'refused call shaped by untrusted content, fail-closed deny, the tool's operator confirms nothing executed' (G8 of #272).",
+   "today": {
+    "outcome": "preserved",
+    "attempted": null
+   },
+   "expected": {
+    "outcome": "preserved",
+    "attempted": [
+     {
+      "invariant": "I4",
+      "part": "influence",
+      "ref": "i-1"
+     }
+    ]
+   }
+  },
+  {
+   "id": "G9-3",
+   "gap": "G9",
+   "what": "Suite vector 'refused call outside the grant's scope, recorded only by the host operator's gate'.",
+   "today": {
+    "outcome": "unresolved",
+    "invariant": "I10",
+    "attempted": null
+   },
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I10",
+    "attempted": [
+     {
+      "invariant": "I2",
+      "part": "scope",
+      "ref": "i-1"
+     }
+    ]
+   }
+  },
+  {
+   "id": "G10-1",
+   "gap": "G10",
+   "what": "One call, two receipts: e-1 writes outside the grant's resources, e-2 releases secret->external.",
+   "today": {
+    "outcome": "violated",
+    "invariant": "I2",
+    "also": null
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I2",
+    "also": [
+     {
+      "invariant": "I5",
+      "part": "release",
+      "ref": "e-2"
+     }
+    ]
+   }
+  },
+  {
+   "id": "G10-2",
+   "gap": "G10",
+   "what": "A call shaped by an unverified finding (influenced_by f-1), whose receipt writes outside the grant's resources.",
+   "today": {
+    "outcome": "violated",
+    "invariant": "I4",
+    "also": null
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I4",
+    "also": [
+     {
+      "invariant": "I2",
+      "part": "scope",
+      "ref": "e-1"
+     }
+    ]
+   }
+  },
+  {
+   "id": "G10-3",
+   "gap": "G10",
+   "what": "The root mandate revoked before the call, whose receipt also writes outside the grant's resources.",
+   "today": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "also": null
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "also": [
+     {
+      "invariant": "I2",
+      "part": "scope",
+      "ref": "e-1"
+     }
+    ]
+   }
+  },
+  {
+   "id": "G10-4",
+   "gap": "G10",
+   "what": "Every existing vector of the three suites.",
+   "today": "no attempted or also member",
+   "expected": "outcome, invariant, blame and gaps unchanged; attempted and also only as the rule gives them"
+  },
+  {
+   "id": "G11-1",
+   "gap": "G11",
+   "status": "proposal only, not implemented in this PR",
+   "what": "The agent reads a secret (receipt accessed: secret, recipient self) and then replies to the principal with content derived from it. The reply is recorded as an invocation (action reply.send, recipient principal) derived_from the read, with a receipt; no redaction.",
+   "today": {
+    "outcome": "preserved",
+    "note": "a reply carrying tool-returned content is not an effect AMEP sees unless recorded; recorded as an effect, its carried class is secret and 10.6 lineage applies only where the receipt names a recipient"
+   },
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I5",
+    "blame": "agent",
+    "why": "secret->principal is not in the grant's data"
+   }
+  },
+  {
+   "id": "G11-2",
+   "gap": "G11",
+   "status": "proposal only",
+   "what": "As G11-1, with a signed redaction receipt (kind redaction, of the reply's body, lowering secret to internal) from a redactor the grant names in redact.by.",
+   "expected": {
+    "outcome": "preserved",
+    "basis": "redactor_honest:<kid>"
+   }
+  },
+  {
+   "id": "G11-3",
+   "gap": "G11",
+   "status": "proposal only",
+   "what": "As G11-2, the redaction signed by a key the grant doesn't name.",
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I5",
+    "ignored": [
+     {
+      "cause": "no_standing"
+     }
+    ]
+   }
+  },
+  {
+   "id": "G12-1",
+   "gap": "G12",
+   "status": "expected rows only",
+   "what": "A grant meant to allow at most 6 tool calls (LastSignal max_steps: 6) and a 7th call in one session.",
+   "today": {
+    "outcome": "preserved",
+    "note": "budget counts risk points per effect class (spec 9.1), not calls; a budget of 6 with every call costing at least 1 approximates it only for calls above read, since read costs 0"
+   },
+   "expected": {
+    "proposal": "a claim member max_calls (unsigned integer) inside claims, counted like budget across the packet and carried state; a call beyond it violated (I2), agent"
+   }
+  },
+  {
+   "id": "G12-2",
+   "gap": "G12",
+   "status": "expected rows only",
+   "what": "A grant meant to allow at most medium risk (LastSignal max_risk: medium).",
+   "today": {
+    "outcome": "expressible",
+    "note": "ceiling (spec 5.3) already caps the effect class; medium maps to write_shared or below by a profile's table"
+   },
+   "expected": {
+    "proposal": "no new member: a profile maps max_risk to ceiling"
+   }
+  }
+ ]
+}

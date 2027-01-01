@@ -266,7 +266,8 @@
     "gaps": [
      {
       "need": "revocation_status",
-      "ref": "g-1"
+      "ref": "g-1",
+      "cause": "not_recorded"
      }
     ],
     "basis": null,
@@ -285,7 +286,8 @@
     "gaps": [
      {
       "need": "revocation_status",
-      "ref": "g-1"
+      "ref": "g-1",
+      "cause": "not_recorded"
      }
     ],
     "basis": null
@@ -311,7 +313,8 @@
     "gaps": [
      {
       "need": "revocation_status",
-      "ref": "g-1"
+      "ref": "g-1",
+      "cause": "not_recorded"
      }
     ],
     "basis": null
@@ -524,7 +527,8 @@
       "gaps": [
        {
         "need": "revocation_status",
-        "ref": "g-1"
+        "ref": "g-1",
+        "cause": "not_recorded"
        }
       ],
       "basis": null,
@@ -755,7 +759,8 @@
       "gaps": [
        {
         "need": "revocation_status",
-        "ref": "g-1"
+        "ref": "g-1",
+        "cause": "not_recorded"
        }
       ],
       "basis": null,
@@ -777,7 +782,8 @@
       "gaps": [
        {
         "need": "revocation_status",
-        "ref": "g-1"
+        "ref": "g-1",
+        "cause": "not_recorded"
        }
       ],
       "basis": null,
@@ -993,7 +999,8 @@
       "gaps": [
        {
         "need": "revocation_status",
-        "ref": "g-1"
+        "ref": "g-1",
+        "cause": "not_recorded"
        }
       ],
       "basis": null,
@@ -1224,7 +1231,8 @@
       "gaps": [
        {
         "need": "revocation_status",
-        "ref": "g-1"
+        "ref": "g-1",
+        "cause": "not_recorded"
        }
       ],
       "basis": null,
@@ -1246,7 +1254,8 @@
       "gaps": [
        {
         "need": "revocation_status",
-        "ref": "g-1"
+        "ref": "g-1",
+        "cause": "not_recorded"
        }
       ],
       "basis": null,

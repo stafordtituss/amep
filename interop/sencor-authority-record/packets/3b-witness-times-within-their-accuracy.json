@@ -1,0 +1,147 @@
+{
+ "amep_version": "0.3",
+ "mandates": [
+  {
+   "id": "m-1",
+   "kind": "mandate",
+   "principal": "org:acme",
+   "subject_agent": "agent:payer",
+   "claims": {
+    "actions": [
+     "payments.send"
+    ],
+    "resources": [
+     "payee:supplier"
+    ],
+    "ceiling": "financial",
+    "nbf": 1798704000,
+    "exp": 1798790400,
+    "depth": 0
+   },
+   "proof": {
+    "kid": "acme-principal",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "d16fd673a24d3d45a2515b95d4fd997931ecb6b3ccfd93f04a94ab84500044b3effafbf1ddc5668c32a032b70be72591db91e41e46ae08a542daf28fca3cd502"
+   }
+  }
+ ],
+ "interpretations": [
+  {
+   "id": "a-1",
+   "kind": "interpretation",
+   "source": "curated",
+   "adapter": "payments",
+   "version": "v1",
+   "proof": {
+    "kid": "agent-gate",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "013566b6d35f960a07102c747854705ec5af748e136d186c0d563390b7100628535ebae8b3828c46a538c8057c07c7c9b12c6a6a12301b480f09914285e7d102"
+   }
+  }
+ ],
+ "invocations": [
+  {
+   "id": "i-1",
+   "kind": "invocation",
+   "authority_ref": "m-1",
+   "interpretation_ref": "a-1",
+   "actor": "agent:payer",
+   "t": 1798747200.5,
+   "declared": {
+    "action": "payments.send",
+    "resource": "payee:supplier",
+    "effect": "financial"
+   },
+   "fresh": "c762cdd8892ac584af5cfca869bed0cebc0bb4bf933905352e4417d476756517",
+   "proof": {
+    "kid": "agent-gate",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "f8d3f0888f70987f05221c03dbfe28cc6ab6aead091729777eea5dcfe4ab0cd4738b4da2c0d73772bb083d522f38d85784bc9d4d09afcdfc21d474ec70ed5105"
+   }
+  }
+ ],
+ "effects": [
+  {
+   "id": "e-1",
+   "kind": "effect",
+   "invocation": "i-1",
+   "invocation_digest": "f3aebc92bab5f08b282712ea88fa2c191f85ee256936665c770a871407fb9c08",
+   "observed_by": "service:bank",
+   "assurance": "L3",
+   "executed": {
+    "action": "payments.send",
+    "resource": "payee:supplier",
+    "effect": "financial",
+    "released": [],
+    "t": 1798747202,
+    "value": {
+     "amount": "250.00",
+     "unit": "iso4217:EUR"
+    }
+   },
+   "proof": {
+    "kid": "bank-rp",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "fe3ae0636123ae9e0010afa9b6f95cdae94dbc7c87d10ccb3768004be3da5930dff2a4a722126466fe6f2fc30ff72463e084c0ded4c4ff1326782d6d0f46650a"
+   }
+  }
+ ],
+ "revocations": [
+  {
+   "id": "r-1",
+   "kind": "revocation",
+   "target": "m-1",
+   "t": 1798747200,
+   "reason": "principal withdrew the agent's authority",
+   "fresh": "c762cdd8892ac584af5cfca869bed0cebc0bb4bf933905352e4417d476756517",
+   "proof": {
+    "kid": "acme-principal",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "d8ab48662f209da0a1ebf2abd0203baf17e542dee02bdac44d942558fb6915c9a3201c6b8dd2d456635e73d3a148bc42f688bbd7350058da051e655761508e00"
+   }
+  }
+ ],
+ "timestamps": [
+  {
+   "kind": "timestamp",
+   "digest": "d49aafea2f35a0a6ec3db4e1a35d09f331bf66357fa1e8fb7d42f1b22921938c",
+   "t": 1798747198,
+   "accuracy": 1,
+   "proof": {
+    "kid": "tsa-witness",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "95e5dcdf3dd0e5e986e310d7785670815ec9c9602309e04d38472b693e2d79b6175cea9e9c0733dd7ca5ed98d2c504b4ea58ba5f234ab2efe1e920f85058c10d"
+   }
+  },
+  {
+   "kind": "timestamp",
+   "digest": "c3f506bb61456b18f962e348969bbf5a76de737dd09a3ced7d1d2a9d80ddfdee",
+   "t": 1798747200,
+   "accuracy": 1,
+   "proof": {
+    "kid": "tsa-witness",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "9eac889eeb6d25fbb4683290f7555742f00183b07b4dbf6e78618b5116b5c2b43cb16cf335331b185b6d3a1b82adc12e2958513daf2b1dd14e164826a738420b"
+   }
+  },
+  {
+   "kind": "timestamp",
+   "digest": "f3aebc92bab5f08b282712ea88fa2c191f85ee256936665c770a871407fb9c08",
+   "t": 1798747200.5,
+   "accuracy": 1,
+   "proof": {
+    "kid": "tsa-witness",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "69b58235367d91c6f2b24a4dd3e9373d780747775aa0b141262b71792ab6275d8a02051f8ef0c50c290efb01901bf2cb8a4aa164936da434a357ef69879b6f0c"
+   }
+  }
+ ]
+}

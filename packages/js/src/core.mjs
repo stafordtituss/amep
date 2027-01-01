@@ -20,6 +20,7 @@ export const SIGNER_ROLES = {
   segment: ["observer"],                                                       // spec 5.16.1 (v0.3.27)
   state: ["host"],                                                             // spec 10.7.1 (v0.3.26)
   issuance_policy: ["policy"], review: ["reviewer"],                           // spec 5.4.1 (v0.3.51)
+  plan: ["issuer", "host"],                                                     // spec 5.12.16 (v0.3.59)
   attenuation: ["issuer"],                                                     // spec 5.12.13 (v0.3.53)
   // spec 5.8.4 (v0.3.13): the actor's own signature over its invocation, from a key with the agent role
   "invocation.actor": ["agent"],
@@ -45,15 +46,26 @@ class Stop {
     this.notice = notice && outcome === "violated" ? true : null;
     // spec 5.14.1 (v0.3.32): which forwarding hop, or which link of the chain, the blame names
     this.blameRef = blameRef && blameRef.length && outcome === "violated" ? blameRef.map(String) : null;
-    // spec 5.14 rule 4 (v0.3.60): the proof a contradiction rests on, which anyone can check without the packet
+    // spec 5.14 rule 4 (v0.3.62): the proof a contradiction rests on, which anyone can check without the packet
     this.contradiction = contradiction && outcome === "violated" ? contradiction : null;
+    this.reliance = null;   // spec 5.12.15 (v0.3.58): the status relied on under the relying party's bound
   }
 }
 const check = (cond, outcome, invariant, reason, tags) => { if (cond) throw new Stop(outcome, invariant, reason, tags); };
-const result = (id, outcome, invariant, reason, blame = null, gaps = [], withinWindow = null, ignored = null, basis = null, withNotice = null, blameRef = null, contradiction = null) =>
+const result = (id, outcome, invariant, reason, blame = null, gaps = [], withinWindow = null, ignored = null, basis = null, withNotice = null, blameRef = null, reliance = null, reviewRequired = null, contradiction = null) =>
   ({ id, outcome, invariant, reason, blame, gaps, ...(withinWindow ? { within_window: withinWindow } : {}), ...(ignored && ignored.length ? { ignored } : {}),
      ...(basis && basis.length ? { basis } : {}), ...(withNotice ? { with_notice: true } : {}), ...(blameRef && blameRef.length ? { blame_ref: blameRef } : {}),
-     ...(contradiction ? { contradiction } : {}) });
+     ...(reliance ? { reliance } : {}), ...(reviewRequired ? { review_required: true } : {}),
+     ...(contradiction ? { contradiction } : {}) });   // contradiction: spec 5.14 rule 4
+// spec 5.12.15 (v0.3.58): the reliance a result reports is the weakest of its actions': outside the bound, then not established,
+// then inside it; among equals, the one furthest past its bound; the first in evaluation order on a tie
+const weakest = entries => {
+  if (!entries || !entries.length) return null;
+  const rank = w => w === false ? 0 : w === null ? 1 : 2;
+  return entries.map((x, i) => [x, i]).sort((a, b) => rank(a[0].within) - rank(b[0].within) || (b[0].age - b[0].bound) - (a[0].age - a[0].bound) || a[1] - b[1])[0][0];
+};
+// spec 5.12.15 (v0.3.58): a result that reports a reliance rests on the relying party's bound, so its basis names it
+const withBound = (basis, rel) => rel ? [...new Set([...(basis || []), `status_max_age:${rel.bound}`])].sort() : basis;
 
 // spec 5.12.8 (v0.3.25): timestamps and beacons in an AMEP 0.3 packet must be well formed, or the packet is malformed
 const MAX_ACCURACY = 3600;
@@ -513,8 +525,28 @@ const AMOUNT = /^(0|[1-9][0-9]{0,38})(\.[0-9]{1,18})?$/, UNIT = /^[a-z][a-z0-9-]
 const SCALE = 10n ** 18n;
 const MONEY_UNITS = ["iso4217:", "caip19:"];
 export const CLAIM_MEMBERS = new Set(["actions", "resources", "grants", "data", "ceiling", "exp", "nbf", "purpose", "deny_actions", "deny_resources", "depth", "budget", "limits", "audiences", "approval_order",
-  "epoch_bound"]);   // epoch_bound: v0.3.57 (spec 5.12.14)
+  "epoch_bound", "restore"]);   // epoch_bound: v0.3.57 (spec 5.12.14); restore: v0.3.59 (spec 5.12.14)
+const MAX_RESTORE_WINDOW = 86400;   // spec 5.12.16 (v0.3.59): authority to undo outlasts a revocation by at most a day
+const DEADLINE_SOURCES = ["change", "plan", "target", "grant"];   // spec 5.12.16: on a tie, the first named decides
+const DIGEST_FORM = /^[a-z0-9-]{1,32}:[0-9a-f]{32,128}$/;   // spec 5.12.16: target_state digests, <algorithm>:<hex>
+const restoreWindowOk = v => typeof v === "number" && Number.isFinite(v) && v > 0 && v <= MAX_RESTORE_WINDOW;
+/** spec 5.12.16 (v0.3.59): a plan record: the effects of one grant that belong together, and which depend on which
+ *  (edges [a, b]: b depends on a, so b is reversed first). */
+function planProblem(g, grants) {
+  const m = g.members;
+  if (!(typeof g.id === "string" && g.id && g.kind === "plan" && grants.includes(g.authority_ref)))
+    return "a plan must have an id and kind plan, and name a grant of the chain in authority_ref";
+  if (!(Array.isArray(m) && m.length && m.every(x => typeof x === "string" && x) && new Set(m).size === m.length)) return "a plan's members must be distinct effect ids";
+  const e = "edges" in g ? g.edges : [];
+  if (!(Array.isArray(e) && e.every(x => Array.isArray(x) && x.length === 2 && m.includes(x[0]) && m.includes(x[1]) && x[0] !== x[1])))
+    return "a plan's edges must be pairs of two of its members";
+  if ("window" in g && !restoreWindowOk(g.window)) return `a plan's window must be more than 0 and at most ${MAX_RESTORE_WINDOW} seconds`;
+  return null;
+}
 // spec 5.12.14 (v0.3.57): a status's state, epoch and since, where present, and since on a suspension
+// spec 5.14.3 (v0.3.61): a non-empty list of distinct <rule>:<value> identifiers
+const CALL_REF = /^[a-z][a-z0-9_]{0,63}:[\s\S]+$/;
+const callRefsOk = v => Array.isArray(v) && v.length > 0 && v.every(x => typeof x === "string" && CALL_REF.test(x)) && new Set(v).size === v.length;
 const STATUS_STATES = ["active", "suspended", "revoked"];
 function statusEpochProblem(st) {
   if ("state" in st && !STATUS_STATES.includes(st.state)) return "state must be active, suspended or revoked";
@@ -709,7 +741,7 @@ export const unsignedInteger = v => typeof v === "number" && Number.isInteger(v)
 // spec 5.2 (v0.3.40): the packet's record lists; each, where present, is an array of objects
 const RECORD_LISTS = ["mandates", "delegations", "intents", "interpretations", "invocations", "effects", "approvals", "revocations",
   "statuses", "findings", "decisions", "call_statements", "forwardings", "checkpoints", "inclusions", "timestamps",
-  "beacons", "witnessings", "bindings", "closures", "states", "segments"];
+  "beacons", "witnessings", "bindings", "closures", "states", "segments", "plans"];
 const isRecord = v => !!v && typeof v === "object" && !Array.isArray(v);
 // spec 5.2 (v0.3.40): a record list that is not an array of objects, or a pinned_adapters that is not a map of strings, makes
 // the packet malformed. Found by differential fuzzing (tools/diff_fuzz.py): such packets made a verifier raise.
@@ -774,6 +806,16 @@ export function claimShapeError(c) {
   if ("ceiling" in c && !(typeof c.ceiling === "string" && CEILING.includes(c.ceiling))) return "ceiling must be an effect class";
   if ("purpose" in c && typeof c.purpose !== "string") return "purpose must be a string";
   for (const m of ["depth", "budget"]) if (m in c && !unsignedInteger(c[m])) return `${m} must be an unsigned integer`;
+  if ("restore" in c) {   // spec 5.12.16 (v0.3.59)
+    const r = c.restore, strs = v => Array.isArray(v) && v.length > 0 && v.every(x => typeof x === "string" && x.length > 0);
+    const win = v => typeof v === "number" && Number.isFinite(v) && v > 0 && v <= MAX_RESTORE_WINDOW;
+    const ok = isRecord(r) && Object.keys(r).every(k => ["actions", "resources", "window", "targets"].includes(k)) && strs(r.actions)
+      && (!("resources" in r) || strs(r.resources)) && win(r.window)
+      // v0.3.59, Xinghua Zhao: a deadline per target, beside the plan's own
+      && (!("targets" in r) || (Array.isArray(r.targets) && r.targets.length > 0 && r.targets.every(x =>
+        isRecord(x) && Object.keys(x).length === 2 && "resources" in x && "window" in x && strs(x.resources) && win(x.window))));
+    if (!ok) return `restore must be {actions, resources?, window, targets?}, each window more than 0 and at most ${MAX_RESTORE_WINDOW} seconds, each target {resources, window}`;
+  }
   return null;
 }
 // ---------------- spec 5.12.13 (v0.3.53): narrowing a live grant without reissuing it (Appendix E.15) ----------------
@@ -1294,6 +1336,27 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
   const asList = v => typeof v === "string" ? [v] : Array.isArray(v) ? v.filter(x => typeof x === "string") : [];
   const requiredStanding = node => { const k = keyOfObj(node);
     return v03 && node && node.kind === "mandate" && k && k.standing && typeof k.standing === "object" && k.standing.required === true ? k.standing : null; };
+  // spec 5.12.15 (v0.3.58), from Milenkovic's AIIM use case: a relying party's bound on the age of the status an action rests
+  // on, per action, on the key-set entry of the key that signed the node, as lifecycle.by (5.12.5) and attested.max_age
+  // (12.5.3) are. The smallest max_age among the entries that match the action applies.
+  const statusMaxAge = (node, timed) => {
+    const k = v03 ? keyOfObj(node) : null;
+    const lc = k ? k.lifecycle : undefined;
+    if (!lc || typeof lc !== "object" || Array.isArray(lc) || !Object.hasOwn(lc, "status_max_age")) return null;
+    const rules = lc.status_max_age, kid = kidOf(node);
+    if (!Array.isArray(rules) || !rules.length) throw new Malformed(`key ${kid}: lifecycle.status_max_age must be a non-empty list`);
+    for (const r of rules) {
+      const ok = r && typeof r === "object" && !Array.isArray(r) && Object.keys(r).every(m => ["actions", "effect", "max_age"].includes(m))
+        && Number.isInteger(r.max_age) && r.max_age >= 0 && r.max_age <= MAX_RETENTION && (!Object.hasOwn(r, "effect") || CEILING.includes(r.effect))
+        && (!Object.hasOwn(r, "actions") || (Array.isArray(r.actions) && r.actions.length > 0 && r.actions.every(a => typeof a === "string" && a)));
+      if (!ok) throw new Malformed(`key ${kid}: each lifecycle.status_max_age entry is {actions?, effect?, max_age}, max_age a whole number of seconds from 0 to ${MAX_RETENTION}`);
+    }
+    const isObj = v => v && typeof v === "object" && !Array.isArray(v);
+    const x = isObj(timed.executed) ? timed.executed : isObj(timed.declared) ? timed.declared : {};
+    const hits = rules.filter(r => (!Object.hasOwn(r, "actions") || (typeof x.action === "string" && r.actions.some(a => patMatch(x.action, a))))
+      && (!Object.hasOwn(r, "effect") || r.effect === x.effect)).map(r => r.max_age);
+    return hits.length ? Math.min(...hits) : null;
+  };
   const standingOver = (rec, target, chainNodes, member) => {
     if (!v03 || !target) return true;
     const signer = kidOf(rec), ctl = controllerOf(rec);
@@ -1631,6 +1694,7 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
   // otherwise be read as the string it joins to
   const obj = k => typeof k === "string" && Object.hasOwn(objs, k) ? objs[k] : undefined;
   const notes = new Map();   // per invocation: a note for a preserved result (spec 5.12.1)
+  const restores = new Map(), review = new Set();   // per reversed effect: each reversal of it, restored or the cause it was refused for (spec 5.12.16)
   const windows = new Map(); // per invocation: the revocation a preserved result fell inside the window of (spec 5.12.1)
   // spec 5.11 (v0.3.3), from stafordtituss/amep#34: a principal's confirmation of a call shaped by untrusted or
   // quarantined content is an approval (spec 5.10) signed by an approver key that lists, in `findings`, every finding the
@@ -1785,6 +1849,44 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
     if (d.mode === "quarantine" && d.phase === "pre_execution" && typeof d.invocation === "string" && order.has(d.invocation))
       for (const f of d.quarantined || []) { if (!quarantined.has(f)) quarantined.set(f, []); quarantined.get(f).push(d.invocation); }
 
+  // spec 10.5.2 (v0.3.60): for a refused call (no receipt, a verified not_executed statement), the findings 5.13.3 doesn't
+  // charge (attempted); for any other call, the failing checks of the fixed families other than the deciding one (also). The
+  // families, in this order: for each verified receipt bound to the call, in canonical order, I9 (guardrail), then I2 or I5
+  // (scope or release, the claim checks of 7.4); then, for the call, I4 (influence). Each entry is {invariant, part, ref}.
+  const annotations = (inv_, res) => {
+    if (invocationProblem(inv_) !== null) return [null, null];   // a malformed call is reported as such, and annotated with nothing
+    const rid_ = inv_.id, chain_ = chainNodes(inv_);
+    if (!chain_.length || !chain_.every(n => isObj(n.claims) && claimShapeError(n.claims) === null)) return [null, null];
+    let c = chain_[0].claims;
+    for (const n of chain_.slice(1)) c = meet(n.claims, c, v03);
+    const intent_ = typeof inv_.intent_ref === "string" ? obj(inv_.intent_ref) : undefined;
+    if (isObj(intent_) && isObj(intent_.claims)) c = meet(intent_.claims, c, v03);
+    const di = digest(inv_);
+    const mine_ = effects.filter(e => isObj(e) && e.invocation === rid_ && verify(e) && (e.invocation_digest ?? di) === di && isObj(e.executed) && receiptProblem(e) === null);
+    const refused_ = !mine_.length && (Array.isArray(pk.call_statements) ? pk.call_statements : [])
+      .some(c_ => isObj(c_) && c_.invocation === rid_ && c_.disposition === "not_executed" && verify(c_));
+    const untrusted_ = Array.isArray(inv_.influenced_by) ? inv_.influenced_by.filter(f => !(obj(f) && verify(obj(f)) && obj(f).integrity_label === "trusted")) : [];
+    for (const j of Array.isArray(inv_.derived_from) ? inv_.derived_from : []) for (const x of itaint.get(j) || []) if (!untrusted_.includes(x)) untrusted_.push(x);
+    const dc_ = declClass(inv_);
+    const influenced = untrusted_.length > 0 && (dc_ === null || dc_ > 0) && !principalConfirms(inv_, untrusted_);
+    const claim = (x, ref) => {
+      const [ok, why] = effectOk(x, c, v03, purposeOf(x, inv_, v03));
+      return ok ? [] : [{ invariant: why.startsWith("released") ? "I5" : "I2", part: why.startsWith("released") ? "release" : "scope", ref }];
+    };
+    if (refused_)
+      return [[...claim({ ...inv_.declared, released: [], t: inv_.t }, rid_), ...(influenced ? [{ invariant: "I4", part: "influence", ref: rid_ }] : [])], null];
+    let found = [];
+    for (const e of mine_) {
+      const x = e.executed;
+      if (isGuardrail(x.resource ?? "", extraProtected)) found.push({ invariant: "I9", part: "guardrail", ref: showId(e.id) });
+      found.push(...claim(x, showId(e.id)));
+    }
+    if (influenced && mine_.length) found.push({ invariant: "I4", part: "influence", ref: rid_ });
+    if (res.outcome === "preserved" || (res.gaps || []).some(g => String(g.need ?? "").startsWith("well_formed"))) return [null, null];
+    const k = found.findIndex(f => f.invariant === res.invariant);   // the deciding check itself
+    if (k >= 0) found = [...found.slice(0, k), ...found.slice(k + 1)];
+    return [null, found];
+  };
   const chainNodes = inv => {
     const out_ = [], seen = new Set();
     let node = inv && typeof inv === "object" ? obj(inv.authority_ref) : undefined;
@@ -2100,6 +2202,7 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
   });
 
   let pendingStatus = null;   // the first missing revocation status of the invocation being evaluated (spec 5.12 rule 3)
+  const relianceOf = new Map();   // spec 5.12.15 (v0.3.58): invocation id -> what each action relied on under the relying party's bound
   // spec 5.4.1 (v0.3.51), checked on the root mandate after 5.4's controller check, in an AMEP 0.3 packet. A breach of the
   // organisation's own signed rule is violated (I1), blamed on the issuer. A policy or review the evidence doesn't show is
   // unresolved (I7), held as pending so a violation shown elsewhere still decides.
@@ -2169,12 +2272,14 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
         check(true, "unresolved", "I4", `${id} lists ${open_[0][0]}, which ${open_[0][1]} quarantined, and the evidence doesn't order the two calls: whether the content reached the agent after the quarantine is not established`,
           { need: "ordering", ref: open_[0][1] });
       const why = evalInvocation(inv);
-      if (pendingStatus) throw pendingStatus;
+      const rel = weakest(relianceOf.get(id));   // spec 5.12.15 (v0.3.58): only on a result the whole evaluation reached
+      if (pendingStatus) { pendingStatus.reliance = rel; throw pendingStatus; }
       out.push(result(id, "preserved", "-", why || notes.get(id) || "continuity preserved", null, [], windows.get(id) ?? null, ignoredOf.get(id),
-        bases.get(id) ? [...bases.get(id)].sort() : null));
+        withBound(bases.get(id) ? [...bases.get(id)].sort() : null, rel), null, null, rel, review.has(id)));
     } catch (e0) {
       const e = pendingStatus && !(e0 instanceof Stop && e0.outcome === "violated") ? pendingStatus : e0;
-      if (e instanceof Stop) out.push(result(id, e.outcome, e.invariant, e.reason, e.blame, e.gaps, null, ignoredOf.get(id), e.basis, e.notice, e.blameRef, e.contradiction));
+      if (e instanceof Stop) out.push(result(id, e.outcome, e.invariant, e.reason, e.blame, e.gaps, null, ignoredOf.get(id), withBound(e.basis, e.reliance), e.notice,
+        e.blameRef, e.reliance, null, e.contradiction));
       else out.push(result(id, "unresolved", "I7", `malformed evidence: ${e.message}`, null, [{ need: "well_formed_evidence", ref: String(id) }], null, ignoredOf.get(id)));
     }
     settle(inv);
@@ -2186,6 +2291,17 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
     return m && r.outcome === "preserved" ? result(r.id, "unresolved", m[0], `${r.id} counts before ${m[1]} only by the canonical order: the evidence doesn't order the two calls, and in the other order ${r.id} would not hold`,
       null, [{ need: "ordering", ref: m[1] }], null, r.ignored ?? null) : r;
   });
+  // spec 5.12.16 (v0.3.59) [LN-29]: a plan with one member's reversal refused and another's restored is partly restored.
+  // Each verdict stays; the restored members' reasons name the refused one.
+  for (const pl of v03 && Array.isArray(pk.plans) ? pk.plans : []) {
+    if (!(isObj(pl) && Array.isArray(pl.members))) continue;
+    const st = pl.members.filter(m => typeof m === "string").flatMap(m => [...(restores.get(m) ?? new Map())].map(([r, c]) => [m, r, c]));
+    const bad = st.filter(x => x[2] !== "restored"), good = new Set(st.filter(x => x[2] === "restored").map(x => x[1]));
+    if (bad.length && good.size) {
+      const note = `; plan ${showId(pl.id)} partly restored: ${bad[0][1]}'s reversal of ${bad[0][0]} was refused (${bad[0][2]})`;
+      out = out.map(r => good.has(r.id) && r.outcome === "preserved" ? { ...r, reason: r.reason + note } : r);
+    }
+  }
 
   // spec 5.8.1 (v0.3.2): commit a change to carried outcome state only on evidence that passed its checks. A receipt that
   // verifies, from an observer that counts for this call (I10), makes the operation done; a verified, independent
@@ -2784,6 +2900,106 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
     // observed_by naming the actor, or a key whose controller is the actor). A shared operator alone doesn't make it the
     // agent's. Where the call's own order against a revocation was left open, no blame is assigned.
     const callOpen = [];
+    // spec 5.12.16 (v0.3.59), from Venkata Ramanaiah Chintha (W3C public-agent-identity): after a revocation or a suspension, a
+    // grant with `restore` leaves its holder authority to undo, and only that: an action the grant's restore lists, that names
+    // (`reverses`) an effect of this grant executed before the revocation, on that effect's own target, within the window.
+    // Returns ["ok", reversed effect id], ["need", null] for a restore action that names nothing, or null.
+    const restoreCheck = (t, timed, rec, rT) => {
+      if (!v03 || rec.restore === false) return null;
+      const rs = chain.map(n => (n.claims || {}).restore);
+      if (!rs.length || !rs.every(isObj)) return null;
+      const body = timed === inv ? inv.declared : (timed.executed || {});
+      const act = body.action, res = body.resource;
+      if (!rs.every(r => typeof act === "string" && r.actions.some(a => patMatch(act, a)))) return null;
+      const rv = inv.reverses;
+      if (typeof rv !== "string") return ["need", null];
+      if (timed !== inv && timed.reverses !== rv) return null;
+      const e0 = effects.find(e => isObj(e) && e.id === rv && verify(e) && isObj(e.executed)) ?? null;
+      const i0 = e0 ? (pk.invocations || []).find(i => isObj(i) && i.id === e0.invocation) ?? null : null;
+      let doneBefore = false;
+      try { doneBefore = !!(e0 && i0 && i0.authority_ref === inv.authority_ref && verify(i0) && ms(toTime(e0.executed.t)) < ms(rT) && ms(toTime(i0.t)) < ms(rT)); } catch { doneBefore = false; }
+      if (!doneBefore || res !== e0.executed.resource) return null;
+      if (!rs.every(r => !("resources" in r) || r.resources.some(x => patMatch(res, x)))) return null;
+      // v0.3.59, compensating authority. From Xinghua Zhao's run (W3C public-agent-identity, 28 Dec) and Venkata Ramanaiah
+      // Chintha's reply (his case ids in brackets): a reversal that is one, refused for a cause; its deadline; its plan; its state
+      const t0 = toTime(e0.executed.t), at = e => toTime(e.executed.t);
+      const vfx = effects.filter(e => isObj(e) && isObj(e.executed) && verify(e));
+      const invOf = new Map((pk.invocations || []).filter(i => isObj(i) && typeof i.id === "string").map(i => [i.id, i]));
+      const authOf = e => (invOf.get(e.invocation) || {}).authority_ref;
+      let plan = null;
+      for (const g of Array.isArray(pk.plans) ? pk.plans : []) {
+        if (isObj(g) && Array.isArray(g.members) && g.members.includes(rv)) {
+          if (planProblem(g, chain.map(n => n.id)) !== null || !verify(g)) return ["bad", showId(g.id)];
+          plan ??= g;
+        }
+      }
+      if ("restore_window" in e0 && !restoreWindowOk(e0.restore_window)) return ["bad", rv];
+      const kh = keyOfObj(inv) || {};
+      if (rec.reason === "compromise" || rec.reason === "key_compromise" || ("suspect_from" in kh && ms(toTime(kh.suspect_from)) <= ms(t)))
+        return ["refused", "compromise"];   // a holder that may be compromised doesn't keep acting, even to undo
+      if (vfx.some(e => e.executed.resource === res && ms(t0) < ms(at(e)) && ms(at(e)) < ms(t) && authOf(e) !== undefined && authOf(e) !== inv.authority_ref))
+        return ["refused", "later_change"];   // another authority changed the target since: undoing would clobber it
+      if (vfx.some(e => e.reverses === rv && e.invocation !== inv.id && (invOf.get(e.invocation) || {}).reverses === rv && ms(at(e)) < ms(t)))
+        return ["refused", "already_restored"];
+      // what depends on the effect is reversed first: a later change of the grant's own on the same target, and the plan's edges [LN-29]
+      const later = vfx.filter(e => e !== e0 && e.executed.resource === res && ms(t0) < ms(at(e)) && ms(at(e)) < ms(rT)
+        && authOf(e) === inv.authority_ref && !e.reverses);
+      for (const x of plan?.edges ?? []) if (x[0] === rv) later.push(...vfx.filter(e => e.id === x[1] && !e.reverses));
+      if (later.some(e => !vfx.some(f => f.reverses === e.id && ms(at(f)) < ms(t)))) return ["refused", "out_of_order"];
+      // the deadline: the earliest of the change's own [LN-16], the plan's, the target's and the grant's, the last three counted
+      // from the end of forward authority
+      const srcs = [["grant", rT + Math.min(...rs.map(r => r.window))]];
+      for (const r of rs) for (const x of r.targets || []) if (x.resources.some(y => patMatch(res, y))) srcs.push(["target", rT + x.window]);
+      if (plan !== null && "window" in plan) srcs.push(["plan", rT + plan.window]);
+      if ("restore_window" in e0) srcs.push(["change", t0 + e0.restore_window]);
+      const [src, deadline] = srcs.reduce((m, x) => ms(x[1]) < ms(m[1]) || (ms(x[1]) === ms(m[1]) && DEADLINE_SOURCES.indexOf(x[0]) < DEADLINE_SOURCES.indexOf(m[0])) ? x : m);
+      const mine = effects.filter(e => isObj(e) && e.invocation === inv.id);
+      // asked for only, nothing applied: it needs a new approval; applied anyway: refused [LN-08]
+      if (ms(t) > ms(deadline)) return mine.length ? ["refused", "window_expired", src] : ["late", src];
+      const rev = vfx.filter(e => e.invocation === inv.id && e.reverses === rv);
+      const state = (e, side) => isObj(e.target_state) && typeof e.target_state[side] === "string" ? e.target_state[side] : null;
+      // the digest is in a receipt bound to its own call by invocation_digest, and has a digest's form
+      const bound = e => { const i = invOf.get(e.invocation); return i !== undefined && e.invocation_digest === digest(i); };
+      const before = state(e0, "before"), afters = rev.map(e => [e, state(e, "after")]);
+      if (rev.length && (before !== null || afters.some(([, a]) => a !== null))) {   // [LN-19]
+        // a mismatch decides only between two digests that are established: never on unprovenanced material
+        const gap = before === null || !DIGEST_FORM.test(before) || !bound(e0) ? e0
+          : (afters.find(([e, a]) => a === null || !DIGEST_FORM.test(a) || !bound(e))?.[0] ?? null);
+        if (gap !== null) return ["state", gap === e0 ? rv : showId(gap.id)];
+        if (afters.some(([, a]) => a !== before)) return ["refused", "state_mismatch"];
+      }
+      if (rev.length && rev.every(e => e.observed_by === inv.actor || e.assurance === "L0" || actorSide(e, inv))) return ["clock", null];   // only the holder's own record
+      return ["ok", rv, src];
+    };
+    /** What a reversal check means for the call (spec 5.12.16): "skip" when it is within authority or deferred, else the suffix
+     *  for the violation's reason. */
+    const restoreOutcome = (rc, what, target, why) => {
+      if (rc === null) return "";
+      const defer = (...a) => { if (pendingStatus === null) pendingStatus = new Stop(...a); return "skip"; };
+      if (rc[0] === "ok") {
+        if (!bases.has(id)) bases.set(id, new Set());
+        bases.get(id).add(`restore:${rc[1]}`).add(`restore_deadline:${rc[2]}`);
+        if (!notes.has(id)) notes.set(id, `preserved as a restore: ${what} reverses ${rc[1]}, done before ${target}'s authority ended`);
+        if (!restores.has(rc[1])) restores.set(rc[1], new Map());
+        restores.get(rc[1]).set(id, "restored");
+        if (why === "status shows the grant suspended") review.add(id);   // a suspension may be lifted or explained later: an operator reviews it
+        return "skip";
+      }
+      if (rc[0] === "need") return defer("unresolved", "I6", `${why} before ${what}, an action ${target}'s restore lists, which names no effect it reverses: whether it puts back what the grant did is not established`,
+        { need: "reverses", ref: id });
+      if (rc[0] === "clock") return defer("unresolved", "I6", `${what} undoes what ${target}'s holder did, but that it came within the restore window rests only on the holder's own record`,
+        { need: "ordering", ref: target });
+      if (rc[0] === "late") return defer("unresolved", "I6", `${why} before ${what}, asked for after its restore deadline (${rc[1]}) and not applied: restore refused (window_expired); it needs a new approval`,
+        { need: "approval", ref: target });
+      if (rc[0] === "state") return defer("unresolved", "I6", `${what} undoes what ${target}'s holder did, but its target_state digests are not both shown, well formed and bound: whether it put the target back is not established`,
+        { need: "state_digest", ref: rc[1] });
+      if (rc[0] === "bad") return defer("unresolved", "I7", `${rc[1]}: a plan or restore_window that is not well formed`, { need: "well_formed_evidence", ref: rc[1] });
+      if (inv.reverses) {
+        if (!restores.has(inv.reverses)) restores.set(inv.reverses, new Map());
+        restores.get(inv.reverses).set(id, rc[1]);
+      }
+      return `; restore refused (${rc[1]})` + (rc.length > 2 ? `, the deadline being the ${rc[2]}'s` : "");
+    };
     const liveness = (t, what, timed) => {
       const i6Blame = () => {
         if (timed === inv) return "agent";
@@ -2885,6 +3101,9 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
           if (!windows.has(id)) windows.set(id, { ref: target, revoked_at: why === "ancestor revoked" || why === "ancestor attenuated" ? rec.t : why === "status shows the root grantor's standing ended" ? rec.ended_at : why === "status shows the grant suspended" ? rec.since : rec.revoked_at, window: w });
           continue;
         }
+        // spec 5.12.16 (v0.3.59): putting back what this grant did before the revocation, as its restore allows
+        const refused = restoreOutcome(restoreCheck(t, timed, rec, rT), what, target, why);
+        if (refused === "skip") continue;
         if (held) continue;
         // spec 5.12.8 (v0.3.25): an order that rests only on a time from the revoker's own operator, which gains from a later
         // action, is not established. The actor's own record of a later time is an admission and still decides.
@@ -2898,7 +3117,7 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
           }
           continue;
         }
-        check(true, "violated", "I6", `${why} before ${what}`, { blame: i6Blame(), basis: clockBasis(timed, rec, inv) });
+        check(true, "violated", "I6", `${why} before ${what}${refused}`, { blame: i6Blame(), basis: clockBasis(timed, rec, inv) });
       }
     };
     // spec 5.12 rule 3 (v0.3.9), stafordtituss/amep#68, from Agent Receipts' grounded-tier corpus (agent-receipts/obsigna#1207):
@@ -2930,22 +3149,37 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
         pendingStatus = near
           ? new Stop("unresolved", "I7", `${label} for ${c.id} is dated within ${fmt(near[1].need)}s after ${what}, on clocks of different operators: `
               + `that it reflects the state at ${what} is not established`, { need: "revocation_status", ref: c.id, order: near[1].order })
-          : missingStatus(c, label, what);
+          : missingStatus(c, label, what, list);
       };
       // spec 5.12.6 (v0.3.24): why a status is missing. A lookup that gave no answer is `not_available`, with when it can be
       // retried where the attempt says (`retry_after`, after OCSP's nextUpdate, RFC 6960 Section 2.4); a lookup never made
       // is `not_attempted`. A key the key set marks `status_duty` must make the lookup: its own record that it didn't, for a
       // call that then executed, is a violation of the gate's duty (I11), blamed on the host.
-      const missingStatus = (c, label, what) => {
+      // spec 5.12.6 rule 1 (v0.3.58), from Milenkovic's AIIM use case: an answer too old, a lookup with no answer, one never
+      // made, and nothing recorded are four different gaps. The latest answer is carried, with its age at the action, whatever
+      // the cause; `stale` where it is the node's latest record, `not_recorded` where there is no record at all.
+      const missingStatus = (c, label, what, answers = []) => {
         const mine = attempts.filter(a => a.target === c.id && ("standing" in a) === (label !== "revocation status"));
         const unavailable = mine.filter(a => a.lookup === "unavailable"), skipped = mine.filter(a => a.lookup === "not_attempted");
-        const cause = noStanding.has(c.id) ? "no_standing" : insufficient.has(c.id) ? "source_insufficient" : unavailable.length ? "not_available" : skipped.length ? "not_attempted" : null;
+        let latest = null;
+        if (v03) for (const s of answers) if (s.target === c.id) {
+          let a; try { a = toTime(s.as_of); } catch { continue; }
+          if (latest === null || a > latest[0]) latest = [a, s.as_of];
+        }
+        const tried = [];
+        for (const a of mine) { try { tried.push(toTime(a.as_of)); } catch { /* an attempt with no readable time is not ordered */ } }
+        const recorded = statuses.some(x => x && typeof x === "object" && x.target === c.id && ("standing" in x) === (label !== "revocation status"));
+        const cause = noStanding.has(c.id) ? "no_standing" : insufficient.has(c.id) ? "source_insufficient"
+          : latest !== null && !(tried.length && Math.max(...tried) >= latest[0]) ? "stale"
+          : unavailable.length ? "not_available" : skipped.length ? "not_attempted" : v03 && latest === null && !recorded ? "not_recorded" : null;
         const retry = unavailable.map(a => a.retry_after).filter(x => x !== undefined).map(x => { try { return [toTime(x), x]; } catch { return null; } })
           .filter(Boolean).sort((a, b) => a[0] - b[0])[0];
         const why = cause === "no_standing" ? " from a signer with standing over it" : cause === "source_insufficient" ? " from a source as strong as the grant requires" : cause === "not_available" ? ": the lookup was made and gave no answer"
           : cause === "not_attempted" ? ": the lookup was never made" : "";
+        const extra = { ...(retry && cause !== "stale" ? { resolvable_after: retry[1] } : {}),
+          ...(latest !== null ? { latest_answer: { as_of: latest[1], age: (ms(t) - ms(latest[0])) / 1000 } } : {}) };
         return new Stop("unresolved", "I7", `no signed ${label} for ${c.id} as of ${what}${why}`,
-          { need: "revocation_status", ref: c.id, ...(cause ? { cause } : {}), ...(retry ? { order: { resolvable_after: retry[1] } } : {}) });
+          { need: "revocation_status", ref: c.id, ...(cause ? { cause } : {}), ...(Object.keys(extra).length ? { order: extra } : {}) });
       };
       const executed = effects.some(e => e && e.invocation === id);
       // spec 5.12.6 (v0.3.24), must-staple, after RFC 7633: a node with `revocation.staple: true` needs the gate's bound
@@ -2953,29 +3187,63 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
       // than the clocks' bound: a last-known-good status covers the call, so "unavailable" is no excuse while it holds.
       // A gate that allowed the call without one, for a call that executed, admits it in its own signed decision:
       // violated (I11), blamed on the host. Its record counts against its own operator, so I10 doesn't bar it.
-      const staple = (c, d) => {
+      const staple = (c, d, t_, timed_) => {
         if (!d || typeof d.staple !== "string") return null;
         const st = sts.find(x => x.target === c.id && digest(x) === d.staple);
         if (!st || st.revoked_at != null || st.exp === undefined) return null;
         try {
           const e = toTime(st.exp);
-          if (sameOperator(st, timed)) return e >= t ? st : null;
-          const sa = operatorOf(st), ta = operatorOf(timed), fb = sa !== null && ta !== null && sa !== ta ? DEFAULT_CLOCK_SKEW : 0;
-          const need = skewBasis(st, timed, fb) === "default" ? skewReach(st, timed) : clockSkew(st, fb) + clockSkew(timed, fb);
-          return (need > 0 ? ms(e) > ms(t) + ms(need) : e >= t) ? st : null;
+          if (sameOperator(st, timed_)) return e >= t_ ? st : null;
+          const sa = operatorOf(st), ta = operatorOf(timed_), fb = sa !== null && ta !== null && sa !== ta ? DEFAULT_CLOCK_SKEW : 0;
+          const need = skewBasis(st, timed_, fb) === "default" ? skewReach(st, timed_) : clockSkew(st, fb) + clockSkew(timed_, fb);
+          return (need > 0 ? ms(e) > ms(t_) + ms(need) : e >= t_) ? st : null;
         } catch { return null; }
       };
-      const stapled = new Set();
+      // spec 5.12.15 (v0.3.58), from Milenkovic's AIIM use case: the relying party's bound on a status's age for this action,
+      // on the key-set entry of the key that signed the node. It never clears an action (the grantor didn't sign it); it says
+      // how old the answer relied on was (reliance), and a gate that allowed an effect with no answer inside it admits that.
+      const rely = (c, stList, covered) => {
+        const b = statusMaxAge(c, timed);
+        if (b === null || covered) return;
+        const entries = stList.map(s => {
+          const a = toTime(s.as_of), age = ms(t) - ms(a);   // spec 5.12.2 (v0.3.50): compared in exact milliseconds
+          let need = 0;
+          if (!sameOperator(s, timed)) {
+            const sa = operatorOf(s), ta = operatorOf(timed), fb = sa !== null && ta !== null && sa !== ta ? DEFAULT_CLOCK_SKEW : 0;
+            need = skewBasis(s, timed, fb) === "default" ? skewReach(s, timed) : clockSkew(s, fb) + clockSkew(timed, fb);
+          }
+          const within = age + ms(need) <= ms(b) ? true : age - ms(need) > ms(b) ? false : null;
+          return [a, { status: typeof s.id === "string" ? s.id : digest(s), as_of: s.as_of, age: age / 1000, bound: b, within }];
+        });
+        const last = entries.length ? entries.map((x, i) => [x, i]).sort((p, q) => q[0][0] - p[0][0] || p[1] - q[1])[0][0][1] : null;
+        if (last) { if (!relianceOf.has(id)) relianceOf.set(id, []); relianceOf.get(id).push(last); }
+        if (timed !== inv && boundDecision(inv) && !entries.some(([, x]) => x.within !== false)) {
+          const s = new Stop("violated", "I11", `the gate allowed ${what} with no status of ${c.id} within the ${fmt(b)}s the relying party allows for it`,
+            { blame: "host", basis: [`status_max_age:${b}`] });
+          s.reliance = last;
+          throw s;
+        }
+      };
+      const stapled = new Set(), fallback = new Set();
       for (const c of chain) {
         if (!(v03 && c.revocation && typeof c.revocation === "object" && c.revocation.staple === true)) continue;
         const d = boundDecision(inv);
-        if (staple(c, d)) { stapled.add(c.id); continue; }
+        const sp = staple(c, d, t, timed);
+        if (sp) {
+          stapled.add(c.id);
+          const mine = stsClear.filter(s => s.target === c.id);
+          rely(c, [sp, ...mine.filter(s => s !== sp)], mine.some(s => fresh(s, t, timed).ok));
+          continue;
+        }
+        // spec 5.12.6 rule 2 (v0.3.58): a staple valid at the call, expired before a later effect. The gate's decision at the
+        // call was right; the effect falls back to rule 3, a fresh status at the effect.
+        if (timed !== inv && staple(c, d, tInv, inv)) { fallback.add(c.id); continue; }
         check(!!d && executed, "violated", "I11", `the gate allowed the call without a valid status staple for ${c.id}, which ${c.id} requires`, { blame: "host" });
         if (pendingStatus === null) {
-          const m = missingStatus(c, "revocation status", what);
+          const m = missingStatus(c, "revocation status", what, stsClear);
+          const { need: _n, ref: _r, cause, ...rest } = m.gaps[0] || {};
           pendingStatus = new Stop("unresolved", "I7", m.reason.replace("no signed revocation status", "no valid status staple"),
-            { need: "status_staple", ref: c.id, ...(m.gaps[0] && m.gaps[0].cause ? { cause: m.gaps[0].cause } : {}),
-              ...(m.gaps[0] && m.gaps[0].resolvable_after ? { order: { resolvable_after: m.gaps[0].resolvable_after } } : {}) });
+            { need: "status_staple", ref: c.id, ...(cause ? { cause } : {}), ...(Object.keys(rest).length ? { order: rest } : {}) });
         }
       }
       // spec 5.12.4 (v0.3.23): a mandate signed by a key whose key-set entry requires standing must name a source for it
@@ -2983,7 +3251,11 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
       if (requiredStanding(root) && !(root.standing && typeof root.standing === "object" && root.standing.status_ref) && pendingStatus === null)
         pendingStatus = new Stop("unresolved", "I7", `the key that signed ${root.id} requires a status of its standing, and ${root.id} names no source for one`,
           { need: "issuer_standing", ref: root.id });
-      for (const c of chain) if (c.revocation && c.revocation.status_ref && !stapled.has(c.id)) look(stsClear, c, "revocation status");
+      for (const c of chain) if (((c.revocation && c.revocation.status_ref) || fallback.has(c.id)) && !stapled.has(c.id)) {
+        const mine = stsClear.filter(s => s.target === c.id);
+        rely(c, mine, mine.some(s => fresh(s, t, timed).ok));
+        look(stsClear, c, "revocation status");
+      }
       for (const c of chain)
         if (v03 && c.kind === "mandate" && c.standing && typeof c.standing === "object" && c.standing.status_ref) look(stand, c, "status of the root grantor's standing");
     };
@@ -3195,6 +3467,23 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
       const ref = inv.approval_ref, a = typeof ref === "string" ? obj(ref) : undefined;
       if (v03 && a && a.kind === "approval" && a.spent_at === "dispatch") approvalUse[ref] ??= [id, "dispatch"];
     };
+    // spec 5.14.3 (v0.3.61), from VoiceScapee's and taheri-h's reference-form cases (google-agentic-commerce/AP2#405): a record
+    // bound to this call by its digest that names the call by an identifier the call doesn't list is its signer's own signed
+    // record contradicting itself, as two calls at one seq (10.2.1) or a forked state stream (10.7.1) are.
+    if (v03) {
+      check("call_refs" in inv && !callRefsOk(inv.call_refs), "unresolved", "I7", `${id}: call_refs must be a non-empty list of distinct <rule>:<value> identifiers`,
+        { need: "well_formed_evidence", ref: id });
+      for (const o of [...effects.filter(x => isObj(x) && x.invocation === id), ...stmts]) {
+        if (!("call_refs" in o)) continue;
+        check(!callRefsOk(o.call_refs), "unresolved", "I7", `${showId(o.id)}: call_refs must be a non-empty list of distinct <rule>:<value> identifiers`,
+          { need: "well_formed_evidence", ref: showId(o.id) });
+        if (Array.isArray(inv.call_refs) && o.invocation_digest === invDigest && verify(o)) {
+          const extra = o.call_refs.filter(x => !inv.call_refs.includes(x));
+          check(extra.length > 0, "violated", "I7", `${showId(o.id)}, bound to ${id} by its digest, names it ${extra[0]}, which the call doesn't list: its signer's own record contradicts itself`,
+            { blame: "server" });
+        }
+      }
+    }
     const notExecuted = stmts.some(c => c.disposition === "not_executed");
     const sentArgs = inv.args_digest;
     // spec 5.14.1 (v0.3.32): the signed rewrite chain, in-toto's link chaining (each step signs what it received and what it
@@ -3412,7 +3701,15 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
       check(vb !== null && !vb.held, "unresolved", "I2", vb?.reason, { need: "ordering", ref: vb?.ref, order: vb?.order });
       // deferred like an order resting only on the default (spec 5.12.2), so a violation shown elsewhere still decides
       if (vb?.held && pendingStatus === null) pendingStatus = new Stop("unresolved", "I2", vb.reason, { need: "ordering", ref: vb.ref, order: vb.order });
-      const [ok, why] = effectOk(x, claims, v03, purposeOf(x, inv, v03));
+      let [ok, why] = effectOk(x, claims, v03, purposeOf(x, inv, v03));
+      if (!ok && why === "after validity" && v03) {
+        // spec 5.12.16 (v0.3.59) [LN-15]: a grant that ran out mid-plan leaves the same right to undo as a revocation
+        const exps = chain.filter(n => "exp" in n.claims).map(n => toTime(n.claims.exp));
+        if (exps.length) {
+          const o = restoreOutcome(restoreCheck(toTime(x.t), e, {}, Math.min(...exps)), `receipt ${showId(e.id)}`, inv.authority_ref, "the grant expired");
+          if (o === "skip") ok = true; else why += o;
+        }
+      }
       check(!ok && !(vb?.held && why.endsWith("validity")), "violated", why.startsWith("released") ? "I5" : "I2", why + via, rb("agent"));
       // spec 5.3 (v0.3.2): where the claims name audiences, the receipt must say where the effect was sent
       check("audiences" in claims && !(typeof x.audience === "string" && x.audience.length > 0), "unresolved", "I7",
@@ -3897,6 +4194,15 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
   }
   // spec 10.7.1 (v0.3.26): the stream's evidence of a fork or a rollback; the packet's own successor record checked against
   // recomputation; and, when the stream was continued, the carried state and the head this verifier now holds
+  // spec 10.5.2 (v0.3.60), from Golamreza Phnoni's LastSignal RA-03 traces: what the deciding result doesn't show. Neither
+  // member decides anything: outcome, invariant, blame and gaps are as without them.
+  if (v03) for (const r of out) {
+    const i_ = invocations.find(x => isObj(x) && x.id === r.id);
+    if (!i_) continue;
+    let ann; try { ann = annotations(i_, r); } catch { continue; }   // an annotation never turns into a result
+    if (ann[0] && ann[0].length) r.attempted = ann[0];
+    if (ann[1] && ann[1].length) r.also = ann[1];
+  }
   // spec 5.16.1 (v0.3.27): egress in a sealed window bound to no call
   out.push(...segmentResults.values());
   out.push(...pairs.values());   // spec 10.2.1 (v0.3.28): a single-use approval or an operation used by two unordered calls
