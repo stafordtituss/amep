@@ -332,10 +332,12 @@ The observation is signed by the settlement reader, a party other than the proce
 | `Success`, citing none | a `reverted` settlement no receipt cites is presented | `unresolved` (I7), need `value`, `amount_gap` `settlement_ref` | which payment reverted can't be told, so the value is held |
 | `Error`, citing none | the same | `preserved`, the processor's word alone | as `s4`: an untied reverted settlement agrees with "nothing executed", but isn't counted as confirming it |
 | `Success` | status unreadable | `unresolved` (I7), need `value`, `amount_gap` `settlement_status` | never `preserved` |
-| `Error` | status unreadable, or not presented | `unresolved` (I7), need `receipt` | cited evidence is required evidence: the Error's non-execution counts only once the settlement it cites shows reverted |
+| `Error` | status unreadable, or not presented | `unresolved` (I7), need `receipt` | cited evidence is required evidence: the Error's non-execution counts only once the settlement it cites is read, reverted or confirmed |
 | `Success` | `confirmed` | as before: the logs at the payer's outflow decide | `rv-success-confirmed` is `preserved`; `rv-success-no-payer-outflow` is `unresolved`, `payer_binding` |
+| `Error` | `confirmed`, its logs moving the money from the bound payer to the payee | `violated` (I11), server | the mirror of the first row: the processor's `not_executed` and the reader's effect, two signed records that contradict each other. Blamed on the processor that signed the Error. The reader's effect carries what reached the payee, as for a Success receipt (`contradicted_by`) |
+| `Error` | `confirmed`, but no outflow from the bound payer, or none reaching the payee | `unresolved` (I7), need `receipt` | the movement contradicts nothing yet, and the Error's non-execution isn't used: `settlement_need` names what is missing, `payer_binding` or `payee_inflow` |
 
-Each payment in `verdicts-lifecycle.json` prints `settlement_status` (`confirmed`, `reverted`, `unstated`, `unknown` with why, `not_presented`, `not_cited`), the reverted settlements no receipt cites, and who signed that nothing executed. No Error receipt in the pinned files cites a settlement, so the new Error rule moves none of them.
+Each payment in `verdicts-lifecycle.json` prints `settlement_status` (`confirmed`, `reverted`, `unstated`, `unknown` with why, `not_presented`, `not_cited`), the reverted settlements no receipt cites, and who signed that nothing executed; for an Error receipt over a confirmed settlement, who signed that the money moved (`contradicted_by`) or what its movement lacks (`settlement_need`). No Error receipt in the pinned files cites a settlement, so the new Error rules move none of them.
 
 **Expiry and a missing mandate already read as expected**, and now have cases:
 - `exp-closed-after-expiry`: the closed mandate signed 10 minutes after the open mandate's `exp`, and processed: `violated` (I2), agent, "after validity".

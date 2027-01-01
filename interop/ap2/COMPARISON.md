@@ -97,6 +97,9 @@ Reasons agent-payment-chain 0.27.0 gives that had no AMEP case (robertolocatelli
 | `rv-reverted-with-logs`: The observation says reverted, but carries a Transfer log | pass | Success | unknown | unresolved I7 (value m-1) | - | settlement |
 | `rv-success-confirmed`: Control: the observation says confirmed, and its logs pay the seller 1.00 | pass | Success | confirmed | preserved - | - | - |
 | `rv-success-no-payer-outflow`: A Success receipt cites a confirmed transaction with no outflow from the payer it binds | pass | Success | confirmed | unresolved I7 (value m-1) | - | payer_binding |
+| `rv-error-confirmed-paid`: An Error receipt cites a transaction the settlement reader signed as confirmed, whose logs pay the seller 1.00 | pass | Error | confirmed | violated I11 (blame server) | ap2-processor:processor.example | - |
+| `rv-error-confirmed-no-payer-outflow`: An Error receipt cites a confirmed transaction with no outflow from the payer it binds | pass | Error | confirmed | unresolved I7 (receipt i-1) | - | - |
+| `rv-error-confirmed-not-to-payee`: An Error receipt cites a confirmed transaction in which the payer pays someone other than the seller | pass | Error | confirmed | unresolved I7 (receipt i-1) | - | - |
 | `exp-closed-after-expiry`: The closed mandate is signed 10 minutes after the open mandate's exp, and processed | pass | Success | not_cited | violated I2 (blame agent) | - | - |
 | `exp-processed-after-expiry`: The closed mandate is signed inside the window; the processor's receipt is 5 minutes after exp | pass | Success | not_cited | violated I2 (blame agent) | - | - |
 | `nm-closed-only`: No open mandate: the chain carries only the closed mandate | fail: signature; vct mandate.payment.open.1; two hops: open, then closed; binds the open mandate (exactly one of sd_hash, issuer_jwt_hash) | Success | not_cited | unresolved I7 (root_mandate m-1) | - | - |

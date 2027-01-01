@@ -802,6 +802,24 @@ export function executedAmount(r, closed, { strictAmount = false } = {}, payeeId
     ...(st ? { observed: { ...st.split, beneficiaries: st.beneficiaries, undeclared: st.undeclared, allocation: st.allocation, source: "chain_observed", tx: `${st.network}:${st.tx_hash}` } } : {}) };
 }
 
+/**
+ * An Error receipt that cites a settlement the settlement reader signed as confirmed: the mirror of a Success receipt
+ * over a reverted one. The processor signed that nothing executed; where the transaction's logs move value from the
+ * payer the receipt binds to the closed mandate's payee (or a fee recipient its allocation declares), a party other
+ * than the processor signed that it did. Returns null for any other receipt; { moved } (the attributed settlement, as
+ * attributeSettlement gives it) where the money moved; otherwise { need, why }: need payer_binding (no outflow from the
+ * bound payer, or no payer bound), payee_inflow (the payer's outflow reaches neither the payee nor a declared fee
+ * recipient), or what attributeSettlement names. Those contradict nothing yet, so the payment stays unresolved.
+ */
+export function errorSettlement(r, payeeId) {
+  if (r.claims?.status !== "Error" || !r.settlementRef || !r.settlement?.readable || r.settlement.status !== "confirmed") return null;
+  const a = attributeSettlement(r.settlement.observed, payeeId, r.settlementRef);
+  if (!a.readable) return { need: a.need, why: a.why };
+  if (BigInt(a.value.amount) === 0n)
+    return { need: "payee_inflow", why: "the payer's outflow in the cited transaction reaches neither the payee nor a fee recipient the receipt declares" };
+  return { moved: a };
+}
+
 /** The open mandate's constraints as AMEP claims, only where AMEP expresses them exactly. */
 export function claimsFromOpen(oc, constraints) {
   const out = { actions: ["payments.send"], resources: ["payee:*"], ceiling: "financial", limits: [] };
@@ -838,5 +856,5 @@ export function claimsFromOpen(oc, constraints) {
 /** The AMEP resource for one payment: payee, and the open checkout it was made under when payment.reference applies. */
 export const paymentResource = (payeeId, p) => `payee:${payeeId}${p.checkout ? `/checkout:${p.checkout.openHash}` : ""}`;
 
-export const ap2 = { id: "ap2", analyseBundle, claimsFromOpen, readSdJwt, readReceipt, referenceForm, readCheckout, readSettledAmount, readSettlement, attributeSettlement, executedAmount, combineAmountGrade,
+export const ap2 = { id: "ap2", analyseBundle, claimsFromOpen, readSdJwt, readReceipt, referenceForm, readCheckout, readSettledAmount, readSettlement, attributeSettlement, executedAmount, errorSettlement, combineAmountGrade,
   paymentResource, majorUnits, majorDecimal, amountValue, splitChain };

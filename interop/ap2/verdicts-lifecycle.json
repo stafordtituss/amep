@@ -2,11 +2,11 @@
  "format": "amep-ap2-verdicts-1",
  "verifier": "AMEP ap2 profile (packages/conformance/src/profiles/ap2.mjs) with @stafordtituss/amep from this repository",
  "note": "One entry per bundle. 'ap2_checks_failed' lists AP2 artifact checks that failed; 'payments' gives AMEP's result per payment, in order, evaluated in the order of their signed times with verifier state carried (spec 10.7), payments signed at the same second together (v0.3.54). Gaps name the missing record.",
- "lifecycle_note": "From mapping AMEP to agent-payment-chain 0.27.0 (robertolocatelli81-dev/agent-payment-chain#3): a reverted settlement transaction, a payment after the open mandate's exp, and a bundle with no mandate. Each payment's 'settlement_status' says what the settlement its receipt cites shows: status confirmed, reverted, unstated (an observation with no status, read as before), unknown (presented but not readable, with 'why'), not_presented (cited, no observation) or not_cited; 'untied_reverted' lists reverted settlements no receipt cites; 'not_executed_by' lists who signed that nothing executed, the processor (an Error receipt) and the settlement reader (a reverted settlement), and 'confirmed_by_other_party' whether a party other than the processor did. 'amount' is as in verdicts-amount.json. The verdict carries its gaps, since a bundle with nothing but a receipt has no payment to list.",
+ "lifecycle_note": "From mapping AMEP to agent-payment-chain 0.27.0 (robertolocatelli81-dev/agent-payment-chain#3): a reverted settlement transaction, a payment after the open mandate's exp, and a bundle with no mandate. Each payment's 'settlement_status' says what the settlement its receipt cites shows: status confirmed, reverted, unstated (an observation with no status, read as before), unknown (presented but not readable, with 'why'), not_presented (cited, no observation) or not_cited; 'untied_reverted' lists reverted settlements no receipt cites; 'not_executed_by' lists who signed that nothing executed, the processor (an Error receipt) and the settlement reader (a reverted settlement), and 'confirmed_by_other_party' whether a party other than the processor did. For an Error receipt over a confirmed settlement, 'contradicted_by' names who signed that the money moved (the settlement reader, whose effect contradicts the processor's not_executed: violated I11, server), or 'settlement_need' what the movement lacks (payer_binding, payee_inflow), with 'why'. 'amount' is as in verdicts-amount.json. The verdict carries its gaps, since a bundle with nothing but a receipt has no payment to list.",
  "families": {
   "lifecycle": {
    "fixture": "packages/conformance/test/fixtures/ap2/lifecycle-bundles.json",
-   "fixture_sha256": "db552a4adbceb5ad24fae6712e705fedb55b141f36fc429980e02f7a8d04cf30",
+   "fixture_sha256": "cc97eb65e3799145f4eb807401bfb13f9076d3c1a011e94805e7e114ff089c9b",
    "vectors": {
     "rv-success-reverted": {
      "ap2_checks_failed": [],
@@ -743,6 +743,126 @@
        {
         "need": "invocation",
         "ref": "-"
+       }
+      ]
+     }
+    },
+    "rv-error-confirmed-paid": {
+     "ap2_checks_failed": [],
+     "mapping_problems": [],
+     "payments": [
+      {
+       "payment": 1,
+       "transaction_id": "txn-1",
+       "outcome": "violated",
+       "invariant": "I11",
+       "blame": "server",
+       "gaps": [],
+       "amount": {
+        "amount_basis": null,
+        "mode": "default",
+        "profile": "amep-ap2-settlement/2"
+       },
+       "settlement_status": {
+        "status": "confirmed",
+        "receipt": "Error",
+        "tx": "eip155:8453:0xb9178a137260650c1d90937d3adb91cdcdf187978c4726ab40659f348f9a2d90",
+        "not_executed_by": [
+         "ap2-processor:processor.example"
+        ],
+        "confirmed_by_other_party": false,
+        "contradicted_by": "settlement-reader:chain-reader.example"
+       }
+      }
+     ],
+     "verdict": {
+      "outcome": "violated",
+      "invariant": "I11",
+      "gaps": []
+     }
+    },
+    "rv-error-confirmed-no-payer-outflow": {
+     "ap2_checks_failed": [],
+     "mapping_problems": [],
+     "payments": [
+      {
+       "payment": 1,
+       "transaction_id": "txn-1",
+       "outcome": "unresolved",
+       "invariant": "I7",
+       "blame": null,
+       "gaps": [
+        {
+         "need": "receipt",
+         "ref": "i-1"
+        }
+       ],
+       "amount": {
+        "amount_basis": null,
+        "mode": "default",
+        "profile": "amep-ap2-settlement/2"
+       },
+       "settlement_status": {
+        "status": "confirmed",
+        "receipt": "Error",
+        "tx": "eip155:8453:0x615992d3845e8e2b15b52372bc25884edab2ac79f4cccce297774fd4b8c554e7",
+        "not_executed_by": [],
+        "confirmed_by_other_party": false,
+        "settlement_need": "payer_binding",
+        "why": "no outflow from the bound payer in the cited transaction"
+       }
+      }
+     ],
+     "verdict": {
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "gaps": [
+       {
+        "need": "receipt",
+        "ref": "i-1"
+       }
+      ]
+     }
+    },
+    "rv-error-confirmed-not-to-payee": {
+     "ap2_checks_failed": [],
+     "mapping_problems": [],
+     "payments": [
+      {
+       "payment": 1,
+       "transaction_id": "txn-1",
+       "outcome": "unresolved",
+       "invariant": "I7",
+       "blame": null,
+       "gaps": [
+        {
+         "need": "receipt",
+         "ref": "i-1"
+        }
+       ],
+       "amount": {
+        "amount_basis": null,
+        "mode": "default",
+        "profile": "amep-ap2-settlement/2"
+       },
+       "settlement_status": {
+        "status": "confirmed",
+        "receipt": "Error",
+        "tx": "eip155:8453:0x8b42271f5811255cf6fc9455d8c79139159ab476168a4685bd47ef574a65a5a9",
+        "not_executed_by": [],
+        "confirmed_by_other_party": false,
+        "settlement_need": "payee_inflow",
+        "why": "the payer's outflow in the cited transaction reaches neither the payee nor a fee recipient the receipt declares"
+       }
+      }
+     ],
+     "verdict": {
+      "outcome": "unresolved",
+      "invariant": "I7",
+      "gaps": [
+       {
+        "need": "receipt",
+        "ref": "i-1"
        }
       ]
      }

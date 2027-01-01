@@ -15,7 +15,7 @@ import { fileURLToPath } from "node:url";
 import { digest, evaluate, verdict } from "../../packages/js/src/core.mjs";
 import { Key, keyset, sigOk } from "../../packages/js/src/node.mjs";
 import { nostrEventId } from "../../packages/conformance/src/schemes/bip340.mjs";
-import { SETTLEMENT_FIELDS, SETTLEMENT_PROFILE, scaleOf, amountValue, analyseBundle, b64u, claimsFromOpen, executedAmount, paymentResource, sha256b64u } from "../../packages/conformance/src/profiles/ap2.mjs";
+import { SETTLEMENT_FIELDS, SETTLEMENT_PROFILE, scaleOf, amountValue, analyseBundle, b64u, claimsFromOpen, errorSettlement, executedAmount, paymentResource, sha256b64u } from "../../packages/conformance/src/profiles/ap2.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const FIX = join(HERE, "..", "..", "packages", "conformance", "test", "fixtures", "ap2");
@@ -444,7 +444,8 @@ export function lifecycleFixtures() {
  *     (cited, no observation) | not_cited (the receipt cites no settlement);
  *   receipt: Success or Error; tx: the settlement cited; untied_reverted: reverted settlements no receipt cites;
  *   not_executed_by: who signed that nothing executed (the processor, the settlement reader), and
- *   confirmed_by_other_party: whether a party other than the processor signed it.
+ *   confirmed_by_other_party: whether a party other than the processor signed it. For an Error receipt over a confirmed
+ *   settlement (errorSettlement): contradicted_by, who signed that the money moved, or settlement_need and why.
  */
 export function settlementOf(an, a) {
   return an.payments.map(p => {
@@ -453,9 +454,13 @@ export function settlementOf(an, a) {
     const ref = r.settlementRef, s = r.settlement;
     const status = !ref ? "not_cited" : !s ? "not_presented" : s.readable ? s.status ?? "unstated" : "unknown";
     const by = a.packets.flatMap(pk => pk.call_statements).filter(c => c.invocation === `i-${p.n + 1}` && c.disposition === "not_executed").map(c => c.observed_by).sort();
+    // an Error receipt over a confirmed settlement: who signed that the money moved, or what its movement lacks
+    const e = errorSettlement(r, p.closed.claims?.payee?.id);
+    const moved = e?.moved ? [...new Set(a.packets.flatMap(pk => pk.effects).filter(x => x.invocation === `i-${p.n + 1}` && x.observed_by.startsWith("settlement-reader:")).map(x => x.observed_by))].sort() : [];
     return { status, receipt: r.claims.status, ...(ref ? { tx: `${ref.network}:${ref.id}` } : {}), ...(status === "unknown" ? { why: s.why } : {}),
       ...(!ref && an.untiedReverted ? { untied_reverted: an.untiedReverted } : {}),
-      not_executed_by: by, confirmed_by_other_party: by.some(x => !x.startsWith("ap2-processor:")) };
+      not_executed_by: by, confirmed_by_other_party: by.some(x => !x.startsWith("ap2-processor:")),
+      ...(moved.length ? { contradicted_by: moved.join(", ") } : {}), ...(e?.need ? { settlement_need: e.need, why: e.why } : {}) };
   });
 }
 
@@ -512,7 +517,9 @@ export function amepOf(an, opts = {}) {
     // than the importer's own copy of it to compare: a receipt that states an amount, or a settlement. A figure that
     // departs from it is then the executing side's, blamed on the server. Without one, leaving it out changes no
     // result and keeps the packets others have pinned byte-identical.
-    const declareValue = success.some(r => r.amount.status !== "absent" || r.settlementRef || r.untiedReverted?.length);
+    // An Error receipt over a confirmed settlement that moved the money (errorSettlement): the settlement is the figure.
+    const errSt = new Map(p.receipts.filter(r => usable(r) && r.claims.status === "Error").map(r => [r, errorSettlement(r, c.payee?.id)]));
+    const declareValue = success.some(r => r.amount.status !== "absent" || r.settlementRef || r.untiedReverted?.length) || [...errSt.values()].some(x => x?.moved);
     // The closed mandate authorizes one payment: this payee, this amount. As an AMEP intent (spec 5.6, "narrows a mandate
     // to what was asked in one request") its own amount becomes the per-call limit, so a second execution under the same
     // closed mandate (AP2 #346) exceeds it, even when the total stays inside the open mandate's limits.
@@ -543,6 +550,18 @@ export function amepOf(an, opts = {}) {
     const contradicts = r => callRefs !== null && ["mismatch", "id_mismatch"].includes(r.reference?.label) && r.checks.filter(x => !x[1]).every(x => x === r.reference.check);
     const refsOf = r => [`${r.reference?.tag ?? (r.claims.reference === sha256b64u(p.closed.issuerJwt ?? "") ? "closed_jwt" : "closed_presentation")}:${r.claims.reference}`,
       ...(r.claims.transaction_id !== undefined ? [`transaction_id:${r.claims.transaction_id}`] : [])];
+    // the settlement as a party other than the processor read it, attributed per recipient at the payer's outflow:
+    // one effect for what reached the payee and its declared fee recipients, and one for each undeclared edge
+    // from the payer, which is a payment to another party (a resource the call didn't declare)
+    const readerEffects = (st, r, k) => {
+      const by = `settlement-reader:${r.settlement.claims.iss}`, xs = { settlement: { network: st.network, tx_hash: st.tx_hash }, payment_id: r.claims.payment_id };
+      objs.effects.push(S.sign({ id: `s-${p.n + 1}-${k + 1}`, kind: "effect", invocation: inv.id, observed_by: by,
+        assurance: "L2", invocation_digest: digest(invObj), executed: { action: "payments.send", resource: paymentResource(c.payee?.id, p),
+          effect: "financial", released: [], t: st.t, value: st.value }, "x-ap2": { ...xs, beneficiaries: st.beneficiaries } }, { v: 2 }));
+      st.undeclared.forEach((u, j) => objs.effects.push(S.sign({ id: `s-${p.n + 1}-${k + 1}-u${j + 1}`, kind: "effect", invocation: inv.id, observed_by: by,
+        assurance: "L2", invocation_digest: digest(invObj), executed: { action: "payments.send", resource: `payee:${u.to}`,
+          effect: "financial", released: [], t: st.t, value: { amount: u.amount, unit: st.unit } }, "x-ap2": xs }, { v: 2 })));
+    };
     for (const [k, r] of p.receipts.entries()) {
       if (!usable(r) && !contradicts(r)) continue;
       if (r.claims.status === "Success" && value.amount) {
@@ -551,27 +570,21 @@ export function amepOf(an, opts = {}) {
           ...(callRefs && (r.claims.reference_form !== undefined || r.claims.transaction_id !== undefined) ? { call_refs: refsOf(r) } : {}),
           assurance: "L2", invocation_digest: digest(invObj), executed: { action: "payments.send", resource: paymentResource(c.payee?.id, p),
             effect: "financial", released: [], t: r.claims.iat, ...(x.value ? { value: x.value } : {}) }, "x-ap2": { payment_id: r.claims.payment_id, reference: r.claims.reference } }, { v: 2 }));
-        // the settlement as a party other than the processor read it, attributed per recipient at the payer's outflow:
-        // one effect for what reached the payee and its declared fee recipients, and one for each undeclared edge
-        // from the payer, which is a payment to another party (a resource the call didn't declare)
-        if (x.settlement) {
-          const st = x.settlement, by = `settlement-reader:${r.settlement.claims.iss}`, xs = { settlement: { network: st.network, tx_hash: st.tx_hash }, payment_id: r.claims.payment_id };
-          objs.effects.push(S.sign({ id: `s-${p.n + 1}-${k + 1}`, kind: "effect", invocation: inv.id, observed_by: by,
-            assurance: "L2", invocation_digest: digest(invObj), executed: { action: "payments.send", resource: paymentResource(c.payee?.id, p),
-              effect: "financial", released: [], t: st.t, value: st.value }, "x-ap2": { ...xs, beneficiaries: st.beneficiaries } }, { v: 2 }));
-          st.undeclared.forEach((u, j) => objs.effects.push(S.sign({ id: `s-${p.n + 1}-${k + 1}-u${j + 1}`, kind: "effect", invocation: inv.id, observed_by: by,
-            assurance: "L2", invocation_digest: digest(invObj), executed: { action: "payments.send", resource: `payee:${u.to}`,
-              effect: "financial", released: [], t: st.t, value: { amount: u.amount, unit: st.unit } }, "x-ap2": xs }, { v: 2 })));
-        }
+        if (x.settlement) readerEffects(x.settlement, r, k);
       }
       // A settlement the receipt cites, which a party other than the processor read as reverted (agent-payment-chain#3).
       const reverted = !!r.settlementRef && r.settlement?.readable === true && r.settlement.status === "reverted";
       // The processor's Error receipt is its signed word that nothing executed. Where it cites a settlement, that
       // citation is evidence it rests on (cited evidence is required evidence): it counts only once the settlement is
-      // presented and shows the transaction reverted. No Error receipt in the pinned files cites one.
-      if (r.claims.status === "Error" && (!r.settlementRef || reverted))
+      // presented and shows the transaction reverted, or shows it confirmed and moving the money: then the settlement
+      // reader's effect contradicts it, and the core reads the two signed records as violated (I11), server, the mirror
+      // of a Success receipt over a reverted settlement. A confirmed transaction that moved nothing from the bound payer
+      // or to the payee contradicts nothing yet, and the statement isn't used. No Error receipt in the pinned files cites one.
+      const moved = r.claims.status === "Error" ? errSt.get(r)?.moved : null;
+      if (r.claims.status === "Error" && (!r.settlementRef || reverted || moved))
         objs.call_statements.push(O.sign({ id: `c-${p.n + 1}`, kind: "call_statement", invocation: inv.id, observed_by: `ap2-processor:${r.claims.iss}`,
           disposition: "not_executed", effect_count: 0, t: r.claims.iat, invocation_digest: digest(invObj) }, { v: 2 }));
+      if (moved) readerEffects(moved, r, k);
       // The reverted settlement, as the settlement reader's own not_executed statement, signed with the settlement key.
       // Beside a Success receipt the core reads the two as contradicting each other, violated (I11), server; beside an
       // Error receipt, the non-execution is confirmed by a party other than the processor.
