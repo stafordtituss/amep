@@ -67,6 +67,7 @@ EXPECTED_INVALID = {"must-reject/restore--a-window-over-the-one-day-ceiling--mal
                     "must-reject/fuzz-witness--a-call-with-no-id--and-a-receipt-that-names-no-call.json",
                     "must-reject/fuzz-witness--a-malformed-status-whose-id-is-not-a-string.json",
                     "must-reject/fuzz-witness--a-revocation-whose-id-is-an-object--short-of-its-checkpoint-s-witness-quorum.json",
+                    "must-reject/fuzz-witness--untrusted-content-in-lineage--from-a-receipt-whose-id-is-a-number.json",
                     # v0.3.38: a depth that is not an unsigned integer (spec 7.2)
                     "must-reject/delegation-with-a-negative-depth.json",
                     "must-reject/delegation-with-a-negative-depth--delegated-again-past-the-depth-0-stop.json",

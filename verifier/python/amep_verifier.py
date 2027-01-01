@@ -5076,7 +5076,7 @@ def vectors():
          ("unresolved", "I7"), wfe("m-1"),
          "seed 1 case 27525: Python named m-1, JavaScript d-1"),
         # Found by Junseong Park's differential fuzz run (ossf/ai-ml-security#61), on main at f14d352 (suite v0.3.60), 10 seeds.
-        # Each is the smallest edit he found of an existing vector, or one of its kind, signed again where it touches a body.
+        # Each is the smallest edit the run found of an existing vector, or one of its kind, signed again where it touches a body.
         # 5.2: attenuations (v0.3.53), issuance_policies and reviews (v0.3.51) are record lists. Present and not an array of
         # objects, the packet is malformed: every invocation unresolved (I7), need well_formed_packet, ref "-".
         ("fuzz witness: attenuations whose first record is a string", "attenuation: the cut signed as an attenuation before the call (Jon Odalen)",
@@ -5138,6 +5138,12 @@ def vectors():
          "witnessed checkpoints: the checkpoint that shows the revocation included has one witness, quorum two",
          [["set", ["revocations", 0, "id"], {}]], ("unresolved", "I7"), [{"need": "revocation_inclusion", "ref": "?"}],
          "ossf/ai-ml-security#61: Python named it {}, JavaScript [object Object]"),
+        # Found rerunning tools/diff_fuzz.py after the fixes above (seed 1 case 318). 5.1.1 and 5.2: a record whose id is not a
+        # string is found by no reference, and is not malformed for that alone; untrusted content it carries still reaches the
+        # call through lineage (5.9.4), and a reason names it "?" (10.5.1). As for its seed: unresolved (I4).
+        ("fuzz witness: untrusted content in lineage, from a receipt whose id is a number", "integrity: untrusted content in lineage, confirmed only by the host's flag",
+         [["set", ["effects", 0, "id"], -1]], ("unresolved", "I4"), [{"need": "principal_confirmation", "ref": "i-2"}],
+         "seed 1 case 318, after the fixes for ossf/ai-ml-security#61: Python raised writing the reason, JavaScript unresolved I4"),
     ]
     for name, src, ops, expect, gaps, _found in fuzz:
         p, st = generated[src]
