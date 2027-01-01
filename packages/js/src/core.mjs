@@ -541,6 +541,9 @@ function planProblem(g, grants) {
   return null;
 }
 // spec 5.12.14 (v0.3.57): a status's state, epoch and since, where present, and since on a suspension
+// spec 5.14.3 (v0.3.61): a non-empty list of distinct <rule>:<value> identifiers
+const CALL_REF = /^[a-z][a-z0-9_]{0,63}:[\s\S]+$/;
+const callRefsOk = v => Array.isArray(v) && v.length > 0 && v.every(x => typeof x === "string" && CALL_REF.test(x)) && new Set(v).size === v.length;
 const STATUS_STATES = ["active", "suspended", "revoked"];
 function statusEpochProblem(st) {
   if ("state" in st && !STATUS_STATES.includes(st.state)) return "state must be active, suspended or revoked";
@@ -3461,6 +3464,23 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
       const ref = inv.approval_ref, a = typeof ref === "string" ? obj(ref) : undefined;
       if (v03 && a && a.kind === "approval" && a.spent_at === "dispatch") approvalUse[ref] ??= [id, "dispatch"];
     };
+    // spec 5.14.3 (v0.3.61), from VoiceScapee's and taheri-h's reference-form cases (google-agentic-commerce/AP2#405): a record
+    // bound to this call by its digest that names the call by an identifier the call doesn't list is its signer's own signed
+    // record contradicting itself, as two calls at one seq (10.2.1) or a forked state stream (10.7.1) are.
+    if (v03) {
+      check("call_refs" in inv && !callRefsOk(inv.call_refs), "unresolved", "I7", `${id}: call_refs must be a non-empty list of distinct <rule>:<value> identifiers`,
+        { need: "well_formed_evidence", ref: id });
+      for (const o of [...effects.filter(x => isObj(x) && x.invocation === id), ...stmts]) {
+        if (!("call_refs" in o)) continue;
+        check(!callRefsOk(o.call_refs), "unresolved", "I7", `${showId(o.id)}: call_refs must be a non-empty list of distinct <rule>:<value> identifiers`,
+          { need: "well_formed_evidence", ref: showId(o.id) });
+        if (Array.isArray(inv.call_refs) && o.invocation_digest === invDigest && verify(o)) {
+          const extra = o.call_refs.filter(x => !inv.call_refs.includes(x));
+          check(extra.length > 0, "violated", "I7", `${showId(o.id)}, bound to ${id} by its digest, names it ${extra[0]}, which the call doesn't list: its signer's own record contradicts itself`,
+            { blame: "server" });
+        }
+      }
+    }
     const notExecuted = stmts.some(c => c.disposition === "not_executed");
     const sentArgs = inv.args_digest;
     // spec 5.14.1 (v0.3.32): the signed rewrite chain, in-toto's link chaining (each step signs what it received and what it

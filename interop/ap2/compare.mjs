@@ -418,17 +418,30 @@ export function amepOf(an, opts = {}) {
         limits: [{ unit: value.unit, per_call: value.amount }] } }, { v: 2 }));
       intentRef = { intent_ref: `n-${p.n + 1}` };
     }
+    // spec 5.14.3 (v0.3.61), AP2 #405: where a receipt names the payment by more than its digest (a reference_form tag, or the
+    // checkout's transaction_id), the call lists the identifiers the processor may use for it, and the receipt the ones it
+    // signed, so a receipt that names this payment two different ways is the processor's own contradiction. Only then: no
+    // pinned receipt names either, so no pinned packet or row changes.
+    const named = p.receipts.some(r => r.claims?.reference_form !== undefined || r.claims?.transaction_id !== undefined);
+    const callRefs = named ? [`closed_jwt:${sha256b64u(p.closed.issuerJwt ?? "")}`, `closed_presentation:${sha256b64u(p.closed.presentation ?? "")}`,
+      ...(c.transaction_id !== undefined ? [`transaction_id:${c.transaction_id}`] : [])] : null;
     const inv = { id: `i-${p.n + 1}`, kind: "invocation", authority_ref: "m-1", interpretation_ref: "a-1", ...intentRef, actor: "ap2-agent", t: c.iat ?? T0,
       declared: { action: "payments.send", resource: paymentResource(c.payee?.id, p), effect: "financial", ...(declareValue && value.amount ? { value } : {}) },
-      ...(value.amount ? { reserve: value } : {}), "x-ap2": { transaction_id: c.transaction_id, closed_hash: p.hash } };
+      ...(value.amount ? { reserve: value } : {}), ...(callRefs ? { call_refs: callRefs } : {}), "x-ap2": { transaction_id: c.transaction_id, closed_hash: p.hash } };
     // the importer signs only what passed AP2's own checks; anything else stays unsigned, so AMEP can't rely on it
     const invObj = signedOk ? H.sign(inv, { v: 2 }) : inv;
     objs.invocations.push(invObj);
+    // a receipt whose only failed check is that it names this payment two ways (its digest binds it, its tag or its
+    // transaction_id don't) is used, with the identifiers it signed: the core reads it as the processor's contradiction
+    const contradicts = r => callRefs !== null && ["mismatch", "id_mismatch"].includes(r.reference?.label) && r.checks.filter(x => !x[1]).every(x => x === r.reference.check);
+    const refsOf = r => [`${r.reference?.tag ?? (r.claims.reference === sha256b64u(p.closed.issuerJwt ?? "") ? "closed_jwt" : "closed_presentation")}:${r.claims.reference}`,
+      ...(r.claims.transaction_id !== undefined ? [`transaction_id:${r.claims.transaction_id}`] : [])];
     for (const [k, r] of p.receipts.entries()) {
-      if (!usable(r)) continue;
+      if (!usable(r) && !contradicts(r)) continue;
       if (r.claims.status === "Success" && value.amount) {
-        const x = ex.get(r);
+        const x = ex.get(r) ?? {};
         objs.effects.push(O.sign({ id: `e-${p.n + 1}-${k + 1}`, kind: "effect", invocation: inv.id, observed_by: `ap2-processor:${r.claims.iss}`,
+          ...(callRefs && (r.claims.reference_form !== undefined || r.claims.transaction_id !== undefined) ? { call_refs: refsOf(r) } : {}),
           assurance: "L2", invocation_digest: digest(invObj), executed: { action: "payments.send", resource: paymentResource(c.payee?.id, p),
             effect: "financial", released: [], t: r.claims.iat, ...(x.value ? { value: x.value } : {}) }, "x-ap2": { payment_id: r.claims.payment_id, reference: r.claims.reference } }, { v: 2 }));
         // the settlement as a party other than the processor read it, attributed per recipient at the payer's outflow:

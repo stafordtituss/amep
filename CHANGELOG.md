@@ -2,6 +2,15 @@
 
 Specification drafts, conformance-suite versions and package versions are listed together. Package versions follow PEP 440 (Python) and SemVer (npm).
 
+## A record that contradicts itself: `call_refs` (suite v0.3.61, unreleased)
+
+The core rule `interop/ap2/README.md` proposed for VoiceScapee's and taheri-h's reference-form cases (google-agentic-commerce/AP2#405). Thanks to both. The expected results were committed first, in `interop/call-refs`. Built on suite v0.3.60.
+
+- **Spec 5.14.3 (new).** An invocation may carry `call_refs`, identifiers the executing party may use for the call (`<rule>:<value>`); a receipt or a call statement may carry the ones its observer signed. In an AMEP 0.3 packet, a verified record bound by `invocation_digest` that carries an identifier the call doesn't list is its signer's own signed contradiction, as 10.2.1 and 10.7.1 read theirs: `violated` (I7), blamed on the server. Without `invocation_digest` it binds nothing (5.14 rule 2, as `p4-06` reads).
+- **The AP2 profile** lists `call_refs` only where a receipt names the payment by more than its digest (a `reference_form` tag or a `transaction_id`). **Moves two rows** of `interop/ap2/verdicts-reference.json`: `ref-declared-mismatch` and `ref-anchored-id-mismatch`, from `unresolved` (I7), need `receipt`, to `violated` (I7), server, with each bundle's verdict. `verdicts.json`, `verdicts-checkout.json` and `verdicts-amount.json` keep every byte, and no other row moves.
+- **Both packages and both reference verifiers.** Schemas and CDDL gain `call_refs`.
+- **Suite v0.3.61:** 1129 core vectors (276 positive, 853 must-reject), 6 new (`call-refs--*`), one deliberately schema-invalid (102 now). **No existing vector changes outcome, invariant, blame, gap or reason.**
+
 ## Drift against APE's published AMEP examples, caught on AMEP's side (unreleased, tooling only)
 
 Carmit Hershman (JFrog) preferred not to add CI to jfrog/agentic-process-evidence and suggested catching drift from AMEP's side instead (jfrog/agentic-process-evidence#18). `interop/jfrog-ape/upstream/2d13bcc/` vendors APE's three AMEP verdict statements byte for byte, pinned in `PINNED.json`, and `interop/jfrog-ape/upstream/check.py` finds each statement's packet, key set and mandate in this repository by digest and re-runs the Python reference verifier on it. `release-gate/check.py` runs it, so an AMEP change that would change a verdict JFrog published fails AMEP's CI. No suite version, vector, outcome or core source changes.

@@ -174,15 +174,10 @@
       {
        "payment": 1,
        "transaction_id": "txn-1",
-       "outcome": "unresolved",
+       "outcome": "violated",
        "invariant": "I7",
-       "blame": null,
-       "gaps": [
-        {
-         "need": "receipt",
-         "ref": "i-1"
-        }
-       ],
+       "blame": "server",
+       "gaps": [],
        "reference_form": {
         "label": "mismatch",
         "tag": "closed_jwt"
@@ -194,7 +189,7 @@
      ],
      "orphan_receipts": [],
      "verdict": {
-      "outcome": "unresolved",
+      "outcome": "violated",
       "invariant": "I7"
      }
     },
@@ -256,15 +251,10 @@
       {
        "payment": 1,
        "transaction_id": "txn-1",
-       "outcome": "unresolved",
+       "outcome": "violated",
        "invariant": "I7",
-       "blame": null,
-       "gaps": [
-        {
-         "need": "receipt",
-         "ref": "i-1"
-        }
-       ],
+       "blame": "server",
+       "gaps": [],
        "reference_form": {
         "label": "id_mismatch"
        }
@@ -275,7 +265,7 @@
      ],
      "orphan_receipts": [],
      "verdict": {
-      "outcome": "unresolved",
+      "outcome": "violated",
       "invariant": "I7"
      }
     }

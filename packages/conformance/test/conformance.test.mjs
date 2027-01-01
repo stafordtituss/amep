@@ -766,9 +766,9 @@ const REFERENCE_EXPECTED = {
   "ref-untagged-unmatched": [RU,            null,              [], ["untagged_unmatched"]],
   // A declared form the value doesn't match, while the value is THIS closed mandate's under the other known form: the
   // processor's own signed record contradicts itself, and the digest leaves no doubt which payment it is about. Profile
-  // reading today: a failed AP2 receipt check, receipt not used, unresolved (I7). Proposed with a core rule (see
-  // REFERENCE_PROPOSED): violated (I7), blamed on the server, the signer's own signed contradiction (spec 10.2.1, 10.7.1).
-  "ref-declared-mismatch":  [RU,            "mismatch",        ["receipt reference matches its declared form (closed_jwt)"], []],
+  // reading: a failed AP2 receipt check, and, with the core rule of spec 5.14.3 (v0.3.61, call_refs), violated (I7), blamed
+  // on the server, the signer's own signed contradiction (spec 10.2.1, 10.7.1). Until v0.3.61 unresolved (I7), receipt.
+  "ref-declared-mismatch":  ["violated I7 server", "mismatch", ["receipt reference matches its declared form (closed_jwt)"], []],
   // The receipt names this closed mandate's transaction_id and its reference binds it too: a control.
   "ref-anchored-and-bound": ["preserved -", "legacy_untagged", [], []],
   // The receipt names this closed mandate's transaction_id, but its reference binds no closed mandate in the evidence.
@@ -777,11 +777,10 @@ const REFERENCE_EXPECTED = {
   // payment executed is not established. Spec 5.14 rule 2 ("not evidence for that invocation") and p4-06: unresolved.
   "ref-anchored-other-mandate": [RU,        "anchored_elsewhere", [], []],
   // The reference binds this closed mandate, but the transaction_id the receipt names is another: the processor's signed
-  // record contradicts itself, as in ref-declared-mismatch. Today unresolved; proposed violated (I7), server.
-  "ref-anchored-id-mismatch": [RU,          "id_mismatch",     ["receipt transaction_id is the closed mandate's (txn-9)"], []],
+  // record contradicts itself, as in ref-declared-mismatch: violated (I7), server, since v0.3.61 (spec 5.14.3).
+  "ref-anchored-id-mismatch": ["violated I7 server", "id_mismatch", ["receipt transaction_id is the closed mandate's (txn-9)"], []],
 };
-// What the two signed-contradiction rows would read with the core rule proposed in interop/ap2/README.md ("A receipt
-// that contradicts itself"). Not asserted: core doesn't have the rule. Every other row reads as above in both.
+// The two signed-contradiction rows, which the core rule of spec 5.14.3 (v0.3.61, call_refs) reads violated (I7), server.
 const REFERENCE_PROPOSED = { "ref-declared-mismatch": "violated I7 server", "ref-anchored-id-mismatch": "violated I7 server" };
 
 describe("profile: AP2, the receipt reference form (AP2 #405)", () => {

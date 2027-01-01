@@ -1,0 +1,3 @@
+# A receipt that contradicts itself: expected results first
+
+The core rule `interop/ap2/README.md` proposed for AP2 #405 (VoiceScapee and taheri-h). A processor's receipt whose digest binds this payment, but whose other signed members name it differently (a reference form that doesn't match its value, or another checkout's `transaction_id`), is the processor's own signed record contradicting itself. The AP2 profile can only read it `unresolved` today. `expected.json` fixes the expected result of six core cases and of the AP2 rows before any spec text or verifier changes, and says what must not move.
