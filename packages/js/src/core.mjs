@@ -3434,9 +3434,9 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
       const inherited = [];
       for (const j of Array.isArray(inv.derived_from) ? inv.derived_from : []) for (const r of itaint.get(j) || []) if (!inherited.includes(r)) inherited.push(r);
       if (inherited.length && !refused && !principalConfirms(inv, inherited)) {
-        check(!!inv.principal_confirmed, "unresolved", "I4", `derived from untrusted content (${inherited.join(", ")}); only the host says the principal confirmed it`,
+        check(!!inv.principal_confirmed, "unresolved", "I4", `derived from untrusted content (${inherited.map(showId).join(", ")}); only the host says the principal confirmed it`,
           { need: "principal_confirmation", ref: id });
-        check(true, mine.length ? "violated" : "unresolved", "I4", `derived from untrusted content (${inherited.join(", ")})`, { blame: "agent", need: "principal_confirmation", ref: id });
+        check(true, mine.length ? "violated" : "unresolved", "I4", `derived from untrusted content (${inherited.map(showId).join(", ")})`, { blame: "agent", need: "principal_confirmation", ref: id });
       }
       // spec 5.9.4 (v0.3.28), ingress reconciliation
       const sess = isObj(inv.correlation) ? inv.correlation.session_ref : undefined;

@@ -5013,9 +5013,9 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
             inherited += [r for r in ctx["itaint"].get(j, []) if r not in inherited]
         if inherited and not refused and not principal_confirms(inv, objs, vsig, inherited, ctx):
             _check(bool(inv.get("principal_confirmed")), "unresolved", "I4",
-                   f"derived from untrusted content ({', '.join(inherited)}); only the host says the principal confirmed it",
+                   f"derived from untrusted content ({', '.join(map(show_id, inherited))}); only the host says the principal confirmed it",
                    need="principal_confirmation", ref=rid)
-            _check(True, "violated" if mine else "unresolved", "I4", f"derived from untrusted content ({', '.join(inherited)})",
+            _check(True, "violated" if mine else "unresolved", "I4", f"derived from untrusted content ({', '.join(map(show_id, inherited))})",
                    blame="agent", need="principal_confirmation", ref=rid)
         # spec 5.9.4 (v0.3.28), ingress reconciliation: untrusted content an observer independent of the host delivered
         # into this call's session before it, which the call names neither in its lineage nor through a finding
