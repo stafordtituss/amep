@@ -481,6 +481,7 @@ transition = {                                 ; [observer] spec 5.12.16 (v0.3.6
   group: ref
   t: amep-time
   states: [1*1024 [* ref]]                     ; in the order the signer saw them, each the members put back
+  ? source: source-ref                         ; counts only off the actor's side (spec 12.5.1)
   ? proof: proof
   * extension-key => any
 }
