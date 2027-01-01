@@ -1722,5 +1722,25 @@
     }
    ]
   }
+ },
+ "company-status-skew-2": {
+  "kid": "company-status-skew-2",
+  "alg": "Ed25519",
+  "x": "ea62884c806f7a9af924772dbab99b89efd50d3c19a975784906b62aba2310f6",
+  "roles": [
+   "issuer"
+  ],
+  "operator": "op:company.example",
+  "clock_skew": 2
+ },
+ "bank-observer-skew-2": {
+  "kid": "bank-observer-skew-2",
+  "alg": "Ed25519",
+  "x": "37b4b3f3fa355d3606033936b9bf375d8209a5442a0bfcd4787b71b1aa2240c3",
+  "roles": [
+   "observer"
+  ],
+  "operator": "op:bank.example",
+  "clock_skew": 2
  }
 }

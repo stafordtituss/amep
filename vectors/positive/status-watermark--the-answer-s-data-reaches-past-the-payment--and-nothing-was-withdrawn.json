@@ -2,7 +2,15 @@
  "name": "status watermark: the answer's data reaches past the payment, and nothing was withdrawn",
  "expect": {
   "outcome": "preserved",
-  "invariant": "-"
+  "invariant": "-",
+  "status_basis": {
+   "coverage": "covered",
+   "ref": "m-1",
+   "status": "f63c738f6740e118deb2859196047e2788d1312ea7f056e827ad042f3e11296b",
+   "as_of": 4080,
+   "action_t": 4020,
+   "data_through": 4080
+  }
  },
  "packet": {
   "amep_version": "0.3",

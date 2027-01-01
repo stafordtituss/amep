@@ -207,7 +207,9 @@ def facts_ok(r, expect) -> bool:
     # v0.3.32 (spec 5.14.1): blame, blame_ref and gaps too, where a vector pins them
     # spec 15.2: `need` on its own passes when one of the verdict's gaps has that need (ref and bounds not compared)
     # v0.3.58 (spec 5.12.15): reliance too; v0.3.60 (spec 10.5.2): attempted and also
-    return all(getattr(r, m) == expect[m] for m in ("basis", "with_notice", "blame", "blame_ref", "gaps", "reliance", "attempted", "also") if m in expect) and \
+    # v0.3.65 (spec 5.12 rule 3): status_basis too
+    return all(getattr(r, m, None) == expect[m] for m in ("basis", "with_notice", "blame", "blame_ref", "gaps", "reliance", "attempted", "also", "status_basis")
+               if m in expect) and \
         ("need" not in expect or any(g.get("need") == expect["need"] for g in (r.gaps or [])))
 
 
@@ -5193,31 +5195,72 @@ def status_freshness(I, H, O, keys, add):
     # From Iman Schrock's case on the AuthZEN list (openid/authzen#746), confirmed by Nicholas Irving's DarkEdges demo: the
     # CFO withdraws the agent's authority at 10:05, the bank releases the payment at 10:07, and the company's status answer,
     # given at 10:08, was built on its data only up to 09:59, so it shows no withdrawal. Until v0.3.65 that read preserved.
+    # Tejaswi Naidu (AuthZEN list): an answer that says nothing about its data must not do better than one that admits an old
+    # cutoff. Under a grant that doesn't require a watermark both are read on as_of, and the result's status_basis says what the
+    # answer showed; under one that does, neither counts unless its data reached the action. Muntaser Syed (relayed by Iman
+    # Schrock, with Muntaser's permission): keep the clock margins with the result, so data_behind (newer records needed) is
+    # apart from data_within_clocks (a tighter clock bound, or newer records).
     T0959, T1003, T1005, T1007, T1008 = 3540, 3780, 3900, 4020, 4080
     WM = {"status_ref": REF, "status_watermark": "required"}
-    behind = lambda dt, as_of: gap(cause="data_behind", data_through=dt, as_of=as_of)   # noqa: E731
-    add("status watermark: the answer is dated after the payment, but its data stops before the withdrawal", ("unresolved", "I7"),
-        lambda p, *a: packet(p, effects=("release",), release_t=T1007, statuses=[st(T1008, data_through=T0959)]),
-        facts={"gaps": behind(T0959, T1008)})
-    add("status watermark: the answer's data reaches the call but not the payment", ("unresolved", "I7"),
-        lambda p, *a: packet(p, effects=("release",), release_t=T1007, statuses=[st(T1008, data_through=T1003)]),
-        facts={"gaps": behind(T1003, T1008)})
+    behind = lambda dt, as_of, at: gap(cause="data_behind", data_through=dt, as_of=as_of, action_t=at)   # noqa: E731
+
+    def sbasis(coverage, status, at, **kw):
+        return {"status_basis": {"coverage": coverage, "ref": "m-1", "status": digest(status), "as_of": status["as_of"], "action_t": at,
+                                 **({"data_through": status["data_through"]} if "data_through" in status else {}), **kw}}
+    s_silent, s_0959, s_1008 = st(T1008), st(T1008, data_through=T0959), st(T1008, data_through=T1008)
+    add("status watermark: the grant doesn't require a watermark, and the answer says nothing about its data", ("preserved", "-"),
+        lambda p, *a: packet(p, effects=("release",), release_t=T1007, statuses=[s_silent]),
+        facts=sbasis("cutoff_unknown", s_silent, T1007))
+    add("status watermark: the grant doesn't require a watermark, and the answer admits its data stops before the withdrawal", ("preserved", "-"),
+        lambda p, *a: packet(p, effects=("release",), release_t=T1007, statuses=[s_0959]),
+        facts=sbasis("data_behind", s_0959, T1007))
+    add("status watermark: the grant requires a watermark, and the answer's data stops before the withdrawal", ("unresolved", "I7"),
+        lambda p, *a: packet(p, rev=WM, effects=("release",), release_t=T1007, statuses=[s_0959]),
+        facts={"gaps": behind(T0959, T1008, T1000)})
+    add("status watermark: the grant requires a watermark, and the answer's data reaches the call but not the payment", ("unresolved", "I7"),
+        lambda p, *a: packet(p, rev=WM, effects=("release",), release_t=T1007, statuses=[st(T1008, data_through=T1003)]),
+        facts={"gaps": behind(T1003, T1008, T1007)})
+    add("status watermark: the grant requires a watermark, and of two answers one says nothing and one admits a cutoff before the payment", ("unresolved", "I7"),
+        lambda p, *a: packet(p, rev=WM, effects=("release",), release_t=T1007, statuses=[s_silent, st(T1008 + 60, data_through=T1003)]),
+        facts={"gaps": behind(T1003, T1008 + 60, T1007)})
     add("status watermark: the answer's data reaches past the payment, and nothing was withdrawn", ("preserved", "-"),
-        lambda p, *a: packet(p, effects=("release",), release_t=T1007, statuses=[st(T1008, data_through=T1008)]))
+        lambda p, *a: packet(p, effects=("release",), release_t=T1007, statuses=[s_1008]),
+        facts=sbasis("covered", s_1008, T1007))
     add("status watermark: the answer's data reaches past the payment, and shows the withdrawal", ("violated", "I6"),
         lambda p, *a: packet(p, effects=("release",), release_t=T1007, statuses=[st(T1008, data_through=T1008, revoked_at=T1005)]))
     add("status watermark: the grant requires a watermark, and the answer gives none", ("unresolved", "I7"),
-        lambda p, *a: packet(p, rev=WM, effects=("release",), release_t=T1007, statuses=[st(T1008)]),
+        lambda p, *a: packet(p, rev=WM, effects=("release",), release_t=T1007, statuses=[s_silent]),
         facts={"gaps": gap(cause="watermark_missing")})
     add("status watermark: the grant requires a watermark, and the answer's data reaches past the payment", ("preserved", "-"),
-        lambda p, *a: packet(p, rev=WM, effects=("release",), release_t=T1007, statuses=[st(T1008, data_through=T1008)]))
+        lambda p, *a: packet(p, rev=WM, effects=("release",), release_t=T1007, statuses=[s_1008]),
+        facts=sbasis("covered", s_1008, T1007))
     add("status watermark: an answer whose data reaches past the time it was given", ("unresolved", "I7"),
         lambda p, *a: packet(p, effects=("release",), release_t=T1007, statuses=[st(T1008, id="s-late", data_through=T1008 + 60)]),
         facts={"gaps": [{"need": "well_formed_evidence", "ref": "s-late"}]})
     add("status watermark: a requirement that is not \"required\"", ("unresolved", "I7"),
-        lambda p, *a: packet(p, rev={"status_ref": REF, "status_watermark": True}, effects=("release",), release_t=T1007, statuses=[st(T1008)]),
+        lambda p, *a: packet(p, rev={"status_ref": REF, "status_watermark": True}, effects=("release",), release_t=T1007, statuses=[s_silent]),
         facts={"gaps": [{"need": "well_formed_evidence", "ref": "m-1"}]})
-
+    # Iman Schrock's example: the payment's time reads 100 on the bank's clock, and each of the two clocks may be off by 2 s
+    # (both keys declare clock_skew 2, so the bound is 4). Records through 95 are behind it whatever the clocks; records
+    # through 100 may or may not cover it; records through 105 do. Here t = 100 is the release, T1007.
+    CS, BK2 = Signer("company-status-skew-2", ["issuer"]), Signer("bank-observer-skew-2", ["observer"])
+    keys[CS.kid] = {**CS.public(), "operator": "op:company.example", "clock_skew": 2}
+    keys[BK2.kid] = {**BK2.public(), "operator": "op:bank.example", "clock_skew": 2}
+    two = {"bound": 4, "basis": "declared", "bounds": [{"key": CS.kid, "operator": "op:company.example", "bound": 2, "basis": "declared"},
+                                                      {"key": BK2.kid, "operator": "op:bank.example", "bound": 2, "basis": "declared"}]}
+    s95, s100, s105 = (st(T1008, by=CS, data_through=T1007 + d) for d in (-5, 0, 5))
+    add("status watermark: each clock within 2 s, and the records stop 5 s before the payment", ("unresolved", "I7"),
+        lambda p, *a: packet(p, grantor=CS, rev=WM, effects=("release",), release_t=T1007, statuses=[s95], bank=BK2),
+        facts={"gaps": gap(cause="data_behind", data_through=T1007 - 5, as_of=T1008, action_t=T1007, **two, apparent_order="before", margin=5)})
+    add("status watermark: each clock within 2 s, and the records reach the payment's own time", ("unresolved", "I7"),
+        lambda p, *a: packet(p, grantor=CS, rev=WM, effects=("release",), release_t=T1007, statuses=[s100], bank=BK2),
+        facts={"gaps": gap(cause="data_within_clocks", data_through=T1007, as_of=T1008, action_t=T1007, **two, apparent_order="at", margin=0)})
+    add("status watermark: each clock within 2 s, and the records reach 5 s past the payment", ("preserved", "-"),
+        lambda p, *a: packet(p, grantor=CS, rev=WM, effects=("release",), release_t=T1007, statuses=[s105], bank=BK2),
+        facts=sbasis("covered", s105, T1007, **two, apparent_order="after", margin=5))
+    add("status watermark: each clock within 2 s, the records reach the payment's own time, and the grant doesn't require a watermark", ("preserved", "-"),
+        lambda p, *a: packet(p, grantor=CS, effects=("release",), release_t=T1007, statuses=[s100], bank=BK2),
+        facts=sbasis("data_within_clocks", s100, T1007, **two, apparent_order="at", margin=0))
 
 def check_dir(d: str) -> int:
     keys = json.load(open(os.path.join(d, "keys.json"), encoding="utf-8"))

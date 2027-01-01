@@ -1,0 +1,173 @@
+{
+ "name": "status watermark: the grant doesn't require a watermark, and the answer admits its data stops before the withdrawal",
+ "expect": {
+  "outcome": "preserved",
+  "invariant": "-",
+  "status_basis": {
+   "coverage": "data_behind",
+   "ref": "m-1",
+   "status": "05eeda70cb05a30d3f8c6d17f1875e353b042a37c65a1ea92a0654345d2306e6",
+   "as_of": 4080,
+   "action_t": 4020,
+   "data_through": 3540
+  }
+ },
+ "packet": {
+  "amep_version": "0.3",
+  "mandates": [
+   {
+    "id": "m-1",
+    "kind": "mandate",
+    "principal": "org:supplier",
+    "claims": {
+     "actions": [
+      "invoice.*",
+      "payment.*"
+     ],
+     "resources": [
+      "buyer:acme/*",
+      "payee:*"
+     ],
+     "data": [],
+     "ceiling": "financial",
+     "exp": 200000,
+     "depth": 2,
+     "limits": [
+      {
+       "unit": "iso4217:EUR",
+       "per_effect": "50000.00"
+      }
+     ]
+    },
+    "revocation": {
+     "status_ref": "https://supplier.example/status/m-1"
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "d7ee3b520fc6ca3e22873ac0bcf59b922c368ddd2081e8a2a91bdcc90d8af582b1a3233d9dd101cd3fda71b89c7a5f7fadc512e36b3e8b69a0f19fd28501bf0e"
+    }
+   }
+  ],
+  "delegations": [
+   {
+    "id": "d-1",
+    "kind": "delegation",
+    "parent": "m-1",
+    "claims": {
+     "actions": [
+      "invoice.*",
+      "payment.*"
+     ],
+     "resources": [
+      "buyer:acme/*",
+      "payee:*"
+     ],
+     "data": [],
+     "ceiling": "financial",
+     "exp": 200000,
+     "depth": 1,
+     "limits": [
+      {
+       "unit": "iso4217:EUR",
+       "per_effect": "50000.00"
+      }
+     ]
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "34921ca2489225787892616024cc3e94f9647a6e2eff8b6ab9a434b5b1aeb31fa2aa372c3f801a20081be99c1bfe2dc31917aa2e247f690cecdcd093203e6e05"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "ap_gateway",
+    "version": "r1",
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "92d19dad18b8bfea9aeb2171b8fe894d156f5f2cb623ee33cd70b157c4d7c8c6b7668e77819503c27b352354b4aab97b9e80eb33a736741a6f519d0a5efc0100"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "d-1",
+    "interpretation_ref": "a-1",
+    "t": 3600,
+    "actor": "agent:invoicing-1",
+    "operation": "invoice:INV-7",
+    "declared": {
+     "action": "invoice.present",
+     "resource": "payee:acc-1",
+     "effect": "financial",
+     "scope": {
+      "actions": [
+       "invoice.accept",
+       "payment.release"
+      ],
+      "resources": [
+       "payee:*"
+      ]
+     }
+    },
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "024d9fed2a1b2fd6d9d869d9f32b8ebef7f70bc078ffa73210ac1971a62a174bb08cf8fbe8992841138224ac9a8b76f3bc3b9e0220d464b4e0b711696e72ca02"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-release",
+    "kind": "effect",
+    "invocation": "i-1",
+    "observed_by": "bank:buyer",
+    "assurance": "L2",
+    "executed": {
+     "action": "payment.release",
+     "resource": "payee:acc-1",
+     "effect": "financial",
+     "released": [],
+     "value": {
+      "amount": "1200.00",
+      "unit": "iso4217:EUR"
+     },
+     "t": 4020
+    },
+    "proof": {
+     "kid": "observer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "f325f3170b58ec8aeea755c18b3aeff760c1191a49b62e9332f7b23d016c5244a58605381d0cca6bf784ae6b9a8fdd65fc839e7e856bcada8ae7223913414804"
+    }
+   }
+  ],
+  "statuses": [
+   {
+    "kind": "status",
+    "target": "m-1",
+    "as_of": 4080,
+    "data_through": 3540,
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "3b7a44416f48877b685429bf65510ad801f697eaf92a435adf54701f7325d1c6a728bd8cf64545eed0d0a0b592f396011565b0d1314a999c3b15612968e84308"
+    }
+   }
+  ]
+ }
+}

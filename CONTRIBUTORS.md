@@ -21,6 +21,8 @@ To be added, or to change how you're described, open an issue or a pull request.
 - **Anna Hix**: proposed the benign-variation set that gave the AgentDojo experiment its first false-positive measurement (CSA AARM working group Slack, November 2026; [#55](https://github.com/stafordtituss/amep/pull/55), `experiments/agentdojo/benign_variants.py`).
 - **yuzhou** (ZYZ666-RGB): what Teleport's MCP audit events establish, with code references ([gravitational/teleport#70011](https://github.com/gravitational/teleport/discussions/70011)).
 - **Iman Schrock** (EMILIA Protocol) and **Nicholas Irving** (DarkEdges): a status answer given after a payment but built on data from before the withdrawal it missed read `preserved`; statuses can now say how far their data reached, `data_through` (spec 5.12 rule 3, v0.3.65; openid/authzen#746).
+- **Tejaswi Naidu**: in the first draft of `data_through`, an answer that said nothing about its data did better than one that admitted an old cutoff (AuthZEN list); under one grant an honest answer is now never worse off, and `status_basis` says what the answer showed (spec 5.12 rule 3, v0.3.65).
+- **Muntaser Syed**: keep the clock margins with the result, so a reader can tell records that are behind from records within the clocks' bound (`data_within_clocks`, spec 5.12 rule 3, v0.3.65), relayed by Iman Schrock with Muntaser's permission.
 
 ## Collaborations
 

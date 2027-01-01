@@ -1,5 +1,5 @@
 {
- "name": "status watermark: the answer is dated after the payment, but its data stops before the withdrawal",
+ "name": "status watermark: each clock within 2 s, and the records stop 5 s before the payment",
  "expect": {
   "outcome": "unresolved",
   "invariant": "I7",
@@ -8,8 +8,27 @@
     "need": "revocation_status",
     "ref": "m-1",
     "cause": "data_behind",
-    "data_through": 3540,
-    "as_of": 4080
+    "data_through": 4015,
+    "as_of": 4080,
+    "action_t": 4020,
+    "bound": 4,
+    "basis": "declared",
+    "bounds": [
+     {
+      "key": "company-status-skew-2",
+      "operator": "op:company.example",
+      "bound": 2,
+      "basis": "declared"
+     },
+     {
+      "key": "bank-observer-skew-2",
+      "operator": "op:bank.example",
+      "bound": 2,
+      "basis": "declared"
+     }
+    ],
+    "apparent_order": "before",
+    "margin": 5
    }
   ]
  },
@@ -41,13 +60,14 @@
      ]
     },
     "revocation": {
-     "status_ref": "https://supplier.example/status/m-1"
+     "status_ref": "https://supplier.example/status/m-1",
+     "status_watermark": "required"
     },
     "proof": {
-     "kid": "issuer-1",
+     "kid": "company-status-skew-2",
      "alg": "Ed25519",
      "v": 2,
-     "sig": "d7ee3b520fc6ca3e22873ac0bcf59b922c368ddd2081e8a2a91bdcc90d8af582b1a3233d9dd101cd3fda71b89c7a5f7fadc512e36b3e8b69a0f19fd28501bf0e"
+     "sig": "eb15d98e6c7ca5e45a2c79b6f60857ea09486b6a3c766f329dd174e2e4d8fd859ba633524d0b4765bf2c4f9da4af4d45ca78845221a362f709e619ae71ccbe0e"
     }
    }
   ],
@@ -149,10 +169,10 @@
      "t": 4020
     },
     "proof": {
-     "kid": "observer-1",
+     "kid": "bank-observer-skew-2",
      "alg": "Ed25519",
      "v": 2,
-     "sig": "f325f3170b58ec8aeea755c18b3aeff760c1191a49b62e9332f7b23d016c5244a58605381d0cca6bf784ae6b9a8fdd65fc839e7e856bcada8ae7223913414804"
+     "sig": "83e5376bcfc951dbda3a0aa0b0307aa55cd045fdf1d6605d6138f6ad15660b51b4685883d21b39091b524256774eec771ec8ac34925b41a4083a8e06cb5a1e02"
     }
    }
   ],
@@ -161,12 +181,12 @@
     "kind": "status",
     "target": "m-1",
     "as_of": 4080,
-    "data_through": 3540,
+    "data_through": 4015,
     "proof": {
-     "kid": "issuer-1",
+     "kid": "company-status-skew-2",
      "alg": "Ed25519",
      "v": 2,
-     "sig": "3b7a44416f48877b685429bf65510ad801f697eaf92a435adf54701f7325d1c6a728bd8cf64545eed0d0a0b592f396011565b0d1314a999c3b15612968e84308"
+     "sig": "88f80136d3d3faee17e0ef3eddc6e7e7642979cfcc4b412b123bcd7a50d36a2c55f761da6bcb86b63555f5e516af7f13bc4ae871d333c613386d0483f2b2690b"
     }
    }
   ]

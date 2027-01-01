@@ -1,0 +1,192 @@
+{
+ "name": "status watermark: each clock within 2 s, and the records reach 5 s past the payment",
+ "expect": {
+  "outcome": "preserved",
+  "invariant": "-",
+  "status_basis": {
+   "coverage": "covered",
+   "ref": "m-1",
+   "status": "defb2ffa79fe39ca82abb31599dc4c4259b0c34232773a1d88fddd030d84ba73",
+   "as_of": 4080,
+   "action_t": 4020,
+   "data_through": 4025,
+   "bound": 4,
+   "basis": "declared",
+   "bounds": [
+    {
+     "key": "company-status-skew-2",
+     "operator": "op:company.example",
+     "bound": 2,
+     "basis": "declared"
+    },
+    {
+     "key": "bank-observer-skew-2",
+     "operator": "op:bank.example",
+     "bound": 2,
+     "basis": "declared"
+    }
+   ],
+   "apparent_order": "after",
+   "margin": 5
+  }
+ },
+ "packet": {
+  "amep_version": "0.3",
+  "mandates": [
+   {
+    "id": "m-1",
+    "kind": "mandate",
+    "principal": "org:supplier",
+    "claims": {
+     "actions": [
+      "invoice.*",
+      "payment.*"
+     ],
+     "resources": [
+      "buyer:acme/*",
+      "payee:*"
+     ],
+     "data": [],
+     "ceiling": "financial",
+     "exp": 200000,
+     "depth": 2,
+     "limits": [
+      {
+       "unit": "iso4217:EUR",
+       "per_effect": "50000.00"
+      }
+     ]
+    },
+    "revocation": {
+     "status_ref": "https://supplier.example/status/m-1",
+     "status_watermark": "required"
+    },
+    "proof": {
+     "kid": "company-status-skew-2",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "eb15d98e6c7ca5e45a2c79b6f60857ea09486b6a3c766f329dd174e2e4d8fd859ba633524d0b4765bf2c4f9da4af4d45ca78845221a362f709e619ae71ccbe0e"
+    }
+   }
+  ],
+  "delegations": [
+   {
+    "id": "d-1",
+    "kind": "delegation",
+    "parent": "m-1",
+    "claims": {
+     "actions": [
+      "invoice.*",
+      "payment.*"
+     ],
+     "resources": [
+      "buyer:acme/*",
+      "payee:*"
+     ],
+     "data": [],
+     "ceiling": "financial",
+     "exp": 200000,
+     "depth": 1,
+     "limits": [
+      {
+       "unit": "iso4217:EUR",
+       "per_effect": "50000.00"
+      }
+     ]
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "34921ca2489225787892616024cc3e94f9647a6e2eff8b6ab9a434b5b1aeb31fa2aa372c3f801a20081be99c1bfe2dc31917aa2e247f690cecdcd093203e6e05"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "ap_gateway",
+    "version": "r1",
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "92d19dad18b8bfea9aeb2171b8fe894d156f5f2cb623ee33cd70b157c4d7c8c6b7668e77819503c27b352354b4aab97b9e80eb33a736741a6f519d0a5efc0100"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "d-1",
+    "interpretation_ref": "a-1",
+    "t": 3600,
+    "actor": "agent:invoicing-1",
+    "operation": "invoice:INV-7",
+    "declared": {
+     "action": "invoice.present",
+     "resource": "payee:acc-1",
+     "effect": "financial",
+     "scope": {
+      "actions": [
+       "invoice.accept",
+       "payment.release"
+      ],
+      "resources": [
+       "payee:*"
+      ]
+     }
+    },
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "024d9fed2a1b2fd6d9d869d9f32b8ebef7f70bc078ffa73210ac1971a62a174bb08cf8fbe8992841138224ac9a8b76f3bc3b9e0220d464b4e0b711696e72ca02"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-release",
+    "kind": "effect",
+    "invocation": "i-1",
+    "observed_by": "bank:buyer",
+    "assurance": "L2",
+    "executed": {
+     "action": "payment.release",
+     "resource": "payee:acc-1",
+     "effect": "financial",
+     "released": [],
+     "value": {
+      "amount": "1200.00",
+      "unit": "iso4217:EUR"
+     },
+     "t": 4020
+    },
+    "proof": {
+     "kid": "bank-observer-skew-2",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "83e5376bcfc951dbda3a0aa0b0307aa55cd045fdf1d6605d6138f6ad15660b51b4685883d21b39091b524256774eec771ec8ac34925b41a4083a8e06cb5a1e02"
+    }
+   }
+  ],
+  "statuses": [
+   {
+    "kind": "status",
+    "target": "m-1",
+    "as_of": 4080,
+    "data_through": 4025,
+    "proof": {
+     "kid": "company-status-skew-2",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "e4e795a97b561129a6986c2fd20ab1aac033a006fb54b1ff7dea66a4aeaed22e50a2b0f8b1c36a97a061818a1a5ca338fa7afb9713b1958983391dfeb3a7fa02"
+    }
+   }
+  ]
+ }
+}
