@@ -754,7 +754,11 @@ function render(rows, amountRows, completenessRows) {
       const named = [...new Set(c.reasons.map(x => x.need))].join(", ") || "-";
       lines.push(`| \`${r.id}\`: ${r.title} | ${r.amep.results.length} | ${r.amep.results.map(x => `${x.id}: ${fmt(x)}`).join("<br>")} | ${c.completeness_basis} | ${c.independent_sources ?? "-"} | ${named} | ${u ? `${u.unit}${u.readings_agree !== undefined ? `, readings_agree: ${u.readings_agree}` : ""}` : "-"} | ${fmt(r.strict.verdict)} |`);
     }
-    lines.push("");
+    lines.push("", "Documented differences from agent-payment-chain 0.27.0, as Roberto Locatelli read #297 at b124f550 (without running it; AMEP didn't run his tool either). Nothing to change in either:",
+      "- Where the budget's unit decides, AMEP leaves an asset budget unresolved (`budget_unit`) and reads a currency's budget in major units. agent-payment-chain reads only ISO 4217 budgets, and stops at `budget_unit_ambiguous`.",
+      "- agent-payment-chain accepts two nodes asked by one reader. Where that reader signed both lists, AMEP counts one operator: basis `statement` (`sa-one-reader-two-nodes`, `cs-one-signer-two-nodes`).",
+      "- A list that ends before the mandate does is `statement_window` in AMEP. agent-payment-chain can answer `mandate_respected` with `final: false`.",
+      "", "Same in both: a payment left out reads `payments_not_shown`, naming the transaction; and a source asked that gives no statement is never a respected mandate (`silent_source` here, `a_node_asked_gives_no_statement` there).", "");
   }
   return lines.join("\n");
 }

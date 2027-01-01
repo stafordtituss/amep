@@ -864,8 +864,9 @@ const COMPLETENESS_EXPECTED = {
   // Movement identity (AP2 #424, 30 December). holistis (Abdellah Ouadoudi): one transaction can hold two equal
   // transfers, so a movement is (tx, index), the index being the transfer's log index; suirindo (Tomohiro Iida): two
   // entries of one amount can be A+A, A+B or B+B. Payments of 0.07 here, so both budget readings agree.
-  // A+B: two real payments settled in one transaction, each with its own index, both shown. Established: this is the
-  // row agent-payment-chain 0.26.1 reads as a_payment_is_given_twice.
+  // A+B: two real payments settled in one transaction, each with its own index, both shown. Established. Where one call
+  // makes both transfers, spend in agent-payment-chain 0.26.1 and 0.27.0 answers payment_inside_another_call (Roberto
+  // Locatelli's correction on AP2 #424).
   "ix-a-and-b-one-tx":     [[P_, P_], "statements", [], [P_, P_]],
   // Only A shown, and its transaction moved twice the amount: the second transfer is named as not shown
   "ix-a-shown-tx-moved-twice": [[CU("payments_not_shown")], "statements", ["payments_not_shown"], [CU("payments_not_shown")]],
