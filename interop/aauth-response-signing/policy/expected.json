@@ -1,0 +1,34 @@
+{
+ "10a-redaction-policy-field-authorized": {
+  "policy": {
+   "decision": "permit"
+  },
+  "opa": {
+   "decision": "Permit",
+   "reasons": [
+    "r1"
+   ]
+  },
+  "cedar": {
+   "decision": "Allow",
+   "determining": [
+    "r1"
+   ]
+  }
+ },
+ "10b-redaction-policy-other-field-only": {
+  "policy": {
+   "decision": "refuse",
+   "reason": "redaction_not_authorized",
+   "refusal": "not_applicable"
+  },
+  "opa": {
+   "decision": "NotApplicable",
+   "reasons": []
+  },
+  "cedar": {
+   "decision": "Deny",
+   "determining": []
+  }
+ }
+}

@@ -1,0 +1,13 @@
+{
+ "fixture": "10a-redaction-policy-field-authorized",
+ "note": "Derived from the fixture: the subject is the keyid of the signer that declared the redaction (label gw, keyid gw-1), the action is its declared class (mod=redact), and the field is the fixture's redaction entry. Identical in 10a and 10b: only the policy differs.",
+ "input": {
+  "subject": {
+   "id": "gw-1"
+  },
+  "action": "redact",
+  "resource": {
+   "field": "/card"
+  }
+ }
+}
