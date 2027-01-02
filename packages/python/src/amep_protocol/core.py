@@ -2650,10 +2650,12 @@ def _evaluate(packet: dict, keys: dict, extra_protected=(), state: dict | None =
                         break
             if shown is not None:
                 xs, by, y = shown
-                # who first departs: the receiver, where one call asked for the whole group; else the agent, which split it across calls
-                first = sorted((m for m in xs if m in rec), key=key_)
+                # who first departs: the receiver, where one call asked for the whole group; else the agent, which split it across calls.
+                # Only where the packet shows it: every member of the state has its receipt, and the first one's call is there. A record
+                # left out weakens who is answerable, never moves it, so otherwise the result carries no blame (Muntaser Syed's control).
+                first = sorted(xs, key=key_) if all(m in rec for m in xs) else []
                 i0 = inv_of.get(rec[first[0]].get("invocation")) if first else None
-                blame = "agent" if i0 is not None and not full <= set(reverses_members(i0.get("reverses")) or []) else "server"
+                blame = None if i0 is None else "agent" if not full <= set(reverses_members(i0.get("reverses")) or []) else "server"
                 return Result(gid, "violated", "I6", f"{name}: {' and '.join(by)} {'show' if len(by) > 1 else 'shows'} the group in a state the plan disallows, {', '.join(xs)} put back "
                               f"and {y} not", blame=blame, joint={**base, "state": xs, "shown_by": by})
             if missing:

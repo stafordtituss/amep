@@ -2423,10 +2423,12 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
       }
       if (shown !== null) {
         const [xs, by, y] = shown;
-        // who first departs: the receiver, where one call asked for the whole group; else the agent, which split it across calls
-        const first = byKey(xs.filter(m => rec.has(m)));
+        // who first departs: the receiver, where one call asked for the whole group; else the agent, which split it across calls.
+        // Only where the packet shows it: every member of the state has its receipt, and the first one's call is there. A record
+        // left out weakens who is answerable, never moves it, so otherwise the result carries no blame (Muntaser Syed's control).
+        const first = xs.every(m => rec.has(m)) ? byKey(xs) : [];
         const i0 = first.length ? invOf.get(rec.get(first[0]).invocation) : undefined;
-        const blame = i0 !== undefined && !mem.every(m => (reversesMembers(i0.reverses) ?? []).includes(m)) ? "agent" : "server";
+        const blame = i0 === undefined ? null : !mem.every(m => (reversesMembers(i0.reverses) ?? []).includes(m)) ? "agent" : "server";
         return result(gid, "violated", "I6", `${name}: ${by.join(" and ")} ${by.length > 1 ? "show" : "shows"} the group in a state the plan disallows, ${xs.join(", ")} put back and ${y} not`,
           blame, [], null, null, null, null, null, null, null, null, { ...base, state: xs, shown_by: by });
       }
