@@ -1,0 +1,9 @@
+{
+  "alg": "Ed25519",
+  "public_key_hex": "cfa906f76a06185b9a7cdb5f98a70a14c5234b7d61b74ec6733a9a524d88bf57",
+  "statement_format": "airdata-job/1\n<job_id>\n<segment>\n<first_block>\n<last_block>\n<payload_digest>\n<prev_audit_hash or ->\n<issued, whole unix seconds>\n<anchor>\n",
+  "payload_digest": "SHA-256 over one UTF-8 line per block, in order: '<id> <prev_hash> <audit_hash>\\n'",
+  "verify": "Ed25519 signature over the UTF-8 bytes of statement, with this public key",
+  "anchor": "the hourly Bitcoin checkpoint covering last_block; check it at https://sebbi.pro/x/notary/bundle?block=<last_block>",
+  "meaning": "Two valid statements for the same segment with different payload digests prove the service served two different histories for it. Any witness can show that to anyone."
+}

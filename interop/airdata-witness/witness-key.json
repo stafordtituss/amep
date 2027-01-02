@@ -1,0 +1,7 @@
+{
+  "note": "Public key of the AMEP independent AIRDATA witness node n-848adca62e. It signs the node's AMEP witnessing records (kind: witnessing, proof v2). Published to AIRDATA as witness_key on 2026-12-22T18:14:51Z under rule 32, where the service seals it into its chain and lists it at https://sebbi.pro/x/airdata/witnesses.",
+  "node_id": "n-848adca62e",
+  "keys": [
+    {"kid": "airdata-witness", "alg": "Ed25519", "x": "92a72c16d8a7a98e0edef03babd537d6b436898f0a181bee8d66caeafddd70dc", "roles": ["witness"], "nbf": "2026-12-20T19:16:00Z"}
+  ]
+}

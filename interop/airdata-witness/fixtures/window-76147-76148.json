@@ -1,0 +1,26 @@
+{
+ "segment": "window-76147-76148",
+ "first_block": 76147,
+ "last_block": 76148,
+ "blocks": [
+  [
+   76147,
+   "f4c76c4b244cd0382337aaaf22bd0cf4d99b729b14605ff9dfba33676435472f",
+   "737a4df9f1acd62985002b5db6bdd52ed349b527edaf13793a61f986f929e65c"
+  ],
+  [
+   76148,
+   "737a4df9f1acd62985002b5db6bdd52ed349b527edaf13793a61f986f929e65c",
+   "183cceef98a64e010cac99d97f5829874ffeae0cf9e080caba5458fdcda4358b"
+  ]
+ ],
+ "source": {
+  "file": "sebbi-trusted-entry/1 anchored receipt for entry 0e84311ff8cb7a768322fc09970272a10de15e53735ca77840682218cb163665",
+  "issued": "2026-12-20T17:39:32Z",
+  "taken_from": [
+   "floor.blocks[0] (block 76147)",
+   "chain_block (block 76148)"
+  ],
+  "note": "ids and hashes only; not a real 256-block AIRDATA segment"
+ }
+}
