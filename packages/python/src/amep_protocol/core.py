@@ -3039,6 +3039,21 @@ def receipt_problem(e: dict):
     return None
 
 
+def value_problem(v) -> str | None:
+    """spec 5.9.2 (v0.3): a receipt's value is an object {amount, unit} with an amount and a unit of the form 5.9.2 gives,
+    and period_spent totals in that unit. Returns the first wrong form, or None. Like receipt_problem, its check names the
+    receipt (ossf/ai-ml-security#61 follow-up: a missing amount raised through the catch-all, naming the call)."""
+    if not isinstance(v, dict):
+        return "value must be an object"
+    try:
+        unit = _unit(v.get("unit"))
+        amount_units(v.get("amount"), unit)
+        period_spent_of(v, unit)
+    except Malformed as e:
+        return str(e)
+    return None
+
+
 # ---------------- spec 5.12.13 (v0.3.53): narrowing a live grant without reissuing it (Appendix E.15) ----------------
 # From Jon Odalen (Weaveframe): a controller cuts a limit by email, the grant isn't reissued, and a call inside the old
 # limit read preserved. A signed attenuation is a partial revocation: for actions after it, ordered as a revocation is, the
@@ -3387,7 +3402,13 @@ def _attenuations_on(inv, chain, by_id, packet, effects, sts, vsig, counts, logg
     def pend(*a, **k):
         if ctx["pending_status"] is None:
             ctx["pending_status"] = Stop(*a, **k)
-    mine = [e for e in effects if isinstance(e, dict) and e.get("invocation") == inv.get("id") and vsig(e) and isinstance(e.get("executed"), dict)]
+    # spec 10.2 (v0.3.40): a receipt malformed at step 11, or whose value is not of the form 5.9.2 gives, is never counted
+    # as an effect. It is not compared against an attenuation's claims here; its own check decides the call (unresolved I7,
+    # ref the receipt). Until this, reading executed.effect through effect_ok raised ValueError on a class outside CEILING
+    # (seed 101 case 3037), and a missing amount raised KeyError, both caught as malformed evidence naming the call.
+    mine = [e for e in effects if isinstance(e, dict) and e.get("invocation") == inv.get("id") and vsig(e)
+            and isinstance(e.get("executed"), dict) and receipt_problem(e) is None
+            and ("value" not in e["executed"] or value_problem(e["executed"]["value"]) is None)]
     call_amounts: dict = {}
     for e in mine:
         v = e["executed"].get("value")
@@ -4572,9 +4593,14 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
             return "agent" if ctx["actor_own"](timed, inv) else "server"
         for r_t, target, why, rec in sorted(revoked_at, key=lambda x: x[:3]):
             # spec 5.12.13 (v0.3.53): an attenuation reaches only an action outside its claims
-            if why == "ancestor attenuated" and not attenuation_excludes(
-                    rec, {**inv["declared"], "t": inv["t"]} if timed is inv else timed["executed"], att_call if timed is inv else None, ctx["v03"]):
-                continue
+            if why == "ancestor attenuated":
+                body_ = {**inv["declared"], "t": inv["t"]} if timed is inv else timed["executed"]
+                # spec 5.9.2: an effect whose value is not of the form 5.9.2 gives is never compared against a limit; the
+                # receipt's own check decides the call (unresolved I7, ref the receipt). Until this it raised KeyError here.
+                if timed is not inv and "value" in body_ and value_problem(body_["value"]) is not None:
+                    continue
+                if not attenuation_excludes(rec, body_, att_call if timed is inv else None, ctx["v03"]):
+                    continue
             w = _revocation_window(by_id[target])
             # spec 5.12.11 (v0.3.33): a grant may say which time a revocation of it takes effect at: its stated time
             # (`issued`, the default), its registration in a log (`registered`), or a quorum of the log's witnesses having
@@ -5376,7 +5402,9 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
         if "value" in x:   # validate wherever present, so a malformed amount is never silently ignored
             v = x["value"]
             _check(not isinstance(v, dict), "unresolved", "I7", "value must be an object", need="value", ref=show_id(e.get("id")))
-            _unit(v.get("unit")); amount_units(v.get("amount"), v["unit"]); period_spent_of(v, v["unit"])
+            bad_value = value_problem(v)
+            _check(bad_value is not None, "unresolved", "I7", f"receipt {show_id(e.get('id'))}: {bad_value}",
+                   need="well_formed_evidence", ref=show_id(e.get("id")))
         # spec 5.8.5 (v0.3.31): the value the call asked for against the value executed. Only a receipt from a party other
         # than the actor (I10) shows that the executing party departed from the request; the actor's own record never
         # convicts another party. A departure is blamed on the agent where the request itself was out of scope, and on

@@ -798,6 +798,21 @@ export function receiptProblem(e) {
     return "executed.accessed must be an array of data classes";
   return null;
 }
+// spec 5.9.2 (v0.3): a receipt's value is an object {amount, unit} with an amount and a unit of the form 5.9.2 gives, and
+// period_spent totals in that unit. Returns the first wrong form, or null. Like receiptProblem, its check names the
+// receipt (ossf/ai-ml-security#61 follow-up: a missing amount raised through the catch-all, naming the call).
+export function valueProblem(v) {
+  if (!isRecord(v)) return "value must be an object";
+  try {
+    const unit = unitOf(v.unit);
+    amountUnits(v.amount, unit);
+    periodSpentOf(v, unit);
+  } catch (e) {
+    if (e instanceof Malformed) return e.message;
+    throw e;
+  }
+  return null;
+}
 // spec 5.3: the claim members whose form the table fixes, in the order a verifier checks them. Each check is about form
 // only. What the values mean (attenuation, satisfaction) is decided later, on members known to be well formed.
 const STRING_LISTS = ["actions", "resources", "deny_actions", "deny_resources", "data", "audiences"];
@@ -2863,7 +2878,12 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
     const attsCount = [], attCall = new Map();
     if (v03) {
       const pend = (...a) => { if (pendingStatus === null) pendingStatus = new Stop(...a); };
-      const mine = effects.filter(e => isObj(e) && e.invocation === inv.id && verify(e) && isObj(e.executed));
+      // spec 10.2 (v0.3.40): a receipt malformed at step 11, or whose value is not of the form 5.9.2 gives, is never counted
+      // as an effect. It is not compared against an attenuation's claims here; its own check decides the call (unresolved
+      // I7, ref the receipt). Until this, a missing amount raised a Malformed here through the catch-all, naming the call
+      // (seed 202 case 1780), before the standing status check of step 6 ran.
+      const mine = effects.filter(e => isObj(e) && e.invocation === inv.id && verify(e) && isObj(e.executed)
+        && receiptProblem(e) === null && (!("value" in e.executed) || valueProblem(e.executed.value) === null));
       for (const e of mine) {
         const v = e.executed.value;
         if (isObj(v) && typeof v.unit === "string") {
@@ -3044,7 +3064,13 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
       };
       for (const [rT, target, why, rec] of revokedAt) {
         // spec 5.12.13 (v0.3.53): an attenuation reaches only an action outside its claims
-        if (why === "ancestor attenuated" && !attenuationExcludes(rec, timed === inv ? { ...inv.declared, t: inv.t } : timed.executed, timed === inv ? attCall : null, v03)) continue;
+        if (why === "ancestor attenuated") {
+          const body_ = timed === inv ? { ...inv.declared, t: inv.t } : timed.executed;
+          // spec 5.9.2: an effect whose value is not of the form 5.9.2 gives is never compared against a limit; the
+          // receipt's own check decides the call (unresolved I7, ref the receipt). Until this it raised Malformed here.
+          if (timed !== inv && "value" in body_ && valueProblem(body_.value) !== null) continue;
+          if (!attenuationExcludes(rec, body_, timed === inv ? attCall : null, v03)) continue;
+        }
         const w = revocationWindow(byId.get(target));
         // spec 5.12.11 (v0.3.33): a grant may say which time a revocation of it takes effect at: its stated time ("issued",
         // the default), its registration in a log ("registered"), or a quorum of the log's witnesses having seen it ("witnessed")
@@ -3742,7 +3768,8 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
       if ("value" in x) { // validate wherever present, so a malformed amount is never silently ignored
         const v = x.value;
         check(!v || typeof v !== "object" || Array.isArray(v), "unresolved", "I7", "value must be an object", { need: "value", ref: showId(e.id) });
-        unitOf(v.unit); amountUnits(v.amount, v.unit); periodSpentOf(v, v.unit);
+        const badValue = valueProblem(v);
+        check(badValue !== null, "unresolved", "I7", `receipt ${showId(e.id)}: ${badValue}`, { need: "well_formed_evidence", ref: showId(e.id) });
       }
       // spec 5.8.5 (v0.3.31): the value the call asked for against the value executed. Only a receipt from a party other
       // than the actor (I10) shows that the executing party departed from the request; the actor's own record never
