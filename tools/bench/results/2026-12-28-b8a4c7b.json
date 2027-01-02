@@ -1,0 +1,373 @@
+{
+ "date": "2026-12-28",
+ "machine": {
+  "os": "Darwin 24.6.0 (arm64)",
+  "cpu": "Apple M4 Max",
+  "cores": 14,
+  "memory_bytes": 38654705664,
+  "python": "3.11.8",
+  "cryptography": "48.0.0",
+  "node": "v26.13.1",
+  "commit": "b8a4c7bb02b56e16abf698765f3ba89fa613e499",
+  "dirty": false
+ },
+ "workloads": [
+  {
+   "workload": "suite: single packets",
+   "packets": 1074,
+   "python": {
+    "n_samples": 5370,
+    "p50_ms": 3.35,
+    "p95_ms": 6.223,
+    "rss_peak_mb": 49.1,
+    "rss_before_mb": 45.2,
+    "total_one_pass_s": 3.71
+   },
+   "javascript": {
+    "n_samples": 5370,
+    "p50_ms": 1.465,
+    "p95_ms": 2.856,
+    "rss_peak_mb": 146.3,
+    "rss_before_mb": 59.5,
+    "total_one_pass_s": 1.63
+   }
+  },
+  {
+   "workload": "suite: sequences",
+   "packets": 48,
+   "python": {
+    "n_samples": 240,
+    "p50_ms": 2.922,
+    "p95_ms": 4.852,
+    "rss_peak_mb": 26.0,
+    "rss_before_mb": 24.0,
+    "state_bytes": 53,
+    "total_one_pass_s": 0.147
+   },
+   "javascript": {
+    "n_samples": 240,
+    "p50_ms": 1.5,
+    "p95_ms": 2.45,
+    "rss_peak_mb": 77.6,
+    "rss_before_mb": 45.9,
+    "state_bytes": 47,
+    "total_one_pass_s": 0.072
+   }
+  },
+  {
+   "workload": "records n=10",
+   "n": 10,
+   "packet_bytes": 11089,
+   "verdict_record_bytes": 1302,
+   "malformed": false,
+   "python": {
+    "n_samples": 30,
+    "p50_ms": 23.813,
+    "p95_ms": 24.194,
+    "rss_peak_mb": 25.5,
+    "rss_before_mb": 23.5
+   },
+   "javascript": {
+    "n_samples": 30,
+    "p50_ms": 11.847,
+    "p95_ms": 12.579,
+    "rss_peak_mb": 74.4,
+    "rss_before_mb": 44.3
+   }
+  },
+  {
+   "workload": "records n=100",
+   "n": 100,
+   "packet_bytes": 103906,
+   "verdict_record_bytes": 8053,
+   "malformed": false,
+   "python": {
+    "n_samples": 10,
+    "p50_ms": 247.182,
+    "p95_ms": 253.625,
+    "rss_peak_mb": 27.7,
+    "rss_before_mb": 23.8,
+    "exponent_from_prev": 1.02
+   },
+   "javascript": {
+    "n_samples": 10,
+    "p50_ms": 117.691,
+    "p95_ms": 135.738,
+    "rss_peak_mb": 98.4,
+    "rss_before_mb": 44.8,
+    "exponent_from_prev": 1.0
+   }
+  },
+  {
+   "workload": "records n=1000",
+   "n": 1000,
+   "packet_bytes": 1038223,
+   "verdict_record_bytes": 76454,
+   "malformed": false,
+   "python": {
+    "n_samples": 3,
+    "p50_ms": 3373.797,
+    "p95_ms": 3395.142,
+    "rss_peak_mb": 38.8,
+    "rss_before_mb": 25.7,
+    "exponent_from_prev": 1.14
+   },
+   "javascript": {
+    "n_samples": 3,
+    "p50_ms": 1480.9,
+    "p95_ms": 1797.18,
+    "rss_peak_mb": 151.0,
+    "rss_before_mb": 48.3,
+    "exponent_from_prev": 1.1
+   }
+  },
+  {
+   "workload": "records n=4096",
+   "n": 4096,
+   "packet_bytes": 4270447,
+   "verdict_record_bytes": 314846,
+   "malformed": false,
+   "python": {
+    "n_samples": 1,
+    "p50_ms": 28652.457,
+    "p95_ms": 28652.457,
+    "rss_peak_mb": 62.4,
+    "rss_before_mb": 32.7,
+    "exponent_from_prev": 1.52
+   },
+   "javascript": {
+    "n_samples": 1,
+    "p50_ms": 51982.451,
+    "p95_ms": 51982.451,
+    "rss_peak_mb": 146.7,
+    "rss_before_mb": 58.0,
+    "exponent_from_prev": 2.52
+   }
+  },
+  {
+   "workload": "records n=10000 (over the bound)",
+   "n": 10000,
+   "packet_bytes": 10444240,
+   "verdict_record_bytes": 1179496,
+   "malformed": true,
+   "python": {
+    "n_samples": 3,
+    "p50_ms": 4089.359,
+    "p95_ms": 4095.752,
+    "rss_peak_mb": 106.0,
+    "rss_before_mb": 52.7
+   },
+   "javascript": {
+    "n_samples": 3,
+    "p50_ms": 1475.283,
+    "p95_ms": 1585.924,
+    "rss_peak_mb": 217.3,
+    "rss_before_mb": 77.1
+   }
+  },
+  {
+   "workload": "depth k=1",
+   "k": 1,
+   "packet_bytes": 2396,
+   "python": {
+    "n_samples": 30,
+    "p50_ms": 3.168,
+    "p95_ms": 3.331,
+    "rss_peak_mb": 24.8,
+    "rss_before_mb": 23.4
+   },
+   "javascript": {
+    "n_samples": 30,
+    "p50_ms": 1.763,
+    "p95_ms": 2.3,
+    "rss_peak_mb": 62.9,
+    "rss_before_mb": 44.4
+   }
+  },
+  {
+   "workload": "depth k=2",
+   "k": 2,
+   "packet_bytes": 2918,
+   "python": {
+    "n_samples": 30,
+    "p50_ms": 3.695,
+    "p95_ms": 3.891,
+    "rss_peak_mb": 25.1,
+    "rss_before_mb": 23.5
+   },
+   "javascript": {
+    "n_samples": 30,
+    "p50_ms": 1.948,
+    "p95_ms": 2.625,
+    "rss_peak_mb": 64.1,
+    "rss_before_mb": 43.9
+   }
+  },
+  {
+   "workload": "depth k=4",
+   "k": 4,
+   "packet_bytes": 3962,
+   "python": {
+    "n_samples": 30,
+    "p50_ms": 4.714,
+    "p95_ms": 7.797,
+    "rss_peak_mb": 25.2,
+    "rss_before_mb": 23.3,
+    "exponent_from_prev": 0.35
+   },
+   "javascript": {
+    "n_samples": 30,
+    "p50_ms": 2.564,
+    "p95_ms": 3.806,
+    "rss_peak_mb": 65.2,
+    "rss_before_mb": 44.0,
+    "exponent_from_prev": 0.4
+   }
+  },
+  {
+   "workload": "depth k=8",
+   "k": 8,
+   "packet_bytes": 6050,
+   "python": {
+    "n_samples": 30,
+    "p50_ms": 6.949,
+    "p95_ms": 7.449,
+    "rss_peak_mb": 25.2,
+    "rss_before_mb": 23.4,
+    "exponent_from_prev": 0.56
+   },
+   "javascript": {
+    "n_samples": 30,
+    "p50_ms": 3.488,
+    "p95_ms": 4.611,
+    "rss_peak_mb": 68.6,
+    "rss_before_mb": 44.5,
+    "exponent_from_prev": 0.44
+   }
+  },
+  {
+   "workload": "depth k=16",
+   "k": 16,
+   "packet_bytes": 10254,
+   "python": {
+    "n_samples": 30,
+    "p50_ms": 11.153,
+    "p95_ms": 11.636,
+    "rss_peak_mb": 25.4,
+    "rss_before_mb": 23.4,
+    "exponent_from_prev": 0.68
+   },
+   "javascript": {
+    "n_samples": 30,
+    "p50_ms": 5.815,
+    "p95_ms": 6.755,
+    "rss_peak_mb": 75.6,
+    "rss_before_mb": 44.6,
+    "exponent_from_prev": 0.74
+   }
+  },
+  {
+   "workload": "depth k=32",
+   "k": 32,
+   "packet_bytes": 18670,
+   "python": {
+    "n_samples": 30,
+    "p50_ms": 19.476,
+    "p95_ms": 20.493,
+    "rss_peak_mb": 26.2,
+    "rss_before_mb": 23.6,
+    "exponent_from_prev": 0.8
+   },
+   "javascript": {
+    "n_samples": 30,
+    "p50_ms": 9.6,
+    "p95_ms": 10.786,
+    "rss_peak_mb": 80.0,
+    "rss_before_mb": 44.6,
+    "exponent_from_prev": 0.72
+   }
+  },
+  {
+   "workload": "sequence n=10",
+   "n": 10,
+   "packet_bytes": 1885,
+   "python": {
+    "n_samples": 30,
+    "p50_ms": 2.686,
+    "p95_ms": 2.834,
+    "rss_peak_mb": 25.0,
+    "rss_before_mb": 23.5,
+    "state_bytes": 1206,
+    "last_over_first_tenth": 1.02
+   },
+   "javascript": {
+    "n_samples": 30,
+    "p50_ms": 1.388,
+    "p95_ms": 1.674,
+    "rss_peak_mb": 64.0,
+    "rss_before_mb": 44.3,
+    "state_bytes": 1151,
+    "last_over_first_tenth": 0.99
+   }
+  },
+  {
+   "workload": "sequence n=100",
+   "n": 100,
+   "packet_bytes": 1885,
+   "python": {
+    "n_samples": 300,
+    "p50_ms": 2.717,
+    "p95_ms": 2.925,
+    "rss_peak_mb": 26.5,
+    "rss_before_mb": 23.7,
+    "state_bytes": 11558,
+    "last_over_first_tenth": 1.07
+   },
+   "javascript": {
+    "n_samples": 300,
+    "p50_ms": 1.201,
+    "p95_ms": 1.663,
+    "rss_peak_mb": 80.6,
+    "rss_before_mb": 45.7,
+    "state_bytes": 11053,
+    "last_over_first_tenth": 1.03
+   }
+  },
+  {
+   "workload": "sequence n=1000",
+   "n": 1000,
+   "packet_bytes": 1885,
+   "python": {
+    "n_samples": 3000,
+    "p50_ms": 3.559,
+    "p95_ms": 4.442,
+    "rss_peak_mb": 41.7,
+    "rss_before_mb": 30.2,
+    "state_bytes": 115960,
+    "last_over_first_tenth": 1.55
+   },
+   "javascript": {
+    "n_samples": 3000,
+    "p50_ms": 1.459,
+    "p95_ms": 2.137,
+    "rss_peak_mb": 166.7,
+    "rss_before_mb": 52.5,
+    "state_bytes": 110955,
+    "last_over_first_tenth": 1.58
+   }
+  }
+ ],
+ "sizes": {
+  "suite_packet_bytes": {
+   "p50": 2347,
+   "max": 10167
+  },
+  "bench_keyset_bytes": 498
+ },
+ "flags": [
+  "python: records 1000 -> 4096: time grows as n^1.52 (p50 3373.797 -> 28652.457 ms)",
+  "javascript: records 1000 -> 4096: time grows as n^2.52 (p50 1480.9 -> 51982.451 ms)",
+  "python: sequence of 1000: the last tenth of packets takes 1.6x the first tenth (median 2.739 -> 4.255 ms) with identical packets",
+  "javascript: sequence of 1000: the last tenth of packets takes 1.6x the first tenth (median 1.137 -> 1.796 ms) with identical packets"
+ ]
+}

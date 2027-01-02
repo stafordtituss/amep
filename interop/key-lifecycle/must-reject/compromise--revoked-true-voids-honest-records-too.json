@@ -1,0 +1,111 @@
+{
+ "name": "compromise: a receipt time-stamped when made, by a key marked revoked: true",
+ "expect": {
+  "outcome": "unresolved",
+  "invariant": "I7"
+ },
+ "why": "revoked: true refuses every signature of the key, whatever its anchor (cause key_status). This is why a compromise is better recorded with revoked_at and suspect_from.",
+ "spec": "12.4",
+ "packet": {
+  "amep_version": "0.3",
+  "mandates": [
+   {
+    "id": "m-1",
+    "kind": "mandate",
+    "principal": "user:alice",
+    "subject_agent": "agent:a",
+    "issued_at": 1,
+    "claims": {
+     "actions": [
+      "mail.send"
+     ],
+     "resources": [
+      "mailbox:alice/outbox/*"
+     ],
+     "ceiling": "external_send",
+     "exp": 5000
+    },
+    "proof": {
+     "kid": "kl-issuer-root",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "72a95c8767bae61a17f9a262735eb44d7ff1d1b08a15e51b50b21cd130f0221dafa56395fb431afbec5dbc709b51b1e687b60b2bf7ba6a04b5663954fcd51409"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "mcp",
+    "version": "r1",
+    "proof": {
+     "kid": "kl-host",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "21bee5ecdbc05925c40922e84fe668c9d35b058a6a6bbdeb0f1de2e21d0b340804c264ea518de6f4b1f16803726cbafa684650bff26db4c55715b9805ab2b909"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "m-1",
+    "interpretation_ref": "a-1",
+    "t": 500,
+    "actor": "agent:a",
+    "declared": {
+     "action": "mail.send",
+     "resource": "mailbox:alice/outbox/msg-1",
+     "effect": "external_send"
+    },
+    "authority_digest": "92f8179800b4760fdb70ca9e65c2e85d0afc905c20b968ae4b3aba6ebcbbfcd4",
+    "proof": {
+     "kid": "kl-host",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "2c00d6ebf1ffe307ccbd611157ed1aa79fbea987c3a66156234e415f36e4a91246ce28ab321212fcd7c0960d7952fafab7ebdea1e96b1d94c4dc56e6666b2b07"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-1",
+    "kind": "effect",
+    "invocation": "i-1",
+    "invocation_digest": "bbf545c4c4e325885d41fe8a8d80b15fadd8328c1b4c509ff6d97cf827100026",
+    "observed_by": "proxy:egress",
+    "assurance": "L2",
+    "executed": {
+     "action": "mail.send",
+     "resource": "mailbox:alice/outbox/msg-1",
+     "effect": "external_send",
+     "released": [],
+     "t": 501
+    },
+    "proof": {
+     "kid": "kl-obs-voided",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "53553782ef105b40f24789e282155eb9020747068a6594db41c16fe5b5bded535f8c508e7e4f9b4aa971691617339dc2be07939b56796816bec2a5d37bb8f804"
+    }
+   }
+  ],
+  "timestamps": [
+   {
+    "kind": "timestamp",
+    "digest": "a760057459335a520f20277296ebc48244e82f5e1cf28243add5f172a0ba3b9e",
+    "t": 502,
+    "accuracy": 1,
+    "proof": {
+     "kid": "kl-tsa",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "576d9d84a4ec93f5365cd23bb262e553aa6999e1850d1b1c0a30b2ae435c91e38efeb4525f136a30e3759224441083355dd641473a196f322ab31c2055f85608"
+    }
+   }
+  ]
+ }
+}

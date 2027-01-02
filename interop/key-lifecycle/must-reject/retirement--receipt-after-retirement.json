@@ -1,0 +1,111 @@
+{
+ "name": "retirement: a receipt dated after its key was retired",
+ "expect": {
+  "outcome": "unresolved",
+  "invariant": "I7"
+ },
+ "why": "executed.t 1041 is after revoked_at 1000, which is treated like exp: refused, cause key_status.",
+ "spec": "12.4",
+ "packet": {
+  "amep_version": "0.3",
+  "mandates": [
+   {
+    "id": "m-1",
+    "kind": "mandate",
+    "principal": "user:alice",
+    "subject_agent": "agent:a",
+    "issued_at": 1,
+    "claims": {
+     "actions": [
+      "mail.send"
+     ],
+     "resources": [
+      "mailbox:alice/outbox/*"
+     ],
+     "ceiling": "external_send",
+     "exp": 5000
+    },
+    "proof": {
+     "kid": "kl-issuer-root",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "72a95c8767bae61a17f9a262735eb44d7ff1d1b08a15e51b50b21cd130f0221dafa56395fb431afbec5dbc709b51b1e687b60b2bf7ba6a04b5663954fcd51409"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "mcp",
+    "version": "r1",
+    "proof": {
+     "kid": "kl-host",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "21bee5ecdbc05925c40922e84fe668c9d35b058a6a6bbdeb0f1de2e21d0b340804c264ea518de6f4b1f16803726cbafa684650bff26db4c55715b9805ab2b909"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "m-1",
+    "interpretation_ref": "a-1",
+    "t": 1040,
+    "actor": "agent:a",
+    "declared": {
+     "action": "mail.send",
+     "resource": "mailbox:alice/outbox/msg-1",
+     "effect": "external_send"
+    },
+    "authority_digest": "92f8179800b4760fdb70ca9e65c2e85d0afc905c20b968ae4b3aba6ebcbbfcd4",
+    "proof": {
+     "kid": "kl-host",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "8f8b2f05b9b9f50226e0c5645a0fe5f5d5877c7a97a1e184590f26383f8d4dca013546fddbe7a38196787027c286f60a664b69cfec7fc7c4195d33c4815a3c0f"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-1",
+    "kind": "effect",
+    "invocation": "i-1",
+    "invocation_digest": "dffac97d8eb1dca567b49567dd7189b794135befb0bf0806f3af6a5f820020ad",
+    "observed_by": "proxy:egress",
+    "assurance": "L2",
+    "executed": {
+     "action": "mail.send",
+     "resource": "mailbox:alice/outbox/msg-1",
+     "effect": "external_send",
+     "released": [],
+     "t": 1041
+    },
+    "proof": {
+     "kid": "kl-obs-retired",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "9c5aad3d14a0d05b76b1b3d543391d60cd8db795659663ce93e77dcc66f36453ed10433e25d9b4d342d2a2488690e970ef6adc03e050bb6decb3ed664b92fa06"
+    }
+   }
+  ],
+  "timestamps": [
+   {
+    "kind": "timestamp",
+    "digest": "ad7c8c83b33bff17e0e90761299c4b221d4dbb65a665fe652210f6ad6e7ab45a",
+    "t": 1042,
+    "accuracy": 1,
+    "proof": {
+     "kid": "kl-tsa",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "6560c3ff5128f1ff3f201dd407bca513fc0b2f8eaceef02ca7a7fb92a4e7cf16a940eaff8af381c116609246ec5c5916a28f71f2c11d91522cc24d3644e4ac03"
+    }
+   }
+  ]
+ }
+}

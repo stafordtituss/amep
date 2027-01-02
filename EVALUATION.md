@@ -123,6 +123,40 @@ Agent Receipts is an open format for signed receipts of agent actions, with SDKs
   - **#68:** a violation now outranks a missing revocation status;
   - **#67:** clock skew at the validity window. It was posted for the maintainers' review on the terms of #1204 (agent-receipts/obsigna#1207). **The maintainer reviewed it on 29 November:** most of the reading was right, and two mapping errors (the expiry instant, and a revocation status that isn't established) were corrected, taking agreement from 57 to 63. Their review covers whether the profile reads Agent Receipts correctly, not AMEP itself.
 
+## 8. Performance and sizes (AMEP's own measurement, not independent)
+
+**28 December 2026**, `main` at `b8a4c7b` (suite v0.3.54), on one machine: Apple M4 Max (14 cores, 36 GB), macOS (Darwin 24.6.0, arm64), Python 3.11.8 with `cryptography` 48.0.0, Node.js v26.13.1. Reproduce with `python3 -I tools/bench/bench.py --out results.json` (about 10 minutes; `--quick` for a smoke test). The harness and the workloads are in [`tools/bench/`](tools/bench/); the summary of this run is [`tools/bench/results/2026-12-28-b8a4c7b.json`](tools/bench/results/2026-12-28-b8a4c7b.json).
+
+What is timed is one call of `evaluate_text` (Python core) or `evaluateText` (JavaScript core, with the npm package's node:crypto signature check) on a packet's exact text: strict parsing, every signature check and every rule of Section 10. Each workload runs in a fresh process, after one untimed warm-up pass. Memory is the process's peak resident set, interpreter and workload file included. Every outcome is checked, against the vector's expectation for the suite and `preserved` for the synthetic packets, so a run that timed the wrong thing would fail.
+
+| Workload | Packets (samples) | Python p50 / p95 | JavaScript p50 / p95 | Peak RSS, Python / JS |
+|---|---|---|---|---|
+| (a) Suite, single packets: core, approval-path, delegation-continuity | 1,074 (×5) | 3.35 / 6.22 ms | 1.47 / 2.86 ms | 49 / 146 MB |
+| (a) Suite, the 24 sequences replayed with state | 48 (×5) | 2.92 / 4.85 ms | 1.50 / 2.45 ms | 26 / 78 MB |
+| (b) One packet, 10 calls and 10 receipts | 1 (×30) | 23.8 / 24.2 ms | 11.8 / 12.6 ms | 26 / 74 MB |
+| (b) 100 calls | 1 (×10) | 247 / 254 ms | 118 / 136 ms | 28 / 98 MB |
+| (b) 1,000 calls | 1 (×3) | 3.37 / 3.40 s | 1.48 / 1.80 s | 39 / 151 MB |
+| (b) 4,096 calls, the most one packet may hold (12.1) | 1 (×1) | 28.7 s | 52.0 s | 62 / 147 MB |
+| (b) 10,000 calls: malformed, over the 4,096-element bound, so every result `unresolved` (I7) | 1 (×3) | 4.09 / 4.10 s | 1.48 / 1.59 s | 106 / 217 MB |
+| (b) Delegation chain, 1 hop | 1 (×30) | 3.17 / 3.33 ms | 1.76 / 2.30 ms | 25 / 63 MB |
+| (b) 4 hops | 1 (×30) | 4.71 / 7.80 ms | 2.56 / 3.81 ms | 25 / 65 MB |
+| (b) 8 hops | 1 (×30) | 6.95 / 7.45 ms | 3.49 / 4.61 ms | 25 / 69 MB |
+| (b) 16 hops | 1 (×30) | 11.2 / 11.6 ms | 5.82 / 6.76 ms | 25 / 76 MB |
+| (b) 32 hops | 1 (×30) | 19.5 / 20.5 ms | 9.60 / 10.8 ms | 26 / 80 MB |
+| (c) 10 packets in sequence, one call each, carried state | 10 (×3) | 2.69 / 2.83 ms | 1.39 / 1.67 ms | 25 / 64 MB |
+| (c) 100 packets | 100 (×3) | 2.72 / 2.93 ms | 1.20 / 1.66 ms | 27 / 81 MB |
+| (c) 1,000 packets | 1,000 (×3) | 3.56 / 4.44 ms | 1.46 / 2.14 ms | 42 / 167 MB |
+
+One pass over the whole single-packet suite takes 3.7 s in Python and 1.6 s in JavaScript. Sizes, for [docs/retention.md](docs/retention.md): about 1.04 KB of packet per call with one receipt, a verdict record of about 0.55 KB plus 75 B per result, carried state of about 115 B per operation done.
+
+**Scaling found** (the harness flags an exponent above 1.25 between sizes, or a sequence whose last tenth is 1.5 times slower than its first):
+- **Calls in one packet: super-linear in both verifiers.** Time per call is flat from 10 to 100 calls (exponent 1.0), then grows: 1.14 (Python) and 1.10 (JavaScript) from 100 to 1,000, and **1.52 (Python) and 2.52 (JavaScript) from 1,000 to 4,096**. The cause is the canonical order of Section 10.2.1 (v0.3.28): both cores compare every pair of calls (`ordered_pair` / `orderedPair`, n² comparisons, 4 million at 2,000 calls), then close the order transitively. Python closes it on integer bitsets, and JavaScript on an n × n byte matrix with three nested loops, which is n³ when the calls are totally ordered, as here. Per-call scans of the receipts (`bound_receipts` and the like) add another n² term. Not fixed here: the order is part of what every verdict rests on, and a faster closure belongs in its own change with the differential checks. At the bound, a 4,096-call packet takes 29 s and 52 s.
+- **Carried state: the per-packet cost grows with the state.** With one operation per packet (Section 5.8.1), the last tenth of a 1,000-packet sequence takes 1.6 times as long as the first, in both verifiers, though every packet is the same size. The state reached 116 KB. The likely cause: both cores copy the whole state on entry to every packet (`evaluate`, so that it can be restored if evaluation fails, P4 and v0.3.40), which makes a stream's total cost quadratic in its length. Not fixed here.
+- **Delegation depth: linear.** 1 to 32 hops, exponent at most 0.8 between sizes.
+- **Oversized packets are rejected, slowly.** A 10,000-call packet is malformed (12.1), and both verifiers say so, but it takes them 4.1 s and 1.5 s, and the record lists one `unresolved` result per call (1.2 MB).
+
+**What this doesn't show:** one machine and one run; no production traffic; synthetic packets that exercise one kind of call (a write with one receipt) and no revocations, approvals, logs or time evidence.
+
 ## What has not been checked yet
 
 - **A second independent implementation.** Brennan Zambo's verifier is the only one so far that agrees on the whole of suite v0.3.12. The three passages he named (5.8.3, 5.12.3, Section 8) are not yet pinned by a vector.

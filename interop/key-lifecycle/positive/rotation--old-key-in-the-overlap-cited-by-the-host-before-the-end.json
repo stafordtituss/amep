@@ -1,0 +1,97 @@
+{
+ "name": "rotation: a grant by the outgoing key in the overlap, cited by another operator's call at 960",
+ "expect": {
+  "outcome": "preserved",
+  "invariant": "-"
+ },
+ "why": "the host (another operator) committed to the grant's digest in authority_digest at 960, before 1000 by more than the two keys' declared clock bound (1 + 1).",
+ "spec": "12.4.1 (a citation), 5.12.2",
+ "packet": {
+  "amep_version": "0.3",
+  "mandates": [
+   {
+    "id": "m-cited",
+    "kind": "mandate",
+    "principal": "user:alice",
+    "subject_agent": "agent:a",
+    "issued_at": 950,
+    "claims": {
+     "actions": [
+      "mail.send"
+     ],
+     "resources": [
+      "mailbox:alice/outbox/*"
+     ],
+     "ceiling": "external_send",
+     "exp": 5000
+    },
+    "proof": {
+     "kid": "kl-issuer-2026",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "1e51e33ecccfdb5b2e88392c9f1ff3c5c51ce2e46a62cccf789e5d0c582b804c226318e2b425b0e6ac5d90607c62a7d05ae57297083baf3de62300a2c7428002"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "mcp",
+    "version": "r1",
+    "proof": {
+     "kid": "kl-host",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "21bee5ecdbc05925c40922e84fe668c9d35b058a6a6bbdeb0f1de2e21d0b340804c264ea518de6f4b1f16803726cbafa684650bff26db4c55715b9805ab2b909"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "m-cited",
+    "interpretation_ref": "a-1",
+    "t": 960,
+    "actor": "agent:a",
+    "declared": {
+     "action": "mail.send",
+     "resource": "mailbox:alice/outbox/msg-1",
+     "effect": "external_send"
+    },
+    "authority_digest": "c768ba11befc6971b90c036f20d80c10ac22a7f6fac4e6c2c25c6b2201a2503f",
+    "proof": {
+     "kid": "kl-host",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "0231c12726fbc33378e3ae6b20f957c901c74cfd24e74ad4b12d05d70688c8ef8eaff4ec8c9ce425d4aed92b8312ef2b478d5779b63aa37899c34c718fae7b00"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-1",
+    "kind": "effect",
+    "invocation": "i-1",
+    "invocation_digest": "2cac6611c37b586fe0d86de31b2ac0193b9cc04a1a5e6999858f61ca76d8b3f2",
+    "observed_by": "proxy:egress",
+    "assurance": "L2",
+    "executed": {
+     "action": "mail.send",
+     "resource": "mailbox:alice/outbox/msg-1",
+     "effect": "external_send",
+     "released": [],
+     "t": 961
+    },
+    "proof": {
+     "kid": "kl-obs-2027",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "c64cefd9f8233e49914822d0e89fc30d81e1098be1c3473eb945c97c9a62358822c54b8410b39e0a9d0479f48e73dcec10731b3b082088f9c3f6b19e4ce07200"
+    }
+   }
+  ]
+ }
+}

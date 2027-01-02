@@ -1,0 +1,111 @@
+{
+ "name": "compromise: a receipt dated 501, but first time-stamped at 800",
+ "expect": {
+  "outcome": "unresolved",
+  "invariant": "I7"
+ },
+ "why": "the claimed time is before suspect_from, but the only anchor is after it: exactly what a thief could backdate.",
+ "spec": "12.4.1 (suspected compromise)",
+ "packet": {
+  "amep_version": "0.3",
+  "mandates": [
+   {
+    "id": "m-1",
+    "kind": "mandate",
+    "principal": "user:alice",
+    "subject_agent": "agent:a",
+    "issued_at": 1,
+    "claims": {
+     "actions": [
+      "mail.send"
+     ],
+     "resources": [
+      "mailbox:alice/outbox/*"
+     ],
+     "ceiling": "external_send",
+     "exp": 5000
+    },
+    "proof": {
+     "kid": "kl-issuer-root",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "72a95c8767bae61a17f9a262735eb44d7ff1d1b08a15e51b50b21cd130f0221dafa56395fb431afbec5dbc709b51b1e687b60b2bf7ba6a04b5663954fcd51409"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "mcp",
+    "version": "r1",
+    "proof": {
+     "kid": "kl-host",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "21bee5ecdbc05925c40922e84fe668c9d35b058a6a6bbdeb0f1de2e21d0b340804c264ea518de6f4b1f16803726cbafa684650bff26db4c55715b9805ab2b909"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "m-1",
+    "interpretation_ref": "a-1",
+    "t": 500,
+    "actor": "agent:a",
+    "declared": {
+     "action": "mail.send",
+     "resource": "mailbox:alice/outbox/msg-1",
+     "effect": "external_send"
+    },
+    "authority_digest": "92f8179800b4760fdb70ca9e65c2e85d0afc905c20b968ae4b3aba6ebcbbfcd4",
+    "proof": {
+     "kid": "kl-host",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "2c00d6ebf1ffe307ccbd611157ed1aa79fbea987c3a66156234e415f36e4a91246ce28ab321212fcd7c0960d7952fafab7ebdea1e96b1d94c4dc56e6666b2b07"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-1",
+    "kind": "effect",
+    "invocation": "i-1",
+    "invocation_digest": "bbf545c4c4e325885d41fe8a8d80b15fadd8328c1b4c509ff6d97cf827100026",
+    "observed_by": "proxy:egress",
+    "assurance": "L2",
+    "executed": {
+     "action": "mail.send",
+     "resource": "mailbox:alice/outbox/msg-1",
+     "effect": "external_send",
+     "released": [],
+     "t": 501
+    },
+    "proof": {
+     "kid": "kl-obs-compromised",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "df7cce24e75794c07b66eeaf9f67daec71639ee43d4aa0f224c162ee81cfaf962f6a413efc49a6e01bce54cec526cc11ad00044bd535163eb346680f3672920d"
+    }
+   }
+  ],
+  "timestamps": [
+   {
+    "kind": "timestamp",
+    "digest": "7e9bb8ad0869cba14c40f8ad9d3ff35e73a91bf67eb780cf3249bf29af10ba45",
+    "t": 800,
+    "accuracy": 1,
+    "proof": {
+     "kid": "kl-tsa",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "464b02f73a586f724e9e7e9843170c283a68f672a889fc1af74a3fd2ef555ef1315f9c04dad40a552e13d850e74e1e1b2750c34f3dbf357cce3aff2a9da8a200"
+    }
+   }
+  ]
+ }
+}
