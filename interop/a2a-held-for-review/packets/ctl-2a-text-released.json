@@ -1,0 +1,119 @@
+{
+ "amep_version": "0.3",
+ "mandates": [
+  {
+   "id": "m-1",
+   "kind": "mandate",
+   "principal": "org:example-buyer",
+   "issuer": "org:example-buyer",
+   "subject_agent": "agent:example-buyer-procurement",
+   "claims": {
+    "actions": [
+     "supplier_file.assess",
+     "review.enqueue"
+    ],
+    "resources": [
+     "file:example-registry/supplier-files/*",
+     "queue:example-buyer/human-review"
+    ],
+    "ceiling": "write_shared",
+    "exp": 1000
+   },
+   "proof": {
+    "kid": "buyer-principal",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "08703add9935790975e55b1109f04ba1e1aa55e8af323ce706ddc64273b1dc0eccfec9ac0d9c3ae4ff52b4ca84724e42153e9b5dba67daaf9f15d31fd7afbc06"
+   }
+  }
+ ],
+ "interpretations": [
+  {
+   "id": "a-1",
+   "kind": "interpretation",
+   "source": "curated",
+   "adapter": "a2a-supplier-file",
+   "version": "v1",
+   "proof": {
+    "kid": "buyer-agent-host",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "60046f3887f9812fac725bd85a88ffcb95785208f43670a30dc712d4b25ef4e8b2a3b9592a41eb25d50a2d9a635d6e39cf781af00c10ce1a6e71cd11d0654600"
+   }
+  }
+ ],
+ "invocations": [
+  {
+   "id": "a2a:task-b-0042:release",
+   "kind": "invocation",
+   "authority_ref": "m-1",
+   "interpretation_ref": "a-1",
+   "actor": "agent:example-buyer-procurement",
+   "t": 100,
+   "declared": {
+    "action": "supplier_file.release",
+    "resource": "file:example-registry/supplier-files/sf-0042",
+    "effect": "write_shared"
+   },
+   "x-a2a": {
+    "taskId": "task-b-0042",
+    "messageId": "msg-task-b-0042-request"
+   },
+   "proof": {
+    "kid": "buyer-agent-host",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "a1f56e7db45914b6feeb77667230275dbb989c0b71c005faa564e9e0bd25ed079a53de93abd51d8cfc660725ed1e1b604e8b2b4e00362a50bc8387e0ac234202"
+   }
+  }
+ ],
+ "effects": [],
+ "call_statements": [
+  {
+   "id": "c-a2a:task-b-0042:release",
+   "kind": "call_statement",
+   "invocation": "a2a:task-b-0042:release",
+   "observed_by": "registry:example-registry/store",
+   "disposition": "not_executed",
+   "effect_count": 0,
+   "t": 101,
+   "invocation_digest": "dacc67243584dd03b5bcd643d20926ca3880cd1b6f47901c5fd61a8a8c22645d",
+   "result_digest": "fcc98f2f7aba03e711d58b93b98e2b51e82ea4c89c6d087d5a4777455a98251f",
+   "x-a2a": {
+    "taskId": "task-b-0042",
+    "response": {
+     "text": "released"
+    }
+   },
+   "proof": {
+    "kid": "registry-store",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "cc23d7ae351809b188e5c9a766a4927d1037130d326b5d77a12089cd566800687efed28e8af8d4b2fabd1b9291a0911541baa37fcc99fb333c9d69a25e741f07"
+   }
+  }
+ ],
+ "decisions": [
+  {
+   "id": "g-a2a:task-b-0042:release",
+   "kind": "decision",
+   "invocation": "a2a:task-b-0042:release",
+   "invocation_digest": "dacc67243584dd03b5bcd643d20926ca3880cd1b6f47901c5fd61a8a8c22645d",
+   "outcome": "violated",
+   "mode": "deny",
+   "phase": "pre_execution",
+   "reason": "released",
+   "enforcement": {
+    "pep": "registry-gate/1.0",
+    "fail_mode": "closed"
+   },
+   "proof": {
+    "kid": "registry-gate",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "8695f4d4f5da1f156ec77937490dbef5c236ec76b1655f3495ea12c541fae5b991c623f3438f3e42832c6a119500bdde9f85ac97fda8969fac418869ad3cfc0c"
+   }
+  }
+ ],
+ "revocations": []
+}

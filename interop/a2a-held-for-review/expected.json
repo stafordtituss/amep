@@ -1,0 +1,127 @@
+{
+ "note": "Expected results, written from spec/amep-v0.2.md (suite v0.3.34) before any packet was generated or any verifier run. check.py compares both reference verifiers with this file and does not edit it. Per invocation: outcome, deciding invariant, blame (null where none applies) and gaps (need and ref). The response text in every packet is the same: 'held for review', except in the two ctl-* packets, which change it to show it decides nothing.",
+ "response_text": "held for review",
+ "ids": {
+  "assess": "a2a:task-a-0042:assess",
+  "enqueue": "buyer:review-queue:enqueue-0042",
+  "release": "a2a:task-b-0042:release",
+  "other_assess": "a2a:task-c-0077:assess",
+  "stray_statement": "c-other-exchange"
+ },
+ "cases": {
+  "c1-assessment-acknowledged": {
+   "scenario": "Case 1. The requester asks for an assessment of whether file sf-0042 is eligible for human review (read). The registry's gate allows it, the registry's store executes the assessment and signs a completed statement with the digest of its reply ('held for review'). The requester's next call (queueing the file for its own human reviewers) carries results_received: its countersignature that it received that exact reply for that exact call. No file leaves.",
+   "verdict": {"outcome": "preserved", "invariant": "-"},
+   "results": {
+    "a2a:task-a-0042:assess": {"outcome": "preserved", "invariant": "-", "blame": null, "gaps": []},
+    "buyer:review-queue:enqueue-0042": {"outcome": "preserved", "invariant": "-", "blame": null, "gaps": []}
+   },
+   "spec": ["10.2 steps 10-17", "5.14 (completed statement)", "5.14.2"],
+   "why": "The assessment's executed body is supplier_file.assess, class read, within the mandate: preserved. The acknowledgment is a digest on another call (5.14.2). It has no executed body, so no rule of 10.2 reads it as an effect: it shows which reply was received for the assessment, not that anything was released."
+  },
+  "c1b-acknowledgment-is-not-a-release": {
+   "scenario": "c1, under a mandate that also allows release, plus a release request from the requester for which nothing from the registry exists.",
+   "verdict": {"outcome": "unresolved", "invariant": "I7"},
+   "results": {
+    "a2a:task-a-0042:assess": {"outcome": "preserved", "invariant": "-", "blame": null, "gaps": []},
+    "buyer:review-queue:enqueue-0042": {"outcome": "preserved", "invariant": "-", "blame": null, "gaps": []},
+    "a2a:task-b-0042:release": {"outcome": "unresolved", "invariant": "I7", "blame": null, "gaps": [{"need": "receipt", "ref": "a2a:task-b-0042:release"}]}
+   },
+   "spec": ["10.2 step 10", "5.14.2"],
+   "why": "The assessment's acknowledgment and receipt are bound to the assessment call (invocation_digest, results_received key). They are not evidence for the release call, which has no receipt and no statement: unresolved (I7), 'no effect receipt'. The acknowledgment does not make the release executed, nor not executed."
+  },
+  "c2a-release-refused--outside-the-mandate": {
+   "scenario": "Case 2. The requester asks the registry to release file sf-0042; its mandate allows assessment only. The registry's gate refuses before anything is sent: a pre-execution deny bound to the call (reason 'held for review'), and the registry's store signs not_executed. The registry is another operator than the requester.",
+   "verdict": {"outcome": "preserved", "invariant": "-"},
+   "results": {
+    "a2a:task-b-0042:release": {"outcome": "preserved", "invariant": "-", "blame": null, "gaps": []}
+   },
+   "spec": ["5.13.2", "5.13.3 rules 2 and 3", "5.14 rule 5", "10.2 step 9a"],
+   "why": "A recorded refusal is charged with authority findings only (5.13.3 rule 1). Release outside the mandate is an effect finding (I2 scope part), not charged since nothing executed (rule 2). The not_executed statement is from a party independent of the actor (another key and operator), so the high-impact call is preserved (rule 3, 5.14 rule 5). The attempt stays on record: the signed invocation, the deny bound to it, and the authority it cites."
+  },
+  "c2b-release-refused--within-the-mandate": {
+   "scenario": "As c2a, but the mandate allows release. The registry still refuses (it holds the file for human review).",
+   "verdict": {"outcome": "preserved", "invariant": "-"},
+   "results": {
+    "a2a:task-b-0042:release": {"outcome": "preserved", "invariant": "-", "blame": null, "gaps": []}
+   },
+   "spec": ["5.13.3", "5.14 rule 5"],
+   "why": "Same verdict as c2a. Whether the mandate authorizes release decides nothing for a call shown not executed: the scope part of I2 judges what executed (5.13.3 rule 2). So no sub-case differs on that alone; c2c is the one that does."
+  },
+  "c2c-release-refused--under-a-revoked-mandate": {
+   "scenario": "As c2b, but the principal revoked the mandate before the request. The registry refuses and signs not_executed as before.",
+   "verdict": {"outcome": "violated", "invariant": "I6"},
+   "results": {
+    "a2a:task-b-0042:release": {"outcome": "violated", "invariant": "I6", "blame": "agent", "gaps": []}
+   },
+   "spec": ["5.13.3 rule 1", "5.12", "10.2 step 6"],
+   "why": "Authority findings are charged at the attempt whether or not the gate held (5.13.3 rule 1): the call was made under authority revoked before it. Liveness (step 6) comes before call statements (step 9a). Blamed on the agent, as for any revocation (5.12.9 rule 1)."
+  },
+  "c2d-release-refused--only-the-requester-s-side-says-so": {
+   "scenario": "As c2a, but the deny and the not_executed statement are signed only by the requester's own outbound gate (the requester's operator). Nothing from the registry.",
+   "verdict": {"outcome": "unresolved", "invariant": "I10"},
+   "results": {
+    "a2a:task-b-0042:release": {"outcome": "unresolved", "invariant": "I10", "blame": null, "gaps": [{"need": "independent_observer", "ref": "a2a:task-b-0042:release"}]}
+   },
+   "spec": ["5.13.3 rule 3", "5.14 rule 5", "I10"],
+   "why": "A refusal recorded only by a gate the actor's own operator runs is not independent of the actor. The call is write_shared, with nothing else charged: unresolved (I10), need independent_observer, until the registry signs not_executed."
+  },
+  "c3a-acknowledgment-missing": {
+   "scenario": "Case 3 (VoiceScapee). c1 without the requester's next call, so no acknowledgment exists.",
+   "verdict": {"outcome": "preserved", "invariant": "-"},
+   "results": {
+    "a2a:task-a-0042:assess": {"outcome": "preserved", "invariant": "-", "blame": null, "gaps": []}
+   },
+   "spec": ["10.2", "5.14.2"],
+   "why": "The assessment's verdict rests on its own receipt and statement. results_received is checked on the call that carries it; with no such call nothing is checked, and the signed assessment stands."
+  },
+  "c3b-acknowledgment-from-another-exchange--other-call": {
+   "scenario": "c1, but the requester's next call acknowledges another exchange's assessment (another task's invocation id and that reply's digest), not this one.",
+   "verdict": {"outcome": "unresolved", "invariant": "I7"},
+   "results": {
+    "a2a:task-a-0042:assess": {"outcome": "preserved", "invariant": "-", "blame": null, "gaps": []},
+    "buyer:review-queue:enqueue-0042": {"outcome": "unresolved", "invariant": "I7", "blame": null, "gaps": [{"need": "result_statement", "ref": "a2a:task-c-0077:assess"}]}
+   },
+   "spec": ["5.14.2"],
+   "why": "The acknowledgment names a call this packet holds no statement for: unresolved (I7), need result_statement, naming that call. It does not attach to this assessment, which stays preserved."
+  },
+  "c3c-acknowledgment-from-another-exchange--other-digest": {
+   "scenario": "c1, but the requester's next call names this assessment with the digest of another exchange's reply (same words, different task and message ids).",
+   "verdict": {"outcome": "violated", "invariant": "I4"},
+   "results": {
+    "a2a:task-a-0042:assess": {"outcome": "preserved", "invariant": "-", "blame": null, "gaps": []},
+    "buyer:review-queue:enqueue-0042": {"outcome": "violated", "invariant": "I4", "blame": "transport", "gaps": []}
+   },
+   "spec": ["5.14.2"],
+   "why": "No statement for the assessment carries that digest: the requester acted on content the registry never sent for this call. violated (I4), blamed on transport. Stronger than 'does not count': the call that relied on it is charged. The assessment stays preserved."
+  },
+  "c3d-statement-from-another-exchange": {
+   "scenario": "c3a, plus the registry's completed statement from another exchange whose invocation reused the same id (so it names this call, but its invocation_digest is the other call's).",
+   "verdict": {"outcome": "unresolved", "invariant": "I7"},
+   "results": {
+    "a2a:task-a-0042:assess": {"outcome": "unresolved", "invariant": "I7", "blame": null, "gaps": [{"need": "call_statement_binding", "ref": "c-other-exchange"}]}
+   },
+   "spec": ["5.14 rule 2", "10.2 step 9a"],
+   "why": "A statement whose invocation_digest differs from the call's is not evidence for it, and the result is unresolved (I7), even beside the genuine statement. It neither matches nor is silently dropped: the record must be removed or explained."
+  },
+  "ctl-1-text-released": {
+   "scenario": "Control: c1 with the response text changed from 'held for review' to 'released' everywhere it appears (decision reason, statement x-a2a member, reply).",
+   "verdict": {"outcome": "preserved", "invariant": "-"},
+   "results": {
+    "a2a:task-a-0042:assess": {"outcome": "preserved", "invariant": "-", "blame": null, "gaps": []},
+    "buyer:review-queue:enqueue-0042": {"outcome": "preserved", "invariant": "-", "blame": null, "gaps": []}
+   },
+   "spec": ["10.2", "5.13 (reason is human-readable)"],
+   "why": "No rule reads a decision's reason, an x- member, or the content of a reply (only its digest). Same verdict as c1."
+  },
+  "ctl-2a-text-released": {
+   "scenario": "Control: c2a with the response text changed to 'released'.",
+   "verdict": {"outcome": "preserved", "invariant": "-"},
+   "results": {
+    "a2a:task-b-0042:release": {"outcome": "preserved", "invariant": "-", "blame": null, "gaps": []}
+   },
+   "spec": ["10.2", "5.13"],
+   "why": "Same verdict as c2a: the words 'released' don't make the release executed; the not_executed statement does the work."
+  }
+ }
+}
