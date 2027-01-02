@@ -1,0 +1,197 @@
+{
+ "name": "closure vantage: under a read-only grant, a worker write undone, seen by the occurrence logs",
+ "expect": {
+  "outcome": "violated",
+  "invariant": "I2",
+  "blame": "server"
+ },
+ "packet": {
+  "amep_version": "0.3",
+  "mandates": [
+   {
+    "id": "m-1",
+    "kind": "mandate",
+    "principal": "user:alice",
+    "claims": {
+     "actions": [
+      "orders.place",
+      "db.read"
+     ],
+     "resources": [
+      "tool:orders/*",
+      "db:orders/*"
+     ],
+     "ceiling": "read",
+     "exp": 100
+    },
+    "closure": {
+     "required": true
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "6d5da66bf786ed2b9020c24b8129deba11092f864c3debc25a49074b025c2545a5432899ad42d2bfefd5af540a3657482e97e09aca37307498e535208b16710c"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "mcp_orders",
+    "version": "r1",
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "05ef0d9a03442ed8108b7c8d3ab72fd7558688252fa8746ecbf04067d465eb3a0f960b4b374681a3cece536f1b19719ce3d1380ad9905b4811478ce8d8c69e04"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "m-1",
+    "interpretation_ref": "a-1",
+    "t": 10,
+    "actor": "agent:assistant-1",
+    "declared": {
+     "action": "db.read",
+     "resource": "db:orders/42",
+     "effect": "read",
+     "reach": [
+      {
+       "audience": "db:orders",
+       "paths": [
+        "direct",
+        "worker"
+       ]
+      }
+     ]
+    },
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "76374b4651d74806e04dfb132ae5706270841d8dd83bc6f8abd1211ee9be0bf919fc8bed5e1657148900eb792de6ade11adc3d510446d1a02a027a4b69523008"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-1",
+    "kind": "effect",
+    "invocation": "i-1",
+    "observed_by": "server:orders",
+    "assurance": "L1",
+    "executed": {
+     "action": "db.read",
+     "resource": "db:orders/42",
+     "effect": "read",
+     "audience": "db:orders",
+     "t": 11
+    },
+    "proof": {
+     "kid": "orders-server",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "2ab7cc3bd01cee18c3ab5af275e62fdb9bd7af341fefffe620541efbdd82e472c5bf8a4e12bcf6007fc88c4919f7671f0dc8968162e8633f65bcddebf2634303"
+    }
+   }
+  ],
+  "call_statements": [
+   {
+    "id": "c-1",
+    "kind": "call_statement",
+    "invocation": "i-1",
+    "observed_by": "server:orders",
+    "disposition": "completed",
+    "effect_count": 1,
+    "invocation_digest": "b48a00502264cd9442cf2e3101976e40dd02d26be4dc399bf47ed36874b7aae2",
+    "t": 12,
+    "proof": {
+     "kid": "orders-server",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "a680f5867f7bdfb43109d6c0f3b74277b93e9778460a747a2110c1d063f77feff6be04bb3aa173c7dc2ae215ffd5cde38023b8a429b4097b8d1443123c0cb90e"
+    }
+   }
+  ],
+  "closures": [
+   {
+    "id": "z-direct",
+    "kind": "closure",
+    "invocation": "i-1",
+    "observed_by": "log:orders-direct",
+    "vantage": "receiver",
+    "covers": [
+     {
+      "audience": "db:orders",
+      "paths": [
+       "direct"
+      ]
+     }
+    ],
+    "invocation_digest": "b48a00502264cd9442cf2e3101976e40dd02d26be4dc399bf47ed36874b7aae2",
+    "effects": [
+     {
+      "action": "db.read",
+      "resource": "db:orders/42",
+      "effect": "read",
+      "audience": "db:orders",
+      "t": 11
+     }
+    ],
+    "t": 31,
+    "proof": {
+     "kid": "orders-direct-log",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "11a2c172c83710cc8c4ab93269d8624176020f2e0a6d4f05383304cb101988fc2d703c6fd263612727d5968d7fa08a3e6a5f6dc26962e24a6ec18dcbc853140a"
+    }
+   },
+   {
+    "id": "z-worker",
+    "kind": "closure",
+    "invocation": "i-1",
+    "observed_by": "log:orders-worker",
+    "vantage": "receiver",
+    "covers": [
+     {
+      "audience": "db:orders",
+      "paths": [
+       "worker"
+      ]
+     }
+    ],
+    "invocation_digest": "b48a00502264cd9442cf2e3101976e40dd02d26be4dc399bf47ed36874b7aae2",
+    "effects": [
+     {
+      "action": "db.write",
+      "resource": "db:orders/42",
+      "effect": "write_shared",
+      "audience": "db:orders",
+      "t": 14
+     },
+     {
+      "action": "db.delete",
+      "resource": "db:orders/42",
+      "effect": "write_shared",
+      "audience": "db:orders",
+      "t": 15
+     }
+    ],
+    "t": 31,
+    "proof": {
+     "kid": "orders-worker-log",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "05f59e50cf94053b0037182db63168a5932ec8ded4ccaea0254924e6d4870278e26bcd0950f5cd3b93dbfce876d870dc40a4313b43f9b47a750a1ca10fd2a70a"
+    }
+   }
+  ]
+ }
+}

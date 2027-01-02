@@ -4936,6 +4936,141 @@ def vectors():
                "call refs: a call statement, bound by digest, names the call by an identifier the call doesn't list"):
         BLAME[n_] = "server"
 
+    # 37. What an observer can establish (spec 5.16, v0.3.62): a state read, and the write paths a closure covers. From the
+    # three synthetic cases on OWASP/Agentic-Evidence#2 (ADR-0017 open point c): Sahil Mathur's direct write, the same
+    # write by a background worker, and a worker write undone before the window closes; AngeYobo's point that the blind
+    # spot is an occurrence log tapped only on the direct write path, since coverage says where the log reads and not
+    # which write paths reach it; and AlienatedAliens' point that "absent when read" and "nothing occurred during the
+    # interval" are different claims, of which a final state read supports only the first. The expected results were
+    # committed before either reference core changed.
+    XS = Signer("orders-server", ["observer"])        # the executor: the orders tool's server, whose worker writes later
+    DL = Signer("orders-direct-log", ["observer"])    # the store's occurrence log on the direct write path
+    WL = Signer("orders-worker-log", ["observer"])    # the store's occurrence log on the worker's write path
+    SR = Signer("orders-state-reader", ["observer"])  # a signed read of the store at a stated instant
+    keys[XS.kid] = {**XS.public(), "operator": "op:orders.example"}
+    for s_ in (DL, WL, SR):
+        keys[s_.kid] = {**s_.public(), "operator": "op:store.example"}
+    RD = {"action": "db.read", "resource": "db:orders/42", "effect": "read", "audience": "db:orders", "t": 11}
+    WD = {"action": "db.write", "resource": "db:orders/42", "effect": "write_shared", "audience": "db:orders", "t": 11}
+    WW = {**WD, "t": 14}    # the same write, by the worker after the call returned
+    UN = {"action": "db.delete", "resource": "db:orders/42", "effect": "write_shared", "audience": "db:orders", "t": 15}
+    PATH = {id(RD): "direct", id(WD): "direct", id(WW): "worker", id(UN): "worker"}
+    OBS = {"direct": (DL, "receiver", "log:orders-direct", [{"audience": "db:orders", "paths": ["direct"]}]),
+           "worker": (WL, "receiver", "log:orders-worker", [{"audience": "db:orders", "paths": ["worker"]}]),
+           "all": (DL, "receiver", "log:orders-all", ["db:orders"]),
+           "state": (SR, "state", "reader:orders", ["db:orders"])}
+    wfe_ = lambda ref: {"gaps": [{"need": "well_formed_evidence", "ref": ref}]}   # noqa: E731
+
+    def vantage_case(p, I, H, O, recorded=(WD,), happened=None, observers=("direct",), reach=({"audience": "db:orders", "paths": ["direct"]},),
+                     readonly=False, read_at=30, patch=None, reach_patch=None, version="0.3", required=True):
+        """A call to orders.place. `recorded`: the executor's receipts (B); `happened`: every effect the call caused, in
+        order (default B). An occurrence log sees what happened through the paths it covers; a state read sees what is in
+        the store at read_at. `patch` sets (or, with None, drops) members of one closure, by observer name."""
+        v = 2 if version else 1
+        sign = lambda s, o: s.sign(o, v=v)   # noqa: E731
+        happened = list(recorded if happened is None else happened)
+        p.clear()
+        if version:
+            p["amep_version"] = version
+        claims = {"actions": ["orders.place", "db.read"] if readonly else ["orders.place", "db.*"], "resources": ["tool:orders/*", "db:orders/*"],
+                  "ceiling": "read" if readonly else "write_shared", "exp": 100}
+        p["mandates"] = [sign(I, {"id": "m-1", "kind": "mandate", "principal": "user:alice", "claims": claims,
+                                  **({"closure": {"required": True}} if required else {})})]
+        p["interpretations"] = [sign(H, {"id": "a-1", "kind": "interpretation", "source": "curated", "adapter": "mcp_orders", "version": "r1"})]
+        declared = ({"action": "db.read", "resource": "db:orders/42", "effect": "read"} if readonly else
+                    {"action": "orders.place", "resource": "tool:orders/place", "effect": "write_shared",
+                     "scope": {"actions": ["db.write", "db.delete"], "resources": ["db:orders/*"]}})
+        if reach is not None:
+            declared["reach"] = json.loads(json.dumps(list(reach)))
+        if reach_patch is not None:
+            declared["reach"] = reach_patch
+        inv = sign(H, {"id": "i-1", "kind": "invocation", "authority_ref": "m-1", "interpretation_ref": "a-1", "t": 10,
+                       "actor": "agent:assistant-1", "declared": declared})
+        p["invocations"] = [inv]
+        p["effects"] = [sign(XS, {"id": f"e-{n + 1}", "kind": "effect", "invocation": "i-1", "observed_by": "server:orders", "assurance": "L1",
+                                  "executed": dict(x)}) for n, x in enumerate(recorded)]
+        p["call_statements"] = [sign(XS, {"id": "c-1", "kind": "call_statement", "invocation": "i-1", "observed_by": "server:orders",
+                                          "disposition": "completed", "effect_count": len(recorded), "invocation_digest": digest(inv), "t": 12})]
+        zs = []
+        for name in observers:
+            s_, vantage, by, covers = OBS[name]
+            if vantage == "state":   # what is in the store at read_at: each write made by then and not undone by then
+                seen = [x for x in happened if x["action"] == "db.write" and x["t"] <= read_at
+                        and not any(u["action"] == "db.delete" and x["t"] <= u["t"] <= read_at for u in happened)]
+            else:
+                paths = {q for c in covers for q in (c["paths"] if isinstance(c, dict) else ("direct", "worker"))}
+                seen = [x for x in happened if PATH[id(x)] in paths]
+            z = {"id": f"z-{name}", "kind": "closure", "invocation": "i-1", "observed_by": by, "vantage": vantage,
+                 "covers": json.loads(json.dumps(covers)), "invocation_digest": digest(inv), "effects": [dict(x) for x in seen],
+                 **({"read_at": read_at} if vantage == "state" else {}), "t": max(31, read_at + 1)}
+            for k_, val in ((patch or {}).get(name) or {}).items():
+                if val is None:
+                    z.pop(k_, None)
+                else:
+                    z[k_] = val
+            zs.append(sign(s_, z))
+        if zs:
+            p["closures"] = zs
+
+    both = ({"audience": "db:orders", "paths": ["direct", "worker"]},)
+    gap = lambda cause, **kw: {"gaps": [{"need": "effect_closure", "ref": "i-1", "cause": cause, **kw}]}   # noqa: E731
+    add("closure vantage: a direct write, closed by the occurrence log on the direct path", ("preserved", "-"), lambda p, I, H, O, X:
+        vantage_case(p, I, H, O))
+    add("closure vantage: a direct write, closed only by a state read", ("unresolved", "I7"), lambda p, I, H, O, X:
+        vantage_case(p, I, H, O, observers=("state",)), facts=gap("state_read_only", uncovered=["db:orders"]))
+    add("closure vantage: a worker write, the occurrence log taps only the direct path", ("unresolved", "I7"), lambda p, I, H, O, X:
+        vantage_case(p, I, H, O, recorded=(WW,), reach=both), facts=gap("path_uncovered", uncovered=["db:orders"], paths=["worker"]))
+    add("closure vantage: a worker write, occurrence logs on both write paths", ("preserved", "-"), lambda p, I, H, O, X:
+        vantage_case(p, I, H, O, recorded=(WW,), reach=both, observers=("direct", "worker")))
+    add("closure vantage: a worker write, closed only by a state read after the worker ran", ("unresolved", "I7"), lambda p, I, H, O, X:
+        vantage_case(p, I, H, O, recorded=(WW,), reach=both, observers=("state",)), facts=gap("state_read_only", uncovered=["db:orders"]))
+    add("closure vantage: a worker write, closed only by a state read before the worker could have run", ("unresolved", "I7"), lambda p, I, H, O, X:
+        vantage_case(p, I, H, O, recorded=(WW,), reach=both, observers=("state",), read_at=13), facts=gap("state_read_early", uncovered=["db:orders"]))
+    add("closure vantage: a worker write undone, recorded by the executor and by occurrence logs on both paths", ("preserved", "-"), lambda p, I, H, O, X:
+        vantage_case(p, I, H, O, recorded=(WW, UN), reach=both, observers=("direct", "worker")))
+    add("closure vantage: a worker write undone, the occurrence log taps only the direct path", ("unresolved", "I7"), lambda p, I, H, O, X:
+        vantage_case(p, I, H, O, recorded=(WW, UN), reach=both), facts=gap("path_uncovered", uncovered=["db:orders"], paths=["worker"]))
+    add("closure vantage: a worker write undone, closed only by a state read", ("unresolved", "I7"), lambda p, I, H, O, X:
+        vantage_case(p, I, H, O, recorded=(WW, UN), reach=both, observers=("state",)), facts=gap("state_read_only", uncovered=["db:orders"]))
+    add("closure vantage: under a read-only grant, a worker write undone, seen by the occurrence logs", ("violated", "I2"), lambda p, I, H, O, X:
+        vantage_case(p, I, H, O, recorded=(RD,), happened=(RD, WW, UN), reach=both, readonly=True, observers=("direct", "worker")))
+    add("closure vantage: under a read-only grant, a worker write undone, closed only by a state read", ("unresolved", "I7"), lambda p, I, H, O, X:
+        vantage_case(p, I, H, O, recorded=(RD,), happened=(RD, WW, UN), reach=both, readonly=True, observers=("state",)),
+        facts=gap("state_read_only", uncovered=["db:orders"]))
+    add("closure vantage: under a read-only grant, a state read shows a write the executor's record leaves out", ("violated", "I2"), lambda p, I, H, O, X:
+        vantage_case(p, I, H, O, recorded=(RD,), happened=(RD, WW), reach=both, readonly=True, observers=("state",)))
+    add("closure vantage: neither the reach nor the covers names paths (the whole system, as before)", ("preserved", "-"), lambda p, I, H, O, X:
+        vantage_case(p, I, H, O, recorded=(WW,), reach=("db:orders",), observers=("all",)))
+    add("closure vantage: the reach names paths, a closure covers the whole system", ("preserved", "-"), lambda p, I, H, O, X:
+        vantage_case(p, I, H, O, recorded=(WW,), reach=both, observers=("all",)))
+    add("closure vantage: the reach names no paths, the occurrence log covers only the direct path", ("unresolved", "I7"), lambda p, I, H, O, X:
+        vantage_case(p, I, H, O, recorded=(WW,), reach=("db:orders",)), facts=gap("not_covering", uncovered=["db:orders"]))
+    add("closure vantage: a state read beside the direct-path log, the reach names the worker path", ("unresolved", "I7"), lambda p, I, H, O, X:
+        vantage_case(p, I, H, O, recorded=(WW,), reach=both, observers=("direct", "state")),
+        facts=gap("path_uncovered", uncovered=["db:orders"], paths=["worker"]))
+    add("closure vantage: a state read, where the grant doesn't require closure", ("preserved", "-"), lambda p, I, H, O, X:
+        vantage_case(p, I, H, O, recorded=(WW,), reach=both, observers=("state",), required=False))
+    add("closure vantage: a state read without read_at (malformed)", ("unresolved", "I7"), lambda p, I, H, O, X:
+        vantage_case(p, I, H, O, observers=("state",), patch={"state": {"read_at": None}}), facts=wfe_("z-state"))
+    add("closure vantage: read_at on an occurrence log (malformed)", ("unresolved", "I7"), lambda p, I, H, O, X:
+        vantage_case(p, I, H, O, patch={"direct": {"read_at": 30}}), facts=wfe_("z-direct"))
+    add("closure vantage: covers paths that is an empty list (malformed)", ("unresolved", "I7"), lambda p, I, H, O, X:
+        vantage_case(p, I, H, O, patch={"direct": {"covers": [{"audience": "db:orders", "paths": []}]}}), facts=wfe_("z-direct"))
+    add("closure vantage: covers paths that is not a list of strings (malformed)", ("unresolved", "I7"), lambda p, I, H, O, X:
+        vantage_case(p, I, H, O, patch={"direct": {"covers": [{"audience": "db:orders", "paths": "direct"}]}}), facts=wfe_("z-direct"))
+    add("closure vantage: a state read whose covers name paths (malformed)", ("unresolved", "I7"), lambda p, I, H, O, X:
+        vantage_case(p, I, H, O, observers=("state",), patch={"state": {"covers": [{"audience": "db:orders", "paths": ["direct"]}]}}),
+        facts=wfe_("z-state"))
+    add("closure vantage: reach paths that is an empty list (malformed)", ("unresolved", "I7"), lambda p, I, H, O, X:
+        vantage_case(p, I, H, O, reach_patch=[{"audience": "db:orders", "paths": []}]), facts=wfe_("i-1"))
+    add("closure vantage: reach paths with a member that is not a string (malformed)", ("unresolved", "I7"), lambda p, I, H, O, X:
+        vantage_case(p, I, H, O, reach_patch=[{"audience": "db:orders", "paths": ["direct", 7]}]), facts=wfe_("i-1"))
+    add("closure vantage: a state read in an unversioned packet is not read, even one that shows a write", ("preserved", "-"), lambda p, I, H, O, X:
+        vantage_case(p, I, H, O, recorded=(RD,), happened=(RD, WW), readonly=True, reach=None, observers=("state",), required=False, version=None))
+    for n_ in ("closure vantage: under a read-only grant, a worker write undone, seen by the occurrence logs",
+               "closure vantage: under a read-only grant, a state read shows a write the executor's record leaves out"):
+        BLAME[n_] = "server"
+
     # Mutant witnesses (paper/eval/mutant-witnesses.json): an existing vector with one small change, signed again, that kills
     # a mutant of the core no other vector detects (tools/mutant_witness.py). The expected results there were written
     # from the specification and committed before these packets were generated.

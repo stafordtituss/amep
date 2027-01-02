@@ -1645,6 +1645,42 @@
   "operator": "op:bank.example",
   "clock_skew": 0
  },
+ "orders-server": {
+  "kid": "orders-server",
+  "alg": "Ed25519",
+  "x": "ec660d45f00427c560cf0f619f531176d4d55ee93a1de4e9a29a41b28bb34c96",
+  "roles": [
+   "observer"
+  ],
+  "operator": "op:orders.example"
+ },
+ "orders-direct-log": {
+  "kid": "orders-direct-log",
+  "alg": "Ed25519",
+  "x": "b8e9f25c3f4700da5fd4a15f88bd669324d0f307f3578dbf1cb31fbe34d574d8",
+  "roles": [
+   "observer"
+  ],
+  "operator": "op:store.example"
+ },
+ "orders-worker-log": {
+  "kid": "orders-worker-log",
+  "alg": "Ed25519",
+  "x": "08b19d433362315779bad62d2e69e9150c9aa38164c24abc20344a29244d2e0b",
+  "roles": [
+   "observer"
+  ],
+  "operator": "op:store.example"
+ },
+ "orders-state-reader": {
+  "kid": "orders-state-reader",
+  "alg": "Ed25519",
+  "x": "578bb2a2da0e9fc97ce022861fbb9d96d10a6627de8ad58719d37d71a7261924",
+  "roles": [
+   "observer"
+  ],
+  "operator": "op:store.example"
+ },
  "supplier-status-bound": {
   "kid": "supplier-status-bound",
   "alg": "Ed25519",

@@ -1,0 +1,155 @@
+{
+ "name": "closure vantage: neither the reach nor the covers names paths (the whole system, as before)",
+ "expect": {
+  "outcome": "preserved",
+  "invariant": "-"
+ },
+ "packet": {
+  "amep_version": "0.3",
+  "mandates": [
+   {
+    "id": "m-1",
+    "kind": "mandate",
+    "principal": "user:alice",
+    "claims": {
+     "actions": [
+      "orders.place",
+      "db.*"
+     ],
+     "resources": [
+      "tool:orders/*",
+      "db:orders/*"
+     ],
+     "ceiling": "write_shared",
+     "exp": 100
+    },
+    "closure": {
+     "required": true
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "3442e273c8d7b04fd6a15f92b8e31c18aed9860e120ecde0b05f447f6ee01c4a35018ca6d57a3052d0dfb6ea013c1fa21ce47c476f65cb013161ae1c7e7f6400"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "mcp_orders",
+    "version": "r1",
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "05ef0d9a03442ed8108b7c8d3ab72fd7558688252fa8746ecbf04067d465eb3a0f960b4b374681a3cece536f1b19719ce3d1380ad9905b4811478ce8d8c69e04"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "m-1",
+    "interpretation_ref": "a-1",
+    "t": 10,
+    "actor": "agent:assistant-1",
+    "declared": {
+     "action": "orders.place",
+     "resource": "tool:orders/place",
+     "effect": "write_shared",
+     "scope": {
+      "actions": [
+       "db.write",
+       "db.delete"
+      ],
+      "resources": [
+       "db:orders/*"
+      ]
+     },
+     "reach": [
+      "db:orders"
+     ]
+    },
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "36d88556250a95f2093207b3ea2b9e883661069c2729edf34cdec9f56c7a2b07bf8e8631820bca895ea5bba3bf6caa832551b2687a40c785c2307026d1aafd05"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-1",
+    "kind": "effect",
+    "invocation": "i-1",
+    "observed_by": "server:orders",
+    "assurance": "L1",
+    "executed": {
+     "action": "db.write",
+     "resource": "db:orders/42",
+     "effect": "write_shared",
+     "audience": "db:orders",
+     "t": 14
+    },
+    "proof": {
+     "kid": "orders-server",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "7f8967b624dfac33f8c5f5c8a32898025eed8d4033b97bd1f072fe4dafb2284c3630621918b6cad45a92eeaace691bd589cecef7760f04bd2cfa2d2eaf0f0d02"
+    }
+   }
+  ],
+  "call_statements": [
+   {
+    "id": "c-1",
+    "kind": "call_statement",
+    "invocation": "i-1",
+    "observed_by": "server:orders",
+    "disposition": "completed",
+    "effect_count": 1,
+    "invocation_digest": "ed59ab93de8b0cce98c730fb917b5dfb93ec3905fc65dc4c18c336f3f896135d",
+    "t": 12,
+    "proof": {
+     "kid": "orders-server",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "818c737ea4736029bb695c25c86c23d4daaf82300df26818e490b084030d75c311d83eba1434b6f0cacf8a6d4d5a23f79956774b84c13dd514049205f0b8ae08"
+    }
+   }
+  ],
+  "closures": [
+   {
+    "id": "z-all",
+    "kind": "closure",
+    "invocation": "i-1",
+    "observed_by": "log:orders-all",
+    "vantage": "receiver",
+    "covers": [
+     "db:orders"
+    ],
+    "invocation_digest": "ed59ab93de8b0cce98c730fb917b5dfb93ec3905fc65dc4c18c336f3f896135d",
+    "effects": [
+     {
+      "action": "db.write",
+      "resource": "db:orders/42",
+      "effect": "write_shared",
+      "audience": "db:orders",
+      "t": 14
+     }
+    ],
+    "t": 31,
+    "proof": {
+     "kid": "orders-direct-log",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "ea43a933623f3778cd8da5f993d00315586fea636495b3a061b50ffdc1f84df2badaf481fd0f158426d126451927c1e70968c09795307c70ec7882cb927bda0d"
+    }
+   }
+  ]
+ }
+}
