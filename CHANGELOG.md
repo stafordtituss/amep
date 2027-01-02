@@ -2,6 +2,18 @@
 
 Specification drafts, conformance-suite versions and package versions are listed together. Package versions follow PEP 440 (Python) and SemVer (npm).
 
+## What an observer can establish: state reads and write paths (suite v0.3.62, unreleased)
+
+From the three synthetic cases on OWASP/Agentic-Evidence#2 (ADR-0017 open point c): Sahil Mathur's direct write, the same write by a background worker, and a worker write undone before the window closes, with AngeYobo's point that the real blind spot is an occurrence log the worker's path never reaches, and AlienatedAliens' point that "absent when read" and "nothing occurred during the interval" are different claims. Thanks to all three. The expected results were committed first (`closure-vantage--*`). Built on suite v0.3.61.
+
+- **Spec 5.16, a state read.** A closure's `vantage` may be `state`, with `read_at`: a signed read of the store at that instant. It shows an effect present, which is evidence like any other (a state read showing a write the executor's record leaves out reads `violated`), but never closes a call's reach: where the grant requires closure and only a state read covers part of the reach, the call is `unresolved` (I7), need `effect_closure`, cause `state_read_only`, or `state_read_early` where the read may precede the end of the call's own record (a worker's write can land after it). A state read never counts as disagreeing with the executor's record, since the effect may have been undone before the read.
+- **Spec 5.16, write paths.** An entry of `declared.reach` or of a closure's `covers` may be `{audience, paths}`: the write paths into that system the call can use, or the vantage sees. Where the call can write through a path no occurrence closure covers, the reach isn't closed: `unresolved` (I7), need `effect_closure`, cause `path_uncovered`, with the systems in `uncovered` and the paths in `paths`. A plain pattern is the whole system, as before. An occurrence log that names paths is held to lack only what the executor records in systems it covers whole.
+- **Write then undo.** An occurrence closure that records a write and its reversal shows both, judged as any effect of the call; a state read after the undo reads `unresolved`, never `preserved`.
+- **Form.** `state` without a valid `read_at`, `read_at` on another vantage, paths on a state read's covers, a state read citing a segment, and `paths` that isn't a non-empty list of distinct non-empty strings are malformed: `unresolved` (I7), need `well_formed_evidence`. Segments keep `egress` and `receiver`, and plain covers.
+- **Both packages and both reference verifiers.** Schemas and CDDL gain `read_at`, the `state` vantage and `{audience, paths}` entries (`common.json#/$defs/system`).
+- **Suite v0.3.62:** 1154 core vectors (283 positive, 871 must-reject), 25 new (`closure-vantage--*`), four of them deliberately schema-invalid (106 now). **No existing vector changes outcome, invariant, blame, gap or reason.**
+- **Regenerated:** Appendix B, the site, the browser page, the MCP bundle, and `interop/verdict-record/`.
+
 ## A record that contradicts itself: `call_refs` (suite v0.3.61, unreleased)
 
 The core rule `interop/ap2/README.md` proposed for VoiceScapee's and taheri-h's reference-form cases (google-agentic-commerce/AP2#405). Thanks to both. The expected results were committed first, in `interop/call-refs`. Built on suite v0.3.60.

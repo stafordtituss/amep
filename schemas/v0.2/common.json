@@ -435,12 +435,11 @@
      "minLength": 1
     },
     "reach": {
-     "description": "The systems the call may touch, as audience patterns; part of the declaration (spec 5.16, v0.3.26).",
+     "description": "The systems the call may touch, as audience patterns; part of the declaration (spec 5.16, v0.3.26). v0.3.62: an entry may be {audience, paths}, the write paths the call can write through into that system.",
      "type": "array",
      "minItems": 1,
      "items": {
-      "type": "string",
-      "minLength": 1
+      "$ref": "common.json#/$defs/system"
      }
     },
     "value": {
@@ -610,6 +609,38 @@
      ]
     }
    }
+  },
+  "system": {
+   "description": "A system a call may touch or a closure covers (spec 5.16): an audience pattern, the whole system; or, v0.3.62, {audience, paths}, the system through the write paths named only.",
+   "anyOf": [
+    {
+     "type": "string",
+     "minLength": 1
+    },
+    {
+     "type": "object",
+     "required": [
+      "audience",
+      "paths"
+     ],
+     "additionalProperties": false,
+     "properties": {
+      "audience": {
+       "type": "string",
+       "minLength": 1
+      },
+      "paths": {
+       "type": "array",
+       "minItems": 1,
+       "uniqueItems": true,
+       "items": {
+        "type": "string",
+        "minLength": 1
+       }
+      }
+     }
+    }
+   ]
   }
  }
 }

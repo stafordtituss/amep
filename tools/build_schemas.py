@@ -96,8 +96,9 @@ schemas["common"] = {
                                                              "resources": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}}}},
                                     "purpose": {"description": "The purpose the call acts for, checked against the claims' purpose (spec 5.8.3, v0.3.6).",
                                                 "type": "string", "minLength": 1},
-                                    "reach": {"description": "The systems the call may touch, as audience patterns; part of the declaration (spec 5.16, v0.3.26).",
-                                              "type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+                                    "reach": {"description": "The systems the call may touch, as audience patterns; part of the declaration (spec 5.16, v0.3.26). "
+                                                             "v0.3.62: an entry may be {audience, paths}, the write paths the call can write through into that system.",
+                                              "type": "array", "minItems": 1, "items": ref("system")},
                                     "value": {"description": "The value the call asks its effect to move, compared with the executed value (spec 5.8.5, v0.3.31).",
                                               "type": "object", "required": ["amount", "unit"], "additionalProperties": False,
                                               "properties": {"amount": {"$ref": "#/$defs/amount"}, "unit": {"$ref": "#/$defs/unit"}}}}},
@@ -387,11 +388,22 @@ schemas["beacon"] = obj("beacon", "A public randomness beacon round (spec 5.12.8
     ["source", "round", "value", "t"], {
     "source": {"type": "string", "minLength": 1}, "round": {"type": "integer", "minimum": 0},
     "value": {"type": "string", "pattern": "^[0-9a-f]{64,128}$"}, "t": ref("time"), "proof": ref("proof")}, "beacon")
+schemas["common"]["$defs"]["system"] = {
+    "description": "A system a call may touch or a closure covers (spec 5.16): an audience pattern, the whole system; or, v0.3.62, "
+                   "{audience, paths}, the system through the write paths named only.",
+    "anyOf": [{"type": "string", "minLength": 1},
+              {"type": "object", "required": ["audience", "paths"], "additionalProperties": False,
+               "properties": {"audience": {"type": "string", "minLength": 1},
+                              "paths": {"type": "array", "minItems": 1, "uniqueItems": True, "items": {"type": "string", "minLength": 1}}}}]}
 schemas["closure"] = obj("closure", "EffectClosure (spec 5.16, v0.3.26). Signed by role observer: an account, independent of the actor and of the executor, of every outbound effect one call caused through the systems it covers.",
     ["id", "invocation", "observed_by", "vantage", "covers", "invocation_digest", "effects", "t"], {
     "id": ref("ref"), "invocation": ref("ref"), "observed_by": {"type": "string", "minLength": 1},
-    "vantage": {"description": "egress: on the executor's outbound path; receiver: the receiving system.", "enum": ["egress", "receiver"]},
-    "covers": {"description": "Audience patterns of the systems whose traffic this vantage sees.", "type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+    "vantage": {"description": "egress: on the executor's outbound path; receiver: the receiving system; state (v0.3.62): a read of the target "
+                               "store at read_at, which shows what was there when read and never closes a call's reach.", "enum": ["egress", "receiver", "state"]},
+    "covers": {"description": "The systems whose traffic this vantage sees: audience patterns, or (v0.3.62) {audience, paths} for the write paths "
+                              "into a system it sees. A state read names no paths (the verifiers check that).", "type": "array", "minItems": 1, "items": ref("system")},
+    "read_at": {"description": "The instant a state read read the store (spec 5.16, v0.3.62); present exactly when vantage is state (the verifiers check that).",
+                **ref("time")},
     "invocation_digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
     "effects": {"description": "Every outbound effect attributed to the call: an executed-effect body with its audience, or, withheld, its identity digest.",
                 "type": "array", "items": {"oneOf": [
