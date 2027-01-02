@@ -1,0 +1,42 @@
+{
+ "netlab-operator": {
+  "kid": "netlab-operator",
+  "alg": "Ed25519",
+  "x": "b339c7556c434bc18398b7a58189ba00bdc1dc87653654aba78a4424e2c4611f",
+  "roles": [
+   "issuer"
+  ],
+  "operator": "lab-netops",
+  "clock_skew": 2
+ },
+ "netlab-agent-change": {
+  "kid": "netlab-agent-change",
+  "alg": "Ed25519",
+  "x": "e9d7f0a79b24f9dca4f182376e68bb4393667d9fcd344125656287355e76baea",
+  "roles": [
+   "host"
+  ],
+  "operator": "lab-agents",
+  "clock_skew": 2
+ },
+ "netlab-controller": {
+  "kid": "netlab-controller",
+  "alg": "Ed25519",
+  "x": "2a62f6eb139fb6295ee53e9849961e2dfbf135ee7383419143bd72b7ec065e23",
+  "roles": [
+   "observer"
+  ],
+  "operator": "lab-controller",
+  "clock_skew": 2
+ },
+ "netlab-agent-peer": {
+  "kid": "netlab-agent-peer",
+  "alg": "Ed25519",
+  "x": "99776b8f572c2ef686f0f1ce8c4af9580550544b05f85197ecb2693c63d762c4",
+  "roles": [
+   "host"
+  ],
+  "operator": "lab-agents-peer",
+  "clock_skew": 2
+ }
+}

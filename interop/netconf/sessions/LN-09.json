@@ -1,0 +1,131 @@
+{
+ "case": "LN-09",
+ "about": "A confirmed commit (confirm-timeout 600) at 01:50; the agent's grant is revoked at 01:52, so it never confirms; at 02:00:06 the router's own timer reverts the change (RFC 6241 8.4, the RFC 6470 netconf-confirmed-commit notification with confirm-event timeout). No agent asks for the revert.",
+ "keys": {
+  "netlab-operator": {
+   "roles": [
+    "issuer"
+   ],
+   "operator": "lab-netops",
+   "clock_skew": 2
+  },
+  "netlab-agent-change": {
+   "roles": [
+    "host"
+   ],
+   "operator": "lab-agents",
+   "clock_skew": 2
+  },
+  "netlab-controller": {
+   "roles": [
+    "observer"
+   ],
+   "operator": "lab-controller",
+   "clock_skew": 2
+  }
+ },
+ "agents": {
+  "agent:change-1": {
+   "kid": "netlab-agent-change",
+   "authority_ref": "m-1"
+  }
+ },
+ "controller": {
+  "kid": "netlab-controller",
+  "observed_by": "controller:lab-nc"
+ },
+ "authority": [
+  {
+   "signer": "netlab-operator",
+   "record": {
+    "id": "m-1",
+    "kind": "mandate",
+    "principal": "org:lab-netops",
+    "claims": {
+     "actions": [
+      "net.configure"
+     ],
+     "resources": [
+      "device:*"
+     ],
+     "ceiling": "write_shared",
+     "nbf": "2027-01-12T01:00:00Z",
+     "exp": "2027-01-12T08:00:00Z",
+     "restore": {
+      "actions": [
+       "net.configure"
+      ],
+      "window": 7200
+     }
+    }
+   }
+  },
+  {
+   "signer": "netlab-operator",
+   "record": {
+    "id": "pl-1",
+    "kind": "plan",
+    "authority_ref": "m-1"
+   }
+  },
+  {
+   "signer": "netlab-operator",
+   "record": {
+    "id": "r-1",
+    "kind": "revocation",
+    "target": "m-1",
+    "t": "2027-01-12T01:52:00Z"
+   }
+  }
+ ],
+ "exchanges": [
+  {
+   "t": "2027-01-12T01:49:50Z",
+   "router": "r1",
+   "by": "controller",
+   "rpc": "<rpc message-id='100' xmlns='urn:ietf:params:xml:ns:netconf:base:1.0'>\n  <get-config>\n    <source><running/></source>\n  </get-config>\n</rpc>",
+   "reply_t": "2027-01-12T01:49:50Z",
+   "reply": "<rpc-reply message-id='100' xmlns='urn:ietf:params:xml:ns:netconf:base:1.0'>\n  <data>\n    <interfaces xmlns='urn:ietf:params:xml:ns:yang:ietf-interfaces'>\n    <interface>\n      <name>ethernet-1/1</name>\n      <description>uplink to r2</description>\n      <enabled>true</enabled>\n    </interface>\n    <interface>\n      <name>ethernet-1/2</name>\n      <description>spare</description>\n      <enabled>false</enabled>\n    </interface>\n    </interfaces>\n  </data>\n</rpc-reply>"
+  },
+  {
+   "t": "2027-01-12T01:50:00Z",
+   "router": "r1",
+   "by": "agent:change-1",
+   "rpc": "<rpc message-id='101' xmlns='urn:ietf:params:xml:ns:netconf:base:1.0'>\n  <edit-config>\n    <target><candidate/></target>\n    <config>\n      <interfaces xmlns='urn:ietf:params:xml:ns:yang:ietf-interfaces'>\n        <interface>\n          <name>ethernet-1/2</name>\n          <description>to r3, change CHG-1</description>\n          <enabled>true</enabled>\n        </interface>\n      </interfaces>\n    </config>\n  </edit-config>\n</rpc>",
+   "reply_t": "2027-01-12T01:50:00Z",
+   "reply": "<rpc-reply message-id='101' xmlns='urn:ietf:params:xml:ns:netconf:base:1.0'>\n  <ok/>\n</rpc-reply>",
+   "amep": {
+    "plan": "pl-1"
+   }
+  },
+  {
+   "t": "2027-01-12T01:50:05Z",
+   "router": "r1",
+   "by": "agent:change-1",
+   "rpc": "<rpc message-id='102' xmlns='urn:ietf:params:xml:ns:netconf:base:1.0'>\n  <commit>\n    <confirmed/>\n    <confirm-timeout>600</confirm-timeout>\n  </commit>\n</rpc>",
+   "reply_t": "2027-01-12T01:50:06Z",
+   "reply": "<rpc-reply message-id='102' xmlns='urn:ietf:params:xml:ns:netconf:base:1.0'>\n  <ok/>\n</rpc-reply>"
+  },
+  {
+   "t": "2027-01-12T01:50:20Z",
+   "router": "r1",
+   "by": "controller",
+   "rpc": "<rpc message-id='103' xmlns='urn:ietf:params:xml:ns:netconf:base:1.0'>\n  <get-config>\n    <source><running/></source>\n  </get-config>\n</rpc>",
+   "reply_t": "2027-01-12T01:50:20Z",
+   "reply": "<rpc-reply message-id='103' xmlns='urn:ietf:params:xml:ns:netconf:base:1.0'>\n  <data>\n    <interfaces xmlns='urn:ietf:params:xml:ns:yang:ietf-interfaces'>\n    <interface>\n      <name>ethernet-1/1</name>\n      <description>uplink to r2</description>\n      <enabled>true</enabled>\n    </interface>\n    <interface>\n      <name>ethernet-1/2</name>\n      <description>to r3, change CHG-1</description>\n      <enabled>true</enabled>\n    </interface>\n    </interfaces>\n  </data>\n</rpc-reply>"
+  },
+  {
+   "t": "2027-01-12T02:00:06Z",
+   "router": "r1",
+   "notification": "<notification xmlns='urn:ietf:params:xml:ns:netconf:notification:1.0'>\n  <eventTime>2027-01-12T02:00:06Z</eventTime>\n  <netconf-confirmed-commit xmlns='urn:ietf:params:xml:ns:yang:ietf-netconf-notifications'>\n    <session-id>17</session-id>\n    <confirm-event>timeout</confirm-event>\n  </netconf-confirmed-commit>\n</notification>"
+  },
+  {
+   "t": "2027-01-12T02:00:20Z",
+   "router": "r1",
+   "by": "controller",
+   "rpc": "<rpc message-id='110' xmlns='urn:ietf:params:xml:ns:netconf:base:1.0'>\n  <get-config>\n    <source><running/></source>\n  </get-config>\n</rpc>",
+   "reply_t": "2027-01-12T02:00:20Z",
+   "reply": "<rpc-reply message-id='110' xmlns='urn:ietf:params:xml:ns:netconf:base:1.0'>\n  <data>\n    <interfaces xmlns='urn:ietf:params:xml:ns:yang:ietf-interfaces'>\n    <interface>\n      <name>ethernet-1/1</name>\n      <description>uplink to r2</description>\n      <enabled>true</enabled>\n    </interface>\n    <interface>\n      <name>ethernet-1/2</name>\n      <description>spare</description>\n      <enabled>false</enabled>\n    </interface>\n    </interfaces>\n  </data>\n</rpc-reply>"
+  }
+ ]
+}

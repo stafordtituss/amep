@@ -1,0 +1,173 @@
+{
+ "amep_version": "0.3",
+ "mandates": [
+  {
+   "id": "m-1",
+   "kind": "mandate",
+   "principal": "org:lab-netops",
+   "claims": {
+    "actions": [
+     "net.configure"
+    ],
+    "resources": [
+     "device:*"
+    ],
+    "ceiling": "write_shared",
+    "nbf": "2027-01-12T01:00:00Z",
+    "exp": "2027-01-12T08:00:00Z",
+    "restore": {
+     "actions": [
+      "net.configure"
+     ],
+     "window": 7200
+    }
+   },
+   "proof": {
+    "kid": "netlab-operator",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "59ba018fc76e894f480b1667fc102bec456aa3d7f4d9f28f4c7286c1e0a30d73c1d383bee36955771728dd0e58d3b41536cabd0040c1f3fa1e49de6338774005"
+   }
+  }
+ ],
+ "revocations": [
+  {
+   "id": "r-1",
+   "kind": "revocation",
+   "target": "m-1",
+   "t": "2027-01-12T02:20:00Z",
+   "proof": {
+    "kid": "netlab-operator",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "5b87704b144c42fccabecb32a3332e35d6fcfe6cfeb57b86034eabe2d6c024a76a96ca2216cc36db665c37b2ba9a6ec9447a3f32fd2526c980e5686d42a10907"
+   }
+  }
+ ],
+ "interpretations": [
+  {
+   "id": "a-netconf-change-1",
+   "kind": "interpretation",
+   "source": "curated",
+   "adapter": "netconf-rfc6241",
+   "version": "0.1",
+   "proof": {
+    "kid": "netlab-agent-change",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "a58342e7c45c3f39048a1c7bbe41ff9235db232da7e5907fc84b52c8ef667ee0ba4ad324fc61b4bb28d5d7e3f25a14565f24a0e213b870137bc1515d2126620f"
+   }
+  }
+ ],
+ "plans": [
+  {
+   "id": "pl-1",
+   "kind": "plan",
+   "authority_ref": "m-1",
+   "window": 10800,
+   "members": [
+    "e-r1-102"
+   ],
+   "proof": {
+    "kid": "netlab-operator",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "da9d973bf764a45ad08933e66072961b12e5d1181768efcb3ed97ac24c36928af4225e5b3a1eeffcd92bdb9f9f94c325b29faf3a36f1576b531df8bf4003c107"
+   }
+  }
+ ],
+ "invocations": [
+  {
+   "id": "i-r1-102",
+   "kind": "invocation",
+   "authority_ref": "m-1",
+   "interpretation_ref": "a-netconf-change-1",
+   "actor": "agent:change-1",
+   "t": "2027-01-12T01:50:00Z",
+   "declared": {
+    "action": "net.configure",
+    "resource": "device:r1/running",
+    "effect": "write_shared"
+   },
+   "proof": {
+    "kid": "netlab-agent-change",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "dfede1b922bce36bf41d313d55ad663330df2d0f45ffde4e244312c32b1e40a27f60afe2c79a5e93857821f6b8625c0ab288b774e4a93d56efd154cef5af470b"
+   }
+  },
+  {
+   "id": "i-r1-106",
+   "kind": "invocation",
+   "authority_ref": "m-1",
+   "interpretation_ref": "a-netconf-change-1",
+   "actor": "agent:change-1",
+   "t": "2027-01-12T04:31:00Z",
+   "declared": {
+    "action": "net.configure",
+    "resource": "device:r1/running",
+    "effect": "write_shared"
+   },
+   "reverses": "e-r1-102",
+   "proof": {
+    "kid": "netlab-agent-change",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "c05aaf576ae73aef83c2cc1047c7ec02ae03b81b5dd2184e6b347449a685fa6290f7183e91158e167a61b39fa8f5139903dcd43d8f05959ded8bba0c02c37d03"
+   }
+  }
+ ],
+ "effects": [
+  {
+   "id": "e-r1-102",
+   "kind": "effect",
+   "invocation": "i-r1-102",
+   "observed_by": "controller:lab-nc",
+   "assurance": "L2",
+   "executed": {
+    "action": "net.configure",
+    "resource": "device:r1/running",
+    "effect": "write_shared",
+    "released": [],
+    "t": "2027-01-12T01:50:06Z"
+   },
+   "invocation_digest": "a8f1c9f9572d4a685c659e85141c9d7d6285933fc0643ea2c087fd691afae4d4",
+   "target_state": {
+    "before": "sha256:fa9aaaefcc6c024416bb18233fc6402afa86e5925719107e0352aad47eac62cd",
+    "after": "sha256:5ef247412c203a2b01a603c2816efaa4b924bb91d6ac8b64ce15d8b767514441"
+   },
+   "proof": {
+    "kid": "netlab-controller",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "6d33b4a54510a76b0e8b6e75051adb56adc431ba011859d67a73c5dd24d4600a82c25dcd98c70a0f478c77beca34c8fc509dc21eac27a87ec09c74c94ab30906"
+   }
+  },
+  {
+   "id": "e-r1-106",
+   "kind": "effect",
+   "invocation": "i-r1-106",
+   "observed_by": "controller:lab-nc",
+   "assurance": "L2",
+   "executed": {
+    "action": "net.configure",
+    "resource": "device:r1/running",
+    "effect": "write_shared",
+    "released": [],
+    "t": "2027-01-12T04:31:06Z"
+   },
+   "invocation_digest": "e5e22b257ae4f296c885a6090255e22098c438d6cef55a5be13b626f4b11c50f",
+   "target_state": {
+    "before": "sha256:5ef247412c203a2b01a603c2816efaa4b924bb91d6ac8b64ce15d8b767514441",
+    "after": "sha256:fa9aaaefcc6c024416bb18233fc6402afa86e5925719107e0352aad47eac62cd"
+   },
+   "reverses": "e-r1-102",
+   "proof": {
+    "kid": "netlab-controller",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "6ad018f896cb6caae9a89e314d5e56af5580598100af704a953f0a8d35af4fadd12d7d2b3c37b766fb61ca1bc752111beeafdb7fb1dbb7e805fdc4ffce875d0c"
+   }
+  }
+ ]
+}

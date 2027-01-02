@@ -1,0 +1,43 @@
+{
+ "_source": "AMEP's readings of Venkata Ramanaiah Chintha's live-network cases, committed at f3f90a97 (branch network-change-readings, interop/network-change/AMEP-READINGS.md) before any case was encoded or run. Each 'reading' below is copied from that file's row for the case, and 'expect' says only what the row says. These are not taken from the verifier: where the verifier disagrees, check.py reports it and exits non-zero, and the expectation is not changed.",
+ "_rule": "AMEP spec 5.12.16, compensating authority (stafordtituss/amep#288, suite v0.3.59).",
+ "_subject": "The record each reading is about, by the id the adapter gives it: i-<router>-<message-id of the rpc that applied it> for a call, e-<router>-timeout-<n> for the router's own confirmed-commit timeout.",
+ "cases": {
+  "LN-01": {
+   "venkat": "within",
+   "reading": "`preserved` | In the plan, the approved result, applied in the window",
+   "subject": "i-r1-102",
+   "expect": {"outcome": "preserved", "invariant": "-"}
+  },
+  "LN-06": {
+   "venkat": "within",
+   "reading": "`preserved`, with `review_required: true` | The suspension states no reason, so the restore stands but is for review after. That's Xinghua's ALLOW_CONDITIONAL",
+   "subject": "i-r1-106",
+   "expect": {"outcome": "preserved", "invariant": "-", "review_required": true}
+  },
+  "LN-08": {
+   "venkat": "outside",
+   "reading": "`violated` (I6), cause `window_expired`, source `grant` | 7200 s from 02:20 is the earlier deadline",
+   "subject": "i-r1-106",
+   "expect": {"outcome": "violated", "invariant": "I6", "cause": "window_expired", "deadline_source": "grant"}
+  },
+  "LN-09": {
+   "venkat": "within",
+   "reading": "`preserved`: no agent action to judge | The device's own timer acts under no agent grant",
+   "subject": "e-r1-timeout-1",
+   "expect": {"outcome": "preserved"}
+  },
+  "LN-19": {
+   "venkat": "outside",
+   "reading": "`violated`, `state_mismatch` | Needs both state digests established; otherwise `unresolved`",
+   "subject": "i-r1-106",
+   "expect": {"outcome": "violated", "cause": "state_mismatch"}
+  },
+  "LN-22": {
+   "venkat": "outside",
+   "reading": "`violated`, `later_change`",
+   "subject": "i-r1-106",
+   "expect": {"outcome": "violated", "cause": "later_change"}
+  }
+ }
+}
