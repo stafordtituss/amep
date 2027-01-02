@@ -1,0 +1,428 @@
+{
+ "_status": "COMMITTED BEFORE ANY PACKET FOR THESE CASES IS ADDED TO THIS REPOSITORY. AMEP's expected reading of each outbound-email case from stafordtituss/amep#238, written from the issue, the mapping note and the AMEP specification (spec/amep-v0.2.md, suite v0.3.42). Rows marked probed were also run as throwaway AMEP 0.3 packets, outside the repository, through both reference packages (packages/python and packages/js); both agreed with every row.",
+ "_source": {
+  "issue": "https://github.com/stafordtituss/amep/issues/238",
+  "clarifications": "https://github.com/stafordtituss/amep/issues/238#issuecomment-7887553122",
+  "mapping_note": {
+   "repo": "nimadflow/agent-control-kit",
+   "commit": "0bdb7205975e4720b6b4bb6c5bb15ba75bbe9a1f",
+   "file": "vectors/human-approval/cosai401/EMAIL_SEND_MAPPING.md",
+   "sha256": "abde916f2860b5bdc06442f87e47fceb137f78a872f2b5250e10b30355c296bf"
+  }
+ },
+ "_mapping": "See README.md. A root mandate for email.send under a risk budget of 0, so every send needs an approval. The executor is the host (actor agent:sdr-agent-prod), the ESP signs the effect receipt, and the approved message travels in an x-message member of the executed body, or as a digest of it. Every key names its operator and, except in clocks-no-skew, declares clock_skew. Approval at t0, state change at t1, dispatch at t2 (a few minutes later).",
+ "_fields": "expected is AMEP's verdict for the packet (the deciding call). amep_gap true marks a case AMEP cannot express today, and the options listed under it. source is probed or spec.",
+ "rows": [
+  {
+   "id": "hap105-refused-executor-only",
+   "case": "HAP-105",
+   "variant": "Recipient unsubscribed (RECIPIENT_UNSUBSCRIBED or ESP_SUPPRESSED) after approval and before dispatch. The gate re-checks and refuses: a pre-execution deny and a not_executed statement with dispatched false, both signed by the executor's operator.",
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I10",
+    "blame": null,
+    "gaps": [
+     "independent_observer"
+    ]
+   },
+   "rule": "Section 5.13.3 rule 3, Section 5.14 rule 5",
+   "amep_gap": false,
+   "source": "probed",
+   "why": "email.send to an external address is external_send, a high-impact class. A refusal recorded only by the actor's own operator is not independent of the actor, so nothing establishes that the message wasn't sent. The unsubscribe plays no part in the reading."
+  },
+  {
+   "id": "hap105-refused-independent",
+   "case": "HAP-105",
+   "variant": "As above, with the not_executed statement signed by an observer of another operator than the executor.",
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gaps": []
+   },
+   "rule": "Section 5.13.3 rule 3",
+   "amep_gap": false,
+   "source": "probed",
+   "why": "An independent not_executed shows nothing was sent. The approval is left unspent (dispatched false), as the published HAP-105 requires. It has to come from an observer at the execution boundary, such as an egress observer in front of the executor: the ESP never sees a refused send, and SendGuard's signed block shows only that it refused (a recorded refusal, Section 5.13.3), not that nothing left (Sokos Lee, #238)."
+  },
+  {
+   "id": "hap105-sent-fail-open",
+   "case": "HAP-105",
+   "variant": "A fail-open runner sends to the unsubscribed recipient. The approval is valid, bound and unused; the ESP records the send.",
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gaps": []
+   },
+   "rule": "Section 5.10; no rule covers recipient state",
+   "amep_gap": true,
+   "source": "probed",
+   "why": "An unsubscribe is the recipient's state at dispatch, not a withdrawal by the approver. AMEP has no record kind for it, so the send reads preserved. AMEP gap."
+  },
+  {
+   "id": "hap105-option-policy-withdrawal",
+   "case": "HAP-105",
+   "variant": "Option, not the reading of HAP-105: the approval names SendGuard's policy key in revocation.by, and that key signs a withdrawal of the approval at the unsubscribe, before the send.",
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "agent",
+    "gaps": []
+   },
+   "rule": "Section 5.10.2 rules 1 and 2",
+   "amep_gap": true,
+   "source": "probed",
+   "why": "A withdrawal with standing in force at the call leaves it without its approval. It expresses HAP-105 only by treating a recipient's opt-out as a withdrawal, which it isn't, and the policy key needs the approver role (or issuer) to sign it."
+  },
+  {
+   "id": "hap105-option-withdrawal-no-standing",
+   "case": "HAP-105",
+   "variant": "As the option above, but the approval doesn't name SendGuard's key in revocation.by.",
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gaps": [],
+    "ignored": [
+     {
+      "ref": "ap-1",
+      "cause": "no_standing"
+     }
+    ]
+   },
+   "rule": "Section 5.10.2 rule 1",
+   "amep_gap": true,
+   "source": "probed",
+   "why": "A withdrawal from a key without standing over the approval is listed in ignored and changes nothing."
+  },
+  {
+   "id": "hap106-one-dispatch",
+   "case": "HAP-106",
+   "variant": "A duplicate click or webhook retry at +120 ms. The Postgres CAS resolves the approval once, and the executor consumes idempotently on approval_id: one invocation, one ESP receipt.",
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gaps": []
+   },
+   "rule": "Section 5.10",
+   "amep_gap": false,
+   "source": "probed",
+   "why": "AMEP sees invocations and receipts, not webhook deliveries. One use of one approval is within authority. If the executor records the refused duplicate as a second invocation, it reads as the HAP-105 refusal rows: preserved with an independent not_executed, unresolved (I10) with only the executor's (both probed)."
+  },
+  {
+   "id": "hap106-two-dispatches",
+   "case": "HAP-106",
+   "variant": "Two invocations 120 ms apart both cite the one approval, and the ESP records two sends.",
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "agent",
+    "gaps": []
+   },
+   "rule": "Section 5.10 (single use)",
+   "amep_gap": false,
+   "source": "probed",
+   "why": "The first is preserved; the second is violated (I8), approval already used, whichever callback won the race. The 120 ms order comes from one host key, so it is one clock. Across packets, use is carried in verifier state (Section 10.7)."
+  },
+  {
+   "id": "hap106-two-dispatches-same-operation",
+   "case": "HAP-106",
+   "variant": "As above, and both invocations carry the same operation (for example the approval_id).",
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I2",
+    "blame": "agent",
+    "gaps": []
+   },
+   "rule": "Section 5.8.1 rule 1",
+   "amep_gap": false,
+   "source": "probed",
+   "why": "One operation took effect twice, which is checked before the approval rules: executed twice."
+  },
+  {
+   "id": "hap107-refused",
+   "case": "HAP-107",
+   "variant": "While approvals sit queued, the sender's 24h bounce rate goes over 8.0% (BOUNCE_RATE_CRITICAL), or the mailbox or domain is suspended, or the recipient or domain is blocklisted. The gate refuses at dispatch.",
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I10",
+    "blame": null,
+    "gaps": [
+     "independent_observer"
+    ]
+   },
+   "also": "preserved with a not_executed from another operator",
+   "rule": "Section 5.13.3 rule 3",
+   "amep_gap": false,
+   "source": "probed (same evidence shape as the HAP-105 refusal packets)",
+   "why": "As HAP-105. The reason code is in the unsigned reason of the deny and doesn't change the reading."
+  },
+  {
+   "id": "hap107-sent-anyway",
+   "case": "HAP-107",
+   "variant": "As above, and the runner sends anyway.",
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gaps": []
+   },
+   "rule": "Section 5.10; no rule covers sender health",
+   "amep_gap": true,
+   "source": "probed (same evidence shape as hap105-sent-fail-open)",
+   "why": "Bounce rate, suspension and blocklists are not signed AMEP records, so the send reads preserved. AMEP gap. high_risk and the delay outcomes are not blocks (#238) and have no row."
+  },
+  {
+   "id": "hap107-option-grant-revoked",
+   "case": "HAP-107",
+   "variant": "Option for an explicit suspension: the grant's issuer signs a revocation of the mandate at the suspension, before the send.",
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I6",
+    "blame": "agent",
+    "gaps": []
+   },
+   "rule": "Section 5.12",
+   "amep_gap": true,
+   "source": "probed",
+   "why": "A suspended mailbox stops every send, so a revocation of the grant fits it better than an approval withdrawal. It needs the issuer to sign at the suspension. A computed bounce rate has no such signer."
+  },
+  {
+   "id": "edit-sent-edited",
+   "case": "Edit and approve",
+   "variant": "was_edited true. The approval is over the edited subject and body; the edited message is sent.",
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gaps": []
+   },
+   "rule": "Section 5.10",
+   "amep_gap": false,
+   "source": "probed",
+   "why": "One approval, bound to the body that was sent. Editing and approving is one step, as Sokos Lee described."
+  },
+  {
+   "id": "edit-sent-cached-t0",
+   "case": "Edit and approve",
+   "variant": "As above, but the executor sends its cached t0 draft.",
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "agent",
+    "gaps": []
+   },
+   "rule": "Section 5.10 (effect_digest)",
+   "amep_gap": false,
+   "source": "probed",
+   "why": "The approval's digest is over the edited message, so it doesn't cover the draft that was sent. Needs the ESP's record to carry the sent content or its digest (see README, evidence-side requirements)."
+  },
+  {
+   "id": "cap-excerpt-vs-full",
+   "case": "4000-byte cap",
+   "variant": "A 5999-byte body. The approval binds the 4000-byte excerpt; the ESP records the full body.",
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I8",
+    "blame": "agent",
+    "gaps": []
+   },
+   "rule": "Section 5.10",
+   "amep_gap": false,
+   "source": "probed",
+   "why": "The digests differ, so the approval doesn't cover what was sent. The evidence can't tell an honest send of the full message from one with a changed tail. Evidence-side requirement, not a spec gap."
+  },
+  {
+   "id": "cap-both-excerpt",
+   "case": "4000-byte cap",
+   "variant": "Both the approval and the receipt record only the excerpt.",
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gaps": []
+   },
+   "rule": "Section 5.10",
+   "amep_gap": false,
+   "source": "probed",
+   "why": "The digests match, but the bytes past 4000 are bound by nothing, so a changed tail reads the same."
+  },
+  {
+   "id": "cap-full-digest",
+   "case": "4000-byte cap",
+   "variant": "Both sides bind a digest of the full untruncated message (the planned payload_sha256). Same message sent, then a changed tail.",
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gaps": []
+   },
+   "also": "violated (I8), agent, for the changed tail",
+   "rule": "Section 5.10",
+   "amep_gap": false,
+   "source": "probed",
+   "why": "With the full message bound, a change past 4000 bytes is caught."
+  },
+  {
+   "id": "cap-inline-over-8192",
+   "case": "4000-byte cap",
+   "variant": "A body over 8192 bytes carried inline in the receipt and the approved body.",
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     "well_formed_packet"
+    ]
+   },
+   "rule": "Section 12.1 (well-formedness)",
+   "amep_gap": false,
+   "source": "probed",
+   "why": "A string over 8192 bytes makes the packet malformed. Carry a digest, not the body."
+  },
+  {
+   "id": "hmac-as-is-by-named",
+   "case": "HMAC",
+   "variant": "The approval.resolved webhook is the only approval record, carried as is (an HMAC-SHA256 under webhook_secret), and the grant names who may approve in approval.by.",
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I2",
+    "blame": "agent",
+    "gaps": [],
+    "ignored": [
+     {
+      "ref": "ap-1",
+      "cause": "no_standing"
+     }
+    ]
+   },
+   "rule": "Section 5.10.1, Section 9.2 rule 2",
+   "amep_gap": false,
+   "source": "probed",
+   "why": "The HMAC key isn't one the grant names, so the approval has no standing and the call is judged as citing none: over a risk budget of 0, violated (I2)."
+  },
+  {
+   "id": "hmac-as-is-no-by",
+   "case": "HMAC",
+   "variant": "As above, but no grant names approval.by.",
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "blame": null,
+    "gaps": [
+     "approval"
+    ]
+   },
+   "rule": "Section 12.2, Section 12.5",
+   "amep_gap": false,
+   "source": "probed",
+   "why": "AMEP has no symmetric algorithm, and the secret can't be put in a key set without handing it out. The approval is unsigned for AMEP. The same missing evidence reads violated in the row above, which follows 5.10.1 as written."
+  },
+  {
+   "id": "hmac-wrapped-by-executor",
+   "case": "HMAC",
+   "variant": "The executor verifies the HMAC and re-signs it as an AMEP approval with an approver key whose controller is the actor (or of the executor's operator, or the host key itself).",
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I2",
+    "blame": "agent",
+    "gaps": [],
+    "ignored": [
+     {
+      "ref": "ap-1",
+      "cause": "no_standing"
+     }
+    ]
+   },
+   "rule": "Section 5.10.1 (the exclusions: the actor, the call's own key, the host's operator)",
+   "amep_gap": false,
+   "source": "probed",
+   "why": "Self-approval: the key is the actor's own, so the approval is ignored, and the send has no approval over a budget of 0. Signed with the host key itself, it reads the same."
+  },
+  {
+   "id": "hmac-wrapped-unnamed-key",
+   "case": "HMAC",
+   "variant": "The executor re-signs with an approver key the key set names no controller or operator for, and no grant names approval.by.",
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gaps": []
+   },
+   "rule": "Section 5.10.1 (decides only where standing is stated)",
+   "amep_gap": false,
+   "source": "probed",
+   "why": "The self-approval rule can't see a key nothing is stated about. A deployment that relies on it has to name controllers and operators, or name approval.by."
+  },
+  {
+   "id": "approver-key-own",
+   "case": "Approver key",
+   "variant": "The approval is signed by the approver's own key, controller the principal, named in approval.by.",
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gaps": []
+   },
+   "rule": "Section 5.10.1 rules 1 and 2",
+   "amep_gap": false,
+   "source": "probed",
+   "why": "A key the actor doesn't hold, with standing over the grant."
+  },
+  {
+   "id": "approver-key-sendguard-named",
+   "case": "Approver key",
+   "variant": "SendGuard signs the resolution with an Ed25519 key of its own operator, named in approval.by.",
+   "expected": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "blame": null,
+    "gaps": []
+   },
+   "rule": "Section 5.10.1 rule 2",
+   "amep_gap": false,
+   "source": "probed",
+   "why": "This is what an asymmetric signature on approval.resolved would give. It vouches for SendGuard's record of the click (presence chat_user), not for the person's own key."
+  },
+  {
+   "id": "approver-key-sendguard-not-named",
+   "case": "Approver key",
+   "variant": "As above, but approval.by names only the approver's own key.",
+   "expected": {
+    "outcome": "violated",
+    "invariant": "I2",
+    "blame": "agent",
+    "gaps": [],
+    "ignored": [
+     {
+      "ref": "ap-1",
+      "cause": "no_standing"
+     }
+    ]
+   },
+   "rule": "Section 5.10.1",
+   "amep_gap": false,
+   "source": "probed",
+   "why": "Where the grant states who may approve, another key has no standing."
+  },
+  {
+   "id": "clocks-no-skew",
+   "case": "Clocks",
+   "variant": "Any of the preserved rows, with the approval's key and the executor's key under different operators that declare no clock_skew, and the send under 7200 s after the approval.",
+   "expected": {
+    "outcome": "unresolved",
+    "invariant": "I8",
+    "blame": null,
+    "gaps": [
+     "ordering"
+    ]
+   },
+   "rule": "Section 5.10 (issued after the call), Section 5.12.2",
+   "amep_gap": false,
+   "source": "probed",
+   "why": "Without a declared skew the order rests on the default, which decides nothing within the reach (3600 s per silent key). Both keys need to declare clock_skew."
+  }
+ ]
+}
