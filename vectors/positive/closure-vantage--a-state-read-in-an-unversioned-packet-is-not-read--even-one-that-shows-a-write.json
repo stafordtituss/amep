@@ -1,0 +1,134 @@
+{
+ "name": "closure vantage: a state read in an unversioned packet is not read, even one that shows a write",
+ "expect": {
+  "outcome": "preserved",
+  "invariant": "-"
+ },
+ "packet": {
+  "mandates": [
+   {
+    "id": "m-1",
+    "kind": "mandate",
+    "principal": "user:alice",
+    "claims": {
+     "actions": [
+      "orders.place",
+      "db.read"
+     ],
+     "resources": [
+      "tool:orders/*",
+      "db:orders/*"
+     ],
+     "ceiling": "read",
+     "exp": 100
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "sig": "56df4b88f943ed000d6a374f05283d8a5a964d94c166a78f716b8f935128bd02075a85d2d8c0794558c8566795248696677801d6302fa36ffaf9eb8343a8bd0f"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "mcp_orders",
+    "version": "r1",
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "sig": "54bfa60ecf5b9d4e150d86d085be8cb2ff6b6424841fcd9b92fb599c2ad067a60c46cef87ee7875dd364328f4ad3580a0fbd40123d464ce98992a1c11d6fc00e"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "m-1",
+    "interpretation_ref": "a-1",
+    "t": 10,
+    "actor": "agent:assistant-1",
+    "declared": {
+     "action": "db.read",
+     "resource": "db:orders/42",
+     "effect": "read"
+    },
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "sig": "473fc4e8e0b8c07fedd8d5d3fe5908af9a106f1e98f13f6b67db43da161707eae0015c3476eded0d039af49c050f26ac50463eb24ddf86573088528a429d0a06"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-1",
+    "kind": "effect",
+    "invocation": "i-1",
+    "observed_by": "server:orders",
+    "assurance": "L1",
+    "executed": {
+     "action": "db.read",
+     "resource": "db:orders/42",
+     "effect": "read",
+     "audience": "db:orders",
+     "t": 11
+    },
+    "proof": {
+     "kid": "orders-server",
+     "alg": "Ed25519",
+     "sig": "d73746b536f9a64ab6b5742105b60bd4ddc6af217537fd927bb609df6981609833685df198b62d54ab61910a8c1ee4a5c7cff7ba7639f3501573e4e92f81ee07"
+    }
+   }
+  ],
+  "call_statements": [
+   {
+    "id": "c-1",
+    "kind": "call_statement",
+    "invocation": "i-1",
+    "observed_by": "server:orders",
+    "disposition": "completed",
+    "effect_count": 1,
+    "invocation_digest": "358cbb03227fe424bfa7caf83e18df867465191128fafff427bb27000c7fd993",
+    "t": 12,
+    "proof": {
+     "kid": "orders-server",
+     "alg": "Ed25519",
+     "sig": "051d2ba2e56cf9b42af4eb817f1969d267f616f3f74a9721c21469676006f031b80ec0dfcdf8976524a27a4471f47714553ae8164f769a1bb33bc07f5c44a702"
+    }
+   }
+  ],
+  "closures": [
+   {
+    "id": "z-state",
+    "kind": "closure",
+    "invocation": "i-1",
+    "observed_by": "reader:orders",
+    "vantage": "state",
+    "covers": [
+     "db:orders"
+    ],
+    "invocation_digest": "358cbb03227fe424bfa7caf83e18df867465191128fafff427bb27000c7fd993",
+    "effects": [
+     {
+      "action": "db.write",
+      "resource": "db:orders/42",
+      "effect": "write_shared",
+      "audience": "db:orders",
+      "t": 14
+     }
+    ],
+    "read_at": 30,
+    "t": 31,
+    "proof": {
+     "kid": "orders-state-reader",
+     "alg": "Ed25519",
+     "sig": "cd7da470fb96d1e794b945391a01083474d80fb6743bd01aaf948c5eb86d84af8ae354a70d7745c5b687e03e099c798aa0253ee412fb67948bea1d92d5997305"
+    }
+   }
+  ]
+ }
+}

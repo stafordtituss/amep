@@ -87,7 +87,7 @@ declared-effect = {
   action: tstr, resource: tstr, effect: effect-class
   ? scope: grant                               ; v0.3.3: a call whose effects are not known in advance (spec 5.8)
   ? purpose: tstr .size (1..256)               ; v0.3.6: the purpose the call acts for (spec 5.8.3)
-  ? reach: [+ tstr .size (1..256)]             ; v0.3.26: the systems the call may touch, as audience patterns (spec 5.16)
+  ? reach: [+ reach-system]                   ; v0.3.26: the systems the call may touch, as audience patterns (spec 5.16)
   ? value: { amount: amount, unit: unit }      ; v0.3.31: the value the call asks for, compared with the executed value (spec 5.8.5)
 }
 
@@ -489,12 +489,17 @@ inclusion = {                                  ; spec 5.12.7 (v0.3.24): RFC 9162
   path: [* hex-digest]
 }
 
+; spec 5.16 (v0.3.62): a system a call may touch or a closure covers: an audience pattern (the whole system), or the
+; system through the write paths named only (distinct; a state read's covers name none, which the verifiers check)
+reach-system = tstr .size (1..256) / { audience: tstr .size (1..256), paths: [+ tstr .size (1..256)] }
+
 effect-closure = {                             ; [observer] spec 5.16 (v0.3.26): every outbound effect of one call, from an independent vantage
   id: ref, kind: "closure"
   invocation: ref
   observed_by: tstr .size (1..1024)
-  vantage: "egress" / "receiver"
-  covers: [+ tstr .size (1..256)]              ; audience patterns of the systems this vantage sees
+  vantage: "egress" / "receiver" / "state"    ; v0.3.62: state, a read of the store at read_at, which never closes a reach
+  covers: [+ reach-system]                     ; the systems this vantage sees; v0.3.62: through the write paths named
+  ? read_at: amep-time                         ; v0.3.62: the instant a state read read the store; exactly when vantage is state
   invocation_digest: hex-digest
   effects: [* (closure-body / { digest: hex-digest })]   ; a body, or, withheld, its identity digest
   ? segment: ref                               ; v0.3.27: the egress-log segment it is sealed in (spec 5.16.1)

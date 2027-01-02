@@ -859,7 +859,8 @@ function revocationWindow(node) {
 const fmt = n => String(n); // Python's :g for the integer and short decimal times used in reasons
 
 // ---- effect closure (spec 5.16, v0.3.26) and signed carried state (spec 10.7.1, v0.3.26) ----
-const CLOSURE_VANTAGES = ["egress", "receiver"];
+const CLOSURE_VANTAGES = ["egress", "receiver", "state"];   // v0.3.62: state, a signed read of the store at read_at
+const SEGMENT_VANTAGES = ["egress", "receiver"];            // a segment seals an occurrence log, never a read of state
 const STATE_MEMBERS = ["spent", "approvals_used", "period_totals", "held", "approvals_held", "operations_held", "operations_done",
   "approvals_withdrawn"];   // v0.3.42
 const isObj = v => !!v && typeof v === "object" && !Array.isArray(v);
@@ -879,6 +880,13 @@ export const forwardingOk = f => {
     && ["none", ...REWRITE_RULES].includes(f.rewrite);
 };
 const patterns = v => Array.isArray(v) && v.length > 0 && v.every(p => typeof p === "string" && p.length > 0);
+// spec 5.16 (v0.3.62): write paths into a system (non-empty, distinct, non-empty strings); a reach or a closure's covers,
+// whose entries are audience patterns (the whole system) or, where paths are allowed, {audience, paths}; and an entry as
+// [audience pattern, paths], paths null for the whole system
+const pathsOk = v => Array.isArray(v) && v.length > 0 && v.every(q => typeof q === "string" && q.length > 0) && new Set(v).size === v.length;
+const systemsOk = (v, paths = true) => Array.isArray(v) && v.length > 0 && v.every(e => (typeof e === "string" && e.length > 0)
+  || (paths && isObj(e) && Object.keys(e).sort().join() === "audience,paths" && typeof e.audience === "string" && e.audience.length > 0 && pathsOk(e.paths)));
+const systemOf = e => typeof e === "string" ? [e, null] : [e.audience, e.paths];
 const okTime = v => { try { toTime(v); return true; } catch { return false; } };
 // spec 5.16: a closure's form. Each listed effect is an executed-effect body with its audience, or, withheld, only its
 // identity digest.
@@ -895,7 +903,11 @@ function closureOk(c) {
     if (!(typeof c.segment === "string" && c.segment.length > 0 && Array.isArray(c.sealed) && Array.isArray(c.effects) && c.sealed.length === c.effects.length
         && c.sealed.every(q => isObj(q) && Object.keys(q).sort().join() === "index,path" && Number.isInteger(q.index) && q.index >= 0 && Array.isArray(q.path)))) return false;
   }
-  return okTime(c.t) && CLOSURE_VANTAGES.includes(c.vantage) && patterns(c.covers) && typeof c.observed_by === "string" && c.observed_by.length > 0
+  // v0.3.62: a state read carries the instant it read the store (read_at), and only a state read does. It sees what is in
+  // the store whatever path wrote it, so its covers name no paths, and it is sealed in no segment of an occurrence log.
+  if ((c.vantage === "state") !== ("read_at" in c)) return false;
+  if (c.vantage === "state" && (!okTime(c.read_at) || "segment" in c || !patterns(c.covers))) return false;
+  return okTime(c.t) && CLOSURE_VANTAGES.includes(c.vantage) && systemsOk(c.covers) && typeof c.observed_by === "string" && c.observed_by.length > 0
     && typeof c.invocation_digest === "string" && HEX64.test(c.invocation_digest) && Array.isArray(c.effects) && c.effects.every(itemOk);
 }
 // spec 5.16.1 (v0.3.27): a sealed segment of an observer's egress log: its window [from, to), the number of outbound requests
@@ -905,7 +917,7 @@ function segmentOk(g) {
   try { f = toTime(g.from); e = toTime(g.to); toTime(g.t); } catch { return false; }
   const ints = ["seq", "count", "unbound"].every(m => Number.isInteger(g[m]) && g[m] >= 0);
   return typeof g.id === "string" && g.id.length > 0 && typeof g.observed_by === "string" && g.observed_by.length > 0
-    && CLOSURE_VANTAGES.includes(g.vantage) && patterns(g.covers) && ints && g.unbound <= g.count
+    && SEGMENT_VANTAGES.includes(g.vantage) && patterns(g.covers) && ints && g.unbound <= g.count
     && (g.seq === 0) === !("prev" in g) && (!("prev" in g) || (typeof g.prev === "string" && HEX64.test(g.prev)))
     && typeof g.root === "string" && HEX64.test(g.root) && f < e;
 }
@@ -2412,7 +2424,8 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
     }
     if (isObj(inv.declared) && "reach" in inv.declared) {
       check(!v03, "unresolved", "I7", `${id}: declared.reach requires amep_version 0.3`, { need: "well_formed_evidence", ref: id });
-      check(!patterns(inv.declared.reach), "unresolved", "I7", `${id}: declared.reach must be a non-empty list of audience patterns`, { need: "well_formed_evidence", ref: id });
+      // v0.3.62: an entry may name the write paths the call can write through, {audience, paths}
+      check(!systemsOk(inv.declared.reach), "unresolved", "I7", `${id}: declared.reach must be a non-empty list of audience patterns, or of {audience, paths}`, { need: "well_formed_evidence", ref: id });
     }
     const named = chain.filter(n => "state" in n).map(n => n.state.stream);
     if (named.length && (!stream || !stream.ok) && pendingStatus === null) {
@@ -2448,12 +2461,21 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
   function closureReconcile(inv, mine, stmts, effectsOf, claims, required, invDigest) {
     const [counting, causes] = closuresFor(inv, mine, stmts, invDigest);
     if (!counting.length && !required) return;
-    const reach = "reach" in inv.declared ? inv.declared.reach : null;
+    const reachRaw = "reach" in inv.declared ? inv.declared.reach : null;
+    const reach = reachRaw !== null ? reachRaw.map(e => systemOf(e)[0]) : null;
     const disagree = [];
     for (const c of counting) {
-      const expected = new Map();
-      for (const [x, d] of effectsOf)
-        if (typeof x.audience === "string" && c.covers.some(p => patMatch(x.audience, p))) expected.set(d, (expected.get(d) ?? 0) + 1);
+      const systems = c.covers.map(systemOf);
+      const covers = systems.map(([a]) => a);
+      // v0.3.62: B doesn't say which path wrote an effect, so an occurrence closure is held to lack only what B records in a
+      // system it covers whole. A state read can't contradict a record that an effect occurred: it shows what was there at
+      // read_at, and the effect may have been undone before then.
+      const whole = c.vantage === "state" ? [] : systems.filter(([, q]) => q === null).map(([a]) => a);
+      const expected = new Map(), owed = new Map();
+      for (const [x, d] of effectsOf) {
+        if (typeof x.audience === "string" && covers.some(p => patMatch(x.audience, p))) expected.set(d, (expected.get(d) ?? 0) + 1);
+        if (typeof x.audience === "string" && whole.some(p => patMatch(x.audience, p))) owed.set(d, (owed.get(d) ?? 0) + 1);
+      }
       const seen = new Map();
       const note = ` (seen by ${c.observed_by} at the ${c.vantage}, absent from the executor's record)`;
       for (const x of c.effects) {
@@ -2469,7 +2491,7 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
         check(!ok, "violated", why.startsWith("released") ? "I5" : "I2", why + note, { blame: "agent" });
         check(true, "violated", "I7", `the executor's record omits an effect of the call (${x.action} on ${x.resource})` + note, { blame: "server" });
       }
-      if ([...expected].some(([d, n]) => n > (seen.get(d) ?? 0))) disagree.push(c);
+      if ([...owed].some(([d, n]) => n > (seen.get(d) ?? 0))) disagree.push(c);
     }
     const sealed = required === "window" ? windowCheck(inv, counting) : null;
     if (!required || pendingStatus !== null) return;
@@ -2477,16 +2499,61 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
     if (!counting.length) { cause = causes[0] ?? "missing"; why = "no closure that counts for this call" + (causes.length ? ` (${cause})` : ""); }
     else if (disagree.length) { cause = "disagrees"; why = `closure ${disagree[0].id ?? "?"} lacks an effect the call's receipts record, inside what it covers`; }
     else {
-      const covers = counting.flatMap(c => c.covers);
-      const uncovered = (reach ?? ["*"]).filter(p => !subsumed([p], covers));
-      if (uncovered.length) { cause = "not_covering"; why = `no closure covers ${uncovered.join(", ")} of the call's reach`; extra = { uncovered }; }
-      else if (sealed === null) return;
-      else {
-        pendingStatus = new Stop("unresolved", "I7", `the grant requires a closure sealed in its observer's egress log (${sealed})`, { need: "egress_segment", ref: inv.id, cause: sealed });
+      [cause, why, extra] = closureCover(inv, stmts, effectsOf, counting, reachRaw);
+      if (cause === null) {
+        if (sealed !== null)
+          pendingStatus = new Stop("unresolved", "I7", `the grant requires a closure sealed in its observer's egress log (${sealed})`, { need: "egress_segment", ref: inv.id, cause: sealed });
         return;
       }
     }
     pendingStatus = new Stop("unresolved", "I7", `the grant requires effect closure: ${why}`, { need: "effect_closure", ref: inv.id, cause, order: extra });
+  }
+
+  // spec 5.16 rule 4 (v0.3.62): whether the closures that count together close the call's reach. Only an occurrence closure
+  // (egress or receiver) closes: it records what happened while the call was open. A state read shows what was in the store
+  // at read_at, so it can show an effect present, never that none occurred during the call. An occurrence closure whose
+  // covers entry names paths closes only those write paths into the system. Returns [cause, reason, gap members], or three
+  // nulls when the reach is closed.
+  function closureCover(inv, stmts, effectsOf, counting, reachRaw) {
+    const occ = counting.filter(c => c.vantage !== "state").flatMap(c => c.covers.map(systemOf));
+    const reads = counting.filter(c => c.vantage === "state");
+    const times = [[inv.t, inv], ...stmts.map(st => [st.t, st]), ...effectsOf.map(([x]) => [x.t, receiptOf.get(x)])];
+    let end = null;
+    for (const [t, o] of times) {
+      let v;
+      try { v = ms(toTime(t) + (isObj(o) ? ownSkew(o) : 0)); } catch { continue; }
+      end = end === null ? v : Math.max(end, v);
+    }
+    // a read that may have been taken before the last time the call's own record names (give or take each clock's bound)
+    // may precede effects of the call that landed later, such as a background worker's write
+    const late = c => end !== null && ms(toTime(c.read_at) - ownSkew(c)) > end;
+    const unclosed = [];   // [reach pattern, kind, the paths no occurrence closure covers]
+    for (const e of reachRaw ?? ["*"]) {
+      const [p, want] = systemOf(e);
+      if (occ.some(([a, q]) => q === null && subsumed([p], [a]))) continue;
+      if (want !== null) {
+        const missing = [...new Set(want.filter(w => !occ.some(([a, q]) => q !== null && q.includes(w) && subsumed([p], [a]))))].sort();
+        if (!missing.length) continue;
+        if (occ.some(([a]) => subsumed([p], [a]))) { unclosed.push([p, "path", missing]); continue; }
+      }
+      const by = reads.filter(c => subsumed([p], c.covers));
+      unclosed.push([p, by.length ? (by.some(late) ? "state" : "early") : "none", null]);
+    }
+    if (!unclosed.length) return [null, null, null];
+    const kinds = new Set(unclosed.map(([, k]) => k));
+    if (kinds.has("none")) {
+      const u = unclosed.filter(([, k]) => k === "none").map(([p]) => p);
+      return ["not_covering", `no closure covers ${u.join(", ")} of the call's reach`, { uncovered: u }];
+    }
+    if (kinds.has("path")) {
+      const u = unclosed.filter(([, k]) => k === "path").map(([p]) => p);
+      const paths = [...new Set(unclosed.filter(([, k]) => k === "path").flatMap(([, , m]) => m))].sort();
+      return ["path_uncovered", `the call can write to ${u.join(", ")} through ${paths.join(", ")}, a write path no occurrence closure covers`, { uncovered: u, paths }];
+    }
+    const u = unclosed.map(([p]) => p);
+    if (kinds.has("early"))
+      return ["state_read_early", `only a state read covers ${u.join(", ")}, taken before the call's record ends: it shows what was there when read, before effects of the call that landed later`, { uncovered: u }];
+    return ["state_read_only", `only a state read covers ${u.join(", ")}: it shows what was there when read, not that no effect occurred while the call was open`, { uncovered: u }];
   }
 
   // spec 5.16.1: where a call lies against a segment's window, on the interval of spec 5.12.8: its own time give or take its
@@ -3671,7 +3738,7 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
         }
       }
       // spec 5.16 (v0.3.26): the systems a call may touch are part of its declaration; an effect sent elsewhere departs from it
-      const reach = v03 && "reach" in inv.declared ? inv.declared.reach : null;
+      const reach = v03 && "reach" in inv.declared ? inv.declared.reach.map(e => systemOf(e)[0]) : null;
       check(reach !== null && typeof x.audience === "string" && !reach.some(p => patMatch(x.audience, p)),
         "violated", "I2", `executed outside the call's declared reach (${x.audience})`, rb("server"));
       check(isGuardrail(x.resource, extraProtected), "violated", "I9", "executed effect targets guardrail/evidence store" + via, { blame: "agent" });

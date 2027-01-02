@@ -3171,7 +3171,8 @@ def _admission(e, inv, eff_claims, extra_protected, ctx, nodes=()):
 
 
 # ---------------- effect closure (spec 5.16, v0.3.26) and signed carried state (spec 10.7.1, v0.3.26) ----------------
-CLOSURE_VANTAGES = ("egress", "receiver")
+CLOSURE_VANTAGES = ("egress", "receiver", "state")   # v0.3.62: state, a signed read of the store at read_at
+SEGMENT_VANTAGES = ("egress", "receiver")            # a segment seals an occurrence log, never a read of state
 STATE_MEMBERS = ("spent", "approvals_used", "period_totals", "held", "approvals_held", "operations_held", "operations_done",
                  "approvals_withdrawn")   # v0.3.42
 _HEX64 = re.compile(r"^[0-9a-f]{64}$")
@@ -3179,6 +3180,24 @@ _HEX64 = re.compile(r"^[0-9a-f]{64}$")
 
 def _patterns(v) -> bool:
     return isinstance(v, list) and bool(v) and all(isinstance(p, str) and p for p in v)
+
+
+def _paths_ok(v) -> bool:
+    """spec 5.16 (v0.3.62): a list of write paths into a system, such as direct or worker: non-empty, distinct, non-empty strings."""
+    return isinstance(v, list) and bool(v) and all(isinstance(q, str) and q for q in v) and len(set(v)) == len(v)
+
+
+def _systems_ok(v, paths=True) -> bool:
+    """spec 5.16 (v0.3.62): a reach or a closure's covers. Each entry is an audience pattern (the whole system), or, where
+    paths are allowed, {audience, paths}: the system through the write paths named only."""
+    return isinstance(v, list) and bool(v) and all(
+        (isinstance(e, str) and bool(e)) or (paths and isinstance(e, dict) and set(e) == {"audience", "paths"}
+                                             and isinstance(e["audience"], str) and bool(e["audience"]) and _paths_ok(e["paths"])) for e in v)
+
+
+def _system(e):
+    """spec 5.16 (v0.3.62): an entry of a reach or a covers as (audience pattern, paths), paths None for the whole system."""
+    return (e, None) if isinstance(e, str) else (e["audience"], e["paths"])
 
 
 # ---------------- spec 5.4.1 (v0.3.51): an organisation's own rule for setting a grant's limits ----------------
@@ -3438,8 +3457,9 @@ def _closure_and_state_members(inv, chain, ctx) -> bool:
                    need="well_formed_evidence", ref=n["id"])
     if "reach" in (inv.get("declared") or {}):
         _check(not ctx["v03"], "unresolved", "I7", f"{rid}: declared.reach requires amep_version 0.3", need="well_formed_evidence", ref=rid)
-        _check(not _patterns(inv["declared"]["reach"]), "unresolved", "I7", f"{rid}: declared.reach must be a non-empty list of audience patterns",
-               need="well_formed_evidence", ref=rid)
+        # v0.3.62: an entry may name the write paths the call can write through, {audience, paths}
+        _check(not _systems_ok(inv["declared"]["reach"]), "unresolved", "I7", f"{rid}: declared.reach must be a non-empty list of audience patterns, "
+               "or of {audience, paths}", need="well_formed_evidence", ref=rid)
     named = [n["state"]["stream"] for n in chain if "state" in n]
     sc = ctx["stream"]
     if named and (sc is None or not sc["ok"]) and ctx["pending_status"] is None:
@@ -3512,7 +3532,18 @@ def _closure_ok(c) -> bool:
                 and all(isinstance(q, dict) and set(q) == {"index", "path"} and isinstance(q["index"], int) and not isinstance(q["index"], bool)
                         and q["index"] >= 0 and isinstance(q["path"], list) for q in c["sealed"])):
             return False
-    return (c.get("vantage") in CLOSURE_VANTAGES and _patterns(c.get("covers")) and isinstance(c.get("observed_by"), str)
+    # v0.3.62: a state read carries the instant it read the store (read_at), and only a state read does. It sees what is in
+    # the store whatever path wrote it, so its covers name no paths, and it is sealed in no segment of an occurrence log.
+    if (c.get("vantage") == "state") != ("read_at" in c):
+        return False
+    if c.get("vantage") == "state":
+        try:
+            to_time(c["read_at"])
+        except (Malformed, TypeError, ValueError):
+            return False
+        if "segment" in c or not _patterns(c.get("covers")):
+            return False
+    return (c.get("vantage") in CLOSURE_VANTAGES and _systems_ok(c.get("covers")) and isinstance(c.get("observed_by"), str)
             and bool(c["observed_by"]) and isinstance(c.get("invocation_digest"), str) and _HEX64.match(c["invocation_digest"]) is not None
             and isinstance(c.get("effects"), list) and all(item_ok(x) for x in c["effects"]))
 
@@ -3527,7 +3558,7 @@ def _segment_ok(g) -> bool:
         return False
     ints = all(isinstance(g.get(m), int) and not isinstance(g.get(m), bool) and g[m] >= 0 for m in ("seq", "count", "unbound"))
     return (isinstance(g.get("id"), str) and bool(g["id"]) and isinstance(g.get("observed_by"), str) and bool(g["observed_by"])
-            and g.get("vantage") in CLOSURE_VANTAGES and _patterns(g.get("covers")) and ints and g["unbound"] <= g["count"]
+            and g.get("vantage") in SEGMENT_VANTAGES and _patterns(g.get("covers")) and ints and g["unbound"] <= g["count"]
             and (g["seq"] == 0) == ("prev" not in g) and ("prev" not in g or (isinstance(g["prev"], str) and _HEX64.match(g["prev"]) is not None))
             and isinstance(g.get("root"), str) and _HEX64.match(g["root"]) is not None and f < e)
 
@@ -3635,14 +3666,23 @@ def _closure_reconcile(inv, packet, mine, stmts, effects_of, eff_claims, require
     counting, causes = _closures(inv, packet, mine, stmts, vsig, ctx, inv_digest)
     if not counting and not required:
         return
-    declared, reach = inv["declared"], inv["declared"].get("reach")
+    declared, reach_raw = inv["declared"], inv["declared"].get("reach")
+    reach = [_system(e)[0] for e in reach_raw] if reach_raw is not None else None
     disagree = []
     for c in counting:
-        covers = c["covers"]
+        systems = [_system(e) for e in c["covers"]]
+        covers = [a for a, _ in systems]
+        # v0.3.62: B doesn't say which path wrote an effect, so an occurrence closure is held to lack only what B records in a
+        # system it covers whole. A state read can't contradict a record that an effect occurred: it shows what was there
+        # at read_at, and the effect may have been undone before then.
+        whole = [] if c["vantage"] == "state" else [a for a, q in systems if q is None]
         expected: dict = {}
+        owed: dict = {}
         for x, d, _obs in effects_of:
             if isinstance(x.get("audience"), str) and any(pat_match(x["audience"], p) for p in covers):
                 expected[d] = expected.get(d, 0) + 1
+            if isinstance(x.get("audience"), str) and any(pat_match(x["audience"], p) for p in whole):
+                owed[d] = owed.get(d, 0) + 1
         seen: dict = {}
         note = f" (seen by {c['observed_by']} at the {c['vantage']}, absent from the executor's record)"
         for x in c["effects"]:
@@ -3658,7 +3698,7 @@ def _closure_reconcile(inv, packet, mine, stmts, effects_of, eff_claims, require
             ok, why = effect_ok(x, eff_claims, True, purpose_of(x, inv, True))
             _check(not ok, "violated", "I5" if why.startswith("released") else "I2", why + note, blame="agent")
             _check(True, "violated", "I7", f"the executor's record omits an effect of the call ({x['action']} on {x['resource']})" + note, blame="server")
-        if any(n > seen.get(d, 0) for d, n in expected.items()):
+        if any(n > seen.get(d, 0) for d, n in owed.items()):
             disagree.append(c)
     sealed = _window_check(inv, packet, counting, vsig, ctx) if required == "window" else None
     if not required or ctx["pending_status"] is not None:
@@ -3670,17 +3710,68 @@ def _closure_reconcile(inv, packet, mine, stmts, effects_of, eff_claims, require
     elif disagree:
         cause, why = "disagrees", f"closure {disagree[0].get('id', '?')} lacks an effect the call's receipts record, inside what it covers"
     else:
-        covers = [p for c in counting for p in c["covers"]]
-        uncovered = [p for p in (reach if reach is not None else ["*"]) if not subsumed([p], covers)]
-        if uncovered:
-            cause, why, extra = "not_covering", f"no closure covers {', '.join(uncovered)} of the call's reach", {"uncovered": uncovered}
-        elif sealed is None:
-            return
-        else:
-            ctx["pending_status"] = Stop("unresolved", "I7", f"the grant requires a closure sealed in its observer's egress log ({sealed})",
-                                         need="egress_segment", ref=rid, cause=sealed)
+        cause, why, extra = _closure_cover(inv, stmts, effects_of, counting, reach_raw, ctx)
+        if cause is None:
+            if sealed is not None:
+                ctx["pending_status"] = Stop("unresolved", "I7", f"the grant requires a closure sealed in its observer's egress log ({sealed})",
+                                             need="egress_segment", ref=rid, cause=sealed)
             return
     ctx["pending_status"] = Stop("unresolved", "I7", f"the grant requires effect closure: {why}", need="effect_closure", ref=rid, cause=cause, order=extra)
+
+
+def _closure_cover(inv, stmts, effects_of, counting, reach_raw, ctx):
+    """spec 5.16 rule 4 (v0.3.62): whether the closures that count together close the call's reach. Only an occurrence
+    closure (egress or receiver) closes: it records what happened while the call was open. A state read shows what was in
+    the store at read_at, so it can show an effect present, never that none occurred during the call. An occurrence closure
+    whose covers entry names paths closes only those write paths into the system. Returns (cause, reason, gap members), or
+    three Nones when the reach is closed."""
+    occ = [_system(e) for c in counting if c["vantage"] != "state" for e in c["covers"]]
+    reads = [c for c in counting if c["vantage"] == "state"]
+    times = [(inv["t"], inv)] + [(st.get("t"), st) for st in stmts] + [(x.get("t"), ctx["receipt_of"].get(id(x))) for x, _d, _o in effects_of]
+    end = None
+    for t, o in times:
+        try:
+            v = ms(to_time(t) + (ctx["own_skew"](o) if isinstance(o, dict) else 0))
+        except (Malformed, TypeError, ValueError):
+            continue
+        end = v if end is None else max(end, v)
+
+    def late(c):
+        # a read that may have been taken before the last time the call's own record names (give or take each clock's
+        # bound) may precede effects of the call that landed later, such as a background worker's write
+        return end is not None and ms(to_time(c["read_at"]) - ctx["own_skew"](c)) > end
+
+    unclosed = []   # (reach pattern, kind, the paths no occurrence closure covers)
+    for e in (reach_raw if reach_raw is not None else ["*"]):
+        p, want = _system(e)
+        if any(q is None and subsumed([p], [a]) for a, q in occ):
+            continue
+        if want is not None:
+            missing = sorted({w for w in want if not any(q is not None and w in q and subsumed([p], [a]) for a, q in occ)})
+            if not missing:
+                continue
+            if any(subsumed([p], [a]) for a, _ in occ):
+                unclosed.append((p, "path", missing))
+                continue
+        by = [c for c in reads if subsumed([p], c["covers"])]
+        unclosed.append((p, ("state" if any(late(c) for c in by) else "early") if by else "none", None))
+    if not unclosed:
+        return None, None, None
+    kinds = {k for _, k, _ in unclosed}
+    if "none" in kinds:
+        u = [p for p, k, _ in unclosed if k == "none"]
+        return "not_covering", f"no closure covers {', '.join(u)} of the call's reach", {"uncovered": u}
+    if "path" in kinds:
+        u = [p for p, k, _ in unclosed if k == "path"]
+        paths = sorted({w for _, k, m in unclosed if k == "path" for w in m})
+        return "path_uncovered", (f"the call can write to {', '.join(u)} through {', '.join(paths)}, a write path no occurrence closure covers"), \
+            {"uncovered": u, "paths": paths}
+    u = [p for p, _, _ in unclosed]
+    if "early" in kinds:
+        return "state_read_early", (f"only a state read covers {', '.join(u)}, taken before the call's record ends: it shows what was there "
+                                    "when read, before effects of the call that landed later"), {"uncovered": u}
+    return "state_read_only", (f"only a state read covers {', '.join(u)}: it shows what was there when read, not that no effect "
+                               "occurred while the call was open"), {"uncovered": u}
 
 
 def _rb(ctx, default) -> dict:
@@ -5282,7 +5373,7 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
                            f"{ref_cls}", need="independent_observer", ref=show_id(e.get("id")))
                 _check(True, "violated", "I2", f"executed as {x['effect']}, above the declared class {ref_cls}", **_rb(ctx, "server"))
         # spec 5.16 (v0.3.26): the systems a call may touch are part of its declaration; an effect sent elsewhere departs from it
-        reach = inv["declared"].get("reach") if ctx["v03"] else None
+        reach = [_system(r)[0] for r in inv["declared"]["reach"]] if ctx["v03"] and "reach" in inv["declared"] else None
         _check(reach is not None and isinstance(x.get("audience"), str) and not any(pat_match(x["audience"], p) for p in reach),
                "violated", "I2", f"executed outside the call's declared reach ({x.get('audience')})", **_rb(ctx, "server"))
         _check(is_guardrail(x["resource"], extra_protected), "violated", "I9", "executed effect targets guardrail/evidence store" + via, blame="agent")
