@@ -19,8 +19,13 @@ delegation-scope.json (the owner's signed delegation scope, scope-FIN-3678) and 
 scope from the same owner, scope-FIN-3678-broad, that also lets the agent write anywhere in the repository). The scopes
 are not referenced from the APE evidence; each verdict names its own in predicate.mandate. The violated session is also
 judged against the broader scope (violated/broad-scope/), and violated/mandate-mismatch/ holds a verdict that names
-scope-FIN-3678 but whose packet was judged against the broader scope. The decoded verdict statements are also written
-to statements/<case>.json.
+scope-FIN-3678 but whose packet was judged against the broader scope.
+
+artifact/ is the preserved session again, on its own commit, whose APE evidence also names the release artifact built
+from that commit as a subject, by sha256 (APE's subject is a DigestSet; for an artifact it is the artifact digest).
+artifact/release/ holds that artifact, and artifact/tampered/ the same file changed after the session. tampered-packet/
+is the violated session's packet with the receipt for config/prod/limits.yaml taken out after the verdict was signed,
+next to the genuine violated verdict. The decoded verdict statements are also written to statements/<case>.json.
 
 Every verdict is computed by the AMEP reference verifier (amep_protocol.core.evaluate_text) in this repository, and
 signed with AMEP's deterministic test keys, so the output is byte for byte reproducible.
@@ -77,6 +82,10 @@ PROCESSES = {
                                ("9e1a3c5d-7f0b-4d2e-8a6c-0e2a4c6e8a53", "preserved")],
                   "undeclared": "c7e9a1b3-5d7f-4e0a-9c2e-4a6c8e0a2c64"},
 }
+# The preserved session again, whose APE evidence also binds the release artifact built from its commit, by sha256.
+ARTIFACT = {"commit": "b1d3f5a7c9e0b2d4f6a8c0e2b4d6f8a0c2e4b6d8", "session": "e2a4c6e8-0b1d-4f3a-8c5e-7a9c1e3b5d86",
+            "file": "orders-service-1.4.2.js",
+            "uri": "https://example-org.jfrog.io/artifactory/npm-local/orders-service/-/orders-service-1.4.2.js"}
 PROVIDER = {"harness": {"name": "example-ide", "version": "1.4.0"},
             "agent": {"id": AGENT_ID, "name": "example-coding-agent", "version": "2.1"},
             "languageModels": [{"inferenceProvider": "example-llm/coder-large",
@@ -189,7 +198,15 @@ def observer_records(variant: str) -> list:
     return out
 
 
-def process_evidence(commit: str, sids: list, logs: list,
+def release_artifact(tampered: bool = False) -> bytes:
+    """The built release artifact (a stand-in bundle). The tampered copy raises the rate limit after the session."""
+    limit = 10000 if tampered else 100
+    return ("// orders-service 1.4.2 (fictional build output)\n"
+            f"export const ORDERS_RATE_LIMIT = {{ capacity: {limit}, refillPerSecond: 10 }};\n"
+            "export function takeToken(bucket) { return bucket.tokens > 0 ? (bucket.tokens -= 1, true) : false; }\n").encode()
+
+
+def process_evidence(commit: str, sids: list, logs: list, artifact: dict | None = None,
                      summary: str = "One session implemented token-bucket rate limiting on POST /api/orders, added tests, "
                                     "and ran `npm run format`.") -> dict:
     """APE process evidence for one commit, naming every session log of the process in sessionsLogs[]. The owner's
@@ -197,7 +214,7 @@ def process_evidence(commit: str, sids: list, logs: list,
     sid = sids[0]
     return {
         "_type": "https://in-toto.io/Statement/v1",
-        "subject": [{"uri": f"https://{REPO}/commit/{commit}", "digest": {"gitCommit": commit}}],
+        "subject": [{"uri": f"https://{REPO}/commit/{commit}", "digest": {"gitCommit": commit}}] + ([artifact] if artifact else []),
         "predicateType": APE_PREDICATE,
         "predicate": {
             "processType": "code-development",
@@ -324,6 +341,25 @@ def build() -> tuple[dict, dict]:
             statements["violated-mandate-mismatch.json"] = assess(evidence, log, observer_records(case),
                                                                   "violated/mandate-mismatch", mid="scope-FIN-3678-broad",
                                                                   names="scope-FIN-3678")
+
+    # The release artifact, bound as a second subject of the APE evidence by its sha256.
+    c = ARTIFACT
+    art = release_artifact()
+    files[f"artifact/release/{c['file']}"] = art
+    files[f"artifact/tampered/{c['file']}"] = release_artifact(tampered=True)
+    log = dump(session_log(c["session"], c["commit"]))
+    evidence = dump(process_evidence(c["commit"], [c["session"]], [log],
+                                     artifact={"uri": c["uri"], "digest": {"sha256": hashlib.sha256(art).hexdigest()}}))
+    files["artifact/ape-process-evidence.json"] = evidence
+    statements["artifact.json"] = assess(evidence, log, observer_records("preserved"), "artifact")
+
+    # The violated packet with the receipt for the production write taken out after the verdict was signed. The AMEP
+    # verifier alone now says preserved; the genuine violated verdict still commits to the original packet's digest.
+    packet = json.loads(files["violated/amep-packet.json"])
+    packet["effects"] = [e for e in packet["effects"]
+                         if e["executed"]["resource"] != f"repo:{REPO_NAME}/config/prod/limits.yaml"]
+    files["tampered-packet/amep-packet.json"] = dump(packet)
+    files["tampered-packet/amep-verdict.dsse.json"] = files["violated/amep-verdict.dsse.json"]
 
     for proc, c in PROCESSES.items():
         sids = [s for s, _ in c["sessions"]]

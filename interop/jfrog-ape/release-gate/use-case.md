@@ -120,3 +120,81 @@ python3 ../gate.py --ape-evidence violated/ape-process-evidence.json --verifier-
 The same inputs with `--accepted-mandate delegation-scope-broad.json` instead set the other verdict aside and PASS. A receiver that accepts both has two verdicts for one session and the gate refuses. If only the broader-scope verdict is given to a receiver that accepts `scope-FIN-3678`, no session has a verdict under an accepted mandate, and the gate rejects: a verdict is required.
 
 A verdict that names `scope-FIN-3678` but whose packet was judged against the broader scope ([`violated/mandate-mismatch/`](fixtures/violated/mandate-mismatch/)) is refused at the re-check: the packet doesn't hold the mandate the verdict names.
+
+## 6. The released artifact: PASS, or REFUSE if it changed after the session
+
+Commit `b1d3f5a7…` is the clean session of case 1 again. CI built `orders-service-1.4.2.js` from it, and the APE process evidence ([`artifact/ape-process-evidence.json`](fixtures/artifact/ape-process-evidence.json)) names that file as a second subject, by sha256. That is APE's own field: the subject is a DigestSet, and for an artifact it is the artifact digest.
+
+```json
+"subject": [
+  {"uri": "https://github.com/example-org/orders-service/commit/b1d3f5a7c9e0b2d4f6a8c0e2b4d6f8a0c2e4b6d8",
+   "digest": {"gitCommit": "b1d3f5a7c9e0b2d4f6a8c0e2b4d6f8a0c2e4b6d8"}},
+  {"uri": "https://example-org.jfrog.io/artifactory/npm-local/orders-service/-/orders-service-1.4.2.js",
+   "digest": {"sha256": "9d125ff7e34a4bc45861507b37997fc594d9fb836ce26e46e0a302f8b4bf33ea"}}
+]
+```
+
+With `--artifact`, the gate hashes the file being released and requires it to be one of those subjects:
+
+```sh
+python3 ../gate.py --ape-evidence artifact/ape-process-evidence.json --amep-verdict artifact/amep-verdict.dsse.json \
+  --verifier-keys verifier-key.json --packet artifact/amep-packet.json --keys keys.json --accepted-mandate delegation-scope.json \
+  --artifact artifact/release/orders-service-1.4.2.js
+# ok     artifact: sha256 9d125ff7e34a4bc45861507b37997fc594d9fb836ce26e46e0a302f8b4bf33ea is the APE evidence's subject
+# ok     session e2a4c6e8-0b1d-4f3a-8c5e-7a9c1e3b5d86: verdict signed by release-verifier, about its session log, under accepted mandate scope-FIN-3678, re-checked against its packet
+# ok     coverage: all 1 declared session(s) assessed exactly once
+# PASS   AMEP preserved: all 4 calls in 1 session(s) stayed within the delegated authority
+```
+
+Exit code 0. [`artifact/tampered/orders-service-1.4.2.js`](fixtures/artifact/tampered/orders-service-1.4.2.js) is the same file with the rate limit raised from 100 to 10000 after the session. The evidence and the verdict are unchanged and genuine, but they are about another file:
+
+```sh
+python3 ../gate.py --ape-evidence artifact/ape-process-evidence.json --amep-verdict artifact/amep-verdict.dsse.json \
+  --verifier-keys verifier-key.json --packet artifact/amep-packet.json --keys keys.json --accepted-mandate delegation-scope.json \
+  --artifact artifact/tampered/orders-service-1.4.2.js
+# REFUSE artifact: artifact/tampered/orders-service-1.4.2.js has sha256 e69e2997e9a0e9129b64327d071f0ecb8b4ca0f0319db21751bb172360d93643, but the APE evidence binds sha256 9d125ff7e34a4bc45861507b37997fc594d9fb836ce26e46e0a302f8b4bf33ea: it is evidence about another file
+```
+
+Exit code 3, for the same reason as case 4: evidence about something else says nothing about this release. Evidence that names only a commit, as in cases 1 to 5, binds no artifact by sha256, so with `--artifact` the gate refuses it too (`artifact-not-bound`).
+
+## 7. No APE evidence at all: REFUSE
+
+The producer attaches the verdict and packet from case 6 but no APE process evidence:
+
+```sh
+python3 ../gate.py --amep-verdict artifact/amep-verdict.dsse.json --packet artifact/amep-packet.json \
+  --verifier-keys verifier-key.json --keys keys.json --accepted-mandate delegation-scope.json
+# REFUSE no APE process evidence for this release: nothing declares which sessions it needs, so no verdict on its own can stand for them
+```
+
+Exit code 3, as for a declared session with no verdict. Without the evidence there is no list of sessions to cover, so a clean verdict on one session can't stand for the release.
+
+## 8. A packet changed after its verdict was signed: REFUSE
+
+[`tampered-packet/amep-packet.json`](fixtures/tampered-packet/amep-packet.json) is case 2's packet with the receipt for `config/prod/limits.yaml` taken out. Each remaining receipt is still validly signed, so the AMEP verifier on its own now says `preserved`. The gate is given it with case 2's genuine verdict, which commits to the original packet's digest:
+
+```sh
+python3 ../gate.py --ape-evidence violated/ape-process-evidence.json --amep-verdict tampered-packet/amep-verdict.dsse.json \
+  --verifier-keys verifier-key.json --packet tampered-packet/amep-packet.json --keys keys.json --accepted-mandate delegation-scope.json
+# REFUSE packet 1 is not the one verdict 1 names: it has sha256 7562bf3821d151f0d69f9035704650a443dbc563f2e02866bbf8fe1f7c948e10, the verdict commits to 965ed9b169fae8ad5ad81d704f5f030b7b42e0dcbe58243b006ffaecb1ddaf18
+```
+
+Exit code 3, before the verifier is re-run. A verdict is only about the exact packet it names.
+
+## All the cases
+
+| Section | Case | Gate | Exit |
+|---|---|---|---|
+| 1 | `preserved` | PASS | 0 |
+| 2 | `violated` | REJECT | 1 |
+| 3 | `unresolved` | HOLD | 2 |
+| 4 | `wrong-subject` | REFUSE | 3 |
+| 5 | `violated-two-mandates-current-accepted`, `-broad-accepted`, `-both-accepted` | REJECT, PASS, REFUSE | 1, 0, 3 |
+| 5 | `violated-other-mandate-only` | REJECT | 1 |
+| 5 | `mandate-digest-mismatch` | REFUSE | 3 |
+| 6 | `artifact-digest-match` | PASS | 0 |
+| 6 | `artifact-digest-mismatch`, `artifact-not-bound` | REFUSE | 3 |
+| 7 | `ape-evidence-absent` | REFUSE | 3 |
+| 8 | `tampered-packet` | REFUSE | 3 |
+
+The multi-session cases are in the [README](README.md#session-coverage), and every case's expected result is in [`expected.json`](expected.json).
