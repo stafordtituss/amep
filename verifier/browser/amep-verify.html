@@ -919,6 +919,13 @@ function attenuationProblem(att, node, v03) {
   const bad = claimShapeError(c);
   if (bad) return bad;
   if ("budget" in c) return "an attenuation can't set a risk budget (E.15: spent amounts)";
+  if ("limits" in c) {   // spec 5.12.13 rule 3 and 7.6: an attenuation's limits are limits, an array of them, well formed
+    // as on any grant (checkLimits, which a chain node's limits get). From Junseong Park's differential fuzz run
+    // (ossf/ai-ml-security#61): a limit without a unit raised in the Python core when read, and was skipped here as never
+    // matching, which read the call preserved; a limits given as an object raised here on for...of, and was read by its
+    // keys in the Python core.
+    try { checkLimits(c.limits); } catch (e) { if (e instanceof Malformed) return e.message; throw e; }
+  }
   for (const lim of c.limits ?? []) if (!isObj(lim) || Object.keys(lim).some(k => !ATTENUATION_LIMIT_MEMBERS.has(k)))
     return "an attenuation's limits may set per_effect and per_call only (E.15: spent amounts)";
   const [ok, why] = narrower(c, node.claims, v03);
@@ -2679,13 +2686,16 @@ function evaluateOnce(pk, keys, sigOk, extraProtected = [], state = {}) {
       const bad = claimsPresenceProblem(x.claims);
       check(bad !== null, "unresolved", "I7", `${x.id}: ${bad}`, { need: "well_formed_evidence", ref: x.id });
       if (x === intent) continue;
-      // spec 5.4 and 5.5: a grant's revocation is an object, and a mandate's principal an identifier. From Junseong Park's
-      // differential fuzz run (ossf/ai-ml-security#61): a revocation given as a string was read here as no revocation
-      // policy (preserved, or violated I6 with blame), and raised in the Python core.
+      // spec 5.4 and 5.5: a grant's revocation is an object, and a mandate's principal and issuer are identifiers. From
+      // Junseong Park's differential fuzz run (ossf/ai-ml-security#61): a revocation given as a string was read here as no
+      // revocation policy (preserved, or violated I6 with blame), and raised in the Python core; an issuer given as an object
+      // raised there too (the set of who may delegate), while here it was compared as it was and the delegator blamed.
       check(Object.hasOwn(x, "revocation") && !isRecord(x.revocation), "unresolved", "I7", `${x.id}: revocation must be an object`,
         { need: "well_formed_evidence", ref: x.id });
       check(Object.hasOwn(x, "principal") && !(typeof x.principal === "string" && x.principal.length > 0), "unresolved", "I7",
         `${x.id}: principal must be an identifier, a non-empty string`, { need: "well_formed_evidence", ref: x.id });
+      check(Object.hasOwn(x, "issuer") && !(typeof x.issuer === "string" && x.issuer.length > 0), "unresolved", "I7",
+        `${x.id}: issuer must be an identifier, a non-empty string`, { need: "well_formed_evidence", ref: x.id });
     }
     const limited = nodes.filter(x => "limits" in x.claims);
     for (const x of limited) checkLimits(x.claims.limits);
