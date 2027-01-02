@@ -1,6 +1,6 @@
 # Did the agent's authority still stand when the bank paid?
 
-A set of 10 signed AMEP packets for the AuthZEN meeting in London. **Expected results first:** `expected.json` holds the reading both reference verifiers must give for each packet, written before the packets and the script that builds them (next commit).
+A set of 10 signed AMEP packets for the AuthZEN meeting in London. `expected.json` holds the reading both reference verifiers must give for each packet. It was committed first, before the packets and the script that builds them, and both verifiers now give exactly that reading for all 10.
 
 ## The story
 
@@ -30,7 +30,41 @@ Two clocks are involved: the company's, which stamps the answer, and the bank's,
 | A | 10:07:00 | violated (I6) | the same |
 | A | 10:07:05 | violated (I6) | the same |
 
+Every `unresolved` row needs the same evidence, `revocation_status`, and its `cause` says what would settle it: records through a later time (`data_behind`), a tighter clock bound or later records (`data_within_clocks`), or an answer that says how far it looked (`watermark_missing`). The gap also carries the numbers: the answer's `data_through` and `as_of`, and `action_t`, the time of the step the records didn't reach. For the two rows at the payment, it carries the clocks' 4 s bound too, with the apparent order and margin (`before`, 5 s for 10:06:55; `at`, 0 s for 10:07:00). The 10:07:05 row's `status_basis` carries the same members (`after`, 5 s). `expected.json` has them all.
+
 The 09:59:00 answer and the answer with no cutoff look exactly the same whether or not the CFO withdrew. So they can't decide the question either way, and AMEP reads both `unresolved` in both runs, with a cause that says what's missing. Once the records reach past 10:05:00, the withdrawal shows up in them, and run A reads `violated` whatever the clocks. In run B, the records have to reach past the payment by more than the clocks can be off before the answer shows the authority stood.
+
+## Rerun it
+
+From the root of the AMEP repository, with Python 3 (and `cryptography`) and Node.js:
+
+```
+python3 -I interop/authzen-london/check.py
+```
+
+That checks the packets are the ones `generate.py` builds, runs the Python and the JavaScript reference verifier over all 10, compares every outcome, invariant, gap and `status_basis` with `expected.json` and with each other, and checks that the 09:59:00 and no-cutoff packets are byte for byte the same in both runs. Each verifier's own command line checks the folder too:
+
+```
+python3 -I verifier/python/amep_verifier.py --check interop/authzen-london
+node verifier/typescript/amep_verifier.mjs interop/authzen-london
+```
+
+What's here:
+
+- `expected.json`: the 10 readings, written first
+- `generate.py`: builds `keys.json` and the packets from `expected.json`, with deterministic TEST keys and no network (`--check` compares with the files on disk)
+- `positive/` and `must-reject/`: the 10 packets, each with its expected reading, in the format of the core suite
+- `check.py` and `run.mjs`: the check above (`run.mjs` is the JavaScript side)
+
+## How the story became packets
+
+A few choices the story didn't make for us:
+
+- The agent's request is at 10:00:00, so the payment it asked for happens two minutes after the CFO withdrew. Records through 09:59:00 don't even reach the request, and that's the step their gap names (`action_t` 10:00:00).
+- In run A, the 09:59:00 answer and the one with no cutoff were built on a copy of the records from before the withdrawal, so they don't show it. That's the point of those two rows: an answer that did show the withdrawal would decide the case (`violated`) however far it said its records went.
+- The agent's runtime is the company's, on the company's clock, so comparing the answer with the 10:00 request involves no clock margin. Only the payment is on the bank's clock.
+- The bank's receipt is the `backend_receipt` on its signed record of the payment. AMEP reads the payment's time (10:07:00) from that record, and the receipt's issue time (10:08:00) decides nothing.
+- The date (14 January 2027) is arbitrary, and all times are UTC. The keys are test keys, derived from their names, and must never be used for anything else.
 
 ## Thanks
 
