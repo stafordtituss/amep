@@ -347,7 +347,7 @@ class FileJobs(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             store = node.Store(d)
             job = {"job_id": 6, "kind": "witness", "ref": "7", "payload": full(), "probation": False}
-            job["statement"] = node.build_statement(6, job["payload"], "1798000000", "test-anchor")
+            job["statement"] = node.build_statement(6, job["payload"], "1798000000", "none yet")
             job["signature"] = k.sign(job["statement"].encode()).hex()
             job_id, result, ms, note, reason = node.handle_job(store, job, None, service_key=pub)
             self.assertEqual(job_id, 6)

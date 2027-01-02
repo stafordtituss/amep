@@ -69,7 +69,8 @@ class Vectors(unittest.TestCase):
                 "file_job", "missing_prev_audit_hash_segment_0", "missing_prev_audit_hash_segment_5",
                 "equivocating_pair", "redirect"}
         self.assertLessEqual(want, set(BY_NAME))
-        self.assertEqual(set(VEC["refusal_classes"]), set(node.REFUSAL))
+        # key_ended (rule 43) is listed in vectors-rule39-keyend.json; test_rule39_keyend.py checks the union
+        self.assertEqual(set(VEC["refusal_classes"]), set(node.REFUSAL) - {"key_ended"})
 
     def test_statement_is_kept_with_the_root(self):
         v = BY_NAME["valid_statement"]

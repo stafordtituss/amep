@@ -53,7 +53,9 @@ def payload_digest(blocks: list) -> str:
 def statement(job_id, p: dict, issued=ISSUED, anchor=None) -> str:
     """key.statement_format, filled in from the payload; prev_audit_hash null or absent is '-'."""
     prev = p.get("prev_audit_hash")
-    anchor = anchor if anchor is not None else f"test-anchor-{p['last_block']}"
+    # Rule 39 (published after this file was first written) fixes the anchor's form; the free-form
+    # "test-anchor-<last_block>" these vectors first used is now statement_mismatch, so they use "none yet".
+    anchor = anchor if anchor is not None else "none yet"
     return (f"airdata-job/1\n{job_id}\n{p['segment']}\n{p['first_block']}\n{p['last_block']}\n"
             f"{payload_digest(p['blocks'])}\n{prev if prev is not None else '-'}\n{issued}\n{anchor}\n")
 

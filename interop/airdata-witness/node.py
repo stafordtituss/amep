@@ -15,6 +15,13 @@ segment once it holds two validly signed statements for it with different payloa
 evidence record holds both). It also requires prev_hash to be 64 lowercase hex ("GENESIS" only in block 1), and its
 format checks reject a trailing newline.
 
+Two later rules are followed as well, on protocol airdata/1.4. Rule 39: the statement's anchor line must be 'none yet'
+or 'notary-batch <batch> <chain_size> <root> <state> <height>' exactly, and verify_anchor checks it offline against a
+saved notary bundle, taking the proof's index and tree size from the signed statement, not from the bundle's
+informational fields. Rule 43: key end notices are verified, kept (the earliest end stands), no work is taken under an
+ended key, the node stops when no pinned key is left, and statements already kept under a key ended for theft are
+classified by this node's own record of when it received them.
+
 Standard library, plus the `cryptography` package for Ed25519. Without it the node computes dry runs but will not
 take live jobs, since it could not verify their statements.
 
@@ -24,6 +31,8 @@ take live jobs, since it could not verify their statements.
     python3 -I node.py --run [--max-jobs N] [--sign]                      take and answer witness jobs (network)
     python3 -I node.py --leave                                            leave the network for good (network)
     python3 -I node.py --verify-statements [--data-dir DIR] [--service-key HEX]   re-check the stored record, no network
+    python3 -I node.py --verify-anchor STATEMENT BUNDLE.json [--audit-hash HEX]    rule 39 anchor check, no network
+    python3 -I node.py --end-notice NOTICES.json [--data-dir DIR]                 take rule 43 end notices, no network
 
 The node only ever talks to https://sebbi.pro, only on the documented endpoints, never follows a redirect, and
 never executes anything it receives: a job is data, and the only thing done with it is hashing.
@@ -42,11 +51,13 @@ import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
 
-VERSION = "0.3.0"
+VERSION = "0.4.0"
 SPEC_VERSION = "1.5.0"           # the version of the AIRDATA spec this node was written against
 PROTOCOL = "airdata/1.4"         # spec: protocol; sent in every request, checked in every response
 # GET /x/airdata/key, public_key_hex, fetched 23 Dec 2026; the same key Justin Dobson gave by email on 22 Dec.
 SERVICE_PUBLIC_KEY = "cfa906f76a06185b9a7cdb5f98a70a14c5234b7d61b74ec6733a9a524d88bf57"
+# Rule 41: a node may pin more than one key. Keys come only with a new node file, never from the network (rule 43).
+PINNED_KEYS = (SERVICE_PUBLIC_KEY,)
 STATEMENT_HEADER = "airdata-job/1"
 ORIGIN = "https://sebbi.pro"
 HOST = "sebbi.pro"
@@ -61,6 +72,13 @@ MAX_WAIT_SECONDS = 3600.0        # 1.4: wait_seconds is clamped to 1..3600
 HEX64 = re.compile(r"[0-9a-f]{64}")      # always used with fullmatch, so a trailing newline never passes (1.4 gap c)
 SIG128 = re.compile(r"[0-9a-f]{128}")
 DECIMAL = re.compile(r"0|[1-9][0-9]{0,19}")
+# Rule 39: the anchor line. Single spaces, no leading zeros, state and height agree; always used with fullmatch.
+ANCHOR = re.compile(r"none yet|notary-batch (0|[1-9][0-9]*) (0|[1-9][0-9]*) ([0-9a-f]{64}) "
+                    r"(new -|pending -|confirmed [1-9][0-9]*)")
+KEY_END_HEADER = "airdata-key-end/1"
+KEY_END_REASONS = ("theft", "retired")
+ISO_MS = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{3}Z")
+OTS_MAGIC = b"\x00OpenTimestamps\x00\x00Proof\x00\xbf\x89\xe2\xe8\x84\xe8\x92\x94"
 GENESIS = "GENESIS"
 MAX_ID = 2 ** 64 - 1
 
@@ -74,6 +92,7 @@ REFUSAL = {
     "file_job": "file job on a witness-only node",
     "equivocation": "equivocation: another signed statement for this segment has another payload digest",
     "segment_stopped": "segment no longer witnessed after an equivocation",
+    "key_ended": "the key this job is signed with has been ended by an end notice (rule 43)",
 }
 UNKNOWN_KIND = "unknown job kind"
 
@@ -278,7 +297,9 @@ def build_statement(job_id: int, payload: dict, issued: str, anchor: str) -> str
 
 def statement_fields(text) -> dict:
     """The nine lines of a statement, each checked for form, or raises StatementRefused (statement_mismatch). The
-    anchor's form is not published, so any non-empty line without control characters is taken."""
+    anchor line must be rule 39's grammar exactly (ANCHOR): 'none yet', or 'notary-batch <batch> <chain_size> <root>
+    <state> <height>' with no leading zeros, a 64 lowercase hex root, and '-' for new or pending, a height of 1 or more
+    for confirmed. Only the form is checked here; verify_anchor checks it against a saved bundle."""
     if not isinstance(text, str) or len(text) > 4096 or not text.endswith("\n"):
         raise StatementRefused("statement_mismatch", "statement is not a string ending in a newline")
     lines = text[:-1].split("\n")
@@ -288,7 +309,7 @@ def statement_fields(text) -> dict:
     f = dict(zip(names, lines[1:]))
     ok = all(DECIMAL.fullmatch(f[k]) for k in ("job_id", "segment", "first_block", "last_block", "issued"))
     ok = ok and is_hex64(f["payload_digest"]) and (f["prev_audit_hash"] == "-" or is_hex64(f["prev_audit_hash"]))
-    ok = ok and f["anchor"] != "" and not any(ord(c) < 0x20 or ord(c) == 0x7f for c in f["anchor"])
+    ok = ok and ANCHOR.fullmatch(f["anchor"]) is not None
     if not ok:
         raise StatementRefused("statement_mismatch", "a statement line is not in its published form")
     return f
@@ -322,6 +343,153 @@ def check_statement(job: dict, key_hex: str) -> dict:
     if build_statement(job["job_id"], job["payload"], f["issued"], f["anchor"]) != text:
         raise StatementRefused("statement_mismatch", "the signed statement is not the one rebuilt from this job")
     return f
+
+
+# ---------------------------------------------------------------- the anchor line against a saved bundle (rule 39) ----------------
+def parse_anchor(anchor: str):
+    """The parts of a rule 39 anchor line, None for 'none yet'. Raises ValueError if the line is not in that form."""
+    m = ANCHOR.fullmatch(anchor) if isinstance(anchor, str) else None
+    if m is None:
+        raise ValueError("the anchor line is not in rule 39's form")
+    if m.group(0) == "none yet":
+        return None
+    state, height = m.group(4).split(" ")
+    return {"batch": int(m.group(1)), "chain_size": int(m.group(2)), "root": m.group(3), "state": state,
+            "height": None if height == "-" else int(height)}
+
+
+def notary_leaf(audit_hash: str) -> bytes:
+    """The notary tree's leaf: SHA-256(0x00 || the block's audit_hash as its 32 bytes). Unlike a segment leaf it
+    carries no block id; the position comes from the index alone, which is why the index must be the signed one."""
+    return hashlib.sha256(b"\x00" + bytes.fromhex(audit_hash)).digest()
+
+
+def verify_inclusion(index: int, size: int, leaf: bytes, path: list, root: bytes) -> bool:
+    """RFC 6962 section 2.1.1 (as RFC 9162 section 2.1.3.2 spells it out): walk the audit path from the leaf, using
+    only index and size to decide each side, and accept only if the path is used up exactly at the top and the
+    result is the root."""
+    if not (isinstance(index, int) and isinstance(size, int)) or not 0 <= index < size:
+        return False
+    fn, sn, r = index, size - 1, leaf
+    for p in path:
+        if sn == 0:
+            return False
+        if fn & 1 or fn == sn:
+            r = node_hash(p, r)
+            if not fn & 1:
+                while not fn & 1 and fn != 0:
+                    fn >>= 1
+                    sn >>= 1
+        else:
+            r = node_hash(r, p)
+        fn >>= 1
+        sn >>= 1
+    return sn == 0 and r == root
+
+
+def _nat(v) -> bool:
+    return isinstance(v, int) and not isinstance(v, bool) and v >= 0
+
+
+def _ots(bundle: dict, target_root):
+    """What can be said about bitcoin.proof_ots_base64 offline: whether a proof is there, and whether its header
+    names the root being checked. Its state is always not_checked: checking it needs Bitcoin block headers, which
+    this node has no source for offline, and unknown is never ok (rule 26)."""
+    import base64
+    import binascii
+    btc = bundle.get("bitcoin") if isinstance(bundle.get("bitcoin"), dict) else {}
+    raw = btc.get("proof_ots_base64")
+    try:
+        data = base64.b64decode(raw, validate=True) if isinstance(raw, str) else b""
+    except (binascii.Error, ValueError):
+        data = b""
+    head = OTS_MAGIC + b"\x01\x08"                      # version 1, then the SHA-256 file-hash op
+    digest_is_root = None
+    if data.startswith(head) and len(data) >= len(head) + 32 and target_root is not None:
+        digest_is_root = data[len(head):len(head) + 32].hex() == target_root
+    return {"state": "not_checked", "reason": "an OpenTimestamps proof ends in a Bitcoin block header; this node has "
+            "no header source offline, so the proof is neither checked nor reported as ok",
+            "proof_present": bool(data), "digest_is_root": digest_is_root}
+
+
+def verify_anchor(fields: dict, bundle, audit_hash) -> dict:
+    """Rule 39, offline: a statement's anchor line against a saved /x/notary/bundle?block=<last_block> answer and the
+    audit_hash of last_block. Returns SEPARATE results, never one merged pass:
+
+    line_match  match (batch.batch, batch.chain_size and batch.root equal the line), answered_by_later (the bundle names
+                a later checkpoint: higher batch number and larger chain_size), mismatch, or none_yet (the statement
+                named no checkpoint)
+    inclusion   ok or fail: merkle.path leads from SHA-256(0x00 || audit_hash) to the root checked against
+    ots         always not_checked (see _ots)
+    notes       each disagreement as its own item, with a code
+
+    The proof is checked with index = last_block - 1 from the SIGNED statement and tree size = chain_size from the
+    SIGNED line. merkle.index and merkle.tree_size are informational and not covered by the root, and the notary leaf
+    carries no block id, so a bundle free to choose the index could prove a hash at another block's position. They are
+    only compared, and a difference is a note. When the bundle names a later checkpoint (or the statement named none)
+    the check is against the bundle's batch.root and batch.chain_size, still with the signed index."""
+    notes = []
+
+    def note(code, detail):
+        notes.append({"code": code, "detail": detail})
+
+    last_block = int(fields["last_block"])
+    index = last_block - 1
+    line = parse_anchor(fields["anchor"])
+    bundle = bundle if isinstance(bundle, dict) else {}
+    merkle = bundle.get("merkle") if isinstance(bundle.get("merkle"), dict) else {}
+    batch = bundle.get("batch") if isinstance(bundle.get("batch"), dict) else {}
+    b_ok = _nat(batch.get("batch")) and _nat(batch.get("chain_size")) and is_hex64(batch.get("root"))
+    if not b_ok:
+        note("bundle_malformed", "batch.batch, batch.chain_size or batch.root is missing or not in form")
+
+    if line is None:
+        line_match = "none_yet"
+        note("statement_named_no_checkpoint", "the statement's anchor is 'none yet'; inclusion is checked against "
+             "the bundle's own checkpoint")
+        target = (batch.get("batch"), batch.get("chain_size"), batch.get("root")) if b_ok else None
+    elif b_ok and batch["batch"] == line["batch"]:
+        same = (batch["chain_size"], batch["root"]) == (line["chain_size"], line["root"])
+        line_match = "match" if same else "mismatch"
+        target = (line["batch"], line["chain_size"], line["root"])
+        b_state = batch.get("state")
+        b_height = batch.get("bitcoin", {}).get("height") if isinstance(batch.get("bitcoin"), dict) else None
+        if same and (b_state, b_height) != (line["state"], line["height"]):
+            note("state_changed_since_issue", f"signed {line['state']} {line['height'] if line['height'] else '-'}, "
+                 f"bundle now {b_state} {b_height if b_height is not None else '-'} (state and height are as they "
+                 "stood at issue)")
+    elif b_ok and batch["batch"] > line["batch"] and batch["chain_size"] > line["chain_size"]:
+        line_match = "answered_by_later"
+        target = (batch["batch"], batch["chain_size"], batch["root"])
+    else:
+        line_match = "mismatch"
+        target = (line["batch"], line["chain_size"], line["root"])
+
+    path = merkle.get("path")
+    path_ok = isinstance(path, list) and all(is_hex64(x) for x in path)
+    if not path_ok:
+        note("bundle_malformed", "merkle.path is not a list of 64 lowercase hex strings")
+    if not is_hex64(audit_hash):
+        note("audit_hash_malformed", "the audit_hash given for last_block is not 64 lowercase hex")
+    if merkle.get("root") is not None and b_ok and merkle.get("root") != batch["root"]:
+        note("merkle_root_differs_from_batch_root", f"merkle.root {str(merkle.get('root'))[:64]} is not batch.root")
+    if target is not None:
+        if "index" in merkle and merkle.get("index") != index:
+            note("informational_index_differs", f"merkle.index {merkle.get('index')!r} is not last_block - 1 = {index} "
+                 "from the signed statement; the signed index is used")
+        if "tree_size" in merkle and merkle.get("tree_size") != target[1]:
+            note("informational_tree_size_differs", f"merkle.tree_size {merkle.get('tree_size')!r} is not {target[1]}, "
+                 "the size checked against; that size is used")
+    inclusion = "fail"
+    if target is not None and path_ok and is_hex64(audit_hash):
+        ok = verify_inclusion(index, target[1], notary_leaf(audit_hash), [bytes.fromhex(x) for x in path],
+                              bytes.fromhex(target[2]))
+        inclusion = "ok" if ok else "fail"
+    return {"line_match": line_match, "inclusion": inclusion,
+            "ots": _ots(bundle, target[2] if target is not None else None),
+            "checked_against": None if target is None else {"batch": target[0], "chain_size": target[1],
+                                                             "root": target[2], "index": index},
+            "notes": notes}
 
 
 # ---------------------------------------------------------------- audit_hash (rule 21), local checks only ----------------
@@ -814,6 +982,153 @@ def stopped_segments(store: Store) -> set:
     return {e.get("segment") for e in store.read("evidence.jsonl") if e.get("type") == "equivocation"}
 
 
+# ---------------------------------------------------------------- key end notices (rule 43) ----------------
+def unix_of(stamp):
+    """Unix seconds of one of this node's own timestamps (now_iso: RFC 3339 UTC, milliseconds, Z), or None."""
+    if not isinstance(stamp, str) or ISO_MS.fullmatch(stamp) is None:
+        return None
+    try:
+        return datetime.strptime(stamp, "%Y-%m-%dT%H:%M:%S.%fZ").replace(tzinfo=timezone.utc).timestamp()
+    except ValueError:
+        return None
+
+
+def read_end(notice, signature, pinned_keys) -> dict:
+    """Rule 43: an end notice is exactly 'airdata-key-end/1\\n<key>\\n<end>\\n<theft or retired>\\n<written>\\n' (five
+    lines, each ending in a newline, nothing after), with a 64 lowercase hex key and end and written as decimals with
+    no leading zero, signed (128 lowercase hex, Ed25519 over the UTF-8 bytes) by the key it names, which this node must
+    pin. Returns {valid, problem (format, not_pinned or bad_signature), key, end, reason, written}."""
+    out = {"valid": False, "problem": "format", "key": None, "end": None, "reason": None, "written": None}
+    if not isinstance(notice, str) or len(notice) > 1024 or not notice.endswith("\n"):
+        return out
+    lines = notice[:-1].split("\n")
+    if len(lines) != 5 or lines[0] != KEY_END_HEADER:
+        return out
+    key, end, reason, written = lines[1:]
+    if not (is_hex64(key) and DECIMAL.fullmatch(end) and reason in KEY_END_REASONS and DECIMAL.fullmatch(written)):
+        return out
+    out.update(key=key, end=int(end), reason=reason, written=int(written))
+    if key not in pinned_keys:
+        out["problem"] = "not_pinned"
+    elif not verify_statement_signature(notice, signature, key):
+        out["problem"] = "bad_signature"
+    else:
+        out.update(valid=True, problem=None)
+    return out
+
+
+def take_end_notice(store: Store, notice, signature, pinned_keys, seen_at: str | None = None) -> dict:
+    """Read one notice and, if it is valid and not already held, append it to key_ends.jsonl (fsync'd) before
+    anything acts on it. An invalid notice for a pinned key is kept once in evidence.jsonl. A notice can't be
+    withdrawn: nothing is ever removed, and ended_keys takes the earliest end."""
+    r = read_end(notice, signature, pinned_keys)
+    seen_at = seen_at or now_iso()
+    held = store.read("key_ends.jsonl") if r["valid"] else store.read("evidence.jsonl")
+    dup = any(x.get("notice") == notice and x.get("signature") == signature for x in held
+              if r["valid"] or x.get("type") == "key_end_notice_refused")
+    stored = False
+    if r["valid"] and not dup:
+        store.append("key_ends.jsonl", {"type": "key_end", "key": r["key"], "end": r["end"], "reason": r["reason"],
+                                        "written": r["written"], "notice": notice, "signature": signature,
+                                        "seen_at": seen_at})
+        stored = True
+    elif not r["valid"] and r["problem"] != "not_pinned" and not dup:
+        store.append("evidence.jsonl", {"type": "key_end_notice_refused", "observed_at": seen_at,
+                                        "problem": r["problem"], "notice": notice if isinstance(notice, str) else None,
+                                        "signature": signature if isinstance(signature, str) else None})
+    return {**r, "stored": stored}
+
+
+def ended_keys(store: Store, pinned_keys) -> dict:
+    """Each pinned key some held notice ends: {key: {end, reason, first_seen_at, notices}}. Every notice is read again
+    from the file rather than trusted. The earliest end stands; the key counts as stolen if any valid notice says
+    theft, since after that its issued times prove nothing; first_seen_at is when this node first held any notice for
+    it (its own clock)."""
+    out = {}
+    for rec in store.read("key_ends.jsonl"):
+        r = read_end(rec.get("notice"), rec.get("signature"), pinned_keys)
+        if not r["valid"]:
+            continue
+        seen = rec.get("seen_at") if unix_of(rec.get("seen_at")) is not None else None
+        e = out.setdefault(r["key"], {"end": r["end"], "reason": r["reason"], "first_seen_at": seen, "notices": 0})
+        e["notices"] += 1
+        e["end"] = min(e["end"], r["end"])
+        if r["reason"] == "theft":
+            e["reason"] = "theft"
+        if seen is not None and (e["first_seen_at"] is None or unix_of(seen) < unix_of(e["first_seen_at"])):
+            e["first_seen_at"] = seen
+    return out
+
+
+def usable_keys(store: Store, pinned_keys) -> list:
+    """The pinned keys no held notice ends. When this is empty the node takes no more work (rule 43)."""
+    ended = ended_keys(store, pinned_keys)
+    return [k for k in pinned_keys if k not in ended]
+
+
+def pick_key(job: dict, store: Store, pinned_keys) -> str:
+    """The pinned key a job's statement verifies under, ended or not (so a job under an ended key is refused as
+    key_ended, not as bad_signature); else the first usable pinned key, else the first pinned key."""
+    for k in pinned_keys:
+        if verify_statement_signature(job.get("statement"), job.get("signature"), k):
+            return k
+    usable = usable_keys(store, pinned_keys)
+    return usable[0] if usable else pinned_keys[0]
+
+
+def classify_kept_statements(store: Store, key_hex: str, pinned_keys=None) -> dict | None:
+    """Rules 37, 41 and 43, for the statements already kept under a key an end notice has ended. None if the key is
+    not ended.
+
+    Retired: a statement counts when its issued time is not after the end (counted), else after_end.
+    Theft: issued is written by whoever holds the key, so it proves nothing. A statement is placed_before_end only
+    when this node's own append-only record of receiving it (received_at in statements.jsonl) is dated before the
+    end, is dated before this node first held a notice for the key, and is not later than any record written after
+    it in the file (so its date agrees with its place in the append-only record). Received at or after the end is
+    after_end. Anything else is unplaceable: neither counted nor refuted (a Bitcoin checkpoint over the statement,
+    rule 44, could still place it, but that is not checked offline). A record whose signature or statement does not
+    verify under the key is unplaceable under either reason."""
+    pinned = list(pinned_keys) if pinned_keys else [key_hex]
+    e = ended_keys(store, pinned).get(key_hex)
+    if e is None:
+        return None
+    end, theft = e["end"], e["reason"] == "theft"
+    seen = unix_of(e["first_seen_at"])
+    recs = store.read("statements.jsonl")
+    times = [unix_of(r.get("received_at")) for r in recs]
+    counts = dict.fromkeys(("placed_before_end", "after_end", "unplaceable") if theft else
+                           ("counted", "after_end", "unplaceable"), 0)
+    by_job = {}
+    for i, r in enumerate(recs):
+        if r.get("service_key") != key_hex:
+            continue
+        f = None
+        if verify_statement_signature(r.get("statement"), r.get("signature"), key_hex):
+            try:
+                f = statement_fields(r["statement"])
+            except StatementRefused:
+                f = None
+        if f is not None and f["job_id"] != str(r.get("job_id")):
+            f = None
+        t = times[i]
+        if f is None:
+            cls = "unplaceable"
+        elif not theft:
+            cls = "counted" if int(f["issued"]) <= end else "after_end"
+        elif t is None or any(u is not None and u < t for u in times[i + 1:]):
+            cls = "unplaceable"
+        elif t >= end:
+            cls = "after_end"
+        elif seen is None or t >= seen:
+            cls = "unplaceable"
+        else:
+            cls = "placed_before_end"
+        counts[cls] += 1
+        by_job[str(r.get("job_id"))] = cls
+    return {"key": key_hex, "reason": e["reason"], "end": end, "first_seen_at": e["first_seen_at"],
+            "counts": counts, "by_job": by_job}
+
+
 def keep_statement(store: Store, job: dict, f: dict, key_hex: str, blocks_sha256: str) -> dict:
     """Append a validly signed, matching statement to statements.jsonl and return the record."""
     p = job["payload"]
@@ -854,7 +1169,8 @@ def handle_job(store: Store, job, key, witness_only: bool = True, echo_ok: bool 
     """Returns (job_id, result or None, ms, note, refusal reason or None). Never runs anything from the job.
 
     A file job and a job of an unknown kind are refused (rule 20: witness-only is enforced here, whatever the service
-    sends). A witness job is answered only if, in this order: its blocks and hashes are well formed (rule 4, 1.4 gaps
+    sends). A witness job under a key that an end notice has ended is refused (rule 43). Otherwise it is answered only
+    if, in this order: its blocks and hashes are well formed (rule 4, 1.4 gaps
     b and c); its segment, range and ref are exactly as rules 2 and 8 fix them; its statement's Ed25519 signature
     verifies with service_key (1.4 gap a); the statement is exactly the one rebuilt from the job; its segment has not
     been stopped; and no kept statement for the same segment names another payload digest. The details of every
@@ -867,6 +1183,14 @@ def handle_job(store: Store, job, key, witness_only: bool = True, echo_ok: bool 
         return job_id, None, 0, "refused: " + reason, reason
     if kind != "witness":
         return job_id, None, 0, "refused: " + UNKNOWN_KIND, UNKNOWN_KIND
+    ended = ended_keys(store, [service_key]).get(service_key)
+    if ended is not None:
+        # Rule 43: no more work under an ended key, whatever issued time the job's statement claims.
+        store.append("evidence.jsonl", {"type": "job_under_ended_key", "job_id": job_id, "observed_at": now_iso(),
+                                        "service_key": service_key, "end": ended["end"], "reason": ended["reason"],
+                                        "statement": job.get("statement"), "signature": job.get("signature")})
+        reason = _refusal("key_ended")
+        return job_id, None, 0, "refused: " + reason, reason
     t0 = time.monotonic()
     payload = job.get("payload")
     try:
@@ -936,9 +1260,12 @@ def note_feedback(store: Store, last, answered: dict):
         store.append("evidence.jsonl", {**rec, "type": "service_expected_other_root"})
 
 
-def work_body(creds: dict, pending, final: bool) -> dict:
-    """One work request: the credentials, then either the last result or a refusal, and no_next on the last call."""
+def work_body(creds: dict, pending, final: bool, anomaly: dict | None = None) -> dict:
+    """One work request: the credentials, then either the last result or a refusal, an anomaly (rule 31) if one is
+    waiting, and no_next on the last call."""
     body = dict(creds)
+    if anomaly is not None:
+        body["anomaly"] = anomaly
     if pending is not None:
         if pending.get("refuse") is not None:
             body["refuse"] = pending["refuse"]
@@ -958,8 +1285,12 @@ def do_run(args, key) -> int:
         return 2
     store = Store(args.data_dir)
     try:
-        for name in ("roots.jsonl", "statements.jsonl", "evidence.jsonl"):
+        for name in ("roots.jsonl", "statements.jsonl", "evidence.jsonl", "key_ends.jsonl"):
             store.read(name)
+        if not usable_keys(store, PINNED_KEYS):
+            print("every pinned service key has been ended by an end notice (rule 43); this node takes no more work. "
+                  "A new key comes only with a new node file (rule 41).", file=sys.stderr)
+            return 6
         return _run_loop(args, key, store)
     except StoreUnreadable as e:
         print(f"{now_iso()} stopping: {e}; nothing more is sent until it is fixed by hand", file=sys.stderr)
@@ -974,19 +1305,22 @@ def _run_loop(args, key, store: Store) -> int:
     window = float(ident["own_window_seconds"]) if _positive(ident.get("own_window_seconds")) else own_window(ident, gap)
     wait, warned = gap, set()
     pending, answered, done, final = None, {}, 0, False
+    anomalies, key_stop = [], False
     # rule 32: the public key (64 lowercase hex) goes out once, in the first work call; the private key never does
     publish = {"witness_key": key.public()["x"]} if (key is not None and getattr(args, "publish_key", False)) else {}
     if args.max_jobs is not None and args.max_jobs <= 0:
         return 0
     while True:
         try:
-            resp = post("work", {**work_body(creds, pending, final), **publish})
+            resp = post("work", {**work_body(creds, pending, final, anomalies[0] if anomalies else None), **publish})
         except (urllib.error.URLError, OSError, ValueError) as e:
             print(f"{now_iso()} work call failed: {e}", file=sys.stderr)
             if final:
                 return 1
             time.sleep(max(MIN_WAIT_SECONDS, min(max(wait, 10.0), window / 2)))
             continue
+        if anomalies:
+            anomalies.pop(0)
         if publish:
             print(f"{now_iso()} published witness_key {publish['witness_key']} (rule 32)")
             store.append("evidence.jsonl", {"type": "witness_key_published", "observed_at": now_iso(),
@@ -1010,6 +1344,9 @@ def _run_loop(args, key, store: Store) -> int:
                 store.append("evidence.jsonl", {"type": "job_after_no_next", "observed_at": now_iso(),
                                                 "job_id": resp["job"].get("job_id"),
                                                 "note": "the service handed out a job after no_next: true; it will expire"})
+            if key_stop:
+                print("stopped: every pinned service key has been ended (rule 43); the last call carried no_next: true")
+                return 6
             print("stopped; the last answer was handed in with no_next: true")
             return 0
         if status == "major":
@@ -1023,8 +1360,19 @@ def _run_loop(args, key, store: Store) -> int:
             print(f"{now_iso()} warning: {warn}", file=sys.stderr)
         gate = resp.get("gate") if isinstance(resp.get("gate"), dict) else {}
         decision = gate.get("decision")
+        # Rule 43: end notices come in every work reply. Each new valid one is on disk before the job in the same
+        # reply is looked at, and is reported as anomaly key_ended on the next call.
+        for item in resp.get("end_notices") if isinstance(resp.get("end_notices"), list) else []:
+            if not isinstance(item, dict):
+                continue
+            r = take_end_notice(store, item.get("notice"), item.get("signature"), PINNED_KEYS)
+            if r["stored"]:
+                print(f"{now_iso()} KEY ENDED: {r['key']} at {r['end']} ({r['reason']}); no more work under it")
+                anomalies.append({"kind": "key_ended", "job_id": None,
+                                  "detail": f"end notice for {r['key']}: end {r['end']}, {r['reason']}"})
         job = resp.get("job")
-        job_id, result, ms, note, refusal = handle_job(store, job, key, True, echo_ok)
+        skey = pick_key(job, store, PINNED_KEYS) if isinstance(job, dict) else PINNED_KEYS[0]
+        job_id, result, ms, note, refusal = handle_job(store, job, key, True, echo_ok, service_key=skey)
         if decision == "BLOCK" and job is None:
             note = "gate BLOCK: no jobs are issued (rule 13); waiting"
         print(f"{now_iso()} gate={decision} trust={resp.get('trust')} job={job_id} {note}")
@@ -1036,6 +1384,9 @@ def _run_loop(args, key, store: Store) -> int:
                 final = True
         elif refusal is not None and job_id is not None:
             pending = {"refuse": {"job_id": job_id, "reason": refusal}}
+        if not usable_keys(store, PINNED_KEYS):
+            key_stop = final = True           # rule 43: no pinned key left; hand in what is pending, with no_next
+            continue
         try:
             time.sleep(wait)
         except KeyboardInterrupt:
@@ -1225,6 +1576,13 @@ def verify_statements(data_dir: str, key_hex: str = SERVICE_PUBLIC_KEY) -> dict:
                 digs.add(f["payload_digest"])
         if len(sts) != 2 or len(digs) != 2:
             problems.append(f"evidence.jsonl line {n}: the equivocation record does not hold two different signed digests")
+    try:
+        cls = classify_kept_statements(store, key_hex, [key_hex])
+    except StoreUnreadable as e:
+        problems.append(str(e))
+        cls = None
+    if cls is not None:
+        out["key_end"] = cls
     out["ok"] = not problems
     return out
 
@@ -1241,6 +1599,80 @@ def do_verify_statements(args) -> int:
     return 0 if r["ok"] else 4
 
 
+def read_statement_file(path: str) -> dict:
+    """A saved statement: a text file holding exactly the statement, or JSON (a job, a work reply holding a job, or a
+    statements.jsonl record) with statement and maybe signature and payload."""
+    with open(path, encoding="utf-8", newline="") as f:
+        raw = f.read()
+    try:
+        d = json.loads(raw)
+    except ValueError:
+        return {"statement": raw}
+    if isinstance(d, dict) and isinstance(d.get("job"), dict):
+        d = d["job"]
+    if not isinstance(d, dict) or not isinstance(d.get("statement"), str):
+        raise ValueError("the file holds no statement")
+    return d
+
+
+def do_verify_anchor(args) -> int:
+    """Rule 39, offline: a saved statement's anchor line against a saved bundle. The audit_hash of last_block comes
+    from the job's own payload when the file holds one (and that payload gives the statement's digest), else from
+    --audit-hash. Exit 0 when the line matches (or names a later checkpoint, or none) and inclusion is ok, 4 when not,
+    1 when the input can't be read. OpenTimestamps is never checked here."""
+    try:
+        st = read_statement_file(args.verify_anchor[0])
+        with open(args.verify_anchor[1], encoding="utf-8") as f:
+            bundle = json.load(f)
+        fields = statement_fields(st["statement"])
+    except (OSError, ValueError, StatementRefused) as e:
+        print(f"cannot check: {e}", file=sys.stderr)
+        return 1
+    audit, source = args.audit_hash, "--audit-hash"
+    p = st.get("payload")
+    if audit is None and isinstance(p, dict):
+        try:
+            blocks = check_blocks(p.get("blocks"))
+        except Malformed as e:
+            print(f"cannot check: {e}", file=sys.stderr)
+            return 1
+        if payload_digest(blocks) != fields["payload_digest"] or not blocks or str(blocks[-1][0]) != fields["last_block"]:
+            print("cannot check: the file's payload does not give the statement's digest and last_block", file=sys.stderr)
+            return 1
+        audit, source = blocks[-1][2], "the job's payload"
+    if audit is None:
+        print("cannot check: give --audit-hash, the audit_hash of last_block", file=sys.stderr)
+        return 1
+    r = verify_anchor(fields, bundle, audit)
+    out = {"last_block": int(fields["last_block"]), "anchor": fields["anchor"], "audit_hash": audit,
+           "audit_hash_from": source, **r}
+    if isinstance(st.get("signature"), str):
+        out["signature_valid"] = verify_statement_signature(st["statement"], st["signature"], args.service_key)
+    print(json.dumps(out, indent=1))
+    good = r["line_match"] in ("match", "answered_by_later", "none_yet") and r["inclusion"] == "ok"
+    return 0 if good else 4
+
+
+def do_end_notice(args) -> int:
+    """Rule 43, offline: take end notices from a saved file (an object with notice and signature, a list of them, or
+    an object with end_notices, such as a saved work reply or /x/airdata/key answer) into the data directory, then
+    report each pinned key's end and how the statements already kept under it are classified."""
+    with open(args.end_notice, encoding="utf-8") as f:
+        d = json.load(f)
+    items = d.get("end_notices") if isinstance(d, dict) and "end_notices" in d else d
+    items = items if isinstance(items, list) else [items]
+    store = Store(args.data_dir)
+    taken = [take_end_notice(store, i.get("notice"), i.get("signature"), PINNED_KEYS) if isinstance(i, dict)
+             else read_end(None, None, PINNED_KEYS) for i in items]
+    ended = ended_keys(store, PINNED_KEYS)
+    out = {"notices": [{k: r[k] for k in ("valid", "problem", "key", "end", "reason", "written", "stored")}
+                       for r in taken],
+           "ended": ended, "usable_keys": usable_keys(store, PINNED_KEYS),
+           "kept_statements": {k: classify_kept_statements(store, k, PINNED_KEYS) for k in ended}}
+    print(json.dumps(out, indent=1))
+    return 0
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="Independent AIRDATA witness node (sebbi.pro), protocol airdata/1.4. "
                                              "Needs the cryptography package to take jobs.")
@@ -1252,6 +1684,11 @@ def main(argv=None) -> int:
     mode.add_argument("--leave", action="store_true", help="leave the network; this ends the node's identity for good")
     mode.add_argument("--verify-statements", action="store_true",
                       help="re-check every stored statement and root from the data directory; no network")
+    mode.add_argument("--verify-anchor", nargs=2, metavar=("STATEMENT", "BUNDLE.json"),
+                      help="check a saved statement's anchor line against a saved /x/notary/bundle answer (rule 39); "
+                           "no network")
+    mode.add_argument("--end-notice", metavar="NOTICES.json",
+                      help="take key end notices from a saved file into the data directory (rule 43); no network")
     ap.add_argument("--max-jobs", type=int, default=None, metavar="N",
                     help="stop after answering N jobs, handing the last in with no_next: true")
     ap.add_argument("--witness-only", action="store_true", default=True,
@@ -1264,6 +1701,8 @@ def main(argv=None) -> int:
     ap.add_argument("--kid", default="airdata-witness")
     ap.add_argument("--service-key", default=SERVICE_PUBLIC_KEY, metavar="HEX",
                     help="the service's Ed25519 public key for --verify-statements (default: the pinned key)")
+    ap.add_argument("--audit-hash", default=None, metavar="HEX",
+                    help="for --verify-anchor: the audit_hash of the statement's last_block")
     ap.add_argument("--publish-key", action="store_true",
                     help="send this node's Ed25519 public key as witness_key in the first work call (rule 32); "
                          "only the public key leaves the machine")
@@ -1272,6 +1711,11 @@ def main(argv=None) -> int:
         return do_check_audit(args)
     if args.verify_statements:
         return do_verify_statements(args)
+    if args.verify_anchor:
+        return do_verify_anchor(args)
+    if args.end_notice:
+        os.makedirs(args.data_dir, mode=0o700, exist_ok=True)
+        return do_end_notice(args)
     os.makedirs(args.data_dir, mode=0o700, exist_ok=True)
     key = None
     if args.sign or args.publish_key:
