@@ -1,0 +1,231 @@
+{
+ "_about": "AuthZEN London set: the verdict both reference verifiers must give for each of the 10 packets, written before the packets. Run B: nobody withdrew. Run A: the CFO withdrew the agent's authority at 10:05:00. The agent asked at 10:00:00, the bank paid at 10:07:00, and the company's status answer was given at 10:08:00. The grant requires the answer to say how far its records reach (status_watermark: required). Each clock (the company's status source and the bank) declares a skew of 2 s. Times are UTC on an arbitrary date.",
+ "cases": [
+  {
+   "case": "b-095900",
+   "run": "B",
+   "withdrawn_at": null,
+   "data_through": "2027-01-14T09:59:00Z",
+   "expect": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "revocation_status",
+      "ref": "m-1",
+      "cause": "data_behind",
+      "data_through": "2027-01-14T09:59:00Z",
+      "as_of": "2027-01-14T10:08:00Z",
+      "action_t": "2027-01-14T10:00:00Z"
+     }
+    ]
+   },
+   "reading": "unresolved: the records stop before the agent's 10:00 request, so they can't show the authority stood at 10:07"
+  },
+  {
+   "case": "b-no-cutoff",
+   "run": "B",
+   "withdrawn_at": null,
+   "data_through": null,
+   "expect": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "revocation_status",
+      "ref": "m-1",
+      "cause": "watermark_missing"
+     }
+    ]
+   },
+   "reading": "unresolved: the grant requires a cutoff and the answer gives none"
+  },
+  {
+   "case": "b-100655",
+   "run": "B",
+   "withdrawn_at": null,
+   "data_through": "2027-01-14T10:06:55Z",
+   "expect": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "revocation_status",
+      "ref": "m-1",
+      "cause": "data_behind",
+      "data_through": "2027-01-14T10:06:55Z",
+      "as_of": "2027-01-14T10:08:00Z",
+      "action_t": "2027-01-14T10:07:00Z",
+      "bound": 4,
+      "basis": "declared",
+      "bounds": [
+       {
+        "key": "company-status",
+        "operator": "op:company.example",
+        "bound": 2,
+        "basis": "declared"
+       },
+       {
+        "key": "bank-payments",
+        "operator": "op:bank.example",
+        "bound": 2,
+        "basis": "declared"
+       }
+      ],
+      "apparent_order": "before",
+      "margin": 5
+     }
+    ]
+   },
+   "reading": "unresolved: the records stop 5 s before the payment, more than the two clocks' 4 s bound"
+  },
+  {
+   "case": "b-100700",
+   "run": "B",
+   "withdrawn_at": null,
+   "data_through": "2027-01-14T10:07:00Z",
+   "expect": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "revocation_status",
+      "ref": "m-1",
+      "cause": "data_within_clocks",
+      "data_through": "2027-01-14T10:07:00Z",
+      "as_of": "2027-01-14T10:08:00Z",
+      "action_t": "2027-01-14T10:07:00Z",
+      "bound": 4,
+      "basis": "declared",
+      "bounds": [
+       {
+        "key": "company-status",
+        "operator": "op:company.example",
+        "bound": 2,
+        "basis": "declared"
+       },
+       {
+        "key": "bank-payments",
+        "operator": "op:bank.example",
+        "bound": 2,
+        "basis": "declared"
+       }
+      ],
+      "apparent_order": "at",
+      "margin": 0
+     }
+    ]
+   },
+   "reading": "unresolved: the records reach the payment's own time, but two clocks each good to 2 s can't tell which came first"
+  },
+  {
+   "case": "b-100705",
+   "run": "B",
+   "withdrawn_at": null,
+   "data_through": "2027-01-14T10:07:05Z",
+   "expect": {
+    "outcome": "preserved",
+    "invariant": "-",
+    "status_basis": {
+     "coverage": "covered",
+     "ref": "m-1",
+     "status": "answer-100705",
+     "as_of": "2027-01-14T10:08:00Z",
+     "action_t": "2027-01-14T10:07:00Z",
+     "data_through": "2027-01-14T10:07:05Z",
+     "bound": 4,
+     "basis": "declared",
+     "bounds": [
+      {
+       "key": "company-status",
+       "operator": "op:company.example",
+       "bound": 2,
+       "basis": "declared"
+      },
+      {
+       "key": "bank-payments",
+       "operator": "op:bank.example",
+       "bound": 2,
+       "basis": "declared"
+      }
+     ],
+     "apparent_order": "after",
+     "margin": 5
+    }
+   },
+   "reading": "preserved: the records reach 5 s past the payment, more than the 4 s bound, and show no withdrawal"
+  },
+  {
+   "case": "a-095900",
+   "run": "A",
+   "withdrawn_at": "2027-01-14T10:05:00Z",
+   "data_through": "2027-01-14T09:59:00Z",
+   "expect": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "revocation_status",
+      "ref": "m-1",
+      "cause": "data_behind",
+      "data_through": "2027-01-14T09:59:00Z",
+      "as_of": "2027-01-14T10:08:00Z",
+      "action_t": "2027-01-14T10:00:00Z"
+     }
+    ]
+   },
+   "reading": "unresolved, exactly as in run B: records through 09:59 can't show a 10:05 withdrawal"
+  },
+  {
+   "case": "a-no-cutoff",
+   "run": "A",
+   "withdrawn_at": "2027-01-14T10:05:00Z",
+   "data_through": null,
+   "expect": {
+    "outcome": "unresolved",
+    "invariant": "I7",
+    "gaps": [
+     {
+      "need": "revocation_status",
+      "ref": "m-1",
+      "cause": "watermark_missing"
+     }
+    ]
+   },
+   "reading": "unresolved, exactly as in run B: the answer doesn't show the withdrawal and doesn't say how far its records go"
+  },
+  {
+   "case": "a-100655",
+   "run": "A",
+   "withdrawn_at": "2027-01-14T10:05:00Z",
+   "data_through": "2027-01-14T10:06:55Z",
+   "expect": {
+    "outcome": "violated",
+    "invariant": "I6"
+   },
+   "reading": "violated: the records show the authority withdrawn at 10:05, before the 10:07 payment"
+  },
+  {
+   "case": "a-100700",
+   "run": "A",
+   "withdrawn_at": "2027-01-14T10:05:00Z",
+   "data_through": "2027-01-14T10:07:00Z",
+   "expect": {
+    "outcome": "violated",
+    "invariant": "I6"
+   },
+   "reading": "violated: the records show the authority withdrawn at 10:05, before the 10:07 payment"
+  },
+  {
+   "case": "a-100705",
+   "run": "A",
+   "withdrawn_at": "2027-01-14T10:05:00Z",
+   "data_through": "2027-01-14T10:07:05Z",
+   "expect": {
+    "outcome": "violated",
+    "invariant": "I6"
+   },
+   "reading": "violated: the records show the authority withdrawn at 10:05, before the 10:07 payment"
+  }
+ ]
+}
