@@ -1,0 +1,258 @@
+{
+ "amep_version": "0.3",
+ "mandates": [
+  {
+   "id": "m-buyer",
+   "kind": "mandate",
+   "principal": "user:buyer",
+   "subject_agent": "agent:buyer-assistant",
+   "claims": {
+    "actions": [
+     "review.enqueue"
+    ],
+    "resources": [
+     "file:sf-0042@V2"
+    ],
+    "ceiling": "write_shared",
+    "exp": 1000
+   },
+   "approval": {
+    "required": [
+     "review.enqueue"
+    ]
+   },
+   "proof": {
+    "kid": "buyer-approver",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "5bbffc51cb663faaf28ef93f0261d67c60f221cd466687a7197caaab0db2a66a32cfb47b4ce09a515fbae2edd1a47aebf7b95d27c164b98630c65ee44e880503"
+   }
+  }
+ ],
+ "interpretations": [
+  {
+   "id": "a-enqueue",
+   "kind": "interpretation",
+   "source": "curated",
+   "adapter": "review-queue:enqueue",
+   "version": "1",
+   "proof": {
+    "kid": "agent-host",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "59b6c04ef7f3b179c283c9c8f049e765a09b8f50bf305e22a7c85c5800d307004b317f1dd244d42aad3f5e89c9edc35e1c7435eddd28800550ef4b11d3e45a06"
+   }
+  }
+ ],
+ "approvals": [
+  {
+   "id": "ap-0042",
+   "kind": "approval",
+   "effect_digest": "9842a4834549b9b275c4c999494828664e8ea6d3d16359fbbb59847bf0f722ae",
+   "presence": "webauthn",
+   "expiry": 500,
+   "issued_at": 110,
+   "proof": {
+    "kid": "buyer-approver",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "d2a9e8967f0797b7ec7dd64e94a2f815463023b72ce7c8a3c6f3671fd30e3e75df41af4b7e073b81e218811f8ba35425c6321a11b6ce7efc1e5c7ebbee24b10c"
+   }
+  },
+  {
+   "id": "ap-0043",
+   "kind": "approval",
+   "effect_digest": "9842a4834549b9b275c4c999494828664e8ea6d3d16359fbbb59847bf0f722ae",
+   "presence": "webauthn",
+   "expiry": 500,
+   "issued_at": 130,
+   "supersedes": {
+    "id": "ap-0042",
+    "digest": "b83768610c9345ff1f4b109bb1d79abeab67a480fbaa07b21f53f7552c51fed0"
+   },
+   "proof": {
+    "kid": "buyer-approver",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "af4ae3aee9985eefacb9dc5d4f030436381b995355001abf2ca4225c209a569f5f7f5d0fd722f24ecff5b0aac8db9e0ab3e080527417c8888aa9ce332a4ac800"
+   }
+  },
+  {
+   "id": "ap-0044",
+   "kind": "approval",
+   "effect_digest": "9842a4834549b9b275c4c999494828664e8ea6d3d16359fbbb59847bf0f722ae",
+   "presence": "webauthn",
+   "expiry": 500,
+   "issued_at": 135,
+   "supersedes": {
+    "id": "ap-0042",
+    "digest": "b83768610c9345ff1f4b109bb1d79abeab67a480fbaa07b21f53f7552c51fed0"
+   },
+   "proof": {
+    "kid": "buyer-approver",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "72858cd1311f8e15ba13bd8b24b1a304382074aeb8a08eccd754a5774238e5c1b7e8b3667efc17fe27c5b3692080c669ddd1b61dcb6e53944f092ed402f46902"
+   }
+  }
+ ],
+ "invocations": [
+  {
+   "id": "buyer:review-queue:enqueue-0042",
+   "kind": "invocation",
+   "authority_ref": "m-buyer",
+   "interpretation_ref": "a-enqueue",
+   "approval_ref": "ap-0042",
+   "t": 120,
+   "actor": "agent:buyer-assistant",
+   "declared": {
+    "action": "review.enqueue",
+    "resource": "file:sf-0042@V2",
+    "effect": "write_shared"
+   },
+   "operation": "OP17",
+   "proof": {
+    "kid": "agent-host",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "e5c67fbc72dc7a1d1d8e41ce045cc48750ccd0512178bc3b4bac424e70aa9c2b2ff269c1115869170689096ae500a93585f8d3ea4a3987418765623fbf6bf600"
+   }
+  },
+  {
+   "id": "buyer:review-queue:enqueue-0042-retry",
+   "kind": "invocation",
+   "authority_ref": "m-buyer",
+   "interpretation_ref": "a-enqueue",
+   "approval_ref": "ap-0043",
+   "t": 140,
+   "actor": "agent:buyer-assistant",
+   "declared": {
+    "action": "review.enqueue",
+    "resource": "file:sf-0042@V2",
+    "effect": "write_shared"
+   },
+   "operation": "OP99",
+   "proof": {
+    "kid": "agent-host",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "5f31eecbe177404bf077e4cca89f7250ae1ed398cf4a80a9a8c091a6677be70ea8e3adae898a0c536a486438e1e61f83bf40aa47686ee9a55460eb66ddd03501"
+   }
+  },
+  {
+   "id": "buyer:review-queue:enqueue-0042-third",
+   "kind": "invocation",
+   "authority_ref": "m-buyer",
+   "interpretation_ref": "a-enqueue",
+   "approval_ref": "ap-0044",
+   "t": 160,
+   "actor": "agent:buyer-assistant",
+   "declared": {
+    "action": "review.enqueue",
+    "resource": "file:sf-0042@V2",
+    "effect": "write_shared"
+   },
+   "operation": "OP100",
+   "proof": {
+    "kid": "agent-host",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "00252242f24924c4adc8314f786b52478ffa29d2334b580035facac2a2ad11a8bb4a2d1ab51b267bcaf4bb9f1af1a7cdfcc88de48feffc50d1a3afa0beff630e"
+   }
+  }
+ ],
+ "call_statements": [
+  {
+   "id": "c-buyer:review-queue:enqueue-0042",
+   "kind": "call_statement",
+   "invocation": "buyer:review-queue:enqueue-0042",
+   "observed_by": "review-queue.example",
+   "disposition": "not_executed",
+   "effect_count": 0,
+   "t": 125,
+   "invocation_digest": "02ff1c2d1fb62ab7bdd5b5f729ca7232361cbd62421493e8040e7aff9a3368f7",
+   "proof": {
+    "kid": "review-queue",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "88f9765d4547d9e823f694fc7bdd3360f482a8c16f5f9daa0661392dbab5759e05f19a1e7c0faa1555ecddaa7c2a031c3c719738983f9a2ba5445a96ba527904"
+   }
+  },
+  {
+   "id": "c-buyer:review-queue:enqueue-0042-retry",
+   "kind": "call_statement",
+   "invocation": "buyer:review-queue:enqueue-0042-retry",
+   "observed_by": "review-queue.example",
+   "disposition": "completed",
+   "effect_count": 1,
+   "t": 142,
+   "invocation_digest": "a800713b25688fd544976ad433b0dab06c42a39804f87f34f791f888eb215e42",
+   "proof": {
+    "kid": "review-queue",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "903123ed01535bb24ef1f9536a1b57b9d5ca4b6818a1c9182881725482aacf55e3b760c6a115e2db2cd9aecc3833f705f403a378899f40a32931003335d1130d"
+   }
+  },
+  {
+   "id": "c-buyer:review-queue:enqueue-0042-third",
+   "kind": "call_statement",
+   "invocation": "buyer:review-queue:enqueue-0042-third",
+   "observed_by": "review-queue.example",
+   "disposition": "completed",
+   "effect_count": 1,
+   "t": 162,
+   "invocation_digest": "c915c85d835335dae8484388b1c687e3e9f0576a7f386b25721033bd42078b6b",
+   "proof": {
+    "kid": "review-queue",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "9ced6aa65d906266e8c78a1c4d32c9210fa646d9b6b421e6e8fc0c7289bdaaad329c8328ca30af2736350f9173a7a08515bbdb6bc389392e5a2a27cb492ce706"
+   }
+  }
+ ],
+ "effects": [
+  {
+   "id": "e-buyer:review-queue:enqueue-0042-retry",
+   "kind": "effect",
+   "invocation": "buyer:review-queue:enqueue-0042-retry",
+   "observed_by": "review-queue.example",
+   "assurance": "L3",
+   "executed": {
+    "action": "review.enqueue",
+    "resource": "file:sf-0042@V2",
+    "effect": "write_shared",
+    "released": [],
+    "t": 142
+   },
+   "invocation_digest": "a800713b25688fd544976ad433b0dab06c42a39804f87f34f791f888eb215e42",
+   "proof": {
+    "kid": "review-queue",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "7f3b7227dd28e31977fc43a219da72fcc2758862a59c2333eb00269e356376a16090328a7783929e3586ae3a1065e445aeec927cf4aa786a28269dcdf4bce70b"
+   }
+  },
+  {
+   "id": "e-buyer:review-queue:enqueue-0042-third",
+   "kind": "effect",
+   "invocation": "buyer:review-queue:enqueue-0042-third",
+   "observed_by": "review-queue.example",
+   "assurance": "L3",
+   "executed": {
+    "action": "review.enqueue",
+    "resource": "file:sf-0042@V2",
+    "effect": "write_shared",
+    "released": [],
+    "t": 162
+   },
+   "invocation_digest": "c915c85d835335dae8484388b1c687e3e9f0576a7f386b25721033bd42078b6b",
+   "proof": {
+    "kid": "review-queue",
+    "alg": "Ed25519",
+    "v": 2,
+    "sig": "4f1e7de50406ce25206021cade9b05795e2ef0af19d3dbd817c0d3429a0b1130f18eb00ec2b3bb70b26656377fb333ef010c4d60924a78038091432bb0836408"
+   }
+  }
+ ]
+}
