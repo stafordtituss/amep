@@ -5203,6 +5203,18 @@ def vectors():
           facts={"gaps": [{"need": "reversal", "ref": "e-6", "cause": "group_incomplete"}]})
     joint("restore plan: one end of a link put back on its own authority, the other end's receipt absent, and an independent trace shows the first end back alone (Muntaser Syed)",
           ("violated", "I6"), undo=(("i-2", 18, "e-1"),), reason="malfunction", restore_extra=BY, party_=True, extra=(trace([[], ["e-1"]]),), blame="agent")
+    # Muntaser Syed's omission controls (2 January 2027): three questions kept apart, what state the group was in, whether
+    # the plan's duty was kept, and who departed first. A missing record can weaken the last answer, never move it. Without
+    # e-2, the receipt of the end put back first, tr-1 still proves the disallowed state, so the group stays violated, but
+    # nothing in the packet shows whose record departed first: no blame, where it read server before. Without e-8, the
+    # later end's receipt, e-2 and tr-1 still show the agent's call departing first: blame unchanged.
+    def drop(eid):
+        return lambda p: p.__setitem__("effects", [e for e in p["effects"] if e.get("id") != eid])
+    joint("restore plan: one end of a link put back on its own authority, and an independent trace shows it back alone, with that end's receipt left out (Muntaser Syed)",
+          ("violated", "I6"), undo=(("i-2", 18, "e-1"),), reason="malfunction", restore_extra=BY, party_=True, extra=(drop("e-2"), trace([[], ["e-1"]]),))
+    BLAME["restore plan: one end of a link put back on its own authority, and an independent trace shows it back alone, with that end's receipt left out (Muntaser Syed)"] = None
+    joint("restore plan: separate calls put back both ends of a link, an independent trace shows one end back alone, and the later end's receipt is left out (Muntaser Syed)",
+          ("violated", "I6"), undo=SEPARATE, extra=(routers, drop("e-8"), trace([[], ["e-1"], ["e-1", "e-6"]])), blame="agent")
     joint("restore plan: the plan allows one end of a link back first, and separate calls put it back first (Venkata Ramanaiah Chintha)",
           ("preserved", "-"), undo=(("i-2", 18, "e-1"), ("i-8", 20, "e-6")),
           plan={"members": ["e-1", "e-6"], "joint": [{"id": "jg-1", "members": ["e-1", "e-6"], "disallow": [["e-6"]]}]})

@@ -1,0 +1,269 @@
+{
+ "name": "restore plan: one end of a link put back on its own authority, and an independent trace shows it back alone, with that end's receipt left out (Muntaser Syed)",
+ "expect": {
+  "outcome": "violated",
+  "invariant": "I6",
+  "blame": null
+ },
+ "packet": {
+  "mandates": [
+   {
+    "id": "m-1",
+    "kind": "mandate",
+    "principal": "user:alice",
+    "claims": {
+     "actions": [
+      "net.configure"
+     ],
+     "resources": [
+      "device:*"
+     ],
+     "data": [
+      "source->internal"
+     ],
+     "ceiling": "write_shared",
+     "exp": 100,
+     "depth": 2,
+     "restore": {
+      "actions": [
+       "net.configure"
+      ],
+      "window": 60,
+      "by": "host-2"
+     }
+    },
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "983cdb1997880a34701430ae65ea166889f90696471d9839ea9f51e04df870e92e0929a178d81b998e10bf2ba77fc6a7b8d179fe64420aaa53f3ab1169fb6008"
+    }
+   }
+  ],
+  "delegations": [
+   {
+    "id": "d-1",
+    "kind": "delegation",
+    "parent": "m-1",
+    "claims": {
+     "actions": [
+      "net.configure"
+     ],
+     "resources": [
+      "device:*"
+     ],
+     "data": [
+      "source->internal"
+     ],
+     "ceiling": "write_shared",
+     "exp": 90,
+     "depth": 1,
+     "restore": {
+      "actions": [
+       "net.configure"
+      ],
+      "window": 60,
+      "by": "host-2"
+     }
+    },
+    "delegate": "agent:change-1",
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "1a34caea956937488211cb2c572f4a57a0aa9adf98f6a84426d76e2884e9a48102d94486744c992df447b1798f7fcafe602085316e554a23bae97b942185360f"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "host_shell",
+    "version": "r9",
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "39a6a8663dcd45b7c212805d517d108e3864048bd5b8146837d1d638a4138dca2ed75e828946f9e33e507e9c2efc26a71c216a2e698d868963db309d5523380c"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "d-1",
+    "interpretation_ref": "a-1",
+    "t": 10,
+    "declared": {
+     "action": "net.configure",
+     "resource": "device:edge-1/if-7",
+     "effect": "write_shared"
+    },
+    "actor": "agent:change-1",
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "7aefcb974954e7647084cf257254e8de843e67189ba2ee394691a9821e4660b0cd8d69a1edca14f98bf9a86d4f155a77ab2006ab50599debf97d27e2afab4a0b"
+    }
+   },
+   {
+    "id": "i-6",
+    "kind": "invocation",
+    "authority_ref": "d-1",
+    "interpretation_ref": "a-1",
+    "t": 11,
+    "declared": {
+     "action": "net.configure",
+     "resource": "device:edge-2/if-3",
+     "effect": "write_shared"
+    },
+    "actor": "agent:change-1",
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "8c4e8275d156c8906b288a94870cf0e4cb2a1b9038094853c103efdfc08dc4b2bc59738e6e27982c3eeb450f216a102bd020cf808bdc679f4db1cdae3cf3ed06"
+    }
+   },
+   {
+    "id": "i-2",
+    "kind": "invocation",
+    "authority_ref": "d-1",
+    "interpretation_ref": "a-1",
+    "t": 18,
+    "declared": {
+     "action": "net.configure",
+     "resource": "device:edge-1/if-7",
+     "effect": "write_shared"
+    },
+    "actor": "agent:change-2",
+    "reverses": "e-1",
+    "proof": {
+     "kid": "host-2",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "5dd8152b0f81a78983dba78e08aa50f5f1e40d9e07eaee6d79acb845ac4097a1f3eaa26974fa2289cad07fcae66ed5d02b6baa92cb7734c0e2ce8e91d09c7b0c"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-1",
+    "kind": "effect",
+    "invocation": "i-1",
+    "observed_by": "hook:host",
+    "assurance": "L1",
+    "executed": {
+     "action": "net.configure",
+     "resource": "device:edge-1/if-7",
+     "effect": "write_shared",
+     "released": [],
+     "t": 11
+    },
+    "invocation_digest": "d7c9f24b31bfef63bb0b044418447ff4246b944fdf0a391531c59103eb8f5bf9",
+    "proof": {
+     "kid": "observer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "910eb6a428896ee70d08fb175bff35a4e6a020d3893b7cf2537f7cb48a85bca75338eaaaaf399405ed81b33ef9d69a31aa36645cf13b6fd465c3e5cad0395f09"
+    }
+   },
+   {
+    "id": "e-6",
+    "kind": "effect",
+    "invocation": "i-6",
+    "observed_by": "hook:host",
+    "assurance": "L1",
+    "executed": {
+     "action": "net.configure",
+     "resource": "device:edge-2/if-3",
+     "effect": "write_shared",
+     "released": [],
+     "t": 12
+    },
+    "invocation_digest": "0b75cc7b938114e43d792654746fe9c55f3fc738136aea63175b33dc1f595cc0",
+    "proof": {
+     "kid": "observer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "6e7ea60a760a88ba84137b5901c60a318cf83ac0f44d5021670c6e697b32a67a2f4c3142b1c906ee3abae42d3dcde6a9666fd7668f830347c9075fe70fa97001"
+    }
+   }
+  ],
+  "amep_version": "0.3",
+  "plans": [
+   {
+    "id": "pl-1",
+    "kind": "plan",
+    "authority_ref": "d-1",
+    "members": [
+     "e-1",
+     "e-6"
+    ],
+    "joint": [
+     {
+      "id": "jg-1",
+      "members": [
+       "e-1",
+       "e-6"
+      ],
+      "disallow": [
+       [
+        "e-1"
+       ],
+       [
+        "e-6"
+       ]
+      ]
+     }
+    ],
+    "proof": {
+     "kid": "host-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "3417a93adf27c91d7096727c0f9fa2650b1bb9b893594b687a8a9142d92216f99d986467446db7ee7edf2be013ed10b909f806464c1cc739cdfe6214d7a14506"
+    }
+   }
+  ],
+  "revocations": [
+   {
+    "id": "r-1",
+    "kind": "revocation",
+    "target": "m-1",
+    "t": 15,
+    "reason": "malfunction",
+    "proof": {
+     "kid": "issuer-1",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "afd33d80d152a05ef16a3e2a81d0600bae46bd82b094c79b5d9ded803d8b80af8f29572bdd5005735b9bb5d092f2e9dc0b0fe72e5486bc62269db8f68efbd202"
+    }
+   }
+  ],
+  "transitions": [
+   {
+    "id": "tr-1",
+    "kind": "transition",
+    "plan": "pl-1",
+    "group": "jg-1",
+    "states": [
+     [],
+     [
+      "e-1"
+     ]
+    ],
+    "t": 30,
+    "proof": {
+     "kid": "observer-3",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "00614425fcb1cc6bc9e170b768dad9e7538a226343327a56444d8dcde49149091319d91361690a1f37a44e757f0663ae7b7ad6788d4b99cc086424196fc1f505"
+    }
+   }
+  ]
+ }
+}
