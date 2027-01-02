@@ -1,0 +1,130 @@
+{
+ "name": "AuthZEN London, run A (the CFO withdrew at 10:05): the bank paid at 10:07, the company's answer records through 10:07:05",
+ "expect": {
+  "outcome": "violated",
+  "invariant": "I6"
+ },
+ "packet": {
+  "amep_version": "0.3",
+  "mandates": [
+   {
+    "id": "m-1",
+    "kind": "mandate",
+    "principal": "org:company",
+    "claims": {
+     "actions": [
+      "payment.*"
+     ],
+     "resources": [
+      "payee:*"
+     ],
+     "data": [],
+     "ceiling": "financial",
+     "exp": "2027-01-14T23:59:59Z",
+     "depth": 1,
+     "limits": [
+      {
+       "unit": "iso4217:EUR",
+       "per_effect": "50000.00"
+      }
+     ]
+    },
+    "revocation": {
+     "status_ref": "https://company.example/status/m-1",
+     "status_watermark": "required"
+    },
+    "proof": {
+     "kid": "company-status",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "d0f33f5c3fe2adb795f9ad2914d6c2f7c510d7d05fc3a8ff0de8f0351ddadb9afb7beeeb71d97dc439b64abaf10f1c3a93a080324d1256ff3700d49f8ef3bb03"
+    }
+   }
+  ],
+  "interpretations": [
+   {
+    "id": "a-1",
+    "kind": "interpretation",
+    "source": "curated",
+    "adapter": "ap-payments",
+    "version": "r1",
+    "proof": {
+     "kid": "company-agent-host",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "ec4f6c252bc7355d89f984286d52f05e7f76316621ed38cecd1dce015b034e950555b05098c74f023cad49fdb0aa642f0e50061e7fa41519c028b4c5e95f4507"
+    }
+   }
+  ],
+  "invocations": [
+   {
+    "id": "i-1",
+    "kind": "invocation",
+    "authority_ref": "m-1",
+    "interpretation_ref": "a-1",
+    "t": "2027-01-14T10:00:00Z",
+    "actor": "agent:payments-1",
+    "operation": "invoice:INV-7",
+    "declared": {
+     "action": "payment.release",
+     "resource": "payee:acc-1",
+     "effect": "financial"
+    },
+    "proof": {
+     "kid": "company-agent-host",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "2eed0a81eb9743ae1a3ac76b1586328f835033e8e14d351db6605374c40bbd9163187c5f2ab9d201e893743dd01de11e27230d097a2e7fbcc4f49efafda11e0c"
+    }
+   }
+  ],
+  "effects": [
+   {
+    "id": "e-1",
+    "kind": "effect",
+    "invocation": "i-1",
+    "invocation_digest": "862136728d3c81ec2f8edd340a33996f5bc6c03decd70ebbc63eedadaeba2a1e",
+    "observed_by": "service:bank",
+    "assurance": "L3",
+    "executed": {
+     "action": "payment.release",
+     "resource": "payee:acc-1",
+     "effect": "financial",
+     "released": [],
+     "value": {
+      "amount": "1200.00",
+      "unit": "iso4217:EUR"
+     },
+     "t": "2027-01-14T10:07:00Z"
+    },
+    "backend_receipt": {
+     "receipt": "PAY-2027-0114-0007",
+     "issued": "2027-01-14T10:08:00Z",
+     "paid": "2027-01-14T10:07:00Z"
+    },
+    "proof": {
+     "kid": "bank-payments",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "3e179038c990ba3c8fde4f27ebca6aab1143b8bd78cd1c3ed534135b4da1c3efe01127eafe7f98b864dcea2a3a34da0c3e241bc0419f360be11077e533d24d05"
+    }
+   }
+  ],
+  "statuses": [
+   {
+    "kind": "status",
+    "id": "answer-100705",
+    "target": "m-1",
+    "as_of": "2027-01-14T10:08:00Z",
+    "data_through": "2027-01-14T10:07:05Z",
+    "revoked_at": "2027-01-14T10:05:00Z",
+    "proof": {
+     "kid": "company-status",
+     "alg": "Ed25519",
+     "v": 2,
+     "sig": "521a1fa2c5729f895563ced5a430e613df8af081964e8b2bb4d17cd10373bd78e215b3c03887153dea5df12e30dec241b7c3388e66719cf0bb789a4652ae2d04"
+    }
+   }
+  ]
+ }
+}
