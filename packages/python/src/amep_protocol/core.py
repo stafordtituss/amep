@@ -3063,6 +3063,16 @@ def attenuation_problem(att: dict, node: dict, v03: bool):
         return bad
     if "budget" in c:
         return "an attenuation can't set a risk budget (E.15: spent amounts)"
+    if "limits" in c:
+        # spec 5.12.13 rule 3 and 7.6: an attenuation's limits are limits, an array of them, each with its unit and well
+        # formed, as on any grant (check_limits, which a chain node's limits get). From Junseong Park's differential fuzz
+        # run (ossf/ai-ml-security#61): a limit without a unit raised here when read (attenuation_excludes) and was skipped
+        # in the JavaScript core as never matching, which read the call preserved; a limits given as an object was read
+        # here by its keys and raised in the JavaScript core.
+        try:
+            check_limits(c["limits"])
+        except Malformed as e:
+            return str(e)
     for lim in c.get("limits", []):
         if not isinstance(lim, dict) or any(k not in ATTENUATION_LIMIT_MEMBERS for k in lim):
             return "an attenuation's limits may set per_effect and per_call only (E.15: spent amounts)"
@@ -4107,13 +4117,17 @@ def _evaluate_invocation(inv, packet, objs, vsig, revocations, statuses, effects
         bad = claims_presence_problem(n.get("claims"))
         _check(bad is not None, "unresolved", "I7", f"{n['id']}: {bad}", need="well_formed_evidence", ref=n['id'])
         if n is not intent:
-            # spec 5.4 and 5.5: a grant's revocation is an object, and a mandate's principal an identifier. From Junseong Park's
-            # differential fuzz run (ossf/ai-ml-security#61): a revocation given as a string was read as no revocation policy
-            # by one verifier (preserved, or violated I6 with blame) and raised in the other.
+            # spec 5.4 and 5.5: a grant's revocation is an object, and a mandate's principal and issuer are identifiers. From
+            # Junseong Park's differential fuzz run (ossf/ai-ml-security#61): a revocation given as a string was read as no
+            # revocation policy by one verifier (preserved, or violated I6 with blame) and raised in the other, and an issuer
+            # given as an object raised here (building the set of who may delegate) while the JavaScript core went on to
+            # blame the delegator.
             _check("revocation" in n and not isinstance(n["revocation"], dict), "unresolved", "I7", f"{n['id']}: revocation must be an object",
                    need="well_formed_evidence", ref=n['id'])
             _check("principal" in n and not (isinstance(n["principal"], str) and n["principal"]), "unresolved", "I7",
                    f"{n['id']}: principal must be an identifier, a non-empty string", need="well_formed_evidence", ref=n['id'])
+            _check("issuer" in n and not (isinstance(n["issuer"], str) and n["issuer"]), "unresolved", "I7",
+                   f"{n['id']}: issuer must be an identifier, a non-empty string", need="well_formed_evidence", ref=n['id'])
     limited = [n for n in chain + ([intent] if intent else []) if "limits" in n["claims"]]
     for n in limited:
         check_limits(n["claims"]["limits"])
